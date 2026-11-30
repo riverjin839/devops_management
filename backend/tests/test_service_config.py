@@ -1868,3 +1868,30 @@ async def test_apply_containerd_certs_d_only_writes_files_without_restart(db, cl
         A.set_settings(db, {"containerd_certs_dir": prev})
         db.query(ServiceConfigApplyRun).filter(ServiceConfigApplyRun.cluster_id == cluster.id).delete(synchronize_session=False)
         db.commit()
+
+
+def test_component_versions_from_db(db, cluster):
+    """버전 탭 — 컴포넌트별 최신 스냅샷만 쓰고(DISTINCT ON), 버전 차이·레일 요약을 낸다."""
+    from app.models import ClusterConfigSnapshot
+    from app.services.service_config import component_versions as CV
+
+    def add(component, version, data=None, minutes=0):
+        db.add(ClusterConfigSnapshot(cluster_id=cluster.id, component=component, category="kubelet", version=version,
+                                     data=data or {}, content_hash=uuid.uuid4().hex,
+                                     collected_at=datetime.utcnow() - timedelta(minutes=minutes)))
+
+    add("static_pod:kube-apiserver:cp-01", "v1.30.2")
+    add("kubelet:w1", "v1.26.0", {"kubeletVersion": "v1.26.0"}, minutes=30)  # 옛 값 — 무시
+    add("kubelet:w1", "v1.30.2", {"kubeletVersion": "v1.30.2", "containerRuntime": "containerd://1.7.13"})
+    add("kubelet:w2", "v1.26.1", {"kubeletVersion": "v1.26.1", "containerRuntime": "containerd://1.7.13"})
+    db.commit()
+
+    out = CV.service_versions(db, cluster, "kubelet")
+    nodes = {n["node"]: n["version"] for n in out["components"][0]["nodes"]}
+    assert nodes == {"w1": "v1.30.2", "w2": "v1.26.1"}
+    assert out["level"] == "critical" and out["api_reference"] == "v1.30.2"
+
+    summary = CV.all_versions(db, cluster)["services"]
+    assert summary["kubelet"]["level"] == "critical" and summary["kubelet"]["reasons"]
+    assert summary["containerd"] == {"primary": "1.7.13", "distinct": 1, "level": "ok", "reasons": []}
+    assert summary["nic"]["primary"] is None

@@ -14,3 +14,4 @@ export { KeySignal } from './KeySignal';
 export { ServiceSummary } from './ServiceSummary';
 export { NicStatusView } from './NicStatusView';
 export { NicSettingsDialog } from './NicSettingsDialog';
+export { ComponentVersionsView, VersionChip } from './ComponentVersionsView';
