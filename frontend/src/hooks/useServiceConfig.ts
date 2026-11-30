@@ -45,6 +45,27 @@ export function useServiceConfigStatus(clusterId: string, service: string) {
   });
 }
 
+/** 서비스별 대표 버전·버전 차이 수준 — 레일 사유. */
+export function useComponentVersionsAll(clusterId: string) {
+  return useQuery({
+    queryKey: ['service-config', 'component-versions-all', clusterId],
+    queryFn: async () => (await serviceConfigApi.componentVersionsAll(clusterId)).data,
+    enabled: !!clusterId,
+    refetchInterval: STATUS_REFETCH_MS,
+  });
+}
+
+/** 한 서비스의 구성 요소 버전 — 헤더 버전 칩·버전 탭·요약 탭. */
+export function useComponentVersions(clusterId: string, service: string) {
+  return useQuery({
+    queryKey: ['service-config', 'component-versions', clusterId, service],
+    queryFn: async () => (await serviceConfigApi.componentVersions(clusterId, service)).data,
+    enabled: !!clusterId && !!service,
+    placeholderData: keepPreviousData,
+    refetchInterval: STATUS_REFETCH_MS,
+  });
+}
+
 /** 수집·가져오기 뒤 이 화면의 서버 상태를 다시 읽는다. */
 export function useInvalidateServiceConfig() {
   const qc = useQueryClient();

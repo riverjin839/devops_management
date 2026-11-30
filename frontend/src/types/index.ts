@@ -7014,6 +7014,47 @@ export interface ServiceConfigStatus {
 export interface ServiceConfigStatusAll {
   services: Record<string, { level: ServiceConfigLevel; reasons: string[]; error?: string }>;
 }
+/** 서비스 구성 ▸ 버전 탭 — 구성 요소 한 노드(또는 대표 파드·클러스터)의 버전. 수집 스냅샷에서 파생. */
+export interface ComponentVersionNode {
+  node: string;
+  version: string | null;
+  source: string;
+  /** 스냅샷이 마지막으로 바뀌어 기록된 시각(수집은 바뀐 때만 저장한다). */
+  recordedAt: string | null;
+  /** 런타임 이름(containerd) · NIC 드라이버 이름 등 보조 정보. */
+  detail?: string;
+}
+export interface ServiceComponentVersion {
+  key: string;
+  label: string;
+  source: string;
+  nodes: ComponentVersionNode[];
+  versions: { version: string; count: number }[];
+  primary: string | null;
+  mixed: boolean;
+  missing: number;
+}
+export interface VersionSkewWarning {
+  level: 'warning' | 'critical';
+  component: string;
+  node: string | null;
+  message: string;
+}
+export interface ServiceComponentVersions {
+  service: string;
+  label: string;
+  components: ServiceComponentVersion[];
+  skew: VersionSkewWarning[];
+  /** skew 판정 기준 API 서버 버전(없으면 판정 안 함). */
+  apiReference: string | null;
+  primary: string | null;
+  distinct: number;
+  level: ServiceConfigLevel;
+  errors: string[];
+}
+export interface ServiceComponentVersionsAll {
+  services: Record<string, { primary: string | null; distinct: number; level: ServiceConfigLevel; reasons: string[] }>;
+}
 export interface ServiceConfigWatchSettings {
   enabled: boolean;
   intervalMin: number;
