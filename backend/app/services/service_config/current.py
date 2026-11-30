@@ -33,6 +33,7 @@ class SnapLike(Protocol):
 class ItemLike(Protocol):
     key: str
     source_keys: Any
+    # ``versions``(버전별 source_keys, ``component_version``)는 선택 속성 — 없으면 source_keys 그대로 읽는다.
 
 
 # 서비스별로 읽어야 할 스냅샷 컴포넌트 — 정확히 같은 이름(exact) 또는 접두어(prefix).
@@ -212,8 +213,19 @@ def _src(component: str, node: str, source: str, snap: SnapLike) -> dict[str, An
     }
 
 
-def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[ItemLike]) -> dict[str, Any]:
+def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[ItemLike],
+                   detected: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """``detected``(``component_version.detect_versions``)를 주면 노드 버전에 맞는 ``source_keys`` 로 읽는다."""
+    from app.services.service_config import component_version as CV
+
     items = list(items)
+
+    def sk(it: ItemLike, node: str) -> dict[str, Any]:
+        base = it.source_keys or {}
+        if not detected:
+            return base
+        return CV.resolve_source_keys(base, getattr(it, "versions", None), CV.version_for(detected, node)) or {}
+
     snaps = [s for s in snaps if wants_component(service, s.component)]
     values: dict[str, dict[str, str]] = {it.key: {} for it in items}
     sources: list[dict[str, Any]] = []
@@ -232,7 +244,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             label = "K8S API · 정적 파드 플래그" + ("" if s.component.startswith(STATIC_POD_PREFIX) else " (대표 파드 1개)")
             sources.append(_src(s.component, node, label, s))
             for it in items:
-                f = (it.source_keys or {}).get("flag") or it.key
+                f = sk(it, node).get("flag") or it.key
                 if f in flags:
                     put(it.key, node, flags[f])
 
@@ -243,7 +255,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             flat = parse_kubelet_yaml(data.get("config_content"))
             sources.append(_src(s.component, node, f"SSH · {data.get('config_file') or 'kubelet 설정 파일'}", s))
             for it in items:
-                path = (it.source_keys or {}).get("path") or it.key
+                path = sk(it, node).get("path") or it.key
                 if path in flat:
                     put(it.key, node, flat[path])
 
@@ -263,11 +275,11 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
                 env = parse_env_text(data.get("env_content"))
                 sources.append(_src(s.component, node, f"SSH · systemd env {data.get('env_file') or ''}".strip(), s))
             for it in items:
-                sk = it.source_keys or {}
-                if sk.get("flag") in flags:
-                    put(it.key, node, flags[sk["flag"]])
-                elif sk.get("env") in env:
-                    put(it.key, node, env[sk["env"]])
+                keys = sk(it, node)
+                if keys.get("flag") in flags:
+                    put(it.key, node, flags[keys["flag"]])
+                elif keys.get("env") in env:
+                    put(it.key, node, env[keys["env"]])
 
     elif service == "containerd":
         for s in snaps:
@@ -275,7 +287,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             flat = (s.data or {}).get("flat") or {}
             sources.append(_src(s.component, node, f"SSH · {(s.data or {}).get('source_label') or 'containerd config'}", s))
             for it in items:
-                for path in (it.source_keys or {}).get("paths") or []:
+                for path in sk(it, node).get("paths") or []:
                     if path in flat:
                         put(it.key, node, flat[path])
                         break
@@ -285,7 +297,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             cm = (s.data or {}).get("data") or {}
             sources.append(_src(s.component, CLUSTER_NODE, "K8S API · kube-system/cilium-config", s))
             for it in items:
-                k = (it.source_keys or {}).get("key") or it.key
+                k = sk(it, CLUSTER_NODE).get("key") or it.key
                 if k in cm:
                     put(it.key, CLUSTER_NODE, cm[k])
 
@@ -298,7 +310,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             params = ((s.data or {}).get("runtime") if is_agent else (s.data or {}).get("params")) or {}
             sources.append(_src(s.component, node, "노드 에이전트" if is_agent else "SSH 수집(sysctl)", s))
             for it in items:
-                k = (it.source_keys or {}).get("key") or it.key
+                k = sk(it, node).get("key") or it.key
                 if k in params:
                     put(it.key, node, params[k])
 
@@ -309,7 +321,7 @@ def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[Item
             flat = data.get("flat") or {}
             sources.append(_src(s.component, node, f"NIC · {_NIC_SOURCE.get(str(data.get('source')), '수집')}", s))
             for it in items:
-                k = (it.source_keys or {}).get("key") or it.key
+                k = sk(it, node).get("key") or it.key
                 if k in flat:
                     put(it.key, node, flat[k])
 

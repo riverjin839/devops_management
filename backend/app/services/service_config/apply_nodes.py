@@ -20,6 +20,7 @@ import os
 import re
 import shlex
 import time
+from types import SimpleNamespace
 from datetime import datetime
 from typing import Any, Callable, Optional
 
@@ -383,8 +384,16 @@ async def _run_batches(db: Session, run: ServiceConfigApplyRun, targets: list[di
     return results, stopped
 
 
-def _items(db: Session, service: str) -> dict[str, Any]:
-    return {it.key: it for it in V.load_items(db, service)}
+def _items(db: Session, service: str, plan: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """항목 — 계획의 버전 확인(``version_check.source_keys``)이 고정한 키는 그 버전의 위치로 쓴다."""
+    items: dict[str, Any] = {it.key: it for it in V.load_items(db, service)}
+    pinned = ((plan or {}).get("version_check") or {}).get("source_keys") or {}
+    for key, sk in pinned.items():
+        it = items.get(key)
+        if it is not None and isinstance(sk, dict):
+            items[key] = SimpleNamespace(**{c: getattr(it, c) for c in ("key", "value_type", "restart_scope", "versions")},
+                                         source_keys=sk)
+    return items
 
 
 # ── ETCD ─────────────────────────────────────────────────────────────────────
@@ -560,7 +569,7 @@ async def run_etcd(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pl
                    opts: dict[str, Any], creds: dict[str, Any], log: A.RunLog) -> dict[str, Any]:
     cfg = A.get_settings(db)
     values = A.validate_pairs(plan["values"])
-    items = _items(db, "etcd")
+    items = _items(db, "etcd", plan)
     unknown = [k for k in values if k not in items]
     if unknown:
         raise A.ApplyError(422, f"알 수 없는 etcd 설정: {', '.join(unknown)}")
@@ -779,7 +788,7 @@ async def run_containerd(db: Session, cluster: Cluster, run: ServiceConfigApplyR
 
     cfg = A.get_settings(db)
     values = A.validate_pairs(plan["values"])
-    items = _items(db, "containerd")
+    items = _items(db, "containerd", plan)
     for k, v in values.items():
         if k not in items:
             raise A.ApplyError(422, f"알 수 없는 containerd 설정: {k}")
@@ -927,7 +936,7 @@ async def run_static_pod(db: Session, cluster: Cluster, run: ServiceConfigApplyR
     service = run.service
     cfg = A.get_settings(db)
     values = A.validate_pairs(plan["values"])
-    items = _items(db, service)
+    items = _items(db, service, plan)
     unknown = [k for k in values if k not in items]
     if unknown:
         raise A.ApplyError(422, f"알 수 없는 {service} 설정: {', '.join(unknown)}")
@@ -1118,7 +1127,7 @@ async def run_kubelet(db: Session, cluster: Cluster, run: ServiceConfigApplyRun,
 
     cfg = A.get_settings(db)
     values = A.validate_pairs(plan["values"])
-    items = _items(db, "kubelet")
+    items = _items(db, "kubelet", plan)
     for k, v in values.items():
         if k not in items:
             raise A.ApplyError(422, f"알 수 없는 kubelet 설정: {k}")

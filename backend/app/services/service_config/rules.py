@@ -127,3 +127,32 @@ def _row(r: RuleLike, src, tgt, ok, suggested, *, blocking: bool, touched: bool,
         # 이 화면(편집 중 서비스)에서 바로 고칠 수 있는가 — 제안 적용 버튼을 보일지
         "fixable_here": r.target_service == service and suggested is not None,
     }
+
+
+def version_results(items: Iterable[Any], detected: dict[str, Any], changed: set[str], service: str,
+                    nodes: Optional[list[str]] = None) -> list[dict[str, Any]]:
+    """컴포넌트 버전 규칙(``rule_type=version_range``) — 이번에 바꾼 키가 감지한 버전에 없으면 경고(저장은 막지 않는다).
+
+    규칙은 DB 행이 아니라 항목의 ``versions``(``component_version``)에서 나온다. 적용 때는 이 키를 빼고 실행 로그에 남긴다."""
+    from app.services.service_config import component_version as CV
+
+    out: list[dict[str, Any]] = []
+    for it in items:
+        if it.key not in changed:
+            continue
+        rule = it.versions if isinstance(getattr(it, "versions", None), dict) else None
+        app = CV.scope_applicability(rule, detected, list(nodes or []))
+        if app["state"] not in ("no", "partial"):
+            continue
+        ver = detected.get("cluster")
+        where = "" if app["state"] == "no" else f" (일부 노드: {', '.join(app['not_applicable_nodes'][:5])})"
+        alt = f" 대신 {rule['replaced_by']} 을(를) 쓴다." if rule and rule.get("replaced_by") else ""
+        out.append({
+            "rule_id": f"version:{it.key}", "rule_key": f"version.{service}.{it.key}", "kind": "recommend",
+            "rule_type": "version_range", "source_service": service, "source_key": it.key, "source_value": None,
+            "target_service": service, "target_key": it.key, "target_value": None, "ok": False, "suggested": None,
+            "reason": f"{it.key} 은(는) {CV.describe(rule) or '버전 규칙'} 인 키 — 감지한 버전 {ver or '?'}{where} 에는 없다."
+                      f" 적용할 때 빠진다.{alt}",
+            "blocking": False, "touched": True, "fixable_here": False,
+        })
+    return out

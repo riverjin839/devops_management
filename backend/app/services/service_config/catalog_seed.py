@@ -164,6 +164,9 @@ ITEMS: list[dict[str, Any]] = [
     _cil("데이터 경로", "routing-mode", "라우팅 방식", "enum", "tunnel",
          "native 면 ipv4-native-routing-cidr 가 필요하다.", ["tunnel", "native"]),
     _cil("데이터 경로", "tunnel-protocol", "터널 프로토콜", "enum", "vxlan", None, ["vxlan", "geneve"]),
+    _cil("데이터 경로", "tunnel", "터널 방식(1.14 이전 키)", "enum", None,
+         "1.14 에서 routing-mode·tunnel-protocol 로 나뉘고 1.15 에서 없어졌다. disabled = native 라우팅.",
+         ["vxlan", "geneve", "disabled"]),
     _cil("데이터 경로", "ipv4-native-routing-cidr", "네이티브 라우팅 CIDR", "string", None,
          "routing-mode=native 일 때 마스커레이드하지 않을 대역."),
     _cil("데이터 경로", "kube-proxy-replacement", "kube-proxy 대체", "enum", "false",
@@ -309,6 +312,24 @@ ITEMS: list[dict[str, Any]] = [
 ]
 
 
+# 컴포넌트 버전별 차이 — (서비스, 키) → ``versions`` JSONB(형식은 ``component_version``). 행의 versions 가 NULL 일
+# 때만 채운다 — 운영자가 화면에서 규칙을 지우면 빈 객체({})로 저장돼 다시 채우지 않는다.
+VERSION_RULES: dict[tuple[str, str], dict[str, Any]] = {
+    ("cilium", "routing-mode"): {"since": "1.14", "note": "1.13 이하는 tunnel 키(disabled = native)."},
+    ("cilium", "tunnel-protocol"): {"since": "1.14", "note": "1.13 이하는 tunnel 키(vxlan|geneve)."},
+    ("cilium", "tunnel"): {"removed_in": "1.15", "replaced_by": "routing-mode · tunnel-protocol",
+                           "note": "1.14 에서는 남아 있지만 지원 중단(deprecated)."},
+    ("cilium", "kube-proxy-replacement"): {"note": "1.13 이하는 strict|partial|probe|disabled 값을 쓴다(1.14 부터 true|false)."},
+    ("kubelet", "maxParallelImagePulls"): {"since": "1.27"},
+    ("kubelet", "containerRuntimeEndpoint"): {"since": "1.27",
+                                              "note": "1.26 이하는 설정 파일이 아니라 kubelet 플래그 --container-runtime-endpoint."},
+    ("kubelet", "memoryManagerPolicy"): {"since": "1.21"},
+    ("kubelet", "shutdownGracePeriod"): {"since": "1.20"},
+    ("kubelet", "shutdownGracePeriodCriticalPods"): {"since": "1.20"},
+    ("containerd", "version"): {"note": "containerd 1.x = 2, 2.x = 3. 키 경로 후보(source_keys.paths)를 이 값으로 고른다."},
+}
+
+
 # 수치형 항목의 끌기 범위(화면 막대) — (서비스, 키) → (최소, 최대). 운영자가 DB 행에서 고친 값은 덮지 않는다(비어 있을 때만 채움).
 RANGES: dict[tuple[str, str], tuple[Optional[str], Optional[str]]] = {
     ("linux", "vm.swappiness"): ("0", "100"),
@@ -342,7 +363,8 @@ def seed_catalog(db: Session) -> int:
             service=svc, section=spec["section"], key=spec["key"], label=spec.get("label"), help=spec.get("help"),
             value_type=spec.get("value_type") or "string", unit=spec.get("unit"), options=spec.get("options"),
             default_value=spec.get("default_value"), restart_scope=spec.get("restart_scope") or "immediate",
-            source_keys=spec.get("source_keys"), sort_order=order[svc], enabled=True,
+            source_keys=spec.get("source_keys"), versions=VERSION_RULES.get((svc, spec["key"])),
+            sort_order=order[svc], enabled=True,
         ))
         added += 1
     # 끌기 범위 — 새 행·기존 행 모두 비어 있을 때만 채운다.
@@ -352,6 +374,12 @@ def seed_catalog(db: Session) -> int:
         rng = RANGES.get((row.service, row.key))
         if rng:
             row.min_value, row.max_value = rng
+            filled += 1
+    # 버전 규칙 — 행의 versions 가 NULL 일 때만(운영자가 지우면 {} 로 남아 다시 채우지 않는다).
+    for row in db.query(ServiceConfigItem).filter(ServiceConfigItem.versions.is_(None)).all():
+        rule = VERSION_RULES.get((row.service, row.key))
+        if rule:
+            row.versions = dict(rule)
             filled += 1
     if added or filled:
         db.commit()

@@ -3,7 +3,7 @@
 // 버전 비교·되돌리기, 노드 그룹 재정의. 저장은 노드에 아무것도 하지 않고, 별도의 적용(LINUX·CILIUM·ETCD·CONTAINERD)이 실제로 반영한다.
 // '현재 값 수집' 은 노드 설정을 읽기만 하며 실시간 실행 로그를 남긴다.
 import { useEffect, useMemo, useState } from 'react';
-import { Database, GitCompare, Layers, Pencil, Play, Plus, Search, Settings2, Trash2 } from 'lucide-react';
+import { Database, GitCompare, Layers, ListTree, Pencil, Play, Plus, Search, Settings2, Trash2 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
@@ -29,7 +29,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import {
-  ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, DriftBanner, GroupDialog, NicStatusView, SaveVersionDialog, ServiceConfigRail,
+  ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, CatalogDialog, DriftBanner, hasVersionIssue, GroupDialog, NicStatusView, SaveVersionDialog, ServiceConfigRail,
   ServiceSummary,
   ServiceConfigSections, VersionCompareDialog, type ApplyRequest, type DraftChange,
 } from '@/components/service-config';
@@ -132,6 +132,7 @@ export function ServiceConfigPage() {
   const [applyOpen, setApplyOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [applyRunId, setApplyRunId] = useState<string | null>(null);
   const [applyStreaming, setApplyStreaming] = useState(false);
   const [applyTitle, setApplyTitle] = useState('');
@@ -366,13 +367,13 @@ export function ServiceConfigPage() {
     const all = (view?.sections ?? []).flatMap((sec) => sec.items);
     return {
       all: all.length,
-      flagged: all.filter((r) => r.status === 'differs' || r.status === 'mixed' || (hints[r.key]?.length ?? 0) > 0).length,
+      flagged: all.filter((r) => r.status === 'differs' || r.status === 'mixed' || hasVersionIssue(r) || (hints[r.key]?.length ?? 0) > 0).length,
       edited: all.filter((r) => (draft[r.key] ?? '') !== (initial[r.key] ?? '')).length,
     };
   }, [view, hints, draft, initial]);
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const isFlagged = (r: ServiceConfigRow) => r.status === 'differs' || r.status === 'mixed' || (hints[r.key]?.length ?? 0) > 0;
+    const isFlagged = (r: ServiceConfigRow) => r.status === 'differs' || r.status === 'mixed' || hasVersionIssue(r) || (hints[r.key]?.length ?? 0) > 0;
     return (view?.sections ?? []).map((s) => ({
       ...s,
       items: s.items.filter((r) => (filter === 'all'
@@ -449,6 +450,8 @@ export function ServiceConfigPage() {
                       </Button>
                     )}
                     <Button size="sm" variant="outline" onClick={() => setSettingsOpen(true)} title={`${meta?.label ?? service} 적용 설정(경로·리소스 이름·확인 명령)`} aria-label="적용 설정"><Settings2 /> 적용 설정</Button>
+                    <Button size="sm" variant="outline" onClick={() => setCatalogOpen(true)}
+                      title={`${meta?.label ?? service} 관리 항목 — 컴포넌트 버전별 키·값 위치(관리자만 수정)`} aria-label="항목 관리"><ListTree /> 항목 관리</Button>
                     {(meta?.collectKinds ?? []).map((k) => (
                       <Button key={k} size="sm" variant="outline" disabled={!canOperate || (k === 'versions' && collectApi.isPending) || (k === 'static-pods' && staticCollect.isPending)}
                         onClick={() => onCollect(k)} title={withHint(`현재 값 수집 — ${COLLECT_LABEL[k]} (노드 설정은 바꾸지 않는다)`)}
@@ -512,6 +515,15 @@ export function ServiceConfigPage() {
 
                     <p className="text-xs text-muted-foreground">
                       {groupMode ? `이 그룹 노드 ${view.nodes.length}개` : `기본 그룹 노드 ${view.nodes.length}개`} · 현재 값 출처: {sourceSummary(view)}
+                      {view.componentVersion?.cluster && (
+                        <span className="inline-flex items-center gap-0.5">
+                          {' · '}실행 버전 <span className="font-mono text-foreground">{view.componentVersion.cluster}</span>
+                          {!view.componentVersion.uniform && <span className="text-status-warning"> (노드마다 다름)</span>}
+                          <InfoHint label="실행 버전" side="bottom"
+                            text={`${view.componentVersion.source ?? '수집 스냅샷'} 에서 읽었다(새로 수집하지 않음). 항목의 버전 규칙은 이 버전으로 판정한다.\n`
+                              + Object.entries(view.componentVersion.nodes).map(([n, v]) => `${n}: ${v}`).join('\n')} />
+                        </span>
+                      )}
                     </p>
 
                     {!groupMode && !view.version && (
@@ -579,6 +591,7 @@ export function ServiceConfigPage() {
                       {counts && (
                         <span className="text-xs text-muted-foreground">
                           항목 {counts.items} · 노드 간 다름 {counts.mixed} · 버전과 다름 {counts.differs} · 값 없음 {counts.unknown}
+                          {counts.notApplicable ? ` · 이 버전에 없음 ${counts.notApplicable}` : ''}
                         </span>
                       )}
                     </div>
@@ -706,6 +719,8 @@ export function ServiceConfigPage() {
       )}
       <ApplyHistoryDialog open={historyOpen} clusterId={clusterId} service={service} serviceLabel={meta?.label ?? service}
         onClose={() => setHistoryOpen(false)} />
+      <CatalogDialog open={catalogOpen} isAdmin={isAdmin} service={service} serviceLabel={meta?.label ?? service}
+        detectedVersion={view?.componentVersion?.cluster} onClose={() => setCatalogOpen(false)} />
       <ApplySettingsDialog open={settingsOpen} isAdmin={isAdmin} service={service} serviceLabel={meta?.label ?? service} onClose={() => setSettingsOpen(false)} />
       <ConfirmDialog
         open={discard != null}

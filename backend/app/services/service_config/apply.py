@@ -241,7 +241,7 @@ def plan_apply(db: Session, cluster: Cluster, service: str, version_no: Optional
         target_mode = "scope"
     else:
         items = V.load_items(db, service)
-        cur = C.current_values(service, V.latest_snapshots(db, cluster.id, service), items)
+        cur, _detected = V.current_for(db, cluster.id, service, items)
         all_nodes = sorted({s["node"] for s in cur["sources"]})
         if service in ONE_BY_ONE_SERVICES:
             from app.services.service_config import apply_nodes as AN
@@ -271,15 +271,69 @@ def plan_apply(db: Session, cluster: Cluster, service: str, version_no: Optional
         hosts = {n: etcd_hosts.get(n) or n for n in targets}
     else:
         hosts = {n: n for n in targets}
+    version_check = check_component_versions(db, cluster, service, values, targets)
+    for s in version_check["skipped"]:
+        values.pop(s["key"], None)
+    skipped_keys = {s["key"] for s in version_check["skipped"]}
+    changes = [c for c in changes if c["key"] not in skipped_keys]
     return {
         "service": meta, "supported": service in APPLY_SUPPORTED,
         "group": {"id": str(gid) if gid else None, "name": group.name if group else "기본"},
         "version_no": target.version_no, "version_status": target.status, "baseline_version_no": baseline.version_no if baseline else None,
         "target_mode": target_mode, "scope_nodes": scope_nodes,
         "targets": [{"node": n, "host": hosts.get(n, n)} for n in targets],
-        "values": values, "changes": changes,
+        "values": values, "changes": changes, "version_check": version_check,
         "commands": planned_commands(service, get_settings(db), values, plan_base=baseline.version_no if baseline else 0),
     }
+
+
+def check_component_versions(db: Session, cluster: Cluster, service: str, values: dict[str, Any],
+                             targets: list[str]) -> dict[str, Any]:
+    """적용 전 버전 확인 — 대상 노드 버전에 없는 키는 빼고(skipped), 일부 노드에만 없으면 경고(warnings),
+    버전별로 쓰는 위치가 다른 키는 대상 대표 버전의 source_keys 로 고정(source_keys)."""
+    from app.services.service_config import component_version as CV
+
+    items = {it.key: it for it in V.load_items(db, service)}
+    detected = V.detect_component_versions(db, cluster.id, service)
+    counts: dict[str, int] = {}
+    for n in targets:
+        v = CV.version_for(detected, n)
+        if v:
+            counts[v] = counts.get(v, 0) + 1
+    target_version = sorted(counts, key=lambda v: (-counts[v], CV.parse_version(v) or ()))[0] if counts else None
+    skipped: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+    source_keys: dict[str, Any] = {}
+    for key in sorted(values):
+        it = items.get(key)
+        if it is None:
+            continue
+        rule = it.versions if isinstance(it.versions, dict) else None
+        app = CV.scope_applicability(rule, detected, targets)
+        entry = {"key": key, "rule": CV.describe(rule), "replaced_by": (rule or {}).get("replaced_by"),
+                 "nodes": app["not_applicable_nodes"][:50]}
+        if app["state"] == "no":
+            skipped.append(entry)
+        elif app["state"] == "partial":
+            warnings.append(entry)
+        if rule and rule.get("source_keys_by_version") and target_version:
+            source_keys[key] = CV.resolve_source_keys(it.source_keys, rule, target_version)
+    return {"detected": target_version, "uniform": len(counts) <= 1, "source": detected.get("source"),
+            "skipped": skipped, "warnings": warnings, "source_keys": source_keys}
+
+
+def log_version_check(plan: dict[str, Any], log: "RunLog") -> None:
+    """실행 로그 첫머리 — 감지한 버전과 버전 때문에 뺀·주의할 키."""
+    vc = plan.get("version_check") or {}
+    label = plan.get("service", {}).get("label") or ""
+    if vc.get("detected"):
+        log.log("info", f"{label} 버전 {vc['detected']} ({vc.get('source') or '수집 스냅샷'})"
+                + ("" if vc.get("uniform", True) else " — 노드마다 버전이 다름, 다수 버전 기준"))
+    for s in vc.get("skipped") or []:
+        alt = f", 대체 키 {s['replaced_by']}" if s.get("replaced_by") else ""
+        log.log("warn", f"건너뜀 — {s['key']} 은(는) 이 버전에 없는 키({s.get('rule') or '버전 규칙'}{alt})")
+    for w in vc.get("warnings") or []:
+        log.log("warn", f"주의 — {w['key']} 은(는) 일부 노드 버전에 없는 키: {', '.join(w.get('nodes') or [])}")
 
 
 def planned_commands(service: str, cfg: dict[str, Any], values: dict[str, Any], plan_base: int = 0) -> list[str]:
@@ -719,6 +773,7 @@ async def execute(db: Session, cluster: Cluster, run_id: UUID, plan: dict[str, A
 async def _execute(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan: dict[str, Any],
                    opts: dict[str, Any], creds: dict[str, Any], log: "RunLog") -> dict[str, Any]:
     try:
+        log_version_check(plan, log)
         if run.service == "linux":
             return await run_os(db, cluster, run, plan, opts, creds, log)
         if run.service == "nic":

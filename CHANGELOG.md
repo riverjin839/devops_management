@@ -10,6 +10,9 @@
 
 1.115.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **서비스 구성 — 컴포넌트 버전별 설정 키**: 항목마다 버전 규칙(이 버전부터 있음·제거됨·대체 키·메모·버전별 값 위치)을 두고, 이미 수집된 스냅샷에서 감지한 실행 버전(정적 파드 이미지 태그·kubelet/containerd/커널 버전·cilium 에이전트 이미지)으로 판정한다. 화면에 실행 버전과 항목별 버전 규칙이 보이고, 값이 없는 이유가 버전이면 「이 버전에 없음」으로, 실행 버전에 없는 키가 설정돼 있으면 「확인 필요」로 표시한다. 적용은 대상 노드 버전에 없는 키를 빼고 실행 로그·적용 대화상자에 남기며, 버전마다 키 이름·경로가 다르면 그 버전의 위치로 읽고 쓴다. 툴바 「항목 관리」에서 관리자가 버전 규칙·값 위치를 고치거나 새 버전에 생긴 키를 추가한다(코드 수정·재배포 없이). 시드: cilium `tunnel`→`routing-mode`·`tunnel-protocol`(1.14/1.15), kubelet 1.20~1.27 신규 필드. Backend: `services/service_config/component_version.py`, `service_config_items.versions`, `GET|POST /service-config/catalog/{service}`·`PUT /service-config/catalog/items/{id}`, 적용 계획 `version_check`. Frontend: `CatalogDialog`, 설정 표 버전 규칙 줄.
+
 ## [1.115.0] - 2026-11-27
 
 ### Changed
