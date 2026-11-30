@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.115.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.116.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.116.0] - 2026-11-30
 
 ### Added
 - **서비스 구성 — 구성 요소 버전 탭**: 9개 서비스마다 **버전** 탭이 생겨 구성 요소(etcd·컨트롤 플레인 정적 파드·kubelet·kube-proxy·containerd·커널·OS 이미지·cilium agent/operator/config·NIC 드라이버·펌웨어)의 노드별 버전·출처·기록 시각을 본다. 서비스 이름 옆 대표 버전 칩(여러 가지면 경고색), 노드 간 버전 혼재와 Kubernetes 버전 차이 정책(kubelet ≤ API 서버·3 minor, controller-manager·scheduler 1 minor, HA API 서버 1 minor) 위반 경고, 레일 상태 점 사유·요약 탭 버전 한 줄. 「버전 수집」은 기존 K8S API·정적 파드·NIC SSH 수집을 실시간 실행 로그와 함께 다시 부른다. Backend: `services/service_config/component_versions.py`(기존 스냅샷에서 파생) · `GET /service-config/clusters/{id}/component-versions`·`/{service}/component-versions` · 버전 수집이 cilium agent 를 노드별(`cilium_agent:{node}`)로도 기록. Frontend: `components/service-config/ComponentVersionsView.tsx`.
