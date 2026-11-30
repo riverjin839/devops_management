@@ -1026,6 +1026,62 @@ async def test_apply_containerd_verify_mismatch_restores(db, ctd_v2, monkeypatch
     assert out["status"] == "succeeded", out
 
 
+async def test_apply_containerd_deferred_restart_then_rolling_restart(db, ctd_v2, monkeypatch):
+    """적용만(재시작 안 함) → 노드 탭 '설정 대기 · 재시작 필요' → 재시작만 실행 → 해제 + 실효 값 스냅샷 갱신."""
+    from app.services import ssh_runner
+    from app.services.service_config import apply as A
+    from app.services.service_config import nodes as N
+
+    c = ctd_v2
+    events = []
+    core = FakeCore(events)
+    monkeypatch.setattr(A, "k8s_apis", lambda cl: (core, core))
+    fake = FakeCtd(["10.0.1.1", "10.0.1.2"], events)
+    monkeypatch.setattr(ssh_runner, "_exec_ssh", fake)
+    out = await _run_apply(db, c, "containerd", A.plan_apply(db, c, "containerd", None, None),
+                           {"batch_size": 2, "pause_sec": 0, "poll_sec": 0, "restart": False})
+    assert out["status"] == "succeeded", out
+    assert all(r["restart_pending"] for r in out["node_results"])
+    assert not any(e[0] in ("restart", "cordon") for e in events)  # 파일만 기록
+    view = N.node_view(db, c, "containerd")
+    assert view["restartable"] and view["counts"]["restart_pending"] == 2
+    assert {r["node"]: r["applied_version_no"] for r in view["nodes"]} == {"10.0.1.1": 2, "10.0.1.2": 2}
+
+    plan = N.plan_restart(db, c, "containerd", ["10.0.1.1"])
+    assert [t["node"] for t in plan["targets"]] == ["10.0.1.1"] and plan["changes"] == []
+    out = await _run_apply(db, c, "containerd", plan, {"action": "restart", "batch_size": 1, "pause_sec": 0, "poll_sec": 0})
+    assert out["status"] == "succeeded", out
+    assert ("restart", "10.0.1.1") in events and ("restart", "10.0.1.2") not in events
+    rows = {r["node"]: r for r in N.node_view(db, c, "containerd")["nodes"]}
+    assert not rows["10.0.1.1"]["restart_pending"] and rows["10.0.1.1"]["last_restart_at"]
+    assert rows["10.0.1.2"]["restart_pending"]
+    with pytest.raises(A.ApplyError):
+        N.plan_restart(db, c, "containerd", ["nope"])
+    with pytest.raises(A.ApplyError):
+        N.plan_restart(db, c, "linux", None)
+
+
+def test_node_states_from_runs_pure():
+    from types import SimpleNamespace as NS
+
+    from app.services.service_config import nodes as N
+
+    t = datetime(2026, 11, 30, 9)
+    runs = [
+        NS(options={}, version_no=3, group_id=None, finished_at=t, started_at=t,
+           node_results=[{"node": "a", "status": "ok", "before": {"x": "1"}, "after": {"x": "2"}},
+                         {"node": "b", "status": "failed", "error": "boom"}]),
+        NS(options={"restart": False}, version_no=4, group_id=None, finished_at=t + timedelta(hours=1), started_at=t,
+           node_results=[{"node": "a", "status": "ok", "restart_pending": True, "before": {"x": "2"}, "after": {"x": "3"}}]),
+    ]
+    st = N.node_states_from_runs(runs)
+    assert st["a"]["applied_version_no"] == 4 and st["a"]["restart_pending"] and st["a"]["last_restart_at"] == t.isoformat()
+    assert st["b"]["applied_version_no"] is None and st["b"]["last_result"]["status"] == "failed"
+    runs.append(NS(options={"action": "restart"}, version_no=4, group_id=None, finished_at=t + timedelta(hours=2),
+                   started_at=t, node_results=[{"node": "a", "status": "ok"}]))
+    assert not N.node_states_from_runs(runs)["a"]["restart_pending"]
+
+
 def test_apply_api_requires_ssh_for_etcd_containerd(db, ctd_v2):
     from fastapi.testclient import TestClient
 

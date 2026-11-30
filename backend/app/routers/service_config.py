@@ -1,6 +1,7 @@
 """서비스 구성 라우터 — K8S 허브 ▸ 구성 ▸ 서비스 구성.
 
-서비스 목록, 서비스별 설정 화면 데이터(설정 항목 × 버전 값 × 노드별 현재 값, 노드 그룹 범위), 현재 값으로 V1 만들기,
+서비스 목록, 서비스별 설정 화면 데이터(설정 항목 × 버전 값 × 노드별 현재 값, 노드 그룹 범위 — 첫 수집 값은 자동 V1),
+수집 이력(날짜별 diff·원복),
 초안 의존 평가, 버전 저장·비교·되돌리기, 노드 그룹 CRUD.
 경로의 ``cluster_id`` 는 마운트 의존성(``enforce_cluster_access``)이 read(GET)/operate(POST·PUT·DELETE)를 판정한다.
 초안 평가는 읽기라 viewer 도 써야 해서 경로가 아니라 본문으로 클러스터를 받고 핸들러가 read 를 판정한다.
@@ -8,6 +9,7 @@
 """
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Optional
 from uuid import UUID
 
@@ -22,6 +24,8 @@ from app.models.user import User
 from app.services import audit_logger
 from app.services.cluster_access import require_cluster_access
 from app.services.service_config import apply as A
+from app.services.service_config import history as H
+from app.services.service_config import nodes as N
 from app.services.service_config import view as V
 
 router = APIRouter(prefix="/service-config", tags=["Service Config"])
@@ -103,10 +107,80 @@ def service_view(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> dict[str, Any]:
+    cluster = _cluster(db, cluster_id)
     try:
-        return V.build_view(db, _cluster(db, cluster_id), service, version, group_id)
+        # 기준 버전이 없고 수집 값이 있으면 첫 수집 값으로 V1(가져옴)을 자동으로 만든다 — "V1 만들기" 버튼 없음.
+        if H.ensure_baseline(db, cluster, service):
+            audit_logger.record(db, action="service_config.import", actor_username="system", target_type="cluster",
+                                target_id=str(cluster_id), details={"service": service, "auto": True})
+        return V.build_view(db, cluster, service, version, group_id)
     except V.ServiceConfigError as exc:
         _raise(exc)
+
+
+# ── 수집 이력(날짜 단위) ─────────────────────────────────────────────────────
+
+@router.get("/clusters/{cluster_id}/{service}/history")
+def collect_history(
+    cluster_id: UUID,
+    service: str,
+    group_id: Optional[UUID] = Query(default=None),
+    tz_offset_min: int = Query(default=0, ge=-840, le=840, description="화면 시간대(분, 브라우저 -getTimezoneOffset())"),
+    days: int = Query(default=H.HISTORY_DAYS, ge=1, le=365),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """날짜별 수집 목록 — 그날 들어온 수집·출처와 그날 값이 지금과 다른 키 수(읽기)."""
+    try:
+        return H.history_days(db, _cluster(db, cluster_id), service, group_id, tz_offset_min, days)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+
+
+@router.get("/clusters/{cluster_id}/{service}/history/diff")
+def collect_history_diff(
+    cluster_id: UUID,
+    service: str,
+    day: date = Query(...),
+    group_id: Optional[UUID] = Query(default=None),
+    tz_offset_min: int = Query(default=0, ge=-840, le=840),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """그날 끝 시점 노드 값 ↔ 현재 노드 값(읽기)."""
+    try:
+        return H.history_diff(db, _cluster(db, cluster_id), service, day, group_id, tz_offset_min)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+
+
+class HistoryRestoreInput(BaseModel):
+    day: date
+    group_id: Optional[UUID] = None
+    tz_offset_min: int = Field(default=0, ge=-840, le=840)
+
+
+@router.post("/clusters/{cluster_id}/{service}/history/restore", status_code=201)
+def collect_history_restore(
+    cluster_id: UUID,
+    service: str,
+    body: HistoryRestoreInput,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_operator),
+) -> dict[str, Any]:
+    """그날 값으로 새 버전(저장됨·미적용)을 만든다 — 노드는 적용해야 바뀐다."""
+    try:
+        out = H.restore_day(db, _cluster(db, cluster_id), service, body.day, body.group_id, user.username,
+                            body.tz_offset_min)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    audit_logger.record(db, action="service_config.version.restore", actor=user, target_type="cluster",
+                        target_id=str(cluster_id),
+                        details={"service": service, "day": body.day.isoformat(),
+                                 "version_no": out["version"]["version_no"], "changes": len(out["changes"])},
+                        request=request)
+    return out
 
 
 @router.post("/clusters/{cluster_id}/{service}/import", status_code=201)
@@ -410,6 +484,85 @@ async def apply_stream(
         return out
 
     return stream_async_job(job, name=f"service-config-apply-{service}")
+
+
+# ── 노드 탭(노드별 적용 버전·재시작 필요·드리프트) · 재시작만 실행 ─────────────
+
+@router.get("/clusters/{cluster_id}/{service}/nodes")
+def service_nodes(
+    cluster_id: UUID,
+    service: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """노드별 적용된 버전·설정 대기(재시작 필요)·드리프트 키·현재 값 출처(읽기)."""
+    try:
+        return N.node_view(db, _cluster(db, cluster_id), service)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+
+
+class RestartOptions(BaseModel):
+    batch_size: int = Field(default=1, ge=1, le=50)
+    pause_sec: int = Field(default=30, ge=0, le=600)
+    stop_on_failure: bool = True
+    cordon: bool = True
+    drain: bool = False
+    drain_timeout_sec: int = Field(default=300, ge=30, le=1800)
+    node_ready_timeout_sec: Optional[int] = Field(default=None, ge=30, le=1800)
+    rollout_timeout_sec: Optional[int] = Field(default=None, ge=30, le=3600)
+
+
+class RestartInput(BaseModel):
+    nodes: list[str] = Field(default_factory=list, max_length=2000)   # 비우면 전체(롤링 재시작)
+    options: RestartOptions = Field(default_factory=RestartOptions)
+    ssh: Optional[ApplySsh] = None
+
+
+@router.post("/clusters/{cluster_id}/{service}/restart/stream")
+async def restart_stream(
+    cluster_id: UUID,
+    service: str,
+    body: RestartInput,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_operator),
+):
+    """재시작만(설정 파일·ConfigMap 은 그대로) — CONTAINERD·KUBELET 은 노드 SSH(cordon·drain·Ready 대기), CILIUM 은 DaemonSet
+    롤링 재시작. 적용 실행 이력에 ``options.action = restart`` 로 남고, 끝나면 노드의 '설정 대기 · 재시작 필요' 가 풀린다."""
+    from app.services.sse import stream_async_job
+
+    cluster = _cluster(db, cluster_id)
+    try:
+        plan = N.plan_restart(db, cluster, service, body.nodes)
+        creds: dict[str, Any] = {}
+        if service != "cilium":
+            if body.ssh is None or not (body.ssh.password or (body.ssh.private_key or "").strip()):
+                raise A.ApplyError(422, f"{plan['service']['label']} 재시작에는 SSH 비밀번호 또는 개인 키가 필요합니다(저장하지 않습니다).")
+            creds = body.ssh.model_dump()
+        opts = {**body.options.model_dump(), "action": "restart"}
+        run = A.start_run(db, cluster, service, plan, opts, user.username)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    audit_logger.record(db, action="service_config.restart.start", actor=user, target_type="cluster",
+                        target_id=str(cluster_id),
+                        details={"service": service, "run_id": str(run.id), "target_mode": plan["target_mode"],
+                                 "nodes": [t["node"] for t in plan["targets"]][:50]},
+                        request=request)
+    run_id = run.id
+    actor_name = user.username
+
+    async def job(sdb: Session, emit):
+        emit({"type": "run", "run_id": str(run_id)})
+        c = sdb.query(type(cluster)).filter(type(cluster).id == cluster_id).one()
+        out = await A.execute(sdb, c, run_id, plan, opts, creds, emit)
+        audit_logger.record(sdb, action="service_config.restart.finish", actor_username=actor_name,
+                            status="success" if out["status"] == "succeeded" else "failure",
+                            target_type="cluster", target_id=str(cluster_id),
+                            details={"service": service, "run_id": str(run_id), "status": out["status"]})
+        return out
+
+    return stream_async_job(job, name=f"service-config-restart-{service}")
 
 
 @router.get("/clusters/{cluster_id}/{service}/apply-runs")

@@ -14,3 +14,7 @@ export { KeySignal } from './KeySignal';
 export { ServiceSummary } from './ServiceSummary';
 export { NicStatusView } from './NicStatusView';
 export { NicSettingsDialog } from './NicSettingsDialog';
+export { CollectHistoryView } from './CollectHistoryView';
+export { NodesView } from './NodesView';
+export { RestartDialog } from './RestartDialog';
+export type { RestartRequest } from './RestartDialog';

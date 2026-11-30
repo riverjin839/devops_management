@@ -2839,6 +2839,21 @@ export const serviceConfigApi = {
       { params: { ...(version ? { version } : {}), ...(groupId ? { group_id: groupId } : {}) } }),
   /** 적용 SSE — `postSse` 로 부른다(본문은 snake_case 그대로, 결과는 camelizeKeys). */
   applyStreamUrl: (clusterId: string, service: string) => `/api/v1/service-config/clusters/${clusterId}/${service}/apply/stream`,
+  /** 재시작만 SSE(노드 탭 롤링 재시작·선택 노드 재시작) — CONTAINERD·KUBELET·CILIUM. */
+  restartStreamUrl: (clusterId: string, service: string) => `/api/v1/service-config/clusters/${clusterId}/${service}/restart/stream`,
+  /** 노드 탭 — 노드별 적용 버전·설정 대기(재시작 필요)·드리프트. */
+  nodes: (clusterId: string, service: string) =>
+    api.get<import('@/types').ServiceConfigNodes>(`/service-config/clusters/${clusterId}/${service}/nodes`),
+  /** 수집 이력 — 날짜별(화면 시간대). */
+  history: (clusterId: string, service: string, groupId: string | null, tzOffsetMin: number) =>
+    api.get<import('@/types').ServiceConfigHistory>(`/service-config/clusters/${clusterId}/${service}/history`,
+      { params: { tz_offset_min: tzOffsetMin, ...(groupId ? { group_id: groupId } : {}) } }),
+  historyDiff: (clusterId: string, service: string, day: string, groupId: string | null, tzOffsetMin: number) =>
+    api.get<import('@/types').ServiceConfigHistoryDiff>(`/service-config/clusters/${clusterId}/${service}/history/diff`,
+      { params: { day, tz_offset_min: tzOffsetMin, ...(groupId ? { group_id: groupId } : {}) } }),
+  historyRestore: (clusterId: string, service: string, day: string, groupId: string | null, tzOffsetMin: number) =>
+    api.post<import('@/types').ServiceConfigSaveResult>(`/service-config/clusters/${clusterId}/${service}/history/restore`,
+      { day, groupId, tzOffsetMin }),
   applyRuns: (clusterId: string, service: string) =>
     api.get<{ items: import('@/types').ServiceConfigApplyRun[] }>(`/service-config/clusters/${clusterId}/${service}/apply-runs`),
   applyRun: (clusterId: string, service: string, runId: string) =>

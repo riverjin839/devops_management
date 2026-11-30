@@ -6939,6 +6939,59 @@ export interface ServiceConfigApplyNodeResult {
   durationMs: number;
   /** NIC — 적용은 됐지만 알아 둘 것(lacp_rate 재기동 후 반영·NM 미관리 런타임만 등). */
   notes?: string[];
+  /** '재시작 안 함' 으로 파일·ConfigMap 만 바꿈 — 노드 탭에 '설정 대기 · 재시작 필요'. */
+  restartPending?: boolean;
+}
+/** 노드 탭 한 행. */
+export interface ServiceConfigNodeRow {
+  node: string;
+  groupId: string | null;
+  groupName: string;
+  appliedVersionNo: number | null;
+  appliedAt: string | null;
+  restartPending: boolean;
+  lastRestartAt: string | null;
+  lastResult: { status: string; error: string | null; action: 'apply' | 'restart'; at: string | null } | null;
+  driftKeys: string[];
+  source: string | null;
+  collectedAt: string | null;
+}
+export interface ServiceConfigNodes {
+  restartable: boolean;
+  clusterScoped: boolean;
+  baselineVersionNo: number | null;
+  runningRunId: string | null;
+  nodes: ServiceConfigNodeRow[];
+  counts: { nodes: number; restartPending: number; drift: number };
+}
+export interface ServiceConfigHistoryDay {
+  day: string;
+  lastCollectedAt: string;
+  snapshots: number;
+  nodes: number;
+  sources: string[];
+  changedKeys: number;
+}
+export interface ServiceConfigHistory {
+  days: ServiceConfigHistoryDay[];
+  windowDays: number;
+  truncated: boolean;
+}
+export interface ServiceConfigHistoryRow {
+  key: string;
+  label: string | null;
+  section: string | null;
+  then: string | null;
+  now: string | null;
+  change: 'added' | 'removed' | 'changed';
+  nodes: string[];
+}
+export interface ServiceConfigHistoryDiff {
+  day: string;
+  thenCollectedAt: string | null;
+  nodes: string[];
+  rows: ServiceConfigHistoryRow[];
+  unchanged: { key: string; label: string | null; section: string | null; value: string; uniform: boolean; nodeCount: number }[];
 }
 export interface ServiceConfigApplyRun {
   id: string;
