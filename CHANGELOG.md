@@ -15,6 +15,12 @@
 ### Added
 - **서비스 구성 — 구성 요소 버전 탭**: 9개 서비스마다 **버전** 탭이 생겨 구성 요소(etcd·컨트롤 플레인 정적 파드·kubelet·kube-proxy·containerd·커널·OS 이미지·cilium agent/operator/config·NIC 드라이버·펌웨어)의 노드별 버전·출처·기록 시각을 본다. 서비스 이름 옆 대표 버전 칩(여러 가지면 경고색), 노드 간 버전 혼재와 Kubernetes 버전 차이 정책(kubelet ≤ API 서버·3 minor, controller-manager·scheduler 1 minor, HA API 서버 1 minor) 위반 경고, 레일 상태 점 사유·요약 탭 버전 한 줄. 「버전 수집」은 기존 K8S API·정적 파드·NIC SSH 수집을 실시간 실행 로그와 함께 다시 부른다. Backend: `services/service_config/component_versions.py`(기존 스냅샷에서 파생) · `GET /service-config/clusters/{id}/component-versions`·`/{service}/component-versions` · 버전 수집이 cilium agent 를 노드별(`cilium_agent:{node}`)로도 기록. Frontend: `components/service-config/ComponentVersionsView.tsx`.
 
+### Added
+- **계정 잠금 — 5회 실패 잠금 + 메일 6자리 인증번호 해제**: 로컬 비밀번호 계정이 비밀번호를 연속 5회 틀리면 잠기고, 풀어 줄 때까지 유지된다(맞는 비밀번호도 거부). 로그인 화면은 잠기기 전 "n회 더 틀리면 잠깁니다" 를 알리고, 잠기면 등록 메일로 6자리 인증번호를 받아 직접 풀 수 있다(10분 유효·60초 재발송·5회 틀리면 무효, 번호는 해시만 저장). 요청 IP 가 담당자 표에 등록된 그 사람의 IP 와 같으면 실패를 세지 않고 이미 잠긴 계정도 비밀번호 확인을 받는다. 잠기면 관리자 알림 종(`account_locked`)과 감사 기록(`auth.lock`·`auth.unlock`). 실패 횟수·등록 IP 예외·인증번호 유효 시간 등은 Settings ▸ 접근 제어 ▸ **계정 잠금 정책** 에서 고친다(AppSetting `auth.lockout`). Backend: `services/account_lockout.py`, `POST /auth/unlock/request`·`/auth/unlock/verify`(public)·`POST /auth/users/{id}/unlock`·`GET/PUT /auth/lockout/settings`(admin), `users.failed_login_count`·`locked_at`·`locked_ip`·`unlock_code_*`(백업 마스킹 `unlock_code_hash`). Frontend: `components/auth/AccountUnlockPanel.tsx`, `components/settings/AccountLockoutSettings.tsx`.
+
+### Changed
+- **Settings ▸ 시스템 담당자 — 한 화면 표 + 잠금 해제 버튼**: 가로 스크롤 없이 고정 비율 열로 바꾸고(긴 값은 말줄임 + 전체 값 hover), 행 높이를 줄였다(아바타 제거, 좌석은 이름 아래 보조 줄, 사번과 로그인 아이디는 한 열, 역할은 별도 열). 카드 설명·안내 배너는 제목 옆 정보 아이콘 hover 로 옮겼다. 비밀번호 재설정 옆 **잠금 아이콘**이 잠긴 계정에서만 빨갛게 켜지고 hover 로 상태(정상·연속 실패 n회·잠긴 시각과 IP)를 보이며, 눌러서 잠금 해제(실행 로그, 해제 후 비밀번호 재설정 선택). "관리자 계정 추가"·"담당자 추가" 두 버튼은 **계정 추가** 하나로 합쳤다 — 사번·이름·이메일·IP·좌석·담당 업무·역할을 한 창에서 넣는다.
+
 ## [1.115.0] - 2026-11-27
 
 ### Changed

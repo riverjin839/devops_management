@@ -3,10 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Loader2, LogIn, Clock, KeyRound, ShipWheel, ShieldCheck, AlertCircle } from 'lucide-react';
-import { authApi } from '@/services/api';
+import { authApi, camelizeKeys } from '@/services/api';
 import { useAuthStore, consumeReturnTo } from '@/stores/authStore';
 import { OidcCallbackPage } from '@/pages/OidcCallbackPage';
 import { SignupForm } from '@/components/auth/SignupForm';
+import { AccountUnlockPanel } from '@/components/auth/AccountUnlockPanel';
+import type { AccountLockedDetail } from '@/types';
 import type { TranslationResource } from '@/i18n/resources/ko';
 
 /** SSO 콜백 경로 — 미로그인 상태에서는 AuthGate 가 어느 경로든 이 화면을 그리므로 여기서 분기한다. */
@@ -51,6 +53,9 @@ function LoginForm() {
   const [submitting, setSubmitting] = useState(false);
   // 가입 신청 폼 — 미로그인 상태에선 AuthGate 가 어느 경로든 이 화면을 그리므로 라우트가 아니라 화면 상태로 전환한다.
   const [mode, setMode] = useState<'login' | 'signup'>('login');
+  // 계정 잠금(423) — 잠금 안내 + 메일 인증번호 화면. unlockedNotice 는 해제 후 로그인 폼에 띄우는 안내.
+  const [locked, setLocked] = useState<{ username: string; detail: AccountLockedDetail } | null>(null);
+  const [unlockedNotice, setUnlockedNotice] = useState(false);
 
   const fid = useId();
   const f = (k: string) => `${fid}-${k}`;
@@ -80,6 +85,7 @@ function LoginForm() {
     e.preventDefault();
     if (submitting) return;
     setError(null);
+    setUnlockedNotice(false);
     setSubmitting(true);
     try {
       const res = await authApi.login(username.trim(), password);
@@ -89,6 +95,16 @@ function LoginForm() {
       setSession(res.data.accessToken, res.data.user);
       if (rt && rt !== `${location.pathname}${location.search}`) navigate(rt, { replace: true });
     } catch (err) {
+      const resp = (err as { response?: { status?: number; data?: { detail?: unknown } } })?.response;
+      // 오류 응답 본문은 인터셉터가 camelCase 로 바꾸지 않는다 — 여기서 바꾼다(can_email → canEmail).
+      const lockedDetail = resp?.data?.detail && typeof resp.data.detail === 'object'
+        ? camelizeKeys<AccountLockedDetail>(resp.data.detail)
+        : undefined;
+      if (resp?.status === 423 && lockedDetail?.code === 'account_locked') {
+        setLocked({ username: username.trim(), detail: lockedDetail });
+        setPassword('');
+        return;
+      }
       const msg = (err as { response?: { data?: { detail?: string } }; message?: string })?.response?.data?.detail
         ?? (err as { message?: string })?.message
         ?? t('login.failed');
@@ -140,7 +156,13 @@ function LoginForm() {
           </div>
         )}
 
-        {mode === 'signup' && signupCfg?.enabled ? (
+        {locked ? (
+          <AccountUnlockPanel
+            username={locked.username}
+            detail={locked.detail}
+            onDone={(unlocked) => { setLocked(null); setError(null); setUnlockedNotice(unlocked); }}
+          />
+        ) : mode === 'signup' && signupCfg?.enabled ? (
           <SignupForm
             config={signupCfg}
             onBack={(u) => { setMode('login'); setError(null); if (u) { setUsername(u); setPassword(''); } }}
@@ -176,6 +198,9 @@ function LoginForm() {
             />
           </div>
 
+          {unlockedNotice && !error && (
+            <p role="status" className="text-sm text-foreground">{t('login.unlock.unlocked')}</p>
+          )}
           {error && (
             <p role="alert" className="text-sm text-destructive">{error}</p>
           )}

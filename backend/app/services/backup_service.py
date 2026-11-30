@@ -111,7 +111,7 @@ MASKED_SENTINEL = "__pep_backup_masked_v1__"
 SENSITIVE_COLUMNS: dict[str, list[str]] = {
     "clusters": ["kubeconfig_content", "kubeconfig_path"],
     # bcrypt 해시지만 외부 유출 시 오프라인 브루트포스 가능성이 있어 기본 마스킹.
-    "users": ["hashed_password"],
+    "users": ["hashed_password", "unlock_code_hash"],
     # 가입 신청 비밀번호 해시(대기·거절 행) — users 와 같은 이유로 기본 마스킹.
     "signup_requests": ["password_hash"],
     # Jira PAT/세션쿠키 + 저장된 SSO 로그인 정보 — 암호문이지만 export 기본 마스킹
