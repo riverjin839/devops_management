@@ -2802,6 +2802,12 @@ export const serviceConfigApi = {
     api.get<import('@/types').ServiceConfigStatusAll>(`/service-config/clusters/${clusterId}/status`),
   status: (clusterId: string, service: string) =>
     api.get<import('@/types').ServiceConfigStatus>(`/service-config/clusters/${clusterId}/${service}/status`),
+  /** 서비스별 대표 버전·가짓수·버전 차이 수준(레일 사유). */
+  componentVersionsAll: (clusterId: string) =>
+    api.get<import('@/types').ServiceComponentVersionsAll>(`/service-config/clusters/${clusterId}/component-versions`),
+  /** 한 서비스의 구성 요소 버전(노드별) + 버전 차이 경고 — 수집 스냅샷에서 파생, 노드에는 아무것도 안 한다. */
+  componentVersions: (clusterId: string, service: string) =>
+    api.get<import('@/types').ServiceComponentVersions>(`/service-config/clusters/${clusterId}/${service}/component-versions`),
   /** 컨트롤 플레인 정적 파드 플래그를 노드별로 수집(K8S API, 노드는 그대로). */
   collectStaticPods: (clusterId: string) =>
     api.post<{ changed: number; components: { component: string; node: string; version: string | null; changed: boolean }[]; errors: string[] }>(

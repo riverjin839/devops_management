@@ -17,7 +17,7 @@ import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import {
   useDeleteServiceConfigGroup, useImportServiceConfig, useInvalidateServiceConfig, useRevertServiceConfig,
   useSaveServiceConfigGroup, useSaveServiceConfigVersion, useServiceConfigEvaluate, useServiceConfigServices,
-  useServiceConfigStatus, useServiceConfigStatusAll,
+  useServiceConfigStatus, useServiceConfigStatusAll, useComponentVersions, useComponentVersionsAll,
   useServiceConfigView, useServiceConfigApplyRun, useStopServiceConfigApply,
 } from '@/hooks/useServiceConfig';
 import { useNicWatchSummary } from '@/hooks/useNicWatch';
@@ -29,8 +29,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import {
-  ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, DriftBanner, GroupDialog, NicStatusView, SaveVersionDialog, ServiceConfigRail,
-  ServiceSummary,
+  ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, ComponentVersionsView, DriftBanner, GroupDialog, NicStatusView, SaveVersionDialog, ServiceConfigRail,
+  ServiceSummary, VersionChip,
   ServiceConfigSections, VersionCompareDialog, type ApplyRequest, type DraftChange,
 } from '@/components/service-config';
 import { afterModalClose } from '@/components/service-config/afterModalClose';
@@ -55,6 +55,8 @@ type Filter = 'all' | 'flagged' | 'edited';
 function notSupported(label: string): string {
   return `${label} 은(는) 적용을 지원하지 않습니다`;
 }
+/** 버전 탭 「버전 수집」 — 컨트롤 플레인 정적 파드 서비스는 노드별 정적 파드 수집, 그 외는 K8S API 버전 수집(nodeInfo·cilium). */
+const STATIC_POD_SERVICES = new Set(['etcd', 'kube-apiserver', 'kube-controller-manager', 'kube-scheduler']);
 const APPLY_SUPPORTED = new Set(['linux', 'cilium', 'etcd', 'containerd', 'kube-apiserver', 'kube-controller-manager', 'kube-scheduler', 'kubelet', 'nic']);
 
 function sourceSummary(view: ServiceConfigView | undefined): string {
@@ -101,9 +103,18 @@ export function ServiceConfigPage() {
   const status = statusQ.data;
   const statusAllQ = useServiceConfigStatusAll(clusterId);
   const nicQ = useNicWatchSummary(clusterId);
+  const versionsQ = useComponentVersions(clusterId, service);
+  const versionsAllQ = useComponentVersionsAll(clusterId);
   const railLevels = useMemo(() => {
     // NIC 는 서비스 상태(드리프트·변경 알람)에 상태 판정(본딩·드롭 등) 경고를 더한다 — 더 나쁜 쪽 수준.
     const base = { ...(statusAllQ.data?.services ?? {}) };
+    // 구성 요소 버전 혼재·버전 차이 정책 위반도 같은 점에 합친다(새 장식 없이 사유만 더한다).
+    for (const [key, v] of Object.entries(versionsAllQ.data?.services ?? {})) {
+      if (v.level === 'ok') continue;
+      const prev = base[key];
+      const level = prev?.level === 'critical' || v.level === 'critical' ? 'critical' : 'warning';
+      base[key] = { level, reasons: [...(prev?.reasons ?? []), ...v.reasons] };
+    }
     const sum = nicQ.data?.summary;
     if (sum && (sum.level === 'critical' || sum.level === 'warning')) {
       const top = (nicQ.data?.findings ?? []).filter((f) => f.level === sum.level).slice(0, 3).map((f) => `${f.node}${f.iface ? ` ${f.iface}` : ''} ${f.title}`);
@@ -112,11 +123,17 @@ export function ServiceConfigPage() {
       base.nic = { level, reasons: [...(prev?.reasons ?? []), ...top] };
     }
     return base;
-  }, [statusAllQ.data, nicQ.data]);
+  }, [statusAllQ.data, nicQ.data, versionsAllQ.data]);
   /** 드리프트 '다시 적용' — 기준 버전·그 범위·다른 노드로 적용 대화상자를 연다. */
   const [applyTarget, setApplyTarget] = useState<{ versionNo: number; groupId: string | null; nodes: string[] } | null>(null);
 
-  const [tab, setTab] = useState<'config' | 'state' | 'summary'>('config');
+  const versionLine = useMemo(() => {
+    const c = versionsQ.data?.components[0];
+    if (!c?.primary) return null;
+    const n = c.nodes.length;
+    return c.mixed ? `${c.label} ${c.versions.map((v) => `${v.version} ×${v.count}`).join(' · ')}` : `${c.label} ${c.primary}${n > 1 ? ` (노드 ${n}개 동일)` : ''}`;
+  }, [versionsQ.data]);
+  const [tab, setTab] = useState<'config' | 'state' | 'versions' | 'summary'>('config');
   // 상태 탭은 NIC 만 있다 — 다른 서비스로 가면 설정 탭으로
   useEffect(() => { if (service !== 'nic' && tab === 'state') setTab('config'); }, [service, tab]);
   const [query, setQuery] = useState('');
@@ -417,10 +434,11 @@ export function ServiceConfigPage() {
                     {meta?.label ?? service}
                     {meta?.description && <InfoHint text={meta.description} label={`${meta.label} 설명`} side="bottom" />}
                   </h2>
+                  <VersionChip data={versionsQ.data} />
                   <SegTabs mode="tabs" label="서비스 보기" value={tab} onChange={setTab}
                     options={service === 'nic'
-                      ? [['config', '설정'], ['state', '상태'], ['summary', '요약']] as const
-                      : [['config', '설정'], ['summary', '요약']] as const} />
+                      ? [['config', '설정'], ['state', '상태'], ['versions', '버전'], ['summary', '요약']] as const
+                      : [['config', '설정'], ['versions', '버전'], ['summary', '요약']] as const} />
                   <div className="ml-auto flex flex-wrap items-center gap-2">
                     {view && view.versions.length > 0 && (
                       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">버전
@@ -465,6 +483,14 @@ export function ServiceConfigPage() {
 
                 {tab === 'state' && service === 'nic' ? (
                   <NicStatusView clusterId={clusterId} isAdmin={isAdmin} embedded />
+                ) : tab === 'versions' ? (
+                  <ComponentVersionsView data={versionsQ.data} isLoading={versionsQ.isLoading} error={versionsQ.error}
+                    onRetry={() => { void versionsQ.refetch(); }}
+                    onCollect={() => (service === 'nic' ? onCollect('nic') : STATIC_POD_SERVICES.has(service) ? runStaticCollect() : runApiCollect())}
+                    collectLabel={service === 'nic' ? 'SSH' : STATIC_POD_SERVICES.has(service) ? 'K8S API · 정적 파드' : 'K8S API'}
+                    collecting={collectApi.isPending || staticCollect.isPending}
+                    canCollect={canOperate}
+                    collectHint={withHint('구성 요소 버전을 다시 수집 — 노드 설정은 바꾸지 않는다')} />
                 ) : tab === 'summary' ? (
                   statusQ.isLoading && !status ? <LoadingState /> : statusQ.isError ? (
                     <ErrorState error={statusQ.error} title="서비스 상태를 불러오지 못했습니다" onRetry={() => { void statusQ.refetch(); }} />
@@ -473,7 +499,8 @@ export function ServiceConfigPage() {
                       hasAgentData={(view?.sources ?? []).some((src) => src.component.startsWith('node_params:'))}
                       canApply={canOperate && APPLY_SUPPORTED.has(service) && !applyStreaming && !dirty}
                       applyHint={dirty ? '저장하지 않은 편집이 있습니다 — 먼저 저장하세요' : withHint('기준 버전 다시 적용')}
-                      changesHref={changesHref} onReapply={reapply} onOpenHistory={() => setHistoryOpen(true)} />
+                      changesHref={changesHref} onReapply={reapply} onOpenHistory={() => setHistoryOpen(true)}
+                      versionLine={versionLine} />
                   ) : null
                 ) : viewQ.isLoading && !view ? <LoadingState /> : viewQ.isError ? (
                   <ErrorState error={viewQ.error} title="설정을 불러오지 못했습니다" onRetry={() => { void viewQ.refetch(); }} />
