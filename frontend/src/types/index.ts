@@ -1945,6 +1945,12 @@ export interface Assignee {
   isActive?: boolean;
   hasLogin?: boolean;
   createdAt?: string;
+  /** 연속 비밀번호 실패 횟수(등록 IP 에서 온 실패는 세지 않음). */
+  failedLoginCount?: number;
+  /** 잠긴 시각(ISO) — 없으면 잠기지 않음. */
+  lockedAt?: string | null;
+  /** 잠금을 일으킨 요청 IP. */
+  lockedIp?: string | null;
 }
 
 /** 본인이 직접 수정할 수 있는 담당자 필드 (이름/사번은 admin 전용이라 제외). */
@@ -7694,4 +7700,31 @@ export interface AlarmRequestMeta {
   services: string[];
   statuses: { key: AlarmRequestStatus; label: string }[];
   severities: { key: AlarmSeverity; label: string }[];
+}
+
+// 계정 잠금 정책 — AppSetting `auth.lockout` (Settings ▸ 접근 제어 ▸ 계정 잠금 정책)
+export interface LockoutSettings {
+  enabled: boolean;
+  maxFailures: number;
+  sameIpExempt: boolean;
+  codeTtlMinutes: number;
+  resendSeconds: number;
+  codeMaxAttempts: number;
+  bounds: Record<'maxFailures' | 'codeTtlMinutes' | 'resendSeconds' | 'codeMaxAttempts', [number, number]>;
+  /** 인증번호 메일을 보낼 채널이 있는지. */
+  mailReady: boolean;
+}
+
+export interface UnlockCodeResponse {
+  emailMasked: string | null;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+
+/** POST /auth/login 423 응답 detail — 잠긴 계정. */
+export interface AccountLockedDetail {
+  code: 'account_locked';
+  message: string;
+  emailMasked: string | null;
+  canEmail: boolean;
 }

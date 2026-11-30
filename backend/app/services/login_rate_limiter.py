@@ -27,6 +27,10 @@ IP_WINDOW_SECONDS = 5 * 60
 ACCOUNT_MAX_FAILURES = 5
 ACCOUNT_WINDOW_SECONDS = 15 * 60
 
+# 계정 단위 임시 차단 사유 — DB 계정 잠금(`account_lockout`)이 맡는 계정은 /auth/login 이 이 사유를 무시한다
+# (잠금 안내·메일 인증번호 화면이 15분 차단 문구에 가리지 않게, 등록 IP 예외가 그대로 통하게).
+ACCOUNT_THROTTLED_REASON = "너무 많은 로그인 실패로 이 계정은 잠시 잠겼습니다. 잠시 후 다시 시도하세요."
+
 _redis_client = None
 _redis_unavailable_logged = False
 
@@ -81,7 +85,7 @@ def check_login_allowed(ip: str, username: str) -> tuple[bool, str | None]:
             return False, "너무 많은 로그인 시도가 감지됐습니다. 잠시 후 다시 시도하세요."
         acct_count = client.get(f"login_fail:acct:{username.lower()}")
         if acct_count and int(acct_count) >= ACCOUNT_MAX_FAILURES:
-            return False, "너무 많은 로그인 실패로 이 계정은 잠시 잠겼습니다. 잠시 후 다시 시도하세요."
+            return False, ACCOUNT_THROTTLED_REASON
     except Exception:  # noqa: BLE001
         return True, None
     return True, None
