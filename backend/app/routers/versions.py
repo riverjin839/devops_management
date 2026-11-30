@@ -217,6 +217,23 @@ def _collect_all(cluster: Cluster, kc_path: str, db: Session) -> dict:
             if _record(comp_key, version, _store_if_changed(db, cluster.id, comp_key, "cni", version, data, now)):
                 changed += 1
 
+        # 4-1. Cilium agent 노드별(서비스 구성 ▸ CILIUM ▸ 버전 탭) — 대표 1개(`cilium_agent`)는 호환용으로 그대로 둔다.
+        #      값은 바뀐 때만 저장한다(`store_if_changed`) — 노드가 많아도 평소 수집은 행을 늘리지 않는다.
+        from app.services.service_config.component_versions import image_tag as _clean_tag
+
+        for pod in sys_pods.items:
+            if (pod.metadata.labels or {}).get("k8s-app") != "cilium" or not (pod.spec and pod.spec.containers):
+                continue
+            node_name = getattr(pod.spec, "node_name", None)
+            if not node_name:
+                continue
+            main = next((c for c in pod.spec.containers if c.name == "cilium-agent"), pod.spec.containers[0])
+            version = _clean_tag(main.image)
+            data = {"image": main.image, "podName": pod.metadata.name, "node": node_name}
+            if _record(f"cilium_agent:{node_name}", version, _store_if_changed(
+                    db, cluster.id, f"cilium_agent:{node_name}", "cni", version, data, now)):
+                changed += 1
+
     # 5. cilium-config ConfigMap
     try:
         cm = v1.read_namespaced_config_map("cilium-config", "kube-system",

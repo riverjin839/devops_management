@@ -18,3 +18,4 @@ export { CollectHistoryView } from './CollectHistoryView';
 export { NodesView } from './NodesView';
 export { RestartDialog } from './RestartDialog';
 export type { RestartRequest } from './RestartDialog';
+export { ComponentVersionsView, VersionChip } from './ComponentVersionsView';

@@ -1945,6 +1945,12 @@ export interface Assignee {
   isActive?: boolean;
   hasLogin?: boolean;
   createdAt?: string;
+  /** 연속 비밀번호 실패 횟수(등록 IP 에서 온 실패는 세지 않음). */
+  failedLoginCount?: number;
+  /** 잠긴 시각(ISO) — 없으면 잠기지 않음. */
+  lockedAt?: string | null;
+  /** 잠금을 일으킨 요청 IP. */
+  lockedIp?: string | null;
 }
 
 /** 본인이 직접 수정할 수 있는 담당자 필드 (이름/사번은 admin 전용이라 제외). */
@@ -7067,6 +7073,47 @@ export interface ServiceConfigStatus {
 export interface ServiceConfigStatusAll {
   services: Record<string, { level: ServiceConfigLevel; reasons: string[]; error?: string }>;
 }
+/** 서비스 구성 ▸ 버전 탭 — 구성 요소 한 노드(또는 대표 파드·클러스터)의 버전. 수집 스냅샷에서 파생. */
+export interface ComponentVersionNode {
+  node: string;
+  version: string | null;
+  source: string;
+  /** 스냅샷이 마지막으로 바뀌어 기록된 시각(수집은 바뀐 때만 저장한다). */
+  recordedAt: string | null;
+  /** 런타임 이름(containerd) · NIC 드라이버 이름 등 보조 정보. */
+  detail?: string;
+}
+export interface ServiceComponentVersion {
+  key: string;
+  label: string;
+  source: string;
+  nodes: ComponentVersionNode[];
+  versions: { version: string; count: number }[];
+  primary: string | null;
+  mixed: boolean;
+  missing: number;
+}
+export interface VersionSkewWarning {
+  level: 'warning' | 'critical';
+  component: string;
+  node: string | null;
+  message: string;
+}
+export interface ServiceComponentVersions {
+  service: string;
+  label: string;
+  components: ServiceComponentVersion[];
+  skew: VersionSkewWarning[];
+  /** skew 판정 기준 API 서버 버전(없으면 판정 안 함). */
+  apiReference: string | null;
+  primary: string | null;
+  distinct: number;
+  level: ServiceConfigLevel;
+  errors: string[];
+}
+export interface ServiceComponentVersionsAll {
+  services: Record<string, { primary: string | null; distinct: number; level: ServiceConfigLevel; reasons: string[] }>;
+}
 export interface ServiceConfigWatchSettings {
   enabled: boolean;
   intervalMin: number;
@@ -7747,4 +7794,31 @@ export interface AlarmRequestMeta {
   services: string[];
   statuses: { key: AlarmRequestStatus; label: string }[];
   severities: { key: AlarmSeverity; label: string }[];
+}
+
+// 계정 잠금 정책 — AppSetting `auth.lockout` (Settings ▸ 접근 제어 ▸ 계정 잠금 정책)
+export interface LockoutSettings {
+  enabled: boolean;
+  maxFailures: number;
+  sameIpExempt: boolean;
+  codeTtlMinutes: number;
+  resendSeconds: number;
+  codeMaxAttempts: number;
+  bounds: Record<'maxFailures' | 'codeTtlMinutes' | 'resendSeconds' | 'codeMaxAttempts', [number, number]>;
+  /** 인증번호 메일을 보낼 채널이 있는지. */
+  mailReady: boolean;
+}
+
+export interface UnlockCodeResponse {
+  emailMasked: string | null;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+}
+
+/** POST /auth/login 423 응답 detail — 잠긴 계정. */
+export interface AccountLockedDetail {
+  code: 'account_locked';
+  message: string;
+  emailMasked: string | null;
+  canEmail: boolean;
 }
