@@ -296,16 +296,32 @@ def etcd_commands(cfg: dict[str, Any], base: int) -> list[str]:
     ]
 
 
-def containerd_commands(cfg: dict[str, Any], base: int) -> list[str]:
+def containerd_commands(cfg: dict[str, Any], base: int, files: Optional[dict[str, str]] = None,
+                        removed_ns: Optional[list[str]] = None, restart: bool = True) -> list[str]:
     f = cfg["containerd_config"]
-    return [
-        f"cat {f}  # 줄 단위 TOML 편집 + 재해석 검증(노드에 쓰기 전)",
-        "K8S API: cordon <노드> (옵션) · drain — DaemonSet·미러 파드 제외 eviction (옵션)",
-        f"cp -p {f} {f}.pep-bak-v{base} → tee {f}",
-        f"{cfg['containerd_restart_cmd']} → systemctl is-active {cfg['containerd_service']}",
-        "containerd config dump  # 값 확인",
-        f"K8S API: 노드 Ready 대기(최대 {cfg['node_ready_timeout_sec']}초) → uncordon · 실패 시 백업 복원",
-    ]
+    out: list[str] = []
+    if files is not None:
+        d = cfg["containerd_certs_dir"]
+        out += [
+            f"find {d} -mindepth 2 -maxdepth 2 -type f  # 노드 certs.d 현재 파일(키는 내용 없이) — 바뀐 파일만 쓴다",
+            f"mkdir -p {d}/<레지스트리> · cp -p <파일> <파일>.pep-bak-v{base} → tee <파일>  # hosts.toml·인증서 {len(files)}개 중 다른 것",
+            "chmod 0644 <파일> → cat <파일>  # 다시 읽어 확인 · 다르면 이번에 바꾼 파일을 백업으로 복원",
+        ]
+        for ns in removed_ns or []:
+            out.append(f"mv {d}/{ns} {d}/{ns}.pep-bak-v{base}  # 버전에서 지운 레지스트리(삭제하지 않고 옮김)")
+        out.append("hosts.toml·인증서만 바뀐 노드는 재시작·cordon 하지 않는다 — containerd 가 이미지 받을 때마다 다시 읽음")
+    if restart or files is None:
+        out += [
+            f"cat {f}  # 줄 단위 TOML 편집 + 재해석 검증(노드에 쓰기 전)",
+            "K8S API: cordon <노드> (옵션) · drain — DaemonSet·미러 파드 제외 eviction (옵션)",
+            f"cp -p {f} {f}.pep-bak-v{base} → tee {f}",
+            f"{cfg['containerd_restart_cmd']} → systemctl is-active {cfg['containerd_service']}",
+            "containerd config dump  # 값 확인",
+            f"K8S API: 노드 Ready 대기(최대 {cfg['node_ready_timeout_sec']}초) → uncordon · 실패 시 백업 복원",
+        ]
+    else:
+        out.append(f"cat {f}  # config.toml 값 확인(버전과 같으면 쓰지 않음, 다르면 cordon·재시작 경로)")
+    return out
 
 
 # ── 실행 공용 ────────────────────────────────────────────────────────────────
@@ -648,9 +664,75 @@ def _drain(core: Any, name: str, timeout: int, opts: dict[str, Any], log: A.RunL
     log.log("info", f"[{node}] drain 완료")
 
 
+def _certs_d_node(sh: "NodeShell", node: str, cfg: dict[str, Any], files: dict[str, str], removed_ns: list[str],
+                  base: int, opts: dict[str, Any], log: A.RunLog) -> tuple[int, dict[str, Any]]:
+    """certs.d — 버전 파일과 다른 것만 백업 후 기록·확인, 지운 레지스트리는 옮긴다. 실패하면 이번에 바꾼 파일을 되돌리고 예외.
+    반환: (바꾼 파일·디렉터리 수, 적용 뒤 다시 읽은 레지스트리 수집 결과)."""
+    from app.services.service_config import registry_hosts as RH
+
+    d = cfg["containerd_certs_dir"].rstrip("/")
+    sudo = sh.sudo
+
+    def read() -> dict[str, Any]:
+        r = sh.run(RH.collect_command([d], sudo), "certs.d 읽기", 30)
+        return RH.parse_collect_output(r.stdout or "", [d])
+
+    cur = read()["registries"]
+    to_write = []
+    for key, content in sorted(files.items()):
+        ns, name = RH.split_key(key)
+        info = ((cur.get(ns) or {}).get("files") or {}).get(name)
+        if info is None or not RH.same_file(name, content, info.get("content")):
+            to_write.append((ns, name, content, info is not None))
+    to_move = [ns for ns in removed_ns if ns in cur]
+    if not to_write and not to_move:
+        log.log("info", f"[{node}] certs.d 파일 {len(files)}개가 이미 버전과 같습니다.")
+        return 0, {"dirs": [d], "error": None, "registries": cur}
+    log.log("info", f"[{node}] certs.d 바뀔 파일 {len(to_write)}개" + (f" · 옮길 레지스트리 {len(to_move)}개" if to_move else "")
+            + ": " + ", ".join(f"{ns}/{name}" for ns, name, _c, _e in to_write[:6]) + (" …" if len(to_write) > 6 else ""))
+    done: list[tuple[str, bool]] = []   # (경로, 백업 있음)
+    moved: list[str] = []
+    try:
+        for ns, name, content, existed in to_write:
+            fpath = f"{d}/{ns}/{name}"
+            qp = shlex.quote(fpath)
+            sh.run(f"{sudo}mkdir -p {shlex.quote(f'{d}/{ns}')}", "디렉터리 만들기")
+            if existed:
+                sh.run(f"{sudo}cp -p {qp} {shlex.quote(f'{fpath}.pep-bak-v{base}')}", "백업")
+            done.append((fpath, existed))
+            sh.write(qp, content, f"{ns}/{name} 기록")
+            sh.run(f"{sudo}chmod 0644 {qp}", "권한")
+            got = sh.run(f"{sudo}cat {qp}", "다시 읽기").stdout or ""
+            if not RH.same_file(name, content, got):
+                raise RuntimeError(f"{ns}/{name} 를 다시 읽은 내용이 기대와 다릅니다")
+            log.log("info", f"[{node}] 기록 {fpath} · sha {RH.sha(content)[:12]} 확인")
+        for ns in to_move:
+            src = f"{d}/{ns}"
+            sh.run(f"{sudo}mv {shlex.quote(src)} {shlex.quote(f'{src}.pep-bak-v{base}')}", "레지스트리 옮기기")
+            moved.append(src)
+            log.log("info", f"[{node}] 버전에서 지운 레지스트리 {ns} → {src}.pep-bak-v{base}")
+    except Exception:
+        if opts.get("auto_restore", True):
+            for fpath, existed in reversed(done):
+                try:
+                    q = shlex.quote(fpath)
+                    sh.run(f"{sudo}cp -p {shlex.quote(f'{fpath}.pep-bak-v{base}')} {q}" if existed else f"{sudo}rm -f {q}", "복원")
+                except Exception as rexc:  # noqa: BLE001
+                    log.log("error", f"[{node}] {fpath} 복원 실패 — 직접 확인하세요: {str(rexc)[:160]}")
+            for src in reversed(moved):
+                try:
+                    sh.run(f"{sudo}mv {shlex.quote(f'{src}.pep-bak-v{base}')} {shlex.quote(src)}", "되돌리기")
+                except Exception as rexc:  # noqa: BLE001
+                    log.log("error", f"[{node}] {src} 되돌리기 실패: {str(rexc)[:160]}")
+            log.log("warn", f"[{node}] certs.d 를 백업으로 되돌렸습니다")
+        raise
+    return len(to_write) + len(to_move), read()
+
+
 def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str, Any], cfg: dict[str, Any],
                      opts: dict[str, Any], creds: dict[str, Any], base: int, core: Any, names: dict[str, str],
-                     log: A.RunLog) -> dict[str, Any]:
+                     log: A.RunLog, files: Optional[dict[str, str]] = None,
+                     removed_ns: Optional[list[str]] = None) -> dict[str, Any]:
     node, host = t["node"], t["host"]
     t0 = time.monotonic()
     sh = NodeShell(host, creds)
@@ -692,9 +774,14 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
             updates[p] = (v, items[k].value_type or "string")
         res["before"] = {k: flat.get(p) for k, p in chosen.items()}
         diff = [k for k, p in chosen.items() if flat.get(p) != C.norm(values[k])]
+        if files is not None:
+            n_files, res["_registry"] = _certs_d_node(sh, node, cfg, files, removed_ns or [], base, opts, log)
+            res["files_changed"] = n_files
         if not diff:
-            log.log("info", f"[{node}] 설정 파일이 이미 이 버전과 같습니다 — 재시작하지 않습니다.")
+            log.log("info", f"[{node}] config.toml 이 이미 이 버전과 같습니다 — 재시작하지 않습니다.")
             res["after"] = dict(res["before"])
+            if res.get("files_changed"):
+                res["_flat"] = flat  # certs.d 를 바꿨으면 스냅샷을 새로 남긴다(config 값은 그대로)
             res["status"] = "ok"
             log.step(node, node, "done")
             res["duration_ms"] = int((time.monotonic() - t0) * 1000)
@@ -789,6 +876,13 @@ async def run_containerd(db: Session, cluster: Cluster, run: ServiceConfigApplyR
     batch = max(1, min(int(opts.get("batch_size") or 1), 50))
     pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
     stop_on_failure = opts.get("stop_on_failure", True)
+    if plan.get("files") is not None:
+        from app.services.service_config import registry_hosts as RH
+
+        try:
+            plan["files"] = RH.validate_files(plan["files"])
+        except ValueError as exc:
+            raise A.ApplyError(422, f"certs.d 파일 검사 실패: {exc}") from exc
     log.log("info", f"시작 — CONTAINERD {plan['group']['name']} V{plan['version_no']} · 노드 {len(targets)}개 · {batch}대씩"
                     f" · cordon {'켬' if opts.get('cordon', True) else '끔'} · drain {'켬' if opts.get('drain') else '끔'}"
                     f" · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
@@ -807,16 +901,20 @@ async def run_containerd(db: Session, cluster: Cluster, run: ServiceConfigApplyR
         changed = False
         for r in done:
             flat = r.pop("_flat", None)
+            rh = r.pop("_registry", None)
             if flat:
+                comp = f"containerd_config:{r['host']}"
                 data = {"source": "ssh", "host": r["host"], "source_label": "containerd config dump (적용 후)", "flat": flat}
-                changed |= W.store_and_watch(db, cluster, f"containerd_config:{r['host']}", "runtime",
+                data = {**data, "registry_hosts": rh} if rh is not None else W.carry_registry(db, cluster.id, comp, data)
+                changed |= W.store_and_watch(db, cluster, comp, "runtime",
                                              str(flat.get("version") or "") or None, data, now, "apply")
         if changed:
             db.commit()
 
     results, stopped = await _run_batches(
         db, run, targets, batch, pause, stop_on_failure,
-        lambda t: _containerd_node(t, values, items, cfg, opts, creds, base, core, names, log), log, after_batch)
+        lambda t: _containerd_node(t, values, items, cfg, opts, creds, base, core, names, log,
+                                   plan.get("files"), plan.get("removed_ns") or []), log, after_batch)
     return A._finish(db, cluster, run, log, results, stopped)  # noqa: SLF001
 
 

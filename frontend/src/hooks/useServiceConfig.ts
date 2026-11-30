@@ -75,7 +75,8 @@ export function useServiceConfigEvaluate(
 export function useSaveServiceConfigVersion(clusterId: string, service: string) {
   const invalidate = useInvalidateServiceConfig();
   return useMutation({
-    mutationFn: async (body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string }) =>
+    mutationFn: async (body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string;
+      files?: { path: string; content: string }[] | null }) =>
       (await serviceConfigApi.saveVersion(clusterId, service, body)).data,
     onSuccess: invalidate,
   });
