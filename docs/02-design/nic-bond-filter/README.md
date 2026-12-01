@@ -1,6 +1,6 @@
 # NIC 상태 — 본딩(bond0/bond1) 필터 설계 메모
 
-> 상태: **목업만** (앱 코드 변경 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다.
+> 상태: **구현됨 — A안(segmented control)**. 미리보기 `preview/mockups.html` 은 설계 당시 목업(정적, 브라우저로 바로 연다).
 > 대상 화면: `/k8s/:clusterId/services?service=nic` ▸ **상태** 탭 ▸ **인터페이스** 표 (`NicStatusView`).
 
 ## 왜
@@ -26,14 +26,16 @@
 | **A (권장)** | 카드 actions 맨 앞 segmented control `전체 · bond0 · bond1` + 행 수 | 본딩이 2~4개인 일반 구성에서 한 번에 보이고 한 번에 바뀐다. `role="radiogroup"` + ←/→ |
 | B | 종류 select 옆 `본딩` select | 본딩이 많을 때(5개 이상) 폭을 덜 쓴다. 구현 시 개수로 A/B 자동 전환도 가능 |
 
-## 실제 구현 시 바뀌는 곳 (이번 PR 범위 밖)
+## 구현
 
-- Backend `services/nic_watch/service.py` `cluster_view(..., bond="")` — `kind`/`only_flagged` 필터와 같은 자리에서
-  위 규칙으로 거른다. 응답에 `bonds: [{name, count}]`(칩용 — 페이지와 무관한 전체 기준, 검색·종류·경고만 적용 뒤 수).
-  `routers/nic_watch.py` `cluster_nic` 에 `bond: str = Query("", max_length=32)`. 20초 판정 캐시는 그대로 쓴다(필터는 캐시 뒤).
-- Frontend `hooks/useNicWatch.ts` 옵션에 `bond`, `NicStatusView` actions 에 segmented control,
-  `useUrlParams({ bond })`, 필터가 바뀌면 페이지 0 으로(기존 `useEffect` 에 `bond` 추가). `types/index.ts` 응답 타입에 `bonds`.
-- 테스트: `backend/tests` 의 nic_watch `cluster_view` 테스트에 bond 필터·VLAN 포함·없는 이름 케이스.
+- Backend `services/nic_watch/service.py` `cluster_view(..., bond="")` — `kind`/`only_flagged` 필터 뒤에서 `_in_bond` 로 거르고
+  노드 → 본딩 → 하위 → 그 외 순으로 정렬한 뒤 페이지를 자른다(페이지가 묶음을 깨지 않게). 응답에 `bonds: [{name, count}]`
+  (이름은 다른 필터와 무관한 보고된 본딩 전체, 수는 검색·종류·경고만 적용 뒤 — `limit=0` 요약 요청이면 빈 목록), `base_total`
+  (「전체」 칩 수), `bond`, `bond_scope`(본딩·하위·VLAN 수, 하위 `drops_per_min` 합, 경고 행 — 본딩을 골랐을 때만).
+  `routers/nic_watch.py` `cluster_nic` 에 `bond: str = Query("", max_length=32)`. 20초 판정 캐시는 그대로(필터는 캐시 뒤).
+- Frontend `NicStatusView` 의 `BondFilter`(radiogroup + roving tabindex), `useUrlParams({ bond })` — 서비스 구성 화면이
+  서비스를 바꿀 때 `bond` 를 지우고, 보고된 본딩에 없는 이름이면 스스로 푼다. `types/index.ts` `NicViewQuery.bond`·`NicClusterView.bonds|baseTotal|bond|bondScope`.
+- 테스트: `backend/tests/test_nic_watch.py::test_view_bond_filter`.
 
 ## 이후 확장 후보
 

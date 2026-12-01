@@ -1,8 +1,9 @@
 // 서비스 구성 ▸ NIC — 노드 파라미터 에이전트(1.2.0+)가 보고한 인터페이스 상태(읽기 전용).
 // 경고(본딩/LACP·링크·MTU·ring buffer·드롭·CRC·offload, 노드 간 값 차이) + 노드 × 인터페이스 표. 행을 펼치면 전체 offload·카운터·본딩 하위 상태.
-// 노드 수백 대 클러스터를 위해 검색·종류·경고만 필터와 페이지는 서버가 하고(한 페이지 100행), 행 상세는 펼칠 때만 읽는다.
+// 노드 수백 대 클러스터를 위해 검색·종류·본딩·경고만 필터와 페이지는 서버가 하고(한 페이지 100행), 행 상세는 펼칠 때만 읽는다.
+// 본딩 필터(?bond=)는 보고된 본딩 이름으로 칩을 만들고, 고르면 그 본딩·하위·그 위 VLAN 만 노드별로 묶어 보인다.
 // 정상은 중립색, 상태색은 비정상에만(DESIGN_SYSTEM §12.12). 판정 기준은 설정 대화상자(admin)에서 고친다(UI-First).
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Network, Settings2 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
@@ -10,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/components/common';
 import { useNicInterfaceDetail, useNicWatch } from '@/hooks/useNicWatch';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { formatRelativeTime } from '@/lib/utils';
+import { useUrlParams } from '@/hooks/useUrlParams';
+import { cn, formatRelativeTime } from '@/lib/utils';
 import type { NicFinding, NicInterfaceDetail, NicInterfaceRow, NicLevel } from '@/types';
 import { NicSettingsDialog } from './NicSettingsDialog';
 
@@ -162,6 +164,42 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
   );
 }
 
+/** 본딩 필터 — 보고된 본딩 이름으로 만든 radiogroup(←/→ 로 이동하며 바로 고른다). 본딩이 없으면 그리지 않는다. */
+function BondFilter({ bonds, total, value, onChange }: {
+  bonds: { name: string; count: number }[]; total: number; value: string; onChange: (v: string) => void;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const opts = [{ v: '', label: '전체', count: total }, ...bonds.map((b) => ({ v: b.name, label: b.name, count: b.count }))];
+  const onKey = (e: KeyboardEvent, i: number) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const n = (i + d + opts.length) % opts.length;
+    onChange(opts[n].v);
+    refs.current[n]?.focus();
+  };
+  return (
+    <div className="flex items-center gap-1.5">
+      <span id="nic-bond-filter" className="text-xs text-muted-foreground">본딩</span>
+      <div role="radiogroup" aria-labelledby="nic-bond-filter" className="inline-flex rounded-xl border border-border bg-muted/20 p-0.5">
+        {opts.map((o, i) => {
+          const on = value === o.v;
+          return (
+            <button key={o.v || '_all'} ref={(el) => { refs.current[i] = el; }} type="button" role="radio" aria-checked={on}
+              tabIndex={on ? 0 : -1} onClick={() => onChange(o.v)} onKeyDown={(e) => onKey(e, i)}
+              title={o.v ? `${o.v} 와 하위·VLAN 만` : '모든 인터페이스'}
+              className={cn('inline-flex items-center gap-1.5 px-2.5 py-0.5 text-sm rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                on ? 'bg-card text-foreground shadow-sm border border-border font-medium' : 'border border-transparent text-muted-foreground hover:text-foreground')}>
+              <span className={o.v ? 'font-mono' : undefined}>{o.label}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">{o.count.toLocaleString()}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** ``embedded`` = 서비스 구성 NIC 의 상태 탭 안(서비스 이름 제목은 페이지가 그린다). */
 export function NicStatusView({ clusterId, isAdmin, embedded = false }: { clusterId: string; isAdmin: boolean; embedded?: boolean }) {
   const navigate = useNavigate();
@@ -170,12 +208,17 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('');
   const [onlyFlagged, setOnlyFlagged] = useState(false);
+  const [{ bond }, setUrl] = useUrlParams({ bond: '' });
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const q2 = useDebouncedValue(query.trim(), 300);
-  useEffect(() => { setPage(0); }, [q2, kind, onlyFlagged, clusterId]);
-  const q = useNicWatch(clusterId, { q: q2, kind, onlyFlagged, offset: page * PAGE, limit: PAGE });
+  useEffect(() => { setPage(0); }, [q2, kind, onlyFlagged, bond, clusterId]);
+  const q = useNicWatch(clusterId, { q: q2, kind, onlyFlagged, bond, offset: page * PAGE, limit: PAGE });
   const data = q.data;
+  const setBond = (v: string) => setUrl({ bond: v || null });
+  // 오래된 링크 등 — 보고된 본딩에 없는 이름이면 필터를 푼다(이 클러스터의 응답일 때만).
+  const staleBond = !!bond && !!data && !q.isPlaceholderData && !data.bonds.some((b) => b.name === bond);
+  useEffect(() => { if (staleBond) setUrl({ bond: null }); }, [staleBond, setUrl]);
 
   const findings = useMemo(() => (data?.findings ?? []).filter((f) => showInfo || f.level !== 'info'), [data, showInfo]);
   const rows = data?.interfaces ?? [];
@@ -245,9 +288,14 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
           </MacCard>
 
           <MacCard title="인터페이스" bodyPadding="p-0"
-            titleExtra={<span className="text-xs text-muted-foreground">{total.toLocaleString()}개{q.isFetching ? ' · 갱신 중' : ''}</span>}
+            titleExtra={(
+              <span className="text-xs text-muted-foreground">
+                {bond ? <><span className="font-mono">{bond}</span> · </> : null}{total.toLocaleString()}개{q.isFetching ? ' · 갱신 중' : ''}
+              </span>
+            )}
             actions={(
               <div className="flex flex-wrap items-center gap-2">
+                {data.bonds.length > 0 && <BondFilter bonds={data.bonds} total={data.baseTotal} value={bond} onChange={setBond} />}
                 <input className={`${INPUT} w-44`} placeholder="노드·인터페이스(glob 가능)" value={query} onChange={(e) => setQuery(e.target.value)}
                   title="이름 일부 또는 glob(예: gpu-*, ens1f?)" aria-label="노드·인터페이스 검색" />
                 <select className={INPUT} value={kind} onChange={(e) => setKind(e.target.value)} aria-label="인터페이스 종류">
@@ -259,6 +307,17 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                 </label>
               </div>
             )}>
+            {bond && data.bondScope && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-xs text-muted-foreground border-b border-border bg-secondary/40">
+                <span><span className="font-mono font-medium text-foreground">{bond}</span> 만 보는 중 — 본딩 {data.bondScope.bonds} · 하위 {data.bondScope.slaves} · VLAN {data.bondScope.vlans}</span>
+                <span className="tabular-nums">하위 드롭 합계 {data.bondScope.dropsPerMin.toLocaleString()}/분</span>
+                {data.bondScope.flagged > 0
+                  ? <span className="text-status-critical">경고 행 {data.bondScope.flagged}</span>
+                  : <span>경고 행 없음</span>}
+                <button type="button" onClick={() => setBond('')}
+                  className="text-primary hover:underline rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">전체 보기</button>
+              </div>
+            )}
             {rows.length === 0 ? <EmptyState compact title="조건에 맞는 인터페이스 없음" /> : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[1080px]">
@@ -270,15 +329,20 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((r) => {
+                    {rows.map((r, i) => {
                       const k = `${r.node}|${r.name}`;
+                      // 본딩 필터 중엔 노드 안에서 본딩 → 하위 → VLAN 순 — 같은 노드 연속 행은 노드 칸을 비우고 하위를 들여쓴다.
+                      const grouped = !!bond;
+                      const sameNode = grouped && i > 0 && rows[i - 1].node === r.node;
+                      const child = grouped && r.kind !== 'bond';
                       const expanded = open.has(k);
                       const down = r.operstate === 'down' && r.level !== 'ok' && r.level !== 'info';
                       return (
                         <Fragment key={k}>
                           <tr className="hover:bg-secondary/50">
-                            <td className={`${TD} text-xs whitespace-nowrap`}>{r.node}</td>
+                            <td className={`${TD} text-xs whitespace-nowrap`}>{sameNode ? null : r.node}</td>
                             <td className={TD}>
+                              <div className={child ? 'ml-2 pl-3 border-l border-border' : undefined}>
                               <button type="button" onClick={() => toggle(k)} aria-expanded={expanded}
                                 aria-label={`${r.node} ${r.name} 상세 ${expanded ? '접기' : '펼치기'}`}
                                 className="inline-flex items-start gap-1 text-left rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -291,6 +355,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                                   </span>
                                 </span>
                               </button>
+                              </div>
                             </td>
                             <td className={`${TD} text-xs ${down ? 'text-status-critical' : ''}`}>{r.operstate ?? '-'}</td>
                             <td className={`${TD} text-xs whitespace-nowrap`}>{speedText(r.speed)}{r.duplex && r.duplex !== 'full' ? ` ${r.duplex}` : ''}</td>

@@ -2753,7 +2753,7 @@ export const nicWatchApi = {
   // GET 쿼리는 요청 인터셉터가 snake_case 로 바꾸지 않으므로 직접 쓴다.
   cluster: (clusterId: string, p: import('@/types').NicViewQuery = {}) =>
     api.get<import('@/types').NicClusterView>(`/nic-watch/clusters/${clusterId}`, {
-      params: { q: p.q || undefined, kind: p.kind || undefined, only_flagged: p.onlyFlagged || undefined, offset: p.offset ?? 0, limit: p.limit ?? 100 },
+      params: { q: p.q || undefined, kind: p.kind || undefined, only_flagged: p.onlyFlagged || undefined, bond: p.bond || undefined, offset: p.offset ?? 0, limit: p.limit ?? 100 },
     }),
   interfaceDetail: (clusterId: string, node: string, iface: string) =>
     api.get<import('@/types').NicInterfaceDetail>(

@@ -128,6 +128,7 @@ def cluster_nic(
     q: str = Query(default="", max_length=200, description="노드·인터페이스 이름 부분 일치 또는 glob"),
     kind: str = Query(default="", max_length=16),
     only_flagged: bool = Query(default=False, description="위험·확인 필요 행만"),
+    bond: str = Query(default="", max_length=32, description="본딩 이름 — 그 본딩·하위·VLAN 만"),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=0, le=500, description="0 = 요약만"),
     db: Session = Depends(get_db),
@@ -135,7 +136,8 @@ def cluster_nic(
 ) -> dict[str, Any]:
     cluster = _cluster(db, cluster_id)
     try:
-        out = svc.cluster_view(db, cluster, q=q, kind=kind, only_flagged=only_flagged, offset=offset, limit=limit)
+        out = svc.cluster_view(db, cluster, q=q, kind=kind, only_flagged=only_flagged, bond=bond,
+                               offset=offset, limit=limit)
         return {**out, "settings": _with_offload_list(out["settings"])}
     except Exception as exc:  # noqa: BLE001
         db.rollback()

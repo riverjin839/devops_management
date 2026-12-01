@@ -7133,6 +7133,8 @@ export interface NicViewQuery {
   q?: string;
   kind?: string;
   onlyFlagged?: boolean;
+  /** 본딩 이름 — 그 본딩·하위·그 위 VLAN 만 */
+  bond?: string;
   offset?: number;
   limit?: number;
 }
@@ -7178,6 +7180,13 @@ export interface NicOverrideSummary { clusterId: string; clusterName: string; fi
 export interface NicClusterView {
   interfaces: NicInterfaceRow[];
   interfacesTotal: number;
+  /** 본딩 필터 적용 전 행 수(「전체」 칩) */
+  baseTotal: number;
+  /** 보고된 본딩 이름(다른 필터와 무관) + 다른 필터 적용 뒤 행 수. 요약만 요청하면 빈 목록 */
+  bonds: { name: string; count: number }[];
+  bond: string;
+  /** 본딩을 골랐을 때만 — 페이지와 무관한 전체 기준 */
+  bondScope: { bonds: number; slaves: number; vlans: number; dropsPerMin: number; flagged: number } | null;
   offset: number;
   limit: number;
   /** 앞 300건(요약만 요청하면 5건). 전체 수는 `findingsTotal`. */

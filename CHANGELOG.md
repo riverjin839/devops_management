@@ -10,6 +10,9 @@
 
 1.115.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **NIC 상태 — 본딩(bond0/bond1) 필터**: 서비스 구성 ▸ NIC ▸ 상태 탭 인터페이스 표에 「본딩 전체 · bond0 · bond1」 버튼 묶음(행 수 표시, ←/→ 이동)을 추가 — 고르면 그 본딩·하위 인터페이스·그 위 VLAN 만 노드별로 묶어(본딩 → 하위 → VLAN, 하위 들여쓰기) 드롭·CRC·ring·offload 를 본다. 표 위 한 줄에 본딩·하위·VLAN 수, 하위 드롭 합계, 경고 행 수와 「전체 보기」. 선택은 URL `?bond=` 로 남고(서비스를 바꾸면 지움) 검색·종류·경고만과 함께 걸린다. 본딩 이름은 보고된 본딩에서 만들며 본딩이 없는 클러스터에선 나타나지 않는다. Backend: `GET /nic-watch/clusters/{id}?bond=`(`cluster_view` — 서버에서 거르고 묶음 순서로 페이지), 응답 `bonds`·`base_total`·`bond_scope`. Frontend: `NicStatusView` `BondFilter`. 목업·설계 `docs/02-design/nic-bond-filter/`.
+
 ## [1.115.0] - 2026-11-27
 
 ### Changed

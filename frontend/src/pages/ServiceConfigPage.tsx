@@ -89,7 +89,7 @@ export function ServiceConfigPage() {
 
   const servicesQ = useServiceConfigServices();
   const services = useMemo(() => servicesQ.data ?? [], [servicesQ.data]);
-  const [params, setParams] = useUrlParams({ service: 'etcd', version: '', group: '' });
+  const [params, setParams] = useUrlParams({ service: 'etcd', version: '', group: '', bond: '' });
   const service = services.some((s) => s.key === params.service) ? params.service : (services[0]?.key ?? 'etcd');
   const groupId = params.group || null;
   const versionNo = params.version ? Number(params.version) : undefined;
@@ -410,7 +410,7 @@ export function ServiceConfigPage() {
           {clustersLoading || servicesQ.isLoading ? <LoadingState /> : !clusterId ? <SelectClusterEmptyState /> : (
             <div className="flex gap-0 border border-border rounded-md bg-card min-h-[480px]">
               <ServiceConfigRail services={services} selected={service} levels={railLevels}
-                onSelect={(key) => guard(() => { setParams({ service: key, version: '', group: '' }); setQuery(''); })} />
+                onSelect={(key) => guard(() => { setParams({ service: key, version: '', group: '', bond: '' }); setQuery(''); })} />
               <main className="flex-1 min-w-0 p-4 pb-0 space-y-3 flex flex-col">
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 className="inline-flex items-center gap-1 text-lg font-semibold text-foreground">

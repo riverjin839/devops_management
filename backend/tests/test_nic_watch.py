@@ -411,6 +411,56 @@ def test_view_filter_page_and_cache(db, cluster):
     assert svc.cluster_view(db, cluster)["interfaces_total"] == first["interfaces_total"] + 1
 
 
+def test_view_bond_filter(db, cluster):
+    """본딩 필터 — 본딩·하위·그 위 VLAN 만, 노드 안에서 본딩 → 하위 → VLAN 순, 다른 필터와 AND."""
+    from app.services.nic_watch import service as svc
+
+    t = datetime(2026, 11, 23, 11, 0, 0)
+    for node in ("w2", "w1"):
+        bond1 = _bond()
+        bond1 = {**bond1, "name": "bond1", "lowers": ["ens2f0", "ens2f1"],
+                 "bond": {**bond1["bond"], "slaves": ["ens2f0", "ens2f1"],
+                          "slave_state": {"ens2f0": bond1["bond"]["slave_state"]["ens1f0"],
+                                          "ens2f1": {**bond1["bond"]["slave_state"]["ens1f1"],
+                                                     "mii_status": "down" if node == "w2" else "up"}}}}
+        vlan = {"name": "bond0.100", "kind": "vlan", "operstate": "up", "mtu": 1500, "vlan_id": 100, "lowers": ["bond0"],
+                "counters": {}}
+        body = {"interfaces": [
+            _phys("ens2f1", master="bond1", oper="down" if node == "w2" else "up"), vlan, _phys("eno1", master=None),
+            _phys("ens1f0"), _phys("ens1f1"), _phys("ens2f0", master="bond1"), _bond(), bond1,
+        ]}
+        svc.ingest(db, cluster, node, None, "1.2.0", t.isoformat(), body, now=t)
+
+    allv = svc.cluster_view(db, cluster, now=t)
+    assert allv["bond"] == "" and allv["bond_scope"] is None
+    assert allv["base_total"] == allv["interfaces_total"] == 16
+    assert allv["bonds"] == [{"name": "bond0", "count": 8}, {"name": "bond1", "count": 6}]
+
+    b1 = svc.cluster_view(db, cluster, now=t, bond="bond1")
+    assert [(r["node"], r["name"]) for r in b1["interfaces"]] == [
+        ("w1", "bond1"), ("w1", "ens2f0"), ("w1", "ens2f1"), ("w2", "bond1"), ("w2", "ens2f0"), ("w2", "ens2f1")]
+    assert b1["interfaces_total"] == 6 and b1["base_total"] == 16
+    scope = b1["bond_scope"]
+    assert (scope["bonds"], scope["slaves"], scope["vlans"]) == (2, 4, 0)
+    flagged_rows = [r for r in b1["interfaces"] if r["level"] in ("critical", "warning")]
+    assert scope["flagged"] == len(flagged_rows) >= 1  # w2 bond1 하위 다운
+
+    b0 = svc.cluster_view(db, cluster, now=t, bond="bond0")
+    assert [r["name"] for r in b0["interfaces"] if r["node"] == "w1"] == ["bond0", "ens1f0", "ens1f1", "bond0.100"]
+    assert b0["bond_scope"]["vlans"] == 2
+
+    # 다른 필터와 AND — 칩(본딩 이름)은 종류 필터로 사라지지 않고 수만 바뀐다
+    phys = svc.cluster_view(db, cluster, now=t, kind="physical", bond="bond1")
+    assert {r["name"] for r in phys["interfaces"]} == {"ens2f0", "ens2f1"}
+    assert phys["bonds"] == [{"name": "bond0", "count": 4}, {"name": "bond1", "count": 4}]
+    assert svc.cluster_view(db, cluster, now=t, q="w1", bond="bond1")["interfaces_total"] == 3
+    assert svc.cluster_view(db, cluster, now=t, bond="bond9")["interfaces_total"] == 0
+    assert svc.cluster_view(db, cluster, now=t, limit=0)["bonds"] == []
+    # 페이지가 묶음 순서를 따른다
+    assert [r["name"] for r in svc.cluster_view(db, cluster, now=t, bond="bond1", offset=3, limit=2)["interfaces"]] == [
+        "bond1", "ens2f0"]
+
+
 # ── 2-a: 서비스 구성 nic — max 비교·평탄화·SSH 수집·스냅샷 ─────────────────────
 
 def test_same_value_max_and_iface_parts():

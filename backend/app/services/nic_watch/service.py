@@ -255,13 +255,25 @@ def _slim(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _in_bond(row: dict[str, Any], bond: str) -> bool:
+    """본딩 필터 — 그 본딩 자신, 하위(``master``), 그 본딩 위 VLAN 등(``lowers`` 에 본딩)."""
+    return row.get("name") == bond or row.get("master") == bond or bond in (row.get("lowers") or [])
+
+
+def _is_flagged(row: dict[str, Any]) -> bool:
+    return row.get("level") in ("critical", "warning")
+
+
 def cluster_view(db: Session, cluster: Cluster, now: Optional[datetime] = None, *, q: str = "", kind: str = "",
-                 only_flagged: bool = False, offset: int = 0, limit: int = 100) -> dict[str, Any]:
+                 only_flagged: bool = False, bond: str = "", offset: int = 0, limit: int = 100) -> dict[str, Any]:
     """화면용 — 요약·노드·경고(앞 ``MAX_FINDINGS_OUT`` 건) + 필터·페이지를 적용한 가벼운 인터페이스 행.
 
-    ``q`` 는 노드·인터페이스 이름 부분 일치 또는 glob(``*``·``?`` 가 있으면). ``limit`` 0 = 요약만(레일 상태 점용)."""
+    ``q`` 는 노드·인터페이스 이름 부분 일치 또는 glob(``*``·``?`` 가 있으면). ``limit`` 0 = 요약만(레일 상태 점용).
+    ``bond`` 는 본딩 이름 — 그 본딩·하위·그 위 VLAN 만 남기고 노드 안에서 본딩 → 하위 → 그 외 순으로 묶는다.
+    본딩 선택지(``bonds``)는 다른 필터와 무관하게 보고된 본딩 이름 전체, 수는 다른 필터를 적용한 뒤 기준."""
     full = _analysis(db, cluster, now)
-    rows = full["interfaces"]
+    all_rows = full["interfaces"]
+    rows = all_rows
     needle = (q or "").strip().lower()
     if needle:
         if any(ch in needle for ch in "*?["):
@@ -271,9 +283,28 @@ def cluster_view(db: Session, cluster: Cluster, now: Optional[datetime] = None, 
     if kind:
         rows = [r for r in rows if r.get("kind") == kind]
     if only_flagged:
-        rows = [r for r in rows if r.get("level") in ("critical", "warning")]
+        rows = [r for r in rows if _is_flagged(r)]
     offset = max(0, int(offset))
     limit = max(0, min(int(limit), 500))
+    base_total = len(rows)
+    bond = (bond or "").strip()
+    bonds: list[dict[str, Any]] = []
+    if limit:  # 요약만(레일 상태 점) 요청은 본딩 목록을 만들지 않는다
+        names = sorted({str(r["name"]) for r in all_rows if r.get("kind") == "bond" and r.get("name")})
+        bonds = [{"name": b, "count": sum(1 for r in rows if _in_bond(r, b))} for b in names]
+    bond_scope: Optional[dict[str, Any]] = None
+    if bond:
+        rows = sorted((r for r in rows if _in_bond(r, bond)),
+                      key=lambda r: (r["node"], 0 if r.get("kind") == "bond" else 1 if r.get("master") == bond else 2,
+                                     str(r.get("name") or "")))
+        slaves = [r for r in rows if r.get("master") == bond]
+        bond_scope = {
+            "bonds": sum(1 for r in rows if r.get("name") == bond),
+            "slaves": len(slaves),
+            "vlans": sum(1 for r in rows if r.get("name") != bond and r.get("master") != bond),
+            "drops_per_min": round(sum(float((r.get("rates") or {}).get("drops_per_min") or 0) for r in slaves), 2),
+            "flagged": sum(1 for r in rows if _is_flagged(r)),
+        }
     findings = full["findings"]
     received = [n["received_at"] for n in full["nodes"] if n.get("received_at")]
     return {
@@ -283,6 +314,10 @@ def cluster_view(db: Session, cluster: Cluster, now: Optional[datetime] = None, 
         "findings_total": len(findings),
         "interfaces": [_slim(r) for r in rows[offset:offset + limit]],
         "interfaces_total": len(rows),
+        "base_total": base_total,
+        "bonds": bonds,
+        "bond": bond,
+        "bond_scope": bond_scope,
         "offset": offset,
         "limit": limit,
         "pending_agents": full["pending_agents"],
