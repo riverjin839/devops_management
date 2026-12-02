@@ -9,6 +9,7 @@ import { InfoHint, StatusBadge } from '@/components/common';
 import { KeySignal } from './KeySignal';
 import { NumericBars } from './NumericBars';
 import { parseNum } from './numericFormat';
+import { hasVersionIssue } from './versionIssue';
 import type { StatusVariant } from '@/components/common';
 import type {
   ServiceConfigItemStatus, ServiceConfigKeySignal, ServiceConfigRestartScope, ServiceConfigRow, ServiceConfigRuleResult,
@@ -34,7 +35,35 @@ const STATUS: Record<ServiceConfigItemStatus, { variant: StatusVariant; label: s
   differs: { variant: 'warning', label: '버전과 다름' },
   mixed: { variant: 'warning', label: '노드 간 다름' },
   unknown: { variant: 'pending', label: '값 없음' },
+  // 감지한 컴포넌트 버전에 없는 키 — 값이 없는 게 정상이라 중립색
+  not_applicable: { variant: 'neutral', label: '이 버전에 없음' },
 };
+
+/** 키 칸 아래 버전 규칙 줄 — 규칙이 있을 때만. 제거된 키에 값이 남아 있거나 일부 노드에만 없으면 경고색. */
+function VersionRuleLine({ row }: { row: ServiceConfigRow }) {
+  const app = row.applicability;
+  const rule = row.versions ?? null;
+  if (!row.versionRule && !rule?.note) return null;
+  const issue = hasVersionIssue(row);
+  const removedInUse = issue && app?.state === 'no';
+  const partial = app?.state === 'partial';
+  const tone = issue ? 'text-status-warning' : 'text-muted-foreground';
+  const tip = [
+    row.versionRule ? `버전 규칙: ${row.versionRule}` : null,
+    rule?.note ?? null,
+    partial ? `이 키가 없는 노드: ${(app?.notApplicableNodes ?? []).join(', ')}` : null,
+    removedInUse || partial ? '적용할 때 이 버전에 없는 노드에서는 이 키를 뺀다.' : null,
+  ].filter(Boolean).join('\n');
+  return (
+    <span className={`flex items-center gap-0.5 text-xs ${tone}`}>
+      <span className="min-w-0 break-all">
+        {row.versionRule ?? '버전 메모'}
+        {removedInUse ? ' — 실행 버전에 없는 키가 설정돼 있음' : partial ? ` — 노드 ${app?.notApplicableNodes.length ?? 0}개 버전에 없음` : ''}
+      </span>
+      <InfoHint text={tip} label={`${row.key} 버전 규칙`} side="right" />
+    </span>
+  );
+}
 
 /** 기대 값과 노드 현재 값 비교(백엔드 `current.same_value` 와 같은 규칙). NIC 현재 값 `N/M`(현재/최대)은 `N`·`max`(N==M)와 같고,
  *  인터페이스별 값 `a=x b=y` 는 모두 같아야 같다. */
@@ -197,7 +226,7 @@ export function ServiceConfigSections({
     <div className="space-y-3">
       {sections.map((sec) => {
         const isOpen = !collapsed.has(sec.name);
-        const flagged = sec.items.filter((r) => r.status === 'differs' || r.status === 'mixed' || (hints[r.key]?.length ?? 0) > 0).length;
+        const flagged = sec.items.filter((r) => r.status === 'differs' || r.status === 'mixed' || hasVersionIssue(r) || (hints[r.key]?.length ?? 0) > 0).length;
         const edited = sec.items.filter((r) => (draft[r.key] ?? '') !== (initial[r.key] ?? '')).length;
         return (
           <MacCard
@@ -248,6 +277,7 @@ export function ServiceConfigSections({
                               {r.help && <InfoHint text={r.help} label={`${r.key} 도움말`} side="right" />}
                             </span>
                             {r.label && <span className="block text-xs text-muted-foreground">{r.label}{r.unit ? ` (${r.unit})` : ''}</span>}
+                            <VersionRuleLine row={r} />
                             <RuleHints hints={rowHints} editable={editable} onApply={onChange} />
                           </td>
                           <td className={TD}>

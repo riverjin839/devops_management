@@ -41,6 +41,9 @@ class ServiceConfigItem(Base):
     restart_scope = Column(String(32), nullable=False, default="immediate")
     # 현재 값을 읽을 출처 키 — 서비스마다 의미가 다르다(etcd: {"flag","env"}, containerd: {"paths":[...]}, cilium/linux: {"key"}).
     source_keys = Column(JSONB, nullable=True)
+    # 컴포넌트 버전별 차이 — {"since","removed_in","replaced_by","note","source_keys_by_version"} (NULL = 모든 버전).
+    # 판정·형식은 services/service_config/version_rules.py.
+    versions = Column(JSONB, nullable=True)
     sort_order = Column(Integer, nullable=False, default=0)
     enabled = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

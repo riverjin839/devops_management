@@ -585,3 +585,76 @@ def update_watch_settings(
     audit_logger.record(db, action="service_config.watch_settings.update", actor=user, target_type="app_setting",
                         target_id=W.SETTINGS_KEY, details={"fields": sorted(patch)}, request=request)
     return out
+
+
+# ── 항목 카탈로그(관리자) — 컴포넌트 버전마다 다른 키를 화면에서 고치거나 더한다 ──────────────
+
+class CatalogItemUpdate(BaseModel):
+    section: Optional[str] = Field(default=None, max_length=64)
+    label: Optional[str] = Field(default=None, max_length=200)
+    help: Optional[str] = Field(default=None, max_length=4000)
+    default_value: Optional[str] = Field(default=None, max_length=500)
+    min_value: Optional[str] = Field(default=None, max_length=64)
+    max_value: Optional[str] = Field(default=None, max_length=64)
+    source_keys: Optional[dict[str, Any]] = None
+    versions: Optional[dict[str, Any]] = None
+    enabled: Optional[bool] = None
+
+
+class CatalogItemCreate(BaseModel):
+    key: str = Field(min_length=1, max_length=300)
+    section: Optional[str] = Field(default=None, max_length=64)
+    label: Optional[str] = Field(default=None, max_length=200)
+    help: Optional[str] = Field(default=None, max_length=4000)
+    value_type: str = "string"
+    unit: Optional[str] = Field(default=None, max_length=16)
+    options: Optional[list[str]] = None
+    default_value: Optional[str] = Field(default=None, max_length=500)
+    source_keys: Optional[dict[str, Any]] = None
+    versions: Optional[dict[str, Any]] = None
+
+
+@router.get("/catalog/{service}")
+def list_catalog(service: str, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """서비스의 설정 항목 전체(끈 항목 포함) — 버전 규칙(versions)·값 위치(source_keys) 포함."""
+    try:
+        return {"items": V.list_catalog(db, service)}
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+
+
+@router.post("/catalog/{service}", status_code=201)
+def create_catalog_item(
+    service: str,
+    body: CatalogItemCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
+) -> dict[str, Any]:
+    try:
+        out = V.create_item(db, service, body.model_dump())
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    audit_logger.record(db, action="service_config.catalog.create", actor=user, target_type="service_config_item",
+                        target_id=out["id"], details={"service": service, "key": out["key"], "versions": out["versions"]},
+                        request=request)
+    return out
+
+
+@router.put("/catalog/items/{item_id}")
+def update_catalog_item(
+    item_id: UUID,
+    body: CatalogItemUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
+) -> dict[str, Any]:
+    patch = body.model_dump(exclude_unset=True)
+    try:
+        out = V.update_item(db, item_id, patch)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    audit_logger.record(db, action="service_config.catalog.update", actor=user, target_type="service_config_item",
+                        target_id=str(item_id), details={"service": out["service"], "key": out["key"],
+                                                         "fields": sorted(patch)}, request=request)
+    return out
