@@ -23,7 +23,7 @@ export function HubClusterSwitcher() {
         aria-haspopup="menu"
         aria-expanded={!!anchor}
         onClick={() => setAnchor(anchor ? null : btnRef.current?.getBoundingClientRect() ?? null)}
-        className={`inline-flex items-center gap-1 rounded-xl border border-border px-2 py-0.5 text-sm transition-colors ${
+        className={`inline-flex h-[30px] items-center gap-1 rounded-xl border border-border px-3 text-sm transition-colors ${
           anchor ? 'bg-secondary text-foreground' : 'bg-card text-muted-foreground hover:bg-secondary hover:text-foreground'
         }`}
       >

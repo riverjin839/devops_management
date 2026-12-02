@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Lock, ShipWheel } from 'lucide-react';
+import { Lock, ServerOff, ShipWheel } from 'lucide-react';
 import { PageHeader, PageShell, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
 import { HubTabs, HubClusterSwitcher, HUB_VIEWS, DEFAULT_HUB_VIEW, RETIRED_HUB_VIEWS, findHubView, hubViewAllowed } from '@/components/k8s-hub';
 import { useClusters } from '@/hooks/useCluster';
@@ -67,6 +67,10 @@ export function K8sHubPage() {
   const activeView = view ?? findHubView(DEFAULT_HUB_VIEW)!;
   const activeAllowed = allowedViews.some((v) => v.id === activeView.id);
   const ViewComponent = activeView.component;
+  // 목록 조회 실패 / 목록은 왔는데 URL 의 클러스터가 없음(삭제·권한 없음). 로딩 중에는 막지 않는다.
+  const listFailed = !!clusterId && isError;
+  const clusterMissing = !!clusterId && !isLoading && !isError && !cluster;
+  const showTabs = !!clusterId && !listFailed && !clusterMissing;
 
   return (
     <div className="app-min-h-screen bg-background">
@@ -84,11 +88,20 @@ export function K8sHubPage() {
             description={cluster ? `${getLabel('/k8s')} · ${activeView.label}` : undefined}
           />
 
-          {clusterId && <HubTabs clusterId={clusterId} views={allowedViews} active={activeView} slotRef={setToolbarSlot} />}
+          {showTabs && <HubTabs clusterId={clusterId} views={allowedViews} active={activeView} slotRef={setToolbarSlot} />}
 
           {!clusterId ? (
             isError ? <ErrorState error={error} onRetry={() => { void refetch(); }} />
             : isLoading ? <LoadingState /> : <SelectClusterEmptyState description="등록된 클러스터가 없습니다. 클러스터 관리에서 먼저 등록해 주세요." />
+          ) : listFailed ? (
+            // 클러스터 목록 조회 실패 — 서브뷰를 클러스터 정보 없이 열지 않고 원인과 다시 시도를 보여 준다.
+            <ErrorState error={error} title="클러스터 목록을 불러오지 못했습니다" onRetry={() => { void refetch(); }} />
+          ) : clusterMissing ? (
+            <EmptyState
+              icon={ServerOff}
+              title="클러스터를 찾을 수 없습니다"
+              description="삭제됐거나 볼 수 있는 권한이 없는 클러스터입니다. 「클러스터 전환」에서 다른 클러스터를 선택하세요."
+            />
           ) : !activeAllowed ? (
             <EmptyState
               icon={Lock}
