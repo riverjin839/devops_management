@@ -43,7 +43,7 @@ export function HubTabs({ clusterId, views, active, slotRef }: HubTabsProps) {
   });
 
   return (
-    <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex items-center gap-2 flex-wrap" aria-keyshortcuts="[ ]">
       <SegTabs<HubCategory>
         mode="tabs" size="md" label="허브 카테고리"
         value={active.category} options={catOptions}
@@ -57,8 +57,10 @@ export function HubTabs({ clusterId, views, active, slotRef }: HubTabsProps) {
         />
       )}
       {slotRef && <div ref={slotRef} className="contents" />}
-      <span className="text-xs text-muted-foreground hidden md:inline" title="입력창 밖에서 [ 는 이전 화면, ] 는 다음 화면으로 이동합니다">
-        <kbd className="font-mono">[</kbd> <kbd className="font-mono">]</kbd> 화면 이동
+      <span className="text-xs text-muted-foreground" title="입력창 밖에서 [ 는 이전 화면, ] 는 다음 화면으로 이동합니다">
+        <kbd className="font-mono">[</kbd> <kbd className="font-mono">]</kbd>
+        <span aria-hidden="true"> <span className="md:hidden">이동</span><span className="hidden md:inline">화면 이동</span></span>
+        <span className="sr-only"> 입력창 밖에서 왼쪽 대괄호는 이전 화면, 오른쪽 대괄호는 다음 화면으로 이동합니다.</span>
       </span>
     </div>
   );
