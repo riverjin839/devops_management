@@ -57,6 +57,35 @@ def all_service_status(
     return S.all_status(db, _cluster(db, cluster_id))
 
 
+@router.get("/clusters/{cluster_id}/component-versions")
+def all_component_versions(
+    cluster_id: UUID,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """서비스별 대표 버전·가짓수·버전 차이 수준 — 서비스 레일 사유용. 수집된 스냅샷에서 파생(노드에는 아무것도 안 한다)."""
+    from app.services.service_config import component_versions as CV
+
+    return CV.all_versions(db, _cluster(db, cluster_id))
+
+
+@router.get("/clusters/{cluster_id}/{service}/component-versions")
+def one_component_versions(
+    cluster_id: UUID,
+    service: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """한 서비스의 구성 요소 버전(노드별·출처·기록 시각) + Kubernetes 버전 차이 정책 경고 — 버전 탭용."""
+    from app.services.service_config import component_versions as CV
+
+    try:
+        V.service_meta(service)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    return CV.service_versions(db, _cluster(db, cluster_id), service)
+
+
 @router.post("/clusters/{cluster_id}/collect-static-pods")
 def collect_static_pods(
     cluster_id: UUID,
@@ -347,6 +376,9 @@ class ApplyOptions(BaseModel):
     drain: bool = False                  # CONTAINERD
     drain_timeout_sec: int = Field(default=300, ge=30, le=1800)
     node_ready_timeout_sec: Optional[int] = Field(default=None, ge=30, le=1800)
+    member_wait_sec: Optional[int] = Field(default=None, ge=0, le=300)       # NIC — 하위 인터페이스 사이 대기
+    rejoin_timeout_sec: Optional[int] = Field(default=None, ge=10, le=600)   # NIC — 링크·LACP 재합류 대기 제한
+    rollback_timer_sec: Optional[int] = Field(default=None, ge=30, le=900)   # NIC — 데드맨 원복 타이머
 
 
 class ApplyInput(BaseModel):
@@ -493,6 +525,10 @@ class ApplySettingsUpdate(BaseModel):
     kubelet_config: Optional[str] = Field(default=None, max_length=300)
     kubelet_service: Optional[str] = Field(default=None, max_length=100)
     kubelet_restart_cmd: Optional[str] = Field(default=None, max_length=300)
+    nic_ethtool: Optional[str] = Field(default=None, max_length=200)
+    nic_rollback_timer_sec: Optional[int] = None
+    nic_member_wait_sec: Optional[int] = None
+    nic_rejoin_timeout_sec: Optional[int] = None
 
 
 @router.get("/settings")
@@ -548,4 +584,77 @@ def update_watch_settings(
     out = W.set_settings(db, patch)
     audit_logger.record(db, action="service_config.watch_settings.update", actor=user, target_type="app_setting",
                         target_id=W.SETTINGS_KEY, details={"fields": sorted(patch)}, request=request)
+    return out
+
+
+# ── 항목 카탈로그(관리자) — 컴포넌트 버전마다 다른 키를 화면에서 고치거나 더한다 ──────────────
+
+class CatalogItemUpdate(BaseModel):
+    section: Optional[str] = Field(default=None, max_length=64)
+    label: Optional[str] = Field(default=None, max_length=200)
+    help: Optional[str] = Field(default=None, max_length=4000)
+    default_value: Optional[str] = Field(default=None, max_length=500)
+    min_value: Optional[str] = Field(default=None, max_length=64)
+    max_value: Optional[str] = Field(default=None, max_length=64)
+    source_keys: Optional[dict[str, Any]] = None
+    versions: Optional[dict[str, Any]] = None
+    enabled: Optional[bool] = None
+
+
+class CatalogItemCreate(BaseModel):
+    key: str = Field(min_length=1, max_length=300)
+    section: Optional[str] = Field(default=None, max_length=64)
+    label: Optional[str] = Field(default=None, max_length=200)
+    help: Optional[str] = Field(default=None, max_length=4000)
+    value_type: str = "string"
+    unit: Optional[str] = Field(default=None, max_length=16)
+    options: Optional[list[str]] = None
+    default_value: Optional[str] = Field(default=None, max_length=500)
+    source_keys: Optional[dict[str, Any]] = None
+    versions: Optional[dict[str, Any]] = None
+
+
+@router.get("/catalog/{service}")
+def list_catalog(service: str, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """서비스의 설정 항목 전체(끈 항목 포함) — 버전 규칙(versions)·값 위치(source_keys) 포함."""
+    try:
+        return {"items": V.list_catalog(db, service)}
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+
+
+@router.post("/catalog/{service}", status_code=201)
+def create_catalog_item(
+    service: str,
+    body: CatalogItemCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
+) -> dict[str, Any]:
+    try:
+        out = V.create_item(db, service, body.model_dump())
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    audit_logger.record(db, action="service_config.catalog.create", actor=user, target_type="service_config_item",
+                        target_id=out["id"], details={"service": service, "key": out["key"], "versions": out["versions"]},
+                        request=request)
+    return out
+
+
+@router.put("/catalog/items/{item_id}")
+def update_catalog_item(
+    item_id: UUID,
+    body: CatalogItemUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
+) -> dict[str, Any]:
+    patch = body.model_dump(exclude_unset=True)
+    try:
+        out = V.update_item(db, item_id, patch)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    audit_logger.record(db, action="service_config.catalog.update", actor=user, target_type="service_config_item",
+                        target_id=str(item_id), details={"service": out["service"], "key": out["key"],
+                                                         "fields": sorted(patch)}, request=request)
     return out

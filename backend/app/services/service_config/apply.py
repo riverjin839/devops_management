@@ -9,6 +9,7 @@
 - CILIUM: K8S API 로 ① cilium-config 읽기 ② 바뀐 키만 patch ③ (옵션) DaemonSet 롤링 재시작 + 롤아웃 대기 ④ 다시 읽어 확인
           ⑤ ``cilium_config`` 스냅샷 갱신(화면 현재 값 즉시 반영).
 - ETCD·CONTAINERD: ``apply_nodes`` — 사전 점검 · 한 대씩 · 상태 확인 · 실패 시 자동 복원.
+- NIC: ``apply_nic`` — 하위 인터페이스 하나씩 · LACP 재합류 확인 · 데드맨 원복 타이머 · NetworkManager 영구 기록.
 """
 from __future__ import annotations
 
@@ -29,11 +30,11 @@ from app.models.service_config import ServiceConfigApplyRun, ServiceConfigVersio
 from app.services.service_config import current as C
 from app.services.service_config import view as V
 from app.services.ssh_runner import SSHTarget
-from app.services import ssh_runner
+from app.services import command_trace, ssh_runner
 
 STATIC_POD_SERVICES = ("kube-apiserver", "kube-controller-manager", "kube-scheduler")
-APPLY_SUPPORTED = ("linux", "cilium", "etcd", "containerd", *STATIC_POD_SERVICES, "kubelet")
-SSH_SERVICES = ("linux", "etcd", "containerd", *STATIC_POD_SERVICES, "kubelet")
+APPLY_SUPPORTED = ("linux", "cilium", "etcd", "containerd", *STATIC_POD_SERVICES, "kubelet", "nic")
+SSH_SERVICES = ("linux", "etcd", "containerd", *STATIC_POD_SERVICES, "kubelet", "nic")
 ONE_BY_ONE_SERVICES = ("etcd", *STATIC_POD_SERVICES)  # 쿼럼·컨트롤 플레인 보호 — 한 대씩·실패 시 중단 고정  # 노드에 SSH 로 들어가는 적용 — 요청마다 자격증명 필요
 SETTINGS_KEY = "service_config.settings"
 SETTINGS_DEFAULTS: dict[str, Any] = {
@@ -69,6 +70,11 @@ SETTINGS_DEFAULTS: dict[str, Any] = {
     "kubelet_config": "/var/lib/kubelet/config.yaml",
     "kubelet_service": "kubelet",
     "kubelet_restart_cmd": "systemctl restart kubelet",
+    # NIC — 노드의 ethtool 경로, 데드맨 원복 타이머, 하위 인터페이스 사이 대기, 재합류 대기 제한
+    "nic_ethtool": "ethtool",
+    "nic_rollback_timer_sec": 120,
+    "nic_member_wait_sec": 10,
+    "nic_rejoin_timeout_sec": 60,
 }
 _PATH_KEYS = ("sysctl_file", "etcd_manifest", "etcd_env_file", "etcd_backup_dir", "containerd_config",
               "static_pod_manifest_dir", "kubelet_config")
@@ -77,7 +83,9 @@ _CMD_KEYS = ("etcd_health_cmd", "containerd_restart_cmd", "apiserver_health_cmd"
 _EXPECT_KEYS = ("etcd_health_expect", "control_plane_health_expect")
 _UNIT_KEYS = ("etcd_service", "containerd_service", "kubelet_service")
 _INT_RANGES = {"rollout_timeout_sec": (30, 3600), "etcd_health_timeout_sec": (30, 1800),
-               "node_ready_timeout_sec": (30, 1800), "control_plane_health_timeout_sec": (30, 1800)}
+               "node_ready_timeout_sec": (30, 1800), "control_plane_health_timeout_sec": (30, 1800),
+               "nic_rollback_timer_sec": (30, 900), "nic_member_wait_sec": (0, 300), "nic_rejoin_timeout_sec": (10, 600)}
+_ETHTOOL_RE = re.compile(r"^(ethtool|/[A-Za-z0-9_./\-]+)$")
 ETCD_MODES = ("auto", "static_pod", "systemd")
 RUN_ACTIVE = "running"
 WATCH_RULE_OWNER = "service-config"
@@ -118,6 +126,8 @@ def _normalize_settings(stored: Any) -> dict[str, Any]:
     for k in _EXPECT_KEYS:
         if not _cmd_ok(out[k]):
             out[k] = SETTINGS_DEFAULTS[k]
+    if not _ETHTOOL_RE.match(str(out["nic_ethtool"] or "")):
+        out["nic_ethtool"] = SETTINGS_DEFAULTS["nic_ethtool"]
     if out["etcd_mode"] not in ETCD_MODES:
         out["etcd_mode"] = "auto"
     for k, (lo, hi) in _INT_RANGES.items():
@@ -154,6 +164,8 @@ def set_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
             raise ApplyError(422, f"{k}: systemd 유닛 이름 형식이 아닙니다.")
         if k in (*_CMD_KEYS, *_EXPECT_KEYS) and not _cmd_ok(v):
             raise ApplyError(422, f"{k}: 한 줄(300자 이하)이어야 하고 제어문자를 쓸 수 없습니다.")
+        if k == "nic_ethtool" and not _ETHTOOL_RE.match(str(v)):
+            raise ApplyError(422, "nic_ethtool: ethtool 또는 / 로 시작하는 절대 경로여야 합니다.")
         if k == "etcd_mode" and v not in ETCD_MODES:
             raise ApplyError(422, "etcd_mode 는 auto · static_pod · systemd 중 하나입니다.")
     cur = get_settings(db)
@@ -229,7 +241,7 @@ def plan_apply(db: Session, cluster: Cluster, service: str, version_no: Optional
         target_mode = "scope"
     else:
         items = V.load_items(db, service)
-        cur = C.current_values(service, V.latest_snapshots(db, cluster.id, service), items)
+        cur, _detected = V.current_for(db, cluster.id, service, items)
         all_nodes = sorted({s["node"] for s in cur["sources"]})
         if service in ONE_BY_ONE_SERVICES:
             from app.services.service_config import apply_nodes as AN
@@ -249,19 +261,79 @@ def plan_apply(db: Session, cluster: Cluster, service: str, version_no: Optional
         targets = scope_nodes
     if service == "linux":
         hosts = _node_hosts(db, cluster, targets)
+    elif service == "nic":  # NIC 상태를 보고·수집한 주소(에이전트 hostIP 또는 SSH 수집 주소)
+        from app.models.node_nic import NodeNicState
+
+        rows = db.query(NodeNicState.node, NodeNicState.host_ip).filter(NodeNicState.cluster_id == cluster.id).all()
+        nic_ip = {n: ip for n, ip in rows if ip}
+        hosts = {n: nic_ip.get(n) or n for n in targets}
     elif service in ONE_BY_ONE_SERVICES:
         hosts = {n: etcd_hosts.get(n) or n for n in targets}
     else:
         hosts = {n: n for n in targets}
+    version_check = check_component_versions(db, cluster, service, values, targets)
+    for s in version_check["skipped"]:
+        values.pop(s["key"], None)
+    skipped_keys = {s["key"] for s in version_check["skipped"]}
+    changes = [c for c in changes if c["key"] not in skipped_keys]
     return {
         "service": meta, "supported": service in APPLY_SUPPORTED,
         "group": {"id": str(gid) if gid else None, "name": group.name if group else "기본"},
         "version_no": target.version_no, "version_status": target.status, "baseline_version_no": baseline.version_no if baseline else None,
         "target_mode": target_mode, "scope_nodes": scope_nodes,
         "targets": [{"node": n, "host": hosts.get(n, n)} for n in targets],
-        "values": values, "changes": changes,
+        "values": values, "changes": changes, "version_check": version_check,
         "commands": planned_commands(service, get_settings(db), values, plan_base=baseline.version_no if baseline else 0),
     }
+
+
+def check_component_versions(db: Session, cluster: Cluster, service: str, values: dict[str, Any],
+                             targets: list[str]) -> dict[str, Any]:
+    """적용 전 버전 확인 — 대상 노드 버전에 없는 키는 빼고(skipped), 일부 노드에만 없으면 경고(warnings),
+    버전별로 쓰는 위치가 다른 키는 대상 대표 버전의 source_keys 로 고정(source_keys)."""
+    from app.services.service_config import version_rules as CV
+
+    items = {it.key: it for it in V.load_items(db, service)}
+    detected = V.detect_component_versions(db, cluster.id, service)
+    counts: dict[str, int] = {}
+    for n in targets:
+        v = CV.version_for(detected, n)
+        if v:
+            counts[v] = counts.get(v, 0) + 1
+    target_version = sorted(counts, key=lambda v: (-counts[v], CV.parse_version(v) or ()))[0] if counts else None
+    skipped: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+    source_keys: dict[str, Any] = {}
+    for key in sorted(values):
+        it = items.get(key)
+        if it is None:
+            continue
+        rule = it.versions if isinstance(it.versions, dict) else None
+        app = CV.scope_applicability(rule, detected, targets)
+        entry = {"key": key, "rule": CV.describe(rule), "replaced_by": (rule or {}).get("replaced_by"),
+                 "nodes": app["not_applicable_nodes"][:50]}
+        if app["state"] == "no":
+            skipped.append(entry)
+        elif app["state"] == "partial":
+            warnings.append(entry)
+        if rule and rule.get("source_keys_by_version") and target_version:
+            source_keys[key] = CV.resolve_source_keys(it.source_keys, rule, target_version)
+    return {"detected": target_version, "uniform": len(counts) <= 1, "source": detected.get("source"),
+            "skipped": skipped, "warnings": warnings, "source_keys": source_keys}
+
+
+def log_version_check(plan: dict[str, Any], log: "RunLog") -> None:
+    """실행 로그 첫머리 — 감지한 버전과 버전 때문에 뺀·주의할 키."""
+    vc = plan.get("version_check") or {}
+    label = plan.get("service", {}).get("label") or ""
+    if vc.get("detected"):
+        log.log("info", f"{label} 버전 {vc['detected']} ({vc.get('source') or '수집 스냅샷'})"
+                + ("" if vc.get("uniform", True) else " — 노드마다 버전이 다름, 다수 버전 기준"))
+    for s in vc.get("skipped") or []:
+        alt = f", 대체 키 {s['replaced_by']}" if s.get("replaced_by") else ""
+        log.log("warn", f"건너뜀 — {s['key']} 은(는) 이 버전에 없는 키({s.get('rule') or '버전 규칙'}{alt})")
+    for w in vc.get("warnings") or []:
+        log.log("warn", f"주의 — {w['key']} 은(는) 일부 노드 버전에 없는 키: {', '.join(w.get('nodes') or [])}")
 
 
 def planned_commands(service: str, cfg: dict[str, Any], values: dict[str, Any], plan_base: int = 0) -> list[str]:
@@ -275,6 +347,10 @@ def planned_commands(service: str, cfg: dict[str, Any], values: dict[str, Any], 
         return [f"K8S API: read configmap {ns}/{cm}", f"K8S API: patch configmap {ns}/{cm}  # 바뀐 키만",
                 f"K8S API: patch daemonset {ns}/{ds} restartedAt  # 롤링 재시작(옵션)",
                 f"K8S API: read daemonset {ns}/{ds}  # 롤아웃 대기"]
+    if service == "nic":
+        from app.services.service_config import apply_nic as AC
+
+        return AC.planned_commands(cfg, values)
     from app.services.service_config import apply_nodes as AN
 
     if service == "etcd":
@@ -428,7 +504,7 @@ def run_out(run: ServiceConfigApplyRun, with_logs: bool = True) -> dict[str, Any
         "finished_at": run.finished_at.isoformat() if run.finished_at else None,
     }
     if with_logs:
-        out["log_lines"] = run.log_lines or []
+        out["log_lines"] = command_trace.visible_lines(run.log_lines or [])
     return out
 
 
@@ -689,9 +765,21 @@ async def execute(db: Session, cluster: Cluster, run_id: UUID, plan: dict[str, A
                   creds: dict[str, Any], emit: Callable[[dict], None]) -> dict[str, Any]:
     run = db.query(ServiceConfigApplyRun).filter(ServiceConfigApplyRun.id == run_id).one()
     log = RunLog(emit)
+    # 노드에 나간 SSH 명령·kubectl 을 실행 로그(DB·SSE)에 cmd 줄로 남긴다 — 조회 시 관리자에게만 보인다.
+    with command_trace.bind_log(log.log):
+        return await _execute(db, cluster, run, plan, opts, creds, log)
+
+
+async def _execute(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan: dict[str, Any],
+                   opts: dict[str, Any], creds: dict[str, Any], log: "RunLog") -> dict[str, Any]:
     try:
+        log_version_check(plan, log)
         if run.service == "linux":
             return await run_os(db, cluster, run, plan, opts, creds, log)
+        if run.service == "nic":
+            from app.services.service_config import apply_nic as AC
+
+            return await AC.run_nic(db, cluster, run, plan, opts, creds, log)
         if run.service in ("etcd", "containerd", "kubelet", *STATIC_POD_SERVICES):
             from app.services.service_config import apply_nodes as AN
 

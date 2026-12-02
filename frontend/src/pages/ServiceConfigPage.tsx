@@ -3,7 +3,7 @@
 // 버전 비교·되돌리기, 노드 그룹 재정의. 저장은 노드에 아무것도 하지 않고, 별도의 적용(LINUX·CILIUM·ETCD·CONTAINERD)이 실제로 반영한다.
 // '현재 값 수집' 은 노드 설정을 읽기만 하며 실시간 실행 로그를 남긴다.
 import { useEffect, useMemo, useState } from 'react';
-import { Database, GitCompare, Layers, Pencil, Play, Plus, Search, Settings2, Trash2 } from 'lucide-react';
+import { Database, GitCompare, Layers, ListTree, Pencil, Play, Plus, Search, Settings2, Trash2 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
@@ -17,10 +17,10 @@ import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import {
   useDeleteServiceConfigGroup, useImportServiceConfig, useInvalidateServiceConfig, useRevertServiceConfig,
   useSaveServiceConfigGroup, useSaveServiceConfigVersion, useServiceConfigEvaluate, useServiceConfigServices,
-  useServiceConfigStatus, useServiceConfigStatusAll,
+  useServiceConfigStatus, useServiceConfigStatusAll, useComponentVersions, useComponentVersionsAll,
   useServiceConfigView, useServiceConfigApplyRun, useStopServiceConfigApply,
 } from '@/hooks/useServiceConfig';
-import { useNicWatch } from '@/hooks/useNicWatch';
+import { useNicWatchSummary } from '@/hooks/useNicWatch';
 import {
   ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs,
   SelectClusterEmptyState, useToast,
@@ -29,13 +29,13 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import {
-  ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, DriftBanner, GroupDialog, NicStatusView, SaveVersionDialog, ServiceConfigRail,
-  ServiceSummary,
+  ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, CatalogDialog, ComponentVersionsView, DriftBanner, hasVersionIssue, GroupDialog, NicStatusView, SaveVersionDialog, ServiceConfigRail,
+  ServiceSummary, VersionChip,
   ServiceConfigSections, VersionCompareDialog, type ApplyRequest, type DraftChange,
 } from '@/components/service-config';
 import { afterModalClose } from '@/components/service-config/afterModalClose';
 import { RUN_STATUS } from '@/components/service-config/runStatus';
-import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal } from '@/components/versions';
+import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
 import { formatApiError, formatRelativeTime } from '@/lib/utils';
 import type { ServiceConfigApplyRun, ServiceConfigCollectKind, ServiceConfigRow, ServiceConfigRuleResult, ServiceConfigView } from '@/types';
@@ -47,15 +47,17 @@ const COLLECT_LABEL: Record<ServiceConfigCollectKind, string> = {
   'kernel-params': 'SSH 로 수집',
   'static-pods': 'K8S API 로 수집',
   'kubelet-config': 'SSH 로 수집',
+  nic: 'SSH 로 수집',
 };
 const STATUS_LABEL: Record<string, string> = { imported: '가져옴', saved: '저장됨·미적용', applied: '적용됨', superseded: '대체됨' };
 
 type Filter = 'all' | 'flagged' | 'edited';
-/** 설정 버전 없이 상태만 보는 레일 항목 — 서비스 정의(`/service-config/services`)에는 없다. */
-const RAIL_EXTRAS = [
-  { key: 'nic', label: 'NIC', icon: 'cable', description: 'NIC 상태 — 본딩/LACP·링크·MTU·ring buffer·드롭·offload(노드 파라미터 에이전트 보고, 읽기 전용)' },
-];
-const APPLY_SUPPORTED = new Set(['linux', 'cilium', 'etcd', 'containerd', 'kube-apiserver', 'kube-controller-manager', 'kube-scheduler', 'kubelet']);
+function notSupported(label: string): string {
+  return `${label} 은(는) 적용을 지원하지 않습니다`;
+}
+/** 버전 탭 「버전 수집」 — 컨트롤 플레인 정적 파드 서비스는 노드별 정적 파드 수집, 그 외는 K8S API 버전 수집(nodeInfo·cilium). */
+const STATIC_POD_SERVICES = new Set(['etcd', 'kube-apiserver', 'kube-controller-manager', 'kube-scheduler']);
+const APPLY_SUPPORTED = new Set(['linux', 'cilium', 'etcd', 'containerd', 'kube-apiserver', 'kube-controller-manager', 'kube-scheduler', 'kubelet', 'nic']);
 
 function sourceSummary(view: ServiceConfigView | undefined): string {
   if (!view || view.sources.length === 0) return '아직 수집된 값이 없다';
@@ -90,33 +92,50 @@ export function ServiceConfigPage() {
   const servicesQ = useServiceConfigServices();
   const services = useMemo(() => servicesQ.data ?? [], [servicesQ.data]);
   const [params, setParams] = useUrlParams({ service: 'etcd', version: '', group: '' });
-  const isNic = params.service === 'nic';
   const service = services.some((s) => s.key === params.service) ? params.service : (services[0]?.key ?? 'etcd');
-  // NIC 화면에서는 설정 서비스 조회를 멈춘다(보이지 않는 화면을 60초마다 다시 읽지 않게).
-  const svcClusterId = isNic ? '' : clusterId;
   const groupId = params.group || null;
   const versionNo = params.version ? Number(params.version) : undefined;
   // 편집 중이 아니면 현재 값을 60초마다 다시 읽는다(노드 파라미터 에이전트 보고 주기). 편집 중엔 초안이 흔들리지 않게 멈춘다.
   const [liveView, setLiveView] = useState(true);
-  const viewQ = useServiceConfigView(svcClusterId, service, versionNo, groupId, liveView);
+  const viewQ = useServiceConfigView(clusterId, service, versionNo, groupId, liveView);
   const view = viewQ.data;
-  const statusQ = useServiceConfigStatus(svcClusterId, service);
+  const statusQ = useServiceConfigStatus(clusterId, service);
   const status = statusQ.data;
   const statusAllQ = useServiceConfigStatusAll(clusterId);
-  const nicQ = useNicWatch(clusterId);
+  const nicQ = useNicWatchSummary(clusterId);
+  const versionsQ = useComponentVersions(clusterId, service);
+  const versionsAllQ = useComponentVersionsAll(clusterId);
   const railLevels = useMemo(() => {
+    // NIC 는 서비스 상태(드리프트·변경 알람)에 상태 판정(본딩·드롭 등) 경고를 더한다 — 더 나쁜 쪽 수준.
     const base = { ...(statusAllQ.data?.services ?? {}) };
+    // 구성 요소 버전 혼재·버전 차이 정책 위반도 같은 점에 합친다(새 장식 없이 사유만 더한다).
+    for (const [key, v] of Object.entries(versionsAllQ.data?.services ?? {})) {
+      if (v.level === 'ok') continue;
+      const prev = base[key];
+      const level = prev?.level === 'critical' || v.level === 'critical' ? 'critical' : 'warning';
+      base[key] = { level, reasons: [...(prev?.reasons ?? []), ...v.reasons] };
+    }
     const sum = nicQ.data?.summary;
     if (sum && (sum.level === 'critical' || sum.level === 'warning')) {
       const top = (nicQ.data?.findings ?? []).filter((f) => f.level === sum.level).slice(0, 3).map((f) => `${f.node}${f.iface ? ` ${f.iface}` : ''} ${f.title}`);
-      base.nic = { level: sum.level, reasons: top };
+      const prev = base.nic;
+      const level = prev?.level === 'critical' || sum.level === 'critical' ? 'critical' : 'warning';
+      base.nic = { level, reasons: [...(prev?.reasons ?? []), ...top] };
     }
     return base;
-  }, [statusAllQ.data, nicQ.data]);
+  }, [statusAllQ.data, nicQ.data, versionsAllQ.data]);
   /** 드리프트 '다시 적용' — 기준 버전·그 범위·다른 노드로 적용 대화상자를 연다. */
   const [applyTarget, setApplyTarget] = useState<{ versionNo: number; groupId: string | null; nodes: string[] } | null>(null);
 
-  const [tab, setTab] = useState<'config' | 'summary'>('config');
+  const versionLine = useMemo(() => {
+    const c = versionsQ.data?.components[0];
+    if (!c?.primary) return null;
+    const n = c.nodes.length;
+    return c.mixed ? `${c.label} ${c.versions.map((v) => `${v.version} ×${v.count}`).join(' · ')}` : `${c.label} ${c.primary}${n > 1 ? ` (노드 ${n}개 동일)` : ''}`;
+  }, [versionsQ.data]);
+  const [tab, setTab] = useState<'config' | 'state' | 'versions' | 'summary'>('config');
+  // 상태 탭은 NIC 만 있다 — 다른 서비스로 가면 설정 탭으로
+  useEffect(() => { if (service !== 'nic' && tab === 'state') setTab('config'); }, [service, tab]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [modal, setModal] = useState<ServiceConfigCollectKind | null>(null);
@@ -130,6 +149,7 @@ export function ServiceConfigPage() {
   const [applyOpen, setApplyOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [applyRunId, setApplyRunId] = useState<string | null>(null);
   const [applyStreaming, setApplyStreaming] = useState(false);
   const [applyTitle, setApplyTitle] = useState('');
@@ -364,13 +384,13 @@ export function ServiceConfigPage() {
     const all = (view?.sections ?? []).flatMap((sec) => sec.items);
     return {
       all: all.length,
-      flagged: all.filter((r) => r.status === 'differs' || r.status === 'mixed' || (hints[r.key]?.length ?? 0) > 0).length,
+      flagged: all.filter((r) => r.status === 'differs' || r.status === 'mixed' || hasVersionIssue(r) || (hints[r.key]?.length ?? 0) > 0).length,
       edited: all.filter((r) => (draft[r.key] ?? '') !== (initial[r.key] ?? '')).length,
     };
   }, [view, hints, draft, initial]);
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const isFlagged = (r: ServiceConfigRow) => r.status === 'differs' || r.status === 'mixed' || (hints[r.key]?.length ?? 0) > 0;
+    const isFlagged = (r: ServiceConfigRow) => r.status === 'differs' || r.status === 'mixed' || hasVersionIssue(r) || (hints[r.key]?.length ?? 0) > 0;
     return (view?.sections ?? []).map((s) => ({
       ...s,
       items: s.items.filter((r) => (filter === 'all'
@@ -407,21 +427,19 @@ export function ServiceConfigPage() {
           />
           {clustersLoading || servicesQ.isLoading ? <LoadingState /> : !clusterId ? <SelectClusterEmptyState /> : (
             <div className="flex gap-0 border border-border rounded-md bg-card min-h-[480px]">
-              <ServiceConfigRail services={services} selected={isNic ? 'nic' : service} levels={railLevels} extras={RAIL_EXTRAS}
+              <ServiceConfigRail services={services} selected={service} levels={railLevels}
                 onSelect={(key) => guard(() => { setParams({ service: key, version: '', group: '' }); setQuery(''); })} />
-              {isNic ? (
-                <main className="flex-1 min-w-0 p-4">
-                  <NicStatusView clusterId={clusterId} isAdmin={isAdmin} />
-                </main>
-              ) : (
               <main className="flex-1 min-w-0 p-4 pb-0 space-y-3 flex flex-col">
                 <div className="flex flex-wrap items-center gap-3">
                   <h2 className="inline-flex items-center gap-1 text-lg font-semibold text-foreground">
                     {meta?.label ?? service}
                     {meta?.description && <InfoHint text={meta.description} label={`${meta.label} 설명`} side="bottom" />}
                   </h2>
+                  <VersionChip data={versionsQ.data} />
                   <SegTabs mode="tabs" label="서비스 보기" value={tab} onChange={setTab}
-                    options={[['config', '설정'], ['summary', '요약']] as const} />
+                    options={service === 'nic'
+                      ? [['config', '설정'], ['state', '상태'], ['versions', '버전'], ['summary', '요약']] as const
+                      : [['config', '설정'], ['versions', '버전'], ['summary', '요약']] as const} />
                   <div className="ml-auto flex flex-wrap items-center gap-2">
                     {view && view.versions.length > 0 && (
                       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">버전
@@ -443,13 +461,15 @@ export function ServiceConfigPage() {
                       <Button size="sm" variant="outline"
                         disabled={!canOperate || !APPLY_SUPPORTED.has(service) || applyStreaming || dirty}
                         onClick={() => setApplyOpen(true)}
-                        title={!APPLY_SUPPORTED.has(service) ? `${meta?.label ?? service} 은(는) 적용을 지원하지 않습니다`
+                        title={!APPLY_SUPPORTED.has(service) ? notSupported(meta?.label ?? service)
                           : dirty ? '저장하지 않은 편집이 있습니다 — 먼저 저장하세요' : withHint(`V${view.version.versionNo} 을(를) 노드에 적용`)}
                         aria-label={ariaWithHint(`V${view.version.versionNo} 적용`)}>
                         <Play /> 적용…
                       </Button>
                     )}
                     <Button size="sm" variant="outline" onClick={() => setSettingsOpen(true)} title={`${meta?.label ?? service} 적용 설정(경로·리소스 이름·확인 명령)`} aria-label="적용 설정"><Settings2 /> 적용 설정</Button>
+                    <Button size="sm" variant="outline" onClick={() => setCatalogOpen(true)}
+                      title={`${meta?.label ?? service} 관리 항목 — 컴포넌트 버전별 키·값 위치(관리자만 수정)`} aria-label="항목 관리"><ListTree /> 항목 관리</Button>
                     {(meta?.collectKinds ?? []).map((k) => (
                       <Button key={k} size="sm" variant="outline" disabled={!canOperate || (k === 'versions' && collectApi.isPending) || (k === 'static-pods' && staticCollect.isPending)}
                         onClick={() => onCollect(k)} title={withHint(`현재 값 수집 — ${COLLECT_LABEL[k]} (노드 설정은 바꾸지 않는다)`)}
@@ -464,7 +484,17 @@ export function ServiceConfigPage() {
                   <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
                 )}
 
-                {tab === 'summary' ? (
+                {tab === 'state' && service === 'nic' ? (
+                  <NicStatusView clusterId={clusterId} isAdmin={isAdmin} embedded />
+                ) : tab === 'versions' ? (
+                  <ComponentVersionsView data={versionsQ.data} isLoading={versionsQ.isLoading} error={versionsQ.error}
+                    onRetry={() => { void versionsQ.refetch(); }}
+                    onCollect={() => (service === 'nic' ? onCollect('nic') : STATIC_POD_SERVICES.has(service) ? runStaticCollect() : runApiCollect())}
+                    collectLabel={service === 'nic' ? 'SSH' : STATIC_POD_SERVICES.has(service) ? 'K8S API · 정적 파드' : 'K8S API'}
+                    collecting={collectApi.isPending || staticCollect.isPending}
+                    canCollect={canOperate}
+                    collectHint={withHint('구성 요소 버전을 다시 수집 — 노드 설정은 바꾸지 않는다')} />
+                ) : tab === 'summary' ? (
                   statusQ.isLoading && !status ? <LoadingState /> : statusQ.isError ? (
                     <ErrorState error={statusQ.error} title="서비스 상태를 불러오지 못했습니다" onRetry={() => { void statusQ.refetch(); }} />
                   ) : status ? (
@@ -472,7 +502,8 @@ export function ServiceConfigPage() {
                       hasAgentData={(view?.sources ?? []).some((src) => src.component.startsWith('node_params:'))}
                       canApply={canOperate && APPLY_SUPPORTED.has(service) && !applyStreaming && !dirty}
                       applyHint={dirty ? '저장하지 않은 편집이 있습니다 — 먼저 저장하세요' : withHint('기준 버전 다시 적용')}
-                      changesHref={changesHref} onReapply={reapply} onOpenHistory={() => setHistoryOpen(true)} />
+                      changesHref={changesHref} onReapply={reapply} onOpenHistory={() => setHistoryOpen(true)}
+                      versionLine={versionLine} />
                   ) : null
                 ) : viewQ.isLoading && !view ? <LoadingState /> : viewQ.isError ? (
                   <ErrorState error={viewQ.error} title="설정을 불러오지 못했습니다" onRetry={() => { void viewQ.refetch(); }} />
@@ -546,7 +577,7 @@ export function ServiceConfigPage() {
                             <Button size="sm" variant="outline" onClick={() => setCompareOpen(true)}>변경 보기</Button>
                             <Button size="sm" disabled={!canOperate || !APPLY_SUPPORTED.has(service) || applyStreaming || dirty}
                               onClick={() => setApplyOpen(true)}
-                              title={!APPLY_SUPPORTED.has(service) ? `${meta?.label ?? service} 은(는) 적용을 지원하지 않습니다` : withHint('노드에 적용')}
+                              title={!APPLY_SUPPORTED.has(service) ? notSupported(meta?.label ?? service) : withHint('노드에 적용')}
                               aria-label={ariaWithHint('저장된 변경 적용')}>적용…</Button>
                           </>
                         )}
@@ -578,6 +609,7 @@ export function ServiceConfigPage() {
                       {counts && (
                         <span className="text-xs text-muted-foreground">
                           항목 {counts.items} · 노드 간 다름 {counts.mixed} · 버전과 다름 {counts.differs} · 값 없음 {counts.unknown}
+                          {counts.notApplicable ? ` · 이 버전에 없음 ${counts.notApplicable}` : ''}
                         </span>
                       )}
                     </div>
@@ -620,7 +652,6 @@ export function ServiceConfigPage() {
                   </>
                 ) : null}
               </main>
-              )}
             </div>
           )}
         </div>
@@ -629,6 +660,7 @@ export function ServiceConfigPage() {
       <EtcdSystemdModal open={modal === 'etcd-systemd'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
       <KubeletConfigCollectModal open={modal === 'kubelet-config'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
       <KernelParamsCollectModal open={modal === 'kernel-params'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
+      <NicCollectModal open={modal === 'nic'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
       <ContainerdConfigCollectModal open={modal === 'containerd-config'} clusterId={clusterId} clusterName={clusterName}
         onClose={closeModal} onCollected={() => { void invalidate(); }} />
       <ConfirmDialog
@@ -705,6 +737,8 @@ export function ServiceConfigPage() {
       )}
       <ApplyHistoryDialog open={historyOpen} clusterId={clusterId} service={service} serviceLabel={meta?.label ?? service}
         onClose={() => setHistoryOpen(false)} />
+      <CatalogDialog open={catalogOpen} isAdmin={isAdmin} service={service} serviceLabel={meta?.label ?? service}
+        detectedVersion={view?.componentVersion?.cluster} onClose={() => setCatalogOpen(false)} />
       <ApplySettingsDialog open={settingsOpen} isAdmin={isAdmin} service={service} serviceLabel={meta?.label ?? service} onClose={() => setSettingsOpen(false)} />
       <ConfirmDialog
         open={discard != null}

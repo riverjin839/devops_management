@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Lock, ShipWheel } from 'lucide-react';
-import { PageHeader, PageShell, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, StatusBadge, statusToVariant } from '@/components/common';
-import { HubTabs, HubClusterSwitcher, HUB_VIEWS, DEFAULT_HUB_VIEW, findHubView, hubViewAllowed } from '@/components/k8s-hub';
+import { PageHeader, PageShell, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
+import { HubTabs, HubClusterSwitcher, HUB_VIEWS, DEFAULT_HUB_VIEW, RETIRED_HUB_VIEWS, findHubView, hubViewAllowed } from '@/components/k8s-hub';
 import { useClusters } from '@/hooks/useCluster';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
+import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
 import { K8sHubContext, type K8sHubEmbed } from '@/lib/k8sHub';
 
 /**
@@ -30,6 +31,8 @@ export function K8sHubPage() {
   const location = useLocation();
   const { data: clusters = [], isLoading, isError, error, refetch } = useClusters();
   const { featureAllowed, getLabel } = useNavCatalog();
+  // 클러스터 상태 아이콘 — 점검 탭 결과가 원천(글자 라벨 없음, 누르면 점검 탭의 문제 항목).
+  const { byId: checkSummary } = useClusterCheckSummaries();
 
   const viewId = viewParam ?? DEFAULT_HUB_VIEW;
   const allowedViews = useMemo(() => HUB_VIEWS.filter((v) => hubViewAllowed(v, featureAllowed)), [featureAllowed]);
@@ -48,11 +51,13 @@ export function K8sHubPage() {
     navigate(`/k8s/${id}/${viewId}${location.search}`);
   }, [clusterId, viewId, location.search, navigate]);
 
-  const embed = useMemo<K8sHubEmbed>(() => ({ clusterId, selectCluster }), [clusterId, selectCluster]);
+  // 2행 탭 옆 자리 — 화면이 포털로 컨트롤을 꽂는다(SSH 대상 노드 선택).
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
+  const embed = useMemo<K8sHubEmbed>(() => ({ clusterId, selectCluster, toolbarSlot }), [clusterId, selectCluster, toolbarSlot]);
 
-  // 옛 "터미널" 실행 카드 뷰(D-243 에서 k9s·노드 SSH 뷰로 대체) → k9s.
-  if (clusterId && viewId === 'terminals') {
-    return <Navigate to={`/k8s/${clusterId}/k9s${location.search}`} replace />;
+  // 지운 뷰 → 대체 뷰로(쿼리 보존) — 터미널 → k9s(D-243), 버전 / 설정 → 서비스 구성.
+  if (clusterId && !view && RETIRED_HUB_VIEWS[viewId]) {
+    return <Navigate to={`/k8s/${clusterId}/${RETIRED_HUB_VIEWS[viewId]}${location.search}`} replace />;
   }
   // 모르는 뷰 → 개요로.
   if (clusterId && !view) {
@@ -72,14 +77,14 @@ export function K8sHubPage() {
             title={cluster ? cluster.name : getLabel('/k8s')}
             titleExtra={
               <span className="inline-flex items-center gap-2">
-                {cluster && <StatusBadge variant={statusToVariant(cluster.status)} size="sm" />}
+                {cluster && <ClusterCheckIcon clusterId={cluster.id} summary={checkSummary.get(cluster.id)} size="md" />}
                 {clusters.length > 0 && <HubClusterSwitcher />}
               </span>
             }
             description={cluster ? `${getLabel('/k8s')} · ${activeView.label}` : undefined}
           />
 
-          {clusterId && <HubTabs clusterId={clusterId} views={allowedViews} active={activeView} />}
+          {clusterId && <HubTabs clusterId={clusterId} views={allowedViews} active={activeView} slotRef={setToolbarSlot} />}
 
           {!clusterId ? (
             isError ? <ErrorState error={error} onRetry={() => { void refetch(); }} />
@@ -94,7 +99,7 @@ export function K8sHubPage() {
             // 임베드 표식 — 페이지의 레일/헤더/셸을 허브가 대신하고, 전체 높이 셸(.island-embed)을 무력화한다.
             <div className="island-embed">
               <K8sHubContext.Provider value={embed}>
-                <ViewComponent key={`${clusterId}:${activeView.id}`} />
+                <ViewComponent key={activeView.keepAcrossClusters ? activeView.id : `${clusterId}:${activeView.id}`} />
               </K8sHubContext.Provider>
             </div>
           )}

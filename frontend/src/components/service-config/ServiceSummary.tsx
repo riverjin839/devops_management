@@ -21,6 +21,7 @@ const WATCH_SOURCE_HINT: Record<string, string> = {
   'kube-controller-manager': '정적 파드를 K8S API 로 주기 수집한다.',
   'kube-scheduler': '정적 파드를 K8S API 로 주기 수집한다.',
   kubelet: '노드 파라미터 에이전트가 kubelet 설정 파일을 읽어 보고한다.',
+  nic: '노드 파라미터 에이전트(1분마다) 또는 「SSH 로 수집」(누를 때)으로 읽은 값의 변경을 감지한다.',
 };
 
 interface Props {
@@ -33,6 +34,8 @@ interface Props {
   changesHref: (key?: string) => string;
   onReapply: (groupId: string | null, nodes: string[]) => void;
   onOpenHistory: () => void;
+  /** 구성 요소 대표 버전 한 줄(버전 탭 데이터) — 없으면 줄을 그리지 않는다. */
+  versionLine?: string | null;
 }
 
 function groupRows(rows: ServiceConfigDriftRow[]) {
@@ -45,7 +48,7 @@ function groupRows(rows: ServiceConfigDriftRow[]) {
   return [...out.values()];
 }
 
-export function ServiceSummary({ status, clusterId, hasAgentData, canApply, applyHint, changesHref, onReapply, onOpenHistory }: Props) {
+export function ServiceSummary({ status, clusterId, hasAgentData, canApply, applyHint, changesHref, onReapply, onOpenHistory, versionLine }: Props) {
   const d = status.drift;
   const lastRun = status.lastRun;
   const runSt = lastRun ? RUN_STATUS[lastRun.status] : null;
@@ -63,6 +66,7 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
             기준 버전: {d.baselineVersionNo ? `V${d.baselineVersionNo}(${BASELINE_LABEL[d.baselineStatus ?? ''] ?? d.baselineStatus})` : '없음 — 설정 탭에서 V1 을 만든다'}
             {' · '}노드 {d.nodeCount}개{d.lastCollectedAt ? ` · 현재 값 마지막 수집 ${formatRelativeTime(d.lastCollectedAt)}` : ''}
           </li>
+          {versionLine && <li className="text-muted-foreground">버전: <span className="font-mono">{versionLine}</span></li>}
           <li className="text-muted-foreground">
             미적용 저장본: {status.pending && status.pending.count > 0 ? `V${status.pending.versionNo} · 변경 ${status.pending.count}건` : '없음'}
           </li>

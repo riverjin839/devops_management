@@ -127,12 +127,12 @@ def test_installed_apps_partial_update_preserves_other_fields(db, me, cleanup):
     assert updated.locale == "en"
 
 
-def test_installed_apps_defaults_to_task_board_only(db, me, cleanup):
-    """신규 계정 기본값은 사이드바는 완전히 비어있고, 상단바는 "업무 관리"(`/tasks-mgmt`)
-    하나만 미리 설치된 상태다 — 나머지는 전부 사용자가 `+` 로 직접 추가해야 한다."""
+def test_installed_apps_defaults_to_k8s_hub_only(db, me, cleanup):
+    """신규 계정 기본값은 사이드바에 "K8s 클러스터"(`/k8s`) 하나만 미리 설치된 상태다(상단바는 비어 있음)
+    — 나머지는 전부 사용자가 `+` 로 직접 추가해야 한다."""
     cleanup.append(me.id)
     prefs = home_prefs_router.get_home_prefs(db=db, user=me)
-    assert prefs.installed_apps == ["/tasks-mgmt"]
+    assert prefs.installed_apps == ["/k8s"]
     assert prefs.installed_apps_customized is False
 
 
@@ -172,7 +172,7 @@ def test_new_account_follows_org_default_until_it_customizes(db, me, cleanup, or
     home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(locale="en"), db=db, user=me)
     prefs = home_prefs_router.get_home_prefs(db=db, user=me)
     assert prefs.installed_apps_customized is False
-    assert prefs.installed_apps == ["/tasks-mgmt"]
+    assert prefs.installed_apps == ["/k8s"]
 
     # admin 이 조직 기본값을 바꾸면 개인화 안 한 계정에 즉시 반영된다.
     set_default_installed_apps(db, ["/tasks-mgmt", "/bulk-exec"])
@@ -201,7 +201,7 @@ def test_concurrent_style_deltas_do_not_overwrite_each_other(db, me, cleanup, or
     home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(installed_apps_add=["/a"]), db=db, user=me)
     home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(installed_apps_add=["/b"]), db=db, user=me)
     home_prefs_router.update_home_prefs(payload=HomePrefsUpdate(installed_apps_add=["/a"]), db=db, user=me)
-    assert home_prefs_router.get_home_prefs(db=db, user=me).installed_apps == ["/tasks-mgmt", "/a", "/b"]
+    assert home_prefs_router.get_home_prefs(db=db, user=me).installed_apps == ["/k8s", "/a", "/b"]
 
 
 def test_reset_returns_to_org_default(db, me, cleanup, org_defaults):
@@ -211,7 +211,7 @@ def test_reset_returns_to_org_default(db, me, cleanup, org_defaults):
         payload=HomePrefsUpdate(installed_apps_reset=True), db=db, user=me,
     )
     assert updated.installed_apps_customized is False
-    assert updated.installed_apps == ["/tasks-mgmt"]
+    assert updated.installed_apps == ["/k8s"]
     assert updated.locale == "en"
 
 
@@ -224,11 +224,11 @@ def test_org_default_update_is_admin_audited(db, cleanup, org_defaults):
     admin = User(id=f"u-admin-{uuid.uuid4().hex[:8]}", username=f"admin-{uuid.uuid4().hex[:8]}", role="admin")
     cleanup.append(admin.id)
     res = ui_settings.update_home_prefs_defaults(
-        payload=HomePrefsDefaults(installed_apps=["/tasks-mgmt", "/bulk-exec", "/bulk-exec"]),
+        payload=HomePrefsDefaults(installed_apps=["/k8s", "/bulk-exec", "/bulk-exec"]),
         request=None, db=db, actor=admin,
     )
-    assert res.installed_apps == ["/tasks-mgmt", "/bulk-exec"]
-    assert ui_settings.get_home_prefs_defaults(db=db, _=admin).installed_apps == ["/tasks-mgmt", "/bulk-exec"]
+    assert res.installed_apps == ["/k8s", "/bulk-exec"]
+    assert ui_settings.get_home_prefs_defaults(db=db, _=admin).installed_apps == ["/k8s", "/bulk-exec"]
     log = (
         db.query(AuditLog)
         .filter(AuditLog.action == "settings.home_prefs_defaults.update", AuditLog.actor_username == admin.username)

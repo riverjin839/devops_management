@@ -46,7 +46,7 @@ def drift_rows(values: dict[str, dict[str, str]], scopes: list[dict[str, Any]]) 
             if want in (None, ""):
                 continue
             for node, cur in sorted((values.get(key) or {}).items()):
-                if node in nodes and C.norm(cur) != want:
+                if node in nodes and not C.same_value(want, cur):
                     rows.append({"key": key, "node": node, "current": cur, "expected": want,
                                  "group_id": sc["group_id"], "group_name": sc["group_name"],
                                  "baseline_version_no": sc["baseline_version_no"]})
@@ -55,7 +55,7 @@ def drift_rows(values: dict[str, dict[str, str]], scopes: list[dict[str, Any]]) 
 
 def drift(db: Session, cluster: Cluster, service: str) -> dict[str, Any]:
     items = V.load_items(db, service)
-    cur = C.current_values(service, V.latest_snapshots(db, cluster.id, service), items)
+    cur, _detected = V.current_for(db, cluster.id, service, items)
     all_nodes = sorted({s["node"] for s in cur["sources"]})
     groups = V.list_groups(db, cluster.id, service) if service not in V.GROUPLESS_SERVICES else []
     membership = V.node_group_map(all_nodes, groups)

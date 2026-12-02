@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIC 본딩 필터 목업</title>
+<style>
+:root{
+  --background:210 40% 98%;--foreground:222 47% 11%;--card:0 0% 100%;
+  --primary:200 98% 32%;--primary-fg:0 0% 100%;
+  --secondary:210 33% 95%;--muted-foreground:215 16% 43%;--border:214 32% 91%;
+  --sidebar:214 30% 14%;--sidebar-fg:210 40% 96%;--sidebar-accent:217 33% 22%;--sidebar-border:217 30% 24%;--sidebar-primary:200 98% 60%;
+  --warn-bg:38 92% 92%;--warn-text:38 92% 30%;
+  --crit-bg:0 84% 94%;--crit-text:0 84% 44%;
+  --radius:.5rem;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --background:220 18% 7%;--foreground:220 10% 96%;--card:220 17% 10%;
+  --primary:212 100% 63%;--primary-fg:220 18% 7%;
+  --secondary:220 14% 16%;--muted-foreground:220 8% 68%;--border:220 14% 20%;
+  --sidebar:220 18% 5%;--sidebar-fg:220 10% 96%;--sidebar-accent:220 14% 18%;--sidebar-border:220 14% 14%;--sidebar-primary:212 100% 63%;
+  --warn-bg:38 60% 14%;--warn-text:38 92% 50%;
+  --crit-bg:0 60% 16%;--crit-text:0 84% 66%;
+}}
+:root[data-theme="dark"]{
+  --background:220 18% 7%;--foreground:220 10% 96%;--card:220 17% 10%;
+  --primary:212 100% 63%;--primary-fg:220 18% 7%;
+  --secondary:220 14% 16%;--muted-foreground:220 8% 68%;--border:220 14% 20%;
+  --sidebar:220 18% 5%;--sidebar-fg:220 10% 96%;--sidebar-accent:220 14% 18%;--sidebar-border:220 14% 14%;--sidebar-primary:212 100% 63%;
+  --warn-bg:38 60% 14%;--warn-text:38 92% 50%;
+  --crit-bg:0 60% 16%;--crit-text:0 84% 66%;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:hsl(var(--background));color:hsl(var(--foreground));font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+button,select,input{font:inherit;color:inherit}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.c{color:hsl(var(--muted-foreground))}
+.xs{font-size:12px}
+.app{display:flex;min-height:100vh}
+.nav{width:56px;flex:none;background:hsl(var(--sidebar));border-right:1px solid hsl(var(--sidebar-border));display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:6px}
+.nav i{display:block;width:32px;height:32px;border-radius:var(--radius);background:hsl(var(--sidebar-accent))}
+.nav i.on{outline:2px solid hsl(var(--sidebar-primary))}
+.cs{width:52px;flex:none;background:hsl(var(--card));border-right:1px solid hsl(var(--border));display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:8px}
+.cs button{width:36px;height:36px;border-radius:var(--radius);border:1px solid hsl(var(--border));background:hsl(var(--secondary));font-size:11px;font-weight:600;cursor:pointer}
+.cs button.on{border-color:hsl(var(--primary));color:hsl(var(--primary));background:hsl(var(--card))}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.banner{font-size:12px;padding:8px 24px;background:hsl(var(--secondary));color:hsl(var(--muted-foreground));border-bottom:1px solid hsl(var(--border));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.banner label{display:inline-flex;gap:6px;align-items:center}
+.top{display:flex;align-items:center;gap:12px;padding:16px 24px 0;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:650}
+.svc{display:flex;gap:4px;padding:12px 24px 0;flex-wrap:wrap}
+.svc span{font-size:12px;padding:3px 10px;border-radius:.75rem;border:1px solid hsl(var(--border));color:hsl(var(--muted-foreground))}
+.svc span.on{color:hsl(var(--primary));border-color:hsl(var(--primary));font-weight:600}
+.tabs{display:flex;gap:4px;padding:8px 24px 0;border-bottom:1px solid hsl(var(--border))}
+.tab{border:0;background:none;padding:8px 12px;border-bottom:2px solid transparent;color:hsl(var(--muted-foreground))}
+.tab[aria-selected="true"]{color:hsl(var(--foreground));border-bottom-color:hsl(var(--primary));font-weight:600}
+.page{padding:16px 24px 24px;min-width:0}
+.meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.spacer{flex:1}
+.card{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius);margin-bottom:16px;min-width:0}
+.card>header{display:flex;align-items:center;gap:8px 12px;padding:10px 14px;border-bottom:1px solid hsl(var(--border));flex-wrap:wrap}
+.card>header b{font-size:14px}
+.card .placeholder{padding:10px 14px;font-size:12px;color:hsl(var(--muted-foreground))}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.btn{border:1px solid hsl(var(--border));background:hsl(var(--card));border-radius:.75rem;padding:4px 12px;cursor:pointer;font-size:13px}
+.inp,select.s{border:1px solid hsl(var(--border));background:hsl(var(--card));border-radius:.75rem;padding:3px 8px;font-size:13px}
+.inp{width:176px}
+.chk{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:hsl(var(--muted-foreground))}
+/* 본딩 segmented control */
+.seg{display:inline-flex;border:1px solid hsl(var(--border));border-radius:.75rem;overflow:hidden;background:hsl(var(--secondary))}
+.seg button{border:0;background:none;padding:3px 12px;font-size:13px;cursor:pointer;color:hsl(var(--muted-foreground));display:inline-flex;gap:6px;align-items:center}
+.seg button+button{border-left:1px solid hsl(var(--border))}
+.seg button[aria-checked="true"]{background:hsl(var(--card));color:hsl(var(--foreground));font-weight:600;box-shadow:inset 0 -2px 0 hsl(var(--primary))}
+.seg button .n{font-size:11px;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums;font-weight:400}
+.segwrap{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap}
+.nw{white-space:nowrap}
+.seg-label{font-size:12px;color:hsl(var(--muted-foreground))}
+.scope{padding:8px 14px;font-size:12px;color:hsl(var(--muted-foreground));border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary) / .5);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.scope b{color:hsl(var(--foreground));font-weight:600}
+.link{border:0;background:none;padding:0;color:hsl(var(--primary));cursor:pointer;font-size:12px}
+:is(.btn,.seg button,.link,.inp,select,.cs button):focus-visible{outline:2px solid hsl(var(--primary));outline-offset:2px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1080px;font-size:13px}
+th,td{text-align:left;padding:7px 12px;border-bottom:1px solid hsl(var(--border));vertical-align:top;white-space:nowrap}
+td.wrap{white-space:normal;min-width:160px}
+th{font-size:12px;font-weight:500;color:hsl(var(--muted-foreground));white-space:nowrap}
+tbody tr:hover{background:hsl(var(--secondary) / .5)}
+tr.grp td{border-top:1px solid hsl(var(--border))}
+td.num{font-variant-numeric:tabular-nums}
+.iname{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.sub{display:block;font-size:12px;color:hsl(var(--muted-foreground))}
+.ind{padding-left:22px;position:relative}
+.ind::before{content:"";position:absolute;left:8px;top:2px;bottom:50%;width:9px;border-left:1px solid hsl(var(--border));border-bottom:1px solid hsl(var(--border))}
+.crit{color:hsl(var(--crit-text))}
+.badge{display:inline-block;padding:1px 8px;border-radius:.375rem;font-size:12px;white-space:nowrap}
+.badge.critical{color:hsl(var(--crit-text));background:hsl(var(--crit-bg))}
+.badge.warning{color:hsl(var(--warn-text));background:hsl(var(--warn-bg))}
+.ol{white-space:nowrap;margin-right:6px;display:inline-block}
+.off{text-decoration:line-through;color:hsl(var(--muted-foreground))}
+.empty{padding:24px 14px;text-align:center;font-size:13px;color:hsl(var(--muted-foreground))}
+.foot{padding:8px 14px;font-size:12px;color:hsl(var(--muted-foreground));display:flex;justify-content:flex-end;gap:8px}
+.notes{font-size:12px;color:hsl(var(--muted-foreground));padding:0 2px}
+.notes li{margin:2px 0}
+@media (max-width:900px){
+  .nav,.cs{display:none}
+  .banner,.top,.svc,.tabs,.page{padding-left:16px;padding-right:16px}
+  .actions{margin-left:0;width:100%}
+  .inp{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="banner">
+  <span>정적 목업 — 설계 메모 <code>docs/02-design/nic-bond-filter/README.md</code>. 데이터는 예시이며 API 와 연결되지 않는다.</span>
+  <label>안 <select class="s" id="variant" aria-label="필터 표현 안">
+    <option value="a">A — 본딩 segmented control (권장)</option>
+    <option value="b">B — 종류 옆 본딩 select</option>
+  </select></label>
+  <label>테마 <select class="s" id="theme" aria-label="테마"><option value="">시스템</option><option value="light">라이트</option><option value="dark">다크</option></select></label>
+</div>
+<div class="app">
+  <nav class="nav" aria-label="메인 메뉴"><i></i><i></i><i class="on"></i><i></i><i></i></nav>
+  <aside class="cs" aria-label="클러스터 선택">
+    <button class="on" title="prod-a" aria-label="prod-a">PA</button>
+    <button title="prod-b" aria-label="prod-b">PB</button>
+    <button title="dev" aria-label="dev">DV</button>
+  </aside>
+  <div class="main">
+    <div class="top"><h1>서비스 구성</h1><span class="c xs">prod-a</span></div>
+    <div class="svc" aria-hidden="true">
+      <span>ETCD</span><span>CONTAINERD</span><span>CILIUM</span><span>LINUX</span><span>APISERVER</span><span>CONTROLLER-MANAGER</span><span>SCHEDULER</span><span>KUBELET</span><span class="on">NIC</span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="NIC 탭">
+      <button class="tab" role="tab" aria-selected="false" tabindex="-1">설정</button>
+      <button class="tab" role="tab" aria-selected="true">상태</button>
+      <button class="tab" role="tab" aria-selected="false" tabindex="-1">요약</button>
+    </div>
+    <div class="page">
+      <div class="meta">
+        <span class="c xs">노드 4개 · 마지막 보고 1분 전</span>
+        <span class="spacer"></span>
+        <button class="btn" type="button" title="수집 대상·판정 기준" aria-label="NIC 설정">NIC 설정</button>
+      </div>
+
+      <section class="card" aria-label="경고">
+        <header><b>경고</b><span class="c xs">위험 1 · 확인 필요 2 · 참고 0</span></header>
+        <div class="placeholder">(이번 목업 범위 밖 — 기존 경고 목록 그대로)</div>
+      </section>
+
+      <section class="card" aria-labelledby="iface-title">
+        <header>
+          <b id="iface-title">인터페이스</b>
+          <span class="c xs" id="count"></span>
+          <div class="actions">
+            <span id="segWrap" class="segwrap"></span>
+            <input class="inp" id="q" placeholder="노드·인터페이스(glob 가능)" title="이름 일부 또는 glob(예: wk-0*, ens2f?)" aria-label="노드·인터페이스 검색">
+            <select class="s" id="kind" aria-label="인터페이스 종류">
+              <option value="">전체 종류</option><option value="physical">물리</option><option value="bond">본딩</option><option value="vlan">VLAN</option>
+            </select>
+            <select class="s" id="bondSel" aria-label="본딩" hidden></select>
+            <label class="chk"><input type="checkbox" id="flag"> 경고만</label>
+          </div>
+        </header>
+        <div class="scope" id="scope" hidden></div>
+        <div class="tw">
+          <table>
+            <thead><tr>
+              <th>노드</th><th>인터페이스</th><th>상태</th><th>속도</th><th>MTU</th><th>본딩 / LACP</th><th>Ring</th>
+              <th>드롭/분</th><th>CRC · 끊김</th><th>offload</th><th>판정</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="foot" id="foot"></div>
+      </section>
+
+      <ul class="notes">
+        <li>본딩 목록은 보고된 <code>kind = bond</code> 인터페이스 이름에서 만든다(코드에 bond0/bond1 을 적지 않는다). 본딩이 없는 클러스터에선 필터가 나타나지 않는다.</li>
+        <li>본딩을 고르면 그 본딩 + 하위(<code>master</code>) + 그 위 VLAN(<code>lowers</code>)만 남는다. 검색·종류·경고만과 함께 적용된다.</li>
+        <li>선택은 URL <code>?bond=</code> 로 남아 링크 공유·새로고침에 유지된다. 칩 옆 숫자는 다른 필터를 적용한 뒤의 행 수.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ── 예시 데이터: 노드 4대 × (bond0 + 하위 2 + VLAN, bond1 + 하위 2, 관리 eno1)
+  const OFF = ['RX csum', 'TX csum', 'TSO', 'GRO', 'LRO', '터널 TSO'];
+  const offl = (lro = false) => OFF.map((n) => ({ n, on: n === 'LRO' ? lro : true }));
+  const rows = [];
+  const nodes = ['wk-01', 'wk-02', 'wk-03', 'wk-04'];
+  nodes.forEach((node, ni) => {
+    const pmac = ['a4:bf:01:22:10:00', 'a4:bf:01:22:20:00'];
+    const mk = (o) => rows.push(Object.assign({ node, level: 'ok', findings: 0, drops: 0, crc: 0, flaps: 0, mtu: 9000, oper: 'up', lowers: [], offload: offl() }, o));
+    // bond0 — 서비스망
+    mk({ name: 'bond0', kind: 'bond', speed: 50000, bond: { mode: '802.3ad', hash: 'layer3+4', rate: 'fast', agg: 1, ports: 2, slaves: 2 } });
+    ['ens1f0', 'ens1f1'].forEach((s, i) => mk({ name: s, kind: 'physical', master: 'bond0', driver: 'mlx5_core', speed: 25000,
+      lacp: { agg: 1, partner: pmac[0] }, ring: { rx: 4096, rxMax: 8192, tx: 4096, txMax: 8192 }, drops: [0, 0, 1, 0][ni] * (i + 1) }));
+    mk({ name: 'bond0.100', kind: 'vlan', vlanId: 100, lowers: ['bond0'], speed: 50000, mtu: 1500, offload: [] });
+    // bond1 — 스토리지망
+    const b1hash = ni === 1 ? 'layer2' : 'layer3+4';
+    mk({ name: 'bond1', kind: 'bond', speed: ni === 3 ? 25000 : 50000,
+      bond: { mode: '802.3ad', hash: b1hash, rate: 'fast', agg: 2, ports: ni === 3 ? 1 : 2, slaves: 2 },
+      level: ni === 1 || ni === 3 ? 'warning' : 'ok', findings: ni === 1 || ni === 3 ? 1 : 0,
+      why: ni === 1 ? '해시 정책 layer2 — 기대 layer3+4' : ni === 3 ? '하위 1개 다운' : '' });
+    ['ens2f0', 'ens2f1'].forEach((s, i) => {
+      const down = ni === 3 && i === 0;
+      const hot = ni === 2 && i === 1;
+      mk({ name: s, kind: 'physical', master: 'bond1', driver: 'ice', speed: down ? null : 25000, oper: down ? 'down' : 'up',
+        lacp: down ? { agg: null, partner: null } : { agg: 2, partner: pmac[1] },
+        ring: { rx: hot ? 1024 : 4096, rxMax: 8192, tx: 4096, txMax: 8192 },
+        drops: hot ? 1840 : 0, crc: hot ? 3 : 0, flaps: down ? 2 : 0,
+        level: down ? 'critical' : hot ? 'warning' : 'ok', findings: down ? 2 : hot ? 1 : 0 });
+    });
+    // 관리망
+    mk({ name: 'eno1', kind: 'physical', driver: 'igb', speed: 1000, mtu: 1500, ring: { rx: 256, rxMax: 4096, tx: 256, txMax: 4096 } });
+  });
+
+  const KIND = { physical: '물리', bond: '본딩', vlan: 'VLAN' };
+  const LEVEL = { critical: '위험', warning: '확인 필요' };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const speed = (m) => !m ? '-' : m >= 1000 ? `${m % 1000 === 0 ? m / 1000 : (m / 1000).toFixed(1)}G` : `${m}M`;
+
+  // 본딩 목록 — 보고된 kind=bond 이름에서 도출(하드코딩 없음)
+  const bonds = [...new Set(rows.filter((r) => r.kind === 'bond').map((r) => r.name))].sort();
+  const inBond = (r, b) => r.name === b || r.master === b || r.lowers.includes(b);
+
+  const params = new URLSearchParams(location.search);
+  const state = {
+    bond: bonds.includes(params.get('bond')) ? params.get('bond') : '',
+    variant: params.get('variant') === 'b' ? 'b' : 'a',
+    q: '', kind: '', flag: false,
+  };
+
+  function syncUrl() {
+    const p = new URLSearchParams(location.search);
+    state.bond ? p.set('bond', state.bond) : p.delete('bond');
+    state.variant === 'b' ? p.set('variant', 'b') : p.delete('variant');
+    const qs = p.toString();
+    try { history.replaceState(null, '', `${location.pathname}${qs ? `?${qs}` : ''}`); } catch (e) { /* file:// 등 */ }
+  }
+
+  function globRe(s) {
+    return new RegExp(`^${s.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`, 'i');
+  }
+  function baseFilter(r) {
+    const q = state.q.trim().toLowerCase();
+    if (q) {
+      if (/[*?]/.test(q)) { const re = globRe(q); if (!re.test(r.node) && !re.test(r.name)) return false; }
+      else if (!r.node.includes(q) && !r.name.toLowerCase().includes(q)) return false;
+    }
+    if (state.kind && r.kind !== state.kind) return false;
+    if (state.flag && r.level === 'ok') return false;
+    return true;
+  }
+
+  // 정렬: 노드 → 본딩 묶음(본딩, 하위, VLAN) → 그 외
+  function order(r) {
+    const owner = r.kind === 'bond' ? r.name : r.master || r.lowers.find((l) => bonds.includes(l)) || '~';
+    const rank = r.kind === 'bond' ? 0 : r.master ? 1 : 2;
+    return `${r.node}|${owner}|${rank}|${r.name}`;
+  }
+
+  function renderSeg(counts, total) {
+    const wrap = $('segWrap');
+    const sel = $('bondSel');
+    if (bonds.length === 0) { wrap.innerHTML = ''; sel.hidden = true; return; }
+    if (state.variant === 'a') {
+      sel.hidden = true;
+      const opts = [['', '전체', total], ...bonds.map((b) => [b, b, counts[b]])];
+      wrap.innerHTML = `<span class="seg-label" id="segLbl">본딩</span><div class="seg" role="radiogroup" aria-labelledby="segLbl">${
+        opts.map(([v, l, n]) => `<button type="button" role="radio" data-v="${esc(v)}" aria-checked="${state.bond === v}" tabindex="${state.bond === v ? 0 : -1}"
+          title="${v ? `${esc(v)} 와 하위·VLAN 만` : '모든 인터페이스'}"><span${v ? ' class="mono"' : ''}>${esc(l)}</span><span class="n">${n}</span></button>`).join('')
+      }</div>`;
+      const btns = [...wrap.querySelectorAll('button[role=radio]')];
+      btns.forEach((b, i) => {
+        b.addEventListener('click', () => setBond(b.dataset.v, true));
+        b.addEventListener('keydown', (e) => {
+          const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          const nb = btns[(i + d + btns.length) % btns.length];
+          setBond(nb.dataset.v, true);
+        });
+      });
+    } else {
+      wrap.innerHTML = '';
+      sel.hidden = false;
+      sel.innerHTML = [`<option value="">전체 본딩 (${total})</option>`, ...bonds.map((b) => `<option value="${esc(b)}">${esc(b)} (${counts[b]})</option>`)].join('');
+      sel.value = state.bond;
+    }
+  }
+
+  function setBond(v, focus) {
+    state.bond = v;
+    syncUrl();
+    render();
+    if (focus) { const b = $('segWrap').querySelector(`button[data-v="${CSS.escape(v)}"]`); if (b) b.focus(); }
+  }
+
+  function cellBond(r) {
+    if (r.bond) {
+      const b = r.bond;
+      return `<div class="xs mono">${esc([b.mode, b.hash, b.rate].join(' · '))}</div><div class="xs c">Aggregator ${b.agg} · ${b.ports}/${b.slaves} 포트</div>`;
+    }
+    if (r.lacp) {
+      return `<div class="xs c">${r.lacp.agg != null ? `Aggregator ${r.lacp.agg}` : 'Aggregator 없음'}</div>${r.lacp.partner ? `<div class="xs c mono" title="LACP 상대(스위치) 시스템 MAC">${r.lacp.partner}</div>` : ''}`;
+    }
+    return '<span class="c">-</span>';
+  }
+  const cellRing = (r) => !r.ring ? '<span class="c">-</span>'
+    : `<div class="xs mono" title="현재 / 최대 (ethtool -g)">RX ${r.ring.rx}<span class="c">/${r.ring.rxMax}</span><br>TX ${r.ring.tx}<span class="c">/${r.ring.txMax}</span></div>`;
+  const cellOff = (r) => r.offload.length === 0 ? '<span class="c">-</span>'
+    : r.offload.map((o) => `<span class="ol${o.on ? '' : ' off'}" title="${o.n} ${o.on ? 'on' : 'off'}">${o.n}</span>`).join(' ');
+  const cellLevel = (r) => r.level === 'ok' ? '<span class="xs c">정상</span>'
+    : `<span class="badge ${r.level}">${LEVEL[r.level]}</span> <span class="xs c">${r.findings}</span>${r.why ? `<span class="sub">${esc(r.why)}</span>` : ''}`;
+
+  function render() {
+    const base = rows.filter(baseFilter);
+    const counts = Object.fromEntries(bonds.map((b) => [b, base.filter((r) => inBond(r, b)).length]));
+    renderSeg(counts, base.length);
+    const list = (state.bond ? base.filter((r) => inBond(r, state.bond)) : base).slice().sort((a, b) => order(a).localeCompare(order(b)));
+
+    $('count').textContent = state.bond ? `${state.bond} · ${list.length}개` : `${list.length}개`;
+
+    const scope = $('scope');
+    if (state.bond) {
+      const nb = list.filter((r) => r.kind === 'bond').length;
+      const ns = list.filter((r) => r.master === state.bond).length;
+      const nv = list.filter((r) => r.kind === 'vlan').length;
+      const bad = list.filter((r) => r.level !== 'ok').length;
+      const drops = list.reduce((s, r) => s + (r.master === state.bond ? r.drops : 0), 0);
+      scope.hidden = false;
+      scope.innerHTML = `<span><b class="mono">${esc(state.bond)}</b> 만 보는 중 — 본딩 ${nb} · 하위 ${ns} · VLAN ${nv}</span>
+        <span>하위 드롭 합계 ${drops.toLocaleString()}/분</span>${bad ? `<span class="crit">경고 행 ${bad}</span>` : '<span>경고 행 없음</span>'}
+        <button type="button" class="link" id="clearBond">전체 보기</button>`;
+      $('clearBond').addEventListener('click', () => setBond(''));
+    } else {
+      scope.hidden = true;
+    }
+
+    const tb = $('rows');
+    if (list.length === 0) {
+      tb.innerHTML = '<tr><td colspan="11"><div class="empty">조건에 맞는 인터페이스 없음</div></td></tr>';
+    } else {
+      let lastNode = '';
+      tb.innerHTML = list.map((r) => {
+        const child = state.bond && r.kind !== 'bond';
+        const first = r.node !== lastNode; lastNode = r.node;
+        const down = r.oper === 'down' && r.level !== 'ok';
+        const sub = `${KIND[r.kind]}${r.vlanId != null ? ` ${r.vlanId}` : ''}${r.master ? ` · ${r.master} 하위` : ''}${r.driver ? ` · ${r.driver}` : ''}`;
+        return `<tr class="${first ? 'grp' : ''}">
+          <td class="xs nw">${first || !state.bond ? r.node : ''}</td>
+          <td><div class="${child ? 'ind' : ''}"><span class="iname">${esc(r.name)}</span><span class="sub">${esc(sub)}</span></div></td>
+          <td class="xs ${down ? 'crit' : ''}">${r.oper}</td>
+          <td class="xs nw">${speed(r.speed)}</td>
+          <td class="xs num">${r.mtu}</td>
+          <td>${cellBond(r)}</td>
+          <td>${cellRing(r)}</td>
+          <td class="xs num">${r.kind === 'physical' ? r.drops.toLocaleString() : '-'}</td>
+          <td class="xs num">${r.kind === 'physical' ? `${r.crc} · ${r.flaps}` : '-'}</td>
+          <td class="xs wrap">${cellOff(r)}</td>
+          <td class="wrap">${cellLevel(r)}</td>
+        </tr>`;
+      }).join('');
+    }
+    $('foot').textContent = `1–${list.length} / ${list.length}`;
+  }
+
+  // 컨트롤 연결
+  $('q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
+  $('kind').addEventListener('change', (e) => { state.kind = e.target.value; render(); });
+  $('flag').addEventListener('change', (e) => { state.flag = e.target.checked; render(); });
+  $('bondSel').addEventListener('change', (e) => setBond(e.target.value));
+  const vSel = $('variant');
+  vSel.value = state.variant;
+  vSel.addEventListener('change', () => { state.variant = vSel.value; syncUrl(); render(); });
+  const tSel = $('theme');
+  tSel.addEventListener('change', () => {
+    if (tSel.value) document.documentElement.setAttribute('data-theme', tSel.value);
+    else document.documentElement.removeAttribute('data-theme');
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -45,6 +45,27 @@ export function useServiceConfigStatus(clusterId: string, service: string) {
   });
 }
 
+/** 서비스별 대표 버전·버전 차이 수준 — 레일 사유. */
+export function useComponentVersionsAll(clusterId: string) {
+  return useQuery({
+    queryKey: ['service-config', 'component-versions-all', clusterId],
+    queryFn: async () => (await serviceConfigApi.componentVersionsAll(clusterId)).data,
+    enabled: !!clusterId,
+    refetchInterval: STATUS_REFETCH_MS,
+  });
+}
+
+/** 한 서비스의 구성 요소 버전 — 헤더 버전 칩·버전 탭·요약 탭. */
+export function useComponentVersions(clusterId: string, service: string) {
+  return useQuery({
+    queryKey: ['service-config', 'component-versions', clusterId, service],
+    queryFn: async () => (await serviceConfigApi.componentVersions(clusterId, service)).data,
+    enabled: !!clusterId && !!service,
+    placeholderData: keepPreviousData,
+    refetchInterval: STATUS_REFETCH_MS,
+  });
+}
+
 /** 수집·가져오기 뒤 이 화면의 서버 상태를 다시 읽는다. */
 export function useInvalidateServiceConfig() {
   const qc = useQueryClient();
@@ -180,6 +201,27 @@ export function useUpdateServiceConfigSettings() {
   const invalidate = useInvalidateServiceConfig();
   return useMutation({
     mutationFn: async (body: Partial<import('@/types').ServiceConfigApplySettings>) => (await serviceConfigApi.updateSettings(body)).data,
+    onSuccess: invalidate,
+  });
+}
+
+/** 항목 카탈로그(관리자 편집용) — 대화상자가 열릴 때만 읽는다. */
+export function useServiceConfigCatalog(service: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['service-config', 'catalog', service],
+    queryFn: async () => (await serviceConfigApi.catalog(service)).data.items,
+    enabled: enabled && !!service,
+  });
+}
+
+/** 항목 수정·추가 — 화면 데이터(상태·버전 판정)도 바뀌므로 서비스 구성 전체를 무효화한다. */
+export function useSaveServiceConfigCatalogItem(service: string) {
+  const invalidate = useInvalidateServiceConfig();
+  return useMutation({
+    mutationFn: async (arg: { id: string; body: import('@/types').ServiceConfigCatalogUpdate }
+      | { id: null; body: import('@/types').ServiceConfigCatalogCreate }) =>
+      (arg.id !== null ? await serviceConfigApi.updateCatalogItem(arg.id, arg.body)
+        : await serviceConfigApi.createCatalogItem(service, arg.body)).data,
     onSuccess: invalidate,
   });
 }

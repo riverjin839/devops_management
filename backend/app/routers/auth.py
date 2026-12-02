@@ -30,10 +30,19 @@ from app.schemas.auth import (
     UpdateUserRoleRequest,
     SelfPasswordChangeRequest,
     PasswordChangeResponse,
+    UnlockCodeRequest,
+    UnlockCodeResponse,
+    UnlockVerifyRequest,
+    UnlockVerifyResponse,
+    LockoutSettingsIn,
+    LockoutSettingsOut,
 )
+from app.services import account_lockout
+from app.services import command_trace
 from app.services import audit_logger
 from app.services import ldap_service
 from app.services import login_rate_limiter
+from app.services import signup_service
 from app.services.ldap_service import LdapError, LdapIdentity
 
 logger = logging.getLogger("k8s_monitor.auth")
@@ -100,7 +109,7 @@ def _user_out(db: Session, user: User, source: str | None = None) -> UserOut:
     out = UserOut.model_validate(user)
     out.auth_source = source or _auth_source(db, user)
     if out.auth_source != "local":
-        # 디렉터리·IdP 계정은 PEP 비밀번호를 바꿀 수 없으므로 강제 변경 화면으로 보내지 않는다.
+        # 디렉터리·IdP 계정은 PEP 비밀번호를 바꿀 수 없으므로 첫 로그인 비밀번호 변경을 요구하지 않는다.
         out.must_change_password = False
     return out
 
@@ -180,7 +189,13 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     # 계정별 카운터를 우회하거나 "alice " 같은 중복 계정이 자동 생성되지 않게).
     payload = payload.model_copy(update={"username": payload.username.strip()})
     ip = login_rate_limiter.client_ip(request)
+    user = db.query(User).filter(User.username == payload.username).first()
+    # 계정 잠금(5회 실패 → 메일 인증번호·관리자 해제)이 맡는 계정은 Redis 계정 단위 임시 차단을 건너뛴다.
+    lock_policy = account_lockout.get_policy(db)
+    lock_managed = account_lockout.applies(lock_policy, user)
     allowed, reason = login_rate_limiter.check_login_allowed(ip, payload.username)
+    if not allowed and lock_managed and reason == login_rate_limiter.ACCOUNT_THROTTLED_REASON:
+        allowed = True  # IP 단위 제한은 그대로, 계정 단위는 DB 잠금이 대신한다
     if not allowed:
         audit_logger.record(
             db,
@@ -195,7 +210,6 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         )
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=reason)
 
-    user = db.query(User).filter(User.username == payload.username).first()
     cfg = ldap_service.load_config_safe(db)
     ldap_on = ldap_service.is_ready(cfg)
     order = _login_order(cfg, user)
@@ -207,6 +221,16 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         )
         _login_failure_audit(db, request, payload.username, user, details)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_LOGIN_DETAIL)
+
+    if (
+        lock_managed
+        and account_lockout.is_locked(user)
+        and not account_lockout.is_exempt(lock_policy, user, ip)
+    ):
+        # 잠긴 계정은 비밀번호를 확인하지 않는다 — 맞는 비밀번호를 찾아내는 시도가 계속되지 않게.
+        # 등록 IP 에서 온 요청만 예외로 비밀번호 확인을 받는다(성공하면 잠금이 풀린다).
+        _login_failure_audit(db, request, payload.username, user, {"reason": "account_locked"})
+        raise HTTPException(status_code=status.HTTP_423_LOCKED, detail=account_lockout.locked_detail(user))
 
     method: str | None = None
     ident: LdapIdentity | None = None
@@ -259,6 +283,14 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
                 details["detail"] = ldap_detail[:300]
         else:
             details = {"reason": last["reason"]}
+        if user is None:
+            # 계정이 없는 아이디 — 그 아이디의 가입 신청과 비밀번호가 맞으면 승인 대기·거절·만료를 알려 준다.
+            # 비밀번호가 일치할 때만 답하므로 신청 여부를 캐는 경로가 되지 않고, 본인 확인이 된 시도라
+            # 레이트리밋 실패로 세지 않는다(승인을 기다리며 몇 번 시도해도 잠기지 않게).
+            hint = signup_service.login_status_hint(db, payload.username, payload.password)
+            if hint is not None:
+                _login_failure_audit(db, request, payload.username, None, {"reason": f"signup_{hint[0]}"})
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=hint[1])
         _login_failure_audit(db, request, payload.username, user, details)
         # 디렉터리 쪽 인프라 실패뿐이라면(자격증명은 확인조차 못 했다) 401 이 아니라 503 — 사용자가
         # 비밀번호를 틀렸다고 오해하지 않게 하고, 레이트리밋 실패 카운트에도 넣지 않는다.
@@ -271,6 +303,27 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
             login_rate_limiter.record_ip_failure(ip)
             raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=DIRECTORY_UNAVAILABLE_DETAIL)
         login_rate_limiter.record_failure(ip, payload.username)
+        if lock_managed and user is not None:
+            res = account_lockout.register_failure(db, user, ip, lock_policy)
+            if res["locked_now"]:
+                audit_logger.record(
+                    db,
+                    action="auth.lock",
+                    actor=None,
+                    actor_username=payload.username,
+                    status="success",
+                    target_type="user",
+                    target_id=user.id,
+                    details={"username": user.username, "ip": ip, "failures": res["count"]},
+                    request=request,
+                )
+                _notify_admins_locked(db, user, ip, res["count"])
+                raise HTTPException(status_code=status.HTTP_423_LOCKED, detail=account_lockout.locked_detail(user))
+            if res["counted"] and res["remaining"]:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail=f"{INVALID_LOGIN_DETAIL} ({res['remaining']}회 더 틀리면 계정이 잠깁니다)",
+                )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=INVALID_LOGIN_DETAIL)
 
     assert user is not None
@@ -286,6 +339,16 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     _mark_auth_source(db, user, method)
 
     login_rate_limiter.record_success(ip, payload.username)
+    was_locked = account_lockout.is_locked(user)
+    try:
+        account_lockout.register_success(db, user)
+    except Exception:  # noqa: BLE001 — 실패 횟수 초기화 실패가 로그인을 막지 않게
+        db.rollback()
+    if was_locked:
+        audit_logger.record(
+            db, action="auth.unlock", actor=user, status="success", target_type="user", target_id=user.id,
+            details={"username": user.username, "method": "registered_ip_login", "ip": ip}, request=request,
+        )
     token = create_access_token(subject=user.username, role=user.role)
     success_details: dict | None = None
     if method == "ldap":
@@ -303,6 +366,85 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         request=request,
     )
     return TokenResponse(access_token=token, user=_user_out(db, user))
+
+
+def _notify_admins_locked(db: Session, user: User, ip: str, failures: int) -> None:
+    """관리자 알림 종 — 실패해도 잠금 응답은 그대로 간다."""
+    try:
+        from app.services.user_notify import notify_broadcast
+
+        notify_broadcast(
+            db,
+            type="account_locked",
+            title=f"계정 잠금: {user.display_name or user.username} ({user.username})",
+            body=f"요청 IP {ip} 에서 비밀번호 {failures}회 실패",
+            link="/settings?tab=assignee",
+            roles=("admin",),
+        )
+        db.commit()
+    except Exception:  # noqa: BLE001
+        db.rollback()
+
+
+# ── 잠금 해제 (로그인 전 — 메일 인증번호) ─────────────────────────────────────
+
+UNLOCK_IP_MAX = 20
+UNLOCK_IP_WINDOW_SECONDS = 10 * 60
+
+
+def _unlock_target(db: Session, request: Request, username: str) -> tuple[User, dict, str]:
+    ip = login_rate_limiter.client_ip(request)
+    ok, _ = login_rate_limiter.incr_window(f"unlock:ip:{ip}", UNLOCK_IP_MAX, UNLOCK_IP_WINDOW_SECONDS)
+    if not ok:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail="잠금 해제 시도가 너무 많습니다. 잠시 후 다시 시도하세요.")
+    policy = account_lockout.get_policy(db)
+    user = db.query(User).filter(User.username == username.strip()).first()
+    if user is None or not account_lockout.applies(policy, user) or not account_lockout.is_locked(user):
+        # 없는 계정·잠기지 않은 계정을 구분하지 않는다.
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="잠긴 계정이 아닙니다. 로그인 화면에서 다시 로그인하세요.")
+    return user, policy, ip
+
+
+@router.post("/unlock/request", response_model=UnlockCodeResponse)
+def request_unlock_code(payload: UnlockCodeRequest, request: Request, db: Session = Depends(get_db)):
+    """잠긴 계정의 등록 메일로 6자리 인증번호를 보낸다."""
+    user, policy, ip = _unlock_target(db, request, payload.username)
+    try:
+        out = account_lockout.issue_code(db, user, policy)
+    except account_lockout.UnlockError as exc:
+        audit_logger.record(
+            db, action="auth.unlock.code_sent", actor=None, actor_username=user.username, status="failure",
+            target_type="user", target_id=user.id, details={"reason": exc.code, "ip": ip}, request=request,
+        )
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail)
+    audit_logger.record(
+        db, action="auth.unlock.code_sent", actor=None, actor_username=user.username, status="success",
+        target_type="user", target_id=user.id, details={"to": out["email_masked"], "ip": ip}, request=request,
+    )
+    return UnlockCodeResponse(**out)
+
+
+@router.post("/unlock/verify", response_model=UnlockVerifyResponse)
+def verify_unlock_code(payload: UnlockVerifyRequest, request: Request, db: Session = Depends(get_db)):
+    """인증번호가 맞으면 잠금을 푼다 — 그 뒤 평소처럼 비밀번호로 로그인한다."""
+    user, policy, ip = _unlock_target(db, request, payload.username)
+    try:
+        account_lockout.verify_code(db, user, payload.code, policy)
+    except account_lockout.UnlockError as exc:
+        audit_logger.record(
+            db, action="auth.unlock", actor=None, actor_username=user.username, status="failure",
+            target_type="user", target_id=user.id, details={"method": "email_code", "reason": exc.code, "ip": ip},
+            request=request,
+        )
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail)
+    login_rate_limiter.record_success(ip, user.username)
+    audit_logger.record(
+        db, action="auth.unlock", actor=None, actor_username=user.username, status="success",
+        target_type="user", target_id=user.id, details={"method": "email_code", "ip": ip}, request=request,
+    )
+    return UnlockVerifyResponse(unlocked=True)
 
 
 @router.get("/me", response_model=UserOut)
@@ -385,6 +527,14 @@ def change_my_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="새 비밀번호는 기존 비밀번호와 달라야 합니다.",
         )
+    if payload.new_password.lower() in {
+        (v or "").lower() for v in (user.username, user.employee_id) if v
+    }:
+        # 초기 비밀번호가 사번이므로 사번·아이디를 그대로 새 비밀번호로 쓰면 변경한 의미가 없다.
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="아이디·사번과 같은 비밀번호는 쓸 수 없습니다.",
+        )
     user.hashed_password = hash_password(payload.new_password)
     user.must_change_password = False
     # 이 시각 이전에 로그인한 토큰(다른 브라우저·탭의 세션, 그리고 이 요청의 토큰)은 무효가 된다.
@@ -455,6 +605,8 @@ def create_user(
         hashed_password=hash_password(payload.password),
         role=payload.role,
         display_name=payload.display_name,
+        # 관리자가 정해 준 비밀번호 — 첫 로그인 때 본인이 바꾸게 한다.
+        must_change_password=True,
     )
     db.add(user)
     db.commit()
@@ -492,6 +644,7 @@ def delete_user(
     )
     db.delete(user)
     db.commit()
+    command_trace.forget_user(snapshot["username"])  # 실행 명령 표시용 관리자 캐시도 바로 지운다
     audit_logger.record(
         db,
         action="user.delete",
@@ -525,6 +678,8 @@ def update_user_role(
     user.role = payload.role
     db.commit()
     db.refresh(user)
+    # 강등 즉시 실행 명령(cmd 줄)이 보이지 않게 관리자 판정 캐시를 지운다(services/command_trace.py).
+    command_trace.forget_user(user.username)
     audit_logger.record(
         db,
         action="user.role.update",
@@ -536,6 +691,59 @@ def update_user_role(
         request=request,
     )
     return UserOut.model_validate(user)
+
+
+@router.post("/users/{user_id}/unlock", response_model=UserOut)
+def admin_unlock_user(
+    user_id: str,
+    request: Request,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_admin),
+):
+    """관리자 잠금 해제 — 실패 횟수 0, 발급된 인증번호 무효."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="사용자를 찾을 수 없습니다.")
+    before = account_lockout.unlock(db, user)
+    db.refresh(user)
+    if user.username:
+        login_rate_limiter.record_success("", user.username)  # Redis 계정 단위 임시 차단도 함께 푼다
+    audit_logger.record(
+        db,
+        action="auth.unlock",
+        actor=actor,
+        status="success",
+        target_type="user",
+        target_id=user.id,
+        details={"username": user.username, "method": "admin", **before},
+        request=request,
+    )
+    return UserOut.model_validate(user)
+
+
+@router.get("/lockout/settings", response_model=LockoutSettingsOut)
+def get_lockout_settings(db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    return LockoutSettingsOut(**account_lockout.get_policy(db), bounds=account_lockout.bounds(),
+                              mail_ready=account_lockout._email_channel(db) is not None)
+
+
+@router.put("/lockout/settings", response_model=LockoutSettingsOut)
+def put_lockout_settings(
+    payload: LockoutSettingsIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_admin),
+):
+    before = account_lockout.get_policy(db)
+    after = account_lockout.set_policy(db, payload.model_dump(exclude_none=True))
+    if before != after:
+        audit_logger.record(
+            db, action="settings.auth_lockout.update", actor=actor, status="success",
+            target_type="app_setting", target_id=account_lockout.SETTINGS_KEY,
+            details={"before": before, "after": after}, request=request,
+        )
+    return LockoutSettingsOut(**after, bounds=account_lockout.bounds(),
+                              mail_ready=account_lockout._email_channel(db) is not None)
 
 
 @router.post("/users/{user_id}/password", response_model=UserOut)
@@ -550,6 +758,8 @@ def admin_reset_password(
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="사용자를 찾을 수 없습니다.")
     user.hashed_password = hash_password(payload.new_password)
+    # 관리자가 정한 임시 비밀번호 — 다음 로그인 때 본인이 바꾸게 한다(첫 로그인 팝업).
+    user.must_change_password = True
     # 재설정 이전에 로그인한 그 사용자의 세션(토큰)을 모두 끊는다.
     user.password_changed_at = utcnow_naive()
     db.commit()
