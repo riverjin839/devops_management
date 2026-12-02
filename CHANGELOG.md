@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.118.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.119.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.119.0] - 2026-12-02
 
 ### Added
 - **서비스 구성 ▸ CONTAINERD — 레지스트리(certs.d) 탭**: 지금까지 config.toml 만 읽어 빠져 있던 `/etc/containerd/certs.d/<레지스트리>/hosts.toml`(미러·server·capabilities·skip_verify·ca·override_path·header)과 인증서 파일을 노드별로 수집·비교하고 설정 버전으로 저장·적용한다. 「SSH 로 수집」에 「certs.d 함께 수집」(기본 켬, 디렉터리는 config.toml `registry.config_path` 를 따름)이 생겼고, 개인 키(`*.key`·PRIVATE KEY 가 든 파일)는 노드에서 걸러 크기·권한만 가져온다. 새 탭은 왼쪽 레지스트리 목록 / 오른쪽 hosts.toml 편집 폼·미리보기·노드 현재 값(같은 값끼리 묶고 다른 노드는 줄 단위 차이)·파일 표(인증서 주체·만료 D-N·노드 간 일치)로 구성되고, 편집은 설정 탭과 같은 저장 바로 새 버전에 담긴다(노드 그룹은 레지스트리 단위 재정의). 적용은 바뀐 파일만 백업 후 기록·확인하고, 버전에서 지운 레지스트리는 `.pep-bak-v{n}` 로 옮기며, config.toml 값이 그대로면 cordon·재시작하지 않는다(containerd 가 이미지 받을 때마다 hosts.toml 을 다시 읽음). 노드와 버전이 다른 hosts.toml·인증서는 드리프트·변경 이력·알람으로, 인증서 만료 임박(기본 30일, 적용 설정에서 변경)·만료는 레일 상태 점과 요약 탭 「인증서 만료 임박」으로 보인다. Backend: `services/service_config/registry_hosts.py`, `service_config_versions.files`(JSONB, 개인 키 제외), 적용 설정 `containerd_certs_dir`·`certs_expiry_warn_days`, `collect-containerd-config` 의 `collect_certs_d`·`certs_d_dirs`. Frontend: `RegistryHostsPanel`, `useRegistryDraft`, `registryToml`.
