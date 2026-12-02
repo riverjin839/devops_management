@@ -99,6 +99,7 @@ from app.routers import (
     k8s_efficiency_router,
     node_param_watch_router,
     nic_watch_router,
+    node_hub_router,
     node_param_ingest_router,
     cilium_datapath_router,
     cilium_datapath_ingest_router,
@@ -2972,6 +2973,7 @@ app.include_router(node_param_ingest_router, prefix="/api/v1")
 app.include_router(node_param_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # NIC 상태(본딩/LACP·링크·MTU·ring buffer·드롭·offload) — 에이전트 보고의 nic 필드를 저장, 서비스 구성 ▸ NIC 화면(읽기 전용).
 app.include_router(nic_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # Cilium 데이터패스(eBPF) — Rust 노드 에이전트 보고·작업 수신·로그(Bearer CILIUM_BPF_AGENT_TOKEN 자체 검증, fail-closed)를
 # 먼저 include 하고, 화면 API(맵 사용률·프로그램·지금 수집 SSE·설정·매니페스트)는 JWT.
 app.include_router(cilium_datapath_ingest_router, prefix="/api/v1")
