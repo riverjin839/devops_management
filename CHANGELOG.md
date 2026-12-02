@@ -10,6 +10,9 @@
 
 1.119.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **서비스 구성 화면 비평 반영** — 헤더 조작을 줄이고 실행 로그를 한곳으로 모은다. 헤더는 버전·비교·**적용…**(주 행동)·**현재 값 수집 ▾**(방식 메뉴, "읽기만 한다" 안내)·**⋯**(적용 설정·항목 관리)로 정리하고, K8S API 수집·적용 로그는 **한 패널·한 「로그 보기」 토글**(수집/적용 탭)로 합쳤다. 본문 카드를 `MacCard` 로 바꾸고 집계 줄은 비정상 수치만 경고색으로 강조. SSH 수집 모달의 로그 통합은 후속. Frontend: `ServiceHeaderMenus`·`ExecLogPanel` 추가, `ApplyRunPanel hideLog`.
+
 ## [1.119.0] - 2026-12-02
 
 ### Added
@@ -19,9 +22,6 @@
 
 ### Added
 - **노드 화면 + 유지보수 모드**: K8s 허브 ▸ 리소스 ▸ **노드**(`/k8s/:clusterId/nodes`, `/nodes` 는 허브로 이동)에서 K8S 상태 · 열린 알람 · 노드 에이전트 보고 · DC 위치 · 유지보수 여부를 노드 한 행으로 본다. 보기는 **표**(역할·검색(glob)·비정상/유지보수/cordon/에이전트 무응답 필터)와 **랙 지도**(DC 홀 → 랙 → U, 노드 1대 = 칸 1개, 위치는 DC 인벤토리의 노드 이름 연결) 두 가지이고, 노드를 고르면 판정 근거·알람·에이전트·위치·진행 중 유지보수가 오른쪽에 나온다. **유지보수 시작**(노드 glob 또는 클러스터 전체, 종료 시각·사유 필수, 최대 기간 AppSetting `maintenance.settings.max_hours` 기본 72시간)을 걸면 상태 판정은 계속되고 그 노드 알람은 인박스에 남되 개인 알림·채널 전송만 멈춘다(`suppressed_count` 증가). 시작·종료는 operator, 감사 `maintenance.start`·`maintenance.end`. Backend: `routers/node_hub.py`(`GET /clusters/{id}/node-overview`·`GET|POST /clusters/{id}/maintenance`·`POST …/maintenance/{wid}/end`), `services/node_hub.py`(집계 — K8S 조회 실패 시 DB 가 아는 노드만 unknown), `services/maintenance.py`(판정 단일 원본), `models/maintenance_window.py`, `alert_router.apply_notification` 의 `skipped_maintenance`. Frontend: `pages/NodesPage.tsx`, `components/node-hub/`, `hooks/useNodeHub.ts`.
-
-### Changed
-- **서비스 구성 화면 비평 반영** — 헤더 조작을 줄이고 실행 로그를 한곳으로 모은다. 헤더는 버전·비교·**적용…**(주 행동)·**현재 값 수집 ▾**(방식 메뉴, "읽기만 한다" 안내)·**⋯**(적용 설정·항목 관리)로 정리하고, K8S API 수집·적용 로그는 **한 패널·한 「로그 보기」 토글**(수집/적용 탭)로 합쳤다. 본문 카드를 `MacCard` 로 바꾸고 집계 줄은 비정상 수치만 경고색으로 강조. SSH 수집 모달의 로그 통합은 후속. Frontend: `ServiceHeaderMenus`·`ExecLogPanel` 추가, `ApplyRunPanel hideLog`.
 
 ## [1.118.0] - 2026-12-02
 
