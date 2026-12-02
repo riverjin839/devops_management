@@ -6,6 +6,7 @@ cluster.kubeconfig_content (DB) 가 있으면 파일을 다시 써주는 한 곳
 얻도록 해서 "no such file or directory" 오류를 제거한다.
 """
 import os
+import tempfile
 from uuid import UUID
 
 from app.config import settings
@@ -16,13 +17,45 @@ def kubeconfig_store_path(cluster_id: UUID) -> str:
 
 
 def save_kubeconfig_content(cluster_id: UUID, content: str) -> str:
+    """표준 경로에 kubeconfig 를 쓴다 — 임시 파일 + rename 으로 원자적 교체.
+
+    제자리 덮어쓰기는 동시에 읽는 요청(kubectl·SDK)이 반쯤 쓰인 파일을 볼 수 있다.
+    """
     store_dir = settings.kubeconfig_store_dir
     os.makedirs(store_dir, exist_ok=True)
     path = kubeconfig_store_path(cluster_id)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(content)
-    os.chmod(path, 0o600)  # 소유자만 읽기/쓰기
+    fd, tmp = tempfile.mkstemp(dir=store_dir, prefix=f".{cluster_id}.", suffix=".tmp")
+    try:
+        os.fchmod(fd, 0o600)  # 소유자만 읽기/쓰기
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
     return path
+
+
+def _read_text(path: str) -> str | None:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def _is_store_path(cluster) -> bool:
+    """kubeconfig_path 가 PEP 가 관리하는 표준 저장 경로(=DB 내용의 사본)인지."""
+    path = cluster.kubeconfig_path
+    if not path:
+        return False
+    try:
+        return os.path.realpath(path) == os.path.realpath(kubeconfig_store_path(cluster.id))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def resolve_kubeconfig(cluster) -> tuple[str | None, str]:
@@ -43,24 +76,35 @@ def resolve_kubeconfig(cluster) -> tuple[str | None, str]:
     if cluster is None:
         return None, "잡에 연결된 클러스터를 찾을 수 없습니다."
 
-    has_content = bool(getattr(cluster, "kubeconfig_content", None))
+    content = getattr(cluster, "kubeconfig_content", None)
+    has_content = bool(content)
     file_ok = bool(cluster.kubeconfig_path) and os.path.exists(cluster.kubeconfig_path)
 
-    # 1) 파일 존재 + DB 비어있음 → DB 로 백필 (영속 저장소 쪽으로 옮김)
-    if file_ok and not has_content:
-        try:
-            with open(cluster.kubeconfig_path, encoding="utf-8") as f:
-                cluster.kubeconfig_content = f.read()
-        except Exception:
-            pass  # 파일 읽기 실패해도 계속 진행
+    # 1) 운영자가 지정한 외부 경로(표준 저장 경로가 아님) — 그 파일이 원본이다.
+    #    DB 는 다른 컨테이너용 사본이므로 내용이 바뀌었으면 DB 쪽을 갱신한다.
+    if file_ok and not _is_store_path(cluster):
+        text = _read_text(cluster.kubeconfig_path)
+        if text and text != content:
+            cluster.kubeconfig_content = text
         return cluster.kubeconfig_path, ""
 
-    # 2) 파일 있음 → 그대로 사용
-    if file_ok:
+    # 2) 표준 저장 경로 파일은 DB 내용의 **사본**일 뿐이다 — DB 가 원본.
+    #    파일이 있다는 이유만으로 그대로 쓰면, kubeconfig 를 갱신한 요청을 처리하지 않은
+    #    다른 파드/워커의 /tmp 에 남은 옛 파일(만료 토큰)이 계속 쓰여 401 이 난다
+    #    (같은 kubeconfig 로 새로 등록하면 새 UUID 경로라 정상 동작하던 원인).
+    #    내용이 다르면 DB 내용으로 다시 쓴다.
+    if file_ok and has_content:
+        if _read_text(cluster.kubeconfig_path) == content:
+            return cluster.kubeconfig_path, ""
+        # 다르면 아래 3) 에서 표준 경로로 재생성
+    elif file_ok:
+        # DB 가 비어 있는 구 레코드 — 파일을 DB 로 백필 (영속 저장소 쪽으로 옮김)
+        text = _read_text(cluster.kubeconfig_path)
+        if text:
+            cluster.kubeconfig_content = text
         return cluster.kubeconfig_path, ""
 
-    # 3) DB 에 content 있음 → 표준 경로로 재생성
-    content = getattr(cluster, "kubeconfig_content", None)
+    # 3) DB 에 content 있음 → 표준 경로로 (재)생성
     if content:
         try:
             return save_kubeconfig_content(cluster.id, content), ""

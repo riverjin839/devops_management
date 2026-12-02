@@ -51,13 +51,29 @@ DELETE_FIRST: tuple[str, ...] = (
     "playbooks",           # ansible_inventories 참조 (ondelete 없음)
 )
 
-# cluster_id 가 없어 자동 탐지되지 않지만, 위 테이블을 참조하는 FK 에 ON DELETE 가 없어
-# 부모보다 먼저 지워야 하는 자식들 — (자식 테이블, 자식 FK 컬럼, 부모 테이블).
-INDIRECT_CHILDREN: tuple[tuple[str, str, str], ...] = (
-    ("notification_logs", "daily_check_log_id", "daily_check_logs"),
-    ("notification_logs", "channel_id", "notification_channels"),
-    ("batch_job_runs", "job_id", "batch_jobs"),
-)
+# 삭제되는 행을 참조하는 자식(손자) 테이블은 `child_fks()` 가 메타데이터에서 자동 탐지해
+# 부모보다 먼저 정리한다. 예전엔 (notification_logs·batch_job_runs) 를 손으로 나열했는데,
+# 목록에 없던 `playbook_runs → playbooks` 같은 FK(ON DELETE 없음) 때문에 플레이북을 한 번이라도
+# 실행한 클러스터는 ForeignKeyViolation 으로 **삭제가 막혔다**(새로 등록한 클러스터는 이력이
+# 없어 지워지므로 "그 클러스터만 안 지워진다" 로 보였다). 모델의 ondelete=CASCADE 도 구버전 DB
+# 제약에는 없을 수 있어(위 2.) 믿지 않고 명시적으로 지운다.
+_MAX_DEPTH = 6
+
+
+def child_fks(parent_name: str) -> list[tuple[Any, Any, str]]:
+    """`parent_name` 테이블을 참조하는 (자식 테이블, 자식 FK 컬럼, 참조되는 부모 컬럼명) 목록.
+
+    자기 참조 FK 는 제외한다 — 같은 DELETE 문 안에서 함께 지워진다.
+    """
+    out: list[tuple[Any, Any, str]] = []
+    for table in Base.metadata.sorted_tables:
+        if table.name == parent_name:
+            continue
+        for column in table.columns:
+            for fk in column.foreign_keys:
+                if fk.column.table.name == parent_name:
+                    out.append((table, column, fk.column.name))
+    return out
 
 
 def cluster_ref_tables() -> dict[str, str]:
@@ -107,29 +123,41 @@ def purge_cluster_references(db: Session, cluster_id: UUID) -> dict[str, Any]:
             errors.append({"table": label, "error": str(exc.orig if hasattr(exc, "orig") else exc)})
             return None
 
-    # 1) 간접 자식(=cluster_id 가 없는 손자 테이블) 선정리
-    for child_name, fk_column, parent_name in INDIRECT_CHILDREN:
-        child, parent = tables.get(child_name), tables.get(parent_name)
-        if child is None or parent is None:
-            continue
-        parent_fk = refs.get(parent_name)
-        if parent_fk is None:
-            continue
-        stmt = delete(child).where(
-            child.c[fk_column].in_(
-                select(parent.c.id).where(parent.c[parent_fk] == cluster_id)
-            )
-        )
-        rows = _run(child_name, stmt)
-        if rows is not None:
-            deleted[child_name] = deleted.get(child_name, 0) + rows
+    def _clear_dependents(parent, parent_where, path: frozenset[str], depth: int) -> None:
+        """`parent` 의 `parent_where` 행을 참조하는 자식 행을 (재귀적으로) 먼저 정리한다.
 
-    # 2) cluster_id 보유 테이블 정리 — 보존 대상은 NULL 처리, 나머지는 삭제
+        - 자식 FK 가 nullable 이고 보존 대상이거나 ON DELETE SET NULL → 연결만 끊는다.
+        - 그 외 → 손자부터 정리한 뒤 삭제.
+        """
+        if depth > _MAX_DEPTH:
+            return
+        for child, column, ref_col in child_fks(parent.name):
+            if child.name in path:
+                continue  # FK 순환 방지
+            match = column.in_(select(parent.c[ref_col]).where(parent_where))
+            ondelete = (next(iter(column.foreign_keys)).ondelete or "").upper()
+            if child.name in KEEP_ROWS and not column.nullable:
+                # 보존 대상 행은 지우지 않는다 — 막히면 사유를 남겨 운영자가 보게 한다.
+                errors.append({"table": child.name, "error": f"{column.name} is NOT NULL — 보존 행이 삭제 대상을 참조"})
+                continue
+            if column.nullable and (child.name in KEEP_ROWS or ondelete == "SET NULL"):
+                rows = _run(child.name, update(child).where(match).values({column.name: None}))
+                if rows:
+                    detached[child.name] = detached.get(child.name, 0) + rows
+                continue
+            _clear_dependents(child, match, path | {child.name}, depth + 1)
+            rows = _run(child.name, delete(child).where(match))
+            if rows:
+                deleted[child.name] = deleted.get(child.name, 0) + rows
+
+    # cluster_id 보유 테이블 정리 — 보존 대상은 NULL 처리, 나머지는 자식부터 정리 후 삭제
     for name in purge_order():
         table = tables[name]
-        rows = _run(name, delete(table).where(table.c[refs[name]] == cluster_id))
+        where = table.c[refs[name]] == cluster_id
+        _clear_dependents(table, where, frozenset({name}), 0)
+        rows = _run(name, delete(table).where(where))
         if rows is not None:
-            deleted[name] = rows
+            deleted[name] = deleted.get(name, 0) + rows
 
     for name, _reason in KEEP_ROWS.items():
         table = tables.get(name)

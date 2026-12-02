@@ -1634,7 +1634,8 @@ def get_cluster_cilium_config(cluster_id: UUID, db: Session = Depends(get_db), u
 
     live_config = None
     error_msg = None
-    kc_path = cluster.kubeconfig_path
+    # 경로 직접 사용 금지 — 다른 파드에 남은 옛 kubeconfig 파일(만료 토큰)을 쓰지 않게 resolver 경유.
+    kc_path, _kc_reason = _resolve_kubeconfig(cluster)
     if kc_path and os.path.exists(kc_path):
         try:
             cmd = ["kubectl", "--kubeconfig", kc_path]
