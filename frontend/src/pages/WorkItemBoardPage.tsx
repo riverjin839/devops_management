@@ -3,11 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { ViewModeBar, DoubleScrollX, ConfirmDialog, useToast, EmptyState, PageHeader, Skeleton } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError } from '@/lib/utils';
-import { Plus, Download, ListTodo, X, CalendarDays, List, ChevronUp, ChevronDown, ArrowUpDown, Kanban, ListTree, AlertCircle, AlertTriangle, GripVertical, ListFilter, DownloadCloud, CalendarRange, UserRound, Search, Save, Settings } from 'lucide-react';
+import { Plus, Download, ListTodo, CalendarDays, List, ChevronUp, ChevronDown, ArrowUpDown, Kanban, ListTree, AlertCircle, AlertTriangle, GripVertical, DownloadCloud, Settings } from 'lucide-react';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { WorkItemCalendar, WorkItemKanban, WorkItemTableRow, WorkItemEpicView, ColumnSettingsMenu, JiraProvisionModal, JiraLinkDialog, ServiceNowRegisterDialog } from '@/components/work-items';
+import { WorkItemFilterBar, WorkItemCalendar, WorkItemKanban, WorkItemTableRow, WorkItemEpicView, ColumnSettingsMenu, JiraProvisionModal, JiraLinkDialog, ServiceNowRegisterDialog } from '@/components/work-items';
 import { WORK_ITEM_COLUMNS, DEFAULT_COLUMN_ORDER, DEFAULT_VISIBLE_COLUMNS, ALWAYS_VISIBLE_COLUMNS, COLUMN_WIDTH_DEFAULTS, type WorkItemColumnKey, type WorkItemSortKey } from '@/components/work-items';
 import { ResizeGrip, PageShell, RunLogPanel } from '@/components/common';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
@@ -19,7 +19,7 @@ import { ConfluenceLinkModal } from '@/components/work-items/ConfluenceLinkModal
 import { WorkItemBoardSettingsModal } from '@/components/work-items/WorkItemBoardSettingsModal';
 import { QuickAddTaskModal } from '@/components/dashboard/QuickAddTaskModal';
 import { useJiraConfig, useJiraRefreshItem, useJiraPush, useConfluenceSync } from '@/hooks/useJira';
-import { MODULE_CONFIG, WORK_ITEM_TYPE_CONFIG, WORK_ITEM_TYPE_ORDER, KANBAN_COLUMNS } from '@/components/work-items/workItemKanbanUtils';
+import { MODULE_CONFIG, KANBAN_COLUMNS } from '@/components/work-items/workItemKanbanUtils';
 import { useWorkItems, useDeleteWorkItem } from '@/hooks/useWorkItems';
 import { useClusters } from '@/hooks/useCluster';
 import { useProjects } from '@/hooks/useProjects';
@@ -28,6 +28,7 @@ import { useClusterStore } from '@/stores/clusterStore';
 import { workItemsApi } from '@/services/api';
 import { useLocalOrder } from '@/hooks/useLocalOrder';
 import { useAuthStore, hasRole } from '@/stores/authStore';
+import { useCanOperate } from '@/hooks/useCanOperate';
 import { useWorkItemBoardSettings } from '@/hooks/useUiSettings';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { WorkItem, WorkItemModule, WorkItemType, JiraFieldChange, KanbanStatus } from '@/types';
@@ -101,122 +102,6 @@ function loadFilterPrefs(username: string): WorkItemFilterPrefs {
 }
 
 /** 컬럼 헤더 — 드래그 핸들(순서 변경) + 정렬 토글 + 우측 리사이즈 그립. */
-/** 업무 분류(유형) 필터 — 4개 탭(이슈 대응/회의/운영 대응/기타)을 버튼 하나 + 드롭다운으로 접어 한 줄에 들어오게. */
-function TypeFilterDropdown({
-  value, onChange,
-}: {
-  value: WorkItemType | 'all';
-  onChange: (v: WorkItemType | 'all') => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const current = value === 'all' ? null : WORK_ITEM_TYPE_CONFIG[value];
-  const active = value !== 'all';
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
-          active ? `${current!.cls} border-current` : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-        }`}
-      >
-        {current ? <current.Icon className="w-3.5 h-3.5" /> : <ListFilter className="w-3.5 h-3.5" />}
-        {current ? current.label : '업무 분류'}
-        <ChevronDown className="w-3 h-3 opacity-60" />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-1 z-40 bg-card border border-border rounded-md shadow-card p-1 min-w-[140px]" role="listbox">
-            <button
-              type="button"
-              onClick={() => { onChange('all'); setOpen(false); }}
-              className={`w-full text-left px-2 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 transition-colors ${
-                value === 'all' ? 'bg-primary/10 text-primary' : 'hover:bg-secondary text-foreground'
-              }`}
-            >
-              <ListFilter className="w-3.5 h-3.5" /> 전체 유형
-            </button>
-            {WORK_ITEM_TYPE_ORDER.map((key) => {
-              const cfg = WORK_ITEM_TYPE_CONFIG[key];
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => { onChange(key); setOpen(false); }}
-                  className={`w-full text-left px-2 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 transition-colors ${
-                    value === key ? 'bg-primary/10 text-primary' : 'hover:bg-secondary text-foreground'
-                  }`}
-                >
-                  <cfg.Icon className="w-3.5 h-3.5" /> {cfg.label}
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-/** 상태(칸반) 필터 — TypeFilterDropdown 과 동일한 패턴, KANBAN_COLUMNS 기준. */
-function StatusFilterDropdown({
-  value, onChange,
-}: {
-  value: KanbanStatus | 'all';
-  onChange: (v: KanbanStatus | 'all') => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const current = value === 'all' ? null : KANBAN_COLUMNS.find((c) => c.key === value) ?? null;
-  const active = value !== 'all';
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
-          active ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-        }`}
-      >
-        {current ? <span className={`w-2 h-2 rounded-full ${current.dotCls}`} /> : <ListFilter className="w-3.5 h-3.5" />}
-        {current ? current.label : '상태'}
-        <ChevronDown className="w-3 h-3 opacity-60" />
-      </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-1 z-40 bg-card border border-border rounded-md shadow-card p-1 min-w-[140px]" role="listbox">
-            <button
-              type="button"
-              onClick={() => { onChange('all'); setOpen(false); }}
-              className={`w-full text-left px-2 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 transition-colors ${
-                value === 'all' ? 'bg-primary/10 text-primary' : 'hover:bg-secondary text-foreground'
-              }`}
-            >
-              <ListFilter className="w-3.5 h-3.5" /> 전체 상태
-            </button>
-            {KANBAN_COLUMNS.map((col) => (
-              <button
-                key={col.key}
-                type="button"
-                onClick={() => { onChange(col.key); setOpen(false); }}
-                className={`w-full text-left px-2 py-1.5 rounded-md text-sm inline-flex items-center gap-1.5 transition-colors ${
-                  value === col.key ? 'bg-primary/10 text-primary' : 'hover:bg-secondary text-foreground'
-                }`}
-              >
-                <span className={`w-2 h-2 rounded-full ${col.dotCls}`} /> {col.label}
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 function DraggableSortHeader({
   colKey,
@@ -311,6 +196,8 @@ export function WorkItemBoardPage() {
   // 업무 관리 게시판 공통 설정(admin 전용) — 뷰 노출/기본 뷰, 헤더 배지 노출.
   const { data: boardSettings } = useWorkItemBoardSettings();
   const isAdmin = hasRole(currentUser, 'admin');
+  // 서버가 operator 이상을 요구하는 가져오기·등록 버튼은 viewer 에게 숨기지 않고 disabled + 사유.
+  const { canOperate, withHint, ariaWithHint } = useCanOperate();
   // `?view=` 가 없으면 서버 기본 뷰(로드 전엔 목록) — 사용자가 고른 뷰는 쿼리에 남는다.
   const viewMode: ViewMode = pickParam(p.view, VIEW_MODES, boardSettings?.defaultView ?? 'table');
   const setViewMode = (v: ViewMode) => setP({ view: v });
@@ -831,7 +718,7 @@ export function WorkItemBoardPage() {
                 onClick={() => setBoardSettingsOpen(true)}
                 title="업무 관리 게시판 설정"
                 aria-label="업무 관리 게시판 설정"
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
               >
                 <Settings className="w-4 h-4" />
               </button>
@@ -891,8 +778,10 @@ export function WorkItemBoardPage() {
             {jiraConfig?.enabled && (
               <button
                 onClick={() => setJiraOpen(true)}
-                className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors flex items-center gap-2"
-                title="Jira 이슈를 work item 으로 가져오기"
+                disabled={!canOperate}
+                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                title={withHint('Jira 이슈를 work item 으로 가져오기')}
+                aria-label={ariaWithHint('Jira 가져오기')}
               >
                 <Download className="w-4 h-4" />
                 JIRA
@@ -901,8 +790,10 @@ export function WorkItemBoardPage() {
             {jiraConfig?.confluenceBaseUrl && (
               <button
                 onClick={() => setConfluenceOpen(true)}
-                className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors flex items-center gap-2"
-                title="Confluence 문서를 work item 으로 가져오기"
+                disabled={!canOperate}
+                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                title={withHint('Confluence 문서를 work item 으로 가져오기')}
+                aria-label={ariaWithHint('Confluence 가져오기')}
               >
                 <DownloadCloud className="w-4 h-4" />
                 Confluence
@@ -911,7 +802,7 @@ export function WorkItemBoardPage() {
             {viewMode !== 'calendar' && items.length > 0 && (
               <button
                 onClick={handleExportCsv}
-                className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors flex items-center gap-2"
+                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
                 title="현재 목록을 CSV 로 추출"
               >
                 <Download className="w-4 h-4" />
@@ -920,7 +811,10 @@ export function WorkItemBoardPage() {
             )}
             <button
               onClick={handleCreateNew}
-              className="px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
+              disabled={!canOperate}
+              title={withHint('업무 추가')}
+              aria-label={ariaWithHint('업무 추가')}
+              className="h-9 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" />
               업무 추가
@@ -928,145 +822,48 @@ export function WorkItemBoardPage() {
           </>}
         />
 
-        {/* 필터 바 — 모든 조건을 한 줄에 인라인으로 노출한다("필터 더보기" 팝오버로 묶지
-            않음). 기본 필터링은 항상 비어 있고(EMPTY_FILTER_PREFS), "필터 저장" 을 눌러야
-            지금 조합이 다음 방문에도 그대로 복원된다. */}
-        <div className="flex items-center gap-1.5 flex-wrap mb-3">
-          <TypeFilterDropdown value={typeFilter} onChange={setTypeFilter} />
-          <StatusFilterDropdown value={filterKanbanStatus} onChange={setFilterKanbanStatus} />
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              value={searchTitle}
-              onChange={(e) => setP({ q: e.target.value })}
-              placeholder="제목 검색"
-              aria-label="제목 검색"
-              className="w-32 pl-8 pr-3 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-            />
-          </div>
-          {myName && (
-            <button
-              type="button"
-              onClick={toggleOnlyMine}
-              aria-pressed={onlyMine}
-              title={onlyMine ? `내 업무(${myName})만 보는 중 — 눌러서 전체 보기` : '내 업무만 보기'}
-              className={`px-2.5 py-1.5 text-sm rounded-lg border transition-colors inline-flex items-center gap-1 ${
-                onlyMine ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <UserRound className="w-3.5 h-3.5" /> 내 업무
-            </button>
-          )}
-          <input
-            type="text"
-            value={filterAssignee}
-            onChange={(e) => setP({ assignee: e.target.value })}
-            placeholder={onlyMine && myName ? myName : '담당자'}
-            aria-label="담당자"
-            className="w-24 px-2.5 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-          />
-          <select
-            value={filterPriority}
-            onChange={(e) => setP({ priority: e.target.value })}
-            aria-label="우선순위"
-            className="px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-          >
-            <option value="">전체 우선순위</option>
-            <option value="high">높음</option>
-            <option value="medium">보통</option>
-            <option value="low">낮음</option>
-          </select>
-          {seenJiraTypes.length > 0 && (
-            <select
-              value={filterJiraType}
-              onChange={(e) => setP({ jiraType: e.target.value })}
-              aria-label="등록 타입"
-              className="px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-            >
-              <option value="">전체 등록 타입</option>
-              {seenJiraTypes.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          )}
-          <select
-            value={filterModule}
-            onChange={(e) => setP({ module: e.target.value })}
-            aria-label="모듈"
-            className="px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-          >
-            <option value="">전체 모듈</option>
-            {(Object.entries(MODULE_CONFIG) as [WorkItemModule, { label: string; cls: string }][]).map(([key, cfg]) => (
-              <option key={key} value={key}>{cfg.label}</option>
-            ))}
-          </select>
-          {sprintList.length > 0 && (
-            <select
-              value={filterSprintId}
-              onChange={(e) => setP({ sprint: e.target.value })}
-              aria-label="스프린트"
-              className="max-w-[140px] px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
-            >
-              <option value="">전체 스프린트</option>
-              {sprintList.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}{s.status === 'active' ? ' (진행중)' : ''}</option>
-              ))}
-            </select>
-          )}
-          <button
-            type="button"
-            onClick={cycleDateFilter}
-            aria-pressed={dateFilterMode !== null}
-            title={
-              dateFilterMode === null ? '이번주(월~일) 시작 업무만 보기 — 다시 누르면 2주, 이번달 순으로 넓어지고 그다음엔 해제됩니다.'
-                : dateFilterMode === 'week' ? '2주(이번주+다음주)로 넓히기'
-                : dateFilterMode === 'twoWeek' ? '이번달로 넓히기'
-                : '날짜 필터 해제'
-            }
-            className={`px-2.5 py-1.5 text-sm rounded-lg border transition-colors inline-flex items-center gap-1 flex-shrink-0 ${
-              dateFilterMode !== null ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <CalendarRange className="w-3.5 h-3.5" /> {dateFilterMode !== null ? DATE_FILTER_LABELS[dateFilterMode] : '이번주'}
-          </button>
-          <input
-            type="date"
-            value={filterFrom}
-            onChange={(e) => setP({ from: e.target.value })}
-            aria-label="시작일 (이후)"
-            title="시작일 (이후)"
-            className="w-[130px] px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50 font-mono"
-          />
-          <span className="text-muted-foreground text-sm">~</span>
-          <input
-            type="date"
-            value={filterTo}
-            onChange={(e) => setP({ to: e.target.value })}
-            aria-label="시작일 (이전)"
-            title="시작일 (이전)"
-            className="w-[130px] px-2 py-1.5 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50 font-mono"
-          />
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              aria-label="필터 초기화"
-              className="px-2 py-1.5 text-sm rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1"
-            >
-              <X className="w-3 h-3" />
-              초기화
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={saveFilterPrefs}
-            title="지금 설정한 필터를 다음 방문에도 그대로 사용"
-            className="px-2.5 py-1.5 text-sm rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors inline-flex items-center gap-1"
-          >
-            <Save className="w-3.5 h-3.5" /> 필터 저장
-          </button>
-          <div className="ml-auto flex items-center gap-1.5 flex-wrap border-l border-border pl-2">
+        {/* 필터 바 — 모든 조건을 한 줄에 인라인으로 노출한다("필터 더보기" 팝오버로 묶지 않음).
+            기본 필터링은 항상 비어 있고(EMPTY_FILTER_PREFS), "필터 저장" 을 눌러야 지금 조합이
+            다음 방문에도 복원된다. 컨트롤 모양은 WorkItemFilterBar/FilterSelect 가 책임진다. */}
+        <WorkItemFilterBar
+          typeFilter={typeFilter}
+          onTypeChange={(v) => setTypeFilter(v as WorkItemType | 'all')}
+          statusFilter={filterKanbanStatus}
+          onStatusChange={(v) => setFilterKanbanStatus(v as KanbanStatus | 'all')}
+          searchTitle={searchTitle}
+          onSearchChange={(v) => setP({ q: v })}
+          myName={myName}
+          onlyMine={onlyMine}
+          onToggleOnlyMine={toggleOnlyMine}
+          assignee={filterAssignee}
+          onAssigneeChange={(v) => setP({ assignee: v })}
+          priority={filterPriority}
+          onPriorityChange={(v) => setP({ priority: v })}
+          jiraTypes={seenJiraTypes}
+          jiraType={filterJiraType}
+          onJiraTypeChange={(v) => setP({ jiraType: v })}
+          moduleFilter={filterModule}
+          onModuleChange={(v) => setP({ module: v })}
+          sprints={sprintList}
+          sprintId={filterSprintId}
+          onSprintChange={(v) => setP({ sprint: v })}
+          dateModeActive={dateFilterMode !== null}
+          dateModeLabel={dateFilterMode !== null ? DATE_FILTER_LABELS[dateFilterMode] : '이번주'}
+          dateModeTitle={
+            dateFilterMode === null ? '이번주(월~일) 시작 업무만 보기 — 다시 누르면 2주, 이번달 순으로 넓어지고 그다음엔 해제됩니다.'
+              : dateFilterMode === 'week' ? '2주(이번주+다음주)로 넓히기'
+              : dateFilterMode === 'twoWeek' ? '이번달로 넓히기'
+              : '날짜 필터 해제'
+          }
+          onCycleDate={cycleDateFilter}
+          from={filterFrom}
+          to={filterTo}
+          onFromChange={(v) => setP({ from: v })}
+          onToChange={(v) => setP({ to: v })}
+          hasFilters={hasFilters}
+          onClear={clearFilters}
+          onSave={saveFilterPrefs}
+          trailing={
             <ColumnSettingsMenu
               order={colLayout.order}
               isVisible={colLayout.isVisible}
@@ -1074,8 +871,8 @@ export function WorkItemBoardPage() {
               onReset={resetColumnPrefs}
               onSave={saveColumnPrefs}
             />
-          </div>
-        </div>
+          }
+        />
 
         <div className="mb-3 empty:hidden">
           <RunLogPanel run={integrationLog} show={showIntegrationLog} onShowChange={setShowIntegrationLog} maxHeight="max-h-56" />
