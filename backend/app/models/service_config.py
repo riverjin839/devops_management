@@ -62,6 +62,9 @@ class ServiceConfigVersion(Base):
     group_id = Column(UUID(as_uuid=True), nullable=True)           # 노드 그룹. NULL = 기본 그룹(나머지 노드)
     version_no = Column(Integer, nullable=False)
     values = Column(JSONB, nullable=False, default=dict)          # {key: value}
+    # CONTAINERD certs.d 파일 {"<레지스트리>/hosts.toml": 내용, "<레지스트리>/ca.crt": PEM} — 개인 키는 담지 않는다.
+    # NULL = 이 버전은 certs.d 를 관리하지 않음(기능 전 버전). 그룹 버전은 재정의할 레지스트리 파일만.
+    files = Column(JSONB, nullable=True)
     status = Column(String(16), nullable=False, default="saved")  # imported | saved | applied | superseded
     note = Column(Text, nullable=True)
     created_by = Column(String(128), nullable=True)

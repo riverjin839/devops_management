@@ -2836,7 +2836,9 @@ export const serviceConfigApi = {
     api.post<import('@/types').ServiceConfigEvaluation>('/service-config/evaluate',
       { clusterId, service, groupId, values: toEntries(values) }),
   saveVersion: (clusterId: string, service: string,
-    body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string }) =>
+    body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string;
+      /** CONTAINERD certs.d — 주면 이 범위 파일 전체(그룹은 재정의 레지스트리만), 없으면 직전 버전 파일을 이어받는다. */
+      files?: { path: string; content: string }[] | null }) =>
     api.post<import('@/types').ServiceConfigSaveResult>(`/service-config/clusters/${clusterId}/${service}/versions`,
       { ...body, values: toEntries(body.values) }),
   compare: (clusterId: string, service: string, a: number, b: number, groupId: string | null) =>
