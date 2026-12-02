@@ -835,6 +835,43 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM
 
+### 노드 (`/k8s/:clusterId/nodes`) — 미구현 · 목업 단계
+
+> **[2026-12-02] 신설 제안.** 지금 노드 기능은 라벨(`/node-labels`)·이미지(`/node-images`)·서버스펙(`/node-specs`)·
+> SSH(`/node-ssh`)·일괄 실행(`/bulk-exec`)·OS 파라미터 감시(`/os-param-watch`)·NIC(`/k8s-services` NIC 상태)로 흩어져 있다.
+> 이를 노드 한 화면(목록 + 상세)으로 모으고 `km-patterns` 스킬의 KM 패턴(유지보수 모드 · 재시작 필요 · 실행 순서 그래프 ·
+> 자동 복구 예산 · 구조화 결과 판정)을 얹는다. D-243 방향대로 K8s 허브 뷰로 넣고, `/nodes` 는 redirect alias 로 둔다.
+> 목업: [노드 메뉴 목업](https://claude.ai/artifact/MgrSMH4HwSxafWLS8mSnQ2) (A안 표 중심 4화면 + B안 랙 지도).
+
+- **파일 (예정)**: `frontend/src/pages/NodesPage.tsx` 또는 허브 뷰 `components/k8s-hub/views/NodesView.tsx` (+ `components/nodes/{NodeTable,NodeRackMap,NodeDetailPanel,MaintenanceDialog,NodeBulkRunPanel}.tsx`)
+- **목적 / UX**: 300+ 노드를 한 화면에서 상태별로 거르고, 노드 하나를 열면 컴포넌트·설정·알람·위치·라벨·실행 이력을 한 번에 본다.
+  여러 노드에 대한 조작(cordon·drain·컴포넌트 재시작·라벨)은 실행 계획을 미리 보여 준 뒤 로그 중심 화면에서 실행한다.
+- **UI 구성 (목업 기준)**:
+  - `ClusterSidebar` `iconOnly` + 공용 PageHeader(`노드`) + 요약 한 줄(노드 수 · 비정상 · 경고 · 유지보수 중 · 재시작 필요 — KPI 타일 금지).
+  - 보기 전환 `SegTabs` — **표**(A안) / **랙 지도**(B안). 선택은 URL `?view=`.
+  - 필터 — 검색(노드명·IP·라벨, glob) · 역할(컨트롤 플레인 / 워커 / GPU) · 칩(비정상만 · 재시작 필요 · 유지보수 중 · 에이전트 무응답). URL 상태 유지(D-029).
+  - **표** — 선택 · 노드(IP) · 역할 · 상태(정상은 중립색, 유지보수 표시) · 컴포넌트 칩(kubelet·containerd·cilium·gpu — 비정상만 상태색) ·
+    알람 수 · 설정(`재시작 필요` 배지 / 적용 버전) · 에이전트 보고 · kubelet 버전 · DC 위치. 선택 시 작업 바(cordon · drain… · 컴포넌트 재시작… · 라벨·테인트…).
+  - **랙 지도** — DC 홀 → 랙 → U 위치 칸(노드 1대 = 1칸). 칸 색 = 상태, 점 = 재시작 필요, 파란 테두리 = 유지보수 중. 칸 선택 시 오른쪽 요약 패널(컴포넌트 · 알람 · 상세 열기/cordon/유지보수).
+  - **노드 상세** — 탭(요약 · 설정 값 · OS 파라미터·NIC · 파드 · 알람 · 실행 이력). 요약 = 컴포넌트 표(상태 · 버전 · 설정 버전 · 프로세스 시작 · 재시작…),
+    열린 알람, 자동 복구 예산(창·누적 막대 + 다음 시도 가능 시각), 위치·하드웨어(DC 인벤토리), 라벨·테인트, 최근 실행.
+  - **일괄 작업 실행** — §12.6.1 로그 중심 패턴. 좌 제어(대상 · 유지보수 노드 제외 토글 · 실행 계획(순서 그래프 Stage) · 배치 크기 · 배치 간 대기 · 실패 허용 수 · drain 여부 ·
+    사전 점검 결과, 하단 고정 실행 바 — 변경 명령이라 danger 확인) / 우 상단 `RunLogPanel fill`(SSE, `useLogPref('nodes-bulk-run')` 로그 보기 토글) / 우 하단 노드별 결과(단계 · 배치 · 프로세스 시작 전→후 · 소요 · 결과).
+  - **유지보수 시작** 대화상자 — 범위(노드 · 서비스 · 클러스터) · 대상 glob(일치 노드 미리보기) · 시작 · 종료(필수, 최대 기간 AppSetting) · 사유(필수) ·
+    효과 선택(알림 억제 · 일괄 작업/적용 대상 기본 제외 · 자동 복구 중지 · 집계 알람 분모 제외).
+- **Frontend (예정)**: 노드 목록은 기존 `GET /clusters/{id}/nodes` + 노드 에이전트 보고(`node_param_watch`)·NIC 판정·알람 수·설정 버전을 합친 집계 응답 하나를 TanStack Query 로(30초 refetch).
+  실행은 `RunLogPanel` + SSE. 변경 버튼은 viewer 에게 `useCanOperate()` + `withHint` 로 비활성.
+- **Backend (예정)**: 노드 집계 `GET /clusters/{id}/nodes/overview` · 유지보수 `MaintenanceWindow` 모델/CRUD + 판정 함수 `services/maintenance.py::is_under_maintenance` ·
+  재시작 필요 판정(설정 파일 mtime vs `ActiveEnterTimestamp`/컨테이너 `startedAt`) · 일괄 작업 run(append-only, `LOG_TABLES`) — 설계는 `.claude/skills/km-patterns/modules/{02,04,06,07,09}`.
+- **핵심 기능**:
+  - 흩어진 노드 정보(상태 · 컴포넌트 · 알람 · 설정 버전 · 에이전트 보고 · DC 위치 · 라벨)를 노드 한 행/한 칸으로 집계
+  - 유지보수 모드 — 판정은 계속, 알림·일괄 작업 대상 선정만 바뀜. 기간 필수, 감사 로그
+  - 재시작 필요 — 값 드리프트(`ServiceConfigDrift`)와 별개 상태. 근거 두 시각을 툴팁으로 노출
+  - 일괄 작업 — 실행 순서 그래프로 Stage 분할, 배치 · 실패 허용 · 중지, 결과는 exit code 가 아니라 ActiveState · 노드 Ready 조건으로 판정
+  - 자동 복구 예산 표시(opt-in 조치 경로만, 분석기와 분리)
+- **요청사항 (수정 요청)**:
+  - _(A안 / B안 중 기본 보기, 기존 노드 메뉴(라벨·이미지·SSH·일괄 실행)를 이 화면 탭으로 흡수할지 여부를 여기에 적어주세요)_
+
 ### K8S 노드 라벨 (`/node-labels`)
 
 > **허브 뷰로(2026-11-23, D-243)**: `/node-labels` 는 허브 구성 ▸ 노드 라벨 뷰로 redirect 된다. "전체 클러스터" 모드는 그 뷰 툴바의 범위 토글(「이 클러스터 / 전체 클러스터 N」, `?scope=all`)로 옮겼다. 아래 단독 화면 설명(`ClusterSidebar allowAll`)은 아일랜드 패널 렌더에만 해당한다.
