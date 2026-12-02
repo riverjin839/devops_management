@@ -10,6 +10,9 @@
 
 1.119.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **업무 관리 게시판 필터 줄 통일 + 권한 안내**: `/tasks-mgmt` 의 선택형 필터(분류·상태·우선순위·등록 타입·모듈·스프린트)를 하나의 `FilterSelect`(Base UI Select — 방향키 이동·타입어헤드·Esc 닫기·포커스 복귀)로 통일하고, 필터가 걸린 항목은 강조색으로 보이게 했다. 헤더 버튼·입력은 `rounded-xl`·36/34px 로 맞췄다. viewer 는 JIRA·Confluence 가져오기와 업무 추가 버튼이 숨겨지는 대신 비활성 + 사유(`useCanOperate`)로 보인다. Frontend: 필터 줄을 `components/work-items/WorkItemFilterBar.tsx` 로 분리.
+
 ## [1.119.0] - 2026-12-02
 
 ### Added
