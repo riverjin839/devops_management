@@ -152,3 +152,45 @@ def ensure_kubeconfig_file(cluster) -> str | None:
     """
     path, _ = resolve_kubeconfig(cluster)
     return path
+
+
+def kubeconfig_server_of(path: str | None) -> str:
+    """kubeconfig 파일의 current-context 가 가리키는 server (읽기·파싱 실패 시 "")."""
+    if not path:
+        return ""
+    try:
+        import yaml
+
+        with open(path, encoding="utf-8") as f:
+            doc = yaml.safe_load(f) or {}
+    except Exception:  # noqa: BLE001
+        return ""
+    if not isinstance(doc, dict):
+        return ""
+    clusters = [c for c in doc.get("clusters") or [] if isinstance(c, dict)]
+    by_name = {c.get("name"): c.get("cluster") or {} for c in clusters}
+    cluster_name = None
+    for ctx in doc.get("contexts") or []:
+        if isinstance(ctx, dict) and ctx.get("name") == doc.get("current-context"):
+            cluster_name = (ctx.get("context") or {}).get("cluster")
+            break
+    entry = by_name.get(cluster_name) if cluster_name in by_name else (clusters[0].get("cluster") if clusters else {})
+    return str((entry or {}).get("server") or "").rstrip("/")
+
+
+def endpoint_mismatch(cluster, kc_path: str | None) -> str | None:
+    """클러스터 API Endpoint 와 kubeconfig server 가 다르면 사유 문자열.
+
+    kubectl 은 kubeconfig 의 server 로 접속한다(인증 정보가 그 apiserver 용으로 발급됐으므로).
+    예전엔 `--server <API Endpoint>` 로 덮어써, Endpoint 를 나중에 다른 주소로 고친 클러스터는
+    이 클러스터의 토큰을 다른 apiserver 에 보내 401(`the server has asked for the client to
+    provide credentials`)이 났다 — 같은 kubeconfig 로 새로 등록하면 둘이 다시 일치해 정상.
+    """
+    server = kubeconfig_server_of(kc_path)
+    endpoint = str(getattr(cluster, "api_endpoint", "") or "").rstrip("/")
+    if server and endpoint and server != endpoint:
+        return (
+            f"API Endpoint({endpoint}) 와 kubeconfig server({server}) 가 다릅니다 — "
+            "kubectl 은 kubeconfig server 로 접속합니다. /cluster-manage 에서 API Endpoint 를 맞추세요."
+        )
+    return None

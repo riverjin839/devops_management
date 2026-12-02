@@ -361,8 +361,8 @@ def _deep_check_commands(check_type: str, params: dict[str, Any]) -> list[dict[s
 
 
 _DEEP_CHECK_NOTES = [
-    "kubectl 계열 명령은 PEP 백엔드 컨테이너에서 `kubectl --kubeconfig <클러스터 kubeconfig> "
-    "--server <api_endpoint> …` 형태로 실행된다.",
+    "kubectl 계열 명령은 PEP 백엔드 컨테이너에서 `kubectl --kubeconfig <클러스터 kubeconfig> …` "
+    "형태로 실행된다 — 접속 주소는 kubeconfig 의 server 다.",
     "K8s API 항목은 kubernetes python SDK 호출이라 kubectl 바이너리 없이도 동작한다.",
     "연결 거부/타임아웃 같은 네트워크 실패는 위험이 아니라 **대기(pending)** 로 판정한다 — "
     "클러스터가 죽은 것과 PEP 가 못 닿는 것을 구분하기 위함이다.",
@@ -614,10 +614,7 @@ def build_runbook(db: Session, item: CheckMatrixItem, cluster: Cluster) -> dict[
         out["commands"] = _deep_check_commands(item.source_ref or "", params)
         out["inputs"] = _inputs({"params": params, "thresholds": thresholds})
         out["notes"] = list(_DEEP_CHECK_NOTES)
-        out["kubectl_prefix"] = (
-            f"kubectl --kubeconfig <{cluster.name} kubeconfig>"
-            + (f" --server {cluster.api_endpoint}" if cluster.api_endpoint else "")
-        )
+        out["kubectl_prefix"] = f"kubectl --kubeconfig <{cluster.name} kubeconfig>"
         if spec is not None:
             out["notes"].insert(0, spec.description)
         if spec is not None:

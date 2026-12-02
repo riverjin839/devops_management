@@ -243,7 +243,7 @@ NAS 콘솔, 네트워크 스위치, 외주 점검 결과처럼 PEP 가 직접 �
 
 | 배지 | 뜻 |
 |---|---|
-| `kubectl` | PEP 백엔드 컨테이너에서 `kubectl --kubeconfig <클러스터 kubeconfig> --server <api_endpoint> …` 로 실행 |
+| `kubectl` | PEP 백엔드 컨테이너에서 `kubectl --kubeconfig <클러스터 kubeconfig> …` 로 실행 — 접속 주소는 kubeconfig 의 server(API Endpoint 로 덮어쓰지 않음. 다르면 연결 검증이 알린다) |
 | `K8s API` | kubernetes python SDK 로 API 서버 직접 호출 (kubectl 바이너리 불필요) |
 | `HTTP` | 대상 엔드포인트로 직접 HTTP 호출 |
 | `SSH` | 대상 장비에 SSH 접속해 읽기 명령 실행 (Isilon NAS 등) |

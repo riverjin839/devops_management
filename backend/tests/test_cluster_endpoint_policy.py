@@ -224,6 +224,8 @@ def test_verify_skips_auth_when_kubeconfig_server_outside(monkeypatch, tmp_path)
     monkeypatch.setattr(clusters_router, "_verify_step_api_server", lambda c: {"check": "api_server", "ok": True, "detail": "HTTP 200"})
     monkeypatch.setattr(clusters_router, "_resolve_kubeconfig", lambda c: (str(kc), ""))
     monkeypatch.setattr(clusters_router, "_verify_step_kubeconfig_auth", lambda *a: (_ for _ in ()).throw(AssertionError("SDK 접속 금지")))
-    monkeypatch.setattr(clusters_router, "_verify_step_kubectl_nodes", lambda *a: {"check": "kubectl_nodes", "ok": True, "detail": "ok"})
+    monkeypatch.setattr(clusters_router, "_verify_step_kubectl_nodes", lambda *a: (_ for _ in ()).throw(AssertionError("kubectl 접속 금지")))
     by = {r["check"]: r for r in clusters_router._iter_verify_steps(cluster, ["10.0.0.0/8"])}
     assert by["kubeconfig_auth"]["ok"] is None and "kubeconfig 의 server" in by["kubeconfig_auth"]["detail"]
+    # kubectl 도 kubeconfig server 로 접속하므로 함께 건너뛴다.
+    assert by["kubectl_nodes"]["ok"] is None and "kubeconfig 의 server" in by["kubectl_nodes"]["detail"]

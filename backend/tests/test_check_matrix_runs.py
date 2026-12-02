@@ -108,7 +108,8 @@ class TestRunbook:
         assert rb["blocked_reason"] and "cert_expiry" in rb["blocked_reason"]
         # 실행이 막혀 있어도 "무슨 명령을 도는 점검인지"는 보여야 한다.
         assert any("kubeadm certs check-expiration" in c["command"] for c in rb["commands"])
-        assert rb["kubectl_prefix"] and cluster.api_endpoint in rb["kubectl_prefix"]
+        # kubectl 은 kubeconfig 의 server 로 접속한다 — `--server <API Endpoint>` 로 덮어쓰지 않는다.
+        assert rb["kubectl_prefix"] and "--server" not in rb["kubectl_prefix"]
 
     def test_inputs_keep_real_parameter_names(self, db, fixture_ids):
         """설정값은 dict 가 아니라 {group,name,value} 리스트여야 한다.
