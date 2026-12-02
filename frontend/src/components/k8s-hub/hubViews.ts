@@ -1,9 +1,8 @@
 import type { ComponentType } from 'react';
 import {
-  LayoutGrid, Boxes, Gauge, TrendingUp, Activity, Bell, ScrollText, Zap, ClipboardCheck,
+  Boxes, Gauge, TrendingUp, Activity, Bell, ScrollText, Zap, ClipboardCheck,
   KeyRound, Tags, Dog, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server,
 } from 'lucide-react';
-import { ClusterDetailPage } from '@/pages/ClusterDetailPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
 import { K8sAllocationPage } from '@/pages/K8sAllocationPage';
 import { ClusterTrendsPage } from '@/pages/ClusterTrendsPage';
@@ -28,10 +27,9 @@ import { NodeSshPage } from '@/pages/NodeSshPage';
 import { NodesPage } from '@/pages/NodesPage';
 
 /** 허브 카테고리 탭(1행). 순서가 곧 탭 순서다. */
-export type HubCategory = 'overview' | 'resources' | 'allocation' | 'observe' | 'logs' | 'checks' | 'diagnose' | 'config' | 'console';
+export type HubCategory = 'resources' | 'allocation' | 'observe' | 'logs' | 'checks' | 'diagnose' | 'config' | 'console';
 
 export const HUB_CATEGORIES: ReadonlyArray<{ id: HubCategory; label: string }> = [
-  { id: 'overview', label: '개요' },
   { id: 'resources', label: '리소스' },
   { id: 'allocation', label: '자원' },
   { id: 'observe', label: '관측' },
@@ -71,11 +69,10 @@ export interface HubView {
  * (D-243, 2026-11-23) k9s·노드 SSH 도 허브 뷰로 넣었다 — 터미널은 화면 위에 뜨는 창(`SshTerminalWindow`)이라 탭 안에서도 동작한다.
  * 예전 "터미널" 실행 카드 뷰(`terminals`)는 `k9s` 로 대체됐다. 노드 라벨의 전체 클러스터 모드도 허브 뷰의 `?scope=all` 로 옮겼다.
  * 3단계(2026-10-23)로 진단(파드 병목·Cilium BPF 추적·패킷 흐름)을 더했다. 2026-11-23 개요에 있던 점검 카탈로그를
- * 점검 ▸ 점검 항목(`checks`, 옛 `/ops-checks`)으로 옮겼다 — 개요는 상태 + 「전체 점검」만 남는다(D-242). 새 뷰를 넣을 땐 이 목록에 항목을 더하고
+ * 점검 ▸ 점검 항목(`checks`, 옛 `/ops-checks`)으로 옮겼다(D-242). 2026-12-02 개요 탭(클러스터 상세) 자체를 지웠다 — 옛 `overview` URL 은 노드 뷰로. 새 뷰를 넣을 땐 이 목록에 항목을 더하고
  * App.tsx 의 옛 라우트를 `RedirectToHub` 로, `navConfig.ts` `HUB_ABSORBED_PATHS` 에 옛 경로를 더한다(메뉴에서 숨김).
  */
 export const HUB_VIEWS: readonly HubView[] = [
-  { id: 'overview', category: 'overview', label: '클러스터 상세', icon: LayoutGrid, navKey: '/clusters', component: ClusterDetailPage },
   // 노드 — K8S 상태·알람·에이전트·DC 위치·유지보수를 노드 단위로 모은 화면(2026-12-02, KM 패턴 유지보수 모드).
   { id: 'nodes', category: 'resources', label: '노드', icon: Server, navKey: '/nodes', component: NodesPage },
   { id: 'manage', category: 'resources', label: 'K8s 상세 관리', icon: Boxes, navKey: '/k8s-manage', component: K8sManagePage },
@@ -101,7 +98,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'node-ssh', category: 'console', label: 'SSH', icon: TerminalSquare, navKey: '/node-ssh', component: NodeSshPage, keepAcrossClusters: true },
 ];
 
-export const DEFAULT_HUB_VIEW = 'overview';
+/** 기본 뷰 — 개요 탭(클러스터 상세)을 지운 뒤(2026-12-02) 리소스 ▸ 노드가 첫 화면이다. */
+export const DEFAULT_HUB_VIEW = 'nodes';
 
 /** 뷰의 접근 제어 판정 — 대표 경로 또는 추가 경로 중 하나라도 허용이면 보인다. */
 export function hubViewAllowed(v: HubView, featureAllowed: (path: string) => boolean): boolean {
@@ -113,6 +111,7 @@ export const RETIRED_HUB_VIEWS: Readonly<Record<string, string>> = {
   terminals: 'k9s', // 옛 터미널 실행 카드 → k9s(D-243)
   versions: 'services', // 버전 / 설정 → 서비스 구성(2026-11-23)
   'kernel-params': 'services', // 커널 파라미터 → 서비스 구성 LINUX(OS)(2026-11-24)
+  overview: 'nodes', // 개요 탭(클러스터 상세) 제거 → 리소스 ▸ 노드(2026-12-02)
 };
 
 export function findHubView(id: string | undefined): HubView | undefined {
