@@ -6756,6 +6756,10 @@ export interface ContainerdConfigCollectRequest {
   containerdPath?: string;
   configPaths?: string[];
   parallelism?: number;
+  /** certs.d(레지스트리 hosts.toml·인증서)도 함께 읽는다(기본 켬). 키 파일은 내용 없이 크기·권한만. */
+  collectCertsD?: boolean;
+  /** 비우면 config.toml registry.config_path → /etc/containerd/certs.d. */
+  certsDDirs?: string[];
 }
 export interface ContainerdConfigPerHost {
   host: string;
@@ -6769,6 +6773,11 @@ export interface ContainerdConfigPerHost {
   rawStdout?: string | null;
   rawStderr?: string | null;
   exitCode?: number | null;
+  registryCount?: number | null;
+  registryFileCount?: number | null;
+  certExpiring?: number | null;
+  certsDDirs?: string[] | null;
+  certsDError?: string | null;
 }
 export interface ContainerdConfigCollectResponse {
   clusterId: string;
@@ -6864,6 +6873,8 @@ export interface ServiceConfigVersionInfo {
   createdAt: string | null;
   appliedAt: string | null;
   valueCount: number;
+  /** CONTAINERD certs.d 파일 수(0 = 관리 안 함 또는 없음). */
+  fileCount?: number;
 }
 export interface ServiceConfigCurrent {
   uniform: boolean;
@@ -6930,6 +6941,78 @@ export interface ServiceConfigView {
   /** 이미 수집된 스냅샷에서 감지한 컴포넌트 실행 버전(cluster = 다수 버전). */
   componentVersion?: { cluster: string | null; source: string | null; uniform: boolean; nodes: Record<string, string> };
   sections: { name: string; items: ServiceConfigRow[] }[];
+  /** CONTAINERD 만 — certs.d 레지스트리 호스트 설정. */
+  registry?: RegistryHostsView | null;
+}
+
+// ── CONTAINERD certs.d (서비스 구성 ▸ CONTAINERD ▸ 레지스트리) ──
+export type RegistryFileKind = 'hosts' | 'ca' | 'client_cert' | 'key' | 'other';
+export interface RegistryCertInfo {
+  subject?: string;
+  issuer?: string;
+  notAfter?: string;
+  fingerprint?: string;
+  error?: string;
+}
+export interface RegistryHostHeader { name: string; values: string[] }
+export interface RegistryHostExtra { key: string; /** JSON 값 */ value: string }
+export interface RegistryHostEntry {
+  url: string;
+  capabilities: string[] | null;
+  skipVerify: boolean | null;
+  ca: string | string[] | null;
+  client: string | (string | string[])[] | null;
+  overridePath: boolean | null;
+  header: RegistryHostHeader[];
+  extra: RegistryHostExtra[];
+}
+export interface RegistryHostForm {
+  server: string | null;
+  hosts: RegistryHostEntry[];
+  extra: RegistryHostExtra[];
+  parseError: string | null;
+}
+export interface RegistryFileRow {
+  name: string;
+  kind: RegistryFileKind;
+  size: number | null;
+  mode: string | null;
+  sha256: string | null;
+  private: boolean;
+  cert: RegistryCertInfo | null;
+  parseError: string | null;
+  nodes: string[];
+  variantCount: number;
+  inVersion: boolean;
+  sameAsVersion: boolean | null;
+  daysLeft: number | null;
+  expiryLevel: ServiceConfigLevel;
+}
+export interface RegistryHostsEntry {
+  ns: string;
+  inVersion: boolean;
+  /** 노드 그룹 화면 — 이 그룹이 레지스트리를 재정의했는가. */
+  overridden: boolean;
+  /** 노드 그룹 화면 — 기본 그룹의 hosts.toml(상속 값). */
+  inheritedText: string | null;
+  versionText: string | null;
+  form: RegistryHostForm;
+  nodeGroups: { nodes: string[]; text: string | null; sameAsVersion: boolean }[];
+  missingNodes: string[];
+  driftNodes: string[];
+  files: RegistryFileRow[];
+  expiryLevel: ServiceConfigLevel;
+  versionFiles: { name: string; content: string }[];
+}
+export interface RegistryHostsView {
+  registries: RegistryHostsEntry[];
+  collectedNodes: string[];
+  /** certs.d 를 아직 수집하지 않은 노드(config.toml 만 수집됨). */
+  uncollectedNodes: string[];
+  dirs: string[];
+  warnDays: number;
+  /** 이 범위 버전이 certs.d 파일을 담고 있는가. */
+  managed: boolean;
 }
 export interface ServiceConfigImportResult {
   version: ServiceConfigVersionInfo;
@@ -6997,6 +7080,11 @@ export interface ServiceConfigApplyPlan {
   changes: ServiceConfigDiffRow[];
   /** 적용 때 나갈 명령(비밀값 없음) — 대화상자에 그대로 보인다. */
   commands: string[];
+  /** CONTAINERD — 바뀐 certs.d 파일 수 · 옮길 레지스트리 · config.toml 값 변경(재시작) 여부 · 주의. */
+  fileChangeCount?: number;
+  removedNs?: string[];
+  restartNeeded?: boolean;
+  warnings?: string[];
   /** 대상 노드 버전 확인 — 버전에 없는 키는 skipped 로 빠지고, 일부 노드에만 없으면 warnings. */
   versionCheck?: ServiceConfigVersionCheck;
 }
@@ -7094,6 +7182,8 @@ export interface ServiceConfigStatus {
   keySignals: ServiceConfigKeySignal[];
   recentChanges: ServiceConfigParamChange[];
   recentRuns: { id: string; versionNo: number; status: ServiceConfigApplyRun['status']; startedBy: string | null; targetMode: string; targetCount: number; startedAt: string | null }[];
+  /** CONTAINERD — certs.d 인증서 만료 임박·만료(파일별, 노드 목록). */
+  certExpiry?: { key: string; registry: string; file: string; subject: string | null; notAfter: string | null; daysLeft: number | null; level: ServiceConfigLevel; nodes: string[] }[];
 }
 export interface ServiceConfigStatusAll {
   services: Record<string, { level: ServiceConfigLevel; reasons: string[]; error?: string }>;
@@ -7164,6 +7254,8 @@ export interface ServiceConfigApplySettings {
   containerdConfig: string;
   containerdService: string;
   containerdRestartCmd: string;
+  containerdCertsDir: string;
+  certsExpiryWarnDays: number;
   nodeReadyTimeoutSec: number;
   staticPodManifestDir: string;
   apiserverHealthCmd: string;
@@ -7846,4 +7938,107 @@ export interface AccountLockedDetail {
   message: string;
   emailMasked: string | null;
   canEmail: boolean;
+}
+
+// ── 노드 허브(K8s 허브 ▸ 리소스 ▸ 노드) ────────────────────────────────────────
+export type NodeHubStatus = 'healthy' | 'warning' | 'critical' | 'unknown';
+export type MaintenanceScope = 'node' | 'cluster';
+export type MaintenanceState = 'active' | 'scheduled' | 'ended';
+
+export interface MaintenanceWindow {
+  id: string;
+  clusterId: string;
+  scope: MaintenanceScope;
+  /** node 범위의 노드 glob(쉼표 구분). cluster 범위면 null. */
+  target: string | null;
+  reason: string;
+  startsAt: string;
+  endsAt: string;
+  suppressAlerts: boolean;
+  excludeBulk: boolean;
+  createdBy: string | null;
+  createdAt: string | null;
+  endedAt: string | null;
+  endedBy: string | null;
+  state: MaintenanceState;
+}
+
+export interface MaintenanceCreateInput {
+  scope: MaintenanceScope;
+  target: string | null;
+  reason: string;
+  startsAt: string | null;
+  endsAt: string;
+  suppressAlerts: boolean;
+  excludeBulk: boolean;
+}
+
+export interface MaintenanceList {
+  items: MaintenanceWindow[];
+  settings: { maxHours: number };
+}
+
+export interface NodeHubAgent {
+  state: 'reporting' | 'late' | 'offline' | 'unknown';
+  hostIp: string | null;
+  version: string | null;
+  lastSeenAt: string | null;
+  lastSeenAgeSec: number | null;
+  violationCount: number;
+  mismatchCount: number;
+}
+
+export interface NodeHubLocation {
+  site: string | null;
+  hall: string | null;
+  row: string | null;
+  rack: string | null;
+  u: number | null;
+}
+
+export interface NodeHubRow {
+  name: string;
+  roles: string[];
+  status: NodeHubStatus;
+  /** 상태 판정 근거(NotReady · DiskPressure · critical 알람 N · 에이전트 무응답 …). */
+  reasons: string[];
+  conditions: string[];
+  kubeletVersion: string | null;
+  unschedulable: boolean;
+  taints: number;
+  cpuCapacity: string | null;
+  memCapacity: string | null;
+  cpuUsage: string | null;
+  memUsage: string | null;
+  ageSeconds: number | null;
+  ip: string | null;
+  agent: NodeHubAgent | null;
+  alerts: { critical: number; warning: number; info: number };
+  location: NodeHubLocation | null;
+  maintenance: MaintenanceWindow[];
+  inMaintenance: boolean;
+}
+
+export interface NodeHubOverview {
+  clusterId: string;
+  clusterName: string;
+  generatedAt: string;
+  /** K8S 노드 조회 실패 사유 — 있으면 DB 가 아는 노드만 unknown 으로 나온다. */
+  k8sError: string | null;
+  summary: {
+    total: number;
+    critical: number;
+    warning: number;
+    unknown: number;
+    inMaintenance: number;
+    cordoned: number;
+    agentOffline: number;
+    agentMissing: number;
+    located: number;
+  };
+  items: NodeHubRow[];
+  maintenance: MaintenanceWindow[];
+  cache?: string | null;
+  cacheAgeSeconds?: number | null;
+  metricsAvailable?: boolean;
 }

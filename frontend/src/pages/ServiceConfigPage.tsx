@@ -34,6 +34,8 @@ import {
   ServiceConfigSections, VersionCompareDialog, type ApplyRequest, type DraftChange,
 } from '@/components/service-config';
 import { afterModalClose } from '@/components/service-config/afterModalClose';
+import { RegistryHostsPanel } from '@/components/service-config/RegistryHostsPanel';
+import { useRegistryDraft } from '@/components/service-config/useRegistryDraft';
 import { RUN_STATUS } from '@/components/service-config/runStatus';
 import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
@@ -133,9 +135,11 @@ export function ServiceConfigPage() {
     const n = c.nodes.length;
     return c.mixed ? `${c.label} ${c.versions.map((v) => `${v.version} ×${v.count}`).join(' · ')}` : `${c.label} ${c.primary}${n > 1 ? ` (노드 ${n}개 동일)` : ''}`;
   }, [versionsQ.data]);
-  const [tab, setTab] = useState<'config' | 'state' | 'versions' | 'summary'>('config');
+  const [tab, setTab] = useState<'config' | 'state' | 'registry' | 'versions' | 'summary'>('config');
   // 상태 탭은 NIC 만 있다 — 다른 서비스로 가면 설정 탭으로
-  useEffect(() => { if (service !== 'nic' && tab === 'state') setTab('config'); }, [service, tab]);
+  useEffect(() => {
+    if ((service !== 'nic' && tab === 'state') || (service !== 'containerd' && tab === 'registry')) setTab('config');
+  }, [service, tab]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [modal, setModal] = useState<ServiceConfigCollectKind | null>(null);
@@ -188,7 +192,11 @@ export function ServiceConfigPage() {
   const changes: DraftChange[] = useMemo(() => Object.keys(initial)
     .filter((k) => (draft[k] ?? '') !== (initial[k] ?? ''))
     .map((k) => ({ key: k, before: initial[k] ?? '', after: draft[k] ?? '' })), [draft, initial]);
-  const dirty = changes.length > 0;
+  const valuesDirty = changes.length > 0;
+  // CONTAINERD certs.d 초안 — 같은 저장 바·저장 버튼으로 새 버전에 담긴다.
+  const regDraft = useRegistryDraft(service === 'containerd' ? view?.registry : null, groupMode, scopeKey);
+  const allChanges: DraftChange[] = useMemo(() => [...changes, ...regDraft.changes], [changes, regDraft.changes]);
+  const dirty = allChanges.length > 0;
   useEffect(() => { setLiveView(!dirty); }, [dirty]);
   const signalMap = useMemo(() => Object.fromEntries((status?.keySignals ?? []).map((sg) => [sg.key, sg])), [status]);
   const changesHref = (key?: string) => `/k8s/${clusterId}/os-param-watch?tab=changes${key ? `&param=${encodeURIComponent(key)}` : ''}`;
@@ -205,8 +213,8 @@ export function ServiceConfigPage() {
     return out;
   }, [draft]);
   const debounced = useDebouncedValue(draftValues, 300);
-  const evalQ = useServiceConfigEvaluate(clusterId, service, groupId, debounced, dirty);
-  const results: ServiceConfigRuleResult[] = useMemo(() => (dirty ? evalQ.data?.results ?? [] : []), [dirty, evalQ.data]);
+  const evalQ = useServiceConfigEvaluate(clusterId, service, groupId, debounced, valuesDirty);
+  const results: ServiceConfigRuleResult[] = useMemo(() => (valuesDirty ? evalQ.data?.results ?? [] : []), [valuesDirty, evalQ.data]);
   const hints = useMemo(() => {
     const out: Record<string, ServiceConfigRuleResult[]> = {};
     for (const r of results) {
@@ -247,7 +255,7 @@ export function ServiceConfigPage() {
       },
     });
   };
-  // ── 적용 — SSE 실시간 실행 로그(로그 보기 토글 `service-config-apply`), 진행·노드 결과는 실행 이력 행을 다시 읽는다.
+  // ── 적용 — SSE 실시간 실행 로그(통합 로그 패널 `service-config-run`), 진행·노드 결과는 실행 이력 행을 다시 읽는다.
   const applyLog = useRunLog();
   const startApply = async (req: ApplyRequest) => {
     setApplyOpen(false);
@@ -329,6 +337,7 @@ export function ServiceConfigPage() {
     try {
       const r = await saveMut.mutateAsync({
         baseVersionNo: latestNo, groupId, values: { ...draftValues, ...accepted }, note: note || undefined,
+        files: regDraft.filesPayload,
       });
       setSaveOpen(false);
       setDraftScope('');  // 새 버전 기준으로 초안을 다시 잡는다
@@ -443,7 +452,9 @@ export function ServiceConfigPage() {
                   <SegTabs mode="tabs" label="서비스 보기" value={tab} onChange={setTab}
                     options={service === 'nic'
                       ? [['config', '설정'], ['state', '상태'], ['versions', '버전'], ['summary', '요약']] as const
-                      : [['config', '설정'], ['versions', '버전'], ['summary', '요약']] as const} />
+                      : service === 'containerd'
+                        ? [['config', '설정'], ['registry', '레지스트리', '/etc/containerd/certs.d 아래 레지스트리별 hosts.toml(미러·인증서) — 수집·비교·버전·적용'], ['versions', '버전'], ['summary', '요약']] as const
+                        : [['config', '설정'], ['versions', '버전'], ['summary', '요약']] as const} />
                   <div className="ml-auto flex flex-wrap items-center gap-2">
                     {view && view.versions.length > 0 && (
                       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">버전
@@ -588,6 +599,10 @@ export function ServiceConfigPage() {
                       <p className="text-xs text-status-warning">V{view.version.versionNo} 을(를) 보는 중 — 편집은 최신 V{latestNo} 에서 한다.</p>
                     )}
 
+                    {tab === 'registry' ? (
+                      <RegistryHostsPanel registry={view.registry} draft={regDraft} groupMode={groupMode} editable={editable}
+                        lockReason={lockReason ?? null} versionLabel={view.version ? `V${view.version.versionNo}` : '버전'} nodeCount={view.nodes.length} />
+                    ) : (<>
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
@@ -628,17 +643,22 @@ export function ServiceConfigPage() {
                         onChange={(k, v) => setDraft((d) => ({ ...d, [k]: v }))}
                         signals={signalMap} signalHref={service === 'linux' ? (k) => changesHref(k) : undefined} />
                     )}
+                    </>)}
 
                     <div className="sticky bottom-0 -mx-4 mt-auto flex flex-wrap items-center gap-3 px-4 py-3 border-t border-border bg-card">
                       {dirty ? (
                         <>
-                          <span className="text-sm font-semibold text-foreground">변경 {changes.length}건</span>
+                          <span className="text-sm font-semibold text-foreground">변경 {allChanges.length}건</span>
                           <span className="text-xs text-muted-foreground">
+                            {regDraft.changes.length > 0 && `certs.d ${regDraft.changes.length}건 · `}
                             {evalQ.isFetching ? '의존 관계 확인 중…' : `의존 제안 ${recommends}건${blocking ? ` · 필수 조건 위반 ${blocking}건` : ''}`} · {scopeLabel}
                           </span>
-                          <Button size="sm" variant="outline" className="ml-auto" onClick={() => setDraft(initial)}>변경 취소</Button>
-                          <Button size="sm" disabled={!editable} onClick={() => setSaveOpen(true)}
-                            title={withHint('저장 전 확인')} aria-label={ariaWithHint('저장')}>저장…</Button>
+                          {regDraft.problems.length > 0 && (
+                            <span className="text-xs text-status-critical" role="alert">{regDraft.problems[0]}{regDraft.problems.length > 1 ? ` 외 ${regDraft.problems.length - 1}건` : ''}</span>
+                          )}
+                          <Button size="sm" variant="outline" className="ml-auto" onClick={() => { setDraft(initial); regDraft.reset(); }}>변경 취소</Button>
+                          <Button size="sm" disabled={!editable || regDraft.problems.length > 0} onClick={() => setSaveOpen(true)}
+                            title={regDraft.problems.length ? 'certs.d 입력을 먼저 고치세요' : withHint('저장 전 확인')} aria-label={ariaWithHint('저장')}>저장…</Button>
                         </>
                       ) : (
                         editable ? (
@@ -675,7 +695,7 @@ export function ServiceConfigPage() {
         open={saveOpen}
         scopeLabel={scopeLabel}
         nextVersionNo={latestNo + 1}
-        changes={changes}
+        changes={allChanges}
         results={results}
         evaluating={evalQ.isFetching}
         busy={saveMut.isPending}
@@ -742,7 +762,7 @@ export function ServiceConfigPage() {
       <ConfirmDialog
         open={discard != null}
         title="저장하지 않은 변경을 버릴까요?"
-        description={`편집한 ${changes.length}건이 사라집니다.`}
+        description={`편집한 ${allChanges.length}건이 사라집니다.`}
         confirmLabel="버리고 이동"
         onConfirm={() => { const go = discard; setDiscard(null); setDraftScope(''); if (go) afterModalClose(go); }}
         onCancel={() => setDiscard(null)}

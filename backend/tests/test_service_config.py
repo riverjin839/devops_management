@@ -1594,6 +1594,281 @@ def test_numeric_ranges_seeded_and_in_view(db, linux_v1):
     db.commit()
 
 
+# ── CONTAINERD certs.d(레지스트리 hosts.toml·인증서) ──────────────────────────
+
+HOSTS_DOCKER = '''server = "https://registry-1.docker.io"
+
+[host."https://nexus.local:8443/v2/docker-proxy"]
+  capabilities = ["pull", "resolve"]
+  ca = "/etc/containerd/certs.d/docker.io/ca.crt"
+  override_path = true
+  [host."https://nexus.local:8443/v2/docker-proxy".header]
+    x-team = ["platform"]
+'''
+
+
+def _pem(days, cn="nexus.local"):
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+    now = datetime.utcnow()
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(1).not_valid_before(now - timedelta(days=1)).not_valid_after(now + timedelta(days=days))
+            .sign(key, hashes.SHA256()))
+    return cert.public_bytes(serialization.Encoding.PEM).decode()
+
+
+def _certs_tree(root, ca_days=200):
+    os.makedirs(f"{root}/docker.io", exist_ok=True)
+    os.makedirs(f"{root}/nexus.local:8443", exist_ok=True)
+    with open(f"{root}/docker.io/hosts.toml", "w") as f:
+        f.write(HOSTS_DOCKER)
+    with open(f"{root}/docker.io/ca.crt", "w") as f:
+        f.write(_pem(ca_days))
+    with open(f"{root}/nexus.local:8443/client.key", "w") as f:
+        f.write("-----BEGIN PRIVATE KEY-----\nSECRET\n-----END PRIVATE KEY-----\n")
+    with open(f"{root}/nexus.local:8443/client.pem", "w") as f:  # 이름은 인증서지만 내용은 개인 키
+        f.write("-----BEGIN EC PRIVATE KEY-----\nSECRET\n-----END EC PRIVATE KEY-----\n")
+
+
+def _sh(cmd):
+    import subprocess
+
+    return subprocess.run(["sh", "-c", cmd], capture_output=True, text=True, timeout=30)
+
+
+def test_certs_d_collect_script_skips_private_keys_and_parses(tmp_path):
+    from app.services.service_config import registry_hosts as RH
+
+    root = str(tmp_path / "certs.d")
+    _certs_tree(root, ca_days=10)
+    out = _sh(RH.collect_script([root])).stdout
+    assert "SECRET" not in out  # 키 내용은 노드 밖으로 나오지 않는다
+    regs = RH.parse_collect_output(out, [root])["registries"]
+    assert sorted(regs) == ["docker.io", "nexus.local:8443"]
+    d = regs["docker.io"]["files"]
+    assert d["hosts.toml"]["kind"] == "hosts" and d["hosts.toml"]["content"] == HOSTS_DOCKER
+    assert d["ca.crt"]["kind"] == "ca" and d["ca.crt"]["cert"]["subject"] == "CN=nexus.local"
+    n = regs["nexus.local:8443"]["files"]
+    assert n["client.key"]["kind"] == "key" and "content" not in n["client.key"] and n["client.key"]["private"]
+    assert n["client.pem"]["kind"] == "key" and "content" not in n["client.pem"]
+    exp = RH.expiry_rows({"n1": regs}, 30, datetime.utcnow())
+    assert [(r["key"], r["level"]) for r in exp] == [("certs.d/docker.io/ca.crt", "warning")]
+    # config_path → 디렉터리(여러 개는 ':')
+    cri = 'plugins."io.containerd.grpc.v1.cri"'
+    assert RH.dirs_from_flat({f"{cri}.registry.config_path": "/etc/containerd/certs.d:/etc/docker/certs.d"}) == [
+        "/etc/containerd/certs.d", "/etc/docker/certs.d"]
+    assert RH.dirs_from_flat({}) == []
+
+
+def test_certs_d_form_validate_and_semantic_compare():
+    from app.services.service_config import registry_hosts as RH
+
+    form = RH.to_form(HOSTS_DOCKER)
+    h = form["hosts"][0]
+    assert form["server"] == "https://registry-1.docker.io"
+    assert h["url"] == "https://nexus.local:8443/v2/docker-proxy" and h["capabilities"] == ["pull", "resolve"]
+    assert h["override_path"] is True and h["header"] == [{"name": "x-team", "values": ["platform"]}]
+    # 주석·공백만 다른 hosts.toml 은 같은 값
+    assert RH.same_file("hosts.toml", HOSTS_DOCKER, "# 미러\n" + HOSTS_DOCKER.replace("  ", "    "))
+    assert not RH.same_file("hosts.toml", HOSTS_DOCKER, HOSTS_DOCKER.replace('"resolve"', '"push"'))
+    ok = RH.validate_files({"docker.io/hosts.toml": HOSTS_DOCKER, "docker.io/ca.crt": _pem(100)})
+    assert sorted(ok) == ["docker.io/ca.crt", "docker.io/hosts.toml"]
+    for bad, why in [
+        ({"docker.io/client.key": "x"}, "개인 키"),
+        ({"docker.io/ca.crt": "-----BEGIN PRIVATE KEY-----\n"}, "개인 키"),
+        ({"docker.io/hosts.toml": '[host."ftp://x"]\n'}, "http"),
+        ({"docker.io/hosts.toml": '[host."https://x"]\ncapabilities = ["fly"]\n'}, "capabilities"),
+        ({"../etc/hosts.toml": "server = \"https://x\"\n"}, "이름"),
+        ({"docker.io/notes.txt": "x"}, "hosts.toml"),
+    ]:
+        with pytest.raises(ValueError, match=why):
+            RH.validate_files(bad)
+    # 그룹 실효 파일 — 재정의한 레지스트리만 통째로 바뀐다
+    merged = RH.merge_scope({"a/hosts.toml": "1", "a/ca.crt": "c", "b/hosts.toml": "2"}, {"a/hosts.toml": "9"})
+    assert merged == {"a/hosts.toml": "9", "b/hosts.toml": "2"}
+
+
+def test_certs_d_diff_registry_ignores_uncollected_and_detects_changes():
+    from app.services.service_config import registry_hosts as RH
+
+    def data(text, mode="644"):
+        return {"flat": {}, "registry_hosts": {"dirs": ["/d"], "error": None, "registries": {
+            "docker.io": {"files": {"hosts.toml": {"kind": "hosts", "content": text, "sha256": RH.sha(text), "mode": mode}}}}}}
+
+    assert RH.diff_registry({"flat": {}}, data(HOSTS_DOCKER)) == []  # 이전엔 certs.d 를 안 읽음 → 비교 안 함
+    assert RH.diff_registry(data(HOSTS_DOCKER), data("# c\n" + HOSTS_DOCKER)) == []  # 주석만 다름
+    ch = RH.diff_registry(data(HOSTS_DOCKER), data(HOSTS_DOCKER.replace("true", "false")))
+    assert [c["key"] for c in ch] == ["certs.d/docker.io/hosts.toml"]
+    gone = RH.diff_registry(data(HOSTS_DOCKER), {"flat": {}, "registry_hosts": {"dirs": [], "error": None, "registries": {}}})
+    assert gone[0]["new"] is None
+
+
+def _regs_data(hosts_text, ca=None, extra_ns=None):
+    from app.services.service_config import registry_hosts as RH
+
+    files = {"hosts.toml": {"kind": "hosts", "content": hosts_text, "sha256": RH.sha(hosts_text), "mode": "644", "size": 10}}
+    if ca:
+        files["ca.crt"] = {"kind": "ca", "content": ca, "sha256": RH.sha(ca), "mode": "644", "size": 10, "cert": RH.cert_info(ca)}
+    regs = {"docker.io": {"files": files}}
+    if extra_ns:
+        regs[extra_ns] = {"files": {"hosts.toml": {"kind": "hosts", "content": 'server = "https://x"\n', "sha256": "x", "mode": "644"}}}
+    return {"flat": C.parse_containerd_toml(CTD_V2), "registry_hosts": {"dirs": ["/etc/containerd/certs.d"], "error": None, "registries": regs}}
+
+
+def test_certs_d_import_view_save_compare_and_status(db, cluster):
+    from app.services.service_config import status as S
+    from app.services.service_config import view as V
+
+    ca = _pem(5)
+    _add_snap(db, cluster, "containerd_config:10.0.2.1", _regs_data(HOSTS_DOCKER, ca))
+    _add_snap(db, cluster, "containerd_config:10.0.2.2", _regs_data(HOSTS_DOCKER, ca))
+    _add_snap(db, cluster, "containerd_config:10.0.2.3", _regs_data(HOSTS_DOCKER.replace('"resolve"', '"push"'), ca))
+    out = V.import_v1(db, cluster, "containerd", "tester")
+    assert out["files"] == 2 and "certs.d/docker.io/hosts.toml" in out["mixed"]
+    v1 = V.list_versions(db, cluster.id, "containerd")[0]
+    assert v1.files["docker.io/hosts.toml"] == HOSTS_DOCKER  # 다수값
+
+    reg = V.build_view(db, cluster, "containerd")["registry"]
+    docker = next(r for r in reg["registries"] if r["ns"] == "docker.io")
+    assert docker["drift_nodes"] == ["10.0.2.3"] and len(docker["node_groups"]) == 2
+    assert docker["form"]["server"] == "https://registry-1.docker.io"
+    ca_row = next(f for f in docker["files"] if f["name"] == "ca.crt")
+    assert ca_row["expiry_level"] == "warning" and ca_row["same_as_version"] is True
+
+    st = S.service_status(db, cluster, "containerd")
+    assert "certs.d/docker.io/hosts.toml" in st["drift"]["keys"] and st["drift"]["nodes"] == ["10.0.2.3"]
+    assert st["level"] == "warning" and st["cert_expiry"][0]["days_left"] <= 5
+    assert any("만료 임박 인증서" in r for r in st["reasons"])
+
+    # 설정 탭 저장(files 없음)은 파일을 이어받는다
+    vals = dict(v1.values)
+    V.save_version(db, cluster, "containerd", None, 1, {**vals, "max_concurrent_downloads": "5"}, None, "tester")
+    v2 = V.list_versions(db, cluster.id, "containerd")[0]
+    assert v2.files == v1.files
+    # 레지스트리 편집 + 새 레지스트리 + 저장 거절(개인 키)
+    edited = {**v1.files, "docker.io/hosts.toml": HOSTS_DOCKER.replace('"resolve"', '"push"'),
+              "harbor.local:5000/hosts.toml": 'server = "https://harbor.local:5000"\n'}
+    with pytest.raises(V.ServiceConfigError):
+        V.save_version(db, cluster, "containerd", None, 2, dict(v2.values), None, "tester", files={**edited, "x/client.key": "k"})
+    r = V.save_version(db, cluster, "containerd", None, 2, dict(v2.values), "미러", "tester", files=edited)
+    assert sorted(c["key"] for c in r["changes"]) == ["certs.d/docker.io/hosts.toml", "certs.d/harbor.local:5000/hosts.toml"]
+    with pytest.raises(V.ServiceConfigError, match="바뀐 값"):
+        V.save_version(db, cluster, "containerd", None, 3, dict(v2.values), None, "tester", files=edited)
+    cmp = V.compare_versions(db, cluster, "containerd", None, 1, 3)
+    assert {row["key"]: row["change"] for row in cmp["rows"] if row["key"].startswith("certs.d/")} == {
+        "certs.d/docker.io/hosts.toml": "changed", "certs.d/harbor.local:5000/hosts.toml": "added"}
+    assert V.build_view(db, cluster, "containerd")["pending"]["count"] >= 2
+
+
+def test_certs_d_watch_diff_and_agent_ingest_keeps_registry(db, cluster):
+    from app.models import ClusterConfigSnapshot
+    from app.models.service_config import ServiceConfigChange
+    from app.services.service_config import view as V
+    from app.services.service_config import watch as W
+
+    items = V.load_items(db, "containerd")
+    comp = "containerd_config:10.0.3.1"
+    a, b = _regs_data(HOSTS_DOCKER), _regs_data(HOSTS_DOCKER.replace("true", "false"))
+    ch = W.diff_snapshots("containerd", items, comp, a, b)
+    assert [(c["key"], c["node"]) for c in ch] == [("certs.d/docker.io/hosts.toml", "10.0.3.1")]
+    # 에이전트 config.toml 보고는 certs.d 를 안 읽는다 — 직전 레지스트리 결과를 이어받아 '사라짐' 으로 보이지 않는다
+    W.store_and_watch(db, cluster, comp, "runtime", "2", a, datetime.utcnow() - timedelta(minutes=5), "ssh")
+    db.commit()
+    W.ingest_agent_files(db, cluster, "node-x", "10.0.3.1", {"containerd": {"content": CTD_V2.replace("3", "4"), "path": "/etc/containerd/config.toml"}})
+    last = (db.query(ClusterConfigSnapshot).filter(ClusterConfigSnapshot.cluster_id == cluster.id, ClusterConfigSnapshot.component == comp)
+            .order_by(ClusterConfigSnapshot.collected_at.desc()).first())
+    assert last.data["source"] == "agent" and last.data["registry_hosts"] == a["registry_hosts"]
+    keys = [r.key for r in db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == cluster.id).all()]
+    assert not any(k.startswith("certs.d/") for k in keys)
+    db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == cluster.id).delete(synchronize_session=False)
+    db.commit()
+
+
+class FakeCtdCerts(FakeCtd):
+    """config.toml 은 FakeCtd 처럼 흉내 내고, certs.d 명령은 노드마다 다른 실제 임시 디렉터리에서 실행한다."""
+
+    def __init__(self, hosts, events, root):
+        super().__init__(hosts, events)
+        self.root = root
+
+    def __call__(self, target, cmd, connect_timeout=8, exec_timeout=30):
+        if self.root in cmd:
+            h = target.host
+            self.cmds.append((h, cmd))
+            local = cmd.replace(self.root, f"{self.root}-{h}")
+            if "<<'PEP_CFG_EOF'" in local:
+                self.events.append(("write-cert", h))
+            r = _sh(local)
+            from app.services.ssh_runner import SSHResult
+
+            return SSHResult(host=h, status="ok" if r.returncode == 0 else "error", exit_code=r.returncode,
+                             stdout=r.stdout.replace(f"{self.root}-{h}", self.root), stderr=r.stderr, duration_ms=1, error=None)
+        return super().__call__(target, cmd, connect_timeout, exec_timeout)
+
+
+async def test_apply_containerd_certs_d_only_writes_files_without_restart(db, cluster, monkeypatch, tmp_path):
+    from app.models import ClusterConfigSnapshot
+    from app.models.service_config import ServiceConfigApplyRun
+    from app.services import ssh_runner
+    from app.services.service_config import apply as A
+    from app.services.service_config import registry_hosts as RH
+    from app.services.service_config import view as V
+
+    root = str(tmp_path / "certs.d")
+    hosts = ("10.0.4.1", "10.0.4.2")
+    for h in hosts:
+        _certs_tree(f"{root}-{h}")
+        os.makedirs(f"{root}-{h}/old.local", exist_ok=True)
+        with open(f"{root}-{h}/old.local/hosts.toml", "w") as f:
+            f.write('server = "https://old.local"\n')
+        regs = RH.parse_collect_output(_sh(RH.collect_script([f"{root}-{h}"])).stdout, [f"{root}-{h}"])
+        _add_snap(db, cluster, f"containerd_config:{h}", {"flat": C.parse_containerd_toml(CTD_V2), "registry_hosts": regs})
+    prev = A.get_settings(db)["containerd_certs_dir"]
+    A.set_settings(db, {"containerd_certs_dir": root})
+    try:
+        V.import_v1(db, cluster, "containerd", "tester")
+        v1 = V.list_versions(db, cluster.id, "containerd")[0]
+        assert "old.local/hosts.toml" in v1.files and not any(k.endswith(".key") or k.endswith("client.pem") for k in v1.files)
+        new_hosts = HOSTS_DOCKER.replace('"resolve"', '"push"')
+        files = {k: v for k, v in v1.files.items() if not k.startswith("old.local/")}
+        files["docker.io/hosts.toml"] = new_hosts
+        V.save_version(db, cluster, "containerd", None, 1, dict(v1.values), None, "tester", files=files)
+        events = []
+        core = FakeCore(events)
+        monkeypatch.setattr(A, "k8s_apis", lambda cl: (core, core))
+        fake = FakeCtdCerts(list(hosts), events, root)
+        monkeypatch.setattr(ssh_runner, "_exec_ssh", fake)
+        plan = A.plan_apply(db, cluster, "containerd", None, None)
+        assert plan["restart_needed"] is False and plan["removed_ns"] == ["old.local"]
+        assert any(c["key"] == "certs.d/docker.io/hosts.toml" for c in plan["changes"])
+        assert any("pep-bak" in c and "old.local" in c for c in plan["commands"])
+        out = await _run_apply(db, cluster, "containerd", plan, {"batch_size": 2, "pause_sec": 0, "poll_sec": 0})
+        assert out["status"] == "succeeded", out
+        assert not any(e[0] in ("restart", "cordon", "write") for e in events)  # config.toml·재시작·cordon 없음
+        for h in hosts:
+            with open(f"{root}-{h}/docker.io/hosts.toml") as f:
+                assert f.read() == new_hosts
+            assert os.path.exists(f"{root}-{h}/docker.io/hosts.toml.pep-bak-v1")
+            assert not os.path.exists(f"{root}-{h}/old.local") and os.path.exists(f"{root}-{h}/old.local.pep-bak-v1")
+            assert os.path.exists(f"{root}-{h}/nexus.local:8443/client.key")  # 키는 건드리지 않는다
+        snap = (db.query(ClusterConfigSnapshot).filter(ClusterConfigSnapshot.cluster_id == cluster.id,
+                                                       ClusterConfigSnapshot.component == "containerd_config:10.0.4.1")
+                .order_by(ClusterConfigSnapshot.collected_at.desc()).first())
+        assert "old.local" not in snap.data["registry_hosts"]["registries"]
+        assert not any(".pep-bak-" in ns for ns in snap.data["registry_hosts"]["registries"])
+        assert "hosts.toml.pep-bak-v1" not in snap.data["registry_hosts"]["registries"]["docker.io"]["files"]
+        reg = V.build_view(db, cluster, "containerd")["registry"]
+        assert next(r for r in reg["registries"] if r["ns"] == "docker.io")["drift_nodes"] == []
+    finally:
+        A.set_settings(db, {"containerd_certs_dir": prev})
+        db.query(ServiceConfigApplyRun).filter(ServiceConfigApplyRun.cluster_id == cluster.id).delete(synchronize_session=False)
+
+
 # ── 컴포넌트 버전별 설정 키(version_rules) ──────────────────────────────
 
 def vsnap(component, version, data=None):

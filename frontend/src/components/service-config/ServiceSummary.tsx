@@ -119,6 +119,29 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
         })}
       </MacCard>
 
+      {(status.certExpiry ?? []).length > 0 && (
+        <MacCard title="인증서 만료 임박" bodyPadding="p-0"
+          titleExtra={<span className="text-xs text-muted-foreground">{status.certExpiry?.length}개 · certs.d</span>}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-muted-foreground"><th className="px-3 py-1.5 font-medium">파일</th><th className="px-3 py-1.5 font-medium">주체</th><th className="px-3 py-1.5 font-medium">노드</th><th className="px-3 py-1.5 font-medium text-right">남은 일</th></tr></thead>
+              <tbody>
+                {status.certExpiry?.map((r) => (
+                  <tr key={`${r.key}|${r.notAfter}`} className="border-t border-border align-top">
+                    <td className="px-3 py-1.5 font-mono text-xs break-all">{r.key}</td>
+                    <td className="px-3 py-1.5 text-xs break-all">{r.subject ?? '-'}</td>
+                    <td className="px-3 py-1.5 text-xs text-muted-foreground">{r.nodes.length}대</td>
+                    <td className={`px-3 py-1.5 text-xs text-right tabular-nums whitespace-nowrap font-semibold ${r.level === 'critical' ? 'text-status-critical' : 'text-status-warning'}`}>
+                      {r.daysLeft != null && r.daysLeft < 0 ? `${-r.daysLeft}일 지남` : `D-${r.daysLeft}`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </MacCard>
+      )}
+
       {(
         <MacCard title="열린 알람" titleExtra={(
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">{status.alerts.length}건

@@ -892,6 +892,38 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM
 
+### 노드 (`/k8s/:clusterId/nodes`, `/nodes`)
+
+> **[2026-12-02] 신설(KM 패턴 1차).** 노드 정보(K8S 상태·알람·노드 에이전트·DC 위치)를 노드 한 행/한 칸으로 모으고 **유지보수 모드**를 얹었다.
+> K8s 허브 ▸ 리소스 ▸ **노드** 뷰이고 `/nodes` 는 허브로 redirect 된다(D-243 방향, `HUB_ABSORBED_PATHS`).
+> 목업: [노드 메뉴 목업](https://claude.ai/artifact/MgrSMH4HwSxafWLS8mSnQ2) (A안 표 + B안 랙 지도 — 둘 다 보기 전환으로 구현).
+> 설계 근거: `.claude/skills/km-patterns/modules/04-maintenance-mode.md`(구현), `02`·`06`·`07`(다음 단계).
+
+- **파일**: `frontend/src/pages/NodesPage.tsx` (+ `components/node-hub/{NodeTable,NodeRackMap,NodeDetailPanel,MaintenanceDialog,MaintenanceListCard}.tsx`, `nodeHubShared.ts`, `hooks/useNodeHub.ts`)
+- **목적 / UX**: 300+ 노드를 한 화면에서 상태별로 거르고(표), 장애가 한 랙·홀에 몰렸는지 보고(랙 지도), 노드를 고르면 판정 근거·알람·에이전트·위치·유지보수를 오른쪽에서 본다.
+  노드 작업 전에 **유지보수**를 걸면 그 동안 알림이 멈춘다(상태 판정은 계속). 실행 버튼이 없는 조회·설정 화면 — cordon·drain·SSH·라벨은 기존 화면으로 연결한다.
+- **UI 구성**:
+  - `ClusterSidebar` `iconOnly`(허브 안에서는 허브 레일) + `PageHeader`(노드 · 「다시 읽기」= K8S 목록 캐시 건너뛰기) + 요약 한 줄(노드 수 · 비정상 · 경고 · 알 수 없음 · 유지보수 중 · cordon · 에이전트 무응답 · K8S 목록 나이 — KPI 타일 없음).
+  - K8S 조회 실패 시 경고 한 줄 — DB 가 아는 노드(에이전트 · DC 장비)만 「알 수 없음」으로 보인다.
+  - 필터: 검색(노드명·IP·역할, `*`·`?`·`[]` 가 있으면 glob) · 역할 `SegTabs`(전체/컨트롤 플레인/워커/GPU, 건수) · 칩(비정상·경고 / 유지보수 중 / cordon / 에이전트 무응답·없음) · 보기 `SegTabs`(표 / 랙 지도 (위치 연결 수/전체)).
+  - **표**: 노드(IP) · 역할 · 상태(정상은 중립 배지, 유지보수·cordon 표시) · 판정 근거 · 알람(critical/warning) · 에이전트 보고(무응답·늦음은 경고색) · kubelet · 위치. 노드 이름 → 상세 패널.
+  - **랙 지도**: DC 사이트·홀 → 랙(이름 순) → U(위가 높은 U). 칸 색 = 상태(정상은 중립), 파란 테두리 = 유지보수, 점선 = 알 수 없음, 점 = cordon. 랙 이름은 가장 나쁜 상태 색. 위치 미연결 노드는 아래에 따로 + DC 인벤토리 링크.
+  - **상세 패널**(`MacCard` 「선택한 노드」): 상태 배지 · 판정 근거 · 역할 · IP · kubelet · CPU/메모리(사용/용량) · 조건 · 테인트 수 · 위치 · 에이전트(+OS 파라미터 위반·불일치 수) · 열린 알람(→ `/alerts?cluster=&q=노드`) · 진행 중 유지보수(종료) · 「유지보수 시작…」(이 노드로 채움) · SSH / 라벨 / cordon·drain(K8s 상세 관리) 링크.
+  - **유지보수** 카드: 진행 중 · 예정 · 최근 7일 종료 표(상태 · 대상 · 사유 · 기간 · 효과 · 등록/종료자 · 종료 버튼) + 「유지보수 시작…」.
+  - **유지보수 시작** 대화상자(`components/ui/dialog`): 범위(노드 / 클러스터 전체) · 대상 glob(쉼표, 일치 노드 미리보기) · 종료 시각(`datetime-local`, 필수, 최대 기간 초과·과거 즉시 경고) · 사유(필수) · 효과(알림 억제 · 일괄 작업 기본 제외).
+  - 권한: 시작·종료 버튼은 viewer 에게 숨기지 않고 `useCanOperate` + `withHint` 로 비활성. 종료는 `ConfirmDialog`.
+- **URL 상태**: `?view=`(table|rack) · `role` · `q` · `flags`(쉼표) · `node`(선택 노드). 새로고침·공유에서 유지.
+- **Frontend**: `useNodeOverview`(30초 refetch, `keepPreviousData`) · `useRefreshNodeOverview`(`?refresh=true` 결과를 같은 캐시 키에) · `useMaintenanceWindows`(60초) · `useStartMaintenance` · `useEndMaintenance`(둘 다 overview·목록 무효화). api.ts `nodeHubApi`.
+- **Backend**: `GET /api/v1/clusters/{id}/node-overview`(`routers/node_hub.py` → `services/node_hub.py` — K8S 노드 목록은 `k8s_resources` 목록 캐시 공유 · `NodeParamAgent` 상태(`node_param_watch` 설정의 무응답 기준) · firing `AlertEvent` 를 라벨 키(`node`·`kubernetes_node`·`nodename`·`hostname`·`instance`(포트 제거))와 `resource` 로 노드에 연결 · `DcDevice.k8s_node_name` → 랙·열·홀·사이트 · 활성 유지보수 창). 상태 판정: NotReady·critical 알람 = 비정상, *Pressure·warning 알람·에이전트 무응답 = 경고, K8S 상태 없음 = 알 수 없음.
+  `GET|POST /clusters/{id}/maintenance`, `POST /clusters/{id}/maintenance/{wid}/end`(operator + 클러스터 operate — `_cluster_scoped`, 감사 `maintenance.start`·`maintenance.end`). 모델 `maintenance_windows`. 설정 AppSetting `maintenance.settings`(`max_hours`, 기본 72).
+  알림 억제: `alert_router.apply_notification` 이 `services/maintenance.suppressing_window` 로 판정해 `skipped_maintenance` 반환 + `suppressed_count` 증가(알람 행은 그대로 저장).
+- **핵심 기능**:
+  - 흩어진 노드 정보를 노드 한 행 / 한 칸으로 집계, 외부(K8S) 실패에도 화면 유지(fail-safe)
+  - 유지보수 모드 — 판정은 계속, 알림만 억제. 종료 시각 필수, 일찍 끝내기 가능, 감사 로그
+- **다음 단계(미구현)**: 일괄 작업 화면이 `exclude_bulk` 를 읽어 대상 기본 제외(`/bulk-exec`·서비스 구성 적용) · 알람 인박스 「유지보수 중 억제」 배지 · 재시작 필요(설정 파일 수정 시각 vs 프로세스 시작 시각) · 실행 순서 그래프 일괄 재시작 · 자동 복구 예산.
+- **요청사항 (수정 요청)**:
+  - _(기본 보기(표/랙 지도), 기존 노드 메뉴(라벨·이미지·SSH·일괄 실행)를 이 화면 탭으로 흡수할지 여부를 여기에 적어주세요)_
+
 ### K8S 노드 라벨 (`/node-labels`)
 
 > **허브 뷰로(2026-11-23, D-243)**: `/node-labels` 는 허브 구성 ▸ 노드 라벨 뷰로 redirect 된다. "전체 클러스터" 모드는 그 뷰 툴바의 범위 토글(「이 클러스터 / 전체 클러스터 N」, `?scope=all`)로 옮겼다. 아래 단독 화면 설명(`ClusterSidebar allowAll`)은 아일랜드 패널 렌더에만 해당한다.
@@ -1220,12 +1252,18 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > K8S 클러스터 허브 `/k8s/:clusterId/services?service=<etcd|containerd|cilium|linux|kube-apiserver|kube-controller-manager|kube-scheduler|kubelet|nic>&group=<그룹 id>&version=<n>`(**구성** 카테고리)의 서브뷰로만 마운트된다. 옛 형식 URL `/k8s-services` 는 그 뷰로 redirect. 아일랜드 패널로도 임베드(그때는 자체 `ClusterSidebar iconOnly`).
 
-- **파일**: `frontend/src/pages/ServiceConfigPage.tsx` (+ `components/service-config/{ServiceConfigRail,ServiceConfigSections,SaveVersionDialog,VersionCompareDialog,GroupDialog,ApplyDialog,ApplyRunPanel,ApplyHistoryDialog,ApplySettingsDialog,CatalogDialog,NicStatusView,NicSettingsDialog}.tsx`, `runStatus.ts`, `versionIssue.ts`, `matchNodes.ts`(그룹 패턴 미리보기), `afterModalClose.ts`, 수집 모달 `components/versions/{ContainerdConfigCollectModal,EtcdSystemdModal,KernelParamsCollectModal}.tsx`)
+- **파일**: `frontend/src/pages/ServiceConfigPage.tsx` (+ `components/service-config/{ServiceConfigRail,ServiceConfigSections,SaveVersionDialog,VersionCompareDialog,GroupDialog,ApplyDialog,ApplyRunPanel,ApplyHistoryDialog,ApplySettingsDialog,CatalogDialog,NicStatusView,NicSettingsDialog,RegistryHostsPanel}.tsx`, `runStatus.ts`, `versionIssue.ts`, `matchNodes.ts`(그룹 패턴 미리보기), `afterModalClose.ts`, CONTAINERD certs.d 초안·렌더 `useRegistryDraft.ts`·`registryToml.ts`, 수집 모달 `components/versions/{ContainerdConfigCollectModal,EtcdSystemdModal,KernelParamsCollectModal}.tsx`)
 - **목적 / UX**: 클러스터 서비스(ETCD·CONTAINERD·CILIUM·LINUX(OS)·KUBE-APISERVER·KUBE-CONTROLLER-MANAGER·KUBE-SCHEDULER·KUBELET)별 **관리 대상 설정**을 노드에서 수집된 **현재 값**과 함께 보고, **편집 → 의존 변경 즉시 표시 → 저장 전 확인 → 새 설정 버전(저장됨·미적용)** 으로 관리한다. 버전 비교·되돌리기, 일부 노드만 다른 값을 주는 **노드 그룹 재정의**, 그리고 **적용**(8개 서비스 전부 — 버전을 노드·클러스터에 실제로 반영, 실시간 실행 로그·노드별 결과·중지·적용 이력). 저장·되돌리기·그룹 변경은 DB 만 바꾸고 노드는 적용할 때만 바뀐다.
 - **UI 구성**:
-  - 카드 하나 안에 좌측 **서비스 레일**(아이콘+이름) + 우측 서비스 화면. 상단: 서비스 이름 · 대표 버전 칩(`VersionChip`, 여러 가지면 경고색) · `SegTabs`(설정 / 버전 / 요약, NIC 는 설정 / 상태 / 버전 / 요약) · 버전 선택(`V3 · 저장됨·미적용` …, 이전 버전을 고르면 편집 잠금) · **비교** · **적용…**(주 행동, 채움 버튼) · **현재 값 수집 ▾**(`CollectMenu` — 방식이 하나면 바로 실행, 둘 이상이면 메뉴, 항목마다 "읽기만 한다" 설명) · **⋯**(`MoreMenu` — 적용 설정·항목 관리, 수정은 admin) — (수집 방식: ETCD = K8S API + SSH(systemd), CONTAINERD = SSH, CILIUM = K8S API, LINUX = SSH, KUBE-APISERVER·CONTROLLER-MANAGER·SCHEDULER = K8S API 정적 파드 노드별(`POST /service-config/clusters/{id}/collect-static-pods`), KUBELET = SSH(`KubeletConfigCollectModal`) — 노드 설정은 바꾸지 않음, K8S API 수집·적용 로그는 헤더 아래 **통합 실행 로그 패널**(`ExecLogPanel` — 둘 다 내용이 있을 때만 수집/적용 탭, 새 실행이 시작되면 해당 탭으로 이동, 로그 보기 토글 하나 `useLogPref('service-config-run')`), SSH 수집은 아직 수집 모달 안의 실행 로그). 본문 카드는 `MacCard`, 표시 범위 줄의 집계는 비정상 수치(노드 간 다름·버전과 다름 > 0)만 경고색.
+  - 카드 하나 안에 좌측 **서비스 레일**(아이콘+이름) + 우측 서비스 화면. 상단: 서비스 이름 · 대표 버전 칩(`VersionChip`, 여러 가지면 경고색) · `SegTabs`(설정 / 버전 / 요약, NIC 는 설정 / 상태 / 버전 / 요약, CONTAINERD 는 설정 / 레지스트리 / 버전 / 요약) · 버전 선택(`V3 · 저장됨·미적용` …, 이전 버전을 고르면 편집 잠금) · **비교** · **적용…**(주 행동, 채움 버튼) · **현재 값 수집 ▾**(`CollectMenu` — 방식이 하나면 바로 실행, 둘 이상이면 메뉴, 항목마다 "읽기만 한다" 설명) · **⋯**(`MoreMenu` — 적용 설정·항목 관리, 수정은 admin) — (수집 방식: ETCD = K8S API + SSH(systemd), CONTAINERD = SSH, CILIUM = K8S API, LINUX = SSH, KUBE-APISERVER·CONTROLLER-MANAGER·SCHEDULER = K8S API 정적 파드 노드별(`POST /service-config/clusters/{id}/collect-static-pods`), KUBELET = SSH(`KubeletConfigCollectModal`) — 노드 설정은 바꾸지 않음, K8S API 수집·적용 로그는 헤더 아래 **통합 실행 로그 패널**(`ExecLogPanel` — 둘 다 내용이 있을 때만 수집/적용 탭, 새 실행이 시작되면 해당 탭으로 이동, 로그 보기 토글 하나 `useLogPref('service-config-run')`), SSH 수집은 아직 수집 모달 안의 실행 로그). 본문 카드는 `MacCard`, 표시 범위 줄의 집계는 비정상 수치(노드 간 다름·버전과 다름 > 0)만 경고색.
   - **컴포넌트 버전별 키**(`services/service_config/version_rules.py`): 항목마다 버전 규칙(`versions` — 이 버전부터 있음·이 버전부터 없음·대체 키·메모·버전별 값 위치)을 두고, 실행 버전은 헤더 버전 칩·「버전」 탭과 같은 감지(`component_versions` — 이미 수집된 스냅샷)에서 서비스별 구성 요소(etcd 정적 파드+systemd, kubelet, containerd 런타임, 커널, cilium agent)를 골라 판정한다(NIC 는 판정 안 함). 표 키 칸 아래 버전 규칙 줄(`1.14 이상` 등, 실행 버전에 없는 키가 설정돼 있거나 일부 노드에만 없으면 경고색 — '확인 필요'에 포함), 값이 없는 이유가 버전이면 상태 **이 버전에 없음**(중립색, 집계에도 따로). 버전별 값 위치가 있으면 그 버전 위치로 현재 값을 읽고 적용한다. 적용 계획(`version_check`)은 대상 노드 버전에 없는 키를 빼고(적용 대화상자·실행 로그에 "건너뜀 — 키 …"), 일부 노드에만 없으면 주의로 보인다. 초안 평가는 버전에 없는 키를 바꾸면 권장(`rule_type=version_range`, 저장은 막지 않음). 버전을 모르면 판정하지 않는다(숨기지 않음).
     **항목 관리**(헤더 「⋯」 메뉴 ▸ 항목 관리, `CatalogDialog` — admin 편집, 나머지는 읽기 전용): 왼쪽 항목 목록(키·버전 규칙, 끈 항목은 취소선) / 오른쪽 버전 규칙·버전별 값 위치(JSON)·기본 값 위치(서비스별 필드 — etcd 플래그·환경변수, containerd 경로 목록, kubelet 경로 …)·섹션·설명·기본값·도움말·관리 대상 켜기. 「＋」로 새 버전에 생긴 키를 추가(값 형식·선택지, 반영 방식은 서비스로 정해짐). API `GET|POST /service-config/catalog/{service}`, `PUT /service-config/catalog/items/{id}`(수정·추가 admin + 감사 로그). 시드 규칙(`catalog_seed.VERSION_RULES` — cilium `tunnel`→`routing-mode`·`tunnel-protocol`(1.14/1.15), kubelet `maxParallelImagePulls`·`containerRuntimeEndpoint`(1.27) 등)은 행의 versions 가 비었을 때만 채우고, 화면에서 지운 규칙(`{}`)은 되살리지 않는다.
+  - **CONTAINERD ▸ 레지스트리 탭**(`SegTabs` 설정 / 레지스트리 / 요약, `RegistryHostsPanel`): `config_path`(보통 `/etc/containerd/certs.d`) 아래 레지스트리별 `hosts.toml`·인증서.
+    좌 `MacCard` 레지스트리 목록(`_default` 맨 위, 노드 수, 상태 칩 — 인증서 D-N·버전과 다름·노드 간 다름·편집됨·삭제 예정, 정상은 중립색) + 아래 새 레지스트리 이름 입력·추가.
+    우: 호스트 설정 폼(server · 호스트(미러) 반복 — 주소·capabilities pull/resolve/push·CA 경로·override_path·skip_verify(켜면 위험 칩) · 레지스트리 삭제 / 그룹 화면은 「상속」으로 재정의 해제) · hosts.toml 미리보기(저장될 내용 — 폼으로 고치면 원문 주석은 빠짐) ·
+    노드 현재 값(같은 hosts.toml 끼리 묶어 「같음/다름」, 다른 묶음은 버전 대비 줄 단위 차이 펼침, 레지스트리가 없는 노드·certs.d 미수집 노드) · 파일 표(종류·크기·권한·인증서 주체·만료 D-N·노드 간 일치·버전 일치, 개인 키는 「내용 가져오지 않음」).
+    편집은 설정 탭과 같은 초안·하단 저장 바(변경 N건 = 설정 값 + certs.d, 입력 오류가 있으면 저장 잠금)로 새 버전 `files` 에 담긴다(`POST …/versions` 의 `files` — 없으면 직전 버전 파일 이어받음). 노드 그룹은 레지스트리 단위로 통째 재정의.
+    수집은 「SSH 로 수집」 모달의 「certs.d 함께 수집」(디렉터리 비우면 config.toml `registry.config_path` → `/etc/containerd/certs.d`, 호스트별 레지스트리·파일·만료 임박 수). 적용 대화상자: config.toml 값이 기준과 같으면 「certs.d 파일만 쓰고 cordon·재시작 안 함」, 버전에서 지운 레지스트리는 `.pep-bak-v{n}` 로 옮김, config_path 가 적용 설정 `containerd_certs_dir` 와 다른 노드 경고. 요약 탭에 「인증서 만료 임박」 표(적용 설정 `certs_expiry_warn_days`, 기본 30일).
   - **노드 그룹**(cilium 은 클러스터 값 하나라 없음): `SegTabs` 기본(나머지 노드 수) | 그룹들(노드 수) + **+ 그룹** · 그룹 편집 · 그룹 삭제(danger 확인). `GroupDialog`: 이름·노드 패턴(glob, 쉼표)·설명, 입력하면 일치 노드 미리보기. 노드는 위쪽 그룹부터 처음 일치한 그룹 하나에만, 어느 그룹에도 없으면 기본 그룹.
   - 버전이 없으면 `MacCard` "설정 버전이 아직 없습니다" + **현재 값으로 V1 만들기**. 최신이 미적용 저장본이면 `MacCard` "저장됨 · 미적용 N건"(버전·작성자·메모) + 변경 보기(비교) + 적용….
   - 검색 · `SegTabs` 표시 범위 **전체 N · 확인 필요 N · 편집 항목 N**(명사형 + 건수, 뜻은 탭 hover 툴팁. 확인 필요 = 버전과 다름·노드 간 다름·의존 규칙 결과가 붙은 항목 — '값 없음'만인 항목은 빼고 오른쪽 집계에만) · 집계.

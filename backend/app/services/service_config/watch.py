@@ -25,6 +25,7 @@ from app.models import ClusterConfigSnapshot
 from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigChange, ServiceConfigVersion
 from app.services.service_config import current as C
+from app.services.service_config import registry_hosts as RH
 from app.services.service_config import view as V
 from app.services.service_config.catalog_seed import SERVICE_KEYS
 
@@ -115,7 +116,26 @@ def diff_snapshots(service: str, items: list[Any], component: str, prev_data: An
         for node in sorted(set(b) | set(a)):
             if C.norm(b.get(node)) != C.norm(a.get(node)):
                 out.append({"key": it.key, "node": node, "old": b.get(node), "new": a.get(node)})
+    if service == "containerd" and component.startswith("containerd_config:"):
+        node = component.split(":", 1)[1]
+        out += [{**ch, "node": node} for ch in RH.diff_registry(prev_data, new_data)]
     return out
+
+
+def carry_registry(db: Session, cluster_id: Any, component: str, data: dict[str, Any]) -> dict[str, Any]:
+    """certs.d 를 읽지 않은 저장(에이전트 config.toml 보고·certs.d 끈 수집)은 직전 스냅샷의 레지스트리 수집 결과를 이어받는다
+    — 그러지 않으면 저장 때마다 레지스트리가 사라졌다 생겼다 하는 변경으로 보인다."""
+    if "registry_hosts" in data:
+        return data
+    try:
+        last = (db.query(ClusterConfigSnapshot)
+                .filter(ClusterConfigSnapshot.cluster_id == cluster_id, ClusterConfigSnapshot.component == component)
+                .order_by(ClusterConfigSnapshot.collected_at.desc()).first())
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        return data
+    rh = (last.data or {}).get("registry_hosts") if last is not None and isinstance(last.data, dict) else None
+    return {**data, "registry_hosts": rh} if rh is not None else data
 
 
 def after_store(db: Session, cluster: Cluster, component: str, source: str, now: Optional[datetime] = None) -> list[dict[str, Any]]:
@@ -342,8 +362,9 @@ def ingest_agent_files(db: Session, cluster: Cluster, node: str, host_ip: Option
         try:
             if fid == "containerd":
                 flat = C.parse_containerd_toml(content)
-                data = {"source": "agent", "host": host, "node": node, "source_label": f"노드 에이전트 · {path or 'config.toml'}",
-                        "config_file": path, "flat": flat, "sha256": sha}
+                data = carry_registry(db, cluster.id, f"containerd_config:{host}", {
+                    "source": "agent", "host": host, "node": node, "source_label": f"노드 에이전트 · {path or 'config.toml'}",
+                    "config_file": path, "flat": flat, "sha256": sha})
                 if store_and_watch(db, cluster, f"containerd_config:{host}", "runtime", str(flat.get("version") or "") or None,
                                    data, now, "agent"):
                     out["stored"].append(fid)

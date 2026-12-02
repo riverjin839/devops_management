@@ -317,10 +317,20 @@ def _resolve_recipients(db: Session, policy: dict[str, Any], cluster_id=None) ->
 def apply_notification(db: Session, event: AlertEvent, policy: dict[str, Any]) -> str:
     """알림 생성/억제를 수행하고 결과 사유를 문자열로 반환(테스트·로그용).
 
-    반환값: created | suppressed | summarized | skipped_mode | skipped_severity | skipped_resolved
+    반환값: created | suppressed | summarized | skipped_mode | skipped_severity | skipped_resolved | skipped_maintenance
     """
     if event.status != "firing":
         return "skipped_resolved"
+
+    # 유지보수 중인 노드·클러스터 — 알람은 인박스에 그대로 남기고 알림만 보내지 않는다(판정은 services/maintenance.py).
+    try:
+        from app.services.maintenance import suppressing_window
+
+        if suppressing_window(db, event) is not None:
+            event.suppressed_count = (event.suppressed_count or 0) + 1
+            return "skipped_maintenance"
+    except Exception as e:  # noqa: BLE001
+        _log.warning("alert route: 유지보수 판정 실패 — 알림은 평소대로 (%s)", e)
 
     min_sev = SEVERITY_ORDER.get(policy.get("severity_min") or "warning", 1)
     if SEVERITY_ORDER.get(event.severity, 0) < min_sev:
