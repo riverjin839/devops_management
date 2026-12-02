@@ -291,7 +291,7 @@ def check_component_versions(db: Session, cluster: Cluster, service: str, values
                              targets: list[str]) -> dict[str, Any]:
     """적용 전 버전 확인 — 대상 노드 버전에 없는 키는 빼고(skipped), 일부 노드에만 없으면 경고(warnings),
     버전별로 쓰는 위치가 다른 키는 대상 대표 버전의 source_keys 로 고정(source_keys)."""
-    from app.services.service_config import component_version as CV
+    from app.services.service_config import version_rules as CV
 
     items = {it.key: it for it in V.load_items(db, service)}
     detected = V.detect_component_versions(db, cluster.id, service)

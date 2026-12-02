@@ -1,4 +1,4 @@
-"""서비스 구성 — 컴포넌트 실행 버전 감지와 항목 적용 버전 판정(DB 없음, 단위 테스트 대상).
+"""서비스 구성 — 항목의 컴포넌트 버전 규칙 판정(DB 없음, 단위 테스트 대상).
 
 설정 키는 컴포넌트 버전마다 다르다(cilium 1.14 의 ``tunnel`` → ``routing-mode``/``tunnel-protocol``, kubelet 1.27 에
 새로 생긴 필드 등). 항목(``service_config_items``)의 ``versions`` JSONB 가 이 차이를 담는다 — NULL 이면 모든 버전.
@@ -15,15 +15,10 @@
       ]
     }
 
-실행 버전은 **새로 수집하지 않고** 이미 있는 스냅샷의 ``version`` 컬럼·``data`` 에서 읽는다:
-
-- etcd · 컨트롤 플레인 정적 파드 : ``static_pod:{svc}:{node}`` 이미지 태그 → 없으면 버전 수집 대표 파드
-- etcd(systemd)                  : ``etcd_systemd:{host}`` 의 ``version``
-- kubelet                        : ``kubelet:{node}``(Node.status.nodeInfo.kubeletVersion)
-- containerd                     : ``kubelet:{node}`` 의 ``containerRuntime``(``containerd://1.7.13``)
-- linux                          : ``kubelet:{node}`` 의 ``kernelVersion``
-- cilium                         : ``cilium_agent`` 이미지 태그(클러스터 하나의 값)
-- nic                            : 감지하지 않음(항상 '버전 모름' → 모든 항목 적용)
+실행 버전은 ``component_versions``(서비스 구성 「버전」 탭·헤더 버전 칩과 같은 감지 — 이미 수집된 스냅샷에서 파생)의
+``build`` 결과를 ``detected_from`` 으로 노드 → 버전 맵으로 바꿔 쓴다. 서비스마다 판정에 쓰는 구성 요소는
+``RULE_COMPONENTS``(etcd = 정적 파드 + systemd, containerd = 런타임이 containerd 인 노드만, linux = 커널, cilium = agent).
+NIC 는 판정하지 않는다(항상 '버전 모름' → 모든 항목 적용).
 
 버전을 모르면 항목을 **적용 가능한 것으로** 본다 — 모르는 걸 숨기면 운영자가 값을 볼 수 없다.
 """
@@ -32,22 +27,8 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Optional
 
-# 버전 감지에 쓰는 스냅샷 — 현재 값 스냅샷(``current.SERVICE_COMPONENTS``)과 별도로 읽는다.
-VERSION_COMPONENTS: dict[str, dict[str, tuple[str, ...]]] = {
-    "etcd": {"exact": ("etcd",), "prefix": ("static_pod:etcd:", "etcd_systemd:")},
-    "kube-apiserver": {"exact": ("kube_apiserver",), "prefix": ("static_pod:kube-apiserver:",)},
-    "kube-controller-manager": {"exact": ("kube_controller_manager",), "prefix": ("static_pod:kube-controller-manager:",)},
-    "kube-scheduler": {"exact": ("kube_scheduler",), "prefix": ("static_pod:kube-scheduler:",)},
-    "kubelet": {"exact": (), "prefix": ("kubelet:",)},
-    "containerd": {"exact": (), "prefix": ("kubelet:",)},
-    "linux": {"exact": (), "prefix": ("kubelet:",)},
-    "cilium": {"exact": ("cilium_agent",), "prefix": ()},
-    "nic": {"exact": (), "prefix": ()},
-}
-
 CLUSTER_SCOPED = {"cilium"}
 _VER = re.compile(r"(\d+(?:\.\d+)*)")
-_RUNTIME = re.compile(r"^containerd://", re.I)
 
 
 def parse_version(raw: Any) -> Optional[tuple[int, ...]]:
@@ -88,59 +69,56 @@ def in_range(version: Optional[tuple[int, ...]], since: Any = None, removed_in: 
 
 # ── 감지 ────────────────────────────────────────────────────────────────────
 
-def wants_component(service: str, component: str) -> bool:
-    spec = VERSION_COMPONENTS.get(service) or {}
-    return component in spec.get("exact", ()) or any(component.startswith(p) for p in spec.get("prefix", ()))
+# 서비스 → 판정에 쓰는 ``component_versions.build`` 구성 요소 키(앞의 것이 우선 — 같은 노드면 먼저 나온 값).
+RULE_COMPONENTS: dict[str, tuple[str, ...]] = {
+    "etcd": ("etcd", "etcd-systemd"),
+    "kube-apiserver": ("kube-apiserver",),
+    "kube-controller-manager": ("kube-controller-manager",),
+    "kube-scheduler": ("kube-scheduler",),
+    "kubelet": ("kubelet",),
+    "containerd": ("containerd",),
+    "linux": ("kernel",),
+    "cilium": ("cilium-agent",),
+    "nic": (),
+}
 
 
-def _node_of(service: str, component: str, data: dict[str, Any]) -> str:
-    if component.startswith("static_pod:"):
-        return component.split(":", 2)[2]
-    if ":" in component:
-        return component.split(":", 1)[1]
-    pod = str(data.get("podName") or service)
-    return pod[len(service) + 1:] if pod.startswith(service + "-") else pod
+def detected_from(build_out: dict[str, Any], service: str) -> dict[str, Any]:
+    """``component_versions.build`` 결과 → ``{"nodes": {node: "1.30.2"}, "cluster": …, "source": …, "uniform": bool}``.
+
+    ``cluster`` 는 가장 많은 노드가 쓰는 버전(동률이면 낮은 쪽 — 보수적으로). 대표 파드 1개뿐인 값과 노드 이름이 수집
+    호스트(IP)와 달라 매칭이 안 되는 서비스(containerd 설정은 SSH 호스트로 저장된다)는 이 값을 폴백으로 쓴다."""
+    from app.services.service_config.component_versions import REPRESENTATIVE_NODE
+
+    comps = {c.get("key"): c for c in (build_out or {}).get("components") or []}
+    nodes: dict[str, str] = {}
+    counts: dict[str, int] = {}
+    source: Optional[str] = None
+    for key in RULE_COMPONENTS.get(service, ()):
+        comp = comps.get(key)
+        if not comp:
+            continue
+        for n in comp.get("nodes") or []:
+            if service == "containerd" and n.get("detail") and str(n["detail"]).lower() != "containerd":
+                continue  # containerd 가 아닌 런타임(cri-o 등)
+            v = short_version(n.get("version"))
+            if not v or n.get("node") in nodes:
+                continue
+            counts[v] = counts.get(v, 0) + 1
+            source = source or comp.get("source")
+            if n.get("node") != REPRESENTATIVE_NODE:
+                nodes[n["node"]] = v
+    cluster = sorted(counts, key=lambda v: (-counts[v], parse_version(v) or ()))[0] if counts else None
+    if service in CLUSTER_SCOPED:  # 클러스터에 값이 하나뿐인 서비스(cilium-config)는 다수 버전 하나로 판정
+        nodes = {"(클러스터)": cluster} if cluster else {}
+    return {"nodes": nodes, "cluster": cluster, "source": source, "uniform": len(counts) <= 1}
 
 
 def detect_versions(service: str, snaps: Iterable[Any]) -> dict[str, Any]:
-    """스냅샷 → ``{"nodes": {node: "1.30.2"}, "cluster": "1.30.2"|None, "source": str|None, "uniform": bool}``.
+    """스냅샷(컴포넌트별 최신) → ``detected_from`` — DB 없이 쓰는 단축(테스트용)."""
+    from app.services.service_config import component_versions as CVS
 
-    ``cluster`` 는 가장 많은 노드가 쓰는 버전(동률이면 낮은 쪽 — 보수적으로). 노드 이름이 수집 호스트(IP)와 달라
-    매칭이 안 되는 서비스(containerd 설정은 SSH 호스트로 저장된다)는 이 값을 폴백으로 쓴다."""
-    snaps = [s for s in snaps if wants_component(service, s.component)]
-    nodes: dict[str, str] = {}
-    source: Optional[str] = None
-    static = [s for s in snaps if s.component.startswith("static_pod:")]
-    if static:  # 노드별 정적 파드 수집이 있으면 대표 파드 1개는 쓰지 않는다
-        snaps = [s for s in snaps if ":" in s.component]
-    for s in snaps:
-        data = s.data or {}
-        if s.component.startswith("kubelet:"):
-            field = {"kubelet": "kubeletVersion", "containerd": "containerRuntime", "linux": "kernelVersion"}[service]
-            raw = data.get(field) or (s.version if service == "kubelet" else None)
-            if service == "containerd" and raw and not _RUNTIME.match(str(raw)):
-                continue  # containerd 가 아닌 런타임(cri-o 등)
-            label = {"kubelet": "Node kubeletVersion", "containerd": "Node containerRuntimeVersion",
-                     "linux": "Node kernelVersion"}[service]
-        elif s.component.startswith("etcd_systemd:"):
-            raw, label = s.version, "SSH · etcd --version"
-        elif s.component.startswith("static_pod:"):
-            raw, label = s.version, "정적 파드 이미지 태그"
-        else:
-            raw, label = s.version, "이미지 태그(대표 파드)"
-        v = short_version(raw)
-        if not v:
-            continue
-        node = "(클러스터)" if service in CLUSTER_SCOPED else _node_of(service, s.component, data)
-        nodes[node] = v
-        source = source or label
-    counts: dict[str, int] = {}
-    for v in nodes.values():
-        counts[v] = counts.get(v, 0) + 1
-    cluster = None
-    if counts:
-        cluster = sorted(counts, key=lambda v: (-counts[v], parse_version(v) or ()))[0]
-    return {"nodes": nodes, "cluster": cluster, "source": source, "uniform": len(counts) <= 1}
+    return detected_from(CVS.build(service, list(snaps)), service)
 
 
 def version_for(detected: dict[str, Any], node: str) -> Optional[str]:

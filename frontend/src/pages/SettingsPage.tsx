@@ -11,6 +11,7 @@ import { FeatureAccessManager } from '@/components/settings/FeatureAccessManager
 import { ClusterViewerMaskSetting } from '@/components/settings/ClusterViewerMaskSetting';
 import { ClusterEndpointAllowlistSetting } from '@/components/settings/ClusterEndpointAllowlistSetting';
 import { OidcSettingsPanel } from '@/components/settings/OidcSettingsPanel';
+import { AccountLockoutSettings } from '@/components/settings/AccountLockoutSettings';
 import { LdapSettingsPanel } from '@/components/settings/LdapSettingsPanel';
 import { JiraIntegrationPanel } from '@/components/settings/JiraIntegrationPanel';
 import { ServiceNowIntegrationPanel } from '@/components/settings/ServiceNowIntegrationPanel';
@@ -1392,12 +1393,13 @@ export function SettingsPage() {
           </MacCard>
         )}
 
-        {/* 접근 제어 탭 — 기능 접근 권한 · viewer 네트워크 정보 마스킹 · API 엔드포인트 허용 대역 */}
+        {/* 접근 제어 탭 — 기능 접근 권한 · viewer 네트워크 정보 마스킹 · API 엔드포인트 허용 대역 · 계정 잠금 정책 */}
         {activeTab === 'access' && (
           <div className="space-y-4">
             <FeatureAccessManager />
             <ClusterViewerMaskSetting />
             <ClusterEndpointAllowlistSetting />
+            <AccountLockoutSettings />
             <OidcSettingsPanel />
             <LdapSettingsPanel />
           </div>

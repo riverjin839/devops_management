@@ -1424,6 +1424,14 @@ def _run_migrations():
         _safe_add_column("users", "must_change_password", "BOOLEAN NOT NULL DEFAULT FALSE")
         _safe_add_column("users", "editor_white_bg", "BOOLEAN DEFAULT FALSE")
         _safe_add_column("users", "password_changed_at", "TIMESTAMP")
+        # 계정 잠금(5회 실패) + 메일 6자리 잠금 해제 — services/account_lockout.py
+        _safe_add_column("users", "failed_login_count", "INTEGER NOT NULL DEFAULT 0")
+        _safe_add_column("users", "locked_at", "TIMESTAMP")
+        _safe_add_column("users", "locked_ip", "VARCHAR(64)")
+        _safe_add_column("users", "unlock_code_hash", "VARCHAR(128)")
+        _safe_add_column("users", "unlock_code_expires_at", "TIMESTAMP")
+        _safe_add_column("users", "unlock_code_sent_at", "TIMESTAMP")
+        _safe_add_column("users", "unlock_code_attempts", "INTEGER NOT NULL DEFAULT 0")
         # 레거시: 'user' role 을 'viewer' 로 일회성 변환. 신규 코드는 'viewer/operator/admin' 만 사용.
         _safe_exec(
             "UPDATE users SET role='viewer' WHERE role='user'",
@@ -2785,7 +2793,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.115.0",
+    version="1.117.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3022,7 +3030,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.115.0",
+        "version": "1.117.0",
         "status": "running"
     }
 

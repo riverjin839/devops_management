@@ -72,3 +72,46 @@ class SelfPasswordChangeRequest(BaseModel):
 
 
 TokenResponse.model_rebuild()
+
+
+# ── 계정 잠금 / 잠금 해제 ────────────────────────────────────────────────────
+
+
+class UnlockCodeRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=64)
+
+
+class UnlockCodeResponse(BaseModel):
+    email_masked: str | None = None
+    expires_in_seconds: int
+    resend_after_seconds: int
+
+
+class UnlockVerifyRequest(BaseModel):
+    username: str = Field(..., min_length=1, max_length=64)
+    code: str = Field(..., min_length=1, max_length=16)
+
+
+class UnlockVerifyResponse(BaseModel):
+    unlocked: bool
+
+
+class LockoutSettingsIn(BaseModel):
+    enabled: bool | None = None
+    max_failures: int | None = None
+    same_ip_exempt: bool | None = None
+    code_ttl_minutes: int | None = None
+    resend_seconds: int | None = None
+    code_max_attempts: int | None = None
+
+
+class LockoutSettingsOut(BaseModel):
+    enabled: bool
+    max_failures: int
+    same_ip_exempt: bool
+    code_ttl_minutes: int
+    resend_seconds: int
+    code_max_attempts: int
+    bounds: dict[str, list[int]]
+    # 인증번호 메일을 보낼 채널이 있는지(개인 알림 메일 채널·켜진 메일 채널·환경변수 SMTP 중 하나)
+    mail_ready: bool

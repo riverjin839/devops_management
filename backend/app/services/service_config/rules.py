@@ -133,8 +133,8 @@ def version_results(items: Iterable[Any], detected: dict[str, Any], changed: set
                     nodes: Optional[list[str]] = None) -> list[dict[str, Any]]:
     """컴포넌트 버전 규칙(``rule_type=version_range``) — 이번에 바꾼 키가 감지한 버전에 없으면 경고(저장은 막지 않는다).
 
-    규칙은 DB 행이 아니라 항목의 ``versions``(``component_version``)에서 나온다. 적용 때는 이 키를 빼고 실행 로그에 남긴다."""
-    from app.services.service_config import component_version as CV
+    규칙은 DB 행이 아니라 항목의 ``versions``(``version_rules``)에서 나온다. 적용 때는 이 키를 빼고 실행 로그에 남긴다."""
+    from app.services.service_config import version_rules as CV
 
     out: list[dict[str, Any]] = []
     for it in items:

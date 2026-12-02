@@ -1594,14 +1594,14 @@ def test_numeric_ranges_seeded_and_in_view(db, linux_v1):
     db.commit()
 
 
-# ── 컴포넌트 버전별 설정 키(component_version) ──────────────────────────────
+# ── 컴포넌트 버전별 설정 키(version_rules) ──────────────────────────────
 
 def vsnap(component, version, data=None):
     return SimpleNamespace(component=component, version=version, data=data or {}, collected_at=datetime(2026, 11, 18))
 
 
 def test_version_parse_and_range():
-    from app.services.service_config import component_version as CV
+    from app.services.service_config import version_rules as CV
 
     assert CV.parse_version("v1.15.3") == (1, 15, 3)
     assert CV.parse_version("3.5.12-0") == (3, 5, 12)
@@ -1622,7 +1622,7 @@ def test_version_parse_and_range():
 
 
 def test_detect_versions_per_service():
-    from app.services.service_config import component_version as CV
+    from app.services.service_config import version_rules as CV
 
     nodes = [vsnap("kubelet:w1", "v1.30.2", {"kubeletVersion": "v1.30.2", "containerRuntime": "containerd://1.7.13",
                                              "kernelVersion": "5.14.0-362.el9"}),
@@ -1646,7 +1646,7 @@ def test_detect_versions_per_service():
 
 
 def test_versioned_source_keys_and_applicability():
-    from app.services.service_config import component_version as CV
+    from app.services.service_config import version_rules as CV
 
     rule = {"since": "1.14", "source_keys_by_version": [{"since": None, "removed_in": "1.14", "source_keys": {"key": "tunnel"}}]}
     item = SimpleNamespace(key="tunnel-protocol", source_keys={"key": "tunnel-protocol"}, versions=rule)
@@ -1665,7 +1665,7 @@ def test_versioned_source_keys_and_applicability():
 
 
 def test_validate_versions():
-    from app.services.service_config import component_version as CV
+    from app.services.service_config import version_rules as CV
 
     assert CV.validate_versions(None) is None and CV.validate_versions({}) is None
     assert CV.validate_versions({"since": "1.14", "replaced_by": "", "note": "n"}) == {"since": "1.14", "note": "n"}
@@ -1786,3 +1786,30 @@ def test_catalog_api_admin_edit_and_create(db, cluster):
         it = db.query(ServiceConfigItem).filter(ServiceConfigItem.id == it.id).one()
         it.versions, it.label = {"since": "1.27"}, "동시 이미지 받기 수"
         db.commit()
+
+
+def test_component_versions_from_db(db, cluster):
+    """버전 탭 — 컴포넌트별 최신 스냅샷만 쓰고(DISTINCT ON), 버전 차이·레일 요약을 낸다."""
+    from app.models import ClusterConfigSnapshot
+    from app.services.service_config import component_versions as CV
+
+    def add(component, version, data=None, minutes=0):
+        db.add(ClusterConfigSnapshot(cluster_id=cluster.id, component=component, category="kubelet", version=version,
+                                     data=data or {}, content_hash=uuid.uuid4().hex,
+                                     collected_at=datetime.utcnow() - timedelta(minutes=minutes)))
+
+    add("static_pod:kube-apiserver:cp-01", "v1.30.2")
+    add("kubelet:w1", "v1.26.0", {"kubeletVersion": "v1.26.0"}, minutes=30)  # 옛 값 — 무시
+    add("kubelet:w1", "v1.30.2", {"kubeletVersion": "v1.30.2", "containerRuntime": "containerd://1.7.13"})
+    add("kubelet:w2", "v1.26.1", {"kubeletVersion": "v1.26.1", "containerRuntime": "containerd://1.7.13"})
+    db.commit()
+
+    out = CV.service_versions(db, cluster, "kubelet")
+    nodes = {n["node"]: n["version"] for n in out["components"][0]["nodes"]}
+    assert nodes == {"w1": "v1.30.2", "w2": "v1.26.1"}
+    assert out["level"] == "critical" and out["api_reference"] == "v1.30.2"
+
+    summary = CV.all_versions(db, cluster)["services"]
+    assert summary["kubelet"]["level"] == "critical" and summary["kubelet"]["reasons"]
+    assert summary["containerd"] == {"primary": "1.7.13", "distinct": 1, "level": "ok", "reasons": []}
+    assert summary["nic"]["primary"] is None

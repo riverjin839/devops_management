@@ -312,7 +312,7 @@ ITEMS: list[dict[str, Any]] = [
 ]
 
 
-# 컴포넌트 버전별 차이 — (서비스, 키) → ``versions`` JSONB(형식은 ``component_version``). 행의 versions 가 NULL 일
+# 컴포넌트 버전별 차이 — (서비스, 키) → ``versions`` JSONB(형식은 ``version_rules``). 행의 versions 가 NULL 일
 # 때만 채운다 — 운영자가 화면에서 규칙을 지우면 빈 객체({})로 저장돼 다시 채우지 않는다.
 VERSION_RULES: dict[tuple[str, str], dict[str, Any]] = {
     ("cilium", "routing-mode"): {"since": "1.14", "note": "1.13 이하는 tunnel 키(disabled = native)."},

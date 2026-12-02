@@ -57,6 +57,35 @@ def all_service_status(
     return S.all_status(db, _cluster(db, cluster_id))
 
 
+@router.get("/clusters/{cluster_id}/component-versions")
+def all_component_versions(
+    cluster_id: UUID,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """서비스별 대표 버전·가짓수·버전 차이 수준 — 서비스 레일 사유용. 수집된 스냅샷에서 파생(노드에는 아무것도 안 한다)."""
+    from app.services.service_config import component_versions as CV
+
+    return CV.all_versions(db, _cluster(db, cluster_id))
+
+
+@router.get("/clusters/{cluster_id}/{service}/component-versions")
+def one_component_versions(
+    cluster_id: UUID,
+    service: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """한 서비스의 구성 요소 버전(노드별·출처·기록 시각) + Kubernetes 버전 차이 정책 경고 — 버전 탭용."""
+    from app.services.service_config import component_versions as CV
+
+    try:
+        V.service_meta(service)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    return CV.service_versions(db, _cluster(db, cluster_id), service)
+
+
 @router.post("/clusters/{cluster_id}/collect-static-pods")
 def collect_static_pods(
     cluster_id: UUID,

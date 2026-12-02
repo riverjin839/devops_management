@@ -303,6 +303,10 @@ def _assignee_out(u: User, *, include_account: bool) -> dict:
             "isActive": u.is_active,
             "hasLogin": bool(u.username),
             "createdAt": u.created_at.isoformat() if u.created_at else None,
+            # 계정 잠금 상태(services/account_lockout.py) — 표의 잠금 아이콘·툴팁이 쓴다.
+            "failedLoginCount": u.failed_login_count or 0,
+            "lockedAt": (u.locked_at.isoformat() + "Z") if u.locked_at else None,
+            "lockedIp": u.locked_ip,
         })
     return out
 

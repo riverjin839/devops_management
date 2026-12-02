@@ -16,7 +16,7 @@ from app.models import ClusterConfigSnapshot
 from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigGroup, ServiceConfigItem, ServiceConfigRule, ServiceConfigVersion
 from app.services.node_param_watch.rules import node_matches
-from app.services.service_config import component_version as CV
+from app.services.service_config import version_rules as CV
 from app.services.service_config import current as C
 from app.services.service_config import rules as RU
 from app.services.service_config.catalog_seed import SERVICE_KEYS, SERVICES
@@ -55,10 +55,9 @@ def load_rules(db: Session) -> list[ServiceConfigRule]:
     return db.query(ServiceConfigRule).filter(ServiceConfigRule.enabled.is_(True)).all()
 
 
-def latest_snapshots(db: Session, cluster_id, service: str,
-                     spec: Optional[dict[str, tuple[str, ...]]] = None) -> list[ClusterConfigSnapshot]:
-    """서비스에 필요한 컴포넌트별 최신 스냅샷 1개씩(Postgres DISTINCT ON). ``spec`` 기본은 현재 값 컴포넌트."""
-    spec = spec or C.SERVICE_COMPONENTS[service]
+def latest_snapshots(db: Session, cluster_id, service: str) -> list[ClusterConfigSnapshot]:
+    """서비스에 필요한 컴포넌트별 최신 스냅샷 1개씩(Postgres DISTINCT ON)."""
+    spec = C.SERVICE_COMPONENTS[service]
     conds = [ClusterConfigSnapshot.component == c for c in spec["exact"]]
     conds += [ClusterConfigSnapshot.component.like(f"{p}%") for p in spec["prefix"]]
     if not conds:
@@ -73,11 +72,15 @@ def latest_snapshots(db: Session, cluster_id, service: str,
 
 
 def detect_component_versions(db: Session, cluster_id, service: str) -> dict[str, Any]:
-    """컴포넌트 실행 버전(노드별·클러스터 대표) — 이미 수집된 스냅샷만 읽는다(``component_version``)."""
-    spec = CV.VERSION_COMPONENTS.get(service) or {}
-    if not (spec.get("exact") or spec.get("prefix")):
+    """컴포넌트 실행 버전(노드별·클러스터 대표) — 「버전」 탭과 같은 감지(``component_versions``, 실패는 빈 값 — fail-safe)를
+    버전 규칙 판정용 노드 → 버전 맵으로(``version_rules.detected_from``)."""
+    from types import SimpleNamespace
+
+    from app.services.service_config import component_versions as CVS
+
+    if not CV.RULE_COMPONENTS.get(service):
         return {"nodes": {}, "cluster": None, "source": None, "uniform": True}
-    return CV.detect_versions(service, latest_snapshots(db, cluster_id, service, spec))
+    return CV.detected_from(CVS.service_versions(db, SimpleNamespace(id=cluster_id), service), service)
 
 
 def current_for(db: Session, cluster_id, service: str, items: list[ServiceConfigItem]) -> tuple[dict[str, Any], dict[str, Any]]:

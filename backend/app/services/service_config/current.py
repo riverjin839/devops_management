@@ -33,7 +33,7 @@ class SnapLike(Protocol):
 class ItemLike(Protocol):
     key: str
     source_keys: Any
-    # ``versions``(버전별 source_keys, ``component_version``)는 선택 속성 — 없으면 source_keys 그대로 읽는다.
+    # ``versions``(버전별 source_keys, ``version_rules``)는 선택 속성 — 없으면 source_keys 그대로 읽는다.
 
 
 # 서비스별로 읽어야 할 스냅샷 컴포넌트 — 정확히 같은 이름(exact) 또는 접두어(prefix).
@@ -215,8 +215,8 @@ def _src(component: str, node: str, source: str, snap: SnapLike) -> dict[str, An
 
 def current_values(service: str, snaps: Iterable[SnapLike], items: Iterable[ItemLike],
                    detected: Optional[dict[str, Any]] = None) -> dict[str, Any]:
-    """``detected``(``component_version.detect_versions``)를 주면 노드 버전에 맞는 ``source_keys`` 로 읽는다."""
-    from app.services.service_config import component_version as CV
+    """``detected``(``version_rules.detected_from``)를 주면 노드 버전에 맞는 ``source_keys`` 로 읽는다."""
+    from app.services.service_config import version_rules as CV
 
     items = list(items)
 
