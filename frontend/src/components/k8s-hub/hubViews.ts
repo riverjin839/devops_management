@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   LayoutGrid, Boxes, Gauge, TrendingUp, Activity, Bell, ScrollText, Zap, ClipboardCheck,
-  KeyRound, Tags, Dog, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary,
+  KeyRound, Tags, Dog, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server,
 } from 'lucide-react';
 import { ClusterDetailPage } from '@/pages/ClusterDetailPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
@@ -25,6 +25,7 @@ import { CiliumDatapathPage } from '@/pages/CiliumDatapathPage';
 import { PacketFlowPage } from '@/pages/PacketFlowPage';
 import { K9sPage } from '@/pages/K9sPage';
 import { NodeSshPage } from '@/pages/NodeSshPage';
+import { NodesPage } from '@/pages/NodesPage';
 
 /** 허브 카테고리 탭(1행). 순서가 곧 탭 순서다. */
 export type HubCategory = 'overview' | 'resources' | 'allocation' | 'observe' | 'logs' | 'checks' | 'diagnose' | 'config' | 'console';
@@ -75,6 +76,8 @@ export interface HubView {
  */
 export const HUB_VIEWS: readonly HubView[] = [
   { id: 'overview', category: 'overview', label: '클러스터 상세', icon: LayoutGrid, navKey: '/clusters', component: ClusterDetailPage },
+  // 노드 — K8S 상태·알람·에이전트·DC 위치·유지보수를 노드 단위로 모은 화면(2026-12-02, KM 패턴 유지보수 모드).
+  { id: 'nodes', category: 'resources', label: '노드', icon: Server, navKey: '/nodes', component: NodesPage },
   { id: 'manage', category: 'resources', label: 'K8s 상세 관리', icon: Boxes, navKey: '/k8s-manage', component: K8sManagePage },
   { id: 'allocation', category: 'allocation', label: 'K8s 자원 관리', icon: Gauge, navKey: '/k8s-allocation', component: K8sAllocationPage },
   { id: 'trends', category: 'observe', label: '클러스터 추이', icon: TrendingUp, navKey: '/cluster-trends', component: ClusterTrendsPage },
