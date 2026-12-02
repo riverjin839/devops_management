@@ -10,6 +10,9 @@
 
 1.120.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **서비스 구성 ▸ CONTAINERD 적용 — 실패 시 certs.d 도 되돌림**: certs.d(hosts.toml·인증서)를 먼저 쓴 뒤 config.toml 편집·재시작·확인이 실패하면 config.toml 만 백업으로 복원되고 새 hosts.toml·인증서는 노드에 남던 문제를 고쳤다. 자동 복원이 켜져 있으면 이번에 기록한 파일은 백업으로(새로 만든 파일은 지움), 옮긴 레지스트리는 제자리로 되돌리고 노드 결과에 「certs.d 백업으로 복원함」을 남긴다. Backend: `apply_nodes._restore_certs_d`.
+
 ## [1.120.2] - 2026-12-02
 
 ### Fixed
