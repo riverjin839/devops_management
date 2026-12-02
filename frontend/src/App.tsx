@@ -279,9 +279,9 @@ function AppShell() {
               <Route path="/daily-check/review/:clusterId" element={<RedirectToHub view="review" />} />
               <Route path="/daily-check/review" element={<RedirectToHub view="review" />} />
               <Route path="/daily-check/settings" element={<RequireAdmin><DeepCheckSettingsPage /></RequireAdmin>} />
-              {/* 클러스터 상세 — 종합 상태(원인) + 점검 카탈로그. 매트릭스 클러스터명 클릭이 여기로 → 허브 overview 뷰. */}
-              <Route path="/clusters/:clusterId" element={<RedirectToHub view="overview" />} />
-              <Route path="/clusters" element={<RedirectToHub view="overview" />} />
+              {/* 옛 클러스터 상세 — 허브 개요 탭은 2026-12-02 에 지웠다. 옛 링크는 허브 기본 뷰(리소스 ▸ 노드)로. */}
+              <Route path="/clusters/:clusterId" element={<RedirectToHub view="nodes" />} />
+              <Route path="/clusters" element={<RedirectToHub view="nodes" />} />
               {/* 항목 상세(R-4 6차 라운드 4단계) — 정의·테스트·적용·실행방식·로그·히스토리.
                   매트릭스 항목명 클릭이 여기로. /daily-check/settings 는 전 항목 검색/일괄 관리용으로 별도 유지. */}
               <Route path="/checks/:itemId" element={<CheckItemDetailPage />} />

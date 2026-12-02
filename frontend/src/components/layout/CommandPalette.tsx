@@ -110,7 +110,7 @@ export function CommandPalette() {
         c.status === 'critical' || c.status === 'warning' || c.status === 'healthy' ? c.status : 'unknown'
       }`),
       section: 'cluster' as const,
-      to: `/k8s/${c.id}/overview`,
+      to: `/k8s/${c.id}`,
       Icon: Server,
     }))
   ), [clusters, t]);

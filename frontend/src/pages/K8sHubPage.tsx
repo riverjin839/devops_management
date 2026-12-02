@@ -59,7 +59,7 @@ export function K8sHubPage() {
   if (clusterId && !view && RETIRED_HUB_VIEWS[viewId]) {
     return <Navigate to={`/k8s/${clusterId}/${RETIRED_HUB_VIEWS[viewId]}${location.search}`} replace />;
   }
-  // 모르는 뷰 → 개요로.
+  // 모르는 뷰 → 기본 뷰(노드)로.
   if (clusterId && !view) {
     return <Navigate to={`/k8s/${clusterId}/${DEFAULT_HUB_VIEW}`} replace />;
   }
