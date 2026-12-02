@@ -61,9 +61,11 @@ interface Props {
   stopping: boolean;
   onStop: () => void;
   onClose: () => void;
+  /** 실행 로그를 상위의 통합 로그 패널이 보일 때 — 이 패널은 제어 카드와 노드별 결과만 그린다. */
+  hideLog?: boolean;
 }
 
-export function ApplyRunPanel({ title, runLog, showLog, onShowLogChange, run, streaming, canStop, stopHint, stopping, onStop, onClose }: Props) {
+export function ApplyRunPanel({ title, runLog, showLog, onShowLogChange, hideLog, run, streaming, canStop, stopHint, stopping, onStop, onClose }: Props) {
   const st = run ? RUN_STATUS[run.status] : null;
   const total = run?.targets.length ?? 0;
   const finished = run?.nodeResults.length ?? 0;
@@ -97,9 +99,11 @@ export function ApplyRunPanel({ title, runLog, showLog, onShowLogChange, run, st
         </div>
       </MacCard>
       <div className="flex-[999_1_560px] min-w-0 flex flex-col gap-3">
-        <div className="min-h-[260px] flex flex-col">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={onShowLogChange} fill idleHint="적용을 시작하면 접속·백업·기록·확인 과정이 여기에 실시간으로 쌓입니다." />
-        </div>
+        {!hideLog && (
+          <div className="min-h-[260px] flex flex-col">
+            <RunLogPanel run={runLog} show={showLog} onShowChange={onShowLogChange} fill idleHint="적용을 시작하면 접속·백업·기록·확인 과정이 여기에 실시간으로 쌓입니다." />
+          </div>
+        )}
         {run && (
           <MacCard title="노드별 결과" titleExtra={<span className="text-xs text-muted-foreground">{finished}/{total}</span>} bodyPadding="p-0">
             <NodeResultsTable run={run} />

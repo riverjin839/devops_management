@@ -3,7 +3,7 @@
 // 버전 비교·되돌리기, 노드 그룹 재정의. 저장은 노드에 아무것도 하지 않고, 별도의 적용(LINUX·CILIUM·ETCD·CONTAINERD)이 실제로 반영한다.
 // '현재 값 수집' 은 노드 설정을 읽기만 하며 실시간 실행 로그를 남긴다.
 import { useEffect, useMemo, useState } from 'react';
-import { Database, GitCompare, Layers, ListTree, Pencil, Play, Plus, Search, Settings2, Trash2 } from 'lucide-react';
+import { Database, GitCompare, Layers, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
@@ -22,7 +22,7 @@ import {
 } from '@/hooks/useServiceConfig';
 import { useNicWatchSummary } from '@/hooks/useNicWatch';
 import {
-  ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs,
+  ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, SegTabs,
   SelectClusterEmptyState, useToast,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -30,7 +30,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import {
   ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, CatalogDialog, ComponentVersionsView, DriftBanner, hasVersionIssue, GroupDialog, NicStatusView, SaveVersionDialog, ServiceConfigRail,
-  ServiceSummary, VersionChip,
+  ServiceSummary, VersionChip, CollectMenu, MoreMenu, ExecLogPanel, type ExecLogTab,
   ServiceConfigSections, VersionCompareDialog, type ApplyRequest, type DraftChange,
 } from '@/components/service-config';
 import { afterModalClose } from '@/components/service-config/afterModalClose';
@@ -232,13 +232,16 @@ export function ServiceConfigPage() {
 
   // ── K8S API 수집(etcd 정적 파드 플래그·cilium-config) — 실시간 실행 로그 + 로그 보기 토글(CLAUDE.md 실행 버튼 규칙).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('service-config-collect');
+  // 수집·적용 로그는 한 패널·한 토글(`service-config-run`)로 보인다 — 새 실행이 시작되면 해당 탭으로 옮긴다.
+  const [showLog, setShowLog] = useLogPref('service-config-run');
+  const [logTab, setLogTab] = useState<ExecLogTab>('collect');
   const collectApi = useAbortableMutation({
     mutationFn: (_: void, signal) => versionsApi.collect(clusterId, signal),
     onSuccess: () => { void invalidate(); },
     onError: (e: unknown) => toast.error('수집 실패', formatApiError(e)),
   });
   const runApiCollect = () => {
+    setLogTab('collect');
     void runLogged(runLog, {
       title: 'K8S API 로 현재 값 수집',
       first: `${clusterName || clusterId} — kubeconfig 로 정적 파드 플래그(etcd 등)·cilium-config 수집 요청`,
@@ -252,9 +255,8 @@ export function ServiceConfigPage() {
       },
     });
   };
-  // ── 적용 — SSE 실시간 실행 로그(로그 보기 토글 `service-config-apply`), 진행·노드 결과는 실행 이력 행을 다시 읽는다.
+  // ── 적용 — SSE 실시간 실행 로그(통합 로그 패널 `service-config-run`), 진행·노드 결과는 실행 이력 행을 다시 읽는다.
   const applyLog = useRunLog();
-  const [showApplyLog, setShowApplyLog] = useLogPref('service-config-apply');
   const startApply = async (req: ApplyRequest) => {
     setApplyOpen(false);
     setApplyResult(null);
@@ -262,6 +264,7 @@ export function ServiceConfigPage() {
     setApplyStreaming(true);
     const label = `${meta?.label ?? service} · ${view?.group.name ?? '기본'} V${req.version_no}`;
     setApplyTitle(label);
+    setLogTab('apply');
     applyLog.clear();
     const run = applyLog.begin(`적용 — ${label}`, `${clusterName || clusterId} — ${label} 적용 요청 (${req.target_mode === 'nodes' ? `고른 노드 ${req.nodes.length}개` : '범위 전체'})`);
     let failed: string | null = null;
@@ -297,6 +300,7 @@ export function ServiceConfigPage() {
     onError: (e: unknown) => toast.error('수집 실패', formatApiError(e)),
   });
   const runStaticCollect = () => {
+    setLogTab('collect');
     void runLogged(runLog, {
       title: 'K8S API 로 정적 파드 현재 값 수집',
       first: `${clusterName || clusterId} — kube-system 컨트롤 플레인 파드(etcd·kube-apiserver·kube-controller-manager·kube-scheduler) 플래그를 노드별로 읽기`,
@@ -435,7 +439,7 @@ export function ServiceConfigPage() {
             className="mb-3"
           />
           {clustersLoading || servicesQ.isLoading ? <LoadingState /> : !clusterId ? <SelectClusterEmptyState /> : (
-            <div className="flex gap-0 border border-border rounded-md bg-card min-h-[480px]">
+            <MacCard bodyPadding="p-0" className="flex gap-0 min-h-[480px]">
               <ServiceConfigRail services={services} selected={service} levels={railLevels}
                 onSelect={(key) => guard(() => { setParams({ service: key, version: '', group: '' }); setQuery(''); })} />
               <main className="flex-1 min-w-0 p-4 pb-0 space-y-3 flex flex-col">
@@ -469,7 +473,7 @@ export function ServiceConfigPage() {
                       </Button>
                     )}
                     {view?.version && (
-                      <Button size="sm" variant="outline"
+                      <Button size="sm"
                         disabled={!canOperate || !APPLY_SUPPORTED.has(service) || applyStreaming || dirty}
                         onClick={() => setApplyOpen(true)}
                         title={!APPLY_SUPPORTED.has(service) ? notSupported(meta?.label ?? service)
@@ -478,22 +482,14 @@ export function ServiceConfigPage() {
                         <Play /> 적용…
                       </Button>
                     )}
-                    <Button size="sm" variant="outline" onClick={() => setSettingsOpen(true)} title={`${meta?.label ?? service} 적용 설정(경로·리소스 이름·확인 명령)`} aria-label="적용 설정"><Settings2 /> 적용 설정</Button>
-                    <Button size="sm" variant="outline" onClick={() => setCatalogOpen(true)}
-                      title={`${meta?.label ?? service} 관리 항목 — 컴포넌트 버전별 키·값 위치(관리자만 수정)`} aria-label="항목 관리"><ListTree /> 항목 관리</Button>
-                    {(meta?.collectKinds ?? []).map((k) => (
-                      <Button key={k} size="sm" variant="outline" disabled={!canOperate || (k === 'versions' && collectApi.isPending) || (k === 'static-pods' && staticCollect.isPending)}
-                        onClick={() => onCollect(k)} title={withHint(`현재 값 수집 — ${COLLECT_LABEL[k]} (노드 설정은 바꾸지 않는다)`)}
-                        aria-label={ariaWithHint(`현재 값 ${COLLECT_LABEL[k]}`)}>
-                        {(k === 'versions' && collectApi.isPending) || (k === 'static-pods' && staticCollect.isPending) ? '수집 중…' : COLLECT_LABEL[k]}
-                      </Button>
-                    ))}
+                    <CollectMenu kinds={meta?.collectKinds ?? []} labels={COLLECT_LABEL}
+                      isPending={(k) => (k === 'versions' && collectApi.isPending) || (k === 'static-pods' && staticCollect.isPending)}
+                      canOperate={canOperate} withHint={withHint} ariaWithHint={ariaWithHint} onCollect={onCollect} />
+                    <MoreMenu serviceLabel={meta?.label ?? service} onSettings={() => setSettingsOpen(true)} onCatalog={() => setCatalogOpen(true)} />
                   </div>
                 </div>
 
-                {runLog.lines.length > 0 && (
-                  <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-                )}
+                <ExecLogPanel collect={runLog} apply={applyLog} tab={logTab} onTabChange={setLogTab} show={showLog} onShowChange={setShowLog} />
 
                 {tab === 'state' && service === 'nic' ? (
                   <NicStatusView clusterId={clusterId} isAdmin={isAdmin} embedded />
@@ -521,7 +517,7 @@ export function ServiceConfigPage() {
                 ) : view ? (
                   <>
                     {(applyStreaming || applyRunId || applyResult) && (
-                      <ApplyRunPanel title={applyTitle} runLog={applyLog} showLog={showApplyLog} onShowLogChange={setShowApplyLog}
+                      <ApplyRunPanel hideLog title={applyTitle} runLog={applyLog} showLog={showLog} onShowLogChange={setShowLog}
                         run={applyRun} streaming={applyStreaming} canStop={canOperate} stopHint={withHint('중지')}
                         stopping={stopMut.isPending}
                         onStop={() => { if (applyRunId) stopMut.mutate(applyRunId, { onError: (e) => toast.error('중지 요청 실패', formatApiError(e)) }); }}
@@ -623,7 +619,10 @@ export function ServiceConfigPage() {
                         ] as const} />
                       {counts && (
                         <span className="text-xs text-muted-foreground">
-                          항목 {counts.items} · 노드 간 다름 {counts.mixed} · 버전과 다름 {counts.differs} · 값 없음 {counts.unknown}
+                          항목 {counts.items}
+                          {' · '}<span className={counts.mixed ? 'font-semibold text-status-warning' : undefined}>노드 간 다름 {counts.mixed}</span>
+                          {' · '}<span className={counts.differs ? 'font-semibold text-status-warning' : undefined}>버전과 다름 {counts.differs}</span>
+                          {' · '}값 없음 {counts.unknown}
                           {counts.notApplicable ? ` · 이 버전에 없음 ${counts.notApplicable}` : ''}
                         </span>
                       )}
@@ -672,7 +671,7 @@ export function ServiceConfigPage() {
                   </>
                 ) : null}
               </main>
-            </div>
+            </MacCard>
           )}
         </div>
       </PageShell>
@@ -752,7 +751,7 @@ export function ServiceConfigPage() {
           groupId={applyTarget ? applyTarget.groupId : groupId} versionNo={applyTarget?.versionNo ?? view.version?.versionNo ?? null}
           initialNodes={applyTarget?.nodes ?? null}
           driftRows={applyTarget ? (status?.drift.rows ?? []).filter((r) => (r.groupId ?? null) === applyTarget.groupId) : null}
-          showLog={showApplyLog} onShowLogChange={setShowApplyLog}
+          showLog={showLog} onShowLogChange={setShowLog}
           onClose={() => { setApplyOpen(false); setApplyTarget(null); }} onStart={(req) => { setApplyTarget(null); void startApply(req); }} />
       )}
       <ApplyHistoryDialog open={historyOpen} clusterId={clusterId} service={service} serviceLabel={meta?.label ?? service}

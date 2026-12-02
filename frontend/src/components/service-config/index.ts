@@ -17,3 +17,5 @@ export { NicSettingsDialog } from './NicSettingsDialog';
 export { CatalogDialog } from './CatalogDialog';
 export { hasVersionIssue } from './versionIssue';
 export { ComponentVersionsView, VersionChip } from './ComponentVersionsView';
+export { CollectMenu, MoreMenu } from './ServiceHeaderMenus';
+export { ExecLogPanel, type ExecLogTab } from './ExecLogPanel';
