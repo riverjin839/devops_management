@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.120.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.120.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.120.4] - 2026-12-02
 
 ### Fixed
 - **kubeconfig 는 정상인데 `kubectl get nodes` 만 401(`memcache.go:265`)로 실패하던 문제**: kubectl 이 `--server <API Endpoint>` 로 kubeconfig 의 server 를 덮어써, API Endpoint 를 나중에 다른 주소로 고친 클러스터는 이 클러스터의 토큰을 다른 apiserver 에 보내 인증 거부됐다(같은 kubeconfig 로 새로 등록하면 둘이 다시 일치해 정상). Backend: 연결 검증·cilium-config 조회·심층 점검 kubectl 이 kubeconfig server 로 접속하고, 연결 검증은 API Endpoint ≠ kubeconfig server 를 사유로 알리며 kubectl 오류를 klog 접두사 없이 끝까지(인증 거부 표시) 보여준다. kubeconfig server 가 허용 대역 밖이면 kubectl 단계도 건너뛴다.
