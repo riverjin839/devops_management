@@ -1555,6 +1555,7 @@ def _run_migrations():
     if "service_config_items" in inspector.get_table_names():
         _safe_add_column("service_config_items", "min_value", "VARCHAR(64)")
         _safe_add_column("service_config_items", "max_value", "VARCHAR(64)")
+        _safe_add_column("service_config_items", "versions", "JSONB")
     if "service_config_changes" in inspector.get_table_names():
         _safe_create_index("ix_service_config_changes_lookup", "service_config_changes",
                            "(cluster_id, service, detected_at DESC)")
@@ -2793,7 +2794,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.117.0",
+    version="1.118.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3030,7 +3031,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.117.0",
+        "version": "1.118.0",
         "status": "running"
     }
 

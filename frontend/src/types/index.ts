@@ -6792,7 +6792,64 @@ export interface ContainerdConfigCollectResponse {
 export type ServiceConfigCollectKind = 'versions' | 'etcd-systemd' | 'containerd-config' | 'kernel-params' | 'static-pods' | 'kubelet-config' | 'nic';
 export type ServiceConfigRestartScope = 'immediate' | 'restart_member' | 'restart_service' | 'rolling_restart_ds' | 'reboot'
   | 'restart_static_pod' | 'restart_kubelet' | 'nic_queue_reset';
-export type ServiceConfigItemStatus = 'same' | 'differs' | 'mixed' | 'unknown';
+/** not_applicable = 값이 없는 이유가 미수집이 아니라 감지한 컴포넌트 버전에 없는 키. */
+export type ServiceConfigItemStatus = 'same' | 'differs' | 'mixed' | 'unknown' | 'not_applicable';
+
+/** 항목의 컴포넌트 버전 규칙(`service_config_items.versions`) — 비면 모든 버전. 경계는 since ≤ 버전 < removedIn. */
+export interface ServiceConfigVersionRule {
+  since?: string | null;
+  removedIn?: string | null;
+  replacedBy?: string | null;
+  note?: string | null;
+  /** 버전 구간별로 값을 읽고 쓰는 위치가 다를 때 — 처음 일치한 구간. */
+  sourceKeysByVersion?: { since?: string | null; removedIn?: string | null; sourceKeys: Record<string, unknown> }[];
+}
+/** 선택 범위 노드 버전 기준 판정 — yes · no(감지한 노드 전부 없음) · partial · unknown(버전 모름). */
+export interface ServiceConfigApplicability {
+  state: 'yes' | 'no' | 'partial' | 'unknown';
+  notApplicableNodes: string[];
+}
+/** 관리자 항목 편집용 카탈로그 행. */
+export interface ServiceConfigCatalogItem {
+  id: string;
+  service: string;
+  section: string;
+  key: string;
+  label: string | null;
+  help: string | null;
+  valueType: string;
+  unit: string | null;
+  options: string[] | null;
+  defaultValue: string | null;
+  minValue: string | null;
+  maxValue: string | null;
+  restartScope: string;
+  sourceKeys: Record<string, unknown> | null;
+  versions: ServiceConfigVersionRule | null;
+  versionRule: string | null;
+  sortOrder: number;
+  enabled: boolean;
+}
+export interface ServiceConfigCatalogUpdate {
+  section?: string;
+  label?: string | null;
+  help?: string | null;
+  defaultValue?: string | null;
+  sourceKeys?: Record<string, unknown>;
+  versions?: ServiceConfigVersionRule | null;
+  enabled?: boolean;
+}
+export interface ServiceConfigCatalogCreate {
+  key: string;
+  section?: string | null;
+  label?: string | null;
+  help?: string | null;
+  valueType: string;
+  options?: string[] | null;
+  defaultValue?: string | null;
+  sourceKeys?: Record<string, unknown> | null;
+  versions?: ServiceConfigVersionRule | null;
+}
 
 export interface ServiceConfigServiceDef {
   key: string;
@@ -6847,6 +6904,10 @@ export interface ServiceConfigRow {
   inherited: boolean;
   current: ServiceConfigCurrent;
   status: ServiceConfigItemStatus;
+  versions?: ServiceConfigVersionRule | null;
+  /** 버전 규칙 한 줄(`1.14 이상 · 대체: x`). */
+  versionRule?: string | null;
+  applicability?: ServiceConfigApplicability;
 }
 export interface ServiceConfigGroupInfo {
   id: string;
@@ -6876,7 +6937,9 @@ export interface ServiceConfigView {
   version: ServiceConfigVersionInfo | null;
   sources: { component: string; node: string; source: string; collectedAt: string | null }[];
   nodes: string[];
-  counts: { items: number; same: number; differs: number; mixed: number; unknown: number };
+  counts: { items: number; same: number; differs: number; mixed: number; unknown: number; notApplicable?: number };
+  /** 이미 수집된 스냅샷에서 감지한 컴포넌트 실행 버전(cluster = 다수 버전). */
+  componentVersion?: { cluster: string | null; source: string | null; uniform: boolean; nodes: Record<string, string> };
   sections: { name: string; items: ServiceConfigRow[] }[];
   /** CONTAINERD 만 — certs.d 레지스트리 호스트 설정. */
   registry?: RegistryHostsView | null;
@@ -7022,6 +7085,21 @@ export interface ServiceConfigApplyPlan {
   removedNs?: string[];
   restartNeeded?: boolean;
   warnings?: string[];
+  /** 대상 노드 버전 확인 — 버전에 없는 키는 skipped 로 빠지고, 일부 노드에만 없으면 warnings. */
+  versionCheck?: ServiceConfigVersionCheck;
+}
+export interface ServiceConfigVersionCheckEntry {
+  key: string;
+  rule: string | null;
+  replacedBy: string | null;
+  nodes: string[];
+}
+export interface ServiceConfigVersionCheck {
+  detected: string | null;
+  uniform: boolean;
+  source: string | null;
+  skipped: ServiceConfigVersionCheckEntry[];
+  warnings: ServiceConfigVersionCheckEntry[];
 }
 export interface ServiceConfigApplyNodeResult {
   node: string;

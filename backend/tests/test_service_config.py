@@ -1867,6 +1867,199 @@ async def test_apply_containerd_certs_d_only_writes_files_without_restart(db, cl
     finally:
         A.set_settings(db, {"containerd_certs_dir": prev})
         db.query(ServiceConfigApplyRun).filter(ServiceConfigApplyRun.cluster_id == cluster.id).delete(synchronize_session=False)
+
+
+# ── 컴포넌트 버전별 설정 키(version_rules) ──────────────────────────────
+
+def vsnap(component, version, data=None):
+    return SimpleNamespace(component=component, version=version, data=data or {}, collected_at=datetime(2026, 11, 18))
+
+
+def test_version_parse_and_range():
+    from app.services.service_config import version_rules as CV
+
+    assert CV.parse_version("v1.15.3") == (1, 15, 3)
+    assert CV.parse_version("3.5.12-0") == (3, 5, 12)
+    assert CV.parse_version("containerd://1.7.13") == (1, 7, 13)
+    assert CV.parse_version("5.14.0-362.el9.x86_64") == (5, 14, 0)
+    assert CV.parse_version("latest") is None
+    v = CV.parse_version
+    assert CV.in_range(v("1.14.2"), since="1.14") is True
+    assert CV.in_range(v("1.13.9"), since="1.14") is False
+    assert CV.in_range(v("1.15.0"), removed_in="1.15") is False
+    assert CV.in_range(v("1.14.9"), removed_in="1.15") is True
+    assert CV.in_range(None, since="1.14") is None
+    # 규칙이 없거나 버전을 모르면 숨기지 않는다
+    assert CV.item_applicable(None, "1.0") is True
+    assert CV.item_applicable({"note": "x"}, "1.0") is True
+    assert CV.item_applicable({"since": "1.27"}, None) is None
+    assert CV.describe({"removed_in": "1.15", "replaced_by": "routing-mode"}) == "1.15 에서 제거 · 대체: routing-mode"
+
+
+def test_detect_versions_per_service():
+    from app.services.service_config import version_rules as CV
+
+    nodes = [vsnap("kubelet:w1", "v1.30.2", {"kubeletVersion": "v1.30.2", "containerRuntime": "containerd://1.7.13",
+                                             "kernelVersion": "5.14.0-362.el9"}),
+             vsnap("kubelet:w2", "v1.29.6", {"kubeletVersion": "v1.29.6", "containerRuntime": "containerd://2.0.1",
+                                             "kernelVersion": "5.14.0-362.el9"}),
+             vsnap("kubelet:w3", "v1.30.2", {"kubeletVersion": "v1.30.2", "containerRuntime": "cri-o://1.30.0"})]
+    kl = CV.detect_versions("kubelet", nodes)
+    assert kl["nodes"] == {"w1": "1.30.2", "w2": "1.29.6", "w3": "1.30.2"} and kl["cluster"] == "1.30.2" and not kl["uniform"]
+    ctd = CV.detect_versions("containerd", nodes)
+    assert ctd["nodes"] == {"w1": "1.7.13", "w2": "2.0.1"}  # cri-o 노드는 빼고
+    assert ctd["cluster"] == "1.7.13"  # 동률이면 낮은 쪽(보수적으로)
+    assert CV.version_for(ctd, "10.0.0.9") == "1.7.13"  # SSH 호스트(IP)로 저장된 노드는 대표 버전
+    assert CV.detect_versions("linux", nodes)["cluster"] == "5.14.0"
+    cil = CV.detect_versions("cilium", [vsnap("cilium_agent", "v1.15.3"), vsnap("cilium_config", None)])
+    assert cil["nodes"] == {"(클러스터)": "1.15.3"}
+    # 노드별 정적 파드가 있으면 대표 파드 1개는 쓰지 않는다
+    api = CV.detect_versions("kube-apiserver", [vsnap("kube_apiserver", "v1.28.0", {"podName": "kube-apiserver-cp1"}),
+                                                vsnap("static_pod:kube-apiserver:cp1", "v1.30.2")])
+    assert api["nodes"] == {"cp1": "1.30.2"}
+    assert CV.detect_versions("nic", nodes)["cluster"] is None
+
+
+def test_versioned_source_keys_and_applicability():
+    from app.services.service_config import version_rules as CV
+
+    rule = {"since": "1.14", "source_keys_by_version": [{"since": None, "removed_in": "1.14", "source_keys": {"key": "tunnel"}}]}
+    item = SimpleNamespace(key="tunnel-protocol", source_keys={"key": "tunnel-protocol"}, versions=rule)
+    old = {"nodes": {"(클러스터)": "1.13.4"}, "cluster": "1.13.4"}
+    new = {"nodes": {"(클러스터)": "1.15.3"}, "cluster": "1.15.3"}
+    cm = [snap("cilium_config", {"data": {"tunnel": "geneve", "tunnel-protocol": "vxlan"}})]
+    assert C.current_values("cilium", cm, [item], old)["values"]["tunnel-protocol"] == {"(클러스터)": "geneve"}
+    assert C.current_values("cilium", cm, [item], new)["values"]["tunnel-protocol"] == {"(클러스터)": "vxlan"}
+    assert C.current_values("cilium", cm, [item])["values"]["tunnel-protocol"] == {"(클러스터)": "vxlan"}  # 감지 없음 = 기본
+
+    det = {"nodes": {"w1": "1.26.5", "w2": "1.27.1"}, "cluster": "1.26.5"}
+    assert CV.scope_applicability({"since": "1.27"}, det, ["w1", "w2"]) == {"state": "partial", "not_applicable_nodes": ["w1"]}
+    assert CV.scope_applicability({"since": "1.27"}, det, ["w1"])["state"] == "no"
+    assert CV.scope_applicability({"since": "1.27"}, {"nodes": {}, "cluster": None}, ["w1"])["state"] == "unknown"
+    assert CV.scope_applicability(None, det, ["w1"])["state"] == "yes"
+
+
+def test_validate_versions():
+    from app.services.service_config import version_rules as CV
+
+    assert CV.validate_versions(None) is None and CV.validate_versions({}) is None
+    assert CV.validate_versions({"since": "1.14", "replaced_by": "", "note": "n"}) == {"since": "1.14", "note": "n"}
+    for bad in ({"since": "x"}, {"since": "1.15", "removed_in": "1.14"}, {"foo": 1},
+                {"source_keys_by_version": [{"since": "1.0"}]}, "1.14"):
+        with pytest.raises(ValueError):
+            CV.validate_versions(bad)
+
+
+def _vsnap_db(db, cluster, component, version, data):
+    from app.models import ClusterConfigSnapshot
+
+    db.add(ClusterConfigSnapshot(cluster_id=cluster.id, component=component, category="cni", version=version, data=data,
+                                 content_hash=uuid.uuid4().hex, collected_at=datetime.utcnow()))
+    db.commit()
+
+
+def test_view_marks_keys_missing_in_running_version(db, cluster):
+    from app.services.service_config import view as V
+
+    _vsnap_db(db, cluster, "cilium_config", None, {"data": {"tunnel": "vxlan", "ipam": "cluster-pool"}})
+    _vsnap_db(db, cluster, "cilium_agent", "v1.13.4", {"image": "quay.io/cilium/cilium:v1.13.4"})
+    view = V.build_view(db, cluster, "cilium")
+    rows = {r["key"]: r for s in view["sections"] for r in s["items"]}
+    assert view["component_version"]["cluster"] == "1.13.4"
+    assert rows["routing-mode"]["status"] == "not_applicable" and rows["routing-mode"]["version_rule"] == "1.14 이상"
+    assert rows["tunnel"]["status"] == "same" and rows["tunnel"]["applicability"]["state"] == "yes"
+    assert rows["kube-proxy-replacement"]["status"] == "unknown"  # 메모만 있는 규칙은 판정하지 않는다
+    assert view["counts"]["not_applicable"] >= 2
+
+    _vsnap_db(db, cluster, "cilium_agent", "v1.15.3", {"image": "quay.io/cilium/cilium:v1.15.3"})
+    rows = {r["key"]: r for s in V.build_view(db, cluster, "cilium")["sections"] for r in s["items"]}
+    # 1.15 에 없는 키인데 값이 남아 있으면 상태는 그대로, 판정만 no — 화면이 '제거된 키 사용'으로 보여 준다
+    assert rows["tunnel"]["status"] == "same" and rows["tunnel"]["applicability"]["state"] == "no"
+    assert rows["routing-mode"]["status"] == "unknown"
+
+
+def test_plan_skips_keys_missing_in_version_and_evaluate_warns(db, cluster):
+    from app.models.service_config import ServiceConfigVersion
+    from app.services.service_config import apply as A
+    from app.services.service_config import view as V
+
+    _vsnap_db(db, cluster, "cilium_config", None, {"data": {"routing-mode": "tunnel"}})
+    _vsnap_db(db, cluster, "cilium_agent", "v1.15.3", {})
+    db.add(ServiceConfigVersion(cluster_id=cluster.id, service="cilium", version_no=1, status="imported",
+                                values={"routing-mode": "tunnel", "tunnel": "vxlan"}))
+    db.commit()
+    plan = A.plan_apply(db, cluster, "cilium", None, None)
+    assert "tunnel" not in plan["values"] and plan["values"]["routing-mode"] == "tunnel"
+    vc = plan["version_check"]
+    assert vc["detected"] == "1.15.3" and [s["key"] for s in vc["skipped"]] == ["tunnel"]
+    assert vc["skipped"][0]["replaced_by"] == "routing-mode · tunnel-protocol"
+    assert all(c["key"] != "tunnel" for c in plan["changes"])
+
+    lines = []
+    A.log_version_check(plan, SimpleNamespace(log=lambda lvl, msg: lines.append((lvl, msg))))
+    assert lines[0][1].startswith("CILIUM 버전 1.15.3") and any("건너뜀 — tunnel" in m for _, m in lines)
+
+    out = V.evaluate_draft(db, cluster, "cilium", None, {"routing-mode": "tunnel", "tunnel": "geneve"})
+    vr = [r for r in out["results"] if r["rule_type"] == "version_range"]
+    assert [r["source_key"] for r in vr] == ["tunnel"] and not vr[0]["blocking"] and out["blocking"] == 0
+
+
+def test_catalog_api_admin_edit_and_create(db, cluster):
+    from fastapi.testclient import TestClient
+
+    from app.auth.deps import get_current_user
+    from app.main import app
+    from app.models.audit_log import AuditLog
+    from app.models.service_config import ServiceConfigItem
+    from app.services.service_config.catalog_seed import seed_catalog
+
+    viewer = SimpleNamespace(id=uuid.uuid4(), username="v", role="viewer", is_active=True, tenant_ids=[])
+    admin = SimpleNamespace(id=uuid.uuid4(), username="adm", role="admin", is_active=True, tenant_ids=[])
+    it = db.query(ServiceConfigItem).filter(ServiceConfigItem.service == "kubelet",
+                                            ServiceConfigItem.key == "maxParallelImagePulls").one()
+    new_key = f"testField{uuid.uuid4().hex[:6]}"
+    try:
+        app.dependency_overrides[get_current_user] = lambda: viewer
+        client = TestClient(app)
+        r = client.get("/api/v1/service-config/catalog/kubelet")
+        assert r.status_code == 200
+        row = next(i for i in r.json()["items"] if i["key"] == "maxParallelImagePulls")
+        assert row["versions"]["since"] == "1.27" and row["version_rule"] == "1.27 이상"
+        assert client.put(f"/api/v1/service-config/catalog/items/{it.id}", json={"versions": {}}).status_code == 403
+        assert client.get("/api/v1/service-config/catalog/nope").status_code == 404
+
+        app.dependency_overrides[get_current_user] = lambda: admin
+        r = client.put(f"/api/v1/service-config/catalog/items/{it.id}", json={"versions": {"since": "x"}})
+        assert r.status_code == 422
+        r = client.put(f"/api/v1/service-config/catalog/items/{it.id}", json={"source_keys": {"flag": "x"}})
+        assert r.status_code == 422 and "path" in r.json()["detail"]
+        r = client.put(f"/api/v1/service-config/catalog/items/{it.id}",
+                       json={"versions": {"since": "1.28", "note": "알파"}, "label": "동시 이미지 받기"})
+        assert r.status_code == 200 and r.json()["versions"] == {"since": "1.28", "note": "알파"}
+        # 규칙을 지우면 {} 로 남아 부팅 시드가 되살리지 않는다
+        r = client.put(f"/api/v1/service-config/catalog/items/{it.id}", json={"versions": None})
+        assert r.status_code == 200 and r.json()["versions"] == {}
+        seed_catalog(db)
+        db.refresh(it)
+        assert it.versions == {}
+        assert db.query(AuditLog).filter(AuditLog.action == "service_config.catalog.update",
+                                         AuditLog.target_id == str(it.id)).count() >= 2
+
+        r = client.post("/api/v1/service-config/catalog/kubelet",
+                        json={"key": new_key, "value_type": "int", "versions": {"since": "1.31"}})
+        assert r.status_code == 201, r.text
+        body = r.json()
+        assert body["source_keys"] == {"path": new_key} and body["restart_scope"] == "restart_kubelet"
+        assert client.post("/api/v1/service-config/catalog/kubelet", json={"key": new_key}).status_code == 409
+        r = client.post("/api/v1/service-config/catalog/kubelet", json={"key": "x2", "value_type": "enum"})
+        assert r.status_code == 422
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+        db.rollback()
+        db.query(ServiceConfigItem).filter(ServiceConfigItem.service == "kubelet",
+                                           ServiceConfigItem.key == new_key).delete(synchronize_session=False)
+        it = db.query(ServiceConfigItem).filter(ServiceConfigItem.id == it.id).one()
+        it.versions, it.label = {"since": "1.27"}, "동시 이미지 받기 수"
         db.commit()
 
 

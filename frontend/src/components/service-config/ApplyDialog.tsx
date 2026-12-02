@@ -197,6 +197,21 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                     </tbody>
                   </table>
                 )}
+                {(plan.versionCheck?.skipped.length ?? 0) + (plan.versionCheck?.warnings.length ?? 0) > 0 && (
+                  <ul className="mt-2 space-y-1 text-xs text-status-warning">
+                    {plan.versionCheck?.skipped.map((s) => (
+                      <li key={`s-${s.key}`}>
+                        건너뜀 — <span className="font-mono">{s.key}</span> 은(는) 실행 버전 {plan.versionCheck?.detected} 에 없는 키({s.rule ?? '버전 규칙'}
+                        {s.replacedBy ? `, 대체 ${s.replacedBy}` : ''})
+                      </li>
+                    ))}
+                    {plan.versionCheck?.warnings.map((w) => (
+                      <li key={`w-${w.key}`}>
+                        주의 — <span className="font-mono">{w.key}</span> 은(는) 일부 노드 버전에 없는 키: {w.nodes.join(', ')}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Row>
               <Row label="대상">
                 {isNode ? (
