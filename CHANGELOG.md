@@ -8,7 +8,20 @@
 
 ## [Unreleased]
 
-1.120.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.120.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.120.4] - 2026-12-02
+
+### Fixed
+- **kubeconfig 는 정상인데 `kubectl get nodes` 만 401(`memcache.go:265`)로 실패하던 문제**: kubectl 이 `--server <API Endpoint>` 로 kubeconfig 의 server 를 덮어써, API Endpoint 를 나중에 다른 주소로 고친 클러스터는 이 클러스터의 토큰을 다른 apiserver 에 보내 인증 거부됐다(같은 kubeconfig 로 새로 등록하면 둘이 다시 일치해 정상). Backend: 연결 검증·cilium-config 조회·심층 점검 kubectl 이 kubeconfig server 로 접속하고, 연결 검증은 API Endpoint ≠ kubeconfig server 를 사유로 알리며 kubectl 오류를 klog 접두사 없이 끝까지(인증 거부 표시) 보여준다. kubeconfig server 가 허용 대역 밖이면 kubectl 단계도 건너뛴다.
+- **모델에 없는 레거시 테이블 때문에 클러스터 삭제가 막히던 문제(`task_cluster_id_fkey`)**: 1.120.3 의 연관 데이터 정리가 모델 메타데이터만 보고 있어, 운영 DB 에만 남은 테이블의 FK 위반으로 삭제가 계속 실패했다. Backend: `cluster_purge` 가 운영 DB 카탈로그(`pg_constraint`)의 실제 FK 그래프로 자식·손자 행을 정리하고(nullable 이면 연결만 해제), 모델 밖 테이블에서 지운 행 수는 삭제 감사 기록(`purged_unmanaged_tables`)에 남긴다.
+- **SECRET_KEY 가 바뀐 뒤 kubeconfig 암호문이 그대로 쓰이던 문제**: 저장된 kubeconfig 가 현재 키로 복호화되지 않으면 암호문이 평문처럼 흘러나와 kubeconfig 파일을 덮어쓸 수 있었다. Backend: `resolve_kubeconfig` 가 이를 감지해 남은 파일로 DB 를 다시 채우거나(현재 키로 재암호화), 파일이 없으면 「SECRET_KEY 불일치 — 재업로드」 사유를 돌려준다.
+
+## [1.120.3] - 2026-12-02
+
+### Fixed
+- **kubeconfig 갱신 후에도 일부 클러스터만 401 이 나던 문제**: kubeconfig 를 다시 저장해도 그 요청을 받지 않은 다른 backend 파드·celery 워커의 `/tmp` 에 남은 옛 파일(만료 토큰)이 계속 쓰여 401 이 났다(같은 kubeconfig 로 새로 등록하면 새 경로라 정상). Backend: `resolve_kubeconfig` 가 표준 저장 경로 파일을 DB 내용과 비교해 다르면 원자적으로 다시 쓴다(운영자가 지정한 외부 경로는 파일이 원본 — DB 사본 갱신). cilium-config 실시간 조회도 경로 직접 사용 대신 resolver 경유.
+- **이력이 쌓인 클러스터가 삭제되지 않던 문제**: 클러스터 삭제 시 손자 테이블을 손 목록으로만 정리해, 목록에 없던 `playbook_runs → playbooks` 등 FK 위반으로 삭제가 500 으로 막혔다. Backend: `cluster_purge` 가 삭제 대상 행을 참조하는 자식 테이블을 메타데이터에서 자동 탐지해 재귀적으로 먼저 정리(nullable·SET NULL·보존 대상은 연결만 해제).
 
 ### Fixed
 - **서비스 구성 ▸ CONTAINERD 적용 — 실패 시 certs.d 도 되돌림**: certs.d(hosts.toml·인증서)를 먼저 쓴 뒤 config.toml 편집·재시작·확인이 실패하면 config.toml 만 백업으로 복원되고 새 hosts.toml·인증서는 노드에 남던 문제를 고쳤다. 자동 복원이 켜져 있으면 이번에 기록한 파일은 백업으로(새로 만든 파일은 지움), 옮긴 레지스트리는 제자리로 되돌리고 노드 결과에 「certs.d 백업으로 복원함」을 남긴다. Backend: `apply_nodes._restore_certs_d`.

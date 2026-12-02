@@ -186,3 +186,19 @@ def test_detach_tolerates_missing_or_short_names(names):
 
     assert item.cluster_ids == [str(keep)]
     assert len(item.cluster_names) == 1
+
+
+# ── 4) 손자 테이블 자동 정리 ─────────────────────────────────────────────────
+
+def test_grandchildren_of_purged_tables_are_discovered():
+    """삭제 대상 행을 참조하는 자식 테이블은 손 목록 없이 자동 탐지돼야 한다.
+
+    실제 장애: `playbook_runs → playbooks`(ON DELETE 없음)가 정리 목록에 없어, 플레이북을 실행한
+    적 있는 클러스터는 ForeignKeyViolation 으로 삭제가 막혔다.
+    """
+    from app.services.cluster_purge import child_fks
+
+    children = {(t.name, c.name) for t, c, _ in child_fks("playbooks")}
+    assert ("playbook_runs", "playbook_id") in children
+    children = {(t.name, c.name) for t, c, _ in child_fks("batch_jobs")}
+    assert ("batch_job_runs", "job_id") in children
