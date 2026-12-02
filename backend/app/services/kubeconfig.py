@@ -77,8 +77,24 @@ def resolve_kubeconfig(cluster) -> tuple[str | None, str]:
         return None, "잡에 연결된 클러스터를 찾을 수 없습니다."
 
     content = getattr(cluster, "kubeconfig_content", None)
-    has_content = bool(content)
     file_ok = bool(cluster.kubeconfig_path) and os.path.exists(cluster.kubeconfig_path)
+
+    # 0) DB 값이 복호화되지 않은 암호문 — SECRET_KEY 가 등록 당시와 다르다(재배포 시 키 교체·
+    #    파드마다 다른 키 등). 이 값을 kubeconfig 로 쓰면 안 된다(파일을 암호문으로 덮어써
+    #    인증 정보 없는 요청이 나간다). 파일이 남아 있으면 그것으로 DB 를 다시 채워(현재 키로
+    #    재암호화) 스스로 복구하고, 없으면 재업로드를 안내한다.
+    from app.services.secret_box import is_undecryptable
+    if is_undecryptable(content):
+        text = _read_text(cluster.kubeconfig_path) if file_ok else None
+        if text and not is_undecryptable(text) and "clusters" in text:
+            cluster.kubeconfig_content = text
+            return cluster.kubeconfig_path, ""
+        return None, (
+            "저장된 kubeconfig 를 복호화할 수 없습니다 — 등록 당시와 SECRET_KEY 가 다릅니다"
+            "(재배포 때 키가 바뀌었거나 backend·celery 파드의 키가 서로 다름). "
+            "SECRET_KEY 를 원래 값으로 맞추거나 /cluster-manage 에서 kubeconfig 를 다시 업로드하세요."
+        )
+    has_content = bool(content)
 
     # 1) 운영자가 지정한 외부 경로(표준 저장 경로가 아님) — 그 파일이 원본이다.
     #    DB 는 다른 컨테이너용 사본이므로 내용이 바뀌었으면 DB 쪽을 갱신한다.
@@ -136,3 +152,45 @@ def ensure_kubeconfig_file(cluster) -> str | None:
     """
     path, _ = resolve_kubeconfig(cluster)
     return path
+
+
+def kubeconfig_server_of(path: str | None) -> str:
+    """kubeconfig 파일의 current-context 가 가리키는 server (읽기·파싱 실패 시 "")."""
+    if not path:
+        return ""
+    try:
+        import yaml
+
+        with open(path, encoding="utf-8") as f:
+            doc = yaml.safe_load(f) or {}
+    except Exception:  # noqa: BLE001
+        return ""
+    if not isinstance(doc, dict):
+        return ""
+    clusters = [c for c in doc.get("clusters") or [] if isinstance(c, dict)]
+    by_name = {c.get("name"): c.get("cluster") or {} for c in clusters}
+    cluster_name = None
+    for ctx in doc.get("contexts") or []:
+        if isinstance(ctx, dict) and ctx.get("name") == doc.get("current-context"):
+            cluster_name = (ctx.get("context") or {}).get("cluster")
+            break
+    entry = by_name.get(cluster_name) if cluster_name in by_name else (clusters[0].get("cluster") if clusters else {})
+    return str((entry or {}).get("server") or "").rstrip("/")
+
+
+def endpoint_mismatch(cluster, kc_path: str | None) -> str | None:
+    """클러스터 API Endpoint 와 kubeconfig server 가 다르면 사유 문자열.
+
+    kubectl 은 kubeconfig 의 server 로 접속한다(인증 정보가 그 apiserver 용으로 발급됐으므로).
+    예전엔 `--server <API Endpoint>` 로 덮어써, Endpoint 를 나중에 다른 주소로 고친 클러스터는
+    이 클러스터의 토큰을 다른 apiserver 에 보내 401(`the server has asked for the client to
+    provide credentials`)이 났다 — 같은 kubeconfig 로 새로 등록하면 둘이 다시 일치해 정상.
+    """
+    server = kubeconfig_server_of(kc_path)
+    endpoint = str(getattr(cluster, "api_endpoint", "") or "").rstrip("/")
+    if server and endpoint and server != endpoint:
+        return (
+            f"API Endpoint({endpoint}) 와 kubeconfig server({server}) 가 다릅니다 — "
+            "kubectl 은 kubeconfig server 로 접속합니다. /cluster-manage 에서 API Endpoint 를 맞추세요."
+        )
+    return None
