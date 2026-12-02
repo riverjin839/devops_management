@@ -700,6 +700,9 @@ def delete_cluster(
         except OSError:
             pass
 
+    if purge.get("unmanaged"):
+        # 모델에 없는(운영 DB 에만 남은) 테이블에서 지운 행 — 무엇을 지웠는지 감사 기록에 남긴다.
+        snapshot["purged_unmanaged_tables"] = purge["unmanaged"]
     if purge["errors"]:
         # 삭제 자체는 성공했지만 일부 테이블 정리가 실패한 경우 — 조용히 넘기지 않고 남긴다.
         snapshot["purge_errors"] = purge["errors"]

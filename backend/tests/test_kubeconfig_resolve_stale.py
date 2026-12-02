@@ -51,3 +51,25 @@ def test_missing_file_regenerated(tmp_path, monkeypatch):
     c = _cluster("X", "/nonexistent/old.yaml")
     path, reason = kc.resolve_kubeconfig(c)
     assert reason == "" and open(path, encoding="utf-8").read() == "X"
+
+
+def test_undecryptable_content_never_overwrites_file(tmp_path, monkeypatch):
+    """SECRET_KEY 가 바뀌어 암호문이 그대로 나온 경우 — 파일을 암호문으로 덮어쓰지 않고 파일로 복구."""
+    from app.services import secret_box
+
+    monkeypatch.setattr(settings, "kubeconfig_store_dir", str(tmp_path))
+    monkeypatch.setattr(settings, "secret_key", "old-key")
+    cipher = secret_box.encrypt("apiVersion: v1\nclusters: []\n")
+    monkeypatch.setattr(settings, "secret_key", "new-key")
+
+    good = "apiVersion: v1\nclusters: [{name: a}]\n"
+    c = _cluster(cipher)
+    c.kubeconfig_path = kc.save_kubeconfig_content(c.id, good)
+
+    path, reason = kc.resolve_kubeconfig(c)
+    assert reason == "" and open(path, encoding="utf-8").read() == good
+    assert c.kubeconfig_content == good  # 현재 키로 재암호화되도록 DB 백필
+
+    c2 = _cluster(cipher)  # 파일도 없으면 사유 반환
+    path, reason = kc.resolve_kubeconfig(c2)
+    assert path is None and "SECRET_KEY" in reason

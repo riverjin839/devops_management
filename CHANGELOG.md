@@ -10,6 +10,10 @@
 
 1.120.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **모델에 없는 레거시 테이블 때문에 클러스터 삭제가 막히던 문제(`task_cluster_id_fkey`)**: 1.120.3 의 연관 데이터 정리가 모델 메타데이터만 보고 있어, 운영 DB 에만 남은 테이블의 FK 위반으로 삭제가 계속 실패했다. Backend: `cluster_purge` 가 운영 DB 카탈로그(`pg_constraint`)의 실제 FK 그래프로 자식·손자 행을 정리하고(nullable 이면 연결만 해제), 모델 밖 테이블에서 지운 행 수는 삭제 감사 기록(`purged_unmanaged_tables`)에 남긴다.
+- **SECRET_KEY 가 바뀐 뒤 kubeconfig 암호문이 그대로 쓰이던 문제**: 저장된 kubeconfig 가 현재 키로 복호화되지 않으면 암호문이 평문처럼 흘러나와 kubeconfig 파일을 덮어쓸 수 있었다. Backend: `resolve_kubeconfig` 가 이를 감지해 남은 파일로 DB 를 다시 채우거나(현재 키로 재암호화), 파일이 없으면 「SECRET_KEY 불일치 — 재업로드」 사유를 돌려준다.
+
 ## [1.120.3] - 2026-12-02
 
 ### Fixed
