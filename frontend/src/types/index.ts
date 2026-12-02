@@ -7847,3 +7847,106 @@ export interface AccountLockedDetail {
   emailMasked: string | null;
   canEmail: boolean;
 }
+
+// ── 노드 허브(K8s 허브 ▸ 리소스 ▸ 노드) ────────────────────────────────────────
+export type NodeHubStatus = 'healthy' | 'warning' | 'critical' | 'unknown';
+export type MaintenanceScope = 'node' | 'cluster';
+export type MaintenanceState = 'active' | 'scheduled' | 'ended';
+
+export interface MaintenanceWindow {
+  id: string;
+  clusterId: string;
+  scope: MaintenanceScope;
+  /** node 범위의 노드 glob(쉼표 구분). cluster 범위면 null. */
+  target: string | null;
+  reason: string;
+  startsAt: string;
+  endsAt: string;
+  suppressAlerts: boolean;
+  excludeBulk: boolean;
+  createdBy: string | null;
+  createdAt: string | null;
+  endedAt: string | null;
+  endedBy: string | null;
+  state: MaintenanceState;
+}
+
+export interface MaintenanceCreateInput {
+  scope: MaintenanceScope;
+  target: string | null;
+  reason: string;
+  startsAt: string | null;
+  endsAt: string;
+  suppressAlerts: boolean;
+  excludeBulk: boolean;
+}
+
+export interface MaintenanceList {
+  items: MaintenanceWindow[];
+  settings: { maxHours: number };
+}
+
+export interface NodeHubAgent {
+  state: 'reporting' | 'late' | 'offline' | 'unknown';
+  hostIp: string | null;
+  version: string | null;
+  lastSeenAt: string | null;
+  lastSeenAgeSec: number | null;
+  violationCount: number;
+  mismatchCount: number;
+}
+
+export interface NodeHubLocation {
+  site: string | null;
+  hall: string | null;
+  row: string | null;
+  rack: string | null;
+  u: number | null;
+}
+
+export interface NodeHubRow {
+  name: string;
+  roles: string[];
+  status: NodeHubStatus;
+  /** 상태 판정 근거(NotReady · DiskPressure · critical 알람 N · 에이전트 무응답 …). */
+  reasons: string[];
+  conditions: string[];
+  kubeletVersion: string | null;
+  unschedulable: boolean;
+  taints: number;
+  cpuCapacity: string | null;
+  memCapacity: string | null;
+  cpuUsage: string | null;
+  memUsage: string | null;
+  ageSeconds: number | null;
+  ip: string | null;
+  agent: NodeHubAgent | null;
+  alerts: { critical: number; warning: number; info: number };
+  location: NodeHubLocation | null;
+  maintenance: MaintenanceWindow[];
+  inMaintenance: boolean;
+}
+
+export interface NodeHubOverview {
+  clusterId: string;
+  clusterName: string;
+  generatedAt: string;
+  /** K8S 노드 조회 실패 사유 — 있으면 DB 가 아는 노드만 unknown 으로 나온다. */
+  k8sError: string | null;
+  summary: {
+    total: number;
+    critical: number;
+    warning: number;
+    unknown: number;
+    inMaintenance: number;
+    cordoned: number;
+    agentOffline: number;
+    agentMissing: number;
+    located: number;
+  };
+  items: NodeHubRow[];
+  maintenance: MaintenanceWindow[];
+  cache?: string | null;
+  cacheAgeSeconds?: number | null;
+  metricsAvailable?: boolean;
+}

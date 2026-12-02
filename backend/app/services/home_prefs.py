@@ -35,6 +35,8 @@ _HUB_ABSORBED_PATHS = (
     "/os-param-watch", "/k8s-services", "/cilium-datapath",
     # D-243(2026-11-23): 노드 라벨(전체 클러스터 모드 포함)·k9s·노드 SSH 도 허브 뷰가 됐다.
     "/node-labels", "/k9s", "/node-ssh",
+    # 2026-12-02: 노드(유지보수 모드 포함)는 처음부터 허브 뷰다.
+    "/nodes",
 )
 RETIRED_PATH_ALIASES: dict[str, str] = {
     "/cluster-overview": "/k8s",  # 클러스터 현황 → 클러스터 상세(D-239) → K8s 클러스터 허브 개요(D-240)
