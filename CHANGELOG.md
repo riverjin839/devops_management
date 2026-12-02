@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.120.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.120.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.120.3] - 2026-12-02
 
 ### Fixed
 - **kubeconfig 갱신 후에도 일부 클러스터만 401 이 나던 문제**: kubeconfig 를 다시 저장해도 그 요청을 받지 않은 다른 backend 파드·celery 워커의 `/tmp` 에 남은 옛 파일(만료 토큰)이 계속 쓰여 401 이 났다(같은 kubeconfig 로 새로 등록하면 새 경로라 정상). Backend: `resolve_kubeconfig` 가 표준 저장 경로 파일을 DB 내용과 비교해 다르면 원자적으로 다시 쓴다(운영자가 지정한 외부 경로는 파일이 원본 — DB 사본 갱신). cilium-config 실시간 조회도 경로 직접 사용 대신 resolver 경유.
