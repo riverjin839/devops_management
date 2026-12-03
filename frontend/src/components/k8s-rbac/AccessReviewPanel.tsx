@@ -6,7 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Play, ShieldCheck, X } from 'lucide-react';
-import { EmptyState, RunLogPanel, useToastSafe } from '@/components/common';
+import { EmptyState, RunLogPanel, SearchableSelect, useToastSafe } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useAccessReview } from '@/hooks/useK8sRbac';
 import { formatApiError } from '@/lib/utils';
@@ -94,21 +94,20 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
     <MacCard
       title="권한 점검"
       actions={<>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+        <label htmlFor="rbac-review-target" className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
           대상
-          <select
+          <SearchableSelect
             id="rbac-review-target"
+            ariaLabel="점검 대상 ServiceAccount"
             value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            className="px-3 py-2 bg-secondary border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <option value="">ServiceAccount 선택…</option>
-            {options.map((sa) => (
-              <option key={`${sa.namespace}/${sa.name}`} value={`${sa.namespace}/${sa.name}`}>
-                {sa.namespace} / {sa.name}
-              </option>
-            ))}
-          </select>
+            onChange={setTarget}
+            options={options}
+            getKey={(sa) => `${sa.namespace}/${sa.name}`}
+            getLabel={(sa) => `${sa.namespace} / ${sa.name}`}
+            placeholder="ServiceAccount 검색…"
+            clearable={false}
+            className="min-w-[260px]"
+          />
         </label>
         <button
           type="button"

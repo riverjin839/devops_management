@@ -2836,7 +2836,9 @@ export const serviceConfigApi = {
     api.post<import('@/types').ServiceConfigEvaluation>('/service-config/evaluate',
       { clusterId, service, groupId, values: toEntries(values) }),
   saveVersion: (clusterId: string, service: string,
-    body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string }) =>
+    body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string;
+      /** CONTAINERD certs.d — 주면 이 범위 파일 전체(그룹은 재정의 레지스트리만), 없으면 직전 버전 파일을 이어받는다. */
+      files?: { path: string; content: string }[] | null }) =>
     api.post<import('@/types').ServiceConfigSaveResult>(`/service-config/clusters/${clusterId}/${service}/versions`,
       { ...body, values: toEntries(body.values) }),
   compare: (clusterId: string, service: string, a: number, b: number, groupId: string | null) =>
@@ -2886,9 +2888,28 @@ export const serviceConfigApi = {
   watchSettings: () => api.get<import('@/types').ServiceConfigWatchSettings>('/service-config/watch-settings'),
   updateWatchSettings: (body: Partial<import('@/types').ServiceConfigWatchSettings>) =>
     api.put<import('@/types').ServiceConfigWatchSettings>('/service-config/watch-settings', body),
+  /** 항목 카탈로그(끈 항목 포함) — 컴포넌트 버전 규칙·값 위치. 수정·추가는 admin. */
+  catalog: (service: string) =>
+    api.get<{ items: import('@/types').ServiceConfigCatalogItem[] }>(`/service-config/catalog/${service}`),
+  updateCatalogItem: (itemId: string, body: import('@/types').ServiceConfigCatalogUpdate) =>
+    api.put<import('@/types').ServiceConfigCatalogItem>(`/service-config/catalog/items/${itemId}`, body),
+  createCatalogItem: (service: string, body: import('@/types').ServiceConfigCatalogCreate) =>
+    api.post<import('@/types').ServiceConfigCatalogItem>(`/service-config/catalog/${service}`, body),
 };
 
 // ── 노드 OS 파라미터 감시 — 노드 에이전트(DaemonSet) 보고 기반. 규칙·상태·변경 이력·설치 매니페스트(JWT) ──
+// 노드 허브 — K8s 허브 ▸ 리소스 ▸ 노드. 노드 집계(K8S·에이전트·알람·DC 위치) + 유지보수 창.
+export const nodeHubApi = {
+  overview: (clusterId: string, refresh = false) =>
+    api.get<import('@/types').NodeHubOverview>(`/clusters/${clusterId}/node-overview`, { params: refresh ? { refresh: true } : {} }),
+  maintenance: (clusterId: string) =>
+    api.get<import('@/types').MaintenanceList>(`/clusters/${clusterId}/maintenance`),
+  startMaintenance: (clusterId: string, body: import('@/types').MaintenanceCreateInput) =>
+    api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance`, body),
+  endMaintenance: (clusterId: string, windowId: string) =>
+    api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
+};
+
 export const nodeParamWatchApi = {
   rules: (clusterId?: string) =>
     api.get<import('@/types').NodeParamRuleList>('/node-params/rules', { params: clusterId ? { cluster_id: clusterId } : {} }),

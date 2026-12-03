@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
-import { ClipboardCheck, LayoutGrid, Settings } from 'lucide-react';
+import { ClipboardCheck, Settings } from 'lucide-react';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
 import { PageShell } from '@/components/common/PageShell';
 import { useClusters } from '@/hooks/useCluster';
@@ -39,15 +39,12 @@ export function OpsCheckConsolePage() {
             <PageHeader
               back={{ to: '/', label: '홈' }}
               title={cluster && !hub ? `${cluster.name} — 점검 항목` : '점검 항목'}
-              description='등록된 점검(심층 점검·애드온·SSH·Ansible)을 골라 실행하고 결과를 확인합니다. 클러스터 전체를 한 번에 돌리려면 개요의 「전체 점검」을 씁니다.'
+              description='등록된 점검(심층 점검·애드온·SSH·Ansible)을 골라 실행하고 결과를 확인합니다. 클러스터 전체를 한 번에 돌리려면 홈 상태 매트릭스의 클러스터 「전체」 실행을 씁니다.'
               className="flex-1 min-w-[200px]"
             />
             {clusterId && (
               <>
                 {!hub && (<>
-                <Link to={`/k8s/${clusterId}/overview`} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted">
-                  <LayoutGrid className="w-3.5 h-3.5" /> 클러스터 상세
-                </Link>
                 <Link to={`/k8s/${clusterId}/review`} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted">
                   <ClipboardCheck className="w-3.5 h-3.5" /> 결과 리뷰
                 </Link>

@@ -12,12 +12,14 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from typing import Any, Optional
+from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigApplyRun, ServiceConfigVersion
 from app.services.service_config import current as C
+from app.services.service_config import registry_hosts as RH
 from app.services.service_config import view as V
 from app.services.service_config.catalog_seed import SERVICE_KEYS
 
@@ -55,7 +57,7 @@ def drift_rows(values: dict[str, dict[str, str]], scopes: list[dict[str, Any]]) 
 
 def drift(db: Session, cluster: Cluster, service: str) -> dict[str, Any]:
     items = V.load_items(db, service)
-    cur = C.current_values(service, V.latest_snapshots(db, cluster.id, service), items)
+    cur, _detected = V.current_for(db, cluster.id, service, items)
     all_nodes = sorted({s["node"] for s in cur["sources"]})
     groups = V.list_groups(db, cluster.id, service) if service not in V.GROUPLESS_SERVICES else []
     membership = V.node_group_map(all_nodes, groups)
@@ -76,6 +78,20 @@ def drift(db: Session, cluster: Cluster, service: str) -> dict[str, Any]:
     for sc in scopes:
         sc["expected"] = {k: v for k, v in sc["expected"].items() if k in keys}
     rows = drift_rows(cur["values"], scopes)
+    if service in V.FILE_SERVICES and base is not None:
+        # certs.d — 기준 버전이 파일을 관리할 때만(NULL = 관리 안 함). 그룹은 마지막 적용 버전의 레지스트리 재정의.
+        node_regs, _dirs = RH.node_regs_of(V.latest_snapshots(db, cluster.id, service))
+        for sc in scopes:
+            if sc["group_id"] is None:
+                expected = base.files
+            else:
+                gv = _applied(V.list_versions(db, cluster.id, service, UUID(sc["group_id"])))
+                expected = RH.merge_scope(base.files, gv.files if gv else None) if base.files is not None else None
+            if expected is None:
+                continue
+            rows += RH.drift_rows(expected, {n: node_regs.get(n) for n in sc["nodes"] if n in node_regs},
+                                  group_id=sc["group_id"], group_name=sc["group_name"],
+                                  baseline_version_no=sc["baseline_version_no"])
     collected = [s["collected_at"] for s in cur["sources"] if s.get("collected_at")]
     return {
         "baseline_version_no": base.version_no if base else None,
@@ -201,6 +217,19 @@ def judge(drift_nodes: int, alerts: list[dict[str, Any]], last_run: Optional[dic
     return level, reasons
 
 
+def _bump_expiry(level: str, reasons: list[str], expiry: list[dict[str, Any]]) -> tuple[str, list[str]]:
+    """인증서 만료(critical)·만료 임박(warning)을 수준·사유에 더한다."""
+    expired = [r for r in expiry if r["level"] == "critical"]
+    soon = [r for r in expiry if r["level"] == "warning"]
+    if expired:
+        level = "critical"
+        reasons = [*reasons, f"만료된 인증서 {len(expired)}개(certs.d)"]
+    if soon:
+        level = level if _LEVEL_RANK[level] >= _LEVEL_RANK["warning"] else "warning"
+        reasons = [*reasons, f"만료 임박 인증서 {len(soon)}개(certs.d, {soon[0]['days_left']}일 남음)"]
+    return level, reasons
+
+
 def service_status(db: Session, cluster: Cluster, service: str, full: bool = True) -> dict[str, Any]:
     meta = V.service_meta(service)
     d = drift(db, cluster, service)
@@ -208,6 +237,15 @@ def service_status(db: Session, cluster: Cluster, service: str, full: bool = Tru
     last_run = _last_run(db, cluster, service)
     pending = V._pending(V.list_versions(db, cluster.id, service))  # noqa: SLF001 — 같은 패키지
     level, reasons = judge(len(d["nodes"]), sig["alerts"], last_run, sig["offline_nodes"])
+    expiry: list[dict[str, Any]] = []
+    if service in V.FILE_SERVICES:
+        try:
+            node_regs, _dirs = RH.node_regs_of(V.latest_snapshots(db, cluster.id, service))
+            expiry = RH.expiry_rows(node_regs, V.warn_days(db), datetime.utcnow())
+        except Exception as exc:  # noqa: BLE001 — 만료 판정 실패가 상태 화면을 막지 않게
+            db.rollback()
+            sig["errors"].append(f"인증서 만료 판정 실패: {str(exc)[:160]}")
+        level, reasons = _bump_expiry(level, reasons, expiry)
     out: dict[str, Any] = {
         "service": service, "label": meta["label"], "level": level, "reasons": reasons,
         "drift": {k: d[k] for k in ("baseline_version_no", "baseline_status", "nodes", "keys", "by_group",
@@ -216,6 +254,7 @@ def service_status(db: Session, cluster: Cluster, service: str, full: bool = Tru
         "alert_counts": {"critical": sum(1 for a in sig["alerts"] if a["severity"] == "critical"),
                          "warning": sum(1 for a in sig["alerts"] if a["severity"] != "critical")},
         "offline_nodes": sig["offline_nodes"], "errors": sig["errors"],
+        "cert_expiry": expiry[:100],
     }
     if full:
         out["drift"]["rows"] = d["rows"][:500]

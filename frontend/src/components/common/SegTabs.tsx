@@ -8,9 +8,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
  * - `mode="toggle"`(기본): 같은 내용의 기준값만 바꾸는 토글(`role="group"` + `aria-pressed`).
  * - 옵션의 3번째 요소(선택)는 그 탭의 설명 — 마우스오버·포커스 툴팁으로 보여 준다.
  */
-export function SegTabs<T extends string>({ value, onChange, options, label, mode = 'toggle', size = 'sm', className = '' }: {
+export function SegTabs<T extends string>({ value, onChange, options, label, mode = 'toggle', size = 'sm', className = '', idPrefix }: {
   value: T; onChange: (v: T) => void; options: readonly (readonly [T, ReactNode] | readonly [T, ReactNode, string])[];
   label: string; mode?: 'tabs' | 'toggle'; size?: 'sm' | 'md'; className?: string;
+  /** 주면 탭에 `{idPrefix}-tab-{값}` id 와 `aria-controls={idPrefix}-panel-{값}` 를 단다 — 패널이 `aria-labelledby` 로 되짚게. */
+  idPrefix?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const isTabs = mode === 'tabs';
@@ -34,6 +36,8 @@ export function SegTabs<T extends string>({ value, onChange, options, label, mod
           type: 'button' as const,
           ref: (el: HTMLButtonElement | null) => { refs.current[i] = el; },
           role: isTabs ? 'tab' : undefined,
+          id: isTabs && idPrefix ? `${idPrefix}-tab-${k}` : undefined,
+          'aria-controls': isTabs && idPrefix ? `${idPrefix}-panel-${k}` : undefined,
           'aria-selected': isTabs ? on : undefined,
           'aria-pressed': isTabs ? undefined : on,
           tabIndex: isTabs && !on ? -1 : undefined,

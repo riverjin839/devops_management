@@ -4,7 +4,7 @@
 // 「수집」 하나가 서비스별 수집 방식(K8S API·SSH)으로 갈라 노드 설정을 읽기만 하며 실시간 실행 로그를 남긴다.
 // 첫 수집 값은 자동으로 기준 버전(V1 · 가져옴)이 된다. 탭: 설정 / 노드(적용·재시작 — CM Instances 처럼) / 수집 이력(날짜별 diff·원복) / 요약.
 import { useEffect, useMemo, useState } from 'react';
-import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, Settings2, Trash2 } from 'lucide-react';
+import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
@@ -23,18 +23,20 @@ import {
 } from '@/hooks/useServiceConfig';
 import { useNicWatchSummary } from '@/hooks/useNicWatch';
 import {
-  ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs,
+  ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, SegTabs,
   SelectClusterEmptyState, useToast,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import {
-  ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, CollectHistoryView, ComponentVersionsView, DriftBanner, GroupDialog, NicStatusView, NodesView,
-  RestartDialog, SaveVersionDialog, ServiceConfigRail, ServiceSummary, VersionChip,
+  ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, CatalogDialog, CollectHistoryView, ComponentVersionsView, DriftBanner, hasVersionIssue, GroupDialog, NicStatusView, NodesView,
+  RestartDialog, SaveVersionDialog, ServiceConfigRail, ServiceSummary, VersionChip, MoreMenu, ExecLogPanel, type ExecLogTab,
   ServiceConfigSections, VersionCompareDialog, type ApplyRequest, type DraftChange, type RestartRequest,
 } from '@/components/service-config';
 import { afterModalClose } from '@/components/service-config/afterModalClose';
+import { RegistryHostsPanel } from '@/components/service-config/RegistryHostsPanel';
+import { useRegistryDraft } from '@/components/service-config/useRegistryDraft';
 import { RUN_STATUS } from '@/components/service-config/runStatus';
 import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
@@ -144,9 +146,11 @@ export function ServiceConfigPage() {
     const n = c.nodes.length;
     return c.mixed ? `${c.label} ${c.versions.map((v) => `${v.version} ×${v.count}`).join(' · ')}` : `${c.label} ${c.primary}${n > 1 ? ` (노드 ${n}개 동일)` : ''}`;
   }, [versionsQ.data]);
-  const [tab, setTab] = useState<'config' | 'nodes' | 'history' | 'state' | 'versions' | 'summary'>('config');
+  const [tab, setTab] = useState<'config' | 'nodes' | 'history' | 'state' | 'registry' | 'versions' | 'summary'>('config');
   // 상태 탭은 NIC 만 있다 — 다른 서비스로 가면 설정 탭으로
-  useEffect(() => { if (service !== 'nic' && tab === 'state') setTab('config'); }, [service, tab]);
+  useEffect(() => {
+    if ((service !== 'nic' && tab === 'state') || (service !== 'containerd' && tab === 'registry')) setTab('config');
+  }, [service, tab]);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [modal, setModal] = useState<ServiceConfigCollectKind | null>(null);
@@ -159,6 +163,7 @@ export function ServiceConfigPage() {
   const [applyOpen, setApplyOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const [applyRunId, setApplyRunId] = useState<string | null>(null);
   const [applyStreaming, setApplyStreaming] = useState(false);
   const [applyTitle, setApplyTitle] = useState('');
@@ -196,7 +201,11 @@ export function ServiceConfigPage() {
   const changes: DraftChange[] = useMemo(() => Object.keys(initial)
     .filter((k) => (draft[k] ?? '') !== (initial[k] ?? ''))
     .map((k) => ({ key: k, before: initial[k] ?? '', after: draft[k] ?? '' })), [draft, initial]);
-  const dirty = changes.length > 0;
+  const valuesDirty = changes.length > 0;
+  // CONTAINERD certs.d 초안 — 같은 저장 바·저장 버튼으로 새 버전에 담긴다.
+  const regDraft = useRegistryDraft(service === 'containerd' ? view?.registry : null, groupMode, scopeKey);
+  const allChanges: DraftChange[] = useMemo(() => [...changes, ...regDraft.changes], [changes, regDraft.changes]);
+  const dirty = allChanges.length > 0;
   useEffect(() => { setLiveView(!dirty); }, [dirty]);
   const signalMap = useMemo(() => Object.fromEntries((status?.keySignals ?? []).map((sg) => [sg.key, sg])), [status]);
   const changesHref = (key?: string) => `/k8s/${clusterId}/os-param-watch?tab=changes${key ? `&param=${encodeURIComponent(key)}` : ''}`;
@@ -213,8 +222,8 @@ export function ServiceConfigPage() {
     return out;
   }, [draft]);
   const debounced = useDebouncedValue(draftValues, 300);
-  const evalQ = useServiceConfigEvaluate(clusterId, service, groupId, debounced, dirty);
-  const results: ServiceConfigRuleResult[] = useMemo(() => (dirty ? evalQ.data?.results ?? [] : []), [dirty, evalQ.data]);
+  const evalQ = useServiceConfigEvaluate(clusterId, service, groupId, debounced, valuesDirty);
+  const results: ServiceConfigRuleResult[] = useMemo(() => (valuesDirty ? evalQ.data?.results ?? [] : []), [valuesDirty, evalQ.data]);
   const hints = useMemo(() => {
     const out: Record<string, ServiceConfigRuleResult[]> = {};
     for (const r of results) {
@@ -232,13 +241,17 @@ export function ServiceConfigPage() {
 
   // ── K8S API 수집(etcd 정적 파드 플래그·cilium-config) — 실시간 실행 로그 + 로그 보기 토글(CLAUDE.md 실행 버튼 규칙).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('service-config-collect');
+  // 수집·적용 로그는 한 패널·한 토글(`service-config-run`)로 보인다 — 새 실행이 시작되면 해당 탭으로 옮긴다.
+  const [showLog, setShowLog] = useLogPref('service-config-run');
+  const [logTab, setLogTab] = useState<ExecLogTab>('collect');
   const collectApi = useAbortableMutation({
     mutationFn: (_: void, signal) => versionsApi.collect(clusterId, signal),
     onSuccess: () => { void invalidate(); },
     onError: (e: unknown) => toast.error('수집 실패', formatApiError(e)),
   });
-  const runApiCollect = () => runLogged(runLog, {
+  const runApiCollect = () => {
+    setLogTab('collect');
+    return runLogged(runLog, {
       title: 'K8S API 로 현재 값 수집',
       first: `${clusterName || clusterId} — kubeconfig 로 정적 파드 플래그(etcd 등)·cilium-config 수집 요청`,
       fn: () => collectApi.mutateAsync(),
@@ -249,10 +262,10 @@ export function ServiceConfigPage() {
         out.push([errors.length ? 'warn' : 'info', `완료 — 변경 ${changed}건 · 경고 ${errors.length}건`]);
         return out;
       },
-  });
-  // ── 적용 — SSE 실시간 실행 로그(로그 보기 토글 `service-config-apply`), 진행·노드 결과는 실행 이력 행을 다시 읽는다.
+    });
+  };
+  // ── 적용 — SSE 실시간 실행 로그(통합 로그 패널 `service-config-run`), 진행·노드 결과는 실행 이력 행을 다시 읽는다.
   const applyLog = useRunLog();
-  const [showApplyLog, setShowApplyLog] = useLogPref('service-config-apply');
   const startApply = (req: ApplyRequest) => {
     setApplyOpen(false);
     const label = `${meta?.label ?? service} · ${view?.group.name ?? '기본'} V${req.version_no}`;
@@ -271,6 +284,7 @@ export function ServiceConfigPage() {
     setApplyRunId(null);
     setApplyStreaming(true);
     setApplyTitle(`${verb} — ${label}`);
+    setLogTab('apply');
     applyLog.clear();
     const run = applyLog.begin(`${verb} — ${label}`, `${clusterName || clusterId} — ${first}`);
     let failed: string | null = null;
@@ -306,7 +320,9 @@ export function ServiceConfigPage() {
     onSuccess: () => { void invalidate(); },
     onError: (e: unknown) => toast.error('수집 실패', formatApiError(e)),
   });
-  const runStaticCollect = () => runLogged(runLog, {
+  const runStaticCollect = () => {
+    setLogTab('collect');
+    return runLogged(runLog, {
       title: 'K8S API 로 정적 파드 현재 값 수집',
       first: `${clusterName || clusterId} — kube-system 컨트롤 플레인 파드(etcd·kube-apiserver·kube-controller-manager·kube-scheduler) 플래그를 노드별로 읽기`,
       fn: () => staticCollect.mutateAsync(undefined),
@@ -317,7 +333,8 @@ export function ServiceConfigPage() {
         out.push([errors.length ? 'warn' : 'info', `완료 — 파드 ${components.length}개 · 변경 ${changed}건 · 경고 ${errors.length}건`]);
         return out;
       },
-  });
+    });
+  };
   /** 「수집」 하나 — 서비스의 수집 방식으로 가른다: K8S API 는 바로(화면 안 실행 로그), SSH 는 수집 모달(자격증명·노드·실행 로그). */
   const collectKinds = useMemo(() => (services.find((x) => x.key === service)?.collectKinds ?? []), [services, service]);
   const collectPlan = collectKinds.map((k) => COLLECT_LABEL[k]).join(' → ');
@@ -337,6 +354,7 @@ export function ServiceConfigPage() {
     try {
       const r = await saveMut.mutateAsync({
         baseVersionNo: latestNo, groupId, values: { ...draftValues, ...accepted }, note: note || undefined,
+        files: regDraft.filesPayload,
       });
       setSaveOpen(false);
       setDraftScope('');  // 새 버전 기준으로 초안을 다시 잡는다
@@ -396,13 +414,13 @@ export function ServiceConfigPage() {
     const all = (view?.sections ?? []).flatMap((sec) => sec.items);
     return {
       all: all.length,
-      flagged: all.filter((r) => r.status === 'differs' || r.status === 'mixed' || (hints[r.key]?.length ?? 0) > 0).length,
+      flagged: all.filter((r) => r.status === 'differs' || r.status === 'mixed' || hasVersionIssue(r) || (hints[r.key]?.length ?? 0) > 0).length,
       edited: all.filter((r) => (draft[r.key] ?? '') !== (initial[r.key] ?? '')).length,
     };
   }, [view, hints, draft, initial]);
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const isFlagged = (r: ServiceConfigRow) => r.status === 'differs' || r.status === 'mixed' || (hints[r.key]?.length ?? 0) > 0;
+    const isFlagged = (r: ServiceConfigRow) => r.status === 'differs' || r.status === 'mixed' || hasVersionIssue(r) || (hints[r.key]?.length ?? 0) > 0;
     return (view?.sections ?? []).map((s) => ({
       ...s,
       items: s.items.filter((r) => (filter === 'all'
@@ -461,7 +479,7 @@ export function ServiceConfigPage() {
             className="mb-3"
           />
           {clustersLoading || servicesQ.isLoading ? <LoadingState /> : !clusterId ? <SelectClusterEmptyState /> : (
-            <div className="flex gap-0 border border-border rounded-md bg-card min-h-[480px]">
+            <MacCard bodyPadding="p-0" className="flex gap-0 min-h-[480px]">
               <ServiceConfigRail services={services} selected={service} levels={railLevels}
                 onSelect={(key) => guard(() => { setParams({ service: key, version: '', group: '' }); setQuery(''); })} />
               <main className="flex-1 min-w-0 p-4 pb-0 space-y-3 flex flex-col">
@@ -477,6 +495,7 @@ export function ServiceConfigPage() {
                       ['nodes', service === 'cilium' ? '적용' : '노드'] as const,
                       ['history', '수집 이력'] as const,
                       ...(service === 'nic' ? [['state', '상태'] as const] : []),
+                      ...(service === 'containerd' ? [['registry', '레지스트리', '/etc/containerd/certs.d 아래 레지스트리별 hosts.toml(미러·인증서) — 수집·비교·버전·적용'] as const] : []),
                       ['versions', '버전'] as const,
                       ['summary', '요약'] as const,
                     ]} />
@@ -497,29 +516,27 @@ export function ServiceConfigPage() {
                         <GitCompare /> 비교
                       </Button>
                     )}
-                    <Button size="sm" variant="outline" onClick={() => setSettingsOpen(true)} title={`${meta?.label ?? service} 적용 설정(경로·리소스 이름·확인 명령)`} aria-label="적용 설정"><Settings2 /> 적용 설정</Button>
                     <Button size="sm" disabled={!canOperate || collecting || collectKinds.length === 0} onClick={() => { void onCollect(); }}
                       title={withHint(`현재 값 수집 — ${collectPlan || '수집 방식 없음'} (노드 설정은 바꾸지 않는다)`)}
                       aria-label={ariaWithHint('수집')}>
                       <RefreshCw className={collecting ? 'animate-spin' : undefined} /> {collecting ? '수집 중…' : '수집'}
                     </Button>
                     <span className="text-xs text-muted-foreground whitespace-nowrap">{lastCollectedText(view)}</span>
+                    <MoreMenu serviceLabel={meta?.label ?? service} onSettings={() => setSettingsOpen(true)} onCatalog={() => setCatalogOpen(true)} />
                   </div>
                 </div>
 
-                {runLog.lines.length > 0 && (
-                  <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-                )}
+                <ExecLogPanel collect={runLog} apply={applyLog} tab={logTab} onTabChange={setLogTab} show={showLog} onShowChange={setShowLog} />
 
                 {(applyStreaming || applyRunId || applyResult) && (
-                  <ApplyRunPanel title={applyTitle} runLog={applyLog} showLog={showApplyLog} onShowLogChange={setShowApplyLog}
+                  <ApplyRunPanel hideLog title={applyTitle} runLog={applyLog} showLog={showLog} onShowLogChange={setShowLog}
                     run={applyRun} streaming={applyStreaming} canStop={canOperate} stopHint={withHint('중지')}
                     stopping={stopMut.isPending}
                     onStop={() => { if (applyRunId) stopMut.mutate(applyRunId, { onError: (e) => toast.error('중지 요청 실패', formatApiError(e)) }); }}
                     onClose={() => { setApplyRunId(null); setApplyResult(null); applyLog.clear(); }} />
                 )}
 
-                {(tab === 'history' || tab === 'config') && groupBar}
+                {(tab === 'history' || tab === 'config' || tab === 'registry') && groupBar}
 
                 {tab === 'nodes' ? (
                   <NodesView clusterId={clusterId} service={service} serviceLabel={meta?.label ?? service}
@@ -611,6 +628,10 @@ export function ServiceConfigPage() {
                       <p className="text-xs text-status-warning">V{view.version.versionNo} 을(를) 보는 중 — 편집은 최신 V{latestNo} 에서 한다.</p>
                     )}
 
+                    {tab === 'registry' ? (
+                      <RegistryHostsPanel registry={view.registry} draft={regDraft} groupMode={groupMode} editable={editable}
+                        lockReason={lockReason ?? null} versionLabel={view.version ? `V${view.version.versionNo}` : '버전'} nodeCount={view.nodes.length} />
+                    ) : (<>
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
@@ -627,7 +648,11 @@ export function ServiceConfigPage() {
                         ] as const} />
                       {counts && (
                         <span className="text-xs text-muted-foreground">
-                          항목 {counts.items} · 노드 간 다름 {counts.mixed} · 버전과 다름 {counts.differs} · 값 없음 {counts.unknown}
+                          항목 {counts.items}
+                          {' · '}<span className={counts.mixed ? 'font-semibold text-status-warning' : undefined}>노드 간 다름 {counts.mixed}</span>
+                          {' · '}<span className={counts.differs ? 'font-semibold text-status-warning' : undefined}>버전과 다름 {counts.differs}</span>
+                          {' · '}값 없음 {counts.unknown}
+                          {counts.notApplicable ? ` · 이 버전에 없음 ${counts.notApplicable}` : ''}
                         </span>
                       )}
                     </div>
@@ -647,17 +672,22 @@ export function ServiceConfigPage() {
                         onChange={(k, v) => setDraft((d) => ({ ...d, [k]: v }))}
                         signals={signalMap} signalHref={service === 'linux' ? (k) => changesHref(k) : undefined} />
                     )}
+                    </>)}
 
                     <div className="sticky bottom-0 -mx-4 mt-auto flex flex-wrap items-center gap-3 px-4 py-3 border-t border-border bg-card">
                       {dirty ? (
                         <>
-                          <span className="text-sm font-semibold text-foreground">변경 {changes.length}건</span>
+                          <span className="text-sm font-semibold text-foreground">변경 {allChanges.length}건</span>
                           <span className="text-xs text-muted-foreground">
+                            {regDraft.changes.length > 0 && `certs.d ${regDraft.changes.length}건 · `}
                             {evalQ.isFetching ? '의존 관계 확인 중…' : `의존 제안 ${recommends}건${blocking ? ` · 필수 조건 위반 ${blocking}건` : ''}`} · {scopeLabel}
                           </span>
-                          <Button size="sm" variant="outline" className="ml-auto" onClick={() => setDraft(initial)}>변경 취소</Button>
-                          <Button size="sm" disabled={!editable} onClick={() => setSaveOpen(true)}
-                            title={withHint('저장 전 확인')} aria-label={ariaWithHint('저장')}>저장…</Button>
+                          {regDraft.problems.length > 0 && (
+                            <span className="text-xs text-status-critical" role="alert">{regDraft.problems[0]}{regDraft.problems.length > 1 ? ` 외 ${regDraft.problems.length - 1}건` : ''}</span>
+                          )}
+                          <Button size="sm" variant="outline" className="ml-auto" onClick={() => { setDraft(initial); regDraft.reset(); }}>변경 취소</Button>
+                          <Button size="sm" disabled={!editable || regDraft.problems.length > 0} onClick={() => setSaveOpen(true)}
+                            title={regDraft.problems.length ? 'certs.d 입력을 먼저 고치세요' : withHint('저장 전 확인')} aria-label={ariaWithHint('저장')}>저장…</Button>
                         </>
                       ) : (
                         editable ? (
@@ -670,7 +700,7 @@ export function ServiceConfigPage() {
                   </>
                 ) : null}
               </main>
-            </div>
+            </MacCard>
           )}
         </div>
       </PageShell>
@@ -685,7 +715,7 @@ export function ServiceConfigPage() {
         open={saveOpen}
         scopeLabel={scopeLabel}
         nextVersionNo={latestNo + 1}
-        changes={changes}
+        changes={allChanges}
         results={results}
         evaluating={evalQ.isFetching}
         busy={saveMut.isPending}
@@ -741,20 +771,22 @@ export function ServiceConfigPage() {
           groupId={applyTarget ? applyTarget.groupId : groupId} versionNo={applyTarget?.versionNo ?? view.version?.versionNo ?? null}
           initialNodes={applyTarget?.nodes ?? null}
           driftRows={applyTarget?.drift ? (status?.drift.rows ?? []).filter((r) => (r.groupId ?? null) === applyTarget.groupId) : null}
-          showLog={showApplyLog} onShowLogChange={setShowApplyLog}
+          showLog={showLog} onShowLogChange={setShowLog}
           onClose={() => { setApplyOpen(false); setApplyTarget(null); }} onStart={(req) => { setApplyTarget(null); startApply(req); }} />
       )}
       <RestartDialog open={restartNodes != null} service={service} serviceLabel={meta?.label ?? service}
         nodes={restartNodes ?? []} totalNodes={view?.allNodes.length ?? 0}
-        showLog={showApplyLog} onShowLogChange={setShowApplyLog}
+        showLog={showLog} onShowLogChange={setShowLog}
         onClose={() => setRestartNodes(null)} onStart={startRestart} />
       <ApplyHistoryDialog open={historyOpen} clusterId={clusterId} service={service} serviceLabel={meta?.label ?? service}
         onClose={() => setHistoryOpen(false)} />
+      <CatalogDialog open={catalogOpen} isAdmin={isAdmin} service={service} serviceLabel={meta?.label ?? service}
+        detectedVersion={view?.componentVersion?.cluster} onClose={() => setCatalogOpen(false)} />
       <ApplySettingsDialog open={settingsOpen} isAdmin={isAdmin} service={service} serviceLabel={meta?.label ?? service} onClose={() => setSettingsOpen(false)} />
       <ConfirmDialog
         open={discard != null}
         title="저장하지 않은 변경을 버릴까요?"
-        description={`편집한 ${changes.length}건이 사라집니다.`}
+        description={`편집한 ${allChanges.length}건이 사라집니다.`}
         confirmLabel="버리고 이동"
         onConfirm={() => { const go = discard; setDiscard(null); setDraftScope(''); if (go) afterModalClose(go); }}
         onCancel={() => setDiscard(null)}

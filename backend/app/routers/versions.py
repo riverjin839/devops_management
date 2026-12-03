@@ -1097,6 +1097,9 @@ class ContainerdConfigCollectRequest(BaseModel):
     1) ``containerd config dump`` — 기본값까지 합쳐진 실효 설정(가장 정확).
     2) 실패하면 ``config_paths`` 후보 파일을 그대로 읽는다(파일에 적힌 값만).
     TOML 을 평탄화(``a."b.c".d``)해 ``flat`` 으로 저장한다. 저장: ``containerd_config:{host}`` (category=runtime)
+    3) ``collect_certs_d`` 면 레지스트리 호스트 설정 디렉터리(``certs_d_dirs`` → config 의 ``registry.config_path`` →
+       ``/etc/containerd/certs.d``)의 ``<레지스트리>/hosts.toml``·인증서를 읽어 ``registry_hosts`` 로 함께 저장한다.
+       개인 키(``*.key``·PRIVATE KEY)는 노드에서 걸러 크기·권한만 가져온다. 실패해도 config 결과는 저장한다.
     """
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
@@ -1111,6 +1114,9 @@ class ContainerdConfigCollectRequest(BaseModel):
     parallelism: int = Field(default=10, ge=1, le=50)
     chunk_size: int = Field(default=30, ge=1, le=200)
     chunk_pause_ms: int = Field(default=200, ge=0, le=5000)
+    collect_certs_d: bool = True
+    certs_d_dirs: list[str] | None = Field(default=None, max_length=10)
+    max_cert_files: int = Field(default=200, ge=1, le=2000)
 
 
 @router.post("/{cluster_id}/collect-containerd-config")
@@ -1121,9 +1127,15 @@ async def collect_containerd_config(
     _: User = Depends(require_operator),
 ):
     """노드별 containerd 실효 설정을 SSH 로 수집해 평탄화 저장(내용 같으면 저장 생략)."""
+    from app.services.service_config import registry_hosts as RH
     from app.services.service_config.current import parse_containerd_toml
+    from app.services.service_config.watch import carry_registry
 
     _require_collect_target(db, cluster_id, payload)
+    from app.services.service_config.view import warn_days
+
+    req_dirs = [d for d in (payload.certs_d_dirs or []) if RH.DIR_RE.match(d)]
+    expiry_warn = warn_days(db)
     now = datetime.utcnow()
     sudo = "sudo -n " if payload.use_sudo else ""
     bin_path = payload.containerd_path if re.match(r"^[A-Za-z0-9_./-]+$", payload.containerd_path) else "containerd"
@@ -1174,6 +1186,22 @@ async def collect_containerd_config(
         entry["param_count"] = len(flat)
         entry["config_version"] = flat.get("version")
         entry["_flat"] = flat
+        if payload.collect_certs_d:
+            dirs = req_dirs or RH.dirs_from_flat(flat) or [RH.DEFAULT_DIR]
+            r_c = _exec_ssh(target, RH.collect_command(dirs, sudo, payload.max_cert_files),
+                            connect_timeout=payload.connect_timeout, exec_timeout=30)
+            if r_c.status == "ok" and r_c.exit_code == 0:
+                rh = RH.parse_collect_output(r_c.stdout or "", dirs)
+                regs = rh["registries"]
+                entry["registry_count"] = len(regs)
+                entry["registry_file_count"] = sum(len(r["files"]) for r in regs.values())
+                entry["cert_expiring"] = len(RH.expiry_rows({host: regs}, expiry_warn, now))
+            else:
+                err = (r_c.error or r_c.stderr or r_c.stdout or r_c.status or "").strip()[:200]
+                rh = {"dirs": dirs, "error": err or "certs.d 수집 실패", "registries": {}}
+                entry["certs_d_error"] = rh["error"]
+            entry["certs_d_dirs"] = dirs
+            entry["_registry"] = rh
         return entry
 
     per_host: list[dict] = await _parallel_collect(
@@ -1188,8 +1216,13 @@ async def collect_containerd_config(
             continue
         host = entry["host"]
         flat = entry.pop("_flat", {})
+        rh = entry.pop("_registry", None)
         data = {"source": "ssh", "host": host, "source_label": entry.get("source_label"),
                 "config_file": entry.get("config_file"), "flat": flat}
+        if rh is not None and not rh.get("error"):
+            data["registry_hosts"] = rh
+        else:  # certs.d 를 안 읽었거나 실패 — 직전 결과를 이어받아 '사라짐' 으로 보이지 않게
+            data = carry_registry(db, cluster_id, f"containerd_config:{host}", data)
         stored = _store_if_changed(
             db, cluster_id, component=f"containerd_config:{host}", category="runtime",
             version=str(entry.get("config_version") or "") or None, data=data, now=now,

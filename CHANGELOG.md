@@ -8,10 +8,70 @@
 
 ## [Unreleased]
 
-1.117.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.122.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Changed
 - **서비스 구성 — 「수집」 하나 · 수집 이력(날짜별 diff·원복) · 노드 탭 적용·롤링 재시작**: "현재 값으로 V1 만들기" 버튼을 없앴다 — 수집된 값이 있으면 화면을 열 때 첫 값이 자동으로 기준 버전(V1 · 가져옴)이 되고, 값이 없을 때만 「수집」을 누른다. 서비스마다 따로 있던 「K8S API 로 수집」·「SSH 로 수집」 버튼은 「수집」 하나로 합쳐 서비스의 수집 방식(K8S API 는 바로, SSH 는 수집 창)으로 나눠 실행한다. 새 **수집 이력** 탭은 값이 바뀐 수집을 날짜별로 보여 주고 그날 값 ↔ 지금 값을 키·노드별로 비교하며, 「이 날짜 값으로 원복」이 그날 값으로 새 버전(저장됨·미적용)을 만든다. 적용은 설정 화면에서 **노드** 탭(CILIUM 은 「적용」)으로 옮겼다 — Cloudera Manager 처럼 노드 표(적용된 버전·설정 대기 — 재시작 필요·드리프트·현재 값 출처·마지막 재시작)에서 골라 적용하고, CONTAINERD·KUBELET·CILIUM 은 「적용 후 바로 재시작」을 끄면 파일·ConfigMap 만 바꿔 두었다가 「롤링 재시작」(한 번에 N대·배치 사이 대기·실패 시 중단·cordon/drain)·「선택 노드 재시작」으로 나중에 반영한다. Backend: `services/service_config/history.py`·`nodes.py`, `GET …/history`·`…/history/diff`·`POST …/history/restore`·`GET …/nodes`·`POST …/restart/stream`(실행 이력 `options.action=restart`), 적용 옵션 `restart=false` 를 CONTAINERD·KUBELET 에도. Frontend: `NodesView`·`CollectHistoryView`·`RestartDialog`.
+
+## [1.122.0] - 2026-12-03
+
+### Changed
+- **K8S 접근 권한 — 권한 프리셋을 한 줄 목록으로**: 같은 크기 카드 5장을 이름·요약·범위·위험이 열로 맞는 목록 하나로 바꿨다. 고른 프리셋만 펼쳐 실제 허용 대상(쓰기/읽기/진입)을 보여 주고, 위험은 보통·높음일 때만 표시한다. Frontend: `components/k8s-rbac/PresetList.tsx`.
+- **K8S 접근 권한 — 선택·탐색 정리**: 네임스페이스·롤·ServiceAccount 선택을 검색 가능한 선택기로 바꾸고, 클러스터 허브 안에서는 중복 제목을 없앴으며, 「시스템 포함」 상태를 주소(`?sys=1`)에 둬 새로고침·링크 공유에도 유지한다. 탭과 패널을 스크린리더용으로 연결했다.
+
+## [1.121.1] - 2026-12-03
+
+### Fixed
+- **서비스 구성 ▸ CONTAINERD 적용 — 실패 시 certs.d 도 되돌림**: certs.d(hosts.toml·인증서)를 먼저 쓴 뒤 config.toml 편집·재시작·확인이 실패하면 config.toml 만 백업으로 복원되고 새 hosts.toml·인증서는 노드에 남던 문제를 고쳤다. 자동 복원이 켜져 있으면 이번에 기록한 파일은 백업으로(새로 만든 파일은 지움), 옮긴 레지스트리는 제자리로 되돌리고 노드 결과에 「certs.d 백업으로 복원함」을 남긴다. Backend: `apply_nodes._restore_certs_d`.
+
+## [1.121.0] - 2026-12-02
+
+### Changed
+- **K8s 클러스터 허브 개요 탭 제거** — `/k8s` 1행 카테고리에서 「개요」(클러스터 상세)를 없애고 기본 화면을 리소스 ▸ 노드로 바꿨다. 옛 `/k8s/:id/overview`·`/clusters` 링크는 노드 화면으로 이동한다. Frontend: `hubViews.ts` `DEFAULT_HUB_VIEW='nodes'`·`RETIRED_HUB_VIEWS.overview`.
+
+## [1.120.4] - 2026-12-02
+
+### Fixed
+- **kubeconfig 는 정상인데 `kubectl get nodes` 만 401(`memcache.go:265`)로 실패하던 문제**: kubectl 이 `--server <API Endpoint>` 로 kubeconfig 의 server 를 덮어써, API Endpoint 를 나중에 다른 주소로 고친 클러스터는 이 클러스터의 토큰을 다른 apiserver 에 보내 인증 거부됐다(같은 kubeconfig 로 새로 등록하면 둘이 다시 일치해 정상). Backend: 연결 검증·cilium-config 조회·심층 점검 kubectl 이 kubeconfig server 로 접속하고, 연결 검증은 API Endpoint ≠ kubeconfig server 를 사유로 알리며 kubectl 오류를 klog 접두사 없이 끝까지(인증 거부 표시) 보여준다. kubeconfig server 가 허용 대역 밖이면 kubectl 단계도 건너뛴다.
+- **모델에 없는 레거시 테이블 때문에 클러스터 삭제가 막히던 문제(`task_cluster_id_fkey`)**: 1.120.3 의 연관 데이터 정리가 모델 메타데이터만 보고 있어, 운영 DB 에만 남은 테이블의 FK 위반으로 삭제가 계속 실패했다. Backend: `cluster_purge` 가 운영 DB 카탈로그(`pg_constraint`)의 실제 FK 그래프로 자식·손자 행을 정리하고(nullable 이면 연결만 해제), 모델 밖 테이블에서 지운 행 수는 삭제 감사 기록(`purged_unmanaged_tables`)에 남긴다.
+- **SECRET_KEY 가 바뀐 뒤 kubeconfig 암호문이 그대로 쓰이던 문제**: 저장된 kubeconfig 가 현재 키로 복호화되지 않으면 암호문이 평문처럼 흘러나와 kubeconfig 파일을 덮어쓸 수 있었다. Backend: `resolve_kubeconfig` 가 이를 감지해 남은 파일로 DB 를 다시 채우거나(현재 키로 재암호화), 파일이 없으면 「SECRET_KEY 불일치 — 재업로드」 사유를 돌려준다.
+
+## [1.120.3] - 2026-12-02
+
+### Fixed
+- **kubeconfig 갱신 후에도 일부 클러스터만 401 이 나던 문제**: kubeconfig 를 다시 저장해도 그 요청을 받지 않은 다른 backend 파드·celery 워커의 `/tmp` 에 남은 옛 파일(만료 토큰)이 계속 쓰여 401 이 났다(같은 kubeconfig 로 새로 등록하면 새 경로라 정상). Backend: `resolve_kubeconfig` 가 표준 저장 경로 파일을 DB 내용과 비교해 다르면 원자적으로 다시 쓴다(운영자가 지정한 외부 경로는 파일이 원본 — DB 사본 갱신). cilium-config 실시간 조회도 경로 직접 사용 대신 resolver 경유.
+- **이력이 쌓인 클러스터가 삭제되지 않던 문제**: 클러스터 삭제 시 손자 테이블을 손 목록으로만 정리해, 목록에 없던 `playbook_runs → playbooks` 등 FK 위반으로 삭제가 500 으로 막혔다. Backend: `cluster_purge` 가 삭제 대상 행을 참조하는 자식 테이블을 메타데이터에서 자동 탐지해 재귀적으로 먼저 정리(nullable·SET NULL·보존 대상은 연결만 해제).
+
+## [1.120.2] - 2026-12-02
+
+### Fixed
+- **K8s 허브 오류·없는 클러스터 상태 표시**: `/k8s/:clusterId` 에서 클러스터 목록 조회가 실패하거나 주소의 클러스터가 목록에 없을 때(삭제·권한 없음) 서브뷰를 클러스터 정보 없이 그대로 열던 것을, 서버 사유와 「다시 시도」가 있는 오류 화면 / 「클러스터를 찾을 수 없습니다」 안내로 바꿨다(탭은 숨김, 목록 로딩 중에는 막지 않음).
+- **K8s 허브 「클러스터 전환」 버튼 키우기·`[` `]` 단축키 안내 상시 표시**: 전환 버튼 높이를 약 24px → 30px 로 키웠고, 화면 이동 단축키 안내를 좁은 화면에서도 보이게(`이동`) 하고 스크린리더용 설명·`aria-keyshortcuts` 를 붙였다.
+
+## [1.120.1] - 2026-12-02
+
+### Changed
+- **서비스 구성 화면 비평 반영** — 헤더 조작을 줄이고 실행 로그를 한곳으로 모은다. 헤더는 버전·비교·**적용…**(주 행동)·**현재 값 수집 ▾**(방식 메뉴, "읽기만 한다" 안내)·**⋯**(적용 설정·항목 관리)로 정리하고, K8S API 수집·적용 로그는 **한 패널·한 「로그 보기」 토글**(수집/적용 탭)로 합쳤다. 본문 카드를 `MacCard` 로 바꾸고 집계 줄은 비정상 수치만 경고색으로 강조. SSH 수집 모달의 로그 통합은 후속. Frontend: `ServiceHeaderMenus`·`ExecLogPanel` 추가, `ApplyRunPanel hideLog`.
+
+## [1.120.0] - 2026-12-02
+
+### Changed
+- **업무 관리 게시판 필터 줄 통일 + 권한 안내**: `/tasks-mgmt` 의 선택형 필터(분류·상태·우선순위·등록 타입·모듈·스프린트)를 하나의 `FilterSelect`(Base UI Select — 방향키 이동·타입어헤드·Esc 닫기·포커스 복귀)로 통일하고, 필터가 걸린 항목은 강조색으로 보이게 했다. 헤더 버튼·입력은 `rounded-xl`·36/34px 로 맞췄다. viewer 는 JIRA·Confluence 가져오기와 업무 추가 버튼이 숨겨지는 대신 비활성 + 사유(`useCanOperate`)로 보인다. Frontend: 필터 줄을 `components/work-items/WorkItemFilterBar.tsx` 로 분리.
+
+## [1.119.0] - 2026-12-02
+
+### Added
+- **서비스 구성 ▸ CONTAINERD — 레지스트리(certs.d) 탭**: 지금까지 config.toml 만 읽어 빠져 있던 `/etc/containerd/certs.d/<레지스트리>/hosts.toml`(미러·server·capabilities·skip_verify·ca·override_path·header)과 인증서 파일을 노드별로 수집·비교하고 설정 버전으로 저장·적용한다. 「SSH 로 수집」에 「certs.d 함께 수집」(기본 켬, 디렉터리는 config.toml `registry.config_path` 를 따름)이 생겼고, 개인 키(`*.key`·PRIVATE KEY 가 든 파일)는 노드에서 걸러 크기·권한만 가져온다. 새 탭은 왼쪽 레지스트리 목록 / 오른쪽 hosts.toml 편집 폼·미리보기·노드 현재 값(같은 값끼리 묶고 다른 노드는 줄 단위 차이)·파일 표(인증서 주체·만료 D-N·노드 간 일치)로 구성되고, 편집은 설정 탭과 같은 저장 바로 새 버전에 담긴다(노드 그룹은 레지스트리 단위 재정의). 적용은 바뀐 파일만 백업 후 기록·확인하고, 버전에서 지운 레지스트리는 `.pep-bak-v{n}` 로 옮기며, config.toml 값이 그대로면 cordon·재시작하지 않는다(containerd 가 이미지 받을 때마다 hosts.toml 을 다시 읽음). 노드와 버전이 다른 hosts.toml·인증서는 드리프트·변경 이력·알람으로, 인증서 만료 임박(기본 30일, 적용 설정에서 변경)·만료는 레일 상태 점과 요약 탭 「인증서 만료 임박」으로 보인다. Backend: `services/service_config/registry_hosts.py`, `service_config_versions.files`(JSONB, 개인 키 제외), 적용 설정 `containerd_certs_dir`·`certs_expiry_warn_days`, `collect-containerd-config` 의 `collect_certs_d`·`certs_d_dirs`. Frontend: `RegistryHostsPanel`, `useRegistryDraft`, `registryToml`.
+
+## [1.118.1] - 2026-12-02
+
+### Added
+- **노드 화면 + 유지보수 모드**: K8s 허브 ▸ 리소스 ▸ **노드**(`/k8s/:clusterId/nodes`, `/nodes` 는 허브로 이동)에서 K8S 상태 · 열린 알람 · 노드 에이전트 보고 · DC 위치 · 유지보수 여부를 노드 한 행으로 본다. 보기는 **표**(역할·검색(glob)·비정상/유지보수/cordon/에이전트 무응답 필터)와 **랙 지도**(DC 홀 → 랙 → U, 노드 1대 = 칸 1개, 위치는 DC 인벤토리의 노드 이름 연결) 두 가지이고, 노드를 고르면 판정 근거·알람·에이전트·위치·진행 중 유지보수가 오른쪽에 나온다. **유지보수 시작**(노드 glob 또는 클러스터 전체, 종료 시각·사유 필수, 최대 기간 AppSetting `maintenance.settings.max_hours` 기본 72시간)을 걸면 상태 판정은 계속되고 그 노드 알람은 인박스에 남되 개인 알림·채널 전송만 멈춘다(`suppressed_count` 증가). 시작·종료는 operator, 감사 `maintenance.start`·`maintenance.end`. Backend: `routers/node_hub.py`(`GET /clusters/{id}/node-overview`·`GET|POST /clusters/{id}/maintenance`·`POST …/maintenance/{wid}/end`), `services/node_hub.py`(집계 — K8S 조회 실패 시 DB 가 아는 노드만 unknown), `services/maintenance.py`(판정 단일 원본), `models/maintenance_window.py`, `alert_router.apply_notification` 의 `skipped_maintenance`. Frontend: `pages/NodesPage.tsx`, `components/node-hub/`, `hooks/useNodeHub.ts`.
+
+## [1.118.0] - 2026-12-02
+
+### Added
+- **서비스 구성 — 컴포넌트 버전별 설정 키**: 항목마다 버전 규칙(이 버전부터 있음·제거됨·대체 키·메모·버전별 값 위치)을 두고, 이미 수집된 스냅샷에서 감지한 실행 버전(정적 파드 이미지 태그·kubelet/containerd/커널 버전·cilium 에이전트 이미지)으로 판정한다. 화면에 실행 버전과 항목별 버전 규칙이 보이고, 값이 없는 이유가 버전이면 「이 버전에 없음」으로, 실행 버전에 없는 키가 설정돼 있으면 「확인 필요」로 표시한다. 적용은 대상 노드 버전에 없는 키를 빼고 실행 로그·적용 대화상자에 남기며, 버전마다 키 이름·경로가 다르면 그 버전의 위치로 읽고 쓴다. 툴바 「항목 관리」에서 관리자가 버전 규칙·값 위치를 고치거나 새 버전에 생긴 키를 추가한다(코드 수정·재배포 없이). 시드: cilium `tunnel`→`routing-mode`·`tunnel-protocol`(1.14/1.15), kubelet 1.20~1.27 신규 필드. Backend: `services/service_config/version_rules.py`(실행 버전은 `component_versions` 감지 결과를 씀), `service_config_items.versions`, `GET|POST /service-config/catalog/{service}`·`PUT /service-config/catalog/items/{id}`, 적용 계획 `version_check`. Frontend: `CatalogDialog`, 설정 표 버전 규칙 줄.
 
 ## [1.117.0] - 2026-11-30
 

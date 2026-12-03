@@ -59,6 +59,9 @@ SETTINGS_DEFAULTS: dict[str, Any] = {
     "containerd_service": "containerd",
     "containerd_restart_cmd": "systemctl restart containerd",
     "node_ready_timeout_sec": 300,
+    # CONTAINERD certs.d — 레지스트리 hosts.toml·인증서를 쓰는 디렉터리(config.toml registry.config_path 와 같아야 한다)
+    "containerd_certs_dir": "/etc/containerd/certs.d",
+    "certs_expiry_warn_days": 30,  # 인증서 만료 이 일수 이하면 주의(만료는 위험)
     # 컨트롤 플레인 정적 파드 — 매니페스트는 <dir>/<서비스>.yaml, 백업은 etcd_backup_dir 공용
     "static_pod_manifest_dir": "/etc/kubernetes/manifests",
     "apiserver_health_cmd": "curl -sk https://127.0.0.1:6443/livez",
@@ -76,7 +79,7 @@ SETTINGS_DEFAULTS: dict[str, Any] = {
     "nic_member_wait_sec": 10,
     "nic_rejoin_timeout_sec": 60,
 }
-_PATH_KEYS = ("sysctl_file", "etcd_manifest", "etcd_env_file", "etcd_backup_dir", "containerd_config",
+_PATH_KEYS = ("sysctl_file", "etcd_manifest", "etcd_env_file", "etcd_backup_dir", "containerd_config", "containerd_certs_dir",
               "static_pod_manifest_dir", "kubelet_config")
 _CMD_KEYS = ("etcd_health_cmd", "containerd_restart_cmd", "apiserver_health_cmd", "controller_manager_health_cmd",
              "scheduler_health_cmd", "kubelet_restart_cmd")
@@ -84,7 +87,8 @@ _EXPECT_KEYS = ("etcd_health_expect", "control_plane_health_expect")
 _UNIT_KEYS = ("etcd_service", "containerd_service", "kubelet_service")
 _INT_RANGES = {"rollout_timeout_sec": (30, 3600), "etcd_health_timeout_sec": (30, 1800),
                "node_ready_timeout_sec": (30, 1800), "control_plane_health_timeout_sec": (30, 1800),
-               "nic_rollback_timer_sec": (30, 900), "nic_member_wait_sec": (0, 300), "nic_rejoin_timeout_sec": (10, 600)}
+               "nic_rollback_timer_sec": (30, 900), "nic_member_wait_sec": (0, 300), "nic_rejoin_timeout_sec": (10, 600),
+               "certs_expiry_warn_days": (1, 365)}
 _ETHTOOL_RE = re.compile(r"^(ethtool|/[A-Za-z0-9_./\-]+)$")
 ETCD_MODES = ("auto", "static_pod", "systemd")
 RUN_ACTIVE = "running"
@@ -233,6 +237,9 @@ def plan_apply(db: Session, cluster: Cluster, service: str, version_no: Optional
     else:
         before = {**base_default, **((baseline.values or {}) if baseline else {})}
     changes = V.diff_values({k: v for k, v in before.items() if k in keys}, values)
+    files, removed_ns, file_changes = _plan_files(db, cluster, service, gid, target, baseline)
+    restart_needed = bool(changes) or service != "containerd"
+    changes = changes + file_changes
 
     scope_nodes: list[str] = []
     etcd_hosts: dict[str, str] = {}
@@ -241,7 +248,7 @@ def plan_apply(db: Session, cluster: Cluster, service: str, version_no: Optional
         target_mode = "scope"
     else:
         items = V.load_items(db, service)
-        cur = C.current_values(service, V.latest_snapshots(db, cluster.id, service), items)
+        cur, _detected = V.current_for(db, cluster.id, service, items)
         all_nodes = sorted({s["node"] for s in cur["sources"]})
         if service in ONE_BY_ONE_SERVICES:
             from app.services.service_config import apply_nodes as AN
@@ -271,18 +278,117 @@ def plan_apply(db: Session, cluster: Cluster, service: str, version_no: Optional
         hosts = {n: etcd_hosts.get(n) or n for n in targets}
     else:
         hosts = {n: n for n in targets}
+    version_check = check_component_versions(db, cluster, service, values, targets)
+    for s in version_check["skipped"]:
+        values.pop(s["key"], None)
+    skipped_keys = {s["key"] for s in version_check["skipped"]}
+    changes = [c for c in changes if c["key"] not in skipped_keys]
     return {
         "service": meta, "supported": service in APPLY_SUPPORTED,
         "group": {"id": str(gid) if gid else None, "name": group.name if group else "기본"},
         "version_no": target.version_no, "version_status": target.status, "baseline_version_no": baseline.version_no if baseline else None,
         "target_mode": target_mode, "scope_nodes": scope_nodes,
         "targets": [{"node": n, "host": hosts.get(n, n)} for n in targets],
-        "values": values, "changes": changes,
-        "commands": planned_commands(service, get_settings(db), values, plan_base=baseline.version_no if baseline else 0),
+        "values": values, "changes": changes, "version_check": version_check,
+        "files": files, "removed_ns": removed_ns, "file_change_count": len(file_changes),
+        "restart_needed": restart_needed,
+        "warnings": _plan_warnings(db, cluster, service, files),
+        "commands": planned_commands(service, get_settings(db), values, plan_base=baseline.version_no if baseline else 0,
+                                     files=files, removed_ns=removed_ns, restart=restart_needed),
     }
 
 
-def planned_commands(service: str, cfg: dict[str, Any], values: dict[str, Any], plan_base: int = 0) -> list[str]:
+def _plan_files(db: Session, cluster: Cluster, service: str, gid: Optional[UUID], target: ServiceConfigVersion,
+                baseline: Optional[ServiceConfigVersion]) -> tuple[Optional[dict[str, str]], list[str], list[dict[str, Any]]]:
+    """CONTAINERD certs.d — (적용할 실효 파일 | None=관리 안 함, 지울 레지스트리, 파일 변경 행)."""
+    from app.services.service_config import registry_hosts as RH
+
+    if service not in V.FILE_SERVICES:
+        return None, [], []
+    if gid is None:
+        tgt = dict(target.files) if target.files is not None else None
+        before = dict(baseline.files or {}) if baseline else {}
+    else:
+        default_files = V.list_versions(db, cluster.id, service)
+        dflt = default_files[0].files if default_files else None
+        tgt = RH.merge_scope(dflt, target.files) if (dflt is not None or target.files is not None) else None
+        before = RH.merge_scope(dflt, baseline.files if baseline else None)
+    if tgt is None:
+        return None, [], []
+    removed = sorted(set(RH.namespaces(before)) - set(RH.namespaces(tgt)))
+    return tgt, removed, RH.diff_files(before, tgt)
+
+
+def _plan_warnings(db: Session, cluster: Cluster, service: str, files: Optional[dict[str, str]]) -> list[str]:
+    """certs.d 파일을 쓰는데 config.toml 이 그 디렉터리를 보지 않으면 효과가 없다 — 미리 알린다."""
+    if service != "containerd" or not files:
+        return []
+    from app.services.service_config import registry_hosts as RH
+
+    cfg_dir = get_settings(db)["containerd_certs_dir"]
+    out: list[str] = []
+    for s in V.latest_snapshots(db, cluster.id, service):
+        dirs = RH.dirs_from_flat((s.data or {}).get("flat") or {})
+        if cfg_dir not in dirs:
+            out.append(s.component.split(":", 1)[1])
+    if out:
+        return [f"노드 {len(out)}대의 config.toml registry.config_path 가 {cfg_dir} 가 아닙니다({', '.join(out[:5])}"
+                f"{' …' if len(out) > 5 else ''}) — hosts.toml 이 쓰이지 않습니다. 설정 탭에서 config_path 를 같이 바꾸세요."]
+    return []
+
+
+def check_component_versions(db: Session, cluster: Cluster, service: str, values: dict[str, Any],
+                             targets: list[str]) -> dict[str, Any]:
+    """적용 전 버전 확인 — 대상 노드 버전에 없는 키는 빼고(skipped), 일부 노드에만 없으면 경고(warnings),
+    버전별로 쓰는 위치가 다른 키는 대상 대표 버전의 source_keys 로 고정(source_keys)."""
+    from app.services.service_config import version_rules as CV
+
+    items = {it.key: it for it in V.load_items(db, service)}
+    detected = V.detect_component_versions(db, cluster.id, service)
+    counts: dict[str, int] = {}
+    for n in targets:
+        v = CV.version_for(detected, n)
+        if v:
+            counts[v] = counts.get(v, 0) + 1
+    target_version = sorted(counts, key=lambda v: (-counts[v], CV.parse_version(v) or ()))[0] if counts else None
+    skipped: list[dict[str, Any]] = []
+    warnings: list[dict[str, Any]] = []
+    source_keys: dict[str, Any] = {}
+    for key in sorted(values):
+        it = items.get(key)
+        if it is None:
+            continue
+        rule = it.versions if isinstance(it.versions, dict) else None
+        app = CV.scope_applicability(rule, detected, targets)
+        entry = {"key": key, "rule": CV.describe(rule), "replaced_by": (rule or {}).get("replaced_by"),
+                 "nodes": app["not_applicable_nodes"][:50]}
+        if app["state"] == "no":
+            skipped.append(entry)
+        elif app["state"] == "partial":
+            warnings.append(entry)
+        if rule and rule.get("source_keys_by_version") and target_version:
+            source_keys[key] = CV.resolve_source_keys(it.source_keys, rule, target_version)
+    return {"detected": target_version, "uniform": len(counts) <= 1, "source": detected.get("source"),
+            "skipped": skipped, "warnings": warnings, "source_keys": source_keys}
+
+
+def log_version_check(plan: dict[str, Any], log: "RunLog") -> None:
+    """실행 로그 첫머리 — 감지한 버전과 버전 때문에 뺀·주의할 키."""
+    vc = plan.get("version_check") or {}
+    label = plan.get("service", {}).get("label") or ""
+    if vc.get("detected"):
+        log.log("info", f"{label} 버전 {vc['detected']} ({vc.get('source') or '수집 스냅샷'})"
+                + ("" if vc.get("uniform", True) else " — 노드마다 버전이 다름, 다수 버전 기준"))
+    for s in vc.get("skipped") or []:
+        alt = f", 대체 키 {s['replaced_by']}" if s.get("replaced_by") else ""
+        log.log("warn", f"건너뜀 — {s['key']} 은(는) 이 버전에 없는 키({s.get('rule') or '버전 규칙'}{alt})")
+    for w in vc.get("warnings") or []:
+        log.log("warn", f"주의 — {w['key']} 은(는) 일부 노드 버전에 없는 키: {', '.join(w.get('nodes') or [])}")
+
+
+def planned_commands(service: str, cfg: dict[str, Any], values: dict[str, Any], plan_base: int = 0,
+                     files: Optional[dict[str, str]] = None, removed_ns: Optional[list[str]] = None,
+                     restart: bool = True) -> list[str]:
     """적용 대화상자에 그대로 보여 줄 '나가는 명령' — 비밀값 없음, 노드 자리는 <노드>(UI-First 규칙 4)."""
     if service == "linux":
         f = cfg["sysctl_file"]
@@ -302,7 +408,7 @@ def planned_commands(service: str, cfg: dict[str, Any], values: dict[str, Any], 
     if service == "etcd":
         return AN.etcd_commands(cfg, plan_base)
     if service == "containerd":
-        return AN.containerd_commands(cfg, plan_base)
+        return AN.containerd_commands(cfg, plan_base, files=files, removed_ns=removed_ns or [], restart=restart)
     if service in STATIC_POD_SERVICES:
         return AN.static_pod_commands(cfg, service, plan_base)
     if service == "kubelet":
@@ -767,6 +873,7 @@ async def _execute(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pl
             from app.services.service_config import apply_nodes as AN
 
             return await AN.run_restart(db, cluster, run, plan, opts, creds, log)
+        log_version_check(plan, log)
         if run.service == "linux":
             return await run_os(db, cluster, run, plan, opts, creds, log)
         if run.service == "nic":

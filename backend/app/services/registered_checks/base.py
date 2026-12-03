@@ -216,8 +216,8 @@ class DeepCheckerBase(ABC):
             kc = ensure_kubeconfig_file(ctx.cluster)
             if kc and os.path.exists(kc):
                 cmd.extend(["--kubeconfig", kc])
-            if ctx.cluster.api_endpoint:
-                cmd.extend(["--server", ctx.cluster.api_endpoint])
+            # `--server <API Endpoint>` 로 덮어쓰지 않는다 — 인증 정보는 kubeconfig server 용이라
+            # Endpoint 가 다른 apiserver 를 가리키면 401 이 난다(services/kubeconfig.py endpoint_mismatch).
         cmd.extend(args)
         t0 = time.time()
         try:

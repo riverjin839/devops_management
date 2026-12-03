@@ -16,12 +16,15 @@ from app.models import ClusterConfigSnapshot
 from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigGroup, ServiceConfigItem, ServiceConfigRule, ServiceConfigVersion
 from app.services.node_param_watch.rules import node_matches
+from app.services.service_config import version_rules as CV
 from app.services.service_config import current as C
+from app.services.service_config import registry_hosts as RH
 from app.services.service_config import rules as RU
 from app.services.service_config.catalog_seed import SERVICE_KEYS, SERVICES
 
 SERVICE_BY_KEY = {s["key"]: s for s in SERVICES}
 GROUPLESS_SERVICES = {"cilium"}  # 클러스터에 값이 하나뿐인 서비스는 노드 그룹이 없다
+FILE_SERVICES = {"containerd"}  # 설정 값 말고 파일(certs.d hosts.toml·인증서)도 버전에 담는 서비스
 BASELINE_STATUSES = ("imported", "applied")
 
 
@@ -70,6 +73,35 @@ def latest_snapshots(db: Session, cluster_id, service: str) -> list[ClusterConfi
     )
 
 
+def detect_component_versions(db: Session, cluster_id, service: str) -> dict[str, Any]:
+    """컴포넌트 실행 버전(노드별·클러스터 대표) — 「버전」 탭과 같은 감지(``component_versions``, 실패는 빈 값 — fail-safe)를
+    버전 규칙 판정용 노드 → 버전 맵으로(``version_rules.detected_from``)."""
+    from types import SimpleNamespace
+
+    from app.services.service_config import component_versions as CVS
+
+    if not CV.RULE_COMPONENTS.get(service):
+        return {"nodes": {}, "cluster": None, "source": None, "uniform": True}
+    return CV.detected_from(CVS.service_versions(db, SimpleNamespace(id=cluster_id), service), service)
+
+
+def current_for(db: Session, cluster_id, service: str, items: list[ServiceConfigItem]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(현재 값, 감지 버전) — 노드 버전에 맞는 source_keys 로 읽는다."""
+    detected = detect_component_versions(db, cluster_id, service)
+    return C.current_values(service, latest_snapshots(db, cluster_id, service), items, detected), detected
+
+
+def item_out(it: ServiceConfigItem) -> dict[str, Any]:
+    """관리자 항목 편집용 — 카탈로그 행 전체."""
+    return {
+        "id": str(it.id), "service": it.service, "section": it.section, "key": it.key, "label": it.label,
+        "help": it.help, "value_type": it.value_type, "unit": it.unit, "options": it.options,
+        "default_value": it.default_value, "min_value": it.min_value, "max_value": it.max_value,
+        "restart_scope": it.restart_scope, "source_keys": it.source_keys, "versions": it.versions,
+        "version_rule": CV.describe(it.versions), "sort_order": it.sort_order, "enabled": bool(it.enabled),
+    }
+
+
 def list_versions(db: Session, cluster_id, service: str, group_id: Optional[UUID] = None) -> list[ServiceConfigVersion]:
     q = db.query(ServiceConfigVersion).filter(
         ServiceConfigVersion.cluster_id == cluster_id, ServiceConfigVersion.service == service)
@@ -113,6 +145,7 @@ def _version_out(v: ServiceConfigVersion) -> dict[str, Any]:
         "group_id": str(v.group_id) if v.group_id else None,
         "created_by": v.created_by, "created_at": v.created_at.isoformat() if v.created_at else None,
         "applied_at": v.applied_at.isoformat() if v.applied_at else None, "value_count": len(v.values or {}),
+        "file_count": len(v.files or {}),
     }
 
 
@@ -127,6 +160,30 @@ def service_list(db: Session) -> list[dict[str, Any]]:
 def _default_latest_values(db: Session, cluster_id, service: str) -> dict[str, Any]:
     vs = list_versions(db, cluster_id, service)
     return dict(vs[0].values or {}) if vs else {}
+
+
+def _default_latest_files(db: Session, cluster_id, service: str) -> dict[str, str]:
+    vs = list_versions(db, cluster_id, service)
+    return dict(vs[0].files or {}) if vs else {}
+
+
+def scope_files(db: Session, cluster_id, service: str, group_id: Optional[UUID],
+                version: Optional[ServiceConfigVersion] = None) -> dict[str, str]:
+    """범위의 실효 파일(certs.d). 그룹이면 기본 최신 파일에 그룹 버전의 레지스트리를 통째로 덮는다."""
+    if group_id is None:
+        if version is None:
+            return _default_latest_files(db, cluster_id, service)
+        return dict(version.files or {})
+    if version is None:
+        gv = list_versions(db, cluster_id, service, group_id)
+        version = gv[0] if gv else None
+    return RH.merge_scope(_default_latest_files(db, cluster_id, service), (version.files or {}) if version else {})
+
+
+def warn_days(db: Session) -> int:
+    from app.services.service_config import apply as A  # 순환 import 회피(apply 가 view 를 쓴다)
+
+    return int(A.get_settings(db).get("certs_expiry_warn_days") or 30)
 
 
 def scope_effective(db: Session, cluster_id, service: str, group_id: Optional[UUID],
@@ -148,6 +205,7 @@ def _pending(versions: list[ServiceConfigVersion]) -> Optional[dict[str, Any]]:
     latest = versions[0]
     baseline = next((v for v in versions if v.status in BASELINE_STATUSES), None)
     changes = diff_values((baseline.values if baseline else {}) or {}, latest.values or {})
+    changes += RH.diff_files((baseline.files if baseline else {}) or {}, latest.files or {})
     return {
         "version_no": latest.version_no, "baseline_version_no": baseline.version_no if baseline else None,
         "count": len(changes), "note": latest.note, "created_by": latest.created_by,
@@ -173,7 +231,7 @@ def build_view(db: Session, cluster: Cluster, service: str, version_no: Optional
     meta = service_meta(service)
     group = _get_group(db, cluster, service, group_id)
     items = load_items(db, service)
-    cur = C.current_values(service, latest_snapshots(db, cluster.id, service), items)
+    cur, detected = current_for(db, cluster.id, service, items)
     all_nodes = sorted({s["node"] for s in cur["sources"]})
     groups = list_groups(db, cluster.id, service) if meta["group_supported"] else []
     membership = node_group_map(all_nodes, groups)
@@ -194,13 +252,28 @@ def build_view(db: Session, cluster: Cluster, service: str, version_no: Optional
         effective = dict(selected.values or {}) if selected else {}
         has_values = selected is not None
 
+    registry = None
+    if service in FILE_SERVICES:
+        snaps = latest_snapshots(db, cluster.id, service)
+        node_regs, dirs = RH.node_regs_of(snaps)
+        node_regs = {n: r for n, r in node_regs.items() if n in scope_nodes}
+        files = scope_files(db, cluster.id, service, group.id if group else None, selected) if selected or group else {}
+        base_files = _default_latest_files(db, cluster.id, service) if group else None
+        from datetime import datetime as _dt
+
+        registry = RH.registry_view(node_regs, files, base_files, RH.namespaces((selected.files or {}) if group and selected else {}),
+                                    warn_days(db), _dt.utcnow(), dirs)
+
     sections: dict[str, list[dict[str, Any]]] = {}
-    counts = {"items": 0, "same": 0, "differs": 0, "mixed": 0, "unknown": 0}
+    counts = {"items": 0, "same": 0, "differs": 0, "mixed": 0, "unknown": 0, "not_applicable": 0}
     for it in items:
         node_vals = {n: v for n, v in (cur["values"].get(it.key) or {}).items() if n in scope_nodes}
         summary = C.summarize(node_vals)
         vval = C.norm(effective.get(it.key)) if it.key in effective else None
         status = C.item_status(vval if has_values else None, summary)
+        applicability = CV.scope_applicability(it.versions, detected, scope_nodes)
+        if applicability["state"] == "no" and status == "unknown":
+            status = "not_applicable"  # 값이 없는 이유가 미수집이 아니라 이 버전에 없는 키
         counts["items"] += 1
         counts[status] += 1
         sections.setdefault(it.section, []).append({
@@ -212,6 +285,7 @@ def build_view(db: Session, cluster: Cluster, service: str, version_no: Optional
             "override_value": C.norm(overrides.get(it.key)) if group and it.key in overrides else None,
             "inherited": bool(group) and it.key not in overrides,
             "current": summary, "status": status,
+            "versions": it.versions, "version_rule": CV.describe(it.versions), "applicability": applicability,
         })
     groups_out = []
     for g in groups:
@@ -231,7 +305,12 @@ def build_view(db: Session, cluster: Cluster, service: str, version_no: Optional
         "nodes": scope_nodes,
         "all_nodes": all_nodes,
         "counts": counts,
+        "component_version": {
+            "cluster": detected.get("cluster"), "source": detected.get("source"), "uniform": detected.get("uniform", True),
+            "nodes": {n: v for n, v in (detected.get("nodes") or {}).items() if n in scope_nodes or n == C.CLUSTER_NODE},
+        },
         "sections": [{"name": name, "items": rows} for name, rows in sections.items()],
+        "registry": registry,
     }
 
 
@@ -243,7 +322,7 @@ def import_v1(db: Session, cluster: Cluster, service: str, username: Optional[st
     if list_versions(db, cluster.id, service):
         raise ServiceConfigError(409, "이미 설정 버전이 있습니다. V1 은 처음 한 번만 만들 수 있습니다.")
     items = load_items(db, service)
-    cur = C.current_values(service, latest_snapshots(db, cluster.id, service), items)
+    cur, _detected = current_for(db, cluster.id, service, items)
     values: dict[str, str] = {}
     mixed: list[str] = []
     for it in items:
@@ -255,16 +334,26 @@ def import_v1(db: Session, cluster: Cluster, service: str, username: Optional[st
     if not values:
         raise ServiceConfigError(422, "수집된 현재 값이 없습니다. 먼저 「수집」으로 노드 설정을 읽어 오세요.")
     nodes = sorted({s["node"] for s in cur["sources"]})
+    files: Optional[dict[str, str]] = None
+    if service in FILE_SERVICES:
+        node_regs, _dirs = RH.node_regs_of(latest_snapshots(db, cluster.id, service))
+        collected = {n: r for n, r in node_regs.items() if r is not None}
+        if collected:  # certs.d 를 수집한 노드가 있을 때만 파일을 관리한다(없으면 NULL — 관리 안 함)
+            files, fmixed = RH.import_files(collected)
+            mixed += fmixed
     row = ServiceConfigVersion(
         cluster_id=cluster.id, service=service, group_id=None, version_no=1, values=values, status="imported",
+        files=files,
         note=f"현재 값에서 가져옴 — 노드 {len(nodes)}개, 항목 {len(values)}/{len(items)}"
+             + (f", certs.d 파일 {len(files)}개" if files else "")
              + (f", 노드 간 다른 값 {len(mixed)}개는 다수 값" if mixed else ""),
         created_by=username,
     )
     db.add(row)
     db.commit()
     db.refresh(row)
-    return {"version": _version_out(row), "imported": len(values), "total": len(items), "mixed": mixed, "nodes": nodes}
+    return {"version": _version_out(row), "imported": len(values), "total": len(items), "mixed": mixed, "nodes": nodes,
+            "files": len(files or {})}
 
 
 # ── 초안 평가·저장 ───────────────────────────────────────────────────────────
@@ -278,7 +367,7 @@ def _others(db: Session, cluster_id, service: str) -> dict[str, dict[str, Any]]:
         vals = _default_latest_values(db, cluster_id, svc)
         if not vals:
             items = load_items(db, svc)
-            cur = C.current_values(svc, latest_snapshots(db, cluster_id, svc), items)
+            cur, _detected = current_for(db, cluster_id, svc, items)
             vals = {k: C.summarize(v)["value"] for k, v in cur["values"].items() if v}
         out[svc] = vals
     return out
@@ -303,11 +392,26 @@ def evaluate_draft(db: Session, cluster: Cluster, service: str, group_id: Option
     changed = {d["key"] for d in diff_values(before, after)}
     values = {**_others(db, cluster.id, service), service: after}
     results = RU.evaluate(load_rules(db), service, values, changed)
+    results += RU.version_results(load_items(db, service), detect_component_versions(db, cluster.id, service),
+                                  changed, service)
     return {"changed": sorted(changed), "results": results, "blocking": sum(1 for r in results if r["blocking"])}
 
 
+def _clean_files(service: str, files: Optional[dict[str, Any]]) -> Optional[dict[str, str]]:
+    if files is None:
+        return None
+    if service not in FILE_SERVICES:
+        raise ServiceConfigError(422, f"{SERVICE_BY_KEY[service]['label']} 은(는) 파일을 버전에 담지 않습니다.")
+    try:
+        return RH.validate_files(files)
+    except ValueError as exc:
+        raise ServiceConfigError(422, str(exc)) from exc
+
+
 def save_version(db: Session, cluster: Cluster, service: str, group_id: Optional[UUID], base_version_no: int,
-                 values: dict[str, Any], note: Optional[str], username: Optional[str]) -> dict[str, Any]:
+                 values: dict[str, Any], note: Optional[str], username: Optional[str],
+                 files: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    """``files`` 가 None 이면 직전 버전의 파일을 그대로 이어받는다(설정 탭 저장은 파일을 보내지 않는다)."""
     service_meta(service)
     group = _get_group(db, cluster, service, group_id)
     gid = group.id if group else None
@@ -320,7 +424,12 @@ def save_version(db: Session, cluster: Cluster, service: str, group_id: Optional
     if gid is None and latest_no == 0:
         raise ServiceConfigError(422, "기준 버전이 아직 없습니다. 먼저 「수집」으로 현재 값을 읽어 오세요(첫 수집 값이 자동으로 V1 이 됩니다).")
     previous = dict(versions[0].values or {}) if versions else {}
-    if not diff_values(previous, clean):
+    prev_files = versions[0].files if versions else None
+    new_files = _clean_files(service, files)
+    if new_files is None:
+        new_files = dict(prev_files) if prev_files is not None else None
+    file_changes = RH.diff_files(prev_files or {}, new_files or {})
+    if not diff_values(previous, clean) and not file_changes:
         raise ServiceConfigError(422, "바뀐 값이 없습니다.")
     ev = evaluate_draft(db, cluster, service, gid, clean)
     blocking = [r for r in ev["results"] if r["blocking"]]
@@ -333,12 +442,12 @@ def save_version(db: Session, cluster: Cluster, service: str, group_id: Optional
         if v.status == "saved":
             v.status = "superseded"
     row = ServiceConfigVersion(cluster_id=cluster.id, service=service, group_id=gid, version_no=latest_no + 1,
-                               values=clean, status="saved", note=(note or "").strip()[:2000] or None,
-                               created_by=username)
+                               values=clean, files=new_files, status="saved",
+                               note=(note or "").strip()[:2000] or None, created_by=username)
     db.add(row)
     db.commit()
     db.refresh(row)
-    return {"version": _version_out(row), "changes": diff_values(previous, clean)}
+    return {"version": _version_out(row), "changes": diff_values(previous, clean) + file_changes}
 
 
 def compare_versions(db: Session, cluster: Cluster, service: str, group_id: Optional[UUID], a: int, b: int) -> dict[str, Any]:
@@ -351,6 +460,9 @@ def compare_versions(db: Session, cluster: Cluster, service: str, group_id: Opti
     rows = diff_values(versions[a].values or {}, versions[b].values or {})
     for r in rows:
         r["section"], r["label"] = labels.get(r["key"], (None, None))
+    for r in RH.diff_files(versions[a].files or {}, versions[b].files or {}):
+        r["section"], r["label"] = "레지스트리(certs.d)", r["key"].split("/", 2)[1]
+        rows.append(r)
     return {"a": _version_out(versions[a]), "b": _version_out(versions[b]), "rows": rows}
 
 
@@ -363,7 +475,8 @@ def revert_to(db: Session, cluster: Cluster, service: str, group_id: Optional[UU
     if target is None:
         raise ServiceConfigError(404, f"V{version_no} 를 찾을 수 없습니다.")
     return save_version(db, cluster, service, gid, versions[0].version_no, dict(target.values or {}),
-                        f"V{version_no} 값으로 되돌림", username)
+                        f"V{version_no} 값으로 되돌림", username,
+                        files=dict(target.files) if target.files is not None else None)
 
 
 # ── 노드 그룹 ────────────────────────────────────────────────────────────────
@@ -411,3 +524,122 @@ def delete_group(db: Session, cluster: Cluster, service: str, group_id: UUID) ->
     db.delete(g)
     db.commit()
     return name
+
+
+# ── 항목 카탈로그(관리자) ────────────────────────────────────────────────────
+# 버전마다 키가 다르면 화면에서 항목을 고치거나 새 키를 더한다 — catalog_seed.py 를 고쳐 재배포하지 않는다(UI-First).
+
+VALUE_TYPES = ("string", "int", "bool", "enum", "size", "duration", "int_or_max")
+# 서비스별 source_keys 허용 필드와 재시작 범위(적용 방식이 서비스로 정해지므로 화면에서 고르지 않는다).
+SOURCE_KEY_FIELDS: dict[str, tuple[str, ...]] = {
+    "etcd": ("flag", "env"), "containerd": ("paths",), "cilium": ("key",), "linux": ("key",), "nic": ("key",),
+    "kube-apiserver": ("flag",), "kube-controller-manager": ("flag",), "kube-scheduler": ("flag",), "kubelet": ("path",),
+}
+RESTART_SCOPE: dict[str, str] = {
+    "etcd": "restart_member", "containerd": "restart_service", "cilium": "rolling_restart_ds", "linux": "immediate",
+    "nic": "nic_queue_reset", "kube-apiserver": "restart_static_pod", "kube-controller-manager": "restart_static_pod",
+    "kube-scheduler": "restart_static_pod", "kubelet": "restart_kubelet",
+}
+
+
+def _check_source_keys(service: str, sk: Any) -> Optional[dict[str, Any]]:
+    if sk in (None, {}):
+        return None
+    if not isinstance(sk, dict):
+        raise ServiceConfigError(422, "source_keys 는 객체여야 합니다.")
+    allowed = SOURCE_KEY_FIELDS.get(service, ())
+    extra = set(sk) - set(allowed)
+    if extra:
+        raise ServiceConfigError(422, f"{service} 의 source_keys 에 쓸 수 없는 필드: {', '.join(sorted(extra))} "
+                                      f"(허용: {', '.join(allowed)})")
+    out: dict[str, Any] = {}
+    for f, v in sk.items():
+        if f == "paths":
+            if not isinstance(v, list) or not all(isinstance(p, str) and p.strip() for p in v):
+                raise ServiceConfigError(422, "paths 는 비어 있지 않은 문자열 목록이어야 합니다.")
+            out[f] = [p.strip() for p in v][:10]
+        elif v not in (None, ""):
+            if not isinstance(v, str):
+                raise ServiceConfigError(422, f"source_keys.{f} 는 문자열이어야 합니다.")
+            out[f] = v.strip()[:300]
+    return out or None
+
+
+def _check_versions(service: str, versions: Any) -> dict[str, Any]:
+    """검증한 versions — 규칙을 지우면 빈 객체({})로 남겨 부팅 시드가 다시 채우지 않게 한다."""
+    try:
+        out = CV.validate_versions(versions)
+    except ValueError as exc:
+        raise ServiceConfigError(422, str(exc)) from exc
+    for e in (out or {}).get("source_keys_by_version") or []:
+        e["source_keys"] = _check_source_keys(service, e["source_keys"]) or {}
+    return out or {}
+
+
+def list_catalog(db: Session, service: str) -> list[dict[str, Any]]:
+    service_meta(service)
+    rows = (db.query(ServiceConfigItem).filter(ServiceConfigItem.service == service)
+            .order_by(ServiceConfigItem.sort_order.asc(), ServiceConfigItem.key.asc()).all())
+    return [item_out(r) for r in rows]
+
+
+def _get_item(db: Session, item_id: UUID) -> ServiceConfigItem:
+    it = db.query(ServiceConfigItem).filter(ServiceConfigItem.id == item_id).first()
+    if it is None:
+        raise ServiceConfigError(404, "설정 항목을 찾을 수 없습니다.")
+    return it
+
+
+def update_item(db: Session, item_id: UUID, patch: dict[str, Any]) -> dict[str, Any]:
+    it = _get_item(db, item_id)
+    if "source_keys" in patch:
+        sk = _check_source_keys(it.service, patch["source_keys"])
+        if sk is None:
+            raise ServiceConfigError(422, "source_keys 를 비울 수 없습니다 — 값을 어디서 읽을지 정해야 합니다.")
+        it.source_keys = sk
+    if "versions" in patch:
+        it.versions = _check_versions(it.service, patch["versions"])
+    for f in ("label", "help", "default_value", "min_value", "max_value", "section"):
+        if f in patch:
+            v = patch[f]
+            if f == "section" and not (v or "").strip():
+                raise ServiceConfigError(422, "섹션 이름은 비울 수 없습니다.")
+            setattr(it, f, (v.strip() or None) if isinstance(v, str) else v)
+    if "enabled" in patch and patch["enabled"] is not None:
+        it.enabled = bool(patch["enabled"])
+    db.commit()
+    db.refresh(it)
+    return item_out(it)
+
+
+def create_item(db: Session, service: str, body: dict[str, Any]) -> dict[str, Any]:
+    service_meta(service)
+    key = (body.get("key") or "").strip()
+    if not key:
+        raise ServiceConfigError(422, "설정 키를 입력하세요.")
+    if db.query(ServiceConfigItem.id).filter(ServiceConfigItem.service == service, ServiceConfigItem.key == key).first():
+        raise ServiceConfigError(409, f"{service} 에 이미 {key} 항목이 있습니다.")
+    vtype = body.get("value_type") or "string"
+    if vtype not in VALUE_TYPES:
+        raise ServiceConfigError(422, f"value_type 은 {', '.join(VALUE_TYPES)} 중 하나여야 합니다.")
+    default_field = SOURCE_KEY_FIELDS[service][0]
+    sk = _check_source_keys(service, body.get("source_keys")) or (
+        {"paths": [key]} if default_field == "paths" else {default_field: key})
+    options = body.get("options")
+    if vtype == "enum" and not (isinstance(options, list) and options):
+        raise ServiceConfigError(422, "enum 항목에는 선택지(options)가 필요합니다.")
+    last = db.query(ServiceConfigItem.sort_order).filter(ServiceConfigItem.service == service) \
+        .order_by(ServiceConfigItem.sort_order.desc()).first()
+    it = ServiceConfigItem(
+        service=service, section=(body.get("section") or "추가 항목").strip(), key=key,
+        label=(body.get("label") or "").strip() or None, help=(body.get("help") or "").strip() or None,
+        value_type=vtype, unit=body.get("unit") or None,
+        options=[str(o) for o in options][:50] if vtype == "enum" else None,
+        default_value=(body.get("default_value") or None), restart_scope=RESTART_SCOPE.get(service, "immediate"),
+        source_keys=sk, versions=_check_versions(service, body.get("versions")),
+        sort_order=(last[0] if last else 0) + 10, enabled=True,
+    )
+    db.add(it)
+    db.commit()
+    db.refresh(it)
+    return item_out(it)

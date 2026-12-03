@@ -96,7 +96,8 @@ export function useServiceConfigEvaluate(
 export function useSaveServiceConfigVersion(clusterId: string, service: string) {
   const invalidate = useInvalidateServiceConfig();
   return useMutation({
-    mutationFn: async (body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string }) =>
+    mutationFn: async (body: { baseVersionNo: number; groupId: string | null; values: Record<string, string | null>; note?: string;
+      files?: { path: string; content: string }[] | null }) =>
       (await serviceConfigApi.saveVersion(clusterId, service, body)).data,
     onSuccess: invalidate,
   });
@@ -240,6 +241,27 @@ export function useRestoreServiceConfigDay(clusterId: string, service: string) {
   return useMutation({
     mutationFn: async ({ day, groupId }: { day: string; groupId: string | null }) =>
       (await serviceConfigApi.historyRestore(clusterId, service, day, groupId, TZ_OFFSET_MIN)).data,
+    onSuccess: invalidate,
+  });
+}
+
+/** 항목 카탈로그(관리자 편집용) — 대화상자가 열릴 때만 읽는다. */
+export function useServiceConfigCatalog(service: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['service-config', 'catalog', service],
+    queryFn: async () => (await serviceConfigApi.catalog(service)).data.items,
+    enabled: enabled && !!service,
+  });
+}
+
+/** 항목 수정·추가 — 화면 데이터(상태·버전 판정)도 바뀌므로 서비스 구성 전체를 무효화한다. */
+export function useSaveServiceConfigCatalogItem(service: string) {
+  const invalidate = useInvalidateServiceConfig();
+  return useMutation({
+    mutationFn: async (arg: { id: string; body: import('@/types').ServiceConfigCatalogUpdate }
+      | { id: null; body: import('@/types').ServiceConfigCatalogCreate }) =>
+      (arg.id !== null ? await serviceConfigApi.updateCatalogItem(arg.id, arg.body)
+        : await serviceConfigApi.createCatalogItem(service, arg.body)).data,
     onSuccess: invalidate,
   });
 }

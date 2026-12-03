@@ -40,6 +40,10 @@ export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onC
   const [useSudo, setUseSudo] = useState(true);
 
   const [fallbacksText, setFallbacksText] = useState(DEFAULT_CONFIG_PATHS.join('\n'));
+  // certs.d — 레지스트리별 hosts.toml·인증서(키는 내용 없이). 디렉터리를 비우면 config.toml 의 registry.config_path.
+  const [collectCertsD, setCollectCertsD] = useState(true);
+  const [certsDir, setCertsDir] = useState('');
+  const certsDirId = useId();
 
   const usernameId = useId();
   const portId = useId();
@@ -90,9 +94,13 @@ export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onC
           useSudo,
           configPaths: fallbackPaths,
           parallelism,
+          collectCertsD,
+          certsDDirs: certsDir.trim() ? certsDir.split(/[\s,]+/).filter(Boolean) : undefined,
         } satisfies ContainerdConfigCollectRequest,
         signal,
-        detail: (h) => `${h.sourceLabel ?? '출처 미상'} · 설정 ${h.paramCount ?? 0}개${h.configVersion ? ` · 형식 v${h.configVersion}` : ''}`,
+        detail: (h) => `${h.sourceLabel ?? '출처 미상'} · 설정 ${h.paramCount ?? 0}개${h.configVersion ? ` · 형식 v${h.configVersion}` : ''}`
+          + (h.certsDError ? ` · certs.d 실패: ${h.certsDError}`
+            : h.registryCount != null ? ` · certs.d 레지스트리 ${h.registryCount} · 파일 ${h.registryFileCount ?? 0}${h.certExpiring ? ` (인증서 만료 임박 ${h.certExpiring})` : ''}` : ''),
       }),
     onSuccess: (d) => {
       setResult(d);
@@ -201,6 +209,21 @@ export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onC
               className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
           </div>
 
+          <div className="space-y-1">
+            <label className="flex items-center gap-1.5 text-sm text-foreground/80">
+              <input type="checkbox" checked={collectCertsD} onChange={(e) => setCollectCertsD(e.target.checked)} />
+              certs.d 함께 수집 (레지스트리 hosts.toml·인증서)
+            </label>
+            {collectCertsD && (
+              <>
+                <label htmlFor={certsDirId} className="text-xs text-muted-foreground block">디렉터리 (비우면 config.toml 의 registry.config_path, 없으면 /etc/containerd/certs.d)</label>
+                <input id={certsDirId} value={certsDir} onChange={(e) => setCertsDir(e.target.value)} placeholder="/etc/containerd/certs.d"
+                  className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                <p className="text-xs text-muted-foreground">개인 키(*.key · PRIVATE KEY 가 든 파일)는 노드에서 걸러 크기·권한만 가져옵니다.</p>
+              </>
+            )}
+          </div>
+
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-xs text-muted-foreground">대상 노드 ({selected.size} / {nodes.length})</label>
@@ -268,6 +291,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onC
                       <th className="px-2 py-1">Host</th>
                       <th className="px-2 py-1">읽은 곳</th>
                       <th className="px-2 py-1">설정 수</th>
+                      <th className="px-2 py-1">certs.d</th>
                       <th className="px-2 py-1">저장</th>
                       <th className="px-2 py-1">출력</th>
                     </tr>
@@ -281,6 +305,13 @@ export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onC
                             {h.sourceLabel ?? <span className="text-status-critical">읽지 못함</span>}
                           </td>
                           <td className="px-2 py-1 text-xs text-muted-foreground">{h.paramCount ?? '—'}{h.configVersion ? ` · v${h.configVersion}` : ''}</td>
+                          <td className="px-2 py-1 text-xs">
+                            {h.certsDError ? <span className="text-status-critical break-all">{h.certsDError}</span>
+                              : h.registryCount != null ? (
+                                <span className="text-muted-foreground">레지스트리 {h.registryCount} · 파일 {h.registryFileCount ?? 0}
+                                  {h.certExpiring ? <span className="text-status-warning"> · 만료 임박 {h.certExpiring}</span> : null}</span>
+                              ) : '—'}
+                          </td>
                           <td className="px-2 py-1">
                             {h.stored === true
                               ? <span className="text-xs text-status-healthy">신규 저장</span>

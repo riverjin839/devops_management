@@ -198,6 +198,21 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                     </tbody>
                   </table>
                 )}
+                {(plan.versionCheck?.skipped.length ?? 0) + (plan.versionCheck?.warnings.length ?? 0) > 0 && (
+                  <ul className="mt-2 space-y-1 text-xs text-status-warning">
+                    {plan.versionCheck?.skipped.map((s) => (
+                      <li key={`s-${s.key}`}>
+                        건너뜀 — <span className="font-mono">{s.key}</span> 은(는) 실행 버전 {plan.versionCheck?.detected} 에 없는 키({s.rule ?? '버전 규칙'}
+                        {s.replacedBy ? `, 대체 ${s.replacedBy}` : ''})
+                      </li>
+                    ))}
+                    {plan.versionCheck?.warnings.map((w) => (
+                      <li key={`w-${w.key}`}>
+                        주의 — <span className="font-mono">{w.key}</span> 은(는) 일부 노드 버전에 없는 키: {w.nodes.join(', ')}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </Row>
               <Row label="대상">
                 {isNode ? (
@@ -295,7 +310,17 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                   </>
                 )}
               </Row>
-              <Row label="영향"><p className="text-muted-foreground">{IMPACT[service] ?? ''}</p></Row>
+              <Row label="영향">
+                <p className="text-muted-foreground">
+                  {isCtd && plan.restartNeeded === false
+                    ? `config.toml 값은 기준과 같아 certs.d 파일(${plan.fileChangeCount ?? 0}개)만 쓴다 — 노드 값이 이미 같으면 cordon·재시작하지 않는다(containerd 가 이미지 받을 때마다 hosts.toml 을 다시 읽음).`
+                    : IMPACT[service] ?? ''}
+                </p>
+                {isCtd && (plan.removedNs ?? []).length > 0 && (
+                  <p className="text-status-warning text-xs mt-1">버전에서 지운 레지스트리 {plan.removedNs?.join(', ')} 는 노드에서 지우지 않고 <span className="font-mono">.pep-bak-v{'{n}'}</span> 로 옮긴다.</p>
+                )}
+                {(plan.warnings ?? []).map((w) => <p key={w} className="text-status-warning text-xs mt-1" role="alert">{w}</p>)}
+              </Row>
               {(plan.commands ?? []).length > 0 && (
                 <Row label="명령">
                   <details>

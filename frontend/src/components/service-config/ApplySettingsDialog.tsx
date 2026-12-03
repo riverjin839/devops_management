@@ -215,6 +215,15 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
                     onChange={(e) => set({ nodeReadyTimeoutSec: Number(e.target.value) || 300 })} aria-label="노드 Ready 대기 시간" />
                 </Field>
               </div>
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="certs.d 디렉터리(hosts.toml 기록 위치)">
+                  <input className={INPUT} disabled={!isAdmin} value={form.containerdCertsDir} onChange={(e) => set({ containerdCertsDir: e.target.value })} aria-label="containerd certs.d 디렉터리" />
+                </Field>
+                <Field label="인증서 만료 주의(일)">
+                  <input type="number" min={1} max={365} className={INPUT} disabled={!isAdmin} value={form.certsExpiryWarnDays}
+                    onChange={(e) => set({ certsExpiryWarnDays: Number(e.target.value) || 30 })} aria-label="인증서 만료 주의 일수" />
+                </Field>
+              </div>
               </>)}
             </>
           )}

@@ -269,10 +269,19 @@ def evaluate(
 
 # ── 버전 ─────────────────────────────────────────────────────────────────────
 
+class VersionFile(BaseModel):
+    """CONTAINERD certs.d 파일 1개 — ``path`` 는 ``<레지스트리>/<파일>``(예 ``docker.io/hosts.toml``). 목록으로 받는 이유는
+    ``ConfigValue`` 와 같다(맵 키가 snake_case 변환에 망가진다)."""
+    path: str = Field(..., min_length=3, max_length=300)
+    content: str = Field(..., max_length=70000)
+
+
 class SaveVersionInput(BaseModel):
     base_version_no: int = Field(..., ge=0, description="편집을 시작한 버전 번호 — 그사이 다른 저장이 있으면 409")
     group_id: Optional[UUID] = None
     values: list[ConfigValue] = Field(..., max_length=1000)
+    # None = 직전 버전 파일을 그대로 이어받음(설정 탭 저장). 목록을 주면 그 범위의 파일 전체(그룹은 재정의 레지스트리만).
+    files: Optional[list[VersionFile]] = Field(default=None, max_length=500)
     note: Optional[str] = Field(default=None, max_length=2000)
 
 
@@ -288,7 +297,8 @@ def save_version(
     """새 설정 버전 저장(노드에는 아무것도 하지 않는다 — 적용은 따로)."""
     try:
         out = V.save_version(db, _cluster(db, cluster_id), service, body.group_id, body.base_version_no,
-                             _as_map(body.values), body.note, user.username)
+                             _as_map(body.values), body.note, user.username,
+                             files={f.path: f.content for f in body.files} if body.files is not None else None)
     except V.ServiceConfigError as exc:
         _raise(exc)
     audit_logger.record(db, action="service_config.version.save", actor=user, target_type="cluster",
@@ -668,6 +678,8 @@ class ApplySettingsUpdate(BaseModel):
     containerd_config: Optional[str] = Field(default=None, max_length=300)
     containerd_service: Optional[str] = Field(default=None, max_length=100)
     containerd_restart_cmd: Optional[str] = Field(default=None, max_length=300)
+    containerd_certs_dir: Optional[str] = Field(default=None, max_length=300)
+    certs_expiry_warn_days: Optional[int] = Field(default=None, ge=1, le=365)
     node_ready_timeout_sec: Optional[int] = Field(default=None, ge=30, le=1800)
     static_pod_manifest_dir: Optional[str] = Field(default=None, max_length=300)
     apiserver_health_cmd: Optional[str] = Field(default=None, max_length=300)
@@ -737,4 +749,77 @@ def update_watch_settings(
     out = W.set_settings(db, patch)
     audit_logger.record(db, action="service_config.watch_settings.update", actor=user, target_type="app_setting",
                         target_id=W.SETTINGS_KEY, details={"fields": sorted(patch)}, request=request)
+    return out
+
+
+# ── 항목 카탈로그(관리자) — 컴포넌트 버전마다 다른 키를 화면에서 고치거나 더한다 ──────────────
+
+class CatalogItemUpdate(BaseModel):
+    section: Optional[str] = Field(default=None, max_length=64)
+    label: Optional[str] = Field(default=None, max_length=200)
+    help: Optional[str] = Field(default=None, max_length=4000)
+    default_value: Optional[str] = Field(default=None, max_length=500)
+    min_value: Optional[str] = Field(default=None, max_length=64)
+    max_value: Optional[str] = Field(default=None, max_length=64)
+    source_keys: Optional[dict[str, Any]] = None
+    versions: Optional[dict[str, Any]] = None
+    enabled: Optional[bool] = None
+
+
+class CatalogItemCreate(BaseModel):
+    key: str = Field(min_length=1, max_length=300)
+    section: Optional[str] = Field(default=None, max_length=64)
+    label: Optional[str] = Field(default=None, max_length=200)
+    help: Optional[str] = Field(default=None, max_length=4000)
+    value_type: str = "string"
+    unit: Optional[str] = Field(default=None, max_length=16)
+    options: Optional[list[str]] = None
+    default_value: Optional[str] = Field(default=None, max_length=500)
+    source_keys: Optional[dict[str, Any]] = None
+    versions: Optional[dict[str, Any]] = None
+
+
+@router.get("/catalog/{service}")
+def list_catalog(service: str, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """서비스의 설정 항목 전체(끈 항목 포함) — 버전 규칙(versions)·값 위치(source_keys) 포함."""
+    try:
+        return {"items": V.list_catalog(db, service)}
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+
+
+@router.post("/catalog/{service}", status_code=201)
+def create_catalog_item(
+    service: str,
+    body: CatalogItemCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
+) -> dict[str, Any]:
+    try:
+        out = V.create_item(db, service, body.model_dump())
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    audit_logger.record(db, action="service_config.catalog.create", actor=user, target_type="service_config_item",
+                        target_id=out["id"], details={"service": service, "key": out["key"], "versions": out["versions"]},
+                        request=request)
+    return out
+
+
+@router.put("/catalog/items/{item_id}")
+def update_catalog_item(
+    item_id: UUID,
+    body: CatalogItemUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_admin),
+) -> dict[str, Any]:
+    patch = body.model_dump(exclude_unset=True)
+    try:
+        out = V.update_item(db, item_id, patch)
+    except V.ServiceConfigError as exc:
+        _raise(exc)
+    audit_logger.record(db, action="service_config.catalog.update", actor=user, target_type="service_config_item",
+                        target_id=str(item_id), details={"service": out["service"], "key": out["key"],
+                                                         "fields": sorted(patch)}, request=request)
     return out
