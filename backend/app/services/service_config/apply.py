@@ -517,7 +517,11 @@ def _finish(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, log: RunL
         status = "partial"
     else:
         status = "failed"
-    if status == "succeeded" and run.target_mode == "scope":
+    restart_only = str((run.options or {}).get("action") or "") == "restart"
+    if restart_only:
+        pending = sum(1 for r in results if r.get("status") == "ok")
+        log.log("info", f"재시작 완료 노드 {pending}개 — 설정 대기(재시작 필요) 표시를 해제합니다.")
+    elif status == "succeeded" and run.target_mode == "scope":
         q = db.query(ServiceConfigVersion).filter(
             ServiceConfigVersion.cluster_id == cluster.id, ServiceConfigVersion.service == run.service,
             ServiceConfigVersion.version_no == run.version_no)
@@ -530,6 +534,9 @@ def _finish(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, log: RunL
             log.log("info", f"V{run.version_no} 을(를) 적용됨으로 표시")
     elif status == "succeeded":
         log.log("info", "고른 노드에만 적용했으므로 버전은 '저장됨·미적용' 으로 남깁니다(일부 적용).")
+    if not restart_only and any(r.get("restart_pending") for r in results):
+        log.log("warn", f"재시작하지 않은 노드 {sum(1 for r in results if r.get('restart_pending'))}개 — "
+                        "노드 탭에 '설정 대기 · 재시작 필요' 로 표시됩니다(롤링 재시작으로 반영).")
     label = {"succeeded": "성공", "partial": "일부 성공", "failed": "실패", "stopped": "중지됨"}[status]
     log.log("warn" if status != "succeeded" else "info",
             f"완료 — {label} · 성공 {ok} · 실패 {failed} · 건너뜀 {skipped}")
@@ -757,38 +764,11 @@ async def run_cilium(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, 
             log.step("configmap", "ConfigMap 변경", "done")
             if opts.get("restart", True):
                 step[:] = ["rollout", "cilium 롤링 재시작"]
-                log.step("rollout", "cilium 롤링 재시작", "running")
-                now = datetime.now(timezone.utc).isoformat()
-                body = {"spec": {"template": {"metadata": {"annotations": {"kubectl.kubernetes.io/restartedAt": now}}}}}
-                await loop.run_in_executor(None, lambda: apps.patch_namespaced_daemon_set(ds_name, ns, body, _request_timeout=15))
-                log.log("info", f"DaemonSet {ns}/{ds_name} 재시작 요청 — 롤아웃 완료를 기다립니다(최대 {timeout}초)")
-                deadline = time.monotonic() + timeout
-                last = ""
-                while True:
-                    ds = await loop.run_in_executor(None, lambda: apps.read_namespaced_daemon_set(ds_name, ns, _request_timeout=15))
-                    st = ds.status
-                    desired = int(getattr(st, "desired_number_scheduled", 0) or 0)
-                    updated = int(getattr(st, "updated_number_scheduled", 0) or 0)
-                    avail = int(getattr(st, "number_available", 0) or 0)
-                    observed = int(getattr(st, "observed_generation", 0) or 0)
-                    gen = int(getattr(ds.metadata, "generation", 0) or 0)
-                    line = f"롤아웃 {updated}/{desired} 갱신 · {avail}/{desired} 사용 가능"
-                    if line != last:
-                        log.log("info", line)
-                        last = line
-                    if observed >= gen and desired > 0 and updated == desired and avail == desired:
-                        break
-                    if _stop_requested(db, run):
-                        stopped = True
-                        log.log("warn", "중지 요청 — 롤아웃 대기를 멈춥니다(쿠버네티스 롤아웃은 계속 진행됩니다).")
-                        break
-                    if time.monotonic() > deadline:
-                        raise RuntimeError(f"롤아웃이 {timeout}초 안에 끝나지 않았습니다 ({line}) — cilium 파드 상태를 확인하세요.")
-                    _flush(db, run, log, [res])
-                    await asyncio.sleep(float(opts.get("poll_sec") or 5))
+                stopped = await _cilium_rollout(db, run, log, apps, ns, ds_name, timeout, opts, res)
                 log.step("rollout", "cilium 롤링 재시작", "done" if not stopped else "failed")
             else:
-                log.log("warn", "재시작하지 않았습니다 — cilium 에이전트가 다시 시작될 때 새 설정이 반영됩니다.")
+                res["restart_pending"] = True
+                log.log("warn", "재시작하지 않았습니다 — 설정 대기 · 재시작 필요(노드 탭 「롤링 재시작」으로 반영).")
         cm2 = await loop.run_in_executor(None, lambda: core.read_namespaced_config_map(cm_name, ns, _request_timeout=15))
         data2 = dict(cm2.data or {})
         res["after"] = {k: data2.get(k) for k in want}
@@ -813,6 +793,68 @@ async def run_cilium(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, 
     return _finish(db, cluster, run, log, [res], stopped)
 
 
+async def _cilium_rollout(db: Session, run: ServiceConfigApplyRun, log: RunLog, apps: Any, ns: str, ds_name: str,
+                          timeout: int, opts: dict[str, Any], res: dict[str, Any]) -> bool:
+    """DaemonSet restartedAt patch → 롤아웃 완료 대기. 중지 요청이면 True(쿠버네티스 롤아웃은 계속된다)."""
+    loop = asyncio.get_running_loop()
+    log.step("rollout", "cilium 롤링 재시작", "running")
+    now = datetime.now(timezone.utc).isoformat()
+    body = {"spec": {"template": {"metadata": {"annotations": {"kubectl.kubernetes.io/restartedAt": now}}}}}
+    await loop.run_in_executor(None, lambda: apps.patch_namespaced_daemon_set(ds_name, ns, body, _request_timeout=15))
+    log.log("info", f"DaemonSet {ns}/{ds_name} 재시작 요청 — 롤아웃 완료를 기다립니다(최대 {timeout}초)")
+    deadline = time.monotonic() + timeout
+    last = ""
+    while True:
+        ds = await loop.run_in_executor(None, lambda: apps.read_namespaced_daemon_set(ds_name, ns, _request_timeout=15))
+        st = ds.status
+        desired = int(getattr(st, "desired_number_scheduled", 0) or 0)
+        updated = int(getattr(st, "updated_number_scheduled", 0) or 0)
+        avail = int(getattr(st, "number_available", 0) or 0)
+        observed = int(getattr(st, "observed_generation", 0) or 0)
+        gen = int(getattr(ds.metadata, "generation", 0) or 0)
+        line = f"롤아웃 {updated}/{desired} 갱신 · {avail}/{desired} 사용 가능"
+        if line != last:
+            log.log("info", line)
+            last = line
+        if observed >= gen and desired > 0 and updated == desired and avail == desired:
+            return False
+        if _stop_requested(db, run):
+            log.log("warn", "중지 요청 — 롤아웃 대기를 멈춥니다(쿠버네티스 롤아웃은 계속 진행됩니다).")
+            return True
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"롤아웃이 {timeout}초 안에 끝나지 않았습니다 ({line}) — cilium 파드 상태를 확인하세요.")
+        _flush(db, run, log, [res])
+        await asyncio.sleep(float(opts.get("poll_sec") or 5))
+
+
+async def run_cilium_restart(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan: dict[str, Any],
+                             opts: dict[str, Any], log: RunLog) -> dict[str, Any]:
+    """노드 탭 「롤링 재시작」 — ConfigMap 은 그대로 두고 DaemonSet 만 롤링 재시작(재시작 대기 중인 설정 반영)."""
+    cfg = get_settings(db)
+    ns, ds_name = cfg["cilium_namespace"], cfg["cilium_daemonset"]
+    timeout = int(opts.get("rollout_timeout_sec") or cfg["rollout_timeout_sec"])
+    loop = asyncio.get_running_loop()
+    res: dict[str, Any] = {"node": C.CLUSTER_NODE, "host": f"{ns}/{ds_name}", "status": "failed",
+                           "before": {}, "after": {}, "error": None}
+    t0 = time.monotonic()
+    stopped = False
+    log.log("info", f"시작 — CILIUM 롤링 재시작 · DaemonSet {ns}/{ds_name}")
+    try:
+        _core, apps = await loop.run_in_executor(None, k8s_apis, cluster)
+        stopped = await _cilium_rollout(db, run, log, apps, ns, ds_name, timeout, opts, res)
+        log.step("rollout", "cilium 롤링 재시작", "done" if not stopped else "failed")
+        res["status"] = "ok" if not stopped else "failed"
+        if stopped:
+            res["error"] = "롤아웃 대기 중 중지"
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        res["error"] = str(exc)[:500]
+        log.log("error", res["error"])
+        log.step("rollout", "cilium 롤링 재시작", "failed")
+    res["duration_ms"] = int((time.monotonic() - t0) * 1000)
+    return _finish(db, cluster, run, log, [res], stopped)
+
+
 async def execute(db: Session, cluster: Cluster, run_id: UUID, plan: dict[str, Any], opts: dict[str, Any],
                   creds: dict[str, Any], emit: Callable[[dict], None]) -> dict[str, Any]:
     run = db.query(ServiceConfigApplyRun).filter(ServiceConfigApplyRun.id == run_id).one()
@@ -825,6 +867,12 @@ async def execute(db: Session, cluster: Cluster, run_id: UUID, plan: dict[str, A
 async def _execute(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan: dict[str, Any],
                    opts: dict[str, Any], creds: dict[str, Any], log: "RunLog") -> dict[str, Any]:
     try:
+        if str((run.options or {}).get("action") or "") == "restart":
+            if run.service == "cilium":
+                return await run_cilium_restart(db, cluster, run, plan, opts, log)
+            from app.services.service_config import apply_nodes as AN
+
+            return await AN.run_restart(db, cluster, run, plan, opts, creds, log)
         log_version_check(plan, log)
         if run.service == "linux":
             return await run_os(db, cluster, run, plan, opts, creds, log)

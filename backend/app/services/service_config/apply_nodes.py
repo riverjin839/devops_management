@@ -812,7 +812,10 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
         log.log("info", f"[{node}] 바뀔 값 {len(diff)}개: " + ", ".join(f"{k} {flat.get(chosen[k], '없음')}→{values[k]}" for k in diff[:8]))
         new = edit_containerd_toml(text, updates)
         log.log("info", f"[{node}] 편집본 TOML 재해석 확인 완료(경로: {', '.join(chosen[k] for k in diff[:3])}{' …' if len(diff) > 3 else ''})")
-        if core is not None and k8s_name and opts.get("cordon", True):
+        defer = not opts.get("restart", True)  # 파일만 바꾸고 재시작은 나중(노드 탭 롤링 재시작) — '설정 대기 · 재시작 필요'
+        if defer:
+            pass
+        elif core is not None and k8s_name and opts.get("cordon", True):
             was = bool(getattr(core.read_node(k8s_name, _request_timeout=15).spec, "unschedulable", False))
             if not was:
                 core.patch_node(k8s_name, {"spec": {"unschedulable": True}}, _request_timeout=15)
@@ -828,6 +831,17 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
         log.log("info", f"[{node}] 백업 {path} → {backup}")
         sh.write(path, new, "설정 파일 기록")
         written = True
+        if defer:
+            file_flat = C.parse_containerd_toml(sh.run(f"{sudo}cat {path}", "다시 읽기").stdout or "")
+            res["after"] = {k: file_flat.get(p) for k, p in chosen.items()}
+            bad = [k for k, p in chosen.items() if file_flat.get(p) != C.norm(values[k])]
+            if bad:
+                raise RuntimeError("기록한 파일 값이 기대와 다릅니다: " + ", ".join(bad[:8]))
+            res.update(status="ok", restart_pending=True, _flat=file_flat)
+            log.log("warn", f"[{node}] 기록 {path} — 재시작하지 않음: 설정 대기 · 재시작 필요(노드 탭 롤링 재시작으로 반영)")
+            log.step(node, node, "done")
+            res["duration_ms"] = int((time.monotonic() - t0) * 1000)
+            return res
         log.log("info", f"[{node}] 기록 {path} · {cfg['containerd_restart_cmd']}")
         restart()
         log.log("info", f"[{node}] {svc} active")
@@ -863,9 +877,11 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
         healthy = not written
         if written and opts.get("auto_restore", True):
             try:
-                log.log("warn", f"[{node}] 백업으로 복원 후 재시작합니다")
+                deferred = not opts.get("restart", True)
+                log.log("warn", f"[{node}] 백업으로 복원{'' if deferred else ' 후 재시작'}합니다")
                 sh.run(f"{sudo}cp -p {backup} {path}", "복원")
-                restart()
+                if not deferred:
+                    restart()
                 healthy = True
                 res["error"] += " · 백업으로 복원함"
                 log.log("info", f"[{node}] 복원 완료 · {svc} active")
@@ -1190,6 +1206,17 @@ def _kubelet_node(t: dict[str, str], values: dict[str, str], items: dict[str, An
         log.log("info", f"[{node}] 백업 {path} → {backup}")
         sh.write(path, new, "설정 파일 기록")
         written = True
+        if not opts.get("restart", True):  # 파일만 바꾸고 재시작은 나중 — '설정 대기 · 재시작 필요'
+            file_flat = C.parse_kubelet_yaml(sh.run(f"{sudo}cat {path}", "다시 읽기").stdout or "")
+            res["after"] = {k: file_flat.get(p) for k, p in paths.items()}
+            bad = [k for k, p in paths.items() if file_flat.get(p) != C.norm(values[k])]
+            if bad:
+                raise RuntimeError("기록한 파일 값이 기대와 다릅니다: " + ", ".join(bad[:8]))
+            res.update(status="ok", restart_pending=True, _content=new)
+            log.log("warn", f"[{node}] 기록 {path} — 재시작하지 않음: 설정 대기 · 재시작 필요(노드 탭 롤링 재시작으로 반영)")
+            log.step(node, node, "done")
+            res["duration_ms"] = int((time.monotonic() - t0) * 1000)
+            return res
         log.log("info", f"[{node}] 기록 {path} · {cfg['kubelet_restart_cmd']}")
         restart()
         log.log("info", f"[{node}] {svc} active")
@@ -1224,9 +1251,11 @@ def _kubelet_node(t: dict[str, str], values: dict[str, str], items: dict[str, An
         log.log("error", f"[{node}] {res['error']}")
         if written and opts.get("auto_restore", True):
             try:
-                log.log("warn", f"[{node}] 백업으로 복원 후 재시작합니다")
+                deferred = not opts.get("restart", True)
+                log.log("warn", f"[{node}] 백업으로 복원{'' if deferred else ' 후 재시작'}합니다")
                 sh.run(f"{sudo}cp -p {backup} {path}", "복원")
-                restart()
+                if not deferred:
+                    restart()
                 res["error"] += " · 백업으로 복원함"
                 log.log("info", f"[{node}] 복원 완료 · {svc} active")
             except Exception as rexc:  # noqa: BLE001
@@ -1284,4 +1313,107 @@ async def run_kubelet(db: Session, cluster: Cluster, run: ServiceConfigApplyRun,
     results, stopped = await _run_batches(
         db, run, targets, batch, pause, opts.get("stop_on_failure", True),
         lambda t: _kubelet_node(t, values, items, cfg, opts, creds, base, core, names, log), log, after_batch)
+    return A._finish(db, cluster, run, log, results, stopped)  # noqa: SLF001
+
+
+# ── 재시작만(노드 탭 「롤링 재시작」·「선택 노드 재시작」) ─────────────────────
+# 설정 파일은 건드리지 않는다 — cordon(옵션)·drain(옵션) → 재시작 → active → 노드 Ready → uncordon.
+# CONTAINERD 는 끝나고 ``containerd config dump`` 로 실효 값을 다시 읽어 현재 값 스냅샷을 갱신한다.
+
+def _restart_node(t: dict[str, str], service: str, cfg: dict[str, Any], opts: dict[str, Any], creds: dict[str, Any],
+                  core: Any, names: dict[str, str], log: A.RunLog) -> dict[str, Any]:
+    node, host = t["node"], t["host"]
+    t0 = time.monotonic()
+    res: dict[str, Any] = {"node": node, "host": host, "status": "failed", "before": {}, "after": {}, "error": None}
+    restart_cmd = cfg["containerd_restart_cmd"] if service == "containerd" else cfg["kubelet_restart_cmd"]
+    svc = cfg["containerd_service"] if service == "containerd" else cfg["kubelet_service"]
+    ready_timeout = int(opts.get("node_ready_timeout_sec") or cfg["node_ready_timeout_sec"])
+    k8s_name = names.get(host) or names.get(node)
+    cordoned = False
+    try:
+        log.step(node, node, "running")
+        sh = NodeShell(host, creds)
+        if core is not None and k8s_name and opts.get("cordon", True):
+            was = bool(getattr(core.read_node(k8s_name, _request_timeout=15).spec, "unschedulable", False))
+            if not was:
+                core.patch_node(k8s_name, {"spec": {"unschedulable": True}}, _request_timeout=15)
+                cordoned = True
+                log.log("info", f"[{node}] cordon {k8s_name}")
+            if opts.get("drain", False):
+                _drain(core, k8s_name, int(opts.get("drain_timeout_sec") or 300), opts, log, node)
+        log.log("info", f"[{node}] SSH {sh.target.username}@{host} — {restart_cmd}")
+        sh.sh(restart_cmd, "재시작", 120)
+        for _ in range(15):
+            r = sh.exec(f"{sh.sudo}systemctl is-active {svc}", 10)
+            if (r.stdout or "").strip() == "active":
+                break
+            _sleep(opts, "poll_sec", 2)
+        else:
+            raise RuntimeError(f"재시작 뒤 {svc} 가 active 가 아닙니다")
+        log.log("info", f"[{node}] {svc} active")
+        if core is not None and k8s_name:
+            deadline = time.monotonic() + ready_timeout
+            while not _node_ready(core, k8s_name):
+                if time.monotonic() > deadline:
+                    raise RuntimeError(f"노드 {k8s_name} 가 {ready_timeout}초 안에 Ready 가 되지 않았습니다.")
+                _sleep(opts)
+            log.log("info", f"[{node}] 노드 Ready")
+        if service == "containerd":
+            r = sh.exec(f"{sh.sudo}containerd config dump", 30)
+            if r.status == "ok" and (r.stdout or "").strip():
+                try:
+                    res["_flat"] = C.parse_containerd_toml(r.stdout)
+                except Exception:  # noqa: BLE001
+                    pass
+        if cordoned:
+            core.patch_node(k8s_name, {"spec": {"unschedulable": False}}, _request_timeout=15)
+            log.log("info", f"[{node}] uncordon {k8s_name}")
+            cordoned = False
+        res["status"] = "ok"
+        log.step(node, node, "done")
+    except Exception as exc:  # noqa: BLE001
+        res["error"] = str(exc)[:500]
+        log.log("error", f"[{node}] {res['error']}")
+        if cordoned:
+            log.log("warn", f"[{node}] 재시작이 끝나지 않아 cordon 상태로 둡니다 — 확인 후 uncordon 하세요.")
+        log.step(node, node, "failed")
+    res["duration_ms"] = int((time.monotonic() - t0) * 1000)
+    return res
+
+
+async def run_restart(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan: dict[str, Any],
+                      opts: dict[str, Any], creds: dict[str, Any], log: A.RunLog) -> dict[str, Any]:
+    service = run.service
+    cfg = A.get_settings(db)
+    targets = plan["targets"]
+    batch = max(1, min(int(opts.get("batch_size") or 1), 50))
+    pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
+    log.log("info", f"시작 — {plan['service']['label']} 재시작 · 노드 {len(targets)}개 · {batch}대씩 · 대기 {pause}초"
+                    f" · cordon {'켬' if opts.get('cordon', True) else '끔'} · drain {'켬' if opts.get('drain') else '끔'}"
+                    f" · 실패 시 중단 {'켬' if opts.get('stop_on_failure', True) else '끔'}")
+    loop = asyncio.get_running_loop()
+    core = None
+    names: dict[str, str] = {}
+    try:
+        core, _apps = await loop.run_in_executor(None, A.k8s_apis, cluster)
+        names = await loop.run_in_executor(None, _node_name_map, core)
+    except Exception as exc:  # noqa: BLE001
+        core = None
+        log.log("warn", f"K8S API 를 쓸 수 없어 cordon·drain·Ready 대기를 건너뜁니다 ({str(exc)[:160]})")
+
+    def after_batch(done: list[dict[str, Any]]) -> None:
+        now = datetime.utcnow()
+        changed = False
+        for r in done:
+            flat = r.pop("_flat", None)
+            if flat:
+                data = {"source": "ssh", "host": r["host"], "source_label": "containerd config dump (재시작 후)", "flat": flat}
+                changed |= W.store_and_watch(db, cluster, f"containerd_config:{r['host']}", "runtime",
+                                             str(flat.get("version") or "") or None, data, now, "apply")
+        if changed:
+            db.commit()
+
+    results, stopped = await _run_batches(
+        db, run, targets, batch, pause, opts.get("stop_on_failure", True),
+        lambda t: _restart_node(t, service, cfg, opts, creds, core, names, log), log, after_batch)
     return A._finish(db, cluster, run, log, results, stopped)  # noqa: SLF001

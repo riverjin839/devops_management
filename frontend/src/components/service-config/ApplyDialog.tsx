@@ -112,6 +112,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
     setPicked(new Set(initialNodes ?? []));
     setPassword('');
     setKey('');
+    setRestart(true);
   }, [open, initialNodes]);
   useEffect(() => {  // 대기 시간 기본값은 적용 설정을 따른다(실행마다 바꿀 수 있다)
     const st = settingsQ.data;
@@ -278,13 +279,19 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                         <label className="flex items-center gap-2"><input type="checkbox" checked={persist} onChange={(e) => setPersist(e.target.checked)} /> NetworkManager 연결 설정에도 기록(재부팅 뒤 유지 — 연결을 다시 올리지는 않는다. NM 이 관리하지 않는 인터페이스는 런타임만)</label>
                       </>
                     )}
-                    {isKubelet && (
+                    {(isKubelet || isCtd) && (
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" checked={restart} onChange={(e) => setRestart(e.target.checked)} />
+                        적용 후 바로 재시작 <span className="text-xs text-muted-foreground">— 끄면 설정 파일만 바꾸고 노드는 &lsquo;설정 대기 · 재시작 필요&rsquo; 로 남는다(노드 탭 「롤링 재시작」으로 나중에 반영)</span>
+                      </label>
+                    )}
+                    {isKubelet && restart && (
                       <>
                         <label className="flex items-center gap-1.5">Ready 대기 <input type="number" min={30} max={1800} value={readyTimeout} onChange={(e) => setReadyTimeout(Number(e.target.value) || 300)} className={`${INPUT} w-24`} aria-label="노드 Ready 대기 제한 시간(초)" /> 초</label>
                         <label className="flex items-center gap-2"><input type="checkbox" checked={autoRestore} onChange={(e) => setAutoRestore(e.target.checked)} /> 재시작·확인에 실패하면 백업으로 자동 복원</label>
                       </>
                     )}
-                    {isCtd && (
+                    {isCtd && restart && (
                       <>
                         <label className="flex items-center gap-2"><input type="checkbox" checked={cordon} onChange={(e) => setCordon(e.target.checked)} /> 재시작 전 cordon(새 파드 배치 막기), 노드 Ready 확인 뒤 uncordon</label>
                         <label className="flex items-center gap-2"><input type="checkbox" checked={drain} disabled={!cordon} onChange={(e) => setDrain(e.target.checked)} /> drain — DaemonSet·미러 파드를 뺀 파드를 내보냄(PDB 를 지킨다)</label>
