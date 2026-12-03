@@ -5,8 +5,7 @@ import type { NodeSummary } from '@/services/api';
 import type { KubeletConfigCollectRequest, KubeletConfigCollectResponse } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useCollectLog, type SharedRunLog } from './useCollectLog';
 import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
@@ -19,6 +18,8 @@ interface Props {
   /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
   clusterName?: string;
   onClose: () => void;
+  /** 상위 화면의 실행 로그를 함께 쓴다(없으면 모달 자기 로그). */
+  sharedLog?: SharedRunLog;
 }
 
 // k8s 배포판마다 kubelet config 위치가 다른데 (kubeadm: /var/lib/kubelet/config.yaml,
@@ -34,7 +35,7 @@ const DEFAULT_FALLBACKS = [
  *  `kubelet_config:{host}` 컴포넌트 스냅샷으로 저장.
  *  발견 출처를 모두 기록하므로 사용자가 어디서 온 값인지 즉시 식별 가능.
  */
-export function KubeletConfigCollectModal({ open, clusterId, clusterName, onClose }: Props) {
+export function KubeletConfigCollectModal({ open, clusterId, clusterName, onClose, sharedLog }: Props) {
   const toast = useToast();
 
   const [username, setUsername] = useState('root');
@@ -77,8 +78,7 @@ export function KubeletConfigCollectModal({ open, clusterId, clusterName, onClos
 
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
-  const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('versions-kubelet-config');
+  const { run: runLog, show: showLog, onShowChange: setShowLog } = useCollectLog('versions-kubelet-config', sharedLog);
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<KubeletConfigCollectResponse>(runLog, {

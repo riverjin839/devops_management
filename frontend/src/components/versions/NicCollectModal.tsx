@@ -5,8 +5,7 @@ import type { NodeSummary } from '@/services/api';
 import type { NicCollectRequest, NicCollectResponse } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useCollectLog, type SharedRunLog } from './useCollectLog';
 import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
@@ -19,13 +18,15 @@ interface Props {
   /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
   clusterName?: string;
   onClose: () => void;
+  /** 상위 화면의 실행 로그를 함께 쓴다(없으면 모달 자기 로그). */
+  sharedLog?: SharedRunLog;
 }
 
 /** 서비스 구성 ▸ NIC 현재 값 수집 — 노드마다 SSH 로 **조회 명령만**(sysfs·/proc/net/bonding·ethtool -g/-l/-k/-i/-S) 실행.
  *  결과는 노드 파라미터 에이전트 보고와 같은 NIC 상태 + 서비스 구성 `nic:{node}` 스냅샷(설정 값이 같으면 저장 안 함).
  *  에이전트가 없는 클러스터도 NIC 화면·설정 비교를 쓸 수 있게 한다. 노드 수백 대는 동시 실행 수로 조절.
  */
-export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props) {
+export function NicCollectModal({ open, clusterId, clusterName, onClose, sharedLog }: Props) {
   const toast = useToast();
 
   // 자격증명 (세션 한정)
@@ -66,8 +67,7 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
 
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
-  const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('service-config-collect');
+  const { run: runLog, show: showLog, onShowChange: setShowLog } = useCollectLog('service-config-collect', sharedLog);
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<NicCollectResponse>(runLog, {

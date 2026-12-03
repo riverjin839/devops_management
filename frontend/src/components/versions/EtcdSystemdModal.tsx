@@ -5,8 +5,7 @@ import type { NodeSummary } from '@/services/api';
 import type { EtcdSystemdCollectRequest, EtcdSystemdCollectResponse } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useCollectLog, type SharedRunLog } from './useCollectLog';
 import { DoubleScrollX, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
@@ -19,12 +18,14 @@ interface Props {
   /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
   clusterName?: string;
   onClose: () => void;
+  /** 상위 화면의 실행 로그를 함께 쓴다(없으면 모달 자기 로그). */
+  sharedLog?: SharedRunLog;
 }
 
 /** 클러스터의 master 노드에 SSH 로 접속해 etcd (systemd) 상태/버전을 수집하는 모달.
  *  SSH 자격증명은 요청에만 사용되고 DB 에 저장되지 않는다.
  */
-export function EtcdSystemdModal({ open, clusterId, clusterName, onClose }: Props) {
+export function EtcdSystemdModal({ open, clusterId, clusterName, onClose, sharedLog }: Props) {
   const [username, setUsername] = useState('root');
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
@@ -64,8 +65,7 @@ export function EtcdSystemdModal({ open, clusterId, clusterName, onClose }: Prop
 
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
-  const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('versions-etcd-systemd');
+  const { run: runLog, show: showLog, onShowChange: setShowLog } = useCollectLog('versions-etcd-systemd', sharedLog);
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<EtcdSystemdCollectResponse>(runLog, {
