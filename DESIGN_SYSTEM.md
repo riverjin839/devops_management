@@ -979,7 +979,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | # | 규칙 | 금지 | 대신 |
 |---|---|---|---|
-| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·MindMap·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제는 1줄 `text-sm text-muted-foreground` 선택. 뒤로가기는 텍스트 링크 1종 |
+| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·MindMap·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종 |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만) 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
 | 4 | **카드는 섹션 1단, `rounded-md` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, `bg-card` + `rounded-xl/2xl/lg`, hover-lift(`hover:-translate-y`·`hover:scale`), `shadow-lg/xl/2xl`, 비모달 `backdrop-blur`, `bg-gradient-*`, `transition-all`, 비로딩 `animate-pulse/ping` | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-md` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외). 그림자는 `shadow-card` 만. 로고는 단색 |
@@ -992,6 +992,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 11 | **용어는 한국어 우선 표준어** | K8S · Pod(본문) · 체크 · Settings · 할 일 · 신규 등록/업무 등록(동일 동작에 다른 라벨) · `...` · `-`(빈 값) · 토스트 어미 혼용 · 도메인 명사 없는 제목("안내"·"개요"·"정보"·"필터") · 영어 섹션 제목 | K8s · 파드 · 네임스페이스(표 헤더만 NS) · 점검 · 실행 · 저장 · 설정 · 할일 · 추가(생성)/등록(외부 반입) · 새로고침(화면)/재수집(데이터)/동기화(외부) · 삭제. 생략 `…`, 빈 값 `—`, 진행 "~ 중…", 토스트 "~됨"(예: "저장됨"·"항목 추가됨"·"Jira 가져옴", 목적격 조사 생략) |
 | 12 | **실행 버튼은 §12.9.1 `RunLogPanel` + "로그 보기" 필수**(CLAUDE.md riverjin839 요청) | 토스트·완료 요약·스피너 문구만 주는 실행/수집/점검/스냅샷 버튼 | `useRunLog` + `RunLogPanel` + `useLogPref` 토글. 단건 요청은 `runLogged`, 큐잉 실행은 `pollIntoRunLog`(§12.9.1) |
 | 13 | **화면 안 설명 문장 금지 — 매뉴얼로 분리** | 화면에서 "무엇을 하는 곳/어떻게 쓰는지"를 풀어 쓴 부제·접이식 안내·카드 설명 | `PageHeader` `manual="<key>"` 로 「사용법」 링크(새 탭) + 내용은 `frontend/src/manual/manuals.ts`. 화면에는 라벨·오류·위험 경고(결정에 필요한 한 줄)만 남긴다 |
+| 14 | **설명은 hover — 전 화면 기본 컨셉**(§12.12.1, 2026-12-03) | 상시 노출된 설명 문장: 페이지·카드 부제 설명, 라벨 괄호 설명(`대상 노드 (glob, 쉼표로…)`), 입력 아래 help 문장, 표·목록 하단 안내, 옵션 버튼 안 보조 설명 줄, 잠김·권한 사유 문단, 목록 행의 설명 문장 제목 | 화면 = 값·상태·결과·오류만. 설명은 `common/InfoHint`(ⓘ) 또는 대상 요소 자체의 `Tooltip` — 마우스오버·키보드 포커스로 열리고 `aria-label` 에 같은 문장. 사용법 전체는 #13 매뉴얼 |
 
 **판정 기준과 예외 (Phase 2, 2026-10-14)** — 3·4·8·9번을 코드에 적용할 때의 경계선이다.
 
@@ -1006,7 +1007,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 - **9 이모지 예외**: 사용자가 고르고 DB 에 저장하는 값은 데이터다 — `lib/clusterIcons.ts` 피커, `hooks/useOperationLevels.ts` 운영레벨 아이콘, 문서 템플릿·사용자 콘텐츠.
   UI 크롬·상태·카테고리 표시에 쓰인 이모지와 ⚠/✓/✗ 문자 접두는 lucide 아이콘 + 상태 토큰.
 - **동적 폭 막대**: 값에 따라 폭이 바뀌는 막대는 인라인 `style` 대신 SVG `<rect width>`(viewBox 고정 + `preserveAspectRatio="none"`, `fill-*` 토큰)로 그린다 — 레퍼런스 `components/service-config/NumericBars.tsx`.
-- **10 설명 문장은 툴팁**: "이 항목은 무엇이다·이렇게 동작한다" 같은 상시 설명 문장은 본문에 깔지 않고 `common/InfoHint`(ⓘ 아이콘 — 마우스오버·키보드 포커스 툴팁, `aria-label` 에 문장)로 둔다.
+- **10·14 설명 문장은 툴팁**: "이 항목은 무엇이다·이렇게 동작한다" 같은 상시 설명 문장은 본문에 깔지 않고 `common/InfoHint`(ⓘ 아이콘 — 마우스오버·키보드 포커스 툴팁, `aria-label` 에 문장)로 둔다. 상세 배치 규칙은 §12.12.1.
   본문에는 데이터(값·건수·상태·시각)와 결과·오류 문구만. 탭 설명은 `SegTabs` 옵션 3번째 요소(툴팁). 확인 대화상자 설명은 결정에 필요한 문장이라 본문 유지.
   레퍼런스: 서비스 구성(`pages/ServiceConfigPage.tsx`).
 - **상태 글자색**: `text-[hsl(var(--status-*))]` 금지 — `text-status-*` 가 4.5:1 대비 토큰(`--status-*-text`)을 쓴다. 면은 `bg-status-*/N`·`border-status-*/N`.
@@ -1014,7 +1015,46 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 **자가 점검(PR 전)** — 변경한 화면에서 ① h1 이 하나이고 PageHeader 인가 ② KPI 행이 있는가 ③ 정상에 색이 있는가
 ④ class 에 Tailwind 색상명이 있는가 ⑤ `bg-card` 가 `rounded-md` 인가 ⑥ 카드가 한 요소만 감싸는가 ⑦ 루트가 3종 중 하나인가
 ⑧ 빈 상태가 `EmptyState` 인가 ⑨ 본문에 uppercase 가 있는가 ⑩ 이모지·⚠✓✗ 가 있는가 ⑪ K8S·Pod·체크·Settings 가 보이는가
-⑫ 실행 버튼에 로그 패널이 뜨는가. 정량 재집계 명령은 보고서 §정량 지표.
+⑫ 실행 버튼에 로그 패널이 뜨는가 ⑬ 마우스를 올리지 않아도 읽히는 설명 문장이 남아 있는가(§12.12.1). 정량 재집계 명령은 보고서 §정량 지표.
+
+
+### 12.12.1 설명은 hover — 전 화면 기본 컨셉 (2026-12-03)
+
+**화면에 상시 보이는 글자는 "지금 무엇인가"(값·건수·상태·시각·결과·오류)뿐이다. "이것이 무엇이고 어떻게 동작하는가"는 전부 hover 뒤에 둔다.**
+운영 화면은 반복해서 보는 화면이라, 처음 한 번 읽을 설명이 매번 자리를 차지하면 데이터 밀도가 떨어진다. §12.12 #13(매뉴얼 분리)·#14 의 배치 규칙이다.
+레퍼런스: 서비스 구성(`pages/ServiceConfigPage.tsx`), 노드 인스펙터 설계 목업(실행·결과 / 검사 관리).
+
+**무엇을 어디로**
+
+| 화면에 있던 것 | 처리 | 구현 |
+|---|---|---|
+| 페이지 설명 부제 | h1 옆 ⓘ | `PageHeader` `titleExtra={<InfoHint text="…" />}` (`description` 은 데이터 1줄 전용) |
+| 카드 설명 | 카드 제목 옆 ⓘ | `MacCard` `titleExtra` 에 `InfoHint` (`description` 은 데이터 전용) |
+| 라벨 괄호 설명 `대상 노드 (glob, 쉼표로 여러 개)` | 라벨은 명사만, 괄호 내용은 ⓘ | `<label>대상 노드</label><InfoHint label="대상 노드" text="…" />` |
+| 입력 아래 help 문장, 형식 예시 | 라벨 옆 ⓘ | 위와 같음. `placeholder` 에 설명을 넣지 않는다(입력하면 사라짐) |
+| 옵션·모드·탭 버튼 안 보조 설명 줄 | 버튼 자체 툴팁 | `SegTabs` 옵션 3번째 요소, 그 외 버튼은 `Tooltip` 으로 감싼다 — 버튼 안에 ⓘ 를 넣지 않는다(중첩 인터랙티브 금지) |
+| 목록·표 행의 설명 문장 제목 | 식별자·값만 보이고 문장은 그 값에 hover | 값을 `Tooltip` 트리거로(키보드 포커스 가능), `aria-label="<값> — <문장>"`. 예: 검사 ID `time.offset` → "노드 시계 편차가 허용 범위 안에 있다" |
+| 표 머리글 읽는 법(셀 의미·색 기준) | 해당 `th` 안 ⓘ | `InfoHint` |
+| 목록·표 하단 안내 문단 | 링크·건수만 남기고 설명은 ⓘ | "그 외 16개 — 모두 보기. sysctl 은…" → `기본 검사 16개 더 보기` + ⓘ |
+| 잠김·고정·권한 사유 문단 | 짧은 태그 + 태그 hover 에 사유 | 태그 1~4글자(「고정」「관리자 전용」), 버튼 비활성 사유는 §12.9 `withHint` |
+| 실행 버튼 아래 안내 | 버튼 옆 ⓘ | 실행 바 안 `InfoHint` |
+| 단계·상태 설명 문장("판정은 수집이 끝난 뒤 표시됩니다") | 상태 명사로 축약 | "판정 대기" · "아직 실행 안 함" · "10/12 노드 완료" |
+
+**hover 로 숨기지 않는 것** — 놓치면 잘못 결정하는 글자는 항상 보인다.
+
+- 데이터·상태·진행률·실행 결과, 빈 상태(`EmptyState` 의 "왜 비었나 + 다음 행동", §12.12 #6)
+- **오류·검증 실패**(저장을 막는 이유 포함 — 단 한 줄로 축약: "쓰기 명령 포함 — `systemctl restart` · 저장 불가"), 위험 경고, `danger` 확인 대화상자 본문
+- 실행 로그(`RunLogPanel`) 내용 — 로그는 설명이 아니라 기록이다
+
+**ⓘ 규격** — `common/InfoHint` 를 쓴다(로컬 재구현 금지).
+
+- 아이콘 lucide `Info` `w-3.5 h-3.5`, `text-muted-foreground` → hover·focus 시 `text-foreground`. 라벨 바로 뒤(간격 4px), 같은 줄 세로 중앙.
+- 열리는 조건: 마우스오버 **또는** 키보드 포커스(Tab). 클릭 동작 없음. 터치는 탭하면 포커스로 열린다.
+- 툴팁 `max-w-[320px]`, 줄바꿈 허용, 문장 1~2개. 그 이상이면 매뉴얼(§12.12 #13)로 보낸다.
+- 스크린리더: `label` prop 으로 "앞머리: 문장"을 `aria-label` 에 — 숨긴 설명도 낭독된다.
+- 한 줄에 ⓘ 는 하나. 행마다 ⓘ 가 반복되면 표 머리글 ⓘ 하나로 모은다.
+
+**자가 점검** — 화면을 마우스 없이 훑었을 때 "~합니다/~됩니다"로 끝나는 문장이 보이면(오류·경고·확인 대화상자·빈 상태 제외) 위반이다.
 
 ---
 
