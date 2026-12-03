@@ -444,3 +444,21 @@ def test_seed_does_not_resurrect_deleted_checks(db):
     finally:
         db.add(NodeInspectCheck(**snapshot))
         db.commit()
+
+
+def test_reports_text_and_json(db, cluster, client_for, fake_sources):
+    op = client_for("operator")
+    run = _sse(op.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={}))[-1]["result"]["run"]
+    base = f"/api/v1/node-inspector/clusters/{cluster.id}/runs/{run['id']}"
+    viewer = client_for("viewer")
+    txt = viewer.get(f"{base}/report.txt")
+    assert txt.status_code == 200 and "attachment" in txt.headers["content-disposition"]
+    body = txt.text
+    assert f"{cluster.name} #1" in body and "[경고]" in body and "해당 노드: wk-02" in body
+    assert "containerd://1.6.0  1대 — wk-02" in body and "$ [" not in body  # 실행 명령 줄은 보고서에 없음
+    js = viewer.get(f"{base}/report.json")
+    assert js.status_code == 200 and js.headers["content-disposition"].endswith('.json"')
+    data = js.json()
+    assert data["run"] == 1 and "log_lines" not in data and "facts" not in data
+    assert one(data["findings"], "ver.runtime")["nodes"] == ["wk-02"]
+    assert viewer.get(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/{uuid.uuid4()}/report.txt").status_code == 404

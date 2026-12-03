@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Boxes, Gauge, TrendingUp, Activity, Bell, ScrollText, Zap, ClipboardCheck,
-  KeyRound, Tags, Dog, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server,
+  KeyRound, Tags, Dog, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server, ScanSearch,
 } from 'lucide-react';
 import { K8sManagePage } from '@/pages/K8sManagePage';
 import { K8sAllocationPage } from '@/pages/K8sAllocationPage';
@@ -17,6 +17,7 @@ import { NodeLabelsPage } from '@/pages/NodeLabelsPage';
 import { NodeImagesPage } from '@/pages/NodeImagesPage';
 import { EtcdCtlPage } from '@/pages/EtcdCtlPage';
 import { NodeParamWatchPage } from '@/pages/NodeParamWatchPage';
+import { NodeInspectorPage } from '@/pages/NodeInspectorPage';
 import { ServiceConfigPage } from '@/pages/ServiceConfigPage';
 import { PodBottleneckPage } from '@/pages/PodBottleneckPage';
 import { CiliumTracePage } from '@/pages/CiliumTracePage';
@@ -83,6 +84,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'logs', category: 'logs', label: '파드 로그', icon: ScrollText, navKey: '/k8s-logs', component: K8sLogsPage },
   { id: 'incident', category: 'logs', label: 'AI 장애 분석', icon: Zap, navKey: '/incident-analysis', component: IncidentAnalysisPage },
   { id: 'checks', category: 'checks', label: '점검 항목', icon: ListChecks, navKey: '/ops-checks', component: OpsCheckConsolePage },
+  // 노드 인스펙터 — 노드 OS 기준 준수·노드 간 일관성 검사(2026-12-03, 점검 항목 다음).
+  { id: 'node-inspector', category: 'checks', label: '노드 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: NodeInspectorPage },
   { id: 'review', category: 'checks', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
   { id: 'os-param-watch', category: 'checks', label: 'OS 파라미터 감시', icon: ShieldCheck, navKey: '/os-param-watch', component: NodeParamWatchPage },
   { id: 'bottleneck', category: 'diagnose', label: '파드 병목 진단', icon: Activity, navKey: '/pod-bottleneck', component: PodBottleneckPage },

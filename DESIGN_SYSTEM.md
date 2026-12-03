@@ -722,6 +722,19 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 `/mc`·`/isilon-nfs` 는 모드 탭이 없어 결과 보관 단위가 프리셋·화면 하나다.
 신규 실행형 화면은 위 체크리스트로 시작한다.
 
+### 12.6.2 실행 단계 레일 — `StepRail` (2026-12-03, `/k8s/:id/node-inspector` 기준)
+
+실행이 여러 단계를 거치는 화면(검사·마법사·적용)의 **단계 표시는 `components/common/StepRail.tsx` 하나만 쓴다**(CM Add Hosts 의 세로 레일).
+`RunLogPanel` 의 단계 칩은 로그 헤더의 요약이고, 레일은 결과 옆에 서는 "지금 어디까지 왔나" 표시다.
+
+- props: `steps: {id, label, status: pending|running|done|failed, sub?}[]`, `onSelect?`(끝났거나 진행 중인 단계만 버튼), `selected?`, `label?`.
+- 끝난 단계 = 강조색(`bg-primary`) 체크 원 + 강조색 연결선, 현재 = 번호 + 회전 링(`motion-reduce:animate-none`), 이후 = 중립색 테두리 번호,
+  실패 = `status-critical` X 원. 단계 아래 값 1줄(`sub`) — 상태색은 실패 단계의 값 줄에만(정상은 중립색, §12.12).
+- `aria-current="step"` 은 진행 중 단계, 상태는 `sr-only` 텍스트로도 읽힌다.
+- **단계 상태는 서버의 단계 이벤트(SSE `step` — `{name, label, status, detail}`)만 보고 정한다.** 로그 문자열을 파싱하지 않는다.
+  `streamLogged` 의 `onEvent` 로 이벤트를 받아 화면 상태를 갱신하고, 끝난 실행은 저장된 `steps` 로 그린다.
+- 배치: 로그 중심 화면(§12.6.1)에서는 우 하단 결과 카드 왼쪽에 좁은 `MacCard`(≈240px)로 둔다 — 실행 로그는 위 전체 폭.
+
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
 
 모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 인사말/날짜 + 알람 종) 를

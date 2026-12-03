@@ -2934,6 +2934,26 @@ export const ciliumDatapathApi = {
     api.put<import('@/types').CiliumDatapathSettings>('/cilium-datapath/settings', body),
 };
 
+// ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
+export const nodeInspectorApi = {
+  checks: (clusterId: string) =>
+    api.get<{ items: import('@/types').NodeInspectCheck[] }>(`/node-inspector/clusters/${clusterId}/checks`),
+  runs: (clusterId: string, limit = 30) =>
+    api.get<{ items: import('@/types').NodeInspectRun[] }>(`/node-inspector/clusters/${clusterId}/runs`, { params: { limit } }),
+  latest: (clusterId: string) =>
+    api.get<{ run: import('@/types').NodeInspectRun | null }>(`/node-inspector/clusters/${clusterId}/runs/latest`),
+  run: (clusterId: string, runId: string) =>
+    api.get<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}`),
+  /** SSE 엔드포인트 경로 — `streamLogged` 로 호출(본문 camelCase → snake_case 자동 변환). */
+  runStreamUrl: (clusterId: string) => `/api/v1/node-inspector/clusters/${clusterId}/runs/stream`,
+  reevaluate: (clusterId: string, runId: string) =>
+    api.post<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}/re-evaluate`),
+  ack: (clusterId: string, runId: string, note?: string) =>
+    api.post<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}/ack`, { note: note || null }),
+  report: (clusterId: string, runId: string, format: 'txt' | 'json') =>
+    api.get<Blob>(`/node-inspector/clusters/${clusterId}/runs/${runId}/report.${format}`, { responseType: 'blob' }),
+};
+
 // ── 외부 서비스 — 조회는 비인증 공개 API(저장 스냅샷), 수집(SSE)·설정은 JWT ──────────────────
 export const externalServicesApi = {
   clusters: () => api.get<{ clusters: { id: string; name: string }[]; accessMode?: string; linkExpiresAt?: string | null }>(

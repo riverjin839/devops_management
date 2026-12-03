@@ -46,3 +46,5 @@ export { ExportMenu } from './ExportMenu';
 export { ScreenCatalogList } from './ScreenCatalogList';
 export { TenantScopeSelect } from './TenantScopeSelect';
 export { ClusterCheckIcon, clusterCheckDescription, clusterCheckHref } from './ClusterCheckIcon';
+export { StepRail } from './StepRail';
+export type { StepRailItem, StepRailStatus } from './StepRail';

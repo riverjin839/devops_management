@@ -37,6 +37,8 @@ _HUB_ABSORBED_PATHS = (
     "/node-labels", "/k9s", "/node-ssh",
     # 2026-12-02: 노드(유지보수 모드 포함)는 처음부터 허브 뷰다.
     "/nodes",
+    # 2026-12-03: 노드 인스펙터도 처음부터 허브 뷰(점검 ▸ 노드 인스펙터).
+    "/node-inspector",
 )
 RETIRED_PATH_ALIASES: dict[str, str] = {
     "/cluster-overview": "/k8s",  # 클러스터 현황 → 클러스터 상세(D-239) → K8s 클러스터 허브 개요(D-240)

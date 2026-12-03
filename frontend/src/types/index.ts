@@ -8042,3 +8042,110 @@ export interface NodeHubOverview {
   cacheAgeSeconds?: number | null;
   metricsAvailable?: boolean;
 }
+
+// ── 노드 인스펙터 (K8S 허브 ▸ 점검 ▸ 노드 인스펙터) ──────────────────────────────
+export type InspectStatus = 'pass' | 'warn' | 'fail' | 'error' | 'skip';
+export type InspectMode = 'regular' | 'preupgrade';
+export type InspectStepName = 'target' | 'facts' | 'ssh' | 'judge' | 'result';
+export type InspectStepStatus = 'pending' | 'running' | 'done' | 'failed';
+
+export interface InspectStep {
+  name: InspectStepName;
+  label: string;
+  status: InspectStepStatus;
+  detail?: string;
+}
+
+export interface InspectEvidence {
+  node: string;
+  value: string;
+  verdict: string;
+  /** bad = 실패, warn = 경고, ok = 정상(요약 행 포함), err = 읽지 못함 */
+  tone: 'bad' | 'warn' | 'ok' | 'err';
+}
+
+export interface InspectRemediation {
+  inline?: string;
+  commands?: string[];
+  persist?: string[];
+}
+
+export interface InspectFinding {
+  checkId: string;
+  title: string;
+  group?: string | null;
+  scope?: string | null;
+  severity?: string | null;
+  origin?: string | null;
+  status: InspectStatus;
+  message: string;
+  rule?: string | null;
+  nodes: string[];
+  errorNodes: string[];
+  newNodes?: string[];
+  evidence: InspectEvidence[];
+  evaluated: number;
+  remediation: InspectRemediation;
+}
+
+export interface InspectSummary {
+  pass?: number; warn?: number; fail?: number; error?: number; skip?: number;
+  new?: number; resolved?: number; previousSeq?: number | null;
+}
+
+export interface InspectNodeRow {
+  node: string;
+  group: string | null;
+  fail: number | null;
+  warn: number | null;
+  error: number | null;
+  checks: string[];
+  sources: string[];
+  skipped?: string;
+}
+
+export interface NodeInspectRun {
+  id: string;
+  seq: number;
+  clusterId: string;
+  mode: InspectMode;
+  status: 'running' | 'done' | 'failed' | 'cancelled';
+  source?: string | null;
+  requestedBy?: string | null;
+  options: { groups?: string[] | null; checkIds?: string[] | null; nodeGlob?: string | null; includeMaintenance?: boolean };
+  nodeCount: number | null;
+  inspectedCount: number | null;
+  summary: InspectSummary;
+  steps: InspectStep[];
+  ack?: { by: string; at: string; note?: string | null; count?: number } | null;
+  error?: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  /** 노드 이름 → 제외 사유(유지보수 중 등). 키가 노드 이름이라 camelize 영향이 없다(하이픈만 씀). */
+  skippedNodes: Record<string, string>;
+  findings?: InspectFinding[];
+  /** 컴포넌트(kubelet·containerd·kernel·osImage·pepAgent) → 버전 → 노드 목록 */
+  versionMatrix?: Record<string, Record<string, string[]>>;
+  logLines?: [string, string, string][];
+  nodes?: InspectNodeRow[];
+}
+
+export interface NodeInspectCheck {
+  checkId: string;
+  clusterId: string | null;
+  origin: string;
+  group: string;
+  scope: string;
+  title: string;
+  severity: string;
+  enabled: boolean;
+  modes: string[];
+  overridesCommon?: boolean;
+}
+
+export interface NodeInspectRunRequest {
+  mode: InspectMode;
+  groups?: string[] | null;
+  nodeGlob?: string | null;
+  includeMaintenance?: boolean;
+}

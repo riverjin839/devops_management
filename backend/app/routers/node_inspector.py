@@ -11,6 +11,7 @@ from typing import Any, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -21,6 +22,7 @@ from app.models.node_inspector import NodeInspectRun
 from app.models.user import User
 from app.services import audit_logger, command_trace
 from app.services.node_inspector import checks as C
+from app.services.node_inspector import report as REPORT
 from app.services.node_inspector import service as svc
 from app.services.node_inspector.settings import COMPARE_BY, get_settings, set_settings
 from app.services.sse import Emit, stream_async_job
@@ -140,6 +142,28 @@ def latest_run(cluster_id: UUID, db: Session = Depends(get_db),
 def get_run(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db),
             user: User = Depends(get_current_user)) -> dict[str, Any]:
     return {"run": svc.run_out(_run(db, cluster_id, run_id), is_admin=command_trace.is_admin_user(user))}
+
+
+def _attachment(name: str) -> dict[str, str]:
+    return {"Content-Disposition": f'attachment; filename="{name}"'}
+
+
+@router.get("/clusters/{cluster_id}/runs/{run_id}/report.txt", response_class=PlainTextResponse)
+def report_text(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    """텍스트 보고서 — 결과 문장·해당 노드·기준·조치·버전 표(실행 로그·사실 원본 제외)."""
+    cluster = _cluster(db, cluster_id)
+    run = _run(db, cluster_id, run_id)
+    return PlainTextResponse(REPORT.as_text(run, cluster.name),
+                             headers=_attachment(f"{REPORT.file_stem(run, cluster.name)}.txt"))
+
+
+@router.get("/clusters/{cluster_id}/runs/{run_id}/report.json")
+def report_json(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)):
+    """JSON 내보내기 — 판정·노드별·버전 표(실행 로그·사실 원본 제외)."""
+    cluster = _cluster(db, cluster_id)
+    run = _run(db, cluster_id, run_id)
+    return JSONResponse(REPORT.as_json(run, cluster.name),
+                        headers=_attachment(f"{REPORT.file_stem(run, cluster.name)}.json"))
 
 
 @router.post("/clusters/{cluster_id}/runs/{run_id}/re-evaluate")
