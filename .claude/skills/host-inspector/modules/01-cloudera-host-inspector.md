@@ -18,6 +18,27 @@ CM 명령(Command). 결과는 "검사 항목(validation) 목록 + 항목별 통�
 | CM 7.x **Inspect Network Performance** / Inspect Hosts 하위 옵션 | 호스트 간 지연·패킷 손실(네트워크 인스펙터) |
 | REST API `POST /api/vNN/cm/commands/inspectHosts`, `POST /api/vNN/clusters/{name}/commands/inspectHosts` | 자동화 — Command 객체 반환, 완료 후 결과 JSON 다운로드 |
 
+### 2.1 Add Hosts 마법사 안의 위치 (CDP Private Cloud Data Services 1.5.4 · ECS 문서 확인)
+
+출처: `docs.cloudera.com/cdp-private-cloud-data-services/1.5.4/managing-ecs/topics/cm-add-hosts-ecs.html`
+
+```
+Actions › Add Hosts → Add Hosts to Cluster(클러스터 선택)
+ → Specify Hosts   : [Currently Managed Hosts] / [New Hosts] — FQDN 입력 + Search (허용 패턴 링크)
+ → Select Repository (CM Agent repo 기본 선택) → Select JDK
+ → Enter Login Credentials : SSH 계정 + "All hosts accept the same password"(입력·확인)
+                             또는 "All hosts accept the same private key"(키 + passphrase)
+ → (Agent 설치) → Install Parcels (다운로드·배포·압축 해제·활성화)
+ → Inspect Hosts   : Validations 목록 → 문제를 고친 뒤 "Run Again" → Continue
+ → Select Host Template (또는 None) → Apply Host Template → Deploy Client Config → Finish
+```
+
+- 인스펙터는 **설치 뒤·역할 배치 전**의 게이트 단계다. 결과에서 고치고 같은 화면에서 다시 실행한다.
+- 이 문서는 Continue 가 경고·실패 때 막히는지는 적지 않는다. 네트워크 인스펙터·ping 옵션도 이 문서에는 없다
+  (§2 표의 네트워크 성능 인스펙터 항목은 이 문서로 확인되지 않음).
+- 같은 문서의 OS 전제(RHEL 8 계열 `yum --setopt=tsflags=noscripts install -y iptables`)는 인스펙터가 잡아야 할
+  "필수 패키지 존재" 검사의 좋은 예다 → `04-check-catalog.md` `pkg.required`.
+
 ## 3. 동작 구조
 
 ```

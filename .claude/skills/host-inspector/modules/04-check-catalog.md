@@ -63,6 +63,7 @@ CM·Ambari 항목을 K8S 노드 기준으로 다시 고른 목록. **시드 기�
 | `disk.inode` | inode 여유 | local | ssh | `df -P -i <경로들>` | ≥ 10% | warn | K8S |
 | `proc.conflict` | 충돌 프로세스 | local | ssh | `pgrep -a -x 'dockerd\|kubelet'` 중복 등 | 금지 목록 `proc_denylist` | warn | AM |
 | `residue.prejoin` | (노드 추가 전 모드만) 잔여 설정 | local | ssh | `ls /etc/kubernetes/manifests /etc/cni/net.d /var/lib/etcd 2>/dev/null` | 비어 있어야 함 | fail | AM(Folder/Process Issues) |
+| `pkg.required` | 필수 패키지 존재(iptables·conntrack·socat 등) | local | ssh | `rpm -q iptables conntrack-tools socat \|\| dpkg -s …` | 목록 `required_packages` 전부 설치 | fail | CM(ECS OS 전제) |
 | `pkg.held` | (노드 추가 전) kubeadm/kubelet/kubectl 버전 고정 여부 | local | ssh | `rpm -q ... \|\| dpkg -l ...`, `dnf versionlock list` | 기준 버전 일치 | warn | AM(Package Issues) |
 
 ## 조치 안내 예시 (remediation 구조)

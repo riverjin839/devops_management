@@ -86,6 +86,14 @@ NodeInspectRun  (node_inspect_runs)
 - 정상은 중립색, 상태색은 warn/fail/error 에만(§12.12). 빈 결과는 `common/EmptyState`. 카드는 `MacCard`.
 - 화면 상단 "설정" 액션 → 임계값·목록·켜진 검사 편집 폼(필드마다 label·help).
 
+### 노드 추가 전 모드 = 마법사 (CM Add Hosts 대응)
+
+`노드 지정`(관리 중 노드 / 새 노드 FQDN·범위 패턴 검색 — 이름 해석·SSH 22 응답 표시, 실패 노드는 선택 불가)
+→ `접속 정보`(같은 비밀번호 + 확인 / 같은 개인 키 + passphrase, sudo 사용 — 미저장)
+→ `검사`(실행 로그 + 결과, **다시 실행** 버튼, 실패 있으면 계속 불가 · 경고만이면 "경고 N건 확인" 체크 후 계속)
+→ `노드 그룹`(서비스 구성 노드 그룹 + join 후 라벨 미리보기 — CM Host Template 대응). join 자체는 PEP 밖.
+Repository·JDK·Parcel 설치 단계는 대응하지 않는다(PEP 는 설치하지 않는다).
+
 ## 4. 착수 순서 (작게 나눠 PR)
 
 1. **엔진 + API 만**: `catalog/evaluate/cross` + K8S API·에이전트 보고만 쓰는 검사(D 버전 전부, `os.kernel_*`,
