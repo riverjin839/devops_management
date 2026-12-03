@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyRound, Link2, Shield, ShieldCheck, Wand2 } from 'lucide-react';
 import { ClusterSidebar, SelectClusterEmptyState, PageShell, SegTabs } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
+import { ManualLink } from '@/components/common/ManualLink';
 import {
   AccessReviewPanel,
   BindingPanel,
@@ -64,14 +65,16 @@ const TAB_OPTIONS = TABS.map(({ key, label, icon: Icon }) =>
 export function K8sRbacPage() {
   const { data: clusters = [] } = useClusters();
   // 클러스터 선택·탭은 URL 쿼리에 둔다(D-029) — 새로고침·링크 공유에도 같은 화면이 열린다.
-  const [urlParams, setUrlParams] = useUrlParams({ cluster: '', tab: 'wizard', reviewSa: '', saQ: '', saNs: '' });
+  const [urlParams, setUrlParams] = useUrlParams({ cluster: '', tab: 'wizard', reviewSa: '', saQ: '', saNs: '', sys: '' });
   // K8s 클러스터 허브(D-240) 안에서는 허브가 고른 클러스터가 우선이다(`?cluster=` 는 단독·아일랜드용).
   const hub = useK8sHub();
   const selectedClusterId = hub ? hub.clusterId : (urlParams.cluster || null);
   const setSelectedClusterId = (id: string | null) => setUrlParams({ cluster: id ?? '' });
   const tab = pickParam<TabKey>(urlParams.tab, TABS.map((t) => t.key), 'wizard');
   const setTab = (k: TabKey) => setUrlParams({ tab: k });
-  const [includeSystem, setIncludeSystem] = useState(false);
+  // 롤·바인딩 탭의 "시스템 포함" — 주소(`?sys=1`)에 둬서 새로고침·링크 공유에도 유지된다(D-029).
+  const includeSystem = urlParams.sys === '1';
+  const setIncludeSystem = (on: boolean) => setUrlParams({ sys: on ? '1' : '' });
   // 발급 마법사 실행 로그(ProvisionConsole)를 펼쳐 볼지 — 로그는 항상 수집하고 표시 여부만
   // 사용자가 정한다(화면별 localStorage). 권한 점검 탭은 패널 자체의 표준 실행 로그를 쓴다.
   const [showLogs, setShowLogs] = useLogPref('k8s-rbac-provision');
@@ -148,21 +151,29 @@ export function K8sRbacPage() {
         />
 
         <div className="flex-1 min-w-0 space-y-3">
-          <PageHeader
-            icon={Shield}
-            title="K8s 접근 권한"
-            manual="k8s-rbac"
-            titleExtra={
-              <span className="text-sm text-muted-foreground">
-                — <span className="font-medium text-foreground">{cluster?.name ?? '—'}</span>
-                {namespaces.length > 0 && (
-                  <span className="ml-2">네임스페이스 {namespaces.length}</span>
-                )}
-              </span>
-            }
-          />
+          {hub ? (
+            // 허브 안: 클러스터명(h1)·"접근 권한" 탭이 이미 위에 있어 제목을 다시 그리지 않는다.
+            <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+              <span>{namespaces.length > 0 ? `네임스페이스 ${namespaces.length}개` : ''}</span>
+              <ManualLink topic="k8s-rbac" />
+            </div>
+          ) : (
+            <PageHeader
+              icon={Shield}
+              title="K8s 접근 권한"
+              manual="k8s-rbac"
+              titleExtra={
+                <span className="text-sm text-muted-foreground">
+                  — <span className="font-medium text-foreground">{cluster?.name ?? '—'}</span>
+                  {namespaces.length > 0 && (
+                    <span className="ml-2">네임스페이스 {namespaces.length}</span>
+                  )}
+                </span>
+              }
+            />
+          )}
 
-          <SegTabs mode="tabs" size="md" label="K8s 접근 권한 보기" value={tab} onChange={setTab} options={TAB_OPTIONS} />
+          <SegTabs mode="tabs" size="md" label="K8s 접근 권한 보기" value={tab} onChange={setTab} options={TAB_OPTIONS} idPrefix="rbac" />
 
           {clusterId && <IssuedCredentialCard clusterId={clusterId} />}
 
@@ -171,7 +182,7 @@ export function K8sRbacPage() {
           ) : (<>
             {/* 발급 마법사와 롤 편집은 탭을 옮겨도 입력이 남도록 마운트를 유지하고 숨기기만 한다
                 (SA 탭에서 확인하고 돌아왔을 때 기본 프리셋으로 다시 시작하면 더 넓은 권한을 발급하기 쉽다). */}
-            <div role="tabpanel" aria-label="권한 발급"
+            <div role="tabpanel" id="rbac-panel-wizard" aria-labelledby="rbac-tab-wizard"
               className={tab === 'wizard' ? 'grid grid-cols-1 xl:grid-cols-2 gap-3 items-start' : 'hidden'}>
               <ProvisionWizard
                 clusterId={clusterId}
@@ -194,7 +205,7 @@ export function K8sRbacPage() {
                 />
               </div>
             </div>
-            <div role="tabpanel" aria-label="롤" className={tab === 'roles' ? '' : 'hidden'}>
+            <div role="tabpanel" id="rbac-panel-roles" aria-labelledby="rbac-tab-roles" className={tab === 'roles' ? '' : 'hidden'}>
               <RolePanel
                 clusterId={clusterId}
                 roles={roles}
@@ -209,7 +220,7 @@ export function K8sRbacPage() {
               />
             </div>
             {tab === 'sa' ? (
-              <div role="tabpanel" aria-label="ServiceAccount">
+              <div role="tabpanel" id="rbac-panel-sa" aria-labelledby="rbac-tab-sa">
                 <ServiceAccountPanel
                   clusterId={clusterId}
                   clusterName={clusterName}
@@ -226,7 +237,7 @@ export function K8sRbacPage() {
                 />
               </div>
             ) : tab === 'bindings' ? (
-              <div role="tabpanel" aria-label="바인딩">
+              <div role="tabpanel" id="rbac-panel-bindings" aria-labelledby="rbac-tab-bindings">
                 <BindingPanel
                   clusterId={clusterId}
                   bindings={bindings}
@@ -242,7 +253,7 @@ export function K8sRbacPage() {
                 />
               </div>
             ) : tab === 'review' ? (
-              <div role="tabpanel" aria-label="권한 점검">
+              <div role="tabpanel" id="rbac-panel-review" aria-labelledby="rbac-tab-review">
                 <AccessReviewPanel clusterId={clusterId} serviceAccounts={serviceAccounts} />
               </div>
             ) : null}

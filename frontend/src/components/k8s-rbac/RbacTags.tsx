@@ -1,23 +1,4 @@
-/** `/k8s-rbac` 의 작은 표시 컴포넌트 — 위험도 뱃지와 리소스·verb 태그. */
-
-const RISK_LABEL: Record<string, string> = { low: '낮음', medium: '보통', high: '높음' };
-// 글자는 text-foreground — 11px 글자를 상태색 틴트(/10) 위에 상태색으로 쓰면 일부 테마에서 대비가
-// 4.5:1 아래(axe 실측 ≈4.25:1)로 떨어진다. 위험 신호는 면·보더 틴트와 "위험도 높음" 문구가 전한다.
-const RISK_CLASS: Record<string, string> = {
-  low: 'text-muted-foreground bg-secondary border-border',
-  medium: 'text-foreground bg-status-warning/10 border-status-warning/40',
-  high: 'text-foreground bg-status-critical/10 border-status-critical/40',
-};
-
-export function RiskBadge({ risk }: { risk: 'low' | 'medium' | 'high' }) {
-  return (
-    <span
-      className={`inline-block text-xs font-semibold px-1.5 py-0.5 rounded-md border ${RISK_CLASS[risk]}`}
-    >
-      위험도 {RISK_LABEL[risk]}
-    </span>
-  );
-}
+/** `/k8s-rbac` 의 작은 표시 컴포넌트 — 리소스·verb 태그. */
 
 /**
  * 리소스·verb 를 작은 태그로. `write` 는 쓰기·전역처럼 **눈여겨볼 값**을 진한 테두리·굵기로만 가른다 —
