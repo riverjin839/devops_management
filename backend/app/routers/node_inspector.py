@@ -12,7 +12,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user, require_admin, require_operator
@@ -24,7 +24,8 @@ from app.services import audit_logger, command_trace
 from app.services.node_inspector import checks as C
 from app.services.node_inspector import report as REPORT
 from app.services.node_inspector import service as svc
-from app.services.node_inspector.settings import COMPARE_BY, get_settings, set_settings
+from app.services.node_inspector.settings import COMPARE_BY, SSH_ADDRESS, get_settings, set_settings
+from app.services.node_inspector.ssh_collect import SshCreds
 from app.services.sse import Emit, stream_async_job
 
 router = APIRouter(prefix="/node-inspector", tags=["Node Inspector"])
@@ -54,6 +55,12 @@ class SettingsUpdate(BaseModel):
     min_group_size: Optional[int] = Field(default=None, ge=2, le=50)
     agent_ok_states: Optional[list[str]] = Field(default=None, max_length=4)
     history_limit: Optional[int] = Field(default=None, ge=5, le=200)
+    ssh_address: Optional[str] = Field(default=None, description="internal_ip | name")
+    ssh_parallel: Optional[int] = Field(default=None, ge=1, le=50)
+    ssh_connect_timeout: Optional[int] = Field(default=None, ge=1, le=60)
+    ssh_exec_timeout: Optional[int] = Field(default=None, ge=10, le=900)
+    ssh_section_timeout: Optional[int] = Field(default=None, ge=5, le=300)
+    ssh_peer_max: Optional[int] = Field(default=None, ge=0, le=2000)
 
 
 @router.get("/settings")
@@ -67,6 +74,8 @@ def update_settings(body: SettingsUpdate, request: Request, db: Session = Depend
     patch = body.model_dump(exclude_unset=True)
     if "compare_by" in patch and patch["compare_by"] not in COMPARE_BY:
         raise HTTPException(status_code=422, detail=f"compare_by 는 {' | '.join(COMPARE_BY)} 중 하나여야 합니다.")
+    if "ssh_address" in patch and patch["ssh_address"] not in SSH_ADDRESS:
+        raise HTTPException(status_code=422, detail=f"ssh_address 는 {' | '.join(SSH_ADDRESS)} 중 하나여야 합니다.")
     out = set_settings(db, patch)
     audit_logger.record(db, action="node_inspector.settings.update", actor=user, target_type="app_setting",
                         target_id="node_inspector.settings", details={"fields": sorted(patch)}, request=request)
@@ -83,12 +92,23 @@ def list_checks(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depen
 
 # ── 실행 ─────────────────────────────────────────────────────────────────────
 
+class SshAuth(BaseModel):
+    """SSH 접속 정보 — 이 요청 동안만 쓰고 실행 기록·감사·로그에 남기지 않는다."""
+    username: str = Field(default="root", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.][A-Za-z0-9_.@-]*$")
+    port: int = Field(default=22, ge=1, le=65535)
+    # SecretStr — repr·검증 오류 응답·디버그 출력에 값이 나오지 않는다.
+    password: Optional[SecretStr] = Field(default=None, max_length=1024)
+    private_key: Optional[SecretStr] = Field(default=None, max_length=32_000)
+    use_sudo: bool = True
+
+
 class RunRequest(BaseModel):
     mode: Literal["regular", "preupgrade"] = "regular"
     groups: Optional[list[str]] = Field(default=None, max_length=20, description="검사 그룹(비우면 전부)")
     check_ids: Optional[list[str]] = Field(default=None, max_length=200, description="검사 id(비우면 전부)")
     node_glob: Optional[str] = Field(default=None, max_length=500, description="대상 노드 glob, 쉼표로 여러 개")
     include_maintenance: bool = False
+    ssh: Optional[SshAuth] = Field(default=None, description="SSH 묶음 수집 접속 정보(저장 안 함). 없으면 SSH 검사는 해당 없음")
 
 
 @router.post("/clusters/{cluster_id}/runs/stream")
@@ -105,15 +125,25 @@ async def run_stream(cluster_id: UUID, body: RunRequest, request: Request, db: S
             db.commit()
         else:
             raise HTTPException(status_code=409, detail=f"이 클러스터에서 인스펙터 #{busy.seq} 이 실행 중입니다.")
-    run = svc.create_run(db, cluster, mode=body.mode, options=body.model_dump(exclude={"mode"}),
+    creds: Optional[SshCreds] = None
+    if body.ssh is not None:
+        pw = body.ssh.password.get_secret_value() if body.ssh.password else None
+        key = body.ssh.private_key.get_secret_value() if body.ssh.private_key else None
+        if not (pw or key):
+            raise HTTPException(status_code=422, detail="SSH 비밀번호 또는 개인 키를 넣으세요.")
+        creds = SshCreds(username=body.ssh.username, port=body.ssh.port, password=pw, private_key=key,
+                         use_sudo=body.ssh.use_sudo)
+    # 자격증명은 options(=DB)·감사에 넣지 않는다 — 실행 함수에만 넘긴다.
+    run = svc.create_run(db, cluster, mode=body.mode, options=body.model_dump(exclude={"mode", "ssh"}),
                          requested_by=user.username)
     audit_logger.record(db, action="node_inspector.run", actor=user, target_type="cluster", target_id=str(cluster_id),
-                        details={"run_id": str(run.id), "seq": run.seq, "mode": body.mode}, request=request)
+                        details={"run_id": str(run.id), "seq": run.seq, "mode": body.mode, "ssh": creds is not None},
+                        request=request)
     run_id = run.id
     is_admin = command_trace.is_admin_user(user)
 
     async def job(sdb: Session, emit: Emit) -> dict[str, Any]:
-        r = await svc.run_inspection(sdb, run_id, emit)
+        r = await svc.run_inspection(sdb, run_id, emit, ssh=creds)
         return {"run": svc.run_out(r, is_admin=is_admin)}
 
     return stream_async_job(job, name="node-inspector-run")

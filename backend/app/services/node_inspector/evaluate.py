@@ -4,8 +4,10 @@
 - ``facts`` : ``{node: {"api": {...}, "agent": {...}, "errors": {"api": 사유, "agent": 사유}}}``
   - ``api``   : K8S nodeInfo — roles, group, kubelet, runtime, kernel, os_image, kube_proxy, internal_ip, ready
   - ``agent`` : 노드 파라미터 에이전트 — state, version, age_sec, params{param: {runtime, ok, operator, expected, reason, reported}}
+  - ``ssh``   : SSH 묶음 수집 — {check_id: 값 | {value, display}}, ``ssh_errors`` {check_id: 사유}
 - ``checks``: 직렬화된 검사 정의(``checks.serialize``) 목록 — 켜진 것만, 모드로 이미 거른 것
-- ``ctx``   : ``{"compare_by", "min_group_size", "agent_ok_states", "targets": [노드], "skipped": {노드: 사유}}``
+- ``ctx``   : ``{"compare_by", "min_group_size", "agent_ok_states", "targets": [노드], "skipped": {노드: 사유},
+  "ssh": SSH 수집을 했는가}`` — SSH 없이 돌린 실행에서 SSH 검사는 '해당 없음'.
 
 출력: 검사 하나당 finding 1개 + 맨 앞 ``inspector.ran``(몇 대에서 읽었는지).
 상태: ``pass`` · ``warn`` · ``fail`` · ``error``(판정할 사실이 없음) · ``skip``(해당 없음).
@@ -49,6 +51,16 @@ def read_fact(fact: dict[str, Any], path: str, ctx: dict[str, Any], *, missing_o
             raise FactError(f"에이전트가 {param} 을 보고하지 않음 (OS 파라미터 감시 규칙에 없으면 보고하지 않습니다)")
         return st
     src, _, key = path.partition(".")
+    if src == "ssh":
+        ssh = fact.get("ssh")
+        if not isinstance(ssh, dict):
+            raise FactError((fact.get("errors") or {}).get("ssh") or "SSH 수집 안 함")
+        errs = fact.get("ssh_errors") or {}
+        if key in errs:
+            raise FactError(errs[key])
+        if key not in ssh:
+            raise FactError("SSH 출력 없음")
+        return ssh[key]
     if src == "api":
         api = fact.get("api")
         if not isinstance(api, dict):
@@ -63,6 +75,13 @@ def read_fact(fact: dict[str, Any], path: str, ctx: dict[str, Any], *, missing_o
             raise
         return agent.get(key)
     raise FactError(f"이 단계에서 지원하지 않는 사실 경로: {path}")
+
+
+def split_display(raw: Any) -> tuple[Any, Any]:
+    """SSH 파서가 낸 ``{"value", "display"}`` → (비교 값, 화면 값). 그 밖의 값은 둘이 같다."""
+    if isinstance(raw, dict) and "value" in raw:
+        return raw.get("value"), raw.get("display", raw.get("value"))
+    return raw, raw
 
 
 def _compare(op: str, expected: Optional[str], value: Any) -> tuple[bool, str]:
@@ -125,11 +144,13 @@ def _eval_local(check: dict[str, Any], facts: dict[str, dict], nodes: list[str],
     f = _base(check)
     op = check.get("op") or "eq"
     path = check["fact"]
+    params = check.get("params") or {}
     if op == "glob_deny" and not (check.get("expected") or "").strip():
         f["rule"] = MSG.rule_text(check, ctx)
         return _finish(f, check, "skip", {"_skip_msg": "금지 목록이 비어 있어 검사하지 않음"})
     errors: dict[str, str] = {}
     seen: dict[str, Any] = {}
+    hard_nodes: list[str] = []
     rule_override = ""
     for node in nodes:
         try:
@@ -147,13 +168,21 @@ def _eval_local(check: dict[str, Any], facts: dict[str, dict], nodes: list[str],
             else:
                 ok, why = _compare(op, check.get("expected"), value)
         else:
-            value = raw
+            value, display = split_display(raw)
             ok, why = _compare(op, check.get("expected"), value)
+            value = display
+            # 2단계 기준 — 경고 기준(op/expected)과 별도로 실패 기준(params.fail_op/fail_expected)에 걸리면 실패.
+            if params.get("fail_op"):
+                hard, _ = _compare(params["fail_op"], params.get("fail_expected"), split_display(raw)[0])
+                if hard:
+                    ok = False
+                    hard_nodes.append(node)
+                    why = f"실패 기준 {MSG.OP_LABELS.get(params['fail_op'], params['fail_op'])} {params.get('fail_expected') or ''}".strip()
         f["evaluated"] += 1
         seen[node] = normalize_value(value)
         if not ok:
             f["nodes"].append(node)
-            tone = "bad" if _violation_status(check) == "fail" else "warn"
+            tone = "bad" if (_violation_status(check) == "fail" or node in hard_nodes) else "warn"
             f["evidence"].append({"node": node, "value": seen[node] if seen[node] is not None else "없음",
                                   "verdict": why or "기준과 다름", "tone": tone})
     f["rule"] = MSG.rule_text(check, ctx, rule_override)
@@ -166,6 +195,8 @@ def _eval_local(check: dict[str, Any], facts: dict[str, dict], nodes: list[str],
     vals = {"value": next(iter(uniq)) if len(uniq) == 1 else "", "values": ", ".join(sorted(str(v) for v in uniq if v))}
     if f["evaluated"] == 0:
         return _finish(f, check, "error" if errors else "skip", vals)
+    if hard_nodes:
+        return _finish(f, check, "fail", vals)
     return _finish(f, check, _violation_status(check) if f["nodes"] else "pass", vals)
 
 
@@ -186,7 +217,7 @@ def _eval_majority(check: dict[str, Any], facts: dict[str, dict], nodes: list[st
         except FactError as e:
             errors[node] = str(e)
             continue
-        v = normalize_value(v)
+        v = normalize_value(split_display(v)[1])
         if not v:
             if missing_flag:
                 v = MISSING
@@ -310,6 +341,10 @@ def evaluate(facts: dict[str, dict], checks: list[dict[str, Any]], ctx: dict[str
                 f = _base(check)
                 f["rule"] = MSG.rule_text(check, ctx)
                 f = _finish(f, check, "skip", {"_skip_msg": f"대상 노드 없음 ({check.get('node_glob')})"})
+            elif "ssh" in (check.get("sources") or []) and not ctx.get("ssh"):
+                f = _base(check)
+                f["rule"] = MSG.rule_text(check, ctx)
+                f = _finish(f, check, "skip", {"_skip_msg": "SSH 접속 정보 없이 실행해 검사하지 않음"})
             elif (check.get("op") == "majority") or check.get("scope") == "cross":
                 f = _eval_majority(check, facts, nodes, ctx)
             else:

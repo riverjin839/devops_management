@@ -25,6 +25,7 @@ from app.services.node_inspector import checks as C
 from app.services.node_inspector import collect as COL
 from app.services.node_inspector import cross
 from app.services.node_inspector import evaluate as E
+from app.services.node_inspector import ssh_collect as SSH
 from app.services.node_inspector.settings import get_settings
 from app.services.node_param_watch.rules import node_matches
 
@@ -103,11 +104,13 @@ def _previous(db: Session, run: NodeInspectRun) -> Optional[NodeInspectRun]:
     )
 
 
-def _ctx(cfg: dict[str, Any], facts: dict[str, dict], targets: list[str], skipped: dict[str, str]) -> dict[str, Any]:
+def _ctx(cfg: dict[str, Any], facts: dict[str, dict], targets: list[str], skipped: dict[str, str],
+         ssh: bool = False) -> dict[str, Any]:
     groups = {n: ((facts.get(n) or {}).get("api") or {}).get("group")
               or cross.group_of(None, cfg["compare_by"]) for n in facts}
     return {"compare_by": cfg["compare_by"], "min_group_size": cfg["min_group_size"],
-            "agent_ok_states": cfg["agent_ok_states"], "groups": groups, "targets": targets, "skipped": skipped}
+            "agent_ok_states": cfg["agent_ok_states"], "groups": groups, "targets": targets, "skipped": skipped,
+            "ssh": ssh}
 
 
 def judge(db: Session, run: NodeInspectRun, cluster: Cluster, rec: Optional[_Recorder] = None) -> None:
@@ -118,7 +121,7 @@ def judge(db: Session, run: NodeInspectRun, cluster: Cluster, rec: Optional[_Rec
     facts = run.facts or {}
     targets = list(opts.get("_targets") or sorted(facts))
     skipped = dict(opts.get("_skipped") or {})
-    ctx = _ctx(cfg, facts, targets, skipped)
+    ctx = _ctx(cfg, facts, targets, skipped, bool((opts.get("_ssh") or {}).get("used")))
     findings = E.evaluate(facts, defs, ctx)
     prev = _previous(db, run)
     delta = E.diff_previous(findings, prev.findings if prev else None)
@@ -141,8 +144,70 @@ def judge(db: Session, run: NodeInspectRun, cluster: Cluster, rec: Optional[_Rec
                 rec.log(lvl, f"{tag} {f['check_id']}: {f['message']}{nodes}")
 
 
-async def run_inspection(db: Session, run_id, emit: Emit) -> NodeInspectRun:
-    """수집 → 판정 → 저장. 실패해도 run 행은 ``failed`` 로 남긴다."""
+def _ssh_step(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder, cfg: dict[str, Any],
+              facts: dict[str, dict], targets: list[str], creds: Optional[SSH.SshCreds]) -> None:
+    """SSH 묶음 수집 — 접속 정보가 없으면 '사용 안 함'(SSH 검사는 해당 없음). 자격증명은 어디에도 쓰지 않는다."""
+    opts = dict(run.options or {})
+    if creds is None:
+        rec.step("ssh", "done", "사용 안 함")
+        rec.log("info", "SSH 접속 정보 없이 실행 — SSH 검사(이름 해석·시간·스왑·디스크 …)는 해당 없음")
+        opts["_ssh"] = {"used": False}
+        run.options = opts
+        return
+    defs = C.select_for_run(C.load_checks(db, cluster.id), run.mode, opts.get("groups"), opts.get("check_ids"))
+    ssh_defs = SSH.ssh_checks(defs)
+    if not ssh_defs:
+        rec.step("ssh", "done", "SSH 검사 없음")
+        rec.log("info", "고른 검사에 SSH 검사가 없어 접속하지 않음")
+        opts["_ssh"] = {"used": False}
+        run.options = opts
+        return
+    rec.step("ssh", "running")
+    rec.flush(db)
+    nodes: dict[str, str] = {}
+    for n in targets:
+        addr = SSH.address_of(facts.get(n) or {}, n, cfg["ssh_address"])
+        if addr:
+            nodes[n] = addr
+        else:
+            facts[n].setdefault("errors", {})["ssh"] = "접속 주소 없음 (K8S InternalIP·에이전트 host_ip 모두 없음)"
+            rec.log("warn", f"{n} 접속 주소 없음 — SSH 검사에서 수집 실패로 셉니다")
+    peer_max = int(cfg["ssh_peer_max"])
+    peers = sorted(targets)[:peer_max]
+    sudo = creds.use_sudo and creds.username != "root"
+    rec.log("info", f"SSH 수집 — {len(nodes)}대 · 검사 {len(ssh_defs)}개 · {creds.username}@:{creds.port}"
+                    f"{' · sudo' if sudo else ''} · 동시 {cfg['ssh_parallel']}"
+                    + (f" · 이름 해석은 다른 노드 {peer_max}대까지만" if len(targets) > peer_max else ""))
+    done = {"n": 0}
+
+    def on_node(node: str, res: dict[str, Any]) -> None:
+        done["n"] += 1
+        prefix = f"[{done['n']}/{len(nodes)}] {node}"
+        if res.get("error"):
+            rec.log("error", f"{prefix} — {res['error']}")
+            return
+        errs = res.get("ssh_errors") or {}
+        bad = f" · 읽지 못한 검사 {len(errs)} ({', '.join(sorted(errs)[:4])})" if errs else ""
+        rec.log("warn" if errs else "info", f"{prefix} — 검사 {len(res.get('ssh') or {})}개 읽음{bad}")
+
+    results = SSH.collect(nodes, defs, creds, cfg, peers=peers, log=rec.log, on_node=on_node)
+    ok_n = 0
+    for n, res in results.items():
+        if res.get("error"):
+            facts[n].setdefault("errors", {})["ssh"] = res["error"]
+            continue
+        ok_n += 1
+        facts[n]["ssh"] = res.get("ssh") or {}
+        facts[n]["ssh_errors"] = res.get("ssh_errors") or {}
+    # 실행 기록에는 '썼는가'와 접속 방식만 — 계정·비밀번호·키는 남기지 않는다.
+    opts["_ssh"] = {"used": True, "port": creds.port, "sudo": sudo,
+                    "auth": "key" if creds.private_key else "password", "ok": ok_n, "total": len(targets)}
+    run.options = opts
+    rec.step("ssh", "failed" if ok_n == 0 else "done", f"{ok_n}/{len(targets)}대")
+
+
+async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshCreds] = None) -> NodeInspectRun:
+    """수집 → 판정 → 저장. 실패해도 run 행은 ``failed`` 로 남긴다. ``ssh`` 는 이 호출 동안만 쓴다(저장 안 함)."""
     run = db.get(NodeInspectRun, run_id)
     cluster = db.get(Cluster, run.cluster_id)
     rec = _Recorder(run, emit)
@@ -192,14 +257,16 @@ async def run_inspection(db: Session, run_id, emit: Emit) -> NodeInspectRun:
                     rec.log("warn", f"{n} 에이전트 보고 없음")
                 elif ag.get("state") not in ok_states:
                     rec.log("warn", f"{n} 에이전트 {ag.get('state')} — 에이전트 검사에서 수집 실패로 셉니다")
-            run.facts = {n: facts[n] for n in targets}
-            run.inspected_count = sum(1 for n in targets if facts[n].get("api") or facts[n].get("agent"))
             bad_facts = api_n == 0 and agent_n == 0
             rec.step("facts", "failed" if bad_facts else "done", f"K8S API {api_n}/{len(targets)} · 에이전트 {agent_n}/{len(targets)}")
             rec.flush(db)
 
-            # 3) SSH 수집 — 이 단계(PR 1)는 K8S API·에이전트만 쓴다
-            rec.step("ssh", "done", "사용 안 함")
+            # 3) SSH 수집 — 접속 정보가 있을 때만(노드당 접속 1번, 묶음 스크립트 1번)
+            await asyncio.to_thread(_ssh_step, db, run, cluster, rec, cfg, facts, targets, ssh)
+            run.facts = {n: facts[n] for n in targets}
+            run.inspected_count = sum(1 for n in targets
+                                      if facts[n].get("api") or facts[n].get("agent") or facts[n].get("ssh") is not None)
+            rec.flush(db)
 
             # 4) 판정
             rec.step("judge", "running")
@@ -262,6 +329,7 @@ def run_out(run: NodeInspectRun, *, is_admin: bool, detail: bool = True) -> dict
         "started_at": run.started_at.isoformat() if run.started_at else None,
         "finished_at": run.finished_at.isoformat() if run.finished_at else None,
         "skipped_nodes": (run.options or {}).get("_skipped") or {},
+        "ssh": (run.options or {}).get("_ssh") or {"used": False},
     }
     if detail:
         out["findings"] = run.findings or []
@@ -277,7 +345,8 @@ def node_rows(run: NodeInspectRun) -> list[dict[str, Any]]:
     rows: dict[str, dict[str, Any]] = {}
     for n, f in facts.items():
         api = f.get("api") or {}
-        srcs = [s for s, ok in (("K8S API", bool(f.get("api"))), ("에이전트", bool(f.get("agent")))) if ok]
+        srcs = [s for s, ok in (("K8S API", bool(f.get("api"))), ("에이전트", bool(f.get("agent"))),
+                                ("SSH", f.get("ssh") is not None)) if ok]
         rows[n] = {"node": n, "group": api.get("group"), "fail": 0, "warn": 0, "error": 0, "checks": [],
                    "sources": srcs}
     for fd in run.findings or []:

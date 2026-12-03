@@ -13,6 +13,7 @@
 ### Added
 - **노드 인스펙터 판정 엔진·API(1단계)** — 클러스터 노드들의 버전(kubelet·컨테이너 런타임·kube-proxy·PEP 에이전트)·커널·OS 일치와 sysctl 기준(ip_forward·swappiness)을 한 번에 검사해, 문제 행이 먼저 오는 전 항목 결과·노드별 근거·직전 실행 대비 새로 생긴/해소된 문제를 남긴다. 노드를 바꾸지 않는 조회형이며 실행 로그(관리자는 실제 나간 명령 포함)와 단계(대상 확인 → 사실 읽기 → SSH 수집 → 판정 → 결과)를 실시간으로 흘린다. 유지보수 중인 노드는 제외하고, 실패가 있으면 경고 확인을 막는다. Backend: `routers/node_inspector.py` · `services/node_inspector/` · `NodeInspectCheck`(검사 정의 DB 행, 클러스터 재정의)·`NodeInspectRun`(로그성 365일).
 - **노드 인스펙터 화면** — K8S 허브 ▸ 점검에 「노드 인스펙터」 탭을 더했다. 왼쪽 실행 조건(모드·검사 그룹·대상 노드·유지보수 노드 포함)으로 실행하면 실행 로그가 실시간으로 쌓이고, 실행 단계 레일(대상 확인 → 사실 읽기 → SSH 수집 → 판정 → 결과) 옆에 「상태 | 결과」 표가 나온다. 경고·실패 행은 해당 노드·조치 명령(복사)·「자세히 보기」(기준·노드별 근거)를 보여 주고, 「문제만 보기」·노드별·버전 표·이력 탭, 다시 판정, 경고 확인, 텍스트 보고서·JSON 내보내기를 지원한다. Frontend: `pages/NodeInspectorPage.tsx` · `components/node-inspector/` · 공용 `StepRail`(DESIGN_SYSTEM §12.6.2). Backend: `GET …/runs/{id}/report.txt`·`report.json`.
+- **노드 인스펙터 SSH 묶음 수집** — 실행 조건에서 「SSH 수집」을 켜고 계정·비밀번호(또는 개인 키)를 넣으면 노드마다 한 번만 접속해 이름 해석(자기 FQDN·역방향·localhost·/etc/hosts·다른 노드 이름)·시간 동기·시계 차이·시간대·스왑·THP·nofile·디스크/inode 여유·필수 명령을 조회 명령 묶음으로 읽어 판정한다. 접속 정보는 그 실행에만 쓰고 실행 기록·감사·로그 어디에도 저장하지 않으며, 관리자는 실행 로그에서 실제 나간 명령을 본다. 검사 명령은 DB 행이고 쓰기·변경 명령(파일 쓰기 리다이렉트·rm·systemctl start/stop/restart·sysctl -w·kubeadm 등)이 든 검사는 실행하지 않는다. SSH 없이 돌리면 SSH 검사는 「해당 없음」. Backend: `services/node_inspector/{script,ssh_collect,ssh_parse}.py`, 디스크처럼 경고·실패 2단계 기준(`params.fail_op`). Frontend: `components/node-inspector/SshAccessFields.tsx`.
 
 ## [1.121.0] - 2026-12-02
 

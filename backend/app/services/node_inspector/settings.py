@@ -23,9 +23,21 @@ DEFAULTS: dict[str, Any] = {
     "agent_ok_states": ["reporting", "late"],
     # 이력 탭·직전 대비 비교에 쓰는 최근 실행 수.
     "history_limit": 30,
+    # ── SSH 묶음 수집 ──
+    # 접속 주소: internal_ip(K8S InternalIP, 없으면 에이전트 host_ip) | name(노드 이름을 DNS 로).
+    "ssh_address": "internal_ip",
+    "ssh_parallel": 10,           # 동시에 접속할 노드 수
+    "ssh_connect_timeout": 8,     # 접속 제한(초)
+    "ssh_exec_timeout": 120,      # 노드 1대 묶음 스크립트 전체 제한(초)
+    "ssh_section_timeout": 30,    # 검사 구간 1개 제한(초, 노드에 timeout 명령이 있을 때)
+    "ssh_peer_max": 100,          # 이름 해석 검사에서 풀어 볼 다른 노드 수 상한
 }
 
-_LIMITS = {"min_group_size": (2, 50), "history_limit": (5, 200)}
+SSH_ADDRESS = ("internal_ip", "name")
+
+_LIMITS = {"min_group_size": (2, 50), "history_limit": (5, 200), "ssh_parallel": (1, 50),
+           "ssh_connect_timeout": (1, 60), "ssh_exec_timeout": (10, 900), "ssh_section_timeout": (5, 300),
+           "ssh_peer_max": (0, 2000)}
 
 
 def normalize(stored: Any) -> dict[str, Any]:
@@ -36,6 +48,8 @@ def normalize(stored: Any) -> dict[str, Any]:
         except (TypeError, ValueError):
             val = DEFAULTS[key]
         merged[key] = val if lo <= val <= hi else DEFAULTS[key]
+    if merged.get("ssh_address") not in SSH_ADDRESS:
+        merged["ssh_address"] = DEFAULTS["ssh_address"]
     if merged.get("compare_by") not in COMPARE_BY:
         merged["compare_by"] = DEFAULTS["compare_by"]
     states = merged.get("agent_ok_states")

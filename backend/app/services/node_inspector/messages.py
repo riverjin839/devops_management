@@ -50,4 +50,9 @@ def rule_text(check: dict[str, Any], ctx: dict[str, Any], override: str = "") ->
         return f"금지 목록: {check.get('expected') or '(비어 있음)'}"
     if op in ("empty", "nonempty"):
         return OP_LABELS[op]
-    return f"{OP_LABELS.get(op, op)} {check.get('expected') or ''}".strip()
+    txt = f"{OP_LABELS.get(op, op)} {check.get('expected') or ''}".strip()
+    params = check.get("params") or {}
+    if params.get("fail_op"):
+        fail = f"{OP_LABELS.get(params['fail_op'], params['fail_op'])} {params.get('fail_expected') or ''}".strip()
+        txt = f"{txt} (아니면 경고) · {fail} 이면 실패"
+    return txt

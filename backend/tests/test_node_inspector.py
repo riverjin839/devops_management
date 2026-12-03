@@ -235,7 +235,10 @@ def test_seed_specs_are_complete_and_unique():
     assert len(ids) == len(set(ids))
     for s in SEED.DEFAULT_CHECKS:
         assert s["title"] and s["msg_pass"] and s["msg_fail"] and s["severity"] in ("warn", "fail")
-        assert s["fact"].split(".")[0].split(":")[0] in ("api", "agent", "sysctl")
+        assert s["fact"].split(".")[0].split(":")[0] in ("api", "agent", "sysctl", "ssh")
+        if "ssh" in s.get("sources", []):
+            assert s["fact"] == f"ssh.{s['check_id']}"
+            assert s.get("command") or s.get("extract") == "clock_offset"
 
 
 # ── 실행·API(실제 DB) ─────────────────────────────────────────────────────────
@@ -462,3 +465,249 @@ def test_reports_text_and_json(db, cluster, client_for, fake_sources):
     assert data["run"] == 1 and "log_lines" not in data and "facts" not in data
     assert one(data["findings"], "ver.runtime")["nodes"] == ["wk-02"]
     assert viewer.get(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/{uuid.uuid4()}/report.txt").status_code == 404
+
+
+# ── SSH 묶음 수집(PR 3) ──────────────────────────────────────────────────────
+
+from app.services.node_inspector import script as SCRIPT  # noqa: E402
+from app.services.node_inspector import ssh_collect as SSHC  # noqa: E402
+from app.services.node_inspector import ssh_parse as P  # noqa: E402
+
+
+@pytest.mark.parametrize("cmd", [
+    "rm -rf /var/lib/kubelet", "echo 1 > /proc/sys/vm/swappiness", "cat a >> /etc/hosts", "systemctl restart kubelet",
+    "systemctl --no-pager stop containerd", "sysctl -w vm.swappiness=1", "sysctl vm.swappiness=1", "sysctl -p",
+    "kubeadm reset -f", "sed -i 's/a/b/' /etc/fstab", "echo x | tee /etc/motd", "swapoff -a", "reboot",
+    "iptables -F", "ip route add 10.0.0.0/8 via 1.1.1.1", "dnf install -y socat", "rpm -e socat", "pkill kubelet",
+    "f=$(hostname); rm -f /tmp/x", "chmod 777 /etc/shadow", "curl -o /tmp/x http://h", "eval \"$X\"",
+])
+def test_validate_command_rejects_writes(cmd):
+    assert SCRIPT.validate_command(cmd), cmd
+
+
+@pytest.mark.parametrize("cmd", [
+    "getent hosts x 2>/dev/null", "ls /x >/dev/null 2>&1", "cmd &>/dev/null", "systemctl show containerd -p LimitNOFILE",
+    "systemctl is-active chronyd", "sysctl -n vm.swappiness", "swapon --show", "ip -o addr show",
+    "iptables -S", "rpm -q socat", "awk '$1 !~ /^#/ {print $1}' /etc/hosts", "echo \"a -> b\"",
+    "cat /var/lib/form/remote", "timedatectl show -p Timezone --value",
+])
+def test_validate_command_allows_reads(cmd):
+    assert SCRIPT.validate_command(cmd) == [], cmd
+
+
+def test_seed_ssh_commands_are_read_only():
+    for s in SEED.DEFAULT_CHECKS:
+        if s.get("command"):
+            assert SCRIPT.validate_command(s["command"]) == [], s["check_id"]
+
+
+def test_build_quotes_placeholders_blocks_writes_and_splits_output():
+    checks = [check("name.peer_resolve"), check("disk.free"), check("x.bad", sources=["ssh"], command="rm -f /x"),
+              check("time.offset")]
+    text, sections, blocked = SCRIPT.build(checks, ["wk-01", "evil; rm -rf /"], token="PEPtest")
+    assert [s["check_id"] for s in sections] == ["name.peer_resolve", "disk.free"]
+    assert "x.bad" in blocked and "rm" in blocked["x.bad"]
+    assert "'evil; rm -rf /'" in sections[0]["command"]  # 값은 셸 인용
+    assert " /var/lib/etcd;" in sections[1]["command"] and "{paths}" not in text
+    assert "awk -v p=\"$p\" 'NR==2 {print p, $5, $6}'" in sections[1]["command"]  # 다른 중괄호는 그대로
+    out = ("noise\n@@PEPtest SECTION name.peer_resolve@@\nwk-01 10.0.0.1 3\n@@PEPtest RC 0@@\n"
+           "@@PEPtest SECTION disk.free@@\n/ 50% /\n")
+    parts = SCRIPT.split_output(out, "PEPtest")
+    assert parts["name.peer_resolve"] == {"out": "wk-01 10.0.0.1 3", "rc": 0}
+    assert parts["disk.free"]["rc"] is None  # 끝 표식 없음 = 잘림
+
+
+def test_parsers():
+    assert P.self_fqdn("wk-01.corp 10.0.0.1", {}) == {"value": "10.0.0.1", "display": "wk-01.corp → 10.0.0.1"}
+    assert P.self_fqdn("wk-01.corp", {})["value"] == ""
+    assert P.reverse("wk-01.corp 10.0.0.1 wk-01.corp.", {})["value"] == "yes"
+    assert P.reverse("wk-01.corp 10.0.0.1 other.corp", {})["value"] == "no"
+    assert P.reverse("wk-01.corp - -", {})["value"] == "no"
+    hosts = "names wk-01 wk-01.corp\nips 10.0.0.1 127.0.0.1\n"
+    assert P.etc_hosts(hosts, {})["value"] == "ok"
+    assert P.etc_hosts(hosts + "entry 127.0.1.1\n", {})["value"] == "bad"
+    assert P.etc_hosts(hosts + "entry 10.9.9.9\n", {})["display"].endswith("(노드 IP 아님)")
+    assert P.etc_hosts(hosts + "entry 10.0.0.1\n", {})["value"] == "ok"
+    pr = P.peer_resolve("a 10.0.0.1 3\nb - 5\nc 10.0.0.3 2500\n", {"slow_ms": 2000})
+    assert pr["value"] == "bad" and "못 풂 1: b" in pr["display"] and "c(2500ms)" in pr["display"]
+    assert P.peer_resolve("a 10.0.0.1 3\n", {})["value"] == "ok"
+    assert P.nofile("containerd infinity", {})["value"] == str(P.INFINITY)
+    assert P.nofile("shell 1024", {}) == {"value": "1024", "display": "ulimit -Hn = 1024"}
+    df = P.df_free("/ 40% /\n/var/lib/containerd 92% /var\n/var/lib/kubelet 90% /var\n", {})
+    assert df == {"value": "8", "display": "/var/lib/containerd (/var) 8% 남음"}
+    assert P.bracket("always [madvise] never", {}) == "madvise"
+    assert P.words("/dev/dm-1\n/swapfile\n", {}) == "/dev/dm-1 /swapfile"
+    with pytest.raises(P.ParseError):
+        P.nofile("containerd lots", {})
+
+
+def test_clock_offset_median_and_uncertainty():
+    s = P.clock_sample("1700000000500000000", 1700000000.0, 1700000000.002)  # 노드가 499ms 앞섬, 왕복 2ms
+    assert s == {"offset_ms": 499.0, "rtt_ms": 2.0}
+    samples = {"a": {"offset_ms": 10, "rtt_ms": 2}, "b": {"offset_ms": 12, "rtt_ms": 2},
+               "c": {"offset_ms": 900, "rtt_ms": 2}, "d": {"offset_ms": 0, "rtt_ms": 5000}}
+    vals, errs = P.clock_facts(samples, {"reference": "median", "max_uncertainty_ms": 1000})
+    assert vals["c"]["value"] == "888" and vals["a"]["value"] == "2" and "노드 중앙값" in vals["a"]["display"]
+    assert "d" in errs and "불확실" in errs["d"]
+    vals2, _ = P.clock_facts({"a": {"offset_ms": -30, "rtt_ms": 2}}, {"reference": "median"})
+    assert vals2["a"]["value"] == "30" and "PEP 서버" in vals2["a"]["display"]  # 3대 미만이면 서버 기준
+
+
+def _ssh_world():
+    facts = world()
+    for n in facts:
+        facts[n]["ssh"], facts[n]["ssh_errors"] = {}, {}
+    return facts
+
+
+def test_ssh_facts_display_fail_tier_and_errors():
+    facts = _ssh_world()
+    frees = {"cp-01": "40", "wk-01": "12", "wk-02": "3", "wk-03": "50", "wk-04": "60"}
+    for n, v in frees.items():
+        facts[n]["ssh"]["disk.free"] = {"value": v, "display": f"/var {v}% 남음"}
+    facts["wk-04"]["ssh_errors"]["disk.free"] = "구간 시간 초과"
+    del facts["wk-04"]["ssh"]["disk.free"]
+    f = one(E.evaluate(facts, [check("disk.free")], ctx_for(facts, ssh=True)), "disk.free")
+    assert f["status"] == "fail" and f["nodes"] == ["wk-01", "wk-02"] and f["error_nodes"] == ["wk-04"]
+    ev = {e["node"]: e for e in f["evidence"]}
+    assert ev["wk-02"]["tone"] == "bad" and ev["wk-01"]["tone"] == "warn" and ev["wk-01"]["value"] == "/var 12% 남음"
+    assert "이면 실패" in f["rule"]
+    # 실패 기준에 걸린 노드가 없으면 경고
+    facts["wk-02"]["ssh"]["disk.free"]["value"] = "14"
+    assert one(E.evaluate(facts, [check("disk.free")], ctx_for(facts, ssh=True)), "disk.free")["status"] == "warn"
+
+
+def test_ssh_checks_skip_without_ssh_and_node_level_error():
+    facts = world()
+    f = one(E.evaluate(facts, [check("os.swap_off")], ctx_for(facts)), "os.swap_off")
+    assert f["status"] == "skip" and "SSH" in f["message"]
+    facts["wk-01"]["errors"]["ssh"] = "인증 실패: bad"
+    for n in facts:
+        if n != "wk-01":
+            facts[n]["ssh"], facts[n]["ssh_errors"] = {"os.swap_off": ""}, {}
+    facts["wk-03"]["ssh"]["os.swap_off"] = "/dev/dm-1"
+    f = one(E.evaluate(facts, [check("os.swap_off")], ctx_for(facts, ssh=True)), "os.swap_off")
+    assert f["status"] == "fail" and f["nodes"] == ["wk-03"] and f["error_nodes"] == ["wk-01"]
+    tz = check("time.timezone")
+    for n in facts:
+        if n != "wk-01":
+            facts[n]["ssh"]["time.timezone"] = "Asia/Seoul"
+    facts["wk-02"]["ssh"]["time.timezone"] = "UTC"
+    f = one(E.evaluate(facts, [tz], ctx_for(facts, ssh=True)), "time.timezone")
+    assert f["status"] == "warn" and f["nodes"] == ["wk-02"]
+
+
+def test_ssh_creds_repr_hides_secrets():
+    c = SSHC.SshCreds(username="ops", password="S3cr3t!", private_key="KEYDATA")
+    assert "S3cr3t" not in repr(c) and "KEYDATA" not in repr(c)
+    assert SSHC.wrapper(c) == "sudo -n bash -s"
+    assert SSHC.wrapper(SSHC.SshCreds(username="root", password="x")) == "bash -s"
+    assert "S3cr3t" not in SSHC.sudo_password_command("echo hi")
+
+
+SECRET = "Sup3r-S3cret-pw!"
+
+
+@pytest.fixture
+def fake_ssh(monkeypatch, fake_sources):
+    """노드 SSH 대신 — 받은 스크립트의 구간 표식으로 가짜 출력을 만든다(실제 스크립트·파싱 경로를 탄다)."""
+    import re
+
+    for i, n in enumerate(sorted(fake_sources["facts"])):
+        fake_sources["facts"][n]["api"]["internal_ip"] = f"10.0.0.{i + 1}"
+    outputs = {
+        "name.self_fqdn": lambda n: f"{n}.corp 10.0.0.1",
+        "name.reverse": lambda n: f"{n}.corp 10.0.0.1 {n}.corp",
+        "name.localhost": lambda n: "127.0.0.1",
+        "name.etc_hosts": lambda n: f"names {n} {n}.corp\nips 10.0.0.1",
+        "name.peer_resolve": lambda n: "cp-01 10.0.0.1 2\nwk-01 10.0.0.2 3",
+        "time.sync_service": lambda n: "no" if n == "wk-02" else "yes",
+        "time.timezone": lambda n: "Asia/Seoul",
+        "os.swap_off": lambda n: "",
+        "os.thp": lambda n: "always madvise [never]",
+        "os.ulimit_nofile": lambda n: "containerd infinity",
+        "disk.free": lambda n: "/ 97% /" if n == "wk-03" else "/ 40% /",
+        "disk.inode": lambda n: "/ 10% /",
+        "pkg.required": lambda n: "",
+    }
+    seen = {"scripts": [], "creds": []}
+
+    def fake_node(node, host, creds, script_text, *, connect_timeout, exec_timeout, want_clock):
+        from app.services import command_trace
+
+        seen["scripts"].append(script_text)
+        seen["creds"].append(creds)
+        where = f"{creds.username}@{host}:{creds.port}"
+        if node == "wk-04":
+            return {"node": node, "ok": False, "error": "인증 실패: Authentication failed."}
+        command_trace.record("ssh", where, "date +%s%N")
+        command_trace.record("ssh", where, f"{SSHC.wrapper(creds)} <<'PEP_INSPECT'")
+        token = re.search(r"@@(PEP\w+) SECTION", script_text).group(1)
+        body = ""
+        for cid in re.findall(r"@@PEP\w+ SECTION (\S+)@@", script_text):
+            body += f"@@{token} SECTION {cid}@@\n{outputs[cid](node)}\n@@{token} RC 0@@\n"
+        import time as _t
+        now = _t.time()
+        return {"node": node, "host": host, "ok": True, "error": None, "output": body, "stderr": "", "rc": 0,
+                "sudo": True, "clock": {"offset_ms": 900.0 if node == "wk-01" else 5.0, "rtt_ms": 2.0}, "_t": now}
+
+    monkeypatch.setattr(SSHC, "collect_node", fake_node)
+    return seen
+
+
+def test_run_with_ssh_collects_judges_and_never_stores_credentials(db, cluster, client_for, fake_ssh, monkeypatch):
+    from app.models.audit_log import AuditLog
+    from app.models.node_inspector import NodeInspectRun
+    from app.services import command_trace
+
+    monkeypatch.setattr(command_trace, "viewer_is_admin", lambda: True)
+    admin = client_for("admin")
+    body = {"mode": "regular", "ssh": {"username": "ops", "port": 2222, "password": SECRET, "use_sudo": True}}
+    r = admin.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json=body)
+    assert r.status_code == 200
+    assert SECRET not in r.text
+    evts = _sse(r)
+    run = evts[-1]["result"]["run"]
+    assert run["status"] == "done", run.get("error")
+    assert ("ssh", "done") in [(e["name"], e["status"]) for e in evts if e["type"] == "step"]
+    assert run["ssh"] == {"used": True, "port": 2222, "sudo": True, "auth": "password", "ok": 4, "total": 5}
+    cmds = [e["message"] for e in evts if e["type"] == "log" and e["level"] == "cmd"]
+    assert any("ops@10.0.0.1:2222" in c and "date +%s%N" in c for c in cmds)
+    assert any("name.peer_resolve" in c and "getent ahosts" in c for c in cmds)  # 구간 명령은 실행마다 한 번
+    # 판정
+    assert one(run["findings"], "time.sync_service")["nodes"] == ["wk-02"]
+    assert one(run["findings"], "time.offset")["nodes"] == ["wk-01"]
+    assert one(run["findings"], "disk.free")["status"] == "fail"
+    assert one(run["findings"], "os.thp")["status"] == "pass"
+    assert one(run["findings"], "os.ulimit_nofile")["status"] == "pass"
+    assert "wk-04" in one(run["findings"], "os.swap_off")["error_nodes"]
+    assert not any(f["check_id"] == "residue.prejoin" for f in run["findings"])  # 노드 추가 전 전용
+    assert all(c.password == SECRET for c in fake_ssh["creds"])  # 실행 함수에는 전달됨
+    # 저장된 어디에도 비밀번호·계정이 없다
+    row = db.query(NodeInspectRun).filter(NodeInspectRun.id == uuid.UUID(run["id"])).first()
+    db.refresh(row)
+    dumped = json.dumps([row.options, row.log_lines, row.facts, row.steps, row.findings, row.summary, row.error],
+                        ensure_ascii=False, default=str)
+    assert SECRET not in dumped
+    assert not {"password", "private_key", "username"} & set(row.options["_ssh"]) and "ops" not in json.dumps(row.options)
+    audit = db.query(AuditLog).filter(AuditLog.action == "node_inspector.run",
+                                      AuditLog.target_id == str(cluster.id)).all()
+    assert audit and all(SECRET not in json.dumps(a.details, default=str) for a in audit)
+    # 재판정도 SSH 사실을 그대로 쓴다
+    re_run = admin.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/{run['id']}/re-evaluate").json()["run"]
+    assert one(re_run["findings"], "time.sync_service")["nodes"] == ["wk-02"]
+
+
+def test_run_without_ssh_marks_ssh_checks_skip_and_validates_creds(db, cluster, client_for, fake_sources):
+    admin = client_for("admin")
+    evts = _sse(admin.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={}))
+    run = evts[-1]["result"]["run"]
+    assert run["ssh"] == {"used": False}
+    assert one(run["findings"], "os.swap_off")["status"] == "skip"
+    assert next(s for s in run["steps"] if s["name"] == "ssh")["detail"] == "사용 안 함"
+    bad = admin.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream",
+                     json={"ssh": {"username": "ops"}})
+    assert bad.status_code == 422
+    bad2 = admin.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream",
+                      json={"ssh": {"username": "ops; rm", "password": SECRET}})
+    assert bad2.status_code == 422 and SECRET not in bad2.text

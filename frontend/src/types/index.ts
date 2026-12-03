@@ -8123,6 +8123,8 @@ export interface NodeInspectRun {
   finishedAt: string | null;
   /** 노드 이름 → 제외 사유(유지보수 중 등). 키가 노드 이름이라 camelize 영향이 없다(하이픈만 씀). */
   skippedNodes: Record<string, string>;
+  /** SSH 수집 여부·방식(계정·비밀번호는 저장하지 않음). */
+  ssh?: { used: boolean; port?: number; sudo?: boolean; auth?: 'password' | 'key'; ok?: number; total?: number };
   findings?: InspectFinding[];
   /** 컴포넌트(kubelet·containerd·kernel·osImage·pepAgent) → 버전 → 노드 목록 */
   versionMatrix?: Record<string, Record<string, string[]>>;
@@ -8136,6 +8138,10 @@ export interface NodeInspectCheck {
   origin: string;
   group: string;
   scope: string;
+  /** 사실 출처 — api · agent · ssh(SSH 묶음 수집) */
+  sources: string[];
+  /** SSH 검사의 조회 명령(관리 화면에서 편집 — 다음 단계) */
+  command?: string | null;
   title: string;
   severity: string;
   enabled: boolean;
@@ -8148,4 +8154,6 @@ export interface NodeInspectRunRequest {
   groups?: string[] | null;
   nodeGlob?: string | null;
   includeMaintenance?: boolean;
+  /** SSH 묶음 수집 접속 정보 — 저장되지 않는다. 없으면 SSH 검사는 해당 없음. */
+  ssh?: { username: string; port: number; password?: string | null; privateKey?: string | null; useSudo: boolean } | null;
 }

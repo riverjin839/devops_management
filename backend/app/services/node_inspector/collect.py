@@ -1,7 +1,7 @@
 """노드 사실 수집 — K8S API nodeInfo · 노드 파라미터 에이전트 보고(DB).
 
 둘 다 실패해도 예외를 올리지 않고 사유를 돌려준다(fail-safe). 판정은 ``evaluate.py`` 가 한다.
-SSH 수집(이름 해석·시간·THP·디스크 …)은 다음 단계에서 ``ssh`` 블록으로 더한다.
+SSH 수집(이름 해석·시간·THP·디스크 …)은 ``ssh_collect.py`` 가 ``ssh`` 블록으로 더한다.
 """
 from __future__ import annotations
 

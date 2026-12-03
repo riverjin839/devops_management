@@ -24,7 +24,10 @@ import {
 import type { StepRailItem } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
-import { HistoryTab, NodesTab, ValidationsTable, VersionMatrixTab } from '@/components/node-inspector';
+import {
+  EMPTY_SSH_ACCESS, HistoryTab, NodesTab, SshAccessFields, ValidationsTable, VersionMatrixTab, sshReady, sshRequest,
+} from '@/components/node-inspector';
+import type { SshAccess } from '@/components/node-inspector';
 import type { InspectMode, InspectStep, NodeInspectRun } from '@/types';
 
 const TABS = ['results', 'nodes', 'versions', 'history'] as const;
@@ -34,7 +37,9 @@ const STEP_DEFS: ReadonlyArray<readonly [InspectStep['name'], string]> = [
   ['target', '대상 확인'], ['facts', '사실 읽기'], ['ssh', 'SSH 수집'], ['judge', '판정'], ['result', '결과'],
 ];
 
-const GROUP_LABEL: Record<string, string> = { version: '버전', os: 'OS·커널', net: '네트워크', time: '시간', name: '이름 해석', disk: '디스크' };
+const GROUP_LABEL: Record<string, string> = {
+  version: '버전', os: 'OS·커널', net: '네트워크', time: '시간', name: '이름 해석', disk: '디스크', pkg: '명령·잔여물',
+};
 
 const MODES: ReadonlyArray<readonly [InspectMode, string, string]> = [
   ['regular', '정기 점검', '운영 중인 노드의 기준 준수·노드 간 일관성'],
@@ -75,6 +80,8 @@ export function NodeInspectorPage() {
   const [groups, setGroups] = useState<string[]>([]);
   const [nodeGlob, setNodeGlob] = useState('');
   const [includeMaintenance, setIncludeMaintenance] = useState(false);
+  // SSH 접속 정보 — 실행 요청에만 싣고 저장하지 않는다(클러스터를 바꾸면 지운다).
+  const [ssh, setSsh] = useState<SshAccess>(EMPTY_SSH_ACCESS);
 
   // 실행
   const runLog = useRunLog();
@@ -86,7 +93,7 @@ export function NodeInspectorPage() {
 
   // 클러스터를 바꾸면 이전 클러스터의 실행 결과·단계를 지운다.
   useEffect(() => {
-    setStreamed(null); setLiveSteps(null); setRunError(null); setGroups([]);
+    setStreamed(null); setLiveSteps(null); setRunError(null); setGroups([]); setSsh(EMPTY_SSH_ACCESS);
   }, [clusterId]);
 
   const allGroups = useMemo(() => {
@@ -94,8 +101,11 @@ export function NodeInspectorPage() {
     for (const c of checksQ.data ?? []) if (c.enabled && !seen.includes(c.group)) seen.push(c.group);
     return seen;
   }, [checksQ.data]);
-  const enabledCount = (checksQ.data ?? []).filter((c) => c.enabled && c.modes.includes(mode)
-    && (groups.length === 0 || groups.includes(c.group))).length;
+  const selectedChecks = (checksQ.data ?? []).filter((c) => c.enabled && c.modes.includes(mode)
+    && (groups.length === 0 || groups.includes(c.group)));
+  const enabledCount = selectedChecks.length;
+  const sshCheckCount = selectedChecks.filter((c) => c.sources.includes('ssh')).length;
+  const credsReady = sshReady(ssh);
 
   const shown: NodeInspectRun | null | undefined = params.run
     ? pickedQ.data
@@ -112,13 +122,15 @@ export function NodeInspectorPage() {
     const res = await streamLogged<{ run: NodeInspectRun }>(runLog, {
       title: `${clusterName} 노드 인스펙터`,
       first: `실행 요청 — ${MODES.find((m) => m[0] === mode)?.[1]} · 검사 ${enabledCount}개`
-        + (nodeGlob.trim() ? ` · 대상 ${nodeGlob.trim()}` : '') + (includeMaintenance ? ' · 유지보수 노드 포함' : ''),
+        + (nodeGlob.trim() ? ` · 대상 ${nodeGlob.trim()}` : '') + (includeMaintenance ? ' · 유지보수 노드 포함' : '')
+        + (ssh.enabled ? ` · SSH ${ssh.username.trim()}:${ssh.port}${ssh.useSudo ? ' sudo' : ''}` : ' · SSH 없음'),
       url: nodeInspectorApi.runStreamUrl(clusterId),
       body: {
         mode,
         groups: groups.length ? groups : null,
         nodeGlob: nodeGlob.trim() || null,
         includeMaintenance,
+        ssh: sshRequest(ssh),
       },
       signal: ac.signal,
       onEvent: (evt) => {
@@ -225,7 +237,7 @@ export function NodeInspectorPage() {
             titleExtra={(
               <span className="inline-flex items-center gap-2">
                 {clusterName && !hub && <span className="text-sm text-muted-foreground">— <span className="font-medium text-foreground">{clusterName}</span></span>}
-                <InfoHint text="노드를 바꾸지 않는 조회형 검사. K8S 노드 정보와 노드 에이전트 보고로 버전·커널·OS 일치와 sysctl 기준을 판정한다. 비교는 같은 역할(control-plane·worker·gpu…) 노드끼리, 유지보수 중인 노드는 기본 제외." />
+                <InfoHint text="노드를 바꾸지 않는 조회형 검사. K8S 노드 정보·노드 에이전트 보고·(켜면) SSH 조회 묶음으로 버전·커널·OS 일치, sysctl 기준, 이름 해석·시간·스왑·디스크를 판정한다. 비교는 같은 역할(control-plane·worker·gpu…) 노드끼리, 유지보수 중인 노드는 기본 제외." />
               </span>
             )}
           />
@@ -273,6 +285,7 @@ export function NodeInspectorPage() {
                       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && canOperate && !running) void start(); }} />
                   </div>
                   <SwitchToggle checked={includeMaintenance} onChange={setIncludeMaintenance} label="유지보수 중 노드 포함" />
+                  <SshAccessFields value={ssh} onChange={setSsh} sshCheckCount={sshCheckCount} />
                 </div>
                 {/* 실행 바 — 스크롤과 무관하게 항상 보인다. 조회형이라 확인 없이 실행. */}
                 <div className="border-t border-border p-3 space-y-2">
@@ -289,8 +302,9 @@ export function NodeInspectorPage() {
                     </button>
                   ) : (
                     <button type="button" onClick={() => { void start(); }}
-                      disabled={!canOperate || enabledCount === 0}
-                      title={withHint(enabledCount === 0 ? '선택한 모드·그룹에 켜진 검사가 없습니다' : '인스펙터 실행')}
+                      disabled={!canOperate || enabledCount === 0 || !credsReady}
+                      title={withHint(enabledCount === 0 ? '선택한 모드·그룹에 켜진 검사가 없습니다'
+                        : !credsReady ? 'SSH 계정과 비밀번호 또는 개인 키를 넣으세요' : '인스펙터 실행')}
                       aria-label={ariaWithHint('인스펙터 실행')}
                       className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50 disabled:cursor-not-allowed">
                       <Play className="w-4 h-4" aria-hidden /> 인스펙터 실행
