@@ -332,7 +332,7 @@ def import_v1(db: Session, cluster: Cluster, service: str, username: Optional[st
             if not summary["uniform"]:
                 mixed.append(it.key)
     if not values:
-        raise ServiceConfigError(422, "수집된 현재 값이 없습니다. 먼저 '현재 값 수집' 으로 노드 설정을 읽어 오세요.")
+        raise ServiceConfigError(422, "수집된 현재 값이 없습니다. 먼저 「수집」으로 노드 설정을 읽어 오세요.")
     nodes = sorted({s["node"] for s in cur["sources"]})
     files: Optional[dict[str, str]] = None
     if service in FILE_SERVICES:
@@ -422,7 +422,7 @@ def save_version(db: Session, cluster: Cluster, service: str, group_id: Optional
     if base_version_no != latest_no:
         raise ServiceConfigError(409, f"그사이 V{latest_no} 이 저장됐습니다. 화면을 새로 읽고 다시 편집하세요.")
     if gid is None and latest_no == 0:
-        raise ServiceConfigError(422, "먼저 '현재 값으로 V1 만들기' 로 기준 버전을 만드세요.")
+        raise ServiceConfigError(422, "기준 버전이 아직 없습니다. 먼저 「수집」으로 현재 값을 읽어 오세요(첫 수집 값이 자동으로 V1 이 됩니다).")
     previous = dict(versions[0].values or {}) if versions else {}
     prev_files = versions[0].files if versions else None
     new_files = _clean_files(service, files)

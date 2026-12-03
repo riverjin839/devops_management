@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { AlertTriangle, ChevronRight, FlaskConical, Play, Plus, X } from 'lucide-react';
-import { SwitchToggle } from '@/components/common';
+import { SearchableSelect, SwitchToggle } from '@/components/common';
 import { formatApiError } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -21,7 +21,7 @@ import type {
 import { grantRiskReasons, isClusterWideMode, isWriteVerb, radioArrowKey, saNameProblem } from './rbacShared';
 import { useClusters } from '@/hooks/useCluster';
 import { GrantRiskDialog } from './GrantRiskDialog';
-import { RiskBadge } from './RbacTags';
+import { PresetList } from './PresetList';
 import { RuleEditor } from './RuleEditor';
 
 interface ProvisionWizardProps {
@@ -188,45 +188,14 @@ export function ProvisionWizard({
       requestRun();
     }
   };
-  const presetKeys = (catalog?.presets ?? []).map((p) => p.key);
   const modeKeys = (catalog?.bindingModes ?? []).map((m) => m.key);
   const problemsId = 'rbac-wizard-problems';
 
   return (
     <div className="space-y-3" onKeyDown={onFormKeyDown}>
       {/* 1. 프리셋 */}
-      <MacCard title="권한 프리셋">
-        <div
-          className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]"
-          role="radiogroup"
-          aria-label="권한 프리셋"
-        >
-          {(catalog?.presets ?? []).map((p) => {
-            const on = p.key === presetKey;
-            return (
-              <button
-                key={p.key}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                tabIndex={on || !presetKeys.includes(presetKey) ? 0 : -1}
-                onClick={() => setPresetKey(p.key)}
-                onKeyDown={(e) => radioArrowKey(e, presetKeys, presetKey, setPresetKey)}
-                className={`text-left p-3 rounded-xl border transition-colors ${
-                  on
-                    ? 'border-primary bg-primary/5 ring-1 ring-primary'
-                    : 'border-border bg-secondary hover:border-primary/40'
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-sm font-semibold">{p.name}</span>
-                  <RiskBadge risk={p.risk} />
-                </div>
-                <div className="text-xs text-muted-foreground leading-relaxed">{p.summary}</div>
-              </button>
-            );
-          })}
-        </div>
+      <MacCard title="권한 프리셋" bodyPadding="p-0" rootClassName="overflow-hidden">
+        <PresetList presets={catalog?.presets ?? []} value={presetKey} onChange={setPresetKey} />
       </MacCard>
 
       {/* 2. 대상 */}
@@ -261,25 +230,25 @@ export function ProvisionWizard({
               className={`${inputCls} font-mono`}
             />
           </label>
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label htmlFor="rbac-primary-ns" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
             주 네임스페이스 (배포 대상)
-            <select
+            <SearchableSelect
               id="rbac-primary-ns"
+              ariaLabel="주 네임스페이스 (배포 대상)"
               value={primaryNs}
-              onChange={(e) => setPrimaryNs(e.target.value)}
-              className={`${inputCls} font-mono`}
-            >
-              {namespaces.length === 0 && (
-                <option value="">
-                  {namespacesError ? '네임스페이스 조회 실패' : namespacesLoading ? '불러오는 중…' : '네임스페이스가 없습니다'}
-                </option>
-              )}
-              {namespaces.map((ns) => (
-                <option key={ns.name} value={ns.name}>
-                  {ns.name}
-                </option>
-              ))}
-            </select>
+              onChange={setPrimaryNs}
+              options={namespaces}
+              getKey={(ns) => ns.name}
+              getLabel={(ns) => ns.name}
+              placeholder={
+                namespaces.length > 0 ? '네임스페이스 검색…'
+                  : namespacesError ? '네임스페이스 조회 실패'
+                  : namespacesLoading ? '불러오는 중…' : '네임스페이스가 없습니다'
+              }
+              loading={namespacesLoading}
+              disabled={namespaces.length === 0}
+              clearable={false}
+            />
           </label>
         </div>
 

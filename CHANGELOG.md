@@ -8,7 +8,21 @@
 
 ## [Unreleased]
 
-1.121.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.122.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+### Changed
+- **서비스 구성 — 「수집」 하나 · 수집 이력(날짜별 diff·원복) · 노드 탭 적용·롤링 재시작**: "현재 값으로 V1 만들기" 버튼을 없앴다 — 수집된 값이 있으면 화면을 열 때 첫 값이 자동으로 기준 버전(V1 · 가져옴)이 되고, 값이 없을 때만 「수집」을 누른다. 서비스마다 따로 있던 「K8S API 로 수집」·「SSH 로 수집」 버튼은 「수집」 하나로 합쳐 서비스의 수집 방식(K8S API 는 바로, SSH 는 수집 창)으로 나눠 실행한다. 새 **수집 이력** 탭은 값이 바뀐 수집을 날짜별로 보여 주고 그날 값 ↔ 지금 값을 키·노드별로 비교하며, 「이 날짜 값으로 원복」이 그날 값으로 새 버전(저장됨·미적용)을 만든다. 적용은 설정 화면에서 **노드** 탭(CILIUM 은 「적용」)으로 옮겼다 — Cloudera Manager 처럼 노드 표(적용된 버전·설정 대기 — 재시작 필요·드리프트·현재 값 출처·마지막 재시작)에서 골라 적용하고, CONTAINERD·KUBELET·CILIUM 은 「적용 후 바로 재시작」을 끄면 파일·ConfigMap 만 바꿔 두었다가 「롤링 재시작」(한 번에 N대·배치 사이 대기·실패 시 중단·cordon/drain)·「선택 노드 재시작」으로 나중에 반영한다. Backend: `services/service_config/history.py`·`nodes.py`, `GET …/history`·`…/history/diff`·`POST …/history/restore`·`GET …/nodes`·`POST …/restart/stream`(실행 이력 `options.action=restart`), 적용 옵션 `restart=false` 를 CONTAINERD·KUBELET 에도. Frontend: `NodesView`·`CollectHistoryView`·`RestartDialog`.
+
+## [1.122.0] - 2026-12-03
+
+### Changed
+- **K8S 접근 권한 — 권한 프리셋을 한 줄 목록으로**: 같은 크기 카드 5장을 이름·요약·범위·위험이 열로 맞는 목록 하나로 바꿨다. 고른 프리셋만 펼쳐 실제 허용 대상(쓰기/읽기/진입)을 보여 주고, 위험은 보통·높음일 때만 표시한다. Frontend: `components/k8s-rbac/PresetList.tsx`.
+- **K8S 접근 권한 — 선택·탐색 정리**: 네임스페이스·롤·ServiceAccount 선택을 검색 가능한 선택기로 바꾸고, 클러스터 허브 안에서는 중복 제목을 없앴으며, 「시스템 포함」 상태를 주소(`?sys=1`)에 둬 새로고침·링크 공유에도 유지한다. 탭과 패널을 스크린리더용으로 연결했다.
+
+## [1.121.1] - 2026-12-03
+
+### Fixed
+- **서비스 구성 ▸ CONTAINERD 적용 — 실패 시 certs.d 도 되돌림**: certs.d(hosts.toml·인증서)를 먼저 쓴 뒤 config.toml 편집·재시작·확인이 실패하면 config.toml 만 백업으로 복원되고 새 hosts.toml·인증서는 노드에 남던 문제를 고쳤다. 자동 복원이 켜져 있으면 이번에 기록한 파일은 백업으로(새로 만든 파일은 지움), 옮긴 레지스트리는 제자리로 되돌리고 노드 결과에 「certs.d 백업으로 복원함」을 남긴다. Backend: `apply_nodes._restore_certs_d`.
 
 ### Added
 - **노드 인스펙터 판정 엔진·API(1단계)** — 클러스터 노드들의 버전(kubelet·컨테이너 런타임·kube-proxy·PEP 에이전트)·커널·OS 일치와 sysctl 기준(ip_forward·swappiness)을 한 번에 검사해, 문제 행이 먼저 오는 전 항목 결과·노드별 근거·직전 실행 대비 새로 생긴/해소된 문제를 남긴다. 노드를 바꾸지 않는 조회형이며 실행 로그(관리자는 실제 나간 명령 포함)와 단계(대상 확인 → 사실 읽기 → SSH 수집 → 판정 → 결과)를 실시간으로 흘린다. 유지보수 중인 노드는 제외하고, 실패가 있으면 경고 확인을 막는다. Backend: `routers/node_inspector.py` · `services/node_inspector/` · `NodeInspectCheck`(검사 정의 DB 행, 클러스터 재정의)·`NodeInspectRun`(로그성 365일).

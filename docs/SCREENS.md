@@ -957,10 +957,12 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **허브로 통합(2026-10-23, D-240 2단계)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/rbac` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(`?cluster=` 는 경로로 옮기고 `?tab=` 등은 보존). 허브 안에서는 허브가 고른 클러스터를 쓰고(`useK8sHub`), 레일·h1·`PageShell` 은 허브가 그린다.
 
-- **파일**: `frontend/src/pages/K8sRbacPage.tsx` (+ `components/k8s-rbac/ProvisionWizard.tsx`, `ProvisionConsole.tsx`, `RuleEditor.tsx`, `ServiceAccountPanel.tsx`, `RolePanel.tsx`, `BindingPanel.tsx`, `AccessReviewPanel.tsx`, `CredentialResult.tsx`, `IssuedCredentialCard.tsx`, `GrantRiskDialog.tsx`, `RbacTags.tsx`, `rbacShared.ts`, 스토어 `stores/rbacCredentialStore.ts`)
+- **파일**: `frontend/src/pages/K8sRbacPage.tsx` (+ `components/k8s-rbac/ProvisionWizard.tsx`, `ProvisionConsole.tsx`, `RuleEditor.tsx`, `ServiceAccountPanel.tsx`, `RolePanel.tsx`, `BindingPanel.tsx`, `AccessReviewPanel.tsx`, `CredentialResult.tsx`, `IssuedCredentialCard.tsx`, `GrantRiskDialog.tsx`, `PresetList.tsx`, `RbacTags.tsx`, `rbacShared.ts`, 스토어 `stores/rbacCredentialStore.ts`)
 - **목적 / UX**: 개발자가 **자기 LOCAL 의 kubectl 로** 클러스터에 붙어 배포하고 로그를 보는 데 필요한 ServiceAccount · (Cluster)Role · Binding · kubeconfig 한 세트를 화면에서 만들고 편집·회수한다. 배포는 보통 자기 네임스페이스 기준이지만 다른 네임스페이스도 권한이 필요할 수 있어, 발급 마법사가 주 네임스페이스 + 추가 네임스페이스를 함께 받아 한 번에 붙인다.
 - **UI 구성**:
-  - `ClusterSidebar` — `iconOnly` (per-cluster 페이지 규칙)
+  - 허브 안에서는 제목 대신 `네임스페이스 N개` + 설명서 링크 한 줄만 둔다(단독 화면일 때만 `ClusterSidebar` `iconOnly` + `PageHeader`). 현재 탭·필터·"시스템 포함"(`?sys=1`)은 주소에 남는다
+  - 네임스페이스·롤·ServiceAccount 선택은 검색 가능한 `SearchableSelect`
+  - 권한 프리셋은 한 줄 목록(`PresetList`, 라디오 그룹): 이름·요약·범위(네임스페이스/클러스터 전체)·위험(보통·높음만 표시). 고른 행만 펼쳐 원본 프리셋 규칙의 쓰기/읽기/진입 대상을 보여 준다
   - **"로그 보기"** 스위치(`SwitchToggle`)는 실행 로그 카드(`ProvisionConsole`) 우상단 `actions` 슬롯에 둔다(실행 전·중·후 같은 자리) — 실행 로그는 항상 수집하고 펼침 여부만 사용자가 정한다. 나머지 탭의 쓰기 동작은 각 패널의 표준 실행 로그를 쓴다.
   - 탭 5개: **권한 발급**(마법사) / **ServiceAccount** / **롤** / **바인딩** / **권한 점검** — 마법사·롤 편집은 탭을 옮겨도 마운트를 유지해 입력이 남는다
   - 탭 위 **발급된 kubeconfig** 카드(`IssuedCredentialCard`) — 마법사 발급·SA 재발급 공용. 값은 메모리 스토어(`rbacCredentialStore`)에 있어 탭·허브 뷰·클러스터를 옮겨도 닫기 전까지 남고, 토큰은 기본으로 가려(끝 4자, "토큰 보기") 보인다(복사·저장은 원문). 카드가 떠 있는 동안 새로고침·창 닫기는 브라우저 이탈 확인
@@ -1253,6 +1255,11 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
 
 ### 서비스 구성 (`/k8s-services`)
+
+> **수집 단일화 · 수집 이력 · 노드 탭(2026-11-30, D-247)**: 탭 = **설정 / 노드**(CILIUM 은 **적용**) **/ 수집 이력 /**(NIC 상태 /) **버전 / 요약**. 툴바의 수집 버튼은 **「수집」 하나**(+ 마지막 수집 시각) — 서비스의 `collectKinds` 로 갈라 K8S API(`versions`·`static-pods`)는 화면 안 실행 로그로 바로, SSH 종류는 기존 수집 모달을 연다(ETCD 는 둘 다). "현재 값으로 V1 만들기" 카드·대화상자는 없앴다 — 화면 조회(`GET …/{service}`)가 기준 버전이 없고 수집 값이 있으면 V1(가져옴, 작성자 `자동 (첫 수집)`, 감사 `service_config.import` auto)을 만든다(`history.ensure_baseline`, advisory lock). 값이 없으면 `EmptyState` + 「수집」. **적용 버튼은 노드 탭에만** — 미적용 카드는 「노드 탭에서 적용」으로 이동(드리프트 배너의 '다시 적용…' 은 그대로 대화상자). 적용·재시작 실행 패널(`ApplyRunPanel`)은 모든 탭 위에 뜬다.
+> - **노드 탭** `NodesView`(`GET …/{service}/nodes` — `services/service_config/nodes.py`, 30초 다시 읽기): 노드 표(체크 · 노드 · 그룹 · 적용된 버전(마지막 성공 적용) · 상태(`설정 대기 — 재시작 필요` / `드리프트 N`(키는 hover) / `마지막 적용·재시작 실패` / 최신) · 현재 값 출처·시각 · 마지막 재시작). 액션: 재시작 필요 노드 선택 · **선택 N대에 Vn 적용…** / 선택이 없으면 **{그룹} 그룹 N대에 Vn 적용…**(`ApplyDialog`, 지금 보는 그룹 범위 — 다른 그룹 노드를 고르면 비활성 + 그 그룹으로 범위 바꾸기) · CONTAINERD·KUBELET·CILIUM 은 **선택 노드 재시작…**·**롤링 재시작…**(`RestartDialog` — 한 번에 N대·배치 사이 대기·Ready 대기·실패 시 중단·cordon·drain, SSH 저장 안 함 / CILIUM 은 DaemonSet 롤아웃 제한 시간). CILIUM 은 행 하나(클러스터)와 적용·롤링 재시작 버튼. `ApplyDialog` 의 CONTAINERD·KUBELET 에 **적용 후 바로 재시작**(끄면 파일만 기록 → 노드 결과 `restart_pending` → '설정 대기 — 재시작 필요'), CILIUM 은 기존 DaemonSet 재시작 체크가 같은 역할.
+> - **수집 이력 탭** `CollectHistoryView`(`GET …/history?tz_offset_min=` · `GET …/history/diff?day=` · `POST …/history/restore` — `services/service_config/history.py`): 좌 날짜별 수집(값이 바뀐 스냅샷을 브라우저 시간대 날짜로 묶음, 최근 90일 — 출처·노드 수·지금과 다른 키 수) / 우 그날 끝 시점 노드 값 ↔ 지금 노드 값 표(키 · 노드(같은 전후 값은 묶음) · 그날 값 · 지금 값 · 바뀜/그 뒤 생김/그 뒤 사라짐 — 행 색, 「바뀐 것 N / 전체」) + **이 날짜 값으로 원복…**(확인 → 바뀐 키를 그날 값(노드 간 다르면 다수 값)으로 되돌린 새 버전 저장 → 노드 탭으로. 최신 버전이 이미 그 값이면 새 버전 없이 노드 탭 다시 적용 안내). 노드 그룹 막대가 위에 보여 그룹 범위로 본다.
+> - 재시작 실행: `POST …/{service}/restart/stream`(operator, SSE) — 실행 이력 `ServiceConfigApplyRun` 에 `options.action = restart`, 버전 상태는 바꾸지 않음. CONTAINERD·KUBELET = cordon(옵션)·drain(옵션) → 재시작 명령 → `systemctl is-active` → 노드 Ready → uncordon(CONTAINERD 는 `config dump` 로 스냅샷 갱신), CILIUM = DaemonSet `restartedAt` 롤아웃(`apply._cilium_rollout`). 감사 `service_config.restart.start|finish`, `service_config.version.restore`.
 
 > K8S 클러스터 허브 `/k8s/:clusterId/services?service=<etcd|containerd|cilium|linux|kube-apiserver|kube-controller-manager|kube-scheduler|kubelet|nic>&group=<그룹 id>&version=<n>`(**구성** 카테고리)의 서브뷰로만 마운트된다. 옛 형식 URL `/k8s-services` 는 그 뷰로 redirect. 아일랜드 패널로도 임베드(그때는 자체 `ClusterSidebar iconOnly`).
 

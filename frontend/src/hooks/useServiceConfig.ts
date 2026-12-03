@@ -206,6 +206,45 @@ export function useUpdateServiceConfigSettings() {
   });
 }
 
+/** 노드 탭 — 실행이 끝나면 invalidate 로 다시 읽고, 진행 중 확인용으로 30초마다. */
+export function useServiceConfigNodes(clusterId: string, service: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['service-config', 'nodes', clusterId, service],
+    queryFn: async () => (await serviceConfigApi.nodes(clusterId, service)).data,
+    enabled: enabled && !!clusterId && !!service,
+    placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
+  });
+}
+
+/** 화면 시간대(분) — 수집 이력의 날짜 경계. */
+export const TZ_OFFSET_MIN = -new Date().getTimezoneOffset();
+
+export function useServiceConfigHistory(clusterId: string, service: string, groupId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['service-config', 'history', clusterId, service, groupId ?? 'default'],
+    queryFn: async () => (await serviceConfigApi.history(clusterId, service, groupId, TZ_OFFSET_MIN)).data,
+    enabled: enabled && !!clusterId && !!service,
+  });
+}
+
+export function useServiceConfigHistoryDiff(clusterId: string, service: string, day: string | null, groupId: string | null) {
+  return useQuery({
+    queryKey: ['service-config', 'history-diff', clusterId, service, groupId ?? 'default', day],
+    queryFn: async () => (await serviceConfigApi.historyDiff(clusterId, service, day as string, groupId, TZ_OFFSET_MIN)).data,
+    enabled: !!clusterId && !!service && !!day,
+  });
+}
+
+export function useRestoreServiceConfigDay(clusterId: string, service: string) {
+  const invalidate = useInvalidateServiceConfig();
+  return useMutation({
+    mutationFn: async ({ day, groupId }: { day: string; groupId: string | null }) =>
+      (await serviceConfigApi.historyRestore(clusterId, service, day, groupId, TZ_OFFSET_MIN)).data,
+    onSuccess: invalidate,
+  });
+}
+
 /** 항목 카탈로그(관리자 편집용) — 대화상자가 열릴 때만 읽는다. */
 export function useServiceConfigCatalog(service: string, enabled: boolean) {
   return useQuery({
