@@ -30,14 +30,16 @@ DEFAULTS: dict[str, Any] = {
     "ssh_connect_timeout": 8,     # 접속 제한(초)
     "ssh_exec_timeout": 120,      # 노드 1대 묶음 스크립트 전체 제한(초)
     "ssh_section_timeout": 30,    # 검사 구간 1개 제한(초, 노드에 timeout 명령이 있을 때)
-    "ssh_peer_max": 100,          # 이름 해석 검사에서 풀어 볼 다른 노드 수 상한
+    "ssh_peer_max": 100,          # 대상이 이 수+1대 이하면 노드마다 다른 노드 전부를 풀어 본다
+    "gate_max_age_hours": 24,     # 업그레이드 전 게이트 — 마지막 검사가 이보다 오래되면 다시 검사
+    "pair_sample": 8,             # 그보다 많으면 이름순 고리에서 앞뒤 이웃 이만큼만(결정적 표본 — 재실행해도 같은 쌍)
 }
 
 SSH_ADDRESS = ("internal_ip", "name")
 
 _LIMITS = {"min_group_size": (2, 50), "history_limit": (5, 200), "ssh_parallel": (1, 50),
            "ssh_connect_timeout": (1, 60), "ssh_exec_timeout": (10, 900), "ssh_section_timeout": (5, 300),
-           "ssh_peer_max": (0, 2000)}
+           "ssh_peer_max": (0, 2000), "pair_sample": (1, 200), "gate_max_age_hours": (1, 720)}
 
 
 def normalize(stored: Any) -> dict[str, Any]:

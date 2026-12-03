@@ -22,6 +22,7 @@ from app.models.node_inspector import NodeInspectRun
 from app.models.user import User
 from app.services import audit_logger, command_trace
 from app.services.node_inspector import checks as C
+from app.services.node_inspector import prejoin as PREJOIN
 from app.services.node_inspector import report as REPORT
 from app.services.node_inspector import service as svc
 from app.services.node_inspector.settings import COMPARE_BY, SSH_ADDRESS, get_settings, set_settings
@@ -61,6 +62,8 @@ class SettingsUpdate(BaseModel):
     ssh_exec_timeout: Optional[int] = Field(default=None, ge=10, le=900)
     ssh_section_timeout: Optional[int] = Field(default=None, ge=5, le=300)
     ssh_peer_max: Optional[int] = Field(default=None, ge=0, le=2000)
+    pair_sample: Optional[int] = Field(default=None, ge=1, le=200)
+    gate_max_age_hours: Optional[int] = Field(default=None, ge=1, le=720)
 
 
 @router.get("/settings")
@@ -295,6 +298,19 @@ def _creds(ssh: Optional[SshAuth]) -> Optional[SshCreds]:
     return SshCreds(username=ssh.username, port=ssh.port, password=pw, private_key=key, use_sudo=ssh.use_sudo)
 
 
+def _ensure_not_busy(db: Session, cluster_id: UUID) -> None:
+    busy = (db.query(NodeInspectRun)
+            .filter(NodeInspectRun.cluster_id == cluster_id, NodeInspectRun.status == "running").first())
+    if busy is None:
+        return
+    # 워커가 죽어 running 으로 남은 행은 일정 시간 뒤 실패로 닫고 새 실행을 받는다.
+    if busy.started_at and datetime.utcnow() - busy.started_at > STALE_RUN:
+        busy.status, busy.error, busy.finished_at = "failed", "응답 없이 끝남(실행 중 서버 재시작 등)", datetime.utcnow()
+        db.commit()
+        return
+    raise HTTPException(status_code=409, detail=f"이 클러스터에서 인스펙터 #{busy.seq} 이 실행 중입니다.")
+
+
 class RunRequest(BaseModel):
     mode: Literal["regular", "preupgrade"] = "regular"
     groups: Optional[list[str]] = Field(default=None, max_length=20, description="검사 그룹(비우면 전부)")
@@ -309,15 +325,7 @@ async def run_stream(cluster_id: UUID, body: RunRequest, request: Request, db: S
                      user: User = Depends(require_operator)):
     """인스펙터 실행 — 단계(step)·로그(log)를 SSE 로 흘리고 마지막 이벤트 ``result`` 에 실행 결과."""
     cluster = _cluster(db, cluster_id)
-    busy = (db.query(NodeInspectRun)
-            .filter(NodeInspectRun.cluster_id == cluster_id, NodeInspectRun.status == "running").first())
-    if busy is not None:
-        # 워커가 죽어 running 으로 남은 행은 일정 시간 뒤 실패로 닫고 새 실행을 받는다.
-        if busy.started_at and datetime.utcnow() - busy.started_at > STALE_RUN:
-            busy.status, busy.error, busy.finished_at = "failed", "응답 없이 끝남(실행 중 서버 재시작 등)", datetime.utcnow()
-            db.commit()
-        else:
-            raise HTTPException(status_code=409, detail=f"이 클러스터에서 인스펙터 #{busy.seq} 이 실행 중입니다.")
+    _ensure_not_busy(db, cluster_id)
     creds = _creds(body.ssh)
     # 자격증명은 options(=DB)·감사에 넣지 않는다 — 실행 함수에만 넘긴다.
     run = svc.create_run(db, cluster, mode=body.mode, options=body.model_dump(exclude={"mode", "ssh"}),
@@ -349,7 +357,8 @@ def list_runs(cluster_id: UUID, limit: int = Query(default=20, ge=1, le=200), db
 def latest_run(cluster_id: UUID, db: Session = Depends(get_db),
                user: User = Depends(get_current_user)) -> dict[str, Any]:
     _cluster(db, cluster_id)
-    r = (db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == cluster_id)
+    # 노드 추가 전 실행은 마법사가 보여 준다 — 실행 화면의 「최근 결과」는 운영 중인 노드 검사만.
+    r = (db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == cluster_id, NodeInspectRun.mode != "prejoin")
          .order_by(NodeInspectRun.started_at.desc()).first())
     return {"run": svc.run_out(r, is_admin=command_trace.is_admin_user(user)) if r else None}
 
@@ -414,3 +423,145 @@ def acknowledge(cluster_id: UUID, run_id: UUID, body: AckRequest, request: Reque
                         target_id=str(cluster_id), details={"run_id": str(run_id), "warn": run.ack.get("count")},
                         request=request)
     return {"run": svc.run_out(run, is_admin=command_trace.is_admin_user(user))}
+
+
+# ── 게이트(D10) — 노드 추가 전·업그레이드 전 ──────────────────────────────────────
+
+@router.get("/clusters/{cluster_id}/gate")
+def get_gate(cluster_id: UUID, mode: Literal["preupgrade", "prejoin", "regular"] = "preupgrade",
+             run_id: Optional[UUID] = None, db: Session = Depends(get_db),
+             _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """계속해도 되는가 — 실패 있으면 막힘, 경고·수집 실패는 확인 후 통과. 업그레이드 전은 실행 시각 제한도 본다."""
+    _cluster(db, cluster_id)
+    if run_id is not None:
+        run = _run(db, cluster_id, run_id)
+    else:
+        run = (db.query(NodeInspectRun)
+               .filter(NodeInspectRun.cluster_id == cluster_id, NodeInspectRun.mode == mode,
+                       NodeInspectRun.status.in_(("done", "failed")))
+               .order_by(NodeInspectRun.started_at.desc()).first())
+    max_age = get_settings(db)["gate_max_age_hours"] if mode == "preupgrade" else None
+    return {"mode": mode, **PREJOIN.gate(run, max_age_hours=max_age)}
+
+
+# ── 노드 추가 전 마법사(D9) ──────────────────────────────────────────────────────
+
+class ResolveRequest(BaseModel):
+    hosts: str = Field(min_length=1, max_length=20000, description="호스트 지정 — 줄·쉼표로 여러 개, [01-10] 숫자 범위")
+    port: int = Field(default=22, ge=1, le=65535)
+
+
+@router.post("/clusters/{cluster_id}/prejoin/resolve")
+async def prejoin_resolve(cluster_id: UUID, body: ResolveRequest, request: Request, db: Session = Depends(get_db),
+                          user: User = Depends(require_operator)):
+    """1단계 「확인」 — 패턴 전개 + 이름 해석 + SSH 포트 응답 + 이미 노드인지. 로그는 SSE(관리자는 보낸 확인 cmd 줄)."""
+    _cluster(db, cluster_id)
+    try:
+        hosts = PREJOIN.expand_hosts(body.hosts)
+    except PREJOIN.PatternError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    cfg = get_settings(db)
+    audit_logger.record(db, action="node_inspector.prejoin.resolve", actor=user, target_type="cluster",
+                        target_id=str(cluster_id), details={"hosts": len(hosts), "port": body.port}, request=request)
+    port = body.port
+
+    async def job(sdb: Session, emit: Emit) -> dict[str, Any]:
+        import asyncio
+
+        from app.services.node_inspector import collect as COL
+
+        def log(level: str, message: str) -> None:
+            emit({"type": "log", "level": level, "ts": datetime.utcnow().isoformat(), "message": message})
+
+        with command_trace.bind(lambda line: log(command_trace.CMD_LEVEL, line)):
+            log("info", f"호스트 {len(hosts)}대 확인 — 이름 해석 · {port} 포트 응답 (노드에 로그인하지 않음)")
+            cluster = sdb.get(Cluster, cluster_id)  # 요청 세션은 스트림 동안 쓰지 않는다
+            api, api_err = await asyncio.to_thread(COL.fetch_api_nodes, cluster, cfg["compare_by"])
+            if api_err:
+                log("warn", f"기존 노드 목록을 읽지 못해 '이미 노드' 판정은 빠집니다: {api_err}")
+            existing = {n: (f or {}).get("internal_ip") for n, f in (api or {}).items()}
+            rows = await asyncio.to_thread(PREJOIN.resolve_hosts, hosts, port=port,
+                                           timeout=float(min(cfg["ssh_connect_timeout"], 5)),
+                                           parallel=int(cfg["ssh_parallel"]) * 2, existing=existing, log=log)
+            ok = sum(1 for r in rows if r["ok"])
+            log("info" if ok == len(rows) else "warn", f"확인 끝 — 사용 가능 {ok}/{len(rows)}대")
+        return {"rows": rows, "existing_count": len(existing), "port": port}
+
+    return stream_async_job(job, name="node-inspector-prejoin-resolve")
+
+
+class PrejoinHost(BaseModel):
+    name: str = Field(min_length=1, max_length=253)
+    address: Optional[str] = Field(default=None, max_length=64)
+
+
+class PrejoinRunRequest(BaseModel):
+    hosts: list[PrejoinHost] = Field(min_length=1, max_length=PREJOIN.MAX_HOSTS)
+    groups: Optional[list[str]] = Field(default=None, max_length=20)
+    ssh: SshAuth
+
+
+@router.post("/clusters/{cluster_id}/prejoin/stream")
+async def prejoin_stream(cluster_id: UUID, body: PrejoinRunRequest, request: Request, db: Session = Depends(get_db),
+                         user: User = Depends(require_operator)):
+    """3단계 「검사」 — 새 호스트를 SSH 로 읽어 노드 추가 전 검사(mode prejoin). 자격증명은 저장하지 않는다."""
+    cluster = _cluster(db, cluster_id)
+    _ensure_not_busy(db, cluster_id)
+    creds = _creds(body.ssh)
+    hosts = [{"name": h.name.strip().lower(), "address": (h.address or "").strip() or None} for h in body.hosts]
+    run = svc.create_run(db, cluster, mode="prejoin", source="prejoin", requested_by=user.username,
+                         options={"groups": body.groups, "check_ids": None, "node_glob": None,
+                                  "include_maintenance": True, "_prejoin": {"hosts": hosts}})
+    audit_logger.record(db, action="node_inspector.prejoin.run", actor=user, target_type="cluster",
+                        target_id=str(cluster_id), details={"run_id": str(run.id), "seq": run.seq, "hosts": len(hosts)},
+                        request=request)
+    run_id = run.id
+    is_admin = command_trace.is_admin_user(user)
+
+    async def job(sdb: Session, emit: Emit) -> dict[str, Any]:
+        r = await svc.run_inspection(sdb, run_id, emit, ssh=creds)
+        return {"run": svc.run_out(r, is_admin=is_admin),
+                "gate": PREJOIN.gate(r)}
+
+    return stream_async_job(job, name="node-inspector-prejoin")
+
+
+@router.get("/clusters/{cluster_id}/prejoin/groups")
+def prejoin_groups(cluster_id: UUID, hosts: str = Query(default="", max_length=20000), db: Session = Depends(get_db),
+                   _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """4단계 「노드 그룹」 — 서비스 구성 노드 그룹과 새 호스트가 드는 그룹(서비스별 처음 일치 하나)."""
+    from app.models.service_config import ServiceConfigGroup
+
+    _cluster(db, cluster_id)
+    names = [h.strip().lower() for h in hosts.split(",") if h.strip()][: PREJOIN.MAX_HOSTS]
+    groups = db.query(ServiceConfigGroup).filter(ServiceConfigGroup.cluster_id == cluster_id).all()
+    return {"items": PREJOIN.match_groups(groups, names)}
+
+
+class PrejoinCompleteRequest(BaseModel):
+    group_ids: list[str] = Field(default_factory=list, max_length=50)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+@router.post("/clusters/{cluster_id}/runs/{run_id}/prejoin/complete")
+def prejoin_complete(cluster_id: UUID, run_id: UUID, body: PrejoinCompleteRequest, request: Request,
+                     db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
+    """마법사 「완료」 — 게이트가 통과일 때만(실패 0, 경고·수집 실패는 확인됨) 결정·확인자를 실행 기록에 남긴다."""
+    run = _run(db, cluster_id, run_id)
+    if run.mode != "prejoin":
+        raise HTTPException(status_code=409, detail="노드 추가 전 실행이 아닙니다.")
+    g = PREJOIN.gate(run)
+    if not g["ready"]:
+        raise HTTPException(status_code=409, detail=g["reason"])
+    opts = dict(run.options or {})
+    pj = dict(opts.get("_prejoin") or {})
+    pj["decision"] = {"by": user.username, "at": datetime.utcnow().isoformat(), "group_ids": body.group_ids,
+                      "note": (body.note or "")[:500]}
+    opts["_prejoin"] = pj
+    run.options = opts
+    db.commit()
+    audit_logger.record(db, action="node_inspector.prejoin.complete", actor=user, target_type="cluster",
+                        target_id=str(cluster_id),
+                        details={"run_id": str(run_id), "hosts": len(pj.get("hosts") or []), "group_ids": body.group_ids},
+                        request=request)
+    return {"run": svc.run_out(run, is_admin=command_trace.is_admin_user(user)), "gate": PREJOIN.gate(run)}

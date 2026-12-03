@@ -2971,6 +2971,20 @@ export const nodeInspectorApi = {
   /** 검사 1개 시험 실행 SSE — `streamLogged` 로 호출(저장 안 함). */
   checkTestStreamUrl: (clusterId: string, checkId: string) =>
     `/api/v1/node-inspector/clusters/${clusterId}/checks/${encodeURIComponent(checkId)}/test`,
+  // ── 게이트·노드 추가 전 마법사 ──
+  gate: (clusterId: string, mode: import('@/types').InspectMode, runId?: string | null) =>
+    api.get<import('@/types').NodeInspectGate>(`/node-inspector/clusters/${clusterId}/gate`,
+      { params: { mode, run_id: runId || undefined } }),
+  /** 1단계 확인 SSE(이름 해석·포트 응답) — `streamLogged` 로 호출. */
+  prejoinResolveStreamUrl: (clusterId: string) => `/api/v1/node-inspector/clusters/${clusterId}/prejoin/resolve`,
+  /** 3단계 검사 SSE — `streamLogged` 로 호출(접속 정보 저장 안 함). */
+  prejoinStreamUrl: (clusterId: string) => `/api/v1/node-inspector/clusters/${clusterId}/prejoin/stream`,
+  prejoinGroups: (clusterId: string, hosts: string[]) =>
+    api.get<{ items: import('@/types').PrejoinGroupMatch[] }>(`/node-inspector/clusters/${clusterId}/prejoin/groups`,
+      { params: { hosts: hosts.join(',') } }),
+  prejoinComplete: (clusterId: string, runId: string, groupIds: string[]) =>
+    api.post<{ run: import('@/types').NodeInspectRun; gate: import('@/types').NodeInspectGate }>(
+      `/node-inspector/clusters/${clusterId}/runs/${runId}/prejoin/complete`, { groupIds }),
 };
 
 // ── 외부 서비스 — 조회는 비인증 공개 API(저장 스냅샷), 수집(SSE)·설정은 JWT ──────────────────

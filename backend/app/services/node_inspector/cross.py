@@ -65,3 +65,18 @@ def version_matrix(facts: dict[str, dict[str, Any]]) -> dict[str, dict[str, list
             cell.setdefault(str(val) if val else "보고 없음", []).append(node)
         out[comp] = cell
     return out
+
+
+def pair_sample(nodes: Iterable[str], *, full_max: int, k: int) -> dict[str, list[str]]:
+    """노드마다 상대로 삼을 다른 노드 — 쌍 검사(이름 해석 등)용 결정적 표본.
+
+    대상이 ``full_max + 1`` 대 이하면 모든 쌍, 더 많으면 이름순 고리에서 뒤쪽 이웃 ``k`` 대(앞쪽은 그 이웃이 본다)
+    — 같은 노드 목록이면 재실행해도 같은 쌍이 나온다(결과가 실행마다 흔들리지 않게)."""
+    names = sorted(set(nodes))
+    n = len(names)
+    if n <= 1:
+        return {x: [] for x in names}
+    if n - 1 <= max(0, int(full_max)):
+        return {x: [y for y in names if y != x] for x in names}
+    k = max(1, min(int(k), n - 1))
+    return {x: [names[(i + j) % n] for j in range(1, k + 1)] for i, x in enumerate(names)}

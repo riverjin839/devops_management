@@ -55,7 +55,8 @@ def address_of(fact: dict[str, Any], node: str, how: str) -> Optional[str]:
         return node
     api = fact.get("api") or {}
     agent = fact.get("agent") or {}
-    return api.get("internal_ip") or agent.get("host_ip") or None
+    # 노드 추가 전 호스트는 K8S·에이전트 사실이 없고 1단계에서 확인한 주소(``address``)만 있다.
+    return api.get("internal_ip") or agent.get("host_ip") or fact.get("address") or None
 
 
 def wrapper(creds: SshCreds) -> str:
@@ -168,16 +169,23 @@ def node_facts(res: dict[str, Any], sections: list[dict[str, Any]], defs_by_id: 
 
 
 def collect(nodes: dict[str, str], defs: list[dict[str, Any]], creds: SshCreds, cfg: dict[str, Any], *,
-            peers: list[str], log: Callable[[str, str], None],
+            peers: "list[str] | dict[str, list[str]]", log: Callable[[str, str], None],
             on_node: Optional[Callable[[str, dict[str, Any]], None]] = None,
             keep_raw: bool = False) -> dict[str, dict[str, Any]]:
     """``nodes`` = {노드: 접속 주소}. 반환 {노드: {"ssh": {...}, "ssh_errors": {...}} | {"error": 사유}}.
-    ``keep_raw`` 면 구간별 원래 출력(앞 4000자)도 ``raw`` 에 싣는다 — 검사 관리의 시험 실행용(저장하지 않음)."""
+    ``keep_raw`` 면 구간별 원래 출력(앞 4000자)도 ``raw`` 에 싣는다 — 검사 관리의 시험 실행용(저장하지 않음).
+    ``peers`` 가 노드별 목록(쌍 검사 표본 ``cross.pair_sample``)이면 ``{peers}`` 만 다른 스크립트를 노드마다 만든다."""
     checks = ssh_checks(defs)
     defs_by_id = {d["check_id"]: d for d in checks}
     token = S.new_token()
-    script_text, sections, blocked = S.build(checks, peers, token=token,
-                                             section_timeout=int(cfg.get("ssh_section_timeout") or 30))
+    section_timeout = int(cfg.get("ssh_section_timeout") or 30)
+    per_node = isinstance(peers, dict) and any("{peers}" in (d.get("command") or "") for d in checks)
+    first_peers = (peers.get(next(iter(nodes), ""), []) if isinstance(peers, dict) else list(peers))
+    script_text, sections, blocked = S.build(checks, first_peers, token=token, section_timeout=section_timeout)
+    scripts: dict[str, str] = {}
+    if per_node:
+        for n in nodes:
+            scripts[n] = S.build(checks, peers.get(n, []), token=token, section_timeout=section_timeout)[0]
     clock_defs = [d for d in checks if d.get("extract") == CLOCK_EXTRACT]
     for cid, why in blocked.items():
         log("error", f"{cid}: {why}")
@@ -185,13 +193,16 @@ def collect(nodes: dict[str, str], defs: list[dict[str, Any]], creds: SshCreds, 
         log("warn", "실행할 SSH 검사 명령이 없습니다")
     # 구간 명령은 실행마다 한 번 — 모든 노드에 같은 스크립트가 나간다.
     for sec in sections:
-        command_trace.record("ssh", f"노드 {len(nodes)}대 · {sec['check_id']}", sec["command"])
+        note = ""
+        if per_node and "{peers}" in (defs_by_id[sec["check_id"]].get("command") or ""):
+            note = "  # 이웃 노드 목록은 노드마다 다름(쌍 검사 표본) — 첫 노드 기준"
+        command_trace.record("ssh", f"노드 {len(nodes)}대 · {sec['check_id']}", sec["command"] + note)
     out: dict[str, dict[str, Any]] = {}
     workers = max(1, min(int(cfg.get("ssh_parallel") or 10), len(nodes) or 1))
     samples: dict[str, dict[str, float]] = {}
     clock_err: dict[str, str] = {}
     with ContextThreadPoolExecutor(max_workers=workers) as pool:
-        futs = {pool.submit(collect_node, n, host, creds, script_text if sections else "",
+        futs = {pool.submit(collect_node, n, host, creds, (scripts.get(n) or script_text) if sections else "",
                             connect_timeout=int(cfg.get("ssh_connect_timeout") or 8),
                             exec_timeout=int(cfg.get("ssh_exec_timeout") or 90),
                             want_clock=bool(clock_defs)): n for n, host in nodes.items()}

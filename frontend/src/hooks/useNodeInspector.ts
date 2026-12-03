@@ -1,7 +1,7 @@
 // 노드 인스펙터 — 서버 상태(TanStack Query). 실행(SSE)은 화면이 `streamLogged` 로 돌리고 끝나면 여기 키를 무효화한다.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nodeInspectorApi } from '@/services/api';
-import type { NodeInspectCheckInput } from '@/types';
+import type { InspectMode, NodeInspectCheckInput } from '@/types';
 
 export const nodeInspectorKeys = {
   all: ['node-inspector'] as const,
@@ -9,6 +9,8 @@ export const nodeInspectorKeys = {
   runs: (clusterId: string) => ['node-inspector', 'runs', clusterId] as const,
   latest: (clusterId: string) => ['node-inspector', 'latest', clusterId] as const,
   run: (clusterId: string, runId: string) => ['node-inspector', 'run', clusterId, runId] as const,
+  gate: (clusterId: string, mode: InspectMode, runId: string) => ['node-inspector', 'gate', clusterId, mode, runId] as const,
+  prejoinGroups: (clusterId: string, hosts: string) => ['node-inspector', 'prejoin-groups', clusterId, hosts] as const,
 };
 
 export function useNodeInspectChecks(clusterId: string) {
@@ -94,6 +96,34 @@ export function useResetNodeInspectCheck() {
   const invalidate = useInvalidateNodeInspector();
   return useMutation({
     mutationFn: async (checkId: string) => (await nodeInspectorApi.resetCheck(checkId)).data.check,
+    onSuccess: invalidate,
+  });
+}
+
+/** 게이트(D10) — 실패 있으면 막힘, 경고·수집 실패는 확인 후 통과. `runId` 없으면 그 모드의 최근 실행. */
+export function useNodeInspectGate(clusterId: string, mode: InspectMode, runId?: string | null, enabled = true) {
+  return useQuery({
+    queryKey: nodeInspectorKeys.gate(clusterId, mode, runId ?? ''),
+    queryFn: async () => (await nodeInspectorApi.gate(clusterId, mode, runId)).data,
+    enabled: !!clusterId && enabled,
+  });
+}
+
+/** 노드 추가 전 4단계 — 서비스 구성 노드 그룹과 새 호스트 일치. */
+export function usePrejoinGroups(clusterId: string, hosts: string[], enabled = true) {
+  const key = hosts.join(',');
+  return useQuery({
+    queryKey: nodeInspectorKeys.prejoinGroups(clusterId, key),
+    queryFn: async () => (await nodeInspectorApi.prejoinGroups(clusterId, hosts)).data.items,
+    enabled: !!clusterId && hosts.length > 0 && enabled,
+  });
+}
+
+export function usePrejoinComplete(clusterId: string) {
+  const invalidate = useInvalidateNodeInspector();
+  return useMutation({
+    mutationFn: async ({ runId, groupIds }: { runId: string; groupIds: string[] }) =>
+      (await nodeInspectorApi.prejoinComplete(clusterId, runId, groupIds)).data,
     onSuccess: invalidate,
   });
 }

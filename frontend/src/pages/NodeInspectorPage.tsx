@@ -3,7 +3,7 @@
 // 배치(D7, DESIGN_SYSTEM §12.6.1): 좌 실행 조건(≤320px, 하단 고정 실행 바) / 우 상단 실행 로그(중심) /
 // 우 하단 실행 단계 레일 + 검사 결과(결과·노드별·버전·이력). 단계 레일은 서버의 단계 이벤트만 본다.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, FileJson, FileText, ListChecks, Play, RotateCcw, ScanSearch, ShieldCheck, Square } from 'lucide-react';
+import { ArrowLeft, FileJson, FileText, ListChecks, Play, RotateCcw, ScanSearch, ServerCog, ShieldCheck, Square } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
@@ -13,7 +13,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useLatestNodeInspectRun, useNodeInspectChecks,
-  useNodeInspectRun, useNodeInspectRuns, useReevaluateNodeInspectRun,
+  useNodeInspectGate, useNodeInspectRun, useNodeInspectRuns, useReevaluateNodeInspectRun,
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
 import { downloadBlob } from '@/lib/download';
@@ -26,7 +26,8 @@ import type { StepRailItem } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import {
-  ChecksManager, EMPTY_SSH_ACCESS, GROUP_LABEL, HistoryTab, NodesTab, SshAccessFields, ValidationsTable, VersionMatrixTab, sshReady, sshRequest,
+  ChecksManager, EMPTY_SSH_ACCESS, GROUP_LABEL, HistoryTab, NodesTab, PrejoinWizard, SshAccessFields, ValidationsTable,
+  VersionMatrixTab, sshReady, sshRequest,
 } from '@/components/node-inspector';
 import type { SshAccess } from '@/components/node-inspector';
 import type { InspectMode, InspectStep, NodeInspectRun } from '@/types';
@@ -41,7 +42,7 @@ const STEP_DEFS: ReadonlyArray<readonly [InspectStep['name'], string]> = [
 
 const MODES: ReadonlyArray<readonly [InspectMode, string, string]> = [
   ['regular', '정기 점검', '운영 중인 노드의 기준 준수·노드 간 일관성'],
-  ['preupgrade', '업그레이드 전', '업그레이드 전에 버전 차이(skew)·일관성 확인'],
+  ['preupgrade', '업그레이드 전', '업그레이드 전에 버전 차이(skew)·일관성 확인 — 실패가 없고 경고를 확인해야 준비됨'],
 ];
 
 const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
@@ -60,8 +61,9 @@ export function NodeInspectorPage() {
   const [selected, setSelected] = useState('');
   const clusterId = hub ? hub.clusterId : (selected || clusters[0]?.id || '');
   const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? '';
-  const [params, setParams] = useUrlParams({ tab: 'results', run: '', filter: '', panel: '' });
+  const [params, setParams] = useUrlParams({ tab: 'results', run: '', filter: '', panel: '', mode: '' });
   const managing = params.panel === 'checks';
+  const prejoin = !managing && params.mode === 'prejoin';
   const isAdmin = useAuthStore((st) => st.user?.role === 'admin');
   const tab: Tab = pickParam(params.tab, TABS, 'results');
   const problemsOnly = params.filter === 'problem';
@@ -110,6 +112,9 @@ export function NodeInspectorPage() {
   const shown: NodeInspectRun | null | undefined = params.run
     ? pickedQ.data
     : (streamed && streamed.clusterId === clusterId ? streamed : latestQ.data);
+  // 업그레이드 전 게이트 — 보고 있는 실행이 업그레이드 전일 때만(실패 0 · 경고 확인 · 제한 시간 안).
+  const gateQ = useNodeInspectGate(clusterId, 'preupgrade', shown?.id ?? null,
+    !!shown && shown.mode === 'preupgrade' && shown.status === 'done');
   const running = runLog.running;
   const rail = railSteps(running ? liveSteps : shown?.steps);
 
@@ -195,7 +200,9 @@ export function NodeInspectorPage() {
 
   const toggleGroup = (g: string) => setGroups((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
   const s = shown?.summary ?? {};
-  const canAck = !!shown && shown.status === 'done' && !shown.ack && (s.warn ?? 0) > 0 && (s.fail ?? 0) === 0;
+  const attention = (s.warn ?? 0) + (s.error ?? 0);
+  const canAck = !!shown && shown.status === 'done' && attention > 0 && (s.fail ?? 0) === 0
+    && (!shown.ack || (shown.ack.count ?? 0) < attention);
   const tabs = [
     ['results', s.fail ? `검사 결과 (실패 ${s.fail})` : s.warn ? `검사 결과 (경고 ${s.warn})` : '검사 결과'],
     ['nodes', '노드별'],
@@ -233,14 +240,28 @@ export function NodeInspectorPage() {
           <PageHeader
             className="mb-3"
             icon={ScanSearch}
-            title={managing ? '노드 인스펙터 — 검사 관리' : '노드 인스펙터'}
+            title={managing ? '노드 인스펙터 — 검사 관리' : prejoin ? '노드 인스펙터 — 노드 추가 전' : '노드 인스펙터'}
             actions={clusterId ? (
-              <button type="button" onClick={() => setParams({ panel: managing ? null : 'checks' })}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary">
-                {managing
-                  ? <><ArrowLeft className="h-4 w-4" aria-hidden /> 실행 화면</>
-                  : <><ListChecks className="h-4 w-4" aria-hidden /> 검사 관리</>}
-              </button>
+              <span className="flex items-center gap-2">
+                {!managing && !prejoin && (
+                  <button type="button" onClick={() => setParams({ mode: 'prejoin', run: null })}
+                    title="클러스터에 넣기 전 새 호스트를 검사(노드 지정 → 접속 정보 → 검사 → 노드 그룹)"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary">
+                    <ServerCog className="h-4 w-4" aria-hidden /> 노드 추가 전
+                  </button>
+                )}
+                {(managing || prejoin) ? (
+                  <button type="button" onClick={() => setParams({ panel: null, mode: null })}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary">
+                    <ArrowLeft className="h-4 w-4" aria-hidden /> 실행 화면
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setParams({ panel: 'checks' })}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary">
+                    <ListChecks className="h-4 w-4" aria-hidden /> 검사 관리
+                  </button>
+                )}
+              </span>
             ) : undefined}
             titleExtra={(
               <span className="inline-flex items-center gap-2">
@@ -253,6 +274,9 @@ export function NodeInspectorPage() {
             <LoadingState />
           ) : !clusterId ? (
             <SelectClusterEmptyState />
+          ) : prejoin ? (
+            <PrejoinWizard key={clusterId} clusterId={clusterId} clusterName={clusterName} checks={checksQ.data ?? []}
+              canOperate={canOperate} withHint={withHint} ariaWithHint={ariaWithHint} />
           ) : managing ? (
             <ChecksManager clusterId={clusterId} clusterName={clusterName} isAdmin={isAdmin} canOperate={canOperate}
               operateHint={operateHint} nodeNames={(latestQ.data?.nodes ?? []).map((n) => n.node)}
@@ -358,9 +382,9 @@ export function NodeInspectorPage() {
                       <span className="flex items-center gap-1">
                         {canAck && (
                           <button type="button" onClick={() => { void doAck(); }} disabled={!canOperate || ack.isPending}
-                            title={withHint(`경고 ${s.warn}건을 확인했다고 기록한다(확인자·시각)`)} aria-label={ariaWithHint('경고 확인')}
+                            title={withHint(`경고·수집 실패 ${attention}건을 확인했다고 기록한다(확인자·시각)`)} aria-label={ariaWithHint('경고 확인')}
                             className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-50">
-                            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {s.warn}건 확인
+                            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {attention}건 확인
                           </button>
                         )}
                         <button type="button" onClick={() => { void doReevaluate(); }} disabled={!canOperate || reevaluate.isPending || running}
@@ -388,6 +412,13 @@ export function NodeInspectorPage() {
                         <SwitchToggle checked={problemsOnly} onChange={(v) => setParams({ filter: v ? 'problem' : null })} label="문제만 보기" />
                       )}
                     </div>
+                    {tab === 'results' && gateQ.data && shown?.mode === 'preupgrade' && (
+                      <p role={gateQ.data.state === 'blocked' ? 'alert' : undefined}
+                        className={`border-y border-border px-3 py-2 text-sm ${gateQ.data.state === 'blocked' ? 'text-status-critical'
+                          : gateQ.data.ready ? 'text-muted-foreground' : 'text-status-warning'}`}>
+                        업그레이드 준비 — {gateQ.data.ready ? '됨' : '안 됨'} · {gateQ.data.reason}
+                      </p>
+                    )}
                     {resultsBody()}
                   </MacCard>
                 </div>

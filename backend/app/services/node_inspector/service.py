@@ -105,12 +105,12 @@ def _previous(db: Session, run: NodeInspectRun) -> Optional[NodeInspectRun]:
 
 
 def _ctx(cfg: dict[str, Any], facts: dict[str, dict], targets: list[str], skipped: dict[str, str],
-         ssh: bool = False) -> dict[str, Any]:
+         ssh: bool = False, prejoin: bool = False) -> dict[str, Any]:
     groups = {n: ((facts.get(n) or {}).get("api") or {}).get("group")
               or cross.group_of(None, cfg["compare_by"]) for n in facts}
     return {"compare_by": cfg["compare_by"], "min_group_size": cfg["min_group_size"],
             "agent_ok_states": cfg["agent_ok_states"], "groups": groups, "targets": targets, "skipped": skipped,
-            "ssh": ssh}
+            "ssh": ssh, "prejoin": prejoin}
 
 
 def judge(db: Session, run: NodeInspectRun, cluster: Cluster, rec: Optional[_Recorder] = None) -> None:
@@ -121,7 +121,7 @@ def judge(db: Session, run: NodeInspectRun, cluster: Cluster, rec: Optional[_Rec
     facts = run.facts or {}
     targets = list(opts.get("_targets") or sorted(facts))
     skipped = dict(opts.get("_skipped") or {})
-    ctx = _ctx(cfg, facts, targets, skipped, bool((opts.get("_ssh") or {}).get("used")))
+    ctx = _ctx(cfg, facts, targets, skipped, bool((opts.get("_ssh") or {}).get("used")), run.mode == "prejoin")
     findings = E.evaluate(facts, defs, ctx)
     prev = _previous(db, run)
     delta = E.diff_previous(findings, prev.findings if prev else None)
@@ -173,11 +173,13 @@ def _ssh_step(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder
             facts[n].setdefault("errors", {})["ssh"] = "접속 주소 없음 (K8S InternalIP·에이전트 host_ip 모두 없음)"
             rec.log("warn", f"{n} 접속 주소 없음 — SSH 검사에서 수집 실패로 셉니다")
     peer_max = int(cfg["ssh_peer_max"])
-    peers = sorted(targets)[:peer_max]
+    peer_nodes = list(targets) + [n for n in (opts.get("_peer_extra") or []) if n not in targets]
+    peers = cross.pair_sample(peer_nodes, full_max=peer_max, k=int(cfg["pair_sample"]))
+    sampled = len(peer_nodes) - 1 > peer_max
     sudo = creds.use_sudo and creds.username != "root"
     rec.log("info", f"SSH 수집 — {len(nodes)}대 · 검사 {len(ssh_defs)}개 · {creds.username}@:{creds.port}"
                     f"{' · sudo' if sudo else ''} · 동시 {cfg['ssh_parallel']}"
-                    + (f" · 이름 해석은 다른 노드 {peer_max}대까지만" if len(targets) > peer_max else ""))
+                    + (f" · 이름 해석은 노드마다 이웃 {cfg['pair_sample']}대(이름순 고리 표본)" if sampled else ""))
     done = {"n": 0}
 
     def on_node(node: str, res: dict[str, Any]) -> None:
@@ -206,6 +208,60 @@ def _ssh_step(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder
     rec.step("ssh", "failed" if ok_n == 0 else "done", f"{ok_n}/{len(targets)}대")
 
 
+def _judge_and_finish(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder) -> None:
+    # 4) 판정
+    rec.step("judge", "running")
+    judge(db, run, cluster, rec)
+    local = sum(1 for d in run.checks_snapshot if d["scope"] == "local")
+    rec.step("judge", "done", f"노드 단독 {local} · 노드 간 {len(run.checks_snapshot) - local}")
+    rec.flush(db)
+    # 5) 결과
+    s = run.summary or {}
+    detail = f"실패 {s.get('fail', 0)} · 경고 {s.get('warn', 0)} · 수집 실패 {s.get('error', 0)}"
+    prev = f" · 직전 #{s['previous_seq']} 대비 새로 {s.get('new', 0)} · 해소 {s.get('resolved', 0)}" if s.get("previous_seq") else ""
+    rec.log("info", f"완료 — {detail} · 통과 {s.get('pass', 0)} · 해당 없음 {s.get('skip', 0)}{prev}")
+    rec.step("result", "done", detail)
+    run.status = "done"
+    run.finished_at = datetime.utcnow()
+    rec.flush(db)
+
+
+async def _prejoin_steps(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder, cfg: dict[str, Any],
+                         ssh: Optional[SSH.SshCreds]) -> None:
+    """노드 추가 전 — 아직 클러스터 노드가 아닌 호스트를 SSH 로만 읽는다. 기존 노드는 이름 해석 상대로만 쓴다."""
+    opts = dict(run.options or {})
+    hosts = [h for h in ((opts.get("_prejoin") or {}).get("hosts") or []) if h.get("name")]
+    if ssh is None:
+        rec.step("target", "failed", "SSH 접속 정보 없음")
+        raise RuntimeError("노드 추가 전 검사는 SSH 접속 정보가 필요합니다")
+    if not hosts:
+        rec.step("target", "failed", "대상 호스트 없음")
+        raise RuntimeError("대상 호스트가 없습니다 — 1단계에서 호스트를 지정하세요")
+    facts: dict[str, dict] = {h["name"]: {"address": h.get("address") or h["name"]} for h in hosts}
+    targets = [h["name"] for h in hosts]
+    api, api_err = await asyncio.to_thread(COL.fetch_api_nodes, cluster, cfg["compare_by"])
+    if api_err:
+        rec.log("warn", f"기존 노드 목록을 읽지 못함 — 이름 해석은 새 호스트끼리만 확인: {api_err}")
+    existing = sorted(api or {})
+    clash = [t for t in targets if t in (api or {})]
+    if clash:
+        rec.log("warn", f"이미 클러스터 노드인 호스트: {', '.join(clash)}")
+    opts["_targets"], opts["_skipped"], opts["_peer_extra"] = targets, {}, existing
+    run.options = opts
+    run.node_count = len(targets)
+    rec.log("info", f"노드 추가 전 — 새 호스트 {len(targets)}대 · 기존 노드 {len(existing)}대(이름 해석 상대)")
+    rec.step("target", "done", f"새 호스트 {len(targets)}대")
+    rec.flush(db)
+    rec.step("facts", "done", "K8S·에이전트 사실 없음 (SSH 로만 읽음)")
+    rec.log("info", "아직 클러스터 노드가 아니어서 K8S API·에이전트 검사는 해당 없음")
+    rec.flush(db)
+    await asyncio.to_thread(_ssh_step, db, run, cluster, rec, cfg, facts, targets, ssh)
+    run.facts = {n: facts[n] for n in targets}
+    run.inspected_count = sum(1 for n in targets if facts[n].get("ssh") is not None)
+    rec.flush(db)
+    _judge_and_finish(db, run, cluster, rec)
+
+
 async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshCreds] = None) -> NodeInspectRun:
     """수집 → 판정 → 저장. 실패해도 run 행은 ``failed`` 로 남긴다. ``ssh`` 는 이 호출 동안만 쓴다(저장 안 함)."""
     run = db.get(NodeInspectRun, run_id)
@@ -219,6 +275,9 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
             rec.log("info", f"실행 #{run.seq} 시작 — {cluster.name} · {_mode_label(run.mode)} · 요청 {run.requested_by or 'system'}")
             rec.step("target", "running")
             rec.flush(db)
+            if run.mode == "prejoin":
+                await _prejoin_steps(db, run, cluster, rec, cfg, ssh)
+                return run
             api, api_err = await asyncio.to_thread(COL.fetch_api_nodes, cluster, cfg["compare_by"])
             if api_err:
                 rec.log("error", api_err)
@@ -268,22 +327,7 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
                                       if facts[n].get("api") or facts[n].get("agent") or facts[n].get("ssh") is not None)
             rec.flush(db)
 
-            # 4) 판정
-            rec.step("judge", "running")
-            judge(db, run, cluster, rec)
-            local = sum(1 for d in run.checks_snapshot if d["scope"] == "local")
-            rec.step("judge", "done", f"노드 단독 {local} · 노드 간 {len(run.checks_snapshot) - local}")
-            rec.flush(db)
-
-            # 5) 결과
-            s = run.summary or {}
-            detail = f"실패 {s.get('fail', 0)} · 경고 {s.get('warn', 0)} · 수집 실패 {s.get('error', 0)}"
-            prev = f" · 직전 #{s['previous_seq']} 대비 새로 {s.get('new', 0)} · 해소 {s.get('resolved', 0)}" if s.get("previous_seq") else ""
-            rec.log("info", f"완료 — {detail} · 통과 {s.get('pass', 0)} · 해당 없음 {s.get('skip', 0)}{prev}")
-            rec.step("result", "done", detail)
-            run.status = "done"
-            run.finished_at = datetime.utcnow()
-            rec.flush(db)
+            _judge_and_finish(db, run, cluster, rec)
     except Exception as e:  # noqa: BLE001
         db.rollback()
         run = db.get(NodeInspectRun, run_id)
@@ -335,7 +379,8 @@ async def test_check(db: Session, cluster: Cluster, defn: dict[str, Any], node: 
         for n in targets:
             if n not in nodes:
                 facts[n].setdefault("errors", {})["ssh"] = "접속 주소 없음"
-        res = await asyncio.to_thread(SSH.collect, nodes, [defn], creds, cfg, peers=sorted(facts)[: cfg["ssh_peer_max"]],
+        res = await asyncio.to_thread(SSH.collect, nodes, [defn], creds, cfg, peers=cross.pair_sample(facts, full_max=int(cfg["ssh_peer_max"]),
+                                                                                k=int(cfg["pair_sample"])),
                                       log=log, keep_raw=True)
         for n, r in res.items():
             if r.get("error"):
@@ -373,7 +418,9 @@ def reevaluate(db: Session, run: NodeInspectRun, cluster: Cluster, actor: Option
 
 def acknowledge(db: Session, run: NodeInspectRun, actor: str, note: Optional[str]) -> NodeInspectRun:
     s = run.summary or {}
-    run.ack = {"by": actor, "at": datetime.utcnow().isoformat(), "count": int(s.get("warn", 0)), "note": (note or "")[:500]}
+    # 확인 수 = 경고 + 수집 실패 — 게이트(``prejoin.gate``)가 이 수 이상이면 통과로 본다.
+    run.ack = {"by": actor, "at": datetime.utcnow().isoformat(), "count": int(s.get("warn", 0)) + int(s.get("error", 0)),
+               "note": (note or "")[:500]}
     db.commit()
     return run
 
@@ -393,6 +440,8 @@ def run_out(run: NodeInspectRun, *, is_admin: bool, detail: bool = True) -> dict
         "finished_at": run.finished_at.isoformat() if run.finished_at else None,
         "skipped_nodes": (run.options or {}).get("_skipped") or {},
         "ssh": (run.options or {}).get("_ssh") or {"used": False},
+        # 노드 추가 전 — 지정한 호스트·마법사 완료 결정(확인자). 접속 정보는 애초에 없다.
+        "prejoin": (run.options or {}).get("_prejoin"),
     }
     if detail:
         out["findings"] = run.findings or []

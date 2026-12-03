@@ -629,6 +629,7 @@ def fake_ssh(monkeypatch, fake_sources):
         "disk.free": lambda n: "/ 97% /" if n == "wk-03" else "/ 40% /",
         "disk.inode": lambda n: "/ 10% /",
         "pkg.required": lambda n: "",
+        "residue.prejoin": lambda n: "/etc/kubernetes/kubelet.conf" if n == "new-02" else "",
     }
     seen = {"scripts": [], "creds": []}
 
@@ -929,3 +930,151 @@ def test_ops_catalog_row_follows_latest_inspector_run(db, cluster, client_for, f
         db.rollback()
         db.query(DeepCheckDefinition).filter(DeepCheckDefinition.id == d.id).delete(synchronize_session=False)
         db.commit()
+
+
+# ── PR 6: 노드 추가 전 마법사·게이트·쌍 검사 표본화 ─────────────────────────────
+
+def test_expand_hosts_ranges_padding_and_errors():
+    from app.services.node_inspector import prejoin as PJ
+
+    assert PJ.expand_hosts("wk-[08-10].dc1.example.com, 10.0.0.[1-2]\nwk-09.dc1.example.com") == [
+        "wk-08.dc1.example.com", "wk-09.dc1.example.com", "wk-10.dc1.example.com", "10.0.0.1", "10.0.0.2"]
+    assert PJ.expand_hosts("r[1-2]n[1-2]") == ["r1n1", "r1n2", "r2n1", "r2n2"]
+    for bad in ("", "wk-[5-1]", "wk-[1-500]", "bad;rm"):
+        with pytest.raises(PJ.PatternError):
+            PJ.expand_hosts(bad)
+
+
+def test_pair_sample_full_mesh_then_deterministic_ring():
+    names = [f"n{i:02d}" for i in range(10)]
+    full = cross.pair_sample(names, full_max=20, k=2)
+    assert full["n00"] == names[1:] and len(full["n05"]) == 9
+    ring = cross.pair_sample(reversed(names), full_max=3, k=2)
+    assert ring["n00"] == ["n01", "n02"] and ring["n09"] == ["n00", "n01"]
+    assert ring == cross.pair_sample(names, full_max=3, k=2)  # 입력 순서와 무관 — 재실행해도 같은 쌍
+    assert cross.pair_sample(["a"], full_max=0, k=3) == {"a": []}
+
+
+def test_gate_rules():
+    from datetime import datetime, timedelta
+
+    from app.services.node_inspector import prejoin as PJ
+
+    def run(summary, ack=None, status="done", age_h=1):
+        return NS(id=uuid.uuid4(), seq=7, mode="preupgrade", status=status, summary=summary, ack=ack,
+                  finished_at=datetime.utcnow() - timedelta(hours=age_h))
+
+    assert PJ.gate(None)["state"] == "none"
+    assert PJ.gate(run({"fail": 1, "warn": 2}, ack={"count": 9}))["state"] == "blocked"
+    assert PJ.gate(run({"warn": 1, "error": 1}))["state"] == "needs_ack"
+    assert PJ.gate(run({"warn": 1, "error": 1}, ack={"count": 1}))["state"] == "needs_ack"
+    g = PJ.gate(run({"warn": 1, "error": 1}, ack={"count": 2, "by": "kim"}))
+    assert g["ready"] and "kim" in g["reason"]
+    assert PJ.gate(run({"pass": 3}))["ready"]
+    assert PJ.gate(run({"pass": 3}, age_h=30), max_age_hours=24)["state"] == "stale"
+    assert PJ.gate(run({}, status="failed"))["state"] == "blocked"
+    unread = run({"error": 3}, ack={"count": 3})
+    unread.mode, unread.inspected_count = "prejoin", 0
+    assert PJ.gate(unread)["state"] == "blocked"  # 한 대도 못 읽으면 확인으로 넘길 수 없다
+
+
+def test_prejoin_resolve_streams_rows_and_flags_existing(db, cluster, client_for, fake_sources, monkeypatch):
+    from app.services import command_trace
+    from app.services.node_inspector import prejoin as PJ
+
+    fake_sources["facts"]["wk-01"]["api"]["internal_ip"] = "10.9.9.9"
+
+    def fake_probe(host, port, timeout):
+        command_trace.record("dns", host, f"getaddrinfo {host}")
+        if host == "ghost":
+            return {"host": host, "address": None, "resolved": False, "reverse": None, "port_open": False,
+                    "latency_ms": None, "error": "이름 해석 실패: not known"}
+        addr = "10.9.9.9" if host == "old" else f"10.1.0.{len(host)}"
+        return {"host": host, "address": addr, "resolved": True, "reverse": None, "port_open": True,
+                "latency_ms": 3, "error": None}
+
+    monkeypatch.setattr(PJ, "probe_host", fake_probe)
+    monkeypatch.setattr(command_trace, "viewer_is_admin", lambda: True)
+    url = f"/api/v1/node-inspector/clusters/{cluster.id}/prejoin/resolve"
+    assert client_for("viewer").post(url, json={"hosts": "a"}).status_code == 403
+    op = client_for("operator")  # 의존성 덮어쓰기는 전역 — 마지막에 만든 사용자로 요청된다
+    assert op.post(url, json={"hosts": "wk-[3-1]"}).status_code == 422
+    r = op.post(url, json={"hosts": "new-[01-02], ghost, old, wk-02"})
+    evts = _sse(r)
+    rows = {x["host"]: x for x in evts[-1]["result"]["rows"]}
+    assert list(rows) == ["new-01", "new-02", "ghost", "old", "wk-02"]
+    assert rows["new-01"]["ok"] and not rows["ghost"]["ok"]
+    assert rows["old"]["existing"] and rows["wk-02"]["existing"] and not rows["old"]["ok"]
+    assert any(e["type"] == "log" and e["level"] == "cmd" and "getaddrinfo new-01" in e["message"] for e in evts)
+
+
+def test_prejoin_run_gate_ack_and_complete(db, cluster, client_for, fake_ssh, monkeypatch):
+    from app.models.node_inspector import NodeInspectRun
+
+    op = client_for("operator")
+    base = f"/api/v1/node-inspector/clusters/{cluster.id}"
+    hosts = [{"name": "new-01", "address": "10.1.0.1"}, {"name": "new-02", "address": "10.1.0.2"},
+             {"name": "new-03", "address": "10.1.0.3"}]
+    # 접속 정보 없으면 거부(본문 검증)
+    assert op.post(f"{base}/prejoin/stream", json={"hosts": hosts}).status_code == 422
+    body = {"hosts": hosts, "ssh": {"username": "ops", "password": SECRET}}
+    r = op.post(f"{base}/prejoin/stream", json=body)
+    assert SECRET not in r.text
+    res = _sse(r)[-1]["result"]
+    run = res["run"]
+    assert run["status"] == "done", run.get("error")
+    assert run["mode"] == "prejoin" and run["source"] == "prejoin" and run["node_count"] == 3
+    assert run["prejoin"]["hosts"][0] == {"name": "new-01", "address": "10.1.0.1"}
+    # K8S·에이전트 검사는 해당 없음, SSH 검사만 판정
+    assert one(run["findings"], "ver.kubelet")["status"] == "skip"
+    assert "노드 추가 전" in one(run["findings"], "os.ip_forward")["message"]
+    assert one(run["findings"], "residue.prejoin")["nodes"] == ["new-02"]
+    assert one(run["findings"], "inspector.ran")["status"] == "pass"
+    # 새 호스트는 기존 노드 이름도 풀어 본다(쌍 검사 상대)
+    assert any("wk-01" in s for s in fake_ssh["scripts"])
+    assert res["gate"]["state"] in ("blocked", "needs_ack")
+    row = db.query(NodeInspectRun).filter(NodeInspectRun.id == uuid.UUID(run["id"])).first()
+    assert SECRET not in json.dumps([row.options, row.log_lines], default=str)
+
+    gate = op.get(f"{base}/gate", params={"mode": "prejoin", "run_id": run["id"]}).json()
+    complete = f"{base}/runs/{run['id']}/prejoin/complete"
+    if gate["state"] == "blocked":
+        assert op.post(complete, json={}).status_code == 409
+        # 실패를 고쳤다고 치고(재판정 없이) 경고만 남긴다
+        row.summary = {**row.summary, "fail": 0, "warn": 2, "error": 1}
+        db.commit()
+    assert op.get(f"{base}/gate", params={"mode": "prejoin", "run_id": run["id"]}).json()["state"] == "needs_ack"
+    assert op.post(complete, json={}).status_code == 409
+    assert op.post(f"{base}/runs/{run['id']}/ack", json={"note": "확인"}).status_code == 200
+    g = op.get(f"{base}/gate", params={"mode": "prejoin"}).json()
+    assert g["ready"] and g["run_id"] == run["id"]
+    done = op.post(complete, json={"group_ids": ["g1"]}).json()
+    assert done["run"]["prejoin"]["decision"]["by"] == "operator-user"
+    assert done["gate"]["ready"]
+
+
+def test_prejoin_groups_match_first_group_per_service(db, cluster, client_for):
+    from app.models.service_config import ServiceConfigGroup
+
+    db.add_all([
+        ServiceConfigGroup(cluster_id=cluster.id, service="containerd", name="gpu", node_pattern="gpu-*", sort_order=1),
+        ServiceConfigGroup(cluster_id=cluster.id, service="containerd", name="all-wk", node_pattern="*", sort_order=2),
+    ])
+    db.commit()
+    try:
+        items = client_for("viewer").get(f"/api/v1/node-inspector/clusters/{cluster.id}/prejoin/groups",
+                                         params={"hosts": "gpu-01.corp,wk-09"}).json()["items"]
+        by = {i["name"]: i["hosts"] for i in items}
+        assert by == {"gpu": ["gpu-01.corp"], "all-wk": ["wk-09"]}
+    finally:
+        db.query(ServiceConfigGroup).filter(ServiceConfigGroup.cluster_id == cluster.id).delete()
+        db.commit()
+
+
+def test_preupgrade_gate_uses_latest_run_and_age(db, cluster, client_for, fake_sources):
+    op = client_for("operator")
+    base = f"/api/v1/node-inspector/clusters/{cluster.id}"
+    assert op.get(f"{base}/gate", params={"mode": "preupgrade"}).json()["state"] == "none"
+    op.post(f"{base}/runs/stream", json={"mode": "preupgrade"})
+    g = op.get(f"{base}/gate", params={"mode": "preupgrade"}).json()
+    assert g["state"] in ("blocked", "needs_ack") and g["seq"]

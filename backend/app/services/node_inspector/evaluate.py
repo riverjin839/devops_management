@@ -304,7 +304,8 @@ def _eval_majority(check: dict[str, Any], facts: dict[str, dict], nodes: list[st
 def _ran_finding(facts: dict[str, dict], ctx: dict[str, Any]) -> dict[str, Any]:
     targets = list(ctx.get("targets") or sorted(facts))
     skipped = ctx.get("skipped") or {}
-    read_ok = [n for n in targets if (facts.get(n) or {}).get("api") or (facts.get(n) or {}).get("agent")]
+    read_ok = [n for n in targets if (facts.get(n) or {}).get("api") or (facts.get(n) or {}).get("agent")
+               or isinstance((facts.get(n) or {}).get("ssh"), dict)]
     failed = [n for n in targets if n not in read_ok]
     f = {"check_id": "inspector.ran", "title": "인스펙터가 대상 노드 모두에서 실행됨", "group": "inspector",
          "scope": "cross", "severity": "warn", "origin": "builtin", "remediation": {},
@@ -341,6 +342,10 @@ def evaluate(facts: dict[str, dict], checks: list[dict[str, Any]], ctx: dict[str
                 f = _base(check)
                 f["rule"] = MSG.rule_text(check, ctx)
                 f = _finish(f, check, "skip", {"_skip_msg": f"대상 노드 없음 ({check.get('node_glob')})"})
+            elif ctx.get("prejoin") and "ssh" not in (check.get("sources") or []):
+                f = _base(check)
+                f["rule"] = MSG.rule_text(check, ctx)
+                f = _finish(f, check, "skip", {"_skip_msg": "노드 추가 전 — 아직 K8S·에이전트 사실이 없어 검사하지 않음"})
             elif "ssh" in (check.get("sources") or []) and not ctx.get("ssh"):
                 f = _base(check)
                 f["rule"] = MSG.rule_text(check, ctx)

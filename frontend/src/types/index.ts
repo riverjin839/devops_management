@@ -8047,7 +8047,7 @@ export interface NodeHubOverview {
 
 // ── 노드 인스펙터 (K8S 허브 ▸ 점검 ▸ 노드 인스펙터) ──────────────────────────────
 export type InspectStatus = 'pass' | 'warn' | 'fail' | 'error' | 'skip';
-export type InspectMode = 'regular' | 'preupgrade';
+export type InspectMode = 'regular' | 'preupgrade' | 'prejoin';
 export type InspectStepName = 'target' | 'facts' | 'ssh' | 'judge' | 'result';
 export type InspectStepStatus = 'pending' | 'running' | 'done' | 'failed';
 
@@ -8132,6 +8132,48 @@ export interface NodeInspectRun {
   versionMatrix?: Record<string, Record<string, string[]>>;
   logLines?: [string, string, string][];
   nodes?: InspectNodeRow[];
+  /** 노드 추가 전 — 지정한 호스트와 마법사 완료 결정(확인자). */
+  prejoin?: {
+    hosts: { name: string; address?: string | null }[];
+    decision?: { by: string; at: string; groupIds: string[]; note?: string | null } | null;
+  } | null;
+}
+
+/** 게이트(D10) — 실패 있으면 막힘, 경고·수집 실패는 확인 후 통과(업그레이드 전은 실행 시각 제한도). */
+export interface NodeInspectGate {
+  mode?: InspectMode;
+  state: 'none' | 'blocked' | 'needs_ack' | 'stale' | 'ready';
+  ready: boolean;
+  reason: string;
+  fail: number;
+  /** 경고 + 수집 실패 */
+  attention: number;
+  runId?: string;
+  seq?: number;
+  ack?: NodeInspectRun['ack'];
+  finishedAt?: string | null;
+}
+
+/** 노드 추가 전 1단계 확인 표 행 */
+export interface PrejoinHostRow {
+  host: string;
+  address: string | null;
+  resolved: boolean;
+  reverse: string | null;
+  portOpen: boolean;
+  latencyMs: number | null;
+  error: string | null;
+  existing: boolean;
+  ok: boolean;
+}
+
+/** 노드 추가 전 4단계 — 서비스 구성 노드 그룹과 새 호스트 일치 */
+export interface PrejoinGroupMatch {
+  id: string;
+  service: string;
+  name: string;
+  nodePattern: string;
+  hosts: string[];
 }
 
 export interface NodeInspectRemediation {
