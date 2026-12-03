@@ -44,6 +44,7 @@ import { AlertInboxPage } from '@/pages/AlertInboxPage';
 import { AlarmRequestsPage } from '@/pages/AlarmRequestsPage';
 import { DeepCheckSettingsPage } from '@/pages/DeepCheckSettings';
 import { CheckItemDetailPage } from '@/pages/CheckItemDetailPage';
+import { CheckHeatmapPage } from '@/pages/CheckHeatmapPage';
 import { K9sPopupPage } from '@/pages/K9sPopupPage';
 import { NodeSshPopupPage } from '@/pages/NodeSshPopupPage';
 import { LakeServicesPage } from '@/pages/LakeServicesPage';
@@ -285,6 +286,8 @@ function AppShell() {
               {/* 항목 상세(R-4 6차 라운드 4단계) — 정의·테스트·적용·실행방식·로그·히스토리.
                   매트릭스 항목명 클릭이 여기로. /daily-check/settings 는 전 항목 검색/일괄 관리용으로 별도 유지. */}
               <Route path="/checks/:itemId" element={<CheckItemDetailPage />} />
+              {/* 점검 히트맵 — 점검 매트릭스 결과를 클러스터 × 항목 정사각형 셀로(데스크톱 전용). */}
+              <Route path="/check-heatmap" element={<CheckHeatmapPage />} />
               {/* 운영 점검 통합 콘솔(레거시) — 같은 패널을 종합 상태까지 보여 주는 허브 개요 뷰로 redirect(D-240 3단계).
                   페이지 컴포넌트는 아일랜드 패널 호환으로 남는다. */}
               <Route path="/ops-checks/:clusterId" element={<RedirectToHub view="checks" />} />

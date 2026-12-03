@@ -10,6 +10,9 @@
 
 1.122.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **점검 히트맵(`/check-heatmap`)**: 점검 매트릭스 결과를 클러스터(가로) × 점검 항목(세로) 정사각형 셀 히트맵으로 한 화면에 본다. 정상 초록·경고 주황·위험 빨강(지표형)·비정상 빨강 빗금(상태형), 기본 크기는 가로·세로 모두 한 화면에 맞추고, 셀 범위를 끌면 그 범위로 확대·더블클릭으로 복귀·Ctrl+휠로 확대/축소한다. 셀을 누르면 점검 매트릭스와 같은 셀 상세가 열리고, 「설정」 드로어에서 상태 색을 개인 지정(이 브라우저 저장)하고 지표형 항목의 임계치 편집 화면으로 간다. 메뉴: 점검·진단 ▸ 점검 히트맵. Frontend: `pages/CheckHeatmapPage.tsx`·`components/check-heatmap/`·`stores/checkHeatmapStore.ts`(새 API 없음 — `GET /check-matrix/grid` 재사용).
+
 ### Changed
 - **서비스 구성 — 「수집」 하나 · 수집 이력(날짜별 diff·원복) · 노드 탭 적용·롤링 재시작**: "현재 값으로 V1 만들기" 버튼을 없앴다 — 수집된 값이 있으면 화면을 열 때 첫 값이 자동으로 기준 버전(V1 · 가져옴)이 되고, 값이 없을 때만 「수집」을 누른다. 서비스마다 따로 있던 「K8S API 로 수집」·「SSH 로 수집」 버튼은 「수집」 하나로 합쳐 서비스의 수집 방식(K8S API 는 바로, SSH 는 수집 창)으로 나눠 실행한다. 새 **수집 이력** 탭은 값이 바뀐 수집을 날짜별로 보여 주고 그날 값 ↔ 지금 값을 키·노드별로 비교하며, 「이 날짜 값으로 원복」이 그날 값으로 새 버전(저장됨·미적용)을 만든다. 적용은 설정 화면에서 **노드** 탭(CILIUM 은 「적용」)으로 옮겼다 — Cloudera Manager 처럼 노드 표(적용된 버전·설정 대기 — 재시작 필요·드리프트·현재 값 출처·마지막 재시작)에서 골라 적용하고, CONTAINERD·KUBELET·CILIUM 은 「적용 후 바로 재시작」을 끄면 파일·ConfigMap 만 바꿔 두었다가 「롤링 재시작」(한 번에 N대·배치 사이 대기·실패 시 중단·cordon/drain)·「선택 노드 재시작」으로 나중에 반영한다. Backend: `services/service_config/history.py`·`nodes.py`, `GET …/history`·`…/history/diff`·`POST …/history/restore`·`GET …/nodes`·`POST …/restart/stream`(실행 이력 `options.action=restart`), 적용 옵션 `restart=false` 를 CONTAINERD·KUBELET 에도. Frontend: `NodesView`·`CollectHistoryView`·`RestartDialog`.
 

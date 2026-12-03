@@ -25,6 +25,7 @@ export const ko = {
       k8sLogs: '파드 로그',
       dailyCheckReview: '점검 결과 리뷰',
       dailyCheckSettings: '점검 항목 관리',
+      checkHeatmap: '점검 히트맵',
       lakeServices: 'LAKE 서비스',
       commonServices: '공통 서비스',
       podBottleneck: '파드 병목 진단',
