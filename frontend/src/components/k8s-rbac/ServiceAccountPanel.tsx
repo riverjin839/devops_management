@@ -1,7 +1,7 @@
 /** ServiceAccount 목록 — 연결된 권한을 함께 보여주고, kubeconfig 재발급·권한 회수·삭제를 한다. */
 import { Fragment, useMemo, useState } from 'react';
 import { AlertTriangle, ChevronRight, KeyRound, Search, ShieldCheck, ShieldOff, Trash2, UserPlus } from 'lucide-react';
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, RunLogPanel, useToastSafe } from '@/components/common';
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, RunLogPanel, SearchableSelect, useToastSafe } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import {
@@ -305,20 +305,17 @@ export function ServiceAccountPanel({
               className={`${inputCls} w-full pl-9`}
             />
           </div>
-          <select
+          <SearchableSelect
             id="rbac-sa-ns-filter"
+            ariaLabel="네임스페이스 필터"
             value={nsFilter}
-            onChange={(e) => setNsFilter(e.target.value)}
-            aria-label="네임스페이스 필터"
-            className={`${inputCls} font-mono`}
-          >
-            <option value="">모든 네임스페이스</option>
-            {namespaces.map((ns) => (
-              <option key={ns.name} value={ns.name}>
-                {ns.name}
-              </option>
-            ))}
-          </select>
+            onChange={setNsFilter}
+            options={namespaces}
+            getKey={(ns) => ns.name}
+            getLabel={(ns) => ns.name}
+            placeholder="모든 네임스페이스"
+            className="min-w-[200px]"
+          />
           <button
             type="button"
             onClick={() => setPepOnly(!pepOnly)}
@@ -345,21 +342,20 @@ export function ServiceAccountPanel({
       >
         {creating && (
           <div className="flex flex-wrap items-end gap-2 mb-3 p-3 rounded-xl border border-border bg-secondary">
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-sa-ns" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
               네임스페이스
-              <select
+              <SearchableSelect
                 id="rbac-new-sa-ns"
+                ariaLabel="네임스페이스"
                 value={newNs}
-                onChange={(e) => setNewNs(e.target.value)}
-                className={`${inputCls} font-mono bg-card`}
-              >
-                <option value="">선택…</option>
-                {namespaces.map((ns) => (
-                  <option key={ns.name} value={ns.name}>
-                    {ns.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setNewNs}
+                options={namespaces}
+                getKey={(ns) => ns.name}
+                getLabel={(ns) => ns.name}
+                placeholder="네임스페이스 검색…"
+                clearable={false}
+                className="min-w-[220px]"
+              />
             </label>
             <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
               이름

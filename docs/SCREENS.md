@@ -956,10 +956,12 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **허브로 통합(2026-10-23, D-240 2단계)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/rbac` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(`?cluster=` 는 경로로 옮기고 `?tab=` 등은 보존). 허브 안에서는 허브가 고른 클러스터를 쓰고(`useK8sHub`), 레일·h1·`PageShell` 은 허브가 그린다.
 
-- **파일**: `frontend/src/pages/K8sRbacPage.tsx` (+ `components/k8s-rbac/ProvisionWizard.tsx`, `ProvisionConsole.tsx`, `RuleEditor.tsx`, `ServiceAccountPanel.tsx`, `RolePanel.tsx`, `BindingPanel.tsx`, `AccessReviewPanel.tsx`, `CredentialResult.tsx`, `IssuedCredentialCard.tsx`, `GrantRiskDialog.tsx`, `RbacTags.tsx`, `rbacShared.ts`, 스토어 `stores/rbacCredentialStore.ts`)
+- **파일**: `frontend/src/pages/K8sRbacPage.tsx` (+ `components/k8s-rbac/ProvisionWizard.tsx`, `ProvisionConsole.tsx`, `RuleEditor.tsx`, `ServiceAccountPanel.tsx`, `RolePanel.tsx`, `BindingPanel.tsx`, `AccessReviewPanel.tsx`, `CredentialResult.tsx`, `IssuedCredentialCard.tsx`, `GrantRiskDialog.tsx`, `PresetList.tsx`, `RbacTags.tsx`, `rbacShared.ts`, 스토어 `stores/rbacCredentialStore.ts`)
 - **목적 / UX**: 개발자가 **자기 LOCAL 의 kubectl 로** 클러스터에 붙어 배포하고 로그를 보는 데 필요한 ServiceAccount · (Cluster)Role · Binding · kubeconfig 한 세트를 화면에서 만들고 편집·회수한다. 배포는 보통 자기 네임스페이스 기준이지만 다른 네임스페이스도 권한이 필요할 수 있어, 발급 마법사가 주 네임스페이스 + 추가 네임스페이스를 함께 받아 한 번에 붙인다.
 - **UI 구성**:
-  - `ClusterSidebar` — `iconOnly` (per-cluster 페이지 규칙)
+  - 허브 안에서는 제목 대신 `네임스페이스 N개` + 설명서 링크 한 줄만 둔다(단독 화면일 때만 `ClusterSidebar` `iconOnly` + `PageHeader`). 현재 탭·필터·"시스템 포함"(`?sys=1`)은 주소에 남는다
+  - 네임스페이스·롤·ServiceAccount 선택은 검색 가능한 `SearchableSelect`
+  - 권한 프리셋은 한 줄 목록(`PresetList`, 라디오 그룹): 이름·요약·범위(네임스페이스/클러스터 전체)·위험(보통·높음만 표시). 고른 행만 펼쳐 원본 프리셋 규칙의 쓰기/읽기/진입 대상을 보여 준다
   - **"로그 보기"** 스위치(`SwitchToggle`)는 실행 로그 카드(`ProvisionConsole`) 우상단 `actions` 슬롯에 둔다(실행 전·중·후 같은 자리) — 실행 로그는 항상 수집하고 펼침 여부만 사용자가 정한다. 나머지 탭의 쓰기 동작은 각 패널의 표준 실행 로그를 쓴다.
   - 탭 5개: **권한 발급**(마법사) / **ServiceAccount** / **롤** / **바인딩** / **권한 점검** — 마법사·롤 편집은 탭을 옮겨도 마운트를 유지해 입력이 남는다
   - 탭 위 **발급된 kubeconfig** 카드(`IssuedCredentialCard`) — 마법사 발급·SA 재발급 공용. 값은 메모리 스토어(`rbacCredentialStore`)에 있어 탭·허브 뷰·클러스터를 옮겨도 닫기 전까지 남고, 토큰은 기본으로 가려(끝 4자, "토큰 보기") 보인다(복사·저장은 원문). 카드가 떠 있는 동안 새로고침·창 닫기는 브라우저 이탈 확인

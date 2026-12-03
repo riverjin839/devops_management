@@ -9,7 +9,7 @@
  */
 import { useMemo, useState } from 'react';
 import { Link2, Plus, Search, Trash2 } from 'lucide-react';
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, RunLogPanel, useToastSafe } from '@/components/common';
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, RunLogPanel, SearchableSelect, useToastSafe } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useCreateBinding, useDeleteBinding } from '@/hooks/useK8sRbac';
@@ -247,24 +247,23 @@ export function BindingPanel({
               </select>
             </label>
             {kind === 'RoleBinding' && (
-              <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+              <label htmlFor="rbac-new-binding-namespace" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
                 네임스페이스
-                <select
+                <SearchableSelect
                   id="rbac-new-binding-namespace"
+                  ariaLabel="네임스페이스"
                   value={namespace}
-                  onChange={(e) => {
-                    setNamespace(e.target.value);
+                  onChange={(v) => {
+                    setNamespace(v);
                     setRoleName('');
                   }}
-                  className={`${inputCls} font-mono`}
-                >
-                  <option value="">선택…</option>
-                  {namespaces.map((ns) => (
-                    <option key={ns.name} value={ns.name}>
-                      {ns.name}
-                    </option>
-                  ))}
-                </select>
+                  options={namespaces}
+                  getKey={(ns) => ns.name}
+                  getLabel={(ns) => ns.name}
+                  placeholder="네임스페이스 검색…"
+                  clearable={false}
+                  className="min-w-[220px]"
+                />
               </label>
             )}
             <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
@@ -298,38 +297,36 @@ export function BindingPanel({
                 </select>
               </label>
             )}
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-binding-rolename" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
               {effectiveRoleKind} 선택
-              <select
+              <SearchableSelect
                 id="rbac-new-binding-rolename"
+                ariaLabel={`${effectiveRoleKind} 선택`}
                 value={roleName}
-                onChange={(e) => setRoleName(e.target.value)}
+                onChange={setRoleName}
+                options={roleOptions}
+                getKey={(r) => r.name}
+                getLabel={(r) => r.name}
+                placeholder="롤 검색…"
                 disabled={effectiveRoleKind === 'Role' && !namespace}
-                className={`${inputCls} font-mono disabled:opacity-50`}
-              >
-                <option value="">선택…</option>
-                {roleOptions.map((r) => (
-                  <option key={r.name} value={r.name}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+                clearable={false}
+                className="min-w-[220px]"
+              />
             </label>
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-binding-subject" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
               대상 ServiceAccount
-              <select
+              <SearchableSelect
                 id="rbac-new-binding-subject"
+                ariaLabel="대상 ServiceAccount"
                 value={subjectKey}
-                onChange={(e) => setSubjectKey(e.target.value)}
-                className={`${inputCls} font-mono`}
-              >
-                <option value="">선택…</option>
-                {subjectOptions.map((sa) => (
-                  <option key={`${sa.namespace}/${sa.name}`} value={`${sa.namespace}/${sa.name}`}>
-                    {sa.namespace} / {sa.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSubjectKey}
+                options={subjectOptions}
+                getKey={(sa) => `${sa.namespace}/${sa.name}`}
+                getLabel={(sa) => `${sa.namespace} / ${sa.name}`}
+                placeholder="ServiceAccount 검색…"
+                clearable={false}
+                className="min-w-[220px]"
+              />
             </label>
             <button
               type="button"
