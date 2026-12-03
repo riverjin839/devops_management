@@ -673,10 +673,33 @@ def _drain(core: Any, name: str, timeout: int, opts: dict[str, Any], log: A.RunL
     log.log("info", f"[{node}] drain 완료")
 
 
+def _restore_certs_d(sh: "NodeShell", node: str, undo: dict[str, Any], log: A.RunLog) -> bool:
+    """``_certs_d_node`` 가 이번에 바꾼 것을 되돌린다 — 기록한 파일은 백업으로(새 파일은 지움), 옮긴 레지스트리는 제자리로.
+    하나라도 실패하면 False(나머지는 계속 시도하고 로그에 남긴다)."""
+    sudo, base = sh.sudo, undo["base"]
+    ok = True
+    for fpath, existed in reversed(undo.get("done") or []):
+        try:
+            q = shlex.quote(fpath)
+            sh.run(f"{sudo}cp -p {shlex.quote(f'{fpath}.pep-bak-v{base}')} {q}" if existed else f"{sudo}rm -f {q}", "복원")
+        except Exception as rexc:  # noqa: BLE001
+            ok = False
+            log.log("error", f"[{node}] {fpath} 복원 실패 — 직접 확인하세요: {str(rexc)[:160]}")
+    for src in reversed(undo.get("moved") or []):
+        try:
+            sh.run(f"{sudo}mv {shlex.quote(f'{src}.pep-bak-v{base}')} {shlex.quote(src)}", "되돌리기")
+        except Exception as rexc:  # noqa: BLE001
+            ok = False
+            log.log("error", f"[{node}] {src} 되돌리기 실패: {str(rexc)[:160]}")
+    log.log("warn" if ok else "error", f"[{node}] certs.d 를 백업으로 되돌렸습니다" if ok else f"[{node}] certs.d 일부를 되돌리지 못했습니다")
+    return ok
+
+
 def _certs_d_node(sh: "NodeShell", node: str, cfg: dict[str, Any], files: dict[str, str], removed_ns: list[str],
-                  base: int, opts: dict[str, Any], log: A.RunLog) -> tuple[int, dict[str, Any]]:
+                  base: int, opts: dict[str, Any], log: A.RunLog) -> tuple[int, dict[str, Any], dict[str, Any]]:
     """certs.d — 버전 파일과 다른 것만 백업 후 기록·확인, 지운 레지스트리는 옮긴다. 실패하면 이번에 바꾼 파일을 되돌리고 예외.
-    반환: (바꾼 파일·디렉터리 수, 적용 뒤 다시 읽은 레지스트리 수집 결과)."""
+    반환: (바꾼 파일·디렉터리 수, 적용 뒤 다시 읽은 레지스트리 수집 결과, 되돌리기 정보 — 이후 config.toml 단계가
+    실패했을 때 ``_restore_certs_d`` 로 되돌린다)."""
     from app.services.service_config import registry_hosts as RH
 
     d = cfg["containerd_certs_dir"].rstrip("/")
@@ -696,11 +719,12 @@ def _certs_d_node(sh: "NodeShell", node: str, cfg: dict[str, Any], files: dict[s
     to_move = [ns for ns in removed_ns if ns in cur]
     if not to_write and not to_move:
         log.log("info", f"[{node}] certs.d 파일 {len(files)}개가 이미 버전과 같습니다.")
-        return 0, {"dirs": [d], "error": None, "registries": cur}
+        return 0, {"dirs": [d], "error": None, "registries": cur}, {"base": base, "done": [], "moved": []}
     log.log("info", f"[{node}] certs.d 바뀔 파일 {len(to_write)}개" + (f" · 옮길 레지스트리 {len(to_move)}개" if to_move else "")
             + ": " + ", ".join(f"{ns}/{name}" for ns, name, _c, _e in to_write[:6]) + (" …" if len(to_write) > 6 else ""))
     done: list[tuple[str, bool]] = []   # (경로, 백업 있음)
     moved: list[str] = []
+    undo = {"base": base, "done": done, "moved": moved}
     try:
         for ns, name, content, existed in to_write:
             fpath = f"{d}/{ns}/{name}"
@@ -722,20 +746,9 @@ def _certs_d_node(sh: "NodeShell", node: str, cfg: dict[str, Any], files: dict[s
             log.log("info", f"[{node}] 버전에서 지운 레지스트리 {ns} → {src}.pep-bak-v{base}")
     except Exception:
         if opts.get("auto_restore", True):
-            for fpath, existed in reversed(done):
-                try:
-                    q = shlex.quote(fpath)
-                    sh.run(f"{sudo}cp -p {shlex.quote(f'{fpath}.pep-bak-v{base}')} {q}" if existed else f"{sudo}rm -f {q}", "복원")
-                except Exception as rexc:  # noqa: BLE001
-                    log.log("error", f"[{node}] {fpath} 복원 실패 — 직접 확인하세요: {str(rexc)[:160]}")
-            for src in reversed(moved):
-                try:
-                    sh.run(f"{sudo}mv {shlex.quote(f'{src}.pep-bak-v{base}')} {shlex.quote(src)}", "되돌리기")
-                except Exception as rexc:  # noqa: BLE001
-                    log.log("error", f"[{node}] {src} 되돌리기 실패: {str(rexc)[:160]}")
-            log.log("warn", f"[{node}] certs.d 를 백업으로 되돌렸습니다")
+            _restore_certs_d(sh, node, undo, log)
         raise
-    return len(to_write) + len(to_move), read()
+    return len(to_write) + len(to_move), read(), undo
 
 
 def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str, Any], cfg: dict[str, Any],
@@ -752,6 +765,7 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
     k8s_name = names.get(host) or names.get(node)
     cordoned = False
     written = False
+    certs_undo: Optional[dict[str, Any]] = None  # certs.d 를 바꾼 뒤 config.toml 단계가 실패하면 되돌릴 정보
     ready_timeout = int(opts.get("node_ready_timeout_sec") or cfg["node_ready_timeout_sec"])
 
     def restart() -> None:
@@ -784,7 +798,7 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
         res["before"] = {k: flat.get(p) for k, p in chosen.items()}
         diff = [k for k, p in chosen.items() if flat.get(p) != C.norm(values[k])]
         if files is not None:
-            n_files, res["_registry"] = _certs_d_node(sh, node, cfg, files, removed_ns or [], base, opts, log)
+            n_files, res["_registry"], certs_undo = _certs_d_node(sh, node, cfg, files, removed_ns or [], base, opts, log)
             res["files_changed"] = n_files
         if not diff:
             log.log("info", f"[{node}] config.toml 이 이미 이 버전과 같습니다 — 재시작하지 않습니다.")
@@ -858,6 +872,10 @@ def _containerd_node(t: dict[str, str], values: dict[str, str], items: dict[str,
             except Exception as rexc:  # noqa: BLE001
                 res["error"] += " · 복원 실패"
                 log.log("error", f"[{node}] 복원 실패 — 직접 확인하세요: {str(rexc)[:200]}")
+        # certs.d 는 config.toml 보다 먼저 썼다 — 이후 단계가 실패하면 실행이 실패로 남으므로 새 hosts.toml·인증서도 되돌린다
+        if certs_undo and (certs_undo["done"] or certs_undo["moved"]) and opts.get("auto_restore", True):
+            res["error"] += " · certs.d 백업으로 복원함" if _restore_certs_d(sh, node, certs_undo, log) else " · certs.d 복원 실패"
+            res.pop("_registry", None)
         if healthy:
             try:
                 uncordon()

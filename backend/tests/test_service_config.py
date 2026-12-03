@@ -1792,8 +1792,8 @@ def test_certs_d_watch_diff_and_agent_ingest_keeps_registry(db, cluster):
 class FakeCtdCerts(FakeCtd):
     """config.toml 은 FakeCtd 처럼 흉내 내고, certs.d 명령은 노드마다 다른 실제 임시 디렉터리에서 실행한다."""
 
-    def __init__(self, hosts, events, root):
-        super().__init__(hosts, events)
+    def __init__(self, hosts, events, root, stale=()):
+        super().__init__(hosts, events, stale=stale)
         self.root = root
 
     def __call__(self, target, cmd, connect_timeout=8, exec_timeout=30):
@@ -1809,6 +1809,55 @@ class FakeCtdCerts(FakeCtd):
             return SSHResult(host=h, status="ok" if r.returncode == 0 else "error", exit_code=r.returncode,
                              stdout=r.stdout.replace(f"{self.root}-{h}", self.root), stderr=r.stderr, duration_ms=1, error=None)
         return super().__call__(target, cmd, connect_timeout, exec_timeout)
+
+
+async def test_apply_containerd_config_failure_restores_certs_d_too(db, cluster, monkeypatch, tmp_path):
+    """certs.d 를 먼저 쓰고 config.toml 확인이 실패하면 config 와 함께 certs.d(기록·옮김)도 백업으로 되돌린다."""
+    from app.models.service_config import ServiceConfigApplyRun
+    from app.services import ssh_runner
+    from app.services.service_config import apply as A
+    from app.services.service_config import registry_hosts as RH
+    from app.services.service_config import view as V
+
+    root = str(tmp_path / "certs.d")
+    h = "10.0.5.1"
+    _certs_tree(f"{root}-{h}")
+    os.makedirs(f"{root}-{h}/old.local", exist_ok=True)
+    with open(f"{root}-{h}/old.local/hosts.toml", "w") as f:
+        f.write('server = "https://old.local"\n')
+    regs = RH.parse_collect_output(_sh(RH.collect_script([f"{root}-{h}"])).stdout, [f"{root}-{h}"])
+    _add_snap(db, cluster, f"containerd_config:{h}", {"flat": C.parse_containerd_toml(CTD_V2), "registry_hosts": regs})
+    prev = A.get_settings(db)["containerd_certs_dir"]
+    A.set_settings(db, {"containerd_certs_dir": root})
+    try:
+        V.import_v1(db, cluster, "containerd", "tester")
+        v1 = V.list_versions(db, cluster.id, "containerd")[0]
+        files = {k: v for k, v in v1.files.items() if not k.startswith("old.local/")}
+        files["docker.io/hosts.toml"] = HOSTS_DOCKER.replace('"resolve"', '"push"')
+        files["harbor.local:5000/hosts.toml"] = 'server = "https://harbor.local:5000"\n'
+        V.save_version(db, cluster, "containerd", None, 1, {**dict(v1.values), "max_concurrent_downloads": "6"}, None,
+                       "tester", files=files)
+        events = []
+        core = FakeCore(events)
+        monkeypatch.setattr(A, "k8s_apis", lambda cl: (core, core))
+        fake = FakeCtdCerts([h], events, root, stale={h})  # 재시작해도 새 config 가 반영되지 않는 노드 → 확인 실패
+        monkeypatch.setattr(ssh_runner, "_exec_ssh", fake)
+        plan = A.plan_apply(db, cluster, "containerd", None, None)
+        assert plan["restart_needed"] is True and plan["removed_ns"] == ["old.local"]
+        out = await _run_apply(db, cluster, "containerd", plan, {"batch_size": 1, "pause_sec": 0, "poll_sec": 0})
+        assert out["status"] == "failed", out
+        err = out["node_results"][0]["error"]
+        assert "백업으로 복원함" in err and "certs.d 백업으로 복원함" in err
+        assert fake.files[h][FakeCtd.PATH] == CTD_V2  # config.toml 원래대로
+        with open(f"{root}-{h}/docker.io/hosts.toml") as f:
+            assert f.read() == HOSTS_DOCKER  # 수정한 hosts.toml 원래대로
+        assert not os.path.exists(f"{root}-{h}/harbor.local:5000/hosts.toml")  # 새로 만든 파일은 지움
+        assert os.path.exists(f"{root}-{h}/old.local/hosts.toml")  # 옮긴 레지스트리 제자리
+        assert not os.path.exists(f"{root}-{h}/old.local.pep-bak-v1")
+    finally:
+        A.set_settings(db, {"containerd_certs_dir": prev})
+        db.query(ServiceConfigApplyRun).filter(ServiceConfigApplyRun.cluster_id == cluster.id).delete(synchronize_session=False)
+        db.commit()
 
 
 async def test_apply_containerd_certs_d_only_writes_files_without_restart(db, cluster, monkeypatch, tmp_path):
