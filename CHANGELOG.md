@@ -10,6 +10,9 @@
 
 1.121.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **노드 인스펙터 판정 엔진·API(1단계)** — 클러스터 노드들의 버전(kubelet·컨테이너 런타임·kube-proxy·PEP 에이전트)·커널·OS 일치와 sysctl 기준(ip_forward·swappiness)을 한 번에 검사해, 문제 행이 먼저 오는 전 항목 결과·노드별 근거·직전 실행 대비 새로 생긴/해소된 문제를 남긴다. 노드를 바꾸지 않는 조회형이며 실행 로그(관리자는 실제 나간 명령 포함)와 단계(대상 확인 → 사실 읽기 → SSH 수집 → 판정 → 결과)를 실시간으로 흘린다. 유지보수 중인 노드는 제외하고, 실패가 있으면 경고 확인을 막는다. Backend: `routers/node_inspector.py` · `services/node_inspector/` · `NodeInspectCheck`(검사 정의 DB 행, 클러스터 재정의)·`NodeInspectRun`(로그성 365일). 화면(K8S 허브 ▸ 점검 ▸ 노드 인스펙터)은 다음 단계.
+
 ## [1.121.0] - 2026-12-02
 
 ### Changed

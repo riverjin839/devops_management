@@ -67,6 +67,7 @@ from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
+from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.service_config import (
     ServiceConfigApplyRun,
     ServiceConfigChange,
@@ -197,6 +198,8 @@ __all__ = [
     "NodeNicState",
     "CiliumBpfAgent",
     "CiliumDatapathRun",
+    "NodeInspectCheck",
+    "NodeInspectRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",

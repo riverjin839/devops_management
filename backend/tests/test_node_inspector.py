@@ -1,0 +1,446 @@
+"""노드 인스펙터 — 판정(순수 함수)·노드 파싱·문장·실행/재판정/확인 API(실제 DB) 테스트."""
+import json
+import uuid
+from types import SimpleNamespace as NS
+
+import pytest
+
+from app.services.node_inspector import collect as COL
+from app.services.node_inspector import cross
+from app.services.node_inspector import evaluate as E
+from app.services.node_inspector import messages as MSG
+from app.services.node_inspector import seed as SEED
+from app.services.node_inspector import settings as S
+
+CTX = {"compare_by": "role", "min_group_size": 3, "agent_ok_states": ["reporting", "late"]}
+
+
+def check(check_id, **kw):
+    spec = next((s for s in SEED.DEFAULT_CHECKS if s["check_id"] == check_id), None)
+    base = dict(SEED._row_kwargs(spec, 10)) if spec else {
+        "check_id": check_id, "origin": "custom", "group": "os", "scope": "local", "fact": "api.kernel", "op": "eq",
+        "expected": None, "params": {}, "severity": "warn", "node_glob": None, "title": check_id,
+        "msg_pass": "통과 {value}", "msg_fail": "위반 {count}대: {nodes}", "remediation": {}}
+    base.update(kw)
+    return base
+
+
+def api(group="worker", roles=None, **kw):
+    out = {"roles": roles or [group], "group": group, "kubelet": "v1.30.2", "runtime": "containerd://1.7.18",
+           "kernel": "5.14.0-427.el9", "os_image": "AlmaLinux 9.4", "kube_proxy": None}
+    out.update(kw)
+    return out
+
+
+def agent(state="reporting", version="0.4.1", params=None):
+    return {"state": state, "version": version, "age_sec": 30, "params": params or {}}
+
+
+def world(n_workers=4):
+    facts = {"cp-01": {"api": api("control-plane"), "agent": agent(), "errors": {}}}
+    for i in range(1, n_workers + 1):
+        facts[f"wk-0{i}"] = {"api": api(), "agent": agent(), "errors": {}}
+    return facts
+
+
+def ctx_for(facts, **kw):
+    c = dict(CTX)
+    c["groups"] = {n: (f.get("api") or {}).get("group", "worker") for n, f in facts.items()}
+    c["targets"] = sorted(facts)
+    c.update(kw)
+    return c
+
+
+def one(findings, check_id):
+    return next(f for f in findings if f["check_id"] == check_id)
+
+
+# ── 순수 판정 ────────────────────────────────────────────────────────────────
+
+def test_majority_flags_deviating_worker_only_within_group():
+    facts = world()
+    facts["wk-03"]["api"]["kubelet"] = "v1.29.4"
+    facts["cp-01"]["api"]["kubelet"] = "v1.30.2"
+    f = one(E.evaluate(facts, [check("ver.kubelet")], ctx_for(facts)), "ver.kubelet")
+    assert f["status"] == "warn" and f["nodes"] == ["wk-03"]
+    assert "v1.30.2" in f["message"]
+    ev = {e["node"]: e for e in f["evidence"]}
+    assert ev["wk-03"]["value"] == "v1.29.4" and ev["wk-03"]["tone"] == "warn"
+    assert any(e["node"].startswith("그 외 worker") and e["tone"] == "ok" for e in f["evidence"])
+
+
+def test_kubelet_skew_over_limit_is_fail_regardless_of_severity():
+    facts = world()
+    facts["wk-02"]["api"]["kubelet"] = "v1.26.1"  # cp 1.30 대비 4 minor
+    f = one(E.evaluate(facts, [check("ver.kubelet", params={"skew_minor": 3})], ctx_for(facts)), "ver.kubelet")
+    assert f["status"] == "fail" and "wk-02" in f["nodes"]
+    assert any("skew 4" in e["verdict"] for e in f["evidence"] if e["node"] == "wk-02")
+
+
+def test_small_group_is_not_majority_judged():
+    facts = world(n_workers=2)
+    facts["wk-02"]["api"]["kernel"] = "6.1.0"
+    f = one(E.evaluate(facts, [check("os.kernel_consistent")], ctx_for(facts)), "os.kernel_consistent")
+    assert f["status"] == "skip" and f["nodes"] == []
+    assert "부족" in f["message"]
+
+
+def test_agent_missing_is_flagged_not_error_for_ver_agent():
+    facts = world()
+    facts["wk-04"].pop("agent")
+    facts["wk-04"]["errors"]["agent"] = "에이전트 보고 없음"
+    f = one(E.evaluate(facts, [check("ver.agent")], ctx_for(facts)), "ver.agent")
+    assert f["status"] == "warn" and f["nodes"] == ["wk-04"]
+    assert any(e["node"] == "wk-04" and e["verdict"] == "보고 없음" for e in f["evidence"])
+
+
+def test_sysctl_uses_watch_rule_verdict_when_rule_has_operator():
+    p_ok = {"net.ipv4.ip_forward": {"runtime": "1", "ok": True, "operator": "eq", "expected": "1", "reported": True}}
+    p_bad = {"net.ipv4.ip_forward": {"runtime": "0", "ok": False, "operator": "eq", "expected": "1",
+                                     "reason": "기대값 1, 현재 0", "reported": True}}
+    facts = world()
+    for n in facts:
+        facts[n]["agent"]["params"] = p_ok
+    facts["wk-01"]["agent"]["params"] = p_bad
+    f = one(E.evaluate(facts, [check("os.ip_forward")], ctx_for(facts)), "os.ip_forward")
+    assert f["status"] == "fail" and f["nodes"] == ["wk-01"]
+    assert f["rule"].startswith("OS 파라미터 감시 규칙")
+
+
+def test_sysctl_any_rule_falls_back_to_check_threshold():
+    def p(v):
+        return {"vm.swappiness": {"runtime": v, "ok": True, "operator": "any", "expected": None, "reported": True}}
+    facts = world()
+    for n in facts:
+        facts[n]["agent"]["params"] = p("1")
+    facts["wk-02"]["agent"]["params"] = p("60")
+    f = one(E.evaluate(facts, [check("os.swappiness")], ctx_for(facts)), "os.swappiness")
+    assert f["status"] == "warn" and f["nodes"] == ["wk-02"]
+    assert f["message"].startswith("vm.swappiness 가 상한(10)")
+    assert f["rule"] == "≤ 10"
+
+
+def test_stale_agent_is_error_not_fail_and_left_out_of_denominator():
+    facts = world()
+    params = {"vm.swappiness": {"runtime": "1", "ok": True, "operator": "any", "reported": True}}
+    for n in facts:
+        facts[n]["agent"]["params"] = params
+    facts["wk-03"]["agent"]["state"] = "offline"
+    f = one(E.evaluate(facts, [check("os.swappiness")], ctx_for(facts)), "os.swappiness")
+    assert f["status"] == "pass" and f["error_nodes"] == ["wk-03"] and f["evaluated"] == 4
+    assert any(e["node"] == "wk-03" and e["tone"] == "err" for e in f["evidence"])
+
+
+def test_all_nodes_unreadable_is_error():
+    facts = world()
+    for n in facts:
+        facts[n].pop("api")
+        facts[n]["errors"]["api"] = "K8S 노드 조회 실패: timeout"
+    f = one(E.evaluate(facts, [check("ver.runtime")], ctx_for(facts)), "ver.runtime")
+    assert f["status"] == "error" and "timeout" in f["message"]
+    ran = one(E.evaluate(facts, [], ctx_for(facts)), "inspector.ran")
+    assert ran["status"] == "pass"  # 에이전트 사실은 읽었다
+
+
+def test_empty_denylist_is_skip_and_kube_proxy_empty_skip():
+    facts = world()
+    fs = E.evaluate(facts, [check("os.kernel_bad"), check("ver.kube_proxy")], ctx_for(facts))
+    assert one(fs, "os.kernel_bad")["status"] == "skip"
+    kp = one(fs, "ver.kube_proxy")
+    assert kp["status"] == "skip" and "kube-proxy" in kp["message"]
+
+
+def test_denylist_glob_hits():
+    facts = world()
+    facts["wk-01"]["api"]["kernel"] = "4.18.0-80.el8"
+    f = one(E.evaluate(facts, [check("os.kernel_bad", expected="4.18.0-80*, 3.10*")], ctx_for(facts)), "os.kernel_bad")
+    assert f["status"] == "warn" and f["nodes"] == ["wk-01"]
+
+
+def test_order_ran_row_and_maintenance_skipped_in_message():
+    facts = world()
+    facts["wk-02"]["api"]["runtime"] = "containerd://1.6.0"
+    c = ctx_for(facts, skipped={"cp-02": "유지보수 중"})
+    fs = E.evaluate(facts, [check("ver.runtime", severity="fail"), check("os.release_consistent")], c)
+    assert [f["status"] for f in fs] == ["fail", "pass", "pass"]
+    ran = one(fs, "inspector.ran")
+    assert "cp-02 제외" in ran["message"] and "5대 모두" in ran["message"]
+
+
+def test_node_glob_without_targets_is_skip():
+    facts = world()
+    f = one(E.evaluate(facts, [check("ver.runtime", node_glob="gpu-*")], ctx_for(facts)), "ver.runtime")
+    assert f["status"] == "skip"
+
+
+def test_broken_check_does_not_break_run():
+    facts = world()
+    fs = E.evaluate(facts, [check("bad", fact="nope.x"), check("ver.runtime")], ctx_for(facts))
+    assert one(fs, "bad")["status"] == "error" and one(fs, "ver.runtime")["status"] == "pass"
+
+
+def test_diff_previous_marks_new_nodes():
+    prev = [{"check_id": "a", "status": "warn", "nodes": ["n1"]}, {"check_id": "b", "status": "fail", "nodes": ["n2"]}]
+    now = [{"check_id": "a", "status": "warn", "nodes": ["n1", "n3"]}, {"check_id": "b", "status": "pass", "nodes": []}]
+    d = E.diff_previous(now, prev)
+    assert d == {"new": 1, "resolved": 1} and now[0]["new_nodes"] == ["n3"]
+    assert E.diff_previous(now, None) == {"new": 0, "resolved": 0}
+
+
+def test_messages_fill_is_safe():
+    assert MSG.fill("{count}대 {unknown}", {"count": 2}) == "2대 {unknown}"
+    assert MSG.fill("{", {}) == "{"
+    assert MSG.nodes_text([f"n{i}" for i in range(7)]) == "n0, n1, n2, n3, n4 외 2대"
+
+
+def test_cross_helpers():
+    assert cross.group_of(["control-plane", "gpu"]) == "control-plane"
+    assert cross.group_of(["gpu", "worker"]) == "gpu"
+    assert cross.group_of([]) == "worker" and cross.group_of(["gpu"], "all") == "all"
+    assert cross.parse_minor("v1.30.2") == (1, 30) and cross.parse_minor("x") is None
+    assert cross.majority({"a": 1, "b": 1, "c": 2}) == (1, False)
+    assert cross.majority({"a": 1, "b": 2}) == (None, True)
+    m = cross.version_matrix(world(n_workers=1))
+    assert m["kubelet"] == {"v1.30.2": ["cp-01", "wk-01"]}
+
+
+def test_parse_nodes_from_k8s_json():
+    items = [{"metadata": {"name": "gpu-01", "labels": {"node-role.kubernetes.io/gpu": ""}},
+              "status": {"nodeInfo": {"kubeletVersion": "v1.30.2", "containerRuntimeVersion": "containerd://1.7.18",
+                                      "kernelVersion": "5.14", "osImage": "Alma", "kubeProxyVersion": ""},
+                         "conditions": [{"type": "Ready", "status": "True"}],
+                         "addresses": [{"type": "InternalIP", "address": "10.0.0.5"}]}},
+             {"metadata": {"name": "cp-01", "labels": {"node-role.kubernetes.io/control-plane": ""}}, "status": {}},
+             {"metadata": {}}]
+    out = COL.parse_nodes(items)
+    assert sorted(out) == ["cp-01", "gpu-01"]
+    assert out["gpu-01"]["group"] == "gpu" and out["gpu-01"]["internal_ip"] == "10.0.0.5"
+    assert out["gpu-01"]["kube_proxy"] is None and out["gpu-01"]["ready"] is True
+    assert out["cp-01"]["group"] == "control-plane"
+
+
+def test_merge_facts_records_missing_sources():
+    m = COL.merge_facts({"a": {"x": 1}}, None, {"b": {"state": "reporting"}}, None)
+    assert m["a"]["errors"]["agent"] == "에이전트 보고 없음" and "api" in m["a"]
+    assert m["b"]["errors"]["api"] == "K8S API 에 없는 노드"
+
+
+def test_settings_normalize_is_fail_safe():
+    bad = S.normalize({"compare_by": "x", "min_group_size": 1, "agent_ok_states": ["nope"], "history_limit": "a"})
+    assert bad == S.DEFAULTS
+
+
+def test_seed_specs_are_complete_and_unique():
+    ids = [s["check_id"] for s in SEED.DEFAULT_CHECKS]
+    assert len(ids) == len(set(ids))
+    for s in SEED.DEFAULT_CHECKS:
+        assert s["title"] and s["msg_pass"] and s["msg_fail"] and s["severity"] in ("warn", "fail")
+        assert s["fact"].split(".")[0].split(":")[0] in ("api", "agent", "sysctl")
+
+
+# ── 실행·API(실제 DB) ─────────────────────────────────────────────────────────
+
+@pytest.fixture
+def db():
+    from app.database import Base, SessionLocal, engine
+    from app.main import _ensure_pgvector_extension
+
+    _ensure_pgvector_extension()
+    Base.metadata.create_all(bind=engine)
+    s = SessionLocal()
+    SEED.seed_default_checks(s)
+    try:
+        yield s
+    finally:
+        s.rollback()
+        s.close()
+
+
+@pytest.fixture
+def cluster(db):
+    from app.models import Cluster
+    from app.models.maintenance_window import MaintenanceWindow
+    from app.models.node_inspector import NodeInspectRun
+
+    c = Cluster(id=uuid.uuid4(), name=f"ni-{uuid.uuid4().hex[:6]}", api_endpoint="https://x")
+    db.add(c)
+    db.commit()
+    yield c
+    db.rollback()
+    db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == c.id).delete(synchronize_session=False)
+    db.query(MaintenanceWindow).filter(MaintenanceWindow.cluster_id == c.id).delete(synchronize_session=False)
+    db.query(Cluster).filter(Cluster.id == c.id).delete(synchronize_session=False)
+    db.commit()
+
+
+def _client(role):
+    from fastapi.testclient import TestClient
+
+    from app.auth.deps import get_current_user
+    from app.main import app
+
+    app.dependency_overrides[get_current_user] = lambda: NS(id=uuid.uuid4(), username=f"{role}-user", role=role,
+                                                             display_name=role)
+    return TestClient(app)
+
+
+@pytest.fixture
+def client_for():
+    yield _client
+    from app.auth.deps import get_current_user
+    from app.main import app
+
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+def _sse(resp):
+    return [json.loads(line[6:]) for line in resp.text.splitlines() if line.startswith("data: ")]
+
+
+@pytest.fixture
+def fake_sources(monkeypatch):
+    facts = world()
+    facts["wk-02"]["api"]["runtime"] = "containerd://1.6.0"
+    params = {"vm.swappiness": {"runtime": "1", "ok": True, "operator": "any", "reported": True},
+              "net.ipv4.ip_forward": {"runtime": "1", "ok": True, "operator": "eq", "expected": "1", "reported": True}}
+    for n in facts:
+        facts[n]["agent"]["params"] = params
+    state = {"facts": facts}
+
+    def fake_api(cluster, compare_by="role"):
+        from app.services import command_trace
+        command_trace.record("k8s-api", cluster.name, "GET /api/v1/nodes?resourceVersion=0")
+        return {n: f["api"] for n, f in state["facts"].items() if "api" in f}, None
+
+    def fake_agent(db, cluster):
+        return {n: f["agent"] for n, f in state["facts"].items() if "agent" in f}, None
+
+    monkeypatch.setattr(COL, "fetch_api_nodes", fake_api)
+    monkeypatch.setattr(COL, "agent_facts", fake_agent)
+    return state
+
+
+def test_run_stream_end_to_end(db, cluster, client_for, fake_sources, monkeypatch):
+    from app.services import command_trace
+
+    # 스트림의 cmd 줄 노출은 JWT 미들웨어가 정한 "보는 사람" 기준 — 테스트에선 관리자로 둔다.
+    monkeypatch.setattr(command_trace, "viewer_is_admin", lambda: True)
+    admin = client_for("admin")
+    r = admin.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={"mode": "regular"})
+    assert r.status_code == 200
+    evts = _sse(r)
+    assert evts[-1]["type"] == "result"
+    run = evts[-1]["result"]["run"]
+    assert run["status"] == "done" and run["seq"] == 1 and run["node_count"] == 5
+    steps = [(e["name"], e["status"]) for e in evts if e["type"] == "step"]
+    assert ("target", "done") in steps and ("judge", "done") in steps and ("result", "done") in steps
+    assert any(e["type"] == "log" and e["level"] == "cmd" for e in evts)  # 관리자는 실제 명령 줄을 본다
+    rt = one(run["findings"], "ver.runtime")
+    assert rt["status"] == "warn" and rt["nodes"] == ["wk-02"]
+    assert run["findings"][0]["status"] == "warn"  # 문제 행이 먼저
+    assert run["summary"]["warn"] >= 1 and run["version_matrix"]["containerd"]["containerd://1.6.0"] == ["wk-02"]
+    assert any(row["node"] == "wk-02" and row["warn"] == 1 for row in run["nodes"])
+
+    # 운영자: cmd 줄은 스트림·저장 로그 모두에서 빠진다 + 직전 대비
+    monkeypatch.setattr(command_trace, "viewer_is_admin", lambda: False)
+    op = client_for("operator")
+    fake_sources["facts"]["wk-03"]["api"]["kernel"] = "6.1.0"  # 새 문제 1건(2:2 동률이 되지 않게 다른 항목)
+    evts2 = _sse(op.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={}))
+    assert not any(e["type"] == "log" and e.get("level") == "cmd" for e in evts2)
+    run2 = evts2[-1]["result"]["run"]
+    assert run2["seq"] == 2 and run2["summary"]["new"] == 1 and run2["summary"]["previous_seq"] == 1
+    assert one(run2["findings"], "os.kernel_consistent")["new_nodes"] == ["wk-03"]
+    assert one(run2["findings"], "ver.runtime")["new_nodes"] == []
+    got = op.get(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/{run['id']}").json()["run"]
+    assert not any(line[1] == "cmd" for line in got["log_lines"])
+    got_admin = client_for("admin").get(  # override 는 앱 전역 — 다시 관리자로
+        f"/api/v1/node-inspector/clusters/{cluster.id}/runs/{run['id']}").json()["run"]
+    assert any(line[1] == "cmd" for line in got_admin["log_lines"])
+    lst = op.get(f"/api/v1/node-inspector/clusters/{cluster.id}/runs").json()["items"]
+    assert [x["seq"] for x in lst] == [2, 1] and "findings" not in lst[0]
+
+
+def test_viewer_cannot_run_and_checks_listed(db, cluster, client_for, fake_sources):
+    viewer = client_for("viewer")
+    r = viewer.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={})
+    assert r.status_code == 403
+    items = viewer.get(f"/api/v1/node-inspector/clusters/{cluster.id}/checks").json()["items"]
+    assert {"ver.kubelet", "os.swappiness"} <= {c["check_id"] for c in items}
+
+
+def test_maintenance_nodes_are_skipped(db, cluster, client_for, fake_sources):
+    from app.services import maintenance as M
+
+    from datetime import datetime, timedelta
+
+    M.create_window(db, cluster.id, scope="node", target="wk-04", reason="커널 패치", starts_at=None,
+                    ends_at=datetime.utcnow() + timedelta(hours=1), actor="t")
+    db.commit()
+    run = _sse(client_for("operator").post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={}))[-1]["result"]["run"]
+    assert run["node_count"] == 4 and run["skipped_nodes"] == {"wk-04": "유지보수 중"}
+    assert "wk-04 제외" in one(run["findings"], "inspector.ran")["message"]
+
+
+def test_reevaluate_uses_current_definitions_and_ack_blocks_on_fail(db, cluster, client_for, fake_sources):
+    from app.models.node_inspector import NodeInspectCheck
+
+    op = client_for("operator")
+    run = _sse(op.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={}))[-1]["result"]["run"]
+    assert one(run["findings"], "ver.runtime")["status"] == "warn"
+    base = f"/api/v1/node-inspector/clusters/{cluster.id}/runs/{run['id']}"
+    ok = op.post(f"{base}/ack", json={"note": "롤링 예정"})
+    assert ok.status_code == 200 and ok.json()["run"]["ack"]["by"] == "operator-user"
+
+    # 이 클러스터만 ver.runtime 을 실패로 재정의 → 재판정하면 실패, 확인 불가
+    common = db.query(NodeInspectCheck).filter(NodeInspectCheck.check_id == "ver.runtime",
+                                               NodeInspectCheck.cluster_id.is_(None)).one()
+    override = NodeInspectCheck(**{**SEED._row_kwargs(SEED.default_spec("ver.runtime"), 20),
+                                   "cluster_id": cluster.id, "severity": "fail"})
+    db.add(override)
+    db.commit()
+    try:
+        re = op.post(f"{base}/re-evaluate").json()["run"]
+        assert one(re["findings"], "ver.runtime")["status"] == "fail"
+        assert op.post(f"{base}/ack", json={}).status_code == 409
+        items = op.get(f"/api/v1/node-inspector/clusters/{cluster.id}/checks").json()["items"]
+        rt = [c for c in items if c["check_id"] == "ver.runtime"]
+        assert len(rt) == 1 and rt[0]["overrides_common"] and rt[0]["severity"] == "fail"
+        assert common.severity == "warn"
+    finally:
+        db.delete(override)
+        db.commit()
+
+
+def test_no_targets_marks_run_failed(db, cluster, client_for, fake_sources):
+    fake_sources["facts"].clear()
+    run = _sse(client_for("operator").post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={}))[-1]["result"]["run"]
+    assert run["status"] == "failed" and "대상 노드" in run["error"]
+
+
+def test_settings_admin_only(db, client_for):
+    from app.models.app_setting import AppSetting
+
+    assert client_for("operator").put("/api/v1/node-inspector/settings", json={"min_group_size": 4}).status_code == 403
+    try:
+        r = client_for("admin").put("/api/v1/node-inspector/settings", json={"min_group_size": 4, "compare_by": "all"})
+        assert r.status_code == 200 and r.json()["min_group_size"] == 4 and r.json()["compare_by"] == "all"
+        assert client_for("admin").put("/api/v1/node-inspector/settings", json={"compare_by": "x"}).status_code == 422
+    finally:
+        db.query(AppSetting).filter(AppSetting.key == S.SETTINGS_KEY).delete()
+        db.commit()
+
+
+def test_seed_does_not_resurrect_deleted_checks(db):
+    from app.models.node_inspector import NodeInspectCheck
+
+    row = db.query(NodeInspectCheck).filter(NodeInspectCheck.check_id == "os.kernel_bad",
+                                            NodeInspectCheck.cluster_id.is_(None)).one()
+    snapshot = {c.name: getattr(row, c.name) for c in NodeInspectCheck.__table__.columns}
+    db.delete(row)
+    db.commit()
+    try:
+        assert SEED.seed_default_checks(db) == 0
+        assert db.query(NodeInspectCheck).filter(NodeInspectCheck.check_id == "os.kernel_bad").count() == 0
+    finally:
+        db.add(NodeInspectCheck(**snapshot))
+        db.commit()
