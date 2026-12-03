@@ -317,9 +317,11 @@ export function ServiceConfigPage() {
   const onCollect = (kind: ServiceConfigCollectKind) => {
     if (kind === 'versions') runApiCollect();
     else if (kind === 'static-pods') runStaticCollect();
-    else setModal(kind);
+    else { setLogTab('collect'); setModal(kind); }
   };
   const closeModal = () => { setModal(null); void invalidate(); };
+  // SSH 수집 모달도 이 화면의 수집 로그·토글을 함께 써, 모달을 닫아도 로그가 통합 패널에 남는다.
+  const sshLog = { run: runLog, show: showLog, onShowChange: setShowLog };
 
   const onImport = async () => {
     try {
@@ -489,7 +491,7 @@ export function ServiceConfigPage() {
                   </div>
                 </div>
 
-                <ExecLogPanel collect={runLog} apply={applyLog} tab={logTab} onTabChange={setLogTab} show={showLog} onShowChange={setShowLog} />
+                {!modal && <ExecLogPanel collect={runLog} apply={applyLog} tab={logTab} onTabChange={setLogTab} show={showLog} onShowChange={setShowLog} />}
 
                 {tab === 'state' && service === 'nic' ? (
                   <NicStatusView clusterId={clusterId} isAdmin={isAdmin} embedded />
@@ -676,11 +678,11 @@ export function ServiceConfigPage() {
         </div>
       </PageShell>
 
-      <EtcdSystemdModal open={modal === 'etcd-systemd'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <KubeletConfigCollectModal open={modal === 'kubelet-config'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <KernelParamsCollectModal open={modal === 'kernel-params'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <NicCollectModal open={modal === 'nic'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <ContainerdConfigCollectModal open={modal === 'containerd-config'} clusterId={clusterId} clusterName={clusterName}
+      <EtcdSystemdModal sharedLog={sshLog} open={modal === 'etcd-systemd'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
+      <KubeletConfigCollectModal sharedLog={sshLog} open={modal === 'kubelet-config'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
+      <KernelParamsCollectModal sharedLog={sshLog} open={modal === 'kernel-params'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
+      <NicCollectModal sharedLog={sshLog} open={modal === 'nic'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
+      <ContainerdConfigCollectModal sharedLog={sshLog} open={modal === 'containerd-config'} clusterId={clusterId} clusterName={clusterName}
         onClose={closeModal} onCollected={() => { void invalidate(); }} />
       <ConfirmDialog
         open={confirmImport}

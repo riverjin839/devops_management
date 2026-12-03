@@ -10,6 +10,9 @@
 
 1.121.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **서비스 구성 SSH 수집 로그 통합** — SSH 수집 모달(etcd systemd·kubelet·커널 파라미터·NIC·containerd)의 실행 로그가 화면의 통합 실행 로그와 같은 로그·같은 「로그 보기」 토글을 쓴다. 모달을 닫아도 수집 과정이 화면에 남는다. Frontend: `useCollectLog`(`sharedLog` 를 주지 않는 다른 화면은 그대로).
+
 ## [1.121.1] - 2026-12-03
 
 ### Fixed
