@@ -169,8 +169,10 @@ def node_facts(res: dict[str, Any], sections: list[dict[str, Any]], defs_by_id: 
 
 def collect(nodes: dict[str, str], defs: list[dict[str, Any]], creds: SshCreds, cfg: dict[str, Any], *,
             peers: list[str], log: Callable[[str, str], None],
-            on_node: Optional[Callable[[str, dict[str, Any]], None]] = None) -> dict[str, dict[str, Any]]:
-    """``nodes`` = {노드: 접속 주소}. 반환 {노드: {"ssh": {...}, "ssh_errors": {...}} | {"error": 사유}}."""
+            on_node: Optional[Callable[[str, dict[str, Any]], None]] = None,
+            keep_raw: bool = False) -> dict[str, dict[str, Any]]:
+    """``nodes`` = {노드: 접속 주소}. 반환 {노드: {"ssh": {...}, "ssh_errors": {...}} | {"error": 사유}}.
+    ``keep_raw`` 면 구간별 원래 출력(앞 4000자)도 ``raw`` 에 싣는다 — 검사 관리의 시험 실행용(저장하지 않음)."""
     checks = ssh_checks(defs)
     defs_by_id = {d["check_id"]: d for d in checks}
     token = S.new_token()
@@ -206,6 +208,11 @@ def collect(nodes: dict[str, str], defs: list[dict[str, Any]], creds: SshCreds, 
                 for cid, why in blocked.items():
                     errors[cid] = why
                 out[n] = {"ssh": values, "ssh_errors": errors, "sudo": res.get("sudo")}
+                if keep_raw:
+                    parts = S.split_output(res.get("output") or "", token)
+                    out[n]["raw"] = {cid: {"out": (p.get("out") or "")[:4000], "rc": p.get("rc")} for cid, p in parts.items()}
+                    if res.get("stderr"):
+                        out[n]["stderr"] = res["stderr"][:2000]
                 if res.get("clock"):
                     samples[n] = res["clock"]
                 elif clock_defs:

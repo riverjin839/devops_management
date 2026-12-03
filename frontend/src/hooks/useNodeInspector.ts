@@ -1,6 +1,7 @@
 // 노드 인스펙터 — 서버 상태(TanStack Query). 실행(SSE)은 화면이 `streamLogged` 로 돌리고 끝나면 여기 키를 무효화한다.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nodeInspectorApi } from '@/services/api';
+import type { NodeInspectCheckInput } from '@/types';
 
 export const nodeInspectorKeys = {
   all: ['node-inspector'] as const,
@@ -63,6 +64,36 @@ export function useAckNodeInspectRun(clusterId: string) {
   return useMutation({
     mutationFn: async ({ runId, note }: { runId: string; note?: string }) =>
       (await nodeInspectorApi.ack(clusterId, runId, note)).data.run,
+    onSuccess: invalidate,
+  });
+}
+
+/** 검사 저장 — `mode` create(직접 추가) | update(공통 수정·클러스터 재정의). `clusterId` 없으면 공통(admin). */
+export function useSaveNodeInspectCheck() {
+  const invalidate = useInvalidateNodeInspector();
+  return useMutation({
+    mutationFn: async ({ mode, checkId, body, clusterId }: {
+      mode: 'create' | 'update'; checkId: string; body: NodeInspectCheckInput; clusterId: string | null;
+    }) => (mode === 'create'
+      ? (await nodeInspectorApi.createCheck(body, clusterId)).data.check
+      : (await nodeInspectorApi.updateCheck(checkId, body, clusterId)).data.check),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteNodeInspectCheck() {
+  const invalidate = useInvalidateNodeInspector();
+  return useMutation({
+    mutationFn: async ({ checkId, clusterId }: { checkId: string; clusterId: string | null }) =>
+      (await nodeInspectorApi.deleteCheck(checkId, clusterId)).data,
+    onSuccess: invalidate,
+  });
+}
+
+export function useResetNodeInspectCheck() {
+  const invalidate = useInvalidateNodeInspector();
+  return useMutation({
+    mutationFn: async (checkId: string) => (await nodeInspectorApi.resetCheck(checkId)).data.check,
     onSuccess: invalidate,
   });
 }

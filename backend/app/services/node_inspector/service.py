@@ -299,6 +299,69 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
     return run
 
 
+async def test_check(db: Session, cluster: Cluster, defn: dict[str, Any], node: Optional[str],
+                     creds: Optional[SSH.SshCreds], emit: Emit) -> dict[str, Any]:
+    """검사 1개 시험 실행 — 저장하지 않는다(실행 기록·이력 없음). 노드 단독 검사는 노드 1대, 노드 간 검사는 비교할
+    노드 전부(다수결에 필요)를 대상으로 한다. 반환 {finding, nodes[{node, value, error}], raw[{node, out, rc, stderr}]}."""
+    cfg = get_settings(db)
+
+    def log(level: str, message: str) -> None:
+        emit({"type": "log", "level": level, "ts": _now_iso(), "message": message})
+
+    log("info", f"시험 실행 — {defn['check_id']} · {cluster.name} (저장하지 않음)")
+    api, api_err = await asyncio.to_thread(COL.fetch_api_nodes, cluster, cfg["compare_by"])
+    if api_err:
+        log("error", api_err)
+    agent, agent_err = COL.agent_facts(db, cluster)
+    facts = COL.merge_facts(api, api_err, agent, agent_err)
+    candidates = [n for n in sorted(facts) if node_matches(defn.get("node_glob"), n)]
+    if defn.get("scope") == "cross":
+        targets = [n for n in candidates if not MAINT.is_under_maintenance(db, cluster.id, n)]
+        log("info", f"노드 간 검사 — 비교할 노드 {len(targets)}대 전부")
+    else:
+        pick = node or (candidates[0] if candidates else None)
+        if pick and pick not in facts:
+            raise ValueError(f"노드 {pick} 를 찾을 수 없습니다 (K8S 노드·에이전트 보고에 없음)")
+        targets = [pick] if pick else []
+        if pick:
+            log("info", f"대상 노드 {pick}" + ("" if node else " (자동 선택 — 대상 패턴에 맞는 첫 노드)"))
+    if not targets:
+        raise ValueError("시험할 노드가 없습니다 (대상 노드 패턴 확인)")
+    # 목록으로 돌려준다 — 노드·검사 id 를 키로 쓰면 화면 응답 변환(camelCase)이 키를 바꾼다.
+    raw: list[dict[str, Any]] = []
+    use_ssh = "ssh" in (defn.get("sources") or [])
+    if use_ssh and creds is not None:
+        nodes = {n: a for n in targets if (a := SSH.address_of(facts[n], n, cfg["ssh_address"]))}
+        for n in targets:
+            if n not in nodes:
+                facts[n].setdefault("errors", {})["ssh"] = "접속 주소 없음"
+        res = await asyncio.to_thread(SSH.collect, nodes, [defn], creds, cfg, peers=sorted(facts)[: cfg["ssh_peer_max"]],
+                                      log=log, keep_raw=True)
+        for n, r in res.items():
+            if r.get("error"):
+                facts[n].setdefault("errors", {})["ssh"] = r["error"]
+                log("error", f"{n} — {r['error']}")
+                continue
+            facts[n]["ssh"], facts[n]["ssh_errors"] = r.get("ssh") or {}, r.get("ssh_errors") or {}
+            sec = (r.get("raw") or {}).get(defn["check_id"]) or {}
+            raw.append({"node": n, "out": sec.get("out"), "rc": sec.get("rc"), "stderr": r.get("stderr") or ""})
+    elif use_ssh:
+        log("warn", "SSH 접속 정보 없이 시험 — SSH 검사는 해당 없음으로 나옵니다")
+    ctx = _ctx(cfg, facts, targets, {}, use_ssh and creds is not None)
+    finding = next(f for f in E.evaluate(facts, [defn], ctx) if f["check_id"] == defn["check_id"])
+    rows = []
+    for n in targets:
+        try:
+            v = E.read_fact(facts.get(n) or {}, defn["fact"], ctx)
+            val = v.get("runtime") if defn["fact"].startswith("sysctl:") and isinstance(v, dict) else E.split_display(v)[1]
+            rows.append({"node": n, "value": val, "error": None})
+        except E.FactError as e:
+            rows.append({"node": n, "value": None, "error": str(e)})
+    lvl = {"fail": "error", "error": "error", "warn": "warn"}.get(finding["status"], "info")
+    log(lvl, f"결과 {finding['status']} — {finding.get('message')}")
+    return {"finding": finding, "nodes": rows, "raw": raw}
+
+
 def reevaluate(db: Session, run: NodeInspectRun, cluster: Cluster, actor: Optional[str]) -> NodeInspectRun:
     """저장된 사실을 현재 정의·설정으로 다시 판정한다(수집 없음)."""
     rec = _Recorder(run, lambda _e: None)

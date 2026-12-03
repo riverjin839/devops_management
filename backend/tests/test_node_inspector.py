@@ -711,3 +711,143 @@ def test_run_without_ssh_marks_ssh_checks_skip_and_validates_creds(db, cluster, 
     bad2 = admin.post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream",
                       json={"ssh": {"username": "ops; rm", "password": SECRET}})
     assert bad2.status_code == 422 and SECRET not in bad2.text
+
+
+# ── 검사 관리(PR 4) ──────────────────────────────────────────────────────────
+
+from app.services.node_inspector import checks as CHK  # noqa: E402
+
+BASE = "/api/v1/node-inspector"
+
+
+def _custom(check_id="custom.thp_check", **kw):
+    body = {"check_id": check_id, "group": "os", "scope": "local", "fact": f"ssh.{check_id}",
+            "command": "cat /sys/kernel/mm/transparent_hugepage/defrag", "extract": "bracket", "op": "in",
+            "expected": "never|madvise", "severity": "warn", "title": "THP defrag 가 never|madvise",
+            "msg_pass": "THP defrag 정상", "msg_fail": "THP defrag 가 always 인 노드가 있습니다."}
+    body.update(kw)
+    return body
+
+
+def test_all_seed_definitions_validate():
+    for i, spec in enumerate(SEED.DEFAULT_CHECKS):
+        assert CHK.validate(SEED._row_kwargs(spec, i)) == {}, spec["check_id"]
+
+
+def test_validate_rejects_bad_definitions():
+    def errs(**kw):
+        d = {"origin": "custom", "params": {}, "remediation": {}, "modes": ["regular"], **_custom(), **kw}
+        d["sources"] = CHK.sources_of(d["fact"])
+        return CHK.validate(d)
+
+    assert errs() == {}
+    assert "쓰기 명령 포함" in errs(command="echo never > /sys/kernel/mm/transparent_hugepage/defrag")["command"]
+    assert "command" in errs(command="")
+    assert "fact" in errs(fact="ssh.other.id")
+    assert "fact" in errs(fact="api.secret", command=None, extract=None)
+    assert "command" in errs(fact="api.kernel", extract=None)  # 명령은 SSH 검사에서만
+    assert "op" in errs(scope="cross")  # 노드 간 = 다수결만
+    assert "expected" in errs(op="gte", expected="abc")
+    assert "expected" in errs(op="regex", expected="([")
+    assert "params" in errs(params={"fail_op": "regex", "fail_expected": "1"})
+    assert "check_id" in errs(check_id="Bad Id")
+    assert "extract" in errs(extract="nope")
+
+
+def test_common_check_crud_admin_only(db, cluster, client_for, fake_sources):
+    op = client_for("operator")
+    assert op.post(f"{BASE}/checks", json=_custom()).status_code == 403
+    admin = client_for("admin")
+    bad = admin.post(f"{BASE}/checks", json=_custom(command="rm -f /tmp/x; cat /x"))
+    assert bad.status_code == 422 and "쓰기 명령 포함" in bad.json()["detail"]["message"]
+    r = admin.post(f"{BASE}/checks", json=_custom())
+    assert r.status_code == 201, r.text
+    try:
+        chk = r.json()["check"]
+        assert chk["origin"] == "custom" and chk["sources"] == ["ssh"] and chk["locked_fields"] == []
+        assert admin.post(f"{BASE}/checks", json=_custom()).status_code == 409
+        up = admin.put(f"{BASE}/checks/custom.thp_check", json={"severity": "fail", "expected": "never"})
+        assert up.status_code == 200 and up.json()["check"]["severity"] == "fail"
+        listed = admin.get(f"{BASE}/clusters/{cluster.id}/checks").json()["items"]
+        assert any(c["check_id"] == "custom.thp_check" and c["command"] for c in listed)
+        # 운영자(관리자 아님)에게는 SSH 명령 원문을 보이지 않는다
+        listed_op = client_for("operator").get(f"{BASE}/clusters/{cluster.id}/checks").json()["items"]
+        row = next(c for c in listed_op if c["check_id"] == "custom.thp_check")
+        assert row["command"] is None and row["has_command"] is True
+    finally:
+        assert client_for("admin").delete(f"{BASE}/checks/custom.thp_check").json()["deleted"] == 1
+    from app.models.audit_log import AuditLog
+    acts = {a.action for a in db.query(AuditLog).filter(AuditLog.target_id == "custom.thp_check").all()}
+    assert {"node_inspector.check.create", "node_inspector.check.update", "node_inspector.check.delete"} <= acts
+
+
+def test_builtin_is_locked_reset_and_not_deletable(db, client_for):
+    admin = client_for("admin")
+    assert admin.delete(f"{BASE}/checks/os.thp").status_code == 409
+    locked = admin.put(f"{BASE}/checks/os.thp", json={"command": "cat /etc/hostname"})
+    assert locked.status_code == 422 and "command" in locked.json()["detail"]["errors"]
+    try:
+        r = admin.put(f"{BASE}/checks/os.thp", json={"expected": "never", "enabled": False})
+        assert r.status_code == 200 and r.json()["check"]["expected"] == "never"
+        assert r.json()["check"]["locked_fields"]
+    finally:
+        back = admin.post(f"{BASE}/checks/os.thp/reset").json()["check"]
+    assert back["expected"] == "never|madvise" and back["enabled"] is True
+
+
+def test_cluster_override_by_operator(db, cluster, client_for, fake_sources):
+    op = client_for("operator")
+    assert op.put(f"{BASE}/checks/disk.free", json={"expected": "20"}).status_code == 403  # 공통은 admin
+    r = op.put(f"{BASE}/clusters/{cluster.id}/checks/disk.free",
+               json={"expected": "25", "params": {"paths": ["/", "/data"], "fail_op": "lte", "fail_expected": "3"}})
+    assert r.status_code == 200, r.text
+    assert r.json()["check"]["overrides_common"] is True and r.json()["check"]["cluster_id"] == str(cluster.id)
+    listed = {c["check_id"]: c for c in op.get(f"{BASE}/clusters/{cluster.id}/checks").json()["items"]}
+    assert listed["disk.free"]["expected"] == "25" and listed["disk.free"]["overrides_common"] is True
+    # 공통 정의는 그대로
+    assert next(c for c in CHK.load_checks(db, uuid.uuid4()) if c["check_id"] == "disk.free")["expected"] == "15"
+    # 운영자는 SSH 명령을 바꿀 수 없다(클러스터 전용 검사도)
+    assert op.post(f"{BASE}/clusters/{cluster.id}/checks", json=_custom("custom.op_ssh")).status_code == 403
+    ok = op.post(f"{BASE}/clusters/{cluster.id}/checks", json={
+        "check_id": "custom.kernel_pin", "group": "os", "scope": "local", "fact": "api.kernel", "op": "regex",
+        "expected": "^5\\.14", "severity": "warn", "title": "커널 5.14 계열", "msg_pass": "커널 5.14", "msg_fail": "커널 다름"})
+    assert ok.status_code == 201, ok.text
+    d = op.delete(f"{BASE}/clusters/{cluster.id}/checks/disk.free").json()
+    assert d == {"deleted": 1, "kind": "override"}
+    listed = {c["check_id"]: c for c in op.get(f"{BASE}/clusters/{cluster.id}/checks").json()["items"]}
+    assert listed["disk.free"]["expected"] == "15" and listed["custom.kernel_pin"]["origin"] == "custom"
+    assert client_for("viewer").put(f"{BASE}/clusters/{cluster.id}/checks/disk.free", json={"expected": "1"}).status_code == 403
+
+
+def test_check_test_run_streams_result_without_saving(db, cluster, client_for, fake_ssh, monkeypatch):
+    from app.models.node_inspector import NodeInspectRun
+    from app.services import command_trace
+
+    monkeypatch.setattr(command_trace, "viewer_is_admin", lambda: True)
+    admin = client_for("admin")
+    # 노드 간 검사 — 비교할 노드 전부
+    evts = _sse(admin.post(f"{BASE}/clusters/{cluster.id}/checks/ver.runtime/test", json={}))
+    res = evts[-1]["result"]
+    assert res["finding"]["status"] == "warn" and res["finding"]["nodes"] == ["wk-02"] and len(res["nodes"]) == 5
+    # SSH 검사 — 노드 1대, 원래 출력·명령 줄, 저장 안 함
+    body = {"node": "wk-03", "ssh": {"username": "ops", "password": SECRET}}
+    evts = _sse(admin.post(f"{BASE}/clusters/{cluster.id}/checks/disk.free/test", json=body))
+    res = evts[-1]["result"]
+    assert res["finding"]["status"] == "fail" and res["nodes"] == [{"node": "wk-03", "value": "/ 3% 남음", "error": None}]
+    assert res["raw"] == [{"node": "wk-03", "out": "/ 97% /", "rc": 0, "stderr": ""}]
+    assert any(e["type"] == "log" and e["level"] == "cmd" and "df -P" in e["message"] for e in evts)
+    # 저장 전 편집 내용(draft)으로 시험 — 기준을 낮추면 통과
+    evts = _sse(admin.post(f"{BASE}/clusters/{cluster.id}/checks/disk.free/test",
+                           json={**body, "draft": {"expected": "2", "params": {"paths": ["/"]}}}))
+    assert evts[-1]["result"]["finding"]["status"] == "pass"
+    # 쓰기 명령 draft 는 시험도 거부
+    bad = admin.post(f"{BASE}/clusters/{cluster.id}/checks/custom.x/test",
+                     json={**body, "draft": _custom("custom.x", command="rm -rf /tmp/a")})
+    assert bad.status_code == 422
+    assert db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == cluster.id).count() == 0
+    # 운영자는 draft 로 SSH 명령을 바꿔 시험할 수 없다
+    op = client_for("operator")
+    deny = op.post(f"{BASE}/clusters/{cluster.id}/checks/custom.y/test", json={**body, "draft": _custom("custom.y")})
+    assert deny.status_code == 403
+    v = client_for("admin").post(f"{BASE}/checks/validate", json={"command": "systemctl restart kubelet"}).json()
+    assert v["command_reasons"]

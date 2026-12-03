@@ -84,14 +84,6 @@ def update_settings(body: SettingsUpdate, request: Request, db: Session = Depend
 
 # ── 검사 정의 ────────────────────────────────────────────────────────────────
 
-@router.get("/clusters/{cluster_id}/checks")
-def list_checks(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
-    _cluster(db, cluster_id)
-    return {"items": C.load_checks(db, cluster_id)}
-
-
-# ── 실행 ─────────────────────────────────────────────────────────────────────
-
 class SshAuth(BaseModel):
     """SSH 접속 정보 — 이 요청 동안만 쓰고 실행 기록·감사·로그에 남기지 않는다."""
     username: str = Field(default="root", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.][A-Za-z0-9_.@-]*$")
@@ -100,6 +92,207 @@ class SshAuth(BaseModel):
     password: Optional[SecretStr] = Field(default=None, max_length=1024)
     private_key: Optional[SecretStr] = Field(default=None, max_length=32_000)
     use_sudo: bool = True
+
+
+@router.get("/clusters/{cluster_id}/checks")
+def list_checks(cluster_id: UUID, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
+    """이 클러스터에 적용되는 정의(공통 + 클러스터 재정의·전용). SSH 명령 원문은 관리자만."""
+    _cluster(db, cluster_id)
+    is_admin = command_trace.is_admin_user(user)
+    return {"items": [C.visible(d, is_admin=is_admin) for d in C.load_checks(db, cluster_id)]}
+
+
+class CheckBody(BaseModel):
+    """검사 정의 — 만들 때는 check_id·group·scope·fact·op·severity·title·msg_pass·msg_fail 가 필요하고,
+    고칠 때는 바꿀 필드만 보낸다. 검증 규칙은 ``services/node_inspector/checks.validate``."""
+    check_id: Optional[str] = Field(default=None, max_length=64)
+    group: Optional[str] = Field(default=None, max_length=32)
+    scope: Optional[str] = Field(default=None, max_length=8)
+    fact: Optional[str] = Field(default=None, max_length=200)
+    command: Optional[str] = Field(default=None, max_length=4000)
+    extract: Optional[str] = Field(default=None, max_length=32)
+    op: Optional[str] = Field(default=None, max_length=16)
+    expected: Optional[str] = Field(default=None, max_length=500)
+    params: Optional[dict[str, Any]] = None
+    severity: Optional[str] = Field(default=None, max_length=8)
+    node_glob: Optional[str] = Field(default=None, max_length=500)
+    modes: Optional[list[str]] = Field(default=None, max_length=3)
+    enabled: Optional[bool] = None
+    title: Optional[str] = Field(default=None, max_length=300)
+    msg_pass: Optional[str] = Field(default=None, max_length=500)
+    msg_fail: Optional[str] = Field(default=None, max_length=500)
+    remediation: Optional[dict[str, Any]] = None
+    sort_order: Optional[int] = Field(default=None, ge=0, le=100000)
+
+
+def _check_error(e: C.CheckError) -> HTTPException:
+    first = next(iter(e.errors.values()), "저장할 수 없습니다")
+    return HTTPException(status_code=e.status, detail={"message": first, "errors": e.errors})
+
+
+def _audit_check(db: Session, request: Request, user: User, action: str, check_id: str,
+                 cluster_id: Optional[UUID], details: dict[str, Any]) -> None:
+    # 바뀐 필드 이름만 남긴다(값은 정의 행에 있고, SSH 명령 원문을 감사 목록에 퍼뜨리지 않는다).
+    audit_logger.record(db, action=f"node_inspector.check.{action}", actor=user, target_type="node_inspect_check",
+                        target_id=check_id, details={"cluster_id": str(cluster_id) if cluster_id else None, **details},
+                        request=request)
+
+
+@router.post("/checks/validate")
+def validate_check(body: CheckBody, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    """저장 전 검증 — {errors: {필드: 사유}}. 편집기가 「쓰기 명령 포함 — 저장 불가」를 입력 중에 보인다."""
+    from app.services.node_inspector import script as SCRIPT
+
+    defn = body.model_dump(exclude_unset=True)
+    base = {"origin": "custom", "params": {}, "remediation": {}, "modes": list(C.MODES), **defn}
+    base["sources"] = C.sources_of(base.get("fact") or "")
+    errors = C.validate(base)
+    return {"errors": errors, "command_reasons": SCRIPT.validate_command(defn.get("command"))}
+
+
+@router.post("/checks", status_code=201)
+def create_common_check(body: CheckBody, request: Request, db: Session = Depends(get_db),
+                        user: User = Depends(require_admin)) -> dict[str, Any]:
+    """공통 직접 추가 검사(모든 클러스터) — admin."""
+    try:
+        out = C.create(db, body.model_dump(exclude_unset=True), cluster_id=None, actor=user.username, is_admin=True)
+    except C.CheckError as e:
+        raise _check_error(e) from None
+    _audit_check(db, request, user, "create", out["check_id"], None, {"fields": sorted(body.model_fields_set)})
+    return {"check": C.visible(out, is_admin=True)}
+
+
+@router.put("/checks/{check_id}")
+def update_common_check(check_id: str, body: CheckBody, request: Request, db: Session = Depends(get_db),
+                        user: User = Depends(require_admin)) -> dict[str, Any]:
+    """공통 정의 수정 — admin. 기본 검사는 읽는 방식(사실·명령·파서·범위·연산자·그룹)을 바꿀 수 없다."""
+    try:
+        out, changes = C.update(db, check_id, body.model_dump(exclude_unset=True, exclude={"check_id"}),
+                                cluster_id=None, actor=user.username, is_admin=True)
+    except C.CheckError as e:
+        raise _check_error(e) from None
+    _audit_check(db, request, user, "update", check_id, None, {"fields": sorted(changes)})
+    return {"check": C.visible(out, is_admin=True)}
+
+
+@router.delete("/checks/{check_id}")
+def delete_common_check(check_id: str, request: Request, db: Session = Depends(get_db),
+                        user: User = Depends(require_admin)) -> dict[str, Any]:
+    """공통 직접 추가 검사 삭제(같은 id 의 클러스터 행 포함) — admin. 기본 검사는 409(끄기만)."""
+    try:
+        out = C.delete(db, check_id, cluster_id=None)
+    except C.CheckError as e:
+        raise _check_error(e) from None
+    _audit_check(db, request, user, "delete", check_id, None, out)
+    return out
+
+
+@router.post("/checks/{check_id}/reset")
+def reset_common_check(check_id: str, request: Request, db: Session = Depends(get_db),
+                       user: User = Depends(require_admin)) -> dict[str, Any]:
+    """기본 검사를 시드 값으로 되돌림 — admin. 클러스터 재정의는 그대로."""
+    try:
+        out = C.reset(db, check_id, user.username)
+    except C.CheckError as e:
+        raise _check_error(e) from None
+    _audit_check(db, request, user, "reset", check_id, None, {})
+    return {"check": C.visible(out, is_admin=True)}
+
+
+@router.post("/clusters/{cluster_id}/checks", status_code=201)
+def create_cluster_check(cluster_id: UUID, body: CheckBody, request: Request, db: Session = Depends(get_db),
+                         user: User = Depends(require_operator)) -> dict[str, Any]:
+    """이 클러스터 전용 직접 추가 검사 — operator(+ 그 클러스터 operate). SSH 명령은 관리자만."""
+    _cluster(db, cluster_id)
+    is_admin = command_trace.is_admin_user(user)
+    try:
+        out = C.create(db, body.model_dump(exclude_unset=True), cluster_id=cluster_id, actor=user.username,
+                       is_admin=is_admin)
+    except C.CheckError as e:
+        raise _check_error(e) from None
+    _audit_check(db, request, user, "create", out["check_id"], cluster_id, {"fields": sorted(body.model_fields_set)})
+    return {"check": C.visible(out, is_admin=is_admin)}
+
+
+@router.put("/clusters/{cluster_id}/checks/{check_id}")
+def update_cluster_check(cluster_id: UUID, check_id: str, body: CheckBody, request: Request,
+                         db: Session = Depends(get_db), user: User = Depends(require_operator)) -> dict[str, Any]:
+    """이 클러스터에서 재정의(공통 행을 복사해 고침) 또는 클러스터 전용 검사 수정 — operator."""
+    _cluster(db, cluster_id)
+    is_admin = command_trace.is_admin_user(user)
+    try:
+        out, changes = C.update(db, check_id, body.model_dump(exclude_unset=True, exclude={"check_id"}),
+                                cluster_id=cluster_id, actor=user.username, is_admin=is_admin)
+    except C.CheckError as e:
+        raise _check_error(e) from None
+    _audit_check(db, request, user, "override", check_id, cluster_id, {"fields": sorted(changes)})
+    return {"check": C.visible(out, is_admin=is_admin)}
+
+
+@router.delete("/clusters/{cluster_id}/checks/{check_id}")
+def delete_cluster_check(cluster_id: UUID, check_id: str, request: Request, db: Session = Depends(get_db),
+                         user: User = Depends(require_operator)) -> dict[str, Any]:
+    """재정의 해제(공통 정의로 되돌림) 또는 클러스터 전용 검사 삭제 — operator."""
+    _cluster(db, cluster_id)
+    try:
+        out = C.delete(db, check_id, cluster_id=cluster_id)
+    except C.CheckError as e:
+        raise _check_error(e) from None
+    _audit_check(db, request, user, "delete", check_id, cluster_id, out)
+    return out
+
+
+class TestRequest(BaseModel):
+    node: Optional[str] = Field(default=None, max_length=253, description="노드 단독 검사의 대상(비우면 첫 노드)")
+    draft: Optional[CheckBody] = Field(default=None, description="저장하지 않은 편집 내용으로 시험(비우면 저장된 정의)")
+    ssh: Optional[SshAuth] = None
+
+
+@router.post("/clusters/{cluster_id}/checks/{check_id}/test")
+async def run_check_test(cluster_id: UUID, check_id: str, body: TestRequest, request: Request,
+                     db: Session = Depends(get_db), user: User = Depends(require_operator)):
+    """검사 1개 시험 실행 SSE(log·result) — 저장하지 않는다. ``draft`` 로 저장 전 편집 내용을 시험할 수 있다."""
+    cluster = _cluster(db, cluster_id)
+    is_admin = command_trace.is_admin_user(user)
+    saved = next((d for d in C.load_checks(db, cluster_id) if d["check_id"] == check_id), None)
+    patch = body.draft.model_dump(exclude_unset=True, exclude={"check_id"}) if body.draft else {}
+    if saved is None and not patch:
+        raise HTTPException(status_code=404, detail="검사를 찾을 수 없습니다.")
+    base = saved or {"check_id": check_id, "origin": "custom", "params": {}, "remediation": {}, "enabled": True}
+    if "command" in patch and not is_admin and (patch.get("command") or None) != (base.get("command") or None):
+        raise HTTPException(status_code=403, detail="SSH 명령은 관리자만 정할 수 있습니다.")
+    try:
+        if saved is not None:
+            C._guard_locked(saved, C._clean_patch(patch))
+        defn = C._finalize({**base, **C._clean_patch(patch), "check_id": check_id})
+    except C.CheckError as e:
+        raise _check_error(e) from None
+    creds = _creds(body.ssh)
+    audit_logger.record(db, action="node_inspector.check.test", actor=user, target_type="node_inspect_check",
+                        target_id=check_id, details={"cluster_id": str(cluster_id), "node": body.node,
+                                                     "draft": bool(patch), "ssh": creds is not None}, request=request)
+
+    async def job(sdb: Session, emit: Emit) -> dict[str, Any]:
+        try:
+            out = await svc.test_check(sdb, cluster, defn, body.node, creds, emit)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from None
+        return {**out, "check": C.visible(defn, is_admin=is_admin)}
+
+    return stream_async_job(job, name="node-inspector-check-test")
+
+
+# ── 실행 ─────────────────────────────────────────────────────────────────────
+
+def _creds(ssh: Optional[SshAuth]) -> Optional[SshCreds]:
+    """요청의 SSH 접속 정보 → 실행 함수에만 넘기는 객체(저장 안 함)."""
+    if ssh is None:
+        return None
+    pw = ssh.password.get_secret_value() if ssh.password else None
+    key = ssh.private_key.get_secret_value() if ssh.private_key else None
+    if not (pw or key):
+        raise HTTPException(status_code=422, detail="SSH 비밀번호 또는 개인 키를 넣으세요.")
+    return SshCreds(username=ssh.username, port=ssh.port, password=pw, private_key=key, use_sudo=ssh.use_sudo)
 
 
 class RunRequest(BaseModel):
@@ -125,14 +318,7 @@ async def run_stream(cluster_id: UUID, body: RunRequest, request: Request, db: S
             db.commit()
         else:
             raise HTTPException(status_code=409, detail=f"이 클러스터에서 인스펙터 #{busy.seq} 이 실행 중입니다.")
-    creds: Optional[SshCreds] = None
-    if body.ssh is not None:
-        pw = body.ssh.password.get_secret_value() if body.ssh.password else None
-        key = body.ssh.private_key.get_secret_value() if body.ssh.private_key else None
-        if not (pw or key):
-            raise HTTPException(status_code=422, detail="SSH 비밀번호 또는 개인 키를 넣으세요.")
-        creds = SshCreds(username=body.ssh.username, port=body.ssh.port, password=pw, private_key=key,
-                         use_sudo=body.ssh.use_sudo)
+    creds = _creds(body.ssh)
     # 자격증명은 options(=DB)·감사에 넣지 않는다 — 실행 함수에만 넘긴다.
     run = svc.create_run(db, cluster, mode=body.mode, options=body.model_dump(exclude={"mode", "ssh"}),
                          requested_by=user.username)

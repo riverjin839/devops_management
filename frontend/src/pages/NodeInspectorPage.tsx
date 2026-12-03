@@ -3,11 +3,12 @@
 // 배치(D7, DESIGN_SYSTEM §12.6.1): 좌 실행 조건(≤320px, 하단 고정 실행 바) / 우 상단 실행 로그(중심) /
 // 우 하단 실행 단계 레일 + 검사 결과(결과·노드별·버전·이력). 단계 레일은 서버의 단계 이벤트만 본다.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FileJson, FileText, Play, RotateCcw, ScanSearch, ShieldCheck, Square } from 'lucide-react';
+import { ArrowLeft, FileJson, FileText, ListChecks, Play, RotateCcw, ScanSearch, ShieldCheck, Square } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { useAuthStore } from '@/stores/authStore';
 import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
@@ -25,7 +26,7 @@ import type { StepRailItem } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import {
-  EMPTY_SSH_ACCESS, HistoryTab, NodesTab, SshAccessFields, ValidationsTable, VersionMatrixTab, sshReady, sshRequest,
+  ChecksManager, EMPTY_SSH_ACCESS, GROUP_LABEL, HistoryTab, NodesTab, SshAccessFields, ValidationsTable, VersionMatrixTab, sshReady, sshRequest,
 } from '@/components/node-inspector';
 import type { SshAccess } from '@/components/node-inspector';
 import type { InspectMode, InspectStep, NodeInspectRun } from '@/types';
@@ -37,9 +38,6 @@ const STEP_DEFS: ReadonlyArray<readonly [InspectStep['name'], string]> = [
   ['target', '대상 확인'], ['facts', '사실 읽기'], ['ssh', 'SSH 수집'], ['judge', '판정'], ['result', '결과'],
 ];
 
-const GROUP_LABEL: Record<string, string> = {
-  version: '버전', os: 'OS·커널', net: '네트워크', time: '시간', name: '이름 해석', disk: '디스크', pkg: '명령·잔여물',
-};
 
 const MODES: ReadonlyArray<readonly [InspectMode, string, string]> = [
   ['regular', '정기 점검', '운영 중인 노드의 기준 준수·노드 간 일관성'],
@@ -62,11 +60,13 @@ export function NodeInspectorPage() {
   const [selected, setSelected] = useState('');
   const clusterId = hub ? hub.clusterId : (selected || clusters[0]?.id || '');
   const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? '';
-  const [params, setParams] = useUrlParams({ tab: 'results', run: '', filter: '' });
+  const [params, setParams] = useUrlParams({ tab: 'results', run: '', filter: '', panel: '' });
+  const managing = params.panel === 'checks';
+  const isAdmin = useAuthStore((st) => st.user?.role === 'admin');
   const tab: Tab = pickParam(params.tab, TABS, 'results');
   const problemsOnly = params.filter === 'problem';
 
-  const { canOperate, withHint, ariaWithHint } = useCanOperate(clusterId);
+  const { canOperate, hint: operateHint, withHint, ariaWithHint } = useCanOperate(clusterId);
   const checksQ = useNodeInspectChecks(clusterId);
   const runsQ = useNodeInspectRuns(clusterId);
   const latestQ = useLatestNodeInspectRun(clusterId);
@@ -233,7 +233,15 @@ export function NodeInspectorPage() {
           <PageHeader
             className="mb-3"
             icon={ScanSearch}
-            title="노드 인스펙터"
+            title={managing ? '노드 인스펙터 — 검사 관리' : '노드 인스펙터'}
+            actions={clusterId ? (
+              <button type="button" onClick={() => setParams({ panel: managing ? null : 'checks' })}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary">
+                {managing
+                  ? <><ArrowLeft className="h-4 w-4" aria-hidden /> 실행 화면</>
+                  : <><ListChecks className="h-4 w-4" aria-hidden /> 검사 관리</>}
+              </button>
+            ) : undefined}
             titleExtra={(
               <span className="inline-flex items-center gap-2">
                 {clusterName && !hub && <span className="text-sm text-muted-foreground">— <span className="font-medium text-foreground">{clusterName}</span></span>}
@@ -245,6 +253,10 @@ export function NodeInspectorPage() {
             <LoadingState />
           ) : !clusterId ? (
             <SelectClusterEmptyState />
+          ) : managing ? (
+            <ChecksManager clusterId={clusterId} clusterName={clusterName} isAdmin={isAdmin} canOperate={canOperate}
+              operateHint={operateHint} nodeNames={(latestQ.data?.nodes ?? []).map((n) => n.node)}
+              ssh={ssh} onSshChange={setSsh} />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[560px]">
               {/* 좌: 실행 조건 */}

@@ -8132,22 +8132,65 @@ export interface NodeInspectRun {
   nodes?: InspectNodeRow[];
 }
 
+export interface NodeInspectRemediation {
+  inline?: string | null;
+  commands?: string[];
+  persist?: string[];
+}
+
+/** 노드 인스펙터 검사 정의 — DB 행(공통 또는 클러스터 재정의·전용). */
 export interface NodeInspectCheck {
+  id: string;
   checkId: string;
   clusterId: string | null;
+  /** builtin(기본) · sysctl_rule(OS 파라미터 감시 규칙 연결) · custom(직접 추가) */
   origin: string;
   group: string;
+  /** local(노드 단독) · cross(노드 간 다수결) */
   scope: string;
   /** 사실 출처 — api · agent · ssh(SSH 묶음 수집) */
   sources: string[];
-  /** SSH 검사의 조회 명령(관리 화면에서 편집 — 다음 단계) */
+  /** 사실 경로 — api.<키> · agent.<키> · sysctl:<파라미터> · ssh.<검사 id> */
+  fact: string;
+  /** SSH 조회 명령 — 관리자에게만 원문, 그 밖에는 null(`hasCommand` 로 있는지만). */
   command?: string | null;
-  title: string;
+  hasCommand?: boolean;
+  /** SSH 출력 해석 방식(파서 이름) */
+  extract?: string | null;
+  op: string;
+  expected?: string | null;
+  /** 판정 보조 값 — 키는 서버 응답 변환으로 camelCase(failOp …). 편집기는 snake_case 로 보여 준다. */
+  params: Record<string, unknown>;
   severity: string;
+  nodeGlob?: string | null;
   enabled: boolean;
   modes: string[];
+  title: string;
+  msgPass: string;
+  msgFail: string;
+  remediation: NodeInspectRemediation;
+  sortOrder: number;
   overridesCommon?: boolean;
+  /** 기본 검사에서 바꿀 수 없는 필드(snake_case 이름) */
+  lockedFields?: string[];
+  updatedBy?: string | null;
+  updatedAt?: string | null;
 }
+
+/** 검사 저장 본문 — 만들 때는 필수 필드 전부, 고칠 때는 바꾼 필드만. */
+export type NodeInspectCheckInput = Partial<Pick<NodeInspectCheck,
+  'checkId' | 'group' | 'scope' | 'fact' | 'command' | 'extract' | 'op' | 'expected' | 'params' | 'severity'
+  | 'nodeGlob' | 'enabled' | 'modes' | 'title' | 'msgPass' | 'msgFail' | 'remediation' | 'sortOrder'>>;
+
+/** 검사 시험 실행 결과(저장 안 함). */
+export interface NodeInspectCheckTestResult {
+  finding: InspectFinding;
+  nodes: { node: string; value: unknown; error: string | null }[];
+  /** SSH 검사의 노드별 원래 출력(구간 종료 코드 rc, 끝나지 않았으면 null) */
+  raw: { node: string; out: string | null; rc: number | null; stderr: string }[];
+  check: NodeInspectCheck;
+}
+
 
 export interface NodeInspectRunRequest {
   mode: InspectMode;

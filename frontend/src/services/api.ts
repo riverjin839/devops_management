@@ -2952,6 +2952,25 @@ export const nodeInspectorApi = {
     api.post<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}/ack`, { note: note || null }),
   report: (clusterId: string, runId: string, format: 'txt' | 'json') =>
     api.get<Blob>(`/node-inspector/clusters/${clusterId}/runs/${runId}/report.${format}`, { responseType: 'blob' }),
+  // ── 검사 관리 — 공통(clusterId 없음) = admin, 클러스터 재정의·전용 = 그 클러스터 operate ──
+  createCheck: (body: import('@/types').NodeInspectCheckInput, clusterId?: string | null) =>
+    api.post<{ check: import('@/types').NodeInspectCheck }>(
+      clusterId ? `/node-inspector/clusters/${clusterId}/checks` : '/node-inspector/checks', body),
+  updateCheck: (checkId: string, body: import('@/types').NodeInspectCheckInput, clusterId?: string | null) =>
+    api.put<{ check: import('@/types').NodeInspectCheck }>(
+      clusterId ? `/node-inspector/clusters/${clusterId}/checks/${encodeURIComponent(checkId)}`
+        : `/node-inspector/checks/${encodeURIComponent(checkId)}`, body),
+  deleteCheck: (checkId: string, clusterId?: string | null) =>
+    api.delete<{ deleted: number; kind: 'override' | 'custom' }>(
+      clusterId ? `/node-inspector/clusters/${clusterId}/checks/${encodeURIComponent(checkId)}`
+        : `/node-inspector/checks/${encodeURIComponent(checkId)}`),
+  resetCheck: (checkId: string) =>
+    api.post<{ check: import('@/types').NodeInspectCheck }>(`/node-inspector/checks/${encodeURIComponent(checkId)}/reset`),
+  validateCheck: (body: import('@/types').NodeInspectCheckInput) =>
+    api.post<{ errors: Record<string, string>; commandReasons: string[] }>('/node-inspector/checks/validate', body),
+  /** 검사 1개 시험 실행 SSE — `streamLogged` 로 호출(저장 안 함). */
+  checkTestStreamUrl: (clusterId: string, checkId: string) =>
+    `/api/v1/node-inspector/clusters/${clusterId}/checks/${encodeURIComponent(checkId)}/test`,
 };
 
 // ── 외부 서비스 — 조회는 비인증 공개 API(저장 스냅샷), 수집(SSE)·설정은 JWT ──────────────────
