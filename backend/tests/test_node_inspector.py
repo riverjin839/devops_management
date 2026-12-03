@@ -851,3 +851,81 @@ def test_check_test_run_streams_result_without_saving(db, cluster, client_for, f
     assert deny.status_code == 403
     v = client_for("admin").post(f"{BASE}/checks/validate", json={"command": "systemctl restart kubelet"}).json()
     assert v["command_reasons"]
+
+
+# ── PR 5: 점검 매트릭스 체커·점검 항목 카탈로그 연동 ──────────────────────────────
+
+def test_checker_verdict_mapping():
+    from app.models import StatusEnum
+    from app.services.registered_checks.node_inspector_checker import verdict
+
+    assert verdict({"fail": 1, "warn": 3}) == StatusEnum.critical
+    assert verdict({"warn": 1, "error": 2}) == StatusEnum.warning
+    assert verdict({"error": 1}) == StatusEnum.warning
+    assert verdict({"error": 1}, "healthy") == StatusEnum.healthy
+    assert verdict({"pass": 9, "skip": 2}) == StatusEnum.healthy
+
+
+def test_checker_registered_with_runbook_steps_and_cell_value():
+    from app.services.check_matrix_runbook import _deep_check_commands as build_runbook_commands
+    from app.services.registered_checks import REGISTRY
+    from app.services.registered_checks.registry import extract_cell_value, get_step_plan
+
+    cls, spec = REGISTRY["node_inspector"]
+    assert spec.category == "os" and spec.default_params["mode"] == "regular"
+    assert all(f.help for f in spec.param_fields + spec.threshold_fields)
+    assert get_step_plan("node_inspector")
+    assert extract_cell_value("node_inspector", {"problem_count": 3}) == 3.0
+    cmds = build_runbook_commands("node_inspector", {"node_glob": "wk-*"})
+    assert any("wk-*" in c["description"] for c in cmds) and not any("ssh" in c["kind"] for c in cmds)
+
+
+def test_checker_runs_engine_without_ssh_and_records_matrix_run(db, cluster, fake_sources):
+    from app.models import StatusEnum
+    from app.models.node_inspector import NodeInspectRun
+    from app.services.registered_checks.base import DeepCheckContext
+    from app.services.registered_checks.node_inspector_checker import NodeInspectorChecker
+
+    out = NodeInspectorChecker().run(DeepCheckContext(cluster=cluster, params={"mode": "regular"},
+                                                      thresholds={"error_status": "warning"}))
+    assert out.status in (StatusEnum.warning, StatusEnum.critical)  # wk-02 런타임 버전이 다르다
+    d = out.details
+    assert d["problem_count"] >= 1 and d["view"] == "node-inspector"
+    assert any(p["check_id"] == "ver.runtime" for p in d["problems"])
+    db.expire_all()
+    run = db.get(NodeInspectRun, uuid.UUID(d["run_id"]))
+    assert run.source == "matrix" and run.status == "done" and run.requested_by == "점검 매트릭스"
+    # SSH 검사는 접속 정보가 없으므로 해당 없음
+    ssh_rows = [f for f in run.findings if "ssh" in (next((c for c in run.checks_snapshot if c["check_id"] == f["check_id"]),
+                                                           {}).get("sources") or [])]
+    assert ssh_rows and all(f["status"] == "skip" for f in ssh_rows)
+
+    # 대상 노드가 없으면 실패 실행 → critical + 사유
+    fake_sources["facts"] = {}
+    bad = NodeInspectorChecker().run(DeepCheckContext(cluster=cluster, params={}))
+    assert bad.status == StatusEnum.critical and "실패" in bad.message
+
+
+def test_ops_catalog_row_follows_latest_inspector_run(db, cluster, client_for, fake_sources):
+    from app.models import DeepCheckDefinition
+    from app.services.ops_check_service import OpsCheckService
+
+    d = DeepCheckDefinition(name="노드 인스펙터 (테스트)", check_type="node_inspector", cluster_id=cluster.id,
+                            enabled=True, thresholds={}, params={})
+    db.add(d)
+    db.commit()
+    try:
+        row = next(c for c in OpsCheckService(db).build_catalog(cluster.id) if c["item_ref_id"] == str(d.id))
+        assert row["view"] == "node-inspector" and row["last_status"] is None
+        # 인스펙터 탭에서 직접 실행한 결과가 카탈로그·클러스터 상태에 반영된다
+        r = client_for("operator").post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={})
+        assert r.status_code == 200
+        row = next(c for c in OpsCheckService(db).build_catalog(cluster.id) if c["item_ref_id"] == str(d.id))
+        assert row["last_status"] in ("warning", "critical") and row["last_run_at"]
+        summary = OpsCheckService(db).summarize(cluster.id)
+        assert summary["status"] in ("warning", "critical")
+        assert any(p["item_ref_id"] == str(d.id) for p in summary["problems"])
+    finally:
+        db.rollback()
+        db.query(DeepCheckDefinition).filter(DeepCheckDefinition.id == d.id).delete(synchronize_session=False)
+        db.commit()

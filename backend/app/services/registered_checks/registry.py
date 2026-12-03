@@ -23,6 +23,7 @@ from app.services.registered_checks.isilon_nfs_checker import IsilonNfsChecker
 from app.services.registered_checks.kernel_param_drift_checker import KernelParamDriftChecker
 from app.services.registered_checks.minio_health_checker import MinioHealthChecker
 from app.services.registered_checks.node_health_checker import NodeHealthChecker
+from app.services.registered_checks.node_inspector_checker import NodeInspectorChecker
 from app.services.registered_checks.node_pressure_checker import NodePressureChecker
 from app.services.registered_checks.oom_events_checker import OomEventsChecker
 from app.services.registered_checks.pod_to_pod_checker import PodToPodChecker
@@ -373,6 +374,36 @@ REGISTRY: dict[str, tuple[type[DeepCheckerBase], DeepCheckTypeSpec]] = {
             default_enabled=False,
         ),
     ),
+    "node_inspector": (
+        NodeInspectorChecker,
+        DeepCheckTypeSpec(
+            check_type="node_inspector",
+            display_name="노드 인스펙터",
+            exec_tech="k8s_api",
+            description=(
+                "노드 인스펙터(K8S 허브 ▸ 점검 ▸ 노드 인스펙터)와 같은 엔진으로 노드 OS 기준 준수·노드 간 일관성"
+                "(버전·커널·OS·sysctl)을 판정한다. SSH 접속 정보를 저장하지 않으므로 K8S API·노드 에이전트 사실만 "
+                "읽고 SSH 검사는 해당 없음. 실행마다 노드 인스펙터 이력에 남는다(조회 전용)."
+            ),
+            threshold_fields=[
+                DeepCheckFieldSpec("error_status", "string", "수집 실패만 있을 때 상태 (healthy|warning|critical)",
+                                   "warning", help="실패·경고 없이 사실을 못 읽은 검사만 있을 때의 판정. 실패 → 위험, 경고 → 경고는 고정"),
+            ],
+            param_fields=[
+                DeepCheckFieldSpec("mode", "string", "모드 (regular|preupgrade)", "regular",
+                                   help="regular = 정기 점검 검사, preupgrade = 업그레이드 전 검사(검사 정의의 모드)"),
+                DeepCheckFieldSpec("groups", "list", "검사 그룹 (빈값=전부)", [],
+                                   help="version·os·net·time·name·disk·pkg 중 고름 — 검사 관리 화면의 그룹"),
+                DeepCheckFieldSpec("node_glob", "string", "대상 노드 glob (빈값=전부)", "",
+                                   help="쉼표로 여러 개, 예: wk-*,gpu-*"),
+                DeepCheckFieldSpec("include_maintenance", "boolean", "유지보수 중 노드 포함", False,
+                                   help="끄면 유지보수 창에 걸린 노드는 대상에서 뺀다"),
+            ],
+            default_thresholds={"error_status": "warning"},
+            default_params={"mode": "regular", "groups": [], "node_glob": "", "include_maintenance": False},
+            category="os",
+        ),
+    ),
     "minio_health": (
         MinioHealthChecker,
         DeepCheckTypeSpec(
@@ -671,6 +702,7 @@ STEP_PLANS: dict[str, list[tuple[str, str]]] = {
     "cni_flow": [("locate", "CNI 파드 탐색"), ("probe", "flow/연결 점검"), ("verdict", "판정")],
     "external_to_pod": [("resolve", "외부→파드 경로 해석"), ("probe", "도달성 프로브"), ("verdict", "판정")],
     "kernel_param_drift": [("collect", "노드 sysctl 수집"), ("compare", "기준값 대비 드리프트"), ("verdict", "판정")],
+    "node_inspector": [("inspect", "노드 인스펙터 실행 (K8S API·에이전트 사실)")],
     "minio_health": [("connect", "MinIO 연결"), ("probe", "health/버킷 점검"), ("verdict", "판정")],
     "isilon_nfs": [
         ("ssh_connect", "Isilon 서버 조회 · SSH 수집(캐시)"),
@@ -743,6 +775,7 @@ CELL_VALUE_SPECS: dict[str, tuple[str, Any]] = {
     "external_to_pod": ("%", lambda d: _num(d.get("failure_pct"))),
     "pod_to_pod": ("%", lambda d: _num(d.get("failure_pct"))),
     "kernel_param_drift": ("건", lambda d: _num(d.get("recent_changes"))),
+    "node_inspector": ("건", lambda d: _num(d.get("problem_count"))),
     "minio_health": ("%", lambda d: _num(d.get("failure_pct"))),
     "isilon_nfs": ("%", lambda d: _num(d.get("quota_max_pct"))),
     "node_health": ("대", lambda d: _num(d.get("unhealthy_count"))),

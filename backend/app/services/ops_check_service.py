@@ -191,9 +191,18 @@ class OpsCheckService:
                 key = str(r.definition_id) if r.definition_id else f"type:{r.check_type}"
                 latest_by_def.setdefault(key, r)
 
+            inspector_last = self._latest_inspector_run(cluster_id) if any(
+                d.check_type == "node_inspector" for d in defs) else None
             out: list[dict[str, Any]] = []
             for d in defs:
                 last = latest_by_def.get(str(d.id)) or latest_by_def.get(f"type:{d.check_type}")
+                last_status = _status_value(last.status) if last else None
+                last_at = last.checked_at if last else None
+                if d.check_type == "node_inspector" and inspector_last is not None:
+                    # 인스펙터 탭에서 직접 돌린 실행도 반영 — 더 최근 것이 이긴다(D11).
+                    st, at = inspector_last
+                    if last_at is None or (at is not None and at > last_at):
+                        last_status, last_at = st, at
                 out.append({
                     "source": "deep_check",
                     "item_ref_id": str(d.id),
@@ -203,14 +212,31 @@ class OpsCheckService:
                     "exec_tech": _deep_check_exec_tech(d.check_type),
                     "requires_credentials": False,
                     "enabled": bool(d.enabled),
-                    "last_status": _status_value(last.status) if last else None,
-                    "last_run_at": last.checked_at.isoformat() if last and last.checked_at else None,
+                    "last_status": last_status,
+                    "last_run_at": last_at.isoformat() if last_at else None,
+                    "view": "node-inspector" if d.check_type == "node_inspector" else None,
                 })
             return out
         except Exception as e:  # noqa: BLE001
             self.db.rollback()
             logger.warning("ops-check catalog: deep_check 소스 실패: %s", e)
             return []
+
+    def _latest_inspector_run(self, cluster_id: str | UUID) -> Optional[tuple[str, Optional[datetime]]]:
+        """노드 인스펙터의 가장 최근 완료 실행(정기·업그레이드 전) → (상태, 시각). 실패 처리는 호출자 try 안."""
+        from app.models import NodeInspectRun
+        from app.services.registered_checks.node_inspector_checker import verdict
+
+        run = (
+            self.db.query(NodeInspectRun)
+            .filter(NodeInspectRun.cluster_id == cluster_id, NodeInspectRun.status == "done",
+                    NodeInspectRun.mode.in_(("regular", "preupgrade")))
+            .order_by(desc(NodeInspectRun.started_at))
+            .first()
+        )
+        if run is None:
+            return None
+        return verdict(run.summary or {}).value, run.finished_at or run.started_at
 
     def _catalog_addons(self, cluster_id: str | UUID) -> list[dict[str, Any]]:
         try:

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Play, Search, RefreshCw, Loader2, Circle, AlertTriangle, ListChecks,
 } from 'lucide-react';
@@ -308,6 +308,13 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                         className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-40">
                         <Play className="w-3 h-3" /> 실행
                       </button>
+                      {c.view && clusterId && (
+                        <Link to={`/k8s/${clusterId}/${c.view}`}
+                          title="실행 로그·노드별 근거·이력은 이 화면에서 봅니다"
+                          className="ml-1 inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary">
+                          결과 보기
+                        </Link>
+                      )}
                       {live && (live.status === 'done' || live.status === 'error') && (
                         <button
                           onClick={() => setDetail(live)}
