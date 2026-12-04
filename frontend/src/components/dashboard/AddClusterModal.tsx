@@ -229,7 +229,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
             {STEPS.map((label, idx) => (
               <div key={label} className="flex items-center flex-1 last:flex-none">
                 <div className="flex items-center gap-2">
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold transition-colors ${
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
                     idx < step ? 'bg-primary text-primary-foreground'
                     : idx === step ? 'bg-primary/20 border-2 border-primary text-primary'
                     : 'bg-secondary text-muted-foreground'

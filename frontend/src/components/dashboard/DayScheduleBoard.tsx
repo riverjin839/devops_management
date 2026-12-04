@@ -708,7 +708,7 @@ function SessionBox({
         </div>
         {!compact && (
           <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground min-w-0">
-            <span className={cn('w-3.5 h-3.5 rounded-full flex items-center justify-center text-[7px] font-bold flex-shrink-0', assigneeColor(primary))}>
+            <span className={cn('w-3.5 h-3.5 rounded-full flex items-center justify-center text-[7px] font-semibold flex-shrink-0', assigneeColor(primary))}>
               {primary.slice(0, 2).toUpperCase()}
             </span>
             <span className="tabular-nums">{fmtMin(session.startMin)}–{fmtMin(session.endMin)}</span>

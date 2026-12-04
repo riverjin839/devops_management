@@ -126,7 +126,7 @@ export function Canvas({ topo, layout, selection, expanded, canOperate, linkFrom
               <title>{d.hostname} · {ROLE_LABEL[d.role]}{d.uRange ? ` · ${d.uRange}` : ' · U 미정'}{STATUS_LABEL[d.status] ? ` · ${STATUS_LABEL[d.status]}` : ''}</title>
               <rect width={p.w - 12} height={ROW_H - 3} rx={3} className={ROLE_FILL[d.role]} strokeWidth={dsel ? 2.5 : 1}
                 strokeDasharray={d.status === 'planned' ? '3 2' : undefined} />
-              <text x={5} y={13} className="fill-foreground text-xs font-bold">{ROLE_ABBR[d.role]}</text>
+              <text x={5} y={13} className="fill-foreground text-xs font-semibold">{ROLE_ABBR[d.role]}</text>
               <text x={28} y={13} className="fill-foreground text-xs">{cut(d.hostname, 18)}</text>
               <text x={p.w - 18} y={13} textAnchor="end" className="fill-muted-foreground text-xs">{d.positionU !== null ? `U${d.positionU}` : '—'}</text>
             </g>
@@ -163,12 +163,12 @@ export function Canvas({ topo, layout, selection, expanded, canOperate, linkFrom
             <rect x={-4} y={-4} width={p.w + 8} height={p.h + 8} rx={10} className="fill-none stroke-primary" strokeWidth={1.5} strokeDasharray="4 3" />
           )}
           {chip ? (
-            <text x={p.w / 2} y={p.h / 2 + 4} textAnchor="middle" className="fill-foreground text-xs font-bold">
+            <text x={p.w / 2} y={p.h / 2 + 4} textAnchor="middle" className="fill-foreground text-xs font-semibold">
               {leafTag(n.hostname, siblings.findIndex((f) => f.id === n.id))}
             </text>
           ) : (
             <>
-              <text x={8} y={17} className="fill-foreground text-xs font-bold">{ROLE_ABBR[n.role]}</text>
+              <text x={8} y={17} className="fill-foreground text-xs font-semibold">{ROLE_ABBR[n.role]}</text>
               <text x={28} y={17} className="fill-foreground text-xs font-semibold">{cut(n.hostname, 14)}</text>
               <text x={8} y={33} className="fill-muted-foreground text-xs">{off || ROLE_LABEL[n.role]}</text>
             </>

@@ -308,7 +308,7 @@ export function LlmSettingsTab() {
         <div className="divide-y divide-border">
           {draft.profiles.map((p) => (
             <div key={p.name} className="px-4 py-3 flex items-center gap-3">
-              <Bot className="w-4 h-4 text-primary shrink-0" />
+              <Bot className="w-4 h-4 text-muted-foreground shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium">{p.name}</span>

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Settings, X, Loader2, Check, List, CalendarDays, Kanban, ListTree } from 'lucide-react';
+import { X, Loader2, Check, List, CalendarDays, Kanban, ListTree } from 'lucide-react';
 import { useModalA11y, useToast } from '@/components/common';
 import { useWorkItemBoardSettings, useUpdateWorkItemBoardSettings } from '@/hooks/useUiSettings';
 import { formatApiError } from '@/lib/utils';
 import type { WorkItemBoardBadgeKey, WorkItemBoardSettings, WorkItemBoardViewKey } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 interface WorkItemBoardSettingsModalProps {
   open: boolean;
@@ -88,12 +89,11 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Settings className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="work-item-board-settings-title" className="text-base font-semibold leading-tight">Settings</h2>
-            <p className="text-xs text-muted-foreground">업무 관리 게시판 공통 설정 (전 사용자 적용)</p>
+            <div className="flex items-center gap-1">
+              <h2 id="work-item-board-settings-title" className="text-base font-semibold leading-tight">업무 게시판 설정</h2>
+              <InfoHint label="업무 게시판 설정" text="업무 관리 게시판 공통 설정 — 전 사용자에게 적용된다." />
+            </div>
           </div>
           <button type="button" onClick={onClose} disabled={busy}
             className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50" aria-label="닫기">

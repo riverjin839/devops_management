@@ -115,19 +115,11 @@ function StatusIcon({ status, type }: { status: string; type: 'task' | 'issue' }
 
 function ItemCard({ item, onClick }: { item: DayItem; onClick: () => void }) {
   const isIssue = item.type === 'issue';
-  const base = isIssue
-    ? (item.resolved
-        ? 'border-l-border'
-        : 'border-l-chart-7')
-    : item.isSubTask
-      ? 'border-l-chart-4 opacity-90'
-      : 'border-l-chart-1';
-
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`w-full border-l-[3px] ${base} rounded-r-md px-2 py-1 cursor-pointer hover:bg-secondary/40 transition-colors text-left ${item.isSubTask ? 'ml-2' : ''}`}
+      className={`w-full rounded-md px-2 py-1 cursor-pointer hover:bg-secondary/40 transition-colors text-left ${item.isSubTask ? 'ml-2 opacity-90' : ''}`}
     >
       <div className="flex items-center gap-1 min-w-0">
         <StatusIcon status={isIssue ? (item.resolved ? 'resolved' : 'open') : item.status} type={item.type} />

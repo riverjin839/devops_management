@@ -1,6 +1,6 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Sparkles, RefreshCw, AlertCircle } from 'lucide-react';
+import { ScrollText, RefreshCw, AlertCircle } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { RunLogPanel } from '@/components/common';
 import { useRegenerateReview } from '@/hooks/useDeepCheck';
@@ -83,7 +83,7 @@ export function AiSummaryCard({ review }: Props) {
   return (
     <MacCard
       title="AI 자동 리뷰"
-      icon={Sparkles}
+      icon={ScrollText}
       description={
         review.aiGeneratedAt
           ? `생성 ${parseUTC(review.aiGeneratedAt).toLocaleString('ko-KR')}`

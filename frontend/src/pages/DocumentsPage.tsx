@@ -3,7 +3,7 @@ import { StatTile, StatTileRow } from '@/components/common/StatTile';
 import { useNavigate } from 'react-router-dom';
 import {
   DownloadCloud, FilePlus2, Loader2, Pencil, RefreshCw, Search, Settings2,
-  Sparkles, UploadCloud,
+  ScanSearch, UploadCloud,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState, ErrorState, LoadingState, PageShell, RunLogPanel, useToast } from '@/components/common';
@@ -206,7 +206,7 @@ export function DocumentsPage() {
               : 'bg-card border-border text-muted-foreground hover:text-foreground'
           }`}
         >
-          <Sparkles className="w-4 h-4" /> AI 검색
+          <ScanSearch className="w-4 h-4" /> AI 검색
         </button>
         <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="분류 필터"
           className="px-3 py-2 bg-card border border-border rounded-xl text-sm">
@@ -291,7 +291,7 @@ export function DocumentsPage() {
                     </td>
                     <td className="px-3 py-2.5">
                       <div
-                        className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        className="flex items-center justify-end gap-1 opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button

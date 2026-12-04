@@ -75,7 +75,7 @@ export function ProjectHeader({ project, onDeleted }: Props) {
             <span className={`w-3 h-3 rounded-full flex-shrink-0 ${dot}`} aria-hidden />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-foreground leading-tight">{project.name}</h3>
+                <h3 className="text-base font-semibold text-foreground leading-tight">{project.name}</h3>
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${badge}`}>
                   {project.status === 'active' ? '진행중' : project.status === 'completed' ? '완료' : '중단'}
                 </span>

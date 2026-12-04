@@ -120,7 +120,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
             </span>
           )}
         </div>
-        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-0.5 opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity">
           <button
             onClick={(e) => { stop(e); onTogglePin(); }}
             disabled={!canOperate}
@@ -154,7 +154,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
       {/* 질문 */}
       <div className="px-4 pt-2 pb-2">
         <div className="flex items-start gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-primary text-primary-foreground text-xs font-bold flex-shrink-0 mt-0.5">
+          <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-primary text-primary-foreground text-xs font-semibold flex-shrink-0 mt-0.5">
             Q
           </span>
           <h3 className="text-sm font-semibold leading-snug line-clamp-2 text-foreground">
@@ -186,7 +186,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
       <div className="px-4 pb-3 flex-1 min-h-0">
         <div className="flex items-start gap-1.5">
           <span
-            className={`inline-flex items-center justify-center w-5 h-5 rounded-md text-xs font-bold flex-shrink-0 mt-0.5 ${
+            className={`inline-flex items-center justify-center w-5 h-5 rounded-md text-xs font-semibold flex-shrink-0 mt-0.5 ${
               activeTab === 'answer'
                 ? 'bg-secondary text-foreground'
                 : 'bg-secondary text-muted-foreground'

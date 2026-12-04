@@ -8,6 +8,7 @@ import { useWorkGuides } from '@/hooks/useWorkGuide';
 import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import type { ConfluenceDocImportResult, ConfluenceDocSearchItem } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const inputCls =
   'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
@@ -260,14 +261,11 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <DownloadCloud className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="confluence-import-title" className="text-base font-semibold leading-tight">Confluence 문서 가져오기</h2>
-            <p className="text-xs text-muted-foreground">
-              페이지를 검색해 미리보기로 확인한 뒤 선택한 문서만 가져옵니다. 가져온 문서는 AI 검색 대상에 자동 포함됩니다.
-            </p>
+            <div className="flex items-center gap-1">
+              <h2 id="confluence-import-title" className="text-base font-semibold leading-tight">Confluence 문서 가져오기</h2>
+              <InfoHint label="Confluence 문서 가져오기" text="페이지를 검색해 미리보기로 확인한 뒤 선택한 문서만 가져온다. 가져온 문서는 AI 검색 대상에 자동 포함된다." />
+            </div>
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"

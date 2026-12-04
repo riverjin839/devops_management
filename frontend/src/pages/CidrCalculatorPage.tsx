@@ -336,7 +336,7 @@ function OverlapPair({ leftLabel, leftCidr, rightLabel, rightCidr, hue = 'amber'
             <div className="font-medium truncate" title={leftLabel}>{leftLabel}</div>
             <div className="font-mono tabular-nums text-xs text-muted-foreground truncate">{leftCidr}</div>
           </div>
-          <span className={`text-xs font-bold ${tone.text}`}>↔</span>
+          <span className={`text-xs font-semibold ${tone.text}`}>↔</span>
           <div className="min-w-0">
             <div className="font-medium truncate" title={rightLabel}>{rightLabel}</div>
             <div className="font-mono tabular-nums text-xs text-muted-foreground truncate">{rightCidr}</div>

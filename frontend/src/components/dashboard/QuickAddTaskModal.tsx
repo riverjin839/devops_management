@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  CalendarDays, X, Loader2, AlertTriangle, Server, Users, ExternalLink,
+  X, Loader2, AlertTriangle, Server, Users, ExternalLink,
   CheckCircle2,
 } from 'lucide-react';
 import { useCreateWorkItem, useUpdateWorkItem } from '@/hooks/useWorkItems';
@@ -261,9 +261,6 @@ export function QuickAddTaskModal({
       >
         {/* Header */}
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <CalendarDays className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
             <h2 id={f('heading')} className="text-base font-semibold leading-tight">
               {isEdit ? '업무 수정' : parentItem ? '하위 업무 추가' : '업무 추가'}

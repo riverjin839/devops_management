@@ -202,7 +202,7 @@ export function WorkItemCalendar({ items, onItemClick }: WorkItemCalendarProps) 
                     <div
                       className={`text-sm font-medium w-6 h-6 flex items-center justify-center rounded-full ${
                         isToday(day)
-                          ? 'bg-primary text-primary-foreground font-bold'
+                          ? 'bg-primary text-primary-foreground font-semibold'
                           : colIdx === 0
                           ? 'text-status-critical'
                           : colIdx === 6
@@ -250,7 +250,7 @@ export function WorkItemCalendar({ items, onItemClick }: WorkItemCalendarProps) 
                           aria-label={`${item.category} (우선순위 ${PRIORITY_LABELS[item.priority] ?? item.priority})`}
                         >
                           {/* 우선순위 문자 배지 — 중간 구간에서도 색상 없이 구분 가능하게 항상 노출 */}
-                          <span className="font-bold leading-none flex-shrink-0" aria-hidden="true">{letter}</span>
+                          <span className="font-semibold leading-none flex-shrink-0" aria-hidden="true">{letter}</span>
                           {/* 카테고리 라벨은 시작일 또는 단일일 항목에서만 */}
                           {(isStart || !isMultiDay) && (
                             <span className="truncate leading-none">{item.category}</span>

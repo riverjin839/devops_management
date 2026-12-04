@@ -147,7 +147,7 @@ const PROMQL_TEMPLATES: PromqlTemplate[] = [
 export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCardModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [icon, setIcon] = useState('📊');
+  const [icon, setIcon] = useState('');
   const [promql, setPromql] = useState('');
   const [unit, setUnit] = useState('');
   const [displayType, setDisplayType] = useState('value');
@@ -293,7 +293,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
     setTenantId(null);
     setTitle('');
     setDescription('');
-    setIcon('📊');
+    setIcon('');
     setPromql('');
     setUnit('');
     setDisplayType('value');
@@ -425,7 +425,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
               />
             </div>
             <div>
-              <label htmlFor={iconId} className="block text-sm font-medium mb-1">Icon</label>
+              <label htmlFor={iconId} className="block text-sm font-medium mb-1">아이콘</label>
               <input
                 id={iconId}
                 type="text"
@@ -437,7 +437,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
           </div>
 
           <div>
-            <label htmlFor={descId} className="block text-sm font-medium mb-1">Description</label>
+            <label htmlFor={descId} className="block text-sm font-medium mb-1">설명</label>
             <input
               id={descId}
               type="text"

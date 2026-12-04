@@ -1923,7 +1923,7 @@ function FlowList({ events }: { events: HubbleFlowEvent[] }) {
           <div key={i} className="px-3 py-1.5 hover:bg-secondary/30 text-xs font-mono">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-muted-foreground tabular-nums">{new Date(e.ts).toLocaleTimeString()}</span>
-              <span className={`font-bold ${verdictClr}`}>{verdict || '?'}</span>
+              <span className={`font-semibold ${verdictClr}`}>{verdict || '?'}</span>
               {dropReason ? (
                 <span className="text-status-critical">[{String(dropReason)}]</span>
               ) : null}

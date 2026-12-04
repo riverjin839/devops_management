@@ -112,7 +112,7 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
                       style={custom?.header}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-xs border-b ${cls.header}`}
                     >
-                      <span className="font-bold truncate">{level ? levelShortLabel(levels, level) : fullName}</span>
+                      <span className="font-semibold truncate">{level ? levelShortLabel(levels, level) : fullName}</span>
                       <span className="tabular-nums">{items.length}</span>
                     </p>
                   )}

@@ -13,6 +13,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { JiraConnectCard } from '@/components/settings/JiraConnectCard';
 import { formatApiError } from '@/lib/utils';
 import type { ConfluenceChildPage, JiraIssueLookupItem, ProvisionResult, WorkItem } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const ISSUE_TYPES = ['Epic', 'Task', 'Sub-task'] as const;
 type IssueTypeOption = (typeof ISSUE_TYPES)[number];
@@ -389,15 +390,15 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="jira-provision-title"
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Rocket className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="jira-provision-title" className="text-base font-semibold leading-tight">
-              Jira · Confluence 자동 생성
-            </h2>
+            <div className="flex items-center gap-1">
+              <h2 id="jira-provision-title" className="text-base font-semibold leading-tight">
+                Jira · Confluence 자동 생성
+              </h2>
+              <InfoHint label="자동 생성" text="기본값은 설정·업무 내용에서 채워졌고, 모두 수정할 수 있다." />
+            </div>
             <p className="text-xs text-muted-foreground truncate">
-              {item.title || item.content} — 기본값은 설정·업무 내용에서 채워졌고, 모두 수정할 수 있습니다.
+              {item.title || item.content}
             </p>
           </div>
           <button type="button" onClick={onClose} disabled={busy}

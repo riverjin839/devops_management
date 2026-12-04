@@ -141,7 +141,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
         {/* 질문 제목 */}
         <div>
           <label htmlFor={f('title')} className={labelCls}>
-            <span className="text-primary font-bold mr-1">Q.</span>질문 / 제목 *
+            <span className="text-primary font-semibold mr-1">Q.</span>질문 / 제목 *
           </label>
           <input
             id={f('title')}
@@ -187,7 +187,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
         {/* 답변 */}
         <div>
           <label htmlFor={f('front')} className={labelCls}>
-            <span className="text-foreground font-bold mr-1">A.</span>답변 / 핵심 요약
+            <span className="text-foreground font-semibold mr-1">A.</span>답변 / 핵심 요약
           </label>
           <div id={f('front')}>
             <RichTextEditor

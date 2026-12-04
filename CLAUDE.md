@@ -323,7 +323,8 @@ offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_s
   KPI 타일 행 금지 · 정상 상태는 중립색(상태색은 비정상에만) · 카드는 1단
   `rounded-md`(단일 요소 래핑·카드 안 카드·수제 헤더 금지 — 헤더는 MacCard `actions` 등 슬롯) · 본문 컨테이너는 `PageShell`
   밀도 3종(콘솔/허브/문서, 그 외 `max-w-[NNNNpx]` 금지) · 글꼴은 시스템 스택(웹폰트 CDN 금지) ·
-  빈 상태는 `common/EmptyState` 만 · 카테고리 색은 `--chart-*` 만 · 이모지·⚠✓✗ 문자 아이콘 금지 · 용어는 한국어 표준어(K8S·Pod·체크·Settings ✗) ·
+  빈 상태는 `common/EmptyState` 만 · 카테고리 색은 `--chart-*` 만 · 이모지·⚠✓✗ 문자 아이콘 금지 ·
+  모달 머리 아이콘 타일·측면 강조선(`border-l-4`)·`font-bold`·`text-3xl`+·focus 없는 hover 전용 버튼 금지(`.eslintrc.cjs` `SLOP_RE`) · 용어는 한국어 표준어(K8S·Pod·체크·Settings ✗) ·
   **설명은 hover**(§12.12.1 — 화면엔 값·상태·결과·오류만, "무엇/어떻게" 설명 문장은 `common/InfoHint`(ⓘ)·`Tooltip` 뒤로, 목록 행은 식별자만 보이고 설명은 hover).
 
 ---

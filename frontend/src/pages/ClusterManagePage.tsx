@@ -1157,8 +1157,8 @@ export function ClusterManagePage() {
               {groupedClusters.map((group) => (
                 <div key={group.key}>
                   {group.label && (
-                    <div className="flex items-baseline gap-2 mb-2 px-1 border-l-2 border-primary pl-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                    <div className="flex items-baseline gap-2 mb-2 px-1">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
                         <GroupIcon className="w-3 h-3" aria-hidden />
                         {groupLabelPrefix} {group.label}
                       </span>

@@ -13,6 +13,7 @@ import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { formatApiError } from '@/lib/utils';
 import type { JiraImportResult, JiraExcelImportResult, JiraVerifyLinksResult } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
 
 /** 로그 항목 줄 상한 — 수백 건이면 앞 200건 + "외 N건" 줄(D-136). */
 const LOG_ITEM_CAP = 200;
@@ -332,14 +333,11 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="jira-import-modal-title"
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <DownloadCloud className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="jira-import-modal-title" className="text-base font-semibold leading-tight">Jira 가져오기</h2>
-            <p className="text-xs text-muted-foreground">
-              내 Jira 인증 권한으로 이슈를 가져오거나, Jira 에서 내보낸 Excel·표를 그대로 등록합니다.
-            </p>
+            <div className="flex items-center gap-1">
+              <h2 id="jira-import-modal-title" className="text-base font-semibold leading-tight">Jira 가져오기</h2>
+              <InfoHint label="Jira 가져오기" text="내 Jira 인증 권한으로 이슈를 가져오거나, Jira 에서 내보낸 Excel·표를 그대로 등록한다." />
+            </div>
           </div>
           <button type="button" onClick={onClose} disabled={busy} title="닫기"
             className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50" aria-label="닫기">

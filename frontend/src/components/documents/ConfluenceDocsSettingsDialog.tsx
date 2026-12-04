@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Settings2, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useModalA11y, useToast } from '@/components/common';
 import { useConfluenceDocsSettings, useUpdateConfluenceDocsSettings } from '@/hooks/useConfluenceDocs';
 import { formatApiError } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 
 const inputCls =
   'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
@@ -59,12 +60,11 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Settings2 className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="confluence-docs-settings-title" className="text-base font-semibold leading-tight">문서 동기화 설정</h2>
-            <p className="text-xs text-muted-foreground">가져오기/게시 기본값 — 관리자만 수정할 수 있습니다.</p>
+            <div className="flex items-center gap-1">
+              <h2 id="confluence-docs-settings-title" className="text-base font-semibold leading-tight">문서 동기화 설정</h2>
+              <InfoHint label="문서 동기화 설정" text="가져오기·게시 기본값. 관리자만 수정할 수 있다." />
+            </div>
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"

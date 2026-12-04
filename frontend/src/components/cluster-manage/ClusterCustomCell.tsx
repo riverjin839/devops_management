@@ -102,7 +102,7 @@ export function ClusterCustomCell({ cluster, field, canEdit = true }: Props) {
       return (
         <span
           className={`font-mono text-sm px-1 ${
-            current === true ? 'text-foreground font-bold'
+            current === true ? 'text-foreground font-semibold'
             : current === false ? 'text-muted-foreground'
             : 'text-faint'
           }`}
@@ -124,7 +124,7 @@ export function ClusterCustomCell({ cluster, field, canEdit = true }: Props) {
           commit(next);
         }}
         className={`font-mono text-sm px-1 rounded-xl hover:bg-primary/10 disabled:opacity-40 ${
-          current === true ? 'text-foreground font-bold'
+          current === true ? 'text-foreground font-semibold'
           : current === false ? 'text-muted-foreground'
           : 'text-faint'
         }`}

@@ -112,9 +112,6 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
       <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
         <DialogContent className="max-w-md">
           <DialogHeader className="flex-row items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-jira/10 flex items-center justify-center flex-shrink-0">
-              <Link2 className="w-5 h-5 text-brand-jira" />
-            </div>
             <div className="min-w-0 flex-1">
               <DialogTitle>Jira 연결 관리</DialogTitle>
               <DialogDescription className="truncate">

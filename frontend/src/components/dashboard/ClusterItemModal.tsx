@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { X, Hand, Clock3, Sparkles } from 'lucide-react';
+import { X, Hand, Clock3, Cpu } from 'lucide-react';
 import { ClusterItem, ClusterItemCardSize, ClusterItemSource } from '@/types';
 import { useCreateClusterItem, useUpdateClusterItem, useClusterItemTypes } from '@/hooks/useClusterItems';
 import { useToast } from '@/components/common';
@@ -16,7 +16,7 @@ interface ClusterItemModalProps {
 const SOURCE_OPTIONS: { value: ClusterItemSource; label: string; icon: typeof Hand; hint: string }[] = [
   { value: 'manual', label: '수동', icon: Hand, hint: '수작업으로 직접 실행' },
   { value: 'auto', label: '자동(배치)', icon: Clock3, hint: '스케줄에 맞춰 자동 수집' },
-  { value: 'ai', label: 'AI', icon: Sparkles, hint: 'Ollama LLM 으로 수집 (폐쇄망)' },
+  { value: 'ai', label: 'AI', icon: Cpu, hint: 'Ollama LLM 으로 수집 (폐쇄망)' },
 ];
 
 const SIZE_OPTIONS: { value: ClusterItemCardSize; label: string }[] = [
@@ -28,7 +28,7 @@ const SIZE_OPTIONS: { value: ClusterItemCardSize; label: string }[] = [
 export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: ClusterItemModalProps) {
   const [itemType, setItemType] = useState('node_count');
   const [title, setTitle] = useState('');
-  const [icon, setIcon] = useState('🖥️');
+  const [icon, setIcon] = useState('');
   const [description, setDescription] = useState('');
   const [unit, setUnit] = useState('');
   const [sourceMode, setSourceMode] = useState<ClusterItemSource>('auto');
@@ -58,7 +58,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
     if (editingItem) {
       setItemType(editingItem.itemType);
       setTitle(editingItem.title);
-      setIcon(editingItem.icon || '🖥️');
+      setIcon(editingItem.icon || '');
       setDescription(editingItem.description || '');
       setUnit(editingItem.unit || '');
       setSourceMode(editingItem.sourceMode);
@@ -69,7 +69,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
     } else {
       setItemType('node_count');
       setTitle('');
-      setIcon('🖥️');
+      setIcon('');
       setDescription('');
       setUnit('');
       setSourceMode('auto');
@@ -88,7 +88,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
     const spec = itemTypes.find((t) => t.itemType === type);
     if (!spec) return;
     setTitle((prev) => (prev.trim() ? prev : spec.label));
-    setIcon(spec.icon || '🖥️');
+    setIcon(spec.icon || '');
     setUnit(spec.unit || '');
     setSourceMode(spec.defaultSource);
     setScheduleHour(spec.defaultScheduleHour);

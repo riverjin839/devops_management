@@ -187,7 +187,7 @@ export function PlaybookCard({
 function StatBadge({ label, value, color }: { label: string; value: number; color: string }) {
   return (
     <div className="text-center">
-      <div className={`text-sm font-bold ${value > 0 ? color : 'text-muted-foreground'}`}>
+      <div className={`text-sm font-semibold ${value > 0 ? color : 'text-muted-foreground'}`}>
         {value}
       </div>
       <div className="text-xs text-muted-foreground">{label}</div>

@@ -301,7 +301,7 @@ export function WorkCalendar({ selectedClusterId }: WorkCalendarProps) {
                     <span className={`text-xs font-semibold tabular-nums leading-none ${dayNumberClr}`}>
                       {d.getDate()}
                       {isToday && (
-                        <span className="ml-1 align-super text-xs font-bold text-primary">today</span>
+                        <span className="ml-1 align-super text-xs font-semibold text-primary">today</span>
                       )}
                     </span>
                     <button
@@ -575,7 +575,7 @@ function DayChip({ color, count, label }: DayChipProps) {
     <div
       className={`flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded-md border truncate ${CHIP_COLOR[color]}`}
     >
-      {count > 1 && <span className="font-bold tabular-nums">{count}</span>}
+      {count > 1 && <span className="font-semibold tabular-nums">{count}</span>}
       <span className="truncate">{label}</span>
     </div>
   );

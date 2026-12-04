@@ -550,7 +550,7 @@ export function ServiceArchitecturePage() {
                           <span className={`w-2 h-2 rounded-full shrink-0 ${meta.color}`} title={meta.label} />
                           <span className="text-sm font-medium truncate flex-1">{m.serviceName}</span>
                           {mDrift > 0 && (
-                            <span className="text-xs font-bold text-status-warning" title="드리프트 감지">
+                            <span className="text-xs font-semibold text-status-warning" title="드리프트 감지">
                               Δ{mDrift}
                             </span>
                           )}
