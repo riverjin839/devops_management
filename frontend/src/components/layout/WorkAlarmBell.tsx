@@ -189,7 +189,7 @@ export function WorkAlarmBell() {
           <span
             aria-hidden
             className={cn(
-              'absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full text-xs font-bold leading-[14px] text-center pointer-events-none border',
+              'absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full text-xs font-semibold leading-[14px] text-center pointer-events-none border',
               overdue.length > 0
                 ? 'bg-status-critical text-primary-foreground border-status-critical'
                 : 'bg-primary text-primary-foreground border-primary',

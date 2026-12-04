@@ -49,6 +49,12 @@ const HEX_ALLOWED_FILES = [
   'src/pages/MindMapPage.tsx', // NODE_COLORS 피커(사용자 저장 색)·export 흰 배경·컬러 input 기본값
 ];
 
+/* AI 템플릿 티 2차 (D-249~D-255, DESIGN_SYSTEM §12.12-1·4·10·15) — 2026-12 재감사에서 0 으로 만든 뒤 회귀 방지로 켠다.
+   ① 아이콘 타일(w-10·w-11 정사각 + rounded-lg 이상 + 틴트 배경 /10·/15 — 아이콘 선택 버튼은 제외) ② 측면 강조선(border-l-4·border-l-[Npx], 유색 border-l-<토큰>)
+   ③ 페이지 안 큰 글자(text-3xl 이상)와 font-bold ④ 포커스로는 안 나타나는 hover 전용 버튼. */
+const SLOP_RE = String.raw`/(^|\s)w-1[01] h-1[01](\s.*)?\srounded-(lg|xl|2xl)(\s.*)?\sbg-[a-z-]+.1[05](\s|$)|(^|\s)border-l-(4|\[\dpx\])(\s|$)|(^|\s)border-l-(status|chart|primary)-|(^|\s)text-[3-9]xl(\s|$)|(^|[\s'"])font-bold(\s|$)|^(?!.*focus).*opacity-0 group-hover:opacity-100/`;
+const SLOP_MSG = 'AI 템플릿 티 금지 — 아이콘 타일(제목 옆 InfoHint 로)·측면 강조선(상태는 신호 1개)·text-3xl 이상·font-bold(→ font-semibold)·focus 없이 hover 로만 나타나는 버튼 (DESIGN_SYSTEM §12.12-1·4·10·15, D-249~D-255)';
+
 const STATUS_PALETTE_MSG = '상태색은 status 토큰을 쓴다 — text-status-healthy|warning|critical|info, bg-status-*/10, border-status-*/30 (DESIGN_SYSTEM §2.4)';
 
 const BASE_RESTRICTED = [
@@ -62,6 +68,8 @@ const FX_RESTRICTED = [
   { selector: `TemplateElement[value.raw=${FX_RE}]`, message: FX_MSG },
   { selector: `Literal[value=${EYEBROW_RE}]`, message: EYEBROW_MSG },
   { selector: `TemplateElement[value.raw=${EYEBROW_RE}]`, message: EYEBROW_MSG },
+  { selector: `Literal[value=${SLOP_RE}]`, message: SLOP_MSG },
+  { selector: `TemplateElement[value.raw=${SLOP_RE}]`, message: SLOP_MSG },
 ];
 const WIDTH_RESTRICTED = [
   { selector: `Literal[value=${WIDTH_RE}]`, message: WIDTH_MSG },

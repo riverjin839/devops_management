@@ -265,7 +265,7 @@ function SummaryCell({
   return (
     <div className="bg-secondary/50 border border-border rounded-lg px-3 py-2">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={`text-lg font-bold tabular-nums ${cls}`}>{value}</p>
+      <p className={`text-lg font-semibold tabular-nums ${cls}`}>{value}</p>
     </div>
   );
 }

@@ -323,7 +323,7 @@ export function AgentChat() {
           {/* Header */}
           <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-card">
             <div className="flex items-center gap-2">
-              <Bot className="w-5 h-5 text-primary" />
+              <Bot className="w-5 h-5 text-muted-foreground" />
               <span className="font-semibold text-sm">AI 어시스턴트</span>
               {isOnline === true && (
                 <span className="w-2 h-2 rounded-full bg-muted-foreground/40" title="온라인" />

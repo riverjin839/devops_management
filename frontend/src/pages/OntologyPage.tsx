@@ -50,18 +50,18 @@ function entityColors(): Record<OntologyEntityType, EntityColors> {
 
 /** DOM(칩·점·상세 패널) 색 — 같은 chart 번호의 Tailwind 토큰 클래스(테마를 바로 따른다, 인라인 style 금지).
  *  JIT 가 찾도록 리터럴로 적는다. 명도 변형 2종은 점 밝기(brightness)와 칩 점선 테두리로 구분한다. */
-interface EntityClasses { dot: string; chipOn: string; chipEdge: string; accent: string }
+interface EntityClasses { dot: string; chipOn: string; chipEdge: string }
 const ENTITY_CLASS: Record<OntologyEntityType, EntityClasses> = {
-  node:             { dot: 'bg-chart-1', chipOn: 'bg-chart-1/[0.13]', chipEdge: 'border-chart-1/40', accent: 'border-l-chart-1' },
-  hardware:         { dot: 'bg-chart-8', chipOn: 'bg-chart-8/[0.13]', chipEdge: 'border-chart-8/40', accent: 'border-l-chart-8' },
-  os:               { dot: 'bg-chart-2', chipOn: 'bg-chart-2/[0.13]', chipEdge: 'border-chart-2/40', accent: 'border-l-chart-2' },
-  kernel_param:     { dot: 'bg-chart-3', chipOn: 'bg-chart-3/[0.13]', chipEdge: 'border-chart-3/40', accent: 'border-l-chart-3' },
-  network:          { dot: 'bg-chart-6', chipOn: 'bg-chart-6/[0.13]', chipEdge: 'border-chart-6/40', accent: 'border-l-chart-6' },
-  k8s_component:    { dot: 'bg-chart-4', chipOn: 'bg-chart-4/[0.13]', chipEdge: 'border-chart-4/40', accent: 'border-l-chart-4' },
-  cilium_component: { dot: 'bg-chart-6 brightness-125', chipOn: 'bg-chart-6/[0.08]', chipEdge: 'border-chart-6/40 border-dashed', accent: 'border-l-chart-6' },
-  workload:         { dot: 'bg-chart-7', chipOn: 'bg-chart-7/[0.13]', chipEdge: 'border-chart-7/40', accent: 'border-l-chart-7' },
-  service:          { dot: 'bg-chart-5', chipOn: 'bg-chart-5/[0.13]', chipEdge: 'border-chart-5/40', accent: 'border-l-chart-5' },
-  config_item:      { dot: 'bg-chart-3 brightness-125', chipOn: 'bg-chart-3/[0.08]', chipEdge: 'border-chart-3/40 border-dashed', accent: 'border-l-chart-3' },
+  node:             { dot: 'bg-chart-1', chipOn: 'bg-chart-1/[0.13]', chipEdge: 'border-chart-1/40' },
+  hardware:         { dot: 'bg-chart-8', chipOn: 'bg-chart-8/[0.13]', chipEdge: 'border-chart-8/40' },
+  os:               { dot: 'bg-chart-2', chipOn: 'bg-chart-2/[0.13]', chipEdge: 'border-chart-2/40' },
+  kernel_param:     { dot: 'bg-chart-3', chipOn: 'bg-chart-3/[0.13]', chipEdge: 'border-chart-3/40' },
+  network:          { dot: 'bg-chart-6', chipOn: 'bg-chart-6/[0.13]', chipEdge: 'border-chart-6/40' },
+  k8s_component:    { dot: 'bg-chart-4', chipOn: 'bg-chart-4/[0.13]', chipEdge: 'border-chart-4/40' },
+  cilium_component: { dot: 'bg-chart-6 brightness-125', chipOn: 'bg-chart-6/[0.08]', chipEdge: 'border-chart-6/40 border-dashed' },
+  workload:         { dot: 'bg-chart-7', chipOn: 'bg-chart-7/[0.13]', chipEdge: 'border-chart-7/40' },
+  service:          { dot: 'bg-chart-5', chipOn: 'bg-chart-5/[0.13]', chipEdge: 'border-chart-5/40' },
+  config_item:      { dot: 'bg-chart-3 brightness-125', chipOn: 'bg-chart-3/[0.08]', chipEdge: 'border-chart-3/40 border-dashed' },
 };
 
 function entityClass(t: OntologyEntityType | string | undefined): EntityClasses {
@@ -194,10 +194,10 @@ function NodeDetailPanel({ node, relations, onClose, onAnalyzeImpact, analyzing,
       aria-label={`${node.name} 상세`}
       className="absolute top-4 right-4 w-72 bg-card border border-border rounded-md shadow-card overflow-hidden z-10"
     >
-      <div className={`flex items-center justify-between px-4 py-3 border-b border-border border-l-4 ${entityClass(node.entityType).accent}`}>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">{entityLabel(node.entityType)}</p>
-          <p className="text-sm font-bold text-foreground truncate">{node.name}</p>
+          <p className="text-xs font-medium text-muted-foreground inline-flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${entityClass(node.entityType).dot}`} aria-hidden />{entityLabel(node.entityType)}</p>
+          <p className="text-sm font-semibold text-foreground truncate">{node.name}</p>
         </div>
         <button type="button" onClick={onClose} title="닫기" aria-label="상세 닫기" className="p-1 hover:bg-secondary rounded-xl text-muted-foreground flex-shrink-0">
           <X className="w-4 h-4" />
@@ -289,7 +289,7 @@ function ImpactPanel({ result, onClose }: { result: ImpactView; onClose: () => v
       <div className="px-4 py-3 space-y-3 max-h-[320px] overflow-y-auto">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">영향 반경 점수</p>
-          <p className={`text-lg font-bold ${scoreColor}`}>{pct(result.blastRadiusScore)}</p>
+          <p className={`text-lg font-semibold ${scoreColor}`}>{pct(result.blastRadiusScore)}</p>
         </div>
         {result.impactedEntities.length === 0 ? (
           <p className="text-sm text-muted-foreground">영향 받는 엔티티가 없습니다.</p>

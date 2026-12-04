@@ -237,7 +237,7 @@ export function AppTopBar() {
       {/* 사용자 / 날짜 */}
       <div className="relative z-10 flex items-center gap-2 min-w-0 flex-shrink-0">
         <Sun className="w-4 h-4 text-primary flex-shrink-0" />
-        {myName && <span className="text-sm font-bold leading-none whitespace-nowrap">{t('shell.topbar.greeting', { name: myName })}</span>}
+        {myName && <span className="text-sm font-semibold leading-none whitespace-nowrap">{t('shell.topbar.greeting', { name: myName })}</span>}
         <span className="text-xs text-muted-foreground tabular-nums hidden sm:inline">{dateStr}</span>
       </div>
 

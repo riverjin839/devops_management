@@ -101,7 +101,7 @@ export function WorkItemReadView({ item, onEdit }: WorkItemReadViewProps) {
 
       {/* 업무 제목 — 옆의 연필 아이콘으로 바로 편집 진입 (별도 수정 페이지 없음) */}
       <div className="flex items-start justify-between gap-3">
-        <h1 className="text-xl font-bold tracking-tight leading-snug break-words">{displayTitle}</h1>
+        <h1 className="text-xl font-semibold leading-snug break-words">{displayTitle}</h1>
         {onEdit && (
           <button
             type="button"

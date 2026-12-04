@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2, Save, Loader2, Layers, ChevronDown, Palette, X, Sparkles } from 'lucide-react';
+import { Plus, Trash2, Save, Loader2, Layers, ChevronDown, Palette, X } from 'lucide-react';
 import type { OperationLevelItem } from '@/types';
 import {
   COLOR_OPTIONS,
@@ -39,7 +39,7 @@ function PatternColorPicker({ onPick }: { onPick: (hex: string) => void }) {
         aria-label="배색 패턴에서 선택"
         className="flex items-center justify-center w-6 h-6 rounded border border-border text-muted-foreground hover:text-foreground hover:border-primary/40"
       >
-        <Sparkles className="w-3 h-3" />
+        <Palette className="w-3 h-3" />
       </button>
       {open && (
         <div className="absolute z-20 mt-1 left-0 w-64 p-2 bg-card border border-border rounded-md shadow-lg space-y-2">
@@ -224,7 +224,7 @@ export function OperationLevelsManager() {
         즉시 반영됩니다. <strong>value</strong> 는 저장된 식별자(라벨이 비어 있으면 자동 생성),
         <strong> label</strong> 은 화면 표시 이름, <strong>약칭</strong>은 클러스터 목록 그룹 머리글(예: PROD),
         목록 순서는 클러스터 목록의 그룹 순서, <strong>이모지</strong>는 클러스터 카드 앞에
-        표시됩니다(자동 = 운영레벨 이름으로 추론). <Sparkles className="w-3 h-3 inline -mt-0.5" /> 아이콘을
+        표시됩니다(자동 = 운영레벨 이름으로 추론). <Palette className="w-3 h-3 inline -mt-0.5" /> 아이콘을
         누르면 큐레이션 배색 패턴(Burnt Sienna 등)에서 커스텀 색을 바로 고를 수 있습니다.
         <strong> 보호</strong>로 표시한 레벨의 클러스터는 k9s·노드 SSH 터미널에 접속하기 전에 대상·계정을
         한 번 더 확인하고, k9s 는 읽기 전용(<code className="font-mono">--readonly</code>)이 기본으로 켜집니다.

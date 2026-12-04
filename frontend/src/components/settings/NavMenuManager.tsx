@@ -89,7 +89,7 @@ export function NavMenuManager() {
                       className="group flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-secondary text-left text-sm">
                       <Icon className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
                       <span className="flex-1 min-w-0 truncate">{itemLabel}</span>
-                      <Pencil className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 flex-shrink-0" aria-hidden />
+                      <Pencil className="w-3 h-3 text-muted-foreground opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 flex-shrink-0" aria-hidden />
                     </button>
                   );
                 })}

@@ -158,7 +158,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
     );
 
   return (
-    <tr className={`border-b border-border last:border-b-0 hover:bg-muted/10 border-l-4 ${meta.rowAccent}`}>
+    <tr className="border-b border-border last:border-b-0 hover:bg-muted/10">
       <td className="px-3 py-3 align-top">
         <div className="flex flex-col gap-1">
           {editing === 'importance' ? (
@@ -439,8 +439,6 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
     setOpen(false);
   };
 
-  const meta = IMPORTANCE_META[importance];
-
   if (!open) {
     return (
       <tr className="border-t border-border bg-muted/10">
@@ -461,7 +459,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
   }
 
   return (
-    <tr className={`border-t border-border bg-primary/[0.04] border-l-4 ${meta.rowAccent}`}>
+    <tr className="border-t border-border bg-primary/[0.04]">
       <td className="px-3 py-3 align-top">
         <select
           value={importance}

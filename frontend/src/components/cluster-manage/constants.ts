@@ -3,11 +3,11 @@
 // (구 `OPERATION_LEVELS`/`LEVEL_BADGE` 는 운영레벨이 Settings 기반 `useOperationLevels`
 //  로 옮겨간 뒤 참조가 0건이라 제거했다.)
 
-export const STATUS_STYLE: Record<string, { dot: string; border: string; badge: string; label: string }> = {
-  healthy:  { dot: 'bg-muted-foreground/40', border: 'border-l-border',     badge: 'bg-secondary text-muted-foreground',          label: '정상'  },
-  warning:  { dot: 'bg-status-warning',  border: 'border-l-status-warning',  badge: 'bg-status-warning/10 text-status-warning',   label: '경고'  },
-  critical: { dot: 'bg-status-critical', border: 'border-l-status-critical', badge: 'bg-status-critical/10 text-status-critical', label: '위험' },
-  pending:  { dot: 'bg-status-unknown',  border: 'border-l-status-unknown',  badge: 'bg-status-unknown/10 text-status-unknown',   label: '미연결'   },
+export const STATUS_STYLE: Record<string, { dot: string; badge: string; label: string }> = {
+  healthy:  { dot: 'bg-muted-foreground/40', badge: 'bg-secondary text-muted-foreground',          label: '정상'  },
+  warning:  { dot: 'bg-status-warning',  badge: 'bg-status-warning/10 text-status-warning',   label: '경고'  },
+  critical: { dot: 'bg-status-critical', badge: 'bg-status-critical/10 text-status-critical', label: '위험' },
+  pending:  { dot: 'bg-status-unknown',  badge: 'bg-status-unknown/10 text-status-unknown',   label: '미연결'   },
 };
 
 // CIDR 겹침 그룹 구분 — 의미가 아니라 "몇 번째 겹침 묶음인지" 를 나타내는 범주색.

@@ -85,6 +85,7 @@ svg.i.s{width:14px;height:14px}
 
 <div class="band">
 <p class="mut small">PEP 프론트엔드 디자인 재감사 · 2026-12-04 · 대상 <code>frontend/src</code>, UI/UX 스킬 4종(<code>ux-ui-designer</code> 스킬·에이전트, <code>impeccable</code>, <code>frontend-page</code>) · 기준 <code>DESIGN_SYSTEM.md</code> §12.12</p>
+<p class="small" style="border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--card)"><b>적용 완료 (2026-12-04)</b> — 아래 제안 D-248~D-255 를 모두 반영했다. 재집계: 아이콘 타일 0 · 측면 강조선 0 · <code>text-3xl+</code>/<code>font-bold</code> 0 · <code>Sparkles</code> 0 · focus 없는 hover 버튼 0. 운영레벨 이모지는 사용자 선택 데이터(§12.12-9 예외)라 유지했다. 회귀 방지 <code>.eslintrc.cjs</code> <code>SLOP_RE</code>.</p>
 <h1>남은 AI 티는 7가지 패턴, 약 60곳 — 가장 급한 건 화면이 아니라 감사하는 스킬이 낡은 규칙으로 판정한다는 점</h1>
 <p>2026-10 감사(D-117~D-134) 뒤로 원자 규칙은 대부분 지켜진다. 그라데이션·hover-lift·<code>transition-all</code>·uppercase 아이브로우는 0건이고, 모달 스크림 밖 <code>backdrop-blur</code>도 없다. 남은 티는 규칙이 다루지 않는 <b>모달 머리</b>, <b>측면 강조선</b>, <b>대시보드 큰 숫자</b>, 그리고 템플릿 데이터에 박힌 이모지다. 한편 <code>ux-ui-designer</code> 에이전트는 아직 "카드 <code>rounded-2xl</code>"을 정답으로 들고 있어서, 감사를 돌리면 고친 코드를 위반으로, AI 티를 정상으로 판정한다.</p>
 <nav class="scroll" aria-label="섹션"><a href="#skills">스킬 코드 결함</a><a href="#p1">모달 아이콘 타일</a><a href="#p2">측면 강조선</a><a href="#p3">큰 숫자 카드</a><a href="#p4">이모지 템플릿</a><a href="#p5">AI 반짝이</a><a href="#p6">굵은 제목</a><a href="#p7">hover 전용 버튼</a><a href="#plan">변경 제안</a></nav>

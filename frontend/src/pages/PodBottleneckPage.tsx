@@ -18,13 +18,6 @@ import type { BottleneckRun, BottleneckStatus } from '@/types';
 import { formatApiError, parseUTC } from '@/lib/utils';
 
 // 좌측 보더만 상태색(비정상), 면 채색 없음 — 정상은 무채색 (§12.12-3, D-119).
-const STATUS_COLOR: Record<BottleneckStatus, string> = {
-  healthy:  'border-transparent',
-  warning:  'border-status-warning/60',
-  critical: 'border-status-critical/60',
-  pending:  'border-status-unknown/60',
-};
-
 const STATUS_TEXT: Record<BottleneckStatus, string> = {
   healthy: 'text-muted-foreground',
   warning: 'text-status-warning',
@@ -338,7 +331,7 @@ function RunRow({ run, clusterLabel, onClick }: { run: BottleneckRun; clusterLab
         type="button"
         onClick={onClick}
         aria-label={`${run.sourcePod}→${run.destPod} 진단 결과 상세`}
-        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-secondary/40 border-l-2 ${STATUS_COLOR[run.overallStatus]}`}
+        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-secondary/40`}
       >
         <span className={`text-sm font-semibold ${STATUS_TEXT[run.overallStatus]} w-20 flex-shrink-0 inline-flex items-center gap-1`}>
           <StatusIcon className="w-3.5 h-3.5" aria-hidden />

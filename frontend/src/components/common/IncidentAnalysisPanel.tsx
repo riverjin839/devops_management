@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/common/Toast';
 import { CitationList } from '@/components/common/CitationList';
@@ -149,15 +149,15 @@ export function IncidentAnalysisPanel({
   const isRuleBased = (analysis?.analyzedBy ?? '').startsWith('rule_based');
   const degraded = analysis ? isDegraded(analysis) : false;
   const busy = triggering || runLog.running || status === 'queued' || status === 'running';
-  const actionLabel = status ? 'AI 재분석' : 'AI 분석 실행';
+  const actionLabel = status ? '재분석' : '원인 분석 실행';
   const deniedHint = !canOperate ? (hint || '분석 실행 권한이 없습니다') : null;
 
   // D-116 — 이 패널은 알람·이벤트 목록 MacCard 의 펼침 행 안에 놓인다. 카드 안 카드가 되지 않게 비카드 면을 쓴다.
   return (
     <div className="rounded-md bg-secondary/40 p-3 space-y-2">
       <div className="flex items-center gap-2">
-        <Sparkles className="w-4 h-4 text-primary" aria-hidden />
-        <span className="text-xs font-medium">AI 분석</span>
+        <Search className="w-3.5 h-3.5 text-muted-foreground" aria-hidden />
+        <span className="text-xs font-medium">원인 분석</span>
         {meta && <span className={`px-2 py-0.5 text-xs rounded-full ${meta.cls}`}>{meta.label}</span>}
         {analysis?.analyzedBy && (
           <span
@@ -184,7 +184,7 @@ export function IncidentAnalysisPanel({
           {busy
             ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
             : <RefreshCw className="w-3.5 h-3.5" aria-hidden />}
-          {status ? '재분석' : 'AI 분석 실행'}
+          {actionLabel}
         </button>
       </div>
 

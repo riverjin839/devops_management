@@ -102,9 +102,6 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <UploadCloud className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
             <h2 id="confluence-export-title" className="text-base font-semibold leading-tight">Confluence 게시</h2>
             <p className="text-xs text-muted-foreground truncate">{guide.title}</p>

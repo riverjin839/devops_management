@@ -446,7 +446,7 @@ export function NodeSshPage() {
                     active={activeId === s.id}
                     onActivate={() => setActiveId(s.id)}
                     badge={(
-                      <span className={`text-xs font-bold px-1.5 py-px rounded shrink-0 ${activeId === s.id ? 'bg-primary text-primary-foreground' : 'bg-zinc-700 text-zinc-200'}`}>
+                      <span className={`text-xs font-semibold px-1.5 py-px rounded shrink-0 ${activeId === s.id ? 'bg-primary text-primary-foreground' : 'bg-zinc-700 text-zinc-200'}`}>
                         {slotLabel(s.slot)}
                       </span>
                     )}

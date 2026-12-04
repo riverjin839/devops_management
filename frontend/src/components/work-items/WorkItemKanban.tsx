@@ -48,7 +48,7 @@ function WipToast({ onClose }: WipToastProps) {
       <AlertTriangle className="w-4 h-4 flex-shrink-0" />
       {/* 실제로 전이를 막지 않는 소프트 경고 — "제한됩니다"는 강제처럼 읽혀 카피를 정정 */}
       <span>WIP 권장 한도 초과 — In Progress 동시 진행은 2개를 권장합니다.</span>
-      <button onClick={onClose} title="닫기" aria-label="닫기" className="ml-2 hover:opacity-80 font-bold text-base leading-none">×</button>
+      <button onClick={onClose} title="닫기" aria-label="닫기" className="ml-2 hover:opacity-80 font-semibold text-base leading-none">×</button>
     </div>
   );
 }

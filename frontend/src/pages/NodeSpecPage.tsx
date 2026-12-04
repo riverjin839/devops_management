@@ -599,7 +599,7 @@ export function NodeSpecPage() {
                     <span className={`w-1.5 h-1.5 rounded-full inline-block ${dotCls}`} aria-hidden="true" />
                   )}
                   <span>{k === 'total' ? '전체' : STATUS_LABEL[k]}</span>
-                  <span className="font-bold tabular-nums text-foreground">{stats[k] ?? 0}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{stats[k] ?? 0}</span>
                 </button>
               );
             })}
@@ -638,13 +638,13 @@ export function NodeSpecPage() {
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary border border-border tabular-nums"
                 title="전체 서버 논리 CPU(스레드) 합계">
                 <Cpu className="w-3 h-3 text-muted-foreground" />
-                <span className="font-bold text-foreground">{totals.cpu.toLocaleString()}</span>
+                <span className="font-semibold text-foreground">{totals.cpu.toLocaleString()}</span>
                 <span className="text-muted-foreground">vCPU</span>
               </span>
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary border border-border tabular-nums"
                 title="전체 서버 메모리 합계">
                 <HardDrive className="w-3 h-3 text-muted-foreground" />
-                <span className="font-bold text-foreground">{memLabel}</span>
+                <span className="font-semibold text-foreground">{memLabel}</span>
               </span>
             </div>
           </div>
@@ -829,7 +829,7 @@ export function NodeSpecPage() {
                               saveField(r.id, { isSsd: next });
                             }}
                             className={`px-1 rounded hover:bg-primary/10 disabled:opacity-40 ${
-                              r.isSsd === true ? 'text-foreground font-bold'
+                              r.isSsd === true ? 'text-foreground font-semibold'
                               : r.isSsd === false ? 'text-muted-foreground'
                               : 'text-faint'
                             }`}
@@ -856,7 +856,7 @@ export function NodeSpecPage() {
                             saveField(r.id, { isVm: next });
                           }}
                           className={`px-1 rounded text-sm font-mono hover:bg-primary/10 disabled:opacity-40 ${
-                            r.isVm === true ? 'text-foreground font-bold'
+                            r.isVm === true ? 'text-foreground font-semibold'
                             : r.isVm === false ? 'text-muted-foreground'
                             : 'text-faint'
                           }`}

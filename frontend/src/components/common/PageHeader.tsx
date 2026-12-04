@@ -31,7 +31,7 @@ interface PageHeaderProps {
 
 /**
  * 페이지 헤더 표준 (DESIGN_SYSTEM.md §12.12-1, D-117).
- * 이전엔 페이지마다 `w-10 h-10 rounded-2xl bg-primary/10` 아이콘 타일 + `text-xl font-bold` + 회색 부제,
+ * 이전엔 페이지마다 `w-10 h-10 rounded-2xl bg-primary/10` 아이콘 타일 + `text-xl font-semibold` + 회색 부제,
  * 또는 pill 모양 뒤로가기 + `text-lg font-semibold` 를 손으로 그려 h1 이 22가지 class 로 흩어져 있었다.
  * 제목 크기·굵기·아이콘 톤·뒤로가기 모양을 여기 한 곳에 고정한다.
  */
