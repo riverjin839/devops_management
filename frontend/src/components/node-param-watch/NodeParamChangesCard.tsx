@@ -30,7 +30,7 @@ export function NodeParamChangesCard({ changes, initialQuery = '' }: { changes: 
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="노드·파라미터 검색"
             aria-label="노드·파라미터 검색"
-            className={cn(fieldClass, 'pl-8 pr-2.5 py-1 text-sm')} />
+            className={cn(fieldClass, 'h-7 pl-8 pr-2.5 text-sm')} />
         </div>
       )}
       bodyPadding="p-0"

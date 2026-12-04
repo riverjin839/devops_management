@@ -111,7 +111,7 @@ export function LogThemeButton() {
               <select
                 value={profile.templateId}
                 onChange={(e) => patchProfile({ templateId: e.target.value })}
-                className={cn(fieldClass, 'w-full px-2 py-1.5')}
+                className={cn(fieldClass, 'w-full h-8 px-2')}
               >
                 {groups.map((g) => (
                   <optgroup key={g} label={g}>

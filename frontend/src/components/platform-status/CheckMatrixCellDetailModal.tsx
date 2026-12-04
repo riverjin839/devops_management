@@ -250,7 +250,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   <select
                     value={manualStatus}
                     onChange={(e) => setManualStatus(e.target.value as Status)}
-                    className={cn(fieldClass, 'w-full text-sm px-2 py-1.5')}
+                    className={cn(fieldClass, 'w-full h-8 text-sm px-2')}
                   >
                     {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                   </select>
@@ -263,7 +263,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     value={manualValue}
                     onChange={(e) => setManualValue(e.target.value)}
                     aria-invalid={manualValueInvalid || undefined}
-                    className={cn(fieldClass, 'w-full text-sm px-2 py-1.5')}
+                    className={cn(fieldClass, 'w-full h-8 text-sm px-2')}
                   />
                 </label>
                 <label className="space-y-1 sm:col-span-1">
@@ -273,7 +273,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     value={manualMessage}
                     onChange={(e) => setManualMessage(e.target.value)}
                     placeholder="예: 콘솔 확인 — 디스크 72%"
-                    className={cn(fieldClass, 'w-full text-sm px-2 py-1.5')}
+                    className={cn(fieldClass, 'w-full h-8 text-sm px-2')}
                   />
                 </label>
               </div>

@@ -126,7 +126,7 @@ export function ChangePasswordPage() {
               onChange={(e) => setCurrentPassword(e.target.value)}
               disabled={submitting}
               required
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
           <div>
@@ -140,7 +140,7 @@ export function ChangePasswordPage() {
               disabled={submitting}
               minLength={4}
               required
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
           <div>
@@ -154,7 +154,7 @@ export function ChangePasswordPage() {
               disabled={submitting}
               minLength={4}
               required
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
 

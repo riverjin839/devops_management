@@ -305,7 +305,7 @@ export function ClusterIconPicker({
                   onKeyDown={(e) => { if (e.key === 'Enter') handleEmojiSubmit(); }}
                   placeholder="이모지 1자 입력 (예: 🚀)"
                   maxLength={4}
-                  className={cn(fieldClass, 'flex-1 min-w-0 px-2 py-1.5 text-sm')}
+                  className={cn(fieldClass, 'h-8 flex-1 min-w-0 px-2 text-sm')}
                 />
                 <button
                   onClick={handleEmojiSubmit}
@@ -474,7 +474,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
           value={workName}
           onChange={(e) => setWorkName(e.target.value.slice(0, 5))}
           maxLength={5}
-          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
+          className={cn(fieldClass, 'h-8 px-2 text-sm')}
         />
       </label>
 
@@ -486,7 +486,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
           onChange={(e) => setAttribute(e.target.value.slice(0, 5))}
           maxLength={5}
           placeholder="예: Compute"
-          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
+          className={cn(fieldClass, 'h-8 px-2 text-sm')}
         />
       </label>
 
@@ -498,7 +498,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
           onChange={(e) => setRegionAbbr(e.target.value.slice(0, 5))}
           maxLength={5}
           placeholder="예: 이천 (선택)"
-          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
+          className={cn(fieldClass, 'h-8 px-2 text-sm')}
         />
       </label>
 
@@ -508,7 +508,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
         <select
           value={level}
           onChange={(e) => setLevel(e.target.value)}
-          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
+          className={cn(fieldClass, 'h-8 px-2 text-sm')}
         >
           <option value="">(미지정 — 회색)</option>
           {(levels ?? []).map((l) => (

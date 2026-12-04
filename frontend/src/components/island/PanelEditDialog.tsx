@@ -73,7 +73,7 @@ export function PanelEditDialog({ panel, fallbackLabel, onClose, onSave }: Panel
                 placeholder={fallbackLabel}
                 aria-label="패널 표시 이름"
                 autoFocus
-                className={cn(fieldClass, 'flex-1 min-w-0 px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'h-8 flex-1 min-w-0 px-3 text-sm')}
               />
             </div>
             <p className="text-xs text-muted-foreground">

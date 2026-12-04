@@ -98,7 +98,7 @@ export function BatchJobFilters({ jobs, active, onChange, search, onSearchChange
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="이름 / cron / 호스트 / 타입 검색"
-          className={cn(fieldClass, 'pl-8 pr-3 py-1.5 text-sm w-64')}
+          className={cn(fieldClass, 'h-8 pl-8 pr-3 text-sm w-64')}
         />
       </div>
     </div>

@@ -15,7 +15,8 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { postSse } from '@/lib/sse';
 import { podBottleneckStreamUrl } from '@/services/api';
 import type { BottleneckRun, BottleneckStatus } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // 좌측 보더만 상태색(비정상), 면 채색 없음 — 정상은 무채색 (§12.12-3, D-119).
 const STATUS_TEXT: Record<BottleneckStatus, string> = {
@@ -317,7 +318,7 @@ function FormField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm ${mono ? 'font-mono' : ''}`}
+        className={cn(fieldClass, 'mt-1 w-full border-border px-3 text-sm h-8', mono ? 'font-mono' : '')}
       />
     </label>
   );

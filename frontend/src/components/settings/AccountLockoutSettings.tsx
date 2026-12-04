@@ -104,7 +104,7 @@ export function AccountLockoutSettings() {
                       value={draft[key]}
                       disabled={!draft.enabled}
                       onChange={(e) => set(key, Math.max(lo, Math.min(hi, Number(e.target.value) || lo)))}
-                      className={cn(fieldClass, 'w-20 px-2 py-1.5 text-sm tabular-nums disabled:opacity-60')}
+                      className={cn(fieldClass, 'w-20 h-8 px-2 text-sm tabular-nums disabled:opacity-60')}
                     />
                     <span className="text-sm text-muted-foreground">{unit}</span>
                   </div>

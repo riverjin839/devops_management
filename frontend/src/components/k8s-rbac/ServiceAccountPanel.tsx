@@ -55,7 +55,7 @@ const TTL_OPTIONS = [
 ];
 
 const inputCls =
-  cn(fieldClass, 'px-3 py-2 text-sm');
+  cn(fieldClass, 'h-8 px-3 text-sm');
 
 const bindingLabel = (b: RbacBinding) => `${b.kind} ${b.namespace ? `${b.namespace}/` : ''}${b.name}`;
 const roleLabel = (r: RbacRole) => (r.scope === 'cluster' ? `ClusterRole ${r.name}` : `Role ${r.namespace}/${r.name}`);

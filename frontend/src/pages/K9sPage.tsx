@@ -330,7 +330,7 @@ export function K9sPage() {
   };
 
   const levelText = levelLabel(levels, cluster?.operationLevel) || '미지정';
-  const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+  const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
   const popoutNotice = popoutMsg ? (
     <div className="flex items-center gap-2 flex-wrap" role="status">

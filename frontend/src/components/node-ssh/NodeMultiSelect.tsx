@@ -105,7 +105,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
                 placeholder="노드 이름 / IP / 클러스터 검색"
                 aria-label="노드 검색"
                 autoFocus
-                className={cn(fieldClass, 'w-full pl-8 pr-3 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
               />
             </div>
             <div className="flex items-center gap-1.5 text-xs px-0.5 py-1">
@@ -225,7 +225,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
                 onChange={(e) => setManualHost(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addManual(); } }}
                 placeholder="192.168.10.11"
-                className={cn(fieldClass, 'flex-1 min-w-0 px-2 py-1 text-xs font-mono')}
+                className={cn(fieldClass, 'h-7 flex-1 min-w-0 px-2 text-xs font-mono')}
               />
               <button
                 type="button"

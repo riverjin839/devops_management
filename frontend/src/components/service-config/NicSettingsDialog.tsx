@@ -15,7 +15,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { NicWatchSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const INPUT = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm font-mono disabled:opacity-60');
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-mono disabled:opacity-60');
 const KIND_LABEL: Record<string, string> = { physical: '물리', bond: '본딩', vlan: 'VLAN', tunnel: '터널(VXLAN·Geneve)', bridge: '브리지', virtual: '기타 가상' };
 
 type Scope = 'cluster' | 'global';

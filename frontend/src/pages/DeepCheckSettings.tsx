@@ -172,7 +172,7 @@ export function DeepCheckSettingsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="이름/타입/설명 검색"
-                className={cn(fieldClass, 'w-56 pl-7 pr-2 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-56 h-8 pl-7 pr-2 text-sm')}
               />
             </div>
             <div className="flex items-center gap-1">

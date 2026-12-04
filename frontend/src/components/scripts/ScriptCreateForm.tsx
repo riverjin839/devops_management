@@ -59,7 +59,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+            className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
             placeholder="예: etcd 압축(defrag)"
           />
         </label>
@@ -68,7 +68,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
           <select
             value={kind}
             onChange={(e) => setKind(e.target.value as ScriptKind)}
-            className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+            className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
           >
             {KIND_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -79,7 +79,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+          className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
         />
       </label>
       <label className="text-xs space-y-1 block">
@@ -88,7 +88,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
           value={tags}
           onChange={(e) => setTags(e.target.value)}
           placeholder="etcd, cleanup"
-          className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+          className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
         />
       </label>
       <label className="text-xs space-y-1 block">

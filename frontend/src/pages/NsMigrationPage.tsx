@@ -25,8 +25,8 @@ import { formatApiError, formatDateTime, cn } from '@/lib/utils';
 import type { NsMigKind, NsMigProfile, NsMigRule, NsMigSpec } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const fieldCls = cn(fieldClass, 'w-full px-2 py-1.5 text-sm disabled:opacity-50');
-const btnCls = 'shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
+const fieldCls = cn(fieldClass, 'w-full h-8 px-2 text-sm disabled:opacity-50');
+const btnCls = 'shrink-0 whitespace-nowrap inline-flex h-8 items-center justify-center gap-1.5 px-3 text-sm rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const GROUP_LABEL: Record<NsMigKind['group'], string> = { base: '기본', workload: '워크로드 (선택)', secret: 'Secret' };
 const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;
 

@@ -294,7 +294,7 @@ function AddToWorkflowModal({ guide, onClose }: AddToWorkflowModalProps) {
                 id={wfId}
                 value={selectedWfId}
                 onChange={(e) => setSelectedWfId(e.target.value)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 <option value="">— 선택 —</option>
                 {workflows.map((wf) => (

@@ -486,7 +486,7 @@ export function KnowledgeHubPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="제목, 본문, 카테고리에서 찾기…"
-                  className={cn(fieldClass, 'w-full pl-9 pr-8 py-2 text-sm')}
+                  className={cn(fieldClass, 'w-full h-8 pl-9 pr-8 text-sm')}
                 />
                 {search && (
                   <button

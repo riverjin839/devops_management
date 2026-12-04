@@ -13,7 +13,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-const INP = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 const SECTIONS: IsilonCommandSection[] = ['exports', 'nfs_settings', 'quotas', 'clients', 'node_health', 'custom'];
 
@@ -183,7 +183,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
               </Field>
             </div>
             <Field label="isi 명령 *">
-              <textarea className={`${INP} font-mono text-xs h-16`} value={form.command}
+              <textarea className={cn(INP, 'h-auto py-2', 'font-mono text-xs h-16')} value={form.command}
                 onChange={(e) => setForm((f) => ({ ...f, command: e.target.value }))} placeholder="isi nfs exports list --format json" />
             </Field>
             <div className="grid grid-cols-2 gap-3">

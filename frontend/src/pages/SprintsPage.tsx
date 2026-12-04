@@ -103,7 +103,7 @@ function SprintModal({
               id="sprint-name"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               placeholder="스프린트 이름"
             />
           </div>
@@ -125,7 +125,7 @@ function SprintModal({
                 id="sprint-jira-no"
                 value={form.jiraNo}
                 onChange={(e) => setForm((f) => ({ ...f, jiraNo: e.target.value }))}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                 placeholder="예) PROJ-123"
               />
             </div>
@@ -135,7 +135,7 @@ function SprintModal({
                 id="sprint-confluence"
                 value={form.confluenceLink}
                 onChange={(e) => setForm((f) => ({ ...f, confluenceLink: e.target.value }))}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
                 placeholder="https://..."
               />
             </div>
@@ -166,7 +166,7 @@ function SprintModal({
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
               />
             </div>
             <div>
@@ -176,7 +176,7 @@ function SprintModal({
                 type="date"
                 value={form.endDate}
                 onChange={(e) => setForm((f) => ({ ...f, endDate: e.target.value }))}
-                className={`w-full px-3 py-2 text-sm bg-secondary border rounded-lg focus:outline-none font-mono ${invalidRange ? 'border-status-critical/60' : 'border-border focus:border-primary/50'}`}
+                className={cn(fieldClass, 'w-full px-3 text-sm font-mono h-8', invalidRange ? 'border-status-critical/60' : 'border-border focus:border-primary/50')}
               />
             </div>
           </div>
@@ -248,7 +248,7 @@ function CarryOverModal({
                 id="carryover-target"
                 value={toId}
                 onChange={(e) => setToId(e.target.value)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 {targets.map((s) => (
                   <option key={s.id} value={s.id}>{s.name} ({fmtDate(s.startDate)} ~ {fmtDate(s.endDate)})</option>

@@ -114,7 +114,7 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
     if (targets?.length) await applyAll(targets);
   };
 
-  const inputCls = cn(fieldClass, 'min-w-0 px-2 py-1.5 text-sm');
+  const inputCls = cn(fieldClass, 'h-8 min-w-0 px-2 text-sm');
   const hasRunLog = runLog.running || runLog.lines.length > 0;
   const anyBusy = busyIds.size > 0;
 

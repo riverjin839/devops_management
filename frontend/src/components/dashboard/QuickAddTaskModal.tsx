@@ -344,7 +344,7 @@ export function QuickAddTaskModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="예) 노드 NIC 점검, master1 kubelet 재기동…"
               autoFocus
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               required
             />
           </div>
@@ -358,7 +358,7 @@ export function QuickAddTaskModal({
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
               />
             </div>
             <div>
@@ -395,7 +395,7 @@ export function QuickAddTaskModal({
                 value={assignee}
                 onChange={(e) => setAssignee(e.target.value)}
                 placeholder="이름 입력 또는 선택"
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
                 required
               />
               <datalist id={f('assignee-list')}>
@@ -412,7 +412,7 @@ export function QuickAddTaskModal({
                 id={f('cluster')}
                 value={clusterId}
                 onChange={(e) => setClusterId(e.target.value)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 <option value="">선택 안 함</option>
                 {clusters.map((c) => (

@@ -184,7 +184,7 @@ export function AuditLogManager() {
             id={f('action')}
             value={action}
             onChange={(e) => { setAction(e.target.value); setPage(1); }}
-            className={cn(fieldClass, 'px-2 py-1.5 text-sm min-w-[160px]')}
+            className={cn(fieldClass, 'h-8 px-2 text-sm min-w-[160px]')}
           >
             {ACTIONS.map((a) => (
               <option key={a} value={a}>{a || '전체'}</option>
@@ -200,7 +200,7 @@ export function AuditLogManager() {
             onBlur={() => setPage(1)}
             onKeyDown={(e) => { if (e.key === 'Enter') setPage(1); }}
             placeholder="username"
-            className={cn(fieldClass, 'px-2 py-1.5 text-sm w-[160px]')}
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-[160px]')}
           />
         </div>
         <div className="flex flex-col">
@@ -209,7 +209,7 @@ export function AuditLogManager() {
             id={f('status')}
             value={status}
             onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-            className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
+            className={cn(fieldClass, 'h-8 px-2 text-sm')}
           >
             <option value="">전체</option>
             <option value="success">success</option>
@@ -223,7 +223,7 @@ export function AuditLogManager() {
               id={f('tenant')}
               value={tenantId}
               onChange={(e) => { setTenantId(e.target.value); setPage(1); }}
-              className={cn(fieldClass, 'px-2 py-1.5 text-sm min-w-[140px]')}
+              className={cn(fieldClass, 'h-8 px-2 text-sm min-w-[140px]')}
             >
               <option value="">전체</option>
               <option value="none">귀속 없음</option>

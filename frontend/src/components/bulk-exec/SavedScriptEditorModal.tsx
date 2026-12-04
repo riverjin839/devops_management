@@ -95,7 +95,7 @@ export function SavedScriptEditorModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="예: 디스크 사용량 점검"
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
@@ -127,7 +127,7 @@ export function SavedScriptEditorModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="이 스크립트가 무엇을 하는지 한 줄로"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
 

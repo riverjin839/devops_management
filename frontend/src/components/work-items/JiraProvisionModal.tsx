@@ -56,7 +56,7 @@ function IssueLookupPicker({
               onClick={(e) => e.stopPropagation()}
               placeholder="키 또는 제목으로 필터"
               aria-label="이슈 목록 필터"
-              className={cn(fieldClass, 'w-full pl-6 pr-2 py-1 text-xs')}
+              className={cn(fieldClass, 'w-full h-7 pl-6 pr-2 text-xs')}
             />
           </div>
         </div>
@@ -182,7 +182,7 @@ interface JiraProvisionModalProps {
 }
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 /**
  * 업무를 Jira 이슈 + Confluence 문서로 **함께 생성**하는 모달.
@@ -665,7 +665,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                     )}
                     <div className="col-span-2">
                       <span className="text-xs font-medium text-muted-foreground mb-1 block">설명</span>
-                      <textarea className={`${inputCls} min-h-[64px] resize-y`} value={description}
+                      <textarea className={cn(inputCls, 'h-auto py-2', 'min-h-[64px] resize-y')} value={description}
                         onChange={(e) => setDescription(e.target.value)} />
                     </div>
                   </div>

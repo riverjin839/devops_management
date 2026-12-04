@@ -19,7 +19,7 @@ interface Props {
   onClose: () => void;
 }
 
-const INP = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 function errMessage(e: unknown, fallback: string): string {
   const resp = (e as { response?: { data?: { detail?: string } } })?.response;
@@ -177,7 +177,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
                 withHint={withHint} ariaWithHint={ariaWithHint} onClick={() => handleClearCred('privateKey')} />
             ) : undefined}
           >
-            <textarea className={`${INP} font-mono text-xs h-20`} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
+            <textarea className={cn(INP, 'h-auto py-2', 'font-mono text-xs h-20')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
               placeholder={isEdit && hasPrivateKey ? '저장됨 — 변경하려면 입력' : '-----BEGIN ...'} />
           </Field>
           <Field label="설명">

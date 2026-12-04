@@ -111,7 +111,7 @@ export function AddLakeServiceModal({
               value={clusterId}
               onChange={(e) => setClusterId(e.target.value)}
               aria-label="클러스터 선택"
-              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             >
               <option value="">— 선택 —</option>
               {clusters.map((c) => (
@@ -130,7 +130,7 @@ export function AddLakeServiceModal({
                 setServiceType(v);
               }}
               aria-label="서비스 타입 선택"
-              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             >
               <option value="">— 선택 —</option>
               {types.map((t) => (
@@ -158,7 +158,7 @@ export function AddLakeServiceModal({
               placeholder="예: Prod Airflow"
               maxLength={100}
               aria-label="인스턴스 이름"
-              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
 
@@ -171,7 +171,7 @@ export function AddLakeServiceModal({
               onChange={(e) => setEndpointUrl(e.target.value)}
               placeholder="https://airflow.prod.example.local"
               aria-label="endpoint URL"
-              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
             />
             <p className="text-xs text-muted-foreground mt-1">
               인스턴스의 root URL. 헬스체크 경로(예: <span className="font-mono">{selectedType?.defaultPath ?? '/health'}</span>)는 자동으로 붙임.
@@ -188,7 +188,7 @@ export function AddLakeServiceModal({
               placeholder="lake-prod"
               maxLength={100}
               aria-label="namespace"
-              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
             />
           </label>
 

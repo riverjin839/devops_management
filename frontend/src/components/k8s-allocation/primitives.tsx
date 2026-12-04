@@ -96,7 +96,7 @@ export function SearchInput({ value, onChange, placeholder, width = 'w-44' }: {
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className={`${width} rounded-xl border border-border bg-card pl-7 pr-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary`}
+        className={cn(fieldClass, 'border-border pl-7 pr-2 text-sm h-7', width)}
       />
     </div>
   );

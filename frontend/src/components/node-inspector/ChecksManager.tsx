@@ -185,7 +185,7 @@ export function ChecksManager({ clusterId, clusterName, isAdmin, canOperate, ope
         )}>
         <div className="space-y-2 border-b border-border px-3 py-2">
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="검사 id·제목 검색"
-            aria-label="검사 검색" className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm')} />
+            aria-label="검사 검색" className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
           <SegTabs label="검사 목록 필터" value={filter} onChange={setFilter} options={FILTERS} />
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto py-1">

@@ -264,7 +264,7 @@ export function DeepCheckDefinitionForm({
             onChange={(e) => setCheckType(e.target.value)}
             disabled={!!initial}
             aria-label="Check Type 선택"
-            className={cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-60')}
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60')}
           >
             <option value="">선택…</option>
             {customTypes.length > 0 && (
@@ -292,7 +292,7 @@ export function DeepCheckDefinitionForm({
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             placeholder="예: 인증서 만료 (prod)"
           />
         </Field>
@@ -344,7 +344,7 @@ export function DeepCheckDefinitionForm({
                   if (e.target.value !== '__custom__') setScheduleCron(e.target.value);
                 }}
                 aria-label="cron 프리셋 선택"
-                className={cn(fieldClass, 'px-2 py-2 text-sm')}
+                className={cn(fieldClass, 'h-8 px-2 text-sm')}
               >
                 {CRON_PRESETS.map((p) => (
                   <option key={p.label} value={p.value}>
@@ -358,7 +358,7 @@ export function DeepCheckDefinitionForm({
                 onChange={(e) => setScheduleCron(e.target.value)}
                 placeholder="예: */30 * * * * (비우면 매트릭스 스케줄만)"
                 aria-label="cron 표현식"
-                className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm font-mono')}
+                className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm font-mono')}
               />
             </div>
             <div className="text-xs text-muted-foreground mt-1">
@@ -505,7 +505,7 @@ function FieldInput({
         value={String(value ?? spec.default ?? '')}
         onChange={(e) => onChange(e.target.value)}
         aria-label={spec.label}
-        className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
       >
         {enumOptions.map((opt) => (
           <option key={opt} value={opt}>
@@ -523,7 +523,7 @@ function FieldInput({
       placeholder={String(spec.default ?? '')}
       aria-label={spec.label}
       onChange={(e) => onChange(coerceValue(spec, e.target.value))}
-      className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+      className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
     />
   );
 }

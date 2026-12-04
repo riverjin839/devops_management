@@ -68,7 +68,7 @@ type Source = 'jql' | 'excel' | 'verify';
 type Scope = 'me' | 'project' | 'filter' | 'jql';
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const SCOPES: { id: Scope; label: string }[] = [
   { id: 'me', label: '내게 할당' },
@@ -597,7 +597,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                     </div>
                     <div>
                       <span className="text-sm font-medium text-muted-foreground mb-1 block">또는 표 붙여넣기 (TSV)</span>
-                      <textarea className={`${inputCls} font-mono text-xs min-h-[80px] resize-y`}
+                      <textarea className={cn(inputCls, 'h-auto py-2', 'font-mono text-xs min-h-[80px] resize-y')}
                         placeholder="Jira 표를 복사해 붙여넣으세요 (Ctrl+V)"
                         value={pasteText} onChange={(e) => setPasteText(e.target.value)} />
                       <button type="button" onClick={() => void handlePaste()} disabled={busy}

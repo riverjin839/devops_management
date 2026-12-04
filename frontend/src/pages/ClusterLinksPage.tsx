@@ -109,7 +109,7 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
       setBusy(false);
     }
   };
-  const cls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+  const cls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const lbl = 'block text-xs font-medium text-muted-foreground mb-1';
   return (
     <form onSubmit={submit} className="bg-secondary/40 border border-border/60 rounded-md p-3 space-y-2">
@@ -705,7 +705,7 @@ export function ClusterLinksPage() {
             onChange={e => setKeyword(e.target.value)}
             placeholder="링크 이름, 설명, URL 검색"
             aria-label="링크 검색"
-            className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm transition-colors')}
+            className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm transition-colors')}
           />
         </div>
 

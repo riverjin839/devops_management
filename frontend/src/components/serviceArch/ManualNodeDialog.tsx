@@ -55,12 +55,12 @@ export function ManualNodeDialog({ editing, pending, onSubmit, onClose }: Props)
             <span className="text-sm font-medium text-muted-foreground mb-1 block">이름 *</span>
             <input value={label} onChange={(e) => setLabel(e.target.value)} autoFocus aria-label="노드 이름"
               placeholder="예) prod-postgres, 결제 게이트웨이…"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">유형</span>
             <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="노드 유형"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
               {NODE_KINDS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>

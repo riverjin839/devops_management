@@ -474,7 +474,7 @@ export function AgentChat() {
                 onKeyDown={handleKeyDown}
                 placeholder={isOnline === false ? 'AI 오프라인 — 설정 → AI/LLM 확인' : '클러스터에 대해 질문하세요…'}
                 disabled={isLoading}
-                className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm disabled:opacity-50')}
+                className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm disabled:opacity-50')}
               />
               <button
                 onClick={handleSend}

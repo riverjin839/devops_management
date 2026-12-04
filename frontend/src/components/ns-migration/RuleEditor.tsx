@@ -13,7 +13,7 @@ const RULE_META: Record<NsMigRuleType, { label: string; from: string; to: string
   label: { label: '라벨 추가', from: 'env', to: 'prod', help: 'metadata.labels 에 키=값 추가' },
 };
 
-const inputCls = cn(fieldClass, 'min-w-0 px-2 py-1 text-sm');
+const inputCls = cn(fieldClass, 'h-7 min-w-0 px-2 text-sm');
 
 export function RuleEditor({ rules, onChange, kinds, disabled }: {
   rules: NsMigRule[];

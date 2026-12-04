@@ -7,13 +7,13 @@ export const INPUT =
   cn(fieldClass, 'w-full text-sm px-2.5 py-1.5 disabled:opacity-60');
 export const CODE_INPUT = `${INPUT} font-mono text-xs bg-secondary/40`;
 export const BTN =
-  'text-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
+  'text-sm inline-flex h-8 items-center gap-1.5 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
 export const BTN_SM =
-  'text-xs inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50 whitespace-nowrap';
+  'text-xs inline-flex h-7 items-center gap-1 px-2.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50 whitespace-nowrap';
 export const BTN_PRIMARY =
-  'text-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
+  'text-sm inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
 export const BTN_DANGER =
-  'text-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-status-critical/40 text-status-critical bg-card hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
+  'text-sm inline-flex h-8 items-center gap-1.5 px-3 rounded-xl border border-status-critical/40 text-status-critical bg-card hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';
 
 /** 상태색은 비정상·주의가 필요한 상태에만(§12.12-3) — 완료는 중립. */
 export const STATUS_VARIANT: Record<AlarmRequestStatus, StatusVariant> = {

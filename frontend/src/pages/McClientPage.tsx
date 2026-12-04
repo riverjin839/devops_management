@@ -91,7 +91,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
   );
 }
 
-const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 
 export function McClientPage() {
@@ -306,7 +306,7 @@ export function McClientPage() {
                           </label>
                           <textarea id={f('pkey')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} rows={4}
                             placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                            className={`${INPUT} text-xs font-mono resize-none`} />
+                            className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')} />
                           <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                         </div>
                       )}
@@ -327,7 +327,7 @@ export function McClientPage() {
                       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); requestRun(); } }}
                       rows={3}
                       aria-describedby={`${f('argsHelp')} ${f('verdict')}`}
-                      className={`${INPUT} text-xs font-mono resize-none`}
+                      className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                     />
                     <p id={f('argsHelp')} className="mt-1 text-xs text-muted-foreground">
                       <code className="font-mono">{'{alias}'}</code> 는 아래 alias 값으로 치환됩니다.

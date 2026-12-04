@@ -237,7 +237,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 onChange={(e) => setNameDraft(e.target.value)}
                 aria-label="스크립트 이름"
                 placeholder="이름"
-                className={cn(fieldClass, 'text-sm font-semibold px-2 py-1 w-full')}
+                className={cn(fieldClass, 'h-7 text-sm font-semibold px-2 w-full')}
               />
             ) : (
               <h2 className="text-sm font-semibold truncate">{script.name}</h2>
@@ -297,11 +297,11 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
           <div className="mt-2 space-y-1.5">
             <input
               value={descDraft} onChange={(e) => setDescDraft(e.target.value)} placeholder="설명" aria-label="스크립트 설명"
-              className={cn(fieldClass, 'w-full px-2 py-1 text-xs')}
+              className={cn(fieldClass, 'w-full h-7 px-2 text-xs')}
             />
             <input
               value={tagsDraft} onChange={(e) => setTagsDraft(e.target.value)} placeholder="태그 (콤마 구분)" aria-label="스크립트 태그 (콤마 구분)"
-              className={cn(fieldClass, 'w-full px-2 py-1 text-xs')}
+              className={cn(fieldClass, 'w-full h-7 px-2 text-xs')}
             />
           </div>
         )}
@@ -351,7 +351,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 onChange={(e) => setChangelog(e.target.value)}
                 aria-label="변경 메모"
                 placeholder="변경 메모 (선택 — 예: 타임아웃 값 조정)"
-                className={cn(fieldClass, 'flex-1 px-2.5 py-1.5 text-xs')}
+                className={cn(fieldClass, 'h-8 flex-1 px-2.5 text-xs')}
               />
               <button
                 onClick={requestSaveVersion}
@@ -426,7 +426,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 <input
                   value={target.host} onChange={(e) => setTarget((t) => ({ ...t, host: e.target.value }))}
                   placeholder="10.0.0.5"
-                  className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+                  className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
                 />
               </label>
               <label className="text-xs space-y-1">
@@ -434,14 +434,14 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 <input
                   type="number" value={target.port}
                   onChange={(e) => setTarget((t) => ({ ...t, port: Number(e.target.value) || 22 }))}
-                  className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+                  className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
                 />
               </label>
               <label className="text-xs space-y-1">
                 <span className="text-muted-foreground">사용자</span>
                 <input
                   value={target.username} onChange={(e) => setTarget((t) => ({ ...t, username: e.target.value }))}
-                  className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+                  className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
                 />
               </label>
               <label className="text-xs space-y-1">
@@ -449,7 +449,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 <select
                   value={target.authMethod}
                   onChange={(e) => setTarget((t) => ({ ...t, authMethod: e.target.value as 'password' | 'privateKey' }))}
-                  className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+                  className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
                 >
                   <option value="password">비밀번호</option>
                   <option value="privateKey">개인키</option>
@@ -460,7 +460,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 {target.authMethod === 'password' ? (
                   <input
                     type="password" value={target.secret} onChange={(e) => setTarget((t) => ({ ...t, secret: e.target.value }))}
-                    className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
+                    className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
                   />
                 ) : (
                   <textarea

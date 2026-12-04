@@ -540,7 +540,7 @@ export function WorkflowBoardPage() {
               }}
               placeholder="워크플로 이름"
               aria-label="워크플로 이름"
-              className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
               autoFocus
             />
             <input
@@ -549,7 +549,7 @@ export function WorkflowBoardPage() {
               onChange={(e) => setNewWfConfluence(e.target.value)}
               placeholder="Confluence URL (선택)"
               aria-label="Confluence URL (선택)"
-              className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
             />
             <div className="flex gap-2">
               <button
@@ -1174,7 +1174,7 @@ export function WorkflowBoardPage() {
                                   value={stepRefType}
                                   aria-label="연계 항목 유형"
                                   onChange={(e) => { setStepRefType(e.target.value); setStepRefId(''); }}
-                                  className={cn(fieldClass, 'w-full text-xs px-2 py-1 text-muted-foreground')}
+                                  className={cn(fieldClass, 'w-full h-7 text-xs px-2 text-muted-foreground')}
                                 >
                                   <option value="">— 연계 항목 없음 —</option>
                                   {Object.entries(REFERENCE_TYPE_LABELS).map(([k, v]) => (
@@ -1337,7 +1337,7 @@ function ReferenceSelect({ type, value, onChange }: ReferenceSelectProps) {
       value={value}
       aria-label="연계 항목"
       onChange={(e) => onChange(e.target.value)}
-      className={cn(fieldClass, 'w-full text-xs px-2 py-1')}
+      className={cn(fieldClass, 'w-full h-7 text-xs px-2')}
     >
       <option value="">— 항목 선택 —</option>
       {options.map((o) => (

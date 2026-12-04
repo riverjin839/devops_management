@@ -17,7 +17,7 @@ import { fieldClass } from '@/components/ui/input';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
-const INPUT = cn(fieldClass, 'px-2 py-1 text-sm');
+const INPUT = cn(fieldClass, 'h-7 px-2 text-sm');
 const PAGE = 100;
 
 const KIND_LABEL: Record<string, string> = { physical: '물리', bond: '본딩', vlan: 'VLAN', tunnel: '터널', bridge: '브리지', virtual: '가상' };

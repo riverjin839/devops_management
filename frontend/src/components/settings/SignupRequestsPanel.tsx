@@ -11,7 +11,7 @@ import type { SignupRequestItem, SignupSettings, SignupStatus } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-60');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 const hintCls = 'mt-1 text-xs text-muted-foreground';
 
 const STATUS_LABEL: Record<SignupStatus, string> = {
@@ -130,7 +130,7 @@ function SignupSettingsCard() {
               <label htmlFor={f('domains')} className="block text-xs text-muted-foreground mb-1">허용 이메일 도메인</label>
               <textarea id={f('domains')} rows={3} value={draft.allowedEmailDomains}
                 onChange={(e) => set('allowedEmailDomains', e.target.value)}
-                placeholder={'corp.example\npartner.example'} className={`${inputCls} font-mono`} />
+                placeholder={'corp.example\npartner.example'} className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
               <p className={hintCls}>한 줄에 하나(하위 도메인 포함). 비우면 모든 도메인을 받습니다. 이메일 소유 확인은 하지 않으니 승인 때 본인 여부를 확인하세요</p>
             </div>
             <div>
@@ -138,7 +138,7 @@ function SignupSettingsCard() {
               <textarea id={f('notice')} rows={3} maxLength={500} value={draft.notice}
                 onChange={(e) => set('notice', e.target.value)}
                 placeholder="예) 소속 팀과 필요한 권한을 사유에 적어 주세요. 승인은 영업일 기준 1일 이내입니다."
-                className={inputCls} />
+                className={cn(inputCls, 'h-auto py-2')} />
               <p className={hintCls}>신청 폼 위에 그대로 보입니다(500자)</p>
             </div>
           </div>
@@ -334,7 +334,7 @@ function SignupRequestsCard() {
                 {decision.kind === 'approve' ? '승인 메모 (선택, 관리자만 봄)' : '거절 사유 (선택 — 신청자가 로그인 시 봄)'}
               </label>
               <textarea id={`${fid}-note`} rows={2} maxLength={500} value={note}
-                onChange={(e) => setNote(e.target.value)} className={inputCls} />
+                onChange={(e) => setNote(e.target.value)} className={cn(inputCls, 'h-auto py-2')} />
             </div>
           </div>
         )}

@@ -158,7 +158,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 id={typeId}
                 value={itemType}
                 onChange={(e) => handleTypeSelect(e.target.value)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 {itemTypes.map((t) => (
                   <option key={t.itemType} value={t.itemType}>
@@ -186,7 +186,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="예: K8s 노드 수"
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
@@ -196,7 +196,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 type="text"
                 value={icon}
                 onChange={(e) => setIcon(e.target.value)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm text-center')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm text-center')}
               />
             </div>
           </div>
@@ -210,7 +210,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="이 아이템이 무엇을 보여주는지"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
 
@@ -257,7 +257,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                   value={scheduleHour}
                   onChange={(e) => setScheduleHour(Number(e.target.value))}
                   disabled={!autoEnabled}
-                  className={cn(fieldClass, 'px-2 py-1.5 text-sm disabled:opacity-40')}
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-40')}
                 >
                   {Array.from({ length: 24 }, (_, h) => (
                     <option key={h} value={h}>{String(h).padStart(2, '0')}</option>
@@ -268,7 +268,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                   value={scheduleMinute}
                   onChange={(e) => setScheduleMinute(Number(e.target.value))}
                   disabled={!autoEnabled}
-                  className={cn(fieldClass, 'px-2 py-1.5 text-sm disabled:opacity-40')}
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-40')}
                 >
                   {[0, 10, 15, 20, 30, 40, 45, 50].map((m) => (
                     <option key={m} value={m}>{String(m).padStart(2, '0')}</option>
@@ -307,7 +307,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="예: 대"
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
           </div>

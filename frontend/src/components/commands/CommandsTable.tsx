@@ -78,9 +78,7 @@ function InlineText({
       }}
       onBlur={commit}
       placeholder={placeholder}
-      className={`w-full px-2 py-1 text-sm bg-background border border-primary/40 rounded focus:outline-none focus:border-primary ${
-        mono ? 'font-mono' : ''
-      } ${className}`}
+      className={cn(fieldClass, 'w-full px-2 text-sm border-primary/40 h-7', mono ? 'font-mono' : '', className)}
     />
   );
 }
@@ -113,9 +111,7 @@ function InlineTextarea({
         }}
         rows={rows}
         placeholder={placeholder}
-        className={`w-full px-2 py-1.5 text-sm bg-background border border-primary/40 rounded resize-y focus:outline-none focus:border-primary ${
-          mono ? 'font-mono' : ''
-        }`}
+        className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm border-primary/40 resize-y', mono ? 'font-mono' : '')}
       />
       <div className="flex items-center gap-1 text-xs text-muted-foreground">
         <button type="button" onClick={() => v === initial ? onCancel() : onSave(v)} className="p-0.5 text-primary hover:text-primary/80">
@@ -478,7 +474,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
           onChange={(e) => setCategory(e.target.value)}
           placeholder="kubectl"
           aria-label="카테고리 입력"
-          className={cn(fieldClass, 'w-full px-2 py-1 text-xs font-mono')}
+          className={cn(fieldClass, 'w-full h-7 px-2 text-xs font-mono')}
         />
       </td>
       <td className="px-3 py-3 align-top">
@@ -502,7 +498,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             onChange={(e) => setDescription(e.target.value)}
             placeholder="의미 (선택)"
             aria-label="의미 입력"
-            className={cn(fieldClass, 'w-full px-2 py-1 text-sm')}
+            className={cn(fieldClass, 'w-full h-7 px-2 text-sm')}
           />
         </div>
       </td>

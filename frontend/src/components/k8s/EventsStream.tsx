@@ -206,7 +206,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="이벤트 검색"
-            className={cn(fieldClass, 'pl-7 pr-2 py-1.5 text-sm w-44')} />
+            className={cn(fieldClass, 'h-8 pl-7 pr-2 text-sm w-44')} />
         </div>
 
         {err && <span role="alert" className="text-sm text-status-critical">{err}</span>}

@@ -67,7 +67,7 @@ export function ScriptListPanel({
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="스크립트 이름 검색"
             placeholder="이름 검색"
-            className={cn(fieldClass, 'w-full pl-7 pr-2 py-1.5 text-xs')}
+            className={cn(fieldClass, 'w-full h-8 pl-7 pr-2 text-xs')}
           />
         </div>
         <div role="group" aria-label="종류 필터" className="flex flex-wrap gap-1">

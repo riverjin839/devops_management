@@ -14,7 +14,7 @@ import { sshReady, sshRequest } from './sshAccess';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 function show(v: unknown): string {
   if (v === null || v === undefined || v === '') return '없음';

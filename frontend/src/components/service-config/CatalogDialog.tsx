@@ -12,7 +12,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { ServiceConfigCatalogItem, ServiceConfigVersionRule } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const INPUT = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm disabled:opacity-60');
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm disabled:opacity-60');
 const MONO = `${INPUT} font-mono`;
 
 /** 서비스별 값 위치 필드 — 백엔드 `view.SOURCE_KEY_FIELDS` 와 같다. */
@@ -262,7 +262,7 @@ export function CatalogDialog({ open, isAdmin, service, serviceLabel, detectedVe
                     <Field label="제품 기본값"><input className={MONO} disabled={readOnly} value={form.defaultValue} onChange={(e) => set({ defaultValue: e.target.value })} aria-label="제품 기본값" /></Field>
                   </div>
                   <Field label="도움말">
-                    <textarea className={`${INPUT} min-h-[56px]`} disabled={readOnly} value={form.help} onChange={(e) => set({ help: e.target.value })} aria-label="도움말" />
+                    <textarea className={cn(INPUT, 'h-auto py-1.5', 'min-h-[56px]')} disabled={readOnly} value={form.help} onChange={(e) => set({ help: e.target.value })} aria-label="도움말" />
                   </Field>
                   {!isNew && (
                     <label className="flex items-center gap-2 text-sm">

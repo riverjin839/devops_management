@@ -37,7 +37,7 @@ interface Props {
 }
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono');
 
 export function GrantRiskDialog({
   open, clusterId, title, description, reasons, details, confirmName, confirmNameLabel, confirmLabel, onConfirm, onCancel, children,

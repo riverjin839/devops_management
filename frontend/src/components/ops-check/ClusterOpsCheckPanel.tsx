@@ -187,7 +187,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름/타입 검색"
-              className={cn(fieldClass, 'pl-7 pr-2 py-1 text-sm w-44')}
+              className={cn(fieldClass, 'h-7 pl-7 pr-2 text-sm w-44')}
             />
           </div>
         </>}

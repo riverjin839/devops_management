@@ -36,7 +36,7 @@ interface AddPlaybookModalProps {
 }
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 // ── Inline 새 Playbook 파일 등록 ───────────────────────────────────────
 
@@ -75,7 +75,7 @@ function NewPlaybookFileForm({ onCreated, onCancel }: { onCreated: (id: string) 
         onChange={(e) => setContent(e.target.value)}
         rows={10}
         spellCheck={false}
-        className={`${inputCls} font-mono text-sm resize-y`}
+        className={cn(inputCls, 'h-auto py-2', 'font-mono text-sm resize-y')}
       />
       {error && <p className="text-sm text-status-critical">{error}</p>}
       <div className="flex justify-end gap-2">
@@ -131,7 +131,7 @@ function NewInventoryForm({
         onChange={(e) => setContent(e.target.value)}
         rows={8}
         spellCheck={false}
-        className={`${inputCls} font-mono text-sm resize-y`}
+        className={cn(inputCls, 'h-auto py-2', 'font-mono text-sm resize-y')}
       />
       <label className="flex items-center gap-2 text-sm text-foreground/80">
         <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
@@ -202,7 +202,7 @@ function EditPlaybookFileForm({
       <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
       <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="설명" className={inputCls} />
       <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={10}
-        spellCheck={false} className={`${inputCls} font-mono text-sm resize-y`} />
+        spellCheck={false} className={cn(inputCls, 'h-auto py-2', 'font-mono text-sm resize-y')} />
       {error && <p className="text-sm text-status-critical">{error}</p>}
       <div className="flex justify-between gap-2">
         <button onClick={() => setConfirmDelete(true)} disabled={remove.isPending}
@@ -280,7 +280,7 @@ function EditInventoryForm({
       <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
       <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="설명" className={inputCls} />
       <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={8}
-        spellCheck={false} className={`${inputCls} font-mono text-sm resize-y`} />
+        spellCheck={false} className={cn(inputCls, 'h-auto py-2', 'font-mono text-sm resize-y')} />
       <label className="flex items-center gap-2 text-sm text-foreground/80">
         <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />
         기본 inventory

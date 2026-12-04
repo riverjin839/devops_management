@@ -358,7 +358,7 @@ function AdvancedSection({
             value={category}
             onChange={(e) => onCategory(e.target.value)}
             placeholder="예: k8s, network, storage"
-            className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+            className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
           />
           <datalist id={categoryListId}>
             {CATEGORY_SUGGESTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -376,7 +376,7 @@ function AdvancedSection({
             onChange={(e) => onTargetKey(e.target.value)}
             placeholder="예: etcd, node, api-server"
             aria-describedby={targetHelpId}
-            className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+            className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
           />
           <datalist id={targetKeyListId}>
             {TARGET_SUGGESTIONS.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -409,7 +409,7 @@ function KeyValueRows({ rows, onChange, keyPlaceholder, labelPrefix, addLabel }:
             placeholder={keyPlaceholder}
             aria-label={`${labelPrefix} 키 ${i + 1}`}
             onChange={(e) => onChange(rows.map((r, idx) => (idx === i ? { ...r, key: e.target.value } : r)))}
-            className={cn(fieldClass, 'w-36 text-xs font-mono px-2 py-1.5')}
+            className={cn(fieldClass, 'w-36 h-8 text-xs font-mono px-2')}
           />
           <input
             type="text"
@@ -417,7 +417,7 @@ function KeyValueRows({ rows, onChange, keyPlaceholder, labelPrefix, addLabel }:
             placeholder="값"
             aria-label={`${labelPrefix} 값 ${i + 1}`}
             onChange={(e) => onChange(rows.map((r, idx) => (idx === i ? { ...r, value: e.target.value } : r)))}
-            className={cn(fieldClass, 'flex-1 min-w-0 text-xs font-mono px-2 py-1.5')}
+            className={cn(fieldClass, 'h-8 flex-1 min-w-0 text-xs font-mono px-2')}
           />
           <button
             type="button"
@@ -671,7 +671,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
           maxLength={NAME_MAX}
           onChange={(e) => setName(e.target.value)}
           placeholder="예: N/W 스위치"
-          className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+          className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
         />
       </div>
 
@@ -682,7 +682,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
           type="text"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+          className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
         />
       </div>
 
@@ -693,7 +693,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
           type="text"
           value={unit}
           onChange={(e) => setUnit(e.target.value)}
-          className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+          className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
         />
       </div>
 
@@ -715,7 +715,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
               setSourceType(st as CheckMatrixSourceType);
               setSourceRef(ref ?? '');
             }}
-            className={cn(fieldClass, 'w-full text-sm px-3 py-2 disabled:opacity-60')}
+            className={cn(fieldClass, 'w-full h-8 text-sm px-3 disabled:opacity-60')}
           >
             {catalogLoading && <option value={selectedSourceKey}>불러오는 중…</option>}
             {(['deep_check', 'addon', 'batch_job', 'playbook', 'manual'] as CheckMatrixSourceType[]).map((st) => {
@@ -858,7 +858,7 @@ function InventoryPicker({ cluster, value, onChange }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={isLoading}
-        className={cn(fieldClass, 'flex-1 min-w-0 text-xs px-2 py-1.5 disabled:opacity-60')}
+        className={cn(fieldClass, 'h-8 flex-1 min-w-0 text-xs px-2 disabled:opacity-60')}
       >
         <option value="">{isLoading ? '불러오는 중…' : '(클러스터 기본 인벤토리 / 없으면 K8S 노드 자동)'}</option>
         {(inventories ?? []).map((inv) => (
@@ -911,7 +911,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
           value={value.name}
           onChange={(e) => onChange({ name: e.target.value })}
           placeholder="예: etcd-health-check"
-          className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+          className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
         />
       </div>
 
@@ -927,7 +927,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
               ? { fileId: fid, content: f.content, name: value.name.trim() ? value.name : f.name }
               : { fileId: '' });
           }}
-          className={cn(fieldClass, 'text-xs px-2 py-1.5')}
+          className={cn(fieldClass, 'h-8 text-xs px-2')}
         >
           <option value="">(직접 작성)</option>
           {playbookFiles.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -975,7 +975,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
           type="text"
           value={value.tags}
           onChange={(e) => onChange({ tags: e.target.value })}
-          className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+          className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
         />
       </div>
 
@@ -1409,7 +1409,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름·설명으로 검색 (예: etcd, 인증서, PVC)"
               aria-label="점검 종류 검색"
-              className={cn(fieldClass, 'w-full text-sm pl-8 pr-3 py-2')}
+              className={cn(fieldClass, 'w-full h-8 text-sm pl-8 pr-3')}
             />
           </div>
 
@@ -1546,7 +1546,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
               placeholder="예: N/W 스위치"
               aria-describedby={nameHelpId}
               aria-invalid={!trimmedName || undefined}
-              className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+              className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
             />
             <div id={nameHelpId} className="flex items-center justify-between gap-2 mt-1 text-xs">
               <span className={duplicateName ? 'text-status-warning inline-flex items-center gap-1' : 'text-muted-foreground'}>
@@ -1566,7 +1566,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+                className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
               />
             </div>
             <div>
@@ -1576,7 +1576,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
                 type="text"
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
-                className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+                className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
               />
             </div>
           </div>
@@ -1686,7 +1686,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
                       id={clusterFieldId}
                       value={testClusterId}
                       onChange={(e) => setTestClusterPick(e.target.value)}
-                      className={cn(fieldClass, 'w-full text-sm px-3 py-2')}
+                      className={cn(fieldClass, 'w-full h-8 text-sm px-3')}
                     >
                       {clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>

@@ -505,7 +505,7 @@ export function ServiceConfigPage() {
                       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">버전
                         <select value={view.version?.versionNo ?? ''} aria-label="설정 버전"
                           onChange={(e) => { const v = e.target.value; guard(() => setParams({ version: v === String(latestNo) ? '' : v })); }}
-                          className={cn(fieldClass, 'px-2 py-1 text-sm')}>
+                          className={cn(fieldClass, 'h-7 px-2 text-sm')}>
                           {view.versions.map((v) => (
                             <option key={v.id} value={v.versionNo}>V{v.versionNo} · {STATUS_LABEL[v.status] ?? v.status}</option>
                           ))}
@@ -637,7 +637,7 @@ export function ServiceConfigPage() {
                       <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
                         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="키·설명 검색" aria-label="설정 키 검색"
-                          className={cn(fieldClass, 'pl-8 pr-2.5 py-1 text-sm')} />
+                          className={cn(fieldClass, 'h-7 pl-8 pr-2.5 text-sm')} />
                       </div>
                       <SegTabs label="표시 범위" value={filter} onChange={setFilter}
                         options={[

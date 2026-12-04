@@ -653,7 +653,7 @@ export function PodLogStream({
             id={`${fid}-container`}
             value={container}
             onChange={(e) => setContainer(e.target.value)}
-            className={cn(fieldClass, 'px-2 py-1.5 text-sm min-w-[180px]')}
+            className={cn(fieldClass, 'h-8 px-2 text-sm min-w-[180px]')}
           >
             {containers.length === 0 && <option value="">(기본 컨테이너)</option>}
             {normals.map((c) => (
@@ -678,7 +678,7 @@ export function PodLogStream({
             max={5000}
             onChange={(e) => setTail(Number(e.target.value) || 200)}
             title="시작할 때 먼저 받아 올 최근 줄 수(최대 5,000)"
-            className={cn(fieldClass, 'px-2 py-1.5 text-sm w-24')}
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-24')}
           />
         </div>
         <label
@@ -738,7 +738,7 @@ export function PodLogStream({
               }}
               placeholder="검색…"
               aria-label="로그 검색 (Enter 다음 · Shift+Enter 이전)"
-              className={cn(fieldClass, 'pl-7 pr-2 py-1.5 text-sm w-44')}
+              className={cn(fieldClass, 'h-8 pl-7 pr-2 text-sm w-44')}
             />
           </div>
           <button

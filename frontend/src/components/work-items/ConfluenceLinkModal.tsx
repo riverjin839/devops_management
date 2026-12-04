@@ -15,7 +15,7 @@ interface ConfluenceLinkModalProps {
 }
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 /** 자유 검색어를 CQL 로 변환 — 제목/본문 어느 쪽이든 걸리도록 OR 로 묶는다. 큰따옴표는
  * CQL 문자열 리터럴을 깨므로 이스케이프한다. */

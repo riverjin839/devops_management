@@ -19,7 +19,7 @@ interface Props {
   applyHint?: string;
 }
 
-const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply = true, applyHint }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);

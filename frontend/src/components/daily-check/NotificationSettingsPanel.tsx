@@ -223,12 +223,12 @@ function ChannelForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="채널 이름"
-          className={cn(fieldClass, 'px-3 py-2 text-sm')}
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}
         />
         <select
           value={channelType}
           onChange={(e) => setChannelType(e.target.value as NotificationChannelType)}
-          className={cn(fieldClass, 'px-3 py-2 text-sm')}
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}
         >
           {CHANNEL_TYPES.map((t) => (
             <option key={t.value} value={t.value}>{t.label}</option>
@@ -237,7 +237,7 @@ function ChannelForm({
         <select
           value={minSeverity}
           onChange={(e) => setMinSeverity(e.target.value)}
-          className={cn(fieldClass, 'px-3 py-2 text-sm')}
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}
         >
           <option value="warning">warning 이상</option>
           <option value="critical">critical 만</option>

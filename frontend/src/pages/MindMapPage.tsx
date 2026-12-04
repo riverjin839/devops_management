@@ -491,7 +491,7 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
     });
   };
 
-  const inputClass = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+  const inputClass = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -512,7 +512,7 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
           <div>
             <label htmlFor={f('note')} className="block text-sm font-medium text-muted-foreground mb-1">메모 (선택 — 비우면 삭제)</label>
             <textarea id={f('note')} value={note} onChange={(e) => setNote(e.target.value)}
-              placeholder="부연 설명이나 메모" rows={3} className={`${inputClass} resize-none`} />
+              placeholder="부연 설명이나 메모" rows={3} className={cn(inputClass, 'h-auto py-2', 'resize-none')} />
           </div>
           <div role="group" aria-labelledby={f('color')}>
             <p id={f('color')} className="block text-sm font-medium text-muted-foreground mb-1">색상</p>
@@ -653,7 +653,7 @@ function TextInputDialog({
               aria-invalid={required && empty ? true : undefined}
               aria-describedby={hint || (required && empty) ? `${fid}-hint` : undefined}
               data-autofocus
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
             {(hint || (required && empty)) && (
               <p id={`${fid}-hint`} className="mt-1 text-xs text-muted-foreground">
@@ -1498,7 +1498,7 @@ function readViewMode(): ViewMode {
   }
 }
 
-const inputCls = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm');
+const inputCls = cn(fieldClass, 'w-full h-8 px-2.5 text-sm');
 
 export function MindMapPage() {
   const mapsQuery = useMindMaps();

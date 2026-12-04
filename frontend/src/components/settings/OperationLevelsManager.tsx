@@ -284,19 +284,19 @@ export function OperationLevelsManager() {
                     placeholder="PROD"
                     title="클러스터 목록 그룹 머리글에 쓰는 짧은 이름 — 비우면 표시 라벨"
                     aria-label="약칭 입력"
-                    className={cn(fieldClass, 'w-full px-2 py-1 text-sm')} />
+                    className={cn(fieldClass, 'w-full h-7 px-2 text-sm')} />
                 </td>
                 <td className="px-2 py-1">
                   <input value={l.value}
                     onChange={(e) => { setValueTouched((s) => new Set(s).add(idx)); update(idx, { value: e.target.value }); }}
                     placeholder="production"
                     aria-label="value 입력"
-                    className={cn(fieldClass, 'w-full px-2 py-1 text-xs font-mono')} />
+                    className={cn(fieldClass, 'w-full h-7 px-2 text-xs font-mono')} />
                 </td>
                 <td className="px-2 py-1">
                   <select value={l.color}
                     onChange={(e) => update(idx, { color: e.target.value })}
-                    className={cn(fieldClass, 'w-full px-1 py-1 text-sm')}>
+                    className={cn(fieldClass, 'w-full h-7 px-1 text-sm')}>
                     {COLOR_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                   <div className="flex items-center gap-1 mt-1">

@@ -110,14 +110,14 @@ export function CommandsPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="명령어 검색"
                 placeholder="명령어 / 의미 / 주의사항 / 태그 검색"
-                className={cn(fieldClass, 'w-full pl-8 pr-3 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
               />
             </div>
             <select
               aria-label="카테고리 필터"
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
+              className={cn(fieldClass, 'h-8 px-2 text-sm')}
             >
               <option value="">모든 카테고리</option>
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -126,7 +126,7 @@ export function CommandsPage() {
               aria-label="중요도 필터"
               value={filterImportance}
               onChange={(e) => setFilterImportance(e.target.value as CommandImportance | '')}
-              className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
+              className={cn(fieldClass, 'h-8 px-2 text-sm')}
             >
               <option value="">모든 중요도</option>
               {IMPORTANCE_OPTIONS.map((v) => (

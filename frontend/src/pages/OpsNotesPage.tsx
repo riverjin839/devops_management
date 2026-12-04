@@ -475,7 +475,7 @@ export function OpsNotesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="질문, 답변, 작성자 검색…"
-              className={cn(fieldClass, 'w-full pl-9 pr-8 py-1.5 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 pl-9 pr-8 text-sm')}
             />
             {search && (
               <button
