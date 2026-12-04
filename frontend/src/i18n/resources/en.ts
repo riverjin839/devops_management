@@ -20,6 +20,7 @@ export const en: TranslationResource = {
       k8sLogs: 'Pod Logs',
       dailyCheckReview: 'Check Results Review',
       dailyCheckSettings: 'Check Items',
+      checkHeatmap: 'Check Heatmap',
       lakeServices: 'LAKE Services',
       commonServices: 'Common Services',
       podBottleneck: 'Pod Bottleneck Diagnosis',
