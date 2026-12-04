@@ -14,8 +14,9 @@ import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { authApi, type UserRoleApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { Assignee } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const ASSIGNEE_COLUMNS: { key: keyof Assignee; label: string }[] = [
   { key: 'employeeId', label: '사번' },
@@ -124,7 +125,7 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
       <label htmlFor={f(k)} className="block text-sm mb-1">{label}{extra?.required ? ' *' : ''}</label>
       <input id={f(k)} type={extra?.type ?? 'text'} autoComplete="off" value={(form[k] as string) ?? ''} onChange={set(k)}
         placeholder={placeholder} required={extra?.required}
-        className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+        className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
     </div>
   );
   const submit = (e: React.FormEvent) => {
@@ -150,7 +151,7 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
             <label htmlFor={f('role')} className="block text-sm mb-1">역할</label>
             <select id={f('role')} value={form.role} onChange={set('role')} disabled={!hasEmp}
               title={hasEmp ? undefined : '사번이 없으면 로그인 계정 없이 명부에만 올라갑니다'}
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm disabled:opacity-50">
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50')}>
               {ACCOUNT_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label} — {r.desc}</option>)}
             </select>
             <p className="text-xs text-muted-foreground mt-1">
@@ -208,7 +209,7 @@ function ResetPasswordModal({ target, onClose }: { target: Assignee | null; onCl
         <h3 id={titleId} className="text-base font-semibold mb-2">{target.username} 비밀번호 재설정</h3>
         <label htmlFor={inputId} className="block text-sm text-muted-foreground mb-3">새 비밀번호(4자 이상) — 변경 즉시 적용됩니다.</label>
         <input id={inputId} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
-          minLength={4} className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+          minLength={4} className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
         {error && <p role="alert" className="text-sm text-status-critical mt-2">{error}</p>}
         <div className="flex justify-end gap-2 mt-4">
           <button type="button" onClick={onClose} disabled={submitting}

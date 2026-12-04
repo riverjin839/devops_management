@@ -16,8 +16,9 @@ import type {
   AlertDedupMode, AlertNotifyMode, AlertNotifyRule, AlertNotifyRuleInput,
   AlertSettings, AlertSeverity, Cluster, NotificationChannel,
 } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { ROW, TD, TH } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
 const NOTIFY_MODES: Array<{ value: AlertNotifyMode; label: string; hint: string }> = [
   { value: 'all', label: '전체', hint: '활성 사용자 전원에게 개인 알림' },
@@ -69,8 +70,7 @@ const EMPTY_RULE: RuleDraft = {
   dedupMode: 'summarize',
 };
 
-const inputCls = 'w-full px-2.5 py-1.5 rounded-xl bg-secondary border border-border text-sm '
-  + 'focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 disabled:cursor-not-allowed';
+const inputCls = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm disabled:opacity-60 disabled:cursor-not-allowed');
 const invalidCls = ' border-status-critical';
 const labelCls = 'block text-xs font-medium text-muted-foreground mb-1';
 const errorCls = 'mt-1 text-xs text-status-critical';

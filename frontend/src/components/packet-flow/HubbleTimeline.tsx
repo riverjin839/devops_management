@@ -6,6 +6,8 @@ import { runLogged, type RunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import type { HubbleFlow, HubbleFlowsResponse } from '@/types';
 import { DoubleScrollX, EmptyState, ErrorState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   clusterId: string;
@@ -145,24 +147,24 @@ export function HubbleTimeline({ clusterId, runLog, initialFromPod, initialToPod
           <label htmlFor={f('fromPod')} className="block text-xs text-muted-foreground mb-0.5">출발 파드 (ns/이름)</label>
           <input id={f('fromPod')} value={fromPod} onChange={(e) => setFromPod(e.target.value)}
             placeholder="default/client-pod"
-            className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+            className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
         </div>
         <div className="flex-1 min-w-[180px]">
           <label htmlFor={f('toPod')} className="block text-xs text-muted-foreground mb-0.5">목적 파드 (ns/이름)</label>
           <input id={f('toPod')} value={toPod} onChange={(e) => setToPod(e.target.value)}
             placeholder="default/backend"
-            className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+            className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
         </div>
         <div className="flex-1 min-w-[180px]">
           <label htmlFor={f('toSvc')} className="block text-xs text-muted-foreground mb-0.5">목적 서비스 (ns/이름)</label>
           <input id={f('toSvc')} value={toService} onChange={(e) => setToService(e.target.value)}
             placeholder="default/api"
-            className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+            className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
         </div>
         <div>
           <label htmlFor={f('verdict')} className="block text-xs text-muted-foreground mb-0.5">판정</label>
           <select id={f('verdict')} value={verdict} onChange={(e) => setVerdict(e.target.value)}
-            className="px-2 py-1 text-sm bg-background border border-border rounded-xl">
+            className={cn(fieldClass, 'px-2 py-1 text-sm')}>
             <option value="">전체</option>
             <option value="FORWARDED">FORWARDED</option>
             <option value="DROPPED">DROPPED</option>
@@ -173,13 +175,13 @@ export function HubbleTimeline({ clusterId, runLog, initialFromPod, initialToPod
           <label htmlFor={f('since')} className="block text-xs text-muted-foreground mb-0.5">최근 (초)</label>
           <input id={f('since')} type="number" value={sinceSeconds} onChange={(e) => setSinceSeconds(Number(e.target.value) || 60)}
             min={1} max={3600}
-            className="w-20 px-2 py-1 text-sm bg-background border border-border rounded-xl" />
+            className={cn(fieldClass, 'w-20 px-2 py-1 text-sm')} />
         </div>
         <div>
           <label htmlFor={f('limit')} className="block text-xs text-muted-foreground mb-0.5">최대 건수</label>
           <input id={f('limit')} type="number" value={limit} onChange={(e) => setLimit(Number(e.target.value) || 200)}
             min={1} max={5000}
-            className="w-20 px-2 py-1 text-sm bg-background border border-border rounded-xl" />
+            className={cn(fieldClass, 'w-20 px-2 py-1 text-sm')} />
         </div>
         {runMut.isPending ? (
           <button

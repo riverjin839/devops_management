@@ -4,8 +4,9 @@ import { useMemo, useState } from 'react';
 import { History, Search } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, cn } from '@/lib/utils';
 import type { NodeParamChange } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
 const TD = 'px-3 py-2 align-top';
@@ -29,7 +30,7 @@ export function NodeParamChangesCard({ changes, initialQuery = '' }: { changes: 
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="노드·파라미터 검색"
             aria-label="노드·파라미터 검색"
-            className="pl-8 pr-2.5 py-1 text-sm rounded-xl border border-border bg-card focus:outline-none focus:ring-1 focus:ring-primary" />
+            className={cn(fieldClass, 'pl-8 pr-2.5 py-1 text-sm')} />
         </div>
       )}
       bodyPadding="p-0"

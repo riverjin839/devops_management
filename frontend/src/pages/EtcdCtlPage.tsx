@@ -17,9 +17,10 @@ import { MacCard } from '@/components/ui/MacCard';
 import {
   etcdctlApi, type EtcdPreset, type EtcdMasterCandidate, type EtcdCtlRunResponse,
 } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
+import { fieldClass } from '@/components/ui/input';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CheckCircle },
@@ -93,7 +94,7 @@ function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: 
   );
 }
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 
 export function EtcdCtlPage() {

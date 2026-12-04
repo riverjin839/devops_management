@@ -5,6 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Virtuoso } from 'react-virtuoso';
 import { k8sResourcesApi } from '@/services/api';
 import { NsRecentChips } from '@/components/k8s/NsRecentChips';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   clusterId: string;
@@ -89,7 +91,7 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
               <div className="relative">
                 <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="네임스페이스 검색" autoFocus
-                  className="w-full rounded-lg border border-border bg-background pl-7 pr-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+                  className={cn(fieldClass, 'w-full pl-7 pr-2 py-1 text-sm')} />
               </div>
             </div>
             <div>

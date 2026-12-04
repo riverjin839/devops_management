@@ -5,12 +5,13 @@ import type {
 } from '@/types';
 import { ConfirmDialog, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   useClusterCustomFields, useCreateClusterCustomField,
   useUpdateClusterCustomField, useDeleteClusterCustomField,
   sortedFields,
 } from '@/hooks/useClusterCustomFields';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
@@ -237,7 +238,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                           { id: f.id, data: { dataType: e.target.value as ClusterCustomFieldType } },
                           { onError: (e2) => toast.error('타입 변경 실패', formatApiError(e2)) },
                         )}
-                        className="bg-background border border-border rounded-xl px-1 py-0.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                        className={cn(fieldClass, 'px-1 py-0.5 text-sm disabled:opacity-50')}
                       >
                         {TYPES.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
                       </select>
@@ -275,7 +276,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                         onChange={(e) => setDraft({ ...draft, label: e.target.value })}
                         placeholder="라벨 (예: 운영환경)"
                         aria-label="라벨 입력"
-                        className="w-full px-1 py-0.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                        className={cn(fieldClass, 'w-full px-1 py-0.5 text-sm')}
                       />
                     </td>
                     <td className="px-2 py-1">
@@ -284,7 +285,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                         onChange={(e) => { setDraft({ ...draft, key: e.target.value }); setKeyTouched(true); }}
                         placeholder="ops_env"
                         aria-label="key 입력"
-                        className="w-full px-1 py-0.5 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                        className={cn(fieldClass, 'w-full px-1 py-0.5 text-xs font-mono')}
                       />
                     </td>
                     <td className="px-2 py-1">
@@ -292,7 +293,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                         value={draft.dataType ?? 'text'}
                         aria-label="데이터 타입 선택"
                         onChange={(e) => setDraft({ ...draft, dataType: e.target.value as ClusterCustomFieldType })}
-                        className="w-full px-1 py-0.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                        className={cn(fieldClass, 'w-full px-1 py-0.5 text-sm')}
                       >
                         {TYPES.map((t) => <option key={t.v} value={t.v}>{t.label}</option>)}
                       </select>
@@ -304,7 +305,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                           onChange={(e) => setOptionsText(e.target.value)}
                           placeholder="A, B, C"
                           aria-label="선택지 옵션 (쉼표 구분)"
-                          className="w-full px-1 py-0.5 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                          className={cn(fieldClass, 'w-full px-1 py-0.5 text-xs font-mono')}
                         />
                       ) : (
                         <span className="text-xs text-muted-foreground">-</span>

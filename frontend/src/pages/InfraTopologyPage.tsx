@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   useInfraNodes,
   useCreateInfraNode,
@@ -30,6 +30,7 @@ import type {
   TopologyTargetType,
   TopologyTraceResponse,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // ── Role 메타 ────────────────────────────────────────────────────────────────
 const ROLE_META: Record<InfraNodeRole, { label: string; color: string; bg: string; dot: string }> = {
@@ -287,7 +288,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
               value={form.hostname}
               onChange={e => set('hostname', e.target.value)}
               placeholder="node-01"
-              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
 
@@ -299,7 +300,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 id={f('role')}
                 value={form.role}
                 onChange={e => set('role', e.target.value as InfraNodeRole)}
-                className="w-full appearance-none bg-background border border-border rounded-xl px-3 py-2 text-sm pr-8 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full appearance-none px-3 py-2 text-sm pr-8')}
               >
                 {ROLES.map(r => (
                   <option key={r} value={r}>{ROLE_META[r].label}</option>
@@ -318,7 +319,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.rackName ?? ''}
                 onChange={e => set('rackName', e.target.value)}
                 placeholder="Rack-A1"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
             <div>
@@ -328,7 +329,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.ipAddress ?? ''}
                 onChange={e => set('ipAddress', e.target.value)}
                 placeholder="192.168.1.10"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
           </div>
@@ -343,7 +344,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.cpuCores ?? ''}
                 onChange={e => set('cpuCores', e.target.value ? Number(e.target.value) : null)}
                 placeholder="32"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
             <div>
@@ -354,7 +355,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.ramGb ?? ''}
                 onChange={e => set('ramGb', e.target.value ? Number(e.target.value) : null)}
                 placeholder="128"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
             <div>
@@ -365,7 +366,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.diskGb ?? ''}
                 onChange={e => set('diskGb', e.target.value ? Number(e.target.value) : null)}
                 placeholder="960"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
           </div>
@@ -379,7 +380,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.switchName ?? ''}
                 onChange={e => set('switchName', e.target.value)}
                 placeholder="SW-Core-01"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
             <div>
@@ -389,7 +390,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.osInfo ?? ''}
                 onChange={e => set('osInfo', e.target.value)}
                 placeholder="Ubuntu 22.04"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
           </div>
@@ -403,7 +404,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
               onChange={e => set('notes', e.target.value)}
               rows={2}
               placeholder="참고 사항..."
-              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')}
             />
           </div>
 
@@ -909,7 +910,7 @@ export function InfraTopologyPage() {
                       value={traceNamespace}
                       onChange={e => setTraceNamespace(e.target.value)}
                       placeholder="namespace"
-                      className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className={cn(fieldClass, 'px-3 py-2 text-sm')}
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -917,7 +918,7 @@ export function InfraTopologyPage() {
                     <select
                       value={traceTargetType}
                       onChange={e => setTraceTargetType(e.target.value as TopologyTargetType)}
-                      className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className={cn(fieldClass, 'px-3 py-2 text-sm')}
                     >
                       <option value="service">service</option>
                       <option value="pod">pod</option>
@@ -929,7 +930,7 @@ export function InfraTopologyPage() {
                       value={traceTargetName}
                       onChange={e => setTraceTargetName(e.target.value)}
                       placeholder={traceTargetType === 'service' ? 'service-name' : 'pod-name'}
-                      className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className={cn(fieldClass, 'px-3 py-2 text-sm')}
                     />
                   </label>
                   <button

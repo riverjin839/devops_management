@@ -3,6 +3,8 @@ import { X, Save, Loader2 } from 'lucide-react';
 import type { Cluster, NodeServerSpec, NodeServerSpecCreate, NodeSpecStatus } from '@/types';
 import { nodeSpecsApi } from '@/services/api';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   mode: 'create' | 'edit';
@@ -96,7 +98,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
     </div>
   );
 
-  const inputCls = 'w-full px-2 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary';
+  const inputCls = cn(fieldClass, 'w-full px-2 py-1 text-sm');
   const monoCls = `${inputCls} font-mono`;
 
   return (

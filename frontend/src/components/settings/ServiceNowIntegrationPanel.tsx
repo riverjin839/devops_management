@@ -4,11 +4,11 @@ import { useServiceNowConfig, useUpdateServiceNowConfig, useServiceNowTest } fro
 import { useAuthStore } from '@/stores/authStore';
 import { useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
 
 const textareaCls = `${inputCls} font-mono text-xs`;
 

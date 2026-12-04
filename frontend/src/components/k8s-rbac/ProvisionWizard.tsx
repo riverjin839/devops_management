@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { AlertTriangle, ChevronRight, FlaskConical, Play, Plus, X } from 'lucide-react';
 import { SearchableSelect, SwitchToggle } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import type {
@@ -23,6 +23,7 @@ import { useClusters } from '@/hooks/useCluster';
 import { GrantRiskDialog } from './GrantRiskDialog';
 import { PresetList } from './PresetList';
 import { RuleEditor } from './RuleEditor';
+import { fieldClass } from '@/components/ui/input';
 
 interface ProvisionWizardProps {
   /** 테넌트 바인딩까지 반영한 실행 권한 판정용(§12.9). */
@@ -179,7 +180,7 @@ export function ProvisionWizard({
   };
 
   const inputCls =
-    'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50';
+    cn(fieldClass, 'w-full px-3 py-2 text-sm');
 
   // 파워 유저·긴급 대응용 — 폼 어디서든 Ctrl/⌘+Enter 로 발급(위험 사유가 있으면 확인 대화상자를 거친다).
   const onFormKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

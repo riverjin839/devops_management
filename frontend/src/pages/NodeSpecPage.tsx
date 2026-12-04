@@ -15,7 +15,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { MacCard } from '@/components/ui/MacCard';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useGridSelection } from '@/hooks/useGridSelection';
 import { nodeSpecsApi } from '@/services/api';
@@ -24,6 +24,7 @@ import { NodeSpecEditModal } from '@/components/node-specs/NodeSpecEditModal';
 import { NodeSpecCsvUploadModal } from '@/components/node-specs/NodeSpecCsvUploadModal';
 import { NodeSpecPasteModal } from '@/components/node-specs/NodeSpecPasteModal';
 import { EXPORT_COLUMNS, NODE_SPEC_COLUMNS, serializeCellValue } from '@/components/node-specs/columns';
+import { fieldClass } from '@/components/ui/input';
 
 // 토큰 기반 — 테마 7종에서 깨지지 않도록 emerald/sky/amber/slate 고정 팔레트 대신
 // --status-* 토큰을 쓴다. dot 색을 배지 클래스 문자열에서 split(' ')[0] 으로 뽑아내던
@@ -611,11 +612,11 @@ export function NodeSpecPage() {
                 value={search} onChange={(e) => setSearch(e.target.value)}
                 aria-label="서버 검색 (hostname / serial / IP / model)"
                 placeholder="hostname / serial / IP / model"
-                className="w-full pl-7 pr-2 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full pl-7 pr-2 py-1 text-sm')}
               />
             </div>
             <select aria-label="상태 필터" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as NodeSpecStatus | '')}
-              className="px-1.5 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'px-1.5 py-1 text-sm')}>
               <option value="">상태 전체</option>
               <option value="active">운영중</option>
               <option value="spare">예비</option>
@@ -623,7 +624,7 @@ export function NodeSpecPage() {
               <option value="decommission">폐기</option>
             </select>
             <select aria-label="역할 필터" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
-              className="px-1.5 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'px-1.5 py-1 text-sm')}>
               <option value="">역할 전체</option>
               <option value="control-plane">control-plane</option>
               <option value="worker">worker</option>
@@ -974,12 +975,12 @@ export function NodeSpecPage() {
             <h3 className="text-base font-semibold mb-3">Host Facts 수집 (bond/disk/vm)</h3>
             <div className="grid grid-cols-2 gap-3">
               <input value={sshUser} onChange={(e) => setSshUser(e.target.value)} placeholder="SSH user (root)"
-                className="px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'px-3 py-2 text-sm')} />
               <input type="password" value={sshPassword} onChange={(e) => setSshPassword(e.target.value)} placeholder="SSH password (선택)"
-                className="px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'px-3 py-2 text-sm')} />
             </div>
             <textarea value={sshPrivateKey} onChange={(e) => setSshPrivateKey(e.target.value)} placeholder="Private Key (선택, PEM)"
-              className="mt-3 w-full h-24 px-3 py-2 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-3 w-full h-24 px-3 py-2 text-sm font-mono')} />
             <div className="mt-3 border border-border rounded-lg p-2 bg-background/60">
               <p className="text-sm text-muted-foreground mb-2">노드 일괄 실행 기준 노드 선택 (자동 로딩)</p>
               {clusterNodeCandidates.length === 0 ? (
@@ -1000,7 +1001,7 @@ export function NodeSpecPage() {
               )}
             </div>
             <textarea value={hostList} onChange={(e) => setHostList(e.target.value)} placeholder={'호스트 목록 (공백/콤마/줄바꿈 구분)\n10.0.0.11\n10.0.0.12'}
-              className="mt-3 w-full h-28 px-3 py-2 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-3 w-full h-28 px-3 py-2 text-sm font-mono')} />
             <label className="mt-2 flex items-center gap-2 text-sm">
               <input type="checkbox" checked={useSudo} onChange={(e) => setUseSudo(e.target.checked)} />
               sudo -n 사용

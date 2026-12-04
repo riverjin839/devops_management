@@ -14,7 +14,7 @@ import {
 import type {
   OpsNote, CommandEntry, WorkGuide, WorkItem, Workflow, CommandImportance,
 } from '@/types';
-import { formatRelativeTime, stripHtml, parseUTC } from '@/lib/utils';
+import { formatRelativeTime, stripHtml, parseUTC, cn } from '@/lib/utils';
 import { ServiceSidebar, EmptyState, Skeleton, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useServiceCatalog } from '@/hooks/useServiceCatalog';
@@ -25,6 +25,7 @@ import { OpsNotesPage } from './OpsNotesPage';
 import { MindMapPage } from './MindMapPage';
 import { OntologyPage } from './OntologyPage';
 import { TrendDigestPage } from './TrendDigestPage';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 통합 항목 모델 ───────────────────────────────────────────────────────────
 type HubKind = 'task' | 'note' | 'command' | 'guide' | 'item' | 'workflow';
@@ -469,9 +470,7 @@ export function KnowledgeHubPage() {
                 <select
                   value={sprintFilter}
                   onChange={(e) => setP({ sprint: e.target.value })}
-                  className={`px-3 py-1.5 text-sm font-medium rounded border bg-background focus:outline-none focus:ring-2 focus:ring-primary/40 ${
-                    sprintFilter ? 'text-primary border-primary/40' : 'text-muted-foreground border-border'
-                  }`}
+                  className={cn(fieldClass, 'px-3 py-1.5 font-medium', sprintFilter ? 'text-primary border-primary/40' : 'text-muted-foreground')}
                 >
                   <option value="">스프린트 전체</option>
                   {sprints.map((s) => (
@@ -487,7 +486,7 @@ export function KnowledgeHubPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="제목, 본문, 카테고리에서 찾기…"
-                  className="w-full pl-9 pr-8 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className={cn(fieldClass, 'w-full pl-9 pr-8 py-2 text-sm')}
                 />
                 {search && (
                   <button

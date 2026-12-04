@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { ServiceConfigRuleResult } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
 const TD = 'px-2 py-1.5 border-b border-border align-top text-sm';
@@ -147,7 +149,7 @@ export function SaveVersionDialog({ open, scopeLabel, nextVersionNo, changes, re
           <label className="block">
             <span className="text-xs font-semibold">변경 메모</span>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="변경 메모" placeholder="왜 바꾸는지 — 적용·되돌리기 때 이 메모를 본다"
-              className="mt-1 w-full min-h-[64px] px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-1 w-full min-h-[64px] px-2.5 py-1.5 text-sm')} />
           </label>
         </div>
         <DialogFooter>

@@ -20,7 +20,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { PageHeader } from '@/components/common/PageHeader';
 import { trendsApi } from '@/services/api';
 import type { TrendDigest, TrendItem, TrendItemType, TrendSettings, TrendSource, TrendSourceCreate } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 카테고리 색상 ────────────────────────────────────────────────
 // 알려진 4종은 고정 색, 사용자가 추가한 카테고리는 이름 해시로 --chart-* 중 하나를 고른다(§12.12 카테고리 색).
@@ -66,9 +67,7 @@ const STATUS_INFO: Record<string, { icon: ReactNode; label: string; cls: string 
   failed:      { icon: <AlertCircle className="w-3.5 h-3.5" aria-hidden />, label: '실패',   cls: 'text-status-critical' },
 };
 
-const INPUT_CLS =
-  'mt-0.5 w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-60';
+const INPUT_CLS = cn(fieldClass, 'mt-0.5 w-full px-2 py-1.5');
 const BTN_SECONDARY =
   'inline-flex items-center gap-1 px-2.5 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50';
 const BTN_PRIMARY =
@@ -920,7 +919,7 @@ export function TrendDigestPage() {
             disabled={collecting}
             aria-label="수집 기간"
             title="며칠 전까지의 릴리즈/블로그를 가져올지 — k8s/cilium 마이너 릴리즈 주기가 길어서 1~7일만 보면 거의 비어 있다."
-            className="w-full text-sm px-2 py-1.5 bg-background border border-border rounded-xl disabled:opacity-60"
+            className={cn(fieldClass, 'w-full text-sm px-2 py-1.5 disabled:opacity-60')}
           >
             {LOOKBACK_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>

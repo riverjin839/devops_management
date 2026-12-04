@@ -6,8 +6,9 @@ import {
   useJiraCredential, useSaveJiraCredential, useDeleteJiraCredential, useJiraTest,
 } from '@/hooks/useJira';
 import { useToast } from '@/components/common';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { JiraAuthType } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 /**
  * 내 Jira 연결 — **사용자 개인 자격증명** 등록/검증 카드.
@@ -32,8 +33,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
   const [editing, setEditing] = useState(false);
 
   const inputCls =
-    'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-    'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+    cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
 
   const busy = saveCred.isPending || testConn.isPending || deleteCred.isPending;
 

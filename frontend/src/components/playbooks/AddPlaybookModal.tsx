@@ -5,9 +5,10 @@ import {
   usePlaybookFiles, useCreatePlaybookFile, useUpdatePlaybookFile, useDeletePlaybookFile,
   useInventories, useCreateInventory, useUpdateInventory, useDeleteInventory,
 } from '@/hooks/useAnsibleAssets';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { fieldClass } from '@/components/ui/input';
 
 export interface PlaybookFormSubmit {
   name: string;
@@ -35,7 +36,7 @@ interface AddPlaybookModalProps {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-background border border-border rounded-lg text-sm';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm');
 
 // ── Inline 새 Playbook 파일 등록 ───────────────────────────────────────
 

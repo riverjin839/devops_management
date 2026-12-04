@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import { FilterSelect, type FilterOption } from './FilterSelect';
 import { KANBAN_COLUMNS, MODULE_CONFIG, WORK_ITEM_TYPE_CONFIG, WORK_ITEM_TYPE_ORDER } from './workItemKanbanUtils';
 import type { WorkItemModule } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 /** 업무 관리 게시판 필터 줄 — 모든 조건을 한 줄에 인라인으로 노출한다("필터 더보기" 로 묶지 않음).
  *  선택형 필터는 전부 `FilterSelect` 하나, 입력·토글은 같은 높이(34px)·`rounded-xl` 로 맞춘다.
@@ -54,7 +55,7 @@ const PRIORITY_OPTIONS: FilterOption[] = [
   { value: 'low', label: '낮음' },
 ];
 
-const FIELD = 'h-[34px] rounded-xl border border-border bg-secondary px-3 text-sm focus:outline-none focus:border-primary/50';
+const FIELD = cn(fieldClass, 'h-[34px] px-3 text-sm');
 const TOGGLE = 'inline-flex h-[34px] flex-shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm transition-colors';
 const TOGGLE_OFF = 'border-border bg-secondary text-muted-foreground hover:text-foreground';
 const TOGGLE_ON = 'border-primary/40 bg-primary/10 text-primary';

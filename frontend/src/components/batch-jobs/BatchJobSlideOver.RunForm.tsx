@@ -8,6 +8,8 @@ import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { BatchJobLogDetail } from './BatchJobLogDetail';
 import { PREFLIGHT_CHECK_LABEL, batchJobRunLines, testConnectionLines } from './runLogLines';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface RunFormProps {
   job: BatchJob;
@@ -154,7 +156,7 @@ export function RunForm({ job }: RunFormProps) {
                 type="number"
                 value={port}
                 onChange={(e) => setPort(Number(e.target.value) || 22)}
-                className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
               />
             </div>
             <div>
@@ -163,7 +165,7 @@ export function RunForm({ job }: RunFormProps) {
                 id={f('user')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl font-mono"
+                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm font-mono')}
               />
             </div>
           </div>
@@ -185,7 +187,7 @@ export function RunForm({ job }: RunFormProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={hasSavedCreds ? '비워두면 저장된 자격증명 사용' : ''}
-              className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+              className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
             />
           </div>
         </>
@@ -205,7 +207,7 @@ export function RunForm({ job }: RunFormProps) {
                 onChange={(e) => setPrivateKey(e.target.value)}
                 rows={3}
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                className="w-full px-2 py-1.5 text-xs bg-background border border-border rounded-xl font-mono"
+                className={cn(fieldClass, 'w-full px-2 py-1.5 text-xs font-mono')}
               />
             </div>
           )}
@@ -217,7 +219,7 @@ export function RunForm({ job }: RunFormProps) {
               onChange={(e) => setParamOverrideJson(e.target.value)}
               rows={2}
               placeholder='{"endpoints": "https://10.0.0.1:2379"}'
-              className="w-full px-2 py-1.5 text-xs bg-background border border-border rounded-xl font-mono"
+              className={cn(fieldClass, 'w-full px-2 py-1.5 text-xs font-mono')}
             />
           </div>
           <div>
@@ -227,7 +229,7 @@ export function RunForm({ job }: RunFormProps) {
               type="number"
               value={timeoutSec}
               onChange={(e) => setTimeoutSec(Number(e.target.value) || 60)}
-              className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+              className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
             />
           </div>
         </div>

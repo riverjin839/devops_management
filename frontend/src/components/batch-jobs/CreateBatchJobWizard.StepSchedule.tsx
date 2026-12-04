@@ -2,6 +2,8 @@
 import { useId } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import type { WizardState } from './CreateBatchJobWizard.shared';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface StepScheduleProps {
   state: WizardState;
@@ -27,7 +29,7 @@ export function StepSchedule({ state, onChange, requiresSsh = true }: StepSchedu
           value={state.cron}
           onChange={(e) => onChange({ cron: e.target.value })}
           placeholder="0 3 * * *"
-          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl font-mono"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
         />
         <p className="mt-1 text-xs text-muted-foreground">
           cron 을 비워두면 수동 실행 전용 잡이 됩니다.
@@ -60,7 +62,7 @@ export function StepSchedule({ state, onChange, requiresSsh = true }: StepSchedu
               autoComplete="new-password"
               value={state.savedPassword}
               onChange={(e) => onChange({ savedPassword: e.target.value })}
-              className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
           <div>
@@ -71,7 +73,7 @@ export function StepSchedule({ state, onChange, requiresSsh = true }: StepSchedu
               onChange={(e) => onChange({ savedPrivateKey: e.target.value })}
               rows={3}
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-              className="w-full px-3 py-2 text-xs bg-background border border-border rounded-xl font-mono"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono')}
             />
           </div>
         </div>

@@ -11,10 +11,11 @@ import {
 } from 'lucide-react';
 import { ViewModeBar, SidePane, EmptyState, ErrorState, LoadingState, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { stripHtml, toLocalDateKey } from '@/lib/utils';
+import { stripHtml, toLocalDateKey, cn } from '@/lib/utils';
 import { useProjects } from '@/hooks/useProjects';
 import { ProjectHeader } from '@/components/wbs/ProjectHeader';
 import { ProjectFormModal } from '@/components/wbs/ProjectFormModal';
+import { fieldClass } from '@/components/ui/input';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -748,7 +749,7 @@ export function WbsFlowPage() {
                 aria-label="프로젝트 선택"
                 value={selectedProjectId}
                 onChange={e => setSelectedProjectId(e.target.value)}
-                className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'text-sm px-2.5 py-1.5')}
               >
                 <option value="">전체 프로젝트</option>
                 {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -763,7 +764,7 @@ export function WbsFlowPage() {
                 aria-label="간트 담당자 선택"
                 value={personalAssignee}
                 onChange={e => setPersonalAssignee(e.target.value)}
-                className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'text-sm px-2.5 py-1.5')}
               >
                 <option value="">담당자 선택…</option>
                 {allAssignees.map(a => <option key={a} value={a}>{a}</option>)}
@@ -777,7 +778,7 @@ export function WbsFlowPage() {
               aria-label="담당자 필터"
               value={filterAssignee}
               onChange={e => setFilterAssignee(e.target.value)}
-              className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'text-sm px-2.5 py-1.5')}
             >
               <option value="">전체 담당자</option>
               {allAssignees.map(a => <option key={a} value={a}>{a}</option>)}

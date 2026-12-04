@@ -7,13 +7,14 @@ import { Button } from '@/components/ui/button';
 import { InfoHint, SegTabs, SwitchToggle } from '@/components/common';
 import { useClusters } from '@/hooks/useCluster';
 import { useDiscoverCommonServices } from '@/hooks/useCommonServices';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type {
   CommonServiceCandidate, CommonServiceCredentialInput, CommonServiceDef, CommonServiceHostKind,
   CommonServiceInstance, CommonServiceInstanceInput,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm');
 const HOST_LABEL: Record<CommonServiceHostKind, string> = { k8s: 'K8S 워크로드', podman: 'Podman 컨테이너', external: '외부' };
 
 interface CredDraft { username: string; secret: string; authType: CommonServiceCredentialInput['authType']; clear: boolean; hasSecret: boolean }

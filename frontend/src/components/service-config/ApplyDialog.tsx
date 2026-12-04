@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/common';
 import { useServiceConfigApplyPlan, useServiceConfigSettings } from '@/hooks/useServiceConfig';
 import type { ServiceConfigDriftRow } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'px-2.5 py-1.5 text-sm');
 const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
 const TD = 'px-2 py-1.5 border-b border-border align-top';
 

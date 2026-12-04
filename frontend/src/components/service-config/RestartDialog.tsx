@@ -6,8 +6,10 @@ import type { ReactNode } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useServiceConfigSettings } from '@/hooks/useServiceConfig';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'px-2.5 py-1.5 text-sm');
 
 export interface RestartRequest {
   nodes: string[];

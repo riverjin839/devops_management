@@ -4,8 +4,9 @@ import { ConfirmDialog, useModalA11y, useToast } from '@/components/common';
 import { useSshFavoriteMutations } from '@/hooks/useSshFavorites';
 import { judgeCommand } from '@/lib/dangerCommand';
 import { favoriteIsDanger } from './favoriteDanger';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { SshFavorite, SshFavoriteRunMode } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
@@ -22,7 +23,7 @@ interface Draft {
 
 const EMPTY: Draft = { name: '', description: '', command: '', runMode: 'insert' };
 const NEW = '__new__';
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 
 function toDraft(f: SshFavorite): Draft {
   return { name: f.name, description: f.description ?? '', command: f.command, runMode: f.runMode };

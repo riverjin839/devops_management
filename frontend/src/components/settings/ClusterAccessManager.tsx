@@ -5,8 +5,9 @@ import { authApi } from '@/services/api';
 import { useClusterGrantSummary, useSaveClusterGrants, useUserClusterAccess } from '@/hooks/useClusterAccessGrants';
 import { EmptyState, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { ClusterAccessLevel, ClusterAccessRow, ClusterGrantLevel } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 /** 세그먼트 값 — 'inherit' = 직접 지정 없음(테넌트·기본 규칙에 따름). */
 type Choice = 'inherit' | ClusterGrantLevel;
@@ -20,7 +21,7 @@ const CHOICES: { id: Choice; label: string; help: string }[] = [
 
 const ROLE_LABEL: Record<string, string> = { admin: 'admin', operator: 'operator', viewer: 'viewer' };
 
-const INPUT = 'w-full rounded-xl border border-border bg-background pl-8 pr-3 py-2 text-sm';
+const INPUT = cn(fieldClass, 'w-full pl-8 pr-3 py-2 text-sm');
 const BTN = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50';
 
 const toChoice = (g: ClusterGrantLevel | null): Choice => g ?? 'inherit';

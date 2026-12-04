@@ -10,6 +10,8 @@ import { SignupForm } from '@/components/auth/SignupForm';
 import { AccountUnlockPanel } from '@/components/auth/AccountUnlockPanel';
 import type { AccountLockedDetail } from '@/types';
 import type { TranslationResource } from '@/i18n/resources/ko';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 /** SSO 콜백 경로 — 미로그인 상태에서는 AuthGate 가 어느 경로든 이 화면을 그리므로 여기서 분기한다. */
 const OIDC_CALLBACK_PATH = '/auth/callback';
@@ -180,7 +182,7 @@ function LoginForm() {
               onChange={(e) => setUsername(e.target.value)}
               disabled={submitting}
               required
-              className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
 
@@ -194,7 +196,7 @@ function LoginForm() {
               onChange={(e) => setPassword(e.target.value)}
               disabled={submitting}
               required
-              className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
 

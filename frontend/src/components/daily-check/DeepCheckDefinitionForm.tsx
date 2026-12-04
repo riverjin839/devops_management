@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { FlaskConical, Play, Save, X } from 'lucide-react';
 import { ExecutionStepsTimeline } from '@/components/daily-check/ExecutionStepsTimeline';
 import { RunLogPanel, useToast } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import {
@@ -17,6 +17,7 @@ import type {
   DeepCheckTestResult,
   DeepCheckTypeSchema,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   initial?: DeepCheckDefinition;
@@ -263,7 +264,7 @@ export function DeepCheckDefinitionForm({
             onChange={(e) => setCheckType(e.target.value)}
             disabled={!!initial}
             aria-label="Check Type 선택"
-            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm disabled:opacity-60"
+            className={cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-60')}
           >
             <option value="">선택…</option>
             {customTypes.length > 0 && (
@@ -291,7 +292,7 @@ export function DeepCheckDefinitionForm({
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm"
+            className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             placeholder="예: 인증서 만료 (prod)"
           />
         </Field>
@@ -303,7 +304,7 @@ export function DeepCheckDefinitionForm({
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
           aria-label="정의 설명"
-          className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm resize-y"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-y')}
         />
       </Field>
 
@@ -343,7 +344,7 @@ export function DeepCheckDefinitionForm({
                   if (e.target.value !== '__custom__') setScheduleCron(e.target.value);
                 }}
                 aria-label="cron 프리셋 선택"
-                className="rounded-xl border border-border bg-card px-2 py-2 text-sm"
+                className={cn(fieldClass, 'px-2 py-2 text-sm')}
               >
                 {CRON_PRESETS.map((p) => (
                   <option key={p.label} value={p.value}>
@@ -357,7 +358,7 @@ export function DeepCheckDefinitionForm({
                 onChange={(e) => setScheduleCron(e.target.value)}
                 placeholder="예: */30 * * * * (비우면 매트릭스 스케줄만)"
                 aria-label="cron 표현식"
-                className="flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm font-mono"
+                className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm font-mono')}
               />
             </div>
             <div className="text-xs text-muted-foreground mt-1">
@@ -493,7 +494,7 @@ function FieldInput({
         placeholder={Array.isArray(spec.default) ? spec.default.join('\n') : '한 줄에 하나씩'}
         aria-label={spec.label}
         onChange={(e) => onChange(coerceValue(spec, e.target.value))}
-        className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-mono resize-y"
+        className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono resize-y')}
       />
     );
   }
@@ -504,7 +505,7 @@ function FieldInput({
         value={String(value ?? spec.default ?? '')}
         onChange={(e) => onChange(e.target.value)}
         aria-label={spec.label}
-        className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm"
+        className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
       >
         {enumOptions.map((opt) => (
           <option key={opt} value={opt}>
@@ -522,7 +523,7 @@ function FieldInput({
       placeholder={String(spec.default ?? '')}
       aria-label={spec.label}
       onChange={(e) => onChange(coerceValue(spec, e.target.value))}
-      className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm"
+      className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
     />
   );
 }

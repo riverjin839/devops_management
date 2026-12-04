@@ -19,7 +19,8 @@ import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { cssVarColor, useThemeColorKey } from '@/lib/chartTokens';
 import { escapeHtml } from '@/lib/html';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 엔티티 타입별 색상 (D-120: 차트 토큰) ─────────────────────────────────────
 // three.js 재질·DOM 둘 다 쓰므로 토큰명을 들고 있다가 cssVarColor 로 현재 테마 값을 읽는다.
@@ -420,7 +421,7 @@ function parseProperties(text: string): Record<string, string> {
   return out;
 }
 
-const inputCls = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 const labelCls = 'block text-xs font-medium text-muted-foreground mb-1';
 
 function CreateEntityDialog({ open, clusterId, clusterName, onClose }: {
@@ -918,7 +919,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="노드 검색…"
                   aria-label="노드 검색"
-                  className="pl-7 pr-3 py-1 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary w-44"
+                  className={cn(fieldClass, 'pl-7 pr-3 py-1 text-sm w-44')}
                 />
               </div>
 

@@ -11,7 +11,8 @@ import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { collectFirstLine, streamCollect } from './collectRunLog';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
@@ -153,13 +154,13 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
             <div>
               <label htmlFor={usernameId} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
               <input id={usernameId} value={username} onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={portId} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
               <input id={portId} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={parallelismId} className="text-xs text-muted-foreground mb-1 block"
@@ -169,7 +170,7 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
               <input id={parallelismId} type="number" value={parallelism}
                 onChange={(e) => setParallelism(Number(e.target.value) || 10)}
                 min={1} max={50}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
             <div className="flex items-end">
               <label className="flex items-center gap-1.5 text-sm text-foreground/80">
@@ -197,13 +198,13 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 placeholder="SSH 비밀번호"
                 aria-label="SSH 비밀번호"
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             ) : (
               <textarea value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                 rows={3}
                 aria-label="SSH 개인키 (PEM)"
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             )}
           </div>
 
@@ -214,7 +215,7 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
             </label>
             <input value={prefixesText} onChange={(e) => setPrefixesText(e.target.value)}
               placeholder="net.ipv4, net.bridge, vm, kernel.pid_max"
-              className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             <p className="mt-1 text-xs text-muted-foreground">
               예: <code className="font-mono">net.ipv4.tcp_*</code>, <code className="font-mono">net.bridge.bridge-nf-call-iptables</code>,
               <code className="font-mono">vm.swappiness</code> 등.

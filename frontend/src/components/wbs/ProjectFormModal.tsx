@@ -3,7 +3,8 @@ import { X, Loader2, FolderOpen } from 'lucide-react';
 import { TenantScopeSelect, useModalA11y } from '@/components/common';
 import type { Project, ProjectCreate, ProjectUpdate } from '@/types';
 import { useCreateProject, useUpdateProject } from '@/hooks/useProjects';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const COLOR_OPTIONS = [
   { value: 'blue',   label: '파랑',  cls: 'bg-chart-1' },
@@ -81,7 +82,7 @@ export function ProjectFormModal({ initial, onClose }: Props) {
     }
   };
 
-  const inputCls = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+  const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
   const labelCls = 'block text-sm font-medium text-muted-foreground mb-1';
 
   return (

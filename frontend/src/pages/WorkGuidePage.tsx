@@ -12,9 +12,10 @@ import {
   useToast, SidePane, EmptyState, LoadingState, ErrorState, PageShell, ConfirmDialog,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
-import { formatApiError, stripHtml } from '@/lib/utils';
+import { formatApiError, stripHtml, cn } from '@/lib/utils';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { GuideForm, GuidePageView, guideStatusCfg } from '@/components/work-guides';
+import { fieldClass } from '@/components/ui/input';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const REF_TYPE = 'work_guide';
@@ -293,7 +294,7 @@ function AddToWorkflowModal({ guide, onClose }: AddToWorkflowModalProps) {
                 id={wfId}
                 value={selectedWfId}
                 onChange={(e) => setSelectedWfId(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               >
                 <option value="">— 선택 —</option>
                 {workflows.map((wf) => (

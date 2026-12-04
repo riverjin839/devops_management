@@ -32,8 +32,9 @@ import {
 } from '@/components/common';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { Cluster, ClusterManageUpdate } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // ── Pure CIDR logic ───────────────────────────────────────────────────────────
 
@@ -670,7 +671,7 @@ export function CidrCalculatorPage() {
   }, [entries, clusterRanges, entryHueMap]);
 
   const inputBaseCls =
-    'px-3 py-2 bg-secondary border border-border rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 transition-colors';
+    cn(fieldClass, 'px-3 py-2 text-sm font-mono tabular-nums transition-colors');
 
   const ScopeIcon = scope?.icon;
 
@@ -714,12 +715,11 @@ export function CidrCalculatorPage() {
                   placeholder="192.168.1.0/24"
                   spellCheck={false}
                   aria-invalid={Boolean(inputError)}
-                  className={[
-                    'w-full px-4 py-3 pr-36 bg-secondary/60 border border-border rounded-xl',
-                    'text-lg font-mono tabular-nums tracking-tight',
-                    'focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-colors',
-                    inputError ? 'border-status-critical/60 focus:ring-status-critical/30' : '',
-                  ].join(' ')}
+                  className={cn(
+                    fieldClass,
+                    'w-full px-4 py-3 pr-36 text-lg font-mono tabular-nums transition-colors',
+                    inputError && 'border-status-critical/60 focus-visible:ring-status-critical/30',
+                  )}
                 />
                 {info && scope && ScopeIcon && (
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -1013,7 +1013,7 @@ export function CidrCalculatorPage() {
                         onChange={(e) => updateEntry(entry.id, 'label', e.target.value)}
                         placeholder="이름"
                         aria-label="이름"
-                        className="px-2 py-1.5 bg-secondary border border-border rounded-xl text-sm w-32 focus:outline-none focus:ring-1 focus:ring-primary/40"
+                        className={cn(fieldClass, 'px-2 py-1.5 text-sm w-32')}
                       />
                       <input
                         type="text"
@@ -1193,7 +1193,7 @@ export function CidrCalculatorPage() {
                         id="cidr-apply-cluster-select"
                         value={applyClusterId}
                         onChange={(e) => { setApplyClusterId(e.target.value); setApplyDone(null); }}
-                        className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                        className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
                       >
                         <option value="">— 클러스터 선택 —</option>
                         {clusters.map((c) => (

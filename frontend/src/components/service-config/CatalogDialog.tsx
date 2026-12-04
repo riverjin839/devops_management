@@ -8,10 +8,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { EmptyState, LoadingState, useToast } from '@/components/common';
 import { useSaveServiceConfigCatalogItem, useServiceConfigCatalog } from '@/hooks/useServiceConfig';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { ServiceConfigCatalogItem, ServiceConfigVersionRule } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+const INPUT = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm disabled:opacity-60');
 const MONO = `${INPUT} font-mono`;
 
 /** 서비스별 값 위치 필드 — 백엔드 `view.SOURCE_KEY_FIELDS` 와 같다. */

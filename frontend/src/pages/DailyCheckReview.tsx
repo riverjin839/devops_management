@@ -32,7 +32,8 @@ import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry, type RunLogLeve
 import { useLogPref } from '@/hooks/useLogPref';
 import { deepCheckApi, type DailyCheckLogLite } from '@/services/api';
 import type { DeepCheckResult } from '@/types';
-import { parseUTC } from '@/lib/utils';
+import { parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 function errMsg(e: unknown): string {
   const ax = e as AxiosError<{ detail?: string }>;
@@ -382,7 +383,7 @@ function DailyCheckLogPicker({
         <select
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm"
+          className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm')}
         >
           {logs.map((l) => {
             const statusKr = STATUS_LABEL[l.overallStatus] ?? l.overallStatus;

@@ -2,6 +2,8 @@ import { AlertTriangle, CheckCircle2, KeyRound, Play, Search, type LucideIcon } 
 import type { BatchJob } from '@/services/api';
 import type { FilterKey } from './types';
 import { FILTER_PREDICATES } from './filters';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface BatchJobFiltersProps {
   jobs: BatchJob[];
@@ -96,7 +98,7 @@ export function BatchJobFilters({ jobs, active, onChange, search, onSearchChange
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="이름 / cron / 호스트 / 타입 검색"
-          className="pl-8 pr-3 py-1.5 text-sm bg-background border border-border rounded-xl w-64 focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className={cn(fieldClass, 'pl-8 pr-3 py-1.5 text-sm w-64')}
         />
       </div>
     </div>

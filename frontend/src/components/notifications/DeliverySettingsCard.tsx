@@ -6,8 +6,9 @@ import { SwitchToggle } from '@/components/common/SwitchToggle';
 import { useToastSafe } from '@/components/common/Toast';
 import { useNotificationChannels, useNotificationDelivery, useSaveNotificationDelivery } from '@/hooks/useNotifications';
 import { useAuthStore } from '@/stores/authStore';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { NotificationDeliverySettings } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const ADMIN_HINT = 'admin 권한이 필요합니다';
 
@@ -85,7 +86,7 @@ export function DeliverySettingsCard() {
           <span className="w-32 text-foreground">PEP 주소</span>
           <input value={draft.appBaseUrl} disabled={!isAdmin} placeholder="https://pep.example.com"
             onChange={(e) => set({ appBaseUrl: e.target.value })}
-            className="h-8 w-72 px-2 rounded-xl border border-border bg-background text-sm disabled:opacity-60" />
+            className={cn(fieldClass, 'h-8 w-72 px-2 text-sm disabled:opacity-60')} />
           <span className="text-xs text-muted-foreground">메일·메신저의 링크 앞에 붙습니다. 비우면 경로만 보냅니다.</span>
         </label>
         {emailChannels.length + webhookChannels.length === 0 && (

@@ -27,7 +27,8 @@ import {
   formatTime,
 } from '@/components/observability';
 import type { AlertEvent, AlertSeverity } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const MAIN_TABS = ['inbox', 'rules'] as const;
 const SEVERITY_VALUES = ['all', 'critical', 'warning', 'info'] as const;
@@ -228,7 +229,7 @@ export function AlertInboxPage() {
                       onChange={(e) => setParams({ q: e.target.value })}
                       placeholder="알람명 · 요약 · 대상 검색"
                       aria-label="알람 검색"
-                      className="pl-8 pr-3 py-1.5 w-56 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className={cn(fieldClass, 'pl-8 pr-3 py-1.5 w-56 text-sm')}
                     />
                   </div>
                   {/* 확인(ack)·일괄 확인은 서버가 역할 제한 없이 허용한다(볼 수 있는 알람이면 viewer 도 가능). */}

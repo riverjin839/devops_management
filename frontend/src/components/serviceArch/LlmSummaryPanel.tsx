@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Bot, Loader2, Pencil, RefreshCw, WifiOff } from 'lucide-react';
 import type { ArchDoc } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   doc: ArchDoc;
@@ -117,7 +119,7 @@ export function LlmSummaryPanel({
             onChange={(e) => setDraft(e.target.value)}
             rows={4}
             aria-label="아키텍처 요약 수정"
-            className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm resize-none"
+            className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')}
           />
           <div className="flex justify-end gap-2 mt-1.5">
             {doc.summaryOverride != null && (

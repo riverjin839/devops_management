@@ -4,12 +4,13 @@ import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState, LoadingState, LogViewer, StatusBadge } from '@/components/common';
 import { useCommonServiceChanges, useCommonServiceConfig, useCommonServiceRun, useCommonServiceRuns } from '@/hooks/useCommonServices';
 import { formatRunLog, toRunLogLevel } from '@/hooks/useRunLog';
-import { formatDateTime, formatRelativeTime } from '@/lib/utils';
+import { formatDateTime, formatRelativeTime, cn } from '@/lib/utils';
 import { RUN_STATUS, componentLabel } from './labels';
+import { fieldClass } from '@/components/ui/input';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border';
 const TD = 'px-3 py-1.5 border-b border-border align-top text-sm';
-const INPUT = 'px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'px-2.5 py-1.5 text-sm');
 
 export function ConfigView({ instanceId }: { instanceId: string }) {
   const { data, isLoading } = useCommonServiceConfig(instanceId);

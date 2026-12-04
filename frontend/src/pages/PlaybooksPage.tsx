@@ -19,9 +19,10 @@ import { useLocalOrder } from '@/hooks/useLocalOrder';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { PlaybookRunResult } from '@/types';
 import { Playbook } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // manual = 드래그로 정한 순서(useLocalOrder). 다른 기준이면 정렬이 드래그 순서를 덮으므로, 드래그하면 manual 로 바뀐다.
 type PlaybookSortKey = 'manual' | 'name' | 'status' | 'lastRunAt';
@@ -441,7 +442,7 @@ export function PlaybooksPage() {
                   aria-label="정렬 기준"
                   value={sortKey}
                   onChange={(e) => setSortKey(e.target.value as PlaybookSortKey)}
-                  className="px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+                  className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
                 >
                   <option value="manual">사용자 지정 순서</option>
                   <option value="name">이름순</option>

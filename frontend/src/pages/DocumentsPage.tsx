@@ -17,8 +17,9 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
-import { stripHtml } from '@/lib/utils';
+import { stripHtml, cn } from '@/lib/utils';
 import type { GuideSearchItem, WorkGuide } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
 const STATUS_CFG: Record<string, { label: string; cls: string }> = {
@@ -195,7 +196,7 @@ export function DocumentsPage() {
           <input
             value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder={aiMode ? '의미 기반 검색 — 예: etcd 스냅샷 복구 방법' : '제목·내용·태그 검색'}
-            className="w-full pl-9 pr-3 py-2 bg-card border border-border rounded-xl text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+            className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm')}
           />
         </div>
         <button
@@ -209,19 +210,19 @@ export function DocumentsPage() {
           <ScanSearch className="w-4 h-4" /> AI 검색
         </button>
         <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="분류 필터"
-          className="px-3 py-2 bg-card border border-border rounded-xl text-sm">
+          className={cn(fieldClass, 'px-3 py-2 text-sm')}>
           <option value="">분류: 전체</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="상태 필터"
-          className="px-3 py-2 bg-card border border-border rounded-xl text-sm">
+          className={cn(fieldClass, 'px-3 py-2 text-sm')}>
           <option value="">상태: 전체</option>
           <option value="draft">draft</option>
           <option value="active">active</option>
           <option value="archived">archived</option>
         </select>
         <select value={source} onChange={(e) => setSource(e.target.value)} aria-label="출처 필터"
-          className="px-3 py-2 bg-card border border-border rounded-xl text-sm">
+          className={cn(fieldClass, 'px-3 py-2 text-sm')}>
           <option value="">출처: 전체</option>
           <option value="pep">PEP 작성</option>
           <option value="confluence">Confluence 연동</option>

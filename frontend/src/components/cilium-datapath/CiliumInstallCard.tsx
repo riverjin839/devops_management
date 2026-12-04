@@ -10,11 +10,12 @@ import { ErrorState, LoadingState, StatusBadge, useToast } from '@/components/co
 import {
   useCiliumDatapathManifest, useCiliumDatapathSettings, useUpdateCiliumDatapathSettings,
 } from '@/hooks/useCiliumDatapath';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { CiliumDatapathSettings } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full text-sm px-2.5 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+const INPUT = cn(fieldClass, 'w-full text-sm px-2.5 py-1.5 disabled:opacity-60');
 const ADMIN_HINT = '설정은 관리자만 바꿀 수 있습니다';
 
 type Form = Omit<CiliumDatapathSettings, 'tokenConfigured' | 'pinDirs' | 'mapPrefixes' | 'programPrefixes'> & {

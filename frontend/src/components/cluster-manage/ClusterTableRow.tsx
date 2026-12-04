@@ -9,13 +9,14 @@ import { useUpdateCluster } from '@/hooks/useCluster';
 import { InlineEdit, useToast } from '@/components/common';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
 import { ClusterCheckIcon } from '@/components/common/ClusterCheckIcon';
 import { useOperationLevels, levelBadgeClass, levelBadgeStyle, levelLabel, levelColor } from '@/hooks/useOperationLevels';
 import { ClusterCustomCell } from './ClusterCustomCell';
 import { extractInterfaceIps, extractInternalIps, groupInternalIps, parseNodeIps } from './internalIp';
+import { fieldClass } from '@/components/ui/input';
 
 interface ClusterTableRowProps {
   cluster: Cluster;
@@ -237,7 +238,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             value={cluster.operationLevel ?? ''}
             onChange={(e) => quickUpdate({ operationLevel: e.target.value || null })}
             onBlur={() => setEditingField(null)}
-            className="text-sm bg-background border border-border rounded-xl px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
           >
             <option value="">—</option>
             {(opsLevels ?? []).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}

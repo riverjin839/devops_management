@@ -14,7 +14,7 @@ import {
 import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useRbacCredentialStore } from '@/stores/rbacCredentialStore';
 import type {
   RbacBinding,
@@ -25,6 +25,7 @@ import type {
 } from '@/types';
 import { buildRevokePlan, grantRiskReasons, isWriteVerb, shortDate } from './rbacShared';
 import { Tag } from './RbacTags';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   clusterId: string;
@@ -54,7 +55,7 @@ const TTL_OPTIONS = [
 ];
 
 const inputCls =
-  'px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50';
+  cn(fieldClass, 'px-3 py-2 text-sm');
 
 const bindingLabel = (b: RbacBinding) => `${b.kind} ${b.namespace ? `${b.namespace}/` : ''}${b.name}`;
 const roleLabel = (r: RbacRole) => (r.scope === 'cluster' ? `ClusterRole ${r.name}` : `Role ${r.namespace}/${r.name}`);

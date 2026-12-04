@@ -51,6 +51,7 @@ import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { fieldClass } from '@/components/ui/input';
 
 // ── Edit Cluster Modal ──────────────────────────────────────────────────────
 
@@ -109,7 +110,7 @@ function EditClusterModal({
   };
 
   const inputClass =
-    'w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+    cn(fieldClass, 'w-full px-3 py-2.5 text-sm disabled:opacity-50');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -277,7 +278,7 @@ function ManagementServerModal({
   };
 
   const inputClass =
-    'w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+    cn(fieldClass, 'w-full px-3 py-2.5 text-sm disabled:opacity-50');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">

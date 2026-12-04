@@ -4,9 +4,11 @@ import { ArrowLeft, Check, Circle, Info, Loader2, MailCheck, UserPlus } from 'lu
 import { authApi } from '@/services/api';
 import { passwordRules, SIGNUP_USERNAME_RE } from '@/lib/signupPolicy';
 import type { SignupPublicConfig } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const inputCls =
-  'w-full px-3 py-2 bg-background border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-60');
 
 interface Props {
   config: SignupPublicConfig;

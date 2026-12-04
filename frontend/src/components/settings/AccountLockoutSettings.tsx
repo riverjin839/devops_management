@@ -4,8 +4,9 @@ import { Lock, Save } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint, useToast } from '@/components/common';
 import { authApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { LockoutSettings } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 type Draft = Omit<LockoutSettings, 'bounds' | 'mailReady'>;
 type NumKey = 'maxFailures' | 'codeTtlMinutes' | 'resendSeconds' | 'codeMaxAttempts';
@@ -103,7 +104,7 @@ export function AccountLockoutSettings() {
                       value={draft[key]}
                       disabled={!draft.enabled}
                       onChange={(e) => set(key, Math.max(lo, Math.min(hi, Number(e.target.value) || lo)))}
-                      className="w-20 px-2 py-1.5 bg-background border border-border rounded-xl text-sm tabular-nums disabled:opacity-60"
+                      className={cn(fieldClass, 'w-20 px-2 py-1.5 text-sm tabular-nums disabled:opacity-60')}
                     />
                     <span className="text-sm text-muted-foreground">{unit}</span>
                   </div>

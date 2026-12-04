@@ -14,7 +14,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { JiraProvisionModal } from '@/components/work-items/JiraProvisionModal';
 import type { KanbanStatus, WorkItem, WorkItemType } from '@/types';
 import { WORK_ITEM_TYPE_CONFIG, WORK_ITEM_TYPE_ORDER } from '@/components/work-items/workItemKanbanUtils';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface QuickAddTaskModalProps {
   open: boolean;
@@ -343,7 +344,7 @@ export function QuickAddTaskModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="예) 노드 NIC 점검, master1 kubelet 재기동…"
               autoFocus
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               required
             />
           </div>
@@ -357,7 +358,7 @@ export function QuickAddTaskModal({
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
               />
             </div>
             <div>
@@ -394,7 +395,7 @@ export function QuickAddTaskModal({
                 value={assignee}
                 onChange={(e) => setAssignee(e.target.value)}
                 placeholder="이름 입력 또는 선택"
-                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
                 required
               />
               <datalist id={f('assignee-list')}>
@@ -411,7 +412,7 @@ export function QuickAddTaskModal({
                 id={f('cluster')}
                 value={clusterId}
                 onChange={(e) => setClusterId(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               >
                 <option value="">선택 안 함</option>
                 {clusters.map((c) => (

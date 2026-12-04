@@ -13,7 +13,8 @@ import { useOperationLevels } from '@/hooks/useOperationLevels';
 import { ConfirmDialog, Skeleton, useToast, EmptyState, PageHeader, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const TABS = [
   { id: 'node',    label: '노드 스펙 / NIC', icon: Cpu },
@@ -294,7 +295,7 @@ export function ClusterMetaFormPage() {
   }
 
   // 입력은 표준 라운딩 `rounded-xl` (버튼/입력 규격, CLAUDE.md UI 컨벤션) — D-035
-  const ic = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+  const ic = cn(fieldClass, 'w-full px-3 py-2 text-sm');
   const lc = 'block text-sm font-medium text-muted-foreground mb-1';
 
   // 탭 좌우/Home/End 키 이동 — WAI-ARIA tabs 패턴 (D-036)

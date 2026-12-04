@@ -6,6 +6,8 @@ import type { CommandEntry, CommandEntryCreate, CommandEntryUpdate, CommandImpor
 import { IMPORTANCE_OPTIONS, IMPORTANCE_META } from './constants';
 import { DoubleScrollX } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 function ImportanceBadge({ value, onClick, title }: { value: CommandImportance; onClick?: () => void; title?: string }) {
   const meta = IMPORTANCE_META[value] ?? IMPORTANCE_META.medium;
@@ -464,7 +466,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
         <select
           value={importance}
           onChange={(e) => setImportance(e.target.value as CommandImportance)}
-          className="px-1 py-0.5 text-sm bg-background border border-border rounded"
+          className={cn(fieldClass, 'px-1 py-0.5 text-sm')}
         >
           {IMPORTANCE_OPTIONS.map((v) => <option key={v} value={v}>{IMPORTANCE_META[v].label}</option>)}
         </select>
@@ -476,7 +478,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
           onChange={(e) => setCategory(e.target.value)}
           placeholder="kubectl"
           aria-label="카테고리 입력"
-          className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded"
+          className={cn(fieldClass, 'w-full px-2 py-1 text-xs font-mono')}
         />
       </td>
       <td className="px-3 py-3 align-top">
@@ -492,7 +494,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             placeholder="명령어 (필수, Ctrl+Enter 로 저장)"
             rows={2}
             aria-label="명령어 입력"
-            className="w-full px-2 py-1.5 text-sm font-mono bg-background border border-border rounded focus:outline-none focus:border-primary"
+            className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm font-mono')}
           />
           <input
             type="text"
@@ -500,7 +502,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             onChange={(e) => setDescription(e.target.value)}
             placeholder="의미 (선택)"
             aria-label="의미 입력"
-            className="w-full px-2 py-1 text-sm bg-background border border-border rounded"
+            className={cn(fieldClass, 'w-full px-2 py-1 text-sm')}
           />
         </div>
       </td>

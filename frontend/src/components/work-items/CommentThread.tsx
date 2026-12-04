@@ -3,7 +3,8 @@ import { MessageSquare, Send, Trash2, Loader2 } from 'lucide-react';
 import { useWorkItemComments, useAddWorkItemComment, useDeleteWorkItemComment } from '@/hooks/useWorkItems';
 import { useAuthStore } from '@/stores/authStore';
 import { useToast, ReactionBar } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 function fmt(t: string): string {
   const d = new Date(t.endsWith('Z') || t.includes('+') ? t : t + 'Z');
@@ -83,7 +84,7 @@ export function CommentThread({ workItemId }: { workItemId: string }) {
           }}
           placeholder="댓글을 입력하세요 (Ctrl+Enter 등록)"
           rows={2}
-          className="flex-1 px-3 py-2 bg-background border border-border rounded-lg text-sm resize-y focus:outline-none focus:ring-1 focus:ring-primary/40"
+          className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm resize-y')}
         />
         <button
           type="button"

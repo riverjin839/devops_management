@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import type { SavedScript, ScriptLanguage } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface SavedScriptEditorModalProps {
   open: boolean;
@@ -93,7 +95,7 @@ export function SavedScriptEditorModal({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="예: 디스크 사용량 점검"
-                className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
             <div>
@@ -125,7 +127,7 @@ export function SavedScriptEditorModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="이 스크립트가 무엇을 하는지 한 줄로"
-              className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
 
@@ -139,7 +141,7 @@ export function SavedScriptEditorModal({
               onChange={(e) => setContent(e.target.value)}
               placeholder={language === 'python' ? 'import os\nprint(os.uname())' : 'uname -a && free -m && uptime'}
               rows={10}
-              className="w-full px-3 py-2 bg-background border border-border rounded-lg text-xs font-mono focus:outline-none focus:ring-1 focus:ring-primary resize-y"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono resize-y')}
             />
           </div>
         </div>

@@ -14,10 +14,12 @@ import type { StatusVariant } from '@/components/common';
 import type {
   ServiceConfigItemStatus, ServiceConfigKeySignal, ServiceConfigRestartScope, ServiceConfigRow, ServiceConfigRuleResult,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
 const TD = 'px-3 py-2 align-top';
-const INPUT = 'w-full px-2 py-1 rounded-xl border bg-card font-mono text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-secondary disabled:cursor-not-allowed';
+const INPUT = cn(fieldClass, 'w-full px-2 py-1 font-mono text-xs disabled:bg-secondary disabled:cursor-not-allowed');
 
 const RESTART_LABEL: Record<ServiceConfigRestartScope, string> = {
   immediate: '즉시 반영',

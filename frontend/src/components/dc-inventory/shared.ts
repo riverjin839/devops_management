@@ -1,9 +1,11 @@
 // DC 인벤토리 화면 공용 상수 — 버튼·입력 모양과 표시 문구.
 import type { DcDeviceRole, DcDeviceStatus, DcImportAction } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export const BTN = 'text-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card text-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 export const BTN_PRIMARY = 'text-sm font-medium inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed';
-export const INPUT = 'text-sm px-3 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+export const INPUT = cn(fieldClass, 'text-sm px-3 py-1.5');
 export const TH = 'text-left text-xs font-semibold text-muted-foreground px-3 py-2 border-b border-border whitespace-nowrap';
 export const TD = 'text-sm px-3 py-2 border-b border-border align-top';
 

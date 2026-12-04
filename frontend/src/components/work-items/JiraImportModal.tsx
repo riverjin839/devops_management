@@ -11,9 +11,10 @@ import { ConfirmDialog, RunLogPanel, TenantScopeSelect, useToast } from '@/compo
 import { useMyTenants } from '@/hooks/useTenants';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { JiraImportResult, JiraExcelImportResult, JiraVerifyLinksResult } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
 
 /** 로그 항목 줄 상한 — 수백 건이면 앞 200건 + "외 N건" 줄(D-136). */
 const LOG_ITEM_CAP = 200;
@@ -67,8 +68,7 @@ type Source = 'jql' | 'excel' | 'verify';
 type Scope = 'me' | 'project' | 'filter' | 'jql';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
 
 const SCOPES: { id: Scope; label: string }[] = [
   { id: 'me', label: '내게 할당' },

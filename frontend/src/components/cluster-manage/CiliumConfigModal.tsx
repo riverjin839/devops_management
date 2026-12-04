@@ -5,7 +5,8 @@ import type { Cluster } from '@/types';
 import { clustersApi } from '@/services/api';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { StatusDot } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface CiliumConfigModalProps {
   cluster: Cluster;
@@ -66,7 +67,7 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="설정 항목 검색..."
-              className="w-full pl-8 pr-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full pl-8 pr-3 py-2 text-sm')}
             />
           </div>
           {search && <p className="text-sm text-muted-foreground mt-1">{filteredLines.length}줄 매치</p>}

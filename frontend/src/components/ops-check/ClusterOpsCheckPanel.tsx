@@ -8,13 +8,14 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge, StatusIcon, statusToVariant } from '@/components/common/StatusBadge';
 import { useToast, ConfirmDialog, EmptyState, LoadingState } from '@/components/common';
 import { ExecTechBadge } from '@/components/platform-status/ExecTechBadge';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { useOpsCheckCatalog, useStartOpsRun, useOpsRun, useOpsRunItems } from '@/hooks/useOpsCheck';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import type { OpsCheckCatalogItem, OpsCheckRunItem } from '@/types';
 import { OpsRunProgressCard } from './OpsRunProgressCard';
 import { OpsRunItemDetailModal } from './OpsRunItemDetailModal';
 import { CATEGORY_LABEL, SOURCE_LABEL, itemKey } from './opsCheckLabels';
+import { fieldClass } from '@/components/ui/input';
 
 /** 마지막 결과가 경고·실패인 항목 — 클러스터 상태 아이콘(`/ops-checks/summary`)과 같은 기준. */
 function isProblem(c: OpsCheckCatalogItem) {
@@ -186,7 +187,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름/타입 검색"
-              className="rounded-xl border border-border bg-card pl-7 pr-2 py-1 text-sm w-44 focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'pl-7 pr-2 py-1 text-sm w-44')}
             />
           </div>
         </>}

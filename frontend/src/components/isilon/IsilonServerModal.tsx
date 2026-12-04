@@ -11,13 +11,15 @@ import {
 import { useToast, ConfirmDialog } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   server?: IsilonServer | null; // null/undefined = 신규
   onClose: () => void;
 }
 
-const INP = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+const INP = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 
 function errMessage(e: unknown, fallback: string): string {
   const resp = (e as { response?: { data?: { detail?: string } } })?.response;

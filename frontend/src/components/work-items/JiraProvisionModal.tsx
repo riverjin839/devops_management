@@ -11,9 +11,10 @@ import { useToast, RunLogPanel } from '@/components/common';
 import { useRunLog, runLogged, type RunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { JiraConnectCard } from '@/components/settings/JiraConnectCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { ConfluenceChildPage, JiraIssueLookupItem, ProvisionResult, WorkItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
 
 const ISSUE_TYPES = ['Epic', 'Task', 'Sub-task'] as const;
 type IssueTypeOption = (typeof ISSUE_TYPES)[number];
@@ -55,7 +56,7 @@ function IssueLookupPicker({
               onClick={(e) => e.stopPropagation()}
               placeholder="키 또는 제목으로 필터"
               aria-label="이슈 목록 필터"
-              className="w-full pl-6 pr-2 py-1 text-xs bg-secondary border border-border rounded focus:outline-none focus:border-primary/50"
+              className={cn(fieldClass, 'w-full pl-6 pr-2 py-1 text-xs')}
             />
           </div>
         </div>
@@ -181,8 +182,7 @@ interface JiraProvisionModalProps {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
 
 /**
  * 업무를 Jira 이슈 + Confluence 문서로 **함께 생성**하는 모달.

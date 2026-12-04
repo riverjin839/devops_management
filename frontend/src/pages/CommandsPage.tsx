@@ -14,7 +14,8 @@ import {
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import type { CommandEntry, CommandImportance } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 중요도 색상 매핑 ─────────────────────────────────────────────────────────
 // info=slate / low=sky / medium=amber / high=orange / critical=red.
@@ -109,14 +110,14 @@ export function CommandsPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="명령어 검색"
                 placeholder="명령어 / 의미 / 주의사항 / 태그 검색"
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-background border border-border rounded-xl"
+                className={cn(fieldClass, 'w-full pl-8 pr-3 py-1.5 text-sm')}
               />
             </div>
             <select
               aria-label="카테고리 필터"
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+              className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
             >
               <option value="">모든 카테고리</option>
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -125,7 +126,7 @@ export function CommandsPage() {
               aria-label="중요도 필터"
               value={filterImportance}
               onChange={(e) => setFilterImportance(e.target.value as CommandImportance | '')}
-              className="px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+              className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
             >
               <option value="">모든 중요도</option>
               {IMPORTANCE_OPTIONS.map((v) => (

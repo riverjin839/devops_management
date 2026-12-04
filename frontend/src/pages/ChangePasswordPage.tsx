@@ -8,6 +8,8 @@ import { Loader2, KeyRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '@/services/api';
 import { useAuthStore, type AuthUser } from '@/stores/authStore';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export function ChangePasswordPage() {
   const user = useAuthStore((s) => s.user);
@@ -124,7 +126,7 @@ export function ChangePasswordPage() {
               onChange={(e) => setCurrentPassword(e.target.value)}
               disabled={submitting}
               required
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
           <div>
@@ -138,7 +140,7 @@ export function ChangePasswordPage() {
               disabled={submitting}
               minLength={4}
               required
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
           <div>
@@ -152,7 +154,7 @@ export function ChangePasswordPage() {
               disabled={submitting}
               minLength={4}
               required
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
 

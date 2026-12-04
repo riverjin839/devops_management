@@ -14,8 +14,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { LogViewer } from '@/components/common/LogViewer';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { systemErrorsApi } from '@/services/api';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { SystemErrorLog } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const PAGE_SIZE = 50;
 
@@ -75,7 +76,7 @@ export function SystemErrorManager() {
             value={ridInput}
             onChange={(e) => setRidInput(e.target.value)}
             placeholder="앞부분만 넣어도 된다"
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm w-[220px] font-mono"
+            className={cn(fieldClass, 'px-2 py-1.5 text-sm w-[220px] font-mono')}
           />
         </div>
         <div className="flex flex-col">
@@ -85,7 +86,7 @@ export function SystemErrorManager() {
             value={path}
             onChange={(e) => setPath(e.target.value)}
             placeholder="/api/v1/check-matrix"
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm w-[240px] font-mono"
+            className={cn(fieldClass, 'px-2 py-1.5 text-sm w-[240px] font-mono')}
           />
         </div>
         <button

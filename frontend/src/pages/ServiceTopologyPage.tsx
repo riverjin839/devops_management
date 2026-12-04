@@ -21,9 +21,10 @@ import {
   useCreateTopologyLink, useDeleteTopologyLink, useCreateExternalNode, useDeleteExternalNode,
 } from '@/hooks/useServiceTopology';
 import type { TopoNode } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { useRunLog } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
+import { fieldClass } from '@/components/ui/input';
 
 // 'table' 은 그래프의 대체 뷰 — 키보드·스크린리더로 노드·연결을 읽고 선택한다(D-092).
 type ViewMode = '2d' | '3d' | 'table';
@@ -335,7 +336,7 @@ export function ServiceTopologyPage() {
                     if (e.key === 'Enter' && nodeMatches && nodeMatches.length > 0 && !editMode) setSelectedId(nodeMatches[0].id);
                   }}
                   placeholder="노드 검색"
-                  className="w-40 pl-7 pr-2 py-1 text-sm rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className={cn(fieldClass, 'w-40 pl-7 pr-2 py-1 text-sm')}
                 />
                 {nodeMatches && (
                   <span role="status" className="ml-1.5 text-xs text-muted-foreground tabular-nums">{nodeMatches.length}개</span>

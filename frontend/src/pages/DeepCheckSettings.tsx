@@ -4,7 +4,7 @@ import { Plus, Search } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
 import { useToast, PageShell, RunLogPanel } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { runLogged, useRunLog, type RunLogEntry, type RunLogLevel } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import {
@@ -22,6 +22,7 @@ import {
   useRunDefinition,
 } from '@/hooks/useDeepCheckDefinitions';
 import type { DeepCheckDefinition, DeepCheckExecStep, DeepCheckTestResult } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const CATEGORY_LABELS: Record<string, string> = {
   all: '전체',
@@ -171,7 +172,7 @@ export function DeepCheckSettingsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="이름/타입/설명 검색"
-                className="w-56 rounded-xl border border-border bg-card pl-7 pr-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-56 pl-7 pr-2 py-1.5 text-sm')}
               />
             </div>
             <div className="flex items-center gap-1">

@@ -1,8 +1,10 @@
 import type { StatusVariant } from '@/components/common/StatusBadge';
 import type { AlarmRequestStatus, AlarmSeverity } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export const INPUT =
-  'w-full text-sm px-2.5 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+  cn(fieldClass, 'w-full text-sm px-2.5 py-1.5 disabled:opacity-60');
 export const CODE_INPUT = `${INPUT} font-mono text-xs bg-secondary/40`;
 export const BTN =
   'text-sm inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap';

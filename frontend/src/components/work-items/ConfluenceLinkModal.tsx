@@ -4,9 +4,10 @@ import { RunLogPanel, useModalA11y, useToast } from '@/components/common';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { useConfluenceSearch, useConfluenceLink } from '@/hooks/useJira';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { ConfluenceSearchItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
 
 interface ConfluenceLinkModalProps {
   open: boolean;
@@ -14,8 +15,7 @@ interface ConfluenceLinkModalProps {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
 
 /** 자유 검색어를 CQL 로 변환 — 제목/본문 어느 쪽이든 걸리도록 OR 로 묶는다. 큰따옴표는
  * CQL 문자열 리터럴을 깨므로 이스케이프한다. */

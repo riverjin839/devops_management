@@ -19,6 +19,8 @@ import { useRunLog, type RunLogHandle } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
 import { etcdctlApi, type EtcdMasterCandidate } from '@/services/api';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const POPUP_BLOCKED_MSG = '팝업이 차단되었습니다. 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 시도하세요.';
 /** 클러스터별로 기억하는 접속 입력값 — 비밀번호·개인키는 절대 넣지 않는다(비저장 원칙). */
@@ -328,7 +330,7 @@ export function K9sPage() {
   };
 
   const levelText = levelLabel(levels, cluster?.operationLevel) || '미지정';
-  const inputCls = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+  const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 
   const popoutNotice = popoutMsg ? (
     <div className="flex items-center gap-2 flex-wrap" role="status">
@@ -606,7 +608,7 @@ export function K9sPage() {
                         ref={keyRef}
                         value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                         placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" rows={4}
-                        className="w-full px-3 py-2 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                        className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono resize-none')}
                       />
                     </div>
                   )}

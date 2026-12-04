@@ -17,7 +17,7 @@ import {
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
 import { downloadBlob } from '@/lib/download';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import {
   ClusterSidebar, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs,
   SelectClusterEmptyState, StepRail, SwitchToggle, useToast,
@@ -31,6 +31,7 @@ import {
 } from '@/components/node-inspector';
 import type { SshAccess } from '@/components/node-inspector';
 import type { InspectMode, InspectStep, NodeInspectRun } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const TABS = ['results', 'nodes', 'versions', 'history'] as const;
 type Tab = typeof TABS[number];
@@ -45,7 +46,7 @@ const MODES: ReadonlyArray<readonly [InspectMode, string, string]> = [
   ['preupgrade', '업그레이드 전', '업그레이드 전에 버전 차이(skew)·일관성 확인 — 실패가 없고 경고를 확인해야 준비됨'],
 ];
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 
 function railSteps(steps: InspectStep[] | undefined | null): StepRailItem[] {
   return STEP_DEFS.map(([id, label]) => {

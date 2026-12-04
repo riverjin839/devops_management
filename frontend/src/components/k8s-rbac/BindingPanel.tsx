@@ -15,11 +15,12 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useCreateBinding, useDeleteBinding } from '@/hooks/useK8sRbac';
 import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { RbacBinding, RbacNamespace, RbacRole, RbacServiceAccount } from '@/types';
 import { GrantRiskDialog } from './GrantRiskDialog';
 import { grantRiskReasons, isWriteVerb } from './rbacShared';
 import { Tag } from './RbacTags';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   clusterId: string;
@@ -40,7 +41,7 @@ type BindingKind = 'RoleBinding' | 'ClusterRoleBinding';
 type RoleKind = 'Role' | 'ClusterRole';
 
 const inputCls =
-  'px-3 py-2 bg-card border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50';
+  cn(fieldClass, 'px-3 py-2 text-sm');
 
 export function BindingPanel({
   clusterId,
@@ -191,7 +192,7 @@ export function BindingPanel({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ServiceAccount / 롤 / 네임스페이스 검색…"
-            className="w-full pl-9 pr-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm')}
           />
         </div>
         <button
