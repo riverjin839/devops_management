@@ -20,7 +20,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import {
-  MaintenanceDialog, MaintenanceListCard, NodeDetailPanel, NodeRackMap, NodeTable,
+  MaintenanceDialog, MaintenanceListCard, NodeDetailPanel, NodeRackMap, NodeRowMenu, NodeTable,
   matchesFlag, matchesQuery, roleOf, type FlagFilter, type RoleFilter,
 } from '@/components/node-hub';
 import { formatApiError } from '@/lib/utils';
@@ -130,7 +130,8 @@ export function NodesPage() {
                 {' '}· 유지보수 중 {s.inMaintenance} · cordon {s.cordoned} · 에이전트 무응답 {s.agentOffline}
                 {data.cacheAgeSeconds !== null && data.cacheAgeSeconds !== undefined && <> · K8S 목록 {data.cacheAgeSeconds}초 전</>}
               </p>
-              {data.k8sError && (
+              {/* 허브 안에서는 헤더의 클러스터 문제 배지(⚠)가 같은 내용을 보여 준다 — 화면 가운데 띠를 두지 않는다. */}
+              {data.k8sError && !hub && (
                 <div role="status" className="rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-status-warning">
                   {data.k8sError} — DB 가 아는 노드(에이전트 · DC 장비)만 상태 &ldquo;알 수 없음&rdquo; 으로 보여준다.
                 </div>
@@ -168,7 +169,11 @@ export function NodesPage() {
                     ) : rows.length === 0 ? (
                       <EmptyState compact title="조건에 맞는 노드가 없습니다" description="검색어나 필터를 바꿔 보세요." />
                     ) : view === 'table' ? (
-                      <NodeTable rows={rows} selected={params.node} onSelect={(n) => setParams({ node: n })} />
+                      <NodeTable rows={rows} selected={params.node} onSelect={(n) => setParams({ node: n })}
+                        rowActions={(r) => (
+                          <NodeRowMenu clusterId={clusterId} row={r} canOperate={canOperate} operateHint={withHint}
+                            onStartMaintenance={(t) => setDialogTarget(t)} />
+                        )} />
                     ) : (
                       <NodeRackMap rows={rows} selected={params.node} onSelect={(n) => setParams({ node: n })} />
                     )}

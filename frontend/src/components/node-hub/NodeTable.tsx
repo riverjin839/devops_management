@@ -1,4 +1,5 @@
 // 노드 표(A안) — 노드 한 행 = K8S 상태 · 알람 · 에이전트 보고 · DC 위치 · 유지보수. 행을 누르면 오른쪽 상세 패널.
+import type { ReactNode } from 'react';
 import { Wrench, Ban } from 'lucide-react';
 import { StatusBadge } from '@/components/common';
 import type { NodeHubRow } from '@/types';
@@ -28,10 +29,12 @@ export function NodeFlags({ row }: { row: NodeHubRow }) {
   );
 }
 
-export function NodeTable({ rows, selected, onSelect }: {
+export function NodeTable({ rows, selected, onSelect, rowActions }: {
   rows: NodeHubRow[];
   selected: string;
   onSelect: (name: string) => void;
+  /** 행 끝 동작 메뉴(⋯) — 없으면 열을 그리지 않는다. */
+  rowActions?: (row: NodeHubRow) => ReactNode;
 }) {
   return (
     <div className="overflow-x-auto">
@@ -46,6 +49,7 @@ export function NodeTable({ rows, selected, onSelect }: {
             <th scope="col" className="px-3 py-2 font-medium">에이전트 보고</th>
             <th scope="col" className="px-3 py-2 font-medium">kubelet</th>
             <th scope="col" className="px-3 py-2 font-medium">위치</th>
+            {rowActions && <th scope="col" className="w-10 px-2 py-2"><span className="sr-only">동작</span></th>}
           </tr>
         </thead>
         <tbody>
@@ -82,6 +86,7 @@ export function NodeTable({ rows, selected, onSelect }: {
                 <td className={`px-3 py-2 text-xs ${agent.tone === 'warn' ? 'font-semibold text-status-warning' : 'text-muted-foreground'}`}>{agent.text}</td>
                 <td className="px-3 py-2 text-xs text-foreground">{n.kubeletVersion ?? '—'}</td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">{locationLabel(n)}</td>
+                {rowActions && <td className="px-2 py-2 text-right">{rowActions(n)}</td>}
               </tr>
             );
           })}

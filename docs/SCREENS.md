@@ -332,6 +332,8 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### K8s 클러스터 허브 (`/k8s`, `/k8s/:clusterId/:view?`)
 
+> **탭 개편(2026-12-04)**: 리소스 탭을 풀어 **노드 · 상세 관리 · 자원 · 점검▾ · 구성▾ · 콘솔▾** 한 줄 내비게이션으로 바꿨다(`HubTabs`). 하위 화면이 있는 탭은 **마우스를 올리면 바로** 하위 메뉴가 열려 한 번에 고르고(터치는 첫 탭이 메뉴를 연다, ↓·Esc 키보드), 상위 탭을 누르면 그 카테고리에서 마지막으로 연 화면(sessionStorage)으로 간다. 선택된 탭은 밑줄이고 하위 화면이 있으면 탭 이름이 그 화면 이름이다. 관측·로그·진단 탭은 뺐다 — 뷰는 그대로 두고(`isTabCategory`) 다른 화면 링크(K8s 상세 관리의 파드 로그 열기 등)로 열면 탭 끝에 임시 탭으로 보인다. **탭 배지**(`useHubBadges`, CM 「All Health Issues [4]」 형) — 점검 항목 = 점검 요약 위험·경고, 노드 인스펙터 = 최근 실행 실패·(경고+수집 실패), OS 파라미터 감시 = 기준값 위반·영구 설정 불일치, 서비스 구성 = 서비스별 수준. 상위 탭은 합계, 0 이면 배지 없음, 색은 더 나쁜 쪽. **제목·설명 제거** — 허브 안 `PageHeader` 는 제목을 화면 읽기용(sr-only)으로만 남기고 부제·`titleExtra` 를 그리지 않으며 `actions`·`manual` 을 탭 행 오른쪽(`toolbarSlot`)으로 포털한다. 허브 헤더의 「K8s 클러스터 · 뷰」 부제도 지웠다. **클러스터 문제 배지** — 클러스터 이름 옆 `⚠ N`(`HubClusterProblems`, 노드 개요 `k8sError`), 올리거나 누르면 문제·바로 가는 버튼(kubeconfig 미등록 → 「등록」 `/cluster-manage`). 노드 화면 가운데 띠는 허브 안에서 그리지 않는다. 노드 표 행 끝 `⋯` 메뉴(`NodeRowMenu`) — 노드 인스펙터·SSH·노드 라벨·유지보수 시작·cordon · drain(K8s 상세 관리). 아래 본문의 1행/2행 세그먼트·「리소스 ▸」 서술은 이력이다.
+
 > **개요 탭 제거(2026-12-02)**: 1행 카테고리에서 「개요」(뷰 `overview` = 클러스터 상세 `ClusterDetailPage`)를 지웠다. 기본 뷰(`DEFAULT_HUB_VIEW`)는 **리소스 ▸ 노드**(`nodes`)다. 옛 `/k8s/:id/overview` 는 `RETIRED_HUB_VIEWS` 로 노드 뷰로, `/clusters(/:id)` 는 `RedirectToHub view="nodes"` 로 간다. 홈 매트릭스 클러스터명·커맨드 팔레트는 `/k8s/<id>`(기본 뷰)로 직행. 클러스터 전체 점검은 홈 상태 매트릭스의 클러스터 「전체」 실행을 쓴다. 아래 본문의 「개요」 서술은 이력이다.
 
 > **클러스터 상태 아이콘 = 점검 탭 결과(2026-11-24)**: 클러스터 옆 「위험」「경고」 같은 글자 라벨을 모두 없애고 아이콘(정상 무채색 체크 · 경고 삼각형 · 실패 X · 결과 없음 빈 원)으로만 구분한다. 원천은 `cluster.status` 가 아니라 **점검 ▸ 점검 항목 탭의 마지막 결과**다 — `GET /api/v1/ops-checks/summary`(볼 수 있는 클러스터별 가장 나쁜 판정 + 문제 항목, `OpsCheckService.summarize`) → `useClusterCheckSummaries`(공유 쿼리, 60초 갱신, 점검 실행이 끝나면 무효화) → `components/common/ClusterCheckIcon.tsx`. 아이콘을 누르면 `/k8s/:clusterId/checks?filter=problem` 으로 가서 경고·실패 항목만 보이고(「문제만」 칩으로 해제), 툴팁·스크린리더 이름에 문제 항목 이름이 들어간다. 적용: 허브 헤더, 사이드바 K8s 클러스터 flyout, `ClusterSidebar` 레일 표식, 클러스터 관리 표·카드, 점검 탭 상태 칸(`StatusIcon`). 개요의 「N개 신호 종합」 옆 배지는 허브 안에서는 그리지 않는다(헤더와 중복).
@@ -918,14 +920,14 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > 목업: [노드 메뉴 목업](https://claude.ai/artifact/MgrSMH4HwSxafWLS8mSnQ2) (A안 표 + B안 랙 지도 — 둘 다 보기 전환으로 구현).
 > 설계 근거: `.claude/skills/km-patterns/modules/04-maintenance-mode.md`(구현), `02`·`06`·`07`(다음 단계).
 
-- **파일**: `frontend/src/pages/NodesPage.tsx` (+ `components/node-hub/{NodeTable,NodeRackMap,NodeDetailPanel,MaintenanceDialog,MaintenanceListCard}.tsx`, `nodeHubShared.ts`, `hooks/useNodeHub.ts`)
+- **파일**: `frontend/src/pages/NodesPage.tsx` (+ `components/node-hub/{NodeTable,NodeRowMenu,NodeRackMap,NodeDetailPanel,MaintenanceDialog,MaintenanceListCard}.tsx`, `nodeHubShared.ts`, `hooks/useNodeHub.ts`)
 - **목적 / UX**: 300+ 노드를 한 화면에서 상태별로 거르고(표), 장애가 한 랙·홀에 몰렸는지 보고(랙 지도), 노드를 고르면 판정 근거·알람·에이전트·위치·유지보수를 오른쪽에서 본다.
   노드 작업 전에 **유지보수**를 걸면 그 동안 알림이 멈춘다(상태 판정은 계속). 실행 버튼이 없는 조회·설정 화면 — cordon·drain·SSH·라벨은 기존 화면으로 연결한다.
 - **UI 구성**:
   - `ClusterSidebar` `iconOnly`(허브 안에서는 허브 레일) + `PageHeader`(노드 · 「다시 읽기」= K8S 목록 캐시 건너뛰기) + 요약 한 줄(노드 수 · 비정상 · 경고 · 알 수 없음 · 유지보수 중 · cordon · 에이전트 무응답 · K8S 목록 나이 — KPI 타일 없음).
-  - K8S 조회 실패 시 경고 한 줄 — DB 가 아는 노드(에이전트 · DC 장비)만 「알 수 없음」으로 보인다.
+  - K8S 조회 실패 시 경고 한 줄 — DB 가 아는 노드(에이전트 · DC 장비)만 「알 수 없음」으로 보인다. 허브 안에서는 이 띠 대신 허브 헤더 클러스터 문제 배지(`⚠ N`)가 같은 내용을 보여 준다(2026-12-04).
   - 필터: 검색(노드명·IP·역할, `*`·`?`·`[]` 가 있으면 glob) · 역할 `SegTabs`(전체/컨트롤 플레인/워커/GPU, 건수) · 칩(비정상·경고 / 유지보수 중 / cordon / 에이전트 무응답·없음) · 보기 `SegTabs`(표 / 랙 지도 (위치 연결 수/전체)).
-  - **표**: 노드(IP) · 역할 · 상태(정상은 중립 배지, 유지보수·cordon 표시) · 판정 근거 · 알람(critical/warning) · 에이전트 보고(무응답·늦음은 경고색) · kubelet · 위치. 노드 이름 → 상세 패널.
+  - **표**: 노드(IP) · 역할 · 상태(정상은 중립 배지, 유지보수·cordon 표시) · 판정 근거 · 알람(critical/warning) · 에이전트 보고(무응답·늦음은 경고색) · kubelet · 위치 · `⋯`(`NodeRowMenu` — 노드 인스펙터 · SSH · 노드 라벨 · 유지보수 시작 · cordon · drain, 메뉴는 표 스크롤에 잘리지 않게 화면 고정 위치). 노드 이름 → 상세 패널.
   - **랙 지도**: DC 사이트·홀 → 랙(이름 순) → U(위가 높은 U). 칸 색 = 상태(정상은 중립), 파란 테두리 = 유지보수, 점선 = 알 수 없음, 점 = cordon. 랙 이름은 가장 나쁜 상태 색. 위치 미연결 노드는 아래에 따로 + DC 인벤토리 링크.
   - **상세 패널**(`MacCard` 「선택한 노드」): 상태 배지 · 판정 근거 · 역할 · IP · kubelet · CPU/메모리(사용/용량) · 조건 · 테인트 수 · 위치 · 에이전트(+OS 파라미터 위반·불일치 수) · 열린 알람(→ `/alerts?cluster=&q=노드`) · 진행 중 유지보수(종료) · 「유지보수 시작…」(이 노드로 채움) · SSH / 라벨 / cordon·drain(K8s 상세 관리) 링크.
   - **유지보수** 카드: 진행 중 · 예정 · 최근 7일 종료 표(상태 · 대상 · 사유 · 기간 · 효과 · 등록/종료자 · 종료 버튼) + 「유지보수 시작…」.
