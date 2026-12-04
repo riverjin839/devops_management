@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.124.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.124.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.124.1] - 2026-12-04
 
 ### Added
 - **DevOps Manager(`/manager`)** — 등록한 클러스터 전부를 한 화면에서 보는 홈이 생겼다(홈 `/` 과 별개, 사이드바 K8s 클러스터 그룹). 클러스터마다 한 줄(상태·버전·노드 수·알람·구성 문제)로 운영 레벨별로 묶고 문제 있는 클러스터가 위로 오며, 펼치면 문제 있는 K8S 서비스·열린 알람·점검 문제·노드 OS 만 보이고 정상은 「정상 N개」로 접힌다. 「서비스 매트릭스」로 클러스터 × 서비스 상태를 한 표로, 차트는 클러스터별 CPU·메모리·API 요청·etcd fsync 를 그리되 많으면 상위 3개만 색으로 강조한다. 「모든 문제」·「구성」 탭은 전체 클러스터의 문제·기준과 다른 구성을 한 표로 모은다. 관리자는 차트 PromQL 을 화면에서 고친다. 환경 구분은 기존 클러스터 운영 레벨을 쓴다. Backend: `routers/manager.py` · `services/manager_overview.py`(새 수집 없이 서비스 구성·노드 인스펙터·운영 점검·알람 집계, AppSetting `manager.charts`). Frontend: `pages/ManagerPage.tsx` · `components/manager/`.
