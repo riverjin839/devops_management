@@ -22,6 +22,7 @@ import httpx
 from app.config import settings
 from app.services.llm.base import LLMProfile
 from app.services.llm.ollama_provider import pick_ollama_model
+from app.services.llm.openai_provider import probe_model_list
 from app.services.sse import Emit, log_evt, step_evt
 
 _DIAG_PROMPT = "한 단어로만 답하라: 정상"
@@ -60,7 +61,10 @@ async def diagnose_profile(
     *,
     settings_stored: bool,
     api_key: Optional[str] = None,
+    route_models: Optional[list[tuple[str, str]]] = None,
 ) -> dict:
+    """route_models: 이 프로필을 쓰는 라우팅의 (용도 라벨, 모델) — 프로필 기본 모델이 비면 이걸로 시험한다."""
+    route_models = [(label, m) for label, m in (route_models or []) if m]
     d = _Diag(emit)
     resolved_model: Optional[str] = None
     available: list[str] = []
@@ -73,12 +77,17 @@ async def diagnose_profile(
     if not profile.enabled:
         d.finish("config", "설정 확인", "fail", "프로필이 비활성화돼 있다 — 연결 확인은 계속 진행한다.",
                  hint="프로필 편집에서 '활성' 을 켠다.", t0=t0)
+    elif not profile.model and route_models:
+        uses = ", ".join(f"{label}={m}" for label, m in route_models[:4])
+        d.finish("config", "설정 확인", "ok",
+                 f"기본 모델 비어 있음 — 라우팅에서 용도별 지정({uses}). LiteLLM 프로필은 이게 정상이다.", t0=t0)
     elif not profile.model:
         # 모델명이 비어도 연결 단계는 계속 본다 — 서버 모델 목록을 얻으면 그 이름으로 응답을 시험하고
         # 화면의 '모델명 저장' 으로 바로 채울 수 있다(모델 목록 조회가 막혀 이름을 못 고르는 막다른 길 방지).
         d.finish("config", "설정 확인", "warn",
-                 "모델명이 비어 있다 — 서버 모델 목록에서 찾아 시험한다.",
-                 hint="진단이 찾은 모델명을 '모델명 저장' 으로 프로필에 저장하거나, 서버 모델명을 직접 입력한다.",
+                 "기본 모델도, 라우팅 모델도 비어 있다 — 서버 모델 목록에서 찾아 시험한다.",
+                 hint="LiteLLM 이면 아래 '용도별 라우팅' 표에서 용도마다 모델(별칭)을 고르고, 아니면 '모델명 저장' 으로 "
+                      "진단이 찾은 모델명을 프로필에 저장한다.",
                  t0=t0)
     elif settings_stored and profile.provider == "ollama" and profile.model != settings.ollama_model:
         d.finish(
@@ -155,15 +164,16 @@ async def diagnose_profile(
     if profile.provider == "ollama":
         resolved_model, available = await _diagnose_ollama(profile, d, headers)
     else:
-        resolved_model, available = await _diagnose_openai(profile, d, headers)
+        resolved_model, available = await _diagnose_openai(profile, d, headers, route_models,
+                                                            has_key=bool(api_key))
     return _summary(profile, d, resolved_model, available)
 
 
 def _log_request_plan(profile: LLMProfile, d: _Diag) -> None:
     """실제로 호출할 URL·HTTP 옵션을 로그로 — 화면에서 경로 조합을 눈으로 확인할 수 있게."""
     if profile.provider == "openai_compat":
-        d.info(f"  호출 URL: 모델 목록 GET {profile.api_url('/models')} · "
-               f"응답 POST {profile.api_url('/chat/completions')}")
+        d.info(f"  호출 URL: 모델 목록 GET {profile.api_url('/models')} (없으면 /models·/model_group/info·"
+               f"/model/info 순으로 재시도) · 응답 POST {profile.api_url('/chat/completions')}")
         if profile.base_has_api_path():
             d.info(f"  base_url 이 이미 '{profile.api_path}' 로 끝나 API 경로를 중복으로 붙이지 않는다.")
     else:
@@ -423,60 +433,83 @@ async def _diagnose_ollama(profile: LLMProfile, d: _Diag, headers: dict) -> tupl
     return resolved, available
 
 
-async def _diagnose_openai(profile: LLMProfile, d: _Diag, headers: dict) -> tuple[Optional[str], list[str]]:
-    available: list[str] = []
-    models_url = profile.api_url("/models")
+async def _diagnose_openai(profile: LLMProfile, d: _Diag, headers: dict,
+                           route_models: Optional[list[tuple[str, str]]] = None,
+                           *, has_key: bool = True) -> tuple[Optional[str], list[str]]:
+    route_models = route_models or []
+    if not has_key:
+        d.info("API 키 참조가 비어 있다 — 인증 헤더 없이 호출한다(LiteLLM 은 키 없이 목록·응답을 거부한다).")
 
     # 5) 게이트웨이 응답 + 모델 목록 — HTTPRoute 매칭·TLS·인증이 여기서 드러난다.
+    #    표준 /v1/models 가 없는 서버(LiteLLM 신버전 등)를 위해 후보 경로를 차례로 시도한다.
     t0 = d.start("models", "모델 확인")
-    try:
-        async with httpx.AsyncClient(**profile.client_kwargs(10)) as client:
-            r = await client.get(models_url, headers=headers)
-    except Exception as exc:  # noqa: BLE001
-        d.finish("models", "모델 확인", "fail", f"GET {models_url} 실패: {type(exc).__name__} {exc}",
+    async with httpx.AsyncClient(**profile.client_kwargs(10)) as client:
+        probe = await probe_model_list(profile, client, headers, has_key=has_key)
+    for line in probe.attempts:
+        d.info(f"  {line}")
+    if probe.last_response is not None and not probe.models:
+        _log_response(d, probe.last_response)
+    available = probe.models
+    lr = probe.last_response
+    if probe.exception is not None and not available:
+        exc = probe.exception
+        d.finish("models", "모델 확인", "fail", f"모델 목록 요청 실패: {type(exc).__name__} {exc}",
                  hint=_exc_hint(exc, profile) or "포트는 열렸지만 HTTP 요청이 실패했다.", t0=t0)
         return None, available
-    _log_response(d, r)
-    if r.status_code in (401, 403, 407):
-        d.finish("models", "모델 확인", "fail", f"GET {models_url} → HTTP {r.status_code}",
-                 hint=_response_hint(r, profile), t0=t0)
+    if lr is not None and lr.status_code in (401, 403, 407) and not available:
+        hint = _response_hint(lr, profile)
+        if not has_key:
+            hint = ("프로필에 API 키가 없다 — 'API 키 등록' 으로 LiteLLM virtual key(sk-…)를 저장하고 "
+                    "프로필의 API 키 참조를 credential:<이름> 으로 고른다. " + hint).strip()
+        d.finish("models", "모델 확인", "fail", f"{lr.request.method} {lr.request.url} → HTTP {lr.status_code}",
+                 hint=hint, t0=t0)
         return None, available
-    if r.status_code != 200:
-        # /v1/models 를 막아 둔 게이트웨이도 있어 응답 테스트는 계속한다.
-        d.finish("models", "모델 확인", "warn", f"GET {models_url} → HTTP {r.status_code} (응답 테스트는 계속)",
-                 hint=_response_hint(r, profile), t0=t0)
-    else:
-        try:
-            available = [m.get("id", "") for m in (r.json().get("data") or []) if isinstance(m, dict) and m.get("id")]
-        except ValueError:
-            d.finish("models", "모델 확인", "warn", "HTTP 200 이지만 JSON 이 아니다 — 로그인 페이지나 다른 웹 서비스일 수 있다.",
-                     hint="base_url 경로가 모델 서버(OpenAI 호환 API)로 라우팅되는지 확인한다.", t0=t0)
-            available = []
+    if available:
+        d.info(f"서버 모델 {len(available)}개 ({probe.source}): {', '.join(available)}")
+        missing = [f"{label}={m}" for label, m in route_models if m not in available]
+        if not profile.model and not route_models:
+            d.finish("models", "모델 확인", "warn",
+                     f"모델명이 비어 있어 서버 모델 '{available[0]}' 로 응답을 시험한다.",
+                     hint=f"용도별 라우팅 표에서 모델을 고르거나 '모델명 저장' 으로 '{available[0]}' 을 저장한다 "
+                          f"(목록: {', '.join(available[:5])}).",
+                     t0=t0)
+        elif profile.model and profile.model not in available:
+            d.finish("models", "모델 확인", "warn", f"설정 모델 '{profile.model}' 이 서버 목록에 없다.",
+                     hint=f"서버 모델: {', '.join(available[:5])} — 대소문자·경로(org/model)까지 정확히 맞춘다.",
+                     t0=t0)
+        elif missing:
+            d.finish("models", "모델 확인", "warn", f"라우팅 모델이 서버 목록에 없다: {', '.join(missing)}",
+                     hint=f"서버 모델: {', '.join(available[:5])} — 라우팅 표의 모델 칸을 목록 이름과 맞춘다.",
+                     t0=t0)
         else:
-            d.info(f"서버 모델 {len(available)}개: {', '.join(available) or '없음'}")
-            if not profile.model and available:
-                d.finish("models", "모델 확인", "warn",
-                         f"모델명이 비어 있어 서버 모델 '{available[0]}' 로 응답을 시험한다.",
-                         hint=f"'모델명 저장' 으로 '{available[0]}' 을 저장하거나 목록({', '.join(available[:5])})에서 고른다.",
-                         t0=t0)
-            elif profile.model and available and profile.model not in available:
-                d.finish("models", "모델 확인", "warn", f"설정 모델 '{profile.model}' 이 서버 목록에 없다.",
-                         hint=f"서버 모델: {', '.join(available[:5])} — 대소문자·경로(org/model)까지 정확히 맞춘다.",
-                         t0=t0)
-            else:
-                d.finish("models", "모델 확인", "ok",
-                         f"서버 모델 {len(available)}개" if available else "모델 목록이 비어 있다(응답 테스트는 계속)",
-                         t0=t0)
+            d.finish("models", "모델 확인", "ok", f"서버 모델 {len(available)}개 · 경로 {probe.source}", t0=t0)
+    else:
+        # 목록을 막아 둔 게이트웨이도 있어 응답 테스트는 계속한다.
+        if probe.litellm:
+            hint = ("LiteLLM 이 모델 목록을 주지 않는다 — 키의 허용 모델(LiteLLM UI → Keys → Models)·키 미지정·"
+                    "와일드카드 라우트(openai/*)를 확인하고, 라우팅 표 모델 칸에 별칭을 직접 입력한다.")
+        elif lr is not None:
+            hint = _response_hint(lr, profile)
+        else:
+            hint = ""
+        d.finish("models", "모델 확인", "warn", "모델 목록을 받지 못했다(시도한 경로 모두 비었거나 실패 — 응답 테스트는 계속)",
+                 hint=hint or "서버 모델명을 라우팅 표나 프로필에 직접 입력한다.", t0=t0)
 
-    model = profile.model or (available[0] if available else "")
+    model, origin = profile.model, "프로필 기본 모델"
+    if not model and route_models:
+        origin = f"라우팅 '{route_models[0][0]}'"
+        model = route_models[0][1]
+    if not model and available:
+        model, origin = available[0], "서버 목록 첫 모델"
     resolved = model or None
 
     # 6) 실제 생성 — 프로덕션 호출과 같은 URL·헤더·옵션으로 직접 보내 상세 사유를 남긴다.
     t0 = d.start("generate", "응답 테스트")
     if not model:
-        d.finish("generate", "응답 테스트", "fail", "시험할 모델명이 없다(설정도 비었고 서버 목록도 못 받았다).",
-                 hint="서버 모델명을 프로필에 직접 입력한 뒤 다시 진단한다.", t0=t0)
+        d.finish("generate", "응답 테스트", "fail", "시험할 모델명이 없다(설정·라우팅 모두 비었고 서버 목록도 못 받았다).",
+                 hint="용도별 라우팅 표의 모델 칸에 모델 이름(LiteLLM 별칭)을 직접 입력·저장한 뒤 다시 진단한다.", t0=t0)
         return None, available
+    d.info(f"시험 모델: {model} ({origin})")
     chat_url = profile.api_url("/chat/completions")
     payload = {"model": model, "messages": [{"role": "user", "content": _DIAG_PROMPT}],
                "stream": False, "max_tokens": 16}
@@ -488,6 +521,23 @@ async def _diagnose_openai(profile: LLMProfile, d: _Diag, headers: dict) -> tupl
         d.finish("generate", "응답 테스트", "fail", f"생성 요청 실패: {type(exc).__name__} {exc}",
                  hint=_exc_hint(exc, profile), t0=t0)
         return resolved, available
+    root = profile.base_url[: -len(profile.api_path)] if profile.base_has_api_path() else profile.base_url
+    alt = f"{root}/chat/completions"
+    if gr.status_code == 404 and alt != chat_url:
+        # /v1 없이만 받는 게이트웨이 — 한 번 더 시도해 API 경로 설정으로 안내한다.
+        d.info(f"  HTTP 404 — /v1 없이 재시도: POST {alt}")
+        try:
+            async with httpx.AsyncClient(**profile.client_kwargs(profile.timeout_seconds)) as client:
+                ar = await client.post(alt, json=payload, headers={**headers, "Content-Type": "application/json"})
+            if ar.status_code == 200:
+                _log_response(d, ar)
+                d.finish("generate", "응답 테스트", "fail",
+                         f"{chat_url} 는 404, {alt} 는 응답한다 — 이 서버는 /v1 접두사 없이 받는다.",
+                         hint="엔드포인트 URL 끝의 /v1 을 지우고, 프로필 편집 → 'HTTPRoute·게이트웨이로 직접 연결' → "
+                              "API 경로를 비운다.", t0=t0)
+                return resolved, available
+        except Exception:  # noqa: BLE001
+            pass
     if gr.status_code != 200:
         _log_response(d, gr)
         d.finish("generate", "응답 테스트", "fail", f"HTTP {gr.status_code}: {gr.text.strip()[:200]}",
