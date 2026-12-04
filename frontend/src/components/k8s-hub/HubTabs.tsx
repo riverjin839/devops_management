@@ -135,7 +135,7 @@ export function HubTabs({ clusterId, views, active, slotRef, badges = {} }: HubT
                   if (e.key === 'Escape') setOpen(null);
                 }}
                 className={cn(
-                  'relative flex h-10 items-center gap-1.5 whitespace-nowrap rounded-t-xl px-3 text-sm transition-colors',
+                  'hub-tab relative flex h-10 items-center gap-1.5 whitespace-nowrap rounded-t-xl px-3 text-sm transition-colors',
                   'hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors',
                   isActive ? 'font-semibold text-primary after:bg-primary' : 'text-muted-foreground after:bg-transparent',

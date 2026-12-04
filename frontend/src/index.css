@@ -1214,6 +1214,89 @@
     --surface-container-highest: 150 12% 86%;
   }
 
+  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 흰 바탕 · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
+     링크 블루 #1270b8 · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
+     - 모서리 3px(--radius 0.1875rem — 전 단계 rounded-* 가 이 값을 따른다), 그림자 없음.
+     - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
+     - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
+     - 자체 색 고정 바탕(standalone) — 강조색(data-accent) 은 적용되지 않는다. */
+  html.manager {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 20%;
+    --primary: 206 82% 40%;
+    --primary-foreground: 0 0% 100%;
+    --primary-text: 206 82% 38%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 20%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 206 60% 94%;
+    --accent-foreground: 0 0% 20%;
+    --destructive: 2 64% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 87%;
+    --input: 0 0% 58%;
+    --ring: 206 82% 40%;
+    --radius: 0.1875rem;
+    --card-shadow: 0 0 #0000;
+
+    --sidebar: 0 0% 17%;
+    --sidebar-foreground: 0 0% 92%;
+    --sidebar-muted-foreground: 0 0% 70%;
+    --sidebar-accent: 0 0% 25%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 12%;
+    --sidebar-primary: 196 74% 63%;
+
+    --status-healthy: 118 48% 41%;
+    --status-healthy-bg: 118 40% 92%;
+    --status-warning: 34 94% 48%;
+    --status-warning-bg: 34 90% 92%;
+    --status-critical: 2 64% 58%;
+    --status-critical-bg: 2 64% 94%;
+    --status-unknown: 0 0% 60%;
+    --status-unknown-bg: 0 0% 92%;
+    --status-pending: 0 0% 60%;
+    --status-pending-bg: 0 0% 92%;
+    --status-info: 206 82% 46%;
+    --status-info-bg: 206 70% 93%;
+    --status-neutral: 0 0% 60%;
+    --status-neutral-bg: 0 0% 92%;
+    --status-healthy-text: 118 50% 27%;
+    --status-warning-text: 30 90% 30%;
+    --status-critical-text: 2 64% 40%;
+    --status-info-text: 206 82% 34%;
+    --status-unknown-text: 0 0% 35%;
+
+    --chart-1: 196 74% 63%;
+    --chart-2: 86 54% 51%;
+    --chart-3: 34 94% 48%;
+    --chart-4: 206 82% 40%;
+    --chart-5: 2 64% 58%;
+    --chart-6: 270 35% 55%;
+    --chart-7: 0 0% 55%;
+    --chart-8: 175 50% 38%;
+    /* 글자 전용 파생(D-152) — 규칙은 :root 주석 참고 */
+    --chart-1-text: 196 74% 30%;
+    --chart-2-text: 86 54% 27%;
+    --chart-3-text: 30 90% 30%;
+    --chart-4-text: 206 82% 34%;
+    --chart-5-text: 2 64% 40%;
+    --chart-6-text: 270 35% 40%;
+    --chart-7-text: 0 0% 35%;
+    --chart-8-text: 175 50% 26%;
+
+    --surface-container-lowest: 0 0% 100%;
+    --surface-container-low: 0 0% 98%;
+    --surface-container: 0 0% 96%;
+    --surface-container-high: 0 0% 94%;
+    --surface-container-highest: 0 0% 92%;
+  }
+
   /* ── Picasso 소녀의 초상 — 피카소의 종합적 입체주의 〈소녀의 초상〉(1914)에서 추출한 팔레트: 에메랄드 초록 바탕 ·
      페리윙클 블루(드레스) · 마룬 꽃무늬 벽지 · 점묘 레드 · 먹 검정 · 흰 대리석. 초록이 화면 전체라 다크 바탕으로 깔았다.
      - 페리윙클 = primary(밝아서 버튼 글자는 짙은 초록, 7.2:1). 링크·선택 글자는 더 밝게(6.0:1).
@@ -1479,6 +1562,20 @@ html.comfort {
 /* 고대비 — 포커스 링을 3px 로 키우고, 본문(문단·목록·표) 안 링크는 항상 밑줄. 메뉴·버튼형 링크는 제외. */
 html.high-contrast *:focus-visible { outline-width: 3px; }
 html.high-contrast :where(p, li, td, dd) a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Manager 클래식 — 글꼴·자간·제목 굵기와 이 테마만의 표시(색 토큰은 @layer base 의 html.manager).
+   - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 페이지·카드 제목 보통 굵기.
+   - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 링크 블루 글자 + 3px 밑줄, 행 동작 버튼은 테두리 상자. */
+html.manager body {
+  font-family: "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  letter-spacing: 0;
+}
+html.manager :is(h1, h2) { font-weight: 400; letter-spacing: 0; }
+html.manager .status-ok { color: hsl(var(--status-healthy-text)); }
+html.manager .status-ok:where(.border) { border-color: hsl(var(--status-healthy) / 0.4); background-color: hsl(var(--status-healthy-bg)); }
+html.manager .hub-tab:not([aria-current]) { color: hsl(var(--primary-text)); }
+html.manager .hub-tab::after { height: 3px; border-radius: 0; }
+html.manager .row-menu-btn { border-color: hsl(var(--input) / 0.6); background-color: hsl(var(--card)); color: hsl(var(--primary-text)); }
 
 @layer base {
   * {

@@ -10,6 +10,9 @@
 
 1.124.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **Manager 클래식 테마** — 테마 선택(설정 · 사이드바 테마 메뉴)에 「Manager 클래식」이 추가됐다. 흰 바탕 · 링크 블루 · 차콜 사이드바 · 3px 라운딩 · Helvetica 계열 글꼴 · 자간 0 의 클래식 관리 콘솔 모습이고, 이 테마에서만 정상 상태가 녹색으로 보인다. Frontend: `stores/themeStore.ts` `manager`(standalone) · `index.css` `html.manager` · `.status-ok`/`.hub-tab`/`.row-menu-btn` 훅 클래스 · `DESIGN_SYSTEM.md` §12.1.
+
 ### Changed
 - **K8S 허브 탭 개편** — 탭이 「노드 · 상세 관리 · 자원 · 점검▾ · 구성▾ · 콘솔▾」 한 줄 내비게이션이 됐다(리소스 탭을 풀어 노드·상세 관리를 상위로, 관측·로그·진단 탭은 뺐다 — 화면 자체는 남아 링크로 열면 임시 탭으로 보인다). 하위 화면이 있는 탭은 마우스를 올리면 바로 하위 메뉴가 열려 한 번에 고르고, 탭과 하위 메뉴에 실패·경고 개수 배지가 붙는다(점검 항목·노드 인스펙터·OS 파라미터 감시·서비스 구성). 탭 아래 화면 제목·설명을 없애고 화면 버튼은 탭 행 오른쪽으로 옮겼으며, kubeconfig 미등록 같은 클러스터 문제는 본문 띠 대신 클러스터 이름 옆 `⚠ N` 배지로 보인다. 노드 표 행 끝 `⋯` 메뉴로 노드 인스펙터·SSH·노드 라벨·유지보수 시작·cordon · drain 에 바로 간다. Frontend: `components/k8s-hub/{HubTabs,HubClusterProblems,useHubBadges}` · `PageHeader` 허브 모드 · `node-hub/NodeRowMenu` · `DESIGN_SYSTEM.md` §12.12.2.
 - **AI 템플릿 티 2차 정리(디자인 재감사 D-248~D-255)** — 모달 12곳 머리의 아이콘 상자를 없애고 설명 문장은 제목 옆 ⓘ 로 옮겼다. 카드·표 행 왼쪽의 색 띠(클러스터 카드·명령어 표·배치잡 행·WBS 흐름·CIDR 행 등)를 걷어 상태는 배지·아이콘 하나로만 보인다. 대시보드 지표 카드 숫자를 `text-xl` 로 줄이고 이모지 기본 아이콘을 아이콘으로 바꿨으며, 애드온 추가 템플릿은 한국어 이름·아이콘으로 바뀌었다. 장애 분석의 반짝이 아이콘은 「원인 분석」으로, 굵은 제목(`font-bold`)은 `font-semibold` 로 맞췄다. 마우스를 올려야만 보이던 행 버튼 11곳(편집·삭제·Grafana 열기 등)은 평소에도 흐리게 보이고 키보드 포커스로도 나타난다. Frontend: `.eslintrc.cjs` `SLOP_RE` 로 회귀를 막고 `DESIGN_SYSTEM.md` §12.12-1·4·10 확장 + #15 신설. 디자인 감사 스킬(`ux-ui-designer`)이 옛 기준(카드 `rounded-2xl`)으로 판정하던 문제도 고쳤다.

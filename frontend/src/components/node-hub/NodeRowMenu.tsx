@@ -74,7 +74,7 @@ export function NodeRowMenu({ clusterId, row, canOperate, operateHint, onStartMa
         title={label}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'grid h-7 w-7 place-items-center rounded-xl border text-muted-foreground transition-colors',
+          'row-menu-btn grid h-7 w-7 place-items-center rounded-xl border text-muted-foreground transition-colors',
           'hover:border-border hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           open ? 'border-border bg-card text-foreground' : 'border-transparent',
         )}

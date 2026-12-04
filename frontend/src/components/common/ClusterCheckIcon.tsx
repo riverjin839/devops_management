@@ -10,7 +10,7 @@ import type { ClusterCheckLevel, ClusterCheckSummary } from '@/types';
  * 어떤 항목이 문제인지는 툴팁·스크린리더 이름에 담는다.
  */
 const META: Record<ClusterCheckLevel, { Icon: typeof Circle; cls: string }> = {
-  healthy: { Icon: CheckCircle2, cls: 'text-muted-foreground' },
+  healthy: { Icon: CheckCircle2, cls: 'text-muted-foreground status-ok' },
   warning: { Icon: AlertTriangle, cls: 'text-status-warning' },
   critical: { Icon: XCircle, cls: 'text-status-critical' },
   none: { Icon: Circle, cls: 'text-faint' },

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Plus, Leaf, Contrast, Brush, Paintbrush, Frame, Newspaper, Shapes, Diamond, Shell, AppWindow, CircleUserRound, Drama, Music, Guitar,
+  Plus, Leaf, Contrast, Brush, Paintbrush, Frame, Newspaper, Shapes, Diamond, Shell, AppWindow, CircleUserRound, Drama, Music, Guitar, LayoutDashboard,
   Moon, Sun, Monitor, LogOut, User, Languages,
   KeyRound, Home, MessageSquare, Bot, HelpCircle, Search, ScrollText, Bug, UserCog, Palette, Download, Upload,
   PanelLeft, Flashlight, Spline,
@@ -56,6 +56,7 @@ const THEME_ICON: Record<Theme, ComponentType<{ className?: string }>> = {
   'picasso-portrait': Drama,
   'picasso-violin': Music,
   'gris-guitar': Guitar,
+  manager: LayoutDashboard,
   system: Monitor,
 };
 // 강조색 스와치 아이콘 — 팩토리로 한 번만 만들어 매 렌더마다 컴포넌트 정체성이 바뀌지 않게 한다.

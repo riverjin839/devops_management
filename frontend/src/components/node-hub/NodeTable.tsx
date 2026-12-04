@@ -8,7 +8,8 @@ import { STATUS_LABEL, agentLabel, locationLabel, roleLabel } from './nodeHubSha
 const VARIANT = { critical: 'critical', warning: 'warning', unknown: 'pending', healthy: 'neutral' } as const;
 
 export function NodeStatusBadge({ row }: { row: NodeHubRow }) {
-  return <StatusBadge variant={VARIANT[row.status]} label={STATUS_LABEL[row.status]} icon={row.status !== 'healthy'} />;
+  return <StatusBadge variant={VARIANT[row.status]} label={STATUS_LABEL[row.status]} icon={row.status !== 'healthy'}
+    className={row.status === 'healthy' ? 'status-ok' : ''} />;
 }
 
 export function NodeFlags({ row }: { row: NodeHubRow }) {
