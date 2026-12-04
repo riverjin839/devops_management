@@ -2899,6 +2899,15 @@ export const serviceConfigApi = {
 
 // ── 노드 OS 파라미터 감시 — 노드 에이전트(DaemonSet) 보고 기반. 규칙·상태·변경 이력·설치 매니페스트(JWT) ──
 // 노드 허브 — K8s 허브 ▸ 리소스 ▸ 노드. 노드 집계(K8S·에이전트·알람·DC 위치) + 유지보수 창.
+// DevOps Manager 홈 — 여러 클러스터 집계(읽기 전용) + 차트 정의(AppSetting, admin 저장).
+export const managerApi = {
+  overview: () => api.get<import('@/types').ManagerOverview>('/manager/overview'),
+  charts: (range: string) => api.get<import('@/types').ManagerCharts>('/manager/charts', { params: { range } }),
+  settings: () => api.get<{ charts: import('@/types').ManagerChartDef[]; defaults: import('@/types').ManagerChartDef[] }>('/manager/settings'),
+  saveSettings: (charts: import('@/types').ManagerChartDef[]) =>
+    api.put<{ charts: import('@/types').ManagerChartDef[]; defaults: import('@/types').ManagerChartDef[] }>('/manager/settings', { charts }),
+};
+
 export const nodeHubApi = {
   overview: (clusterId: string, refresh = false) =>
     api.get<import('@/types').NodeHubOverview>(`/clusters/${clusterId}/node-overview`, { params: refresh ? { refresh: true } : {} }),

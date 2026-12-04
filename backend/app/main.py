@@ -100,6 +100,7 @@ from app.routers import (
     node_param_watch_router,
     nic_watch_router,
     node_hub_router,
+    manager_router,
     node_inspector_router,
     node_param_ingest_router,
     cilium_datapath_router,
@@ -2991,6 +2992,8 @@ app.include_router(node_param_watch_router, prefix="/api/v1", dependencies=_clus
 # NIC 상태(본딩/LACP·링크·MTU·ring buffer·드롭·offload) — 에이전트 보고의 nic 필드를 저장, 서비스 구성 ▸ NIC 화면(읽기 전용).
 app.include_router(nic_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
+app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # Cilium 데이터패스(eBPF) — Rust 노드 에이전트 보고·작업 수신·로그(Bearer CILIUM_BPF_AGENT_TOKEN 자체 검증, fail-closed)를
 # 먼저 include 하고, 화면 API(맵 사용률·프로그램·지금 수집 SSE·설정·매니페스트)는 JWT.

@@ -330,6 +330,18 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 클러스터 — 모니터링 / 리소스 관리
 
+### DevOps Manager (`/manager`)
+
+- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerMatrix,ManagerCharts,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py`.
+- **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
+- **UI 구성**:
+  - 헤더 actions: 「서비스 매트릭스」 토글 · 다시 읽기. 탭: **상태 / 모든 문제(개수) / 구성(개수)**.
+  - 상태 탭 좌측 — 클러스터 목록(`ManagerClusterList`): 걸러 보기(전체·문제·정상) + 이름 검색, **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 알람·구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **열린 알람** · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.
+  - 상태 탭 우측 — 서비스 매트릭스(토글, 클러스터 × K8S 서비스 7개 + 노드 OS · 점검 · 알람, 정상 칸은 비움·문제 칸만 색) + 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
+  - 관리자 — 차트 편집 대화상자(제목·단위·최대값·PromQL, `$cluster`·`$w` 치환, 기본값 되돌리기).
+- **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `OpsCheckService.summarize`, 알람 = firing·미확인 `alert_events`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사).
+- **다음 단계(목업)**: 클러스터 아래 「K8S · 앱 서비스(네임스페이스 단위 등록) · 노드 OS」 3그룹 — 앱 서비스 등록·상세는 목업 검토 중.
+
 ### K8s 클러스터 허브 (`/k8s`, `/k8s/:clusterId/:view?`)
 
 > **탭 개편(2026-12-04)**: 리소스 탭을 풀어 **노드 · 상세 관리 · 자원 · 점검▾ · 구성▾ · 콘솔▾** 한 줄 내비게이션으로 바꿨다(`HubTabs`). 하위 화면이 있는 탭은 **마우스를 올리면 바로** 하위 메뉴가 열려 한 번에 고르고(터치는 첫 탭이 메뉴를 연다, ↓·Esc 키보드), 상위 탭을 누르면 그 카테고리에서 마지막으로 연 화면(sessionStorage)으로 간다. 선택된 탭은 밑줄이고 하위 화면이 있으면 탭 이름이 그 화면 이름이다. 관측·로그·진단 탭은 뺐다 — 뷰는 그대로 두고(`isTabCategory`) 다른 화면 링크(K8s 상세 관리의 파드 로그 열기 등)로 열면 탭 끝에 임시 탭으로 보인다. **탭 배지**(`useHubBadges`, CM 「All Health Issues [4]」 형) — 점검 항목 = 점검 요약 위험·경고, 노드 인스펙터 = 최근 실행 실패·(경고+수집 실패), OS 파라미터 감시 = 기준값 위반·영구 설정 불일치, 서비스 구성 = 서비스별 수준. 상위 탭은 합계, 0 이면 배지 없음, 색은 더 나쁜 쪽. **제목·설명 제거** — 허브 안 `PageHeader` 는 제목을 화면 읽기용(sr-only)으로만 남기고 부제·`titleExtra` 를 그리지 않으며 `actions`·`manual` 을 탭 행 오른쪽(`toolbarSlot`)으로 포털한다. 허브 헤더의 「K8s 클러스터 · 뷰」 부제도 지웠다. **클러스터 문제 배지** — 클러스터 이름 옆 `⚠ N`(`HubClusterProblems`, 노드 개요 `k8sError`), 올리거나 누르면 문제·바로 가는 버튼(kubeconfig 미등록 → 「등록」 `/cluster-manage`). 노드 화면 가운데 띠는 허브 안에서 그리지 않는다. 노드 표 행 끝 `⋯` 메뉴(`NodeRowMenu`) — 노드 인스펙터·SSH·노드 라벨·유지보수 시작·cordon · drain(K8s 상세 관리). 아래 본문의 1행/2행 세그먼트·「리소스 ▸」 서술은 이력이다.

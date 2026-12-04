@@ -3,7 +3,7 @@ import {
   Activity, Archive, BellPlus, ArrowRightLeft, BarChart3, Binary, BellRing, Blocks, BookMarked, BookOpen, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Command, Container, Database, Dog, Droplets,
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Home, Hourglass,
-  KeyRound, Layers, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
+  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
   NotebookText, Palmtree, Radar, Rocket, Route, Rss, ScanSearch, ScrollText, Server, Settings, Share2, ShieldCheck,
   ShipWheel, Siren, Tags, Terminal, TerminalSquare, TrendingUp, Users, UsersRound, Warehouse, Waves, Waypoints,
   Workflow,
@@ -33,6 +33,8 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   // K8s 클러스터 허브 — per-cluster K8s 화면(상세·상세 관리·자원·추이·관측·이벤트·로그·분석·점검 리뷰)을
   // 클러스터 레일 하나 + 탭으로 모은 화면(`/k8s/:clusterId/:view`). 아래 흡수된 leaf 경로들은 허브 뷰로
   // redirect 되지만 NAV_MAP 에 남겨 접근 제어·라벨 오버라이드·아일랜드 패널·leaf 단위 설치(바로가기)를 유지한다.
+  // DevOps Manager — 여러 클러스터를 한 화면에서(클러스터 목록·서비스 매트릭스·차트). 홈(`/`)과 별개.
+  '/manager':            { labelKey: 'devopsManager', defaultLabel: 'DevOps Manager', icon: LayoutDashboard, iconSize: 'w-5 h-5' },
   '/k8s':                { labelKey: 'k8sHub', defaultLabel: 'K8s 클러스터',   icon: ShipWheel, iconSize: 'w-5 h-5' },
   '/k8s-manage':         { labelKey: 'k8sManage', defaultLabel: 'K8s 상세 관리',  icon: Boxes, iconSize: 'w-5 h-5' },
   '/k8s-allocation':     { labelKey: 'k8sAllocation', defaultLabel: 'K8s 자원 관리',  icon: Gauge, iconSize: 'w-5 h-5' },
@@ -168,7 +170,7 @@ export const GROUPS: NavGroup[] = [
   // 3단계(2026-10-23) 잔존 정리 — 허브 하나만 남기고 흡수된 옛 leaf 는 그룹에서 뺐다(`HUB_ABSORBED_PATHS`).
   // D-243 — `/node-labels`(구성·자산)·`/k9s`·`/node-ssh`(운영 조작)도 허브 뷰가 돼 그룹에서 뺐다.
   { id: 'k8s',       label: 'K8s 클러스터', labelKey: 'k8s', descriptionKey: 'k8s', icon: ShipWheel, description: '클러스터 하나를 골라 상세·리소스·자원·관측·로그·점검·진단·구성·콘솔을 한 화면에서', domain: 'platform',
-    paths: ['/k8s'] },
+    paths: ['/manager', '/k8s'] },
   { id: 'observe',   label: '관측', labelKey: 'observe', descriptionKey: 'observe', icon: Eye,    description: '상태를 본다 — 읽기 전용', domain: 'platform',
     paths: ['/alerts', '/alarm-requests', '/isilon-nfs', '/lake-services'] },
   // '/ops-checks'(운영 점검 콘솔, 레거시)는 사이드바에서 뺐다 — 같은 패널을 종합 상태까지 포함해

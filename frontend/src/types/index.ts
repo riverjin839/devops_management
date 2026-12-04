@@ -8297,3 +8297,69 @@ export interface NodeInspectRunRequest {
   /** SSH 묶음 수집 접속 정보 — 저장되지 않는다. 없으면 SSH 검사는 해당 없음. */
   ssh?: { username: string; port: number; password?: string | null; privateKey?: string | null; useSudo: boolean } | null;
 }
+
+// ── DevOps Manager 홈 (`/manager`) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 ──────────────
+export type ManagerLevel = 'ok' | 'warning' | 'critical' | 'unknown';
+export interface ManagerServiceRow {
+  key: string;
+  label: string;
+  level: ManagerLevel;
+  reasons: string[];
+  driftNodes: number;
+  alerts: number;
+  offlineNodes: number;
+}
+export interface ManagerCluster {
+  id: string;
+  name: string;
+  operationLevel: string | null;
+  k8sVersion: string | null;
+  ciliumVersion: string | null;
+  nodeCount: number | null;
+  hasKubeconfig: boolean;
+  prometheusEnabled: boolean;
+  level: ManagerLevel;
+  problems: string[];
+  k8s: { level: ManagerLevel; services: ManagerServiceRow[] };
+  os: {
+    level: ManagerLevel;
+    reasons: string[];
+    services: ManagerServiceRow[];
+    inspector: { runId: string; seq: number; fail: number; warn: number; level: ManagerLevel; finishedAt: string | null } | null;
+  };
+  checks: {
+    level: ManagerLevel;
+    status: string;
+    critical: number;
+    warning: number;
+    total: number;
+    problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
+  };
+  alarms: { critical: number; warning: number };
+  configIssues: number;
+}
+export interface ManagerOverview {
+  clusters: ManagerCluster[];
+  generatedAt: string;
+}
+export interface ManagerChartDef {
+  key: string;
+  title: string;
+  unit: string;
+  max: number | null;
+  promql: string;
+}
+export interface ManagerChart {
+  key: string;
+  title: string;
+  unit: string;
+  max: number | null;
+  series: { clusterId: string; name: string; points: [number, number][]; last: number | null }[];
+  errors: { clusterId: string; name: string; error: string }[];
+}
+export interface ManagerCharts {
+  range: string;
+  step: string;
+  charts: ManagerChart[];
+  offline: { clusterId: string; name: string; reason: string }[];
+}

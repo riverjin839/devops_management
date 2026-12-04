@@ -16,6 +16,7 @@ export const ko = {
       home: '홈',
       island: '나의 아일랜드',
       k8sHub: 'K8s 클러스터',
+      devopsManager: 'DevOps Manager',
       k8sManage: 'K8s 상세 관리',
       k8sAllocation: 'K8s 자원 관리',
       k9s: 'k9s 콘솔',
