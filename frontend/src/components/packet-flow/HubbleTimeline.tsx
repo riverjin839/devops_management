@@ -71,7 +71,7 @@ function FlowRow({ f }: { f: HubbleFlow }) {
         {formatTime(f.time)}
       </td>
       <td className="px-2 py-1.5">
-        <span className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border ${cls}`}>
+        <span className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border ${cls}`}>
           {f.verdict === 'FORWARDED' && <CheckCircle2 className="w-2.5 h-2.5" />}
           {f.verdict === 'DROPPED' && <XCircle className="w-2.5 h-2.5" />}
           {f.verdict === 'AUDIT' && <AlertTriangle className="w-2.5 h-2.5" />}

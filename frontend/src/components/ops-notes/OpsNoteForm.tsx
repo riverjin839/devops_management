@@ -126,7 +126,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
                 key={s.value}
                 type="button"
                 onClick={() => setService(s.value)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-full border transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border transition-colors ${
                   service === s.value
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-background border-border text-muted-foreground hover:border-primary/50'

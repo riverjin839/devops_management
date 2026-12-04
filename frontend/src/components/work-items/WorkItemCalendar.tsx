@@ -148,7 +148,7 @@ export function WorkItemCalendar({ items, onItemClick }: WorkItemCalendarProps) 
           {!isCurrentMonth && (
             <button
               onClick={goToToday}
-              className="text-sm px-2 py-0.5 rounded-full border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors"
+              className="text-sm px-2 py-0.5 rounded border border-border text-muted-foreground hover:text-foreground hover:border-foreground/40 transition-colors"
             >
               오늘
             </button>
@@ -323,7 +323,7 @@ export function WorkItemCalendar({ items, onItemClick }: WorkItemCalendarProps) 
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground w-[68px] flex-shrink-0">작업 분류</span>
-                <span className="text-sm px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 truncate">
+                <span className="text-sm px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 truncate">
                   {tooltip.item.category}
                 </span>
               </div>

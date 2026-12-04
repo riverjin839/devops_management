@@ -1094,7 +1094,7 @@ export function PlatformStatusMatrix({ toolbarSlot }: PlatformStatusMatrixProps 
         >
           <ScrollText className="w-3.5 h-3.5" /> 실행 로그
           {activeCount > 0 && (
-            <span className="inline-flex items-center gap-0.5 px-1 rounded-full bg-status-info-soft text-status-info text-xs tabular-nums">
+            <span className="inline-flex items-center gap-0.5 px-1 rounded bg-status-info-soft text-status-info text-xs tabular-nums">
               <Loader2 className="w-2.5 h-2.5 animate-spin" aria-hidden="true" />{activeCount}
             </span>
           )}

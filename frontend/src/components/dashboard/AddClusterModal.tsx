@@ -360,7 +360,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                       API Endpoint {skipConnectivity ? '' : '*'}
                     </label>
                     {skipConnectivity && (
-                      <span className="text-xs bg-status-warning/15 text-status-warning border border-status-warning/25 px-1.5 py-0.5 rounded-full">
+                      <span className="text-xs bg-status-warning/15 text-status-warning border border-status-warning/25 px-1.5 py-0.5 rounded">
                         임시 등록 모드
                       </span>
                     )}

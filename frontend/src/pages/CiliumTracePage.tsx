@@ -957,7 +957,7 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
               >
                 {verdict.args && (
                   <>
-                    <span className="shrink-0 rounded-full border border-current px-2 font-semibold">
+                    <span className="shrink-0 rounded border border-current px-2 font-semibold">
                       {verdict.readOnly ? '조회 명령' : '변경 명령'}
                     </span>
                     <span>

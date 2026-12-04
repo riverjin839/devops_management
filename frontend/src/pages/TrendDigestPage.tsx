@@ -197,7 +197,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`text-sm px-2.5 py-1 rounded-full border transition-colors ${
+      className={`text-sm px-2.5 py-1 rounded border transition-colors ${
         active
           ? 'bg-primary text-primary-foreground border-primary'
           : 'border-border text-muted-foreground hover:bg-secondary'

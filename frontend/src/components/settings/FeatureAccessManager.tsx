@@ -85,7 +85,7 @@ export function FeatureAccessManager() {
         icon={EyeOff}
         className="space-y-3"
         titleExtra={disabledCount > 0 ? (
-          <span className="text-xs px-2 py-0.5 rounded-full bg-status-warning-soft text-status-warning">
+          <span className="text-xs px-2 py-0.5 rounded bg-status-warning-soft text-status-warning">
             비활성화 {disabledCount}개
           </span>
         ) : undefined}
@@ -107,7 +107,7 @@ export function FeatureAccessManager() {
             return (
               <span className="flex items-center gap-2 flex-shrink-0">
                 {roleRestricted && (
-                  <span className="px-1.5 py-0.5 text-xs rounded-full border bg-status-warning/10 text-status-warning border-status-warning/30 whitespace-nowrap">
+                  <span className="px-1.5 py-0.5 text-xs rounded border bg-status-warning/10 text-status-warning border-status-warning/30 whitespace-nowrap">
                     역할 제한
                   </span>
                 )}
@@ -146,7 +146,7 @@ export function FeatureAccessManager() {
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">{f.label}</span>
                 <span className="text-xs text-muted-foreground font-mono">{f.path}</span>
-                <span className={`ml-auto inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${
+                <span className={`ml-auto inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${
                   restricted ? 'bg-status-warning/10 text-status-warning border-status-warning/30' : 'bg-secondary text-muted-foreground border-border'
                 }`}>
                   <Lock className="w-3 h-3" />{restricted ? '제한됨' : '전체 공개'}

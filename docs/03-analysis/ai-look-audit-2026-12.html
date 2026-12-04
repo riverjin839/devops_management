@@ -64,10 +64,10 @@ svg.i.s{width:14px;height:14px}
 .fl{display:grid;gap:4px;margin-bottom:12px}.fl>span{font-size:12px;font-weight:500}
 .fb{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink)}
 .fb.f{box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 40%,transparent)}
-.fa{border:1px solid light-dark(#7e91a9,#5b6b82);background:var(--card);border-radius:6px;height:32px;display:flex;align-items:center;padding:0 10px;font-size:13px;color:var(--ink)}
+.fa{border:1px solid light-dark(#7e91a9,#5b6b82);background:var(--card);border-radius:0;height:32px;display:flex;align-items:center;padding:0 10px;font-size:13px;color:var(--ink)}
 .fa.f{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
 .ph{color:var(--mut)}
-.bb{border-radius:12px;padding:8px 14px}.ba{border-radius:6px;height:32px;padding:0 12px}
+.bb{border-radius:12px;padding:8px 14px}.ba{border-radius:0;height:32px;padding:0 12px}
 @media(max-width:760px){.lead,.pair{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.6em}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
 </style>
@@ -256,7 +256,7 @@ svg.i.s{width:14px;height:14px}
 </section>
 
 <section class="pat" id="p8">
-<h2 style="margin-top:0">P8 · 둥글고 회색으로 채운 입력 상자 — 238곳 · 79가지 변형 <span class="chip w">추가 검토 · 미적용</span></h2>
+<h2 style="margin-top:0">P8 · 둥글고 회색으로 채운 입력 상자 — 238곳 · 79가지 변형 <span class="chip w">모서리는 각진 기본값으로 적용(D-258) · 테두리 대비·공용 입력은 미적용</span></h2>
 <p class="why">"<code>rounded-xl</code>(12px) + 옅은 회색 채움 + 희미한 테두리 + 포커스 때 반투명 후광(<code>ring-2 ring-primary/40</code>)"은 생성형 SaaS 템플릿의 기본 입력 모양이다. PEP 에서는 문제가 셋 겹친다.</p>
 <table class="stack" style="margin:10px 0 4px"><thead><tr><th>문제</th><th>실측</th><th>왜 문제인가</th></tr></thead><tbody>
 <tr><td>라운딩이 카드보다 크다</td><td class="n">xl 180 · lg 55 · md 3</td><td>입력 12px 가 그것을 담은 카드 6px(<code>rounded-md</code>)보다 둥글다 — 안쪽이 바깥보다 둥글면 "말랑한" 템플릿 인상. 규격(§12.4 "입력 <code>rounded-xl</code>")이 원인</td></tr>
@@ -278,6 +278,7 @@ svg.i.s{width:14px;height:14px}
 </div></div></div>
 </div>
 <p class="why"><b>제안.</b> ① 공용 <code>components/ui/input.tsx</code>(<code>Input</code>·<code>Textarea</code>·<code>Select</code> + 문자열 상수 <code>fieldClass</code>) — <code>h-8 rounded-md border border-input bg-card px-2.5 text-sm</code>, 포커스는 <code>focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary</code> 하나. ② 라이트 <code>--input</code> 을 <code>214 20% 58%</code>(흰 바탕 3.22:1)로 — 다른 15개 테마도 3:1 이상으로 조정. 채움 없이 흰 바탕 + 선명한 테두리. ③ 버튼도 <code>rounded-md</code>·<code>h-8</code> 로 맞춘다(<code>ui/button.tsx</code> 기본값 한 줄이 1,349곳 <code>rounded-xl</code> 중 버튼 대부분을 바꾼다) — 입력만 바꾸면 12px 버튼과 6px 입력이 나란히 놓여 더 어색하다. ④ §12.4 "버튼/입력 <code>rounded-xl</code>" 규격을 "모든 면 <code>rounded-md</code>"로 고치고, lint 로 <code>ring-2 ring-primary/NN</code> 후광과 입력 문자열 직접 조합을 막는다.</p>
+<p class="why"><b>결정 (2026-12-04).</b> 라운딩은 줄이는 대신 <b>각진(square) 패턴을 기본값</b>으로 바꿨다(D-258). 모든 <code>rounded-*</code> 가 <code>--corner</code> 배율(기본 0)을 곱하고, 설정 ▸ 화면 UI 설정 「모서리」에서 둥근 모서리를 고를 수 있다. 글자 칩 <code>rounded-full</code> 222곳은 <code>rounded</code> 로 바꿨다. 위 변경 후 목업은 각진 기본값 기준이다. 남은 것은 ② 테두리 대비와 ① 공용 입력(D-256).</p>
 <p class="why"><b>영향.</b> 전 화면의 폼·툴바가 바뀌는 시각 변화라 테마 16종 대비 확인(axe <code>a11y.yml</code>)과 화면 순회가 필요하다. 1단계 공용 컴포넌트 + 토큰 → 2단계 108파일 치환(기계적) → 3단계 버튼 라운딩 순서를 권한다.</p>
 </section>
 

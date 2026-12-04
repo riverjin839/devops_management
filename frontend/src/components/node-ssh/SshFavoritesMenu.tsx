@@ -95,7 +95,7 @@ export function SshFavoritesMenu({ favorites, loading, onPick, onEdit, broadcast
                 >
                   <span className="flex items-center gap-1.5 text-sm text-foreground">
                     <span className="truncate">{f.name}</span>
-                    {danger && <span className="text-xs px-1.5 rounded-full bg-status-critical/10 text-status-critical border border-status-critical/30 shrink-0">변경 명령</span>}
+                    {danger && <span className="text-xs px-1.5 rounded bg-status-critical/10 text-status-critical border border-status-critical/30 shrink-0">변경 명령</span>}
                     <span className="ml-auto text-xs text-muted-foreground shrink-0">{f.runMode === 'run' ? '바로 실행' : '입력만'}</span>
                   </span>
                   {f.description && <span className="text-xs text-muted-foreground truncate">{f.description}</span>}
@@ -146,7 +146,7 @@ export function SshFavoritesChips({ favorites, onPick, disabled, max = 5 }: Chip
           disabled={disabled}
           onClick={(e) => onPick({ fav: f, insertOnly: e.ctrlKey || e.metaKey })}
           title={`${f.command}\n(${f.runMode === 'run' ? '바로 실행' : '입력만'} · Ctrl/⌘+클릭 = 입력만)`}
-          className="shrink-0 text-xs px-2 py-0.5 rounded-full bg-zinc-700 text-zinc-200 hover:bg-zinc-600 disabled:opacity-50 max-w-[180px] truncate"
+          className="shrink-0 text-xs px-2 py-0.5 rounded bg-zinc-700 text-zinc-200 hover:bg-zinc-600 disabled:opacity-50 max-w-[180px] truncate"
         >
           {f.name}
         </button>

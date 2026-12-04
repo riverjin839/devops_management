@@ -673,14 +673,14 @@ function ImportSummaryBadges({ result }: { result: JiraExcelImportResult | null 
   if (!result) return null;
   return (
     <>
-      <span className="px-2 py-0.5 rounded-full bg-secondary text-foreground border border-border text-sm">
+      <span className="px-2 py-0.5 rounded bg-secondary text-foreground border border-border text-sm">
         총 {result.total}건
       </span>
-      <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border text-sm">
+      <span className="px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border text-sm">
         담당자 매칭 {result.matched}건
       </span>
       {result.total - result.matched > 0 && (
-        <span className="px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30 text-sm">
+        <span className="px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30 text-sm">
           미매칭 {result.total - result.matched}건
         </span>
       )}

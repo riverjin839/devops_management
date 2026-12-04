@@ -438,7 +438,7 @@ export function ServiceAccountPanel({
                         </button>
                         {sa.name}
                         {sa.managedByPep && (
-                          <span className="ml-1.5 text-xs px-1.5 py-px rounded-full border border-border bg-secondary text-muted-foreground font-medium">
+                          <span className="ml-1.5 text-xs px-1.5 py-px rounded border border-border bg-secondary text-muted-foreground font-medium">
                             PEP
                           </span>
                         )}

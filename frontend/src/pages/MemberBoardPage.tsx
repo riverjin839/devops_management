@@ -165,10 +165,10 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
       bodyPadding="p-0"
       actions={
         <>
-          <span className="text-sm px-2 py-0.5 rounded-full bg-chart-1/10 text-chart-1-text border border-chart-1/30">
+          <span className="text-sm px-2 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/30">
             작업 {bucket.tasks.length} (진행 {bucket.openTasks} / 완료 {bucket.doneTasks})
           </span>
-          <span className="text-sm px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30">
+          <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
             이슈 {bucket.issues.length} (미조치 {bucket.unresolvedIssues} / 완료 {bucket.resolvedIssues})
           </span>
           <button
@@ -204,7 +204,7 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
                         className={`${ROW_BUTTON_CLS} py-1`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${PRIORITY_DOT[t.priority] ?? 'bg-chart-8'}`} aria-hidden="true" />
-                        <span className={`text-xs px-1.5 py-0.5 rounded-full border flex-shrink-0 ${ks.cls}`}>{ks.label}</span>
+                        <span className={`text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${ks.cls}`}>{ks.label}</span>
                         <span className="text-sm text-foreground truncate flex-1" title={stripHtml(t.content)}>
                           {stripHtml(t.content) || t.category}
                         </span>
@@ -237,7 +237,7 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
                       onClick={() => onIssueClick(i)}
                       className={`${ROW_BUTTON_CLS} py-1.5`}
                     >
-                      <span className={`text-xs px-1.5 py-0.5 rounded-full border flex-shrink-0 ${
+                      <span className={`text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${
                         i.closedAt
                           ? 'bg-secondary text-muted-foreground border-border'
                           : 'bg-status-warning/10 text-status-warning border-status-warning/30'
@@ -433,11 +433,11 @@ export function MemberBoardPage() {
           icon={Users}
           title="멤버별 업무"
           titleExtra={<>
-            <span className="text-sm px-2 py-0.5 rounded-full bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
+            <span className="text-sm px-2 py-0.5 rounded bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
               멤버 {filtered.length} / 전체 {buckets.length}
             </span>
             {totalOpen > 0 && (
-              <span className="text-sm px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30">
+              <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
                 진행중 합계 {totalOpen}
               </span>
             )}

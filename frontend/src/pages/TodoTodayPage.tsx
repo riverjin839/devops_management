@@ -159,7 +159,7 @@ function ItemCard({ item, busy, onToggleDone, onOpen }: ItemProps) {
             <span className={`px-1.5 py-0.5 rounded border ${STATUS_META[item.kanbanStatus]?.cls ?? STATUS_META.todo.cls}`}>
               {STATUS_META[item.kanbanStatus]?.label ?? '할일'}
             </span>
-            <span className="px-1.5 py-0.5 rounded-full bg-secondary">{item.category}</span>
+            <span className="px-1.5 py-0.5 rounded bg-secondary">{item.category}</span>
             <span className="inline-flex items-center gap-0.5"><Clock className="w-2.5 h-2.5" />{fmtDue(item)}</span>
             {cl && <span className="inline-flex items-center gap-0.5"><Server className="w-2.5 h-2.5" />{cl}</span>}
           </div>
@@ -576,7 +576,7 @@ export function TodoTodayPage() {
               </span>
               <button onClick={() => setScheduleDate((d) => addDaysStr(d, 1))} className="p-1 rounded hover:bg-secondary text-muted-foreground" aria-label="다음 날" title="다음 날"><ChevronRight className="w-4 h-4" /></button>
               {scheduleDate !== today && (
-                <button onClick={() => setScheduleDate(today)} className="text-sm px-2 py-0.5 rounded-full border border-primary/30 text-primary hover:bg-primary/10 transition-colors">오늘로</button>
+                <button onClick={() => setScheduleDate(today)} className="text-sm px-2 py-0.5 rounded border border-primary/30 text-primary hover:bg-primary/10 transition-colors">오늘로</button>
               )}
             </div>
           }

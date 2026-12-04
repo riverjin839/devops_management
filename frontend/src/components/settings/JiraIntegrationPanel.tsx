@@ -367,7 +367,7 @@ export function JiraIntegrationPanel() {
 
         {/* 등록 상태 */}
         <div className="flex items-center gap-2 mb-4 flex-wrap">
-          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border ${
+          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border ${
             cred?.configured
               ? 'bg-secondary text-foreground border-border'
               : 'bg-secondary text-muted-foreground border-border'
@@ -377,7 +377,7 @@ export function JiraIntegrationPanel() {
               : '미등록'}
           </span>
           {cred?.hasConfluence && (
-            <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border bg-secondary text-muted-foreground border-border">
+            <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border bg-secondary text-muted-foreground border-border">
               Confluence 세션
             </span>
           )}

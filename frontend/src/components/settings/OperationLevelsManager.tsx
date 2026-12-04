@@ -349,7 +349,7 @@ export function OperationLevelsManager() {
                 </td>
                 <td className="px-2 py-1">
                   <span
-                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${levelBadgeClass(l.color)}`}
+                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${levelBadgeClass(l.color)}`}
                     style={isValidHex(l.customHex) ? (() => {
                       const { bg, ring, text } = deriveToneSet(l.customHex);
                       return { backgroundColor: bg, color: text, borderColor: ring };

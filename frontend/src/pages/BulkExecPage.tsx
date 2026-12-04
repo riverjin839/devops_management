@@ -291,7 +291,7 @@ function ResultRow({ result, globalFilter }: { result: BulkExecResultItem; globa
           </div>
         </td>
         <td className="px-3 py-2">
-          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
             <Icon className="w-3 h-3" />
             {meta.label}
           </span>
@@ -393,12 +393,12 @@ function SummaryResultsTable({
                   )}
                 </td>
                 <td className="px-3 py-2 align-top whitespace-nowrap">
-                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
                     <Icon className="w-3 h-3" />
                     {meta.label}
                   </span>
                   {matchBadge !== null && (
-                    <span className={`ml-1 text-xs px-1.5 py-0.5 rounded-full border ${
+                    <span className={`ml-1 text-xs px-1.5 py-0.5 rounded border ${
                       matchBadge > 0
                         ? 'bg-status-info/10 text-status-info border-status-info/30'
                         : 'bg-status-unknown/10 text-status-unknown border-status-unknown/30'
@@ -855,7 +855,7 @@ export function BulkExecPage() {
           icon={Terminal}
           title="노드 일괄 실행 (SSH / SCP)"
           titleExtra={clusterIds.length > 0 ? (
-            <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+            <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
               클러스터 {clusterIds.length} · 노드 {selected.size} / {totalNodesShown}
             </span>
           ) : undefined}
@@ -1058,7 +1058,7 @@ export function BulkExecPage() {
                     >
                       {command.trim() ? (
                         <>
-                          <span className="shrink-0 rounded-full border border-current px-2 font-semibold">
+                          <span className="shrink-0 rounded border border-current px-2 font-semibold">
                             {verdict.readOnly ? '조회 명령' : '변경 명령'}
                           </span>
                           <span>{verdict.readOnly ? '확인 없이 바로 실행됩니다.' : `실행 전에 확인합니다 — ${verdict.reason ?? ''}`}</span>
@@ -1087,7 +1087,7 @@ export function BulkExecPage() {
                         className={`${INPUT} font-mono`}
                       />
                       <p id={f('verdict')} aria-live="polite" className="mt-1.5 text-xs flex items-start gap-1.5 text-status-critical">
-                        <span className="shrink-0 rounded-full border border-current px-2 font-semibold">변경 명령</span>
+                        <span className="shrink-0 rounded border border-current px-2 font-semibold">변경 명령</span>
                         <span>같은 경로의 파일을 덮어쓰므로 실행 전에 확인합니다.</span>
                       </p>
                     </div>
@@ -1333,11 +1333,11 @@ export function BulkExecPage() {
                 className="flex-1 min-h-0 flex flex-col"
                 titleExtra={
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+                    <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
                       성공 {runResponse.okCount}
                     </span>
                     {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
-                    <span className={`text-xs px-2 py-0.5 rounded-full border ${
+                    <span className={`text-xs px-2 py-0.5 rounded border ${
                       runResponse.errorCount > 0
                         ? 'bg-status-critical/10 text-status-critical border-status-critical/30'
                         : 'bg-secondary text-muted-foreground border-border'

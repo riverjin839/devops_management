@@ -87,11 +87,11 @@ function Row({ f }: { f: InspectFinding }) {
         <div className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-sm text-foreground" title={`${f.checkId} — ${f.title}`}>{f.message}</span>
           {fresh.length > 0 && fresh[0] !== '*' && (
-            <span className="rounded-full border border-status-warning/40 px-1.5 text-xs text-status-warning" title={`직전 실행에 없던 노드: ${fresh.join(', ')}`}>
+            <span className="rounded border border-status-warning/40 px-1.5 text-xs text-status-warning" title={`직전 실행에 없던 노드: ${fresh.join(', ')}`}>
               새로 {fresh.length}
             </span>
           )}
-          {fresh[0] === '*' && <span className="rounded-full border border-status-warning/40 px-1.5 text-xs text-status-warning">새로</span>}
+          {fresh[0] === '*' && <span className="rounded border border-status-warning/40 px-1.5 text-xs text-status-warning">새로</span>}
         </div>
         {PROBLEM.has(f.status) && nodes.length > 0 && (
           <p className="mt-0.5 text-xs text-muted-foreground">

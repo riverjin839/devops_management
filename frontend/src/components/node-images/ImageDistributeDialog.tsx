@@ -407,12 +407,12 @@ export function ImageDistributeDialog({
                     <span className="font-mono text-foreground truncate">{n.name}</span>
                     <span className="text-xs text-muted-foreground">{n.internalIp ?? ''}</span>
                     {!n.ready && <span className="text-xs px-1 rounded bg-status-critical/10 text-status-critical">NotReady</span>}
-                    {isMaster && <span className="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">컨트롤 플레인</span>}
+                    {isMaster && <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">컨트롤 플레인</span>}
                     <span className="ml-auto">
                       {coverageComputing ? null : has ? (
-                        <span className="text-xs px-1.5 py-0.5 rounded-full bg-secondary text-foreground">보유</span>
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-foreground">보유</span>
                       ) : (
-                        <span className="text-xs px-1.5 py-0.5 rounded-full bg-secondary text-muted-foreground">미보유</span>
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">미보유</span>
                       )}
                     </span>
                   </label>
@@ -435,9 +435,9 @@ export function ImageDistributeDialog({
             <div className="border border-border rounded-xl overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border flex-wrap">
                 <span className="text-sm font-semibold">배포 결과</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">성공 {result.okCount}</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">성공 {result.okCount}</span>
                 {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
-                <span className={`text-xs px-2 py-0.5 rounded-full border ${
+                <span className={`text-xs px-2 py-0.5 rounded border ${
                   result.errorCount > 0
                     ? 'bg-status-critical/10 text-status-critical border-status-critical/30'
                     : 'bg-secondary text-muted-foreground border-border'
@@ -543,7 +543,7 @@ function ResultRow({ r }: { r: BulkExecResultItem }) {
           </div>
         </td>
         <td className="px-2 py-1.5">
-          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
             <Icon className="w-3 h-3" /> {meta.label}
           </span>
         </td>

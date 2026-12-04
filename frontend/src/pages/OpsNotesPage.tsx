@@ -438,7 +438,7 @@ export function OpsNotesPage() {
           <button
             onClick={() => setFilterService('')}
             aria-pressed={!filterService}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded border transition-colors ${
               !filterService
                 ? 'bg-primary text-primary-foreground border-primary'
                 : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -456,7 +456,7 @@ export function OpsNotesPage() {
                 key={s.value}
                 onClick={() => setFilterService(isActive ? '' : s.value)}
                 aria-pressed={isActive}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded border transition-colors ${
                   isActive
                     ? `${s.soft} border-transparent ring-1 ${s.ring}`
                     : 'bg-background border-border text-muted-foreground hover:border-primary/50'

@@ -105,7 +105,7 @@ export function PodBottleneckDetailPage() {
           </>}
           actions={<>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${status.cls}`}
+              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 text-sm font-semibold ${status.cls}`}
               aria-label={`전체 상태: ${status.label}`}
             >
               <StatusIcon className="w-4 h-4" aria-hidden />
@@ -143,14 +143,14 @@ export function PodBottleneckDetailPage() {
             <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">원인 후보</span>
               {bad.length === 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-muted-foreground">
+                <span className="inline-flex items-center gap-1 rounded border border-border bg-secondary px-2.5 py-0.5 text-muted-foreground">
                   이상 없음
                 </span>
               ) : bad.map(({ k, r }) => {
                 const sm = BOTTLENECK_STATUS_META[r!.status] ?? BOTTLENECK_STATUS_META.pending;
                 const Icon = sm.icon;
                 return (
-                  <span key={String(k)} className={`inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 ${sm.cls}`}>
+                  <span key={String(k)} className={`inline-flex items-center gap-1 rounded border border-border bg-card px-2.5 py-0.5 ${sm.cls}`}>
                     <Icon className="w-3.5 h-3.5" aria-hidden />
                     {probeMetaMap[k]?.label ?? String(k)} · {sm.label}
                   </span>

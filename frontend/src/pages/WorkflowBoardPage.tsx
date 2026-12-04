@@ -778,7 +778,7 @@ export function WorkflowBoardPage() {
                       href={selectedWf.confluenceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                      className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                       title={selectedWf.confluenceUrl}
                     >
                       <ExternalLink className="w-3 h-3" /> Confluence
@@ -796,7 +796,7 @@ export function WorkflowBoardPage() {
                 ) : canOperate ? (
                   <button
                     onClick={() => { setHeaderConfluenceDraft(''); setEditingHeaderConfluence(true); }}
-                    className="text-xs px-1.5 py-0.5 rounded-full border border-dashed border-border text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors inline-flex items-center gap-1"
+                    className="text-xs px-1.5 py-0.5 rounded border border-dashed border-border text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors inline-flex items-center gap-1"
                     title="Confluence 링크 추가"
                     aria-label="Confluence 링크 추가"
                   >
@@ -836,7 +836,7 @@ export function WorkflowBoardPage() {
                   </span>
                 )}
                 {pendingEdge && (
-                  <span className="text-sm px-2.5 py-1 bg-primary/10 text-primary border border-primary/30 rounded-full animate-pulse">
+                  <span className="text-sm px-2.5 py-1 bg-primary/10 text-primary border border-primary/30 rounded animate-pulse">
                     연결할 대상 포트에 드롭하세요 · Esc 취소
                   </span>
                 )}

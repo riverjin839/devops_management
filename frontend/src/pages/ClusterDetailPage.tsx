@@ -91,7 +91,7 @@ function ContributorRow({ c }: { c: ClusterStatusContributor }) {
   return (
     <div className="flex items-center gap-2 py-1.5 px-1 text-sm">
       <StatusIcon variant={statusToVariant(c.status)} />
-      <span className="text-xs rounded-full border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
+      <span className="text-xs rounded border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
         {SOURCE_LABEL[c.sourceType] ?? c.sourceType}
       </span>
       <span className="font-medium truncate max-w-[220px]">{c.name}</span>
@@ -715,7 +715,7 @@ export function ClusterDetailPage() {
       >
         <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
           {fullRunSourceCounts.map(([src, n]) => (
-            <span key={src} className="rounded-full border border-border px-2 py-0.5 text-muted-foreground tabular-nums">
+            <span key={src} className="rounded border border-border px-2 py-0.5 text-muted-foreground tabular-nums">
               {OPS_SOURCE_LABEL[src] ?? src} {n}
             </span>
           ))}
@@ -723,7 +723,7 @@ export function ClusterDetailPage() {
         <ul className="mt-2 max-h-40 overflow-y-auto rounded-md border border-border bg-secondary/30 divide-y divide-border/50 text-sm">
           {fullRunTargets.map((c) => (
             <li key={opsItemKey(c)} className="flex items-center gap-2 px-2.5 py-1.5">
-              <span className="text-xs rounded-full border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
+              <span className="text-xs rounded border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
                 {OPS_SOURCE_LABEL[c.source] ?? c.source}
               </span>
               <span className="truncate">{c.name || c.checkType}</span>

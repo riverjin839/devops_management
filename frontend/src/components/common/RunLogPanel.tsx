@@ -42,7 +42,7 @@ function StepChips({ run }: { run: RunLog }) {
       {run.steps.map((s) => (
         <li
           key={s.name}
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border ${
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs border ${
             s.status === 'running'
               ? 'border-primary/30 bg-primary/10 text-primary'
               : s.status === 'failed'

@@ -243,7 +243,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             {(opsLevels ?? []).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
         ) : cluster.operationLevel ? (
-          <span className={`text-xs px-2 py-0.5 rounded-full border ${lv}`} style={lvStyle}>
+          <span className={`text-xs px-2 py-0.5 rounded border ${lv}`} style={lvStyle}>
             {levelLabel(opsLevels, cluster.operationLevel)}
           </span>
         ) : <span className="text-muted-foreground text-sm">-</span>}
@@ -438,7 +438,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       <td className="px-3 py-2.5 overflow-hidden">
         <div className="flex flex-col gap-1">
           {cluster.k8sVersion ? (
-            <span className="text-xs font-mono px-1.5 py-0.5 rounded-full bg-chart-1/10 text-chart-1-text border border-chart-1/20 w-fit">
+            <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/20 w-fit">
               K8s {cluster.k8sVersion}
             </span>
           ) : (
@@ -451,7 +451,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               ? `Cilium ${cluster.ciliumVersion} — 클릭 시 설정 보기`
               : 'Cilium 버전 미수집 — 클릭 시 cilium-config ConfigMap 으로 조회/설정'}
             aria-label={`${cluster.name} Cilium 설정 보기`}
-            className={`text-xs font-mono px-1.5 py-0.5 rounded-full border w-fit transition-colors ${
+            className={`text-xs font-mono px-1.5 py-0.5 rounded border w-fit transition-colors ${
               cluster.ciliumVersion
                 ? 'bg-chart-6/10 text-chart-6-text border-chart-6/30 hover:bg-chart-6/20'
                 : 'bg-secondary text-muted-foreground border-border hover:bg-secondary/80 hover:text-foreground'

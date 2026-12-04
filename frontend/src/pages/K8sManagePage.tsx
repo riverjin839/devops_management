@@ -409,7 +409,7 @@ export function K8sManagePage() {
                             >
                               <span className="flex-1 text-left truncate">{lf.label}</span>
                               {cnt != null && (
-                                <span className="text-xs tabular-nums rounded-full bg-secondary px-1.5 py-0.5 text-muted-foreground">{cnt}{more ? '+' : ''}</span>
+                                <span className="text-xs tabular-nums rounded bg-secondary px-1.5 py-0.5 text-muted-foreground">{cnt}{more ? '+' : ''}</span>
                               )}
                             </button>
                           );

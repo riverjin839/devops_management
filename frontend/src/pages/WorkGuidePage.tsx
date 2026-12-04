@@ -167,7 +167,7 @@ function TreeNode({ guide, childGuides, allGuides, depth, selectedId, onSelect, 
               </button>
             </div>
             <span
-              className={`inline-flex items-center text-xs px-1 py-0.5 rounded-full border flex-shrink-0 ${sc.cls}`}
+              className={`inline-flex items-center text-xs px-1 py-0.5 rounded border flex-shrink-0 ${sc.cls}`}
               title={`상태: ${sc.label}`}
             >
               {sc.icon}

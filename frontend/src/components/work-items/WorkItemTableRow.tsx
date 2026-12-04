@@ -383,7 +383,7 @@ export function WorkItemTableRow({
                 className="text-sm"
               />
             ) : (
-              <span className="px-2 py-0.5 text-xs rounded-full bg-secondary text-secondary-foreground border border-border">
+              <span className="px-2 py-0.5 text-xs rounded bg-secondary text-secondary-foreground border border-border">
                 {item.primaryAssignee || item.assignee || '—'}
               </span>
             )}
@@ -429,7 +429,7 @@ export function WorkItemTableRow({
               />
             ) : (
               <div className="flex items-center gap-1 flex-wrap">
-                <span className="px-2 py-0.5 text-sm rounded-full bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
+                <span className="px-2 py-0.5 text-sm rounded bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
                   {item.category}
                 </span>
               </div>

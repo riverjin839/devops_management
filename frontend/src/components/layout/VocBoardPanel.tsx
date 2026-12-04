@@ -318,7 +318,7 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
   return (
     <button
       onClick={onClick}
-      className={`text-xs px-2 py-0.5 rounded-full border transition ${active ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
+      className={`text-xs px-2 py-0.5 rounded border transition ${active ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
     >
       {label}
     </button>
@@ -326,5 +326,5 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
 }
 
 function CategoryBadge({ category }: { category: VocCategory }) {
-  return <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${CATEGORY_CLS[category]}`}>{category}</span>;
+  return <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${CATEGORY_CLS[category]}`}>{category}</span>;
 }

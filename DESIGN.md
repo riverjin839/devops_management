@@ -62,7 +62,7 @@
 
 - **PageShell / PageHeader**: 본문 컨테이너 밀도 3종(콘솔·허브·문서) — 그 외 `max-w-[NNNNpx]` 금지. `<h1>` 은 `PageHeader` 로 1개만
 - **MacCard**: 모든 카드. flat 표면 + 1px 보더 + `rounded-md`. 헤더는 `title`·`actions`·`titleExtra` 슬롯만 — 카드 안 카드·수제 헤더·`<h2>` 중복 금지
-- **라운딩**: 카드 `rounded-md` · 버튼/입력 `rounded-xl`. 전 단계가 `--radius` 기준 테마 인지. sharp corner 금지
+- **라운딩**: 기본 **각진 모서리**(D-258 — 전 단계가 `--corner` 배율, 기본 0). 둥근 설정에서 카드 `rounded-md` · 버튼/입력 `rounded-xl`(`--radius` 기준 테마 인지). 글자 칩은 `rounded`
 - **ClusterSidebar**: per-cluster 페이지는 `iconOnly` 필수, 메인 사이드바에 flush. 페이지 내 `<select>` 클러스터 선택기 금지
 - **콘솔 패턴**: SSH/exec 화면은 좌(컨트롤)/우(결과) 한 로우, `ExecOutputTabs` + `LogViewer`, 최상단 `useTerminalEnvSync`
 - **실행 버튼**: `RunLogPanel` + `useRunLog` + `useLogPref` — 상세·실시간 로그를 함께 제공하고 "로그 보기" 여부는 사용자가 정한다(§12.9.1)
@@ -687,7 +687,8 @@ Cilium Monitor·Hubble 라이브 스트림의 실행 로그 생략(§12.9.1 예�
 | D-254 | 타이포 | **`font-bold` 66줄 / 41파일**, 모달 제목 `text-2xl font-bold tracking-tight` | 위계 4단 이탈, 랜딩 페이지 문법 | 낮음 | 완료 (2026-12-04) | 전량 `font-semibold`, 설정 모달 제목 `text-base`, 업무 읽기 제목 `tracking-tight` 제거 |
 | D-255 | 접근성 | **hover 때만 보이는 행 버튼 11곳** — `opacity-0 group-hover:opacity-100` 에 `focus` 변형 없음 | 키보드 사용자는 편집·삭제·외부 링크 버튼을 못 봄 | 높음 | 완료 (2026-12-04) | 상시 `opacity-40` + `group-hover`·`group-focus-within`·`focus-visible` 에서 100. §12.12-15 신설 |
 | D-256 | 접근성·조합 | **(2026-12-04 추가 검토) 둥글고 회색으로 채운 입력 상자** — 입력 클래스 문자열 238곳/108파일/79변형, 공용 `ui/input` 없음. 라운딩 `rounded-xl` 180·`lg` 55(카드 6px 보다 둥근 12px), `--input`=`--border` 라 흰 바탕 대비 1.24:1(WCAG 1.4.11 3:1 미달)을 회색 채움으로 메꿈, 포커스 표시 6종(반투명 `ring-2 /40·/50` 후광 포함)·109곳 없음 | 입력 경계가 안 보임, 생성형 SaaS 템플릿 인상, 화면마다 입력 모양이 다름 | 높음 | 대기 | 제안: 공용 `ui/input.tsx`(`h-8 rounded-md border-input bg-card`, 포커스 `border-primary`+`ring-1` 1종), 라이트 `--input` `214 20% 58%`(3.22:1)·전 테마 3:1, 108파일 치환. 목업 `docs/03-analysis/ai-look-audit-2026-12.html` P8 |
-| D-257 | 조합 | **(2026-12-04 추가 검토) 버튼 라운딩 `rounded-xl`** — D-256 과 짝. 입력만 6px 로 바꾸면 12px 버튼과 나란히 놓여 어긋난다. §12.4 규격 "버튼/입력 `rounded-xl`" 자체가 원인 | 입력·버튼·카드 라운딩 3종 혼재 | 중간 | 대기 | 제안: `ui/button.tsx` 기본 `rounded-md`·`h-8`, §12.4 를 "모든 면 `rounded-md`"로, D-256 1단계와 함께 |
+| D-257 | 조합 | **(2026-12-04 추가 검토) 버튼 라운딩 `rounded-xl`** — D-258 각진 기본값으로 라운딩 문제 해소(남은 것은 버튼 높이 `h-8` 정렬) — D-256 과 짝. 입력만 6px 로 바꾸면 12px 버튼과 나란히 놓여 어긋난다. §12.4 규격 "버튼/입력 `rounded-xl`" 자체가 원인 | 입력·버튼·카드 라운딩 3종 혼재 | 중간 | 대기 | 제안: `ui/button.tsx` 기본 `rounded-md`·`h-8`, §12.4 를 "모든 면 `rounded-md`"로, D-256 1단계와 함께 |
+| D-258 | 조합 | **(2026-12-04) 모서리 기본값을 각진(square) 패턴으로** — 사용자 결정("rounded 보다 square 패턴"). D-256·D-257 의 라운딩 문제(입력 12px > 카드 6px, 알약형 칩)를 라운딩 축소가 아니라 각진 기본값으로 해결 | 말랑한 템플릿 인상 제거, 입력·버튼·카드 모서리 관계 일치 | 중간 | 완료 (2026-12-04) | Tailwind `rounded-sm~2xl` 과 index.css 고정 radius 가 `--corner`(기본 0) 배율을 곱한다. 설정 > 화면 「모서리」(`CornerSettings`·`stores/cornerStore.ts`, `<html data-corners="rounded">`)로 둥근 모서리 선택 가능. 글자 칩 `rounded-full` 222곳 → `rounded`(점·아바타·스위치·숫자 배지는 원형 유지). SVG 다이어그램 `rx`·차트 툴팁은 그림 요소라 유지 |
 ---
 
 ## 3. 고도화 로드맵 (Roadmap)
@@ -803,3 +804,4 @@ Cilium Monitor·Hubble 라이브 스트림의 실행 로그 생략(§12.9.1 예�
 | 2026-10-23 | K8s 클러스터 허브 3단계 — 진단 3뷰 + 메뉴 잔존 정리 (D-240) | 0 | 1 (D-240 3단계) | claude-code | 사용자 요청("남은 작업 진행 + 합쳐진 기존 서비스 잔존 제거"). 사이드바·팔레트·즐겨찾기에서 허브 하나만 남김, 저장값은 서버 별칭으로 접음. lint·tsc·build·docs-sync 통과. 브라우저 확인은 못 함(샌드박스에 클러스터 없음) |
 | 2026-12-04 | R-4 16차 — AI 템플릿 티 재감사 + UI/UX 스킬 코드 감사(grep 정량 + impeccable 감지기 교차) 및 전량 처리 (D-248~D-255) | 8 | 8 | claude-code | 사용자 요청("UI/UX 스킬 코드 분석·AI 패턴 검토·변경 전후 목업" → "모두 적용"). 회귀 방지 `.eslintrc.cjs` `SLOP_RE`, §12.12-1·4·10 확장 + #15 신설. 재집계: 아이콘 타일 0 · 측면 강조선 0 · `text-3xl+`/`font-bold` 0 · `Sparkles` 0 · focus 없는 hover 버튼 0. lint·tsc·build 통과 |
 | 2026-12-04 | R-4 16차 추가 — 입력 상자 모양 검토(사용자 제보: 둥근 입력 상자도 AI 티) | 2 (D-256·D-257) | 0 | claude-code | 입력 클래스 문자열 238곳·79변형 전수 집계, `--input` 대비 1.24:1 확인. 전후 목업만, 코드 미적용 |
+| 2026-12-04 | 모서리 기본값 각진 패턴 전환 (D-258) | 1 | 1 | claude-code | 사용자 요청("rounded 보다 square 패턴 디자인을 원함"). `--corner` 배율 토큰 + 설정 「모서리」, 글자 칩 222곳 `rounded-full`→`rounded`. D-256(입력 테두리 대비·공용 input)은 대기 유지. lint·tsc·build 통과 |
