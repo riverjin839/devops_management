@@ -91,7 +91,7 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
               <div className="relative">
                 <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="네임스페이스 검색" autoFocus
-                  className={cn(fieldClass, 'w-full pl-7 pr-2 py-1 text-sm')} />
+                  className={cn(fieldClass, 'w-full h-7 pl-7 pr-2 text-sm')} />
               </div>
             </div>
             <div>

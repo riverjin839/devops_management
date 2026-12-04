@@ -133,7 +133,7 @@ export function AccountUnlockPanel({ username, detail, onDone }: {
                   maxLength={i === 0 ? DIGITS : 1}
                   aria-label={t('login.unlock.digitAria', { n: i + 1 })}
                   disabled={verifying}
-                  className={cn(fieldClass, 'w-full py-2 text-center text-lg font-semibold tabular-nums')}
+                  className={cn(fieldClass, 'w-full h-8 text-center text-lg font-semibold tabular-nums')}
                 />
               ))}
             </div>

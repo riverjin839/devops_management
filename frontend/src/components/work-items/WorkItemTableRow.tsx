@@ -5,12 +5,13 @@ import { CSS } from '@dnd-kit/utilities';
 import type { WorkItem, Cluster, WorkItemUpdate, KanbanStatus } from '@/types';
 import { useUpdateWorkItem } from '@/hooks/useWorkItems';
 import { Badge } from '@/components/ui/badge';
-import { stripHtml, formatApiError } from '@/lib/utils';
+import { stripHtml, formatApiError, cn } from '@/lib/utils';
 import { useToast } from '@/components/common';
 import { ConfluenceLinkCell } from './ConfluenceLinkCell';
 import { JiraIssueChip } from './JiraIssueChip';
 import { WorkItemActionsMenu } from './WorkItemActionsMenu';
 import type { WorkItemColumnKey } from './workItemColumns';
+import { fieldClass } from '@/components/ui/input';
 
 // 업무 단계는 상태가 아니라 종류라 chart 토큰(lib/statusColors.ts 와 같은 매핑), 완료는 무채색(D-119).
 const KS_DOT: Record<string, string> = {
@@ -175,7 +176,7 @@ function TextInlineInput({
       }}
       onBlur={commit}
       placeholder={placeholder}
-      className={`w-full px-2 py-1 text-sm bg-background border border-primary/40 rounded focus:outline-none focus:border-primary ${className}`}
+      className={cn(fieldClass, 'w-full px-2 text-sm border-primary/40 h-7', className)}
     />
   );
 }

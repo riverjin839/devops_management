@@ -154,7 +154,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
   };
 
   const label = 'block text-xs font-medium text-muted-foreground mb-1';
-  const input = cn(fieldClass, 'w-full px-3 py-2');
+  const input = cn(fieldClass, 'w-full h-8 px-3');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
@@ -225,7 +225,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
               </button>
             </div>
             <textarea
-              id={`${formId}-promql`} className={`${input} font-mono min-h-[5rem]`} value={form.promql}
+              id={`${formId}-promql`} className={cn(input, 'h-auto py-2', 'font-mono min-h-[5rem]')} value={form.promql}
               onChange={(e) => set('promql', e.target.value)}
               placeholder='min(up{job=~".*prometheus.*"})'
             />
@@ -305,7 +305,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
           <div>
             <label className={label} htmlFor={`${formId}-help`}>설명 (운영자에게 보이는 도움말)</label>
             <textarea
-              id={`${formId}-help`} className={`${input} min-h-[3.5rem]`} value={form.help ?? ''}
+              id={`${formId}-help`} className={cn(input, 'h-auto py-2', 'min-h-[3.5rem]')} value={form.help ?? ''}
               onChange={(e) => set('help', e.target.value)}
               placeholder="0 이면 마지막 설정 적용이 실패한 상태 — rule 문법 오류를 의심한다."
             />

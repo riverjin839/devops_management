@@ -336,7 +336,7 @@ export function ServiceTopologyPage() {
                     if (e.key === 'Enter' && nodeMatches && nodeMatches.length > 0 && !editMode) setSelectedId(nodeMatches[0].id);
                   }}
                   placeholder="노드 검색"
-                  className={cn(fieldClass, 'w-40 pl-7 pr-2 py-1 text-sm')}
+                  className={cn(fieldClass, 'w-40 h-7 pl-7 pr-2 text-sm')}
                 />
                 {nodeMatches && (
                   <span role="status" className="ml-1.5 text-xs text-muted-foreground tabular-nums">{nodeMatches.length}개</span>

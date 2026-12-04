@@ -248,7 +248,7 @@ export function ImageDistributeDialog({
                 id={f('target-cluster')}
                 value={targetClusterId}
                 onChange={(e) => setTargetClusterId(e.target.value)}
-                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
               >
                 {clusters.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -269,7 +269,7 @@ export function ImageDistributeDialog({
                   id={f('runtime')}
                   value={runtime}
                   onChange={(e) => setRuntime(e.target.value as typeof runtime)}
-                  className={cn(fieldClass, 'flex-1 px-2 py-1.5 text-sm')}
+                  className={cn(fieldClass, 'h-8 flex-1 px-2 text-sm')}
                 >
                   <option value="crictl">crictl (K8s 기본 · 권장)</option>
                   <option value="auto">auto (감지: crictl→nerdctl→ctr)</option>
@@ -287,7 +287,7 @@ export function ImageDistributeDialog({
                   value={namespace}
                   onChange={(e) => setNamespace(e.target.value)}
                   placeholder="containerd namespace (예: k8s.io)"
-                  className={cn(fieldClass, 'w-full mt-2 px-2 py-1 text-xs font-mono')}
+                  className={cn(fieldClass, 'w-full h-7 mt-2 px-2 text-xs font-mono')}
                 />
               )}
               {runtime === 'ctr' && (
@@ -304,25 +304,25 @@ export function ImageDistributeDialog({
             <div>
               <label htmlFor={f('user')} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
               <input id={f('user')} value={username} onChange={(e) => setUsername(e.target.value)}
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={f('port')} className="text-xs text-muted-foreground mb-1 block">포트</label>
               <input id={f('port')} type="number" min={1} max={65535} value={port}
                 onChange={(e) => setPort(Number(e.target.value) || 22)}
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={f('par')} className="text-xs text-muted-foreground mb-1 block" title="동시 pull 세션 수">동시 실행 수</label>
               <input id={f('par')} type="number" min={1} max={50} value={parallelism}
                 onChange={(e) => setParallelism(Number(e.target.value) || 5)}
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={f('exec')} className="text-xs text-muted-foreground mb-1 block" title="노드당 pull 최대 시간(초)">제한 시간(초)</label>
               <input id={f('exec')} type="number" min={10} max={3600} value={execTimeout}
                 onChange={(e) => setExecTimeout(Number(e.target.value) || 600)}
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
           </div>
 
@@ -345,7 +345,7 @@ export function ImageDistributeDialog({
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 aria-label="SSH 비밀번호" autoComplete="off"
                 placeholder="SSH 비밀번호"
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             ) : (
               <div>
                 <label htmlFor={f('pkey')} className="text-xs text-muted-foreground mb-1 flex items-center gap-1"><Key className="w-3 h-3" aria-hidden /> 개인키(PEM)</label>

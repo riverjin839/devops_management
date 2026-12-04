@@ -14,7 +14,7 @@ import type {
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const INPUT = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm');
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm');
 const HOST_LABEL: Record<CommonServiceHostKind, string> = { k8s: 'K8S 워크로드', podman: 'Podman 컨테이너', external: '외부' };
 
 interface CredDraft { username: string; secret: string; authType: CommonServiceCredentialInput['authType']; clear: boolean; hasSecret: boolean }
@@ -269,7 +269,7 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
                   <Field label="사용자"><input className={`${INPUT} font-mono`} value={c.username} onChange={(e) => setCred(d.purpose, { username: e.target.value })} aria-label={`${d.label} 사용자`} autoComplete="off" /></Field>
                   <Field label={c.hasSecret ? '비밀 값 (저장됨 — 비우면 유지)' : '비밀 값'}>
                     {c.authType === 'private_key' ? (
-                      <textarea className={`${INPUT} font-mono min-h-[56px]`} value={c.secret} onChange={(e) => setCred(d.purpose, { secret: e.target.value })} aria-label={`${d.label} 개인 키`} />
+                      <textarea className={cn(INPUT, 'h-auto py-1.5', 'font-mono min-h-[56px]')} value={c.secret} onChange={(e) => setCred(d.purpose, { secret: e.target.value })} aria-label={`${d.label} 개인 키`} />
                     ) : (
                       <input type="password" className={`${INPUT} font-mono`} value={c.secret} onChange={(e) => setCred(d.purpose, { secret: e.target.value })} aria-label={`${d.label} 비밀 값`} autoComplete="new-password" />
                     )}

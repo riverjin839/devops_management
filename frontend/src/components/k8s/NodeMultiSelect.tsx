@@ -166,7 +166,7 @@ export function NodeMultiSelect({ clusterId, selected, onChange, max }: Props) {
                   aria-controls={listId}
                   aria-autocomplete="list"
                   aria-activedescendant={activeIdx >= 0 ? optId(activeIdx) : undefined}
-                  className={cn(fieldClass, 'w-full pl-7 pr-2 py-1 text-sm')}
+                  className={cn(fieldClass, 'w-full h-7 pl-7 pr-2 text-sm')}
                 />
               </div>
             </div>

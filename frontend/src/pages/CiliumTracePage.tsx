@@ -409,7 +409,7 @@ export function CiliumTracePage() {
 
 /** 좌(320px 제어)/우(실행 로그 3 + 결과 2) — 높이는 뷰포트에 고정, 스크롤은 카드 내부 한 번. */
 const CONSOLE_GRID = 'grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[480px]';
-const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 const RUN_BTN = 'w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 const SUB_BTN = 'flex-1 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50';
@@ -1452,7 +1452,7 @@ function MonitorTab({ clusterId, agentsState, runLog, showLog, setShowLog }: Log
                 onChange={(e) => setFilterText(e.target.value)}
                 placeholder="텍스트로 필터링…"
                 aria-label="이벤트 텍스트 필터"
-                className={cn(fieldClass, 'w-48 text-sm px-2.5 py-1.5')}
+                className={cn(fieldClass, 'w-48 h-8 text-sm px-2.5')}
               />
             </div>
           }

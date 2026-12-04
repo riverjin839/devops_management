@@ -180,7 +180,7 @@ export function ProvisionWizard({
   };
 
   const inputCls =
-    cn(fieldClass, 'w-full px-3 py-2 text-sm');
+    cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
   // 파워 유저·긴급 대응용 — 폼 어디서든 Ctrl/⌘+Enter 로 발급(위험 사유가 있으면 확인 대화상자를 거친다).
   const onFormKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {

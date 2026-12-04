@@ -82,7 +82,7 @@ export function ProjectFormModal({ initial, onClose }: Props) {
     }
   };
 
-  const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+  const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const labelCls = 'block text-sm font-medium text-muted-foreground mb-1';
 
   return (
@@ -115,14 +115,14 @@ export function ProjectFormModal({ initial, onClose }: Props) {
             <label htmlFor={f('goal')} className={labelCls}>목표</label>
             <textarea id={f('goal')} value={goal} onChange={(e) => setGoal(e.target.value)}
               placeholder="프로젝트 달성 목표를 입력하세요"
-              className={`${inputCls} resize-none`} rows={2} />
+              className={cn(inputCls, 'h-auto py-2', 'resize-none')} rows={2} />
           </div>
 
           <div>
             <label htmlFor={f('desc')} className={labelCls}>설명</label>
             <textarea id={f('desc')} value={description} onChange={(e) => setDescription(e.target.value)}
               placeholder="프로젝트 상세 설명 (선택)"
-              className={`${inputCls} resize-none`} rows={2} />
+              className={cn(inputCls, 'h-auto py-2', 'resize-none')} rows={2} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

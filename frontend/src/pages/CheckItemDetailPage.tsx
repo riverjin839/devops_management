@@ -70,7 +70,7 @@ function ClusterSelect({ clusters, value, onChange, label = '클러스터' }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={clusters.length === 0}
-        className={cn(fieldClass, 'text-sm px-2 py-1.5 disabled:opacity-60')}
+        className={cn(fieldClass, 'h-8 text-sm px-2 disabled:opacity-60')}
       >
         {clusters.length === 0 && <option value="">클러스터 없음</option>}
         {clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

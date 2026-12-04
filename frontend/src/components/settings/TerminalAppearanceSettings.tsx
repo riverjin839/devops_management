@@ -80,7 +80,7 @@ function ProfileEditor({
             <select
               value={profile.templateId}
               onChange={(e) => onChange({ ...profile, templateId: e.target.value })}
-              className={cn(fieldClass, 'mt-1 w-full px-2 py-1.5 text-sm')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-2 text-sm')}
             >
               {groups.map((g) => (
                 <optgroup key={g} label={g}>
@@ -96,7 +96,7 @@ function ProfileEditor({
             <select
               value={profile.fontFamily}
               onChange={(e) => onChange({ ...profile, fontFamily: e.target.value })}
-              className={cn(fieldClass, 'mt-1 w-full px-2 py-1.5 text-sm')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-2 text-sm')}
             >
               {TERMINAL_FONT_OPTIONS.map((o) => <option key={o.label} value={o.value}>{o.label}</option>)}
             </select>
@@ -232,10 +232,10 @@ export function TerminalAppearanceSettings() {
             <input
               value={newTplName} onChange={(e) => setNewTplName(e.target.value)}
               placeholder="새 템플릿 이름"
-              className={cn(fieldClass, 'w-40 px-2 py-1 text-xs')}
+              className={cn(fieldClass, 'w-40 h-7 px-2 text-xs')}
             />
             <select value={newTplFrom} onChange={(e) => setNewTplFrom(e.target.value as TerminalEnv)}
-              className={cn(fieldClass, 'px-2 py-1 text-xs')}>
+              className={cn(fieldClass, 'h-7 px-2 text-xs')}>
               <option value="dev">개발 색상에서</option>
               <option value="ops">운영 색상에서</option>
             </select>

@@ -137,7 +137,7 @@ function HistorySearchModal({
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void search(); }}
             placeholder="증상/키워드로 사내 지식 검색 (가이드·업무 이력·운영 노트)"
-            className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm')}
+            className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm')}
           />
           <button
             type="button"

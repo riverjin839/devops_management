@@ -47,12 +47,12 @@ export function AddExternalNodeDialog({ pending, onSubmit, onClose }: Props) {
             <span className="text-sm font-medium text-muted-foreground mb-1 block">이름 *</span>
             <input value={name} onChange={(e) => setName(e.target.value)} autoFocus aria-label="외부 노드 이름"
               placeholder="예) prod-postgres, payments-api…"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">유형</span>
             <select value={nodeType} onChange={(e) => setNodeType(e.target.value)} aria-label="외부 노드 유형"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
               {NODE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>

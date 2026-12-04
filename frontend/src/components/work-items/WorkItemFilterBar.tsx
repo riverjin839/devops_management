@@ -55,8 +55,8 @@ const PRIORITY_OPTIONS: FilterOption[] = [
   { value: 'low', label: '낮음' },
 ];
 
-const FIELD = cn(fieldClass, 'h-[34px] px-3 text-sm');
-const TOGGLE = 'inline-flex h-[34px] flex-shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm transition-colors';
+const FIELD = cn(fieldClass, 'h-8 px-3 text-sm');
+const TOGGLE = 'inline-flex h-8 flex-shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm transition-colors';
 const TOGGLE_OFF = 'border-border bg-secondary text-muted-foreground hover:text-foreground';
 const TOGGLE_ON = 'border-primary/40 bg-primary/10 text-primary';
 

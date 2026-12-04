@@ -156,7 +156,7 @@ export function RunForm({ job }: RunFormProps) {
                 type="number"
                 value={port}
                 onChange={(e) => setPort(Number(e.target.value) || 22)}
-                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
               />
             </div>
             <div>
@@ -165,7 +165,7 @@ export function RunForm({ job }: RunFormProps) {
                 id={f('user')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm font-mono')}
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm font-mono')}
               />
             </div>
           </div>
@@ -187,7 +187,7 @@ export function RunForm({ job }: RunFormProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder={hasSavedCreds ? '비워두면 저장된 자격증명 사용' : ''}
-              className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
             />
           </div>
         </>
@@ -229,7 +229,7 @@ export function RunForm({ job }: RunFormProps) {
               type="number"
               value={timeoutSec}
               onChange={(e) => setTimeoutSec(Number(e.target.value) || 60)}
-              className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
             />
           </div>
         </div>

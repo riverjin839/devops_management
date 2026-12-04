@@ -33,7 +33,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
   const [editing, setEditing] = useState(false);
 
   const inputCls =
-    cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
+    cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
   const busy = saveCred.isPending || testConn.isPending || deleteCred.isPending;
 
@@ -153,7 +153,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
           </div>
 
           {authType === 'cookie' ? (
-            <textarea className={`${inputCls} font-mono text-xs min-h-[64px] resize-y`}
+            <textarea className={cn(inputCls, 'h-auto py-2', 'font-mono text-xs min-h-[64px] resize-y')}
               placeholder="JSESSIONID=...; SMSESSION=...; atlassian.xsrf.token=..."
               value={token} onChange={(e) => setToken(e.target.value)}
               autoComplete="off" spellCheck={false} />

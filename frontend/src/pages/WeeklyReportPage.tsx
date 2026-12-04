@@ -22,7 +22,7 @@ import type {
 import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const th = 'text-left px-2 py-1.5 font-medium text-muted-foreground whitespace-nowrap select-none';
 const td = 'px-2 py-1.5 align-top';

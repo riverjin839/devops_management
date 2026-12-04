@@ -46,7 +46,7 @@ interface PendingFavorite {
   sessionIds: string[];
 }
 
-const INPUT = cn(fieldClass, 'px-2.5 py-1.5 text-sm');
+const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 let sessionSeq = 0;
 
 function targetLabel(t: SshTarget): string {
@@ -326,7 +326,7 @@ export function NodeSshPage() {
                   <label htmlFor={`${fid}-pkey`} className="block text-sm text-muted-foreground mb-1">개인키(PEM)</label>
                   <textarea id={`${fid}-pkey`} rows={4} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                     placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                    className={`${INPUT} w-full text-xs font-mono resize-none`} />
+                    className={cn(INPUT, 'h-auto py-1.5', 'w-full text-xs font-mono resize-none')} />
                 </div>
               )}
               <div className="flex gap-2">

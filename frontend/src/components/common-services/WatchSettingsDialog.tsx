@@ -8,7 +8,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { CommonServiceWatchSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const INPUT = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm disabled:opacity-60');
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm disabled:opacity-60');
 const SEVERITIES: [CommonServiceWatchSettings['changeSeverity'], string][] = [['info', '정보'], ['warning', '경고'], ['critical', '위험']];
 
 export function WatchSettingsDialog({ open, isAdmin, onClose }: { open: boolean; isAdmin: boolean; onClose: () => void }) {

@@ -41,7 +41,7 @@ type BindingKind = 'RoleBinding' | 'ClusterRoleBinding';
 type RoleKind = 'Role' | 'ClusterRole';
 
 const inputCls =
-  cn(fieldClass, 'px-3 py-2 text-sm');
+  cn(fieldClass, 'h-8 px-3 text-sm');
 
 export function BindingPanel({
   clusterId,
@@ -192,7 +192,7 @@ export function BindingPanel({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ServiceAccount / 롤 / 네임스페이스 검색…"
-            className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm')}
+            className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
           />
         </div>
         <button

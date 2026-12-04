@@ -43,7 +43,7 @@ const VIEW_TABS = [
   ['efficiency', <><TrendingDown className="w-4 h-4" aria-hidden="true" />효율화</>],
 ] as const;
 
-const BTN = 'text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-card';
+const BTN = 'text-sm text-muted-foreground hover:text-foreground inline-flex h-8 items-center gap-1 px-2 rounded-xl border border-border bg-card';
 
 export function K8sAllocationPage() {
   const { data: clusters = [] } = useClusters();
@@ -190,7 +190,7 @@ export function K8sAllocationPage() {
                 <select
                   value={autoMs === false ? 'off' : String(autoMs)}
                   onChange={(e) => setAutoMs(e.target.value === 'off' ? false : Number(e.target.value))}
-                  className={cn(fieldClass, 'text-sm px-2 py-1')}
+                  className={cn(fieldClass, 'h-7 text-sm px-2')}
                   title="자동 다시 집계 간격"
                   aria-label="자동 다시 집계 간격"
                 >

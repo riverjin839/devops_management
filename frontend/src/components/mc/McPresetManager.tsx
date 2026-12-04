@@ -198,7 +198,7 @@ function PersonalEditor({
                 onChange={(e) => updateRow(r.key, { label: e.target.value })}
                 placeholder="라벨"
                 aria-label={`프리셋 라벨 (${r.key})`}
-                className={cn(fieldClass, 'w-32 px-2 py-1 text-xs disabled:opacity-50')}
+                className={cn(fieldClass, 'w-32 h-7 px-2 text-xs disabled:opacity-50')}
               />
               <input
                 value={r.args}
@@ -206,7 +206,7 @@ function PersonalEditor({
                 onChange={(e) => updateRow(r.key, { args: e.target.value })}
                 placeholder="mc 인자 ({alias} 사용 가능)"
                 aria-label={`프리셋 인자 (${r.label || r.key})`}
-                className={cn(fieldClass, 'flex-1 min-w-0 px-2 py-1 text-xs font-mono disabled:opacity-50')}
+                className={cn(fieldClass, 'h-7 flex-1 min-w-0 px-2 text-xs font-mono disabled:opacity-50')}
               />
               {r.source !== 'personal' && (
                 <button
@@ -297,10 +297,10 @@ function SharedEditor({ onClose, qcInvalidate }: { onClose: () => void; qcInvali
           <div key={i} className="flex items-center gap-1.5">
             <input value={r.label} onChange={(e) => update(i, { label: e.target.value })} placeholder="라벨"
               aria-label={`공용 프리셋 ${i + 1} 라벨`}
-              className={cn(fieldClass, 'w-32 px-2 py-1 text-xs')} />
+              className={cn(fieldClass, 'w-32 h-7 px-2 text-xs')} />
             <input value={r.args} onChange={(e) => update(i, { args: e.target.value })} placeholder="mc 인자"
               aria-label={`공용 프리셋 ${i + 1} 인자`}
-              className={cn(fieldClass, 'flex-1 min-w-0 px-2 py-1 text-xs font-mono')} />
+              className={cn(fieldClass, 'h-7 flex-1 min-w-0 px-2 text-xs font-mono')} />
             <button type="button" onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
               title="삭제" aria-label={`공용 프리셋 ${r.label || i + 1} 삭제`}
               className="p-1 rounded-xl border border-border hover:bg-secondary text-muted-foreground"><Trash2 className="w-3 h-3" aria-hidden="true" /></button>

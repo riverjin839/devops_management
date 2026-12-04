@@ -98,7 +98,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
     </div>
   );
 
-  const inputCls = cn(fieldClass, 'w-full px-2 py-1 text-sm');
+  const inputCls = cn(fieldClass, 'w-full h-7 px-2 text-sm');
   const monoCls = `${inputCls} font-mono`;
 
   return (
@@ -305,7 +305,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
           <section>
             <Field label="메모 / 설명">
               <textarea value={form.description ?? ''} onChange={set('description')} rows={3}
-                className={`${inputCls} resize-y`} />
+                className={cn(inputCls, 'h-auto py-1', 'resize-y')} />
             </Field>
           </section>
 

@@ -295,7 +295,7 @@ export function ClusterMetaFormPage() {
   }
 
   // 입력은 표준 라운딩 `rounded-xl` (버튼/입력 규격, CLAUDE.md UI 컨벤션) — D-035
-  const ic = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+  const ic = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const lc = 'block text-sm font-medium text-muted-foreground mb-1';
 
   // 탭 좌우/Home/End 키 이동 — WAI-ARIA tabs 패턴 (D-036)
@@ -640,7 +640,7 @@ export function ClusterMetaFormPage() {
                       placeholder={`10.0.1.[5-7,10]\n10.0.2.[1-3]`}
                       rows={3}
                       spellCheck={false}
-                      className={`${ic} resize-none font-mono text-sm`}
+                      className={cn(ic, 'h-auto py-2', 'resize-none font-mono text-sm')}
                     />
                   </div>
 
@@ -703,13 +703,13 @@ export function ClusterMetaFormPage() {
                   <label htmlFor={f('cilium')} className={lc}>주요 Cilium 설정</label>
                   <textarea id={f('cilium')} value={ciliumConfig} onChange={(e) => setCilium(e.target.value)}
                     placeholder={`tunnel: vxlan\nkubeProxyReplacement: strict\nipv4NativeRoutingCIDR: 10.0.0.0/8`}
-                    rows={6} className={`${ic} resize-none font-mono text-sm`} />
+                    rows={6} className={cn(ic, 'h-auto py-2', 'resize-none font-mono text-sm')} />
                 </div>
                 <div>
                   <label htmlFor={f('desc')} className={lc}>정보 / 설명</label>
                   <textarea id={f('desc')} value={description} onChange={(e) => setDescription(e.target.value)}
                     placeholder="클러스터에 대한 추가 정보나 메모"
-                    rows={5} className={`${ic} resize-none`} />
+                    rows={5} className={cn(ic, 'h-auto py-2', 'resize-none')} />
                 </div>
 
                 {/* Cluster Trends — per-cluster Prometheus 연동 (노드 메트릭 추이) */}

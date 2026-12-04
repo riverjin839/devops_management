@@ -101,7 +101,7 @@ export function PageStyleManager() {
           <select
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className={cn(fieldClass, 'w-full max-w-md text-sm px-2.5 py-1.5')}
+            className={cn(fieldClass, 'w-full h-8 max-w-md text-sm px-2.5')}
           >
             {targets.map((g) => (
               <optgroup key={g.group} label={g.group}>
@@ -122,7 +122,7 @@ export function PageStyleManager() {
             <select
               value={draft.fontFamily ?? ''}
               onChange={(e) => set('fontFamily', e.target.value || undefined)}
-              className={cn(fieldClass, 'w-full text-sm px-2.5 py-1.5')}
+              className={cn(fieldClass, 'w-full h-8 text-sm px-2.5')}
             >
               {PAGE_FONT_OPTIONS.map((f) => (
                 <option key={f.label} value={f.value}>{f.label}</option>
@@ -136,7 +136,7 @@ export function PageStyleManager() {
             <select
               value={draft.fontScale != null ? String(draft.fontScale) : ''}
               onChange={(e) => set('fontScale', e.target.value ? Number(e.target.value) : undefined)}
-              className={cn(fieldClass, 'w-full text-sm px-2.5 py-1.5')}
+              className={cn(fieldClass, 'w-full h-8 text-sm px-2.5')}
             >
               <option value="">기본 (100%)</option>
               {PAGE_FONT_SCALES.filter((s) => s.value !== 1).map((s) => (
@@ -225,7 +225,7 @@ function ColorField({ value, fallback, onChange }: { value?: string; fallback: s
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(fieldClass, 'w-24 text-sm font-mono px-2 py-1.5')}
+        className={cn(fieldClass, 'w-24 h-8 text-sm font-mono px-2')}
       />
       <button
         type="button"

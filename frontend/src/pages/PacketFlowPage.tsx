@@ -353,7 +353,7 @@ export function PacketFlowPage() {
                   id={f('source')}
                   type="text" value={source} onChange={(e) => setSource(e.target.value)}
                   placeholder={direction === 'north-south' ? 'internet 또는 203.0.113.5' : 'default/client-pod'}
-                  className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm font-mono')}
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                 />
               </div>
               <div>
@@ -364,7 +364,7 @@ export function PacketFlowPage() {
                   id={f('destination')}
                   type="text" value={destination} onChange={(e) => setDestination(e.target.value)}
                   placeholder={direction === 'north-south' ? 'api.example.com 또는 default/api:80' : 'default/backend:8080'}
-                  className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm font-mono')}
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                 />
               </div>
             </div>
@@ -372,7 +372,7 @@ export function PacketFlowPage() {
               <div>
                 <label htmlFor={f('protocol')} className="text-xs text-muted-foreground mb-1 block">프로토콜</label>
                 <select id={f('protocol')} value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}
-                  className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm')}>
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                   <option value="http">http</option>
                   <option value="https">https</option>
                   <option value="grpc">grpc</option>
@@ -385,7 +385,7 @@ export function PacketFlowPage() {
                   id={f('port')}
                   type="number" value={port} onChange={(e) => setPort(e.target.value)}
                   placeholder="443"
-                  className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm font-mono')}
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                 />
               </div>
               {direction === 'north-south' && (
@@ -395,7 +395,7 @@ export function PacketFlowPage() {
                     id={f('path')}
                     type="text" value={path} onChange={(e) => setPath(e.target.value)}
                     placeholder="/"
-                    className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm font-mono')}
+                    className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                   />
                 </div>
               )}

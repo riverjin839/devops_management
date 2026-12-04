@@ -229,7 +229,7 @@ export function AlertInboxPage() {
                       onChange={(e) => setParams({ q: e.target.value })}
                       placeholder="알람명 · 요약 · 대상 검색"
                       aria-label="알람 검색"
-                      className={cn(fieldClass, 'pl-8 pr-3 py-1.5 w-56 text-sm')}
+                      className={cn(fieldClass, 'h-8 pl-8 pr-3 w-56 text-sm')}
                     />
                   </div>
                   {/* 확인(ack)·일괄 확인은 서버가 역할 제한 없이 허용한다(볼 수 있는 알람이면 viewer 도 가능). */}

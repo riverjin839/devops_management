@@ -67,11 +67,11 @@ const STATUS_INFO: Record<string, { icon: ReactNode; label: string; cls: string 
   failed:      { icon: <AlertCircle className="w-3.5 h-3.5" aria-hidden />, label: '실패',   cls: 'text-status-critical' },
 };
 
-const INPUT_CLS = cn(fieldClass, 'mt-0.5 w-full px-2 py-1.5');
+const INPUT_CLS = cn(fieldClass, 'h-8 mt-0.5 w-full px-2');
 const BTN_SECONDARY =
-  'inline-flex items-center gap-1 px-2.5 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50';
+  'inline-flex h-8 items-center gap-1 px-2.5 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50';
 const BTN_PRIMARY =
-  'inline-flex items-center gap-1 px-2.5 py-1.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50';
+  'inline-flex h-8 items-center gap-1 px-2.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50';
 
 function Field({ label, help, className, children }: { label: string; help?: string; className?: string; children: ReactNode }) {
   return (
@@ -655,7 +655,7 @@ function TrendSettingsForm({ initial, onClose }: { initial: TrendSettings; onClo
         </Field>
         <Field label="허용 호스트" help="사설·내부 대역이라 기본 차단되는 RSS·GitHub 미러 호스트. 한 줄에 하나씩(쉼표 구분도 가능).">
           <textarea value={hosts} onChange={(e) => setHosts(e.target.value)} rows={4}
-            placeholder={'mirror.internal.example\n10.0.0.15'} disabled={locked} className={`${INPUT_CLS} font-mono`} />
+            placeholder={'mirror.internal.example\n10.0.0.15'} disabled={locked} className={cn(INPUT_CLS, 'h-auto py-1.5', 'font-mono')} />
         </Field>
         <Field label="GitHub 토큰" help="쓰기 전용 — 저장된 값은 다시 보여주지 않습니다. 바꿀 때만 입력하고, 비워 두면 기존 토큰을 유지합니다.">
           <span className="mt-0.5 flex items-center gap-2">
@@ -919,7 +919,7 @@ export function TrendDigestPage() {
             disabled={collecting}
             aria-label="수집 기간"
             title="며칠 전까지의 릴리즈/블로그를 가져올지 — k8s/cilium 마이너 릴리즈 주기가 길어서 1~7일만 보면 거의 비어 있다."
-            className={cn(fieldClass, 'w-full text-sm px-2 py-1.5 disabled:opacity-60')}
+            className={cn(fieldClass, 'w-full h-8 text-sm px-2 disabled:opacity-60')}
           >
             {LOOKBACK_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>

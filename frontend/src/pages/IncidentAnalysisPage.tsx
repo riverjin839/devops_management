@@ -428,7 +428,7 @@ export function IncidentAnalysisPage() {
   // 언마운트 시 진행 중 분석 요청 중지
   useEffect(() => () => { abortRef.current?.abort(); }, []);
 
-  const ic = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+  const ic = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const lc = 'block text-sm font-medium text-muted-foreground mb-1';
 
   const events = useMemo(
@@ -856,7 +856,7 @@ export function IncidentAnalysisPage() {
                   onChange={(e) => { setRawEvents(e.target.value); setStructuredEvents([]); }}
                   placeholder={EVENTS_PLACEHOLDER}
                   rows={4}
-                  className={`${ic} font-mono text-sm resize-y`}
+                  className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
               </div>
             </MacCard>
@@ -874,7 +874,7 @@ export function IncidentAnalysisPage() {
                     onChange={(e) => setLogFilter(e.target.value)}
                     placeholder="로그 라인 필터 (예: ERROR, OOMKilled)"
                     aria-label="로그 라인 필터"
-                    className={cn(fieldClass, 'pl-7 pr-7 py-1.5 text-xs font-mono w-72')}
+                    className={cn(fieldClass, 'h-8 pl-7 pr-7 text-xs font-mono w-72')}
                   />
                   {logFilter && (
                     <button
@@ -905,7 +905,7 @@ export function IncidentAnalysisPage() {
                   onChange={(e) => setLogs(e.target.value)}
                   placeholder="자동 채우기를 누르거나 직접 붙여넣으세요..."
                   rows={12}
-                  className={`${ic} font-mono text-sm resize-y`}
+                  className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
                 {logFilter && curFiltered.matched > 0 && (
                   <LogViewer text={currentLogs} filterOverride={logFilter} maxHeight="max-h-64" className="mt-1" />
@@ -926,7 +926,7 @@ export function IncidentAnalysisPage() {
                   onChange={(e) => setPreviousLogs(e.target.value)}
                   placeholder="kubectl logs --previous 출력 (재시작이 있을 때만)"
                   rows={8}
-                  className={`${ic} font-mono text-sm resize-y`}
+                  className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
                 {logFilter && prevFiltered.matched > 0 && (
                   <LogViewer text={previousLogs} filterOverride={logFilter} maxHeight="max-h-48" className="mt-1" />
@@ -940,7 +940,7 @@ export function IncidentAnalysisPage() {
                   onChange={(e) => setDescribe(e.target.value)}
                   placeholder="kubectl describe pod 출력을 붙여넣으세요..."
                   rows={10}
-                  className={`${ic} font-mono text-sm resize-y`}
+                  className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
               </div>
             </MacCard>

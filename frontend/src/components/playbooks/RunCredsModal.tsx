@@ -103,14 +103,14 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
             <label className="col-span-2 text-sm">
               <span className="block text-muted-foreground mb-1">사용자명</span>
               <input value={username} onChange={(e) => setUsername(e.target.value)}
-                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
                 placeholder="root" />
             </label>
             <label className="text-sm">
               <span className="block text-muted-foreground mb-1">포트</span>
               <input type="number" value={port}
                 onChange={(e) => setPort(e.target.value ? parseInt(e.target.value, 10) : '')}
-                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')} />
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm')} />
             </label>
           </div>
 
@@ -129,7 +129,7 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
             <label className="block text-sm">
               <span className="block text-muted-foreground mb-1">비밀번호</span>
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
                 placeholder="••••••••" />
             </label>
           ) : (
@@ -150,7 +150,7 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
               <label className="block text-sm">
                 <span className="block text-muted-foreground mb-1">become 비밀번호 (필요 시)</span>
                 <input type="password" value={becomePass} onChange={(e) => setBecomePass(e.target.value)}
-                  className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+                  className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
                   placeholder="(NOPASSWD 면 비워둠)" />
               </label>
             )}

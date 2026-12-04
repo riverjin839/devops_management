@@ -790,7 +790,7 @@ export function ClusterManagePage() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="이름, 지역, 호스트명 검색"
                 aria-label="클러스터 검색"
-                className={cn(fieldClass, 'w-full pl-8 pr-3 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
               />
             </div>
             {/* 「문제만」 — 장애 대응 중 비정상 클러스터를 한 번에 추리는 최빈 필터라 패널에 숨기지 않는다 */}
@@ -931,7 +931,7 @@ export function ClusterManagePage() {
             <div className="min-w-[160px]">
               <label htmlFor={f('level')} className="block text-sm text-muted-foreground mb-1">운영레벨</label>
               <select id={f('level')} value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                 <option value="">전체</option>
                 {opsLevels.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
@@ -939,7 +939,7 @@ export function ClusterManagePage() {
             <div className="min-w-[140px]">
               <label htmlFor={f('sort')} className="block text-sm text-muted-foreground mb-1" title="표 머리글(이름·상태·운영레벨)을 눌러도 같은 값이 바뀝니다">정렬 (머리글 클릭과 연동)</label>
               <select id={f('sort')} value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                 <option value="manual">수동(드래그)</option>
                 <option value="name">이름순</option>
                 <option value="status">상태순</option>
@@ -949,7 +949,7 @@ export function ClusterManagePage() {
             <div className="min-w-[140px]">
               <label htmlFor={f('group')} className="block text-sm text-muted-foreground mb-1">그룹</label>
               <select id={f('group')} value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupByMode)}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                 <option value="none">그룹 없음</option>
                 <option value="region">지역별</option>
                 <option value="level">운영레벨별</option>
@@ -1272,7 +1272,7 @@ export function ClusterManagePage() {
               onChange={(e) => setDeleteConfirmName(e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
             />
           </div>
         </div>

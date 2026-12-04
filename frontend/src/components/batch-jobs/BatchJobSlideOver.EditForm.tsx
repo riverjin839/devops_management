@@ -166,7 +166,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
           id={f('name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+          className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
         />
       </div>
 
@@ -176,7 +176,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
           id={f('desc')}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+          className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
         />
       </div>
 
@@ -203,7 +203,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
                 type="number"
                 value={port}
                 onChange={(e) => setPort(Number(e.target.value) || 22)}
-                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
               />
             </div>
             <div>
@@ -212,7 +212,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
                 id={f('user')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm font-mono')}
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm font-mono')}
               />
             </div>
           </div>
@@ -271,7 +271,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
           value={cron}
           onChange={(e) => setCron(e.target.value)}
           placeholder="0 3 * * *"
-          className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm font-mono')}
+          className={cn(fieldClass, 'w-full h-8 px-2 text-sm font-mono')}
         />
       </div>
 

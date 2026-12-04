@@ -16,9 +16,9 @@ import { cn } from '@/lib/utils';
 
 type Tab = 'defaults' | 'namespace' | 'schedule';
 
-const INPUT = cn(fieldClass, 'w-full text-sm px-2 py-1');
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
-const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-7 text-sm px-2');
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
+const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
@@ -116,7 +116,7 @@ function DefaultsTab() {
         <Field label="opt-out annotation 키" help='값이 off/false 면 NS·워크로드 제외'><input className={INPUT} value={form.optoutAnnotation} onChange={(e) => set('optoutAnnotation', e.target.value)} /></Field>
       </div>
       <Field label="시스템 네임스페이스(쉼표 구분, 항상 제외)">
-        <textarea className={`${INPUT} min-h-14`} value={form.systemNamespaces.join(', ')}
+        <textarea className={cn(INPUT, 'h-auto py-1', 'min-h-14')} value={form.systemNamespaces.join(', ')}
           onChange={(e) => set('systemNamespaces', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))} />
       </Field>
       <div className="flex flex-wrap gap-4">

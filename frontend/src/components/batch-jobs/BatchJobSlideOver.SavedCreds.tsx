@@ -154,7 +154,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder={job.hasSavedPassword ? '비워두면 기존 비밀번호 유지' : ''}
-          className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
+          className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
         />
       </div>
 

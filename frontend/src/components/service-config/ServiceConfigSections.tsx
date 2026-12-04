@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
 const TD = 'px-3 py-2 align-top';
-const INPUT = cn(fieldClass, 'w-full px-2 py-1 font-mono text-xs disabled:bg-secondary disabled:cursor-not-allowed');
+const INPUT = cn(fieldClass, 'w-full h-7 px-2 font-mono text-xs disabled:bg-secondary disabled:cursor-not-allowed');
 
 const RESTART_LABEL: Record<ServiceConfigRestartScope, string> = {
   immediate: '즉시 반영',

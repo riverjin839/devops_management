@@ -76,7 +76,7 @@ export function SystemErrorManager() {
             value={ridInput}
             onChange={(e) => setRidInput(e.target.value)}
             placeholder="앞부분만 넣어도 된다"
-            className={cn(fieldClass, 'px-2 py-1.5 text-sm w-[220px] font-mono')}
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-[220px] font-mono')}
           />
         </div>
         <div className="flex flex-col">
@@ -86,7 +86,7 @@ export function SystemErrorManager() {
             value={path}
             onChange={(e) => setPath(e.target.value)}
             placeholder="/api/v1/check-matrix"
-            className={cn(fieldClass, 'px-2 py-1.5 text-sm w-[240px] font-mono')}
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-[240px] font-mono')}
           />
         </div>
         <button

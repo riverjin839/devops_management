@@ -67,7 +67,7 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="설정 항목 검색..."
-              className={cn(fieldClass, 'w-full pl-8 pr-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
           </div>
           {search && <p className="text-sm text-muted-foreground mt-1">{filteredLines.length}줄 매치</p>}

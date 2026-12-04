@@ -58,7 +58,7 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-60');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
 /** Settings ▸ 접근 제어 — 사내 IdP SSO(OIDC) 로그인 (R-7·D-079).
  *  비밀번호 로그인은 그대로 두고 로그인 화면에 "{표시 이름}(으)로 로그인" 버튼을 더한다. 설정 원천은
@@ -268,7 +268,7 @@ export function OidcSettingsPanel() {
                 <label htmlFor={f('role')} className="block text-xs font-medium mb-1">자동 생성 계정 역할</label>
                 <select id={f('role')} value={draft.defaultRole} disabled={!draft.autoProvision}
                   onChange={(e) => set('defaultRole', e.target.value === 'operator' ? 'operator' : 'viewer')}
-                  className={cn(fieldClass, 'px-2 py-1.5 text-sm disabled:opacity-60')}>
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-60')}>
                   <option value="viewer">viewer</option>
                   <option value="operator">operator</option>
                 </select>
@@ -281,7 +281,7 @@ export function OidcSettingsPanel() {
               <label htmlFor={f('domains')} className="block text-xs font-medium mb-1">허용 이메일 도메인 (선택)</label>
               <textarea id={f('domains')} rows={3} value={draft.allowedDomains}
                 onChange={(e) => set('allowedDomains', e.target.value)} placeholder={'corp.example\nsub.corp.example'}
-                className={`${inputCls} font-mono`} />
+                className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
               <p className="mt-1 text-xs text-muted-foreground">한 줄에 하나. 비우면 제한 없음(하위 도메인 포함)</p>
               <label className="mt-2 flex items-start gap-2 text-xs">
                 <input type="checkbox" className="mt-0.5" checked={draft.requireEmailVerified}

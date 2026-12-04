@@ -89,7 +89,7 @@ export function ArchScheduleDialog({ isAdmin, onClose }: Props) {
                   readOnly={readOnly} aria-describedby={cronHelpId}
                   title={readOnly ? ARCH_SCHEDULE_ADMIN_HINT : undefined}
                   placeholder="예) 0 3 * * *"
-                  className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')} />
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')} />
                 <p id={cronHelpId} className="mt-1 text-xs text-muted-foreground">
                   분 시 일 월 요일 5필드(서버 시간대). 예) <span className="font-mono">0 3 * * *</span> = 매일 03:00
                 </p>

@@ -254,13 +254,13 @@ function ScheduleModal({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           {mode === 'daily' && (
-            <label className="block">매일 <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={cn(fieldClass, 'ml-2 px-2 py-1')} /></label>
+            <label className="block">매일 <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={cn(fieldClass, 'h-7 ml-2 px-2')} /></label>
           )}
           {mode === 'interval' && (
-            <label className="block">매 <input type="number" min={1} max={23} value={everyH} onChange={(e) => setEveryH(Number(e.target.value))} className={cn(fieldClass, 'mx-2 w-16 px-2 py-1')} /> 시간마다</label>
+            <label className="block">매 <input type="number" min={1} max={23} value={everyH} onChange={(e) => setEveryH(Number(e.target.value))} className={cn(fieldClass, 'h-7 mx-2 w-16 px-2')} /> 시간마다</label>
           )}
           {mode === 'cron' && (
-            <label className="block">cron <input value={cron} onChange={(e) => setCron(e.target.value)} placeholder="0 8 * * *" className={cn(fieldClass, 'ml-2 w-48 px-2 py-1 font-mono')} /></label>
+            <label className="block">cron <input value={cron} onChange={(e) => setCron(e.target.value)} placeholder="0 8 * * *" className={cn(fieldClass, 'h-7 ml-2 w-48 px-2 font-mono')} /></label>
           )}
           <div className="text-xs text-muted-foreground">생성 cron: <span className="font-mono">{buildCron()}</span>{nextRun && <> · 다음 실행: {parseUTC(nextRun).toLocaleString()}</>}</div>
           {err && <div className="text-sm text-status-critical">{err}</div>}
@@ -318,10 +318,10 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
         <div className="p-4 space-y-3 overflow-auto">
           {err && <div className="text-sm text-status-critical">{err}</div>}
           <div className="flex items-end gap-2 flex-wrap">
-            <label className="text-xs text-muted-foreground">키<input value={form.itemKey} onChange={(e) => setForm({ ...form, itemKey: e.target.value })} placeholder="예: pods" className={cn(fieldClass, 'block px-2 py-1 text-sm w-28')} /></label>
-            <label className="text-xs text-muted-foreground">라벨<input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="예: Pods" className={cn(fieldClass, 'block px-2 py-1 text-sm w-32')} /></label>
+            <label className="text-xs text-muted-foreground">키<input value={form.itemKey} onChange={(e) => setForm({ ...form, itemKey: e.target.value })} placeholder="예: pods" className={cn(fieldClass, 'h-7 block px-2 text-sm w-28')} /></label>
+            <label className="text-xs text-muted-foreground">라벨<input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="예: Pods" className={cn(fieldClass, 'h-7 block px-2 text-sm w-32')} /></label>
             <label className="text-xs text-muted-foreground">종류
-              <select value={form.resourceKind} onChange={(e) => setForm({ ...form, resourceKind: e.target.value })} className={cn(fieldClass, 'block px-2 py-1 text-sm')}>
+              <select value={form.resourceKind} onChange={(e) => setForm({ ...form, resourceKind: e.target.value })} className={cn(fieldClass, 'h-7 block px-2 text-sm')}>
                 {KIND_OPTIONS.map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
             </label>

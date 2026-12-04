@@ -15,7 +15,7 @@ import { useAuthStore } from '@/stores/authStore';
 import type { CiliumDatapathSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const INPUT = cn(fieldClass, 'w-full text-sm px-2.5 py-1.5 disabled:opacity-60');
+const INPUT = cn(fieldClass, 'w-full h-8 text-sm px-2.5 disabled:opacity-60');
 const ADMIN_HINT = '설정은 관리자만 바꿀 수 있습니다';
 
 type Form = Omit<CiliumDatapathSettings, 'tokenConfigured' | 'pinDirs' | 'mapPrefixes' | 'programPrefixes'> & {

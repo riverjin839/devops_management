@@ -442,7 +442,7 @@ export function PlaybooksPage() {
                   aria-label="정렬 기준"
                   value={sortKey}
                   onChange={(e) => setSortKey(e.target.value as PlaybookSortKey)}
-                  className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
+                  className={cn(fieldClass, 'h-8 px-2 text-sm')}
                 >
                   <option value="manual">사용자 지정 순서</option>
                   <option value="name">이름순</option>

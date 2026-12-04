@@ -77,7 +77,7 @@ export function SelfAssigneePanel({ onSaved }: { onSaved?: () => void }) {
         value={(form[key] as string) ?? ''}
         onChange={(e) => setForm((cur) => (cur ? { ...cur, [key]: e.target.value } : cur))}
         placeholder={placeholder}
-        className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
       />
     </div>
   );

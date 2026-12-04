@@ -476,7 +476,7 @@ export function MemberBoardPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름 / 사번 / 이메일 / 역할 검색"
-              className={cn(fieldClass, 'w-full pl-8 pr-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
           </div>
           <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">

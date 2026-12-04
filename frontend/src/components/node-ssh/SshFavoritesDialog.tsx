@@ -23,7 +23,7 @@ interface Draft {
 
 const EMPTY: Draft = { name: '', description: '', command: '', runMode: 'insert' };
 const NEW = '__new__';
-const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 function toDraft(f: SshFavorite): Draft {
   return { name: f.name, description: f.description ?? '', command: f.command, runMode: f.runMode };
@@ -196,7 +196,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
               <textarea id={`${fid}-cmd`} rows={6} value={draft.command} maxLength={8000}
                 onChange={(e) => setDraft({ ...draft, command: e.target.value })}
                 placeholder="예: journalctl -u kubelet -n 200 --no-pager"
-                className={`${INPUT} font-mono text-xs resize-y`} />
+                className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-y')} />
               {verdict && (
                 <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                   <span className={`px-2 py-0.5 rounded border ${verdict.readOnly

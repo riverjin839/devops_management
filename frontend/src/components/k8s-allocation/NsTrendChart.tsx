@@ -62,7 +62,7 @@ export function NsTrendChart({ clusterId, range, metric, namespace, onNamespace 
         <label className="text-xs text-muted-foreground flex items-center gap-1">
           NS
           <select value={namespace} onChange={(e) => onNamespace(e.target.value)} aria-label="네임스페이스 선택"
-            className={cn(fieldClass, 'text-sm px-2 py-1 max-w-[240px]')}>
+            className={cn(fieldClass, 'h-7 text-sm px-2 max-w-[240px]')}>
             {!namespaces.includes(namespace) && namespace && <option value={namespace}>{namespace}</option>}
             {namespaces.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>

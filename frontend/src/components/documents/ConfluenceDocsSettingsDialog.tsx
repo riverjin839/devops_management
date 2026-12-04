@@ -7,7 +7,7 @@ import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
 

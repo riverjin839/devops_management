@@ -459,8 +459,8 @@ function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error
   if (status === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
 }
 
-const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
-const SMALL_INPUT = cn(fieldClass, 'w-full px-2 py-1.5 text-sm');
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
+const SMALL_INPUT = cn(fieldClass, 'w-full h-8 px-2 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 const SEG_BTN = (on: boolean) => `px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
   on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
@@ -1007,7 +1007,7 @@ export function BulkExecPage() {
                           onChange={(e) => setPrivateKey(e.target.value)}
                           placeholder="-----BEGIN OPENSSH PRIVATE KEY----- …"
                           rows={4}
-                          className={`${INPUT} text-xs font-mono resize-none`}
+                          className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                         />
                         <p className="mt-1 text-xs text-muted-foreground">RSA / Ed25519 / ECDSA / DSS 지원. 비밀번호 보호된 키는 지원하지 않습니다. 이 실행에만 쓰이며 저장되지 않습니다.</p>
                       </div>
@@ -1049,7 +1049,7 @@ export function BulkExecPage() {
                       placeholder={language === 'python' ? 'import os\nprint(os.uname())' : '예: uname -a && free -m && uptime'}
                       rows={4}
                       aria-describedby={f('verdict')}
-                      className={`${INPUT} text-xs font-mono resize-y`}
+                      className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-y')}
                     />
                     {/* 입력하는 동안 위험 신호를 보인다(§12.6.1-2) — live 영역은 항상 두고 내용만 바꾼다. */}
                     <p
@@ -1103,7 +1103,7 @@ export function BulkExecPage() {
                         onKeyDown={runKeyDown}
                         placeholder="업로드할 파일 내용"
                         rows={5}
-                        className={`${INPUT} text-xs font-mono resize-y`}
+                        className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-y')}
                       />
                       <div className="mt-1 flex items-center gap-3 flex-wrap">
                         <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer hover:text-foreground">
@@ -1378,7 +1378,7 @@ export function BulkExecPage() {
                         onChange={(e) => setGlobalFilter(e.target.value)}
                         placeholder="공통 필터…"
                         aria-label="실행 결과 공통 필터"
-                        className={cn(fieldClass, 'pl-2 pr-6 py-1 text-sm w-36')}
+                        className={cn(fieldClass, 'h-7 pl-2 pr-6 text-sm w-36')}
                       />
                       {globalFilter && (
                         <button

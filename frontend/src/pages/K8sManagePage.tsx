@@ -598,7 +598,7 @@ export function K8sManagePage() {
                 value={scaleInput}
                 onChange={(e) => setScaleInput(e.target.value)}
                 autoFocus
-                className={cn(fieldClass, 'w-24 px-2 py-1 text-sm')}
+                className={cn(fieldClass, 'w-24 h-7 px-2 text-sm')}
               />
             </label>
           )}
@@ -723,7 +723,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="이름/요약 검색"
-            className={cn(fieldClass, 'pl-7 pr-2 py-1 text-sm w-48')}
+            className={cn(fieldClass, 'h-7 pl-7 pr-2 text-sm w-48')}
           />
         </div>
         {isNsList && (
@@ -1403,7 +1403,7 @@ export function PodsPanel(p: PodsPanelProps) {
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="이름/노드/소유자 검색"
-            className={cn(fieldClass, 'pl-7 pr-2 py-1 text-sm w-52')} />
+            className={cn(fieldClass, 'h-7 pl-7 pr-2 text-sm w-52')} />
         </div>
         <ColumnToggle columns={PODS_TOGGLE_COLS} hidden={hidden} onToggle={toggle} />
         <button onClick={forceRefetch} title="새로고침" aria-label="새로고침" className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground">

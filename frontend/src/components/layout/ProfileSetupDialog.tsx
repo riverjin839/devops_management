@@ -4,9 +4,10 @@ import { KeyRound, Loader2, LogOut, UserCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useMyAssignee, useUpdateMyAssignee } from '@/hooks/useAssignees';
 import { useToastSafe } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { authApi } from '@/services/api';
 import { useAuthStore, type AuthUser } from '@/stores/authStore';
+import { fieldClass } from '@/components/ui/input';
 
 // 첫 로그인 "내 정보 등록" 팝업 — 두 가지를 한 번에 받는다.
 //  1) 비밀번호 변경: GET /auth/me 의 mustChangePassword 가 true 면(사번으로 자동 발급된 초기 비밀번호,
@@ -157,7 +158,7 @@ export function ProfileSetupDialog() {
           aria-invalid={!!msg}
           aria-describedby={msg ? `${id}-err` : undefined}
           autoComplete={autoComplete}
-          className={`w-full px-3 py-2 bg-background border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary ${msg ? 'border-destructive' : 'border-border'}`}
+          className={cn(fieldClass, 'w-full px-3 text-sm h-8', msg ? 'border-destructive' : 'border-border')}
         />
         {msg && <p id={`${id}-err`} className="mt-1 text-xs text-destructive">{msg}</p>}
       </div>

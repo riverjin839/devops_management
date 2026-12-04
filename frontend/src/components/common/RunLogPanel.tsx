@@ -61,7 +61,7 @@ function StepChips({ run }: { run: RunLog }) {
   );
 }
 
-const btnCls = 'text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary';
+const btnCls = 'text-xs inline-flex h-7 items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary';
 
 export function RunLogPanel({
   run, show, onShowChange, actions, maxHeight = 'max-h-72', fill = false,

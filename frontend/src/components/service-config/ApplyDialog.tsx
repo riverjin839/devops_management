@@ -10,7 +10,7 @@ import type { ServiceConfigDriftRow } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-const INPUT = cn(fieldClass, 'px-2.5 py-1.5 text-sm');
+const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
 const TD = 'px-2 py-1.5 border-b border-border align-top';
 
@@ -345,7 +345,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                   {auth === 'password' ? (
                     <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="SSH 비밀번호" aria-label="SSH 비밀번호" className={`${INPUT} w-full`} />
                   ) : (
-                    <textarea value={key} onChange={(e) => setKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" aria-label="SSH 개인 키" rows={3} className={`${INPUT} w-full font-mono text-xs`} />
+                    <textarea value={key} onChange={(e) => setKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" aria-label="SSH 개인 키" rows={3} className={cn(INPUT, 'h-auto py-1.5', 'w-full font-mono text-xs')} />
                   )}
                   <p className="text-xs text-muted-foreground">자격증명은 이번 적용에만 쓰고 저장하지 않습니다(실행 이력·감사 로그에도 남지 않습니다).</p>
                 </Row>

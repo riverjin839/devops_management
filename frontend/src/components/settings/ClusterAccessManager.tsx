@@ -21,8 +21,8 @@ const CHOICES: { id: Choice; label: string; help: string }[] = [
 
 const ROLE_LABEL: Record<string, string> = { admin: 'admin', operator: 'operator', viewer: 'viewer' };
 
-const INPUT = cn(fieldClass, 'w-full pl-8 pr-3 py-2 text-sm');
-const BTN = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm');
+const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium disabled:opacity-50';
 
 const toChoice = (g: ClusterGrantLevel | null): Choice => g ?? 'inherit';
 

@@ -108,7 +108,7 @@ export function MasterHostPicker({
         value={selectedName}
         onChange={(e) => handleSelect(e.target.value)}
         disabled={!clusterId || candidates.length === 0}
-        className={cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50')}
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50')}
       >
         {candidates.length === 0 && (
           <option value="">
@@ -129,7 +129,7 @@ export function MasterHostPicker({
         value={customHost}
         onChange={(e) => handleCustom(e.target.value)}
         placeholder="직접 입력 (선택). 비우면 위 드롭다운 사용 — 예: 192.168.10.11"
-        className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
       />
 
       {effectiveHost && (

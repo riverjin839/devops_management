@@ -612,11 +612,11 @@ export function NodeSpecPage() {
                 value={search} onChange={(e) => setSearch(e.target.value)}
                 aria-label="서버 검색 (hostname / serial / IP / model)"
                 placeholder="hostname / serial / IP / model"
-                className={cn(fieldClass, 'w-full pl-7 pr-2 py-1 text-sm')}
+                className={cn(fieldClass, 'w-full h-7 pl-7 pr-2 text-sm')}
               />
             </div>
             <select aria-label="상태 필터" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as NodeSpecStatus | '')}
-              className={cn(fieldClass, 'px-1.5 py-1 text-sm')}>
+              className={cn(fieldClass, 'h-7 px-1.5 text-sm')}>
               <option value="">상태 전체</option>
               <option value="active">운영중</option>
               <option value="spare">예비</option>
@@ -624,7 +624,7 @@ export function NodeSpecPage() {
               <option value="decommission">폐기</option>
             </select>
             <select aria-label="역할 필터" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
-              className={cn(fieldClass, 'px-1.5 py-1 text-sm')}>
+              className={cn(fieldClass, 'h-7 px-1.5 text-sm')}>
               <option value="">역할 전체</option>
               <option value="control-plane">control-plane</option>
               <option value="worker">worker</option>
@@ -975,9 +975,9 @@ export function NodeSpecPage() {
             <h3 className="text-base font-semibold mb-3">Host Facts 수집 (bond/disk/vm)</h3>
             <div className="grid grid-cols-2 gap-3">
               <input value={sshUser} onChange={(e) => setSshUser(e.target.value)} placeholder="SSH user (root)"
-                className={cn(fieldClass, 'px-3 py-2 text-sm')} />
+                className={cn(fieldClass, 'h-8 px-3 text-sm')} />
               <input type="password" value={sshPassword} onChange={(e) => setSshPassword(e.target.value)} placeholder="SSH password (선택)"
-                className={cn(fieldClass, 'px-3 py-2 text-sm')} />
+                className={cn(fieldClass, 'h-8 px-3 text-sm')} />
             </div>
             <textarea value={sshPrivateKey} onChange={(e) => setSshPrivateKey(e.target.value)} placeholder="Private Key (선택, PEM)"
               className={cn(fieldClass, 'mt-3 w-full h-24 px-3 py-2 text-sm font-mono')} />

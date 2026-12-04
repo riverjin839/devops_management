@@ -66,7 +66,7 @@ export function ManualEdgeDialog({ sourceName, targetName, pending, onSubmit, on
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">연결 유형</span>
             <select value={edgeType} onChange={(e) => setEdgeType(e.target.value)} aria-label="연결 유형"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
               {EDGE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
@@ -75,7 +75,7 @@ export function ManualEdgeDialog({ sourceName, targetName, pending, onSubmit, on
               <span className="text-sm font-medium text-muted-foreground mb-1 block">표시 뷰</span>
               <select value={view} onChange={(e) => setView(e.target.value as ArchViewType | 'both')}
                 aria-label="표시 뷰"
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                 {VIEWS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
               </select>
             </div>
@@ -83,14 +83,14 @@ export function ManualEdgeDialog({ sourceName, targetName, pending, onSubmit, on
               <span className="text-sm font-medium text-muted-foreground mb-1 block">플로우 순서</span>
               <input type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)}
                 aria-label="플로우 순서"
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
             </div>
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">라벨 (선택)</span>
             <input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="연결 라벨"
               placeholder="예) 메타데이터 조회, 이벤트 발행…"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">메모 (선택)</span>

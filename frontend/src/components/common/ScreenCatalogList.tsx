@@ -78,7 +78,7 @@ export function ScreenCatalogList({
           placeholder={searchPlaceholder ?? t('common.screenCatalog.searchPlaceholder')}
           aria-label={t('common.screenCatalog.searchLabel')}
           autoFocus={autoFocusSearch}
-          className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm')}
+          className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
         />
       </div>
 

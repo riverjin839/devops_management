@@ -29,7 +29,7 @@ export function StepSchedule({ state, onChange, requiresSsh = true }: StepSchedu
           value={state.cron}
           onChange={(e) => onChange({ cron: e.target.value })}
           placeholder="0 3 * * *"
-          className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
+          className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
         />
         <p className="mt-1 text-xs text-muted-foreground">
           cron 을 비워두면 수동 실행 전용 잡이 됩니다.
@@ -62,7 +62,7 @@ export function StepSchedule({ state, onChange, requiresSsh = true }: StepSchedu
               autoComplete="new-password"
               value={state.savedPassword}
               onChange={(e) => onChange({ savedPassword: e.target.value })}
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
           <div>

@@ -97,7 +97,7 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-60');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 const hintCls = 'mt-1 text-xs text-muted-foreground';
 
 /** Settings ▸ 접근 제어 — 사내 디렉터리(LDAP/AD) 비밀번호 로그인 (R-7).
@@ -208,7 +208,7 @@ export function LdapSettingsPanel() {
               <textarea id={f('urls')} rows={2} value={draft.serverUrls}
                 onChange={(e) => set('serverUrls', e.target.value)}
                 placeholder={'ldaps://dc1.corp.example:636\nldaps://dc2.corp.example:636'}
-                className={`${inputCls} font-mono`} />
+                className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
               <p className={hintCls}>한 줄에 하나. 앞 서버에 연결되지 않을 때만 다음 서버를 시도합니다</p>
             </div>
             <div className="space-y-2">
@@ -235,7 +235,7 @@ export function LdapSettingsPanel() {
               <label htmlFor={f('ca')} className="block text-xs text-muted-foreground mb-1">사설 CA 인증서 PEM (선택)</label>
               <textarea id={f('ca')} rows={2} value={draft.caCertPem}
                 onChange={(e) => set('caCertPem', e.target.value)}
-                placeholder="-----BEGIN CERTIFICATE-----" className={`${inputCls} font-mono text-xs`} />
+                placeholder="-----BEGIN CERTIFICATE-----" className={cn(inputCls, 'h-auto py-2', 'font-mono text-xs')} />
               <p className={hintCls}>사내 CA 가 서명한 디렉터리 인증서를 검증할 때. 비우면 시스템 신뢰 저장소를 씁니다</p>
             </div>
           </fieldset>
@@ -329,7 +329,7 @@ export function LdapSettingsPanel() {
               <label htmlFor={f('groups')} className="block text-xs text-muted-foreground mb-1">허용 그룹 DN (선택)</label>
               <textarea id={f('groups')} rows={2} value={draft.allowedGroups}
                 onChange={(e) => set('allowedGroups', e.target.value)}
-                placeholder="CN=PEP-Users,OU=Groups,DC=corp,DC=example" className={`${inputCls} font-mono`} />
+                placeholder="CN=PEP-Users,OU=Groups,DC=corp,DC=example" className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
               <p className={hintCls}>한 줄에 하나. 비우면 제한 없음. 사용자 항목의 그룹 속성(직접 소속)과 대소문자 무시로 비교합니다</p>
             </div>
           </fieldset>
@@ -345,7 +345,7 @@ export function LdapSettingsPanel() {
                 <label htmlFor={f('role')} className="block text-xs font-medium mb-1">자동 생성 계정 역할</label>
                 <select id={f('role')} value={draft.defaultRole} disabled={!draft.autoProvision}
                   onChange={(e) => set('defaultRole', e.target.value === 'operator' ? 'operator' : 'viewer')}
-                  className={cn(fieldClass, 'px-2 py-1.5 text-sm disabled:opacity-60')}>
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-60')}>
                   <option value="viewer">viewer</option>
                   <option value="operator">operator</option>
                 </select>
@@ -360,7 +360,7 @@ export function LdapSettingsPanel() {
                 <label htmlFor={f('prio')} className="block text-xs font-medium mb-1">우선순위</label>
                 <select id={f('prio')} value={draft.priority}
                   onChange={(e) => set('priority', e.target.value === 'ldap_first' ? 'ldap_first' : 'local_first')}
-                  className={cn(fieldClass, 'px-2 py-1.5 text-sm')}>
+                  className={cn(fieldClass, 'h-8 px-2 text-sm')}>
                   <option value="local_first">로컬 비밀번호 먼저 → LDAP</option>
                   <option value="ldap_first">LDAP 먼저 → 로컬 비밀번호</option>
                 </select>

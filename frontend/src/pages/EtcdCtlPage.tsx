@@ -94,7 +94,7 @@ function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: 
   );
 }
 
-const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 
 export function EtcdCtlPage() {
@@ -428,7 +428,7 @@ export function EtcdCtlPage() {
                           id={f('pkey')}
                           value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                           placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" rows={4}
-                          className={`${INPUT} text-xs font-mono resize-none`}
+                          className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                         />
                         <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                       </div>
@@ -475,7 +475,7 @@ export function EtcdCtlPage() {
                       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); requestRun(); } }}
                       rows={3}
                       aria-describedby={f('verdict')}
-                      className={`${INPUT} text-xs font-mono resize-none`}
+                      className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                     />
                     <p
                       id={f('verdict')}

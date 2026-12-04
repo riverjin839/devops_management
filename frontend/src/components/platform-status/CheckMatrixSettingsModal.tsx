@@ -3,7 +3,8 @@ import { X } from 'lucide-react';
 import { useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCheckMatrixSettings, useUpdateCheckMatrixSettings } from '@/hooks/useCheckMatrix';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   isOpen: boolean;
@@ -72,7 +73,7 @@ export function CheckMatrixSettingsModal({ isOpen, onClose }: Props) {
             value={retentionDays}
             onChange={(e) => setRetentionDays(e.target.value)}
             aria-invalid={!valid || undefined}
-            className={`w-full text-sm border rounded-xl px-3 py-2 bg-background ${valid ? 'border-border' : 'border-status-critical'}`}
+            className={cn(fieldClass, 'w-full text-sm px-3 h-8', valid ? 'border-border' : 'border-status-critical')}
           />
           {!valid && <p className="text-xs text-status-critical">1~3650 사이의 정수(일)를 입력하세요.</p>}
           <p className="text-xs text-muted-foreground">

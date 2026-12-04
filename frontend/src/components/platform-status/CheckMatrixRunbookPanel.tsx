@@ -233,7 +233,7 @@ function SourceConfigEditor({
                   value={r.value === '' ? '' : r.value.toLowerCase() === 'true' ? 'true' : 'false'}
                   onChange={(e) => setValue(i, e.target.value)}
                   aria-label={spec?.label ?? r.name}
-                  className={cn(fieldClass, 'text-xs px-2 py-1')}
+                  className={cn(fieldClass, 'h-7 text-xs px-2')}
                 >
                   <option value="">(기본값)</option>
                   <option value="true">켜기 (true)</option>
@@ -246,7 +246,7 @@ function SourceConfigEditor({
                   onChange={(e) => setValue(i, e.target.value)}
                   placeholder={spec ? '비우면 기본값' : '비우면 키 제거'}
                   aria-label={spec?.label ?? r.name}
-                  className={cn(fieldClass, 'w-full min-w-0 text-xs font-mono px-2 py-1')}
+                  className={cn(fieldClass, 'w-full h-7 min-w-0 text-xs font-mono px-2')}
                 />
               )}
               {spec?.help && <p className="text-xs text-muted-foreground">{spec.help}</p>}
@@ -265,7 +265,7 @@ function SourceConfigEditor({
             onChange={(e) => setNewKey(e.target.value)}
             placeholder="새 config 키 (예: url)"
             aria-label="새 config 키 이름"
-            className={cn(fieldClass, 'text-xs font-mono px-2 py-1 w-44')}
+            className={cn(fieldClass, 'h-7 text-xs font-mono px-2 w-44')}
           />
           <button
             onClick={() => {

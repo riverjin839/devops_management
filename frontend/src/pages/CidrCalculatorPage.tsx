@@ -671,7 +671,7 @@ export function CidrCalculatorPage() {
   }, [entries, clusterRanges, entryHueMap]);
 
   const inputBaseCls =
-    cn(fieldClass, 'px-3 py-2 text-sm font-mono tabular-nums transition-colors');
+    cn(fieldClass, 'h-8 px-3 text-sm font-mono tabular-nums transition-colors');
 
   const ScopeIcon = scope?.icon;
 
@@ -1013,7 +1013,7 @@ export function CidrCalculatorPage() {
                         onChange={(e) => updateEntry(entry.id, 'label', e.target.value)}
                         placeholder="이름"
                         aria-label="이름"
-                        className={cn(fieldClass, 'px-2 py-1.5 text-sm w-32')}
+                        className={cn(fieldClass, 'h-8 px-2 text-sm w-32')}
                       />
                       <input
                         type="text"
@@ -1193,7 +1193,7 @@ export function CidrCalculatorPage() {
                         id="cidr-apply-cluster-select"
                         value={applyClusterId}
                         onChange={(e) => { setApplyClusterId(e.target.value); setApplyDone(null); }}
-                        className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                        className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
                       >
                         <option value="">— 클러스터 선택 —</option>
                         {clusters.map((c) => (

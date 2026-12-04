@@ -167,13 +167,13 @@ export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: 
             <div>
               <label htmlFor={usernameId} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
               <input id={usernameId} value={username} onChange={(e) => setUsername(e.target.value)}
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={portId} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
               <input id={portId} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={parallelismId} className="text-xs text-muted-foreground mb-1 block"
@@ -183,7 +183,7 @@ export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: 
               <input id={parallelismId} type="number" value={parallelism}
                 onChange={(e) => setParallelism(Number(e.target.value) || 10)}
                 min={1} max={50}
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div className="flex items-end">
               <label className="flex items-center gap-1.5 text-sm text-foreground/80">
@@ -211,7 +211,7 @@ export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: 
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 placeholder="SSH 비밀번호"
                 aria-label="SSH 비밀번호"
-                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             ) : (
               <textarea value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
@@ -228,7 +228,7 @@ export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: 
             </label>
             <input id={skipId} value={skipText} onChange={(e) => setSkipText(e.target.value)}
               placeholder="lo, docker, cni, veth, kube-ipvs, flannel, cilium_, tunl, calico, br-"
-              className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
+              className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             <p className="mt-1 text-xs text-muted-foreground">
               loopback / 컨테이너 가상 NIC / VXLAN tunnel 같이 의미 없는 인터페이스는 제외합니다.
               <span className="font-mono"> bond0, bond1, eth0, ens*</span> 같은 물리 NIC 는 표시됩니다.

@@ -46,7 +46,7 @@ const MODES: ReadonlyArray<readonly [InspectMode, string, string]> = [
   ['preupgrade', '업그레이드 전', '업그레이드 전에 버전 차이(skew)·일관성 확인 — 실패가 없고 경고를 확인해야 준비됨'],
 ];
 
-const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 function railSteps(steps: InspectStep[] | undefined | null): StepRailItem[] {
   return STEP_DEFS.map(([id, label]) => {

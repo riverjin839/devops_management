@@ -76,7 +76,7 @@ export function AlarmRequestForm({
           </div>
           <label className="grid gap-1 min-w-0">
             <span className="text-xs font-semibold">서비스 명 <span className="text-status-critical">*</span></span>
-            <select id="ar-service" className={cn(INPUT, 'h-9 py-0')} value={draft.service}
+            <select id="ar-service" className={cn(INPUT, 'h-8 py-0')} value={draft.service}
               onChange={(e) => set({ service: e.target.value, metricName: '', catalogItemId: null, thresholds: [] })}>
               {services.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>

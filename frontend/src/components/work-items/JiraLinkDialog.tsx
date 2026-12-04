@@ -19,7 +19,7 @@ interface JiraLinkDialogProps {
 }
 
 const inputCls =
-  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 /**
  * 업무의 Jira **연결 관리** — 해제 / 다른 이슈로 변경 / 업무까지 삭제.

@@ -242,7 +242,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
             <input
               type="text" value={key} onChange={(e) => setKey(e.target.value)}
               placeholder="runtime" aria-label="category key" disabled={isEdit}
-              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono disabled:opacity-50')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono disabled:opacity-50')}
             />
             <p className="text-xs text-muted-foreground mt-1">영문 소문자/숫자/하이픈. 등록 후 변경 불가</p>
           </label>
@@ -252,7 +252,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
             <input
               type="text" value={label} onChange={(e) => setLabel(e.target.value)}
               placeholder="Runtime" aria-label="label"
-              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
 
@@ -262,7 +262,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
               <input
                 type="text" value={icon} onChange={(e) => setIcon(e.target.value)}
                 placeholder="Cpu, Database, Workflow..." aria-label="icon"
-                className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono')}
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
               />
             </label>
             <label className="block">
@@ -270,7 +270,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
               <input
                 type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
                 aria-label="sort order"
-                className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
               />
             </label>
           </div>

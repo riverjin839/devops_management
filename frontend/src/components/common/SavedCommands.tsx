@@ -123,7 +123,7 @@ export function SavedCommands({
               if (e.key === 'Escape') { setAdding(false); setNameInput(''); }
             }}
             placeholder="저장할 이름 (예: 'pod crashloop 체크')"
-            className={cn(fieldClass, 'flex-1 px-2 py-1 text-sm')}
+            className={cn(fieldClass, 'h-7 flex-1 px-2 text-sm')}
           />
           <button onClick={add} disabled={!nameInput.trim()}
             aria-label="저장"

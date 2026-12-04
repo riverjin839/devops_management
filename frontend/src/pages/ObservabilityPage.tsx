@@ -533,7 +533,7 @@ function SearchInput({ value, onChange, label }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={label}
-        className={cn(fieldClass, 'pl-8 pr-3 py-1.5 w-56 text-sm')}
+        className={cn(fieldClass, 'h-8 pl-8 pr-3 w-56 text-sm')}
       />
     </div>
   );

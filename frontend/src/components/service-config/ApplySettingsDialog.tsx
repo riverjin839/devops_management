@@ -12,7 +12,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { ServiceConfigApplySettings, ServiceConfigWatchSettings } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const INPUT = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm font-mono disabled:opacity-60');
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-mono disabled:opacity-60');
 
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (

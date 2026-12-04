@@ -242,7 +242,7 @@ export function AddAddonModal({ isOpen, onClose, clusterId, editingAddon }: AddA
                       value={configValues[field.key] ?? ''}
                       onChange={(e) => setConfigValues({ ...configValues, [field.key]: e.target.value })}
                       placeholder={field.placeholder}
-                      className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
+                      className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                     />
                   </div>
                 ))

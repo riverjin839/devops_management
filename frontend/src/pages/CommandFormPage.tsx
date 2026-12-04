@@ -147,7 +147,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             placeholder="kubectl / helm / docker / linux …"
-            className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
           />
         </div>
         <div>
@@ -156,7 +156,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
             id={f('imp')}
             value={importance}
             onChange={(e) => setImportance(e.target.value as CommandImportance)}
-            className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
           >
             {IMPORTANCE_OPTIONS.map((v) => (
               <option key={v} value={v}>{IMPORTANCE_LABEL[v]} ({v})</option>
@@ -226,7 +226,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
           value={tags}
           onChange={(e) => setTags(e.target.value)}
           placeholder="node, maintenance, drain"
-          className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+          className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
         />
       </div>
 

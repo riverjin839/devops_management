@@ -279,7 +279,7 @@ export function IslandManagerPane({ open, onClose, currentId }: IslandManagerPan
             onKeyDown={(e) => { if (e.key === 'Enter') handleCreate(); }}
             placeholder="새 아일랜드 이름"
             aria-label="새 아일랜드 이름"
-            className={cn(fieldClass, 'flex-1 min-w-0 px-3 py-2 text-sm')}
+            className={cn(fieldClass, 'h-8 flex-1 min-w-0 px-3 text-sm')}
           />
           <button
             type="button"

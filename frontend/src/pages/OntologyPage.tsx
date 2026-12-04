@@ -421,7 +421,7 @@ function parseProperties(text: string): Record<string, string> {
   return out;
 }
 
-const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const labelCls = 'block text-xs font-medium text-muted-foreground mb-1';
 
 function CreateEntityDialog({ open, clusterId, clusterName, onClose }: {
@@ -485,7 +485,7 @@ function CreateEntityDialog({ open, clusterId, clusterName, onClose }: {
             <div>
               <label htmlFor={`${uid}-props`} className={labelCls}>속성 (선택, 한 줄에 key=value)</label>
               <textarea id={`${uid}-props`} value={props} onChange={(e) => setProps(e.target.value)} rows={3}
-                placeholder="value=4096" className={`${inputCls} font-mono`} />
+                placeholder="value=4096" className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
             </div>
           </div>
           <DialogFooter className="justify-end">
@@ -919,7 +919,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="노드 검색…"
                   aria-label="노드 검색"
-                  className={cn(fieldClass, 'pl-7 pr-3 py-1 text-sm w-44')}
+                  className={cn(fieldClass, 'h-7 pl-7 pr-3 text-sm w-44')}
                 />
               </div>
 

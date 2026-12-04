@@ -10,9 +10,9 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { PublicShareLink, PublicSharePage } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const INPUT = cn(fieldClass, 'w-full text-sm px-2 py-1');
-const BTN = 'text-xs inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
-const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-7 text-sm px-2');
+const BTN = 'text-xs inline-flex h-7 items-center gap-1 px-2.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
+const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 
 const PAGE_LABEL: Record<PublicSharePage, string> = {
   all: '두 화면 모두',

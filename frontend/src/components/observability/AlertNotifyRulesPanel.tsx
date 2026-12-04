@@ -70,7 +70,7 @@ const EMPTY_RULE: RuleDraft = {
   dedupMode: 'summarize',
 };
 
-const inputCls = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm disabled:opacity-60 disabled:cursor-not-allowed');
+const inputCls = cn(fieldClass, 'w-full h-8 px-2.5 text-sm disabled:opacity-60 disabled:cursor-not-allowed');
 const invalidCls = ' border-status-critical';
 const labelCls = 'block text-xs font-medium text-muted-foreground mb-1';
 const errorCls = 'mt-1 text-xs text-status-critical';

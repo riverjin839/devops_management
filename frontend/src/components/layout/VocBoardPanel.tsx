@@ -13,7 +13,7 @@ import type { VocPost, VocCategory, VocStatus } from '@/types';
 import { parseUTC, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
-const INP = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const CATEGORIES: VocCategory[] = ['문의', '개선', '불만', '제안'];
 const STATUSES: VocStatus[] = ['접수', '검토중', '완료'];
 
@@ -231,7 +231,7 @@ function VocDetail({
                 {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
-            <textarea className={`${INP} h-24`} value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="답변을 입력하세요" />
+            <textarea className={cn(INP, 'h-auto py-2', 'h-24')} value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="답변을 입력하세요" />
             <div className="flex justify-end">
               <button onClick={saveReply} disabled={replyMut.isPending}
                 className="inline-flex items-center gap-1.5 text-sm px-4 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
@@ -292,7 +292,7 @@ function VocForm({ post, onDone, onBack }: { post?: VocPost; onDone: () => void;
         </label>
         <label className="block">
           <span className="block text-xs font-medium text-muted-foreground mb-1">내용</span>
-          <textarea className={`${INP} h-40`} value={content} onChange={(e) => setContent(e.target.value)} placeholder="의견을 자유롭게 남겨주세요" />
+          <textarea className={cn(INP, 'h-auto py-2', 'h-40')} value={content} onChange={(e) => setContent(e.target.value)} placeholder="의견을 자유롭게 남겨주세요" />
         </label>
       </div>
       <div className="p-3 border-t border-border flex justify-end gap-2">

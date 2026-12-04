@@ -57,7 +57,7 @@ export function ManualLinkDialog({ source, target, pending, onSubmit, onClose }:
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">연계 유형</span>
             <select value={linkType} onChange={(e) => setLinkType(e.target.value)} aria-label="연계 유형"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
               {LINK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
@@ -66,7 +66,7 @@ export function ManualLinkDialog({ source, target, pending, onSubmit, onClose }:
             <span className="text-sm font-medium text-muted-foreground mb-1 block">라벨 (선택)</span>
             <input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="연계 라벨"
               placeholder="예) gRPC, REST, JDBC…"
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
           </div>
 
           <div>

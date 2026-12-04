@@ -259,7 +259,7 @@ export function RolePanel({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="이름 / 리소스 검색…"
-              className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
             />
           </div>
           <button

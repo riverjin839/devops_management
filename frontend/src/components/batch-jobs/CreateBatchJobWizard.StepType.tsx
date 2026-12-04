@@ -67,7 +67,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
           value={state.clusterId}
           onChange={(e) => onChange({ clusterId: e.target.value })}
           disabled={!!fixedClusterId}
-          className={cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:bg-secondary/50 disabled:text-muted-foreground')}
+          className={cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:bg-secondary/50 disabled:text-muted-foreground')}
         >
           <option value="">선택하세요…</option>
           {clusters.map((c) => (
@@ -110,7 +110,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
             id={f('job-type')}
             value={state.jobType}
             onChange={(e) => onChange({ jobType: e.target.value, name: '', description: '', paramsJson: '{}' })}
-            className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
           >
             <option value="">선택하세요…</option>
             {systemTypes.map((t) => (
@@ -136,7 +136,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
               id={f('script')}
               value={state.scriptId}
               onChange={(e) => onChange({ scriptId: e.target.value, scriptVersionId: '', name: '', description: '' })}
-              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             >
               <option value="">선택하세요…</option>
               {scripts.map((s) => (
@@ -161,7 +161,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
                 id={f('script-version')}
                 value={state.scriptVersionId}
                 onChange={(e) => onChange({ scriptVersionId: e.target.value })}
-                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 <option value="">항상 최신 버전</option>
                 {versions.map((v) => (
@@ -186,7 +186,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
             id={f('name')}
             value={state.name}
             onChange={(e) => onChange({ name: e.target.value })}
-            className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             placeholder="잡 이름"
           />
         </div>
@@ -196,7 +196,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
             id={f('description')}
             value={state.description}
             onChange={(e) => onChange({ description: e.target.value })}
-            className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
           />
         </div>
       </div>

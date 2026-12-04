@@ -328,7 +328,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
   };
 
   const inputClass =
-    cn(fieldClass, 'w-full px-2 py-1 text-sm');
+    cn(fieldClass, 'w-full h-7 px-2 text-sm');
   const labelClass = 'block text-xs font-medium text-muted-foreground mb-0.5';
   const submitting = createTask.isPending || updateTask.isPending;
 
@@ -547,7 +547,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
                 }
               }}
               placeholder="새 분류명"
-              className={cn(fieldClass, 'flex-1 px-2 py-1 text-sm')}
+              className={cn(fieldClass, 'h-7 flex-1 px-2 text-sm')}
             />
             <button
               type="button"
@@ -572,7 +572,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={type === 'issue' ? '이슈 제목 (예: master1 kubelet 재기동 필요)' : '업무 제목 (예: 노드 NIC 점검)'}
-          className={cn(fieldClass, 'w-full px-2.5 py-1.5 bg-white text-zinc-900 placeholder:text-zinc-400 text-sm font-medium')}
+          className={cn(fieldClass, 'w-full h-8 px-2.5 bg-white text-zinc-900 placeholder:text-zinc-400 text-sm font-medium')}
         />
       </div>
 

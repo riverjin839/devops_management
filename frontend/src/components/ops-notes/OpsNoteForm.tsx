@@ -108,7 +108,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
     }
   };
 
-  const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+  const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const labelCls = 'block text-sm font-medium mb-1.5';
 
   return (
