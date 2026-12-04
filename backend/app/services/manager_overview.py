@@ -142,19 +142,27 @@ def _checks(db: Session, cluster: Cluster) -> dict[str, Any]:
     }
 
 
-def cluster_overview(db: Session, cluster: Cluster) -> dict[str, Any]:
+def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str, Any]]] = None,
+                     nodes: Optional[tuple[Optional[list[dict]], Optional[str]]] = None) -> dict[str, Any]:
+    """``apps`` = 앱 서비스 판정(``manager_apps.apps_status_bulk``), ``nodes`` = (노드 목록, 오류) — 개요가 병렬로 미리 읽는다."""
+    from app.services import manager_apps as A
+
     has_kubeconfig = bool(cluster.kubeconfig_content or cluster.kubeconfig_path)
     k8s = _service_rows(db, cluster, K8S_SERVICES)
     os_rows = _service_rows(db, cluster, OS_SERVICES)
     insp = _inspector(db, cluster)
-    os_reasons = [r for row in os_rows if row["level"] != "ok" for r in row["reasons"]]
+    node_list = nodes[0] if nodes else None
+    os_extra = A.os_summary(db, cluster, node_list)
+    os_reasons = list(os_extra["reasons"]) + [r for row in os_rows if row["level"] != "ok" for r in row["reasons"]]
     if insp and insp["level"] != "ok":
         os_reasons.append(f"노드 인스펙터 #{insp['seq']} 실패 {insp['fail']} · 경고 {insp['warn']}")
-    os_level = worst([r["level"] for r in os_rows] + ([insp["level"]] if insp else []))
+    os_level = worst([r["level"] for r in os_rows] + ([insp["level"]] if insp else []) + [os_extra["level"]])
+    app_rows = apps or []
+    apps_level = worst([a["level"] for a in app_rows])
     checks = _checks(db, cluster)
     alarms = _alarms(db, cluster)
     alarm_level = "critical" if alarms["critical"] else "warning" if alarms["warning"] else "ok"
-    level = worst([r["level"] for r in k8s] + [os_level, checks["level"], alarm_level])
+    level = worst([r["level"] for r in k8s] + [os_level, checks["level"], alarm_level, apps_level])
     problems: list[str] = []
     if not has_kubeconfig:
         level = worst([level, "unknown"])
@@ -167,7 +175,9 @@ def cluster_overview(db: Session, cluster: Cluster) -> dict[str, Any]:
         "prometheus_enabled": bool(getattr(cluster, "prometheus_enabled", False)),
         "level": level, "problems": problems,
         "k8s": {"level": worst([r["level"] for r in k8s]), "services": k8s},
-        "os": {"level": os_level, "reasons": os_reasons, "services": os_rows, "inspector": insp},
+        "os": {"level": os_level, "reasons": os_reasons, "services": os_rows, "inspector": insp,
+               "os_label": os_extra["os_label"], "registered": os_extra["registered"]},
+        "apps": {"level": apps_level, "items": app_rows},
         "checks": checks, "alarms": alarms,
         "config_issues": sum(r["drift_nodes"] for r in k8s + os_rows),
     }
@@ -175,19 +185,24 @@ def cluster_overview(db: Session, cluster: Cluster) -> dict[str, Any]:
 
 def overview(db: Session, visible) -> dict[str, Any]:
     """볼 수 있는 클러스터 전부 — ``visible(cluster_id) -> bool``."""
+    from app.services import manager_apps as A
+
     now = time.monotonic()
     out: list[dict[str, Any]] = []
-    for c in db.query(Cluster).order_by(Cluster.seq.asc(), Cluster.name.asc()).all():
-        if not visible(c.id):
-            continue
+    clusters = [c for c in db.query(Cluster).order_by(Cluster.seq.asc(), Cluster.name.asc()).all() if visible(c.id)]
+    with _cache_lock:
+        hits = {str(c.id): _cache[str(c.id)][1] for c in clusters if str(c.id) in _cache and _cache[str(c.id)][0] > now}
+    misses = [c for c in clusters if str(c.id) not in hits]
+    # K8S 읽기(앱 서비스 워크로드·노드)는 캐시에 없는 클러스터만, 병렬로 먼저
+    apps_by = A.apps_status_bulk(db, misses) if misses else {}
+    nodes_by = A.os_nodes_bulk(misses) if misses else {}
+    for c in clusters:
         key = str(c.id)
-        with _cache_lock:
-            hit = _cache.get(key)
-        if hit and hit[0] > now:
-            out.append(hit[1])
+        if key in hits:
+            out.append(hits[key])
             continue
         try:
-            row = cluster_overview(db, c)
+            row = cluster_overview(db, c, apps_by.get(key, []), nodes_by.get(key))
         except Exception as exc:  # noqa: BLE001
             db.rollback()
             _log.warning("manager overview 실패 cluster=%s: %s", c.id, exc)
@@ -195,7 +210,9 @@ def overview(db: Session, visible) -> dict[str, Any]:
                    "cilium_version": c.cilium_version, "node_count": c.node_count, "has_kubeconfig": False,
                    "prometheus_enabled": False, "level": "unknown", "problems": [f"집계 실패: {str(exc)[:160]}"],
                    "k8s": {"level": "unknown", "services": []},
-                   "os": {"level": "unknown", "reasons": [], "services": [], "inspector": None},
+                   "os": {"level": "unknown", "reasons": [], "services": [], "inspector": None,
+                          "os_label": None, "registered": False},
+                   "apps": {"level": "ok", "items": []},
                    "checks": {"level": "ok", "status": "none", "critical": 0, "warning": 0, "total": 0, "problems": []},
                    "alarms": {"critical": 0, "warning": 0}, "config_issues": 0}
         with _cache_lock:
@@ -213,6 +230,32 @@ def invalidate(cluster_id: Optional[UUID | str] = None) -> None:
 
 
 # ── 차트 설정 ─────────────────────────────────────────────────────────────────
+# 범위(scope)별 차트 — cluster: 홈(클러스터마다 한 선, ``$cluster``) · app: 앱 서비스 상세(``$ns``·``$pods``)
+# · os: 노드 OS 상세(``$cluster``). 모두 ``$w`` = rate 창. AppSetting ``manager.charts`` 한 행에 범위별 목록으로.
+
+DEFAULT_APP_CHARTS: list[dict[str, Any]] = [
+    {"key": "app-cpu", "title": "CPU", "unit": "코어", "max": None,
+     "promql": 'sum(rate(container_cpu_usage_seconds_total{namespace="$ns",pod=~"$pods",container!=""}[$w]))'},
+    {"key": "app-memory", "title": "메모리", "unit": "GiB", "max": None,
+     "promql": 'sum(container_memory_working_set_bytes{namespace="$ns",pod=~"$pods",container!=""}) / 1073741824'},
+    {"key": "app-restarts", "title": "재시작", "unit": "회", "max": None,
+     "promql": 'sum(increase(kube_pod_container_status_restarts_total{namespace="$ns",pod=~"$pods"}[$w]))'},
+    {"key": "app-net", "title": "수신 트래픽", "unit": "MB/s", "max": None,
+     "promql": 'sum(rate(container_network_receive_bytes_total{namespace="$ns",pod=~"$pods"}[$w])) / 1048576'},
+]
+DEFAULT_OS_CHARTS: list[dict[str, Any]] = [
+    {"key": "os-cpu", "title": "노드 CPU 평균", "unit": "%", "max": 100,
+     "promql": '100 - avg(rate(node_cpu_seconds_total{mode="idle"}[$w])) * 100'},
+    {"key": "os-memory", "title": "노드 메모리 최대", "unit": "%", "max": 100,
+     "promql": "max(100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes))"},
+    {"key": "os-disk", "title": "루트 디스크 최대", "unit": "%", "max": 100,
+     "promql": 'max(100 * (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}))'},
+    {"key": "os-load", "title": "load1 최대", "unit": "", "max": None, "promql": "max(node_load1)"},
+]
+SCOPES: dict[str, tuple[str, list[dict[str, Any]]]] = {
+    "cluster": ("charts", DEFAULT_CHARTS), "app": ("app_charts", DEFAULT_APP_CHARTS), "os": ("os_charts", DEFAULT_OS_CHARTS),
+}
+
 
 def _clean_chart(raw: Any) -> Optional[dict[str, Any]]:
     if not isinstance(raw, dict):
@@ -229,32 +272,38 @@ def _clean_chart(raw: Any) -> Optional[dict[str, Any]]:
     return {"key": key, "title": title, "unit": str(raw.get("unit") or "").strip()[:16], "max": mx, "promql": promql}
 
 
-def get_charts(db: Session) -> list[dict[str, Any]]:
+def _settings_row(db: Session):
     from app.models.app_setting import AppSetting
 
     try:
-        row = db.query(AppSetting).filter(AppSetting.key == CHARTS_KEY).first()
+        return db.query(AppSetting).filter(AppSetting.key == CHARTS_KEY).first()
     except Exception:  # noqa: BLE001
         db.rollback()
-        row = None
-    items = (row.value or {}).get("charts") if row and isinstance(row.value, dict) else None
+        return None
+
+
+def get_charts(db: Session, scope: str = "cluster") -> list[dict[str, Any]]:
+    field, defaults = SCOPES[scope]
+    row = _settings_row(db)
+    items = (row.value or {}).get(field) if row and isinstance(row.value, dict) else None
     if not isinstance(items, list):
-        return [dict(c) for c in DEFAULT_CHARTS]
+        return [dict(c) for c in defaults]
     return [c for c in (_clean_chart(x) for x in items) if c][:MAX_CHARTS]
 
 
-def set_charts(db: Session, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def set_charts(db: Session, items: list[dict[str, Any]], scope: str = "cluster") -> list[dict[str, Any]]:
     from app.models.app_setting import AppSetting
 
+    field, _ = SCOPES[scope]
     charts = [c for c in (_clean_chart(x) for x in items) if c][:MAX_CHARTS]
     keys = [c["key"] for c in charts]
     if len(set(keys)) != len(keys):
         raise ValueError("차트 키가 겹칩니다.")
     row = db.query(AppSetting).filter(AppSetting.key == CHARTS_KEY).first()
     if row is None:
-        db.add(AppSetting(key=CHARTS_KEY, value={"charts": charts}))
+        db.add(AppSetting(key=CHARTS_KEY, value={field: charts}))
     else:
-        row.value = {"charts": charts}
+        row.value = {**(row.value if isinstance(row.value, dict) else {}), field: charts}
     db.commit()
     return charts
 
@@ -281,6 +330,23 @@ async def _one(svc, promql: str, start: float, end: float, step: str, deadline: 
         return {"status": "error", "series": None, "error": str(exc)[:160]}
 
 
+def _points(series: dict[str, Any]) -> list[list[float]]:
+    pts = []
+    for ts, v in series.get("values") or []:
+        try:
+            fv = float(v)
+        except (TypeError, ValueError):
+            continue
+        if fv != fv or fv in (float("inf"), float("-inf")):  # NaN·Inf 제외
+            continue
+        pts.append([float(ts), round(fv, 3)])
+    return pts
+
+
+def _empty_charts(defs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{**{k: d[k] for k in ("key", "title", "unit", "max")}, "series": [], "errors": []} for d in defs]
+
+
 async def charts(db: Session, visible, rng: str) -> dict[str, Any]:
     """클러스터별 차트 시계열 — Prometheus 연동이 꺼진 클러스터는 ``offline`` 목록으로."""
     from app.services.k8s_efficiency.prometheus import service_for_cluster
@@ -302,7 +368,7 @@ async def charts(db: Session, visible, rng: str) -> dict[str, Any]:
             q = d["promql"].replace("$cluster", c.name).replace("$w", window)
             jobs.append((i, c, _one(svc, q, start, end, step, deadline)))
     results = await asyncio.gather(*(j[2] for j in jobs)) if jobs else []
-    out = [{**{k: d[k] for k in ("key", "title", "unit", "max")}, "series": [], "errors": []} for d in defs]
+    out = _empty_charts(defs)
     for (i, c, _), res in zip(jobs, results):
         chart = out[i]
         if res.get("status") != "ok":
@@ -311,15 +377,41 @@ async def charts(db: Session, visible, rng: str) -> dict[str, Any]:
         series = res.get("series") or []
         if not series:
             continue
-        pts = []
-        for ts, v in series[0].get("values") or []:
-            try:
-                fv = float(v)
-            except (TypeError, ValueError):
-                continue
-            if fv != fv or fv in (float("inf"), float("-inf")):  # NaN·Inf 제외
-                continue
-            pts.append([float(ts), round(fv, 3)])
+        pts = _points(series[0])
         chart["series"].append({"cluster_id": str(c.id), "name": c.name, "points": pts,
                                 "last": pts[-1][1] if pts else None})
     return {"range": rng, "step": step, "charts": out, "offline": offline}
+
+
+async def scoped_charts(db: Session, cluster: Cluster, scope: str, rng: str, name: str,
+                        repl: dict[str, str]) -> dict[str, Any]:
+    """앱 서비스·노드 OS 상세 차트 — 클러스터 하나, 질의마다 한 선(이름 ``name``)."""
+    from app.services.k8s_efficiency.prometheus import service_for_cluster
+
+    duration, step, window = _range(rng)
+    defs = get_charts(db, scope)
+    out = _empty_charts(defs)
+    svc = service_for_cluster(cluster)
+    if svc is None:
+        return {"range": rng, "step": step, "charts": out,
+                "offline": [{"cluster_id": str(cluster.id), "name": cluster.name, "reason": "Prometheus 연동 꺼짐"}]}
+    end = time.time()
+    deadline = time.monotonic() + _CHART_BUDGET_SECONDS
+    qs = []
+    for d in defs:
+        q = d["promql"].replace("$cluster", cluster.name).replace("$w", window)
+        for k, v in repl.items():
+            q = q.replace(k, v)
+        qs.append(_one(svc, q, end - duration, end, step, deadline))
+    results = await asyncio.gather(*qs) if qs else []
+    for chart, res in zip(out, results):
+        if res.get("status") != "ok":
+            chart["errors"].append({"cluster_id": str(cluster.id), "name": cluster.name,
+                                    "error": res.get("error") or res.get("status")})
+            continue
+        series = res.get("series") or []
+        if series:
+            pts = _points(series[0])
+            chart["series"].append({"cluster_id": str(cluster.id), "name": name, "points": pts,
+                                    "last": pts[-1][1] if pts else None})
+    return {"range": rng, "step": step, "charts": out, "offline": []}

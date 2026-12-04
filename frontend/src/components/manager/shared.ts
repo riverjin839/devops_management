@@ -18,6 +18,8 @@ export const SERVICE_SHORT: Record<string, string> = {
 };
 
 export const serviceHref = (clusterId: string, key: string) => `/k8s/${clusterId}/services?service=${encodeURIComponent(key)}`;
+export const appHref = (appId: string) => `/manager/apps/${appId}`;
+export const osHref = (clusterId: string) => `/manager/os/${clusterId}`;
 
 export interface IssueRow { level: ManagerLevel; cluster: string; target: string; text: string; to: string }
 
@@ -28,6 +30,14 @@ export function collectIssues(clusters: ManagerCluster[]): IssueRow[] {
     if (c.alarms.critical + c.alarms.warning > 0) {
       out.push({ level: c.alarms.critical ? 'critical' : 'warning', cluster: c.name, target: '알람',
         text: `열린 알람 — 위험 ${c.alarms.critical} · 경고 ${c.alarms.warning}`, to: `/alerts?cluster=${c.id}` });
+    }
+    for (const a of c.apps.items) {
+      if (a.level === 'ok') continue;
+      out.push({ level: a.level, cluster: c.name, target: `${a.name} (${a.namespace})`, text: a.reasons.join(' · ') || '상태 확인 필요', to: appHref(a.id) });
+    }
+    if (c.hasKubeconfig && c.os.level !== 'ok') {
+      const own = c.os.reasons.filter((r) => !c.os.services.some((s) => s.reasons.includes(r)) && !r.startsWith('노드 인스펙터'));
+      if (own.length) out.push({ level: c.os.level, cluster: c.name, target: '노드 OS', text: own.join(' · '), to: osHref(c.id) });
     }
     for (const s of [...(c.hasKubeconfig ? c.k8s.services : []), ...c.os.services]) {
       if (s.level === 'ok') continue;
@@ -44,3 +54,10 @@ export function collectIssues(clusters: ManagerCluster[]): IssueRow[] {
   return out.sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
 }
 
+
+/** `Rocky Linux 9.4 (Blue Onyx)` → `Rocky Linux 9.4` — 표 한 칸에 들어가게(전체 값은 title 로). */
+export const shortOs = (v: string | null | undefined) => (v ? v.replace(/\s*\(.*\)\s*$/, '').trim() : v ?? null);
+/** `5.14.0-427.el9_4.x86_64` → `5.14.0-427`. */
+export const shortKernel = (v: string | null | undefined) => (v ? (/^\d+\.\d+\.\d+(?:-\d+)?/.exec(v)?.[0] ?? v) : v ?? null);
+/** `containerd://1.7.20` → `1.7.20`. */
+export const shortRuntime = (v: string | null | undefined) => (v ? v.replace(/^containerd:\/\//, '') : v ?? null);

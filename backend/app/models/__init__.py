@@ -64,6 +64,7 @@ from app.models.bottleneck_run import BottleneckRun
 from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
+from app.models.manager_service import ManagerAppService, ManagerOsService
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
@@ -194,6 +195,8 @@ __all__ = [
     "OsParamChange",
     "NodeParamWatchRule",
     "NodeParamAgent",
+    "ManagerAppService",
+    "ManagerOsService",
     "MaintenanceWindow",
     "NodeNicState",
     "CiliumBpfAgent",

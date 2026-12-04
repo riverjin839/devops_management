@@ -340,7 +340,21 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - 상태 탭 우측 — 서비스 매트릭스(토글, 클러스터 × K8S 서비스 7개 + 노드 OS · 점검 · 알람, 정상 칸은 비움·문제 칸만 색) + 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
   - 관리자 — 차트 편집 대화상자(제목·단위·최대값·PromQL, `$cluster`·`$w` 치환, 기본값 되돌리기).
 - **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `OpsCheckService.summarize`, 알람 = firing·미확인 `alert_events`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사).
-- **다음 단계(목업)**: 클러스터 아래 「K8S · 앱 서비스(네임스페이스 단위 등록) · 노드 OS」 3그룹 — 앱 서비스 등록·상세는 목업 검토 중.
+- **세 묶음(2026-12-04)**: 클러스터를 펼치면 같은 단계에 **K8S · 앱 서비스 · 노드 OS**. 앱 서비스 묶음 머리의 「+」(operator·클러스터 편집 권한, 아니면 비활성 + 사유)로 `ManagerAppDialog` 등록 — 클러스터 · 네임스페이스(K8S 목록) · 서비스 이름 · 대상 리소스(**라벨 셀렉터**: 입력하는 동안 네임스페이스 리소스의 일치 여부 표시, 워크로드 라벨에서 추천 셀렉터 칩 / **직접 고르기**: 체크) · 정상 기준(모든 레플리카 Ready | 최소 50%) · 담당자 · 설명. 앱 줄 = 상태 · 이름 · 네임스페이스 칩 · 알람 배지(→ `/manager/apps/:appId`), 정상 앱은 「정상 N개」로 접힘. 노드 OS 줄 = 상태 · OS·커널 요약(→ `/manager/os/:clusterId`). 클러스터 행에 앱 서비스 수, 서비스 매트릭스에 「앱 서비스」 열(정상/전체), 「모든 문제」 탭에 앱·노드 OS 문제 포함.
+- **Backend 추가**: 개요가 앱 서비스(`manager_apps.apps_status_bulk` — (클러스터, 네임스페이스)마다 K8S 목록 한 번, 병렬, 12초 예산)와 노드 목록(`os_nodes_bulk` — 기준·다수결 불일치·NotReady·에이전트 무응답)을 캐시에 없는 클러스터만 먼저 읽는다. 차트 정의는 범위 3개(cluster·app·os) — AppSetting `manager.charts` 의 `charts`·`app_charts`·`os_charts`, 차트 편집 대화상자에 범위 탭.
+
+### 앱 서비스 상세 (`/manager/apps/:appId`)
+
+- **파일**: `frontend/src/pages/ManagerAppPage.tsx`(+ 같은 파일의 `ScaleDialog`) · `components/manager/{ManagerAppDialog,ManagerCharts(ChartPanel)}.tsx`, 훅 `useManagerApp`·`useManagerAppCharts`·`useDeleteManagerApp`. Backend `routers/manager.py` `/manager/apps*` + `services/manager_apps.py`, 모델 `models/manager_service.py` `ManagerAppService`.
+- **목적 / UX**: (2026-12-04) DevOps Manager 에 등록한 네임스페이스 단위 주요 앱 하나. 위치 표시(DevOps Manager › 클러스터 › 앱 서비스) · 제목 옆 상태 아이콘 · 네임스페이스 칩 · 담당·등록일. 문제면 사유 띠(Ready 부족·CronJob 최근 실패·열린 알람).
+- **UI 구성**: 왼쪽 — 리소스 표(종류·이름·상태(Ready n/m·스케줄)·재시작(+마지막 종료 사유 OOMKilled 등)·이미지, 머리에 셀렉터·정상 기준) · 열린 알람(네임스페이스 + 리소스 이름 앞부분 일치) · 최근 이벤트(앱 리소스·파드). 오른쪽 — 차트(`ChartPanel` scope `app`, `$ns`·`$pods`). 헤더 actions: **재시작**(danger 확인 → `POST /manager/apps/{id}/restart/stream` SSE — 대상 확인 · rollout restart · Ready 대기 단계, `RunLogPanel` + `useLogPref('manager-app-run')`, 관리자는 `kubectl rollout restart …` 동등 명령 줄) · **스케일**(워크로드·레플리카 대화상자, 0 은 경고 → `/scale/stream`) · 로그(→ 허브 파드 로그 `?namespace=`) · 편집(`ManagerAppDialog`) · 등록 해제(danger 확인 — 클러스터 리소스는 그대로). 실행·편집은 operator + 클러스터 편집 권한(`useCanOperate`).
+- **Backend**: `GET /manager/apps/{id}`(K8S 를 조회 때 읽어 판정 — 저장 상태 없음, kubeconfig 없거나 K8S 실패면 `unknown` + 사유) · `GET /manager/apps/{id}/charts?range=` · `POST|PUT|DELETE /manager/apps[/{id}]`(감사 `manager.app.*`) · 재시작·스케일 SSE(감사 `manager.app.restart|scale`).
+
+### 노드 OS 서비스 (`/manager/os/:clusterId`)
+
+- **파일**: `frontend/src/pages/ManagerOsPage.tsx`(+ 같은 파일의 `OsSettingsDialog`), 훅 `useManagerOs`·`useManagerOsCharts`·`useSaveManagerOs`. Backend `GET|PUT /manager/clusters/{cid}/os` · `/os/charts` + `services/manager_apps.py` `os_detail`, 모델 `ManagerOsService`(클러스터당 1행).
+- **목적 / UX**: (2026-12-04) 클러스터 노드 OS 를 하나의 서비스로. 제목 옆 상태 · 기준 요약 칩(OS · 커널 · containerd, ⓘ 에 기준 출처 = 설정 | 노드 다수결) · 노드 수 · 담당. 문제면 사유 띠(NotReady · 버전 불일치 N대 · 파라미터 위반 · 에이전트 무응답).
+- **UI 구성**: 노드 표(상태 · 노드·역할 · OS · 커널 · containerd — 기준과 다르면 경고색, 전체 값은 hover · 파라미터 위반(노드 파라미터 에이전트) · 최근 노드 인스펙터 판정 · 에이전트 마지막 보고) · 서비스 구성(OS 커널 파라미터·NIC → 서비스 구성) · 최근 OS 파라미터 변경(`os_param_changes`) · 오른쪽 차트(scope `os`). actions: 노드 인스펙터·OS 파라미터(기존 화면으로 — 실행·실시간 로그는 그 화면) · **서비스 등록/설정**(기준 OS·커널·런타임(앞부분 일치, 비우면 다수결)·담당자·설명, 감사 `manager.os.update`).
 
 ### K8s 클러스터 허브 (`/k8s`, `/k8s/:clusterId/:view?`)
 

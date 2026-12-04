@@ -2903,9 +2903,31 @@ export const serviceConfigApi = {
 export const managerApi = {
   overview: () => api.get<import('@/types').ManagerOverview>('/manager/overview'),
   charts: (range: string) => api.get<import('@/types').ManagerCharts>('/manager/charts', { params: { range } }),
-  settings: () => api.get<{ charts: import('@/types').ManagerChartDef[]; defaults: import('@/types').ManagerChartDef[] }>('/manager/settings'),
-  saveSettings: (charts: import('@/types').ManagerChartDef[]) =>
-    api.put<{ charts: import('@/types').ManagerChartDef[]; defaults: import('@/types').ManagerChartDef[] }>('/manager/settings', { charts }),
+  settings: () => api.get<import('@/types').ManagerChartSettings>('/manager/settings'),
+  /** 범위별 — 넘긴 목록만 바뀐다(charts=클러스터·appCharts=앱 서비스·osCharts=노드 OS). */
+  saveSettings: (body: Partial<Record<'charts' | 'appCharts' | 'osCharts', import('@/types').ManagerChartDef[]>>) =>
+    api.put<import('@/types').ManagerChartSettings>('/manager/settings', body),
+  // 앱 서비스
+  apps: (clusterId?: string) =>
+    api.get<{ items: import('@/types').ManagerApp[] }>('/manager/apps', { params: clusterId ? { cluster_id: clusterId } : {} }),
+  app: (id: string) => api.get<import('@/types').ManagerAppDetail>(`/manager/apps/${id}`),
+  appCharts: (id: string, range: string) => api.get<import('@/types').ManagerCharts>(`/manager/apps/${id}/charts`, { params: { range } }),
+  namespaces: (clusterId: string) => api.get<{ items: string[] }>(`/manager/clusters/${clusterId}/namespaces`),
+  candidates: (clusterId: string, namespace: string, selector: string | null) =>
+    api.get<import('@/types').ManagerAppCandidates>(`/manager/clusters/${clusterId}/app-candidates`,
+      { params: { namespace, ...(selector ? { selector } : {}) } }),
+  createApp: (body: import('@/types').ManagerAppInput) => api.post<import('@/types').ManagerApp>('/manager/apps', body),
+  updateApp: (id: string, body: import('@/types').ManagerAppInput) => api.put<import('@/types').ManagerApp>(`/manager/apps/${id}`, body),
+  deleteApp: (id: string) => api.delete(`/manager/apps/${id}`),
+  /** 재시작·스케일 SSE — `postSse` 로 부른다(본문 snake_case, 결과는 camelizeKeys). */
+  restartStreamUrl: (id: string) => `/api/v1/manager/apps/${id}/restart/stream`,
+  scaleStreamUrl: (id: string) => `/api/v1/manager/apps/${id}/scale/stream`,
+  // 노드 OS 서비스
+  os: (clusterId: string) => api.get<import('@/types').ManagerOsDetail>(`/manager/clusters/${clusterId}/os`),
+  saveOs: (clusterId: string, body: Partial<import('@/types').ManagerOsSettings>) =>
+    api.put<import('@/types').ManagerOsSettings>(`/manager/clusters/${clusterId}/os`, body),
+  osCharts: (clusterId: string, range: string) =>
+    api.get<import('@/types').ManagerCharts>(`/manager/clusters/${clusterId}/os/charts`, { params: { range } }),
 };
 
 export const nodeHubApi = {

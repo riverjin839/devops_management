@@ -1,4 +1,5 @@
 // 차트 — 클러스터별 시계열. 클러스터가 많으면 마지막 값이 큰 3개만 색, 나머지는 옅은 회색 선(범례 「나머지 N개」 hover).
+// `ChartPanel` 은 앱 서비스·노드 OS 상세에서도 쓴다(범위 scope 별로 차트 정의가 따로 있다).
 import { useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import { LineChart as LineChartIcon, Settings2 } from 'lucide-react';
@@ -7,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint } from '@/components/common/InfoHint';
 import { useManagerCharts } from '@/hooks/useManager';
-import type { ManagerChart } from '@/types';
+import type { ManagerChart, ManagerChartScope, ManagerCharts as ManagerChartsData } from '@/types';
 import { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
 
 const RANGES = [['30m', '30분'], ['1h', '1시간'], ['6h', '6시간'], ['24h', '1일'], ['7d', '7일']] as const;
@@ -89,11 +90,21 @@ function ChartCard({ chart, range }: { chart: ManagerChart; range: string }) {
   );
 }
 
-export function ManagerCharts({ isAdmin }: { isAdmin: boolean }) {
-  const [range, setRange] = useState<string>('1h');
+interface PanelProps {
+  data: ManagerChartsData | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  range: string;
+  onRange: (r: string) => void;
+  isAdmin: boolean;
+  scope: ManagerChartScope;
+  /** 카드 최소 폭 — 상세 화면 오른쪽 좁은 칸은 2열 */
+  narrow?: boolean;
+}
+
+export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, scope, narrow }: PanelProps) {
   const [editing, setEditing] = useState(false);
-  const q = useManagerCharts(range);
-  const offline = q.data?.offline ?? [];
+  const offline = data?.offline ?? [];
   return (
     <section aria-label="차트" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -104,7 +115,7 @@ export function ManagerCharts({ isAdmin }: { isAdmin: boolean }) {
         )}
         <div role="group" aria-label="시간 범위" className="flex gap-0.5">
           {RANGES.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={range === id} onClick={() => setRange(id)}
+            <button key={id} type="button" aria-pressed={range === id} onClick={() => onRange(id)}
               className={cn('rounded-lg px-2 py-0.5 text-xs tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 range === id ? 'bg-secondary font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground')}>
               {label}
@@ -118,17 +129,23 @@ export function ManagerCharts({ isAdmin }: { isAdmin: boolean }) {
           </button>
         )}
       </div>
-      {q.isError ? (
+      {isError ? (
         <div className="text-sm text-status-critical">차트를 읽지 못했습니다.</div>
-      ) : q.data && q.data.charts.every((c) => !c.series.length && !c.errors.length) ? (
-        <EmptyState compact icon={LineChartIcon} title="차트에 쓸 Prometheus 연동 클러스터 없음" />
+      ) : data && data.charts.every((c) => !c.series.length && !c.errors.length) ? (
+        <EmptyState compact icon={LineChartIcon} title={offline.length ? 'Prometheus 연동이 꺼져 있음' : '차트 데이터 없음'} />
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
-          {(q.data?.charts ?? []).map((c) => <ChartCard key={c.key} chart={c} range={range} />)}
-          {q.isLoading && <div className="h-40 animate-pulse rounded-md bg-secondary" />}
+        <div className={cn('grid gap-3', narrow ? 'grid-cols-[repeat(auto-fill,minmax(220px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(260px,1fr))]')}>
+          {(data?.charts ?? []).map((c) => <ChartCard key={c.key} chart={c} range={range} />)}
+          {isLoading && <div className="h-40 animate-pulse rounded-md bg-secondary" />}
         </div>
       )}
-      {editing && <ManagerChartSettingsDialog open={editing} onClose={() => setEditing(false)} />}
+      {editing && <ManagerChartSettingsDialog open={editing} scope={scope} onClose={() => setEditing(false)} />}
     </section>
   );
+}
+
+export function ManagerCharts({ isAdmin }: { isAdmin: boolean }) {
+  const [range, setRange] = useState<string>('1h');
+  const q = useManagerCharts(range);
+  return <ChartPanel data={q.data} isLoading={q.isLoading} isError={q.isError} range={range} onRange={setRange} isAdmin={isAdmin} scope="cluster" />;
 }
