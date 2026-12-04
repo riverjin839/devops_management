@@ -100,6 +100,7 @@ from app.routers import (
     node_param_watch_router,
     nic_watch_router,
     node_hub_router,
+    node_inspector_router,
     node_param_ingest_router,
     cilium_datapath_router,
     cilium_datapath_ingest_router,
@@ -1545,6 +1546,9 @@ def _run_migrations():
     # cilium_datapath_runs: 「지금 수집」 실행 — 에이전트 작업 수신(long-poll)이 진행 중 실행을 자주 찾는다.
     if "cilium_datapath_runs" in inspector.get_table_names():
         _safe_create_index("ix_cilium_datapath_runs_cluster_status", "cilium_datapath_runs", "(cluster_id, status, created_at)")
+    # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
+    if "node_inspect_runs" in inspector.get_table_names():
+        _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
     # service_config_versions: 서비스 구성 설정 버전 — 테이블은 create_all, 화면 조회 인덱스 보강.
     if "service_config_versions" in inspector.get_table_names():
         _safe_create_index("ix_service_config_versions_lookup", "service_config_versions",
@@ -2132,6 +2136,17 @@ def _seed_node_param_watch_rules():
     db = SessionLocal()
     try:
         seed_default_rules(db)
+    finally:
+        db.close()
+
+
+def _seed_node_inspector_checks():
+    """노드 인스펙터 기본 검사 정의 — 없는 check_id 만(운영자가 고치거나 지운 검사는 건드리지 않는다)."""
+    from app.services.node_inspector.seed import seed_default_checks
+
+    db = SessionLocal()
+    try:
+        seed_default_checks(db)
     finally:
         db.close()
 
@@ -2743,6 +2758,7 @@ async def lifespan(app: FastAPI):
             ("seed_check_matrix_schedules", _seed_check_matrix_schedules),
             ("seed_metric_checklist_items", _seed_default_metric_checklist_items),
             ("seed_node_param_watch_rules", _seed_node_param_watch_rules),
+            ("seed_node_inspector_checks", _seed_node_inspector_checks),
             ("seed_service_config_catalog", _seed_service_config_catalog),
             ("seed_lake_service_types", _seed_default_lake_service_types),
             ("seed_service_categories", _seed_default_service_categories),
@@ -2975,6 +2991,7 @@ app.include_router(node_param_watch_router, prefix="/api/v1", dependencies=_clus
 # NIC 상태(본딩/LACP·링크·MTU·ring buffer·드롭·offload) — 에이전트 보고의 nic 필드를 저장, 서비스 구성 ▸ NIC 화면(읽기 전용).
 app.include_router(nic_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # Cilium 데이터패스(eBPF) — Rust 노드 에이전트 보고·작업 수신·로그(Bearer CILIUM_BPF_AGENT_TOKEN 자체 검증, fail-closed)를
 # 먼저 include 하고, 화면 API(맵 사용률·프로그램·지금 수집 SSE·설정·매니페스트)는 JWT.
 app.include_router(cilium_datapath_ingest_router, prefix="/api/v1")

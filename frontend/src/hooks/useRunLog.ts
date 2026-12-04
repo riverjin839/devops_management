@@ -308,15 +308,18 @@ export async function streamLogged<T>(
     signal?: AbortSignal;
     headers?: Record<string, string>;
     summarize?: (res: T) => RunLogEntry[];
+    /** 모든 SSE 이벤트를 먼저 받아 본다(단계 레일처럼 로그 밖 화면 상태를 갱신할 때). 로그 기록은 그대로 한다. */
+    onEvent?: (evt: SseEvent) => void;
   },
 ): Promise<RunLoggedResult<T>> {
-  const { title, first, url, body, signal, headers, summarize } = opts;
+  const { title, first, url, body, signal, headers, summarize, onEvent } = opts;
   const t0 = performance.now();
   const run = runLog.begin(title, first ?? `${title} 요청 전송`);
   let result: T | undefined;
   let streamError: string | null = null;
   try {
     await postSse(url, snakeizeKeys(body), (evt) => {
+      onEvent?.(evt);
       if (evt.type === 'result') result = camelizeKeys<T>(evt.result);
       else if (evt.type === 'error') streamError = String(evt.message ?? '실행 실패');
       else applyRunEvent(run, evt);

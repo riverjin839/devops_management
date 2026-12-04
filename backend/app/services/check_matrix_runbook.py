@@ -308,6 +308,19 @@ def _deep_check_commands(check_type: str, params: dict[str, Any]) -> list[dict[s
                  f"({'켜짐' if _p(params, 'record_history', True) else '꺼짐'}).",
                  readonly=False),
         ]
+    if check_type == "node_inspector":
+        glob = _p(params, "node_glob", "") or "전체 노드"
+        groups = ", ".join(str(g) for g in (_p(params, "groups", []) or [])) or "전체 그룹"
+        return [
+            _cmd(KIND_K8S_API, "list_node()",
+                 f"노드 nodeInfo(kubelet·런타임·커널·OS)·라벨을 읽는다 — 대상 {glob}, 검사 {groups}, "
+                 f"모드 {_p(params, 'mode', 'regular')}."),
+            _cmd(KIND_DB, "SELECT … FROM node_param_agents",
+                 "노드 OS 파라미터 에이전트의 마지막 보고(sysctl·OS 정보)를 읽는다. 오래된 보고는 수집 실패로 센다."),
+            _cmd(KIND_DB, "INSERT INTO node_inspect_runs …",
+                 "판정 결과를 노드 인스펙터 실행 기록(source matrix)으로 남긴다. SSH 검사는 접속 정보가 없어 해당 없음.",
+                 readonly=False),
+        ]
     if check_type == "minio_health":
         eps = _p(params, "endpoints", []) or []
         listed = ", ".join(str(e) for e in eps[:3]) if eps else "(params.endpoints 미등록 → 대기)"

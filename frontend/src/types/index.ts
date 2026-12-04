@@ -4084,6 +4084,8 @@ export interface OpsCheckCatalogItem {
   enabled?: boolean;
   lastStatus?: string | null;
   lastRunAt?: string | null;
+  /** 자세한 결과를 보는 허브 보기 id(예 'node-inspector') — 있으면 행에 「결과 보기」 링크 */
+  view?: string | null;
 }
 
 export interface OpsCheckRunItem {
@@ -8094,4 +8096,204 @@ export interface NodeHubOverview {
   cache?: string | null;
   cacheAgeSeconds?: number | null;
   metricsAvailable?: boolean;
+}
+
+// ── 노드 인스펙터 (K8S 허브 ▸ 점검 ▸ 노드 인스펙터) ──────────────────────────────
+export type InspectStatus = 'pass' | 'warn' | 'fail' | 'error' | 'skip';
+export type InspectMode = 'regular' | 'preupgrade' | 'prejoin';
+export type InspectStepName = 'target' | 'facts' | 'ssh' | 'judge' | 'result';
+export type InspectStepStatus = 'pending' | 'running' | 'done' | 'failed';
+
+export interface InspectStep {
+  name: InspectStepName;
+  label: string;
+  status: InspectStepStatus;
+  detail?: string;
+}
+
+export interface InspectEvidence {
+  node: string;
+  value: string;
+  verdict: string;
+  /** bad = 실패, warn = 경고, ok = 정상(요약 행 포함), err = 읽지 못함 */
+  tone: 'bad' | 'warn' | 'ok' | 'err';
+}
+
+export interface InspectRemediation {
+  inline?: string;
+  commands?: string[];
+  persist?: string[];
+}
+
+export interface InspectFinding {
+  checkId: string;
+  title: string;
+  group?: string | null;
+  scope?: string | null;
+  severity?: string | null;
+  origin?: string | null;
+  status: InspectStatus;
+  message: string;
+  rule?: string | null;
+  nodes: string[];
+  errorNodes: string[];
+  newNodes?: string[];
+  evidence: InspectEvidence[];
+  evaluated: number;
+  remediation: InspectRemediation;
+}
+
+export interface InspectSummary {
+  pass?: number; warn?: number; fail?: number; error?: number; skip?: number;
+  new?: number; resolved?: number; previousSeq?: number | null;
+}
+
+export interface InspectNodeRow {
+  node: string;
+  group: string | null;
+  fail: number | null;
+  warn: number | null;
+  error: number | null;
+  checks: string[];
+  sources: string[];
+  skipped?: string;
+}
+
+export interface NodeInspectRun {
+  id: string;
+  seq: number;
+  clusterId: string;
+  mode: InspectMode;
+  status: 'running' | 'done' | 'failed' | 'cancelled';
+  source?: string | null;
+  requestedBy?: string | null;
+  options: { groups?: string[] | null; checkIds?: string[] | null; nodeGlob?: string | null; includeMaintenance?: boolean };
+  nodeCount: number | null;
+  inspectedCount: number | null;
+  summary: InspectSummary;
+  steps: InspectStep[];
+  ack?: { by: string; at: string; note?: string | null; count?: number } | null;
+  error?: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  /** 노드 이름 → 제외 사유(유지보수 중 등). 키가 노드 이름이라 camelize 영향이 없다(하이픈만 씀). */
+  skippedNodes: Record<string, string>;
+  /** SSH 수집 여부·방식(계정·비밀번호는 저장하지 않음). */
+  ssh?: { used: boolean; port?: number; sudo?: boolean; auth?: 'password' | 'key'; ok?: number; total?: number };
+  findings?: InspectFinding[];
+  /** 컴포넌트(kubelet·containerd·kernel·osImage·pepAgent) → 버전 → 노드 목록 */
+  versionMatrix?: Record<string, Record<string, string[]>>;
+  logLines?: [string, string, string][];
+  nodes?: InspectNodeRow[];
+  /** 노드 추가 전 — 지정한 호스트와 마법사 완료 결정(확인자). */
+  prejoin?: {
+    hosts: { name: string; address?: string | null }[];
+    decision?: { by: string; at: string; groupIds: string[]; note?: string | null } | null;
+  } | null;
+}
+
+/** 게이트(D10) — 실패 있으면 막힘, 경고·수집 실패는 확인 후 통과(업그레이드 전은 실행 시각 제한도). */
+export interface NodeInspectGate {
+  mode?: InspectMode;
+  state: 'none' | 'blocked' | 'needs_ack' | 'stale' | 'ready';
+  ready: boolean;
+  reason: string;
+  fail: number;
+  /** 경고 + 수집 실패 */
+  attention: number;
+  runId?: string;
+  seq?: number;
+  ack?: NodeInspectRun['ack'];
+  finishedAt?: string | null;
+}
+
+/** 노드 추가 전 1단계 확인 표 행 */
+export interface PrejoinHostRow {
+  host: string;
+  address: string | null;
+  resolved: boolean;
+  reverse: string | null;
+  portOpen: boolean;
+  latencyMs: number | null;
+  error: string | null;
+  existing: boolean;
+  ok: boolean;
+}
+
+/** 노드 추가 전 4단계 — 서비스 구성 노드 그룹과 새 호스트 일치 */
+export interface PrejoinGroupMatch {
+  id: string;
+  service: string;
+  name: string;
+  nodePattern: string;
+  hosts: string[];
+}
+
+export interface NodeInspectRemediation {
+  inline?: string | null;
+  commands?: string[];
+  persist?: string[];
+}
+
+/** 노드 인스펙터 검사 정의 — DB 행(공통 또는 클러스터 재정의·전용). */
+export interface NodeInspectCheck {
+  id: string;
+  checkId: string;
+  clusterId: string | null;
+  /** builtin(기본) · sysctl_rule(OS 파라미터 감시 규칙 연결) · custom(직접 추가) */
+  origin: string;
+  group: string;
+  /** local(노드 단독) · cross(노드 간 다수결) */
+  scope: string;
+  /** 사실 출처 — api · agent · ssh(SSH 묶음 수집) */
+  sources: string[];
+  /** 사실 경로 — api.<키> · agent.<키> · sysctl:<파라미터> · ssh.<검사 id> */
+  fact: string;
+  /** SSH 조회 명령 — 관리자에게만 원문, 그 밖에는 null(`hasCommand` 로 있는지만). */
+  command?: string | null;
+  hasCommand?: boolean;
+  /** SSH 출력 해석 방식(파서 이름) */
+  extract?: string | null;
+  op: string;
+  expected?: string | null;
+  /** 판정 보조 값 — 키는 서버 응답 변환으로 camelCase(failOp …). 편집기는 snake_case 로 보여 준다. */
+  params: Record<string, unknown>;
+  severity: string;
+  nodeGlob?: string | null;
+  enabled: boolean;
+  modes: string[];
+  title: string;
+  msgPass: string;
+  msgFail: string;
+  remediation: NodeInspectRemediation;
+  sortOrder: number;
+  overridesCommon?: boolean;
+  /** 기본 검사에서 바꿀 수 없는 필드(snake_case 이름) */
+  lockedFields?: string[];
+  updatedBy?: string | null;
+  updatedAt?: string | null;
+}
+
+/** 검사 저장 본문 — 만들 때는 필수 필드 전부, 고칠 때는 바꾼 필드만. */
+export type NodeInspectCheckInput = Partial<Pick<NodeInspectCheck,
+  'checkId' | 'group' | 'scope' | 'fact' | 'command' | 'extract' | 'op' | 'expected' | 'params' | 'severity'
+  | 'nodeGlob' | 'enabled' | 'modes' | 'title' | 'msgPass' | 'msgFail' | 'remediation' | 'sortOrder'>>;
+
+/** 검사 시험 실행 결과(저장 안 함). */
+export interface NodeInspectCheckTestResult {
+  finding: InspectFinding;
+  nodes: { node: string; value: unknown; error: string | null }[];
+  /** SSH 검사의 노드별 원래 출력(구간 종료 코드 rc, 끝나지 않았으면 null) */
+  raw: { node: string; out: string | null; rc: number | null; stderr: string }[];
+  check: NodeInspectCheck;
+}
+
+
+export interface NodeInspectRunRequest {
+  mode: InspectMode;
+  groups?: string[] | null;
+  nodeGlob?: string | null;
+  includeMaintenance?: boolean;
+  /** SSH 묶음 수집 접속 정보 — 저장되지 않는다. 없으면 SSH 검사는 해당 없음. */
+  ssh?: { username: string; port: number; password?: string | null; privateKey?: string | null; useSudo: boolean } | null;
 }

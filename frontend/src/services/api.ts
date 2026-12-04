@@ -2949,6 +2949,59 @@ export const ciliumDatapathApi = {
     api.put<import('@/types').CiliumDatapathSettings>('/cilium-datapath/settings', body),
 };
 
+// ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
+export const nodeInspectorApi = {
+  checks: (clusterId: string) =>
+    api.get<{ items: import('@/types').NodeInspectCheck[] }>(`/node-inspector/clusters/${clusterId}/checks`),
+  runs: (clusterId: string, limit = 30) =>
+    api.get<{ items: import('@/types').NodeInspectRun[] }>(`/node-inspector/clusters/${clusterId}/runs`, { params: { limit } }),
+  latest: (clusterId: string) =>
+    api.get<{ run: import('@/types').NodeInspectRun | null }>(`/node-inspector/clusters/${clusterId}/runs/latest`),
+  run: (clusterId: string, runId: string) =>
+    api.get<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}`),
+  /** SSE 엔드포인트 경로 — `streamLogged` 로 호출(본문 camelCase → snake_case 자동 변환). */
+  runStreamUrl: (clusterId: string) => `/api/v1/node-inspector/clusters/${clusterId}/runs/stream`,
+  reevaluate: (clusterId: string, runId: string) =>
+    api.post<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}/re-evaluate`),
+  ack: (clusterId: string, runId: string, note?: string) =>
+    api.post<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}/ack`, { note: note || null }),
+  report: (clusterId: string, runId: string, format: 'txt' | 'json') =>
+    api.get<Blob>(`/node-inspector/clusters/${clusterId}/runs/${runId}/report.${format}`, { responseType: 'blob' }),
+  // ── 검사 관리 — 공통(clusterId 없음) = admin, 클러스터 재정의·전용 = 그 클러스터 operate ──
+  createCheck: (body: import('@/types').NodeInspectCheckInput, clusterId?: string | null) =>
+    api.post<{ check: import('@/types').NodeInspectCheck }>(
+      clusterId ? `/node-inspector/clusters/${clusterId}/checks` : '/node-inspector/checks', body),
+  updateCheck: (checkId: string, body: import('@/types').NodeInspectCheckInput, clusterId?: string | null) =>
+    api.put<{ check: import('@/types').NodeInspectCheck }>(
+      clusterId ? `/node-inspector/clusters/${clusterId}/checks/${encodeURIComponent(checkId)}`
+        : `/node-inspector/checks/${encodeURIComponent(checkId)}`, body),
+  deleteCheck: (checkId: string, clusterId?: string | null) =>
+    api.delete<{ deleted: number; kind: 'override' | 'custom' }>(
+      clusterId ? `/node-inspector/clusters/${clusterId}/checks/${encodeURIComponent(checkId)}`
+        : `/node-inspector/checks/${encodeURIComponent(checkId)}`),
+  resetCheck: (checkId: string) =>
+    api.post<{ check: import('@/types').NodeInspectCheck }>(`/node-inspector/checks/${encodeURIComponent(checkId)}/reset`),
+  validateCheck: (body: import('@/types').NodeInspectCheckInput) =>
+    api.post<{ errors: Record<string, string>; commandReasons: string[] }>('/node-inspector/checks/validate', body),
+  /** 검사 1개 시험 실행 SSE — `streamLogged` 로 호출(저장 안 함). */
+  checkTestStreamUrl: (clusterId: string, checkId: string) =>
+    `/api/v1/node-inspector/clusters/${clusterId}/checks/${encodeURIComponent(checkId)}/test`,
+  // ── 게이트·노드 추가 전 마법사 ──
+  gate: (clusterId: string, mode: import('@/types').InspectMode, runId?: string | null) =>
+    api.get<import('@/types').NodeInspectGate>(`/node-inspector/clusters/${clusterId}/gate`,
+      { params: { mode, run_id: runId || undefined } }),
+  /** 1단계 확인 SSE(이름 해석·포트 응답) — `streamLogged` 로 호출. */
+  prejoinResolveStreamUrl: (clusterId: string) => `/api/v1/node-inspector/clusters/${clusterId}/prejoin/resolve`,
+  /** 3단계 검사 SSE — `streamLogged` 로 호출(접속 정보 저장 안 함). */
+  prejoinStreamUrl: (clusterId: string) => `/api/v1/node-inspector/clusters/${clusterId}/prejoin/stream`,
+  prejoinGroups: (clusterId: string, hosts: string[]) =>
+    api.get<{ items: import('@/types').PrejoinGroupMatch[] }>(`/node-inspector/clusters/${clusterId}/prejoin/groups`,
+      { params: { hosts: hosts.join(',') } }),
+  prejoinComplete: (clusterId: string, runId: string, groupIds: string[]) =>
+    api.post<{ run: import('@/types').NodeInspectRun; gate: import('@/types').NodeInspectGate }>(
+      `/node-inspector/clusters/${clusterId}/runs/${runId}/prejoin/complete`, { groupIds }),
+};
+
 // ── 외부 서비스 — 조회는 비인증 공개 API(저장 스냅샷), 수집(SSE)·설정은 JWT ──────────────────
 export const externalServicesApi = {
   clusters: () => api.get<{ clusters: { id: string; name: string }[]; accessMode?: string; linkExpiresAt?: string | null }>(

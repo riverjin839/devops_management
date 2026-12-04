@@ -89,6 +89,8 @@ LOG_TABLES: frozenset[str] = frozenset({
     "cilium_bpf_agents",
     # Cilium 데이터패스 「지금 수집」 실행 이력 — 에이전트 로그 포함(로그성, 90일).
     "cilium_datapath_runs",
+    # 노드 인스펙터 실행 이력 — 수집 사실·판정·로그(로그성, 365일). 검사 정의(node_inspect_checks)는 설정이라 포함.
+    "node_inspect_runs",
     # 서비스 구성 적용 실행 이력 — 노드별 결과·로그(로그성, 365일).
     "service_config_apply_runs",
     # 서비스 구성 노드 설정 값 변경 이력(로그성, 400일).

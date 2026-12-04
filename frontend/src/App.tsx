@@ -231,6 +231,7 @@ function AppShell() {
               {/* 홈(Main UI)을 비우면서 "플랫폼 현황 ▸ 배치잡" 서브탭이 사라져 배치잡 화면을 직접 연다. */}
               <Route path="/batch-jobs" element={<BatchJobsPage />} />
               <Route path="/os-param-watch" element={<RedirectToHub view="os-param-watch" />} />
+              <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />
               <Route path="/nodes" element={<RedirectToHub view="nodes" />} />
               <Route path="/cilium-datapath" element={<RedirectToHub view="cilium-datapath" />} />
               <Route path="/k8s-services" element={<RedirectToHub view="services" />} />

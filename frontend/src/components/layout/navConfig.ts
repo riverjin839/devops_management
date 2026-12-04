@@ -4,7 +4,7 @@ import {
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Command, Container, Database, Dog, Droplets,
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Home, Hourglass,
   KeyRound, Layers, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
-  NotebookText, Palmtree, Radar, Rocket, Route, Rss, ScrollText, Server, Settings, Share2, ShieldCheck,
+  NotebookText, Palmtree, Radar, Rocket, Route, Rss, ScanSearch, ScrollText, Server, Settings, Share2, ShieldCheck,
   ShipWheel, Siren, Tags, Terminal, TerminalSquare, TrendingUp, Users, UsersRound, Warehouse, Waves, Waypoints,
   Workflow,
 } from 'lucide-react';
@@ -64,6 +64,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   // 노드 — K8S 상태·알람·에이전트 보고·DC 위치·유지보수를 노드 단위로(K8s 허브 리소스 탭).
   '/nodes':              { labelKey: 'nodes', defaultLabel: '노드', icon: Server },
   '/os-param-watch':     { labelKey: 'osParamWatch', defaultLabel: 'OS 파라미터 감시', icon: ShieldCheck },
+  '/node-inspector':     { labelKey: 'nodeInspector', defaultLabel: '노드 인스펙터', icon: ScanSearch },
   // 서비스 구성 — etcd·containerd·cilium·OS 설정 목록·현재 값·설정 버전(K8S 허브 구성 탭).
   '/k8s-services':       { labelKey: 'serviceConfig', defaultLabel: '서비스 구성', icon: Layers },
   '/infra-topology':     { labelKey: 'infraTopology', defaultLabel: '인프라 토폴로지', icon: Network },
@@ -116,7 +117,7 @@ export const HUB_ABSORBED_PATHS: ReadonlySet<string> = new Set([
   '/clusters', '/k8s-manage', '/k8s-allocation', '/cluster-trends', '/observability', '/k8s-events',
   '/k8s-logs', '/incident-analysis', '/daily-check/review', '/k8s-rbac', '/node-images', '/versions',
   '/etcdctl', '/kernel-params', '/pod-bottleneck', '/cilium-trace', '/packet-flow', '/ops-checks',
-  '/os-param-watch', '/k8s-services', '/cilium-datapath',
+  '/os-param-watch', '/k8s-services', '/cilium-datapath', '/node-inspector',
   // D-243 — 노드 라벨(전체 클러스터 모드 포함)·k9s·노드 SSH 도 허브 뷰가 됐다.
   '/node-labels', '/k9s', '/node-ssh',
   // 2026-12-02 — 노드(유지보수 모드 포함)는 처음부터 허브 뷰다.

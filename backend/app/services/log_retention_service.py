@@ -29,6 +29,7 @@ from app.models.user_notification import UserNotification, WorkAlarmDismissal
 from app.models.k8s_efficiency import K8sEfficiencyRun, K8sNamespaceSample, K8sWorkloadSample
 from app.models.ns_migration import NsMigrationRun
 from app.models.cilium_datapath import CiliumDatapathRun
+from app.models.node_inspector import NodeInspectRun
 from app.models.service_config import ServiceConfigApplyRun, ServiceConfigChange
 from app.models.common_service import CommonServiceChange, CommonServiceRun, CommonServiceSnapshot
 from app.models.system_error_log import SystemErrorLog
@@ -67,6 +68,8 @@ RETENTION_DAYS: dict[str, int] = {
     "service_config_changes": 400,
     # Cilium 데이터패스 「지금 수집」 실행 이력 — 진단용이라 90일.
     "cilium_datapath_runs": 90,
+    # 노드 인스펙터 실행 이력 — 업그레이드·노드 추가 전 점검 근거(경고 확인자 포함)라 1년.
+    "node_inspect_runs": 365,
     # 공통 서비스 — 변경 이력은 서비스 구성과 같은 400일, 실행 로그 1년, 수집 스냅샷은 변경 이력과 같은 400일.
     "common_service_changes": 400,
     "common_service_runs": 365,
@@ -181,6 +184,7 @@ def purge_all(db: Session) -> dict[str, Any]:
         ("common_service_snapshots", CommonServiceSnapshot, CommonServiceSnapshot.collected_at),
         ("system_error_logs", SystemErrorLog, SystemErrorLog.created_at),
         ("cilium_datapath_runs", CiliumDatapathRun, CiliumDatapathRun.created_at),
+        ("node_inspect_runs", NodeInspectRun, NodeInspectRun.started_at),
     ]
     try:
         results["user_notifications"] = _purge_user_notifications(db)

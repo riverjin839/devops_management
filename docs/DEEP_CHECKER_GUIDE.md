@@ -194,6 +194,7 @@ Base: `/api/v1`
 | `external_to_pod` | 외부→내부 Pod 호출 | network | ✅ | 관리 backend 에서 노출 endpoint 도달성 |
 | `pod_to_pod` | Pod-to-pod 연결성 | network | ✅ | 임시 busybox 파드로 nc TCP probe (**pods.create 필요**) |
 | `node_health` | 노드 추가 검증(기본+네트워킹) | k8s | ✅ | Ready/Pressure/Taint/Allocatable + CNI/kube-proxy 데몬셋 |
+| `node_inspector` | 노드 인스펙터 | os | ✅ | 노드 인스펙터 엔진을 SSH 없이(K8S API·에이전트 사실) 실행 — 실패→위험·경고→경고, 실행은 인스펙터 이력(source matrix)에도 남음 |
 | `kernel_param_drift` | OS 파라미터 변경 점검 | os | ❌ | `ClusterConfigSnapshot` 연속 스냅샷 sysctl 드리프트 |
 | `minio_health` | MinIO 스토리지 health | storage | ❌ | `/minio/health/cluster·live` 쿼럼/degraded |
 | `isilon_nfs` | Isilon NFS (NAS) | storage | ❌ | OneFS SSH 수집 + K8s NFS PV 매칭·쿼터 판정 |
