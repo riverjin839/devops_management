@@ -8453,6 +8453,97 @@ export interface ManagerOsDetail {
   inspector: { runId: string; seq: number; summary: Record<string, number>; finishedAt: string | null } | null;
   changes: { node: string; param: string; old: string | null; new: string | null; type: string; at: string | null }[];
 }
+// ── DevOps 관리 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS = 공통 서비스, ISILON NAS = Isilon 서버) ──
+export type ManagerDevopsKind = 'jenkins' | 'argocd' | 'keycloak' | 'isilon' | 'nexus';
+export interface ManagerDevopsRow {
+  kind: ManagerDevopsKind;
+  id: string;
+  name: string;
+  level: ManagerLevel;
+  reasons: string[];
+  version: string | null;
+  endpoint: string | null;
+  hosting: string;
+  clusters: { id: string; name: string }[];
+  alerts: { critical: number; warning: number };
+  changes24h: number;
+  owner: string | null;
+  watch: boolean;
+  lastCollectedAt: string | null;
+}
+export interface ManagerDevopsSettings { quotaWarn: number; quotaCrit: number }
+export interface ManagerDevopsList {
+  kinds: { key: ManagerDevopsKind; label: string }[];
+  items: ManagerDevopsRow[];
+  settings: ManagerDevopsSettings;
+}
+export interface ManagerDevopsQuota { path: string; type: string | null; limit: number | null; used: number | null; pct: number | null; level: ManagerLevel }
+export interface ManagerDevopsEdit {
+  // 공통 서비스
+  hostKind?: 'k8s' | 'podman' | 'external';
+  endpointUrl?: string | null;
+  tlsVerify?: boolean;
+  clusterId?: string | null;
+  namespace?: string | null;
+  workloadKind?: string | null;
+  workloadName?: string | null;
+  sshHost?: string | null;
+  sshPort?: number | null;
+  containerName?: string | null;
+  watchEnabled?: boolean;
+  credentials?: { purpose: string; authType: string; username: string | null; hasSecret: boolean }[];
+  // Isilon
+  host?: string;
+  port?: number;
+  username?: string | null;
+  hasSecret?: boolean;
+  description?: string | null;
+  clusterIds: string[];
+}
+export interface ManagerDevopsDetail {
+  service: ManagerDevopsRow;
+  settings: ManagerDevopsSettings;
+  edit: ManagerDevopsEdit;
+  common?: {
+    config: { component: string; collectedAt: string | null; items: { key: string; value: string | null; changed?: { old: string | null; new: string | null; at: string } }[] }[];
+    changes: { id: string; component: string; key: string; oldValue: string | null; newValue: string | null; source: string; detectedAt: string }[];
+    runs: { id: string; kind: string; trigger: string; status: string; startedBy: string | null; startedAt: string; finishedAt: string | null }[];
+    lastError: string | null;
+  };
+  isilon?: {
+    collectedAt: string | null;
+    connectionOk: boolean | null;
+    connectionError: string | null;
+    errors: string[];
+    quotas: ManagerDevopsQuota[];
+    exports: { id: number | string | null; paths: string[]; clients: string[]; clientsTotal: number; readOnly: boolean }[];
+    commands: { label: string; ok: boolean; error: string | null; durationMs: number }[];
+  };
+}
+/** 요청 본문 — snake_case 로 보낸다(axios 요청은 변환하지 않는다). 비밀은 비우면 기존 값 유지. */
+export interface ManagerDevopsInput {
+  name: string;
+  description?: string | null;
+  owner?: string | null;
+  cluster_ids: string[];
+  host_kind?: 'k8s' | 'podman' | 'external';
+  endpoint_url?: string | null;
+  tls_verify?: boolean;
+  cluster_id?: string | null;
+  namespace?: string | null;
+  workload_kind?: string | null;
+  workload_name?: string | null;
+  ssh_host?: string | null;
+  ssh_port?: number | null;
+  container_name?: string | null;
+  ssh_username?: string | null;
+  ssh_secret?: string | null;
+  watch_enabled?: boolean;
+  host?: string | null;
+  port?: number | null;
+  username?: string | null;
+  secret?: string | null;
+}
 export type ManagerChartScope = 'cluster' | 'app' | 'os';
 export interface ManagerChartSettings {
   charts: ManagerChartDef[];

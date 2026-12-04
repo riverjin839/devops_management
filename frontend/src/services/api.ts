@@ -2927,7 +2927,18 @@ export const managerApi = {
   saveOs: (clusterId: string, body: Partial<import('@/types').ManagerOsSettings>) =>
     api.put<import('@/types').ManagerOsSettings>(`/manager/clusters/${clusterId}/os`, body),
   osCharts: (clusterId: string, range: string) =>
-    api.get<import('@/types').ManagerCharts>(`/manager/clusters/${clusterId}/os/charts`, { params: { range } }),
+    api.get<import('@/types').ManagerCharts>(`/manager/clusters/${clusterId}/os/charts`, { params: { range } }),  // DevOps 관리 서비스
+  devops: () => api.get<import('@/types').ManagerDevopsList>('/manager/devops'),
+  devopsDetail: (kind: string, id: string) => api.get<import('@/types').ManagerDevopsDetail>(`/manager/devops/${kind}/${id}`),
+  createDevops: (kind: string, body: import('@/types').ManagerDevopsInput) =>
+    api.post<{ id: string; kind: string }>(`/manager/devops/${kind}`, body),
+  updateDevops: (kind: string, id: string, body: import('@/types').ManagerDevopsInput) =>
+    api.put<{ id: string; kind: string }>(`/manager/devops/${kind}/${id}`, body),
+  deleteDevops: (kind: string, id: string) => api.delete(`/manager/devops/${kind}/${id}`),
+  saveDevopsSettings: (body: { quota_warn: number; quota_crit: number }) =>
+    api.put<import('@/types').ManagerDevopsSettings>('/manager/devops/settings', body),
+  /** 지금 수집 SSE — `postSse` 로 부른다. */
+  devopsCollectStreamUrl: (kind: string, id: string) => `/api/v1/manager/devops/${kind}/${id}/collect/stream`,
 };
 
 export const nodeHubApi = {

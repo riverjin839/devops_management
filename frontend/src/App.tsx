@@ -56,6 +56,7 @@ import { K8sHubPage } from '@/pages/K8sHubPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { ManagerAppPage } from '@/pages/ManagerAppPage';
 import { ManagerOsPage } from '@/pages/ManagerOsPage';
+import { ManagerDevopsPage } from '@/pages/ManagerDevopsPage';
 import { HomePage } from '@/pages/HomePage';
 import { BatchJobsPage } from '@/pages/BatchJobsPage';
 import { IslandPage } from '@/pages/IslandPage';
@@ -188,6 +189,7 @@ function AppShell() {
               <Route path="/manager" element={<ManagerPage />} />
               <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
               <Route path="/manager/os/:clusterId" element={<ManagerOsPage />} />
+              <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
               <Route path="/k8s" element={<K8sHubPage />} />
               <Route path="/k8s/:clusterId/:view?" element={<K8sHubPage />} />
               <Route path="/playbooks" element={<PlaybooksPage />} />

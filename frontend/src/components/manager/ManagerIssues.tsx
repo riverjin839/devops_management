@@ -1,21 +1,21 @@
 // 「모든 문제」·「구성」 탭 — 클러스터 집계를 한 표로 편다. 열기 버튼은 그 문제를 다루는 화면으로.
 import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/common/EmptyState';
-import type { ManagerCluster } from '@/types';
+import type { ManagerCluster, ManagerDevopsRow } from '@/types';
 import { LevelIcon } from './badges';
-import { SERVICE_NAME, collectIssues, serviceHref } from './shared';
+import { SERVICE_NAME, allIssues, serviceHref } from './shared';
 
 const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-2 text-left text-xs font-medium text-muted-foreground';
 const TD = 'border-b border-border px-3 py-2 align-middle';
 const GO = 'inline-flex h-7 items-center whitespace-nowrap rounded-xl border border-border bg-card px-3 text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-export function ManagerIssues({ clusters }: { clusters: ManagerCluster[] }) {
-  const rows = collectIssues(clusters);
+export function ManagerIssues({ clusters, devops = [] }: { clusters: ManagerCluster[]; devops?: ManagerDevopsRow[] }) {
+  const rows = allIssues(clusters, devops);
   if (!rows.length) return <EmptyState title="문제 없음" />;
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card">
       <table className="w-full border-collapse text-sm">
-        <thead><tr><th className={TH} aria-label="상태" /><th className={TH}>클러스터</th><th className={TH}>대상</th><th className={TH}>문제</th><th className={TH} aria-label="열기" /></tr></thead>
+        <thead><tr><th className={TH} aria-label="상태" /><th className={TH}>위치</th><th className={TH}>대상</th><th className={TH}>문제</th><th className={TH} aria-label="열기" /></tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className="hover:bg-secondary/40">

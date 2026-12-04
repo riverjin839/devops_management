@@ -1,5 +1,5 @@
 // DevOps Manager 홈(`/manager`) — 여러 클러스터를 한 화면에서. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
-// 오른쪽 차트(·서비스 매트릭스). 탭: 상태 / 모든 문제 / 구성. 홈(`/`)과 별개 화면이다.
+// 왼쪽 아래 DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus), 오른쪽 차트(·서비스 매트릭스). 탭: 상태 / 모든 문제 / 구성. 홈(`/`)과 별개 화면이다.
 import { useState } from 'react';
 import { Grid3x3, LayoutDashboard, RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -9,9 +9,9 @@ import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
-import { useManagerOverview } from '@/hooks/useManager';
-import { ManagerCharts, ManagerClusterList, ManagerConfig, ManagerIssues, ManagerMatrix } from '@/components/manager';
-import { BTN, collectIssues } from '@/components/manager/shared';
+import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
+import { ManagerCharts, ManagerClusterList, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerMatrix, ManagerMenuBar } from '@/components/manager';
+import { BTN, allIssues } from '@/components/manager/shared';
 
 type Tab = 'status' | 'issues' | 'config';
 
@@ -31,7 +31,8 @@ export function ManagerPage() {
   const clusters = q.data?.clusters ?? [];
   const [tab, setTab] = useState<Tab>('status');
   const [matrix, setMatrix] = useState(false);
-  const issues = collectIssues(clusters);
+  const dv = useManagerDevops();
+  const issues = allIssues(clusters, dv.data?.items ?? []);
   const configN = clusters.reduce((a, c) => a + c.k8s.services.concat(c.os.services).filter((s) => s.driftNodes > 0).length, 0);
 
   const TABS: [Tab, string, number, boolean][] = [
@@ -43,6 +44,7 @@ export function ManagerPage() {
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
       <PageHeader title="DevOps Manager" icon={LayoutDashboard}
+        titleExtra={<ManagerMenuBar clusters={clusters} />}
         actions={(
           <>
             <button type="button" className={cn(BTN, matrix && 'border-primary/40 bg-primary/10 text-primary')} aria-pressed={matrix}
@@ -75,12 +77,15 @@ export function ManagerPage() {
       ) : clusters.length === 0 ? (
         <EmptyState title="등록된 클러스터 없음" action={{ label: '클러스터 등록', onClick: () => navigate('/cluster-manage') }} />
       ) : tab === 'issues' ? (
-        <ManagerIssues clusters={clusters} />
+        <ManagerIssues clusters={clusters} devops={dv.data?.items ?? []} />
       ) : tab === 'config' ? (
         <ManagerConfig clusters={clusters} />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,400px)_minmax(0,1fr)]">
-          <ManagerClusterList clusters={clusters} />
+          <div className="flex min-w-0 flex-col gap-4">
+            <ManagerClusterList clusters={clusters} />
+            <ManagerDevopsList data={dv.data} clusters={clusters} isAdmin={isAdmin} />
+          </div>
           <div className="flex min-w-0 flex-col gap-4">
             {matrix && (
               <section aria-label="서비스 매트릭스" className="flex flex-col gap-2">

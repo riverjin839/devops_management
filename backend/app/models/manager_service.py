@@ -49,3 +49,20 @@ class ManagerOsService(Base):
     updated_by = Column(String(128), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+
+class ManagerDevopsMeta(Base):
+    """DevOps 관리 서비스(KEYCLOAK·JENKINS·ARGOCD·NEXUS = 공통 서비스 인스턴스, ISILON NAS = Isilon 서버)에
+    DevOps Manager 가 덧붙이는 정보 — 담당자, (Isilon 만) 사용 클러스터. 본체는 각자 테이블에 있고
+    여기는 (종류, id) 로 가리킨다(다형이라 FK 없음, 본체 삭제는 ``services/manager_devops.py`` 가 함께 지운다).
+    공통 서비스의 사용 클러스터는 ``common_service_links`` 를 그대로 쓴다."""
+    __tablename__ = "manager_devops_meta"
+    __table_args__ = (UniqueConstraint("service_kind", "service_id", name="uq_manager_devops_meta_ref"),)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    service_kind = Column(String(16), nullable=False)                    # keycloak|jenkins|argocd|nexus|isilon
+    service_id = Column(UUID(as_uuid=True), nullable=False, index=True)
+    owner = Column(String(120), nullable=True)
+    cluster_ids = Column(JSONB, nullable=False, default=list)            # isilon 사용 클러스터 [uuid str]
+    updated_by = Column(String(128), nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
