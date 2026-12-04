@@ -9,7 +9,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useClusters } from '@/hooks/useCluster';
 import { useAuthStore, hasRole } from '@/stores/authStore';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { checkCron, DEFAULT_CRON_TIMEZONE } from '@/lib/cron';
 import type {
   CheckMatrixItem, CheckMatrixItemDetailCell, CheckMatrixItemPreviewResult, Cluster,
@@ -32,6 +32,7 @@ import { CheckMatrixHistoryPanel } from '@/components/platform-status/CheckMatri
 import { CheckMatrixRunLogPanel } from '@/components/platform-status/CheckMatrixRunLogPanel';
 import { CronInput } from '@/components/platform-status/CronInput';
 import { useRunFeedback } from '@/components/platform-status/useRunFeedback';
+import { fieldClass } from '@/components/ui/input';
 
 const CATEGORY_LABEL: Record<string, string> = {
   k8s: 'K8s', network: '네트워크', storage: '스토리지', os: 'OS', app: '애플리케이션',
@@ -69,7 +70,7 @@ function ClusterSelect({ clusters, value, onChange, label = '클러스터' }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={clusters.length === 0}
-        className="text-sm border border-border rounded-xl px-2 py-1.5 bg-background disabled:opacity-60"
+        className={cn(fieldClass, 'text-sm px-2 py-1.5 disabled:opacity-60')}
       >
         {clusters.length === 0 && <option value="">클러스터 없음</option>}
         {clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

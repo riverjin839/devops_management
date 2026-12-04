@@ -9,7 +9,7 @@ import { workflowsApi } from '@/services/api';
 import {
   useToast, PageHeader, EmptyState, LoadingState, ErrorState, ConfirmDialog,
 } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusters } from '@/hooks/useCluster';
 import { useWorkItems } from '@/hooks/useWorkItems';
@@ -21,6 +21,7 @@ import type {
   WorkflowStepType, WorkflowStepStatus,
   WorkflowStepUpdate, WorkflowUpdate,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // ─── constants ────────────────────────────────────────────────────────────────
 const CARD_W = 260;
@@ -539,7 +540,7 @@ export function WorkflowBoardPage() {
               }}
               placeholder="워크플로 이름"
               aria-label="워크플로 이름"
-              className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded focus:outline-none focus:border-primary"
+              className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
               autoFocus
             />
             <input
@@ -548,7 +549,7 @@ export function WorkflowBoardPage() {
               onChange={(e) => setNewWfConfluence(e.target.value)}
               placeholder="Confluence URL (선택)"
               aria-label="Confluence URL (선택)"
-              className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded focus:outline-none focus:border-primary"
+              className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
             />
             <div className="flex gap-2">
               <button
@@ -1165,7 +1166,7 @@ export function WorkflowBoardPage() {
                                 placeholder="상세 내용 입력…"
                                 aria-label="단계 상세 내용"
                                 rows={2}
-                                className="w-full text-sm bg-background border border-border rounded px-2 py-1 focus:outline-none focus:border-primary resize-none"
+                                className={cn(fieldClass, 'w-full text-sm px-2 py-1 resize-none')}
                               />
                               {/* 연계 항목 선택 — 타입 선택 시 해당 카테고리의 실제 항목 목록을 드롭다운으로 노출 */}
                               <div className="mt-1.5 space-y-1" onClick={(e) => e.stopPropagation()}>
@@ -1173,7 +1174,7 @@ export function WorkflowBoardPage() {
                                   value={stepRefType}
                                   aria-label="연계 항목 유형"
                                   onChange={(e) => { setStepRefType(e.target.value); setStepRefId(''); }}
-                                  className="w-full text-xs bg-background border border-border rounded px-2 py-1 focus:outline-none focus:border-primary text-muted-foreground"
+                                  className={cn(fieldClass, 'w-full text-xs px-2 py-1 text-muted-foreground')}
                                 >
                                   <option value="">— 연계 항목 없음 —</option>
                                   {Object.entries(REFERENCE_TYPE_LABELS).map(([k, v]) => (
@@ -1336,7 +1337,7 @@ function ReferenceSelect({ type, value, onChange }: ReferenceSelectProps) {
       value={value}
       aria-label="연계 항목"
       onChange={(e) => onChange(e.target.value)}
-      className="w-full text-xs bg-background border border-border rounded px-2 py-1 focus:outline-none focus:border-primary"
+      className={cn(fieldClass, 'w-full text-xs px-2 py-1')}
     >
       <option value="">— 항목 선택 —</option>
       {options.map((o) => (

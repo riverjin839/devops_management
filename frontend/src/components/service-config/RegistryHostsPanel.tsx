@@ -8,8 +8,10 @@ import { EmptyState, InfoHint } from '@/components/common';
 import type { RegistryFileRow, RegistryHostEntry, RegistryHostForm, RegistryHostsEntry, RegistryHostsView, ServiceConfigLevel } from '@/types';
 import { emptyForm, emptyHost, lineDiff, renderHostsToml } from './registryToml';
 import { entryText, type RegistryDraft } from './useRegistryDraft';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'w-full px-2.5 py-1 rounded-xl border border-border bg-card text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-secondary disabled:cursor-not-allowed';
+const INPUT = cn(fieldClass, 'w-full px-2.5 py-1 text-sm font-mono disabled:bg-secondary disabled:cursor-not-allowed');
 const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-2 py-1.5 border-b border-border align-top text-xs';
 const CAPS = ['pull', 'resolve', 'push'] as const;

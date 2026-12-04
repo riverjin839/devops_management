@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { X, AlertTriangle, Loader2, Upload, Save, Eye, EyeOff } from 'lucide-react';
 import { useKubeconfig, useUpdateKubeconfig } from '@/hooks/useCluster';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface KubeconfigEditModalProps {
   clusterId: string;
@@ -130,7 +131,7 @@ export function KubeconfigEditModal({
               onChange={(e) => setEditContent(e.target.value)}
               placeholder="kubeconfig YAML 내용을 붙여넣으세요..."
               rows={10}
-              className="w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm font-mono text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary resize-none"
+              className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm font-mono placeholder:text-faint resize-none')}
             />
             <div className="flex items-center gap-2">
               <button
@@ -197,7 +198,7 @@ export function KubeconfigEditModal({
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
               rows={14}
-              className="w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary resize-none"
+              className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm font-mono resize-none')}
             />
             {saveError && (
               <div className="flex items-start gap-2 px-3 py-2.5 bg-status-critical/10 border border-status-critical/20 rounded-lg text-sm text-status-critical">

@@ -11,6 +11,8 @@ import { useLogTheme } from '@/hooks/useTerminalAppearance';
 import { classifyLine, stripAnsi, tokenize } from '@/components/common/logLine';
 import { ErrorState } from '@/components/common/EmptyState';
 import { useToastSafe } from '@/components/common/Toast';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const MAX_LINES = 20_000; // 가상화 — 뷰포트 행만 렌더되므로 안전. 넘치면 링 버퍼가 오래된 줄부터 덮어쓴다.
 const FLUSH_MS = 100;     // 수신 줄을 모아 화면에 반영하는 주기(D-187 ④ — 줄마다 setState 금지)
@@ -651,7 +653,7 @@ export function PodLogStream({
             id={`${fid}-container`}
             value={container}
             onChange={(e) => setContainer(e.target.value)}
-            className="rounded-xl border border-border bg-card px-2 py-1.5 text-sm min-w-[180px]"
+            className={cn(fieldClass, 'px-2 py-1.5 text-sm min-w-[180px]')}
           >
             {containers.length === 0 && <option value="">(기본 컨테이너)</option>}
             {normals.map((c) => (
@@ -676,7 +678,7 @@ export function PodLogStream({
             max={5000}
             onChange={(e) => setTail(Number(e.target.value) || 200)}
             title="시작할 때 먼저 받아 올 최근 줄 수(최대 5,000)"
-            className="rounded-xl border border-border bg-card px-2 py-1.5 text-sm w-24"
+            className={cn(fieldClass, 'px-2 py-1.5 text-sm w-24')}
           />
         </div>
         <label
@@ -736,7 +738,7 @@ export function PodLogStream({
               }}
               placeholder="검색…"
               aria-label="로그 검색 (Enter 다음 · Shift+Enter 이전)"
-              className="pl-7 pr-2 py-1.5 rounded-xl border border-border bg-card text-sm w-44"
+              className={cn(fieldClass, 'pl-7 pr-2 py-1.5 text-sm w-44')}
             />
           </div>
           <button

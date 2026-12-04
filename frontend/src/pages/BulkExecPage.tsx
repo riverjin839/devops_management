@@ -17,9 +17,10 @@ import { ExecutionStepsTimeline } from '@/components/daily-check';
 import { SavedScriptPanel } from '@/components/bulk-exec';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { bulkExecApi, type NodeSummary, type BulkExecResponse, type BulkExecResultItem, type FetchFileResponse } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { judgeCommand, type CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 상태 색상 ───────────────────────────────────────────────────────────────
 
@@ -458,8 +459,8 @@ function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error
   if (status === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
 }
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
-const SMALL_INPUT = 'w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
+const SMALL_INPUT = cn(fieldClass, 'w-full px-2 py-1.5 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 const SEG_BTN = (on: boolean) => `px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
   on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
@@ -1377,7 +1378,7 @@ export function BulkExecPage() {
                         onChange={(e) => setGlobalFilter(e.target.value)}
                         placeholder="공통 필터…"
                         aria-label="실행 결과 공통 필터"
-                        className="pl-2 pr-6 py-1 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary w-36"
+                        className={cn(fieldClass, 'pl-2 pr-6 py-1 text-sm w-36')}
                       />
                       {globalFilter && (
                         <button

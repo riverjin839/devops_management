@@ -15,10 +15,12 @@ import { useAuthStore } from '@/stores/authStore';
 import { NsOwnersDialog } from '@/components/daily-report/NsOwnersDialog';
 import { ShareLinksDialog } from '@/components/public-pages/ShareLinksDialog';
 import { ExternalServicesSettingsDialog } from './ExternalServicesSettingsDialog';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 type Resolver = 'ssh' | 'backend' | 'none';
 
-const INPUT = 'w-full text-sm px-2 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full text-sm px-2 py-1.5');
 const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 

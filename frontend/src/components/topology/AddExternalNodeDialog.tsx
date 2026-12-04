@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
 import { X, Server, Loader2 } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const NODE_TYPES: { value: string; label: string }[] = [
   { value: 'database', label: '데이터베이스' },
@@ -45,19 +47,19 @@ export function AddExternalNodeDialog({ pending, onSubmit, onClose }: Props) {
             <span className="text-sm font-medium text-muted-foreground mb-1 block">이름 *</span>
             <input value={name} onChange={(e) => setName(e.target.value)} autoFocus aria-label="외부 노드 이름"
               placeholder="예) prod-postgres, payments-api…"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">유형</span>
             <select value={nodeType} onChange={(e) => setNodeType(e.target.value)} aria-label="외부 노드 유형"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm">
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
               {NODE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">메모 (선택)</span>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} aria-label="메모"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm resize-none" />
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')} />
           </div>
         </div>
 

@@ -483,6 +483,7 @@ SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상�
 
 - **카드**: `MacCard`(flat 기본, `rounded-md` 토큰) 사용 — 페이지에서 카드 div 를 직접 만들지 않는다.
 - **버튼/입력**: `rounded-xl` (`ui/button.tsx` 기준) — 기본 각진 설정에서는 0px, 둥근 설정에서 12px. 글자 칩은 `rounded`(알약형 `rounded-full` 금지, D-258).
+- **입력 상자**(D-256): `components/ui/input` 의 `Input`·`Textarea`·`Select`, 직접 만든 요소는 `cn(fieldClass, 'w-full px-3 py-2')` — 테두리 `border-input`(배경 대비 3:1 이상, WCAG 1.4.11), 바탕 `bg-card`(회색 채움 `bg-secondary`/`bg-background` 금지), 포커스는 `border-primary`+`ring-1` 한 가지(반투명 `ring-2 ring-primary/40` 후광 금지). 새 테마는 `--input` 을 `--card`·`--background` 대비 3:1 이상으로 정한다. index.css 끝의 전역 규칙이 `border-border` 를 단 옛 입력의 테두리도 `--input` 으로 바꾼다.
 - 직접 `rounded-2xl` 카드는 레거시(다이얼로그 제외) — 신규 코드에서 사용하지 않는다.
 
 ### 12.3 MacCard (`frontend/src/components/ui/MacCard.tsx`)

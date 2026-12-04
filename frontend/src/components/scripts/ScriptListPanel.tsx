@@ -2,6 +2,8 @@ import { Plus, Search, FileCode, Boxes, Terminal } from 'lucide-react';
 import type { ExecutableScript, ScriptKind } from '@/types';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { useCanEditScripts } from '@/hooks/useScripts';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const KIND_META: Record<ScriptKind, { label: string; icon: typeof FileCode; cls: string }> = {
   python: { label: 'Python', icon: FileCode, cls: 'text-chart-2-text border-chart-2/40 bg-chart-2/10' },
@@ -65,7 +67,7 @@ export function ScriptListPanel({
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="스크립트 이름 검색"
             placeholder="이름 검색"
-            className="w-full pl-7 pr-2 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+            className={cn(fieldClass, 'w-full pl-7 pr-2 py-1.5 text-xs')}
           />
         </div>
         <div role="group" aria-label="종류 필터" className="flex flex-wrap gap-1">

@@ -13,7 +13,8 @@ import { auditLogsApi } from '@/services/api';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useTenants } from '@/hooks/useTenants';
 import type { AuditLog } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // `*.  ` 로 끝나는 항목은 prefix(패밀리) 필터 — 백엔드 action_prefix 로 전달된다.
 const ACTIONS: string[] = [
@@ -183,7 +184,7 @@ export function AuditLogManager() {
             id={f('action')}
             value={action}
             onChange={(e) => { setAction(e.target.value); setPage(1); }}
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm min-w-[160px]"
+            className={cn(fieldClass, 'px-2 py-1.5 text-sm min-w-[160px]')}
           >
             {ACTIONS.map((a) => (
               <option key={a} value={a}>{a || '전체'}</option>
@@ -199,7 +200,7 @@ export function AuditLogManager() {
             onBlur={() => setPage(1)}
             onKeyDown={(e) => { if (e.key === 'Enter') setPage(1); }}
             placeholder="username"
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm w-[160px]"
+            className={cn(fieldClass, 'px-2 py-1.5 text-sm w-[160px]')}
           />
         </div>
         <div className="flex flex-col">
@@ -208,7 +209,7 @@ export function AuditLogManager() {
             id={f('status')}
             value={status}
             onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm"
+            className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
           >
             <option value="">전체</option>
             <option value="success">success</option>
@@ -222,7 +223,7 @@ export function AuditLogManager() {
               id={f('tenant')}
               value={tenantId}
               onChange={(e) => { setTenantId(e.target.value); setPage(1); }}
-              className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm min-w-[140px]"
+              className={cn(fieldClass, 'px-2 py-1.5 text-sm min-w-[140px]')}
             >
               <option value="">전체</option>
               <option value="none">귀속 없음</option>

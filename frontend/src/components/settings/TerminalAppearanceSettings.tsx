@@ -26,6 +26,8 @@ import type {
   TerminalProfile,
   TerminalTemplate,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 function ThemePreview({ palette, fontSize, fontFamily }: { palette: TerminalPalette; fontSize: number; fontFamily: string }) {
   const bg = palette.bg || 'hsl(var(--background))';
@@ -78,7 +80,7 @@ function ProfileEditor({
             <select
               value={profile.templateId}
               onChange={(e) => onChange({ ...profile, templateId: e.target.value })}
-              className="mt-1 w-full px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'mt-1 w-full px-2 py-1.5 text-sm')}
             >
               {groups.map((g) => (
                 <optgroup key={g} label={g}>
@@ -94,7 +96,7 @@ function ProfileEditor({
             <select
               value={profile.fontFamily}
               onChange={(e) => onChange({ ...profile, fontFamily: e.target.value })}
-              className="mt-1 w-full px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'mt-1 w-full px-2 py-1.5 text-sm')}
             >
               {TERMINAL_FONT_OPTIONS.map((o) => <option key={o.label} value={o.value}>{o.label}</option>)}
             </select>
@@ -230,10 +232,10 @@ export function TerminalAppearanceSettings() {
             <input
               value={newTplName} onChange={(e) => setNewTplName(e.target.value)}
               placeholder="새 템플릿 이름"
-              className="w-40 px-2 py-1 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-40 px-2 py-1 text-xs')}
             />
             <select value={newTplFrom} onChange={(e) => setNewTplFrom(e.target.value as TerminalEnv)}
-              className="px-2 py-1 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'px-2 py-1 text-xs')}>
               <option value="dev">개발 색상에서</option>
               <option value="ops">운영 색상에서</option>
             </select>

@@ -6,7 +6,8 @@ import type { OpsNote, OpsNoteCreate, OpsNoteColor, OpsNoteUpdate } from '@/type
 import { ConfluenceUrlInput, TenantScopeSelect } from '@/components/common';
 import { RichTextEditor } from '@/components/editor';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 /** 빈 문단(`<p></p>`·`<p><br></p>`·`&nbsp;`)만으로 된 리치 텍스트. */
 const EMPTY_RICH_RE = /^\s*(<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>\s*)*$/i;
@@ -107,7 +108,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
     }
   };
 
-  const inputCls = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+  const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
   const labelCls = 'block text-sm font-medium mb-1.5';
 
   return (

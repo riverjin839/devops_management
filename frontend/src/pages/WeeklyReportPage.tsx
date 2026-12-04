@@ -7,7 +7,7 @@ import { JiraIssueChip } from '@/components/work-items';
 import {
   useToast, PageHeader, PageShell, EmptyState, ErrorState, LoadingState, RunLogPanel, ConfirmDialog,
 } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, streamLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -19,10 +19,10 @@ import {
 import type {
   WeeklyPublishResult, WeeklyReport, WeeklyReportSettings, WeeklyDetailRow, WeeklyOwnerRow, WeeklyProgressRow,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
 
 const th = 'text-left px-2 py-1.5 font-medium text-muted-foreground whitespace-nowrap select-none';
 const td = 'px-2 py-1.5 align-top';

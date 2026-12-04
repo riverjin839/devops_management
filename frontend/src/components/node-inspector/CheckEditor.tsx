@@ -9,8 +9,10 @@ import type { CheckForm } from './checkForm';
 import {
   EXTRACT_OPTIONS, FAIL_OP_OPTIONS, MODE_OPTIONS, OP_OPTIONS, OPS_NEED_EXPECTED, isLocked,
 } from './checkForm';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60 disabled:cursor-not-allowed';
+const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed');
 
 function Field({ id, label, hint, error, children, className = '' }: {
   id?: string; label: string; hint?: string; error?: string; children: ReactNode; className?: string;

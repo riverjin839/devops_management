@@ -22,7 +22,7 @@ import { useK8sHub } from '@/lib/k8sHub';
 import { useClusterSwitchGuard } from '@/stores/clusterSwitchGuardStore';
 import { openNodeSshPopout } from '@/lib/nodeSshPopout';
 import { judgeCommand } from '@/lib/dangerCommand';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
@@ -31,6 +31,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useSshFavorites } from '@/hooks/useSshFavorites';
 import { nodeSshApi } from '@/services/api';
 import type { SshFavorite } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 interface SshSession {
   id: string;
@@ -45,7 +46,7 @@ interface PendingFavorite {
   sessionIds: string[];
 }
 
-const INPUT = 'px-2.5 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'px-2.5 py-1.5 text-sm');
 let sessionSeq = 0;
 
 function targetLabel(t: SshTarget): string {

@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import { useCreateCluster } from '@/hooks/useCluster';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // ── Provider / Environment Types ────────────────────────────────────────────
 interface ProviderOption {
@@ -310,7 +311,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                       onChange={(e) => setName(e.target.value)}
                       placeholder={`e.g. ${selectedProvider.id}-prod-01`}
                       autoFocus
-                      className="w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                      className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm placeholder:text-faint')}
                     />
                   ) : (
                     <>
@@ -322,13 +323,13 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                           onChange={(e) => setBizName(e.target.value)}
                           placeholder="업무명"
                           autoFocus
-                          className="flex-1 min-w-0 px-2.5 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                          className={cn(fieldClass, 'flex-1 min-w-0 px-2.5 py-2.5 text-sm placeholder:text-faint')}
                         />
                         <span className="text-muted-foreground font-mono">-</span>
                         <select
                           value={opsType}
                           onChange={(e) => setOpsType(e.target.value)}
-                          className="w-28 px-2 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                          className={cn(fieldClass, 'w-28 px-2 py-2.5 text-sm')}
                         >
                           <option value="">운영타입</option>
                           <option value="prod">prod</option>
@@ -342,7 +343,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                           value={attribute}
                           onChange={(e) => setAttribute(e.target.value)}
                           placeholder="속성"
-                          className="flex-1 min-w-0 px-2.5 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                          className={cn(fieldClass, 'flex-1 min-w-0 px-2.5 py-2.5 text-sm placeholder:text-faint')}
                         />
                       </div>
                       <p className="mt-1.5 text-xs text-muted-foreground">
@@ -371,9 +372,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                     value={apiEndpoint}
                     onChange={(e) => setApiEndpoint(e.target.value)}
                     placeholder={`https://your-cluster.example.com:${selectedProvider.defaultPort}`}
-                    className={`w-full px-3 py-2.5 bg-secondary border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary ${
-                      skipConnectivity ? 'border-status-warning/30' : 'border-border'
-                    }`}
+                    className={cn(fieldClass, 'w-full px-3 py-2.5 placeholder:text-faint', skipConnectivity && 'border-status-warning/30')}
                   />
                   <p className="mt-1 text-xs text-muted-foreground font-mono">
                     kubectl config view --minify -o jsonpath=&#39;&#123;.clusters[0].cluster.server&#125;&#39;
@@ -390,7 +389,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                     value={region}
                     onChange={(e) => setRegion(e.target.value)}
                     placeholder="e.g. ap-northeast-2, 서울"
-                    className="w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+                    className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm placeholder:text-faint')}
                   />
                 </div>
 
@@ -483,7 +482,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                   onChange={(e) => setKubeconfigContent(e.target.value)}
                   placeholder="여기에 kubeconfig YAML 내용을 붙여넣으세요 (비워두면 kubeconfig 없이 등록)"
                   rows={6}
-                  className="w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-xs font-mono text-foreground placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary resize-none"
+                  className={cn(fieldClass, 'w-full px-3 py-2.5 text-xs font-mono placeholder:text-faint resize-none')}
                 />
               </div>
 

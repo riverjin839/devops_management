@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Loader2, Lock, Mail, Unlock } from 'lucide-react';
 import { authApi } from '@/services/api';
 import type { AccountLockedDetail } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const DIGITS = 6;
 
@@ -131,7 +133,7 @@ export function AccountUnlockPanel({ username, detail, onDone }: {
                   maxLength={i === 0 ? DIGITS : 1}
                   aria-label={t('login.unlock.digitAria', { n: i + 1 })}
                   disabled={verifying}
-                  className="w-full py-2 text-center text-lg font-semibold tabular-nums bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full py-2 text-center text-lg font-semibold tabular-nums')}
                 />
               ))}
             </div>

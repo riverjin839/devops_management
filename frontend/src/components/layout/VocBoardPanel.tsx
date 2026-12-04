@@ -10,9 +10,10 @@ import {
   useVocPosts, useCreateVoc, useUpdateVoc, useReplyVoc, useDeleteVoc,
 } from '@/hooks/useVoc';
 import type { VocPost, VocCategory, VocStatus } from '@/types';
-import { parseUTC } from '@/lib/utils';
+import { parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
-const INP = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+const INP = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 const CATEGORIES: VocCategory[] = ['문의', '개선', '불만', '제안'];
 const STATUSES: VocStatus[] = ['접수', '검토중', '완료'];
 

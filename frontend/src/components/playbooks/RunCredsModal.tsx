@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from 'react';
 import { KeyRound, X, Play } from 'lucide-react';
 import type { PlaybookSshCreds } from '@/types';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const SESSION_KEY = 'k8s:playbook-ssh-creds';
 
@@ -101,14 +103,14 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
             <label className="col-span-2 text-sm">
               <span className="block text-muted-foreground mb-1">사용자명</span>
               <input value={username} onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
                 placeholder="root" />
             </label>
             <label className="text-sm">
               <span className="block text-muted-foreground mb-1">포트</span>
               <input type="number" value={port}
                 onChange={(e) => setPort(e.target.value ? parseInt(e.target.value, 10) : '')}
-                className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')} />
             </label>
           </div>
 
@@ -127,14 +129,14 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
             <label className="block text-sm">
               <span className="block text-muted-foreground mb-1">비밀번호</span>
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
                 placeholder="••••••••" />
             </label>
           ) : (
             <label className="block text-sm">
               <span className="block text-muted-foreground mb-1">SSH 개인키 (PEM)</span>
               <textarea value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} rows={4}
-                className="w-full px-2 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary resize-y"
+                className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm font-mono resize-y')}
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----" />
             </label>
           )}
@@ -148,7 +150,7 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
               <label className="block text-sm">
                 <span className="block text-muted-foreground mb-1">become 비밀번호 (필요 시)</span>
                 <input type="password" value={becomePass} onChange={(e) => setBecomePass(e.target.value)}
-                  className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
                   placeholder="(NOPASSWD 면 비워둠)" />
               </label>
             )}

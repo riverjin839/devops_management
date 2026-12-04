@@ -14,7 +14,7 @@ import { ClusterSidebar, DebugLogPanel, SelectClusterEmptyState, EmptyState, Err
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { topologyTraceApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type {
   Cluster, PacketFlowResponseV2, TopologyTraceHopV2, PacketDirection,
 } from '@/types';
@@ -22,6 +22,7 @@ import { FlowGraph3D } from '@/components/packet-flow/FlowGraph3D';
 import { HopDetailPanel } from '@/components/packet-flow/HopDetailPanel';
 import { HubbleTimeline } from '@/components/packet-flow/HubbleTimeline';
 import { TcpdumpPanel } from '@/components/packet-flow/TcpdumpPanel';
+import { fieldClass } from '@/components/ui/input';
 
 type Tab = 'graph' | 'hubble' | 'tcpdump';
 
@@ -352,7 +353,7 @@ export function PacketFlowPage() {
                   id={f('source')}
                   type="text" value={source} onChange={(e) => setSource(e.target.value)}
                   placeholder={direction === 'north-south' ? 'internet 또는 203.0.113.5' : 'default/client-pod'}
-                  className="w-full px-3 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm font-mono')}
                 />
               </div>
               <div>
@@ -363,7 +364,7 @@ export function PacketFlowPage() {
                   id={f('destination')}
                   type="text" value={destination} onChange={(e) => setDestination(e.target.value)}
                   placeholder={direction === 'north-south' ? 'api.example.com 또는 default/api:80' : 'default/backend:8080'}
-                  className="w-full px-3 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm font-mono')}
                 />
               </div>
             </div>
@@ -371,7 +372,7 @@ export function PacketFlowPage() {
               <div>
                 <label htmlFor={f('protocol')} className="text-xs text-muted-foreground mb-1 block">프로토콜</label>
                 <select id={f('protocol')} value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}
-                  className="w-full px-3 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary">
+                  className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm')}>
                   <option value="http">http</option>
                   <option value="https">https</option>
                   <option value="grpc">grpc</option>
@@ -384,7 +385,7 @@ export function PacketFlowPage() {
                   id={f('port')}
                   type="number" value={port} onChange={(e) => setPort(e.target.value)}
                   placeholder="443"
-                  className="w-full px-3 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm font-mono')}
                 />
               </div>
               {direction === 'north-south' && (
@@ -394,7 +395,7 @@ export function PacketFlowPage() {
                     id={f('path')}
                     type="text" value={path} onChange={(e) => setPath(e.target.value)}
                     placeholder="/"
-                    className="w-full px-3 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                    className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm font-mono')}
                   />
                 </div>
               )}

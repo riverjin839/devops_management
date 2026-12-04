@@ -3,7 +3,8 @@ import { CalendarClock, Loader2, X } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { ErrorState, LoadingState, useToast } from '@/components/common';
 import { useArchDocSchedule, useSetArchDocSchedule } from '@/hooks/useArchDoc';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 /** admin 이 아닐 때 저장 버튼·입력에 붙는 사유. */
 const ARCH_SCHEDULE_ADMIN_HINT = '관리자만 현행화 주기를 바꿀 수 있습니다';
@@ -88,7 +89,7 @@ export function ArchScheduleDialog({ isAdmin, onClose }: Props) {
                   readOnly={readOnly} aria-describedby={cronHelpId}
                   title={readOnly ? ARCH_SCHEDULE_ADMIN_HINT : undefined}
                   placeholder="예) 0 3 * * *"
-                  className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm font-mono" />
+                  className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')} />
                 <p id={cronHelpId} className="mt-1 text-xs text-muted-foreground">
                   분 시 일 월 요일 5필드(서버 시간대). 예) <span className="font-mono">0 3 * * *</span> = 매일 03:00
                 </p>

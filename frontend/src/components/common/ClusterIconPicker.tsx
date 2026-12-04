@@ -16,6 +16,8 @@ import { resolveIconSeed, themePatternSeedHex } from '@/lib/clusterIconTheme';
 import { useThemeStore } from '@/stores/themeStore';
 import type { ClusterIconConfig } from '@/types';
 import { useModalHistory } from './useModalHistory';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 /** 빌더 탭에 프리필할 클러스터 속성 — 전달되면 "빌더" 탭이 노출된다. */
 export interface IconBuilderContext {
@@ -303,7 +305,7 @@ export function ClusterIconPicker({
                   onKeyDown={(e) => { if (e.key === 'Enter') handleEmojiSubmit(); }}
                   placeholder="이모지 1자 입력 (예: 🚀)"
                   maxLength={4}
-                  className="flex-1 min-w-0 px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'flex-1 min-w-0 px-2 py-1.5 text-sm')}
                 />
                 <button
                   onClick={handleEmojiSubmit}
@@ -472,7 +474,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
           value={workName}
           onChange={(e) => setWorkName(e.target.value.slice(0, 5))}
           maxLength={5}
-          className="px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
         />
       </label>
 
@@ -484,7 +486,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
           onChange={(e) => setAttribute(e.target.value.slice(0, 5))}
           maxLength={5}
           placeholder="예: Compute"
-          className="px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
         />
       </label>
 
@@ -496,7 +498,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
           onChange={(e) => setRegionAbbr(e.target.value.slice(0, 5))}
           maxLength={5}
           placeholder="예: 이천 (선택)"
-          className="px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
         />
       </label>
 
@@ -506,7 +508,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
         <select
           value={level}
           onChange={(e) => setLevel(e.target.value)}
-          className="px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
         >
           <option value="">(미지정 — 회색)</option>
           {(levels ?? []).map((l) => (

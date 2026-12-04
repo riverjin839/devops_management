@@ -13,7 +13,8 @@ import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { buildCsv, downloadCsv } from '@/lib/csv';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 export function NodeLabelsPage() {
   const {
@@ -191,7 +192,7 @@ export function NodeLabelsPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="클러스터 / 노드명 / 라벨 키·값 검색…"
               aria-label="클러스터·노드명·라벨 키·값 검색"
-              className="w-full pl-9 pr-3 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm')}
             />
           </div>
 

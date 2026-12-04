@@ -6,12 +6,13 @@ import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { CommandTraceList } from '@/components/common/CommandTraceList';
 import { ExecutionStepsTimeline } from '@/components/daily-check/ExecutionStepsTimeline';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   useScript, useScriptVersions, useCreateScriptVersion, useSetCurrentScriptVersion,
   useUpdateScript, useDeleteScript, useTestRunScript, useCanEditScripts,
 } from '@/hooks/useScripts';
 import { ScriptKindBadge } from './ScriptListPanel';
+import { fieldClass } from '@/components/ui/input';
 
 type Tab = 'edit' | 'versions' | 'test-run' | 'usage';
 const TABS: { value: Tab; label: string }[] = [
@@ -236,7 +237,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 onChange={(e) => setNameDraft(e.target.value)}
                 aria-label="스크립트 이름"
                 placeholder="이름"
-                className="text-sm font-semibold px-2 py-1 rounded-lg border border-border bg-card w-full"
+                className={cn(fieldClass, 'text-sm font-semibold px-2 py-1 w-full')}
               />
             ) : (
               <h2 className="text-sm font-semibold truncate">{script.name}</h2>
@@ -296,11 +297,11 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
           <div className="mt-2 space-y-1.5">
             <input
               value={descDraft} onChange={(e) => setDescDraft(e.target.value)} placeholder="설명" aria-label="스크립트 설명"
-              className="w-full px-2 py-1 text-xs rounded-lg border border-border bg-card"
+              className={cn(fieldClass, 'w-full px-2 py-1 text-xs')}
             />
             <input
               value={tagsDraft} onChange={(e) => setTagsDraft(e.target.value)} placeholder="태그 (콤마 구분)" aria-label="스크립트 태그 (콤마 구분)"
-              className="w-full px-2 py-1 text-xs rounded-lg border border-border bg-card"
+              className={cn(fieldClass, 'w-full px-2 py-1 text-xs')}
             />
           </div>
         )}
@@ -342,7 +343,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
               aria-label="스크립트 본문"
               rows={18}
               spellCheck={false}
-              className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring resize-y"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono resize-y')}
             />
             <div className="flex items-center gap-2">
               <input
@@ -350,7 +351,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 onChange={(e) => setChangelog(e.target.value)}
                 aria-label="변경 메모"
                 placeholder="변경 메모 (선택 — 예: 타임아웃 값 조정)"
-                className="flex-1 px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+                className={cn(fieldClass, 'flex-1 px-2.5 py-1.5 text-xs')}
               />
               <button
                 onClick={requestSaveVersion}
@@ -377,7 +378,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                     rows={4}
                     spellCheck={false}
                     placeholder={'[all]\n10.0.0.5'}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring resize-y"
+                    className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs font-mono resize-y')}
                   />
                 </label>
               </div>
@@ -425,7 +426,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 <input
                   value={target.host} onChange={(e) => setTarget((t) => ({ ...t, host: e.target.value }))}
                   placeholder="10.0.0.5"
-                  className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+                  className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
                 />
               </label>
               <label className="text-xs space-y-1">
@@ -433,14 +434,14 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 <input
                   type="number" value={target.port}
                   onChange={(e) => setTarget((t) => ({ ...t, port: Number(e.target.value) || 22 }))}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+                  className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
                 />
               </label>
               <label className="text-xs space-y-1">
                 <span className="text-muted-foreground">사용자</span>
                 <input
                   value={target.username} onChange={(e) => setTarget((t) => ({ ...t, username: e.target.value }))}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+                  className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
                 />
               </label>
               <label className="text-xs space-y-1">
@@ -448,7 +449,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 <select
                   value={target.authMethod}
                   onChange={(e) => setTarget((t) => ({ ...t, authMethod: e.target.value as 'password' | 'privateKey' }))}
-                  className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+                  className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
                 >
                   <option value="password">비밀번호</option>
                   <option value="privateKey">개인키</option>
@@ -459,13 +460,13 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 {target.authMethod === 'password' ? (
                   <input
                     type="password" value={target.secret} onChange={(e) => setTarget((t) => ({ ...t, secret: e.target.value }))}
-                    className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+                    className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs')}
                   />
                 ) : (
                   <textarea
                     value={target.secret} onChange={(e) => setTarget((t) => ({ ...t, secret: e.target.value }))}
                     rows={3} spellCheck={false}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring resize-y"
+                    className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs font-mono resize-y')}
                   />
                 )}
               </label>

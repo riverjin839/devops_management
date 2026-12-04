@@ -6,7 +6,8 @@ import { RunLogPanel, useToast } from '@/components/common';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { authApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 type OidcSettings = Awaited<ReturnType<typeof authApi.oidcSettings>>['data'];
 type OidcTestResult = Awaited<ReturnType<typeof authApi.testOidcSettings>>['data'];
@@ -57,7 +58,7 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-60');
 
 /** Settings ▸ 접근 제어 — 사내 IdP SSO(OIDC) 로그인 (R-7·D-079).
  *  비밀번호 로그인은 그대로 두고 로그인 화면에 "{표시 이름}(으)로 로그인" 버튼을 더한다. 설정 원천은
@@ -267,7 +268,7 @@ export function OidcSettingsPanel() {
                 <label htmlFor={f('role')} className="block text-xs font-medium mb-1">자동 생성 계정 역할</label>
                 <select id={f('role')} value={draft.defaultRole} disabled={!draft.autoProvision}
                   onChange={(e) => set('defaultRole', e.target.value === 'operator' ? 'operator' : 'viewer')}
-                  className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm disabled:opacity-60">
+                  className={cn(fieldClass, 'px-2 py-1.5 text-sm disabled:opacity-60')}>
                   <option value="viewer">viewer</option>
                   <option value="operator">operator</option>
                 </select>

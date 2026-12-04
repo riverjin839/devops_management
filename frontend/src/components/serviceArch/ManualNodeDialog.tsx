@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { X, Boxes, Loader2 } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import type { ArchManualNode } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const NODE_KINDS: { value: string; label: string }[] = [
   { value: 'database', label: '데이터베이스' },
@@ -53,12 +55,12 @@ export function ManualNodeDialog({ editing, pending, onSubmit, onClose }: Props)
             <span className="text-sm font-medium text-muted-foreground mb-1 block">이름 *</span>
             <input value={label} onChange={(e) => setLabel(e.target.value)} autoFocus aria-label="노드 이름"
               placeholder="예) prod-postgres, 결제 게이트웨이…"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')} />
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">유형</span>
             <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="노드 유형"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm">
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}>
               {NODE_KINDS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
@@ -66,7 +68,7 @@ export function ManualNodeDialog({ editing, pending, onSubmit, onClose }: Props)
             <span className="text-sm font-medium text-muted-foreground mb-1 block">설명 (선택)</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2}
               aria-label="노드 설명"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm resize-none" />
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')} />
           </div>
         </div>
 

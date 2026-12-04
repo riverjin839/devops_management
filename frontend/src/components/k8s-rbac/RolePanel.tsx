@@ -8,12 +8,13 @@ import { useDeleteRole, useUpsertRole } from '@/hooks/useK8sRbac';
 import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { RbacBinding, RbacPolicyRule, RbacRole } from '@/types';
 import { emptyRule, grantRiskReasons, isPepManaged, ruleDiff, ruleHasClusterScopedResource } from './rbacShared';
 import { GrantRiskDialog, RuleDiffList } from './GrantRiskDialog';
 import { Tag } from './RbacTags';
 import { RuleEditor } from './RuleEditor';
+import { fieldClass } from '@/components/ui/input';
 
 /** ServiceAccount 탭의 "연결된 권한" 클릭 한 건 — 그 롤을 찾아 바로 선택시킨다.
  *  같은 롤을 두 번 연달아 눌러도 다시 반응하도록 매 클릭마다 새 객체(token)로 보낸다. */
@@ -258,7 +259,7 @@ export function RolePanel({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="이름 / 리소스 검색…"
-              className="w-full pl-9 pr-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm')}
             />
           </div>
           <button

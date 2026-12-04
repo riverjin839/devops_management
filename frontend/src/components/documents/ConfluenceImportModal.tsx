@@ -9,10 +9,11 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import type { ConfluenceDocImportResult, ConfluenceDocSearchItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
 
 const ACTION_META: Record<string, { label: string; cls: string }> = {
   create: { label: 'create', cls: 'bg-status-healthy/10 text-status-healthy' },

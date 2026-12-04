@@ -21,7 +21,8 @@ import { useClusters } from '@/hooks/useCluster';
 import type {
   IncidentAnalysisRequest, IncidentAnalysisResult, KubeEvent, AnalyzePodItem, RagCitation,
 } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // 심각도 신호는 아이콘 + 라벨 글자색 하나만 — 카드 면·보더·배지는 중립 (§12.12-3, D-119).
 const SEVERITY_STYLE: Record<string, { icon: typeof AlertTriangle; text: string; label: string }> = {
@@ -427,7 +428,7 @@ export function IncidentAnalysisPage() {
   // 언마운트 시 진행 중 분석 요청 중지
   useEffect(() => () => { abortRef.current?.abort(); }, []);
 
-  const ic = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+  const ic = cn(fieldClass, 'w-full px-3 py-2 text-sm');
   const lc = 'block text-sm font-medium text-muted-foreground mb-1';
 
   const events = useMemo(
@@ -873,7 +874,7 @@ export function IncidentAnalysisPage() {
                     onChange={(e) => setLogFilter(e.target.value)}
                     placeholder="로그 라인 필터 (예: ERROR, OOMKilled)"
                     aria-label="로그 라인 필터"
-                    className="pl-7 pr-7 py-1.5 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary w-72"
+                    className={cn(fieldClass, 'pl-7 pr-7 py-1.5 text-xs font-mono w-72')}
                   />
                   {logFilter && (
                     <button

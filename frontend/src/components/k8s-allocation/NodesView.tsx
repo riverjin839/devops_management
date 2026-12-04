@@ -19,6 +19,8 @@ import { nextSort, useTableSort } from './tableSort';
 import type { SortState } from './tableSort';
 import type { AllocDetailTarget } from './AllocDetailDialog';
 import { allocPhaseText, readAllocPref, writeAllocPref } from './effUtils';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // 이 수를 넘으면 가상 스크롤(고정 높이 뷰포트)로 전환한다. 작은 클러스터는 종전처럼 전량 렌더.
 const VIRTUALIZE_AT = 48;
@@ -365,7 +367,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
         <label className="flex items-center gap-1 text-xs text-muted-foreground">
           정렬
           <select value={presetOf(sort)} onChange={(e) => { const p = SORT_PRESETS.find((x) => x.id === e.target.value); if (p) setSort(p.sort); }}
-            className="text-sm px-1.5 py-0.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
             title="노드 정렬 기준">
             {!presetOf(sort) && <option value="">열 머리글 기준</option>}
             {SORT_PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
@@ -393,7 +395,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
               <select
                 value={String(colMode)}
                 onChange={(e) => setColMode(e.target.value === 'auto' ? 'auto' : (Number(e.target.value) as ColMode))}
-                className="text-sm px-1.5 py-0.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
                 title="한 줄에 표시할 카드 열 수"
               >
                 {COL_OPTIONS.map((o) => <option key={o.label} value={String(o.value)}>{o.label}</option>)}

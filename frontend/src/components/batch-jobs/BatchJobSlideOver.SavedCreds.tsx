@@ -2,13 +2,14 @@
 import { useId, useState } from 'react';
 import { KeyRound, ShieldCheck, ShieldAlert, Save, Trash2, Plug } from 'lucide-react';
 import type { BatchJob, BatchJobTestConnectionResponse } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useUpdateBatchJob, useTestBatchJobConnection } from '@/hooks/useBatchJobs';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { RunLogPanel } from '@/components/common';
 import { TestConnectionResult } from './BatchJobSlideOver.RunForm';
 import { testConnectionLines } from './runLogLines';
+import { fieldClass } from '@/components/ui/input';
 
 interface SavedCredsProps {
   job: BatchJob;
@@ -153,7 +154,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder={job.hasSavedPassword ? '비워두면 기존 비밀번호 유지' : ''}
-          className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+          className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm')}
         />
       </div>
 
@@ -185,7 +186,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
               ? '비워두면 기존 개인키 유지'
               : '-----BEGIN OPENSSH PRIVATE KEY-----'
           }
-          className="w-full px-2 py-1.5 text-xs bg-background border border-border rounded-xl font-mono"
+          className={cn(fieldClass, 'w-full px-2 py-1.5 text-xs font-mono')}
         />
       </div>
 

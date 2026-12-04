@@ -10,6 +10,8 @@ import {
 import type { NodeSpecColumn } from './columns';
 import type { NodeServerSpec } from '@/types';
 import { ActionCountPills, DiffRow } from './DiffRow';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // 대용량 붙여넣기가 UI 를 그대로 얼릴 수 있어 임계치 이상이면 경고만 하고 계속 진행.
 const LARGE_ROW_WARN_THRESHOLD = 2000;
@@ -231,7 +233,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
             onPaste={() => setPreview(null)}
             placeholder={"여기에 붙여넣기 (Ctrl+V)\n\n예시:\nhostname\tos\tdisk_total_gb\tssd\tvm\tcurrent_usage\nsrv-m01\tRHEL9\t18\tO\tX\tNEW K8S MASTER"}
             rows={8}
-            className="w-full px-3 py-2 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
           />
 
           {interpretation && (

@@ -6,11 +6,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/common';
 import { useStartMaintenance } from '@/hooks/useNodeHub';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { MaintenanceScope, NodeHubRow } from '@/types';
 import { matchesQuery } from './nodeHubShared';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full text-sm px-2.5 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+const INPUT = cn(fieldClass, 'w-full text-sm px-2.5 py-1.5 disabled:opacity-60');
 
 function Field({ label, help, children }: { label: string; help?: ReactNode; children: ReactNode }) {
   return (

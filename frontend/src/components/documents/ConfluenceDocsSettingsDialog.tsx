@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { useModalA11y, useToast } from '@/components/common';
 import { useConfluenceDocsSettings, useUpdateConfluenceDocsSettings } from '@/hooks/useConfluenceDocs';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full px-3 py-2 text-sm disabled:opacity-50');
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
 

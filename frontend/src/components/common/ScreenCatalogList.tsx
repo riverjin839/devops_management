@@ -4,6 +4,8 @@ import { Search } from 'lucide-react';
 import { useNavCatalog, groupLabelForPath } from '@/hooks/useNavCatalog';
 import type { NavGroupKey } from '@/i18n/resources/ko';
 import { EmptyState } from './EmptyState';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 /** 그룹 버킷 키 — `nav.group.*` 번역 키, 어느 그룹에도 없는 경로(동적 서비스 등)는 `ungrouped`. */
 type GroupBucket = NavGroupKey | 'ungrouped';
@@ -76,7 +78,7 @@ export function ScreenCatalogList({
           placeholder={searchPlaceholder ?? t('common.screenCatalog.searchPlaceholder')}
           aria-label={t('common.screenCatalog.searchLabel')}
           autoFocus={autoFocusSearch}
-          className="w-full pl-9 pr-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm')}
         />
       </div>
 

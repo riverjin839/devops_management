@@ -14,7 +14,8 @@ import { deriveToneSet, isValidHex } from '@/lib/colorTone';
 import { COLOR_PATTERNS } from '@/lib/colorPatterns';
 import { useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 /** 큐레이션 배색 프리셋(Burnt Sienna 등)에서 커스텀 hex 를 고르는 팝오버. */
 function PatternColorPicker({ onPick }: { onPick: (hex: string) => void }) {
@@ -283,19 +284,19 @@ export function OperationLevelsManager() {
                     placeholder="PROD"
                     title="클러스터 목록 그룹 머리글에 쓰는 짧은 이름 — 비우면 표시 라벨"
                     aria-label="약칭 입력"
-                    className="w-full px-2 py-1 text-sm bg-background border border-border rounded" />
+                    className={cn(fieldClass, 'w-full px-2 py-1 text-sm')} />
                 </td>
                 <td className="px-2 py-1">
                   <input value={l.value}
                     onChange={(e) => { setValueTouched((s) => new Set(s).add(idx)); update(idx, { value: e.target.value }); }}
                     placeholder="production"
                     aria-label="value 입력"
-                    className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded" />
+                    className={cn(fieldClass, 'w-full px-2 py-1 text-xs font-mono')} />
                 </td>
                 <td className="px-2 py-1">
                   <select value={l.color}
                     onChange={(e) => update(idx, { color: e.target.value })}
-                    className="w-full px-1 py-1 text-sm bg-background border border-border rounded">
+                    className={cn(fieldClass, 'w-full px-1 py-1 text-sm')}>
                     {COLOR_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                   <div className="flex items-center gap-1 mt-1">

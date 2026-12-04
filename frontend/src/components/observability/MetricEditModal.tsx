@@ -9,8 +9,9 @@ import {
 import type {
   LabelPair, ObservabilityMetric, ObservabilityMetricInput, ObservabilityPreviewResult, ObservabilityPreviewSample,
 } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { formatMetricValue, labelsSummary } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
 interface MetricEditModalProps {
   isOpen: boolean;
@@ -153,8 +154,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
   };
 
   const label = 'block text-xs font-medium text-muted-foreground mb-1';
-  const input = 'w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm '
-    + 'focus:outline-none focus:ring-2 focus:ring-primary/40';
+  const input = cn(fieldClass, 'w-full px-3 py-2');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>

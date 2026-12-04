@@ -4,9 +4,10 @@ import { AlertTriangle, Settings2, Plus, Trash2, RotateCcw, Save, Loader2, Megap
 import { mcApi, type McPreset } from '@/services/api';
 import type { McEffectivePreset, McPresetSource } from '@/types';
 import { EmptyState, ErrorState, useToast } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
+import { fieldClass } from '@/components/ui/input';
 
 const SOURCE_BADGE: Record<McPresetSource, { label: string; cls: string }> = {
   builtin:  { label: '기본',  cls: 'bg-chart-8/10 text-chart-8-text border-chart-8/30' },
@@ -197,7 +198,7 @@ function PersonalEditor({
                 onChange={(e) => updateRow(r.key, { label: e.target.value })}
                 placeholder="라벨"
                 aria-label={`프리셋 라벨 (${r.key})`}
-                className="w-32 px-2 py-1 text-xs bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                className={cn(fieldClass, 'w-32 px-2 py-1 text-xs disabled:opacity-50')}
               />
               <input
                 value={r.args}
@@ -205,7 +206,7 @@ function PersonalEditor({
                 onChange={(e) => updateRow(r.key, { args: e.target.value })}
                 placeholder="mc 인자 ({alias} 사용 가능)"
                 aria-label={`프리셋 인자 (${r.label || r.key})`}
-                className="flex-1 min-w-0 px-2 py-1 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                className={cn(fieldClass, 'flex-1 min-w-0 px-2 py-1 text-xs font-mono disabled:opacity-50')}
               />
               {r.source !== 'personal' && (
                 <button
@@ -296,10 +297,10 @@ function SharedEditor({ onClose, qcInvalidate }: { onClose: () => void; qcInvali
           <div key={i} className="flex items-center gap-1.5">
             <input value={r.label} onChange={(e) => update(i, { label: e.target.value })} placeholder="라벨"
               aria-label={`공용 프리셋 ${i + 1} 라벨`}
-              className="w-32 px-2 py-1 text-xs bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'w-32 px-2 py-1 text-xs')} />
             <input value={r.args} onChange={(e) => update(i, { args: e.target.value })} placeholder="mc 인자"
               aria-label={`공용 프리셋 ${i + 1} 인자`}
-              className="flex-1 min-w-0 px-2 py-1 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'flex-1 min-w-0 px-2 py-1 text-xs font-mono')} />
             <button type="button" onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
               title="삭제" aria-label={`공용 프리셋 ${r.label || i + 1} 삭제`}
               className="p-1 rounded-xl border border-border hover:bg-secondary text-muted-foreground"><Trash2 className="w-3 h-3" aria-hidden="true" /></button>

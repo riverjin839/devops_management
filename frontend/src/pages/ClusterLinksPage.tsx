@@ -21,8 +21,9 @@ import {
   useToast,
 } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { ClusterLink, ClusterLinkGroup } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 type LayoutMode = 'table' | 'vertical' | 'horizontal';
 const LAYOUT_KEY   = 'cluster-links-layout';
@@ -108,7 +109,7 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
       setBusy(false);
     }
   };
-  const cls = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+  const cls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
   const lbl = 'block text-xs font-medium text-muted-foreground mb-1';
   return (
     <form onSubmit={submit} className="bg-secondary/40 border border-border/60 rounded-md p-3 space-y-2">
@@ -704,7 +705,7 @@ export function ClusterLinksPage() {
             onChange={e => setKeyword(e.target.value)}
             placeholder="링크 이름, 설명, URL 검색"
             aria-label="링크 검색"
-            className="w-full rounded-xl border border-border bg-background pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-colors"
+            className={cn(fieldClass, 'w-full pl-9 pr-3 py-2 text-sm transition-colors')}
           />
         </div>
 

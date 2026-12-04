@@ -3,7 +3,8 @@ import { Network, Save } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { useToast } from '@/components/common';
 import { useClusterEndpointAllowlist, useUpdateClusterEndpointAllowlist } from '@/hooks/useUiSettings';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 /** Settings → 접근 제어 — 클러스터 API 엔드포인트 허용 대역. 클러스터 등록·수정·연결 검증은 서버가
  *  api_endpoint 로 직접 요청을 보내므로, 폐쇄망 운영 정책에 맞춰 도달 가능한 대역을 제한한다.
@@ -55,7 +56,7 @@ export function ClusterEndpointAllowlistSetting() {
           disabled={isLoading}
           rows={4}
           placeholder={'10.0.0.0/8\n*.k8s.local'}
-          className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono disabled:opacity-60')}
         />
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">

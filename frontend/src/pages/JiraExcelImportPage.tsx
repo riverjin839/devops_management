@@ -8,7 +8,7 @@ import { jiraApi } from '@/services/api';
 import type {
   JiraExcelFieldChange, JiraExcelImportResult, JiraExcelRow, JiraExcelSaveItem, JiraExcelSaveResult,
 } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   ConfirmDialog, ViewModeBar, EmptyState, PageHeader, PageShell, RunLogPanel, TenantScopeSelect,
 } from '@/components/common';
@@ -17,6 +17,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useMyTenants } from '@/hooks/useTenants';
 import { MacCard } from '@/components/ui/MacCard';
+import { fieldClass } from '@/components/ui/input';
 
 type ImportMode = 'file' | 'paste';
 
@@ -533,7 +534,7 @@ export function JiraExcelImportPage() {
                 aria-label="붙여넣을 표"
                 disabled={loading}
                 rows={8}
-                className="w-full px-3 py-2 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 resize-y disabled:opacity-60"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono resize-y')}
               />
               <div className="flex items-center gap-2 flex-wrap mt-2">
                 <button

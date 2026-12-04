@@ -11,8 +11,9 @@ import { ConfirmDialog, LogViewer, DoubleScrollX, EmptyState, ErrorState } from 
 import { MacCard } from '@/components/ui/MacCard';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { runLogged, consoleRunLines, type RunLog } from '@/hooks/useRunLog';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   clusterId: string;
@@ -239,7 +240,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             <div className="flex gap-2">
               <select id={f('node')} value={selectedNode}
                 onChange={(e) => { setSelectedNode(e.target.value); setIfaceOptions([]); }}
-                className="flex-1 px-2 py-1 text-sm bg-background border border-border rounded-xl">
+                className={cn(fieldClass, 'flex-1 px-2 py-1 text-sm')}>
                 <option value="">
                   {nodeQ.isLoading ? '노드 불러오는 중…'
                     : nodeQ.isError ? '노드 목록을 불러오지 못했습니다'
@@ -272,13 +273,13 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             <div>
               <label htmlFor={f('user')} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
               <input id={f('user')} value={username} onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={f('port')} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
               <input id={f('port')} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
           </div>
         </div>
@@ -303,14 +304,14 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
               placeholder="SSH 비밀번호"
               aria-label="SSH 비밀번호"
               autoComplete="off"
-              className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+              className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
           ) : (
             <textarea value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
               aria-label="SSH 개인키 (PEM)"
               spellCheck={false}
               rows={3}
-              className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+              className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
           )}
         </div>
 
@@ -321,13 +322,13 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             <div className="flex gap-1">
               {ifaceOptions.length > 0 ? (
                 <select id={f('iface')} value={iface} onChange={(e) => setIface(e.target.value)}
-                  className="flex-1 px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl">
+                  className={cn(fieldClass, 'flex-1 px-2 py-1 text-sm font-mono')}>
                   {ifaceOptions.map((x) => <option key={x} value={x}>{x}</option>)}
                 </select>
               ) : (
                 <input id={f('iface')} value={iface} onChange={(e) => setIface(e.target.value)}
                   placeholder="bond0"
-                  className="flex-1 px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+                  className={cn(fieldClass, 'flex-1 px-2 py-1 text-sm font-mono')} />
               )}
               <button type="button" onClick={() => void doIfaceQuery()}
                 disabled={!canOperate || !host || !hasCred || ifaceMut.isPending}
@@ -341,13 +342,13 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             <label htmlFor={f('duration')} className="text-xs text-muted-foreground mb-1 block">캡처 시간(초)</label>
             <input id={f('duration')} type="number" value={duration} min={1} max={120}
               onChange={(e) => setDuration(Number(e.target.value) || 10)}
-              className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+              className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
           </div>
           <div>
             <label htmlFor={f('count')} className="text-xs text-muted-foreground mb-1 block">최대 패킷 수</label>
             <input id={f('count')} type="number" value={count} min={1} max={5000}
               onChange={(e) => setCount(Number(e.target.value) || 200)}
-              className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+              className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
           </div>
           <div className="flex items-end">
             <label className="flex items-center gap-1.5 text-sm text-foreground/80">
@@ -374,7 +375,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
           <input value={bpf} onChange={(e) => { setBpf(e.target.value); setPreset('custom'); }}
             placeholder="예: host 10.0.0.5 and tcp port 443"
             aria-label="BPF 필터"
-            className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-xl" />
+            className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
         </div>
 
         <div className="flex items-center justify-end gap-2">

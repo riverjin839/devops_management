@@ -14,6 +14,7 @@ import { stripHtml, cn, toLocalDateKey } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { STATUS_COLOR } from '@/lib/statusColors';
 import { StatusGlyph } from './StatusGlyph';
+import { fieldClass } from '@/components/ui/input';
 
 // 평일(월~금)만 표시한다.
 const DAY_COUNT = 5;
@@ -366,7 +367,7 @@ export function WeeklyStatusTimeline({ items, isLoading, selectedClusterId }: We
                 <select
                   value={rowsLimit}
                   onChange={(e) => changeRowsLimit(Number(e.target.value))}
-                  className="px-1 py-0.5 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'px-1 py-0.5 text-xs')}
                 >
                   {ROWS_LIMIT_OPTIONS.map((n) => (
                     <option key={n} value={n}>{n}명</option>

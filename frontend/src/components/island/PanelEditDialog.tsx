@@ -4,6 +4,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ClusterIconPicker } from '@/components/common';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
 import type { IslandPanelView } from './IslandTabBar';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface PanelEditDialogProps {
   panel: IslandPanelView;
@@ -71,7 +73,7 @@ export function PanelEditDialog({ panel, fallbackLabel, onClose, onSave }: Panel
                 placeholder={fallbackLabel}
                 aria-label="패널 표시 이름"
                 autoFocus
-                className="flex-1 min-w-0 px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'flex-1 min-w-0 px-3 py-2 text-sm')}
               />
             </div>
             <p className="text-xs text-muted-foreground">

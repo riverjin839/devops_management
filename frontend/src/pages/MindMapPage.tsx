@@ -35,6 +35,8 @@ import {
   ConfirmDialog, EmptyState, ErrorState, LoadingState, Skeleton, TenantScopeSelect, useModalA11y,
 } from '@/components/common';
 import { cssVarColor, useThemeColorKey } from '@/lib/chartTokens';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // ── Constants ───────────────────────────────────────────────────────────────
 // 노드 색은 사용자 데이터(저장값 hex)라 raw hex 화이트리스트 — 라벨만 한국어(§12.12-11).
@@ -489,7 +491,7 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
     });
   };
 
-  const inputClass = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+  const inputClass = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -651,7 +653,7 @@ function TextInputDialog({
               aria-invalid={required && empty ? true : undefined}
               aria-describedby={hint || (required && empty) ? `${fid}-hint` : undefined}
               data-autofocus
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
             {(hint || (required && empty)) && (
               <p id={`${fid}-hint`} className="mt-1 text-xs text-muted-foreground">
@@ -1496,7 +1498,7 @@ function readViewMode(): ViewMode {
   }
 }
 
-const inputCls = 'w-full px-2.5 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40';
+const inputCls = cn(fieldClass, 'w-full px-2.5 py-1.5 text-sm');
 
 export function MindMapPage() {
   const mapsQuery = useMindMaps();

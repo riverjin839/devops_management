@@ -6,7 +6,7 @@ import {
   usePostManualEntry, usePutSchedule, useCheckMatrixActiveRuns,
   useCheckMatrixRunbook, useRunCheckMatrixCell, useCheckMatrixRuns, useCheckMatrixRun,
 } from '@/hooks/useCheckMatrix';
-import { formatApiError, formatRelativeTime, parseUTC } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, parseUTC, cn } from '@/lib/utils';
 import { checkCron, formatWallClock, DEFAULT_CRON_TIMEZONE } from '@/lib/cron';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -14,6 +14,7 @@ import { CheckMatrixRunbookPanel } from './CheckMatrixRunbookPanel';
 import { CheckMatrixRunList, CheckMatrixRunDetailView } from './CheckMatrixRunLog';
 import { CheckMatrixHistoryPanel } from './CheckMatrixHistoryPanel';
 import { CronInput } from './CronInput';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   item: CheckMatrixItem;
@@ -249,7 +250,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   <select
                     value={manualStatus}
                     onChange={(e) => setManualStatus(e.target.value as Status)}
-                    className="w-full text-sm border border-border rounded-xl px-2 py-1.5 bg-background"
+                    className={cn(fieldClass, 'w-full text-sm px-2 py-1.5')}
                   >
                     {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                   </select>
@@ -262,7 +263,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     value={manualValue}
                     onChange={(e) => setManualValue(e.target.value)}
                     aria-invalid={manualValueInvalid || undefined}
-                    className="w-full text-sm border border-border rounded-xl px-2 py-1.5 bg-background"
+                    className={cn(fieldClass, 'w-full text-sm px-2 py-1.5')}
                   />
                 </label>
                 <label className="space-y-1 sm:col-span-1">
@@ -272,7 +273,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     value={manualMessage}
                     onChange={(e) => setManualMessage(e.target.value)}
                     placeholder="예: 콘솔 확인 — 디스크 72%"
-                    className="w-full text-sm border border-border rounded-xl px-2 py-1.5 bg-background"
+                    className={cn(fieldClass, 'w-full text-sm px-2 py-1.5')}
                   />
                 </label>
               </div>

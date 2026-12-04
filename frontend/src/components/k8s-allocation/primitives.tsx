@@ -10,6 +10,8 @@ import { ratio, utilRatio } from './format';
 import { fmtAmount, fmtMetric, useMetricMode } from './metricMode';
 import type { MetricUnit } from './metricMode';
 import type { SortState } from './tableSort';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // SegTabs 는 `components/common/SegTabs` 로 승격됐다 — 기존 import 경로 호환용 re-export.
 export { SegTabs } from '@/components/common/SegTabs';
@@ -58,7 +60,7 @@ export function PageSizeSelect({ value, onChange, options }: {
       <select
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="text-sm px-1.5 py-0.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+        className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
         title="페이지당 표시 개수"
       >
         {options.map((o) => <option key={o} value={o}>{o}</option>)}

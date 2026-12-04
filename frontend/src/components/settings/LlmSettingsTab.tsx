@@ -7,7 +7,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { useToast, ConfirmDialog, LoadingState, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { llmApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useRunLog, streamLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import {
@@ -20,6 +20,7 @@ import type {
   LlmAnalysisScope, LlmAnalysisScopeRule, LlmDiagnoseResult, LlmExtraHeader, LlmHealthEntry, LlmProfile, LlmRoute, LlmSettings,
   LlmTestResult,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // axios 인터셉터가 응답 키를 camelCase 로 변환하므로 purpose 키도 camelCase 로 다룬다
 // (요청 시 자동으로 snake_case 로 역변환되어 백엔드 PURPOSES 와 일치).
@@ -435,7 +436,7 @@ export function LlmSettingsTab() {
                           value={route.primary}
                           onChange={(e) => setRoute(purpose, 'primary', e.target.value)}
                           aria-label={`${PURPOSE_LABELS[purpose] ?? purpose} primary 프로필`}
-                          className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+                          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
                         >
                           {draft.profiles.map((p) => (
                             <option key={p.name} value={p.name}>{p.name}</option>
@@ -459,7 +460,7 @@ export function LlmSettingsTab() {
                           value={route.fallback ?? ''}
                           onChange={(e) => setRoute(purpose, 'fallback', e.target.value)}
                           aria-label={`${PURPOSE_LABELS[purpose] ?? purpose} fallback 프로필`}
-                          className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+                          className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
                         >
                           <option value="">(없음)</option>
                           {draft.profiles.map((p) => (
@@ -500,7 +501,7 @@ export function LlmSettingsTab() {
               value={draft.analyzerBackend}
               onChange={(e) => setDraft({ ...draft, analyzerBackend: e.target.value as LlmSettings['analyzerBackend'] })}
               aria-label="장애 분석 백엔드"
-              className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+              className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
             >
               {Object.entries(ANALYZER_LABELS).map(([v, label]) => (
                 <option key={v} value={v}>{label}</option>
@@ -516,7 +517,7 @@ export function LlmSettingsTab() {
               value={draft.language}
               onChange={(e) => setDraft({ ...draft, language: e.target.value as LlmSettings['language'] })}
               aria-label="응답 언어"
-              className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+              className={cn(fieldClass, 'px-2 py-1.5 text-sm')}
             >
               <option value="ko">한국어</option>
               <option value="en">English</option>
@@ -532,7 +533,7 @@ export function LlmSettingsTab() {
                 value={draft.embeddingModel}
                 onChange={(e) => setDraft({ ...draft, embeddingModel: e.target.value })}
                 aria-label="임베딩 모델"
-                className="bg-secondary border border-border rounded-xl px-3 py-1.5 text-sm w-56"
+                className={cn(fieldClass, 'px-3 py-1.5 text-sm w-56')}
               />
             </div>
             {settingsResp?.data.embeddingModel !== draft.embeddingModel && (
@@ -672,7 +673,7 @@ export function LlmSettingsTab() {
                   value={credName}
                   onChange={(e) => setCredName(e.target.value)}
                   placeholder="internal-llm-key"
-                  className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+                  className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
                 />
               </label>
               <label className="block text-xs text-muted-foreground">
@@ -682,7 +683,7 @@ export function LlmSettingsTab() {
                   onChange={(e) => setCredKey(e.target.value)}
                   type="password"
                   placeholder="sk-…"
-                  className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-mono"
+                  className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono')}
                 />
               </label>
             </div>
@@ -821,7 +822,7 @@ function AnalysisScopePanel() {
             type="number" min={0} max={86400}
             value={draft.debounceSeconds}
             onChange={(e) => setDraft({ ...draft, debounceSeconds: Number(e.target.value) || 0 })}
-            className="w-24 bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+            className={cn(fieldClass, 'w-24 px-2 py-1.5 text-sm')}
           />
         </label>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -830,7 +831,7 @@ function AnalysisScopePanel() {
             type="number" min={1} max={1000}
             value={draft.globalMaxPerHour}
             onChange={(e) => setDraft({ ...draft, globalMaxPerHour: Number(e.target.value) || 1 })}
-            className="w-24 bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+            className={cn(fieldClass, 'w-24 px-2 py-1.5 text-sm')}
           />
         </label>
         <span className="flex-1" />
@@ -885,7 +886,7 @@ function AnalysisScopePanel() {
                       type="number" value={rule.priority}
                       onChange={(e) => setRule(idx, { priority: Number(e.target.value) || 100 })}
                       aria-label="우선순위"
-                      className="w-16 bg-secondary border border-border rounded-xl px-2 py-1 text-sm"
+                      className={cn(fieldClass, 'w-16 px-2 py-1 text-sm')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -911,7 +912,7 @@ function AnalysisScopePanel() {
                       value={rule.clusterId ?? ''}
                       onChange={(e) => setRule(idx, { clusterId: e.target.value || null })}
                       aria-label="클러스터"
-                      className="bg-secondary border border-border rounded-xl px-2 py-1 text-sm max-w-[140px]"
+                      className={cn(fieldClass, 'px-2 py-1 text-sm max-w-[140px]')}
                     >
                       <option value="">(전체)</option>
                       {(clusters ?? []).map((c) => (
@@ -924,7 +925,7 @@ function AnalysisScopePanel() {
                       value={rule.namespacePattern}
                       onChange={(e) => setRule(idx, { namespacePattern: e.target.value })}
                       aria-label="네임스페이스 패턴" placeholder="prod-*"
-                      className="w-24 bg-secondary border border-border rounded-xl px-2 py-1 text-sm font-mono"
+                      className={cn(fieldClass, 'w-24 px-2 py-1 text-sm font-mono')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -932,7 +933,7 @@ function AnalysisScopePanel() {
                       value={rule.alertnamePattern}
                       onChange={(e) => setRule(idx, { alertnamePattern: e.target.value })}
                       aria-label="알람명 패턴" placeholder="KubePod*"
-                      className="w-28 bg-secondary border border-border rounded-xl px-2 py-1 text-sm font-mono"
+                      className={cn(fieldClass, 'w-28 px-2 py-1 text-sm font-mono')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -940,7 +941,7 @@ function AnalysisScopePanel() {
                       value={rule.severityMin}
                       onChange={(e) => setRule(idx, { severityMin: e.target.value as LlmAnalysisScopeRule['severityMin'] })}
                       aria-label="최소 심각도"
-                      className="bg-secondary border border-border rounded-xl px-2 py-1 text-sm"
+                      className={cn(fieldClass, 'px-2 py-1 text-sm')}
                     >
                       <option value="info">info</option>
                       <option value="warning">warning</option>
@@ -952,7 +953,7 @@ function AnalysisScopePanel() {
                       type="number" min={1} value={rule.maxPerHour}
                       onChange={(e) => setRule(idx, { maxPerHour: Number(e.target.value) || 1 })}
                       aria-label="시간당 최대"
-                      className="w-16 bg-secondary border border-border rounded-xl px-2 py-1 text-sm"
+                      className={cn(fieldClass, 'w-16 px-2 py-1 text-sm')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -1051,7 +1052,7 @@ function GatewayOptionsFields({
 }) {
   const headers = form.extraHeaders ?? [];
   const setHeaders = (next: LlmExtraHeader[]) => setForm({ ...form, extraHeaders: next });
-  const inputCls = 'mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-mono';
+  const inputCls = cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono');
   const helpCls = 'mt-0.5 block text-xs text-faint';
   const isOpenAi = form.provider === 'openai_compat';
 
@@ -1149,14 +1150,14 @@ function GatewayOptionsFields({
                 onChange={(e) => setHeaders(headers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
                 placeholder="x-model"
                 aria-label={`추가 헤더 ${i + 1} 이름`}
-                className="w-2/5 bg-secondary border border-border rounded-xl px-3 py-1.5 text-sm font-mono"
+                className={cn(fieldClass, 'w-2/5 px-3 py-1.5 text-sm font-mono')}
               />
               <input
                 value={h.value}
                 onChange={(e) => setHeaders(headers.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))}
                 placeholder="qwen3-32b"
                 aria-label={`추가 헤더 ${i + 1} 값`}
-                className="flex-1 bg-secondary border border-border rounded-xl px-3 py-1.5 text-sm font-mono"
+                className={cn(fieldClass, 'flex-1 px-3 py-1.5 text-sm font-mono')}
               />
               <button
                 type="button"
@@ -1238,7 +1239,7 @@ function ProfileEditModal({
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="internal-llm"
-              className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
             />
           </label>
           <label className="block text-xs text-muted-foreground col-span-1">
@@ -1246,7 +1247,7 @@ function ProfileEditModal({
             <select
               value={form.provider}
               onChange={(e) => setForm({ ...form, provider: e.target.value as LlmProfile['provider'] })}
-              className="mt-1 w-full bg-secondary border border-border rounded-xl px-2 py-2 text-sm"
+              className={cn(fieldClass, 'mt-1 w-full px-2 py-2 text-sm')}
             >
               <option value="openai_compat">OpenAI 호환 — LiteLLM·vLLM (권장)</option>
               <option value="ollama">Ollama (인클러스터 자체 LLM)</option>
@@ -1269,7 +1270,7 @@ function ProfileEditModal({
                   value={form.model}
                   onChange={(e) => setForm({ ...form, model: e.target.value })}
                   placeholder={form.provider === 'ollama' ? 'qwen2.5-coder:7b' : '비우면 라우팅 표에서 용도별로 고름'}
-                  className="flex-1 bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-mono"
+                  className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm font-mono')}
                 />
                 <button
                   type="button"
@@ -1325,7 +1326,7 @@ function ProfileEditModal({
                   });
                 }}
                 aria-label="API 키 참조 방식"
-                className="bg-secondary border border-border rounded-xl px-2 py-2 text-sm"
+                className={cn(fieldClass, 'px-2 py-2 text-sm')}
               >
                 <option value="none">사용 안 함</option>
                 <option value="credential">저장된 자격증명</option>
@@ -1336,7 +1337,7 @@ function ProfileEditModal({
                   value={form.apiKeyRef.slice('credential:'.length)}
                   onChange={(e) => setForm({ ...form, apiKeyRef: `credential:${e.target.value}` })}
                   aria-label="자격증명 선택"
-                  className="flex-1 bg-secondary border border-border rounded-xl px-2 py-2 text-sm"
+                  className={cn(fieldClass, 'flex-1 px-2 py-2 text-sm')}
                 >
                   {credentials.length === 0 && <option value="">— 먼저 API 키를 등록하세요 —</option>}
                   {credentials.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -1348,7 +1349,7 @@ function ProfileEditModal({
                   onChange={(e) => setForm({ ...form, apiKeyRef: `env:${e.target.value}` })}
                   aria-label="환경변수 이름"
                   placeholder="LLM_API_KEY"
-                  className="flex-1 bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-mono"
+                  className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm font-mono')}
                 />
               )}
             </div>
@@ -1360,7 +1361,7 @@ function ProfileEditModal({
               type="number" min={5} max={600}
               value={form.timeoutSeconds}
               onChange={(e) => setForm({ ...form, timeoutSeconds: Number(e.target.value) || 120 })}
-              className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
             />
           </label>
           <label className="block text-xs text-muted-foreground">
@@ -1369,7 +1370,7 @@ function ProfileEditModal({
               type="number" min={1} max={32}
               value={form.maxConcurrency}
               onChange={(e) => setForm({ ...form, maxConcurrency: Number(e.target.value) || 1 })}
-              className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
             />
           </label>
 

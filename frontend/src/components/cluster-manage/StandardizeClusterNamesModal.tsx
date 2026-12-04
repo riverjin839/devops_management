@@ -5,8 +5,9 @@ import { clustersApi } from '@/services/api';
 import { ConfirmDialog, EmptyState, RunLogPanel, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { CLUSTER_NAME_OPS as OPS, parseClusterName } from '@/lib/clusterName';
+import { fieldClass } from '@/components/ui/input';
 
 interface Parts { biz: string; ops: string; attr: string; }
 
@@ -113,7 +114,7 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
     if (targets?.length) await applyAll(targets);
   };
 
-  const inputCls = 'min-w-0 px-2 py-1.5 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:border-primary/50';
+  const inputCls = cn(fieldClass, 'min-w-0 px-2 py-1.5 text-sm');
   const hasRunLog = runLog.running || runLog.lines.length > 0;
   const anyBusy = busyIds.size > 0;
 

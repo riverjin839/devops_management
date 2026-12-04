@@ -7,13 +7,14 @@ import { EmptyState, StatusBadge, useToast, LoadingState } from '@/components/co
 import { ExecutionStepsTimeline } from '@/components/daily-check/ExecutionStepsTimeline';
 import { KubeadmCertsModal, EtcdSystemdModal } from '@/components/versions';
 import { useUpdateSourceConfig } from '@/hooks/useCheckMatrix';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { RunStateBadge } from './CheckMatrixRunBadges';
 import type {
   CheckMatrixRunbook, CheckMatrixRunbookCommand, CheckMatrixRunbookInput,
   CheckMatrixRunDetail, CheckMatrixSourceConfigEntry,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 interface SshCollectModalProps { open: boolean; clusterId: string; onClose: () => void }
 
@@ -232,7 +233,7 @@ function SourceConfigEditor({
                   value={r.value === '' ? '' : r.value.toLowerCase() === 'true' ? 'true' : 'false'}
                   onChange={(e) => setValue(i, e.target.value)}
                   aria-label={spec?.label ?? r.name}
-                  className="text-xs border border-border rounded-xl px-2 py-1 bg-background"
+                  className={cn(fieldClass, 'text-xs px-2 py-1')}
                 >
                   <option value="">(기본값)</option>
                   <option value="true">켜기 (true)</option>
@@ -245,7 +246,7 @@ function SourceConfigEditor({
                   onChange={(e) => setValue(i, e.target.value)}
                   placeholder={spec ? '비우면 기본값' : '비우면 키 제거'}
                   aria-label={spec?.label ?? r.name}
-                  className="w-full min-w-0 text-xs font-mono border border-border rounded-xl px-2 py-1 bg-background"
+                  className={cn(fieldClass, 'w-full min-w-0 text-xs font-mono px-2 py-1')}
                 />
               )}
               {spec?.help && <p className="text-xs text-muted-foreground">{spec.help}</p>}
@@ -264,7 +265,7 @@ function SourceConfigEditor({
             onChange={(e) => setNewKey(e.target.value)}
             placeholder="새 config 키 (예: url)"
             aria-label="새 config 키 이름"
-            className="text-xs font-mono border border-border rounded-xl px-2 py-1 bg-background w-44"
+            className={cn(fieldClass, 'text-xs font-mono px-2 py-1 w-44')}
           />
           <button
             onClick={() => {

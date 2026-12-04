@@ -4,7 +4,8 @@ import { ClusterItem, ClusterItemCardSize, ClusterItemSource } from '@/types';
 import { useCreateClusterItem, useUpdateClusterItem, useClusterItemTypes } from '@/hooks/useClusterItems';
 import { useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface ClusterItemModalProps {
   isOpen: boolean;
@@ -157,7 +158,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 id={typeId}
                 value={itemType}
                 onChange={(e) => handleTypeSelect(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               >
                 {itemTypes.map((t) => (
                   <option key={t.itemType} value={t.itemType}>
@@ -185,7 +186,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="예: K8s 노드 수"
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
             <div>
@@ -195,7 +196,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 type="text"
                 value={icon}
                 onChange={(e) => setIcon(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm text-center')}
               />
             </div>
           </div>
@@ -209,7 +210,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="이 아이템이 무엇을 보여주는지"
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
             />
           </div>
 
@@ -256,7 +257,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                   value={scheduleHour}
                   onChange={(e) => setScheduleHour(Number(e.target.value))}
                   disabled={!autoEnabled}
-                  className="px-2 py-1.5 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-40"
+                  className={cn(fieldClass, 'px-2 py-1.5 text-sm disabled:opacity-40')}
                 >
                   {Array.from({ length: 24 }, (_, h) => (
                     <option key={h} value={h}>{String(h).padStart(2, '0')}</option>
@@ -267,7 +268,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                   value={scheduleMinute}
                   onChange={(e) => setScheduleMinute(Number(e.target.value))}
                   disabled={!autoEnabled}
-                  className="px-2 py-1.5 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-40"
+                  className={cn(fieldClass, 'px-2 py-1.5 text-sm disabled:opacity-40')}
                 >
                   {[0, 10, 15, 20, 30, 40, 45, 50].map((m) => (
                     <option key={m} value={m}>{String(m).padStart(2, '0')}</option>
@@ -306,7 +307,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="예: 대"
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               />
             </div>
           </div>

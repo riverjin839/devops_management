@@ -13,10 +13,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { opsNotesApi } from '@/services/api';
 import type { OpsNote, OpsNoteColor, OpsNoteUpdate } from '@/types';
 import { ConfirmDialog, EmptyState, ErrorState, PageShell, Skeleton, useToast, ViewModeBar } from '@/components/common';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { OpsNoteTable, type OpsNoteSortKey } from '@/components/ops-notes/OpsNoteTable';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 서비스 목록 ───────────────────────────────────────────────────────────────
 type ServiceMeta = {
@@ -474,7 +475,7 @@ export function OpsNotesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="질문, 답변, 작성자 검색…"
-              className="w-full pl-9 pr-8 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full pl-9 pr-8 py-1.5 text-sm')}
             />
             {search && (
               <button

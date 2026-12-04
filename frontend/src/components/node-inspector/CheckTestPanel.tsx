@@ -11,8 +11,10 @@ import { SshAccessFields } from './SshAccessFields';
 import { ValidationStatusIcon } from './ValidationStatusIcon';
 import type { SshAccess } from './sshAccess';
 import { sshReady, sshRequest } from './sshAccess';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 
 function show(v: unknown): string {
   if (v === null || v === undefined || v === '') return '없음';

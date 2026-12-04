@@ -11,7 +11,8 @@ import { DoubleScrollX, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { collectFirstLine, streamCollect } from './collectRunLog';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
@@ -124,19 +125,19 @@ export function EtcdSystemdModal({ open, clusterId, clusterName, onClose }: Prop
             <div>
               <label htmlFor={usernameId} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
               <input id={usernameId} value={username} onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={portId} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
               <input id={portId} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={unitId} className="text-xs text-muted-foreground mb-1 block">systemd 유닛</label>
               <input id={unitId} value={unit} onChange={(e) => setUnit(e.target.value)}
                 placeholder="etcd"
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
           </div>
 
@@ -147,7 +148,7 @@ export function EtcdSystemdModal({ open, clusterId, clusterName, onClose }: Prop
             </label>
             <input id={envFilesId} value={envFilesText} onChange={(e) => setEnvFilesText(e.target.value)}
               placeholder="/etcd/etcd.env, /etc/etcd.env"
-              className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             <p className="mt-1 text-xs text-muted-foreground">
               기본: <code className="font-mono">/etcd/etcd.env</code> (사내 표준) — kubeadm 은 <code className="font-mono">/etc/etcd.env</code>,
               CentOS/RHEL 은 <code className="font-mono">/etc/sysconfig/etcd</code> 경우가 많음.
@@ -164,7 +165,7 @@ export function EtcdSystemdModal({ open, clusterId, clusterName, onClose }: Prop
               <input id={parallelismId} type="number" value={parallelism}
                 onChange={(e) => setParallelism(Number(e.target.value) || 10)}
                 min={1} max={50}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             </div>
           </div>
 
@@ -186,13 +187,13 @@ export function EtcdSystemdModal({ open, clusterId, clusterName, onClose }: Prop
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 placeholder="SSH 비밀번호"
                 aria-label="SSH 비밀번호"
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             ) : (
               <textarea value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                 rows={3}
                 aria-label="SSH 개인키 (PEM)"
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             )}
           </div>
 

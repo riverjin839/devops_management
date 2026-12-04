@@ -21,10 +21,11 @@ import {
   useNsMigKinds, useNsMigMutations, useNsMigNamespaces, useNsMigProfiles, useNsMigRuns,
 } from '@/hooks/useNsMigration';
 import { nsMigrationApi } from '@/services/api';
-import { formatApiError, formatDateTime } from '@/lib/utils';
+import { formatApiError, formatDateTime, cn } from '@/lib/utils';
 import type { NsMigKind, NsMigProfile, NsMigRule, NsMigSpec } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const fieldCls = 'w-full px-2 py-1.5 text-sm rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50';
+const fieldCls = cn(fieldClass, 'w-full px-2 py-1.5 text-sm disabled:opacity-50');
 const btnCls = 'shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-sm rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const GROUP_LABEL: Record<NsMigKind['group'], string> = { base: '기본', workload: '워크로드 (선택)', secret: 'Secret' };
 const NS_RE = /^[a-z0-9]([-a-z0-9]*[a-z0-9])?$/;

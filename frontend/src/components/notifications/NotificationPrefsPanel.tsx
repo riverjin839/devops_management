@@ -6,8 +6,9 @@ import { ErrorState, LoadingState } from '@/components/common/EmptyState';
 import { SwitchToggle } from '@/components/common/SwitchToggle';
 import { useToastSafe } from '@/components/common/Toast';
 import { useNotificationPrefs, useSaveNotificationPrefs } from '@/hooks/useNotifications';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { NotificationEventChannels, NotificationPrefsInput } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const CHANNELS = [
   ['inapp', '앱(알림 종)'],
@@ -144,7 +145,7 @@ export function NotificationPrefsPanel() {
                 type="time"
                 value={draft.digestHour}
                 onChange={(e) => setDraft((d) => d && ({ ...d, digestHour: e.target.value }))}
-                className="h-8 px-2 rounded-xl border border-border bg-background text-sm text-foreground"
+                className={cn(fieldClass, 'h-8 px-2 text-sm')}
               />
             </label>
           )}
@@ -159,14 +160,14 @@ export function NotificationPrefsPanel() {
                 type="time" aria-label="방해 금지 시작"
                 value={draft.quietStart ?? '22:00'}
                 onChange={(e) => setDraft((d) => d && ({ ...d, quietStart: e.target.value }))}
-                className="h-8 px-2 rounded-xl border border-border bg-background text-sm text-foreground"
+                className={cn(fieldClass, 'h-8 px-2 text-sm')}
               />
               ~
               <input
                 type="time" aria-label="방해 금지 끝"
                 value={draft.quietEnd ?? '07:00'}
                 onChange={(e) => setDraft((d) => d && ({ ...d, quietEnd: e.target.value }))}
-                className="h-8 px-2 rounded-xl border border-border bg-background text-sm text-foreground"
+                className={cn(fieldClass, 'h-8 px-2 text-sm')}
               />
             </span>
           )}

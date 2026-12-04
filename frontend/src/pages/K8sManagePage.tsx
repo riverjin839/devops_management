@@ -35,6 +35,8 @@ import type {
   K8sNodeRichRow, ResourceDetailSection, ResourceDetailKVItem,
   K8sPodRichRow, K8sCellColor, K8sRelatedEvent, K8sNamespaceQuotaRow,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // 셀 색상 → Tailwind 클래스 (정상(green)은 무채색 — §12.12 #3, StatusDot 과 동일)
 const CELL_BG: Record<K8sCellColor, string> = {
@@ -596,7 +598,7 @@ export function K8sManagePage() {
                 value={scaleInput}
                 onChange={(e) => setScaleInput(e.target.value)}
                 autoFocus
-                className="w-24 rounded-xl border border-border bg-card px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-24 px-2 py-1 text-sm')}
               />
             </label>
           )}
@@ -721,7 +723,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="이름/요약 검색"
-            className="rounded-xl border border-border bg-card pl-7 pr-2 py-1 text-sm w-48 focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(fieldClass, 'pl-7 pr-2 py-1 text-sm w-48')}
           />
         </div>
         {isNsList && (
@@ -1120,7 +1122,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     spellCheck={false}
-                    className="w-full h-[78vh] font-mono text-sm rounded-xl border border-border bg-background p-3 focus:outline-none focus:ring-1 focus:ring-primary"
+                    className={cn(fieldClass, 'w-full h-[78vh] font-mono text-sm p-3')}
                   />
                 ) : (
                   <LogViewer text={yamlText} maxHeight="max-h-[80vh]" />
@@ -1401,7 +1403,7 @@ export function PodsPanel(p: PodsPanelProps) {
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="이름/노드/소유자 검색"
-            className="rounded-xl border border-border bg-card pl-7 pr-2 py-1 text-sm w-52 focus:outline-none focus:ring-1 focus:ring-primary" />
+            className={cn(fieldClass, 'pl-7 pr-2 py-1 text-sm w-52')} />
         </div>
         <ColumnToggle columns={PODS_TOGGLE_COLS} hidden={hidden} onToggle={toggle} />
         <button onClick={forceRefetch} title="새로고침" aria-label="새로고침" className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground">

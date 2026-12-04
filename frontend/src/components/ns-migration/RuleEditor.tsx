@@ -1,6 +1,8 @@
 // 치환 규칙 편집기 — 개발 → 운영 사이에 달라지는 값(레지스트리·문자열·replicas·라벨)을 화면에서 정한다(UI-First).
 import { Plus, Trash2 } from 'lucide-react';
 import type { NsMigRule, NsMigRuleType } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const RULE_META: Record<NsMigRuleType, { label: string; from: string; to: string; help: string }> = {
   image_registry: { label: '이미지 레지스트리', from: 'dev-registry.local/', to: 'prod-registry.local/',
@@ -11,7 +13,7 @@ const RULE_META: Record<NsMigRuleType, { label: string; from: string; to: string
   label: { label: '라벨 추가', from: 'env', to: 'prod', help: 'metadata.labels 에 키=값 추가' },
 };
 
-const inputCls = 'min-w-0 px-2 py-1 text-sm rounded-xl border border-border bg-background focus:outline-none focus:ring-1 focus:ring-ring';
+const inputCls = cn(fieldClass, 'min-w-0 px-2 py-1 text-sm');
 
 export function RuleEditor({ rules, onChange, kinds, disabled }: {
   rules: NsMigRule[];

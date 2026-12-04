@@ -7,6 +7,8 @@ import { useToast, EmptyState, ErrorState, LoadingState, PageHeader, PageShell }
 import { MacCard } from '@/components/ui/MacCard';
 import { useAuthStore } from '@/stores/authStore';
 import type { WorkItem, Assignee } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // ── 상태 스타일 ──────────────────────────────────────────────────────────────
 
@@ -474,7 +476,7 @@ export function MemberBoardPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름 / 사번 / 이메일 / 역할 검색"
-              className="w-full pl-8 pr-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full pl-8 pr-3 py-2 text-sm')}
             />
           </div>
           <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">

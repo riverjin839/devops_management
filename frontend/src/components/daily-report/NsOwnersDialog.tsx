@@ -11,11 +11,12 @@ import { useNsOwners, useSaveNsOwners } from '@/hooks/useDailyReport';
 import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { dailyReportApi } from '@/services/api';
 import type { NsOwnersSettings } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full text-sm px-2 py-1 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full text-sm px-2 py-1');
 const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const ICON_BTN = 'inline-flex items-center justify-center w-7 h-7 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40';
 const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';

@@ -14,6 +14,8 @@ import { useServiceCategories } from '@/hooks/useServiceCategories';
 import type {
   LakeServiceTypeInput, LakeServiceTypeRow, LakeServiceTypeUpdate, ServiceDomain,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const CATEGORIES = ['catalog', 'runtime', 'analytics', 'other'] as const;
 const COLOR_OPTIONS = [
@@ -338,7 +340,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="my-custom-svc"
               aria-label="service type slug"
               disabled={isEdit}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono disabled:opacity-50')}
             />
             <p className="text-xs text-muted-foreground mt-1">
               영문 소문자/숫자/하이픈 1-32자. 등록 후 변경 불가
@@ -351,7 +353,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="My Custom Service"
               aria-label="label"
               disabled={isBuiltin}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm disabled:opacity-50"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm disabled:opacity-50')}
             />
           </Field>
 
@@ -361,7 +363,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 value={category} onChange={(e) => setCategory(e.target.value)}
                 aria-label="category"
                 disabled={isBuiltin}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm disabled:opacity-50"
+                className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm disabled:opacity-50')}
               >
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -371,7 +373,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 type="number" value={sortOrder}
                 onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
                 aria-label="sort order"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
               />
             </Field>
           </div>
@@ -380,7 +382,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
             <select
               value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               aria-label="상위 카테고리"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
             >
               <option value="">— 미분류 —</option>
               {domainCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -397,7 +399,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="/health"
               aria-label="default path"
               disabled={isBuiltin}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono disabled:opacity-50')}
             />
             <p className="text-xs text-muted-foreground mt-1">
               custom 타입의 GenericHealthzChecker 가 GET probe 할 경로 (예: /health, /healthz, /api/v1/status)
@@ -410,14 +412,14 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 type="text" value={icon} onChange={(e) => setIcon(e.target.value)}
                 placeholder="Database, Workflow, ..."
                 aria-label="icon"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono"
+                className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm font-mono')}
               />
             </Field>
             <Field label="색상 (뱃지)">
               <select
                 value={color || 'slate'} onChange={(e) => setColor(e.target.value)}
                 aria-label="색상"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm')}
               >
                 {COLOR_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -430,7 +432,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="서비스 간략 설명"
               aria-label="description"
               rows={2}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm resize-y"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm resize-y')}
             />
           </Field>
 

@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Search } from 'lucide-react';
 import { ErrorState, LoadingState } from '@/components/common/EmptyState';
 import { useNodeList } from '@/hooks/useNodeLabels';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   clusterId: string;
@@ -164,7 +166,7 @@ export function NodeMultiSelect({ clusterId, selected, onChange, max }: Props) {
                   aria-controls={listId}
                   aria-autocomplete="list"
                   aria-activedescendant={activeIdx >= 0 ? optId(activeIdx) : undefined}
-                  className="w-full rounded-xl border border-border bg-background pl-7 pr-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full pl-7 pr-2 py-1 text-sm')}
                 />
               </div>
             </div>

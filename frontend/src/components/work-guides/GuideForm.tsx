@@ -5,7 +5,8 @@ import { workGuidesApi } from '@/services/api';
 import type { WorkGuide, WorkGuideCreate, WorkGuideUpdate } from '@/types';
 import { ConfluenceUrlInput, TenantScopeSelect } from '@/components/common';
 import { RichTextEditor } from '@/components/editor';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
 /** 리치 에디터는 비워도 `<p></p>` 를 남긴다 — 빈 문단뿐이면 빈 본문으로 본다. */
@@ -96,7 +97,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, onCancel, onSav
     }
   };
 
-  const inputCls = 'w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+  const inputCls = cn(fieldClass, 'w-full px-3 py-2 text-sm');
   const labelCls = 'block text-sm font-medium mb-1';
 
   return (

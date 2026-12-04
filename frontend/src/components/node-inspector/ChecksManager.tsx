@@ -9,13 +9,14 @@ import {
   useDeleteNodeInspectCheck, useNodeInspectChecks, useResetNodeInspectCheck, useSaveNodeInspectCheck,
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { NodeInspectCheck } from '@/types';
 import { CheckEditor } from './CheckEditor';
 import { CheckTestPanel } from './CheckTestPanel';
 import type { CheckForm } from './checkForm';
 import { GROUP_LABEL, changedInput, emptyForm, formFromCheck, formToInput } from './checkForm';
 import type { SshAccess } from './sshAccess';
+import { fieldClass } from '@/components/ui/input';
 
 type Filter = 'all' | 'builtin' | 'custom' | 'override' | 'off';
 const FILTERS: ReadonlyArray<readonly [Filter, string]> = [
@@ -184,7 +185,7 @@ export function ChecksManager({ clusterId, clusterName, isAdmin, canOperate, ope
         )}>
         <div className="space-y-2 border-b border-border px-3 py-2">
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="검사 id·제목 검색"
-            aria-label="검사 검색" className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+            aria-label="검사 검색" className={cn(fieldClass, 'w-full px-3 py-1.5 text-sm')} />
           <SegTabs label="검사 목록 필터" value={filter} onChange={setFilter} options={FILTERS} />
         </div>
         <div className="flex-1 min-h-0 overflow-y-auto py-1">

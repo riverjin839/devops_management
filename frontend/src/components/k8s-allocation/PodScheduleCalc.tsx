@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { AlertTriangle, Cpu } from 'lucide-react';
 import { useAllocNodes } from '@/hooks/useK8sAllocation';
 import { fmtN } from './format';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
   const { data, isError } = useAllocNodes(clusterId);
@@ -47,12 +49,12 @@ export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
       <label className="flex items-center gap-1 text-xs text-muted-foreground">
         CPU
         <input type="number" min="0" step="0.1" value={cpu} onChange={(e) => setCpu(e.target.value)}
-          className="w-16 px-1.5 py-0.5 rounded-xl border border-border bg-card text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary" /> 코어
+          className={cn(fieldClass, 'w-16 px-1.5 py-0.5 tabular-nums')} /> 코어
       </label>
       <label className="flex items-center gap-1 text-xs text-muted-foreground">
         MEM
         <input type="number" min="0" step="0.5" value={mem} onChange={(e) => setMem(e.target.value)}
-          className="w-16 px-1.5 py-0.5 rounded-xl border border-border bg-card text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary" /> Gi
+          className={cn(fieldClass, 'w-16 px-1.5 py-0.5 tabular-nums')} /> Gi
       </label>
       {isError ? (
         <span className="inline-flex items-center gap-1 text-xs text-status-warning">

@@ -11,10 +11,12 @@ import {
 } from '@/hooks/useK8sEfficiency';
 import type { EffCustomTarget, EffNamespacePolicy, EffPolicyDefaults } from '@/types';
 import { SegTabs } from './primitives';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 type Tab = 'defaults' | 'namespace' | 'schedule';
 
-const INPUT = 'w-full text-sm px-2 py-1 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full text-sm px-2 py-1');
 const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 

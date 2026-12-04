@@ -35,6 +35,8 @@ import {
   type MetricEditAction,
 } from '@/components/observability';
 import type { DataSource, ObservabilityFreshness, ObservabilityMetric } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const VIEW_VALUES = ['metrics', 'rules', 'targets', 'alerts'] as const;
 type ViewTab = typeof VIEW_VALUES[number];
@@ -531,7 +533,7 @@ function SearchInput({ value, onChange, label }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={label}
-        className="pl-8 pr-3 py-1.5 w-56 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+        className={cn(fieldClass, 'pl-8 pr-3 py-1.5 w-56 text-sm')}
       />
     </div>
   );

@@ -6,11 +6,12 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog, useToast, useModalA11y, PageHeader, PageShell, EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   useSprints, useCreateSprint, useUpdateSprint, useDeleteSprint, useCarryOverSprint,
 } from '@/hooks/useSprints';
 import type { Sprint, SprintStatus, SprintCreate, SprintUpdate } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 /**
  * 모달 제출 값 — 수정 payload(`SprintUpdate`, 비운 선택 필드는 `null` — D-144)에 생성 필수 필드를 확정한 모양.
@@ -102,7 +103,7 @@ function SprintModal({
               id="sprint-name"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              className="w-full px-3 py-2 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               placeholder="스프린트 이름"
             />
           </div>
@@ -113,7 +114,7 @@ function SprintModal({
               value={form.goal}
               onChange={(e) => setForm((f) => ({ ...f, goal: e.target.value }))}
               rows={2}
-              className="w-full px-3 py-2 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50 resize-none"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')}
               placeholder="이번 반복에서 이루려는 것"
             />
           </div>
@@ -124,7 +125,7 @@ function SprintModal({
                 id="sprint-jira-no"
                 value={form.jiraNo}
                 onChange={(e) => setForm((f) => ({ ...f, jiraNo: e.target.value }))}
-                className="w-full px-3 py-2 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50 font-mono"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
                 placeholder="예) PROJ-123"
               />
             </div>
@@ -134,7 +135,7 @@ function SprintModal({
                 id="sprint-confluence"
                 value={form.confluenceLink}
                 onChange={(e) => setForm((f) => ({ ...f, confluenceLink: e.target.value }))}
-                className="w-full px-3 py-2 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
                 placeholder="https://..."
               />
             </div>
@@ -165,7 +166,7 @@ function SprintModal({
                 type="date"
                 value={form.startDate}
                 onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
-                className="w-full px-3 py-2 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50 font-mono"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
               />
             </div>
             <div>
@@ -247,7 +248,7 @@ function CarryOverModal({
                 id="carryover-target"
                 value={toId}
                 onChange={(e) => setToId(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-secondary border border-border rounded-lg focus:outline-none focus:border-primary/50"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
               >
                 {targets.map((s) => (
                   <option key={s.id} value={s.id}>{s.name} ({fmtDate(s.startDate)} ~ {fmtDate(s.endDate)})</option>

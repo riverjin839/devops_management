@@ -19,6 +19,8 @@ import {
   allocPhaseText, allocAgeText, allocRunLines, MetricModeContext, readMetricModePref, writeMetricModePref,
 } from '@/components/k8s-allocation';
 import type { AllocDetailTarget, MetricMode, ProblemPodKind } from '@/components/k8s-allocation';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // NS 롤링 갱신 중인 클러스터는 자동갱신이 꺼져 있어도 이 간격으로 저장된 스냅샷을 다시 읽는다(비강제).
 const ROLLING_READ_MS = 60_000;
@@ -188,7 +190,7 @@ export function K8sAllocationPage() {
                 <select
                   value={autoMs === false ? 'off' : String(autoMs)}
                   onChange={(e) => setAutoMs(e.target.value === 'off' ? false : Number(e.target.value))}
-                  className="text-sm px-2 py-1 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'text-sm px-2 py-1')}
                   title="자동 다시 집계 간격"
                   aria-label="자동 다시 집계 간격"
                 >
