@@ -34,7 +34,7 @@ export function UnregisteredTypeChips({ clusterJobs, allTypes, onPick }: Unregis
             disabled={!canOperate}
             title={hint ?? t.description}
             aria-label={`${t.label} 잡 등록${hint ? ` — ${hint}` : ''}`}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-dashed border-border bg-card hover:bg-secondary hover:border-primary/40 text-sm text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1 px-3 py-1 rounded border border-dashed border-border bg-card hover:bg-secondary hover:border-primary/40 text-sm text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-3 h-3" />
             {t.label}

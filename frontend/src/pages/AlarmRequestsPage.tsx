@@ -192,9 +192,9 @@ export function AlarmRequestsPage() {
                           <td className="px-3 py-2">
                             <div className="flex flex-wrap gap-1">
                               {r.clusters.slice(0, 2).map((c) => (
-                                <span key={c.id} className="text-xs px-1.5 py-0.5 rounded-full border border-border bg-secondary/60 whitespace-nowrap">{c.name}</span>
+                                <span key={c.id} className="text-xs px-1.5 py-0.5 rounded border border-border bg-secondary/60 whitespace-nowrap">{c.name}</span>
                               ))}
-                              {r.clusters.length > 2 && <span className="text-xs px-1.5 py-0.5 rounded-full border border-border">+{r.clusters.length - 2}</span>}
+                              {r.clusters.length > 2 && <span className="text-xs px-1.5 py-0.5 rounded border border-border">+{r.clusters.length - 2}</span>}
                             </div>
                           </td>
                           <td className="px-3 py-2 text-xs whitespace-nowrap">

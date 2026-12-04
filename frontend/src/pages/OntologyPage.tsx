@@ -995,7 +995,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleType(t)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-foreground border flex-shrink-0 transition-opacity ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-foreground border flex-shrink-0 transition-opacity ${
                   entityClass(t).chipEdge} ${active ? `opacity-100 ${entityClass(t).chipOn}` : 'opacity-35 bg-transparent'
                 }`}
               >
@@ -1016,7 +1016,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
         {/* 그래프/목록 영역 */}
         <div ref={containerRef} className="flex-1 relative overflow-hidden">
           {analyzingId && (
-            <div role="status" className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-card border border-border rounded-full px-4 py-2 text-sm text-muted-foreground shadow-card z-20">
+            <div role="status" className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-card border border-border rounded px-4 py-2 text-sm text-muted-foreground shadow-card z-20">
               <Loader2 className="w-4 h-4 animate-spin" />영향 분석 중…
             </div>
           )}

@@ -41,7 +41,7 @@ export function InfoRequestChips({
               type="button"
               onClick={() => setActive(r)}
               title={r.detail}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border border-primary/40 text-primary hover:bg-primary/10"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs border border-primary/40 text-primary hover:bg-primary/10"
             >
               <Icon className="w-3.5 h-3.5" aria-hidden /> {meta.label}
             </button>

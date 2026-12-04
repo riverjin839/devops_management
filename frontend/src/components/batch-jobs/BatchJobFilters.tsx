@@ -73,14 +73,14 @@ export function BatchJobFilters({ jobs, active, onChange, search, onSearchChange
             type="button"
             onClick={() => onChange(chip.key)}
             aria-pressed={isActive}
-            className={`inline-flex items-center gap-1 px-3 py-1 rounded-full border text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1 px-3 py-1 rounded border text-sm font-medium transition-colors ${
               isActive ? chip.activeCls : chip.baseCls
             }`}
           >
             {chip.Icon && <chip.Icon className="w-3.5 h-3.5" aria-hidden />}
             <span>{chip.label}</span>
             <span
-              className={`px-1.5 rounded-full text-xs ${
+              className={`px-1.5 rounded text-xs ${
                 isActive ? 'bg-background/25' : 'bg-foreground/10 text-foreground/70'
               }`}
             >

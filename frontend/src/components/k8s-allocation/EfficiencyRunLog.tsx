@@ -23,7 +23,7 @@ const STATE_META: Record<EffRunState, { label: string; cls: string }> = {
 export function RunStatePill({ state }: { state: EffRunState }) {
   const m = STATE_META[state] ?? STATE_META.queued;
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border ${m.cls}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs border ${m.cls}`}>
       {(state === 'running' || state === 'queued') && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
       {m.label}
     </span>

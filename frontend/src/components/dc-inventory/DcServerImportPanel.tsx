@@ -289,7 +289,7 @@ export function DcServerImportPanel() {
                         {r.key}{r.sheet === 'racks' && <span className="text-xs text-muted-foreground"> · 새 랙</span>}
                       </td>
                       <td className={`${TD} whitespace-nowrap`}>
-                        <span className={`inline-block px-2 py-0.5 rounded-full border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
+                        <span className={`inline-block px-2 py-0.5 rounded border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
                           {ACTION_LABEL[r.action]}
                         </span>
                       </td>

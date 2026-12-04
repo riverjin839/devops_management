@@ -138,12 +138,12 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
                   <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.defaultPath}</td>
                   <td className="px-3 py-2 text-center">
                     {r.isBuiltin ? (
-                      <span className="inline-flex items-center gap-1 text-xs rounded-full px-2 py-0.5 bg-primary/10 text-primary border border-primary/30">
+                      <span className="inline-flex items-center gap-1 text-xs rounded px-2 py-0.5 bg-primary/10 text-primary border border-primary/30">
                         <Lock className="w-2.5 h-2.5" />
                         builtin
                       </span>
                     ) : (
-                      <span className="text-xs rounded-full px-2 py-0.5 bg-secondary text-muted-foreground border border-border">
+                      <span className="text-xs rounded px-2 py-0.5 bg-secondary text-muted-foreground border border-border">
                         custom
                       </span>
                     )}

@@ -337,14 +337,14 @@ function BackupRestorePanelBody() {
                   </span>
                 )}
                 <span className="ml-auto flex gap-2">
-                  <span className="px-1.5 py-0.5 rounded-full bg-status-healthy/10 text-status-healthy border border-status-healthy/30 text-xs">
+                  <span className="px-1.5 py-0.5 rounded bg-status-healthy/10 text-status-healthy border border-status-healthy/30 text-xs">
                     신규 합계 {preview.diff.tables.reduce((s, t) => s + t.insertCount, 0)}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30 text-xs">
+                  <span className="px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30 text-xs">
                     업데이트 합계 {preview.diff.tables.reduce((s, t) => s + t.updateCount, 0)}
                   </span>
                   {mode === 'replace' && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-status-critical/10 text-status-critical border border-status-critical/30 text-xs">
+                    <span className="px-1.5 py-0.5 rounded bg-status-critical/10 text-status-critical border border-status-critical/30 text-xs">
                       삭제 예정 {preview.diff.tables.reduce((s, t) => s + t.deleteCandidates, 0)}
                     </span>
                   )}

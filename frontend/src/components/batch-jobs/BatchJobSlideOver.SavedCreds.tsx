@@ -230,14 +230,14 @@ export function SavedCreds({ job }: SavedCredsProps) {
 function CredBadge({ label, present }: { label: string; present: boolean }) {
   if (present) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
         <ShieldCheck className="w-3 h-3" />
         {label} 저장됨
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
       <KeyRound className="w-3 h-3" />
       {label} 없음
     </span>

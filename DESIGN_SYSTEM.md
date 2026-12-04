@@ -472,11 +472,18 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 | `rounded-xl` | radius+4px | 12 | 16 |
 | `rounded-2xl` | radius+8px | 16 | 20 |
 
+**모서리 모양 = 기본 각진(D-258, 2026-12-04).** 위 표는 둥근 모서리 설정의 값이다. 모든 단계가 `--corner` 배율을 곱하므로
+기본(`--corner: 0`)에서는 전부 0px(직각)이고, 설정 > 화면 「모서리」에서 둥근 모서리를 고르면(`<html data-corners="rounded">`,
+`stores/cornerStore.ts`, `k8s:corners` 기기 간 동기화) 표의 값으로 돌아간다. 그래서 **코드는 지금처럼 토큰 클래스(`rounded-md`·`rounded-xl`)를
+그대로 쓰고**, 모양은 설정이 정한다 — `rounded-none`·`rounded-[Npx]` 로 직접 각지게/둥글게 만들지 않는다(설정 미리보기 예외).
+`rounded-full` 은 배율 밖이라 점·아바타·스위치·숫자 배지(`h-*` 고정 원형)에만 쓴다 — 글자가 든 칩·필터 버튼은 `rounded`(각진 기본).
+SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상이 아니다.
+
 예전엔 `rounded`·`rounded-xl`·`rounded-2xl` 이 4/12/16px 고정이라 `--radius` 가 큰 테마에서 타일이 버튼보다
 둥글어지는 등 관계가 뒤집혔다. 8px 테마에서는 예전 고정값과 같아 화면 변화가 없다.
 
 - **카드**: `MacCard`(flat 기본, `rounded-md` 토큰) 사용 — 페이지에서 카드 div 를 직접 만들지 않는다.
-- **버튼/입력**: `rounded-xl` (`ui/button.tsx` 기준). sharp corner 금지.
+- **버튼/입력**: `rounded-xl` (`ui/button.tsx` 기준) — 기본 각진 설정에서는 0px, 둥근 설정에서 12px. 글자 칩은 `rounded`(알약형 `rounded-full` 금지, D-258).
 - 직접 `rounded-2xl` 카드는 레거시(다이얼로그 제외) — 신규 코드에서 사용하지 않는다.
 
 ### 12.3 MacCard (`frontend/src/components/ui/MacCard.tsx`)

@@ -67,7 +67,7 @@ export function AlarmRequestDetail({ req, username, perm, busy, onEdit, onCopy, 
         <Field label={`적용 클러스터 (${req.clusters.length})`}>
           <div className="flex flex-wrap gap-1.5">
             {req.clusters.map((c) => (
-              <span key={c.id} className={`text-xs px-2 py-0.5 rounded-full border border-border bg-secondary/60 ${c.hidden ? 'text-muted-foreground italic' : ''}`}>
+              <span key={c.id} className={`text-xs px-2 py-0.5 rounded border border-border bg-secondary/60 ${c.hidden ? 'text-muted-foreground italic' : ''}`}>
                 {c.name}
               </span>
             ))}

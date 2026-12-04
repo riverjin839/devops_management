@@ -198,7 +198,7 @@ function FilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium border transition-colors
+      className={`inline-flex items-center gap-1.5 rounded px-3 py-1 text-sm font-medium border transition-colors
         ${active
           ? 'bg-primary text-primary-foreground border-primary'
           : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-secondary/60'}`}

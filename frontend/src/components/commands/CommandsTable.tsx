@@ -12,7 +12,7 @@ function ImportanceBadge({ value, onClick, title }: { value: CommandImportance; 
   return (
     <span
       onClick={onClick}
-      className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${meta.badge} ${
+      className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${meta.badge} ${
         onClick ? 'cursor-pointer hover:opacity-80' : ''
       }`}
       title={title}

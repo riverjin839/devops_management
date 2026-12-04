@@ -78,7 +78,7 @@ export function CommandsPage() {
         description={
           <>
             자주 쓰는 CLI 한 줄을 의미·주의사항·중요도와 함께 기록합니다. 파괴적 명령은
-            <span className="mx-1 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border bg-status-critical/15 text-status-critical border-status-critical/30">
+            <span className="mx-1 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border bg-status-critical/15 text-status-critical border-status-critical/30">
               <AlertTriangle className="w-3 h-3" /> 치명
             </span>
             으로 분류해 구분합니다.

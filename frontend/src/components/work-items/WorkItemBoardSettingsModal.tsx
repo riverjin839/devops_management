@@ -130,7 +130,7 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
                       type="button"
                       onClick={() => checked && setDraft((prev) => (prev ? { ...prev, defaultView: key } : prev))}
                       disabled={busy || !checked}
-                      className={`text-xs px-2 py-1 rounded-full border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                      className={`text-xs px-2 py-1 rounded border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                         isDefault
                           ? 'bg-primary/10 text-primary border-primary/30'
                           : 'bg-secondary text-muted-foreground border-border hover:text-foreground'
@@ -156,7 +156,7 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
                     type="button"
                     onClick={() => toggleBadge(key)}
                     disabled={busy}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm transition-colors disabled:opacity-50 ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-sm transition-colors disabled:opacity-50 ${
                       checked
                         ? 'bg-primary/10 text-primary border-primary/30'
                         : 'bg-secondary text-muted-foreground border-border hover:text-foreground'

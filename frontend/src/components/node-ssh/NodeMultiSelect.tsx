@@ -183,7 +183,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
                             <span className="truncate text-foreground">{n.name}</span>
                             {!n.ready && <span className="text-xs text-status-critical shrink-0">준비 안 됨</span>}
                             {n.roles.includes('control-plane') && (
-                              <span className="text-xs px-1.5 rounded-full bg-chart-7/15 text-chart-7-text border border-chart-7/30 shrink-0">컨트롤 플레인</span>
+                              <span className="text-xs px-1.5 rounded bg-chart-7/15 text-chart-7-text border border-chart-7/30 shrink-0">컨트롤 플레인</span>
                             )}
                             <span className="ml-auto text-xs font-mono text-muted-foreground shrink-0">
                               {n.internalIp ?? '—'}{slotLabel ? ` · ${slotLabel}` : ''}

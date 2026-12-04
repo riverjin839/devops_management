@@ -44,7 +44,7 @@ function StepChips({ steps, running }: { steps: ProvisionStream['steps']; runnin
         return (
           <span
             key={key}
-            className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${cls}`}
+            className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border ${cls}`}
           >
             {status === 'done' && <Check className="w-3 h-3" aria-hidden="true" />}
             {status === 'running' && running && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}

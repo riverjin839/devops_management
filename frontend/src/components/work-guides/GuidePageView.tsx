@@ -113,11 +113,11 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
             <h1 className="text-xl font-semibold leading-tight mb-3">{guide.title}</h1>
             <div className="flex items-center gap-2 flex-wrap text-sm">
               {guide.category && (
-                <span className="px-2 py-0.5 rounded-full bg-secondary text-foreground border border-border">
+                <span className="px-2 py-0.5 rounded bg-secondary text-foreground border border-border">
                   {guide.category}
                 </span>
               )}
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${sc.cls}`}>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${sc.cls}`}>
                 {sc.icon}{sc.label}
               </span>
               <span className={`font-medium ${pc.cls}`}>
@@ -218,7 +218,7 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
                     <span className="flex-1 text-sm font-medium group-hover:text-primary transition-colors truncate">
                       {child.title}
                     </span>
-                    <span className={`inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full border flex-shrink-0 ${csc.cls}`}>
+                    <span className={`inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${csc.cls}`}>
                       {csc.icon}{csc.label}
                     </span>
                   </button>

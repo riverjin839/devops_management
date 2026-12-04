@@ -269,25 +269,25 @@ export function LlmSettingsTab() {
   const statusPill = (name: string, enabled: boolean) => {
     const h = healthByProfile[name];
     if (!enabled) {
-      return <span className="px-2 py-0.5 text-xs rounded-full bg-muted text-muted-foreground">비활성</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-muted text-muted-foreground">비활성</span>;
     }
     if (!h) {
-      return <span className="px-2 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground">확인 중…</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">확인 중…</span>;
     }
     if (h.status === 'online' && h.detail) {
-      return <span className="px-2 py-0.5 text-xs rounded-full bg-status-warning/15 text-status-warning" title={h.detail}>모델 미준비</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-status-warning/15 text-status-warning" title={h.detail}>모델 미준비</span>;
     }
     if (h.status === 'online' && h.resolvedModel) {
       return (
-        <span className="px-2 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground" title={h.hint}>
+        <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground" title={h.hint}>
           온라인 · {h.resolvedModel} 로 자동 해석
         </span>
       );
     }
     if (h.status === 'online') {
-      return <span className="px-2 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground">온라인 · {h.latencyMs}ms</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">온라인 · {h.latencyMs}ms</span>;
     }
-    return <span className="px-2 py-0.5 text-xs rounded-full bg-status-critical/15 text-status-critical" title={h.detail}>오프라인</span>;
+    return <span className="px-2 py-0.5 text-xs rounded bg-status-critical/15 text-status-critical" title={h.detail}>오프라인</span>;
   };
 
   return (
@@ -1302,7 +1302,7 @@ function ProfileEditModal({
                     key={m}
                     type="button"
                     onClick={() => setForm({ ...form, model: m })}
-                    className={`px-2 py-0.5 text-xs rounded-full border ${form.model === m ? 'border-primary text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
+                    className={`px-2 py-0.5 text-xs rounded border ${form.model === m ? 'border-primary text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
                   >
                     {m}
                   </button>

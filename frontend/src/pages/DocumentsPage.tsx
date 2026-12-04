@@ -270,11 +270,11 @@ export function DocumentsPage() {
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground">{guide.category || '—'}</td>
                     <td className="px-3 py-2.5">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${st.cls}`}>{st.label}</span>
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${st.cls}`}>{st.label}</span>
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground">{guide.author || '—'}</td>
                     <td className="px-3 py-2.5">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${
                         guide.confluencePageId || guide.source === 'confluence'
                           ? 'bg-chart-1/15 text-chart-1-text' : 'bg-secondary text-muted-foreground'
                       }`}>

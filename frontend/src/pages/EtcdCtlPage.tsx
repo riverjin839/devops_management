@@ -64,7 +64,7 @@ function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: 
       title={tab === 'run' ? '실행 결과' : '서비스 로그'}
       titleExtra={
         <span className="flex items-center gap-3 flex-wrap min-w-0">
-          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
             <Icon className="w-3 h-3" />
             {meta.label}
           </span>
@@ -284,7 +284,7 @@ export function EtcdCtlPage() {
           icon={Database}
           title="etcdctl 콘솔"
           titleExtra={effectiveHost ? (
-            <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border font-mono">
+            <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
               → {effectiveHost}
             </span>
           ) : undefined}
@@ -481,7 +481,7 @@ export function EtcdCtlPage() {
                       aria-live="polite"
                       className={`mt-1.5 text-xs flex items-start gap-1.5 ${runVerdict.readOnly ? 'text-muted-foreground' : 'text-status-critical'}`}
                     >
-                      <span className="shrink-0 rounded-full border border-current px-2 font-semibold">
+                      <span className="shrink-0 rounded border border-current px-2 font-semibold">
                         {runVerdict.readOnly ? '조회 명령' : '변경 명령'}
                       </span>
                       <span>{runVerdict.readOnly ? '확인 없이 바로 실행됩니다.' : '실행 전에 확인합니다.'}</span>

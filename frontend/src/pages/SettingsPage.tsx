@@ -23,6 +23,7 @@ import { DefaultAppsManager } from '@/components/settings/DefaultAppsManager';
 import { PageStyleManager } from '@/components/settings/PageStyleManager';
 import { ThemeGallery } from '@/components/settings/ThemeGallery';
 import { DensitySettings } from '@/components/settings/DensitySettings';
+import { CornerSettings } from '@/components/settings/CornerSettings';
 import { TerminalAppearanceSettings } from '@/components/settings/TerminalAppearanceSettings';
 import { AssigneeManager } from '@/components/settings/AssigneeManager';
 import { SignupRequestsPanel } from '@/components/settings/SignupRequestsPanel';
@@ -349,17 +350,17 @@ function ManagementServerModal({
 
 function ServerStatusBadge({ status }: { status: string }) {
   if (status === 'online') return (
-    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
       <Wifi className="w-3 h-3" /> 온라인
     </span>
   );
   if (status === 'offline') return (
-    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full bg-status-critical/10 text-status-critical border border-status-critical/30">
+    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded bg-status-critical/10 text-status-critical border border-status-critical/30">
       <WifiOff className="w-3 h-3" /> 오프라인
     </span>
   );
   return (
-    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full bg-muted/50 text-muted-foreground border border-border">
+    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded bg-muted/50 text-muted-foreground border border-border">
       <HelpCircle className="w-3 h-3" /> 미확인
     </span>
   );
@@ -852,6 +853,7 @@ export function SettingsPage() {
 
           {/* 화면 밀도 — 글자 크기·줄간격 (기본은 한글 가독성 기준, 사용자가 조절) */}
           <DensitySettings />
+          <CornerSettings />
 
           {/* 메뉴 이름 편집 (사이드바에서 이동) */}
           <NavMenuManager />
@@ -972,7 +974,7 @@ export function SettingsPage() {
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium">{cluster.name}</span>
                       <span
-                        className={`text-sm px-2 py-0.5 rounded-full border ${
+                        className={`text-sm px-2 py-0.5 rounded border ${
                           cluster.status === 'healthy'
                             ? 'bg-secondary text-muted-foreground border-border'
                             : cluster.status === 'warning'
@@ -1156,7 +1158,7 @@ export function SettingsPage() {
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       <span className="font-medium">{server.name}</span>
                       <ServerStatusBadge status={server.status} />
-                      <span className="text-sm px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                      <span className="text-sm px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                         {serverTypeLabelMap[server.serverType] ?? server.serverType}
                       </span>
                       {server.region && (

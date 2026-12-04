@@ -744,9 +744,9 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold">실행 설정 (임계값 · 파라미터)</span>
             {sourceConfig.dedicated ? (
-              <span className="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">이 항목 전용</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">이 항목 전용</span>
             ) : sourceConfig.shared ? (
-              <span className="text-xs px-1.5 py-0.5 rounded-full bg-secondary text-muted-foreground">공유 중</span>
+              <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">공유 중</span>
             ) : null}
           </div>
           {sourceConfig.note && <p className="text-xs text-muted-foreground">{sourceConfig.note}</p>}
@@ -1467,7 +1467,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
                             )}
                           </div>
                           {(opt.sourceType === 'batch_job' || opt.sourceType === 'playbook') && (
-                            <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded-full border border-border text-muted-foreground">
+                            <span className="flex-shrink-0 text-xs px-1.5 py-0.5 rounded border border-border text-muted-foreground">
                               {opt.sourceType === 'batch_job' ? '등록된 배치잡' : '등록된 플레이북'}
                             </span>
                           )}

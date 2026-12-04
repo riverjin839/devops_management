@@ -148,7 +148,7 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
                             {meta && <span className="truncate text-xs leading-4 text-muted-foreground">{meta}</span>}
                           </span>
                           {readOnly && (
-                            <span className="text-xs px-1.5 rounded-full border border-border text-muted-foreground whitespace-nowrap">
+                            <span className="text-xs px-1.5 rounded border border-border text-muted-foreground whitespace-nowrap">
                               {t('shell.k8sClusters.readOnly')}
                             </span>
                           )}

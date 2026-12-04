@@ -371,7 +371,7 @@ export function K9sPage() {
               <>
                 {/* 어느 클러스터에 어떤 위험 수준으로 붙는지 — 행동 지점(헤더)에 항상 보인다. 보호 레벨만 경고색. */}
                 <span
-                  className={`text-sm px-2 py-0.5 rounded-full border ${
+                  className={`text-sm px-2 py-0.5 rounded border ${
                     guarded
                       ? 'bg-status-warning/10 text-status-warning border-status-warning/30 font-medium'
                       : 'bg-secondary text-muted-foreground border-border'
@@ -381,7 +381,7 @@ export function K9sPage() {
                   {cluster?.name ?? clusterId} · {levelText}
                 </span>
                 {effectiveHost && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border font-mono">
+                  <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
                     → {username}@{effectiveHost}
                   </span>
                 )}

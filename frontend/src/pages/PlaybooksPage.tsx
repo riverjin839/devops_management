@@ -382,16 +382,16 @@ export function PlaybooksPage() {
             <>
               {statusCounts.total > 0 && (
                 <div className="flex items-center gap-2 ml-2">
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+                  <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
                     정상 {statusCounts.healthy}
                   </span>
                   {statusCounts.warning > 0 && (
-                    <span className="text-sm px-2 py-0.5 rounded-full bg-status-warning/15 text-status-warning border border-status-warning/30">
+                    <span className="text-sm px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
                       변경 {statusCounts.warning}
                     </span>
                   )}
                   {statusCounts.critical > 0 && (
-                    <span className="text-sm px-2 py-0.5 rounded-full bg-status-critical/15 text-status-critical border border-status-critical/30">
+                    <span className="text-sm px-2 py-0.5 rounded bg-status-critical/15 text-status-critical border border-status-critical/30">
                       실패 {statusCounts.critical}
                     </span>
                   )}

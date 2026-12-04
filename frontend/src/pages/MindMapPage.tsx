@@ -1886,7 +1886,7 @@ export function MindMapPage() {
               <span className="text-xs font-medium text-muted-foreground">마인드맵</span>
               <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
               <span className="text-sm font-semibold truncate">{currentMap.title}</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground tabular-nums">
+              <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground tabular-nums">
                 {currentMap.nodes.length} 노드
               </span>
               <div className="flex-1" />

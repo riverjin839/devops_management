@@ -64,7 +64,7 @@ export function WorkItemReadView({ item, onEdit }: WorkItemReadViewProps) {
     <div className="space-y-4">
       {/* 옵션 정보 — 한 줄 압축 (상태·우선순위·분류·모듈/타입 + 담당자·클러스터·기간·공수) */}
       <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-xs">
-        <span className={`flex items-center gap-1 font-medium px-2 py-0.5 rounded-full border ${
+        <span className={`flex items-center gap-1 font-medium px-2 py-0.5 rounded border ${
           isCompleted
             ? 'bg-secondary text-muted-foreground border-border'
             : 'bg-status-warning/10 text-status-warning border-status-warning/30'
@@ -75,17 +75,17 @@ export function WorkItemReadView({ item, onEdit }: WorkItemReadViewProps) {
           <span className={`w-1.5 h-1.5 rounded-full ${pStyle.dot}`} />
           {pStyle.label}
         </span>
-        <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+        <span className="px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
           {item.category}
         </span>
         {moduleCfg && (
-          <span className={`px-2 py-0.5 rounded-full border font-medium ${moduleCfg.cls}`}>{moduleCfg.label}</span>
+          <span className={`px-2 py-0.5 rounded border font-medium ${moduleCfg.cls}`}>{moduleCfg.label}</span>
         )}
         {typeCfg && (
-          <span className={`px-2 py-0.5 rounded-full ${typeCfg.cls}`}>{typeCfg.label}</span>
+          <span className={`px-2 py-0.5 rounded ${typeCfg.cls}`}>{typeCfg.label}</span>
         )}
         {item.allAttendees && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-chart-4/10 text-chart-4-text border border-chart-4/30 font-medium">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-chart-4/10 text-chart-4-text border border-chart-4/30 font-medium">
             <Users className="w-3 h-3" aria-hidden />공통업무
           </span>
         )}

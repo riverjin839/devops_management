@@ -303,7 +303,8 @@ offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_s
   차트·캔버스는 `--chart-*` 우선. 색과 라운딩은 테마마다 값이 달라지므로 고정값이 곧 버그다.
 - **카드는 `MacCard`(flat).** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
-- **라운딩**: 카드 `rounded-md`(토큰) · 버튼/입력 `rounded-xl`. sharp corner 금지.
+- **모서리**: **기본은 각진(square) 패턴**(D-258) — 모든 `rounded-*` 가 `--corner` 배율(기본 0)을 곱하고, 설정 > 화면 「모서리」에서 둥근 모서리를 고를 수 있다.
+  코드는 토큰 클래스만 쓴다: 카드 `rounded-md` · 버튼/입력 `rounded-xl` · 글자 칩 `rounded`(알약형 `rounded-full` 은 점·아바타·스위치 전용). `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다.
   전 단계(`rounded`·`sm`·`md`·`lg`·`xl`·`2xl`)가 `--radius` 기준 theme-aware 다(P3).
 - **per-cluster 페이지는 `ClusterSidebar` `iconOnly` 필수.** 페이지 내 `<select>` 클러스터
   선택기 금지, `seq` 노출 금지, `onReorder` 금지. 보조 사이드바는 메인 사이드바에 flush

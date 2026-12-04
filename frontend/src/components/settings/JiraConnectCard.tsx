@@ -90,7 +90,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
     <div className={`rounded-xl border ${connected ? 'border-border bg-secondary/30' : 'border-status-warning/40 bg-status-warning/5'} p-3 space-y-2`}>
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-sm font-semibold">내 Jira 연결</span>
-        <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${
+        <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${
           connected ? 'bg-secondary text-muted-foreground border-border'
             : 'bg-status-warning/10 text-status-warning border-status-warning/30'
         }`}>

@@ -43,7 +43,7 @@ function StatusBadge({ status }: { status: string }) {
   const meta = STATUS_META[status] ?? { cls: 'bg-secondary text-muted-foreground border-border', label: status };
   const Icon = status === 'ok' ? CheckCircle2 : XCircle;
   return (
-    <span className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border ${meta.cls}`} title={status}>
+    <span className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border ${meta.cls}`} title={status}>
       <Icon className="w-3 h-3" aria-hidden />
       {meta.label}
     </span>

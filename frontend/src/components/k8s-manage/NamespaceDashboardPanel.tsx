@@ -395,7 +395,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
                           <div className="flex gap-1.5 flex-wrap">
                             {rows.map((r) => (
                               <button key={r.key} type="button" onClick={() => setActiveKind(r.key)}
-                                className={`px-2.5 py-1 rounded-full text-xs font-medium border ${r.key === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}>
+                                className={`px-2.5 py-1 rounded text-xs font-medium border ${r.key === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}>
                                 {r.label} <span className="tabular-nums opacity-70">{r.count ?? '?'}</span>
                               </button>
                             ))}

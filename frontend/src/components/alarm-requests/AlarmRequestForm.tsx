@@ -144,7 +144,7 @@ export function AlarmRequestForm({
                 const on = draft.clusterIds.includes(c.id);
                 return (
                   <button key={c.id} type="button" aria-pressed={on} onClick={() => toggleCluster(c.id)}
-                    className={cn('text-xs px-2.5 py-1 rounded-full border transition-colors',
+                    className={cn('text-xs px-2.5 py-1 rounded border transition-colors',
                       on ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card hover:bg-secondary')}>
                     {c.name}
                   </button>

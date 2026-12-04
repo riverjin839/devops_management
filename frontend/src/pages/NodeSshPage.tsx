@@ -403,7 +403,7 @@ export function NodeSshPage() {
             {broadcast && (
               <button type="button" onClick={() => setBroadcast(false)}
                 title="즐겨찾기 명령을 지금 보이는 모든 창에 보냅니다 — 누르면 끕니다"
-                className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-status-warning/40 bg-status-warning/10 text-status-warning">
+                className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border border-status-warning/40 bg-status-warning/10 text-status-warning">
                 <Radio className="w-3 h-3" aria-hidden="true" /> 동시 보내기 켜짐
               </button>
             )}

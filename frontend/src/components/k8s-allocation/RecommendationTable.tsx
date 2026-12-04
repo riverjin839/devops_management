@@ -30,7 +30,7 @@ function Row({ r, selected, onToggle, onDismiss, canOperate, hint }: {
         <div className="truncate font-mono text-xs">{r.container}</div>
         <div className="flex items-center gap-1 flex-wrap">
           {blocked && (
-            <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border bg-secondary text-muted-foreground border-border"
+            <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border bg-secondary text-muted-foreground border-border"
               title={r.hint ?? ''}>
               <Info className="w-3 h-3" aria-hidden="true" /> 오퍼레이터 관리 — CR로 조정
             </span>

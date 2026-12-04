@@ -283,7 +283,7 @@ export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: 
                     <span className="font-mono text-foreground">{n.name}</span>
                     <span className="text-muted-foreground">{n.internalIp ?? ''}</span>
                     {isMaster && (
-                      <span className="ml-auto text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">master</span>
+                      <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">master</span>
                     )}
                   </label>
                 );

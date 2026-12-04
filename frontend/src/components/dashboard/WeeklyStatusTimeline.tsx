@@ -313,7 +313,7 @@ export function WeeklyStatusTimeline({ items, isLoading, selectedClusterId }: We
           <span className="text-muted-foreground text-sm font-mono">{weekStartStr} ~ {weekEndStr}</span>
           {!isThisWeek && (
             <button onClick={goToday}
-              className="ml-1 px-2 py-0.5 text-xs font-medium rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+              className="ml-1 px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
               이번 주
             </button>
           )}

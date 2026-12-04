@@ -193,7 +193,7 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
         </span>
       }
       actions={
-        <span className="text-xs px-2 py-0.5 rounded-full border bg-secondary border-border text-muted-foreground">
+        <span className="text-xs px-2 py-0.5 rounded border bg-secondary border-border text-muted-foreground">
           {analyzerLabel(result.analyzedBy)}
         </span>
       }
@@ -246,7 +246,7 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
           <p className="text-xs font-semibold text-muted-foreground mb-1.5">관련 런북</p>
           <div className="flex flex-wrap gap-1.5">
             {result.relatedRunbooks.map((rb) => (
-              <span key={rb} className="text-xs px-2 py-0.5 rounded-full bg-secondary border border-border text-muted-foreground">
+              <span key={rb} className="text-xs px-2 py-0.5 rounded bg-secondary border border-border text-muted-foreground">
                 {rb}
               </span>
             ))}

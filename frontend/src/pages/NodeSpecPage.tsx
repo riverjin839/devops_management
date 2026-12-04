@@ -44,7 +44,7 @@ const STATUS_LABEL: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   const tone = STATUS_TONE[status] ?? DEFAULT_STATUS_TONE;
   return (
-    <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded-full border ${tone.badge}`}>
+    <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded border ${tone.badge}`}>
       {STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -535,7 +535,7 @@ export function NodeSpecPage() {
             icon={ClipboardCheck}
             title="노드 서버스펙 관리 대장"
             titleExtra={
-              <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+              <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
                 {stats.total} 건
               </span>
             }
@@ -589,7 +589,7 @@ export function NodeSpecPage() {
                   key={k}
                   onClick={() => setStatusFilter(k === 'total' ? '' : k as NodeSpecStatus)}
                   aria-pressed={isActive}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border text-xs transition-colors ${
                     isActive
                       ? 'bg-primary/10 border-primary/50 text-primary'
                       : 'bg-card border-border hover:border-primary/40 text-muted-foreground hover:text-foreground'
@@ -635,13 +635,13 @@ export function NodeSpecPage() {
 
             {/* 전체 서버 기준 CPU·MEM 총합 — 맨 우측 */}
             <div className="ml-auto flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary border border-border tabular-nums"
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary border border-border tabular-nums"
                 title="전체 서버 논리 CPU(스레드) 합계">
                 <Cpu className="w-3 h-3 text-muted-foreground" />
                 <span className="font-semibold text-foreground">{totals.cpu.toLocaleString()}</span>
                 <span className="text-muted-foreground">vCPU</span>
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary border border-border tabular-nums"
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary border border-border tabular-nums"
                 title="전체 서버 메모리 합계">
                 <HardDrive className="w-3 h-3 text-muted-foreground" />
                 <span className="font-semibold text-foreground">{memLabel}</span>

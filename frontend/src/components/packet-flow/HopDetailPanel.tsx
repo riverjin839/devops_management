@@ -55,7 +55,7 @@ export function HopDetailPanel({ hop, index, totalHops, onClose }: Props) {
             </p>
           )}
         </div>
-        <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+        <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
           <Icon className="w-3 h-3" aria-hidden />
           {meta.label}
         </span>

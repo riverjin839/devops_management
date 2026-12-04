@@ -155,14 +155,14 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
         actions={<>
           <button
             onClick={() => setCategory('all')}
-            className={`rounded-full px-3 py-1 text-sm font-medium border ${category === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+            className={`rounded px-3 py-1 text-sm font-medium border ${category === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
             전체 <span className="text-xs font-mono opacity-60">{catalog.length}</span>
           </button>
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`rounded-full px-3 py-1 text-sm font-medium border ${category === cat ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+              className={`rounded px-3 py-1 text-sm font-medium border ${category === cat ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
               {CATEGORY_LABEL[cat] ?? cat}
               <span className="ml-1 text-xs font-mono opacity-60">
                 {catalog.filter((c) => String(c.category) === cat).length}
@@ -175,7 +175,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
               aria-pressed={problemOnly}
               onClick={() => setProblemOnly(!problemOnly)}
               title={problemOnly ? '전체 항목 보기' : '경고·실패 항목만 보기'}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium border ${problemOnly ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+              className={`inline-flex items-center gap-1 rounded px-3 py-1 text-sm font-medium border ${problemOnly ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               문제만 <span className="text-xs font-mono opacity-60">{problemCount}</span>
             </button>
@@ -270,7 +270,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                       {c.execTech ? (
                         <ExecTechBadge execTech={c.execTech} />
                       ) : (
-                        <span className="text-xs rounded-full border border-border px-2 py-0.5 text-muted-foreground">
+                        <span className="text-xs rounded border border-border px-2 py-0.5 text-muted-foreground">
                           {SOURCE_LABEL[c.source] ?? c.source}
                         </span>
                       )}
@@ -359,7 +359,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                 {c.execTech ? (
                   <ExecTechBadge execTech={c.execTech} />
                 ) : (
-                  <span className="text-xs rounded-full border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
+                  <span className="text-xs rounded border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
                     {SOURCE_LABEL[c.source] ?? c.source}
                   </span>
                 )}

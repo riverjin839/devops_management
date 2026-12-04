@@ -640,7 +640,7 @@ function ApplyRow({ item, cell, timezone, runnable, isCoreBundle }: {
           {notice && (
             <span
               title={notice.message}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-status-warning/40 bg-status-warning/10 text-status-warning text-xs whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-status-warning/40 bg-status-warning/10 text-status-warning text-xs whitespace-nowrap"
             >
               <AlertTriangle className="w-3 h-3" aria-hidden="true" />
               {notice.label}

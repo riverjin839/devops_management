@@ -236,13 +236,13 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
 
           {interpretation && (
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="px-2 py-0.5 rounded-full bg-secondary text-foreground/80 border border-border">
+              <span className="px-2 py-0.5 rounded bg-secondary text-foreground/80 border border-border">
                 구분자: {interpretation.delim === '\t' ? 'TAB (엑셀)' : 'CSV ,'}
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-secondary text-foreground/80 border border-border">
+              <span className="px-2 py-0.5 rounded bg-secondary text-foreground/80 border border-border">
                 {interpretation.headerDetected ? '헤더 감지됨' : `헤더 없음 — 테이블 컬럼 순서`}
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-secondary text-foreground/80 border border-border">
+              <span className="px-2 py-0.5 rounded bg-secondary text-foreground/80 border border-border">
                 {interpretation.rows.length} 행
               </span>
               <button onClick={reset} className="ml-auto text-muted-foreground hover:text-foreground">
