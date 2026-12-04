@@ -330,7 +330,35 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 클러스터 — 모니터링 / 리소스 관리
 
+### DevOps Manager (`/manager`)
+
+- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerMatrix,ManagerCharts,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py`.
+- **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
+- **UI 구성**:
+  - 헤더 actions: 「서비스 매트릭스」 토글 · 다시 읽기. 탭: **상태 / 모든 문제(개수) / 구성(개수)**.
+  - 상태 탭 좌측 — 클러스터 목록(`ManagerClusterList`): 걸러 보기(전체·문제·정상) + 이름 검색, **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 알람·구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **열린 알람** · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.
+  - 상태 탭 우측 — 서비스 매트릭스(토글, 클러스터 × K8S 서비스 7개 + 노드 OS · 점검 · 알람, 정상 칸은 비움·문제 칸만 색) + 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
+  - 관리자 — 차트 편집 대화상자(제목·단위·최대값·PromQL, `$cluster`·`$w` 치환, 기본값 되돌리기).
+- **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `OpsCheckService.summarize`, 알람 = firing·미확인 `alert_events`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사).
+- **세 묶음(2026-12-04)**: 클러스터를 펼치면 같은 단계에 **K8S · 앱 서비스 · 노드 OS**. 앱 서비스 묶음 머리의 「+」(operator·클러스터 편집 권한, 아니면 비활성 + 사유)로 `ManagerAppDialog` 등록 — 클러스터 · 네임스페이스(K8S 목록) · 서비스 이름 · 대상 리소스(**라벨 셀렉터**: 입력하는 동안 네임스페이스 리소스의 일치 여부 표시, 워크로드 라벨에서 추천 셀렉터 칩 / **직접 고르기**: 체크) · 정상 기준(모든 레플리카 Ready | 최소 50%) · 담당자 · 설명. 앱 줄 = 상태 · 이름 · 네임스페이스 칩 · 알람 배지(→ `/manager/apps/:appId`), 정상 앱은 「정상 N개」로 접힘. 노드 OS 줄 = 상태 · OS·커널 요약(→ `/manager/os/:clusterId`). 클러스터 행에 앱 서비스 수, 서비스 매트릭스에 「앱 서비스」 열(정상/전체), 「모든 문제」 탭에 앱·노드 OS 문제 포함.
+- **Backend 추가**: 개요가 앱 서비스(`manager_apps.apps_status_bulk` — (클러스터, 네임스페이스)마다 K8S 목록 한 번, 병렬, 12초 예산)와 노드 목록(`os_nodes_bulk` — 기준·다수결 불일치·NotReady·에이전트 무응답)을 캐시에 없는 클러스터만 먼저 읽는다. 차트 정의는 범위 3개(cluster·app·os) — AppSetting `manager.charts` 의 `charts`·`app_charts`·`os_charts`, 차트 편집 대화상자에 범위 탭.
+
+### 앱 서비스 상세 (`/manager/apps/:appId`)
+
+- **파일**: `frontend/src/pages/ManagerAppPage.tsx`(+ 같은 파일의 `ScaleDialog`) · `components/manager/{ManagerAppDialog,ManagerCharts(ChartPanel)}.tsx`, 훅 `useManagerApp`·`useManagerAppCharts`·`useDeleteManagerApp`. Backend `routers/manager.py` `/manager/apps*` + `services/manager_apps.py`, 모델 `models/manager_service.py` `ManagerAppService`.
+- **목적 / UX**: (2026-12-04) DevOps Manager 에 등록한 네임스페이스 단위 주요 앱 하나. 위치 표시(DevOps Manager › 클러스터 › 앱 서비스) · 제목 옆 상태 아이콘 · 네임스페이스 칩 · 담당·등록일. 문제면 사유 띠(Ready 부족·CronJob 최근 실패·열린 알람).
+- **UI 구성**: 왼쪽 — 리소스 표(종류·이름·상태(Ready n/m·스케줄)·재시작(+마지막 종료 사유 OOMKilled 등)·이미지, 머리에 셀렉터·정상 기준) · 열린 알람(네임스페이스 + 리소스 이름 앞부분 일치) · 최근 이벤트(앱 리소스·파드). 오른쪽 — 차트(`ChartPanel` scope `app`, `$ns`·`$pods`). 헤더 actions: **재시작**(danger 확인 → `POST /manager/apps/{id}/restart/stream` SSE — 대상 확인 · rollout restart · Ready 대기 단계, `RunLogPanel` + `useLogPref('manager-app-run')`, 관리자는 `kubectl rollout restart …` 동등 명령 줄) · **스케일**(워크로드·레플리카 대화상자, 0 은 경고 → `/scale/stream`) · 로그(→ 허브 파드 로그 `?namespace=`) · 편집(`ManagerAppDialog`) · 등록 해제(danger 확인 — 클러스터 리소스는 그대로). 실행·편집은 operator + 클러스터 편집 권한(`useCanOperate`).
+- **Backend**: `GET /manager/apps/{id}`(K8S 를 조회 때 읽어 판정 — 저장 상태 없음, kubeconfig 없거나 K8S 실패면 `unknown` + 사유) · `GET /manager/apps/{id}/charts?range=` · `POST|PUT|DELETE /manager/apps[/{id}]`(감사 `manager.app.*`) · 재시작·스케일 SSE(감사 `manager.app.restart|scale`).
+
+### 노드 OS 서비스 (`/manager/os/:clusterId`)
+
+- **파일**: `frontend/src/pages/ManagerOsPage.tsx`(+ 같은 파일의 `OsSettingsDialog`), 훅 `useManagerOs`·`useManagerOsCharts`·`useSaveManagerOs`. Backend `GET|PUT /manager/clusters/{cid}/os` · `/os/charts` + `services/manager_apps.py` `os_detail`, 모델 `ManagerOsService`(클러스터당 1행).
+- **목적 / UX**: (2026-12-04) 클러스터 노드 OS 를 하나의 서비스로. 제목 옆 상태 · 기준 요약 칩(OS · 커널 · containerd, ⓘ 에 기준 출처 = 설정 | 노드 다수결) · 노드 수 · 담당. 문제면 사유 띠(NotReady · 버전 불일치 N대 · 파라미터 위반 · 에이전트 무응답).
+- **UI 구성**: 노드 표(상태 · 노드·역할 · OS · 커널 · containerd — 기준과 다르면 경고색, 전체 값은 hover · 파라미터 위반(노드 파라미터 에이전트) · 최근 노드 인스펙터 판정 · 에이전트 마지막 보고) · 서비스 구성(OS 커널 파라미터·NIC → 서비스 구성) · 최근 OS 파라미터 변경(`os_param_changes`) · 오른쪽 차트(scope `os`). actions: 노드 인스펙터·OS 파라미터(기존 화면으로 — 실행·실시간 로그는 그 화면) · **서비스 등록/설정**(기준 OS·커널·런타임(앞부분 일치, 비우면 다수결)·담당자·설명, 감사 `manager.os.update`).
+
 ### K8s 클러스터 허브 (`/k8s`, `/k8s/:clusterId/:view?`)
+
+> **탭 개편(2026-12-04)**: 리소스 탭을 풀어 **노드 · 상세 관리 · 자원 · 점검▾ · 구성▾ · 콘솔▾** 한 줄 내비게이션으로 바꿨다(`HubTabs`). 하위 화면이 있는 탭은 **마우스를 올리면 바로** 하위 메뉴가 열려 한 번에 고르고(터치는 첫 탭이 메뉴를 연다, ↓·Esc 키보드), 상위 탭을 누르면 그 카테고리에서 마지막으로 연 화면(sessionStorage)으로 간다. 선택된 탭은 밑줄이고 하위 화면이 있으면 탭 이름이 그 화면 이름이다. 관측·로그·진단 탭은 뺐다 — 뷰는 그대로 두고(`isTabCategory`) 다른 화면 링크(K8s 상세 관리의 파드 로그 열기 등)로 열면 탭 끝에 임시 탭으로 보인다. **탭 배지**(`useHubBadges`, CM 「All Health Issues [4]」 형) — 점검 항목 = 점검 요약 위험·경고, 노드 인스펙터 = 최근 실행 실패·(경고+수집 실패), OS 파라미터 감시 = 기준값 위반·영구 설정 불일치, 서비스 구성 = 서비스별 수준. 상위 탭은 합계, 0 이면 배지 없음, 색은 더 나쁜 쪽. **제목·설명 제거** — 허브 안 `PageHeader` 는 제목을 화면 읽기용(sr-only)으로만 남기고 부제·`titleExtra` 를 그리지 않으며 `actions`·`manual` 을 탭 행 오른쪽(`toolbarSlot`)으로 포털한다. 허브 헤더의 「K8s 클러스터 · 뷰」 부제도 지웠다. **클러스터 문제 배지** — 클러스터 이름 옆 `⚠ N`(`HubClusterProblems`, 노드 개요 `k8sError`), 올리거나 누르면 문제·바로 가는 버튼(kubeconfig 미등록 → 「등록」 `/cluster-manage`). 노드 화면 가운데 띠는 허브 안에서 그리지 않는다. 노드 표 행 끝 `⋯` 메뉴(`NodeRowMenu`) — 노드 인스펙터·SSH·노드 라벨·유지보수 시작·cordon · drain(K8s 상세 관리). 아래 본문의 1행/2행 세그먼트·「리소스 ▸」 서술은 이력이다.
 
 > **개요 탭 제거(2026-12-02)**: 1행 카테고리에서 「개요」(뷰 `overview` = 클러스터 상세 `ClusterDetailPage`)를 지웠다. 기본 뷰(`DEFAULT_HUB_VIEW`)는 **리소스 ▸ 노드**(`nodes`)다. 옛 `/k8s/:id/overview` 는 `RETIRED_HUB_VIEWS` 로 노드 뷰로, `/clusters(/:id)` 는 `RedirectToHub view="nodes"` 로 간다. 홈 매트릭스 클러스터명·커맨드 팔레트는 `/k8s/<id>`(기본 뷰)로 직행. 클러스터 전체 점검은 홈 상태 매트릭스의 클러스터 「전체」 실행을 쓴다. 아래 본문의 「개요」 서술은 이력이다.
 
@@ -918,14 +946,14 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > 목업: [노드 메뉴 목업](https://claude.ai/artifact/MgrSMH4HwSxafWLS8mSnQ2) (A안 표 + B안 랙 지도 — 둘 다 보기 전환으로 구현).
 > 설계 근거: `.claude/skills/km-patterns/modules/04-maintenance-mode.md`(구현), `02`·`06`·`07`(다음 단계).
 
-- **파일**: `frontend/src/pages/NodesPage.tsx` (+ `components/node-hub/{NodeTable,NodeRackMap,NodeDetailPanel,MaintenanceDialog,MaintenanceListCard}.tsx`, `nodeHubShared.ts`, `hooks/useNodeHub.ts`)
+- **파일**: `frontend/src/pages/NodesPage.tsx` (+ `components/node-hub/{NodeTable,NodeRowMenu,NodeRackMap,NodeDetailPanel,MaintenanceDialog,MaintenanceListCard}.tsx`, `nodeHubShared.ts`, `hooks/useNodeHub.ts`)
 - **목적 / UX**: 300+ 노드를 한 화면에서 상태별로 거르고(표), 장애가 한 랙·홀에 몰렸는지 보고(랙 지도), 노드를 고르면 판정 근거·알람·에이전트·위치·유지보수를 오른쪽에서 본다.
   노드 작업 전에 **유지보수**를 걸면 그 동안 알림이 멈춘다(상태 판정은 계속). 실행 버튼이 없는 조회·설정 화면 — cordon·drain·SSH·라벨은 기존 화면으로 연결한다.
 - **UI 구성**:
   - `ClusterSidebar` `iconOnly`(허브 안에서는 허브 레일) + `PageHeader`(노드 · 「다시 읽기」= K8S 목록 캐시 건너뛰기) + 요약 한 줄(노드 수 · 비정상 · 경고 · 알 수 없음 · 유지보수 중 · cordon · 에이전트 무응답 · K8S 목록 나이 — KPI 타일 없음).
-  - K8S 조회 실패 시 경고 한 줄 — DB 가 아는 노드(에이전트 · DC 장비)만 「알 수 없음」으로 보인다.
+  - K8S 조회 실패 시 경고 한 줄 — DB 가 아는 노드(에이전트 · DC 장비)만 「알 수 없음」으로 보인다. 허브 안에서는 이 띠 대신 허브 헤더 클러스터 문제 배지(`⚠ N`)가 같은 내용을 보여 준다(2026-12-04).
   - 필터: 검색(노드명·IP·역할, `*`·`?`·`[]` 가 있으면 glob) · 역할 `SegTabs`(전체/컨트롤 플레인/워커/GPU, 건수) · 칩(비정상·경고 / 유지보수 중 / cordon / 에이전트 무응답·없음) · 보기 `SegTabs`(표 / 랙 지도 (위치 연결 수/전체)).
-  - **표**: 노드(IP) · 역할 · 상태(정상은 중립 배지, 유지보수·cordon 표시) · 판정 근거 · 알람(critical/warning) · 에이전트 보고(무응답·늦음은 경고색) · kubelet · 위치. 노드 이름 → 상세 패널.
+  - **표**: 노드(IP) · 역할 · 상태(정상은 중립 배지, 유지보수·cordon 표시) · 판정 근거 · 알람(critical/warning) · 에이전트 보고(무응답·늦음은 경고색) · kubelet · 위치 · `⋯`(`NodeRowMenu` — 노드 인스펙터 · SSH · 노드 라벨 · 유지보수 시작 · cordon · drain, 메뉴는 표 스크롤에 잘리지 않게 화면 고정 위치). 노드 이름 → 상세 패널.
   - **랙 지도**: DC 사이트·홀 → 랙(이름 순) → U(위가 높은 U). 칸 색 = 상태(정상은 중립), 파란 테두리 = 유지보수, 점선 = 알 수 없음, 점 = cordon. 랙 이름은 가장 나쁜 상태 색. 위치 미연결 노드는 아래에 따로 + DC 인벤토리 링크.
   - **상세 패널**(`MacCard` 「선택한 노드」): 상태 배지 · 판정 근거 · 역할 · IP · kubelet · CPU/메모리(사용/용량) · 조건 · 테인트 수 · 위치 · 에이전트(+OS 파라미터 위반·불일치 수) · 열린 알람(→ `/alerts?cluster=&q=노드`) · 진행 중 유지보수(종료) · 「유지보수 시작…」(이 노드로 채움) · SSH / 라벨 / cordon·drain(K8s 상세 관리) 링크.
   - **유지보수** 카드: 진행 중 · 예정 · 최근 7일 종료 표(상태 · 대상 · 사유 · 기간 · 효과 · 등록/종료자 · 종료 버튼) + 「유지보수 시작…」.

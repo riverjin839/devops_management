@@ -27,19 +27,27 @@ import { K9sPage } from '@/pages/K9sPage';
 import { NodeSshPage } from '@/pages/NodeSshPage';
 import { NodesPage } from '@/pages/NodesPage';
 
-/** 허브 카테고리 탭(1행). 순서가 곧 탭 순서다. */
-export type HubCategory = 'resources' | 'allocation' | 'observe' | 'logs' | 'checks' | 'diagnose' | 'config' | 'console';
+/**
+ * 허브 상단 탭. 순서가 곧 탭 순서다. 뷰가 하나뿐인 탭(노드·상세 관리·자원)은 누르면 바로 그 화면,
+ * 둘 이상인 탭(점검·구성·콘솔)은 마우스를 올리면 하위 메뉴가 열린다(`HubTabs`).
+ * `observe`·`logs`·`diagnose` 는 탭에서 뺀 숨은 뷰의 묶음이다 — `HUB_CATEGORIES` 에 없어 탭·`[ ]` 이동에 나오지 않고,
+ * 다른 화면의 링크(파드 로그 열기·Cilium 데이터패스 등)로만 열린다(2026-12-04).
+ */
+export type HubCategory = 'nodes' | 'manage' | 'allocation' | 'checks' | 'config' | 'console' | 'observe' | 'logs' | 'diagnose';
 
 export const HUB_CATEGORIES: ReadonlyArray<{ id: HubCategory; label: string }> = [
-  { id: 'resources', label: '리소스' },
+  { id: 'nodes', label: '노드' },
+  { id: 'manage', label: '상세 관리' },
   { id: 'allocation', label: '자원' },
-  { id: 'observe', label: '관측' },
-  { id: 'logs', label: '로그' },
   { id: 'checks', label: '점검' },
-  { id: 'diagnose', label: '진단' },
   { id: 'config', label: '구성' },
   { id: 'console', label: '콘솔' },
 ];
+
+/** 탭에 나오는 카테고리인지 — 아니면 숨은 뷰(링크로만 연다). */
+export function isTabCategory(c: HubCategory): boolean {
+  return HUB_CATEGORIES.some((x) => x.id === c);
+}
 
 export interface HubView {
   /** URL 세그먼트 `/k8s/:clusterId/<id>`. */
@@ -70,13 +78,14 @@ export interface HubView {
  * (D-243, 2026-11-23) k9s·노드 SSH 도 허브 뷰로 넣었다 — 터미널은 화면 위에 뜨는 창(`SshTerminalWindow`)이라 탭 안에서도 동작한다.
  * 예전 "터미널" 실행 카드 뷰(`terminals`)는 `k9s` 로 대체됐다. 노드 라벨의 전체 클러스터 모드도 허브 뷰의 `?scope=all` 로 옮겼다.
  * 3단계(2026-10-23)로 진단(파드 병목·Cilium BPF 추적·패킷 흐름)을 더했다. 2026-11-23 개요에 있던 점검 카탈로그를
- * 점검 ▸ 점검 항목(`checks`, 옛 `/ops-checks`)으로 옮겼다(D-242). 2026-12-02 개요 탭(클러스터 상세) 자체를 지웠다 — 옛 `overview` URL 은 노드 뷰로. 새 뷰를 넣을 땐 이 목록에 항목을 더하고
+ * 점검 ▸ 점검 항목(`checks`, 옛 `/ops-checks`)으로 옮겼다(D-242). 2026-12-02 개요 탭(클러스터 상세) 자체를 지웠다 — 옛 `overview` URL 은 노드 뷰로.
+ * 2026-12-04 리소스 탭을 풀어 노드·상세 관리를 상위 탭으로 올리고, 관측·로그·진단 탭을 뺐다(뷰는 링크로만 — `isTabCategory`). 새 뷰를 넣을 땐 이 목록에 항목을 더하고
  * App.tsx 의 옛 라우트를 `RedirectToHub` 로, `navConfig.ts` `HUB_ABSORBED_PATHS` 에 옛 경로를 더한다(메뉴에서 숨김).
  */
 export const HUB_VIEWS: readonly HubView[] = [
   // 노드 — K8S 상태·알람·에이전트·DC 위치·유지보수를 노드 단위로 모은 화면(2026-12-02, KM 패턴 유지보수 모드).
-  { id: 'nodes', category: 'resources', label: '노드', icon: Server, navKey: '/nodes', component: NodesPage },
-  { id: 'manage', category: 'resources', label: 'K8s 상세 관리', icon: Boxes, navKey: '/k8s-manage', component: K8sManagePage },
+  { id: 'nodes', category: 'nodes', label: '노드', icon: Server, navKey: '/nodes', component: NodesPage },
+  { id: 'manage', category: 'manage', label: 'K8s 상세 관리', icon: Boxes, navKey: '/k8s-manage', component: K8sManagePage },
   { id: 'allocation', category: 'allocation', label: 'K8s 자원 관리', icon: Gauge, navKey: '/k8s-allocation', component: K8sAllocationPage },
   { id: 'trends', category: 'observe', label: '클러스터 추이', icon: TrendingUp, navKey: '/cluster-trends', component: ClusterTrendsPage },
   { id: 'metrics', category: 'observe', label: '관측 지표', icon: Activity, navKey: '/observability', component: ObservabilityPage },
@@ -101,7 +110,7 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'node-ssh', category: 'console', label: 'SSH', icon: TerminalSquare, navKey: '/node-ssh', component: NodeSshPage, keepAcrossClusters: true },
 ];
 
-/** 기본 뷰 — 개요 탭(클러스터 상세)을 지운 뒤(2026-12-02) 리소스 ▸ 노드가 첫 화면이다. */
+/** 기본 뷰 — 개요 탭(클러스터 상세)을 지운 뒤(2026-12-02) 노드가 첫 화면이다. */
 export const DEFAULT_HUB_VIEW = 'nodes';
 
 /** 뷰의 접근 제어 판정 — 대표 경로 또는 추가 경로 중 하나라도 허용이면 보인다. */

@@ -53,6 +53,9 @@ import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
 import { KnowledgeHubPage } from '@/pages/KnowledgeHubPage';
 import { K8sHubPage } from '@/pages/K8sHubPage';
+import { ManagerPage } from '@/pages/ManagerPage';
+import { ManagerAppPage } from '@/pages/ManagerAppPage';
+import { ManagerOsPage } from '@/pages/ManagerOsPage';
 import { HomePage } from '@/pages/HomePage';
 import { BatchJobsPage } from '@/pages/BatchJobsPage';
 import { IslandPage } from '@/pages/IslandPage';
@@ -181,6 +184,10 @@ function AppShell() {
                   해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/cilium-trace·/packet-flow·/ops-checks.
                   D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
+              {/* DevOps Manager — 여러 클러스터 집계 홈(홈 `/` 과 별개). */}
+              <Route path="/manager" element={<ManagerPage />} />
+              <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
+              <Route path="/manager/os/:clusterId" element={<ManagerOsPage />} />
               <Route path="/k8s" element={<K8sHubPage />} />
               <Route path="/k8s/:clusterId/:view?" element={<K8sHubPage />} />
               <Route path="/playbooks" element={<PlaybooksPage />} />

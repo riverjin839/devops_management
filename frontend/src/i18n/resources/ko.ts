@@ -16,6 +16,7 @@ export const ko = {
       home: '홈',
       island: '나의 아일랜드',
       k8sHub: 'K8s 클러스터',
+      devopsManager: 'DevOps Manager',
       k8sManage: 'K8s 상세 관리',
       k8sAllocation: 'K8s 자원 관리',
       k9s: 'k9s 콘솔',
@@ -160,6 +161,7 @@ export const ko = {
       'picasso-portrait': '피카소 소녀의 초상',
       'picasso-violin': '피카소 바이올린',
       'gris-guitar': '후안 그리스 기타',
+      manager: 'Manager 클래식',
       system: '시스템',
     },
     /** stores/themeStore.ts 의 ACCENTS 와 같은 id. */

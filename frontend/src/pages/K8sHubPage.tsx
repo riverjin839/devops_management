@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Lock, ServerOff, ShipWheel } from 'lucide-react';
 import { PageHeader, PageShell, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
-import { HubTabs, HubClusterSwitcher, HUB_VIEWS, DEFAULT_HUB_VIEW, RETIRED_HUB_VIEWS, findHubView, hubViewAllowed } from '@/components/k8s-hub';
+import { HubTabs, HubClusterSwitcher, HubClusterProblems, useHubBadges, HUB_VIEWS, DEFAULT_HUB_VIEW, RETIRED_HUB_VIEWS, findHubView, hubViewAllowed } from '@/components/k8s-hub';
 import { useClusters } from '@/hooks/useCluster';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
@@ -35,6 +35,8 @@ export function K8sHubPage() {
   const { byId: checkSummary } = useClusterCheckSummaries();
 
   const viewId = viewParam ?? DEFAULT_HUB_VIEW;
+  // 탭·하위 메뉴 배지(실패·경고 개수) — 이미 있는 조회만(점검 요약·인스펙터 최근 실행·OS 파라미터·서비스 구성 상태).
+  const badges = useHubBadges(clusterId);
   const allowedViews = useMemo(() => HUB_VIEWS.filter((v) => hubViewAllowed(v, featureAllowed)), [featureAllowed]);
   const view = findHubView(viewId);
   const cluster = clusters.find((c) => c.id === clusterId);
@@ -51,7 +53,7 @@ export function K8sHubPage() {
     navigate(`/k8s/${id}/${viewId}${location.search}`);
   }, [clusterId, viewId, location.search, navigate]);
 
-  // 2행 탭 옆 자리 — 화면이 포털로 컨트롤을 꽂는다(SSH 대상 노드 선택).
+  // 탭 행 오른쪽 자리 — 화면이 포털로 동작 버튼·컨트롤을 꽂는다(PageHeader actions·SSH 대상 노드 선택).
   const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
   const embed = useMemo<K8sHubEmbed>(() => ({ clusterId, selectCluster, toolbarSlot }), [clusterId, selectCluster, toolbarSlot]);
 
@@ -82,13 +84,13 @@ export function K8sHubPage() {
             titleExtra={
               <span className="inline-flex items-center gap-2">
                 {cluster && <ClusterCheckIcon clusterId={cluster.id} summary={checkSummary.get(cluster.id)} size="md" />}
+                {cluster && <HubClusterProblems clusterId={cluster.id} />}
                 {clusters.length > 0 && <HubClusterSwitcher />}
               </span>
             }
-            description={cluster ? `${getLabel('/k8s')} · ${activeView.label}` : undefined}
           />
 
-          {showTabs && <HubTabs clusterId={clusterId} views={allowedViews} active={activeView} slotRef={setToolbarSlot} />}
+          {showTabs && <HubTabs clusterId={clusterId} views={allowedViews} active={activeView} slotRef={setToolbarSlot} badges={badges} />}
 
           {!clusterId ? (
             isError ? <ErrorState error={error} onRetry={() => { void refetch(); }} />

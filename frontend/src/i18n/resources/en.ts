@@ -11,6 +11,7 @@ export const en: TranslationResource = {
       home: 'Home',
       island: 'My Island',
       k8sHub: 'K8s Cluster Hub',
+      devopsManager: 'DevOps Manager',
       k8sManage: 'K8s Management',
       k8sAllocation: 'K8s Resources',
       k9s: 'k9s Console',
@@ -152,6 +153,7 @@ export const en: TranslationResource = {
       'picasso-portrait': 'Picasso Portrait of a Girl',
       'picasso-violin': 'Picasso Violin',
       'gris-guitar': 'Juan Gris Guitar',
+      manager: 'Manager Classic',
       system: 'System',
     },
     accent: {

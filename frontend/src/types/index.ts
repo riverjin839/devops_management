@@ -8297,3 +8297,193 @@ export interface NodeInspectRunRequest {
   /** SSH 묶음 수집 접속 정보 — 저장되지 않는다. 없으면 SSH 검사는 해당 없음. */
   ssh?: { username: string; port: number; password?: string | null; privateKey?: string | null; useSudo: boolean } | null;
 }
+
+// ── DevOps Manager 홈 (`/manager`) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 ──────────────
+export type ManagerLevel = 'ok' | 'warning' | 'critical' | 'unknown';
+export interface ManagerServiceRow {
+  key: string;
+  label: string;
+  level: ManagerLevel;
+  reasons: string[];
+  driftNodes: number;
+  alerts: number;
+  offlineNodes: number;
+}
+export interface ManagerCluster {
+  id: string;
+  name: string;
+  operationLevel: string | null;
+  k8sVersion: string | null;
+  ciliumVersion: string | null;
+  nodeCount: number | null;
+  hasKubeconfig: boolean;
+  prometheusEnabled: boolean;
+  level: ManagerLevel;
+  problems: string[];
+  k8s: { level: ManagerLevel; services: ManagerServiceRow[] };
+  os: {
+    level: ManagerLevel;
+    reasons: string[];
+    services: ManagerServiceRow[];
+    inspector: { runId: string; seq: number; fail: number; warn: number; level: ManagerLevel; finishedAt: string | null } | null;
+    /** 노드 다수(또는 기준) OS·커널 — 예: "Rocky Linux 9.4 · 커널 5.14.0-427" */
+    osLabel: string | null;
+    /** 노드 OS 서비스 설정(기준·담당자)이 저장돼 있는가 */
+    registered: boolean;
+  };
+  apps: { level: ManagerLevel; items: ManagerAppRow[] };
+  checks: {
+    level: ManagerLevel;
+    status: string;
+    critical: number;
+    warning: number;
+    total: number;
+    problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
+  };
+  alarms: { critical: number; warning: number };
+  configIssues: number;
+}
+/** 앱 서비스 판정(개요) — 네임스페이스 단위 주요 앱. */
+export interface ManagerAppRow {
+  id: string;
+  name: string;
+  namespace: string;
+  owner: string | null;
+  healthPolicy: ManagerHealthPolicy;
+  level: ManagerLevel;
+  reasons: string[];
+  alerts: { critical: number; warning: number };
+  workloads: number;
+  ready: number;
+  total: number;
+  replicas?: [number, number];
+}
+export type ManagerHealthPolicy = 'all' | 'half';
+export type ManagerResourceKind = 'deployments' | 'statefulsets' | 'daemonsets' | 'cronjobs' | 'services' | 'ingresses' | 'configmaps';
+export interface ManagerResourceRef { kind: ManagerResourceKind; name: string }
+/** 앱 서비스 등록 정보 */
+export interface ManagerApp {
+  id: string;
+  clusterId: string;
+  namespace: string;
+  name: string;
+  selectorMode: 'label' | 'pick';
+  labelSelector: string | null;
+  resources: ManagerResourceRef[];
+  healthPolicy: ManagerHealthPolicy;
+  owner: string | null;
+  description: string | null;
+  createdBy: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+export interface ManagerAppInput {
+  clusterId: string;
+  namespace: string;
+  name: string;
+  selectorMode: 'label' | 'pick';
+  labelSelector: string | null;
+  resources: ManagerResourceRef[];
+  healthPolicy: ManagerHealthPolicy;
+  owner: string | null;
+  description: string | null;
+}
+export interface ManagerAppCandidates {
+  namespace: string;
+  resources: { kind: ManagerResourceKind; kindLabel: string; name: string; status: string; labels: string[]; matched: boolean }[];
+  selectorError: string | null;
+  suggestions: string[];
+}
+export interface ManagerAppResource {
+  kind: ManagerResourceKind;
+  kindLabel: string;
+  name: string;
+  images: string[];
+  level: ManagerLevel;
+  reason: string | null;
+  restarts: number | null;
+  lastReason?: string;
+  status: string;
+  desired?: number | null;
+  ready?: number | null;
+  restartable?: boolean;
+  scalable?: boolean;
+}
+export interface ManagerAppDetail {
+  app: ManagerApp;
+  cluster: { id: string; name: string };
+  status: ManagerAppRow;
+  resources: ManagerAppResource[];
+  events: { type: string; reason: string | null; message: string; object: string; kind: string; count: number; ts: string | null }[];
+  alerts: { id: string; alertname: string; severity: string; resource: string | null; summary: string | null; startsAt: string | null }[];
+}
+export interface ManagerOsSettings {
+  baselineOs: string | null;
+  baselineKernel: string | null;
+  baselineRuntime: string | null;
+  owner: string | null;
+  description: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  registered: boolean;
+}
+export interface ManagerOsNode {
+  name: string;
+  ready: boolean;
+  roles: string[];
+  unschedulable: boolean;
+  osImage: string | null;
+  kernel: string | null;
+  runtime: string | null;
+  kubelet: string | null;
+  level: ManagerLevel;
+  reasons: string[];
+  agent: { state: 'online' | 'offline' | 'unknown'; lastSeenAt: string | null; violations: number; version: string | null; error: string | null } | null;
+  inspector: { fail: number; warn: number } | null;
+}
+export interface ManagerOsDetail {
+  cluster: { id: string; name: string; nodeCount: number | null };
+  settings: ManagerOsSettings;
+  baseline: { osImage: string | null; kernel: string | null; runtime: string | null; source: Record<'osImage' | 'kernel' | 'runtime', string> };
+  level: ManagerLevel;
+  reasons: string[];
+  error: string | null;
+  nodes: ManagerOsNode[];
+  services: ManagerServiceRow[];
+  inspector: { runId: string; seq: number; summary: Record<string, number>; finishedAt: string | null } | null;
+  changes: { node: string; param: string; old: string | null; new: string | null; type: string; at: string | null }[];
+}
+export type ManagerChartScope = 'cluster' | 'app' | 'os';
+export interface ManagerChartSettings {
+  charts: ManagerChartDef[];
+  defaults: ManagerChartDef[];
+  appCharts: ManagerChartDef[];
+  appDefaults: ManagerChartDef[];
+  osCharts: ManagerChartDef[];
+  osDefaults: ManagerChartDef[];
+}
+export interface ManagerOverview {
+  clusters: ManagerCluster[];
+  generatedAt: string;
+}
+export interface ManagerChartDef {
+  key: string;
+  title: string;
+  unit: string;
+  max: number | null;
+  promql: string;
+}
+export interface ManagerChart {
+  key: string;
+  title: string;
+  unit: string;
+  max: number | null;
+  series: { clusterId: string; name: string; points: [number, number][]; last: number | null }[];
+  errors: { clusterId: string; name: string; error: string }[];
+}
+export interface ManagerCharts {
+  range: string;
+  step: string;
+  charts: ManagerChart[];
+  offline: { clusterId: string; name: string; reason: string }[];
+}
