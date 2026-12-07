@@ -102,6 +102,8 @@ from app.routers import (
     node_hub_router,
     manager_router,
     node_inspector_router,
+    llm_ops_router,
+    llm_wiki_router,
     node_param_ingest_router,
     cilium_datapath_router,
     cilium_datapath_ingest_router,
@@ -1550,6 +1552,23 @@ def _run_migrations():
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
+    # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
+    if "llm_ops_runs" in inspector.get_table_names():
+        _safe_create_index("ix_llm_ops_runs_kind_cluster", "llm_ops_runs", "(kind, cluster_id, started_at DESC)")
+    if "llm_ops_findings" in inspector.get_table_names():
+        _safe_create_index("ix_llm_ops_findings_cluster_state", "llm_ops_findings", "(cluster_id, state, last_seen DESC)")
+    if "llm_wiki_chunks" in inspector.get_table_names():
+        _safe_exec(
+            "CREATE INDEX IF NOT EXISTS ix_llm_wiki_chunks_embedding_hnsw "
+            "ON llm_wiki_chunks USING hnsw (embedding vector_cosine_ops)",
+            label="llm_wiki_chunks embedding hnsw index",
+        )
+    if "llm_wiki_pages" in inspector.get_table_names():
+        _safe_exec(
+            "CREATE INDEX IF NOT EXISTS ix_llm_wiki_pages_embedding_hnsw "
+            "ON llm_wiki_pages USING hnsw (embedding vector_cosine_ops)",
+            label="llm_wiki_pages embedding hnsw index",
+        )
     # service_config_versions: 서비스 구성 설정 버전 — 테이블은 create_all, 화면 조회 인덱스 보강.
     if "service_config_versions" in inspector.get_table_names():
         _safe_create_index("ix_service_config_versions_lookup", "service_config_versions",
@@ -2995,6 +3014,10 @@ app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scop
 # DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
 app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
+app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).
+app.include_router(llm_wiki_router, prefix="/api/v1", dependencies=_auth)
 # Cilium 데이터패스(eBPF) — Rust 노드 에이전트 보고·작업 수신·로그(Bearer CILIUM_BPF_AGENT_TOKEN 자체 검증, fail-closed)를
 # 먼저 include 하고, 화면 API(맵 사용률·프로그램·지금 수집 SSE·설정·매니페스트)는 JWT.
 app.include_router(cilium_datapath_ingest_router, prefix="/api/v1")

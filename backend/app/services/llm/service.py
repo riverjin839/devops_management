@@ -38,6 +38,9 @@ PURPOSES: tuple[str, ...] = (
     "review_summary",
     "arch_doc",
     "trends",
+    "ops_findings",
+    "ops_daily_report",
+    "wiki_compile",
     "embedding",
 )
 

@@ -28,6 +28,7 @@ import { CommandsPage } from '@/pages/CommandsPage';
 import { ScriptsPage } from '@/pages/ScriptsPage';
 import { CommandFormPage } from '@/pages/CommandFormPage';
 import { OpsNotesPage } from '@/pages/OpsNotesPage';
+import { LlmWikiPage } from '@/pages/LlmWikiPage';
 import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
 import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
 import { MindMapPage } from '@/pages/MindMapPage';
@@ -259,6 +260,7 @@ function AppShell() {
               <Route path="/commands/:id/edit" element={<CommandFormPage />} />
               <Route path="/scripts" element={<ScriptsPage />} />
               <Route path="/ops-notes" element={<OpsNotesPage />} />
+              <Route path="/llm-wiki" element={<LlmWikiPage />} />
               <Route path="/ops-notes/new" element={<OpsNoteFormPage />} />
               <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
               <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />

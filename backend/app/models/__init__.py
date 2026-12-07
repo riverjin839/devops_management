@@ -69,6 +69,10 @@ from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
+from app.models.llm_ops import (
+    LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
+    LlmWikiSource,
+)
 from app.models.service_config import (
     ServiceConfigApplyRun,
     ServiceConfigChange,
@@ -122,6 +126,8 @@ from app.models.check_matrix import (
 )
 
 __all__ = [
+    "LlmOpsFinding", "LlmOpsReport", "LlmOpsRun", "LlmWikiChunk", "LlmWikiDocument", "LlmWikiPage",
+    "LlmWikiProposal", "LlmWikiSource",
     "SignupRequest",
     "Cluster",
     "ResourceCountSnapshot",

@@ -342,6 +342,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `OpsCheckService.summarize`, 알람 = firing·미확인 `alert_events`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사).
 - **세 묶음(2026-12-04)**: 클러스터를 펼치면 같은 단계에 **K8S · 앱 서비스 · 노드 OS**. 앱 서비스 묶음 머리의 「+」(operator·클러스터 편집 권한, 아니면 비활성 + 사유)로 `ManagerAppDialog` 등록 — 클러스터 · 네임스페이스(K8S 목록) · 서비스 이름 · 대상 리소스(**라벨 셀렉터**: 입력하는 동안 네임스페이스 리소스의 일치 여부 표시, 워크로드 라벨에서 추천 셀렉터 칩 / **직접 고르기**: 체크) · 정상 기준(모든 레플리카 Ready | 최소 50%) · 담당자 · 설명. 앱 줄 = 상태 · 이름 · 네임스페이스 칩 · 알람 배지(→ `/manager/apps/:appId`), 정상 앱은 「정상 N개」로 접힘. 노드 OS 줄 = 상태 · OS·커널 요약(→ `/manager/os/:clusterId`). 클러스터 행에 앱 서비스 수, 서비스 매트릭스에 「앱 서비스」 열(정상/전체), 「모든 문제」 탭에 앱·노드 OS 문제 포함.
 - **Backend 추가**: 개요가 앱 서비스(`manager_apps.apps_status_bulk` — (클러스터, 네임스페이스)마다 K8S 목록 한 번, 병렬, 12초 예산)와 노드 목록(`os_nodes_bulk` — 기준·다수결 불일치·NotReady·에이전트 무응답)을 캐시에 없는 클러스터만 먼저 읽는다. 차트 정의는 범위 3개(cluster·app·os) — AppSetting `manager.charts` 의 `charts`·`app_charts`·`os_charts`, 차트 편집 대화상자에 범위 탭.
+- **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/k8s/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE → `RunLogPanel` + `useLogPref('llm-ops-report')`, 중지는 로그 따라가기만 멈춤). 상태 탭 클러스터 행에 `AiBadge`(열린 AI 이슈). Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
 
 ### 앱 서비스 상세 (`/manager/apps/:appId`)
 
@@ -357,6 +358,8 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **UI 구성**: 노드 표(상태 · 노드·역할 · OS · 커널 · containerd — 기준과 다르면 경고색, 전체 값은 hover · 파라미터 위반(노드 파라미터 에이전트) · 최근 노드 인스펙터 판정 · 에이전트 마지막 보고) · 서비스 구성(OS 커널 파라미터·NIC → 서비스 구성) · 최근 OS 파라미터 변경(`os_param_changes`) · 오른쪽 차트(scope `os`). actions: 노드 인스펙터·OS 파라미터(기존 화면으로 — 실행·실시간 로그는 그 화면) · **서비스 등록/설정**(기준 OS·커널·런타임(앞부분 일치, 비우면 다수결)·담당자·설명, 감사 `manager.os.update`).
 
 ### K8s 클러스터 허브 (`/k8s`, `/k8s/:clusterId/:view?`)
+
+> **AI 진단 뷰(2026-12-07, K8S LLM OPS)**: 점검▾ 하위에 **AI 진단**(`/k8s/:clusterId/ai-diagnose`, `pages/AiDiagnosePage.tsx`, navKey `/daily-check/review`)이 생겼고 옛 「결과 리뷰」(`review`)는 메뉴에서 빠진 링크 전용 뷰가 됐다. 콘솔 패턴(§12.6.1): 왼쪽 분석 범위(입력 소스 점검 매트릭스·심층 점검·알람·노드 인스펙터 · 기간 · 최소 심각도 · 위키 근거 사용 · 마지막 분석) + 하단 「지금 분석」/중지(operator·클러스터 편집 권한, 아니면 비활성 + 사유) / 오른쪽 실행 로그(`RunLogPanel fill`, `useLogPref('llm-ops-analyze')` — 단계 수집·근거 검색·LLM·저장, LLM 호출 줄) + 이슈(`FindingCard` — 심각도·원인·조치 가이드 「확인/변경」 단계(변경은 서버가 명령을 재분류, 실행 버튼 없음 — 복사·콘솔 이동만)·근거·인용(LLM 위키 링크)·상태 열림/확인함/해결됨/무시·피드백). 탭 배지 = 열린 AI 이슈 수. Backend `POST /llm-ops/analyze/{cid}/stream` · `GET|PATCH /llm-ops/findings`, `services/llm_ops/{collector,analyzer}.py`. LLM 이 없거나 응답이 깨지면 규칙 기반 이슈(런북 확인 명령)로 남는다.
 
 > **탭 개편(2026-12-04)**: 리소스 탭을 풀어 **노드 · 상세 관리 · 자원 · 점검▾ · 구성▾ · 콘솔▾** 한 줄 내비게이션으로 바꿨다(`HubTabs`). 하위 화면이 있는 탭은 **마우스를 올리면 바로** 하위 메뉴가 열려 한 번에 고르고(터치는 첫 탭이 메뉴를 연다, ↓·Esc 키보드), 상위 탭을 누르면 그 카테고리에서 마지막으로 연 화면(sessionStorage)으로 간다. 선택된 탭은 밑줄이고 하위 화면이 있으면 탭 이름이 그 화면 이름이다. 관측·로그·진단 탭은 뺐다 — 뷰는 그대로 두고(`isTabCategory`) 다른 화면 링크(K8s 상세 관리의 파드 로그 열기 등)로 열면 탭 끝에 임시 탭으로 보인다. **탭 배지**(`useHubBadges`, CM 「All Health Issues [4]」 형) — 점검 항목 = 점검 요약 위험·경고, 노드 인스펙터 = 최근 실행 실패·(경고+수집 실패), OS 파라미터 감시 = 기준값 위반·영구 설정 불일치, 서비스 구성 = 서비스별 수준. 상위 탭은 합계, 0 이면 배지 없음, 색은 더 나쁜 쪽. **제목·설명 제거** — 허브 안 `PageHeader` 는 제목을 화면 읽기용(sr-only)으로만 남기고 부제·`titleExtra` 를 그리지 않으며 `actions`·`manual` 을 탭 행 오른쪽(`toolbarSlot`)으로 포털한다. 허브 헤더의 「K8s 클러스터 · 뷰」 부제도 지웠다. **클러스터 문제 배지** — 클러스터 이름 옆 `⚠ N`(`HubClusterProblems`, 노드 개요 `k8sError`), 올리거나 누르면 문제·바로 가는 버튼(kubeconfig 미등록 → 「등록」 `/cluster-manage`). 노드 화면 가운데 띠는 허브 안에서 그리지 않는다. 노드 표 행 끝 `⋯` 메뉴(`NodeRowMenu`) — 노드 인스펙터·SSH·노드 라벨·유지보수 시작·cordon · drain(K8s 상세 관리). 아래 본문의 1행/2행 세그먼트·「리소스 ▸」 서술은 이력이다.
 
@@ -2078,6 +2081,14 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **URL 상태(D-029)**: `?tab=` · `q` · `service` · `kind` · `open` · `period` · `sprint` · `sort`/`dir` (탭 안 하위 화면은 로컬 상태). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
+
+### LLM 위키 (`/llm-wiki`)
+
+- **파일**: `frontend/src/pages/LlmWikiPage.tsx`, 훅 `hooks/useLlmOps.ts`(`useLlmWiki*`), API `llmWikiApi`(`services/api.ts`), 공용 `components/llm-ops/Markdown.tsx`. Backend `routers/llm_wiki.py` + `services/llm_wiki/{sources,chunker,sync,compiler}.py`, 모델 `models/llm_ops.py`(`LlmWikiSource`·`LlmWikiDocument`·`LlmWikiChunk`·`LlmWikiPage`·`LlmWikiProposal`).
+- **목적 / UX**: (2026-12-07, K8S LLM OPS) 사내 DevOps MD 문서를 RAG 근거로 쓰는 지식층. 원문 MD 를 헤딩 경로 단위 청크로 잘라 임베딩하고(AI 진단·챗봇·장애 분석이 인용), LLM 이 여러 문서를 합친 주제 요약 「위키 페이지」를 관리자 승인으로 유지한다. 사이드바 「지식·문서」 그룹.
+- **UI 구성**(탭 `?tab=`): **위키 페이지**(목록 + 본문 Markdown · 근거 원문 · 이력, 페이지 만들기·「초안 만들기」 SSE(`/pages/{id}/draft/stream` — 결과는 변경 제안)·삭제, `?page=`) · **원문 문서**(소스·경로 필터 + 줄 번호 원문 + 청크 목록, `?doc=&line=` 딥링크 — RAG 인용이 여기로 온다) · **소스**(Git(HTTPS, 토큰은 `credential:<이름>`/`env:<변수>` 참조만)·서버 경로·업로드, include/exclude glob, 주기 cron, 「동기화」 SSE·「업로드」(.zip 전체 교체 / .md 하나 추가) SSE — 인라인 폼, 모달 없음) · **변경 제안**(현재/제안 본문 나란히, 관리자는 고쳐서 승인·거절) · **검색**(의미 검색, 임베딩 없으면 키워드). 쓰기 버튼은 admin, 아니면 비활성 + 사유. 동기화·초안은 `RunLogPanel`(`useLogPref('llm-wiki-run')`) — 관리자는 git clone 명령 줄(토큰 마스킹)까지 본다.
+- **Backend**: `GET|POST|PUT|DELETE /llm-wiki/sources` · `POST /sources/{id}/sync/stream` · `POST /sources/{id}/upload/stream` · `GET /documents[/{id}]` · `GET /chunks?ids=` · `GET /search?q=` · `GET|POST|DELETE /pages` · `POST /pages/{id}/draft/stream` · `GET /proposals` · `POST /proposals/{id}/decide` · `GET /runs[/{id}]`. 동기화는 sha 로 바뀐 파일만 다시 자르고, 임베딩 모델이 없으면 청크만 저장(`partial`)하고 다음 동기화에서 다시 임베딩. 주기 동기화는 Celery beat `llm-wiki-sync-dispatcher`.
+- **요청사항 (수정 요청)**:
 
 ### DevOps Q&A / 업무 메모 (`/ops-notes`)
 

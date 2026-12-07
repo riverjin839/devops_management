@@ -73,6 +73,7 @@ export const ko = {
       commands: '주요 명령어',
       scripts: '스크립트 라이브러리',
       opsNotes: '운영 노트보드',
+      llmWiki: 'LLM 위키',
       wbs: 'WBS 작업흐름',
       mindmap: '마인드맵',
       workflow: '워크플로',

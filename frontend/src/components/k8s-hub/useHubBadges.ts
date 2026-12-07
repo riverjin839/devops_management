@@ -3,6 +3,7 @@ import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
 import { useLatestNodeInspectRun } from '@/hooks/useNodeInspector';
 import { useNodeParamNodes } from '@/hooks/useNodeParamWatch';
 import { useServiceConfigStatusAll } from '@/hooks/useServiceConfig';
+import { useLlmOpsFindings } from '@/hooks/useLlmOps';
 
 /** 탭·하위 메뉴 배지 한 칸 — 실패(빨강)·경고(노랑) 개수. 둘 다 0 이면 배지를 그리지 않는다. */
 export interface HubBadge {
@@ -23,6 +24,7 @@ export function useHubBadges(clusterId: string): HubBadges {
   const inspector = useLatestNodeInspectRun(clusterId);
   const params = useNodeParamNodes(clusterId);
   const services = useServiceConfigStatusAll(clusterId);
+  const aiFindings = useLlmOpsFindings(clusterId, 'active');
 
   return useMemo(() => {
     const out: Record<string, HubBadge> = {};
@@ -44,8 +46,12 @@ export function useHubBadges(clusterId: string): HubBadges {
       const levels = Object.values(svc).map((x) => x.level);
       out.services = { fail: levels.filter((l) => l === 'critical').length, warn: levels.filter((l) => l === 'warning').length };
     }
+    const ai = aiFindings.data;
+    if (ai && ai.length) {
+      out['ai-diagnose'] = { fail: ai.filter((f) => f.severity === 'critical').length, warn: ai.filter((f) => f.severity !== 'critical').length };
+    }
     return out;
-  }, [checkSummary, clusterId, inspector.data, params.data, services.data]);
+  }, [checkSummary, clusterId, inspector.data, params.data, services.data, aiFindings.data]);
 }
 
 /** 여러 화면 배지의 합 — 상위 탭 배지. */
