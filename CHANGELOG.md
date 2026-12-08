@@ -10,6 +10,14 @@
 
 1.124.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **K8S LLM OPS — AI 진단·조치 가이드** — 클러스터 허브 ▸ 점검 ▸ **AI 진단**에서 등록된 LLM(설정 ▸ AI·LLM 의 용도 `ops_findings`)이 최근 점검 매트릭스·심층 점검·알람·노드 인스펙터 결과를 원인 단위 이슈로 묶고 원인과 확인/변경 단계 조치 가이드를 추천한다. 사내 문서(LLM 위키)·업무 가이드·운영 노트를 근거로 인용한다. 분석 전용이라 실행 버튼이 없고(명령 복사·콘솔 이동만), 변경 여부는 LLM 라벨이 아니라 서버가 명령을 다시 분류한다. 실행 로그가 실시간으로 흐르고 LLM 이 없거나 응답이 깨지면 규칙 기반 이슈로 남는다. 점검 매트릭스 결과가 경고·심각이면 디바운스를 두고 자동 분석한다. 이슈는 열림·확인함·해결됨·무시와 피드백을 남기고 같은 원인은 재발 횟수로 쌓인다. Backend: `routers/llm_ops.py` · `services/llm_ops/` · `models/llm_ops.py`. Frontend: `pages/AiDiagnosePage.tsx` · `components/llm-ops/`.
+- **운영 점검 리포트** — DevOps Manager ▸ **AI 운영** 탭에서 하루 운영 점검 리포트(전체 + 클러스터별)를 본다. 숫자·표는 코드가 집계하고 LLM(`ops_daily_report`)은 요약·권장 조치만 쓰며, LLM 장애 시 집계만 있는 리포트를 만든다. cron(기본 07:30 Asia/Seoul)으로 자동 생성·관리자 앱 알림, 「지금 생성」은 실시간 로그와 함께, MD 로 내보낸다. 클러스터 행에 AI 이슈 배지. Backend: `services/llm_ops/report.py` · beat `llm-ops-report-dispatcher`.
+- **LLM 위키(`/llm-wiki`)** — 사내 DevOps MD 문서를 Git(HTTPS)·서버 경로·업로드(.zip/.md)로 등록해 헤딩 단위로 자르고 임베딩해 AI 진단·챗봇·장애 분석의 RAG 근거로 쓴다. 바뀐 파일만 다시 동기화하고(실시간 로그, 관리자는 git 명령 줄까지), LLM(`wiki_compile`)이 주제별 위키 페이지 초안을 만들면 관리자가 승인해야 반영된다. 해결된 AI 이슈는 관련 위키 페이지에 「운영 사례」 변경 제안으로 환류된다. Backend: `routers/llm_wiki.py` · `services/llm_wiki/` · `rag_service` 검색원 `wiki_page`·`wiki_chunk` · beat `llm-wiki-sync-dispatcher` · 이미지에 git 추가. Frontend: `pages/LlmWikiPage.tsx` · Settings ▸ AI·LLM ▸ LLM OPS 섹션.
+
+### Changed
+- **허브 점검▾ 「결과 리뷰」 → 「AI 진단」** — 점검 하위 메뉴의 하루 점검 AI 리뷰 자리를 AI 진단이 대신한다. 옛 결과 리뷰 뷰는 링크로 계속 열린다.
+
 ## [1.124.1] - 2026-12-04
 
 ### Added

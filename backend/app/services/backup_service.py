@@ -91,6 +91,9 @@ LOG_TABLES: frozenset[str] = frozenset({
     "cilium_datapath_runs",
     # 노드 인스펙터 실행 이력 — 수집 사실·판정·로그(로그성, 365일). 검사 정의(node_inspect_checks)는 설정이라 포함.
     "node_inspect_runs",
+    # K8S LLM OPS 실행 로그(로그성, 90일)·위키 청크(문서에서 다시 만드는 파생 데이터, 임베딩 대용량).
+    "llm_ops_runs",
+    "llm_wiki_chunks",
     # 서비스 구성 적용 실행 이력 — 노드별 결과·로그(로그성, 365일).
     "service_config_apply_runs",
     # 서비스 구성 노드 설정 값 변경 이력(로그성, 400일).

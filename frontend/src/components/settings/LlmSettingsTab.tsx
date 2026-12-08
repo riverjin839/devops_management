@@ -4,6 +4,7 @@ import {
   AlertTriangle, Activity, Radar, Stethoscope, X,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
+import { LlmOpsSettingsSection } from './LlmOpsSettingsSection';
 import { useToast, ConfirmDialog, LoadingState, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { llmApi } from '@/services/api';
@@ -29,6 +30,9 @@ const PURPOSE_LABELS: Record<string, string> = {
   reviewSummary: '점검 리뷰/요약',
   archDoc: '아키텍처 문서',
   trends: '기술 트렌드 요약',
+  opsFindings: 'AI 진단 (이슈·조치 가이드)',
+  opsDailyReport: '운영 점검 리포트',
+  wikiCompile: 'LLM 위키 페이지 작성',
   embedding: '임베딩 (유사 검색)',
 };
 
@@ -558,6 +562,9 @@ export function LlmSettingsTab() {
 
       {/* ── 알람 자동 분석 범위 ── */}
       <AnalysisScopePanel />
+
+      {/* ── LLM OPS (AI 진단·운영 점검 리포트·위키 환류) ── */}
+      <LlmOpsSettingsSection />
 
       {/* ── API 키 (자격증명) ── */}
       <MacCard

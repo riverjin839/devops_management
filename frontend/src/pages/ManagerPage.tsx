@@ -1,19 +1,21 @@
 // DevOps Manager 홈(`/manager`) — 여러 클러스터를 한 화면에서. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
-// 오른쪽 차트(·서비스 매트릭스). 탭: 상태 / 모든 문제 / 구성. 홈(`/`)과 별개 화면이다.
+// 오른쪽 차트(·서비스 매트릭스). 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS). 홈(`/`)과 별개 화면이다.
 import { useState } from 'react';
 import { Grid3x3, LayoutDashboard, RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerOverview } from '@/hooks/useManager';
-import { ManagerCharts, ManagerClusterList, ManagerConfig, ManagerIssues, ManagerMatrix } from '@/components/manager';
+import { ManagerAiTab, ManagerCharts, ManagerClusterList, ManagerConfig, ManagerIssues, ManagerMatrix } from '@/components/manager';
+import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { BTN, collectIssues } from '@/components/manager/shared';
 
-type Tab = 'status' | 'issues' | 'config';
+type Tab = 'status' | 'issues' | 'config' | 'ai';
+const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'ai'];
 
 function CountBadge({ n, danger }: { n: number; danger?: boolean }) {
   if (!n) return null;
@@ -29,7 +31,19 @@ export function ManagerPage() {
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const q = useManagerOverview();
   const clusters = q.data?.clusters ?? [];
-  const [tab, setTab] = useState<Tab>('status');
+  const [params, setParams] = useSearchParams();
+  const urlTab = params.get('tab') as Tab | null;
+  const [tab, setTabState] = useState<Tab>(urlTab && TAB_IDS.includes(urlTab) ? urlTab : 'status');
+  const setTab = (t: Tab) => {
+    setTabState(t);
+    const next = new URLSearchParams(params);
+    if (t === 'status') next.delete('tab'); else next.set('tab', t);
+    if (t !== 'ai') next.delete('report');
+    setParams(next, { replace: true });
+  };
+  const ai = useLlmOpsOverview().data;
+  const aiOpen = (ai?.clusters ?? []).reduce((a, c) => a + c.open, 0);
+  const aiCritical = (ai?.clusters ?? []).some((c) => c.critical > 0);
   const [matrix, setMatrix] = useState(false);
   const issues = collectIssues(clusters);
   const configN = clusters.reduce((a, c) => a + c.k8s.services.concat(c.os.services).filter((s) => s.driftNodes > 0).length, 0);
@@ -38,6 +52,7 @@ export function ManagerPage() {
     ['status', '상태', 0, false],
     ['issues', '모든 문제', issues.length, issues.some((i) => i.level === 'critical')],
     ['config', '구성', configN, false],
+    ['ai', 'AI 운영', aiOpen, aiCritical],
   ];
 
   return (
@@ -74,6 +89,8 @@ export function ManagerPage() {
         <div className="h-64 animate-pulse rounded-md bg-secondary" />
       ) : clusters.length === 0 ? (
         <EmptyState title="등록된 클러스터 없음" action={{ label: '클러스터 등록', onClick: () => navigate('/cluster-manage') }} />
+      ) : tab === 'ai' ? (
+        <ManagerAiTab />
       ) : tab === 'issues' ? (
         <ManagerIssues clusters={clusters} />
       ) : tab === 'config' ? (

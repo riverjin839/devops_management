@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BookOpen, FileText, StickyNote, Share2 } from 'lucide-react';
+import { BookOpen, FileText, StickyNote, Share2, Library, FileCode } from 'lucide-react';
 import type { RagCitation } from '@/types';
 
 const SOURCE_META: Record<RagCitation['sourceType'], { label: string; icon: typeof BookOpen }> = {
@@ -7,6 +7,8 @@ const SOURCE_META: Record<RagCitation['sourceType'], { label: string; icon: type
   work_item: { label: '업무 이력', icon: FileText },
   ops_note: { label: '운영 노트', icon: StickyNote },
   ontology_event: { label: '구성변경 영향분석', icon: Share2 },
+  wiki_page: { label: 'LLM 위키', icon: Library },
+  wiki_chunk: { label: '내부 문서', icon: FileCode },
 };
 
 /**

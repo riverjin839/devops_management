@@ -72,6 +72,8 @@ from app.routers.nic_watch import router as nic_watch_router
 from app.routers.node_hub import router as node_hub_router
 from app.routers.manager import router as manager_router
 from app.routers.node_inspector import router as node_inspector_router
+from app.routers.llm_ops import router as llm_ops_router
+from app.routers.llm_wiki import router as llm_wiki_router
 from app.routers.cilium_datapath import (
     ingest_router as cilium_datapath_ingest_router,
     router as cilium_datapath_router,
@@ -124,6 +126,8 @@ __all__ = [
     "node_hub_router",
     "manager_router",
     "node_inspector_router",
+    "llm_ops_router",
+    "llm_wiki_router",
     "node_param_ingest_router",
     "cilium_datapath_router",
     "cilium_datapath_ingest_router",

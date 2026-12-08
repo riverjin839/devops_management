@@ -1660,6 +1660,13 @@ def execute_run(db: Session, run_id) -> dict[str, Any]:
         logger.exception("check-matrix run failed run_id=%s", run_id)
     finally:
         _CMD_PENDING.reset(cmd_token)
+    if run is not None and run.status is not None:
+        # K8S LLM OPS 자동 분석 — 설정 수준 이상 결과면 디바운스 후 그 클러스터 AI 진단을 큐에 넣는다(실패 무시).
+        try:
+            from app.services.llm_ops.auto import maybe_enqueue_analysis
+            maybe_enqueue_analysis(db, run.cluster_id, getattr(run.status, "value", str(run.status)))
+        except Exception:  # noqa: BLE001
+            logger.debug("llm-ops auto analysis hook skipped", exc_info=True)
     return _run_to_dict(run) if run is not None else {"error": "run lost", "run_id": str(run_id)}
 
 
