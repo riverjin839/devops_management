@@ -3345,20 +3345,29 @@ export const dcApi = {
 };
 
 // ── K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용) ───────────────────────────
+/** 쿼리 파라미터는 인터셉터가 snake_case 로 바꾸지 않는다(본문만) — 키를 직접 바꾸고 빈 값은 뺀다. */
+function snakeParams(p: Record<string, string | number | undefined>): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(p)) {
+    if (v !== undefined && v !== '') out[k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)] = v;
+  }
+  return out;
+}
+
 export const llmOpsApi = {
   overview: () => api.get<import('@/types').LlmOpsOverview>('/llm-ops/overview'),
   findings: (params: { clusterId?: string; state?: string; severity?: string }) =>
-    api.get<{ items: import('@/types').LlmOpsFinding[] }>('/llm-ops/findings', { params }),
+    api.get<{ items: import('@/types').LlmOpsFinding[] }>('/llm-ops/findings', { params: snakeParams(params) }),
   patchFinding: (id: string, body: { state?: import('@/types').LlmOpsFindingState; feedback?: 'up' | 'down' | 'none' }) =>
     api.patch<import('@/types').LlmOpsFinding>(`/llm-ops/findings/${id}`, body),
   sources: () => api.get<{ items: { key: import('@/types').LlmOpsSourceKey; label: string }[] }>('/llm-ops/sources'),
   /** SSE — `streamLogged` 로 호출. 결과 `{run, findings}`. */
   analyzeStreamUrl: (clusterId: string) => `/api/v1/llm-ops/analyze/${clusterId}/stream`,
   runs: (params: { clusterId?: string; kind?: string; limit?: number }) =>
-    api.get<{ items: import('@/types').LlmOpsRun[] }>('/llm-ops/runs', { params }),
+    api.get<{ items: import('@/types').LlmOpsRun[] }>('/llm-ops/runs', { params: snakeParams(params) }),
   run: (id: string) => api.get<import('@/types').LlmOpsRun>(`/llm-ops/runs/${id}`),
   reports: (params: { clusterId?: string; scopeKey?: string; limit?: number }) =>
-    api.get<{ items: import('@/types').LlmOpsReport[] }>('/llm-ops/reports', { params }),
+    api.get<{ items: import('@/types').LlmOpsReport[] }>('/llm-ops/reports', { params: snakeParams(params) }),
   report: (id: string) => api.get<import('@/types').LlmOpsReport>(`/llm-ops/reports/${id}`),
   reportMarkdown: (id: string) => api.get<Blob>(`/llm-ops/reports/${id}/markdown`, { responseType: 'blob' }),
   /** SSE — 본문 `{clusterId?, reportDate?, analyzeFirst?}`. 결과 `{run}`. */
@@ -3379,7 +3388,7 @@ export const llmWikiApi = {
   /** 업로드 SSE — 본문 FormData(file). */
   uploadStreamUrl: (id: string) => `/api/v1/llm-wiki/sources/${id}/upload/stream`,
   documents: (params: { sourceId?: string; q?: string }) =>
-    api.get<{ items: import('@/types').LlmWikiDocument[] }>('/llm-wiki/documents', { params }),
+    api.get<{ items: import('@/types').LlmWikiDocument[] }>('/llm-wiki/documents', { params: snakeParams(params) }),
   document: (id: string) => api.get<import('@/types').LlmWikiDocumentDetail>(`/llm-wiki/documents/${id}`),
   chunks: (ids: string[]) => api.get<{ items: import('@/types').LlmWikiHit[] }>('/llm-wiki/chunks', { params: { ids: ids.join(',') } }),
   search: (q: string, k = 8) => api.get<{ items: import('@/types').LlmWikiHit[]; mode: 'vector' | 'keyword' }>('/llm-wiki/search', { params: { q, k } }),
@@ -3389,7 +3398,7 @@ export const llmWikiApi = {
   deletePage: (id: string) => api.delete(`/llm-wiki/pages/${id}`),
   draftStreamUrl: (id: string) => `/api/v1/llm-wiki/pages/${id}/draft/stream`,
   proposals: (params: { state?: string; pageId?: string }) =>
-    api.get<{ items: import('@/types').LlmWikiProposal[] }>('/llm-wiki/proposals', { params }),
+    api.get<{ items: import('@/types').LlmWikiProposal[] }>('/llm-wiki/proposals', { params: snakeParams(params) }),
   decide: (id: string, body: { decision: 'approve' | 'reject'; bodyMd?: string }) =>
     api.post<{ proposal: import('@/types').LlmWikiProposal; page: import('@/types').LlmWikiPage | null }>(`/llm-wiki/proposals/${id}/decide`, body),
 };

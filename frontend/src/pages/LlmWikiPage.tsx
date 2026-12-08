@@ -521,7 +521,7 @@ function SearchTab({ q, onQ, onOpenDoc }: { q: string; onQ: (q: string) => void;
       titleExtra={s.data ? <span className="text-xs text-muted-foreground">{s.data.mode === 'vector' ? '의미 검색' : '키워드 검색(임베딩 없음)'}</span> : undefined}>
       <form className="mb-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); onQ(draft.trim()); }}>
         <input aria-label="검색어" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="예: etcd 조각 모음 절차" className={INPUT} />
-        <button type="submit" className={BTN_PRIMARY} disabled={draft.trim().length < 2}><Search className="h-4 w-4" aria-hidden /> 검색</button>
+        <button type="submit" className={cn(BTN_PRIMARY, 'shrink-0 whitespace-nowrap')} disabled={draft.trim().length < 2}><Search className="h-4 w-4" aria-hidden /> 검색</button>
       </form>
       {s.isError ? <ErrorState compact error={s.error} title="검색하지 못했습니다" />
         : s.isFetching && !s.data ? <LoadingState />
