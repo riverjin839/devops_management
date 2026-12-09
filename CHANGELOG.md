@@ -10,6 +10,11 @@
 
 1.129.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **DevOps Manager 라이프사이클 탭(목업)** — `/?tab=lifecycle` 에서 클러스터를 Day 0 설계·Day 1 구축·Day 2 운영·Day 3 고도화 단계 보드로 보고, 단계별 체크리스트(전환 게이트)·재평가 실행 로그·기존 화면 바로가기를 확인한다. 지금은 가짜 데이터로 그리는 화면 검토용 목업. Frontend: `components/manager/lifecycle/`.
+- **K8S 인스펙터(목업)** — 노드 인스펙터를 Day 0~3 점검 종류로 넓힌 화면(`/manager/clusters/:id/inspector`). 각 Day 안에 클러스터 검사와 노드 검사(설계 일치·노드 추가 전·정기·업그레이드 전·튜닝)를 나눠 실행 로그·결과·전환 게이트를 보여 준다. DevOps Manager 라이프사이클 탭은 단계 보드와 Day별 요약만 남기고 인스펙터로 연결. Frontend: `pages/K8sInspectorPage.tsx`, `components/k8s-inspector/`.
+- **K8S 인스펙터 부분 실행·실시간 진행·점검 종류 만들기(목업)** — 검사를 골라(그룹 체크·전체/필수만/문제만/해제) 일부만 실행하고, 실행 중 검사마다 대기 → 진행 중 → 결과와 진행 n/m 을 실시간으로 보여 준다. Day 0~3 외에 검사를 묶은 사용자 정의 점검 종류를 만들고 고치고 지울 수 있다. Frontend: `components/k8s-inspector/KindDialog.tsx`.
+
 ## [1.129.0] - 2026-12-09
 
 ### Added
