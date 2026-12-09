@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components -- fieldClass 를 Input 과 함께 내보낸다(button.tsx 의 buttonVariants 와 같은 방식) */
 import * as React from 'react';
 
 import { cn } from '@/lib/utils';
