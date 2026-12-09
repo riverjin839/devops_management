@@ -1,5 +1,5 @@
 // DevOps Manager 홈(`/manager`) — 여러 클러스터를 한 화면에서. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
-// 오른쪽 차트(·서비스 매트릭스). 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS). 홈(`/`)과 별개 화면이다.
+// 오른쪽 차트(·서비스 매트릭스). 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS) / 라이프사이클(Day 0~3, 목업). 홈(`/`)과 별개 화면이다.
 import { useState } from 'react';
 import { Grid3x3, LayoutDashboard, RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -13,9 +13,10 @@ import { useManagerOverview } from '@/hooks/useManager';
 import { ManagerAiTab, ManagerCharts, ManagerClusterList, ManagerConfig, ManagerIssues, ManagerMatrix } from '@/components/manager';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { BTN, collectIssues } from '@/components/manager/shared';
+import { LifecycleTab } from '@/components/manager/lifecycle';
 
-type Tab = 'status' | 'issues' | 'config' | 'ai';
-const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'ai'];
+type Tab = 'status' | 'issues' | 'config' | 'ai' | 'lifecycle';
+const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'ai', 'lifecycle'];
 
 function CountBadge({ n, danger }: { n: number; danger?: boolean }) {
   if (!n) return null;
@@ -53,6 +54,7 @@ export function ManagerPage() {
     ['issues', '모든 문제', issues.length, issues.some((i) => i.level === 'critical')],
     ['config', '구성', configN, false],
     ['ai', 'AI 운영', aiOpen, aiCritical],
+    ['lifecycle', '라이프사이클', 0, false],
   ];
 
   return (
@@ -83,7 +85,9 @@ export function ManagerPage() {
         ))}
       </div>
 
-      {q.isError ? (
+      {tab === 'lifecycle' ? (
+        <LifecycleTab />
+      ) : q.isError ? (
         <EmptyState title="클러스터 상태를 읽지 못했습니다" action={{ label: '다시 시도', onClick: () => void q.refetch() }} />
       ) : q.isLoading ? (
         <div className="h-64 animate-pulse rounded-md bg-secondary" />
