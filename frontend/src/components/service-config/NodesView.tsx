@@ -9,6 +9,7 @@ import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/c
 import { useServiceConfigNodes } from '@/hooks/useServiceConfig';
 import { formatRelativeTime } from '@/lib/utils';
 import type { ServiceConfigNodeRow } from '@/types';
+import { versionName } from './versionName';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
@@ -69,7 +70,7 @@ export function NodesView({
 
   const off = !canOperate || busy || !!disabledReason;
   const offHint = (label: string) => (disabledReason ?? operateHint(label));
-  const ver = latestVersionLabel ?? (latestVersionNo ? `V${latestVersionNo}` : '');
+  const ver = latestVersionLabel ?? versionName(latestVersionNo, null, '');
 
   if (data.clusterScoped) {
     const r = rows[0];
@@ -87,7 +88,7 @@ export function NodesView({
             <tbody>
               <tr>
                 <td className={`${TD} font-mono text-xs`}>cilium (클러스터)</td>
-                <td className={TD}>{r.appliedVersionNo ? `V${r.appliedVersionNo}` : '—'}</td>
+                <td className={`${TD} tabular-nums`}>{versionName(r.appliedVersionNo, r.appliedVersionLabel)}</td>
                 <td className={TD}><NodeState r={r} /></td>
                 <td className={`${TD} text-xs text-muted-foreground`}>{r.source ?? '—'}{r.collectedAt ? ` · ${formatRelativeTime(r.collectedAt)}` : ''}</td>
                 <td className={`${TD} text-xs`}>{r.lastRestartAt ? formatRelativeTime(r.lastRestartAt) : '—'}</td>
@@ -159,7 +160,7 @@ export function NodesView({
                 <td className={TD}><input type="checkbox" aria-label={`${r.node} 선택`} checked={sel.has(r.node)} onChange={(e) => toggle(r.node, e.target.checked)} /></td>
                 <td className={`${TD} font-mono text-xs`}>{r.node}</td>
                 <td className={`${TD} text-xs`}>{r.groupName}</td>
-                <td className={`${TD} text-xs tabular-nums`} title={r.appliedAt ?? undefined}>{r.appliedVersionNo ? `V${r.appliedVersionNo}` : '—'}</td>
+                <td className={`${TD} text-xs tabular-nums`} title={r.appliedAt ?? undefined}>{versionName(r.appliedVersionNo, r.appliedVersionLabel)}</td>
                 <td className={TD}><NodeState r={r} /></td>
                 <td className={`${TD} text-xs text-muted-foreground`}>{r.source ?? '—'}{r.collectedAt ? ` · ${formatRelativeTime(r.collectedAt)}` : ''}</td>
                 <td className={`${TD} text-xs`}>{r.lastRestartAt ? formatRelativeTime(r.lastRestartAt) : '—'}</td>

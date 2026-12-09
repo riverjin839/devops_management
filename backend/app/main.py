@@ -1574,9 +1574,32 @@ def _run_migrations():
         _safe_create_index("ix_service_config_versions_lookup", "service_config_versions",
                            "(cluster_id, service, version_no DESC)")
         _safe_add_column("service_config_versions", "files", "JSONB")  # CONTAINERD certs.d 파일
+        # 날짜 버전 이름(YYYYMMDD-HH:MM) — 기존 행은 created_at 을 적용 설정 version_tz(기본 Asia/Seoul)로 바꿔 채운다.
+        # 같은 범위·같은 분이면 .2 .3 … (services/service_config/version_label.py 와 같은 규칙).
+        _safe_add_column("service_config_versions", "version_label", "VARCHAR(32)")
+        _safe_exec(
+            "WITH tz AS (SELECT COALESCE((SELECT value->>'version_tz' FROM app_settings "
+            "  WHERE key = 'service_config.settings'), 'Asia/Seoul') AS name), "
+            "b AS (SELECT v.id, to_char((v.created_at AT TIME ZONE 'UTC') AT TIME ZONE (SELECT name FROM tz), "
+            "  'YYYYMMDD-HH24:MI') AS base, v.cluster_id, v.service, v.group_id, v.version_no "
+            "  FROM service_config_versions v WHERE v.version_label IS NULL), "
+            "n AS (SELECT id, base, ROW_NUMBER() OVER (PARTITION BY cluster_id, service, group_id, base "
+            "  ORDER BY version_no) AS rn FROM b) "
+            "UPDATE service_config_versions v SET version_label = n.base || CASE WHEN n.rn > 1 THEN '.' || n.rn ELSE '' END "
+            "FROM n WHERE v.id = n.id",
+            label="service_config_versions.version_label backfill",
+        )
     if "service_config_apply_runs" in inspector.get_table_names():
         _safe_create_index("ix_service_config_apply_runs_lookup", "service_config_apply_runs",
                            "(cluster_id, service, started_at DESC)")
+        _safe_add_column("service_config_apply_runs", "version_label", "VARCHAR(32)")
+        _safe_exec(
+            "UPDATE service_config_apply_runs r SET version_label = v.version_label "
+            "FROM service_config_versions v WHERE r.version_label IS NULL AND v.version_label IS NOT NULL "
+            "AND v.cluster_id = r.cluster_id AND v.service = r.service "
+            "AND v.group_id IS NOT DISTINCT FROM r.group_id AND v.version_no = r.version_no",
+            label="service_config_apply_runs.version_label backfill",
+        )
     if "service_config_items" in inspector.get_table_names():
         _safe_add_column("service_config_items", "min_value", "VARCHAR(64)")
         _safe_add_column("service_config_items", "max_value", "VARCHAR(64)")

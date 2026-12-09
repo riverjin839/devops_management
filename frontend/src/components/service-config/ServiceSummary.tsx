@@ -7,6 +7,7 @@ import { EmptyState, InfoHint, StatusBadge } from '@/components/common';
 import { formatDateTime, formatRelativeTime } from '@/lib/utils';
 import type { ServiceConfigDriftRow, ServiceConfigStatus } from '@/types';
 import { RUN_STATUS } from './runStatus';
+import { nameOf, versionName } from './versionName';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
@@ -39,10 +40,10 @@ interface Props {
 }
 
 function groupRows(rows: ServiceConfigDriftRow[]) {
-  const out = new Map<string, { groupId: string | null; groupName: string; version: number; rows: ServiceConfigDriftRow[] }>();
+  const out = new Map<string, { groupId: string | null; groupName: string; version: string; rows: ServiceConfigDriftRow[] }>();
   for (const r of rows) {
     const k = r.groupId ?? '';
-    if (!out.has(k)) out.set(k, { groupId: r.groupId, groupName: r.groupName, version: r.baselineVersionNo, rows: [] });
+    if (!out.has(k)) out.set(k, { groupId: r.groupId, groupName: r.groupName, version: versionName(r.baselineVersionNo, r.baselineVersionLabel), rows: [] });
     out.get(k)?.rows.push(r);
   }
   return [...out.values()];
@@ -63,16 +64,16 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
           ) : status.reasons.map((r) => <li key={r} className="text-foreground">{r}</li>)}
           <li className="text-muted-foreground">
             <InfoHint label="기준 버전" text="마지막으로 가져오거나 적용한 버전. 노드 값이 이 버전과 다르면 드리프트로 본다." side="right" />
-            기준 버전: {d.baselineVersionNo ? `V${d.baselineVersionNo}(${BASELINE_LABEL[d.baselineStatus ?? ''] ?? d.baselineStatus})` : '없음 — 설정 탭에서 V1 을 만든다'}
+            기준 버전: {d.baselineVersionNo ? `${versionName(d.baselineVersionNo, d.baselineVersionLabel)}(${BASELINE_LABEL[d.baselineStatus ?? ''] ?? d.baselineStatus})` : '없음 — 첫 수집 값이 기준 버전이 된다'}
             {' · '}노드 {d.nodeCount}개{d.lastCollectedAt ? ` · 현재 값 마지막 수집 ${formatRelativeTime(d.lastCollectedAt)}` : ''}
           </li>
           {versionLine && <li className="text-muted-foreground">버전: <span className="font-mono">{versionLine}</span></li>}
           <li className="text-muted-foreground">
-            미적용 저장본: {status.pending && status.pending.count > 0 ? `V${status.pending.versionNo} · 변경 ${status.pending.count}건` : '없음'}
+            미적용 저장본: {status.pending && status.pending.count > 0 ? `${versionName(status.pending.versionNo, status.pending.versionLabel)} · 변경 ${status.pending.count}건` : '없음'}
           </li>
           <li className="text-muted-foreground">
             마지막 적용: {lastRun && runSt ? (
-              <>V{lastRun.versionNo} <StatusBadge variant={runSt.variant} label={runSt.label} />{lastRun.startedAt ? ` · ${formatRelativeTime(lastRun.startedAt)}` : ''}{lastRun.startedBy ? ` · ${lastRun.startedBy}` : ''}</>
+              <>{nameOf(lastRun)} <StatusBadge variant={runSt.variant} label={runSt.label} />{lastRun.startedAt ? ` · ${formatRelativeTime(lastRun.startedAt)}` : ''}{lastRun.startedBy ? ` · ${lastRun.startedBy}` : ''}</>
             ) : '없음'}
           </li>
           {status.offlineNodes.length > 0 && (
@@ -95,9 +96,9 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
             <div key={g.groupId ?? 'default'} className="border-b border-border last:border-0">
               <div className="flex flex-wrap items-center gap-2 px-3 py-2">
                 <span className="text-sm font-medium text-foreground">{g.groupName} 그룹</span>
-                <span className="text-xs text-muted-foreground">기준 V{g.version} · 노드 {nodes.length}개</span>
+                <span className="text-xs text-muted-foreground">기준 {g.version} · 노드 {nodes.length}개</span>
                 <Button size="sm" className="ml-auto" disabled={!canApply} title={applyHint} onClick={() => onReapply(g.groupId, nodes)}
-                  aria-label={`${g.groupName} 그룹 V${g.version} 을(를) 다른 노드 ${nodes.length}개에 다시 적용`}>다시 적용…</Button>
+                  aria-label={`${g.groupName} 그룹 ${g.version} 을(를) 다른 노드 ${nodes.length}개에 다시 적용`}>다시 적용…</Button>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px]">
@@ -208,7 +209,7 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
                 return (
                   <tr key={r.id}>
                     <td className={`${TD} text-xs text-muted-foreground`}>{r.startedAt ? formatDateTime(r.startedAt) : '—'}</td>
-                    <td className={TD}>V{r.versionNo}</td>
+                    <td className={`${TD} tabular-nums`}>{nameOf(r)}</td>
                     <td className={`${TD} text-xs`}>{r.targetMode === 'nodes' ? `고른 노드 ${r.targetCount}` : `범위 전체 ${r.targetCount}`}</td>
                     <td className={TD}><StatusBadge variant={st.variant} label={st.label} /></td>
                     <td className={`${TD} text-xs`}>{r.startedBy ?? '—'}</td>
