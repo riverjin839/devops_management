@@ -24,17 +24,17 @@ export function ActionCountPills({ preview }: {
 }) {
   return (
     <>
-      <span className={`px-2 py-0.5 rounded-full border ${ACTION_BADGE_CLS.insert}`}>
+      <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.insert}`}>
         신규 {preview.insertCount}
       </span>
-      <span className={`px-2 py-0.5 rounded-full border ${ACTION_BADGE_CLS.update}`}>
+      <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.update}`}>
         업데이트 {preview.updateCount}
       </span>
-      <span className={`px-2 py-0.5 rounded-full border ${ACTION_BADGE_CLS.skip}`}>
+      <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.skip}`}>
         변경없음 {preview.skipCount}
       </span>
       {preview.errorCount > 0 && (
-        <span className={`px-2 py-0.5 rounded-full border ${ACTION_BADGE_CLS.error}`}>
+        <span className={`px-2 py-0.5 rounded border ${ACTION_BADGE_CLS.error}`}>
           오류 {preview.errorCount}
         </span>
       )}
@@ -48,7 +48,7 @@ export function DiffRow({ d }: { d: NodeSpecCsvDiff }) {
     <tr className="border-b border-border align-top">
       <td className="px-2 py-1.5 text-xs text-muted-foreground">{d.rowIndex + 1}</td>
       <td className="px-2 py-1.5">
-        <span className={`inline-block text-xs px-1.5 py-0.5 rounded-full border ${ACTION_BADGE_CLS[d.action] ?? ''}`}>
+        <span className={`inline-block text-xs px-1.5 py-0.5 rounded border ${ACTION_BADGE_CLS[d.action] ?? ''}`}>
           {ACTION_LABEL[d.action] ?? d.action}
         </span>
       </td>

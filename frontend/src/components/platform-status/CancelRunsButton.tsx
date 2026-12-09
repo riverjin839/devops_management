@@ -36,7 +36,7 @@ export function CancelRunsButton({ runId, batchId, clusterId }: { runId?: string
       onClick={onClick}
       disabled={!canOperate || cancel.isPending}
       title={withHint(label)}
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-xl border border-border hover:bg-secondary text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+      className="h-7 inline-flex items-center gap-1.5 px-2.5 text-xs rounded-xl border border-border hover:bg-secondary text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {cancel.isPending
         ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

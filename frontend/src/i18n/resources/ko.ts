@@ -14,7 +14,6 @@ export const ko = {
     /** NAV_MAP 의 `labelKey` — 경로를 camelCase 로 옮긴 이름(`/daily-check/review` → `dailyCheckReview`). */
     page: {
       home: '홈',
-      island: '나의 아일랜드',
       k8sHub: 'K8s 클러스터',
       devopsManager: 'DevOps Manager',
       k8sManage: 'K8s 상세 관리',
@@ -84,7 +83,7 @@ export const ko = {
     },
     /** GROUPS 의 `labelKey`(= 그룹 id). */
     group: {
-      k8s: 'K8s 클러스터',
+      k8s: '클러스터 화면',
       observe: '관측',
       inspect: '점검·진단',
       operate: '운영 조작',
@@ -97,7 +96,7 @@ export const ko = {
     },
     /** GROUPS 의 `descriptionKey` — 설명이 있는 그룹만. */
     groupDesc: {
-      k8s: '클러스터 하나를 골라 상세·리소스·자원·관측·로그·점검·진단·구성·콘솔을 한 화면에서',
+      k8s: 'DevOps Manager 에서 클러스터를 골라 노드·상세 관리·자원·점검·구성·콘솔을 한 화면에서',
       observe: '상태를 본다 — 읽기 전용',
       inspect: '상태를 확인·기록하고 원인을 추적한다',
       operate: '클러스터·노드·스토리지에 명령을 보낸다 — 실행 전 대상을 확인할 것',
@@ -107,7 +106,7 @@ export const ko = {
     },
   },
   shell: {
-    homeButton: '홈으로',
+    homeButton: 'DevOps Manager (홈)',
     mainNav: '메인 네비게이션',
     back: '뒤로가기',
     favorites: '즐겨찾기',
@@ -203,6 +202,7 @@ export const ko = {
       unpinLabel: '{{label}} 즐겨찾기 해제',
     },
     k8sClusters: {
+      title: '클러스터',
       search: '클러스터 이름 · 리전 검색',
       loading: '클러스터 목록을 불러오는 중…',
       emptyTitle: '볼 수 있는 클러스터가 없습니다',
@@ -315,7 +315,6 @@ export const ko = {
     special: {
       back: { label: '뒤로가기', description: '이전 화면으로 돌아가는 버튼' },
       favorites: { label: '즐겨찾기', description: '자주 쓰는 화면을 별표로 모아본다' },
-      island: { label: '나의 아일랜드', description: '내가 꾸민 커스텀 화면' },
     },
     order: {
       title: '표시 순서',

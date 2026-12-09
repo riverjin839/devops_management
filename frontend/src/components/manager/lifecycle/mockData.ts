@@ -59,7 +59,7 @@ export const CHECKLIST: ChecklistItem[] = [
     hint: 'DC 인벤토리에 이 클러스터 구간과 Pod·Service·노드 대역(Prefix)이 등록돼 있으면 통과.' },
   { key: 'arch', stage: 'day0', title: '서비스 아키텍처 문서', mode: 'auto', required: true, probe: 'architecture_docs.exists', to: '/service-architecture',
     hint: '이 클러스터를 대상으로 한 서비스 아키텍처 문서가 1건 이상 있으면 통과.' },
-  { key: 'rbac', stage: 'day0', title: '권한·테넌트 설계', mode: 'auto', required: true, probe: 'tenants.binding', to: '/k8s/{cid}/rbac',
+  { key: 'rbac', stage: 'day0', title: '권한·테넌트 설계', mode: 'auto', required: true, probe: 'tenants.binding', to: '/manager/clusters/{cid}/rbac',
     hint: '테넌트 바인딩 또는 사용자별 클러스터 권한 지정이 있으면 통과.' },
   { key: 'alarm', stage: 'day0', title: '알람·점검 항목 설계', mode: 'auto', required: true, probe: 'alarm_requests.done', to: '/alarm-requests',
     hint: '완료된 알람 등록 요청이 1건 이상이고 점검 매트릭스 항목이 지정돼 있으면 통과.' },
@@ -69,17 +69,17 @@ export const CHECKLIST: ChecklistItem[] = [
     hint: '아직 자동 판정할 기능이 없다(로드맵: etcd 스냅샷 정기화·Velero). 담당자가 확인 표시한다.' },
 
   // Day 1 — 구축
-  { key: 'prejoin', stage: 'day1', title: '노드 사전 점검 통과', mode: 'auto', required: true, probe: 'node_inspector.prejoin', to: '/k8s/{cid}/node-inspector',
+  { key: 'prejoin', stage: 'day1', title: '노드 사전 점검 통과', mode: 'auto', required: true, probe: 'node_inspector.prejoin', to: '/manager/clusters/{cid}/node-inspector',
     hint: '노드 인스펙터 사전 점검 게이트 — 실패 0, 경고는 확인 처리, 24시간 이내 실행.' },
-  { key: 'svccfg', stage: 'day1', title: '서비스 구성 적용', mode: 'auto', required: true, probe: 'service_config.applied', to: '/k8s/{cid}/services',
+  { key: 'svccfg', stage: 'day1', title: '서비스 구성 적용', mode: 'auto', required: true, probe: 'service_config.applied', to: '/manager/clusters/{cid}/services',
     hint: 'etcd·containerd·cilium·kubelet·컨트롤 플레인 설정 버전이 적용(applied) 상태면 통과.' },
-  { key: 'rbac_apply', stage: 'day1', title: '권한 적용', mode: 'auto', required: true, probe: 'k8s_rbac.applied', to: '/k8s/{cid}/rbac',
+  { key: 'rbac_apply', stage: 'day1', title: '권한 적용', mode: 'auto', required: true, probe: 'k8s_rbac.applied', to: '/manager/clusters/{cid}/rbac',
     hint: '설계한 Role·Binding 이 클러스터에 존재하면 통과.' },
   { key: 'cicd', stage: 'day1', title: 'CI/CD 연결(ARGOCD·JENKINS)', mode: 'auto', required: false, probe: 'common_services.link', to: '/common-services',
     hint: '공통 서비스 ARGOCD 또는 JENKINS 가 이 클러스터를 사용 클러스터로 연결하고 있으면 통과.' },
   { key: 'app', stage: 'day1', title: '최초 앱 서비스 등록', mode: 'auto', required: false, probe: 'manager.apps', to: '/manager',
     hint: 'DevOps Manager 에 앱 서비스가 1개 이상 등록돼 있고 정상이면 통과.' },
-  { key: 'opscheck', stage: 'day1', title: '오픈 전 운영 점검', mode: 'auto', required: true, probe: 'ops_check.summary', to: '/k8s/{cid}/checks',
+  { key: 'opscheck', stage: 'day1', title: '오픈 전 운영 점검', mode: 'auto', required: true, probe: 'ops_check.summary', to: '/manager/clusters/{cid}/checks',
     hint: '운영 점검 최근 결과에 위험(critical)이 없으면 통과, 경고는 확인 필요.' },
 
   // Day 2 — 운영
@@ -87,7 +87,7 @@ export const CHECKLIST: ChecklistItem[] = [
     hint: '점검 매트릭스 cron 이 설정돼 있으면 통과.' },
   { key: 'routing', stage: 'day2', title: '알람 라우팅 규칙', mode: 'auto', required: true, probe: 'alert_notify_rule.exists', to: '/alerts',
     hint: '이 클러스터 알람을 받는 알림 규칙이 있으면 통과.' },
-  { key: 'cert', stage: 'day2', title: '인증서 만료 여유(30일)', mode: 'auto', required: true, probe: 'checker.cert_expiry', to: '/k8s/{cid}/checks',
+  { key: 'cert', stage: 'day2', title: '인증서 만료 여유(30일)', mode: 'auto', required: true, probe: 'checker.cert_expiry', to: '/manager/clusters/{cid}/checks',
     hint: '인증서 만료 체커 — 30일 미만이면 경고, 7일 미만이면 실패. 기준일은 화면에서 편집.' },
   { key: 'critical', stage: 'day2', title: '미확인 위험 알람 0건', mode: 'auto', required: true, probe: 'alert_event.firing', to: '/alerts',
     hint: '발생 중이고 확인되지 않은 위험(critical) 알람이 없으면 통과.' },
@@ -97,7 +97,7 @@ export const CHECKLIST: ChecklistItem[] = [
     hint: '아직 자동 판정할 기능이 없다(로드맵: 백업·복구). 담당자가 최근 백업·복구 훈련을 확인 표시한다.' },
 
   // Day 3 — 고도화
-  { key: 'eff', stage: 'day3', title: '자원 효율화 자동화', mode: 'auto', required: false, probe: 'k8s_efficiency.policy', to: '/k8s/{cid}/allocation',
+  { key: 'eff', stage: 'day3', title: '자원 효율화 자동화', mode: 'auto', required: false, probe: 'k8s_efficiency.policy', to: '/manager/clusters/{cid}/allocation',
     hint: '자동 rightsizing 또는 쿼터 탄력 조정을 켠 네임스페이스가 있으면 통과.' },
   { key: 'ai', stage: 'day3', title: 'AI 진단·운영 리포트', mode: 'auto', required: false, probe: 'llm_ops.settings', to: '/manager?tab=ai',
     hint: 'K8S LLM OPS 자동 진단과 운영 점검 리포트가 켜져 있으면 통과.' },

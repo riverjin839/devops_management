@@ -86,7 +86,7 @@ export function BatchJobSlideOver({ job, onClose, onDelete, overlayMode = false 
             disabled={stopMut.isPending || !canOperate}
             title={withHint('실행 중인 작업 강제 중지')}
             aria-label={ariaWithHint('지금 중지')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-status-critical hover:bg-status-critical/90 text-primary-foreground rounded-xl shadow-card disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-status-critical hover:bg-status-critical/90 text-primary-foreground rounded-xl shadow-card disabled:opacity-60 disabled:cursor-not-allowed"
           >
             <Square className="w-3.5 h-3.5" fill="currentColor" />
             지금 중지
@@ -98,7 +98,7 @@ export function BatchJobSlideOver({ job, onClose, onDelete, overlayMode = false 
             disabled={!canOperate}
             title={withHint(runFormOpen ? '실행 폼 닫기' : '실행 폼 열기')}
             aria-label={ariaWithHint(runFormOpen ? '실행 닫기' : '지금 실행')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card disabled:opacity-50 disabled:cursor-not-allowed"
             aria-expanded={runFormOpen}
           >
             <Play className="w-3.5 h-3.5" />
@@ -111,7 +111,7 @@ export function BatchJobSlideOver({ job, onClose, onDelete, overlayMode = false 
           disabled={!canOperate}
           title={withHint('잡 설정 편집')}
           aria-label={ariaWithHint('편집')}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm bg-secondary hover:bg-primary/10 hover:text-primary border border-border rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm bg-secondary hover:bg-primary/10 hover:text-primary border border-border rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
           aria-expanded={editOpen}
         >
           <Pencil className="w-3.5 h-3.5" />
@@ -124,7 +124,7 @@ export function BatchJobSlideOver({ job, onClose, onDelete, overlayMode = false 
             disabled={!canOperate}
             title={withHint('저장된 자격증명 편집')}
             aria-label={ariaWithHint('자격증명')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm bg-secondary hover:bg-primary/10 hover:text-primary border border-border rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm bg-secondary hover:bg-primary/10 hover:text-primary border border-border rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
             aria-expanded={credsOpen}
           >
             <KeyRound className="w-3.5 h-3.5" />
@@ -140,7 +140,7 @@ export function BatchJobSlideOver({ job, onClose, onDelete, overlayMode = false 
           disabled={!canOperate}
           title={withHint('잡과 실행 이력 삭제')}
           aria-label={ariaWithHint('삭제')}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm bg-secondary hover:bg-status-critical/10 hover:text-status-critical border border-border rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm bg-secondary hover:bg-status-critical/10 hover:text-status-critical border border-border rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Trash2 className="w-3.5 h-3.5" />
           삭제

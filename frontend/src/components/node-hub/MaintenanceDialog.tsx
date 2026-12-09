@@ -6,11 +6,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/common';
 import { useStartMaintenance } from '@/hooks/useNodeHub';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { MaintenanceScope, NodeHubRow } from '@/types';
 import { matchesQuery } from './nodeHubShared';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full text-sm px-2.5 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+const INPUT = cn(fieldClass, 'w-full h-8 text-sm px-2.5 disabled:opacity-60');
 
 function Field({ label, help, children }: { label: string; help?: ReactNode; children: ReactNode }) {
   return (
@@ -108,7 +109,7 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
             <input type="datetime-local" className={INPUT} value={endsAt} onChange={(e) => setEndsAt(e.target.value)} aria-label="종료 시각" />
           </Field>
           <Field label="사유 (필수)" help="감사 로그와 노드 상세에 그대로 남는다.">
-            <textarea className={`${INPUT} min-h-[64px]`} value={reason} onChange={(e) => setReason(e.target.value)}
+            <textarea className={cn(INPUT, 'h-auto py-1.5', 'min-h-[64px]')} value={reason} onChange={(e) => setReason(e.target.value)}
               placeholder="GPU 보드 교체 · 벤더 작업" aria-label="사유" maxLength={2000} />
           </Field>
           <fieldset className="space-y-2 rounded-md border border-border p-3 text-sm">

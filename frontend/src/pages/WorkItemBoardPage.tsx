@@ -726,12 +726,12 @@ export function WorkItemBoardPage() {
             {items.length > 0 && (
               <div className="flex items-center gap-2 ml-2">
                 {boardSettings?.badgeVisibility.total && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
+                  <span className="text-sm px-2 py-0.5 rounded bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
                     전체 {items.length}
                   </span>
                 )}
                 {boardSettings?.badgeVisibility.wip && inProgressCount > 0 && (
-                  <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border ${
+                  <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border ${
                     inProgressCount > wipLimit
                       ? 'bg-status-critical/15 text-status-critical border-status-critical/30'
                       : 'bg-status-warning/15 text-status-warning border-status-warning/30'
@@ -743,7 +743,7 @@ export function WorkItemBoardPage() {
                   </span>
                 )}
                 {boardSettings?.badgeVisibility.done && doneCount > 0 && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+                  <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
                     Done {doneCount}
                   </span>
                 )}
@@ -752,7 +752,7 @@ export function WorkItemBoardPage() {
                     type="button"
                     onClick={focusOverdue}
                     title="지연된 업무만 마감일순으로 보기"
-                    className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border bg-status-critical/15 text-status-critical border-status-critical/30 hover:bg-status-critical/25 transition-colors"
+                    className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border bg-status-critical/15 text-status-critical border-status-critical/30 hover:bg-status-critical/25 transition-colors"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                     지연 {overdueCount}
@@ -779,7 +779,7 @@ export function WorkItemBoardPage() {
               <button
                 onClick={() => setJiraOpen(true)}
                 disabled={!canOperate}
-                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
                 title={withHint('Jira 이슈를 work item 으로 가져오기')}
                 aria-label={ariaWithHint('Jira 가져오기')}
               >
@@ -791,7 +791,7 @@ export function WorkItemBoardPage() {
               <button
                 onClick={() => setConfluenceOpen(true)}
                 disabled={!canOperate}
-                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
                 title={withHint('Confluence 문서를 work item 으로 가져오기')}
                 aria-label={ariaWithHint('Confluence 가져오기')}
               >
@@ -802,7 +802,7 @@ export function WorkItemBoardPage() {
             {viewMode !== 'calendar' && items.length > 0 && (
               <button
                 onClick={handleExportCsv}
-                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
                 title="현재 목록을 CSV 로 추출"
               >
                 <Download className="w-4 h-4" />
@@ -814,7 +814,7 @@ export function WorkItemBoardPage() {
               disabled={!canOperate}
               title={withHint('업무 추가')}
               aria-label={ariaWithHint('업무 추가')}
-              className="h-9 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-8 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" />
               업무 추가

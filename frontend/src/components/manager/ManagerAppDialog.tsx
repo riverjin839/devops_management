@@ -8,7 +8,8 @@ import { useManagerAppCandidates, useManagerNamespaces, useSaveManagerApp } from
 import type { ManagerApp, ManagerAppInput, ManagerCluster, ManagerHealthPolicy, ManagerResourceRef } from '@/types';
 import { BTN, BTN_PRIMARY } from './shared';
 
-const INPUT = 'h-8 w-full rounded-xl border border-border bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
+import { fieldClass } from '@/components/ui/input';
+const INPUT = cn(fieldClass, 'h-8 w-full px-2.5 text-sm disabled:opacity-60');
 const LABEL = 'pt-1.5 text-sm text-muted-foreground';
 const ROW = 'grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3';
 
@@ -192,7 +193,7 @@ export function ManagerAppDialog({ open, onClose, clusters, clusterId, app, onSa
           </label>
           <label className={ROW}>
             <span className={LABEL}>설명</span>
-            <textarea className="min-h-[52px] w-full rounded-xl border border-border bg-card px-2.5 py-1.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            <textarea className={cn(fieldClass, 'min-h-[52px] w-full px-2.5 py-1.5 text-sm')}
               value={desc} maxLength={2000} onChange={(e) => setDesc(e.target.value)} />
           </label>
         </div>

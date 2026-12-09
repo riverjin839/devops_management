@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useRef, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
@@ -19,6 +20,8 @@ import {
   allocPhaseText, allocAgeText, allocRunLines, MetricModeContext, readMetricModePref, writeMetricModePref,
 } from '@/components/k8s-allocation';
 import type { AllocDetailTarget, MetricMode, ProblemPodKind } from '@/components/k8s-allocation';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // NS 롤링 갱신 중인 클러스터는 자동갱신이 꺼져 있어도 이 간격으로 저장된 스냅샷을 다시 읽는다(비강제).
 const ROLLING_READ_MS = 60_000;
@@ -41,7 +44,7 @@ const VIEW_TABS = [
   ['efficiency', <><TrendingDown className="w-4 h-4" aria-hidden="true" />효율화</>],
 ] as const;
 
-const BTN = 'text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-card';
+const BTN = 'text-sm text-muted-foreground hover:text-foreground inline-flex h-8 items-center gap-1 px-2 rounded-xl border border-border bg-card';
 
 export function K8sAllocationPage() {
   const { data: clusters = [] } = useClusters();
@@ -148,7 +151,7 @@ export function K8sAllocationPage() {
         <div ref={contentRef} className="flex-1 min-w-0 space-y-1.5">
           <div className="flex items-center gap-3 flex-wrap">
             <PageHeader
-              back={{ to: clusterId ? `/k8s/${clusterId}` : '/k8s', label: 'K8s 클러스터' }}
+              back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'DevOps Manager' }}
               icon={Gauge}
               title="K8s 자원 관리"
               description="노드 여유 대비 request·사용량(slack) 진단"
@@ -188,7 +191,7 @@ export function K8sAllocationPage() {
                 <select
                   value={autoMs === false ? 'off' : String(autoMs)}
                   onChange={(e) => setAutoMs(e.target.value === 'off' ? false : Number(e.target.value))}
-                  className="text-sm px-2 py-1 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'h-7 text-sm px-2')}
                   title="자동 다시 집계 간격"
                   aria-label="자동 다시 집계 간격"
                 >

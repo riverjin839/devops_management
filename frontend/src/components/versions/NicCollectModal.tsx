@@ -11,7 +11,8 @@ import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { collectFirstLine, streamCollect } from './collectRunLog';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
@@ -132,13 +133,13 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
             <div>
               <label htmlFor={usernameId} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
               <input id={usernameId} value={username} onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={portId} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
               <input id={portId} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={parallelismId} className="text-xs text-muted-foreground mb-1 block"
@@ -148,7 +149,7 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
               <input id={parallelismId} type="number" value={parallelism}
                 onChange={(e) => setParallelism(Number(e.target.value) || 20)}
                 min={1} max={50}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div className="flex items-end">
               <label className="flex items-center gap-1.5 text-sm text-foreground/80">
@@ -176,13 +177,13 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 placeholder="SSH 비밀번호"
                 aria-label="SSH 비밀번호"
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             ) : (
               <textarea value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                 placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                 rows={3}
                 aria-label="SSH 개인키 (PEM)"
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full px-2 py-1 text-sm font-mono')} />
             )}
           </div>
 
@@ -205,7 +206,7 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
                       <span className="block text-status-critical">노드 목록을 불러오지 못했습니다.</span>
                       <span className="block text-xs text-muted-foreground">{formatApiError(nodeQ.error)}</span>
                       <button onClick={() => nodeQ.refetch()}
-                        className="px-2 py-1 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors">
+                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors">
                         다시 시도
                       </button>
                     </span>
@@ -229,7 +230,7 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
                     <span className="font-mono text-foreground">{n.name}</span>
                     <span className="text-muted-foreground">{n.internalIp ?? ''}</span>
                     {isMaster && (
-                      <span className="ml-auto text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">master</span>
+                      <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">master</span>
                     )}
                   </label>
                 );
@@ -293,18 +294,18 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose} disabled={collectMut.isPending}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
             닫기
           </button>
           {collectMut.isPending ? (
             <button onClick={collectMut.abort}
-              className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-status-critical text-primary-foreground rounded-lg hover:bg-status-critical">
+              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-lg hover:bg-status-critical">
               <Loader2 className="w-3 h-3 animate-spin" /> 중지
             </button>
           ) : (
             <button onClick={handleRun}
               disabled={!canRun}
-              className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
               <Play className="w-3 h-3" /> 수집 실행
             </button>
           )}

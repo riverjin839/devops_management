@@ -113,7 +113,7 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
         <>
           <button type="button" onClick={() => setShowLog(!showLog)} aria-pressed={showLog}
             title={showLog ? '로그 숨기기' : '로그 보기'} aria-label={showLog ? '로그 숨기기' : '로그 보기'}
-            className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-card hover:bg-secondary">
+            className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary">
             {showLog ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />} 로그 보기
           </button>
           {onClose && (

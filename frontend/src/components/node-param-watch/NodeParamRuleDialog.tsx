@@ -5,10 +5,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/common';
 import { useSaveNodeParamRule } from '@/hooks/useNodeParamWatch';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { NodeParamOperator, NodeParamRule, NodeParamRuleInput, NodeParamSeverity } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full text-sm px-2.5 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+const INPUT = cn(fieldClass, 'w-full h-8 text-sm px-2.5 disabled:opacity-60');
 
 const OPERATORS: { value: NodeParamOperator; label: string }[] = [
   { value: 'any', label: '변경만 추적 (기준값 없음)' },
@@ -156,7 +157,7 @@ export function NodeParamRuleDialog({ open, onClose, rule, clusterId, clusterNam
             </div>
           </div>
           <Field label="설명 (선택)" help="알람을 받은 사람이 이 값이 왜 중요한지 알 수 있게 적는다.">
-            <textarea className={`${INPUT} min-h-[60px]`} value={form.description ?? ''}
+            <textarea className={cn(INPUT, 'h-auto py-1.5', 'min-h-[60px]')} value={form.description ?? ''}
               onChange={(e) => set({ description: e.target.value })} aria-label="설명" />
           </Field>
         </div>

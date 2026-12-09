@@ -393,7 +393,8 @@ def _short(info: Optional[dict[str, Any]]) -> Optional[str]:
 
 
 def drift_rows(expected: dict[str, str], node_regs: dict[str, Optional[dict[str, Any]]], *, group_id: Optional[str],
-               group_name: str, baseline_version_no: int) -> list[dict[str, Any]]:
+               group_name: str, baseline_version_no: int,
+               baseline_version_label: Optional[str] = None) -> list[dict[str, Any]]:
     """기준 버전 파일과 노드 파일이 다른 것 — 노드 레지스트리 수집이 없는(None) 노드는 건너뛴다."""
     rows: list[dict[str, Any]] = []
     for node, regs in sorted(node_regs.items()):
@@ -406,8 +407,9 @@ def drift_rows(expected: dict[str, str], node_regs: dict[str, Optional[dict[str,
                 continue
             rows.append({"key": f"certs.d/{k}", "node": node,
                          "current": "없음" if info is None else f"다름({(info.get('sha256') or '')[:8]})",
-                         "expected": f"V{baseline_version_no}({sha(want)[:8]})",
-                         "group_id": group_id, "group_name": group_name, "baseline_version_no": baseline_version_no})
+                         "expected": f"{baseline_version_label or f'V{baseline_version_no}'}({sha(want)[:8]})",
+                         "group_id": group_id, "group_name": group_name, "baseline_version_no": baseline_version_no,
+                         "baseline_version_label": baseline_version_label})
     return rows
 
 

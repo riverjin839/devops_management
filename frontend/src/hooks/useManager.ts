@@ -2,11 +2,11 @@
 // 앱 서비스·노드 OS 상세는 K8S 를 직접 읽으므로 30초마다만 다시 읽는다.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { managerApi } from '@/services/api';
-import type { ManagerAppInput, ManagerChartDef, ManagerOsSettings } from '@/types';
+import type { ManagerAppInput, ManagerChartDef, ManagerDevopsInput, ManagerDevopsKind, ManagerOsSettings } from '@/types';
 
 const keys = {
   overview: ['manager', 'overview'] as const,
-  charts: (range: string) => ['manager', 'charts', range] as const,
+  charts: (range: string, cid = '') => ['manager', 'charts', range, cid] as const,
   settings: ['manager', 'settings'] as const,
   app: (id: string) => ['manager', 'app', id] as const,
   appCharts: (id: string, range: string) => ['manager', 'app-charts', id, range] as const,
@@ -25,10 +25,11 @@ export function useManagerOverview() {
   });
 }
 
-export function useManagerCharts(range: string, enabled = true) {
+/** `clusterId` 를 주면 그 클러스터 선만(클러스터 화면 상태 탭). */
+export function useManagerCharts(range: string, enabled = true, clusterId?: string) {
   return useQuery({
-    queryKey: keys.charts(range),
-    queryFn: async () => (await managerApi.charts(range)).data,
+    queryKey: keys.charts(range, clusterId),
+    queryFn: async () => (await managerApi.charts(range, clusterId)).data,
     enabled,
     refetchInterval: 60_000,
     placeholderData: keepPreviousData,
@@ -138,5 +139,49 @@ export function useSaveManagerOs(clusterId: string) {
   return useMutation({
     mutationFn: async (body: Partial<ManagerOsSettings>) => (await managerApi.saveOs(clusterId, body)).data,
     onSuccess: done,
+  });
+}
+
+// ── DevOps 관리 서비스 ──
+export function useManagerDevops() {
+  return useQuery({
+    queryKey: ['manager', 'devops'],
+    queryFn: async () => (await managerApi.devops()).data,
+    refetchInterval: 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useManagerDevopsDetail(kind: string | undefined, id: string | undefined) {
+  return useQuery({
+    queryKey: ['manager', 'devops', kind ?? '', id ?? ''],
+    queryFn: async () => (await managerApi.devopsDetail(kind!, id!)).data,
+    enabled: !!kind && !!id,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useSaveManagerDevops() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ kind, id, body }: { kind: ManagerDevopsKind; id?: string; body: ManagerDevopsInput }) =>
+      (await (id ? managerApi.updateDevops(kind, id, body) : managerApi.createDevops(kind, body))).data,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['manager', 'devops'] }),
+  });
+}
+
+export function useDeleteManagerDevops() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ kind, id }: { kind: ManagerDevopsKind; id: string }) => (await managerApi.deleteDevops(kind, id)).data,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['manager', 'devops'] }),
+  });
+}
+
+export function useSaveManagerDevopsSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { quota_warn: number; quota_crit: number }) => (await managerApi.saveDevopsSettings(body)).data,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['manager', 'devops'] }),
   });
 }

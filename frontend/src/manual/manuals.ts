@@ -106,7 +106,7 @@ export const MANUALS: ManualTopic[] = [
   {
     key: 'k8s-rbac',
     title: 'K8s 접근 권한',
-    route: '/k8s',
+    route: '/',
     summary: 'ServiceAccount·Role·Binding 을 발급하고 kubeconfig 를 내려받습니다.',
     sections: [
       {

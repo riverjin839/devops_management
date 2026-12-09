@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -8,13 +9,14 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge, StatusIcon, statusToVariant } from '@/components/common/StatusBadge';
 import { useToast, ConfirmDialog, EmptyState, LoadingState } from '@/components/common';
 import { ExecTechBadge } from '@/components/platform-status/ExecTechBadge';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { useOpsCheckCatalog, useStartOpsRun, useOpsRun, useOpsRunItems } from '@/hooks/useOpsCheck';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import type { OpsCheckCatalogItem, OpsCheckRunItem } from '@/types';
 import { OpsRunProgressCard } from './OpsRunProgressCard';
 import { OpsRunItemDetailModal } from './OpsRunItemDetailModal';
 import { CATEGORY_LABEL, SOURCE_LABEL, itemKey } from './opsCheckLabels';
+import { fieldClass } from '@/components/ui/input';
 
 /** 마지막 결과가 경고·실패인 항목 — 클러스터 상태 아이콘(`/ops-checks/summary`)과 같은 기준. */
 function isProblem(c: OpsCheckCatalogItem) {
@@ -29,7 +31,7 @@ interface Props {
 
 /**
  * 클러스터 하나의 점검 카탈로그 + 실행 + 진행 상황 + 결과 상세 — 등록/수정은 다루지 않는다
- * (그건 `/daily-check/settings`). `OpsCheckConsolePage`(K8s 허브 점검 ▸ 점검 항목 `/k8s/:clusterId/checks`)가
+ * (그건 `/daily-check/settings`). `OpsCheckConsolePage`(K8s 허브 점검 ▸ 점검 항목 `/manager/clusters/:clusterId/checks`)가
  * 마운트한다 — 클러스터 사이드바·헤더 같은 크롬은 페이지가 맡고, 이 패널은 클러스터 하나를 받아 카탈로그만 그린다.
  * 실행 진행 카드는 `OpsRunProgressCard` 로 분리돼 허브 개요의 「전체 점검」과 공유한다.
  */
@@ -155,14 +157,14 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
         actions={<>
           <button
             onClick={() => setCategory('all')}
-            className={`rounded-full px-3 py-1 text-sm font-medium border ${category === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+            className={`inline-flex items-center h-7 rounded px-3 text-sm font-medium border ${category === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
             전체 <span className="text-xs font-mono opacity-60">{catalog.length}</span>
           </button>
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`rounded-full px-3 py-1 text-sm font-medium border ${category === cat ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+              className={`inline-flex items-center h-7 rounded px-3 text-sm font-medium border ${category === cat ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
               {CATEGORY_LABEL[cat] ?? cat}
               <span className="ml-1 text-xs font-mono opacity-60">
                 {catalog.filter((c) => String(c.category) === cat).length}
@@ -175,7 +177,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
               aria-pressed={problemOnly}
               onClick={() => setProblemOnly(!problemOnly)}
               title={problemOnly ? '전체 항목 보기' : '경고·실패 항목만 보기'}
-              className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium border ${problemOnly ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+              className={`h-7 inline-flex items-center gap-1 rounded px-3 text-sm font-medium border ${problemOnly ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               문제만 <span className="text-xs font-mono opacity-60">{problemCount}</span>
             </button>
@@ -186,7 +188,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름/타입 검색"
-              className="rounded-xl border border-border bg-card pl-7 pr-2 py-1 text-sm w-44 focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'h-7 pl-7 pr-2 text-sm w-44')}
             />
           </div>
         </>}
@@ -203,7 +205,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
             onClick={requestRunSelected}
             disabled={!canOperate || selected.size === 0 || startRun.isPending}
             title={withHint('선택한 점검 실행')}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90">
+            className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90">
             {startRun.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
             선택 {selected.size}개 실행
           </button>
@@ -270,7 +272,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                       {c.execTech ? (
                         <ExecTechBadge execTech={c.execTech} />
                       ) : (
-                        <span className="text-xs rounded-full border border-border px-2 py-0.5 text-muted-foreground">
+                        <span className="text-xs rounded border border-border px-2 py-0.5 text-muted-foreground">
                           {SOURCE_LABEL[c.source] ?? c.source}
                         </span>
                       )}
@@ -305,11 +307,11 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                         onClick={() => requestRunOne(c)}
                         disabled={!canOperate || startRun.isPending}
                         title={withHint('이 점검 실행')}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-40">
+                        className="h-7 inline-flex items-center gap-1 rounded-lg border border-border px-2 text-xs hover:bg-secondary disabled:opacity-40">
                         <Play className="w-3 h-3" /> 실행
                       </button>
                       {c.view && clusterId && (
-                        <Link to={`/k8s/${clusterId}/${c.view}`}
+                        <Link to={`${CLUSTER_BASE}/${clusterId}/${c.view}`}
                           title="실행 로그·노드별 근거·이력은 이 화면에서 봅니다"
                           className="ml-1 inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary">
                           결과 보기
@@ -318,7 +320,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                       {live && (live.status === 'done' || live.status === 'error') && (
                         <button
                           onClick={() => setDetail(live)}
-                          className="ml-1 inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary">
+                          className="h-7 ml-1 inline-flex items-center gap-1 rounded-lg border border-border px-2 text-xs hover:bg-secondary">
                           상세
                         </button>
                       )}
@@ -359,7 +361,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                 {c.execTech ? (
                   <ExecTechBadge execTech={c.execTech} />
                 ) : (
-                  <span className="text-xs rounded-full border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
+                  <span className="text-xs rounded border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
                     {SOURCE_LABEL[c.source] ?? c.source}
                   </span>
                 )}

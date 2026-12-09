@@ -9,7 +9,7 @@ import { workflowsApi } from '@/services/api';
 import {
   useToast, PageHeader, EmptyState, LoadingState, ErrorState, ConfirmDialog,
 } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusters } from '@/hooks/useCluster';
 import { useWorkItems } from '@/hooks/useWorkItems';
@@ -21,6 +21,7 @@ import type {
   WorkflowStepType, WorkflowStepStatus,
   WorkflowStepUpdate, WorkflowUpdate,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // ─── constants ────────────────────────────────────────────────────────────────
 const CARD_W = 260;
@@ -512,7 +513,7 @@ export function WorkflowBoardPage() {
             disabled={!canOperate}
             title={withHint('새 워크플로')}
             aria-label={ariaWithHint('새 워크플로')}
-            className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors inline-flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" aria-hidden /> 새 워크플로
           </button>
@@ -539,7 +540,7 @@ export function WorkflowBoardPage() {
               }}
               placeholder="워크플로 이름"
               aria-label="워크플로 이름"
-              className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded focus:outline-none focus:border-primary"
+              className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
               autoFocus
             />
             <input
@@ -548,7 +549,7 @@ export function WorkflowBoardPage() {
               onChange={(e) => setNewWfConfluence(e.target.value)}
               placeholder="Confluence URL (선택)"
               aria-label="Confluence URL (선택)"
-              className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded focus:outline-none focus:border-primary"
+              className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
             />
             <div className="flex gap-2">
               <button
@@ -778,7 +779,7 @@ export function WorkflowBoardPage() {
                       href={selectedWf.confluenceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                      className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                       title={selectedWf.confluenceUrl}
                     >
                       <ExternalLink className="w-3 h-3" /> Confluence
@@ -796,7 +797,7 @@ export function WorkflowBoardPage() {
                 ) : canOperate ? (
                   <button
                     onClick={() => { setHeaderConfluenceDraft(''); setEditingHeaderConfluence(true); }}
-                    className="text-xs px-1.5 py-0.5 rounded-full border border-dashed border-border text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors inline-flex items-center gap-1"
+                    className="text-xs px-1.5 py-0.5 rounded border border-dashed border-border text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors inline-flex items-center gap-1"
                     title="Confluence 링크 추가"
                     aria-label="Confluence 링크 추가"
                   >
@@ -836,7 +837,7 @@ export function WorkflowBoardPage() {
                   </span>
                 )}
                 {pendingEdge && (
-                  <span className="text-sm px-2.5 py-1 bg-primary/10 text-primary border border-primary/30 rounded-full animate-pulse">
+                  <span className="text-sm px-2.5 py-1 bg-primary/10 text-primary border border-primary/30 rounded animate-pulse">
                     연결할 대상 포트에 드롭하세요 · Esc 취소
                   </span>
                 )}
@@ -869,7 +870,7 @@ export function WorkflowBoardPage() {
                   disabled={!canOperate}
                   title={withHint('자동 배치')}
                   aria-label={ariaWithHint('자동 배치')}
-                  className="px-2.5 py-1.5 text-sm font-medium rounded-lg border border-border bg-background hover:bg-secondary text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  className="h-8 px-2.5 text-sm font-medium rounded-lg border border-border bg-background hover:bg-secondary text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   <LayoutGrid className="w-3.5 h-3.5" />
                   자동 배치
                 </button>
@@ -878,7 +879,7 @@ export function WorkflowBoardPage() {
                   disabled={!canOperate || addStep.isPending}
                   title={withHint('단계 추가')}
                   aria-label={ariaWithHint('단계 추가')}
-                  className="px-2.5 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   단계 추가
@@ -1165,7 +1166,7 @@ export function WorkflowBoardPage() {
                                 placeholder="상세 내용 입력…"
                                 aria-label="단계 상세 내용"
                                 rows={2}
-                                className="w-full text-sm bg-background border border-border rounded px-2 py-1 focus:outline-none focus:border-primary resize-none"
+                                className={cn(fieldClass, 'w-full text-sm px-2 py-1 resize-none')}
                               />
                               {/* 연계 항목 선택 — 타입 선택 시 해당 카테고리의 실제 항목 목록을 드롭다운으로 노출 */}
                               <div className="mt-1.5 space-y-1" onClick={(e) => e.stopPropagation()}>
@@ -1173,7 +1174,7 @@ export function WorkflowBoardPage() {
                                   value={stepRefType}
                                   aria-label="연계 항목 유형"
                                   onChange={(e) => { setStepRefType(e.target.value); setStepRefId(''); }}
-                                  className="w-full text-xs bg-background border border-border rounded px-2 py-1 focus:outline-none focus:border-primary text-muted-foreground"
+                                  className={cn(fieldClass, 'w-full h-7 text-xs px-2 text-muted-foreground')}
                                 >
                                   <option value="">— 연계 항목 없음 —</option>
                                   {Object.entries(REFERENCE_TYPE_LABELS).map(([k, v]) => (
@@ -1196,7 +1197,7 @@ export function WorkflowBoardPage() {
                                 </button>
                                 <button onClick={(e) => { e.stopPropagation(); setEditingStep(null); }}
                                   aria-label="편집 취소"
-                                  className="px-2 py-1 text-sm bg-secondary rounded hover:bg-secondary/80 transition-colors">
+                                  className="inline-flex items-center h-7 px-2 text-sm bg-secondary rounded hover:bg-secondary/80 transition-colors">
                                   <X className="w-3 h-3" />
                                 </button>
                               </div>
@@ -1336,7 +1337,7 @@ function ReferenceSelect({ type, value, onChange }: ReferenceSelectProps) {
       value={value}
       aria-label="연계 항목"
       onChange={(e) => onChange(e.target.value)}
-      className="w-full text-xs bg-background border border-border rounded px-2 py-1 focus:outline-none focus:border-primary"
+      className={cn(fieldClass, 'w-full h-7 text-xs px-2')}
     >
       <option value="">— 항목 선택 —</option>
       {options.map((o) => (

@@ -93,7 +93,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
         <button
           type="button"
           onClick={() => setGroupKey('role')}
-          className={`px-2 py-1 text-xs font-medium rounded-md border transition-colors ${
+          className={`inline-flex items-center h-7 px-2 text-xs font-medium rounded-md border transition-colors ${
             groupKey === 'role'
               ? 'bg-primary/10 text-primary border-primary/30'
               : 'bg-secondary/40 text-muted-foreground border-border hover:bg-secondary'
@@ -106,7 +106,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
             key={k}
             type="button"
             onClick={() => setGroupKey(k)}
-            className={`px-2 py-1 text-xs font-mono rounded-md border transition-colors ${
+            className={`inline-flex items-center h-7 px-2 text-xs font-mono rounded-md border transition-colors ${
               groupKey === k
                 ? 'bg-primary/10 text-primary border-primary/30'
                 : 'bg-secondary/40 text-muted-foreground border-border hover:bg-secondary'

@@ -1,4 +1,4 @@
-// 노드 — K8s 클러스터 허브 ▸ 리소스 ▸ 노드(`/k8s/:clusterId/nodes`, `/nodes` 는 허브로 redirect).
+// 노드 — K8s 클러스터 허브 ▸ 리소스 ▸ 노드(`/manager/clusters/:clusterId/nodes`, `/nodes` 는 허브로 redirect).
 // 흩어진 노드 정보(K8S 상태 · 열린 알람 · 노드 에이전트 보고 · DC 위치 · 유지보수)를 노드 한 행/한 칸으로 모은다.
 // 보기 2종: 표(조건으로 거르기) / 랙 지도(장애가 한 랙·홀에 몰렸는지). 유지보수 모드는 KM 패턴
 // (`.claude/skills/km-patterns/modules/04-maintenance-mode.md`) — 판정은 계속, 알림·일괄 작업 대상만 바뀐다.

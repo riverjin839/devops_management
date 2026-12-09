@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   useInfraNodes,
   useCreateInfraNode,
@@ -30,6 +30,7 @@ import type {
   TopologyTargetType,
   TopologyTraceResponse,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // ── Role 메타 ────────────────────────────────────────────────────────────────
 const ROLE_META: Record<InfraNodeRole, { label: string; color: string; bg: string; dot: string }> = {
@@ -287,7 +288,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
               value={form.hostname}
               onChange={e => set('hostname', e.target.value)}
               placeholder="node-01"
-              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
 
@@ -299,7 +300,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 id={f('role')}
                 value={form.role}
                 onChange={e => set('role', e.target.value as InfraNodeRole)}
-                className="w-full appearance-none bg-background border border-border rounded-xl px-3 py-2 text-sm pr-8 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 appearance-none px-3 text-sm pr-8')}
               >
                 {ROLES.map(r => (
                   <option key={r} value={r}>{ROLE_META[r].label}</option>
@@ -318,7 +319,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.rackName ?? ''}
                 onChange={e => set('rackName', e.target.value)}
                 placeholder="Rack-A1"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
@@ -328,7 +329,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.ipAddress ?? ''}
                 onChange={e => set('ipAddress', e.target.value)}
                 placeholder="192.168.1.10"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
           </div>
@@ -343,7 +344,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.cpuCores ?? ''}
                 onChange={e => set('cpuCores', e.target.value ? Number(e.target.value) : null)}
                 placeholder="32"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
@@ -354,7 +355,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.ramGb ?? ''}
                 onChange={e => set('ramGb', e.target.value ? Number(e.target.value) : null)}
                 placeholder="128"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
@@ -365,7 +366,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.diskGb ?? ''}
                 onChange={e => set('diskGb', e.target.value ? Number(e.target.value) : null)}
                 placeholder="960"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
           </div>
@@ -379,7 +380,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.switchName ?? ''}
                 onChange={e => set('switchName', e.target.value)}
                 placeholder="SW-Core-01"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
@@ -389,7 +390,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
                 value={form.osInfo ?? ''}
                 onChange={e => set('osInfo', e.target.value)}
                 placeholder="Ubuntu 22.04"
-                className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
           </div>
@@ -403,7 +404,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
               onChange={e => set('notes', e.target.value)}
               rows={2}
               placeholder="참고 사항..."
-              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')}
             />
           </div>
 
@@ -416,13 +417,13 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
           <div className="flex justify-end gap-2 pt-1">
             <button
               type="button" onClick={onClose}
-              className="px-4 py-2 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground transition-colors"
+              className="inline-flex items-center h-8 px-4 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground transition-colors"
             >
               취소
             </button>
             <button
               type="submit" disabled={isPending}
-              className="px-4 py-2 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center gap-2"
+              className="px-4 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex h-8 items-center gap-2"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {isEdit ? '저장' : '추가'}
@@ -467,13 +468,13 @@ function DeleteConfirm({ node, onConfirm, onCancel, isPending, error }: DeleteCo
         <div className="flex justify-end gap-2">
           <button
             onClick={onCancel}
-            className="px-4 py-2 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground"
+            className="inline-flex items-center h-8 px-4 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground"
           >
             취소
           </button>
           <button
             onClick={onConfirm} disabled={isPending}
-            className="px-4 py-2 text-sm rounded-xl bg-status-critical hover:bg-status-critical/90 text-white disabled:opacity-50 flex items-center gap-2"
+            className="px-4 text-sm rounded-xl bg-status-critical hover:bg-status-critical/90 text-white disabled:opacity-50 flex h-8 items-center gap-2"
           >
             {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             삭제
@@ -734,7 +735,7 @@ export function InfraTopologyPage() {
               onClick={handleSync}
               disabled={!activeClusterId || syncNodes.isPending || !canOperate}
               title={withHint('K8s 노드 정보를 동기화')}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 transition-colors"
+              className="h-8 flex items-center gap-2 px-3 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncNodes.isPending ? 'animate-spin' : ''}`} />
               K8s 동기화
@@ -743,7 +744,7 @@ export function InfraTopologyPage() {
               onClick={() => { setEditTarget(null); setModalOpen(true); }}
               disabled={!activeClusterId || !canOperate}
               title={withHint('노드 추가')}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              className="flex h-8 items-center gap-2 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               노드 추가
@@ -760,7 +761,7 @@ export function InfraTopologyPage() {
               <button
                 type="button"
                 onClick={() => syncAbortRef.current?.abort()}
-                className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
               >
                 <Square className="w-3.5 h-3.5" aria-hidden="true" /> 동기화 중지
               </button>
@@ -890,7 +891,7 @@ export function InfraTopologyPage() {
                     }}
                     aria-expanded={traceOpen || !!traceResult || !!traceError}
                     aria-controls="infra-trace-body"
-                    className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
                   >
                     {traceOpen || traceResult || traceError ? '접기' : '펼치기'}
                   </button>
@@ -909,7 +910,7 @@ export function InfraTopologyPage() {
                       value={traceNamespace}
                       onChange={e => setTraceNamespace(e.target.value)}
                       placeholder="namespace"
-                      className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className={cn(fieldClass, 'h-8 px-3 text-sm')}
                     />
                   </label>
                   <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -917,7 +918,7 @@ export function InfraTopologyPage() {
                     <select
                       value={traceTargetType}
                       onChange={e => setTraceTargetType(e.target.value as TopologyTargetType)}
-                      className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className={cn(fieldClass, 'h-8 px-3 text-sm')}
                     >
                       <option value="service">service</option>
                       <option value="pod">pod</option>
@@ -929,13 +930,13 @@ export function InfraTopologyPage() {
                       value={traceTargetName}
                       onChange={e => setTraceTargetName(e.target.value)}
                       placeholder={traceTargetType === 'service' ? 'service-name' : 'pod-name'}
-                      className="bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className={cn(fieldClass, 'h-8 px-3 text-sm')}
                     />
                   </label>
                   <button
                     type="submit"
                     disabled={traceLoading || !traceTargetName.trim() || !traceNamespace.trim()}
-                    className="px-3 py-2 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                    className="px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex h-8 items-center justify-center gap-2"
                   >
                     {traceLoading && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}
                     {traceLoading ? <span role="status">추적 중…</span> : 'Trace 실행'}
@@ -999,7 +1000,7 @@ export function InfraTopologyPage() {
                 <p className="text-sm">노드 목록을 불러오지 못했습니다 — {extractError(nodesErr)}</p>
                 <button
                   onClick={() => refetchNodes()}
-                  className="px-3 py-1.5 text-sm rounded-xl border border-border bg-card text-foreground hover:bg-muted"
+                  className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-card text-foreground hover:bg-muted"
                 >
                   다시 시도
                 </button>
@@ -1015,7 +1016,7 @@ export function InfraTopologyPage() {
                   onClick={() => { setEditTarget(null); setModalOpen(true); }}
                   disabled={!canOperate}
                   title={withHint('첫 노드 추가')}
-                  className="mt-4 flex items-center gap-2 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="mt-4 flex h-8 items-center gap-2 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" />첫 노드 추가
                 </button>

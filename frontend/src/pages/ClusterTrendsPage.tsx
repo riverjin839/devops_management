@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -238,7 +239,7 @@ export function ClusterTrendsPage() {
         onClick={() => setAutoOverride({ range, on: !auto })}
         aria-pressed={auto}
         title={autoTitle}
-        className={`px-2.5 py-1 rounded-xl border text-sm whitespace-nowrap ${auto ? 'border-primary text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
+        className={`inline-flex items-center h-7 px-2.5 rounded-xl border text-sm whitespace-nowrap ${auto ? 'border-primary text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
       >
         자동 갱신 {auto ? `${AUTO_REFRESH_MS / 1000}초` : '끔'}
       </button>
@@ -366,7 +367,7 @@ export function ClusterTrendsPage() {
 
         <main className="flex-1 min-w-0 space-y-2">
           <PageHeader
-            back={{ to: clusterId ? `/k8s/${clusterId}` : '/k8s', label: 'K8s 클러스터' }}
+            back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'DevOps Manager' }}
             icon={TrendingUp}
             title="클러스터 추이"
             description={

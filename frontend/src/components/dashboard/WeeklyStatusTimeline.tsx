@@ -14,6 +14,7 @@ import { stripHtml, cn, toLocalDateKey } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { STATUS_COLOR } from '@/lib/statusColors';
 import { StatusGlyph } from './StatusGlyph';
+import { fieldClass } from '@/components/ui/input';
 
 // 평일(월~금)만 표시한다.
 const DAY_COUNT = 5;
@@ -313,7 +314,7 @@ export function WeeklyStatusTimeline({ items, isLoading, selectedClusterId }: We
           <span className="text-muted-foreground text-sm font-mono">{weekStartStr} ~ {weekEndStr}</span>
           {!isThisWeek && (
             <button onClick={goToday}
-              className="ml-1 px-2 py-0.5 text-xs font-medium rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
+              className="ml-1 px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
               이번 주
             </button>
           )}
@@ -366,7 +367,7 @@ export function WeeklyStatusTimeline({ items, isLoading, selectedClusterId }: We
                 <select
                   value={rowsLimit}
                   onChange={(e) => changeRowsLimit(Number(e.target.value))}
-                  className="px-1 py-0.5 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'px-1 py-0.5 text-xs')}
                 >
                   {ROWS_LIMIT_OPTIONS.map((n) => (
                     <option key={n} value={n}>{n}명</option>
@@ -381,14 +382,14 @@ export function WeeklyStatusTimeline({ items, isLoading, selectedClusterId }: We
               type="button"
               onClick={() => navigate('/tasks-mgmt')}
               title="업무 관리로 이동"
-              className="flex items-center gap-1 px-2 py-1 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors">
+              className="h-7 flex items-center gap-1 px-2 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors">
               <ClipboardList className="w-3 h-3" /> 업무 관리
             </button>
             <button
               type="button"
               onClick={() => navigate('/todo-today')}
               title="오늘 할일 전체 보기"
-              className="flex items-center gap-1 px-2 py-1 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors">
+              className="h-7 flex items-center gap-1 px-2 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors">
               <CalendarCheck className="w-3 h-3" /> 오늘 할일 전체 보기
             </button>
           </div>

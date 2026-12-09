@@ -1,5 +1,5 @@
 // DevOps Manager ▸ 라이프사이클 탭 — 여러 클러스터의 Day 0(설계)·1(구축)·2(운영)·3(고도화) 단계를 한 보드로 본다.
-// 점검 실행·체크리스트·단계 전환은 클러스터별 K8S 인스펙터(`/k8s/:id/inspector?kind=dayN`)가 맡고, 여기는 보드와 요약만.
+// 점검 실행·체크리스트·단계 전환은 클러스터별 K8S 인스펙터(`/manager/clusters/:id/inspector?kind=dayN`)가 맡고, 여기는 보드와 요약만.
 // 지금은 목업 — mockData.ts 의 가짜 데이터로 그린다.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -78,7 +78,7 @@ function StageSummary({ c, linkId }: { c: LifecycleCluster; linkId: string | nul
         const blocked = g.blockers.length > 0;
         const future = i > cur;
         const problems = itemsOf(s).filter((it) => ['fail', 'warn'].includes(resultOf(c, it.key).status));
-        const href = linkId ? `/k8s/${linkId}/inspector?kind=${s}` : null;
+        const href = linkId ? `/manager/clusters/${linkId}/inspector?kind=${s}` : null;
         return (
           <li key={s} className={cn('grid grid-cols-[112px_minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5', future && 'text-muted-foreground')}>
             <span className="flex items-center gap-1.5 whitespace-nowrap text-sm">
@@ -137,7 +137,7 @@ export function LifecycleTab() {
         titleExtra={<span className="rounded-md bg-primary/10 px-1.5 text-xs font-semibold text-primary">{meta.label} {meta.name}</span>}
         description={`${c.operationLevel} · 담당 ${c.owner} · 단계 시작 ${c.since}`}
         actions={linkId ? (
-          <Link to={`/k8s/${linkId}/inspector?kind=${c.stage}`}
+          <Link to={`/manager/clusters/${linkId}/inspector?kind=${c.stage}`}
             className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <ScanSearch className="h-4 w-4" aria-hidden="true" />{meta.label} 점검 열기
           </Link>

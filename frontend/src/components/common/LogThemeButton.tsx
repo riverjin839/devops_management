@@ -14,6 +14,8 @@ import {
   resolveActiveEnv,
 } from '@/lib/terminalThemes';
 import type { TerminalAppearance, TerminalEnv, TerminalMode, TerminalTemplate } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 /** LogViewer 툴바의 빠른 Appearance 전환 버튼(기어). 전역 개인 설정을 수정한다. */
 export function LogThemeButton() {
@@ -109,7 +111,7 @@ export function LogThemeButton() {
               <select
                 value={profile.templateId}
                 onChange={(e) => patchProfile({ templateId: e.target.value })}
-                className="w-full px-2 py-1.5 bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full h-8 px-2')}
               >
                 {groups.map((g) => (
                   <optgroup key={g} label={g}>

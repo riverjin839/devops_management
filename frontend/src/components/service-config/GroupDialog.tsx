@@ -5,8 +5,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import type { ServiceConfigGroupInfo } from '@/types';
 import { matchNodes } from './matchNodes';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm');
 
 interface Props {
   open: boolean;
@@ -53,7 +55,7 @@ export function GroupDialog({ open, group, allNodes, busy, onClose, onSave }: Pr
           </div>
           <label className="block text-xs">
             <span className="text-muted-foreground">설명 (선택)</span>
-            <textarea className={`${INPUT} mt-1 min-h-[56px]`} value={desc} onChange={(e) => setDesc(e.target.value)} aria-label="그룹 설명" />
+            <textarea className={cn(INPUT, 'h-auto py-1.5', 'mt-1 min-h-[56px]')} value={desc} onChange={(e) => setDesc(e.target.value)} aria-label="그룹 설명" />
           </label>
         </div>
         <DialogFooter>

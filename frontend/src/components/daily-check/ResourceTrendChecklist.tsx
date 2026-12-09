@@ -6,11 +6,12 @@ import { MacCard } from '@/components/ui/MacCard';
 import { RoleGate } from '@/components/auth/RoleGate';
 import { metricTrendApi } from '@/services/api';
 import type { MetricTrendRow, MetricChecklistItemT, MetricTrendResponse } from '@/types';
-import { parseUTC } from '@/lib/utils';
+import { parseUTC, cn } from '@/lib/utils';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { EmptyState, LoadingState, RunLogPanel } from '@/components/common';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
+import { fieldClass } from '@/components/ui/input';
 
 function errMsg(e: unknown): string {
   const ax = e as AxiosError<{ detail?: string }>;
@@ -126,17 +127,17 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
         <>
           <RoleGate allow={['admin', 'operator']}>
             <button onClick={doSnapshot} disabled={snapshotBusy}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium disabled:opacity-50">
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium disabled:opacity-50">
               <Camera className="w-3.5 h-3.5" /> {snapshotBusy ? '수집 중…' : '지금 스냅샷'}
             </button>
           </RoleGate>
           <RoleGate allow={['admin']}>
             <button onClick={() => setShowItems(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary/60">
+              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-secondary/60">
               <Settings2 className="w-3.5 h-3.5" /> 항목 관리
             </button>
             <button onClick={() => setShowSchedule(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary/60">
+              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-secondary/60">
               <Clock className="w-3.5 h-3.5" /> 주기 설정
             </button>
           </RoleGate>
@@ -253,21 +254,21 @@ function ScheduleModal({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           {mode === 'daily' && (
-            <label className="block">매일 <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="ml-2 rounded-lg border border-border bg-background px-2 py-1" /></label>
+            <label className="block">매일 <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={cn(fieldClass, 'h-7 ml-2 px-2')} /></label>
           )}
           {mode === 'interval' && (
-            <label className="block">매 <input type="number" min={1} max={23} value={everyH} onChange={(e) => setEveryH(Number(e.target.value))} className="mx-2 w-16 rounded-lg border border-border bg-background px-2 py-1" /> 시간마다</label>
+            <label className="block">매 <input type="number" min={1} max={23} value={everyH} onChange={(e) => setEveryH(Number(e.target.value))} className={cn(fieldClass, 'h-7 mx-2 w-16 px-2')} /> 시간마다</label>
           )}
           {mode === 'cron' && (
-            <label className="block">cron <input value={cron} onChange={(e) => setCron(e.target.value)} placeholder="0 8 * * *" className="ml-2 w-48 rounded-lg border border-border bg-background px-2 py-1 font-mono" /></label>
+            <label className="block">cron <input value={cron} onChange={(e) => setCron(e.target.value)} placeholder="0 8 * * *" className={cn(fieldClass, 'h-7 ml-2 w-48 px-2 font-mono')} /></label>
           )}
           <div className="text-xs text-muted-foreground">생성 cron: <span className="font-mono">{buildCron()}</span>{nextRun && <> · 다음 실행: {parseUTC(nextRun).toLocaleString()}</>}</div>
           {err && <div className="text-sm text-status-critical">{err}</div>}
           {saved && <div className="text-sm text-status-healthy">저장됨</div>}
         </div>
         <div className="px-5 py-3 border-t border-border flex justify-end gap-2">
-          <button onClick={onClose} className="rounded-xl border border-border px-3 py-1.5 text-sm hover:bg-secondary">닫기</button>
-          <button onClick={save} className="rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm">저장</button>
+          <button onClick={onClose} className="inline-flex items-center h-8 rounded-xl border border-border px-3 text-sm hover:bg-secondary">닫기</button>
+          <button onClick={save} className="inline-flex items-center h-8 rounded-xl bg-primary text-primary-foreground px-3 text-sm">저장</button>
         </div>
       </div>
     </div>
@@ -317,14 +318,14 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
         <div className="p-4 space-y-3 overflow-auto">
           {err && <div className="text-sm text-status-critical">{err}</div>}
           <div className="flex items-end gap-2 flex-wrap">
-            <label className="text-xs text-muted-foreground">키<input value={form.itemKey} onChange={(e) => setForm({ ...form, itemKey: e.target.value })} placeholder="예: pods" className="block rounded-lg border border-border bg-background px-2 py-1 text-sm w-28" /></label>
-            <label className="text-xs text-muted-foreground">라벨<input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="예: Pods" className="block rounded-lg border border-border bg-background px-2 py-1 text-sm w-32" /></label>
+            <label className="text-xs text-muted-foreground">키<input value={form.itemKey} onChange={(e) => setForm({ ...form, itemKey: e.target.value })} placeholder="예: pods" className={cn(fieldClass, 'h-7 block px-2 text-sm w-28')} /></label>
+            <label className="text-xs text-muted-foreground">라벨<input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="예: Pods" className={cn(fieldClass, 'h-7 block px-2 text-sm w-32')} /></label>
             <label className="text-xs text-muted-foreground">종류
-              <select value={form.resourceKind} onChange={(e) => setForm({ ...form, resourceKind: e.target.value })} className="block rounded-lg border border-border bg-background px-2 py-1 text-sm">
+              <select value={form.resourceKind} onChange={(e) => setForm({ ...form, resourceKind: e.target.value })} className={cn(fieldClass, 'h-7 block px-2 text-sm')}>
                 {KIND_OPTIONS.map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
             </label>
-            <button onClick={add} className="inline-flex items-center gap-1 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-sm"><Plus className="w-3.5 h-3.5" />추가</button>
+            <button onClick={add} className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary text-primary-foreground px-3 text-sm"><Plus className="w-3.5 h-3.5" />추가</button>
           </div>
           <div className="rounded-xl border border-border divide-y divide-border/50">
             {(data?.items ?? []).map((it) => (
@@ -339,7 +340,7 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
           </div>
         </div>
         <div className="px-5 py-3 border-t border-border text-right">
-          <button onClick={onClose} className="rounded-xl border border-border px-3 py-1.5 text-sm hover:bg-secondary">닫기</button>
+          <button onClick={onClose} className="inline-flex items-center h-8 rounded-xl border border-border px-3 text-sm hover:bg-secondary">닫기</button>
         </div>
       </div>
     </div>

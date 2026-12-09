@@ -14,11 +14,12 @@ import { applyRunEvent, elapsed, useRunLog } from '@/hooks/useRunLog';
 import { downloadBlob } from '@/lib/download';
 import { postSse } from '@/lib/sse';
 import { parseTabular } from '@/lib/tabular';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { camelizeKeys, dcApi } from '@/services/api';
 import type { DcImportAction, DcServerImportResult } from '@/types';
 import { ImportRowDetail } from './ImportRowDetail';
 import { ACTION_CLS, ACTION_LABEL, BTN, BTN_PRIMARY, TD, TH, fmt } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
 type Mode = 'paste' | 'file';
 
@@ -183,7 +184,7 @@ export function DcServerImportPanel() {
             <textarea id="dc-srv-paste" value={text} onChange={(e) => { setText(e.target.value); setPreview(null); setApplied(false); }}
               rows={pasted.length ? 4 : 8} spellCheck={false}
               placeholder={'엑셀에서 머리글 줄까지 함께 복사해 여기에 붙여넣으세요 (Ctrl+V)\n\n서버구성\t서버환경\t호스트명\t서버용도\tOS버전\tNW설정\t이중화\tDC 위치\tRACK 열\t랙 No.\t하단 위치\nR750 / 512G\t운영\tnode-a-0101\tK8S 워커\tRocky 9.4\tbond0 25G x2\tActive-Active\tDC1 2층 A구역\tA\t07\tU21'}
-              className="w-full font-mono text-xs rounded-xl border border-border bg-background p-3 focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'w-full font-mono text-xs p-3')} />
             {pasted.length > 0 && headerAt < 0 && (
               <p role="alert" className="text-sm text-status-critical">머리글 줄에 &lsquo;호스트명&rsquo; 열이 없습니다 — 머리글까지 함께 복사해 주세요.</p>
             )}
@@ -289,7 +290,7 @@ export function DcServerImportPanel() {
                         {r.key}{r.sheet === 'racks' && <span className="text-xs text-muted-foreground"> · 새 랙</span>}
                       </td>
                       <td className={`${TD} whitespace-nowrap`}>
-                        <span className={`inline-block px-2 py-0.5 rounded-full border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
+                        <span className={`inline-block px-2 py-0.5 rounded border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
                           {ACTION_LABEL[r.action]}
                         </span>
                       </td>

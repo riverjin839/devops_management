@@ -23,10 +23,11 @@ import { MacCard } from '@/components/ui/MacCard';
 import { Markdown } from '@/components/llm-ops';
 import type { LlmOpsRun, LlmWikiProposal, LlmWikiSource, LlmWikiSourceInput } from '@/types';
 
+import { fieldClass } from '@/components/ui/input';
 const TABS = ['pages', 'docs', 'sources', 'proposals', 'search'] as const;
 type Tab = typeof TABS[number];
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full px-3 py-2 text-sm');
 const BTN = 'inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 const BTN_PRIMARY = 'inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 const ADMIN_ONLY = '관리자만 할 수 있습니다';

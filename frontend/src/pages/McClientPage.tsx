@@ -16,9 +16,10 @@ import { McPresetManager } from '@/components/mc/McPresetManager';
 import { mcApi, bulkExecApi, type EtcdCtlRunResponse, type NodeSummary } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
+import { fieldClass } from '@/components/ui/input';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CheckCircle },
@@ -61,7 +62,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
       title="실행 결과"
       titleExtra={
         <span className="flex items-center gap-3 flex-wrap min-w-0">
-          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
             <Icon className="w-3 h-3" />
             {meta.label}
           </span>
@@ -90,7 +91,7 @@ function ResultPanel({ result }: { result: EtcdCtlRunResponse | null }) {
   );
 }
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 
 export function McClientPage() {
@@ -203,7 +204,7 @@ export function McClientPage() {
             title="mc 클라이언트 콘솔"
             description={<>MinIO <code className="font-mono text-foreground">mc</code> 가 설치된 호스트에 SSH 로 접속해 명령을 실행합니다. 조회 명령(ls·stat·du·admin info 등)은 바로, 그 밖의 명령은 위험 확인 후 실행합니다.</>}
             titleExtra={effectiveHost ? (
-              <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border font-mono">
+              <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
                 → {effectiveHost}
               </span>
             ) : undefined}
@@ -305,7 +306,7 @@ export function McClientPage() {
                           </label>
                           <textarea id={f('pkey')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} rows={4}
                             placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                            className={`${INPUT} text-xs font-mono resize-none`} />
+                            className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')} />
                           <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                         </div>
                       )}
@@ -326,7 +327,7 @@ export function McClientPage() {
                       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); requestRun(); } }}
                       rows={3}
                       aria-describedby={`${f('argsHelp')} ${f('verdict')}`}
-                      className={`${INPUT} text-xs font-mono resize-none`}
+                      className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                     />
                     <p id={f('argsHelp')} className="mt-1 text-xs text-muted-foreground">
                       <code className="font-mono">{'{alias}'}</code> 는 아래 alias 값으로 치환됩니다.
@@ -336,7 +337,7 @@ export function McClientPage() {
                       aria-live="polite"
                       className={`mt-1.5 text-xs flex items-start gap-1.5 ${verdict.readOnly ? 'text-muted-foreground' : 'text-status-critical'}`}
                     >
-                      <span className="shrink-0 rounded-full border border-current px-2 font-semibold">
+                      <span className="shrink-0 rounded border border-current px-2 font-semibold">
                         {verdict.readOnly ? '조회 명령' : '변경 명령'}
                       </span>
                       <span>{verdict.readOnly ? '확인 없이 바로 실행됩니다.' : '실행 전에 확인합니다.'}</span>

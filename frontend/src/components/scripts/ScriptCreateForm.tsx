@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { ScriptKind } from '@/types';
 import { useCreateScript } from '@/hooks/useScripts';
 import { useToast } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const KIND_OPTIONS: { value: ScriptKind; label: string; placeholder: string }[] = [
   { value: 'shell', label: 'Shell', placeholder: '#!/usr/bin/env bash\necho hello' },
@@ -58,7 +59,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+            className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
             placeholder="예: etcd 압축(defrag)"
           />
         </label>
@@ -67,7 +68,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
           <select
             value={kind}
             onChange={(e) => setKind(e.target.value as ScriptKind)}
-            className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+            className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
           >
             {KIND_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
@@ -78,7 +79,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
         <input
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+          className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
         />
       </label>
       <label className="text-xs space-y-1 block">
@@ -87,7 +88,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
           value={tags}
           onChange={(e) => setTags(e.target.value)}
           placeholder="etcd, cleanup"
-          className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring"
+          className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
         />
       </label>
       <label className="text-xs space-y-1 block">
@@ -98,20 +99,20 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
           placeholder={KIND_OPTIONS.find((o) => o.value === kind)?.placeholder}
           rows={14}
           spellCheck={false}
-          className="w-full px-2.5 py-2 text-xs font-mono rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-ring resize-y"
+          className={cn(fieldClass, 'w-full px-2.5 py-2 text-xs font-mono resize-y')}
         />
       </label>
       <div className="flex items-center gap-2 pt-1">
         <button
           onClick={handleSubmit}
           disabled={createMut.isPending}
-          className="px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+          className="inline-flex items-center h-7 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
         >
           {createMut.isPending ? '생성 중…' : '생성'}
         </button>
         <button
           onClick={onCancel}
-          className="px-3 py-1.5 text-xs font-medium border border-border rounded-xl hover:bg-secondary"
+          className="inline-flex items-center h-7 px-3 text-xs font-medium border border-border rounded-xl hover:bg-secondary"
         >
           취소
         </button>

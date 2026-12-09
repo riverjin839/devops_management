@@ -1,14 +1,17 @@
 import type { CheckMatrixCell, CheckMatrixGrid, CheckMatrixItem } from '@/types';
 import type { HeatmapColorKey } from '@/stores/checkHeatmapStore';
+import { parseUTC } from '@/lib/utils';
 
-/** 셀 상태 — 상태형(값 없음) 항목의 위험은 `fail`(비정상), 지표형 항목은 `warn`/`crit`. 결과 없음은 `none`. */
-export type HeatmapState = HeatmapColorKey | 'none';
+/** 셀 상태 — 상태형(값 없음) 항목의 위험은 `fail`(비정상), 지표형 항목은 `warn`/`crit`.
+ *  `hold` 는 판정 보류로 저장된 결과(수동 입력), `none` 은 결과가 아직 없는 셀. */
+export type HeatmapState = HeatmapColorKey | 'hold' | 'none';
 
 export const STATE_LABEL: Record<HeatmapState, string> = {
   ok: '정상',
   warn: '경고',
   crit: '위험',
   fail: '비정상',
+  hold: '판정 보류',
   none: '결과 없음',
 };
 
@@ -34,10 +37,24 @@ export function isMetricItem(item: CheckMatrixItem, cell?: CheckMatrixCell): boo
 }
 
 export function cellState(item: CheckMatrixItem, cell: CheckMatrixCell | undefined): HeatmapState {
-  if (!cell || !cell.hasResult || !cell.status || cell.status === 'pending') return 'none';
+  if (!cell || !cell.hasResult || !cell.status) return 'none';
+  if (cell.status === 'pending') return 'hold';
   if (cell.status === 'healthy') return 'ok';
   if (cell.status === 'warning') return 'warn';
   return isMetricItem(item, cell) ? 'crit' : 'fail';
+}
+
+/** 표시 값보다 새로운 최근 실행이 실패/건너뜀이면 그 상태 — 점검 매트릭스(`PlatformStatusMatrix`)와 같은 판정. */
+export function lastRunProblem(cell: CheckMatrixCell | undefined): 'failed' | 'skipped' | null {
+  if (cell?.lastRunState !== 'failed' && cell?.lastRunState !== 'skipped') return null;
+  const checked = cell.hasResult && cell.checkedAt ? parseUTC(cell.checkedAt).getTime() : null;
+  const lastAt = cell.lastRunAt ? parseUTC(cell.lastRunAt).getTime() : 0;
+  return checked === null || lastAt > checked ? cell.lastRunState : null;
+}
+
+/** '이상' 집계 대상 — 경고·위험·비정상, 또는 최근 실행 실패. */
+export function isIssue(state: HeatmapState, cell: CheckMatrixCell | undefined): boolean {
+  return (state !== 'ok' && state !== 'none' && state !== 'hold') || lastRunProblem(cell) === 'failed';
 }
 
 const CATEGORY_ORDER = ['k8s', 'network', 'storage', 'os', 'app'];

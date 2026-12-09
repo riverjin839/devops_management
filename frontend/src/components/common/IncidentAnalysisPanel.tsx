@@ -158,7 +158,7 @@ export function IncidentAnalysisPanel({
       <div className="flex items-center gap-2">
         <Search className="w-3.5 h-3.5 text-muted-foreground" aria-hidden />
         <span className="text-xs font-medium">원인 분석</span>
-        {meta && <span className={`px-2 py-0.5 text-xs rounded-full ${meta.cls}`}>{meta.label}</span>}
+        {meta && <span className={`px-2 py-0.5 text-xs rounded ${meta.cls}`}>{meta.label}</span>}
         {analysis?.analyzedBy && (
           <span
             className="px-1.5 py-0.5 text-xs rounded-md bg-secondary text-muted-foreground"
@@ -179,7 +179,7 @@ export function IncidentAnalysisPanel({
           disabled={!canOperate || busy}
           title={deniedHint ?? actionLabel}
           aria-label={deniedHint ? `${actionLabel} — ${deniedHint}` : actionLabel}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-7 flex items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {busy
             ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
@@ -242,7 +242,7 @@ export function IncidentAnalysisPanel({
           {analysis.relatedRunbooks.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {analysis.relatedRunbooks.map((r, i) => (
-                <span key={i} className="px-2 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground">{r}</span>
+                <span key={i} className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">{r}</span>
               ))}
             </div>
           )}

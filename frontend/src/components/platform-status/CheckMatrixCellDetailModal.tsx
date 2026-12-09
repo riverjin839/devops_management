@@ -6,7 +6,7 @@ import {
   usePostManualEntry, usePutSchedule, useCheckMatrixActiveRuns,
   useCheckMatrixRunbook, useRunCheckMatrixCell, useCheckMatrixRuns, useCheckMatrixRun,
 } from '@/hooks/useCheckMatrix';
-import { formatApiError, formatRelativeTime, parseUTC } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, parseUTC, cn } from '@/lib/utils';
 import { checkCron, formatWallClock, DEFAULT_CRON_TIMEZONE } from '@/lib/cron';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -14,6 +14,7 @@ import { CheckMatrixRunbookPanel } from './CheckMatrixRunbookPanel';
 import { CheckMatrixRunList, CheckMatrixRunDetailView } from './CheckMatrixRunLog';
 import { CheckMatrixHistoryPanel } from './CheckMatrixHistoryPanel';
 import { CronInput } from './CronInput';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   item: CheckMatrixItem;
@@ -172,7 +173,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   disabled={!canOperate || runCell.isPending || !!activeRun}
                   title={activeRun ? '이미 실행 중입니다 — 실행 기록 탭에서 진행을 확인하세요.' : withHint('이 셀만 지금 실행 (실행 로그가 바로 열립니다)')}
                   aria-label={ariaWithHint('이 셀만 지금 실행')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {runCell.isPending || activeRun
                     ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -249,7 +250,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   <select
                     value={manualStatus}
                     onChange={(e) => setManualStatus(e.target.value as Status)}
-                    className="w-full text-sm border border-border rounded-xl px-2 py-1.5 bg-background"
+                    className={cn(fieldClass, 'w-full h-8 text-sm px-2')}
                   >
                     {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                   </select>
@@ -262,7 +263,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     value={manualValue}
                     onChange={(e) => setManualValue(e.target.value)}
                     aria-invalid={manualValueInvalid || undefined}
-                    className="w-full text-sm border border-border rounded-xl px-2 py-1.5 bg-background"
+                    className={cn(fieldClass, 'w-full h-8 text-sm px-2')}
                   />
                 </label>
                 <label className="space-y-1 sm:col-span-1">
@@ -272,7 +273,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     value={manualMessage}
                     onChange={(e) => setManualMessage(e.target.value)}
                     placeholder="예: 콘솔 확인 — 디스크 72%"
-                    className="w-full text-sm border border-border rounded-xl px-2 py-1.5 bg-background"
+                    className={cn(fieldClass, 'w-full h-8 text-sm px-2')}
                   />
                 </label>
               </div>
@@ -281,7 +282,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   onClick={handleSaveManualEntry}
                   disabled={!canOperate || postManual.isPending || manualValueInvalid}
                   title={withHint('이 값을 기록')}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex h-8 items-center gap-1 px-3 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Save className="w-3.5 h-3.5" aria-hidden="true" /> {postManual.isPending ? '저장 중…' : '기록'}
                 </button>
@@ -320,7 +321,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     onClick={handleSaveSchedule}
                     disabled={!canOperate || putSchedule.isPending || !cronCheck.ok}
                     title={!cronCheck.ok ? cronCheck.error : withHint('실행 주기 저장')}
-                    className="px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                    className="px-3 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex h-8 items-center gap-1"
                   >
                     <Save className="w-3.5 h-3.5" aria-hidden="true" /> {putSchedule.isPending ? '저장 중…' : '저장'}
                   </button>

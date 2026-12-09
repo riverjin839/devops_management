@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { useModalA11y, useToast } from '@/components/common';
 import { useConfluenceDocsSettings, useUpdateConfluenceDocsSettings } from '@/hooks/useConfluenceDocs';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
 
@@ -107,13 +107,13 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button" onClick={onClose} disabled={busy}
-              className="px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
+              className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
             >
               취소
             </button>
             <button
               type="button" onClick={save} disabled={busy}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />} 저장
             </button>

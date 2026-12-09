@@ -9,8 +9,10 @@ import type { CheckForm } from './checkForm';
 import {
   EXTRACT_OPTIONS, FAIL_OP_OPTIONS, MODE_OPTIONS, OP_OPTIONS, OPS_NEED_EXPECTED, isLocked,
 } from './checkForm';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60 disabled:cursor-not-allowed';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60 disabled:cursor-not-allowed');
 
 function Field({ id, label, hint, error, children, className = '' }: {
   id?: string; label: string; hint?: string; error?: string; children: ReactNode; className?: string;
@@ -108,7 +110,7 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
               ) : (
                 <textarea id={`${id}-cmd`} value={form.command} disabled={locked('command') || !isAdmin} rows={4}
                   spellCheck={false} onChange={(e) => set({ command: e.target.value })}
-                  className={`${INPUT} font-mono text-xs resize-y`} />
+                  className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-y')} />
               )}
             </Field>
             {commandReasons.length > 0 && (
@@ -163,7 +165,7 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
         <Field id={`${id}-params`} label="params (JSON)" error={errors.params}
           hint="검사별 보조 값 — paths(경로 목록) · packages(명령 목록) · slow_ms(이름 해석 느림 ms) · skew_minor(kubelet 허용 minor 차이) · reference(median|server)·max_uncertainty_ms(시계 차이) · missing:flag · empty_skip">
           <textarea id={`${id}-params`} value={form.paramsText} disabled={readOnly} rows={3} spellCheck={false}
-            onChange={(e) => set({ paramsText: e.target.value })} className={`${INPUT} font-mono text-xs resize-y`} />
+            onChange={(e) => set({ paramsText: e.target.value })} className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-y')} />
         </Field>
       </Section>
 
@@ -179,7 +181,7 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
               return (
                 <button key={k} type="button" aria-pressed={on} disabled={readOnly}
                   onClick={() => set({ modes: on ? form.modes.filter((m) => m !== k) : [...form.modes, k] })}
-                  className={`rounded-xl border px-2.5 py-1 text-xs disabled:opacity-60 ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
+                  className={`inline-flex items-center h-7 rounded-xl border px-2.5 text-xs disabled:opacity-60 ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
                   {l}
                 </button>
               );
@@ -209,11 +211,11 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
         <div className="grid grid-cols-2 gap-3">
           <Field id={`${id}-cmds`} label="조치 명령 (줄마다)">
             <textarea id={`${id}-cmds`} value={form.remCommands} disabled={readOnly} rows={3} spellCheck={false}
-              onChange={(e) => set({ remCommands: e.target.value })} className={`${INPUT} font-mono text-xs resize-y`} />
+              onChange={(e) => set({ remCommands: e.target.value })} className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-y')} />
           </Field>
           <Field id={`${id}-pers`} label="영구 설정 (줄마다)">
             <textarea id={`${id}-pers`} value={form.remPersist} disabled={readOnly} rows={3} spellCheck={false}
-              onChange={(e) => set({ remPersist: e.target.value })} className={`${INPUT} font-mono text-xs resize-y`} />
+              onChange={(e) => set({ remPersist: e.target.value })} className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-y')} />
           </Field>
         </div>
       </Section>

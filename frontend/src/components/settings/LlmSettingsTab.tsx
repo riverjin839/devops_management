@@ -5,10 +5,10 @@ import {
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { LlmOpsSettingsSection } from './LlmOpsSettingsSection';
-import { useToast, ConfirmDialog, LoadingState, RunLogPanel } from '@/components/common';
+import { useToast, ConfirmDialog, InfoHint, LoadingState, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { llmApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useRunLog, streamLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import {
@@ -21,6 +21,7 @@ import type {
   LlmAnalysisScope, LlmAnalysisScopeRule, LlmDiagnoseResult, LlmExtraHeader, LlmHealthEntry, LlmProfile, LlmRoute, LlmSettings,
   LlmTestResult,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // axios 인터셉터가 응답 키를 camelCase 로 변환하므로 purpose 키도 camelCase 로 다룬다
 // (요청 시 자동으로 snake_case 로 역변환되어 백엔드 PURPOSES 와 일치).
@@ -269,25 +270,25 @@ export function LlmSettingsTab() {
   const statusPill = (name: string, enabled: boolean) => {
     const h = healthByProfile[name];
     if (!enabled) {
-      return <span className="px-2 py-0.5 text-xs rounded-full bg-muted text-muted-foreground">비활성</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-muted text-muted-foreground">비활성</span>;
     }
     if (!h) {
-      return <span className="px-2 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground">확인 중…</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">확인 중…</span>;
     }
     if (h.status === 'online' && h.detail) {
-      return <span className="px-2 py-0.5 text-xs rounded-full bg-status-warning/15 text-status-warning" title={h.detail}>모델 미준비</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-status-warning/15 text-status-warning" title={h.detail}>모델 미준비</span>;
     }
     if (h.status === 'online' && h.resolvedModel) {
       return (
-        <span className="px-2 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground" title={h.hint}>
+        <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground" title={h.hint}>
           온라인 · {h.resolvedModel} 로 자동 해석
         </span>
       );
     }
     if (h.status === 'online') {
-      return <span className="px-2 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground">온라인 · {h.latencyMs}ms</span>;
+      return <span className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">온라인 · {h.latencyMs}ms</span>;
     }
-    return <span className="px-2 py-0.5 text-xs rounded-full bg-status-critical/15 text-status-critical" title={h.detail}>오프라인</span>;
+    return <span className="px-2 py-0.5 text-xs rounded bg-status-critical/15 text-status-critical" title={h.detail}>오프라인</span>;
   };
 
   return (
@@ -295,20 +296,18 @@ export function LlmSettingsTab() {
       {/* ── LLM 엔드포인트 프로필 ── */}
       <MacCard
         title="LLM 엔드포인트 프로필"
+        titleExtra={<InfoHint label="LLM 엔드포인트 프로필" text="사내 LLM 서비스(OpenAI 호환)와 인클러스터 Ollama 를 프로필로 등록하고, 아래 용도별 라우팅에서 어느 LLM 을 쓸지 지정한다." />}
         bodyPadding="p-0"
         actions={
           <button
             type="button"
             onClick={() => { setEditing({ ...EMPTY_PROFILE }); setEditingOriginalName(null); }}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 shrink-0"
+            className="flex h-7 items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" /> 프로필 추가
           </button>
         }
       >
-        <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          사내 LLM 서비스(OpenAI 호환)와 인클러스터 Ollama 를 프로필로 등록하고, 아래 용도별 라우팅에서 어느 LLM 을 쓸지 지정합니다.
-        </p>
         <div className="divide-y divide-border">
           {draft.profiles.map((p) => (
             <div key={p.name} className="px-4 py-3 flex items-center gap-3">
@@ -396,7 +395,7 @@ export function LlmSettingsTab() {
                     onClick={applyResolvedModel}
                     disabled={updateMut.isPending}
                     title={`프로필 모델명을 '${diagResult.resolvedModel}' 로 저장`}
-                    className="text-xs px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary disabled:opacity-50"
+                    className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border bg-background hover:bg-secondary disabled:opacity-50"
                   >
                     모델명을 {diagResult.resolvedModel} 로 저장
                   </button>
@@ -408,11 +407,11 @@ export function LlmSettingsTab() {
       </MacCard>
 
       {/* ── 용도별 라우팅 ── */}
-      <MacCard title="용도별 LLM 라우팅" bodyPadding="p-0">
-        <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          각 기능이 어떤 LLM 프로필·모델을 쓸지 지정합니다. primary 실패 시 fallback 으로 자동 전환됩니다.
-          LiteLLM 은 프로필 하나로 등록하고 여기서 용도별 모델을 고릅니다(모델을 비우면 프로필 기본 모델).
-        </p>
+      <MacCard
+        title="용도별 LLM 라우팅"
+        titleExtra={<InfoHint label="용도별 LLM 라우팅" text="각 기능이 어떤 LLM 프로필·모델을 쓸지 지정한다. primary 실패 시 fallback 으로 자동 전환된다. LiteLLM 은 프로필 하나로 등록하고 여기서 용도별 모델을 고른다(모델을 비우면 프로필 기본 모델)." />}
+        bodyPadding="p-0"
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -430,7 +429,7 @@ export function LlmSettingsTab() {
                     <td className="px-4 py-2">
                       {PURPOSE_LABELS[purpose] ?? purpose}
                       {purpose === 'embedding' && (
-                        <p className="text-xs text-muted-foreground">모델은 아래 임베딩 모델 설정을 따릅니다</p>
+                        <InfoHint label="임베딩" text="모델은 아래 임베딩 모델 설정을 따른다" className="ml-1" />
                       )}
                     </td>
                     <td className="px-4 py-2 align-top">
@@ -439,7 +438,7 @@ export function LlmSettingsTab() {
                           value={route.primary}
                           onChange={(e) => setRoute(purpose, 'primary', e.target.value)}
                           aria-label={`${PURPOSE_LABELS[purpose] ?? purpose} primary 프로필`}
-                          className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+                          className={cn(fieldClass, 'h-8 px-2 text-sm')}
                         >
                           {draft.profiles.map((p) => (
                             <option key={p.name} value={p.name}>{p.name}</option>
@@ -463,7 +462,7 @@ export function LlmSettingsTab() {
                           value={route.fallback ?? ''}
                           onChange={(e) => setRoute(purpose, 'fallback', e.target.value)}
                           aria-label={`${PURPOSE_LABELS[purpose] ?? purpose} fallback 프로필`}
-                          className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+                          className={cn(fieldClass, 'h-8 px-2 text-sm')}
                         >
                           <option value="">(없음)</option>
                           {draft.profiles.map((p) => (
@@ -494,17 +493,15 @@ export function LlmSettingsTab() {
       <MacCard title="분석기 · 언어 · 임베딩" bodyPadding="p-0">
         <div className="divide-y divide-border">
           <div className="px-4 py-3 flex items-center justify-between gap-4">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">장애 분석 백엔드</p>
-              <p className="text-xs text-muted-foreground">
-                AI 장애 분석(수동 + 알람 자동 분석)이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요.
-              </p>
+              <InfoHint label="장애 분석 백엔드" text="AI 장애 분석(수동 + 알람 자동 분석)이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요." />
             </div>
             <select
               value={draft.analyzerBackend}
               onChange={(e) => setDraft({ ...draft, analyzerBackend: e.target.value as LlmSettings['analyzerBackend'] })}
               aria-label="장애 분석 백엔드"
-              className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+              className={cn(fieldClass, 'h-8 px-2 text-sm')}
             >
               {Object.entries(ANALYZER_LABELS).map(([v, label]) => (
                 <option key={v} value={v}>{label}</option>
@@ -512,15 +509,15 @@ export function LlmSettingsTab() {
             </select>
           </div>
           <div className="px-4 py-3 flex items-center justify-between gap-4">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">응답 언어</p>
-              <p className="text-xs text-muted-foreground">시스템 프롬프트 언어 — 챗봇/분석/요약 응답 언어의 기본값</p>
+              <InfoHint label="응답 언어" text="시스템 프롬프트 언어 — 챗봇/분석/요약 응답 언어의 기본값" />
             </div>
             <select
               value={draft.language}
               onChange={(e) => setDraft({ ...draft, language: e.target.value as LlmSettings['language'] })}
               aria-label="응답 언어"
-              className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+              className={cn(fieldClass, 'h-8 px-2 text-sm')}
             >
               <option value="ko">한국어</option>
               <option value="en">English</option>
@@ -528,15 +525,15 @@ export function LlmSettingsTab() {
           </div>
           <div className="px-4 py-3">
             <div className="flex items-center justify-between gap-4">
-              <div>
+              <div className="flex items-center gap-1">
                 <p className="text-sm">임베딩 모델</p>
-                <p className="text-xs text-muted-foreground">유사 업무/가이드 검색용 임베딩 모델 (768차원)</p>
+                <InfoHint label="임베딩 모델" text="유사 업무/가이드 검색용 임베딩 모델 (768차원)" />
               </div>
               <input
                 value={draft.embeddingModel}
                 onChange={(e) => setDraft({ ...draft, embeddingModel: e.target.value })}
                 aria-label="임베딩 모델"
-                className="bg-secondary border border-border rounded-xl px-3 py-1.5 text-sm w-56"
+                className={cn(fieldClass, 'h-8 px-3 text-sm w-56')}
               />
             </div>
             {settingsResp?.data.embeddingModel !== draft.embeddingModel && (
@@ -552,7 +549,7 @@ export function LlmSettingsTab() {
             type="button"
             onClick={() => save(draft)}
             disabled={updateMut.isPending}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 px-4 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
             라우팅 · 일반 설정 저장
@@ -569,20 +566,18 @@ export function LlmSettingsTab() {
       {/* ── API 키 (자격증명) ── */}
       <MacCard
         title="API 키 (자격증명)"
+        titleExtra={<InfoHint label="API 키" text="사내 LLM 서비스의 API 키를 암호화 저장한다. 프로필에서 credential:<이름> 으로 참조한다. 키 원문은 다시 표시되지 않는다." />}
         bodyPadding="p-0"
         actions={
           <button
             type="button"
             onClick={() => { setCredName(''); setCredKey(''); setCredModalOpen(true); }}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 shrink-0"
+            className="flex h-7 items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" /> 키 등록
           </button>
         }
       >
-        <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          사내 LLM 서비스의 API 키를 암호화 저장합니다. 프로필에서 <code>credential:&lt;이름&gt;</code> 으로 참조하세요. 키 원문은 다시 표시되지 않습니다.
-        </p>
         {(credentials ?? []).length === 0 ? (
           <p className="px-4 py-4 text-sm text-muted-foreground">등록된 키가 없습니다.</p>
         ) : (
@@ -616,10 +611,11 @@ export function LlmSettingsTab() {
       </MacCard>
 
       {/* ── 사용량 (최근 24h) ── */}
-      <MacCard title="LLM 사용량 (최근 24시간)" bodyPadding="p-0">
-        <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          프로필 × 용도별 호출량/오류/평균 지연. 분석 범위를 넓히기 전에 부하를 확인하세요.
-        </p>
+      <MacCard
+        title="LLM 사용량 (최근 24시간)"
+        titleExtra={<InfoHint label="LLM 사용량" text="프로필 × 용도별 호출량·오류·평균 지연. 분석 범위를 넓히기 전에 부하를 확인한다." />}
+        bodyPadding="p-0"
+      >
         {usageSummary.length === 0 ? (
           <p className="px-4 py-4 text-sm text-muted-foreground flex items-center gap-2">
             <Activity className="w-4 h-4" /> 아직 집계된 호출이 없습니다.
@@ -679,7 +675,7 @@ export function LlmSettingsTab() {
                   value={credName}
                   onChange={(e) => setCredName(e.target.value)}
                   placeholder="internal-llm-key"
-                  className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+                  className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
                 />
               </label>
               <label className="block text-xs text-muted-foreground">
@@ -689,7 +685,7 @@ export function LlmSettingsTab() {
                   onChange={(e) => setCredKey(e.target.value)}
                   type="password"
                   placeholder="sk-…"
-                  className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-mono"
+                  className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
                 />
               </label>
             </div>
@@ -713,7 +709,7 @@ export function LlmSettingsTab() {
                     toast.error('등록 실패', formatApiError(e));
                   }
                 }}
-                className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
               >
                 저장
               </button>
@@ -802,6 +798,7 @@ function AnalysisScopePanel() {
   return (
     <MacCard
       title="자동 분석 범위 (알람 · K8s 이벤트)"
+      titleExtra={<InfoHint label="자동 분석 범위" text="알람 또는 K8s 이벤트(kubewatch) 수신 시 규칙(소스·클러스터·네임스페이스·알람명·reason·심각도)에 매칭되면 AI 분석을 자동 실행한다. 규칙은 priority 오름차순 first-match, 같은 대상은 디바운스로 중복 분석되지 않는다. 시간당 상한·디바운스로 부하를 제한하며, 사용량 표를 보면서 점진적으로 넓힌다." />}
       bodyPadding="p-0"
       actions={
         <label className="flex items-center gap-2 text-sm shrink-0">
@@ -815,11 +812,6 @@ function AnalysisScopePanel() {
         </label>
       }
     >
-      <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-        알람 또는 K8s 이벤트(kubewatch) 수신 시 규칙(소스/클러스터/네임스페이스/알람명·reason/심각도)에 매칭되면
-        AI 분석을 자동 실행합니다. 규칙은 priority 오름차순 first-match, 같은 대상은 두 소스 어느 쪽이 먼저 와도
-        디바운스로 중복 분석되지 않습니다. 시간당 상한·디바운스로 부하를 제한하며, 아래 사용량 표를 보면서 점진적으로 넓히세요.
-      </p>
 
       <div className="px-4 py-3 flex flex-wrap items-center gap-4 border-b border-border text-sm">
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -828,7 +820,7 @@ function AnalysisScopePanel() {
             type="number" min={0} max={86400}
             value={draft.debounceSeconds}
             onChange={(e) => setDraft({ ...draft, debounceSeconds: Number(e.target.value) || 0 })}
-            className="w-24 bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+            className={cn(fieldClass, 'w-24 h-8 px-2 text-sm')}
           />
         </label>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -837,7 +829,7 @@ function AnalysisScopePanel() {
             type="number" min={1} max={1000}
             value={draft.globalMaxPerHour}
             onChange={(e) => setDraft({ ...draft, globalMaxPerHour: Number(e.target.value) || 1 })}
-            className="w-24 bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm"
+            className={cn(fieldClass, 'w-24 h-8 px-2 text-sm')}
           />
         </label>
         <span className="flex-1" />
@@ -847,7 +839,7 @@ function AnalysisScopePanel() {
             ...draft,
             rules: [...draft.rules, { ...EMPTY_RULE, id: `r${Date.now().toString(36)}` }],
           })}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted"
+          className="h-7 flex items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted"
         >
           <Plus className="w-3.5 h-3.5" /> 규칙 추가
         </button>
@@ -892,7 +884,7 @@ function AnalysisScopePanel() {
                       type="number" value={rule.priority}
                       onChange={(e) => setRule(idx, { priority: Number(e.target.value) || 100 })}
                       aria-label="우선순위"
-                      className="w-16 bg-secondary border border-border rounded-xl px-2 py-1 text-sm"
+                      className={cn(fieldClass, 'w-16 h-7 px-2 text-sm')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -918,7 +910,7 @@ function AnalysisScopePanel() {
                       value={rule.clusterId ?? ''}
                       onChange={(e) => setRule(idx, { clusterId: e.target.value || null })}
                       aria-label="클러스터"
-                      className="bg-secondary border border-border rounded-xl px-2 py-1 text-sm max-w-[140px]"
+                      className={cn(fieldClass, 'h-7 px-2 text-sm max-w-[140px]')}
                     >
                       <option value="">(전체)</option>
                       {(clusters ?? []).map((c) => (
@@ -931,7 +923,7 @@ function AnalysisScopePanel() {
                       value={rule.namespacePattern}
                       onChange={(e) => setRule(idx, { namespacePattern: e.target.value })}
                       aria-label="네임스페이스 패턴" placeholder="prod-*"
-                      className="w-24 bg-secondary border border-border rounded-xl px-2 py-1 text-sm font-mono"
+                      className={cn(fieldClass, 'w-24 h-7 px-2 text-sm font-mono')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -939,7 +931,7 @@ function AnalysisScopePanel() {
                       value={rule.alertnamePattern}
                       onChange={(e) => setRule(idx, { alertnamePattern: e.target.value })}
                       aria-label="알람명 패턴" placeholder="KubePod*"
-                      className="w-28 bg-secondary border border-border rounded-xl px-2 py-1 text-sm font-mono"
+                      className={cn(fieldClass, 'w-28 h-7 px-2 text-sm font-mono')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -947,7 +939,7 @@ function AnalysisScopePanel() {
                       value={rule.severityMin}
                       onChange={(e) => setRule(idx, { severityMin: e.target.value as LlmAnalysisScopeRule['severityMin'] })}
                       aria-label="최소 심각도"
-                      className="bg-secondary border border-border rounded-xl px-2 py-1 text-sm"
+                      className={cn(fieldClass, 'h-7 px-2 text-sm')}
                     >
                       <option value="info">info</option>
                       <option value="warning">warning</option>
@@ -959,7 +951,7 @@ function AnalysisScopePanel() {
                       type="number" min={1} value={rule.maxPerHour}
                       onChange={(e) => setRule(idx, { maxPerHour: Number(e.target.value) || 1 })}
                       aria-label="시간당 최대"
-                      className="w-16 bg-secondary border border-border rounded-xl px-2 py-1 text-sm"
+                      className={cn(fieldClass, 'w-16 h-7 px-2 text-sm')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -1000,7 +992,7 @@ function AnalysisScopePanel() {
           type="button"
           onClick={() => save(draft)}
           disabled={updateMut.isPending}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          className="flex h-8 items-center gap-1.5 px-4 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
           분석 범위 저장
@@ -1035,7 +1027,7 @@ function RouteModelInput({
         placeholder={profileDefault ? `기본: ${profileDefault}` : '모델 선택'}
         aria-label={label}
         title={data?.error ? `모델 목록 조회 실패: ${data.error}` : label}
-        className={`w-48 bg-secondary border rounded-xl px-2 py-1.5 text-sm font-mono ${missing ? 'border-destructive' : 'border-border'}`}
+        className={cn(fieldClass, 'w-48 px-2 text-sm font-mono h-8', missing ? 'border-destructive' : 'border-border')}
       />
       <datalist id={`${id}-models`}>
         {models.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -1058,7 +1050,7 @@ function GatewayOptionsFields({
 }) {
   const headers = form.extraHeaders ?? [];
   const setHeaders = (next: LlmExtraHeader[]) => setForm({ ...form, extraHeaders: next });
-  const inputCls = 'mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-mono';
+  const inputCls = cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono');
   const helpCls = 'mt-0.5 block text-xs text-faint';
   const isOpenAi = form.provider === 'openai_compat';
 
@@ -1156,14 +1148,14 @@ function GatewayOptionsFields({
                 onChange={(e) => setHeaders(headers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
                 placeholder="x-model"
                 aria-label={`추가 헤더 ${i + 1} 이름`}
-                className="w-2/5 bg-secondary border border-border rounded-xl px-3 py-1.5 text-sm font-mono"
+                className={cn(fieldClass, 'w-2/5 h-8 px-3 text-sm font-mono')}
               />
               <input
                 value={h.value}
                 onChange={(e) => setHeaders(headers.map((x, j) => (j === i ? { ...x, value: e.target.value } : x)))}
                 placeholder="qwen3-32b"
                 aria-label={`추가 헤더 ${i + 1} 값`}
-                className="flex-1 bg-secondary border border-border rounded-xl px-3 py-1.5 text-sm font-mono"
+                className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm font-mono')}
               />
               <button
                 type="button"
@@ -1179,7 +1171,7 @@ function GatewayOptionsFields({
           <button
             type="button"
             onClick={() => setHeaders([...headers, { name: '', value: '' }])}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-xs bg-secondary border border-border hover:bg-muted"
+            className="h-7 inline-flex items-center gap-1 px-2 rounded-xl text-xs bg-secondary border border-border hover:bg-muted"
           >
             <Plus className="w-3 h-3" /> 헤더 추가
           </button>
@@ -1245,7 +1237,7 @@ function ProfileEditModal({
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="internal-llm"
-              className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
           <label className="block text-xs text-muted-foreground col-span-1">
@@ -1253,7 +1245,7 @@ function ProfileEditModal({
             <select
               value={form.provider}
               onChange={(e) => setForm({ ...form, provider: e.target.value as LlmProfile['provider'] })}
-              className="mt-1 w-full bg-secondary border border-border rounded-xl px-2 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-2 text-sm')}
             >
               <option value="openai_compat">OpenAI 호환 — LiteLLM·vLLM (권장)</option>
               <option value="ollama">Ollama (인클러스터 자체 LLM)</option>
@@ -1276,7 +1268,7 @@ function ProfileEditModal({
                   value={form.model}
                   onChange={(e) => setForm({ ...form, model: e.target.value })}
                   placeholder={form.provider === 'ollama' ? 'qwen2.5-coder:7b' : '비우면 라우팅 표에서 용도별로 고름'}
-                  className="flex-1 bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-mono"
+                  className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm font-mono')}
                 />
                 <button
                   type="button"
@@ -1284,17 +1276,12 @@ function ProfileEditModal({
                   disabled={!form.baseUrl.trim() || modelsLoading}
                   title="입력한 URL·키로 엔드포인트의 모델 목록 조회"
                   aria-label="모델 목록 조회"
-                  className="px-3 py-2 rounded-xl text-xs bg-secondary border border-border hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center h-8 px-3 rounded-xl text-xs bg-secondary border border-border hover:bg-muted disabled:opacity-50"
                 >
                   {modelsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : '목록 조회'}
                 </button>
               </div>
             </label>
-            {form.provider !== 'ollama' && (
-              <span className="mt-0.5 block text-xs text-faint">
-                LiteLLM 처럼 한 주소에 여러 모델이 있으면 비워 두고, 아래 '용도별 라우팅' 에서 챗봇·장애 분석 등 용도마다 모델을 고릅니다.
-              </span>
-            )}
             {modelListOpen && (models ?? []).length > 0 && (
               <div className="mt-1 flex flex-wrap gap-1">
                 {(models ?? []).map((m) => (
@@ -1302,7 +1289,7 @@ function ProfileEditModal({
                     key={m}
                     type="button"
                     onClick={() => setForm({ ...form, model: m })}
-                    className={`px-2 py-0.5 text-xs rounded-full border ${form.model === m ? 'border-primary text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
+                    className={`px-2 py-0.5 text-xs rounded border ${form.model === m ? 'border-primary text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}
                   >
                     {m}
                   </button>
@@ -1332,7 +1319,7 @@ function ProfileEditModal({
                   });
                 }}
                 aria-label="API 키 참조 방식"
-                className="bg-secondary border border-border rounded-xl px-2 py-2 text-sm"
+                className={cn(fieldClass, 'h-8 px-2 text-sm')}
               >
                 <option value="none">사용 안 함</option>
                 <option value="credential">저장된 자격증명</option>
@@ -1343,7 +1330,7 @@ function ProfileEditModal({
                   value={form.apiKeyRef.slice('credential:'.length)}
                   onChange={(e) => setForm({ ...form, apiKeyRef: `credential:${e.target.value}` })}
                   aria-label="자격증명 선택"
-                  className="flex-1 bg-secondary border border-border rounded-xl px-2 py-2 text-sm"
+                  className={cn(fieldClass, 'h-8 flex-1 px-2 text-sm')}
                 >
                   {credentials.length === 0 && <option value="">— 먼저 API 키를 등록하세요 —</option>}
                   {credentials.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -1355,7 +1342,7 @@ function ProfileEditModal({
                   onChange={(e) => setForm({ ...form, apiKeyRef: `env:${e.target.value}` })}
                   aria-label="환경변수 이름"
                   placeholder="LLM_API_KEY"
-                  className="flex-1 bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-mono"
+                  className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm font-mono')}
                 />
               )}
             </div>
@@ -1367,7 +1354,7 @@ function ProfileEditModal({
               type="number" min={5} max={600}
               value={form.timeoutSeconds}
               onChange={(e) => setForm({ ...form, timeoutSeconds: Number(e.target.value) || 120 })}
-              className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
           <label className="block text-xs text-muted-foreground">
@@ -1376,7 +1363,7 @@ function ProfileEditModal({
               type="number" min={1} max={32}
               value={form.maxConcurrency}
               onChange={(e) => setForm({ ...form, maxConcurrency: Number(e.target.value) || 1 })}
-              className="mt-1 w-full bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
 
@@ -1421,7 +1408,7 @@ function ProfileEditModal({
           <button
             type="button"
             onClick={() => onSave(form)}
-            className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90"
+            className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90"
           >
             저장
           </button>

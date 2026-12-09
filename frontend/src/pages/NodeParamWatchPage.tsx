@@ -1,5 +1,5 @@
 // OS 파라미터 감시 — 노드 에이전트(DaemonSet)가 보고한 sysctl 값의 변경·기준값 위반·영구 설정 불일치.
-// K8s 클러스터 허브 ▸ 점검 ▸ OS 파라미터 감시(`/k8s/:clusterId/os-param-watch`). 아일랜드 패널로도 임베드된다.
+// K8s 클러스터 허브 ▸ 점검 ▸ OS 파라미터 감시(`/manager/clusters/:clusterId/os-param-watch`). 아일랜드 패널로도 임베드된다.
 // 실행 버튼이 없는 조회·설정 화면이다 — 값 수집은 에이전트가, 알람은 백엔드가 한다(알람 인박스로 간다).
 import { useState } from 'react';
 import { Link } from 'react-router-dom';

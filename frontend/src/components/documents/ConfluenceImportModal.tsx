@@ -9,10 +9,11 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import type { ConfluenceDocImportResult, ConfluenceDocSearchItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const ACTION_META: Record<string, { label: string; cls: string }> = {
   create: { label: 'create', cls: 'bg-status-healthy/10 text-status-healthy' },
@@ -305,13 +306,13 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button" onClick={resetAll}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80"
                 >
                   <RotateCcw className="w-4 h-4" /> 다시 가져오기
                 </button>
                 <button
                   type="button" onClick={onClose}
-                  className="ml-auto px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+                  className="inline-flex items-center h-8 ml-auto px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
                 >
                   닫기
                 </button>
@@ -379,13 +380,13 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button" onClick={() => setPreview(null)} disabled={busy}
-                  className="px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
+                  className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
                 >
                   뒤로
                 </button>
                 <button
                   type="button" onClick={() => runImport(false)} disabled={busy || commitCount === 0}
-                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                  className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
                   선택 {commitCount}건 가져오기
@@ -538,7 +539,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                   : (contributorMode === 'user' && !contributorUser.trim())
                     || !(contributorMode !== 'any' || spaceKey.trim() || ancestorId.trim() || labelsInput.trim()
                       || period || title.trim() || text.trim()))}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
               >
                 {searchMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                 검색
@@ -581,7 +582,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                     <span className="text-xs text-muted-foreground">{picked.size}건 선택됨 (최대 50)</span>
                     <button
                       type="button" onClick={() => runImport(true)} disabled={busy || picked.size === 0 || picked.size > 50}
-                      className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                      className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                     >
                       {importMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4" />}
                       미리보기

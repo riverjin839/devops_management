@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -38,7 +39,7 @@ export function PodBottleneckDetailPage() {
   );
 
   // 목록 = K8s 클러스터 허브 ▸ 진단 ▸ 파드 병목(D-240 3단계) — 이 실행의 클러스터로 돌아간다.
-  const listPath = run?.clusterId ? `/k8s/${run.clusterId}/bottleneck` : '/pod-bottleneck';
+  const listPath = run?.clusterId ? `${CLUSTER_BASE}/${run.clusterId}/bottleneck` : '/pod-bottleneck';
 
   const doDelete = () => {
     setConfirmDelete(false);
@@ -105,7 +106,7 @@ export function PodBottleneckDetailPage() {
           </>}
           actions={<>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold ${status.cls}`}
+              className={`inline-flex items-center gap-1.5 rounded border px-3 py-1 text-sm font-semibold ${status.cls}`}
               aria-label={`전체 상태: ${status.label}`}
             >
               <StatusIcon className="w-4 h-4" aria-hidden />
@@ -117,7 +118,7 @@ export function PodBottleneckDetailPage() {
               disabled={del.isPending || !canOperate}
               title={withHint('진단 결과 삭제')}
               aria-label={ariaWithHint('진단 결과 삭제')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm text-status-critical hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-status-critical hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Trash2 className="w-3.5 h-3.5" />
               삭제
@@ -143,14 +144,14 @@ export function PodBottleneckDetailPage() {
             <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
               <span className="text-muted-foreground">원인 후보</span>
               {bad.length === 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-0.5 text-muted-foreground">
+                <span className="inline-flex items-center gap-1 rounded border border-border bg-secondary px-2.5 py-0.5 text-muted-foreground">
                   이상 없음
                 </span>
               ) : bad.map(({ k, r }) => {
                 const sm = BOTTLENECK_STATUS_META[r!.status] ?? BOTTLENECK_STATUS_META.pending;
                 const Icon = sm.icon;
                 return (
-                  <span key={String(k)} className={`inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-0.5 ${sm.cls}`}>
+                  <span key={String(k)} className={`inline-flex items-center gap-1 rounded border border-border bg-card px-2.5 py-0.5 ${sm.cls}`}>
                     <Icon className="w-3.5 h-3.5" aria-hidden />
                     {probeMetaMap[k]?.label ?? String(k)} · {sm.label}
                   </span>

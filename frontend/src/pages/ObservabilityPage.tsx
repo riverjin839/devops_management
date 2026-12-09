@@ -35,6 +35,8 @@ import {
   type MetricEditAction,
 } from '@/components/observability';
 import type { DataSource, ObservabilityFreshness, ObservabilityMetric } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const VIEW_VALUES = ['metrics', 'rules', 'targets', 'alerts'] as const;
 type ViewTab = typeof VIEW_VALUES[number];
@@ -190,7 +192,7 @@ export function ObservabilityPage() {
       disabled={!canOperate}
       title={withHint('지표 추가')}
       aria-label={ariaWithHint('지표 추가')}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <Plus className="w-3.5 h-3.5" aria-hidden /> 지표 추가
     </button>
@@ -397,7 +399,7 @@ export function ObservabilityPage() {
                   disabled={isFetching || !activeEnabled}
                   title="새로고침"
                   aria-label="새로고침"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden />
                   새로고침
@@ -531,7 +533,7 @@ function SearchInput({ value, onChange, label }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={label}
-        className="pl-8 pr-3 py-1.5 w-56 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+        className={cn(fieldClass, 'h-8 pl-8 pr-3 w-56 text-sm')}
       />
     </div>
   );

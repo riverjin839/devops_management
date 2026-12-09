@@ -10,6 +10,8 @@ import { ratio, utilRatio } from './format';
 import { fmtAmount, fmtMetric, useMetricMode } from './metricMode';
 import type { MetricUnit } from './metricMode';
 import type { SortState } from './tableSort';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // SegTabs 는 `components/common/SegTabs` 로 승격됐다 — 기존 import 경로 호환용 re-export.
 export { SegTabs } from '@/components/common/SegTabs';
@@ -58,7 +60,7 @@ export function PageSizeSelect({ value, onChange, options }: {
       <select
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="text-sm px-1.5 py-0.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+        className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
         title="페이지당 표시 개수"
       >
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -77,7 +79,7 @@ export function Pager({ page, totalPages, onPage }: { page: number; totalPages: 
         className="px-3 py-1 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">이전</button>
       <span className="px-2 text-sm tabular-nums">{page} / {totalPages}</span>
       <button type="button" onClick={() => onPage(Math.min(totalPages, page + 1))} disabled={page >= totalPages}
-        className="px-3 py-1 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">다음</button>
+        className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">다음</button>
     </div>
   );
 }
@@ -94,7 +96,7 @@ export function SearchInput({ value, onChange, placeholder, width = 'w-44' }: {
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className={`${width} rounded-xl border border-border bg-card pl-7 pr-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary`}
+        className={cn(fieldClass, 'border-border pl-7 pr-2 text-sm h-7', width)}
       />
     </div>
   );

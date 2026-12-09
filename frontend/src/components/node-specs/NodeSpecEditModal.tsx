@@ -3,6 +3,8 @@ import { X, Save, Loader2 } from 'lucide-react';
 import type { Cluster, NodeServerSpec, NodeServerSpecCreate, NodeSpecStatus } from '@/types';
 import { nodeSpecsApi } from '@/services/api';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   mode: 'create' | 'edit';
@@ -96,7 +98,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
     </div>
   );
 
-  const inputCls = 'w-full px-2 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary';
+  const inputCls = cn(fieldClass, 'w-full h-7 px-2 text-sm');
   const monoCls = `${inputCls} font-mono`;
 
   return (
@@ -303,7 +305,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
           <section>
             <Field label="메모 / 설명">
               <textarea value={form.description ?? ''} onChange={set('description')} rows={3}
-                className={`${inputCls} resize-y`} />
+                className={cn(inputCls, 'h-auto py-1', 'resize-y')} />
             </Field>
           </section>
 
@@ -316,11 +318,11 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose} disabled={saving}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
             취소
           </button>
           <button onClick={submit} disabled={saving}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
             {saving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
             {mode === 'create' ? '등록' : '저장'}
           </button>

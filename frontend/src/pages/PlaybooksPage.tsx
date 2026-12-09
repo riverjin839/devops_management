@@ -19,9 +19,10 @@ import { useLocalOrder } from '@/hooks/useLocalOrder';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { PlaybookRunResult } from '@/types';
 import { Playbook } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // manual = 드래그로 정한 순서(useLocalOrder). 다른 기준이면 정렬이 드래그 순서를 덮으므로, 드래그하면 manual 로 바뀐다.
 type PlaybookSortKey = 'manual' | 'name' | 'status' | 'lastRunAt';
@@ -382,16 +383,16 @@ export function PlaybooksPage() {
             <>
               {statusCounts.total > 0 && (
                 <div className="flex items-center gap-2 ml-2">
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+                  <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
                     정상 {statusCounts.healthy}
                   </span>
                   {statusCounts.warning > 0 && (
-                    <span className="text-sm px-2 py-0.5 rounded-full bg-status-warning/15 text-status-warning border border-status-warning/30">
+                    <span className="text-sm px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
                       변경 {statusCounts.warning}
                     </span>
                   )}
                   {statusCounts.critical > 0 && (
-                    <span className="text-sm px-2 py-0.5 rounded-full bg-status-critical/15 text-status-critical border border-status-critical/30">
+                    <span className="text-sm px-2 py-0.5 rounded bg-status-critical/15 text-status-critical border border-status-critical/30">
                       실패 {statusCounts.critical}
                     </span>
                   )}
@@ -441,7 +442,7 @@ export function PlaybooksPage() {
                   aria-label="정렬 기준"
                   value={sortKey}
                   onChange={(e) => setSortKey(e.target.value as PlaybookSortKey)}
-                  className="px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+                  className={cn(fieldClass, 'h-8 px-2 text-sm')}
                 >
                   <option value="manual">사용자 지정 순서</option>
                   <option value="name">이름순</option>
@@ -450,7 +451,7 @@ export function PlaybooksPage() {
                 </select>
                 <button
                   onClick={() => setUrlParams({ dir: sortDir === 'asc' ? 'desc' : 'asc' })}
-                  className="px-2 py-1.5 text-sm bg-background border border-border rounded-xl hover:bg-secondary transition-colors"
+                  className="inline-flex items-center h-8 px-2 text-sm bg-background border border-border rounded-xl hover:bg-secondary transition-colors"
                   title={sortDir === 'asc' ? '오름차순' : '내림차순'}
                   aria-label={sortDir === 'asc' ? '오름차순' : '내림차순'}
                 >
@@ -462,7 +463,7 @@ export function PlaybooksPage() {
                 <>
                   <button
                     onClick={handleExportReport}
-                    className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2"
+                    className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2"
                   >
                     <Download className="w-4 h-4" />
                     리포트 내보내기(.md)
@@ -474,7 +475,7 @@ export function PlaybooksPage() {
                       ? (runAllNoAccess > 0 ? '실행할 수 있는 플레이북이 없습니다(실행 중이거나 클러스터 실행 권한 없음)' : '모든 플레이북이 이미 실행 중입니다')
                       : '표시 중인 플레이북 전체 실행')}
                     aria-label={ariaWithHint('전체 실행')}
-                    className="px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Play className="w-4 h-4" />
                     전체 실행
@@ -487,7 +488,7 @@ export function PlaybooksPage() {
                 disabled={!canOperate}
                 title={withHint('플레이북 등록')}
                 aria-label={ariaWithHint('플레이북 등록')}
-                className="px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus className="w-4 h-4" />
                 플레이북 등록
@@ -540,7 +541,7 @@ export function PlaybooksPage() {
                 <button
                   type="button"
                   onClick={() => { setEditPlaybook(null); setShowAdd(true); }}
-                  className="mt-4 px-3.5 py-1.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="inline-flex items-center h-8 mt-4 px-3.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   플레이북 등록
                 </button>

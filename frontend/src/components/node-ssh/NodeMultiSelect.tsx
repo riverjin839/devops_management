@@ -5,6 +5,8 @@ import { ErrorState, LoadingState } from '@/components/common';
 import { bulkExecApi } from '@/services/api';
 import { nodeTarget, type SshTarget } from './sshTarget';
 import type { Cluster } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   clusters: Cluster[];
@@ -103,7 +105,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
                 placeholder="노드 이름 / IP / 클러스터 검색"
                 aria-label="노드 검색"
                 autoFocus
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
               />
             </div>
             <div className="flex items-center gap-1.5 text-xs px-0.5 py-1">
@@ -183,7 +185,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
                             <span className="truncate text-foreground">{n.name}</span>
                             {!n.ready && <span className="text-xs text-status-critical shrink-0">준비 안 됨</span>}
                             {n.roles.includes('control-plane') && (
-                              <span className="text-xs px-1.5 rounded-full bg-chart-7/15 text-chart-7-text border border-chart-7/30 shrink-0">컨트롤 플레인</span>
+                              <span className="text-xs px-1.5 rounded bg-chart-7/15 text-chart-7-text border border-chart-7/30 shrink-0">컨트롤 플레인</span>
                             )}
                             <span className="ml-auto text-xs font-mono text-muted-foreground shrink-0">
                               {n.internalIp ?? '—'}{slotLabel ? ` · ${slotLabel}` : ''}
@@ -223,7 +225,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
                 onChange={(e) => setManualHost(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addManual(); } }}
                 placeholder="192.168.10.11"
-                className="flex-1 min-w-0 px-2 py-1 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'h-7 flex-1 min-w-0 px-2 text-xs font-mono')}
               />
               <button
                 type="button"

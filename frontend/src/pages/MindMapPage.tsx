@@ -35,6 +35,8 @@ import {
   ConfirmDialog, EmptyState, ErrorState, LoadingState, Skeleton, TenantScopeSelect, useModalA11y,
 } from '@/components/common';
 import { cssVarColor, useThemeColorKey } from '@/lib/chartTokens';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // ── Constants ───────────────────────────────────────────────────────────────
 // 노드 색은 사용자 데이터(저장값 hex)라 raw hex 화이트리스트 — 라벨만 한국어(§12.12-11).
@@ -489,7 +491,7 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
     });
   };
 
-  const inputClass = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+  const inputClass = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -510,7 +512,7 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
           <div>
             <label htmlFor={f('note')} className="block text-sm font-medium text-muted-foreground mb-1">메모 (선택 — 비우면 삭제)</label>
             <textarea id={f('note')} value={note} onChange={(e) => setNote(e.target.value)}
-              placeholder="부연 설명이나 메모" rows={3} className={`${inputClass} resize-none`} />
+              placeholder="부연 설명이나 메모" rows={3} className={cn(inputClass, 'h-auto py-2', 'resize-none')} />
           </div>
           <div role="group" aria-labelledby={f('color')}>
             <p id={f('color')} className="block text-sm font-medium text-muted-foreground mb-1">색상</p>
@@ -533,7 +535,7 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
             <div className="mt-2 flex items-center gap-2">
               <label htmlFor={f('custom')} className="text-sm text-muted-foreground">직접 고르기</label>
               <input id={f('custom')} type="color" value={color || '#6366f1'} onChange={(e) => setColor(e.target.value)} className="w-10 h-6 bg-transparent rounded-xl" />
-              <button type="button" onClick={() => setColor('')} aria-pressed={color === ''} className="text-sm px-2 py-1 border border-border rounded-xl hover:bg-secondary">기본</button>
+              <button type="button" onClick={() => setColor('')} aria-pressed={color === ''} className="inline-flex items-center h-7 text-sm px-2 border border-border rounded-xl hover:bg-secondary">기본</button>
             </div>
           </div>
 
@@ -586,11 +588,11 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
 
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose}
-              className="px-3.5 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors">
+              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors">
               취소
             </button>
             <button type="submit" disabled={busy || !label.trim()} aria-busy={busy || undefined}
-              className="px-3.5 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex items-center gap-1.5 transition-colors disabled:opacity-60">
+              className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex h-8 items-center gap-1.5 transition-colors disabled:opacity-60">
               <Check className="w-3.5 h-3.5" /> {busy ? '저장 중…' : '저장'}
             </button>
           </div>
@@ -651,7 +653,7 @@ function TextInputDialog({
               aria-invalid={required && empty ? true : undefined}
               aria-describedby={hint || (required && empty) ? `${fid}-hint` : undefined}
               data-autofocus
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
             {(hint || (required && empty)) && (
               <p id={`${fid}-hint`} className="mt-1 text-xs text-muted-foreground">
@@ -661,11 +663,11 @@ function TextInputDialog({
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onCancel}
-              className="px-3.5 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors">
+              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors">
               취소
             </button>
             <button type="submit" disabled={busy || (required && empty)} aria-busy={busy || undefined}
-              className="px-3.5 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-60">
+              className="inline-flex items-center h-8 px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-60">
               {busy ? '저장 중…' : '저장'}
             </button>
           </div>
@@ -1496,7 +1498,7 @@ function readViewMode(): ViewMode {
   }
 }
 
-const inputCls = 'w-full px-2.5 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40';
+const inputCls = cn(fieldClass, 'w-full h-8 px-2.5 text-sm');
 
 export function MindMapPage() {
   const mapsQuery = useMindMaps();
@@ -1886,7 +1888,7 @@ export function MindMapPage() {
               <span className="text-xs font-medium text-muted-foreground">마인드맵</span>
               <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
               <span className="text-sm font-semibold truncate">{currentMap.title}</span>
-              <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground tabular-nums">
+              <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground tabular-nums">
                 {currentMap.nodes.length} 노드
               </span>
               <div className="flex-1" />
@@ -1915,7 +1917,7 @@ export function MindMapPage() {
               <button
                 type="button"
                 onClick={handleAddRootNode}
-                className="px-3 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-1.5 shadow-card"
+                className="px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-1.5 shadow-card"
               >
                 <Plus className="w-3.5 h-3.5" /> 루트 노드
               </button>

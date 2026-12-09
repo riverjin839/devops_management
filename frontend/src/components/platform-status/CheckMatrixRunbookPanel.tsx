@@ -7,13 +7,14 @@ import { EmptyState, StatusBadge, useToast, LoadingState } from '@/components/co
 import { ExecutionStepsTimeline } from '@/components/daily-check/ExecutionStepsTimeline';
 import { KubeadmCertsModal, EtcdSystemdModal } from '@/components/versions';
 import { useUpdateSourceConfig } from '@/hooks/useCheckMatrix';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { RunStateBadge } from './CheckMatrixRunBadges';
 import type {
   CheckMatrixRunbook, CheckMatrixRunbookCommand, CheckMatrixRunbookInput,
   CheckMatrixRunDetail, CheckMatrixSourceConfigEntry,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 interface SshCollectModalProps { open: boolean; clusterId: string; onClose: () => void }
 
@@ -232,7 +233,7 @@ function SourceConfigEditor({
                   value={r.value === '' ? '' : r.value.toLowerCase() === 'true' ? 'true' : 'false'}
                   onChange={(e) => setValue(i, e.target.value)}
                   aria-label={spec?.label ?? r.name}
-                  className="text-xs border border-border rounded-xl px-2 py-1 bg-background"
+                  className={cn(fieldClass, 'h-7 text-xs px-2')}
                 >
                   <option value="">(기본값)</option>
                   <option value="true">켜기 (true)</option>
@@ -245,7 +246,7 @@ function SourceConfigEditor({
                   onChange={(e) => setValue(i, e.target.value)}
                   placeholder={spec ? '비우면 기본값' : '비우면 키 제거'}
                   aria-label={spec?.label ?? r.name}
-                  className="w-full min-w-0 text-xs font-mono border border-border rounded-xl px-2 py-1 bg-background"
+                  className={cn(fieldClass, 'w-full h-7 min-w-0 text-xs font-mono px-2')}
                 />
               )}
               {spec?.help && <p className="text-xs text-muted-foreground">{spec.help}</p>}
@@ -264,7 +265,7 @@ function SourceConfigEditor({
             onChange={(e) => setNewKey(e.target.value)}
             placeholder="새 config 키 (예: url)"
             aria-label="새 config 키 이름"
-            className="text-xs font-mono border border-border rounded-xl px-2 py-1 bg-background w-44"
+            className={cn(fieldClass, 'h-7 text-xs font-mono px-2 w-44')}
           />
           <button
             onClick={() => {
@@ -273,7 +274,7 @@ function SourceConfigEditor({
               setRows((cur) => [...cur, { group: 'config', name: k, value: '' }]);
               setNewKey('');
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-xl border border-border hover:bg-secondary"
+            className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-xl border border-border hover:bg-secondary"
           >
             <Plus className="w-3 h-3" /> 키 추가
           </button>
@@ -282,14 +283,14 @@ function SourceConfigEditor({
       <div className="flex justify-end gap-1.5">
         <button
           onClick={onDone}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-xl border border-border hover:bg-secondary"
+          className="h-7 inline-flex items-center gap-1 px-2.5 text-xs rounded-xl border border-border hover:bg-secondary"
         >
           <X className="w-3 h-3" /> 취소
         </button>
         <button
           onClick={handleSave}
           disabled={saveMut.isPending}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+          className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
         >
           <Save className="w-3 h-3" /> 저장
         </button>
@@ -385,7 +386,7 @@ export function CheckMatrixRunbookPanel({ runbook, isLoading, editTarget, latest
               onClick={() => setShowSshCollect(true)}
               disabled={!canOperate}
               title={withHint(SSH_COLLECT_ACTIONS[runbook.sourceRef].label)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-xl border border-status-warning/50 bg-card hover:bg-secondary flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-medium rounded-xl border border-status-warning/50 bg-card hover:bg-secondary flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ShieldCheck className="w-3.5 h-3.5" /> {SSH_COLLECT_ACTIONS[runbook.sourceRef].label}
             </button>
@@ -434,7 +435,7 @@ export function CheckMatrixRunbookPanel({ runbook, isLoading, editTarget, latest
                 <button
                   onClick={() => setEditing(true)}
                   disabled={!canOperate}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-xl border border-border hover:bg-secondary text-muted-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-xl border border-border hover:bg-secondary text-muted-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   title={withHint('이 점검의 임계값/파라미터를 여기서 바로 수정')}
                   aria-label={ariaWithHint('소스 설정 편집')}
                 >

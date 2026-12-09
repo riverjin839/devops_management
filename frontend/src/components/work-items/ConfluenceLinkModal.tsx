@@ -4,9 +4,10 @@ import { RunLogPanel, useModalA11y, useToast } from '@/components/common';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { useConfluenceSearch, useConfluenceLink } from '@/hooks/useJira';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { ConfluenceSearchItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
 
 interface ConfluenceLinkModalProps {
   open: boolean;
@@ -14,8 +15,7 @@ interface ConfluenceLinkModalProps {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 /** 자유 검색어를 CQL 로 변환 — 제목/본문 어느 쪽이든 걸리도록 OR 로 묶는다. 큰따옴표는
  * CQL 문자열 리터럴을 깨므로 이스케이프한다. */
@@ -167,11 +167,11 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
               </div>
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" onClick={resetAll}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
                   <RotateCcw className="w-4 h-4" /> 다시 검색
                 </button>
                 <button type="button" onClick={onClose}
-                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+                  className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
                   닫기
                 </button>
               </div>
@@ -188,7 +188,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
                   disabled={busy}
                 />
                 <button type="button" onClick={runSearch} disabled={busy || !query.trim()}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap">
+                  className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap">
                   {searchMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   검색
                 </button>
@@ -225,11 +225,11 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
 
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" onClick={onClose} disabled={busy}
-                  className="px-3.5 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50">
+                  className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50">
                   취소
                 </button>
                 <button type="button" onClick={runImport} disabled={busy || picked.size === 0}
-                  className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                  className="ml-auto inline-flex h-8 items-center gap-1.5 px-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                   {linkMut.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                   선택한 {picked.size}건 가져오기
                 </button>

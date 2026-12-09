@@ -53,13 +53,11 @@ import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
 import { KnowledgeHubPage } from '@/pages/KnowledgeHubPage';
-import { K8sHubPage } from '@/pages/K8sHubPage';
+import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { ManagerAppPage } from '@/pages/ManagerAppPage';
-import { ManagerOsPage } from '@/pages/ManagerOsPage';
-import { HomePage } from '@/pages/HomePage';
+import { ManagerDevopsPage } from '@/pages/ManagerDevopsPage';
 import { BatchJobsPage } from '@/pages/BatchJobsPage';
-import { IslandPage } from '@/pages/IslandPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
 import { ProfileSetupDialog } from '@/components/layout/ProfileSetupDialog';
 import { ManualPage } from '@/pages/ManualPage';
@@ -75,6 +73,7 @@ import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { useRecentPathsStore } from '@/stores/recentPathsStore';
 import { useClusters } from '@/hooks/useCluster';
 import { NAV_MAP } from '@/components/layout/navConfig';
+import { CLUSTER_BASE, clusterHref } from '@/lib/clusterHref';
 
 function RedirectWithId({ to, suffix = '' }: { to: string; suffix?: string }) {
   const { id } = useParams<{ id: string }>();
@@ -82,7 +81,7 @@ function RedirectWithId({ to, suffix = '' }: { to: string; suffix?: string }) {
 }
 
 /**
- * 옛 per-cluster K8s 화면 URL → K8s 클러스터 허브(`/k8s/:clusterId/:view`) 서브뷰(D-240).
+ * 옛 per-cluster K8s 화면 URL → Manager 클러스터 화면(`/manager/clusters/:clusterId/:view`) 서브뷰(D-240).
  * `:clusterId` 와 쿼리(`?namespace=&pod=`·`?tab=` 등)를 그대로 넘긴다 — `RedirectWithId` 는 쿼리를 버린다.
  * 클러스터 없이 들어온 bare URL(`/k8s-manage`)은 첫 클러스터로 보낸다(각 화면이 하던 "첫 클러스터로
  * replace" 와 같은 동작). 클러스터가 하나도 없으면 허브가 안내한다.
@@ -98,10 +97,32 @@ function RedirectToHub({ view }: { view: string }) {
   qs.delete('cluster');
   const rest = qs.toString() ? `?${qs.toString()}` : '';
   const clusterId = pathClusterId || queryClusterId;
-  if (clusterId) return <Navigate to={`/k8s/${clusterId}/${view}${rest}`} replace />;
+  if (clusterId) return <Navigate to={clusterHref(clusterId, view, rest)} replace />;
   if (isLoading && !clusters) return <LoadingState />;
   const first = clusters?.[0]?.id;
-  return <Navigate to={first ? `/k8s/${first}/${view}${rest}` : '/k8s'} replace />;
+  return <Navigate to={first ? clusterHref(first, view, rest) : '/'} replace />;
+}
+
+/**
+ * 옛 레일 앱 "K8s 클러스터" 주소(`/k8s/:clusterId/:view`) → Manager 클러스터 화면. 뷰·쿼리를 그대로 넘긴다
+ * (메일·메신저로 나간 링크·북마크용 — 2026-12-09). 클러스터 없는 `/k8s` 는 첫 화면(Manager)으로.
+ */
+function RedirectLegacyK8s() {
+  const { clusterId = '', view } = useParams<{ clusterId: string; view: string }>();
+  const { search } = useLocation();
+  return <Navigate to={clusterId ? clusterHref(clusterId, view, search) : `/${search}`} replace />;
+}
+
+/** 옛 노드 OS 화면 `/manager/os/:clusterId` → 클러스터 화면 상태 탭의 노드 OS 카드(2026-12-09). */
+function RedirectManagerOs() {
+  const { clusterId = '' } = useParams<{ clusterId: string }>();
+  return <Navigate to={`${clusterHref(clusterId, 'status')}#os`} replace />;
+}
+
+/** `/manager` → 첫 화면(`/`) — `?tab=ai&report=` 같은 쿼리는 그대로(알림 링크). */
+function RedirectManagerHome() {
+  const { search } = useLocation();
+  return <Navigate to={`/${search}`} replace />;
 }
 
 /** Settings 등 admin 전용 라우트 가드 — 비-admin 은 홈으로. (추후 role/권한 세분화 예정) */
@@ -174,10 +195,8 @@ function AppShell() {
           "화면 UI 설정"(폰트/크기/색/배경)이 적용된 본문 래퍼. */}
       <PageStyleProvider>
             <Routes>
-              <Route path="/" element={<HomePage />} />
-              {/* Your Island — 사용자 커스텀 화면. islandId 없이 들어오면 마지막에 보던 것으로 리다이렉트 */}
-              <Route path="/island" element={<IslandPage />} />
-              <Route path="/island/:islandId" element={<IslandPage />} />
+              {/* 첫 화면 = DevOps Manager(2026-12-09) — 로그인하면 여기로 온다. 나의 아일랜드(`/island`)는 지웠다(`*` 가 받는다). */}
+              <Route path="/" element={<ManagerPage />} />
               <Route path="/cluster-overview" element={<Navigate to="/clusters" replace />} />
               {/* K8s 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8s 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
@@ -185,12 +204,16 @@ function AppShell() {
                   해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/cilium-trace·/packet-flow·/ops-checks.
                   D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
-              {/* DevOps Manager — 여러 클러스터 집계 홈(홈 `/` 과 별개). */}
-              <Route path="/manager" element={<ManagerPage />} />
+              {/* DevOps Manager — 여러 클러스터 집계. 첫 화면은 `/`, 하위 화면은 `/manager/...`.
+                  클러스터 화면(옛 K8s 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
+              <Route path="/manager" element={<RedirectManagerHome />} />
               <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
-              <Route path="/manager/os/:clusterId" element={<ManagerOsPage />} />
-              <Route path="/k8s" element={<K8sHubPage />} />
-              <Route path="/k8s/:clusterId/:view?" element={<K8sHubPage />} />
+              <Route path="/manager/os/:clusterId" element={<RedirectManagerOs />} />
+              <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
+              <Route path={CLUSTER_BASE} element={<Navigate to="/" replace />} />
+              <Route path={`${CLUSTER_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
+              <Route path="/k8s" element={<RedirectLegacyK8s />} />
+              <Route path="/k8s/:clusterId/:view?" element={<RedirectLegacyK8s />} />
               <Route path="/playbooks" element={<PlaybooksPage />} />
               {/* 업무 관리 — 정식 경로 */}
               {/* LAKE service monitoring (lake-service-monitoring PDCA) */}

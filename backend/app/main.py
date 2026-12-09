@@ -131,7 +131,6 @@ from app.routers import (
     observability_ingest_router,
     release_notes_router,
     check_matrix_router,
-    island_router,
     llm_settings_router,
     home_prefs_router,
     ns_prefs_router,
@@ -1574,9 +1573,32 @@ def _run_migrations():
         _safe_create_index("ix_service_config_versions_lookup", "service_config_versions",
                            "(cluster_id, service, version_no DESC)")
         _safe_add_column("service_config_versions", "files", "JSONB")  # CONTAINERD certs.d 파일
+        # 날짜 버전 이름(YYYYMMDD-HH:MM) — 기존 행은 created_at 을 적용 설정 version_tz(기본 Asia/Seoul)로 바꿔 채운다.
+        # 같은 범위·같은 분이면 .2 .3 … (services/service_config/version_label.py 와 같은 규칙).
+        _safe_add_column("service_config_versions", "version_label", "VARCHAR(32)")
+        _safe_exec(
+            "WITH tz AS (SELECT COALESCE((SELECT value->>'version_tz' FROM app_settings "
+            "  WHERE key = 'service_config.settings'), 'Asia/Seoul') AS name), "
+            "b AS (SELECT v.id, to_char((v.created_at AT TIME ZONE 'UTC') AT TIME ZONE (SELECT name FROM tz), "
+            "  'YYYYMMDD-HH24:MI') AS base, v.cluster_id, v.service, v.group_id, v.version_no "
+            "  FROM service_config_versions v WHERE v.version_label IS NULL), "
+            "n AS (SELECT id, base, ROW_NUMBER() OVER (PARTITION BY cluster_id, service, group_id, base "
+            "  ORDER BY version_no) AS rn FROM b) "
+            "UPDATE service_config_versions v SET version_label = n.base || CASE WHEN n.rn > 1 THEN '.' || n.rn ELSE '' END "
+            "FROM n WHERE v.id = n.id",
+            label="service_config_versions.version_label backfill",
+        )
     if "service_config_apply_runs" in inspector.get_table_names():
         _safe_create_index("ix_service_config_apply_runs_lookup", "service_config_apply_runs",
                            "(cluster_id, service, started_at DESC)")
+        _safe_add_column("service_config_apply_runs", "version_label", "VARCHAR(32)")
+        _safe_exec(
+            "UPDATE service_config_apply_runs r SET version_label = v.version_label "
+            "FROM service_config_versions v WHERE r.version_label IS NULL AND v.version_label IS NOT NULL "
+            "AND v.cluster_id = r.cluster_id AND v.service = r.service "
+            "AND v.group_id IS NOT DISTINCT FROM r.group_id AND v.version_no = r.version_no",
+            label="service_config_apply_runs.version_label backfill",
+        )
     if "service_config_items" in inspector.get_table_names():
         _safe_add_column("service_config_items", "min_value", "VARCHAR(64)")
         _safe_add_column("service_config_items", "max_value", "VARCHAR(64)")
@@ -2831,7 +2853,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.125.1",
+    version="1.129.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3062,8 +3084,6 @@ app.include_router(k8s_events_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(observability_ingest_router, prefix="/api/v1")
 app.include_router(observability_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(release_notes_router, prefix="/api/v1", dependencies=_auth)
-# Your Island — 사용자 커스텀 화면(개인 소유 + 선택적 공유)
-app.include_router(island_router, prefix="/api/v1", dependencies=_auth)
 # 홈/네비게이션 개인화 — 기본 홈 탭, 즐겨찾기 경로 (user_settings 재사용, 스키마 변경 없음)
 app.include_router(home_prefs_router, prefix="/api/v1", dependencies=_auth)
 # NS 선택 기억 — 마지막 선택·최근 선택 NS (user_settings 재사용, 스키마 변경 없음)
@@ -3076,7 +3096,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.125.1",
+        "version": "1.129.0",
         "status": "running"
     }
 

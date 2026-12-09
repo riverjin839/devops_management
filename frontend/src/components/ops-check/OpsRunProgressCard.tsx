@@ -93,7 +93,7 @@ export function OpsRunProgressCard({ runId, clusterId, clusterName, title = '실
                 onClick={doCancel}
                 disabled={!canOperate || cancelRun.isPending}
                 title={withHint('남은 점검 취소')}
-                className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-40"
+                className="h-7 inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary disabled:opacity-40"
               >
                 {cancelRun.isPending ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : <Ban className="w-3 h-3" aria-hidden="true" />}
                 취소

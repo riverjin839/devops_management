@@ -19,7 +19,8 @@ import { useRunLog, runLogged, consoleRunLines, type RunLogEntry } from '@/hooks
 import { useLogPref } from '@/hooks/useLogPref';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { pickPrimaryName } from './utils';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface ClusterOption {
   id: string;
@@ -247,7 +248,7 @@ export function ImageDistributeDialog({
                 id={f('target-cluster')}
                 value={targetClusterId}
                 onChange={(e) => setTargetClusterId(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
               >
                 {clusters.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -268,7 +269,7 @@ export function ImageDistributeDialog({
                   id={f('runtime')}
                   value={runtime}
                   onChange={(e) => setRuntime(e.target.value as typeof runtime)}
-                  className="flex-1 px-2 py-1.5 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'h-8 flex-1 px-2 text-sm')}
                 >
                   <option value="crictl">crictl (K8s 기본 · 권장)</option>
                   <option value="auto">auto (감지: crictl→nerdctl→ctr)</option>
@@ -286,7 +287,7 @@ export function ImageDistributeDialog({
                   value={namespace}
                   onChange={(e) => setNamespace(e.target.value)}
                   placeholder="containerd namespace (예: k8s.io)"
-                  className="w-full mt-2 px-2 py-1 text-xs font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full h-7 mt-2 px-2 text-xs font-mono')}
                 />
               )}
               {runtime === 'ctr' && (
@@ -303,25 +304,25 @@ export function ImageDistributeDialog({
             <div>
               <label htmlFor={f('user')} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
               <input id={f('user')} value={username} onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={f('port')} className="text-xs text-muted-foreground mb-1 block">포트</label>
               <input id={f('port')} type="number" min={1} max={65535} value={port}
                 onChange={(e) => setPort(Number(e.target.value) || 22)}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={f('par')} className="text-xs text-muted-foreground mb-1 block" title="동시 pull 세션 수">동시 실행 수</label>
               <input id={f('par')} type="number" min={1} max={50} value={parallelism}
                 onChange={(e) => setParallelism(Number(e.target.value) || 5)}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
               <label htmlFor={f('exec')} className="text-xs text-muted-foreground mb-1 block" title="노드당 pull 최대 시간(초)">제한 시간(초)</label>
               <input id={f('exec')} type="number" min={10} max={3600} value={execTimeout}
                 onChange={(e) => setExecTimeout(Number(e.target.value) || 600)}
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
           </div>
 
@@ -344,14 +345,14 @@ export function ImageDistributeDialog({
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 aria-label="SSH 비밀번호" autoComplete="off"
                 placeholder="SSH 비밀번호"
-                className="w-full px-2 py-1 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             ) : (
               <div>
                 <label htmlFor={f('pkey')} className="text-xs text-muted-foreground mb-1 flex items-center gap-1"><Key className="w-3 h-3" aria-hidden /> 개인키(PEM)</label>
                 <textarea id={f('pkey')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                   placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                   rows={3}
-                  className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary resize-none" />
+                  className={cn(fieldClass, 'w-full px-2 py-1 text-xs font-mono resize-none')} />
               </div>
             )}
           </div>
@@ -407,12 +408,12 @@ export function ImageDistributeDialog({
                     <span className="font-mono text-foreground truncate">{n.name}</span>
                     <span className="text-xs text-muted-foreground">{n.internalIp ?? ''}</span>
                     {!n.ready && <span className="text-xs px-1 rounded bg-status-critical/10 text-status-critical">NotReady</span>}
-                    {isMaster && <span className="text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">컨트롤 플레인</span>}
+                    {isMaster && <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">컨트롤 플레인</span>}
                     <span className="ml-auto">
                       {coverageComputing ? null : has ? (
-                        <span className="text-xs px-1.5 py-0.5 rounded-full bg-secondary text-foreground">보유</span>
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-foreground">보유</span>
                       ) : (
-                        <span className="text-xs px-1.5 py-0.5 rounded-full bg-secondary text-muted-foreground">미보유</span>
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">미보유</span>
                       )}
                     </span>
                   </label>
@@ -435,9 +436,9 @@ export function ImageDistributeDialog({
             <div className="border border-border rounded-xl overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border flex-wrap">
                 <span className="text-sm font-semibold">배포 결과</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">성공 {result.okCount}</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">성공 {result.okCount}</span>
                 {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
-                <span className={`text-xs px-2 py-0.5 rounded-full border ${
+                <span className={`text-xs px-2 py-0.5 rounded border ${
                   result.errorCount > 0
                     ? 'bg-status-critical/10 text-status-critical border-status-critical/30'
                     : 'bg-secondary text-muted-foreground border-border'
@@ -476,19 +477,19 @@ export function ImageDistributeDialog({
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} disabled={runMut.isPending}
-              className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
+              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
               닫기
             </button>
             {runMut.isPending ? (
               <button type="button" onClick={runMut.abort}
-                className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-status-critical text-primary-foreground rounded-xl hover:bg-status-critical/90">
+                className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-xl hover:bg-status-critical/90">
                 <Loader2 className="w-3 h-3 animate-spin" /> 중지
               </button>
             ) : (
               <button type="button" onClick={() => setConfirmOpen(true)} disabled={!canRun}
                 title={runTitle}
                 aria-label={access.ariaWithHint(`배포 실행 (${selectedTargets.length})`)}
-                className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50">
+                className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50">
                 <Play className="w-3 h-3" /> 배포 실행 ({selectedTargets.length})
               </button>
             )}
@@ -543,7 +544,7 @@ function ResultRow({ r }: { r: BulkExecResultItem }) {
           </div>
         </td>
         <td className="px-2 py-1.5">
-          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
             <Icon className="w-3 h-3" /> {meta.label}
           </span>
         </td>

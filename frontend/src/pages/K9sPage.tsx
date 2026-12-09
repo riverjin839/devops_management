@@ -19,6 +19,8 @@ import { useRunLog, type RunLogHandle } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
 import { etcdctlApi, type EtcdMasterCandidate } from '@/services/api';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const POPUP_BLOCKED_MSG = '팝업이 차단되었습니다. 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 시도하세요.';
 /** 클러스터별로 기억하는 접속 입력값 — 비밀번호·개인키는 절대 넣지 않는다(비저장 원칙). */
@@ -50,7 +52,7 @@ const HANDOFF_FAILED_MSG = '새 창에 접속 정보를 전달하지 못했습�
 export function K9sPage() {
   const clustersQ = useClusters();
   const clusters = useMemo(() => clustersQ.data ?? [], [clustersQ.data]);
-  // K8s 허브 콘솔 ▸ k9s(`/k8s/:clusterId/k9s`, D-243)로 마운트된다 — 허브 안에서는 허브가 고른 클러스터를 쓰고,
+  // K8s 허브 콘솔 ▸ k9s(`/manager/clusters/:clusterId/k9s`, D-243)로 마운트된다 — 허브 안에서는 허브가 고른 클러스터를 쓰고,
   // 클러스터가 없으면 첫 클러스터로 간다(단독·아일랜드 동작은 `useClusterRouteParam` 이 맡는다).
   const { clusterId, selectCluster } = useClusterRouteParam('/k9s', clusters);
   const f = useId();
@@ -328,7 +330,7 @@ export function K9sPage() {
   };
 
   const levelText = levelLabel(levels, cluster?.operationLevel) || '미지정';
-  const inputCls = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+  const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
   const popoutNotice = popoutMsg ? (
     <div className="flex items-center gap-2 flex-wrap" role="status">
@@ -342,7 +344,7 @@ export function K9sPage() {
           disabled={!canOperate}
           title={withHint('같은 접속 정보로 새 창을 다시 엽니다')}
           aria-label={ariaWithHint('다시 열기')}
-          className="px-2 py-1 text-xs font-medium rounded-xl border border-border text-foreground hover:bg-secondary disabled:opacity-50 flex items-center gap-1"
+          className="h-7 px-2 text-xs font-medium rounded-xl border border-border text-foreground hover:bg-secondary disabled:opacity-50 flex items-center gap-1"
         >
           <RotateCw className="w-3 h-3" aria-hidden="true" /> 다시 열기
         </button>
@@ -371,7 +373,7 @@ export function K9sPage() {
               <>
                 {/* 어느 클러스터에 어떤 위험 수준으로 붙는지 — 행동 지점(헤더)에 항상 보인다. 보호 레벨만 경고색. */}
                 <span
-                  className={`text-sm px-2 py-0.5 rounded-full border ${
+                  className={`text-sm px-2 py-0.5 rounded border ${
                     guarded
                       ? 'bg-status-warning/10 text-status-warning border-status-warning/30 font-medium'
                       : 'bg-secondary text-muted-foreground border-border'
@@ -381,7 +383,7 @@ export function K9sPage() {
                   {cluster?.name ?? clusterId} · {levelText}
                 </span>
                 {effectiveHost && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border font-mono">
+                  <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
                     → {username}@{effectiveHost}
                   </span>
                 )}
@@ -399,7 +401,7 @@ export function K9sPage() {
                 onClick={abortConnect}
                 title="진행 중인 연결 시도를 중단합니다"
                 aria-label="연결 중단"
-                className="text-xs px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border bg-background hover:bg-secondary"
               >
                 중단
               </button>
@@ -606,7 +608,7 @@ export function K9sPage() {
                         ref={keyRef}
                         value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                         placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" rows={4}
-                        className="w-full px-3 py-2 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                        className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono resize-none')}
                       />
                     </div>
                   )}
@@ -650,7 +652,7 @@ export function K9sPage() {
                       disabled={!canConnect || !canOperate || connectBusy}
                       title={withHint('별도 브라우저 창으로 열기 — 메인 화면에서 다른 페이지로 이동하며 함께 사용')}
                       aria-label={ariaWithHint('별도 창으로 연결')}
-                      className="px-3 py-2 text-sm text-muted-foreground rounded-xl border border-border hover:bg-secondary hover:text-foreground disabled:opacity-50 flex items-center justify-center gap-1.5"
+                      className="h-8 px-3 text-sm text-muted-foreground rounded-xl border border-border hover:bg-secondary hover:text-foreground disabled:opacity-50 flex items-center justify-center gap-1.5"
                     >
                       <ExternalLink className="w-4 h-4" aria-hidden="true" /> 별도 창으로 연결
                     </button>

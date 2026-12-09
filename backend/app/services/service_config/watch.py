@@ -27,6 +27,7 @@ from app.models.service_config import ServiceConfigChange, ServiceConfigVersion
 from app.services.service_config import current as C
 from app.services.service_config import registry_hosts as RH
 from app.services.service_config import view as V
+from app.services.service_config import version_label as VL
 from app.services.service_config.catalog_seed import SERVICE_KEYS
 
 logger = logging.getLogger(__name__)
@@ -244,8 +245,8 @@ def sync_drift(db: Session, cluster: Cluster, services: Iterable[str]) -> dict[s
                 if fp in open_fps:
                     continue
                 _route(db, cluster, alertname=ALERT_DRIFT, fingerprint=fp, node=r["node"], severity=cfg["drift_severity"],
-                       summary=f"{label} {r['node']}: {r['key']} {r['current']} ≠ 기준 V{r['baseline_version_no']} {r['expected']}",
-                       description=(f"노드 {r['node']} 의 {label} 설정 {r['key']} 가 기준 버전(V{r['baseline_version_no']}, {r['group_name']} 그룹)과 다릅니다. "
+                       summary=f"{label} {r['node']}: {r['key']} {r['current']} ≠ 기준 {VL.display(r.get('baseline_version_label'), r['baseline_version_no'])} {r['expected']}",
+                       description=(f"노드 {r['node']} 의 {label} 설정 {r['key']} 가 기준 버전({VL.display(r.get('baseline_version_label'), r['baseline_version_no'])}, {r['group_name']} 그룹)과 다릅니다. "
                                     "서비스 구성 화면의 '다시 적용' 으로 되돌리거나, 의도한 변경이면 새 버전으로 저장하세요."),
                        labels={"service": svc, "param": r["key"]})
                 out["opened"] += 1

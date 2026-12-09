@@ -7,7 +7,7 @@ import {
 } from '@/hooks/useTerminalAppearance';
 import { useAuthStore } from '@/stores/authStore';
 import { MacCard } from '@/components/ui/MacCard';
-import { LoadingState } from '@/components/common';
+import { InfoHint, LoadingState } from '@/components/common';
 import {
   BUILTIN_TEMPLATES,
   DEFAULT_APPEARANCE,
@@ -26,6 +26,8 @@ import type {
   TerminalProfile,
   TerminalTemplate,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 function ThemePreview({ palette, fontSize, fontFamily }: { palette: TerminalPalette; fontSize: number; fontFamily: string }) {
   const bg = palette.bg || 'hsl(var(--background))';
@@ -78,7 +80,7 @@ function ProfileEditor({
             <select
               value={profile.templateId}
               onChange={(e) => onChange({ ...profile, templateId: e.target.value })}
-              className="mt-1 w-full px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-2 text-sm')}
             >
               {groups.map((g) => (
                 <optgroup key={g} label={g}>
@@ -94,7 +96,7 @@ function ProfileEditor({
             <select
               value={profile.fontFamily}
               onChange={(e) => onChange({ ...profile, fontFamily: e.target.value })}
-              className="mt-1 w-full px-2 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-2 text-sm')}
             >
               {TERMINAL_FONT_OPTIONS.map((o) => <option key={o.label} value={o.value}>{o.label}</option>)}
             </select>
@@ -177,8 +179,12 @@ export function TerminalAppearanceSettings() {
     setDraft((d) => ({ ...d, customTemplates: d.customTemplates.filter((t) => t.id !== id) }));
 
   return (
-    <MacCard title="터미널 / 로그 화면 색상" icon={Monitor} className="space-y-4">
-        <p className="text-xs text-muted-foreground">mc 클라이언트 등 모든 로그 출력 화면에 적용 · PuTTY/SecureCRT/Tera Term 스타일 템플릿 · 개발/운영 구분</p>
+    <MacCard
+      title="터미널 / 로그 화면 색상"
+      icon={Monitor}
+      className="space-y-4"
+      titleExtra={<InfoHint label="터미널 색상" text="mc 클라이언트 등 모든 로그 출력 화면에 적용 · PuTTY·SecureCRT·Tera Term 스타일 템플릿 · 개발·운영 구분" />}
+    >
 
         {/* 적용 기준 */}
         <div>
@@ -230,14 +236,14 @@ export function TerminalAppearanceSettings() {
             <input
               value={newTplName} onChange={(e) => setNewTplName(e.target.value)}
               placeholder="새 템플릿 이름"
-              className="w-40 px-2 py-1 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-40 h-7 px-2 text-xs')}
             />
             <select value={newTplFrom} onChange={(e) => setNewTplFrom(e.target.value as TerminalEnv)}
-              className="px-2 py-1 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'h-7 px-2 text-xs')}>
               <option value="dev">개발 색상에서</option>
               <option value="ops">운영 색상에서</option>
             </select>
-            <button onClick={addCustomTemplate} className="flex items-center gap-1 px-2 py-1 text-xs rounded border border-border bg-secondary hover:bg-secondary/80">
+            <button onClick={addCustomTemplate} className="h-7 flex items-center gap-1 px-2 text-xs rounded border border-border bg-secondary hover:bg-secondary/80">
               <Plus className="w-3 h-3" /> 현재 색상 저장
             </button>
           </div>
@@ -260,14 +266,14 @@ export function TerminalAppearanceSettings() {
         <div className="flex items-center justify-end gap-2 pt-1 border-t border-border">
           <button
             onClick={() => setDraft(DEFAULT_APPEARANCE)}
-            className="px-3 py-1.5 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80"
+            className="inline-flex items-center h-8 px-3 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80"
           >
             기본값으로 초기화
           </button>
           <button
             onClick={() => saveMut.mutate(draft)}
             disabled={saveMut.isPending}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
           >
             {saveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} 저장
           </button>

@@ -119,7 +119,7 @@ export function LakeServiceDetailPage() {
             onClick={handleRunCheck}
             disabled={runCheck.isPending}
             aria-label="지금 점검"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
           >
             <Play className="w-3.5 h-3.5" />
             {runCheck.isPending ? '실행 중…' : '지금 점검'}
@@ -128,7 +128,7 @@ export function LakeServiceDetailPage() {
             type="button"
             onClick={() => setConfirmDelete(true)}
             aria-label="서비스 삭제"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm text-status-critical hover:bg-status-critical/10"
+            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-status-critical hover:bg-status-critical/10"
           >
             <Trash2 className="w-3.5 h-3.5" />
             삭제

@@ -100,7 +100,7 @@ export function LakeServicesPage() {
               type="button"
               onClick={() => setAddOpen(true)}
               aria-label="LAKE 서비스 등록"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-semibold hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-semibold hover:opacity-90"
             >
               <Plus className="w-3.5 h-3.5" />
               서비스 등록
@@ -198,8 +198,8 @@ function FilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium border transition-colors
-        ${active
+      className={`h-7 inline-flex items-center gap-1.5 rounded px-3 text-sm font-medium border transition-colors
+ ${active
           ? 'bg-primary text-primary-foreground border-primary'
           : 'bg-card text-muted-foreground border-border hover:text-foreground hover:bg-secondary/60'}`}
     >

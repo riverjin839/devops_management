@@ -466,7 +466,7 @@ function DayDetailPopover({ anchorRect, label, bucket, onClose, onQuickAdd }: Da
             <button
               type="button"
               onClick={onQuickAdd}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors"
+              className="inline-flex h-7 items-center gap-1 px-2 rounded-lg text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors"
               title={`${label} 에 일정 등록`}
             >
               <CalendarPlus className="w-3.5 h-3.5" />

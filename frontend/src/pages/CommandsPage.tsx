@@ -14,7 +14,8 @@ import {
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import type { CommandEntry, CommandImportance } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 중요도 색상 매핑 ─────────────────────────────────────────────────────────
 // info=slate / low=sky / medium=amber / high=orange / critical=red.
@@ -78,7 +79,7 @@ export function CommandsPage() {
         description={
           <>
             자주 쓰는 CLI 한 줄을 의미·주의사항·중요도와 함께 기록합니다. 파괴적 명령은
-            <span className="mx-1 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border bg-status-critical/15 text-status-critical border-status-critical/30">
+            <span className="mx-1 inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border bg-status-critical/15 text-status-critical border-status-critical/30">
               <AlertTriangle className="w-3 h-3" /> 치명
             </span>
             으로 분류해 구분합니다.
@@ -90,7 +91,7 @@ export function CommandsPage() {
             disabled={!canOperate}
             title={withHint('명령어 추가')}
             aria-label={ariaWithHint('명령어 추가')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-3.5 h-3.5" /> 명령어 추가
           </button>
@@ -109,14 +110,14 @@ export function CommandsPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="명령어 검색"
                 placeholder="명령어 / 의미 / 주의사항 / 태그 검색"
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-background border border-border rounded-xl"
+                className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
               />
             </div>
             <select
               aria-label="카테고리 필터"
               value={filterCategory}
               onChange={(e) => setFilterCategory(e.target.value)}
-              className="px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+              className={cn(fieldClass, 'h-8 px-2 text-sm')}
             >
               <option value="">모든 카테고리</option>
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -125,7 +126,7 @@ export function CommandsPage() {
               aria-label="중요도 필터"
               value={filterImportance}
               onChange={(e) => setFilterImportance(e.target.value as CommandImportance | '')}
-              className="px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+              className={cn(fieldClass, 'h-8 px-2 text-sm')}
             >
               <option value="">모든 중요도</option>
               {IMPORTANCE_OPTIONS.map((v) => (

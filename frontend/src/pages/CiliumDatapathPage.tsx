@@ -1,5 +1,5 @@
 // Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent)가 고정 BPF 맵을 읽기 전용으로 세어 보고한 사용률·프로그램 목록.
-// K8s 클러스터 허브 ▸ 진단 ▸ Cilium 데이터패스(`/k8s/:clusterId/cilium-datapath`). 아일랜드 패널로도 임베드된다.
+// K8s 클러스터 허브 ▸ 진단 ▸ Cilium 데이터패스(`/manager/clusters/:clusterId/cilium-datapath`). 아일랜드 패널로도 임베드된다.
 // 「지금 수집」 은 에이전트에 작업을 보내고(long-poll) 노드별 단계 로그를 SSE 로 실시간 표시한다 — "로그 보기" 는 사용자가 정한다.
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';

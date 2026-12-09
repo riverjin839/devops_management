@@ -65,7 +65,7 @@ function SourceBadge({ mode }: { mode: ClusterItem['sourceMode'] }) {
   }[mode] ?? { label: mode, icon: Clock3, cls: 'bg-secondary text-muted-foreground border-border' };
   const Icon = map.icon;
   return (
-    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded-full border ${map.cls}`}>
+    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded border ${map.cls}`}>
       <Icon className="w-2.5 h-2.5" /> {map.label}
     </span>
   );
@@ -109,7 +109,7 @@ export function ClusterItemCard({ item, isRunning, onRun, onEdit, onDelete, onRe
             <div className="flex items-center gap-1 mt-0.5">
               <SourceBadge mode={item.sourceMode} />
               {item.isBuiltin && (
-                <span className="px-1.5 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground">기본</span>
+                <span className="px-1.5 py-0.5 text-xs rounded bg-secondary text-muted-foreground">기본</span>
               )}
             </div>
           </div>

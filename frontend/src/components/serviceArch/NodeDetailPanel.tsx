@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pencil, StickyNote, Trash2, X } from 'lucide-react';
 import type { ArchDoc } from '@/types';
 import type { ArchCanvasNode } from './ArchDocCanvas';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   node: ArchCanvasNode;
@@ -89,7 +91,7 @@ export function NodeDetailPanel({
           aria-label="노드 주석"
           title={canEdit ? undefined : editHint}
           placeholder={canEdit ? '이 노드에 대한 운영 메모/설명…' : '주석 없음'}
-          className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm resize-none"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')}
         />
         <div className="flex justify-end gap-2 mt-1.5">
           {saved && (
@@ -107,7 +109,7 @@ export function NodeDetailPanel({
             disabled={savingAnnotation || !dirty || !canEdit}
             title={hintTitle('주석 저장')}
             aria-label={hintAria('주석 저장')}
-            className="px-2.5 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-xl disabled:opacity-50">
+            className="inline-flex items-center h-7 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl disabled:opacity-50">
             저장
           </button>
         </div>

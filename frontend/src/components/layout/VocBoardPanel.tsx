@@ -10,9 +10,10 @@ import {
   useVocPosts, useCreateVoc, useUpdateVoc, useReplyVoc, useDeleteVoc,
 } from '@/hooks/useVoc';
 import type { VocPost, VocCategory, VocStatus } from '@/types';
-import { parseUTC } from '@/lib/utils';
+import { parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
-const INP = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
+const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const CATEGORIES: VocCategory[] = ['문의', '개선', '불만', '제안'];
 const STATUSES: VocStatus[] = ['접수', '검토중', '완료'];
 
@@ -77,7 +78,7 @@ export function VocBoardPanel({ open }: Props) {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setView({ name: 'form' })}
-            className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90"
+            className="inline-flex h-8 items-center gap-1.5 text-sm px-3 rounded-xl bg-primary text-primary-foreground hover:opacity-90"
           >
             <Plus className="w-4 h-4" /> 새 VOC
           </button>
@@ -230,10 +231,10 @@ function VocDetail({
                 {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
             </div>
-            <textarea className={`${INP} h-24`} value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="답변을 입력하세요" />
+            <textarea className={cn(INP, 'h-auto py-2', 'h-24')} value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="답변을 입력하세요" />
             <div className="flex justify-end">
               <button onClick={saveReply} disabled={replyMut.isPending}
-                className="inline-flex items-center gap-1.5 text-sm px-4 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
                 {replyMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 답변 저장
               </button>
@@ -291,13 +292,13 @@ function VocForm({ post, onDone, onBack }: { post?: VocPost; onDone: () => void;
         </label>
         <label className="block">
           <span className="block text-xs font-medium text-muted-foreground mb-1">내용</span>
-          <textarea className={`${INP} h-40`} value={content} onChange={(e) => setContent(e.target.value)} placeholder="의견을 자유롭게 남겨주세요" />
+          <textarea className={cn(INP, 'h-auto py-2', 'h-40')} value={content} onChange={(e) => setContent(e.target.value)} placeholder="의견을 자유롭게 남겨주세요" />
         </label>
       </div>
       <div className="p-3 border-t border-border flex justify-end gap-2">
-        <button onClick={onBack} className="text-sm px-3 py-1.5 rounded-xl border border-border hover:bg-muted">취소</button>
+        <button onClick={onBack} className="inline-flex items-center h-8 text-sm px-3 rounded-xl border border-border hover:bg-muted">취소</button>
         <button onClick={save} disabled={saving}
-          className="inline-flex items-center gap-1.5 text-sm px-4 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
+          className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
           {saving && <Loader2 className="w-4 h-4 animate-spin" />} 저장
         </button>
       </div>
@@ -318,7 +319,7 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
   return (
     <button
       onClick={onClick}
-      className={`text-xs px-2 py-0.5 rounded-full border transition ${active ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
+      className={`text-xs px-2 py-0.5 rounded border transition ${active ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-muted'}`}
     >
       {label}
     </button>
@@ -326,5 +327,5 @@ function FilterChip({ label, active, onClick }: { label: string; active: boolean
 }
 
 function CategoryBadge({ category }: { category: VocCategory }) {
-  return <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${CATEGORY_CLS[category]}`}>{category}</span>;
+  return <span className={`text-xs px-1.5 py-0.5 rounded font-medium ${CATEGORY_CLS[category]}`}>{category}</span>;
 }

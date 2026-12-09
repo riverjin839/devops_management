@@ -113,11 +113,11 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
             <h1 className="text-xl font-semibold leading-tight mb-3">{guide.title}</h1>
             <div className="flex items-center gap-2 flex-wrap text-sm">
               {guide.category && (
-                <span className="px-2 py-0.5 rounded-full bg-secondary text-foreground border border-border">
+                <span className="px-2 py-0.5 rounded bg-secondary text-foreground border border-border">
                   {guide.category}
                 </span>
               )}
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${sc.cls}`}>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border ${sc.cls}`}>
                 {sc.icon}{sc.label}
               </span>
               <span className={`font-medium ${pc.cls}`}>
@@ -151,7 +151,7 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
               </button>
             )}
             <button onClick={() => setExportOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
               title="Confluence 게시" aria-label="Confluence 게시">
               <UploadCloud className="w-3.5 h-3.5" /> 게시
             </button>
@@ -167,12 +167,12 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
               <Plus className="w-4 h-4" />
             </button>
             <button onClick={onEdit}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
               title="수정">
               <Pencil className="w-3.5 h-3.5" /> 수정
             </button>
             <button onClick={onDelete} disabled={Boolean(deleteBlockedHint)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               title={deleteBlockedHint ?? '삭제'}
               aria-label={deleteBlockedHint ? `삭제 — ${deleteBlockedHint}` : '삭제'}>
               <Trash2 className="w-3.5 h-3.5" /> 삭제
@@ -218,7 +218,7 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
                     <span className="flex-1 text-sm font-medium group-hover:text-primary transition-colors truncate">
                       {child.title}
                     </span>
-                    <span className={`inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full border flex-shrink-0 ${csc.cls}`}>
+                    <span className={`inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${csc.cls}`}>
                       {csc.icon}{csc.label}
                     </span>
                   </button>

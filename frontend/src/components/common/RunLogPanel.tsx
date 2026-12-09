@@ -42,7 +42,7 @@ function StepChips({ run }: { run: RunLog }) {
       {run.steps.map((s) => (
         <li
           key={s.name}
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border ${
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs border ${
             s.status === 'running'
               ? 'border-primary/30 bg-primary/10 text-primary'
               : s.status === 'failed'
@@ -61,7 +61,7 @@ function StepChips({ run }: { run: RunLog }) {
   );
 }
 
-const btnCls = 'text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary';
+const btnCls = 'text-xs inline-flex h-7 items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary';
 
 export function RunLogPanel({
   run, show, onShowChange, actions, maxHeight = 'max-h-72', fill = false,

@@ -11,10 +11,11 @@ import {
 } from 'lucide-react';
 import { ViewModeBar, SidePane, EmptyState, ErrorState, LoadingState, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { stripHtml, toLocalDateKey } from '@/lib/utils';
+import { stripHtml, toLocalDateKey, cn } from '@/lib/utils';
 import { useProjects } from '@/hooks/useProjects';
 import { ProjectHeader } from '@/components/wbs/ProjectHeader';
 import { ProjectFormModal } from '@/components/wbs/ProjectFormModal';
+import { fieldClass } from '@/components/ui/input';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -155,16 +156,16 @@ function DetailModal({ item, onClose }: { item: DayItem; onClose: () => void }) 
   const isIssue = item.type === 'issue';
   const title = (
     <div className="flex items-center gap-2 flex-wrap min-w-0">
-      <span className={`text-xs px-2 py-0.5 rounded-full font-semibold flex-shrink-0 ${isIssue ? 'bg-chart-7/15 text-chart-7-text' : 'bg-chart-1/15 text-chart-1-text'}`}>
+      <span className={`text-xs px-2 py-0.5 rounded font-semibold flex-shrink-0 ${isIssue ? 'bg-chart-7/15 text-chart-7-text' : 'bg-chart-1/15 text-chart-1-text'}`}>
         {isIssue ? '이슈' : '작업'}
       </span>
       {item.module && (
-        <span className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${MODULE_COLOR[item.module] ?? 'bg-secondary text-muted-foreground'}`}>
+        <span className={`text-xs px-2 py-0.5 rounded flex-shrink-0 ${MODULE_COLOR[item.module] ?? 'bg-secondary text-muted-foreground'}`}>
           {item.module}
         </span>
       )}
       {item.priority && (
-        <span className={`text-xs px-2 py-0.5 rounded-full border flex-shrink-0 ${PRIORITY_COLOR[item.priority] ?? ''}`}>
+        <span className={`text-xs px-2 py-0.5 rounded border flex-shrink-0 ${PRIORITY_COLOR[item.priority] ?? ''}`}>
           우선순위 {PRIORITY_LABEL[item.priority] ?? item.priority}
         </span>
       )}
@@ -691,7 +692,7 @@ export function WbsFlowPage() {
             </div>
             <button
               onClick={() => setShowNewProjectModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card"
+              className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card"
             >
               <Plus className="w-3.5 h-3.5" /> 프로젝트
             </button>
@@ -748,7 +749,7 @@ export function WbsFlowPage() {
                 aria-label="프로젝트 선택"
                 value={selectedProjectId}
                 onChange={e => setSelectedProjectId(e.target.value)}
-                className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'h-8 text-sm px-2.5')}
               >
                 <option value="">전체 프로젝트</option>
                 {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -763,7 +764,7 @@ export function WbsFlowPage() {
                 aria-label="간트 담당자 선택"
                 value={personalAssignee}
                 onChange={e => setPersonalAssignee(e.target.value)}
-                className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'h-8 text-sm px-2.5')}
               >
                 <option value="">담당자 선택…</option>
                 {allAssignees.map(a => <option key={a} value={a}>{a}</option>)}
@@ -777,7 +778,7 @@ export function WbsFlowPage() {
               aria-label="담당자 필터"
               value={filterAssignee}
               onChange={e => setFilterAssignee(e.target.value)}
-              className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'h-8 text-sm px-2.5')}
             >
               <option value="">전체 담당자</option>
               {allAssignees.map(a => <option key={a} value={a}>{a}</option>)}
@@ -956,7 +957,7 @@ export function WbsFlowPage() {
                       <div className="flex flex-wrap gap-1">
                         {row.roles.slice(0, 4).map(role => (
                           <span key={role}
-                            className={`text-xs px-1.5 py-0.5 rounded-full ${MODULE_COLOR[role] ?? 'bg-secondary text-muted-foreground'}`}>
+                            className={`text-xs px-1.5 py-0.5 rounded ${MODULE_COLOR[role] ?? 'bg-secondary text-muted-foreground'}`}>
                             {role}
                           </span>
                         ))}

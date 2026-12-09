@@ -24,21 +24,21 @@ const SEVERITY_TABS: Array<{ value: string; label: string }> = [
 function SeverityBadge({ severity }: { severity: K8sEventSeverity }) {
   if (severity === 'critical') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-status-critical/10 text-status-critical">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-status-critical/10 text-status-critical">
         <AlertCircle className="w-3 h-3" /> Critical
       </span>
     );
   }
   if (severity === 'warning') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-status-warning/10 text-status-warning">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-status-warning/10 text-status-warning">
         <AlertTriangle className="w-3 h-3" /> Warning
       </span>
     );
   }
   // info(= K8s Normal 이벤트)는 정상 범주라 무채색 (§12.12-3, D-119)
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-secondary text-muted-foreground">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-secondary text-muted-foreground">
       <Info className="w-3 h-3" /> Info
     </span>
   );
@@ -155,7 +155,7 @@ export function K8sEventsPage() {
                   type="button"
                   onClick={refreshAll}
                   disabled={isFetching}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
+                  className="h-8 flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
                   새로고침
@@ -321,7 +321,7 @@ export function K8sEventsPage() {
                       type="button"
                       onClick={() => void fetchNextPage()}
                       disabled={isFetchingNextPage}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
+                      className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
                     >
                       {isFetchingNextPage && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />}
                       더 보기

@@ -159,7 +159,7 @@ function ItemCard({ item, busy, onToggleDone, onOpen }: ItemProps) {
             <span className={`px-1.5 py-0.5 rounded border ${STATUS_META[item.kanbanStatus]?.cls ?? STATUS_META.todo.cls}`}>
               {STATUS_META[item.kanbanStatus]?.label ?? '할일'}
             </span>
-            <span className="px-1.5 py-0.5 rounded-full bg-secondary">{item.category}</span>
+            <span className="px-1.5 py-0.5 rounded bg-secondary">{item.category}</span>
             <span className="inline-flex items-center gap-0.5"><Clock className="w-2.5 h-2.5" />{fmtDue(item)}</span>
             {cl && <span className="inline-flex items-center gap-0.5"><Server className="w-2.5 h-2.5" />{cl}</span>}
           </div>
@@ -400,7 +400,7 @@ export function TodoTodayPage() {
             disabled={!canOperate}
             title={withHint('업무 추가')}
             aria-label={ariaWithHint('업무 추가')}
-            className="flex items-center gap-1.5 px-3 py-2 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex h-8 items-center gap-1.5 px-3 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" /> 업무 추가
           </button>
@@ -460,14 +460,14 @@ export function TodoTodayPage() {
                 disabled={createSprint.isPending || !canOperate}
                 title={withHint('2주 스프린트 시작')}
                 aria-label={ariaWithHint('2주 스프린트 시작')}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex h-8 items-center gap-1.5 px-4 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {createSprint.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 2주 스프린트 시작
               </button>
               <button
                 onClick={() => navigate('/sprints')}
-                className="flex items-center gap-1.5 px-4 py-2 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+                className="h-8 flex items-center gap-1.5 px-4 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
               >
                 기간 직접 설정
               </button>
@@ -546,7 +546,7 @@ export function TodoTodayPage() {
                               disabled={busyId === t.id || !canOperate}
                               title={withHint('스프린트에 추가')}
                               aria-label={ariaWithHint(`${displayTitle(t)} 스프린트에 추가`)}
-                              className="flex-shrink-0 flex items-center gap-1 px-2 py-1 text-xs rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="flex-shrink-0 flex h-7 items-center gap-1 px-2 text-xs rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               {busyId === t.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Plus className="w-3 h-3" />}추가
                             </button>
@@ -576,7 +576,7 @@ export function TodoTodayPage() {
               </span>
               <button onClick={() => setScheduleDate((d) => addDaysStr(d, 1))} className="p-1 rounded hover:bg-secondary text-muted-foreground" aria-label="다음 날" title="다음 날"><ChevronRight className="w-4 h-4" /></button>
               {scheduleDate !== today && (
-                <button onClick={() => setScheduleDate(today)} className="text-sm px-2 py-0.5 rounded-full border border-primary/30 text-primary hover:bg-primary/10 transition-colors">오늘로</button>
+                <button onClick={() => setScheduleDate(today)} className="text-sm px-2 py-0.5 rounded border border-primary/30 text-primary hover:bg-primary/10 transition-colors">오늘로</button>
               )}
             </div>
           }

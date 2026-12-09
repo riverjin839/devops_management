@@ -8,6 +8,7 @@ import { ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, SegTabs,
 import { useRestoreServiceConfigDay, useServiceConfigHistory, useServiceConfigHistoryDiff } from '@/hooks/useServiceConfig';
 import { formatApiError, formatDateTime } from '@/lib/utils';
 import type { ServiceConfigHistoryRow } from '@/types';
+import { nameOf } from './versionName';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
@@ -59,7 +60,7 @@ export function CollectHistoryView({ clusterId, service, serviceLabel, groupId, 
     try {
       const r = await restore.mutateAsync({ day, groupId });
       setConfirm(false);
-      toast.success(`${day} 값으로 V${r.version.versionNo} 을 저장했습니다`, '노드에는 아직 반영되지 않았습니다 — 노드 탭에서 적용하세요');
+      toast.success(`${day} 값으로 ${nameOf(r.version)} 을 저장했습니다`, '노드에는 아직 반영되지 않았습니다 — 노드 탭에서 적용하세요');
       onRestored(r.version.versionNo);
     } catch (e) {
       const msg = formatApiError(e);

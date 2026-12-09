@@ -124,7 +124,7 @@ export function AddAppDialog({
                   setConfirmReset(false);
                   onReset();
                 }}
-                className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs transition-colors ${
+                className={`h-7 flex-shrink-0 inline-flex items-center gap-1.5 px-3 rounded-xl border text-xs transition-colors ${
                   confirmReset
                     ? 'border-status-warning/50 bg-status-warning/10 text-status-warning'
                     : 'border-border text-muted-foreground hover:bg-secondary'

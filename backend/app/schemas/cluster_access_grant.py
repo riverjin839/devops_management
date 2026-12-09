@@ -16,7 +16,9 @@ class ClusterAccessRow(BaseModel):
     grant: Optional[GrantLevel] = None
     # 실제 적용 — 'operate' | 'read' | None(숨김). 전역 역할 제한 전 값.
     effective: Optional[Literal["read", "operate"]] = None
-    # 'admin' | 'grant' | 'tenant:<이름>' | 'restricted' | 'open'
+    # 그 사용자 역할에 지정된 값(역할별 지정) — None 이면 없음
+    role_grant: Optional[GrantLevel] = None
+    # 'admin' | 'grant' | 'role:<역할>' | 'tenant:<이름>' | 'restricted' | 'open'
     source: str
     # 전역 역할이 viewer 라 operate 범위여도 실행할 수 없음
     role_limited: bool = False
@@ -50,3 +52,39 @@ class GrantBulkOut(BaseModel):
     created: int
     updated: int
     removed: int
+
+
+# ── 역할별 지정 ─────────────────────────────────────────────────────────────
+
+GrantRole = Literal["operator", "viewer"]
+
+
+class RoleGrantClusterRow(BaseModel):
+    cluster_id: UUID
+    cluster_name: str
+    # 역할 → 지정 값. 지정 없는 역할은 키가 없다.
+    grants: dict[str, GrantLevel] = Field(default_factory=dict)
+    # 이 클러스터가 제한된 클러스터인가(테넌트 바인딩 또는 사용자 읽기·편집 지정) — 역할 「기본」의 결과가 달라진다.
+    restricted: bool = False
+
+
+class RoleGrantRoleSummary(BaseModel):
+    role: GrantRole
+    users: int
+    grants: int
+
+
+class RoleGrantsOut(BaseModel):
+    roles: list[RoleGrantRoleSummary]
+    clusters: list[RoleGrantClusterRow]
+
+
+class RoleGrantChange(BaseModel):
+    role: GrantRole
+    cluster_id: UUID
+    # None = 지정 해제
+    access: Optional[GrantLevel] = None
+
+
+class RoleGrantBulkIn(BaseModel):
+    changes: list[RoleGrantChange] = Field(default_factory=list, max_length=2000)

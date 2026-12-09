@@ -2,8 +2,9 @@ import { useEffect, useId, useState } from 'react';
 import { Loader2, Save, UserCheck } from 'lucide-react';
 import { useMyAssignee, useUpdateMyAssignee } from '@/hooks/useAssignees';
 import { useToastSafe } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { Assignee } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // 사용자 메뉴 SidePane 상단에 표시되는 "본인 담당자 정보" 폼.
 // 본인 행은 GET /ui-settings/assignees/me 로 받는다(로그인 계정 = 명부 행이라 사번 없는 계정도 대상).
@@ -76,7 +77,7 @@ export function SelfAssigneePanel({ onSaved }: { onSaved?: () => void }) {
         value={(form[key] as string) ?? ''}
         onChange={(e) => setForm((cur) => (cur ? { ...cur, [key]: e.target.value } : cur))}
         placeholder={placeholder}
-        className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
       />
     </div>
   );

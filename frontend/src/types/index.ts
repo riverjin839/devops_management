@@ -5224,59 +5224,6 @@ export interface SchemaRepairResult {
   remaining: number | null;
 }
 
-// ── Your Island — 사용자 커스텀 화면 ────────────────────────────────────────
-/** 아일랜드 패널 배치 방식. tabs = 상단 pill 탭바, sidebar = 좌측 아이콘 레일. */
-export type IslandLayoutMode = 'tabs' | 'sidebar';
-
-/** 아일랜드 패널 1개 — 기존 라우트 경로를 가리키고, 해당 페이지를 그대로 임베드한다. */
-export interface IslandPanel {
-  /** 아일랜드 내 고유 키. 같은 화면을 중복 추가할 수 있어 path 와 별개로 둔다. */
-  key: string;
-  /** NAV_MAP 키 = 라우트 경로 (예: '/ops-checks'). */
-  path: string;
-  /** 사용자 지정 라벨. null 이면 navLabels/NAV_MAP 기본 라벨. */
-  label?: string | null;
-  /** 사용자 지정 아이콘(lucide 이름). null 이면 NAV_MAP 아이콘. */
-  icon?: string | null;
-}
-
-export interface Island {
-  id: string;
-  ownerId: string;
-  ownerName?: string | null;
-  name: string;
-  icon?: string | null;
-  description?: string | null;
-  layoutMode: IslandLayoutMode;
-  panels: IslandPanel[];
-  isShared: boolean;
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface IslandListResponse {
-  /** 내가 소유한 아일랜드 (sortOrder 순). */
-  data: Island[];
-  /** 남이 공유한 아일랜드 — 읽기 전용, 복제만 가능. */
-  shared: Island[];
-  total: number;
-}
-
-export interface IslandCreatePayload {
-  name: string;
-  icon?: string | null;
-  description?: string | null;
-  layoutMode?: IslandLayoutMode;
-  panels?: IslandPanel[];
-  isShared?: boolean;
-}
-
-/** PUT /islands/:id — 보낸 필드만 바뀐다. `expectedUpdatedAt` 이 서버 값과 다르면 409(다른 곳에서 먼저 저장됨). */
-export interface IslandUpdatePayload extends Partial<IslandCreatePayload> {
-  expectedUpdatedAt?: string | null;
-}
-
 // ── 업무 등록 시 Jira + Confluence 동시 생성 (프로비저닝) ────────────────────────
 export interface JiraIssueLookupItem {
   key: string;
@@ -5841,7 +5788,7 @@ export interface HomePrefs {
   /** 바탕 테마·강조색 — 서버 원천(기기를 넘어 따라옴). null = 아직 저장 안 됨. hooks/useThemeSync 가 맞춘다. */
   theme?: string | null;
   accent?: 'blue' | 'teal' | 'green' | 'amber' | 'coral' | 'violet' | null;
-  /** 사이드바/상단바 "SaaS 앱" 실효 목록 — leaf 경로 + "back"/"favorites"/"island", 설치 순서 = 표시 순서.
+  /** 사이드바/상단바 "SaaS 앱" 실효 목록 — leaf 경로 + "back"/"favorites", 설치 순서 = 표시 순서.
    *  installedAppsCustomized 가 false 면 조직 기본값(Settings 에서 admin 편집)을 그대로 보여준 것이다. */
   installedApps: string[];
   /** true = 사용자가 직접 고른 목록, false = 조직 기본값을 따름. */
@@ -6015,7 +5962,9 @@ export interface ClusterAccessRow {
   grant: ClusterGrantLevel | null;
   /** 실제 적용 — null 이면 숨김 */
   effective: ClusterAccessLevel | null;
-  /** 'admin' | 'grant' | 'tenant:<이름>' | 'restricted' | 'open' */
+  /** 그 사용자 역할에 지정된 값(역할별 지정) — null 이면 없음 */
+  roleGrant: ClusterGrantLevel | null;
+  /** 'admin' | 'grant' | 'role:<역할>' | 'tenant:<이름>' | 'restricted' | 'open' */
   source: string;
   /** 전역 역할이 viewer 라 편집 범위여도 실행할 수 없음 */
   roleLimited: boolean;
@@ -6036,6 +5985,37 @@ export interface ClusterGrantSummary {
 
 export interface ClusterGrantChange {
   userId: string;
+  clusterId: string;
+  /** null = 지정 해제 */
+  access: ClusterGrantLevel | null;
+}
+
+// 역할별 클러스터 권한 지정 (Settings ▸ 클러스터 권한 ▸ 역할별). admin 은 대상이 아니다.
+// 판정 순서: 사용자 직접 지정 → 역할 지정 → 테넌트·기본 규칙.
+export type ClusterGrantRole = 'operator' | 'viewer';
+
+export interface RoleGrantClusterRow {
+  clusterId: string;
+  clusterName: string;
+  /** 역할 → 지정 값. 지정 없는 역할은 키가 없다. */
+  grants: Partial<Record<ClusterGrantRole, ClusterGrantLevel>>;
+  /** 제한된 클러스터(테넌트 바인딩 또는 사용자 읽기·편집 지정) — 역할 「기본」이면 숨김 */
+  restricted: boolean;
+}
+
+export interface RoleGrantRoleSummary {
+  role: ClusterGrantRole;
+  users: number;
+  grants: number;
+}
+
+export interface ClusterRoleGrants {
+  roles: RoleGrantRoleSummary[];
+  clusters: RoleGrantClusterRow[];
+}
+
+export interface ClusterRoleGrantChange {
+  role: ClusterGrantRole;
   clusterId: string;
   /** null = 지정 해제 */
   access: ClusterGrantLevel | null;
@@ -6647,7 +6627,7 @@ export interface DcServerImportResult extends DcImportResult {
   createdLocations: string[];
 }
 
-// ── 노드 OS 파라미터 감시 (`/k8s/:clusterId/os-param-watch`) ───────────────────
+// ── 노드 OS 파라미터 감시 (`/manager/clusters/:clusterId/os-param-watch`) ───────────────────
 export type NodeParamOperator = 'any' | 'eq' | 'ne' | 'gte' | 'lte' | 'in';
 export type NodeParamSeverity = 'info' | 'warning' | 'critical';
 
@@ -6789,7 +6769,7 @@ export interface ContainerdConfigCollectResponse {
   errors: string[];
 }
 
-// ── 서비스 구성 (`/k8s/:clusterId/services`) ─────────────────────────────────
+// ── 서비스 구성 (`/manager/clusters/:clusterId/services`) ─────────────────────────────────
 /** 현재 값을 다시 읽는 수집 종류 — 화면의 '현재 값 수집' 이 여는 모달. */
 export type ServiceConfigCollectKind = 'versions' | 'etcd-systemd' | 'containerd-config' | 'kernel-params' | 'static-pods' | 'kubelet-config' | 'nic';
 export type ServiceConfigRestartScope = 'immediate' | 'restart_member' | 'restart_service' | 'rolling_restart_ds' | 'reboot'
@@ -6868,6 +6848,8 @@ export interface ServiceConfigServiceDef {
 export interface ServiceConfigVersionInfo {
   id: string;
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   status: 'imported' | 'saved' | 'applied' | 'superseded';
   groupId: string | null;
   note: string | null;
@@ -6921,7 +6903,10 @@ export interface ServiceConfigGroupInfo {
 }
 export interface ServiceConfigPending {
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   count: number;
   note: string | null;
   createdBy: string | null;
@@ -7074,8 +7059,11 @@ export interface ServiceConfigApplyPlan {
   supported: boolean;
   group: { id: string | null; name: string };
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   versionStatus: string;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   targetMode: 'scope' | 'nodes';
   scopeNodes: string[];
   targets: { node: string; host: string }[];
@@ -7122,6 +7110,7 @@ export interface ServiceConfigNodeRow {
   groupId: string | null;
   groupName: string;
   appliedVersionNo: number | null;
+  appliedVersionLabel?: string | null;
   appliedAt: string | null;
   restartPending: boolean;
   lastRestartAt: string | null;
@@ -7134,6 +7123,7 @@ export interface ServiceConfigNodes {
   restartable: boolean;
   clusterScoped: boolean;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   runningRunId: string | null;
   nodes: ServiceConfigNodeRow[];
   counts: { nodes: number; restartPending: number; drift: number };
@@ -7172,6 +7162,8 @@ export interface ServiceConfigApplyRun {
   service: string;
   groupId: string | null;
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   status: 'running' | 'succeeded' | 'partial' | 'failed' | 'stopped';
   targetMode: 'scope' | 'nodes';
   targets: { node: string; host: string }[];
@@ -7194,6 +7186,7 @@ export interface ServiceConfigDriftRow {
   groupId: string | null;
   groupName: string;
   baselineVersionNo: number;
+  baselineVersionLabel?: string | null;
 }
 export interface ServiceConfigKeySignal {
   key: string;
@@ -7218,6 +7211,7 @@ export interface ServiceConfigStatus {
   reasons: string[];
   drift: {
     baselineVersionNo: number | null;
+    baselineVersionLabel?: string | null;
     baselineStatus: string | null;
     nodes: string[];
     keys: string[];
@@ -7228,7 +7222,7 @@ export interface ServiceConfigStatus {
     rows: ServiceConfigDriftRow[];
   };
   pending: ServiceConfigView['pending'];
-  lastRun: { id: string; versionNo: number; status: ServiceConfigApplyRun['status']; startedBy: string | null; startedAt: string | null; finishedAt: string | null } | null;
+  lastRun: { id: string; versionNo: number; versionLabel?: string | null; status: ServiceConfigApplyRun['status']; startedBy: string | null; startedAt: string | null; finishedAt: string | null } | null;
   alertCounts: { critical: number; warning: number };
   offlineNodes: string[];
   errors: string[];
@@ -7236,7 +7230,7 @@ export interface ServiceConfigStatus {
   /** 키별 신호 — 목록(응답 키 camelCase 변환이 설정 키를 망가뜨리지 않게). */
   keySignals: ServiceConfigKeySignal[];
   recentChanges: ServiceConfigParamChange[];
-  recentRuns: { id: string; versionNo: number; status: ServiceConfigApplyRun['status']; startedBy: string | null; targetMode: string; targetCount: number; startedAt: string | null }[];
+  recentRuns: { id: string; versionNo: number; versionLabel?: string | null; status: ServiceConfigApplyRun['status']; startedBy: string | null; targetMode: string; targetCount: number; startedAt: string | null }[];
   /** CONTAINERD — certs.d 인증서 만료 임박·만료(파일별, 노드 목록). */
   certExpiry?: { key: string; registry: string; file: string; subject: string | null; notAfter: string | null; daysLeft: number | null; level: ServiceConfigLevel; nodes: string[] }[];
 }
@@ -7325,6 +7319,8 @@ export interface ServiceConfigApplySettings {
   nicRollbackTimerSec: number;
   nicMemberWaitSec: number;
   nicRejoinTimeoutSec: number;
+  /** 설정 버전 이름(YYYYMMDD-HH:MM)을 만들 시간대 — 기본 Asia/Seoul */
+  versionTz: string;
 }
 
 // ── NIC 상태(서비스 구성 ▸ NIC, `/nic-watch`) ──
@@ -7706,7 +7702,7 @@ export interface ClusterCheckSummary {
   problems: ClusterCheckProblem[];
 }
 
-// ── Cilium 데이터패스 (`/k8s/:clusterId/cilium-datapath`) — Rust 노드 에이전트(pep-bpf-agent) 보고 ──────
+// ── Cilium 데이터패스 (`/manager/clusters/:clusterId/cilium-datapath`) — Rust 노드 에이전트(pep-bpf-agent) 보고 ──────
 export type CiliumMapLevel = 'critical' | 'warning' | 'ok' | 'unknown';
 
 export interface CiliumBpfMap {
@@ -8452,6 +8448,97 @@ export interface ManagerOsDetail {
   services: ManagerServiceRow[];
   inspector: { runId: string; seq: number; summary: Record<string, number>; finishedAt: string | null } | null;
   changes: { node: string; param: string; old: string | null; new: string | null; type: string; at: string | null }[];
+}
+// ── DevOps 관리 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS = 공통 서비스, ISILON NAS = Isilon 서버) ──
+export type ManagerDevopsKind = 'jenkins' | 'argocd' | 'keycloak' | 'isilon' | 'nexus';
+export interface ManagerDevopsRow {
+  kind: ManagerDevopsKind;
+  id: string;
+  name: string;
+  level: ManagerLevel;
+  reasons: string[];
+  version: string | null;
+  endpoint: string | null;
+  hosting: string;
+  clusters: { id: string; name: string }[];
+  alerts: { critical: number; warning: number };
+  changes24h: number;
+  owner: string | null;
+  watch: boolean;
+  lastCollectedAt: string | null;
+}
+export interface ManagerDevopsSettings { quotaWarn: number; quotaCrit: number }
+export interface ManagerDevopsList {
+  kinds: { key: ManagerDevopsKind; label: string }[];
+  items: ManagerDevopsRow[];
+  settings: ManagerDevopsSettings;
+}
+export interface ManagerDevopsQuota { path: string; type: string | null; limit: number | null; used: number | null; pct: number | null; level: ManagerLevel }
+export interface ManagerDevopsEdit {
+  // 공통 서비스
+  hostKind?: 'k8s' | 'podman' | 'external';
+  endpointUrl?: string | null;
+  tlsVerify?: boolean;
+  clusterId?: string | null;
+  namespace?: string | null;
+  workloadKind?: string | null;
+  workloadName?: string | null;
+  sshHost?: string | null;
+  sshPort?: number | null;
+  containerName?: string | null;
+  watchEnabled?: boolean;
+  credentials?: { purpose: string; authType: string; username: string | null; hasSecret: boolean }[];
+  // Isilon
+  host?: string;
+  port?: number;
+  username?: string | null;
+  hasSecret?: boolean;
+  description?: string | null;
+  clusterIds: string[];
+}
+export interface ManagerDevopsDetail {
+  service: ManagerDevopsRow;
+  settings: ManagerDevopsSettings;
+  edit: ManagerDevopsEdit;
+  common?: {
+    config: { component: string; collectedAt: string | null; items: { key: string; value: string | null; changed?: { old: string | null; new: string | null; at: string } }[] }[];
+    changes: { id: string; component: string; key: string; oldValue: string | null; newValue: string | null; source: string; detectedAt: string }[];
+    runs: { id: string; kind: string; trigger: string; status: string; startedBy: string | null; startedAt: string; finishedAt: string | null }[];
+    lastError: string | null;
+  };
+  isilon?: {
+    collectedAt: string | null;
+    connectionOk: boolean | null;
+    connectionError: string | null;
+    errors: string[];
+    quotas: ManagerDevopsQuota[];
+    exports: { id: number | string | null; paths: string[]; clients: string[]; clientsTotal: number; readOnly: boolean }[];
+    commands: { label: string; ok: boolean; error: string | null; durationMs: number }[];
+  };
+}
+/** 요청 본문 — snake_case 로 보낸다(axios 요청은 변환하지 않는다). 비밀은 비우면 기존 값 유지. */
+export interface ManagerDevopsInput {
+  name: string;
+  description?: string | null;
+  owner?: string | null;
+  cluster_ids: string[];
+  host_kind?: 'k8s' | 'podman' | 'external';
+  endpoint_url?: string | null;
+  tls_verify?: boolean;
+  cluster_id?: string | null;
+  namespace?: string | null;
+  workload_kind?: string | null;
+  workload_name?: string | null;
+  ssh_host?: string | null;
+  ssh_port?: number | null;
+  container_name?: string | null;
+  ssh_username?: string | null;
+  ssh_secret?: string | null;
+  watch_enabled?: boolean;
+  host?: string | null;
+  port?: number | null;
+  username?: string | null;
+  secret?: string | null;
 }
 export type ManagerChartScope = 'cluster' | 'app' | 'os';
 export interface ManagerChartSettings {

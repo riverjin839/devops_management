@@ -1,5 +1,6 @@
 // DevOps Manager ▸ AI 운영 — 여러 클러스터의 AI 진단 이슈 요약(왼쪽) + 운영 점검 리포트(오른쪽).
 // 이슈 상세·조치 가이드는 클러스터 허브 ▸ 점검 ▸ AI 진단에서 본다. 리포트 「지금 생성」은 SSE 실행 로그와 함께.
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, FileBarChart, Play, Sparkles, Square } from 'lucide-react';
@@ -78,7 +79,7 @@ export function ManagerAiTab() {
           <ul>
             {clusters.map((c) => (
               <li key={c.clusterId} className="border-b border-border last:border-b-0">
-                <Link to={`/k8s/${c.clusterId}/ai-diagnose`}
+                <Link to={`${CLUSTER_BASE}/${c.clusterId}/ai-diagnose`}
                   className="grid grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-2 px-3 py-2 text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-foreground">{c.clusterName}</span>

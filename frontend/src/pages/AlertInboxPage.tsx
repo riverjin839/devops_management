@@ -27,7 +27,8 @@ import {
   formatTime,
 } from '@/components/observability';
 import type { AlertEvent, AlertSeverity } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const MAIN_TABS = ['inbox', 'rules'] as const;
 const SEVERITY_VALUES = ['all', 'critical', 'warning', 'info'] as const;
@@ -228,7 +229,7 @@ export function AlertInboxPage() {
                       onChange={(e) => setParams({ q: e.target.value })}
                       placeholder="알람명 · 요약 · 대상 검색"
                       aria-label="알람 검색"
-                      className="pl-8 pr-3 py-1.5 w-56 rounded-xl bg-secondary border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                      className={cn(fieldClass, 'h-8 pl-8 pr-3 w-56 text-sm')}
                     />
                   </div>
                   {/* 확인(ack)·일괄 확인은 서버가 역할 제한 없이 허용한다(볼 수 있는 알람이면 viewer 도 가능). */}
@@ -237,7 +238,7 @@ export function AlertInboxPage() {
                     onClick={() => setAckAllOpen(true)}
                     disabled={ackAll.isPending}
                     title="지금 보이는 조건의 미확인 알람을 모두 확인 처리"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" aria-hidden /> 일괄 확인
                   </button>
@@ -247,7 +248,7 @@ export function AlertInboxPage() {
                     disabled={isFetching}
                     title="새로고침"
                     aria-label="새로고침"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden />
                     새로고침
@@ -367,7 +368,7 @@ export function AlertInboxPage() {
                         type="button"
                         onClick={() => { void fetchNextPage(); }}
                         disabled={isFetchingNextPage}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
+                        className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
                       >
                         {isFetchingNextPage ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : null}
                         더 보기

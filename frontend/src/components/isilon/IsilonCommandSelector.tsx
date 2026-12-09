@@ -49,7 +49,7 @@ export function IsilonCommandSelector({
         {onManage && (
           <button
             onClick={onManage}
-            className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg border border-border hover:bg-muted"
+            className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-lg border border-border hover:bg-muted"
           >
             <Settings2 className="w-3.5 h-3.5" /> 명령 관리
           </button>
@@ -98,11 +98,11 @@ export function IsilonCommandSelector({
 
       <div className="flex items-center gap-2 pt-1">
         <button onClick={() => onSelectAll(effective.map((c) => c.key))} disabled={effective.length === 0}
-          className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-muted disabled:opacity-50">
+          className="inline-flex items-center h-7 text-xs px-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50">
           전체 선택
         </button>
         <button onClick={onClear} disabled={selectedKeys.size === 0}
-          className="text-xs px-2 py-1 rounded-lg border border-border hover:bg-muted disabled:opacity-50">
+          className="inline-flex items-center h-7 text-xs px-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50">
           선택 해제
         </button>
       </div>

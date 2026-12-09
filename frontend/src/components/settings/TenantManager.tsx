@@ -4,15 +4,16 @@ import { Building2, Plus, Save, Trash2, Users as UsersIcon, Server, Bot, Gauge }
 import { authApi, llmApi } from '@/services/api';
 import { useClusters } from '@/hooks/useCluster';
 import { useTenantLlmUsage, useTenantMutations, useTenantRunSlots, useTenants } from '@/hooks/useTenants';
-import { ConfirmDialog, EmptyState, useToast } from '@/components/common';
+import { ConfirmDialog, EmptyState, InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import type { ClusterAccessLevel, Tenant, TenantLlmRouting, TenantRunSlotEntry, TenantRunSlots } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 type BindingChoice = 'none' | ClusterAccessLevel;
 
-const INPUT = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm';
-const BTN = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
+const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium disabled:opacity-50';
 
 /**
  * Settings ▸ 테넌트 — 멀티테넌시 1단계.
@@ -60,18 +61,13 @@ export function TenantManager() {
 
   return (
     <div className="space-y-4">
-      <MacCard title="클러스터 실행 권한 (테넌트)">
-        <p className="text-sm text-muted-foreground">
-          테넌트에 클러스터를 <b>바인딩</b>하면 그 클러스터의 실행·변경(Pod exec, k9s, 노드 SSH, etcdctl, 일괄 실행,
-          리소스 변경, 배치잡·플레이북 실행 등)은 <b>바인딩된 테넌트의 멤버</b>만 할 수 있습니다.
-          <b> operate</b> 는 실행·변경까지, <b>read</b> 는 조회만 허용합니다. 바인딩이 없는 클러스터는 지금처럼
-          전역 역할(operator)만으로 실행할 수 있고, admin 은 항상 허용됩니다. 테넌트 멤버십은 권한을 좁힐 뿐
-          넓히지 않습니다 — viewer 를 operate 테넌트에 넣어도 실행할 수 없습니다.
-        </p>
-        <p className="text-xs text-muted-foreground mt-2">
-          현재 제한된 클러스터: <b>{boundCount}</b> / {clusters.length}
-        </p>
-      </MacCard>
+      <p className="flex items-center gap-1 text-sm text-muted-foreground">
+        제한된 클러스터 <b className="text-foreground tabular-nums">{boundCount}</b> / <span className="tabular-nums">{clusters.length}</span>
+        <InfoHint
+          label="클러스터 실행 권한 (테넌트)"
+          text="테넌트에 클러스터를 바인딩하면 그 클러스터의 실행·변경(Pod exec·k9s·노드 SSH·etcdctl·일괄 실행·리소스 변경·배치잡·플레이북 등)은 바인딩된 테넌트 멤버만 한다. operate 는 실행·변경까지, read 는 조회만. 바인딩 없는 클러스터는 전역 역할만으로 실행하고 admin 은 항상 허용. 멤버십은 권한을 좁힐 뿐 넓히지 않는다."
+        />
+      </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-4">
         <MacCard title="테넌트" bodyPadding="p-3">
@@ -310,7 +306,7 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
                 <Server className="w-4 h-4 text-muted-foreground" />
                 <span className="flex-1 truncate font-medium">{c.name}</span>
                 <select
-                  className="rounded-xl border border-border bg-background px-2 py-1 text-sm"
+                  className={cn(fieldClass, 'h-7 px-2 text-sm')}
                   value={bindings[c.id] ?? 'none'}
                   onChange={(e) => setBindings((cur) => ({ ...cur, [c.id]: e.target.value as BindingChoice }))}
                   aria-label={`${c.name} 접근 수준`}
@@ -380,13 +376,12 @@ function SlotRow({ e }: { e: TenantRunSlotEntry }) {
 function TenantRunSlotsCard({ tenant, slots }: { tenant: Tenant; slots?: TenantRunSlots }) {
   const limit = tenant.maxConcurrentRuns;
   return (
-    <MacCard title="실행 슬롯 (동시 실행 상한)">
+    <MacCard
+      title="실행 슬롯 (동시 실행 상한)"
+      titleExtra={<InfoHint label="실행 슬롯" text="정보에서 동시 실행 상한을 지정하면 이 테넌트가 소유한 클러스터(operate 바인딩)의 배치잡·운영 점검·점검 매트릭스 일괄 수행·심층 점검·효율화 적용이 그 수만큼만 동시에 돌고 나머지는 대기한다(15초마다 재시도, 최대 약 1시간·매트릭스 20분). 주기 모니터링과 수집은 제한하지 않는다." />}
+    >
       {!limit ? (
-        <p className="text-sm text-muted-foreground">
-          상한이 없습니다. 위 <b>정보</b>에서 동시 실행 상한을 지정하면, 이 테넌트가 소유한 클러스터(operate 바인딩)에
-          대한 배치잡·운영 점검·점검 매트릭스 일괄 수행·심층 점검·효율화 적용이 그 수만큼만 동시에 돌고 나머지는
-          대기합니다. 주기 모니터링과 수집은 제한하지 않습니다.
-        </p>
+        <p className="text-sm text-muted-foreground">상한 없음</p>
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground flex items-center gap-2">
@@ -409,7 +404,7 @@ function TenantRunSlotsCard({ tenant, slots }: { tenant: Tenant; slots?: TenantR
               )}
             </div>
             <div>
-              <p className="text-xs text-muted-foreground mb-1">대기 중 (15초마다 재시도 · 최대 약 1시간, 매트릭스 20분)</p>
+              <p className="text-xs text-muted-foreground mb-1">대기 중</p>
               {slots?.waiting.length ? (
                 <ul className="space-y-1">{slots.waiting.map((e, i) => <SlotRow key={`w${i}`} e={e} />)}</ul>
               ) : (
@@ -460,11 +455,10 @@ function TenantLlmRoutingCard({ tenant }: { tenant: Tenant }) {
 
   const selectCls = 'rounded-xl border border-border bg-background px-2 py-1 text-sm';
   return (
-    <MacCard title="LLM 라우팅 (테넌트 전용)">
-      <p className="text-xs text-muted-foreground mb-3">
-        이 테넌트 멤버가 Agent 채팅을 쓸 때 용도별로 보낼 LLM 프로필입니다. 비워 두면 전역 라우팅을 따릅니다.
-        여러 테넌트에 속한 사용자는 라우팅을 지정한 테넌트 중 이름순 첫 테넌트를 따릅니다.
-      </p>
+    <MacCard
+      title="LLM 라우팅 (테넌트 전용)"
+      titleExtra={<InfoHint label="LLM 라우팅" text="이 테넌트 멤버가 Agent 채팅을 쓸 때 용도별로 보낼 LLM 프로필. 비워 두면 전역 라우팅을 따른다. 여러 테넌트에 속한 사용자는 라우팅을 지정한 테넌트 중 이름순 첫 테넌트를 따른다." />}
+    >
       <div className="space-y-1.5">
         {TENANT_LLM_PURPOSES.map(({ key, label }) => (
           <div key={key} className="grid grid-cols-[140px_1fr_1fr] gap-2 items-center text-sm">
@@ -497,7 +491,7 @@ function TenantLlmRoutingCard({ tenant }: { tenant: Tenant }) {
       <div className="flex justify-end mt-3">
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium bg-primary text-primary-foreground disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium bg-primary text-primary-foreground disabled:opacity-50"
           onClick={save}
           disabled={m.putLlmRouting.isPending}
         >

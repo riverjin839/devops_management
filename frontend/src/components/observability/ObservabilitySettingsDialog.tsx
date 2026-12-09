@@ -7,13 +7,13 @@ import {
 } from '@/components/ui/dialog';
 import { useObservabilitySettings, useUpdateObservabilitySettings } from '@/hooks/useObservability';
 import { useAuthStore, hasRole } from '@/stores/authStore';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-28 text-sm px-3 py-1.5 rounded-xl border border-border bg-secondary text-foreground '
-  + 'focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50';
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border bg-secondary '
+const INPUT = cn(fieldClass, 'w-28 h-8 text-sm px-3 disabled:opacity-50');
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-secondary' 
   + 'hover:bg-secondary/80 transition-colors disabled:opacity-50';
-const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground '
+const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground' 
   + 'hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed';
 const ADMIN_HINT = 'admin 권한이 필요합니다';
 const MIN = 1;

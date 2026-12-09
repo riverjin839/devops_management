@@ -8,13 +8,51 @@
 
 ## [Unreleased]
 
-1.125.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.129.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Added
-
-- **DevOps Manager 라이프사이클 탭(목업)** — `/manager?tab=lifecycle` 에서 클러스터를 Day 0 설계·Day 1 구축·Day 2 운영·Day 3 고도화 단계 보드로 보고, 단계별 체크리스트(전환 게이트)·재평가 실행 로그·기존 화면 바로가기를 확인한다. 지금은 가짜 데이터로 그리는 화면 검토용 목업. Frontend: `components/manager/lifecycle/`.
-- **K8S 인스펙터(목업)** — 노드 인스펙터를 Day 0~3 점검 종류로 넓힌 화면(`/k8s/:id/inspector`). 각 Day 안에 클러스터 검사와 노드 검사(설계 일치·노드 추가 전·정기·업그레이드 전·튜닝)를 나눠 실행 로그·결과·전환 게이트를 보여 준다. DevOps Manager 라이프사이클 탭은 단계 보드와 Day별 요약만 남기고 인스펙터로 연결. Frontend: `pages/K8sInspectorPage.tsx`, `components/k8s-inspector/`.
+- **DevOps Manager 라이프사이클 탭(목업)** — `/?tab=lifecycle` 에서 클러스터를 Day 0 설계·Day 1 구축·Day 2 운영·Day 3 고도화 단계 보드로 보고, 단계별 체크리스트(전환 게이트)·재평가 실행 로그·기존 화면 바로가기를 확인한다. 지금은 가짜 데이터로 그리는 화면 검토용 목업. Frontend: `components/manager/lifecycle/`.
+- **K8S 인스펙터(목업)** — 노드 인스펙터를 Day 0~3 점검 종류로 넓힌 화면(`/manager/clusters/:id/inspector`). 각 Day 안에 클러스터 검사와 노드 검사(설계 일치·노드 추가 전·정기·업그레이드 전·튜닝)를 나눠 실행 로그·결과·전환 게이트를 보여 준다. DevOps Manager 라이프사이클 탭은 단계 보드와 Day별 요약만 남기고 인스펙터로 연결. Frontend: `pages/K8sInspectorPage.tsx`, `components/k8s-inspector/`.
 - **K8S 인스펙터 부분 실행·실시간 진행·점검 종류 만들기(목업)** — 검사를 골라(그룹 체크·전체/필수만/문제만/해제) 일부만 실행하고, 실행 중 검사마다 대기 → 진행 중 → 결과와 진행 n/m 을 실시간으로 보여 준다. Day 0~3 외에 검사를 묶은 사용자 정의 점검 종류를 만들고 고치고 지울 수 있다. Frontend: `components/k8s-inspector/KindDialog.tsx`.
+
+## [1.129.0] - 2026-12-09
+
+### Added
+- **클러스터 화면 「상태」 탭** — 클러스터를 열면 맨 앞 「상태」 탭부터 보인다. 첫 화면에서 클러스터 행을 펼쳐야 보이던 지금 문제·K8S 서비스·앱 서비스(문제만, 정상은 접힘, 「+ 등록」)·노드 OS·차트(이 클러스터 선만)·열린 알람·점검을 그 클러스터 것만 한 화면에 모았다. 따로 있던 노드 OS 화면(`/manager/os/<클러스터>`)은 상태 탭의 노드 OS 카드로 들어왔고 옛 주소·첫 화면 링크는 그 카드로 간다. 「클러스터 전환」은 지금 보던 탭을 유지한다. Backend: `GET /manager/charts?cluster_id=`. Frontend: `pages/ManagerClusterStatusPage.tsx` · `components/manager/ManagerOsCard.tsx`(옛 `ManagerOsPage` 삭제) · `hubViews` `DEFAULT_HUB_VIEW = status`.
+
+## [1.128.0] - 2026-12-09
+
+### Added
+- **DevOps Manager DevOps 관리 서비스·상단 메뉴** — 클러스터 목록 아래 「DevOps 관리 서비스」가 생겼다. Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus Private Registry 를 종류별로 묶어 상태·버전·열린 알람을 보이고(정상은 접힘, 「모든 문제」 탭에도 포함), 「+」로 호스팅(K8S·Podman·외부)·주소·접속 정보(암호화 저장)·사용 클러스터·담당자를 등록한다. 상세(`/manager/devops/:kind/:id`)에서 수집한 설정·변경 이력·수집 이력(공통 서비스) 또는 쿼터 사용률·NFS 내보내기(Isilon)를 보고 「지금 수집」을 실시간 로그로 실행한다. Isilon 쿼터 경고·위험 임계치는 관리자가 화면에서 고친다. 제목 옆에 클러스터·노드·진단·감사·차트·관리 메뉴가 생겨 관련 화면으로 바로 간다. Backend: `services/manager_devops.py` · `models/manager_service.py`(`manager_devops_meta`) · `routers/manager.py` `/manager/devops*` — 본체는 기존 공통 서비스·Isilon 서버를 그대로 쓴다. Frontend: `pages/ManagerDevopsPage.tsx` · `components/manager/{ManagerDevopsList,ManagerDevopsDialog,ManagerMenuBar}.tsx`.
+
+### Changed
+- **DevOps Manager 가 로그인 첫 화면 · K8S 클러스터 앱을 Manager 로 이관** — 로그인하면 DevOps Manager 가 바로 열리고(`/`), 사이드 레일의 「K8S 클러스터」·「DevOps Manager」 앱이 없어졌다. 클러스터 화면(노드·상세 관리·자원·점검·구성·콘솔)은 DevOps Manager 안 `/manager/clusters/<클러스터>/<화면>` 으로 옮겨 「← DevOps Manager」·클러스터 전환·상단 메뉴와 함께 열린다. 상단 메뉴의 노드·진단·차트 항목은 지금 보는 클러스터(첫 화면에서는 문제 먼저 첫 클러스터)의 화면으로 바로 간다. 레일 로고에 마우스를 올리면 클러스터 목록이 열린다. 옛 `/k8s/...`·`/manager` 주소와 북마크는 새 주소로 넘어가고, 레일·즐겨찾기에 남은 두 앱은 자동으로 빠진다(신규 계정 기본 레일은 비어 있음). Frontend: `pages/ManagerClusterPage.tsx`(옛 `K8sHubPage`) · `lib/clusterHref.ts` · `ManagerMenuBar` · `Sidebar` 로고 flyout. Backend: `home_prefs.RETIRED_PATHS`.
+
+### Removed
+- **나의 아일랜드 삭제** — 개인 커스텀 화면(`/island`)과 상단바 「나의 아일랜드」 앱을 지웠다. 옛 주소는 첫 화면으로 간다. 기존 아일랜드 데이터(`islands` 테이블)는 지우지 않고 남겨 두었다. Backend: `routers/island.py`·`models/island.py` 삭제. Frontend: `pages/IslandPage.tsx`·`components/island/` 삭제.
+
+## [1.127.0] - 2026-12-09
+
+### Changed
+- **버튼·입력 높이 한 가지(32px)로** — 같은 줄에 놓인 입력·선택 상자와 버튼의 높이가 34~40px 로 제각각이던 것을 32px 하나로 맞췄다(표 안 작은 칸은 28px). Frontend: `ui/button` 기본·sm·icon `h-8`, `ui/input` `Input`·`Select` `h-8`, 한 줄 입력 440여 곳 `py-*`→`h-8`, 화면별 버튼 상수 31개, 직접 클래스를 쓴 동작 버튼 560여 곳(공용 빈 상태 버튼 포함) (D-257).
+- **입력 상자 테두리가 또렷해지고 모양이 하나로** — 입력·선택 상자의 테두리가 바탕보다 3배 이상 진해져(기본 라이트 테마에서 1.24:1 → 3.22:1, 다크·comfort 테마 포함) 칸 경계가 잘 보인다. 회색으로 채운 입력과 흐린 파란 후광 포커스를 없애고, 카드와 같은 바탕에 포커스는 파란 테두리 한 줄로 화면 전체를 맞췄다. Frontend: 공용 `components/ui/input.tsx`(`Input`·`Textarea`·`Select`·`fieldClass`), `--input` 토큰 전 테마 3:1 이상, 입력 클래스 상수 73개·JSX 입력 450여 곳 치환 + `border-border` 입력의 테두리를 `--input` 으로 바꾸는 index.css 규칙 (D-256).
+- **모서리 기본값 각진(square) 패턴** — 카드·버튼·입력·글자 칩의 모서리가 기본으로 직각이 됐다. 예전 둥근 모서리는 설정 ▸ 화면 UI 설정 「모서리」에서 고를 수 있고 같은 계정의 다른 기기에도 따라온다. 점·아바타·스위치 같은 원형은 그대로다. Frontend: Tailwind `rounded-sm~2xl`·index.css 고정 radius 가 `--corner` 배율(기본 0)을 곱한다(`stores/cornerStore.ts`, `<html data-corners>`), 알약형 글자 칩 `rounded-full` → `rounded` (D-258).
+
+## [1.126.1] - 2026-12-09
+
+### Fixed
+- **점검 히트맵 — 오래된 결과·보류·갱신 실패 구분**: 표시 값보다 새로운 실행이 실패/건너뛴 셀에 표식(점)과 툴팁 안내를 붙이고 「이상」 건수에 포함한다. 수동 입력의 「판정 보류」를 「결과 없음」과 다른 점선 셀로 보이고, 60초 자동 갱신이 실패하면 캐시된 결과 위에 「새로고침 실패」 안내를 띄운다. Frontend: `heatmapModel.lastRunProblem`·`isIssue`, `CheckHeatmapPage` 경고 줄.
+
+## [1.126.0] - 2026-12-09
+
+### Changed
+- **서비스 구성 설정 버전 이름을 날짜로** — K8S 허브 ▸ 구성 ▸ 서비스 구성의 버전이 `V3` 대신 저장 시각 `20261209-14:32`(같은 분이면 `.2`)로 보인다. 버전 선택·비교·적용 대화상자·노드 탭(적용된 버전)·적용 이력·요약·드리프트 배너·실행 로그·드리프트 알람 문구 모두 같은 이름을 쓰고, URL `?version=` 도 날짜 이름이다(옛 순번 링크도 열린다). 시간대는 적용 설정 「버전 이름 시간대」(기본 Asia/Seoul). 내부 순번은 그대로라 저장 충돌 검사·노드 백업 파일(`.pep-bak-v{n}`)은 바뀌지 않고, 적용 실행 로그 시작 줄에 기준 버전 이름과 백업 접미사 대응을 남긴다. 기존 버전은 부팅 마이그레이션이 저장 시각으로 이름을 채운다. Backend: `services/service_config/version_label.py` · `service_config_versions.version_label`·`service_config_apply_runs.version_label`. Frontend: `components/service-config/versionName.ts`.
+
+### Added
+- **클러스터 권한 — 역할별 지정** — 설정 ▸ 클러스터 권한에 「사용자별 / 역할별」 탭이 생겼다. 역할별 탭에서는 클러스터 × 역할(operator·viewer) 한 표로 역할 사용자 전원의 숨김·읽기·편집을 한 번에 지정하고 일괄 저장한다(감사 로그). 적용 순서는 admin → 사용자 직접 지정 → 역할 지정 → 테넌트 → 기본 규칙이고, 역할 지정은 클러스터를 제한하지 않아 다른 역할에는 영향이 없다. 사용자별 표에 「역할 지정」 열과 근거 `역할 <role>` 이 보인다. Backend: `models/tenant.py` `ClusterRoleGrant`(`cluster_role_grants`) · `services/cluster_access.py` · `routers/cluster_access_grants.py` `GET /cluster-access/roles`·`PUT /cluster-access/role-grants/bulk` · 알림 수신자·`my-cluster-access` 도 같은 판정. Frontend: `components/settings/ClusterAccessManager.tsx`.
+
+### Changed
+- **설정 화면 설명은 hover 로** — 설정(`/settings`) 전 탭에서 상시 보이던 설명 문장·라벨 괄호 설명·입력 아래 도움말·사용 팁 카드를 제목·라벨 옆 ⓘ(`InfoHint`)와 선택지 툴팁으로 옮겼다. 화면에는 값·상태·경고·오류만 남는다(디버그 모드 이벤트 수는 카드 부제, 테넌트 제한 클러스터 수는 한 줄 요약).
 
 ## [1.125.1] - 2026-12-09
 

@@ -1,4 +1,5 @@
 // 선택한 노드 요약 — 상태 근거 · 알람 · 에이전트 · 위치 · 유지보수. 조작은 기존 화면(SSH·라벨·K8s 상세 관리)으로 보낸다.
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Link } from 'react-router-dom';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
@@ -92,9 +93,9 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
             onClick={() => onStartMaintenance(node.name)}>
             유지보수 시작…
           </Button>
-          <Link to={`/k8s/${clusterId}/node-ssh`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">SSH</Link>
-          <Link to={`/k8s/${clusterId}/node-labels`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">라벨</Link>
-          <Link to={`/k8s/${clusterId}/manage`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary" title="cordon · drain 은 K8s 상세 관리 ▸ 노드에서">cordon · drain</Link>
+          <Link to={`${CLUSTER_BASE}/${clusterId}/node-ssh`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">SSH</Link>
+          <Link to={`${CLUSTER_BASE}/${clusterId}/node-labels`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">라벨</Link>
+          <Link to={`${CLUSTER_BASE}/${clusterId}/manage`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary" title="cordon · drain 은 K8s 상세 관리 ▸ 노드에서">cordon · drain</Link>
         </div>
       </div>
     </MacCard>

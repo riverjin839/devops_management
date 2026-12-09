@@ -15,6 +15,11 @@
 - ``GET /manager/clusters/{cid}/os`` (노드별 OS·커널·런타임·파라미터·인스펙터 판정 + 최근 OS 변경) · ``.../os/charts``
 - ``PUT /manager/clusters/{cid}/os`` 기준·담당자 저장(operator + 클러스터 operate, 감사)
 
+DevOps 관리 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS = 공통 서비스 인스턴스, ISILON NAS = Isilon 서버 — ``services/manager_devops.py``):
+- ``GET /manager/devops`` 목록(상태·버전·열린 알람·24시간 변경·사용 클러스터) · ``GET /manager/devops/{kind}/{id}`` 상세
+- ``POST/PUT/DELETE /manager/devops/{kind}[/{id}]`` (operator, 호스팅 클러스터 operate, 감사) · ``PUT /manager/devops/settings``(admin, 쿼터 임계치)
+- ``POST /manager/devops/{kind}/{id}/collect/stream`` — 지금 수집 SSE 실행 로그
+
 볼 수 없는 클러스터(사용자 지정·테넌트)는 빠진다 — ``get_cluster_scope``.
 """
 from __future__ import annotations
@@ -35,6 +40,7 @@ from app.models.manager_service import ManagerAppService, ManagerOsService
 from app.models.user import User
 from app.services import audit_logger
 from app.services import manager_apps as A
+from app.services import manager_devops as D
 from app.services import manager_overview as M
 from app.services.cluster_access import require_cluster_access
 from app.services.sse import log_evt, step_evt, stream_async_job
@@ -50,11 +56,15 @@ def get_overview(db: Session = Depends(get_db), scope=Depends(get_cluster_scope)
 @router.get("/charts")
 async def get_charts(
     range: str = Query("1h"),
+    cluster_id: str | None = Query(None, description="한 클러스터만 — 클러스터 화면 상태 탭"),
     db: Session = Depends(get_db),
     scope=Depends(get_cluster_scope),
 ) -> dict[str, Any]:
+    visible = scope.visible
+    if cluster_id:
+        visible = lambda cid: str(cid) == cluster_id and scope.visible(cid)  # noqa: E731
     try:
-        return await M.charts(db, scope.visible, range)
+        return await M.charts(db, visible, range)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -439,3 +449,180 @@ async def os_charts(cluster_id: UUID, range: str = Query("1h"), db: Session = De
         return await M.scoped_charts(db, c, "os", range, c.name, {})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# ── DevOps 관리 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS = 공통 서비스, ISILON NAS = Isilon 서버) ──
+
+DevopsKind = Literal["jenkins", "argocd", "keycloak", "nexus", "isilon"]
+
+
+def _devops_raise(exc: D.DevopsError) -> HTTPException:
+    return HTTPException(status_code=exc.status, detail=exc.detail)
+
+
+class DevopsSettingsBody(BaseModel):
+    quota_warn: Optional[int] = Field(default=None, ge=1, le=100)
+    quota_crit: Optional[int] = Field(default=None, ge=1, le=100)
+
+
+class DevopsBody(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    description: Optional[str] = Field(default=None, max_length=2000)
+    owner: Optional[str] = Field(default=None, max_length=120)
+    cluster_ids: list[UUID] = Field(default_factory=list)          # 사용 클러스터
+    # 공통 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS)
+    host_kind: Optional[str] = Field(default=None, pattern="^(k8s|podman|external)$")
+    endpoint_url: Optional[str] = Field(default=None, max_length=512)
+    tls_verify: bool = True
+    cluster_id: Optional[UUID] = None                               # K8S 호스팅 클러스터
+    namespace: Optional[str] = Field(default=None, max_length=253)
+    workload_kind: Optional[str] = Field(default=None, pattern="^(Deployment|StatefulSet|DaemonSet)$")
+    workload_name: Optional[str] = Field(default=None, max_length=253)
+    ssh_host: Optional[str] = Field(default=None, max_length=255)
+    ssh_port: Optional[int] = Field(default=22, ge=1, le=65535)
+    container_name: Optional[str] = Field(default=None, max_length=253)
+    ssh_username: Optional[str] = Field(default=None, max_length=255)
+    ssh_secret: Optional[str] = Field(default=None, max_length=20000)
+    watch_enabled: bool = True
+    # ISILON
+    host: Optional[str] = Field(default=None, max_length=255)
+    port: Optional[int] = Field(default=22, ge=1, le=65535)
+    # 접속 정보 — 앱 API 계정(공통) / SSH 계정(Isilon). 비우면 기존 값 유지(쓰기 전용)
+    username: Optional[str] = Field(default=None, max_length=255)
+    secret: Optional[str] = Field(default=None, max_length=20000)
+
+
+def _devops_payload(kind: str, body: DevopsBody) -> dict[str, Any]:
+    data = body.model_dump(exclude_unset=False)
+    data["cluster_ids"] = [str(c) for c in body.cluster_ids]
+    data["cluster_id"] = str(body.cluster_id) if body.cluster_id else None
+    if kind != "isilon" and not body.host_kind:
+        raise HTTPException(status_code=422, detail="호스팅 방식을 고르세요.")
+    return data
+
+
+def _devops_audit(kind: str, body: DevopsBody) -> dict[str, Any]:
+    return {"kind": kind, "name": body.name, "host_kind": body.host_kind, "owner": body.owner,
+            "clusters": [str(c) for c in body.cluster_ids], "secret_changed": bool(body.secret or body.ssh_secret)}
+
+
+@router.get("/devops")
+def list_devops(db: Session = Depends(get_db), scope=Depends(get_cluster_scope)) -> dict[str, Any]:
+    return D.list_services(db, frozenset(scope.hidden))
+
+
+@router.put("/devops/settings")
+def put_devops_settings(body: DevopsSettingsBody, request: Request, db: Session = Depends(get_db),
+                        user: User = Depends(require_admin)) -> dict[str, Any]:
+    try:
+        out = D.set_settings(db, body.model_dump())
+    except D.DevopsError as exc:
+        raise _devops_raise(exc) from exc
+    audit_logger.record(db, action="manager.devops.settings", actor=user, target_type="app_setting",
+                        target_id=D.SETTINGS_KEY, details=out, request=request)
+    return out
+
+
+@router.get("/devops/{kind}/{service_id}")
+def get_devops(kind: DevopsKind, service_id: UUID, db: Session = Depends(get_db),
+               scope=Depends(get_cluster_scope)) -> dict[str, Any]:
+    try:
+        return D.detail(db, kind, service_id, frozenset(scope.hidden))
+    except D.DevopsError as exc:
+        raise _devops_raise(exc) from exc
+
+
+@router.post("/devops/{kind}", status_code=201)
+def create_devops(kind: DevopsKind, body: DevopsBody, request: Request, db: Session = Depends(get_db),
+                  user: User = Depends(require_operator)) -> dict[str, Any]:
+    if body.cluster_id:
+        require_cluster_access(db, user, body.cluster_id, "operate")
+    try:
+        sid = D.save(db, kind, _devops_payload(kind, body), user.username)
+    except D.DevopsError as exc:
+        raise _devops_raise(exc) from exc
+    audit_logger.record(db, action="manager.devops.create", actor=user, target_type="manager_devops", target_id=sid,
+                        details=_devops_audit(kind, body), request=request)
+    return {"id": sid, "kind": kind}
+
+
+@router.put("/devops/{kind}/{service_id}")
+def update_devops(kind: DevopsKind, service_id: UUID, body: DevopsBody, request: Request, db: Session = Depends(get_db),
+                  user: User = Depends(require_operator), scope=Depends(get_cluster_scope)) -> dict[str, Any]:
+    try:
+        if kind != "isilon":
+            cur = D.get_common(db, service_id, frozenset(scope.hidden))
+            for cid in {cur.cluster_id, body.cluster_id} - {None}:
+                require_cluster_access(db, user, cid, "operate")
+        sid = D.save(db, kind, _devops_payload(kind, body), user.username, service_id)
+    except D.DevopsError as exc:
+        raise _devops_raise(exc) from exc
+    audit_logger.record(db, action="manager.devops.update", actor=user, target_type="manager_devops", target_id=sid,
+                        details=_devops_audit(kind, body), request=request)
+    return {"id": sid, "kind": kind}
+
+
+@router.delete("/devops/{kind}/{service_id}")
+def delete_devops(kind: DevopsKind, service_id: UUID, request: Request, db: Session = Depends(get_db),
+                  user: User = Depends(require_operator), scope=Depends(get_cluster_scope)) -> dict[str, Any]:
+    try:
+        if kind != "isilon":
+            cur = D.get_common(db, service_id, frozenset(scope.hidden))
+            if cur.cluster_id:
+                require_cluster_access(db, user, cur.cluster_id, "operate")
+        name = D.delete(db, kind, service_id, frozenset(scope.hidden))
+    except D.DevopsError as exc:
+        raise _devops_raise(exc) from exc
+    audit_logger.record(db, action="manager.devops.delete", actor=user, target_type="manager_devops",
+                        target_id=str(service_id), details={"kind": kind, "name": name}, request=request)
+    return {"deleted": True}
+
+
+@router.post("/devops/{kind}/{service_id}/collect/stream")
+async def collect_devops(kind: DevopsKind, service_id: UUID, request: Request, db: Session = Depends(get_db),
+                         user: User = Depends(require_operator), scope=Depends(get_cluster_scope)):
+    """지금 수집 — SSE 실행 로그. 공통 서비스는 공통 서비스 수집(실행 이력 남음), Isilon 은 읽기 전용 isi 명령."""
+    from app.models.common_service import CommonServiceInstance, CommonServiceRun
+    from app.models.isilon_server import IsilonServer
+    from app.services.common_services import service as S
+
+    actor = user.username
+    try:
+        if kind == "isilon":
+            srv = D.get_isilon(db, service_id)
+            name = srv.name
+        else:
+            inst = D.get_common(db, service_id, frozenset(scope.hidden))
+            if inst.cluster_id:
+                require_cluster_access(db, user, inst.cluster_id, "read")
+            name = inst.name
+            run_id = S.start_run(db, inst, "collect", "manual", actor).id
+    except D.DevopsError as exc:
+        raise _devops_raise(exc) from exc
+    except S.CommonServiceError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
+    audit_logger.record(db, action="manager.devops.collect", actor=user, target_type="manager_devops",
+                        target_id=str(service_id), details={"kind": kind, "name": name}, request=request)
+
+    async def job(sdb: Session, emit) -> dict[str, Any]:
+        loop = asyncio.get_running_loop()
+        if kind == "isilon":
+            step_evt(emit, "collect", "isi 명령 수집", "running")
+
+            def work_isilon() -> dict[str, Any]:
+                s = sdb.query(IsilonServer).filter(IsilonServer.id == service_id).one()
+                return D.collect_isilon(sdb, s, lambda lv, m: log_evt(emit, lv, m))
+
+            out = await loop.run_in_executor(None, work_isilon)
+            step_evt(emit, "collect", "isi 명령 수집", "done" if out["connection_ok"] else "failed")
+            return out
+        emit({"type": "run", "run_id": str(run_id)})
+
+        def work() -> dict[str, Any]:
+            i = sdb.query(CommonServiceInstance).filter(CommonServiceInstance.id == service_id).one()
+            r = sdb.query(CommonServiceRun).filter(CommonServiceRun.id == run_id).one()
+            return S.run_collect(sdb, i, r, emit)
+
+        return await loop.run_in_executor(None, work)
+
+    return stream_async_job(job, name=f"manager-devops-collect-{service_id}")
