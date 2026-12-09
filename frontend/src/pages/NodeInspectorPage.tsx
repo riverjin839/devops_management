@@ -1,5 +1,5 @@
 // 노드 인스펙터 — 클러스터 노드들의 OS 기준 준수·노드 간 일관성(버전·커널·OS·sysctl)을 한 번에 검사한다.
-// K8s 클러스터 허브 ▸ 점검 ▸ 노드 인스펙터(`/k8s/:clusterId/node-inspector`). 조회형(노드를 바꾸지 않음).
+// K8s 클러스터 허브 ▸ 점검 ▸ 노드 인스펙터(`/manager/clusters/:clusterId/node-inspector`). 조회형(노드를 바꾸지 않음).
 // 배치(D7, DESIGN_SYSTEM §12.6.1): 좌 실행 조건(≤320px, 하단 고정 실행 바) / 우 상단 실행 로그(중심) /
 // 우 하단 실행 단계 레일 + 검사 결과(결과·노드별·버전·이력). 단계 레일은 서버의 단계 이벤트만 본다.
 import { useEffect, useMemo, useRef, useState } from 'react';

@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -240,7 +241,7 @@ export function PacketFlowPage() {
     p.set('src', bottleneckPrefill.src);
     if (bottleneckPrefill.dst) p.set('dst', bottleneckPrefill.dst);
     if (bottleneckPrefill.svc) p.set('svc', bottleneckPrefill.svc);
-    navigate(`/k8s/${clusterId}/bottleneck?${p.toString()}`);
+    navigate(`${CLUSTER_BASE}/${clusterId}/bottleneck?${p.toString()}`);
   };
 
   // Hubble 탭 자동 프리필 — Phase A 의 source/destination 에서 파생

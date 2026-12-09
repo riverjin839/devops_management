@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
@@ -432,12 +433,12 @@ export function ClusterDetailPage() {
                         <HeartPulse className="w-3.5 h-3.5" /> {runLog.running || healthCheck.isPending ? '애드온 점검 중…' : '애드온 헬스만 점검'}
                       </DropdownMenu.Item>
                       <DropdownMenu.Item asChild className={MENU_ITEM}>
-                        <Link to={`/k8s/${clusterId}/checks`}>
+                        <Link to={`${CLUSTER_BASE}/${clusterId}/checks`}>
                           <ListChecks className="w-3.5 h-3.5" /> 점검 항목
                         </Link>
                       </DropdownMenu.Item>
                       <DropdownMenu.Item asChild className={MENU_ITEM}>
-                        <Link to={`/k8s/${clusterId}/review`}>
+                        <Link to={`${CLUSTER_BASE}/${clusterId}/review`}>
                           <ClipboardCheck className="w-3.5 h-3.5" /> 결과 리뷰
                         </Link>
                       </DropdownMenu.Item>
@@ -519,7 +520,7 @@ export function ClusterDetailPage() {
               title="전체 점검"
               onClose={() => setFullRunId(null)}
               extraActions={
-                <Link to={`/k8s/${clusterId}/checks?run=${fullRunId}`} className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline">
+                <Link to={`${CLUSTER_BASE}/${clusterId}/checks?run=${fullRunId}`} className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline">
                   점검 항목에서 보기
                 </Link>
               }

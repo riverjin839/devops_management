@@ -12,7 +12,7 @@ import type { FeatureAccessMap, FeatureAccessRule } from '@/types';
 /** 화면별 노출 토글 대상에서 제외 — 자기 자신이거나 이미 다른 방식(RequireAdmin)으로
  *  admin 전용인 화면. 여기 포함해도 동작엔 영향 없지만(admin 전용은 어차피 non-admin 이
  *  못 들어감) 토글해도 아무 효과가 없어 혼란만 준다. */
-const SCREEN_ACCESS_EXCLUDED = new Set(['/', '/island', '/settings', '/daily-check/settings']);
+const SCREEN_ACCESS_EXCLUDED = new Set(['/', '/settings', '/daily-check/settings']);
 
 /** 세부 역할/사용자 제한(고급)을 걸 수 있는 기능 목록 (확장 가능). */
 const FEATURES: { key: string; label: string; path: string }[] = [

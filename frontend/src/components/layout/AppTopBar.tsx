@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Star, Sun, Search, Menu, Plus, Palmtree } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { ChevronDown, Star, Sun, Search, Menu, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useAuthStore } from '@/stores/authStore';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useInstalledAppsActions } from '@/hooks/useHomePrefs';
-import { useIslands } from '@/hooks/useIslands';
-import { useIslandStore } from '@/stores/islandStore';
 import { useCommandPaletteStore } from '@/stores/commandPaletteStore';
 import { useToday } from '@/hooks/useToday';
 import { cn } from '@/lib/utils';
 import { useNavLabel } from '@/i18n/useNavLabel';
 import { useLocale } from '@/i18n/useLocale';
 import { fmtShellDate } from '@/i18n/format';
-import { resolveClusterIcon } from '@/lib/clusterIcons';
 import { FlyoutShell, FlyoutLink, FlyoutAction } from './NavFlyout';
 import { FavoritesFlyoutBody } from './FavoritesFlyoutBody';
 import { WorkAlarmBell } from './WorkAlarmBell';
@@ -25,14 +22,8 @@ import { filterSectionsByAccess, installableAppById, topbarAppSections } from '.
 const HOVER_OPEN_DELAY = 150;
 const HOVER_CLOSE_DELAY = 200;
 
-/** 아일랜드 아이콘(lucide 이름/이모지/이미지) → flyout 이 기대하는 ComponentType. */
-function islandFlyoutIcon(icon?: string | null) {
-  const resolved = resolveClusterIcon(icon);
-  return resolved?.kind === 'lucide' ? resolved.Component : Palmtree;
-}
-
 /**
- * 전역 상단바 — 사용자가 설치(opt-in)한 업무 도메인 leaf 페이지 + 즐겨찾기/Your Island 를
+ * 전역 상단바 — 사용자가 설치(opt-in)한 업무 도메인 leaf 페이지 + 즐겨찾기를
  * 이름 옆에 노출한다.
  *
  * 예전엔 "협업"/"문서 관리" 그룹 전체와 즐겨찾기가 항상 떠 있었다. 사용자 요청("업무 관리로
@@ -42,7 +33,6 @@ function islandFlyoutIcon(icon?: string | null) {
  */
 export function AppTopBar() {
   const location = useLocation();
-  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const myName = user?.displayName?.trim() || user?.username || null;
   useToday(); // 자정 넘기면 날짜 표기가 갱신되도록 리렌더만 구독(반환값은 안 씀)
@@ -68,13 +58,6 @@ export function AppTopBar() {
 
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [favoritesAnchor, setFavoritesAnchor] = useState<DOMRect | null>(null);
-  // Your Island — 내 아일랜드가 2개 이상이면 클릭 시 flyout 으로 고른다.
-  const { data: islandData } = useIslands();
-  const myIslands = useMemo(() => islandData?.data ?? [], [islandData?.data]);
-  const sharedIslands = useMemo(() => islandData?.shared ?? [], [islandData?.shared]);
-  const lastIslandId = useIslandStore((s) => s.lastIslandId);
-  const islandHasFlyout = myIslands.length + sharedIslands.length > 1;
-  const [islandFlyoutAnchor, setIslandFlyoutAnchor] = useState<DOMRect | null>(null);
 
   // D-076 — `lg:` 미만(<1024px)에서는 버튼이 `overflow-x-auto` 로 조용히 잘려 보이지
   // 않게 밀려나므로, 개별 버튼 대신 이 트리거 하나로 접는다.
@@ -98,7 +81,6 @@ export function AppTopBar() {
   // 여러 드롭다운이 동시에 열리지 않도록, 새로 열기 전에 나머지를 전부 닫는다.
   const closeAllFlyouts = () => {
     setFavoritesOpen(false);
-    setIslandFlyoutAnchor(null);
     setMoreOpen(false);
   };
   const scheduleFlyoutOpen = (openFn: () => void) => {
@@ -122,28 +104,15 @@ export function AppTopBar() {
   };
   useEffect(() => clearHoverTimers, []);
 
-  useEffect(() => { setFavoritesOpen(false); setIslandFlyoutAnchor(null); setMoreOpen(false); }, [location.pathname]);
+  useEffect(() => { setFavoritesOpen(false); setMoreOpen(false); }, [location.pathname]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { setFavoritesOpen(false); setIslandFlyoutAnchor(null); setMoreOpen(false); }
+      if (e.key === 'Escape') { setFavoritesOpen(false); setMoreOpen(false); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const goToIsland = (rect?: DOMRect, el?: HTMLElement | null) => {
-    if (islandHasFlyout) {
-      clearHoverTimers();
-      const wasOpen = !!islandFlyoutAnchor;
-      closeAllFlyouts();
-      setFlyoutFocus({ autoFocus: true, trigger: el ?? null });
-      if (!wasOpen) setIslandFlyoutAnchor(rect ?? null);
-      return;
-    }
-    setIslandFlyoutAnchor(null);
-    const target = myIslands[0]?.id ?? sharedIslands[0]?.id ?? lastIslandId;
-    navigate(target ? `/island/${target}` : '/island');
-  };
 
   const dateStr = fmtShellDate(new Date(), locale);
 
@@ -198,34 +167,6 @@ export function AppTopBar() {
         >
           <Star className="w-4 h-4 flex-shrink-0" />
           {t('shell.favorites')}
-        </button>
-      );
-    }
-    if (appId === 'island') {
-      const isOpen = !!islandFlyoutAnchor;
-      return (
-        <button
-          key="island"
-          type="button"
-          aria-haspopup={islandHasFlyout ? 'menu' : undefined}
-          aria-expanded={islandHasFlyout ? isOpen : undefined}
-          title={t('nav.page.island')}
-          aria-label={t('nav.page.island')}
-          onMouseEnter={!islandHasFlyout ? undefined : (e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            scheduleFlyoutOpen(() => setIslandFlyoutAnchor(rect));
-          }}
-          onMouseLeave={!islandHasFlyout ? undefined : () => scheduleFlyoutClose(() => setIslandFlyoutAnchor(null))}
-          onClick={(e) => { clearHoverTimers(); goToIsland(e.currentTarget.getBoundingClientRect(), e.currentTarget); }}
-          className={cn(
-            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors',
-            location.pathname.startsWith('/island') || isOpen
-              ? 'bg-primary/10 text-primary font-semibold'
-              : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-          )}
-        >
-          <Palmtree className="w-4 h-4 flex-shrink-0" />
-          {t('nav.page.island')}
         </button>
       );
     }
@@ -351,19 +292,6 @@ export function AppTopBar() {
                     />
                   );
                 }
-                if (appId === 'island') {
-                  const target = myIslands[0]?.id ?? sharedIslands[0]?.id ?? lastIslandId;
-                  return (
-                    <FlyoutLink
-                      key="island"
-                      to={target ? `/island/${target}` : '/island'}
-                      label={t('nav.page.island')}
-                      Icon={Palmtree}
-                      active={location.pathname.startsWith('/island')}
-                      onSelect={() => setMoreOpen(false)}
-                    />
-                  );
-                }
                 const entry = navMap[appId];
                 if (!entry || !featureAllowed(appId)) return null;
                 return (
@@ -403,53 +331,7 @@ export function AppTopBar() {
         </>
       )}
 
-      {islandFlyoutAnchor && (
-        <>
-          <div className="fixed inset-0 z-0" onClick={() => setIslandFlyoutAnchor(null)} aria-hidden />
-          <FlyoutShell
-            title={t('nav.page.island')}
-            anchorRect={islandFlyoutAnchor}
-            placement="bottom"
-            {...focusProps}
-            onClose={() => setIslandFlyoutAnchor(null)}
-            onMouseEnter={cancelScheduledClose}
-            onMouseLeave={() => scheduleFlyoutClose(() => setIslandFlyoutAnchor(null))}
-          >
-            <div className="space-y-1 pb-2">
-              {myIslands.map((isl) => (
-                <FlyoutLink
-                  key={isl.id}
-                  to={`/island/${isl.id}`}
-                  label={isl.name}
-                  Icon={islandFlyoutIcon(isl.icon)}
-                  active={location.pathname === `/island/${isl.id}`}
-                  onSelect={() => setIslandFlyoutAnchor(null)}
-                />
-              ))}
-              {sharedIslands.length > 0 && (
-                <>
-                  <div className="mx-2 my-1 border-t border-border" />
-                  <p className="px-2.5 pb-0.5 text-xs font-medium text-muted-foreground">
-                    {t('shell.topbar.teamShared')}
-                  </p>
-                  {sharedIslands.map((isl) => (
-                    <FlyoutLink
-                      key={isl.id}
-                      to={`/island/${isl.id}`}
-                      label={`${isl.name} · ${isl.ownerName || t('shell.topbar.sharedFallback')}`}
-                      Icon={islandFlyoutIcon(isl.icon)}
-                      active={location.pathname === `/island/${isl.id}`}
-                      onSelect={() => setIslandFlyoutAnchor(null)}
-                    />
-                  ))}
-                </>
-              )}
-            </div>
-          </FlyoutShell>
-        </>
-      )}
-
-      {/* 상단바 "앱 추가" 카탈로그 — 이름 옆에 설치할 leaf 페이지 + 즐겨찾기/아일랜드를 고른다. */}
+      {/* 상단바 "앱 추가" 카탈로그 — 이름 옆에 설치할 leaf 페이지 + 즐겨찾기를 고른다. */}
       <AddAppDialog
         open={catalogOpen}
         onClose={() => setCatalogOpen(false)}

@@ -3237,18 +3237,6 @@ export const reactionsApi = {
     api.post<import('@/types').ReactionSummary>('/reactions/toggle', { targetType, targetId, emoji }),
 };
 
-// ── Your Island API (사용자 커스텀 화면) ────────────────────────────────────
-export const islandsApi = {
-  list: () => api.get<import('@/types').IslandListResponse>('/islands'),
-  create: (data: import('@/types').IslandCreatePayload) =>
-    api.post<import('@/types').Island>('/islands', data),
-  update: (id: string, data: import('@/types').IslandUpdatePayload) =>
-    api.put<import('@/types').Island>(`/islands/${id}`, data),
-  remove: (id: string) => api.delete(`/islands/${id}`),
-  clone: (id: string) => api.post<import('@/types').Island>(`/islands/${id}/clone`),
-  reorder: (order: string[]) =>
-    api.post<import('@/types').IslandListResponse>('/islands/reorder', { order }),
-};
 
 // ── 홈/네비게이션 개인화 (기본 홈 탭, 즐겨찾기 경로) ─────────────────────────
 export const homePrefsApi = {

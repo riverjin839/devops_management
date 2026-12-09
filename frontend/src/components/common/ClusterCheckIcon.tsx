@@ -1,4 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Circle, XCircle } from 'lucide-react';
 import type { ClusterCheckLevel, ClusterCheckSummary } from '@/types';
@@ -31,7 +32,7 @@ export function clusterCheckDescription(summary: ClusterCheckSummary | undefined
 /** 문제 항목이 있으면 점검 탭을 문제만 보기로 연다. */
 export function clusterCheckHref(clusterId: string, summary: ClusterCheckSummary | undefined): string {
   const problem = summary && (summary.status === 'warning' || summary.status === 'critical');
-  return `/k8s/${clusterId}/checks${problem ? '?filter=problem' : ''}`;
+  return `${CLUSTER_BASE}/${clusterId}/checks${problem ? '?filter=problem' : ''}`;
 }
 
 export function ClusterCheckIcon({

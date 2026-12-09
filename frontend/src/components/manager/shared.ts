@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import type { ManagerCluster, ManagerDevopsKind, ManagerDevopsRow, ManagerLevel } from '@/types';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
@@ -17,7 +18,7 @@ export const SERVICE_SHORT: Record<string, string> = {
   kubelet: 'kubelet', containerd: 'ctrd', cilium: 'cilium',
 };
 
-export const serviceHref = (clusterId: string, key: string) => `/k8s/${clusterId}/services?service=${encodeURIComponent(key)}`;
+export const serviceHref = (clusterId: string, key: string) => `${CLUSTER_BASE}/${clusterId}/services?service=${encodeURIComponent(key)}`;
 export const appHref = (appId: string) => `/manager/apps/${appId}`;
 export const osHref = (clusterId: string) => `/manager/os/${clusterId}`;
 
@@ -45,10 +46,10 @@ export function collectIssues(clusters: ManagerCluster[]): IssueRow[] {
     }
     const insp = c.os.inspector;
     if (insp && insp.level !== 'ok') {
-      out.push({ level: insp.level, cluster: c.name, target: '노드 인스펙터', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: `/k8s/${c.id}/node-inspector` });
+      out.push({ level: insp.level, cluster: c.name, target: '노드 인스펙터', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: `${CLUSTER_BASE}/${c.id}/node-inspector` });
     }
     for (const p of c.checks.problems) {
-      out.push({ level: p.status === 'critical' ? 'critical' : 'warning', cluster: c.name, target: '점검', text: p.message ? `${p.name} — ${p.message}` : p.name, to: `/k8s/${c.id}/checks` });
+      out.push({ level: p.status === 'critical' ? 'critical' : 'warning', cluster: c.name, target: '점검', text: p.message ? `${p.name} — ${p.message}` : p.name, to: `${CLUSTER_BASE}/${c.id}/checks` });
     }
   }
   return out.sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);

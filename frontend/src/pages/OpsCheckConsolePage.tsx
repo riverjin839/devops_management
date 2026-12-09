@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
@@ -9,7 +10,7 @@ import { ClusterOpsCheckPanel } from '@/components/ops-check';
 import { useK8sHub } from '@/lib/k8sHub';
 
 /**
- * 점검 항목(운영 점검 콘솔) — K8s 허브 점검 ▸ 점검 항목(`/k8s/:clusterId/checks`)으로 마운트된다.
+ * 점검 항목(운영 점검 콘솔) — K8s 허브 점검 ▸ 점검 항목(`/manager/clusters/:clusterId/checks`)으로 마운트된다.
  * 옛 `/ops-checks(/:clusterId)` 는 그 뷰로 redirect. 아일랜드 패널(`/ops-checks`)로도 단독 렌더된다.
  */
 export function OpsCheckConsolePage() {
@@ -45,7 +46,7 @@ export function OpsCheckConsolePage() {
             {clusterId && (
               <>
                 {!hub && (<>
-                <Link to={`/k8s/${clusterId}/review`} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted">
+                <Link to={`${CLUSTER_BASE}/${clusterId}/review`} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted">
                   <ClipboardCheck className="w-3.5 h-3.5" /> 결과 리뷰
                 </Link>
                 </>)}

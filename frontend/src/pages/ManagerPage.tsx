@@ -1,4 +1,4 @@
-// DevOps Manager 홈(`/manager`) — 여러 클러스터를 한 화면에서. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
+// DevOps Manager 첫 화면(`/`, 옛 `/manager` 는 여기로 넘긴다) — 여러 클러스터를 한 화면에서. 로그인하면 여기로 온다. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
 // 왼쪽 아래 DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus), 오른쪽 차트(·서비스 매트릭스). 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS).
 import { useState } from 'react';
 import { Grid3x3, LayoutDashboard, RefreshCw } from 'lucide-react';

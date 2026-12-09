@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -366,7 +367,7 @@ export function ClusterTrendsPage() {
 
         <main className="flex-1 min-w-0 space-y-2">
           <PageHeader
-            back={{ to: clusterId ? `/k8s/${clusterId}` : '/k8s', label: 'K8s 클러스터' }}
+            back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'DevOps Manager' }}
             icon={TrendingUp}
             title="클러스터 추이"
             description={

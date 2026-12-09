@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
@@ -29,7 +30,7 @@ interface Props {
 
 /**
  * 클러스터 하나의 점검 카탈로그 + 실행 + 진행 상황 + 결과 상세 — 등록/수정은 다루지 않는다
- * (그건 `/daily-check/settings`). `OpsCheckConsolePage`(K8s 허브 점검 ▸ 점검 항목 `/k8s/:clusterId/checks`)가
+ * (그건 `/daily-check/settings`). `OpsCheckConsolePage`(K8s 허브 점검 ▸ 점검 항목 `/manager/clusters/:clusterId/checks`)가
  * 마운트한다 — 클러스터 사이드바·헤더 같은 크롬은 페이지가 맡고, 이 패널은 클러스터 하나를 받아 카탈로그만 그린다.
  * 실행 진행 카드는 `OpsRunProgressCard` 로 분리돼 허브 개요의 「전체 점검」과 공유한다.
  */
@@ -309,7 +310,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                         <Play className="w-3 h-3" /> 실행
                       </button>
                       {c.view && clusterId && (
-                        <Link to={`/k8s/${clusterId}/${c.view}`}
+                        <Link to={`${CLUSTER_BASE}/${clusterId}/${c.view}`}
                           title="실행 로그·노드별 근거·이력은 이 화면에서 봅니다"
                           className="ml-1 inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary">
                           결과 보기

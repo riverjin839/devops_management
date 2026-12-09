@@ -1,6 +1,7 @@
 // DevOps 관리 서비스 상세(`/manager/devops/:kind/:id`) — Jenkins·ArgoCD·Keycloak·Nexus(공통 서비스 인스턴스)와 Isilon NAS(Isilon 서버).
 // 연결·사용 클러스터·담당자, 공통 서비스는 수집한 설정(컴포넌트별)·변경 이력·수집 이력, Isilon 은 쿼터 사용률·NFS 내보내기·명령 결과.
 // 「지금 수집」은 SSE 실시간 로그(RunLogPanel) — 관리자는 실제로 나간 명령 줄도 본다.
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, ExternalLink, Pencil, RefreshCw, Trash2 } from 'lucide-react';
@@ -121,7 +122,7 @@ export function ManagerDevopsPage() {
     return (
       <PageShell density="hub">
         <EmptyState title="DevOps 서비스를 찾을 수 없음" description={q.isError ? formatApiError(q.error) : undefined}
-          action={{ label: 'DevOps Manager', onClick: () => navigate('/manager') }} />
+          action={{ label: 'DevOps Manager', onClick: () => navigate('/') }} />
       </PageShell>
     );
   }
@@ -168,7 +169,7 @@ export function ManagerDevopsPage() {
     try {
       await del.mutateAsync({ kind, id: s.id });
       toast.success('DevOps 서비스 삭제됨', s.name);
-      navigate('/manager');
+      navigate('/');
     } catch (e) {
       toast.error('삭제 실패', formatApiError(e));
     }
@@ -179,7 +180,7 @@ export function ManagerDevopsPage() {
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
       <nav aria-label="위치" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link to="/manager" className="hover:text-foreground hover:underline">DevOps Manager</Link>
+        <Link to="/" className="hover:text-foreground hover:underline">DevOps Manager</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         <span>DevOps 관리 서비스</span>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -323,7 +324,7 @@ export function ManagerDevopsPage() {
                 <KV k="사용 클러스터">
                   {s.clusters.length === 0 ? <span className="text-muted-foreground">지정 안 함</span> : (
                     <span className="flex flex-wrap gap-x-2 gap-y-0.5">
-                      {s.clusters.map((c) => <Link key={c.id} to={`/k8s/${c.id}/nodes`} className="text-primary hover:underline">{c.name}</Link>)}
+                      {s.clusters.map((c) => <Link key={c.id} to={`${CLUSTER_BASE}/${c.id}/nodes`} className="text-primary hover:underline">{c.name}</Link>)}
                     </span>
                   )}
                 </KV>

@@ -2,6 +2,7 @@
 // 노드별 OS·커널·런타임(기준 = 설정, 없으면 노드 다수결) · 파라미터 에이전트 위반·무응답 · 최근 노드 인스펙터 판정,
 // 최근 OS 파라미터 변경, OS 커널 파라미터·NIC 서비스 구성 상태, 오른쪽 차트(범위 「노드 OS」 PromQL).
 // 실행(인스펙터·파라미터 적용)은 기존 화면으로 보낸다 — 그 화면에 실시간 로그가 있다.
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronRight, Monitor, ScanLine, Settings2, Wrench } from 'lucide-react';
@@ -108,9 +109,9 @@ export function ManagerOsPage() {
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
       <nav aria-label="위치" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link to="/manager" className="hover:text-foreground hover:underline">DevOps Manager</Link>
+        <Link to="/" className="hover:text-foreground hover:underline">DevOps Manager</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <Link to={`/k8s/${cid}/nodes`} className="hover:text-foreground hover:underline">{d.cluster.name}</Link>
+        <Link to={`${CLUSTER_BASE}/${cid}/nodes`} className="hover:text-foreground hover:underline">{d.cluster.name}</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         <span>노드 OS</span>
       </nav>
@@ -127,7 +128,7 @@ export function ManagerOsPage() {
         )}
         actions={(
           <>
-            <Link to={`/k8s/${cid}/node-inspector`} className={BTN}><ScanLine className="h-4 w-4" aria-hidden="true" />노드 인스펙터</Link>
+            <Link to={`${CLUSTER_BASE}/${cid}/node-inspector`} className={BTN}><ScanLine className="h-4 w-4" aria-hidden="true" />노드 인스펙터</Link>
             <Link to={serviceHref(cid, 'linux')} className={BTN}><Wrench className="h-4 w-4" aria-hidden="true" />OS 파라미터</Link>
             <button type="button" className={BTN} disabled={!canOperate} title={withHint('기준 OS·커널·런타임 · 담당자')}
               aria-label={ariaWithHint('노드 OS 서비스 설정')} onClick={() => setEditing(true)}>

@@ -1,5 +1,6 @@
 // 노드 행 동작 메뉴(⋯) — CM 서비스 행의 ▾ 처럼 행에서 바로 그 노드의 다음 작업으로.
 // 조작 자체는 기존 화면이 한다(인스펙터·SSH·라벨·cordon/drain = K8s 상세 관리). 유지보수 시작만 이 화면의 대화상자.
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -49,7 +50,7 @@ export function NodeRowMenu({ clusterId, row, canOperate, operateHint, onStartMa
     };
   }, [open]);
 
-  const goView = (view: string) => { setOpen(false); navigate(`/k8s/${clusterId}/${view}`); };
+  const goView = (view: string) => { setOpen(false); navigate(`${CLUSTER_BASE}/${clusterId}/${view}`); };
   const items: { key: string; icon: typeof Ban; label: string; run: () => void; disabled?: boolean; title?: string; danger?: boolean; sep?: boolean }[] = [
     { key: 'inspect', icon: ScanSearch, label: '노드 인스펙터', run: () => goView('node-inspector') },
     { key: 'ssh', icon: TerminalSquare, label: 'SSH', run: () => goView('node-ssh') },

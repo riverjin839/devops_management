@@ -22,39 +22,34 @@ from app.schemas.home_prefs import (
 DEFAULTS_KEY = "home_prefs_defaults"
 
 
-# 화면이 없어져 다른 화면으로 합쳐진 경로 → 대체 경로. 저장된 설치 목록·고정 경로·조직 기본값을
-# 읽을 때 치환한다(상태 없는 읽기 시점 치환 — 구 백업을 복원해도 같은 결과). 화면 쪽 옛 URL 은
-# App.tsx 의 `<Navigate>` 가 받는다.
-# K8s 클러스터 허브(D-240)에 흡수된 per-cluster 화면은 전부 `/k8s` 로 접는다 — 사이드바 레일·즐겨찾기에
-# 옛 화면 아이콘이 따로 남지 않게(3단계 잔존 정리). 목록은 프론트 `navConfig.ts` `HUB_ABSORBED_PATHS` 와 같이 고친다.
-# 허브 뷰가 있어도 단독 화면이 남는 `/node-labels`·`/k9s`·`/node-ssh` 는 넣지 않는다.
+# 레일·상단바에서 없어진 경로 — 저장된 설치 목록·고정 경로·조직 기본값을 읽을 때 **버린다**(상태 없는 읽기 시점
+# 정리 — 구 백업을 복원해도 같은 결과). 화면 쪽 옛 URL 은 App.tsx 의 `<Navigate>` 가 받는다.
+# 2026-12-09 — DevOps Manager 가 로그인 첫 화면(`/`)이 되고 K8s 클러스터 허브가 Manager 클러스터 화면
+# (`/manager/clusters/:id/:view`)으로 옮겨 가면서 `/manager`·`/k8s` 앱과 허브에 흡수된 옛 화면, 그리고
+# 지운 나의 아일랜드(`island`·`/island`)를 레일에서 뺀다. 클러스터 화면은 로고(홈) → Manager 에서 연다.
+# 목록은 프론트 `navConfig.ts` `HUB_ABSORBED_PATHS` 와 같이 고친다.
 _HUB_ABSORBED_PATHS = (
     "/clusters", "/k8s-manage", "/k8s-allocation", "/cluster-trends", "/observability", "/k8s-events",
     "/k8s-logs", "/incident-analysis", "/daily-check/review", "/k8s-rbac", "/node-images", "/versions",
     "/etcdctl", "/kernel-params", "/pod-bottleneck", "/cilium-trace", "/packet-flow", "/ops-checks",
     "/os-param-watch", "/k8s-services", "/cilium-datapath",
-    # D-243(2026-11-23): 노드 라벨(전체 클러스터 모드 포함)·k9s·노드 SSH 도 허브 뷰가 됐다.
-    "/node-labels", "/k9s", "/node-ssh",
-    # 2026-12-02: 노드(유지보수 모드 포함)는 처음부터 허브 뷰다.
-    "/nodes",
-    # 2026-12-03: 노드 인스펙터도 처음부터 허브 뷰(점검 ▸ 노드 인스펙터).
-    "/node-inspector",
+    "/node-labels", "/k9s", "/node-ssh", "/nodes", "/node-inspector",
 )
-RETIRED_PATH_ALIASES: dict[str, str] = {
-    "/cluster-overview": "/k8s",  # 클러스터 현황 → 클러스터 상세(D-239) → K8s 클러스터 허브 개요(D-240)
-    **{p: "/k8s" for p in _HUB_ABSORBED_PATHS},
-}
+RETIRED_PATHS: frozenset[str] = frozenset({
+    "/cluster-overview", "/k8s", "/manager", "/island", "island", *_HUB_ABSORBED_PATHS,
+})
 
 
 def _clean_ids(ids: Any) -> list[str]:
-    """문자열만, 은퇴한 경로는 대체 경로로, 중복 제거, 순서 보존."""
+    """문자열만, 은퇴한 경로는 버리고, 중복 제거, 순서 보존."""
     out: list[str] = []
     if not isinstance(ids, list):
         return out
     for v in ids:
         if not isinstance(v, str) or not v:
             continue
-        v = RETIRED_PATH_ALIASES.get(v, v)
+        if v in RETIRED_PATHS:
+            continue
         if v not in out:
             out.append(v)
     return out

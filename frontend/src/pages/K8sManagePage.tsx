@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useNavigate } from 'react-router-dom';
@@ -426,7 +427,7 @@ export function K8sManagePage() {
         {/* 본문 */}
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
-            back={{ to: clusterId ? `/k8s/${clusterId}` : '/k8s', label: 'K8s 클러스터' }}
+            back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'DevOps Manager' }}
             icon={Boxes}
             title={<>{cluster ? cluster.name : '클러스터'} — {leaf.label}</>}
             titleExtra={
@@ -1464,7 +1465,7 @@ export function PodsPanel(p: PodsPanelProps) {
                   )}
                   <IconBtn
                     title="로그"
-                    onClick={() => navigate(`/k8s/${clusterId}/logs?namespace=${encodeURIComponent(ns)}&pod=${encodeURIComponent(r.name)}`)}
+                    onClick={() => navigate(`${CLUSTER_BASE}/${clusterId}/logs?namespace=${encodeURIComponent(ns)}&pod=${encodeURIComponent(r.name)}`)}
                   >
                     <ScrollText className="w-3.5 h-3.5" />
                   </IconBtn>

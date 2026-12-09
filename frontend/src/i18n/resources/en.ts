@@ -9,7 +9,6 @@ export const en: TranslationResource = {
   nav: {
     page: {
       home: 'Home',
-      island: 'My Island',
       k8sHub: 'K8s Cluster Hub',
       devopsManager: 'DevOps Manager',
       k8sManage: 'K8s Management',
@@ -78,7 +77,7 @@ export const en: TranslationResource = {
       documents: 'Documents',
     },
     group: {
-      k8s: 'K8s Cluster',
+      k8s: 'Cluster screen',
       observe: 'Observe',
       inspect: 'Check & Diagnose',
       operate: 'Operate',
@@ -90,7 +89,7 @@ export const en: TranslationResource = {
       system: 'System',
     },
     groupDesc: {
-      k8s: 'Pick one cluster and work its details, resources, capacity, observability, logs, checks, diagnostics, config and consoles in one screen',
+      k8s: 'Pick a cluster in DevOps Manager and work its nodes, resources, capacity, checks, config and consoles in one screen',
       observe: 'See the current state — read-only',
       inspect: 'Check and record state, and trace root causes',
       operate: 'Send commands to clusters, nodes, and storage — confirm the target before running',
@@ -100,7 +99,7 @@ export const en: TranslationResource = {
     },
   },
   shell: {
-    homeButton: 'Go to Home',
+    homeButton: 'DevOps Manager (Home)',
     mainNav: 'Main navigation',
     back: 'Back',
     favorites: 'Favorites',
@@ -193,6 +192,7 @@ export const en: TranslationResource = {
       unpinLabel: 'Remove {{label}} from favorites',
     },
     k8sClusters: {
+      title: 'Clusters',
       search: 'Search name or region',
       loading: 'Loading clusters…',
       emptyTitle: 'No clusters to show',
@@ -203,7 +203,7 @@ export const en: TranslationResource = {
       critical: 'Critical',
       nodes: '{{count}} nodes',
       readOnly: 'Read',
-      openHub: 'Open cluster hub',
+      openHub: 'All clusters (DevOps Manager)',
       switch: 'Switch cluster',
     },
   },
@@ -298,7 +298,6 @@ export const en: TranslationResource = {
     special: {
       back: { label: 'Back', description: 'A button that returns to the previous screen' },
       favorites: { label: 'Favorites', description: 'Collect the screens you use most with a star' },
-      island: { label: 'My Island', description: 'Your own custom screen' },
     },
     order: {
       title: 'Display Order',

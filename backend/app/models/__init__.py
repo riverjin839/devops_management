@@ -47,7 +47,6 @@ from app.models.command_entry import CommandEntry
 from app.models.user import User
 from app.models.signup_request import SignupRequest
 from app.models.user_setting import UserSetting
-from app.models.island import Island
 from app.models.audit_log import AuditLog
 from app.models.system_error_log import SystemErrorLog
 from app.models.check_definitions import (
@@ -183,7 +182,6 @@ __all__ = [
     "CommandEntry",
     "User",
     "UserSetting",
-    "Island",
     "AuditLog",
     "SystemErrorLog",
     "DeepCheckDefinition",

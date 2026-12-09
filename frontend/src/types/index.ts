@@ -5224,59 +5224,6 @@ export interface SchemaRepairResult {
   remaining: number | null;
 }
 
-// ── Your Island — 사용자 커스텀 화면 ────────────────────────────────────────
-/** 아일랜드 패널 배치 방식. tabs = 상단 pill 탭바, sidebar = 좌측 아이콘 레일. */
-export type IslandLayoutMode = 'tabs' | 'sidebar';
-
-/** 아일랜드 패널 1개 — 기존 라우트 경로를 가리키고, 해당 페이지를 그대로 임베드한다. */
-export interface IslandPanel {
-  /** 아일랜드 내 고유 키. 같은 화면을 중복 추가할 수 있어 path 와 별개로 둔다. */
-  key: string;
-  /** NAV_MAP 키 = 라우트 경로 (예: '/ops-checks'). */
-  path: string;
-  /** 사용자 지정 라벨. null 이면 navLabels/NAV_MAP 기본 라벨. */
-  label?: string | null;
-  /** 사용자 지정 아이콘(lucide 이름). null 이면 NAV_MAP 아이콘. */
-  icon?: string | null;
-}
-
-export interface Island {
-  id: string;
-  ownerId: string;
-  ownerName?: string | null;
-  name: string;
-  icon?: string | null;
-  description?: string | null;
-  layoutMode: IslandLayoutMode;
-  panels: IslandPanel[];
-  isShared: boolean;
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface IslandListResponse {
-  /** 내가 소유한 아일랜드 (sortOrder 순). */
-  data: Island[];
-  /** 남이 공유한 아일랜드 — 읽기 전용, 복제만 가능. */
-  shared: Island[];
-  total: number;
-}
-
-export interface IslandCreatePayload {
-  name: string;
-  icon?: string | null;
-  description?: string | null;
-  layoutMode?: IslandLayoutMode;
-  panels?: IslandPanel[];
-  isShared?: boolean;
-}
-
-/** PUT /islands/:id — 보낸 필드만 바뀐다. `expectedUpdatedAt` 이 서버 값과 다르면 409(다른 곳에서 먼저 저장됨). */
-export interface IslandUpdatePayload extends Partial<IslandCreatePayload> {
-  expectedUpdatedAt?: string | null;
-}
-
 // ── 업무 등록 시 Jira + Confluence 동시 생성 (프로비저닝) ────────────────────────
 export interface JiraIssueLookupItem {
   key: string;
@@ -5841,7 +5788,7 @@ export interface HomePrefs {
   /** 바탕 테마·강조색 — 서버 원천(기기를 넘어 따라옴). null = 아직 저장 안 됨. hooks/useThemeSync 가 맞춘다. */
   theme?: string | null;
   accent?: 'blue' | 'teal' | 'green' | 'amber' | 'coral' | 'violet' | null;
-  /** 사이드바/상단바 "SaaS 앱" 실효 목록 — leaf 경로 + "back"/"favorites"/"island", 설치 순서 = 표시 순서.
+  /** 사이드바/상단바 "SaaS 앱" 실효 목록 — leaf 경로 + "back"/"favorites", 설치 순서 = 표시 순서.
    *  installedAppsCustomized 가 false 면 조직 기본값(Settings 에서 admin 편집)을 그대로 보여준 것이다. */
   installedApps: string[];
   /** true = 사용자가 직접 고른 목록, false = 조직 기본값을 따름. */
@@ -6647,7 +6594,7 @@ export interface DcServerImportResult extends DcImportResult {
   createdLocations: string[];
 }
 
-// ── 노드 OS 파라미터 감시 (`/k8s/:clusterId/os-param-watch`) ───────────────────
+// ── 노드 OS 파라미터 감시 (`/manager/clusters/:clusterId/os-param-watch`) ───────────────────
 export type NodeParamOperator = 'any' | 'eq' | 'ne' | 'gte' | 'lte' | 'in';
 export type NodeParamSeverity = 'info' | 'warning' | 'critical';
 
@@ -6789,7 +6736,7 @@ export interface ContainerdConfigCollectResponse {
   errors: string[];
 }
 
-// ── 서비스 구성 (`/k8s/:clusterId/services`) ─────────────────────────────────
+// ── 서비스 구성 (`/manager/clusters/:clusterId/services`) ─────────────────────────────────
 /** 현재 값을 다시 읽는 수집 종류 — 화면의 '현재 값 수집' 이 여는 모달. */
 export type ServiceConfigCollectKind = 'versions' | 'etcd-systemd' | 'containerd-config' | 'kernel-params' | 'static-pods' | 'kubelet-config' | 'nic';
 export type ServiceConfigRestartScope = 'immediate' | 'restart_member' | 'restart_service' | 'rolling_restart_ds' | 'reboot'
@@ -7706,7 +7653,7 @@ export interface ClusterCheckSummary {
   problems: ClusterCheckProblem[];
 }
 
-// ── Cilium 데이터패스 (`/k8s/:clusterId/cilium-datapath`) — Rust 노드 에이전트(pep-bpf-agent) 보고 ──────
+// ── Cilium 데이터패스 (`/manager/clusters/:clusterId/cilium-datapath`) — Rust 노드 에이전트(pep-bpf-agent) 보고 ──────
 export type CiliumMapLevel = 'critical' | 'warning' | 'ok' | 'unknown';
 
 export interface CiliumBpfMap {

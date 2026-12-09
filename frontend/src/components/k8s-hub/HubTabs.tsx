@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
@@ -53,7 +54,7 @@ export function HubCountBadge({ badge, className }: { badge?: HubBadge; classNam
  * 허브 탭 바 — 앱 내비게이션처럼 한 줄. 뷰가 하나뿐인 탭은 누르면 바로 그 화면,
  * 하위 화면이 있는 탭(▾)은 **마우스를 올리면 바로** 하위 메뉴가 열려 한 번에 고른다(터치는 첫 탭이 메뉴를 연다).
  * 상위 탭을 누르면 그 카테고리에서 마지막으로 연 화면으로 간다. 선택된 탭은 밑줄, 하위 화면이 있으면 탭 이름이 그 화면 이름.
- * 뷰 전환은 **path** 이동(`/k8s/:clusterId/:view`) — 뒤로가기가 이전 뷰로 돌아온다. 쿼리는 넘기지 않는다.
+ * 뷰 전환은 **path** 이동(`/manager/clusters/:clusterId/:view`) — 뒤로가기가 이전 뷰로 돌아온다. 쿼리는 넘기지 않는다.
  * `[` `]` 단축키로 이전/다음 화면(`useHubTabShortcuts`). 숨은 뷰(링크로 연 관측·로그·진단)는 열려 있는 동안만 끝에 탭으로 보인다.
  */
 export function HubTabs({ clusterId, views, active, slotRef, badges = {} }: HubTabsProps) {
@@ -66,7 +67,7 @@ export function HubTabs({ clusterId, views, active, slotRef, badges = {} }: HubT
     if (id === active.id) return;
     const v = views.find((x) => x.id === id);
     if (v) writeLast(v.category, id);
-    const path = `/k8s/${clusterId}/${id}`;
+    const path = `${CLUSTER_BASE}/${clusterId}/${id}`;
     if (switchGuard?.({ clusterId, path })) return;
     navigate(path);
   };

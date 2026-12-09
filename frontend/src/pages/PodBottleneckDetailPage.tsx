@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -38,7 +39,7 @@ export function PodBottleneckDetailPage() {
   );
 
   // 목록 = K8s 클러스터 허브 ▸ 진단 ▸ 파드 병목(D-240 3단계) — 이 실행의 클러스터로 돌아간다.
-  const listPath = run?.clusterId ? `/k8s/${run.clusterId}/bottleneck` : '/pod-bottleneck';
+  const listPath = run?.clusterId ? `${CLUSTER_BASE}/${run.clusterId}/bottleneck` : '/pod-bottleneck';
 
   const doDelete = () => {
     setConfirmDelete(false);

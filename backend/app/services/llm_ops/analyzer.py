@@ -79,7 +79,7 @@ def console_for(command: str, cluster_id: Any) -> Optional[str]:
     if c.startswith("cilium") or c.startswith("hubble"):
         return "/cilium-trace"
     if c.startswith("kubectl"):
-        return f"/k8s/{cluster_id}/resources"
+        return f"/manager/clusters/{cluster_id}/manage"
     return "/bulk-exec"
 
 

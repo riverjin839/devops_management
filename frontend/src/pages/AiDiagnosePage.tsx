@@ -1,5 +1,5 @@
 // AI 진단 — 클러스터 하나의 최신 점검 결과(매트릭스·심층 점검·알람·노드 인스펙터)를 등록된 LLM 이 이슈로 묶고
-// 원인·조치 가이드를 추천한다. K8s 클러스터 허브 ▸ 점검 ▸ AI 진단(`/k8s/:clusterId/ai-diagnose`).
+// 원인·조치 가이드를 추천한다. K8s 클러스터 허브 ▸ 점검 ▸ AI 진단(`/manager/clusters/:clusterId/ai-diagnose`).
 // 분석 전용 — 가이드의 변경 단계는 실행하지 않고 복사·콘솔 이동만 준다.
 // 배치(DESIGN_SYSTEM §12.6.1): 좌 분석 범위(≤320px, 하단 고정 실행 바) / 우 상단 실행 로그 / 우 하단 이슈.
 import { useEffect, useRef, useState } from 'react';

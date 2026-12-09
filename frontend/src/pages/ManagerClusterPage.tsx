@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Lock, ServerOff, ShipWheel } from 'lucide-react';
+import { Lock, ServerOff } from 'lucide-react';
 import { PageHeader, PageShell, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
 import { HubTabs, HubClusterSwitcher, HubClusterProblems, useHubBadges, HUB_VIEWS, DEFAULT_HUB_VIEW, RETIRED_HUB_VIEWS, findHubView, hubViewAllowed } from '@/components/k8s-hub';
 import { useClusters } from '@/hooks/useCluster';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
 import { K8sHubContext, type K8sHubEmbed } from '@/lib/k8sHub';
+import { clusterHref } from '@/lib/clusterHref';
+import { useManagerOverview } from '@/hooks/useManager';
+import { ManagerMenuBar } from '@/components/manager';
 
 /**
- * K8s 클러스터 허브 — `/k8s/:clusterId/:view?`.
+ * DevOps Manager 클러스터 화면 — `/manager/clusters/:clusterId/:view?` (옛 K8s 클러스터 허브 `/k8s/...`, D-240).
+ *
+ * 2026-12-09 사이드 레일 앱 "K8s 클러스터"를 지우고 DevOps Manager 안으로 옮겼다. 머리는 「← DevOps Manager」 + 클러스터 이름 +
+ * Manager 상단 메뉴(노드·진단·차트 항목은 지금 보는 클러스터의 뷰로 간다). 탭·숨은 뷰·SSH 세션 유지는 그대로다.
+ * 옛 `/k8s/:clusterId/:view` 주소는 App.tsx `RedirectLegacyK8s` 가 이 주소로 넘긴다.
  *
  * 클러스터 선택은 사이드바 레일 "K8s 클러스터" flyout 과 헤더 「클러스터 전환」(`HubClusterSwitcher`)이 맡는다 —
  * 2026-11-23(D-243)에 허브 안의 클러스터 레일(`ClusterSidebar`)을 없앴다(같은 목록이 두 군데 보이던 중복).
@@ -23,14 +30,16 @@ import { K8sHubContext, type K8sHubEmbed } from '@/lib/k8sHub';
  *
  * 뷰 전환은 path 세그먼트라 history 에 남고(뒤로가기 = 이전 뷰), 뷰 내부의 `?tab=`·`?view=` 쿼리는
  * 각 페이지가 그대로 쓴다(허브는 쿼리 키를 갖지 않는다). 접근 제어는 뷰마다 흡수한 옛 경로
- * (`HubView.navKey`)로 판정한다 — 허브 URL 은 `RouteAccessGate` 의 longest-prefix 가 `/k8s` 만 보기 때문.
+ * (`HubView.navKey`)로 판정한다 — 클러스터 화면 URL 은 `RouteAccessGate` 가 매치할 NAV_MAP 키가 없기 때문.
  */
-export function K8sHubPage() {
+export function ManagerClusterPage() {
   const { clusterId = '', view: viewParam } = useParams<{ clusterId: string; view: string }>();
   const navigate = useNavigate();
   const location = useLocation();
   const { data: clusters = [], isLoading, isError, error, refetch } = useClusters();
   const { featureAllowed, getLabel } = useNavCatalog();
+  // 상단 메뉴의 클러스터 목록(운영 레벨·버전) — Manager 첫 화면과 같은 조회라 캐시를 같이 쓴다.
+  const overview = useManagerOverview();
   // 클러스터 상태 아이콘 — 점검 탭 결과가 원천(글자 라벨 없음, 누르면 점검 탭의 문제 항목).
   const { byId: checkSummary } = useClusterCheckSummaries();
 
@@ -41,16 +50,16 @@ export function K8sHubPage() {
   const view = findHubView(viewId);
   const cluster = clusters.find((c) => c.id === clusterId);
 
-  // 클러스터 미지정(`/k8s`) → 첫 클러스터로 replace. 다른 per-cluster 화면과 같은 동작.
+  // 클러스터 미지정 → 첫 클러스터로 replace. 다른 per-cluster 화면과 같은 동작.
   useEffect(() => {
     if (clusterId || clusters.length === 0) return;
-    navigate(`/k8s/${clusters[0].id}/${viewId}${location.search}`, { replace: true });
+    navigate(clusterHref(clusters[0].id, viewId, location.search), { replace: true });
   }, [clusterId, clusters, viewId, location.search, navigate]);
 
   // 레일에서 클러스터를 바꾸면 뷰·쿼리는 유지하고 클러스터만 바꾼다(클러스터 추이 D-190 ⑨ 와 동일).
   const selectCluster = useCallback((id: string | null) => {
     if (!id || id === clusterId) return;
-    navigate(`/k8s/${id}/${viewId}${location.search}`);
+    navigate(clusterHref(id, viewId, location.search));
   }, [clusterId, viewId, location.search, navigate]);
 
   // 탭 행 오른쪽 자리 — 화면이 포털로 동작 버튼·컨트롤을 꽂는다(PageHeader actions·SSH 대상 노드 선택).
@@ -59,11 +68,11 @@ export function K8sHubPage() {
 
   // 지운 뷰 → 대체 뷰로(쿼리 보존) — 터미널 → k9s(D-243), 버전 / 설정 → 서비스 구성.
   if (clusterId && !view && RETIRED_HUB_VIEWS[viewId]) {
-    return <Navigate to={`/k8s/${clusterId}/${RETIRED_HUB_VIEWS[viewId]}${location.search}`} replace />;
+    return <Navigate to={clusterHref(clusterId, RETIRED_HUB_VIEWS[viewId], location.search)} replace />;
   }
   // 모르는 뷰 → 기본 뷰(노드)로.
   if (clusterId && !view) {
-    return <Navigate to={`/k8s/${clusterId}/${DEFAULT_HUB_VIEW}`} replace />;
+    return <Navigate to={clusterHref(clusterId, DEFAULT_HUB_VIEW)} replace />;
   }
 
   const activeView = view ?? findHubView(DEFAULT_HUB_VIEW)!;
@@ -79,13 +88,14 @@ export function K8sHubPage() {
       <PageShell density="console">
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
-            icon={ShipWheel}
-            title={cluster ? cluster.name : getLabel('/k8s')}
+            back={{ to: '/', label: 'DevOps Manager' }}
+            title={cluster ? cluster.name : '클러스터'}
             titleExtra={
-              <span className="inline-flex items-center gap-2">
+              <span className="inline-flex flex-wrap items-center gap-2">
                 {cluster && <ClusterCheckIcon clusterId={cluster.id} summary={checkSummary.get(cluster.id)} size="md" />}
                 {cluster && <HubClusterProblems clusterId={cluster.id} />}
                 {clusters.length > 0 && <HubClusterSwitcher />}
+                <ManagerMenuBar clusters={overview.data?.clusters ?? []} currentClusterId={cluster?.id} />
               </span>
             }
           />
