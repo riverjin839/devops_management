@@ -21,6 +21,7 @@ import { camelizeKeys, managerApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ManagerAppResource } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground';
 const TD = 'border-b border-border px-3 py-1.5 align-middle';
@@ -44,14 +45,14 @@ function ScaleDialog({ targets, onClose, onRun }: {
         <div className="flex flex-col gap-3 px-5 py-1">
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-muted-foreground">워크로드</span>
-            <select className="h-8 rounded-xl border border-border bg-card px-2.5 text-sm" value={name}
+            <select className={cn(fieldClass, 'h-8 px-2.5 text-sm')} value={name}
               onChange={(e) => { setName(e.target.value); setReplicas(String(targets.find((x) => x.name === e.target.value)?.desired ?? 1)); }}>
               {targets.map((x) => <option key={x.name} value={x.name}>{x.kindLabel} {x.name} (현재 {x.desired})</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-muted-foreground">레플리카</span>
-            <input className="h-8 w-32 rounded-xl border border-border bg-card px-2.5 text-sm tabular-nums" inputMode="numeric"
+            <input className={cn(fieldClass, 'h-8 w-32 px-2.5 text-sm tabular-nums')} inputMode="numeric"
               value={replicas} onChange={(e) => setReplicas(e.target.value)} aria-invalid={!valid} />
           </label>
           {valid && n === 0 && <p role="alert" className="text-sm text-status-critical">0 으로 줄이면 이 워크로드가 멈춘다.</p>}

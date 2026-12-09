@@ -6,13 +6,14 @@ import { RichTextEditor, assigneeWorkTableTemplate } from '@/components/editor';
 import { DateTimePicker } from '@/components/ui/DateTimePicker';
 import { useAssignees } from '@/hooks/useAssignees';
 import { ConfluenceUrlInput, TenantScopeSelect, useToast } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useClusters } from '@/hooks/useCluster';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useCreateWorkItem, useUpdateWorkItem } from '@/hooks/useWorkItems';
 import { useWorkItemCustomFields, sortedWorkItemFields } from '@/hooks/useWorkItemCustomFields';
 import { useWorkItems } from '@/hooks/useWorkItems';
 import { useAuthStore } from '@/stores/authStore';
+import { fieldClass } from '@/components/ui/input';
 
 const DEFAULT_TASK_CATEGORIES = [
   'Cluster 점검',
@@ -327,7 +328,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
   };
 
   const inputClass =
-    'w-full px-2 py-1 bg-background border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+    cn(fieldClass, 'w-full h-7 px-2 text-sm');
   const labelClass = 'block text-xs font-medium text-muted-foreground mb-0.5';
   const submitting = createTask.isPending || updateTask.isPending;
 
@@ -546,12 +547,12 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
                 }
               }}
               placeholder="새 분류명"
-              className="flex-1 px-2 py-1 text-sm bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'h-7 flex-1 px-2 text-sm')}
             />
             <button
               type="button"
               onClick={addCustomCategory}
-              className="flex items-center gap-0.5 px-2 py-1 text-sm bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded transition-colors"
+              className="flex h-7 items-center gap-0.5 px-2 text-sm bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded transition-colors"
             >
               <Plus className="w-3 h-3" />
               추가
@@ -571,7 +572,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={type === 'issue' ? '이슈 제목 (예: master1 kubelet 재기동 필요)' : '업무 제목 (예: 노드 NIC 점검)'}
-          className="w-full px-2.5 py-1.5 bg-white text-zinc-900 placeholder:text-zinc-400 border border-border rounded-md text-sm font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+          className={cn(fieldClass, 'w-full h-8 px-2.5 bg-white text-zinc-900 placeholder:text-zinc-400 text-sm font-medium')}
         />
       </div>
 
@@ -665,14 +666,14 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+          className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="px-4 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60"
+          className="inline-flex items-center h-8 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60"
         >
           {submitting ? '저장 중…' : isEdit ? '저장' : '등록'}
         </button>

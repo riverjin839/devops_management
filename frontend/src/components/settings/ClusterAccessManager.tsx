@@ -21,6 +21,8 @@ import type {
   RoleGrantClusterRow,
 } from '@/types';
 
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 /** 세그먼트 값 — 'inherit' = 지정 없음(다음 규칙에 따름). */
 type Choice = 'inherit' | ClusterGrantLevel;
 
@@ -50,7 +52,7 @@ const CHOICE_HELP: Record<'user' | 'role', Record<Choice, string>> = {
 const GRANT_ROLES: ClusterGrantRole[] = ['operator', 'viewer'];
 const ROLE_LABEL: Record<string, string> = { admin: 'admin', operator: 'operator', viewer: 'viewer' };
 
-const INPUT = 'w-full rounded-xl border border-border bg-background pl-8 pr-3 py-2 text-sm';
+const INPUT = cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm');
 const BTN = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50';
 
 const toChoice = (g: ClusterGrantLevel | null | undefined): Choice => g ?? 'inherit';

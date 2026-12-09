@@ -36,7 +36,7 @@ export function ReactionBar({ targetType, targetId, className }: ReactionBarProp
           onClick={() => pick(g.emoji)}
           title={g.users.join(', ')}
           className={cn(
-            'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors',
+            'inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs transition-colors',
             g.reacted
               ? 'border-primary/40 bg-primary/10 text-primary'
               : 'border-border bg-secondary/50 text-muted-foreground hover:bg-secondary',

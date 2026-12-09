@@ -14,6 +14,8 @@ import { useServiceCategories } from '@/hooks/useServiceCategories';
 import type {
   LakeServiceTypeInput, LakeServiceTypeRow, LakeServiceTypeUpdate, ServiceDomain,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const CATEGORIES = ['catalog', 'runtime', 'analytics', 'other'] as const;
 const COLOR_OPTIONS = [
@@ -73,7 +75,7 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
           type="button"
           onClick={() => setAdding(true)}
           aria-label="커스텀 타입 추가"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-semibold hover:opacity-90"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-semibold hover:opacity-90"
         >
           <Plus className="w-3.5 h-3.5" />
           커스텀 추가
@@ -141,12 +143,12 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
                   <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.defaultPath}</td>
                   <td className="px-3 py-2 text-center">
                     {r.isBuiltin ? (
-                      <span className="inline-flex items-center gap-1 text-xs rounded-full px-2 py-0.5 bg-primary/10 text-primary border border-primary/30">
+                      <span className="inline-flex items-center gap-1 text-xs rounded px-2 py-0.5 bg-primary/10 text-primary border border-primary/30">
                         <Lock className="w-2.5 h-2.5" />
                         builtin
                       </span>
                     ) : (
-                      <span className="text-xs rounded-full px-2 py-0.5 bg-secondary text-muted-foreground border border-border">
+                      <span className="text-xs rounded px-2 py-0.5 bg-secondary text-muted-foreground border border-border">
                         custom
                       </span>
                     )}
@@ -341,7 +343,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="my-custom-svc"
               aria-label="service type slug"
               disabled={isEdit}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono disabled:opacity-50')}
             />
           </Field>
 
@@ -351,7 +353,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="My Custom Service"
               aria-label="label"
               disabled={isBuiltin}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm disabled:opacity-50"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm disabled:opacity-50')}
             />
           </Field>
 
@@ -361,7 +363,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 value={category} onChange={(e) => setCategory(e.target.value)}
                 aria-label="category"
                 disabled={isBuiltin}
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm disabled:opacity-50"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm disabled:opacity-50')}
               >
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -371,7 +373,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 type="number" value={sortOrder}
                 onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
                 aria-label="sort order"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
               />
             </Field>
           </div>
@@ -380,7 +382,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
             <select
               value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               aria-label="상위 카테고리"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             >
               <option value="">— 미분류 —</option>
               {domainCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
@@ -394,7 +396,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="/health"
               aria-label="default path"
               disabled={isBuiltin}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono disabled:opacity-50')}
             />
           </Field>
 
@@ -404,14 +406,14 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
                 type="text" value={icon} onChange={(e) => setIcon(e.target.value)}
                 placeholder="Database, Workflow, ..."
                 aria-label="icon"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
               />
             </Field>
             <Field label="색상 (뱃지)">
               <select
                 value={color || 'slate'} onChange={(e) => setColor(e.target.value)}
                 aria-label="색상"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
               >
                 {COLOR_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -424,7 +426,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               placeholder="서비스 간략 설명"
               aria-label="description"
               rows={2}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm resize-y"
+              className={cn(fieldClass, 'mt-1 w-full px-3 py-2 text-sm resize-y')}
             />
           </Field>
 
@@ -447,12 +449,12 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button type="button" onClick={onClose}
-                  className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
+                  className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
             취소
           </button>
           <button
             type="button" onClick={handleSubmit} disabled={pending} autoFocus
-            className="px-4 py-1.5 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="px-4 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 inline-flex h-8 items-center gap-1.5"
           >
             {pending && <Loader2 className="w-3 h-3 animate-spin" />}
             {mode === 'create' ? '추가' : '저장'}

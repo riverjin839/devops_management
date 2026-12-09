@@ -14,8 +14,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { LogViewer } from '@/components/common/LogViewer';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { systemErrorsApi } from '@/services/api';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { SystemErrorLog } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const PAGE_SIZE = 50;
 
@@ -75,7 +76,7 @@ export function SystemErrorManager() {
             value={ridInput}
             onChange={(e) => setRidInput(e.target.value)}
             placeholder="앞부분만 넣어도 된다"
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm w-[220px] font-mono"
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-[220px] font-mono')}
           />
         </div>
         <div className="flex flex-col">
@@ -85,12 +86,12 @@ export function SystemErrorManager() {
             value={path}
             onChange={(e) => setPath(e.target.value)}
             placeholder="/api/v1/check-matrix"
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm w-[240px] font-mono"
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-[240px] font-mono')}
           />
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-sm"
+          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm"
         >
           <Search className="w-4 h-4" aria-hidden="true" />찾기
         </button>
@@ -154,7 +155,7 @@ export function SystemErrorManager() {
             className="px-2 py-1 rounded-xl border border-border disabled:opacity-50">이전</button>
           <span className="text-muted-foreground tabular-nums">{page} / {totalPages}</span>
           <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}
-            className="px-2 py-1 rounded-xl border border-border disabled:opacity-50">다음</button>
+            className="inline-flex items-center h-7 px-2 rounded-xl border border-border disabled:opacity-50">다음</button>
         </div>
       )}
     </MacCard>

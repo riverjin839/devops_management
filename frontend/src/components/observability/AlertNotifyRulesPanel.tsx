@@ -16,8 +16,9 @@ import type {
   AlertDedupMode, AlertNotifyMode, AlertNotifyRule, AlertNotifyRuleInput,
   AlertSettings, AlertSeverity, Cluster, NotificationChannel,
 } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { ROW, TD, TH } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
 const NOTIFY_MODES: Array<{ value: AlertNotifyMode; label: string; hint: string }> = [
   { value: 'all', label: '전체', hint: '활성 사용자 전원에게 개인 알림' },
@@ -69,8 +70,7 @@ const EMPTY_RULE: RuleDraft = {
   dedupMode: 'summarize',
 };
 
-const inputCls = 'w-full px-2.5 py-1.5 rounded-xl bg-secondary border border-border text-sm '
-  + 'focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60 disabled:cursor-not-allowed';
+const inputCls = cn(fieldClass, 'w-full h-8 px-2.5 text-sm disabled:opacity-60 disabled:cursor-not-allowed');
 const invalidCls = ' border-status-critical';
 const labelCls = 'block text-xs font-medium text-muted-foreground mb-1';
 const errorCls = 'mt-1 text-xs text-status-critical';
@@ -195,7 +195,7 @@ export function AlertNotifyRulesPanel({ clusters }: { clusters: Cluster[] }) {
             disabled={!canOperate}
             title={withHint('규칙 추가')}
             aria-label={ariaWithHint('규칙 추가')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden /> 규칙 추가
           </button>
@@ -566,7 +566,7 @@ function GlobalSettingsCard({ query }: { query: ReturnType<typeof useAlertSettin
           disabled={!canOperate || updateSettings.isPending}
           title={withHint('기본값 저장')}
           aria-label={ariaWithHint('기본값 저장')}
-          className="px-4 py-2 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {updateSettings.isPending ? '저장 중…' : '기본값 저장'}
         </button>
@@ -799,7 +799,7 @@ function RuleEditor({
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded-xl text-sm bg-secondary hover:bg-secondary/80 transition-colors"
+              className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-secondary hover:bg-secondary/80 transition-colors"
             >
               취소
             </button>
@@ -807,7 +807,7 @@ function RuleEditor({
               type="button"
               onClick={onSave}
               disabled={busy}
-              className="px-4 py-2 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               {busy ? '저장 중…' : '저장'}
             </button>

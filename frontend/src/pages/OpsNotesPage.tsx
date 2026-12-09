@@ -13,10 +13,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { opsNotesApi } from '@/services/api';
 import type { OpsNote, OpsNoteColor, OpsNoteUpdate } from '@/types';
 import { ConfirmDialog, EmptyState, ErrorState, PageShell, Skeleton, useToast, ViewModeBar } from '@/components/common';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { OpsNoteTable, type OpsNoteSortKey } from '@/components/ops-notes/OpsNoteTable';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 서비스 목록 ───────────────────────────────────────────────────────────────
 type ServiceMeta = {
@@ -417,7 +418,7 @@ export function OpsNotesPage() {
                 disabled={!canOperate}
                 title={withHint('새 Q&A 작성')}
                 aria-label={ariaWithHint('새 Q&A 작성')}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex h-8 items-center gap-1.5 px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus className="w-4 h-4" /> 새 Q&amp;A
               </button>
@@ -438,7 +439,7 @@ export function OpsNotesPage() {
           <button
             onClick={() => setFilterService('')}
             aria-pressed={!filterService}
-            className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+            className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
               !filterService
                 ? 'bg-primary text-primary-foreground border-primary'
                 : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -456,7 +457,7 @@ export function OpsNotesPage() {
                 key={s.value}
                 onClick={() => setFilterService(isActive ? '' : s.value)}
                 aria-pressed={isActive}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+                className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
                   isActive
                     ? `${s.soft} border-transparent ring-1 ${s.ring}`
                     : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -474,7 +475,7 @@ export function OpsNotesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="질문, 답변, 작성자 검색…"
-              className="w-full pl-9 pr-8 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full h-8 pl-9 pr-8 text-sm')}
             />
             {search && (
               <button

@@ -20,6 +20,8 @@ import {
   KeyboardEvent,
 } from 'react';
 import { Calendar, Clock, X } from 'lucide-react';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface DateTimePickerProps {
   value: string;
@@ -227,7 +229,7 @@ export function DateTimePicker({
 
   const display = displayValue(value);
   const selectClass =
-    'h-7 px-1.5 text-sm bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary tabular-nums';
+    cn(fieldClass, 'h-7 px-1.5 text-sm tabular-nums');
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>

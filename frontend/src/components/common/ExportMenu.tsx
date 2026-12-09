@@ -54,7 +54,7 @@ export function ExportMenu({ targetRef, filenameBase, disabled }: ExportMenuProp
         onClick={() => setOpen((v) => !v)}
         disabled={disabled || busy !== null}
         title="현재 화면을 PDF/PPT/PNG 로 추출"
-        className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-border bg-card disabled:opacity-50"
+        className="h-7 text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 rounded-lg border border-border bg-card disabled:opacity-50"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
         내보내기 <ChevronDown className="w-3 h-3" />

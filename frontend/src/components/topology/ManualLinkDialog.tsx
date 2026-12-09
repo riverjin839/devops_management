@@ -3,6 +3,8 @@ import { X, Link2, Loader2 } from 'lucide-react';
 import type { TopoNode } from '@/types';
 import { KIND_ABBR } from './topologyShared';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const LINK_TYPES: { value: string; label: string }[] = [
   { value: 'depends_on', label: '의존 (depends on)' },
@@ -55,7 +57,7 @@ export function ManualLinkDialog({ source, target, pending, onSubmit, onClose }:
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">연계 유형</span>
             <select value={linkType} onChange={(e) => setLinkType(e.target.value)} aria-label="연계 유형"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm">
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
               {LINK_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
@@ -64,25 +66,25 @@ export function ManualLinkDialog({ source, target, pending, onSubmit, onClose }:
             <span className="text-sm font-medium text-muted-foreground mb-1 block">라벨 (선택)</span>
             <input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="연계 라벨"
               placeholder="예) gRPC, REST, JDBC…"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
           </div>
 
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">메모 (선택)</span>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} aria-label="연계 메모"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm resize-none" />
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')} />
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-muted/30">
           <button onClick={onClose} disabled={pending}
-            className="px-3.5 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
+            className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
             취소
           </button>
           <button
             onClick={() => onSubmit({ linkType, label: label.trim() || undefined, note: note.trim() || undefined })}
             disabled={pending}
-            className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50">
+            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex h-8 items-center gap-1.5 disabled:opacity-50">
             {pending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
             연계 추가
           </button>

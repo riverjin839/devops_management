@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Save, Star, Trash2, Check, X, ShieldAlert } from 'lucide-react';
 import { containsSecret, maskCommand } from '@/lib/commandMask';
 import { ConfirmDialog } from './ConfirmDialog';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface SavedCommand {
   id: string;
@@ -121,7 +123,7 @@ export function SavedCommands({
               if (e.key === 'Escape') { setAdding(false); setNameInput(''); }
             }}
             placeholder="저장할 이름 (예: 'pod crashloop 체크')"
-            className="flex-1 px-2 py-1 text-sm bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(fieldClass, 'h-7 flex-1 px-2 text-sm')}
           />
           <button onClick={add} disabled={!nameInput.trim()}
             aria-label="저장"

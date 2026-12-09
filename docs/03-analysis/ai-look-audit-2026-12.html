@@ -61,6 +61,13 @@ svg.i.s{width:14px;height:14px}
 .ol{border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:13px}
 .ol>div{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line)}.ol>div:first-child{border-top:0}
 .tbl td,.tbl th{padding:6px 8px;font-size:12.5px}
+.fl{display:grid;gap:4px;margin-bottom:12px}.fl>span{font-size:12px;font-weight:500}
+.fb{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--ink)}
+.fb.f{box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 40%,transparent)}
+.fa{border:1px solid light-dark(#7e91a9,#5b6b82);background:var(--card);border-radius:0;height:32px;display:flex;align-items:center;padding:0 10px;font-size:13px;color:var(--ink)}
+.fa.f{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+.ph{color:var(--mut)}
+.bb{border-radius:12px;padding:8px 14px}.ba{border-radius:0;height:32px;padding:0 12px}
 @media(max-width:760px){.lead,.pair{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.6em}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
 </style>
@@ -88,7 +95,7 @@ svg.i.s{width:14px;height:14px}
 <p class="small" style="border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--card)"><b>적용 완료 (2026-12-04)</b> — 아래 제안 D-248~D-255 를 모두 반영했다. 재집계: 아이콘 타일 0 · 측면 강조선 0 · <code>text-3xl+</code>/<code>font-bold</code> 0 · <code>Sparkles</code> 0 · focus 없는 hover 버튼 0. 운영레벨 이모지는 사용자 선택 데이터(§12.12-9 예외)라 유지했다. 회귀 방지 <code>.eslintrc.cjs</code> <code>SLOP_RE</code>.</p>
 <h1>남은 AI 티는 7가지 패턴, 약 60곳 — 가장 급한 건 화면이 아니라 감사하는 스킬이 낡은 규칙으로 판정한다는 점</h1>
 <p>2026-10 감사(D-117~D-134) 뒤로 원자 규칙은 대부분 지켜진다. 그라데이션·hover-lift·<code>transition-all</code>·uppercase 아이브로우는 0건이고, 모달 스크림 밖 <code>backdrop-blur</code>도 없다. 남은 티는 규칙이 다루지 않는 <b>모달 머리</b>, <b>측면 강조선</b>, <b>대시보드 큰 숫자</b>, 그리고 템플릿 데이터에 박힌 이모지다. 한편 <code>ux-ui-designer</code> 에이전트는 아직 "카드 <code>rounded-2xl</code>"을 정답으로 들고 있어서, 감사를 돌리면 고친 코드를 위반으로, AI 티를 정상으로 판정한다.</p>
-<nav class="scroll" aria-label="섹션"><a href="#skills">스킬 코드 결함</a><a href="#p1">모달 아이콘 타일</a><a href="#p2">측면 강조선</a><a href="#p3">큰 숫자 카드</a><a href="#p4">이모지 템플릿</a><a href="#p5">AI 반짝이</a><a href="#p6">굵은 제목</a><a href="#p7">hover 전용 버튼</a><a href="#plan">변경 제안</a></nav>
+<nav class="scroll" aria-label="섹션"><a href="#skills">스킬 코드 결함</a><a href="#p1">모달 아이콘 타일</a><a href="#p2">측면 강조선</a><a href="#p3">큰 숫자 카드</a><a href="#p4">이모지 템플릿</a><a href="#p5">AI 반짝이</a><a href="#p6">굵은 제목</a><a href="#p7">hover 전용 버튼</a><a href="#p8">둥근 입력 상자</a><a href="#plan">변경 제안</a></nav>
 
 <div class="lead">
 <div>
@@ -248,6 +255,33 @@ svg.i.s{width:14px;height:14px}
 <p class="why">파일: <code>NavMenuManager:92</code> <code>PlaybookListRow:63</code> <code>CommentThread:64</code> <code>ClusterItemCard:123,145</code> 외 6곳.</p>
 </section>
 
+<section class="pat" id="p8">
+<h2 style="margin-top:0">P8 · 둥글고 회색으로 채운 입력 상자 — 238곳 · 79가지 변형 <span class="chip w">적용 완료 — 각진 모서리(D-258) · 테두리 대비 3:1·공용 입력(D-256)</span></h2>
+<p class="why">"<code>rounded-xl</code>(12px) + 옅은 회색 채움 + 희미한 테두리 + 포커스 때 반투명 후광(<code>ring-2 ring-primary/40</code>)"은 생성형 SaaS 템플릿의 기본 입력 모양이다. PEP 에서는 문제가 셋 겹친다.</p>
+<table class="stack" style="margin:10px 0 4px"><thead><tr><th>문제</th><th>실측</th><th>왜 문제인가</th></tr></thead><tbody>
+<tr><td>라운딩이 카드보다 크다</td><td class="n">xl 180 · lg 55 · md 3</td><td>입력 12px 가 그것을 담은 카드 6px(<code>rounded-md</code>)보다 둥글다 — 안쪽이 바깥보다 둥글면 "말랑한" 템플릿 인상. 규격(§12.4 "입력 <code>rounded-xl</code>")이 원인</td></tr>
+<tr><td>테두리가 안 보인다</td><td class="n"><code>--input</code> 1.24:1</td><td><code>--input</code> = <code>--border</code>(slate-200). 흰 바탕 대비 1.24:1 로 WCAG 1.4.11(입력 경계 3:1) 미달 — 그래서 회색 채움(<code>bg-background</code> 141 · <code>bg-secondary</code> 64 · <code>bg-card</code> 31)으로 메꾸고 있다</td></tr>
+<tr><td>공용 컴포넌트가 없다</td><td class="n">108파일 · 79변형</td><td><code>components/ui</code> 에 input 이 없어 클래스 문자열을 손으로 조합. 포커스 표시만 6종(<code>ring-1</code> 57 · <code>ring-2 /40</code> 25 · <code>/50</code> 19 · <code>ring-ring</code> 13 …), 109곳은 포커스 스타일 없음</td></tr>
+</tbody></table>
+<div class="pair">
+<div class="side b"><div class="lbl">변경 전 (두 번째 칸 포커스)</div><div class="stage">
+<div class="pc bd">
+<label class="fl"><span>클러스터 이름</span><span class="fb">prod-east-01</span></label>
+<label class="fl"><span>API 서버 주소</span><span class="fb f"><span class="ph">https://10.20.0.10:6443</span></span></label>
+<div class="row" style="justify-content:flex-end"><span class="btn bb">취소</span><span class="btn p bb">저장</span></div>
+</div></div></div>
+<div class="side a"><div class="lbl">변경 후 (두 번째 칸 포커스)</div><div class="stage">
+<div class="pc bd">
+<label class="fl"><span>클러스터 이름</span><span class="fa">prod-east-01</span></label>
+<label class="fl"><span>API 서버 주소</span><span class="fa f"><span class="ph">https://10.20.0.10:6443</span></span></label>
+<div class="row" style="justify-content:flex-end"><span class="btn ba">취소</span><span class="btn p ba">저장</span></div>
+</div></div></div>
+</div>
+<p class="why"><b>제안.</b> ① 공용 <code>components/ui/input.tsx</code>(<code>Input</code>·<code>Textarea</code>·<code>Select</code> + 문자열 상수 <code>fieldClass</code>) — <code>h-8 rounded-md border border-input bg-card px-2.5 text-sm</code>, 포커스는 <code>focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary</code> 하나. ② 라이트 <code>--input</code> 을 <code>214 20% 58%</code>(흰 바탕 3.22:1)로 — 다른 15개 테마도 3:1 이상으로 조정. 채움 없이 흰 바탕 + 선명한 테두리. ③ 버튼도 <code>rounded-md</code>·<code>h-8</code> 로 맞춘다(<code>ui/button.tsx</code> 기본값 한 줄이 1,349곳 <code>rounded-xl</code> 중 버튼 대부분을 바꾼다) — 입력만 바꾸면 12px 버튼과 6px 입력이 나란히 놓여 더 어색하다. ④ §12.4 "버튼/입력 <code>rounded-xl</code>" 규격을 "모든 면 <code>rounded-md</code>"로 고치고, lint 로 <code>ring-2 ring-primary/NN</code> 후광과 입력 문자열 직접 조합을 막는다.</p>
+<p class="why"><b>결정 (2026-12-04).</b> 라운딩은 줄이는 대신 <b>각진(square) 패턴을 기본값</b>으로 바꿨다(D-258). 모든 <code>rounded-*</code> 가 <code>--corner</code> 배율(기본 0)을 곱하고, 설정 ▸ 화면 UI 설정 「모서리」에서 둥근 모서리를 고를 수 있다. 글자 칩 <code>rounded-full</code> 222곳은 <code>rounded</code> 로 바꿨다. 위 변경 후 목업은 각진 기본값 기준이다. 남은 것은 ② 테두리 대비와 ① 공용 입력(D-256).</p>
+<p class="why"><b>영향.</b> 전 화면의 폼·툴바가 바뀌는 시각 변화라 테마 16종 대비 확인(axe <code>a11y.yml</code>)과 화면 순회가 필요하다. 1단계 공용 컴포넌트 + 토큰 → 2단계 108파일 치환(기계적) → 3단계 버튼 라운딩 순서를 권한다.</p>
+</section>
+
 <h2 id="plan">변경 제안 — 백로그 등재안</h2>
 <p>스킬을 먼저 고쳐야 이후 감사가 맞게 돈다. 화면 수정은 공용 컴포넌트 1곳씩 바꾸면 대부분 따라온다.</p>
 <table class="stack"><thead><tr><th>순서</th><th>ID(안)</th><th>내용</th><th>범위</th><th>심각도</th></tr></thead><tbody>
@@ -259,6 +293,8 @@ svg.i.s{width:14px;height:14px}
 <tr><td class="n">6</td><td>D-253</td><td><code>Sparkles</code>·<code>Bot</code> 장식 제거, "AI ~" 라벨을 동작 명사로 (P5)</td><td>5곳</td><td><span class="sev l">낮음</span></td></tr>
 <tr><td class="n">7</td><td>D-254</td><td>제목 굵기 <code>font-semibold</code> 일원화, 모달 h2 <code>text-base</code> (P6)</td><td>41파일</td><td><span class="sev l">낮음</span></td></tr>
 <tr><td class="n">8</td><td>D-255</td><td>hover 전용 버튼에 <code>focus-within</code> 노출 + 상시 35% (P7)</td><td>11곳</td><td><span class="sev h">높음</span>(접근성)</td></tr>
+<tr><td class="n">9</td><td>D-256</td><td><b>적용 완료</b> — 공용 <code>ui/input</code>(<code>fieldClass</code>), <code>--input</code> 전 테마 3:1 이상(라이트 1.24 → 3.22:1), 카드 바탕·포커스 1종, 입력 상수 73개·JSX 입력 450여 곳 치환 (P8)</td><td>200파일</td><td><span class="sev h">높음</span>(접근성)</td></tr>
+<tr><td class="n">10</td><td>D-257</td><td><b>적용 완료</b> — 라운딩은 각진 기본값(D-258)으로 해소, 한 줄 컨트롤 높이 32px(<code>h-8</code>) 하나로: 공용 버튼·입력 + 입력 440여 곳·버튼 상수 31개 (P8)</td><td><code>ui/button</code> + 잔여</td><td><span class="sev m">중간</span></td></tr>
 </tbody></table>
 
 <h3 style="margin-top:26px">§12.12 추가 규칙(안)과 lint 정규식</h3>
@@ -273,8 +309,8 @@ svg.i.s{width:14px;height:14px}
 
 <script>
 {
-const rows=[["S · 스킬 코드 결함",5,1],["P1 모달 아이콘 타일",13],["P2 측면 강조선",8],["P3 큰 숫자 카드",6],["P4 이모지 템플릿",12],["P5 AI 반짝이",5],["P6 굵은 제목",66],["P7 hover 전용 버튼",11]];
-const max=66;
+const rows=[["S · 스킬 코드 결함",5,1],["P1 모달 아이콘 타일",13],["P2 측면 강조선",8],["P3 큰 숫자 카드",6],["P4 이모지 템플릿",12],["P5 AI 반짝이",5],["P6 굵은 제목",66],["P7 hover 전용 버튼",11],["P8 둥근 입력 상자",238]];
+const max=238;
 document.getElementById('bars').innerHTML=rows.map(([l,n,s])=>`<div class="bar"><span>${l}</span><span class="t"><i class="${s?'s':''}" style="width:${Math.max(3,n/max*100)}%"></i></span><b>${n}</b></div>`).join('');
 }
 </script>

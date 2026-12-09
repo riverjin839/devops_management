@@ -4,9 +4,10 @@ import { Addon } from '@/types';
 import { useCreateAddon, useUpdateAddon } from '@/hooks/useCluster';
 import { useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { InfoHint } from '@/components/common/InfoHint';
 import { ADDON_TYPE_ICON } from './addonIcons';
+import { fieldClass } from '@/components/ui/input';
 
 /** 템플릿 아이콘 — 기본 타입은 lucide, 커스텀 타입만 저장된 아이콘 문자 (§12.12-9). */
 function AddonTemplateIcon({ type, icon }: { type: string; icon: string }) {
@@ -241,7 +242,7 @@ export function AddAddonModal({ isOpen, onClose, clusterId, editingAddon }: AddA
                       value={configValues[field.key] ?? ''}
                       onChange={(e) => setConfigValues({ ...configValues, [field.key]: e.target.value })}
                       placeholder={field.placeholder}
-                      className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                     />
                   </div>
                 ))

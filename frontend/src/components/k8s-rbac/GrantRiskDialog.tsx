@@ -9,6 +9,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common';
 import { useClusters } from '@/hooks/useCluster';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export interface GrantRiskDetail {
   label: string;
@@ -35,7 +37,7 @@ interface Props {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono');
 
 export function GrantRiskDialog({
   open, clusterId, title, description, reasons, details, confirmName, confirmNameLabel, confirmLabel, onConfirm, onCancel, children,

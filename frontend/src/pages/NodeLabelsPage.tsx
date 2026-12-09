@@ -13,7 +13,8 @@ import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { buildCsv, downloadCsv } from '@/lib/csv';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 export function NodeLabelsPage() {
   const {
@@ -191,7 +192,7 @@ export function NodeLabelsPage() {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="클러스터 / 노드명 / 라벨 키·값 검색…"
               aria-label="클러스터·노드명·라벨 키·값 검색"
-              className="w-full pl-9 pr-3 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
             />
           </div>
 
@@ -240,7 +241,7 @@ export function NodeLabelsPage() {
               onClick={handleExportCsv}
               disabled={isLoading || nodes.length === 0}
               title="현재 화면 결과를 CSV(엑셀)로 추출"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+              className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               CSV 내보내기
@@ -249,7 +250,7 @@ export function NodeLabelsPage() {
               onClick={() => refetch()}
               disabled={isFetching}
               title="지금 새로고침"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+              className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
               새로고침
@@ -258,7 +259,7 @@ export function NodeLabelsPage() {
               onClick={() => setAutoRefresh((v) => !v)}
               title={autoRefresh ? '자동 새로고침 끄기' : '자동 새로고침 켜기 (60초)'}
               aria-pressed={autoRefresh}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm rounded-lg border transition-colors ${
+              className={`h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border transition-colors ${
                 autoRefresh
                   ? 'border-primary/30 bg-primary/10 text-primary'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'

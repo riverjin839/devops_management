@@ -17,9 +17,10 @@ import { MacCard } from '@/components/ui/MacCard';
 import {
   etcdctlApi, type EtcdPreset, type EtcdMasterCandidate, type EtcdCtlRunResponse,
 } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { maskCommand } from '@/lib/commandMask';
 import { judgeCommand } from '@/lib/dangerCommand';
+import { fieldClass } from '@/components/ui/input';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CheckCircle },
@@ -64,7 +65,7 @@ function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: 
       title={tab === 'run' ? '실행 결과' : '서비스 로그'}
       titleExtra={
         <span className="flex items-center gap-3 flex-wrap min-w-0">
-          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+          <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
             <Icon className="w-3 h-3" />
             {meta.label}
           </span>
@@ -93,7 +94,7 @@ function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: 
   );
 }
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 
 export function EtcdCtlPage() {
@@ -284,7 +285,7 @@ export function EtcdCtlPage() {
           icon={Database}
           title="etcdctl 콘솔"
           titleExtra={effectiveHost ? (
-            <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border font-mono">
+            <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border font-mono">
               → {effectiveHost}
             </span>
           ) : undefined}
@@ -427,7 +428,7 @@ export function EtcdCtlPage() {
                           id={f('pkey')}
                           value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                           placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" rows={4}
-                          className={`${INPUT} text-xs font-mono resize-none`}
+                          className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                         />
                         <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
                       </div>
@@ -448,7 +449,7 @@ export function EtcdCtlPage() {
                             key={p.key}
                             type="button"
                             onClick={() => setArgs(p.args)}
-                            className="px-2.5 py-1 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80 text-foreground inline-flex items-center gap-1.5"
+                            className="h-7 px-2.5 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80 text-foreground inline-flex items-center gap-1.5"
                             title={`${risky ? '변경 명령 — ' : ''}${maskCommand(p.args)}`}
                           >
                             {risky && <span className="w-1.5 h-1.5 rounded-full bg-status-critical" aria-hidden />}
@@ -474,14 +475,14 @@ export function EtcdCtlPage() {
                       onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); requestRun(); } }}
                       rows={3}
                       aria-describedby={f('verdict')}
-                      className={`${INPUT} text-xs font-mono resize-none`}
+                      className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                     />
                     <p
                       id={f('verdict')}
                       aria-live="polite"
                       className={`mt-1.5 text-xs flex items-start gap-1.5 ${runVerdict.readOnly ? 'text-muted-foreground' : 'text-status-critical'}`}
                     >
-                      <span className="shrink-0 rounded-full border border-current px-2 font-semibold">
+                      <span className="shrink-0 rounded border border-current px-2 font-semibold">
                         {runVerdict.readOnly ? '조회 명령' : '변경 명령'}
                       </span>
                       <span>{runVerdict.readOnly ? '확인 없이 바로 실행됩니다.' : '실행 전에 확인합니다.'}</span>

@@ -278,7 +278,7 @@ export function MetricCard({ card, result, onDelete, onEdit }: MetricCardProps) 
               <Pencil className="w-3.5 h-3.5 text-primary" />
             </button>
           )}
-          <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-secondary text-muted-foreground">
+          <span className="px-2 py-0.5 text-xs font-medium rounded bg-secondary text-muted-foreground">
             {card.category}
           </span>
         </div>

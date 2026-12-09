@@ -7,6 +7,8 @@ import { useToast, EmptyState, ErrorState, LoadingState, PageHeader, PageShell }
 import { MacCard } from '@/components/ui/MacCard';
 import { useAuthStore } from '@/stores/authStore';
 import type { WorkItem, Assignee } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // ── 상태 스타일 ──────────────────────────────────────────────────────────────
 
@@ -165,10 +167,10 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
       bodyPadding="p-0"
       actions={
         <>
-          <span className="text-sm px-2 py-0.5 rounded-full bg-chart-1/10 text-chart-1-text border border-chart-1/30">
+          <span className="text-sm px-2 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/30">
             작업 {bucket.tasks.length} (진행 {bucket.openTasks} / 완료 {bucket.doneTasks})
           </span>
-          <span className="text-sm px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30">
+          <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
             이슈 {bucket.issues.length} (미조치 {bucket.unresolvedIssues} / 완료 {bucket.resolvedIssues})
           </span>
           <button
@@ -204,7 +206,7 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
                         className={`${ROW_BUTTON_CLS} py-1`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${PRIORITY_DOT[t.priority] ?? 'bg-chart-8'}`} aria-hidden="true" />
-                        <span className={`text-xs px-1.5 py-0.5 rounded-full border flex-shrink-0 ${ks.cls}`}>{ks.label}</span>
+                        <span className={`text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${ks.cls}`}>{ks.label}</span>
                         <span className="text-sm text-foreground truncate flex-1" title={stripHtml(t.content)}>
                           {stripHtml(t.content) || t.category}
                         </span>
@@ -237,7 +239,7 @@ function MemberSection({ bucket, onTaskClick, onIssueClick }: {
                       onClick={() => onIssueClick(i)}
                       className={`${ROW_BUTTON_CLS} py-1.5`}
                     >
-                      <span className={`text-xs px-1.5 py-0.5 rounded-full border flex-shrink-0 ${
+                      <span className={`text-xs px-1.5 py-0.5 rounded border flex-shrink-0 ${
                         i.closedAt
                           ? 'bg-secondary text-muted-foreground border-border'
                           : 'bg-status-warning/10 text-status-warning border-status-warning/30'
@@ -433,11 +435,11 @@ export function MemberBoardPage() {
           icon={Users}
           title="멤버별 업무"
           titleExtra={<>
-            <span className="text-sm px-2 py-0.5 rounded-full bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
+            <span className="text-sm px-2 py-0.5 rounded bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
               멤버 {filtered.length} / 전체 {buckets.length}
             </span>
             {totalOpen > 0 && (
-              <span className="text-sm px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30">
+              <span className="text-sm px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30">
                 진행중 합계 {totalOpen}
               </span>
             )}
@@ -474,7 +476,7 @@ export function MemberBoardPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="이름 / 사번 / 이메일 / 역할 검색"
-              className="w-full pl-8 pr-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
           </div>
           <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
@@ -514,7 +516,7 @@ export function MemberBoardPage() {
           <button
             onClick={handleCopy}
             title="현재 목록을 텍스트로 클립보드에 복사"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
+            className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
           >
             <Copy className="w-3.5 h-3.5" /> 텍스트 복사
           </button>

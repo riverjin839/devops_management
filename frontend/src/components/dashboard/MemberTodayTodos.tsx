@@ -16,6 +16,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { stripHtml, toLocalDateKey, cn } from '@/lib/utils';
 import { STATUS_COLOR } from '@/lib/statusColors';
 import { StatusGlyph } from './StatusGlyph';
+import { fieldClass } from '@/components/ui/input';
 
 const TEAM_ASSIGNEE = '공통';
 
@@ -220,7 +221,7 @@ export function MemberTodayTodos({ selectedClusterId }: MemberTodayTodosProps) {
           <select
             value={itemLimit}
             onChange={(e) => changeItemLimit(Number(e.target.value))}
-            className="px-1 py-0.5 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(fieldClass, 'px-1 py-0.5 text-xs')}
           >
             {ITEM_LIMIT_OPTIONS.map((n) => (
               <option key={n} value={n}>{n}개</option>

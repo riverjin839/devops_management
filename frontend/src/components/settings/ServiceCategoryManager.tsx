@@ -10,6 +10,8 @@ import {
   useDeleteServiceCategory,
 } from '@/hooks/useServiceCategories';
 import type { ServiceCategory, ServiceCategoryInput, ServiceCategoryUpdate, ServiceDomain } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 function CategoryIcon({ icon, className = 'w-4 h-4' }: { icon?: string | null; className?: string }) {
   const resolved = resolveClusterIcon(icon);
@@ -58,7 +60,7 @@ export function ServiceCategoryManager({ domain }: { domain: ServiceDomain }) {
           type="button"
           onClick={() => setAdding(true)}
           aria-label="카테고리 추가"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-semibold hover:opacity-90"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-semibold hover:opacity-90"
         >
           <Plus className="w-3.5 h-3.5" />
           카테고리 추가
@@ -116,15 +118,15 @@ export function ServiceCategoryManager({ domain }: { domain: ServiceDomain }) {
                   <td className="px-3 py-2 font-medium">{r.label}</td>
                   <td className="px-3 py-2 text-center">
                     {r.isBuiltin ? (
-                      <span className="inline-flex items-center gap-1 text-xs rounded-full px-2 py-0.5 bg-primary/10 text-primary border border-primary/30">
+                      <span className="inline-flex items-center gap-1 text-xs rounded px-2 py-0.5 bg-primary/10 text-primary border border-primary/30">
                         <Lock className="w-2.5 h-2.5" />builtin
                       </span>
                     ) : (
-                      <span className="text-xs rounded-full px-2 py-0.5 bg-secondary text-muted-foreground border border-border">custom</span>
+                      <span className="text-xs rounded px-2 py-0.5 bg-secondary text-muted-foreground border border-border">custom</span>
                     )}
                   </td>
                   <td className="px-3 py-2 text-center">
-                    <span className={`text-xs rounded-full px-2 py-0.5 ${r.enabled ? 'bg-secondary text-foreground' : 'bg-secondary text-muted-foreground'}`}>
+                    <span className={`text-xs rounded px-2 py-0.5 ${r.enabled ? 'bg-secondary text-foreground' : 'bg-secondary text-muted-foreground'}`}>
                       {r.enabled ? '활성' : '비활성'}
                     </span>
                   </td>
@@ -246,7 +248,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
             <input
               type="text" value={key} onChange={(e) => setKey(e.target.value)}
               placeholder="runtime" aria-label="category key" disabled={isEdit}
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono disabled:opacity-50')}
             />
           </div>
 
@@ -255,7 +257,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
             <input
               type="text" value={label} onChange={(e) => setLabel(e.target.value)}
               placeholder="Runtime" aria-label="label"
-              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
 
@@ -265,7 +267,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
               <input
                 type="text" value={icon} onChange={(e) => setIcon(e.target.value)}
                 placeholder="Cpu, Database, Workflow..." aria-label="icon"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
               />
             </label>
             <label className="block">
@@ -273,7 +275,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
               <input
                 type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
                 aria-label="sort order"
-                className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm"
+                className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
               />
             </label>
           </div>
@@ -287,10 +289,10 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
-          <button type="button" onClick={onClose} className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">취소</button>
+          <button type="button" onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">취소</button>
           <button
             type="button" onClick={handleSubmit} disabled={pending} autoFocus
-            className="px-4 py-1.5 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="px-4 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 inline-flex h-8 items-center gap-1.5"
           >
             {pending && <Loader2 className="w-3 h-3 animate-spin" />}
             {mode === 'create' ? '추가' : '저장'}

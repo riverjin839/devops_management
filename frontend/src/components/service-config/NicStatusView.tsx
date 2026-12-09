@@ -10,13 +10,14 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/components/common';
 import { useNicInterfaceDetail, useNicWatch } from '@/hooks/useNicWatch';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { formatRelativeTime } from '@/lib/utils';
+import { formatRelativeTime, cn } from '@/lib/utils';
 import type { NicFinding, NicInterfaceDetail, NicInterfaceRow, NicLevel } from '@/types';
 import { NicSettingsDialog } from './NicSettingsDialog';
+import { fieldClass } from '@/components/ui/input';
 
 const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
-const INPUT = 'px-2 py-1 text-sm rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'h-7 px-2 text-sm');
 const PAGE = 100;
 
 const KIND_LABEL: Record<string, string> = { physical: '물리', bond: '본딩', vlan: 'VLAN', tunnel: '터널', bridge: '브리지', virtual: '가상' };

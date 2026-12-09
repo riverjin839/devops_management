@@ -4,8 +4,9 @@ import { ConfirmDialog, useModalA11y, useToast } from '@/components/common';
 import { useSshFavoriteMutations } from '@/hooks/useSshFavorites';
 import { judgeCommand } from '@/lib/dangerCommand';
 import { favoriteIsDanger } from './favoriteDanger';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { SshFavorite, SshFavoriteRunMode } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
@@ -22,7 +23,7 @@ interface Draft {
 
 const EMPTY: Draft = { name: '', description: '', command: '', runMode: 'insert' };
 const NEW = '__new__';
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 function toDraft(f: SshFavorite): Draft {
   return { name: f.name, description: f.description ?? '', command: f.command, runMode: f.runMode };
@@ -141,7 +142,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
               </button>
               <button type="button" onClick={() => setConfirmReset(true)} disabled={busy}
                 title="기본 명령을 원래 내용·순서로 되돌립니다(지운 것도 되살림). 내가 만든 명령은 그대로 둡니다."
-                className="px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 flex items-center gap-1">
+                className="h-8 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 flex items-center gap-1">
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> 기본값 복원
               </button>
             </div>
@@ -157,7 +158,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
                     <button type="button" onClick={() => select(f.id)} aria-current={active ? 'true' : undefined}
                       className={`flex-1 min-w-0 text-left px-2 py-1.5 text-sm flex items-center gap-1.5 ${active ? 'font-medium' : ''}`}>
                       <span className="truncate">{f.name}</span>
-                      {danger && <span className="text-xs px-1.5 rounded-full bg-status-critical/10 text-status-critical border border-status-critical/30 shrink-0">변경 명령</span>}
+                      {danger && <span className="text-xs px-1.5 rounded bg-status-critical/10 text-status-critical border border-status-critical/30 shrink-0">변경 명령</span>}
                       <span className="ml-auto text-xs text-muted-foreground shrink-0 font-normal">
                         {f.presetKey ? (f.modified ? '기본 · 수정됨' : '기본') : '내 명령'}
                       </span>
@@ -195,10 +196,10 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
               <textarea id={`${fid}-cmd`} rows={6} value={draft.command} maxLength={8000}
                 onChange={(e) => setDraft({ ...draft, command: e.target.value })}
                 placeholder="예: journalctl -u kubelet -n 200 --no-pager"
-                className={`${INPUT} font-mono text-xs resize-y`} />
+                className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-y')} />
               {verdict && (
                 <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                  <span className={`px-2 py-0.5 rounded-full border ${verdict.readOnly
+                  <span className={`px-2 py-0.5 rounded border ${verdict.readOnly
                     ? 'bg-secondary text-muted-foreground border-border'
                     : 'bg-status-critical/10 text-status-critical border-status-critical/30'}`}>
                     {verdict.readOnly ? '조회 명령' : '변경 명령'}
@@ -224,17 +225,17 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
             <div className="mt-auto pt-2 flex items-center gap-2">
               {!isNew && current && (
                 <button type="button" onClick={() => setConfirmDelete(true)} disabled={busy}
-                  className="px-3 py-1.5 text-sm rounded-xl border border-status-critical/40 text-status-critical hover:bg-status-critical/10 disabled:opacity-50">
+                  className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-status-critical/40 text-status-critical hover:bg-status-critical/10 disabled:opacity-50">
                   삭제
                 </button>
               )}
               <span className="ml-auto text-xs text-muted-foreground">{dirty ? '저장하지 않은 변경이 있습니다' : ''}</span>
               <button type="button" onClick={() => setDraft(base)} disabled={!dirty || busy}
-                className="px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50">
+                className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50">
                 변경 취소
               </button>
               <button type="button" onClick={save} disabled={!canSave || busy}
-                className="px-4 py-1.5 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                className="inline-flex items-center h-8 px-4 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
                 {isNew ? '추가' : '저장'}
               </button>
             </div>

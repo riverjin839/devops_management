@@ -11,7 +11,8 @@ import { useManagerSettings, useSaveManagerSettings } from '@/hooks/useManager';
 import type { ManagerChartDef, ManagerChartScope, ManagerChartSettings } from '@/types';
 import { BTN, BTN_PRIMARY } from './shared';
 
-const INPUT = 'h-8 w-full rounded-xl border border-border bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+import { fieldClass } from '@/components/ui/input';
+const INPUT = cn(fieldClass, 'h-8 w-full px-2.5 text-sm');
 
 type Field = 'charts' | 'appCharts' | 'osCharts';
 const SCOPES: { scope: ManagerChartScope; field: Field; defaults: keyof ManagerChartSettings; label: string; help: string }[] = [
@@ -75,7 +76,7 @@ export function ManagerChartSettingsDialog({ open, onClose, scope: initial = 'cl
                 onClick={() => setRows((x) => x && x.filter((_, j) => j !== i))} title="차트 삭제" aria-label={`차트 ${i + 1} 삭제`}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
-              <textarea className="col-span-4 min-h-[56px] rounded-xl border border-border bg-card px-2.5 py-1.5 font-mono text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              <textarea className={cn(fieldClass, 'col-span-4 min-h-[56px] px-2.5 py-1.5 font-mono text-xs')}
                 value={r.promql} onChange={(e) => patch(i, { promql: e.target.value })} aria-label={`차트 ${i + 1} PromQL`} spellCheck={false} />
             </div>
           ))}

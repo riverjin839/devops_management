@@ -8,6 +8,8 @@ import type { EffNsSummaryItem } from '@/types';
 import { RANGE_OPTIONS } from './effUtils';
 import type { EffRange } from './effUtils';
 import { SegTabs } from './primitives';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const fmtT = (t: number, range: EffRange) => {
   const d = new Date(t * 1000);
@@ -60,7 +62,7 @@ export function NsTrendChart({ clusterId, range, metric, namespace, onNamespace 
         <label className="text-xs text-muted-foreground flex items-center gap-1">
           NS
           <select value={namespace} onChange={(e) => onNamespace(e.target.value)} aria-label="네임스페이스 선택"
-            className="text-sm px-2 py-1 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary max-w-[240px]">
+            className={cn(fieldClass, 'h-7 text-sm px-2 max-w-[240px]')}>
             {!namespaces.includes(namespace) && namespace && <option value={namespace}>{namespace}</option>}
             {namespaces.map((n) => <option key={n} value={n}>{n}</option>)}
           </select>

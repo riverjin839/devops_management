@@ -17,7 +17,7 @@ import {
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
 import { downloadBlob } from '@/lib/download';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import {
   ClusterSidebar, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs,
   SelectClusterEmptyState, StepRail, SwitchToggle, useToast,
@@ -31,6 +31,7 @@ import {
 } from '@/components/node-inspector';
 import type { SshAccess } from '@/components/node-inspector';
 import type { InspectMode, InspectStep, NodeInspectRun } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const TABS = ['results', 'nodes', 'versions', 'history'] as const;
 type Tab = typeof TABS[number];
@@ -45,7 +46,7 @@ const MODES: ReadonlyArray<readonly [InspectMode, string, string]> = [
   ['preupgrade', '업그레이드 전', '업그레이드 전에 버전 차이(skew)·일관성 확인 — 실패가 없고 경고를 확인해야 준비됨'],
 ];
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 function railSteps(steps: InspectStep[] | undefined | null): StepRailItem[] {
   return STEP_DEFS.map(([id, label]) => {
@@ -246,18 +247,18 @@ export function NodeInspectorPage() {
                 {!managing && !prejoin && (
                   <button type="button" onClick={() => setParams({ mode: 'prejoin', run: null })}
                     title="클러스터에 넣기 전 새 호스트를 검사(노드 지정 → 접속 정보 → 검사 → 노드 그룹)"
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary">
+                    className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border px-3 text-sm text-foreground hover:bg-secondary">
                     <ServerCog className="h-4 w-4" aria-hidden /> 노드 추가 전
                   </button>
                 )}
                 {(managing || prejoin) ? (
                   <button type="button" onClick={() => setParams({ panel: null, mode: null })}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary">
+                    className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border px-3 text-sm text-foreground hover:bg-secondary">
                     <ArrowLeft className="h-4 w-4" aria-hidden /> 실행 화면
                   </button>
                 ) : (
                   <button type="button" onClick={() => setParams({ panel: 'checks' })}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-sm text-foreground hover:bg-secondary">
+                    className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border px-3 text-sm text-foreground hover:bg-secondary">
                     <ListChecks className="h-4 w-4" aria-hidden /> 검사 관리
                   </button>
                 )}
@@ -303,7 +304,7 @@ export function NodeInspectorPage() {
                           const on = groups.includes(g);
                           return (
                             <button key={g} type="button" aria-pressed={on} onClick={() => toggleGroup(g)}
-                              className={`rounded-xl border px-2.5 py-1 text-xs ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
+                              className={`inline-flex items-center h-7 rounded-xl border px-2.5 text-xs ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
                               {GROUP_LABEL[g] ?? g}
                             </button>
                           );
@@ -383,7 +384,7 @@ export function NodeInspectorPage() {
                         {canAck && (
                           <button type="button" onClick={() => { void doAck(); }} disabled={!canOperate || ack.isPending}
                             title={withHint(`경고·수집 실패 ${attention}건을 확인했다고 기록한다(확인자·시각)`)} aria-label={ariaWithHint('경고 확인')}
-                            className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-50">
+                            className="h-7 inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary disabled:opacity-50">
                             <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> 경고 {attention}건 확인
                           </button>
                         )}

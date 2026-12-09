@@ -65,7 +65,7 @@ export function TrendChart({ trend, days = 7, isError, error }: Props) {
           {Object.entries(trend.totals || {}).map(([k, v]) => (
             <span
               key={k}
-              className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5"
+              className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5"
             >
               <span
                 className={

@@ -37,7 +37,7 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
         )}
         {report.degraded && <span className="rounded-md bg-secondary px-1.5 text-xs text-muted-foreground" title="LLM 을 쓸 수 없어 집계만 실었다">집계만</span>}
         <button type="button" onClick={() => { void exportMd(); }}
-          className="ml-auto inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          className="h-7 ml-auto inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Download className="h-3.5 w-3.5" aria-hidden /> MD 내보내기
         </button>
       </div>

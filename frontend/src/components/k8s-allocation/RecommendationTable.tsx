@@ -30,7 +30,7 @@ function Row({ r, selected, onToggle, onDismiss, canOperate, hint }: {
         <div className="truncate font-mono text-xs">{r.container}</div>
         <div className="flex items-center gap-1 flex-wrap">
           {blocked && (
-            <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border bg-secondary text-muted-foreground border-border"
+            <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border bg-secondary text-muted-foreground border-border"
               title={r.hint ?? ''}>
               <Info className="w-3 h-3" aria-hidden="true" /> 오퍼레이터 관리 — CR로 조정
             </span>
@@ -116,12 +116,12 @@ export function RecommendationTable({
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={onDismissSelected} disabled={selected.size === 0 || !canOperate}
             title={withHint('선택한 추천을 모두 무시')} aria-label={ariaWithHint(`선택 무시 ${selected.size}건`)}
-            className="text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
+            className="h-7 text-sm inline-flex items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
             <X className="w-3.5 h-3.5" aria-hidden="true" /> 선택 무시
           </button>
           <button type="button" onClick={onApply} disabled={selected.size === 0 || !canOperate}
             title={withHint('선택한 추천을 적용(드라이런 기본)')} aria-label={ariaWithHint(`선택 적용 ${selected.size}건`)}
-            className="text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-primary text-primary-foreground disabled:opacity-50">
+            className="text-sm inline-flex h-7 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50">
             <Check className="w-3.5 h-3.5" aria-hidden="true" /> 선택 적용 ({selected.size})
           </button>
         </div>

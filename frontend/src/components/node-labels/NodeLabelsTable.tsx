@@ -75,7 +75,7 @@ function NodeView({
                 )}
                 <td className="px-4 py-3 font-mono text-sm font-medium">{node.name}</td>
                 <td className="px-4 py-3">
-                  <span className={`px-2 py-0.5 text-sm rounded-full font-medium ${
+                  <span className={`px-2 py-0.5 text-sm rounded font-medium ${
                     node.role === 'control-plane'
                       ? 'bg-chart-4/15 text-chart-4-text border border-chart-4/30'
                       : 'bg-secondary text-muted-foreground border border-border'
@@ -84,7 +84,7 @@ function NodeView({
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`px-2 py-0.5 text-sm rounded-full font-medium ${
+                  <span className={`px-2 py-0.5 text-sm rounded font-medium ${
                     node.status === 'ready'
                       ? 'bg-secondary text-muted-foreground border border-border'
                       : 'bg-status-critical/10 text-status-critical border border-status-critical/20'
@@ -123,7 +123,7 @@ function NodeView({
                     disabled={!access.ok}
                     title={access.ok ? `${node.name} 라벨 편집` : access.hint}
                     aria-label={access.ok ? `${node.name} 라벨 편집` : `${node.name} 라벨 편집 — ${access.hint ?? ''}`}
-                    className="px-2 py-1 rounded-xl bg-primary/10 text-primary border border-primary/20 inline-flex items-center gap-1 text-sm hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:hover:bg-primary/10"
+                    className="px-2 rounded-xl bg-primary/10 text-primary border border-primary/20 inline-flex h-7 items-center gap-1 text-sm hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:hover:bg-primary/10"
                   >
                     <Pencil className="w-3 h-3" /> 편집
                   </button>
@@ -194,7 +194,7 @@ function LabelView({
                   </span>
                 </td>
                 <td className="px-4 py-3 text-center">
-                  <span className="px-2 py-0.5 text-sm rounded-full bg-secondary text-muted-foreground font-medium">
+                  <span className="px-2 py-0.5 text-sm rounded bg-secondary text-muted-foreground font-medium">
                     {entry.nodes.length}
                   </span>
                 </td>

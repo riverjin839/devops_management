@@ -18,6 +18,8 @@ import {
 } from '@/hooks/useIslands';
 import { useIslandStore } from '@/stores/islandStore';
 import type { Island } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface IslandManagerPaneProps {
   open: boolean;
@@ -277,13 +279,13 @@ export function IslandManagerPane({ open, onClose, currentId }: IslandManagerPan
             onKeyDown={(e) => { if (e.key === 'Enter') handleCreate(); }}
             placeholder="새 아일랜드 이름"
             aria-label="새 아일랜드 이름"
-            className="flex-1 min-w-0 px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className={cn(fieldClass, 'h-8 flex-1 min-w-0 px-3 text-sm')}
           />
           <button
             type="button"
             onClick={handleCreate}
             disabled={!newName.trim() || createIsland.isPending}
-            className="flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-xl bg-primary text-primary-foreground disabled:opacity-50 transition-opacity"
+            className="flex h-8 items-center gap-1 px-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground disabled:opacity-50 transition-opacity"
           >
             <Plus className="w-4 h-4" />
             만들기

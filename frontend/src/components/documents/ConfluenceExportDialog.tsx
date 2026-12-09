@@ -5,10 +5,11 @@ import { useConfluenceDocExport, useConfluenceDocsSettings } from '@/hooks/useCo
 import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import type { ConfluenceDocExportResult, WorkGuide } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 interface Props {
   open: boolean;
@@ -140,7 +141,7 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
               <div className="flex justify-end">
                 <button
                   type="button" onClick={onClose}
-                  className="px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+                  className="inline-flex items-center h-8 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
                 >
                   닫기
                 </button>
@@ -184,13 +185,13 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
                   type="button" onClick={onClose} disabled={busy}
-                  className="px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
+                  className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
                 >
                   취소
                 </button>
                 <button
                   type="button" onClick={publish} disabled={busy || (!linked && !spaceKey.trim())}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                  className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
                   게시

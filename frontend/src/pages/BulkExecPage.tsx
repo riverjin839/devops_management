@@ -17,9 +17,10 @@ import { ExecutionStepsTimeline } from '@/components/daily-check';
 import { SavedScriptPanel } from '@/components/bulk-exec';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { bulkExecApi, type NodeSummary, type BulkExecResponse, type BulkExecResultItem, type FetchFileResponse } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { judgeCommand, type CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 상태 색상 ───────────────────────────────────────────────────────────────
 
@@ -291,7 +292,7 @@ function ResultRow({ result, globalFilter }: { result: BulkExecResultItem; globa
           </div>
         </td>
         <td className="px-3 py-2">
-          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
             <Icon className="w-3 h-3" />
             {meta.label}
           </span>
@@ -393,12 +394,12 @@ function SummaryResultsTable({
                   )}
                 </td>
                 <td className="px-3 py-2 align-top whitespace-nowrap">
-                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border font-medium ${meta.cls}`}>
+                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
                     <Icon className="w-3 h-3" />
                     {meta.label}
                   </span>
                   {matchBadge !== null && (
-                    <span className={`ml-1 text-xs px-1.5 py-0.5 rounded-full border ${
+                    <span className={`ml-1 text-xs px-1.5 py-0.5 rounded border ${
                       matchBadge > 0
                         ? 'bg-status-info/10 text-status-info border-status-info/30'
                         : 'bg-status-unknown/10 text-status-unknown border-status-unknown/30'
@@ -458,8 +459,8 @@ function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error
   if (status === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
 }
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
-const SMALL_INPUT = 'w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
+const SMALL_INPUT = cn(fieldClass, 'w-full h-8 px-2 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 const SEG_BTN = (on: boolean) => `px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
   on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
@@ -855,7 +856,7 @@ export function BulkExecPage() {
           icon={Terminal}
           title="노드 일괄 실행 (SSH / SCP)"
           titleExtra={clusterIds.length > 0 ? (
-            <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+            <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
               클러스터 {clusterIds.length} · 노드 {selected.size} / {totalNodesShown}
             </span>
           ) : undefined}
@@ -1006,7 +1007,7 @@ export function BulkExecPage() {
                           onChange={(e) => setPrivateKey(e.target.value)}
                           placeholder="-----BEGIN OPENSSH PRIVATE KEY----- …"
                           rows={4}
-                          className={`${INPUT} text-xs font-mono resize-none`}
+                          className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
                         />
                         <p className="mt-1 text-xs text-muted-foreground">RSA / Ed25519 / ECDSA / DSS 지원. 비밀번호 보호된 키는 지원하지 않습니다. 이 실행에만 쓰이며 저장되지 않습니다.</p>
                       </div>
@@ -1048,7 +1049,7 @@ export function BulkExecPage() {
                       placeholder={language === 'python' ? 'import os\nprint(os.uname())' : '예: uname -a && free -m && uptime'}
                       rows={4}
                       aria-describedby={f('verdict')}
-                      className={`${INPUT} text-xs font-mono resize-y`}
+                      className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-y')}
                     />
                     {/* 입력하는 동안 위험 신호를 보인다(§12.6.1-2) — live 영역은 항상 두고 내용만 바꾼다. */}
                     <p
@@ -1058,7 +1059,7 @@ export function BulkExecPage() {
                     >
                       {command.trim() ? (
                         <>
-                          <span className="shrink-0 rounded-full border border-current px-2 font-semibold">
+                          <span className="shrink-0 rounded border border-current px-2 font-semibold">
                             {verdict.readOnly ? '조회 명령' : '변경 명령'}
                           </span>
                           <span>{verdict.readOnly ? '확인 없이 바로 실행됩니다.' : `실행 전에 확인합니다 — ${verdict.reason ?? ''}`}</span>
@@ -1087,7 +1088,7 @@ export function BulkExecPage() {
                         className={`${INPUT} font-mono`}
                       />
                       <p id={f('verdict')} aria-live="polite" className="mt-1.5 text-xs flex items-start gap-1.5 text-status-critical">
-                        <span className="shrink-0 rounded-full border border-current px-2 font-semibold">변경 명령</span>
+                        <span className="shrink-0 rounded border border-current px-2 font-semibold">변경 명령</span>
                         <span>같은 경로의 파일을 덮어쓰므로 실행 전에 확인합니다.</span>
                       </p>
                     </div>
@@ -1102,7 +1103,7 @@ export function BulkExecPage() {
                         onKeyDown={runKeyDown}
                         placeholder="업로드할 파일 내용"
                         rows={5}
-                        className={`${INPUT} text-xs font-mono resize-y`}
+                        className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-y')}
                       />
                       <div className="mt-1 flex items-center gap-3 flex-wrap">
                         <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer hover:text-foreground">
@@ -1333,11 +1334,11 @@ export function BulkExecPage() {
                 className="flex-1 min-h-0 flex flex-col"
                 titleExtra={
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+                    <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
                       성공 {runResponse.okCount}
                     </span>
                     {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
-                    <span className={`text-xs px-2 py-0.5 rounded-full border ${
+                    <span className={`text-xs px-2 py-0.5 rounded border ${
                       runResponse.errorCount > 0
                         ? 'bg-status-critical/10 text-status-critical border-status-critical/30'
                         : 'bg-secondary text-muted-foreground border-border'
@@ -1377,7 +1378,7 @@ export function BulkExecPage() {
                         onChange={(e) => setGlobalFilter(e.target.value)}
                         placeholder="공통 필터…"
                         aria-label="실행 결과 공통 필터"
-                        className="pl-2 pr-6 py-1 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary w-36"
+                        className={cn(fieldClass, 'h-7 pl-2 pr-6 text-sm w-36')}
                       />
                       {globalFilter && (
                         <button
@@ -1397,7 +1398,7 @@ export function BulkExecPage() {
                           `bulk-exec-${exportTs()}.csv`,
                           'text/csv',
                         )}
-                        className="flex items-center gap-1 px-2 py-1 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
                         title="필터 반영 CSV 내보내기">
                         <Download className="w-3 h-3" aria-hidden /> CSV
                       </button>
@@ -1406,7 +1407,7 @@ export function BulkExecPage() {
                           `bulk-exec-${exportTs()}.txt`,
                           'text/plain',
                         )}
-                        className="flex items-center gap-1 px-2 py-1 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
                         title="필터 반영 텍스트 내보내기">
                         <Download className="w-3 h-3" aria-hidden /> TXT
                       </button>
@@ -1415,7 +1416,7 @@ export function BulkExecPage() {
                           setCopyToast(ok ? '클립보드에 복사됨' : '복사 실패');
                           setTimeout(() => setCopyToast(null), 1500);
                         }}
-                        className="flex items-center gap-1 px-2 py-1 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
                         title="필터 반영 결과 클립보드 복사">
                         <FileText className="w-3 h-3" aria-hidden /> 복사
                       </button>

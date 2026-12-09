@@ -132,7 +132,7 @@ export function DcImportPanel() {
         <ol aria-label="진행 단계" className="flex flex-wrap gap-2 text-sm">
           {['파일 올리기', '미리보기 · 검증', '확정'].map((label, i) => (
             <li key={label} aria-current={step === i + 1 ? 'step' : undefined}
-              className={`px-3 py-1 rounded-full border ${step === i + 1 ? 'bg-foreground text-background border-foreground font-medium' : 'bg-secondary text-muted-foreground border-border'}`}>
+              className={`px-3 py-1 rounded border ${step === i + 1 ? 'bg-foreground text-background border-foreground font-medium' : 'bg-secondary text-muted-foreground border-border'}`}>
               {i + 1} {label}
             </li>
           ))}
@@ -228,7 +228,7 @@ export function DcImportPanel() {
                       <td className={`${TD} font-mono text-xs tabular-nums whitespace-nowrap`}>{r.row}</td>
                       <td className={`${TD} whitespace-nowrap`}>{r.key}</td>
                       <td className={`${TD} whitespace-nowrap`}>
-                        <span className={`inline-block px-2 py-0.5 rounded-full border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
+                        <span className={`inline-block px-2 py-0.5 rounded border text-xs font-semibold ${ACTION_CLS[r.action]}`}>
                           {ACTION_LABEL[r.action]}
                         </span>
                       </td>

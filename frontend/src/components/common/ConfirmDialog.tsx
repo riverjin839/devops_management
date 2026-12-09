@@ -105,7 +105,7 @@ export function ConfirmDialog({
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button
             onClick={onCancel}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
           >
             {cancelLabel ?? t('common.action.cancel')}
           </button>

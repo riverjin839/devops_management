@@ -5,8 +5,9 @@ import { clustersApi } from '@/services/api';
 import { ConfirmDialog, EmptyState, RunLogPanel, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { CLUSTER_NAME_OPS as OPS, parseClusterName } from '@/lib/clusterName';
+import { fieldClass } from '@/components/ui/input';
 
 interface Parts { biz: string; ops: string; attr: string; }
 
@@ -113,7 +114,7 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
     if (targets?.length) await applyAll(targets);
   };
 
-  const inputCls = 'min-w-0 px-2 py-1.5 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:border-primary/50';
+  const inputCls = cn(fieldClass, 'h-8 min-w-0 px-2 text-sm');
   const hasRunLog = runLog.running || runLog.lines.length > 0;
   const anyBusy = busyIds.size > 0;
 
@@ -183,7 +184,7 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
                     disabled={!changed || busy || anyBusy}
                     // busy 중 내용이 스피너만 남으면 스크린리더가 버튼 이름을 잃는다 — aria-label 유지
                     aria-label={`${c.name} 이름 변경`}
-                    className="flex-shrink-0 px-3 py-1.5 text-sm font-medium bg-secondary border border-border hover:bg-secondary/80 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                    className="h-8 flex-shrink-0 px-3 text-sm font-medium bg-secondary border border-border hover:bg-secondary/80 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
                   >
                     {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : '변경'}
                   </button>
@@ -202,14 +203,14 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
         <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">이름 변경 시 연결된 업무의 표시 이름도 자동 동기화됩니다.</p>
           <div className="flex items-center gap-2">
-            <button onClick={onClose} className="px-3 py-1.5 text-sm rounded-xl border border-border bg-secondary hover:bg-secondary/80 transition-colors">
+            <button onClick={onClose} className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-secondary hover:bg-secondary/80 transition-colors">
               닫기
             </button>
             <button
               type="button"
               onClick={() => setConfirmTargets(pending)}
               disabled={pending.length === 0 || anyBusy}
-              className="px-3 py-1.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
+              className="px-3 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex h-8 items-center gap-1"
             >
               {anyBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />}
               {pending.length > 0 ? `바뀐 ${pending.length}개 모두 적용` : '바뀐 이름 없음'}

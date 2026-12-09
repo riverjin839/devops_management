@@ -8,7 +8,9 @@ import { ErrorState, InfoHint, LoadingState, SegTabs, SwitchToggle, useToast } f
 import { MacCard } from '@/components/ui/MacCard';
 import type { LlmOpsSettings } from '@/types';
 
-const INPUT = 'w-28 px-2 py-1 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary tabular-nums';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
+const INPUT = cn(fieldClass, 'w-28 h-7 px-2 text-sm tabular-nums');
 const ADMIN_ONLY = '관리자만 바꿀 수 있습니다';
 const NUM_LABEL = {
   autoDebounceMinutes: '디바운스(분)', windowHours: '수집 기간(시간)', maxSignals: '최대 신호 수', ragK: '위키 근거 개수', carryoverDays: '이월 기준(일)',
@@ -56,7 +58,7 @@ export function LlmOpsSettingsSection() {
       actions={(
         <button type="button" disabled={!isAdmin || !dirty || save.isPending} onClick={() => { void submit(); }}
           title={isAdmin ? '저장' : ADMIN_ONLY}
-          className="rounded-xl bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+          className="inline-flex items-center h-8 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
           저장
         </button>
       )}>
@@ -86,9 +88,9 @@ export function LlmOpsSettingsSection() {
             </Row>
             <Row label="cron · 시간대">
               <input aria-label="리포트 cron" value={draft.reportCron} disabled={!isAdmin} onChange={(e) => set('reportCron', e.target.value)}
-                className="w-32 rounded-xl border border-border bg-background px-2 py-1 font-mono text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-32 h-7 px-2 font-mono text-sm')} />
               <input aria-label="리포트 시간대" value={draft.reportTimezone} disabled={!isAdmin} onChange={(e) => set('reportTimezone', e.target.value)}
-                className="w-36 rounded-xl border border-border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'w-36 h-7 px-2 text-sm')} />
             </Row>
             <Row>
               <SwitchToggle label="클러스터별 리포트도 만들기" checked={draft.reportPerCluster} disabled={!isAdmin} hint={ADMIN_ONLY} onChange={(v) => set('reportPerCluster', v)} />

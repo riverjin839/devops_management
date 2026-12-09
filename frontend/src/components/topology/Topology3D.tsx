@@ -80,13 +80,13 @@ export function Topology3D({ graph, trafficEdges = [], showTraffic, width, heigh
       <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
         {onShowTable && (
           <button type="button" onClick={onShowTable}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-xl border border-border bg-card text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-xl border border-border bg-card text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Table2 className="w-3.5 h-3.5" aria-hidden /> 표로 보기
           </button>
         )}
         <button type="button" onClick={() => ref.current?.zoomToFit(400)}
           title="화면 맞춤" aria-label="화면 맞춤"
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-xl border border-border bg-card text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-xl border border-border bg-card text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Maximize2 className="w-3.5 h-3.5" aria-hidden />
         </button>
         <span aria-hidden className="hidden sm:inline text-xs text-muted-foreground bg-card rounded-xl px-2 py-0.5">

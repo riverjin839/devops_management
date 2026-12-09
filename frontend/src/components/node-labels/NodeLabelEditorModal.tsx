@@ -3,6 +3,8 @@ import { X } from 'lucide-react';
 import { NodeRow } from '@/hooks/useNodeLabels';
 import { ConfirmDialog } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export interface NodeLabelPatch { add: Record<string, string>; remove: string[] }
 
@@ -17,7 +19,7 @@ interface Props {
   applyHint?: string;
 }
 
-const inputCls = 'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50';
+const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply = true, applyHint }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -123,7 +125,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
                 type="button"
                 onClick={addPair}
                 disabled={!addKey.trim()}
-                className="px-3 py-2 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50"
+                className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50"
               >
                 추가
               </button>
@@ -169,7 +171,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
           <button
             type="button"
             onClick={dismiss}
-            className="px-3 py-2 text-sm bg-secondary rounded-xl border border-border hover:bg-secondary/80"
+            className="inline-flex items-center h-8 px-3 text-sm bg-secondary rounded-xl border border-border hover:bg-secondary/80"
           >
             취소
           </button>
@@ -179,7 +181,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
             disabled={!canApply || !hasChanges || busy}
             title={applyTitle}
             aria-label={!canApply && applyHint ? `적용 — ${applyHint}` : '적용'}
-            className="px-3 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
           >
             적용
           </button>

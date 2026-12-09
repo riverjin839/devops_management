@@ -78,7 +78,7 @@ export function DisabledMetricsSection({ metrics, onEdit }: {
                       disabled={!canOperate || pendingId === metric.id}
                       title={withHint('다시 켜기')}
                       aria-label={ariaWithHint(`${metric.label} 지표 다시 켜기`)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs bg-secondary text-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="h-7 inline-flex items-center gap-1 px-2.5 rounded-xl text-xs bg-secondary text-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Power className="w-3.5 h-3.5" aria-hidden />
                       {pendingId === metric.id ? '켜는 중…' : '다시 켜기'}

@@ -13,6 +13,10 @@
   }
   :root[data-density="compact"]     { --fs-xs: 0.75rem;  --lh-xs: 1rem;     --fs-sm: 0.875rem; --lh-sm: 1.25rem; }
   :root[data-density="comfortable"] { --fs-xs: 0.875rem; --lh-xs: 1.35rem;  --fs-sm: 1rem;     --lh-sm: 1.5rem; }
+  /* 모서리 모양(D-258) — 기본은 각진 모서리. 설정 > 화면 「모서리」에서 둥근 모서리를 고르면 <html data-corners="rounded">.
+     Tailwind rounded-sm~2xl 과 아래 고정 radius 가 이 배율을 곱한다(rounded-full 은 제외). */
+  :root { --corner: 0; }
+  :root[data-corners="rounded"] { --corner: 1; }
 
   /* ── Databricks-leaning Light theme (default) ─────────────────────────────
      Phase A redesign — flat surfaces, slate palette, sky accent, dark sidebar.
@@ -42,7 +46,7 @@
     --destructive: 0 73% 50%;         /* #DC2626 red-600 */
     --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;            /* #E2E8F0 slate-200 — subtle 1px borders */
-    --input: 214 32% 91%;
+    --input: 214 20% 58%;
     --ring: 222 47% 11%;              /* slate-900 focus ring */
     --radius: 0.5rem;                 /* 8px — flatter than macOS 14px */
     --card-shadow: 0 0 #0000;               /* flat — border replaces shadow. none 이 아닌 투명 그림자: Tailwind shadow 목록 안에 none 이 들어가면 box-shadow 전체(ring 포함)가 무효가 된다 */
@@ -148,7 +152,7 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     --border: 220 14% 20%;
-    --input: 220 14% 20%;
+    --input: 220 12% 42%;
     --ring: 212 100% 63%;
     --radius: 0.5rem;
     --card-shadow: 0 0 #0000;
@@ -236,7 +240,7 @@
     --destructive: 0 73% 50%;
     --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;
-    --input: 214 32% 91%;
+    --input: 214 20% 58%;
     --ring: 222 47% 11%;
     --radius: 0.5rem;
     --card-shadow: 0 0 #0000;
@@ -281,7 +285,7 @@
     --destructive: 0 70% 48%;
     --destructive-foreground: 0 0% 100%;
     --border: 70 10% 90%;
-    --input: 70 10% 90%;
+    --input: 70 8% 54%;
     --ring: 150 45% 30%;
     --radius: 0.75rem;                 /* 12px — P3: 카드 20 · 버튼/입력 16 · 타일 12 (xl/2xl 이 --radius 기준이 되며 16→12) */
     --card-shadow: 0 1px 3px rgba(24, 37, 32, 0.04), 0 6px 20px -8px rgba(24, 37, 32, 0.08);
@@ -579,7 +583,7 @@
     --destructive: 350 58% 38%;
     --destructive-foreground: 40 40% 98%;
     --border: 30 20% 82%;
-    --input: 28 16% 55%;
+    --input: 28 16% 53%;
     --ring: 216 32% 40%;
     --radius: 0.5rem;
     --card-shadow: 0 0 #0000;
@@ -743,7 +747,7 @@
     --destructive: 8 55% 42%;
     --destructive-foreground: 38 22% 97%;
     --border: 32 12% 78%;
-    --input: 30 12% 52%;
+    --input: 30 12% 50%;
     --ring: 228 16% 40%;
     --radius: 0.5rem;
     --card-shadow: 0 0 #0000;
@@ -1632,7 +1636,7 @@ html.manager .row-menu-btn { border-color: hsl(var(--input) / 0.6); background-c
 *:focus-visible {
   outline: 2px solid hsl(var(--primary));
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--corner));
 }
 /* 이미 ring 유틸을 쓰는 input/button 은 중복 방지 */
 input:focus-visible,
@@ -1737,7 +1741,7 @@ button[aria-disabled="true"] {
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.6s var(--motion-ease) infinite;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--corner));
 }
 
 /* ── Toast — slide-in/out from right ───────────────────────────────────── */
@@ -1872,7 +1876,7 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 .ProseMirror s { text-decoration: line-through; }
 .ProseMirror mark {
   background-color: hsl(48 96% 53% / 0.4);
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner));
   padding: 0 2px;
 }
 
@@ -1881,14 +1885,14 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
   background-color: hsl(var(--muted) / 0.6);
   color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--corner));
   font-family: ui-monospace, "D2Coding", "Noto Sans Mono CJK KR", "Malgun Gothic", monospace;
   font-size: 0.85em;
 }
 .ProseMirror pre {
   background-color: hsl(var(--muted) / 0.4);
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
   padding: 1rem;
   overflow-x: auto;
   margin: 0.75rem 0;
@@ -1973,7 +1977,7 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 /* Images */
 .ProseMirror img {
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
   margin: 0.5rem 0;
   display: block;
 }
@@ -2053,21 +2057,21 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 .rich-content s { text-decoration: line-through; }
 .rich-content mark {
   background-color: hsl(48 96% 53% / 0.4);
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner));
   padding: 0 2px;
 }
 .rich-content code {
   background-color: hsl(var(--muted) / 0.6);
   color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--corner));
   font-family: ui-monospace, "D2Coding", "Noto Sans Mono CJK KR", "Malgun Gothic", monospace;
   font-size: 0.85em;
 }
 .rich-content pre {
   background-color: hsl(var(--muted) / 0.4);
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
   padding: 0.875rem;
   overflow-x: auto;
   margin: 0.5rem 0;
@@ -2201,7 +2205,7 @@ html:not(.dark):not(.electropop) .schedule-bg-white {
   --secondary: 0 0% 96%;
   --muted: 0 0% 96%;
   --border: 0 0% 90%;
-  --input: 0 0% 90%;
+  --input: 0 0% 58%;
 }
 html:not(.dark):not(.electropop) .schedule-bg-cream {
   --card: 38 50% 99%;
@@ -2209,5 +2213,12 @@ html:not(.dark):not(.electropop) .schedule-bg-cream {
   --secondary: 35 30% 92%;
   --muted: 35 30% 94%;
   --border: 32 22% 86%;
-  --input: 32 22% 86%;
+  --input: 32 16% 56%;
+}
+
+/* 입력 테두리(D-256) — 입력·선택·여러 줄 입력의 테두리는 카드 테두리(--border)가 아니라 --input(배경 대비 3:1 이상, WCAG 1.4.11).
+   기존 화면이 `border border-border` 를 그대로 쓰므로 여기서 한 번에 바꾼다. 특이도는 (0,1,1) 이라
+   focus:border-primary(0,2,0) 가 이 규칙을 이기고, 오류색(border-status-*)처럼 다른 테두리 색 클래스가 붙은 입력은 아예 고르지 않는다. 새 코드는 components/ui/input 을 쓴다. */
+:is(input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"])), textarea, select):is(.border-border, :not([class^="border-"], [class*=" border-"])) {
+  border-color: hsl(var(--input));
 }

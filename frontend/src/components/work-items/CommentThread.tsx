@@ -3,7 +3,8 @@ import { MessageSquare, Send, Trash2, Loader2 } from 'lucide-react';
 import { useWorkItemComments, useAddWorkItemComment, useDeleteWorkItemComment } from '@/hooks/useWorkItems';
 import { useAuthStore } from '@/stores/authStore';
 import { useToast, ReactionBar } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 function fmt(t: string): string {
   const d = new Date(t.endsWith('Z') || t.includes('+') ? t : t + 'Z');
@@ -83,13 +84,13 @@ export function CommentThread({ workItemId }: { workItemId: string }) {
           }}
           placeholder="댓글을 입력하세요 (Ctrl+Enter 등록)"
           rows={2}
-          className="flex-1 px-3 py-2 bg-background border border-border rounded-lg text-sm resize-y focus:outline-none focus:ring-1 focus:ring-primary/40"
+          className={cn(fieldClass, 'flex-1 px-3 py-2 text-sm resize-y')}
         />
         <button
           type="button"
           onClick={submit}
           disabled={!body.trim() || add.isPending}
-          className="px-3 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+          className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 inline-flex h-8 items-center gap-1.5"
         >
           {add.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
           등록

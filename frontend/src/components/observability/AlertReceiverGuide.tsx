@@ -122,7 +122,7 @@ function Snippet({ title, code, copied, onCopy }: {
           onClick={onCopy}
           title="복사"
           aria-label={`${title} 복사`}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-xs bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors"
+          className="h-7 inline-flex items-center gap-1 px-2 rounded-xl text-xs bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors"
         >
           {copied
             ? <><Check className="w-3 h-3" aria-hidden /> 복사됨</>

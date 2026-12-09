@@ -6,8 +6,10 @@ import type { ReactNode } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useServiceConfigSettings } from '@/hooks/useServiceConfig';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 
 export interface RestartRequest {
   nodes: string[];
@@ -129,7 +131,7 @@ export function RestartDialog({ open, service, serviceLabel, nodes, totalNodes, 
               {auth === 'password' ? (
                 <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="SSH 비밀번호" aria-label="SSH 비밀번호" className={`${INPUT} w-full`} />
               ) : (
-                <textarea value={key} onChange={(e) => setKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" aria-label="SSH 개인 키" rows={3} className={`${INPUT} w-full font-mono text-xs`} />
+                <textarea value={key} onChange={(e) => setKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" aria-label="SSH 개인 키" rows={3} className={cn(INPUT, 'h-auto py-1.5', 'w-full font-mono text-xs')} />
               )}
               <p className="text-xs text-muted-foreground">자격증명은 이번 재시작에만 쓰고 저장하지 않습니다.</p>
             </Row>

@@ -14,7 +14,7 @@ import { ClusterSidebar, DebugLogPanel, SelectClusterEmptyState, EmptyState, Err
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { topologyTraceApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type {
   Cluster, PacketFlowResponseV2, TopologyTraceHopV2, PacketDirection,
 } from '@/types';
@@ -22,6 +22,7 @@ import { FlowGraph3D } from '@/components/packet-flow/FlowGraph3D';
 import { HopDetailPanel } from '@/components/packet-flow/HopDetailPanel';
 import { HubbleTimeline } from '@/components/packet-flow/HubbleTimeline';
 import { TcpdumpPanel } from '@/components/packet-flow/TcpdumpPanel';
+import { fieldClass } from '@/components/ui/input';
 
 type Tab = 'graph' | 'hubble' | 'tcpdump';
 
@@ -86,7 +87,7 @@ function HopBreadcrumb({
               onClick={() => onSelect(i)}
               aria-pressed={active}
               aria-label={`홉 ${i + 1} ${meta.label} ${h.name}${verdictText ? ` — ${verdictText}` : ''}`}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-xs transition-colors ${
+              className={`h-7 flex items-center gap-1.5 px-2 rounded-xl border text-xs transition-colors ${
                 active ? 'bg-primary/10 text-primary border-primary/40' : `bg-card ${verdictCls} hover:bg-muted/30`
               }`}
               title={`${meta.label} · ${h.name}${verdictText ? ` · ${verdictText}` : ''}`}
@@ -315,7 +316,7 @@ export function PacketFlowPage() {
                     onClick={handleGoBottleneck}
                     aria-label="이 pod-pair 의 병목 진단으로 이동"
                     title="병목 진단 페이지로 prefill 이동"
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80"
+                    className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80"
                   >
                     <Activity className="w-3.5 h-3.5" aria-hidden />
                     병목 진단
@@ -324,7 +325,7 @@ export function PacketFlowPage() {
                 {runMut.isPending ? (
                   <button
                     onClick={runMut.abort}
-                    className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
+                    className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
                   >
                     <Square className="w-4 h-4 fill-current" aria-hidden />
                     중지
@@ -333,7 +334,7 @@ export function PacketFlowPage() {
                   <button
                     onClick={() => void doTrace()}
                     disabled={!canRun}
-                    className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+                    className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
                   >
                     <Play className="w-4 h-4" aria-hidden />
                     추적
@@ -352,7 +353,7 @@ export function PacketFlowPage() {
                   id={f('source')}
                   type="text" value={source} onChange={(e) => setSource(e.target.value)}
                   placeholder={direction === 'north-south' ? 'internet 또는 203.0.113.5' : 'default/client-pod'}
-                  className="w-full px-3 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                 />
               </div>
               <div>
@@ -363,7 +364,7 @@ export function PacketFlowPage() {
                   id={f('destination')}
                   type="text" value={destination} onChange={(e) => setDestination(e.target.value)}
                   placeholder={direction === 'north-south' ? 'api.example.com 또는 default/api:80' : 'default/backend:8080'}
-                  className="w-full px-3 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                 />
               </div>
             </div>
@@ -371,7 +372,7 @@ export function PacketFlowPage() {
               <div>
                 <label htmlFor={f('protocol')} className="text-xs text-muted-foreground mb-1 block">프로토콜</label>
                 <select id={f('protocol')} value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}
-                  className="w-full px-3 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary">
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                   <option value="http">http</option>
                   <option value="https">https</option>
                   <option value="grpc">grpc</option>
@@ -384,7 +385,7 @@ export function PacketFlowPage() {
                   id={f('port')}
                   type="number" value={port} onChange={(e) => setPort(e.target.value)}
                   placeholder="443"
-                  className="w-full px-3 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                 />
               </div>
               {direction === 'north-south' && (
@@ -394,7 +395,7 @@ export function PacketFlowPage() {
                     id={f('path')}
                     type="text" value={path} onChange={(e) => setPath(e.target.value)}
                     placeholder="/"
-                    className="w-full px-3 py-1.5 text-sm font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary"
+                    className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                   />
                 </div>
               )}

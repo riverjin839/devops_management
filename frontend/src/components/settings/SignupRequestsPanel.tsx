@@ -9,8 +9,10 @@ import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 import type { SignupRequestItem, SignupSettings, SignupStatus } from '@/types';
 
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
 const STATUS_LABEL: Record<SignupStatus, string> = {
   pending: '승인 대기',
@@ -95,7 +97,7 @@ function SignupSettingsCard() {
           type="button"
           onClick={() => draft && save.mutate(draft)}
           disabled={!dirty || save.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-7 flex items-center gap-1.5 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {save.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Save className="w-3.5 h-3.5" aria-hidden />}
           저장
@@ -132,7 +134,7 @@ function SignupSettingsCard() {
               </div>
               <textarea id={f('domains')} rows={3} value={draft.allowedEmailDomains}
                 onChange={(e) => set('allowedEmailDomains', e.target.value)}
-                placeholder={'corp.example\npartner.example'} className={`${inputCls} font-mono`} />
+                placeholder={'corp.example\npartner.example'} className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
             </div>
             <div>
               <div className="flex items-center gap-1 mb-1">
@@ -142,7 +144,7 @@ function SignupSettingsCard() {
               <textarea id={f('notice')} rows={3} maxLength={500} value={draft.notice}
                 onChange={(e) => set('notice', e.target.value)}
                 placeholder="예) 소속 팀과 필요한 권한을 사유에 적어 주세요. 승인은 영업일 기준 1일 이내입니다."
-                className={inputCls} />
+                className={cn(inputCls, 'h-auto py-2')} />
             </div>
           </div>
           <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
@@ -289,11 +291,11 @@ function SignupRequestsCard() {
                     {it.status === 'pending' && (
                       <div className="inline-flex gap-1.5">
                         <button type="button" onClick={() => open('approve', it)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90">
+                          className="h-7 inline-flex items-center gap-1 px-2.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90">
                           <Check className="w-3.5 h-3.5" aria-hidden /> 승인
                         </button>
                         <button type="button" onClick={() => open('reject', it)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80">
+                          className="h-7 inline-flex items-center gap-1 px-2.5 text-xs font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80">
                           <X className="w-3.5 h-3.5" aria-hidden /> 거절
                         </button>
                       </div>
@@ -339,7 +341,7 @@ function SignupRequestsCard() {
                 {decision.kind === 'approve' ? '승인 메모 (선택, 관리자만 봄)' : '거절 사유 (선택 — 신청자가 로그인 시 봄)'}
               </label>
               <textarea id={`${fid}-note`} rows={2} maxLength={500} value={note}
-                onChange={(e) => setNote(e.target.value)} className={inputCls} />
+                onChange={(e) => setNote(e.target.value)} className={cn(inputCls, 'h-auto py-2')} />
             </div>
           </div>
         )}
