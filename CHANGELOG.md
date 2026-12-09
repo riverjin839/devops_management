@@ -13,6 +13,7 @@
 ### Added
 
 - **DevOps Manager 라이프사이클 탭(목업)** — `/manager?tab=lifecycle` 에서 클러스터를 Day 0 설계·Day 1 구축·Day 2 운영·Day 3 고도화 단계 보드로 보고, 단계별 체크리스트(전환 게이트)·재평가 실행 로그·기존 화면 바로가기를 확인한다. 지금은 가짜 데이터로 그리는 화면 검토용 목업. Frontend: `components/manager/lifecycle/`.
+- **K8S 인스펙터(목업)** — 노드 인스펙터를 Day 0~3 점검 종류로 넓힌 화면(`/k8s/:id/inspector`). 각 Day 안에 클러스터 검사와 노드 검사(설계 일치·노드 추가 전·정기·업그레이드 전·튜닝)를 나눠 실행 로그·결과·전환 게이트를 보여 준다. DevOps Manager 라이프사이클 탭은 단계 보드와 Day별 요약만 남기고 인스펙터로 연결. Frontend: `pages/K8sInspectorPage.tsx`, `components/k8s-inspector/`.
 
 ## [1.125.1] - 2026-12-09
 

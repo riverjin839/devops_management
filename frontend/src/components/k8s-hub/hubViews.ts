@@ -18,6 +18,7 @@ import { NodeImagesPage } from '@/pages/NodeImagesPage';
 import { EtcdCtlPage } from '@/pages/EtcdCtlPage';
 import { NodeParamWatchPage } from '@/pages/NodeParamWatchPage';
 import { NodeInspectorPage } from '@/pages/NodeInspectorPage';
+import { K8sInspectorPage } from '@/pages/K8sInspectorPage';
 import { AiDiagnosePage } from '@/pages/AiDiagnosePage';
 import { ServiceConfigPage } from '@/pages/ServiceConfigPage';
 import { PodBottleneckPage } from '@/pages/PodBottleneckPage';
@@ -95,6 +96,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'incident', category: 'logs', label: 'AI 장애 분석', icon: Zap, navKey: '/incident-analysis', component: IncidentAnalysisPage },
   { id: 'checks', category: 'checks', label: '점검 항목', icon: ListChecks, navKey: '/ops-checks', component: OpsCheckConsolePage },
   // 노드 인스펙터 — 노드 OS 기준 준수·노드 간 일관성 검사(2026-12-03, 점검 항목 다음).
+  // K8S 인스펙터(목업, 2026-12-09) — 노드 인스펙터를 Day 0~3 생명주기 점검으로 넓힌 화면. 노드 인스펙터와 같은 접근 권한.
+  { id: 'inspector', category: 'checks', label: 'K8S 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: K8sInspectorPage },
   { id: 'node-inspector', category: 'checks', label: '노드 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: NodeInspectorPage },
   // AI 진단 — 점검 결과를 LLM 이 이슈로 묶고 조치 가이드를 추천(K8S LLM OPS, 2026-12-07). 하루 점검 AI 리뷰(`review`)를 탭에서 대신한다.
   { id: 'ai-diagnose', category: 'checks', label: 'AI 진단', icon: Sparkles, navKey: '/daily-check/review', component: AiDiagnosePage },
