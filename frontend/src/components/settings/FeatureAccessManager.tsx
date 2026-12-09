@@ -161,7 +161,7 @@ export function FeatureAccessManager() {
                       key={r.v}
                       type="button"
                       onClick={() => toggleRole(f.key, r.v)}
-                      className={`px-2.5 py-1 text-sm rounded-lg border transition-colors ${
+                      className={`inline-flex items-center h-7 px-2.5 text-sm rounded-lg border transition-colors ${
                         rule.roles.includes(r.v)
                           ? 'bg-primary/10 text-primary border-primary/30'
                           : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
@@ -189,7 +189,7 @@ export function FeatureAccessManager() {
                           type="button"
                           onClick={() => toggleUser(f.key, u.username)}
                           title={`${u.username} · ${u.role}`}
-                          className={`px-2.5 py-1 text-sm rounded-lg border transition-colors ${
+                          className={`inline-flex items-center h-7 px-2.5 text-sm rounded-lg border transition-colors ${
                             on
                               ? 'bg-primary/10 text-primary border-primary/30'
                               : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
@@ -212,7 +212,7 @@ export function FeatureAccessManager() {
           type="button"
           onClick={save}
           disabled={update.isPending}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50"
         >
           <Save className="w-4 h-4" /> 저장
         </button>

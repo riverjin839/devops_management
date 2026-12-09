@@ -71,7 +71,7 @@ export function K9sPopupPage() {
         <button
           type="button"
           onClick={() => window.close()}
-          className="mt-2 px-3 py-1.5 text-sm rounded-xl border border-border bg-secondary text-foreground hover:bg-secondary/80"
+          className="inline-flex items-center h-8 mt-2 px-3 text-sm rounded-xl border border-border bg-secondary text-foreground hover:bg-secondary/80"
         >
           창 닫기
         </button>

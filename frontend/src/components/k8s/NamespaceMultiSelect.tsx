@@ -75,7 +75,7 @@ export function NamespaceMultiSelect({ clusterId, selected, onChange, singleSele
   return (
     <>
       <button ref={btnRef} type="button" onClick={() => setOpen((o) => !o)}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary/60 whitespace-nowrap">
+        className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-secondary/60 whitespace-nowrap">
         {label} <ChevronDown className="w-3.5 h-3.5" />
       </button>
       {/* 최근 선택 NS(기본 3개) — 천 개 단위 목록에서 검색 없이 한 번에 다시 고른다 */}

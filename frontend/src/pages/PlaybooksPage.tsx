@@ -451,7 +451,7 @@ export function PlaybooksPage() {
                 </select>
                 <button
                   onClick={() => setUrlParams({ dir: sortDir === 'asc' ? 'desc' : 'asc' })}
-                  className="px-2 py-1.5 text-sm bg-background border border-border rounded-xl hover:bg-secondary transition-colors"
+                  className="inline-flex items-center h-8 px-2 text-sm bg-background border border-border rounded-xl hover:bg-secondary transition-colors"
                   title={sortDir === 'asc' ? '오름차순' : '내림차순'}
                   aria-label={sortDir === 'asc' ? '오름차순' : '내림차순'}
                 >
@@ -463,7 +463,7 @@ export function PlaybooksPage() {
                 <>
                   <button
                     onClick={handleExportReport}
-                    className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2"
+                    className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2"
                   >
                     <Download className="w-4 h-4" />
                     리포트 내보내기(.md)
@@ -475,7 +475,7 @@ export function PlaybooksPage() {
                       ? (runAllNoAccess > 0 ? '실행할 수 있는 플레이북이 없습니다(실행 중이거나 클러스터 실행 권한 없음)' : '모든 플레이북이 이미 실행 중입니다')
                       : '표시 중인 플레이북 전체 실행')}
                     aria-label={ariaWithHint('전체 실행')}
-                    className="px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Play className="w-4 h-4" />
                     전체 실행
@@ -488,7 +488,7 @@ export function PlaybooksPage() {
                 disabled={!canOperate}
                 title={withHint('플레이북 등록')}
                 aria-label={ariaWithHint('플레이북 등록')}
-                className="px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Plus className="w-4 h-4" />
                 플레이북 등록
@@ -541,7 +541,7 @@ export function PlaybooksPage() {
                 <button
                   type="button"
                   onClick={() => { setEditPlaybook(null); setShowAdd(true); }}
-                  className="mt-4 px-3.5 py-1.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                  className="inline-flex items-center h-8 mt-4 px-3.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
                 >
                   플레이북 등록
                 </button>

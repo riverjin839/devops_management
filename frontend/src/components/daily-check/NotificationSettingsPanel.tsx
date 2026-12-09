@@ -64,7 +64,7 @@ export function NotificationSettingsPanel() {
           disabled={!isAdmin}
           title={isAdmin ? '채널 추가' : ADMIN_HINT}
           aria-label={isAdmin ? '채널 추가' : `채널 추가 — ${ADMIN_HINT}`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5" />
           {adding ? '닫기' : '채널 추가'}

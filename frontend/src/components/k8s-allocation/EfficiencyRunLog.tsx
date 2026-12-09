@@ -103,13 +103,13 @@ export function EfficiencyRunLog({ runId, onClose, onRollback, rollbackPending, 
       {canRollback && (
         <button type="button" onClick={() => setConfirmRollback(true)} disabled={rollbackPending || !canOperate}
           title={withHint('이 실행의 이전 값으로 되돌리기')} aria-label={ariaWithHint('롤백')}
-          className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
+          className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> 롤백
         </button>
       )}
       <button type="button" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}
         title={showLog ? '로그 숨기기' : '로그 보기'} aria-label={showLog ? '로그 숨기기' : '로그 보기'}
-        className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-card hover:bg-secondary">
+        className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary">
         {showLog ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />} 로그 보기
       </button>
       {onClose && (
@@ -135,7 +135,7 @@ export function EfficiencyRunLog({ runId, onClose, onRollback, rollbackPending, 
       )}
       {showLog && windowMode && popupState === 'closed' && (
         <button type="button" onClick={() => setPopupState('open')}
-          className="m-2 text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-card hover:bg-secondary">
+          className="h-7 m-2 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary">
           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> 로그 새 창 다시 열기
         </button>
       )}

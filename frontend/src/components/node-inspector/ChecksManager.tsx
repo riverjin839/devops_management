@@ -253,7 +253,7 @@ export function ChecksManager({ clusterId, clusterName, isAdmin, canOperate, ope
                 disabled={!dirty || !canWrite || blocking || save.isPending || (scope === 'common' && !!check?.clusterId)}
                 title={!canWrite ? writeHint : blocking ? '입력 오류를 고치세요' : !dirty ? '바뀐 내용이 없습니다' : '저장'}
                 aria-label={!canWrite && writeHint ? `저장 — ${writeHint}` : '저장'}
-                className="ml-auto inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
+                className="ml-auto inline-flex h-8 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
                 <Save className="h-4 w-4" aria-hidden /> {isNew ? '추가' : '저장'}
               </button>
             </div>

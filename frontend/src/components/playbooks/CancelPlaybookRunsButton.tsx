@@ -25,7 +25,7 @@ export function CancelPlaybookRunsButton({ onRequested }: { onRequested?: (reque
       disabled={!canOperate || cancel.isPending}
       title={withHint('진행 중인 ansible-playbook 을 중단한다')}
       aria-label={ariaWithHint(label)}
-      className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+      className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {cancel.isPending
         ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

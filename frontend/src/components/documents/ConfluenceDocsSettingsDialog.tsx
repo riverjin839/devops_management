@@ -107,13 +107,13 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button" onClick={onClose} disabled={busy}
-              className="px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
+              className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
             >
               취소
             </button>
             <button
               type="button" onClick={save} disabled={busy}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />} 저장
             </button>

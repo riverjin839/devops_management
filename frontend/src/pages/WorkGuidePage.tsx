@@ -305,13 +305,13 @@ function AddToWorkflowModal({ guide, onClose }: AddToWorkflowModalProps) {
           </div>
           <div className="flex justify-end gap-2">
             <button onClick={onClose}
-              className="px-3 py-1.5 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors">
+              className="inline-flex items-center h-8 px-3 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors">
               취소
             </button>
             <button onClick={handleAdd} disabled={adding || workflows.length === 0 || !canOperate}
               title={withHint('워크플로에 추가')}
               aria-label={ariaWithHint('워크플로에 추가')}
-              className="px-3 py-1.5 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-1.5">
+              className="px-3 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex h-8 items-center gap-1.5">
               <GitFork className="w-3.5 h-3.5" aria-hidden />
               {adding ? '추가 중…' : '워크플로에 추가'}
             </button>

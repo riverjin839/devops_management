@@ -285,7 +285,7 @@ export function IslandManagerPane({ open, onClose, currentId }: IslandManagerPan
             type="button"
             onClick={handleCreate}
             disabled={!newName.trim() || createIsland.isPending}
-            className="flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-xl bg-primary text-primary-foreground disabled:opacity-50 transition-opacity"
+            className="flex h-8 items-center gap-1 px-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground disabled:opacity-50 transition-opacity"
           >
             <Plus className="w-4 h-4" />
             만들기

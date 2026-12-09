@@ -498,7 +498,7 @@ function TenantLlmRoutingCard({ tenant }: { tenant: Tenant }) {
       <div className="flex justify-end mt-3">
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium bg-primary text-primary-foreground disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium bg-primary text-primary-foreground disabled:opacity-50"
           onClick={save}
           disabled={m.putLlmRouting.isPending}
         >

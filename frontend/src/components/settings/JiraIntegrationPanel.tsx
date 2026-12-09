@@ -349,7 +349,7 @@ export function JiraIntegrationPanel() {
         {isAdmin && (
           <div className="mt-4">
             <button onClick={handleSaveConfig} disabled={updateConfig.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
               {updateConfig.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               설정 저장
             </button>
@@ -403,7 +403,7 @@ export function JiraIntegrationPanel() {
           </p>
           {cred?.hasSsoLogin && (
             <button onClick={() => void runSsoLogin({ useSaved: true })} disabled={ssoLogin.isPending}
-              className="mb-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+              className="mb-3 inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
               {ssoLogin.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
               저장된 로그인 정보로 다시 로그인
             </button>
@@ -417,7 +417,7 @@ export function JiraIntegrationPanel() {
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             <button onClick={handleSsoFormLogin} disabled={ssoLogin.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
               {ssoLogin.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
               {ssoLogin.isPending ? 'SSO 로그인 중…' : 'SSO 로그인'}
             </button>
@@ -439,7 +439,7 @@ export function JiraIntegrationPanel() {
           <div className="mt-3 pt-3 border-t border-border/60">
             <div className="flex items-center gap-2 flex-wrap">
               <button onClick={handleSsoDiagnose} disabled={ssoDiagnose.isPending}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70 disabled:opacity-50">
+                className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70 disabled:opacity-50">
                 {ssoDiagnose.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Stethoscope className="w-4 h-4" />}
                 SSO 진단
               </button>
@@ -532,11 +532,11 @@ export function JiraIntegrationPanel() {
               </p>
               <div className="flex items-center gap-2 flex-wrap">
                 <button onClick={handleDownloadHelper}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70">
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70">
                   <Download className="w-4 h-4" /> 도우미 스크립트 다운로드
                 </button>
                 <button onClick={handleCopyHelperCmd}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70"
                   title="실행 명령 복사" aria-label="실행 명령 복사">
                   <Copy className="w-4 h-4" /> 실행 명령 복사
                 </button>
@@ -546,7 +546,7 @@ export function JiraIntegrationPanel() {
                 <pre className="font-mono whitespace-pre-wrap break-all text-xs leading-relaxed">{helperCmd}</pre>
               </div>
               <button onClick={() => void runSsoLogin()} disabled={ssoLogin.isPending}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70 disabled:opacity-50">
+                className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70 disabled:opacity-50">
                 {ssoLogin.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
                 서버 브라우저로 SSO 로그인 (백엔드 호스트에 화면이 있는 배포 전용)
               </button>
@@ -560,20 +560,20 @@ export function JiraIntegrationPanel() {
 
         <div className="flex items-center gap-2 mt-4">
           <button onClick={handleTest} disabled={testConn.isPending || !cred?.configured}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
             {testConn.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wifi className="w-4 h-4" />}
             연결 테스트
           </button>
           {!!config?.confluenceBaseUrl && (
             <button onClick={handleConfluenceTest} disabled={confluenceTest.isPending || !cred?.configured}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
               {confluenceTest.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wifi className="w-4 h-4" />}
               Confluence 테스트
             </button>
           )}
           {cred?.configured && (
             <button onClick={handleDeleteToken} disabled={deleteCred.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm text-status-critical hover:bg-status-critical/10 disabled:opacity-50">
+              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border text-sm text-status-critical hover:bg-status-critical/10 disabled:opacity-50">
               <Trash2 className="w-4 h-4" /> 인증 삭제
             </button>
           )}

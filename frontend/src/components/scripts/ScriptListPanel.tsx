@@ -77,7 +77,7 @@ export function ScriptListPanel({
               type="button"
               aria-pressed={kind === f.value}
               onClick={() => onKindChange(f.value)}
-              className={`px-2 py-1 text-xs rounded-lg border transition-colors ${
+              className={`inline-flex items-center h-7 px-2 text-xs rounded-lg border transition-colors ${
                 kind === f.value
                   ? 'border-primary bg-primary/10 text-primary font-medium'
                   : 'border-border text-muted-foreground hover:bg-secondary'

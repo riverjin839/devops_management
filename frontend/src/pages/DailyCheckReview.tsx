@@ -255,7 +255,7 @@ export function DailyCheckReviewPage() {
               onClick={handleRunDaily}
               disabled={!clusterId || runDaily.isPending}
               title="기본 헬스 체크 (API/Components/Nodes/Pods) — 새 점검 회차를 생성합니다"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${runDaily.isPending ? 'animate-spin' : ''}`} />
               {runDaily.isPending ? '실행 중…' : '기본 점검 실행'}
@@ -265,7 +265,7 @@ export function DailyCheckReviewPage() {
               onClick={handleRunDeep}
               disabled={!clusterId || runDeep.isPending || deepLog.running}
               title="등록된 심층 점검 정의 (cert/PVC/CNI 등) 실행 — 최신 회차에 결과를 묶습니다"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
             >
               <Play className="w-3.5 h-3.5" />
               {runDeep.isPending || deepLog.running ? '실행 중…' : '심층 점검 실행'}
@@ -318,7 +318,7 @@ export function DailyCheckReviewPage() {
                     <button
                       type="button"
                       onClick={() => refetchReview()}
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted"
+                      className="h-8 mt-2 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
                       재시도

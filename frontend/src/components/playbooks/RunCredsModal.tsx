@@ -116,11 +116,11 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
 
           <div className="flex items-center gap-1 text-sm">
             <button type="button" onClick={() => setAuthMode('password')}
-              className={`px-3 py-1 rounded-xl border ${authMode === 'password' ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground'}`}>
+              className={`inline-flex items-center h-7 px-3 rounded-xl border ${authMode === 'password' ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground'}`}>
               비밀번호
             </button>
             <button type="button" onClick={() => setAuthMode('key')}
-              className={`px-3 py-1 rounded-xl border ${authMode === 'key' ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground'}`}>
+              className={`inline-flex items-center h-7 px-3 rounded-xl border ${authMode === 'key' ? 'bg-primary/10 text-primary border-primary/40' : 'bg-secondary border-border text-muted-foreground'}`}>
               개인키
             </button>
           </div>
@@ -163,11 +163,11 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
             취소
           </button>
           <button onClick={handleSubmit}
-            className="px-4 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex items-center gap-1.5">
+            className="px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex h-8 items-center gap-1.5">
             <Play className="w-3.5 h-3.5" /> 실행
           </button>
         </div>

@@ -127,7 +127,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
                 key={s.value}
                 type="button"
                 onClick={() => setService(s.value)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded border transition-colors ${
+                className={`h-8 flex items-center gap-1.5 px-3 text-sm rounded border transition-colors ${
                   service === s.value
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -253,7 +253,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors"
           >
             취소
           </button>
@@ -262,7 +262,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
             disabled={saving || !canOperate}
             title={withHint(isEdit ? '저장' : '등록')}
             aria-label={canOperate ? undefined : ariaWithHint(isEdit ? '저장' : '등록')}
-            className="px-4 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="inline-flex items-center h-8 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {saving ? '저장 중…' : isEdit ? '저장' : '등록'}
           </button>

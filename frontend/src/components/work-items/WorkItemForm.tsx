@@ -552,7 +552,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
             <button
               type="button"
               onClick={addCustomCategory}
-              className="flex items-center gap-0.5 px-2 py-1 text-sm bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded transition-colors"
+              className="flex h-7 items-center gap-0.5 px-2 text-sm bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded transition-colors"
             >
               <Plus className="w-3 h-3" />
               추가
@@ -666,14 +666,14 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
+          className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={submitting}
-          className="px-4 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60"
+          className="inline-flex items-center h-8 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60"
         >
           {submitting ? '저장 중…' : isEdit ? '저장' : '등록'}
         </button>

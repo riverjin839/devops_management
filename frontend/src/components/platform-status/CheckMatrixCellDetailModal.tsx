@@ -173,7 +173,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   disabled={!canOperate || runCell.isPending || !!activeRun}
                   title={activeRun ? '이미 실행 중입니다 — 실행 기록 탭에서 진행을 확인하세요.' : withHint('이 셀만 지금 실행 (실행 로그가 바로 열립니다)')}
                   aria-label={ariaWithHint('이 셀만 지금 실행')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {runCell.isPending || activeRun
                     ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -282,7 +282,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   onClick={handleSaveManualEntry}
                   disabled={!canOperate || postManual.isPending || manualValueInvalid}
                   title={withHint('이 값을 기록')}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex h-8 items-center gap-1 px-3 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Save className="w-3.5 h-3.5" aria-hidden="true" /> {postManual.isPending ? '저장 중…' : '기록'}
                 </button>
@@ -321,7 +321,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     onClick={handleSaveSchedule}
                     disabled={!canOperate || putSchedule.isPending || !cronCheck.ok}
                     title={!cronCheck.ok ? cronCheck.error : withHint('실행 주기 저장')}
-                    className="px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
+                    className="px-3 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex h-8 items-center gap-1"
                   >
                     <Save className="w-3.5 h-3.5" aria-hidden="true" /> {putSchedule.isPending ? '저장 중…' : '저장'}
                   </button>

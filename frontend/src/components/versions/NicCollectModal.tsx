@@ -206,7 +206,7 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
                       <span className="block text-status-critical">노드 목록을 불러오지 못했습니다.</span>
                       <span className="block text-xs text-muted-foreground">{formatApiError(nodeQ.error)}</span>
                       <button onClick={() => nodeQ.refetch()}
-                        className="px-2 py-1 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors">
+                        className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-lg border border-border hover:bg-secondary transition-colors">
                         다시 시도
                       </button>
                     </span>
@@ -294,18 +294,18 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose} disabled={collectMut.isPending}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
             닫기
           </button>
           {collectMut.isPending ? (
             <button onClick={collectMut.abort}
-              className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-status-critical text-primary-foreground rounded-lg hover:bg-status-critical">
+              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-lg hover:bg-status-critical">
               <Loader2 className="w-3 h-3 animate-spin" /> 중지
             </button>
           ) : (
             <button onClick={handleRun}
               disabled={!canRun}
-              className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
               <Play className="w-3 h-3" /> 수집 실행
             </button>
           )}

@@ -519,7 +519,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
             type="button"
             onClick={step === 0 ? handleClose : goPrev}
             disabled={isSubmitting}
-            className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40"
+            className="h-8 flex items-center gap-1.5 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40"
           >
             {step > 0 && <ChevronLeft className="w-4 h-4" />}
             {step === 0 ? '취소' : '이전'}
@@ -535,7 +535,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
             <button
               type="button"
               onClick={goNext}
-              className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors"
+              className="flex h-8 items-center gap-1.5 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors"
             >
               다음
               <ChevronRight className="w-4 h-4" />

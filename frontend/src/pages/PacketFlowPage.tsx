@@ -87,7 +87,7 @@ function HopBreadcrumb({
               onClick={() => onSelect(i)}
               aria-pressed={active}
               aria-label={`홉 ${i + 1} ${meta.label} ${h.name}${verdictText ? ` — ${verdictText}` : ''}`}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded-xl border text-xs transition-colors ${
+              className={`h-7 flex items-center gap-1.5 px-2 rounded-xl border text-xs transition-colors ${
                 active ? 'bg-primary/10 text-primary border-primary/40' : `bg-card ${verdictCls} hover:bg-muted/30`
               }`}
               title={`${meta.label} · ${h.name}${verdictText ? ` · ${verdictText}` : ''}`}
@@ -316,7 +316,7 @@ export function PacketFlowPage() {
                     onClick={handleGoBottleneck}
                     aria-label="이 pod-pair 의 병목 진단으로 이동"
                     title="병목 진단 페이지로 prefill 이동"
-                    className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80"
+                    className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80"
                   >
                     <Activity className="w-3.5 h-3.5" aria-hidden />
                     병목 진단
@@ -325,7 +325,7 @@ export function PacketFlowPage() {
                 {runMut.isPending ? (
                   <button
                     onClick={runMut.abort}
-                    className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
+                    className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
                   >
                     <Square className="w-4 h-4 fill-current" aria-hidden />
                     중지
@@ -334,7 +334,7 @@ export function PacketFlowPage() {
                   <button
                     onClick={() => void doTrace()}
                     disabled={!canRun}
-                    className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+                    className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
                   >
                     <Play className="w-4 h-4" aria-hidden />
                     추적

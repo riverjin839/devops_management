@@ -239,7 +239,7 @@ export function TerminalAppearanceSettings() {
               <option value="dev">개발 색상에서</option>
               <option value="ops">운영 색상에서</option>
             </select>
-            <button onClick={addCustomTemplate} className="flex items-center gap-1 px-2 py-1 text-xs rounded border border-border bg-secondary hover:bg-secondary/80">
+            <button onClick={addCustomTemplate} className="h-7 flex items-center gap-1 px-2 text-xs rounded border border-border bg-secondary hover:bg-secondary/80">
               <Plus className="w-3 h-3" /> 현재 색상 저장
             </button>
           </div>
@@ -262,14 +262,14 @@ export function TerminalAppearanceSettings() {
         <div className="flex items-center justify-end gap-2 pt-1 border-t border-border">
           <button
             onClick={() => setDraft(DEFAULT_APPEARANCE)}
-            className="px-3 py-1.5 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80"
+            className="inline-flex items-center h-8 px-3 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80"
           >
             기본값으로 초기화
           </button>
           <button
             onClick={() => saveMut.mutate(draft)}
             disabled={saveMut.isPending}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
           >
             {saveMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} 저장
           </button>

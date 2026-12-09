@@ -293,7 +293,7 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
                     type="button"
                     aria-pressed={on}
                     onClick={() => setLinks((prev) => (on ? prev.filter((x) => x !== c.id) : [...prev, c.id]))}
-                    className={`px-2.5 py-1 rounded-xl border text-xs ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}
+                    className={`inline-flex items-center h-7 px-2.5 rounded-xl border text-xs ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}
                   >
                     {c.name}
                   </button>

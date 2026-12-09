@@ -268,7 +268,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
           {interpretation && interpretation.rows.length > 0 && !preview && (
             <div className="flex justify-end">
               <button onClick={handlePreview} disabled={previewLoading}
-                className="flex items-center gap-1.5 px-3 py-1 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+                className="flex h-7 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
                 {previewLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                 미리보기 (diff 확인)
               </button>
@@ -317,12 +317,12 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose} disabled={applying}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-40">
             닫기
           </button>
           <button onClick={handleApply}
             disabled={!preview || preview.insertCount + preview.updateCount === 0 || applying}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
             {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
             {preview ? `적용 (${preview.insertCount + preview.updateCount}건)` : '적용'}
           </button>

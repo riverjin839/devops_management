@@ -137,7 +137,7 @@ export function ServiceNowIntegrationPanel() {
         {isAdmin && (
           <div className="mt-4">
             <button onClick={() => void handleSaveConfig()} disabled={updateConfig.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
               {updateConfig.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               설정 저장
             </button>
@@ -147,7 +147,7 @@ export function ServiceNowIntegrationPanel() {
 
       <MacCard title="연결 테스트" icon={Wifi}>
         <button onClick={() => void runTest()} disabled={testConn.isPending}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
+          className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
           {testConn.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wifi className="w-4 h-4" />}
           연결 테스트
         </button>

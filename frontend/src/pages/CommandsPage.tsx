@@ -91,7 +91,7 @@ export function CommandsPage() {
             disabled={!canOperate}
             title={withHint('명령어 추가')}
             aria-label={ariaWithHint('명령어 추가')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-3.5 h-3.5" /> 명령어 추가
           </button>

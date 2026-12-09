@@ -107,7 +107,7 @@ export function WorkItemReadView({ item, onEdit }: WorkItemReadViewProps) {
             type="button"
             onClick={onEdit}
             title="바로 수정"
-            className="flex-shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent hover:border-border rounded-lg transition-colors"
+            className="h-7 flex-shrink-0 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent hover:border-border rounded-lg transition-colors"
           >
             <Pencil className="w-3.5 h-3.5" /> 수정
           </button>

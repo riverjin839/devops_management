@@ -181,7 +181,7 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
               return (
                 <button key={k} type="button" aria-pressed={on} disabled={readOnly}
                   onClick={() => set({ modes: on ? form.modes.filter((m) => m !== k) : [...form.modes, k] })}
-                  className={`rounded-xl border px-2.5 py-1 text-xs disabled:opacity-60 ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
+                  className={`inline-flex items-center h-7 rounded-xl border px-2.5 text-xs disabled:opacity-60 ${on ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:bg-secondary'}`}>
                   {l}
                 </button>
               );

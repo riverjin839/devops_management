@@ -297,7 +297,7 @@ export function LlmSettingsTab() {
           <button
             type="button"
             onClick={() => { setEditing({ ...EMPTY_PROFILE }); setEditingOriginalName(null); }}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 shrink-0"
+            className="flex h-7 items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" /> 프로필 추가
           </button>
@@ -393,7 +393,7 @@ export function LlmSettingsTab() {
                     onClick={applyResolvedModel}
                     disabled={updateMut.isPending}
                     title={`프로필 모델명을 '${diagResult.resolvedModel}' 로 저장`}
-                    className="text-xs px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary disabled:opacity-50"
+                    className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border bg-background hover:bg-secondary disabled:opacity-50"
                   >
                     모델명을 {diagResult.resolvedModel} 로 저장
                   </button>
@@ -549,7 +549,7 @@ export function LlmSettingsTab() {
             type="button"
             onClick={() => save(draft)}
             disabled={updateMut.isPending}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 px-4 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
             라우팅 · 일반 설정 저장
@@ -568,7 +568,7 @@ export function LlmSettingsTab() {
           <button
             type="button"
             onClick={() => { setCredName(''); setCredKey(''); setCredModalOpen(true); }}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 shrink-0"
+            className="flex h-7 items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-primary text-primary-foreground hover:opacity-90 shrink-0"
           >
             <Plus className="w-3.5 h-3.5" /> 키 등록
           </button>
@@ -707,7 +707,7 @@ export function LlmSettingsTab() {
                     toast.error('등록 실패', formatApiError(e));
                   }
                 }}
-                className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
               >
                 저장
               </button>
@@ -841,7 +841,7 @@ function AnalysisScopePanel() {
             ...draft,
             rules: [...draft.rules, { ...EMPTY_RULE, id: `r${Date.now().toString(36)}` }],
           })}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted"
+          className="h-7 flex items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted"
         >
           <Plus className="w-3.5 h-3.5" /> 규칙 추가
         </button>
@@ -994,7 +994,7 @@ function AnalysisScopePanel() {
           type="button"
           onClick={() => save(draft)}
           disabled={updateMut.isPending}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          className="flex h-8 items-center gap-1.5 px-4 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
           분석 범위 저장
@@ -1173,7 +1173,7 @@ function GatewayOptionsFields({
           <button
             type="button"
             onClick={() => setHeaders([...headers, { name: '', value: '' }])}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-xl text-xs bg-secondary border border-border hover:bg-muted"
+            className="h-7 inline-flex items-center gap-1 px-2 rounded-xl text-xs bg-secondary border border-border hover:bg-muted"
           >
             <Plus className="w-3 h-3" /> 헤더 추가
           </button>
@@ -1278,7 +1278,7 @@ function ProfileEditModal({
                   disabled={!form.baseUrl.trim() || modelsLoading}
                   title="입력한 URL·키로 엔드포인트의 모델 목록 조회"
                   aria-label="모델 목록 조회"
-                  className="px-3 py-2 rounded-xl text-xs bg-secondary border border-border hover:bg-muted disabled:opacity-50"
+                  className="inline-flex items-center h-8 px-3 rounded-xl text-xs bg-secondary border border-border hover:bg-muted disabled:opacity-50"
                 >
                   {modelsLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : '목록 조회'}
                 </button>
@@ -1415,7 +1415,7 @@ function ProfileEditModal({
           <button
             type="button"
             onClick={() => onSave(form)}
-            className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90"
+            className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90"
           >
             저장
           </button>

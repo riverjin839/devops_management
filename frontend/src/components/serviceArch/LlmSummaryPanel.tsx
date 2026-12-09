@@ -77,7 +77,7 @@ export function LlmSummaryPanel({
           onClick={onRegenerate}
           disabled={regenerating || !canEdit}
           aria-label={hintAria('AI 재생성')} title={hintTitle('AI 재생성')}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
+          className="h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
           {regenerating
             ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
             : <RefreshCw className="w-3.5 h-3.5" />}
@@ -133,7 +133,7 @@ export function LlmSummaryPanel({
             <button
               onClick={() => { onSaveSummaryOverride(draft.trim() || null); setEditing(false); }}
               disabled={savingSummary}
-              className="px-2.5 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-xl disabled:opacity-50">
+              className="inline-flex items-center h-7 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl disabled:opacity-50">
               저장
             </button>
           </div>

@@ -383,7 +383,7 @@ function EntityTable({ nodes, selectedId, onDetail, onAnalyze, analyzingId }: {
                     type="button"
                     onClick={() => onDetail(n)}
                     aria-label={`${n.name} 상세`}
-                    className="px-2.5 py-1 text-xs font-medium bg-secondary hover:bg-muted border border-border rounded-xl text-foreground"
+                    className="inline-flex items-center h-7 px-2.5 text-xs font-medium bg-secondary hover:bg-muted border border-border rounded-xl text-foreground"
                   >
                     상세
                   </button>
@@ -393,7 +393,7 @@ function EntityTable({ nodes, selectedId, onDetail, onAnalyze, analyzingId }: {
                     disabled={!target || analyzingId !== null}
                     title={target ? '변경 영향 분석' : IMPACT_TARGET_HINT}
                     aria-label={target ? `${n.name} 변경 영향 분석` : `${n.name} 변경 영향 분석 — ${IMPACT_TARGET_HINT}`}
-                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-secondary hover:bg-muted border border-border rounded-xl text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="h-7 flex items-center gap-1 px-2.5 text-xs font-medium bg-secondary hover:bg-muted border border-border rounded-xl text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
                     영향 분석
@@ -490,11 +490,11 @@ function CreateEntityDialog({ open, clusterId, clusterName, onClose }: {
           </div>
           <DialogFooter className="justify-end">
             <button type="button" onClick={onClose} disabled={create.isPending}
-              className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl">
+              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl">
               취소
             </button>
             <button type="submit" disabled={create.isPending || !name.trim()}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
+              className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
               {create.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {create.isPending ? '추가 중…' : '추가'}
             </button>
@@ -570,11 +570,11 @@ function CreateRelationDialog({ open, clusterId, source, entities, onClose }: {
           </div>
           <DialogFooter className="justify-end">
             <button type="button" onClick={onClose} disabled={create.isPending}
-              className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl">
+              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl">
               취소
             </button>
             <button type="submit" disabled={create.isPending || !targetId || !weightOk}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
+              className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
               {create.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {create.isPending ? '추가 중…' : '추가'}
             </button>
@@ -811,7 +811,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
       disabled={addEntityDisabled}
       title={op.withHint('엔티티 추가')}
       aria-label={op.ariaWithHint('엔티티 추가')}
-      className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-sm border bg-secondary border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="h-7 flex items-center gap-1.5 px-2.5 rounded-xl text-sm border bg-secondary border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <Plus className="w-3.5 h-3.5" />엔티티 추가
     </button>
@@ -939,7 +939,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                 type="button"
                 onClick={() => changeView(view === 'list' ? 'graph' : 'list')}
                 aria-pressed={view === 'list'}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-sm border transition-colors ${
+                className={`h-7 flex items-center gap-1.5 px-2.5 rounded-xl text-sm border transition-colors ${
                   view === 'list' ? 'bg-primary/10 border-primary/30 text-primary' : 'bg-secondary border-border text-muted-foreground'
                 }`}
               >
@@ -952,7 +952,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                   type="button"
                   onClick={() => setShowLegend((v) => !v)}
                   aria-pressed={showLegend}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-sm border transition-colors ${
+                  className={`h-7 flex items-center gap-1.5 px-2.5 rounded-xl text-sm border transition-colors ${
                     showLegend ? 'bg-primary/10 border-primary/30 text-primary' : 'bg-secondary border-border text-muted-foreground'
                   }`}
                 >
@@ -965,7 +965,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                 <button
                   type="button"
                   onClick={() => setActiveTypes(new Set(ALL_TYPES))}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-sm bg-secondary border border-border text-muted-foreground hover:text-foreground"
+                  className="h-7 flex items-center gap-1 px-2.5 rounded-xl text-sm bg-secondary border border-border text-muted-foreground hover:text-foreground"
                 >
                   <Filter className="w-3.5 h-3.5" />전체
                 </button>
@@ -996,7 +996,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleType(t)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium text-foreground border flex-shrink-0 transition-opacity ${
+                className={`h-7 flex items-center gap-1.5 px-2.5 rounded text-xs font-medium text-foreground border flex-shrink-0 transition-opacity ${
                   entityClass(t).chipEdge} ${active ? `opacity-100 ${entityClass(t).chipOn}` : 'opacity-35 bg-transparent'
                 }`}
               >

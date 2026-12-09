@@ -127,7 +127,7 @@ export function SchemaHealthPanel() {
                 <button
                   onClick={() => refetch()}
                   disabled={isFetching}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs rounded-xl border border-border hover:bg-secondary disabled:opacity-50"
+                  className="h-7 inline-flex items-center gap-1 px-2.5 text-xs rounded-xl border border-border hover:bg-secondary disabled:opacity-50"
                   title="다시 점검"
                   aria-label="다시 점검"
                 >
@@ -139,14 +139,14 @@ export function SchemaHealthPanel() {
                     <button
                       onClick={() => runRepair(true)}
                       disabled={repairMut.isPending}
-                      className="px-2.5 py-1.5 text-xs rounded-xl border border-border hover:bg-secondary disabled:opacity-50"
+                      className="inline-flex items-center h-7 px-2.5 text-xs rounded-xl border border-border hover:bg-secondary disabled:opacity-50"
                     >
                       실행 계획 보기
                     </button>
                     <button
                       onClick={() => setConfirmOpen(true)}
                       disabled={repairMut.isPending}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+                      className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
                     >
                       <Wrench className="w-3.5 h-3.5" /> {repairable}건 복구
                     </button>

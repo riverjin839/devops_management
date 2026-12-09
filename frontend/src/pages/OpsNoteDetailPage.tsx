@@ -120,7 +120,7 @@ export function OpsNoteDetailPage() {
                   disabled={!canOperate}
                   title={withHint('수정')}
                   aria-label={canOperate ? undefined : ariaWithHint('수정')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> 수정
                 </button>
@@ -129,7 +129,7 @@ export function OpsNoteDetailPage() {
                   disabled={!canOperate}
                   title={withHint('삭제')}
                   aria-label={canOperate ? undefined : ariaWithHint('삭제')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium text-status-critical hover:bg-status-critical/10 border border-border rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> 삭제
                 </button>

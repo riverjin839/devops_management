@@ -302,7 +302,7 @@ export function ServiceTopologyPage() {
               )}
 
               <button onClick={refreshAll}
-                className="px-2 py-1 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl inline-flex items-center gap-1">
+                className="h-7 px-2 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl inline-flex items-center gap-1">
                 <RefreshCw className={`w-3 h-3 ${activeQuery.isFetching || (showTraffic && trafficQuery.isFetching) ? 'animate-spin' : ''}`} /> 새로고침
               </button>
 
@@ -348,7 +348,7 @@ export function ServiceTopologyPage() {
                   <button onClick={() => setExtOpen(true)}
                     disabled={!canOperate}
                     title={withHint('외부 노드 추가')}
-                    className="px-2 py-1 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
+                    className="h-7 px-2 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl inline-flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
                     <Server className="w-3 h-3" /> 외부 노드
                   </button>
                   <button onClick={() => {
@@ -359,7 +359,7 @@ export function ServiceTopologyPage() {
                     disabled={!canOperate}
                     title={withHint('링크 편집')}
                     aria-pressed={editMode}
-                    className={`px-2.5 py-1 text-sm rounded-xl inline-flex items-center gap-1 border disabled:opacity-50 disabled:cursor-not-allowed ${
+                    className={`h-7 px-2.5 text-sm rounded-xl inline-flex items-center gap-1 border disabled:opacity-50 disabled:cursor-not-allowed ${
                       editMode ? 'bg-primary/15 border-primary/40 text-primary' : 'bg-secondary border-border hover:bg-secondary/80'
                     }`}>
                     {editMode ? <Pencil className="w-3 h-3" /> : <Eye className="w-3 h-3" />} 링크 편집
@@ -465,7 +465,7 @@ export function ServiceTopologyPage() {
                     <AlertTriangle className="w-7 h-7 text-status-warning mx-auto mb-2" />
                     <p className="text-sm text-muted-foreground">{formatApiError(activeQuery.error)}</p>
                     <button type="button" onClick={() => void activeQuery.refetch()}
-                      className="mt-3 inline-flex items-center gap-1 px-3 py-1.5 text-sm rounded-xl border border-border bg-background hover:bg-secondary">
+                      className="h-8 mt-3 inline-flex items-center gap-1 px-3 text-sm rounded-xl border border-border bg-background hover:bg-secondary">
                       <RefreshCw className="w-3.5 h-3.5" /> 다시 시도
                     </button>
                   </div>
@@ -583,7 +583,7 @@ function PillToggle({ on, onClick, icon, label, loading }: {
 }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on}
-      className={`px-2.5 py-1 text-sm rounded-xl inline-flex items-center gap-1 border transition-colors ${
+      className={`h-7 px-2.5 text-sm rounded-xl inline-flex items-center gap-1 border transition-colors ${
         on ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-secondary border-border text-muted-foreground hover:bg-secondary/80'
       }`}>
       {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : icon} {label}

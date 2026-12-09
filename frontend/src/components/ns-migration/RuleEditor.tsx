@@ -79,7 +79,7 @@ export function RuleEditor({ rules, onChange, kinds, disabled }: {
         );
       })}
       <button type="button" onClick={add} disabled={disabled}
-        className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
+        className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
         <Plus className="w-3.5 h-3.5" /> 규칙 추가
       </button>
     </div>

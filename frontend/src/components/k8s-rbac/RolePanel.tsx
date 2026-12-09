@@ -268,7 +268,7 @@ export function RolePanel({
             aria-pressed={includeSystem}
             title="쿠버네티스 빌트인(system:*) 롤도 함께 보기"
             aria-label="빌트인 롤 포함"
-            className={`px-3 py-2 rounded-xl border text-xs ${
+            className={`inline-flex items-center h-8 px-3 rounded-xl border text-xs ${
               includeSystem ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'
             }`}
           >
@@ -412,7 +412,7 @@ export function RolePanel({
                 disabled={!dirty}
                 title="편집 내용 되돌리기"
                 aria-label="편집 내용 되돌리기"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50"
+                className="h-7 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50"
               >
                 <Undo2 className="w-3.5 h-3.5" /> 되돌리기
               </button>
@@ -422,7 +422,7 @@ export function RolePanel({
                 disabled={!canOperate || selected.builtin}
                 title={withHint('규칙 추가')}
                 aria-label={ariaWithHint('규칙 추가')}
-                className="px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50"
+                className="inline-flex items-center h-7 px-3 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50"
               >
                 규칙 추가
               </button>
@@ -439,7 +439,7 @@ export function RolePanel({
                       : withHint('저장')
                 }
                 aria-label={ariaWithHint('규칙 저장')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex h-8 items-center gap-1.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save className="w-3.5 h-3.5" /> {upsert.isPending ? '저장 중…' : '저장'}
               </button>

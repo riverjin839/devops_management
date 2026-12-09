@@ -115,7 +115,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
           disabled={!target || review.isPending}
           title={!target ? '점검할 ServiceAccount 를 고르세요' : '권한 점검 실행'}
           aria-label="권한 점검 실행"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex h-8 items-center gap-1.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Play className="w-3.5 h-3.5" /> {review.isPending ? '점검 중…' : '점검 실행'}
         </button>

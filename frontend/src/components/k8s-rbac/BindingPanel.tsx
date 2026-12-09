@@ -201,7 +201,7 @@ export function BindingPanel({
           aria-pressed={includeSystem}
           title="쿠버네티스 빌트인(system:*) 바인딩도 함께 보기"
           aria-label="빌트인 바인딩 포함"
-          className={`px-3 py-2 rounded-xl border text-xs ${
+          className={`inline-flex items-center h-8 px-3 rounded-xl border text-xs ${
             includeSystem ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'
           }`}
         >
@@ -213,7 +213,7 @@ export function BindingPanel({
           disabled={!canOperate}
           title={withHint('새 바인딩 추가 — 기존 ServiceAccount 에 기존 Role/ClusterRole 을 묶습니다')}
           aria-label={ariaWithHint('새 바인딩 추가')}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5" /> 바인딩 추가
         </button>
@@ -335,7 +335,7 @@ export function BindingPanel({
               disabled={!canOperate || problems.length > 0 || create.isPending}
               title={!canOperate ? withHint('바인딩 생성') : problems.length > 0 ? problems[0] : '바인딩 생성'}
               aria-label={ariaWithHint('바인딩 생성')}
-              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50"
+              className="inline-flex items-center h-8 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50"
             >
               {create.isPending ? '생성 중…' : '생성'}
             </button>

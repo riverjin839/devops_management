@@ -1398,7 +1398,7 @@ export function BulkExecPage() {
                           `bulk-exec-${exportTs()}.csv`,
                           'text/csv',
                         )}
-                        className="flex items-center gap-1 px-2 py-1 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
                         title="필터 반영 CSV 내보내기">
                         <Download className="w-3 h-3" aria-hidden /> CSV
                       </button>
@@ -1407,7 +1407,7 @@ export function BulkExecPage() {
                           `bulk-exec-${exportTs()}.txt`,
                           'text/plain',
                         )}
-                        className="flex items-center gap-1 px-2 py-1 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
                         title="필터 반영 텍스트 내보내기">
                         <Download className="w-3 h-3" aria-hidden /> TXT
                       </button>
@@ -1416,7 +1416,7 @@ export function BulkExecPage() {
                           setCopyToast(ok ? '클립보드에 복사됨' : '복사 실패');
                           setTimeout(() => setCopyToast(null), 1500);
                         }}
-                        className="flex items-center gap-1 px-2 py-1 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
                         title="필터 반영 결과 클립보드 복사">
                         <FileText className="w-3 h-3" aria-hidden /> 복사
                       </button>

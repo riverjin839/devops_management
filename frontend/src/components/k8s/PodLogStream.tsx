@@ -699,7 +699,7 @@ export function PodLogStream({
           <button
             type="button"
             onClick={stop}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary text-foreground px-3 py-1.5 text-sm font-medium hover:bg-muted"
+            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary text-foreground px-3 text-sm font-medium hover:bg-muted"
           >
             <Square className="w-3.5 h-3.5" aria-hidden="true" /> 중지
           </button>
@@ -708,7 +708,7 @@ export function PodLogStream({
             type="button"
             onClick={() => start('fresh')}
             disabled={!pod}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90"
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90"
           >
             <Play className="w-3.5 h-3.5" aria-hidden="true" /> 스트림 시작
           </button>
@@ -718,7 +718,7 @@ export function PodLogStream({
           onClick={clearLines}
           title="화면 지우기"
           aria-label="화면 지우기"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border px-2 py-1.5 text-sm hover:bg-secondary"
+          className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border px-2 text-sm hover:bg-secondary"
         >
           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -816,7 +816,7 @@ export function PodLogStream({
             disabled={downloadingAll || !pod}
             title="전체 로그 다운로드 (서버, 최대 10MB)"
             aria-label="전체 로그 다운로드"
-            className="px-2 py-1.5 rounded-xl border border-border hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed text-xs text-muted-foreground inline-flex items-center gap-1"
+            className="h-7 px-2 rounded-xl border border-border hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed text-xs text-muted-foreground inline-flex items-center gap-1"
           >
             {downloadingAll
               ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
@@ -850,7 +850,7 @@ export function PodLogStream({
           <button
             type="button"
             onClick={() => start('fresh')}
-            className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-secondary"
+            className="h-7 inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-xs font-medium hover:bg-secondary"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" /> 다시 시도
           </button>
@@ -879,7 +879,7 @@ export function PodLogStream({
               type="button"
               onClick={() => start('resume')}
               title="화면의 줄을 유지하고 마지막 수신 시각 이후부터 이어 받습니다"
-              className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-secondary"
+              className="h-7 inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-xs font-medium hover:bg-secondary"
             >
               <StepForward className="w-3 h-3" aria-hidden="true" /> 이어 받기
             </button>
@@ -888,7 +888,7 @@ export function PodLogStream({
             type="button"
             onClick={() => start('fresh')}
             title="화면을 비우고 마지막 N줄부터 다시 받습니다"
-            className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1 text-xs font-medium hover:bg-secondary"
+            className="h-7 inline-flex items-center gap-1 rounded-xl border border-border bg-card px-2.5 text-xs font-medium hover:bg-secondary"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" /> 처음부터 다시
           </button>

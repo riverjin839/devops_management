@@ -108,7 +108,7 @@ export function ArchScheduleDialog({ isAdmin, onClose }: Props) {
 
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-muted/30">
           <button onClick={onClose} disabled={save.isPending}
-            className="px-3.5 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
+            className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
             닫기
           </button>
           <button
@@ -116,7 +116,7 @@ export function ArchScheduleDialog({ isAdmin, onClose }: Props) {
             disabled={!canSave}
             title={isAdmin ? '현행화 주기 저장' : ARCH_SCHEDULE_ADMIN_HINT}
             aria-label={isAdmin ? '현행화 주기 저장' : `현행화 주기 저장 — ${ARCH_SCHEDULE_ADMIN_HINT}`}
-            className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50">
+            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex h-8 items-center gap-1.5 disabled:opacity-50">
             {save.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             저장
           </button>

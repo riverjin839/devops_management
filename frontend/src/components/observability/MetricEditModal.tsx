@@ -218,7 +218,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
                 disabled={!canOperate || !!previewDisabledReason || preview.isPending}
                 title={withHint(previewDisabledReason ?? '선택한 클러스터의 Prometheus 에 이 표현식을 조회해 봅니다 (저장하지 않음)')}
                 aria-label={ariaWithHint('미리 조회')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs bg-secondary text-foreground border border-border hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-7 inline-flex items-center gap-1 px-2.5 rounded-xl text-xs bg-secondary text-foreground border border-border hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Search className="w-3.5 h-3.5" aria-hidden />
                 {preview.isPending ? '조회 중…' : '미리 조회'}
@@ -347,7 +347,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-sm bg-secondary hover:bg-secondary/80 transition-colors"
+              className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-secondary hover:bg-secondary/80 transition-colors"
             >
               취소
             </button>
@@ -357,7 +357,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
               disabled={!canOperate || busy}
               title={withHint('저장')}
               aria-label={ariaWithHint('저장')}
-              className="px-4 py-2 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {createMetric.isPending || updateMetric.isPending ? '저장 중…' : '저장'}
             </button>

@@ -43,7 +43,7 @@ export function InfoRequestChips({
               type="button"
               onClick={() => setActive(r)}
               title={r.detail}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs border border-primary/40 text-primary hover:bg-primary/10"
+              className="inline-flex h-7 items-center gap-1 px-2.5 rounded text-xs border border-primary/40 text-primary hover:bg-primary/10"
             >
               <Icon className="w-3.5 h-3.5" aria-hidden /> {meta.label}
             </button>
@@ -91,7 +91,7 @@ function PasteModal({
               onProvide(`요청하신 ${label}입니다:\n\`\`\`\n${text.trim()}\n\`\`\``);
               onClose();
             }}
-            className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             대화에 첨부
           </button>
@@ -144,7 +144,7 @@ function HistorySearchModal({
             onClick={() => void search()}
             disabled={loading || !q.trim()}
             aria-label="검색"
-            className="px-3 py-2 rounded-xl bg-secondary border border-border hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 rounded-xl bg-secondary border border-border hover:bg-muted disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
           </button>

@@ -477,19 +477,19 @@ export function ImageDistributeDialog({
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} disabled={runMut.isPending}
-              className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
+              className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
               닫기
             </button>
             {runMut.isPending ? (
               <button type="button" onClick={runMut.abort}
-                className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-status-critical text-primary-foreground rounded-xl hover:bg-status-critical/90">
+                className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-xl hover:bg-status-critical/90">
                 <Loader2 className="w-3 h-3 animate-spin" /> 중지
               </button>
             ) : (
               <button type="button" onClick={() => setConfirmOpen(true)} disabled={!canRun}
                 title={runTitle}
                 aria-label={access.ariaWithHint(`배포 실행 (${selectedTargets.length})`)}
-                className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50">
+                className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50">
                 <Play className="w-3 h-3" /> 배포 실행 ({selectedTargets.length})
               </button>
             )}

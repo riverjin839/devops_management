@@ -195,7 +195,7 @@ export function AlertNotifyRulesPanel({ clusters }: { clusters: Cluster[] }) {
             disabled={!canOperate}
             title={withHint('규칙 추가')}
             aria-label={ariaWithHint('규칙 추가')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden /> 규칙 추가
           </button>
@@ -566,7 +566,7 @@ function GlobalSettingsCard({ query }: { query: ReturnType<typeof useAlertSettin
           disabled={!canOperate || updateSettings.isPending}
           title={withHint('기본값 저장')}
           aria-label={ariaWithHint('기본값 저장')}
-          className="px-4 py-2 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {updateSettings.isPending ? '저장 중…' : '기본값 저장'}
         </button>
@@ -799,7 +799,7 @@ function RuleEditor({
             <button
               type="button"
               onClick={onCancel}
-              className="px-4 py-2 rounded-xl text-sm bg-secondary hover:bg-secondary/80 transition-colors"
+              className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-secondary hover:bg-secondary/80 transition-colors"
             >
               취소
             </button>
@@ -807,7 +807,7 @@ function RuleEditor({
               type="button"
               onClick={onSave}
               disabled={busy}
-              className="px-4 py-2 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               {busy ? '저장 중…' : '저장'}
             </button>

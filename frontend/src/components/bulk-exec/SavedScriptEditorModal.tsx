@@ -149,14 +149,14 @@ export function SavedScriptEditorModal({
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button
             onClick={onCancel}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
           >
             취소
           </button>
           <button
             onClick={submit}
             disabled={!canSave || saving}
-            className="px-4 py-1.5 text-sm font-semibold rounded-xl text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="inline-flex items-center h-8 px-4 text-sm font-semibold rounded-xl text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {saving ? '저장 중…' : '저장'}
           </button>

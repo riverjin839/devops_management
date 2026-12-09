@@ -274,7 +274,7 @@ function SourceConfigEditor({
               setRows((cur) => [...cur, { group: 'config', name: k, value: '' }]);
               setNewKey('');
             }}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-xl border border-border hover:bg-secondary"
+            className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-xl border border-border hover:bg-secondary"
           >
             <Plus className="w-3 h-3" /> 키 추가
           </button>
@@ -283,14 +283,14 @@ function SourceConfigEditor({
       <div className="flex justify-end gap-1.5">
         <button
           onClick={onDone}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-xl border border-border hover:bg-secondary"
+          className="h-7 inline-flex items-center gap-1 px-2.5 text-xs rounded-xl border border-border hover:bg-secondary"
         >
           <X className="w-3 h-3" /> 취소
         </button>
         <button
           onClick={handleSave}
           disabled={saveMut.isPending}
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+          className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
         >
           <Save className="w-3 h-3" /> 저장
         </button>
@@ -386,7 +386,7 @@ export function CheckMatrixRunbookPanel({ runbook, isLoading, editTarget, latest
               onClick={() => setShowSshCollect(true)}
               disabled={!canOperate}
               title={withHint(SSH_COLLECT_ACTIONS[runbook.sourceRef].label)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-xl border border-status-warning/50 bg-card hover:bg-secondary flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-medium rounded-xl border border-status-warning/50 bg-card hover:bg-secondary flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <ShieldCheck className="w-3.5 h-3.5" /> {SSH_COLLECT_ACTIONS[runbook.sourceRef].label}
             </button>
@@ -435,7 +435,7 @@ export function CheckMatrixRunbookPanel({ runbook, isLoading, editTarget, latest
                 <button
                   onClick={() => setEditing(true)}
                   disabled={!canOperate}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-xl border border-border hover:bg-secondary text-muted-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-xl border border-border hover:bg-secondary text-muted-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   title={withHint('이 점검의 임계값/파라미터를 여기서 바로 수정')}
                   aria-label={ariaWithHint('소스 설정 편집')}
                 >

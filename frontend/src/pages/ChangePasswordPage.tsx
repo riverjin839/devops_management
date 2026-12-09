@@ -174,7 +174,7 @@ export function ChangePasswordPage() {
               type="button"
               onClick={() => navigate(-1)}
               disabled={submitting}
-              className="px-3 py-2 text-sm bg-secondary border border-border rounded-xl hover:bg-muted"
+              className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted"
             >
               취소
             </button>

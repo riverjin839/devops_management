@@ -370,11 +370,11 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
               </div>
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" onClick={resetAll}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
                   <RotateCcw className="w-4 h-4" /> 다시 가져오기
                 </button>
                 <button type="button" onClick={onClose}
-                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+                  className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
                   닫기
                 </button>
               </div>
@@ -564,7 +564,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                   <div className="flex items-center gap-2 pt-1">
                     {preview && preview.status === 'ok' && (
                       <button type="button" onClick={() => setPreview(null)} disabled={busy}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+                        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                         <RotateCcw className="w-4 h-4" /> 다시 검색
                       </button>
                     )}
@@ -572,7 +572,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                       onClick={() => void run(!(preview && preview.status === 'ok'))}
                       disabled={busy || !cred?.configured || (preview?.status === 'ok' && tenantMissing)}
                       title={preview?.status === 'ok' && tenantMissing ? '공유 범위를 선택하세요' : undefined}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                      className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                       {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                       {preview && preview.status === 'ok' ? '가져오기 확정' : '가져오기'}
                     </button>
@@ -590,7 +590,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                       <input ref={fileRef} type="file" accept=".xlsx,.xlsm,.xls" className="hidden"
                         onChange={(e) => { const f = e.target.files?.[0]; if (f) void handleFile(f); }} />
                       <button type="button" onClick={() => fileRef.current?.click()} disabled={busy}
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card text-sm hover:bg-secondary disabled:opacity-50">
+                        className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-card text-sm hover:bg-secondary disabled:opacity-50">
                         {excelBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
                         파일 선택
                       </button>
@@ -601,7 +601,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                         placeholder="Jira 표를 복사해 붙여넣으세요 (Ctrl+V)"
                         value={pasteText} onChange={(e) => setPasteText(e.target.value)} />
                       <button type="button" onClick={() => void handlePaste()} disabled={busy}
-                        className="mt-2 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card text-sm hover:bg-secondary disabled:opacity-50">
+                        className="h-8 mt-2 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-card text-sm hover:bg-secondary disabled:opacity-50">
                         {excelBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardPaste className="w-4 h-4" />}
                         붙여넣기 가져오기
                       </button>
@@ -637,7 +637,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                       <div className="flex items-center gap-2 mt-3">
                         <button type="button" onClick={() => void saveExcelRows()} disabled={busy || tenantMissing}
                           title={tenantMissing ? '공유 범위를 선택하세요' : undefined}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                           {excelBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                           업무 관리에 저장
                         </button>
@@ -672,7 +672,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                   </p>
 
                   <button type="button" onClick={() => void runVerify()} disabled={busy}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                    className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                     {verifyMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
                     내 업무의 Jira 연결 점검
                   </button>
@@ -714,13 +714,13 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                           <div className="flex items-center gap-2 mt-3">
                             <button type="button" onClick={() => void cleanMissing(false)}
                               disabled={busy || pickedMissing.size === 0}
-                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+                              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                               {cleaning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Link2Off className="w-4 h-4" />}
                               연결만 해제 ({pickedMissing.size})
                             </button>
                             <button type="button" onClick={() => setConfirmDeleteCount(pickedMissing.size)}
                               disabled={busy || pickedMissing.size === 0}
-                              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-status-critical/30 text-status-critical text-sm hover:bg-status-critical/10 disabled:opacity-50">
+                              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg border border-status-critical/30 text-status-critical text-sm hover:bg-status-critical/10 disabled:opacity-50">
                               <Trash2 className="w-4 h-4" /> 업무까지 삭제 ({pickedMissing.size})
                             </button>
                           </div>

@@ -387,7 +387,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
           {runMut.isPending ? (
             <button
               onClick={runMut.abort}
-              className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
+              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
             >
               <Square className="w-4 h-4 fill-current" aria-hidden />
               중지
@@ -398,7 +398,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
               disabled={!canRun}
               title={withHint('원격 tcpdump 캡처 실행 — 실행 전 확인창이 열립니다')}
               aria-label={ariaWithHint('캡처 실행')}
-              className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
             >
               <Play className="w-4 h-4" aria-hidden />
               캡처 실행
@@ -425,7 +425,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
           actions={
             <button type="button" onClick={downloadRaw} disabled={!result.raw}
               title="tcpdump 원본 출력을 텍스트 파일로 저장"
-              className="flex items-center gap-1 px-2 py-1 text-xs rounded-xl bg-secondary hover:bg-secondary/80 disabled:opacity-50">
+              className="h-7 flex items-center gap-1 px-2 text-xs rounded-xl bg-secondary hover:bg-secondary/80 disabled:opacity-50">
               <Download className="w-3 h-3" aria-hidden /> 원본 저장
             </button>
           }

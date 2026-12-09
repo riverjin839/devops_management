@@ -192,7 +192,7 @@ export function ObservabilityPage() {
       disabled={!canOperate}
       title={withHint('지표 추가')}
       aria-label={ariaWithHint('지표 추가')}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <Plus className="w-3.5 h-3.5" aria-hidden /> 지표 추가
     </button>
@@ -399,7 +399,7 @@ export function ObservabilityPage() {
                   disabled={isFetching || !activeEnabled}
                   title="새로고침"
                   aria-label="새로고침"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden />
                   새로고침

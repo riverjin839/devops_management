@@ -360,7 +360,7 @@ export function WeeklyReportPage() {
           <input type="date" className={`${inputCls} w-auto`} value={weekOf}
             onChange={(e) => changeWeek(e.target.value)} title="해당 주(월~금) 선택" aria-label="보고 주차(그 날짜가 속한 월~금)" />
           <button onClick={() => void loadPreview({ logged: true })} disabled={busy}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
             {previewMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
             다시 생성
           </button>
@@ -414,7 +414,7 @@ export function WeeklyReportPage() {
       <div className="flex items-stretch gap-1.5 flex-wrap">
         {TABS.map((t) => (
           <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-pressed={tab === t.id}
-            className={`px-3 py-2 rounded-xl border text-sm font-medium transition-colors ${
+            className={`inline-flex items-center h-8 px-3 rounded-xl border text-sm font-medium transition-colors ${
               tab === t.id ? 'bg-primary/10 text-primary border-primary/40'
                 : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
             }`}>
@@ -623,14 +623,14 @@ export function WeeklyReportPage() {
                   title={publishBlockedReason ? `Confluence 에 게시 — ${publishBlockedReason}` : withHint('Confluence 에 게시')}
                   aria-label={publishBlockedReason ? `Confluence 에 게시 (${publishBlockedReason})` : ariaWithHint('Confluence 에 게시')}
                   aria-describedby={publishBlockedReason ? `${formId}-blocked` : undefined}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                  className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                   {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                   Confluence 에 게시
                 </button>
                 {publishing && (
                   <button type="button" onClick={stopPublish}
                     title="게시 진행 표시 중지 (서버 작업은 끝까지 진행됩니다)" aria-label="게시 중지"
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80">
+                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80">
                     <X className="w-4 h-4" /> 중지
                   </button>
                 )}
@@ -727,7 +727,7 @@ export function WeeklyReportPage() {
               </p>
               <div className="mt-3">
                 <button onClick={() => void saveSettings()} disabled={updateSettings.isPending}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                   {updateSettings.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   설정 저장
                 </button>

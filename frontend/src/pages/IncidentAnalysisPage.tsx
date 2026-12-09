@@ -774,7 +774,7 @@ export function IncidentAnalysisPage() {
                   onClick={handleAutofill}
                   disabled={!canAutofill || fetchCtx.isPending}
                   title="kubectl logs / events / describe 를 자동으로 가져와 아래 입력란을 채웁니다."
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl disabled:opacity-50"
+                  className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl disabled:opacity-50"
                 >
                   {fetchCtx.isPending
                     ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />수집 중…</>

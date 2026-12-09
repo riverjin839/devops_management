@@ -82,7 +82,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
           disabled={disabled}
           title={disabled ? disabledHint : '규칙 추가'}
           aria-label="규칙 추가"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-7 flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5" /> 규칙 추가
         </button>

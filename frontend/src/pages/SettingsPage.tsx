@@ -1011,7 +1011,7 @@ export function SettingsPage() {
                 onClick={handleBulkGenerateIcons}
                 disabled={bulkGenBusy}
                 title="아이콘이 비어있는 클러스터에 이니셜+환경색+지역 조합 아이콘을 자동 생성 (기존 아이콘은 유지)"
-                className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+                className="h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
               >
                 {bulkGenBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
                 아이콘 일괄 생성
@@ -1019,7 +1019,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
-                className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
+                className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 클러스터 추가
@@ -1233,7 +1233,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => { setEditServer(null); setShowServerModal(true); }}
-              className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
+              className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2"
             >
               <Plus className="w-4 h-4" />
               관리서버 추가

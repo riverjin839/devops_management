@@ -212,7 +212,7 @@ export function ProvisionWizard({
               <button
                 type="button"
                 onClick={onRetryNamespaces}
-                className="shrink-0 px-2 py-1 rounded-xl border border-border bg-card text-foreground hover:bg-secondary"
+                className="inline-flex items-center h-7 shrink-0 px-2 rounded-xl border border-border bg-card text-foreground hover:bg-secondary"
               >
                 다시 시도
               </button>

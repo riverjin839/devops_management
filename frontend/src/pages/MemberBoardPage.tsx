@@ -516,7 +516,7 @@ export function MemberBoardPage() {
           <button
             onClick={handleCopy}
             title="현재 목록을 텍스트로 클립보드에 복사"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
+            className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors"
           >
             <Copy className="w-3.5 h-3.5" /> 텍스트 복사
           </button>
