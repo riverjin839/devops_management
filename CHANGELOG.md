@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.129.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.130.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.130.0] - 2026-12-09
 
 ### Added
 - **DevOps Manager 라이프사이클 탭(목업)** — `/?tab=lifecycle` 에서 클러스터를 Day 0 설계·Day 1 구축·Day 2 운영·Day 3 고도화 단계 보드로 보고, 단계별 체크리스트(전환 게이트)·재평가 실행 로그·기존 화면 바로가기를 확인한다. 지금은 가짜 데이터로 그리는 화면 검토용 목업. Frontend: `components/manager/lifecycle/`.
