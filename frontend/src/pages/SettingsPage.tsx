@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Wand2, Bot, Ticket, Users, KeyRound, UserPlus, CheckCircle2, XCircle, Check, X } from 'lucide-react';
+import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, CheckCircle2, XCircle, Check, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { LogDisplaySetting } from '@/components/settings/LogDisplaySetting';
@@ -42,17 +42,12 @@ import { formatDateTime, formatApiError, cn } from '@/lib/utils';
 import { StatusDot, statusToVariant } from '@/components/common/StatusBadge';
 import { useHomeStore, DEFAULT_WEEKLY_BAR_TEXT_COLOR } from '@/stores/homeStore';
 import { useHomePrefs, useUpdateHomePrefs } from '@/hooks/useHomePrefs';
-import { useToast, ClusterIconPicker, useModalA11y, EmptyState, PageHeader, PageShell, RunLogPanel, ConfirmDialog } from '@/components/common';
+import { useToast, ClusterIconPicker, useModalA11y, EmptyState, PageHeader, PageShell, RunLogPanel } from '@/components/common';
 import { verifyClusterLogged } from '@/components/cluster-manage';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
-import {
-  buildClusterIconSvg, svgToDataUrl, suggestInitials, suggestRegionAbbr,
-  suggestAttribute,
-} from '@/lib/clusterIconBuilder';
-import { useOperationLevels, levelColor, levelCustomHex } from '@/hooks/useOperationLevels';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -490,10 +485,7 @@ export function SettingsPage() {
   const [iconPickerCluster, setIconPickerCluster] = useState<Cluster | null>(null);
   const [iconPickerAnchor, setIconPickerAnchor] = useState<DOMRect | null>(null);
   const updateClusterMut = useUpdateCluster();
-  const { data: opLevels } = useOperationLevels();
-  const [bulkGenBusy, setBulkGenBusy] = useState(false);
-  const [bulkIconConfirmOpen, setBulkIconConfirmOpen] = useState(false);
-  // 실행 로그 — 클러스터 탭(연결 확인·아이콘 일괄 생성)과 관리서버 탭(Ping)이 각자 하나씩(D-135).
+  // 실행 로그 — 클러스터 탭(연결 확인)과 관리서버 탭(Ping)이 각자 하나씩(D-135).
   const clusterRunLog = useRunLog();
   const [showClusterLog, setShowClusterLog] = useLogPref('settings-cluster');
   const serverRunLog = useRunLog();
@@ -600,76 +592,6 @@ export function SettingsPage() {
       // 서버가 cluster.status 를 갱신했을 수 있으니 목록을 다시 읽는다.
       queryClient.invalidateQueries({ queryKey: ['clusters'] });
     }
-  };
-
-  /** 아이콘이 비어있는 클러스터에 빌더 아이콘(이니셜+환경색+지역) 일괄 생성.
-   *  이미 아이콘이 설정된 클러스터는 절대 덮어쓰지 않는다. */
-  const iconTargets = clusters.filter((c) => !c.icon);
-  const handleBulkGenerateIcons = () => {
-    if (iconTargets.length === 0) {
-      toast.info('대상 없음', '모든 클러스터에 이미 아이콘이 설정되어 있습니다.');
-      return;
-    }
-    setBulkIconConfirmOpen(true);
-  };
-
-  // 클러스터마다 PUT /clusters/{id} 를 클라이언트에서 순회한다 — 대상별 단계 칩·결과 줄을 남기고
-  // 한 클러스터 실패가 나머지를 멈추지 않는다(실패 클러스터명·사유가 로그에 남는다).
-  const executeBulkGenerateIcons = async () => {
-    setBulkIconConfirmOpen(false);
-    const targets = clusters.filter((c) => !c.icon);
-    if (targets.length === 0) return;
-    setBulkGenBusy(true);
-    const r = await runLogged(clusterRunLog, {
-      title: '아이콘 일괄 생성',
-      first: `아이콘이 없는 클러스터 ${targets.length}개에 빌더 아이콘 생성 — 기존 아이콘은 변경하지 않음`,
-      heartbeatMs: 0,
-      fn: async () => {
-        let ok = 0;
-        let fail = 0;
-        for (const c of targets) {
-          clusterRunLog.setStep(c.id, c.name, 'running');
-          try {
-            const workName = suggestInitials(c.name);
-            const attribute = suggestAttribute(c.name);
-            const regionAbbr = suggestRegionAbbr(c.region);
-            const level = c.operationLevel ?? '';
-            const svg = buildClusterIconSvg({
-              workName,
-              attribute,
-              regionAbbr,
-              colorToken: levelColor(opLevels, level),
-              customHex: levelCustomHex(opLevels, level),
-            });
-            // colorMode: 'theme' — 뷰어의 활성 테마에 맞춰 색이 매번 다시 계산된다(테마 동기화).
-            // icon 은 최초 저장 시점 스냅샷(iconConfig 미지원 소비처를 위한 폴백)일 뿐이다.
-            await updateClusterMut.mutateAsync({
-              id: c.id,
-              data: {
-                icon: svgToDataUrl(svg),
-                iconConfig: { workName, attribute, regionAbbr, shape: 'square', watermark: true, level, colorMode: 'theme' },
-              },
-            });
-            ok++;
-            clusterRunLog.setStep(c.id, c.name, 'done');
-            clusterRunLog.log('info', `${c.name} 생성 완료 — ${workName}${attribute ? ` · ${attribute}` : ''}${regionAbbr ? ` · ${regionAbbr}` : ''}`);
-          } catch (e) {
-            fail++;
-            clusterRunLog.setStep(c.id, c.name, 'failed');
-            clusterRunLog.log('error', `${c.name} 실패 — ${formatApiError(e)}`);
-          }
-        }
-        return { ok, fail };
-      },
-      summarize: (res): RunLogEntry[] => [[res.fail ? 'warn' : 'info', `성공 ${res.ok} · 실패 ${res.fail} · 대상 ${targets.length}`]],
-    });
-    setBulkGenBusy(false);
-    if (!r.ok) {
-      toast.error('아이콘 일괄 생성 실패', formatApiError(r.error));
-      return;
-    }
-    if (r.data.fail === 0) toast.success('아이콘 일괄 생성됨', `${r.data.ok}개 생성`);
-    else toast.warning('아이콘 일괄 생성 부분 완료', `${r.data.ok}개 성공 · ${r.data.fail}개 실패 — 사유는 실행 로그`);
   };
 
   const handlePing = async (server: ManagementServer) => {
@@ -1005,16 +927,6 @@ export function SettingsPage() {
             <>
               <button
                 type="button"
-                onClick={handleBulkGenerateIcons}
-                disabled={bulkGenBusy}
-                title="아이콘이 비어있는 클러스터에 이니셜+환경색+지역 조합 아이콘을 자동 생성 (기존 아이콘은 유지)"
-                className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
-              >
-                {bulkGenBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-                아이콘 일괄 생성
-              </button>
-              <button
-                type="button"
                 onClick={() => setShowAddModal(true)}
                 className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
               >
@@ -1200,24 +1112,6 @@ export function SettingsPage() {
             />
           )}
         </MacCard>}
-
-        {/* 아이콘 일괄 생성 확인 — 대상·범위를 보여주고 실행(진행·실패 사유는 위 실행 로그) */}
-        <ConfirmDialog
-          open={bulkIconConfirmOpen}
-          title="아이콘 일괄 생성"
-          description={`아이콘이 없는 클러스터 ${iconTargets.length}개에 빌더 아이콘(이니셜+환경색+지역)을 자동 생성합니다.`}
-          confirmLabel={`${iconTargets.length}개 생성`}
-          onConfirm={executeBulkGenerateIcons}
-          onCancel={() => setBulkIconConfirmOpen(false)}
-        >
-          <div className="space-y-1 text-muted-foreground">
-            <p>기존에 설정된 아이콘은 변경되지 않습니다.</p>
-            <p className="text-xs">
-              대상: {iconTargets.slice(0, 8).map((c) => c.name).join(', ')}
-              {iconTargets.length > 8 && ` 외 ${iconTargets.length - 8}개`}
-            </p>
-          </div>
-        </ConfirmDialog>
 
         {/* Management Server List */}
         {activeTab === 'server' && <MacCard
