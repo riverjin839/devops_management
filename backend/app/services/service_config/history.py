@@ -194,8 +194,9 @@ def restore_day(db: Session, cluster: Cluster, service: str, day: date, group_id
     base_no = versions[0].version_no if versions else 0
     if not V.diff_values(dict(versions[0].values or {}) if versions else {}, values):
         # 버전은 이미 그날 값이다 — 노드 값만 바뀐 것(드리프트)이라 새 버전 없이 다시 적용하면 된다.
-        raise V.ServiceConfigError(422, f"최신 V{base_no} 이(가) 이미 {day.isoformat()} 값과 같습니다 — 노드 값만 바뀌었으니 "
-                                        f"노드 탭에서 V{base_no} 을(를) 다시 적용하세요.")
+        name = V.VL.label_of(versions[0]) if versions else "최신 버전"
+        raise V.ServiceConfigError(422, f"최신 {name} 이(가) 이미 {day.isoformat()} 값과 같습니다 — 노드 값만 바뀌었으니 "
+                                        f"노드 탭에서 {name} 을(를) 다시 적용하세요.")
     return V.save_version(db, cluster, service, gid, base_no, values,
                           f"{day.isoformat()} 수집 값으로 원복", username)
 

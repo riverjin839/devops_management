@@ -131,7 +131,8 @@ def one_service_status(
 def service_view(
     cluster_id: UUID,
     service: str,
-    version: Optional[int] = Query(default=None, ge=1, description="보여줄 버전 번호(없으면 최신)"),
+    version: Optional[str] = Query(default=None, max_length=32,
+                                   description="보여줄 버전 — 날짜 이름(YYYYMMDD-HH:MM) 또는 순번(없으면 최신)"),
     group_id: Optional[UUID] = Query(default=None, description="노드 그룹(없으면 기본 그룹)"),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
@@ -694,6 +695,7 @@ class ApplySettingsUpdate(BaseModel):
     nic_rollback_timer_sec: Optional[int] = None
     nic_member_wait_sec: Optional[int] = None
     nic_rejoin_timeout_sec: Optional[int] = None
+    version_tz: Optional[str] = Field(default=None, max_length=64, description="설정 버전 이름(YYYYMMDD-HH:MM)의 시간대")
 
 
 @router.get("/settings")

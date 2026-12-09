@@ -29,6 +29,7 @@ from app.models.node_param_watch import NodeParamWatchRule
 from app.models.service_config import ServiceConfigApplyRun, ServiceConfigVersion
 from app.services.service_config import current as C
 from app.services.service_config import view as V
+from app.services.service_config import version_label as VL
 from app.services.ssh_runner import SSHTarget
 from app.services import command_trace, ssh_runner
 
@@ -78,6 +79,8 @@ SETTINGS_DEFAULTS: dict[str, Any] = {
     "nic_rollback_timer_sec": 120,
     "nic_member_wait_sec": 10,
     "nic_rejoin_timeout_sec": 60,
+    # 설정 버전 이름(YYYYMMDD-HH:MM)을 만들 시간대 — 저장할 때 한 번 정하고 바꾸지 않는다(이미 만든 이름은 그대로).
+    "version_tz": VL.DEFAULT_TZ,
 }
 _PATH_KEYS = ("sysctl_file", "etcd_manifest", "etcd_env_file", "etcd_backup_dir", "containerd_config", "containerd_certs_dir",
               "static_pod_manifest_dir", "kubelet_config")
@@ -134,6 +137,8 @@ def _normalize_settings(stored: Any) -> dict[str, Any]:
         out["nic_ethtool"] = SETTINGS_DEFAULTS["nic_ethtool"]
     if out["etcd_mode"] not in ETCD_MODES:
         out["etcd_mode"] = "auto"
+    if not VL.valid_tz(out["version_tz"]):
+        out["version_tz"] = VL.DEFAULT_TZ
     for k, (lo, hi) in _INT_RANGES.items():
         try:
             t = int(out[k])
@@ -170,6 +175,8 @@ def set_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
             raise ApplyError(422, f"{k}: 한 줄(300자 이하)이어야 하고 제어문자를 쓸 수 없습니다.")
         if k == "nic_ethtool" and not _ETHTOOL_RE.match(str(v)):
             raise ApplyError(422, "nic_ethtool: ethtool 또는 / 로 시작하는 절대 경로여야 합니다.")
+        if k == "version_tz" and not VL.valid_tz(v):
+            raise ApplyError(422, "version_tz: IANA 시간대 이름이어야 합니다(예: Asia/Seoul, UTC).")
         if k == "etcd_mode" and v not in ETCD_MODES:
             raise ApplyError(422, "etcd_mode 는 auto · static_pod · systemd 중 하나입니다.")
     cur = get_settings(db)
@@ -214,7 +221,7 @@ def _scope_version(db: Session, cluster: Cluster, service: str, group_id: Option
         raise ApplyError(422, "적용할 설정 버전이 없습니다.")
     target = next((v for v in versions if v.version_no == version_no), None) if version_no else versions[0]
     if target is None:
-        raise ApplyError(404, f"V{version_no} 를 찾을 수 없습니다.")
+        raise ApplyError(404, f"버전(#{version_no}) 를 찾을 수 없습니다.")
     return group, target, versions
 
 
@@ -287,6 +294,7 @@ def plan_apply(db: Session, cluster: Cluster, service: str, version_no: Optional
         "service": meta, "supported": service in APPLY_SUPPORTED,
         "group": {"id": str(gid) if gid else None, "name": group.name if group else "기본"},
         "version_no": target.version_no, "version_status": target.status, "baseline_version_no": baseline.version_no if baseline else None,
+        "version_label": VL.label_of(target), "baseline_version_label": VL.label_of(baseline),
         "target_mode": target_mode, "scope_nodes": scope_nodes,
         "targets": [{"node": n, "host": hosts.get(n, n)} for n in targets],
         "values": values, "changes": changes, "version_check": version_check,
@@ -431,11 +439,12 @@ def validate_pairs(values: dict[str, Any]) -> dict[str, str]:
     return out
 
 
-def render_sysctl_file(values: dict[str, str], *, cluster_name: str, version_no: int, group_name: str) -> str:
+def render_sysctl_file(values: dict[str, str], *, cluster_name: str, version_no: int, group_name: str,
+                       version_label: Optional[str] = None) -> str:
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = [
         "# PEP 서비스 구성이 관리하는 파일 — 직접 고치지 마세요(다음 적용 때 덮어씁니다).",
-        f"# 클러스터 {cluster_name} · {group_name} · V{version_no} · {stamp}",
+        f"# 클러스터 {cluster_name} · {group_name} · {VL.display(version_label, version_no)} · {stamp}",
     ]
     lines += [f"{k} = {v}" for k, v in sorted(values.items())]
     return "\n".join(lines) + "\n"
@@ -483,7 +492,7 @@ def start_run(db: Session, cluster: Cluster, service: str, plan: dict[str, Any],
         raise ApplyError(409, "이 서비스에 진행 중인 적용이 있습니다. 끝나거나 중지된 뒤 다시 시도하세요.")
     run = ServiceConfigApplyRun(
         cluster_id=cluster.id, service=service, group_id=UUID(plan["group"]["id"]) if plan["group"]["id"] else None,
-        version_no=plan["version_no"], status=RUN_ACTIVE, target_mode=plan["target_mode"], targets=plan["targets"],
+        version_no=plan["version_no"], version_label=plan.get("version_label"), status=RUN_ACTIVE, target_mode=plan["target_mode"], targets=plan["targets"],
         options=options, changes=plan["changes"], node_results=[], log_lines=[], started_by=username,
     )
     db.add(run)
@@ -531,7 +540,7 @@ def _finish(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, log: RunL
         if ver is not None:
             ver.status = "applied"
             ver.applied_at = datetime.utcnow()
-            log.log("info", f"V{run.version_no} 을(를) 적용됨으로 표시")
+            log.log("info", f"{VL.label_of(ver)} 을(를) 적용됨으로 표시")
     elif status == "succeeded":
         log.log("info", "고른 노드에만 적용했으므로 버전은 '저장됨·미적용' 으로 남깁니다(일부 적용).")
     if not restart_only and any(r.get("restart_pending") for r in results):
@@ -556,7 +565,7 @@ def _finish(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, log: RunL
 def run_out(run: ServiceConfigApplyRun, with_logs: bool = True) -> dict[str, Any]:
     out = {
         "id": str(run.id), "service": run.service, "group_id": str(run.group_id) if run.group_id else None,
-        "version_no": run.version_no, "status": run.status, "target_mode": run.target_mode,
+        "version_no": run.version_no, "version_label": VL.label_of(run), "status": run.status, "target_mode": run.target_mode,
         "targets": run.targets or [], "options": run.options or {}, "changes": run.changes or [],
         "node_results": run.node_results or [], "stop_requested": run.stop_requested,
         "started_by": run.started_by, "started_at": run.started_at.isoformat() if run.started_at else None,
@@ -627,11 +636,11 @@ async def run_os(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, plan
     sysctl_file = cfg["sysctl_file"]
     backup = f"{sysctl_file}.pep-bak-v{plan['baseline_version_no'] or 0}"
     content = render_sysctl_file(values, cluster_name=cluster.name, version_no=plan["version_no"],
-                                 group_name=plan["group"]["name"])
+                                 group_name=plan["group"]["name"], version_label=plan.get("version_label"))
     targets = plan["targets"]
     batch = max(1, min(int(opts.get("batch_size") or 1), 50))
     pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
-    log.log("info", f"시작 — LINUX(OS) {plan['group']['name']} V{plan['version_no']} · 노드 {len(targets)}개 · {batch}대씩"
+    log.log("info", f"시작 — LINUX(OS) {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개 · {batch}대씩"
                     f" · 대기 {pause}초 · 실패 시 {'중단' if opts.get('stop_on_failure', True) else '계속'}"
                     f" · {'영구 파일 기록 ' + sysctl_file if opts.get('persist', True) else 'sysctl -w 만'}")
     results: list[dict[str, Any]] = []
@@ -704,7 +713,7 @@ def update_watch_rules(db: Session, cluster: Cluster, plan: dict[str, Any], log:
             db.add(rule)
         rule.operator = "eq"
         rule.expected = C.norm(value)
-        rule.description = f"서비스 구성 적용 값(V{plan['version_no']}, {plan['group']['name']}) — 다음 적용 때 갱신된다."
+        rule.description = f"서비스 구성 적용 값({VL.display(plan.get('version_label'), plan['version_no'])}, {plan['group']['name']}) — 다음 적용 때 갱신된다."
         n += 1
     db.commit()
     log.log("info", f"OS 파라미터 감시 규칙 {n}개를 적용 값으로 갱신"
@@ -742,7 +751,7 @@ async def run_cilium(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, 
     t0 = time.monotonic()
     stopped = False
     step = ["configmap", "ConfigMap 변경"]  # 실패 시 진행 중이던 단계를 실패로 표시
-    log.log("info", f"시작 — CILIUM V{plan['version_no']} · ConfigMap {ns}/{cm_name}"
+    log.log("info", f"시작 — CILIUM {VL.plan_name(plan)} · ConfigMap {ns}/{cm_name}"
                     f" · {'DaemonSet ' + ns + '/' + ds_name + ' 롤링 재시작' if opts.get('restart', True) else '재시작 안 함'}")
     try:
         log.step("configmap", "ConfigMap 변경", "running")
