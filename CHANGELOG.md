@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.131.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.132.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.132.0] - 2026-12-09
 
 ### Added
 - **DevOps Manager 상태 그리드 · 실시간 추이 · Grafana 공유 패널 차트** — 첫 화면 오른쪽 위에 상태 그리드가 늘 보인다. 열은 클러스터(문제 많은 순), 행은 서비스(K8S 서비스 7개·노드 OS·앱 서비스 정상/전체·알람)와 점검(운영 점검 + 점검 매트릭스 영역, 영역은 펼쳐 항목별로)이고, 정상 칸은 회색·이상만 상태색(실패 빗금·판정 보류 점선·최근 실행 실패 점)이다. 칸에 마우스를 올리면 사유가 뜨고 왼쪽 클러스터 목록과 함께 강조되며, 누르면 해당 화면으로 간다. 그 아래 「추이」 차트는 고른 시간 범위 안에서 실시간으로 다시 그린다(30분 10초 ~ 7일 5분마다, 남은 시간 표시·일시정지·탭이 숨겨지면 멈춤, 접기). 관리자는 「+ 차트 추가」에서 PromQL 이나 Grafana 패널 공유 주소(링크·임베드 코드)를 붙여넣어 차트를 더한다 — 패널을 분석해 Prometheus 시계열이면 PEP 가 직접 그리고(Grafana 로그인 불필요, 변수는 클러스터마다 `$cluster` 또는 고정), 히트맵·표·변환·수식 패널은 Grafana 임베드로 띄운다. Grafana 연결(허용 호스트·서비스 계정 토큰 암호화 저장)도 같은 패널에서 고친다. Backend: `services/manager_grafana.py` · `routers/manager.py` `/manager/grafana/settings|inspect` · 홈 차트 범위·클러스터별 짧은 캐시. Frontend: `components/manager/{ManagerStatusGrid,ManagerChartAddPane}.tsx` · `ManagerCharts` 실시간 갱신.
