@@ -139,6 +139,10 @@ def test_api_overview_charts_and_settings_permissions(db, clusters, client_for):
     names = {o["name"] for o in ch.json()["offline"]}
     assert a.name in names  # Prometheus 연동 꺼짐 → offline
     assert viewer.get("/api/v1/manager/charts", params={"range": "9y"}).status_code == 400
+    # 클러스터 화면 상태 탭 — 한 클러스터만
+    one = viewer.get("/api/v1/manager/charts", params={"range": "1h", "cluster_id": str(a.id)})
+    assert one.status_code == 200, one.text
+    assert {o["cluster_id"] for o in one.json()["offline"]} == {str(a.id)}
 
     body = {"charts": [{"key": "up", "title": "UP", "promql": "sum(up)"}]}
     assert viewer.put("/api/v1/manager/settings", json=body).status_code == 403

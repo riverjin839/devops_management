@@ -155,7 +155,7 @@ export function ManagerAppPage() {
       <nav aria-label="위치" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
         <Link to="/" className="hover:text-foreground hover:underline">DevOps Manager</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        <Link to={`${CLUSTER_BASE}/${cluster.id}/nodes`} className="hover:text-foreground hover:underline">{cluster.name}</Link>
+        <Link to={`${CLUSTER_BASE}/${cluster.id}/status`} className="hover:text-foreground hover:underline">{cluster.name}</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         <span>앱 서비스</span>
       </nav>

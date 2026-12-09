@@ -6,7 +6,7 @@ import type { ManagerAppInput, ManagerChartDef, ManagerDevopsInput, ManagerDevop
 
 const keys = {
   overview: ['manager', 'overview'] as const,
-  charts: (range: string) => ['manager', 'charts', range] as const,
+  charts: (range: string, cid = '') => ['manager', 'charts', range, cid] as const,
   settings: ['manager', 'settings'] as const,
   app: (id: string) => ['manager', 'app', id] as const,
   appCharts: (id: string, range: string) => ['manager', 'app-charts', id, range] as const,
@@ -25,10 +25,11 @@ export function useManagerOverview() {
   });
 }
 
-export function useManagerCharts(range: string, enabled = true) {
+/** `clusterId` 를 주면 그 클러스터 선만(클러스터 화면 상태 탭). */
+export function useManagerCharts(range: string, enabled = true, clusterId?: string) {
   return useQuery({
-    queryKey: keys.charts(range),
-    queryFn: async () => (await managerApi.charts(range)).data,
+    queryKey: keys.charts(range, clusterId),
+    queryFn: async () => (await managerApi.charts(range, clusterId)).data,
     enabled,
     refetchInterval: 60_000,
     placeholderData: keepPreviousData,

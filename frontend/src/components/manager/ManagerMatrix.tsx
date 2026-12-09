@@ -51,7 +51,7 @@ export function ManagerMatrix({ clusters }: { clusters: ManagerCluster[] }) {
             return (
               <tr key={c.id}>
                 <th scope="row" className="whitespace-nowrap border-b border-border px-3 text-left font-semibold">
-                  <Link to={`${CLUSTER_BASE}/${c.id}/nodes`} className="text-primary hover:underline">{c.name}</Link>
+                  <Link to={`${CLUSTER_BASE}/${c.id}/status`} className="text-primary hover:underline">{c.name}</Link>
                 </th>
                 {keys.map((k) => {
                   const s = svc.get(k);

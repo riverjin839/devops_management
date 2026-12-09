@@ -2907,7 +2907,8 @@ export const serviceConfigApi = {
 // DevOps Manager 홈 — 여러 클러스터 집계(읽기 전용) + 차트 정의(AppSetting, admin 저장).
 export const managerApi = {
   overview: () => api.get<import('@/types').ManagerOverview>('/manager/overview'),
-  charts: (range: string) => api.get<import('@/types').ManagerCharts>('/manager/charts', { params: { range } }),
+  charts: (range: string, clusterId?: string) =>
+    api.get<import('@/types').ManagerCharts>('/manager/charts', { params: clusterId ? { range, cluster_id: clusterId } : { range } }),
   settings: () => api.get<import('@/types').ManagerChartSettings>('/manager/settings'),
   /** 범위별 — 넘긴 목록만 바뀐다(charts=클러스터·appCharts=앱 서비스·osCharts=노드 OS). */
   saveSettings: (body: Partial<Record<'charts' | 'appCharts' | 'osCharts', import('@/types').ManagerChartDef[]>>) =>

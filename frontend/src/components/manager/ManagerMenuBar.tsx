@@ -49,7 +49,7 @@ export function ManagerMenuBar({ clusters, currentClusterId }: { clusters: Manag
     <nav aria-label="DevOps Manager 메뉴" className="flex flex-wrap items-center gap-0.5">
       <Menu label="클러스터">
         {sorted.map((c) => (
-          <DropdownMenu.Item key={c.id} className={ITEM} onSelect={() => navigate(clusterHref(c.id, 'nodes'))}>
+          <DropdownMenu.Item key={c.id} className={ITEM} onSelect={() => navigate(clusterHref(c.id, 'status'))}>
             <LevelIcon level={c.level} className="h-3.5 w-3.5" />
             <span className={cn('truncate', c.id === currentClusterId && 'font-semibold')}>{c.name}</span>
             <span className="ml-auto pl-3 text-xs tabular-nums text-muted-foreground">{c.k8sVersion ?? ''}</span>
