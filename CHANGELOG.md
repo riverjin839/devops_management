@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.128.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.129.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.129.0] - 2026-12-09
 
 ### Added
 - **클러스터 화면 「상태」 탭** — 클러스터를 열면 맨 앞 「상태」 탭부터 보인다. 첫 화면에서 클러스터 행을 펼쳐야 보이던 지금 문제·K8S 서비스·앱 서비스(문제만, 정상은 접힘, 「+ 등록」)·노드 OS·차트(이 클러스터 선만)·열린 알람·점검을 그 클러스터 것만 한 화면에 모았다. 따로 있던 노드 OS 화면(`/manager/os/<클러스터>`)은 상태 탭의 노드 OS 카드로 들어왔고 옛 주소·첫 화면 링크는 그 카드로 간다. 「클러스터 전환」은 지금 보던 탭을 유지한다. Backend: `GET /manager/charts?cluster_id=`. Frontend: `pages/ManagerClusterStatusPage.tsx` · `components/manager/ManagerOsCard.tsx`(옛 `ManagerOsPage` 삭제) · `hubViews` `DEFAULT_HUB_VIEW = status`.
