@@ -17,7 +17,7 @@ import { SERVICE_NAME, appHref, osHref, serviceHref, sortClusters } from './shar
 
 type Filter = 'all' | 'problem' | 'ok';
 
-function ServiceLine({ clusterId, row }: { clusterId: string; row: ManagerServiceRow }) {
+export function ServiceLine({ clusterId, row }: { clusterId: string; row: ManagerServiceRow }) {
   const title = row.reasons.length ? row.reasons.join('\n') : row.key;
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
@@ -34,7 +34,7 @@ function ServiceLine({ clusterId, row }: { clusterId: string; row: ManagerServic
   );
 }
 
-function AppLine({ row }: { row: ManagerAppRow }) {
+export function AppLine({ row }: { row: ManagerAppRow }) {
   const title = row.reasons.length ? row.reasons.join('\n') : `${row.name} (${row.namespace})`;
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
@@ -63,7 +63,7 @@ function GroupHead({ icon: Icon, label, count, level, action }: {
   );
 }
 
-function OkFold({ n, label, icon: Icon, showLabel, onOpen }: { n: number; label: string; icon: typeof Server; showLabel: boolean; onOpen: () => void }) {
+export function OkFold({ n, label, icon: Icon, showLabel, onOpen }: { n: number; label: string; icon: typeof Server; showLabel: boolean; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} aria-expanded={false}
       className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -172,7 +172,7 @@ function ClusterRow({ c, open, onToggle, onRegister }: { c: ManagerCluster; open
           <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-90')} aria-hidden="true" />
         </button>
         <LevelIcon level={c.level} />
-        <Link to={`${CLUSTER_BASE}/${c.id}/nodes`} className="truncate font-semibold text-primary hover:underline">{c.name}</Link>
+        <Link to={`${CLUSTER_BASE}/${c.id}/status`} className="truncate font-semibold text-primary hover:underline">{c.name}</Link>
         <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{c.k8sVersion ?? ''}</span>
         <span className="inline-flex items-center gap-0.5 text-xs tabular-nums text-muted-foreground" title={`앱 서비스 ${c.apps.items.length}`}>
           <Package className="h-3 w-3" aria-hidden="true" />{c.apps.items.length}

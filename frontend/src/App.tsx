@@ -56,7 +56,6 @@ import { KnowledgeHubPage } from '@/pages/KnowledgeHubPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { ManagerAppPage } from '@/pages/ManagerAppPage';
-import { ManagerOsPage } from '@/pages/ManagerOsPage';
 import { ManagerDevopsPage } from '@/pages/ManagerDevopsPage';
 import { BatchJobsPage } from '@/pages/BatchJobsPage';
 import { ChangePasswordPage } from '@/pages/ChangePasswordPage';
@@ -112,6 +111,12 @@ function RedirectLegacyK8s() {
   const { clusterId = '', view } = useParams<{ clusterId: string; view: string }>();
   const { search } = useLocation();
   return <Navigate to={clusterId ? clusterHref(clusterId, view, search) : `/${search}`} replace />;
+}
+
+/** 옛 노드 OS 화면 `/manager/os/:clusterId` → 클러스터 화면 상태 탭의 노드 OS 카드(2026-12-09). */
+function RedirectManagerOs() {
+  const { clusterId = '' } = useParams<{ clusterId: string }>();
+  return <Navigate to={`${clusterHref(clusterId, 'status')}#os`} replace />;
 }
 
 /** `/manager` → 첫 화면(`/`) — `?tab=ai&report=` 같은 쿼리는 그대로(알림 링크). */
@@ -203,7 +208,7 @@ function AppShell() {
                   클러스터 화면(옛 K8s 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
               <Route path="/manager" element={<RedirectManagerHome />} />
               <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
-              <Route path="/manager/os/:clusterId" element={<ManagerOsPage />} />
+              <Route path="/manager/os/:clusterId" element={<RedirectManagerOs />} />
               <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
               <Route path={CLUSTER_BASE} element={<Navigate to="/" replace />} />
               <Route path={`${CLUSTER_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />

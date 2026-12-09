@@ -56,11 +56,15 @@ def get_overview(db: Session = Depends(get_db), scope=Depends(get_cluster_scope)
 @router.get("/charts")
 async def get_charts(
     range: str = Query("1h"),
+    cluster_id: str | None = Query(None, description="한 클러스터만 — 클러스터 화면 상태 탭"),
     db: Session = Depends(get_db),
     scope=Depends(get_cluster_scope),
 ) -> dict[str, Any]:
+    visible = scope.visible
+    if cluster_id:
+        visible = lambda cid: str(cid) == cluster_id and scope.visible(cid)  # noqa: E731
     try:
-        return await M.charts(db, scope.visible, range)
+        return await M.charts(db, visible, range)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

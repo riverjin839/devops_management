@@ -20,7 +20,8 @@ export const SERVICE_SHORT: Record<string, string> = {
 
 export const serviceHref = (clusterId: string, key: string) => `${CLUSTER_BASE}/${clusterId}/services?service=${encodeURIComponent(key)}`;
 export const appHref = (appId: string) => `/manager/apps/${appId}`;
-export const osHref = (clusterId: string) => `/manager/os/${clusterId}`;
+/** 노드 OS — 클러스터 화면 상태 탭의 노드 OS 카드(옛 `/manager/os/:id` 화면, 2026-12-09 흡수). */
+export const osHref = (clusterId: string) => `${CLUSTER_BASE}/${clusterId}/status#os`;
 
 export interface IssueRow { level: ManagerLevel; cluster: string; target: string; text: string; to: string }
 

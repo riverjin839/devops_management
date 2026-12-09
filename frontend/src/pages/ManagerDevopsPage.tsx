@@ -324,7 +324,7 @@ export function ManagerDevopsPage() {
                 <KV k="사용 클러스터">
                   {s.clusters.length === 0 ? <span className="text-muted-foreground">지정 안 함</span> : (
                     <span className="flex flex-wrap gap-x-2 gap-y-0.5">
-                      {s.clusters.map((c) => <Link key={c.id} to={`${CLUSTER_BASE}/${c.id}/nodes`} className="text-primary hover:underline">{c.name}</Link>)}
+                      {s.clusters.map((c) => <Link key={c.id} to={`${CLUSTER_BASE}/${c.id}/status`} className="text-primary hover:underline">{c.name}</Link>)}
                     </span>
                   )}
                 </KV>

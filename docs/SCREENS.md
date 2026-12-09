@@ -336,11 +336,14 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **UI 구성**: 왼쪽 — 리소스 표(종류·이름·상태(Ready n/m·스케줄)·재시작(+마지막 종료 사유 OOMKilled 등)·이미지, 머리에 셀렉터·정상 기준) · 열린 알람(네임스페이스 + 리소스 이름 앞부분 일치) · 최근 이벤트(앱 리소스·파드). 오른쪽 — 차트(`ChartPanel` scope `app`, `$ns`·`$pods`). 헤더 actions: **재시작**(danger 확인 → `POST /manager/apps/{id}/restart/stream` SSE — 대상 확인 · rollout restart · Ready 대기 단계, `RunLogPanel` + `useLogPref('manager-app-run')`, 관리자는 `kubectl rollout restart …` 동등 명령 줄) · **스케일**(워크로드·레플리카 대화상자, 0 은 경고 → `/scale/stream`) · 로그(→ 허브 파드 로그 `?namespace=`) · 편집(`ManagerAppDialog`) · 등록 해제(danger 확인 — 클러스터 리소스는 그대로). 실행·편집은 operator + 클러스터 편집 권한(`useCanOperate`).
 - **Backend**: `GET /manager/apps/{id}`(K8S 를 조회 때 읽어 판정 — 저장 상태 없음, kubeconfig 없거나 K8S 실패면 `unknown` + 사유) · `GET /manager/apps/{id}/charts?range=` · `POST|PUT|DELETE /manager/apps[/{id}]`(감사 `manager.app.*`) · 재시작·스케일 SSE(감사 `manager.app.restart|scale`).
 
-### 노드 OS 서비스 (`/manager/os/:clusterId`)
+### 노드 OS 서비스 (옛 `/manager/os/:clusterId` — 상태 탭 카드로 흡수)
 
-- **파일**: `frontend/src/pages/ManagerOsPage.tsx`(+ 같은 파일의 `OsSettingsDialog`), 훅 `useManagerOs`·`useManagerOsCharts`·`useSaveManagerOs`. Backend `GET|PUT /manager/clusters/{cid}/os` · `/os/charts` + `services/manager_apps.py` `os_detail`, 모델 `ManagerOsService`(클러스터당 1행).
-- **목적 / UX**: (2026-12-04) 클러스터 노드 OS 를 하나의 서비스로. 제목 옆 상태 · 기준 요약 칩(OS · 커널 · containerd, ⓘ 에 기준 출처 = 설정 | 노드 다수결) · 노드 수 · 담당. 문제면 사유 띠(NotReady · 버전 불일치 N대 · 파라미터 위반 · 에이전트 무응답).
-- **UI 구성**: 노드 표(상태 · 노드·역할 · OS · 커널 · containerd — 기준과 다르면 경고색, 전체 값은 hover · 파라미터 위반(노드 파라미터 에이전트) · 최근 노드 인스펙터 판정 · 에이전트 마지막 보고) · 서비스 구성(OS 커널 파라미터·NIC → 서비스 구성) · 최근 OS 파라미터 변경(`os_param_changes`) · 오른쪽 차트(scope `os`). actions: 노드 인스펙터·OS 파라미터(기존 화면으로 — 실행·실시간 로그는 그 화면) · **서비스 등록/설정**(기준 OS·커널·런타임(앞부분 일치, 비우면 다수결)·담당자·설명, 감사 `manager.os.update`).
+> **[2026-12-09] 클러스터 화면 상태 탭으로 흡수** — 별도 화면(`ManagerOsPage`)을 지우고 `components/manager/ManagerOsCard.tsx` 를
+> 클러스터 화면 ▸ 상태 탭(`/manager/clusters/:clusterId/status#os`)의 카드로 옮겼다. 옛 주소는 `App.tsx` `RedirectManagerOs` 가 넘기고,
+> 첫 화면의 「노드 OS」 링크(`shared.osHref`)도 이 카드로 간다. 차트(scope `os`)는 카드에서 뺐다 — 범위 「노드 OS」 차트 정의는 그대로 남는다.
+
+- **파일**: `frontend/src/components/manager/ManagerOsCard.tsx`(+ 같은 파일의 `OsSettingsDialog`), 훅 `useManagerOs`·`useSaveManagerOs`. Backend `GET|PUT /manager/clusters/{cid}/os` + `services/manager_apps.py` `os_detail`, 모델 `ManagerOsService`(클러스터당 1행).
+- **UI 구성**: 카드 머리 = 상태 · 기준 요약(OS · 커널 · containerd, ⓘ 에 기준 출처 = 설정 | 노드 다수결) · 담당, actions = 인스펙터·OS 파라미터(기존 화면으로 — 실행·실시간 로그는 그 화면) · **기준 편집 / 서비스 등록**(기준 OS·커널·런타임(앞부분 일치, 비우면 다수결)·담당자·설명, operator·클러스터 편집 권한, 감사 `manager.os.update`). 본문 = 문제 사유 · 기준 벗어난 노드 표 · 「전체 노드 N」 펼침(노드·역할·OS·커널·containerd·파라미터 위반·인스펙터·에이전트) · 문제 있는 서비스 구성(OS 커널 파라미터·NIC) · 최근 OS 파라미터 변경 5건.
 
 ### Manager 클러스터 화면 (`/manager/clusters/:clusterId/:view?`, 옛 `/k8s`)
 
@@ -348,9 +351,17 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > DevOps Manager 안으로 옮겼다. 페이지는 `pages/ManagerClusterPage.tsx`(옛 `K8sHubPage`), 주소는 `lib/clusterHref.ts`
 > (`CLUSTER_BASE`·`clusterHref`) 한 곳에서 만든다. 머리 = 「← DevOps Manager」 + 클러스터 이름 + 상태 아이콘 · 문제 배지 ·
 > 「클러스터 전환」 + Manager 상단 메뉴(`ManagerMenuBar currentClusterId`). 탭·숨은 뷰·단축키·SSH 세션 유지는 그대로.
-> 옛 `/k8s`(→ `/`)·`/manager/clusters/:clusterId/:view`(→ 같은 뷰, 쿼리 보존)는 `App.tsx` `RedirectLegacyK8s` 가 넘기고, 흡수된 옛 화면
+> 옛 `/k8s`(→ `/`)·`/k8s/:clusterId/:view`(→ 같은 뷰, 쿼리 보존)는 `App.tsx` `RedirectLegacyK8s` 가 넘기고, 흡수된 옛 화면
 > (`/k8s-manage` 등)은 `RedirectToHub` 가 이 주소로 보낸다. 접근 제어는 뷰별 `HubView.navKey` 판정 그대로이고, 클러스터 화면
 > 주소 자체는 NAV_MAP 키가 없어 `RouteAccessGate` 가 막지 않는다. 흡수 경로는 접근 제어 목록에서 「클러스터 화면」 그룹으로 묶인다.
+
+> **상태 탭 — 기본 탭(2026-12-09)**: 탭 맨 앞에 **상태**(`/manager/clusters/:clusterId/status`, `pages/ManagerClusterStatusPage.tsx`, navKey `/` — 끌 수 없음)를 더하고
+> `DEFAULT_HUB_VIEW` 를 `status` 로 바꿨다(뷰 없는 주소·로고 클러스터 목록·첫 화면 클러스터 이름·상단 메뉴 「클러스터」 → 상태부터, 「클러스터 전환」은 지금 뷰 유지,
+> 옛 `overview` → 상태). 새 API 없이 첫 화면 집계(`useManagerOverview`)를 이 클러스터로 거른다. 왼쪽 = **지금 문제**(첫 화면 「모든 문제」와 같은
+> `collectIssues`, 행마다 「열기」) · **K8S 서비스**·**앱 서비스**(문제만, 정상은 「정상 N개」로 접힘 — 첫 화면 행 펼침의 `ServiceLine`·`AppLine`·`OkFold`,
+> 앱 「+ 등록」 = `ManagerAppDialog`) · **노드 OS 카드**(`ManagerOsCard`, `#os` — 옛 `/manager/os/:id`). 오른쪽 = 차트(`ChartPanel` scope `cluster`,
+> `GET /manager/charts?cluster_id=` 로 이 클러스터 선만) · 열린 알람(위험·경고 수, 알람 있는 K8S 서비스, → `/alerts?cluster=`) · 점검(문제 항목, → 점검 항목 탭).
+> 조회만 하는 화면이라 실행 로그 패널이 없다. kubeconfig 가 없으면 지금 문제와 안내만.
 
 > **AI 진단 뷰(2026-12-07, K8S LLM OPS)**: 점검▾ 하위에 **AI 진단**(`/manager/clusters/:clusterId/ai-diagnose`, `pages/AiDiagnosePage.tsx`, navKey `/daily-check/review`)이 생겼고 옛 「결과 리뷰」(`review`)는 메뉴에서 빠진 링크 전용 뷰가 됐다. 콘솔 패턴(§12.6.1): 왼쪽 분석 범위(입력 소스 점검 매트릭스·심층 점검·알람·노드 인스펙터 · 기간 · 최소 심각도 · 위키 근거 사용 · 마지막 분석) + 하단 「지금 분석」/중지(operator·클러스터 편집 권한, 아니면 비활성 + 사유) / 오른쪽 실행 로그(`RunLogPanel fill`, `useLogPref('llm-ops-analyze')` — 단계 수집·근거 검색·LLM·저장, LLM 호출 줄) + 이슈(`FindingCard` — 심각도·원인·조치 가이드 「확인/변경」 단계(변경은 서버가 명령을 재분류, 실행 버튼 없음 — 복사·콘솔 이동만)·근거·인용(LLM 위키 링크)·상태 열림/확인함/해결됨/무시·피드백). 탭 배지 = 열린 AI 이슈 수. Backend `POST /llm-ops/analyze/{cid}/stream` · `GET|PATCH /llm-ops/findings`, `services/llm_ops/{collector,analyzer}.py`. LLM 이 없거나 응답이 깨지면 규칙 기반 이슈(런북 확인 명령)로 남는다.
 
