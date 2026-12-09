@@ -30,6 +30,7 @@ from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigApplyRun
 from app.services import ssh_runner
 from app.services.service_config import apply as A
+from app.services.service_config import version_label as VL
 from app.services.service_config import current as C
 from app.services.service_config import view as V
 from app.services.service_config import watch as W
@@ -591,7 +592,7 @@ async def run_etcd(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pl
         raise A.ApplyError(422, f"알 수 없는 etcd 설정: {', '.join(unknown)}")
     targets = plan["targets"]
     base = plan["baseline_version_no"] or 0
-    log.log("info", f"시작 — ETCD {plan['group']['name']} V{plan['version_no']} · 멤버 {len(targets)}개 · 한 대씩(고정)"
+    log.log("info", f"시작 — ETCD {plan['group']['name']} {VL.plan_name(plan)} · 멤버 {len(targets)}개 · 한 대씩(고정)"
                     f" · 실패 시 중단(고정) · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
     loop = asyncio.get_running_loop()
 
@@ -926,7 +927,7 @@ async def run_containerd(db: Session, cluster: Cluster, run: ServiceConfigApplyR
             plan["files"] = RH.validate_files(plan["files"])
         except ValueError as exc:
             raise A.ApplyError(422, f"certs.d 파일 검사 실패: {exc}") from exc
-    log.log("info", f"시작 — CONTAINERD {plan['group']['name']} V{plan['version_no']} · 노드 {len(targets)}개 · {batch}대씩"
+    log.log("info", f"시작 — CONTAINERD {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개 · {batch}대씩"
                     f" · cordon {'켬' if opts.get('cordon', True) else '끔'} · drain {'켬' if opts.get('drain') else '끔'}"
                     f" · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
     loop = asyncio.get_running_loop()
@@ -1074,7 +1075,7 @@ async def run_static_pod(db: Session, cluster: Cluster, run: ServiceConfigApplyR
         raise A.ApplyError(422, f"알 수 없는 {service} 설정: {', '.join(unknown)}")
     targets = plan["targets"]
     base = plan["baseline_version_no"] or 0
-    log.log("info", f"시작 — {plan['service']['label']} {plan['group']['name']} V{plan['version_no']} · 노드 {len(targets)}개"
+    log.log("info", f"시작 — {plan['service']['label']} {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개"
                     f" · 한 대씩(고정) · 실패 시 중단(고정) · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
     loop = asyncio.get_running_loop()
     log.step("preflight", "사전 점검", "running")
@@ -1281,7 +1282,7 @@ async def run_kubelet(db: Session, cluster: Cluster, run: ServiceConfigApplyRun,
     base = plan["baseline_version_no"] or 0
     batch = max(1, min(int(opts.get("batch_size") or 1), 50))
     pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
-    log.log("info", f"시작 — KUBELET {plan['group']['name']} V{plan['version_no']} · 노드 {len(targets)}개 · {batch}대씩"
+    log.log("info", f"시작 — KUBELET {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개 · {batch}대씩"
                     f" · 자동 복원 {'켬' if opts.get('auto_restore', True) else '끔'}")
     loop = asyncio.get_running_loop()
     core = None
