@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.130.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.131.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.131.0] - 2026-12-09
 
 ### Added
 - **LLM 위키 Confluence 소스** — LLM 위키 소스 종류에 Confluence 를 더했다. 스페이스 키·상위 페이지·라벨(또는 직접 쓴 CQL)로 범위를 정하고 「범위 확인」 으로 대상 페이지를 미리 본다. 동기화는 페이지 버전을 비교해 바뀐 페이지 본문만 받고, 받은 storage 본문을 Markdown 으로 바꿔 청크·임베딩한다(사라진 페이지는 삭제). 인증은 기존 Jira·Confluence SSO 세션을 쓴다 — 수동은 실행한 사람, 주기 동기화는 「세션 사용자」(비우면 소스를 만든 사람). 원문 문서와 챗봇 근거에 「원문」 링크가 붙는다. Backend: `services/llm_wiki/confluence_source.py`, `POST /llm-wiki/sources/confluence/preview`, `llm_wiki_documents.source_rev·source_url`. Frontend: `pages/LlmWikiPage.tsx`.
