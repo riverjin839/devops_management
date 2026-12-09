@@ -5,7 +5,7 @@ import { DEFAULT_CRON_TIMEZONE } from '@/lib/cron';
 import { useCheckHeatmapStore, type HeatmapColorKey } from '@/stores/checkHeatmapStore';
 import { CheckMatrixCellDetailModal } from '@/components/platform-status/CheckMatrixCellDetailModal';
 import type { CheckMatrixGrid, CheckMatrixGridCluster, CheckMatrixItem } from '@/types';
-import { DEFAULT_COLOR_VAR, HM, STATE_LABEL, cellState, groupItems, type HeatmapState } from './heatmapModel';
+import { DEFAULT_COLOR_VAR, HM, STATE_LABEL, cellState, groupItems, isIssue, lastRunProblem, type HeatmapState } from './heatmapModel';
 
 type Row =
   | { kind: 'group'; key: string; label: string }
@@ -19,8 +19,14 @@ const STATE_CLS: Record<HeatmapState, string> = {
   crit: 'bg-[var(--hm-crit)]',
   // 상태형 실패는 같은 빨강이라도 빗금으로 지표형 위험과 구분한다.
   fail: 'bg-[var(--hm-fail)] bg-[image:repeating-linear-gradient(135deg,transparent_0_3px,hsl(var(--foreground)/0.2)_3px_5px)]',
+  // 판정 보류는 상태색 없이 점선 테두리로 '결과 없음'과 구분한다.
+  hold: 'bg-muted border border-dashed border-muted-foreground/60',
   none: 'bg-muted',
 };
+
+/** 최근 실행 실패/건너뜀 표식 — 결과 색은 그대로 두고 오른쪽 위에 점을 찍는다. */
+const RUN_PROBLEM_CLS =
+  'relative after:absolute after:right-[12%] after:top-[12%] after:w-[30%] after:h-[30%] after:min-w-1 after:min-h-1 after:max-w-3 after:max-h-3 after:rounded-full after:bg-foreground after:ring-1 after:ring-card';
 
 const COLOR_KEYS: HeatmapColorKey[] = ['ok', 'warn', 'crit', 'fail'];
 
@@ -212,8 +218,8 @@ export function CheckHeatmapGrid({ grid }: Props) {
 
   const issueCount = (item: CheckMatrixItem) =>
     clusters.reduce((n, cl) => {
-      const s = cellState(item, grid.cells[item.id]?.[cl.id]);
-      return n + (s !== 'ok' && s !== 'none' ? 1 : 0);
+      const cell = grid.cells[item.id]?.[cl.id];
+      return n + (isIssue(cellState(item, cell), cell) ? 1 : 0);
     }, 0);
 
   const tiny = size < 16;
@@ -289,16 +295,18 @@ export function CheckHeatmapGrid({ grid }: Props) {
                 const cell = grid.cells[item.id]?.[cl.id];
                 const state = cellState(item, cell);
                 const selected = inRange(sel, r, c);
+                const runProblem = lastRunProblem(cell);
                 return (
                   <button
                     key={`${item.id}-${cl.id}`}
                     type="button"
                     data-r={r}
                     data-c={c}
-                    aria-label={`${cl.name} · ${item.name}: ${STATE_LABEL[state]}`}
+                    aria-label={`${cl.name} · ${item.name}: ${STATE_LABEL[state]}${runProblem ? ` · 최근 실행 ${runProblem === 'failed' ? '실패' : '건너뜀'}` : ''}`}
                     className={cn(
                       'rounded-sm cursor-crosshair outline-none transition-shadow',
                       STATE_CLS[state],
+                      runProblem && RUN_PROBLEM_CLS,
                       'hover:ring-2 hover:ring-foreground focus-visible:ring-2 focus-visible:ring-ring',
                       hover && !selected && (hover.r === r || hover.c === c) && 'ring-1 ring-foreground/30',
                       selected && 'ring-2 ring-foreground brightness-90',
@@ -356,8 +364,15 @@ export function CheckHeatmapGrid({ grid }: Props) {
             <div className="mt-1 flex items-center gap-1.5 font-semibold">
               <span className={cn('inline-block w-2.5 h-2.5 rounded-sm', STATE_CLS[cellState(hoverCell.item, hoverData)])} aria-hidden />
               {STATE_LABEL[cellState(hoverCell.item, hoverData)]}
-              {hoverData?.checkedAt && <span className="font-normal text-muted-foreground">· {formatRelativeTime(hoverData.checkedAt)}</span>}
+              {hoverData?.hasResult && hoverData.checkedAt && <span className="font-normal text-muted-foreground">· {formatRelativeTime(hoverData.checkedAt)}</span>}
             </div>
+            {lastRunProblem(hoverData) && (
+              <div className="mt-1 text-status-critical">
+                최근 실행 {lastRunProblem(hoverData) === 'failed' ? '실패' : '건너뜀'}
+                {hoverData?.lastRunAt && ` (${formatRelativeTime(hoverData.lastRunAt)})`}
+                {hoverData?.hasResult ? ' — 표시 값은 이전 결과' : ''}
+              </div>
+            )}
           </>
         )}
       </div>
