@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Grid3x3, Settings2 } from 'lucide-react';
+import { AlertTriangle, Grid3x3, Settings2 } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { PageShell } from '@/components/common/PageShell';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -33,6 +33,12 @@ export function CheckHeatmapPage() {
             </Button>
           }
         />
+        {error && grid && (
+          <p role="status" className="flex items-center gap-1.5 text-sm text-status-warning">
+            <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
+            새로고침 실패 — 표시 중인 결과는 {last ? formatDateTime(last) : '이전 조회'} 기준입니다 ({formatApiError(error)})
+          </p>
+        )}
         <MacCard bodyPadding="p-0">
           {isLoading && <p className="p-4 text-sm text-muted-foreground">불러오는 중…</p>}
           {error && !grid && (

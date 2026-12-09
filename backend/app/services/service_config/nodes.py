@@ -17,6 +17,7 @@ from app.models.service_config import ServiceConfigApplyRun
 from app.services.service_config import current as C
 from app.services.service_config import status as S
 from app.services.service_config import view as V
+from app.services.service_config import version_label as VL
 
 # 적용과 재시작을 나눌 수 있는 서비스(설정 파일/ConfigMap 기록 → 프로세스 재시작이 따로인 것).
 RESTARTABLE_SERVICES = ("containerd", "kubelet", "cilium")
@@ -38,7 +39,7 @@ def node_states_from_runs(runs: list[Any]) -> dict[str, dict[str, Any]]:
             node = r.get("node")
             if not node:
                 continue
-            st = out.setdefault(node, {"applied_version_no": None, "applied_group_id": None, "applied_at": None,
+            st = out.setdefault(node, {"applied_version_no": None, "applied_version_label": None, "applied_group_id": None, "applied_at": None,
                                        "restart_pending": False, "last_restart_at": None, "last_result": None})
             st["last_result"] = {"status": r.get("status"), "error": r.get("error"),
                                  "action": "restart" if restart else "apply", "at": at.isoformat() if at else None}
@@ -49,6 +50,7 @@ def node_states_from_runs(runs: list[Any]) -> dict[str, dict[str, Any]]:
                 st["last_restart_at"] = at.isoformat() if at else None
             else:
                 st["applied_version_no"] = run.version_no
+                st["applied_version_label"] = VL.label_of(run)
                 st["applied_group_id"] = str(run.group_id) if run.group_id else None
                 st["applied_at"] = at.isoformat() if at else None
                 pending = bool(r.get("restart_pending"))
@@ -95,7 +97,8 @@ def node_view(db: Session, cluster: Cluster, service: str) -> dict[str, Any]:
         src = src_by_node.get(n) or {}
         rows.append({
             "node": n, "group_id": gid, "group_name": group_name.get(gid or "", "기본"),
-            "applied_version_no": st.get("applied_version_no"), "applied_at": st.get("applied_at"),
+            "applied_version_no": st.get("applied_version_no"), "applied_version_label": st.get("applied_version_label"),
+            "applied_at": st.get("applied_at"),
             "restart_pending": bool(st.get("restart_pending")), "last_restart_at": st.get("last_restart_at"),
             "last_result": st.get("last_result"),
             "drift_keys": sorted(set(drift_keys.get(n, []))),
@@ -103,7 +106,8 @@ def node_view(db: Session, cluster: Cluster, service: str) -> dict[str, Any]:
         })
     return {
         "service": meta, "restartable": service in RESTARTABLE_SERVICES, "cluster_scoped": service in V.GROUPLESS_SERVICES,
-        "baseline_version_no": dr["baseline_version_no"], "running_run_id": str(active[0]) if active else None,
+        "baseline_version_no": dr["baseline_version_no"], "baseline_version_label": dr.get("baseline_version_label"),
+        "running_run_id": str(active[0]) if active else None,
         "nodes": rows,
         "counts": {"nodes": len(rows), "restart_pending": sum(1 for r in rows if r["restart_pending"]),
                    "drift": sum(1 for r in rows if r["drift_keys"])},
@@ -145,6 +149,7 @@ def plan_restart(db: Session, cluster: Cluster, service: str, nodes: Optional[li
     return {
         "service": meta, "action": "restart", "group": {"id": None, "name": "기본"},
         "version_no": versions[0].version_no if versions else 0,
+        "version_label": VL.label_of(versions[0]) if versions else None,
         "version_status": versions[0].status if versions else None, "baseline_version_no": None,
         "target_mode": "nodes" if nodes else "scope", "scope_nodes": targets,
         "targets": [{"node": n, "host": n} for n in targets], "values": {}, "changes": [], "commands": commands,

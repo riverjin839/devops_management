@@ -2827,7 +2827,7 @@ export const serviceConfigApi = {
   collectStaticPods: (clusterId: string) =>
     api.post<{ changed: number; components: { component: string; node: string; version: string | null; changed: boolean }[]; errors: string[] }>(
       `/service-config/clusters/${clusterId}/collect-static-pods`),
-  view: (clusterId: string, service: string, version?: number, groupId?: string) =>
+  view: (clusterId: string, service: string, version?: number | string, groupId?: string) =>
     api.get<import('@/types').ServiceConfigView>(`/service-config/clusters/${clusterId}/${service}`,
       { params: { ...(version ? { version } : {}), ...(groupId ? { group_id: groupId } : {}) } }),
   importCurrent: (clusterId: string, service: string) =>

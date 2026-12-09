@@ -39,6 +39,7 @@ import { afterModalClose } from '@/components/service-config/afterModalClose';
 import { RegistryHostsPanel } from '@/components/service-config/RegistryHostsPanel';
 import { useRegistryDraft } from '@/components/service-config/useRegistryDraft';
 import { RUN_STATUS } from '@/components/service-config/runStatus';
+import { nameOf, versionName } from '@/components/service-config/versionName';
 import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
 import { formatApiError, formatRelativeTime } from '@/lib/utils';
@@ -106,10 +107,11 @@ export function ServiceConfigPage() {
   const [params, setParams] = useUrlParams({ service: 'etcd', version: '', group: '' });
   const service = services.some((s) => s.key === params.service) ? params.service : (services[0]?.key ?? 'etcd');
   const groupId = params.group || null;
-  const versionNo = params.version ? Number(params.version) : undefined;
+  // ?version= 은 날짜 이름(20261209-14:32) — 옛 링크의 순번(?version=3)도 백엔드가 받는다.
+  const versionRef = params.version || undefined;
   // 편집 중이 아니면 현재 값을 60초마다 다시 읽는다(노드 파라미터 에이전트 보고 주기). 편집 중엔 초안이 흔들리지 않게 멈춘다.
   const [liveView, setLiveView] = useState(true);
-  const viewQ = useServiceConfigView(clusterId, service, versionNo, groupId, liveView);
+  const viewQ = useServiceConfigView(clusterId, service, versionRef, groupId, liveView);
   const view = viewQ.data;
   const statusQ = useServiceConfigStatus(clusterId, service);
   const status = statusQ.data;
@@ -269,7 +271,7 @@ export function ServiceConfigPage() {
   const applyLog = useRunLog();
   const startApply = (req: ApplyRequest) => {
     setApplyOpen(false);
-    const label = `${meta?.label ?? service} · ${view?.group.name ?? '기본'} V${req.version_no}`;
+    const label = `${meta?.label ?? service} · ${view?.group.name ?? '기본'} ${versionName(req.version_no, view?.versions.find((v) => v.versionNo === req.version_no)?.versionLabel)}`;
     void runStream(serviceConfigApi.applyStreamUrl(clusterId, service), req, '적용', label,
       `${label} 적용 요청 (${req.target_mode === 'nodes' ? `고른 노드 ${req.nodes.length}개` : '범위 전체'}${req.options.restart === false ? ' · 재시작 안 함' : ''})`);
   };
@@ -351,6 +353,7 @@ export function ServiceConfigPage() {
   const closeModal = () => { setModal(null); void invalidate(); };
 
   const latestNo = view?.versions[0]?.versionNo ?? 0;
+  const revertName = versionName(revertNo, view?.versions.find((v) => v.versionNo === revertNo)?.versionLabel);
   const onSave = async (note: string, accepted: Record<string, string>) => {
     try {
       const r = await saveMut.mutateAsync({
@@ -360,7 +363,7 @@ export function ServiceConfigPage() {
       setSaveOpen(false);
       setDraftScope('');  // 새 버전 기준으로 초안을 다시 잡는다
       setParams({ version: '' });
-      toast.success(`V${r.version.versionNo} 로 저장했습니다`, `변경 ${r.changes.length}건 · 노드에는 아직 반영되지 않았습니다`);
+      toast.success(`${nameOf(r.version)} 로 저장했습니다`, `변경 ${r.changes.length}건 · 노드에는 아직 반영되지 않았습니다`);
     } catch (e) {
       const status = (e as { response?: { status?: number } })?.response?.status;
       if (status === 409) {
@@ -380,7 +383,7 @@ export function ServiceConfigPage() {
       setCompareOpen(false);
       setDraftScope('');
       setParams({ version: '' });
-      toast.success(`V${revertNo} 값으로 V${r.version.versionNo} 을 저장했습니다`, '노드 반영은 적용으로 따로 합니다');
+      toast.success(`${revertName} 값으로 ${nameOf(r.version)} 을 저장했습니다`, '노드 반영은 적용으로 따로 합니다');
     } catch (e) {
       toast.error('되돌리기 실패', saveError(e));
     }
@@ -437,7 +440,7 @@ export function ServiceConfigPage() {
   const hasBase = groupMode ? view?.defaultVersionNo != null : !!view?.version;
   const editable = canOperate && isLatest && hasBase;
   const lockReason = !canOperate ? withHint('편집')
-    : !hasBase ? '아직 수집된 현재 값이 없습니다 — 「수집」으로 읽어 오면 기준 버전(V1)이 자동으로 생깁니다'
+    : !hasBase ? '아직 수집된 현재 값이 없습니다 — 「수집」으로 읽어 오면 기준 버전(가져옴)이 자동으로 생깁니다'
       : !isLatest ? '이전 버전을 보는 중입니다 — 최신 버전에서 편집하세요' : undefined;
   const scopeLabel = `${meta?.label ?? service} · ${view?.group.name ?? '기본'}`;
   const groupOptions = useMemo(() => {
@@ -504,10 +507,14 @@ export function ServiceConfigPage() {
                     {view && view.versions.length > 0 && (
                       <label className="flex items-center gap-1.5 text-xs text-muted-foreground">버전
                         <select value={view.version?.versionNo ?? ''} aria-label="설정 버전"
-                          onChange={(e) => { const v = e.target.value; guard(() => setParams({ version: v === String(latestNo) ? '' : v })); }}
+                          onChange={(e) => {
+                            const no = Number(e.target.value);
+                            const picked = view.versions.find((v) => v.versionNo === no);
+                            guard(() => setParams({ version: no === latestNo ? '' : (picked?.versionLabel ?? String(no)) }));
+                          }}
                           className="px-2 py-1 text-sm rounded-xl border border-border bg-card text-foreground">
                           {view.versions.map((v) => (
-                            <option key={v.id} value={v.versionNo}>V{v.versionNo} · {STATUS_LABEL[v.status] ?? v.status}</option>
+                            <option key={v.id} value={v.versionNo}>{nameOf(v)} · {STATUS_LABEL[v.status] ?? v.status}</option>
                           ))}
                         </select>
                       </label>
@@ -543,7 +550,7 @@ export function ServiceConfigPage() {
                   <NodesView clusterId={clusterId} service={service} serviceLabel={meta?.label ?? service}
                     groupId={groupId} groupName={view?.group.name ?? '기본'}
                     latestVersionNo={view?.versions[0]?.versionNo ?? null}
-                    latestVersionLabel={view?.versions[0] ? `V${view.versions[0].versionNo}` : null}
+                    latestVersionLabel={view?.versions[0] ? nameOf(view.versions[0]) : null}
                     canOperate={canOperate} operateHint={withHint} busy={applyStreaming}
                     disabledReason={!APPLY_SUPPORTED.has(service) ? notSupported(meta?.label ?? service)
                       : dirty ? '설정 탭에 저장하지 않은 편집이 있습니다 — 먼저 저장하세요' : undefined}
@@ -591,7 +598,7 @@ export function ServiceConfigPage() {
                     {!groupMode && !view.version && (
                       <EmptyState
                         title="아직 수집된 현재 값이 없습니다"
-                        description={`「수집」으로 ${meta?.label ?? service} 현재 값을 읽어 오면 그 값이 기준 버전(V1 · 가져옴)이 됩니다. 노드 설정은 바꾸지 않습니다.`}
+                        description={`「수집」으로 ${meta?.label ?? service} 현재 값을 읽어 오면 그 값이 기준 버전(가져옴)이 됩니다. 노드 설정은 바꾸지 않습니다.`}
                       >
                         <Button size="sm" disabled={!canOperate || collecting || collectKinds.length === 0} onClick={() => { void onCollect(); }}
                           title={withHint(collectPlan)} aria-label={ariaWithHint('수집')}><RefreshCw /> 수집</Button>
@@ -620,18 +627,18 @@ export function ServiceConfigPage() {
                         )}
                       >
                         <p className="text-sm text-muted-foreground">
-                          V{view.pending.versionNo}{view.pending.createdBy ? ` · ${view.pending.createdBy}` : ''}{view.pending.createdAt ? ` · ${formatRelativeTime(view.pending.createdAt)}` : ''}{view.pending.note ? ` · ${view.pending.note}` : ''}
+                          {versionName(view.pending.versionNo, view.pending.versionLabel)}{view.pending.createdBy ? ` · ${view.pending.createdBy}` : ''}{view.pending.createdAt ? ` · ${formatRelativeTime(view.pending.createdAt)}` : ''}{view.pending.note ? ` · ${view.pending.note}` : ''}
                         </p>
                       </MacCard>
                     )}
 
                     {view.version && view.version.versionNo !== latestNo && (
-                      <p className="text-xs text-status-warning">V{view.version.versionNo} 을(를) 보는 중 — 편집은 최신 V{latestNo} 에서 한다.</p>
+                      <p className="text-xs text-status-warning">{nameOf(view.version)} 을(를) 보는 중 — 편집은 최신 {nameOf(view.versions[0])} 에서 한다.</p>
                     )}
 
                     {tab === 'registry' ? (
                       <RegistryHostsPanel registry={view.registry} draft={regDraft} groupMode={groupMode} editable={editable}
-                        lockReason={lockReason ?? null} versionLabel={view.version ? `V${view.version.versionNo}` : '버전'} nodeCount={view.nodes.length} />
+                        lockReason={lockReason ?? null} versionLabel={view.version ? nameOf(view.version) : '버전'} nodeCount={view.nodes.length} />
                     ) : (<>
                     <div className="flex flex-wrap items-center gap-3">
                       <div className="relative">
@@ -668,7 +675,7 @@ export function ServiceConfigPage() {
                       <EmptyState compact title={filter === 'flagged' ? '확인 필요 항목 없음' : filter === 'edited' ? '편집 항목 없음' : '조건에 맞는 설정 없음'} />
                     ) : (
                       <ServiceConfigSections sections={sections} groupMode={groupMode}
-                        versionLabel={view.version ? `V${view.version.versionNo}` : '버전 없음'}
+                        versionLabel={view.version ? nameOf(view.version) : '버전 없음'}
                         editable={editable} lockReason={lockReason} initial={initial} draft={draft} hints={hints}
                         onChange={(k, v) => setDraft((d) => ({ ...d, [k]: v }))}
                         signals={signalMap} signalHref={service === 'linux' ? (k) => changesHref(k) : undefined} />
@@ -715,7 +722,6 @@ export function ServiceConfigPage() {
       <SaveVersionDialog
         open={saveOpen}
         scopeLabel={scopeLabel}
-        nextVersionNo={latestNo + 1}
         changes={allChanges}
         results={results}
         evaluating={evalQ.isFetching}
@@ -740,8 +746,8 @@ export function ServiceConfigPage() {
       )}
       <ConfirmDialog
         open={revertNo != null}
-        title={`V${revertNo} 값으로 되돌리기`}
-        description={`V${revertNo} 의 값으로 새 버전 V${latestNo + 1} 을 저장합니다. 편집 중인 내용은 버려지고, 노드 반영은 적용으로 따로 합니다.`}
+        title={`${revertName} 값으로 되돌리기`}
+        description={`${revertName} 의 값으로 새 버전(이름은 저장 시각)을 저장합니다. 편집 중인 내용은 버려지고, 노드 반영은 적용으로 따로 합니다.`}
         confirmLabel="새 버전으로 저장"
         busy={revertMut.isPending}
         onConfirm={() => { void onRevert(); }}
