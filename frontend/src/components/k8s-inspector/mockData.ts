@@ -116,7 +116,7 @@ export const MOCK_RESULTS: Record<string, InspectResult> = {
 
 export const MOCK_CURRENT_STAGE: Stage = 'day1';
 
-export const MOCK_HISTORY: { seq: number; at: string; stage: Stage; scope: string; pass: number; warn: number; fail: number; by: string }[] = [
+export const MOCK_HISTORY: { seq: number; at: string; stage: Stage; scope: string; pass: number; warn: number; fail: number; by: string; kindLabel?: string }[] = [
   { seq: 14, at: '2026-12-09 09:12', stage: 'day1', scope: '클러스터 · 노드(노드 추가 전)', pass: 6, warn: 1, fail: 3, by: '이구축' },
   { seq: 13, at: '2026-12-08 17:40', stage: 'day1', scope: '노드(노드 추가 전)', pass: 2, warn: 0, fail: 2, by: '이구축' },
   { seq: 12, at: '2026-12-02 10:05', stage: 'day0', scope: '클러스터 · 노드(설계 일치)', pass: 7, warn: 2, fail: 0, by: '박설계' },
@@ -136,4 +136,37 @@ export function gateOfStage(stage: Stage) {
     blockers: rs.filter((x) => x.c.required && (x.r.status === 'fail' || x.r.status === 'pending')),
     warns: rs.filter((x) => x.r.status === 'warn'),
   };
+}
+
+/** 점검 종류 — Day 0~3(생명주기, 기본 제공) + 사용자 정의(검사 묶음). 사용자 정의는 단계 전환 게이트와 무관하다. */
+export interface InspectKind {
+  id: string;
+  label: string;
+  name: string;
+  hint: string;
+  stage?: Stage;
+  /** 사용자 정의 — 고른 검사 키. */
+  checkKeys?: string[];
+  custom?: boolean;
+  createdBy?: string;
+}
+
+export const BUILTIN_KINDS: InspectKind[] = STAGES.map((s) => ({
+  id: s, label: STAGE_META[s].label, name: STAGE_META[s].name, hint: STAGE_META[s].hint, stage: s,
+}));
+
+export const SEED_CUSTOM_KINDS: InspectKind[] = [
+  {
+    id: 'custom-sec', label: '보안', name: '보안 점검', custom: true, createdBy: '김보안',
+    hint: '분기 보안 점검 — 권한·인증서·위험 알람·이름 해석·swap.',
+    checkKeys: ['rbac_apply', 'cert', 'critical', 'n.dns', 'n.swap'],
+  },
+];
+
+/** 실행 시뮬레이션 — 아직 평가 전인 자동 검사는 실행하면 통과로 판정한다(수동 항목은 담당자 확인 대기 그대로). */
+export function simulateResult(c: InspectCheck): InspectResult {
+  const r = resultOf(c.key);
+  if (r.status !== 'pending') return r;
+  if (c.manual) return { status: 'pending', evidence: '담당자 확인 대기' };
+  return { status: 'pass', evidence: c.target === 'node' ? `${MOCK_NODES.length}대 모두 기준 충족` : '기준 충족' };
 }
