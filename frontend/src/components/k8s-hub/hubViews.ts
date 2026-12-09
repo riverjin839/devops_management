@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Boxes, Gauge, TrendingUp, Activity, Bell, ScrollText, Zap, ClipboardCheck,
-  KeyRound, Tags, Dog, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server, ScanSearch,
+  KeyRound, Tags, Dog, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server, ScanSearch, Sparkles,
 } from 'lucide-react';
 import { K8sManagePage } from '@/pages/K8sManagePage';
 import { K8sAllocationPage } from '@/pages/K8sAllocationPage';
@@ -18,6 +18,7 @@ import { NodeImagesPage } from '@/pages/NodeImagesPage';
 import { EtcdCtlPage } from '@/pages/EtcdCtlPage';
 import { NodeParamWatchPage } from '@/pages/NodeParamWatchPage';
 import { NodeInspectorPage } from '@/pages/NodeInspectorPage';
+import { AiDiagnosePage } from '@/pages/AiDiagnosePage';
 import { ServiceConfigPage } from '@/pages/ServiceConfigPage';
 import { PodBottleneckPage } from '@/pages/PodBottleneckPage';
 import { CiliumTracePage } from '@/pages/CiliumTracePage';
@@ -95,7 +96,10 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'checks', category: 'checks', label: '점검 항목', icon: ListChecks, navKey: '/ops-checks', component: OpsCheckConsolePage },
   // 노드 인스펙터 — 노드 OS 기준 준수·노드 간 일관성 검사(2026-12-03, 점검 항목 다음).
   { id: 'node-inspector', category: 'checks', label: '노드 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: NodeInspectorPage },
-  { id: 'review', category: 'checks', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
+  // AI 진단 — 점검 결과를 LLM 이 이슈로 묶고 조치 가이드를 추천(K8S LLM OPS, 2026-12-07). 하루 점검 AI 리뷰(`review`)를 탭에서 대신한다.
+  { id: 'ai-diagnose', category: 'checks', label: 'AI 진단', icon: Sparkles, navKey: '/daily-check/review', component: AiDiagnosePage },
+  // 옛 하루 점검 AI 리뷰 — 탭에서 빼고 링크로만(옛 `/daily-check/review` 리다이렉트가 여기로 온다).
+  { id: 'review', category: 'diagnose', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
   { id: 'os-param-watch', category: 'checks', label: 'OS 파라미터 감시', icon: ShieldCheck, navKey: '/os-param-watch', component: NodeParamWatchPage },
   { id: 'bottleneck', category: 'diagnose', label: '파드 병목 진단', icon: Activity, navKey: '/pod-bottleneck', component: PodBottleneckPage },
   { id: 'cilium', category: 'diagnose', label: 'Cilium BPF 추적', icon: Waves, navKey: '/cilium-trace', component: CiliumTracePage },

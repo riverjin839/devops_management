@@ -5,7 +5,7 @@ AI 분석·챗봇 응답의 **근거·출처(citations)** 를 공급한다. 원�
 내부 문서다 — 외부 지식 의존 최소화, 모델 일반 지식 + 내부 문서 검색 조합.
 
 Citation 형태 (JSONB 저장·API 응답·프론트 딥링크 공용):
-    {"title", "source_type": "work_guide"|"work_item"|"ops_note"|"ontology_event",
+    {"title", "source_type": "work_guide"|"work_item"|"ops_note"|"ontology_event"|"wiki_page"|"wiki_chunk",
      "ref_id", "route", "snippet", "similarity"}
 
 fail-safe: 임베딩/DB 실패 시 빈 목록 반환 — 검색 실패가 분석/챗을 막지 않는다.
@@ -25,6 +25,12 @@ logger = logging.getLogger(__name__)
 # 인용하는 것이 인용 없는 것보다 나쁘다.
 MIN_SIMILARITY = 0.35
 SNIPPET_CHARS = 300
+
+
+# LLM 위키(내부 MD 문서 원문 청크 + 승인된 위키 페이지)는 테넌트 구분이 없는 전사 공유 지식이다.
+DEFAULT_SOURCE_TYPES: tuple[str, ...] = (
+    "work_guide", "work_item", "ops_note", "ontology_event", "wiki_page", "wiki_chunk",
+)
 
 
 def _snippet(*parts: Optional[str]) -> str:
@@ -63,7 +69,7 @@ async def retrieve(
         return []
 
     tscope = tenant_scope if tenant_scope is not None else _shared_only_scope()
-    wanted = set(source_types or ("work_guide", "work_item", "ops_note", "ontology_event"))
+    wanted = set(source_types or DEFAULT_SOURCE_TYPES)
     candidates: list[dict[str, Any]] = []
 
     if "work_guide" in wanted:
@@ -74,6 +80,10 @@ async def retrieve(
         candidates += _search_ops_notes(db, vector, k, tscope)
     if "ontology_event" in wanted:
         candidates += _search_ontology_events(db, vector, k, cluster_scope=cluster_scope)
+    if "wiki_page" in wanted:
+        candidates += _search_wiki_pages(db, vector, k)
+    if "wiki_chunk" in wanted:
+        candidates += _search_wiki_chunks(db, vector, k)
 
     candidates = [c for c in candidates if c["similarity"] >= MIN_SIMILARITY]
     candidates.sort(key=lambda c: c["similarity"], reverse=True)
@@ -162,6 +172,55 @@ def _search_ops_notes(db: Session, vector: list[float], k: int, tscope: Any) -> 
         return []
 
 
+def _search_wiki_pages(db: Session, vector: list[float], k: int) -> list[dict]:
+    """승인된(version ≥ 1) 위키 페이지 — 여러 문서를 합친 짧은 요약이라 1순위 근거."""
+    try:
+        from app.models.llm_ops import LlmWikiPage
+        dist = LlmWikiPage.embedding.cosine_distance(vector)
+        rows = (
+            db.query(LlmWikiPage, dist.label("dist"))
+            .filter(LlmWikiPage.embedding.isnot(None), LlmWikiPage.version >= 1)
+            .order_by(dist).limit(k).all()
+        )
+        return [{
+            "title": p.title,
+            "source_type": "wiki_page",
+            "ref_id": str(p.id),
+            "route": f"/llm-wiki?page={p.id}",
+            "snippet": _snippet(p.body_md),
+            "similarity": round(1.0 - float(d), 3),
+        } for p, d in rows]
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        logger.debug("wiki_page RAG 검색 실패: %s", exc)
+        return []
+
+
+def _search_wiki_chunks(db: Session, vector: list[float], k: int) -> list[dict]:
+    """내부 MD 문서 원문 청크 — 정확한 절차·명령 인용(문서 경로·줄 범위)."""
+    try:
+        from app.models.llm_ops import LlmWikiChunk, LlmWikiDocument
+        dist = LlmWikiChunk.embedding.cosine_distance(vector)
+        rows = (
+            db.query(LlmWikiChunk, LlmWikiDocument, dist.label("dist"))
+            .join(LlmWikiDocument, LlmWikiDocument.id == LlmWikiChunk.document_id)
+            .filter(LlmWikiChunk.embedding.isnot(None))
+            .order_by(dist).limit(k).all()
+        )
+        return [{
+            "title": f"{c.heading_path} ({doc.path}:{c.line_from})",
+            "source_type": "wiki_chunk",
+            "ref_id": str(c.id),
+            "route": f"/llm-wiki?doc={doc.id}&line={c.line_from}",
+            "snippet": _snippet(c.text),
+            "similarity": round(1.0 - float(d), 3),
+        } for c, doc, d in rows]
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        logger.debug("wiki_chunk RAG 검색 실패: %s", exc)
+        return []
+
+
 # 영향 분석(what-if) 기록 — 실제 구성 변경 이력이 아니므로 근거 인용 대상이 아니다(A-17).
 EXCLUDED_ONTOLOGY_CATEGORIES: frozenset[str] = frozenset({"impact_simulation"})
 
@@ -239,7 +298,7 @@ def build_reference_block(citations: list[dict]) -> str:
     lines = ["### 사내 참고자료 (근거로 인용할 것 — [번호] 형식)"]
     type_labels = {
         "work_guide": "작업 가이드", "work_item": "업무 이력", "ops_note": "운영 노트",
-        "ontology_event": "구성변경 영향분석 이력",
+        "ontology_event": "구성변경 영향분석 이력", "wiki_page": "LLM 위키", "wiki_chunk": "내부 문서",
     }
     for i, c in enumerate(citations, 1):
         label = type_labels.get(c["source_type"], c["source_type"])

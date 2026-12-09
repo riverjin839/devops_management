@@ -237,16 +237,39 @@ async def llm_diagnose(
     설정 원천 → DNS → TCP → 서버 → 모델 목록·이름 해석 → 모델 정보 → 실제 생성 순서로
     확인하고, 단계마다 조치 힌트를 로그로 남긴다(``services/llm/diagnostics.py``).
     """
-    profile = llm_service.get_profile(body.profile, llm_service.resolve_settings(db))
+    cfg = llm_service.resolve_settings(db)
+    profile = llm_service.get_profile(body.profile, cfg)
     if profile is None:
         raise HTTPException(status_code=404, detail=f"프로필 '{body.profile}' 이 없습니다.")
     stored = db.query(AppSetting).filter(AppSetting.key == LLM_SETTINGS_KEY).first() is not None
     api_key = llm_service.resolve_api_key(profile)
+    route_models = _route_models_for(profile.name, cfg)
 
     async def job(_sdb, emit):
-        return await diagnose_profile(profile, emit, settings_stored=stored, api_key=api_key)
+        return await diagnose_profile(profile, emit, settings_stored=stored, api_key=api_key,
+                                      route_models=route_models)
 
     return stream_async_job(job, name="llm-diagnose")
+
+
+_PURPOSE_LABELS = {
+    "chat": "챗봇", "incident_analysis": "장애 분석", "review_summary": "점검 리뷰/요약",
+    "arch_doc": "아키텍처 문서", "trends": "트렌드",
+}
+
+
+def _route_models_for(profile_name: str, cfg: dict) -> list[tuple[str, str]]:
+    """이 프로필을 쓰는 라우팅의 (용도 라벨, 모델) — 진단이 실제로 쓸 모델로 응답을 시험하게."""
+    out: list[tuple[str, str]] = []
+    for purpose, route in (cfg.get("routing") or {}).items():
+        if purpose == "embedding" or not isinstance(route, dict):
+            continue
+        label = _PURPOSE_LABELS.get(purpose, purpose)
+        for slot, key in (("primary", "primary_model"), ("fallback", "fallback_model")):
+            model = (route.get(key) or "").strip()
+            if route.get(slot) == profile_name and model and (label, model) not in out:
+                out.append((label if slot == "primary" else f"{label} fallback", model))
+    return out
 
 
 @router.get("/usage")

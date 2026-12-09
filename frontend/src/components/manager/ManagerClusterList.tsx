@@ -9,7 +9,8 @@ import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/common/EmptyState';
 import { levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
 import type { ManagerAppRow, ManagerCluster, ManagerServiceRow } from '@/types';
-import { AlarmBadge, ConfigBadge, LevelIcon } from './badges';
+import { AiBadge, AlarmBadge, ConfigBadge, LevelIcon } from './badges';
+import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { ManagerAppDialog } from './ManagerAppDialog';
 import { SERVICE_NAME, appHref, osHref, serviceHref, sortClusters } from './shared';
 
@@ -159,6 +160,8 @@ function ClusterBody({ c, onRegister }: { c: ManagerCluster; onRegister: (cluste
 }
 
 function ClusterRow({ c, open, onToggle, onRegister }: { c: ManagerCluster; open: boolean; onToggle: () => void; onRegister: (id: string) => void }) {
+  // AI 진단 열린 이슈 — 개요 조회 하나를 모든 행이 함께 쓴다(TanStack 캐시).
+  const ai = useLlmOpsOverview().data?.clusters.find((x) => x.clusterId === c.id);
   const label = `${c.name} ${open ? '접기' : '펼치기'}`;
   return (
     <div className="border-b border-border last:border-b-0">
@@ -179,7 +182,7 @@ function ClusterRow({ c, open, onToggle, onRegister }: { c: ManagerCluster; open
         <span className="flex items-center justify-end gap-1">
           {!c.hasKubeconfig
             ? <span className="whitespace-nowrap rounded-md border border-border px-1.5 text-xs text-muted-foreground">미등록</span>
-            : <><AlarmBadge critical={c.alarms.critical} warning={c.alarms.warning} /><ConfigBadge n={c.configIssues} /></>}
+            : <><AlarmBadge critical={c.alarms.critical} warning={c.alarms.warning} /><ConfigBadge n={c.configIssues} />{ai && <AiBadge critical={ai.critical} open={ai.open} />}</>}
         </span>
       </div>
       {open && <ClusterBody c={c} onRegister={onRegister} />}

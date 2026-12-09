@@ -453,7 +453,7 @@ export interface AgentChatResponse {
 /** RAG 근거 인용 — 백엔드 rag_service.Citation */
 export interface RagCitation {
   title: string;
-  sourceType: 'work_guide' | 'work_item' | 'ops_note' | 'ontology_event';
+  sourceType: 'work_guide' | 'work_item' | 'ops_note' | 'ontology_event' | 'wiki_page' | 'wiki_chunk';
   refId: string;
   route: string;
   snippet: string;
@@ -8577,4 +8577,217 @@ export interface ManagerCharts {
   step: string;
   charts: ManagerChart[];
   offline: { clusterId: string; name: string; reason: string }[];
+}
+
+// ── K8S LLM OPS / LLM 위키 ──────────────────────────────────────────────────
+export type LlmOpsSeverity = 'critical' | 'warning' | 'info';
+export type LlmOpsFindingState = 'open' | 'acked' | 'resolved' | 'dismissed';
+export type LlmOpsSourceKey = 'matrix' | 'deep' | 'alert' | 'node';
+
+export interface LlmOpsGuideStep {
+  /** 서버가 명령 문자열로 다시 정한 값 — check(읽기 전용) | change(변경, 실행 버튼 없음·콘솔 이동만). */
+  kind: 'check' | 'change';
+  text: string;
+  command: string;
+  console: string | null;
+}
+
+export interface LlmOpsEvidence {
+  source: LlmOpsSourceKey;
+  group: string;
+  ref: string;
+  severity: LlmOpsSeverity;
+  title: string;
+  message: string;
+  at: string | null;
+}
+
+export interface LlmOpsFinding {
+  id: string;
+  clusterId: string;
+  clusterName: string | null;
+  fingerprint: string;
+  severity: LlmOpsSeverity;
+  title: string;
+  summary: string | null;
+  rootCause: string | null;
+  evidence: LlmOpsEvidence[];
+  guideSteps: LlmOpsGuideStep[];
+  citations: RagCitation[];
+  confidence: number | null;
+  degraded: boolean;
+  state: LlmOpsFindingState;
+  occurrences: number;
+  feedback: 'up' | 'down' | null;
+  firstSeen: string | null;
+  lastSeen: string | null;
+  resolvedAt: string | null;
+  lastRunId: string | null;
+  stateBy: string | null;
+  wikiProposalId?: string | null;
+}
+
+export interface LlmOpsRunStep { name: string; label: string; status: string; detail?: string }
+
+export interface LlmOpsRun {
+  id: string;
+  kind: 'analysis' | 'report' | 'wiki_sync' | 'wiki_compile';
+  clusterId: string | null;
+  sourceId: string | null;
+  trigger: string;
+  status: 'running' | 'succeeded' | 'failed' | 'partial';
+  requestedBy: string | null;
+  summary: Record<string, unknown>;
+  llm: { status?: string; profile?: string; model?: string; latencyMs?: number; promptTokens?: number; completionTokens?: number; error?: string | null };
+  error: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  durationMs: number | null;
+  steps?: LlmOpsRunStep[];
+  logLines?: [string, string, string][];
+}
+
+export interface LlmOpsIssueCounts { open: number; critical: number; warning: number; new: number; resolved: number; carryover: number }
+
+export interface LlmOpsReport {
+  id: string;
+  scopeKey: string;
+  clusterId: string | null;
+  reportDate: string;
+  overallStatus: 'healthy' | 'warning' | 'critical';
+  degraded: boolean;
+  trigger: string;
+  runId: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  issues: Partial<LlmOpsIssueCounts>;
+  stats?: {
+    status: string;
+    clusters: number;
+    issues: LlmOpsIssueCounts;
+    matrix: Record<string, number>;
+    alerts: { received: number; firing: number };
+    perCluster: { clusterId: string; clusterName: string; status: string; issues: LlmOpsIssueCounts; alerts: { received: number; firing: number } }[];
+  };
+  narrative?: { summary?: string; recommendations?: string[] };
+  markdown?: string;
+}
+
+export interface LlmOpsOverviewCluster {
+  clusterId: string;
+  clusterName: string;
+  status: string;
+  open: number;
+  critical: number;
+  warning: number;
+  topTitles: string[];
+  lastAnalysis: { id: string; status: string; trigger: string; startedAt: string | null } | null;
+}
+
+export interface LlmOpsOverview {
+  clusters: LlmOpsOverviewCluster[];
+  latestReport: LlmOpsReport | null;
+  settings: { autoAnalyze: string; reportEnabled: boolean; reportCron: string; reportTimezone: string };
+}
+
+export interface LlmOpsSettings {
+  autoAnalyze: 'off' | 'critical' | 'warning';
+  autoDebounceMinutes: number;
+  windowHours: number;
+  minSeverity: LlmOpsSeverity;
+  maxSignals: number;
+  useWiki: boolean;
+  ragK: number;
+  reportEnabled: boolean;
+  reportCron: string;
+  reportTimezone: string;
+  reportPerCluster: boolean;
+  reportAnalyzeFirst: boolean;
+  carryoverDays: number;
+  notifyInApp: boolean;
+  wikiCompileOnSync: boolean;
+  wikiFeedbackOnResolve: boolean;
+}
+
+export interface LlmWikiSource {
+  id: string;
+  name: string;
+  kind: 'git' | 'upload' | 'path';
+  config: { url?: string; branch?: string; subdir?: string; username?: string; root?: string };
+  includeGlobs: string[];
+  excludeGlobs: string[];
+  credentialRef: string | null;
+  scheduleCron: string | null;
+  enabled: boolean;
+  lastRevision: string | null;
+  lastSyncAt: string | null;
+  lastSyncStatus: string | null;
+  lastSyncSummary: { documents?: number; added?: number; changed?: number; removed?: number; chunks?: number; embedded?: number; embedFailed?: number; proposals?: number };
+  docCount: number;
+  chunkCount: number;
+  createdBy: string | null;
+  createdAt: string | null;
+}
+
+export type LlmWikiSourceInput = Pick<LlmWikiSource, 'name' | 'kind' | 'config' | 'includeGlobs' | 'excludeGlobs' | 'credentialRef' | 'scheduleCron' | 'enabled'>;
+
+export interface LlmWikiDocument {
+  id: string;
+  sourceId: string;
+  path: string;
+  title: string;
+  lineCount: number;
+  chunkCount: number;
+  updatedAt: string | null;
+}
+
+export interface LlmWikiDocumentDetail extends LlmWikiDocument {
+  sourceName: string | null;
+  content: string;
+  headings: { level: number; text: string; line: number }[];
+  chunks: { id: string; ordinal: number; headingPath: string; lineFrom: number; lineTo: number; chars: number }[];
+}
+
+export interface LlmWikiHit {
+  id: string;
+  documentId: string;
+  sourceId: string;
+  path: string;
+  docTitle: string;
+  headingPath: string;
+  text: string;
+  lineFrom: number;
+  lineTo: number;
+  similarity: number | null;
+}
+
+export interface LlmWikiPage {
+  id: string;
+  slug: string;
+  title: string;
+  topic: string;
+  version: number;
+  approvedBy: string | null;
+  updatedAt: string | null;
+  openProposals: number;
+  sourceCount: number;
+  bodyMd?: string;
+  history?: { version: number; at: string; by: string; reason: string; origin: string }[];
+  sourceChunkIds?: string[];
+}
+
+export interface LlmWikiProposal {
+  id: string;
+  pageId: string;
+  pageTitle: string | null;
+  origin: 'compile' | 'finding' | 'manual';
+  reason: string;
+  bodyMd: string;
+  currentBodyMd: string | null;
+  sourceChunkIds: string[];
+  findingId: string | null;
+  state: 'open' | 'approved' | 'rejected';
+  decidedBy: string | null;
+  decidedAt: string | null;
+  createdAt: string | null;
 }

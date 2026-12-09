@@ -231,3 +231,123 @@ async def test_diagnose_litellm_unknown_model_hint(monkeypatch, _net_ok):
     assert gen["status"] == "fail"
     assert "model_list" in gen["hint"]
     assert any("LiteLLM 프록시" in e.get("message", "") for e in events if e.get("type") == "log")
+
+
+# ── 모델 목록 후보 경로 (LiteLLM 신버전: /v1/models 없음) ─────────────
+
+def _litellm(**kw) -> LLMProfile:
+    return _gw(base_url="http://litellm.corp:30080", model="", **kw)
+
+
+def test_model_list_candidates_order():
+    urls = [u for u, _ in openai_module.model_list_candidates(_litellm())]
+    assert urls == ["http://litellm.corp:30080/v1/models", "http://litellm.corp:30080/models",
+                    "http://litellm.corp:30080/model_group/info", "http://litellm.corp:30080/model/info",
+                    "http://litellm.corp:30080/v1/model/info"]
+    # base_url 이 /v1 로 끝나도 루트 기준 LiteLLM 경로를 만든다
+    urls = [u for u, _ in openai_module.model_list_candidates(_gw(base_url="http://litellm.corp:30080/v1"))]
+    assert urls[0] == "http://litellm.corp:30080/v1/models"
+    assert "http://litellm.corp:30080/model_group/info" in urls
+
+
+@pytest.mark.asyncio
+async def test_list_models_falls_back_to_model_group_info(monkeypatch):
+    def handler(req: httpx.Request):
+        h = {"x-litellm-version": "1.108.0"}
+        if req.url.path == "/model_group/info":
+            return httpx.Response(200, headers=h, json={"data": [{"model_group": "glm-flash"},
+                                                                 {"model_group": "gpt-oss-20b"}]})
+        return httpx.Response(404, headers=h, json={"detail": "Not Found"})
+
+    _mock(monkeypatch, openai_module, handler)
+    models, err = await OpenAICompatProvider(_litellm(), api_key="sk-1").list_models_detailed()
+    assert models == ["glm-flash", "gpt-oss-20b"] and err is None
+
+
+@pytest.mark.asyncio
+async def test_list_models_model_info_only(monkeypatch):
+    def handler(req: httpx.Request):
+        if req.url.path == "/model/info":
+            return httpx.Response(200, json={"data": [{"model_name": "qwen3"}, {"model_name": "qwen3"}]})
+        return httpx.Response(404)
+
+    _mock(monkeypatch, openai_module, handler)
+    models, err = await OpenAICompatProvider(_litellm(), api_key="sk-1").list_models_detailed()
+    assert models == ["qwen3"]
+
+
+@pytest.mark.asyncio
+async def test_list_models_litellm_without_key_reason(monkeypatch):
+    _mock(monkeypatch, openai_module,
+          lambda req: httpx.Response(401, headers={"x-litellm-version": "1.108.0"}, json={"error": "no key"}))
+    models, err = await OpenAICompatProvider(_litellm()).list_models_detailed()
+    assert models == [] and "API 키 미지정" in err
+    assert err.count("GET ") == 1            # 인증 실패는 다른 경로를 더 두드리지 않는다
+
+
+@pytest.mark.asyncio
+async def test_diagnose_litellm_empty_list_warns_with_hint(monkeypatch, _net_ok):
+    def handler(req: httpx.Request):
+        h = {"x-litellm-version": "1.108.0"}
+        if req.method == "GET":
+            return httpx.Response(200, headers=h, json={"data": []})
+        return httpx.Response(200, headers=h, json={"choices": [{"message": {"content": "정상"}}]})
+
+    _mock(monkeypatch, diag_module, handler)
+    _, emit = _emit()
+    res = await diag_module.diagnose_profile(_litellm(), emit, settings_stored=True, api_key="sk-1")
+    models = _by_name(res)["models"]
+    assert models["status"] == "warn" and "Keys" in models["hint"]
+    assert _by_name(res)["generate"]["status"] == "fail"     # 시험할 모델 없음
+
+
+@pytest.mark.asyncio
+async def test_diagnose_uses_route_model(monkeypatch, _net_ok):
+    sent: list[str] = []
+
+    def handler(req: httpx.Request):
+        if req.method == "GET":
+            if req.url.path == "/model_group/info":
+                return httpx.Response(200, json={"data": [{"model_group": "a"}, {"model_group": "glm-flash"}]})
+            return httpx.Response(404)
+        sent.append(json.loads(req.content)["model"])
+        return httpx.Response(200, json={"choices": [{"message": {"content": "정상"}}]})
+
+    _mock(monkeypatch, diag_module, handler)
+    events, emit = _emit()
+    res = await diag_module.diagnose_profile(_litellm(), emit, settings_stored=True, api_key="sk-1",
+                                             route_models=[("챗봇", "glm-flash")])
+    checks = _by_name(res)
+    assert checks["config"]["status"] == "ok"
+    assert checks["models"]["status"] == "ok"
+    assert sent == ["glm-flash"] and res["ok"] is True
+    assert any("/model_group/info" in e.get("message", "") for e in events if e.get("type") == "log")
+
+
+@pytest.mark.asyncio
+async def test_diagnose_chat_without_v1_hint(monkeypatch, _net_ok):
+    def handler(req: httpx.Request):
+        if req.method == "GET":
+            return httpx.Response(404)
+        if req.url.path == "/v1/chat/completions":
+            return httpx.Response(404)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "정상"}}]})
+
+    _mock(monkeypatch, diag_module, handler)
+    _, emit = _emit()
+    res = await diag_module.diagnose_profile(_litellm(), emit, settings_stored=True, api_key="sk-1",
+                                             route_models=[("챗봇", "m")])
+    gen = _by_name(res)["generate"]
+    assert gen["status"] == "fail" and "API 경로" in gen["hint"]
+
+
+def test_route_models_for_profile():
+    from app.routers.llm_settings import _route_models_for
+
+    cfg = {"routing": {
+        "chat": {"primary": "litellm", "primary_model": "glm", "fallback": "litellm", "fallback_model": "oss"},
+        "incident_analysis": {"primary": "other", "primary_model": "x", "fallback": None},
+        "trends": {"primary": "litellm", "primary_model": "", "fallback": None},
+        "embedding": {"primary": "litellm", "primary_model": "emb"},
+    }}
+    assert _route_models_for("litellm", cfg) == [("챗봇", "glm"), ("챗봇 fallback", "oss")]

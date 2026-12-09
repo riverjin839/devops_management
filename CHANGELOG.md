@@ -8,13 +8,33 @@
 
 ## [Unreleased]
 
-1.124.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.125.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.125.1] - 2026-12-09
+
+### Removed
+- **설정 ▸ 클러스터 「아이콘 일괄 생성」 버튼 삭제** — 아이콘이 없는 클러스터에 빌더 아이콘을 한 번에 만들던 버튼과 확인 창을 없앴다. 클러스터 아이콘은 행의 아이콘 picker 로 하나씩 설정한다(이미 생성된 아이콘은 그대로). Frontend: `pages/SettingsPage.tsx`.
+
+## [1.125.0] - 2026-12-08
+
+### Added
+- **K8S LLM OPS — AI 진단·조치 가이드** — 클러스터 허브 ▸ 점검 ▸ **AI 진단**에서 등록된 LLM(설정 ▸ AI·LLM 의 용도 `ops_findings`)이 최근 점검 매트릭스·심층 점검·알람·노드 인스펙터 결과를 원인 단위 이슈로 묶고 원인과 확인/변경 단계 조치 가이드를 추천한다. 사내 문서(LLM 위키)·업무 가이드·운영 노트를 근거로 인용한다. 분석 전용이라 실행 버튼이 없고(명령 복사·콘솔 이동만), 변경 여부는 LLM 라벨이 아니라 서버가 명령을 다시 분류한다. 실행 로그가 실시간으로 흐르고 LLM 이 없거나 응답이 깨지면 규칙 기반 이슈로 남는다. 점검 매트릭스 결과가 경고·심각이면 디바운스를 두고 자동 분석한다. 이슈는 열림·확인함·해결됨·무시와 피드백을 남기고 같은 원인은 재발 횟수로 쌓인다. Backend: `routers/llm_ops.py` · `services/llm_ops/` · `models/llm_ops.py`. Frontend: `pages/AiDiagnosePage.tsx` · `components/llm-ops/`.
+- **운영 점검 리포트** — DevOps Manager ▸ **AI 운영** 탭에서 하루 운영 점검 리포트(전체 + 클러스터별)를 본다. 숫자·표는 코드가 집계하고 LLM(`ops_daily_report`)은 요약·권장 조치만 쓰며, LLM 장애 시 집계만 있는 리포트를 만든다. cron(기본 07:30 Asia/Seoul)으로 자동 생성·관리자 앱 알림, 「지금 생성」은 실시간 로그와 함께, MD 로 내보낸다. 클러스터 행에 AI 이슈 배지. Backend: `services/llm_ops/report.py` · beat `llm-ops-report-dispatcher`.
+- **LLM 위키(`/llm-wiki`)** — 사내 DevOps MD 문서를 Git(HTTPS)·서버 경로·업로드(.zip/.md)로 등록해 헤딩 단위로 자르고 임베딩해 AI 진단·챗봇·장애 분석의 RAG 근거로 쓴다. 바뀐 파일만 다시 동기화하고(실시간 로그, 관리자는 git 명령 줄까지), LLM(`wiki_compile`)이 주제별 위키 페이지 초안을 만들면 관리자가 승인해야 반영된다. 해결된 AI 이슈는 관련 위키 페이지에 「운영 사례」 변경 제안으로 환류된다. Backend: `routers/llm_wiki.py` · `services/llm_wiki/` · `rag_service` 검색원 `wiki_page`·`wiki_chunk` · beat `llm-wiki-sync-dispatcher` · 이미지에 git 추가. Frontend: `pages/LlmWikiPage.tsx` · Settings ▸ AI·LLM ▸ LLM OPS 섹션.
+
+### Changed
+- **허브 점검▾ 「결과 리뷰」 → 「AI 진단」** — 점검 하위 메뉴의 하루 점검 AI 리뷰 자리를 AI 진단이 대신한다. 옛 결과 리뷰 뷰는 링크로 계속 열린다.
+
+## [1.124.1] - 2026-12-04
 
 ### Added
 - **DevOps Manager(`/manager`)** — 등록한 클러스터 전부를 한 화면에서 보는 홈이 생겼다(홈 `/` 과 별개, 사이드바 K8s 클러스터 그룹). 클러스터마다 한 줄(상태·버전·노드 수·알람·구성 문제)로 운영 레벨별로 묶고 문제 있는 클러스터가 위로 오며, 펼치면 문제 있는 K8S 서비스·열린 알람·점검 문제·노드 OS 만 보이고 정상은 「정상 N개」로 접힌다. 「서비스 매트릭스」로 클러스터 × 서비스 상태를 한 표로, 차트는 클러스터별 CPU·메모리·API 요청·etcd fsync 를 그리되 많으면 상위 3개만 색으로 강조한다. 「모든 문제」·「구성」 탭은 전체 클러스터의 문제·기준과 다른 구성을 한 표로 모은다. 관리자는 차트 PromQL 을 화면에서 고친다. 환경 구분은 기존 클러스터 운영 레벨을 쓴다. Backend: `routers/manager.py` · `services/manager_overview.py`(새 수집 없이 서비스 구성·노드 인스펙터·운영 점검·알람 집계, AppSetting `manager.charts`). Frontend: `pages/ManagerPage.tsx` · `components/manager/`.
 - **DevOps Manager DevOps 관리 서비스·상단 메뉴** — 클러스터 목록 아래 「DevOps 관리 서비스」가 생겼다. Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus Private Registry 를 종류별로 묶어 상태·버전·열린 알람을 보이고(정상은 접힘, 「모든 문제」 탭에도 포함), 「+」로 호스팅(K8S·Podman·외부)·주소·접속 정보(암호화 저장)·사용 클러스터·담당자를 등록한다. 상세(`/manager/devops/:kind/:id`)에서 수집한 설정·변경 이력·수집 이력(공통 서비스) 또는 쿼터 사용률·NFS 내보내기(Isilon)를 보고 「지금 수집」을 실시간 로그로 실행한다. Isilon 쿼터 경고·위험 임계치는 관리자가 화면에서 고친다. 제목 옆에 클러스터·노드·진단·감사·차트·관리 메뉴가 생겨 관련 화면으로 바로 간다. Backend: `services/manager_devops.py` · `models/manager_service.py`(`manager_devops_meta`) · `routers/manager.py` `/manager/devops*` — 본체는 기존 공통 서비스·Isilon 서버를 그대로 쓴다. Frontend: `pages/ManagerDevopsPage.tsx` · `components/manager/{ManagerDevopsList,ManagerDevopsDialog,ManagerMenuBar}.tsx`.
 - **DevOps Manager 앱 서비스·노드 OS 서비스** — 클러스터를 펼치면 K8S 와 같은 단계에 「앱 서비스」·「노드 OS」가 생겼다. 앱 서비스는 네임스페이스 안의 주요 앱을 라벨 셀렉터(입력하는 동안 일치 리소스 표시·추천 셀렉터) 또는 직접 고른 리소스로 등록하고, 워크로드 Ready(정상 기준: 모든 레플리카 | 최소 50%)·CronJob 최근 실패·연결된 열린 알람으로 상태를 본다. 앱 상세(`/manager/apps/:appId`)에서 리소스·이벤트·알람·차트를 보고 재시작·스케일을 실시간 로그로 실행한다(관리자는 kubectl 동등 명령 줄). 노드 OS 상세(`/manager/os/:clusterId`)는 노드별 OS·커널·containerd 를 기준(설정, 없으면 노드 다수결)과 비교하고 NotReady·파라미터 위반·에이전트 무응답·노드 인스펙터 판정·최근 OS 파라미터 변경을 모은다. 서비스 매트릭스에 앱 서비스 열, 차트 편집에 범위(클러스터·앱 서비스·노드 OS) 탭. Backend: `services/manager_apps.py` · `models/manager_service.py`(`manager_app_services`·`manager_os_services`) · `routers/manager.py` 앱·OS 엔드포인트. Frontend: `pages/ManagerAppPage.tsx` · `pages/ManagerOsPage.tsx` · `components/manager/ManagerAppDialog.tsx`.
 - **Manager 클래식 테마** — 테마 선택(설정 · 사이드바 테마 메뉴)에 「Manager 클래식」이 추가됐다. 흰 바탕 · 링크 블루 · 차콜 사이드바 · 3px 라운딩 · Helvetica 계열 글꼴 · 자간 0 의 클래식 관리 콘솔 모습이고, 이 테마에서만 정상 상태가 녹색으로 보인다. Frontend: `stores/themeStore.ts` `manager`(standalone) · `index.css` `html.manager` · `.status-ok`/`.hub-tab`/`.row-menu-btn` 훅 클래스 · `DESIGN_SYSTEM.md` §12.1.
+
+### Fixed
+- **LiteLLM 연결 시 "모델이 비어 있다"** — `/v1/models` 가 없는 LiteLLM(1.108 등)에서도 모델 목록이 나온다: 목록 조회가 `/v1/models` → `/models` → `/model_group/info` → `/model/info` 순으로 시도해 처음 모델이 나온 경로를 쓴다(프로필 '목록 조회'·라우팅 표 모델 후보·연결 진단 공통). 실패하면 "비어 있음" 대신 경로별 HTTP 코드와 원인(API 키 미지정·키 허용 모델 없음)을 보여 준다. 연결 진단은 기본 모델이 비면 용도별 라우팅에서 고른 모델로 응답을 시험하고, `/v1/chat/completions` 가 404 면 `/v1` 없이 다시 시도해 API 경로 설정을 안내한다. Backend: `services/llm/openai_provider.py` `probe_model_list` · `diagnostics.py` · `routers/llm_settings.py` `_route_models_for`.
 
 ### Changed
 - **K8S 허브 탭 개편** — 탭이 「노드 · 상세 관리 · 자원 · 점검▾ · 구성▾ · 콘솔▾」 한 줄 내비게이션이 됐다(리소스 탭을 풀어 노드·상세 관리를 상위로, 관측·로그·진단 탭은 뺐다 — 화면 자체는 남아 링크로 열면 임시 탭으로 보인다). 하위 화면이 있는 탭은 마우스를 올리면 바로 하위 메뉴가 열려 한 번에 고르고, 탭과 하위 메뉴에 실패·경고 개수 배지가 붙는다(점검 항목·노드 인스펙터·OS 파라미터 감시·서비스 구성). 탭 아래 화면 제목·설명을 없애고 화면 버튼은 탭 행 오른쪽으로 옮겼으며, kubeconfig 미등록 같은 클러스터 문제는 본문 띠 대신 클러스터 이름 옆 `⚠ N` 배지로 보인다. 노드 표 행 끝 `⋯` 메뉴로 노드 인스펙터·SSH·노드 라벨·유지보수 시작·cordon · drain 에 바로 간다. Frontend: `components/k8s-hub/{HubTabs,HubClusterProblems,useHubBadges}` · `PageHeader` 허브 모드 · `node-hub/NodeRowMenu` · `DESIGN_SYSTEM.md` §12.12.2.

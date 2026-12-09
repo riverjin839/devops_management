@@ -68,6 +68,7 @@ export const en: TranslationResource = {
       commands: 'Key Commands',
       scripts: 'Script Library',
       opsNotes: 'Ops Notes Board',
+      llmWiki: 'LLM Wiki',
       wbs: 'WBS Workflow',
       mindmap: 'Mind Map',
       workflow: 'Workflows',
