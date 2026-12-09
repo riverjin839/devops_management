@@ -211,6 +211,38 @@ def _persist_turn(
         return None
 
 
+def _commit_conversation(db: Session, conv: Optional[AgentConversation]) -> Optional[str]:
+    """스트리밍 전에 대화 행을 확정한다 — 실패하면 무기록 모드(None)."""
+    if conv is None:
+        return None
+    try:
+        db.commit()
+        return str(conv.id)
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        logger.warning("대화 저장 불가 — 무기록 모드로 진행: %s", exc)
+        return None
+
+
+def _persist_turn_fresh(
+    conversation_id: Optional[str], query: str, answer: str,
+    citations: list[dict], requests: list[dict], model: str,
+) -> Optional[str]:
+    """스트림 끝에서 쓰는 ``_persist_turn`` — 요청 세션이 이미 닫혔으므로 새 세션으로 저장한다."""
+    if not conversation_id:
+        return None
+    from app.database import SessionLocal
+    sdb = SessionLocal()
+    try:
+        conv = sdb.query(AgentConversation).filter(AgentConversation.id == _uuid.UUID(conversation_id)).first()
+        return _persist_turn(sdb, conv, query, answer, citations, requests, model)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("대화 메시지 저장 실패 — 응답은 정상 반환: %s", exc)
+        return None
+    finally:
+        sdb.close()
+
+
 # ── Endpoints ─────────────────────────────────────────────────────────
 
 @router.post("/chat", response_model=AgentChatResponse)
@@ -263,8 +295,11 @@ async def agent_chat_stream(
     """
     conv = _resolve_conversation(db, body.conversation_id, body.query, user)
     prompt, citations = await _build_chat_prompt(db, conv, body.query, body.context, user)
-    conversation_id = str(conv.id) if conv is not None else None
     llm_tenant = resolve_llm_tenant(db, user)  # 스트림 시작 전에 확정 (4단계)
+    # 요청 세션(get_db)은 StreamingResponse 본문이 돌기 전에 닫힌다(FastAPI ≥0.106 —
+    # yield 의존성 종료가 응답 전송보다 먼저). 새 대화 행을 지금 커밋해 두지 않으면 flush 만 된
+    # 행이 롤백되고, 화면은 존재하지 않는 대화 id 로 다음 질문을 보내 404 가 난다.
+    conversation_id = _commit_conversation(db, conv)
 
     async def _gen():
         collected: list[str] = []
@@ -300,12 +335,12 @@ async def agent_chat_stream(
             )
             yield f"data: {json.dumps({'delta': answer}, ensure_ascii=False)}\n\n"
 
-        saved_id = _persist_turn(db, conv, body.query, answer, citations, requests, final_model)
+        saved_id = _persist_turn_fresh(conversation_id, body.query, answer, citations, requests, final_model)
         # 이 SSE 바디는 axios 인터셉터를 거치지 않는(수동 fetch+reader 소비) 원문 JSON 이라
         # snake_case 그대로 보낸다 — /agent/chat 의 camelCase 응답과는 별개 규약.
         done_payload = {
             "done": True, "status": final_status, "model": final_model,
-            "conversation_id": saved_id or conversation_id,
+            "conversation_id": saved_id,
             "citations": citations if final_status == "ok" else [],
             "requests": requests, "error": final_error,
         }

@@ -43,6 +43,25 @@ interface StreamDonePayload {
  * 서버가 초기 응답조차 못 주면(네트워크 오류·비2xx) reject 하여 호출부가
  * 비스트리밍 ``/agent/chat`` 으로 폴백할 수 있게 한다.
  */
+class StreamHttpError extends Error {
+  constructor(readonly status: number) {
+    super(`stream unavailable (HTTP ${status})`);
+  }
+}
+
+/** 서버가 done 에 담아 보내는 실패 코드(`timeout_120s`·`http_429` 등) → 화면 문구. */
+function describeLlmError(error: string | null | undefined): string | null {
+  if (!error) return null;
+  if (error.startsWith('timeout')) return `응답 시간 초과(${error.replace('timeout_', '')}) — 프로필 타임아웃을 늘리거나 모델 상태를 확인하세요.`;
+  if (error === 'connect_error') return 'LLM 서버에 연결하지 못했습니다 — 엔드포인트 URL·DNS·프록시를 확인하세요.';
+  if (error.startsWith('auth_failed')) return `인증 실패(${error.replace('auth_failed_', '').toUpperCase()}) — 프로필의 API 키를 확인하세요.`;
+  if (error === 'http_429') return '요청 한도 초과(HTTP 429) — LLM 서버(LiteLLM 키)의 rpm·tpm 한도를 확인하세요.';
+  if (error.startsWith('model_not_found')) return `모델을 찾을 수 없습니다(${error.replace('model_not_found:', '')}).`;
+  if (error === 'no_enabled_profile') return '이 용도에 쓸 수 있는 LLM 프로필이 없습니다 — 용도별 라우팅을 확인하세요.';
+  if (error.startsWith('http_')) return `LLM 서버 오류(HTTP ${error.replace('http_', '')}).`;
+  return error;
+}
+
 async function streamChat(
   body: { query: string; context?: Record<string, unknown>; conversation_id: string | null },
   onDelta: (text: string) => void,
@@ -58,7 +77,7 @@ async function streamChat(
     body: JSON.stringify(body),
   });
   if (!resp.ok || !resp.body) {
-    throw new Error(`stream unavailable (HTTP ${resp.status})`);
+    throw new StreamHttpError(resp.status);
   }
   const reader = resp.body.getReader();
   const decoder = new TextDecoder('utf-8');
@@ -171,11 +190,11 @@ export function AgentChat() {
     ]);
   };
 
-  const sendQueryNonStreaming = async (query: string) => {
+  const sendQueryNonStreaming = async (query: string, cid: string | null) => {
     const { data } = await agentApi.chat({
       query,
       context: buildContext(),
-      conversationId,
+      conversationId: cid,
     });
     if (data.conversationId) setConversationId(data.conversationId);
     if (data.status === 'offline') {
@@ -194,12 +213,15 @@ export function AgentChat() {
     if (!query || isLoading) return;
     addMessage('user', query);
     setIsLoading(true);
+    await runQuery(query, conversationId);
+  };
 
+  const runQuery = async (query: string, cid: string | null) => {
     const assistantId = generateUUID();
     let streamStarted = false;
     try {
       await streamChat(
-        { query, context: buildContext(), conversation_id: conversationId },
+        { query, context: buildContext(), conversation_id: cid },
         (delta) => {
           if (!streamStarted) {
             // 첫 델타가 도착해야 진짜 스트리밍이 시작된 것 — 그 전까지는 로딩 표시 유지.
@@ -217,6 +239,8 @@ export function AgentChat() {
         (done) => {
           setIsOnline(done.status !== 'offline');
           if (done.conversation_id) setConversationId(done.conversation_id);
+          const reason = done.status === 'ok' ? null : describeLlmError(done.error);
+          if (reason) addMessage('system', `실패 사유: ${reason}`);
           if (streamStarted) {
             setMessages((prev) => prev.map((m) => (
               m.id === assistantId
@@ -229,7 +253,14 @@ export function AgentChat() {
           }
         },
       );
-    } catch {
+    } catch (err) {
+      if (!streamStarted && err instanceof StreamHttpError && err.status === 404 && cid) {
+        // 이어갈 대화가 서버에 없다(삭제됐거나 저장되지 못함) — 새 대화로 다시 묻는다.
+        setConversationId(null);
+        addMessage('system', '이전 대화를 찾을 수 없어 새 대화로 이어서 답합니다.');
+        await runQuery(query, null);
+        return;
+      }
       if (streamStarted) {
         // 이미 일부 응답을 받은 뒤 연결이 끊김 — 새로 재시도(중복 답변)하지 않고
         // 지금까지 받은 내용 그대로 마무리한다.
@@ -240,7 +271,7 @@ export function AgentChat() {
       } else {
         // 스트림 자체를 시작하지 못함(구버전 프록시/네트워크) — 비스트리밍 폴백.
         try {
-          await sendQueryNonStreaming(query);
+          await sendQueryNonStreaming(query, cid);
         } catch {
           setIsOnline(false);
           addMessage('system', 'AI 서버가 응답하지 않습니다. 설정 → AI/LLM 에서 연결 상태를 확인하세요.');
