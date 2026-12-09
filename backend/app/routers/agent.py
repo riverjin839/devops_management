@@ -50,6 +50,7 @@ class AgentChatResponse(BaseModel):
     conversation_id: Optional[str] = None
     citations: list[dict] = Field(default_factory=list, description="RAG 근거 인용")
     requests: list[dict] = Field(default_factory=list, description="AI 의 추가 정보 요청 (운영자가 제공)")
+    retrieval: dict = Field(default_factory=dict, description="근거 검색 정보 — 검색어(재작성 여부)·검색 방식")
 
 
 class AgentHealthResponse(BaseModel):
@@ -104,15 +105,22 @@ def _get_owned_conversation(db: Session, conversation_id: str, user: User) -> Ag
     return conv
 
 
-def _history_block(db: Session, conv: AgentConversation) -> str:
-    """최근 메시지로 멀티턴 히스토리 블록 구성 (문자 예산 내)."""
-    rows = (
+def _recent_messages(db: Session, conv: AgentConversation) -> list[AgentMessage]:
+    """최근 메시지 (최신부터, 최대 _MAX_HISTORY_MESSAGES)."""
+    return (
         db.query(AgentMessage)
         .filter(AgentMessage.conversation_id == conv.id)
         .order_by(AgentMessage.created_at.desc())
         .limit(_MAX_HISTORY_MESSAGES)
         .all()
     )
+
+
+def _history_block(db: Session, conv: AgentConversation, rows: Optional[list[AgentMessage]] = None,
+                   summary: Optional[str] = None) -> str:
+    """최근 메시지로 멀티턴 히스토리 블록 구성 (문자 예산 내). 요약 기억이 있으면 앞에 붙인다."""
+    if rows is None:
+        rows = _recent_messages(db, conv)
     lines: list[str] = []
     used = 0
     for m in rows:  # 최신부터 — 예산 초과 시 오래된 것 버림
@@ -121,15 +129,20 @@ def _history_block(db: Session, conv: AgentConversation) -> str:
             break
         lines.append(text)
         used += len(text)
-    if not lines:
-        return ""
     lines.reverse()
-    return "### 이전 대화\n" + "\n".join(lines)
+    out = []
+    if summary:
+        out.append("### 앞선 대화 요약\n" + summary)
+    if lines:
+        out.append("### 이전 대화\n" + "\n".join(lines))
+    return "\n\n".join(out)
 
 
-async def _retrieve_citations(db: Session, query: str, user: Optional[User] = None) -> list[dict]:
+async def _retrieve_citations(db: Session, query: str, user: Optional[User] = None,
+                              history: Optional[list[tuple[str, str]]] = None) -> tuple[list[dict], dict]:
+    """근거 검색 — 이전 대화가 있으면 질문을 검색어로 재작성한다(설정). 반환 (citations, retrieval 정보)."""
     try:
-        from app.services import rag_service
+        from app.services.chat_retrieval import retrieve_for_chat
         scope = None
         tscope = None
         if user is not None:
@@ -139,9 +152,9 @@ async def _retrieve_citations(db: Session, query: str, user: Optional[User] = No
             # 가이드·업무 이력·운영 노트는 테넌트 가시 범위로 — auth.deps.get_tenant_scope 와 같은 판정.
             from app.services.tenant_scope import TenantScope, user_tenant_ids
             tscope = TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user))
-        return await rag_service.retrieve(db, query, k=3, cluster_scope=scope, tenant_scope=tscope)
+        return await retrieve_for_chat(db, query, history or [], k=3, cluster_scope=scope, tenant_scope=tscope)
     except Exception:  # noqa: BLE001  (RAG 실패가 챗을 막지 않게)
-        return []
+        return [], {}
 
 
 def _resolve_conversation(db: Session, conversation_id: Optional[str], query: str, user: User) -> Optional[AgentConversation]:
@@ -163,20 +176,24 @@ def _resolve_conversation(db: Session, conversation_id: Optional[str], query: st
 async def _build_chat_prompt(
     db: Session, conv: Optional[AgentConversation], query: str, context: Optional[dict],
     user: Optional[User] = None,
-) -> tuple[str, list[dict]]:
+) -> tuple[str, list[dict], dict]:
     """히스토리 + RAG 참고자료 + 컨텍스트 + 질문을 하나의 프롬프트로 조립.
 
-    반환: (prompt, citations) — citations 는 그대로 응답/저장에 재사용한다.
+    반환: (prompt, citations, retrieval) — citations 는 그대로 응답/저장에 재사용한다.
     """
     parts: list[str] = []
+    turns: list[tuple[str, str]] = []
     if conv is not None:
         try:
-            history = _history_block(db, conv)
+            rows = _recent_messages(db, conv)
+            turns = [(m.role, m.content or "") for m in reversed(rows)]
+            summary = await _conversation_summary(db, conv)
+            history = _history_block(db, conv, rows, summary)
             if history:
                 parts.append(history)
         except Exception:  # noqa: BLE001
-            pass
-    citations = await _retrieve_citations(db, query, user)
+            db.rollback()
+    citations, retrieval = await _retrieve_citations(db, query, user, turns)
     if citations:
         from app.services.rag_service import build_reference_block
         parts.append(build_reference_block(citations))
@@ -185,7 +202,18 @@ async def _build_chat_prompt(
             "참고자료에 없는 내용은 일반 지식임을 밝혀라."
         )
     parts.append(agent_service._build_prompt(query, context))
-    return "\n\n".join(parts), citations
+    return "\n\n".join(parts), citations, retrieval
+
+
+async def _conversation_summary(db: Session, conv: AgentConversation) -> Optional[str]:
+    """대화 요약 기억(설정 chat_memory.summarize) — 끄면 None. 최근 창 밖 대화만 요약한다."""
+    from app.services.chat_retrieval import rag_options, refresh_summary
+    if not rag_options(db)["summarize"]:
+        return None
+    total = db.query(AgentMessage).filter(AgentMessage.conversation_id == conv.id).count()
+    if total <= _MAX_HISTORY_MESSAGES:
+        return conv.summary
+    return await refresh_summary(db, conv, total, _MAX_HISTORY_MESSAGES)
 
 
 def _persist_turn(
@@ -259,7 +287,7 @@ async def agent_chat(
     - ``status: "offline"`` → LLM unreachable; ``answer`` contains a friendly message
     """
     conv = _resolve_conversation(db, body.conversation_id, body.query, user)
-    prompt, citations = await _build_chat_prompt(db, conv, body.query, body.context, user)
+    prompt, citations, retrieval = await _build_chat_prompt(db, conv, body.query, body.context, user)
 
     # 멀티테넌시 4단계 — 사용자 테넌트의 LLM 라우팅 오버라이드 + 테넌트별 사용량 집계
     with llm_tenant_context(resolve_llm_tenant(db, user)):
@@ -277,6 +305,7 @@ async def agent_chat(
         conversation_id=conversation_id,
         citations=citations if result.get("status") == "ok" else [],
         requests=requests,
+        retrieval=retrieval,
     )
 
 
@@ -294,7 +323,7 @@ async def agent_chat_stream(
     한 번 수행한다(best-effort — 실패해도 이미 보낸 응답에는 영향 없음).
     """
     conv = _resolve_conversation(db, body.conversation_id, body.query, user)
-    prompt, citations = await _build_chat_prompt(db, conv, body.query, body.context, user)
+    prompt, citations, retrieval = await _build_chat_prompt(db, conv, body.query, body.context, user)
     llm_tenant = resolve_llm_tenant(db, user)  # 스트림 시작 전에 확정 (4단계)
     # 요청 세션(get_db)은 StreamingResponse 본문이 돌기 전에 닫힌다(FastAPI ≥0.106 —
     # yield 의존성 종료가 응답 전송보다 먼저). 새 대화 행을 지금 커밋해 두지 않으면 flush 만 된
@@ -342,7 +371,7 @@ async def agent_chat_stream(
             "done": True, "status": final_status, "model": final_model,
             "conversation_id": saved_id,
             "citations": citations if final_status == "ok" else [],
-            "requests": requests, "error": final_error,
+            "requests": requests, "error": final_error, "retrieval": retrieval,
         }
         yield f"data: {json.dumps(done_payload, ensure_ascii=False)}\n\n"
 

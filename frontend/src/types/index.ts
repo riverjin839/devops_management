@@ -448,6 +448,7 @@ export interface AgentChatResponse {
   conversationId?: string | null;
   citations?: RagCitation[];
   requests?: AgentInfoRequest[];
+  retrieval?: AgentRetrievalInfo;
 }
 
 /** RAG 근거 인용 — 백엔드 rag_service.Citation */
@@ -458,6 +459,20 @@ export interface RagCitation {
   route: string;
   snippet: string;
   similarity: number;
+  /** 하이브리드 검색에서 어느 쪽이 찾았나 — vector | keyword | both */
+  match?: 'vector' | 'keyword' | 'both';
+  /** 원문 링크(Confluence 등 외부 소스) */
+  url?: string;
+}
+
+/** 챗봇 한 턴의 근거 검색 정보 */
+export interface AgentRetrievalInfo {
+  searchQuery: string;
+  rewritten: boolean;
+  mode: string;
+  reranked: boolean;
+  vector: number;
+  keyword: number;
 }
 
 /** AI 의 추가 정보 요청 (운영자가 제공 — 자율 실행 아님) */
@@ -5666,6 +5681,17 @@ export interface LlmSettings {
   embeddingModel: string;
   profiles: LlmProfile[];
   routing: Record<string, LlmRoute>;
+  /** 근거 검색(RAG) — 서버 기본: hybrid · 재작성 켬 · 재순위 끔 */
+  rag?: LlmRagSettings;
+  chatMemory?: { summarize: boolean };
+}
+
+export type LlmRagMode = 'hybrid' | 'vector' | 'keyword';
+
+export interface LlmRagSettings {
+  mode: LlmRagMode;
+  queryRewrite: boolean;
+  rerank: boolean;
 }
 
 export interface LlmHealthEntry {
@@ -8708,8 +8734,12 @@ export interface LlmOpsSettings {
 export interface LlmWikiSource {
   id: string;
   name: string;
-  kind: 'git' | 'upload' | 'path';
-  config: { url?: string; branch?: string; subdir?: string; username?: string; root?: string };
+  kind: 'git' | 'upload' | 'path' | 'confluence';
+  config: {
+    url?: string; branch?: string; subdir?: string; username?: string; root?: string;
+    /** confluence — 스페이스·상위 페이지·라벨 또는 CQL 범위, 최대 페이지 수, 주기 동기화 세션 사용자 */
+    spaceKey?: string; parentPageId?: string; labels?: string; cql?: string; maxPages?: number | string; runAs?: string;
+  };
   includeGlobs: string[];
   excludeGlobs: string[];
   credentialRef: string | null;
@@ -8725,6 +8755,16 @@ export interface LlmWikiSource {
   createdAt: string | null;
 }
 
+export interface LlmWikiConfluencePreview {
+  status: string;
+  cql: string;
+  detail?: string | null;
+  items: { id: string; title: string; spaceKey: string; version: number | null; url: string; updated: string }[];
+  more?: boolean;
+  maxPages?: number;
+  logs: { level: string; message: string }[];
+}
+
 export type LlmWikiSourceInput = Pick<LlmWikiSource, 'name' | 'kind' | 'config' | 'includeGlobs' | 'excludeGlobs' | 'credentialRef' | 'scheduleCron' | 'enabled'>;
 
 export interface LlmWikiDocument {
@@ -8732,6 +8772,8 @@ export interface LlmWikiDocument {
   sourceId: string;
   path: string;
   title: string;
+  /** 원본 문서 링크(Confluence 페이지) */
+  sourceUrl?: string | null;
   lineCount: number;
   chunkCount: number;
   updatedAt: string | null;

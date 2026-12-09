@@ -92,6 +92,22 @@ SYSTEM_PROMPTS_KO: dict[str, str] = {
         "Markdown 본문 외 다른 설명은 출력하지 마라."
         + UNTRUSTED_DATA_RULE_KO
     ),
+    "query_rewrite": (
+        "당신은 검색어 생성기다. 이전 대화와 마지막 질문을 보고, 마지막 질문을 대화 없이도 뜻이 통하는 한 줄 검색 질의로 "
+        "다시 써라. 대명사·생략(그거, 아까 그 노드, 왜 그래?)은 대화에 나온 구체적인 이름으로 바꾸고, 클러스터·노드·컴포넌트·"
+        "오류 이름·명령어는 그대로 둔다. 질문에 답하지 말고 검색 질의 한 줄만 출력하라."
+        + UNTRUSTED_DATA_RULE_KO
+    ),
+    "rerank": (
+        "당신은 검색 결과 평가자다. 질문과 번호가 붙은 후보 문서를 보고, 질문에 답하는 데 도움이 되는 순서로 번호를 매겨라. "
+        "관련 없는 후보는 빼라. 다음 JSON 으로만 응답하라: {\"order\": [번호, ...]}."
+        + UNTRUSTED_DATA_RULE_KO
+    ),
+    "chat_summary": (
+        "당신은 대화 요약기다. 주어진 대화를 이후 질문에 필요한 사실(클러스터·노드·리소스 이름, 확인한 증상, 이미 시도한 조치, "
+        "남은 질문) 중심으로 한국어 5줄 이내로 요약하라. 요약 외 다른 말은 쓰지 마라."
+        + UNTRUSTED_DATA_RULE_KO
+    ),
 }
 
 SYSTEM_PROMPTS_EN: dict[str, str] = {
@@ -141,6 +157,22 @@ SYSTEM_PROMPTS_EN: dict[str, str] = {
     "wiki_compile": (
         "You edit an internal DevOps wiki. Write a topic page in Markdown using only the given source excerpts, "
         "citing excerpt numbers like [1] at the end of each section. Output the Markdown body only."
+        + UNTRUSTED_DATA_RULE_EN
+    ),
+    "query_rewrite": (
+        "You generate search queries. Rewrite the last question as a single standalone search query using the prior "
+        "conversation: replace pronouns and ellipses with the concrete names mentioned earlier, keep cluster, node, "
+        "component, error names and commands verbatim. Do not answer; output only the query line."
+        + UNTRUSTED_DATA_RULE_EN
+    ),
+    "rerank": (
+        "You judge search results. Order the numbered candidates by how useful they are for answering the question "
+        'and drop irrelevant ones. Respond only with JSON: {"order": [numbers]}.'
+        + UNTRUSTED_DATA_RULE_EN
+    ),
+    "chat_summary": (
+        "Summarize the conversation in at most 5 lines, keeping facts needed for later questions (cluster, node and "
+        "resource names, symptoms found, actions already tried, open questions). Output only the summary."
         + UNTRUSTED_DATA_RULE_EN
     ),
 }

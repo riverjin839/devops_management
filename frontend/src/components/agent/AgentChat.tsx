@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { X, Send, Bot, Loader2, WifiOff, History, Plus, Trash2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { agentApi } from '@/services/api';
+import { agentApi, camelizeKeys } from '@/services/api';
 import { getAuthToken } from '@/stores/authStore';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useAuthStore } from '@/stores/authStore';
@@ -12,7 +12,7 @@ import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { CitationList } from '@/components/common/CitationList';
 import { EmptyState } from '@/components/common/EmptyState';
 import { InfoRequestChips } from '@/components/agent/InfoRequestChips';
-import type { AgentInfoRequest, RagCitation } from '@/types';
+import type { AgentInfoRequest, AgentRetrievalInfo, RagCitation } from '@/types';
 import { generateUUID, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
@@ -21,6 +21,8 @@ interface ChatMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
   citations?: RagCitation[];
+  /** 근거 검색에 실제로 쓴 검색어 — 이어지는 질문을 재작성했을 때만 */
+  searchQuery?: string;
   requests?: AgentInfoRequest[];
   /** 스트리밍 중인 메시지 — 완료 전까지 커서/로딩 표시, 완료 후 마크다운 렌더 전환 */
   streaming?: boolean;
@@ -35,6 +37,7 @@ interface StreamDonePayload {
   citations: RagCitation[];
   requests: AgentInfoRequest[];
   error: string | null;
+  retrieval?: AgentRetrievalInfo;
 }
 
 /**
@@ -52,6 +55,11 @@ class StreamHttpError extends Error {
 /** 서버가 done 에 담아 보내는 실패 코드(`timeout_120s`·`http_429` 등) → 화면 문구. */
 function describeLlmError(error: string | null | undefined): string | null {
   if (!error) return null;
+  // 「primary 오류 ; fallback(<프로필>): fallback 오류」 — primary 오류를 앞에 둔다.
+  const fb = error.match(/^(.*?) ; fallback\(([^)]*)\): (.*)$/);
+  if (fb) {
+    return `${describeLlmError(fb[1])} (fallback ${fb[2]} 도 실패: ${describeLlmError(fb[3])})`;
+  }
   if (error.startsWith('timeout')) return `응답 시간 초과(${error.replace('timeout_', '')}) — 프로필 타임아웃을 늘리거나 모델 상태를 확인하세요.`;
   if (error === 'connect_error') return 'LLM 서버에 연결하지 못했습니다 — 엔드포인트 URL·DNS·프록시를 확인하세요.';
   if (error.startsWith('auth_failed')) return `인증 실패(${error.replace('auth_failed_', '').toUpperCase()}) — 프로필의 API 키를 확인하세요.`;
@@ -99,7 +107,16 @@ async function streamChat(
         } catch {
           continue;
         }
-        if (payload.done) onDone(payload as StreamDonePayload);
+        // 스트림 본문은 axios 인터셉터를 거치지 않는다 — 인용·정보요청 키만 camelCase 로 맞춘다.
+        if (payload.done) {
+          const done = payload as StreamDonePayload;
+          onDone({
+            ...done,
+            citations: camelizeKeys<RagCitation[]>(done.citations ?? []),
+            requests: camelizeKeys<AgentInfoRequest[]>(done.requests ?? []),
+            retrieval: done.retrieval ? camelizeKeys<AgentRetrievalInfo>(done.retrieval) : undefined,
+          });
+        }
         else if (typeof payload.delta === 'string') onDelta(payload.delta);
       }
     }
@@ -182,7 +199,7 @@ export function AgentChat() {
   const addMessage = (
     role: ChatMessage['role'],
     content: string,
-    extra?: Pick<ChatMessage, 'citations' | 'requests'>,
+    extra?: Pick<ChatMessage, 'citations' | 'requests' | 'searchQuery'>,
   ) => {
     setMessages((prev) => [
       ...prev,
@@ -205,6 +222,7 @@ export function AgentChat() {
       addMessage('assistant', data.answer, {
         citations: data.citations ?? [],
         requests: data.requests ?? [],
+        searchQuery: data.retrieval?.rewritten ? data.retrieval.searchQuery : undefined,
       });
     }
   };
@@ -244,7 +262,10 @@ export function AgentChat() {
           if (streamStarted) {
             setMessages((prev) => prev.map((m) => (
               m.id === assistantId
-                ? { ...m, streaming: false, citations: done.citations, requests: done.requests }
+                ? {
+                  ...m, streaming: false, citations: done.citations, requests: done.requests,
+                  searchQuery: done.retrieval?.rewritten ? done.retrieval.searchQuery : undefined,
+                }
                 : m
             )));
           } else {
@@ -466,7 +487,7 @@ export function AgentChat() {
                         </div>
                       )}
                       {msg.citations && msg.citations.length > 0 && (
-                        <CitationList citations={msg.citations} />
+                        <CitationList citations={msg.citations} searchQuery={msg.searchQuery} />
                       )}
                       {msg.requests && msg.requests.length > 0 && (
                         <InfoRequestChips

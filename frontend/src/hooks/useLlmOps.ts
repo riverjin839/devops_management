@@ -117,6 +117,13 @@ export function useSaveLlmWikiSource() {
   });
 }
 
+/** Confluence 소스 범위 확인 — 저장 전 CQL·첫 쪽 페이지(누른 사람 세션). */
+export function usePreviewConfluenceSource() {
+  return useMutation({
+    mutationFn: async (config: LlmWikiSourceInput['config']) => (await llmWikiApi.previewConfluence(config)).data,
+  });
+}
+
 export function useDeleteLlmWikiSource() {
   const qc = useQueryClient();
   return useMutation({

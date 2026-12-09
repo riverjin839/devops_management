@@ -25,9 +25,28 @@ def _title_for(path: str, parsed_title: str) -> str:
     return (name.rsplit(".", 1)[0] or name)[:300]
 
 
+class Fetched:
+    """소스 읽기 결과 — docs 는 본문을 받은 문서, kept 는 원본 버전이 같아 본문을 받지 않은(그대로 둘) 문서."""
+
+    def __init__(self, docs: list[tuple[str, str]], revision: str, replace_all: bool, *,
+                 kept: Optional[set[str]] = None, meta: Optional[dict[str, dict[str, Any]]] = None) -> None:
+        self.docs = docs
+        self.revision = revision
+        self.replace_all = replace_all
+        self.kept = kept or set()
+        self.meta = meta or {}
+
+
+def session_user(src: LlmWikiSource, requested_by: Optional[str], trigger: Optional[str]) -> str:
+    """Confluence 소스가 쓸 세션 사용자 — 화면 실행은 누른 사람, 주기 실행은 run_as(비우면 등록자)."""
+    if trigger == "manual" and requested_by and requested_by != "system":
+        return requested_by
+    return str((src.config or {}).get("run_as") or "").strip() or (src.created_by or "")
+
+
 async def _fetch(db: Session, src: LlmWikiSource, rl: RunLog,
-                 upload: Optional[tuple[str, bytes]]) -> tuple[list[tuple[str, str]], str, bool]:
-    """(문서 목록, revision, 전체 교체 여부). 업로드 단일 파일은 병합(교체 아님)."""
+                 upload: Optional[tuple[str, bytes]], username: str = "") -> Fetched:
+    """소스 읽기. 업로드 단일 파일은 병합(교체 아님)."""
     includes = list(src.include_globs or ["**/*.md"])
     excludes = list(src.exclude_globs or [])
 
@@ -37,16 +56,24 @@ async def _fetch(db: Session, src: LlmWikiSource, rl: RunLog,
     if src.kind == "git":
         docs, rev = await asyncio.to_thread(
             sources.read_git, db, dict(src.config or {}), src.credential_ref, includes, excludes, log)
-        return docs, rev, True
+        return Fetched(docs, rev, True)
     if src.kind == "path":
         docs = await asyncio.to_thread(sources.read_path, dict(src.config or {}), includes, excludes, log)
-        return docs, datetime.utcnow().strftime("path@%Y%m%dT%H%M%S"), True
+        return Fetched(docs, datetime.utcnow().strftime("path@%Y%m%dT%H%M%S"), True)
     if src.kind == "upload":
         if upload is None:
             raise sources.SourceError("업로드 소스는 파일을 올려야 동기화됩니다.")
         name, raw = upload
         docs = sources.read_upload(name, raw, includes, excludes, log)
-        return docs, datetime.utcnow().strftime("upload@%Y%m%dT%H%M%S"), name.lower().endswith(".zip")
+        return Fetched(docs, datetime.utcnow().strftime("upload@%Y%m%dT%H%M%S"), name.lower().endswith(".zip"))
+    if src.kind == "confluence":
+        from app.services.llm_wiki import confluence_source
+
+        known = {p: r for p, r in db.query(LlmWikiDocument.path, LlmWikiDocument.source_rev).filter(
+            LlmWikiDocument.source_id == src.id).all() if r}
+        docs, kept, meta, rev = await confluence_source.read_confluence(
+            db, dict(src.config or {}), username, known, log)
+        return Fetched(docs, rev, True, kept=kept, meta=meta)
     raise sources.SourceError(f"알 수 없는 소스 종류: {src.kind}")
 
 
@@ -86,21 +113,23 @@ async def _embed_chunks(db: Session, chunks: list[LlmWikiChunk], rl: RunLog) -> 
 
 
 async def sync_source(db: Session, src: LlmWikiSource, rl: RunLog, *,
-                      upload: Optional[tuple[str, bytes]] = None) -> dict[str, Any]:
+                      upload: Optional[tuple[str, bytes]] = None, username: str = "") -> dict[str, Any]:
     """동기화 1회. 결과 요약 dict. 실패는 예외로 올린다(호출부가 run 을 failed 로 닫는다)."""
     with rl.trace_commands():
         with rl.stage("fetch", "문서 읽기"):
-            docs, revision, replace_all = await _fetch(db, src, rl, upload)
-            rl.info(f"문서 {len(docs)}개 읽음 · 기준 {revision or '-'}")
+            fetched = await _fetch(db, src, rl, upload, username)
+            docs, revision, replace_all = fetched.docs, fetched.revision, fetched.replace_all
+            rl.info(f"문서 {len(docs)}개 읽음" + (f" · 버전 같아 건너뜀 {len(fetched.kept)}" if fetched.kept else "")
+                    + f" · 기준 {revision or '-'}")
 
     with rl.stage("diff", "변경 판정"):
         existing = {d.path: d for d in db.query(LlmWikiDocument).filter(LlmWikiDocument.source_id == src.id).all()}
         incoming = {path: text for path, text in docs}
         added = [p for p in incoming if p not in existing]
         changed = [p for p in incoming if p in existing and existing[p].sha != chunker.sha256(incoming[p])]
-        removed = [p for p in existing if p not in incoming] if replace_all else []
+        removed = [p for p in existing if p not in incoming and p not in fetched.kept] if replace_all else []
         rl.info(f"추가 {len(added)} · 변경 {len(changed)} · 삭제 {len(removed)} · 그대로 "
-                f"{len(incoming) - len(added) - len(changed)}")
+                f"{len(incoming) - len(added) - len(changed) + len(fetched.kept)}")
         for p in added[:50]:
             rl.info(f"+ {p}")
         for p in changed[:50]:
@@ -123,6 +152,9 @@ async def sync_source(db: Session, src: LlmWikiSource, rl: RunLog, *,
             else:
                 db.query(LlmWikiChunk).filter(LlmWikiChunk.document_id == doc.id).delete(synchronize_session=False)
             doc.title = _title_for(p, parsed.title)
+            meta = fetched.meta.get(p) or {}
+            doc.source_rev = str(meta["rev"])[:64] if meta.get("rev") else None
+            doc.source_url = str(meta["url"])[:1000] if meta.get("url") else None
             doc.sha = chunker.sha256(text)
             doc.content = text
             doc.headings = [{"level": h.level, "text": h.text[:200], "line": h.line} for h in parsed.headings][:300]
@@ -148,7 +180,7 @@ async def sync_source(db: Session, src: LlmWikiSource, rl: RunLog, *,
 
     doc_count = db.query(LlmWikiDocument).filter(LlmWikiDocument.source_id == src.id).count()
     chunk_count = db.query(LlmWikiChunk).filter(LlmWikiChunk.source_id == src.id).count()
-    summary = {"documents": len(incoming), "added": len(added), "changed": len(changed), "removed": len(removed),
+    summary = {"documents": len(incoming) + len(fetched.kept), "added": len(added), "changed": len(changed), "removed": len(removed),
                "chunks": len(new_chunks), "embedded": ok, "embed_failed": failed, "revision": revision}
     src.last_revision = (revision or "")[:64]
     src.last_sync_at = datetime.utcnow()
@@ -176,7 +208,8 @@ async def execute_sync(db: Session, source_id, run_id, emit=None, *,
         return rl.finish("failed", error="source_not_found")
     rl.info(f"소스 '{src.name}' ({src.kind}) 동기화 시작")
     try:
-        summary = await sync_source(db, src, rl, upload=upload)
+        summary = await sync_source(db, src, rl, upload=upload,
+                                    username=session_user(src, run.requested_by, run.trigger))
     except sources.SourceError as e:
         db.rollback()
         rl.error(str(e))

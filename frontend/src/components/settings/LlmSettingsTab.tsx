@@ -18,8 +18,8 @@ import {
 } from '@/hooks/useLlmSettings';
 import { useClusters } from '@/hooks/useCluster';
 import type {
-  LlmAnalysisScope, LlmAnalysisScopeRule, LlmDiagnoseResult, LlmExtraHeader, LlmHealthEntry, LlmProfile, LlmRoute, LlmSettings,
-  LlmTestResult,
+  LlmAnalysisScope, LlmAnalysisScopeRule, LlmDiagnoseResult, LlmExtraHeader, LlmHealthEntry, LlmProfile, LlmRagMode,
+  LlmRagSettings, LlmRoute, LlmSettings, LlmTestResult,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -34,8 +34,25 @@ const PURPOSE_LABELS: Record<string, string> = {
   opsFindings: 'AI 진단 (이슈·조치 가이드)',
   opsDailyReport: '운영 점검 리포트',
   wikiCompile: 'LLM 위키 페이지 작성',
+  queryRewrite: '질문 재작성 (이어지는 질문 → 검색어)',
+  rerank: '검색 재순위',
   embedding: '임베딩 (유사 검색)',
 };
+
+const RAG_MODE_LABELS: Record<LlmRagMode, string> = {
+  hybrid: '하이브리드 (벡터 + 키워드)',
+  vector: '벡터만',
+  keyword: '키워드만',
+};
+
+const DEFAULT_RAG: LlmRagSettings = { mode: 'hybrid', queryRewrite: true, rerank: false };
+
+/** 저장된 설정과 편집 중 값이 다른가 — 키 순서와 무관하게 비교한다. */
+function stableJson(v: unknown): string {
+  return JSON.stringify(v, (_k, val: unknown) => (val && typeof val === 'object' && !Array.isArray(val)
+    ? Object.fromEntries(Object.entries(val as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+    : val));
+}
 
 const ANALYZER_LABELS: Record<string, string> = {
   rule_based: '규칙 기반 (LLM 미사용)',
@@ -134,7 +151,7 @@ export function LlmSettingsTab() {
       if (res.warnings?.length) {
         res.warnings.forEach((w) => toast.warning('저장됨 (주의)', w));
       } else {
-        toast.success('저장됨', 'LLM 설정이 저장되었습니다. (반영까지 최대 1분)');
+        toast.success('저장됨', 'LLM 설정이 저장되었습니다.');
       }
     } catch (e) {
       toast.error('저장 실패', formatApiError(e));
@@ -147,6 +164,15 @@ export function LlmSettingsTab() {
       toast.error('입력 오류', '프로필 이름과 엔드포인트 URL 은 필수입니다.');
       return;
     }
+    const credName = profile.apiKeyRef.startsWith('credential:') ? profile.apiKeyRef.slice('credential:'.length).trim() : null;
+    if (credName === '') {
+      toast.error('입력 오류', '자격증명을 고르세요 — 목록이 비어 있으면 「API 키 등록」 으로 먼저 저장합니다.');
+      return;
+    }
+    if (credName && credentials && !credentials.some((c) => c.name === credName)) {
+      toast.error('입력 오류', `자격증명 '${credName}' 이 없습니다 — 목록에서 다시 고르세요.`);
+      return;
+    }
     const others = draft.profiles.filter((p) => p.name !== (editingOriginalName ?? name));
     if (others.some((p) => p.name === name)) {
       toast.error('입력 오류', `프로필 이름 '${name}' 이 이미 존재합니다.`);
@@ -155,7 +181,9 @@ export function LlmSettingsTab() {
     let routing = draft.routing;
     if (editingOriginalName && editingOriginalName !== name) {
       // 이름 변경 시 라우팅 참조 함께 갱신
+      // ...v 로 용도별 모델(primaryModel·fallbackModel)을 지킨다 — 빠뜨리면 이름만 바꿔도 모델 지정이 지워진다.
       routing = Object.fromEntries(Object.entries(draft.routing).map(([k, v]) => [k, {
+        ...v,
         primary: v.primary === editingOriginalName ? name : v.primary,
         fallback: v.fallback === editingOriginalName ? name : v.fallback,
       }]));
@@ -185,10 +213,9 @@ export function LlmSettingsTab() {
     const next = {
       ...draft,
       profiles: draft.profiles.filter((p) => p.name !== name),
-      routing: Object.fromEntries(Object.entries(draft.routing).map(([k, v]) => [k, {
-        primary: v.primary,
-        fallback: v.fallback === name ? null : v.fallback,
-      }])),
+      routing: Object.fromEntries(Object.entries(draft.routing).map(([k, v]) => [k, v.fallback === name
+        ? { ...v, fallback: null, fallbackModel: '' }
+        : v])),
     };
     void save(next);
   };
@@ -266,6 +293,25 @@ export function LlmSettingsTab() {
     setDraft({ ...draft, routing: { ...draft.routing, [purpose]: nextRoute } });
   };
   const profileModel = (name: string | null) => draft.profiles.find((p) => p.name === name)?.model ?? '';
+  const dirty = !!settingsResp?.data && stableJson(settingsResp.data) !== stableJson(draft);
+  const rag = draft.rag ?? DEFAULT_RAG;
+  const setRag = (patch: Partial<LlmRagSettings>) => setDraft({ ...draft, rag: { ...rag, ...patch } });
+  const saveBar = (label: string) => (
+    <div className="px-4 py-3 border-t border-border flex items-center justify-end gap-3">
+      {dirty && (
+        <span className="text-xs text-status-warning" role="status">저장하지 않은 변경이 있습니다</span>
+      )}
+      <button
+        type="button"
+        onClick={() => save(draft)}
+        disabled={updateMut.isPending || !dirty}
+        className="flex h-8 items-center gap-1.5 px-4 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+      >
+        {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+        {label}
+      </button>
+    </div>
+  );
 
   const statusPill = (name: string, enabled: boolean) => {
     const h = healthByProfile[name];
@@ -487,6 +533,7 @@ export function LlmSettingsTab() {
             </tbody>
           </table>
         </div>
+        {saveBar('라우팅 저장')}
       </MacCard>
 
       {/* ── 일반 설정 ── */}
@@ -543,18 +590,49 @@ export function LlmSettingsTab() {
               </p>
             )}
           </div>
+          <div className="px-4 py-3 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-1">
+              <p className="text-sm">근거 검색 방식</p>
+              <InfoHint label="근거 검색 방식" text="챗봇·장애 분석·AI 진단이 사내 지식(가이드·업무·운영 노트·LLM 위키)에서 근거를 찾는 방식. 하이브리드는 의미가 비슷한 문서(벡터)와 같은 단어가 든 문서(키워드 — 명령어·오류 이름에 강함)를 순위로 합친다. 임베딩 서버가 꺼져 있어도 키워드로 찾는다." />
+            </div>
+            <select
+              value={rag.mode}
+              onChange={(e) => setRag({ mode: e.target.value as LlmRagMode })}
+              aria-label="근거 검색 방식"
+              className={cn(fieldClass, 'h-8 px-2 text-sm')}
+            >
+              {(Object.keys(RAG_MODE_LABELS) as LlmRagMode[]).map((m) => (
+                <option key={m} value={m}>{RAG_MODE_LABELS[m]}</option>
+              ))}
+            </select>
+          </div>
+          <label className="px-4 py-3 flex items-center justify-between gap-4 cursor-pointer">
+            <span className="flex items-center gap-1">
+              <span className="text-sm">이어지는 질문 재작성</span>
+              <InfoHint label="이어지는 질문 재작성" text="챗봇에서 「그거 왜 그래?」 같은 이어지는 질문을 이전 대화로 완결된 검색어로 바꿔 근거를 찾는다. 대화 기록이 있을 때만 「질문 재작성」 용도의 LLM 을 한 번 더 부른다." />
+            </span>
+            <input type="checkbox" checked={rag.queryRewrite} onChange={(e) => setRag({ queryRewrite: e.target.checked })}
+              aria-label="이어지는 질문 재작성" className="h-4 w-4 accent-primary" />
+          </label>
+          <label className="px-4 py-3 flex items-center justify-between gap-4 cursor-pointer">
+            <span className="flex items-center gap-1">
+              <span className="text-sm">검색 결과 재순위</span>
+              <InfoHint label="검색 결과 재순위" text="후보를 넉넉히 뽑아 「검색 재순위」 용도의 LLM 이 질문과 관련 깊은 순으로 다시 고른다. 근거가 더 정확해지지만 응답이 한 번 더 늦어진다." />
+            </span>
+            <input type="checkbox" checked={rag.rerank} onChange={(e) => setRag({ rerank: e.target.checked })}
+              aria-label="검색 결과 재순위" className="h-4 w-4 accent-primary" />
+          </label>
+          <label className="px-4 py-3 flex items-center justify-between gap-4 cursor-pointer">
+            <span className="flex items-center gap-1">
+              <span className="text-sm">긴 대화 요약 기억</span>
+              <InfoHint label="긴 대화 요약 기억" text="챗봇은 최근 12개 메시지만 기억한다. 켜면 그보다 오래된 대화를 LLM 이 요약해 두고 함께 넘긴다(메시지 6개가 쌓일 때마다 한 번 요약)." />
+            </span>
+            <input type="checkbox" checked={draft.chatMemory?.summarize ?? false}
+              onChange={(e) => setDraft({ ...draft, chatMemory: { summarize: e.target.checked } })}
+              aria-label="긴 대화 요약 기억" className="h-4 w-4 accent-primary" />
+          </label>
         </div>
-        <div className="px-4 py-3 border-t border-border flex justify-end">
-          <button
-            type="button"
-            onClick={() => save(draft)}
-            disabled={updateMut.isPending}
-            className="flex h-8 items-center gap-1.5 px-4 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            {updateMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-            라우팅 · 일반 설정 저장
-          </button>
-        </div>
+        {saveBar('일반 설정 저장')}
       </MacCard>
 
       {/* ── 알람 자동 분석 범위 ── */}
@@ -1333,6 +1411,11 @@ function ProfileEditModal({
                   className={cn(fieldClass, 'h-8 flex-1 px-2 text-sm')}
                 >
                   {credentials.length === 0 && <option value="">— 먼저 API 키를 등록하세요 —</option>}
+                  {credentials.length > 0 && !credentials.includes(form.apiKeyRef.slice('credential:'.length)) && (
+                    <option value={form.apiKeyRef.slice('credential:'.length)}>
+                      {form.apiKeyRef.slice('credential:'.length) ? `${form.apiKeyRef.slice('credential:'.length)} (없음)` : '— 선택 —'}
+                    </option>
+                  )}
                   {credentials.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               )}

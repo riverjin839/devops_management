@@ -137,7 +137,7 @@ def test_chat_stream_multiturn_keeps_conversation(monkeypatch):
         yield LLMStreamChunk(done=True, status="ok", profile="p", model="m")
 
     async def no_citations(*_a, **_kw):
-        return []
+        return [], {}
 
     monkeypatch.setattr(agent_router.llm_service, "chat_stream_for_purpose", fake_stream)
     monkeypatch.setattr(agent_router, "_retrieve_citations", no_citations)

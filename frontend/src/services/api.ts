@@ -3387,6 +3387,8 @@ export const llmWikiApi = {
   updateSource: (id: string, body: import('@/types').LlmWikiSourceInput) =>
     api.put<import('@/types').LlmWikiSource>(`/llm-wiki/sources/${id}`, body),
   deleteSource: (id: string) => api.delete(`/llm-wiki/sources/${id}`),
+  previewConfluence: (config: import('@/types').LlmWikiSourceInput['config']) =>
+    api.post<import('@/types').LlmWikiConfluencePreview>('/llm-wiki/sources/confluence/preview', { config }),
   syncStreamUrl: (id: string) => `/api/v1/llm-wiki/sources/${id}/sync/stream`,
   /** 업로드 SSE — 본문 FormData(file). */
   uploadStreamUrl: (id: string) => `/api/v1/llm-wiki/sources/${id}/upload/stream`,

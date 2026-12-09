@@ -62,6 +62,7 @@ async def diagnose_profile(
     settings_stored: bool,
     api_key: Optional[str] = None,
     route_models: Optional[list[tuple[str, str]]] = None,
+    key_problem: str = "",
 ) -> dict:
     """route_models: 이 프로필을 쓰는 라우팅의 (용도 라벨, 모델) — 프로필 기본 모델이 비면 이걸로 시험한다."""
     route_models = [(label, m) for label, m in (route_models or []) if m]
@@ -165,7 +166,7 @@ async def diagnose_profile(
         resolved_model, available = await _diagnose_ollama(profile, d, headers)
     else:
         resolved_model, available = await _diagnose_openai(profile, d, headers, route_models,
-                                                            has_key=bool(api_key))
+                                                            has_key=bool(api_key), key_problem=key_problem)
     return _summary(profile, d, resolved_model, available)
 
 
@@ -435,10 +436,11 @@ async def _diagnose_ollama(profile: LLMProfile, d: _Diag, headers: dict) -> tupl
 
 async def _diagnose_openai(profile: LLMProfile, d: _Diag, headers: dict,
                            route_models: Optional[list[tuple[str, str]]] = None,
-                           *, has_key: bool = True) -> tuple[Optional[str], list[str]]:
+                           *, has_key: bool = True, key_problem: str = "") -> tuple[Optional[str], list[str]]:
     route_models = route_models or []
     if not has_key:
-        d.info("API 키 참조가 비어 있다 — 인증 헤더 없이 호출한다(LiteLLM 은 키 없이 목록·응답을 거부한다).")
+        d.info((key_problem or "API 키 참조가 비어 있다.")
+               + " 인증 헤더 없이 호출한다(LiteLLM 은 키 없이 목록·응답을 거부한다).")
 
     # 5) 게이트웨이 응답 + 모델 목록 — HTTPRoute 매칭·TLS·인증이 여기서 드러난다.
     #    표준 /v1/models 가 없는 서버(LiteLLM 신버전 등)를 위해 후보 경로를 차례로 시도한다.
@@ -459,8 +461,8 @@ async def _diagnose_openai(profile: LLMProfile, d: _Diag, headers: dict,
     if lr is not None and lr.status_code in (401, 403, 407) and not available:
         hint = _response_hint(lr, profile)
         if not has_key:
-            hint = ("프로필에 API 키가 없다 — 'API 키 등록' 으로 LiteLLM virtual key(sk-…)를 저장하고 "
-                    "프로필의 API 키 참조를 credential:<이름> 으로 고른다. " + hint).strip()
+            hint = ((key_problem or "프로필에 API 키가 없다 — 'API 키 등록' 으로 LiteLLM virtual key(sk-…)를 저장하고 "
+                     "프로필의 API 키 참조를 credential:<이름> 으로 고른다.") + " " + hint).strip()
         d.finish("models", "모델 확인", "fail", f"{lr.request.method} {lr.request.url} → HTTP {lr.status_code}",
                  hint=hint, t0=t0)
         return None, available

@@ -11,7 +11,7 @@ import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useCreateLlmWikiPage, useDecideLlmWikiProposal, useDeleteLlmWikiPage, useDeleteLlmWikiSource, useInvalidateLlmOps,
   useLlmWikiChunks, useLlmWikiDocument, useLlmWikiDocuments, useLlmWikiPage, useLlmWikiPages, useLlmWikiProposals,
-  useLlmWikiSearch, useLlmWikiSources, useSaveLlmWikiSource,
+  useLlmWikiSearch, useLlmWikiSources, usePreviewConfluenceSource, useSaveLlmWikiSource,
 } from '@/hooks/useLlmOps';
 import { llmWikiApi } from '@/services/api';
 import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
@@ -32,7 +32,7 @@ const BTN = 'inline-flex items-center gap-1.5 rounded-xl border border-border px
 const BTN_PRIMARY = 'inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 const ADMIN_ONLY = '관리자만 할 수 있습니다';
 
-const KIND_LABEL: Record<LlmWikiSource['kind'], string> = { git: 'Git', path: '서버 경로', upload: '업로드' };
+const KIND_LABEL: Record<LlmWikiSource['kind'], string> = { git: 'Git', path: '서버 경로', upload: '업로드', confluence: 'Confluence' };
 
 function syncSummary(run: LlmOpsRun): string {
   const s = run.summary as Record<string, number>;
@@ -259,7 +259,8 @@ function DocsTab({ docId, line, onPick }: { docId: string; line: number; onPick:
           )}
       </MacCard>
       <MacCard title={doc ? doc.path : '문서'}
-        titleExtra={doc ? <span className="text-xs text-muted-foreground tabular-nums">{doc.sourceName} · {doc.lineCount}줄 · 청크 {doc.chunks.length}</span> : undefined}>
+        titleExtra={doc ? <span className="text-xs text-muted-foreground tabular-nums">{doc.sourceName} · {doc.lineCount}줄 · 청크 {doc.chunks.length}
+          {doc.sourceUrl && <> · <a href={doc.sourceUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">원문</a></>}</span> : undefined}>
         {!docId ? <EmptyState compact icon={FileText} title="문서를 고르세요" />
           : docQ.isLoading ? <LoadingState />
             : docQ.isError ? <ErrorState compact error={docQ.error} title="문서를 불러오지 못했습니다" onRetry={() => { void docQ.refetch(); }} />
@@ -344,9 +345,10 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
                       <span className="rounded-md bg-secondary px-1.5 text-xs text-muted-foreground">{KIND_LABEL[s.kind]}</span>
                       {!s.enabled && <span className="text-xs text-muted-foreground">꺼짐</span>}
                     </p>
-                    <p className="truncate font-mono text-xs text-muted-foreground" title={s.config.url ?? s.config.root ?? ''}>
+                    <p className="truncate font-mono text-xs text-muted-foreground" title={s.config.url ?? s.config.root ?? confluenceScope(s.config)}>
                       {s.kind === 'git' ? `${s.config.url ?? ''}${s.config.branch ? ` @${s.config.branch}` : ''}${s.config.subdir ? ` /${s.config.subdir}` : ''}`
-                        : s.kind === 'path' ? s.config.root : '화면 업로드(.zip · .md)'}
+                        : s.kind === 'path' ? s.config.root
+                          : s.kind === 'confluence' ? confluenceScope(s.config) : '화면 업로드(.zip · .md)'}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
                       문서 {s.docCount} · 청크 {s.chunkCount}
@@ -399,7 +401,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
               <span className="mb-1 block text-muted-foreground">종류</span>
               {editing.id ? <p className="text-foreground">{KIND_LABEL[b.kind]}</p> : (
                 <SegTabs label="소스 종류" value={b.kind} onChange={(k) => setB({ kind: k, config: {}, scheduleCron: k === 'upload' ? null : b.scheduleCron })}
-                  options={[['git', 'Git'], ['path', '서버 경로'], ['upload', '업로드']] as const} />
+                  options={[['git', 'Git'], ['confluence', 'Confluence'], ['path', '서버 경로'], ['upload', '업로드']] as const} />
               )}
             </div>
             {b.kind === 'git' && (
@@ -422,10 +424,15 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
               <label className="block"><span className="mb-1 flex items-center gap-1 text-muted-foreground">서버 디렉터리 <InfoHint text="백엔드 컨테이너 안의 경로(볼륨 마운트). LLM_WIKI_PATH_ROOTS 를 정하면 그 아래만 허용된다." /></span>
                 <input value={b.config.root ?? ''} onChange={(e) => setCfg('root', e.target.value)} placeholder="/data/devops-docs" className={cn(INPUT, 'font-mono')} /></label>
             )}
-            <label className="block"><span className="mb-1 block text-muted-foreground">포함 패턴 (쉼표)</span>
-              <input value={b.includeGlobs.join(', ')} onChange={(e) => setB({ includeGlobs: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} className={cn(INPUT, 'font-mono')} /></label>
-            <label className="block"><span className="mb-1 block text-muted-foreground">제외 패턴 (쉼표)</span>
-              <input value={b.excludeGlobs.join(', ')} onChange={(e) => setB({ excludeGlobs: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} placeholder="archive/**" className={cn(INPUT, 'font-mono')} /></label>
+            {b.kind === 'confluence' && <ConfluenceFields config={b.config} setCfg={setCfg} />}
+            {b.kind !== 'confluence' && (
+              <>
+                <label className="block"><span className="mb-1 block text-muted-foreground">포함 패턴 (쉼표)</span>
+                  <input value={b.includeGlobs.join(', ')} onChange={(e) => setB({ includeGlobs: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} className={cn(INPUT, 'font-mono')} /></label>
+                <label className="block"><span className="mb-1 block text-muted-foreground">제외 패턴 (쉼표)</span>
+                  <input value={b.excludeGlobs.join(', ')} onChange={(e) => setB({ excludeGlobs: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })} placeholder="archive/**" className={cn(INPUT, 'font-mono')} /></label>
+              </>
+            )}
             {b.kind !== 'upload' && (
               <label className="block"><span className="mb-1 flex items-center gap-1 text-muted-foreground">주기 동기화 cron <InfoHint text="비우면 수동 동기화만. 시간대는 LLM OPS 설정의 리포트 시간대를 따른다. 첫 동기화는 수동으로 한다." /></span>
                 <input value={b.scheduleCron ?? ''} onChange={(e) => setB({ scheduleCron: e.target.value || null })} placeholder="0 6 * * *" className={cn(INPUT, 'font-mono')} /></label>
@@ -446,6 +453,62 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
           if (s) del.mutate(s.id, { onError: (e) => toast.error('삭제하지 못했습니다', formatApiError(e)) });
         }} />
     </div>
+  );
+}
+
+function confluenceScope(c: LlmWikiSource['config']): string {
+  if (c.cql) return `CQL ${c.cql}`;
+  return [c.spaceKey && `스페이스 ${c.spaceKey}`, c.parentPageId && `상위 ${c.parentPageId}`, c.labels && `라벨 ${c.labels}`]
+    .filter(Boolean).join(' · ');
+}
+
+/** Confluence 범위 입력 + 「범위 확인」(저장 전 CQL·첫 쪽 페이지를 누른 사람의 세션으로 미리 본다). */
+function ConfluenceFields({ config, setCfg }: { config: LlmWikiSourceInput['config']; setCfg: (k: string, v: string) => void }) {
+  const preview = usePreviewConfluenceSource();
+  const r = preview.data;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block"><span className="mb-1 block text-muted-foreground">스페이스 키</span>
+          <input value={config.spaceKey ?? ''} onChange={(e) => setCfg('spaceKey', e.target.value)} placeholder="DEVOPS" className={cn(INPUT, 'font-mono')} /></label>
+        <label className="block"><span className="mb-1 flex items-center gap-1 text-muted-foreground">상위 페이지 ID <InfoHint text="이 페이지 아래의 모든 하위 페이지만 가져온다. 페이지 URL 의 pageId 숫자." /></span>
+          <input value={config.parentPageId ?? ''} onChange={(e) => setCfg('parentPageId', e.target.value)} placeholder="123456" className={cn(INPUT, 'font-mono')} /></label>
+      </div>
+      <label className="block"><span className="mb-1 flex items-center gap-1 text-muted-foreground">라벨 (쉼표) <InfoHint text="라벨 중 하나라도 붙은 페이지만. 비우면 범위 안 전체." /></span>
+        <input value={config.labels ?? ''} onChange={(e) => setCfg('labels', e.target.value)} placeholder="runbook, k8s" className={INPUT} /></label>
+      <label className="block"><span className="mb-1 flex items-center gap-1 text-muted-foreground">CQL (고급) <InfoHint text="직접 쓰면 위 스페이스·상위 페이지·라벨 대신 이 식을 쓴다(type = page 는 자동으로 붙는다)." /></span>
+        <input value={config.cql ?? ''} onChange={(e) => setCfg('cql', e.target.value)} placeholder='space = "DEVOPS" AND title ~ "장애"' className={cn(INPUT, 'font-mono')} /></label>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block"><span className="mb-1 flex items-center gap-1 text-muted-foreground">최대 페이지 <InfoHint text="한 번 동기화에 읽는 페이지 상한(기본 500, 최대 3000)." /></span>
+          <input type="number" min={1} max={3000} value={config.maxPages ?? ''} onChange={(e) => setCfg('maxPages', e.target.value)} placeholder="500" className={cn(INPUT, 'tabular-nums')} /></label>
+        <label className="block"><span className="mb-1 flex items-center gap-1 text-muted-foreground">세션 사용자 <InfoHint text="주기 동기화가 쓸 PEP 사용자의 Confluence SSO 세션. 비우면 소스 등록자. 화면에서 누른 동기화는 누른 사람의 세션을 쓴다. 그 사용자에게 보이는 페이지만 들어오고, 들어온 문서는 PEP 사용자 모두가 검색한다." /></span>
+          <input value={config.runAs ?? ''} onChange={(e) => setCfg('runAs', e.target.value)} placeholder="등록자" className={INPUT} /></label>
+      </div>
+      <div className="space-y-1">
+        <button type="button" className={BTN} disabled={preview.isPending} onClick={() => preview.mutate(config)}>
+          <Search className="h-3.5 w-3.5" aria-hidden /> 범위 확인
+        </button>
+        {preview.isError && <p className="text-xs text-destructive">{formatApiError(preview.error)}</p>}
+        {r && (
+          <div className="space-y-1 text-xs">
+            <p className="break-all font-mono text-muted-foreground">{r.cql}</p>
+            {r.status !== 'ok' ? <p className="text-destructive">{r.detail ?? r.status}</p> : (
+              <>
+                <p className="text-muted-foreground">첫 쪽 {r.items.length}건{r.more ? ' (더 있음)' : ''} · 최대 {r.maxPages}건</p>
+                <ul className="max-h-40 overflow-auto">
+                  {r.items.map((it) => (
+                    <li key={it.id} className="truncate">
+                      <a href={it.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{it.title}</a>
+                      <span className="text-muted-foreground"> · v{it.version ?? '-'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 

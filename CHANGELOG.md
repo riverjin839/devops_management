@@ -22,7 +22,16 @@
 ### Added
 - **클러스터 화면 「상태」 탭** — 클러스터를 열면 맨 앞 「상태」 탭부터 보인다. 첫 화면에서 클러스터 행을 펼쳐야 보이던 지금 문제·K8S 서비스·앱 서비스(문제만, 정상은 접힘, 「+ 등록」)·노드 OS·차트(이 클러스터 선만)·열린 알람·점검을 그 클러스터 것만 한 화면에 모았다. 따로 있던 노드 OS 화면(`/manager/os/<클러스터>`)은 상태 탭의 노드 OS 카드로 들어왔고 옛 주소·첫 화면 링크는 그 카드로 간다. 「클러스터 전환」은 지금 보던 탭을 유지한다. Backend: `GET /manager/charts?cluster_id=`. Frontend: `pages/ManagerClusterStatusPage.tsx` · `components/manager/ManagerOsCard.tsx`(옛 `ManagerOsPage` 삭제) · `hubViews` `DEFAULT_HUB_VIEW = status`.
 
+### Added
+- **LLM 위키 Confluence 소스** — LLM 위키 소스 종류에 Confluence 를 더했다. 스페이스 키·상위 페이지·라벨(또는 직접 쓴 CQL)로 범위를 정하고 「범위 확인」 으로 대상 페이지를 미리 본다. 동기화는 페이지 버전을 비교해 바뀐 페이지 본문만 받고, 받은 storage 본문을 Markdown 으로 바꿔 청크·임베딩한다(사라진 페이지는 삭제). 인증은 기존 Jira·Confluence SSO 세션을 쓴다 — 수동은 실행한 사람, 주기 동기화는 「세션 사용자」(비우면 소스를 만든 사람). 원문 문서와 챗봇 근거에 「원문」 링크가 붙는다. Backend: `services/llm_wiki/confluence_source.py`, `POST /llm-wiki/sources/confluence/preview`, `llm_wiki_documents.source_rev·source_url`. Frontend: `pages/LlmWikiPage.tsx`.
+- **근거 검색 하이브리드(벡터 + 키워드)** — 챗봇·장애 분석·AI 진단의 사내 지식 검색이 의미가 비슷한 문서(벡터)와 같은 단어가 든 문서(키워드 — `etcdctl defrag`·`DiskPressure` 같은 명령어·오류 이름)를 순위 합성(RRF)한다. 임베딩 서버가 꺼져 있어도 키워드로 근거를 찾는다. 설정 → AI·LLM 에서 하이브리드·벡터만·키워드만을 고른다. 위키 테이블은 `pg_trgm` 인덱스(확장이 없으면 인덱스 없이 동작). Backend: `services/rag_service.py`.
+- **챗봇 이어지는 질문 재작성 · 검색 재순위 · 긴 대화 요약 기억** — 「그거 왜 그래?」 같은 이어지는 질문을 이전 대화로 완결된 검색어로 바꿔 근거를 찾는다(기본 켬, 새 용도 「질문 재작성」). 검색 후보를 LLM 으로 다시 고르는 「검색 재순위」, 최근 12개 메시지 밖의 대화를 요약해 넘기는 「긴 대화 요약 기억」 은 기본 끔. 근거 목록은 키워드 일치 여부와 재작성된 검색어(ⓘ)를 보인다. Backend: `services/chat_retrieval.py`, `routers/agent.py`, `agent_conversations.summary`. Frontend: `components/settings/LlmSettingsTab.tsx`, `components/common/CitationList.tsx`.
+
 ### Fixed
+- **LLM fallback 실패가 진짜 원인을 가리던 문제** — primary(예: LiteLLM 인증 실패)와 fallback(예: 꺼진 Ollama 연결 실패)이 모두 실패하면 마지막 fallback 오류만 보여 「오프라인」 으로 오해하게 했다. 이제 primary 오류를 앞에 두고 fallback 오류를 덧붙인다(`인증 실패 (fallback local-ollama 도 실패: 연결 실패)`).
+- **AI·LLM 설정 저장이 다른 파드에 늦게 반영되던 문제** — 설정 캐시가 프로세스마다 60초라 저장 뒤 다른 backend·celery 워커가 1분 가까이 옛 설정을 썼다. 저장 시 Redis 버전을 올리고 각 프로세스가 5초마다 확인한다(Redis 가 없으면 예전처럼 60초).
+- **AI·LLM 설정 화면 보강** — 프로필 이름을 바꾸거나 fallback 프로필을 지우면 라우팅의 용도별 모델 지정이 함께 지워지던 문제, 자격증명 목록이 비었는데 「저장된 자격증명」 을 고르면 빈 참조(`credential:`)가 저장되던 문제를 고쳤다. 라우팅 표 아래에도 저장 버튼과 「저장하지 않은 변경」 표시를 둔다. 연결 진단은 키를 못 찾은 이유(참조 비어 있음·자격증명 이름 불일치(저장된 이름 목록)·환경 변수 없음)를 구체적으로 알려 준다.
+- **챗봇 스트리밍 응답의 근거 아이콘·링크** — 스트리밍 응답의 근거 인용 키가 snake_case 그대로라 종류 아이콘이 모두 작업 가이드로 보이던 문제.
 - **AI 챗봇 두 번째 질문부터 「오프라인」** — 새 대화의 첫 답변 뒤 같은 대화로 묻으면 `/agent/chat/stream`·`/agent/chat` 이 404(대화를 찾을 수 없음)로 실패해 오프라인으로 보이던 문제. 스트리밍 응답 본문이 돌기 전에 요청 DB 세션이 닫혀 새 대화 행이 저장되지 못했다. 이제 대화를 스트림 전에 확정하고 메시지는 새 세션으로 저장한다. 챗봇은 LLM 실패 사유(시간 초과·연결 실패·HTTP 429·인증 실패 등)를 함께 보이고, 이어갈 대화가 서버에 없으면 새 대화로 다시 묻는다. Backend: `routers/agent.py`. Frontend: `components/agent/AgentChat.tsx`.
 
 ## [1.128.0] - 2026-12-09

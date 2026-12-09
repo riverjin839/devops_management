@@ -38,8 +38,10 @@ class LlmWikiSource(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String(120), nullable=False, unique=True)
-    kind = Column(String(16), nullable=False, default="git")           # git | upload | path
+    kind = Column(String(16), nullable=False, default="git")           # git | upload | path | confluence
     # git: {url, branch, subdir} · path: {root} · upload: {}
+    # confluence: {space_key, parent_page_id, labels, cql, max_pages, run_as} — 접속은 Confluence 연동 설정 +
+    #   run_as(비우면 등록자) 사용자의 SSO 세션. 자격 증명은 저장하지 않는다.
     config = Column(JSONB, nullable=False, default=dict)
     include_globs = Column(JSONB, nullable=False, default=lambda: ["**/*.md"])
     exclude_globs = Column(JSONB, nullable=False, default=list)
@@ -67,6 +69,8 @@ class LlmWikiDocument(Base):
     path = Column(String(500), nullable=False)
     title = Column(String(300), nullable=False, default="")
     sha = Column(String(64), nullable=False)                           # 본문 sha256 — 증분 판정
+    source_rev = Column(String(64), nullable=True)                     # 원본 쪽 버전(Confluence 페이지 버전) — 본문을 받기 전 증분 판정
+    source_url = Column(String(1000), nullable=True)                   # 원본 문서 링크(Confluence 페이지)
     content = deferred(Column(Text, nullable=False, default=""))
     headings = Column(JSONB, nullable=False, default=list)             # [{level, text, line}]
     line_count = Column(Integer, nullable=False, default=0)

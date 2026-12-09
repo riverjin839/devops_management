@@ -134,6 +134,57 @@ class ConfluenceService:
             logger.exception("Confluence search error: %s", exc)
             return {"status": "offline", "items": [], "detail": str(exc)[:200]}
 
+    async def list_pages(self, cql: str, *, start: int = 0, limit: int = 100) -> dict:
+        """CQL 로 페이지 목록 한 쪽(`start`·`limit`) — 본문 없이 id·제목·버전·링크만.
+
+        LLM 위키 Confluence 소스가 버전 번호로 바뀐 페이지만 골라 본문을 받는 데 쓴다.
+        반환 {status, items:[{id,title,space_key,version,url,updated}], next: bool}."""
+        if not self.configured:
+            return {"status": "offline", "items": [], "next": False, "detail": "Confluence 미설정"}
+        limit = max(1, min(int(limit), 100))
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout, verify=self.verify) as client:
+                resp = await client.get(
+                    f"{self.base_url}/rest/api/content/search",
+                    headers=self._headers(),
+                    params={"cql": cql, "start": max(0, int(start)), "limit": limit, "expand": "space,version"},
+                )
+                if resp.status_code == 400:
+                    try:
+                        detail = resp.json().get("message", "")
+                    except Exception:  # noqa: BLE001
+                        detail = resp.text[:200]
+                    return {"status": "error", "items": [], "next": False, "detail": f"CQL 오류: {detail or 'HTTP 400'}"}
+                if resp.status_code == 401:
+                    return {"status": "error", "items": [], "next": False, "detail": "인증 실패 (401)",
+                            "auth_failed": True}
+                if resp.status_code != 200:
+                    return {"status": "error", "items": [], "next": False, "detail": f"HTTP {resp.status_code}"}
+                data = resp.json()
+                items = []
+                for r in data.get("results", []):
+                    if r.get("type") not in (None, "page"):
+                        continue
+                    webui = ((r.get("_links") or {}).get("webui") or "")
+                    items.append({
+                        "id": str(r.get("id", "")),
+                        "title": r.get("title", ""),
+                        "space_key": ((r.get("space") or {}).get("key") or ""),
+                        "version": ((r.get("version") or {}).get("number")),
+                        "url": f"{self.base_url}{webui}" if webui else "",
+                        "updated": (((r.get("version") or {}).get("when")) or ""),
+                    })
+                results = data.get("results", [])
+                has_next = bool((data.get("_links") or {}).get("next")) or len(results) >= limit
+                return {"status": "ok", "items": items, "next": has_next and bool(results)}
+        except httpx.ConnectError:
+            return {"status": "offline", "items": [], "next": False, "detail": "Confluence 연결 불가"}
+        except httpx.TimeoutException:
+            return {"status": "offline", "items": [], "next": False, "detail": "Confluence 응답 시간 초과"}
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("Confluence list_pages error: %s", exc)
+            return {"status": "offline", "items": [], "next": False, "detail": str(exc)[:200]}
+
     async def find_page(self, space_key: str, title: str) -> dict:
         """스페이스 안에서 제목이 정확히 일치하는 페이지 찾기 — 주간보고 갱신 대상 판별용."""
         if not self.configured:
