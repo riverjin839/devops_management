@@ -10,6 +10,12 @@
 
 1.125.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **클러스터 권한 — 역할별 지정** — 설정 ▸ 클러스터 권한에 「사용자별 / 역할별」 탭이 생겼다. 역할별 탭에서는 클러스터 × 역할(operator·viewer) 한 표로 역할 사용자 전원의 숨김·읽기·편집을 한 번에 지정하고 일괄 저장한다(감사 로그). 적용 순서는 admin → 사용자 직접 지정 → 역할 지정 → 테넌트 → 기본 규칙이고, 역할 지정은 클러스터를 제한하지 않아 다른 역할에는 영향이 없다. 사용자별 표에 「역할 지정」 열과 근거 `역할 <role>` 이 보인다. Backend: `models/tenant.py` `ClusterRoleGrant`(`cluster_role_grants`) · `services/cluster_access.py` · `routers/cluster_access_grants.py` `GET /cluster-access/roles`·`PUT /cluster-access/role-grants/bulk` · 알림 수신자·`my-cluster-access` 도 같은 판정. Frontend: `components/settings/ClusterAccessManager.tsx`.
+
+### Changed
+- **설정 화면 설명은 hover 로** — 설정(`/settings`) 전 탭에서 상시 보이던 설명 문장·라벨 괄호 설명·입력 아래 도움말·사용 팁 카드를 제목·라벨 옆 ⓘ(`InfoHint`)와 선택지 툴팁으로 옮겼다. 화면에는 값·상태·경고·오류만 남는다(디버그 모드 이벤트 수는 카드 부제, 테넌트 제한 클러스터 수는 한 줄 요약).
+
 ## [1.125.1] - 2026-12-09
 
 ### Removed

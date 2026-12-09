@@ -1144,6 +1144,9 @@ export const clusterAccessApi = {
   getUser: (userId: string) => api.get<import('@/types').UserClusterAccess>(`/cluster-access/users/${userId}`),
   saveGrants: (changes: import('@/types').ClusterGrantChange[]) =>
     api.put<{ created: number; updated: number; removed: number }>('/cluster-access/grants/bulk', { changes }),
+  roles: () => api.get<import('@/types').ClusterRoleGrants>('/cluster-access/roles'),
+  saveRoleGrants: (changes: import('@/types').ClusterRoleGrantChange[]) =>
+    api.put<{ created: number; updated: number; removed: number }>('/cluster-access/role-grants/bulk', { changes }),
 };
 
 export const uiSettingsApi = {

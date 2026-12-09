@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Inbox, Loader2, Save, UserPlus, X } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { ConfirmDialog, EmptyState, RunLogPanel, SegTabs, useToast } from '@/components/common';
+import { ConfirmDialog, EmptyState, InfoHint, RunLogPanel, SegTabs, useToast } from '@/components/common';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { authApi } from '@/services/api';
@@ -11,7 +11,6 @@ import type { SignupRequestItem, SignupSettings, SignupStatus } from '@/types';
 
 const inputCls =
   'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
-const hintCls = 'mt-1 text-xs text-muted-foreground';
 
 const STATUS_LABEL: Record<SignupStatus, string> = {
   pending: '승인 대기',
@@ -90,7 +89,7 @@ function SignupSettingsCard() {
     <MacCard
       title="가입 신청 창구"
       icon={UserPlus}
-      description="로그인 화면에서 계정을 신청받고, 관리자가 승인하면 계정이 만들어집니다."
+      titleExtra={<InfoHint label="가입 신청 창구" text="로그인 화면에서 계정을 신청받고, 관리자가 승인하면 계정이 만들어진다." />}
       actions={draft && (
         <button
           type="button"
@@ -115,7 +114,8 @@ function SignupSettingsCard() {
         <div className="space-y-4">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={draft.enabled} onChange={(e) => set('enabled', e.target.checked)} />
-            <span>로그인 화면에 가입 신청 열기 <span className="text-muted-foreground">(기본 꺼짐)</span></span>
+            <span>로그인 화면에 가입 신청 열기</span>
+            <InfoHint label="가입 신청 열기" text="기본 꺼짐" />
           </label>
           {data && (data.ldapEnabled || data.oidcEnabled) && (
             <p className="text-xs text-status-warning">
@@ -126,19 +126,23 @@ function SignupSettingsCard() {
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor={f('domains')} className="block text-xs text-muted-foreground mb-1">허용 이메일 도메인</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('domains')} className="block text-xs text-muted-foreground">허용 이메일 도메인</label>
+                <InfoHint label="허용 이메일 도메인" text="한 줄에 하나(하위 도메인 포함). 비우면 모든 도메인을 받는다. 이메일 소유 확인은 하지 않으니 승인 때 본인 여부를 확인한다." />
+              </div>
               <textarea id={f('domains')} rows={3} value={draft.allowedEmailDomains}
                 onChange={(e) => set('allowedEmailDomains', e.target.value)}
                 placeholder={'corp.example\npartner.example'} className={`${inputCls} font-mono`} />
-              <p className={hintCls}>한 줄에 하나(하위 도메인 포함). 비우면 모든 도메인을 받습니다. 이메일 소유 확인은 하지 않으니 승인 때 본인 여부를 확인하세요</p>
             </div>
             <div>
-              <label htmlFor={f('notice')} className="block text-xs text-muted-foreground mb-1">신청 화면 안내 문구</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('notice')} className="block text-xs text-muted-foreground">신청 화면 안내 문구</label>
+                <InfoHint label="신청 화면 안내 문구" text="신청 폼 위에 그대로 보인다(500자)" />
+              </div>
               <textarea id={f('notice')} rows={3} maxLength={500} value={draft.notice}
                 onChange={(e) => set('notice', e.target.value)}
                 placeholder="예) 소속 팀과 필요한 권한을 사유에 적어 주세요. 승인은 영업일 기준 1일 이내입니다."
                 className={inputCls} />
-              <p className={hintCls}>신청 폼 위에 그대로 보입니다(500자)</p>
             </div>
           </div>
           <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
@@ -149,10 +153,12 @@ function SignupSettingsCard() {
               ['maxPending', '대기 건수 상한', '넘으면 새 신청을 받지 않음'],
             ] as const).map(([k, label, hint]) => (
               <div key={k}>
-                <label htmlFor={f(k)} className="block text-xs text-muted-foreground mb-1">{label}</label>
+                <div className="flex items-center gap-1 mb-1">
+                  <label htmlFor={f(k)} className="block text-xs text-muted-foreground">{label}</label>
+                  <InfoHint label={label} text={hint} />
+                </div>
                 <input id={f(k)} type="number" min={1} value={draft[k]}
                   onChange={(e) => set(k, e.target.value)} className={inputCls} />
-                <p className={hintCls}>{hint}</p>
               </div>
             ))}
           </div>
@@ -226,7 +232,7 @@ function SignupRequestsCard() {
     <MacCard
       title="가입 신청"
       icon={Inbox}
-      description="오래된 신청부터 보입니다. 승인할 때 역할을 고르고(viewer·operator), admin 승격은 계정 생성 뒤 사용자 관리에서 합니다."
+      titleExtra={<InfoHint label="가입 신청" text="오래된 신청부터 보인다. 승인할 때 역할(viewer·operator)을 고르고, admin 승격은 계정 생성 뒤 시스템 담당자에서 한다." />}
       actions={<SegTabs value={status} onChange={setStatus} options={options} label="신청 상태" />}
     >
       {isLoading ? (

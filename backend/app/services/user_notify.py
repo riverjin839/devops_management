@@ -209,32 +209,42 @@ def restrict_to_cluster_viewers(db, query, cluster_id):
 
     `cluster_access.hidden_cluster_ids` 와 같은 판정:
     - 사용자 직접 지정(`cluster_user_grants`)이 우선 — `none` 이면 제외, `read`/`operate` 면 포함.
+    - 그다음 역할 지정(`cluster_role_grants`) — 그 역할이 `none` 이면 제외, `read`/`operate` 면 포함.
     - 제한된 클러스터(바인딩 또는 read/operate 직접 지정이 있음)면 admin · 바인딩 테넌트 멤버 · 지정자만.
-    - 제한이 없으면 `none` 지정자만 뺀다.
+    - 제한이 없으면 `none` 지정자(사용자·역할)만 뺀다.
     """
     if cluster_id is None:
         return query
-    from sqlalchemy import and_, or_, select
+    from sqlalchemy import and_, not_, or_, select, true
 
-    from app.models.tenant import ClusterBinding, ClusterUserGrant, TenantMember
+    from app.models.tenant import ClusterBinding, ClusterRoleGrant, ClusterUserGrant, TenantMember
     from app.models.user import User
 
     hidden_users = select(ClusterUserGrant.user_id).where(
         ClusterUserGrant.cluster_id == cluster_id, ClusterUserGrant.access == "none")
     granted_users = select(ClusterUserGrant.user_id).where(
         ClusterUserGrant.cluster_id == cluster_id, ClusterUserGrant.access.in_(("read", "operate")))
+    role_rows = db.query(ClusterRoleGrant.role, ClusterRoleGrant.access).filter(
+        ClusterRoleGrant.cluster_id == cluster_id).all()
+    role_none = [r for r, a in role_rows if a == "none"]
+    role_allow = [r for r, a in role_rows if a in ("read", "operate")]
     bound = [tid for (tid,) in db.query(ClusterBinding.tenant_id)
              .filter(ClusterBinding.cluster_id == cluster_id).all()]
     has_grants = db.query(ClusterUserGrant.id).filter(
         ClusterUserGrant.cluster_id == cluster_id,
         ClusterUserGrant.access.in_(("read", "operate"))).first() is not None
-    not_hidden = or_(User.role == "admin", User.id.notin_(hidden_users))
     if not bound and not has_grants:
-        return query.filter(not_hidden)
-    allowed = [User.role == "admin", User.id.in_(granted_users)]
-    if bound:
-        allowed.append(User.id.in_(select(TenantMember.user_id).where(TenantMember.tenant_id.in_(bound))))
-    return query.filter(and_(or_(*allowed), not_hidden))
+        base = true()
+    elif bound:
+        base = User.id.in_(select(TenantMember.user_id).where(TenantMember.tenant_id.in_(bound)))
+    else:
+        base = User.id.in_(granted_users)
+    by_role = or_(User.role.in_(role_allow), and_(not_(User.role.in_(role_none)), base))
+    return query.filter(or_(
+        User.role == "admin",
+        User.id.in_(granted_users),
+        and_(User.id.notin_(hidden_users), by_role),
+    ))
 
 
 def notify_broadcast(db, *, type: str, title: str, body: str = "", link: str | None = None,

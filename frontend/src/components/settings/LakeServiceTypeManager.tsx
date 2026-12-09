@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Pencil, Trash2, Lock, AlertCircle, X, Loader2 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { ConfirmDialog, useModalA11y } from '@/components/common';
+import { ConfirmDialog, InfoHint, useModalA11y } from '@/components/common';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
 import {
   useLakeServiceTypeRows,
@@ -60,6 +60,14 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
     <MacCard
       title="서비스 타입"
       className="space-y-4"
+      titleExtra={
+        <InfoHint
+          label="서비스 타입"
+          text={domain === 'app'
+            ? '8 builtin(airflow·spark 등)은 비활성화만 가능, 커스텀 타입은 자유 추가·삭제'
+            : '커스텀 타입 자유 추가·삭제 — 아이콘·색상은 /services 지식 카탈로그·업무 태그에도 쓰인다'}
+        />
+      }
       actions={
         <button
           type="button"
@@ -72,11 +80,6 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
         </button>
       }
     >
-      <p className="text-sm text-muted-foreground">
-        {domain === 'app'
-          ? '8 builtin (airflow/spark/...) 은 비활성화만 가능, 커스텀 타입은 자유 추가/삭제'
-          : '커스텀 타입 자유 추가/삭제 — 아이콘/색상은 /services 지식 카탈로그·업무 태그에도 사용된다.'}
-      </p>
 
       {/* Error/loading/empty */}
       {error && (
@@ -331,7 +334,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
         </div>
 
         <div className="px-5 py-4 space-y-3">
-          <Field label="service_type slug *" disabled={isEdit}>
+          <Field label="service_type slug *" disabled={isEdit} hint="영문 소문자·숫자·하이픈 1-32자. 등록 후 변경 불가">
             <input
               type="text" value={serviceType}
               onChange={(e) => setServiceType(e.target.value)}
@@ -340,9 +343,6 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               disabled={isEdit}
               className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              영문 소문자/숫자/하이픈 1-32자. 등록 후 변경 불가
-            </p>
           </Field>
 
           <Field label="Label *">
@@ -376,7 +376,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
             </Field>
           </div>
 
-          <Field label="상위 카테고리">
+          <Field label="상위 카테고리" hint={`${domain === 'app' ? 'APP 서비스' : 'PEP 서비스'} 사이드바에서 이 타입이 속할 상위 카테고리(카테고리 섹션에서 추가)`}>
             <select
               value={categoryId} onChange={(e) => setCategoryId(e.target.value)}
               aria-label="상위 카테고리"
@@ -385,12 +385,9 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               <option value="">— 미분류 —</option>
               {domainCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
-            <p className="text-xs text-muted-foreground mt-1">
-              {domain === 'app' ? 'APP 서비스' : 'PEP 서비스'} 사이드바에서 이 타입이 속할 상위 카테고리 (위 "카테고리" 섹션에서 추가)
-            </p>
           </Field>
 
-          <Field label="Health endpoint path">
+          <Field label="Health endpoint path" hint="custom 타입의 GenericHealthzChecker 가 GET probe 할 경로 (예: /health, /healthz, /api/v1/status)">
             <input
               type="text" value={defaultPath}
               onChange={(e) => setDefaultPath(e.target.value)}
@@ -399,9 +396,6 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
               disabled={isBuiltin}
               className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              custom 타입의 GenericHealthzChecker 가 GET probe 할 경로 (예: /health, /healthz, /api/v1/status)
-            </p>
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
@@ -469,7 +463,19 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
   );
 }
 
-function Field({ label, children, disabled }: { label: string; children: React.ReactNode; disabled?: boolean }) {
+function Field({ label, children, disabled, hint }: { label: string; children: React.ReactNode; disabled?: boolean; hint?: string }) {
+  // 설명이 있으면 ⓘ(버튼)를 label 밖에 둔다 — label 안에 인터랙티브 요소를 넣지 않는다. 입력은 aria-label 로 이름을 가진다.
+  if (hint) {
+    return (
+      <div className={`block ${disabled ? 'opacity-70' : ''}`}>
+        <div className="flex items-center gap-1">
+          <span className="text-sm font-semibold text-muted-foreground">{label}</span>
+          <InfoHint label={label} text={hint} />
+        </div>
+        {children}
+      </div>
+    );
+  }
   return (
     <label className={`block ${disabled ? 'opacity-70' : ''}`}>
       <span className="text-sm font-semibold text-muted-foreground">{label}</span>

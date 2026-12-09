@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Pencil, Trash2, Lock, AlertCircle, X, Loader2 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { ConfirmDialog, useModalA11y } from '@/components/common';
+import { ConfirmDialog, InfoHint, useModalA11y } from '@/components/common';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
 import {
   useServiceCategories,
@@ -45,6 +45,14 @@ export function ServiceCategoryManager({ domain }: { domain: ServiceDomain }) {
     <MacCard
       title="서비스 카테고리"
       className="space-y-4"
+      titleExtra={
+        <InfoHint
+          label="서비스 카테고리"
+          text={domain === 'app'
+            ? 'APP 서비스 사이드바의 상위 카테고리(Runtime·Catalog·Workbench·AI Ready) — builtin 4개는 비활성화만, custom 은 자유 추가·삭제'
+            : 'PEP 서비스는 기본적으로 카테고리 없이 평면 목록으로 관리된다 — 필요하면 상위 카테고리를 직접 추가한다'}
+        />
+      }
       actions={
         <button
           type="button"
@@ -57,11 +65,6 @@ export function ServiceCategoryManager({ domain }: { domain: ServiceDomain }) {
         </button>
       }
     >
-      <p className="text-sm text-muted-foreground">
-        {domain === 'app'
-          ? 'APP 서비스 사이드바의 상위 카테고리(Runtime/Catalog/Workbench/AI Ready) — builtin 4개는 비활성화만, custom 은 자유 추가/삭제.'
-          : 'PEP 서비스는 기본적으로 카테고리 없이 평면 목록으로 관리된다 — 필요하면 상위 카테고리를 직접 추가할 수 있다.'}
-      </p>
 
       {error && (
         <div className="rounded-md border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
@@ -235,15 +238,17 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
         </div>
 
         <div className="px-5 py-4 space-y-3">
-          <label className={`block ${isEdit ? 'opacity-70' : ''}`}>
-            <span className="text-sm font-semibold text-muted-foreground">key (slug) *</span>
+          <div className={`block ${isEdit ? 'opacity-70' : ''}`}>
+            <div className="flex items-center gap-1">
+              <span className="text-sm font-semibold text-muted-foreground">key (slug) *</span>
+              <InfoHint label="key" text="영문 소문자·숫자·하이픈. 등록 후 변경 불가" />
+            </div>
             <input
               type="text" value={key} onChange={(e) => setKey(e.target.value)}
               placeholder="runtime" aria-label="category key" disabled={isEdit}
               className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-mono disabled:opacity-50"
             />
-            <p className="text-xs text-muted-foreground mt-1">영문 소문자/숫자/하이픈. 등록 후 변경 불가</p>
-          </label>
+          </div>
 
           <label className="block">
             <span className="text-sm font-semibold text-muted-foreground">Label *</span>
