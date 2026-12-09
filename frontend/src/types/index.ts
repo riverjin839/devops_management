@@ -8584,13 +8584,39 @@ export interface ManagerChartDef {
   title: string;
   unit: string;
   max: number | null;
-  promql: string;
+  /** PromQL 차트만 — Grafana 패널 차트는 비어 있다. */
+  promql?: string;
+  source?: 'promql' | 'grafana';
+  grafana?: ManagerGrafanaPanelRef;
+  /** Grafana 차트 — 공유 주소의 from·to 대신 화면 시간 범위를 쓴다(기본). */
+  followRange?: boolean;
+}
+/** Grafana 변수 — 값 `$cluster` 는 클러스터마다 그 클러스터 이름(실시간 모드만). 이름이 키 변환에 바뀌지 않게 목록으로. */
+export interface ManagerGrafanaVar { name: string; value: string }
+export interface ManagerGrafanaPanelRef {
+  base: string;
+  uid: string;
+  slug: string;
+  panelId: number;
+  orgId: number;
+  /** live = 백엔드가 Grafana 조회 API 로 질의해 PEP 가 그림 · embed = Grafana d-solo iframe */
+  mode: 'live' | 'embed';
+  vars: ManagerGrafanaVar[];
+  panelType: string;
+  /** 공유 주소의 시간 범위(화면 범위를 따르지 않을 때) — 예: now-6h / now */
+  from?: string;
+  to?: string;
+  datasource?: { uid: string; type: string } | null;
+  queries?: { refId: string; expr: string }[];
 }
 export interface ManagerChart {
   key: string;
   title: string;
   unit: string;
   max: number | null;
+  source?: 'promql' | 'grafana';
+  grafana?: ManagerGrafanaPanelRef;
+  followRange?: boolean;
   series: { clusterId: string; name: string; points: [number, number][]; last: number | null }[];
   errors: { clusterId: string; name: string; error: string }[];
 }
@@ -8599,6 +8625,43 @@ export interface ManagerCharts {
   step: string;
   charts: ManagerChart[];
   offline: { clusterId: string; name: string; reason: string }[];
+  /** 서버가 질의한 시각(epoch 초) */
+  generatedAt?: number;
+}
+export interface ManagerGrafanaSettings {
+  hosts: string[];
+  hasToken: boolean;
+  verifyTls: boolean;
+}
+export interface ManagerGrafanaParsed {
+  base: string;
+  host: string;
+  uid: string;
+  slug: string;
+  panelId: number;
+  orgId: number;
+  vars: ManagerGrafanaVar[];
+  from: string | null;
+  to: string | null;
+}
+export interface ManagerGrafanaPanelInfo {
+  type: string;
+  title: string;
+  unit: string;
+  datasource: { uid: string; type: string } | null;
+  queries: { refId: string; expr: string }[];
+  supported: boolean;
+  reason: string | null;
+}
+export interface ManagerGrafanaInspect {
+  parsed: ManagerGrafanaParsed;
+  hostAllowed: boolean;
+  hasToken: boolean;
+  panel: ManagerGrafanaPanelInfo | null;
+  /** Grafana 가 iframe 임베드를 허용하는가(X-Frame-Options 없음) — 확인 못 하면 null */
+  embedAllowed: boolean | null;
+  dashboardTitle?: string;
+  error: string | null;
 }
 
 // ── K8S LLM OPS / LLM 위키 ──────────────────────────────────────────────────

@@ -258,18 +258,29 @@ SCOPES: dict[str, tuple[str, list[dict[str, Any]]]] = {
 
 
 def _clean_chart(raw: Any) -> Optional[dict[str, Any]]:
+    """차트 정의 정리 — PromQL 차트는 ``promql``, Grafana 패널 차트는 ``source: grafana`` + ``grafana``."""
     if not isinstance(raw, dict):
         return None
     title = str(raw.get("title") or "").strip()[:60]
-    promql = str(raw.get("promql") or "").strip()[:2000]
-    if not title or not promql:
+    if not title:
         return None
     key = str(raw.get("key") or title).strip()[:40]
     try:
         mx = float(raw["max"]) if raw.get("max") not in (None, "") else None
     except (TypeError, ValueError):
         mx = None
-    return {"key": key, "title": title, "unit": str(raw.get("unit") or "").strip()[:16], "max": mx, "promql": promql}
+    base = {"key": key, "title": title, "unit": str(raw.get("unit") or "").strip()[:16], "max": mx}
+    if raw.get("source") == "grafana":
+        from app.services.manager_grafana import clean_grafana
+
+        g = clean_grafana(raw.get("grafana"))
+        if g is None:
+            return None
+        return {**base, "source": "grafana", "grafana": g, "follow_range": raw.get("follow_range", True) is not False}
+    promql = str(raw.get("promql") or "").strip()[:2000]
+    if not promql:
+        return None
+    return {**base, "promql": promql}
 
 
 def _settings_row(db: Session):
@@ -305,6 +316,7 @@ def set_charts(db: Session, items: list[dict[str, Any]], scope: str = "cluster")
     else:
         row.value = {**(row.value if isinstance(row.value, dict) else {}), field: charts}
     db.commit()
+    clear_charts_cache()
     return charts
 
 
@@ -344,43 +356,115 @@ def _points(series: dict[str, Any]) -> list[list[float]]:
 
 
 def _empty_charts(defs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [{**{k: d[k] for k in ("key", "title", "unit", "max")}, "series": [], "errors": []} for d in defs]
+    from app.services.manager_grafana import public_view
+
+    out = []
+    for d in defs:
+        item = {**{k: d[k] for k in ("key", "title", "unit", "max")}, "series": [], "errors": []}
+        if d.get("source") == "grafana":
+            item.update(source="grafana", grafana=public_view(d["grafana"]), follow_range=d.get("follow_range", True))
+        out.append(item)
+    return out
+
+
+# 홈 차트는 화면이 범위마다 주기적으로 다시 부른다(실시간) — 점 간격을 범위에 맞춰 촘촘하게.
+LIVE_STEP = {"30m": "15s", "1h": "15s", "6h": "60s", "24h": "5m", "7d": "30m"}
+_CHARTS_TTL = 8.0
+_charts_cache: dict[tuple[str, tuple[str, ...]], tuple[float, dict[str, Any]]] = {}
+
+
+def _step_seconds(step: str) -> int:
+    n, unit = int(step[:-1]), step[-1]
+    return n * {"s": 1, "m": 60, "h": 3600}[unit]
 
 
 async def charts(db: Session, visible, rng: str) -> dict[str, Any]:
-    """클러스터별 차트 시계열 — Prometheus 연동이 꺼진 클러스터는 ``offline`` 목록으로."""
+    """클러스터별 차트 시계열 — Prometheus 연동이 꺼진 클러스터는 ``offline`` 목록으로.
+
+    Grafana live 차트는 Grafana 조회 API 로(클러스터 이름을 ``$cluster`` 매핑 변수에), embed 차트는 질의 없이 정의만.
+    같은 범위·같은 클러스터 집합 응답은 ``_CHARTS_TTL`` 초 기억해 여러 화면의 주기 조회가 겹쳐도 한 번만 질의한다.
+    """
+    from app.services import manager_grafana as G
     from app.services.k8s_efficiency.prometheus import service_for_cluster
 
-    duration, step, window = _range(rng)
-    defs = get_charts(db)
+    duration, _, window = _range(rng)
+    step = LIVE_STEP.get(rng, "60s")
     clusters = [c for c in db.query(Cluster).order_by(Cluster.seq.asc(), Cluster.name.asc()).all() if visible(c.id)]
+    ckey = (rng, tuple(str(c.id) for c in clusters))
+    now_m = time.monotonic()
+    with _cache_lock:
+        hit = _charts_cache.get(ckey)
+        if hit and hit[0] > now_m:
+            return hit[1]
+    defs = get_charts(db)
     end = time.time()
     start = end - duration
-    deadline = time.monotonic() + _CHART_BUDGET_SECONDS
+    deadline = now_m + _CHART_BUDGET_SECONDS
     offline: list[dict[str, str]] = []
     jobs: list[tuple[int, Cluster, Any]] = []
+    gf_token, gf_verify, gf_hosts = G.query_context(db) if any(d.get("source") == "grafana" for d in defs) else (None, True, [])
+    out = _empty_charts(defs)
+    for i, d in enumerate(defs):
+        if d.get("source") != "grafana" or d["grafana"]["mode"] != "live":
+            continue
+        g = d["grafana"]
+        if G.normalize_host(g["base"]) not in gf_hosts:
+            out[i]["errors"].append({"cluster_id": "", "name": "Grafana", "error": "허용되지 않은 Grafana 호스트"})
+            continue
+        fixed = None if d.get("follow_range", True) else G.fixed_duration(g)
+        g_start = end - fixed if fixed else start
+        g_step = max(_step_seconds(step), int((end - g_start) / 400)) if fixed else _step_seconds(step)
+        for c in clusters:
+            jobs.append((i, c, _bounded(G.query_series(gf_token, gf_verify, g, c.name, g_start, end,
+                                                        g_step, window), deadline)))
     for c in clusters:
         svc = service_for_cluster(c)
         if svc is None:
             offline.append({"cluster_id": str(c.id), "name": c.name, "reason": "Prometheus 연동 꺼짐"})
             continue
         for i, d in enumerate(defs):
+            if d.get("source") == "grafana":
+                continue
             q = d["promql"].replace("$cluster", c.name).replace("$w", window)
             jobs.append((i, c, _one(svc, q, start, end, step, deadline)))
     results = await asyncio.gather(*(j[2] for j in jobs)) if jobs else []
-    out = _empty_charts(defs)
     for (i, c, _), res in zip(jobs, results):
         chart = out[i]
         if res.get("status") != "ok":
             chart["errors"].append({"cluster_id": str(c.id), "name": c.name, "error": res.get("error") or res.get("status")})
             continue
-        series = res.get("series") or []
-        if not series:
+        if "points" in res:
+            pts = res["points"]
+        else:
+            series = res.get("series") or []
+            if not series:
+                continue
+            pts = _points(series[0])
+        if not pts:
             continue
-        pts = _points(series[0])
-        chart["series"].append({"cluster_id": str(c.id), "name": c.name, "points": pts,
-                                "last": pts[-1][1] if pts else None})
-    return {"range": rng, "step": step, "charts": out, "offline": offline}
+        chart["series"].append({"cluster_id": str(c.id), "name": c.name, "points": pts, "last": pts[-1][1]})
+    body = {"range": rng, "step": step, "charts": out, "offline": offline, "generated_at": end}
+    with _cache_lock:
+        if len(_charts_cache) > 64:
+            _charts_cache.clear()
+        _charts_cache[ckey] = (time.monotonic() + _CHARTS_TTL, body)
+    return body
+
+
+async def _bounded(coro, deadline: float) -> dict[str, Any]:
+    left = deadline - time.monotonic()
+    if left <= 0:
+        coro.close()
+        return {"status": "error", "error": "시간 예산 초과"}
+    try:
+        return await asyncio.wait_for(coro, timeout=left)
+    except asyncio.TimeoutError:
+        return {"status": "error", "error": "시간 예산 초과"}
+
+
+def clear_charts_cache() -> None:
+    with _cache_lock:
+        _charts_cache.clear()
 
 
 async def scoped_charts(db: Session, cluster: Cluster, scope: str, rng: str, name: str,
@@ -389,7 +473,7 @@ async def scoped_charts(db: Session, cluster: Cluster, scope: str, rng: str, nam
     from app.services.k8s_efficiency.prometheus import service_for_cluster
 
     duration, step, window = _range(rng)
-    defs = get_charts(db, scope)
+    defs = [d for d in get_charts(db, scope) if d.get("source") != "grafana"]  # Grafana 패널은 홈 차트만
     out = _empty_charts(defs)
     svc = service_for_cluster(cluster)
     if svc is None:

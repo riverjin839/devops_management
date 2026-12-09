@@ -153,3 +153,74 @@ def test_api_overview_charts_and_settings_permissions(db, clusters, client_for):
     finally:
         db.query(AppSetting).filter(AppSetting.key == M.CHARTS_KEY).delete()
         db.commit()
+
+
+def test_api_grafana_settings_inspect_and_live_chart(db, clusters, client_for, monkeypatch):
+    """Grafana 연동 — 토큰은 암호화 저장·응답에 없음, 허용 호스트 밖 주소는 막힘, live 차트는 클러스터마다 한 선."""
+    from app.models.app_setting import AppSetting
+    from app.services import manager_grafana as G
+
+    a, _ = clusters
+    url = "https://grafana.example/d/abc/node?orgId=1&viewPanel=4&var-cluster=prod&var-job=node"
+    panel = {"id": 4, "type": "timeseries", "title": "CPU", "fieldConfig": {"defaults": {"unit": "percent"}},
+             "datasource": {"type": "prometheus", "uid": "P1"},
+             "targets": [{"refId": "A", "expr": 'avg(x{cluster="$cluster",job="$job"})'}]}
+
+    async def fake_dash(*_a, **_k):
+        return {"dashboard": {"title": "Node", "panels": [{"id": 1, "type": "row", "panels": [panel]}]}}
+
+    async def fake_embed(*_a, **_k):
+        return False
+
+    calls = []
+
+    async def fake_query(token, verify, g, cluster, *_a):
+        calls.append((token, cluster))
+        return {"status": "ok", "points": [[1.0, 2.0], [2.0, 3.0]]}
+
+    monkeypatch.setattr(G, "_get_dashboard", fake_dash)
+    monkeypatch.setattr(G, "_embed_allowed", fake_embed)
+    monkeypatch.setattr(G, "query_series", fake_query)
+    try:
+        assert client_for("viewer").get("/api/v1/manager/grafana/settings").status_code == 403
+        # 허용 호스트 전에는 패널을 읽지 않는다
+        r = client_for("admin").post("/api/v1/manager/grafana/inspect", json={"url": url}).json()
+        assert r["host_allowed"] is False and r["panel"] is None
+        assert client_for("admin").post("/api/v1/manager/grafana/inspect", json={"url": "nope"}).status_code == 422
+
+        s = client_for("admin").put("/api/v1/manager/grafana/settings",
+                      json={"hosts": ["https://Grafana.example/"], "token": "glsa_secret"}).json()
+        assert s == {"hosts": ["grafana.example"], "has_token": True, "verify_tls": True}
+        row = db.query(AppSetting).filter(AppSetting.key == G.SETTINGS_KEY).first()
+        db.refresh(row)
+        assert "glsa_secret" not in str(row.value)
+
+        r = client_for("admin").post("/api/v1/manager/grafana/inspect", json={"url": url}).json()
+        assert r["error"] is None and r["panel"]["supported"] is True and r["embed_allowed"] is False
+        p = r["parsed"]
+        chart = {"key": "gf-cpu", "title": "CPU", "unit": "%", "source": "grafana",
+                 "grafana": {**{k: p[k] for k in ("base", "uid", "slug", "panel_id", "org_id")}, "mode": "live",
+                             "vars": [{"name": "cluster", "value": "$cluster"}, {"name": "job", "value": "node"}], "panel_type": "timeseries",
+                             "datasource": r["panel"]["datasource"], "queries": r["panel"]["queries"]}}
+        ok = client_for("admin").put("/api/v1/manager/settings", json={"charts": [chart]})
+        assert ok.status_code == 200, ok.text
+        bad = dict(chart, key="x", grafana=dict(chart["grafana"], base="https://evil.example"))
+        assert client_for("admin").put("/api/v1/manager/settings", json={"charts": [bad]}).status_code == 422
+        assert client_for("admin").put("/api/v1/manager/settings", json={"app_charts": [chart]}).status_code == 422
+
+        body = client_for("viewer").get("/api/v1/manager/charts", params={"range": "30m"}).json()
+        assert body["step"] == "15s"
+        c0 = body["charts"][0]
+        assert c0["source"] == "grafana" and "queries" not in c0["grafana"]
+        assert any(s["name"] == a.name and s["last"] == 3.0 for s in c0["series"])
+        assert ("glsa_secret", a.name) in calls
+
+        # 토큰 지우기("") · 그대로(None)
+        assert client_for("admin").put("/api/v1/manager/grafana/settings",
+                         json={"hosts": ["grafana.example"]}).json()["has_token"] is True
+        assert client_for("admin").put("/api/v1/manager/grafana/settings",
+                         json={"hosts": ["grafana.example"], "token": ""}).json()["has_token"] is False
+    finally:
+        db.query(AppSetting).filter(AppSetting.key.in_([M.CHARTS_KEY, G.SETTINGS_KEY])).delete(synchronize_session=False)
+        db.commit()
+        M.clear_charts_cache()

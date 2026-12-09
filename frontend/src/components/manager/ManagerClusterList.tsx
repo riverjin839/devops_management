@@ -4,7 +4,7 @@
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, ChevronRight, ListChecks, Monitor, Package, Plus, Search, Server, ShipWheel } from 'lucide-react';
+import { BellRing, ChevronRight, ListChecks, Monitor, Package, Plus, Server, ShipWheel } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -15,7 +15,6 @@ import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { ManagerAppDialog } from './ManagerAppDialog';
 import { SERVICE_NAME, appHref, osHref, serviceHref, sortClusters } from './shared';
 
-type Filter = 'all' | 'problem' | 'ok';
 
 export function ServiceLine({ clusterId, row }: { clusterId: string; row: ManagerServiceRow }) {
   const title = row.reasons.length ? row.reasons.join('\n') : row.key;
@@ -160,13 +159,17 @@ function ClusterBody({ c, onRegister }: { c: ManagerCluster; onRegister: (cluste
   );
 }
 
-function ClusterRow({ c, open, onToggle, onRegister }: { c: ManagerCluster; open: boolean; onToggle: () => void; onRegister: (id: string) => void }) {
+function ClusterRow({ c, open, onToggle, onRegister, highlighted, onHighlight }: {
+  c: ManagerCluster; open: boolean; onToggle: () => void; onRegister: (id: string) => void;
+  highlighted?: boolean; onHighlight?: (id: string | null) => void;
+}) {
   // AI 진단 열린 이슈 — 개요 조회 하나를 모든 행이 함께 쓴다(TanStack 캐시).
   const ai = useLlmOpsOverview().data?.clusters.find((x) => x.clusterId === c.id);
   const label = `${c.name} ${open ? '접기' : '펼치기'}`;
   return (
-    <div className="border-b border-border last:border-b-0">
-      <div className="grid grid-cols-[22px_18px_minmax(0,1fr)_auto_auto_auto_auto] items-center gap-2 py-1.5 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
+    <div className="border-b border-border last:border-b-0" onPointerEnter={() => onHighlight?.(c.id)}>
+      <div className={cn('grid grid-cols-[22px_18px_minmax(0,1fr)_auto_auto_auto_auto] items-center gap-2 py-1.5 pl-1.5 pr-2 text-sm hover:bg-secondary/60',
+        highlighted && 'bg-secondary/60')}>
         <button type="button" onClick={onToggle} aria-expanded={open} aria-label={label} title={label}
           className="grid h-[22px] w-[22px] place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-90')} aria-hidden="true" />
@@ -191,18 +194,16 @@ function ClusterRow({ c, open, onToggle, onRegister }: { c: ManagerCluster; open
   );
 }
 
-export function ManagerClusterList({ clusters }: { clusters: ManagerCluster[] }) {
+/** ``highlight``·``onHighlight`` — 상태 그리드와 함께 쓰는 hover 강조(그리드 열 ↔ 목록 행). */
+export function ManagerClusterList({ clusters, highlight, onHighlight }: {
+  clusters: ManagerCluster[]; highlight?: string | null; onHighlight?: (id: string | null) => void;
+}) {
   const { data: levels } = useOperationLevels();
-  const [filter, setFilter] = useState<Filter>('all');
-  const [q, setQ] = useState('');
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const [regFor, setRegFor] = useState<string | null>(null);
-  const problemN = clusters.filter((c) => c.level !== 'ok').length;
 
   const groups = useMemo(() => {
-    const ql = q.trim().toLowerCase();
-    const list = sortClusters(clusters).filter((c) =>
-      (filter === 'all' || (filter === 'problem' ? c.level !== 'ok' : c.level === 'ok')) && (!ql || c.name.toLowerCase().includes(ql)));
+    const list = sortClusters(clusters);
     const order = (levels ?? []).map((l) => l.value);
     const map = new Map<string, ManagerCluster[]>();
     for (const c of list) {
@@ -211,32 +212,15 @@ export function ManagerClusterList({ clusters }: { clusters: ManagerCluster[] })
     }
     const rank = (k: string) => (k === '' ? 999 : order.indexOf(k) === -1 ? 500 : order.indexOf(k));
     return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
-  }, [clusters, filter, q, levels]);
+  }, [clusters, levels]);
 
   const isOpen = (c: ManagerCluster) => toggled[c.id] ?? c.level !== 'ok';
-  const FILTERS: [Filter, string, number][] = [['all', '전체', clusters.length], ['problem', '문제', problemN], ['ok', '정상', clusters.length - problemN]];
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="클러스터 걸러 보기" className="inline-flex rounded-xl border border-border bg-secondary p-0.5">
-          {FILTERS.map(([id, label, n]) => (
-            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
-              className={cn('rounded-lg px-2.5 py-1 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                filter === id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-              {label} <span className="font-semibold tabular-nums text-foreground">{n}</span>
-            </button>
-          ))}
-        </div>
-        <label className="flex h-8 min-w-[120px] flex-1 items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-muted-foreground focus-within:ring-2 focus-within:ring-ring">
-          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="클러스터" aria-label="클러스터 찾기"
-            className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
-        </label>
-      </div>
-      <div className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="overflow-hidden rounded-md border border-border bg-card" onPointerLeave={() => onHighlight?.(null)}>
         {groups.length === 0 ? (
-          <EmptyState compact title="일치하는 클러스터 없음" />
+          <EmptyState compact title="클러스터 없음" />
         ) : groups.map(([lv, list]) => (
           <div key={lv || '-'}>
             <div className="flex justify-between border-b border-border bg-secondary/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
@@ -244,6 +228,7 @@ export function ManagerClusterList({ clusters }: { clusters: ManagerCluster[] })
               <span className="font-normal tabular-nums">{list.length}</span>
             </div>
             {list.map((c) => <ClusterRow key={c.id} c={c} open={isOpen(c)} onRegister={setRegFor}
+              highlighted={highlight === c.id} onHighlight={onHighlight}
               onToggle={() => setToggled((t) => ({ ...t, [c.id]: !isOpen(c) }))} />)}
           </div>
         ))}

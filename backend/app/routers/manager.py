@@ -2,7 +2,8 @@
 
 - ``GET /manager/overview``           클러스터별 K8S 서비스·노드 OS·점검·알람 집계(읽기 전용, 새 수집 없음)
 - ``GET /manager/charts?range=1h``    클러스터별 차트 시계열(Prometheus 범위 질의, 연동 꺼진 클러스터는 offline)
-- ``GET /manager/settings``           차트 정의(AppSetting ``manager.charts``)
+- ``GET /manager/settings``           차트 정의(AppSetting ``manager.charts``) — PromQL 또는 Grafana 공유 패널
+- ``GET/PUT /manager/grafana/settings`` · ``POST /manager/grafana/inspect`` Grafana 연동(허용 호스트·토큰 암호화) · 공유 주소 분석 — admin
 - ``PUT /manager/settings``           차트 정의 저장(admin, 감사) — 범위별(cluster·app·os)
 
 앱 서비스(네임스페이스 단위, ``manager_app_services``):
@@ -41,6 +42,7 @@ from app.models.user import User
 from app.services import audit_logger
 from app.services import manager_apps as A
 from app.services import manager_devops as D
+from app.services import manager_grafana as G
 from app.services import manager_overview as M
 from app.services.cluster_access import require_cluster_access
 from app.services.sse import log_evt, step_evt, stream_async_job
@@ -74,7 +76,11 @@ class ChartDef(BaseModel):
     title: str = Field(min_length=1, max_length=60)
     unit: str = Field(default="", max_length=16)
     max: Optional[float] = None
-    promql: str = Field(min_length=1, max_length=2000)
+    promql: str = Field(default="", max_length=2000)
+    # Grafana 공유 패널 차트(홈 차트만) — 형식은 ``manager_grafana.clean_grafana``
+    source: Literal["promql", "grafana"] = "promql"
+    grafana: Optional[dict[str, Any]] = None
+    follow_range: bool = True
 
 
 class ChartSettings(BaseModel):
@@ -105,12 +111,64 @@ def write_settings(
     try:
         for scope, items in (("cluster", body.charts), ("app", body.app_charts), ("os", body.os_charts)):
             if items is not None:
-                changed[scope] = [c["key"] for c in M.set_charts(db, [c.model_dump() for c in items], scope)]
+                for c in items:
+                    if c.source == "promql" and not c.promql.strip():
+                        raise ValueError(f"{c.title}: PromQL 이 비어 있습니다.")
+                    if c.source == "grafana" and scope != "cluster":
+                        raise ValueError("Grafana 패널 차트는 홈 차트에만 둘 수 있습니다.")
+                    if c.source == "grafana" and G.clean_grafana(c.grafana) is None:
+                        raise ValueError(f"{c.title}: Grafana 패널 정보가 올바르지 않습니다.")
+                    if c.source == "grafana" and not G.host_allowed(db, (c.grafana or {}).get("base", "")):
+                        raise ValueError(f"{c.title}: 허용되지 않은 Grafana 호스트입니다.")
+                changed[scope] = [c["key"] for c in M.set_charts(
+                    db, [c.model_dump(exclude_none=True) for c in items], scope)]
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     audit_logger.record(db, action="manager.settings.update", actor=user, target_type="app_setting",
                         target_id=M.CHARTS_KEY, details=changed, request=request)
     return _settings_body(db)
+
+
+# ── Grafana 공유 패널 연동 ──────────────────────────────────────────────────────
+
+class GrafanaSettingsBody(BaseModel):
+    hosts: list[str] = Field(default_factory=list, max_length=20)
+    token: Optional[str] = Field(default=None, max_length=4000)  # None = 그대로, "" = 지움
+    verify_tls: bool = True
+
+
+class GrafanaInspectBody(BaseModel):
+    url: str = Field(min_length=1, max_length=4000)
+
+
+@router.get("/grafana/settings")
+def read_grafana_settings(db: Session = Depends(get_db), _: User = Depends(require_admin)) -> dict[str, Any]:
+    return G.get_settings(db)
+
+
+@router.put("/grafana/settings")
+def write_grafana_settings(body: GrafanaSettingsBody, request: Request, db: Session = Depends(get_db),
+                           user: User = Depends(require_admin)) -> dict[str, Any]:
+    try:
+        out = G.set_settings(db, body.hosts, body.token, body.verify_tls)
+    except G.GrafanaError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    M.clear_charts_cache()
+    audit_logger.record(db, action="manager.grafana.update", actor=user, target_type="app_setting",
+                        target_id=G.SETTINGS_KEY,
+                        details={"hosts": out["hosts"], "verify_tls": out["verify_tls"],
+                                 "token": "changed" if body.token is not None else "kept"}, request=request)
+    return out
+
+
+@router.post("/grafana/inspect")
+async def inspect_grafana(body: GrafanaInspectBody, db: Session = Depends(get_db),
+                          _: User = Depends(require_admin)) -> dict[str, Any]:
+    """공유 주소를 읽고 패널을 분석 — 주소 형식 오류만 422, Grafana 호출 실패는 ``error`` 로."""
+    try:
+        return await G.inspect(db, body.url)
+    except G.GrafanaError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 # ── 공통 ─────────────────────────────────────────────────────────────────────
