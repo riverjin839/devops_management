@@ -1110,9 +1110,18 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 영역 | 따라야 할 패턴 | 원천 |
 |---|---|---|
 | DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon`) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerClusterList.tsx}` |
+| 공통(모든 영역) | 여러 대상 = 시트(§12.12.4), 대상 × 항목 비교 = 매트릭스 시트 | `components/manager/ManagerMatrix.tsx`, `pages/ManagerDevopsPage.tsx` |
 | 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 로그 중심 패턴, 탭 허브 규칙 §12.12.2 | `pages/NodeInspectorPage.tsx`, `pages/EtcdCtlPage.tsx` |
 
 새 영역 패턴이 굳어지면 이 표에 한 줄 추가한다.
+
+### 12.12.4 시트 우선 — 카드 대신 엑셀 시트형 표 (2026-12-09, 사용자 결정)
+
+여러 대상을 보여 주는 화면은 **행 = 대상, 열 = 속성인 시트(표)** 로 그린다. 대상마다 카드 1장(카드 그리드·카드 목록·칸반 열에 카드 쌓기)은 쓰지 않는다.
+`MacCard` 는 화면 영역을 나누는 틀(한 영역 1장, 안은 시트)과 상세 화면의 키=값 블록에만 쓴다. 진행률은 막대 대신 `n/m` 열, 비교는 매트릭스 시트(정상 칸 비움).
+시트 규격(Manager 기준) — 머리글 `whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground`,
+칸 `border-b border-border px-3 py-1.5 align-middle`, `table.w-full.border-collapse.text-sm`, 행 `hover:bg-secondary/40`, 숫자 열 `tabular-nums text-right`, 첫 열 `LevelIcon`.
+절차·자가 점검은 스킬 `.claude/skills/pep-ui-design/`.
 
 ### 12.13 뒤로가기와 화면 상태 — 모달 기록 · URL 쿼리 (D-029)
 
