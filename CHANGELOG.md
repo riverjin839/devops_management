@@ -10,6 +10,11 @@
 
 1.125.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **버튼·입력 높이 한 가지(32px)로** — 같은 줄에 놓인 입력·선택 상자와 버튼의 높이가 34~40px 로 제각각이던 것을 32px 하나로 맞췄다(표 안 작은 칸은 28px). Frontend: `ui/button` 기본·sm·icon `h-8`, `ui/input` `Input`·`Select` `h-8`, 한 줄 입력 440여 곳 `py-*`→`h-8`, 화면별 버튼 상수 31개, 직접 클래스를 쓴 동작 버튼 560여 곳(공용 빈 상태 버튼 포함) (D-257).
+- **입력 상자 테두리가 또렷해지고 모양이 하나로** — 입력·선택 상자의 테두리가 바탕보다 3배 이상 진해져(기본 라이트 테마에서 1.24:1 → 3.22:1, 다크·comfort 테마 포함) 칸 경계가 잘 보인다. 회색으로 채운 입력과 흐린 파란 후광 포커스를 없애고, 카드와 같은 바탕에 포커스는 파란 테두리 한 줄로 화면 전체를 맞췄다. Frontend: 공용 `components/ui/input.tsx`(`Input`·`Textarea`·`Select`·`fieldClass`), `--input` 토큰 전 테마 3:1 이상, 입력 클래스 상수 73개·JSX 입력 450여 곳 치환 + `border-border` 입력의 테두리를 `--input` 으로 바꾸는 index.css 규칙 (D-256).
+- **모서리 기본값 각진(square) 패턴** — 카드·버튼·입력·글자 칩의 모서리가 기본으로 직각이 됐다. 예전 둥근 모서리는 설정 ▸ 화면 UI 설정 「모서리」에서 고를 수 있고 같은 계정의 다른 기기에도 따라온다. 점·아바타·스위치 같은 원형은 그대로다. Frontend: Tailwind `rounded-sm~2xl`·index.css 고정 radius 가 `--corner` 배율(기본 0)을 곱한다(`stores/cornerStore.ts`, `<html data-corners>`), 알약형 글자 칩 `rounded-full` → `rounded` (D-258).
+
 ## [1.125.1] - 2026-12-09
 
 ### Removed
@@ -23,9 +28,6 @@
 - **LLM 위키(`/llm-wiki`)** — 사내 DevOps MD 문서를 Git(HTTPS)·서버 경로·업로드(.zip/.md)로 등록해 헤딩 단위로 자르고 임베딩해 AI 진단·챗봇·장애 분석의 RAG 근거로 쓴다. 바뀐 파일만 다시 동기화하고(실시간 로그, 관리자는 git 명령 줄까지), LLM(`wiki_compile`)이 주제별 위키 페이지 초안을 만들면 관리자가 승인해야 반영된다. 해결된 AI 이슈는 관련 위키 페이지에 「운영 사례」 변경 제안으로 환류된다. Backend: `routers/llm_wiki.py` · `services/llm_wiki/` · `rag_service` 검색원 `wiki_page`·`wiki_chunk` · beat `llm-wiki-sync-dispatcher` · 이미지에 git 추가. Frontend: `pages/LlmWikiPage.tsx` · Settings ▸ AI·LLM ▸ LLM OPS 섹션.
 
 ### Changed
-- **버튼·입력 높이 한 가지(32px)로** — 같은 줄에 놓인 입력·선택 상자와 버튼의 높이가 34~40px 로 제각각이던 것을 32px 하나로 맞췄다(표 안 작은 칸은 28px). Frontend: `ui/button` 기본·sm·icon `h-8`, `ui/input` `Input`·`Select` `h-8`, 한 줄 입력 440여 곳 `py-*`→`h-8`, 화면별 버튼 상수 31개, 직접 클래스를 쓴 동작 버튼 560여 곳(공용 빈 상태 버튼 포함) (D-257).
-- **입력 상자 테두리가 또렷해지고 모양이 하나로** — 입력·선택 상자의 테두리가 바탕보다 3배 이상 진해져(기본 라이트 테마에서 1.24:1 → 3.22:1, 다크·comfort 테마 포함) 칸 경계가 잘 보인다. 회색으로 채운 입력과 흐린 파란 후광 포커스를 없애고, 카드와 같은 바탕에 포커스는 파란 테두리 한 줄로 화면 전체를 맞췄다. Frontend: 공용 `components/ui/input.tsx`(`Input`·`Textarea`·`Select`·`fieldClass`), `--input` 토큰 전 테마 3:1 이상, 입력 클래스 상수 73개·JSX 입력 450여 곳 치환 + `border-border` 입력의 테두리를 `--input` 으로 바꾸는 index.css 규칙 (D-256).
-- **모서리 기본값 각진(square) 패턴** — 카드·버튼·입력·글자 칩의 모서리가 기본으로 직각이 됐다. 예전 둥근 모서리는 설정 ▸ 화면 UI 설정 「모서리」에서 고를 수 있고 같은 계정의 다른 기기에도 따라온다. 점·아바타·스위치 같은 원형은 그대로다. Frontend: Tailwind `rounded-sm~2xl`·index.css 고정 radius 가 `--corner` 배율(기본 0)을 곱한다(`stores/cornerStore.ts`, `<html data-corners>`), 알약형 글자 칩 `rounded-full` → `rounded` (D-258).
 - **허브 점검▾ 「결과 리뷰」 → 「AI 진단」** — 점검 하위 메뉴의 하루 점검 AI 리뷰 자리를 AI 진단이 대신한다. 옛 결과 리뷰 뷰는 링크로 계속 열린다.
 
 ## [1.124.1] - 2026-12-04
