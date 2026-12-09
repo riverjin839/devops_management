@@ -20,6 +20,12 @@
 ### Changed
 - **서비스 구성 설정 버전 이름을 날짜로** — K8S 허브 ▸ 구성 ▸ 서비스 구성의 버전이 `V3` 대신 저장 시각 `20261209-14:32`(같은 분이면 `.2`)로 보인다. 버전 선택·비교·적용 대화상자·노드 탭(적용된 버전)·적용 이력·요약·드리프트 배너·실행 로그·드리프트 알람 문구 모두 같은 이름을 쓰고, URL `?version=` 도 날짜 이름이다(옛 순번 링크도 열린다). 시간대는 적용 설정 「버전 이름 시간대」(기본 Asia/Seoul). 내부 순번은 그대로라 저장 충돌 검사·노드 백업 파일(`.pep-bak-v{n}`)은 바뀌지 않고, 적용 실행 로그 시작 줄에 기준 버전 이름과 백업 접미사 대응을 남긴다. 기존 버전은 부팅 마이그레이션이 저장 시각으로 이름을 채운다. Backend: `services/service_config/version_label.py` · `service_config_versions.version_label`·`service_config_apply_runs.version_label`. Frontend: `components/service-config/versionName.ts`.
 
+### Added
+- **클러스터 권한 — 역할별 지정** — 설정 ▸ 클러스터 권한에 「사용자별 / 역할별」 탭이 생겼다. 역할별 탭에서는 클러스터 × 역할(operator·viewer) 한 표로 역할 사용자 전원의 숨김·읽기·편집을 한 번에 지정하고 일괄 저장한다(감사 로그). 적용 순서는 admin → 사용자 직접 지정 → 역할 지정 → 테넌트 → 기본 규칙이고, 역할 지정은 클러스터를 제한하지 않아 다른 역할에는 영향이 없다. 사용자별 표에 「역할 지정」 열과 근거 `역할 <role>` 이 보인다. Backend: `models/tenant.py` `ClusterRoleGrant`(`cluster_role_grants`) · `services/cluster_access.py` · `routers/cluster_access_grants.py` `GET /cluster-access/roles`·`PUT /cluster-access/role-grants/bulk` · 알림 수신자·`my-cluster-access` 도 같은 판정. Frontend: `components/settings/ClusterAccessManager.tsx`.
+
+### Changed
+- **설정 화면 설명은 hover 로** — 설정(`/settings`) 전 탭에서 상시 보이던 설명 문장·라벨 괄호 설명·입력 아래 도움말·사용 팁 카드를 제목·라벨 옆 ⓘ(`InfoHint`)와 선택지 툴팁으로 옮겼다. 화면에는 값·상태·경고·오류만 남는다(디버그 모드 이벤트 수는 카드 부제, 테넌트 제한 클러스터 수는 한 줄 요약).
+
 ## [1.125.1] - 2026-12-09
 
 ### Removed
