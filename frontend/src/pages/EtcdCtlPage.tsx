@@ -449,7 +449,7 @@ export function EtcdCtlPage() {
                             key={p.key}
                             type="button"
                             onClick={() => setArgs(p.args)}
-                            className="px-2.5 py-1 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80 text-foreground inline-flex items-center gap-1.5"
+                            className="h-7 px-2.5 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80 text-foreground inline-flex items-center gap-1.5"
                             title={`${risky ? '변경 명령 — ' : ''}${maskCommand(p.args)}`}
                           >
                             {risky && <span className="w-1.5 h-1.5 rounded-full bg-status-critical" aria-hidden />}

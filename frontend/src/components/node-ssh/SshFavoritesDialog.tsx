@@ -142,7 +142,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
               </button>
               <button type="button" onClick={() => setConfirmReset(true)} disabled={busy}
                 title="기본 명령을 원래 내용·순서로 되돌립니다(지운 것도 되살림). 내가 만든 명령은 그대로 둡니다."
-                className="px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 flex items-center gap-1">
+                className="h-8 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 flex items-center gap-1">
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> 기본값 복원
               </button>
             </div>
@@ -225,17 +225,17 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
             <div className="mt-auto pt-2 flex items-center gap-2">
               {!isNew && current && (
                 <button type="button" onClick={() => setConfirmDelete(true)} disabled={busy}
-                  className="px-3 py-1.5 text-sm rounded-xl border border-status-critical/40 text-status-critical hover:bg-status-critical/10 disabled:opacity-50">
+                  className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-status-critical/40 text-status-critical hover:bg-status-critical/10 disabled:opacity-50">
                   삭제
                 </button>
               )}
               <span className="ml-auto text-xs text-muted-foreground">{dirty ? '저장하지 않은 변경이 있습니다' : ''}</span>
               <button type="button" onClick={() => setDraft(base)} disabled={!dirty || busy}
-                className="px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50">
+                className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50">
                 변경 취소
               </button>
               <button type="button" onClick={save} disabled={!canSave || busy}
-                className="px-4 py-1.5 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                className="inline-flex items-center h-8 px-4 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
                 {isNew ? '추가' : '저장'}
               </button>
             </div>

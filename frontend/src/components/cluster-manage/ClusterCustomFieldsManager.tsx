@@ -196,7 +196,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                     <p className="text-status-critical font-medium">커스텀 컬럼을 불러오지 못했습니다.</p>
                     <p className="text-xs text-muted-foreground mt-0.5">{formatApiError(error)}</p>
                     <button onClick={() => refetch()}
-                      className="mt-2 px-3 py-1 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors">
+                      className="inline-flex items-center h-7 mt-2 px-3 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors">
                       다시 시도
                     </button>
                   </td></tr>
@@ -339,7 +339,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
 
           {!adding && (
             <button onClick={() => setAdding(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl">
+              className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl">
               <Plus className="w-3 h-3" /> 컬럼 추가
             </button>
           )}
@@ -347,7 +347,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
 
         <div className="flex justify-end px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onClose}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
             닫기
           </button>
         </div>

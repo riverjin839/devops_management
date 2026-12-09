@@ -109,7 +109,7 @@ export function NodeDetailPanel({
             disabled={savingAnnotation || !dirty || !canEdit}
             title={hintTitle('주석 저장')}
             aria-label={hintAria('주석 저장')}
-            className="px-2.5 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-xl disabled:opacity-50">
+            className="inline-flex items-center h-7 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl disabled:opacity-50">
             저장
           </button>
         </div>

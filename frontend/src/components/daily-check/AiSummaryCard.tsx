@@ -106,7 +106,7 @@ export function AiSummaryCard({ review }: Props) {
           type="button"
           onClick={handleRegenerate}
           disabled={regenerating}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
+          className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${regenerating ? 'animate-spin' : ''}`} />
           재생성

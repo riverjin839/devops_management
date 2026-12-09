@@ -447,14 +447,14 @@ export function QuickAddTaskModal({
               type="button"
               onClick={onClose}
               disabled={busy}
-              className="px-3.5 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50"
+              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 shadow-card"
+              className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 inline-flex h-8 items-center gap-1.5 shadow-card"
             >
               {busy ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

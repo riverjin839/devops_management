@@ -117,7 +117,7 @@ export function PodBottleneckDetailPage() {
               disabled={del.isPending || !canOperate}
               title={withHint('진단 결과 삭제')}
               aria-label={ariaWithHint('진단 결과 삭제')}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm text-status-critical hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-status-critical hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Trash2 className="w-3.5 h-3.5" />
               삭제

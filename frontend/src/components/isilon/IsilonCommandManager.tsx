@@ -125,7 +125,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
               <span className="text-xs font-semibold text-muted-foreground">등록된 명령</span>
               <button onClick={startNew} disabled={!canOperate}
                 title={withHint('새 명령')} aria-label={ariaWithHint('새 명령')}
-                className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-lg border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed">
+                className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-lg border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed">
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" /> 새 명령
               </button>
             </div>
@@ -214,7 +214,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
               ) : <span className="text-xs text-muted-foreground">{editing?.isBuiltin ? '기본 명령은 삭제 불가(비활성만)' : ''}</span>}
               <button onClick={save} disabled={!canOperate || createMut.isPending || updateMut.isPending}
                 title={withHint(editing ? '수정 저장' : '추가')} aria-label={ariaWithHint(editing ? '수정 저장' : '추가')}
-                className="inline-flex items-center gap-1.5 text-sm px-4 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
+                className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
                 {(createMut.isPending || updateMut.isPending) && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editing ? '수정 저장' : '추가'}
               </button>

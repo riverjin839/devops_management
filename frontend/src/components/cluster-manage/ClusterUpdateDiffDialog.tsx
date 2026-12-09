@@ -132,11 +132,11 @@ export function ClusterUpdateDiffDialog({
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
           <button onClick={onCancel} disabled={applying}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-40">
             취소
           </button>
           <button onClick={onConfirm} disabled={applying || changed.length === 0}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50">
+            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50">
             {applying && <Loader2 className="w-3 h-3 animate-spin" />}
             {changed.length > 0 ? `${changed.length}개 필드 적용` : '적용'}
           </button>

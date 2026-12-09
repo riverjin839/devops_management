@@ -692,7 +692,7 @@ export function WbsFlowPage() {
             </div>
             <button
               onClick={() => setShowNewProjectModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card"
+              className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors shadow-card"
             >
               <Plus className="w-3.5 h-3.5" /> 프로젝트
             </button>

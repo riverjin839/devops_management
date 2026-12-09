@@ -74,7 +74,7 @@ export function ManualNodeDialog({ editing, pending, onSubmit, onClose }: Props)
 
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-muted/30">
           <button onClick={onClose} disabled={pending}
-            className="px-3.5 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
+            className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
             취소
           </button>
           <button
@@ -82,7 +82,7 @@ export function ManualNodeDialog({ editing, pending, onSubmit, onClose }: Props)
               label: label.trim(), kind, description: description.trim() || null,
             })}
             disabled={pending || !label.trim()}
-            className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50">
+            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex h-8 items-center gap-1.5 disabled:opacity-50">
             {pending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Boxes className="w-3.5 h-3.5" />}
             {editing ? '저장' : '추가'}
           </button>

@@ -196,7 +196,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`text-sm px-2.5 py-1 rounded border transition-colors ${
+      className={`inline-flex items-center h-7 text-sm px-2.5 rounded border transition-colors ${
         active
           ? 'bg-primary text-primary-foreground border-primary'
           : 'border-border text-muted-foreground hover:bg-secondary'
@@ -737,7 +737,7 @@ function SourcesPanel() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border bg-card hover:bg-secondary rounded-xl transition-colors"
+            className="h-8 flex items-center gap-1.5 px-3 text-sm border border-border bg-card hover:bg-secondary rounded-xl transition-colors"
             title="GitHub API 주소·허용 호스트·토큰 (변경은 admin)"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden />
@@ -749,7 +749,7 @@ function SourcesPanel() {
               onClick={() => setAdding(true)}
               disabled={!canOperate}
               title={withHint('소스 추가')}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl transition-colors disabled:opacity-50"
+              className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl transition-colors disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden />
               소스 추가
@@ -1020,7 +1020,7 @@ export function TrendDigestPage() {
                   type="button"
                   onClick={() => void handleCollect()}
                   disabled={collecting || !canOperate}
-                  className="flex items-center gap-1.5 text-sm px-2.5 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-60"
+                  className="h-8 flex items-center gap-1.5 text-sm px-2.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-60"
                   title={withHint(`${rangeLabel} 범위로 다시 수집`)}
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${collecting ? 'animate-spin' : ''}`} aria-hidden />
@@ -1049,7 +1049,7 @@ export function TrendDigestPage() {
                     onClick={() => void handleCollect()}
                     disabled={collecting || !canOperate}
                     title={collectTitle}
-                    className="mt-4 flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 text-sm disabled:opacity-60"
+                    className="mt-4 flex h-8 items-center gap-2 px-4 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 text-sm disabled:opacity-60"
                   >
                     <RefreshCw className={`w-4 h-4 ${collecting ? 'animate-spin' : ''}`} aria-hidden />
                     지금 수집 시작

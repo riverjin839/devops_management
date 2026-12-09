@@ -215,7 +215,7 @@ export function AddLakeServiceModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
           >
             취소
           </button>
@@ -224,7 +224,7 @@ export function AddLakeServiceModal({
             onClick={handleSubmit}
             disabled={create.isPending}
             autoFocus
-            className="px-4 py-1.5 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center h-8 px-4 text-sm font-semibold rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             {create.isPending ? '등록 중…' : '등록'}
           </button>

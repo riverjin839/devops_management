@@ -184,7 +184,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
                         onClick={() => onDistribute(r.primary)}
                         title={`${r.primary} 를 다른 노드로 배포`}
                         aria-label={`${r.primary} 를 다른 노드로 배포`}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground transition-colors"
+                        className="h-7 inline-flex items-center gap-1 px-2 text-xs font-medium rounded-md bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground transition-colors"
                       >
                         <Send className="w-3 h-3" /> 배포
                       </button>

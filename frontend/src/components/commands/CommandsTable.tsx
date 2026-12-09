@@ -383,7 +383,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
           <button
             onClick={onOpenForm}
             disabled={!canOperate}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md bg-secondary hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-md bg-secondary hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('전체 폼으로 수정')}
             aria-label={ariaWithHint('전체 폼으로 수정')}
           >
@@ -509,7 +509,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             onClick={submit}
             disabled={!command.trim()}
             aria-label="저장"
-            className="px-2 py-1 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1"
+            className="px-2 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex h-7 items-center gap-1"
           >
             <Check className="w-3 h-3" /> 저장
           </button>

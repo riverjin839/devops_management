@@ -931,7 +931,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
-                className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
+                className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 클러스터 추가
@@ -1127,7 +1127,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => { setEditServer(null); setShowServerModal(true); }}
-              className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
+              className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2"
             >
               <Plus className="w-4 h-4" />
               관리서버 추가

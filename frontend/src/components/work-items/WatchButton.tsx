@@ -23,7 +23,7 @@ export function WatchButton({ item }: { item: WorkItem }) {
       })}
       aria-pressed={watching}
       title={watching ? '이 업무의 알림을 그만 받습니다' : '담당자가 아니어도 이 업무의 댓글·상태 변경을 알림으로 받습니다'}
-      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-50"
+      className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-50"
     >
       {watching ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
       {label}{count > 0 ? ` ${count}` : ''}

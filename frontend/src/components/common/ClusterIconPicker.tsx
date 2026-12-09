@@ -310,7 +310,7 @@ export function ClusterIconPicker({
                 <button
                   onClick={handleEmojiSubmit}
                   disabled={!emojiInput.trim()}
-                  className="px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-40"
+                  className="inline-flex items-center h-8 px-3 text-sm bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-40"
                 >
                   적용
                 </button>

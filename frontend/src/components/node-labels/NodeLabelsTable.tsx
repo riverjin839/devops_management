@@ -123,7 +123,7 @@ function NodeView({
                     disabled={!access.ok}
                     title={access.ok ? `${node.name} 라벨 편집` : access.hint}
                     aria-label={access.ok ? `${node.name} 라벨 편집` : `${node.name} 라벨 편집 — ${access.hint ?? ''}`}
-                    className="px-2 py-1 rounded-xl bg-primary/10 text-primary border border-primary/20 inline-flex items-center gap-1 text-sm hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:hover:bg-primary/10"
+                    className="px-2 rounded-xl bg-primary/10 text-primary border border-primary/20 inline-flex h-7 items-center gap-1 text-sm hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:hover:bg-primary/10"
                   >
                     <Pencil className="w-3 h-3" /> 편집
                   </button>

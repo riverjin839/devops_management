@@ -645,7 +645,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
           <button
             onClick={safeClose}
             disabled={saving}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50"
           >
             취소
           </button>
@@ -654,7 +654,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
             disabled={saveDisabled}
             title={withHint('저장')}
             aria-busy={saving || undefined}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
             {saving ? '저장 중…' : '저장'}
@@ -935,7 +935,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-1 text-xs px-2 py-1.5 border border-border rounded-xl hover:bg-secondary/60"
+          className="h-7 flex items-center gap-1 text-xs px-2 border border-border rounded-xl hover:bg-secondary/60"
         >
           <Upload className="w-3.5 h-3.5" aria-hidden="true" /> 파일 불러오기
         </button>
@@ -1003,7 +1003,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
                   clusterIds: on ? value.clusterIds.filter((x) => x !== c.id) : [...value.clusterIds, c.id],
                 })}
                 aria-pressed={on}
-                className={`inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-xl border transition-colors ${
+                className={`h-7 inline-flex items-center gap-1 text-xs px-2.5 rounded-xl border transition-colors ${
                   on ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-secondary/60'
                 }`}
               >
@@ -1358,7 +1358,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
           <button
             onClick={step === 0 ? safeClose : () => setStep((s) => s - 1)}
             disabled={saving}
-            className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50"
           >
             {step === 0 ? '취소' : '이전'}
           </button>
@@ -1372,7 +1372,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
               <button
                 onClick={() => setStep((s) => s + 1)}
                 disabled={!canNext}
-                className="px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center h-8 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 다음
               </button>
@@ -1382,7 +1382,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
                 disabled={saveBlocked}
                 title={withHint('점검 항목 저장')}
                 aria-busy={saving || undefined}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                 {saving ? '저장 중…' : '저장'}
@@ -1429,7 +1429,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
                 type="button"
                 onClick={() => void catalogQuery.refetch()}
                 disabled={catalogQuery.isFetching}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50"
+                className="h-7 inline-flex items-center gap-1.5 px-3 text-xs font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${catalogQuery.isFetching ? 'animate-spin' : ''}`} aria-hidden="true" />
                 다시 시도
@@ -1696,7 +1696,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
                     onClick={handleTest}
                     disabled={!testClusterId || previewMut.isPending || !testOperate.canOperate}
                     title={testOperate.withHint('선택한 클러스터에서 1회 테스트 실행')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-8 inline-flex items-center gap-1.5 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {previewMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <PlayCircle className="w-4 h-4" aria-hidden="true" />}
                     {previewMut.isPending ? '실행 중…' : '테스트 실행'}

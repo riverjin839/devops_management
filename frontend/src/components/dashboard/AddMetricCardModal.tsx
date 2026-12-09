@@ -465,7 +465,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
               <button
                 onClick={handleTest}
                 disabled={!promql.trim() || testStatus === 'loading'}
-                className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-40"
+                className="h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-40"
               >
                 <FlaskConical className="w-3 h-3" />
                 {testStatus === 'loading' ? 'Testing...' : 'Test Query'}

@@ -728,7 +728,7 @@ export function ClusterManagePage() {
     <button
       type="button"
       onClick={() => executeBulkCollect(clusters.filter((c) => lastBulkFailedIds.includes(c.id)))}
-      className="px-2 py-1 text-xs font-medium rounded-xl bg-status-warning/10 text-status-warning border border-status-warning/30 hover:bg-status-warning/20 transition-colors"
+      className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl bg-status-warning/10 text-status-warning border border-status-warning/30 hover:bg-status-warning/20 transition-colors"
       title="직전 일괄 수집에서 실패한 클러스터만 다시 수집합니다"
     >
       실패 {lastBulkFailedIds.length}개 재시도
@@ -799,7 +799,7 @@ export function ClusterManagePage() {
               onClick={() => setProblemsOnly(!problemsOnly)}
               aria-pressed={problemsOnly}
               disabled={clusters.length === 0}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-xl transition-colors disabled:opacity-50 ${
+              className={`h-8 flex items-center gap-1.5 px-3 text-sm border rounded-xl transition-colors disabled:opacity-50 ${
                 problemsOnly
                   ? 'bg-status-warning/10 border-status-warning/40 text-status-warning'
                   : 'bg-secondary border-border text-muted-foreground hover:text-foreground hover:bg-secondary/80'
@@ -813,7 +813,7 @@ export function ClusterManagePage() {
             {canEdit && bulkCollecting && (
               <button
                 onClick={handleBulkCollectNodeIps}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl text-muted-foreground hover:text-foreground transition-colors"
+                className="h-8 flex items-center gap-1.5 px-3 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl text-muted-foreground hover:text-foreground transition-colors"
                 title="클릭하면 다음 클러스터로 넘어가기 전에 재수집을 중단합니다"
               >
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
@@ -825,7 +825,7 @@ export function ClusterManagePage() {
               onClick={() => setShowFilter(v => !v)}
               aria-expanded={showFilter}
               aria-controls={f('filter-panel')}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors text-muted-foreground hover:text-foreground"
+              className="h-8 flex items-center gap-1.5 px-3 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors text-muted-foreground hover:text-foreground"
             >
               필터 · 정렬
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showFilter ? 'rotate-180' : ''}`} aria-hidden />
@@ -837,7 +837,7 @@ export function ClusterManagePage() {
                 onClick={() => setToolsOpen((v) => !v)}
                 aria-haspopup="dialog"
                 aria-expanded={toolsOpen}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border rounded-xl transition-colors ${
+                className={`h-8 flex items-center gap-1.5 px-3 text-sm border border-border rounded-xl transition-colors ${
                   toolsOpen ? 'bg-secondary text-foreground' : 'bg-secondary/60 hover:bg-secondary text-muted-foreground hover:text-foreground'
                 }`}
                 title="도구 — 이름 표준화 · 컬럼 관리 · 너비 리셋 · 표시 컬럼"
@@ -957,7 +957,7 @@ export function ClusterManagePage() {
             </div>
             {hasFilters && (
               <button type="button" onClick={clearFilters}
-                className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-xl transition-colors">
+                className="inline-flex items-center h-8 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-xl transition-colors">
                 초기화
               </button>
             )}

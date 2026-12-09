@@ -409,7 +409,7 @@ export function DeepCheckDefinitionForm({
           onClick={handlePreview}
           disabled={!checkType || previewMut.isPending}
           title="현재 폼 값 그대로 저장 없이 1회 실행"
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+          className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
         >
           <FlaskConical className="w-3.5 h-3.5" />
           미리 실행
@@ -420,7 +420,7 @@ export function DeepCheckDefinitionForm({
             onClick={handleTest}
             disabled={testMut.isPending}
             title="저장된 정의 값으로 1회 실행 (기록 없음)"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50"
+            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
           >
             <Play className="w-3.5 h-3.5" />
             Test now
@@ -430,7 +430,7 @@ export function DeepCheckDefinitionForm({
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted"
+            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted"
           >
             <X className="w-3.5 h-3.5" />
             취소
@@ -440,7 +440,7 @@ export function DeepCheckDefinitionForm({
           type="button"
           onClick={handleSubmit}
           disabled={!checkType || saving}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium hover:opacity-90 disabled:opacity-50"
         >
           <Save className="w-3.5 h-3.5" />
           저장

@@ -307,7 +307,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
         {ns && (
           <button type="button"
             onClick={() => onOpenDetail('namespaces', { name: ns, namespace: null, summary: '' }, !!caps.namespaces?.editable)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary/60">
+            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-secondary/60">
             <FileText className="w-3.5 h-3.5" /> 네임스페이스 상세·YAML
           </button>
         )}
@@ -395,7 +395,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
                           <div className="flex gap-1.5 flex-wrap">
                             {rows.map((r) => (
                               <button key={r.key} type="button" onClick={() => setActiveKind(r.key)}
-                                className={`px-2.5 py-1 rounded text-xs font-medium border ${r.key === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}>
+                                className={`inline-flex items-center h-7 px-2.5 rounded text-xs font-medium border ${r.key === key ? 'bg-primary text-primary-foreground border-primary' : 'border-border text-muted-foreground hover:text-foreground'}`}>
                                 {r.label} <span className="tabular-nums opacity-70">{r.count ?? '?'}</span>
                               </button>
                             ))}

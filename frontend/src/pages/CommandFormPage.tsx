@@ -242,7 +242,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
         <button
           type="button"
           onClick={onCancel}
-          className="px-3 py-1.5 text-sm rounded-xl bg-secondary text-secondary-foreground"
+          className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-secondary text-secondary-foreground"
         >
           취소
         </button>
@@ -252,7 +252,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
           disabled={pending || !canOperate}
           title={withHint(initial ? '수정' : '등록')}
           aria-label={canOperate ? undefined : ariaWithHint(initial ? '수정' : '등록')}
-          className="px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground disabled:opacity-60 disabled:cursor-not-allowed"
+          className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {pending ? '저장 중…' : (initial ? '수정' : '등록')}
         </button>

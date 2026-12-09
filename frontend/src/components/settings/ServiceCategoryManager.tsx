@@ -52,7 +52,7 @@ export function ServiceCategoryManager({ domain }: { domain: ServiceDomain }) {
           type="button"
           onClick={() => setAdding(true)}
           aria-label="카테고리 추가"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-semibold hover:opacity-90"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-semibold hover:opacity-90"
         >
           <Plus className="w-3.5 h-3.5" />
           카테고리 추가
@@ -284,10 +284,10 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/10">
-          <button type="button" onClick={onClose} className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">취소</button>
+          <button type="button" onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">취소</button>
           <button
             type="button" onClick={handleSubmit} disabled={pending} autoFocus
-            className="px-4 py-1.5 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="px-4 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 inline-flex h-8 items-center gap-1.5"
           >
             {pending && <Loader2 className="w-3 h-3 animate-spin" />}
             {mode === 'create' ? '추가' : '저장'}

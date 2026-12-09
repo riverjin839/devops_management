@@ -154,13 +154,13 @@ export function DocumentsPage() {
           <>
           <button
             type="button" onClick={() => navigate('/work-guides/new')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-secondary text-sm font-medium hover:bg-secondary/80"
+            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm font-medium hover:bg-secondary/80"
           >
             <FilePlus2 className="w-4 h-4" /> 새 문서
           </button>
           <button
             type="button" onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+            className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
           >
             <DownloadCloud className="w-4 h-4" /> Confluence 가져오기
           </button>
@@ -202,7 +202,7 @@ export function DocumentsPage() {
         <button
           type="button" onClick={() => setAiMode((v) => !v)} aria-pressed={aiMode}
           title="임베딩 기반 의미 검색 (Ollama 미기동 시 일반 검색으로 폴백)"
-          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-colors ${
+          className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border text-sm font-medium transition-colors ${
             aiMode ? 'bg-primary/10 text-primary border-primary/40'
               : 'bg-card border-border text-muted-foreground hover:text-foreground'
           }`}

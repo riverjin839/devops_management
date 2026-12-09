@@ -238,7 +238,7 @@ export function AlertInboxPage() {
                     onClick={() => setAckAllOpen(true)}
                     disabled={ackAll.isPending}
                     title="지금 보이는 조건의 미확인 알람을 모두 확인 처리"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" aria-hidden /> 일괄 확인
                   </button>
@@ -248,7 +248,7 @@ export function AlertInboxPage() {
                     disabled={isFetching}
                     title="새로고침"
                     aria-label="새로고침"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
+                    className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl text-sm bg-secondary text-muted-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden />
                     새로고침
@@ -368,7 +368,7 @@ export function AlertInboxPage() {
                         type="button"
                         onClick={() => { void fetchNextPage(); }}
                         disabled={isFetchingNextPage}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
+                        className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
                       >
                         {isFetchingNextPage ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : null}
                         더 보기

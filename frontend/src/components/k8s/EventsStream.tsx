@@ -181,11 +181,11 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
       titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{filtered.length} / {events.length}건</span>}
       actions={<>
         {streaming ? (
-          <button onClick={stop} className="inline-flex items-center gap-1.5 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 px-3 py-1.5 text-sm font-medium">
+          <button onClick={stop} className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 px-3 text-sm font-medium">
             <Square className="w-3.5 h-3.5" /> 중지
           </button>
         ) : (
-          <button onClick={start} className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium">
+          <button onClick={start} className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium">
             <Play className="w-3.5 h-3.5" /> 재시작
           </button>
         )}

@@ -156,14 +156,14 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
         actions={<>
           <button
             onClick={() => setCategory('all')}
-            className={`rounded px-3 py-1 text-sm font-medium border ${category === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+            className={`inline-flex items-center h-7 rounded px-3 text-sm font-medium border ${category === 'all' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
             전체 <span className="text-xs font-mono opacity-60">{catalog.length}</span>
           </button>
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setCategory(cat)}
-              className={`rounded px-3 py-1 text-sm font-medium border ${category === cat ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+              className={`inline-flex items-center h-7 rounded px-3 text-sm font-medium border ${category === cat ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
               {CATEGORY_LABEL[cat] ?? cat}
               <span className="ml-1 text-xs font-mono opacity-60">
                 {catalog.filter((c) => String(c.category) === cat).length}
@@ -176,7 +176,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
               aria-pressed={problemOnly}
               onClick={() => setProblemOnly(!problemOnly)}
               title={problemOnly ? '전체 항목 보기' : '경고·실패 항목만 보기'}
-              className={`inline-flex items-center gap-1 rounded px-3 py-1 text-sm font-medium border ${problemOnly ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
+              className={`h-7 inline-flex items-center gap-1 rounded px-3 text-sm font-medium border ${problemOnly ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:bg-secondary/60'}`}>
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
               문제만 <span className="text-xs font-mono opacity-60">{problemCount}</span>
             </button>
@@ -204,7 +204,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
             onClick={requestRunSelected}
             disabled={!canOperate || selected.size === 0 || startRun.isPending}
             title={withHint('선택한 점검 실행')}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90">
+            className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary/90">
             {startRun.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
             선택 {selected.size}개 실행
           </button>
@@ -306,7 +306,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                         onClick={() => requestRunOne(c)}
                         disabled={!canOperate || startRun.isPending}
                         title={withHint('이 점검 실행')}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-40">
+                        className="h-7 inline-flex items-center gap-1 rounded-lg border border-border px-2 text-xs hover:bg-secondary disabled:opacity-40">
                         <Play className="w-3 h-3" /> 실행
                       </button>
                       {c.view && clusterId && (
@@ -319,7 +319,7 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
                       {live && (live.status === 'done' || live.status === 'error') && (
                         <button
                           onClick={() => setDetail(live)}
-                          className="ml-1 inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary">
+                          className="h-7 ml-1 inline-flex items-center gap-1 rounded-lg border border-border px-2 text-xs hover:bg-secondary">
                           상세
                         </button>
                       )}

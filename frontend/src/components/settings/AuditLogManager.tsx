@@ -236,7 +236,7 @@ export function AuditLogManager() {
         <button
           type="button"
           onClick={() => { setPage(1); refetch(); }}
-          className="px-3 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-muted flex items-center gap-1"
+          className="h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted flex items-center gap-1"
         >
           <Search className="w-3.5 h-3.5" /> 조회
         </button>
@@ -244,7 +244,7 @@ export function AuditLogManager() {
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="px-3 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-muted flex items-center gap-1"
+          className="h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted flex items-center gap-1"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
           새로고침
@@ -317,7 +317,7 @@ export function AuditLogManager() {
           type="button"
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           disabled={page >= totalPages || isFetching}
-          className="px-3 py-1 text-sm bg-secondary border border-border rounded-md hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-md hover:bg-muted disabled:opacity-50"
         >
           다음
         </button>

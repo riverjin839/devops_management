@@ -78,13 +78,13 @@ export function ManualLinkDialog({ source, target, pending, onSubmit, onClose }:
 
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-muted/30">
           <button onClick={onClose} disabled={pending}
-            className="px-3.5 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
+            className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
             취소
           </button>
           <button
             onClick={() => onSubmit({ linkType, label: label.trim() || undefined, note: note.trim() || undefined })}
             disabled={pending}
-            className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50">
+            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex h-8 items-center gap-1.5 disabled:opacity-50">
             {pending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Link2 className="w-3.5 h-3.5" />}
             연계 추가
           </button>

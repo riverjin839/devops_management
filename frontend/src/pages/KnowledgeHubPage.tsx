@@ -398,7 +398,7 @@ export function KnowledgeHubPage() {
             <div className="w-full flex items-center gap-2 flex-wrap">
               <button
                 onClick={() => setKindFilter('')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded border transition-colors ${
+                className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
                   !kindFilter
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -416,7 +416,7 @@ export function KnowledgeHubPage() {
                   <button
                     key={k}
                     onClick={() => setKindFilter(isActive ? '' : k)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded border transition-colors ${
+                    className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
                       isActive
                         ? `${meta.chip} border-transparent ring-1 ring-current/30`
                         : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -433,7 +433,7 @@ export function KnowledgeHubPage() {
                 <button
                   onClick={() => setP({ open: openOnly ? '' : '1' })}
                   title="미조치 상태인 이슈만 보기"
-                  className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded border transition-colors ${
+                  className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
    openOnly
    ? 'bg-status-critical/10 text-status-critical border-status-critical/40 ring-1 ring-status-critical/30'
    : 'bg-background border-border text-muted-foreground hover:border-status-critical/50'
@@ -454,7 +454,7 @@ export function KnowledgeHubPage() {
                   <button
                     key={key}
                     onClick={() => setPeriodFilter(isActive ? '' : key)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded border transition-colors ${
+                    className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
                       isActive
                         ? 'bg-primary/10 text-primary border-primary/40 ring-1 ring-primary/30'
                         : 'bg-background border-border text-muted-foreground hover:border-primary/50'

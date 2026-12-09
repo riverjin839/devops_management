@@ -83,13 +83,13 @@ export function CheckMatrixSettingsModal({ isOpen, onClose }: Props) {
         </div>
 
         <div className="flex justify-end gap-2 px-6 py-4 border-t border-border">
-          <button onClick={onClose} className="px-4 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
+          <button onClick={onClose} className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl">
             취소
           </button>
           <button
             onClick={handleSave}
             disabled={updateMut.isPending || !valid}
-            className="px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center h-8 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
           >
             {updateMut.isPending ? '저장 중…' : '저장'}
           </button>

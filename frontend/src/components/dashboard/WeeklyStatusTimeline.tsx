@@ -382,14 +382,14 @@ export function WeeklyStatusTimeline({ items, isLoading, selectedClusterId }: We
               type="button"
               onClick={() => navigate('/tasks-mgmt')}
               title="업무 관리로 이동"
-              className="flex items-center gap-1 px-2 py-1 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors">
+              className="h-7 flex items-center gap-1 px-2 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors">
               <ClipboardList className="w-3 h-3" /> 업무 관리
             </button>
             <button
               type="button"
               onClick={() => navigate('/todo-today')}
               title="오늘 할일 전체 보기"
-              className="flex items-center gap-1 px-2 py-1 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors">
+              className="h-7 flex items-center gap-1 px-2 rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80 transition-colors">
               <CalendarCheck className="w-3 h-3" /> 오늘 할일 전체 보기
             </button>
           </div>

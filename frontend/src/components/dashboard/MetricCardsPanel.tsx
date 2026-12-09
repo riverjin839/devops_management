@@ -39,7 +39,7 @@ export function MetricCardsPanel() {
             disabled={!canOperate}
             title={withHint('PromQL 카드 추가')}
             aria-label={ariaWithHint('PromQL 카드 추가')}
-            className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary px-2.5 py-1 text-sm hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-7 inline-flex items-center gap-1 rounded-xl border border-border bg-secondary px-2.5 text-sm hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-3 h-3" /> 카드
           </button>

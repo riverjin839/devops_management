@@ -417,13 +417,13 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
           <div className="flex justify-end gap-2 pt-1">
             <button
               type="button" onClick={onClose}
-              className="px-4 py-2 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground transition-colors"
+              className="inline-flex items-center h-8 px-4 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground transition-colors"
             >
               취소
             </button>
             <button
               type="submit" disabled={isPending}
-              className="px-4 py-2 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center gap-2"
+              className="px-4 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex h-8 items-center gap-2"
             >
               {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {isEdit ? '저장' : '추가'}
@@ -468,13 +468,13 @@ function DeleteConfirm({ node, onConfirm, onCancel, isPending, error }: DeleteCo
         <div className="flex justify-end gap-2">
           <button
             onClick={onCancel}
-            className="px-4 py-2 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground"
+            className="inline-flex items-center h-8 px-4 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground"
           >
             취소
           </button>
           <button
             onClick={onConfirm} disabled={isPending}
-            className="px-4 py-2 text-sm rounded-xl bg-status-critical hover:bg-status-critical/90 text-white disabled:opacity-50 flex items-center gap-2"
+            className="px-4 text-sm rounded-xl bg-status-critical hover:bg-status-critical/90 text-white disabled:opacity-50 flex h-8 items-center gap-2"
           >
             {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             삭제
@@ -735,7 +735,7 @@ export function InfraTopologyPage() {
               onClick={handleSync}
               disabled={!activeClusterId || syncNodes.isPending || !canOperate}
               title={withHint('K8s 노드 정보를 동기화')}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 transition-colors"
+              className="h-8 flex items-center gap-2 px-3 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncNodes.isPending ? 'animate-spin' : ''}`} />
               K8s 동기화
@@ -744,7 +744,7 @@ export function InfraTopologyPage() {
               onClick={() => { setEditTarget(null); setModalOpen(true); }}
               disabled={!activeClusterId || !canOperate}
               title={withHint('노드 추가')}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              className="flex h-8 items-center gap-2 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               노드 추가
@@ -761,7 +761,7 @@ export function InfraTopologyPage() {
               <button
                 type="button"
                 onClick={() => syncAbortRef.current?.abort()}
-                className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
               >
                 <Square className="w-3.5 h-3.5" aria-hidden="true" /> 동기화 중지
               </button>
@@ -891,7 +891,7 @@ export function InfraTopologyPage() {
                     }}
                     aria-expanded={traceOpen || !!traceResult || !!traceError}
                     aria-controls="infra-trace-body"
-                    className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
                   >
                     {traceOpen || traceResult || traceError ? '접기' : '펼치기'}
                   </button>
@@ -936,7 +936,7 @@ export function InfraTopologyPage() {
                   <button
                     type="submit"
                     disabled={traceLoading || !traceTargetName.trim() || !traceNamespace.trim()}
-                    className="px-3 py-2 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                    className="px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex h-8 items-center justify-center gap-2"
                   >
                     {traceLoading && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}
                     {traceLoading ? <span role="status">추적 중…</span> : 'Trace 실행'}
@@ -1000,7 +1000,7 @@ export function InfraTopologyPage() {
                 <p className="text-sm">노드 목록을 불러오지 못했습니다 — {extractError(nodesErr)}</p>
                 <button
                   onClick={() => refetchNodes()}
-                  className="px-3 py-1.5 text-sm rounded-xl border border-border bg-card text-foreground hover:bg-muted"
+                  className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-card text-foreground hover:bg-muted"
                 >
                   다시 시도
                 </button>
@@ -1016,7 +1016,7 @@ export function InfraTopologyPage() {
                   onClick={() => { setEditTarget(null); setModalOpen(true); }}
                   disabled={!canOperate}
                   title={withHint('첫 노드 추가')}
-                  className="mt-4 flex items-center gap-2 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="mt-4 flex h-8 items-center gap-2 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" />첫 노드 추가
                 </button>

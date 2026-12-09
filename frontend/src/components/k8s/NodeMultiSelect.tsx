@@ -131,7 +131,7 @@ export function NodeMultiSelect({ clusterId, selected, onChange, max }: Props) {
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary/60 whitespace-nowrap"
+        className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-secondary/60 whitespace-nowrap"
       >
         {label} <ChevronDown className="w-3.5 h-3.5" aria-hidden />
       </button>

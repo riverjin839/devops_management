@@ -75,7 +75,7 @@ export function BatchJobFilters({ jobs, active, onChange, search, onSearchChange
             type="button"
             onClick={() => onChange(chip.key)}
             aria-pressed={isActive}
-            className={`inline-flex items-center gap-1 px-3 py-1 rounded border text-sm font-medium transition-colors ${
+            className={`h-7 inline-flex items-center gap-1 px-3 rounded border text-sm font-medium transition-colors ${
               isActive ? chip.activeCls : chip.baseCls
             }`}
           >

@@ -321,7 +321,7 @@ export function CiliumTracePage() {
               type="button"
               onClick={() => refetchStatus()}
               disabled={statusLoading || !cid}
-              className="px-3 py-1.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              className="h-8 px-3 text-sm font-semibold bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${statusLoading ? 'animate-spin' : ''}`} aria-hidden />
               상태 새로고침
@@ -1019,7 +1019,7 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
                   type="button"
                   onClick={downloadRaw}
                   disabled={busy}
-                  className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                  className="h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden /> 내보내기
                 </button>

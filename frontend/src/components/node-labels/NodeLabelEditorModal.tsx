@@ -125,7 +125,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
                 type="button"
                 onClick={addPair}
                 disabled={!addKey.trim()}
-                className="px-3 py-2 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50"
+                className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50"
               >
                 추가
               </button>
@@ -171,7 +171,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
           <button
             type="button"
             onClick={dismiss}
-            className="px-3 py-2 text-sm bg-secondary rounded-xl border border-border hover:bg-secondary/80"
+            className="inline-flex items-center h-8 px-3 text-sm bg-secondary rounded-xl border border-border hover:bg-secondary/80"
           >
             취소
           </button>
@@ -181,7 +181,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
             disabled={!canApply || !hasChanges || busy}
             title={applyTitle}
             aria-label={!canApply && applyHint ? `적용 — ${applyHint}` : '적용'}
-            className="px-3 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
           >
             적용
           </button>

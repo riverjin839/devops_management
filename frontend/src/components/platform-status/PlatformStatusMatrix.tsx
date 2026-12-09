@@ -332,14 +332,14 @@ function ClusterCronBadge({
             <div className="flex justify-end gap-1.5">
               <button
                 onClick={() => setOpen(false)}
-                className="px-2 py-1 text-xs bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
+                className="inline-flex items-center h-7 px-2 text-xs bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
               >
                 취소
               </button>
               <button
                 onClick={handleSave}
                 disabled={mutation.isPending || !valid}
-                className="px-2 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex items-center h-7 px-2 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
               >
                 {mutation.isPending ? '저장 중…' : '저장'}
               </button>
@@ -588,7 +588,7 @@ function MatrixListView({
                             key={cluster.id}
                             onClick={() => onOpenCell(item, cluster)}
                             title={cellTitle(item, cell, view, active)}
-                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-xl border text-xs transition-colors hover:bg-muted ${
+                            className={`h-7 inline-flex items-center gap-1 px-2 rounded-xl border text-xs transition-colors hover:bg-muted ${
                               view.stale ? 'border-dashed' : ''
                             } ${view.lastRunProblem === 'failed' ? 'border-status-critical/50' : view.stale ? 'border-muted-foreground/70' : 'border-border'}`}
                           >
@@ -1040,7 +1040,7 @@ export function PlatformStatusMatrix({ toolbarSlot }: PlatformStatusMatrixProps 
           onClick={() => setProblemsOnly((v) => !v)}
           aria-pressed={problemsOnly}
           title={problemsOnly ? '모든 항목 보기' : '경고·위험이거나 최근 실행이 실패한 항목만 보기'}
-          className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-xl border transition-colors ${
+          className={`h-7 inline-flex items-center gap-1 px-2 text-xs font-medium rounded-xl border transition-colors ${
             problemsOnly ? 'border-status-warning/60 bg-status-warning-soft text-status-warning' : 'border-transparent hover:bg-secondary text-muted-foreground'
           }`}
         >
@@ -1103,7 +1103,7 @@ export function PlatformStatusMatrix({ toolbarSlot }: PlatformStatusMatrixProps 
           onClick={() => setFormItem('new')}
           disabled={!canOperate}
           title={withHint('점검 항목 추가')}
-          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-xl border border-border bg-secondary text-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-7 inline-flex items-center gap-1 px-2 text-xs font-medium rounded-xl border border-border bg-secondary text-foreground hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5" /> 항목 추가
         </button>
@@ -1173,7 +1173,7 @@ export function PlatformStatusMatrix({ toolbarSlot }: PlatformStatusMatrixProps 
             <p className="text-xs text-muted-foreground">{formatApiError(error)}</p>
             <button
               onClick={() => refetch()}
-              className="mt-1 px-3 py-1.5 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors"
+              className="inline-flex items-center h-7 mt-1 px-3 text-xs font-medium rounded-xl border border-border hover:bg-secondary transition-colors"
             >
               다시 시도
             </button>

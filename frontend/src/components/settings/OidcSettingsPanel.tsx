@@ -177,7 +177,7 @@ export function OidcSettingsPanel() {
                 onClick={copyRedirect}
                 title="Redirect URI 복사"
                 aria-label="Redirect URI 복사"
-                className="inline-flex items-center rounded-xl border border-border px-2 py-1 hover:bg-secondary"
+                className="h-7 inline-flex items-center rounded-xl border border-border px-2 hover:bg-secondary"
               >
                 <Copy className="w-3.5 h-3.5" aria-hidden />
               </button>
@@ -301,7 +301,7 @@ export function OidcSettingsPanel() {
               type="button"
               onClick={runTest}
               disabled={testing || (!draft.issuer.trim() && !data?.issuer)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
             >
               {testing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <PlugZap className="w-4 h-4" aria-hidden />}
               연결 확인
@@ -310,7 +310,7 @@ export function OidcSettingsPanel() {
               type="button"
               onClick={() => save.mutate(draft)}
               disabled={!dirty || save.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              className="inline-flex h-8 items-center gap-1.5 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               {save.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Save className="w-4 h-4" aria-hidden />}
               저장

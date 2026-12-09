@@ -106,13 +106,13 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
         <button
           onClick={handleSubmit}
           disabled={createMut.isPending}
-          className="px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+          className="inline-flex items-center h-7 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
         >
           {createMut.isPending ? '생성 중…' : '생성'}
         </button>
         <button
           onClick={onCancel}
-          className="px-3 py-1.5 text-xs font-medium border border-border rounded-xl hover:bg-secondary"
+          className="inline-flex items-center h-7 px-3 text-xs font-medium border border-border rounded-xl hover:bg-secondary"
         >
           취소
         </button>

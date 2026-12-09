@@ -199,7 +199,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
               disabled={!isEdit || !canOperate || testMut.isPending}
               title={withHint(isEdit ? '저장된 자격증명으로 SSH 연결만 확인' : '먼저 저장한 뒤 연결 테스트하세요')}
               aria-label={ariaWithHint('연결 테스트')}
-              className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-xl border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-8 inline-flex items-center gap-1.5 text-sm px-3 rounded-xl border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {testMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Plug className="w-4 h-4" aria-hidden="true" />}
               연결 테스트
@@ -210,7 +210,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
                 disabled={!canOperate || deleteMut.isPending}
                 title={withHint('서버 삭제')}
                 aria-label={ariaWithHint('서버 삭제')}
-                className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-xl border border-status-critical/40 text-status-critical hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex h-8 items-center gap-1.5 text-sm px-3 rounded-xl border border-status-critical/40 text-status-critical hover:bg-status-critical/10 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Trash2 className="w-4 h-4" aria-hidden="true" />
                 서버 삭제
@@ -218,13 +218,13 @@ export function IsilonServerModal({ server, onClose }: Props) {
             )}
           </div>
           <div className="flex gap-2">
-            <button onClick={onClose} className="text-sm px-3 py-1.5 rounded-xl border border-border hover:bg-muted">취소</button>
+            <button onClick={onClose} className="inline-flex items-center h-8 text-sm px-3 rounded-xl border border-border hover:bg-muted">취소</button>
             <button
               onClick={handleSave}
               disabled={!canOperate || saving}
               title={withHint('저장')}
               aria-label={ariaWithHint('저장')}
-              className="inline-flex items-center gap-1.5 text-sm px-4 py-1.5 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               저장

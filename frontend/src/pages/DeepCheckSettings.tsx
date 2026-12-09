@@ -158,7 +158,7 @@ export function DeepCheckSettingsPage() {
                 setEditing(null);
                 setAdding((v) => !v);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium hover:opacity-90"
             >
               <Plus className="w-3.5 h-3.5" />
               {adding ? '닫기' : '정의 추가'}

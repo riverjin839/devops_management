@@ -59,7 +59,7 @@ export function McPresetManager({
               type="button"
               aria-pressed={adminOpen}
               onClick={() => setAdminOpen((v) => !v)}
-              className={`flex items-center gap-1 px-2 py-1 text-xs rounded-xl border transition-colors ${
+              className={`h-7 flex items-center gap-1 px-2 text-xs rounded-xl border transition-colors ${
                 adminOpen ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-secondary hover:bg-secondary/80'
               }`}
             >
@@ -70,7 +70,7 @@ export function McPresetManager({
             type="button"
             aria-pressed={managing}
             onClick={() => setManaging((v) => !v)}
-            className={`flex items-center gap-1 px-2 py-1 text-xs rounded-xl border transition-colors ${
+            className={`h-7 flex items-center gap-1 px-2 text-xs rounded-xl border transition-colors ${
               managing ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-secondary hover:bg-secondary/80'
             }`}
           >
@@ -85,7 +85,7 @@ export function McPresetManager({
           <button
             key={p.key}
             onClick={() => onPick(p.args)}
-            className="group inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80"
+            className="h-7 group inline-flex items-center gap-1 px-2.5 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80"
             title={`${SOURCE_BADGE[p.source].label} 프리셋 — ${maskCommand(p.args)}`}
           >
             <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${
@@ -246,13 +246,13 @@ function PersonalEditor({
       )}
 
       <div className="flex items-center justify-between pt-1 border-t border-border">
-        <button type="button" onClick={addRow} className="flex items-center gap-1 px-2 py-1 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80">
+        <button type="button" onClick={addRow} className="h-7 flex items-center gap-1 px-2 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80">
           <Plus className="w-3 h-3" /> 프리셋 추가
         </button>
         <button
           onClick={() => saveMut.mutate()}
           disabled={saveMut.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50"
+          className="flex h-7 items-center gap-1.5 px-3 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50"
         >
           {saveMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} 저장
         </button>
@@ -309,11 +309,11 @@ function SharedEditor({ onClose, qcInvalidate }: { onClose: () => void; qcInvali
       </div>
       <div className="flex items-center justify-between pt-1 border-t border-border">
         <button type="button" onClick={() => setRows((prev) => [...prev, { key: '', label: '', args: '' }])}
-          className="flex items-center gap-1 px-2 py-1 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80">
+          className="h-7 flex items-center gap-1 px-2 text-xs rounded-xl border border-border bg-secondary hover:bg-secondary/80">
           <Plus className="w-3 h-3" /> 항목 추가
         </button>
         <button onClick={() => saveMut.mutate()} disabled={saveMut.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
+          className="flex h-7 items-center gap-1.5 px-3 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
           {saveMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} 배포
         </button>
       </div>

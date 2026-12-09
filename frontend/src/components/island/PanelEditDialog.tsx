@@ -100,7 +100,7 @@ export function PanelEditDialog({ panel, fallbackLabel, onClose, onSave }: Panel
               <button
                 type="button"
                 onClick={save}
-                className="px-3 py-2 text-sm font-medium rounded-xl bg-primary text-primary-foreground"
+                className="inline-flex items-center h-8 px-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground"
               >
                 저장
               </button>

@@ -79,7 +79,7 @@ export function Pager({ page, totalPages, onPage }: { page: number; totalPages: 
         className="px-3 py-1 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">이전</button>
       <span className="px-2 text-sm tabular-nums">{page} / {totalPages}</span>
       <button type="button" onClick={() => onPage(Math.min(totalPages, page + 1))} disabled={page >= totalPages}
-        className="px-3 py-1 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">다음</button>
+        className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50">다음</button>
     </div>
   );
 }

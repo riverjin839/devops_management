@@ -513,7 +513,7 @@ export function WorkflowBoardPage() {
             disabled={!canOperate}
             title={withHint('새 워크플로')}
             aria-label={ariaWithHint('새 워크플로')}
-            className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors inline-flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors inline-flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="w-4 h-4" aria-hidden /> 새 워크플로
           </button>
@@ -870,7 +870,7 @@ export function WorkflowBoardPage() {
                   disabled={!canOperate}
                   title={withHint('자동 배치')}
                   aria-label={ariaWithHint('자동 배치')}
-                  className="px-2.5 py-1.5 text-sm font-medium rounded-lg border border-border bg-background hover:bg-secondary text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  className="h-8 px-2.5 text-sm font-medium rounded-lg border border-border bg-background hover:bg-secondary text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                   <LayoutGrid className="w-3.5 h-3.5" />
                   자동 배치
                 </button>
@@ -879,7 +879,7 @@ export function WorkflowBoardPage() {
                   disabled={!canOperate || addStep.isPending}
                   title={withHint('단계 추가')}
                   aria-label={ariaWithHint('단계 추가')}
-                  className="px-2.5 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   단계 추가
@@ -1197,7 +1197,7 @@ export function WorkflowBoardPage() {
                                 </button>
                                 <button onClick={(e) => { e.stopPropagation(); setEditingStep(null); }}
                                   aria-label="편집 취소"
-                                  className="px-2 py-1 text-sm bg-secondary rounded hover:bg-secondary/80 transition-colors">
+                                  className="inline-flex items-center h-7 px-2 text-sm bg-secondary rounded hover:bg-secondary/80 transition-colors">
                                   <X className="w-3 h-3" />
                                 </button>
                               </div>

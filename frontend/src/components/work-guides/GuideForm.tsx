@@ -193,11 +193,11 @@ export function GuideForm({ initial, allGuides, defaultParentId, onCancel, onSav
 
         <div className="flex justify-end gap-3 pt-2 border-t border-border">
           <button type="button" onClick={onCancel}
-            className="px-4 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors">
             취소
           </button>
           <button type="submit" disabled={saving}
-            className="px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60">
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60">
             {saving ? '저장 중…' : isEdit ? '저장' : '등록'}
           </button>
         </div>

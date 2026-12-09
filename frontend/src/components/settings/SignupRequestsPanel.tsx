@@ -97,7 +97,7 @@ function SignupSettingsCard() {
           type="button"
           onClick={() => draft && save.mutate(draft)}
           disabled={!dirty || save.isPending}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex h-7 items-center gap-1.5 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {save.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Save className="w-3.5 h-3.5" aria-hidden />}
           저장
@@ -284,11 +284,11 @@ function SignupRequestsCard() {
                     {it.status === 'pending' && (
                       <div className="inline-flex gap-1.5">
                         <button type="button" onClick={() => open('approve', it)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90">
+                          className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90">
                           <Check className="w-3.5 h-3.5" aria-hidden /> 승인
                         </button>
                         <button type="button" onClick={() => open('reject', it)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80">
+                          className="h-7 inline-flex items-center gap-1 px-2.5 text-xs font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80">
                           <X className="w-3.5 h-3.5" aria-hidden /> 거절
                         </button>
                       </div>

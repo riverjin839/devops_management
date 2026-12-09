@@ -186,7 +186,7 @@ export function HubbleTimeline({ clusterId, runLog, initialFromPod, initialToPod
         {runMut.isPending ? (
           <button
             onClick={runMut.abort}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
+            className="flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
           >
             <Square className="w-4 h-4 fill-current" aria-hidden />
             중지
@@ -195,7 +195,7 @@ export function HubbleTimeline({ clusterId, runLog, initialFromPod, initialToPod
           <button
             onClick={() => void doQuery()}
             disabled={!canRun}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+            className="flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
           >
             <Play className="w-4 h-4" aria-hidden />
             흐름 조회

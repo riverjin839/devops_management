@@ -241,7 +241,7 @@ export function NodeLabelsPage() {
               onClick={handleExportCsv}
               disabled={isLoading || nodes.length === 0}
               title="현재 화면 결과를 CSV(엑셀)로 추출"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+              className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               CSV 내보내기
@@ -250,7 +250,7 @@ export function NodeLabelsPage() {
               onClick={() => refetch()}
               disabled={isFetching}
               title="지금 새로고침"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+              className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
               새로고침
@@ -259,7 +259,7 @@ export function NodeLabelsPage() {
               onClick={() => setAutoRefresh((v) => !v)}
               title={autoRefresh ? '자동 새로고침 끄기' : '자동 새로고침 켜기 (60초)'}
               aria-pressed={autoRefresh}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm rounded-lg border transition-colors ${
+              className={`h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border transition-colors ${
                 autoRefresh
                   ? 'border-primary/30 bg-primary/10 text-primary'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'

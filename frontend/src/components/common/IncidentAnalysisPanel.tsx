@@ -179,7 +179,7 @@ export function IncidentAnalysisPanel({
           disabled={!canOperate || busy}
           title={deniedHint ?? actionLabel}
           aria-label={deniedHint ? `${actionLabel} — ${deniedHint}` : actionLabel}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-7 flex items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {busy
             ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />

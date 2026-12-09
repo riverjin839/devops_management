@@ -535,7 +535,7 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
             <div className="mt-2 flex items-center gap-2">
               <label htmlFor={f('custom')} className="text-sm text-muted-foreground">직접 고르기</label>
               <input id={f('custom')} type="color" value={color || '#6366f1'} onChange={(e) => setColor(e.target.value)} className="w-10 h-6 bg-transparent rounded-xl" />
-              <button type="button" onClick={() => setColor('')} aria-pressed={color === ''} className="text-sm px-2 py-1 border border-border rounded-xl hover:bg-secondary">기본</button>
+              <button type="button" onClick={() => setColor('')} aria-pressed={color === ''} className="inline-flex items-center h-7 text-sm px-2 border border-border rounded-xl hover:bg-secondary">기본</button>
             </div>
           </div>
 
@@ -588,11 +588,11 @@ function NodeEditor({ initial, onSave, onClose, title, busy = false }: NodeEdito
 
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={onClose}
-              className="px-3.5 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors">
+              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors">
               취소
             </button>
             <button type="submit" disabled={busy || !label.trim()} aria-busy={busy || undefined}
-              className="px-3.5 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex items-center gap-1.5 transition-colors disabled:opacity-60">
+              className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex h-8 items-center gap-1.5 transition-colors disabled:opacity-60">
               <Check className="w-3.5 h-3.5" /> {busy ? '저장 중…' : '저장'}
             </button>
           </div>
@@ -663,11 +663,11 @@ function TextInputDialog({
           </div>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={onCancel}
-              className="px-3.5 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors">
+              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors">
               취소
             </button>
             <button type="submit" disabled={busy || (required && empty)} aria-busy={busy || undefined}
-              className="px-3.5 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-60">
+              className="inline-flex items-center h-8 px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-60">
               {busy ? '저장 중…' : '저장'}
             </button>
           </div>
@@ -1917,7 +1917,7 @@ export function MindMapPage() {
               <button
                 type="button"
                 onClick={handleAddRootNode}
-                className="px-3 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-1.5 shadow-card"
+                className="px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-1.5 shadow-card"
               >
                 <Plus className="w-3.5 h-3.5" /> 루트 노드
               </button>

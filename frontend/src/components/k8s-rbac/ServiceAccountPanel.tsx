@@ -323,7 +323,7 @@ export function ServiceAccountPanel({
             aria-pressed={pepOnly}
             title="PEP 가 만든 ServiceAccount 만 보기"
             aria-label="PEP 가 만든 ServiceAccount 만 보기"
-            className={`px-3 py-2 rounded-xl border text-xs ${
+            className={`inline-flex items-center h-8 px-3 rounded-xl border text-xs ${
               pepOnly ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'
             }`}
           >
@@ -335,7 +335,7 @@ export function ServiceAccountPanel({
             disabled={!canOperate}
             title={withHint('ServiceAccount 추가')}
             aria-label={ariaWithHint('ServiceAccount 추가')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <UserPlus className="w-3.5 h-3.5" /> ServiceAccount 추가
           </button>
@@ -375,7 +375,7 @@ export function ServiceAccountPanel({
               disabled={!canOperate || !newNs || !newName.trim() || createSa.isPending}
               title={withHint('ServiceAccount 생성')}
               aria-label={ariaWithHint('ServiceAccount 생성')}
-              className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50"
+              className="inline-flex items-center h-8 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50"
             >
               {createSa.isPending ? '생성 중…' : '생성'}
             </button>
@@ -474,7 +474,7 @@ export function ServiceAccountPanel({
                               disabled={!canOperate || busy}
                               title={withHint('kubeconfig 재발급 — 토큰 방식·유효기간을 고른 뒤 발급')}
                               aria-label={ariaWithHint(`${sa.name} kubeconfig 발급`)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border text-xs hover:border-primary hover:text-primary disabled:opacity-50"
+                              className="h-7 inline-flex items-center gap-1 px-2 rounded-xl border border-border text-xs hover:border-primary hover:text-primary disabled:opacity-50"
                             >
                               <KeyRound className="w-3.5 h-3.5" /> kubeconfig
                             </button>
@@ -484,7 +484,7 @@ export function ServiceAccountPanel({
                               disabled={!canOperate || busy}
                               title={withHint('권한 회수 — 이 ServiceAccount 의 바인딩·PEP 롤·ServiceAccount 를 한 번에 삭제')}
                               aria-label={ariaWithHint(`${sa.name} 권한 회수`)}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border text-xs hover:border-destructive hover:text-destructive disabled:opacity-50"
+                              className="h-7 inline-flex items-center gap-1 px-2 rounded-xl border border-border text-xs hover:border-destructive hover:text-destructive disabled:opacity-50"
                             >
                               <ShieldOff className="w-3.5 h-3.5" /> 회수
                             </button>
@@ -745,7 +745,7 @@ function SaGrantDetail({
           onClick={() => onReview(sa.namespace, sa.name)}
           title="실제로 배포·로그 조회가 되는지 API server 에 직접 물어봅니다"
           aria-label={`${sa.name} 권한 점검`}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-secondary font-medium hover:border-primary/40"
+          className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary font-medium hover:border-primary/40"
         >
           <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> 권한 점검
         </button>

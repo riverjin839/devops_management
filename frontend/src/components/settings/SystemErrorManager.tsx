@@ -91,7 +91,7 @@ export function SystemErrorManager() {
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-sm"
+          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm"
         >
           <Search className="w-4 h-4" aria-hidden="true" />찾기
         </button>
@@ -155,7 +155,7 @@ export function SystemErrorManager() {
             className="px-2 py-1 rounded-xl border border-border disabled:opacity-50">이전</button>
           <span className="text-muted-foreground tabular-nums">{page} / {totalPages}</span>
           <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}
-            className="px-2 py-1 rounded-xl border border-border disabled:opacity-50">다음</button>
+            className="inline-flex items-center h-7 px-2 rounded-xl border border-border disabled:opacity-50">다음</button>
         </div>
       )}
     </MacCard>

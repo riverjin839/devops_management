@@ -53,7 +53,7 @@ export function DeliverySettingsCard() {
           onClick={onSave}
           title={isAdmin ? '저장' : ADMIN_HINT}
           aria-label={isAdmin ? '발송 채널 저장' : `발송 채널 저장 — ${ADMIN_HINT}`}
-          className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {save.isPending ? '저장 중…' : '저장'}
         </button>

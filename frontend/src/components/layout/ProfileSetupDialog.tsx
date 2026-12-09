@@ -215,7 +215,7 @@ export function ProfileSetupDialog() {
             <button
               type="submit"
               disabled={busy || (touched && hasErrors)}
-              className="flex items-center gap-2 px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="flex h-8 items-center gap-2 px-4 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
               등록

@@ -127,17 +127,17 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
         <>
           <RoleGate allow={['admin', 'operator']}>
             <button onClick={doSnapshot} disabled={snapshotBusy}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium disabled:opacity-50">
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium disabled:opacity-50">
               <Camera className="w-3.5 h-3.5" /> {snapshotBusy ? '수집 중…' : '지금 스냅샷'}
             </button>
           </RoleGate>
           <RoleGate allow={['admin']}>
             <button onClick={() => setShowItems(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary/60">
+              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-secondary/60">
               <Settings2 className="w-3.5 h-3.5" /> 항목 관리
             </button>
             <button onClick={() => setShowSchedule(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary/60">
+              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-secondary/60">
               <Clock className="w-3.5 h-3.5" /> 주기 설정
             </button>
           </RoleGate>
@@ -267,8 +267,8 @@ function ScheduleModal({ onClose }: { onClose: () => void }) {
           {saved && <div className="text-sm text-status-healthy">저장됨</div>}
         </div>
         <div className="px-5 py-3 border-t border-border flex justify-end gap-2">
-          <button onClick={onClose} className="rounded-xl border border-border px-3 py-1.5 text-sm hover:bg-secondary">닫기</button>
-          <button onClick={save} className="rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm">저장</button>
+          <button onClick={onClose} className="inline-flex items-center h-8 rounded-xl border border-border px-3 text-sm hover:bg-secondary">닫기</button>
+          <button onClick={save} className="inline-flex items-center h-8 rounded-xl bg-primary text-primary-foreground px-3 text-sm">저장</button>
         </div>
       </div>
     </div>
@@ -325,7 +325,7 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
                 {KIND_OPTIONS.map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
             </label>
-            <button onClick={add} className="inline-flex items-center gap-1 rounded-lg bg-primary text-primary-foreground px-3 py-1.5 text-sm"><Plus className="w-3.5 h-3.5" />추가</button>
+            <button onClick={add} className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary text-primary-foreground px-3 text-sm"><Plus className="w-3.5 h-3.5" />추가</button>
           </div>
           <div className="rounded-xl border border-border divide-y divide-border/50">
             {(data?.items ?? []).map((it) => (
@@ -340,7 +340,7 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
           </div>
         </div>
         <div className="px-5 py-3 border-t border-border text-right">
-          <button onClick={onClose} className="rounded-xl border border-border px-3 py-1.5 text-sm hover:bg-secondary">닫기</button>
+          <button onClick={onClose} className="inline-flex items-center h-8 rounded-xl border border-border px-3 text-sm hover:bg-secondary">닫기</button>
         </div>
       </div>
     </div>

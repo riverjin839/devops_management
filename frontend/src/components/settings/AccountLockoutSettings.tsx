@@ -65,7 +65,7 @@ export function AccountLockoutSettings() {
           type="button"
           onClick={() => draft && save.mutate(draft)}
           disabled={!dirty || save.isPending}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          className="inline-flex h-8 items-center gap-1.5 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
         >
           <Save className="w-4 h-4" aria-hidden />
           저장

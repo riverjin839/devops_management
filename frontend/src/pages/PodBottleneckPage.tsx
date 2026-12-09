@@ -221,7 +221,7 @@ export function PodBottleneckPage() {
                   <button
                     type="button"
                     onClick={() => abortRef.current?.abort()}
-                    className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
                   >
                     <Square className="w-3.5 h-3.5" aria-hidden="true" /> 중지
                   </button>
@@ -229,7 +229,7 @@ export function PodBottleneckPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/pod-bottleneck/${lastRunId}`)}
-                    className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
                   >
                     <ExternalLink className="w-3.5 h-3.5" /> 결과 상세 보기
                   </button>
@@ -283,7 +283,7 @@ export function PodBottleneckPage() {
                       type="button"
                       onClick={() => fetchNextPage()}
                       disabled={isFetchingNextPage}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
+                      className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
                     >
                       {isFetchingNextPage && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       더 보기

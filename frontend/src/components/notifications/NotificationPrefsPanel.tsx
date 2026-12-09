@@ -81,7 +81,7 @@ export function NotificationPrefsPanel() {
           type="button"
           disabled={!dirty || save.isPending}
           onClick={onSave}
-          className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {save.isPending ? '저장 중…' : '저장'}
         </button>

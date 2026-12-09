@@ -508,7 +508,7 @@ export function AddonGrid({ addons, isLoading, onAddonClick, onAddDefaultAddons,
         {onAddDefaultAddons && (
           <button
             onClick={onAddDefaultAddons}
-            className="px-4 py-2 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors"
           >
             + 기본 점검 항목 추가
           </button>
@@ -535,7 +535,7 @@ export function AddonGrid({ addons, isLoading, onAddonClick, onAddDefaultAddons,
         <div className="text-center">
           <button
             onClick={onAddDefaultAddons}
-            className="px-4 py-2 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors"
           >
             + 누락된 점검 항목 추가
           </button>

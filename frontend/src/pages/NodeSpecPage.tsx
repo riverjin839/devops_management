@@ -73,7 +73,7 @@ function HeaderMenu({ label, icon: Icon, items }: { label: string; icon: typeof 
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="px-2.5 py-1 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg flex items-center gap-1"
+        className="h-7 px-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg flex items-center gap-1"
       >
         <Icon className="w-3 h-3" /> {label}
         {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -561,13 +561,13 @@ export function NodeSpecPage() {
               ]} />
               {clusterId && importMut.isPending && (
                 <button onClick={importMut.abort}
-                  className="px-2.5 py-1 text-sm font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-lg flex items-center gap-1">
+                  className="px-2.5 text-sm font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-lg flex h-7 items-center gap-1">
                   <Square className="w-3 h-3 fill-current" /> 중지
                 </button>
               )}
               <button onClick={() => setCreating(true)} disabled={!canOperate}
                 title={withHint('노드 추가')} aria-label={ariaWithHint('노드 추가')}
-                className="px-3 py-1 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+                className="px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex h-7 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" /> 노드 추가
               </button>
             </>}
@@ -1013,12 +1013,12 @@ export function NodeSpecPage() {
             </div>
 
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={closeHostFacts} disabled={collectingFacts} className="px-3 py-1.5 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80">
+              <button onClick={closeHostFacts} disabled={collectingFacts} className="inline-flex items-center h-8 px-3 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80">
                 {hostFactsLog.lines.length > 0 ? '닫기' : '취소'}
               </button>
               <button onClick={() => setConfirmHostFacts(true)} disabled={!clusterOp.canOperate || collectingFacts}
                 title={clusterOp.withHint('선택한 호스트에 SSH 로 접속해 수집')} aria-label={clusterOp.ariaWithHint('수집 실행')}
-                className="px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed">
+                className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed">
                 {collectingFacts ? '수집 중…' : '수집 실행'}
               </button>
             </div>

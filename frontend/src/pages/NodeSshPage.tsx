@@ -304,7 +304,7 @@ export function NodeSshPage() {
           onClick={() => setOptionsOpen((v) => !v)}
           aria-expanded={optionsOpen}
           aria-haspopup="dialog"
-          className={`px-2.5 py-1.5 text-sm rounded-xl border inline-flex items-center gap-1 ${optionsOpen ? 'bg-secondary border-border' : 'border-border hover:bg-secondary'}`}
+          className={`h-8 px-2.5 text-sm rounded-xl border inline-flex items-center gap-1 ${optionsOpen ? 'bg-secondary border-border' : 'border-border hover:bg-secondary'}`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" /> 인증·포트·접속 후 실행
         </button>
@@ -347,7 +347,7 @@ export function NodeSshPage() {
                   disabled={!testTarget || !credsOk || !roleOk || testM.isPending}
                   title={withHint('터미널을 열지 않고 첫 대상의 호스트·자격증명만 확인')}
                   aria-label={ariaWithHint('연결 테스트')}
-                  className="px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 inline-flex items-center gap-1.5"
+                  className="h-8 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 inline-flex items-center gap-1.5"
                 >
                   {testM.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Plug className="w-3.5 h-3.5" aria-hidden="true" />}
                   연결 테스트{testTarget ? ` — ${targetLabel(testTarget)}` : ''}
@@ -370,7 +370,7 @@ export function NodeSshPage() {
         disabled={!canConnect}
         title={connectHint ?? '고른 노드 중 아직 열리지 않은 노드마다 분할 칸을 엽니다'}
         aria-label={connectHint ? `연결 — ${connectHint}` : '연결'}
-        className="px-3 py-1.5 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5"
+        className="px-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex h-8 items-center gap-1.5"
       >
         <Play className="w-3.5 h-3.5" aria-hidden="true" />
         연결{newTargets.length > 0 ? ` (${Math.min(newTargets.length, Math.max(capacity, 0))}개 새로)` : ''}

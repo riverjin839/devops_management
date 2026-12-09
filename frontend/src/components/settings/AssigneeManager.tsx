@@ -161,9 +161,9 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
         </div>
         <div className="flex justify-end gap-2 mt-5">
           <button type="button" onClick={close} disabled={busy}
-            className="px-3 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
+            className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
           <button type="submit" disabled={busy || !form.name.trim()}
-            className="px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1">
+            className="px-3 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 flex h-8 items-center gap-1">
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
             추가
           </button>
@@ -213,7 +213,7 @@ function ResetPasswordModal({ target, onClose }: { target: Assignee | null; onCl
         {error && <p role="alert" className="text-sm text-status-critical mt-2">{error}</p>}
         <div className="flex justify-end gap-2 mt-4">
           <button type="button" onClick={onClose} disabled={submitting}
-            className="px-3 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
+            className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
           <button type="button" onClick={submit} disabled={submitting || newPassword.length < 4}
             className="px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1">
             {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
@@ -440,7 +440,7 @@ export function AssigneeManager() {
             onClick={() => { setAddOpen(true); setEditingIdx(null); }}
             disabled={!rosterReady}
             title={rosterReady ? '담당자·로그인 계정 추가 — 역할은 추가 창이나 표에서 고릅니다' : '담당자 목록을 불러온 뒤에 추가할 수 있습니다'}
-            className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <UserPlus className="w-4 h-4" />
             계정 추가

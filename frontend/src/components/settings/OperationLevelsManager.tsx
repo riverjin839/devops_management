@@ -97,7 +97,7 @@ function EmojiPicker({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 px-2 py-1 text-sm bg-background border border-border rounded hover:border-primary/40 transition-colors"
+        className="h-7 flex items-center gap-1 px-2 text-sm bg-background border border-border rounded hover:border-primary/40 transition-colors"
         title={isAuto ? `자동(${fallback}) — 클릭하여 변경` : `${shown} — 클릭하여 변경`}
       >
         <span className="text-base leading-none">{shown}</span>
@@ -382,19 +382,19 @@ export function OperationLevelsManager() {
 
       <div className="flex items-center justify-between gap-2">
         <button onClick={add}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg">
+          className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg">
           <Plus className="w-3 h-3" /> 항목 추가
         </button>
         <div className="flex items-center gap-2">
           {dirty && (
             <button onClick={handleReset}
-              className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
+              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
               되돌리기
             </button>
           )}
           <button onClick={handleSave}
             disabled={!dirty || updateMut.isPending}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
             {updateMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
             저장
           </button>
