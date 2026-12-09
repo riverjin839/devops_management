@@ -10,18 +10,6 @@
 
 1.130.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
-## [1.130.0] - 2026-12-09
-
-### Added
-- **DevOps Manager 라이프사이클 탭(목업)** — `/?tab=lifecycle` 에서 클러스터를 Day 0 설계·Day 1 구축·Day 2 운영·Day 3 고도화 단계 보드로 보고, 단계별 체크리스트(전환 게이트)·재평가 실행 로그·기존 화면 바로가기를 확인한다. 지금은 가짜 데이터로 그리는 화면 검토용 목업. Frontend: `components/manager/lifecycle/`.
-- **K8S 인스펙터(목업)** — 노드 인스펙터를 Day 0~3 점검 종류로 넓힌 화면(`/manager/clusters/:id/inspector`). 각 Day 안에 클러스터 검사와 노드 검사(설계 일치·노드 추가 전·정기·업그레이드 전·튜닝)를 나눠 실행 로그·결과·전환 게이트를 보여 준다. DevOps Manager 라이프사이클 탭은 단계 보드와 Day별 요약만 남기고 인스펙터로 연결. Frontend: `pages/K8sInspectorPage.tsx`, `components/k8s-inspector/`.
-- **K8S 인스펙터 부분 실행·실시간 진행·점검 종류 만들기(목업)** — 검사를 골라(그룹 체크·전체/필수만/문제만/해제) 일부만 실행하고, 실행 중 검사마다 대기 → 진행 중 → 결과와 진행 n/m 을 실시간으로 보여 준다. Day 0~3 외에 검사를 묶은 사용자 정의 점검 종류를 만들고 고치고 지울 수 있다. Frontend: `components/k8s-inspector/KindDialog.tsx`.
-
-## [1.129.0] - 2026-12-09
-
-### Added
-- **클러스터 화면 「상태」 탭** — 클러스터를 열면 맨 앞 「상태」 탭부터 보인다. 첫 화면에서 클러스터 행을 펼쳐야 보이던 지금 문제·K8S 서비스·앱 서비스(문제만, 정상은 접힘, 「+ 등록」)·노드 OS·차트(이 클러스터 선만)·열린 알람·점검을 그 클러스터 것만 한 화면에 모았다. 따로 있던 노드 OS 화면(`/manager/os/<클러스터>`)은 상태 탭의 노드 OS 카드로 들어왔고 옛 주소·첫 화면 링크는 그 카드로 간다. 「클러스터 전환」은 지금 보던 탭을 유지한다. Backend: `GET /manager/charts?cluster_id=`. Frontend: `pages/ManagerClusterStatusPage.tsx` · `components/manager/ManagerOsCard.tsx`(옛 `ManagerOsPage` 삭제) · `hubViews` `DEFAULT_HUB_VIEW = status`.
-
 ### Added
 - **LLM 위키 Confluence 소스** — LLM 위키 소스 종류에 Confluence 를 더했다. 스페이스 키·상위 페이지·라벨(또는 직접 쓴 CQL)로 범위를 정하고 「범위 확인」 으로 대상 페이지를 미리 본다. 동기화는 페이지 버전을 비교해 바뀐 페이지 본문만 받고, 받은 storage 본문을 Markdown 으로 바꿔 청크·임베딩한다(사라진 페이지는 삭제). 인증은 기존 Jira·Confluence SSO 세션을 쓴다 — 수동은 실행한 사람, 주기 동기화는 「세션 사용자」(비우면 소스를 만든 사람). 원문 문서와 챗봇 근거에 「원문」 링크가 붙는다. Backend: `services/llm_wiki/confluence_source.py`, `POST /llm-wiki/sources/confluence/preview`, `llm_wiki_documents.source_rev·source_url`. Frontend: `pages/LlmWikiPage.tsx`.
 - **근거 검색 하이브리드(벡터 + 키워드)** — 챗봇·장애 분석·AI 진단의 사내 지식 검색이 의미가 비슷한 문서(벡터)와 같은 단어가 든 문서(키워드 — `etcdctl defrag`·`DiskPressure` 같은 명령어·오류 이름)를 순위 합성(RRF)한다. 임베딩 서버가 꺼져 있어도 키워드로 근거를 찾는다. 설정 → AI·LLM 에서 하이브리드·벡터만·키워드만을 고른다. 위키 테이블은 `pg_trgm` 인덱스(확장이 없으면 인덱스 없이 동작). Backend: `services/rag_service.py`.
@@ -33,6 +21,18 @@
 - **AI·LLM 설정 화면 보강** — 프로필 이름을 바꾸거나 fallback 프로필을 지우면 라우팅의 용도별 모델 지정이 함께 지워지던 문제, 자격증명 목록이 비었는데 「저장된 자격증명」 을 고르면 빈 참조(`credential:`)가 저장되던 문제를 고쳤다. 라우팅 표 아래에도 저장 버튼과 「저장하지 않은 변경」 표시를 둔다. 연결 진단은 키를 못 찾은 이유(참조 비어 있음·자격증명 이름 불일치(저장된 이름 목록)·환경 변수 없음)를 구체적으로 알려 준다.
 - **챗봇 스트리밍 응답의 근거 아이콘·링크** — 스트리밍 응답의 근거 인용 키가 snake_case 그대로라 종류 아이콘이 모두 작업 가이드로 보이던 문제.
 - **AI 챗봇 두 번째 질문부터 「오프라인」** — 새 대화의 첫 답변 뒤 같은 대화로 묻으면 `/agent/chat/stream`·`/agent/chat` 이 404(대화를 찾을 수 없음)로 실패해 오프라인으로 보이던 문제. 스트리밍 응답 본문이 돌기 전에 요청 DB 세션이 닫혀 새 대화 행이 저장되지 못했다. 이제 대화를 스트림 전에 확정하고 메시지는 새 세션으로 저장한다. 챗봇은 LLM 실패 사유(시간 초과·연결 실패·HTTP 429·인증 실패 등)를 함께 보이고, 이어갈 대화가 서버에 없으면 새 대화로 다시 묻는다. Backend: `routers/agent.py`. Frontend: `components/agent/AgentChat.tsx`.
+
+## [1.130.0] - 2026-12-09
+
+### Added
+- **DevOps Manager 라이프사이클 탭(목업)** — `/?tab=lifecycle` 에서 클러스터를 Day 0 설계·Day 1 구축·Day 2 운영·Day 3 고도화 단계 보드로 보고, 단계별 체크리스트(전환 게이트)·재평가 실행 로그·기존 화면 바로가기를 확인한다. 지금은 가짜 데이터로 그리는 화면 검토용 목업. Frontend: `components/manager/lifecycle/`.
+- **K8S 인스펙터(목업)** — 노드 인스펙터를 Day 0~3 점검 종류로 넓힌 화면(`/manager/clusters/:id/inspector`). 각 Day 안에 클러스터 검사와 노드 검사(설계 일치·노드 추가 전·정기·업그레이드 전·튜닝)를 나눠 실행 로그·결과·전환 게이트를 보여 준다. DevOps Manager 라이프사이클 탭은 단계 보드와 Day별 요약만 남기고 인스펙터로 연결. Frontend: `pages/K8sInspectorPage.tsx`, `components/k8s-inspector/`.
+- **K8S 인스펙터 부분 실행·실시간 진행·점검 종류 만들기(목업)** — 검사를 골라(그룹 체크·전체/필수만/문제만/해제) 일부만 실행하고, 실행 중 검사마다 대기 → 진행 중 → 결과와 진행 n/m 을 실시간으로 보여 준다. Day 0~3 외에 검사를 묶은 사용자 정의 점검 종류를 만들고 고치고 지울 수 있다. Frontend: `components/k8s-inspector/KindDialog.tsx`.
+
+## [1.129.0] - 2026-12-09
+
+### Added
+- **클러스터 화면 「상태」 탭** — 클러스터를 열면 맨 앞 「상태」 탭부터 보인다. 첫 화면에서 클러스터 행을 펼쳐야 보이던 지금 문제·K8S 서비스·앱 서비스(문제만, 정상은 접힘, 「+ 등록」)·노드 OS·차트(이 클러스터 선만)·열린 알람·점검을 그 클러스터 것만 한 화면에 모았다. 따로 있던 노드 OS 화면(`/manager/os/<클러스터>`)은 상태 탭의 노드 OS 카드로 들어왔고 옛 주소·첫 화면 링크는 그 카드로 간다. 「클러스터 전환」은 지금 보던 탭을 유지한다. Backend: `GET /manager/charts?cluster_id=`. Frontend: `pages/ManagerClusterStatusPage.tsx` · `components/manager/ManagerOsCard.tsx`(옛 `ManagerOsPage` 삭제) · `hubViews` `DEFAULT_HUB_VIEW = status`.
 
 ## [1.128.0] - 2026-12-09
 
