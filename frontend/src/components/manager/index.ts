@@ -1,5 +1,6 @@
 export { ManagerClusterList } from './ManagerClusterList';
-export { ManagerMatrix } from './ManagerMatrix';
+export { ManagerStatusGrid } from './ManagerStatusGrid';
+export { ManagerChartAddPane } from './ManagerChartAddPane';
 export { ManagerCharts } from './ManagerCharts';
 export { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
 export { ManagerAppDialog } from './ManagerAppDialog';

@@ -1,6 +1,7 @@
 // 차트 편집(관리자) — 차트는 코드가 아니라 AppSetting `manager.charts` 의 PromQL 이다(UI-First).
 // 범위별 목록: 클러스터(홈 — `$cluster`) · 앱 서비스(상세 — `$ns`·`$pods`) · 노드 OS(상세 — `$cluster`). `$w` = rate 창.
-// 클러스터마다 그 클러스터의 Prometheus 로 질의한다.
+// 클러스터마다 그 클러스터의 Prometheus 로 질의한다. Grafana 공유 패널 차트(홈 「+ 차트 추가」에서 만든다)는
+// 여기서 제목·단위·최대·순서·삭제만 바꾼다 — 패널 정보는 그대로 보낸다.
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Plus, RotateCcw, Trash2 } from 'lucide-react';
@@ -76,8 +77,14 @@ export function ManagerChartSettingsDialog({ open, onClose, scope: initial = 'cl
                 onClick={() => setRows((x) => x && x.filter((_, j) => j !== i))} title="차트 삭제" aria-label={`차트 ${i + 1} 삭제`}>
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
-              <textarea className={cn(fieldClass, 'col-span-4 min-h-[56px] px-2.5 py-1.5 font-mono text-xs')}
-                value={r.promql} onChange={(e) => patch(i, { promql: e.target.value })} aria-label={`차트 ${i + 1} PromQL`} spellCheck={false} />
+              {r.source === 'grafana' && r.grafana ? (
+                <div className="col-span-4 truncate px-1 text-xs text-muted-foreground" title={`${r.grafana.base}/d/${r.grafana.uid}`}>
+                  Grafana 패널 {r.grafana.panelId} · {r.grafana.mode === 'live' ? '실시간' : '임베드'} · {r.grafana.base.replace(/^https?:\/\//, '')}/d/{r.grafana.uid}
+                </div>
+              ) : (
+                <textarea className={cn(fieldClass, 'col-span-4 min-h-[56px] px-2.5 py-1.5 font-mono text-xs')}
+                  value={r.promql ?? ''} onChange={(e) => patch(i, { promql: e.target.value })} aria-label={`차트 ${i + 1} PromQL`} spellCheck={false} />
+              )}
             </div>
           ))}
         </div>
@@ -94,7 +101,7 @@ export function ManagerChartSettingsDialog({ open, onClose, scope: initial = 'cl
           <div className="flex gap-2">
             <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>
             <button type="button" className={BTN_PRIMARY} onClick={() => void onSave()}
-              disabled={save.isPending || Object.values(edits).some((l) => (l ?? []).some((r) => !r.title.trim() || !r.promql.trim()))}>저장</button>
+              disabled={save.isPending || Object.values(edits).some((l) => (l ?? []).some((r) => !r.title.trim() || (r.source !== 'grafana' && !(r.promql ?? '').trim())))}>저장</button>
           </div>
         </DialogFooter>
       </DialogContent>

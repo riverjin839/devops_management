@@ -93,5 +93,7 @@ data:
         # 강화하려면 그 인라인 블록들을 먼저 외부 파일로 분리해야 함 — 후속 과제).
         # 그래도 frame-ancestors/object-src/connect-src 를 좁혀 외부 스크립트 로드·
         # clickjacking·임의 origin 데이터 유출은 차단한다.
+        # DevOps Manager 「Grafana 임베드」 차트를 쓰면 frame-src 에 Grafana 주소를 더한다(실시간 모드는 필요 없음):
+        #   ... connect-src 'self'; frame-src 'self' https://grafana.example.internal
         add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self'" always;
     }

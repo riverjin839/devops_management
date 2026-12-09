@@ -2913,6 +2913,11 @@ export const managerApi = {
   /** 범위별 — 넘긴 목록만 바뀐다(charts=클러스터·appCharts=앱 서비스·osCharts=노드 OS). */
   saveSettings: (body: Partial<Record<'charts' | 'appCharts' | 'osCharts', import('@/types').ManagerChartDef[]>>) =>
     api.put<import('@/types').ManagerChartSettings>('/manager/settings', body),
+  /** Grafana 공유 패널 연동(admin) — 토큰은 응답에 없다(hasToken 만). token: undefined = 그대로, '' = 지움. */
+  grafanaSettings: () => api.get<import('@/types').ManagerGrafanaSettings>('/manager/grafana/settings'),
+  saveGrafanaSettings: (body: { hosts: string[]; token?: string; verifyTls: boolean }) =>
+    api.put<import('@/types').ManagerGrafanaSettings>('/manager/grafana/settings', body),
+  inspectGrafana: (url: string) => api.post<import('@/types').ManagerGrafanaInspect>('/manager/grafana/inspect', { url }),
   // 앱 서비스
   apps: (clusterId?: string) =>
     api.get<{ items: import('@/types').ManagerApp[] }>('/manager/apps', { params: clusterId ? { cluster_id: clusterId } : {} }),

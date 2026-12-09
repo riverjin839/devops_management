@@ -25,15 +25,43 @@ export function useManagerOverview() {
   });
 }
 
-/** `clusterId` 를 주면 그 클러스터 선만(클러스터 화면 상태 탭). */
-export function useManagerCharts(range: string, enabled = true, clusterId?: string) {
+/** 홈 차트 실시간 갱신 주기(ms) — 범위가 짧을수록 촘촘하게. 서버 점 간격은 30분·1시간 15초, 6시간 1분, 1일 5분, 7일 30분. */
+export const LIVE_REFRESH_MS: Record<string, number> = { '30m': 10_000, '1h': 15_000, '6h': 30_000, '24h': 60_000, '7d': 300_000 };
+
+/** `clusterId` 를 주면 그 클러스터 선만(클러스터 화면 상태 탭).
+ *  ``live`` 면 범위별 주기로 다시 읽는다(탭이 숨겨지면 TanStack 이 멈춘다), 아니면 60초. ``paused`` 면 멈춘다. */
+export function useManagerCharts(range: string, enabled = true, clusterId?: string, opts: { live?: boolean; paused?: boolean } = {}) {
+  const every = opts.live ? (LIVE_REFRESH_MS[range] ?? 60_000) : 60_000;
   return useQuery({
     queryKey: keys.charts(range, clusterId),
     queryFn: async () => (await managerApi.charts(range, clusterId)).data,
     enabled,
-    refetchInterval: 60_000,
+    refetchInterval: opts.paused ? false : every,
     placeholderData: keepPreviousData,
   });
+}
+
+export function useManagerGrafanaSettings(enabled = true) {
+  return useQuery({
+    queryKey: ['manager', 'grafana-settings'] as const,
+    queryFn: async () => (await managerApi.grafanaSettings()).data,
+    enabled,
+  });
+}
+
+export function useSaveManagerGrafanaSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { hosts: string[]; token?: string; verifyTls: boolean }) => (await managerApi.saveGrafanaSettings(body)).data,
+    onSuccess: (data) => {
+      qc.setQueryData(['manager', 'grafana-settings'], data);
+      void qc.invalidateQueries({ queryKey: ['manager', 'charts'] });
+    },
+  });
+}
+
+export function useInspectGrafana() {
+  return useMutation({ mutationFn: async (url: string) => (await managerApi.inspectGrafana(url)).data });
 }
 
 export function useManagerSettings(enabled = true) {
