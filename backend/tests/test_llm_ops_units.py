@@ -163,3 +163,12 @@ def test_render_markdown_degraded_has_table_without_narrative():
     md = R.render_markdown("T", date(2026, 12, 7), R.merge_stats(per), {}, True, per)
     assert "T" in md and "a" in md
     assert "LLM" in md   # degraded 표시
+
+
+def test_retrieval_line_counts_by_type_and_flags_embed_failure():
+    from app.services.llm_ops.analyzer import retrieval_line
+    cites = [{"source_type": "wiki_page"}, {"source_type": "wiki_chunk"}, {"source_type": "wiki_chunk"}]
+    line = retrieval_line(cites, {"mode": "hybrid", "vector": 0, "keyword": 5, "embed_ok": False})
+    assert line.startswith("위키 페이지 1 · 원문 청크 2")
+    assert "하이브리드 검색 — 벡터 후보 0 · 키워드 후보 5" in line and "임베딩 실패(키워드만)" in line
+    assert retrieval_line([], {"mode": "vector", "embed_ok": False}).startswith("근거 없음")

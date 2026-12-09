@@ -216,6 +216,24 @@ def upsert(db: Session, cluster_id: Any, drafts: list[dict[str, Any]], signals: 
     return stats
 
 
+_CITE_LABEL = {"wiki_page": "위키 페이지", "wiki_chunk": "원문 청크", "work_guide": "작업 가이드", "ops_note": "운영 노트"}
+_MODE_LABEL = {"hybrid": "하이브리드", "vector": "벡터", "keyword": "키워드"}
+
+
+def retrieval_line(citations: list[dict[str, Any]], stats: dict[str, Any]) -> str:
+    """근거 검색 결과 한 줄 — 종류별 건수 + 검색 방식(벡터·키워드 후보 수). 임베딩 실패도 드러낸다."""
+    mode = _MODE_LABEL.get(stats.get("mode") or "", stats.get("mode") or "")
+    by_type: dict[str, int] = {}
+    for c in citations:
+        by_type[c["source_type"]] = by_type.get(c["source_type"], 0) + 1
+    head = (" · ".join(f"{_CITE_LABEL.get(t, t)} {n}" for t, n in by_type.items()) if citations
+            else "근거 없음")
+    tail = f"{mode} 검색 — 벡터 후보 {stats.get('vector', 0)} · 키워드 후보 {stats.get('keyword', 0)}"
+    if stats.get("embed_ok") is False:
+        tail += " · 임베딩 실패(키워드만)" if stats.get("mode") == "hybrid" else " · 임베딩 실패"
+    return f"{head} ({tail})"
+
+
 async def analyze_cluster(db: Session, cluster, rl: RunLog, *, opts: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     from app.services import rag_service
     from app.services.llm import llm_service
@@ -238,10 +256,13 @@ async def analyze_cluster(db: Session, cluster, rl: RunLog, *, opts: Optional[di
     if cfg["use_wiki"] and int(cfg["rag_k"]) > 0:
         with rl.stage("retrieve", "근거 문서 검색"):
             query = " ".join(dict.fromkeys(s["title"] for s in snap.signals[:12]))[:500]
+            rstats: dict[str, Any] = {}
             citations = await rag_service.retrieve(db, query, k=int(cfg["rag_k"]),
-                                                   source_types=["wiki_page", "wiki_chunk", "work_guide", "ops_note"])
-            rl.info(f"근거 {len(citations)}건" + (" — " + " · ".join(c["title"][:60] for c in citations[:4])
-                                                if citations else " (임베딩 미설정이거나 관련 문서 없음)"))
+                                                   source_types=["wiki_page", "wiki_chunk", "work_guide", "ops_note"],
+                                                   stats=rstats)
+            rl.info(retrieval_line(citations, rstats))
+            if citations:
+                rl.info("근거: " + " · ".join(c["title"][:60] for c in citations[:4]))
 
     result = None
     drafts: list[dict[str, Any]] = []
@@ -284,9 +305,10 @@ async def analyze_cluster(db: Session, cluster, rl: RunLog, *, opts: Optional[di
 
     with rl.stage("save", "이슈 저장"):
         stats = upsert(db, cluster.id, drafts, snap.signals, rl.run.id)
-        changes = sum(1 for d in drafts for s in d["steps"] if s["kind"] == "change")
-        rl.info(f"이슈 {len(drafts)}건 — 신규 {stats['new']} · 갱신 {stats['updated']} · 재발 {stats['reopened']}"
-                f" · 변경 단계 {changes}개(실행하지 않음, 콘솔 이동만)")
+        cmds = [s for d in drafts for s in d["steps"] if s.get("command")]
+        changes = sum(1 for s in cmds if s["kind"] == "change")
+        rl.info(f"명령 {len(cmds)}개 분류 — 확인 {len(cmds) - changes} · 변경 {changes}(실행하지 않음, 복사·콘솔 이동만)")
+        rl.info(f"이슈 {len(drafts)}건 — 신규 {stats['new']} · 갱신 {stats['updated']} · 재발 {stats['reopened']}")
     degraded = all(d["degraded"] for d in drafts) if drafts else False
     return {"signals": len(snap.signals), "groups": len(groups), "findings": len(drafts), **stats,
             "degraded": degraded, "citations": len(citations), "counts": snap.counts,
