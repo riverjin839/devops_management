@@ -67,8 +67,9 @@ def proposal_out(p: LlmWikiProposal, page: Optional[LlmWikiPage] = None) -> dict
 
 class SourceIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    kind: Literal["git", "upload", "path"] = "git"
-    config: dict[str, Any] = Field(default_factory=dict)   # git: url·branch·subdir·username / path: root
+    kind: Literal["git", "upload", "path", "confluence"] = "git"
+    # git: url·branch·subdir·username / path: root / confluence: space_key·parent_page_id·labels·cql·max_pages·run_as
+    config: dict[str, Any] = Field(default_factory=dict)
     include_globs: list[str] = Field(default_factory=lambda: ["**/*.md"])
     exclude_globs: list[str] = Field(default_factory=list)
     credential_ref: Optional[str] = Field(default=None, max_length=120)
@@ -84,6 +85,15 @@ def _validate_source(body: SourceIn) -> None:
             sources.validate_git_url(str(body.config.get("url") or ""))
         except sources.SourceError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
+    if body.kind == "confluence":
+        from app.services.llm_wiki import confluence_source
+
+        try:
+            confluence_source.build_cql(body.config)
+        except sources.SourceError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+        if (body.credential_ref or "").strip():
+            raise HTTPException(status_code=422, detail="Confluence 소스는 연동 설정의 SSO 세션을 씁니다 — 자격 증명 참조를 비우세요.")
     if body.kind == "path" and not str(body.config.get("root") or "").strip():
         raise HTTPException(status_code=422, detail="path 소스에는 root(서버 디렉터리)가 필요합니다.")
     ref = (body.credential_ref or "").strip()
@@ -128,6 +138,32 @@ def create_source(body: SourceIn, request: Request, db: Session = Depends(get_db
     audit_logger.record(db, action="llm_wiki.source_create", actor=user, target_type="llm_wiki_source",
                         target_id=str(s.id), details={"name": s.name, "kind": s.kind}, request=request)
     return source_out(s)
+
+
+class ConfluencePreviewIn(BaseModel):
+    config: dict[str, Any] = Field(default_factory=dict)
+
+
+@router.post("/sources/confluence/preview")
+async def confluence_preview(body: ConfluencePreviewIn, db: Session = Depends(get_db),
+                             user: User = Depends(require_admin)) -> dict[str, Any]:
+    """범위 확인 — 저장 전에 만들어질 CQL 과 첫 쪽 페이지(최대 20건)를 누른 사람의 세션으로 보여 준다."""
+    from app.services.llm_wiki import confluence_source
+
+    try:
+        cql = confluence_source.build_cql(body.config)
+    except sources.SourceError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    logs: list[dict[str, str]] = []
+    try:
+        svc = await confluence_source._service_for(  # noqa: SLF001
+            db, user.username, lambda lv, msg: logs.append({"level": lv, "message": msg}))
+    except sources.SourceError as e:
+        return {"status": "error", "cql": cql, "detail": str(e), "items": [], "logs": logs}
+    res = await svc.list_pages(cql, start=0, limit=20)
+    return {"status": res.get("status"), "cql": cql, "detail": res.get("detail"),
+            "items": res.get("items") or [], "more": bool(res.get("next")),
+            "max_pages": confluence_source.max_pages(body.config), "logs": logs}
 
 
 @router.put("/sources/{source_id}")
@@ -233,7 +269,7 @@ def list_documents(source_id: Optional[UUID] = None, q: Optional[str] = None,
         query = query.filter(LlmWikiDocument.path.ilike(f"%{q}%") | LlmWikiDocument.title.ilike(f"%{q}%"))
     rows = query.order_by(LlmWikiDocument.path).limit(limit).all()
     return {"items": [{"id": str(d.id), "source_id": str(d.source_id), "path": d.path, "title": d.title,
-                       "line_count": d.line_count, "chunk_count": d.chunk_count, "updated_at": _iso(d.updated_at)}
+                       "source_url": d.source_url, "line_count": d.line_count, "chunk_count": d.chunk_count, "updated_at": _iso(d.updated_at)}
                       for d in rows]}
 
 
@@ -245,7 +281,8 @@ def get_document(doc_id: UUID, db: Session = Depends(get_db), _: User = Depends(
     chunks = (db.query(LlmWikiChunk).filter(LlmWikiChunk.document_id == d.id).order_by(LlmWikiChunk.ordinal).all())
     src = db.get(LlmWikiSource, d.source_id)
     return {"id": str(d.id), "source_id": str(d.source_id), "source_name": src.name if src else None,
-            "path": d.path, "title": d.title, "content": d.content, "headings": d.headings or [],
+            "path": d.path, "title": d.title, "source_url": d.source_url, "source_rev": d.source_rev,
+            "content": d.content, "headings": d.headings or [],
             "line_count": d.line_count, "updated_at": _iso(d.updated_at),
             "chunks": [{"id": str(c.id), "ordinal": c.ordinal, "heading_path": c.heading_path,
                         "line_from": c.line_from, "line_to": c.line_to, "chars": len(c.text)} for c in chunks]}

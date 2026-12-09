@@ -136,14 +136,16 @@ async def test_chat_falls_back_when_primary_fails(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_chat_returns_last_failure_when_all_fail(monkeypatch):
+async def test_chat_returns_primary_failure_when_all_fail(monkeypatch):
+    # fallback 실패가 primary 의 진짜 원인을 가리지 않는다 — primary 결과에 fallback 오류를 덧붙인다.
     svc = _service_with(monkeypatch, _TWO_PROFILE_CFG, {
         "corp": LLMResult(status="offline", profile="corp", error="connect_error"),
         "local": LLMResult(status="error", profile="local", error="http_500"),
     })
     result = await svc.chat_for_purpose("chat", "q")
-    assert result.status == "error"
-    assert result.profile == "local"
+    assert result.status == "offline"
+    assert result.profile == "corp"
+    assert result.error == "connect_error ; fallback(local): http_500"
 
 
 @pytest.mark.asyncio
@@ -518,7 +520,8 @@ async def test_stream_all_fail_yields_final_offline(monkeypatch):
     assert len(chunks) == 1
     assert chunks[0].done is True
     assert chunks[0].status == "offline"
-    assert chunks[0].profile == "local"
+    assert chunks[0].profile == "corp"
+    assert chunks[0].error == "connect_error ; fallback(local): connect_error"
 
 
 # ── 용도별 모델 (LiteLLM 한 프로필에 여러 모델) ─────────────────────────────

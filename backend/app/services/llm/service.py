@@ -41,10 +41,18 @@ PURPOSES: tuple[str, ...] = (
     "ops_findings",
     "ops_daily_report",
     "wiki_compile",
+    "query_rewrite",
+    "rerank",
     "embedding",
 )
 
 _SETTINGS_CACHE_TTL_SECONDS = 60
+# 다른 프로세스(백엔드 replica·Celery 워커)가 설정을 저장하면 Redis 버전 키를 올린다. 캐시가 살아 있어도
+# 이 주기마다 버전을 확인해 바뀌었으면 다시 읽는다 — 저장 후 최대 60초 늦게 반영되던 것을 몇 초로 줄인다.
+_SETTINGS_VERSION_KEY = "llm_settings:version"
+_SETTINGS_VERSION_CHECK_SECONDS = 5
+
+RAG_MODES = ("hybrid", "vector", "keyword")
 
 # ── 멀티테넌시 4단계: 요청 단위 테넌트 컨텍스트 ─────────────────────────────
 # 사용자 요청(예: Agent 채팅)이 LLM 을 부를 때 그 사용자의 테넌트를 담는다. 게이트웨이는
@@ -125,6 +133,36 @@ def effective_route(cfg: dict, purpose: str) -> dict:
 _redis_client = None
 
 
+def _read_settings_version() -> Optional[int]:
+    """Redis 의 설정 버전 — 읽지 못하면 None(fail-open: TTL 캐시만으로 동작)."""
+    r = _get_redis()
+    if not r:
+        return None
+    try:
+        raw = r.get(_SETTINGS_VERSION_KEY)
+        return int(raw) if raw is not None else 0
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _bump_settings_version() -> None:
+    r = _get_redis()
+    if not r:
+        return
+    try:
+        r.incr(_SETTINGS_VERSION_KEY)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def combine_route_errors(first: Optional[str], first_profile: str, later: Optional[str], later_profile: str) -> str:
+    """primary 실패를 앞에 두고 fallback 실패를 덧붙인다 — fallback 의 연결 오류가 진짜 원인을 가리지 않게."""
+    head = first or "unknown_error"
+    if not later or (later == first and later_profile == first_profile):
+        return head
+    return f"{head} ; fallback({later_profile}): {later}"
+
+
 def _get_redis():
     """통계 적재용 Redis — login_rate_limiter 와 동일한 fail-open 패턴."""
     global _redis_client
@@ -177,7 +215,22 @@ def default_llm_settings() -> dict:
         "embedding_model": settings.embedding_model,
         "profiles": profiles,
         "routing": routing,
+        # 근거 검색(RAG) — mode: hybrid(벡터+키워드 순위 합성) | vector | keyword.
+        # query_rewrite: 이어지는 질문을 이전 대화로 완결된 검색어로 바꾼다(대화 기록이 있을 때만 LLM 1회).
+        # rerank: 검색 후보를 LLM 으로 다시 매긴다(기본 끔 — 응답이 한 번 더 늦어진다).
+        "rag": {"mode": "hybrid", "query_rewrite": True, "rerank": False},
+        # 챗봇 대화 기억 — summarize: 최근 12개보다 오래된 대화를 LLM 요약으로 넘긴다(기본 끔).
+        "chat_memory": {"summarize": False},
     }
+
+
+def _merge_flags(base: dict, raw: Any) -> dict:
+    out = dict(base)
+    if isinstance(raw, dict):
+        for k, v in base.items():
+            if isinstance(v, bool) and isinstance(raw.get(k), bool):
+                out[k] = raw[k]
+    return out
 
 
 def merge_llm_settings(stored: Optional[dict]) -> dict:
@@ -242,6 +295,12 @@ def merge_llm_settings(stored: Optional[dict]) -> dict:
         if routing[purpose]["primary"] not in profile_names:
             routing[purpose]["primary"] = first
     out["routing"] = routing
+    rag = _merge_flags(base["rag"], stored.get("rag"))
+    raw_rag = stored.get("rag")
+    if isinstance(raw_rag, dict) and raw_rag.get("mode") in RAG_MODES:
+        rag["mode"] = raw_rag["mode"]
+    out["rag"] = rag
+    out["chat_memory"] = _merge_flags(base["chat_memory"], stored.get("chat_memory"))
     return out
 
 
@@ -251,6 +310,8 @@ class LLMService:
     def __init__(self) -> None:
         self._cache: Optional[dict] = None
         self._cache_at: float = 0.0
+        self._cache_version: Optional[int] = None
+        self._version_checked_at: float = 0.0
         # (profile_name, loop_id) → Semaphore. 이벤트 루프별로 분리해야
         # Celery 태스크의 new_event_loop 브리지에서도 안전하다.
         self._semaphores: dict[tuple[str, int], asyncio.Semaphore] = {}
@@ -265,7 +326,12 @@ class LLMService:
         """
         now = time.monotonic()
         if self._cache is not None and (now - self._cache_at) < _SETTINGS_CACHE_TTL_SECONDS:
-            return self._cache
+            if (now - self._version_checked_at) < _SETTINGS_VERSION_CHECK_SECONDS:
+                return self._cache
+            self._version_checked_at = now
+            if _read_settings_version() == self._cache_version:
+                return self._cache
+        version = _read_settings_version()
         stored: Optional[dict] = None
         try:
             if db is not None:
@@ -282,6 +348,8 @@ class LLMService:
         merged = merge_llm_settings(stored)
         self._cache = merged
         self._cache_at = now
+        self._cache_version = version
+        self._version_checked_at = now
         return merged
 
     @staticmethod
@@ -291,9 +359,10 @@ class LLMService:
         return row.value if row is not None else None
 
     def invalidate_cache(self) -> None:
-        """설정 저장 직후 호출 — 다음 호출부터 새 설정 반영."""
+        """설정 저장 직후 호출 — 이 프로세스는 바로, 다른 프로세스는 Redis 버전 키로 몇 초 안에 반영."""
         self._cache = None
         self._cache_at = 0.0
+        _bump_settings_version()
 
     # ── 프로필/키 해석 ───────────────────────────────────────────────
 
@@ -347,6 +416,36 @@ class LLMService:
             logger.warning("api_key_ref '%s' 해석 실패: %s", ref, exc)
         return None
 
+    def explain_missing_key(self, profile: LLMProfile) -> str:
+        """키를 못 찾은 이유를 한 줄로 — 진단 화면이 「키 없음」 대신 무엇을 고칠지 알려 주게."""
+        ref = (profile.api_key_ref or "").strip()
+        if not ref:
+            return "프로필의 API 키 참조가 비어 있다 — 프로필 편집에서 저장된 자격증명(credential:<이름>)을 고른다."
+        if ref.startswith("credential:"):
+            name = ref[len("credential:"):].strip()
+            if not name:
+                return ("API 키 참조가 'credential:' 로 끝난다(이름 없음) — 'API 키 등록' 으로 키를 저장한 뒤 "
+                        "프로필 편집에서 그 이름을 고른다.")
+            try:
+                from app.database import SessionLocal
+                from app.models.llm_credential import LlmCredential
+                session = SessionLocal()
+                try:
+                    names = [r[0] for r in session.query(LlmCredential.name).order_by(LlmCredential.name).all()]
+                finally:
+                    session.close()
+            except Exception:  # noqa: BLE001
+                names = None
+            if names is not None and name not in names:
+                have = ", ".join(names[:10]) if names else "없음"
+                return (f"자격증명 '{name}' 이 없다 — 이름은 대소문자까지 같아야 한다. 저장된 자격증명: {have}.")
+            return f"자격증명 '{name}' 을 읽지 못했다 — 비어 있거나 SECRET_KEY 가 바뀌어 복호화되지 않았을 수 있다. 다시 등록한다."
+        if ref.startswith("env:"):
+            var = ref[len("env:"):].strip()
+            return (f"환경 변수 {var or '(이름 없음)'} 이 backend·celery 컨테이너에 없다 — 배포 env 에 넣거나 "
+                    "'API 키 등록' 으로 자격증명을 저장해 credential:<이름> 으로 바꾼다.")
+        return f"API 키 참조 '{ref}' 형식을 모른다 — credential:<이름> 또는 env:<변수> 로 쓴다."
+
     def build_provider(self, profile: LLMProfile) -> BaseLLMProvider:
         api_key = self.resolve_api_key(profile)
         if profile.provider == "openai_compat":
@@ -376,7 +475,7 @@ class LLMService:
         from app.services.llm.masking import mask_secrets
         prompt = mask_secrets(prompt)
         route = effective_route(cfg, purpose)
-        last: Optional[LLMResult] = None
+        first: Optional[LLMResult] = None
         for name, model in route_candidates(route):
             profile = self._routed_profile(name, model, cfg)
             if profile is None:
@@ -393,9 +492,13 @@ class LLMService:
                 purpose, profile.name, result.status, result.error,
                 " — fallback 시도" if (name, model) == route_candidates(route)[0] and route.get("fallback") else "",
             )
-            last = result
-        return last or LLMResult(status="offline", error="no_enabled_profile",
-                                 profile="", model="")
+            if first is None:
+                first = result
+            else:
+                first = dataclasses.replace(first, error=combine_route_errors(
+                    first.error, first.profile, result.error, result.profile))
+        return first or LLMResult(status="offline", error="no_enabled_profile",
+                                  profile="", model="")
 
     async def chat_stream_for_purpose(
         self,
@@ -419,7 +522,8 @@ class LLMService:
         prompt = mask_secrets(prompt)
         route = effective_route(cfg, purpose)
 
-        last_error: Optional[LLMStreamChunk] = None
+        first_error: Optional[LLMStreamChunk] = None
+        first_profile = ""
         for name, model in route_candidates(route):
             profile = self._routed_profile(name, model, cfg)
             if profile is None:
@@ -453,13 +557,17 @@ class LLMService:
                         status=chunk.status, profile=profile.name, model=chunk.model,
                         latency_ms=int((time.monotonic() - start_time) * 1000), error=chunk.error,
                     ))
-                    last_error = chunk
+                    if first_error is None:
+                        first_error, first_profile = chunk, profile.name
+                    else:
+                        first_error = dataclasses.replace(first_error, error=combine_route_errors(
+                            first_error.error, first_profile, chunk.error, profile.name))
                     logger.warning(
                         "LLM 스트리밍 실패 (purpose=%s, profile=%s, status=%s, error=%s)%s",
                         purpose, profile.name, chunk.status, chunk.error,
                         " — fallback 시도" if (name, model) == route_candidates(route)[0] and route.get("fallback") else "",
                     )
-        yield last_error or LLMStreamChunk(done=True, status="offline", error="no_enabled_profile")
+        yield first_error or LLMStreamChunk(done=True, status="offline", error="no_enabled_profile")
 
     async def embed(self, text: str, *, db=None) -> Optional[list[float]]:
         """임베딩 — routing.embedding 프로필 + ``embedding_model`` 로 호출.

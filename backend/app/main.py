@@ -407,6 +407,14 @@ def _backfill_work_items_service_from_module() -> None:
         _log.warning("backfill: failed (%s) — continuing", e)
 
 
+def _extension_exists(name: str) -> bool:
+    try:
+        with engine.connect() as conn:
+            return conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = :n"), {"n": name}).first() is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _safe_exec(sql: str, *, label: str = "") -> None:
     """범용 DDL/DML 실행 헬퍼 — 한 트랜잭션으로 실행하고 예외는 로깅만.
 
@@ -1556,6 +1564,13 @@ def _run_migrations():
         _safe_create_index("ix_llm_ops_runs_kind_cluster", "llm_ops_runs", "(kind, cluster_id, started_at DESC)")
     if "llm_ops_findings" in inspector.get_table_names():
         _safe_create_index("ix_llm_ops_findings_cluster_state", "llm_ops_findings", "(cluster_id, state, last_seen DESC)")
+    if "agent_conversations" in inspector.get_table_names():
+        _safe_add_column("agent_conversations", "summary", "TEXT")
+        _safe_add_column("agent_conversations", "summary_upto", "INTEGER NOT NULL DEFAULT 0")
+    if "llm_wiki_documents" in inspector.get_table_names():
+        # Confluence 소스 — 원본 버전·링크 (본문을 받기 전에 바뀐 페이지만 고른다)
+        _safe_add_column("llm_wiki_documents", "source_rev", "VARCHAR(64)")
+        _safe_add_column("llm_wiki_documents", "source_url", "VARCHAR(1000)")
     if "llm_wiki_chunks" in inspector.get_table_names():
         _safe_exec(
             "CREATE INDEX IF NOT EXISTS ix_llm_wiki_chunks_embedding_hnsw "
@@ -1568,6 +1583,17 @@ def _run_migrations():
             "ON llm_wiki_pages USING hnsw (embedding vector_cosine_ops)",
             label="llm_wiki_pages embedding hnsw index",
         )
+    # 하이브리드 검색의 키워드 축(ILIKE '%단어%') — pg_trgm GIN 인덱스가 있으면 순차 스캔 대신 쓴다.
+    # 확장이 없는 DB(권한·이미지)여도 검색은 그대로 동작한다(인덱스만 못 만든다). 새·작은 위키 테이블에만 만든다.
+    if "llm_wiki_chunks" in inspector.get_table_names() or "llm_wiki_pages" in inspector.get_table_names():
+        _safe_exec("CREATE EXTENSION IF NOT EXISTS pg_trgm", label="pg_trgm extension")
+        if _extension_exists("pg_trgm"):
+            if "llm_wiki_chunks" in inspector.get_table_names():
+                _safe_exec("CREATE INDEX IF NOT EXISTS ix_llm_wiki_chunks_text_trgm "
+                           "ON llm_wiki_chunks USING gin (text gin_trgm_ops)", label="llm_wiki_chunks text trgm index")
+            if "llm_wiki_pages" in inspector.get_table_names():
+                _safe_exec("CREATE INDEX IF NOT EXISTS ix_llm_wiki_pages_body_trgm "
+                           "ON llm_wiki_pages USING gin (body_md gin_trgm_ops)", label="llm_wiki_pages body trgm index")
     # service_config_versions: 서비스 구성 설정 버전 — 테이블은 create_all, 화면 조회 인덱스 보강.
     if "service_config_versions" in inspector.get_table_names():
         _safe_create_index("ix_service_config_versions_lookup", "service_config_versions",

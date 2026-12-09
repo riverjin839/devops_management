@@ -7,7 +7,7 @@ retention purge(180일) 대상. 메시지에는 실행 가능한 필드가 없�
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Index, String, Text, func
+from sqlalchemy import Column, DateTime, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
@@ -22,6 +22,10 @@ class AgentConversation(Base):
     title = Column(String(120), nullable=False, default="새 대화")
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow, server_default=func.now())
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    # 대화 요약 기억(설정 llm_settings.chat_memory.summarize) — 최근 메시지 창 밖으로 밀려난 대화를 LLM 이
+    # 요약해 둔다. summary_upto = 요약에 들어간 앞쪽 메시지 수(그 뒤만 다시 요약한다).
+    summary = Column(Text, nullable=True)
+    summary_upto = Column(Integer, nullable=False, default=0, server_default="0")
 
 
 class AgentMessage(Base):

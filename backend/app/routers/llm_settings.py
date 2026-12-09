@@ -62,12 +62,24 @@ class LlmRouteSchema(BaseModel):
     fallback_model: str = Field(default="", max_length=200)
 
 
+class LlmRagSchema(BaseModel):
+    mode: str = Field(default="hybrid", pattern="^(hybrid|vector|keyword)$")
+    query_rewrite: bool = True
+    rerank: bool = False
+
+
+class LlmChatMemorySchema(BaseModel):
+    summarize: bool = False
+
+
 class LlmSettingsPayload(BaseModel):
     language: str = Field(default="ko", pattern="^(ko|en)$")
     analyzer_backend: str = Field(default="rule_based", pattern="^(claude|local_llm|rule_based)$")
     embedding_model: str = Field(default="")
     profiles: list[LlmProfileSchema]
     routing: dict[str, LlmRouteSchema]
+    rag: LlmRagSchema = Field(default_factory=LlmRagSchema)
+    chat_memory: LlmChatMemorySchema = Field(default_factory=LlmChatMemorySchema)
 
 
 class LlmTestRequest(BaseModel):
@@ -159,6 +171,8 @@ def update_llm_settings(
         "embedding_model": new_embedding_model,
         "profiles": [p.model_dump() for p in payload.profiles],
         "routing": {k: v.model_dump() for k, v in payload.routing.items()},
+        "rag": payload.rag.model_dump(),
+        "chat_memory": payload.chat_memory.model_dump(),
     }
     row = db.query(AppSetting).filter(AppSetting.key == LLM_SETTINGS_KEY).first()
     if row is None:
@@ -244,17 +258,19 @@ async def llm_diagnose(
     stored = db.query(AppSetting).filter(AppSetting.key == LLM_SETTINGS_KEY).first() is not None
     api_key = llm_service.resolve_api_key(profile)
     route_models = _route_models_for(profile.name, cfg)
+    key_problem = "" if api_key else llm_service.explain_missing_key(profile)
 
     async def job(_sdb, emit):
         return await diagnose_profile(profile, emit, settings_stored=stored, api_key=api_key,
-                                      route_models=route_models)
+                                      route_models=route_models, key_problem=key_problem)
 
     return stream_async_job(job, name="llm-diagnose")
 
 
 _PURPOSE_LABELS = {
     "chat": "챗봇", "incident_analysis": "장애 분석", "review_summary": "점검 리뷰/요약",
-    "arch_doc": "아키텍처 문서", "trends": "트렌드",
+    "arch_doc": "아키텍처 문서", "trends": "트렌드", "ops_findings": "AI 진단", "ops_daily_report": "운영 점검 리포트",
+    "wiki_compile": "위키 초안", "query_rewrite": "질문 재작성", "rerank": "검색 재순위",
 }
 
 
