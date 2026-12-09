@@ -1,5 +1,6 @@
 // 서비스 매트릭스 — 클러스터 × (K8S 서비스 · 노드 OS · 앱 서비스 · 점검 · 알람). 정상 칸은 비우고 문제 칸만 색·아이콘.
 // 앱 서비스 칸은 「정상/전체」 수.
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import type { ManagerCluster, ManagerLevel } from '@/types';
@@ -50,7 +51,7 @@ export function ManagerMatrix({ clusters }: { clusters: ManagerCluster[] }) {
             return (
               <tr key={c.id}>
                 <th scope="row" className="whitespace-nowrap border-b border-border px-3 text-left font-semibold">
-                  <Link to={`/k8s/${c.id}/nodes`} className="text-primary hover:underline">{c.name}</Link>
+                  <Link to={`${CLUSTER_BASE}/${c.id}/nodes`} className="text-primary hover:underline">{c.name}</Link>
                 </th>
                 {keys.map((k) => {
                   const s = svc.get(k);
@@ -63,13 +64,13 @@ export function ManagerMatrix({ clusters }: { clusters: ManagerCluster[] }) {
                   );
                 })}
                 <Cell level={c.os.level} to={osHref(c.id)} title={`${c.name} · 노드 OS — ${c.os.reasons.join(' · ') || LEVEL_LABEL[c.os.level]}`} />
-                <Cell level={c.apps.items.length ? c.apps.level : 'ok'} to={(() => { const a = c.apps.items.find((x) => x.level !== 'ok') ?? c.apps.items[0]; return a ? appHref(a.id) : '/manager'; })()}
+                <Cell level={c.apps.items.length ? c.apps.level : 'ok'} to={(() => { const a = c.apps.items.find((x) => x.level !== 'ok') ?? c.apps.items[0]; return a ? appHref(a.id) : '/'; })()}
                   title={`${c.name} · 앱 서비스 — ${c.apps.items.filter((a) => a.level !== 'ok').map((a) => `${a.name}: ${a.reasons.join(', ')}`).join(' · ') || (c.apps.items.length ? '정상' : '등록 없음')}`}>
                   <span className={cn('ml-1 tabular-nums', c.apps.items.length ? 'text-foreground' : 'text-muted-foreground')}>
                     {c.apps.items.length ? `${c.apps.items.filter((a) => a.level === 'ok').length}/${c.apps.items.length}` : '—'}
                   </span>
                 </Cell>
-                <Cell level={c.checks.level} to={`/k8s/${c.id}/checks`}
+                <Cell level={c.checks.level} to={`${CLUSTER_BASE}/${c.id}/checks`}
                   title={`${c.name} · 점검 — 위험 ${c.checks.critical} · 경고 ${c.checks.warning}`} />
                 <Cell level={c.alarms.critical ? 'critical' : c.alarms.warning ? 'warning' : 'ok'} to={`/alerts?cluster=${c.id}`}
                   title={`${c.name} · 알람 — 위험 ${c.alarms.critical} · 경고 ${c.alarms.warning}`}>

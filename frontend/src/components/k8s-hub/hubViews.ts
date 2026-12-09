@@ -51,7 +51,7 @@ export function isTabCategory(c: HubCategory): boolean {
 }
 
 export interface HubView {
-  /** URL 세그먼트 `/k8s/:clusterId/<id>`. */
+  /** URL 세그먼트 `/manager/clusters/:clusterId/<id>`. */
   id: string;
   category: HubCategory;
   label: string;
@@ -122,7 +122,7 @@ export function hubViewAllowed(v: HubView, featureAllowed: (path: string) => boo
   return featureAllowed(v.navKey) || (v.extraNavKeys ?? []).some(featureAllowed);
 }
 
-/** 지운 뷰 id → 대체 뷰 id. 옛 링크(`/k8s/:id/versions` 등)가 개요가 아니라 대체 화면으로 가게 한다. */
+/** 지운 뷰 id → 대체 뷰 id. 옛 링크(`/manager/clusters/:id/versions` 등)가 개요가 아니라 대체 화면으로 가게 한다. */
 export const RETIRED_HUB_VIEWS: Readonly<Record<string, string>> = {
   terminals: 'k9s', // 옛 터미널 실행 카드 → k9s(D-243)
   versions: 'services', // 버전 / 설정 → 서비스 구성(2026-11-23)

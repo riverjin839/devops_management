@@ -2932,7 +2932,18 @@ export const managerApi = {
   saveOs: (clusterId: string, body: Partial<import('@/types').ManagerOsSettings>) =>
     api.put<import('@/types').ManagerOsSettings>(`/manager/clusters/${clusterId}/os`, body),
   osCharts: (clusterId: string, range: string) =>
-    api.get<import('@/types').ManagerCharts>(`/manager/clusters/${clusterId}/os/charts`, { params: { range } }),
+    api.get<import('@/types').ManagerCharts>(`/manager/clusters/${clusterId}/os/charts`, { params: { range } }),  // DevOps 관리 서비스
+  devops: () => api.get<import('@/types').ManagerDevopsList>('/manager/devops'),
+  devopsDetail: (kind: string, id: string) => api.get<import('@/types').ManagerDevopsDetail>(`/manager/devops/${kind}/${id}`),
+  createDevops: (kind: string, body: import('@/types').ManagerDevopsInput) =>
+    api.post<{ id: string; kind: string }>(`/manager/devops/${kind}`, body),
+  updateDevops: (kind: string, id: string, body: import('@/types').ManagerDevopsInput) =>
+    api.put<{ id: string; kind: string }>(`/manager/devops/${kind}/${id}`, body),
+  deleteDevops: (kind: string, id: string) => api.delete(`/manager/devops/${kind}/${id}`),
+  saveDevopsSettings: (body: { quota_warn: number; quota_crit: number }) =>
+    api.put<import('@/types').ManagerDevopsSettings>('/manager/devops/settings', body),
+  /** 지금 수집 SSE — `postSse` 로 부른다. */
+  devopsCollectStreamUrl: (kind: string, id: string) => `/api/v1/manager/devops/${kind}/${id}/collect/stream`,
 };
 
 export const nodeHubApi = {
@@ -3229,18 +3240,6 @@ export const reactionsApi = {
     api.post<import('@/types').ReactionSummary>('/reactions/toggle', { targetType, targetId, emoji }),
 };
 
-// ── Your Island API (사용자 커스텀 화면) ────────────────────────────────────
-export const islandsApi = {
-  list: () => api.get<import('@/types').IslandListResponse>('/islands'),
-  create: (data: import('@/types').IslandCreatePayload) =>
-    api.post<import('@/types').Island>('/islands', data),
-  update: (id: string, data: import('@/types').IslandUpdatePayload) =>
-    api.put<import('@/types').Island>(`/islands/${id}`, data),
-  remove: (id: string) => api.delete(`/islands/${id}`),
-  clone: (id: string) => api.post<import('@/types').Island>(`/islands/${id}/clone`),
-  reorder: (order: string[]) =>
-    api.post<import('@/types').IslandListResponse>('/islands/reorder', { order }),
-};
 
 // ── 홈/네비게이션 개인화 (기본 홈 탭, 즐겨찾기 경로) ─────────────────────────
 export const homePrefsApi = {

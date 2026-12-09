@@ -50,13 +50,12 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 화면 단위로
 설치한 순서대로 나타난다. 설치 단위는 그룹 전체(예: "클러스터")가 아니라 그 그룹에 속한
 개별 화면 하나하나다 — 그룹은 카탈로그 다이얼로그에서 섹션 헤더로만 쓰인다(카드를 그룹별로
 스캔하기 쉽게). `domain` 이 `platform`/`system` 인 leaf + `back`(뒤로가기)은 사이드바 카탈로그
-(`sidebarAppSections()`)에, `work` 인 leaf(업무 관리·문서 관리 그룹) + `favorites`(즐겨찾기) +
-`island`(Your Island) 는 상단바 카탈로그(`topbarAppSections()`)에 들어간다 — 즐겨찾기와 Your
-Island 도 leaf 페이지가 아닌 "개인" 섹션의 특수 항목으로 같은 opt-in 목록에 포함된다(예전엔
-둘 다 로그인만 하면 상시 노출이었다). 기본값은 **사이드바는 완전히 빈 레일 + "+" 버튼 하나**
+(`sidebarAppSections()`)에, `work` 인 leaf(업무 관리·문서 관리 그룹) + `favorites`(즐겨찾기)는
+상단바 카탈로그(`topbarAppSections()`)에 들어간다 — 즐겨찾기도 leaf 페이지가 아닌 "개인" 섹션의 특수 항목으로
+같은 opt-in 목록에 포함된다(예전엔 로그인만 하면 상시 노출이었다). 나의 아일랜드(`island`)는 2026-12-09 에 지웠다. 기본값은 **사이드바는 완전히 빈 레일 + "+" 버튼 하나**
 (신규 계정), **상단바는 `/tasks-mgmt`("업무 관리") leaf 하나만 미리 설치 + "+" 버튼**이다 —
 업무 관리 그룹의 나머지 leaf(오늘 할 일·스프린트·멤버별 업무·워크플로우·WBS·주간보고·
-Jira Excel 가져오기)·문서 관리 그룹 전체·즐겨찾기·Your Island 는 전부 개인이 `+` 로 직접
+Jira Excel 가져오기)·문서 관리 그룹 전체·즐겨찾기는 전부 개인이 `+` 로 직접
 추가해야 보인다(사용자 요청: "업무 관리만 기본으로 나오게 하고 나머지는 개인별 add-on 방식으로").
 `Sidebar.tsx`/`AppTopBar.tsx` 의 "+" 버튼이 공용 `AddAppDialog`
 (`components/layout/AddAppDialog.tsx`, shadcn `Dialog`)를 각자의 섹션 목록으로 연다. 각 카드는
@@ -68,9 +67,10 @@ Jira Excel 가져오기)·문서 관리 그룹 전체·즐겨찾기·Your Island
 "접근 제어"(`feature_access`)·역할·테넌트 바인딩이 정한다. 접근 제어로 막힌 화면은 카탈로그
 (`filterSectionsByAccess`)와 레일·상단바(`featureAllowed`)에서 모두 빠지며, `AddAppDialog` 하단에
 이 안내 문구가 있다(상세 `DESIGN_SYSTEM.md` "접근 제어가 아니다").
-로고(홈 버튼)는 유일한 예외로 opt-in 대상이 아니다 — 사용자가 전부 제거해도 "/" 로 돌아올
-방법이 하나는 남아 있어야 하므로 항상 클릭 가능하다. 앱을 직접 고른 적 없는 계정은 **조직 기본
-앱 구성**(admin, Settings → 화면 UI 설정 → "기본 앱 구성", 내장 기본값은 사이드바 `/k8s` 하나)을
+로고(홈 버튼)는 유일한 예외로 opt-in 대상이 아니다 — 사용자가 전부 제거해도 "/"(DevOps Manager) 로 돌아올
+방법이 하나는 남아 있어야 하므로 항상 클릭 가능하다. 로고에 마우스를 올리면 클러스터 목록 flyout(`K8sClusterFlyoutBody`)이
+열린다(2026-12-09 — 지운 레일 앱 「K8s 클러스터」에 있던 것). 앱을 직접 고른 적 없는 계정은 **조직 기본
+앱 구성**(admin, Settings → 화면 UI 설정 → "기본 앱 구성", 내장 기본값은 빈 레일 — 2026-12-09 전엔 사이드바 `/k8s` 하나)을
 따르고, 하나라도 추가·제거하면 그때의 목록으로 고정된다 — `AddAppDialog` 하단 "기본값으로 초기화"로
 다시 기본값을 따른다. 토글은 목록 전체가 아니라 추가/제거 델타만 보내 서버가 행 잠금 아래에서
 합친다(여러 기기·탭 동시 편집 안전). 옛 레이아웃으로 저장된 계정은 `backend/app/main.py`
@@ -84,9 +84,7 @@ Jira Excel 가져오기)·문서 관리 그룹 전체·즐겨찾기·Your Island
 바꾼다(`InstalledAppOrder`, `installedAppsMove` 델타).
 
 **flyout — 호버로 열림 + 클러스터 그룹 섹션 구분**: 좌측 사이드바에서 설치된 leaf 는 개별
-직행 링크라 flyout 이 없고(설치 단위 자체가 이미 최하위 메뉴), 상단바에 설치된 `favorites`/
-`island` 특수 항목만 여전히 flyout(즐겨찾기 목록 / 내 아일랜드가 여러 개일 때의 선택지)을
-연다. 이 두 항목과 사이드바·상단바 공통 푸터(도움말·지원/사용자 메뉴, 좁은 화면의 "메뉴" 접기)
+직행 링크라 flyout 이 없고(설치 단위 자체가 이미 최하위 메뉴), 상단바에 설치된 `favorites` 특수 항목만 여전히 flyout(즐겨찾기 목록)을 연다. 이 항목과 사이드바·상단바 공통 푸터(도움말·지원/사용자 메뉴, 좁은 화면의 "메뉴" 접기)
 전부 클릭뿐 아니라 마우스를 올리기만 해도(hover-intent, 150ms 오픈/200ms 닫기 지연) flyout 이
 열린다(`RailIconButton`/`AppTopBar` 의 `onHoverOpen`/`onHoverClose`, `NavFlyout.FlyoutShell` 의
 `onMouseEnter`/`onMouseLeave` 로 패널 위에서는 닫기 타이머가 취소됨). flyout 이 있는 아이콘은
@@ -122,14 +120,14 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 홈 / 인증 / 시스템
 
-### 홈 (`/`)
+### 예전 홈 대시보드 (라우트 없음 — `HomeDashboard`)
 
-> **[2026-11-26] Main UI 일단 비우기** — 지금 `/` 는 `frontend/src/pages/HomePage.tsx` 가 모든 사용자에게 빈 상태
-> 안내(「메인 화면 준비 중」 + 「K8s 클러스터 열기」 버튼, `common/EmptyState`)만 그린다. 로그인 후 자동 이동은 없다.
+> **[2026-12-09] 첫 화면 = DevOps Manager** — `/` 는 이제 DevOps Manager(`ManagerPage`, 아래 「DevOps Manager — 첫 화면」 섹션)다.
+> 빈 상태만 그리던 `pages/HomePage.tsx`(2026-11-26 「Main UI 일단 비우기」)는 지웠다.
 > 아래 설명은 예전 홈(업무 현황/플랫폼 현황 탭)으로, 코드는 `frontend/src/pages/HomeDashboard.tsx`(`HomeDashboard`,
 > 어느 라우트에도 연결 안 됨)에 남아 있다 — 다시 채울 때 참고. 배치잡은 `/batch-jobs` 가 `BatchJobsPage` 를 직접 연다.
 
-- **파일**: `frontend/src/pages/HomePage.tsx` (+ `components/dashboard/MemberTodayTodos.tsx`, `WorkCalendar.tsx`, `WeeklyStatusTimeline.tsx`, `DayScheduleBoard.tsx`, `components/platform-status/{PlatformStatusMatrix,CheckMatrixCellDetailModal,CheckMatrixItemFormModal,CheckMatrixSettingsModal,CheckMatrixHelpPanel,CheckMatrixRunbookPanel,CheckMatrixRunLog,CheckMatrixRunLogPanel}.tsx`, `pages/BatchJobsPage.tsx`(플랫폼 현황 탭의 배치잡 서브탭으로 임베드 — 아래 Batch Jobs 섹션 참고)). 사용자명/날짜/업무 도메인 네비/알람 종은 홈 전용이 아니라 전역 `components/layout/AppTopBar.tsx` 로 이동했다(아래 참고 — 알림 종은 §알림 `/notifications`).
+- **파일**: `frontend/src/pages/HomeDashboard.tsx` (+ `components/dashboard/MemberTodayTodos.tsx`, `WorkCalendar.tsx`, `WeeklyStatusTimeline.tsx`, `DayScheduleBoard.tsx`, `components/platform-status/{PlatformStatusMatrix,CheckMatrixCellDetailModal,CheckMatrixItemFormModal,CheckMatrixSettingsModal,CheckMatrixHelpPanel,CheckMatrixRunbookPanel,CheckMatrixRunLog,CheckMatrixRunLogPanel}.tsx`, `pages/BatchJobsPage.tsx`(플랫폼 현황 탭의 배치잡 서브탭으로 임베드 — 아래 Batch Jobs 섹션 참고)). 사용자명/날짜/업무 도메인 네비/알람 종은 홈 전용이 아니라 전역 `components/layout/AppTopBar.tsx` 로 이동했다(아래 참고 — 알림 종은 §알림 `/notifications`).
 - **목적 / UX**: 로그인 후 가장 먼저 보는 랜딩 화면. 라벨 있는 **세그먼트 탭**(`업무 현황`/`플랫폼 현황`)이 화면 최상단이고, 이걸로 홈 본문에서 뭘 볼지 고른다. 예전엔 이 선택이 "홈 모드"라는 이름으로 **사이드바 네비게이션 전체를 게이팅**했지만(R-4 5차 D-054 — work 모드에서 클러스터·서버·네트워크 등 36개 화면이 레일에서 통째로 사라짐), 지금은 순수 홈 화면 로컬 상태다 — 사이드바·상단바 노출 범위와 무관하다. **[2026-09-17, Main UI 간소화]** 탭 위에 있던 KPI 스트립(나의 아일랜드 진입 필 + 내 할일/미해결 이슈/위험 클러스터/점검 실패/다음 일정 5종 필)을 통째로 제거했다 — 사용자 요청("정보를 줄이고 중요한 부분을 부각"). 위험 신호는 `플랫폼 현황` 탭 라벨의 배지(아래) 하나로 압축됐고, 아일랜드 진입은 상단바 opt-in 항목("나의 아일랜드")으로만 남는다(§Your Island 참고). KPI 필이 제공하던 개별 카운트(내 할일/미해결 이슈 등)는 각 목적지 화면(`/todo-today`, `/tasks-mgmt`)에서 직접 확인한다.
 - **UI 구성**:
   - 세그먼트 탭(`role="tablist"`, 좌우 화살표 키 이동, 화면 최상단): `[업무 현황]`(`ListTodo` 아이콘) / `[플랫폼 현황]`(`ServerCog` 아이콘, 위험 클러스터 + 점검 실패 합계 배지 — 0이면 숨김, `useCheckMatrixFailureCount()`+`useClusters()` 파생). 선택은 `useHomeStore().homeTab` 에 저장되고 localStorage(`pep:homeTab`)에 영속된다.
@@ -151,7 +149,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - **[2026-10-12, 상용화 재검토 P2 후속]** 배치잡·플레이북·수동 항목 「클러스터 상태에 반영」(opt-in, `affects_cluster_status`), 플레이북 실행 제한 시간(`/playbooks`), 목록 보기·문제만 보기, 배치잡 런북 실행기 표기 정정.
   - **[2026-10-12, 상용화 재검토]** "다수 버그 + 직관성 부족으로 상용화 불가" 판정에 따른 전면 재검토 — 백엔드 테넌트 격리(행 실행·미리 실행·새 플레이북·수행 로그·항목 상세), 설정 편집 값 유실(camelCase), 스케줄러(즉시 발화·중복 발화·비활성 실행·재시작 재시드·stale 오인), 셀 실행 비동기화 + 실시간 실행 로그, 확인창 이중 실행, 그리드/모달/마법사 직관성(범례·신선도·상태/주기 분리·텍스트 실행 버튼·CronInput·3단계 마법사) 반영. 보고서: `docs/03-analysis/check-matrix-commercial-review.md`.
   - **[2026-09-08, D-061~D-065]** 이 화면(플랫폼 현황 탭)을 로그인 직후 첫 화면으로: 홈 기본 탭 `work`→`platform` 전환 + 네비게이션에 진입 경로 추가. 행의 소스 배지("핵심/Deep/Addon/수동")를 실행 기술(K8s API/kubectl/HTTP/PromQL/스냅샷/SSH bash·python/Ansible) × 컴포넌트(기존 category) 2축으로 재명명. 클러스터 열 헤더·행 이름에 드릴다운 링크 추가(`/clusters/:id`, `/checks/:itemId` 신설). 항목 추가를 "실행기술→종류→컴포넌트→값→테스트(필수)→적용" 마법사로 재구성. 설계안: [점검 체계 통합 설계안](https://claude.ai/code/artifact/9d204e4a-c106-48e8-91b8-4d0b37ebc250)
-    - **[2026-09-09, 로드맵 1단계 완료분]** 홈 기본 탭 `work`→`platform` 전환 완료. 행 소스 배지를 `ExecTechBadge`(실행 기술: K8s API/kubectl/HTTP/PromQL/스냅샷/bash(SSH)/수동)로 교체 완료 — `CheckMatrixItem.execTech`(백엔드 `_resolve_exec_tech()` 가 `DeepCheckTypeSpec.exec_tech`/addon `EXEC_TECH`/core_bundle/manual 을 해석). 클러스터 열 헤더 이름을 클릭하면 당시엔 `/ops-checks/:clusterId` 로 이동했다. 당시 잔여(네비게이션 진입 경로·항목명 드릴다운 `/checks/:itemId`·등록 마법사)는 이후 모두 반영됐다 — 현재 클러스터명은 K8s 클러스터 허브 개요(`/k8s/:clusterId/overview`, D-240), 항목명은 `/checks/:itemId` 로 간다.
+    - **[2026-09-09, 로드맵 1단계 완료분]** 홈 기본 탭 `work`→`platform` 전환 완료. 행 소스 배지를 `ExecTechBadge`(실행 기술: K8s API/kubectl/HTTP/PromQL/스냅샷/bash(SSH)/수동)로 교체 완료 — `CheckMatrixItem.execTech`(백엔드 `_resolve_exec_tech()` 가 `DeepCheckTypeSpec.exec_tech`/addon `EXEC_TECH`/core_bundle/manual 을 해석). 클러스터 열 헤더 이름을 클릭하면 당시엔 `/ops-checks/:clusterId` 로 이동했다. 당시 잔여(네비게이션 진입 경로·항목명 드릴다운 `/checks/:itemId`·등록 마법사)는 이후 모두 반영됐다 — 현재 클러스터명은 K8s 클러스터 허브 개요(`/manager/clusters/:clusterId/overview`, D-240), 항목명은 `/checks/:itemId` 로 간다.
     - **[2026-09-09, 로드맵 2단계 완료분]** "항목 추가"(`CheckMatrixItemFormModal`)가 신규 항목에 한해 **실행기술→종류→세부정보→값 설정→테스트→적용** 6단계 마법사(`RegisterItemWizard`)로 바뀌었다 — 종류 목록은 `GET /check-matrix/exec-techs` 카탈로그에서 오고(하드코딩 제거), "테스트" 단계에서 `POST /check-matrix/items/preview` 로 저장 없이 1회 실행해볼 수 있다(클러스터가 있으면 다음 단계로 가려면 최소 1회 테스트 필요). 커스텀 점검(예: 커스텀 HTTP/kubectl/PromQL)을 새로 등록하면 값 설정 단계에서 입력한 임계값/파라미터로 글로벌 점검 정의가 함께 생성돼 등록 즉시 실행 가능하다. 기존 항목 수정은 여전히 단일 폼(`EditItemForm`)이지만 애드온/점검 종류 드롭다운이 같은 카탈로그를 쓴다. 셀 상세의 "실행 방식" 탭에서 임계값을 편집하면 그 정의가 글로벌일 때 클러스터 전용 사본이 자동 생성된다(copy-on-write) — 예전처럼 전 클러스터에 실수로 적용되지 않는다. 당시 잔여(네비게이션 진입 경로·항목명 드릴다운·`/clusters/:id`·`/checks/:itemId` 신규 라우트·cron 3곳 분산 통합)는 이후 모두 반영됐다 — cron 편집은 `/checks/:itemId` "실행 주기" 탭으로 통합(D-065), 클러스터 상세는 허브 개요 뷰가 됐다(D-240).
     - **[2026-09-17]** 등록 마법사가 "정해진 카드"에 갇히지 않는다 — 종류 단계 아래 **직접 만들기** 구역(서버가 `GET /check-matrix/exec-techs` 의 `creatable` 로 알려주므로 프론트 하드코딩 없음)에서 ① **새 플레이북 만들어 등록**(Ansible): `플레이북 작성` 단계가 추가돼 이름·YAML(직접 작성 / `.yml` 파일 업로드 / 플레이북 라이브러리에서 불러오기)·태그·extra vars·실행할 클러스터(다중)를 지정하면 저장 시 `AnsiblePlaybookFile` + 클러스터별 `Playbook` + 매트릭스 행이 한 번에 만들어진다 ② **커스텀 점검(HTTP/kubectl/PromQL) 새 인스턴스**: 같은 점검 종류로 대상만 다른 카드를 여러 장 만들 수 있다. 값 설정 단계의 임계값/파라미터는 **기본 등록 종류에서도 더 이상 잠기지 않고**(예전엔 `seedDefault` 면 readonly), `이 항목 전용 설정으로 저장` 스위치로 행 전용 정의(`CheckMatrixItem.definitionId`)를 만들지 공유할지 고른다. 테스트 단계는 결과 아래 **로그 보기**(`LogViewer`) 로 상세 실행 로그를 펼쳐 주고, 새 플레이북은 기본 `ansible --check`(dry-run)로 돌린 뒤 체크박스를 꺼야 실제 실행된다. 항목 수정 폼(`EditItemForm`)에도 실행 설정 섹션이 생겨 기본 등록 카드의 임계값/파라미터를 바로 확인·수정하고 `이 항목 전용 설정으로 분리` 할 수 있다(`GET|PUT /check-matrix/items/{id}/source-config`).
     - **[2026-09-15, D-066 완료]** 실행기술 목록에 **SSH(bash/python)**·**Ansible** 이 추가됐다 —
@@ -166,37 +164,6 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
     스트립(나의 아일랜드 진입 필 + 5종 KPI 필)을 제거 — 세그먼트 탭이 화면 최상단이 됐다. 같은
     요청의 사이드바 opt-in 개편, 그리고 후속 요청으로 확장된 상단바 opt-in + leaf 단위 설치
     전환은 §전역 레이아웃(문서 상단) 참고.
-
-### Your Island (`/island`)
-
-- **파일**: `frontend/src/pages/IslandPage.tsx` (+ `components/island/{IslandPanelHost,IslandTabBar,IslandRail,PanelPickerDialog,IslandManagerPane,panelRegistry}.tsx`)
-- **목적 / UX**: 사용자가 자주 쓰는 PEP 화면을 하나에 모아두는 **개인 커스텀 화면**. 사이드바 레일 → flyout → 페이지 이동을 매번 반복하지 않도록, 등록한 화면을 **탭 또는 좌측 아이콘 레일**로 즉시 전환한다. 패널 내용은 새로 만든 위젯이 아니라 **기존 페이지 컴포넌트를 그대로 임베드**한 것이라, 각 화면의 기능이 원본과 100% 동일하다. 라우트는 `/island`(마지막에 보던 아일랜드로 리다이렉트)와 `/island/:islandId` 두 가지. 진입점은 `AppTopBar`(상단바, 이름 옆)의 opt-in 항목 "나의 아일랜드"(야자수 아이콘) — 다른 업무 도메인 leaf 페이지와 같은 카탈로그(`installableApps.ts` 의 "개인" 섹션)에서 설치/제거한다. 내 아일랜드 + 공유받은 아일랜드가 합쳐 2개 이상이면 클릭 시 flyout 목록에서 고른다(공유분은 "팀 공유" 구분선 아래에 소유자명과 함께 표시). 마지막에 보던 아일랜드로 바로 가고, 하나도 없으면 `/island` 로 이동해 만들기로 이어진다. **[2026-09-17]** 예전엔 홈 상단 KPI 스트립에도 진입 필(`IslandPill`)이 있고 사이드바 푸터에도 상시 노출 아이콘이 있어 진입점이 최대 두 곳이었지만, Main UI 간소화(KPI 스트립 제거)와 후속 요청(사이드바 푸터 상시 노출 → 상단바 opt-in 전환)을 거쳐 지금은 상단바의 opt-in 항목 하나로 수렴했다.
-- **UI 구성**:
-  - **상단 헤더**: 아일랜드 이름 + (공유받은 것이면) `소유자 · 읽기 전용` 배지 + 레이아웃 전환 버튼(탭↔사이드바, 소유자만) + 아일랜드 관리 버튼.
-  - **탭 모드(`layoutMode='tabs'`)**: 헤더 아래 pill 탭바(`IslandTabBar`, SettingsPage 탭바 룩). 핸들 드래그(키보드 가능)로 순서 변경, hover 시 × 로 제거("되돌리기" 토스트), 끝에 "화면 추가".
-  - **사이드바 모드(`layoutMode='sidebar'`)**: 좌측 **iconOnly 56px 레일**(`IslandRail`)이 메인 사이드바에 **flush**(좌측 공백 0)로 붙는다 — CLAUDE.md 보조 사이드바 간격 표준 준수. hover 시 portal 툴팁으로 화면명 표시, 핸들 드래그(키보드 가능)로 순서 변경.
-  - **패널 본문**: `IslandPanelHost` 가 `.island-embed` 래퍼 + `IslandEmbedContext.Provider` 로 감싸 페이지를 렌더한다. 컨텍스트가 필요한 이유는 `/ops-checks/:clusterId` 처럼 **클러스터 선택을 URL 에 담는 화면**들 때문 — 이들은 파라미터가 없으면 마운트 시 자기 라우트로 `navigate` 하므로, 표식이 없으면 앱 전체가 아일랜드 밖으로 나가버린다. 공통 훅 `hooks/useClusterRouteParam.ts` 가 임베드 상태에서는 URL 대신 로컬 state 로 클러스터를 고른다(적용: `/clusters`, `/ops-checks`, `/k8s-manage`, `/k8s-allocation`, `/k8s-logs`). 이 래퍼는 `index.css` 의 `.island-embed :is(.min-h-screen,.h-screen)` 규칙으로 페이지 루트의 전체화면 셸을 무력화하고, 스크롤을 자기가 소유해서 아일랜드 크롬(탭바/레일)이 고정되게 한다. **활성 패널 하나만 마운트**한다.
-  - **화면 추가 다이얼로그**(`PanelPickerDialog`): 검색 + 그룹별(사이드바 GROUPS 기준) 목록. 이미 담긴 화면은 체크 표시. 패널 수가 상한(`MAX_PANELS` = 20, 백엔드 스키마와 동일)에 도달하면 상단 안내 + 항목/추가 버튼 비활성화.
-  - **아일랜드 관리 SidePane**(`IslandManagerPane`): 생성 / 이름·설명 인라인 편집 / 아이콘(`ClusterIconPicker`) / **드래그 순서 변경**(`GripVertical` 핸들, `POST /islands/reorder`) / 레이아웃 토글 / 공유 토글 / 삭제, 그리고 **팀 공유 아일랜드** 목록(읽기 전용 + 복제 버튼).
-  - **패널 표시 설정 다이얼로그**(`PanelEditDialog`): 탭·레일 항목의 연필 아이콘으로 열어 패널별 표시 이름·아이콘을 오버라이드한다. 비우면 `null` 로 저장되어 사이드바 기본값(navLabels → NAV_MAP)으로 되돌아간다.
-  - 아일랜드 자체는 `ClusterSidebar` 를 쓰지 않는다 — 임베드된 페이지가 필요하면 **그 페이지가 자기 것을 렌더**한다(사이드바 모드에서는 메인/아일랜드/클러스터 3개 레일이 각 56px 로 나란히 붙는다).
-- **Frontend**: `hooks/useIslands.ts`(`useIslands`/`useCreateIsland`/`useUpdateIsland`/`useDeleteIsland`/`useCloneIsland`/`useReorderIslands`) · `hooks/useNavCatalog.ts`(동적 navMap + `getLabel` + `featureAllowed` — **Sidebar.tsx 와 공유**, 관리자가 바꾼 메뉴명·숨긴 기능이 패널 카탈로그에도 그대로 반영) · `stores/islandStore.ts`(Zustand, 마지막 아일랜드/활성 패널만 localStorage `pep:lastIslandId`/`pep:islandActivePanel` — 아일랜드 정의 자체는 서버) · `services/api.ts` 의 `islandsApi`.
-- **Backend**: 테스트는 `backend/tests/test_island.py`(21 케이스 — 소유권 403/404, 복제 시 소유권 이전, `_normalize_panels` 방어, reorder 격리) + `test_island_round15.py`(`expected_updated_at` 409, reorder 가 버전을 올리지 않음). `island.py` 라우터(prefix `/islands`): `GET ""`(내 것 + 공유된 것), `GET/PUT/DELETE /{id}`(PUT 은 선택 `expected_updated_at` 낙관적 동시성 — 불일치 409), `POST ""`, `POST /{id}/clone`, `POST /reorder`. 모델 `backend/app/models/island.py`(`Island` — `owner_id`/`name`/`icon`/`layout_mode`/`panels(JSONB)`/`is_shared`/`sort_order`), 스키마 `backend/app/schemas/island.py`. **쓰기는 소유자만**(아니면 403), 공유된 것은 읽기 + 복제만. 저장된 `panels` 는 읽기·쓰기 양쪽에서 `_normalize_panels()` 로 방어적 정규화(형식 깨진 항목 드롭, 최대 20개).
-- **핵심 기능**:
-  - 아일랜드 다중 생성 + 이름/아이콘/설명, 탭↔사이드바 레이아웃 전환.
-  - 패널(화면) 추가·제거·드래그 순서 변경 — 순서는 서버에 저장돼 기기 간 동기화된다.
-  - 팀 공유(읽기 전용) + 복제 — 남의 아일랜드를 복제하면 내 계정의 독립 사본이 된다(`is_shared=False`).
-  - 임베드 가능 화면은 `components/island/panelRegistry.ts` 의 `PANEL_COMPONENTS` 에 등록된 것만. `ISLAND_DENYLIST`(`/k9s` 터미널, `/settings`·`/daily-check/settings` admin 전용, `/`·`/island` 자기 자신)와 라우트 파라미터가 필요한 화면(`/services/:key` 등)은 카탈로그에서 제외된다.
-  - Settings "접근 제어"(`canAccessFeature`)와 같은 권한 판정을 패널 렌더 시점에도 적용 — 공유받은 아일랜드에 권한 없는 화면이 있어도 페이지가 깨지는 대신 안내가 나온다.
-  - 활성 패널은 URL `?panel=<key>` 로 딥링크된다(`?tab=` 은 임베드된 SettingsPage 등이 이미 써서 의도적으로 피함).
-- **15차 감사(2026-10-22, D-227·D-228·D-233·D-236)**:
-  - **조회 상태**: 목록 조회 실패는 `ErrorState`(다시 시도), 로딩은 `LoadingState` 다. 실패 중에는 `/island` 리다이렉트나 마지막 아일랜드 기억(`setLastIslandId(null)`) 삭제를 하지 않는다. 레이아웃·이름·설명·공유·아이콘 변경 실패는 토스트로 알리고 입력값을 되돌린다.
-  - **저장**: 패널 변경은 `useUpdateIsland` 의 아일랜드별 직렬화 낙관적 큐를 거친다. 앞 저장이 끝난 뒤 최신 캐시 기준으로 계산하고, 실패하면 롤백한다. PUT 은 `expected_updated_at` 을 보내고, 서버 값과 다르면 409("다른 곳에서 바뀌었습니다. 새로고침하세요")다. `POST /islands/reorder` 는 `updated_at` 을 올리지 않는다.
-  - **패널 제거**: 탭·레일 × 는 즉시 제거하고 "패널 제거됨 · 되돌리기" 토스트를 띄운다. 아일랜드 삭제는 `ConfirmDialog` 를 유지한다.
-  - **접근성**: 탭·레일·관리 목록의 정렬은 별도 `GripVertical` 핸들 버튼 + `KeyboardSensor` 로 한다. 공유 토글은 `aria-pressed` 를 쓰고 라벨은 "모든 사용자에게 공유"다(공유 범위 = 전체 사용자 — 현재 동작 유지).
-  - **표준**: 임베드된 페이지의 `PageHeader` 는 아일랜드 안에서 기본 h2 로 내려간다(`useIsIslandEmbedded`). 레일 툴팁은 `bg-foreground text-background` 이고, 패널 안내는 `EmptyState`, 빈 아일랜드는 `PageShell density="hub"` 다.
-- **요청사항 (수정 요청)**:
-  - _(여기에 개선/수정 요청을 직접 적어주세요)_
 
 ### 로그인 (route guard, `AuthGate`)
 
@@ -330,7 +297,15 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 클러스터 — 모니터링 / 리소스 관리
 
-### DevOps Manager (`/manager`)
+### DevOps Manager — 첫 화면 (`/`, `/manager`)
+
+> **[2026-12-09] 로그인 첫 화면 · 레일 앱 제거** — DevOps Manager 가 `/` 가 됐다(로그인하면 여기로 온다, 레일 로고 = 이 화면).
+> 옛 `/manager` 는 쿼리(`?tab=ai&report=`)를 지닌 채 `/` 로 넘긴다(`App.tsx` `RedirectManagerHome`). 사이드 레일의 앱
+> 「DevOps Manager」(`/manager`)·「K8s 클러스터」(`/k8s`)는 지웠다 — 클러스터 목록 flyout(`K8sClusterFlyoutBody`)은 레일 로고에
+> 마우스를 올리면 열린다. 저장된 설치 목록·즐겨찾기의 두 경로는 서버가 읽을 때 버린다(`services/home_prefs.py` `RETIRED_PATHS`,
+> 신규 계정 기본 레일은 빈 목록). 클러스터 화면은 아래 「Manager 클러스터 화면」 섹션.
+> 상단 메뉴의 노드·진단·차트 항목은 클러스터 화면 뷰다 — 첫 화면에서는 문제 먼저 정렬한 첫 클러스터, 클러스터 화면에서는 그 클러스터로
+> 가고 메뉴 머리에 「<클러스터> 기준」이 보인다(관리 ▸ 서비스 구성도 같다).
 
 - **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerMatrix,ManagerCharts,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py`.
 - **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
@@ -342,7 +317,17 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `OpsCheckService.summarize`, 알람 = firing·미확인 `alert_events`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사).
 - **세 묶음(2026-12-04)**: 클러스터를 펼치면 같은 단계에 **K8S · 앱 서비스 · 노드 OS**. 앱 서비스 묶음 머리의 「+」(operator·클러스터 편집 권한, 아니면 비활성 + 사유)로 `ManagerAppDialog` 등록 — 클러스터 · 네임스페이스(K8S 목록) · 서비스 이름 · 대상 리소스(**라벨 셀렉터**: 입력하는 동안 네임스페이스 리소스의 일치 여부 표시, 워크로드 라벨에서 추천 셀렉터 칩 / **직접 고르기**: 체크) · 정상 기준(모든 레플리카 Ready | 최소 50%) · 담당자 · 설명. 앱 줄 = 상태 · 이름 · 네임스페이스 칩 · 알람 배지(→ `/manager/apps/:appId`), 정상 앱은 「정상 N개」로 접힘. 노드 OS 줄 = 상태 · OS·커널 요약(→ `/manager/os/:clusterId`). 클러스터 행에 앱 서비스 수, 서비스 매트릭스에 「앱 서비스」 열(정상/전체), 「모든 문제」 탭에 앱·노드 OS 문제 포함.
 - **Backend 추가**: 개요가 앱 서비스(`manager_apps.apps_status_bulk` — (클러스터, 네임스페이스)마다 K8S 목록 한 번, 병렬, 12초 예산)와 노드 목록(`os_nodes_bulk` — 기준·다수결 불일치·NotReady·에이전트 무응답)을 캐시에 없는 클러스터만 먼저 읽는다. 차트 정의는 범위 3개(cluster·app·os) — AppSetting `manager.charts` 의 `charts`·`app_charts`·`os_charts`, 차트 편집 대화상자에 범위 탭.
-- **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/k8s/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE → `RunLogPanel` + `useLogPref('llm-ops-report')`, 중지는 로그 따라가기만 멈춤). 상태 탭 클러스터 행에 `AiBadge`(열린 AI 이슈). Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
+- **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/manager/clusters/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE → `RunLogPanel` + `useLogPref('llm-ops-report')`, 중지는 로그 따라가기만 멈춤). 상태 탭 클러스터 행에 `AiBadge`(열린 AI 이슈). Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
+
+- **상단 메뉴(2026-12-04)**: 제목 옆 `ManagerMenuBar` — **클러스터**(상태 순 목록 → 허브 노드, 클러스터 관리) · **노드**(전체 노드·노드 인스펙터·OS 파라미터 감시·노드 라벨·서버 사양) · **진단**(파드 병목·Cilium BPF 추적·Cilium 데이터패스·패킷 흐름·AI 장애 분석) · **감사**(→ Settings 감사 로그 탭) · **차트**(클러스터 추이·관측 지표·실시간 이벤트) · **관리**(클러스터 관리·알람·알람 등록 요청·공통 서비스·버전·설정). Radix DropdownMenu, 이미 있는 화면으로 바로 간다.
+- **DevOps 관리 서비스(2026-12-04)**: 클러스터 목록 아래 `ManagerDevopsList` — 종류별 묶음 **Jenkins · ArgoCD · Keycloak · Isilon NAS · Nexus Private Registry**(머리 = 가장 나쁜 상태·개수·「+」 등록), 문제 인스턴스만 보이고 정상은 「정상 N개」. 줄 = 상태 · 이름 · 버전 칩 · 알람 배지(→ `/manager/devops/:kind/:id`). 섹션 머리 「+」 등록 · 관리자 임계치(Isilon 쿼터 경고·위험 %, AppSetting `manager.devops`). 등록 대화상자 `ManagerDevopsDialog` — 종류 · 이름 · 호스팅(K8S: 클러스터·네임스페이스·워크로드 | Podman: SSH 호스트·컨테이너·SSH 계정 | 외부) · 주소 · 접속 정보(쓰기 전용, 암호화 저장) · 사용 클러스터 · 변경 감지 · 담당자 · 설명. Jenkins·ArgoCD·Keycloak·Nexus 는 공통 서비스 인스턴스, Isilon 은 Isilon 서버로 저장된다. 「모든 문제」 탭에 위치 「DevOps」 로 함께 모인다.
+- **Backend 추가**: `GET /manager/devops`(공통 서비스 상태·버전(앱 API meta.version → 이미지 태그)·24시간 변경 수·열린 `common-service` 알람, Isilon 은 연결 상태 + 마지막 수집 캐시의 쿼터 판정) · `POST|PUT|DELETE /manager/devops/{kind}[/{id}]`(operator, 호스팅 클러스터 operate, 감사 `manager.devops.*`) · `PUT /manager/devops/settings`(admin) — `services/manager_devops.py`, 메타(담당자·Isilon 사용 클러스터) `manager_devops_meta`.
+
+### DevOps 관리 서비스 상세 (`/manager/devops/:kind/:id`)
+
+- **파일**: `frontend/src/pages/ManagerDevopsPage.tsx` · `components/manager/{ManagerDevopsList,ManagerDevopsDialog,ManagerMenuBar}.tsx`·`devopsIcons.ts`, 훅 `useManagerDevops`·`useManagerDevopsDetail`·`useSaveManagerDevops`·`useDeleteManagerDevops`·`useSaveManagerDevopsSettings`. Backend `routers/manager.py` `/manager/devops*` + `services/manager_devops.py`, 모델 `ManagerDevopsMeta`.
+- **목적 / UX**: (2026-12-04) 여러 클러스터가 함께 쓰는 CI·배포·인증·저장소 서비스 하나. 위치 표시(DevOps Manager › DevOps 관리 서비스 › 종류) · 제목 옆 상태 · 종류·버전 칩 · 호스팅·담당. 문제면 사유 띠(수집 실패·연속 실패·쿼터 초과·열린 알람 → 알람 인박스).
+- **UI 구성**: 공통 서비스(Jenkins·ArgoCD·Keycloak·Nexus) — 수집한 설정(컴포넌트 선택 + 키·값 찾기, 24시간 안 변경 표시) · 변경 이력(최근 30건). Isilon — 쿼터 표(경로·한도·사용·사용률 막대, 임계치 판정) · NFS 내보내기 · 명령 결과. 오른쪽 — 연결(주소·호스팅·접속 정보 저장 여부·사용 클러스터 링크·마지막 수집·변경 감지) · 수집 이력. actions: **지금 수집**(`POST /manager/devops/{kind}/{id}/collect/stream` SSE — 공통 서비스 수집(실행 이력·변경 감지·알람) | Isilon 읽기 전용 isi 명령을 명령마다 로그, 결과는 Isilon NFS 화면과 같은 캐시, `RunLogPanel` + `useLogPref('manager-devops-run')`, 관리자는 실행 명령 줄) · 공통 서비스 / Isilon NFS 화면 · 편집 · 삭제(danger 확인 — 등록·이력·접속 정보만).
 
 ### 앱 서비스 상세 (`/manager/apps/:appId`)
 
@@ -357,15 +342,23 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **목적 / UX**: (2026-12-04) 클러스터 노드 OS 를 하나의 서비스로. 제목 옆 상태 · 기준 요약 칩(OS · 커널 · containerd, ⓘ 에 기준 출처 = 설정 | 노드 다수결) · 노드 수 · 담당. 문제면 사유 띠(NotReady · 버전 불일치 N대 · 파라미터 위반 · 에이전트 무응답).
 - **UI 구성**: 노드 표(상태 · 노드·역할 · OS · 커널 · containerd — 기준과 다르면 경고색, 전체 값은 hover · 파라미터 위반(노드 파라미터 에이전트) · 최근 노드 인스펙터 판정 · 에이전트 마지막 보고) · 서비스 구성(OS 커널 파라미터·NIC → 서비스 구성) · 최근 OS 파라미터 변경(`os_param_changes`) · 오른쪽 차트(scope `os`). actions: 노드 인스펙터·OS 파라미터(기존 화면으로 — 실행·실시간 로그는 그 화면) · **서비스 등록/설정**(기준 OS·커널·런타임(앞부분 일치, 비우면 다수결)·담당자·설명, 감사 `manager.os.update`).
 
-### K8s 클러스터 허브 (`/k8s`, `/k8s/:clusterId/:view?`)
+### Manager 클러스터 화면 (`/manager/clusters/:clusterId/:view?`, 옛 `/k8s`)
 
-> **AI 진단 뷰(2026-12-07, K8S LLM OPS)**: 점검▾ 하위에 **AI 진단**(`/k8s/:clusterId/ai-diagnose`, `pages/AiDiagnosePage.tsx`, navKey `/daily-check/review`)이 생겼고 옛 「결과 리뷰」(`review`)는 메뉴에서 빠진 링크 전용 뷰가 됐다. 콘솔 패턴(§12.6.1): 왼쪽 분석 범위(입력 소스 점검 매트릭스·심층 점검·알람·노드 인스펙터 · 기간 · 최소 심각도 · 위키 근거 사용 · 마지막 분석) + 하단 「지금 분석」/중지(operator·클러스터 편집 권한, 아니면 비활성 + 사유) / 오른쪽 실행 로그(`RunLogPanel fill`, `useLogPref('llm-ops-analyze')` — 단계 수집·근거 검색·LLM·저장, LLM 호출 줄) + 이슈(`FindingCard` — 심각도·원인·조치 가이드 「확인/변경」 단계(변경은 서버가 명령을 재분류, 실행 버튼 없음 — 복사·콘솔 이동만)·근거·인용(LLM 위키 링크)·상태 열림/확인함/해결됨/무시·피드백). 탭 배지 = 열린 AI 이슈 수. Backend `POST /llm-ops/analyze/{cid}/stream` · `GET|PATCH /llm-ops/findings`, `services/llm_ops/{collector,analyzer}.py`. LLM 이 없거나 응답이 깨지면 규칙 기반 이슈(런북 확인 명령)로 남는다.
+> **[2026-12-09] DevOps Manager 로 이관** — 사이드 레일 앱 「K8s 클러스터」(옛 K8s 클러스터 허브 `/manager/clusters/:clusterId/:view`)를
+> DevOps Manager 안으로 옮겼다. 페이지는 `pages/ManagerClusterPage.tsx`(옛 `K8sHubPage`), 주소는 `lib/clusterHref.ts`
+> (`CLUSTER_BASE`·`clusterHref`) 한 곳에서 만든다. 머리 = 「← DevOps Manager」 + 클러스터 이름 + 상태 아이콘 · 문제 배지 ·
+> 「클러스터 전환」 + Manager 상단 메뉴(`ManagerMenuBar currentClusterId`). 탭·숨은 뷰·단축키·SSH 세션 유지는 그대로.
+> 옛 `/k8s`(→ `/`)·`/manager/clusters/:clusterId/:view`(→ 같은 뷰, 쿼리 보존)는 `App.tsx` `RedirectLegacyK8s` 가 넘기고, 흡수된 옛 화면
+> (`/k8s-manage` 등)은 `RedirectToHub` 가 이 주소로 보낸다. 접근 제어는 뷰별 `HubView.navKey` 판정 그대로이고, 클러스터 화면
+> 주소 자체는 NAV_MAP 키가 없어 `RouteAccessGate` 가 막지 않는다. 흡수 경로는 접근 제어 목록에서 「클러스터 화면」 그룹으로 묶인다.
+
+> **AI 진단 뷰(2026-12-07, K8S LLM OPS)**: 점검▾ 하위에 **AI 진단**(`/manager/clusters/:clusterId/ai-diagnose`, `pages/AiDiagnosePage.tsx`, navKey `/daily-check/review`)이 생겼고 옛 「결과 리뷰」(`review`)는 메뉴에서 빠진 링크 전용 뷰가 됐다. 콘솔 패턴(§12.6.1): 왼쪽 분석 범위(입력 소스 점검 매트릭스·심층 점검·알람·노드 인스펙터 · 기간 · 최소 심각도 · 위키 근거 사용 · 마지막 분석) + 하단 「지금 분석」/중지(operator·클러스터 편집 권한, 아니면 비활성 + 사유) / 오른쪽 실행 로그(`RunLogPanel fill`, `useLogPref('llm-ops-analyze')` — 단계 수집·근거 검색·LLM·저장, LLM 호출 줄) + 이슈(`FindingCard` — 심각도·원인·조치 가이드 「확인/변경」 단계(변경은 서버가 명령을 재분류, 실행 버튼 없음 — 복사·콘솔 이동만)·근거·인용(LLM 위키 링크)·상태 열림/확인함/해결됨/무시·피드백). 탭 배지 = 열린 AI 이슈 수. Backend `POST /llm-ops/analyze/{cid}/stream` · `GET|PATCH /llm-ops/findings`, `services/llm_ops/{collector,analyzer}.py`. LLM 이 없거나 응답이 깨지면 규칙 기반 이슈(런북 확인 명령)로 남는다.
 
 > **탭 개편(2026-12-04)**: 리소스 탭을 풀어 **노드 · 상세 관리 · 자원 · 점검▾ · 구성▾ · 콘솔▾** 한 줄 내비게이션으로 바꿨다(`HubTabs`). 하위 화면이 있는 탭은 **마우스를 올리면 바로** 하위 메뉴가 열려 한 번에 고르고(터치는 첫 탭이 메뉴를 연다, ↓·Esc 키보드), 상위 탭을 누르면 그 카테고리에서 마지막으로 연 화면(sessionStorage)으로 간다. 선택된 탭은 밑줄이고 하위 화면이 있으면 탭 이름이 그 화면 이름이다. 관측·로그·진단 탭은 뺐다 — 뷰는 그대로 두고(`isTabCategory`) 다른 화면 링크(K8s 상세 관리의 파드 로그 열기 등)로 열면 탭 끝에 임시 탭으로 보인다. **탭 배지**(`useHubBadges`, CM 「All Health Issues [4]」 형) — 점검 항목 = 점검 요약 위험·경고, 노드 인스펙터 = 최근 실행 실패·(경고+수집 실패), OS 파라미터 감시 = 기준값 위반·영구 설정 불일치, 서비스 구성 = 서비스별 수준. 상위 탭은 합계, 0 이면 배지 없음, 색은 더 나쁜 쪽. **제목·설명 제거** — 허브 안 `PageHeader` 는 제목을 화면 읽기용(sr-only)으로만 남기고 부제·`titleExtra` 를 그리지 않으며 `actions`·`manual` 을 탭 행 오른쪽(`toolbarSlot`)으로 포털한다. 허브 헤더의 「K8s 클러스터 · 뷰」 부제도 지웠다. **클러스터 문제 배지** — 클러스터 이름 옆 `⚠ N`(`HubClusterProblems`, 노드 개요 `k8sError`), 올리거나 누르면 문제·바로 가는 버튼(kubeconfig 미등록 → 「등록」 `/cluster-manage`). 노드 화면 가운데 띠는 허브 안에서 그리지 않는다. 노드 표 행 끝 `⋯` 메뉴(`NodeRowMenu`) — 노드 인스펙터·SSH·노드 라벨·유지보수 시작·cordon · drain(K8s 상세 관리). 아래 본문의 1행/2행 세그먼트·「리소스 ▸」 서술은 이력이다.
 
-> **개요 탭 제거(2026-12-02)**: 1행 카테고리에서 「개요」(뷰 `overview` = 클러스터 상세 `ClusterDetailPage`)를 지웠다. 기본 뷰(`DEFAULT_HUB_VIEW`)는 **리소스 ▸ 노드**(`nodes`)다. 옛 `/k8s/:id/overview` 는 `RETIRED_HUB_VIEWS` 로 노드 뷰로, `/clusters(/:id)` 는 `RedirectToHub view="nodes"` 로 간다. 홈 매트릭스 클러스터명·커맨드 팔레트는 `/k8s/<id>`(기본 뷰)로 직행. 클러스터 전체 점검은 홈 상태 매트릭스의 클러스터 「전체」 실행을 쓴다. 아래 본문의 「개요」 서술은 이력이다.
+> **개요 탭 제거(2026-12-02)**: 1행 카테고리에서 「개요」(뷰 `overview` = 클러스터 상세 `ClusterDetailPage`)를 지웠다. 기본 뷰(`DEFAULT_HUB_VIEW`)는 **리소스 ▸ 노드**(`nodes`)다. 옛 `/manager/clusters/:id/overview` 는 `RETIRED_HUB_VIEWS` 로 노드 뷰로, `/clusters(/:id)` 는 `RedirectToHub view="nodes"` 로 간다. 홈 매트릭스 클러스터명·커맨드 팔레트는 `/k8s/<id>`(기본 뷰)로 직행. 클러스터 전체 점검은 홈 상태 매트릭스의 클러스터 「전체」 실행을 쓴다. 아래 본문의 「개요」 서술은 이력이다.
 
-> **클러스터 상태 아이콘 = 점검 탭 결과(2026-11-24)**: 클러스터 옆 「위험」「경고」 같은 글자 라벨을 모두 없애고 아이콘(정상 무채색 체크 · 경고 삼각형 · 실패 X · 결과 없음 빈 원)으로만 구분한다. 원천은 `cluster.status` 가 아니라 **점검 ▸ 점검 항목 탭의 마지막 결과**다 — `GET /api/v1/ops-checks/summary`(볼 수 있는 클러스터별 가장 나쁜 판정 + 문제 항목, `OpsCheckService.summarize`) → `useClusterCheckSummaries`(공유 쿼리, 60초 갱신, 점검 실행이 끝나면 무효화) → `components/common/ClusterCheckIcon.tsx`. 아이콘을 누르면 `/k8s/:clusterId/checks?filter=problem` 으로 가서 경고·실패 항목만 보이고(「문제만」 칩으로 해제), 툴팁·스크린리더 이름에 문제 항목 이름이 들어간다. 적용: 허브 헤더, 사이드바 K8s 클러스터 flyout, `ClusterSidebar` 레일 표식, 클러스터 관리 표·카드, 점검 탭 상태 칸(`StatusIcon`). 개요의 「N개 신호 종합」 옆 배지는 허브 안에서는 그리지 않는다(헤더와 중복).
+> **클러스터 상태 아이콘 = 점검 탭 결과(2026-11-24)**: 클러스터 옆 「위험」「경고」 같은 글자 라벨을 모두 없애고 아이콘(정상 무채색 체크 · 경고 삼각형 · 실패 X · 결과 없음 빈 원)으로만 구분한다. 원천은 `cluster.status` 가 아니라 **점검 ▸ 점검 항목 탭의 마지막 결과**다 — `GET /api/v1/ops-checks/summary`(볼 수 있는 클러스터별 가장 나쁜 판정 + 문제 항목, `OpsCheckService.summarize`) → `useClusterCheckSummaries`(공유 쿼리, 60초 갱신, 점검 실행이 끝나면 무효화) → `components/common/ClusterCheckIcon.tsx`. 아이콘을 누르면 `/manager/clusters/:clusterId/checks?filter=problem` 으로 가서 경고·실패 항목만 보이고(「문제만」 칩으로 해제), 툴팁·스크린리더 이름에 문제 항목 이름이 들어간다. 적용: 허브 헤더, 사이드바 K8s 클러스터 flyout, `ClusterSidebar` 레일 표식, 클러스터 관리 표·카드, 점검 탭 상태 칸(`StatusIcon`). 개요의 「N개 신호 종합」 옆 배지는 허브 안에서는 그리지 않는다(헤더와 중복).
 
 > **개요 = 상태, 점검 = 실행(2026-11-23, D-242)**: Cloudera Manager(클러스터 Status ↔ Actions 의 Command 진행 창)·Ambari(Dashboard ↔ Alerts·Background Operations)처럼 개요는 상태만 보여 주고 점검 카탈로그는 **점검 ▸ 점검 항목**(`checks`)으로 옮겼다. 진단 카테고리는 문제 발생 후 깊이 파는 조사 도구(병목·BPF·패킷)만 둔다. 개요에는 클러스터 전체를 한 번에 돌리는 「전체 점검」만 남는다.
 
@@ -376,12 +369,12 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **단축키(2026-11-04)**: `[` 이전 / `]` 다음 화면 — `useHubTabShortcuts`. 입력 요소 포커스·모달 열림·수정키 조합에서는 무시, 양 끝에서 순환하지 않는다.
 
-- **파일**: `frontend/src/pages/K8sHubPage.tsx` + `frontend/src/components/k8s-hub/{hubViews.ts,HubTabs.tsx,HubClusterSwitcher.tsx}`, 임베드 컨텍스트 `frontend/src/lib/k8sHub.ts`, 공용 탭 `components/common/SegTabs.tsx`(K8s 자원 관리에서 승격).
+- **파일**: `frontend/src/pages/ManagerClusterPage.tsx` + `frontend/src/components/k8s-hub/{hubViews.ts,HubTabs.tsx,HubClusterSwitcher.tsx}`, 임베드 컨텍스트 `frontend/src/lib/k8sHub.ts`, 공용 탭 `components/common/SegTabs.tsx`(K8s 자원 관리에서 승격).
 - **목적 / UX**: (2026-10-22, D-240) 클러스터 하나를 고르고 보는 K8s 화면 9개(클러스터 상세·K8s 상세 관리·K8s 자원 관리·클러스터 추이·관측 지표·실시간 이벤트·파드 로그·AI 장애 분석·점검 결과 리뷰)가 사이드바 4그룹에 흩어져 있어 화면마다 클러스터를 다시 고르던 것을, **클러스터 레일 하나 + 카테고리 탭** 한 화면으로 모았다. 클러스터는 URL(`:clusterId`)이 들고 있어 뷰를 바꿔도 유지되고, 레일에서 클러스터를 바꾸면 뷰·쿼리는 그대로 클러스터만 바뀐다. 2단계(2026-10-23)로 구성(K8s 접근 권한·노드 라벨·노드 이미지·서비스 구성)·콘솔(etcdctl·커널 파라미터(2026-11-24 삭제 — 서비스 구성 LINUX(OS)로 대체)·터미널 실행 카드)을, 3단계로 진단(파드 병목·Cilium BPF 추적·패킷 흐름)을 더하고 메뉴에 남아 있던 옛 화면을 정리했다 — 사이드바·커맨드 팔레트·즐겨찾기에는 이제 허브 하나만 보인다.
 - **UI 구성**:
   - `PageHeader`(h1 = 클러스터명 + `StatusBadge` + 「클러스터 전환」, 설명 = "K8s 클러스터 · 뷰 이름"). 클러스터 레일은 없다(D-243) — 클러스터는 사이드바 "K8s 클러스터" flyout 또는 「클러스터 전환」으로 고른다. 클러스터 목록 조회 실패는 본문 `ErrorState`(다시 시도).
   - **상태 분기**: 클러스터 목록 조회 실패(`useClusters` 오류) → 본문 `ErrorState`(서버 사유 + 다시 시도, 탭 숨김). 목록 로딩이 끝났는데 URL 의 클러스터가 없으면(삭제·권한 없음) 「클러스터를 찾을 수 없습니다」 `EmptyState`(탭 숨김). 로딩 중에는 서브뷰를 막지 않는다. 「클러스터 전환」 버튼은 높이 30px, `[` `]` 단축키 안내는 모든 폭에서 보이고(좁은 폭은 `이동`) `aria-keyshortcuts` + 숨은 설명을 갖는다.
-  - `HubTabs` — 1행 카테고리(리소스 / 자원 / 관측 / 로그 / 점검 / 진단 / 구성 / 콘솔, `SegTabs mode="tabs"`), 2행은 그 카테고리에 뷰가 둘 이상일 때만(관측: 추이·지표·이벤트, 로그: 파드 로그·AI 분석, 점검: 점검 항목·결과 리뷰·OS 파라미터 감시, 진단: 파드 병목·Cilium·Cilium 데이터패스·패킷 흐름, 구성: 접근 권한·노드 라벨·노드 이미지·서비스 구성, 콘솔: etcdctl·k9s·SSH). 뷰 전환은 **path** 이동(`/k8s/:clusterId/<view>`)이라 뒤로가기가 이전 뷰로 돌아온다. 쿼리는 넘기지 않는다(뷰마다 `?tab=`·`?view=` 같은 자기 키를 쓴다). 허브 헤더·탭바는 sticky 가 아니다(K8s 상세 관리의 2차 사이드바·자원 관리의 sticky 탭바와 겹치지 않게).
+  - `HubTabs` — 1행 카테고리(리소스 / 자원 / 관측 / 로그 / 점검 / 진단 / 구성 / 콘솔, `SegTabs mode="tabs"`), 2행은 그 카테고리에 뷰가 둘 이상일 때만(관측: 추이·지표·이벤트, 로그: 파드 로그·AI 분석, 점검: 점검 항목·결과 리뷰·OS 파라미터 감시, 진단: 파드 병목·Cilium·Cilium 데이터패스·패킷 흐름, 구성: 접근 권한·노드 라벨·노드 이미지·서비스 구성, 콘솔: etcdctl·k9s·SSH). 뷰 전환은 **path** 이동(`/manager/clusters/:clusterId/<view>`)이라 뒤로가기가 이전 뷰로 돌아온다. 쿼리는 넘기지 않는다(뷰마다 `?tab=`·`?view=` 같은 자기 키를 쓴다). 허브 헤더·탭바는 sticky 가 아니다(K8s 상세 관리의 2차 사이드바·자원 관리의 sticky 탭바와 겹치지 않게).
   - 서브뷰는 **기존 페이지 컴포넌트를 그대로 마운트**한다(`.island-embed` 래퍼 + `K8sHubContext.Provider`). 컨텍스트가 있으면 페이지 쪽 `ClusterSidebar` 는 null, `PageShell` 은 `div`·패딩 없음, `PageHeader` 는 h2·`back` 숨김, `useClusterRouteParam` 은 허브의 clusterId/selectCluster 를 돌려준다 — 그래서 흡수된 화면의 코드는 거의 그대로다(지식 허브 `/docs`·홈 배치잡 서브탭과 같은 "페이지를 탭 안에 마운트" 패턴). 옛 `LogViewTabs`(파드 로그 ↔ AI 분석 전환)는 2행 탭이 대체해 3단계에서 지웠다.
   - 뷰 id: `nodes`(기본) · `checks`(점검 항목 — 2026-11-23 개요에서 이동, D-242) · `manage` · `allocation` · `trends` · `metrics` · `events` · `logs` · `incident` · `review` · `rbac` · `node-labels` · `node-images` · `etcdctl` · `k9s` · `node-ssh`(D-243, 옛 `terminals` → `k9s`) · `bottleneck` · `cilium` · `packet-flow`. 모르는 view → 기본 뷰(`nodes`)로 replace. 클러스터 미지정(`/k8s`) → 첫 클러스터로 replace, 클러스터가 없으면 `SelectClusterEmptyState`.
   - **콘솔 ▸ k9s · SSH**(D-243) — 단독 화면이던 `K9sPage`·`NodeSshPage` 를 그대로 마운트한다(클러스터는 `useClusterRouteParam` 으로 허브 값). k9s 터미널은 화면 위 창(`SshTerminalWindow`), SSH 는 화면 안 분할 칸(`embedded`, 2026-11-24). 접근 제어는 뷰별 navKey(`/k9s`·`/node-ssh`). **허브 툴바 자리**: `HubTabs` 2행 세그먼트 옆 `slotRef` → `K8sHubEmbed.toolbarSlot` — 뷰가 포털로 컨트롤을 꽂는다(SSH 대상 노드 선택). **`HubView.keepAcrossClusters`**: 참이면 클러스터를 바꿔도 뷰를 다시 마운트하지 않는다(SSH).
@@ -391,7 +384,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **Backend**: 없음(프론트 전용 통합).
 - **핵심 기능**:
   - 옛 URL 은 전부 허브 뷰로 redirect(`App.tsx` `RedirectToHub` — `:clusterId` 와 쿼리 보존, 경로에 클러스터가 없고 쿼리에 `cluster=` 가 있으면 그 클러스터로 보내고 그 키는 뺀다, 그 외 bare URL 은 첫 클러스터). 예외는 터미널 새 창(`/k9s/popup`·`/node-ssh/popup`)·`/versions/:clusterId/graph`(전체 높이 캔버스 — 뒤로가기 링크는 허브 버전 뷰로)·`/pod-bottleneck/:id`(실행 상세 — 목록 링크는 그 실행 클러스터의 허브 병목 뷰로). 앱 안의 링크(클러스터 상세의 "결과 리뷰", 파드 → 로그, 패킷 흐름 → 병목 진단 prefill)는 허브 경로로 직행한다. 홈 매트릭스 클러스터명·커맨드 팔레트는 `/k8s/<id>`(기본 뷰)로 직행.
-  - **버전 / 설정 화면 삭제(2026-11-23)**: 옛 `/versions` 뷰와 3D 관계 그래프(`/versions/:clusterId/graph`)는 지웠다 — 수집·현재 값은 **서비스 구성**이 대체한다. 옛 URL·`/k8s/:id/versions` 는 서비스 구성 뷰(`services`)로 간다(앞의 둘은 `RedirectToHub`, 허브 경로는 `hubViews.ts` `RETIRED_HUB_VIEWS` — 옛 `terminals` → `k9s`, `kernel-params` → `services` 도 같은 표). 수집 API(`routers/versions.py` `collect-*`)와 수집 모달(`components/versions/`)은 서비스 구성·점검 런북·클러스터 관리가 계속 쓴다.
+  - **버전 / 설정 화면 삭제(2026-11-23)**: 옛 `/versions` 뷰와 3D 관계 그래프(`/versions/:clusterId/graph`)는 지웠다 — 수집·현재 값은 **서비스 구성**이 대체한다. 옛 URL·`/manager/clusters/:id/versions` 는 서비스 구성 뷰(`services`)로 간다(앞의 둘은 `RedirectToHub`, 허브 경로는 `hubViews.ts` `RETIRED_HUB_VIEWS` — 옛 `terminals` → `k9s`, `kernel-params` → `services` 도 같은 표). 수집 API(`routers/versions.py` `collect-*`)와 수집 모달(`components/versions/`)은 서비스 구성·점검 런북·클러스터 관리가 계속 쓴다.
   - **사이드바·팔레트·즐겨찾기(3단계 잔존 정리)**: 플랫폼 그룹 **"K8s 클러스터"**(`navConfig.ts` `k8s`)에는 `/k8s` 하나만 있다. 흡수된 옛 화면 25개(`HUB_ABSORBED_PATHS` — 1·2·3단계 + 레거시 `/ops-checks` + `/os-param-watch`·`/k8s-services`·`/cilium-datapath`·`/node-inspector` + D-243 `/node-labels`·`/k9s`·`/node-ssh`)는 앱 카탈로그·커맨드 팔레트·즐겨찾기·최근 방문에서 숨긴다. 이미 레일에 설치했거나 즐겨찾기에 고정한 옛 경로는 서버가 읽을 때 `/k8s` 로 접는다(`services/home_prefs.py` `RETIRED_PATH_ALIASES`). NAV_MAP 항목은 남는다 — Settings ▸ 접근 제어에서 허브 탭을 하나씩 켜고 끄는 키이고(목록에선 "K8s 클러스터" 그룹 아래), 아일랜드 패널에 화면 하나를 담는 용도로도 쓴다. `/k8s` 자체는 아일랜드 패널 불가(`ISLAND_DENYLIST`).
   - 새 뷰 추가: `HUB_VIEWS` 에 항목을 더하고, 옛 라우트를 `RedirectToHub` 로, 옛 경로를 `HUB_ABSORBED_PATHS`·`RETIRED_PATH_ALIASES` 두 목록에 같이 더한다.
 - **요청사항 (수정 요청)**:
@@ -402,7 +395,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > **2026-11-04 (NS 선택 기억)**: NS 가 천 개 단위여도 고르는 시간을 줄이도록 선택을 **계정·클러스터별로 서버에 기억**한다(`GET/PUT /me/ns-prefs`, `useNsSelection`). ① 목록·NS 대시보드·이벤트 등 내부 탭과 허브 탭(파드 로그)이 같은 선택을 공유해 탭을 옮겨도 다시 고르지 않는다 ② 다른 화면으로 갔다 오거나 재로그인해도 마지막 선택이 기본값 ③ NS 선택 버튼 옆 **최근 선택 NS 칩(기본 3개)** 을 누르면 그 NS 하나로 바로 선택된다. 저장된 선택을 읽어 오기 전에는 NS 의존 패널을 그리지 않아 "전체 NS" 조회가 먼저 나가지 않는다. NS 대시보드는 선택이 정확히 1개일 때만 그 NS 를 쓴다(여러 개면 비워 둠).
 
 - **파일**: `frontend/src/pages/K8sManagePage.tsx` (단일 파일 — `ResourceTablePanel`/`NodesPanel`/`PodsPanel`/`OverviewPanel`/`HelmPanel`/`CrdPanel`/`DetailDrawer`를 내부 정의하고 `ResourceTablePanel`/`PodsPanel`은 `NamespaceDashboardPanel`이 재사용할 수 있게 `export`), `frontend/src/components/k8s-manage/NamespaceDashboardPanel.tsx`(네임스페이스 대시보드) + `NsExtraPanels.tsx`(대시보드 전용 CR 오브젝트·바인딩 표). `HelmPanel` 도 `namespace?` prop 으로 대시보드가 재사용하게 `export`, + `components/k8s/{PodTerminal,EventsStream,NamespaceMultiSelect,ColumnToggle}`, `components/common/LogViewer`, `components/auth/RoleGate`.
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/manage` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/manage` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/K8sManagePage.tsx` (단일 파일 — `ResourceTablePanel`/`NodesPanel`/`PodsPanel`/`OverviewPanel`/`HelmPanel`/`CrdPanel`/`DetailDrawer`를 내부 정의하고 `ResourceTablePanel`/`PodsPanel`은 `NamespaceDashboardPanel`이 재사용할 수 있게 `export`), `frontend/src/components/k8s-manage/NamespaceDashboardPanel.tsx`(네임스페이스 대시보드) + `NsExtraPanels.tsx`(대시보드 전용 CR 오브젝트·ClusterRoleBinding 표). `HelmPanel` 도 `namespace?` prop 으로 대시보드가 재사용하게 `export`, + `components/k8s/{PodTerminal,EventsStream,NamespaceMultiSelect,ColumnToggle}`, `components/common/LogViewer`, `components/auth/RoleGate`.
 - **목적 / UX**: Lens/OpenLens 스타일의 K8s 리소스 탐색기. 좌측 카테고리 내비(Cluster/Nodes/Namespaces/Workloads/Config/Network/Storage/Events/Helm/AccessControl/CRD 순 — Namespaces 는 Nodes 바로 아래)로 리소스 종류를 전환하며 목록 조회, YAML 상세/편집, scale/restart/delete/cordon/drain 같은 쓰기 작업, Pod 터미널·이벤트 확인까지 한 화면에서 처리. **Namespaces 카테고리는 "목록"(기존 Namespace 오브젝트 나열)과 "대시보드"(종류가 아니라 네임스페이스를 먼저 골라 그 안의 workload/config/network/storage 전체를 한 화면에서 보는 뷰) 두 리프로 나뉜다.**
@@ -429,7 +422,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### K8s 자원 관리 (`/k8s-allocation`, `/k8s-allocation/:clusterId`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/allocation` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/allocation` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/K8sAllocationPage.tsx`(페이지 셸 — 요약 스트립/진행 슬롯/sticky 탭/자동갱신/상세 다이얼로그 상태) + `frontend/src/components/k8s-allocation/`(`SummaryStrip`(압축 요약), `SummarySection`, `PodScheduleCalc`, `PodCapacityStatusCards`, `NodesView`, `NamespacesView`, `NsRankingView`, **`AllocDetailDialog`**(노드/NS 상세), 공용 `drilldown.tsx`(`WorkloadTable`/`WorkloadsDrill`/`PodsDrill`/`PodAllocTable`/`NodeWorkloadsDrill`)·`podGroup.ts`·`format.ts`/`primitives.tsx`/`tableSort.ts`), + `components/common/{EmptyState,Skeleton,SnapshotProgressCard,SnapshotProgressBar,ExportMenu}`.
   - **수치 표기 토글 / 문제 Pod 팝업**: 헤더의 「사용량 · 사용률」 토글(localStorage `pep.k8s-allocation.metricMode`, 기본 사용량)이 `MetricModeContext` 로 요약 스트립·요약 카드·노드 게이지/미터·NS·워크로드 표의 수치를 코어·Gi ↔ % 로 전환한다. 「사용 초과/적정/request 과대」 판정 문구는 두지 않는다. 요약 스트립의 Pod 오류·Pod 대기·request 미설정 칩은 `ProblemPodsDialog` 를 열어 `GET /k8s/{id}/allocation/problem-pods` 목록을 보여준다.
@@ -509,7 +502,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### k9s 콘솔 (`/k9s`, `/k9s/:clusterId`)
 
-> **허브 뷰로(2026-11-23, D-243)**: K8s 클러스터 허브 ▸ 콘솔 ▸ **k9s**(`/k8s/:clusterId/k9s`)로 마운트된다. `/k9s(/:clusterId)` 는 그 뷰로 redirect, 클러스터는 `useClusterRouteParam('/k9s')`(허브 값). 새 창(`/k9s/popup`)은 단독. 아래 `ClusterSidebar` 설명은 허브 밖(아일랜드) 렌더 기준 — 허브 안에서는 그리지 않는다.
+> **허브 뷰로(2026-11-23, D-243)**: K8s 클러스터 허브 ▸ 콘솔 ▸ **k9s**(`/manager/clusters/:clusterId/k9s`)로 마운트된다. `/k9s(/:clusterId)` 는 그 뷰로 redirect, 클러스터는 `useClusterRouteParam('/k9s')`(허브 값). 새 창(`/k9s/popup`)은 단독. 아래 `ClusterSidebar` 설명은 허브 밖(아일랜드) 렌더 기준 — 허브 안에서는 그리지 않는다.
 
 - **파일**: `frontend/src/pages/K9sPage.tsx` + `frontend/src/components/k8s/K9sTerminal.tsx`(xterm.js 터미널) + `components/common/{ClusterSidebar,EmptyState}`, `components/ui/MacCard`.
 - **목적 / UX**: 각 클러스터의 control-plane(master) 서버에 **SSH 로 접속해 서버에 내장된 `k9s` TUI 를 그대로 웹 터미널로 스트리밍**한다. 별도 재구현이 아니라 실제 k9s 를 브라우저에서 조작(파드/노드/디플로이 탐색, 로그, describe 등)한다.
@@ -531,7 +524,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### SSH — 멀티 분할 터미널 (`/node-ssh`, `/node-ssh/:clusterId`)
 
-> **허브 뷰로(2026-11-23, D-243)**: K8s 클러스터 허브 ▸ 콘솔 ▸ **SSH**(`/k8s/:clusterId/node-ssh`)로 마운트된다. `/node-ssh(/:clusterId)` 는 그 뷰로 redirect, 클러스터는 `useClusterRouteParam('/node-ssh')`(허브 값). 새 창(`/node-ssh/popup`)은 단독.
+> **허브 뷰로(2026-11-23, D-243)**: K8s 클러스터 허브 ▸ 콘솔 ▸ **SSH**(`/manager/clusters/:clusterId/node-ssh`)로 마운트된다. `/node-ssh(/:clusterId)` 는 그 뷰로 redirect, 클러스터는 `useClusterRouteParam('/node-ssh')`(허브 값). 새 창(`/node-ssh/popup`)은 단독.
 >
 > **멀티 분할·화면 안 콘솔(2026-11-24)**: 이름을 "노드 SSH 터미널" → **SSH** 로 줄였다. 연결하면 플로팅 창이 아니라 **화면 안 분할 칸**에 터미널이 열리고, 여러 노드(다른 K8S 클러스터 노드 포함)를 한 번에 연결한다. 칸은 **Ⅰ → Ⅳ → Ⅱ → Ⅲ 사분면**(수학 사분면: Ⅰ 우상·Ⅱ 좌상·Ⅲ 좌하·Ⅳ 우하) 순서로 채우고 4개가 넘으면 다음 쪽(최대 16세션 · 4쪽). 허브에서 클러스터를 바꿔도 뷰를 다시 마운트하지 않아(`HubView.keepAcrossClusters`) 세션이 유지된다.
 
@@ -555,7 +548,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 클러스터 추이 (`/cluster-trends`, `/cluster-trends/:clusterId`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/trends` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/trends` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/ClusterTrendsPage.tsx` (+ `components/k8s/NodeMultiSelect.tsx`, `components/common/EmptyState.tsx`(`EmptyState`·`ErrorState`), `lib/chartTokens.ts`(`CHART_TOOLTIP_PROPS`·`chartAxisTick`), Recharts `LineChart`).
 - **목적 / UX**: 선택한 노드×지표(CPU·메모리·디스크·디스크 I/O·네트워크·네트워크 오류) 조합의 Prometheus 시계열을 (노드 × 지표) 카드 그리드로 나란히 비교해 시간대별 추이를 훑는 화면. 노드/지표를 최소 1개씩 선택해야 조회(과수집 방지).
@@ -577,7 +570,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### K8s 실시간 이벤트 (`/k8s-events`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/events` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/events` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/K8sEventsPage.tsx`.
 - **목적 / UX**: kubewatch 웹훅으로 수집된 K8s 이벤트(Pod/Node/Deployment/PVC 등)를 심각도(critical/warning/info)별로 필터링해 확인하고 필요 시 삭제하는 이벤트 로그 화면. 클러스터별 필터 또는 전체 클러스터 통합 조회 지원.
@@ -601,7 +594,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### Observability 지표 대시보드 (`/observability`, `/observability/:clusterId`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/metrics` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/metrics` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/ObservabilityPage.tsx` (+ `components/observability/{MetricsTable,RulesTable,TargetsTable,ActiveAlertsTable,MetricEditModal,DisabledMetricsSection,ObservabilitySettingsDialog,shared}`).
 - **목적 / UX**: 클러스터에 깔린 관측 스택(`kube-prometheus-stack`, 이후 `alert-forwarder`/`opensearch-stack`/`fluent-operator`)의 **개별 지표를 dense 리스트 테이블**로 한 화면에서 훑는다. 하단의 PromQL 카드(`MetricCardsPanel`)와 달리 수십 개 지표를 스캔하는 용도.
@@ -680,7 +673,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **2026-11-04 (NS 선택 기억)**: 딥링크(`?namespace=`)가 없으면 마지막으로 고른 NS(하나일 때)가 기본 선택되고, 여기서 고른 NS 도 기억된다. NS 선택 아래에 최근 선택 NS 칩(기본 3개)을 보인다 — `K8s 상세 관리` 섹션 참고.
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/logs` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/logs` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/K8sLogsPage.tsx` (+ `components/common/{NamespaceSingleSelect,PodSingleSelect,SearchableSelect}`, `components/k8s/PodLogStream.tsx`).
 - **목적 / UX**: 특정 클러스터의 특정 네임스페이스/파드 로그를 실시간 스트리밍으로 확인하는 화면(OpenLens 파리티). 메뉴·페이지 제목은 "파드 로그"(화면 안 탭 이름만 "실시간 로그" — D-191). K8s 관리 콘솔의 파드 목록 "로그" 버튼에서 `?namespace=&pod=&container=` 쿼리로 딥링크 진입 시 자동으로 스트림이 시작된다.
@@ -706,11 +699,11 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 운영 점검 콘솔 (`/ops-checks`, `/ops-checks/:clusterId`)
 
-> **허브로 통합(2026-10-23, D-240 3단계)**: 레거시 콘솔 — 옛 URL 은 같은 점검 카탈로그를 종합 상태와 함께 보여 주는 K8s 클러스터 허브 개요 뷰(`/k8s/:clusterId/overview`)로 redirect 된다. 페이지 컴포넌트는 아일랜드 패널 호환으로만 남는다.
+> **허브로 통합(2026-10-23, D-240 3단계)**: 레거시 콘솔 — 옛 URL 은 같은 점검 카탈로그를 종합 상태와 함께 보여 주는 K8s 클러스터 허브 개요 뷰(`/manager/clusters/:clusterId/overview`)로 redirect 된다. 페이지 컴포넌트는 아일랜드 패널 호환으로만 남는다.
 
-> **점검 ▸ 점검 항목 뷰(2026-11-23, D-242)**: 이 페이지가 K8s 클러스터 허브 `/k8s/:clusterId/checks` 로 마운트된다(허브 안에서는 h1·레일을 허브가 그리고 「클러스터 상세」·「결과 리뷰」 링크는 탭이 대신해 숨긴다). 옛 `/ops-checks(/:clusterId)` 는 이 뷰로 redirect(아래 개요 redirect 기록은 이력). `?run=<id>` 쿼리가 있으면 그 실행 묶음의 진행 카드를 연다(개요 「전체 점검」의 「점검 항목에서 보기」). 실행 진행 카드·항목 상세 모달은 `components/ops-check/OpsRunProgressCard.tsx`·`OpsRunItemDetailModal.tsx` 로 분리돼 개요와 공유하고, 표의 실행 버튼은 `useCanOperate` 로 viewer 비활성 + 사유.
+> **점검 ▸ 점검 항목 뷰(2026-11-23, D-242)**: 이 페이지가 K8s 클러스터 허브 `/manager/clusters/:clusterId/checks` 로 마운트된다(허브 안에서는 h1·레일을 허브가 그리고 「클러스터 상세」·「결과 리뷰」 링크는 탭이 대신해 숨긴다). 옛 `/ops-checks(/:clusterId)` 는 이 뷰로 redirect(아래 개요 redirect 기록은 이력). `?run=<id>` 쿼리가 있으면 그 실행 묶음의 진행 카드를 연다(개요 「전체 점검」의 「점검 항목에서 보기」). 실행 진행 카드·항목 상세 모달은 `components/ops-check/OpsRunProgressCard.tsx`·`OpsRunItemDetailModal.tsx` 로 분리돼 개요와 공유하고, 표의 실행 버튼은 `useCanOperate` 로 viewer 비활성 + 사유.
 
-> **레거시(2026-10-13, D-129)** — 사이드바 「클러스터 · 점검」그룹에서 제외됐다. 같은 패널을 종합 상태까지 포함해 보여주는 클러스터 상세가 정본이다(지금은 K8s 클러스터 허브 개요 `/k8s/:clusterId/overview`). 이 라우트는 2026-10-23(D-240 3단계)부터 허브 개요로 redirect 되고, 페이지 컴포넌트는 아일랜드 패널 호환으로만 남는다.
+> **레거시(2026-10-13, D-129)** — 사이드바 「클러스터 · 점검」그룹에서 제외됐다. 같은 패널을 종합 상태까지 포함해 보여주는 클러스터 상세가 정본이다(지금은 K8s 클러스터 허브 개요 `/manager/clusters/:clusterId/overview`). 이 라우트는 2026-10-23(D-240 3단계)부터 허브 개요로 redirect 되고, 페이지 컴포넌트는 아일랜드 패널 호환으로만 남는다.
 
 - **파일**: `frontend/src/pages/OpsCheckConsolePage.tsx` (+ `components/common/ClusterSidebar`, `components/common/LogViewer`, `components/common/StatusBadge`)
 - **목적 / UX**: 클러스터 하나를 골라 `deep_check`/`addon`/`batch_job(SSH)`/`playbook(Ansible)` 등 소스가 다른 점검 항목을 하나의 카탈로그 테이블에 모아 놓고, 카테고리(OS/K8s/Storage/Network/앱서비스)·이름 검색으로 필터링해 개별 실행 또는 체크박스 다중 선택 후 일괄 실행할 수 있게 한다. 실행 중 진행 상황을 실시간(폴링)으로 보여주고, 완료된 항목은 모달로 상세 로그(JSON)를 연다.
@@ -728,7 +721,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - 실행 중 폴링 기반 진행률 표시(`ok/warn/crit/error` 카운트).
   - `enabled === false`(비활성 — cron 미실행) 항목도 카탈로그에 노출하되 뱃지로 구분, 수동 실행은 허용.
   - 항목별 상세 로그(JSON details) 모달.
-  - 카탈로그 항목에 `view`(허브 보기 id)가 있으면 작업 칸에 「결과 보기」 링크(`/k8s/:id/<view>`) — 지금은 `node_inspector` 심층 점검 → 노드 인스펙터 탭. 이 행의 마지막 상태는 인스펙터 탭에서 직접 돌린 가장 최근 완료 실행(정기·업그레이드 전)과 비교해 더 최근 것을 쓴다(클러스터 상태 아이콘에도 반영).
+  - 카탈로그 항목에 `view`(허브 보기 id)가 있으면 작업 칸에 「결과 보기」 링크(`/manager/clusters/:id/<view>`) — 지금은 `node_inspector` 심층 점검 → 노드 인스펙터 탭. 이 행의 마지막 상태는 인스펙터 탭에서 직접 돌린 가장 최근 완료 실행(정기·업그레이드 전)과 비교해 더 최근 것을 쓴다(클러스터 상태 아이콘에도 반영).
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
   - **[2026-09-08, D-063·D-066]** 이 화면을 `/clusters/:id` 클러스터 상세로 승격: 헤더에 종합 상태+원인 카드 추가, 카탈로그에 core_bundle(기본 점검) 행 포함, 카탈로그 소스에 배치잡(SSH)·플레이북(Ansible) 편입(`ops_check_service.py` 의 "단계 1 이후" 미구현 어댑터), 행별 설정 편집 딥링크. 설계안: [점검 체계 통합 설계안](https://claude.ai/code/artifact/9d204e4a-c106-48e8-91b8-4d0b37ebc250) §1·§5
@@ -751,9 +744,9 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 클러스터 상세 (`/clusters`, `/clusters/:clusterId`)
 
-> **전체 점검 · 점검 항목 이동(2026-11-23, D-242)**: 헤더 주 버튼이 **「전체 점검」**이다 — `useOpsCheckCatalog` 의 활성(`enabled !== false`) 항목 전부를 `useStartOpsRun` 실행 묶음 1건으로 돌린다. 실행 전 `ConfirmDialog danger`(대상 건수 + 소스별 개수 칩 + 항목 목록), 진행은 상태 근거 바로 아래 `OpsRunProgressCard`(총계·항목별 상태·「로그 보기」 `useLogPref('ops-check-run')`·취소·항목 상세, actions 에 「점검 항목에서 보기」 → `/k8s/:id/checks?run=<id>`). 묶음이 끝나면 상태 근거를 즉시 재조회. 활성 항목 0건·viewer 는 비활성 + 사유. 예전 「점검 실행」(애드온 헬스 `POST /health/check/{id}`)은 「더 보기 ▸ 애드온 헬스만 점검」으로 옮겼고(로그는 그대로 `RunLogPanel`), 「더 보기」에 「점검 항목」 링크가 늘었다. **아래 설명의 `ClusterOpsCheckPanel`(카탈로그 표)은 개요에서 빠지고 허브 점검 ▸ 점검 항목으로 갔다.**
+> **전체 점검 · 점검 항목 이동(2026-11-23, D-242)**: 헤더 주 버튼이 **「전체 점검」**이다 — `useOpsCheckCatalog` 의 활성(`enabled !== false`) 항목 전부를 `useStartOpsRun` 실행 묶음 1건으로 돌린다. 실행 전 `ConfirmDialog danger`(대상 건수 + 소스별 개수 칩 + 항목 목록), 진행은 상태 근거 바로 아래 `OpsRunProgressCard`(총계·항목별 상태·「로그 보기」 `useLogPref('ops-check-run')`·취소·항목 상세, actions 에 「점검 항목에서 보기」 → `/manager/clusters/:id/checks?run=<id>`). 묶음이 끝나면 상태 근거를 즉시 재조회. 활성 항목 0건·viewer 는 비활성 + 사유. 예전 「점검 실행」(애드온 헬스 `POST /health/check/{id}`)은 「더 보기 ▸ 애드온 헬스만 점검」으로 옮겼고(로그는 그대로 `RunLogPanel`), 「더 보기」에 「점검 항목」 링크가 늘었다. **아래 설명의 `ClusterOpsCheckPanel`(카탈로그 표)은 개요에서 빠지고 허브 점검 ▸ 점검 항목으로 갔다.**
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/overview` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/overview` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/ClusterDetailPage.tsx` (+ `components/ops-check/ClusterOpsCheckPanel.tsx` — 카탈로그/실행/로그를 `/ops-checks` 와 공유, `components/common/{ClusterSidebar,StatusBadge,RunLogPanel}`, `components/dashboard/{AddonGrid,AddAddonModal,ClusterItemsGrid,ClusterItemModal,KubeconfigEditModal,CheckHistoryHeatmap}`, `components/playbooks/{PlaybookCard,AddPlaybookModal,RunCredsModal}`)
 - **목적 / UX**: 매트릭스 재편 로드맵 3단계(F3) — 점검 매트릭스의 클러스터명 클릭이 도착하는 클러스터 상세 화면. 이 클러스터의 **종합 상태(정상/경고/위험)와 그 원인**을 한눈에 보여주고, 바로 아래에 점검 카탈로그(등록된 모든 실행 기술 — deep_check/addon/배치잡(SSH)/플레이북(Ansible), D-066 로 전부 편입 완료)로 이어진다. "왜 이 클러스터가 warning 인가"를 카드 하나로 답하는 게 목적 — 예전엔 애드온 그리드만 봐서는 심층 점검이 원인이어도 보이지 않았다(D-067).
@@ -762,7 +755,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - 헤더 제목 아래 **상태 한 줄**(2026-11-04) — `StatusBadge`(healthy/warning/critical) + "N개 신호 종합" + "마지막 점검 <상대시각>"(원인 중 가장 최근 `checkedAt`).
   - MacCard "상태 근거" — 원인 목록(source 배지 "핵심 점검 번들"/"애드온"/"심층 점검" + 이름 + 메시지 + 마지막 확인 시각)을 severity(critical→warning→pending/unknown→healthy) 순으로 정렬하고 **정상 항목은 접어 둔다**("정상 N개 보기"/"정상 항목 접기"). 경고·위험이 없으면 "경고·위험 신호가 없습니다", 결과가 없으면 「점검 실행」 안내, 로드 실패는 "다시 시도" 버튼.
   - 그 아래 `ClusterOpsCheckPanel` — 카탈로그 테이블 + 일괄/개별 실행 + 실행 진행 + 결과 상세 모달(`/ops-checks` 섹션과 동일 컴포넌트, 위 참고).
-  - 헤더 액션은 3개 — **점검 실행**(주 버튼, 애드온 헬스 체크 `POST /health/check/{id}`) + 「내보내기」 메뉴(일일 리포트 마크다운/CSV, `healthApi.exportReport`, 이 클러스터) + 「더 보기」 메뉴("결과 리뷰" = 허브 점검 결과 리뷰 뷰 `/k8s/:clusterId/review`, "점검 항목 관리" = `/daily-check/settings`, "접속 정보(kubeconfig)" = `KubeconfigEditModal`, operator 이상).
+  - 헤더 액션은 3개 — **점검 실행**(주 버튼, 애드온 헬스 체크 `POST /health/check/{id}`) + 「내보내기」 메뉴(일일 리포트 마크다운/CSV, `healthApi.exportReport`, 이 클러스터) + 「더 보기」 메뉴("결과 리뷰" = 허브 점검 결과 리뷰 뷰 `/manager/clusters/:clusterId/review`, "점검 항목 관리" = `/daily-check/settings`, "접속 정보(kubeconfig)" = `KubeconfigEditModal`, operator 이상).
   - `RunLogPanel`(+ 로그 보기 토글, `useLogPref('dashboard-health-check')`) — 점검 실행·애드온 ▶·현황 아이템 ▶·플레이북 실행이 공유. 점검 실행은 시작 줄 → 5초 응답 대기 하트비트 → 애드온별 상태·응답 ms·메시지 줄 → 요약 줄.
   - MacCard "애드온" — `AddonGrid`(애드온별 헬스 카드, 단건 ▶·편집·삭제) + "점검 항목" 추가(`AddAddonModal`) + 기본 애드온(etcd Leader/Node Status/Control Plane/CoreDNS) 일괄 추가(실행 로그에 항목별 성공/실패 기록, 아이콘은 DB 에 저장하지 않고 `AddonCard` 가 lucide 로 그림). 미연결(pending)이면 안내 배너 + 카드 영역 `opacity-70` + `inert`(포인터·키보드 모두 차단).
   - MacCard "현황 아이템" — `ClusterItemsGrid`/`ClusterItemModal`(사용자 정의 카드 실행/리사이즈/삭제).
@@ -805,7 +798,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### K8s 로그 — AI 장애 분석 (`/incident-analysis`, `/incident-analysis/:clusterId`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/incident` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/incident` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/IncidentAnalysisPage.tsx` (+ `components/common/SearchableSelect`)
 - **목적 / UX**: 클러스터 → namespace → pod 를 드릴다운으로 선택하고, `kubectl logs`/`events`/`describe` 를 자동 수집(또는 직접 붙여넣기)한 뒤 LLM(또는 rule-based) 분석기에 보내 근본 원인·신뢰도·조치 방안을 받는다. 실시간 로그 스트리밍(폴링), 로그 라인 필터도 제공한다.
@@ -832,7 +825,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 일일 점검 리뷰 (`/daily-check/review`, `/daily-check/review/:clusterId`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/review` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
+> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/review` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 > **2026-10-14 (D-128)**: 기본 점검 실행은 API 서버·컴포넌트·노드 Ready·kube-system 파드·경고/오류 줄을, 심층 점검 실행은 큐잉 후 결과를
 > 폴링해 정의별 결과 줄 + 요약을 실행 로그에 남긴다(실패 시 아무 표시가 없던 문제 해소). 리소스 추이 "지금 스냅샷" 도 수집 완료를 폴링해 기록한다.
@@ -899,7 +892,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 파드 병목 진단 (`/pod-bottleneck`)
 
-> **허브로 통합(2026-10-23, D-240 3단계)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/bottleneck`(진단 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(`?cluster=` 는 경로로, `?ns=&src=&dst=&svc=` prefill 은 보존). 허브 안에서는 허브가 고른 클러스터로만 실행·목록을 보인다("전체 클러스터" 목록은 아일랜드 패널 임베드에서만).
+> **허브로 통합(2026-10-23, D-240 3단계)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/bottleneck`(진단 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(`?cluster=` 는 경로로, `?ns=&src=&dst=&svc=` prefill 은 보존). 허브 안에서는 허브가 고른 클러스터로만 실행·목록을 보인다("전체 클러스터" 목록은 아일랜드 패널 임베드에서만).
 
 - **파일**: `frontend/src/pages/PodBottleneckPage.tsx` (+ `components/common/{NamespaceSingleSelect,PodSingleSelect}`)
 - **목적 / UX**: 두 pod 사이의 네트워크 병목을 4개 축(TCP 상태/TCP 성능/DNS 지연/K8s endpoints)으로 진단하는 폼과 최근 진단 이력 목록을 제공한다. `PacketFlowPage` 등 다른 화면에서 `?cluster=&ns=&src=&dst=&svc=` 쿼리로 넘어와 폼을 prefill 할 수 있다.
@@ -921,7 +914,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 파드 병목 진단 상세 (`/pod-bottleneck/:id`)
 
-> **허브로 통합(2026-10-23, D-240 3단계)**: 단독 화면 유지(실행 1건 상세). "목록"·삭제 후 이동은 그 실행 클러스터의 허브 병목 뷰(`/k8s/:clusterId/bottleneck`)로 돌아간다.
+> **허브로 통합(2026-10-23, D-240 3단계)**: 단독 화면 유지(실행 1건 상세). "목록"·삭제 후 이동은 그 실행 클러스터의 허브 병목 뷰(`/manager/clusters/:clusterId/bottleneck`)로 돌아간다.
 
 - **파일**: `frontend/src/pages/PodBottleneckDetailPage.tsx` (+ `components/pod-bottleneck/ProbeResultCard`, `components/common/ConfirmDialog`)
 - **목적 / UX**: 특정 진단 run 1건의 4개 probe(`tcp_state`/`tcp_perf`/`dns_latency`/`endpoints`) 결과를 카드 그리드로 상세히 보여주고, 필요 시 해당 진단 결과를 삭제할 수 있다.
@@ -944,7 +937,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM
 
-### 노드 (`/k8s/:clusterId/nodes`, `/nodes`)
+### 노드 (`/manager/clusters/:clusterId/nodes`, `/nodes`)
 
 > **[2026-12-02] 신설(KM 패턴 1차).** 노드 정보(K8S 상태·알람·노드 에이전트·DC 위치)를 노드 한 행/한 칸으로 모으고 **유지보수 모드**를 얹었다.
 > K8s 허브 ▸ 리소스 ▸ **노드** 뷰이고 `/nodes` 는 허브로 redirect 된다(D-243 방향, `HUB_ABSORBED_PATHS`).
@@ -980,7 +973,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **허브 뷰로(2026-11-23, D-243)**: `/node-labels` 는 허브 구성 ▸ 노드 라벨 뷰로 redirect 된다. "전체 클러스터" 모드는 그 뷰 툴바의 범위 토글(「이 클러스터 / 전체 클러스터 N」, `?scope=all`)로 옮겼다. 아래 단독 화면 설명(`ClusterSidebar allowAll`)은 아일랜드 패널 렌더에만 해당한다.
 
-> **허브로 통합(2026-10-23, D-240 2단계)**: K8s 클러스터 허브 `/k8s/:clusterId/node-labels`(구성 카테고리)에도 같은 화면이 뷰로 들어 있다 — 허브에서는 고른 클러스터 하나만 보인다. 이 단독 화면은 redirect 하지 않고 "전체 클러스터" 모드(여러 클러스터의 노드를 한 표로)를 위해 그대로 둔다.
+> **허브로 통합(2026-10-23, D-240 2단계)**: K8s 클러스터 허브 `/manager/clusters/:clusterId/node-labels`(구성 카테고리)에도 같은 화면이 뷰로 들어 있다 — 허브에서는 고른 클러스터 하나만 보인다. 이 단독 화면은 redirect 하지 않고 "전체 클러스터" 모드(여러 클러스터의 노드를 한 표로)를 위해 그대로 둔다.
 
 - **파일**: `frontend/src/pages/NodeLabelsPage.tsx` (+ `components/node-labels/NodeLabelEditorModal.tsx`, `NodeLabelsTable.tsx`, `nodeLabelsShared.ts`, `components/common/ExportMenu`)
 - **목적 / UX**: 클러스터(또는 전체 클러스터)의 모든 노드에 붙은 K8s 라벨을 노드 기준 / 레이블 기준 두 뷰로 조회하고, 특정 노드를 골라 라벨을 추가·삭제(patch)한다. 여러 클러스터를 한 화면에서 취합해 라벨 표준화 여부를 점검하는 용도.
@@ -1003,7 +996,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### K8S 접근 권한 (`/k8s-rbac`)
 
-> **허브로 통합(2026-10-23, D-240 2단계)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/rbac` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(`?cluster=` 는 경로로 옮기고 `?tab=` 등은 보존). 허브 안에서는 허브가 고른 클러스터를 쓰고(`useK8sHub`), 레일·h1·`PageShell` 은 허브가 그린다.
+> **허브로 통합(2026-10-23, D-240 2단계)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/rbac` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(`?cluster=` 는 경로로 옮기고 `?tab=` 등은 보존). 허브 안에서는 허브가 고른 클러스터를 쓰고(`useK8sHub`), 레일·h1·`PageShell` 은 허브가 그린다.
 
 - **파일**: `frontend/src/pages/K8sRbacPage.tsx` (+ `components/k8s-rbac/ProvisionWizard.tsx`, `ProvisionConsole.tsx`, `RuleEditor.tsx`, `ServiceAccountPanel.tsx`, `RolePanel.tsx`, `BindingPanel.tsx`, `AccessReviewPanel.tsx`, `CredentialResult.tsx`, `IssuedCredentialCard.tsx`, `GrantRiskDialog.tsx`, `PresetList.tsx`, `RbacTags.tsx`, `rbacShared.ts`, 스토어 `stores/rbacCredentialStore.ts`)
 - **목적 / UX**: 개발자가 **자기 LOCAL 의 kubectl 로** 클러스터에 붙어 배포하고 로그를 보는 데 필요한 ServiceAccount · (Cluster)Role · Binding · kubeconfig 한 세트를 화면에서 만들고 편집·회수한다. 배포는 보통 자기 네임스페이스 기준이지만 다른 네임스페이스도 권한이 필요할 수 있어, 발급 마법사가 주 네임스페이스 + 추가 네임스페이스를 함께 받아 한 번에 붙인다.
@@ -1053,7 +1046,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### K8S 노드 이미지 (`/node-images`)
 
-> **허브로 통합(2026-10-23, D-240 2단계)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/node-images` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. 허브 안에서는 허브가 고른 클러스터를 쓴다(`useK8sHub`).
+> **허브로 통합(2026-10-23, D-240 2단계)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/node-images` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. 허브 안에서는 허브가 고른 클러스터를 쓴다(`useK8sHub`).
 
 - **파일**: `frontend/src/pages/NodeImagesPage.tsx` (+ `components/node-images/NodeImagesTable.tsx`, `NodeLabelGroupView.tsx`, `ImageCentricView.tsx`, `NodeImagesCsvExportMenu.tsx`, `ImageDistributeDialog.tsx`, `components/common/SnapshotProgressCard`)
 - **목적 / UX**: 선택한 클러스터의 모든 노드에 캐시된 컨테이너 이미지를 노드별/라벨그룹별/이미지별 3가지 시각으로 확인해, 불필요한 이미지·중복 적재·용량을 파악한다. 또한 특정 노드의 이미지를 아직 없는 다른 노드(동일/타 클러스터)로 배포(prepull)할 수 있다.
@@ -1108,7 +1101,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### etcdctl 콘솔 (`/etcdctl`)
 
-> **허브로 통합(2026-10-23, D-240 2단계)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/etcdctl`(콘솔 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. 허브에서 클러스터를 바꾸면 뷰가 다시 마운트돼 이전 결과·마스터 선택이 비워진다(단독 화면의 레일 전환과 같은 효과).
+> **허브로 통합(2026-10-23, D-240 2단계)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/etcdctl`(콘솔 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. 허브에서 클러스터를 바꾸면 뷰가 다시 마운트돼 이전 결과·마스터 선택이 비워진다(단독 화면의 레일 전환과 같은 효과).
 
 - **파일**: `frontend/src/pages/EtcdCtlPage.tsx` (+ `components/common/{ConfirmDialog,LogViewer,SavedCommands}`)
 - **목적 / UX**: control-plane(master) 노드에 SSH로 접속해 `etcdctl` 명령을 실행(endpoint health, member list, snapshot 등)하거나 `etcd.service`의 systemd 로그(journalctl)를 조회한다. defrag/compact/snapshot 등 위험 명령은 확인 모달에서 경고 표시.
@@ -1310,7 +1303,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > - **버전 이름 = 날짜(2026-12-09)**: 보이는 버전 이름은 저장 시각 `YYYYMMDD-HH:MM`(같은 범위·같은 분이면 `.2` …, 적용 설정 `version_tz` 기본 Asia/Seoul — `services/service_config/version_label.py`, 화면 `versionName.ts`). 내부 키는 순번 `version_no` 그대로(저장 충돌 409·API 경로·실행 이력·노드 백업 `.pep-bak-v{n}`), `?version=` 은 날짜 이름(옛 순번도 받음 — `view.find_version`). 적용 실행 로그 시작 줄에 `기준 <이름> — 노드 백업 접미사 .pep-bak-v{n}` 대응을 남긴다. 아래 본문의 `V{n}` 표기는 이력이다.
 > - 재시작 실행: `POST …/{service}/restart/stream`(operator, SSE) — 실행 이력 `ServiceConfigApplyRun` 에 `options.action = restart`, 버전 상태는 바꾸지 않음. CONTAINERD·KUBELET = cordon(옵션)·drain(옵션) → 재시작 명령 → `systemctl is-active` → 노드 Ready → uncordon(CONTAINERD 는 `config dump` 로 스냅샷 갱신), CILIUM = DaemonSet `restartedAt` 롤아웃(`apply._cilium_rollout`). 감사 `service_config.restart.start|finish`, `service_config.version.restore`.
 
-> K8S 클러스터 허브 `/k8s/:clusterId/services?service=<etcd|containerd|cilium|linux|kube-apiserver|kube-controller-manager|kube-scheduler|kubelet|nic>&group=<그룹 id>&version=<날짜 이름>`(**구성** 카테고리)의 서브뷰로만 마운트된다. 옛 형식 URL `/k8s-services` 는 그 뷰로 redirect. 아일랜드 패널로도 임베드(그때는 자체 `ClusterSidebar iconOnly`).
+> K8S 클러스터 허브 `/manager/clusters/:clusterId/services?service=<etcd|containerd|cilium|linux|kube-apiserver|kube-controller-manager|kube-scheduler|kubelet|nic>&group=<그룹 id>&version=<날짜 이름>`(**구성** 카테고리)의 서브뷰로만 마운트된다. 옛 형식 URL `/k8s-services` 는 그 뷰로 redirect. 아일랜드 패널로도 임베드(그때는 자체 `ClusterSidebar iconOnly`).
 
 - **파일**: `frontend/src/pages/ServiceConfigPage.tsx` (+ `components/service-config/{ServiceConfigRail,ServiceConfigSections,SaveVersionDialog,VersionCompareDialog,GroupDialog,ApplyDialog,ApplyRunPanel,ApplyHistoryDialog,ApplySettingsDialog,CatalogDialog,NicStatusView,NicSettingsDialog,RegistryHostsPanel}.tsx`, `runStatus.ts`, `versionIssue.ts`, `matchNodes.ts`(그룹 패턴 미리보기), `afterModalClose.ts`, CONTAINERD certs.d 초안·렌더 `useRegistryDraft.ts`·`registryToml.ts`, 수집 모달 `components/versions/{ContainerdConfigCollectModal,EtcdSystemdModal,KernelParamsCollectModal}.tsx`)
 - **목적 / UX**: 클러스터 서비스(ETCD·CONTAINERD·CILIUM·LINUX(OS)·KUBE-APISERVER·KUBE-CONTROLLER-MANAGER·KUBE-SCHEDULER·KUBELET)별 **관리 대상 설정**을 노드에서 수집된 **현재 값**과 함께 보고, **편집 → 의존 변경 즉시 표시 → 저장 전 확인 → 새 설정 버전(저장됨·미적용)** 으로 관리한다. 버전 비교·되돌리기, 일부 노드만 다른 값을 주는 **노드 그룹 재정의**, 그리고 **적용**(8개 서비스 전부 — 버전을 노드·클러스터에 실제로 반영, 실시간 실행 로그·노드별 결과·중지·적용 이력). 저장·되돌리기·그룹 변경은 DB 만 바꾸고 노드는 적용할 때만 바뀐다.
@@ -1378,7 +1371,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 노드 인스펙터 (`/node-inspector`)
 
-> K8s 클러스터 허브 `/k8s/:clusterId/node-inspector`(**점검** 카테고리, 점검 항목 다음)의 서브뷰로만 마운트된다. `/node-inspector` 는 그 뷰로 redirect(옛 단독 화면은 없다 — NAV_MAP 키는 접근 제어용).
+> K8s 클러스터 허브 `/manager/clusters/:clusterId/node-inspector`(**점검** 카테고리, 점검 항목 다음)의 서브뷰로만 마운트된다. `/node-inspector` 는 그 뷰로 redirect(옛 단독 화면은 없다 — NAV_MAP 키는 접근 제어용).
 
 - **파일**: `frontend/src/pages/NodeInspectorPage.tsx` (+ `components/node-inspector/{ValidationsTable,ValidationStatusIcon,NodesTab,VersionMatrixTab,HistoryTab,SshAccessFields,ChecksManager,CheckEditor,CheckTestPanel,PrejoinWizard}.tsx`·`sshAccess.ts`·`checkForm.ts`, 공용 `components/common/StepRail.tsx`)
 - **목적 / UX**: 한 번 실행으로 클러스터 노드 전체의 **OS 기준 준수·노드 간 일관성**(kubelet·컨테이너 런타임·kube-proxy·PEP 에이전트 버전, 커널·OS 일치, sysctl 기준 + SSH 를 켜면 이름 해석·시간 동기·시계 차이·시간대·스왑·THP·nofile·디스크·inode·필수 명령)을 CM Inspect Hosts 처럼 「상태 | 결과」 표로 본다. 노드를 바꾸지 않는 조회형이라 확인 모달 없이 실행한다. 조치 명령은 보여 주고 복사만 한다(실행하지 않음).
@@ -1397,7 +1390,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### OS 파라미터 감시 (`/os-param-watch`)
 
-> K8s 클러스터 허브 `/k8s/:clusterId/os-param-watch`(**점검** 카테고리)의 서브뷰로만 마운트된다. 옛 형식 URL `/os-param-watch` 는 그 뷰로 redirect. 아일랜드 패널(`panelRegistry`)로도 임베드된다(그때는 자체 `ClusterSidebar iconOnly`).
+> K8s 클러스터 허브 `/manager/clusters/:clusterId/os-param-watch`(**점검** 카테고리)의 서브뷰로만 마운트된다. 옛 형식 URL `/os-param-watch` 는 그 뷰로 redirect. 아일랜드 패널(`panelRegistry`)로도 임베드된다(그때는 자체 `ClusterSidebar iconOnly`).
 
 - **파일**: `frontend/src/pages/NodeParamWatchPage.tsx` (+ `components/node-param-watch/{NodeParamNodesCard,NodeParamChangesCard,NodeParamRulesCard,NodeParamRuleDialog,NodeParamInstallCard}.tsx`)
 - **목적 / UX**: 노드마다 떠 있는 **노드 파라미터 에이전트(DaemonSet)** 가 보고한 커널 파라미터(sysctl)를 보고, 값 변경·기준값 위반·런타임↔영구 설정(`/etc/sysctl.d` 등) 불일치·에이전트 무응답을 확인한다. 알람 자체는 백엔드가 **알람 인박스**(`/alerts`, source `node-param-agent`)로 보낸다 — 이 화면은 상태·이력·규칙·설치 화면이고 **실행 버튼이 없다**(수집은 에이전트가 한다). SSH 로 읽는 서비스 구성 LINUX(OS) 「현재 값 수집」과 달리 자격증명이 필요 없다.
@@ -1445,7 +1438,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### Cilium BPF Trace (`/cilium-trace`)
 
-> **허브로 통합(2026-10-23, D-240 3단계)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/cilium`(진단 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. 허브에서 클러스터를 바꾸면 뷰가 다시 마운트돼 열려 있던 스트림·결과가 정리된다.
+> **허브로 통합(2026-10-23, D-240 3단계)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/cilium`(진단 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. 허브에서 클러스터를 바꾸면 뷰가 다시 마운트돼 열려 있던 스트림·결과가 정리된다.
 
 - **파일**: `frontend/src/pages/CiliumTracePage.tsx`
 - **목적 / UX**: Cilium/Hubble 기반 네트워크 디버깅 콘솔. BPF 맵(엔드포인트/LB/NAT/conntrack/tunnel 등)을 조회하고, `cilium monitor`·Hubble flow를 SSE로 실시간 스트리밍해 드롭/트레이스 이벤트를 분석한다.
@@ -1467,7 +1460,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### Cilium 데이터패스 (`/cilium-datapath`)
 
-> K8s 클러스터 허브 `/k8s/:clusterId/cilium-datapath`(**진단** 카테고리, `Cilium BPF 추적` 옆)의 서브뷰로만 마운트된다. 옛 형식 URL `/cilium-datapath` 는 그 뷰로 redirect. 아일랜드 패널(`panelRegistry`)로도 임베드된다(그때는 자체 `ClusterSidebar iconOnly`).
+> K8s 클러스터 허브 `/manager/clusters/:clusterId/cilium-datapath`(**진단** 카테고리, `Cilium BPF 추적` 옆)의 서브뷰로만 마운트된다. 옛 형식 URL `/cilium-datapath` 는 그 뷰로 redirect. 아일랜드 패널(`panelRegistry`)로도 임베드된다(그때는 자체 `ClusterSidebar iconOnly`).
 
 - **파일**: `frontend/src/pages/CiliumDatapathPage.tsx` (+ `components/cilium-datapath/{CiliumMapPressureView,CiliumAgentsView,CiliumInstallCard}.tsx`)
 - **목적 / UX**: 노드마다 뜨는 **Rust 에이전트 `pep-bpf-agent`**(`agents/pep-bpf-agent/`)가 Cilium 이 고정(pin)한 BPF 맵을 **읽기 전용**(`BPF_F_RDONLY`)으로 열어 센 항목 수·최대치를 보고 → 맵 용량 부족(CT·NAT·LB·정책·ipcache 등)을 장애 전에 본다. 원본 키·값은 노드 밖으로 나오지 않는다. `/cilium-trace`(kubectl exec 로 그때그때 조회)와 달리 상시 감시이고 임계치를 넘으면 알람 인박스(`CiliumBpfMapPressure`)로 간다.
@@ -1545,7 +1538,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 패킷 흐름 분석 (`/packet-flow`)
 
-> **허브로 통합(2026-10-23, D-240 3단계)**: 이 화면은 K8s 클러스터 허브 `/k8s/:clusterId/packet-flow`(진단 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. "병목 진단으로" 이동은 같은 클러스터의 허브 병목 뷰(`/k8s/:clusterId/bottleneck?ns=…`)로 간다.
+> **허브로 통합(2026-10-23, D-240 3단계)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/packet-flow`(진단 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. "병목 진단으로" 이동은 같은 클러스터의 허브 병목 뷰(`/manager/clusters/:clusterId/bottleneck?ns=…`)로 간다.
 
 - **파일**: `frontend/src/pages/PacketFlowPage.tsx` (+ `components/packet-flow/{FlowGraph3D,HopDetailPanel,HubbleTimeline,TcpdumpPanel}.tsx`)
 - **목적 / UX**: North-South(외부→Ingress→Service→Pod) 또는 East-West(Pod↔Pod) 패킷 경로를 hop 단위로 추적해 각 hop의 정책/Identity/latency/error를 진단한다. Hubble flow 타임라인과 원격 tcpdump 캡처도 같은 화면에서 이어서 확인.

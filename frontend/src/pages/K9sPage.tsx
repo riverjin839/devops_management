@@ -52,7 +52,7 @@ const HANDOFF_FAILED_MSG = '새 창에 접속 정보를 전달하지 못했습�
 export function K9sPage() {
   const clustersQ = useClusters();
   const clusters = useMemo(() => clustersQ.data ?? [], [clustersQ.data]);
-  // K8s 허브 콘솔 ▸ k9s(`/k8s/:clusterId/k9s`, D-243)로 마운트된다 — 허브 안에서는 허브가 고른 클러스터를 쓰고,
+  // K8s 허브 콘솔 ▸ k9s(`/manager/clusters/:clusterId/k9s`, D-243)로 마운트된다 — 허브 안에서는 허브가 고른 클러스터를 쓰고,
   // 클러스터가 없으면 첫 클러스터로 간다(단독·아일랜드 동작은 `useClusterRouteParam` 이 맡는다).
   const { clusterId, selectCluster } = useClusterRouteParam('/k9s', clusters);
   const f = useId();

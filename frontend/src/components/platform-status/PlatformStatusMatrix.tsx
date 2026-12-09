@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
@@ -1252,7 +1253,7 @@ export function PlatformStatusMatrix({ toolbarSlot }: PlatformStatusMatrixProps 
                             <StatusDot variant={cluster.status ?? 'pending'} />
                           </span>
                           <button
-                            onClick={() => navigate(`/k8s/${cluster.id}`)}
+                            onClick={() => navigate(`${CLUSTER_BASE}/${cluster.id}`)}
                             className="truncate hover:text-primary hover:underline underline-offset-2"
                             title={`${cluster.name} — 상태 원인·점검 카탈로그 보기`}
                           >

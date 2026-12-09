@@ -47,7 +47,6 @@ from app.models.command_entry import CommandEntry
 from app.models.user import User
 from app.models.signup_request import SignupRequest
 from app.models.user_setting import UserSetting
-from app.models.island import Island
 from app.models.audit_log import AuditLog
 from app.models.system_error_log import SystemErrorLog
 from app.models.check_definitions import (
@@ -64,7 +63,7 @@ from app.models.bottleneck_run import BottleneckRun
 from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
-from app.models.manager_service import ManagerAppService, ManagerOsService
+from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, ManagerOsService
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
@@ -183,7 +182,6 @@ __all__ = [
     "CommandEntry",
     "User",
     "UserSetting",
-    "Island",
     "AuditLog",
     "SystemErrorLog",
     "DeepCheckDefinition",
@@ -203,6 +201,7 @@ __all__ = [
     "NodeParamAgent",
     "ManagerAppService",
     "ManagerOsService",
+    "ManagerDevopsMeta",
     "MaintenanceWindow",
     "NodeNicState",
     "CiliumBpfAgent",

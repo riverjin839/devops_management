@@ -13,7 +13,7 @@ import { useEffect, useRef } from 'react';
 export interface HubNavIntent {
   /** 이동 후 클러스터 id — 탭 이동이면 지금 클러스터와 같다. */
   clusterId: string;
-  /** 이동할 허브 경로(`/k8s/:clusterId/:view`). */
+  /** 이동할 허브 경로(`/manager/clusters/:clusterId/:view`). */
   path: string;
 }
 type ClusterSwitchGuard = (intent: HubNavIntent) => boolean;

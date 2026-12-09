@@ -4,11 +4,10 @@
 //  - `replace` 로 바꿔 필터 조작이 히스토리에 쌓이지 않는다(뒤로가기는 화면 단위로 움직인다).
 //  - 다른 쿼리와 현재 hash 를 보존한다 — 열린 모달의 뒤로가기 기록(`#modal-…`)을 깨지 않는다.
 //    (react-router 의 setSearchParams 는 hash 를 지운다.)
-//  - Your Island 패널 안에 임베드됐거나 `{ local: true }` 면 URL 대신 로컬 state 로 동작한다
+//  - `{ local: true }` 면 URL 대신 로컬 state 로 동작한다
 //    (아일랜드 라우트의 쿼리와 섞이지 않게 — `useClusterRouteParam` 과 같은 규칙).
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useIsIslandEmbedded } from '@/lib/islandEmbed';
 
 type Patch<D> = Partial<Record<keyof D, string | null | undefined>>;
 
@@ -18,7 +17,7 @@ export function useUrlParams<D extends Record<string, string>>(
 ): [D, (patch: Patch<D>) => void] {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const embedded = useIsIslandEmbedded() || !!opts.local;
+  const embedded = !!opts.local;
   const [localVals, setLocalVals] = useState<Record<string, string>>({});
   const defaultsRef = useRef(defaults);
   defaultsRef.current = defaults;

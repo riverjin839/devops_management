@@ -1,8 +1,9 @@
-// 서비스 구성 — K8S 허브 ▸ 구성 ▸ 서비스 구성(`/k8s/:clusterId/services?service=&group=&version=`).
+// 서비스 구성 — K8S 허브 ▸ 구성 ▸ 서비스 구성(`/manager/clusters/:clusterId/services?service=&group=&version=`).
 // 서비스(ETCD·CONTAINERD·CILIUM·LINUX)별 설정을 편집 → 의존 변경 즉시 표시 → 저장 전 확인 → 새 버전(저장됨·미적용).
 // 버전 비교·되돌리기, 노드 그룹 재정의. 저장은 노드에 아무것도 하지 않고, 별도의 적용(LINUX·CILIUM·ETCD·CONTAINERD)이 실제로 반영한다.
 // 「수집」 하나가 서비스별 수집 방식(K8S API·SSH)으로 갈라 노드 설정을 읽기만 하며 실시간 실행 로그를 남긴다.
 // 첫 수집 값은 자동으로 기준 버전(V1 · 가져옴)이 된다. 탭: 설정 / 노드(적용·재시작 — CM Instances 처럼) / 수집 이력(날짜별 diff·원복) / 요약.
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useMemo, useState } from 'react';
 import { GitCompare, Layers, Pencil, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
@@ -211,7 +212,7 @@ export function ServiceConfigPage() {
   const dirty = allChanges.length > 0;
   useEffect(() => { setLiveView(!dirty); }, [dirty]);
   const signalMap = useMemo(() => Object.fromEntries((status?.keySignals ?? []).map((sg) => [sg.key, sg])), [status]);
-  const changesHref = (key?: string) => `/k8s/${clusterId}/os-param-watch?tab=changes${key ? `&param=${encodeURIComponent(key)}` : ''}`;
+  const changesHref = (key?: string) => `${CLUSTER_BASE}/${clusterId}/os-param-watch?tab=changes${key ? `&param=${encodeURIComponent(key)}` : ''}`;
   const reapply = (gid: string | null, nodes: string[]) => {
     const row = status?.drift.rows.find((r) => (r.groupId ?? null) === gid);
     const vno = row?.baselineVersionNo ?? status?.drift.baselineVersionNo;

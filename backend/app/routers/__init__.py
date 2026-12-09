@@ -106,7 +106,6 @@ from app.routers.observability import (
 )
 from app.routers.release_notes import router as release_notes_router
 from app.routers.check_matrix import router as check_matrix_router
-from app.routers.island import router as island_router
 from app.routers.llm_settings import router as llm_settings_router
 from app.routers.home_prefs import router as home_prefs_router
 from app.routers.ns_prefs import router as ns_prefs_router
@@ -213,7 +212,6 @@ __all__ = [
     "observability_router",
     "observability_ingest_router",
     "release_notes_router",
-    "island_router",
     "llm_settings_router",
     "home_prefs_router",
     "ns_prefs_router",

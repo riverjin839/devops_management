@@ -10,6 +10,15 @@
 
 1.127.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **DevOps Manager DevOps 관리 서비스·상단 메뉴** — 클러스터 목록 아래 「DevOps 관리 서비스」가 생겼다. Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus Private Registry 를 종류별로 묶어 상태·버전·열린 알람을 보이고(정상은 접힘, 「모든 문제」 탭에도 포함), 「+」로 호스팅(K8S·Podman·외부)·주소·접속 정보(암호화 저장)·사용 클러스터·담당자를 등록한다. 상세(`/manager/devops/:kind/:id`)에서 수집한 설정·변경 이력·수집 이력(공통 서비스) 또는 쿼터 사용률·NFS 내보내기(Isilon)를 보고 「지금 수집」을 실시간 로그로 실행한다. Isilon 쿼터 경고·위험 임계치는 관리자가 화면에서 고친다. 제목 옆에 클러스터·노드·진단·감사·차트·관리 메뉴가 생겨 관련 화면으로 바로 간다. Backend: `services/manager_devops.py` · `models/manager_service.py`(`manager_devops_meta`) · `routers/manager.py` `/manager/devops*` — 본체는 기존 공통 서비스·Isilon 서버를 그대로 쓴다. Frontend: `pages/ManagerDevopsPage.tsx` · `components/manager/{ManagerDevopsList,ManagerDevopsDialog,ManagerMenuBar}.tsx`.
+
+### Changed
+- **DevOps Manager 가 로그인 첫 화면 · K8S 클러스터 앱을 Manager 로 이관** — 로그인하면 DevOps Manager 가 바로 열리고(`/`), 사이드 레일의 「K8S 클러스터」·「DevOps Manager」 앱이 없어졌다. 클러스터 화면(노드·상세 관리·자원·점검·구성·콘솔)은 DevOps Manager 안 `/manager/clusters/<클러스터>/<화면>` 으로 옮겨 「← DevOps Manager」·클러스터 전환·상단 메뉴와 함께 열린다. 상단 메뉴의 노드·진단·차트 항목은 지금 보는 클러스터(첫 화면에서는 문제 먼저 첫 클러스터)의 화면으로 바로 간다. 레일 로고에 마우스를 올리면 클러스터 목록이 열린다. 옛 `/k8s/...`·`/manager` 주소와 북마크는 새 주소로 넘어가고, 레일·즐겨찾기에 남은 두 앱은 자동으로 빠진다(신규 계정 기본 레일은 비어 있음). Frontend: `pages/ManagerClusterPage.tsx`(옛 `K8sHubPage`) · `lib/clusterHref.ts` · `ManagerMenuBar` · `Sidebar` 로고 flyout. Backend: `home_prefs.RETIRED_PATHS`.
+
+### Removed
+- **나의 아일랜드 삭제** — 개인 커스텀 화면(`/island`)과 상단바 「나의 아일랜드」 앱을 지웠다. 옛 주소는 첫 화면으로 간다. 기존 아일랜드 데이터(`islands` 테이블)는 지우지 않고 남겨 두었다. Backend: `routers/island.py`·`models/island.py` 삭제. Frontend: `pages/IslandPage.tsx`·`components/island/` 삭제.
+
 ## [1.127.0] - 2026-12-09
 
 ### Changed

@@ -1,4 +1,5 @@
-import type { ManagerCluster, ManagerLevel } from '@/types';
+import { CLUSTER_BASE } from '@/lib/clusterHref';
+import type { ManagerCluster, ManagerDevopsKind, ManagerDevopsRow, ManagerLevel } from '@/types';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
 export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning: '경고', critical: '위험', unknown: '알 수 없음' };
@@ -17,7 +18,7 @@ export const SERVICE_SHORT: Record<string, string> = {
   kubelet: 'kubelet', containerd: 'ctrd', cilium: 'cilium',
 };
 
-export const serviceHref = (clusterId: string, key: string) => `/k8s/${clusterId}/services?service=${encodeURIComponent(key)}`;
+export const serviceHref = (clusterId: string, key: string) => `${CLUSTER_BASE}/${clusterId}/services?service=${encodeURIComponent(key)}`;
 export const appHref = (appId: string) => `/manager/apps/${appId}`;
 export const osHref = (clusterId: string) => `/manager/os/${clusterId}`;
 
@@ -45,10 +46,10 @@ export function collectIssues(clusters: ManagerCluster[]): IssueRow[] {
     }
     const insp = c.os.inspector;
     if (insp && insp.level !== 'ok') {
-      out.push({ level: insp.level, cluster: c.name, target: '노드 인스펙터', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: `/k8s/${c.id}/node-inspector` });
+      out.push({ level: insp.level, cluster: c.name, target: '노드 인스펙터', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: `${CLUSTER_BASE}/${c.id}/node-inspector` });
     }
     for (const p of c.checks.problems) {
-      out.push({ level: p.status === 'critical' ? 'critical' : 'warning', cluster: c.name, target: '점검', text: p.message ? `${p.name} — ${p.message}` : p.name, to: `/k8s/${c.id}/checks` });
+      out.push({ level: p.status === 'critical' ? 'critical' : 'warning', cluster: c.name, target: '점검', text: p.message ? `${p.name} — ${p.message}` : p.name, to: `${CLUSTER_BASE}/${c.id}/checks` });
     }
   }
   return out.sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
@@ -61,3 +62,27 @@ export const shortOs = (v: string | null | undefined) => (v ? v.replace(/\s*\(.*
 export const shortKernel = (v: string | null | undefined) => (v ? (/^\d+\.\d+\.\d+(?:-\d+)?/.exec(v)?.[0] ?? v) : v ?? null);
 /** `containerd://1.7.20` → `1.7.20`. */
 export const shortRuntime = (v: string | null | undefined) => (v ? v.replace(/^containerd:\/\//, '') : v ?? null);
+
+// ── DevOps 관리 서비스 ──
+export const DEVOPS_KINDS: { key: ManagerDevopsKind; label: string; short: string; hostKinds: ('k8s' | 'podman' | 'external')[] }[] = [
+  { key: 'jenkins', label: 'Jenkins', short: 'Jenkins', hostKinds: ['k8s', 'podman', 'external'] },
+  { key: 'argocd', label: 'ArgoCD', short: 'ArgoCD', hostKinds: ['k8s'] },
+  { key: 'keycloak', label: 'Keycloak', short: 'Keycloak', hostKinds: ['k8s', 'podman', 'external'] },
+  { key: 'isilon', label: 'Isilon NAS', short: 'Isilon', hostKinds: [] },
+  { key: 'nexus', label: 'Nexus Private Registry', short: 'Nexus', hostKinds: ['podman', 'k8s', 'external'] },
+];
+export const devopsKind = (k: ManagerDevopsKind) => DEVOPS_KINDS.find((x) => x.key === k) ?? DEVOPS_KINDS[0];
+export const devopsHref = (kind: ManagerDevopsKind, id: string) => `/manager/devops/${kind}/${id}`;
+
+export function collectDevopsIssues(items: ManagerDevopsRow[]): IssueRow[] {
+  return items.filter((s) => s.level !== 'ok').map((s) => ({
+    level: s.level, cluster: 'DevOps', target: `${s.name} (${devopsKind(s.kind).short})`,
+    text: s.reasons.join(' · ') || (s.alerts.critical + s.alerts.warning ? `열린 알람 ${s.alerts.critical + s.alerts.warning}` : '상태 확인 필요'),
+    to: devopsHref(s.kind, s.id),
+  }));
+}
+
+/** 클러스터 문제 + DevOps 관리 서비스 문제(위치 「DevOps」) — 「모든 문제」 탭. */
+export function allIssues(clusters: ManagerCluster[], devops: ManagerDevopsRow[]): IssueRow[] {
+  return [...collectIssues(clusters), ...collectDevopsIssues(devops)].sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
+}

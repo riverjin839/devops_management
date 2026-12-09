@@ -2,6 +2,7 @@
 // 경고(본딩/LACP·링크·MTU·ring buffer·드롭·CRC·offload, 노드 간 값 차이) + 노드 × 인터페이스 표. 행을 펼치면 전체 offload·카운터·본딩 하위 상태.
 // 노드 수백 대 클러스터를 위해 검색·종류·경고만 필터와 페이지는 서버가 하고(한 페이지 100행), 행 상세는 펼칠 때만 읽는다.
 // 정상은 중립색, 상태색은 비정상에만(DESIGN_SYSTEM §12.12). 판정 기준은 설정 대화상자(admin)에서 고친다(UI-First).
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Network, Settings2 } from 'lucide-react';
@@ -215,7 +216,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
             description={(data.agentCount === 0
               ? '「SSH 로 수집」으로 지금 읽어 오거나, 노드 파라미터 에이전트(1.2.0 이상)를 설치하면 1분마다 들어온다(드롭·플래핑 감시는 에이전트가 있을 때만).'
               : `${data.pendingAgents[0]?.reason ?? '다음 보고를 기다리는 중'} — 「SSH 로 수집」으로 지금 읽어 올 수도 있다.`)}
-            action={{ label: '에이전트 설치 화면으로', onClick: () => navigate(`/k8s/${clusterId}/os-param-watch`) }} />
+            action={{ label: '에이전트 설치 화면으로', onClick: () => navigate(`${CLUSTER_BASE}/${clusterId}/os-param-watch`) }} />
         </MacCard>
       ) : (
         <>

@@ -13,8 +13,9 @@ Accent = Literal["blue", "teal", "green", "amber", "coral", "violet"]
 HOME_PREFS_LAYOUT_VERSION = 3
 # 조직 기본 설치 목록(`app_settings` 의 ``home_prefs_defaults``)이 아직 없을 때 쓰는 내장 기본값 —
 # 사이드바는 빈 레일, 상단바는 "업무 관리" 하나(사용자 요청: "업무 관리만 기본, 나머지는 add-on").
-# 앱을 직접 고른 적 없고 조직 기본값(Settings ▸ 기본 앱 구성)도 저장된 적 없을 때의 구성 — K8s 클러스터 허브 하나.
-BUILTIN_DEFAULT_INSTALLED_APPS = ["/k8s"]
+# 앱을 직접 고른 적 없고 조직 기본값(Settings ▸ 기본 앱 구성)도 저장된 적 없을 때의 구성 — 빈 레일.
+# 첫 화면(`/`)이 DevOps Manager 이고 클러스터 화면은 그 안에서 열린다(2026-12-09 — 예전 기본값 `/k8s` 앱 제거).
+BUILTIN_DEFAULT_INSTALLED_APPS: list[str] = []
 
 
 class HomePrefs(BaseModel):
@@ -30,7 +31,7 @@ class HomePrefs(BaseModel):
     theme: Optional[str] = Field(None, pattern=THEME_PATTERN)
     accent: Optional[Accent] = None
     # 사이드바/상단바 "SaaS 앱" — 사용자가 설치(opt-in)한 leaf 페이지 경로(navConfig.ts 의
-    # GROUPS.paths) + "back"/"favorites"/"island", 설치 순서 = 표시 순서.
+    # GROUPS.paths) + "back"/"favorites", 설치 순서 = 표시 순서.
     # ``None`` = **조직 기본값을 따름**(admin 이 Settings 에서 바꾸면 즉시 반영), 리스트 = 사용자 지정.
     # 사용자가 한 번이라도 앱을 추가/제거하면 그때의 목록으로 고정되고, "기본값으로 초기화" 로
     # 다시 None 이 된다. 옛 레이아웃으로 저장된 행은 부팅 시 `_migrate_home_prefs_layout()` 가

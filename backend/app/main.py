@@ -131,7 +131,6 @@ from app.routers import (
     observability_ingest_router,
     release_notes_router,
     check_matrix_router,
-    island_router,
     llm_settings_router,
     home_prefs_router,
     ns_prefs_router,
@@ -3085,8 +3084,6 @@ app.include_router(k8s_events_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(observability_ingest_router, prefix="/api/v1")
 app.include_router(observability_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(release_notes_router, prefix="/api/v1", dependencies=_auth)
-# Your Island — 사용자 커스텀 화면(개인 소유 + 선택적 공유)
-app.include_router(island_router, prefix="/api/v1", dependencies=_auth)
 # 홈/네비게이션 개인화 — 기본 홈 탭, 즐겨찾기 경로 (user_settings 재사용, 스키마 변경 없음)
 app.include_router(home_prefs_router, prefix="/api/v1", dependencies=_auth)
 # NS 선택 기억 — 마지막 선택·최근 선택 NS (user_settings 재사용, 스키마 변경 없음)

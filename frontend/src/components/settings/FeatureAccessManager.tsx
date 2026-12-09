@@ -12,7 +12,7 @@ import type { FeatureAccessMap, FeatureAccessRule } from '@/types';
 /** 화면별 노출 토글 대상에서 제외 — 자기 자신이거나 이미 다른 방식(RequireAdmin)으로
  *  admin 전용인 화면. 여기 포함해도 동작엔 영향 없지만(admin 전용은 어차피 non-admin 이
  *  못 들어감) 토글해도 아무 효과가 없어 혼란만 준다. */
-const SCREEN_ACCESS_EXCLUDED = new Set(['/', '/island', '/settings', '/daily-check/settings']);
+const SCREEN_ACCESS_EXCLUDED = new Set(['/', '/settings', '/daily-check/settings']);
 
 /** 세부 역할/사용자 제한(고급)을 걸 수 있는 기능 목록 (확장 가능). */
 const FEATURES: { key: string; label: string; path: string }[] = [
@@ -86,7 +86,7 @@ export function FeatureAccessManager() {
         className="space-y-3"
         titleExtra={
           <>
-            <InfoHint label="화면별 노출" text="admin 은 항상 모든 화면에 접근한다. 비활성화한 화면은 operator·viewer 의 사이드바 메뉴·Your Island 화면 추가 목록에서 사라지고 주소를 직접 입력해도 홈으로 돌아간다. 기본은 열림. 사용자가 「+」로 설치한 앱 목록은 메뉴 표시용일 뿐 권한이 아니라서, 화면을 막으려면 여기서 비활성화한다." />
+            <InfoHint label="화면별 노출" text="admin 은 항상 모든 화면에 접근한다. 비활성화한 화면은 operator·viewer 의 사이드바 메뉴·앱 추가 목록에서 사라지고 주소를 직접 입력해도 홈으로 돌아간다. 기본은 열림. 사용자가 「+」로 설치한 앱 목록은 메뉴 표시용일 뿐 권한이 아니라서, 화면을 막으려면 여기서 비활성화한다." />
             {disabledCount > 0 && (
               <span className="text-xs px-2 py-0.5 rounded-full bg-status-warning-soft text-status-warning">
                 비활성화 {disabledCount}개

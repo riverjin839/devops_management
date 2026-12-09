@@ -758,8 +758,8 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
   (`calc(100vh - var(--topbar-h))` 를 감싼 `index.css` 커스텀 클래스). Tailwind arbitrary value
   (`h-[calc(100vh-var(--topbar-h))]`)를 페이지마다 반복해 쓰지 않는다 — 상단바 높이가 바뀌어도
   `--topbar-h` 하나만 고치면 전 화면에 반영된다.
-- **Your Island 임베드 예외**: `.island-embed :is(.min-h-screen, .h-screen, .app-min-h-screen,
-  .app-h-screen)` 가 이 네 클래스를 전부 무력화한다(`index.css`) — 패널 안에서는 전체화면 셸 가정이
+- **임베드 예외**: `.island-embed :is(.min-h-screen, .h-screen, .app-min-h-screen,
+  .app-h-screen)` 가 이 네 클래스를 전부 무력화한다(`index.css` — 이름은 지운 나의 아일랜드에서 왔고 지금은 Manager 클러스터 화면 탭·예전 홈 서브탭이 쓴다) — 탭 안에서는 전체화면 셸 가정이
   의미 없기 때문. 새 페이지가 이 네 클래스 중 하나라도 새로 쓰면 자동으로 이 예외의 적용을 받는다.
 - **제외 대상**: `AppShell` 밖 라우트(`/login`, `/me/change-password`)와 팝업 escape 라우트
   (`/k9s/popup`, `/node-ssh/popup`)는 상단바가 없으므로 구 `min-h-screen`/`h-screen` 을 그대로 쓴다.
@@ -919,10 +919,10 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 
 - **카탈로그**: `frontend/src/components/layout/installableApps.ts` — `GROUPS`(`navConfig.ts`)
   의 `paths` 를 펼쳐 leaf 페이지 단위 `InstallableApp` 목록을 만들고(`groupId`/`groupLabel` 은
-  카탈로그 다이얼로그의 섹션 헤더로만 쓰인다), `back`/`favorites`/`island` 세 개는 leaf 페이지가
+  카탈로그 다이얼로그의 섹션 헤더로만 쓰인다), `back`/`favorites` 두 개는 leaf 페이지가
   아닌 "개인" 섹션 특수 항목으로 하드코딩돼 있다. `sidebarAppSections(isAdmin)` 은
-  `platform`/`system` 도메인 + `back` 을, `topbarAppSections()` 는 `work` 도메인 + `favorites`/
-  `island` 를 그룹별 섹션으로 묶어 반환한다. 그룹의 `description` 은 섹션 설명으로, `tone: 'danger'`
+  `platform`/`system` 도메인 + `back` 을, `topbarAppSections()` 는 `work` 도메인 + `favorites`
+  를 그룹별 섹션으로 묶어 반환한다. 그룹의 `description` 은 섹션 설명으로, `tone: 'danger'`
   (현재 '클러스터 · 운영 조작' — 명령을 보내는 화면)는 경고 톤 테두리로 `AddAppDialog` 에 표시된다.
   2026-09 P1 재편으로 옛 '클러스터'(23개)는 관측(`observe`)/점검(`inspect`)/운영 조작(`operate`)/
   구성(`configure`) 4그룹, 서버/인프라·스토리지·서비스/앱은 `infra` 하나로 바뀌었다. 새 그룹/leaf 를 추가하면 `GROUPS`/`NAV_MAP` 에만
@@ -930,7 +930,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   중복 유지하지 않는다).
 - **저장**: `HomePrefs.installed_apps`(`backend/app/schemas/home_prefs.py`, 기존
   `GET/PUT /api/v1/me/home-prefs` 재사용 — 새 라우터를 만들지 않는다) — leaf 경로 문자열(또는
-  `back`/`favorites`/`island`) 배열 하나를 사이드바와 상단바가 **공유**한다. 각 화면은
+  `back`/`favorites`) 배열 하나를 사이드바와 상단바가 **공유**한다. 각 화면은
   `installableAppById(id).domain` 으로 자기 몫만 걸러 그린다(`Sidebar.tsx` 는 platform/system,
   `AppTopBar.tsx` 는 work). 기본값은 `["/tasks-mgmt"]`(사이드바는 여기 걸러지는 게 없어 빈
   레일, 상단바는 "업무 관리" 하나만 미리 설치된 상태로 시작 — 사용자 요청: "업무 관리만
@@ -951,14 +951,14 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   여부는 권한 판정에 쓰이지 않는다. 새 기능의 노출을 막아야 하면 `installed_apps` 기본값이나
   카탈로그에서 빼는 것으로 대신하지 말고 접근 제어/역할로 막는다. 사용자에게도 같은 안내가
   `AddAppDialog` 하단 문구와 접근 제어 탭 설명으로 노출된다.
-- **예외 — 홈은 opt-in 대상이 아니다**: 로고(홈 버튼)는 사용자가 레일을 전부 비워도 `/` 로 돌아올
-  방법이 하나는 있어야 하므로 항상 클릭 가능하다. "뒤로가기"는 반대로 카탈로그 항목이라 기본
+- **예외 — 홈은 opt-in 대상이 아니다**: 로고(홈 버튼)는 사용자가 레일을 전부 비워도 `/`(DevOps Manager —
+  2026-12-09 부터 로그인 첫 화면) 로 돌아올 방법이 하나는 있어야 하므로 항상 클릭 가능하다. 로고에 마우스를 올리면
+  클러스터 목록 flyout(`K8sClusterFlyoutBody`)이 열린다 — 레일 앱 「K8s 클러스터」·「DevOps Manager」는 지웠다. "뒤로가기"는 반대로 카탈로그 항목이라 기본
   미설치이고, 홈(`/`)에서는 설치돼 있어도 숨는다(의미 없는 버튼이므로).
-- **즐겨찾기 / Your Island 도 opt-in**: 후속 요청으로 상단바의 즐겨찾기(구 ★ 버튼, 상시노출)와
-  Your Island(구 사이드바 푸터 아이콘, 상시노출) 도 leaf 페이지와 동일한 "개인" 섹션 카탈로그
-  항목이 됐다 — 설치해야만 보인다. 둘 다 leaf 페이지가 아니라 자체 flyout(즐겨찾기 목록 / 내
-  아일랜드 선택)을 열므로, `Sidebar.tsx`/`AppTopBar.tsx` 렌더 쪽에서 `appId === 'favorites' |
-  'island'` 특수 분기로 처리한다(직행 링크가 아님).
+- **즐겨찾기도 opt-in**: 후속 요청으로 상단바의 즐겨찾기(구 ★ 버튼, 상시노출)도 leaf 페이지와 동일한
+  "개인" 섹션 카탈로그 항목이 됐다 — 설치해야만 보인다. leaf 페이지가 아니라 자체 flyout(즐겨찾기 목록)을
+  열므로 `AppTopBar.tsx` 렌더 쪽에서 `appId === 'favorites'` 특수 분기로 처리한다(직행 링크가 아님).
+  나의 아일랜드(`island`)는 2026-12-09 에 지웠다 — 저장된 목록의 `island` 는 서버가 읽을 때 버린다.
 - **기존 계정 이관 — 행 단위 버전(`layout_version`)**: 이 기능이 생기기 전부터 있던 계정이 갑자기
   빈 화면을 보면 안 되므로 `backend/app/main.py::_migrate_home_prefs_layout()` 가 부팅마다 돈다.
   예전엔 1단계(그룹 단위 백필)·2단계(leaf 치환 + 업무 도메인 grandfather)·3단계(상단바를
@@ -1125,7 +1125,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
     - 다른 쿼리와 hash 는 보존한다.
   - **`setSearchParams` 를 새로 쓰지 않는다.** react-router 의 `setSearchParams` 는 hash 를 지워 열린 모달 기록을 깨고, `{ tab }` 처럼 넘기면 다른 쿼리까지 지운다.
   - 대상: 탭·필터·검색어·정렬·보기 모드. 펼침·선택 행·입력 중인 폼 같은 일시 상태는 넣지 않는다.
-  - 임베드: Your Island 패널 안이면 훅이 자동으로 로컬 state 로 동작한다(`lib/islandEmbed`). 다른 화면 안에 임베드되는 화면(허브 탭 등)은 `useUrlParams(defaults, { local: embedded })` 로 부모 쿼리와 섞이지 않게 한다.
+  - 임베드: 다른 화면 안에 임베드되는 화면(허브 탭 등)은 `useUrlParams(defaults, { local: embedded })` 로 부모 쿼리와 섞이지 않게 한다.
   - 클러스터 선택은 §12.5 `useClusterRouteParam`(경로)이 우선이다.
 
 ### 12.14 화면 문자열 다국어 — `react-i18next` (R-6)
