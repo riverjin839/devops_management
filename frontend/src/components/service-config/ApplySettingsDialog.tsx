@@ -76,7 +76,7 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
                   <p className="text-xs font-semibold text-foreground">변경 감지 <span className="font-normal text-muted-foreground">· 모든 서비스 공통</span></p>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" disabled={!isAdmin} checked={watch.enabled} onChange={(e) => setW({ enabled: e.target.checked })} />
-                    주기 수집 켜기 — V1 이 있는 클러스터의 정적 파드·cilium-config 를 K8S API 로 읽는다(containerd·kubelet 은 노드 파라미터 에이전트가 보고)
+                    주기 수집 켜기 — 설정 버전이 있는 클러스터의 정적 파드·cilium-config 를 K8S API 로 읽는다(containerd·kubelet 은 노드 파라미터 에이전트가 보고)
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     <Field label="수집 주기(분)">
@@ -104,9 +104,13 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
                     <input type="checkbox" disabled={!isAdmin} checked={watch.driftAlert} onChange={(e) => setW({ driftAlert: e.target.checked })} />
                     드리프트 알람 — 노드 값이 기준 버전과 다르면 열고, 맞아지면 닫는다
                   </label>
-                  <p className="pt-2 text-xs font-semibold text-foreground">{serviceLabel} 적용</p>
                 </>
               )}
+              <Field label="버전 이름 시간대 · 모든 서비스 공통" help="새 설정 버전의 이름(YYYYMMDD-HH:MM)을 이 시간대 시각으로 만든다. 이미 만든 이름은 바뀌지 않는다. IANA 이름(예: Asia/Seoul, UTC).">
+                <input className={INPUT} disabled={!isAdmin} value={form.versionTz} onChange={(e) => set({ versionTz: e.target.value.trim() })}
+                  aria-label="버전 이름 시간대" placeholder="Asia/Seoul" />
+              </Field>
+              <p className="pt-2 text-xs font-semibold text-foreground">{serviceLabel} 적용</p>
               {service === 'linux' && (
               <Field label="LINUX 관리 sysctl 파일" help="PEP 가 통째로 쓰는 파일. /etc/sysctl.d/99-sysctl.conf 보다 뒤에 읽히는 이름이어야 부팅 때 덮이지 않는다.">
                 <input className={INPUT} disabled={!isAdmin} value={form.sysctlFile} onChange={(e) => set({ sysctlFile: e.target.value })} aria-label="관리 sysctl 파일" />

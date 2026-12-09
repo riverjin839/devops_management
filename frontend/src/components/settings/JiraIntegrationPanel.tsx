@@ -8,7 +8,7 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { JiraConnectCard } from '@/components/settings/JiraConnectCard';
 import { jiraApi } from '@/services/api';
-import { LoadingState, RunLogPanel, useToast } from '@/components/common';
+import { InfoHint, LoadingState, RunLogPanel, useToast } from '@/components/common';
 import { useRunLog, runLogged, type RunLogEntry, type RunLogHandle } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { MacCard } from '@/components/ui/MacCard';
@@ -272,11 +272,8 @@ export function JiraIntegrationPanel() {
         title="Jira 공통 설정"
         icon={Globe}
         description={!isAdmin ? '관리자만 수정 가능' : undefined}
+        titleExtra={<InfoHint label="Jira 공통 설정" text="폐쇄망 내부 Jira(Server/Data Center) 의 Base URL. 가져오기는 백엔드에서 실행되므로 백엔드 서버가 이 도메인에 접근할 수 있어야 한다." />}
       >
-        <p className="text-sm text-muted-foreground mb-4">
-          폐쇄망 내부 Jira(Server/Data Center) 의 Base URL 을 설정합니다. 가져오기는 백엔드에서 실행되므로
-          백엔드 서버가 이 도메인에 접근 가능해야 합니다.
-        </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="md:col-span-2">
             <span className="block text-sm font-medium text-muted-foreground mb-1">Base URL</span>
@@ -284,25 +281,20 @@ export function JiraIntegrationPanel() {
               onChange={(e) => setBaseUrl(e.target.value)} disabled={!isAdmin} />
           </div>
           <div className="md:col-span-2">
-            <span className="block text-sm font-medium text-muted-foreground mb-1">
-              Confluence Base URL (선택 — 같은 SSO 사용 시)
-            </span>
+<div className="flex items-center gap-1 mb-1">
+              <span className="block text-sm font-medium text-muted-foreground">Confluence Base URL (선택)</span>
+              <InfoHint label="Confluence Base URL" text="같은 SSO 를 쓸 때 설정한다. 설정하면 SSO 자동 로그인이 같은 IdP 세션으로 Jira 와 Confluence 세션을 한 번에 캡처한다." />
+            </div>
             <input className={inputCls} placeholder="https://confluence.internal.example.com" value={confluenceUrl}
               onChange={(e) => setConfluenceUrl(e.target.value)} disabled={!isAdmin} />
-            <p className="text-xs text-muted-foreground mt-1">
-              설정하면 SSO 자동 로그인이 같은 IdP 세션으로 Jira 와 Confluence 세션을 한 번에 캡처합니다.
-            </p>
           </div>
           <div className="md:col-span-2">
-            <span className="block text-sm font-medium text-muted-foreground mb-1">
-              IdP 로그인 URL (선택 — 자동 탐색 실패 시)
-            </span>
+<div className="flex items-center gap-1 mb-1">
+              <span className="block text-sm font-medium text-muted-foreground">IdP 로그인 URL (선택)</span>
+              <InfoHint label="IdP 로그인 URL" text="브라우저로 Jira 접속 시 거쳐가는 SSO 로그인 페이지 주소. 백엔드가 로그인 폼을 스스로 찾지 못할 때 이 주소를 진입점으로 쓴다(아래 내 Jira 인증의 SSO 진단으로 확인)." />
+            </div>
             <input className={inputCls} placeholder="https://login.example.com/sso/am/jira/login.jsp"
               value={ssoLoginUrl} onChange={(e) => setSsoLoginUrl(e.target.value)} disabled={!isAdmin} />
-            <p className="text-xs text-muted-foreground mt-1">
-              브라우저로 Jira 접속 시 거쳐가는 <b>SSO 로그인 페이지 주소</b>. 백엔드가 로그인 폼을
-              스스로 찾지 못할 때 이 주소를 진입점으로 사용합니다 (아래 "내 Jira 인증"의 SSO 진단으로 확인).
-            </p>
           </div>
           <div>
             <span className="block text-sm font-medium text-muted-foreground mb-1">기본 프로젝트 키 (선택)</span>
@@ -310,30 +302,20 @@ export function JiraIntegrationPanel() {
               onChange={(e) => setDefaultProject(e.target.value)} disabled={!isAdmin} />
           </div>
           <div>
-            <span className="block text-sm font-medium text-muted-foreground mb-1">
-              Epic Link 커스텀 필드 ID (Task/Sub-task 를 Epic 하위로 등록할 때 필수)
-            </span>
+<div className="flex items-center gap-1 mb-1">
+              <span className="block text-sm font-medium text-muted-foreground">Epic Link 커스텀 필드 ID</span>
+              <InfoHint label="Epic Link 커스텀 필드 ID" text="Task·Sub-task 를 Epic 하위로 등록할 때 필수. Jira Server/DC 는 이슈-Epic 연결이 커스텀 필드라 인스턴스마다 ID 가 다르다. 비워두면 Jira 에 Epic 연결이 반영되지 않는다(이슈는 생성됨). 프로젝트 관리 > 필드 또는 이슈 편집 URL 에서 확인한다." />
+            </div>
             <input className={inputCls} placeholder="customfield_10008" value={epicField}
               onChange={(e) => setEpicField(e.target.value)} disabled={!isAdmin} />
-            <p className="text-xs text-muted-foreground mt-1">
-              Jira Server/DC 는 이슈-Epic 연결이 <b>커스텀 필드</b>라 인스턴스마다 필드 ID 가
-              다릅니다. 비워두면 "업무 추가" 화면에서 Epic 을 선택해 Task 를 만들어도
-              <b> 실제 Jira 에는 Epic 연결이 반영되지 않습니다</b>(이슈 자체는 생성됨). 프로젝트
-              화면(관리 &gt; 필드) 또는 이슈 편집 화면 URL 에서 Epic Link 필드의 customfield ID 를
-              확인해 입력하세요.
-            </p>
           </div>
           <div>
-            <span className="block text-sm font-medium text-muted-foreground mb-1">
-              Epic Name 커스텀 필드 ID (선택 — Epic 생성 시)
-            </span>
+<div className="flex items-center gap-1 mb-1">
+              <span className="block text-sm font-medium text-muted-foreground">Epic Name 커스텀 필드 ID (선택)</span>
+              <InfoHint label="Epic Name 커스텀 필드 ID" text="Jira Server/DC classic 프로젝트는 Epic 생성 시 Epic Link 와 별개로 이 필드(짧은 이름)를 요구한다. 비워두면 Epic 생성 시 이 필드를 보내지 않는다." />
+            </div>
             <input className={inputCls} placeholder="customfield_10011" value={epicNameField}
               onChange={(e) => setEpicNameField(e.target.value)} disabled={!isAdmin} />
-            <p className="text-xs text-muted-foreground mt-1">
-              Jira Server/DC classic 프로젝트는 Epic 이슈 생성 시 Epic Link 와는 별개로
-              이 필드(짧은 이름)를 요구합니다. 프로젝트 화면(관리 &gt; 필드)에서 필드 ID 를
-              확인해 입력하세요 — 비워두면 Epic 생성 시 이 필드를 보내지 않습니다.
-            </p>
           </div>
           <div className="flex items-end gap-4">
             <label className="flex items-center gap-2 text-sm">
@@ -358,12 +340,11 @@ export function JiraIntegrationPanel() {
       </MacCard>
 
       {/* 내 인증 (전 사용자) — PAT 또는 세션 쿠키 */}
-      <MacCard title="내 Jira 인증" icon={KeyRound}>
-        <p className="text-sm text-muted-foreground mb-4">
-          본인 Jira 계정 자격을 등록하면 <b>본인 권한</b>으로 이슈를 가져옵니다. 자격은 암호화되어 저장되며
-          화면에 다시 표시되지 않습니다. <b>SSO 자동 로그인</b>이 가장 간편합니다 — 토큰이나 쿠키를 직접
-          복사할 필요가 없습니다.
-        </p>
+      <MacCard
+        title="내 Jira 인증"
+        icon={KeyRound}
+        titleExtra={<InfoHint label="내 Jira 인증" text="본인 Jira 계정 자격을 등록하면 본인 권한으로 이슈를 가져온다. 자격은 암호화 저장되고 화면에 다시 표시되지 않는다. SSO 자동 로그인이 가장 간편하다." />}
+      >
 
         {/* 등록 상태 */}
         <div className="flex items-center gap-2 mb-4 flex-wrap">
@@ -389,18 +370,12 @@ export function JiraIntegrationPanel() {
 
         {/* SSO 자동 로그인 (권장) — 파드 내 폼 로그인 (ID/PW, 브라우저 불필요) */}
         <div className="rounded-xl border border-primary/25 bg-primary/[0.04] p-4 mb-4">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-3">
             <ShieldCheck className="w-4 h-4 text-primary" />
             <h4 className="text-sm font-semibold">SSO 자동 로그인 <span className="text-xs font-normal text-primary">권장</span></h4>
+            <InfoHint label="SSO 자동 로그인" text="사내 SSO 아이디·비밀번호를 입력하면 서버가 SSO 로그인을 대신 수행해 세션을 캡처·등록한다. Confluence URL 이 있으면 두 세션을 한 번에 캡처한다. 2차 인증 없는 SSO 전용. 「로그인 정보 저장」을 체크하면 암호화 저장돼 세션 만료 시 자동 재로그인에 쓰인다." />
           </div>
-          <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
-            사내 SSO 아이디/비밀번호를 입력하면 <b>서버가 SSO 로그인을 대신 수행</b>해 세션을
-            캡처·등록합니다(토큰/쿠키 복사 불필요). Confluence URL 이 설정돼 있으면 <b>Jira 와
-            Confluence 세션을 한 번에</b> 캡처합니다. 순수 아이디/비밀번호 SSO(2차 인증 없음)
-            전용이며, 비밀번호는 Jira/SSO 서버로만 전달됩니다 — "로그인 정보 저장"을 체크한
-            경우에만 암호화 저장되어 세션 만료 시 <b>자동 재로그인</b>(API 호출 중 401 감지 시)과
-            원클릭 재로그인에 쓰입니다.
-          </p>
+
           {cred?.hasSsoLogin && (
             <button onClick={() => void runSsoLogin({ useSaved: true })} disabled={ssoLogin.isPending}
               className="mb-3 inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
@@ -507,15 +482,12 @@ export function JiraIntegrationPanel() {
                 {(diagResult.podSourceIp || diagResult.podHostname) && (
                   <p className="text-xs text-muted-foreground font-mono break-all">
                     이 파드: {diagResult.podHostname || '—'} · 출발지 IP {diagResult.podSourceIp || '—'}
-                    <span className="font-sans"> — SSO 가 클라이언트 IP 를 검사하는 구성이면 이 IP(보통 노드/게이트웨이 IP 로 NAT 됨)를 허용해야 합니다.</span>
+                    <InfoHint label="출발지 IP" text="SSO 가 클라이언트 IP 를 검사하는 구성이면 이 IP(보통 노드·게이트웨이 IP 로 NAT 됨)를 허용해야 한다" className="ml-1" />
                   </p>
                 )}
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  최종 URL 이 IdP 주소로 바뀌고 PW 열이 1 이상이면 정상입니다. IdP 로 안 넘어가면
-                  위 공통 설정의 <b>IdP 로그인 URL</b> 에 브라우저에서 확인한 주소를 넣어보세요.
-                  로그인이 "거부"로 실패하면 <b>hidden 필드</b> 열을 확인하세요 —
-                  <code className="px-1 rounded bg-background">encoded=true</code> 면 자격을 base64 로
-                  보내야 하는 구성입니다(자동 처리됨).
+                <p className="text-xs text-muted-foreground inline-flex items-center gap-1">
+                  읽는 법
+                  <InfoHint label="SSO 진단 읽는 법" text="최종 URL 이 IdP 주소로 바뀌고 PW 열이 1 이상이면 정상. IdP 로 안 넘어가면 공통 설정의 IdP 로그인 URL 에 브라우저에서 확인한 주소를 넣는다. 로그인이 거부되면 hidden 필드 열을 본다 — encoded=true 면 자격을 base64 로 보내는 구성(자동 처리됨)." />
                 </p>
               </div>
             )}
@@ -526,11 +498,8 @@ export function JiraIntegrationPanel() {
               폼 로그인이 실패한다면 (JS 기반 SSO / 2차 인증) — 내 PC 도우미로 로그인
             </summary>
             <div className="mt-2 space-y-2">
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                도우미 스크립트를 <b>내 PC 에서 실행</b>하면 브라우저가 열리고, 평소처럼 SSO 로그인만
-                마치면 세션이 자동으로 캡처되어 PEP 에 등록됩니다.
-              </p>
               <div className="flex items-center gap-2 flex-wrap">
+                <InfoHint label="내 PC 도우미" text="도우미 스크립트를 내 PC 에서 실행하면 브라우저가 열리고, 평소처럼 SSO 로그인만 마치면 세션이 자동으로 캡처돼 PEP 에 등록된다." />
                 <button onClick={handleDownloadHelper}
                   className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/70">
                   <Download className="w-4 h-4" /> 도우미 스크립트 다운로드

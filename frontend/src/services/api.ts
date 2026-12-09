@@ -1144,6 +1144,9 @@ export const clusterAccessApi = {
   getUser: (userId: string) => api.get<import('@/types').UserClusterAccess>(`/cluster-access/users/${userId}`),
   saveGrants: (changes: import('@/types').ClusterGrantChange[]) =>
     api.put<{ created: number; updated: number; removed: number }>('/cluster-access/grants/bulk', { changes }),
+  roles: () => api.get<import('@/types').ClusterRoleGrants>('/cluster-access/roles'),
+  saveRoleGrants: (changes: import('@/types').ClusterRoleGrantChange[]) =>
+    api.put<{ created: number; updated: number; removed: number }>('/cluster-access/role-grants/bulk', { changes }),
 };
 
 export const uiSettingsApi = {
@@ -2827,7 +2830,7 @@ export const serviceConfigApi = {
   collectStaticPods: (clusterId: string) =>
     api.post<{ changed: number; components: { component: string; node: string; version: string | null; changed: boolean }[]; errors: string[] }>(
       `/service-config/clusters/${clusterId}/collect-static-pods`),
-  view: (clusterId: string, service: string, version?: number, groupId?: string) =>
+  view: (clusterId: string, service: string, version?: number | string, groupId?: string) =>
     api.get<import('@/types').ServiceConfigView>(`/service-config/clusters/${clusterId}/${service}`,
       { params: { ...(version ? { version } : {}), ...(groupId ? { group_id: groupId } : {}) } }),
   importCurrent: (clusterId: string, service: string) =>

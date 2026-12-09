@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Database, Download, Upload, AlertTriangle, CheckCircle2, Loader2,
+  Download, Upload, AlertTriangle, CheckCircle2, Loader2,
   Info, HardDrive, RotateCcw, Trash2,
 } from 'lucide-react';
 import { backupApi } from '@/services/api';
 import type { BackupImportResponse } from '@/services/api';
-import { ConfirmDialog, EmptyState, RunLogPanel, useToast } from '@/components/common';
+import { ConfirmDialog, EmptyState, InfoHint, RunLogPanel, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { StatTile, StatTileRow } from '@/components/common/StatTile';
 import { formatApiError, parseUTC } from '@/lib/utils';
@@ -233,16 +233,18 @@ function BackupRestorePanelBody() {
       </MacCard>
 
       {/* ── 백업 (Export) ────────────────────────────────────────────────── */}
-      <MacCard title="백업 (내보내기)" icon={Download}>
-        <p className="text-sm text-muted-foreground mb-3">
-          현재 모든 테이블을 JSON 한 파일로 내보냅니다. 별도 PostgreSQL 백업 없이도 앱 레벨 복구 가능.
-        </p>
+      <MacCard
+        title="백업 (내보내기)"
+        icon={Download}
+        titleExtra={<InfoHint label="백업" text={'모든 테이블을 JSON 한 파일로 내보낸다. 별도 PostgreSQL 백업 없이도 앱 레벨 복구가 된다.\n정기 백업은 파일을 내려받아 별도 저장소에 보관한다. 로그성 테이블은 재생성 가능해 기본 제외.'} />}
+      >
 
         <div className="space-y-2 mb-4">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={exportIncludeLogs}
               onChange={(e) => setExportIncludeLogs(e.target.checked)} />
-            <span>로그성 테이블 포함 <span className="text-muted-foreground">(check_logs / daily_check_logs / cluster_config_snapshots / trend_* / ontology_events 등 — 파일 크기 증가, 대부분 재생성 가능)</span></span>
+            <span>로그성 테이블 포함</span>
+            <InfoHint label="로그성 테이블" text="check_logs·daily_check_logs·cluster_config_snapshots·trend_*·ontology_events 등 — 파일 크기 증가, 대부분 재생성 가능" />
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={exportIncludeSensitive}
@@ -264,15 +266,11 @@ function BackupRestorePanelBody() {
       </MacCard>
 
       {/* ── 복구 (Import) ────────────────────────────────────────────────── */}
-      <MacCard title="복구 (가져오기)" icon={Upload}>
-
-        <div className="px-3 py-2 mb-3 rounded-lg bg-status-info/5 border border-status-info/20 text-xs text-foreground/80 flex items-start gap-2">
-          <Info className="w-3 h-3 mt-0.5 flex-shrink-0 text-status-info" />
-          <div>
-            <strong>병합(merge)</strong>: PK 기준 upsert — 백업에 없는 기존 row 는 유지. 안전한 기본값.<br/>
-            <strong>덮어쓰기(replace)</strong>: 대상 테이블 전체 DELETE 후 INSERT. 백업 내용과 100% 일치. <span className="text-status-warning">현재 데이터가 백업에 없으면 사라짐.</span>
-          </div>
-        </div>
+      <MacCard
+        title="복구 (가져오기)"
+        icon={Upload}
+        titleExtra={<InfoHint label="복구" text={'병합(merge): PK 기준 upsert — 백업에 없는 기존 row 는 유지(안전한 기본값). 다른 환경(kind → 운영) 이전에 쓴다.\n덮어쓰기(replace): 대상 테이블 전체 DELETE 후 INSERT — 현재 데이터가 백업에 없으면 사라진다. 신규 환경 초기 시드에만 쓴다.'} />}
+      >
 
         <div className="space-y-3">
           {/* 파일 + 옵션 */}
@@ -310,6 +308,9 @@ function BackupRestorePanelBody() {
                 </button>
               ))}
             </div>
+            {mode === 'replace' && (
+              <span className="text-xs text-status-warning">현재 데이터가 백업에 없으면 사라짐</span>
+            )}
             <label className="flex items-center gap-1.5 text-sm">
               <input type="checkbox" checked={includeLogs}
                 onChange={(e) => { setIncludeLogs(e.target.checked); setPreview(null); }} />
@@ -417,17 +418,6 @@ function BackupRestorePanelBody() {
           <p>· 모드: <span className="font-mono text-status-critical">replace</span> (병합 아님)</p>
         </div>
       </ConfirmDialog>
-
-      {/* ── 도움말 ──────────────────────────────────────────────────────── */}
-      <MacCard title="백업 / 복구 사용 팁" icon={Database} className="text-sm text-muted-foreground">
-        <ul className="list-disc pl-4 space-y-1">
-          <li>정기 백업은 내보내기 버튼을 눌러 파일을 내려받고 별도 저장소에 보관하세요.</li>
-          <li>다른 환경(kind → 운영)으로 이전할 때 병합 모드로 안전하게 가져올 수 있습니다.</li>
-          <li>덮어쓰기 모드는 신규 환경 초기 시드에만 사용하세요.</li>
-          <li>로그성 테이블(check_logs 등) 은 재생성 가능하므로 기본적으로 백업에서 제외됩니다.</li>
-          <li>민감 필드(kubeconfig) 포함 옵션은 파일이 안전한 저장소에 보관됨을 확인 후 사용하세요.</li>
-        </ul>
-      </MacCard>
     </div>
   );
 }

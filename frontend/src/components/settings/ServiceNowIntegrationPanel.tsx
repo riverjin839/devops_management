@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Loader2, Wifi, WifiOff, Save, Globe } from 'lucide-react';
 import { useServiceNowConfig, useUpdateServiceNowConfig, useServiceNowTest } from '@/hooks/useServiceNow';
 import { useAuthStore } from '@/stores/authStore';
-import { useToast } from '@/components/common';
+import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
@@ -91,13 +91,8 @@ export function ServiceNowIntegrationPanel() {
         title="ServiceNow 공통 설정"
         icon={Globe}
         description={!isAdmin ? '관리자만 수정 가능' : undefined}
+        titleExtra={<InfoHint label="ServiceNow 공통 설정" text="사내 ServiceNow ITSM 의 Base URL. 실제 인스턴스의 테이블명·필드 스펙이 기본값(표준 Table API 가정)과 다르면 여기서 조정한다. 인증은 현재 로그인 사용자의 Jira·SSO 세션을 재사용한다(Jira 연동에서 SSO 자동 로그인 필요)." />}
       >
-        <p className="text-sm text-muted-foreground mb-4">
-          사내에 구축된 ServiceNow ITSM 의 Base URL 을 설정합니다. 실제 인스턴스의 테이블명·필드
-          스펙이 아래 기본값(표준 Table API 가정)과 다르면 코드 수정 없이 여기서 조정하세요.
-          인증은 별도 자격증명 없이 현재 로그인 사용자의 Jira/SSO 세션을 재사용합니다
-          (설정 → Jira 연동에서 SSO 자동 로그인 필요) — 전용 인증은 추후 개선 예정입니다.
-        </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="md:col-span-2">
             <span className="block text-sm font-medium text-muted-foreground mb-1">Base URL</span>

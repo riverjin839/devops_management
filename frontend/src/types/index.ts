@@ -6015,7 +6015,9 @@ export interface ClusterAccessRow {
   grant: ClusterGrantLevel | null;
   /** 실제 적용 — null 이면 숨김 */
   effective: ClusterAccessLevel | null;
-  /** 'admin' | 'grant' | 'tenant:<이름>' | 'restricted' | 'open' */
+  /** 그 사용자 역할에 지정된 값(역할별 지정) — null 이면 없음 */
+  roleGrant: ClusterGrantLevel | null;
+  /** 'admin' | 'grant' | 'role:<역할>' | 'tenant:<이름>' | 'restricted' | 'open' */
   source: string;
   /** 전역 역할이 viewer 라 편집 범위여도 실행할 수 없음 */
   roleLimited: boolean;
@@ -6036,6 +6038,37 @@ export interface ClusterGrantSummary {
 
 export interface ClusterGrantChange {
   userId: string;
+  clusterId: string;
+  /** null = 지정 해제 */
+  access: ClusterGrantLevel | null;
+}
+
+// 역할별 클러스터 권한 지정 (Settings ▸ 클러스터 권한 ▸ 역할별). admin 은 대상이 아니다.
+// 판정 순서: 사용자 직접 지정 → 역할 지정 → 테넌트·기본 규칙.
+export type ClusterGrantRole = 'operator' | 'viewer';
+
+export interface RoleGrantClusterRow {
+  clusterId: string;
+  clusterName: string;
+  /** 역할 → 지정 값. 지정 없는 역할은 키가 없다. */
+  grants: Partial<Record<ClusterGrantRole, ClusterGrantLevel>>;
+  /** 제한된 클러스터(테넌트 바인딩 또는 사용자 읽기·편집 지정) — 역할 「기본」이면 숨김 */
+  restricted: boolean;
+}
+
+export interface RoleGrantRoleSummary {
+  role: ClusterGrantRole;
+  users: number;
+  grants: number;
+}
+
+export interface ClusterRoleGrants {
+  roles: RoleGrantRoleSummary[];
+  clusters: RoleGrantClusterRow[];
+}
+
+export interface ClusterRoleGrantChange {
+  role: ClusterGrantRole;
   clusterId: string;
   /** null = 지정 해제 */
   access: ClusterGrantLevel | null;
@@ -6868,6 +6901,8 @@ export interface ServiceConfigServiceDef {
 export interface ServiceConfigVersionInfo {
   id: string;
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   status: 'imported' | 'saved' | 'applied' | 'superseded';
   groupId: string | null;
   note: string | null;
@@ -6921,7 +6956,10 @@ export interface ServiceConfigGroupInfo {
 }
 export interface ServiceConfigPending {
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   count: number;
   note: string | null;
   createdBy: string | null;
@@ -7074,8 +7112,11 @@ export interface ServiceConfigApplyPlan {
   supported: boolean;
   group: { id: string | null; name: string };
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   versionStatus: string;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   targetMode: 'scope' | 'nodes';
   scopeNodes: string[];
   targets: { node: string; host: string }[];
@@ -7122,6 +7163,7 @@ export interface ServiceConfigNodeRow {
   groupId: string | null;
   groupName: string;
   appliedVersionNo: number | null;
+  appliedVersionLabel?: string | null;
   appliedAt: string | null;
   restartPending: boolean;
   lastRestartAt: string | null;
@@ -7134,6 +7176,7 @@ export interface ServiceConfigNodes {
   restartable: boolean;
   clusterScoped: boolean;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   runningRunId: string | null;
   nodes: ServiceConfigNodeRow[];
   counts: { nodes: number; restartPending: number; drift: number };
@@ -7172,6 +7215,8 @@ export interface ServiceConfigApplyRun {
   service: string;
   groupId: string | null;
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   status: 'running' | 'succeeded' | 'partial' | 'failed' | 'stopped';
   targetMode: 'scope' | 'nodes';
   targets: { node: string; host: string }[];
@@ -7194,6 +7239,7 @@ export interface ServiceConfigDriftRow {
   groupId: string | null;
   groupName: string;
   baselineVersionNo: number;
+  baselineVersionLabel?: string | null;
 }
 export interface ServiceConfigKeySignal {
   key: string;
@@ -7218,6 +7264,7 @@ export interface ServiceConfigStatus {
   reasons: string[];
   drift: {
     baselineVersionNo: number | null;
+    baselineVersionLabel?: string | null;
     baselineStatus: string | null;
     nodes: string[];
     keys: string[];
@@ -7228,7 +7275,7 @@ export interface ServiceConfigStatus {
     rows: ServiceConfigDriftRow[];
   };
   pending: ServiceConfigView['pending'];
-  lastRun: { id: string; versionNo: number; status: ServiceConfigApplyRun['status']; startedBy: string | null; startedAt: string | null; finishedAt: string | null } | null;
+  lastRun: { id: string; versionNo: number; versionLabel?: string | null; status: ServiceConfigApplyRun['status']; startedBy: string | null; startedAt: string | null; finishedAt: string | null } | null;
   alertCounts: { critical: number; warning: number };
   offlineNodes: string[];
   errors: string[];
@@ -7236,7 +7283,7 @@ export interface ServiceConfigStatus {
   /** 키별 신호 — 목록(응답 키 camelCase 변환이 설정 키를 망가뜨리지 않게). */
   keySignals: ServiceConfigKeySignal[];
   recentChanges: ServiceConfigParamChange[];
-  recentRuns: { id: string; versionNo: number; status: ServiceConfigApplyRun['status']; startedBy: string | null; targetMode: string; targetCount: number; startedAt: string | null }[];
+  recentRuns: { id: string; versionNo: number; versionLabel?: string | null; status: ServiceConfigApplyRun['status']; startedBy: string | null; targetMode: string; targetCount: number; startedAt: string | null }[];
   /** CONTAINERD — certs.d 인증서 만료 임박·만료(파일별, 노드 목록). */
   certExpiry?: { key: string; registry: string; file: string; subject: string | null; notAfter: string | null; daysLeft: number | null; level: ServiceConfigLevel; nodes: string[] }[];
 }
@@ -7325,6 +7372,8 @@ export interface ServiceConfigApplySettings {
   nicRollbackTimerSec: number;
   nicMemberWaitSec: number;
   nicRejoinTimeoutSec: number;
+  /** 설정 버전 이름(YYYYMMDD-HH:MM)을 만들 시간대 — 기본 Asia/Seoul */
+  versionTz: string;
 }
 
 // ── NIC 상태(서비스 구성 ▸ NIC, `/nic-watch`) ──

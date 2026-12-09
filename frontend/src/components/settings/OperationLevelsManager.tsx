@@ -12,7 +12,7 @@ import {
 } from '@/hooks/useOperationLevels';
 import { deriveToneSet, isValidHex } from '@/lib/colorTone';
 import { COLOR_PATTERNS } from '@/lib/colorPatterns';
-import { useToast } from '@/components/common';
+import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
@@ -218,18 +218,17 @@ export function OperationLevelsManager() {
   };
 
   return (
-    <MacCard title="운영레벨 관리" icon={Layers} className="space-y-4">
-      <p className="text-sm text-muted-foreground leading-relaxed">
-        클러스터 운영 단계 라벨/색상/이모지를 자유롭게 정의합니다. 여기서 정의한 항목은 클러스터 관리 페이지의
-        "운영레벨" 컬럼/필터/모달과 클러스터 카드 이모지, 클러스터 아이콘 빌더의 테두리·배경 색에
-        즉시 반영됩니다. <strong>value</strong> 는 저장된 식별자(라벨이 비어 있으면 자동 생성),
-        <strong> label</strong> 은 화면 표시 이름, <strong>약칭</strong>은 클러스터 목록 그룹 머리글(예: PROD),
-        목록 순서는 클러스터 목록의 그룹 순서, <strong>이모지</strong>는 클러스터 카드 앞에
-        표시됩니다(자동 = 운영레벨 이름으로 추론). <Palette className="w-3 h-3 inline -mt-0.5" /> 아이콘을
-        누르면 큐레이션 배색 패턴(Burnt Sienna 등)에서 커스텀 색을 바로 고를 수 있습니다.
-        <strong> 보호</strong>로 표시한 레벨의 클러스터는 k9s·노드 SSH 터미널에 접속하기 전에 대상·계정을
-        한 번 더 확인하고, k9s 는 읽기 전용(<code className="font-mono">--readonly</code>)이 기본으로 켜집니다.
-      </p>
+    <MacCard
+      title="운영레벨 관리"
+      icon={Layers}
+      className="space-y-4"
+      titleExtra={
+        <InfoHint
+          label="운영레벨 관리"
+          text={'클러스터 운영 단계 라벨·색상·이모지를 정의한다. 클러스터 관리의 운영레벨 컬럼·필터·모달, 클러스터 카드 이모지, 아이콘 빌더 색에 즉시 반영된다.\nvalue = 저장 식별자(라벨이 비면 자동 생성) · label = 표시 이름 · 약칭 = 목록 그룹 머리글(예: PROD) · 이모지 = 카드 앞 표시(자동 = 이름으로 추론). 팔레트 아이콘으로 큐레이션 배색에서 색을 고른다.\n보호 레벨 클러스터는 k9s·노드 SSH 접속 전에 한 번 더 확인하고 k9s 는 --readonly 가 기본이다.'}
+        />
+      }
+    >
 
       <div className="border border-border rounded-xl overflow-hidden">
         <table className="w-full text-sm">

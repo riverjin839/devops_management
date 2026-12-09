@@ -1,5 +1,6 @@
 """서비스 구성 1단계 — 현재 값 파서·집계, 화면 데이터·V1 가져오기(실제 DB), containerd 수집(가짜 SSH)."""
 import os
+import re
 import uuid
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -363,7 +364,11 @@ def test_save_compare_revert_flow(db, linux_v1):
     cmp = V.compare_versions(db, c, "linux", None, 1, 3)
     assert {r["key"]: r["change"] for r in cmp["rows"]} == {"net.core.somaxconn": "changed", "net.ipv4.tcp_max_syn_backlog": "changed"}
     rv = V.revert_to(db, c, "linux", None, 1, "tester")
-    assert rv["version"]["version_no"] == 4 and "V1" in rv["version"]["note"]
+    v1_label = next(v.version_label for v in V.list_versions(db, c.id, "linux") if v.version_no == 1)
+    assert rv["version"]["version_no"] == 4 and f"{v1_label} 값으로 되돌림" == rv["version"]["note"]
+    # 날짜 이름 — 저장 시각(Asia/Seoul) YYYYMMDD-HH:MM, 같은 분이면 .2 .3 …
+    labels = [v["version_label"] for v in V.build_view(db, c, "linux")["versions"]]
+    assert len(set(labels)) == len(labels) and all(re.match(r"^\d{8}-\d{2}:\d{2}(\.\d+)?$", x) for x in labels)
     assert V.build_view(db, c, "linux")["pending"]["count"] == 0
 
 

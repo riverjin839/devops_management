@@ -21,6 +21,7 @@ from app.models.service_config import ServiceConfigApplyRun, ServiceConfigVersio
 from app.services.service_config import current as C
 from app.services.service_config import registry_hosts as RH
 from app.services.service_config import view as V
+from app.services.service_config import version_label as VL
 from app.services.service_config.catalog_seed import SERVICE_KEYS
 
 AGENT_SOURCE = "node-param-agent"
@@ -51,7 +52,8 @@ def drift_rows(values: dict[str, dict[str, str]], scopes: list[dict[str, Any]]) 
                 if node in nodes and not C.same_value(want, cur):
                     rows.append({"key": key, "node": node, "current": cur, "expected": want,
                                  "group_id": sc["group_id"], "group_name": sc["group_name"],
-                                 "baseline_version_no": sc["baseline_version_no"]})
+                                 "baseline_version_no": sc["baseline_version_no"],
+                                 "baseline_version_label": sc.get("baseline_version_label")})
     return rows
 
 
@@ -66,12 +68,14 @@ def drift(db: Session, cluster: Cluster, service: str) -> dict[str, Any]:
     scopes: list[dict[str, Any]] = []
     if base is not None:
         scopes.append({"group_id": None, "group_name": "기본", "baseline_version_no": base.version_no,
+                       "baseline_version_label": VL.label_of(base),
                        "nodes": [n for n in all_nodes if membership.get(n) is None],
                        "expected": dict(base.values or {})})
         for g in groups:
             gv = _applied(V.list_versions(db, cluster.id, service, g.id))
             scopes.append({"group_id": str(g.id), "group_name": g.name,
                            "baseline_version_no": gv.version_no if gv else base.version_no,
+                           "baseline_version_label": VL.label_of(gv or base),
                            "nodes": [n for n in all_nodes if membership.get(n) == str(g.id)],
                            "expected": {**(base.values or {}), **((gv.values or {}) if gv else {})}})
     keys = {it.key for it in items}
@@ -91,10 +95,12 @@ def drift(db: Session, cluster: Cluster, service: str) -> dict[str, Any]:
                 continue
             rows += RH.drift_rows(expected, {n: node_regs.get(n) for n in sc["nodes"] if n in node_regs},
                                   group_id=sc["group_id"], group_name=sc["group_name"],
-                                  baseline_version_no=sc["baseline_version_no"])
+                                  baseline_version_no=sc["baseline_version_no"],
+                                  baseline_version_label=sc.get("baseline_version_label"))
     collected = [s["collected_at"] for s in cur["sources"] if s.get("collected_at")]
     return {
         "baseline_version_no": base.version_no if base else None,
+        "baseline_version_label": VL.label_of(base),
         "baseline_status": base.status if base else None,
         "nodes": sorted({r["node"] for r in rows}),
         "keys": sorted({r["key"] for r in rows}),
@@ -185,7 +191,8 @@ def _last_run(db: Session, cluster: Cluster, service: str) -> Optional[dict[str,
          .order_by(ServiceConfigApplyRun.started_at.desc()).first())
     if r is None:
         return None
-    return {"id": str(r.id), "version_no": r.version_no, "status": r.status, "started_by": r.started_by,
+    return {"id": str(r.id), "version_no": r.version_no, "version_label": VL.label_of(r), "status": r.status,
+            "started_by": r.started_by,
             "started_at": r.started_at.isoformat() if r.started_at else None,
             "finished_at": r.finished_at.isoformat() if r.finished_at else None}
 
@@ -213,7 +220,7 @@ def judge(drift_nodes: int, alerts: list[dict[str, Any]], last_run: Optional[dic
     if offline_nodes:
         bump("warning", f"에이전트 무응답 노드 {len(offline_nodes)}개")
     if last_run and last_run["status"] in ("failed", "partial"):
-        bump("warning", f"마지막 적용 {'실패' if last_run['status'] == 'failed' else '일부 성공'} (V{last_run['version_no']})")
+        bump("warning", f"마지막 적용 {'실패' if last_run['status'] == 'failed' else '일부 성공'} ({VL.display(last_run.get('version_label'), last_run['version_no'])})")
     return level, reasons
 
 
@@ -248,7 +255,7 @@ def service_status(db: Session, cluster: Cluster, service: str, full: bool = Tru
         level, reasons = _bump_expiry(level, reasons, expiry)
     out: dict[str, Any] = {
         "service": service, "label": meta["label"], "level": level, "reasons": reasons,
-        "drift": {k: d[k] for k in ("baseline_version_no", "baseline_status", "nodes", "keys", "by_group",
+        "drift": {k: d[k] for k in ("baseline_version_no", "baseline_version_label", "baseline_status", "nodes", "keys", "by_group",
                                     "node_count", "last_collected_at")},
         "pending": pending, "last_run": last_run,
         "alert_counts": {"critical": sum(1 for a in sig["alerts"] if a["severity"] == "critical"),
@@ -265,7 +272,8 @@ def service_status(db: Session, cluster: Cluster, service: str, full: bool = Tru
         runs = (db.query(ServiceConfigApplyRun)
                 .filter(ServiceConfigApplyRun.cluster_id == cluster.id, ServiceConfigApplyRun.service == service)
                 .order_by(ServiceConfigApplyRun.started_at.desc()).limit(5).all())
-        out["recent_runs"] = [{"id": str(r.id), "version_no": r.version_no, "status": r.status,
+        out["recent_runs"] = [{"id": str(r.id), "version_no": r.version_no, "version_label": VL.label_of(r),
+                               "status": r.status,
                                "started_by": r.started_by, "target_mode": r.target_mode,
                                "target_count": len(r.targets or []),
                                "started_at": r.started_at.isoformat() if r.started_at else None} for r in runs]

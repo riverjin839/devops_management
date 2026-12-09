@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { LlmOpsSettingsSection } from './LlmOpsSettingsSection';
-import { useToast, ConfirmDialog, LoadingState, RunLogPanel } from '@/components/common';
+import { useToast, ConfirmDialog, InfoHint, LoadingState, RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { llmApi } from '@/services/api';
 import { formatApiError, cn } from '@/lib/utils';
@@ -296,6 +296,7 @@ export function LlmSettingsTab() {
       {/* ── LLM 엔드포인트 프로필 ── */}
       <MacCard
         title="LLM 엔드포인트 프로필"
+        titleExtra={<InfoHint label="LLM 엔드포인트 프로필" text="사내 LLM 서비스(OpenAI 호환)와 인클러스터 Ollama 를 프로필로 등록하고, 아래 용도별 라우팅에서 어느 LLM 을 쓸지 지정한다." />}
         bodyPadding="p-0"
         actions={
           <button
@@ -307,9 +308,6 @@ export function LlmSettingsTab() {
           </button>
         }
       >
-        <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          사내 LLM 서비스(OpenAI 호환)와 인클러스터 Ollama 를 프로필로 등록하고, 아래 용도별 라우팅에서 어느 LLM 을 쓸지 지정합니다.
-        </p>
         <div className="divide-y divide-border">
           {draft.profiles.map((p) => (
             <div key={p.name} className="px-4 py-3 flex items-center gap-3">
@@ -409,11 +407,11 @@ export function LlmSettingsTab() {
       </MacCard>
 
       {/* ── 용도별 라우팅 ── */}
-      <MacCard title="용도별 LLM 라우팅" bodyPadding="p-0">
-        <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          각 기능이 어떤 LLM 프로필·모델을 쓸지 지정합니다. primary 실패 시 fallback 으로 자동 전환됩니다.
-          LiteLLM 은 프로필 하나로 등록하고 여기서 용도별 모델을 고릅니다(모델을 비우면 프로필 기본 모델).
-        </p>
+      <MacCard
+        title="용도별 LLM 라우팅"
+        titleExtra={<InfoHint label="용도별 LLM 라우팅" text="각 기능이 어떤 LLM 프로필·모델을 쓸지 지정한다. primary 실패 시 fallback 으로 자동 전환된다. LiteLLM 은 프로필 하나로 등록하고 여기서 용도별 모델을 고른다(모델을 비우면 프로필 기본 모델)." />}
+        bodyPadding="p-0"
+      >
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -431,7 +429,7 @@ export function LlmSettingsTab() {
                     <td className="px-4 py-2">
                       {PURPOSE_LABELS[purpose] ?? purpose}
                       {purpose === 'embedding' && (
-                        <p className="text-xs text-muted-foreground">모델은 아래 임베딩 모델 설정을 따릅니다</p>
+                        <InfoHint label="임베딩" text="모델은 아래 임베딩 모델 설정을 따른다" className="ml-1" />
                       )}
                     </td>
                     <td className="px-4 py-2 align-top">
@@ -495,11 +493,9 @@ export function LlmSettingsTab() {
       <MacCard title="분석기 · 언어 · 임베딩" bodyPadding="p-0">
         <div className="divide-y divide-border">
           <div className="px-4 py-3 flex items-center justify-between gap-4">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">장애 분석 백엔드</p>
-              <p className="text-xs text-muted-foreground">
-                AI 장애 분석(수동 + 알람 자동 분석)이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요.
-              </p>
+              <InfoHint label="장애 분석 백엔드" text="AI 장애 분석(수동 + 알람 자동 분석)이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요." />
             </div>
             <select
               value={draft.analyzerBackend}
@@ -513,9 +509,9 @@ export function LlmSettingsTab() {
             </select>
           </div>
           <div className="px-4 py-3 flex items-center justify-between gap-4">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">응답 언어</p>
-              <p className="text-xs text-muted-foreground">시스템 프롬프트 언어 — 챗봇/분석/요약 응답 언어의 기본값</p>
+              <InfoHint label="응답 언어" text="시스템 프롬프트 언어 — 챗봇/분석/요약 응답 언어의 기본값" />
             </div>
             <select
               value={draft.language}
@@ -529,9 +525,9 @@ export function LlmSettingsTab() {
           </div>
           <div className="px-4 py-3">
             <div className="flex items-center justify-between gap-4">
-              <div>
+              <div className="flex items-center gap-1">
                 <p className="text-sm">임베딩 모델</p>
-                <p className="text-xs text-muted-foreground">유사 업무/가이드 검색용 임베딩 모델 (768차원)</p>
+                <InfoHint label="임베딩 모델" text="유사 업무/가이드 검색용 임베딩 모델 (768차원)" />
               </div>
               <input
                 value={draft.embeddingModel}
@@ -570,6 +566,7 @@ export function LlmSettingsTab() {
       {/* ── API 키 (자격증명) ── */}
       <MacCard
         title="API 키 (자격증명)"
+        titleExtra={<InfoHint label="API 키" text="사내 LLM 서비스의 API 키를 암호화 저장한다. 프로필에서 credential:<이름> 으로 참조한다. 키 원문은 다시 표시되지 않는다." />}
         bodyPadding="p-0"
         actions={
           <button
@@ -581,9 +578,6 @@ export function LlmSettingsTab() {
           </button>
         }
       >
-        <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          사내 LLM 서비스의 API 키를 암호화 저장합니다. 프로필에서 <code>credential:&lt;이름&gt;</code> 으로 참조하세요. 키 원문은 다시 표시되지 않습니다.
-        </p>
         {(credentials ?? []).length === 0 ? (
           <p className="px-4 py-4 text-sm text-muted-foreground">등록된 키가 없습니다.</p>
         ) : (
@@ -617,10 +611,11 @@ export function LlmSettingsTab() {
       </MacCard>
 
       {/* ── 사용량 (최근 24h) ── */}
-      <MacCard title="LLM 사용량 (최근 24시간)" bodyPadding="p-0">
-        <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-          프로필 × 용도별 호출량/오류/평균 지연. 분석 범위를 넓히기 전에 부하를 확인하세요.
-        </p>
+      <MacCard
+        title="LLM 사용량 (최근 24시간)"
+        titleExtra={<InfoHint label="LLM 사용량" text="프로필 × 용도별 호출량·오류·평균 지연. 분석 범위를 넓히기 전에 부하를 확인한다." />}
+        bodyPadding="p-0"
+      >
         {usageSummary.length === 0 ? (
           <p className="px-4 py-4 text-sm text-muted-foreground flex items-center gap-2">
             <Activity className="w-4 h-4" /> 아직 집계된 호출이 없습니다.
@@ -803,6 +798,7 @@ function AnalysisScopePanel() {
   return (
     <MacCard
       title="자동 분석 범위 (알람 · K8s 이벤트)"
+      titleExtra={<InfoHint label="자동 분석 범위" text="알람 또는 K8s 이벤트(kubewatch) 수신 시 규칙(소스·클러스터·네임스페이스·알람명·reason·심각도)에 매칭되면 AI 분석을 자동 실행한다. 규칙은 priority 오름차순 first-match, 같은 대상은 디바운스로 중복 분석되지 않는다. 시간당 상한·디바운스로 부하를 제한하며, 사용량 표를 보면서 점진적으로 넓힌다." />}
       bodyPadding="p-0"
       actions={
         <label className="flex items-center gap-2 text-sm shrink-0">
@@ -816,11 +812,6 @@ function AnalysisScopePanel() {
         </label>
       }
     >
-      <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-        알람 또는 K8s 이벤트(kubewatch) 수신 시 규칙(소스/클러스터/네임스페이스/알람명·reason/심각도)에 매칭되면
-        AI 분석을 자동 실행합니다. 규칙은 priority 오름차순 first-match, 같은 대상은 두 소스 어느 쪽이 먼저 와도
-        디바운스로 중복 분석되지 않습니다. 시간당 상한·디바운스로 부하를 제한하며, 아래 사용량 표를 보면서 점진적으로 넓히세요.
-      </p>
 
       <div className="px-4 py-3 flex flex-wrap items-center gap-4 border-b border-border text-sm">
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -1291,11 +1282,6 @@ function ProfileEditModal({
                 </button>
               </div>
             </label>
-            {form.provider !== 'ollama' && (
-              <span className="mt-0.5 block text-xs text-faint">
-                LiteLLM 처럼 한 주소에 여러 모델이 있으면 비워 두고, 아래 '용도별 라우팅' 에서 챗봇·장애 분석 등 용도마다 모델을 고릅니다.
-              </span>
-            )}
             {modelListOpen && (models ?? []).length > 0 && (
               <div className="mt-1 flex flex-wrap gap-1">
                 {(models ?? []).map((m) => (

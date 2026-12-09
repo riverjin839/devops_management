@@ -7,9 +7,10 @@ import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingState } from '@/components/common';
 import { useServiceConfigApplyPlan, useServiceConfigSettings } from '@/hooks/useServiceConfig';
 import type { ServiceConfigDriftRow } from '@/types';
+import { versionName } from './versionName';
+
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-
 const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
 const TD = 'px-2 py-1.5 border-b border-border align-top';
@@ -159,7 +160,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
       <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>
-            적용: {serviceLabel}{plan ? ` · ${plan.group.name}` : ''}{plan ? ` ${plan.baselineVersionNo ? `V${plan.baselineVersionNo} → ` : ''}V${plan.versionNo}` : ''}
+            적용: {serviceLabel}{plan ? ` · ${plan.group.name}` : ''}{plan ? ` ${plan.baselineVersionNo ? `${versionName(plan.baselineVersionNo, plan.baselineVersionLabel)} → ` : ''}${versionName(plan.versionNo, plan.versionLabel)}` : ''}
           </DialogTitle>
           <DialogDescription>저장된 설정 버전을 노드에 실제로 반영합니다. 실행 로그가 실시간으로 남고, 중간에 중지할 수 있습니다.</DialogDescription>
         </DialogHeader>
@@ -169,7 +170,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
               <Row label="변경">
                 {driftRows ? (
                   <>
-                    <p className="text-muted-foreground">기준 버전 V{plan.versionNo} 값을 그대로 다시 쓴다 — 아래 노드 값이 기준으로 돌아간다.</p>
+                    <p className="text-muted-foreground">기준 버전 {versionName(plan.versionNo, plan.versionLabel)} 값을 그대로 다시 쓴다 — 아래 노드 값이 기준으로 돌아간다.</p>
                     <table className="w-full">
                       <thead><tr><th className={TH}>키</th><th className={TH}>노드</th><th className={TH}>현재</th><th className={TH}>되돌릴 값</th></tr></thead>
                       <tbody>

@@ -14,7 +14,7 @@ export function useServiceConfigServices() {
 const STATUS_REFETCH_MS = 60_000;
 
 /** ``live`` 면 60초마다 다시 읽는다 — 편집 중에는 끈다(초안이 흔들리지 않게). */
-export function useServiceConfigView(clusterId: string, service: string, version?: number, groupId?: string | null, live = false) {
+export function useServiceConfigView(clusterId: string, service: string, version?: number | string, groupId?: string | null, live = false) {
   return useQuery({
     queryKey: ['service-config', 'view', clusterId, service, version ?? 'latest', groupId ?? 'default'],
     queryFn: async () => (await serviceConfigApi.view(clusterId, service, version, groupId ?? undefined)).data,

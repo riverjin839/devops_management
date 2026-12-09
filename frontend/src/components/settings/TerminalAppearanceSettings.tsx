@@ -7,7 +7,7 @@ import {
 } from '@/hooks/useTerminalAppearance';
 import { useAuthStore } from '@/stores/authStore';
 import { MacCard } from '@/components/ui/MacCard';
-import { LoadingState } from '@/components/common';
+import { InfoHint, LoadingState } from '@/components/common';
 import {
   BUILTIN_TEMPLATES,
   DEFAULT_APPEARANCE,
@@ -179,8 +179,12 @@ export function TerminalAppearanceSettings() {
     setDraft((d) => ({ ...d, customTemplates: d.customTemplates.filter((t) => t.id !== id) }));
 
   return (
-    <MacCard title="터미널 / 로그 화면 색상" icon={Monitor} className="space-y-4">
-        <p className="text-xs text-muted-foreground">mc 클라이언트 등 모든 로그 출력 화면에 적용 · PuTTY/SecureCRT/Tera Term 스타일 템플릿 · 개발/운영 구분</p>
+    <MacCard
+      title="터미널 / 로그 화면 색상"
+      icon={Monitor}
+      className="space-y-4"
+      titleExtra={<InfoHint label="터미널 색상" text="mc 클라이언트 등 모든 로그 출력 화면에 적용 · PuTTY·SecureCRT·Tera Term 스타일 템플릿 · 개발·운영 구분" />}
+    >
 
         {/* 적용 기준 */}
         <div>
