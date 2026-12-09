@@ -130,7 +130,7 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
                       type="button"
                       onClick={() => checked && setDraft((prev) => (prev ? { ...prev, defaultView: key } : prev))}
                       disabled={busy || !checked}
-                      className={`text-xs px-2 py-1 rounded-full border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                      className={`inline-flex items-center h-7 text-xs px-2 rounded border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                         isDefault
                           ? 'bg-primary/10 text-primary border-primary/30'
                           : 'bg-secondary text-muted-foreground border-border hover:text-foreground'
@@ -156,7 +156,7 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
                     type="button"
                     onClick={() => toggleBadge(key)}
                     disabled={busy}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm transition-colors disabled:opacity-50 ${
+                    className={`h-8 inline-flex items-center gap-1.5 px-3 rounded border text-sm transition-colors disabled:opacity-50 ${
                       checked
                         ? 'bg-primary/10 text-primary border-primary/30'
                         : 'bg-secondary text-muted-foreground border-border hover:text-foreground'
@@ -176,11 +176,11 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
 
           <div className="flex items-center gap-2 pt-1">
             <button type="button" onClick={onClose} disabled={busy}
-              className="px-3.5 py-2 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50">
+              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50">
               취소
             </button>
             <button type="button" onClick={handleSave} disabled={busy}
-              className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="ml-auto inline-flex h-8 items-center gap-1.5 px-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               저장
             </button>

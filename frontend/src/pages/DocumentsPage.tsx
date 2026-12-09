@@ -17,8 +17,9 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
-import { stripHtml } from '@/lib/utils';
+import { stripHtml, cn } from '@/lib/utils';
 import type { GuideSearchItem, WorkGuide } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
 const STATUS_CFG: Record<string, { label: string; cls: string }> = {
@@ -153,13 +154,13 @@ export function DocumentsPage() {
           <>
           <button
             type="button" onClick={() => navigate('/work-guides/new')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-secondary text-sm font-medium hover:bg-secondary/80"
+            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm font-medium hover:bg-secondary/80"
           >
             <FilePlus2 className="w-4 h-4" /> 새 문서
           </button>
           <button
             type="button" onClick={() => setImportOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+            className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
           >
             <DownloadCloud className="w-4 h-4" /> Confluence 가져오기
           </button>
@@ -195,13 +196,13 @@ export function DocumentsPage() {
           <input
             value={query} onChange={(e) => setQuery(e.target.value)}
             placeholder={aiMode ? '의미 기반 검색 — 예: etcd 스냅샷 복구 방법' : '제목·내용·태그 검색'}
-            className="w-full pl-9 pr-3 py-2 bg-card border border-border rounded-xl text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+            className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
           />
         </div>
         <button
           type="button" onClick={() => setAiMode((v) => !v)} aria-pressed={aiMode}
           title="임베딩 기반 의미 검색 (Ollama 미기동 시 일반 검색으로 폴백)"
-          className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-colors ${
+          className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border text-sm font-medium transition-colors ${
             aiMode ? 'bg-primary/10 text-primary border-primary/40'
               : 'bg-card border-border text-muted-foreground hover:text-foreground'
           }`}
@@ -209,19 +210,19 @@ export function DocumentsPage() {
           <ScanSearch className="w-4 h-4" /> AI 검색
         </button>
         <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="분류 필터"
-          className="px-3 py-2 bg-card border border-border rounded-xl text-sm">
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}>
           <option value="">분류: 전체</option>
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="상태 필터"
-          className="px-3 py-2 bg-card border border-border rounded-xl text-sm">
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}>
           <option value="">상태: 전체</option>
           <option value="draft">draft</option>
           <option value="active">active</option>
           <option value="archived">archived</option>
         </select>
         <select value={source} onChange={(e) => setSource(e.target.value)} aria-label="출처 필터"
-          className="px-3 py-2 bg-card border border-border rounded-xl text-sm">
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}>
           <option value="">출처: 전체</option>
           <option value="pep">PEP 작성</option>
           <option value="confluence">Confluence 연동</option>
@@ -270,11 +271,11 @@ export function DocumentsPage() {
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground">{guide.category || '—'}</td>
                     <td className="px-3 py-2.5">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${st.cls}`}>{st.label}</span>
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${st.cls}`}>{st.label}</span>
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground">{guide.author || '—'}</td>
                     <td className="px-3 py-2.5">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${
                         guide.confluencePageId || guide.source === 'confluence'
                           ? 'bg-chart-1/15 text-chart-1-text' : 'bg-secondary text-muted-foreground'
                       }`}>

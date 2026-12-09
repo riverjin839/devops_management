@@ -188,12 +188,12 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
           <span className="font-semibold tabular-nums">CPU {cpuWasteM == null ? '—' : fmtCores(cpuWasteM)}</span>
           <span className="font-semibold tabular-nums">MEM {memWasteB == null ? '—' : fmtGi(memWasteB)}</span>
           {s.noRequestPods > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-status-warning/10 text-status-warning border border-status-warning/30">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-status-warning/10 text-status-warning border border-status-warning/30">
               <AlertTriangle className="w-3 h-3" aria-hidden="true" /> request 미설정 Pod {fmtN(s.noRequestPods)}개
             </span>
           )}
           {data.partial && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-status-info/10 text-status-info border border-status-info/30">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-status-info/10 text-status-info border border-status-info/30">
               <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" /> 누적 집계 중 — 부분 결과(완료 시 확정)
             </span>
           )}

@@ -14,7 +14,8 @@ import { deriveToneSet, isValidHex } from '@/lib/colorTone';
 import { COLOR_PATTERNS } from '@/lib/colorPatterns';
 import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 /** 큐레이션 배색 프리셋(Burnt Sienna 등)에서 커스텀 hex 를 고르는 팝오버. */
 function PatternColorPicker({ onPick }: { onPick: (hex: string) => void }) {
@@ -96,7 +97,7 @@ function EmojiPicker({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 px-2 py-1 text-sm bg-background border border-border rounded hover:border-primary/40 transition-colors"
+        className="h-7 flex items-center gap-1 px-2 text-sm bg-background border border-border rounded hover:border-primary/40 transition-colors"
         title={isAuto ? `자동(${fallback}) — 클릭하여 변경` : `${shown} — 클릭하여 변경`}
       >
         <span className="text-base leading-none">{shown}</span>
@@ -282,19 +283,19 @@ export function OperationLevelsManager() {
                     placeholder="PROD"
                     title="클러스터 목록 그룹 머리글에 쓰는 짧은 이름 — 비우면 표시 라벨"
                     aria-label="약칭 입력"
-                    className="w-full px-2 py-1 text-sm bg-background border border-border rounded" />
+                    className={cn(fieldClass, 'w-full h-7 px-2 text-sm')} />
                 </td>
                 <td className="px-2 py-1">
                   <input value={l.value}
                     onChange={(e) => { setValueTouched((s) => new Set(s).add(idx)); update(idx, { value: e.target.value }); }}
                     placeholder="production"
                     aria-label="value 입력"
-                    className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded" />
+                    className={cn(fieldClass, 'w-full h-7 px-2 text-xs font-mono')} />
                 </td>
                 <td className="px-2 py-1">
                   <select value={l.color}
                     onChange={(e) => update(idx, { color: e.target.value })}
-                    className="w-full px-1 py-1 text-sm bg-background border border-border rounded">
+                    className={cn(fieldClass, 'w-full h-7 px-1 text-sm')}>
                     {COLOR_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
                   </select>
                   <div className="flex items-center gap-1 mt-1">
@@ -348,7 +349,7 @@ export function OperationLevelsManager() {
                 </td>
                 <td className="px-2 py-1">
                   <span
-                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${levelBadgeClass(l.color)}`}
+                    className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${levelBadgeClass(l.color)}`}
                     style={isValidHex(l.customHex) ? (() => {
                       const { bg, ring, text } = deriveToneSet(l.customHex);
                       return { backgroundColor: bg, color: text, borderColor: ring };
@@ -380,19 +381,19 @@ export function OperationLevelsManager() {
 
       <div className="flex items-center justify-between gap-2">
         <button onClick={add}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg">
+          className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-lg">
           <Plus className="w-3 h-3" /> 항목 추가
         </button>
         <div className="flex items-center gap-2">
           {dirty && (
             <button onClick={handleReset}
-              className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
+              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg">
               되돌리기
             </button>
           )}
           <button onClick={handleSave}
             disabled={!dirty || updateMut.isPending}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
             {updateMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
             저장
           </button>

@@ -8,7 +8,7 @@
 
 ## [Unreleased]
 
-1.126.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.127.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Added
 - **DevOps Manager DevOps 관리 서비스·상단 메뉴** — 클러스터 목록 아래 「DevOps 관리 서비스」가 생겼다. Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus Private Registry 를 종류별로 묶어 상태·버전·열린 알람을 보이고(정상은 접힘, 「모든 문제」 탭에도 포함), 「+」로 호스팅(K8S·Podman·외부)·주소·접속 정보(암호화 저장)·사용 클러스터·담당자를 등록한다. 상세(`/manager/devops/:kind/:id`)에서 수집한 설정·변경 이력·수집 이력(공통 서비스) 또는 쿼터 사용률·NFS 내보내기(Isilon)를 보고 「지금 수집」을 실시간 로그로 실행한다. Isilon 쿼터 경고·위험 임계치는 관리자가 화면에서 고친다. 제목 옆에 클러스터·노드·진단·감사·차트·관리 메뉴가 생겨 관련 화면으로 바로 간다. Backend: `services/manager_devops.py` · `models/manager_service.py`(`manager_devops_meta`) · `routers/manager.py` `/manager/devops*` — 본체는 기존 공통 서비스·Isilon 서버를 그대로 쓴다. Frontend: `pages/ManagerDevopsPage.tsx` · `components/manager/{ManagerDevopsList,ManagerDevopsDialog,ManagerMenuBar}.tsx`.
@@ -18,6 +18,13 @@
 
 ### Removed
 - **나의 아일랜드 삭제** — 개인 커스텀 화면(`/island`)과 상단바 「나의 아일랜드」 앱을 지웠다. 옛 주소는 첫 화면으로 간다. 기존 아일랜드 데이터(`islands` 테이블)는 지우지 않고 남겨 두었다. Backend: `routers/island.py`·`models/island.py` 삭제. Frontend: `pages/IslandPage.tsx`·`components/island/` 삭제.
+
+## [1.127.0] - 2026-12-09
+
+### Changed
+- **버튼·입력 높이 한 가지(32px)로** — 같은 줄에 놓인 입력·선택 상자와 버튼의 높이가 34~40px 로 제각각이던 것을 32px 하나로 맞췄다(표 안 작은 칸은 28px). Frontend: `ui/button` 기본·sm·icon `h-8`, `ui/input` `Input`·`Select` `h-8`, 한 줄 입력 440여 곳 `py-*`→`h-8`, 화면별 버튼 상수 31개, 직접 클래스를 쓴 동작 버튼 560여 곳(공용 빈 상태 버튼 포함) (D-257).
+- **입력 상자 테두리가 또렷해지고 모양이 하나로** — 입력·선택 상자의 테두리가 바탕보다 3배 이상 진해져(기본 라이트 테마에서 1.24:1 → 3.22:1, 다크·comfort 테마 포함) 칸 경계가 잘 보인다. 회색으로 채운 입력과 흐린 파란 후광 포커스를 없애고, 카드와 같은 바탕에 포커스는 파란 테두리 한 줄로 화면 전체를 맞췄다. Frontend: 공용 `components/ui/input.tsx`(`Input`·`Textarea`·`Select`·`fieldClass`), `--input` 토큰 전 테마 3:1 이상, 입력 클래스 상수 73개·JSX 입력 450여 곳 치환 + `border-border` 입력의 테두리를 `--input` 으로 바꾸는 index.css 규칙 (D-256).
+- **모서리 기본값 각진(square) 패턴** — 카드·버튼·입력·글자 칩의 모서리가 기본으로 직각이 됐다. 예전 둥근 모서리는 설정 ▸ 화면 UI 설정 「모서리」에서 고를 수 있고 같은 계정의 다른 기기에도 따라온다. 점·아바타·스위치 같은 원형은 그대로다. Frontend: Tailwind `rounded-sm~2xl`·index.css 고정 radius 가 `--corner` 배율(기본 0)을 곱한다(`stores/cornerStore.ts`, `<html data-corners>`), 알약형 글자 칩 `rounded-full` → `rounded` (D-258).
 
 ## [1.126.1] - 2026-12-09
 

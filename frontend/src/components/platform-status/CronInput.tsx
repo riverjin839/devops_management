@@ -1,6 +1,8 @@
 import { useId, useMemo } from 'react';
 import { AlertTriangle, CalendarClock } from 'lucide-react';
 import { CRON_PRESETS, checkCron, formatWallClock, timezoneLabel, DEFAULT_CRON_TIMEZONE } from '@/lib/cron';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface CronInputProps {
   value: string;
@@ -45,9 +47,7 @@ export function CronInput({
         placeholder="비우면 자동 실행 안 함 (예: 15 9,13,18 * * *)"
         aria-invalid={!check.ok || undefined}
         aria-describedby={helpId}
-        className={`w-full text-xs font-mono border rounded-xl px-2.5 py-1.5 bg-background focus:outline-none focus:ring-1 disabled:opacity-60 ${
-          check.ok ? 'border-border focus:ring-primary' : 'border-status-critical focus:ring-status-critical'
-        }`}
+        className={cn(fieldClass, 'w-full text-xs font-mono px-2.5 disabled:opacity-60 h-8', check.ok ? 'border-border focus:ring-primary' : 'border-status-critical focus:ring-status-critical')}
       />
       {!hidePresets && (
         <div className="flex flex-wrap gap-1" role="group" aria-label="자주 쓰는 주기">

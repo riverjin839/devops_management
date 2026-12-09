@@ -54,7 +54,7 @@ export function PlaybookCard({
     <MacCard
       title={playbook.name}
       titleExtra={
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full border shrink-0 ${config.bg} ${config.color}`}>
+        <span className={`text-xs font-medium px-2 py-0.5 rounded border shrink-0 ${config.bg} ${config.color}`}>
           {isRunning ? (
             <span className="flex items-center gap-1">
               <Loader2 className="w-3 h-3 animate-spin" />

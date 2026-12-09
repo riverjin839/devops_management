@@ -18,10 +18,11 @@ const buttonVariants = cva(
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-9 px-4 py-2 [&_svg]:size-4',
-        sm: 'h-8 px-3 text-xs [&_svg]:size-3.5',
-        lg: 'h-10 rounded-xl px-6 [&_svg]:size-4',
-        icon: 'h-9 w-9 [&_svg]:size-4',
+        // 높이 규격(D-257): 기본·sm·icon 은 입력(ui/input, h-8)과 같은 32px — 한 줄에 놓으면 위아래가 맞는다.
+        default: 'h-8 px-3 [&_svg]:size-4',
+        sm: 'h-8 px-2.5 text-xs [&_svg]:size-3.5',
+        lg: 'h-9 px-4 [&_svg]:size-4',
+        icon: 'h-8 w-8 [&_svg]:size-4',
       },
     },
     defaultVariants: {

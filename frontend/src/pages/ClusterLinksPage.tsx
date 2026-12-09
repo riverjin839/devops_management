@@ -21,8 +21,9 @@ import {
   useToast,
 } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { ClusterLink, ClusterLinkGroup } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 type LayoutMode = 'table' | 'vertical' | 'horizontal';
 const LAYOUT_KEY   = 'cluster-links-layout';
@@ -108,7 +109,7 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
       setBusy(false);
     }
   };
-  const cls = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+  const cls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const lbl = 'block text-xs font-medium text-muted-foreground mb-1';
   return (
     <form onSubmit={submit} className="bg-secondary/40 border border-border/60 rounded-md p-3 space-y-2">
@@ -131,11 +132,11 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
       </div>
       <div className="flex justify-end gap-2 pt-1">
         <button type="button" onClick={onCancel}
-          className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1">
+          className="h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1">
           <X className="w-3.5 h-3.5" /> 취소
         </button>
         <button type="submit" disabled={busy}
-          className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-1 disabled:opacity-50">
+          className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-1 disabled:opacity-50">
           <Check className="w-3.5 h-3.5" /> {busy ? '저장 중…' : '저장'}
         </button>
       </div>
@@ -621,7 +622,7 @@ export function ClusterLinksPage() {
         <>
           <button type="button" onClick={() => { setAddingTo(g.clusterId); setEditingLink(null); }}
             disabled={!gate.canEdit}
-            className="px-2 py-1 text-xs font-medium bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 rounded-xl transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-2 text-xs font-medium bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 rounded-xl transition-colors flex h-7 items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
             title={gate.withHint('링크 추가')} aria-label={gate.ariaWithHint(`${g.clusterName} 링크 추가`)}>
             <Plus className="w-3 h-3" /> 추가
           </button>
@@ -704,7 +705,7 @@ export function ClusterLinksPage() {
             onChange={e => setKeyword(e.target.value)}
             placeholder="링크 이름, 설명, URL 검색"
             aria-label="링크 검색"
-            className="w-full rounded-xl border border-border bg-background pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-colors"
+            className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm transition-colors')}
           />
         </div>
 
@@ -714,7 +715,7 @@ export function ClusterLinksPage() {
             <AlertTriangle className="w-4 h-4 text-status-warning flex-shrink-0" aria-hidden="true" />
             <p className="flex-1 min-w-0 text-foreground">{conflict}</p>
             <button type="button" onClick={refreshLinks}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl transition-colors flex-shrink-0">
+              className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl transition-colors flex-shrink-0">
               <RefreshCw className={`w-3.5 h-3.5 ${linksQ.isFetching ? 'animate-spin' : ''}`} aria-hidden="true" /> 새로고침
             </button>
           </div>
@@ -748,7 +749,7 @@ export function ClusterLinksPage() {
                 <button type="button" onClick={() => { setAddingCommon(true); setEditingCommon(null); }}
                   disabled={!gate.canEdit}
                   title={gate.withHint('공통 링크 추가')} aria-label={gate.ariaWithHint('공통 링크 추가')}
-                  className="px-2 py-1 text-xs font-medium bg-secondary hover:bg-muted text-foreground border border-border rounded-xl transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
+                  className="h-7 px-2 text-xs font-medium bg-secondary hover:bg-muted text-foreground border border-border rounded-xl transition-colors flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed">
                   <Plus className="w-3 h-3" /> 추가
                 </button>
               }

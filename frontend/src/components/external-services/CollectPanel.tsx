@@ -15,12 +15,14 @@ import { useAuthStore } from '@/stores/authStore';
 import { NsOwnersDialog } from '@/components/daily-report/NsOwnersDialog';
 import { ShareLinksDialog } from '@/components/public-pages/ShareLinksDialog';
 import { ExternalServicesSettingsDialog } from './ExternalServicesSettingsDialog';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 type Resolver = 'ssh' | 'backend' | 'none';
 
-const INPUT = 'w-full text-sm px-2 py-1.5 rounded-xl border border-border bg-card text-foreground focus:outline-none focus:ring-1 focus:ring-primary';
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
-const BTN_PRIMARY = 'text-sm inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-8 text-sm px-2');
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
+const BTN_PRIMARY = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50';
 
 const RESOLVERS: { value: Resolver; label: string; help: string }[] = [
   { value: 'ssh', label: '노드에서 nslookup (권장)', help: '마스터/워커에 SSH 로 접속해 IP 마다 nslookup — 사내 DNS 기준 도메인. 못 찾은 IP 는 backend 역조회로 보완.' },
@@ -206,7 +208,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
                   <input type="password" className={INPUT} placeholder="비밀번호" value={secret}
                     onChange={(e) => setSecret(e.target.value)} autoComplete="current-password" aria-label="SSH 비밀번호" />
                 ) : (
-                  <textarea className={`${INPUT} font-mono h-24`} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+                  <textarea className={cn(INPUT, 'h-auto py-1.5', 'font-mono h-24')} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                     value={secret} onChange={(e) => setSecret(e.target.value)} aria-label="SSH 개인키" />
                 )}
                 <p className="text-xs text-muted-foreground">자격증명은 이번 수집에만 쓰고 저장하지 않는다.</p>

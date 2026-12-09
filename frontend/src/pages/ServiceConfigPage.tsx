@@ -42,8 +42,9 @@ import { RUN_STATUS } from '@/components/service-config/runStatus';
 import { nameOf, versionName } from '@/components/service-config/versionName';
 import { ContainerdConfigCollectModal, EtcdSystemdModal, KernelParamsCollectModal, KubeletConfigCollectModal, NicCollectModal } from '@/components/versions';
 import { camelizeKeys, serviceConfigApi, versionsApi } from '@/services/api';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import type { ServiceConfigApplyRun, ServiceConfigCollectKind, ServiceConfigRow, ServiceConfigRuleResult, ServiceConfigView } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const API_COLLECT = new Set<ServiceConfigCollectKind>(['versions', 'static-pods']);
 const COLLECT_LABEL: Record<ServiceConfigCollectKind, string> = {
@@ -512,7 +513,7 @@ export function ServiceConfigPage() {
                             const picked = view.versions.find((v) => v.versionNo === no);
                             guard(() => setParams({ version: no === latestNo ? '' : (picked?.versionLabel ?? String(no)) }));
                           }}
-                          className="px-2 py-1 text-sm rounded-xl border border-border bg-card text-foreground">
+                          className={cn(fieldClass, 'h-7 px-2 text-sm')}>
                           {view.versions.map((v) => (
                             <option key={v.id} value={v.versionNo}>{nameOf(v)} · {STATUS_LABEL[v.status] ?? v.status}</option>
                           ))}
@@ -644,7 +645,7 @@ export function ServiceConfigPage() {
                       <div className="relative">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
                         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="키·설명 검색" aria-label="설정 키 검색"
-                          className="pl-8 pr-2.5 py-1 text-sm rounded-xl border border-border bg-card focus:outline-none focus:ring-1 focus:ring-primary" />
+                          className={cn(fieldClass, 'h-7 pl-8 pr-2.5 text-sm')} />
                       </div>
                       <SegTabs label="표시 범위" value={filter} onChange={setFilter}
                         options={[

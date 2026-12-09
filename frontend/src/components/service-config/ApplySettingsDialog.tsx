@@ -8,10 +8,11 @@ import { LoadingState, useToast } from '@/components/common';
 import {
   useServiceConfigSettings, useServiceConfigWatchSettings, useUpdateServiceConfigSettings, useUpdateServiceConfigWatchSettings,
 } from '@/hooks/useServiceConfig';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { ServiceConfigApplySettings, ServiceConfigWatchSettings } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm font-mono text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-mono disabled:opacity-60');
 
 function Field({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (

@@ -21,9 +21,10 @@ import { cn, formatApiError } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { ManagerOsDetail, ManagerOsSettings } from '@/types';
 
+import { fieldClass } from '@/components/ui/input';
 const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground';
 const TD = 'border-b border-border px-3 py-1.5 align-middle';
-const INPUT = 'h-8 w-full rounded-xl border border-border bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const INPUT = cn(fieldClass, 'h-8 w-full px-2.5 text-sm');
 const fmtTs = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 function ago(iso: string | null): string {
@@ -75,7 +76,7 @@ function OsSettingsDialog({ d, onClose }: { d: ManagerOsDetail; onClose: () => v
           </label>
           <label className="grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3 text-sm">
             <span className="pt-1.5 text-muted-foreground">설명</span>
-            <textarea className="min-h-[52px] rounded-xl border border-border bg-card px-2.5 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            <textarea className={cn(fieldClass, 'min-h-[52px] px-2.5 py-1.5 text-sm')}
               value={(v.description as string) ?? ''} onChange={set('description')} />
           </label>
         </div>

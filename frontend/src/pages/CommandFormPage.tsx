@@ -9,7 +9,8 @@ import {
 } from '@/hooks/useCommands';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import type { CommandEntry, CommandEntryCreate, CommandEntryUpdate, CommandImportance } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const IMPORTANCE_OPTIONS: CommandImportance[] = ['info', 'low', 'medium', 'high', 'critical'];
 const IMPORTANCE_LABEL: Record<CommandImportance, string> = {
@@ -146,7 +147,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
             value={category}
             onChange={(e) => setCategory(e.target.value)}
             placeholder="kubectl / helm / docker / linux …"
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
           />
         </div>
         <div>
@@ -155,7 +156,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
             id={f('imp')}
             value={importance}
             onChange={(e) => setImportance(e.target.value as CommandImportance)}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
           >
             {IMPORTANCE_OPTIONS.map((v) => (
               <option key={v} value={v}>{IMPORTANCE_LABEL[v]} ({v})</option>
@@ -190,7 +191,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
           onChange={(e) => setDescription(e.target.value)}
           rows={2}
           placeholder="해당 노드의 모든 워크로드를 다른 노드로 이동시킵니다."
-          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
         />
       </div>
 
@@ -202,7 +203,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
           onChange={(e) => setCaution(e.target.value)}
           rows={2}
           placeholder="DaemonSet 은 무시되며, 빈 디렉토리 볼륨도 함께 삭제됩니다 — 재기동 전 백업 필요."
-          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
         />
       </div>
 
@@ -214,7 +215,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
           onChange={(e) => setExamples(e.target.value)}
           rows={3}
           placeholder="kubectl drain worker-3 --ignore-daemonsets --delete-emptydir-data"
-          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl font-mono"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono')}
         />
       </div>
 
@@ -225,7 +226,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
           value={tags}
           onChange={(e) => setTags(e.target.value)}
           placeholder="node, maintenance, drain"
-          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+          className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
         />
       </div>
 
@@ -241,7 +242,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
         <button
           type="button"
           onClick={onCancel}
-          className="px-3 py-1.5 text-sm rounded-xl bg-secondary text-secondary-foreground"
+          className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-secondary text-secondary-foreground"
         >
           취소
         </button>
@@ -251,7 +252,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
           disabled={pending || !canOperate}
           title={withHint(initial ? '수정' : '등록')}
           aria-label={canOperate ? undefined : ariaWithHint(initial ? '수정' : '등록')}
-          className="px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground disabled:opacity-60 disabled:cursor-not-allowed"
+          className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {pending ? '저장 중…' : (initial ? '수정' : '등록')}
         </button>

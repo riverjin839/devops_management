@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { X, ArrowRight, Loader2 } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import type { ArchViewType } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const EDGE_TYPES: { value: string; label: string }[] = [
   { value: 'flow', label: '플로우 (요청 흐름)' },
@@ -64,7 +66,7 @@ export function ManualEdgeDialog({ sourceName, targetName, pending, onSubmit, on
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">연결 유형</span>
             <select value={edgeType} onChange={(e) => setEdgeType(e.target.value)} aria-label="연결 유형"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm">
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
               {EDGE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
@@ -73,7 +75,7 @@ export function ManualEdgeDialog({ sourceName, targetName, pending, onSubmit, on
               <span className="text-sm font-medium text-muted-foreground mb-1 block">표시 뷰</span>
               <select value={view} onChange={(e) => setView(e.target.value as ArchViewType | 'both')}
                 aria-label="표시 뷰"
-                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm">
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                 {VIEWS.map((v) => <option key={v.value} value={v.value}>{v.label}</option>)}
               </select>
             </div>
@@ -81,26 +83,26 @@ export function ManualEdgeDialog({ sourceName, targetName, pending, onSubmit, on
               <span className="text-sm font-medium text-muted-foreground mb-1 block">플로우 순서</span>
               <input type="number" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)}
                 aria-label="플로우 순서"
-                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
             </div>
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">라벨 (선택)</span>
             <input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="연결 라벨"
               placeholder="예) 메타데이터 조회, 이벤트 발행…"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
           </div>
           <div>
             <span className="text-sm font-medium text-muted-foreground mb-1 block">메모 (선택)</span>
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2}
               aria-label="연결 메모"
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm resize-none" />
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')} />
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-muted/30">
           <button onClick={onClose} disabled={pending}
-            className="px-3.5 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
+            className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
             취소
           </button>
           <button
@@ -112,7 +114,7 @@ export function ManualEdgeDialog({ sourceName, targetName, pending, onSubmit, on
               sortOrder: Number(sortOrder) || 0,
             })}
             disabled={pending}
-            className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50">
+            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex h-8 items-center gap-1.5 disabled:opacity-50">
             {pending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />}
             추가
           </button>

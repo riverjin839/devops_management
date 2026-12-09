@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { ServiceConfigRuleResult } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 /** 화면 시각으로 본 새 버전 이름 예시 — 실제 이름은 서버가 적용 설정 시간대(기본 Asia/Seoul)로 저장할 때 정한다. */
 function nowName(): string {
@@ -153,7 +155,7 @@ export function SaveVersionDialog({ open, scopeLabel, changes, results, evaluati
           <label className="block">
             <span className="text-xs font-semibold">변경 메모</span>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="변경 메모" placeholder="왜 바꾸는지 — 적용·되돌리기 때 이 메모를 본다"
-              className="mt-1 w-full min-h-[64px] px-2.5 py-1.5 rounded-xl border border-border bg-card text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-1 w-full min-h-[64px] px-2.5 py-1.5 text-sm')} />
           </label>
         </div>
         <DialogFooter>

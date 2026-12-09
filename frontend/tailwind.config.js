@@ -136,12 +136,14 @@ export default {
       // DEFAULT(4)·xl(12)·2xl(16) 은 고정이라 --radius 가 큰 테마(컴포트)에서 타일이 버튼보다
       // 둥글어지는 등 관계가 뒤집혔다. --radius 8px(라이트·다크·고대비)에서는 기존 값과 같다.
       borderRadius: {
-        DEFAULT: "calc(var(--radius) - 4px)",
-        sm: "calc(var(--radius) - 4px)",
-        md: "calc(var(--radius) - 2px)",
-        lg: "var(--radius)",
-        xl: "calc(var(--radius) + 4px)",
-        "2xl": "calc(var(--radius) + 8px)",
+        // 모서리 모양(D-258) — `--corner` 가 0(각진, 기본)이면 전 단계가 0, 1(둥근, 설정 > 화면)이면 예전 값.
+        // rounded-full(점·아바타·스위치)은 모양 설정과 무관하게 원으로 남는다.
+        DEFAULT: "calc((var(--radius) - 4px) * var(--corner))",
+        sm: "calc((var(--radius) - 4px) * var(--corner))",
+        md: "calc((var(--radius) - 2px) * var(--corner))",
+        lg: "calc(var(--radius) * var(--corner))",
+        xl: "calc((var(--radius) + 4px) * var(--corner))",
+        "2xl": "calc((var(--radius) + 8px) * var(--corner))",
       },
       // 카드 깊이 — 테마 토큰(--card-shadow). 라이트·다크·고대비는 none, 컴포트만 소프트 섀도.
       boxShadow: {

@@ -9,6 +9,7 @@ import { notificationsApi } from '@/services/api';
 import { useInvalidateMyNotifications, useMyNotificationHistory } from '@/hooks/useNotifications';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import type { NotificationCategory, UserNotification } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const PAGE = 50;
 
@@ -86,7 +87,7 @@ export function NotificationHistoryList({
             value={q}
             onChange={(e) => { setLimit(PAGE); setQ(e.target.value); }}
             placeholder="제목·내용 검색"
-            className="h-8 w-56 pl-8 pr-2 rounded-xl border border-border bg-background text-sm"
+            className={cn(fieldClass, 'h-8 w-56 pl-8 pr-2 text-sm')}
           />
         </label>
       </div>

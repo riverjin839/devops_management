@@ -19,7 +19,7 @@ import { MetricToggle, NsTrendChart, RangeToggle } from './NsTrendChart';
 import { PolicyDialog } from './PolicyDialog';
 import { RecommendationTable } from './RecommendationTable';
 
-const BTN = 'text-sm inline-flex items-center gap-1 px-3 py-1 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
+const BTN = 'text-sm inline-flex h-8 items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50';
 const selectionKey = (ids: Iterable<string>) => [...ids].sort().join(',');
 
 export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: string }) {

@@ -104,7 +104,7 @@ function PanelBody({
                 key={f.value || 'all'}
                 onClick={() => setTrigger(f.value)}
                 aria-pressed={trigger === f.value}
-                className={`px-2 py-1 text-xs rounded-xl border transition-colors ${
+                className={`inline-flex items-center h-7 px-2 text-xs rounded-xl border transition-colors ${
                   trigger === f.value
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'border-border hover:bg-secondary text-muted-foreground'

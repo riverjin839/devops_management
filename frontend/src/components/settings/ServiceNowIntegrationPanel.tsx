@@ -4,11 +4,11 @@ import { useServiceNowConfig, useUpdateServiceNowConfig, useServiceNowTest } fro
 import { useAuthStore } from '@/stores/authStore';
 import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const textareaCls = `${inputCls} font-mono text-xs`;
 
@@ -132,7 +132,7 @@ export function ServiceNowIntegrationPanel() {
         {isAdmin && (
           <div className="mt-4">
             <button onClick={() => void handleSaveConfig()} disabled={updateConfig.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
               {updateConfig.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               설정 저장
             </button>
@@ -142,7 +142,7 @@ export function ServiceNowIntegrationPanel() {
 
       <MacCard title="연결 테스트" icon={Wifi}>
         <button onClick={() => void runTest()} disabled={testConn.isPending}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
+          className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
           {testConn.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wifi className="w-4 h-4" />}
           연결 테스트
         </button>

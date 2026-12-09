@@ -3,7 +3,8 @@ import { CalendarClock, Loader2, X } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { ErrorState, LoadingState, useToast } from '@/components/common';
 import { useArchDocSchedule, useSetArchDocSchedule } from '@/hooks/useArchDoc';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 /** admin 이 아닐 때 저장 버튼·입력에 붙는 사유. */
 const ARCH_SCHEDULE_ADMIN_HINT = '관리자만 현행화 주기를 바꿀 수 있습니다';
@@ -88,7 +89,7 @@ export function ArchScheduleDialog({ isAdmin, onClose }: Props) {
                   readOnly={readOnly} aria-describedby={cronHelpId}
                   title={readOnly ? ARCH_SCHEDULE_ADMIN_HINT : undefined}
                   placeholder="예) 0 3 * * *"
-                  className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm font-mono" />
+                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')} />
                 <p id={cronHelpId} className="mt-1 text-xs text-muted-foreground">
                   분 시 일 월 요일 5필드(서버 시간대). 예) <span className="font-mono">0 3 * * *</span> = 매일 03:00
                 </p>
@@ -107,7 +108,7 @@ export function ArchScheduleDialog({ isAdmin, onClose }: Props) {
 
         <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border bg-muted/30">
           <button onClick={onClose} disabled={save.isPending}
-            className="px-3.5 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
+            className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
             닫기
           </button>
           <button
@@ -115,7 +116,7 @@ export function ArchScheduleDialog({ isAdmin, onClose }: Props) {
             disabled={!canSave}
             title={isAdmin ? '현행화 주기 저장' : ARCH_SCHEDULE_ADMIN_HINT}
             aria-label={isAdmin ? '현행화 주기 저장' : `현행화 주기 저장 — ${ARCH_SCHEDULE_ADMIN_HINT}`}
-            className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex items-center gap-1.5 disabled:opacity-50">
+            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl inline-flex h-8 items-center gap-1.5 disabled:opacity-50">
             {save.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             저장
           </button>

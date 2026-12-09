@@ -6,13 +6,14 @@ import { useClusters } from '@/hooks/useCluster';
 import { useTenantLlmUsage, useTenantMutations, useTenantRunSlots, useTenants } from '@/hooks/useTenants';
 import { ConfirmDialog, EmptyState, InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError, formatRelativeTime } from '@/lib/utils';
+import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import type { ClusterAccessLevel, Tenant, TenantLlmRouting, TenantRunSlotEntry, TenantRunSlots } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 type BindingChoice = 'none' | ClusterAccessLevel;
 
-const INPUT = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm';
-const BTN = 'inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
+const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium disabled:opacity-50';
 
 /**
  * Settings ▸ 테넌트 — 멀티테넌시 1단계.
@@ -305,7 +306,7 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
                 <Server className="w-4 h-4 text-muted-foreground" />
                 <span className="flex-1 truncate font-medium">{c.name}</span>
                 <select
-                  className="rounded-xl border border-border bg-background px-2 py-1 text-sm"
+                  className={cn(fieldClass, 'h-7 px-2 text-sm')}
                   value={bindings[c.id] ?? 'none'}
                   onChange={(e) => setBindings((cur) => ({ ...cur, [c.id]: e.target.value as BindingChoice }))}
                   aria-label={`${c.name} 접근 수준`}
@@ -490,7 +491,7 @@ function TenantLlmRoutingCard({ tenant }: { tenant: Tenant }) {
       <div className="flex justify-end mt-3">
         <button
           type="button"
-          className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium bg-primary text-primary-foreground disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium bg-primary text-primary-foreground disabled:opacity-50"
           onClick={save}
           disabled={m.putLlmRouting.isPending}
         >

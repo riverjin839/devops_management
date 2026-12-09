@@ -93,7 +93,7 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
             <div className="flex flex-wrap items-center gap-1.5">
               {cluster.operationLevel && (
                 <span
-                  className={`inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full border ${levelBadgeClass(levelColor(opsLevels, cluster.operationLevel))}`}
+                  className={`inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded border ${levelBadgeClass(levelColor(opsLevels, cluster.operationLevel))}`}
                   style={levelBadgeStyle(opsLevels, cluster.operationLevel)}
                 >
                   <span aria-hidden>{levelIcon(opsLevels, cluster.operationLevel)}</span>
@@ -101,7 +101,7 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
                 </span>
               )}
               {cluster.region && (
-                <span className="text-xs px-1.5 py-0.5 rounded-full bg-secondary text-muted-foreground">
+                <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">
                   {cluster.region}
                 </span>
               )}

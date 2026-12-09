@@ -30,7 +30,7 @@ import { useClusterStore } from '@/stores/clusterStore';
 import { ClusterSidebar, ConfirmDialog, LogViewer, SearchableSelect, EmptyState, ErrorState, SelectClusterEmptyState, LoadingState, Skeleton, PageShell, RunLogPanel, useToast } from '@/components/common';
 import { useRunLog, runLogged, consoleRunLines, type RunLog, type RunLogHandle } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { classifyCiliumCommand, ciliumRulesFromLabels, CILIUM_READONLY_LABELS } from '@/lib/ciliumCommand';
@@ -38,6 +38,7 @@ import { getAuthToken } from '@/stores/authStore';
 import api from '@/services/api';
 import { useCommands, useCreateCommand } from '@/hooks/useCommands';
 import { useAnalyzeNamespaces, useAnalyzePods } from '@/hooks/useIncidentAnalysis';
+import { fieldClass } from '@/components/ui/input';
 
 // ── Types (kept inline; this is the only consumer) ──────────────────────────
 interface CiliumStatus {
@@ -320,7 +321,7 @@ export function CiliumTracePage() {
               type="button"
               onClick={() => refetchStatus()}
               disabled={statusLoading || !cid}
-              className="px-3 py-1.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
+              className="h-8 px-3 text-sm font-semibold bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${statusLoading ? 'animate-spin' : ''}`} aria-hidden />
               상태 새로고침
@@ -408,7 +409,7 @@ export function CiliumTracePage() {
 
 /** 좌(320px 제어)/우(실행 로그 3 + 결과 2) — 높이는 뷰포트에 고정, 스크롤은 카드 내부 한 번. */
 const CONSOLE_GRID = 'grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[480px]';
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
 const RUN_BTN = 'w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 const SUB_BTN = 'flex-1 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50';
@@ -957,7 +958,7 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
               >
                 {verdict.args && (
                   <>
-                    <span className="shrink-0 rounded-full border border-current px-2 font-semibold">
+                    <span className="shrink-0 rounded border border-current px-2 font-semibold">
                       {verdict.readOnly ? '조회 명령' : '변경 명령'}
                     </span>
                     <span>
@@ -1018,7 +1019,7 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
                   type="button"
                   onClick={downloadRaw}
                   disabled={busy}
-                  className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                  className="h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden /> 내보내기
                 </button>
@@ -1451,7 +1452,7 @@ function MonitorTab({ clusterId, agentsState, runLog, showLog, setShowLog }: Log
                 onChange={(e) => setFilterText(e.target.value)}
                 placeholder="텍스트로 필터링…"
                 aria-label="이벤트 텍스트 필터"
-                className="w-48 text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-48 h-8 text-sm px-2.5')}
               />
             </div>
           }
@@ -1526,7 +1527,7 @@ function TypeFilter({ types, setTypes, disabled }: { types: Set<MonitorType>; se
         aria-expanded={open}
         aria-controls={open ? popId : undefined}
         aria-label={`이벤트 유형 필터 — ${label}`}
-        className="text-sm bg-background border border-border rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50 flex items-center gap-1.5 w-full"
+        className={cn(fieldClass, 'px-2.5 py-1.5 flex items-center gap-1.5 w-full')}
       >
         <Filter className="w-3.5 h-3.5 text-muted-foreground" aria-hidden />
         <span className="truncate">{label}</span>

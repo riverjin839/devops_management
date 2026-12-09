@@ -3,9 +3,10 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Save, RotateCcw } from 'lucide-react';
 import type { BatchJob, BatchJobUpdate } from '@/services/api';
 import { MasterHostPicker } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useBatchJobTypes, useUpdateBatchJob } from '@/hooks/useBatchJobs';
 import { cronRequiresCredentials } from './CreateBatchJobWizard.shared';
+import { fieldClass } from '@/components/ui/input';
 
 interface EditFormProps {
   job: BatchJob;
@@ -165,7 +166,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
           id={f('name')}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+          className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
         />
       </div>
 
@@ -175,7 +176,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
           id={f('desc')}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+          className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
         />
       </div>
 
@@ -202,7 +203,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
                 type="number"
                 value={port}
                 onChange={(e) => setPort(Number(e.target.value) || 22)}
-                className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl"
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
               />
             </div>
             <div>
@@ -211,7 +212,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
                 id={f('user')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl font-mono"
+                className={cn(fieldClass, 'w-full h-8 px-2 text-sm font-mono')}
               />
             </div>
           </div>
@@ -240,7 +241,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
           value={paramsJson}
           onChange={(e) => setParamsJson(e.target.value)}
           rows={6}
-          className="w-full px-2 py-1.5 text-xs bg-background border border-border rounded-xl font-mono"
+          className={cn(fieldClass, 'w-full px-2 py-1.5 text-xs font-mono')}
         />
         {selectedType && Object.keys(selectedType.paramSchema ?? {}).length > 0 && (
           <details className="mt-1 text-xs text-muted-foreground">
@@ -270,7 +271,7 @@ export function EditForm({ job, onSaved }: EditFormProps) {
           value={cron}
           onChange={(e) => setCron(e.target.value)}
           placeholder="0 3 * * *"
-          className="w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl font-mono"
+          className={cn(fieldClass, 'w-full h-8 px-2 text-sm font-mono')}
         />
       </div>
 

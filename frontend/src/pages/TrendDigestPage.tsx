@@ -20,7 +20,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { PageHeader } from '@/components/common/PageHeader';
 import { trendsApi } from '@/services/api';
 import type { TrendDigest, TrendItem, TrendItemType, TrendSettings, TrendSource, TrendSourceCreate } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 카테고리 색상 ────────────────────────────────────────────────
 // 알려진 4종은 고정 색, 사용자가 추가한 카테고리는 이름 해시로 --chart-* 중 하나를 고른다(§12.12 카테고리 색).
@@ -66,13 +67,11 @@ const STATUS_INFO: Record<string, { icon: ReactNode; label: string; cls: string 
   failed:      { icon: <AlertCircle className="w-3.5 h-3.5" aria-hidden />, label: '실패',   cls: 'text-status-critical' },
 };
 
-const INPUT_CLS =
-  'mt-0.5 w-full px-2 py-1.5 text-sm bg-background border border-border rounded-xl ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-60';
+const INPUT_CLS = cn(fieldClass, 'h-8 mt-0.5 w-full px-2');
 const BTN_SECONDARY =
-  'inline-flex items-center gap-1 px-2.5 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50';
+  'inline-flex h-8 items-center gap-1 px-2.5 text-sm bg-secondary border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50';
 const BTN_PRIMARY =
-  'inline-flex items-center gap-1 px-2.5 py-1.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50';
+  'inline-flex h-8 items-center gap-1 px-2.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50';
 
 function Field({ label, help, className, children }: { label: string; help?: string; className?: string; children: ReactNode }) {
   return (
@@ -197,7 +196,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`text-sm px-2.5 py-1 rounded-full border transition-colors ${
+      className={`inline-flex items-center h-7 text-sm px-2.5 rounded border transition-colors ${
         active
           ? 'bg-primary text-primary-foreground border-primary'
           : 'border-border text-muted-foreground hover:bg-secondary'
@@ -656,7 +655,7 @@ function TrendSettingsForm({ initial, onClose }: { initial: TrendSettings; onClo
         </Field>
         <Field label="허용 호스트" help="사설·내부 대역이라 기본 차단되는 RSS·GitHub 미러 호스트. 한 줄에 하나씩(쉼표 구분도 가능).">
           <textarea value={hosts} onChange={(e) => setHosts(e.target.value)} rows={4}
-            placeholder={'mirror.internal.example\n10.0.0.15'} disabled={locked} className={`${INPUT_CLS} font-mono`} />
+            placeholder={'mirror.internal.example\n10.0.0.15'} disabled={locked} className={cn(INPUT_CLS, 'h-auto py-1.5', 'font-mono')} />
         </Field>
         <Field label="GitHub 토큰" help="쓰기 전용 — 저장된 값은 다시 보여주지 않습니다. 바꿀 때만 입력하고, 비워 두면 기존 토큰을 유지합니다.">
           <span className="mt-0.5 flex items-center gap-2">
@@ -738,7 +737,7 @@ function SourcesPanel() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border bg-card hover:bg-secondary rounded-xl transition-colors"
+            className="h-8 flex items-center gap-1.5 px-3 text-sm border border-border bg-card hover:bg-secondary rounded-xl transition-colors"
             title="GitHub API 주소·허용 호스트·토큰 (변경은 admin)"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden />
@@ -750,7 +749,7 @@ function SourcesPanel() {
               onClick={() => setAdding(true)}
               disabled={!canOperate}
               title={withHint('소스 추가')}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl transition-colors disabled:opacity-50"
+              className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl transition-colors disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden />
               소스 추가
@@ -920,7 +919,7 @@ export function TrendDigestPage() {
             disabled={collecting}
             aria-label="수집 기간"
             title="며칠 전까지의 릴리즈/블로그를 가져올지 — k8s/cilium 마이너 릴리즈 주기가 길어서 1~7일만 보면 거의 비어 있다."
-            className="w-full text-sm px-2 py-1.5 bg-background border border-border rounded-xl disabled:opacity-60"
+            className={cn(fieldClass, 'w-full h-8 text-sm px-2 disabled:opacity-60')}
           >
             {LOOKBACK_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
@@ -1021,7 +1020,7 @@ export function TrendDigestPage() {
                   type="button"
                   onClick={() => void handleCollect()}
                   disabled={collecting || !canOperate}
-                  className="flex items-center gap-1.5 text-sm px-2.5 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-60"
+                  className="h-8 flex items-center gap-1.5 text-sm px-2.5 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-60"
                   title={withHint(`${rangeLabel} 범위로 다시 수집`)}
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${collecting ? 'animate-spin' : ''}`} aria-hidden />
@@ -1050,7 +1049,7 @@ export function TrendDigestPage() {
                     onClick={() => void handleCollect()}
                     disabled={collecting || !canOperate}
                     title={collectTitle}
-                    className="mt-4 flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 text-sm disabled:opacity-60"
+                    className="mt-4 flex h-8 items-center gap-2 px-4 bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 text-sm disabled:opacity-60"
                   >
                     <RefreshCw className={`w-4 h-4 ${collecting ? 'animate-spin' : ''}`} aria-hidden />
                     지금 수집 시작

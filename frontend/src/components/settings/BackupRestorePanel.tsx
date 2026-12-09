@@ -254,7 +254,7 @@ function BackupRestorePanelBody() {
         </div>
 
         <button onClick={handleExport} disabled={exporting}
-          className="flex items-center gap-2 px-4 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+          className="flex h-8 items-center gap-2 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
           {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
           {exporting ? '내보내는 중…' : '백업 파일 다운로드'}
         </button>
@@ -319,7 +319,7 @@ function BackupRestorePanelBody() {
 
             <button onClick={handlePreview}
               disabled={!file || previewing}
-              className="ml-auto flex items-center gap-1.5 px-3 py-1 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-50">
+              className="h-7 ml-auto flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg disabled:opacity-50">
               {previewing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Info className="w-3 h-3" />}
               미리보기 (diff)
             </button>
@@ -338,14 +338,14 @@ function BackupRestorePanelBody() {
                   </span>
                 )}
                 <span className="ml-auto flex gap-2">
-                  <span className="px-1.5 py-0.5 rounded-full bg-status-healthy/10 text-status-healthy border border-status-healthy/30 text-xs">
+                  <span className="px-1.5 py-0.5 rounded bg-status-healthy/10 text-status-healthy border border-status-healthy/30 text-xs">
                     신규 합계 {preview.diff.tables.reduce((s, t) => s + t.insertCount, 0)}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30 text-xs">
+                  <span className="px-1.5 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30 text-xs">
                     업데이트 합계 {preview.diff.tables.reduce((s, t) => s + t.updateCount, 0)}
                   </span>
                   {mode === 'replace' && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-status-critical/10 text-status-critical border border-status-critical/30 text-xs">
+                    <span className="px-1.5 py-0.5 rounded bg-status-critical/10 text-status-critical border border-status-critical/30 text-xs">
                       삭제 예정 {preview.diff.tables.reduce((s, t) => s + t.deleteCandidates, 0)}
                     </span>
                   )}

@@ -7,6 +7,8 @@ import { NodeImagesTable, NodeLabelGroupView, ImageCentricView, NodeImagesCsvExp
 import { ClusterSidebar, SnapshotProgressCard, ExportMenu, SelectClusterEmptyState, LoadingState, ErrorState, PageShell } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { StatTile, StatTileRow } from '@/components/common/StatTile';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 type ViewMode = 'node-table' | 'label-group' | 'image-centric';
 
@@ -113,7 +115,7 @@ export function NodeImagesPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="노드명 또는 이미지명 검색…"
                 aria-label="노드명·이미지명 검색"
-                className="w-full pl-9 pr-3 py-2 bg-card border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
               />
             </div>
 

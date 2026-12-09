@@ -8,6 +8,8 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 type LdapSettings = Awaited<ReturnType<typeof authApi.ldapSettings>>['data'];
 type LdapTestResult = Awaited<ReturnType<typeof authApi.testLdapSettings>>['data'];
 
@@ -96,7 +98,7 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
 /** Settings ▸ 접근 제어 — 사내 디렉터리(LDAP/AD) 비밀번호 로그인 (R-7).
  *  로그인 화면은 그대로 두고 `/auth/login` 이 우선순위에 따라 로컬 비밀번호와 LDAP 바인드를 시도한다.
@@ -210,7 +212,7 @@ export function LdapSettingsPanel() {
               <textarea id={f('urls')} rows={2} value={draft.serverUrls}
                 onChange={(e) => set('serverUrls', e.target.value)}
                 placeholder={'ldaps://dc1.corp.example:636\nldaps://dc2.corp.example:636'}
-                className={`${inputCls} font-mono`} />
+                className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
             </div>
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-sm">
@@ -241,7 +243,7 @@ export function LdapSettingsPanel() {
               </div>
               <textarea id={f('ca')} rows={2} value={draft.caCertPem}
                 onChange={(e) => set('caCertPem', e.target.value)}
-                placeholder="-----BEGIN CERTIFICATE-----" className={`${inputCls} font-mono text-xs`} />
+                placeholder="-----BEGIN CERTIFICATE-----" className={cn(inputCls, 'h-auto py-2', 'font-mono text-xs')} />
             </div>
           </fieldset>
 
@@ -337,7 +339,7 @@ export function LdapSettingsPanel() {
               </div>
               <textarea id={f('groups')} rows={2} value={draft.allowedGroups}
                 onChange={(e) => set('allowedGroups', e.target.value)}
-                placeholder="CN=PEP-Users,OU=Groups,DC=corp,DC=example" className={`${inputCls} font-mono`} />
+                placeholder="CN=PEP-Users,OU=Groups,DC=corp,DC=example" className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
             </div>
           </fieldset>
 
@@ -353,7 +355,7 @@ export function LdapSettingsPanel() {
                 <label htmlFor={f('role')} className="block text-xs font-medium mb-1">자동 생성 계정 역할</label>
                 <select id={f('role')} value={draft.defaultRole} disabled={!draft.autoProvision}
                   onChange={(e) => set('defaultRole', e.target.value === 'operator' ? 'operator' : 'viewer')}
-                  className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm disabled:opacity-60">
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-60')}>
                   <option value="viewer">viewer</option>
                   <option value="operator">operator</option>
                 </select>
@@ -367,7 +369,7 @@ export function LdapSettingsPanel() {
                 </div>
                 <select id={f('prio')} value={draft.priority}
                   onChange={(e) => set('priority', e.target.value === 'ldap_first' ? 'ldap_first' : 'local_first')}
-                  className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm">
+                  className={cn(fieldClass, 'h-8 px-2 text-sm')}>
                   <option value="local_first">로컬 비밀번호 먼저 → LDAP</option>
                   <option value="ldap_first">LDAP 먼저 → 로컬 비밀번호</option>
                 </select>
@@ -391,7 +393,7 @@ export function LdapSettingsPanel() {
               type="button"
               onClick={runTest}
               disabled={testing || !draft.serverUrls.trim()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
             >
               {testing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <PlugZap className="w-4 h-4" aria-hidden />}
               연결 확인
@@ -400,7 +402,7 @@ export function LdapSettingsPanel() {
               type="button"
               onClick={() => save.mutate(draft)}
               disabled={!dirty || save.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               {save.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Save className="w-4 h-4" aria-hidden />}
               저장

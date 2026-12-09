@@ -3,6 +3,8 @@ import { Code2, History, ScrollText, Settings2, Loader2, Search } from 'lucide-r
 import { llmApi } from '@/services/api';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import type { AgentInfoRequest, RagCitation } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const KIND_META: Record<AgentInfoRequest['kind'], { label: string; icon: typeof Code2 }> = {
   github_code: { label: '코드 붙여넣기', icon: Code2 },
@@ -41,7 +43,7 @@ export function InfoRequestChips({
               type="button"
               onClick={() => setActive(r)}
               title={r.detail}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs border border-primary/40 text-primary hover:bg-primary/10"
+              className="inline-flex h-7 items-center gap-1 px-2.5 rounded text-xs border border-primary/40 text-primary hover:bg-primary/10"
             >
               <Icon className="w-3.5 h-3.5" aria-hidden /> {meta.label}
             </button>
@@ -78,7 +80,7 @@ function PasteModal({
           onChange={(e) => setText(e.target.value)}
           rows={10}
           placeholder={`${label}를 붙여넣으세요 — 민감정보(비밀번호/토큰)는 제거하고 제공하세요.`}
-          className="w-full bg-secondary border border-border rounded-xl px-3 py-2 text-xs font-mono"
+          className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono')}
         />
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-1.5 rounded-xl text-sm text-muted-foreground hover:bg-secondary">취소</button>
@@ -89,7 +91,7 @@ function PasteModal({
               onProvide(`요청하신 ${label}입니다:\n\`\`\`\n${text.trim()}\n\`\`\``);
               onClose();
             }}
-            className="px-3 py-1.5 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             대화에 첨부
           </button>
@@ -135,14 +137,14 @@ function HistorySearchModal({
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void search(); }}
             placeholder="증상/키워드로 사내 지식 검색 (가이드·업무 이력·운영 노트)"
-            className="flex-1 bg-secondary border border-border rounded-xl px-3 py-2 text-sm"
+            className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm')}
           />
           <button
             type="button"
             onClick={() => void search()}
             disabled={loading || !q.trim()}
             aria-label="검색"
-            className="px-3 py-2 rounded-xl bg-secondary border border-border hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center h-8 px-3 rounded-xl bg-secondary border border-border hover:bg-muted disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
           </button>

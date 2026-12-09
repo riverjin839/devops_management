@@ -224,7 +224,7 @@ export function IsilonNfsPage() {
                       onClick={() => setCmdOpen(true)}
                       // viewer 도 명령 정의는 볼 수 있게 연다 — 안의 추가·저장·삭제가 비활성+사유(§12.9).
                       title={canOperate ? 'isi 명령 등록·수정·비활성' : 'isi 명령 보기 (등록·수정은 operator 이상)'}
-                      className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-xl border border-border hover:bg-muted"
+                      className="h-7 inline-flex items-center gap-1 text-xs px-2 rounded-xl border border-border hover:bg-muted"
                     >
                       <Settings2 className="w-3.5 h-3.5" aria-hidden /> 명령 관리
                     </button>
@@ -252,11 +252,11 @@ export function IsilonNfsPage() {
                       <>
                         <div className="flex items-center gap-2">
                           <button type="button" onClick={() => setSelectedKeys(new Set(effective.map((c) => c.key)))}
-                            className="text-xs px-2 py-1 rounded-xl border border-border hover:bg-muted">
+                            className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border hover:bg-muted">
                             전체 선택
                           </button>
                           <button type="button" onClick={() => setSelectedKeys(new Set())} disabled={selectedKeys.size === 0}
-                            className="text-xs px-2 py-1 rounded-xl border border-border hover:bg-muted disabled:opacity-50">
+                            className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border hover:bg-muted disabled:opacity-50">
                             선택 해제
                           </button>
                         </div>

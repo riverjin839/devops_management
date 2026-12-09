@@ -58,7 +58,7 @@ export function CredentialResult({ kubeconfig, fileName, maxHeight = 'max-h-56' 
           onClick={() => copy(kubeconfig)}
           title="kubeconfig 원문 복사"
           aria-label="kubeconfig 복사"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium"
+          className="inline-flex h-7 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs font-medium"
         >
           {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           {copied ? '복사됨' : 'kubeconfig 복사'}
@@ -68,7 +68,7 @@ export function CredentialResult({ kubeconfig, fileName, maxHeight = 'max-h-56' 
           onClick={download}
           title={`${fileName} 로 저장`}
           aria-label="kubeconfig 파일로 저장"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary"
+          className="h-7 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs hover:border-primary"
         >
           <Download className="w-3.5 h-3.5" /> .yaml 저장
         </button>
@@ -78,7 +78,7 @@ export function CredentialResult({ kubeconfig, fileName, maxHeight = 'max-h-56' 
           aria-pressed={reveal}
           title={reveal ? '토큰 다시 가리기' : '토큰 값 보기 — 화면 공유 중이면 켜지 마세요'}
           aria-label={reveal ? '토큰 가리기' : '토큰 보기'}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs text-muted-foreground hover:text-foreground hover:border-primary"
+          className="h-7 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs text-muted-foreground hover:text-foreground hover:border-primary"
         >
           {reveal ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
           {reveal ? '토큰 가리기' : '토큰 보기'}

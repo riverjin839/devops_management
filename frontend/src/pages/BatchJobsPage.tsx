@@ -305,7 +305,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
             type="button"
             onClick={openCreateFromHeader}
             disabled={!canCreate || !canOperate}
-            className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint(
               clusters.length === 0
                 ? '먼저 클러스터를 등록하세요'
@@ -369,14 +369,14 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
                         disabled={bulkRunning || !canOperate}
                         title={withHint('선택한 잡 일괄 실행')}
                         aria-label={ariaWithHint(`선택 ${selectedIds.size}개 실행`)}
-                        className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         <Play className="w-3.5 h-3.5" /> {bulkRunning ? '실행 중…' : `선택 ${selectedIds.size}개 실행`}
                       </button>
                       <button
                         type="button"
                         onClick={clearSel}
-                        className="inline-flex items-center gap-1 px-2 py-1.5 text-sm rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                        className="h-8 inline-flex items-center gap-1 px-2 text-sm rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors"
                       >
                         <X className="w-3 h-3" /> 해제
                       </button>

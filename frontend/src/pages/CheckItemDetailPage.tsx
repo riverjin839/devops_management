@@ -9,7 +9,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useClusters } from '@/hooks/useCluster';
 import { useAuthStore, hasRole } from '@/stores/authStore';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { checkCron, DEFAULT_CRON_TIMEZONE } from '@/lib/cron';
 import type {
   CheckMatrixItem, CheckMatrixItemDetailCell, CheckMatrixItemPreviewResult, Cluster,
@@ -32,6 +32,7 @@ import { CheckMatrixHistoryPanel } from '@/components/platform-status/CheckMatri
 import { CheckMatrixRunLogPanel } from '@/components/platform-status/CheckMatrixRunLogPanel';
 import { CronInput } from '@/components/platform-status/CronInput';
 import { useRunFeedback } from '@/components/platform-status/useRunFeedback';
+import { fieldClass } from '@/components/ui/input';
 
 const CATEGORY_LABEL: Record<string, string> = {
   k8s: 'K8s', network: '네트워크', storage: '스토리지', os: 'OS', app: '애플리케이션',
@@ -69,7 +70,7 @@ function ClusterSelect({ clusters, value, onChange, label = '클러스터' }: {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={clusters.length === 0}
-        className="text-sm border border-border rounded-xl px-2 py-1.5 bg-background disabled:opacity-60"
+        className={cn(fieldClass, 'h-8 text-sm px-2 disabled:opacity-60')}
       >
         {clusters.length === 0 && <option value="">클러스터 없음</option>}
         {clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -295,7 +296,7 @@ function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cl
               onClick={() => setEditingKey('global')}
               disabled={!isAdmin}
               title={adminHint ?? '기본값 편집'}
-              className="flex-shrink-0 px-3 py-1.5 text-xs font-medium bg-secondary rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center h-7 flex-shrink-0 px-3 text-xs font-medium bg-secondary rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               편집
             </button>
@@ -330,7 +331,7 @@ function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cl
                           onClick={() => setEditingKey((k) => (k === key ? null : key))}
                           disabled={!isAdmin}
                           title={adminHint ?? '편집'}
-                          className="px-2.5 py-1 text-xs font-medium bg-secondary rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="inline-flex items-center h-7 px-2.5 text-xs font-medium bg-secondary rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           편집
                         </button>
@@ -348,7 +349,7 @@ function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cl
                         onClick={() => separateToCluster(c.id, c.name)}
                         disabled={!isAdmin || !globalDef || create.isPending}
                         title={adminHint ?? '이 클러스터만의 전용 정의 생성'}
-                        className="px-2.5 py-1 text-xs font-medium bg-secondary rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="inline-flex items-center h-7 px-2.5 text-xs font-medium bg-secondary rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         전용으로 분리
                       </button>
@@ -462,7 +463,7 @@ function TestTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cluster[
               onClick={handlePreview}
               disabled={!canOperate || !clusterId || preview.isPending}
               title={withHint('미리 실행')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {preview.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
               {preview.isPending ? '실행 중…' : '미리 실행'}
@@ -519,7 +520,7 @@ function ApplyTab({ item, cells }: { item: CheckMatrixItem; cells: CheckMatrixIt
           onClick={runAll}
           disabled={!canOperate || runItem.isPending || cells.length === 0}
           title={withHint('모든 클러스터에서 지금 실행')}
-          className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-shrink-0 inline-flex h-7 items-center gap-1.5 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {runItem.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
           전체 실행
@@ -640,7 +641,7 @@ function ApplyRow({ item, cell, timezone, runnable, isCoreBundle }: {
           {notice && (
             <span
               title={notice.message}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-status-warning/40 bg-status-warning/10 text-status-warning text-xs whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-status-warning/40 bg-status-warning/10 text-status-warning text-xs whitespace-nowrap"
             >
               <AlertTriangle className="w-3 h-3" aria-hidden="true" />
               {notice.label}
@@ -677,7 +678,7 @@ function ApplyRow({ item, cell, timezone, runnable, isCoreBundle }: {
             onClick={saveCron}
             disabled={!canOperate || saving || !dirty || !cronOk}
             title={withHint(saveTitle)}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-secondary rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-7 inline-flex items-center gap-1 px-2 text-xs font-medium bg-secondary rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : <Save className="w-3 h-3" aria-hidden="true" />}
             저장
@@ -688,7 +689,7 @@ function ApplyRow({ item, cell, timezone, runnable, isCoreBundle }: {
               disabled={!canOperate || runCell.isPending}
               title={withHint(`${cell.clusterName}에서 지금 실행 (실시간 로그)`)}
               aria-label={`${cell.clusterName}에서 지금 실행`}
-              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex h-7 items-center gap-1 px-2 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {runCell.isPending ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : <Play className="w-3 h-3" aria-hidden="true" />}
             </button>

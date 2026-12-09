@@ -8,6 +8,8 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 type OidcSettings = Awaited<ReturnType<typeof authApi.oidcSettings>>['data'];
 type OidcTestResult = Awaited<ReturnType<typeof authApi.testOidcSettings>>['data'];
 
@@ -57,7 +59,7 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
 /** Settings ▸ 접근 제어 — 사내 IdP SSO(OIDC) 로그인 (R-7·D-079).
  *  비밀번호 로그인은 그대로 두고 로그인 화면에 "{표시 이름}(으)로 로그인" 버튼을 더한다. 설정 원천은
@@ -176,7 +178,7 @@ export function OidcSettingsPanel() {
                 onClick={copyRedirect}
                 title="Redirect URI 복사"
                 aria-label="Redirect URI 복사"
-                className="inline-flex items-center rounded-xl border border-border px-2 py-1 hover:bg-secondary"
+                className="h-7 inline-flex items-center rounded-xl border border-border px-2 hover:bg-secondary"
               >
                 <Copy className="w-3.5 h-3.5" aria-hidden />
               </button>
@@ -271,7 +273,7 @@ export function OidcSettingsPanel() {
                 <label htmlFor={f('role')} className="block text-xs font-medium mb-1">자동 생성 계정 역할</label>
                 <select id={f('role')} value={draft.defaultRole} disabled={!draft.autoProvision}
                   onChange={(e) => set('defaultRole', e.target.value === 'operator' ? 'operator' : 'viewer')}
-                  className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm disabled:opacity-60">
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-60')}>
                   <option value="viewer">viewer</option>
                   <option value="operator">operator</option>
                 </select>
@@ -284,7 +286,7 @@ export function OidcSettingsPanel() {
               </div>
               <textarea id={f('domains')} rows={3} value={draft.allowedDomains}
                 onChange={(e) => set('allowedDomains', e.target.value)} placeholder={'corp.example\nsub.corp.example'}
-                className={`${inputCls} font-mono`} />
+                className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
               <label className="mt-2 flex items-start gap-2 text-xs">
                 <input type="checkbox" className="mt-0.5" checked={draft.requireEmailVerified}
                   onChange={(e) => set('requireEmailVerified', e.target.checked)} />
@@ -299,7 +301,7 @@ export function OidcSettingsPanel() {
               type="button"
               onClick={runTest}
               disabled={testing || (!draft.issuer.trim() && !data?.issuer)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
             >
               {testing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <PlugZap className="w-4 h-4" aria-hidden />}
               연결 확인
@@ -308,7 +310,7 @@ export function OidcSettingsPanel() {
               type="button"
               onClick={() => save.mutate(draft)}
               disabled={!dirty || save.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               {save.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Save className="w-4 h-4" aria-hidden />}
               저장

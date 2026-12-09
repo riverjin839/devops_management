@@ -4,9 +4,11 @@ import { ArrowLeft, Check, Circle, Info, Loader2, MailCheck, UserPlus } from 'lu
 import { authApi } from '@/services/api';
 import { passwordRules, SIGNUP_USERNAME_RE } from '@/lib/signupPolicy';
 import type { SignupPublicConfig } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const inputCls =
-  'w-full px-3 py-2 bg-background border border-border rounded-md text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
 interface Props {
   config: SignupPublicConfig;
@@ -135,7 +137,7 @@ export function SignupForm({ config, onBack }: Props) {
       <div>
         <label htmlFor={f('reason')} className="block text-sm font-medium mb-1">{t('login.signup.reason')}</label>
         <textarea id={f('reason')} rows={2} value={form.reason} onChange={set('reason')} disabled={submitting}
-          maxLength={1000} placeholder={t('login.signup.reasonPlaceholder')} className={`${inputCls} resize-y`} />
+          maxLength={1000} placeholder={t('login.signup.reasonPlaceholder')} className={cn(inputCls, 'h-auto py-2', 'resize-y')} />
       </div>
 
       <div>

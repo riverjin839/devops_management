@@ -12,19 +12,20 @@ import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useNodeInspectGate, usePrejoinComplete, usePrejoinGroups,
 } from '@/hooks/useNodeInspector';
 import { nodeInspectorApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { NodeInspectCheck, NodeInspectGate, NodeInspectRun, PrejoinHostRow } from '@/types';
 import { SshAccessFields } from './SshAccessFields';
 import { ValidationsTable } from './ValidationsTable';
 import { EMPTY_SSH_ACCESS, sshReady, sshRequest } from './sshAccess';
 import type { SshAccess } from './sshAccess';
+import { fieldClass } from '@/components/ui/input';
 
 type Step = 'hosts' | 'access' | 'checks' | 'group';
 const STEPS: ReadonlyArray<readonly [Step, string]> = [
   ['hosts', '노드 지정'], ['access', '접속 정보'], ['checks', '검사'], ['group', '노드 그룹'],
 ];
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
-const BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
+const BTN = 'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
 const PRIMARY = `${BTN} bg-primary text-primary-foreground hover:bg-primary/90`;
 const SECONDARY = `${BTN} border border-border text-foreground hover:bg-secondary`;
 
@@ -272,7 +273,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
               호스트 <InfoHint text="FQDN 또는 IP. 줄·쉼표로 여러 개, 숫자 범위는 [01-10] (예: wk-[09-12].dc1.example.com, 10.20.4.[31-34]). 최대 200대." />
             </label>
             <textarea id="pj-hosts" value={hostsText} onChange={(e) => setHostsText(e.target.value)} rows={6}
-              spellCheck={false} placeholder="wk-[09-12].dc1.example.com" className={`${INPUT} font-mono text-xs resize-y`}
+              spellCheck={false} placeholder="wk-[09-12].dc1.example.com" className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-y')}
               onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && canOperate && !running) void resolve(); }} />
           </div>
           <div className="w-28">

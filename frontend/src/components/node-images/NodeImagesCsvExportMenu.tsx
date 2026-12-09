@@ -52,7 +52,7 @@ export function NodeImagesCsvExportMenu({ clusterId, disabled }: { clusterId: st
         onClick={() => setOpen((v) => !v)}
         disabled={disabled || busy !== null}
         title="노드 이미지 목록을 CSV 로 내보내기"
-        className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-border bg-card disabled:opacity-50"
+        className="h-7 text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2 rounded-lg border border-border bg-card disabled:opacity-50"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
         CSV <ChevronDown className="w-3 h-3" />
