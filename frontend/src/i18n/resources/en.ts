@@ -117,18 +117,11 @@ export const en: TranslationResource = {
       bugFixLogHint: 'Admin only — internal development artifact',
     },
     user: {
-      profile: 'My Profile & Assignments',
-      changePassword: 'Change Password',
-      exportSettings: 'Export Personal Settings',
-      exportSettingsHint: 'Download your settings (home, sidebar, favorites, terminal colors, theme…) as a file — passwords excluded',
-      importSettings: 'Import Personal Settings',
-      importSettingsHint: 'Replace your settings with an exported file — useful when moving to a new environment or PC',
+      profile: 'Edit My Profile',
       theme: 'Theme',
       accent: 'Accent Color',
       accentDisabledHint:
         'Painting themes (Umber, Plaster, Breakfast, Relief, Harlequin, Ozenfant, Kim Whanki, Picasso, Juan Gris) and the Comfort and High Contrast backgrounds use their own colors, so the accent color cannot be changed',
-      navStyle: 'Navigation Style',
-      language: 'Language',
       logout: 'Log Out',
     },
     logout: {
@@ -163,11 +156,6 @@ export const en: TranslationResource = {
       amber: 'Amber',
       coral: 'Coral',
       violet: 'Violet',
-    },
-    navStyle: {
-      classic: 'Classic',
-      spotlight: 'Spotlight (default)',
-      notch: 'Glow Notch',
     },
     topbar: {
       greeting: '{{name}}',
