@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.127.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.128.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.128.0] - 2026-12-09
 
 ### Added
 - **DevOps Manager DevOps 관리 서비스·상단 메뉴** — 클러스터 목록 아래 「DevOps 관리 서비스」가 생겼다. Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus Private Registry 를 종류별로 묶어 상태·버전·열린 알람을 보이고(정상은 접힘, 「모든 문제」 탭에도 포함), 「+」로 호스팅(K8S·Podman·외부)·주소·접속 정보(암호화 저장)·사용 클러스터·담당자를 등록한다. 상세(`/manager/devops/:kind/:id`)에서 수집한 설정·변경 이력·수집 이력(공통 서비스) 또는 쿼터 사용률·NFS 내보내기(Isilon)를 보고 「지금 수집」을 실시간 로그로 실행한다. Isilon 쿼터 경고·위험 임계치는 관리자가 화면에서 고친다. 제목 옆에 클러스터·노드·진단·감사·차트·관리 메뉴가 생겨 관련 화면으로 바로 간다. Backend: `services/manager_devops.py` · `models/manager_service.py`(`manager_devops_meta`) · `routers/manager.py` `/manager/devops*` — 본체는 기존 공통 서비스·Isilon 서버를 그대로 쓴다. Frontend: `pages/ManagerDevopsPage.tsx` · `components/manager/{ManagerDevopsList,ManagerDevopsDialog,ManagerMenuBar}.tsx`.
