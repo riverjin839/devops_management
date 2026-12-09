@@ -4,7 +4,7 @@ import { ShieldCheck, EyeOff, Save, Lock, Users as UsersIcon } from 'lucide-reac
 import { authApi } from '@/services/api';
 import { useFeatureAccess, useUpdateFeatureAccess } from '@/hooks/useFeatureAccess';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
-import { ScreenCatalogList, useToast } from '@/components/common';
+import { InfoHint, ScreenCatalogList, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError } from '@/lib/utils';
 import type { FeatureAccessMap, FeatureAccessRule } from '@/types';
@@ -84,19 +84,17 @@ export function FeatureAccessManager() {
         title="화면별 노출"
         icon={EyeOff}
         className="space-y-3"
-        titleExtra={disabledCount > 0 ? (
-          <span className="text-xs px-2 py-0.5 rounded-full bg-status-warning-soft text-status-warning">
-            비활성화 {disabledCount}개
-          </span>
-        ) : undefined}
+        titleExtra={
+          <>
+            <InfoHint label="화면별 노출" text="admin 은 항상 모든 화면에 접근한다. 비활성화한 화면은 operator·viewer 의 사이드바 메뉴·앱 추가 목록에서 사라지고 주소를 직접 입력해도 홈으로 돌아간다. 기본은 열림. 사용자가 「+」로 설치한 앱 목록은 메뉴 표시용일 뿐 권한이 아니라서, 화면을 막으려면 여기서 비활성화한다." />
+            {disabledCount > 0 && (
+              <span className="text-xs px-2 py-0.5 rounded-full bg-status-warning-soft text-status-warning">
+                비활성화 {disabledCount}개
+              </span>
+            )}
+          </>
+        }
       >
-        <p className="text-sm text-muted-foreground">
-          admin 은 항상 모든 화면에 접근할 수 있습니다. <b>비활성화</b>로 체크한 화면은
-          일반 사용자(operator·viewer)의 사이드바 메뉴·앱 추가 목록에서 사라지고,
-          주소를 직접 입력해도 홈으로 돌아갑니다. 기본값은 <b>열림</b>입니다.
-          사용자가 사이드바·상단바 "+" 로 설치한 앱 목록은 메뉴 표시용일 뿐 권한이 아니므로, 화면을 막으려면
-          반드시 여기서 비활성화하세요(설치 여부와 무관하게 적용됩니다).
-        </p>
         <ScreenCatalogList
           filter={(path) => !SCREEN_ACCESS_EXCLUDED.has(path)}
           maxHeight="50vh"
@@ -131,12 +129,12 @@ export function FeatureAccessManager() {
       </MacCard>
 
       {/* ── 세부 역할/사용자 제한 (고급) ───────────────────────────────────── */}
-      <MacCard title="세부 역할 제한 (고급)" icon={ShieldCheck} className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          특정 역할·사용자에게만 열어주고 싶은 화면은 여기서 지정합니다. <b>역할 또는 사용자를
-          하나라도 지정하면</b> 그 대상(+admin)만 접근할 수 있고, <b>아무것도 지정하지 않으면
-          위 "화면별 노출" 설정을 따릅니다</b>(기본 열림).
-        </p>
+      <MacCard
+        title="세부 역할 제한 (고급)"
+        icon={ShieldCheck}
+        className="space-y-4"
+        titleExtra={<InfoHint label="세부 역할 제한" text="특정 역할·사용자에게만 열어 줄 화면을 지정한다. 역할 또는 사용자를 하나라도 지정하면 그 대상(+admin)만 접근하고, 아무것도 지정하지 않으면 화면별 노출 설정을 따른다(기본 열림)." />}
+      >
 
         {FEATURES.map((f) => {
           const rule = ruleOf(f.key);

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ShieldCheck, AlertTriangle, Wrench, RefreshCw, Loader2, Database, Info,
+  ShieldCheck, AlertTriangle, Wrench, RefreshCw, Loader2, Database,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { useToast, ConfirmDialog, Skeleton, LogViewer, RunLogPanel } from '@/components/common';
+import { useToast, ConfirmDialog, InfoHint, Skeleton, LogViewer, RunLogPanel } from '@/components/common';
 import { schemaHealthApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
@@ -96,12 +96,10 @@ export function SchemaHealthPanel() {
 
   return (
     <div className="space-y-3">
-      <MacCard title="스키마 점검 (모델 ↔ DB)">
-        <p className="text-xs text-muted-foreground mb-3">
-          코드의 모델 정의와 실제 데이터베이스를 비교합니다. 이 프로젝트는 이미 존재하는 테이블의
-          컬럼·제약을 자동으로 바꾸지 않기 때문에, 오래 운영된 DB 는 모델과 어긋날 수 있고 그
-          어긋남은 해당 컬럼을 쓰는 기능에서만 오류로 드러납니다.
-        </p>
+      <MacCard
+        title="스키마 점검 (모델 ↔ DB)"
+        titleExtra={<InfoHint label="스키마 점검" text="코드의 모델 정의와 실제 DB 를 비교한다. 이미 있는 테이블의 컬럼·제약은 자동으로 바뀌지 않아 오래 운영된 DB 는 모델과 어긋날 수 있고, 그 어긋남은 해당 컬럼을 쓰는 기능에서만 오류로 드러난다. 복구는 컬럼 추가(NULL 허용)와 레거시 NOT NULL 해제만 한다 — 데이터를 잃는 작업은 하지 않는다." />}
+      >
 
         {isLoading ? (
           <div className="space-y-2"><Skeleton height={20} /><Skeleton height={20} /></div>
@@ -224,14 +222,6 @@ export function SchemaHealthPanel() {
               </div>
             )}
 
-            <p className="flex items-start gap-2 text-xs text-muted-foreground mt-3">
-              <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-              <span>
-                복구는 <b>컬럼 추가(항상 NULL 허용)</b> 와 <b>레거시 NOT NULL 해제</b>만 합니다 —
-                컬럼 삭제·타입 변경처럼 데이터를 잃을 수 있는 작업은 하지 않습니다. NOT NULL
-                드리프트는 백엔드 재시작 시에도 자동으로 완화됩니다.
-              </span>
-            </p>
           </>
         )}
       </MacCard>
