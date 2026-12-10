@@ -24,7 +24,6 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [PROJECT_FLOW_GUIDE.md](PROJECT_FLOW_GUIDE.md) — 요청/작업 흐름
 - [SERVICE_TOPOLOGY_GUIDE.md](SERVICE_TOPOLOGY_GUIDE.md) — 서비스 토폴로지(서비스 디스커버리) 사용 가이드
 - [JIRA_기능정리.md](JIRA_기능정리.md) — Jira 연동 기능 정리(Excel 가져오기, 양방향 반영)
-- [PROJECT_PLAN.md](PROJECT_PLAN.md) — 최초 기획서(보관용, 현재 상태 아님 — README/CLAUDE.md 신뢰)
 
 ## 화면 / 설계 레퍼런스
 - [SCREENS.md](SCREENS.md) — **화면 단위 명세서**(전 라우트의 UX/UI/Frontend/Backend/핵심 기능; 화면별 개선 요청 기록용)
@@ -51,14 +50,13 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [observability-agentic-architecture.drawio](observability-agentic-architecture.drawio) — 관측/에이전틱 아키텍처 다이어그램 소스
 
 ## 설계/기획 (내부)
-- `01-plan/`, `02-design/`, `03-analysis/` — 기능별 계획/설계/분석
+- `02-design/`, `03-analysis/` — 기능별 설계/분석
   - [02-design/nic-apply.md](02-design/nic-apply.md) — **NIC 적용(2차) 설계**: ring buffer·채널·offload·본딩 해시/LACP rate/miimon 을 서비스 구성 9번째 서비스 `nic` 으로 버전 관리·드리프트, **SSH 현재 값 수집(에이전트는 선택)**, SSH 적용(하위 인터페이스 순차·LACP 재집계 확인·데드맨 원복)·NetworkManager 영구 기록, 500노드 동시 상한. 2-a(설정 버전·드리프트·SSH 수집)·2-b(적용) 구현
   - [02-design/nic-bond-filter/README.md](02-design/nic-bond-filter/README.md) — **NIC 상태 본딩(bond0/bond1) 필터** 설계 메모와 정적 목업(`preview/mockups.html`): 인터페이스 표를 본딩 + 하위 + VLAN 단위로 좁히기, 표현 안 A/B, 실제 구현 시 변경 지점(목업만)
   - [02-design/k8s-efficiency-automation.md](02-design/k8s-efficiency-automation.md) — K8S 자원 효율화 자동화(request 축소 추천·적용/롤백·NS 정책·Quota 탄력·CR 어댑터) 설계와 안전장치
   - [02-design/ops-control-plane/ops-control-plane-proposal.md](02-design/ops-control-plane/ops-control-plane-proposal.md) — **운영 관리 평면 고도화 제안**(Cloudera Manager 설계 원리 적용): 기준 설정 계층·편차 판정, 컴포넌트 Health·수집 생존 신호, 통합 이벤트·유지보수 모드. 그림 원본 `drawio/`(생성기 `_src/build_figures.py`)
   - [02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md](02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md) — **Cloudera Data Services 1.5.4 호스트 아키텍처**(ECS·OpenShift 호스트 역할·사양·OS·스토리지·포트·DNS 원문 정리)와 PEP 호스트 준비도 점검 설계·목업(설계만)
-- `superpowers/` — 기획 스펙/플랜
-- `archive/` — 완료된 기능의 분석/설계/리포트 보관 — 색인: [archive/2026-05/_INDEX.md](archive/2026-05/_INDEX.md)
+- 완료된 기능의 옛 계획·설계·리포트(`archive/`·`superpowers/`·`01-plan/`, 2026-05)는 정리했다 — 필요하면 git 이력에서 꺼내 본다.
 
 > 참고: AI 어시스턴트 컨텍스트는 루트 [CLAUDE.md](../CLAUDE.md), 재사용 작업 절차는
 > [`.claude/skills/`](../.claude/skills/) 에 있다.
