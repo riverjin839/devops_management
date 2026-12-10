@@ -2117,6 +2117,20 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **Backend**: `GET|POST|PUT|DELETE /llm-wiki/sources` · `POST /sources/{id}/sync/stream` · `POST /sources/{id}/upload/stream` · `GET /documents[/{id}]` · `GET /chunks?ids=` · `GET /search?q=` · `GET|POST|DELETE /pages` · `POST /pages/{id}/draft/stream` · `GET /proposals` · `POST /proposals/{id}/decide` · `GET /runs[/{id}]`. `POST /sources/confluence/preview`. 동기화는 sha(Confluence 는 페이지 버전)로 바뀐 파일만 다시 자르고, 임베딩 모델이 없으면 청크만 저장(`partial`)하고 다음 동기화에서 다시 임베딩. 주기 동기화는 Celery beat `llm-wiki-sync-dispatcher`.
 - **요청사항 (수정 요청)**:
 
+### DEVOPS AI ASSISTANT (`/assistant/*`)
+
+- **파일**: `frontend/src/pages/AssistantPage.tsx`(하위 라우트) + `components/assistant/`(`AssistantSidebar` · `AssistantChat` · `SkillsView` · `SkillEditor` · `ProjectsView` · `shared.ts`), 훅 `hooks/useAssistant.ts`, 스토어 `stores/assistantUiStore.ts`(사이드바 접힘), API `assistantApi`·`agentApi`(`services/api.ts`), 스트림 `components/agent/agentStream.ts`(떠 있는 챗봇과 공용). Backend `routers/assistant.py` + `services/assistant/{tools,skills,projects,context}.py`, 모델 `models/assistant.py`(`AssistantSkill`·`AssistantSkillVersion`·`AssistantProject`) · `agent_conversations.project_id`. 설계·목업 `docs/02-design/devops-ai-assistant/`.
+- **진입**: 상단바 우측 `Bot` 아이콘(hover 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」, 예전 화면 검색 버튼 자리) · Ctrl/⌘+J. 이 화면 안에서는 떠 있는 챗봇(`AgentChat`)을 띄우지 않는다.
+- **목적 / UX**: 읽기 전용 운영 어시스턴트 — K8S 는 조회만(get·describe·logs·top 상당), 조치는 실행 없이 제안 + 해당 PEP 화면 링크. 로그 분석·정리, 위키·업무·운영 노트 근거 인용. 실행 로그 패널은 두지 않는다(사용자 결정 — 설계 §4.4).
+- **UI 구성**: 좌 보조 사이드바(240px, 접으면 48px 아이콘 레일 — 브라우저에 기억) **새 대화 · 기능 센터 · 프로젝트 · 채팅**(오늘/7일/이전 묶음, hover 로 이름 바꾸기·삭제).
+  - **새 대화 / 채팅**(`/assistant`, `/assistant/c/:id`, `?project=&skill=`): 빈 대화는 「무엇을 볼까요」 + 고정 기능 시트(기능·분류·도구 수·예시 — 누르면 기능 선택/예시 채움). 입력 위 칩 — 기능(`/호출` 입력 시 자동완성) · 프로젝트(새 대화에서만) · 클러스터 · 네임스페이스 · 「읽기 전용」(ⓘ). 답은 스트림, 근거 인용·정보 요청 칩, 복사·다시 생성.
+  - **기능 센터**(`/assistant/skills`): 탭 기능 | 도구. 기능 시트(기능·호출·분류·도구 수·effort·범위·버전·사용·켜짐 스위치·고정·복사), 검색·분류 필터, 「가져오기」(SKILL.md → 편집기 초안, 없는 도구는 제외 알림) · 「추가」. 도구 시트(도구·그룹·접근(전부 읽기)·대상·쓰는 기능 수).
+  - **기능 편집기**(`/assistant/skills/new`, `/:skillId`): 기본(이름·호출·설명·분류·effort·범위 나만/프로젝트/전체·켜짐·고정) · 지침(변수 `{{cluster}}` 등 삽입, 쓰기 동사 즉시 표시) · 도구 체크 시트 · 출력 틀 · 참고 자료 시트 · 예시 질문. 우측 SKILL.md 실시간 미리보기 · 버전 시트(되돌리기 = 편집기 채움, 저장하면 새 버전). 「AI 초안」(한 문장 → 채우기, LLM 없으면 사유) · 「내보내기」 · 「삭제」 · 「저장」(검증 실패·호출 중복·동시 저장 충돌은 한 줄 오류).
+  - **프로젝트**(`/assistant/projects`, `/:projectId`): 목록 시트(프로젝트·범위·기본 기능·지식·대화·공유·최근). 상세 — 지침 · 설정(키=값) · 지식 시트 · 대화 시트, 「편집」(모달)·「삭제」(대화는 남김)·「새 대화」(`?project=` — 범위·기본 기능 채움).
+- **권한**: 기능 저장 — 나만=본인, 프로젝트=operator 이상, 전체=admin. 못 고치는 행은 스위치·버튼 비활성 + 사유(hover). 누구나 「복사」로 내 기능을 만든다.
+- **Backend**: `GET /assistant/tools` · `GET|POST /assistant/skills` · `GET|PUT|PATCH|DELETE /assistant/skills/{id}`(PUT 은 `base_version` 충돌 409, PATCH 는 켜짐·고정만 — 버전 그대로) · `POST /skills/{id}/copy` · `GET /skills/{id}/versions` · `GET /skills/{id}/export`(text/markdown) · `POST /skills/parse|render|draft` · `GET|POST /assistant/projects` · `GET|PUT|DELETE /assistant/projects/{id}`. 대화는 `POST /agent/chat[/stream]` 에 `assistant: true`·`skill`·`project_id`·`scope` 를 실어 읽기 전용 규칙·프로젝트 지침·기능 본문을 앞에 붙이고, `GET /agent/conversations?project_id=` · `PATCH /agent/conversations/{id}`(이름). 기본 기능 10개는 시드(지운 시드는 되살리지 않음 — AppSetting `assistant.seeded`). 도구 레지스트리는 import 시 읽기 전용을 검사한다. 저장·삭제는 감사 로그.
+- **요청사항 (수정 요청)**:
+
 ### DevOps Q&A / 업무 메모 (`/ops-notes`)
 
 - **파일**: `frontend/src/pages/OpsNotesPage.tsx` (+ `frontend/src/components/ops-notes/OpsNoteTable.tsx`, `RichContent` 에디터 렌더)

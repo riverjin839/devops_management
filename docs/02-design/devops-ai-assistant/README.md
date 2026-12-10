@@ -1,6 +1,6 @@
 # DEVOPS AI ASSISTANT — 설계
 
-> 상태: **설계 + 목업만** (앱 코드 변경 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다. 기능 센터는 목록·추가·편집·검증·버전이 실제로 동작하는 목업(상태는 페이지 메모리).
+> 상태: **1단계 구현** — 진입점·`/assistant` 화면(새 대화·채팅·사이드바 접기)·기능 센터(목록·생성·편집·버전·SKILL.md 가져오기/내보내기·AI 초안)·프로젝트 구현(§11). 대화는 기존 RAG 챗 스트림에 읽기 전용 규칙·기능·프로젝트 지침을 붙인다 — Claude 도구 루프(K8S 읽기 도구 실제 호출)·조사 과정 시트는 다음 단계. 목업 `preview/mockups.html`.
 > 변경(2026-12-10, 사용자 결정): **실행 로그 패널·「로그 보기」 토글 제거** — 답 위 "조사 과정" 시트만 남긴다. **기능 센터에 스킬 목록 + 생성·편집기** 추가(§2.3).
 > 대상: 상단 바(`components/layout/AppTopBar.tsx`) 우측 진입점 + 새 화면 `/assistant`.
 > 기존 자산: 떠 있는 채팅 `components/agent/AgentChat.tsx` · `routers/agent.py`(대화 저장·RAG 인용·SSE) ·
@@ -321,8 +321,20 @@ POST /api/v1/assistant/conversations/{id}/messages   (SSE)
 | **2차** | 기능 가져오기/내보내기(SKILL.md) · AI 초안 · 프로젝트(지침·지식·범위) · LLM Wiki 소스 `work_items`/`ops_notes` · ingest/lint · `위키 제안` 버튼 · 떠 있는 위젯 정리 |
 | **3차** | 런북 제안 카드(L2 승인 실행, `LLM_AGENT_K8S_OPS.md` §5) · PEP 읽기 전용 MCP 서버 공개 · 알람 발생 시 어시스턴트 자동 조사 스레드 |
 
-## 10. 구현 시 바뀌는 곳 (이번 PR 범위 밖)
+## 10. 구현 시 바뀌는 곳
 
 - Frontend: `AppTopBar.tsx`(버튼 교체) · `App.tsx`(라우트) · `pages/AssistantPage.tsx` · `components/assistant/{AssistantSidebar,ChatThread,ToolSteps,Composer,SkillsSheet,SkillEditor,SkillMdPreview,ProjectsSheet}.tsx` · `stores/assistantUiStore.ts` · `hooks/useAssistant*.ts` · `services/api.ts` · `types/index.ts` · `CommandPalette`("AI 에게 묻기").
 - Backend: `services/llm/anthropic_provider.py` · `services/assistant/{runner,tools,registry,skills,projects}.py` · `routers/assistant.py` · `models/assistant.py` · `services/llm_wiki/sources.py`(work_items 등) · `celery_app.py`(lint 옵션) · `main.py` 마이그레이션.
 - 문서: `docs/SCREENS.md`(`/assistant` 섹션) · `CODE_MAP.md` · CLAUDE.md API/DB 인덱스 · `CHANGELOG.md` · `docs/ENVIRONMENT.md`(`ANTHROPIC_API_KEY` 는 Settings 암호화 저장이 원칙, 환경변수는 대안).
+
+## 11. 구현 현황 (2026-12-10)
+
+| 항목 | 상태 | 위치 |
+|---|---|---|
+| 상단바 아이콘(화면 검색 버튼 자리, hover 이름) · Ctrl/⌘+J | 완료 | `layout/AppTopBar.tsx` · `layout/PageStyleProvider.tsx` |
+| `/assistant` 사이드바(새 대화·채팅·기능 센터·프로젝트, 접기 기억) · 대화(기능·프로젝트·범위 칩, `/호출` 자동완성, 스트림, 인용) | 완료 | `pages/AssistantPage.tsx` · `components/assistant/` |
+| 기능 센터 — 시트·켜짐·고정·복사·도구 레지스트리·편집기·검증·버전·되돌리기·SKILL.md·AI 초안·가져오기/내보내기 | 완료 | `routers/assistant.py` · `services/assistant/skills.py` |
+| 프로젝트 — 지침·지식·기본 범위·기본 기능, 대화 묶기 | 완료 | `services/assistant/projects.py` · `agent_conversations.project_id` |
+| 대화 앞머리(읽기 전용 규칙 + 프로젝트 지침 + 기능 본문, 변수 채움) | 완료 | `services/assistant/context.py` |
+| `anthropic` provider + 도구 루프(K8S·PEP 읽기 도구 실제 호출) · 조사 과정 시트 · 명령 감사 기록 | 다음 | §3·§5 |
+| LLM Wiki 소스 `work_items`/`ops_notes` · ingest/lint · 위키 제안 버튼 · 커맨드 팔레트 「AI 에게 묻기」 | 다음 | §6 |

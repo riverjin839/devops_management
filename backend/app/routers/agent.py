@@ -38,9 +38,14 @@ _MAX_HISTORY_MESSAGES = 12
 # ── Request / Response schemas ────────────────────────────────────────
 
 class AgentChatRequest(BaseModel):
-    query: str = Field(..., min_length=1, max_length=2000, description="User question")
+    query: str = Field(..., min_length=1, max_length=20000, description="User question (붙여넣은 로그 포함)")
     context: Optional[dict] = Field(default=None, description="Optional K8s context (cluster_name, pod_logs, …)")
     conversation_id: Optional[str] = Field(default=None, description="이어갈 대화 id (없으면 새 대화)")
+    # DEVOPS AI ASSISTANT 화면(/assistant) — 켜면 읽기 전용 규칙·프로젝트 지침·기능(스킬) 본문을 프롬프트 앞에 붙인다.
+    assistant: bool = Field(default=False, description="어시스턴트 화면에서 보낸 질문")
+    skill: Optional[str] = Field(default=None, max_length=32, description="고른 기능 호출(slug)")
+    project_id: Optional[str] = Field(default=None, description="어시스턴트 프로젝트 id")
+    scope: Optional[dict] = Field(default=None, description="범위 {cluster_name, namespace}")
 
 
 class AgentChatResponse(BaseModel):
@@ -76,6 +81,7 @@ class AgentModelsResponse(BaseModel):
 class ConversationOut(BaseModel):
     id: str
     title: str
+    project_id: Optional[str] = None
     created_at: str
     updated_at: str
 
@@ -157,12 +163,16 @@ async def _retrieve_citations(db: Session, query: str, user: Optional[User] = No
         return [], {}
 
 
-def _resolve_conversation(db: Session, conversation_id: Optional[str], query: str, user: User) -> Optional[AgentConversation]:
+def _resolve_conversation(db: Session, conversation_id: Optional[str], query: str, user: User,
+                          project_id: Optional[str] = None) -> Optional[AgentConversation]:
     """대화 확보(지속성) — DB 장애 시에도 챗 자체는 동작해야 하므로 방어적으로."""
     try:
         if conversation_id:
             return _get_owned_conversation(db, conversation_id, user)
-        conv = AgentConversation(username=user.username, title=query.strip()[:40] or "새 대화")
+        from app.services.assistant.context import project_uuid
+
+        conv = AgentConversation(username=user.username, title=query.strip()[:40] or "새 대화",
+                                 project_id=project_uuid(project_id))
         db.add(conv)
         db.flush()
         return conv
@@ -273,6 +283,17 @@ def _persist_turn_fresh(
 
 # ── Endpoints ─────────────────────────────────────────────────────────
 
+def _with_assistant_context(db: Session, user: User, body: AgentChatRequest, prompt: str) -> str:
+    """어시스턴트 화면 질문이면 읽기 전용 규칙·프로젝트 지침·기능 본문을 앞에 붙인다(떠 있는 챗봇은 그대로)."""
+    if not body.assistant:
+        return prompt
+    from app.services.assistant import context as assistant_context
+
+    block, skill = assistant_context.build(db, user, skill_slug=body.skill, project_id=body.project_id, scope=body.scope)
+    assistant_context.bump_use(db, skill)
+    return f"{block}\n\n{prompt}" if block else prompt
+
+
 @router.post("/chat", response_model=AgentChatResponse)
 async def agent_chat(
     body: AgentChatRequest,
@@ -286,8 +307,9 @@ async def agent_chat(
     - ``status: "ok"``      → LLM answered successfully
     - ``status: "offline"`` → LLM unreachable; ``answer`` contains a friendly message
     """
-    conv = _resolve_conversation(db, body.conversation_id, body.query, user)
+    conv = _resolve_conversation(db, body.conversation_id, body.query, user, body.project_id)
     prompt, citations, retrieval = await _build_chat_prompt(db, conv, body.query, body.context, user)
+    prompt = _with_assistant_context(db, user, body, prompt)
 
     # 멀티테넌시 4단계 — 사용자 테넌트의 LLM 라우팅 오버라이드 + 테넌트별 사용량 집계
     with llm_tenant_context(resolve_llm_tenant(db, user)):
@@ -322,8 +344,9 @@ async def agent_chat_stream(
     오래 들고 있지 않기 위함. 메시지 저장은 전체 텍스트가 모인 뒤 스트림 끝에서
     한 번 수행한다(best-effort — 실패해도 이미 보낸 응답에는 영향 없음).
     """
-    conv = _resolve_conversation(db, body.conversation_id, body.query, user)
+    conv = _resolve_conversation(db, body.conversation_id, body.query, user, body.project_id)
     prompt, citations, retrieval = await _build_chat_prompt(db, conv, body.query, body.context, user)
+    prompt = _with_assistant_context(db, user, body, prompt)
     llm_tenant = resolve_llm_tenant(db, user)  # 스트림 시작 전에 확정 (4단계)
     # 요청 세션(get_db)은 StreamingResponse 본문이 돌기 전에 닫힌다(FastAPI ≥0.106 —
     # yield 의존성 종료가 응답 전송보다 먼저). 새 대화 행을 지금 커밋해 두지 않으면 flush 만 된
@@ -414,18 +437,19 @@ async def list_models():
 
 @router.get("/conversations")
 def list_conversations(
+    project_id: Optional[str] = None,
+    limit: int = 30,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    rows = (
-        db.query(AgentConversation)
-        .filter(AgentConversation.username == user.username)
-        .order_by(AgentConversation.updated_at.desc())
-        .limit(30)
-        .all()
-    )
+    q = db.query(AgentConversation).filter(AgentConversation.username == user.username)
+    if project_id:
+        from app.services.assistant.context import project_uuid
+
+        q = q.filter(AgentConversation.project_id == project_uuid(project_id))
+    rows = q.order_by(AgentConversation.updated_at.desc()).limit(max(1, min(limit, 200))).all()
     return {"data": [ConversationOut(
-        id=str(r.id), title=r.title,
+        id=str(r.id), title=r.title, project_id=str(r.project_id) if r.project_id else None,
         created_at=r.created_at.isoformat(), updated_at=r.updated_at.isoformat(),
     ) for r in rows]}
 
@@ -449,6 +473,23 @@ def list_messages(
         citations=list(m.citations or []), requests=list(m.requests or []),
         model=m.model, created_at=m.created_at.isoformat(),
     ) for m in rows]}
+
+
+class ConversationRename(BaseModel):
+    title: str = Field(..., min_length=1, max_length=120)
+
+
+@router.patch("/conversations/{conversation_id}")
+def rename_conversation(
+    conversation_id: str,
+    body: ConversationRename,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    conv = _get_owned_conversation(db, conversation_id, user)
+    conv.title = body.title.strip()
+    db.commit()
+    return {"ok": True, "title": conv.title}
 
 
 @router.delete("/conversations/{conversation_id}")

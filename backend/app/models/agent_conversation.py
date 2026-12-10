@@ -26,6 +26,8 @@ class AgentConversation(Base):
     # 요약해 둔다. summary_upto = 요약에 들어간 앞쪽 메시지 수(그 뒤만 다시 요약한다).
     summary = Column(Text, nullable=True)
     summary_upto = Column(Integer, nullable=False, default=0, server_default="0")
+    # DEVOPS AI ASSISTANT 프로젝트(``assistant_projects.id``) — FK 없음(프로젝트 삭제가 대화를 막지 않게).
+    project_id = Column(UUID(as_uuid=True), nullable=True, index=True)
 
 
 class AgentMessage(Base):

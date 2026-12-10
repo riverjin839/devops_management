@@ -29,6 +29,7 @@ import { ScriptsPage } from '@/pages/ScriptsPage';
 import { CommandFormPage } from '@/pages/CommandFormPage';
 import { OpsNotesPage } from '@/pages/OpsNotesPage';
 import { LlmWikiPage } from '@/pages/LlmWikiPage';
+import AssistantPage from '@/pages/AssistantPage';
 import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
 import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
 import { MindMapPage } from '@/pages/MindMapPage';
@@ -284,6 +285,7 @@ function AppShell() {
               <Route path="/scripts" element={<ScriptsPage />} />
               <Route path="/ops-notes" element={<OpsNotesPage />} />
               <Route path="/llm-wiki" element={<LlmWikiPage />} />
+              <Route path="/assistant/*" element={<AssistantPage />} />
               <Route path="/ops-notes/new" element={<OpsNoteFormPage />} />
               <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
               <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />
@@ -371,7 +373,8 @@ function AuthedRoot() {
   return (
     <>
       <AppShell />
-      <AgentChat />
+      {/* 어시스턴트 화면 안에서는 떠 있는 챗봇을 겹쳐 띄우지 않는다. */}
+      {!location.pathname.startsWith('/assistant') && <AgentChat />}
       {/* 첫 로그인 "내 정보 등록" — 이메일·IP·좌석이 비어 있으면 닫을 수 없는 팝업(터미널 팝업 창 제외). */}
       <ProfileSetupDialog />
     </>
