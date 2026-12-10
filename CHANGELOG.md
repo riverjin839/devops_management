@@ -8,7 +8,15 @@
 
 ## [Unreleased]
 
-1.133.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.134.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.134.0] - 2026-12-10
+
+### Changed
+- **사용자 메뉴 정리** — 아바타 메뉴가 「내 정보 변경」 · 「테마(라이트·다크)」 · 「로그아웃」만 남았다. 비밀번호 변경은 「내 정보 변경」 패널 아래 「계정 보안」 버튼으로 옮겼고, 강조색·네비게이션 스타일·언어와 그 밖의 바탕 테마는 메뉴에서 뺐다(바탕 테마·강조색은 설정 ▸ 화면 UI 설정 ▸ 테마 갤러리). Frontend: `layout/Sidebar.tsx` 사용자 flyout, `layout/SelfAssigneePanel.tsx` `onChangePassword`.
+
+### Removed
+- **개인 설정 내보내기/가져오기** — 개인 설정은 계정별 서버 동기화(`home_prefs`·`local_prefs`)로 앱이 관리하므로 파일 내보내기/가져오기를 없앴다. Backend: `GET /me/settings-export`·`POST /me/settings-import`, `services/personal_settings.py` 삭제. Frontend: `usePersonalSettingsTransfer`·`lib/personalSettingsFile.ts` 삭제.
 
 ## [1.133.0] - 2026-12-09
 

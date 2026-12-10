@@ -987,7 +987,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   카탈로그에 속한 설치 항목만 끌어서 옮긴다. 저장은 한 항목 이동 델타(`installedAppsMove: { id, before }`) —
   다른 도메인(사이드바↔상단바) 항목과의 상대 순서는 서버 목록에서 그대로 유지된다.
 - **브라우저 개인 설정 키 규칙**: localStorage 에 개인 설정을 새로 둘 때는 키를 `pep:` 로 시작한다 — 로그인 시
-  계정별로 바꿔 끼우고(`lib/personalStorage.ts` `isPersonalKey`) 개인 설정 내보내기에도 자동 포함된다. 창·패널·컬럼
+  계정별로 바꿔 끼우고(`lib/personalStorage.ts` `isPersonalKey`) 기기 간 동기화(`local_prefs`) 대상이 된다. 창·패널·컬럼
   **폭**처럼 사람이 아니라 화면 크기를 따르는 값은 키에 `width` 를 넣어 기기 설정으로 남긴다. 비밀(자격증명)은
   localStorage 에 두지 않는다 — 탭 단위로 꼭 필요하면 sessionStorage + `SESSION_SECRET_KEYS` 에 등록해 로그아웃 때 지운다.
 
@@ -1171,8 +1171,8 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 ### 12.15 메인 레일 활성 표시 — 네비게이션 스타일 (D-241)
 
-메인 레일(`components/layout/Sidebar.tsx`)의 현재 페이지 표시는 사용자 메뉴 ▸ **네비게이션 스타일**에서
-고른다. 값은 `stores/navStyleStore.ts`(`k8s:nav-style` 개인 키 — 개인 설정 내보내기·기기 간 동기화 대상)이고
+메인 레일(`components/layout/Sidebar.tsx`)의 현재 페이지 표시 스타일. 사용자 메뉴의 선택 항목은 2026-12-09 에
+뺐다(사용자 메뉴 정리) — 값은 `stores/navStyleStore.ts`(`k8s:nav-style` 개인 키 — 기기 간 동기화 대상)에 남은 것을 따르고
 **기본은 `spotlight`** 다. 적용 범위는 메인 레일뿐이다(`ClusterSidebar` 레일은 §12.5 그대로).
 
 | 스타일 | 활성 표시 | 이동 |

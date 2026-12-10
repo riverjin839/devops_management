@@ -124,18 +124,11 @@ export const ko = {
       bugFixLogHint: 'admin 전용 — 개발팀 내부 산출물',
     },
     user: {
-      profile: '내 정보 · 담당 설정',
-      changePassword: '비밀번호 변경',
-      exportSettings: '개인 설정 내보내기',
-      exportSettingsHint: '홈·사이드바·즐겨찾기·터미널 색상·테마 등 내 설정을 파일로 받는다(비밀번호 제외)',
-      importSettings: '개인 설정 가져오기',
-      importSettingsHint: '내보낸 파일로 내 설정을 바꾼다 — 새 환경·새 PC 로 옮길 때',
+      profile: '내 정보 변경',
       theme: '테마',
       accent: '강조색',
       accentDisabledHint:
         '그림 테마(움버·플래스터·아침 식사·릴리프·할리퀸과 목걸이를 한 여인·오장팡 자개·김환기 창·피카소·후안 그리스)와 컴포트·고대비 바탕은 자체 색을 써서 강조색을 바꿀 수 없다',
-      navStyle: '네비게이션 스타일',
-      language: '언어',
       logout: '로그아웃',
     },
     logout: {
@@ -172,12 +165,6 @@ export const ko = {
       amber: '앰버',
       coral: '코랄',
       violet: '바이올렛',
-    },
-    /** stores/navStyleStore.ts 의 NAV_STYLES 와 같은 id. */
-    navStyle: {
-      classic: '클래식',
-      spotlight: '스포트라이트 (기본)',
-      notch: '글로우 노치',
     },
     topbar: {
       greeting: '{{name}}님',

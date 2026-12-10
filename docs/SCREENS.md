@@ -77,11 +77,11 @@ Jira Excel 가져오기)·문서 관리 그룹 전체·즐겨찾기는 전부 �
 `_migrate_home_prefs_layout()` 가 행 단위 `layout_version` 으로 한 번만 변환한다(전역 sentinel
 없음 — 재실행돼도 사용자 목록을 바꾸지 않는다).
 
-**사용자 메뉴 — 개인 설정 내보내기/가져오기**: 사용자 flyout 의 "개인 설정 내보내기"는 서버 개인 설정
-(`GET /me/settings-export`, 허용 키만 — 비밀 제외)과 브라우저 개인 키(`lib/personalStorage.ts` `snapshotPersonal`)를
-한 JSON 파일로 내려받고, "개인 설정 가져오기"는 확인 창 뒤 `POST /me/settings-import` + 로컬 키 교체 후 새로 고친다
-(`components/layout/usePersonalSettingsTransfer.tsx`). "앱 추가" 창 상단 "표시 순서"에서 설치 앱을 끌어 순서를
-바꾼다(`InstalledAppOrder`, `installedAppsMove` 델타).
+**사용자 메뉴(아바타 flyout)**: 위에서부터 「내 정보 변경」(우측 SidePane `SelfAssigneePanel` — 이메일·IP·좌석·담당 업무,
+아래 「계정 보안 ▸ 비밀번호 변경」 버튼이 `/me/change-password` 로 이동) · 「테마」(라이트·다크 2종만 — 그 밖의 바탕 테마·강조색은
+Settings ▸ 화면 UI 설정 ▸ 테마 갤러리) · 「로그아웃」(확인). 개인 설정 내보내기/가져오기·강조색·네비게이션 스타일·언어는
+메뉴에서 뺐다(개인 설정은 서버 `home_prefs`·`local_prefs` 동기화로 앱이 계정별로 관리). "앱 추가" 창 상단 "표시 순서"에서
+설치 앱을 끌어 순서를 바꾼다(`InstalledAppOrder`, `installedAppsMove` 델타).
 
 **flyout — 호버로 열림 + 클러스터 그룹 섹션 구분**: 좌측 사이드바에서 설치된 leaf 는 개별
 직행 링크라 flyout 이 없고(설치 단위 자체가 이미 최하위 메뉴), 상단바에 설치된 `favorites` 특수 항목만 여전히 flyout(즐겨찾기 목록)을 연다. 이 항목과 사이드바·상단바 공통 푸터(도움말·지원/사용자 메뉴, 좁은 화면의 "메뉴" 접기)
@@ -211,7 +211,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 ### 비밀번호 변경 (`/me/change-password`)
 
 - **파일**: `frontend/src/pages/ChangePasswordPage.tsx`
-- **목적 / UX**: 로그인한 사용자가 사용자 메뉴에서 진입해 본인 비밀번호를 직접 변경하는 셀프서비스 화면. 성공 시 토스트 없이 화면 내 성공 메시지 표시 후 0.8초 뒤 이전 화면(`navigate(-1)`)으로 돌아간다.
+- **목적 / UX**: 로그인한 사용자가 사용자 메뉴 「내 정보 변경」 패널의 「비밀번호 변경」 버튼으로 진입해 본인 비밀번호를 직접 변경하는 셀프서비스 화면. 성공 시 토스트 없이 화면 내 성공 메시지 표시 후 0.8초 뒤 이전 화면(`navigate(-1)`)으로 돌아간다.
 - **UI 구성**:
   - 중앙 정렬 카드(`max-w-md`): 현재 비밀번호 / 새 비밀번호 / 새 비밀번호 확인 3개 입력, 에러(`role="alert"`)·성공(`role="status"`) 메시지, "비밀번호 변경"/"취소" 버튼.
 - **Frontend**: 로컬 state만 사용(`currentPassword`, `newPassword`, `confirmPassword`, `error`, `success`, `submitting`). `useAuthStore`에서 `user`, `setUser` 사용. 프론트단 검증(4자 이상, 확인 일치, 현재 비밀번호와 동일하면 거부)을 먼저 수행 후 `authApi.changeMyPassword(currentPassword, newPassword)` 호출.
@@ -259,7 +259,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - `클러스터` 탭: 상태 요약 카드 4개(전체/Healthy/Warning/Critical) + 클러스터 리스트(아이콘 picker, 연결확인/Kubeconfig 보기/수정/삭제 버튼) + `AddClusterModal`/`EditClusterModal`(페이지 내부 정의)/`KubeconfigEditModal`.
   - `관리서버` 탭: Jump Host/Bastion/관리서버 목록 + ping/수정/삭제 + `ManagementServerModal`(페이지 내부 정의).
   - `시스템 담당자` 탭(`AssigneeManager`, 서브탭 없음, 2026-11-30 한 화면 표): 7열 고정 비율(가로 스크롤 없음, 긴 값은 말줄임 + title) — 사번/아이디(사번 없는 로그인 전용 계정은 아이디를 보조 줄) · 이름·좌석(좌석은 보조 줄) · 이메일 · IP · 담당 업무 · 역할(select, 로그인 없으면 "로그인 없음") · 동작(수정·비밀번호 재설정·**잠금 해제**·삭제). 카드 설명은 제목 옆 `InfoHint` hover 로만 보인다(본문 안내 배너 없음). 잠금 상태는 배지 없이 잠금 아이콘 색(잠김=빨강)과 hover 툴팁(정상 / 연속 실패 n/N회 / 잠긴 시각·요청 IP)으로 보이고, 잠긴 행은 옅은 빨간 배경. 잠금 해제는 `ConfirmDialog`(잠긴 시각·요청 IP·등록 IP·연속 실패, "해제 후 비밀번호도 재설정") → `POST /auth/users/{id}/unlock`, 실행 로그(`RunLogPanel`, `settings-assignee`). 헤더 버튼은 `.md 복사`·`CSV`·**계정 추가**(예전 "관리자 계정 추가"·"담당자 추가"를 합친 모달 — 사번·이름·이메일·IP·좌석·담당 업무·역할, 사번이 있으면 명부 PUT 으로 계정 발급 후 운영이 아닌 역할이면 `PUT /auth/users/{id}/role`). 본인 행은 역할 변경·삭제 버튼이 비활성화된다(자기 강등·자기 삭제 이중 차단).
-  - `화면 UI 설정` 탭: **모서리**(`CornerSettings`, 2026-12-04 D-258 — 각진(기본)/둥근, `<html data-corners>`, localStorage `k8s:corners` 기기 간 동기화) · **실행 로그 표시**(`LogDisplaySetting`, 2026-11-23 — 새 창(우측 상단, 기본)/화면 안, localStorage `pep.runlog.displayMode`, DESIGN_SYSTEM §12.9.1), 홈 화면 설정(좌측 상단 홈 아이콘 picker, **기본 홈 탭**(업무 현황/플랫폼 현황 — `home_prefs.defaultHomeTab`, 로그인 기기와 무관하게 서버에 저장), 스케줄 배경색 흰색/크림), **테마 갤러리**(`ThemeGallery`, D-072 — 10종을 카드로 나열해 미리보기(배경/보조/강조 색 미니 칩) + 클릭 즉시 적용, 사이드바 사용자 메뉴의 테마 목록과 같은 `useThemeStore` 선택을 공유 — 고른 테마·강조색은 서버 `home_prefs.theme`/`accent` 에 저장돼 다른 PC·브라우저에서도 따라온다, `hooks/useThemeSync`), **화면 밀도**(`DensitySettings`, 2026-11-04 — 촘촘하게 12/14px · **기본 13/14.5px** · 크게 14/16px. `<html data-density>` 가 `text-xs`/`text-sm` 전체를 바꾸고, 선택값은 localStorage `k8s:density` 로 저장돼 `local_prefs` 동기화로 다른 기기에도 따라온다), `NavMenuManager`, `DefaultAppsManager`(사이드바·상단바 **조직 기본 앱 구성** — 개인화 안 한 계정에 적용, `GET/PUT /ui-settings/home-prefs-defaults`, 변경 감사 기록), `PageStyleManager`, `TerminalAppearanceSettings`.
+  - `화면 UI 설정` 탭: **모서리**(`CornerSettings`, 2026-12-04 D-258 — 각진(기본)/둥근, `<html data-corners>`, localStorage `k8s:corners` 기기 간 동기화) · **실행 로그 표시**(`LogDisplaySetting`, 2026-11-23 — 새 창(우측 상단, 기본)/화면 안, localStorage `pep.runlog.displayMode`, DESIGN_SYSTEM §12.9.1), 홈 화면 설정(좌측 상단 홈 아이콘 picker, **기본 홈 탭**(업무 현황/플랫폼 현황 — `home_prefs.defaultHomeTab`, 로그인 기기와 무관하게 서버에 저장), 스케줄 배경색 흰색/크림), **테마 갤러리**(`ThemeGallery`, D-072 — 10종을 카드로 나열해 미리보기(배경/보조/강조 색 미니 칩) + 클릭 즉시 적용, 사이드바 사용자 메뉴의 테마(라이트·다크)와 같은 `useThemeStore` 선택을 공유 — 고른 테마·강조색은 서버 `home_prefs.theme`/`accent` 에 저장돼 다른 PC·브라우저에서도 따라온다, `hooks/useThemeSync`), **화면 밀도**(`DensitySettings`, 2026-11-04 — 촘촘하게 12/14px · **기본 13/14.5px** · 크게 14/16px. `<html data-density>` 가 `text-xs`/`text-sm` 전체를 바꾸고, 선택값은 localStorage `k8s:density` 로 저장돼 `local_prefs` 동기화로 다른 기기에도 따라온다), `NavMenuManager`, `DefaultAppsManager`(사이드바·상단바 **조직 기본 앱 구성** — 개인화 안 한 계정에 적용, `GET/PUT /ui-settings/home-prefs-defaults`, 변경 감사 기록), `PageStyleManager`, `TerminalAppearanceSettings`.
   - `스키마 점검` 탭: `SchemaHealthPanel` — 모델(`Base.metadata`)과 실제 DB 를 비교해 드리프트(missing_table / missing_column / not_null_drift / orphan_not_null_column — 모델에 없는 DB 전용 컬럼이 NOT NULL+기본값 없음이라 모든 저장이 실패하는 경우)를 표로 보여주고, **안전한 것만**(컬럼 추가 nullable · 레거시 NOT NULL 해제) 복구한다. `실행 계획 보기`(dry-run)로 실행될 SQL 을 먼저 확인할 수 있다. Alembic 없이 `create_all` 로 운영하는 구조상 오래된 DB 가 모델과 어긋나 특정 기능만 500 이 나는 문제를 서버 로그 없이 화면에서 진단·복구하기 위한 탭.
   - `접근 제어` 탭(`FeatureAccessManager`): **화면별 노출**(단순 on/off) + **세부 역할 제한(고급, WBS 전용)** 두 섹션, 단일 저장 버튼(같은 draft 를 공유해 서로 덮어쓰지 않음). "화면별 노출"은 `ScreenCatalogList`(공용 — Your Island 화면추가 피커와 그룹/검색 렌더링을 공유)로 NAV_MAP 전체 화면(자기 자신·admin 전용 화면 제외)을 그룹별로 나열하고, 각 줄 체크박스로 `feature_access[path].enabled=false` 를 토글한다. admin 은 항상 접근 가능하고 기본값은 열림. 하나를 끄면 **사이드바 메뉴 숨김 + Your Island 화면추가 목록 제외 + 이미 담긴 Island 패널 접근 차단(잠금 안내) + 직접 URL 접근 차단(홈으로 리다이렉트)** 이 동시에 적용된다 — `useNavCatalog` 의 `featureAllowed`, `IslandPanelHost`, `App.tsx` 의 `RouteAccessGate` 가 전부 같은 `canAccessFeature(feature_access, path, user)` 판정을 공유하기 때문. `feature_access` 맵의 키는 라우트 경로 자체(예: `/wbs`)라 화면별 개별 매핑이 필요 없다. 서버도 같은 규칙을 강제한다 — `backend/app/auth/feature_access.py` 의 `FEATURE_API_PATTERNS` 에 등록된 **화면 전용 API** 는 인증 라우터 공통 의존성(`enforce_feature_access`)이 403 으로 막는다(여러 화면이 공유하는 API 는 등록하지 않는다). 새 화면 전용 API 를 만들면 이 표에도 추가한다.
   - `접근 제어` 탭 하단 `ClusterViewerMaskSetting`(MacCard "클러스터 네트워크 정보 (viewer)"): 켜면 viewer(및 admin·operator 외 역할)의 `/clusters` 목록·상세 응답에서 IP·CIDR·bond IP/MAC·호스트명·AS 번호·API 엔드포인트·Prometheus/Alertmanager 주소·`node_ips`·`kubeconfig_path`·`cilium_config` 를 비우고 `network_masked=true` 를 붙이며, `GET /clusters/{id}/cilium-config` 는 kubectl 없이 `source: "masked"` 를 준다. 기본 off. `GET/PUT /api/v1/ui-settings/cluster-viewer-mask`(PUT admin 전용, 값이 바뀌면 감사 `settings.cluster_viewer_mask.update`) — 판정 `backend/app/services/cluster_network_mask.py`. 다른 화면(인프라 노드·토폴로지)의 IP 는 "화면별 노출"로 막는다.
