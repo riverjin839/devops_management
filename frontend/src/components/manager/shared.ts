@@ -6,6 +6,9 @@ export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning
 
 export const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 export const BTN_PRIMARY = 'inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+/** 시트(엑셀형 표) 머리글·칸 — DESIGN_SYSTEM §12.12.4. Manager 화면 표와 같은 밀도. */
+export const SHEET_TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground';
+export const SHEET_TD = 'border-b border-border px-3 py-1.5 align-middle';
 
 export function sortClusters(list: ManagerCluster[]): ManagerCluster[] {
   return [...list].sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || a.name.localeCompare(b.name));

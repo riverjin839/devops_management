@@ -21,6 +21,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { LevelIcon } from '@/components/manager/badges';
 import { KindDialog } from '@/components/k8s-inspector/KindDialog';
 import type { ManagerLevel } from '@/types';
+import { BTN } from '@/components/manager/shared';
 import {
   BUILTIN_KINDS, CHECKS, MOCK_CURRENT_STAGE, MOCK_HISTORY, MOCK_NODES, NODE_MODE_HINT, NODE_MODE_LABEL, SEED_CUSTOM_KINDS,
   STAGES, STAGE_META, STAGE_NODE_MODES, checksOf, resultOf, simulateResult,
@@ -101,7 +102,7 @@ function ResultRow({ check, r, progress, included, stale, selectable, onToggle, 
       <div className="flex items-center gap-1">
         {check.manual && r.status !== 'pass' && !live && (
           <button type="button" disabled={!canOperate} title={withHint(label)} aria-label={label} onClick={onConfirm}
-            className="inline-flex h-7 items-center gap-1 rounded-xl border border-border bg-card px-2 text-xs text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+            className={cn(BTN, 'h-7 px-2 text-xs')}>
             <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />확인
           </button>
         )}

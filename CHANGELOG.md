@@ -10,6 +10,10 @@
 
 1.134.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **DevOps Manager 라이프사이클 탭 시트 재구성(목업)** — Day 열마다 카드를 쌓던 보드를 클러스터 × Day 시트로 바꿨다. 문제 있는 클러스터가 위, 정상은 「정상 N개」로 접히고, Day 칸은 완료 · 현재 n/m · – 만 보이며 사유·단계 설명·담당은 hover 로 옮겼다. Frontend: `components/manager/lifecycle/LifecycleTab.tsx`, 시트 상수 `SHEET_TH`·`SHEET_TD`(`components/manager/shared.ts`).
+- **디자인 스킬 `pep-ui-design`** — 새 화면은 카드 대신 엑셀 시트형 표, 핵심 단어와 버튼만(용어·설명은 hover), 같은 영역 기존 화면 패턴 재사용. `DESIGN_SYSTEM.md` §12.12.1 보강 · §12.12.3 · §12.12.4.
+
 ## [1.134.0] - 2026-12-10
 
 ### Changed

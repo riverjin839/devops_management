@@ -28,6 +28,7 @@
 | `docs-sync` | 기능 추가/변경 후 문서(README·CLAUDE.md·CODE_MAP·SCREENS·CHANGELOG) 동기화. CI `docs-sync` 검사 실패 시 |
 | `km-patterns` | KM(K8s Manager) 운영 패턴(실행 순서 그래프·유지보수 모드·업그레이드 사전 점검·집계 알람·재시작 대기·자동 복구 예산 등)을 PEP 에 이식할 때. 모듈형 — `modules/` 에서 필요한 것만 읽는다 |
 | `host-inspector` | Cloudera Manager Host Inspector · Ambari Host Checks 분석과 PEP "노드 인스펙터"(노드 사전·정기 점검 — 이름 해석·시간·커널 튜닝·버전/UID 일치·디스크·잔여물) 이식 설계. 모듈형 — `modules/` 에서 필요한 것만 읽는다 |
+| `pep-ui-design` | 새 화면·탭·목업을 그리기 전에 — 카드 대신 엑셀 시트형 표, 핵심 단어와 버튼만(용어·설명은 hover), 같은 영역 기존 화면 패턴 재사용. 절차·시트 규격·자가 점검 |
 | `ux-ui-designer` | 디자인 감사·UX 점검·`DESIGN.md` 현행화/백로그 운영 (전담 에이전트: `.claude/agents/ux-ui-designer.md`) |
 | `impeccable` | 프론트엔드 화면(웹/랜딩/대시보드/컴포넌트) 디자인 품질 개선 — 3rd-party 스킬([impeccable.style](https://impeccable.style)). `/impeccable init` 으로 시작, `polish`/`audit`/`critique` 등 23개 서브커맨드 + 60개 결정론적 안티패턴 감지 규칙 제공 (전담 에이전트 4종: `.claude/agents/impeccable-*.md`) |
 
