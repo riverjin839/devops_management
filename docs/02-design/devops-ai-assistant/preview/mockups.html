@@ -106,12 +106,6 @@
   .box .ph{color:hsl(var(--muted-foreground));font-size:13px;min-height:40px}
   .box .row{display:flex;align-items:center;gap:6px;margin-top:6px}
   .ro{font-size:11px;color:hsl(var(--muted-foreground));border:1px dashed hsl(var(--border));padding:1px 6px}
-  /* 실행 로그 */
-  .logp{width:400px;border-left:1px solid hsl(var(--border));display:flex;flex-direction:column;background:hsl(var(--card));flex-shrink:0}
-  .logh{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid hsl(var(--border));font-size:12px}
-  .logb{flex:1;overflow:auto;background:#0f172a;color:#cbd5e1;font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.65;padding:8px 10px}
-  .logb .t{color:#64748b}.logb .cmd{color:#7dd3fc}.logb .ok{color:#86efac}.logb .wr{color:#fcd34d}.logb .th{color:#94a3b8;font-style:italic}
-  .lvsel{display:flex;gap:2px}.lvsel span{padding:1px 6px;border:1px solid hsl(var(--border));font-size:11px;color:hsl(var(--muted-foreground))}.lvsel span.on{background:hsl(var(--secondary));color:hsl(var(--foreground))}
   /* 섹션 공통 */
   .page{flex:1;overflow:auto;padding:16px 20px}
   .mac{border:1px solid hsl(var(--border));background:hsl(var(--card));margin-bottom:14px}
@@ -129,6 +123,31 @@
   .quick{margin-top:16px}
   .info{display:inline-flex;width:14px;height:14px;border-radius:999px;border:1px solid hsl(var(--muted-foreground));color:hsl(var(--muted-foreground));font-size:9px;align-items:center;justify-content:center;cursor:help}
   .scr{display:none}.scr.on{display:block}
+  .muted{color:hsl(var(--muted-foreground));font-size:12px}
+  .r{text-align:right}
+  .in{width:100%;border:1px solid hsl(var(--border));background:hsl(var(--card));padding:5px 8px;font:inherit;font-size:13px;color:hsl(var(--foreground))}
+  .in:focus{outline:2px solid hsl(var(--ring,222 47% 11%)/.4);outline-offset:-1px;border-color:hsl(var(--primary))}
+  input.inp.in{width:220px;height:28px;font-size:12px}
+  .area{border:0;border-top:1px solid hsl(var(--border));resize:vertical;line-height:1.6;font-size:12.5px;padding:8px 12px}
+  .form{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;padding:12px;align-items:start;font-size:13px}
+  .form>label{color:hsl(var(--muted-foreground));padding-top:6px;display:flex;gap:4px;align-items:center}
+  .seg{display:inline-flex;border:1px solid hsl(var(--border));justify-self:start}
+  .seg span{padding:4px 12px;font-size:12px;cursor:pointer;border-right:1px solid hsl(var(--border))}
+  .seg span:last-child{border-right:0}
+  .seg span.on{background:hsl(var(--primary));color:#fff}
+  .ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+  .var{height:22px;font-size:11px;font-family:ui-monospace,monospace;font-weight:400}
+  .side{width:420px;border-left:1px solid hsl(var(--border));display:flex;flex-direction:column;background:hsl(var(--card));flex-shrink:0}
+  .side .tabs span{padding:10px 12px}
+  pre.md{flex:1;overflow:auto;margin:0;padding:12px;font-size:11.5px;line-height:1.6;font-family:ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;background:hsl(var(--secondary)/.5)}
+  .err{background:hsl(var(--crit-bg));color:hsl(var(--crit));font-size:12.5px;padding:6px 20px;border-bottom:1px solid hsl(var(--border))}
+  .sw{cursor:pointer;display:inline-block;vertical-align:middle}
+  .dlg-bg{position:absolute;inset:0;background:hsl(222 47% 11%/.35);display:flex;align-items:center;justify-content:center;z-index:20}
+  .dlg{width:520px;background:hsl(var(--card));border:1px solid hsl(var(--border))}
+  .toast{position:absolute;bottom:16px;right:16px;background:hsl(var(--foreground));color:hsl(var(--card));font-size:12px;padding:8px 12px;z-index:30}
+  #sk-root{position:relative}
+  .rowact{display:flex;gap:4px;justify-content:flex-end}
+  .rowact .btn{height:22px;font-size:11px}
 </style>
 </head>
 <body>
@@ -136,7 +155,7 @@
   <b>DEVOPS AI ASSISTANT 목업</b>
   <button data-s="s1" class="on">1 상단 바</button>
   <button data-s="s2">2 새 대화</button>
-  <button data-s="s3">3 채팅 + 로그</button>
+  <button data-s="s3">3 채팅</button>
   <button data-s="s4">4 기능 센터</button>
   <button data-s="s5">5 프로젝트</button>
   <button data-s="s6">6 사이드바 접힘</button>
@@ -271,7 +290,7 @@
   <p class="note">빈 대화. 고정한 기능 4개는 카드가 아니라 시트 행. 범위 칩은 대화마다 저장. "읽기 전용" 칩 hover 로 의미 설명.</p>
 </section>
 
-<!-- 3 채팅 + 로그 -->
+<!-- 3 채팅 -->
 <section class="scr" id="s3">
   <div class="frame">
     <div data-tpl="top" data-cur="1"></div>
@@ -284,8 +303,7 @@
           <span class="chip">범위 <b>gpu-prod / ai-serving</b></span>
           <span class="chip">프로젝트 <b>AI 서빙 운영</b></span>
           <span class="sp"></span>
-          <label class="toggle LOGT"><span class="sw on"></span>로그 보기</label>
-          <button class="btn">공유</button>
+                    <button class="btn">공유</button>
         </div>
         <div class="split">
           <div style="flex:1;display:flex;flex-direction:column;min-width:0">
@@ -294,7 +312,7 @@
               <div class="msg a">
                 <div class="who">DEVOPS AI ASSISTANT <span class="tag">claude-opus-5-5</span></div>
                 <div class="think"><svg><use href="#chev"/></svg>이전 컨테이너 로그와 GPU 메모리 지표를 대조함</div>
-                <details class="steps" open>
+                <details class="steps">
                   <summary><span>조사 과정</span><span class="n">도구 5</span><span class="n">7.4초</span><span class="n">근거 4</span></summary>
                   <table class="sheet">
                     <thead><tr><th class="num">#</th><th>도구</th><th>대상</th><th>결과</th><th class="num">ms</th></tr></thead>
@@ -324,88 +342,134 @@
               <div class="row"><span class="ro" title="클러스터를 바꾸는 명령은 실행하지 않습니다">읽기 전용</span><span class="sp"></span><button class="ibtn" title="첨부" aria-label="첨부"><svg><use href="#paper"/></svg></button><button class="btn btnp" title="보내기" aria-label="보내기"><svg><use href="#send"/></svg></button></div>
             </div></div></div>
           </div>
-          <div class="logp LOGP">
-            <div class="logh"><b style="font-weight:500">실행 로그</b><span class="tag">완료</span><span class="sp"></span><div class="lvsel"><span class="on">전체</span><span>CMD</span><span>오류</span></div></div>
-            <div class="logb">
-<div><span class="t">02:41:07</span> 시작 · 범위 gpu-prod/ai-serving · 기능 파드 장애 분석</div>
-<div><span class="t">02:41:07</span> 캐시 읽기 18,240 · 새 입력 612</div>
-<div class="th"><span class="t">02:41:08</span> 재시작 수가 많은 파드부터 확인</div>
-<div><span class="t">02:41:08</span> TOOL k8s_list pods -l app=qwen3</div>
-<div class="cmd"><span class="t">02:41:08</span> CMD kubectl --context gpu-prod -n ai-serving get pods -l app=qwen3 -o wide</div>
-<div class="ok"><span class="t">02:41:08</span> OK 3 rows · 180ms</div>
-<div><span class="t">02:41:08</span> TOOL k8s_describe pod qwen3-7c9f-2kq</div>
-<div class="cmd"><span class="t">02:41:08</span> CMD kubectl --context gpu-prod -n ai-serving describe pod qwen3-7c9f-2kq</div>
-<div class="wr"><span class="t">02:41:09</span> WARN lastState OOMKilled exit 137</div>
-<div><span class="t">02:41:09</span> TOOL k8s_logs previous tail=2000</div>
-<div class="cmd"><span class="t">02:41:09</span> CMD kubectl --context gpu-prod -n ai-serving logs qwen3-7c9f-2kq -c vllm --previous --tail 2000</div>
-<div class="ok"><span class="t">02:41:10</span> OK 2000 줄 → 요약 41 줄 (마스킹 2)</div>
-<div><span class="t">02:41:10</span> TOOL promql gpu_mem_used[6h]</div>
-<div class="cmd"><span class="t">02:41:10</span> CMD promql max by(pod)(DCGM_FI_DEV_FB_USED{namespace="ai-serving"})[6h:5m]</div>
-<div class="ok"><span class="t">02:41:11</span> OK 72 points · 410ms</div>
-<div><span class="t">02:41:11</span> TOOL wiki_search "vLLM OOM"</div>
-<div class="ok"><span class="t">02:41:11</span> OK 위키 2 · 업무 1 · 95ms</div>
-<div class="th"><span class="t">02:41:12</span> 배포 변경 시각과 OOM 시작 시각 대조</div>
-<div><span class="t">02:41:14</span> 답 작성 · 출력 1,104 토큰</div>
-<div class="ok"><span class="t">02:41:14</span> 완료 · 7.4초 · 도구 5</div>
-            </div>
-          </div>
         </div>
       </div>
     </div>
   </div>
-  <p class="note">「로그 보기」 토글(사용자 선택, 저장) → 우측 실시간 실행 로그(RunLogPanel). <code>CMD</code> 줄은 관리자에게만 — 도구 실행기가 <code>command_trace.record()</code> 로 남긴다. 꺼도 메시지의 "조사 과정" 시트로 요약은 남는다. 조치는 실행 버튼 없이 제안 + 해당 PEP 화면 링크.</p>
+  <p class="note">실행 로그 패널 없음 — 답 위 "조사 과정" 시트(도구·대상·결과·소요)만 접어서 남긴다. 조치는 실행 버튼 없이 제안 + 해당 PEP 화면 링크.</p>
 </section>
 
-<!-- 4 기능 센터 -->
+<!-- 4 기능 센터 (동작하는 목업: 목록 · 필터 · 켜기/끄기 · 사본 · 추가 · 편집 · 삭제 · SKILL.md 미리보기 · 버전) -->
 <section class="scr" id="s4">
   <div class="frame">
     <div data-tpl="top" data-cur="1"></div>
     <div class="body">
       <div data-tpl="main"></div>
       <div data-tpl="aside" data-on="skills"></div>
-      <div class="main">
-        <div class="phead"><h1>기능 센터</h1><span class="info" title="자주 쓰는 지시·도구·출력 틀을 묶은 단위. 대화에서 /이름 으로 부르거나 모델이 스스로 고른다.">i</span><span class="sp"></span><button class="btn">사본 만들기</button><button class="btn btnp"><svg><use href="#plus"/></svg>추가</button></div>
-        <div class="page">
-          <div class="tabs"><span class="on">기능</span><span>도구</span></div>
-          <div class="mac">
-            <div class="filter"><div class="inp">검색</div><span class="chip"><b>전체</b></span><span class="chip">장애 분석</span><span class="chip">로그</span><span class="chip">문서</span><span class="chip">위키</span></div>
-            <table class="sheet">
-              <thead><tr><th aria-label="상태"></th><th>기능</th><th>분류</th><th class="num">도구 <span class="info" title="허용 도구 수 — 전부 읽기">i</span></th><th>effort</th><th>범위</th><th class="num">7일 사용</th><th>고정</th></tr></thead>
-              <tbody>
-                <tr><td><span class="lv n"></span></td><td class="lnk" title="재시작·CrashLoop·OOM 파드를 describe·이전 로그·지표·위키로 조사">파드 장애 분석</td><td>장애 분석</td><td class="num">6</td><td>high</td><td>전체</td><td class="num">48</td><td>예</td></tr>
-                <tr><td><span class="lv n"></span></td><td class="lnk">로그 요약</td><td>로그</td><td class="num">3</td><td>medium</td><td>전체</td><td class="num">61</td><td>예</td></tr>
-                <tr><td><span class="lv n"></span></td><td class="lnk">알람 원인</td><td>장애 분석</td><td class="num">5</td><td>high</td><td>전체</td><td class="num">22</td><td>예</td></tr>
-                <tr><td><span class="lv n"></span></td><td class="lnk">이벤트 타임라인</td><td>장애 분석</td><td class="num">4</td><td>medium</td><td>전체</td><td class="num">9</td><td></td></tr>
-                <tr><td><span class="lv n"></span></td><td class="lnk">일일 점검 요약</td><td>점검</td><td class="num">4</td><td>medium</td><td>전체</td><td class="num">31</td><td></td></tr>
-                <tr><td><span class="lv n"></span></td><td class="lnk">변경 영향 검토</td><td>점검</td><td class="num">5</td><td>high</td><td>전체</td><td class="num">4</td><td></td></tr>
-                <tr><td><span class="lv n"></span></td><td class="lnk">주간보고 초안</td><td>문서</td><td class="num">3</td><td>medium</td><td>전체</td><td class="num">6</td><td></td></tr>
-                <tr><td><span class="lv n"></span></td><td class="lnk">위키 정리</td><td>위키</td><td class="num">4</td><td>medium</td><td>전체</td><td class="num">12</td><td>예</td></tr>
-                <tr><td><span class="lv w"></span></td><td class="lnk">위키 점검</td><td>위키</td><td class="num">3</td><td>medium</td><td>전체</td><td class="num">1</td><td></td></tr>
-                <tr><td><span class="lv n"></span></td><td class="lnk">vLLM 튜닝 점검</td><td>장애 분석</td><td class="num">4</td><td>high</td><td>AI 서빙 운영</td><td class="num">7</td><td></td></tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="mac">
-            <div class="mach">도구 <span class="info" title="레지스트리는 읽기 도구만 받는다. 쓰기 도구 등록 시 부팅 실패.">i</span></div>
-            <table class="sheet">
-              <thead><tr><th>도구</th><th>그룹</th><th>접근</th><th>대상</th><th class="num">7일 호출</th><th class="num">오류</th></tr></thead>
-              <tbody>
-                <tr><td class="mono">k8s_list</td><td>K8S</td><td>읽기</td><td>pods·deploy·sts·ds·svc·nodes·events…</td><td class="num">412</td><td class="num">0</td></tr>
-                <tr><td class="mono">k8s_describe</td><td>K8S</td><td>읽기</td><td>모든 kind (secret 제외)</td><td class="num">160</td><td class="num">0</td></tr>
-                <tr><td class="mono">k8s_logs</td><td>K8S</td><td>읽기</td><td>pods/log · tail ≤ 2000</td><td class="num">133</td><td class="num">2</td></tr>
-                <tr><td class="mono">k8s_top</td><td>K8S</td><td>읽기</td><td>metrics.k8s.io</td><td class="num">40</td><td class="num">0</td></tr>
-                <tr><td class="mono">alarms · check_results · changes</td><td>PEP</td><td>읽기</td><td>DB</td><td class="num">210</td><td class="num">0</td></tr>
-                <tr><td class="mono">promql</td><td>PEP</td><td>읽기</td><td>Prometheus</td><td class="num">88</td><td class="num">3</td></tr>
-                <tr><td class="mono">wiki_search · work_items_search</td><td>지식</td><td>읽기</td><td>LLM 위키 · 업무 관리</td><td class="num">301</td><td class="num">0</td></tr>
-              </tbody>
-            </table>
+      <div class="main" id="sk-root">
+        <!-- 목록 -->
+        <div id="sk-list" style="display:flex;flex-direction:column;flex:1;min-height:0">
+          <div class="phead"><h1>기능 센터</h1><span class="info" title="지침 · 허용 도구 · 출력 틀을 묶은 재사용 단위(Agent Skills). 대화에서 /이름 으로 부르거나 모델이 설명을 보고 스스로 고른다.">i</span><span class="sp"></span>
+            <button class="btn" id="sk-import" title="SKILL.md 가져오기" aria-label="SKILL.md 가져오기">가져오기</button>
+            <button class="btn btnp" id="sk-new"><svg><use href="#plus"/></svg>추가</button></div>
+          <div class="page">
+            <div class="tabs" role="tablist"><span class="on" data-tab="skills" role="tab">기능</span><span data-tab="tools" role="tab">도구</span></div>
+            <div class="mac" id="sk-tab-skills">
+              <div class="filter">
+                <input class="inp in" id="sk-q" placeholder="검색" aria-label="검색">
+                <div id="sk-cats" style="display:flex;gap:4px"></div>
+                <span class="sp"></span>
+                <span class="muted" id="sk-count"></span>
+              </div>
+              <table class="sheet">
+                <thead><tr><th aria-label="켜짐"></th><th>기능</th><th>호출</th><th>분류</th><th class="num">도구 <span class="info" title="허용 도구 수 — 전부 읽기">i</span></th><th>effort</th><th>범위</th><th>버전</th><th class="num">7일 사용</th><th>고정</th><th aria-label="동작"></th></tr></thead>
+                <tbody id="sk-rows"></tbody>
+              </table>
+            </div>
+            <div class="mac" id="sk-tab-tools" style="display:none">
+              <div class="mach">도구 <span class="info" title="레지스트리는 읽기 도구만 받는다. 쓰기 도구 등록 시 부팅 실패.">i</span></div>
+              <table class="sheet">
+                <thead><tr><th>도구</th><th>그룹</th><th>접근</th><th>대상</th><th class="num">쓰는 기능</th></tr></thead>
+                <tbody id="sk-tools"></tbody>
+              </table>
+            </div>
           </div>
         </div>
+
+        <!-- 편집기 -->
+        <div id="sk-edit" style="display:none;flex-direction:column;flex:1;min-height:0">
+          <div class="phead">
+            <a class="lnk" id="sk-back" style="font-size:13px">기능 센터</a><span class="muted">›</span>
+            <h1 id="sk-title">새 기능</h1>
+            <span class="tag" id="sk-ver"></span>
+            <span class="sp"></span>
+            <button class="btn" id="sk-ai" title="한 문장 설명으로 초안 만들기" aria-label="AI 초안">AI 초안</button>
+            <button class="btn" id="sk-export">내보내기</button>
+            <button class="btn" id="sk-del" style="color:hsl(var(--crit))">삭제</button>
+            <button class="btn" id="sk-cancel">취소</button>
+            <button class="btn btnp" id="sk-save">저장</button>
+          </div>
+          <div class="err" id="sk-err" style="display:none"></div>
+          <div style="flex:1;display:flex;min-height:0">
+            <div class="page" style="flex:1">
+              <div class="mac">
+                <div class="mach">기본</div>
+                <div class="form">
+                  <label>이름 <span class="info" title="화면에 보이는 이름. 1~2단어 권장.">i</span></label>
+                  <div><input class="in" id="f-label" maxlength="30"></div>
+                  <label>호출 <span class="info" title="대화에서 /호출 로 부른다. 영문 소문자·숫자·- , 3~32자, 중복 불가.">i</span></label>
+                  <div style="display:flex;align-items:center;gap:4px"><span class="mono muted">/</span><input class="in mono" id="f-slug" maxlength="32" style="max-width:260px"></div>
+                  <label>설명 <span class="info" title="언제 이 기능을 쓰는지. 모델이 이 문장만 보고 기능을 고르므로 '무엇을 · 언제' 를 쓴다. 200자 이내.">i</span></label>
+                  <div><textarea class="in" id="f-desc" rows="2" maxlength="200"></textarea><div class="muted r" id="f-desc-n"></div></div>
+                  <label>분류</label>
+                  <div><select class="in" id="f-cat" style="max-width:200px"></select></div>
+                  <label>범위 <span class="info" title="나만: 개인 기능 · 프로젝트: 그 프로젝트 대화에서만 · 전체: 모든 사용자(관리자만 저장)">i</span></label>
+                  <div class="seg" id="f-scope"><span data-v="나만">나만</span><span data-v="프로젝트">프로젝트</span><span data-v="전체">전체</span></div>
+                  <label>effort <span class="info" title="생각 깊이. 단순 요약은 low·medium, 장애 분석은 high.">i</span></label>
+                  <div class="seg" id="f-effort"><span data-v="low">low</span><span data-v="medium">medium</span><span data-v="high">high</span></div>
+                  <label>옵션</label>
+                  <div style="display:flex;gap:16px;align-items:center"><label class="ck"><input type="checkbox" id="f-on"> 켜짐</label><label class="ck"><input type="checkbox" id="f-pin"> 새 대화에 고정</label></div>
+                </div>
+              </div>
+              <div class="mac">
+                <div class="mach">지침 <span class="info" title="기능을 고르면 모델에 붙는 본문(마크다운). 변수는 대화 범위 값으로 바뀐다.">i</span><span class="sp"></span>
+                  <span class="muted" style="font-weight:400">변수</span>
+                  <button class="btn var" data-v="{{cluster}}">cluster</button><button class="btn var" data-v="{{namespace}}">namespace</button><button class="btn var" data-v="{{project}}">project</button><button class="btn var" data-v="{{user}}">user</button></div>
+                <textarea class="in mono area" id="f-body" rows="12" spellcheck="false"></textarea>
+                <div class="muted r" style="padding:2px 12px 6px" id="f-body-n"></div>
+              </div>
+              <div class="mac">
+                <div class="mach">도구 <span class="info" title="이 기능이 부를 수 있는 도구. 전부 읽기 도구 — 쓰기 도구는 목록에 없다.">i</span><span class="sp"></span><span class="muted" style="font-weight:400" id="f-tools-n"></span></div>
+                <table class="sheet"><thead><tr><th aria-label="선택"></th><th>도구</th><th>그룹</th><th>접근</th><th>대상</th></tr></thead><tbody id="f-tools"></tbody></table>
+              </div>
+              <div class="mac">
+                <div class="mach">출력 틀 <span class="info" title="답의 머리 구성. 비우면 자유 형식.">i</span></div>
+                <textarea class="in mono area" id="f-out" rows="6" spellcheck="false"></textarea>
+              </div>
+              <div class="mac">
+                <div class="mach">참고 자료 <span class="info" title="기능을 쓸 때 함께 읽는 위키 페이지·업무 가이드. 필요할 때만 로드된다.">i</span><span class="sp"></span><button class="btn" id="f-ref-add">추가</button></div>
+                <table class="sheet"><thead><tr><th>자료</th><th>종류</th><th aria-label="동작"></th></tr></thead><tbody id="f-refs"></tbody></table>
+              </div>
+              <div class="mac">
+                <div class="mach">예시 질문 <span class="info" title="새 대화 바로가기와 모델 선택 정확도에 쓰인다. 한 줄에 하나.">i</span></div>
+                <textarea class="in area" id="f-ex" rows="3"></textarea>
+              </div>
+            </div>
+            <div class="side">
+              <div class="tabs" style="margin:0;padding:0 8px"><span class="on" data-ptab="md">SKILL.md</span><span data-ptab="ver">버전</span></div>
+              <pre class="md" id="p-md"></pre>
+              <div id="p-ver" style="display:none;overflow:auto">
+                <table class="sheet"><thead><tr><th>버전</th><th>저장</th><th>누가</th><th aria-label="동작"></th></tr></thead><tbody id="p-ver-rows"></tbody></table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI 초안 / 가져오기 대화상자 -->
+        <div class="dlg-bg" id="dlg" style="display:none">
+          <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+            <div class="mach" id="dlg-t"></div>
+            <div style="padding:12px"><textarea class="in" id="dlg-in" rows="5"></textarea><div class="muted" id="dlg-hint" style="margin-top:6px"></div></div>
+            <div style="display:flex;gap:6px;justify-content:flex-end;padding:0 12px 12px"><button class="btn" id="dlg-no">취소</button><button class="btn btnp" id="dlg-ok"></button></div>
+          </div>
+        </div>
+        <div class="toast" id="toast" style="display:none"></div>
       </div>
     </div>
   </div>
-  <p class="note">기능 = 지침 + 허용 도구 + 출력 틀 (Claude Agent Skills 방식). 시스템 프롬프트엔 이름·한 줄 설명만, 본문은 호출 시 로드(점진 로딩). 설명은 행 hover. 실제 화면은 두 탭(기능·도구) — 목업은 한 장에 함께 보인다.</p>
+  <p class="note">동작하는 목업 — 행 클릭 = 편집, <b>추가</b> = 새 기능, <b>AI 초안</b> = 한 문장 설명으로 채우기, 저장 시 검증(이름·호출 형식·중복·설명·도구 1개 이상·지침 길이)과 버전 +1, 우측은 모델이 받는 <code>SKILL.md</code> 실시간 미리보기·버전 이력(되돌리기). 상태는 페이지 메모리에만 있다(새로고침하면 초기화).</p>
 </section>
+
 
 <!-- 5 프로젝트 -->
 <section class="scr" id="s5">
@@ -477,7 +541,7 @@
       <div data-tpl="main"></div>
       <div data-tpl="aside" data-on="h1" data-coll="1"></div>
       <div class="main">
-        <div class="phead"><h1>ai-serving vLLM 파드 재시작 원인</h1><span class="chip">범위 <b>gpu-prod / ai-serving</b></span><span class="sp"></span><label class="toggle"><span class="sw"></span>로그 보기</label><button class="btn">공유</button></div>
+        <div class="phead"><h1>ai-serving vLLM 파드 재시작 원인</h1><span class="chip">범위 <b>gpu-prod / ai-serving</b></span><span class="sp"></span><button class="btn">공유</button></div>
         <div class="thread"><div class="col">
           <div class="msg u"><div class="who">나</div><div class="bubble">ai-serving 의 qwen 서빙 파드가 새벽에 계속 재시작됐어. 원인 찾아서 정리해줘.</div></div>
           <div class="msg a"><div class="who">DEVOPS AI ASSISTANT</div>
@@ -488,7 +552,7 @@
       </div>
     </div>
   </div>
-  <p class="note">사이드바 접힘(48px, 상태 유지) · 로그 보기 꺼짐 — 조사 과정은 접힌 한 줄 요약.</p>
+  <p class="note">사이드바 접힘(48px, 상태 유지) — 조사 과정은 접힌 한 줄 요약.</p>
 </section>
 
 <script>
@@ -510,10 +574,177 @@
     document.querySelectorAll('.mock-nav button').forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === b.dataset.s));
   }));
-  document.querySelectorAll('.LOGT').forEach(t => t.addEventListener('click', () => {
-    const sw = t.querySelector('.sw'); sw.classList.toggle('on');
-    t.closest('.main').querySelector('.LOGP').style.display = sw.classList.contains('on') ? '' : 'none';
+  /* ── 기능 센터 (목업 상태: 메모리) ───────────────────────────── */
+  const TOOLS = [
+    ['k8s_list','K8S','pods·deploy·sts·ds·svc·nodes·events'],['k8s_describe','K8S','모든 kind (secret 제외)'],
+    ['k8s_logs','K8S','pods/log · tail ≤ 2000'],['k8s_top','K8S','metrics.k8s.io'],['k8s_rollout_history','K8S','ReplicaSet 이력'],
+    ['alarms','PEP','알람'],['check_results','PEP','점검 매트릭스 · 심층 점검'],['node_inspector','PEP','노드 인스펙터'],
+    ['changes','PEP','서비스 구성 · 감사 로그 변경 이력'],['promql','PEP','Prometheus'],['cilium_flows','PEP','Hubble 흐름'],
+    ['wiki_search','지식','LLM 위키'],['work_items_search','지식','업무 관리'],['ops_notes_search','지식','운영 노트'],
+  ];
+  const CATS = ['장애 분석','로그','점검','문서','위키'];
+  const D = (o) => Object.assign({on:true,pin:false,scope:'전체',effort:'medium',use:0,refs:[],out:'',ex:'',ver:1,hist:[]},o);
+  let SK = [
+    D({id:1,label:'파드 장애 분석',slug:'pod-triage',cat:'장애 분석',effort:'high',pin:true,use:48,
+      desc:'재시작·CrashLoopBackOff·OOMKilled·Pending 파드의 원인을 찾을 때. describe·이전 로그·지표·변경 이력·위키를 대조한다.',
+      tools:['k8s_list','k8s_describe','k8s_logs','promql','changes','wiki_search'],
+      body:'# 파드 장애 분석\n\n대상: {{cluster}} / {{namespace}}\n\n1. k8s_list 로 재시작 수·상태가 나쁜 파드부터 고른다.\n2. k8s_describe 로 lastState·종료 사유·이벤트를 본다.\n3. 종료 사유가 있으면 k8s_logs previous=true 로 직전 로그를 본다.\n4. 시작 시각 전후 promql(메모리·CPU·GPU)과 changes(배포·설정 변경)를 대조한다.\n5. wiki_search 로 같은 증상의 과거 사건·런북을 찾는다.\n\n규칙\n- 클러스터를 바꾸는 명령은 실행하지 않는다. 조치는 제안과 PEP 화면 링크만.\n- 근거마다 인용 번호를 단다.',
+      out:'## 결론\n## 근거\n## 확인 명령\n## 제안 (실행 안 함)', refs:[['vLLM 운영 런북','위키'],['파드 재시작 대응','업무 가이드']],
+      ex:'ai-serving 파드가 새벽에 계속 재시작됐어\npayments 네임스페이스 Pending 파드 원인', ver:3,
+      hist:[[3,'12/08 14:20','admin'],[2,'11/30 09:12','admin'],[1,'11/21 17:40','admin']]}),
+    D({id:2,label:'로그 요약',slug:'log-summary',cat:'로그',pin:true,use:61,desc:'긴 파드 로그나 붙여넣은 로그를 오류 패턴·빈도·첫 발생 시각으로 묶어 요약할 때.',tools:['k8s_logs','k8s_list','wiki_search'],body:'# 로그 요약\n\n- 같은 메시지는 숫자·id 를 지운 패턴으로 묶어 횟수를 센다.\n- 첫 발생·마지막 발생 시각과 대표 줄 1개를 남긴다.\n- 비밀값은 이미 가려져 있다. 다시 추정하지 않는다.',out:'## 패턴 (횟수순)\n## 처음 나온 오류\n## 추정 원인',ex:'이 로그 요약해줘'}),
+    D({id:3,label:'알람 원인',slug:'alarm-cause',cat:'장애 분석',effort:'high',pin:true,use:22,desc:'발생 중인 알람의 원인을 지표·이벤트·변경 이력으로 좁힐 때.',tools:['alarms','promql','k8s_describe','changes','wiki_search'],body:'# 알람 원인\n\n1. alarms 로 열린 알람과 라벨을 본다.\n2. 알람 식의 지표를 promql 로 6시간 범위로 다시 본다.\n3. 관련 리소스를 describe 하고 changes 로 직전 변경을 찾는다.'}),
+    D({id:4,label:'이벤트 타임라인',slug:'event-timeline',cat:'장애 분석',use:9,desc:'장애 구간의 K8S 이벤트·알람·변경을 시간순 한 표로 정리할 때.',tools:['k8s_list','alarms','changes','check_results']}),
+    D({id:5,label:'일일 점검 요약',slug:'daily-check',cat:'점검',use:31,desc:'오늘 점검 매트릭스·심층 점검·노드 인스펙터 결과에서 이상만 모아 요약할 때.',tools:['check_results','node_inspector','alarms','k8s_top']}),
+    D({id:6,label:'변경 영향 검토',slug:'change-review',cat:'점검',effort:'high',use:4,desc:'최근 설정·배포 변경이 어떤 서비스에 영향을 줬는지 지표 전후로 비교할 때.',tools:['changes','promql','k8s_rollout_history','alarms','k8s_list']}),
+    D({id:7,label:'주간보고 초안',slug:'weekly-report',cat:'문서',use:6,desc:'이번 주 완료 업무·장애·변경을 모아 주간보고 초안을 쓸 때.',tools:['work_items_search','alarms','changes']}),
+    D({id:8,label:'위키 정리',slug:'wiki-ingest',cat:'위키',pin:true,use:12,desc:'대화·완료 업무·운영 노트를 위키 페이지 수정안으로 만들 때(관리자 승인 후 반영).',tools:['wiki_search','work_items_search','ops_notes_search','changes']}),
+    D({id:9,label:'위키 점검',slug:'wiki-lint',cat:'위키',use:1,on:false,desc:'위키 페이지 간 모순·오래된 값·실제 클러스터와 다른 내용을 찾을 때.',tools:['wiki_search','k8s_list','k8s_top']}),
+    D({id:10,label:'vLLM 튜닝 점검',slug:'vllm-tuning',cat:'장애 분석',scope:'프로젝트',effort:'high',use:7,desc:'vLLM 서빙의 KV 캐시·배치·GPU 메모리 설정이 부하에 맞는지 볼 때.',tools:['k8s_describe','promql','k8s_logs','wiki_search']}),
+  ];
+  const $ = (id) => document.getElementById(id);
+  let cat = '전체', editing = null, draft = null;
+  const toast = (t) => { const e=$('toast'); e.textContent=t; e.style.display=''; clearTimeout(toast.h); toast.h=setTimeout(()=>e.style.display='none',2200); };
+  const esc = (t) => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  function renderList() {
+    $('sk-cats').innerHTML = ['전체',...CATS].map(c => `<span class="chip" data-c="${c}" style="cursor:pointer">${c===cat?'<b>'+c+'</b>':c}</span>`).join('');
+    const q = $('sk-q').value.trim().toLowerCase();
+    const rows = SK.filter(s => (cat==='전체'||s.cat===cat) && (!q || (s.label+s.slug+s.desc).toLowerCase().includes(q)));
+    $('sk-count').textContent = rows.length + ' / ' + SK.length;
+    $('sk-rows').innerHTML = rows.length ? rows.map(s => `<tr data-id="${s.id}" style="cursor:pointer">
+      <td><span class="sw ${s.on?'on':''}" data-sw="${s.id}" role="switch" aria-checked="${s.on}" aria-label="켜짐" title="${s.on?'켜짐':'꺼짐'}"></span></td>
+      <td class="lnk" title="${esc(s.desc)}">${esc(s.label)}</td><td class="mono muted">/${esc(s.slug)}</td><td>${s.cat}</td>
+      <td class="num" title="${s.tools.join(', ')}">${s.tools.length}</td><td>${s.effort}</td><td>${s.scope}</td><td class="muted">v${s.ver}</td>
+      <td class="num">${s.use}</td><td>${s.pin?'예':''}</td>
+      <td><div class="rowact"><button class="btn" data-copy="${s.id}">사본</button></div></td></tr>`).join('')
+      : '<tr><td colspan="11" style="text-align:center;padding:24px" class="muted">기능 없음</td></tr>';
+    $('sk-tools').innerHTML = TOOLS.map(t => `<tr><td class="mono">${t[0]}</td><td>${t[1]}</td><td>읽기</td><td>${t[2]}</td><td class="num" title="${SK.filter(s=>s.tools.includes(t[0])).map(s=>s.label).join(', ')}">${SK.filter(s=>s.tools.includes(t[0])).length}</td></tr>`).join('');
+  }
+  $('sk-q').addEventListener('input', renderList);
+  $('sk-cats').addEventListener('click', e => { const c=e.target.closest('[data-c]'); if(c){cat=c.dataset.c; renderList();} });
+  document.querySelectorAll('#sk-list [data-tab]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('#sk-list [data-tab]').forEach(x => x.classList.toggle('on', x===t));
+    $('sk-tab-skills').style.display = t.dataset.tab==='skills'?'':'none'; $('sk-tab-tools').style.display = t.dataset.tab==='tools'?'':'none';
   }));
+  $('sk-rows').addEventListener('click', e => {
+    const sw = e.target.closest('[data-sw]'), cp = e.target.closest('[data-copy]'), tr = e.target.closest('tr[data-id]');
+    if (sw) { const s=SK.find(x=>x.id==sw.dataset.sw); s.on=!s.on; renderList(); toast(s.label+(s.on?' 켜짐':' 꺼짐')); return; }
+    if (cp) { const s=SK.find(x=>x.id==cp.dataset.copy); let n=2; while(SK.some(x=>x.slug===s.slug+'-'+n)) n++;
+      const c = JSON.parse(JSON.stringify(s)); Object.assign(c,{id:Date.now(),label:s.label+' 사본',slug:s.slug+'-'+n,scope:'나만',pin:false,use:0,ver:1,hist:[[1,'방금','나']]});
+      SK.push(c); renderList(); openEdit(c.id); toast('사본 만듦 — 범위 나만'); return; }
+    if (tr) openEdit(+tr.dataset.id);
+  });
+
+  function openEdit(id) {
+    editing = id; const src = id ? SK.find(s=>s.id===id) : D({id:0,label:'',slug:'',cat:'장애 분석',desc:'',tools:[],body:'# \n\n대상: {{cluster}} / {{namespace}}\n\n1. \n\n규칙\n- 클러스터를 바꾸는 명령은 실행하지 않는다.',scope:'나만',ver:0});
+    draft = JSON.parse(JSON.stringify(src));
+    $('sk-list').style.display='none'; $('sk-edit').style.display='flex'; $('sk-err').style.display='none';
+    $('sk-title').textContent = id ? draft.label : '새 기능'; $('sk-ver').textContent = id ? 'v'+draft.ver : '초안';
+    $('sk-del').style.display = id ? '' : 'none'; $('sk-ai').style.display = id ? 'none' : '';
+    $('f-cat').innerHTML = CATS.map(c=>`<option ${c===draft.cat?'selected':''}>${c}</option>`).join('');
+    $('f-label').value=draft.label; $('f-slug').value=draft.slug; $('f-desc').value=draft.desc; $('f-body').value=draft.body||'';
+    $('f-out').value=draft.out; $('f-ex').value=draft.ex; $('f-on').checked=draft.on; $('f-pin').checked=draft.pin;
+    renderForm();
+  }
+  function renderForm() {
+    ['scope','effort'].forEach(k => $('f-'+k).querySelectorAll('span').forEach(x=>x.classList.toggle('on',x.dataset.v===draft[k])));
+    $('f-tools').innerHTML = TOOLS.map(t=>`<tr><td><input type="checkbox" data-t="${t[0]}" ${draft.tools.includes(t[0])?'checked':''} aria-label="${t[0]}"></td><td class="mono">${t[0]}</td><td>${t[1]}</td><td>읽기</td><td class="muted">${t[2]}</td></tr>`).join('');
+    $('f-refs').innerHTML = draft.refs.length ? draft.refs.map((r,i)=>`<tr><td class="lnk">${esc(r[0])}</td><td>${r[1]}</td><td><div class="rowact"><button class="btn" data-rm="${i}">빼기</button></div></td></tr>`).join('') : '<tr><td colspan="3" class="muted" style="padding:10px 12px">없음</td></tr>';
+    const hist = draft.hist.length ? draft.hist : [];
+    $('p-ver-rows').innerHTML = hist.length ? hist.map((h,i)=>`<tr><td>v${h[0]}${i===0?' <span class="tag">현재</span>':''}</td><td>${h[1]}</td><td>${h[2]}</td><td>${i?'<div class="rowact"><button class="btn" data-rb="'+h[0]+'">되돌리기</button></div>':''}</td></tr>`).join('') : '<tr><td colspan="4" class="muted" style="padding:10px 12px">저장 전</td></tr>';
+    preview();
+  }
+  function sync() {
+    draft.label=$('f-label').value; draft.slug=$('f-slug').value; draft.desc=$('f-desc').value; draft.cat=$('f-cat').value;
+    draft.body=$('f-body').value; draft.out=$('f-out').value; draft.ex=$('f-ex').value; draft.on=$('f-on').checked; draft.pin=$('f-pin').checked;
+    preview();
+  }
+  function preview() {
+    $('f-desc-n').textContent = (draft.desc||'').length + ' / 200';
+    $('f-body-n').textContent = (draft.body||'').length.toLocaleString() + ' / 8,000';
+    $('f-tools-n').textContent = draft.tools.length + '개 선택';
+    $('p-md').textContent =
+`---
+name: ${draft.slug||'<호출>'}
+description: ${draft.desc||'<설명>'}
+x-pep:
+  label: ${draft.label}
+  category: ${draft.cat}
+  scope: ${draft.scope}
+  effort: ${draft.effort}
+  allowed-tools: [${draft.tools.join(', ')}]
+  pinned: ${draft.pin}
+  enabled: ${draft.on}
+---
+
+${draft.body||''}
+${draft.out ? '\n## 출력 틀\n'+draft.out+'\n' : ''}${draft.refs.length ? '\n## 참고 자료\n'+draft.refs.map(r=>'- '+r[1]+': '+r[0]).join('\n')+'\n' : ''}${draft.ex ? '\n## 예시 질문\n'+draft.ex.split('\n').filter(Boolean).map(x=>'- '+x).join('\n')+'\n' : ''}`;
+  }
+  ['f-label','f-slug','f-desc','f-body','f-out','f-ex','f-cat','f-on','f-pin'].forEach(id => $(id).addEventListener('input', sync));
+  ['f-cat','f-on','f-pin'].forEach(id => $(id).addEventListener('change', sync));
+  ['scope','effort'].forEach(k => $('f-'+k).addEventListener('click', e => { const v=e.target.dataset.v; if(v){draft[k]=v; renderForm();} }));
+  $('f-tools').addEventListener('change', e => { const t=e.target.dataset.t; if(!t) return; draft.tools = e.target.checked ? [...draft.tools,t] : draft.tools.filter(x=>x!==t); preview(); });
+  $('f-refs').addEventListener('click', e => { const r=e.target.dataset.rm; if(r!==undefined){draft.refs.splice(+r,1); renderForm();} });
+  $('f-ref-add').addEventListener('click', () => { const pool=[['AI 서빙 변경 일지','위키'],['etcd 디프래그 런북','위키'],['장애 보고 양식','업무 가이드'],['Cilium 정책 드롭 대응','위키']];
+    const n = pool.find(p=>!draft.refs.some(r=>r[0]===p[0])); if(n){draft.refs.push(n); renderForm();} });
+  document.querySelectorAll('.var').forEach(b => b.addEventListener('click', () => { const ta=$('f-body'), p=ta.selectionStart;
+    ta.value = ta.value.slice(0,p)+b.dataset.v+ta.value.slice(ta.selectionEnd); ta.focus(); ta.selectionStart=ta.selectionEnd=p+b.dataset.v.length; sync(); }));
+  document.querySelectorAll('#sk-edit [data-ptab]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('#sk-edit [data-ptab]').forEach(x=>x.classList.toggle('on',x===t));
+    $('p-md').style.display = t.dataset.ptab==='md'?'':'none'; $('p-ver').style.display = t.dataset.ptab==='ver'?'':'none'; }));
+  $('p-ver-rows').addEventListener('click', e => { const v=e.target.dataset.rb; if(v){ toast('v'+v+' 내용으로 편집기를 채움 — 저장하면 새 버전'); } });
+
+  function validate() {
+    const e=[];
+    if (!draft.label.trim()) e.push('이름 없음');
+    if (!/^[a-z0-9][a-z0-9-]{2,31}$/.test(draft.slug)) e.push('호출 형식: 영문 소문자·숫자·- 3~32자');
+    else if (SK.some(s=>s.slug===draft.slug && s.id!==editing)) e.push('호출 중복: /'+draft.slug);
+    if (draft.desc.trim().length < 10) e.push('설명 10자 이상');
+    if (!draft.tools.length) e.push('도구 1개 이상');
+    if ((draft.body||'').length > 8000) e.push('지침 8,000자 초과');
+    if (/\b(apply|patch|delete|scale|exec|restart|drain|cordon)\b/i.test(draft.body||'')) e.push('지침에 쓰기 동사 — 실행 지시는 둘 수 없음(제안만)');
+    return e;
+  }
+  $('sk-save').addEventListener('click', () => { sync(); const e=validate();
+    if (e.length) { $('sk-err').textContent = e.join(' · '); $('sk-err').style.display=''; return; }
+    const now = new Date(), ts = (now.getMonth()+1)+'/'+now.getDate()+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    draft.ver = (draft.ver||0)+1; draft.hist = [[draft.ver,ts,'나'],...draft.hist];
+    if (editing) SK = SK.map(s=>s.id===editing?draft:s); else { draft.id=Date.now(); SK.push(draft); }
+    closeEdit(); toast(draft.label+' 저장 — v'+draft.ver); });
+  const closeEdit = () => { $('sk-edit').style.display='none'; $('sk-list').style.display='flex'; renderList(); };
+  $('sk-cancel').addEventListener('click', closeEdit); $('sk-back').addEventListener('click', closeEdit);
+  $('sk-del').addEventListener('click', () => { if (!confirm(draft.label+' 삭제?')) return; SK = SK.filter(s=>s.id!==editing); closeEdit(); toast('삭제함'); });
+  $('sk-new').addEventListener('click', () => openEdit(0));
+  $('sk-export').addEventListener('click', () => { sync(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([$('p-md').textContent],{type:'text/markdown'})); a.download=(draft.slug||'skill')+'.SKILL.md'; a.click(); });
+
+  let dlgMode = '';
+  const openDlg = (mode) => { dlgMode=mode; $('dlg').style.display='flex'; $('dlg-in').value='';
+    $('dlg-t').textContent = mode==='ai' ? 'AI 초안' : 'SKILL.md 가져오기';
+    $('dlg-ok').textContent = mode==='ai' ? '초안 만들기' : '가져오기';
+    $('dlg-in').placeholder = mode==='ai' ? '예: 노드 NotReady 원인을 kubelet 로그·이벤트·노드 인스펙터로 찾는 기능' : '---\nname: ...\ndescription: ...\n---\n본문';
+    $('dlg-hint').textContent = mode==='ai' ? '초안은 편집기에만 채워지고, 저장 전까지 아무 데도 반영되지 않는다.' : 'Agent Skills 형식(front matter + 본문). 허용 도구는 PEP 읽기 도구만 남긴다.';
+    $('dlg-in').focus(); };
+  $('sk-ai').addEventListener('click', () => openDlg('ai'));
+  $('sk-import').addEventListener('click', () => openDlg('import'));
+  $('dlg-no').addEventListener('click', () => $('dlg').style.display='none');
+  $('dlg-ok').addEventListener('click', () => {
+    const v = $('dlg-in').value.trim(); $('dlg').style.display='none';
+    if (dlgMode==='ai') {
+      Object.assign(draft,{label:'노드 NotReady',slug:'node-notready',cat:'장애 분석',effort:'high',
+        desc:v||'노드가 NotReady 일 때 kubelet·런타임 로그, 노드 이벤트, 노드 인스펙터 결과로 원인을 좁힌다.',
+        tools:['k8s_list','k8s_describe','node_inspector','alarms','changes','wiki_search'],
+        body:'# 노드 NotReady\n\n대상: {{cluster}}\n\n1. k8s_list nodes 로 NotReady 노드와 전환 시각을 찾는다.\n2. k8s_describe node 로 Conditions(MemoryPressure·DiskPressure·PIDPressure)와 이벤트를 본다.\n3. node_inspector 로 시간 동기·디스크·커널 파라미터 이상을 본다.\n4. changes 로 직전 kubelet·containerd 설정 변경을 찾는다.\n5. wiki_search 로 같은 노드·증상의 과거 사건을 찾는다.\n\n규칙\n- 클러스터를 바꾸는 명령은 실행하지 않는다. 조치는 제안과 PEP 화면 링크만.',
+        out:'## 결론\n## 근거\n## 확인 명령\n## 제안 (실행 안 함)', ex:'gpu-07 노드가 NotReady 야'});
+      openEditFromDraft(); toast('초안 채움 — 확인 후 저장');
+    } else {
+      const m = v.match(/name:\s*(.+)/), d = v.match(/description:\s*(.+)/), body = v.split(/^---$/m).pop().trim();
+      openEdit(0); Object.assign(draft,{slug:(m?m[1].trim():''),label:(m?m[1].trim():''),desc:(d?d[1].trim():''),body}); openEditFromDraft(); toast('가져옴 — 도구를 고른 뒤 저장');
+    }
+  });
+  function openEditFromDraft() { $('f-label').value=draft.label; $('f-slug').value=draft.slug; $('f-desc').value=draft.desc; $('f-body').value=draft.body;
+    $('f-out').value=draft.out; $('f-ex').value=draft.ex; $('f-cat').value=draft.cat; renderForm(); }
+  renderList();
   if (location.hash) document.querySelector('.mock-nav button[data-s="' + location.hash.slice(1) + '"]')?.click();
 </script>
 </body>
