@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEVOPS AI ASSISTANT — 목업</title>
+<style>
+  /* PEP light 테마 토큰 (frontend/src/index.css) — 각진 모서리 기본(--corner 0) */
+  :root{
+    --background:210 40% 98%;--foreground:222 47% 11%;--card:0 0% 100%;--primary:200 98% 32%;
+    --secondary:210 33% 95%;--muted-foreground:215 16% 43%;--border:214 32% 91%;
+    --sidebar:214 30% 14%;--sidebar-fg:210 40% 96%;--sidebar-muted:215 20% 65%;--sidebar-accent:217 33% 22%;--sidebar-border:217 30% 24%;
+    --warn:38 92% 30%;--warn-bg:38 92% 92%;--crit:0 84% 44%;--crit-bg:0 84% 94%;--ok:142 71% 28%;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;color:hsl(var(--foreground));background:#d9dee5}
+  .mock-nav{display:flex;gap:4px;padding:10px 16px;background:#1e2430;position:sticky;top:0;z-index:50;flex-wrap:wrap;align-items:center}
+  .mock-nav b{color:#cbd5e1;font-weight:500;font-size:12px;margin-right:8px}
+  .mock-nav button{background:transparent;border:1px solid #3b4555;color:#cbd5e1;padding:4px 10px;font-size:12px;cursor:pointer}
+  .mock-nav button.on{background:#e2e8f0;color:#0f172a}
+  .frame{width:1440px;height:860px;margin:16px auto;background:hsl(var(--background));display:flex;flex-direction:column;border:1px solid #b8c1cc;overflow:hidden}
+  .note{width:1440px;margin:0 auto 24px;font-size:12px;color:#334155;line-height:1.6}
+  .note code{background:#eef2f6;padding:0 4px}
+  /* 상단 바 */
+  .topbar{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid hsl(var(--border));background:hsl(var(--card));flex-shrink:0}
+  .brand{font-weight:600;font-size:13px;margin-right:16px}
+  .tnav{display:flex;gap:2px}.tnav span{padding:6px 10px;font-size:13px;color:hsl(var(--muted-foreground))}
+  .tright{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ibtn{height:32px;width:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--muted-foreground));cursor:pointer;position:relative}
+  .ibtn:hover,.ibtn:focus-visible,.ibtn.cur{background:hsl(var(--secondary));color:hsl(var(--foreground));outline:none}
+  .ibtn .tip{display:none;position:absolute;top:38px;right:0;white-space:nowrap;background:hsl(var(--foreground));color:hsl(var(--card));font-size:11px;letter-spacing:.04em;padding:4px 8px;z-index:5}
+  .ibtn:hover .tip,.ibtn:focus-visible .tip,.ibtn.showtip .tip{display:block}
+  .searchbtn{height:32px;min-width:180px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid hsl(var(--border));color:hsl(var(--muted-foreground));font-size:12px}
+  .searchbtn kbd{margin-left:auto;font-family:ui-monospace,monospace;border:1px solid hsl(var(--border));padding:0 4px;font-size:11px}
+  .strike{position:relative;opacity:.55}.strike::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;border-top:2px solid hsl(var(--crit))}
+  svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  /* 본체 */
+  .body{flex:1;display:flex;min-height:0}
+  .mainside{width:56px;background:hsl(var(--sidebar));display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:6px;flex-shrink:0}
+  .mainside i{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:hsl(var(--sidebar-muted))}
+  .aside{width:240px;border-right:1px solid hsl(var(--border));background:hsl(var(--card));display:flex;flex-direction:column;flex-shrink:0}
+  .aside.collapsed{width:48px}
+  .ahead{display:flex;align-items:center;gap:6px;padding:8px;border-bottom:1px solid hsl(var(--border))}
+  .newbtn{flex:1;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid hsl(var(--border));background:hsl(var(--card));font-size:13px;cursor:pointer}
+  .anav a{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;color:hsl(var(--foreground));text-decoration:none;cursor:pointer}
+  .anav a:hover{background:hsl(var(--secondary)/.6)}
+  .anav a.on{background:hsl(var(--secondary));font-weight:500}
+  .agrp{padding:12px 12px 4px;font-size:11px;color:hsl(var(--muted-foreground))}
+  .hist a{display:block;padding:5px 12px 5px 36px;font-size:12.5px;color:hsl(var(--foreground));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;cursor:pointer}
+  .hist a:hover{background:hsl(var(--secondary)/.6)}
+  .hist a.on{background:hsl(var(--secondary))}
+  .afoot{margin-top:auto;border-top:1px solid hsl(var(--border));padding:8px 12px;font-size:11.5px;color:hsl(var(--muted-foreground));display:flex;justify-content:space-between}
+  .collapsed .anav a{justify-content:center;padding:8px 0}
+  .collapsed .anav a span,.collapsed .agrp,.collapsed .hist,.collapsed .afoot,.collapsed .newbtn span{display:none}
+  .collapsed .ahead{flex-direction:column;padding:8px 6px}.collapsed .newbtn{width:32px;flex:none;justify-content:center;padding:0}
+  /* 대화 영역 */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .phead{height:48px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid hsl(var(--border));flex-shrink:0}
+  .phead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid hsl(var(--border));font-size:12px;color:hsl(var(--muted-foreground));background:hsl(var(--card));white-space:nowrap}
+  .chip b{color:hsl(var(--foreground));font-weight:500}
+  .sp{flex:1}
+  .toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:hsl(var(--muted-foreground));cursor:pointer;user-select:none}
+  .sw{width:28px;height:16px;border-radius:999px;background:hsl(var(--border));position:relative}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:999px;background:#fff;transition:left .15s}
+  .sw.on{background:hsl(var(--primary))}.sw.on::after{left:14px}
+  .btn{height:28px;padding:0 10px;border:1px solid hsl(var(--border));background:hsl(var(--card));font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:hsl(var(--foreground))}
+  .btn:hover,.btn:focus-visible{background:hsl(var(--secondary))}
+  .btnp{background:hsl(var(--primary));color:#fff;border-color:hsl(var(--primary))}
+  .btnp:hover{background:hsl(200 98% 28%)}
+  .split{flex:1;display:flex;min-height:0}
+  .thread{flex:1;overflow:auto;padding:20px 0}
+  .col{max-width:760px;margin:0 auto;padding:0 24px}
+  .msg{margin-bottom:22px}
+  .who{font-size:12px;color:hsl(var(--muted-foreground));margin-bottom:6px;display:flex;gap:8px;align-items:center}
+  .u .bubble{background:hsl(var(--secondary));padding:10px 12px;line-height:1.6}
+  .a .bubble{line-height:1.7}
+  .a .bubble p{margin-bottom:8px}
+  .a .bubble h3{font-size:13.5px;font-weight:600;margin:12px 0 6px}
+  .think{font-size:12px;color:hsl(var(--muted-foreground));display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  .steps{border:1px solid hsl(var(--border));margin-bottom:10px;background:hsl(var(--card))}
+  .steps summary{list-style:none;cursor:pointer;padding:6px 10px;font-size:12px;color:hsl(var(--muted-foreground));display:flex;gap:10px;align-items:center}
+  .steps summary::-webkit-details-marker{display:none}
+  .steps summary .n{color:hsl(var(--foreground));font-variant-numeric:tabular-nums}
+  table.sheet{width:100%;border-collapse:collapse;font-size:12.5px}
+  .sheet th{white-space:nowrap;border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary)/.6);padding:6px 10px;text-align:left;font-size:12px;font-weight:500;color:hsl(var(--muted-foreground))}
+  .sheet td{border-bottom:1px solid hsl(var(--border));padding:6px 10px;vertical-align:middle}
+  .sheet tr:hover td{background:hsl(var(--secondary)/.4)}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .lnk{color:hsl(var(--primary));cursor:pointer}
+  .cite{font-size:11px;vertical-align:super;color:hsl(var(--primary));cursor:pointer}
+  pre.code{background:hsl(var(--secondary));padding:8px 10px;font-size:12px;font-family:ui-monospace,monospace;overflow:auto;margin:6px 0 8px;border:1px solid hsl(var(--border))}
+  .src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .src span{font-size:11.5px;border:1px solid hsl(var(--border));padding:2px 6px;color:hsl(var(--muted-foreground))}
+  .src span b{color:hsl(var(--primary));font-weight:500}
+  .acts{display:flex;gap:4px;margin-top:8px}
+  .acts .btn{height:24px;font-size:11.5px}
+  .lv{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:2px}
+  .lv.c{background:hsl(var(--crit))}.lv.w{background:hsl(38 92% 50%)}.lv.n{background:hsl(var(--border))}
+  .tag{font-size:11px;padding:1px 6px;border:1px solid hsl(var(--border));color:hsl(var(--muted-foreground))}
+  .tag.w{background:hsl(var(--warn-bg));color:hsl(var(--warn));border-color:transparent}
+  .tag.c{background:hsl(var(--crit-bg));color:hsl(var(--crit));border-color:transparent}
+  .composer{border-top:1px solid hsl(var(--border));padding:12px 0 14px;flex-shrink:0;background:hsl(var(--background))}
+  .box{border:1px solid hsl(var(--input,214 20% 58%));background:hsl(var(--card));padding:10px 12px}
+  .box .ph{color:hsl(var(--muted-foreground));font-size:13px;min-height:40px}
+  .box .row{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .ro{font-size:11px;color:hsl(var(--muted-foreground));border:1px dashed hsl(var(--border));padding:1px 6px}
+  /* 실행 로그 */
+  .logp{width:400px;border-left:1px solid hsl(var(--border));display:flex;flex-direction:column;background:hsl(var(--card));flex-shrink:0}
+  .logh{height:36px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid hsl(var(--border));font-size:12px}
+  .logb{flex:1;overflow:auto;background:#0f172a;color:#cbd5e1;font-family:ui-monospace,monospace;font-size:11.5px;line-height:1.65;padding:8px 10px}
+  .logb .t{color:#64748b}.logb .cmd{color:#7dd3fc}.logb .ok{color:#86efac}.logb .wr{color:#fcd34d}.logb .th{color:#94a3b8;font-style:italic}
+  .lvsel{display:flex;gap:2px}.lvsel span{padding:1px 6px;border:1px solid hsl(var(--border));font-size:11px;color:hsl(var(--muted-foreground))}.lvsel span.on{background:hsl(var(--secondary));color:hsl(var(--foreground))}
+  /* 섹션 공통 */
+  .page{flex:1;overflow:auto;padding:16px 20px}
+  .mac{border:1px solid hsl(var(--border));background:hsl(var(--card));margin-bottom:14px}
+  .mach{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid hsl(var(--border));font-size:13px;font-weight:500}
+  .tabs{display:flex;gap:0;border-bottom:1px solid hsl(var(--border));margin-bottom:12px}
+  .tabs span{padding:8px 14px;font-size:13px;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent;cursor:pointer}
+  .tabs span.on{color:hsl(var(--foreground));border-color:hsl(var(--primary))}
+  .filter{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid hsl(var(--border))}
+  .inp{height:28px;border:1px solid hsl(var(--border));padding:0 8px;font-size:12px;color:hsl(var(--muted-foreground));display:flex;align-items:center;min-width:220px}
+  .kv{display:grid;grid-template-columns:120px 1fr;font-size:12.5px}
+  .kv div{padding:6px 12px;border-bottom:1px solid hsl(var(--border))}
+  .kv div:nth-child(odd){color:hsl(var(--muted-foreground));background:hsl(var(--secondary)/.4)}
+  .welcome{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .welcome h1{font-size:20px;font-weight:600;margin-bottom:14px}
+  .quick{margin-top:16px}
+  .info{display:inline-flex;width:14px;height:14px;border-radius:999px;border:1px solid hsl(var(--muted-foreground));color:hsl(var(--muted-foreground));font-size:9px;align-items:center;justify-content:center;cursor:help}
+  .scr{display:none}.scr.on{display:block}
+</style>
+</head>
+<body>
+<nav class="mock-nav" aria-label="목업 화면">
+  <b>DEVOPS AI ASSISTANT 목업</b>
+  <button data-s="s1" class="on">1 상단 바</button>
+  <button data-s="s2">2 새 대화</button>
+  <button data-s="s3">3 채팅 + 로그</button>
+  <button data-s="s4">4 기능 센터</button>
+  <button data-s="s5">5 프로젝트</button>
+  <button data-s="s6">6 사이드바 접힘</button>
+</nav>
+
+<!-- 공용 SVG -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol>
+  <symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M9 3v18"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="srv" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8"/><rect x="2" y="14" width="20" height="8"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="paper" viewBox="0 0 24 24"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+</svg>
+
+<template id="tpl-top">
+  <div class="topbar">
+    <span class="brand">PEP</span>
+    <div class="tnav"><span>DevOps Manager</span><span>업무</span><span>지식</span><span>인프라</span></div>
+    <div class="tright">
+      <button class="ibtn AIBTN" title="DEVOPS AI ASSISTANT" aria-label="DEVOPS AI ASSISTANT" aria-keyshortcuts="Control+J Meta+J"><svg><use href="#bot"/></svg><span class="tip">DEVOPS AI ASSISTANT</span></button>
+      <button class="ibtn" title="알림" aria-label="알림"><svg><use href="#bell"/></svg></button>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-main">
+  <div class="mainside" aria-hidden="true"><i><svg><use href="#home"/></svg></i><i><svg><use href="#srv"/></svg></i><i><svg><use href="#list"/></svg></i><i><svg><use href="#book"/></svg></i></div>
+</template>
+
+<template id="tpl-aside">
+  <aside class="aside" aria-label="어시스턴트">
+    <div class="ahead">
+      <button class="newbtn" title="새 대화" aria-label="새 대화"><svg><use href="#plus"/></svg><span>새 대화</span></button>
+      <button class="ibtn COLL" title="사이드바 접기" aria-label="사이드바 접기"><svg><use href="#panel"/></svg></button>
+    </div>
+    <nav class="anav">
+      <a data-k="chat"><svg><use href="#chat"/></svg><span>채팅</span></a>
+    </nav>
+    <div class="hist">
+      <div class="agrp">오늘</div>
+      <a class="h1">ai-serving vLLM 파드 재시작 원인</a>
+      <a>prod-a etcd 경고 알람 정리</a>
+      <div class="agrp">7일</div>
+      <a>cilium drop 증가 — payments NS</a>
+      <a>주간보고 초안 12/5</a>
+      <a>노드 gpu-07 NotReady 로그</a>
+    </div>
+    <nav class="anav" style="border-top:1px solid hsl(var(--border));margin-top:6px;padding-top:4px">
+      <a data-k="skills"><svg><use href="#grid"/></svg><span>기능 센터</span></a>
+      <a data-k="projects"><svg><use href="#folder"/></svg><span>프로젝트</span></a>
+    </nav>
+    <div class="hist">
+      <a style="padding-left:36px">AI 서빙 운영</a>
+      <a style="padding-left:36px">prod-a 정기 점검</a>
+    </div>
+    <div class="afoot"><span>claude-opus-5-5</span><span>이번 달 412k 토큰</span></div>
+  </aside>
+</template>
+
+<!-- 1 상단 바 -->
+<section class="scr on" id="s1">
+  <div class="frame" style="height:auto">
+    <div style="padding:12px 16px;font-size:12px;color:hsl(var(--muted-foreground))">지금</div>
+    <div class="topbar">
+      <span class="brand">PEP</span>
+      <div class="tnav"><span>DevOps Manager</span><span>업무</span><span>지식</span><span>인프라</span></div>
+      <div class="tright">
+        <div class="searchbtn strike"><svg><use href="#search"/></svg>화면 검색<kbd>⌘K</kbd></div>
+        <button class="ibtn" title="알림" aria-label="알림"><svg><use href="#bell"/></svg></button>
+      </div>
+    </div>
+    <div style="padding:20px 16px 12px;font-size:12px;color:hsl(var(--muted-foreground))">변경 — 같은 자리에 아이콘 1개, hover 시 이름</div>
+    <div class="topbar" style="margin-bottom:60px">
+      <span class="brand">PEP</span>
+      <div class="tnav"><span>DevOps Manager</span><span>업무</span><span>지식</span><span>인프라</span></div>
+      <div class="tright">
+        <button class="ibtn showtip" title="DEVOPS AI ASSISTANT" aria-label="DEVOPS AI ASSISTANT"><svg><use href="#bot"/></svg><span class="tip">DEVOPS AI ASSISTANT</span></button>
+        <button class="ibtn" title="알림" aria-label="알림"><svg><use href="#bell"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <p class="note">화면 검색 버튼 삭제 → <code>Bot</code> 아이콘 버튼(<code>title</code>·<code>aria-label</code> = DEVOPS AI ASSISTANT). 클릭 → <code>/assistant</code>, 단축키 <code>⌘J</code>. ⌘K 화면 검색은 단축키로만 남고 "AI 에게 묻기" 항목이 추가된다.</p>
+</section>
+
+<!-- 2 새 대화 -->
+<section class="scr" id="s2">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="new"></div>
+      <div class="main">
+        <div class="welcome"><div class="col" style="width:100%">
+          <h1>무엇을 볼까요</h1>
+          <div class="box">
+            <div class="ph">@클러스터 · /기능 · #문서</div>
+            <div class="row">
+              <span class="chip">범위 <b>전체(내 권한)</b></span>
+              <span class="chip">프로젝트 <b>없음</b></span>
+              <span class="ro" title="클러스터를 바꾸는 명령은 실행하지 않습니다">읽기 전용</span>
+              <span class="sp"></span>
+              <button class="ibtn" title="첨부" aria-label="첨부"><svg><use href="#paper"/></svg></button>
+              <button class="btn btnp" title="보내기" aria-label="보내기"><svg><use href="#send"/></svg></button>
+            </div>
+          </div>
+          <div class="mac quick">
+            <table class="sheet">
+              <thead><tr><th>기능</th><th>분류</th><th class="num">도구</th><th></th></tr></thead>
+              <tbody>
+                <tr><td class="lnk">파드 장애 분석</td><td>장애 분석</td><td class="num">6</td><td class="num"><svg><use href="#chev"/></svg></td></tr>
+                <tr><td class="lnk">로그 요약</td><td>로그</td><td class="num">3</td><td class="num"><svg><use href="#chev"/></svg></td></tr>
+                <tr><td class="lnk">알람 원인</td><td>장애 분석</td><td class="num">5</td><td class="num"><svg><use href="#chev"/></svg></td></tr>
+                <tr><td class="lnk">위키 정리</td><td>위키</td><td class="num">4</td><td class="num"><svg><use href="#chev"/></svg></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">빈 대화. 고정한 기능 4개는 카드가 아니라 시트 행. 범위 칩은 대화마다 저장. "읽기 전용" 칩 hover 로 의미 설명.</p>
+</section>
+
+<!-- 3 채팅 + 로그 -->
+<section class="scr" id="s3">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="h1"></div>
+      <div class="main">
+        <div class="phead">
+          <h1>ai-serving vLLM 파드 재시작 원인</h1>
+          <span class="chip">범위 <b>gpu-prod / ai-serving</b></span>
+          <span class="chip">프로젝트 <b>AI 서빙 운영</b></span>
+          <span class="sp"></span>
+          <label class="toggle LOGT"><span class="sw on"></span>로그 보기</label>
+          <button class="btn">공유</button>
+        </div>
+        <div class="split">
+          <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+            <div class="thread"><div class="col">
+              <div class="msg u"><div class="who">나</div><div class="bubble">ai-serving 의 qwen 서빙 파드가 새벽에 계속 재시작됐어. 원인 찾아서 정리해줘.</div></div>
+              <div class="msg a">
+                <div class="who">DEVOPS AI ASSISTANT <span class="tag">claude-opus-5-5</span></div>
+                <div class="think"><svg><use href="#chev"/></svg>이전 컨테이너 로그와 GPU 메모리 지표를 대조함</div>
+                <details class="steps" open>
+                  <summary><span>조사 과정</span><span class="n">도구 5</span><span class="n">7.4초</span><span class="n">근거 4</span></summary>
+                  <table class="sheet">
+                    <thead><tr><th class="num">#</th><th>도구</th><th>대상</th><th>결과</th><th class="num">ms</th></tr></thead>
+                    <tbody>
+                      <tr><td class="num">1</td><td class="mono">k8s_list</td><td class="mono">pods -l app=qwen3</td><td>3개 · 재시작 14/11/9</td><td class="num">180</td></tr>
+                      <tr><td class="num">2</td><td class="mono">k8s_describe</td><td class="mono">pod qwen3-7c9f-2kq</td><td><span class="tag c">OOMKilled</span> exit 137</td><td class="num">220</td></tr>
+                      <tr><td class="num">3</td><td class="mono">k8s_logs</td><td class="mono">previous · tail 2000</td><td>CUDA OOM 3회 · KV 캐시 98%</td><td class="num">640</td></tr>
+                      <tr><td class="num">4</td><td class="mono">promql</td><td class="mono">gpu_mem_used 6h</td><td>02:10~ 급증</td><td class="num">410</td></tr>
+                      <tr><td class="num">5</td><td class="mono">wiki_search</td><td class="mono">vLLM OOM</td><td>위키 2 · 업무 1</td><td class="num">95</td></tr>
+                    </tbody>
+                  </table>
+                </details>
+                <div class="bubble">
+                  <h3>결론</h3>
+                  <p>02:10 이후 배치 요청 증가로 KV 캐시가 98% 까지 차면서 컨테이너 메모리 한도(48Gi)를 넘어 <b>OOMKilled</b> 로 재시작됐습니다.<span class="cite">[2]</span><span class="cite">[3]</span> 같은 시각 <span class="mono">max_num_seqs</span> 가 256 으로 바뀐 배포가 있었습니다.<span class="cite">[4]</span></p>
+                  <h3>확인 명령</h3>
+                  <pre class="code">kubectl -n ai-serving logs qwen3-7c9f-2kq --previous | grep -i "out of memory"</pre>
+                  <h3>제안 (실행 안 함)</h3>
+                  <p><span class="mono">max_num_seqs</span> 를 128 로 되돌리거나 <span class="mono">gpu_memory_utilization</span> 0.85 로 낮추는 방안 — 지난번 같은 증상은 OPS-1423 에서 후자로 해결했습니다.<span class="cite">[1]</span> 적용은 <span class="lnk">앱 서비스 › qwen3</span> 화면에서.</p>
+                  <div class="src"><span><b>[1]</b> 업무 OPS-1423</span><span><b>[2]</b> describe qwen3-7c9f-2kq</span><span><b>[3]</b> 로그 L1182–1190</span><span><b>[4]</b> 위키 › AI 서빙 변경 일지</span></div>
+                  <div class="acts"><button class="btn"><svg><use href="#copy"/></svg>복사</button><button class="btn">업무로</button><button class="btn">위키 제안</button><button class="btn">다시 생성</button></div>
+                </div>
+              </div>
+            </div></div>
+            <div class="composer"><div class="col"><div class="box">
+              <div class="ph">이어서 질문</div>
+              <div class="row"><span class="ro" title="클러스터를 바꾸는 명령은 실행하지 않습니다">읽기 전용</span><span class="sp"></span><button class="ibtn" title="첨부" aria-label="첨부"><svg><use href="#paper"/></svg></button><button class="btn btnp" title="보내기" aria-label="보내기"><svg><use href="#send"/></svg></button></div>
+            </div></div></div>
+          </div>
+          <div class="logp LOGP">
+            <div class="logh"><b style="font-weight:500">실행 로그</b><span class="tag">완료</span><span class="sp"></span><div class="lvsel"><span class="on">전체</span><span>CMD</span><span>오류</span></div></div>
+            <div class="logb">
+<div><span class="t">02:41:07</span> 시작 · 범위 gpu-prod/ai-serving · 기능 파드 장애 분석</div>
+<div><span class="t">02:41:07</span> 캐시 읽기 18,240 · 새 입력 612</div>
+<div class="th"><span class="t">02:41:08</span> 재시작 수가 많은 파드부터 확인</div>
+<div><span class="t">02:41:08</span> TOOL k8s_list pods -l app=qwen3</div>
+<div class="cmd"><span class="t">02:41:08</span> CMD kubectl --context gpu-prod -n ai-serving get pods -l app=qwen3 -o wide</div>
+<div class="ok"><span class="t">02:41:08</span> OK 3 rows · 180ms</div>
+<div><span class="t">02:41:08</span> TOOL k8s_describe pod qwen3-7c9f-2kq</div>
+<div class="cmd"><span class="t">02:41:08</span> CMD kubectl --context gpu-prod -n ai-serving describe pod qwen3-7c9f-2kq</div>
+<div class="wr"><span class="t">02:41:09</span> WARN lastState OOMKilled exit 137</div>
+<div><span class="t">02:41:09</span> TOOL k8s_logs previous tail=2000</div>
+<div class="cmd"><span class="t">02:41:09</span> CMD kubectl --context gpu-prod -n ai-serving logs qwen3-7c9f-2kq -c vllm --previous --tail 2000</div>
+<div class="ok"><span class="t">02:41:10</span> OK 2000 줄 → 요약 41 줄 (마스킹 2)</div>
+<div><span class="t">02:41:10</span> TOOL promql gpu_mem_used[6h]</div>
+<div class="cmd"><span class="t">02:41:10</span> CMD promql max by(pod)(DCGM_FI_DEV_FB_USED{namespace="ai-serving"})[6h:5m]</div>
+<div class="ok"><span class="t">02:41:11</span> OK 72 points · 410ms</div>
+<div><span class="t">02:41:11</span> TOOL wiki_search "vLLM OOM"</div>
+<div class="ok"><span class="t">02:41:11</span> OK 위키 2 · 업무 1 · 95ms</div>
+<div class="th"><span class="t">02:41:12</span> 배포 변경 시각과 OOM 시작 시각 대조</div>
+<div><span class="t">02:41:14</span> 답 작성 · 출력 1,104 토큰</div>
+<div class="ok"><span class="t">02:41:14</span> 완료 · 7.4초 · 도구 5</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">「로그 보기」 토글(사용자 선택, 저장) → 우측 실시간 실행 로그(RunLogPanel). <code>CMD</code> 줄은 관리자에게만 — 도구 실행기가 <code>command_trace.record()</code> 로 남긴다. 꺼도 메시지의 "조사 과정" 시트로 요약은 남는다. 조치는 실행 버튼 없이 제안 + 해당 PEP 화면 링크.</p>
+</section>
+
+<!-- 4 기능 센터 -->
+<section class="scr" id="s4">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="skills"></div>
+      <div class="main">
+        <div class="phead"><h1>기능 센터</h1><span class="info" title="자주 쓰는 지시·도구·출력 틀을 묶은 단위. 대화에서 /이름 으로 부르거나 모델이 스스로 고른다.">i</span><span class="sp"></span><button class="btn">사본 만들기</button><button class="btn btnp"><svg><use href="#plus"/></svg>추가</button></div>
+        <div class="page">
+          <div class="tabs"><span class="on">기능</span><span>도구</span></div>
+          <div class="mac">
+            <div class="filter"><div class="inp">검색</div><span class="chip"><b>전체</b></span><span class="chip">장애 분석</span><span class="chip">로그</span><span class="chip">문서</span><span class="chip">위키</span></div>
+            <table class="sheet">
+              <thead><tr><th aria-label="상태"></th><th>기능</th><th>분류</th><th class="num">도구 <span class="info" title="허용 도구 수 — 전부 읽기">i</span></th><th>effort</th><th>범위</th><th class="num">7일 사용</th><th>고정</th></tr></thead>
+              <tbody>
+                <tr><td><span class="lv n"></span></td><td class="lnk" title="재시작·CrashLoop·OOM 파드를 describe·이전 로그·지표·위키로 조사">파드 장애 분석</td><td>장애 분석</td><td class="num">6</td><td>high</td><td>전체</td><td class="num">48</td><td>예</td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">로그 요약</td><td>로그</td><td class="num">3</td><td>medium</td><td>전체</td><td class="num">61</td><td>예</td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">알람 원인</td><td>장애 분석</td><td class="num">5</td><td>high</td><td>전체</td><td class="num">22</td><td>예</td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">이벤트 타임라인</td><td>장애 분석</td><td class="num">4</td><td>medium</td><td>전체</td><td class="num">9</td><td></td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">일일 점검 요약</td><td>점검</td><td class="num">4</td><td>medium</td><td>전체</td><td class="num">31</td><td></td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">변경 영향 검토</td><td>점검</td><td class="num">5</td><td>high</td><td>전체</td><td class="num">4</td><td></td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">주간보고 초안</td><td>문서</td><td class="num">3</td><td>medium</td><td>전체</td><td class="num">6</td><td></td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">위키 정리</td><td>위키</td><td class="num">4</td><td>medium</td><td>전체</td><td class="num">12</td><td>예</td></tr>
+                <tr><td><span class="lv w"></span></td><td class="lnk">위키 점검</td><td>위키</td><td class="num">3</td><td>medium</td><td>전체</td><td class="num">1</td><td></td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">vLLM 튜닝 점검</td><td>장애 분석</td><td class="num">4</td><td>high</td><td>AI 서빙 운영</td><td class="num">7</td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mac">
+            <div class="mach">도구 <span class="info" title="레지스트리는 읽기 도구만 받는다. 쓰기 도구 등록 시 부팅 실패.">i</span></div>
+            <table class="sheet">
+              <thead><tr><th>도구</th><th>그룹</th><th>접근</th><th>대상</th><th class="num">7일 호출</th><th class="num">오류</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">k8s_list</td><td>K8S</td><td>읽기</td><td>pods·deploy·sts·ds·svc·nodes·events…</td><td class="num">412</td><td class="num">0</td></tr>
+                <tr><td class="mono">k8s_describe</td><td>K8S</td><td>읽기</td><td>모든 kind (secret 제외)</td><td class="num">160</td><td class="num">0</td></tr>
+                <tr><td class="mono">k8s_logs</td><td>K8S</td><td>읽기</td><td>pods/log · tail ≤ 2000</td><td class="num">133</td><td class="num">2</td></tr>
+                <tr><td class="mono">k8s_top</td><td>K8S</td><td>읽기</td><td>metrics.k8s.io</td><td class="num">40</td><td class="num">0</td></tr>
+                <tr><td class="mono">alarms · check_results · changes</td><td>PEP</td><td>읽기</td><td>DB</td><td class="num">210</td><td class="num">0</td></tr>
+                <tr><td class="mono">promql</td><td>PEP</td><td>읽기</td><td>Prometheus</td><td class="num">88</td><td class="num">3</td></tr>
+                <tr><td class="mono">wiki_search · work_items_search</td><td>지식</td><td>읽기</td><td>LLM 위키 · 업무 관리</td><td class="num">301</td><td class="num">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">기능 = 지침 + 허용 도구 + 출력 틀 (Claude Agent Skills 방식). 시스템 프롬프트엔 이름·한 줄 설명만, 본문은 호출 시 로드(점진 로딩). 설명은 행 hover. 실제 화면은 두 탭(기능·도구) — 목업은 한 장에 함께 보인다.</p>
+</section>
+
+<!-- 5 프로젝트 -->
+<section class="scr" id="s5">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="projects"></div>
+      <div class="main">
+        <div class="phead"><h1>AI 서빙 운영</h1><span class="chip">범위 <b>gpu-prod / ai-serving</b></span><span class="chip">공유 <b>테넌트 AI플랫폼</b></span><span class="sp"></span><button class="btn">편집</button><button class="btn btnp"><svg><use href="#plus"/></svg>새 대화</button></div>
+        <div class="page" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start">
+          <div>
+            <div class="mac">
+              <div class="mach">지침</div>
+              <div style="padding:10px 12px;font-size:12.5px;line-height:1.7">ai-serving 네임스페이스 vLLM·TGI 서빙 운영. 답은 한국어, 명령 예시는 kubectl. GPU 지표는 DCGM 기준. 모델 교체 이력은 위키 ‹AI 서빙 변경 일지› 를 먼저 본다.</div>
+            </div>
+            <div class="mac">
+              <div class="mach">설정</div>
+              <div class="kv"><div>기본 범위</div><div>gpu-prod / ai-serving</div><div>기본 기능</div><div>파드 장애 분석</div><div>effort</div><div>high</div><div>대화</div><div>14</div></div>
+            </div>
+          </div>
+          <div class="mac">
+            <div class="mach">지식 <span class="info" title="이 프로젝트 대화가 먼저 참고하는 원천. 캐시되어 매 턴 비용이 낮다.">i</span><span class="sp"></span><button class="btn">추가</button></div>
+            <table class="sheet">
+              <thead><tr><th>원천</th><th>종류</th><th class="num">문서</th><th>동기화</th></tr></thead>
+              <tbody>
+                <tr><td class="lnk">AI 서빙 변경 일지</td><td>위키 페이지</td><td class="num">1</td><td>승인 12/09</td></tr>
+                <tr><td class="lnk">vLLM 운영 런북</td><td>위키 페이지</td><td class="num">1</td><td>승인 12/02</td></tr>
+                <tr><td class="lnk">업무 › AI 플랫폼 (완료)</td><td>업무 관리</td><td class="num">86</td><td>10분 전</td></tr>
+                <tr><td class="lnk">운영 노트 #gpu</td><td>운영 노트</td><td class="num">23</td><td>10분 전</td></tr>
+                <tr><td class="lnk">serving-configs (git)</td><td>위키 소스</td><td class="num">41</td><td>1시간 전</td></tr>
+                <tr><td class="lnk">b300-spec.pdf</td><td>파일</td><td class="num">1</td><td>업로드</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mac" style="grid-column:1 / span 2">
+            <div class="mach">위키 제안 <span class="info" title="업무·대화·소스에서 LLM 이 만든 위키 수정안. 관리자 승인 후 반영.">i</span></div>
+            <table class="sheet">
+              <thead><tr><th aria-label="상태"></th><th>페이지</th><th>연산</th><th>근거</th><th class="num">변경 줄</th><th>상태</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><span class="lv w"></span></td><td class="lnk">vLLM 운영 런북</td><td>ingest</td><td>대화 · 파드 재시작 원인</td><td class="num">+12 −2</td><td>대기</td><td><button class="btn">검토</button></td></tr>
+                <tr><td><span class="lv w"></span></td><td class="lnk">클러스터 › gpu-prod</td><td>lint</td><td>위키 GPU 노드 8 ↔ 실제 10</td><td class="num">+1 −1</td><td>대기</td><td><button class="btn">검토</button></td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">사건 › 2026-11-28 KV 캐시 OOM</td><td>ingest</td><td>업무 OPS-1423 완료</td><td class="num">+38</td><td>승인</td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mac" style="grid-column:1 / span 2">
+            <div class="mach">대화</div>
+            <table class="sheet">
+              <thead><tr><th>제목</th><th>기능</th><th class="num">도구</th><th>최근</th></tr></thead>
+              <tbody>
+                <tr><td class="lnk">ai-serving vLLM 파드 재시작 원인</td><td>파드 장애 분석</td><td class="num">5</td><td>오늘 02:41</td></tr>
+                <tr><td class="lnk">GPU 노드 드라이버 버전 차이</td><td>—</td><td class="num">3</td><td>12/08</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">프로젝트 = 지침 + 지식 + 기본 범위 (Claude Projects 방식). 지식은 업무 관리·운영 노트·LLM 위키를 그대로 연결. 위키 제안은 ingest(새 원천 반영)·lint(모순·실제값 불일치) 결과 — 관리자 승인 후 반영.</p>
+</section>
+
+<!-- 6 접힘 -->
+<section class="scr" id="s6">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="h1" data-coll="1"></div>
+      <div class="main">
+        <div class="phead"><h1>ai-serving vLLM 파드 재시작 원인</h1><span class="chip">범위 <b>gpu-prod / ai-serving</b></span><span class="sp"></span><label class="toggle"><span class="sw"></span>로그 보기</label><button class="btn">공유</button></div>
+        <div class="thread"><div class="col">
+          <div class="msg u"><div class="who">나</div><div class="bubble">ai-serving 의 qwen 서빙 파드가 새벽에 계속 재시작됐어. 원인 찾아서 정리해줘.</div></div>
+          <div class="msg a"><div class="who">DEVOPS AI ASSISTANT</div>
+            <details class="steps"><summary><svg><use href="#chev"/></svg><span>조사 과정</span><span class="n">도구 5</span><span class="n">7.4초</span><span class="n">근거 4</span></summary></details>
+            <div class="bubble"><p>02:10 이후 배치 요청 증가로 KV 캐시가 98% 까지 차면서 컨테이너 메모리 한도를 넘어 <b>OOMKilled</b> 로 재시작됐습니다.<span class="cite">[2]</span><span class="cite">[3]</span> …</p></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">사이드바 접힘(48px, 상태 유지) · 로그 보기 꺼짐 — 조사 과정은 접힌 한 줄 요약.</p>
+</section>
+
+<script>
+  const tpl = id => document.getElementById('tpl-' + id).content.cloneNode(true);
+  document.querySelectorAll('[data-tpl]').forEach(slot => {
+    const frag = tpl(slot.dataset.tpl);
+    if (slot.dataset.cur) frag.querySelector('.AIBTN')?.classList.add('cur');
+    const aside = frag.querySelector('.aside');
+    if (aside) {
+      const on = slot.dataset.on;
+      if (on === 'h1') { aside.querySelector('[data-k=chat]').classList.add('on'); aside.querySelector('.h1').classList.add('on'); }
+      else if (on === 'skills' || on === 'projects') aside.querySelector('[data-k=' + on + ']').classList.add('on');
+      if (slot.dataset.coll) aside.classList.add('collapsed');
+      aside.querySelector('.COLL').addEventListener('click', () => aside.classList.toggle('collapsed'));
+    }
+    slot.replaceWith(frag);
+  });
+  document.querySelectorAll('.mock-nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.mock-nav button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === b.dataset.s));
+  }));
+  document.querySelectorAll('.LOGT').forEach(t => t.addEventListener('click', () => {
+    const sw = t.querySelector('.sw'); sw.classList.toggle('on');
+    t.closest('.main').querySelector('.LOGP').style.display = sw.classList.contains('on') ? '' : 'none';
+  }));
+  if (location.hash) document.querySelector('.mock-nav button[data-s="' + location.hash.slice(1) + '"]')?.click();
+</script>
+</body>
+</html>
