@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.134.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.135.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.135.0] - 2026-12-10
 
 ### Changed
 - **DevOps Manager 라이프사이클 탭 시트 재구성(목업)** — Day 열마다 카드를 쌓던 보드를 클러스터 × Day 시트로 바꿨다. 문제 있는 클러스터가 위, 정상은 「정상 N개」로 접히고, Day 칸은 완료 · 현재 n/m · – 만 보이며 사유·단계 설명·담당은 hover 로 옮겼다. Frontend: `components/manager/lifecycle/LifecycleTab.tsx`, 시트 상수 `SHEET_TH`·`SHEET_TD`(`components/manager/shared.ts`).
