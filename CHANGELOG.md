@@ -8,7 +8,21 @@
 
 ## [Unreleased]
 
-1.137.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.139.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.139.0] - 2026-12-11
+
+### Changed
+- **DevOps Manager 알람 표시 위치 개선** — 열린 알람이 숫자만이 아니라 알람 이름·대상·귀속(서비스·앱)으로 맨 위에 보인다. 클러스터를 펼치면 첫 줄(상위 3건 + 그 밖 N건), 상태 그리드는 맨 위 「알람」 묶음, 클러스터 화면 상태 탭은 「지금 문제」 옆 「열린 알람」 카드. 「모든 문제」 탭은 알람 한 건 = 한 줄로 바꾸고 알람만으로 생긴 서비스·앱 문제 줄을 빼 중복 집계를 없앴다. 앱·DevOps 서비스의 「알람 인박스」는 그 대상으로 거른 목록을 연다. Backend: `services/manager_overview.py` 개요 `alarms.items`(위험 먼저 상위 20건, 귀속 `owner`)·서비스 행 `alert_counts`. Frontend: `components/manager/ManagerAlarmList.tsx`.
+
+### Fixed
+- **DevOps Manager 서비스 알람 배지 색** — 서비스 줄 알람 배지가 알람 심각도가 아니라 서비스 상태로 색을 정해, 다른 이유로 위험인 서비스의 경고 알람 1건도 빨갛게 보이던 것을 고쳤다.
+
+## [1.138.0] - 2026-12-11
+
+### Added
+- **앱 서비스 상세 상태 일러스트** — 앱 서비스 상세 오른쪽 위에 「상태」 칸을 두고 등각 선화(@lucasmarkes/hairline `Exploded`, MIT)로 운영 레벨을 보인다. 레벨이 높을수록 포인터에 세게 반응하고, 경고·위험은 그림이 스스로 움직인다(동작 줄이기 설정이면 쉼). 켜진 선만 레벨 색, 색은 테마 토큰에서 온다. Frontend: `components/manager/LevelFigure.tsx`, `index.css` `.hairline-level`, 의존성 `@lucasmarkes/hairline` 0.5.1.
+- **운영 레벨 아이콘 일괄 변경(hairline 선)** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 채워진 lucide 아이콘에서 1.2px 선 아이콘으로 바꿨다. 윤곽은 중립색, 안쪽 기호만 상태색이고 모양이 레벨마다 다르다(정상 원+체크 · 알 수 없음 원+가로선 · 경고 삼각형+! · 위험 팔각형+×) — 색을 못 구분해도 모양으로 읽힌다. 선 굵기는 아이콘 크기와 상관없이 1.2px. Frontend: `components/manager/badges.tsx`.
 
 ### Fixed
 - **문서 관리 — Confluence 다시 가져오기가 게시 안 한 PEP 수정본을 지우던 문제** — 「재게시 필요」 문서의 다시 가져오기는 이제 확인 창(먼저 게시 / 덮어쓰기 / 취소, 기본 포커스는 「먼저 게시」)을 거친다. 서버도 `force` 없이는 `conflict` 로 돌려주고 덮어쓰지 않는다. 아이콘은 새로고침 대신 구름↓. Backend: `routers/confluence.py` `pull_doc`. Frontend: `hooks/useGuardedPull.ts`, `components/documents/ConfluencePullConfirm.tsx`(`/documents`·`/work-guides/:id` 공용).

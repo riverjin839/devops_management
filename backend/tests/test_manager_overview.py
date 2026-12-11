@@ -55,6 +55,9 @@ def clusters(db):
                       status="firing", received_at=datetime.utcnow()))
     db.add(AlertEvent(cluster_id=a.id, fingerprint=uuid.uuid4().hex, alertname="Old", severity="critical",
                       status="resolved", received_at=datetime.utcnow()))
+    db.add(AlertEvent(cluster_id=a.id, fingerprint=uuid.uuid4().hex, alertname="ServiceConfigDrift", severity="warning",
+                      source="service-config", status="firing", labels={"service": "kubelet"}, resource="node-1",
+                      received_at=datetime.utcnow()))
     db.commit()
     M.invalidate()
     yield a, b
@@ -72,12 +75,42 @@ def test_overview_collects_groups_and_alarms(db, clusters):
     assert ra["operation_level"] == "production"
     assert [s["key"] for s in ra["k8s"]["services"]] == list(M.K8S_SERVICES)
     assert [s["key"] for s in ra["os"]["services"]] == list(M.OS_SERVICES)
-    assert ra["alarms"] == {"critical": 1, "warning": 0}  # resolved 는 빠진다
+    assert (ra["alarms"]["critical"], ra["alarms"]["warning"]) == (1, 1)  # resolved 는 빠진다
+    # 위험 먼저 — 이름·심각도·귀속(서비스 구성 감시 알람은 labels.service 의 서비스, 그 밖은 없음)
+    items = ra["alarms"]["items"]
+    assert [i["alertname"] for i in items] == ["KubeletDown", "ServiceConfigDrift"]
+    assert items[0]["owner"] is None
+    assert items[1]["owner"] == {"kind": "service", "key": "kubelet"}
+    assert items[1]["resource"] == "node-1"
+    # 서비스 줄은 위험·경고를 나눠 받는다(배지 색 = 알람 심각도)
+    kubelet = next(s for s in ra["k8s"]["services"] if s["key"] == "kubelet")
+    assert kubelet["alert_counts"] == {"critical": 0, "warning": 1}
     assert ra["level"] == "critical"
     # kubeconfig 없는 클러스터는 문제로 드러난다
     assert rb["has_kubeconfig"] is False
     assert rb["level"] in ("unknown", "critical")
     assert any("kubeconfig" in p for p in rb["problems"])
+
+
+def test_alarms_attribute_app_by_matched_alert_ids(db, clusters):
+    a, _ = clusters
+    first = M._alarms(db, a)["items"][0]  # noqa: SLF001
+    app = {"id": "app-1", "name": "주문", "alert_ids": [first["id"]]}
+    got = M._alarms(db, a, [app])["items"][0]  # noqa: SLF001
+    assert got["owner"] == {"kind": "app", "id": "app-1", "name": "주문"}
+
+
+def test_alarms_items_capped(db, clusters):
+    from app.models.alert_event import AlertEvent
+
+    a, _ = clusters
+    for i in range(M.ALARM_ITEMS_LIMIT + 3):
+        db.add(AlertEvent(cluster_id=a.id, fingerprint=uuid.uuid4().hex, alertname=f"Many{i}", severity="warning",
+                          status="firing", received_at=datetime.utcnow()))
+    db.commit()
+    al = M._alarms(db, a)  # noqa: SLF001
+    assert al["critical"] + al["warning"] == M.ALARM_ITEMS_LIMIT + 5
+    assert len(al["items"]) == M.ALARM_ITEMS_LIMIT
 
 
 def test_overview_survives_service_failure(db, clusters, monkeypatch):

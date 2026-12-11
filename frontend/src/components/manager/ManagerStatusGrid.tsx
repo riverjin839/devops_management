@@ -1,4 +1,4 @@
-// 상태 그리드 — DevOps Manager 오른쪽 위 고정. 열 = 클러스터(문제 많은 순), 행 = 서비스(K8S 서비스·노드 OS·앱 서비스·알람)
+// 상태 그리드 — DevOps Manager 오른쪽 위 고정. 열 = 클러스터(문제 많은 순), 행 = 알람(맨 위) · 서비스(K8S 서비스·노드 OS·앱 서비스)
 // + 점검(운영 점검·점검 매트릭스 영역, 영역은 펼쳐 항목별로). 정상 칸은 중립색, 상태색은 이상에만.
 // 왼쪽 클러스터 목록과 hover 를 함께 쓴다(열 강조). 칸 크기·행 높이는 CSS 변수(`--sg-*`)로만 바꾼다.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { InfoHint } from '@/components/common/InfoHint';
 import { useCheckMatrixGrid } from '@/hooks/useCheckMatrix';
 import { cellState, groupItems, lastRunProblem, type HeatmapState } from '@/components/check-heatmap/heatmapModel';
 import type { CheckMatrixGrid, ManagerCluster, ManagerLevel } from '@/types';
-import { SERVICE_NAME, appHref, osHref, serviceHref } from './shared';
+import { SERVICE_NAME, alarmHref, alarmTarget, appHref, osHref, serviceHref } from './shared';
 
 type GState = HeatmapState | 'unknown';
 
@@ -78,14 +78,24 @@ function serviceRows(clusters: ManagerCluster[]): Row[] {
       }];
     })),
   });
-  rows.push({
-    id: 'alarms', label: '알람',
-    cells: new Map(clusters.map((c) => [c.id, {
-      state: c.alarms.critical ? 'crit' : c.alarms.warning ? 'warn' : 'ok', to: `/alerts?cluster=${c.id}`,
-      lines: c.alarms.critical || c.alarms.warning ? [`위험 ${c.alarms.critical} · 경고 ${c.alarms.warning}`] : [],
-    }])),
-  });
   return rows;
+}
+
+/** 알람 — 서비스 하나가 아니라 클러스터 전체 신호라 맨 위 자기 묶음. 툴팁 = 위험 먼저 상위 알람 이름. */
+function alarmRows(clusters: ManagerCluster[]): Row[] {
+  return [{
+    id: 'alarms', label: '열린 알람',
+    cells: new Map(clusters.map((c) => {
+      const items = c.alarms.items ?? [];
+      const n = c.alarms.critical + c.alarms.warning;
+      const lines = n ? [`위험 ${c.alarms.critical} · 경고 ${c.alarms.warning}`, ...items.slice(0, 5).map((a) => {
+        const target = alarmTarget(a);
+        return `${a.severity === 'critical' ? '위험' : '경고'} ${a.alertname}${target ? ` — ${target}` : ''}`;
+      })] : [];
+      if (n > 5 && items.length) lines.push(`그 밖 ${n - Math.min(5, items.length)}건`);
+      return [c.id, { state: c.alarms.critical ? 'crit' : c.alarms.warning ? 'warn' : 'ok', to: alarmHref(c.id), lines }];
+    })),
+  }];
 }
 
 function checkRows(clusters: ManagerCluster[], grid: CheckMatrixGrid | undefined, expanded: Set<string>): Row[] {
@@ -152,6 +162,7 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
   const tipRef = useRef<HTMLDivElement>(null);
 
   const sections = useMemo<Section[]>(() => [
+    { id: 'alarm', label: '알람', rows: alarmRows(clusters) },
     { id: 'svc', label: '서비스', rows: serviceRows(clusters) },
     { id: 'chk', label: '점검', rows: checkRows(clusters, grid, expanded) },
   ], [clusters, grid, expanded]);

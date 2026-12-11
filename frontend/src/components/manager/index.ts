@@ -7,6 +7,8 @@ export { ManagerAppDialog } from './ManagerAppDialog';
 export { ChartPanel } from './ManagerCharts';
 export { ManagerIssues, ManagerConfig } from './ManagerIssues';
 export { LevelIcon, AlarmBadge, ConfigBadge, AiBadge } from './badges';
+export { LevelFigure } from './LevelFigure';
+export type { LevelFigureKind } from './LevelFigure';
 export { ManagerAiTab } from './ManagerAiTab';
 export { ManagerDevopsList } from './ManagerDevopsList';
 export { ManagerDevopsDialog } from './ManagerDevopsDialog';

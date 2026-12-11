@@ -1580,6 +1580,20 @@ html.manager .status-ok:where(.border) { border-color: hsl(var(--status-healthy)
 html.manager .hub-tab:not([aria-current]) { color: hsl(var(--primary-text)); }
 html.manager .hub-tab::after { height: 3px; border-radius: 0; }
 html.manager .row-menu-btn { border-color: hsl(var(--input) / 0.6); background-color: hsl(var(--card)); color: hsl(var(--primary-text)); }
+html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-healthy-text)); }
+
+/* 상태 일러스트(components/manager/LevelFigure — @lucasmarkes/hairline) — 그림의 색 변수를 테마 토큰에 묶는다.
+   판(plate)은 카드 바탕과 같아야 뒤 선이 가려진다. 켜진 선(hi)만 레벨 색, 정상·알 수 없음은 중립(클래식만 위에서 녹색). 선 1.2px = LevelIcon. */
+.hairline-level {
+  --hairline-plate: hsl(var(--card));
+  --hairline-hi: hsl(var(--foreground));
+  --hairline-edge: hsl(var(--muted-foreground));
+  --hairline-mid: hsl(var(--muted-foreground) / 0.6);
+  --hairline-lo: hsl(var(--border));
+  --hairline-stroke: 1.2;
+}
+.hairline-level[data-level="warning"] { --hairline-hi: hsl(var(--status-warning)); }
+.hairline-level[data-level="critical"] { --hairline-hi: hsl(var(--status-critical)); }
 
 @layer base {
   * {

@@ -12,7 +12,7 @@ import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { DEVOPS_ICON, LevelIcon, ManagerDevopsDialog } from '@/components/manager';
-import { BTN, devopsKind } from '@/components/manager/shared';
+import { BTN, alarmHref, devopsKind } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useLogPref } from '@/hooks/useLogPref';
 import { useDeleteManagerDevops, useManagerDevopsDetail, useManagerOverview } from '@/hooks/useManager';
@@ -220,7 +220,7 @@ export function ManagerDevopsPage() {
           s.level === 'critical' ? 'border-status-critical/40 bg-status-critical/10' : s.level === 'warning' ? 'border-status-warning/40 bg-status-warning/10' : 'border-border bg-secondary')}>
           <LevelIcon level={s.level} />
           <span className="min-w-0 flex-1">{[...s.reasons, s.alerts.critical + s.alerts.warning ? `열린 알람 ${s.alerts.critical + s.alerts.warning}` : ''].filter(Boolean).join(' · ')}</span>
-          {s.alerts.critical + s.alerts.warning > 0 && <Link to="/alerts" className="text-xs text-primary hover:underline">알람 인박스</Link>}
+          {s.alerts.critical + s.alerts.warning > 0 && <Link to={alarmHref(null, s.name)} className="text-xs text-primary hover:underline">알람 인박스</Link>}
         </div>
       )}
 
