@@ -427,7 +427,7 @@ P2(2026-09)에서 테마 11종을 **바탕 4종 + 시스템**과 **강조색 6�
 
 | `<html>` 클래스 | 성격 | 비고 |
 |---|---|---|
-| `:root` / `html.light` | **기본값** — flat 표면, slate 팔레트, **다크 네이비 사이드바**, `--radius` 8px, `--card-shadow: none` | 강조색 적용 대상 |
+| `:root` / `html.light` | 라이트 — flat 표면, slate 팔레트, **다크 네이비 사이드바**, `--radius` 8px, `--card-shadow: none` | 강조색 적용 대상 |
 | `html.dark` | Databricks-leaning 다크 | 위 §2 "Ops Slate" 계열. 강조색 적용 대상 |
 | `html.comfort` | 화이트 계열 배경(`60 15% 98%`) + 딥그린(#22593D) primary + 민트 서페이스, `--radius` 16px, 소프트 카드 섀도(hover lift) | 자체 색 고정(강조색 무시) |
 | `html.high-contrast` | 흰 바탕·검정 글자·회색 45% 경계, 본문 21:1 · 보조 10.4:1 · 경계 4.8:1, 포커스 링 3px, `text-primary` 앵커 밑줄 | 관제실 대형 화면·빔프로젝터용. 자체 색 고정 |
@@ -442,7 +442,7 @@ P2(2026-09)에서 테마 11종을 **바탕 4종 + 시스템**과 **강조색 6�
 | `html.picasso-portrait` | 피카소 〈소녀의 초상〉(1914)에서 추출 — 에메랄드 바탕(`155 26% 11%`) · 페리윙클 primary(`228 50% 72%`, 짙은 초록 글자) · 마룬 꽃무늬 사이드바 · 점묘 레드 critical | 다크. 자체 색 고정 |
 | `html.picasso-violin` | 피카소 〈바이올린〉(BASS 라벨)에서 추출 — 분필 흰 바탕(`40 10% 91%`) · 바이올렛 primary(`272 32% 44%`, 흰 글자) · 초콜릿 사이드바 + 연노랑 활성 표시 · 주홍 critical | 라이트. 자체 색 고정 |
 | `html.gris-guitar` | 후안 그리스 〈기타〉에서 추출 — 민트 바탕(`150 16% 91%`) · 데님 블루 primary(`208 42% 38%`, 흰 글자) · 네이비 사이드바 · 마룬 critical / 살몬 warning | 라이트. 자체 색 고정 |
-| `html.manager` | Manager 클래식 — 흰 바탕 · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바(`0 0% 17%`) · 3px 라운딩 · Helvetica 계열 · 자간 0 · h1/h2 굵기 400 | 라이트. 자체 색 고정. **예외: 정상 상태도 녹색**(`.status-ok` 클래스가 붙은 정상 표시만 — 다른 테마는 중립) · 허브 탭·행 `⋯` 버튼은 링크 블루(`.hub-tab`·`.row-menu-btn`) |
+| `html.manager` | **기본값**(2026-12~) · Manager 클래식 — 흰 바탕 · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바(`0 0% 17%`) · 3px 라운딩 · Helvetica 계열 · 자간 0 · h1/h2 굵기 400 | 라이트. 자체 색 고정. **예외: 정상 상태도 녹색**(`.status-ok` 클래스가 붙은 정상 표시만 — 다른 테마는 중립) · 허브 탭·행 `⋯` 버튼은 링크 블루(`.hub-tab`·`.row-menu-btn`) |
 | `html.umber-light` | 같은 팔레트의 라이트 — 크림 바탕 · 움버 사이드바 · 오커 primary(글자는 짙은 오커 `36 90% 28%`) | 자체 색 고정 |
 | (`system`) | OS 설정 따라 light/dark 자동 | 클래스는 light/dark 중 하나로 해석됨 → 강조색 적용 |
 
@@ -478,6 +478,7 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 그대로 쓰고**, 모양은 설정이 정한다 — `rounded-none`·`rounded-[Npx]` 로 직접 각지게/둥글게 만들지 않는다(설정 미리보기 예외).
 `rounded-full` 은 배율 밖이라 점·아바타·스위치·숫자 배지(`h-*` 고정 원형)에만 쓴다 — 글자가 든 칩·필터 버튼은 `rounded`(각진 기본).
 SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상이 아니다.
+`rounded-composer`(= `--radius`+8px, 배율 밖)는 DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트(기능) 버튼 전용 예외다 — 사용자 결정으로 모서리 설정과 무관하게 늘 둥글고, 입력 중에는 입력창 테두리가, 마우스를 올리면 힌트 버튼 테두리·글자가 강조색(`primary`)으로 바뀐다(입력창은 2px). 다른 곳에 쓰지 않는다.
 
 예전엔 `rounded`·`rounded-xl`·`rounded-2xl` 이 4/12/16px 고정이라 `--radius` 가 큰 테마에서 타일이 버튼보다
 둥글어지는 등 관계가 뒤집혔다. 8px 테마에서는 예전 고정값과 같아 화면 변화가 없다.
@@ -763,8 +764,9 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
   의미 없기 때문. 새 페이지가 이 네 클래스 중 하나라도 새로 쓰면 자동으로 이 예외의 적용을 받는다.
 - **제외 대상**: `AppShell` 밖 라우트(`/login`, `/me/change-password`)와 팝업 escape 라우트
   (`/k9s/popup`, `/node-ssh/popup`)는 상단바가 없으므로 구 `min-h-screen`/`h-screen` 을 그대로 쓴다.
-- **화면 검색 버튼**(D-073): 우측 그룹 맨 앞의 "화면 검색 ⌘K" 버튼이 커맨드 팔레트를 연다
-  (`useCommandPaletteStore.setOpen(true)`). `md` 미만에서는 아이콘만.
+- **DEVOPS AI ASSISTANT 아이콘**: 우측 그룹 맨 앞의 `Bot` 아이콘(32px, hover 툴팁 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」)이
+  `/assistant` 로 간다 — 예전 "화면 검색 ⌘K" 버튼(D-073) 자리. 화면 검색(커맨드 팔레트)은 버튼 없이 Ctrl/⌘+K 단축키로 남는다
+  (`PageStyleProvider`, Ctrl/⌘+J 도 같은 곳).
 
 ### 12.8 셸 flyout 메뉴 규약 (`components/layout/NavFlyout.tsx`) — 키보드 접근성 필수
 

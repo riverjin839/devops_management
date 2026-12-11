@@ -34,6 +34,7 @@ import { filterSectionsByAccess, installableAppById, sidebarAppSections } from '
 // 사용자 메뉴의 테마는 라이트·다크 두 가지만 고른다. 나머지 바탕 테마·강조색은
 // Settings ▸ 화면 UI 설정 ▸ 테마 갤러리에서 고른다.
 const MENU_THEMES = [
+  { id: 'manager', Icon: Palette },
   { id: 'light', Icon: Sun },
   { id: 'dark', Icon: Moon },
 ] as const;

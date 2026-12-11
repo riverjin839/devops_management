@@ -26,6 +26,8 @@ class AgentConversation(Base):
     # 요약해 둔다. summary_upto = 요약에 들어간 앞쪽 메시지 수(그 뒤만 다시 요약한다).
     summary = Column(Text, nullable=True)
     summary_upto = Column(Integer, nullable=False, default=0, server_default="0")
+    # DEVOPS AI ASSISTANT 프로젝트(``assistant_projects.id``) — FK 없음(프로젝트 삭제가 대화를 막지 않게).
+    project_id = Column(UUID(as_uuid=True), nullable=True, index=True)
 
 
 class AgentMessage(Base):
@@ -40,5 +42,6 @@ class AgentMessage(Base):
     content = Column(Text, nullable=False, default="")
     citations = Column(JSONB, nullable=True)           # RAG 근거 인용
     requests = Column(JSONB, nullable=True)            # need_more_info 정보요청
+    steps = Column(JSONB, nullable=True)               # 어시스턴트 조사 과정 [{i, tool, target, status, summary, ms, cmd}] — cmd 는 관리자에게만 보인다
     model = Column(String(128), nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow, server_default=func.now())

@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEVOPS AI ASSISTANT — 목업</title>
+<style>
+  /* PEP light 테마 토큰 (frontend/src/index.css) — 각진 모서리 기본(--corner 0) */
+  :root{
+    --background:210 40% 98%;--foreground:222 47% 11%;--card:0 0% 100%;--primary:200 98% 32%;
+    --secondary:210 33% 95%;--muted-foreground:215 16% 43%;--border:214 32% 91%;
+    --sidebar:214 30% 14%;--sidebar-fg:210 40% 96%;--sidebar-muted:215 20% 65%;--sidebar-accent:217 33% 22%;--sidebar-border:217 30% 24%;
+    --warn:38 92% 30%;--warn-bg:38 92% 92%;--crit:0 84% 44%;--crit-bg:0 84% 94%;--ok:142 71% 28%;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;color:hsl(var(--foreground));background:#d9dee5}
+  .mock-nav{display:flex;gap:4px;padding:10px 16px;background:#1e2430;position:sticky;top:0;z-index:50;flex-wrap:wrap;align-items:center}
+  .mock-nav b{color:#cbd5e1;font-weight:500;font-size:12px;margin-right:8px}
+  .mock-nav button{background:transparent;border:1px solid #3b4555;color:#cbd5e1;padding:4px 10px;font-size:12px;cursor:pointer}
+  .mock-nav button.on{background:#e2e8f0;color:#0f172a}
+  .frame{width:1440px;height:860px;margin:16px auto;background:hsl(var(--background));display:flex;flex-direction:column;border:1px solid #b8c1cc;overflow:hidden}
+  .note{width:1440px;margin:0 auto 24px;font-size:12px;color:#334155;line-height:1.6}
+  .note code{background:#eef2f6;padding:0 4px}
+  /* 상단 바 */
+  .topbar{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid hsl(var(--border));background:hsl(var(--card));flex-shrink:0}
+  .brand{font-weight:600;font-size:13px;margin-right:16px}
+  .tnav{display:flex;gap:2px}.tnav span{padding:6px 10px;font-size:13px;color:hsl(var(--muted-foreground))}
+  .tright{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ibtn{height:32px;width:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--muted-foreground));cursor:pointer;position:relative}
+  .ibtn:hover,.ibtn:focus-visible,.ibtn.cur{background:hsl(var(--secondary));color:hsl(var(--foreground));outline:none}
+  .ibtn .tip{display:none;position:absolute;top:38px;right:0;white-space:nowrap;background:hsl(var(--foreground));color:hsl(var(--card));font-size:11px;letter-spacing:.04em;padding:4px 8px;z-index:5}
+  .ibtn:hover .tip,.ibtn:focus-visible .tip,.ibtn.showtip .tip{display:block}
+  .searchbtn{height:32px;min-width:180px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid hsl(var(--border));color:hsl(var(--muted-foreground));font-size:12px}
+  .searchbtn kbd{margin-left:auto;font-family:ui-monospace,monospace;border:1px solid hsl(var(--border));padding:0 4px;font-size:11px}
+  .strike{position:relative;opacity:.55}.strike::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;border-top:2px solid hsl(var(--crit))}
+  svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  /* 본체 */
+  .body{flex:1;display:flex;min-height:0}
+  .mainside{width:56px;background:hsl(var(--sidebar));display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:6px;flex-shrink:0}
+  .mainside i{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:hsl(var(--sidebar-muted))}
+  .aside{width:240px;border-right:1px solid hsl(var(--border));background:hsl(var(--card));display:flex;flex-direction:column;flex-shrink:0}
+  .aside.collapsed{width:48px}
+  .ahead{display:flex;align-items:center;gap:6px;padding:8px;border-bottom:1px solid hsl(var(--border))}
+  .newbtn{flex:1;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid hsl(var(--border));background:hsl(var(--card));font-size:13px;cursor:pointer}
+  .anav a{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:13px;color:hsl(var(--foreground));text-decoration:none;cursor:pointer}
+  .anav a:hover{background:hsl(var(--secondary)/.6)}
+  .anav a.on{background:hsl(var(--secondary));font-weight:500}
+  .agrp{padding:12px 12px 4px;font-size:11px;color:hsl(var(--muted-foreground))}
+  .hist a{display:block;padding:5px 12px 5px 36px;font-size:12.5px;color:hsl(var(--foreground));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;cursor:pointer}
+  .hist a:hover{background:hsl(var(--secondary)/.6)}
+  .hist a.on{background:hsl(var(--secondary))}
+  .afoot{margin-top:auto;border-top:1px solid hsl(var(--border));padding:8px 12px;font-size:11.5px;color:hsl(var(--muted-foreground));display:flex;justify-content:space-between}
+  .collapsed .anav a{justify-content:center;padding:8px 0}
+  .collapsed .anav a span,.collapsed .agrp,.collapsed .hist,.collapsed .afoot,.collapsed .newbtn span{display:none}
+  .collapsed .ahead{flex-direction:column;padding:8px 6px}.collapsed .newbtn{width:32px;flex:none;justify-content:center;padding:0}
+  /* 대화 영역 */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .phead{height:48px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid hsl(var(--border));flex-shrink:0}
+  .phead h1{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid hsl(var(--border));font-size:12px;color:hsl(var(--muted-foreground));background:hsl(var(--card));white-space:nowrap}
+  .chip b{color:hsl(var(--foreground));font-weight:500}
+  .sp{flex:1}
+  .toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:hsl(var(--muted-foreground));cursor:pointer;user-select:none}
+  .sw{width:28px;height:16px;border-radius:999px;background:hsl(var(--border));position:relative}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:999px;background:#fff;transition:left .15s}
+  .sw.on{background:hsl(var(--primary))}.sw.on::after{left:14px}
+  .btn{height:28px;padding:0 10px;border:1px solid hsl(var(--border));background:hsl(var(--card));font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:hsl(var(--foreground))}
+  .btn:hover,.btn:focus-visible{background:hsl(var(--secondary))}
+  .btnp{background:hsl(var(--primary));color:#fff;border-color:hsl(var(--primary))}
+  .btnp:hover{background:hsl(200 98% 28%)}
+  .split{flex:1;display:flex;min-height:0}
+  .thread{flex:1;overflow:auto;padding:20px 0}
+  .col{max-width:760px;margin:0 auto;padding:0 24px}
+  .msg{margin-bottom:22px}
+  .who{font-size:12px;color:hsl(var(--muted-foreground));margin-bottom:6px;display:flex;gap:8px;align-items:center}
+  .u .bubble{background:hsl(var(--secondary));padding:10px 12px;line-height:1.6}
+  .a .bubble{line-height:1.7}
+  .a .bubble p{margin-bottom:8px}
+  .a .bubble h3{font-size:13.5px;font-weight:600;margin:12px 0 6px}
+  .think{font-size:12px;color:hsl(var(--muted-foreground));display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  .steps{border:1px solid hsl(var(--border));margin-bottom:10px;background:hsl(var(--card))}
+  .steps summary{list-style:none;cursor:pointer;padding:6px 10px;font-size:12px;color:hsl(var(--muted-foreground));display:flex;gap:10px;align-items:center}
+  .steps summary::-webkit-details-marker{display:none}
+  .steps summary .n{color:hsl(var(--foreground));font-variant-numeric:tabular-nums}
+  table.sheet{width:100%;border-collapse:collapse;font-size:12.5px}
+  .sheet th{white-space:nowrap;border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary)/.6);padding:6px 10px;text-align:left;font-size:12px;font-weight:500;color:hsl(var(--muted-foreground))}
+  .sheet td{border-bottom:1px solid hsl(var(--border));padding:6px 10px;vertical-align:middle}
+  .sheet tr:hover td{background:hsl(var(--secondary)/.4)}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+  .lnk{color:hsl(var(--primary));cursor:pointer}
+  .cite{font-size:11px;vertical-align:super;color:hsl(var(--primary));cursor:pointer}
+  pre.code{background:hsl(var(--secondary));padding:8px 10px;font-size:12px;font-family:ui-monospace,monospace;overflow:auto;margin:6px 0 8px;border:1px solid hsl(var(--border))}
+  .src{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .src span{font-size:11.5px;border:1px solid hsl(var(--border));padding:2px 6px;color:hsl(var(--muted-foreground))}
+  .src span b{color:hsl(var(--primary));font-weight:500}
+  .acts{display:flex;gap:4px;margin-top:8px}
+  .acts .btn{height:24px;font-size:11.5px}
+  .lv{display:inline-block;width:8px;height:8px;border-radius:999px;margin-right:2px}
+  .lv.c{background:hsl(var(--crit))}.lv.w{background:hsl(38 92% 50%)}.lv.n{background:hsl(var(--border))}
+  .tag{font-size:11px;padding:1px 6px;border:1px solid hsl(var(--border));color:hsl(var(--muted-foreground))}
+  .tag.w{background:hsl(var(--warn-bg));color:hsl(var(--warn));border-color:transparent}
+  .tag.c{background:hsl(var(--crit-bg));color:hsl(var(--crit));border-color:transparent}
+  .composer{border-top:1px solid hsl(var(--border));padding:12px 0 14px;flex-shrink:0;background:hsl(var(--background))}
+  .box{border:1px solid hsl(var(--input,214 20% 58%));background:hsl(var(--card));padding:10px 12px}
+  .box .ph{color:hsl(var(--muted-foreground));font-size:13px;min-height:40px}
+  .box .row{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .ro{font-size:11px;color:hsl(var(--muted-foreground));border:1px dashed hsl(var(--border));padding:1px 6px}
+  /* 섹션 공통 */
+  .page{flex:1;overflow:auto;padding:16px 20px}
+  .mac{border:1px solid hsl(var(--border));background:hsl(var(--card));margin-bottom:14px}
+  .mach{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid hsl(var(--border));font-size:13px;font-weight:500}
+  .tabs{display:flex;gap:0;border-bottom:1px solid hsl(var(--border));margin-bottom:12px}
+  .tabs span{padding:8px 14px;font-size:13px;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent;cursor:pointer}
+  .tabs span.on{color:hsl(var(--foreground));border-color:hsl(var(--primary))}
+  .filter{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid hsl(var(--border))}
+  .inp{height:28px;border:1px solid hsl(var(--border));padding:0 8px;font-size:12px;color:hsl(var(--muted-foreground));display:flex;align-items:center;min-width:220px}
+  .kv{display:grid;grid-template-columns:120px 1fr;font-size:12.5px}
+  .kv div{padding:6px 12px;border-bottom:1px solid hsl(var(--border))}
+  .kv div:nth-child(odd){color:hsl(var(--muted-foreground));background:hsl(var(--secondary)/.4)}
+  .welcome{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .welcome h1{font-size:20px;font-weight:600;margin-bottom:14px}
+  .quick{margin-top:16px}
+  .info{display:inline-flex;width:14px;height:14px;border-radius:999px;border:1px solid hsl(var(--muted-foreground));color:hsl(var(--muted-foreground));font-size:9px;align-items:center;justify-content:center;cursor:help}
+  .scr{display:none}.scr.on{display:block}
+  .muted{color:hsl(var(--muted-foreground));font-size:12px}
+  .r{text-align:right}
+  .in{width:100%;border:1px solid hsl(var(--border));background:hsl(var(--card));padding:5px 8px;font:inherit;font-size:13px;color:hsl(var(--foreground))}
+  .in:focus{outline:2px solid hsl(var(--ring,222 47% 11%)/.4);outline-offset:-1px;border-color:hsl(var(--primary))}
+  input.inp.in{width:220px;height:28px;font-size:12px}
+  .area{border:0;border-top:1px solid hsl(var(--border));resize:vertical;line-height:1.6;font-size:12.5px;padding:8px 12px}
+  .form{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;padding:12px;align-items:start;font-size:13px}
+  .form>label{color:hsl(var(--muted-foreground));padding-top:6px;display:flex;gap:4px;align-items:center}
+  .seg{display:inline-flex;border:1px solid hsl(var(--border));justify-self:start}
+  .seg span{padding:4px 12px;font-size:12px;cursor:pointer;border-right:1px solid hsl(var(--border))}
+  .seg span:last-child{border-right:0}
+  .seg span.on{background:hsl(var(--primary));color:#fff}
+  .ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+  .var{height:22px;font-size:11px;font-family:ui-monospace,monospace;font-weight:400}
+  .side{width:420px;border-left:1px solid hsl(var(--border));display:flex;flex-direction:column;background:hsl(var(--card));flex-shrink:0}
+  .side .tabs span{padding:10px 12px}
+  pre.md{flex:1;overflow:auto;margin:0;padding:12px;font-size:11.5px;line-height:1.6;font-family:ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;background:hsl(var(--secondary)/.5)}
+  .err{background:hsl(var(--crit-bg));color:hsl(var(--crit));font-size:12.5px;padding:6px 20px;border-bottom:1px solid hsl(var(--border))}
+  .sw{cursor:pointer;display:inline-block;vertical-align:middle}
+  .dlg-bg{position:absolute;inset:0;background:hsl(222 47% 11%/.35);display:flex;align-items:center;justify-content:center;z-index:20}
+  .dlg{width:520px;background:hsl(var(--card));border:1px solid hsl(var(--border))}
+  .toast{position:absolute;bottom:16px;right:16px;background:hsl(var(--foreground));color:hsl(var(--card));font-size:12px;padding:8px 12px;z-index:30}
+  #sk-root{position:relative}
+  .rowact{display:flex;gap:4px;justify-content:flex-end}
+  .rowact .btn{height:22px;font-size:11px}
+</style>
+</head>
+<body>
+<nav class="mock-nav" aria-label="목업 화면">
+  <b>DEVOPS AI ASSISTANT 목업</b>
+  <button data-s="s1" class="on">1 상단 바</button>
+  <button data-s="s2">2 새 대화</button>
+  <button data-s="s3">3 채팅</button>
+  <button data-s="s4">4 기능 센터</button>
+  <button data-s="s5">5 프로젝트</button>
+  <button data-s="s6">6 사이드바 접힘</button>
+</nav>
+
+<!-- 공용 SVG -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+  <symbol id="folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol>
+  <symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M9 3v18"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="srv" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8"/><rect x="2" y="14" width="20" height="8"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5z"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="paper" viewBox="0 0 24 24"><path d="M21.4 11.1 12.2 20.3a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+</svg>
+
+<template id="tpl-top">
+  <div class="topbar">
+    <span class="brand">PEP</span>
+    <div class="tnav"><span>DevOps Manager</span><span>업무</span><span>지식</span><span>인프라</span></div>
+    <div class="tright">
+      <button class="ibtn AIBTN" title="DEVOPS AI ASSISTANT" aria-label="DEVOPS AI ASSISTANT" aria-keyshortcuts="Control+J Meta+J"><svg><use href="#bot"/></svg><span class="tip">DEVOPS AI ASSISTANT</span></button>
+      <button class="ibtn" title="알림" aria-label="알림"><svg><use href="#bell"/></svg></button>
+    </div>
+  </div>
+</template>
+
+<template id="tpl-main">
+  <div class="mainside" aria-hidden="true"><i><svg><use href="#home"/></svg></i><i><svg><use href="#srv"/></svg></i><i><svg><use href="#list"/></svg></i><i><svg><use href="#book"/></svg></i></div>
+</template>
+
+<template id="tpl-aside">
+  <aside class="aside" aria-label="어시스턴트">
+    <div class="ahead">
+      <button class="newbtn" title="새 대화" aria-label="새 대화"><svg><use href="#plus"/></svg><span>새 대화</span></button>
+      <button class="ibtn COLL" title="사이드바 접기" aria-label="사이드바 접기"><svg><use href="#panel"/></svg></button>
+    </div>
+    <nav class="anav">
+      <a data-k="chat"><svg><use href="#chat"/></svg><span>채팅</span></a>
+    </nav>
+    <div class="hist">
+      <div class="agrp">오늘</div>
+      <a class="h1">ai-serving vLLM 파드 재시작 원인</a>
+      <a>prod-a etcd 경고 알람 정리</a>
+      <div class="agrp">7일</div>
+      <a>cilium drop 증가 — payments NS</a>
+      <a>주간보고 초안 12/5</a>
+      <a>노드 gpu-07 NotReady 로그</a>
+    </div>
+    <nav class="anav" style="border-top:1px solid hsl(var(--border));margin-top:6px;padding-top:4px">
+      <a data-k="skills"><svg><use href="#grid"/></svg><span>기능 센터</span></a>
+      <a data-k="projects"><svg><use href="#folder"/></svg><span>프로젝트</span></a>
+    </nav>
+    <div class="hist">
+      <a style="padding-left:36px">AI 서빙 운영</a>
+      <a style="padding-left:36px">prod-a 정기 점검</a>
+    </div>
+    <div class="afoot"><span>claude-opus-5-5</span><span>이번 달 412k 토큰</span></div>
+  </aside>
+</template>
+
+<!-- 1 상단 바 -->
+<section class="scr on" id="s1">
+  <div class="frame" style="height:auto">
+    <div style="padding:12px 16px;font-size:12px;color:hsl(var(--muted-foreground))">지금</div>
+    <div class="topbar">
+      <span class="brand">PEP</span>
+      <div class="tnav"><span>DevOps Manager</span><span>업무</span><span>지식</span><span>인프라</span></div>
+      <div class="tright">
+        <div class="searchbtn strike"><svg><use href="#search"/></svg>화면 검색<kbd>⌘K</kbd></div>
+        <button class="ibtn" title="알림" aria-label="알림"><svg><use href="#bell"/></svg></button>
+      </div>
+    </div>
+    <div style="padding:20px 16px 12px;font-size:12px;color:hsl(var(--muted-foreground))">변경 — 같은 자리에 아이콘 1개, hover 시 이름</div>
+    <div class="topbar" style="margin-bottom:60px">
+      <span class="brand">PEP</span>
+      <div class="tnav"><span>DevOps Manager</span><span>업무</span><span>지식</span><span>인프라</span></div>
+      <div class="tright">
+        <button class="ibtn showtip" title="DEVOPS AI ASSISTANT" aria-label="DEVOPS AI ASSISTANT"><svg><use href="#bot"/></svg><span class="tip">DEVOPS AI ASSISTANT</span></button>
+        <button class="ibtn" title="알림" aria-label="알림"><svg><use href="#bell"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <p class="note">화면 검색 버튼 삭제 → <code>Bot</code> 아이콘 버튼(<code>title</code>·<code>aria-label</code> = DEVOPS AI ASSISTANT). 클릭 → <code>/assistant</code>, 단축키 <code>⌘J</code>. ⌘K 화면 검색은 단축키로만 남고 "AI 에게 묻기" 항목이 추가된다.</p>
+</section>
+
+<!-- 2 새 대화 -->
+<section class="scr" id="s2">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="new"></div>
+      <div class="main">
+        <div class="welcome"><div class="col" style="width:100%">
+          <h1>무엇을 볼까요</h1>
+          <div class="box">
+            <div class="ph">@클러스터 · /기능 · #문서</div>
+            <div class="row">
+              <span class="chip">범위 <b>전체(내 권한)</b></span>
+              <span class="chip">프로젝트 <b>없음</b></span>
+              <span class="ro" title="클러스터를 바꾸는 명령은 실행하지 않습니다">읽기 전용</span>
+              <span class="sp"></span>
+              <button class="ibtn" title="첨부" aria-label="첨부"><svg><use href="#paper"/></svg></button>
+              <button class="btn btnp" title="보내기" aria-label="보내기"><svg><use href="#send"/></svg></button>
+            </div>
+          </div>
+          <div class="mac quick">
+            <table class="sheet">
+              <thead><tr><th>기능</th><th>분류</th><th class="num">도구</th><th></th></tr></thead>
+              <tbody>
+                <tr><td class="lnk">파드 장애 분석</td><td>장애 분석</td><td class="num">6</td><td class="num"><svg><use href="#chev"/></svg></td></tr>
+                <tr><td class="lnk">로그 요약</td><td>로그</td><td class="num">3</td><td class="num"><svg><use href="#chev"/></svg></td></tr>
+                <tr><td class="lnk">알람 원인</td><td>장애 분석</td><td class="num">5</td><td class="num"><svg><use href="#chev"/></svg></td></tr>
+                <tr><td class="lnk">위키 정리</td><td>위키</td><td class="num">4</td><td class="num"><svg><use href="#chev"/></svg></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">빈 대화. 고정한 기능 4개는 카드가 아니라 시트 행. 범위 칩은 대화마다 저장. "읽기 전용" 칩 hover 로 의미 설명.</p>
+</section>
+
+<!-- 3 채팅 -->
+<section class="scr" id="s3">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="h1"></div>
+      <div class="main">
+        <div class="phead">
+          <h1>ai-serving vLLM 파드 재시작 원인</h1>
+          <span class="chip">범위 <b>gpu-prod / ai-serving</b></span>
+          <span class="chip">프로젝트 <b>AI 서빙 운영</b></span>
+          <span class="sp"></span>
+                    <button class="btn">공유</button>
+        </div>
+        <div class="split">
+          <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+            <div class="thread"><div class="col">
+              <div class="msg u"><div class="who">나</div><div class="bubble">ai-serving 의 qwen 서빙 파드가 새벽에 계속 재시작됐어. 원인 찾아서 정리해줘.</div></div>
+              <div class="msg a">
+                <div class="who">DEVOPS AI ASSISTANT <span class="tag">claude-opus-5-5</span></div>
+                <div class="think"><svg><use href="#chev"/></svg>이전 컨테이너 로그와 GPU 메모리 지표를 대조함</div>
+                <details class="steps">
+                  <summary><span>조사 과정</span><span class="n">도구 5</span><span class="n">7.4초</span><span class="n">근거 4</span></summary>
+                  <table class="sheet">
+                    <thead><tr><th class="num">#</th><th>도구</th><th>대상</th><th>결과</th><th class="num">ms</th></tr></thead>
+                    <tbody>
+                      <tr><td class="num">1</td><td class="mono">k8s_list</td><td class="mono">pods -l app=qwen3</td><td>3개 · 재시작 14/11/9</td><td class="num">180</td></tr>
+                      <tr><td class="num">2</td><td class="mono">k8s_describe</td><td class="mono">pod qwen3-7c9f-2kq</td><td><span class="tag c">OOMKilled</span> exit 137</td><td class="num">220</td></tr>
+                      <tr><td class="num">3</td><td class="mono">k8s_logs</td><td class="mono">previous · tail 2000</td><td>CUDA OOM 3회 · KV 캐시 98%</td><td class="num">640</td></tr>
+                      <tr><td class="num">4</td><td class="mono">promql</td><td class="mono">gpu_mem_used 6h</td><td>02:10~ 급증</td><td class="num">410</td></tr>
+                      <tr><td class="num">5</td><td class="mono">wiki_search</td><td class="mono">vLLM OOM</td><td>위키 2 · 업무 1</td><td class="num">95</td></tr>
+                    </tbody>
+                  </table>
+                </details>
+                <div class="bubble">
+                  <h3>결론</h3>
+                  <p>02:10 이후 배치 요청 증가로 KV 캐시가 98% 까지 차면서 컨테이너 메모리 한도(48Gi)를 넘어 <b>OOMKilled</b> 로 재시작됐습니다.<span class="cite">[2]</span><span class="cite">[3]</span> 같은 시각 <span class="mono">max_num_seqs</span> 가 256 으로 바뀐 배포가 있었습니다.<span class="cite">[4]</span></p>
+                  <h3>확인 명령</h3>
+                  <pre class="code">kubectl -n ai-serving logs qwen3-7c9f-2kq --previous | grep -i "out of memory"</pre>
+                  <h3>제안 (실행 안 함)</h3>
+                  <p><span class="mono">max_num_seqs</span> 를 128 로 되돌리거나 <span class="mono">gpu_memory_utilization</span> 0.85 로 낮추는 방안 — 지난번 같은 증상은 OPS-1423 에서 후자로 해결했습니다.<span class="cite">[1]</span> 적용은 <span class="lnk">앱 서비스 › qwen3</span> 화면에서.</p>
+                  <div class="src"><span><b>[1]</b> 업무 OPS-1423</span><span><b>[2]</b> describe qwen3-7c9f-2kq</span><span><b>[3]</b> 로그 L1182–1190</span><span><b>[4]</b> 위키 › AI 서빙 변경 일지</span></div>
+                  <div class="acts"><button class="btn"><svg><use href="#copy"/></svg>복사</button><button class="btn">업무로</button><button class="btn">위키 제안</button><button class="btn">다시 생성</button></div>
+                </div>
+              </div>
+            </div></div>
+            <div class="composer"><div class="col"><div class="box">
+              <div class="ph">이어서 질문</div>
+              <div class="row"><span class="ro" title="클러스터를 바꾸는 명령은 실행하지 않습니다">읽기 전용</span><span class="sp"></span><button class="ibtn" title="첨부" aria-label="첨부"><svg><use href="#paper"/></svg></button><button class="btn btnp" title="보내기" aria-label="보내기"><svg><use href="#send"/></svg></button></div>
+            </div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">실행 로그 패널 없음 — 답 위 "조사 과정" 시트(도구·대상·결과·소요)만 접어서 남긴다. 조치는 실행 버튼 없이 제안 + 해당 PEP 화면 링크.</p>
+</section>
+
+<!-- 4 기능 센터 (동작하는 목업: 목록 · 필터 · 켜기/끄기 · 사본 · 추가 · 편집 · 삭제 · SKILL.md 미리보기 · 버전) -->
+<section class="scr" id="s4">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="skills"></div>
+      <div class="main" id="sk-root">
+        <!-- 목록 -->
+        <div id="sk-list" style="display:flex;flex-direction:column;flex:1;min-height:0">
+          <div class="phead"><h1>기능 센터</h1><span class="info" title="지침 · 허용 도구 · 출력 틀을 묶은 재사용 단위(Agent Skills). 대화에서 /이름 으로 부르거나 모델이 설명을 보고 스스로 고른다.">i</span><span class="sp"></span>
+            <button class="btn" id="sk-import" title="SKILL.md 가져오기" aria-label="SKILL.md 가져오기">가져오기</button>
+            <button class="btn btnp" id="sk-new"><svg><use href="#plus"/></svg>추가</button></div>
+          <div class="page">
+            <div class="tabs" role="tablist"><span class="on" data-tab="skills" role="tab">기능</span><span data-tab="tools" role="tab">도구</span></div>
+            <div class="mac" id="sk-tab-skills">
+              <div class="filter">
+                <input class="inp in" id="sk-q" placeholder="검색" aria-label="검색">
+                <div id="sk-cats" style="display:flex;gap:4px"></div>
+                <span class="sp"></span>
+                <span class="muted" id="sk-count"></span>
+              </div>
+              <table class="sheet">
+                <thead><tr><th aria-label="켜짐"></th><th>기능</th><th>호출</th><th>분류</th><th class="num">도구 <span class="info" title="허용 도구 수 — 전부 읽기">i</span></th><th>effort</th><th>범위</th><th>버전</th><th class="num">7일 사용</th><th>고정</th><th aria-label="동작"></th></tr></thead>
+                <tbody id="sk-rows"></tbody>
+              </table>
+            </div>
+            <div class="mac" id="sk-tab-tools" style="display:none">
+              <div class="mach">도구 <span class="info" title="레지스트리는 읽기 도구만 받는다. 쓰기 도구 등록 시 부팅 실패.">i</span></div>
+              <table class="sheet">
+                <thead><tr><th>도구</th><th>그룹</th><th>접근</th><th>대상</th><th class="num">쓰는 기능</th></tr></thead>
+                <tbody id="sk-tools"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 편집기 -->
+        <div id="sk-edit" style="display:none;flex-direction:column;flex:1;min-height:0">
+          <div class="phead">
+            <a class="lnk" id="sk-back" style="font-size:13px">기능 센터</a><span class="muted">›</span>
+            <h1 id="sk-title">새 기능</h1>
+            <span class="tag" id="sk-ver"></span>
+            <span class="sp"></span>
+            <button class="btn" id="sk-ai" title="한 문장 설명으로 초안 만들기" aria-label="AI 초안">AI 초안</button>
+            <button class="btn" id="sk-export">내보내기</button>
+            <button class="btn" id="sk-del" style="color:hsl(var(--crit))">삭제</button>
+            <button class="btn" id="sk-cancel">취소</button>
+            <button class="btn btnp" id="sk-save">저장</button>
+          </div>
+          <div class="err" id="sk-err" style="display:none"></div>
+          <div style="flex:1;display:flex;min-height:0">
+            <div class="page" style="flex:1">
+              <div class="mac">
+                <div class="mach">기본</div>
+                <div class="form">
+                  <label>이름 <span class="info" title="화면에 보이는 이름. 1~2단어 권장.">i</span></label>
+                  <div><input class="in" id="f-label" maxlength="30"></div>
+                  <label>호출 <span class="info" title="대화에서 /호출 로 부른다. 영문 소문자·숫자·- , 3~32자, 중복 불가.">i</span></label>
+                  <div style="display:flex;align-items:center;gap:4px"><span class="mono muted">/</span><input class="in mono" id="f-slug" maxlength="32" style="max-width:260px"></div>
+                  <label>설명 <span class="info" title="언제 이 기능을 쓰는지. 모델이 이 문장만 보고 기능을 고르므로 '무엇을 · 언제' 를 쓴다. 200자 이내.">i</span></label>
+                  <div><textarea class="in" id="f-desc" rows="2" maxlength="200"></textarea><div class="muted r" id="f-desc-n"></div></div>
+                  <label>분류</label>
+                  <div><select class="in" id="f-cat" style="max-width:200px"></select></div>
+                  <label>범위 <span class="info" title="나만: 개인 기능 · 프로젝트: 그 프로젝트 대화에서만 · 전체: 모든 사용자(관리자만 저장)">i</span></label>
+                  <div class="seg" id="f-scope"><span data-v="나만">나만</span><span data-v="프로젝트">프로젝트</span><span data-v="전체">전체</span></div>
+                  <label>effort <span class="info" title="생각 깊이. 단순 요약은 low·medium, 장애 분석은 high.">i</span></label>
+                  <div class="seg" id="f-effort"><span data-v="low">low</span><span data-v="medium">medium</span><span data-v="high">high</span></div>
+                  <label>옵션</label>
+                  <div style="display:flex;gap:16px;align-items:center"><label class="ck"><input type="checkbox" id="f-on"> 켜짐</label><label class="ck"><input type="checkbox" id="f-pin"> 새 대화에 고정</label></div>
+                </div>
+              </div>
+              <div class="mac">
+                <div class="mach">지침 <span class="info" title="기능을 고르면 모델에 붙는 본문(마크다운). 변수는 대화 범위 값으로 바뀐다.">i</span><span class="sp"></span>
+                  <span class="muted" style="font-weight:400">변수</span>
+                  <button class="btn var" data-v="{{cluster}}">cluster</button><button class="btn var" data-v="{{namespace}}">namespace</button><button class="btn var" data-v="{{project}}">project</button><button class="btn var" data-v="{{user}}">user</button></div>
+                <textarea class="in mono area" id="f-body" rows="12" spellcheck="false"></textarea>
+                <div class="muted r" style="padding:2px 12px 6px" id="f-body-n"></div>
+              </div>
+              <div class="mac">
+                <div class="mach">도구 <span class="info" title="이 기능이 부를 수 있는 도구. 전부 읽기 도구 — 쓰기 도구는 목록에 없다.">i</span><span class="sp"></span><span class="muted" style="font-weight:400" id="f-tools-n"></span></div>
+                <table class="sheet"><thead><tr><th aria-label="선택"></th><th>도구</th><th>그룹</th><th>접근</th><th>대상</th></tr></thead><tbody id="f-tools"></tbody></table>
+              </div>
+              <div class="mac">
+                <div class="mach">출력 틀 <span class="info" title="답의 머리 구성. 비우면 자유 형식.">i</span></div>
+                <textarea class="in mono area" id="f-out" rows="6" spellcheck="false"></textarea>
+              </div>
+              <div class="mac">
+                <div class="mach">참고 자료 <span class="info" title="기능을 쓸 때 함께 읽는 위키 페이지·업무 가이드. 필요할 때만 로드된다.">i</span><span class="sp"></span><button class="btn" id="f-ref-add">추가</button></div>
+                <table class="sheet"><thead><tr><th>자료</th><th>종류</th><th aria-label="동작"></th></tr></thead><tbody id="f-refs"></tbody></table>
+              </div>
+              <div class="mac">
+                <div class="mach">예시 질문 <span class="info" title="새 대화 바로가기와 모델 선택 정확도에 쓰인다. 한 줄에 하나.">i</span></div>
+                <textarea class="in area" id="f-ex" rows="3"></textarea>
+              </div>
+            </div>
+            <div class="side">
+              <div class="tabs" style="margin:0;padding:0 8px"><span class="on" data-ptab="md">SKILL.md</span><span data-ptab="ver">버전</span></div>
+              <pre class="md" id="p-md"></pre>
+              <div id="p-ver" style="display:none;overflow:auto">
+                <table class="sheet"><thead><tr><th>버전</th><th>저장</th><th>누가</th><th aria-label="동작"></th></tr></thead><tbody id="p-ver-rows"></tbody></table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI 초안 / 가져오기 대화상자 -->
+        <div class="dlg-bg" id="dlg" style="display:none">
+          <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+            <div class="mach" id="dlg-t"></div>
+            <div style="padding:12px"><textarea class="in" id="dlg-in" rows="5"></textarea><div class="muted" id="dlg-hint" style="margin-top:6px"></div></div>
+            <div style="display:flex;gap:6px;justify-content:flex-end;padding:0 12px 12px"><button class="btn" id="dlg-no">취소</button><button class="btn btnp" id="dlg-ok"></button></div>
+          </div>
+        </div>
+        <div class="toast" id="toast" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">동작하는 목업 — 행 클릭 = 편집, <b>추가</b> = 새 기능, <b>AI 초안</b> = 한 문장 설명으로 채우기, 저장 시 검증(이름·호출 형식·중복·설명·도구 1개 이상·지침 길이)과 버전 +1, 우측은 모델이 받는 <code>SKILL.md</code> 실시간 미리보기·버전 이력(되돌리기). 상태는 페이지 메모리에만 있다(새로고침하면 초기화).</p>
+</section>
+
+
+<!-- 5 프로젝트 -->
+<section class="scr" id="s5">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="projects"></div>
+      <div class="main">
+        <div class="phead"><h1>AI 서빙 운영</h1><span class="chip">범위 <b>gpu-prod / ai-serving</b></span><span class="chip">공유 <b>테넌트 AI플랫폼</b></span><span class="sp"></span><button class="btn">편집</button><button class="btn btnp"><svg><use href="#plus"/></svg>새 대화</button></div>
+        <div class="page" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start">
+          <div>
+            <div class="mac">
+              <div class="mach">지침</div>
+              <div style="padding:10px 12px;font-size:12.5px;line-height:1.7">ai-serving 네임스페이스 vLLM·TGI 서빙 운영. 답은 한국어, 명령 예시는 kubectl. GPU 지표는 DCGM 기준. 모델 교체 이력은 위키 ‹AI 서빙 변경 일지› 를 먼저 본다.</div>
+            </div>
+            <div class="mac">
+              <div class="mach">설정</div>
+              <div class="kv"><div>기본 범위</div><div>gpu-prod / ai-serving</div><div>기본 기능</div><div>파드 장애 분석</div><div>effort</div><div>high</div><div>대화</div><div>14</div></div>
+            </div>
+          </div>
+          <div class="mac">
+            <div class="mach">지식 <span class="info" title="이 프로젝트 대화가 먼저 참고하는 원천. 캐시되어 매 턴 비용이 낮다.">i</span><span class="sp"></span><button class="btn">추가</button></div>
+            <table class="sheet">
+              <thead><tr><th>원천</th><th>종류</th><th class="num">문서</th><th>동기화</th></tr></thead>
+              <tbody>
+                <tr><td class="lnk">AI 서빙 변경 일지</td><td>위키 페이지</td><td class="num">1</td><td>승인 12/09</td></tr>
+                <tr><td class="lnk">vLLM 운영 런북</td><td>위키 페이지</td><td class="num">1</td><td>승인 12/02</td></tr>
+                <tr><td class="lnk">업무 › AI 플랫폼 (완료)</td><td>업무 관리</td><td class="num">86</td><td>10분 전</td></tr>
+                <tr><td class="lnk">운영 노트 #gpu</td><td>운영 노트</td><td class="num">23</td><td>10분 전</td></tr>
+                <tr><td class="lnk">serving-configs (git)</td><td>위키 소스</td><td class="num">41</td><td>1시간 전</td></tr>
+                <tr><td class="lnk">b300-spec.pdf</td><td>파일</td><td class="num">1</td><td>업로드</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mac" style="grid-column:1 / span 2">
+            <div class="mach">위키 제안 <span class="info" title="업무·대화·소스에서 LLM 이 만든 위키 수정안. 관리자 승인 후 반영.">i</span></div>
+            <table class="sheet">
+              <thead><tr><th aria-label="상태"></th><th>페이지</th><th>연산</th><th>근거</th><th class="num">변경 줄</th><th>상태</th><th></th></tr></thead>
+              <tbody>
+                <tr><td><span class="lv w"></span></td><td class="lnk">vLLM 운영 런북</td><td>ingest</td><td>대화 · 파드 재시작 원인</td><td class="num">+12 −2</td><td>대기</td><td><button class="btn">검토</button></td></tr>
+                <tr><td><span class="lv w"></span></td><td class="lnk">클러스터 › gpu-prod</td><td>lint</td><td>위키 GPU 노드 8 ↔ 실제 10</td><td class="num">+1 −1</td><td>대기</td><td><button class="btn">검토</button></td></tr>
+                <tr><td><span class="lv n"></span></td><td class="lnk">사건 › 2026-11-28 KV 캐시 OOM</td><td>ingest</td><td>업무 OPS-1423 완료</td><td class="num">+38</td><td>승인</td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mac" style="grid-column:1 / span 2">
+            <div class="mach">대화</div>
+            <table class="sheet">
+              <thead><tr><th>제목</th><th>기능</th><th class="num">도구</th><th>최근</th></tr></thead>
+              <tbody>
+                <tr><td class="lnk">ai-serving vLLM 파드 재시작 원인</td><td>파드 장애 분석</td><td class="num">5</td><td>오늘 02:41</td></tr>
+                <tr><td class="lnk">GPU 노드 드라이버 버전 차이</td><td>—</td><td class="num">3</td><td>12/08</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">프로젝트 = 지침 + 지식 + 기본 범위 (Claude Projects 방식). 지식은 업무 관리·운영 노트·LLM 위키를 그대로 연결. 위키 제안은 ingest(새 원천 반영)·lint(모순·실제값 불일치) 결과 — 관리자 승인 후 반영.</p>
+</section>
+
+<!-- 6 접힘 -->
+<section class="scr" id="s6">
+  <div class="frame">
+    <div data-tpl="top" data-cur="1"></div>
+    <div class="body">
+      <div data-tpl="main"></div>
+      <div data-tpl="aside" data-on="h1" data-coll="1"></div>
+      <div class="main">
+        <div class="phead"><h1>ai-serving vLLM 파드 재시작 원인</h1><span class="chip">범위 <b>gpu-prod / ai-serving</b></span><span class="sp"></span><button class="btn">공유</button></div>
+        <div class="thread"><div class="col">
+          <div class="msg u"><div class="who">나</div><div class="bubble">ai-serving 의 qwen 서빙 파드가 새벽에 계속 재시작됐어. 원인 찾아서 정리해줘.</div></div>
+          <div class="msg a"><div class="who">DEVOPS AI ASSISTANT</div>
+            <details class="steps"><summary><svg><use href="#chev"/></svg><span>조사 과정</span><span class="n">도구 5</span><span class="n">7.4초</span><span class="n">근거 4</span></summary></details>
+            <div class="bubble"><p>02:10 이후 배치 요청 증가로 KV 캐시가 98% 까지 차면서 컨테이너 메모리 한도를 넘어 <b>OOMKilled</b> 로 재시작됐습니다.<span class="cite">[2]</span><span class="cite">[3]</span> …</p></div>
+          </div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">사이드바 접힘(48px, 상태 유지) — 조사 과정은 접힌 한 줄 요약.</p>
+</section>
+
+<script>
+  const tpl = id => document.getElementById('tpl-' + id).content.cloneNode(true);
+  document.querySelectorAll('[data-tpl]').forEach(slot => {
+    const frag = tpl(slot.dataset.tpl);
+    if (slot.dataset.cur) frag.querySelector('.AIBTN')?.classList.add('cur');
+    const aside = frag.querySelector('.aside');
+    if (aside) {
+      const on = slot.dataset.on;
+      if (on === 'h1') { aside.querySelector('[data-k=chat]').classList.add('on'); aside.querySelector('.h1').classList.add('on'); }
+      else if (on === 'skills' || on === 'projects') aside.querySelector('[data-k=' + on + ']').classList.add('on');
+      if (slot.dataset.coll) aside.classList.add('collapsed');
+      aside.querySelector('.COLL').addEventListener('click', () => aside.classList.toggle('collapsed'));
+    }
+    slot.replaceWith(frag);
+  });
+  document.querySelectorAll('.mock-nav button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.mock-nav button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === b.dataset.s));
+  }));
+  /* ── 기능 센터 (목업 상태: 메모리) ───────────────────────────── */
+  const TOOLS = [
+    ['k8s_list','K8S','pods·deploy·sts·ds·svc·nodes·events'],['k8s_describe','K8S','모든 kind (secret 제외)'],
+    ['k8s_logs','K8S','pods/log · tail ≤ 2000'],['k8s_top','K8S','metrics.k8s.io'],['k8s_rollout_history','K8S','ReplicaSet 이력'],
+    ['alarms','PEP','알람'],['check_results','PEP','점검 매트릭스 · 심층 점검'],['node_inspector','PEP','노드 인스펙터'],
+    ['changes','PEP','서비스 구성 · 감사 로그 변경 이력'],['promql','PEP','Prometheus'],['cilium_flows','PEP','Hubble 흐름'],
+    ['wiki_search','지식','LLM 위키'],['work_items_search','지식','업무 관리'],['ops_notes_search','지식','운영 노트'],
+  ];
+  const CATS = ['장애 분석','로그','점검','문서','위키'];
+  const D = (o) => Object.assign({on:true,pin:false,scope:'전체',effort:'medium',use:0,refs:[],out:'',ex:'',ver:1,hist:[]},o);
+  let SK = [
+    D({id:1,label:'파드 장애 분석',slug:'pod-triage',cat:'장애 분석',effort:'high',pin:true,use:48,
+      desc:'재시작·CrashLoopBackOff·OOMKilled·Pending 파드의 원인을 찾을 때. describe·이전 로그·지표·변경 이력·위키를 대조한다.',
+      tools:['k8s_list','k8s_describe','k8s_logs','promql','changes','wiki_search'],
+      body:'# 파드 장애 분석\n\n대상: {{cluster}} / {{namespace}}\n\n1. k8s_list 로 재시작 수·상태가 나쁜 파드부터 고른다.\n2. k8s_describe 로 lastState·종료 사유·이벤트를 본다.\n3. 종료 사유가 있으면 k8s_logs previous=true 로 직전 로그를 본다.\n4. 시작 시각 전후 promql(메모리·CPU·GPU)과 changes(배포·설정 변경)를 대조한다.\n5. wiki_search 로 같은 증상의 과거 사건·런북을 찾는다.\n\n규칙\n- 클러스터를 바꾸는 명령은 실행하지 않는다. 조치는 제안과 PEP 화면 링크만.\n- 근거마다 인용 번호를 단다.',
+      out:'## 결론\n## 근거\n## 확인 명령\n## 제안 (실행 안 함)', refs:[['vLLM 운영 런북','위키'],['파드 재시작 대응','업무 가이드']],
+      ex:'ai-serving 파드가 새벽에 계속 재시작됐어\npayments 네임스페이스 Pending 파드 원인', ver:3,
+      hist:[[3,'12/08 14:20','admin'],[2,'11/30 09:12','admin'],[1,'11/21 17:40','admin']]}),
+    D({id:2,label:'로그 요약',slug:'log-summary',cat:'로그',pin:true,use:61,desc:'긴 파드 로그나 붙여넣은 로그를 오류 패턴·빈도·첫 발생 시각으로 묶어 요약할 때.',tools:['k8s_logs','k8s_list','wiki_search'],body:'# 로그 요약\n\n- 같은 메시지는 숫자·id 를 지운 패턴으로 묶어 횟수를 센다.\n- 첫 발생·마지막 발생 시각과 대표 줄 1개를 남긴다.\n- 비밀값은 이미 가려져 있다. 다시 추정하지 않는다.',out:'## 패턴 (횟수순)\n## 처음 나온 오류\n## 추정 원인',ex:'이 로그 요약해줘'}),
+    D({id:3,label:'알람 원인',slug:'alarm-cause',cat:'장애 분석',effort:'high',pin:true,use:22,desc:'발생 중인 알람의 원인을 지표·이벤트·변경 이력으로 좁힐 때.',tools:['alarms','promql','k8s_describe','changes','wiki_search'],body:'# 알람 원인\n\n1. alarms 로 열린 알람과 라벨을 본다.\n2. 알람 식의 지표를 promql 로 6시간 범위로 다시 본다.\n3. 관련 리소스를 describe 하고 changes 로 직전 변경을 찾는다.'}),
+    D({id:4,label:'이벤트 타임라인',slug:'event-timeline',cat:'장애 분석',use:9,desc:'장애 구간의 K8S 이벤트·알람·변경을 시간순 한 표로 정리할 때.',tools:['k8s_list','alarms','changes','check_results']}),
+    D({id:5,label:'일일 점검 요약',slug:'daily-check',cat:'점검',use:31,desc:'오늘 점검 매트릭스·심층 점검·노드 인스펙터 결과에서 이상만 모아 요약할 때.',tools:['check_results','node_inspector','alarms','k8s_top']}),
+    D({id:6,label:'변경 영향 검토',slug:'change-review',cat:'점검',effort:'high',use:4,desc:'최근 설정·배포 변경이 어떤 서비스에 영향을 줬는지 지표 전후로 비교할 때.',tools:['changes','promql','k8s_rollout_history','alarms','k8s_list']}),
+    D({id:7,label:'주간보고 초안',slug:'weekly-report',cat:'문서',use:6,desc:'이번 주 완료 업무·장애·변경을 모아 주간보고 초안을 쓸 때.',tools:['work_items_search','alarms','changes']}),
+    D({id:8,label:'위키 정리',slug:'wiki-ingest',cat:'위키',pin:true,use:12,desc:'대화·완료 업무·운영 노트를 위키 페이지 수정안으로 만들 때(관리자 승인 후 반영).',tools:['wiki_search','work_items_search','ops_notes_search','changes']}),
+    D({id:9,label:'위키 점검',slug:'wiki-lint',cat:'위키',use:1,on:false,desc:'위키 페이지 간 모순·오래된 값·실제 클러스터와 다른 내용을 찾을 때.',tools:['wiki_search','k8s_list','k8s_top']}),
+    D({id:10,label:'vLLM 튜닝 점검',slug:'vllm-tuning',cat:'장애 분석',scope:'프로젝트',effort:'high',use:7,desc:'vLLM 서빙의 KV 캐시·배치·GPU 메모리 설정이 부하에 맞는지 볼 때.',tools:['k8s_describe','promql','k8s_logs','wiki_search']}),
+  ];
+  const $ = (id) => document.getElementById(id);
+  let cat = '전체', editing = null, draft = null;
+  const toast = (t) => { const e=$('toast'); e.textContent=t; e.style.display=''; clearTimeout(toast.h); toast.h=setTimeout(()=>e.style.display='none',2200); };
+  const esc = (t) => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  function renderList() {
+    $('sk-cats').innerHTML = ['전체',...CATS].map(c => `<span class="chip" data-c="${c}" style="cursor:pointer">${c===cat?'<b>'+c+'</b>':c}</span>`).join('');
+    const q = $('sk-q').value.trim().toLowerCase();
+    const rows = SK.filter(s => (cat==='전체'||s.cat===cat) && (!q || (s.label+s.slug+s.desc).toLowerCase().includes(q)));
+    $('sk-count').textContent = rows.length + ' / ' + SK.length;
+    $('sk-rows').innerHTML = rows.length ? rows.map(s => `<tr data-id="${s.id}" style="cursor:pointer">
+      <td><span class="sw ${s.on?'on':''}" data-sw="${s.id}" role="switch" aria-checked="${s.on}" aria-label="켜짐" title="${s.on?'켜짐':'꺼짐'}"></span></td>
+      <td class="lnk" title="${esc(s.desc)}">${esc(s.label)}</td><td class="mono muted">/${esc(s.slug)}</td><td>${s.cat}</td>
+      <td class="num" title="${s.tools.join(', ')}">${s.tools.length}</td><td>${s.effort}</td><td>${s.scope}</td><td class="muted">v${s.ver}</td>
+      <td class="num">${s.use}</td><td>${s.pin?'예':''}</td>
+      <td><div class="rowact"><button class="btn" data-copy="${s.id}">사본</button></div></td></tr>`).join('')
+      : '<tr><td colspan="11" style="text-align:center;padding:24px" class="muted">기능 없음</td></tr>';
+    $('sk-tools').innerHTML = TOOLS.map(t => `<tr><td class="mono">${t[0]}</td><td>${t[1]}</td><td>읽기</td><td>${t[2]}</td><td class="num" title="${SK.filter(s=>s.tools.includes(t[0])).map(s=>s.label).join(', ')}">${SK.filter(s=>s.tools.includes(t[0])).length}</td></tr>`).join('');
+  }
+  $('sk-q').addEventListener('input', renderList);
+  $('sk-cats').addEventListener('click', e => { const c=e.target.closest('[data-c]'); if(c){cat=c.dataset.c; renderList();} });
+  document.querySelectorAll('#sk-list [data-tab]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('#sk-list [data-tab]').forEach(x => x.classList.toggle('on', x===t));
+    $('sk-tab-skills').style.display = t.dataset.tab==='skills'?'':'none'; $('sk-tab-tools').style.display = t.dataset.tab==='tools'?'':'none';
+  }));
+  $('sk-rows').addEventListener('click', e => {
+    const sw = e.target.closest('[data-sw]'), cp = e.target.closest('[data-copy]'), tr = e.target.closest('tr[data-id]');
+    if (sw) { const s=SK.find(x=>x.id==sw.dataset.sw); s.on=!s.on; renderList(); toast(s.label+(s.on?' 켜짐':' 꺼짐')); return; }
+    if (cp) { const s=SK.find(x=>x.id==cp.dataset.copy); let n=2; while(SK.some(x=>x.slug===s.slug+'-'+n)) n++;
+      const c = JSON.parse(JSON.stringify(s)); Object.assign(c,{id:Date.now(),label:s.label+' 사본',slug:s.slug+'-'+n,scope:'나만',pin:false,use:0,ver:1,hist:[[1,'방금','나']]});
+      SK.push(c); renderList(); openEdit(c.id); toast('사본 만듦 — 범위 나만'); return; }
+    if (tr) openEdit(+tr.dataset.id);
+  });
+
+  function openEdit(id) {
+    editing = id; const src = id ? SK.find(s=>s.id===id) : D({id:0,label:'',slug:'',cat:'장애 분석',desc:'',tools:[],body:'# \n\n대상: {{cluster}} / {{namespace}}\n\n1. \n\n규칙\n- 클러스터를 바꾸는 명령은 실행하지 않는다.',scope:'나만',ver:0});
+    draft = JSON.parse(JSON.stringify(src));
+    $('sk-list').style.display='none'; $('sk-edit').style.display='flex'; $('sk-err').style.display='none';
+    $('sk-title').textContent = id ? draft.label : '새 기능'; $('sk-ver').textContent = id ? 'v'+draft.ver : '초안';
+    $('sk-del').style.display = id ? '' : 'none'; $('sk-ai').style.display = id ? 'none' : '';
+    $('f-cat').innerHTML = CATS.map(c=>`<option ${c===draft.cat?'selected':''}>${c}</option>`).join('');
+    $('f-label').value=draft.label; $('f-slug').value=draft.slug; $('f-desc').value=draft.desc; $('f-body').value=draft.body||'';
+    $('f-out').value=draft.out; $('f-ex').value=draft.ex; $('f-on').checked=draft.on; $('f-pin').checked=draft.pin;
+    renderForm();
+  }
+  function renderForm() {
+    ['scope','effort'].forEach(k => $('f-'+k).querySelectorAll('span').forEach(x=>x.classList.toggle('on',x.dataset.v===draft[k])));
+    $('f-tools').innerHTML = TOOLS.map(t=>`<tr><td><input type="checkbox" data-t="${t[0]}" ${draft.tools.includes(t[0])?'checked':''} aria-label="${t[0]}"></td><td class="mono">${t[0]}</td><td>${t[1]}</td><td>읽기</td><td class="muted">${t[2]}</td></tr>`).join('');
+    $('f-refs').innerHTML = draft.refs.length ? draft.refs.map((r,i)=>`<tr><td class="lnk">${esc(r[0])}</td><td>${r[1]}</td><td><div class="rowact"><button class="btn" data-rm="${i}">빼기</button></div></td></tr>`).join('') : '<tr><td colspan="3" class="muted" style="padding:10px 12px">없음</td></tr>';
+    const hist = draft.hist.length ? draft.hist : [];
+    $('p-ver-rows').innerHTML = hist.length ? hist.map((h,i)=>`<tr><td>v${h[0]}${i===0?' <span class="tag">현재</span>':''}</td><td>${h[1]}</td><td>${h[2]}</td><td>${i?'<div class="rowact"><button class="btn" data-rb="'+h[0]+'">되돌리기</button></div>':''}</td></tr>`).join('') : '<tr><td colspan="4" class="muted" style="padding:10px 12px">저장 전</td></tr>';
+    preview();
+  }
+  function sync() {
+    draft.label=$('f-label').value; draft.slug=$('f-slug').value; draft.desc=$('f-desc').value; draft.cat=$('f-cat').value;
+    draft.body=$('f-body').value; draft.out=$('f-out').value; draft.ex=$('f-ex').value; draft.on=$('f-on').checked; draft.pin=$('f-pin').checked;
+    preview();
+  }
+  function preview() {
+    $('f-desc-n').textContent = (draft.desc||'').length + ' / 200';
+    $('f-body-n').textContent = (draft.body||'').length.toLocaleString() + ' / 8,000';
+    $('f-tools-n').textContent = draft.tools.length + '개 선택';
+    $('p-md').textContent =
+`---
+name: ${draft.slug||'<호출>'}
+description: ${draft.desc||'<설명>'}
+x-pep:
+  label: ${draft.label}
+  category: ${draft.cat}
+  scope: ${draft.scope}
+  effort: ${draft.effort}
+  allowed-tools: [${draft.tools.join(', ')}]
+  pinned: ${draft.pin}
+  enabled: ${draft.on}
+---
+
+${draft.body||''}
+${draft.out ? '\n## 출력 틀\n'+draft.out+'\n' : ''}${draft.refs.length ? '\n## 참고 자료\n'+draft.refs.map(r=>'- '+r[1]+': '+r[0]).join('\n')+'\n' : ''}${draft.ex ? '\n## 예시 질문\n'+draft.ex.split('\n').filter(Boolean).map(x=>'- '+x).join('\n')+'\n' : ''}`;
+  }
+  ['f-label','f-slug','f-desc','f-body','f-out','f-ex','f-cat','f-on','f-pin'].forEach(id => $(id).addEventListener('input', sync));
+  ['f-cat','f-on','f-pin'].forEach(id => $(id).addEventListener('change', sync));
+  ['scope','effort'].forEach(k => $('f-'+k).addEventListener('click', e => { const v=e.target.dataset.v; if(v){draft[k]=v; renderForm();} }));
+  $('f-tools').addEventListener('change', e => { const t=e.target.dataset.t; if(!t) return; draft.tools = e.target.checked ? [...draft.tools,t] : draft.tools.filter(x=>x!==t); preview(); });
+  $('f-refs').addEventListener('click', e => { const r=e.target.dataset.rm; if(r!==undefined){draft.refs.splice(+r,1); renderForm();} });
+  $('f-ref-add').addEventListener('click', () => { const pool=[['AI 서빙 변경 일지','위키'],['etcd 디프래그 런북','위키'],['장애 보고 양식','업무 가이드'],['Cilium 정책 드롭 대응','위키']];
+    const n = pool.find(p=>!draft.refs.some(r=>r[0]===p[0])); if(n){draft.refs.push(n); renderForm();} });
+  document.querySelectorAll('.var').forEach(b => b.addEventListener('click', () => { const ta=$('f-body'), p=ta.selectionStart;
+    ta.value = ta.value.slice(0,p)+b.dataset.v+ta.value.slice(ta.selectionEnd); ta.focus(); ta.selectionStart=ta.selectionEnd=p+b.dataset.v.length; sync(); }));
+  document.querySelectorAll('#sk-edit [data-ptab]').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('#sk-edit [data-ptab]').forEach(x=>x.classList.toggle('on',x===t));
+    $('p-md').style.display = t.dataset.ptab==='md'?'':'none'; $('p-ver').style.display = t.dataset.ptab==='ver'?'':'none'; }));
+  $('p-ver-rows').addEventListener('click', e => { const v=e.target.dataset.rb; if(v){ toast('v'+v+' 내용으로 편집기를 채움 — 저장하면 새 버전'); } });
+
+  function validate() {
+    const e=[];
+    if (!draft.label.trim()) e.push('이름 없음');
+    if (!/^[a-z0-9][a-z0-9-]{2,31}$/.test(draft.slug)) e.push('호출 형식: 영문 소문자·숫자·- 3~32자');
+    else if (SK.some(s=>s.slug===draft.slug && s.id!==editing)) e.push('호출 중복: /'+draft.slug);
+    if (draft.desc.trim().length < 10) e.push('설명 10자 이상');
+    if (!draft.tools.length) e.push('도구 1개 이상');
+    if ((draft.body||'').length > 8000) e.push('지침 8,000자 초과');
+    if (/\b(apply|patch|delete|scale|exec|restart|drain|cordon)\b/i.test(draft.body||'')) e.push('지침에 쓰기 동사 — 실행 지시는 둘 수 없음(제안만)');
+    return e;
+  }
+  $('sk-save').addEventListener('click', () => { sync(); const e=validate();
+    if (e.length) { $('sk-err').textContent = e.join(' · '); $('sk-err').style.display=''; return; }
+    const now = new Date(), ts = (now.getMonth()+1)+'/'+now.getDate()+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    draft.ver = (draft.ver||0)+1; draft.hist = [[draft.ver,ts,'나'],...draft.hist];
+    if (editing) SK = SK.map(s=>s.id===editing?draft:s); else { draft.id=Date.now(); SK.push(draft); }
+    closeEdit(); toast(draft.label+' 저장 — v'+draft.ver); });
+  const closeEdit = () => { $('sk-edit').style.display='none'; $('sk-list').style.display='flex'; renderList(); };
+  $('sk-cancel').addEventListener('click', closeEdit); $('sk-back').addEventListener('click', closeEdit);
+  $('sk-del').addEventListener('click', () => { if (!confirm(draft.label+' 삭제?')) return; SK = SK.filter(s=>s.id!==editing); closeEdit(); toast('삭제함'); });
+  $('sk-new').addEventListener('click', () => openEdit(0));
+  $('sk-export').addEventListener('click', () => { sync(); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([$('p-md').textContent],{type:'text/markdown'})); a.download=(draft.slug||'skill')+'.SKILL.md'; a.click(); });
+
+  let dlgMode = '';
+  const openDlg = (mode) => { dlgMode=mode; $('dlg').style.display='flex'; $('dlg-in').value='';
+    $('dlg-t').textContent = mode==='ai' ? 'AI 초안' : 'SKILL.md 가져오기';
+    $('dlg-ok').textContent = mode==='ai' ? '초안 만들기' : '가져오기';
+    $('dlg-in').placeholder = mode==='ai' ? '예: 노드 NotReady 원인을 kubelet 로그·이벤트·노드 인스펙터로 찾는 기능' : '---\nname: ...\ndescription: ...\n---\n본문';
+    $('dlg-hint').textContent = mode==='ai' ? '초안은 편집기에만 채워지고, 저장 전까지 아무 데도 반영되지 않는다.' : 'Agent Skills 형식(front matter + 본문). 허용 도구는 PEP 읽기 도구만 남긴다.';
+    $('dlg-in').focus(); };
+  $('sk-ai').addEventListener('click', () => openDlg('ai'));
+  $('sk-import').addEventListener('click', () => openDlg('import'));
+  $('dlg-no').addEventListener('click', () => $('dlg').style.display='none');
+  $('dlg-ok').addEventListener('click', () => {
+    const v = $('dlg-in').value.trim(); $('dlg').style.display='none';
+    if (dlgMode==='ai') {
+      Object.assign(draft,{label:'노드 NotReady',slug:'node-notready',cat:'장애 분석',effort:'high',
+        desc:v||'노드가 NotReady 일 때 kubelet·런타임 로그, 노드 이벤트, 노드 인스펙터 결과로 원인을 좁힌다.',
+        tools:['k8s_list','k8s_describe','node_inspector','alarms','changes','wiki_search'],
+        body:'# 노드 NotReady\n\n대상: {{cluster}}\n\n1. k8s_list nodes 로 NotReady 노드와 전환 시각을 찾는다.\n2. k8s_describe node 로 Conditions(MemoryPressure·DiskPressure·PIDPressure)와 이벤트를 본다.\n3. node_inspector 로 시간 동기·디스크·커널 파라미터 이상을 본다.\n4. changes 로 직전 kubelet·containerd 설정 변경을 찾는다.\n5. wiki_search 로 같은 노드·증상의 과거 사건을 찾는다.\n\n규칙\n- 클러스터를 바꾸는 명령은 실행하지 않는다. 조치는 제안과 PEP 화면 링크만.',
+        out:'## 결론\n## 근거\n## 확인 명령\n## 제안 (실행 안 함)', ex:'gpu-07 노드가 NotReady 야'});
+      openEditFromDraft(); toast('초안 채움 — 확인 후 저장');
+    } else {
+      const m = v.match(/name:\s*(.+)/), d = v.match(/description:\s*(.+)/), body = v.split(/^---$/m).pop().trim();
+      openEdit(0); Object.assign(draft,{slug:(m?m[1].trim():''),label:(m?m[1].trim():''),desc:(d?d[1].trim():''),body}); openEditFromDraft(); toast('가져옴 — 도구를 고른 뒤 저장');
+    }
+  });
+  function openEditFromDraft() { $('f-label').value=draft.label; $('f-slug').value=draft.slug; $('f-desc').value=draft.desc; $('f-body').value=draft.body;
+    $('f-out').value=draft.out; $('f-ex').value=draft.ex; $('f-cat').value=draft.cat; renderForm(); }
+  renderList();
+  if (location.hash) document.querySelector('.mock-nav button[data-s="' + location.hash.slice(1) + '"]')?.click();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { NAV_WIDTH } from '@/stores/sidebarStore';
 import { useUiSettings } from '@/hooks/useUiSettings';
 import { resolvePageStyle, pageStyleToCss } from '@/lib/pageStyles';
@@ -20,6 +20,7 @@ import { useCommandPaletteStore } from '@/stores/commandPaletteStore';
  */
 export function PageStyleProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const { data: settings } = useUiSettings();
   usePageTitle(); // D-075 — 라우트별 document.title ("화면명 · 앱 제목")
   useSessionExpiryWatch(); // D-079 — 만료 5분 전 경고 + 만료 시 선제 로그아웃(사유·복귀 경로 기록)
@@ -34,10 +35,15 @@ export function PageStyleProvider({ children }: { children: ReactNode }) {
         e.preventDefault();
         togglePalette();
       }
+      // Ctrl/⌘+J — DEVOPS AI ASSISTANT (상단바 아이콘과 같은 곳).
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        navigate('/assistant');
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [togglePalette]);
+  }, [togglePalette, navigate]);
 
   return (
     <div className="flex-1 min-w-0 flex flex-col" style={{ marginLeft: NAV_WIDTH }}>

@@ -73,6 +73,7 @@ export const ko = {
       scripts: '스크립트 라이브러리',
       opsNotes: '운영 노트보드',
       llmWiki: 'LLM 위키',
+      assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS 작업흐름',
       mindmap: '마인드맵',
       workflow: '워크플로',
@@ -138,7 +139,7 @@ export const ko = {
     },
     /** stores/themeStore.ts 의 THEMES 와 같은 id. */
     theme: {
-      light: '라이트 (기본)',
+      light: '라이트',
       dark: '다크',
       comfort: '컴포트',
       'high-contrast': '고대비',
@@ -154,7 +155,7 @@ export const ko = {
       'picasso-portrait': '피카소 소녀의 초상',
       'picasso-violin': '피카소 바이올린',
       'gris-guitar': '후안 그리스 기타',
-      manager: 'Manager 클래식',
+      manager: 'Manager 클래식 (기본)',
       system: '시스템',
     },
     /** stores/themeStore.ts 의 ACCENTS 와 같은 id. */
@@ -173,6 +174,7 @@ export const ko = {
       workMenu: '업무 메뉴',
       search: '화면 검색',
       searchHint: '화면 검색 (Ctrl/⌘+K)',
+      assistant: 'DEVOPS AI ASSISTANT (Ctrl/⌘+J)',
       noApps: '설치된 앱이 없습니다.',
       teamShared: '팀 공유',
       sharedFallback: '공유',

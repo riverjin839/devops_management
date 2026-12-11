@@ -349,3 +349,119 @@ def test_stream_opts_out_of_gzip():
     import inspect
 
     assert '"Content-Encoding": "identity"' in inspect.getsource(nr.my_notification_stream)
+
+
+# ── 외부 발송: 중복 방지(점유) · 보류 건이 배치를 막지 않음 · 요약 묶음 ──────────
+@pytest.fixture
+def mail_channel(db, monkeypatch):
+    """메일 채널 지정 + `_send` 기록. 다른 테스트가 남긴 대기 건이 작은 배치를 차지하지 않게 치운다(테스트 DB)."""
+    from app.models.check_definitions import NotificationChannel, NotificationChannelType
+
+    db.query(UserNotification).filter(UserNotification.external_status.in_(("pending", "sending"))).update(
+        {UserNotification.external_status: "skipped"}, synchronize_session=False)
+    ch = NotificationChannel(name=f"{TAG}-mail2", channel_type=NotificationChannelType.email, config={"smtp_host": "x"})
+    db.add(ch)
+    db.commit()
+    saved = ud.get_delivery_settings(db)
+    ud.set_delivery_settings(db, {"enabled": True, "email_channel_id": str(ch.id), "webhook_channel_id": None})
+    calls = []
+    monkeypatch.setattr(ud, "_send", lambda _db, _ch, kind, user, s, body, link: (
+        calls.append((user.username, s)) or ("sent", None)))
+    yield calls
+    ud.set_delivery_settings(db, saved)
+    db.delete(ch)
+    db.commit()
+
+
+def _mail_pref(db, user, **kw):
+    db.add(UserNotificationPref(user_id=user.id, prefs={"work_item_comment": {"inapp": True, "email": True}}, **kw))
+    db.commit()
+
+
+def _mail(db, user, title):
+    n = un.create_notification(db, user=user, type="work_item_comment", title=title)
+    db.commit()
+    return n
+
+
+def test_overlapping_delivery_does_not_resend(db, people, mail_channel):
+    """앞 실행이 점유한 건(또는 행 잠금 중인 건)은 겹친 다음 실행이 다시 보내지 않는다."""
+    lee = people["lee"]
+    _mail_pref(db, lee)
+    a = _mail(db, lee, "점유됨")
+    now = datetime.utcnow()
+    assert [n.id for n in ud._claim(db, now)] == [a.id]      # 앞 실행이 점유하고 아직 끝나지 않음
+    ud.deliver_pending(db, now_utc=now + timedelta(minutes=1))
+    assert mail_channel == []
+    db.refresh(a)
+    assert a.external_status == "sending"
+
+    b = _mail(db, lee, "잠김")
+    other = SessionLocal()
+    try:   # 다른 실행이 막 집어 든(커밋 전 행 잠금) 건은 건너뛴다
+        other.query(UserNotification).filter(UserNotification.id == b.id).with_for_update().one()
+        ud.deliver_pending(db, now_utc=now + timedelta(minutes=1))
+        assert mail_channel == []
+    finally:
+        other.rollback()
+        other.close()
+
+    # 점유 기한이 지나면(워커가 죽음) 다시 집는다.
+    ud.deliver_pending(db, now_utc=now + ud.CLAIM_LEASE + timedelta(minutes=1))
+    assert sorted(t for _, t in mail_channel) == ["[PEP] 잠김", "[PEP] 점유됨"]
+
+
+def test_held_rows_do_not_block_other_users(db, people, mail_channel, monkeypatch):
+    """방해 금지로 보류한 오래된 건이 오래된 순 배치를 차지해 다른 사람의 알림을 막지 않는다."""
+    lee, park = people["lee"], people["park"]
+    monkeypatch.setattr(ud, "BATCH_LIMIT", 1)
+    now = datetime.utcnow()
+    h = now.replace(tzinfo=wa.timezone.utc).astimezone(wa.service_tz()).hour
+    _mail_pref(db, lee, quiet_start=f"{(h - 1) % 24:02d}:00", quiet_end=f"{(h + 1) % 24:02d}:00")
+    _mail_pref(db, park)
+    held = _mail(db, lee, "방해 금지")
+    _mail(db, park, "즉시")
+    ud.deliver_pending(db, now_utc=now)             # 배치 1건 = 보류 건 → 보류 시각까지 조회에서 빠진다
+    db.refresh(held)
+    assert held.external_status == "pending" and held.external_next_at > now
+    ud.deliver_pending(db, now_utc=now)
+    assert mail_channel == [(park.username, "[PEP] 즉시")]
+
+
+def test_digest_bundles_rows_beyond_batch(db, people, mail_channel, monkeypatch):
+    """하루 요약은 배치에서 잘린 건까지 한 번에 묶는다(나머지가 다음 날로 밀리지 않게)."""
+    lee = people["lee"]
+    monkeypatch.setattr(ud, "BATCH_LIMIT", 1)
+    _mail_pref(db, lee, digest_mode="daily", digest_hour="00:00")
+    rows = [_mail(db, lee, f"요약{i}") for i in range(3)]
+    ud.deliver_pending(db)
+    assert mail_channel == [(lee.username, "[PEP] 알림 요약 3건")]
+    for n in rows:
+        db.refresh(n)
+        assert n.external_status == "sent"
+
+
+def test_hold_until_quiet_end_and_next_digest():
+    tz = wa.service_tz()
+    now = datetime(2026, 1, 1, 23, 0, tzinfo=tz)
+    quiet = {"quiet_start": "22:00", "quiet_end": "07:00", "digest_mode": "immediate"}
+    assert ud.hold_until(quiet, None, now) == now.astimezone(wa.timezone.utc).replace(tzinfo=None) + ud.HOLD_RECHECK
+    early = datetime(2026, 1, 1, 6, 50, tzinfo=tz)   # 방해 금지 끝(07:00)이 재판정 간격보다 가깝다
+    assert ud.hold_until(quiet, None, early) == datetime(2026, 1, 1, 7, 0, tzinfo=tz).astimezone(
+        wa.timezone.utc).replace(tzinfo=None)
+    digest = {"digest_mode": "daily", "digest_hour": "09:00"}
+    assert ud.hold_until(digest, None, datetime(2026, 1, 1, 8, 45, tzinfo=tz)) is not None
+    assert ud.hold_until(digest, None, datetime(2026, 1, 1, 9, 5, tzinfo=tz)) is None
+
+
+def test_ai_analysis_notify_is_scoped_to_cluster():
+    """AI 분석 완료 알림은 테넌트에 묶인 클러스터를 볼 수 없는 사용자에게 가지 않는다(D-101)."""
+    import ast
+    import pathlib
+
+    src = (pathlib.Path(__file__).resolve().parents[1] / "app" / "celery_app.py").read_text(encoding="utf-8")
+    calls = [n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call)
+             and getattr(n.func, "id", getattr(n.func, "attr", None)) == "notify_broadcast"]
+    assert calls
+    for c in calls:
+        assert "cluster_id" in {k.arg for k in c.keywords}, f"celery_app.py:{c.lineno} cluster_id 누락"

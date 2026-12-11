@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, Star, Sun, Search, Menu, Plus } from 'lucide-react';
+import { Bot, ChevronDown, Star, Sun, Menu, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useAuthStore } from '@/stores/authStore';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useInstalledAppsActions } from '@/hooks/useHomePrefs';
-import { useCommandPaletteStore } from '@/stores/commandPaletteStore';
 import { useToday } from '@/hooks/useToday';
 import { cn } from '@/lib/utils';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNavLabel } from '@/i18n/useNavLabel';
 import { useLocale } from '@/i18n/useLocale';
 import { fmtShellDate } from '@/i18n/format';
@@ -63,7 +63,6 @@ export function AppTopBar() {
   // 않게 밀려나므로, 개별 버튼 대신 이 트리거 하나로 접는다.
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreAnchor, setMoreAnchor] = useState<DOMRect | null>(null);
-  const openPalette = useCommandPaletteStore((s) => s.setOpen);
   // D-080 — 클릭/키보드로 연 flyout 만 첫 항목으로 포커스를 옮기고 닫힐 때 트리거로 돌아온다.
   // hover 로 연 것은 포커스를 건드리지 않는다(Sidebar.tsx 와 동일).
   const [flyoutFocus, setFlyoutFocus] = useState<{ autoFocus: boolean; trigger: HTMLElement | null }>({ autoFocus: false, trigger: null });
@@ -242,22 +241,24 @@ export function AppTopBar() {
       </div>
 
       <div className="relative z-10 ml-auto flex items-center gap-1.5 flex-shrink-0">
-        {/* D-073 — 화면 검색(커맨드 팔레트) 진입점. 넓은 화면에선 검색창 모양, 좁으면 아이콘만. */}
-        <button
-          type="button"
-          onClick={() => openPalette(true)}
-          title={t('shell.topbar.searchHint')}
-          aria-label={t('shell.topbar.searchHint')}
-          aria-keyshortcuts="Control+K Meta+K"
-          className={cn(
-            'flex items-center gap-2 h-8 rounded-lg border border-border text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors',
-            'w-8 justify-center md:w-auto md:justify-start md:px-2.5 md:min-w-[180px]',
-          )}
-        >
-          <Search className="w-4 h-4 flex-shrink-0" />
-          <span className="hidden md:inline text-xs flex-1 text-left">{t('shell.topbar.search')}</span>
-          <kbd className="hidden md:inline text-xs font-mono border border-border rounded px-1">⌘K</kbd>
-        </button>
+        {/* DEVOPS AI ASSISTANT 진입점 — 예전 화면 검색 버튼 자리. 화면 검색은 Ctrl/⌘+K 단축키로 남는다. */}
+        <Tooltip>
+          <TooltipTrigger
+            render={<Link to="/assistant" />}
+            aria-label={t('shell.topbar.assistant')}
+            aria-keyshortcuts="Control+J Meta+J"
+            aria-current={location.pathname.startsWith('/assistant') ? 'page' : undefined}
+            className={cn(
+              'flex items-center justify-center w-8 h-8 rounded-lg border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              location.pathname.startsWith('/assistant')
+                ? 'bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+            )}
+          >
+            <Bot className="w-4 h-4" />
+          </TooltipTrigger>
+          <TooltipContent side="bottom">{t('shell.topbar.assistant')}</TooltipContent>
+        </Tooltip>
         <div className="flex items-center rounded-lg border border-border bg-card overflow-hidden">
           <WorkAlarmBell />
         </div>

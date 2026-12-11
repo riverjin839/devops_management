@@ -68,6 +68,7 @@ export const en: TranslationResource = {
       scripts: 'Script Library',
       opsNotes: 'Ops Notes Board',
       llmWiki: 'LLM Wiki',
+      assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS Workflow',
       mindmap: 'Mind Map',
       workflow: 'Workflows',
@@ -130,7 +131,7 @@ export const en: TranslationResource = {
       confirm: 'Log Out',
     },
     theme: {
-      light: 'Light (Default)',
+      light: 'Light',
       dark: 'Dark',
       comfort: 'Comfort',
       'high-contrast': 'High Contrast',
@@ -146,7 +147,7 @@ export const en: TranslationResource = {
       'picasso-portrait': 'Picasso Portrait of a Girl',
       'picasso-violin': 'Picasso Violin',
       'gris-guitar': 'Juan Gris Guitar',
-      manager: 'Manager Classic',
+      manager: 'Manager Classic (Default)',
       system: 'System',
     },
     accent: {
@@ -164,6 +165,7 @@ export const en: TranslationResource = {
       workMenu: 'Work Menu',
       search: 'Search screens',
       searchHint: 'Search screens (Ctrl/⌘+K)',
+      assistant: 'DEVOPS AI ASSISTANT (Ctrl/⌘+J)',
       noApps: 'No apps installed.',
       teamShared: 'Shared with Team',
       sharedFallback: 'Shared',

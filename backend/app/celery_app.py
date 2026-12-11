@@ -1717,6 +1717,8 @@ def run_auto_incident_analysis(self, alert_event_id: str, rule_id: str | None = 
                     title=f"[AI 분석] {event.alertname}",
                     body=f"원인 분석: {summary}",
                     link=f"/alerts?id={event.id}",
+                    # 테넌트에 묶인 클러스터의 분석 결과는 그 클러스터를 볼 수 있는 사용자에게만(D-101).
+                    cluster_id=event.cluster_id,
                 )
                 db.commit()
             except Exception:  # noqa: BLE001
@@ -1814,6 +1816,7 @@ def run_auto_incident_analysis_k8s_event(self, k8s_event_id: str, rule_id: str |
                     title=f"[AI 분석] {event.resource_kind}/{event.resource_name}",
                     body=f"원인 분석: {summary}",
                     link="/k8s-events",
+                    cluster_id=event.cluster_id,  # 볼 수 있는 사용자에게만(D-101)
                 )
                 db.commit()
             except Exception:  # noqa: BLE001
