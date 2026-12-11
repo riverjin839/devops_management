@@ -8,18 +8,18 @@
 
 ## [Unreleased]
 
-1.137.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.138.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.138.0] - 2026-12-11
+
+### Added
+- **앱 서비스 상세 상태 일러스트** — 앱 서비스 상세 오른쪽 위에 「상태」 칸을 두고 등각 선화(@lucasmarkes/hairline `Exploded`, MIT)로 운영 레벨을 보인다. 레벨이 높을수록 포인터에 세게 반응하고, 경고·위험은 그림이 스스로 움직인다(동작 줄이기 설정이면 쉼). 켜진 선만 레벨 색, 색은 테마 토큰에서 온다. Frontend: `components/manager/LevelFigure.tsx`, `index.css` `.hairline-level`, 의존성 `@lucasmarkes/hairline` 0.5.1.
+- **운영 레벨 아이콘 일괄 변경(hairline 선)** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 채워진 lucide 아이콘에서 1.2px 선 아이콘으로 바꿨다. 윤곽은 중립색, 안쪽 기호만 상태색이고 모양이 레벨마다 다르다(정상 원+체크 · 알 수 없음 원+가로선 · 경고 삼각형+! · 위험 팔각형+×) — 색을 못 구분해도 모양으로 읽힌다. 선 굵기는 아이콘 크기와 상관없이 1.2px. Frontend: `components/manager/badges.tsx`.
 
 ## [1.137.0] - 2026-12-11
 
 ### Added
 - **DEVOPS AI ASSISTANT 입력창 개편·파일 첨부** — 새 대화는 「무엇을 도와드릴까요?」·자주 쓰는 기능 버튼·가운데 입력창으로 시작한다. 입력창 좌하단 @ 로 등록한 기능을 고르고, 클립으로 로그·YAML 같은 글자 파일을 첨부하면 조사와 답의 근거로 쓴다(서버 저장 없음). 프로젝트·클러스터·네임스페이스는 입력창 우하단.
-
-### Added
-- **앱 서비스 상세 상태 일러스트** — 앱 서비스 상세 오른쪽 위에 「상태」 칸을 두고 등각 선화(@lucasmarkes/hairline `Exploded`, MIT)로 운영 레벨을 보인다. 레벨이 높을수록 포인터에 세게 반응하고, 경고·위험은 그림이 스스로 움직인다(동작 줄이기 설정이면 쉼). 켜진 선만 레벨 색, 색은 테마 토큰에서 온다. Frontend: `components/manager/LevelFigure.tsx`, `index.css` `.hairline-level`, 의존성 `@lucasmarkes/hairline` 0.5.1.
-
-### Changed
-- **운영 레벨 아이콘 일괄 변경(hairline 선)** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 채워진 lucide 아이콘에서 1.2px 선 아이콘으로 바꿨다. 윤곽은 중립색, 안쪽 기호만 상태색이고 모양이 레벨마다 다르다(정상 원+체크 · 알 수 없음 원+가로선 · 경고 삼각형+! · 위험 팔각형+×) — 색을 못 구분해도 모양으로 읽힌다. 선 굵기는 아이콘 크기와 상관없이 1.2px. Frontend: `components/manager/badges.tsx`.
 
 ## [1.136.3] - 2026-12-11
 
