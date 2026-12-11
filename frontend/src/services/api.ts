@@ -1458,9 +1458,11 @@ export const confluenceDocsApi = {
   export: (guideId: string, data?: import('@/types').ConfluenceDocExportRequest) =>
     api.post<import('@/types').ConfluenceDocExportResult>(
       `/confluence/docs/export/${guideId}`, data ?? {}, { timeout: 2 * 60_000 }),
-  pull: (guideId: string) =>
+  pull: (guideId: string, force = false) =>
     api.post<import('@/types').ConfluenceDocPullResult>(
-      `/confluence/docs/pull/${guideId}`, {}, { timeout: 2 * 60_000 }),
+      `/confluence/docs/pull/${guideId}`, { force }, { timeout: 2 * 60_000 }),
+  remote: (guideId: string) =>
+    api.get<import('@/types').ConfluenceDocRemoteInfo>(`/confluence/docs/remote/${guideId}`),
   settings: () =>
     api.get<import('@/types').ConfluenceDocsSettings>('/confluence/docs/settings'),
   updateSettings: (data: import('@/types').ConfluenceDocsSettings) =>

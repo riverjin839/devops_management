@@ -2,20 +2,23 @@ import { useMemo, useState } from 'react';
 import { StatTile, StatTileRow } from '@/components/common/StatTile';
 import { useNavigate } from 'react-router-dom';
 import {
-  DownloadCloud, FilePlus2, Loader2, Pencil, RefreshCw, Search, Settings2,
+  DownloadCloud, FilePlus2, Loader2, Pencil, Search, Settings2,
   ScanSearch, UploadCloud,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { EmptyState, ErrorState, LoadingState, PageShell, RunLogPanel, useToast } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, PageShell, RunLogPanel } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
-  ConfluenceDocsSettingsDialog, ConfluenceExportDialog, ConfluenceImportModal, SyncStatusBadge,
+  ConfluenceDocsSettingsDialog, ConfluenceExportDialog, ConfluenceImportModal, ConfluencePullConfirm,
+  SyncStatusBadge,
 } from '@/components/documents';
 import { useWorkGuides } from '@/hooks/useWorkGuide';
-import { useConfluenceDocPull, useGuideSearch } from '@/hooks/useConfluenceDocs';
+import { useGuideSearch } from '@/hooks/useConfluenceDocs';
+import { useCanOperate } from '@/hooks/useCanOperate';
+import { useGuardedPull } from '@/hooks/useGuardedPull';
 import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
-import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { useRunLog } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
 import { stripHtml, cn } from '@/lib/utils';
 import type { GuideSearchItem, WorkGuide } from '@/types';
@@ -35,12 +38,14 @@ const STATUS_CFG: Record<string, { label: string; cls: string }> = {
  */
 export function DocumentsPage() {
   const navigate = useNavigate();
-  const toast = useToast();
   const { data, isLoading, isError, error, refetch } = useWorkGuides();
-  const pullMut = useConfluenceDocPull();
   const isAdmin = useAuthStore((s) => s.user?.role) === 'admin';
+  // 가져오기·게시·다시 가져오기는 서버가 operator 이상을 요구한다(§12.9) — viewer 는 비활성 + 사유.
+  const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
   const [showLog, setShowLog] = useLogPref('documents-pull');
+  // 게시 안 한 PEP 수정본이 있으면 덮어쓰기 전에 확인한다(ConfluencePullConfirm).
+  const pullFlow = useGuardedPull(runLog);
 
   // 검색어·분류·상태·출처 필터는 URL 쿼리에 둔다(D-029). AI 검색 토글은 서버 시맨틱 검색을
   // 호출하므로 링크로 열 때 자동 실행되지 않게 로컬 state 로 둔다.
@@ -57,7 +62,7 @@ export function DocumentsPage() {
   const [importOpen, setImportOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportTarget, setExportTarget] = useState<WorkGuide | null>(null);
-  const [pullingId, setPullingId] = useState<string | null>(null);
+  const pullingId = pullFlow.pullingId;
 
   // AI 검색 — 토글 on + 검색어 입력 시에만 서버 시맨틱 검색을 호출한다
   const aiSearch = useGuideSearch(query, aiMode);
@@ -113,37 +118,6 @@ export function DocumentsPage() {
       ? (aiRows ?? []).map((r) => ({ guide: r.guide, similarity: r.item.similarity }))
       : filtered.map((g) => ({ guide: g }));
 
-  const pull = async (guide: WorkGuide) => {
-    setPullingId(guide.id);
-    const r = await runLogged(runLog, {
-      title: 'Confluence 다시 가져오기',
-      first: `「${guide.title}」 — 페이지 ${guide.confluencePageId ?? '?'}(현재 v${guide.confluenceVersion ?? '?'}) 최신본 가져오기 요청`,
-      fn: () => pullMut.mutateAsync(guide.id),
-      summarize: (res) => {
-        const out: RunLogEntry[] = [];
-        if (res.status !== 'ok') {
-          const soft = res.status === 'conflict' || res.status === 'partial' || res.status === 'missing';
-          out.push([soft ? 'warn' : 'error', `다시 가져오기 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`]);
-        } else {
-          out.push(['info', `갱신 완료 · v${guide.confluenceVersion ?? '?'} → v${res.version ?? '?'}`]);
-        }
-        for (const w of res.warnings ?? []) out.push(['warn', `변환 경고 — ${w}`]);
-        return out;
-      },
-    });
-    setPullingId(null);
-    if (!r.ok) {
-      if (!r.aborted) toast.error('다시 가져오기 실패', '실행 로그에서 사유를 확인하세요.');
-      return;
-    }
-    const res = r.data;
-    if (res.status !== 'ok') toast.error('다시 가져오기 실패', res.detail);
-    else {
-      const warn = res.warnings?.length ? ` · 변환 경고 ${res.warnings.length}건(실행 로그 참고)` : '';
-      toast.success('다시 가져옴', `「${guide.title}」 v${res.version ?? '?'} 로 갱신했습니다.${warn}`);
-    }
-  };
-
   return (
     <PageShell density="hub" className="space-y-4">
       {/* 헤더 + 툴바 */}
@@ -159,8 +133,9 @@ export function DocumentsPage() {
             <FilePlus2 className="w-4 h-4" /> 새 문서
           </button>
           <button
-            type="button" onClick={() => setImportOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+            type="button" onClick={() => setImportOpen(true)} disabled={!canOperate}
+            title={withHint('Confluence 가져오기')}
+            className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <DownloadCloud className="w-4 h-4" /> Confluence 가져오기
           </button>
@@ -296,21 +271,23 @@ export function DocumentsPage() {
                         onClick={(e) => e.stopPropagation()}
                       >
                         <button
-                          type="button" onClick={() => setExportTarget(guide)}
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary"
-                          aria-label="Confluence 게시" title="Confluence 게시"
+                          type="button" onClick={() => setExportTarget(guide)} disabled={!canOperate}
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+                          aria-label={ariaWithHint('Confluence 게시')} title={withHint('Confluence 게시')}
                         >
                           <UploadCloud className="w-4 h-4" />
                         </button>
                         {guide.confluencePageId && (
                           <button
-                            type="button" onClick={() => pull(guide)} disabled={pullingId === guide.id}
-                            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
-                            aria-label="Confluence 에서 다시 가져오기" title="Confluence 에서 다시 가져오기"
+                            type="button" onClick={() => pullFlow.start(guide)}
+                            disabled={!canOperate || pullingId === guide.id}
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+                            aria-label={ariaWithHint('Confluence 에서 다시 가져오기')}
+                            title={withHint('Confluence 에서 다시 가져오기')}
                           >
                             {pullingId === guide.id
                               ? <Loader2 className="w-4 h-4 animate-spin" />
-                              : <RefreshCw className="w-4 h-4" />}
+                              : <DownloadCloud className="w-4 h-4" />}
                           </button>
                         )}
                         <button
@@ -348,6 +325,13 @@ export function DocumentsPage() {
 
       <ConfluenceImportModal open={importOpen} onClose={() => setImportOpen(false)} />
       <ConfluenceExportDialog open={Boolean(exportTarget)} onClose={() => setExportTarget(null)} guide={exportTarget} />
+      <ConfluencePullConfirm
+        guide={pullFlow.pending}
+        busy={pullFlow.busy}
+        onCancel={pullFlow.cancel}
+        onOverwrite={pullFlow.overwrite}
+        onPublishFirst={(g) => { pullFlow.cancel(); setExportTarget(g); }}
+      />
       <ConfluenceDocsSettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </PageShell>
   );

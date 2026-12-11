@@ -18,10 +18,11 @@ from app.database import SessionLocal, Base, engine  # noqa: E402
 from app.models.work_guide import WorkGuide  # noqa: E402
 from app.main import _ensure_pgvector_extension, _run_migrations  # noqa: E402
 import app.routers.confluence as confluence_router  # noqa: E402
-from app.routers.confluence import export_doc, import_docs  # noqa: E402
+from app.routers.confluence import export_doc, import_docs, pull_doc, remote_doc_info  # noqa: E402
 from app.schemas.confluence_docs import (  # noqa: E402
     ConfluenceDocExportRequest,
     ConfluenceDocImportRequest,
+    ConfluenceDocPullRequest,
 )
 
 
@@ -176,3 +177,90 @@ async def test_export_unlinked_guide_creates_page(db, monkeypatch):
     db.refresh(guide)
     assert guide.confluence_page_id == "9001"
     assert guide.confluence_sync_status == "synced"
+
+
+def _linked_guide(db, pid, *, version, status, content="<p>로컬 수정본</p>"):
+    guide = WorkGuide(
+        title="가이드", content=content, source="pep",
+        confluence_page_id=pid, confluence_space_key="OPS",
+        confluence_version=version, confluence_sync_status=status,
+    )
+    db.add(guide)
+    db.commit()
+    db.refresh(guide)
+    return guide
+
+
+async def test_export_conflict_when_remote_ahead_without_force(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 7, "url": "https://c/p",
+        "body_storage": "<p>원격 수정</p>", "updated_at": "2026-12-09T10:00:00Z", "updated_by": "dev.lee",
+    }})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="modified")
+
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor())
+    assert res.status == "conflict"
+    assert res.remote_version == 7 and res.remote_updated_by == "dev.lee"
+    assert fake.updated == []                       # 게시하지 않음
+    db.refresh(guide)
+    assert guide.confluence_version == 5 and guide.confluence_sync_status == "modified"
+
+    # 확인 후 force — 원격 v7 위에 v8 로 게시 + 경고
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(force=True), db, _Actor())
+    assert res.status == "ok" and fake.updated == [(pid, 8)]
+    assert any("덮어써" in w for w in res.warnings)
+    db.refresh(guide)
+    assert guide.confluence_version == 8 and guide.confluence_sync_status == "synced"
+
+
+async def test_pull_conflict_when_local_modified_without_force(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 6, "url": "https://c/p",
+        "body_storage": "<p>원격 본문</p>",
+    }})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="modified")
+
+    res = await pull_doc(guide.id, None, db, _Actor())
+    assert res.status == "conflict"
+    db.refresh(guide)
+    assert "로컬 수정본" in (guide.content or "")    # 덮어쓰지 않음
+    assert guide.confluence_sync_status == "modified"
+
+    res = await pull_doc(guide.id, ConfluenceDocPullRequest(force=True), db, _Actor())
+    assert res.status == "ok" and res.version == 6
+    db.refresh(guide)
+    assert "원격 본문" in (guide.content or "")
+    assert guide.confluence_sync_status == "synced"
+
+
+async def test_pull_synced_guide_needs_no_force(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 6, "url": "https://c/p",
+        "body_storage": "<p>원격 본문</p>",
+    }})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="synced")
+
+    res = await pull_doc(guide.id, None, db, _Actor())
+    assert res.status == "ok"
+
+
+async def test_remote_info_reports_remote_ahead_and_local_modified(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 7, "url": "https://c/p",
+        "body_storage": "", "updated_at": "2026-12-09T10:00:00Z", "updated_by": "dev.lee",
+    }})
+    _patch_service(monkeypatch, fake)
+    guide = _linked_guide(db, pid, version=5, status="modified")
+
+    info = await remote_doc_info(guide.id, db, _Actor())
+    assert info.status == "ok"
+    assert info.base_version == 5 and info.version == 7
+    assert info.remote_ahead is True and info.local_modified is True
+    assert info.updated_by == "dev.lee"
