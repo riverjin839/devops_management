@@ -15,6 +15,9 @@
 ### Changed
 - **운영 레벨 아이콘을 채운 원 + 색상으로 단순화** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 레벨마다 모양이 다른 선 아이콘에서 같은 채운 원으로 바꿨다. 레벨은 색으로만 구분한다 — 위험·경고는 상태색, 정상은 중립(Manager 클래식 테마는 녹색), 알 수 없음은 같은 회색을 옅게. 마우스를 올리면 레벨 이름이 뜨고 화면 낭독기도 읽는다. Frontend: `components/manager/badges.tsx`.
 
+### Changed
+- **메인 셸 상단바·레일 정리** — 상단바 왼쪽의 이름·날짜를 지우고, 좌측 하단에 있던 도움말·사용자 프로필을 상단바 오른쪽 끝(AI · 알림 · 도움말 · 프로필 순)으로 옮겼다. 두 메뉴는 버튼 아래로 열린다. 도움말 메뉴의 「화면 검색」 항목은 뺐다(Ctrl/⌘+K 단축키는 그대로). 좌측 레일의 AI 아이콘을 지우고(상단바 AI 버튼만 남김), 레일은 상단바와 같은 기본 바탕색에 테두리·그림자를 준 떠 있는 바로 바꿔 화면 왼쪽·위·아래에서 8px 띄웠다. Frontend: `AppTopBar` 오른쪽 끝 slot(`TOPBAR_ACCOUNT_SLOT_ID`)에 `Sidebar` 가 포털로 그린다, `NAV_GAP`·`NAV_OFFSET`(`stores/sidebarStore.ts`), 그림자 토큰 `--rail-shadow`(`shadow-rail`).
+
 ## [1.139.0] - 2026-12-11
 
 ### Changed

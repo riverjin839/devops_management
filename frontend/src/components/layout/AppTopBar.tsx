@@ -1,17 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Bot, ChevronDown, Star, Sun, Menu, Plus } from 'lucide-react';
+import { Bot, ChevronDown, Star, Menu, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
-import { useAuthStore } from '@/stores/authStore';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useInstalledAppsActions } from '@/hooks/useHomePrefs';
-import { useToday } from '@/hooks/useToday';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useNavLabel } from '@/i18n/useNavLabel';
-import { useLocale } from '@/i18n/useLocale';
-import { fmtShellDate } from '@/i18n/format';
 import { FlyoutShell, FlyoutLink, FlyoutAction } from './NavFlyout';
 import { FavoritesFlyoutBody } from './FavoritesFlyoutBody';
 import { WorkAlarmBell } from './WorkAlarmBell';
@@ -31,13 +27,12 @@ const HOVER_CLOSE_DELAY = 200;
  * opt-in leaf 카탈로그로 바꿨다 — 기본은 `/tasks-mgmt` + "+" 버튼이고, 옛 레이아웃 계정은
  * 행 단위 버전 이관으로 변환된다(main.py::_migrate_home_prefs_layout).
  */
+/** Sidebar 가 도움말·사용자 버튼을 portal 로 넣는 자리. */
+export const TOPBAR_ACCOUNT_SLOT_ID = 'topbar-account-slot';
+
 export function AppTopBar() {
   const location = useLocation();
-  const user = useAuthStore((s) => s.user);
-  const myName = user?.displayName?.trim() || user?.username || null;
-  useToday(); // 자정 넘기면 날짜 표기가 갱신되도록 리렌더만 구독(반환값은 안 씀)
   const { t } = useTranslation();
-  const { locale } = useLocale();
   // 표시 라벨 — 관리자 커스텀 라벨 우선, 없으면 현재 로케일 번역(R-6).
   const getLabel = useNavLabel();
   const { navMap, featureAllowed } = useNavCatalog();
@@ -113,8 +108,6 @@ export function AppTopBar() {
   }, []);
 
 
-  const dateStr = fmtShellDate(new Date(), locale);
-
   /** leaf 링크 하나를 가로 pill 버튼으로 그린다 — 설치 단위 자체가 최하위 메뉴라 드롭다운이 없다. */
   const renderLeafButton = (path: string, key: string) => {
     const entry = navMap[path];
@@ -174,13 +167,6 @@ export function AppTopBar() {
 
   return (
     <header className="sticky top-0 z-30 flex-none h-[var(--topbar-h)] flex items-center gap-3 pl-3 lg:pl-4 pr-3 lg:pr-4 border-b border-border bg-background">
-      {/* 사용자 / 날짜 */}
-      <div className="relative z-10 flex items-center gap-2 min-w-0 flex-shrink-0">
-        <Sun className="w-4 h-4 text-primary flex-shrink-0" />
-        {myName && <span className="text-sm font-semibold leading-none whitespace-nowrap">{t('shell.topbar.greeting', { name: myName })}</span>}
-        <span className="text-xs text-muted-foreground tabular-nums hidden sm:inline">{dateStr}</span>
-      </div>
-
       {/* 설치된 업무 도메인 앱 — 사용자가 opt-in 으로 고른 leaf 페이지 + 즐겨찾기/아일랜드.
           relative z-10 로 아래 click-outside 오버레이(z-0)보다 위에 둔다 — 안 그러면 버튼이
           포지션 없는 요소라 오버레이가 항상 위에 그려져, hover 로 연 flyout 이 열리자마자
@@ -262,6 +248,8 @@ export function AppTopBar() {
         <div className="flex items-center rounded-lg border border-border bg-card overflow-hidden">
           <WorkAlarmBell />
         </div>
+        {/* 도움말·사용자 메뉴 — 버튼과 flyout 은 Sidebar 가 그린다(상태·대화상자를 그쪽이 들고 있어서). */}
+        <div id={TOPBAR_ACCOUNT_SLOT_ID} className="flex items-center gap-1.5" />
       </div>
 
       {moreOpen && moreAnchor && (

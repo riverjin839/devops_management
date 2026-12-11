@@ -152,6 +152,8 @@ export default {
       boxShadow: {
         card: "var(--card-shadow)",
         "card-hover": "var(--card-shadow-hover)",
+        // 메인 레일(떠 있는 바) 깊이 — index.css --rail-shadow.
+        rail: "var(--rail-shadow)",
       },
       // D-131: 외부 CDN 웹폰트(Inter·JetBrains Mono)를 걷고 시스템 스택으로 일원화 — 폐쇄망에서도
       // 같은 글꼴로 그려진다. sans 는 index.css body 와 같은 스택(한글은 Apple SD Gothic Neo·맑은 고딕),
