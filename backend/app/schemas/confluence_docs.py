@@ -74,6 +74,8 @@ class ConfluenceDocImportPreview(BaseModel):
     detail: str = ""
     warnings: List[str] = []
     changes: List[ConfluenceDocFieldChange] = []
+    # update 인데 PEP 에서 고치고 게시하지 않은 문서 — 가져오면 그 수정이 덮인다(화면이 기본 해제)
+    overwrites_local: bool = False
 
 
 class ConfluenceDocImportResult(BaseModel):

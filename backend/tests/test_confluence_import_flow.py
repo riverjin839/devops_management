@@ -264,3 +264,17 @@ async def test_remote_info_reports_remote_ahead_and_local_modified(db, monkeypat
     assert info.base_version == 5 and info.version == 7
     assert info.remote_ahead is True and info.local_modified is True
     assert info.updated_by == "dev.lee"
+
+
+async def test_import_preview_flags_local_overwrite(db, monkeypatch):
+    pid = _new_page_id()
+    fake = _FakeConfluence({pid: {
+        "title": "가이드", "space_key": "OPS", "version": 6, "url": "https://c/p",
+        "body_storage": "<p>원격</p>",
+    }})
+    _patch_service(monkeypatch, fake)
+    _linked_guide(db, pid, version=5, status="modified")
+
+    res = await import_docs(ConfluenceDocImportRequest(page_ids=[pid], dry_run=True), db, _Actor())
+    assert res.items[0].action == "update"
+    assert res.items[0].overwrites_local is True
