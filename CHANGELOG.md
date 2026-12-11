@@ -10,6 +10,9 @@
 
 1.135.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **DevOps Manager 브라우저 탭 이름 고정** — 첫 화면(`/`)과 하위 화면(`/manager/*` — 클러스터·앱 서비스·DevOps 관리 서비스 상세)의 브라우저 탭 이름이 항상 「DevOps Manager」다. 하위 화면에서 「PEP — Platform Engineering Portal」로 바뀌거나 메뉴 라벨 변경·언어에 따라 달라지던 것을 막았다. Frontend: `hooks/usePageTitle.ts` `DEVOPS_MANAGER_TITLE`.
+
 ## [1.135.0] - 2026-12-10
 
 ### Changed
