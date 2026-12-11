@@ -10,6 +10,10 @@
 
 1.143.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+
+- **문서 관리(`/documents`) 표기 정리** — Confluence 가져오기의 작업 배지(추가·갱신·변경 없음)에서 상태색을 빼고 오류만 색으로 표시, 「신규」→「추가」로 용어 통일, 가져오기 결과를 한 줄 요약(추가 · 갱신 · 건너뜀)으로 줄이고 굵은 숫자(`<b>`)를 걷어냄. 아이콘 버튼 모서리를 버튼 토큰(`rounded-xl`)으로 맞춤. Frontend: `ConfluenceImportModal`·`ConfluenceExportDialog`·`ConfluenceDocsSettingsDialog`·`DocumentsPage`.
+
 ## [1.143.2] - 2026-12-11
 
 ### Fixed
