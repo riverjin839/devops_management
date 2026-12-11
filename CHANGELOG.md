@@ -20,6 +20,11 @@
 ### Changed
 - **운영 레벨 아이콘을 채운 원 + 색상으로 단순화** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 레벨마다 모양이 다른 선 아이콘에서 같은 채운 원으로 바꿨다. 레벨은 색으로만 구분한다 — 위험·경고는 상태색, 정상은 중립(Manager 클래식 테마는 녹색), 알 수 없음은 같은 회색을 옅게. 마우스를 올리면 레벨 이름이 뜨고 화면 낭독기도 읽는다. Frontend: `components/manager/badges.tsx`.
 
+### Fixed
+- **문서 관리 — Confluence 다시 가져오기가 게시 안 한 PEP 수정본을 지우던 문제** — 「재게시 필요」 문서의 다시 가져오기는 이제 확인 창(먼저 게시 / 덮어쓰기 / 취소, 기본 포커스는 「먼저 게시」)을 거친다. 서버도 `force` 없이는 `conflict` 로 돌려주고 덮어쓰지 않는다. 아이콘은 새로고침 대신 구름↓. Backend: `routers/confluence.py` `pull_doc`. Frontend: `hooks/useGuardedPull.ts`, `components/documents/ConfluencePullConfirm.tsx`(`/documents`·`/work-guides/:id` 공용).
+- **문서 관리 — 게시가 Confluence 에서 먼저 고친 내용을 덮던 문제** — 게시 대화상자를 열 때 Confluence 지금 버전을 조회해, PEP 기준 버전보다 앞서 있으면 경고·버전 비교(수정 시각·수정자)·「Confluence 열기」를 보이고 버튼이 「덮어쓰고 게시」(위험색)로 바뀐다. 서버도 `force` 없이는 `conflict`. Backend: `GET /confluence/docs/remote/{id}`, `export_doc`.
+- **문서 관리 — viewer 에게 가져오기·게시·다시 가져오기가 눌리는 상태로 보이던 문제** — 서버가 operator 이상만 허용하므로 숨기지 않고 비활성 + 사유(`useCanOperate`)를 붙였다(`/documents` 툴바·행 동작, 문서 읽기 헤더, 게시 대화상자).
+
 ## [1.139.0] - 2026-12-11
 
 ### Changed

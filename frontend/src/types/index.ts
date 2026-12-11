@@ -1800,6 +1800,8 @@ export interface ConfluenceDocExportRequest {
   spaceKey?: string;
   parentPageId?: string;
   title?: string;
+  /** Confluence 쪽이 앞서 있어도 덮어써 게시 — false 면 status `conflict` 로 돌아온다 */
+  force?: boolean;
 }
 
 export interface ConfluenceDocExportResult {
@@ -1810,6 +1812,10 @@ export interface ConfluenceDocExportResult {
   pageUrl?: string | null;
   version?: number | null;
   warnings: string[];
+  /** status `conflict` — 앞서 있는 Confluence 버전 */
+  remoteVersion?: number | null;
+  remoteUpdatedAt?: string | null;
+  remoteUpdatedBy?: string | null;
 }
 
 export interface ConfluenceDocPullResult {
@@ -1818,6 +1824,20 @@ export interface ConfluenceDocPullResult {
   guideId?: string | null;
   version?: number | null;
   warnings: string[];
+}
+
+/** 연결된 페이지의 지금 원격 버전 (`GET /confluence/docs/remote/{id}`) */
+export interface ConfluenceDocRemoteInfo {
+  status: string;
+  detail: string;
+  /** PEP 가 마지막으로 동기화한 버전 */
+  baseVersion?: number | null;
+  version?: number | null;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+  url?: string | null;
+  remoteAhead: boolean;
+  localModified: boolean;
 }
 
 export interface ConfluenceDocsSettings {
