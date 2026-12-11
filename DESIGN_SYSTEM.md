@@ -1111,7 +1111,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 영역 | 따라야 할 패턴 | 원천 |
 |---|---|---|
-| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon` — hairline 1.2px 선, 윤곽 중립·기호만 상태색, 레벨마다 모양이 다름) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerClusterList.tsx}` |
+| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon` — 모든 레벨이 같은 채운 원, 색으로만 구분(정상 중립·알 수 없음 옅은 회색·경고·위험 상태색), 레벨 이름은 툴팁) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerClusterList.tsx}` |
 | 공통(모든 영역) | 여러 대상 = 시트(§12.12.4), 대상 × 항목 비교 = 매트릭스 시트 | `components/manager/ManagerStatusGrid.tsx`(상태 그리드), `components/manager/lifecycle/LifecycleTab.tsx`(시트), `pages/ManagerDevopsPage.tsx` |
 | 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 로그 중심 패턴, 탭 허브 규칙 §12.12.2 | `pages/NodeInspectorPage.tsx`, `pages/EtcdCtlPage.tsx` |
 
