@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -55,6 +55,8 @@ export function AssistantChat() {
   const { conversationId } = useParams();
   const [search] = useSearchParams();
   const navigate = useNavigate();
+  // 같은 주소로 다시 들어와도(새 대화 화면에서 「새 대화」) 탐색마다 key 가 바뀐다 — 화면 초기화 기준.
+  const navKey = useLocation().key;
   const qc = useQueryClient();
   const toast = useToast();
   const { data: skillsData } = useAssistantSkills();
@@ -82,6 +84,16 @@ export function AssistantChat() {
   const project = projects.find((p) => p.id === projectId) ?? null;
   const cluster = clusters.find((c) => c.id === clusterId) ?? null;
 
+  // 다른 대화·새 대화로 옮기면 진행 중인 답은 화면에서 떼어 낸다 — 끊지 않고 뒤에서 끝까지 받아 기록에 남기고,
+  // 이 화면의 진행 표시(스피너·중지)와 끝난 뒤 주소 이동은 하지 않는다. 방금 만든 대화로 주소만 바뀐 것은 제외.
+  const firstRef = useRef(true);
+  useEffect(() => {
+    if (firstRef.current) { firstRef.current = false; return; }
+    if (conversationId && createdRef.current === conversationId) return;
+    abortRef.current = null;
+    setBusy(false);
+  }, [conversationId, navKey]);
+
   // 대화 전환 — 방금 만든 대화(스트림 끝에 주소만 바뀐 것)는 화면 상태를 그대로 둔다.
   useEffect(() => {
     if (!conversationId) {
@@ -97,7 +109,7 @@ export function AssistantChat() {
         steps: m.steps,
       })));
     }
-  }, [conversationId, serverMsgs]);
+  }, [conversationId, serverMsgs, navKey]);
 
   // 새 대화 진입 시 프로젝트 기본값(범위·기능)을 채운다.
   useEffect(() => {
@@ -171,6 +183,8 @@ export function AssistantChat() {
     };
     const ac = new AbortController();
     abortRef.current = ac;
+    // 이 실행이 아직 화면에 붙어 있는지 — 대화를 옮기면 떼어 낸다(위 effect).
+    const live = () => abortRef.current === ac;
     // 끊긴 스트림·중지 — 말풍선을 닫고 진행 중이던 조사 걸음은 '중단됨'으로(조회 중 표시가 남지 않게).
     const closeAnswer = () => setMessages((prev) => prev.map((m) => (m.id === answerId && m.streaming
       ? { ...m, streaming: false, steps: m.steps?.map((x) => (x.status === 'running' ? { ...x, status: 'error' as const, summary: '중단됨' } : x)) }
@@ -180,11 +194,18 @@ export function AssistantChat() {
       await streamChat(
         { query, context, conversation_id: cid, assistant: true, skill: skillSlug, project_id: projectId, scope },
         (delta) => {
+          if (!live()) return;
           ensureAnswer();
           gotDelta = true;
           setMessages((prev) => prev.map((m) => (m.id === answerId ? { ...m, content: m.content + delta } : m)));
         },
         (done) => {
+          if (!live()) {
+            // 떼어 낸 실행 — 기록만 새로 고친다(사이드바 목록·그 대화 메시지).
+            qc.invalidateQueries({ queryKey: ['assistant', 'conversations'] });
+            if (done.conversation_id) qc.invalidateQueries({ queryKey: assistantKeys.messages(done.conversation_id) });
+            return;
+          }
           const reason = done.status === 'ok' ? null : describeLlmError(done.error);
           if (gotDelta) {
             setMessages((prev) => prev.map((m) => (m.id === answerId
@@ -200,6 +221,7 @@ export function AssistantChat() {
           finishConversation(done.conversation_id);
         },
         (step) => {
+          if (!live()) return;
           ensureAnswer();
           setMessages((prev) => prev.map((m) => {
             if (m.id !== answerId) return m;
@@ -209,14 +231,20 @@ export function AssistantChat() {
         },
         ac.signal,
       );
-      closeAnswer();
+      if (live()) closeAnswer();
     } catch (err) {
-      if (ac.signal.aborted) {
+      if (!live()) {
+        // 떼어 낸 실행의 실패 — 지금 화면과 무관하다.
+      } else if (ac.signal.aborted) {
         // 사용자가 중지 — 서버는 연결이 끊기면 생성을 멈추고 이 턴은 저장하지 않는다.
         if (gotDelta || started) closeAnswer();
         push({ role: 'system', content: '중지했습니다 — 이 질문과 답은 대화 기록에 남지 않습니다.' });
       } else if (gotDelta) {
         setMessages((prev) => prev.map((m) => (m.id === answerId ? { ...m, streaming: false } : m)));
+      } else if (err instanceof StreamHttpError && err.status === 429) {
+        // 사용자당 동시 답 상한(기본 3) — 폴백으로 다시 보내지 않는다(같은 상한에 걸린다).
+        if (started) setMessages((prev) => prev.filter((m) => m.id !== answerId));
+        push({ role: 'system', content: '동시에 진행 중인 답이 많습니다 — 하나가 끝난 뒤 다시 보내 주세요.' });
       } else if (err instanceof StreamHttpError && err.status === 404 && cid) {
         push({ role: 'system', content: '이전 대화를 찾을 수 없습니다 — 새 대화에서 다시 물어 주세요.' });
       } else {
@@ -226,23 +254,29 @@ export function AssistantChat() {
             query, context, conversationId: cid, assistant: true, skill: skillSlug, projectId,
             scope: scope ?? undefined,
           });
+          if (!live()) {
+            qc.invalidateQueries({ queryKey: ['assistant', 'conversations'] });
+            return;
+          }
           if (data.status === 'offline') push({ role: 'system', content: data.answer });
           else push({ role: 'assistant', content: data.answer, model: data.model, citations: data.citations ?? [], requests: data.requests ?? [], skill: skillSlug });
           finishConversation(data.conversationId ?? null);
         } catch {
-          push({ role: 'system', content: OFFLINE_TEXT });
+          if (live()) push({ role: 'system', content: OFFLINE_TEXT });
         }
       }
     } finally {
-      if (abortRef.current === ac) abortRef.current = null;
-      setBusy(false);
+      if (live()) {
+        abortRef.current = null;
+        setBusy(false);
+      }
     }
   };
 
   const stop = () => abortRef.current?.abort();
 
-  // 화면을 떠나면 진행 중인 스트림을 끊는다(다른 대화로 답이 새어 들어가지 않게).
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // 어시스턴트 화면을 떠나도 끊지 않는다 — 뒤에서 끝까지 받아 대화 기록에 남긴다(화면 갱신만 멈춤).
+  useEffect(() => () => { abortRef.current = null; }, []);
 
   // reuseSkill — 다시 생성은 그 질문을 보낼 때 고른 기능으로(지금 고른 기능이 아니라).
   const send = (raw?: string, reuse?: Attachment[], reuseSkill?: string | null) => {
