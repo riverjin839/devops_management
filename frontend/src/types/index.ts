@@ -1304,7 +1304,7 @@ export interface UserNotification {
   isRead: boolean;
   readAt?: string | null;
   /** 외부 채널(메일·메신저) 발송 상태 — null 이면 외부 발송 대상 아님. */
-  externalStatus?: 'pending' | 'sent' | 'failed' | 'skipped' | null;
+  externalStatus?: 'pending' | 'sending' | 'sent' | 'failed' | 'skipped' | null;
   externalChannels?: Array<'email' | 'webhook'>;
   externalError?: string | null;
   createdAt: string;

@@ -1732,6 +1732,9 @@ def _run_migrations():
         _safe_add_column("user_notifications", "external_channels", "JSONB")
         _safe_add_column("user_notifications", "external_error", "TEXT")
         _safe_add_column("user_notifications", "external_sent_at", "TIMESTAMP")
+        # 외부 발송 점유·보류 — 다음 시도 시각(중복 발송 방지 + 보류 건이 배치를 막지 않게).
+        _safe_add_column("user_notifications", "external_next_at", "TIMESTAMP")
+        _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
         _safe_create_index("ix_user_notifications_external_status", "user_notifications", "(external_status)")

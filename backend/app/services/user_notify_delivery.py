@@ -9,6 +9,15 @@
 - 방해 금지 시간에는 보류했다가 끝나면 보낸다. 하루 요약은 지정 시각 이후 하루 한 번 묶어 보낸다.
 - 실패는 `external_status=failed` + 사유로 남기고 다시 시도하지 않는다(발송 이력은 `notification_logs`).
 - fail-safe — 어떤 예외도 Beat 태스크 밖으로 올리지 않는다.
+
+중복 발송 방지 · 보류 처리
+- 대기 건은 `FOR UPDATE SKIP LOCKED` 로 골라 `sending` + 점유 기한(`external_next_at`)으로 바꾸고 바로
+  커밋한다(점유). 채널이 느려 실행이 1분을 넘겨도 다음 실행은 점유된 건을 건너뛴다. 워커가 죽어 점유가
+  풀리지 않으면 기한(`CLAIM_LEASE`)이 지난 뒤 다시 집는다.
+- 방해 금지·하루 요약으로 보류한 건은 `pending` + 다음 시도 시각으로 돌려놓아 그때까지 조회에서 빠진다
+  — 보류 건이 오래된 순 배치를 차지해 다른 사람의 알림을 막지 않는다. 설정 변경을 반영하도록 보류는
+  최대 `HOLD_RECHECK` 마다 다시 판정한다.
+- 하루 요약은 그 사용자의 보류 건을 배치와 상관없이 모두 묶는다(배치에서 잘린 건이 다음 날로 밀리지 않게).
 """
 from __future__ import annotations
 
@@ -30,6 +39,12 @@ DEFAULT_DELIVERY = {
     "app_base_url": "",
 }
 BATCH_LIMIT = 500
+# 점유 기한 — 이 시간 안에 끝나지 않은 `sending` 은 워커가 죽은 것으로 보고 다시 집는다.
+CLAIM_LEASE = timedelta(minutes=10)
+# 보류 건을 다시 판정하는 최대 간격(사용자가 방해 금지·요약 설정을 바꿨을 때 반영되도록).
+HOLD_RECHECK = timedelta(minutes=30)
+# 하루 요약 본문에 넣는 최대 줄 수 — 넘치면 '외 N건'.
+DIGEST_MAX_LINES = 100
 # 방해 금지·요약 대기 중이라도 이보다 오래된 건 버린다(며칠 묵은 알림을 한꺼번에 쏟지 않게).
 MAX_PENDING_AGE = timedelta(days=3)
 
@@ -101,6 +116,50 @@ def _link(base: str, link: str | None) -> str:
     return f"{base}{link}" if base else link
 
 
+def next_local_time(hm: tuple[int, int], local_now: datetime) -> datetime:
+    """local_now 이후 처음 오는 HH:MM(서비스 시간대) → UTC-naive."""
+    cand = local_now.replace(hour=hm[0], minute=hm[1], second=0, microsecond=0)
+    if cand <= local_now:
+        cand += timedelta(days=1)
+    return cand.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def hold_until(prefs: dict[str, Any], last_digest_at: datetime | None, local_now: datetime) -> datetime | None:
+    """지금 보내면 안 되는 사용자면 다음 시도 시각(UTC-naive), 보내도 되면 None."""
+    now_utc = local_now.astimezone(timezone.utc).replace(tzinfo=None)
+    cap = now_utc + HOLD_RECHECK
+    if in_quiet_hours(prefs, local_now):
+        return min(next_local_time(_hm(prefs.get("quiet_end")) or (0, 0), local_now), cap)
+    if prefs.get("digest_mode") == "daily" and not digest_due(prefs, last_digest_at, local_now):
+        return min(next_local_time(_hm(prefs.get("digest_hour")) or (9, 0), local_now), cap)
+    return None
+
+
+def _claim(db, now: datetime, *, user_id=None) -> list:
+    """보낼 건을 골라 `sending` 으로 점유하고 커밋한다(다른 실행과 겹치지 않게).
+
+    `user_id` 를 주면 그 사용자의 보류 건(`pending`)을 다음 시도 시각과 상관없이 모두 — 하루 요약용.
+    """
+    from sqlalchemy import or_
+
+    from app.models.user_notification import UserNotification as N
+
+    q = db.query(N)
+    if user_id is None:
+        q = q.filter(
+            N.external_status.in_(("pending", "sending")),
+            or_(N.external_next_at.is_(None), N.external_next_at <= now),
+        ).order_by(N.created_at.asc()).limit(BATCH_LIMIT)
+    else:
+        q = q.filter(N.external_status == "pending", N.recipient_user_id == user_id).order_by(N.created_at.asc())
+    rows = q.with_for_update(skip_locked=True).all()
+    for n in rows:
+        n.external_status = "sending"
+        n.external_next_at = now + CLAIM_LEASE
+    db.commit()
+    return rows
+
+
 def _send(db, channel, kind: str, user, subject: str, body: str, link: str) -> tuple[str, str | None]:
     from app.services.notifier import send_via_channel
 
@@ -121,19 +180,13 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
     """대기 중인 외부 발송을 처리한다. 반환: 처리 결과별 건수."""
     from app.models.check_definitions import NotificationChannel
     from app.models.user import User
-    from app.models.user_notification import UserNotification, UserNotificationPref
+    from app.models.user_notification import UserNotificationPref
 
     counts = {"sent": 0, "failed": 0, "skipped": 0, "held": 0}
     now = now_utc or datetime.utcnow()
     local_now = now.replace(tzinfo=timezone.utc).astimezone(service_tz())
     cfg = get_delivery_settings(db)
-    pending = (
-        db.query(UserNotification)
-        .filter(UserNotification.external_status == "pending")
-        .order_by(UserNotification.created_at.asc())
-        .limit(BATCH_LIMIT)
-        .all()
-    )
+    pending = _claim(db, now)
     if not pending:
         return counts
 
@@ -141,7 +194,17 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
         n.external_status = status
         n.external_error = error
         n.external_sent_at = now if status == "sent" else None
+        n.external_next_at = None
         counts[status] += 1
+
+    def _hold(rows, until: datetime):
+        for n in rows:
+            n.external_status = "pending"
+            n.external_next_at = until
+        counts["held"] += len(rows)
+
+    def _expired(n) -> bool:
+        return bool(n.created_at and now - n.created_at > MAX_PENDING_AGE)
 
     channels: dict[str, Any] = {}
     if cfg.get("enabled"):
@@ -156,12 +219,13 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
     for n in pending:
         if n.recipient_user_id is None:
             _finish(n, "skipped", "받는 사람을 사용자로 특정할 수 없음")
-        elif n.created_at and now - n.created_at > MAX_PENDING_AGE:
+        elif _expired(n):
             _finish(n, "skipped", "보류 기간 초과")
         elif not channels:
             _finish(n, "skipped", "관리자가 발송 채널을 지정하지 않음" if cfg.get("enabled") else "외부 발송 꺼짐")
         else:
             by_user.setdefault(n.recipient_user_id, []).append(n)
+    db.commit()
 
     base = cfg.get("app_base_url") or ""
     for uid, rows in by_user.items():
@@ -169,20 +233,31 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
         if user is None or not user.is_active:
             for n in rows:
                 _finish(n, "skipped", "비활성 사용자")
+            db.commit()
             continue
         pref_row = db.query(UserNotificationPref).filter(UserNotificationPref.user_id == uid).first()
         prefs = effective_prefs(pref_row)
-        if in_quiet_hours(prefs, local_now):
-            counts["held"] += len(rows)
+        until = hold_until(prefs, pref_row.last_digest_at if pref_row else None, local_now)
+        if until is not None:
+            _hold(rows, until)
+            db.commit()
             continue
         if prefs["digest_mode"] == "daily":
-            if not digest_due(prefs, pref_row.last_digest_at if pref_row else None, local_now):
-                counts["held"] += len(rows)
-                continue
+            # 배치에서 잘렸거나 보류 중인 이 사용자의 나머지 건도 함께 묶는다.
+            seen = {n.id for n in rows}
+            for n in _claim(db, now, user_id=uid):
+                if n.id in seen:
+                    continue
+                if _expired(n):
+                    _finish(n, "skipped", "보류 기간 초과")
+                else:
+                    rows.append(n)
             kinds = sorted({k for n in rows for k in (n.external_channels or [])})
             lines = [f"- [{EVENT_CATALOG.get(n.type, {}).get('label', n.type)}] {n.title}"
                      + (f" — {n.body}" if n.body else "")
-                     + (f"\n  {_link(base, n.link)}" if n.link else "") for n in rows]
+                     + (f"\n  {_link(base, n.link)}" if n.link else "") for n in rows[:DIGEST_MAX_LINES]]
+            if len(rows) > DIGEST_MAX_LINES:
+                lines.append(f"- 외 {len(rows) - DIGEST_MAX_LINES}건 — 알림 화면에서 확인")
             subject = f"[PEP] 알림 요약 {len(rows)}건"
             body = "\n".join(lines)
             results = []
@@ -199,6 +274,7 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
                 pref_row = UserNotificationPref(user_id=uid, prefs={})
                 db.add(pref_row)
             pref_row.last_digest_at = now
+            db.commit()
             continue
         for n in rows:
             results = []
@@ -213,6 +289,7 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
                 except Exception as e:  # noqa: BLE001
                     results.append(("failed", str(e)[:300]))
             _apply_results([n], results, _finish)
+            db.commit()  # 한 건씩 확정 — 도중에 죽어도 이미 보낸 건은 다시 보내지 않는다
     db.commit()
     return counts
 
