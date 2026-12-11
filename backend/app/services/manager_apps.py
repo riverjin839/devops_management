@@ -299,9 +299,12 @@ def evaluate_app(app: ManagerAppService, fetched: Optional[dict[str, list[dict]]
             reasons.append(why)
     names = [w["name"] for w in workloads]
     al = {"critical": 0, "warning": 0}
+    alert_ids: list[str] = []
     for a in alerts:
         if _alert_matches(a, app.namespace, names):
             al["critical" if a.severity == "critical" else "warning"] += 1
+            if getattr(a, "id", None) is not None:
+                alert_ids.append(str(a.id))
     if al["critical"]:
         levels.append("critical")
     elif al["warning"]:
@@ -314,7 +317,8 @@ def evaluate_app(app: ManagerAppService, fetched: Optional[dict[str, list[dict]]
     from app.services.manager_overview import worst
 
     sized = [w for w in workloads if w["kind"] != "cronjobs"]
-    return {**base, "level": worst(levels), "reasons": reasons, "alerts": al, "workloads": len(workloads),
+    # alert_ids — 개요의 열린 알람 목록이 알람을 이 앱에 귀속시킬 때 쓴다(manager_overview._alarms).
+    return {**base, "level": worst(levels), "reasons": reasons, "alerts": al, "alert_ids": alert_ids, "workloads": len(workloads),
             "ready": sum(1 for w in workloads if workload_level(w, app.health_policy)[0] == "ok"),
             "total": len(workloads), "replicas": [sum(int(w.get("ready") or 0) for w in sized),
                                                   sum(int(w.get("desired") or 0) for w in sized)]}
