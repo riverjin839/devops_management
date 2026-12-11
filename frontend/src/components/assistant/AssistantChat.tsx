@@ -276,7 +276,7 @@ export function AssistantChat() {
           ))}
         </ul>
       )}
-      <div className="rounded-xl border border-border bg-card shadow-sm focus-within:ring-2 focus-within:ring-ring">
+      <div className="rounded-composer border border-border bg-card shadow-sm transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
         {(skill || files.length > 0) && (
           <div className="flex flex-wrap gap-1.5 px-3 pt-2.5">
             {skill && (
