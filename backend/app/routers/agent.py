@@ -315,7 +315,12 @@ async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill
         ctx = executors.Ctx(sdb, user, cluster_id=scope.get("cluster_id") or None, namespace=scope.get("namespace") or None)
         inv = None
         with llm_tenant_context(llm_tenant):
-            async for kind, payload in runner.investigate(ctx, body.query, block, skill, admin=admin):
+            question = body.query
+            extra = (body.context or {}).get("extra") if isinstance(body.context, dict) else None
+            if extra:  # 첨부 파일 — 계획자에겐 앞부분만(무엇을 조회할지 고르는 데 충분)
+                from app.services.llm.prompts import wrap_untrusted
+                question += "\n\n" + wrap_untrusted("첨부 파일 일부", str(extra)[:3000])
+            async for kind, payload in runner.investigate(ctx, question, block, skill, admin=admin):
                 if kind == "step":
                     yield f"data: {json.dumps({'step': payload}, ensure_ascii=False)}\n\n"
                 else:
