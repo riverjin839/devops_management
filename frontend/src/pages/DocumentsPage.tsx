@@ -200,7 +200,7 @@ export function DocumentsPage() {
       {needSyncCount > 0 && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm">
           <AlertTriangle className="h-4 w-4 flex-none text-status-warning" aria-hidden />
-          <span className="text-status-warning">동기화 필요 <b className="font-semibold tabular-nums">{needSyncCount}</b>건</span>
+          <span className="text-status-warning">동기화 필요 <span className="font-semibold tabular-nums">{needSyncCount}</span>건</span>
           <InfoHint text={'재게시 필요: PEP 에서 고친 뒤 Confluence 에 아직 게시하지 않음.\n동기화 오류: 마지막 게시·가져오기 실패 — 행의 배지에 사유.'} />
           <div className="ml-auto flex items-center gap-1.5">
             {source !== 'needSync' && (
@@ -339,7 +339,7 @@ export function DocumentsPage() {
                       >
                         <button
                           type="button" onClick={() => setExportTarget(guide)} disabled={!canOperate}
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
                           aria-label={ariaWithHint('Confluence 게시')} title={withHint('Confluence 게시')}
                         >
                           <UploadCloud className="w-4 h-4" />
@@ -348,7 +348,7 @@ export function DocumentsPage() {
                           <button
                             type="button" onClick={() => pullFlow.start(guide)}
                             disabled={!canOperate || pullingId === guide.id}
-                            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50 disabled:cursor-not-allowed"
                             aria-label={ariaWithHint('Confluence 에서 다시 가져오기')}
                             title={withHint('Confluence 에서 다시 가져오기')}
                           >
@@ -359,7 +359,7 @@ export function DocumentsPage() {
                         )}
                         <button
                           type="button" onClick={() => navigate(`/work-guides/${guide.id}/edit`)}
-                          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary"
+                          className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary"
                           aria-label="편집" title="편집"
                         >
                           <Pencil className="w-4 h-4" />

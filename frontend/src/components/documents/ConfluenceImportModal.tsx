@@ -16,8 +16,8 @@ const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const ACTION_META: Record<string, { label: string; cls: string }> = {
-  create: { label: '신규', cls: 'bg-status-healthy/10 text-status-healthy' },
-  update: { label: '갱신', cls: 'bg-status-info/10 text-status-info' },
+  create: { label: '추가', cls: 'bg-secondary text-foreground' },
+  update: { label: '갱신', cls: 'bg-secondary text-foreground' },
   unchanged: { label: '변경 없음', cls: 'bg-secondary text-muted-foreground' },
   error: { label: '오류', cls: 'bg-status-critical/10 text-status-critical' },
 };
@@ -75,11 +75,11 @@ function importLines(res: ConfluenceDocImportResult): RunLogEntry[] {
   const items = res.items ?? [];
   if (res.dryRun) {
     const cnt = (a: string) => items.filter((i) => i.action === a).length;
-    out.push(['info', `미리보기 합계 — 신규 ${cnt('create')} · 갱신 ${cnt('update')} · 변경없음 ${cnt('unchanged')} · 오류 ${cnt('error')}`]);
+    out.push(['info', `미리보기 합계 — 추가 ${cnt('create')} · 갱신 ${cnt('update')} · 변경 없음 ${cnt('unchanged')} · 오류 ${cnt('error')}`]);
   } else {
     out.push([
       res.errors.length ? 'warn' : 'info',
-      `가져오기 합계 — 신규 ${res.imported} · 갱신 ${res.updated} · 건너뜀 ${res.skipped} · 오류 ${res.errors.length} · 경고 ${res.warnings.length}`,
+      `가져오기 합계 — 추가 ${res.imported} · 갱신 ${res.updated} · 건너뜀 ${res.skipped} · 오류 ${res.errors.length} · 경고 ${res.warnings.length}`,
     ]);
   }
   return out;
@@ -201,12 +201,12 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
     setFound(data.items);
     // 미연결 페이지는 기본 선택 — 대개 그대로 가져오려는 흐름이다.
     setPicked(new Set(data.items.filter((i) => !i.linked).map((i) => i.id)));
-    if (data.items.length === 0) toast.info('검색 결과 없음', '조건에 맞는 페이지가 없습니다.');
+    if (data.items.length === 0) toast.info('검색 결과 없음', '조건을 바꿔 다시 검색');
   };
 
   const runImport = async (dryRun: boolean) => {
     const pageIds = [...picked];
-    if (!pageIds.length) { toast.error('선택된 페이지가 없습니다'); return; }
+    if (!pageIds.length) { toast.error('선택한 페이지 없음'); return; }
     const onlyPageIds = !dryRun && excluded.size > 0 ? pageIds.filter((p) => !excluded.has(p)) : undefined;
     const target = onlyPageIds ? onlyPageIds.length : pageIds.length;
     const parentTitle = parentGuideId ? parentOptions.find((g) => g.id === parentGuideId)?.title ?? parentGuideId : '최상위';
@@ -238,11 +238,11 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
       setExcluded(new Set(data.items.filter((i) => i.overwritesLocal).map((i) => i.pageId)));
       const c = data.items.filter((i) => i.action === 'create').length;
       const u = data.items.filter((i) => i.action === 'update').length;
-      toast.info('미리보기 생성됨', `신규 ${c} · 갱신 ${u} · 변경없음 ${data.items.filter((i) => i.action === 'unchanged').length}`);
+      toast.info('미리보기 생성됨', `추가 ${c} · 갱신 ${u} · 변경 없음 ${data.items.filter((i) => i.action === 'unchanged').length}`);
     } else {
       setDone(data);
       setPreview(null);
-      toast.success('Confluence 가져옴', `신규 ${data.imported} · 갱신 ${data.updated}`);
+      toast.success('Confluence 가져옴', `추가 ${data.imported} · 갱신 ${data.updated}`);
     }
   };
 
@@ -272,7 +272,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
+            className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -287,10 +287,10 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                 <div className="flex items-center gap-2 font-medium text-status-healthy">
                   <CheckCircle2 className="w-4 h-4" /> 가져오기 완료
                 </div>
-                <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                  <div><span className="text-muted-foreground">신규</span> <b className="text-status-healthy">{done.imported}</b></div>
-                  <div><span className="text-muted-foreground">갱신</span> <b className="text-status-info">{done.updated}</b></div>
-                  <div><span className="text-muted-foreground">건너뜀</span> <b>{done.skipped}</b></div>
+                <div className="mt-2 text-sm tabular-nums">
+                  <span className="text-muted-foreground">추가</span> <span className="font-medium">{done.imported}</span>
+                  <span className="text-muted-foreground"> · 갱신</span> <span className="font-medium">{done.updated}</span>
+                  <span className="text-muted-foreground"> · 건너뜀</span> <span className="font-medium">{done.skipped}</span>
                 </div>
                 {done.errors.length > 0 && (
                   <div className="mt-2 text-xs text-status-critical">
@@ -438,7 +438,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                         <button
                           key={c.id} type="button" onClick={() => setContributorMode(c.id)}
                           aria-pressed={contributorMode === c.id}
-                          className={`flex-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                          className={`flex-1 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
                             contributorMode === c.id
                               ? 'bg-primary/10 text-primary border-primary/30'
                               : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
