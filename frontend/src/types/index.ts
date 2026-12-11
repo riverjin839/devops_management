@@ -1782,6 +1782,8 @@ export interface ConfluenceDocImportPreview {
   detail: string;
   warnings: string[];
   changes: ConfluenceDocFieldChange[];
+  /** update 인데 게시 안 한 PEP 수정본이 덮인다 — 기본 해제 */
+  overwritesLocal?: boolean;
 }
 
 export interface ConfluenceDocImportResult {

@@ -63,7 +63,7 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
               <h2 id="confluence-docs-settings-title" className="text-base font-semibold leading-tight">문서 동기화 설정</h2>
-              <InfoHint label="문서 동기화 설정" text="가져오기·게시 기본값. 관리자만 수정할 수 있다." />
+              <InfoHint label="문서 동기화 설정" text={'가져오기·게시 기본값. 관리자만 수정할 수 있다.\nConfluence 접속 정보(SSO 세션·Base URL)는 설정 → 연동 (Jira) 탭.'} />
             </div>
           </div>
           <button
@@ -101,9 +101,6 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
                 className={`mt-1 ${inputCls}`} disabled={busy} />
             </label>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Confluence 접속 정보(SSO 세션·Base URL)는 설정 → <b>연동 (Jira)</b> 탭에서 관리합니다.
-          </p>
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button" onClick={onClose} disabled={busy}
