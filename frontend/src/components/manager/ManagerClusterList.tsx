@@ -1,10 +1,10 @@
 // 클러스터 목록 — 클러스터마다 한 줄(상태·이름·버전·노드·알람·구성 문제), 문제 있는 클러스터가 위로.
-// 펼치면 같은 단계에 K8S · 앱 서비스(네임스페이스 단위) · 노드 OS 세 묶음. K8S·앱은 문제 있는 것만 보이고 정상은
+// 펼치면 맨 위에 열린 알람(이름·귀속·대상, 상위 3건 + 「그 밖 N건」), 이어서 같은 단계에 K8S · 앱 서비스(네임스페이스 단위) · 노드 OS 세 묶음. K8S·앱은 문제 있는 것만 보이고 정상은
 // 「정상 N개」 한 줄로 접는다. 노드 OS 는 서비스 한 줄(OS·커널 요약) — 누르면 노드 OS 상세.
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BellRing, ChevronRight, ListChecks, Monitor, Package, Plus, Server, ShipWheel } from 'lucide-react';
+import { ChevronRight, ListChecks, Monitor, Package, Plus, Server, ShipWheel } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -13,7 +13,11 @@ import type { ManagerAppRow, ManagerCluster, ManagerServiceRow } from '@/types';
 import { AiBadge, AlarmBadge, ConfigBadge, LevelIcon } from './badges';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { ManagerAppDialog } from './ManagerAppDialog';
-import { SERVICE_NAME, appHref, osHref, serviceHref, sortClusters } from './shared';
+import { ManagerAlarmList } from './ManagerAlarmList';
+import { SERVICE_NAME, alarmHref, appHref, osHref, serviceHref, sortClusters } from './shared';
+
+/** 펼친 클러스터 안에서 보이는 알람 건수 — 나머지는 「그 밖 N건」. */
+const BODY_ALARM_LIMIT = 3;
 
 
 export function ServiceLine({ clusterId, row }: { clusterId: string; row: ManagerServiceRow }) {
@@ -26,14 +30,15 @@ export function ServiceLine({ clusterId, row }: { clusterId: string; row: Manage
         {SERVICE_NAME[row.key] ?? row.key}
       </Link>
       <span className="flex items-center gap-1">
-        {row.alerts > 0 && <AlarmBadge critical={row.level === 'critical' ? row.alerts : 0} warning={row.level === 'critical' ? 0 : row.alerts} />}
+        {/* 배지 색 = 알람 심각도(서비스 상태가 다른 이유로 위험이어도 경고 알람은 경고색) */}
+        <AlarmBadge critical={row.alertCounts?.critical ?? 0} warning={row.alertCounts?.warning ?? (row.alertCounts ? 0 : row.alerts)} />
         <ConfigBadge n={row.driftNodes} />
       </span>
     </div>
   );
 }
 
-export function AppLine({ row }: { row: ManagerAppRow }) {
+export function AppLine({ clusterId, row }: { clusterId: string; row: ManagerAppRow }) {
   const title = row.reasons.length ? row.reasons.join('\n') : `${row.name} (${row.namespace})`;
   return (
     <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
@@ -43,7 +48,12 @@ export function AppLine({ row }: { row: ManagerAppRow }) {
         <span className="truncate hover:underline">{row.name}</span>
         <span className="shrink-0 rounded-md border border-border px-1 text-xs text-muted-foreground">{row.namespace}</span>
       </Link>
-      <AlarmBadge critical={row.alerts.critical} warning={row.alerts.warning} />
+      {row.alerts.critical + row.alerts.warning > 0 ? (
+        <Link to={alarmHref(clusterId, row.namespace)} title={`${row.namespace} 알람 인박스`} aria-label={`${row.name} 알람 인박스`}
+          className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <AlarmBadge critical={row.alerts.critical} warning={row.alerts.warning} />
+        </Link>
+      ) : <span />}
     </div>
   );
 }
@@ -99,6 +109,12 @@ function ClusterBody({ c, onRegister }: { c: ManagerCluster; onRegister: (cluste
   );
   return (
     <div className="ml-7 border-t border-dashed border-border">
+      {/* 열린 알람 — 맨 위 고정(알람은 서비스 하나가 아니라 클러스터 전체 신호) */}
+      {c.alarms.critical + c.alarms.warning > 0 && (
+        <div className="border-b border-border">
+          <ManagerAlarmList c={c} limit={BODY_ALARM_LIMIT} rowClassName="py-1 pl-1.5 pr-2" />
+        </div>
+      )}
       {/* K8S */}
       {bad.length > 0 || showAll ? (
         <>
@@ -115,7 +131,7 @@ function ClusterBody({ c, onRegister }: { c: ManagerCluster; onRegister: (cluste
           <div className="py-1 pl-7 pr-2 text-xs text-muted-foreground">등록된 앱 서비스 없음</div>
         ) : (
           <>
-            {(showApps ? apps : badApps).map((a) => <AppLine key={a.id} row={a} />)}
+            {(showApps ? apps : badApps).map((a) => <AppLine key={a.id} clusterId={c.id} row={a} />)}
             {!showApps && apps.length > badApps.length && (
               <OkFold n={apps.length - badApps.length} label="앱" icon={Package} showLabel={false} onOpen={() => setShowApps(true)} />
             )}
@@ -123,15 +139,6 @@ function ClusterBody({ c, onRegister }: { c: ManagerCluster; onRegister: (cluste
         )}
       </div>
 
-      {c.alarms.critical + c.alarms.warning > 0 && (
-        <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 border-t border-border py-1.5 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
-          <LevelIcon level={c.alarms.critical ? 'critical' : 'warning'} />
-          <Link to={`/alerts?cluster=${c.id}`} className="inline-flex min-w-0 items-center gap-1.5 truncate text-foreground hover:text-primary hover:underline">
-            <BellRing className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />열린 알람
-          </Link>
-          <AlarmBadge critical={c.alarms.critical} warning={c.alarms.warning} />
-        </div>
-      )}
       {checkN > 0 && (
         <>
           <GroupHead icon={ListChecks} label="점검" count={checkN} level={c.checks.level} />

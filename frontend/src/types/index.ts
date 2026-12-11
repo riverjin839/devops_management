@@ -8444,7 +8444,20 @@ export interface ManagerServiceRow {
   reasons: string[];
   driftNodes: number;
   alerts: number;
+  /** 열린 알람 위험·경고 수 — 배지 색은 서비스 상태가 아니라 알람 심각도로 */
+  alertCounts?: { critical: number; warning: number };
   offlineNodes: number;
+}
+/** 열린 알람 한 건(개요) — 귀속은 서비스 구성 감시·노드 파라미터 에이전트(서비스) 또는 앱 서비스(리소스 일치), 없으면 null. */
+export interface ManagerAlarmItem {
+  id: string;
+  alertname: string;
+  severity: 'critical' | 'warning';
+  summary: string | null;
+  namespace: string | null;
+  resource: string | null;
+  startsAt: string | null;
+  owner: { kind: 'service'; key: string } | { kind: 'app'; id: string; name: string } | null;
 }
 export interface ManagerCluster {
   id: string;
@@ -8477,7 +8490,8 @@ export interface ManagerCluster {
     total: number;
     problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
   };
-  alarms: { critical: number; warning: number };
+  /** items = 위험 먼저·최근 순 상위 20건(전체 수는 critical + warning) */
+  alarms: { critical: number; warning: number; items?: ManagerAlarmItem[] };
   configIssues: number;
 }
 /** 앱 서비스 판정(개요) — 네임스페이스 단위 주요 앱. */
