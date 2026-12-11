@@ -2,7 +2,8 @@
 // 저장하면 `lifecycle_kinds` 행이 되고, 같은 판정 엔진으로 실행된다(단계 전환 게이트와 무관).
 import { useMemo, useState } from 'react';
 import { Boxes, Search, Server, Trash2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { InfoHint } from '@/components/common';
 import { cn, formatApiError } from '@/lib/utils';
 import { useDeleteLifecycleKind, useSaveLifecycleKind } from '@/hooks/useLifecycle';
 import type { LifecycleCheck, LifecycleKind } from '@/types';
@@ -54,8 +55,10 @@ export function KindDialog({ open, initial, checks, onClose, onSaved, onDeleted 
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{initial ? '점검 종류 고치기' : '점검 종류 만들기'}</DialogTitle>
-          <DialogDescription>Day 0~3 의 클러스터·노드 항목 중 필요한 것만 묶어 새 점검 종류로 실행합니다.</DialogDescription>
+          <div className="flex items-center gap-1">
+            <DialogTitle>{initial ? '점검 종류 고치기' : '점검 종류 만들기'}</DialogTitle>
+            <InfoHint label="점검 종류" text="Day 0~3 의 클러스터·노드 항목 중 필요한 것만 묶어 새 점검 종류로 실행합니다. 단계 전환과 무관합니다." />
+          </div>
         </DialogHeader>
         <div className="space-y-3 px-5 pb-3">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
@@ -102,7 +105,7 @@ export function KindDialog({ open, initial, checks, onClose, onSaved, onDeleted 
                           ? <Server className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="노드 검사" />
                           : <Boxes className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="클러스터 검사" />}
                         <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                        {c.nodeMode && <span className="shrink-0 rounded-md border border-border px-1 text-xs text-muted-foreground">{NODE_MODE_LABEL[c.nodeMode]}</span>}
+                        {c.nodeMode && <span className="shrink-0 rounded border border-border px-1 text-xs text-muted-foreground">{NODE_MODE_LABEL[c.nodeMode]}</span>}
                         <span className="w-48 shrink-0 truncate text-right font-mono text-xs text-muted-foreground" title={c.fact}>{c.fact}</span>
                       </label>
                     </li>

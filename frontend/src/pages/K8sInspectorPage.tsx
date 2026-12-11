@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Boxes, CircleDashed, Clock, ExternalLink, Loader2, Pencil, Play, Plus, ScanSearch, Server, Undo2, UserCheck,
+  ArrowRight, Boxes, CircleDashed, Clock, ExternalLink, History, Loader2, Pencil, Play, Plus, ScanSearch, Server, Undo2, UserCheck,
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
@@ -23,7 +23,9 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { lifecycleApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
-import { ClusterSidebar, InfoHint, PageShell, RunLogPanel, SegTabs } from '@/components/common';
+import {
+  ClusterSidebar, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs, SelectClusterEmptyState,
+} from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { LevelIcon } from '@/components/manager/badges';
@@ -45,8 +47,8 @@ interface Kind { id: string; label: string; name: string; hint: string; stage?: 
 
 const PRIMARY = 'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 const SECONDARY = 'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-const CHIP = 'rounded-lg border border-border px-2 py-0.5 text-xs text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-const ICON_BTN = 'grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+const CHIP = 'rounded-xl border border-border px-2 py-0.5 text-xs text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+const ICON_BTN = 'grid h-7 w-7 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 const INPUT = 'w-full rounded-xl border border-border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary';
 
 const PENDING: LifecycleResult = { status: 'pending', evidence: '아직 평가 전', nodes: [] };
@@ -89,11 +91,11 @@ function ResultRow({ check, r, progress, included, stale, selectable, onToggle, 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-sm text-foreground">{check.title}</span>
-          {showStage && <span className="rounded-md border border-border px-1 text-xs text-muted-foreground">{STAGE_META[check.stage].label}</span>}
-          {check.required && <span className="rounded-md bg-secondary px-1 text-xs text-muted-foreground">필수</span>}
-          {check.manual && <span className="rounded-md border border-border px-1 text-xs text-muted-foreground">수동</span>}
-          {!included && <span className="rounded-md border border-dashed border-border px-1 text-xs text-muted-foreground">제외</span>}
-          {stale && included && !live && <span className="rounded-md border border-dashed border-border px-1 text-xs text-muted-foreground" title="이번 실행에 포함되지 않아 이전 결과를 보여 줍니다">이전 결과</span>}
+          {showStage && <span className="rounded border border-border px-1 text-xs text-muted-foreground">{STAGE_META[check.stage].label}</span>}
+          {check.required && <span className="rounded bg-secondary px-1 text-xs text-muted-foreground">필수</span>}
+          {check.manual && <span className="rounded border border-border px-1 text-xs text-muted-foreground">수동</span>}
+          {!included && <span className="rounded border border-dashed border-border px-1 text-xs text-muted-foreground">제외</span>}
+          {stale && included && !live && <span className="rounded border border-dashed border-border px-1 text-xs text-muted-foreground" title="이번 실행에 포함되지 않아 이전 결과를 보여 줍니다">이전 결과</span>}
           <InfoHint text={`${check.hint}\n근거: ${check.fact}${r.checkedAt ? `\n판정 ${fmt(r.checkedAt)}` : ''}`} label={`${check.title} 설명`} />
         </div>
         <div className={cn('truncate text-xs', !live && r.status === 'fail' ? 'text-status-critical' : !live && r.status === 'warn' ? 'text-status-warning' : progress === 'running' ? 'text-primary' : 'text-muted-foreground')}
@@ -105,7 +107,7 @@ function ResultRow({ check, r, progress, included, stale, selectable, onToggle, 
           <ul className="mt-1 flex flex-wrap gap-1" aria-label={`${check.title} 해당 노드`}>
             {r.nodes.slice(0, 30).map((n) => (
               <li key={n.name} title={n.value}
-                className={cn('rounded-md border px-1.5 text-xs', r.status === 'fail' ? 'border-status-critical/30 text-status-critical' : 'border-status-warning/30 text-status-warning')}>
+                className={cn('rounded border px-1.5 text-xs', r.status === 'fail' ? 'border-status-critical/30 text-status-critical' : r.status === 'warn' ? 'border-status-warning/30 text-status-warning' : 'border-border text-foreground')}>
                 {n.name} <span className="text-muted-foreground">{n.value}</span>
               </li>
             ))}
@@ -172,8 +174,8 @@ function StateLine({ detail, clusterId, canOperate, withHint, isAdmin }: {
         <input className={INPUT} value={owner} onChange={(e) => setOwner(e.target.value)} maxLength={128} />
       </label>
       <label className="block">
-        <span className="mb-0.5 block text-xs text-muted-foreground">단계{isAdmin ? '' : ' (관리자만 지정)'}</span>
-        <select className={INPUT} value={stage} disabled={!isAdmin} onChange={(e) => setStage(e.target.value as LifecycleStage)}>
+        <span className="mb-0.5 block text-xs text-muted-foreground">단계</span>
+        <select className={INPUT} value={stage} disabled={!isAdmin} title={isAdmin ? undefined : '단계 지정은 관리자만'} onChange={(e) => setStage(e.target.value as LifecycleStage)}>
           {STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
         </select>
       </label>
@@ -412,9 +414,7 @@ export function K8sInspectorPage() {
                       <Plus className="h-3 w-3" aria-hidden="true" />점검 종류
                     </button>
                   </div>
-                  {customKinds.length === 0
-                    ? <p className="text-xs text-muted-foreground">만든 점검 종류 없음</p>
-                    : customKinds.map(renderKind)}
+                  {customKinds.map(renderKind)}
                 </div>
 
                 <fieldset className="space-y-1.5">
@@ -449,7 +449,10 @@ export function K8sInspectorPage() {
                 </fieldset>
 
                 {kind.custom ? (
-                  <p className="text-xs text-muted-foreground">사용자 정의 — 만든 사람 {kind.custom.createdBy ?? '-'}. 단계 전환과 무관합니다.</p>
+                  <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                    만든 사람 {kind.custom.createdBy ?? '—'}
+                    <InfoHint text="사용자 정의 종류는 단계 전환 게이트와 무관합니다." />
+                  </p>
                 ) : next && gate && (
                   <div className="space-y-1.5 text-sm">
                     <p className="flex items-center gap-1 text-muted-foreground">
@@ -496,15 +499,16 @@ export function K8sInspectorPage() {
             <div className="flex min-h-0 min-w-0 flex-col gap-3">
               <div className="flex min-h-[200px] flex-1 flex-col">
                 <RunLogPanel run={run} show={showLog} onShowChange={setShowLog} fill
-                  idleHint="점검을 실행하면 항목별 판정 과정이 여기에 실시간으로 쌓입니다. 관리자에게는 클러스터에 보낸 조회 명령도 보입니다." />
+                  idleHint="실행 전" />
               </div>
               <MacCard title={kind.custom ? kind.name : `${kind.label} ${kind.name}`} rootClassName="flex min-h-0 flex-[2] flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-y-auto"
                 titleExtra={rs ? (
                   <span className="inline-flex items-center gap-2 text-xs">
                     <span className={cn('tabular-nums', running ? 'text-primary' : 'text-muted-foreground')}>{running ? '진행' : rs.seq ? `#${rs.seq} 완료` : '완료'} {doneN}/{rs.order.length}</span>
-                    <span className="h-1.5 w-28 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`진행 ${doneN}/${rs.order.length}`}>
-                      <span className={cn('block h-full rounded-full', tally.fail ? 'bg-status-critical' : 'bg-primary')} style={{ width: `${pct}%` }} />
-                    </span>
+                    <svg viewBox="0 0 100 6" preserveAspectRatio="none" className="h-1.5 w-28" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`진행 ${doneN}/${rs.order.length}`}>
+                      <rect x="0" y="0" width="100" height="6" className="fill-secondary" />
+                      <rect x="0" y="0" width={pct} height="6" className={tally.fail ? 'fill-status-critical' : 'fill-primary'} />
+                    </svg>
                     <span className="tabular-nums text-muted-foreground">
                       통과 {tally.pass ?? 0}{tally.warn ? <span className="text-status-warning"> · 경고 {tally.warn}</span> : null}{tally.fail ? <span className="text-status-critical"> · 실패 {tally.fail}</span> : null}
                     </span>
@@ -512,7 +516,10 @@ export function K8sInspectorPage() {
                 ) : <span className="text-xs text-muted-foreground">{lastRunAt ? `최근 판정 ${fmt(lastRunAt)}` : '판정 기록 없음'}</span>}
                 actions={<SegTabs mode="tabs" label="결과 보기" value={tab} onChange={(t) => setParams({ tab: t })} options={[['results', '결과'], ['history', '이력']] as const} />}>
                 {tab === 'history' ? (
-                  <table className="w-full text-sm">
+                  runsQ.isError ? <ErrorState error={runsQ.error} onRetry={() => void runsQ.refetch()} compact />
+                  : !runsQ.data ? <LoadingState compact />
+                  : runsQ.data.length === 0 ? <EmptyState compact icon={History} title="실행 기록 없음" description="점검을 실행하면 여기에 남습니다." />
+                  : <table className="w-full text-xs">
                     <thead className="text-left text-xs text-muted-foreground">
                       <tr className="border-b border-border">
                         <th className="px-4 py-2 font-medium">#</th><th className="px-2 py-2 font-medium">시각</th><th className="px-2 py-2 font-medium">점검 종류</th>
@@ -529,16 +536,14 @@ export function K8sInspectorPage() {
                           <td className="px-2 py-2">{h.requestedBy}</td>
                         </tr>
                       ))}
-                      {runsQ.data && runsQ.data.length === 0 && (
-                        <tr><td colSpan={6} className="px-4 py-6 text-center text-sm text-muted-foreground">실행 기록 없음</td></tr>
-                      )}
                     </tbody>
                   </table>
-                ) : !detail ? (
-                  <p className="px-4 py-6 text-sm text-muted-foreground">{detailQ.isError ? '불러오지 못했습니다.' : clusterId ? '불러오는 중…' : '클러스터를 고르세요.'}</p>
-                ) : (
+                ) : !clusterId ? <SelectClusterEmptyState compact />
+                : detailQ.isError ? <ErrorState error={detailQ.error} onRetry={() => void detailQ.refetch()} compact />
+                : !detail ? <LoadingState compact />
+                : (
                   <>
-                    {groups.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">이 종류에 켜진 항목이 없습니다.</p>}
+                    {groups.length === 0 && <EmptyState compact title="켜진 항목 없음" description="점검 항목 관리에서 항목을 켜거나 다른 점검 종류를 고르세요." />}
                     {groups.map((g) => {
                       const inc = g.checks.filter((c) => isIncluded(c.key)).length;
                       return (
@@ -548,7 +553,6 @@ export function K8sInspectorPage() {
                               disabled={running} onChange={() => setMany(g.checks.map((c) => c.key), inc < g.checks.length)} />
                             <g.icon className="h-3.5 w-3.5" aria-hidden="true" />
                             <span className="font-semibold text-foreground">{g.label}</span>
-                            <span className="tabular-nums">선택 {inc}/{g.checks.length}</span>
                             <InfoHint text={g.hint} label={`${g.label} 설명`} />
                           </div>
                           <ul className="divide-y divide-border">
