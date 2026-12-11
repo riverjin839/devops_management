@@ -60,6 +60,7 @@ export async function streamChat(
   onDelta: (text: string) => void,
   onDone: (payload: StreamDonePayload) => void,
   onStep?: (step: AssistantStep) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   const token = getAuthToken();
   const resp = await fetch('/api/v1/agent/chat/stream', {
@@ -69,6 +70,7 @@ export async function streamChat(
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(body),
+    signal,
   });
   if (!resp.ok || !resp.body) {
     throw new StreamHttpError(resp.status);

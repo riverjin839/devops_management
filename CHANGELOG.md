@@ -11,7 +11,7 @@
 1.143.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Fixed
-- **DEVOPS AI ASSISTANT 조사 버그** — 이어지는 질문(「그 파드 로그도」)에서 조사가 앞선 대화의 대상을 몰라 엉뚱한 도구를 고르던 문제, 모델 답의 문자열에 `\"` 가 홀수 개면 조사가 조용히 멈추던 문제, 클러스터 설정에서 Prometheus 를 꺼 둬도 PromQL 조회가 나가던 문제, 숨김 클러스터가 있는 사용자가 클러스터 없이 전역 Prometheus 를 조회할 수 있던 문제, 시각이 빈 점검 결과 하나로 점검 결과 도구 전체가 실패하던 문제, 「다시 생성」이 원래 질문의 기능 대신 지금 고른 기능으로 보내던 문제를 고쳤다. 도구 관찰(로그·이벤트)은 데이터 표지로 감싸 모델에 넘긴다. Backend: `services/assistant/{runner,executors}.py`, `routers/agent.py`. Frontend: `components/assistant/AssistantChat.tsx`.
+- **DEVOPS AI ASSISTANT 조사 버그** — 이어지는 질문(「그 파드 로그도」)에서 조사가 앞선 대화의 대상을 몰라 엉뚱한 도구를 고르던 문제, 모델 답의 문자열에 `\"` 가 홀수 개면 조사가 조용히 멈추던 문제, 클러스터 설정에서 Prometheus 를 꺼 둬도 PromQL 조회가 나가던 문제, 숨김 클러스터가 있는 사용자가 클러스터 없이 전역 Prometheus 를 조회할 수 있던 문제, 시각이 빈 점검 결과 하나로 점검 결과 도구 전체가 실패하던 문제, 「다시 생성」이 원래 질문의 기능 대신 지금 고른 기능으로 보내던 문제를 고쳤다. 도구 관찰(로그·이벤트)과 사내 참고자료(업무·노트·위키)는 데이터 표지로 감싸 모델에 넘긴다. AI 어시스턴트 QA(OWASP LLM Top 10) 점검으로 파드·워크로드 describe 의 env 값 중 비밀번호·토큰처럼 보이는 값이 모델로 가던 문제를 가리고, 요청 context(첨부) 크기를 서버에서도 100,000자로 막고, 답하는 중 **중지** 버튼을 더했다. Backend: `services/assistant/{runner,executors}.py`, `routers/agent.py`. Frontend: `components/assistant/AssistantChat.tsx`.
 
 ## [1.143.0] - 2026-12-11
 

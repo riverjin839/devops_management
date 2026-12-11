@@ -521,7 +521,12 @@ def build_reference_block(citations: list[dict]) -> str:
         "work_guide": "작업 가이드", "work_item": "업무 이력", "ops_note": "운영 노트",
         "ontology_event": "구성변경 영향분석 이력", "wiki_page": "LLM 위키", "wiki_chunk": "내부 문서",
     }
+    items = []
     for i, c in enumerate(citations, 1):
         label = type_labels.get(c["source_type"], c["source_type"])
-        lines.append(f"[{i}] ({label}) {c['title']} — {c['snippet']}")
+        items.append(f"[{i}] ({label}) {c['title']} — {c['snippet']}")
+    # 업무·노트는 누구나 쓰는 글이다 — 지시가 아니라 데이터로 감싼다(프롬프트 주입 완화).
+    from app.services.llm.prompts import wrap_untrusted
+
+    lines.append(wrap_untrusted("사내 참고자료", "\n".join(items)))
     return "\n".join(lines)

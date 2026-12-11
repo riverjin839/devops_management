@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -279,6 +280,25 @@ def k8s_list(ctx: Ctx, args: dict) -> ToolOutcome:
                        f"{cluster.name}{' / ' + ns if ns else ''} {kind}", cmd)
 
 
+_SECRET_ENV_RE = re.compile(r"PASS|PWD|SECRET|TOKEN|CRED|AUTH|PRIVATE|(^|_)KEY($|_)|API_?KEY|DSN|CONN", re.I)
+
+
+def _redact_env(node: Any) -> None:
+    """파드 스펙(템플릿 포함)의 env 리터럴 중 이름이 비밀처럼 보이는 값은 지운다 — mask_secrets 는
+    ``{"name": "DB_PASSWORD", "value": "..."}`` 처럼 이름·값이 나뉜 형태를 못 잡는다."""
+    if isinstance(node, dict):
+        env = node.get("env")
+        if isinstance(env, list):
+            for e in env:
+                if isinstance(e, dict) and "value" in e and _SECRET_ENV_RE.search(str(e.get("name") or "")):
+                    e["value"] = "<가림>"
+        for v in node.values():
+            _redact_env(v)
+    elif isinstance(node, list):
+        for v in node:
+            _redact_env(v)
+
+
 def k8s_describe(ctx: Ctx, args: dict) -> ToolOutcome:
     cluster = ctx.cluster(args.get("cluster"))
     kind = _kind(args.get("kind") or "pods")
@@ -299,6 +319,7 @@ def k8s_describe(ctx: Ctx, args: dict) -> ToolOutcome:
     meta = data.get("metadata", {})
     meta.pop("managedFields", None)
     (meta.get("annotations") or {}).pop("kubectl.kubernetes.io/last-applied-configuration", None)
+    _redact_env(data.get("spec"))
     if kind == "configmaps":
         data["data"] = {k: f"<{len(v or '')}자>" for k, v in (data.get("data") or {}).items()}
         data.pop("binaryData", None)

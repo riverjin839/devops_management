@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user
@@ -37,6 +37,9 @@ _MAX_HISTORY_MESSAGES = 12
 
 # ── Request / Response schemas ────────────────────────────────────────
 
+CONTEXT_MAX_CHARS = 100_000
+
+
 class AgentChatRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=20000, description="User question (붙여넣은 로그 포함)")
     context: Optional[dict] = Field(default=None, description="Optional K8s context (cluster_name, pod_logs, …)")
@@ -47,6 +50,14 @@ class AgentChatRequest(BaseModel):
     project_id: Optional[str] = Field(default=None, description="어시스턴트 프로젝트 id")
     scope: Optional[dict] = Field(default=None, description="범위 {cluster_id, cluster_name, namespace}")
     investigate: bool = Field(default=True, description="어시스턴트 화면에서 읽기 도구로 먼저 조사할지(스트림 전용)")
+
+    @field_validator("context")
+    @classmethod
+    def _cap_context(cls, v: Optional[dict]) -> Optional[dict]:
+        # 첨부·붙여넣은 로그가 통째로 프롬프트에 들어간다 — 서버에서도 크기를 막는다(화면 상한 60,000자 + 여유).
+        if v is not None and len(json.dumps(v, ensure_ascii=False, default=str)) > CONTEXT_MAX_CHARS:
+            raise ValueError(f"context 가 너무 큽니다(최대 {CONTEXT_MAX_CHARS:,}자) — 첨부를 줄여 주세요")
+        return v
 
 
 class AgentChatResponse(BaseModel):
