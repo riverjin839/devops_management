@@ -35,7 +35,9 @@ from app.schemas.confluence_docs import (
     ConfluenceDocImportPreview,
     ConfluenceDocImportRequest,
     ConfluenceDocImportResult,
+    ConfluenceDocPullRequest,
     ConfluenceDocPullResult,
+    ConfluenceDocRemoteInfo,
     ConfluenceDocSearchItem,
     ConfluenceDocSearchRequest,
     ConfluenceDocSearchResult,
@@ -445,8 +447,20 @@ async def export_doc(
                 status=cur.get("status", "error"), detail=cur.get("detail", "페이지 조회 실패"))
         remote_version = cur["page"].get("version") or 1
         if guide.confluence_version and remote_version > guide.confluence_version:
+            if not payload.force:
+                # 다른 사람이 Confluence 에서 먼저 고쳤다 — 확인 없이 덮지 않는다.
+                return ConfluenceDocExportResult(
+                    status="conflict",
+                    detail=(f"Confluence 쪽이 v{remote_version} 로 앞서 있습니다 "
+                            f"(PEP 기준 v{guide.confluence_version}). 덮어쓰려면 다시 확인하세요."),
+                    page_id=guide.confluence_page_id, page_url=cur["page"].get("url") or None,
+                    version=guide.confluence_version,
+                    remote_version=int(remote_version),
+                    remote_updated_at=cur["page"].get("updated_at") or None,
+                    remote_updated_by=cur["page"].get("updated_by") or None,
+                )
             warnings.append(
-                f"Confluence 쪽이 v{remote_version} 로 앞서 있었습니다 — 그 위에 새 버전으로 게시했습니다.")
+                f"Confluence 쪽 v{remote_version} 위에 덮어써 게시했습니다 (PEP 기준 v{guide.confluence_version}).")
         out = await svc.update_page(
             guide.confluence_page_id, title, storage, version=int(remote_version) + 1)
     else:
@@ -508,16 +522,25 @@ async def export_doc(
 @router.post("/docs/pull/{guide_id}", response_model=ConfluenceDocPullResult)
 async def pull_doc(
     guide_id: UUID,
+    payload: ConfluenceDocPullRequest | None = None,
     db: Session = Depends(get_db),
     actor: User = Depends(require_operator),
 ):
-    """연결된 Confluence 페이지 내용으로 문서를 다시 가져온다 (로컬 본문 덮어쓰기)."""
+    """연결된 Confluence 페이지 내용으로 문서를 다시 가져온다 (로컬 본문 덮어쓰기).
+
+    PEP 에서 수정하고 아직 게시하지 않은 문서(`modified`)는 `force` 없이는 덮지 않고
+    status="conflict" 를 돌려준다 — 게시 전 수정본이 한 번의 클릭으로 사라지지 않게."""
+    payload = payload or ConfluenceDocPullRequest()
     guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
     if not guide:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guide not found")
     if not guide.confluence_page_id:
         return ConfluenceDocPullResult(
             status="error", detail="Confluence 페이지와 연결되지 않은 문서입니다.")
+    if guide.confluence_sync_status == "modified" and not payload.force:
+        return ConfluenceDocPullResult(
+            status="conflict", guide_id=guide_id, version=guide.confluence_version,
+            detail="게시하지 않은 PEP 수정본이 있습니다. 덮어쓰려면 다시 확인하세요.")
 
     cfg = _get_config(db)
     svc, res = await _confluence_service_verified(db, actor, cfg)
@@ -551,8 +574,49 @@ async def pull_doc(
     audit_logger.record(
         db, action="work_guide.confluence_pull", actor=actor,
         target_type="work_guide", target_id=str(guide_id),
-        details={"page_id": guide.confluence_page_id, "version": page.get("version")},
+        details={"page_id": guide.confluence_page_id, "version": page.get("version"),
+                 "forced": bool(payload.force)},
     )
     return ConfluenceDocPullResult(
         status="ok", detail="Confluence 내용으로 갱신했습니다.",
         guide_id=guide_id, version=page.get("version"), warnings=conv["warnings"])
+
+
+@router.get("/docs/remote/{guide_id}", response_model=ConfluenceDocRemoteInfo)
+async def remote_doc_info(
+    guide_id: UUID,
+    db: Session = Depends(get_db),
+    actor: User = Depends(require_operator),
+):
+    """연결된 페이지의 지금 원격 버전·수정자 — 게시·다시 가져오기 확인 화면이 연다.
+
+    본문은 돌려주지 않는다. 실패해도 500 대신 status 로 돌려준다(fail-safe)."""
+    guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
+    if not guide:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guide not found")
+    local_modified = guide.confluence_sync_status == "modified"
+    if not guide.confluence_page_id:
+        return ConfluenceDocRemoteInfo(
+            status="error", detail="Confluence 페이지와 연결되지 않은 문서입니다.",
+            local_modified=local_modified)
+    cfg = _get_config(db)
+    svc, res = await _confluence_service_verified(db, actor, cfg)
+    if svc is None or res.get("status") != "ok":
+        return ConfluenceDocRemoteInfo(
+            status=res.get("status", "error"), detail=res.get("detail", "Confluence 세션 없음"),
+            base_version=guide.confluence_version, local_modified=local_modified)
+    page_res = await svc.get_page(guide.confluence_page_id)
+    if page_res.get("status") != "ok":
+        return ConfluenceDocRemoteInfo(
+            status=page_res.get("status", "error"), detail=page_res.get("detail", "조회 실패"),
+            base_version=guide.confluence_version, local_modified=local_modified)
+    page = page_res["page"]
+    version = page.get("version")
+    base = guide.confluence_version
+    return ConfluenceDocRemoteInfo(
+        status="ok", base_version=base, version=version,
+        updated_at=page.get("updated_at") or None, updated_by=page.get("updated_by") or None,
+        url=page.get("url") or guide.confluence_url,
+        remote_ahead=bool(base and version and version > base),
+        local_modified=local_modified,
+    )

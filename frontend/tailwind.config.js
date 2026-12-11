@@ -147,11 +147,15 @@ export default {
         // 예외: DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트 버튼 — 모서리 설정과 무관하게 늘 둥글다(사용자 결정).
         // 다른 곳에 쓰지 않는다 — 일반 요소는 위 단계를 쓴다(DESIGN_SYSTEM.md §12 모서리).
         composer: "calc(var(--radius) + 8px)",
+        // 예외: 메인 레일 홈(로고) 버튼 — 모서리 설정과 무관하게 늘 둥글다(사용자 결정). 다른 곳에 쓰지 않는다.
+        home: "var(--radius)",
       },
       // 카드 깊이 — 테마 토큰(--card-shadow). 라이트·다크·고대비는 none, 컴포트만 소프트 섀도.
       boxShadow: {
         card: "var(--card-shadow)",
         "card-hover": "var(--card-shadow-hover)",
+        // 메인 레일(떠 있는 바) 깊이 — index.css --rail-shadow.
+        rail: "var(--rail-shadow)",
       },
       // D-131: 외부 CDN 웹폰트(Inter·JetBrains Mono)를 걷고 시스템 스택으로 일원화 — 폐쇄망에서도
       // 같은 글꼴로 그려진다. sans 는 index.css body 와 같은 스택(한글은 Apple SD Gothic Neo·맑은 고딕),

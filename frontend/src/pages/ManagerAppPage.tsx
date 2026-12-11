@@ -10,8 +10,8 @@ import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MacCard } from '@/components/ui/MacCard';
-import { ChartPanel, LevelIcon, ManagerAppDialog } from '@/components/manager';
-import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
+import { ChartPanel, LevelFigure, LevelIcon, ManagerAppDialog } from '@/components/manager';
+import { BTN, BTN_PRIMARY, alarmHref } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useLogPref } from '@/hooks/useLogPref';
 import { useDeleteManagerApp, useManagerApp, useManagerAppCharts, useManagerOverview } from '@/hooks/useManager';
@@ -243,7 +243,7 @@ export function ManagerAppPage() {
 
           {d.alerts.length > 0 && (
             <MacCard title="열린 알람" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{d.alerts.length}</span>}
-              actions={<Link to={`/alerts?cluster=${cluster.id}`} className="text-xs text-primary hover:underline">알람 인박스</Link>} bodyPadding="p-0">
+              actions={<Link to={alarmHref(cluster.id, app.namespace)} className="text-xs text-primary hover:underline">알람 인박스</Link>} bodyPadding="p-0">
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   {d.alerts.map((a) => (
@@ -277,8 +277,13 @@ export function ManagerAppPage() {
           </MacCard>
           {app.description && <p className="text-sm text-muted-foreground">{app.description}</p>}
         </div>
-        <ChartPanel data={charts.data} isLoading={charts.isLoading} isError={charts.isError} range={range} onRange={setRange}
-          isAdmin={isAdmin} scope="app" narrow />
+        <div className="flex min-w-0 flex-col gap-4">
+          <MacCard title="상태" bodyPadding="p-2">
+            <LevelFigure level={status.level} kind="app" name={app.name} />
+          </MacCard>
+          <ChartPanel data={charts.data} isLoading={charts.isLoading} isError={charts.isError} range={range} onRange={setRange}
+            isAdmin={isAdmin} scope="app" narrow />
+        </div>
       </div>
 
       <ConfirmDialog open={confirm === 'restart'} danger title={`${app.name} 재시작`} confirmLabel="재시작"

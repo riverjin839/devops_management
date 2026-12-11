@@ -93,6 +93,9 @@ class ConfluenceDocExportRequest(BaseModel):
     space_key: Optional[str] = Field(None, max_length=50)   # 미지정 시 설정값
     parent_page_id: Optional[str] = Field(None, max_length=50)
     title: Optional[str] = Field(None, max_length=255)      # 미지정 시 문서 제목
+    # 원격(Confluence)이 마지막 동기화 버전보다 앞서 있어도 그 위에 게시한다.
+    # False 면 status="conflict" 로 돌려주고 게시하지 않는다(다른 사람의 수정을 덮지 않게).
+    force: bool = False
 
 
 class ConfluenceDocExportResult(BaseModel):
@@ -103,6 +106,16 @@ class ConfluenceDocExportResult(BaseModel):
     page_url: Optional[str] = None
     version: Optional[int] = None
     warnings: List[str] = []
+    # status="conflict" 일 때 — 원격이 앞선 버전 정보
+    remote_version: Optional[int] = None
+    remote_updated_at: Optional[str] = None
+    remote_updated_by: Optional[str] = None
+
+
+class ConfluenceDocPullRequest(BaseModel):
+    # PEP 에서 수정하고 아직 게시하지 않은 문서(sync_status=modified)도 덮어쓴다.
+    # False 면 status="conflict" 로 돌려주고 덮어쓰지 않는다.
+    force: bool = False
 
 
 class ConfluenceDocPullResult(BaseModel):
@@ -111,6 +124,19 @@ class ConfluenceDocPullResult(BaseModel):
     guide_id: Optional[UUID] = None
     version: Optional[int] = None
     warnings: List[str] = []
+
+
+class ConfluenceDocRemoteInfo(BaseModel):
+    """연결된 페이지의 현재 원격 버전 — 게시·가져오기 확인 화면용 (본문 제외)."""
+    status: str
+    detail: str = ""
+    base_version: Optional[int] = None      # PEP 가 마지막으로 동기화한 버전
+    version: Optional[int] = None           # 지금 Confluence 버전
+    updated_at: Optional[str] = None
+    updated_by: Optional[str] = None
+    url: Optional[str] = None
+    remote_ahead: bool = False              # version > base_version
+    local_modified: bool = False            # PEP 수정본이 아직 게시되지 않음
 
 
 # ── 설정 (AppSetting key=confluence_documents) ──────────────────────────────

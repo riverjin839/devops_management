@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
-  Plus, Pencil, Trash2, GitFork, Loader2, RefreshCw, UploadCloud, ChevronRight, FileText, ExternalLink, PenLine,
+  Plus, Pencil, Trash2, GitFork, Loader2, DownloadCloud, UploadCloud, ChevronRight, FileText, ExternalLink, PenLine,
 } from 'lucide-react';
 import { RichContent } from '@/components/editor';
-import { PageShell, ReactionBar, RunLogPanel, useToast } from '@/components/common';
-import { ConfluenceExportDialog, SyncStatusBadge } from '@/components/documents';
-import { useConfluenceDocPull } from '@/hooks/useConfluenceDocs';
+import { PageShell, ReactionBar, RunLogPanel } from '@/components/common';
+import { ConfluenceExportDialog, ConfluencePullConfirm, SyncStatusBadge } from '@/components/documents';
+import { useGuardedPull } from '@/hooks/useGuardedPull';
 import { useLogPref } from '@/hooks/useLogPref';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { useRunLog } from '@/hooks/useRunLog';
 import type { WorkGuide } from '@/types';
 import { guideStatusCfg } from './guideStatus';
 
@@ -55,11 +55,12 @@ interface GuidePageViewProps {
 }
 
 export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, onAddToWorkflow, onDelete }: GuidePageViewProps) {
-  const toast = useToast();
-  const pullMut = useConfluenceDocPull();
   const [exportOpen, setExportOpen] = useState(false);
   const runLog = useRunLog();
   const [showLog, setShowLog] = useLogPref('guide-pull');
+  // 게시 안 한 PEP 수정본이 있으면 덮어쓰기 전에 확인한다(ConfluencePullConfirm).
+  const pullFlow = useGuardedPull(runLog);
+  const pulling = pullFlow.pullingId === guide.id;
   // 다른 문서로 이동하면 이전 문서의 다시 가져오기 로그를 비운다.
   const clearLog = runLog.clear;
   useEffect(() => { clearLog(); }, [guide.id, clearLog]);
@@ -72,36 +73,6 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
   const deleteBlockedHint = childPages.length > 0
     ? `하위 페이지 ${childPages.length}개가 있어 삭제할 수 없습니다 — 하위 페이지를 다른 상위로 옮기거나 먼저 삭제하세요`
     : undefined;
-
-  const pull = async () => {
-    const prevVersion = guide.confluenceVersion;
-    const r = await runLogged(runLog, {
-      title: 'Confluence 다시 가져오기',
-      first: `「${guide.title}」 — 페이지 ${guide.confluencePageId ?? '?'}(현재 v${prevVersion ?? '?'}) 최신본 가져오기 요청`,
-      fn: () => pullMut.mutateAsync(guide.id),
-      summarize: (res) => {
-        const out: RunLogEntry[] = [];
-        if (res.status !== 'ok') {
-          const soft = res.status === 'conflict' || res.status === 'partial' || res.status === 'missing';
-          out.push([soft ? 'warn' : 'error', `다시 가져오기 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`]);
-        } else {
-          out.push(['info', `갱신 완료 · v${prevVersion ?? '?'} → v${res.version ?? '?'}`]);
-        }
-        for (const w of res.warnings ?? []) out.push(['warn', `변환 경고 — ${w}`]);
-        return out;
-      },
-    });
-    if (!r.ok) {
-      if (!r.aborted) toast.error('다시 가져오기 실패', '실행 로그에서 사유를 확인하세요.');
-      return;
-    }
-    const res = r.data;
-    if (res.status !== 'ok') toast.error('다시 가져오기 실패', res.detail);
-    else {
-      const warn = res.warnings?.length ? ` · 변환 경고 ${res.warnings.length}건(실행 로그 참고)` : '';
-      toast.success('다시 가져옴', `Confluence v${res.version ?? '?'} 내용으로 갱신했습니다.${warn}`);
-    }
-  };
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -144,15 +115,15 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
 
           <div className="flex items-center gap-1 flex-shrink-0">
             {guide.confluencePageId && (
-              <button onClick={pull} disabled={pullMut.isPending}
-                className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-                title="Confluence 에서 다시 가져오기" aria-label="Confluence 에서 다시 가져오기">
-                {pullMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+              <button onClick={() => pullFlow.start(guide)} disabled={!canOperate || pulling}
+                className="p-2 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title={withHint('Confluence 에서 다시 가져오기')} aria-label={ariaWithHint('Confluence 에서 다시 가져오기')}>
+                {pulling ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
               </button>
             )}
-            <button onClick={() => setExportOpen(true)}
-              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors"
-              title="Confluence 게시" aria-label="Confluence 게시">
+            <button onClick={() => setExportOpen(true)} disabled={!canOperate}
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title={withHint('Confluence 게시')} aria-label={ariaWithHint('Confluence 게시')}>
               <UploadCloud className="w-3.5 h-3.5" /> 게시
             </button>
             {/* 워크플로 단계 생성은 서버가 operator 이상을 요구한다(D-160). */}
@@ -230,6 +201,13 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
       </PageShell>
 
       <ConfluenceExportDialog open={exportOpen} onClose={() => setExportOpen(false)} guide={guide} />
+      <ConfluencePullConfirm
+        guide={pullFlow.pending}
+        busy={pullFlow.busy}
+        onCancel={pullFlow.cancel}
+        onOverwrite={pullFlow.overwrite}
+        onPublishFirst={() => { pullFlow.cancel(); setExportOpen(true); }}
+      />
     </div>
   );
 }

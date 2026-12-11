@@ -8,7 +8,53 @@
 
 ## [Unreleased]
 
-1.136.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.143.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.143.0] - 2026-12-11
+
+### Changed
+- **메인 레일 홈 버튼 둥근 모서리** — 좌측 레일 맨 위 홈(로고) 버튼을 모서리 설정(기본 각진)과 무관하게 둥근 모서리로 그린다. Frontend: `rounded-home`(= `--radius`) 예외 토큰.
+
+## [1.142.0] - 2026-12-11
+
+### Added
+- **클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 실제 구현** — 목업이던 DevOps Manager 라이프사이클 탭과 K8S 인스펙터가 실제 데이터로 동작한다. 체크 항목 33개(클러스터 22 · 노드 11)는 DB 행이라 관리자가 필수 여부·켜기/끄기·기준 값을 바꾸고, 자동 항목은 기존 기능 데이터(DC 인벤토리 Prefix·아키텍처 문서·권한 지정·알람 요청·서비스 구성 버전·운영 점검·인증서 만료 결과·위험 알람·효율화 정책 등)와 K8S 노드 정보·노드 인스펙터 마지막 결과로 판정한다. 점검 실행은 실시간 로그(SSE, 관리자에게 K8S 조회 명령 표시)와 항목별 진행을 보여 주고, 결과·실행 이력이 남는다. 수동 항목(DR·백업 등)은 담당자 「확인」, 다음 단계 전환은 필수 항목 통과 + 경고 확인 뒤에만 되며, 사용자 정의 점검 종류(항목 묶음)를 저장해 같은 엔진으로 돌린다. Backend: `routers/lifecycle.py`, `services/lifecycle/`(catalog·probes·service), `models/lifecycle.py`(로그성 `lifecycle_runs` 365일). Frontend: `pages/K8sInspectorPage.tsx`, `components/manager/lifecycle/`, `components/k8s-inspector/KindDialog.tsx`, `hooks/useLifecycle.ts`.
+
+## [1.141.1] - 2026-12-11
+
+### Fixed
+- **문서 관리 — Confluence 다시 가져오기가 게시 안 한 PEP 수정본을 지우던 문제** — 「재게시 필요」 문서의 다시 가져오기는 이제 확인 창(먼저 게시 / 덮어쓰기 / 취소, 기본 포커스는 「먼저 게시」)을 거친다. 서버도 `force` 없이는 `conflict` 로 돌려주고 덮어쓰지 않는다. 아이콘은 새로고침 대신 구름↓. Backend: `routers/confluence.py` `pull_doc`. Frontend: `hooks/useGuardedPull.ts`, `components/documents/ConfluencePullConfirm.tsx`(`/documents`·`/work-guides/:id` 공용).
+- **문서 관리 — 게시가 Confluence 에서 먼저 고친 내용을 덮던 문제** — 게시 대화상자를 열 때 Confluence 지금 버전을 조회해, PEP 기준 버전보다 앞서 있으면 경고·버전 비교(수정 시각·수정자)·「Confluence 열기」를 보이고 버튼이 「덮어쓰고 게시」(위험색)로 바뀐다. 서버도 `force` 없이는 `conflict`. Backend: `GET /confluence/docs/remote/{id}`, `export_doc`.
+- **문서 관리 — viewer 에게 가져오기·게시·다시 가져오기가 눌리는 상태로 보이던 문제** — 서버가 operator 이상만 허용하므로 숨기지 않고 비활성 + 사유(`useCanOperate`)를 붙였다(`/documents` 툴바·행 동작, 문서 읽기 헤더, 게시 대화상자).
+
+## [1.141.0] - 2026-12-11
+
+### Changed
+- **메인 셸 상단바·레일 정리** — 상단바 왼쪽의 이름·날짜를 지우고, 좌측 하단에 있던 도움말·사용자 프로필을 상단바 오른쪽 끝(AI · 알림 · 도움말 · 프로필 순)으로 옮겼다. 두 메뉴는 버튼 아래로 열린다. 도움말 메뉴의 「화면 검색」 항목은 뺐다(Ctrl/⌘+K 단축키는 그대로). 좌측 레일의 AI 아이콘을 지우고(상단바 AI 버튼만 남김), 레일은 상단바와 같은 기본 바탕색에 테두리·그림자를 준 떠 있는 바로 바꿔 화면 왼쪽·위·아래에서 8px 띄웠다. Frontend: `AppTopBar` 오른쪽 끝 slot(`TOPBAR_ACCOUNT_SLOT_ID`)에 `Sidebar` 가 포털로 그린다, `NAV_GAP`·`NAV_OFFSET`(`stores/sidebarStore.ts`), 그림자 토큰 `--rail-shadow`(`shadow-rail`).
+
+## [1.140.0] - 2026-12-11
+
+### Changed
+- **운영 레벨 아이콘을 채운 원 + 색상으로 단순화** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 레벨마다 모양이 다른 선 아이콘에서 같은 채운 원으로 바꿨다. 레벨은 색으로만 구분한다 — 위험·경고는 상태색, 정상은 중립(Manager 클래식 테마는 녹색), 알 수 없음은 같은 회색을 옅게. 마우스를 올리면 레벨 이름이 뜨고 화면 낭독기도 읽는다. Frontend: `components/manager/badges.tsx`.
+
+## [1.139.0] - 2026-12-11
+
+### Changed
+- **DevOps Manager 알람 표시 위치 개선** — 열린 알람이 숫자만이 아니라 알람 이름·대상·귀속(서비스·앱)으로 맨 위에 보인다. 클러스터를 펼치면 첫 줄(상위 3건 + 그 밖 N건), 상태 그리드는 맨 위 「알람」 묶음, 클러스터 화면 상태 탭은 「지금 문제」 옆 「열린 알람」 카드. 「모든 문제」 탭은 알람 한 건 = 한 줄로 바꾸고 알람만으로 생긴 서비스·앱 문제 줄을 빼 중복 집계를 없앴다. 앱·DevOps 서비스의 「알람 인박스」는 그 대상으로 거른 목록을 연다. Backend: `services/manager_overview.py` 개요 `alarms.items`(위험 먼저 상위 20건, 귀속 `owner`)·서비스 행 `alert_counts`. Frontend: `components/manager/ManagerAlarmList.tsx`.
+
+### Fixed
+- **DevOps Manager 서비스 알람 배지 색** — 서비스 줄 알람 배지가 알람 심각도가 아니라 서비스 상태로 색을 정해, 다른 이유로 위험인 서비스의 경고 알람 1건도 빨갛게 보이던 것을 고쳤다.
+
+## [1.138.0] - 2026-12-11
+
+### Added
+- **앱 서비스 상세 상태 일러스트** — 앱 서비스 상세 오른쪽 위에 「상태」 칸을 두고 등각 선화(@lucasmarkes/hairline `Exploded`, MIT)로 운영 레벨을 보인다. 레벨이 높을수록 포인터에 세게 반응하고, 경고·위험은 그림이 스스로 움직인다(동작 줄이기 설정이면 쉼). 켜진 선만 레벨 색, 색은 테마 토큰에서 온다. Frontend: `components/manager/LevelFigure.tsx`, `index.css` `.hairline-level`, 의존성 `@lucasmarkes/hairline` 0.5.1.
+- **운영 레벨 아이콘 일괄 변경(hairline 선)** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 채워진 lucide 아이콘에서 1.2px 선 아이콘으로 바꿨다. 윤곽은 중립색, 안쪽 기호만 상태색이고 모양이 레벨마다 다르다(정상 원+체크 · 알 수 없음 원+가로선 · 경고 삼각형+! · 위험 팔각형+×) — 색을 못 구분해도 모양으로 읽힌다. 선 굵기는 아이콘 크기와 상관없이 1.2px. Frontend: `components/manager/badges.tsx`.
+
+## [1.137.0] - 2026-12-11
+
+### Added
+- **DEVOPS AI ASSISTANT 입력창 개편·파일 첨부** — 새 대화는 「무엇을 도와드릴까요?」·자주 쓰는 기능 버튼·가운데 입력창으로 시작한다. 입력창 좌하단 @ 로 등록한 기능을 고르고, 클립으로 로그·YAML 같은 글자 파일을 첨부하면 조사와 답의 근거로 쓴다(서버 저장 없음). 프로젝트·클러스터·네임스페이스는 입력창 우하단.
 
 ### Added
 - **DEVOPS AI ASSISTANT 입력창 개편·파일 첨부** — 새 대화는 「무엇을 도와드릴까요?」·자주 쓰는 기능 버튼·가운데 입력창으로 시작한다. 입력창 좌하단 @ 로 등록한 기능을 고르고, 클립으로 로그·YAML 같은 글자 파일을 첨부하면 조사와 답의 근거로 쓴다(서버 저장 없음). 프로젝트·클러스터·네임스페이스는 입력창 우하단.

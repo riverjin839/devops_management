@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PEP 시트 — 목업</title>
+<style>
+  /* 목업 전용 — Manager 클래식 테마 토큰 근사치(index.css html.manager) */
+  :root{
+    --bg:#fff; --fg:#333; --muted:#666; --sec:#f5f5f5; --border:#dedede; --input:#949494;
+    --primary:#1271b9; --primary-text:#116aad; --accent:#e9f1f8; --sidebar:#2b2b2b; --sidebar-fg:#ebebeb;
+    --warn:#ef8a07; --warn-bg:#fdeed6; --crit:#c93a34; --crit-bg:#fae6e5; --ok:#3a9a36;
+    --grid:#e2e2e2; --hdr:#f3f3f3; --sel:#1271b9; --sel-fill:rgba(18,113,185,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:13px/1.4 "Helvetica Neue",Arial,sans-serif;color:var(--fg);background:#e9e9e9}
+  .screen{width:1440px;height:880px;margin:24px auto;background:var(--bg);display:flex;border:1px solid #ccc;overflow:hidden}
+  .label{width:1440px;margin:24px auto 0;font-size:12px;color:#555}
+  .label b{color:#222}
+  /* shell */
+  .side{width:52px;background:var(--sidebar);display:flex;flex-direction:column;align-items:center;padding-top:10px;gap:14px}
+  .side i{width:22px;height:22px;border:1.5px solid #9a9a9a;display:block}
+  .side i.on{border-color:#5ec0ea}
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .ph{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--border)}
+  .ph h1{font-size:20px;font-weight:400;margin:0}
+  .crumb{color:var(--muted);font-size:12px}
+  .sp{flex:1}
+  .btn{height:28px;padding:0 10px;border:1px solid rgba(148,148,148,.6);background:#fff;color:var(--primary-text);font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .btn.p{background:var(--primary);color:#fff;border-color:var(--primary)}
+  .ico{width:14px;height:14px;border:1.3px solid currentColor;display:inline-block}
+  .saved{font-size:12px;color:var(--muted)}
+  /* toolbar */
+  .tb{display:flex;align-items:center;gap:2px;padding:4px 12px;border-bottom:1px solid var(--border);background:#fafafa;height:36px}
+  .tb .g{display:flex;gap:2px;padding:0 6px;border-right:1px solid var(--border)}
+  .tb .g:last-child{border-right:0}
+  .tb button{min-width:26px;height:26px;border:1px solid transparent;background:none;color:#444;font-size:12px;cursor:pointer;padding:0 4px}
+  .tb button:hover,.tb button.on{background:var(--accent);border-color:#c7dcee}
+  .tb select{height:24px;border:1px solid var(--border);font-size:12px;background:#fff}
+  .sw{display:inline-block;width:14px;height:3px;margin-top:2px}
+  /* formula bar */
+  .fb{display:flex;align-items:center;height:30px;border-bottom:1px solid var(--border)}
+  .nb{width:92px;height:100%;border-right:1px solid var(--border);display:flex;align-items:center;padding:0 8px;font-size:12px}
+  .fx{width:34px;text-align:center;color:var(--muted);font-style:italic;border-right:1px solid var(--border);height:100%;line-height:30px}
+  .fi{flex:1;padding:0 8px;font-family:Menlo,Consolas,monospace;font-size:12px}
+  .fi .fn{color:var(--primary-text)} .fi .r1{color:#1f77b4} .fi .r2{color:#d62728}
+  /* grid */
+  .gw{flex:1;overflow:hidden;position:relative}
+  table.g{border-collapse:collapse;table-layout:fixed;font-size:12px}
+  table.g th{background:var(--hdr);color:#555;font-weight:400;border:1px solid #d4d4d4;height:22px;text-align:center}
+  table.g th.ah{background:#dcdcdc}
+  table.g th.rh{width:42px}
+  table.g td{border:1px solid var(--grid);height:22px;padding:0 4px;white-space:nowrap;overflow:hidden}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.h{background:#dbe8f4;font-weight:600;color:#1d3d5c;text-align:center}
+  td.tot{font-weight:600;border-top:2px solid #555}
+  td.selr{background:var(--sel-fill)}
+  td.cur{outline:2px solid var(--sel);outline-offset:-2px;position:relative;background:#fff}
+  td.cur::after{content:"";position:absolute;right:-1px;bottom:-1px;width:6px;height:6px;background:var(--sel);border:1px solid #fff}
+  td.bad{background:#fbe3e1;color:#9c2a24}
+  td.ref1{outline:1.5px dashed #1f77b4;outline-offset:-2px}
+  tr.frz td{border-bottom:2px solid #9a9a9a}
+  td.merge{text-align:center;font-size:14px;font-weight:600}
+  .filt{float:right;width:12px;height:12px;border:1px solid #999;margin-top:4px;background:#fff;font-size:8px;line-height:10px;text-align:center}
+  /* ctx menu */
+  .ctx{position:absolute;left:640px;top:330px;width:184px;background:#fff;border:1px solid #bbb;box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:12px;padding:4px 0}
+  .ctx div{padding:5px 14px;display:flex;justify-content:space-between}
+  .ctx div span{color:#999}
+  .ctx div:hover{background:var(--accent)}
+  .ctx hr{border:0;border-top:1px solid var(--border);margin:4px 0}
+  /* bottom */
+  .bt{display:flex;align-items:stretch;height:30px;border-top:1px solid var(--border);background:#fafafa;font-size:12px}
+  .tabs{display:flex}
+  .tabs div{padding:0 16px;display:flex;align-items:center;border-right:1px solid var(--border);color:var(--muted)}
+  .tabs div.on{background:#fff;color:var(--ok);border-bottom:2px solid var(--ok);font-weight:600;color:#1d6b1a}
+  .tabs .add{color:var(--primary-text);font-size:16px}
+  .stat{margin-left:auto;display:flex;gap:18px;align-items:center;padding:0 14px;color:#444}
+  .stat b{font-weight:600}
+  /* list page */
+  .body{padding:16px 20px;overflow:auto}
+  .card{border:1px solid var(--border)}
+  .card .hd{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border)}
+  .card .hd .t{font-size:14px}
+  .inp{height:28px;border:1px solid rgba(148,148,148,.6);padding:0 8px;font-size:12px;width:240px}
+  table.s{width:100%;border-collapse:collapse;font-size:13px}
+  table.s th{white-space:nowrap;border-bottom:1px solid var(--border);background:rgba(245,245,245,.6);padding:6px 12px;text-align:left;font-size:12px;font-weight:500;color:var(--muted)}
+  table.s td{border-bottom:1px solid var(--border);padding:6px 12px}
+  table.s tr:hover td{background:rgba(245,245,245,.4)}
+  table.s td.r{text-align:right;font-variant-numeric:tabular-nums}
+  a{color:var(--primary-text);text-decoration:none}
+  .chip{display:inline-block;padding:0 6px;font-size:11px;border:1px solid var(--border);color:var(--muted)}
+  .chip.w{border-color:#f3c27a;background:var(--warn-bg);color:#8a4b00}
+  .ihint{display:inline-block;width:12px;height:12px;border:1px solid #aaa;border-radius:50%;font-size:9px;text-align:center;line-height:10px;color:#888;margin-left:3px}
+  /* dialog */
+  .ov{position:absolute;inset:0;background:rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center}
+  .dlg{width:980px;height:640px;background:#fff;border:1px solid #bbb;display:flex;flex-direction:column}
+  .dlg .dh{padding:12px 16px;border-bottom:1px solid var(--border);font-size:15px;display:flex}
+  .dlg .db{flex:1;display:flex;min-height:0}
+  .drop{border:1px dashed var(--input);height:90px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;flex-direction:column;gap:4px}
+  .fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+  .fld select{width:100%;height:28px;border:1px solid rgba(148,148,148,.6);font-size:12px}
+  </style>
+</head>
+<body>
+
+<!-- ───────────── 화면 A: 시트 목록 ───────────── -->
+<div class="label"><b>A. 시트 목록</b> — <code>/sheets</code> · 지식·문서 그룹 · 행 = 문서(시트형 표), 설명은 ⓘ hover</div>
+<div class="screen">
+  <div class="side"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+  <div class="main">
+    <div class="ph"><h1>시트</h1><span class="sp"></span>
+      <button class="btn"><span class="ico"></span>가져오기</button>
+      <button class="btn p">새 시트</button></div>
+    <div class="body">
+      <div class="card">
+        <div class="hd"><input class="inp" placeholder="검색"><span class="chip">전체 24</span><span class="chip">내 문서 9</span><span class="chip w">호환 경고 3</span><span class="sp"></span><span class="crumb">정렬: 수정일</span></div>
+        <table class="s">
+          <thead><tr><th>제목</th><th>시트</th><th style="text-align:right">셀</th><th>호환<span class="ihint" title="xlsx 로 가져올 때 PEP 가 표현하지 못한 기능(매크로·피벗·차트 등) 수. 클릭하면 보고서">i</span></th><th>출처</th><th>수정자</th><th>수정일</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><a href="#">2026 Q4 노드 자원 정리</a></td><td>3</td><td class="r">4,812</td><td><span class="chip w">2</span></td><td>xlsx</td><td>김운영</td><td>12-11 10:42</td><td><button class="btn">내보내기</button></td></tr>
+            <tr><td><a href="#">GPU 서버 증설 견적</a></td><td>2</td><td class="r">1,204</td><td>—</td><td>PEP</td><td>이플랫</td><td>12-10 17:05</td><td><button class="btn">내보내기</button></td></tr>
+            <tr><td><a href="#">IP 대역 할당표</a></td><td>5</td><td class="r">22,930</td><td><span class="chip w">1</span></td><td>xlsx</td><td>박네트</td><td>12-09 09:13</td><td><button class="btn">내보내기</button></td></tr>
+            <tr><td><a href="#">월간 장애 집계</a></td><td>12</td><td class="r">8,441</td><td>—</td><td>PEP</td><td>김운영</td><td>12-01 08:50</td><td><button class="btn">내보내기</button></td></tr>
+            <tr><td><a href="#">라이선스 갱신 일정</a></td><td>1</td><td class="r">380</td><td>—</td><td>xlsx</td><td>최보안</td><td>11-28 14:21</td><td><button class="btn">내보내기</button></td></tr>
+            <tr><td><a href="#">Ceph OSD 교체 이력</a></td><td>2</td><td class="r">2,018</td><td>—</td><td>PEP</td><td>이플랫</td><td>11-20 11:02</td><td><button class="btn">내보내기</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────── 화면 B: 시트 편집기 ───────────── -->
+<div class="label"><b>B. 시트 편집</b> — <code>/sheets/:id</code> · Excel 배치(도구 모음 → 이름 상자·수식 입력줄 → 격자 → 시트 탭·상태 표시줄) · 우클릭 메뉴 열린 상태</div>
+<div class="screen">
+  <div class="side"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+  <div class="main" style="position:relative">
+    <div class="ph"><span class="crumb">시트 /</span><h1>2026 Q4 노드 자원 정리</h1><span class="saved">저장됨 · v14</span><span class="sp"></span>
+      <button class="btn">버전</button><button class="btn">가져오기</button><button class="btn">내보내기</button><button class="btn p">공유</button></div>
+    <div class="tb">
+      <div class="g"><button title="실행 취소 (Ctrl+Z)" aria-label="실행 취소">↶</button><button title="다시 실행 (Ctrl+Y)" aria-label="다시 실행">↷</button><button title="서식 복사" aria-label="서식 복사">⌁</button></div>
+      <div class="g"><select><option>맑은 고딕</option></select><select><option>11</option></select></div>
+      <div class="g"><button class="on" title="굵게 (Ctrl+B)"><b>가</b></button><button title="기울임 (Ctrl+I)"><i>가</i></button><button title="밑줄 (Ctrl+U)"><u>가</u></button>
+        <button title="글자 색">가<br><span class="sw" style="background:#c00"></span></button><button title="채우기 색">▧<br><span class="sw" style="background:#ff0"></span></button><button title="테두리">▦</button></div>
+      <div class="g"><button title="왼쪽 맞춤">≡</button><button class="on" title="가운데 맞춤">≡</button><button title="오른쪽 맞춤">≡</button><button title="병합하고 가운데 맞춤">⊞</button><button title="텍스트 줄 바꿈">↵</button></div>
+      <div class="g"><select><option>숫자</option><option>일반</option><option>통화</option><option>백분율</option><option>날짜</option></select><button title="쉼표 스타일">,</button><button title="백분율 (Ctrl+Shift+5)">%</button><button title="자릿수 늘림">.0</button><button title="자릿수 줄임">.00</button></div>
+      <div class="g"><button title="조건부 서식">▤</button><button class="on" title="필터 (Ctrl+Shift+L)">⏷</button><button title="틀 고정">❄</button><button title="자동 합계 (Alt+=)">Σ</button><button title="함수 삽입">fx</button></div>
+    </div>
+    <div class="fb"><div class="nb">E12</div><div class="fx">fx</div>
+      <div class="fi">=<span class="fn">SUM</span>(<span class="r1">E3:E11</span>)</div></div>
+    <div class="gw">
+      <table class="g">
+        <colgroup><col style="width:42px"><col style="width:150px"><col style="width:110px"><col style="width:90px"><col style="width:90px"><col style="width:100px"><col style="width:100px"><col style="width:120px"><col style="width:90px"><col style="width:90px"><col style="width:90px"><col style="width:90px"><col style="width:90px"></colgroup>
+        <tr><th class="rh"></th><th>A</th><th>B</th><th>C</th><th>D</th><th class="ah">E</th><th>F</th><th>G</th><th>H</th><th>I</th><th>J</th><th>K</th><th>L</th></tr>
+        <tr><th>1</th><td colspan="7" class="merge">2026 Q4 노드 자원 정리 (prod-a)</td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr class="frz"><th>2</th><td class="h">노드<span class="filt">▾</span></td><td class="h">역할<span class="filt">▾</span></td><td class="h">vCPU<span class="filt">▾</span></td><td class="h">사용 vCPU<span class="filt">▾</span></td><td class="h">메모리(GiB)<span class="filt">▾</span></td><td class="h">사용률<span class="filt">▾</span></td><td class="h">비고</td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>3</th><td>prod-a-cp01</td><td>control-plane</td><td class="num">16</td><td class="num">5.2</td><td class="num ref1">64</td><td class="num">32.5%</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>4</th><td>prod-a-cp02</td><td>control-plane</td><td class="num">16</td><td class="num">4.8</td><td class="num ref1">64</td><td class="num">30.0%</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>5</th><td>prod-a-cp03</td><td>control-plane</td><td class="num">16</td><td class="num">5.0</td><td class="num ref1">64</td><td class="num">31.3%</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>6</th><td>prod-a-w01</td><td>worker</td><td class="num">64</td><td class="num">51.1</td><td class="num ref1">512</td><td class="num bad">79.8%</td><td>증설 검토</td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>7</th><td>prod-a-w02</td><td>worker</td><td class="num">64</td><td class="num">38.4</td><td class="num ref1">512</td><td class="num">60.0%</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>8</th><td>prod-a-w03</td><td>worker</td><td class="num">64</td><td class="num">41.0</td><td class="num ref1">512</td><td class="num">64.1%</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>9</th><td>prod-a-gpu01</td><td>gpu</td><td class="num">96</td><td class="num">88.6</td><td class="num ref1">1,024</td><td class="num bad">92.3%</td><td>H100 x8</td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>10</th><td>prod-a-gpu02</td><td>gpu</td><td class="num">96</td><td class="num">70.2</td><td class="num ref1">1,024</td><td class="num">73.1%</td><td>H100 x8</td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>11</th><td>prod-a-infra01</td><td>infra</td><td class="num">32</td><td class="num">9.7</td><td class="num ref1">128</td><td class="num">30.3%</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>12</th><td class="tot">합계</td><td class="tot"></td><td class="num tot">464</td><td class="num tot">314.0</td><td class="num tot cur">3,904</td><td class="num tot">67.7%</td><td class="tot"></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>13</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>14</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>15</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>16</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>17</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>18</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>19</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>20</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>21</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>22</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>23</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>24</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th>25</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </table>
+      <div class="ctx">
+        <div>잘라내기<span>Ctrl+X</span></div><div>복사<span>Ctrl+C</span></div><div>붙여넣기<span>Ctrl+V</span></div><div>값만 붙여넣기<span>Ctrl+Shift+V</span></div><hr>
+        <div>삽입…</div><div>삭제…</div><div>내용 지우기<span>Del</span></div><hr>
+        <div>정렬</div><div>필터</div><div>메모 삽입</div><hr><div>셀 서식…<span>Ctrl+1</span></div>
+      </div>
+    </div>
+    <div class="bt">
+      <div class="tabs"><div>◂ ▸</div><div class="on">노드 자원</div><div>요약</div><div>변경 이력</div><div class="add" title="새 시트">+</div></div>
+      <div class="stat"><span>평균: <b>433.8</b></span><span>개수: <b>9</b></span><span>합계: <b>3,904</b></span><span>|</span><span>100%</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ───────────── 화면 C: 가져오기 — 실행 로그 없음, 오류는 토스트 ───────────── -->
+<div class="label"><b>C. 가져오기</b> — 실행 로그 화면 없음 · 미리보기 결과는 호환 표 한 장 · 오류는 우상단 토스트(공용 <code>useToast</code>)</div>
+<div class="screen">
+  <div class="side"><i></i><i></i><i class="on"></i><i></i><i></i></div>
+  <div class="main" style="position:relative">
+    <div class="ph"><h1>시트</h1></div>
+    <div class="ov">
+      <div class="dlg" style="width:560px;height:auto">
+        <div class="dh">xlsx 가져오기<span class="sp"></span><span style="color:#999">✕</span></div>
+        <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+          <div class="drop" style="height:72px"><span class="ico"></span>2026_Q4_node.xlsx · 412 KB</div>
+          <div style="display:flex;gap:10px">
+            <div class="fld" style="flex:1"><label>대상</label><select><option>새 시트 문서</option><option>기존 문서에 시트 추가</option></select></div>
+            <div class="fld" style="flex:1"><label>수식<span class="ihint" title="지원하지 않는 함수는 Excel 이 저장해 둔 마지막 값으로 고정합니다">i</span></label><select><option>수식 유지</option><option>값으로 고정</option></select></div>
+            <div class="fld" style="flex:1"><label>공유</label><select><option>내 테넌트</option><option>전체</option></select></div>
+          </div>
+          <div style="border:1px solid var(--border)">
+            <table class="s">
+              <thead><tr><th>호환<span class="ihint" title="미리보기 결과 — 무엇이 그대로 들어오고 무엇이 보관되는지">i</span></th><th>결과</th><th style="text-align:right">건수</th></tr></thead>
+              <tbody>
+                <tr><td>시트 3 · 값·수식</td><td>그대로</td><td class="r">4,170</td></tr>
+                <tr><td>서식·병합·틀 고정·필터</td><td>그대로</td><td class="r">54</td></tr>
+                <tr title="표시 안 함 · 내보내기 때 복원"><td><span class="chip w">차트</span></td><td>보관</td><td class="r">1</td></tr>
+                <tr title="실행 안 함 · 내보내기 때 복원"><td><span class="chip w">매크로</span></td><td>보관</td><td class="r">1</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--border)">
+          <button class="btn">취소</button><button class="btn p">가져오기</button>
+        </div>
+      </div>
+    </div>
+    <!-- 오류 토스트: Toast.tsx 와 같은 모양(우상단 360px · 제목 + 한 줄 사유 + 요청 ID 복사) -->
+    <div style="position:absolute;top:16px;right:16px;width:360px;background:#fff;border:1px solid var(--border);box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;gap:8px;padding:10px 12px">
+      <span style="width:16px;height:16px;border-radius:50%;background:var(--crit);color:#fff;font-size:11px;text-align:center;line-height:16px;flex:none">!</span>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">가져오기 실패</div>
+        <div style="font-size:12px;color:#555;margin-top:2px">[요약] H14 — 수식 해석 오류: =PEP.FOO(A1)</div>
+        <div style="font-size:12px;margin-top:4px;text-decoration:underline;color:#555">요청 ID 복사</div>
+      </div>
+      <span style="color:#999">✕</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

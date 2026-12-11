@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Star, X } from 'lucide-react';
-import { NAV_WIDTH } from '@/stores/sidebarStore';
+import { NAV_GAP, NAV_WIDTH } from '@/stores/sidebarStore';
 
 /**
  * 그룹 하위 메뉴 popover — 사이드바(우측 anchor)와 상단바(하단 anchor)가 공유한다.
@@ -115,7 +115,7 @@ export function FlyoutShell({
       }
     : {
         top: measuredTop ?? anchorRect.top,
-        left: NAV_WIDTH,
+        left: NAV_GAP + NAV_WIDTH + 6,
         maxHeight: window.innerHeight - 16,
       };
 

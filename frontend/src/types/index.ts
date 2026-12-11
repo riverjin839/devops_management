@@ -1800,6 +1800,8 @@ export interface ConfluenceDocExportRequest {
   spaceKey?: string;
   parentPageId?: string;
   title?: string;
+  /** Confluence 쪽이 앞서 있어도 덮어써 게시 — false 면 status `conflict` 로 돌아온다 */
+  force?: boolean;
 }
 
 export interface ConfluenceDocExportResult {
@@ -1810,6 +1812,10 @@ export interface ConfluenceDocExportResult {
   pageUrl?: string | null;
   version?: number | null;
   warnings: string[];
+  /** status `conflict` — 앞서 있는 Confluence 버전 */
+  remoteVersion?: number | null;
+  remoteUpdatedAt?: string | null;
+  remoteUpdatedBy?: string | null;
 }
 
 export interface ConfluenceDocPullResult {
@@ -1818,6 +1824,20 @@ export interface ConfluenceDocPullResult {
   guideId?: string | null;
   version?: number | null;
   warnings: string[];
+}
+
+/** 연결된 페이지의 지금 원격 버전 (`GET /confluence/docs/remote/{id}`) */
+export interface ConfluenceDocRemoteInfo {
+  status: string;
+  detail: string;
+  /** PEP 가 마지막으로 동기화한 버전 */
+  baseVersion?: number | null;
+  version?: number | null;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+  url?: string | null;
+  remoteAhead: boolean;
+  localModified: boolean;
 }
 
 export interface ConfluenceDocsSettings {
@@ -8444,7 +8464,20 @@ export interface ManagerServiceRow {
   reasons: string[];
   driftNodes: number;
   alerts: number;
+  /** 열린 알람 위험·경고 수 — 배지 색은 서비스 상태가 아니라 알람 심각도로 */
+  alertCounts?: { critical: number; warning: number };
   offlineNodes: number;
+}
+/** 열린 알람 한 건(개요) — 귀속은 서비스 구성 감시·노드 파라미터 에이전트(서비스) 또는 앱 서비스(리소스 일치), 없으면 null. */
+export interface ManagerAlarmItem {
+  id: string;
+  alertname: string;
+  severity: 'critical' | 'warning';
+  summary: string | null;
+  namespace: string | null;
+  resource: string | null;
+  startsAt: string | null;
+  owner: { kind: 'service'; key: string } | { kind: 'app'; id: string; name: string } | null;
 }
 export interface ManagerCluster {
   id: string;
@@ -8477,7 +8510,8 @@ export interface ManagerCluster {
     total: number;
     problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
   };
-  alarms: { critical: number; warning: number };
+  /** items = 위험 먼저·최근 순 상위 20건(전체 수는 critical + warning) */
+  alarms: { critical: number; warning: number; items?: ManagerAlarmItem[] };
   configIssues: number;
 }
 /** 앱 서비스 판정(개요) — 네임스페이스 단위 주요 앱. */
@@ -9006,4 +9040,122 @@ export interface LlmWikiProposal {
   decidedBy: string | null;
   decidedAt: string | null;
   createdAt: string | null;
+}
+
+// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
+export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
+export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
+export type LifecycleTarget = 'cluster' | 'node';
+export type LifecycleNodeMode = 'design' | 'prejoin' | 'regular' | 'preupgrade' | 'tuning';
+
+/** 체크 항목 — DB 행(관리자가 필수 여부·기준 값·켜기/끄기 편집). */
+export interface LifecycleCheck {
+  key: string;
+  stage: LifecycleStage;
+  target: LifecycleTarget;
+  nodeMode: LifecycleNodeMode | null;
+  title: string;
+  hint: string;
+  fact: string;
+  probe: string | null;
+  manual: boolean;
+  required: boolean;
+  enabled: boolean;
+  params: Record<string, unknown>;
+  link: string | null;
+  origin: string;
+  sortOrder: number;
+  updatedBy: string | null;
+}
+
+export interface LifecycleNodeHit { name: string; value: string }
+
+export interface LifecycleResult {
+  status: LifecycleStatus;
+  evidence: string;
+  nodes: LifecycleNodeHit[];
+  confirmedBy?: string | null;
+  confirmedAt?: string | null;
+  checkedAt?: string | null;
+}
+
+export interface LifecycleGateItem { key: string; title: string; status: LifecycleStatus }
+
+export interface LifecycleGate {
+  stage: LifecycleStage;
+  total: number;
+  pass: number;
+  counts: Record<LifecycleStatus, number>;
+  blockers: LifecycleGateItem[];
+  warns: LifecycleGateItem[];
+  next: LifecycleStage | null;
+}
+
+export interface LifecycleHistoryEntry {
+  from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';
+}
+
+export interface LifecycleState {
+  stage: LifecycleStage;
+  /** false = 아직 지정 안 함(운영 중 Day 2 로 본다). */
+  stageSet: boolean;
+  since: string | null;
+  owner: string | null;
+  history: LifecycleHistoryEntry[];
+}
+
+export interface LifecycleClusterDetail {
+  cluster: { id: string; name: string; operationLevel: string | null };
+  state: LifecycleState;
+  checks: LifecycleCheck[];
+  /** 항목 키가 값으로 들어간 목록(객체 키는 응답 camelCase 변환에 바뀌므로). */
+  results: (LifecycleResult & { key: string })[];
+  gates: Record<LifecycleStage, LifecycleGate>;
+}
+
+export interface LifecycleOverviewCluster extends LifecycleState {
+  id: string;
+  name: string;
+  operationLevel: string | null;
+  stages: Record<LifecycleStage, { total: number; counts: Record<LifecycleStatus, number>; blockers: number; warns: number }>;
+  problems: LifecycleGateItem[];
+  lastRunAt: string | null;
+}
+
+export interface LifecycleOverview {
+  clusters: LifecycleOverviewCluster[];
+  checks: LifecycleCheck[];
+  stages: LifecycleStage[];
+}
+
+export interface LifecycleKind {
+  id: string;
+  name: string;
+  label: string;
+  hint: string;
+  checkKeys: string[];
+  createdBy: string | null;
+  custom: true;
+  updatedAt: string | null;
+}
+
+export interface LifecycleKindInput { name: string; label?: string; hint: string; checkKeys: string[] }
+
+export interface LifecycleRun {
+  id: string;
+  seq: number;
+  kindId: string;
+  kindLabel: string;
+  stage: LifecycleStage | null;
+  scope: string;
+  status: 'running' | 'done' | 'failed';
+  summary: Partial<Record<LifecycleStatus, number>>;
+  requestedBy: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  checkCount: number;
+  error: string | null;
+  checkKeys?: string[];
+  results?: { key: string; status: LifecycleStatus; evidence: string; nodes: LifecycleNodeHit[] }[];
+  logLines?: [string, string, string][];
 }
