@@ -20,6 +20,7 @@ from app.models.app_setting import AppSetting
 from app.models.llm_credential import LlmCredential
 from app.models.incident_analysis import IncidentAnalysis
 from app.models.agent_conversation import AgentConversation, AgentMessage
+from app.models.assistant import AssistantProject, AssistantSkill, AssistantSkillVersion
 from app.models.saved_script import SavedScript
 from app.models.ssh_favorite import SshFavoriteCommand
 from app.models.executable_script import ExecutableScript, ExecutableScriptVersion
@@ -153,6 +154,9 @@ __all__ = [
     "LlmCredential",
     "IncidentAnalysis",
     "AgentConversation",
+    "AssistantProject",
+    "AssistantSkill",
+    "AssistantSkillVersion",
     "AgentMessage",
     "Workflow",
     "WorkflowStep",

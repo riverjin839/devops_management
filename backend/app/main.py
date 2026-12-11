@@ -64,6 +64,7 @@ from app.routers import (
     versions_router,
     bulk_exec_router,
     saved_scripts_router,
+    assistant_router,
     ssh_favorites_router,
     scripts_router,
     etcdctl_router,
@@ -1567,6 +1568,14 @@ def _run_migrations():
     if "agent_conversations" in inspector.get_table_names():
         _safe_add_column("agent_conversations", "summary", "TEXT")
         _safe_add_column("agent_conversations", "summary_upto", "INTEGER NOT NULL DEFAULT 0")
+        # DEVOPS AI ASSISTANT — 대화의 프로젝트 소속
+        _safe_add_column("agent_conversations", "project_id", "UUID")
+        _safe_create_index("ix_agent_conversations_project_id", "agent_conversations", "(project_id)")
+    if "agent_messages" in inspector.get_table_names():
+        # DEVOPS AI ASSISTANT — 답 위의 조사 과정(읽기 도구 호출)
+        _safe_add_column("agent_messages", "steps", "JSONB")
+    if "assistant_skills" in inspector.get_table_names():
+        _safe_add_column("assistant_skills", "use_count", "INTEGER NOT NULL DEFAULT 0")
     if "llm_wiki_documents" in inspector.get_table_names():
         # Confluence 소스 — 원본 버전·링크 (본문을 받기 전에 바뀐 페이지만 고른다)
         _safe_add_column("llm_wiki_documents", "source_rev", "VARCHAR(64)")
@@ -2219,6 +2228,17 @@ def _seed_node_inspector_checks():
         db.close()
 
 
+def _seed_assistant_skills():
+    """DEVOPS AI ASSISTANT 기능 센터 기본 기능 — 없는 slug 만(운영자가 고치거나 지운 기능은 건드리지 않는다)."""
+    from app.services.assistant.skills import seed_default_skills
+
+    db = SessionLocal()
+    try:
+        seed_default_skills(db)
+    finally:
+        db.close()
+
+
 def _seed_alarm_catalog():
     """알람 등록 요청 화면의 서비스별 알람 카탈로그 — 비어 있을 때만(지운 항목은 되살리지 않는다)."""
     from app.services.alarm_requests import seed_catalog
@@ -2832,6 +2852,7 @@ async def lifespan(app: FastAPI):
             ("seed_service_categories", _seed_default_service_categories),
             ("seed_dc_inventory_defaults", _seed_dc_inventory_defaults),
             ("seed_alarm_catalog", _seed_alarm_catalog),
+            ("seed_assistant_skills", _seed_assistant_skills),
             ("merge_service_catalog_into_pep_types", _merge_service_catalog_into_pep_types),
             ("seed_observability_catalog", _seed_observability_catalog),
             # 행 단위 버전 이관 — 전역 sentinel 이 없어 몇 번을 다시 돌아도 개인 설정을
@@ -3014,6 +3035,7 @@ app.include_router(trends_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(versions_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(bulk_exec_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(saved_scripts_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(assistant_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ssh_favorites_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(scripts_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(etcdctl_router, prefix="/api/v1", dependencies=_cluster_scoped)

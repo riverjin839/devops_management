@@ -439,6 +439,11 @@ export interface AgentChatRequest {
   query: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   context?: Record<string, any>;
+  /** DEVOPS AI ASSISTANT 화면 질문 — 읽기 전용 규칙·기능·프로젝트 지침을 붙인다 */
+  assistant?: boolean;
+  skill?: string | null;
+  projectId?: string | null;
+  scope?: Record<string, unknown>;
 }
 
 export interface AgentChatResponse {
@@ -484,8 +489,105 @@ export interface AgentInfoRequest {
 export interface AgentConversationSummary {
   id: string;
   title: string;
+  /** DEVOPS AI ASSISTANT 프로젝트에 묶인 대화면 그 id */
+  projectId?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// ── DEVOPS AI ASSISTANT (/assistant) ─────────────────────────────────
+export type AssistantSkillScope = 'me' | 'project' | 'all';
+export type AssistantEffort = 'low' | 'medium' | 'high';
+
+/** 도구 레지스트리 항목 — 전부 읽기 전용 */
+export interface AssistantTool {
+  name: string;
+  group: string;
+  target: string;
+  description: string;
+  access: 'read';
+  skills: number;
+}
+
+export interface AssistantRef {
+  kind: string;
+  title: string;
+  ref?: string | null;
+}
+
+/** 기능(스킬) 저장 본문 */
+export interface AssistantSkillInput {
+  slug: string;
+  label: string;
+  description: string;
+  category: string;
+  scope: AssistantSkillScope;
+  projectId: string | null;
+  effort: AssistantEffort;
+  body: string;
+  tools: string[];
+  outputTemplate: string;
+  refs: AssistantRef[];
+  examples: string;
+  enabled: boolean;
+  pinned: boolean;
+}
+
+export interface AssistantSkill extends AssistantSkillInput {
+  id: string;
+  owner: string | null;
+  isSeed: boolean;
+  version: number;
+  useCount: number;
+  updatedBy: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  editHint: string | null;
+}
+
+export interface AssistantSkillMeta {
+  categories: string[];
+  scopes: AssistantSkillScope[];
+  efforts: AssistantEffort[];
+  canSaveAll: boolean;
+  canSaveProject: boolean;
+}
+
+export interface AssistantSkillVersion {
+  version: number;
+  savedBy: string | null;
+  savedAt: string | null;
+  snapshot: AssistantSkillInput;
+}
+
+export interface AssistantProject {
+  id: string;
+  name: string;
+  instructions: string;
+  clusterId: string | null;
+  clusterName: string | null;
+  namespace: string | null;
+  defaultSkill: string | null;
+  sources: AssistantRef[];
+  owner: string | null;
+  shared: boolean;
+  tenantId: string | null;
+  conversations: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  editHint: string | null;
+}
+
+export interface AssistantProjectInput {
+  name: string;
+  instructions: string;
+  clusterId: string | null;
+  namespace: string | null;
+  defaultSkill: string | null;
+  sources: AssistantRef[];
+  shared: boolean;
 }
 
 export interface AgentMessageOut {
@@ -494,8 +596,21 @@ export interface AgentMessageOut {
   content: string;
   citations: RagCitation[];
   requests: AgentInfoRequest[];
+  /** DEVOPS AI ASSISTANT 조사 과정 — cmd 는 관리자에게만 온다 */
+  steps?: AssistantStep[];
   model: string | null;
   createdAt: string;
+}
+
+/** 어시스턴트 조사 과정 1걸음(읽기 도구 호출) */
+export interface AssistantStep {
+  i: number;
+  tool: string;
+  target: string;
+  status: 'running' | 'ok' | 'empty' | 'error';
+  summary: string;
+  ms: number;
+  cmd?: string;
 }
 
 export interface AgentHealthResponse {

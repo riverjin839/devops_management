@@ -808,12 +808,51 @@ export const agentApi = {
     api.post<AgentChatResponse>('/agent/chat', data, { timeout: 120000 }),
   health: () =>
     api.get<AgentHealthResponse>('/agent/health', { timeout: 5000 }),
-  conversations: () =>
-    api.get<{ data: import('@/types').AgentConversationSummary[] }>('/agent/conversations'),
+  conversations: (params?: { projectId?: string; limit?: number }) =>
+    api.get<{ data: import('@/types').AgentConversationSummary[] }>('/agent/conversations', {
+      params: params ? { project_id: params.projectId, limit: params.limit } : undefined,
+    }),
+  renameConversation: (conversationId: string, title: string) =>
+    api.patch<{ ok: boolean }>(`/agent/conversations/${conversationId}`, { title }),
   messages: (conversationId: string) =>
     api.get<{ data: import('@/types').AgentMessageOut[] }>(`/agent/conversations/${conversationId}/messages`),
   deleteConversation: (conversationId: string) =>
     api.delete<{ ok: boolean }>(`/agent/conversations/${conversationId}`),
+};
+
+// DEVOPS AI ASSISTANT — 기능 센터(스킬)·도구 레지스트리·프로젝트. 대화는 agentApi 를 함께 쓴다.
+type _AsSkill = import('@/types').AssistantSkill;
+type _AsSkillIn = import('@/types').AssistantSkillInput;
+export const assistantApi = {
+  tools: () => api.get<{ data: import('@/types').AssistantTool[] }>('/assistant/tools'),
+  skills: (params?: { q?: string; category?: string }) =>
+    api.get<{ data: _AsSkill[]; meta: import('@/types').AssistantSkillMeta }>('/assistant/skills', { params }),
+  skill: (id: string) => api.get<_AsSkill>(`/assistant/skills/${id}`),
+  createSkill: (data: _AsSkillIn) => api.post<_AsSkill>('/assistant/skills', data),
+  updateSkill: (id: string, data: _AsSkillIn & { baseVersion?: number }) =>
+    api.put<_AsSkill>(`/assistant/skills/${id}`, data),
+  toggleSkill: (id: string, data: { enabled?: boolean; pinned?: boolean }) =>
+    api.patch<_AsSkill>(`/assistant/skills/${id}`, data),
+  deleteSkill: (id: string) => api.delete<{ ok: boolean }>(`/assistant/skills/${id}`),
+  copySkill: (id: string) => api.post<_AsSkill>(`/assistant/skills/${id}/copy`),
+  versions: (id: string) =>
+    api.get<{ data: import('@/types').AssistantSkillVersion[] }>(`/assistant/skills/${id}/versions`),
+  exportSkill: (id: string) =>
+    api.get<string>(`/assistant/skills/${id}/export`, { responseType: 'text', transformResponse: (r) => r }),
+  parseSkill: (text: string) =>
+    api.post<Partial<_AsSkillIn> & { droppedTools?: string[] }>('/assistant/skills/parse', { text }),
+  renderSkill: (data: _AsSkillIn) => api.post<{ text: string }>('/assistant/skills/render', data),
+  draftSkill: (prompt: string) =>
+    api.post<{ status: string; error?: string | null; model?: string; draft: Partial<_AsSkillIn> | null }>(
+      '/assistant/skills/draft', { prompt }, { timeout: 120000 }),
+  projects: () => api.get<{ data: import('@/types').AssistantProject[] }>('/assistant/projects'),
+  project: (id: string) => api.get<import('@/types').AssistantProject>(`/assistant/projects/${id}`),
+  createProject: (data: import('@/types').AssistantProjectInput) =>
+    api.post<import('@/types').AssistantProject>('/assistant/projects', data),
+  updateProject: (id: string, data: import('@/types').AssistantProjectInput) =>
+    api.put<import('@/types').AssistantProject>(`/assistant/projects/${id}`, data),
+  deleteProject: (id: string, keepConversations = true) =>
+    api.delete<{ ok: boolean }>(`/assistant/projects/${id}`, { params: { keep_conversations: keepConversations } }),
 };
 
 // LLM 게이트웨이 설정 API (Settings → AI/LLM 탭)

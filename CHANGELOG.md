@@ -20,6 +20,13 @@
 ### Changed
 - **기본 테마 Manager 클래식** — 기본 바탕 테마가 라이트(슬레이트) → Manager 클래식(`manager`)으로 바뀌었다. 테마 이름 「라이트 (기본)」 → 「라이트」, 「Manager 클래식」 → 「Manager 클래식 (기본)」, 테마 갤러리 첫 칸과 사용자 메뉴 빠른 선택에 Manager 클래식이 들어갔다. 이미 저장된 `light` 는 1회만 Manager 클래식으로 옮기고(첫 로드 때 자동 저장된 값과 직접 고른 값을 구분할 수 없어서), 이후 라이트를 다시 고르면 유지된다. Frontend: `stores/themeStore.ts`(`DEFAULT_THEME`, 1회 이전 키 `k8s:theme-migrated-manager-default`), `index.html` 테마 선적용 스크립트(`manager` 누락으로 Manager 클래식 사용자에게 라이트가 잠깐 보이던 플래시도 함께 해결).
 
+### Added
+
+- **DEVOPS AI ASSISTANT 조사 루프** — 어시스턴트가 답하기 전에 읽기 도구를 직접 불러 확인한다(파드 목록·describe·로그·top·롤아웃 이력, PEP 알람·점검 결과·노드 인스펙터·최근 변경·PromQL, 위키·업무·운영 노트 검색). 답 위의 「조사 과정」 시트에 걸음마다 도구·대상·결과·시간이 실시간으로 쌓이고, 관리자는 실제로 나간 명령까지 본다. 쓰기 없음 — Secret 은 조회 거부, 클러스터는 사용자 read 권한만. Backend: `services/assistant/{executors,runner}.py`, `/agent/chat/stream` `step` 이벤트·`agent_messages.steps`. Frontend: `components/assistant/InvestigationSteps.tsx`.
+- **DEVOPS AI ASSISTANT** — 상단바 우측 화면 검색 버튼 자리에 어시스턴트 아이콘(hover 「DEVOPS AI ASSISTANT」, Ctrl/⌘+J)을 두고 `/assistant` 화면을 열었다. 접고 펼 수 있는 사이드바에 새 대화 · 채팅(이력 — 이름 바꾸기·삭제) · 기능 센터 · 프로젝트. 대화는 기능(`/호출`)·프로젝트·클러스터/네임스페이스 범위를 칩으로 고르고 스트림으로 답한다. 읽기 전용 — 조치는 실행하지 않고 제안과 PEP 화면 링크로 답하며, 실행 로그 패널은 두지 않는다. 화면 검색은 Ctrl/⌘+K 단축키로 남는다. Backend: `routers/assistant.py`, `services/assistant/`, `models/assistant.py`, `POST /agent/chat[/stream]` 의 `assistant`·`skill`·`project_id`·`scope`, `PATCH /agent/conversations/{id}`. Frontend: `pages/AssistantPage.tsx`, `components/assistant/`, `hooks/useAssistant.ts`.
+- **기능 센터 — 스킬 생성·편집** — 기능(스킬) 시트(켜짐·고정·복사·검색·분류)와 읽기 전용 도구 레지스트리. 편집기는 지침(변수 삽입, 쓰기 동사 저장 거부)·도구·출력 틀·참고 자료·예시 질문과 SKILL.md 실시간 미리보기, 버전 이력·되돌리기, AI 초안, SKILL.md 가져오기/내보내기를 지원한다. 범위는 나만/프로젝트(operator 이상)/전체(관리자), 동시 저장은 충돌(409)로 막는다. 기본 기능 10개 시드.
+- **어시스턴트 프로젝트** — 지침 · 지식(위키·업무·운영 노트) · 기본 범위 · 기본 기능을 묶고, 프로젝트에서 시작한 대화는 이를 먼저 본다. 삭제해도 대화는 남는다.
+
 ## [1.135.0] - 2026-12-10
 
 ### Changed
