@@ -255,3 +255,45 @@ def test_chat_stream_emits_steps_and_persists_them(monkeypatch):
         assert msg.steps and msg.steps[0]["cmd"] == "kubectl get alarms"   # 저장은 그대로, 조회 때 거른다
     finally:
         s.close()
+
+
+def test_chat_stream_passes_attachment_to_planner_and_answer(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.auth.deps import get_current_user
+    from app.database import SessionLocal
+    from app.main import app
+    from app.models.user import User
+    from app.services.llm.base import LLMStreamChunk
+
+    s = SessionLocal()
+    user = User(username=f"asst-{uuid.uuid4().hex[:6]}", role="viewer", hashed_password="x")
+    s.add(user)
+    s.commit()
+    uid, uname = user.id, user.username
+    s.close()
+
+    planner_calls = _fake_llm(monkeypatch, ['{"done": true}'])
+    answer_prompts: list[str] = []
+
+    async def fake_stream(purpose, prompt, **_kw):
+        answer_prompts.append(prompt)
+        yield LLMStreamChunk(done=True, status="ok", profile="p", model="m")
+
+    async def no_citations(*_a, **_kw):
+        return [], {}
+
+    monkeypatch.setattr(agent_router.llm_service, "chat_stream_for_purpose", fake_stream)
+    monkeypatch.setattr(agent_router, "_retrieve_citations", no_citations)
+    monkeypatch.setattr(agent_router, "resolve_llm_tenant", lambda *_a, **_kw: None)
+    app.dependency_overrides[get_current_user] = lambda: NS(id=uid, username=uname, role="viewer")
+    try:
+        r = TestClient(app).post("/api/v1/agent/chat/stream", json={
+            "query": "이 로그 봐줘", "assistant": True,
+            "context": {"extra": "[첨부 파일 app.log]\nERROR OOMKilled"},
+        })
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+    assert r.status_code == 200, r.text
+    assert "OOMKilled" in planner_calls[0]
+    assert "OOMKilled" in answer_prompts[0]

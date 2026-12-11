@@ -478,6 +478,7 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 그대로 쓰고**, 모양은 설정이 정한다 — `rounded-none`·`rounded-[Npx]` 로 직접 각지게/둥글게 만들지 않는다(설정 미리보기 예외).
 `rounded-full` 은 배율 밖이라 점·아바타·스위치·숫자 배지(`h-*` 고정 원형)에만 쓴다 — 글자가 든 칩·필터 버튼은 `rounded`(각진 기본).
 SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상이 아니다.
+`rounded-composer`(= `--radius`+8px, 배율 밖)는 DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트(기능) 버튼 전용 예외다 — 사용자 결정으로 모서리 설정과 무관하게 늘 둥글고, 입력 중에는 입력창 테두리가, 마우스를 올리면 힌트 버튼 테두리·글자가 강조색(`primary`)으로 바뀐다(입력창은 2px). 다른 곳에 쓰지 않는다.
 
 예전엔 `rounded`·`rounded-xl`·`rounded-2xl` 이 4/12/16px 고정이라 `--radius` 가 큰 테마에서 타일이 버튼보다
 둥글어지는 등 관계가 뒤집혔다. 8px 테마에서는 예전 고정값과 같아 화면 변화가 없다.
