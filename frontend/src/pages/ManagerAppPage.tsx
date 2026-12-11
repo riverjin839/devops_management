@@ -10,7 +10,7 @@ import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MacCard } from '@/components/ui/MacCard';
-import { ChartPanel, LevelIcon, ManagerAppDialog } from '@/components/manager';
+import { ChartPanel, LevelFigure, LevelIcon, ManagerAppDialog } from '@/components/manager';
 import { BTN, BTN_PRIMARY, alarmHref } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useLogPref } from '@/hooks/useLogPref';
@@ -277,8 +277,13 @@ export function ManagerAppPage() {
           </MacCard>
           {app.description && <p className="text-sm text-muted-foreground">{app.description}</p>}
         </div>
-        <ChartPanel data={charts.data} isLoading={charts.isLoading} isError={charts.isError} range={range} onRange={setRange}
-          isAdmin={isAdmin} scope="app" narrow />
+        <div className="flex min-w-0 flex-col gap-4">
+          <MacCard title="상태" bodyPadding="p-2">
+            <LevelFigure level={status.level} kind="app" name={app.name} />
+          </MacCard>
+          <ChartPanel data={charts.data} isLoading={charts.isLoading} isError={charts.isError} range={range} onRange={setRange}
+            isAdmin={isAdmin} scope="app" narrow />
+        </div>
       </div>
 
       <ConfirmDialog open={confirm === 'restart'} danger title={`${app.name} 재시작`} confirmLabel="재시작"
