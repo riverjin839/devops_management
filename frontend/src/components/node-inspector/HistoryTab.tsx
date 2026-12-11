@@ -13,7 +13,8 @@ export function HistoryTab({ runs, selectedId, onOpen }: {
   selectedId: string | null;
   onOpen: (id: string) => void;
 }) {
-  if (runs.length === 0) return <EmptyState compact title="실행 이력 없음" />;
+  if (runs.length === 0) return <EmptyState compact title="실행 이력 없음"
+    description="「인스펙터 실행」이나 점검 매트릭스의 노드 인스펙터 점검이 돌면 여기에 쌓입니다." />;
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full text-left text-sm">

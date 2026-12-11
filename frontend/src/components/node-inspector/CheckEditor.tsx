@@ -4,11 +4,25 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { InfoHint, SegTabs, SwitchToggle } from '@/components/common';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { NodeInspectCheck } from '@/types';
 import type { CheckForm } from './checkForm';
 import {
   EXTRACT_OPTIONS, FAIL_OP_OPTIONS, MODE_OPTIONS, OP_OPTIONS, OPS_NEED_EXPECTED, isLocked,
 } from './checkForm';
+
+// 권한·잠김 사유는 문단이 아니라 짧은 태그 + hover(DESIGN_SYSTEM.md §12.12.1).
+function ReasonTag({ tag, reason }: { tag: string; reason: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger type="button" aria-label={`${tag}: ${reason}`}
+        className="inline-flex items-center rounded-xl border border-border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary">
+        {tag}
+      </TooltipTrigger>
+      <TooltipContent className="max-w-[320px]">{reason}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60 disabled:cursor-not-allowed';
 
@@ -62,9 +76,10 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
 
   return (
     <div className="space-y-4">
-      <Section title="무엇을 읽나" hint={check?.lockedFields?.length
+      <Section title="무엇을 읽나" hint={(check?.lockedFields?.length
         ? '기본 검사는 읽는 방식(사실·명령·해석·범위·연산자·그룹)을 바꿀 수 없다. 다르게 읽어야 하면 직접 추가 검사를 만들고 기본 검사를 끈다.'
-        : '사실 경로: api.<키>(K8S 노드 정보) · agent.<키>(노드 에이전트) · sysctl:<파라미터>(에이전트 보고) · ssh.<검사 id>(SSH 조회 명령 출력)'}>
+        : '사실 경로: api.<키>(K8s 노드 정보) · agent.<키>(노드 에이전트) · sysctl:<파라미터>(에이전트 보고) · ssh.<검사 id>(SSH 조회 명령 출력)')
+        + (clock ? '\n시계 차이는 조회 명령 없이 수집기가 SSH 접속 때 직접 잰다.' : '')}>
         <div className="grid grid-cols-2 gap-3">
           <Field id={`${id}-cid`} label="검사 id" error={errors.checkId}
             hint="소문자·숫자·밑줄을 점으로 이은 형식(예: custom.my_check). 만든 뒤에는 바꿀 수 없다.">
@@ -102,9 +117,7 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
             <Field id={`${id}-cmd`} label="조회 명령 (SSH)" error={commandReasons.length > 0 ? undefined : errors.command}
               hint="노드마다 묶음 스크립트의 한 구간으로 실행된다. 조회 전용 — 파일 쓰기 리다이렉트(> >>)·rm·systemctl start/stop/restart·sysctl -w·kubeadm 등은 저장할 수 없다. 자리표시자 {peers}(다른 노드 이름) · {paths} · {packages}(params 목록). awk 비교는 < · == 로 쓴다.">
               {commandHidden ? (
-                <p className="rounded-xl border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-                  명령 원문은 관리자만 볼 수 있습니다
-                </p>
+                <ReasonTag tag="관리자 전용" reason="SSH 명령 원문은 관리자만 보고 고친다." />
               ) : (
                 <textarea id={`${id}-cmd`} value={form.command} disabled={locked('command') || !isAdmin} rows={4}
                   spellCheck={false} onChange={(e) => set({ command: e.target.value })}
@@ -116,7 +129,7 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
                 쓰기 명령 포함 — 저장 불가: {commandReasons.join(', ')}
               </p>
             )}
-            {!isAdmin && isNew && <p className="text-xs text-muted-foreground">SSH 명령은 관리자만 정할 수 있습니다.</p>}
+            {!isAdmin && isNew && <ReasonTag tag="관리자 전용" reason="새 검사의 SSH 명령은 관리자만 정한다." />}
             <Field id={`${id}-ext`} label="출력 해석" error={errors.extract} hint="명령 출력에서 비교할 값을 뽑는 방식">
               <select id={`${id}-ext`} value={form.extract} disabled={locked('extract')}
                 onChange={(e) => set({ extract: e.target.value })} className={INPUT}>
@@ -125,7 +138,6 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
             </Field>
           </>
         )}
-        {clock && <p className="text-xs text-muted-foreground">시계 차이는 명령 없이 수집기가 접속 때 직접 잽니다.</p>}
       </Section>
 
       <Section title="판정">

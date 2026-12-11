@@ -219,7 +219,8 @@ export function NodeInspectorPage() {
     }
     if ((params.run ? pickedQ.isLoading : latestQ.isLoading) && !shown) return <LoadingState />;
     if (!shown) {
-      return <EmptyState compact icon={ScanSearch} title="아직 실행하지 않았습니다" />;
+      return <EmptyState compact icon={ScanSearch} title="아직 실행하지 않았습니다"
+        description="왼쪽 실행 조건을 정하고 「인스펙터 실행」을 누르세요." />;
     }
     if (shown.status !== 'done') {
       return <EmptyState compact icon={ScanSearch} title={shown.status === 'running' ? '실행 중' : '실행 실패'}
@@ -266,7 +267,7 @@ export function NodeInspectorPage() {
             titleExtra={(
               <span className="inline-flex items-center gap-2">
                 {clusterName && !hub && <span className="text-sm text-muted-foreground">— <span className="font-medium text-foreground">{clusterName}</span></span>}
-                <InfoHint text="노드를 바꾸지 않는 조회형 검사. K8S 노드 정보·노드 에이전트 보고·(켜면) SSH 조회 묶음으로 버전·커널·OS 일치, sysctl 기준, 이름 해석·시간·스왑·디스크를 판정한다. 비교는 같은 역할(control-plane·worker·gpu…) 노드끼리, 유지보수 중인 노드는 기본 제외." />
+                <InfoHint text="노드를 바꾸지 않는 조회형 검사. K8s 노드 정보·노드 에이전트 보고·(켜면) SSH 조회 묶음으로 버전·커널·OS 일치, sysctl 기준, 이름 해석·시간·스왑·디스크를 판정한다. 비교는 같은 역할(control-plane·worker·gpu…) 노드끼리, 유지보수 중인 노드는 기본 제외." />
               </span>
             )}
           />

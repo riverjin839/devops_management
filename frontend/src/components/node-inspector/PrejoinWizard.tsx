@@ -296,8 +296,8 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
         <div className="space-y-2 text-sm">
           <p className="text-foreground">새 호스트 {hosts.length}대 · 검사 {prejoinChecks.length}개</p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            K8S·에이전트 검사는 해당 없음
-            <InfoHint text="아직 클러스터 노드가 아니라 K8S 노드 정보·에이전트 보고가 없다. SSH 검사(이름 해석·시간·스왑·THP·디스크·필수 명령·이전 클러스터 잔여물)만 판정하고, 이름 해석은 기존 노드 이름도 풀어 본다." />
+            K8s·에이전트 검사는 해당 없음
+            <InfoHint text="아직 클러스터 노드가 아니라 K8s 노드 정보·에이전트 보고가 없다. SSH 검사(이름 해석·시간·스왑·THP·디스크·필수 명령·이전 클러스터 잔여물)만 판정하고, 이름 해석은 기존 노드 이름도 풀어 본다." />
           </p>
         </div>
       );

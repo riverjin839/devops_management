@@ -2,7 +2,7 @@
 // 저장 전 편집 내용(draft)으로 시험할 수 있다. 실행 로그는 실시간(관리자는 실제 나간 명령 줄), 「로그 보기」로 접는다.
 import { useRef, useState } from 'react';
 import { FlaskConical, Square } from 'lucide-react';
-import { RunLogPanel } from '@/components/common';
+import { InfoHint, RunLogPanel } from '@/components/common';
 import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { nodeInspectorApi } from '@/services/api';
@@ -62,13 +62,21 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
     <div className="flex flex-col gap-3">
       {!isCross && (
         <div>
-          <label htmlFor="ni-test-node" className="mb-1 block text-xs text-muted-foreground">노드</label>
+          <div className="mb-1 flex items-center gap-1">
+            <label htmlFor="ni-test-node" className="text-xs text-muted-foreground">노드</label>
+            <InfoHint label="노드" text="비우면 대상 패턴에 맞는 첫 노드에서 돌린다." />
+          </div>
           <input id="ni-test-node" list="ni-test-nodes" value={node} onChange={(e) => setNode(e.target.value)}
-            placeholder="비우면 대상 패턴에 맞는 첫 노드" className={`${INPUT} font-mono`} />
+            placeholder="자동" className={`${INPUT} font-mono`} />
           <datalist id="ni-test-nodes">{nodeNames.map((n) => <option key={n} value={n}>{n}</option>)}</datalist>
         </div>
       )}
-      {isCross && <p className="text-xs text-muted-foreground">노드 간 검사는 비교할 노드 전부에서 읽습니다.</p>}
+      {isCross && (
+        <p className="flex items-center gap-1 text-xs text-muted-foreground">
+          노드 전부
+          <InfoHint label="노드" text="노드 간 검사는 비교할 노드 전부에서 읽는다." />
+        </p>
+      )}
       {isSsh && <SshAccessFields value={ssh} onChange={onSshChange} sshCheckCount={1} />}
       {running ? (
         <button type="button" onClick={() => abortRef.current?.abort()}
