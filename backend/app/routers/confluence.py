@@ -308,6 +308,7 @@ async def import_docs(
             existing = (
                 db.query(WorkGuide).filter(WorkGuide.confluence_page_id == pid).first()
             )
+            overwrites_local = False
             if existing is None:
                 action = "create"
                 changes: list[ConfluenceDocFieldChange] = []
@@ -318,13 +319,15 @@ async def import_docs(
                 action = "update"
                 changes = _import_changes(existing, title, version)
                 if existing.confluence_sync_status == "modified":
+                    overwrites_local = True
                     warnings.append("PEP 에서 수정된 문서입니다 — 가져오면 로컬 수정이 덮어써집니다.")
             if warnings:
                 all_warnings.extend(f"「{title}」 {w}" for w in warnings)
 
             previews.append(ConfluenceDocImportPreview(
                 page_id=pid, title=title, space_key=page.get("space_key", ""),
-                version=version, action=action, warnings=warnings, changes=changes))
+                version=version, action=action, warnings=warnings, changes=changes,
+                overwrites_local=overwrites_local))
 
             if payload.dry_run:
                 continue

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, Loader2, UploadCloud, X, AlertTriangle } from 'lucide-react';
-import { RunLogPanel, useModalA11y, useToast } from '@/components/common';
+import { InfoHint, RunLogPanel, useModalA11y, useToast } from '@/components/common';
 import { useConfluenceDocExport, useConfluenceDocRemote, useConfluenceDocsSettings } from '@/hooks/useConfluenceDocs';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useLogPref } from '@/hooks/useLogPref';
@@ -138,7 +138,10 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
-            <h2 id="confluence-export-title" className="text-base font-semibold leading-tight">Confluence 게시</h2>
+            <h2 id="confluence-export-title" className="flex items-center gap-1 text-base font-semibold leading-tight">
+              Confluence 게시
+              <InfoHint label="Confluence 게시" text={'붙여넣기 이미지는 페이지 첨부파일로 올라갑니다.\nCallout·토글·코드 블록은 Confluence 매크로로 변환됩니다.'} />
+            </h2>
             <p className="text-xs text-muted-foreground truncate">{guide.title}</p>
           </div>
           <button
@@ -237,10 +240,6 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
                   className={`mt-1 ${inputCls}`} disabled={busy}
                 />
               </label>
-              <p className="text-xs text-muted-foreground">
-                본문의 붙여넣기 이미지는 페이지 첨부파일로 업로드되고, Callout·토글·코드 블록은
-                Confluence 매크로로 변환됩니다.
-              </p>
               <div className="flex items-center justify-end gap-2 pt-1">
                 <button
                   type="button" onClick={onClose} disabled={busy}
