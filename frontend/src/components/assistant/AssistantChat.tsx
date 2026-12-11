@@ -229,11 +229,12 @@ export function AssistantChat() {
     }
   };
 
-  const send = (raw?: string, reuse?: Attachment[]) => {
+  // reuseSkill — 다시 생성은 그 질문을 보낼 때 고른 기능으로(지금 고른 기능이 아니라).
+  const send = (raw?: string, reuse?: Attachment[], reuseSkill?: string | null) => {
     let query = (raw ?? input).trim();
     if (!query || busy) return;
     const attachments = reuse ?? files;
-    let skillSlug = skill;
+    let skillSlug = reuseSkill !== undefined ? reuseSkill : skill;
     const m = /^[/@]([a-z0-9-]+)\s+([\s\S]+)$/.exec(query);
     if (m && skills.some((s) => s.slug === m[1])) {
       skillSlug = m[1];
@@ -248,7 +249,7 @@ export function AssistantChat() {
 
   const regenerate = () => {
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
-    if (lastUser) send(lastUser.content, lastUser.attachments ?? []);
+    if (lastUser) send(lastUser.content, lastUser.attachments ?? [], lastUser.skill);
   };
 
   const copy = (text: string) => {

@@ -297,3 +297,38 @@ def test_chat_stream_passes_attachment_to_planner_and_answer(monkeypatch):
     assert r.status_code == 200, r.text
     assert "OOMKilled" in planner_calls[0]
     assert "OOMKilled" in answer_prompts[0]
+
+
+# ── 버그 검토 회귀 ────────────────────────────────────────────────────
+
+def test_parse_action_handles_escaped_quote_inside_string():
+    # 홀수 개의 \" 가 문자열 안에 있어도 첫 객체를 끝까지 읽는다(전에는 None → 조사가 조용히 멈춤).
+    text = r'{"tool": "k8s_logs", "args": {"grep": "quote \" }"}} 그리고 {"done": true}'
+    act = runner.parse_action(text)
+    assert act["tool"] == "k8s_logs" and act["args"]["grep"] == 'quote " }'
+
+
+def test_planner_sees_history_and_observations_are_untrusted(monkeypatch):
+    calls = _fake_llm(monkeypatch, ['{"tool": "alarms", "args": {}}', '{"done": true}'])
+    _fake_tools(monkeypatch)
+    events = _run(_collect(runner.investigate(None, "그 파드 로그도", "", None, admin=False,
+                                              history="사용자: api-7 가 왜 재시작?")))
+    assert "api-7" in calls[0]                                  # 이어지는 질문의 대상을 안다
+    assert "<<<" in calls[1]                                    # 관찰은 데이터 표지 안에
+    assert "<<<" in events[-1][1].observations()
+
+
+def test_promql_respects_disabled_prometheus(monkeypatch):
+    c = NS(id=uuid.uuid4(), name="prod-a", prometheus_enabled=False, prometheus_url="http://prom:9090")
+    out = _run(executors.run_tool(_FakeCtx(c), "promql", {"query": "up", "cluster": "prod-a"}))
+    assert out.status == "error" and "꺼져" in out.summary
+
+
+def test_promql_global_requires_cluster_for_restricted_user(monkeypatch):
+    from app.services import cluster_access
+
+    monkeypatch.setattr(cluster_access, "hidden_cluster_ids", lambda db, user: frozenset({uuid.uuid4()}))
+    ctx = _FakeCtx(None)
+    monkeypatch.setattr(ctx, "visible_clusters", lambda: [NS(name="prod-a")])
+    out = _run(executors.run_tool(ctx, "promql", {"query": "up"}))
+    assert out.status == "error" and "cluster 인자가 필요" in out.summary and "prod-a" in out.summary

@@ -444,7 +444,8 @@ def check_results(ctx: Ctx, args: dict) -> ToolOutcome:
         return getattr(r.status, "value", str(r.status))
 
     bad = [r for r in rows if _st(r[0]) not in ("healthy", "pending")]
-    lines = [f"{_st(r)}  {n}  value={r.value}  {r.checked_at:%m-%d %H:%M}  {(r.message or '')[:200]}" for r, n in bad[:MAX_ROWS]]
+    lines = [f"{_st(r)}  {n}  value={r.value}  {r.checked_at.strftime('%m-%d %H:%M') if r.checked_at else '-'}  {(r.message or '')[:200]}"
+             for r, n in bad[:MAX_ROWS]]
     lines.append(f"정상 {len(rows) - len(bad)}개 (생략)")
     return ToolOutcome("ok", f"이상 {len(bad)} / 전체 {len(rows)}", _clip("\n".join(lines)), f"{c.name} 점검 결과", "")
 
@@ -499,11 +500,17 @@ async def promql(ctx: Ctx, args: dict) -> ToolOutcome:
     c = ctx.cluster(args.get("cluster")) if (args.get("cluster") or ctx.default_cluster_id) else None
     svc: Optional[PrometheusService] = prometheus_service
     if c is not None:
+        # 클러스터 설정에서 꺼 둔 Prometheus 는 URL 이 남아 있어도 묻지 않는다(다른 화면과 같은 판정).
         svc = service_for_cluster(c)
-        if svc is None and (getattr(c, "prometheus_url", None) or "").strip():
-            svc = PrometheusService(base_url=c.prometheus_url.strip())
         if svc is None:
             raise ToolError(f"{c.name} 은 Prometheus 연결이 꺼져 있습니다(클러스터 설정)")
+    elif ctx.user.role != "admin":
+        from app.services.cluster_access import hidden_cluster_ids
+
+        # 전역 Prometheus 는 클러스터 구분 없이 지표를 돌려준다 — 숨김 클러스터가 있는 사용자는 클러스터를 지정해야 한다.
+        if hidden_cluster_ids(ctx.db, ctx.user):
+            names = [x.name for x in ctx.visible_clusters()][:20]
+            raise ToolError(f"cluster 인자가 필요합니다. 볼 수 있는 클러스터: {', '.join(names) or '없음'}")
     command_trace.record("http", c.name if c else "prometheus", f"GET /api/v1/query?query={query}")
     res = await svc.query(query)
     if res.get("status") != "ok":

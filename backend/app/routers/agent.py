@@ -296,7 +296,8 @@ def _visible_steps(raw: Any, user: User) -> list[dict]:
     return out
 
 
-async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill, prompt: str, llm_tenant, steps: list[dict]):
+async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill, prompt: str, llm_tenant, steps: list[dict],
+                              history: str = ""):
     """읽기 도구 조사 — SSE ``data: {"step": ...}`` 문자열을 내보내고, 마지막에 답변 프롬프트(str 아님 → 구분용 tuple)를 준다.
 
     요청 세션은 이미 닫혔으므로 새 세션을 연다. 저장용 ``steps`` 에는 끝난 걸음만(cmd 포함 — 조회 때 관리자만 본다).
@@ -320,7 +321,7 @@ async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill
             if extra:  # 첨부 파일 — 계획자에겐 앞부분만(무엇을 조회할지 고르는 데 충분)
                 from app.services.llm.prompts import wrap_untrusted
                 question += "\n\n" + wrap_untrusted("첨부 파일 일부", str(extra)[:3000])
-            async for kind, payload in runner.investigate(ctx, question, block, skill, admin=admin):
+            async for kind, payload in runner.investigate(ctx, question, block, skill, admin=admin, history=history):
                 if kind == "step":
                     yield f"data: {json.dumps({'step': payload}, ensure_ascii=False)}\n\n"
                 else:
@@ -333,6 +334,20 @@ async def _investigate_stream(user_id, body: AgentChatRequest, block: str, skill
         logger.warning("assistant 조사 실패 — 조사 없이 답합니다: %s", exc)
     finally:
         sdb.close()
+
+
+def _planner_history(db: Session, conv: Optional[AgentConversation], turns: int = 4, per: int = 600) -> str:
+    """조사 계획자용 짧은 이전 대화 — 이어지는 질문의 대상(파드·클러스터 이름)을 잃지 않게."""
+    if conv is None:
+        return ""
+    try:
+        rows = list(reversed(_recent_messages(db, conv)[:turns]))
+    except Exception:  # noqa: BLE001
+        db.rollback()
+        return ""
+    return "\n".join(
+        f"{'사용자' if m.role == 'user' else '어시스턴트'}: {(m.content or '')[:per]}" for m in rows
+    )
 
 
 class _AnswerPrompt(tuple):
@@ -424,6 +439,7 @@ async def agent_chat_stream(
     if assistant_skill is not None:
         from types import SimpleNamespace
         skill_snapshot = SimpleNamespace(tools=list(assistant_skill.tools or []), effort=assistant_skill.effort)
+    planner_history = _planner_history(db, conv) if investigate else ""
     llm_tenant = resolve_llm_tenant(db, user)  # 스트림 시작 전에 확정 (4단계)
     # 요청 세션(get_db)은 StreamingResponse 본문이 돌기 전에 닫힌다(FastAPI ≥0.106 —
     # yield 의존성 종료가 응답 전송보다 먼저). 새 대화 행을 지금 커밋해 두지 않으면 flush 만 된
@@ -438,7 +454,8 @@ async def agent_chat_stream(
         steps: list[dict] = []
         answer_prompt = prompt
         if investigate:
-            async for event in _investigate_stream(user_id, body, assistant_block, skill_snapshot, prompt, llm_tenant, steps):
+            async for event in _investigate_stream(user_id, body, assistant_block, skill_snapshot, prompt, llm_tenant, steps,
+                                                 planner_history):
                 if isinstance(event, _AnswerPrompt):
                     answer_prompt = event[0]
                 else:
