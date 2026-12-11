@@ -95,20 +95,10 @@
   .dlg{width:980px;height:640px;background:#fff;border:1px solid #bbb;display:flex;flex-direction:column}
   .dlg .dh{padding:12px 16px;border-bottom:1px solid var(--border);font-size:15px;display:flex}
   .dlg .db{flex:1;display:flex;min-height:0}
-  .dlg .left{width:300px;border-right:1px solid var(--border);padding:14px;display:flex;flex-direction:column;gap:12px}
   .drop{border:1px dashed var(--input);height:90px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;flex-direction:column;gap:4px}
   .fld label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
   .fld select{width:100%;height:28px;border:1px solid rgba(148,148,148,.6);font-size:12px}
-  .runbar{margin-top:auto;display:flex;gap:6px}
-  .right{flex:1;display:flex;flex-direction:column;min-width:0}
-  .log{flex:1;background:#1e1e1e;color:#d4d4d4;font:12px/1.55 Menlo,Consolas,monospace;padding:8px 12px;overflow:hidden}
-  .log .w{color:#e5b45a}.log .o{color:#7ec27a}.log .d{color:#7a7a7a}
-  .loghd{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--border);font-size:12px}
-  .seg{display:inline-flex;border:1px solid rgba(148,148,148,.6)}
-  .seg span{padding:2px 8px;font-size:11px}
-  .seg span.on{background:var(--accent);color:var(--primary-text)}
-  .res{height:250px;border-top:1px solid var(--border);overflow:auto}
-</style>
+  </style>
 </head>
 <body>
 
@@ -200,51 +190,48 @@
   </div>
 </div>
 
-<!-- ───────────── 화면 C: 가져오기 — 호환 보고서 + 실행 로그 ───────────── -->
-<div class="label"><b>C. 가져오기</b> — xlsx 업로드 → 실행 로그(로그 보기 옵션) + 호환 보고서(무엇이 그대로 / 바뀌었나 / 빠졌나)</div>
+<!-- ───────────── 화면 C: 가져오기 — 실행 로그 없음, 오류는 토스트 ───────────── -->
+<div class="label"><b>C. 가져오기</b> — 실행 로그 화면 없음 · 미리보기 결과는 호환 표 한 장 · 오류는 우상단 토스트(공용 <code>useToast</code>)</div>
 <div class="screen">
   <div class="side"><i></i><i></i><i class="on"></i><i></i><i></i></div>
   <div class="main" style="position:relative">
     <div class="ph"><h1>시트</h1></div>
     <div class="ov">
-      <div class="dlg">
+      <div class="dlg" style="width:560px;height:auto">
         <div class="dh">xlsx 가져오기<span class="sp"></span><span style="color:#999">✕</span></div>
-        <div class="db">
-          <div class="left">
-            <div class="drop"><span class="ico"></span>2026_Q4_node.xlsx · 412 KB</div>
-            <div class="fld"><label>대상</label><select><option>새 시트 문서</option><option>기존 문서에 시트 추가</option></select></div>
-            <div class="fld"><label>수식<span class="ihint" title="지원하지 않는 함수는 Excel 이 저장해 둔 마지막 값으로 고정합니다">i</span></label><select><option>수식 유지</option><option>값으로 고정</option></select></div>
-            <div class="fld"><label>공유</label><select><option>내 테넌트</option><option>전체</option></select></div>
-            <div class="runbar"><button class="btn" style="flex:1">미리보기</button><button class="btn p" style="flex:1">가져오기</button></div>
+        <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+          <div class="drop" style="height:72px"><span class="ico"></span>2026_Q4_node.xlsx · 412 KB</div>
+          <div style="display:flex;gap:10px">
+            <div class="fld" style="flex:1"><label>대상</label><select><option>새 시트 문서</option><option>기존 문서에 시트 추가</option></select></div>
+            <div class="fld" style="flex:1"><label>수식<span class="ihint" title="지원하지 않는 함수는 Excel 이 저장해 둔 마지막 값으로 고정합니다">i</span></label><select><option>수식 유지</option><option>값으로 고정</option></select></div>
+            <div class="fld" style="flex:1"><label>공유</label><select><option>내 테넌트</option><option>전체</option></select></div>
           </div>
-          <div class="right">
-            <div class="loghd">실행 로그<span class="sp"></span><span>로그 보기</span><span class="seg"><span class="on">상세</span><span>요약</span><span>끔</span></span></div>
-            <div class="log">
-<div class="d">10:42:01.112  upload  2026_Q4_node.xlsx (412 KB, sha256 9f1c…e2)</div>
-<div>10:42:01.140  open    workbook — 3 sheets, styles 48, sharedStrings 1,206</div>
-<div>10:42:01.322  sheet   [노드 자원] A1:L12 · 셀 138 · 병합 1 · 틀 고정 A3 · 필터 A2:F11</div>
-<div>10:42:01.410  sheet   [요약] A1:H40 · 셀 312 · 수식 44</div>
-<div class="w">10:42:01.415  warn    [요약] 차트 1개 — 이 버전 미지원, 원본 보관(내보낼 때 복원)</div>
-<div>10:42:01.588  sheet   [변경 이력] A1:F620 · 셀 3,720</div>
-<div class="w">10:42:01.600  warn    매크로(vbaProject.bin) — 실행 안 함, 원본 보관</div>
-<div>10:42:01.702  formula 44 / 44 해석 (미지원 함수 0)</div>
-<div class="o">10:42:01.790  done    시트 3 · 셀 4,170 · 경고 2 · 0.68s</div>
-            </div>
-            <div class="res">
-              <table class="s">
-                <thead><tr><th>항목</th><th>결과</th><th style="text-align:right">건수</th><th>처리</th></tr></thead>
-                <tbody>
-                  <tr><td>값·수식</td><td>그대로</td><td class="r">4,170</td><td></td></tr>
-                  <tr><td>서식(글꼴·채우기·테두리·표시 형식)</td><td>그대로</td><td class="r">48</td><td></td></tr>
-                  <tr><td>병합·틀 고정·필터·열 너비</td><td>그대로</td><td class="r">6</td><td></td></tr>
-                  <tr><td><span class="chip w">차트</span></td><td>보관</td><td class="r">1</td><td>표시 안 함 · 내보내기 때 복원</td></tr>
-                  <tr><td><span class="chip w">매크로</span></td><td>보관</td><td class="r">1</td><td>실행 안 함</td></tr>
-                </tbody>
-              </table>
-            </div>
+          <div style="border:1px solid var(--border)">
+            <table class="s">
+              <thead><tr><th>호환<span class="ihint" title="미리보기 결과 — 무엇이 그대로 들어오고 무엇이 보관되는지">i</span></th><th>결과</th><th style="text-align:right">건수</th></tr></thead>
+              <tbody>
+                <tr><td>시트 3 · 값·수식</td><td>그대로</td><td class="r">4,170</td></tr>
+                <tr><td>서식·병합·틀 고정·필터</td><td>그대로</td><td class="r">54</td></tr>
+                <tr title="표시 안 함 · 내보내기 때 복원"><td><span class="chip w">차트</span></td><td>보관</td><td class="r">1</td></tr>
+                <tr title="실행 안 함 · 내보내기 때 복원"><td><span class="chip w">매크로</span></td><td>보관</td><td class="r">1</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
+        <div style="display:flex;gap:6px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--border)">
+          <button class="btn">취소</button><button class="btn p">가져오기</button>
+        </div>
       </div>
+    </div>
+    <!-- 오류 토스트: Toast.tsx 와 같은 모양(우상단 360px · 제목 + 한 줄 사유 + 요청 ID 복사) -->
+    <div style="position:absolute;top:16px;right:16px;width:360px;background:#fff;border:1px solid var(--border);box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;gap:8px;padding:10px 12px">
+      <span style="width:16px;height:16px;border-radius:50%;background:var(--crit);color:#fff;font-size:11px;text-align:center;line-height:16px;flex:none">!</span>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">가져오기 실패</div>
+        <div style="font-size:12px;color:#555;margin-top:2px">[요약] H14 — 수식 해석 오류: =PEP.FOO(A1)</div>
+        <div style="font-size:12px;margin-top:4px;text-decoration:underline;color:#555">요청 ID 복사</div>
+      </div>
+      <span style="color:#999">✕</span>
     </div>
   </div>
 </div>
