@@ -8,7 +8,29 @@
 
 ## [Unreleased]
 
-1.135.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.136.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.136.3] - 2026-12-11
+
+### Fixed
+- **AI 분석 완료 알림이 볼 수 없는 사용자에게도 가던 문제** — 알람·K8S 이벤트의 AI 원인 분석 완료 알림이 테넌트에 묶인 클러스터여도 활성 사용자 전원에게 갔다. 이제 그 클러스터를 볼 수 있는 사용자에게만 간다. Backend: `celery_app.py` 두 `notify_broadcast` 에 `cluster_id`.
+- **메일·메신저 알림 중복 발송** — 채널이 느려 발송 실행이 1분을 넘기면 다음 실행이 같은 알림을 다시 보낼 수 있었다. 대기 건을 `FOR UPDATE SKIP LOCKED` 로 점유(`sending` + 점유 기한)한 뒤 보내고, 한 건씩 확정한다. 워커가 죽어 남은 점유는 10분 뒤 다시 집는다. Backend: `services/user_notify_delivery.py`, `user_notifications.external_next_at`.
+- **방해 금지·하루 요약 보류 건이 다른 사람 알림을 막던 문제** — 보류 건이 오래된 순 500건 배치를 차지해 즉시 발송 알림이 나가지 않을 수 있었다. 보류 건은 다음 시도 시각(방해 금지 끝·요약 시각, 최대 30분마다 재판정)까지 조회에서 빠진다. 하루 요약은 배치에서 잘린 건까지 한 번에 묶는다(100줄 넘으면 「외 N건」). 알림 이력에 「외부 발송 중」 상태 표시.
+
+## [1.136.2] - 2026-12-11
+
+### Fixed
+- **업무 관리 게시판 목록 레이아웃** — 남는 가로 폭을 상태·날짜 같은 짧은 컬럼이 나눠 갖고 정작 「작업 제목」은 두 줄로 접혀 행 높이가 들쭉날쭉하던 문제를 고쳤다. 이제 제목 컬럼이 남는 폭을 전부 가져가고(저장 폭은 최소 폭), 나머지 컬럼은 내용이 실제로 필요한 폭으로 맞춘다(기본폭보다 좁게도). 필터 줄은 기간(순환 버튼 · 시작 ~ 끝)이 한 덩어리로 줄바꿈되고 초기화 · 필터 저장 · 컬럼이 오른쪽 끝에 함께 모인다. 표 위에 생기던 빈 가로 스크롤 레일(마지막 컬럼 리사이즈 손잡이가 2px 넘침)도 없앴다. Frontend: `hooks/useColumnWidths.ts`(`measure: 'intrinsic'` 측정 옵션, 손댄 컬럼만 저장 — 기본폭까지 저장돼 다음 방문에 자동맞춤이 영영 돌지 않던 문제), `pages/WorkItemBoardPage.tsx`, `components/work-items/WorkItemFilterBar.tsx`.
+
+## [1.136.1] - 2026-12-11
+
+### Fixed
+- **DevOps Manager 브라우저 탭 이름 고정** — 첫 화면(`/`)과 하위 화면(`/manager/*` — 클러스터·앱 서비스·DevOps 관리 서비스 상세)의 브라우저 탭 이름이 항상 「DevOps Manager」다. 하위 화면에서 「PEP — Platform Engineering Portal」로 바뀌거나 메뉴 라벨 변경·언어에 따라 달라지던 것을 막았다. Frontend: `hooks/usePageTitle.ts` `DEVOPS_MANAGER_TITLE`.
+
+## [1.136.0] - 2026-12-11
+
+### Changed
+- **기본 테마 Manager 클래식** — 기본 바탕 테마가 라이트(슬레이트) → Manager 클래식(`manager`)으로 바뀌었다. 테마 이름 「라이트 (기본)」 → 「라이트」, 「Manager 클래식」 → 「Manager 클래식 (기본)」, 테마 갤러리 첫 칸과 사용자 메뉴 빠른 선택에 Manager 클래식이 들어갔다. 이미 저장된 `light` 는 1회만 Manager 클래식으로 옮기고(첫 로드 때 자동 저장된 값과 직접 고른 값을 구분할 수 없어서), 이후 라이트를 다시 고르면 유지된다. Frontend: `stores/themeStore.ts`(`DEFAULT_THEME`, 1회 이전 키 `k8s:theme-migrated-manager-default`), `index.html` 테마 선적용 스크립트(`manager` 누락으로 Manager 클래식 사용자에게 라이트가 잠깐 보이던 플래시도 함께 해결).
 
 ### Added
 

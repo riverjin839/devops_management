@@ -131,7 +131,7 @@ export const en: TranslationResource = {
       confirm: 'Log Out',
     },
     theme: {
-      light: 'Light (Default)',
+      light: 'Light',
       dark: 'Dark',
       comfort: 'Comfort',
       'high-contrast': 'High Contrast',
@@ -147,7 +147,7 @@ export const en: TranslationResource = {
       'picasso-portrait': 'Picasso Portrait of a Girl',
       'picasso-violin': 'Picasso Violin',
       'gris-guitar': 'Juan Gris Guitar',
-      manager: 'Manager Classic',
+      manager: 'Manager Classic (Default)',
       system: 'System',
     },
     accent: {

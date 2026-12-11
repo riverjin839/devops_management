@@ -1732,6 +1732,9 @@ def _run_migrations():
         _safe_add_column("user_notifications", "external_channels", "JSONB")
         _safe_add_column("user_notifications", "external_error", "TEXT")
         _safe_add_column("user_notifications", "external_sent_at", "TIMESTAMP")
+        # 외부 발송 점유·보류 — 다음 시도 시각(중복 발송 방지 + 보류 건이 배치를 막지 않게).
+        _safe_add_column("user_notifications", "external_next_at", "TIMESTAMP")
+        _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
         _safe_create_index("ix_user_notifications_external_status", "user_notifications", "(external_status)")
@@ -2900,7 +2903,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.135.0",
+    version="1.136.3",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3144,7 +3147,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.135.0",
+        "version": "1.136.3",
         "status": "running"
     }
 
