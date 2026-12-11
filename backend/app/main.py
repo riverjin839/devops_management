@@ -511,6 +511,10 @@ def _backfill_impact_simulation_events() -> None:
 def _run_migrations():
     """기존 테이블에 누락된 컬럼 추가 (경량 마이그레이션)"""
     _reset_schema_cache()  # create_all 직후 스키마 기준으로 존재 확인
+    # 나의 아일랜드 삭제(1.125 계열, 2026-12-09) 뒤 남겨 둔 islands 테이블 — 한 릴리스 뒤 정리(2026-12-11).
+    # 있을 때만 보낸다(DROP 은 없는 테이블에도 잠금을 잡는다).
+    if _relation_exists("islands"):
+        _safe_exec("DROP TABLE IF EXISTS islands CASCADE", label="drop retired islands table")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
