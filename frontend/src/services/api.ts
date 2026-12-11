@@ -3044,6 +3044,33 @@ export const ciliumDatapathApi = {
 };
 
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
+// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 ───────────────────────────────────────────
+export const lifecycleApi = {
+  overview: () => api.get<import('@/types').LifecycleOverview>('/lifecycle/overview'),
+  checks: () => api.get<{ items: import('@/types').LifecycleCheck[] }>('/lifecycle/checks'),
+  updateCheck: (key: string, body: Partial<Pick<import('@/types').LifecycleCheck, 'required' | 'enabled' | 'params' | 'title' | 'hint' | 'link'>>) =>
+    api.put<{ check: import('@/types').LifecycleCheck }>(`/lifecycle/checks/${encodeURIComponent(key)}`, body),
+  kinds: () => api.get<{ items: import('@/types').LifecycleKind[] }>('/lifecycle/kinds'),
+  createKind: (body: import('@/types').LifecycleKindInput) =>
+    api.post<{ kind: import('@/types').LifecycleKind }>('/lifecycle/kinds', body),
+  updateKind: (id: string, body: import('@/types').LifecycleKindInput) =>
+    api.put<{ kind: import('@/types').LifecycleKind }>(`/lifecycle/kinds/${id}`, body),
+  deleteKind: (id: string) => api.delete<{ deleted: boolean }>(`/lifecycle/kinds/${id}`),
+  cluster: (clusterId: string) => api.get<import('@/types').LifecycleClusterDetail>(`/lifecycle/clusters/${clusterId}`),
+  runs: (clusterId: string, limit = 30) =>
+    api.get<{ items: import('@/types').LifecycleRun[] }>(`/lifecycle/clusters/${clusterId}/runs`, { params: { limit } }),
+  run: (clusterId: string, runId: string) =>
+    api.get<{ run: import('@/types').LifecycleRun }>(`/lifecycle/clusters/${clusterId}/runs/${runId}`),
+  /** 판정 실행 SSE — `streamLogged` 로 호출(log·step·check·result). */
+  runStreamUrl: (clusterId: string) => `/api/v1/lifecycle/clusters/${clusterId}/runs`,
+  confirm: (clusterId: string, key: string, body: { note?: string | null; undo?: boolean }) =>
+    api.post<{ result: import('@/types').LifecycleResult }>(`/lifecycle/clusters/${clusterId}/checks/${encodeURIComponent(key)}/confirm`, body),
+  advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
+    api.post<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/advance`, body),
+  setState: (clusterId: string, body: { stage?: import('@/types').LifecycleStage; owner?: string; note?: string | null }) =>
+    api.put<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/state`, body),
+};
+
 export const nodeInspectorApi = {
   checks: (clusterId: string) =>
     api.get<{ items: import('@/types').NodeInspectCheck[] }>(`/node-inspector/clusters/${clusterId}/checks`),

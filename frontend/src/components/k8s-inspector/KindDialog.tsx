@@ -1,37 +1,53 @@
-// 점검 종류 만들기·고치기 대화상자(목업) — 이름·설명 + 검사 풀(Day 0~3 × 클러스터·노드)에서 검사를 골라 묶는다.
-// 실제 구현에서는 점검 종류가 DB 행(검사 키 목록)이 되고, 같은 엔진으로 실행된다.
+// 점검 종류 만들기·고치기 대화상자 — 이름·설명 + 항목 풀(Day 0~3 × 클러스터·노드)에서 항목을 골라 묶는다.
+// 저장하면 `lifecycle_kinds` 행이 되고, 같은 판정 엔진으로 실행된다(단계 전환 게이트와 무관).
 import { useMemo, useState } from 'react';
 import { Boxes, Search, Server, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { cn } from '@/lib/utils';
-import { CHECKS, NODE_MODE_LABEL, STAGES, STAGE_META, type InspectKind } from './mockData';
+import { cn, formatApiError } from '@/lib/utils';
+import { useDeleteLifecycleKind, useSaveLifecycleKind } from '@/hooks/useLifecycle';
+import type { LifecycleCheck, LifecycleKind } from '@/types';
+import { NODE_MODE_LABEL, STAGES, STAGE_META } from '@/components/manager/lifecycle/meta';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 
 const INPUT = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary';
 
-export function KindDialog({ open, initial, onClose, onSave, onDelete }: {
+export function KindDialog({ open, initial, checks, onClose, onSaved, onDeleted }: {
   open: boolean;
-  initial: InspectKind | null;
+  initial: LifecycleKind | null;
+  checks: LifecycleCheck[];
   onClose: () => void;
-  onSave: (k: InspectKind) => void;
-  onDelete?: (id: string) => void;
+  onSaved: (k: LifecycleKind) => void;
+  onDeleted: (id: string) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? '');
   const [label, setLabel] = useState(initial?.label ?? '');
   const [hint, setHint] = useState(initial?.hint ?? '');
   const [keys, setKeys] = useState<Set<string>>(new Set(initial?.checkKeys ?? []));
   const [q, setQ] = useState('');
-  const filtered = useMemo(() => CHECKS.filter((c) => !q || c.title.includes(q) || c.fact.includes(q)), [q]);
+  const [error, setError] = useState<string | null>(null);
+  const saveM = useSaveLifecycleKind();
+  const delM = useDeleteLifecycleKind();
+  const pool = useMemo(() => checks.filter((c) => c.enabled), [checks]);
+  const filtered = useMemo(() => pool.filter((c) => !q || c.title.includes(q) || c.fact.includes(q)), [pool, q]);
   const toggle = (k: string) => setKeys((s) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const busy = saveM.isPending || delM.isPending;
   const valid = name.trim().length > 0 && keys.size > 0;
 
   const save = () => {
-    if (!valid) return;
-    onSave({
-      id: initial?.id ?? `custom-${Date.now()}`, custom: true, createdBy: initial?.createdBy ?? '나',
-      name: name.trim(), label: (label.trim() || name.trim()).slice(0, 6), hint: hint.trim(),
-      checkKeys: CHECKS.filter((c) => keys.has(c.key)).map((c) => c.key),
-    });
+    if (!valid || busy) return;
+    setError(null);
+    saveM.mutate({
+      id: initial?.id,
+      body: {
+        name: name.trim(), label: (label.trim() || name.trim()).slice(0, 6), hint: hint.trim(),
+        checkKeys: pool.filter((c) => keys.has(c.key)).map((c) => c.key),
+      },
+    }, { onSuccess: onSaved, onError: (e) => setError(formatApiError(e)) });
+  };
+  const remove = () => {
+    if (!initial || busy) return;
+    setError(null);
+    delM.mutate(initial.id, { onSuccess: () => onDeleted(initial.id), onError: (e) => setError(formatApiError(e)) });
   };
 
   return (
@@ -39,7 +55,7 @@ export function KindDialog({ open, initial, onClose, onSave, onDelete }: {
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{initial ? '점검 종류 고치기' : '점검 종류 만들기'}</DialogTitle>
-          <DialogDescription>Day 0~3 의 클러스터·노드 검사 중 필요한 것만 묶어 새 점검 종류로 실행합니다. (목업 — 저장되지 않음)</DialogDescription>
+          <DialogDescription>Day 0~3 의 클러스터·노드 항목 중 필요한 것만 묶어 새 점검 종류로 실행합니다.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3 px-5 pb-3">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
@@ -97,15 +113,16 @@ export function KindDialog({ open, initial, onClose, onSave, onDelete }: {
           })}
         </div>
         </div>
+        {error && <p className="px-5 text-sm text-status-critical" role="alert">{error}</p>}
         <DialogFooter className="justify-end">
-          {initial && onDelete && (
-            <button type="button" className={cn(BTN, 'mr-auto text-status-critical')} onClick={() => onDelete(initial.id)}>
+          {initial && (
+            <button type="button" className={cn(BTN, 'mr-auto text-status-critical')} onClick={remove} disabled={busy}>
               <Trash2 className="h-4 w-4" aria-hidden="true" />삭제
             </button>
           )}
-          <button type="button" className={BTN} onClick={onClose}>취소</button>
-          <button type="button" className={BTN_PRIMARY} onClick={save} disabled={!valid}
-            title={valid ? undefined : '이름과 검사 하나 이상이 필요합니다'}>{initial ? '저장' : '만들기'}</button>
+          <button type="button" className={BTN} onClick={onClose} disabled={busy}>취소</button>
+          <button type="button" className={BTN_PRIMARY} onClick={save} disabled={!valid || busy}
+            title={valid ? undefined : '이름과 항목 하나 이상이 필요합니다'}>{initial ? '저장' : '만들기'}</button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
