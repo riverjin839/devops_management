@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowUp, AtSign, Copy, FileText, Loader2, Paperclip, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import { ArrowUp, AtSign, Bot, Copy, FileText, Loader2, Paperclip, RotateCcw, ShieldCheck, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CitationList } from '@/components/common/CitationList';
 import { InfoHint, useToast } from '@/components/common';
@@ -391,13 +391,19 @@ export function AssistantChat() {
         <div className="mx-auto w-full max-w-3xl px-6 py-6">
           {empty ? (
             <div className="flex min-h-[60vh] flex-col justify-center space-y-4">
+              <div className="flex flex-col items-center gap-1.5 text-primary">
+                <Bot className="h-9 w-9" aria-hidden />
+                <span className="text-sm font-semibold tracking-wide">Devops Assistant</span>
+              </div>
               <h1 className="text-center text-xl font-semibold text-foreground">무엇을 도와드릴까요?</h1>
               {pinned.length > 0 && (
                 <div className="flex flex-wrap justify-center gap-2" aria-label="자주 쓰는 기능">
                   {pinned.map((s) => (
                     <button key={s.id} type="button" onClick={() => pickSkill(s)} title={s.description}
-                      className={cn('inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                        skill === s.slug ? 'border-primary text-primary' : 'border-border bg-card text-foreground hover:bg-secondary')}>
+                      className={cn('inline-flex h-8 items-center gap-1.5 rounded-composer border px-3.5 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                        skill === s.slug
+                          ? 'border-primary bg-primary/10 text-primary'
+                          : 'border-border bg-card text-foreground hover:border-primary hover:bg-primary/10 hover:text-primary')}>
                       {s.label}
                     </button>
                   ))}

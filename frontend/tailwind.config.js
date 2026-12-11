@@ -144,7 +144,7 @@ export default {
         lg: "calc(var(--radius) * var(--corner))",
         xl: "calc((var(--radius) + 4px) * var(--corner))",
         "2xl": "calc((var(--radius) + 8px) * var(--corner))",
-        // 예외: DEVOPS AI ASSISTANT 입력창(채팅 상자) — 모서리 설정과 무관하게 늘 둥글다(사용자 결정).
+        // 예외: DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트 버튼 — 모서리 설정과 무관하게 늘 둥글다(사용자 결정).
         // 다른 곳에 쓰지 않는다 — 일반 요소는 위 단계를 쓴다(DESIGN_SYSTEM.md §12 모서리).
         composer: "calc(var(--radius) + 8px)",
       },
