@@ -7,6 +7,10 @@ const ICON_RAIL_WIDTH_KEY = 'k8s:cluster-icon-rail-width';
 
 // 아이콘 전용 레일 — 호버 툴팁 + 클릭 popover 디자인. 패널은 클릭한 아이콘 우측에 컴팩트하게 떠서 폭/높이 자동.
 export const NAV_WIDTH = 56;
+/** 레일은 화면 가장자리에서 떨어진 떠 있는 바다 — 왼쪽·위·아래 여백(px). */
+export const NAV_GAP = 8;
+/** 본문이 시작하는 x — 왼쪽 여백 + 레일 폭 + 레일과 본문 사이 여백. */
+export const NAV_OFFSET = NAV_WIDTH + NAV_GAP * 2;
 
 export const CLUSTER_DEFAULT = 240;
 export const CLUSTER_MIN = 180;

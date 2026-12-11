@@ -605,7 +605,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 ```
 
 **레이아웃 규칙:**
-- **간격 표준 (모든 per-cluster 페이지 동일)**: 보조 사이드바(클러스터/서비스)는 **메인 사이드바에 flush(좌측 공백 0)** 로 붙인다. 컨테이너 행은 좌측 패딩 없이 `py-3 pr-3 flex gap-3` (또는 `min-h-screen bg-background flex`) 로 잡는다.
+- **간격 표준 (모든 per-cluster 페이지 동일)**: 보조 사이드바(클러스터/서비스)는 **메인 사이드바에 flush(좌측 공백 0)** 로 붙인다(메인 레일이 떠 있는 바라 둘 사이엔 `NAV_GAP` 8px 만 보인다 — 행에 여백을 더하지 않는다). 컨테이너 행은 좌측 패딩 없이 `py-3 pr-3 flex gap-3` (또는 `min-h-screen bg-background flex`) 로 잡는다.
   - 메인 사이드바 ↔ 보조 사이드바 = **0px(공백 없음)**, 보조 사이드바 ↔ 본문 = `gap-3`(12px) 또는 본문의 좌측 패딩으로 띄운다.
   - ❌ 행에 `mx-auto`/`max-w-[...]` 로 가운데 정렬하면 보조 사이드바가 우측으로 밀려 공백이 생긴다 — **행은 좌측 정렬**(센터링 금지). 가독성 max-width 가 필요하면 보조 사이드바가 아니라 **본문(`flex-1`)에만** 적용한다.
   - ❌ 좌측 `px-3`/`px-6`/`p-3` 처럼 행 전체에 좌측 패딩을 줘서 메인 사이드바와 보조 사이드바 사이에 틈을 만들지 않는다.
@@ -748,7 +748,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
 
-모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 인사말/날짜 + 알람 종) 를
+모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 오른쪽 AI · 알람 종 · 도움말 · 사용자 메뉴) 를
 `sticky top-0` 로 이고 있다. 페이지 루트가 뷰포트 전체 높이를 자기 것으로 가정하면(`min-h-screen`/
 `h-screen`) 상단바 높이만큼 화면 아래로 넘친다.
 
@@ -767,6 +767,12 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 - **DEVOPS AI ASSISTANT 아이콘**: 우측 그룹 맨 앞의 `Bot` 아이콘(32px, hover 툴팁 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」)이
   `/assistant` 로 간다 — 예전 "화면 검색 ⌘K" 버튼(D-073) 자리. 화면 검색(커맨드 팔레트)은 버튼 없이 Ctrl/⌘+K 단축키로 남는다
   (`PageStyleProvider`, Ctrl/⌘+J 도 같은 곳).
+- **도움말·사용자 메뉴는 오른쪽 끝**: 우측 그룹 마지막의 slot(`TOPBAR_ACCOUNT_SLOT_ID`)에 `Sidebar` 가 포털로
+  도움말(?)·사용자(아바타) 버튼을 그린다(32px 테두리 버튼, 툴팁·flyout 은 버튼 아래 `placement="bottom"`). flyout 상태가
+  `Sidebar` 에 남아 있어 키보드·hover 규약(§12.8)이 그대로다. 상단바에는 인사말·날짜를 두지 않는다.
+- **메인 레일은 떠 있는 바**: 상단바와 같은 `bg-background` + `border` + `shadow-rail`(`--rail-shadow`, 어두운 테마는
+  `index.css` 에서 더 짙게) + `rounded-md`. 화면 왼쪽·위·아래 `NAV_GAP`(8px) 여백, 본문은 `NAV_OFFSET`(여백 2개 + 레일 폭)에서
+  시작한다 — 레일 기준 위치(본문 여백·flyout·AI 패널)는 이 두 상수로만 계산한다. 레일에 어두운 `--sidebar-*` 토큰을 덮어쓰지 않는다.
 
 ### 12.8 셸 flyout 메뉴 규약 (`components/layout/NavFlyout.tsx`) — 키보드 접근성 필수
 
@@ -1193,7 +1199,7 @@ Manager 영역은 상수 `SHEET_TH`·`SHEET_TD`(`components/manager/shared.ts`)�
   계속 구분된다. 키보드 포커스도 같은 방식으로 미리 보여준다. 터치 포인터는 따라가지 않는다.
 - **범위에 들어가는 아이콘**: 설치 leaf 앱(`railItem`)만. 뒤로가기·앱 추가(`+`)·로고·하단 아이콘은 제외다.
   현재 페이지가 레일에 없거나 메뉴 스크롤 밖이면 표시자를 숨긴다(notch 는 직선 테두리만 남는다).
-- **색은 `--sidebar-primary` 하나**(알파만 조절) — 강조색(`data-accent`)이 덮는 토큰이라 테마·강조색을 따른다.
+- **색은 `--primary` 하나**(알파만 조절 — 레일이 기본 바탕색이라 `--sidebar-primary` 가 아니다) — 강조색(`data-accent`)이 덮는 토큰이라 테마·강조색을 따른다.
   raw 색 금지.
 - **고대비**(`html.high-contrast`): 빛·원뿔을 끄고 굵은 막대(4px)·실선(2.5px)만, spotlight 활성 아이콘엔 배경.
   **모션 줄이기**: 전역 규칙으로 transition 이 꺼지고, 따라가기는 아이콘 단위 즉시 이동으로 바뀐다.
