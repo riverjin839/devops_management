@@ -1571,6 +1571,9 @@ def _run_migrations():
         # DEVOPS AI ASSISTANT — 대화의 프로젝트 소속
         _safe_add_column("agent_conversations", "project_id", "UUID")
         _safe_create_index("ix_agent_conversations_project_id", "agent_conversations", "(project_id)")
+    if "agent_messages" in inspector.get_table_names():
+        # DEVOPS AI ASSISTANT — 답 위의 조사 과정(읽기 도구 호출)
+        _safe_add_column("agent_messages", "steps", "JSONB")
     if "assistant_skills" in inspector.get_table_names():
         _safe_add_column("assistant_skills", "use_count", "INTEGER NOT NULL DEFAULT 0")
     if "llm_wiki_documents" in inspector.get_table_names():

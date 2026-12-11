@@ -336,5 +336,6 @@ POST /api/v1/assistant/conversations/{id}/messages   (SSE)
 | 기능 센터 — 시트·켜짐·고정·복사·도구 레지스트리·편집기·검증·버전·되돌리기·SKILL.md·AI 초안·가져오기/내보내기 | 완료 | `routers/assistant.py` · `services/assistant/skills.py` |
 | 프로젝트 — 지침·지식·기본 범위·기본 기능, 대화 묶기 | 완료 | `services/assistant/projects.py` · `agent_conversations.project_id` |
 | 대화 앞머리(읽기 전용 규칙 + 프로젝트 지침 + 기능 본문, 변수 채움) | 완료 | `services/assistant/context.py` |
-| `anthropic` provider + 도구 루프(K8S·PEP 읽기 도구 실제 호출) · 조사 과정 시트 · 명령 감사 기록 | 다음 | §3·§5 |
+| 도구 루프(K8S·PEP·지식 읽기 도구 실제 호출, 제공자 무관 JSON 규약 — 폐쇄망 ollama·openai_compat 그대로) · 조사 과정 시트 · 명령 기록(관리자 `cmd`) | 완료 | `services/assistant/{executors,runner}.py` · `routers/agent.py` · `components/assistant/InvestigationSteps.tsx` |
+| `anthropic` 네이티브 provider(tool calling) · `cilium_flows` 실행기 | 다음 | §3·§5 |
 | LLM Wiki 소스 `work_items`/`ops_notes` · ingest/lint · 위키 제안 버튼 · 커맨드 팔레트 「AI 에게 묻기」 | 다음 | §6 |

@@ -596,8 +596,21 @@ export interface AgentMessageOut {
   content: string;
   citations: RagCitation[];
   requests: AgentInfoRequest[];
+  /** DEVOPS AI ASSISTANT 조사 과정 — cmd 는 관리자에게만 온다 */
+  steps?: AssistantStep[];
   model: string | null;
   createdAt: string;
+}
+
+/** 어시스턴트 조사 과정 1걸음(읽기 도구 호출) */
+export interface AssistantStep {
+  i: number;
+  tool: string;
+  target: string;
+  status: 'running' | 'ok' | 'empty' | 'error';
+  summary: string;
+  ms: number;
+  cmd?: string;
 }
 
 export interface AgentHealthResponse {

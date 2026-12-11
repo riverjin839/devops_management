@@ -2,7 +2,7 @@
 
 기능(스킬)의 ``tools`` 는 이 목록의 이름만 가질 수 있다. 쓰기 도구는 등록 자체를 막는다
 (``_assert_read_only`` — import 시점에 실패하므로 쓰기 도구가 섞인 채로는 앱이 뜨지 않는다).
-도구 실행기(K8S·PEP 조회 루프)는 다음 단계에서 이 레지스트리에 붙는다.
+도구 실행기는 ``executors.py``, 조사 루프는 ``runner.py``.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ class ToolSpec:
 TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("k8s_list", "K8S", "pods·deploy·sts·ds·svc·nodes·events·jobs·pvc·hpa", "리소스 목록 조회 (kubectl get 상당)"),
     ToolSpec("k8s_describe", "K8S", "모든 kind (secret·configmap 값 제외)", "리소스 상세 + 관련 이벤트 (kubectl describe 상당)"),
-    ToolSpec("k8s_logs", "K8S", "pods/log · tail ≤ 2000", "컨테이너 현재/직전 로그 (마스킹 후)"),
+    ToolSpec("k8s_logs", "K8S", "pods/log · tail ≤ 500", "컨테이너 현재/직전 로그 (마스킹 후)"),
     ToolSpec("k8s_top", "K8S", "metrics.k8s.io", "노드·파드 CPU·메모리 사용량"),
     ToolSpec("k8s_rollout_history", "K8S", "ReplicaSet 이력", "디플로이먼트 롤아웃 이력"),
     ToolSpec("alarms", "PEP", "알람", "열린·최근 알람"),

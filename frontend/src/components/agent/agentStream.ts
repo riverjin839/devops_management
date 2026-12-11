@@ -1,6 +1,6 @@
 import { camelizeKeys } from '@/services/api';
 import { getAuthToken } from '@/stores/authStore';
-import type { AgentInfoRequest, AgentRetrievalInfo, RagCitation } from '@/types';
+import type { AgentInfoRequest, AgentRetrievalInfo, AssistantStep, RagCitation } from '@/types';
 
 /** 챗 스트림 공용 — 떠 있는 AgentChat 과 DEVOPS AI ASSISTANT 화면이 함께 쓴다. */
 export interface StreamDonePayload {
@@ -12,6 +12,8 @@ export interface StreamDonePayload {
   requests: AgentInfoRequest[];
   error: string | null;
   retrieval?: AgentRetrievalInfo;
+  /** 어시스턴트 화면 — 끝난 조사 과정 */
+  steps?: AssistantStep[];
 }
 
 /**
@@ -53,9 +55,11 @@ export async function streamChat(
     skill?: string | null;
     project_id?: string | null;
     scope?: Record<string, unknown> | null;
+    investigate?: boolean;
   },
   onDelta: (text: string) => void,
   onDone: (payload: StreamDonePayload) => void,
+  onStep?: (step: AssistantStep) => void,
 ): Promise<void> {
   const token = getAuthToken();
   const resp = await fetch('/api/v1/agent/chat/stream', {
@@ -83,7 +87,7 @@ export async function streamChat(
       for (const ln of block.split('\n')) {
         if (!ln.startsWith('data:')) continue;
         const raw = ln.slice(5).replace(/^ /, '');
-        let payload: { delta?: string } & Partial<StreamDonePayload>;
+        let payload: { delta?: string; step?: AssistantStep } & Partial<StreamDonePayload>;
         try {
           payload = JSON.parse(raw);
         } catch {
@@ -99,6 +103,7 @@ export async function streamChat(
             retrieval: done.retrieval ? camelizeKeys<AgentRetrievalInfo>(done.retrieval) : undefined,
           });
         }
+        else if (payload.step) onStep?.(payload.step);
         else if (typeof payload.delta === 'string') onDelta(payload.delta);
       }
     }

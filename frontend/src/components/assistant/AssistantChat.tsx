@@ -11,9 +11,10 @@ import { StreamHttpError, describeLlmError, streamChat } from '@/components/agen
 import { agentApi } from '@/services/api';
 import { useClusters } from '@/hooks/useCluster';
 import { assistantKeys, useAssistantMessages, useAssistantProjects, useAssistantSkills } from '@/hooks/useAssistant';
-import type { AgentInfoRequest, AssistantSkill, RagCitation } from '@/types';
+import type { AgentInfoRequest, AssistantSkill, AssistantStep, RagCitation } from '@/types';
 import { cn, generateUUID } from '@/lib/utils';
 import { ASSISTANT_BASE, ASSISTANT_NAME, SHEET_TD, SHEET_TH } from './shared';
+import { InvestigationSteps } from './InvestigationSteps';
 
 interface ChatMsg {
   id: string;
@@ -24,6 +25,7 @@ interface ChatMsg {
   citations?: RagCitation[];
   requests?: AgentInfoRequest[];
   searchQuery?: string;
+  steps?: AssistantStep[];
   streaming?: boolean;
 }
 
@@ -75,6 +77,7 @@ export function AssistantChat() {
     if (serverMsgs) {
       setMessages(serverMsgs.map((m) => ({
         id: m.id, role: m.role, content: m.content, model: m.model, citations: m.citations, requests: m.requests,
+        steps: m.steps,
       })));
     }
   }, [conversationId, serverMsgs]);
@@ -118,37 +121,57 @@ export function AssistantChat() {
     const scope = cluster || namespace ? { cluster_id: cluster?.id ?? null, cluster_name: cluster?.name ?? null, namespace: namespace || null } : null;
     const answerId = generateUUID();
     let started = false;
+    let gotDelta = false;
+    // 답 말풍선은 첫 조사 걸음이나 첫 글자에서 만든다 — 조사 과정이 답 위에 먼저 보이게.
+    const ensureAnswer = () => {
+      if (started) return;
+      started = true;
+      setMessages((prev) => [...prev, { id: answerId, role: 'assistant', content: '', streaming: true, skill: skillSlug, steps: [] }]);
+    };
     setBusy(true);
     try {
       await streamChat(
         { query, conversation_id: cid, assistant: true, skill: skillSlug, project_id: projectId, scope },
         (delta) => {
-          if (!started) {
-            started = true;
-            setMessages((prev) => [...prev, { id: answerId, role: 'assistant', content: '', streaming: true, skill: skillSlug }]);
-          }
+          ensureAnswer();
+          gotDelta = true;
           setMessages((prev) => prev.map((m) => (m.id === answerId ? { ...m, content: m.content + delta } : m)));
         },
         (done) => {
           const reason = done.status === 'ok' ? null : describeLlmError(done.error);
-          if (started) {
+          if (gotDelta) {
             setMessages((prev) => prev.map((m) => (m.id === answerId
               ? { ...m, streaming: false, model: done.model, citations: done.citations, requests: done.requests,
+                steps: done.steps ?? m.steps,
                 searchQuery: done.retrieval?.rewritten ? done.retrieval.searchQuery : undefined }
               : m)));
           } else {
+            if (started) setMessages((prev) => prev.filter((m) => m.id !== answerId));
             push({ role: 'system', content: OFFLINE_TEXT });
           }
           if (reason) push({ role: 'system', content: `실패 사유: ${reason}` });
           finishConversation(done.conversation_id);
         },
+        (step) => {
+          ensureAnswer();
+          setMessages((prev) => prev.map((m) => {
+            if (m.id !== answerId) return m;
+            const rest = (m.steps ?? []).filter((x) => x.i !== step.i);
+            return { ...m, steps: [...rest, step].sort((a, b) => a.i - b.i) };
+          }));
+        },
       );
+      // done 없이 끊긴 스트림 — 말풍선을 닫는다(조회 중 표시가 남지 않게).
+      setMessages((prev) => prev.map((m) => (m.id === answerId && m.streaming
+        ? { ...m, streaming: false, steps: m.steps?.map((x) => (x.status === 'running' ? { ...x, status: 'error' as const, summary: '중단됨' } : x)) }
+        : m)));
     } catch (err) {
-      if (started) {
+      if (gotDelta) {
         setMessages((prev) => prev.map((m) => (m.id === answerId ? { ...m, streaming: false } : m)));
       } else if (err instanceof StreamHttpError && err.status === 404 && cid) {
         push({ role: 'system', content: '이전 대화를 찾을 수 없습니다 — 새 대화에서 다시 물어 주세요.' });
       } else {
+        if (started) setMessages((prev) => prev.filter((m) => m.id !== answerId));
         try {
           const { data } = await agentApi.chat({
             query, conversationId: cid, assistant: true, skill: skillSlug, projectId,
@@ -258,7 +281,12 @@ export function AssistantChat() {
                         <span className="font-semibold text-foreground">{ASSISTANT_NAME}</span>
                         {m.model && <span>{m.model}</span>}
                       </div>
-                      {m.streaming ? (
+                      {!!m.steps?.length && <InvestigationSteps steps={m.steps} live={!!m.streaming} />}
+                      {m.streaming && !m.content ? (
+                        m.steps?.length ? null : (
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />조사 중</div>
+                        )
+                      ) : m.streaming ? (
                         <p className="whitespace-pre-wrap text-sm text-foreground">
                           {m.content}
                           <span className="-mb-0.5 ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-current" aria-hidden />
