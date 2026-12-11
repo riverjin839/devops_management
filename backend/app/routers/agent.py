@@ -370,6 +370,21 @@ class _AnswerPrompt(tuple):
 
 # ── Endpoints ─────────────────────────────────────────────────────────
 
+def _acquire_chat_slot(db: Session, user: User) -> tuple[str, str]:
+    """사용자당 동시 답 생성 상한 — 넘치면 429. 반환 (사용자 키, 슬롯 토큰)."""
+    from app.services.assistant import inflight
+
+    key = str(getattr(user, "id", None) or getattr(user, "username", "") or "anon")
+    limit = inflight.max_concurrent(db)
+    token = inflight.acquire(key, limit)
+    if token is None:
+        raise HTTPException(
+            status_code=429,
+            detail=f"동시에 진행 중인 답이 {limit}개입니다 — 하나가 끝난 뒤 다시 보내 주세요.",
+        )
+    return key, token
+
+
 def _assistant_block(db: Session, user: User, body: AgentChatRequest):
     """어시스턴트 화면 질문이면 (읽기 전용 규칙·프로젝트 지침·기능 본문 블록, 고른 기능). 아니면 ("", None)."""
     if not body.assistant:
@@ -396,10 +411,20 @@ async def agent_chat(
     """
     Send a question to the AI Agent (멀티턴 + RAG 인용 + 정보요청).
 
-    Returns HTTP 200 in all cases:
+    Returns HTTP 200 (사용자당 동시 답 상한을 넘으면 429):
     - ``status: "ok"``      → LLM answered successfully
     - ``status: "offline"`` → LLM unreachable; ``answer`` contains a friendly message
     """
+    from app.services.assistant import inflight
+
+    slot_key, slot = _acquire_chat_slot(db, user)
+    try:
+        return await _agent_chat(body, db, user)
+    finally:
+        inflight.release(slot_key, slot)
+
+
+async def _agent_chat(body: AgentChatRequest, db: Session, user: User) -> AgentChatResponse:
     conv = _resolve_conversation(db, body.conversation_id, body.query, user, body.project_id)
     prompt, citations, retrieval = await _build_chat_prompt(db, conv, body.query, body.context, user)
     prompt = _with_assistant_context(db, user, body, prompt)
@@ -437,6 +462,19 @@ async def agent_chat_stream(
     오래 들고 있지 않기 위함. 메시지 저장은 전체 텍스트가 모인 뒤 스트림 끝에서
     한 번 수행한다(best-effort — 실패해도 이미 보낸 응답에는 영향 없음).
     """
+    from app.services.assistant import inflight
+
+    slot_key, slot = _acquire_chat_slot(db, user)
+    try:
+        return await _agent_chat_stream(body, db, user, slot_key, slot)
+    except BaseException:
+        inflight.release(slot_key, slot)
+        raise
+
+
+async def _agent_chat_stream(body: AgentChatRequest, db: Session, user: User, slot_key: str, slot: str):
+    from app.services.assistant import inflight
+
     conv = _resolve_conversation(db, body.conversation_id, body.query, user, body.project_id)
     prompt, citations, retrieval = await _build_chat_prompt(db, conv, body.query, body.context, user)
     assistant_block, assistant_skill = _assistant_block(db, user, body)
@@ -458,6 +496,14 @@ async def agent_chat_stream(
     conversation_id = _commit_conversation(db, conv)
 
     async def _gen():
+        # 슬롯은 스트림이 끝나거나 끊길 때(GeneratorExit) 반납한다.
+        try:
+            async for chunk in _gen_body():
+                yield chunk
+        finally:
+            inflight.release(slot_key, slot)
+
+    async def _gen_body():
         collected: list[str] = []
         final_status = "offline"
         final_model = ""

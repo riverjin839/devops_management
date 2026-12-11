@@ -10,6 +10,9 @@
 
 1.143.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **DEVOPS AI ASSISTANT 대화 전환 스피너·동시 답 상한** — 답하는 중에 「새 대화」나 다른 대화로 옮기면 새 화면에서도 스피너(중지 버튼)가 계속 돌고, 답이 끝나면 이전 대화로 끌려가던 문제를 고쳤다 — 옮기면 그 답은 끊지 않고 뒤에서 끝까지 받아 기록에 남긴다. 사용자당 동시에 진행 중인 답을 3개(AppSetting `assistant.limits`)로 묶어 질문을 쌓아 DB 커넥션·LLM 줄을 독점하지 못하게 했다(넘치면 429 안내). Backend: `services/assistant/inflight.py`, `routers/agent.py`. Frontend: `components/assistant/AssistantChat.tsx`, `components/agent/AgentChat.tsx`.
+
 ## [1.143.2] - 2026-12-11
 
 ### Fixed
