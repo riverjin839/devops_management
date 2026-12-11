@@ -103,6 +103,7 @@ from app.routers import (
     node_hub_router,
     manager_router,
     node_inspector_router,
+    lifecycle_router,
     llm_ops_router,
     llm_wiki_router,
     node_param_ingest_router,
@@ -1560,6 +1561,9 @@ def _run_migrations():
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
+    # lifecycle_runs: 라이프사이클·K8S 인스펙터 실행 — 클러스터별 최근 실행 이력.
+    if "lifecycle_runs" in inspector.get_table_names():
+        _safe_create_index("ix_lifecycle_runs_cluster_started", "lifecycle_runs", "(cluster_id, started_at)")
     # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
     if "llm_ops_runs" in inspector.get_table_names():
         _safe_create_index("ix_llm_ops_runs_kind_cluster", "llm_ops_runs", "(kind, cluster_id, started_at DESC)")
@@ -2231,6 +2235,17 @@ def _seed_node_inspector_checks():
         db.close()
 
 
+def _seed_lifecycle_checks():
+    """라이프사이클(Day 0~3) 기본 체크 항목 — 없는 key 만(관리자가 고치거나 지운 항목은 건드리지 않는다)."""
+    from app.services.lifecycle.catalog import seed_default_checks
+
+    db = SessionLocal()
+    try:
+        seed_default_checks(db)
+    finally:
+        db.close()
+
+
 def _seed_assistant_skills():
     """DEVOPS AI ASSISTANT 기능 센터 기본 기능 — 없는 slug 만(운영자가 고치거나 지운 기능은 건드리지 않는다)."""
     from app.services.assistant.skills import seed_default_skills
@@ -2850,6 +2865,7 @@ async def lifespan(app: FastAPI):
             ("seed_metric_checklist_items", _seed_default_metric_checklist_items),
             ("seed_node_param_watch_rules", _seed_node_param_watch_rules),
             ("seed_node_inspector_checks", _seed_node_inspector_checks),
+            ("seed_lifecycle_checks", _seed_lifecycle_checks),
             ("seed_service_config_catalog", _seed_service_config_catalog),
             ("seed_lake_service_types", _seed_default_lake_service_types),
             ("seed_service_categories", _seed_default_service_categories),
@@ -3087,6 +3103,7 @@ app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scop
 # DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
 app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).

@@ -10,6 +10,9 @@
 
 1.141.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 실제 구현** — 목업이던 DevOps Manager 라이프사이클 탭과 K8S 인스펙터가 실제 데이터로 동작한다. 체크 항목 33개(클러스터 22 · 노드 11)는 DB 행이라 관리자가 필수 여부·켜기/끄기·기준 값을 바꾸고, 자동 항목은 기존 기능 데이터(DC 인벤토리 Prefix·아키텍처 문서·권한 지정·알람 요청·서비스 구성 버전·운영 점검·인증서 만료 결과·위험 알람·효율화 정책 등)와 K8S 노드 정보·노드 인스펙터 마지막 결과로 판정한다. 점검 실행은 실시간 로그(SSE, 관리자에게 K8S 조회 명령 표시)와 항목별 진행을 보여 주고, 결과·실행 이력이 남는다. 수동 항목(DR·백업 등)은 담당자 「확인」, 다음 단계 전환은 필수 항목 통과 + 경고 확인 뒤에만 되며, 사용자 정의 점검 종류(항목 묶음)를 저장해 같은 엔진으로 돌린다. Backend: `routers/lifecycle.py`, `services/lifecycle/`(catalog·probes·service), `models/lifecycle.py`(로그성 `lifecycle_runs` 365일). Frontend: `pages/K8sInspectorPage.tsx`, `components/manager/lifecycle/`, `components/k8s-inspector/KindDialog.tsx`, `hooks/useLifecycle.ts`.
+
 ## [1.141.1] - 2026-12-11
 
 ### Fixed

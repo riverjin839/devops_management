@@ -9041,3 +9041,121 @@ export interface LlmWikiProposal {
   decidedAt: string | null;
   createdAt: string | null;
 }
+
+// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
+export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
+export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
+export type LifecycleTarget = 'cluster' | 'node';
+export type LifecycleNodeMode = 'design' | 'prejoin' | 'regular' | 'preupgrade' | 'tuning';
+
+/** 체크 항목 — DB 행(관리자가 필수 여부·기준 값·켜기/끄기 편집). */
+export interface LifecycleCheck {
+  key: string;
+  stage: LifecycleStage;
+  target: LifecycleTarget;
+  nodeMode: LifecycleNodeMode | null;
+  title: string;
+  hint: string;
+  fact: string;
+  probe: string | null;
+  manual: boolean;
+  required: boolean;
+  enabled: boolean;
+  params: Record<string, unknown>;
+  link: string | null;
+  origin: string;
+  sortOrder: number;
+  updatedBy: string | null;
+}
+
+export interface LifecycleNodeHit { name: string; value: string }
+
+export interface LifecycleResult {
+  status: LifecycleStatus;
+  evidence: string;
+  nodes: LifecycleNodeHit[];
+  confirmedBy?: string | null;
+  confirmedAt?: string | null;
+  checkedAt?: string | null;
+}
+
+export interface LifecycleGateItem { key: string; title: string; status: LifecycleStatus }
+
+export interface LifecycleGate {
+  stage: LifecycleStage;
+  total: number;
+  pass: number;
+  counts: Record<LifecycleStatus, number>;
+  blockers: LifecycleGateItem[];
+  warns: LifecycleGateItem[];
+  next: LifecycleStage | null;
+}
+
+export interface LifecycleHistoryEntry {
+  from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';
+}
+
+export interface LifecycleState {
+  stage: LifecycleStage;
+  /** false = 아직 지정 안 함(운영 중 Day 2 로 본다). */
+  stageSet: boolean;
+  since: string | null;
+  owner: string | null;
+  history: LifecycleHistoryEntry[];
+}
+
+export interface LifecycleClusterDetail {
+  cluster: { id: string; name: string; operationLevel: string | null };
+  state: LifecycleState;
+  checks: LifecycleCheck[];
+  /** 항목 키가 값으로 들어간 목록(객체 키는 응답 camelCase 변환에 바뀌므로). */
+  results: (LifecycleResult & { key: string })[];
+  gates: Record<LifecycleStage, LifecycleGate>;
+}
+
+export interface LifecycleOverviewCluster extends LifecycleState {
+  id: string;
+  name: string;
+  operationLevel: string | null;
+  stages: Record<LifecycleStage, { total: number; counts: Record<LifecycleStatus, number>; blockers: number; warns: number }>;
+  problems: LifecycleGateItem[];
+  lastRunAt: string | null;
+}
+
+export interface LifecycleOverview {
+  clusters: LifecycleOverviewCluster[];
+  checks: LifecycleCheck[];
+  stages: LifecycleStage[];
+}
+
+export interface LifecycleKind {
+  id: string;
+  name: string;
+  label: string;
+  hint: string;
+  checkKeys: string[];
+  createdBy: string | null;
+  custom: true;
+  updatedAt: string | null;
+}
+
+export interface LifecycleKindInput { name: string; label?: string; hint: string; checkKeys: string[] }
+
+export interface LifecycleRun {
+  id: string;
+  seq: number;
+  kindId: string;
+  kindLabel: string;
+  stage: LifecycleStage | null;
+  scope: string;
+  status: 'running' | 'done' | 'failed';
+  summary: Partial<Record<LifecycleStatus, number>>;
+  requestedBy: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  checkCount: number;
+  error: string | null;
+  checkKeys?: string[];
+  results?: { key: string; status: LifecycleStatus; evidence: string; nodes: LifecycleNodeHit[] }[];
+  logLines?: [string, string, string][];
+}
