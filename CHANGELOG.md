@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.135.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.136.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.136.0] - 2026-12-11
 
 ### Changed
 - **기본 테마 Manager 클래식** — 기본 바탕 테마가 라이트(슬레이트) → Manager 클래식(`manager`)으로 바뀌었다. 테마 이름 「라이트 (기본)」 → 「라이트」, 「Manager 클래식」 → 「Manager 클래식 (기본)」, 테마 갤러리 첫 칸과 사용자 메뉴 빠른 선택에 Manager 클래식이 들어갔다. 이미 저장된 `light` 는 1회만 Manager 클래식으로 옮기고(첫 로드 때 자동 저장된 값과 직접 고른 값을 구분할 수 없어서), 이후 라이트를 다시 고르면 유지된다. Frontend: `stores/themeStore.ts`(`DEFAULT_THEME`, 1회 이전 키 `k8s:theme-migrated-manager-default`), `index.html` 테마 선적용 스크립트(`manager` 누락으로 Manager 클래식 사용자에게 라이트가 잠깐 보이던 플래시도 함께 해결).
