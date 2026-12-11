@@ -354,7 +354,7 @@ export function Sidebar() {
             aria-expanded={!!k8sFlyoutAnchor}
             title={t('shell.homeButton')}
             aria-label={t('shell.homeButton')}
-            className={`w-9 h-9 bg-primary rounded-md flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90 ${
+            className={`w-9 h-9 bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90 ${
               location.pathname === '/' ? 'ring-2 ring-primary/50' : ''
             }`}
           >
