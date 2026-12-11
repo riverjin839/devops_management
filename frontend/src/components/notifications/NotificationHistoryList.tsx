@@ -14,7 +14,7 @@ import { fieldClass } from '@/components/ui/input';
 const PAGE = 50;
 
 const EXTERNAL_LABEL: Record<string, string> = {
-  pending: '외부 발송 대기', sent: '외부 발송됨', failed: '외부 발송 실패', skipped: '외부 발송 안 함',
+  pending: '외부 발송 대기', sending: '외부 발송 중', sent: '외부 발송됨', failed: '외부 발송 실패', skipped: '외부 발송 안 함',
 };
 
 function ExternalBadge({ n }: { n: UserNotification }) {

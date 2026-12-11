@@ -31,8 +31,12 @@ class UserNotification(Base):
     read_at = Column(DateTime, nullable=True)
     # 같은 알림을 두 번 만들지 않기 위한 키(예: 마감 알림 `due_today:<item>:<date>`). 사용자별로 유일.
     dedupe_key = Column(String(200), nullable=True, index=True)
-    # 외부 채널(메일·메신저) 발송 상태 — None=외부 발송 대상 아님, pending=대기, sent/failed/skipped.
+    # 외부 채널(메일·메신저) 발송 상태 — None=외부 발송 대상 아님, pending=대기, sending=발송 중(점유),
+    # sent/failed/skipped.
     external_status = Column(String(20), nullable=True, index=True)
+    # 다음 발송 시도 시각(UTC) — 방해 금지·하루 요약 보류는 이 시각까지 조회에서 빠지고(다른 사람 발송을
+    # 막지 않게), sending 은 이 시각이 지나면 점유가 풀린 것으로 본다(워커가 죽었을 때 복구). NULL=바로.
+    external_next_at = Column(DateTime, nullable=True, index=True)
     external_channels = Column(JSONB, nullable=True)   # ["email", "webhook"] — 생성 시점 설정 스냅샷
     external_error = Column(Text, nullable=True)
     external_sent_at = Column(DateTime, nullable=True)
