@@ -301,7 +301,7 @@ export function WorkCalendar({ selectedClusterId }: WorkCalendarProps) {
                     <span className={`text-xs font-semibold tabular-nums leading-none ${dayNumberClr}`}>
                       {d.getDate()}
                       {isToday && (
-                        <span className="ml-1 align-super text-xs font-bold text-primary">today</span>
+                        <span className="ml-1 align-super text-xs font-semibold text-primary">today</span>
                       )}
                     </span>
                     <button
@@ -466,7 +466,7 @@ function DayDetailPopover({ anchorRect, label, bucket, onClose, onQuickAdd }: Da
             <button
               type="button"
               onClick={onQuickAdd}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors"
+              className="inline-flex h-7 items-center gap-1 px-2 rounded-lg text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground transition-colors"
               title={`${label} 에 일정 등록`}
             >
               <CalendarPlus className="w-3.5 h-3.5" />
@@ -575,7 +575,7 @@ function DayChip({ color, count, label }: DayChipProps) {
     <div
       className={`flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded-md border truncate ${CHIP_COLOR[color]}`}
     >
-      {count > 1 && <span className="font-bold tabular-nums">{count}</span>}
+      {count > 1 && <span className="font-semibold tabular-nums">{count}</span>}
       <span className="truncate">{label}</span>
     </div>
   );

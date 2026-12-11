@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Settings2, X } from 'lucide-react';
+import { Loader2, X } from 'lucide-react';
 import { useModalA11y, useToast } from '@/components/common';
 import { useConfluenceDocsSettings, useUpdateConfluenceDocsSettings } from '@/hooks/useConfluenceDocs';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
 
@@ -59,12 +60,11 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Settings2 className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="confluence-docs-settings-title" className="text-base font-semibold leading-tight">문서 동기화 설정</h2>
-            <p className="text-xs text-muted-foreground">가져오기/게시 기본값 — 관리자만 수정할 수 있습니다.</p>
+            <div className="flex items-center gap-1">
+              <h2 id="confluence-docs-settings-title" className="text-base font-semibold leading-tight">문서 동기화 설정</h2>
+              <InfoHint label="문서 동기화 설정" text={'가져오기·게시 기본값. 관리자만 수정할 수 있다.\nConfluence 접속 정보(SSO 세션·Base URL)는 설정 → 연동 (Jira) 탭.'} />
+            </div>
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"
@@ -101,19 +101,16 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
                 className={`mt-1 ${inputCls}`} disabled={busy} />
             </label>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Confluence 접속 정보(SSO 세션·Base URL)는 설정 → <b>연동 (Jira)</b> 탭에서 관리합니다.
-          </p>
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button" onClick={onClose} disabled={busy}
-              className="px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
+              className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
             >
               취소
             </button>
             <button
               type="button" onClick={save} disabled={busy}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />} 저장
             </button>

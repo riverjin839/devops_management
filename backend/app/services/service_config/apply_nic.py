@@ -32,6 +32,7 @@ from app.models.service_config import ServiceConfigApplyRun
 from app.node_param_agent.nic import parse_proc_bonding
 from app.services import ssh_runner
 from app.services.ssh_runner import SSHTarget
+from app.services.service_config import version_label as VL
 
 # 버전 키 → ethtool -K 기능 이름(짧은 이름이 있으면 그것 — 오래된 ethtool 도 받는다) / NM ethtool.feature-* 이름
 FEATURE_K = {"rx-lro": "lro", "rx-gro": "gro", "tx-tcp-segmentation": "tso", "rx-checksum": "rx",
@@ -525,7 +526,7 @@ async def run_nic(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pla
     targets = plan["targets"]
     batch = max(1, min(int(opts.get("batch_size") or 1), 20))
     pause = max(0, min(int(opts.get("pause_sec") or 0), 600))
-    log.log("info", f"시작 — NIC {plan['group']['name']} V{plan['version_no']} · 노드 {len(targets)}개 · {batch}대씩"
+    log.log("info", f"시작 — NIC {plan['group']['name']} {VL.plan_name(plan)} · 노드 {len(targets)}개 · {batch}대씩"
                     f" · 대기 {pause}초 · 실패 시 {'중단' if opts.get('stop_on_failure', True) else '계속'}"
                     f" · 원복 타이머 {opts.get('rollback_timer_sec') or cfg['nic_rollback_timer_sec']}초"
                     f" · {'NM 영구 기록' if opts.get('persist', True) else '런타임만'}")

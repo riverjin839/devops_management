@@ -7,7 +7,7 @@ import {
   Trash2,
   Hand,
   Clock3,
-  Sparkles,
+  Cpu,
   AlertTriangle,
   Maximize2,
   Monitor,
@@ -61,11 +61,11 @@ function SourceBadge({ mode }: { mode: ClusterItem['sourceMode'] }) {
   const map = {
     manual: { label: '수동', icon: Hand, cls: 'bg-secondary text-muted-foreground border-border' },
     auto: { label: '자동', icon: Clock3, cls: 'bg-primary/10 text-primary border-primary/20' },
-    ai: { label: 'AI', icon: Sparkles, cls: 'bg-brand-ai/10 text-brand-ai border-brand-ai/20' },
+    ai: { label: 'AI', icon: Cpu, cls: 'bg-brand-ai/10 text-brand-ai border-brand-ai/20' },
   }[mode] ?? { label: mode, icon: Clock3, cls: 'bg-secondary text-muted-foreground border-border' };
   const Icon = map.icon;
   return (
-    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded-full border ${map.cls}`}>
+    <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium rounded border ${map.cls}`}>
       <Icon className="w-2.5 h-2.5" /> {map.label}
     </span>
   );
@@ -96,9 +96,9 @@ export function ClusterItemCard({ item, isRunning, onRun, onEdit, onDelete, onRe
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center text-lg flex-shrink-0">
-            {item.icon || <Monitor className="w-4 h-4 text-muted-foreground" aria-hidden />}
-          </div>
+          <span className="w-4 flex items-center justify-center shrink-0" aria-hidden>
+            {item.icon || <Monitor className="w-4 h-4 text-muted-foreground" />}
+          </span>
           <div className="min-w-0">
             <h3 className="text-sm font-semibold truncate flex items-center gap-1.5">
               {!hasError && item.resultStatus && (
@@ -109,7 +109,7 @@ export function ClusterItemCard({ item, isRunning, onRun, onEdit, onDelete, onRe
             <div className="flex items-center gap-1 mt-0.5">
               <SourceBadge mode={item.sourceMode} />
               {item.isBuiltin && (
-                <span className="px-1.5 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground">기본</span>
+                <span className="px-1.5 py-0.5 text-xs rounded bg-secondary text-muted-foreground">기본</span>
               )}
             </div>
           </div>
@@ -120,7 +120,7 @@ export function ClusterItemCard({ item, isRunning, onRun, onEdit, onDelete, onRe
           {onResize && (
             <button
               onClick={(e) => { e.stopPropagation(); onResize(nextSize()); }}
-              className="p-1 hover:bg-secondary rounded-lg transition-colors opacity-0 group-hover:opacity-100 inline-flex items-center"
+              className="p-1 hover:bg-secondary rounded-lg transition-colors opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 inline-flex items-center"
               title={`카드 크기: ${SIZE_LABEL[item.cardSize]} → ${SIZE_LABEL[nextSize()]}`}
               aria-label="Resize card"
             >
@@ -142,7 +142,7 @@ export function ClusterItemCard({ item, isRunning, onRun, onEdit, onDelete, onRe
           {onEdit && (
             <button
               onClick={(e) => { e.stopPropagation(); onEdit(); }}
-              className="p-1 hover:bg-primary/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+              className="p-1 hover:bg-primary/10 rounded-lg transition-colors opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
               title="편집"
               aria-label="Edit item"
             >
@@ -152,7 +152,7 @@ export function ClusterItemCard({ item, isRunning, onRun, onEdit, onDelete, onRe
           {onDelete && !item.isBuiltin && (
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(); }}
-              className="p-1 hover:bg-status-critical/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+              className="p-1 hover:bg-status-critical/10 rounded-lg transition-colors opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
               title="삭제"
               aria-label="Delete item"
             >
@@ -178,11 +178,11 @@ export function ClusterItemCard({ item, isRunning, onRun, onEdit, onDelete, onRe
           </p>
         ) : item.currentText != null ? (
           // 문자형(버전 등)
-          <span className="text-2xl font-bold tabular-nums text-foreground break-all">{valueText}</span>
+          <span className="text-lg font-semibold tabular-nums text-foreground break-all">{valueText}</span>
         ) : (
           // 수치형
           <div className="flex items-baseline gap-1.5">
-            <span className="text-4xl font-bold tabular-nums text-foreground">{valueText}</span>
+            <span className="text-xl font-semibold tabular-nums text-foreground">{valueText}</span>
           </div>
         )}
         {!hasError && sub && (

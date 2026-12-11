@@ -16,14 +16,8 @@ import { StatusPill } from './StatusPill';
 import { CronBadge } from './CronBadge';
 import { cronHealth, type CronHealth } from './filters';
 
-// cron 상태 → 행 좌측 보더/hover 배경 색 — 표에서 스크롤만 해도 비정상(레드)/실행 중(info)이
-// 판독되게 한다. 정상·중지는 무채색(DESIGN_SYSTEM §12.12-3). 선택 시엔 primary 유지.
-const ROW_BORDER: Record<CronHealth, string> = {
-  ok: 'border-l-border',
-  failed: 'border-l-status-critical/70',
-  running: 'border-l-status-info/70',
-  stopped: 'border-l-border',
-};
+// cron 상태 → 행 hover 배경 색. 비정상·실행 중은 상태 배지(StatusPill·CronBadge) 하나로 판독한다 —
+// 행 좌측 색 띠는 쓰지 않는다(DESIGN_SYSTEM §12.12-3·4, D-250). 정상·중지는 무채색.
 const ROW_HOVER: Record<CronHealth, string> = {
   ok: 'hover:bg-secondary/50',
   failed: 'hover:bg-status-critical/5',
@@ -113,11 +107,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
     <>
     <tr
       onClick={onClick}
-      className={`cursor-pointer transition-colors border-l-[3px] ${
-        selected
-          ? 'bg-primary/5 border-l-primary'
-          : `${ROW_BORDER[health]} ${ROW_HOVER[health]}`
-      }`}
+      className={`cursor-pointer transition-colors ${selected ? 'bg-primary/5' : ROW_HOVER[health]}`}
     >
       {checkbox && (
         <td className="px-3 py-2 align-top" onClick={(e) => e.stopPropagation()}>

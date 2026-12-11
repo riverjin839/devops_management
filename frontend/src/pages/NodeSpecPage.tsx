@@ -15,7 +15,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { MacCard } from '@/components/ui/MacCard';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useGridSelection } from '@/hooks/useGridSelection';
 import { nodeSpecsApi } from '@/services/api';
@@ -24,6 +24,7 @@ import { NodeSpecEditModal } from '@/components/node-specs/NodeSpecEditModal';
 import { NodeSpecCsvUploadModal } from '@/components/node-specs/NodeSpecCsvUploadModal';
 import { NodeSpecPasteModal } from '@/components/node-specs/NodeSpecPasteModal';
 import { EXPORT_COLUMNS, NODE_SPEC_COLUMNS, serializeCellValue } from '@/components/node-specs/columns';
+import { fieldClass } from '@/components/ui/input';
 
 // 토큰 기반 — 테마 7종에서 깨지지 않도록 emerald/sky/amber/slate 고정 팔레트 대신
 // --status-* 토큰을 쓴다. dot 색을 배지 클래스 문자열에서 split(' ')[0] 으로 뽑아내던
@@ -44,7 +45,7 @@ const STATUS_LABEL: Record<string, string> = {
 function StatusBadge({ status }: { status: string }) {
   const tone = STATUS_TONE[status] ?? DEFAULT_STATUS_TONE;
   return (
-    <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded-full border ${tone.badge}`}>
+    <span className={`inline-flex items-center text-xs px-2 py-0.5 rounded border ${tone.badge}`}>
       {STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -72,7 +73,7 @@ function HeaderMenu({ label, icon: Icon, items }: { label: string; icon: typeof 
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="px-2.5 py-1 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg flex items-center gap-1"
+        className="h-7 px-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg flex items-center gap-1"
       >
         <Icon className="w-3 h-3" /> {label}
         {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -535,7 +536,7 @@ export function NodeSpecPage() {
             icon={ClipboardCheck}
             title="노드 서버스펙 관리 대장"
             titleExtra={
-              <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+              <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
                 {stats.total} 건
               </span>
             }
@@ -560,13 +561,13 @@ export function NodeSpecPage() {
               ]} />
               {clusterId && importMut.isPending && (
                 <button onClick={importMut.abort}
-                  className="px-2.5 py-1 text-sm font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-lg flex items-center gap-1">
+                  className="px-2.5 text-sm font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-lg flex h-7 items-center gap-1">
                   <Square className="w-3 h-3 fill-current" /> 중지
                 </button>
               )}
               <button onClick={() => setCreating(true)} disabled={!canOperate}
                 title={withHint('노드 추가')} aria-label={ariaWithHint('노드 추가')}
-                className="px-3 py-1 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+                className="px-3 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex h-7 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" /> 노드 추가
               </button>
             </>}
@@ -589,7 +590,7 @@ export function NodeSpecPage() {
                   key={k}
                   onClick={() => setStatusFilter(k === 'total' ? '' : k as NodeSpecStatus)}
                   aria-pressed={isActive}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded border text-xs transition-colors ${
                     isActive
                       ? 'bg-primary/10 border-primary/50 text-primary'
                       : 'bg-card border-border hover:border-primary/40 text-muted-foreground hover:text-foreground'
@@ -599,7 +600,7 @@ export function NodeSpecPage() {
                     <span className={`w-1.5 h-1.5 rounded-full inline-block ${dotCls}`} aria-hidden="true" />
                   )}
                   <span>{k === 'total' ? '전체' : STATUS_LABEL[k]}</span>
-                  <span className="font-bold tabular-nums text-foreground">{stats[k] ?? 0}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{stats[k] ?? 0}</span>
                 </button>
               );
             })}
@@ -611,11 +612,11 @@ export function NodeSpecPage() {
                 value={search} onChange={(e) => setSearch(e.target.value)}
                 aria-label="서버 검색 (hostname / serial / IP / model)"
                 placeholder="hostname / serial / IP / model"
-                className="w-full pl-7 pr-2 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full h-7 pl-7 pr-2 text-sm')}
               />
             </div>
             <select aria-label="상태 필터" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as NodeSpecStatus | '')}
-              className="px-1.5 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'h-7 px-1.5 text-sm')}>
               <option value="">상태 전체</option>
               <option value="active">운영중</option>
               <option value="spare">예비</option>
@@ -623,7 +624,7 @@ export function NodeSpecPage() {
               <option value="decommission">폐기</option>
             </select>
             <select aria-label="역할 필터" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}
-              className="px-1.5 py-1 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary">
+              className={cn(fieldClass, 'h-7 px-1.5 text-sm')}>
               <option value="">역할 전체</option>
               <option value="control-plane">control-plane</option>
               <option value="worker">worker</option>
@@ -635,16 +636,16 @@ export function NodeSpecPage() {
 
             {/* 전체 서버 기준 CPU·MEM 총합 — 맨 우측 */}
             <div className="ml-auto flex items-center gap-2 text-xs">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary border border-border tabular-nums"
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary border border-border tabular-nums"
                 title="전체 서버 논리 CPU(스레드) 합계">
                 <Cpu className="w-3 h-3 text-muted-foreground" />
-                <span className="font-bold text-foreground">{totals.cpu.toLocaleString()}</span>
+                <span className="font-semibold text-foreground">{totals.cpu.toLocaleString()}</span>
                 <span className="text-muted-foreground">vCPU</span>
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary border border-border tabular-nums"
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-secondary border border-border tabular-nums"
                 title="전체 서버 메모리 합계">
                 <HardDrive className="w-3 h-3 text-muted-foreground" />
-                <span className="font-bold text-foreground">{memLabel}</span>
+                <span className="font-semibold text-foreground">{memLabel}</span>
               </span>
             </div>
           </div>
@@ -829,7 +830,7 @@ export function NodeSpecPage() {
                               saveField(r.id, { isSsd: next });
                             }}
                             className={`px-1 rounded hover:bg-primary/10 disabled:opacity-40 ${
-                              r.isSsd === true ? 'text-foreground font-bold'
+                              r.isSsd === true ? 'text-foreground font-semibold'
                               : r.isSsd === false ? 'text-muted-foreground'
                               : 'text-faint'
                             }`}
@@ -856,7 +857,7 @@ export function NodeSpecPage() {
                             saveField(r.id, { isVm: next });
                           }}
                           className={`px-1 rounded text-sm font-mono hover:bg-primary/10 disabled:opacity-40 ${
-                            r.isVm === true ? 'text-foreground font-bold'
+                            r.isVm === true ? 'text-foreground font-semibold'
                             : r.isVm === false ? 'text-muted-foreground'
                             : 'text-faint'
                           }`}
@@ -974,12 +975,12 @@ export function NodeSpecPage() {
             <h3 className="text-base font-semibold mb-3">Host Facts 수집 (bond/disk/vm)</h3>
             <div className="grid grid-cols-2 gap-3">
               <input value={sshUser} onChange={(e) => setSshUser(e.target.value)} placeholder="SSH user (root)"
-                className="px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'h-8 px-3 text-sm')} />
               <input type="password" value={sshPassword} onChange={(e) => setSshPassword(e.target.value)} placeholder="SSH password (선택)"
-                className="px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+                className={cn(fieldClass, 'h-8 px-3 text-sm')} />
             </div>
             <textarea value={sshPrivateKey} onChange={(e) => setSshPrivateKey(e.target.value)} placeholder="Private Key (선택, PEM)"
-              className="mt-3 w-full h-24 px-3 py-2 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-3 w-full h-24 px-3 py-2 text-sm font-mono')} />
             <div className="mt-3 border border-border rounded-lg p-2 bg-background/60">
               <p className="text-sm text-muted-foreground mb-2">노드 일괄 실행 기준 노드 선택 (자동 로딩)</p>
               {clusterNodeCandidates.length === 0 ? (
@@ -1000,7 +1001,7 @@ export function NodeSpecPage() {
               )}
             </div>
             <textarea value={hostList} onChange={(e) => setHostList(e.target.value)} placeholder={'호스트 목록 (공백/콤마/줄바꿈 구분)\n10.0.0.11\n10.0.0.12'}
-              className="mt-3 w-full h-28 px-3 py-2 text-sm font-mono bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" />
+              className={cn(fieldClass, 'mt-3 w-full h-28 px-3 py-2 text-sm font-mono')} />
             <label className="mt-2 flex items-center gap-2 text-sm">
               <input type="checkbox" checked={useSudo} onChange={(e) => setUseSudo(e.target.checked)} />
               sudo -n 사용
@@ -1012,12 +1013,12 @@ export function NodeSpecPage() {
             </div>
 
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={closeHostFacts} disabled={collectingFacts} className="px-3 py-1.5 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80">
+              <button onClick={closeHostFacts} disabled={collectingFacts} className="inline-flex items-center h-8 px-3 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80">
                 {hostFactsLog.lines.length > 0 ? '닫기' : '취소'}
               </button>
               <button onClick={() => setConfirmHostFacts(true)} disabled={!clusterOp.canOperate || collectingFacts}
                 title={clusterOp.withHint('선택한 호스트에 SSH 로 접속해 수집')} aria-label={clusterOp.ariaWithHint('수집 실행')}
-                className="px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed">
+                className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed">
                 {collectingFacts ? '수집 중…' : '수집 실행'}
               </button>
             </div>

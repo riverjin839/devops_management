@@ -116,3 +116,54 @@ def test_delete_conversation_removes_messages(db):
     assert delete_conversation(str(conv.id), db=db, user=user) == {"ok": True}
     assert db.query(AgentConversation).filter(AgentConversation.id == conv.id).first() is None
     assert db.query(AgentMessage).filter(AgentMessage.conversation_id == conv.id).count() == 0
+
+
+def test_chat_stream_multiturn_keeps_conversation(monkeypatch):
+    """스트리밍 챗 두 번째 질문 회귀 — 요청 세션은 응답 본문 전에 닫히므로(FastAPI ≥0.106)
+    새 대화가 스트림 전에 커밋되지 않으면 다음 질문이 그 대화 id 로 404 를 받았다."""
+    import json as _json
+    from fastapi.testclient import TestClient
+
+    from app.auth.deps import get_current_user
+    from app.main import app
+    from app.routers import agent as agent_router
+    from app.services.llm.base import LLMStreamChunk
+
+    prompts: list[str] = []
+
+    async def fake_stream(purpose, prompt, **_kw):
+        prompts.append(prompt)
+        yield LLMStreamChunk(delta="답변", profile="p", model="m")
+        yield LLMStreamChunk(done=True, status="ok", profile="p", model="m")
+
+    async def no_citations(*_a, **_kw):
+        return [], {}
+
+    monkeypatch.setattr(agent_router.llm_service, "chat_stream_for_purpose", fake_stream)
+    monkeypatch.setattr(agent_router, "_retrieve_citations", no_citations)
+    monkeypatch.setattr(agent_router, "resolve_llm_tenant", lambda *_a, **_kw: None)
+    username = f"stream-{uuid.uuid4().hex[:6]}"
+    app.dependency_overrides[get_current_user] = lambda: NS(username=username, role="admin")
+    try:
+        client = TestClient(app)
+
+        def ask(query, cid):
+            r = client.post("/api/v1/agent/chat/stream", json={"query": query, "conversation_id": cid})
+            assert r.status_code == 200, r.text
+            done = [_json.loads(ln[5:]) for ln in r.text.splitlines() if ln.startswith("data:")][-1]
+            assert done["done"] and done["status"] == "ok"
+            return done["conversation_id"]
+
+        cid = ask("첫 질문", None)
+        assert cid
+        assert ask("두 번째 질문", cid) == cid
+        assert "첫 질문" in prompts[-1]  # 두 번째 프롬프트에 이전 대화가 들어간다
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+    s = SessionLocal()
+    try:
+        msgs = s.query(AgentMessage).filter(AgentMessage.conversation_id == uuid.UUID(cid)).count()
+        assert msgs == 4
+    finally:
+        s.close()

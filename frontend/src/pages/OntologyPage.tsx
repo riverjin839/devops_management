@@ -19,7 +19,8 @@ import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { cssVarColor, useThemeColorKey } from '@/lib/chartTokens';
 import { escapeHtml } from '@/lib/html';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 엔티티 타입별 색상 (D-120: 차트 토큰) ─────────────────────────────────────
 // three.js 재질·DOM 둘 다 쓰므로 토큰명을 들고 있다가 cssVarColor 로 현재 테마 값을 읽는다.
@@ -50,18 +51,18 @@ function entityColors(): Record<OntologyEntityType, EntityColors> {
 
 /** DOM(칩·점·상세 패널) 색 — 같은 chart 번호의 Tailwind 토큰 클래스(테마를 바로 따른다, 인라인 style 금지).
  *  JIT 가 찾도록 리터럴로 적는다. 명도 변형 2종은 점 밝기(brightness)와 칩 점선 테두리로 구분한다. */
-interface EntityClasses { dot: string; chipOn: string; chipEdge: string; accent: string }
+interface EntityClasses { dot: string; chipOn: string; chipEdge: string }
 const ENTITY_CLASS: Record<OntologyEntityType, EntityClasses> = {
-  node:             { dot: 'bg-chart-1', chipOn: 'bg-chart-1/[0.13]', chipEdge: 'border-chart-1/40', accent: 'border-l-chart-1' },
-  hardware:         { dot: 'bg-chart-8', chipOn: 'bg-chart-8/[0.13]', chipEdge: 'border-chart-8/40', accent: 'border-l-chart-8' },
-  os:               { dot: 'bg-chart-2', chipOn: 'bg-chart-2/[0.13]', chipEdge: 'border-chart-2/40', accent: 'border-l-chart-2' },
-  kernel_param:     { dot: 'bg-chart-3', chipOn: 'bg-chart-3/[0.13]', chipEdge: 'border-chart-3/40', accent: 'border-l-chart-3' },
-  network:          { dot: 'bg-chart-6', chipOn: 'bg-chart-6/[0.13]', chipEdge: 'border-chart-6/40', accent: 'border-l-chart-6' },
-  k8s_component:    { dot: 'bg-chart-4', chipOn: 'bg-chart-4/[0.13]', chipEdge: 'border-chart-4/40', accent: 'border-l-chart-4' },
-  cilium_component: { dot: 'bg-chart-6 brightness-125', chipOn: 'bg-chart-6/[0.08]', chipEdge: 'border-chart-6/40 border-dashed', accent: 'border-l-chart-6' },
-  workload:         { dot: 'bg-chart-7', chipOn: 'bg-chart-7/[0.13]', chipEdge: 'border-chart-7/40', accent: 'border-l-chart-7' },
-  service:          { dot: 'bg-chart-5', chipOn: 'bg-chart-5/[0.13]', chipEdge: 'border-chart-5/40', accent: 'border-l-chart-5' },
-  config_item:      { dot: 'bg-chart-3 brightness-125', chipOn: 'bg-chart-3/[0.08]', chipEdge: 'border-chart-3/40 border-dashed', accent: 'border-l-chart-3' },
+  node:             { dot: 'bg-chart-1', chipOn: 'bg-chart-1/[0.13]', chipEdge: 'border-chart-1/40' },
+  hardware:         { dot: 'bg-chart-8', chipOn: 'bg-chart-8/[0.13]', chipEdge: 'border-chart-8/40' },
+  os:               { dot: 'bg-chart-2', chipOn: 'bg-chart-2/[0.13]', chipEdge: 'border-chart-2/40' },
+  kernel_param:     { dot: 'bg-chart-3', chipOn: 'bg-chart-3/[0.13]', chipEdge: 'border-chart-3/40' },
+  network:          { dot: 'bg-chart-6', chipOn: 'bg-chart-6/[0.13]', chipEdge: 'border-chart-6/40' },
+  k8s_component:    { dot: 'bg-chart-4', chipOn: 'bg-chart-4/[0.13]', chipEdge: 'border-chart-4/40' },
+  cilium_component: { dot: 'bg-chart-6 brightness-125', chipOn: 'bg-chart-6/[0.08]', chipEdge: 'border-chart-6/40 border-dashed' },
+  workload:         { dot: 'bg-chart-7', chipOn: 'bg-chart-7/[0.13]', chipEdge: 'border-chart-7/40' },
+  service:          { dot: 'bg-chart-5', chipOn: 'bg-chart-5/[0.13]', chipEdge: 'border-chart-5/40' },
+  config_item:      { dot: 'bg-chart-3 brightness-125', chipOn: 'bg-chart-3/[0.08]', chipEdge: 'border-chart-3/40 border-dashed' },
 };
 
 function entityClass(t: OntologyEntityType | string | undefined): EntityClasses {
@@ -194,10 +195,10 @@ function NodeDetailPanel({ node, relations, onClose, onAnalyzeImpact, analyzing,
       aria-label={`${node.name} 상세`}
       className="absolute top-4 right-4 w-72 bg-card border border-border rounded-md shadow-card overflow-hidden z-10"
     >
-      <div className={`flex items-center justify-between px-4 py-3 border-b border-border border-l-4 ${entityClass(node.entityType).accent}`}>
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
         <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">{entityLabel(node.entityType)}</p>
-          <p className="text-sm font-bold text-foreground truncate">{node.name}</p>
+          <p className="text-xs font-medium text-muted-foreground inline-flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${entityClass(node.entityType).dot}`} aria-hidden />{entityLabel(node.entityType)}</p>
+          <p className="text-sm font-semibold text-foreground truncate">{node.name}</p>
         </div>
         <button type="button" onClick={onClose} title="닫기" aria-label="상세 닫기" className="p-1 hover:bg-secondary rounded-xl text-muted-foreground flex-shrink-0">
           <X className="w-4 h-4" />
@@ -289,7 +290,7 @@ function ImpactPanel({ result, onClose }: { result: ImpactView; onClose: () => v
       <div className="px-4 py-3 space-y-3 max-h-[320px] overflow-y-auto">
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">영향 반경 점수</p>
-          <p className={`text-lg font-bold ${scoreColor}`}>{pct(result.blastRadiusScore)}</p>
+          <p className={`text-lg font-semibold ${scoreColor}`}>{pct(result.blastRadiusScore)}</p>
         </div>
         {result.impactedEntities.length === 0 ? (
           <p className="text-sm text-muted-foreground">영향 받는 엔티티가 없습니다.</p>
@@ -382,7 +383,7 @@ function EntityTable({ nodes, selectedId, onDetail, onAnalyze, analyzingId }: {
                     type="button"
                     onClick={() => onDetail(n)}
                     aria-label={`${n.name} 상세`}
-                    className="px-2.5 py-1 text-xs font-medium bg-secondary hover:bg-muted border border-border rounded-xl text-foreground"
+                    className="inline-flex items-center h-7 px-2.5 text-xs font-medium bg-secondary hover:bg-muted border border-border rounded-xl text-foreground"
                   >
                     상세
                   </button>
@@ -392,7 +393,7 @@ function EntityTable({ nodes, selectedId, onDetail, onAnalyze, analyzingId }: {
                     disabled={!target || analyzingId !== null}
                     title={target ? '변경 영향 분석' : IMPACT_TARGET_HINT}
                     aria-label={target ? `${n.name} 변경 영향 분석` : `${n.name} 변경 영향 분석 — ${IMPACT_TARGET_HINT}`}
-                    className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-secondary hover:bg-muted border border-border rounded-xl text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="h-7 flex items-center gap-1 px-2.5 text-xs font-medium bg-secondary hover:bg-muted border border-border rounded-xl text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
                     영향 분석
@@ -420,7 +421,7 @@ function parseProperties(text: string): Record<string, string> {
   return out;
 }
 
-const inputCls = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const labelCls = 'block text-xs font-medium text-muted-foreground mb-1';
 
 function CreateEntityDialog({ open, clusterId, clusterName, onClose }: {
@@ -484,16 +485,16 @@ function CreateEntityDialog({ open, clusterId, clusterName, onClose }: {
             <div>
               <label htmlFor={`${uid}-props`} className={labelCls}>속성 (선택, 한 줄에 key=value)</label>
               <textarea id={`${uid}-props`} value={props} onChange={(e) => setProps(e.target.value)} rows={3}
-                placeholder="value=4096" className={`${inputCls} font-mono`} />
+                placeholder="value=4096" className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
             </div>
           </div>
           <DialogFooter className="justify-end">
             <button type="button" onClick={onClose} disabled={create.isPending}
-              className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl">
+              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl">
               취소
             </button>
             <button type="submit" disabled={create.isPending || !name.trim()}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
+              className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
               {create.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {create.isPending ? '추가 중…' : '추가'}
             </button>
@@ -569,11 +570,11 @@ function CreateRelationDialog({ open, clusterId, source, entities, onClose }: {
           </div>
           <DialogFooter className="justify-end">
             <button type="button" onClick={onClose} disabled={create.isPending}
-              className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl">
+              className="inline-flex items-center h-8 px-3 text-sm font-medium bg-secondary hover:bg-muted border border-border rounded-xl">
               취소
             </button>
             <button type="submit" disabled={create.isPending || !targetId || !weightOk}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
+              className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50">
               {create.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {create.isPending ? '추가 중…' : '추가'}
             </button>
@@ -810,7 +811,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
       disabled={addEntityDisabled}
       title={op.withHint('엔티티 추가')}
       aria-label={op.ariaWithHint('엔티티 추가')}
-      className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-sm border bg-secondary border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="h-7 flex items-center gap-1.5 px-2.5 rounded-xl text-sm border bg-secondary border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <Plus className="w-3.5 h-3.5" />엔티티 추가
     </button>
@@ -918,7 +919,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="노드 검색…"
                   aria-label="노드 검색"
-                  className="pl-7 pr-3 py-1 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary w-44"
+                  className={cn(fieldClass, 'h-7 pl-7 pr-3 text-sm w-44')}
                 />
               </div>
 
@@ -938,7 +939,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                 type="button"
                 onClick={() => changeView(view === 'list' ? 'graph' : 'list')}
                 aria-pressed={view === 'list'}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-sm border transition-colors ${
+                className={`h-7 flex items-center gap-1.5 px-2.5 rounded-xl text-sm border transition-colors ${
                   view === 'list' ? 'bg-primary/10 border-primary/30 text-primary' : 'bg-secondary border-border text-muted-foreground'
                 }`}
               >
@@ -951,7 +952,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                   type="button"
                   onClick={() => setShowLegend((v) => !v)}
                   aria-pressed={showLegend}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-sm border transition-colors ${
+                  className={`h-7 flex items-center gap-1.5 px-2.5 rounded-xl text-sm border transition-colors ${
                     showLegend ? 'bg-primary/10 border-primary/30 text-primary' : 'bg-secondary border-border text-muted-foreground'
                   }`}
                 >
@@ -964,7 +965,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                 <button
                   type="button"
                   onClick={() => setActiveTypes(new Set(ALL_TYPES))}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-sm bg-secondary border border-border text-muted-foreground hover:text-foreground"
+                  className="h-7 flex items-center gap-1 px-2.5 rounded-xl text-sm bg-secondary border border-border text-muted-foreground hover:text-foreground"
                 >
                   <Filter className="w-3.5 h-3.5" />전체
                 </button>
@@ -995,7 +996,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleType(t)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-foreground border flex-shrink-0 transition-opacity ${
+                className={`h-7 flex items-center gap-1.5 px-2.5 rounded text-xs font-medium text-foreground border flex-shrink-0 transition-opacity ${
                   entityClass(t).chipEdge} ${active ? `opacity-100 ${entityClass(t).chipOn}` : 'opacity-35 bg-transparent'
                 }`}
               >
@@ -1016,7 +1017,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
         {/* 그래프/목록 영역 */}
         <div ref={containerRef} className="flex-1 relative overflow-hidden">
           {analyzingId && (
-            <div role="status" className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-card border border-border rounded-full px-4 py-2 text-sm text-muted-foreground shadow-card z-20">
+            <div role="status" className="absolute top-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-card border border-border rounded px-4 py-2 text-sm text-muted-foreground shadow-card z-20">
               <Loader2 className="w-4 h-4 animate-spin" />영향 분석 중…
             </div>
           )}

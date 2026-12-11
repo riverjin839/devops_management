@@ -20,6 +20,7 @@ from app.models.app_setting import AppSetting
 from app.models.llm_credential import LlmCredential
 from app.models.incident_analysis import IncidentAnalysis
 from app.models.agent_conversation import AgentConversation, AgentMessage
+from app.models.assistant import AssistantProject, AssistantSkill, AssistantSkillVersion
 from app.models.saved_script import SavedScript
 from app.models.ssh_favorite import SshFavoriteCommand
 from app.models.executable_script import ExecutableScript, ExecutableScriptVersion
@@ -47,7 +48,6 @@ from app.models.command_entry import CommandEntry
 from app.models.user import User
 from app.models.signup_request import SignupRequest
 from app.models.user_setting import UserSetting
-from app.models.island import Island
 from app.models.audit_log import AuditLog
 from app.models.system_error_log import SystemErrorLog
 from app.models.check_definitions import (
@@ -64,10 +64,18 @@ from app.models.bottleneck_run import BottleneckRun
 from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
+from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, ManagerOsService
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
+from app.models.lifecycle import (
+    LifecycleCheck, LifecycleCheckResult, LifecycleClusterState, LifecycleKind, LifecycleRun,
+)
+from app.models.llm_ops import (
+    LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
+    LlmWikiSource,
+)
 from app.models.service_config import (
     ServiceConfigApplyRun,
     ServiceConfigChange,
@@ -108,7 +116,7 @@ from app.models.resource_count import (
     MetricCheckState,
     SnapshotSource,
 )
-from app.models.tenant import Tenant, TenantMember, ClusterBinding, CLUSTER_ACCESS_LEVELS, ClusterUserGrant, CLUSTER_GRANT_LEVELS
+from app.models.tenant import Tenant, TenantMember, ClusterBinding, CLUSTER_ACCESS_LEVELS, ClusterUserGrant, CLUSTER_GRANT_LEVELS, ClusterRoleGrant, CLUSTER_GRANT_ROLES
 from app.models.check_matrix import (
     CheckMatrixItem,
     CheckMatrixSchedule,
@@ -121,6 +129,8 @@ from app.models.check_matrix import (
 )
 
 __all__ = [
+    "LlmOpsFinding", "LlmOpsReport", "LlmOpsRun", "LlmWikiChunk", "LlmWikiDocument", "LlmWikiPage",
+    "LlmWikiProposal", "LlmWikiSource",
     "SignupRequest",
     "Cluster",
     "ResourceCountSnapshot",
@@ -147,6 +157,9 @@ __all__ = [
     "LlmCredential",
     "IncidentAnalysis",
     "AgentConversation",
+    "AssistantProject",
+    "AssistantSkill",
+    "AssistantSkillVersion",
     "AgentMessage",
     "Workflow",
     "WorkflowStep",
@@ -176,7 +189,6 @@ __all__ = [
     "CommandEntry",
     "User",
     "UserSetting",
-    "Island",
     "AuditLog",
     "SystemErrorLog",
     "DeepCheckDefinition",
@@ -194,12 +206,20 @@ __all__ = [
     "OsParamChange",
     "NodeParamWatchRule",
     "NodeParamAgent",
+    "ManagerAppService",
+    "ManagerOsService",
+    "ManagerDevopsMeta",
     "MaintenanceWindow",
     "NodeNicState",
     "CiliumBpfAgent",
     "CiliumDatapathRun",
     "NodeInspectCheck",
     "NodeInspectRun",
+    "LifecycleCheck",
+    "LifecycleCheckResult",
+    "LifecycleClusterState",
+    "LifecycleKind",
+    "LifecycleRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",
@@ -254,6 +274,8 @@ __all__ = [
     "TenantMember",
     "ClusterBinding",
     "ClusterUserGrant",
+    "ClusterRoleGrant",
+    "CLUSTER_GRANT_ROLES",
     "CLUSTER_GRANT_LEVELS",
     "CLUSTER_ACCESS_LEVELS",
 ]

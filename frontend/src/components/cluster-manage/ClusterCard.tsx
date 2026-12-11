@@ -6,7 +6,7 @@ import type { Cluster } from '@/types';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
 import { ClusterCheckIcon } from '@/components/common/ClusterCheckIcon';
-import { STATUS_STYLE, OVERLAP_COLORS } from './constants';
+import { OVERLAP_COLORS } from './constants';
 import { useOperationLevels, levelBadgeClass, levelBadgeStyle, levelLabel, levelColor, levelIcon } from '@/hooks/useOperationLevels';
 import { CidrRow } from './CidrRow';
 import { InternalIpRow } from './InternalIpRow';
@@ -45,7 +45,6 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
   // 상태는 K8s 허브 점검 탭 결과가 원천(글자 라벨 없이 아이콘, 누르면 점검 탭의 문제 항목).
   const { byId: checkSummary } = useClusterCheckSummaries();
   const summary = checkSummary.get(cluster.id);
-  const st = STATUS_STYLE[summary?.status === 'warning' || summary?.status === 'critical' ? summary.status : 'healthy'];
   const { data: opsLevels } = useOperationLevels();
   // 테넌트 바인딩은 클러스터마다 다르다 — 역할은 있어도 이 클러스터에 operate 가 없으면 비활성 + 사유.
   const { canOperate, withHint, ariaWithHint } = useCanOperate(cluster.id);
@@ -82,19 +81,19 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
   const iconBtn = 'p-1.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
   return (
-    <MacCard rootClassName={`border-l-4 ${st.border} shadow-card`} bodyPadding="p-0" className="flex flex-col h-full">
+    <MacCard rootClassName="shadow-card" bodyPadding="p-0" className="flex flex-col h-full">
       {/* 카드 헤더 */}
       <div className="px-4 pt-4 pb-3 border-b border-border/50">
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1.5">
               <ClusterCheckIcon clusterId={cluster.id} summary={summary} className="-ml-1" />
-              <h3 className="text-sm font-bold truncate">{cluster.name}</h3>
+              <h3 className="text-sm font-semibold truncate">{cluster.name}</h3>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {cluster.operationLevel && (
                 <span
-                  className={`inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full border ${levelBadgeClass(levelColor(opsLevels, cluster.operationLevel))}`}
+                  className={`inline-flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded border ${levelBadgeClass(levelColor(opsLevels, cluster.operationLevel))}`}
                   style={levelBadgeStyle(opsLevels, cluster.operationLevel)}
                 >
                   <span aria-hidden>{levelIcon(opsLevels, cluster.operationLevel)}</span>
@@ -102,7 +101,7 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
                 </span>
               )}
               {cluster.region && (
-                <span className="text-xs px-1.5 py-0.5 rounded-full bg-secondary text-muted-foreground">
+                <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">
                   {cluster.region}
                 </span>
               )}

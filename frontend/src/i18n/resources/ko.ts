@@ -14,8 +14,8 @@ export const ko = {
     /** NAV_MAP 의 `labelKey` — 경로를 camelCase 로 옮긴 이름(`/daily-check/review` → `dailyCheckReview`). */
     page: {
       home: '홈',
-      island: '나의 아일랜드',
       k8sHub: 'K8s 클러스터',
+      devopsManager: 'DevOps Manager',
       k8sManage: 'K8s 상세 관리',
       k8sAllocation: 'K8s 자원 관리',
       k9s: 'k9s 콘솔',
@@ -72,6 +72,8 @@ export const ko = {
       commands: '주요 명령어',
       scripts: '스크립트 라이브러리',
       opsNotes: '운영 노트보드',
+      llmWiki: 'LLM 위키',
+      assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS 작업흐름',
       mindmap: '마인드맵',
       workflow: '워크플로',
@@ -82,7 +84,7 @@ export const ko = {
     },
     /** GROUPS 의 `labelKey`(= 그룹 id). */
     group: {
-      k8s: 'K8s 클러스터',
+      k8s: '클러스터 화면',
       observe: '관측',
       inspect: '점검·진단',
       operate: '운영 조작',
@@ -95,7 +97,7 @@ export const ko = {
     },
     /** GROUPS 의 `descriptionKey` — 설명이 있는 그룹만. */
     groupDesc: {
-      k8s: '클러스터 하나를 골라 상세·리소스·자원·관측·로그·점검·진단·구성·콘솔을 한 화면에서',
+      k8s: 'DevOps Manager 에서 클러스터를 골라 노드·상세 관리·자원·점검·구성·콘솔을 한 화면에서',
       observe: '상태를 본다 — 읽기 전용',
       inspect: '상태를 확인·기록하고 원인을 추적한다',
       operate: '클러스터·노드·스토리지에 명령을 보낸다 — 실행 전 대상을 확인할 것',
@@ -105,7 +107,7 @@ export const ko = {
     },
   },
   shell: {
-    homeButton: '홈으로',
+    homeButton: 'DevOps Manager (홈)',
     mainNav: '메인 네비게이션',
     back: '뒤로가기',
     favorites: '즐겨찾기',
@@ -123,18 +125,11 @@ export const ko = {
       bugFixLogHint: 'admin 전용 — 개발팀 내부 산출물',
     },
     user: {
-      profile: '내 정보 · 담당 설정',
-      changePassword: '비밀번호 변경',
-      exportSettings: '개인 설정 내보내기',
-      exportSettingsHint: '홈·사이드바·즐겨찾기·터미널 색상·테마 등 내 설정을 파일로 받는다(비밀번호 제외)',
-      importSettings: '개인 설정 가져오기',
-      importSettingsHint: '내보낸 파일로 내 설정을 바꾼다 — 새 환경·새 PC 로 옮길 때',
+      profile: '내 정보 변경',
       theme: '테마',
       accent: '강조색',
       accentDisabledHint:
         '그림 테마(움버·플래스터·아침 식사·릴리프·할리퀸과 목걸이를 한 여인·오장팡 자개·김환기 창·피카소·후안 그리스)와 컴포트·고대비 바탕은 자체 색을 써서 강조색을 바꿀 수 없다',
-      navStyle: '네비게이션 스타일',
-      language: '언어',
       logout: '로그아웃',
     },
     logout: {
@@ -144,7 +139,7 @@ export const ko = {
     },
     /** stores/themeStore.ts 의 THEMES 와 같은 id. */
     theme: {
-      light: '라이트 (기본)',
+      light: '라이트',
       dark: '다크',
       comfort: '컴포트',
       'high-contrast': '고대비',
@@ -160,6 +155,7 @@ export const ko = {
       'picasso-portrait': '피카소 소녀의 초상',
       'picasso-violin': '피카소 바이올린',
       'gris-guitar': '후안 그리스 기타',
+      manager: 'Manager 클래식 (기본)',
       system: '시스템',
     },
     /** stores/themeStore.ts 의 ACCENTS 와 같은 id. */
@@ -171,12 +167,6 @@ export const ko = {
       coral: '코랄',
       violet: '바이올렛',
     },
-    /** stores/navStyleStore.ts 의 NAV_STYLES 와 같은 id. */
-    navStyle: {
-      classic: '클래식',
-      spotlight: '스포트라이트 (기본)',
-      notch: '글로우 노치',
-    },
     topbar: {
       greeting: '{{name}}님',
       workNav: '업무',
@@ -184,6 +174,7 @@ export const ko = {
       workMenu: '업무 메뉴',
       search: '화면 검색',
       searchHint: '화면 검색 (Ctrl/⌘+K)',
+      assistant: 'DEVOPS AI ASSISTANT (Ctrl/⌘+J)',
       noApps: '설치된 앱이 없습니다.',
       teamShared: '팀 공유',
       sharedFallback: '공유',
@@ -200,6 +191,7 @@ export const ko = {
       unpinLabel: '{{label}} 즐겨찾기 해제',
     },
     k8sClusters: {
+      title: '클러스터',
       search: '클러스터 이름 · 리전 검색',
       loading: '클러스터 목록을 불러오는 중…',
       emptyTitle: '볼 수 있는 클러스터가 없습니다',
@@ -312,7 +304,6 @@ export const ko = {
     special: {
       back: { label: '뒤로가기', description: '이전 화면으로 돌아가는 버튼' },
       favorites: { label: '즐겨찾기', description: '자주 쓰는 화면을 별표로 모아본다' },
-      island: { label: '나의 아일랜드', description: '내가 꾸민 커스텀 화면' },
     },
     order: {
       title: '표시 순서',

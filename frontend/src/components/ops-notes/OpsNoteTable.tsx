@@ -1,9 +1,10 @@
 import { useRef, useState, type ComponentType } from 'react';
 import { Pencil, Trash2, Pin, PinOff, ExternalLink, ChevronUp, ChevronDown, ArrowUpDown } from 'lucide-react';
 import type { OpsNote, OpsNoteUpdate } from '@/types';
-import { formatRelativeTime, stripHtml } from '@/lib/utils';
+import { formatRelativeTime, stripHtml, cn } from '@/lib/utils';
 import { DoubleScrollX } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { fieldClass } from '@/components/ui/input';
 
 export type OpsNoteSortKey = 'title' | 'service' | 'author' | 'updatedAt';
 
@@ -60,7 +61,7 @@ function InlineText({
       onBlur={commit}
       placeholder={placeholder}
       onClick={(e) => e.stopPropagation()}
-      className={`w-full px-2 py-1 text-sm bg-background border border-primary/40 rounded focus:outline-none focus:border-primary ${className}`}
+      className={cn(fieldClass, 'w-full px-2 text-sm border-primary/40 h-7', className)}
     />
   );
 }

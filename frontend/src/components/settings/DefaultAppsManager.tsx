@@ -65,7 +65,7 @@ export function DefaultAppsManager() {
             type="button"
             onClick={() => setDraft(null)}
             disabled={!dirty || update.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs text-muted-foreground hover:bg-secondary disabled:opacity-50"
+            className="h-7 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs text-muted-foreground hover:bg-secondary disabled:opacity-50"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden />
             {t('settings.defaultApps.revert')}
@@ -74,7 +74,7 @@ export function DefaultAppsManager() {
             type="button"
             onClick={save}
             disabled={!dirty || update.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-xs hover:bg-primary/90 disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" aria-hidden />
             {t('settings.defaultApps.save')}
@@ -104,7 +104,7 @@ export function DefaultAppsManager() {
                       type="button"
                       onClick={() => toggle(app.id)}
                       aria-pressed={on}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs transition-colors ${
+                      className={`h-7 inline-flex items-center gap-1.5 px-2.5 rounded-xl border text-xs transition-colors ${
                         on
                           ? 'border-primary/40 bg-primary/10 text-foreground'
                           : 'border-border text-muted-foreground hover:bg-secondary'

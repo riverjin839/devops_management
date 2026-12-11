@@ -102,7 +102,7 @@ export function DeepCheckRunHistory({ definition, clusters, runClusterId, onRun,
                 ? '즉시 1회 실행하고 이력에 기록'
                 : '글로벌 정의는 좌측에서 클러스터를 선택해야 실행할 수 있습니다'
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1 text-xs hover:bg-muted disabled:opacity-50"
+            className="h-7 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 text-xs hover:bg-muted disabled:opacity-50"
           >
             <Play className="w-3 h-3" />
             {running ? '실행 중…' : '지금 실행'}
@@ -191,7 +191,7 @@ export function DeepCheckRunHistory({ definition, clusters, runClusterId, onRun,
             type="button"
             disabled={offset === 0}
             onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-            className="rounded-lg border border-border px-2.5 py-1 hover:bg-muted disabled:opacity-40"
+            className="inline-flex items-center h-7 rounded-lg border border-border px-2.5 hover:bg-muted disabled:opacity-40"
           >
             이전
           </button>
@@ -202,7 +202,7 @@ export function DeepCheckRunHistory({ definition, clusters, runClusterId, onRun,
             type="button"
             disabled={offset + PAGE_SIZE >= total}
             onClick={() => setOffset(offset + PAGE_SIZE)}
-            className="rounded-lg border border-border px-2.5 py-1 hover:bg-muted disabled:opacity-40"
+            className="inline-flex items-center h-7 rounded-lg border border-border px-2.5 hover:bg-muted disabled:opacity-40"
           >
             다음
           </button>

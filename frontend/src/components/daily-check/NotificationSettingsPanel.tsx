@@ -14,6 +14,8 @@ import {
 } from '@/hooks/useNotifications';
 import { hasRole, useAuthStore } from '@/stores/authStore';
 import type { NotificationChannel, NotificationChannelInput, NotificationChannelType } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // 채널 조회는 operator, 생성·수정·삭제·테스트 발송은 admin(서버 `routers/notifications.py`). 비밀 값은 가려서 온다.
 const ADMIN_HINT = 'admin 권한이 필요합니다';
@@ -62,7 +64,7 @@ export function NotificationSettingsPanel() {
           disabled={!isAdmin}
           title={isAdmin ? '채널 추가' : ADMIN_HINT}
           aria-label={isAdmin ? '채널 추가' : `채널 추가 — ${ADMIN_HINT}`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5" />
           {adding ? '닫기' : '채널 추가'}
@@ -221,12 +223,12 @@ function ChannelForm({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="채널 이름"
-          className="rounded-xl border border-border bg-card px-3 py-2 text-sm"
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}
         />
         <select
           value={channelType}
           onChange={(e) => setChannelType(e.target.value as NotificationChannelType)}
-          className="rounded-xl border border-border bg-card px-3 py-2 text-sm"
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}
         >
           {CHANNEL_TYPES.map((t) => (
             <option key={t.value} value={t.value}>{t.label}</option>
@@ -235,7 +237,7 @@ function ChannelForm({
         <select
           value={minSeverity}
           onChange={(e) => setMinSeverity(e.target.value)}
-          className="rounded-xl border border-border bg-card px-3 py-2 text-sm"
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}
         >
           <option value="warning">warning 이상</option>
           <option value="critical">critical 만</option>
@@ -249,7 +251,7 @@ function ChannelForm({
         }}
         placeholder={placeholderByType[channelType]}
         rows={4}
-        className="w-full rounded-xl border border-border bg-card px-3 py-2 text-sm font-mono resize-y"
+        className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono resize-y')}
       />
       {error && <div className="text-sm text-status-critical">{error}</div>}
       <div className="flex justify-end">

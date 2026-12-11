@@ -465,13 +465,13 @@ export function DayScheduleBoard({ selectedClusterId }: DayScheduleBoardProps) {
         <button
           type="button"
           onClick={() => navigate('/tasks-mgmt')}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-border bg-secondary text-muted-foreground text-xs font-semibold hover:text-foreground hover:bg-secondary/80"
+          className="h-7 inline-flex items-center gap-1 px-2 rounded-lg border border-border bg-secondary text-muted-foreground text-xs font-semibold hover:text-foreground hover:bg-secondary/80"
           title="업무 관리로 이동">
           <ClipboardList className="w-3 h-3" /> 업무 관리
         </button>
         <button
           onClick={() => setQuickAdd({ time: isToday ? `${String(Math.min(new Date().getHours(), 23)).padStart(2, '0')}:00` : '09:00', assignee: meOnly ? (selectedName || undefined) : undefined })}
-          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-primary/30 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20"
+          className="inline-flex h-7 items-center gap-1 px-2 rounded-lg border border-primary/30 bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20"
           title="업무 추가">
           <Plus className="w-3 h-3" /> 업무 추가
         </button>
@@ -708,7 +708,7 @@ function SessionBox({
         </div>
         {!compact && (
           <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted-foreground min-w-0">
-            <span className={cn('w-3.5 h-3.5 rounded-full flex items-center justify-center text-[7px] font-bold flex-shrink-0', assigneeColor(primary))}>
+            <span className={cn('w-3.5 h-3.5 rounded-full flex items-center justify-center text-[7px] font-semibold flex-shrink-0', assigneeColor(primary))}>
               {primary.slice(0, 2).toUpperCase()}
             </span>
             <span className="tabular-nums">{fmtMin(session.startMin)}–{fmtMin(session.endMin)}</span>

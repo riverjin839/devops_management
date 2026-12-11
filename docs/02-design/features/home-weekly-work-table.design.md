@@ -7,7 +7,7 @@
 > **Author**: riverjin839
 > **Date**: 2026-06-01
 > **Status**: Draft
-> **Planning Doc**: [home-weekly-work-table.plan.md](../../01-plan/features/home-weekly-work-table.plan.md)
+> **Planning Doc**: `home-weekly-work-table.plan.md` (정리됨 — git 이력 참고)
 
 ---
 

@@ -53,7 +53,7 @@ export function CheckHeatmapSettingsPane({ open, onClose, items }: Props) {
           <p className="text-xs text-muted-foreground mt-0.5">바꾸면 바로 반영되고 이 브라우저에만 저장됩니다.</p>
         </div>
         <ul className="space-y-2">
-          {(Object.keys(STATE_LABEL) as (HeatmapColorKey | 'none')[]).filter((k): k is HeatmapColorKey => k !== 'none').map((k) => (
+          {(Object.keys(COLOR_HINT) as HeatmapColorKey[]).map((k) => (
             <li key={k} className="flex items-center gap-3">
               <input
                 id={`hm-color-${k}`}

@@ -111,6 +111,7 @@
 | Variable | Default | 읽는 곳 |
 |---|---|---|
 | `ALLOWED_ORIGINS` | *(empty)* | `main.py` — 추가 CORS origin (콤마 구분) |
+| `LLM_WIKI_PATH_ROOTS` | *(empty)* | `services/llm_wiki/sources.py` — LLM 위키 「서버 경로」 소스가 읽을 수 있는 디렉터리 허용 목록(콤마 구분). 비우면 제한 없음 — 운영에서는 문서 볼륨 마운트 경로만 적는 것을 권장 |
 | `PEP_K9S_SSH_ENABLED` | `true` | `routers/k9s_ssh.py` — k9s 콘솔(SSH 웹 터미널) on/off. `false`\|`0`\|`no` 면 WS 를 4403 으로 거부 |
 | `PEP_NODE_SSH_ENABLED` | `true` | `routers/node_ssh.py` — 노드 SSH 터미널 on/off (위와 동일 규칙) |
 | `K8S_API_TIMEOUT` | `30.0` | `services/k8s_client_pool.py` — 대상 K8s 호출에서 `_request_timeout` 을 지정하지 않은 요청에 주입하는 기본 read timeout(초). watch·로그 follow(`_preload_content=False`)에는 주입하지 않음 |

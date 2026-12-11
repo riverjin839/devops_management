@@ -4,10 +4,11 @@ import { useJiraUnlink, useJiraRelink } from '@/hooks/useJira';
 import { useToast, ConfirmDialog, RunLogPanel } from '@/components/common';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import type { WorkItem } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 interface JiraLinkDialogProps {
   open: boolean;
@@ -18,8 +19,7 @@ interface JiraLinkDialogProps {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 /**
  * 업무의 Jira **연결 관리** — 해제 / 다른 이슈로 변경 / 업무까지 삭제.
@@ -112,9 +112,6 @@ export function JiraLinkDialog({ open, onClose, item, missingDetail }: JiraLinkD
       <Dialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
         <DialogContent className="max-w-md">
           <DialogHeader className="flex-row items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-jira/10 flex items-center justify-center flex-shrink-0">
-              <Link2 className="w-5 h-5 text-brand-jira" />
-            </div>
             <div className="min-w-0 flex-1">
               <DialogTitle>Jira 연결 관리</DialogTitle>
               <DialogDescription className="truncate">

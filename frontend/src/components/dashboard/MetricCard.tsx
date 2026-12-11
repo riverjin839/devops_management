@@ -1,5 +1,5 @@
 import { MetricCard as MetricCardType, MetricQueryResult } from '@/types';
-import { ExternalLink, Trash2, AlertTriangle, WifiOff, Pencil, RefreshCw } from 'lucide-react';
+import { Activity, ExternalLink, Trash2, AlertTriangle, WifiOff, Pencil, RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMetricSparkline } from '@/hooks/useMetricCards';
 import { Sparkline } from '@/components/ui/Sparkline';
@@ -81,7 +81,7 @@ function GaugeDisplay({ value, thresholds, unit }: { value: number | null | unde
   return (
     <div className="space-y-2">
       <div className="flex items-baseline justify-between">
-        <span className={`text-2xl font-bold tabular-nums ${getThresholdColor(value, thresholds)}`}>
+        <span className={`text-xl font-semibold tabular-nums ${getThresholdColor(value, thresholds)}`}>
           {formatValue(value, unit)}
         </span>
       </div>
@@ -99,7 +99,7 @@ function GaugeDisplay({ value, thresholds, unit }: { value: number | null | unde
 function ValueDisplay({ value, thresholds, unit }: { value: number | null | undefined; thresholds?: string; unit: string }) {
   return (
     <div className="flex items-baseline gap-1">
-      <span className={`text-3xl font-bold tabular-nums ${getThresholdColor(value, thresholds)}`}>
+      <span className={`text-xl font-semibold tabular-nums ${getThresholdColor(value, thresholds)}`}>
         {formatValue(value, unit)}
       </span>
     </div>
@@ -243,16 +243,16 @@ export function MetricCard({ card, result, onDelete, onEdit }: MetricCardProps) 
     <div className="bg-card border border-border rounded-md p-5 hover:border-muted-foreground/30 transition-colors relative group">
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
-        <div className="w-11 h-11 rounded-lg bg-secondary flex items-center justify-center text-xl">
-          {card.icon}
-        </div>
+        <span className="w-4 h-5 flex items-center justify-center shrink-0" aria-hidden>
+          {card.icon || <Activity className="w-4 h-4 text-muted-foreground" />}
+        </span>
         <div className="flex items-center gap-1.5">
           {card.grafanaPanelUrl && (
             <a
               href={card.grafanaPanelUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-1.5 hover:bg-secondary rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+              className="p-1.5 hover:bg-secondary rounded-lg transition-colors opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
               title="Open in Grafana"
             >
               <ExternalLink className="w-3.5 h-3.5 text-muted-foreground" />
@@ -261,7 +261,7 @@ export function MetricCard({ card, result, onDelete, onEdit }: MetricCardProps) 
           {onDelete && (
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(); }}
-              className="p-1.5 hover:bg-status-critical/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+              className="p-1.5 hover:bg-status-critical/10 rounded-lg transition-colors opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
               title="Delete card"
               aria-label="Delete card"
             >
@@ -271,14 +271,14 @@ export function MetricCard({ card, result, onDelete, onEdit }: MetricCardProps) 
           {onEdit && (
             <button
               onClick={(e) => { e.stopPropagation(); onEdit(); }}
-              className="p-1.5 hover:bg-primary/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100"
+              className="p-1.5 hover:bg-primary/10 rounded-lg transition-colors opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100"
               title="Edit card"
               aria-label="Edit card"
             >
               <Pencil className="w-3.5 h-3.5 text-primary" />
             </button>
           )}
-          <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-secondary text-muted-foreground">
+          <span className="px-2 py-0.5 text-xs font-medium rounded bg-secondary text-muted-foreground">
             {card.category}
           </span>
         </div>

@@ -9,8 +9,8 @@ export const en: TranslationResource = {
   nav: {
     page: {
       home: 'Home',
-      island: 'My Island',
       k8sHub: 'K8s Cluster Hub',
+      devopsManager: 'DevOps Manager',
       k8sManage: 'K8s Management',
       k8sAllocation: 'K8s Resources',
       k9s: 'k9s Console',
@@ -67,6 +67,8 @@ export const en: TranslationResource = {
       commands: 'Key Commands',
       scripts: 'Script Library',
       opsNotes: 'Ops Notes Board',
+      llmWiki: 'LLM Wiki',
+      assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS Workflow',
       mindmap: 'Mind Map',
       workflow: 'Workflows',
@@ -76,7 +78,7 @@ export const en: TranslationResource = {
       documents: 'Documents',
     },
     group: {
-      k8s: 'K8s Cluster',
+      k8s: 'Cluster screen',
       observe: 'Observe',
       inspect: 'Check & Diagnose',
       operate: 'Operate',
@@ -88,7 +90,7 @@ export const en: TranslationResource = {
       system: 'System',
     },
     groupDesc: {
-      k8s: 'Pick one cluster and work its details, resources, capacity, observability, logs, checks, diagnostics, config and consoles in one screen',
+      k8s: 'Pick a cluster in DevOps Manager and work its nodes, resources, capacity, checks, config and consoles in one screen',
       observe: 'See the current state — read-only',
       inspect: 'Check and record state, and trace root causes',
       operate: 'Send commands to clusters, nodes, and storage — confirm the target before running',
@@ -98,7 +100,7 @@ export const en: TranslationResource = {
     },
   },
   shell: {
-    homeButton: 'Go to Home',
+    homeButton: 'DevOps Manager (Home)',
     mainNav: 'Main navigation',
     back: 'Back',
     favorites: 'Favorites',
@@ -116,18 +118,11 @@ export const en: TranslationResource = {
       bugFixLogHint: 'Admin only — internal development artifact',
     },
     user: {
-      profile: 'My Profile & Assignments',
-      changePassword: 'Change Password',
-      exportSettings: 'Export Personal Settings',
-      exportSettingsHint: 'Download your settings (home, sidebar, favorites, terminal colors, theme…) as a file — passwords excluded',
-      importSettings: 'Import Personal Settings',
-      importSettingsHint: 'Replace your settings with an exported file — useful when moving to a new environment or PC',
+      profile: 'Edit My Profile',
       theme: 'Theme',
       accent: 'Accent Color',
       accentDisabledHint:
         'Painting themes (Umber, Plaster, Breakfast, Relief, Harlequin, Ozenfant, Kim Whanki, Picasso, Juan Gris) and the Comfort and High Contrast backgrounds use their own colors, so the accent color cannot be changed',
-      navStyle: 'Navigation Style',
-      language: 'Language',
       logout: 'Log Out',
     },
     logout: {
@@ -136,7 +131,7 @@ export const en: TranslationResource = {
       confirm: 'Log Out',
     },
     theme: {
-      light: 'Light (Default)',
+      light: 'Light',
       dark: 'Dark',
       comfort: 'Comfort',
       'high-contrast': 'High Contrast',
@@ -152,6 +147,7 @@ export const en: TranslationResource = {
       'picasso-portrait': 'Picasso Portrait of a Girl',
       'picasso-violin': 'Picasso Violin',
       'gris-guitar': 'Juan Gris Guitar',
+      manager: 'Manager Classic (Default)',
       system: 'System',
     },
     accent: {
@@ -162,11 +158,6 @@ export const en: TranslationResource = {
       coral: 'Coral',
       violet: 'Violet',
     },
-    navStyle: {
-      classic: 'Classic',
-      spotlight: 'Spotlight (default)',
-      notch: 'Glow Notch',
-    },
     topbar: {
       greeting: '{{name}}',
       workNav: 'Work',
@@ -174,6 +165,7 @@ export const en: TranslationResource = {
       workMenu: 'Work Menu',
       search: 'Search screens',
       searchHint: 'Search screens (Ctrl/⌘+K)',
+      assistant: 'DEVOPS AI ASSISTANT (Ctrl/⌘+J)',
       noApps: 'No apps installed.',
       teamShared: 'Shared with Team',
       sharedFallback: 'Shared',
@@ -190,6 +182,7 @@ export const en: TranslationResource = {
       unpinLabel: 'Remove {{label}} from favorites',
     },
     k8sClusters: {
+      title: 'Clusters',
       search: 'Search name or region',
       loading: 'Loading clusters…',
       emptyTitle: 'No clusters to show',
@@ -200,7 +193,7 @@ export const en: TranslationResource = {
       critical: 'Critical',
       nodes: '{{count}} nodes',
       readOnly: 'Read',
-      openHub: 'Open cluster hub',
+      openHub: 'All clusters (DevOps Manager)',
       switch: 'Switch cluster',
     },
   },
@@ -295,7 +288,6 @@ export const en: TranslationResource = {
     special: {
       back: { label: 'Back', description: 'A button that returns to the previous screen' },
       favorites: { label: 'Favorites', description: 'Collect the screens you use most with a star' },
-      island: { label: 'My Island', description: 'Your own custom screen' },
     },
     order: {
       title: 'Display Order',

@@ -136,17 +136,26 @@ export default {
       // DEFAULT(4)·xl(12)·2xl(16) 은 고정이라 --radius 가 큰 테마(컴포트)에서 타일이 버튼보다
       // 둥글어지는 등 관계가 뒤집혔다. --radius 8px(라이트·다크·고대비)에서는 기존 값과 같다.
       borderRadius: {
-        DEFAULT: "calc(var(--radius) - 4px)",
-        sm: "calc(var(--radius) - 4px)",
-        md: "calc(var(--radius) - 2px)",
-        lg: "var(--radius)",
-        xl: "calc(var(--radius) + 4px)",
-        "2xl": "calc(var(--radius) + 8px)",
+        // 모서리 모양(D-258) — `--corner` 가 0(각진, 기본)이면 전 단계가 0, 1(둥근, 설정 > 화면)이면 예전 값.
+        // rounded-full(점·아바타·스위치)은 모양 설정과 무관하게 원으로 남는다.
+        DEFAULT: "calc((var(--radius) - 4px) * var(--corner))",
+        sm: "calc((var(--radius) - 4px) * var(--corner))",
+        md: "calc((var(--radius) - 2px) * var(--corner))",
+        lg: "calc(var(--radius) * var(--corner))",
+        xl: "calc((var(--radius) + 4px) * var(--corner))",
+        "2xl": "calc((var(--radius) + 8px) * var(--corner))",
+        // 예외: DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트 버튼 — 모서리 설정과 무관하게 늘 둥글다(사용자 결정).
+        // 다른 곳에 쓰지 않는다 — 일반 요소는 위 단계를 쓴다(DESIGN_SYSTEM.md §12 모서리).
+        composer: "calc(var(--radius) + 8px)",
+        // 예외: 메인 레일 홈(로고) 버튼 — 모서리 설정과 무관하게 늘 둥글다(사용자 결정). 다른 곳에 쓰지 않는다.
+        home: "var(--radius)",
       },
       // 카드 깊이 — 테마 토큰(--card-shadow). 라이트·다크·고대비는 none, 컴포트만 소프트 섀도.
       boxShadow: {
         card: "var(--card-shadow)",
         "card-hover": "var(--card-shadow-hover)",
+        // 메인 레일(떠 있는 바) 깊이 — index.css --rail-shadow.
+        rail: "var(--rail-shadow)",
       },
       // D-131: 외부 CDN 웹폰트(Inter·JetBrains Mono)를 걷고 시스템 스택으로 일원화 — 폐쇄망에서도
       // 같은 글꼴로 그려진다. sans 는 index.css body 와 같은 스택(한글은 Apple SD Gothic Neo·맑은 고딕),

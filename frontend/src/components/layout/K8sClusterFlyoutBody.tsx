@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -16,14 +17,14 @@ import { useClusterSwitchGuardStore } from '@/stores/clusterSwitchGuardStore';
 /** 이 개수 이상이면 목록 위에 검색창을 띄운다. */
 const SEARCH_MIN = 7;
 
-/** `/k8s/:clusterId/:view` 에서 현재 클러스터·뷰를 읽는다. 허브 밖이면 둘 다 undefined. */
+/** `/manager/clusters/:clusterId/:view` 에서 현재 클러스터·뷰를 읽는다. 허브 밖이면 둘 다 undefined. */
 function parseHubPath(pathname: string): { clusterId?: string; view?: string } {
-  const m = /^\/k8s\/([^/]+)(?:\/([^/]+))?/.exec(pathname);
+  const m = /^\/manager\/clusters\/([^/]+)(?:\/([^/]+))?/.exec(pathname);
   return m ? { clusterId: m[1], view: m[2] } : {};
 }
 
 /**
- * 사이드바 레일 "K8s 클러스터" 아이콘 flyout 본문 — 접근 권한이 있는 클러스터 목록.
+ * 사이드바 로고(홈 = DevOps Manager) 마우스오버 flyout · Manager 클러스터 화면 「클러스터 전환」 본문 — 접근 권한이 있는 클러스터 목록.
  * 목록은 `GET /clusters` 가 서버에서 `ClusterScope`(테넌트 바인딩·사용자 지정 권한)로 이미 거른 결과다.
  * 항목을 고르면 같은 허브 뷰를 유지한 채 그 클러스터로 이동한다.
  * 운영등급별 섹션(색·약칭·순서는 Settings 운영레벨이 원천 — UI-First)으로 묶고, 글꼴은 본문 스택을 그대로 쓴다.
@@ -112,7 +113,7 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
                       style={custom?.header}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-xs border-b ${cls.header}`}
                     >
-                      <span className="font-bold truncate">{level ? levelShortLabel(levels, level) : fullName}</span>
+                      <span className="font-semibold truncate">{level ? levelShortLabel(levels, level) : fullName}</span>
                       <span className="tabular-nums">{items.length}</span>
                     </p>
                   )}
@@ -132,11 +133,11 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
                         <ClusterCheckIcon clusterId={c.id} summary={checkSummary.get(c.id)} onNavigate={onNavigate} role="menuitem" />
                         <Link
                           // 허브 안에서 옮길 때는 뷰 쿼리(?service= 등)도 유지한다 — 허브의 클러스터 선택기와 같은 동작.
-                          to={`/k8s/${c.id}${view ? `/${view}` : ''}${currentId ? location.search : ''}`}
+                          to={`${CLUSTER_BASE}/${c.id}${view ? `/${view}` : ''}${currentId ? location.search : ''}`}
                           role="menuitem"
                           aria-current={active ? 'page' : undefined}
                           onClick={(e) => {
-                            if (!active && switchGuard?.({ clusterId: c.id, path: `/k8s/${c.id}${view ? `/${view}` : ''}` })) e.preventDefault();
+                            if (!active && switchGuard?.({ clusterId: c.id, path: `${CLUSTER_BASE}/${c.id}${view ? `/${view}` : ''}` })) e.preventDefault();
                             onNavigate();
                           }}
                           className={`flex-1 min-w-0 flex items-center gap-2 pl-1 pr-2.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/50 ${
@@ -148,7 +149,7 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
                             {meta && <span className="truncate text-xs leading-4 text-muted-foreground">{meta}</span>}
                           </span>
                           {readOnly && (
-                            <span className="text-xs px-1.5 rounded-full border border-border text-muted-foreground whitespace-nowrap">
+                            <span className="text-xs px-1.5 rounded border border-border text-muted-foreground whitespace-nowrap">
                               {t('shell.k8sClusters.readOnly')}
                             </span>
                           )}
@@ -167,7 +168,7 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
       <div className="mx-2 my-1 border-t border-border" />
       <div className="flex items-center mx-1">
         <Link
-          to="/k8s"
+          to="/"
           role="menuitem"
           onClick={onNavigate}
           className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"

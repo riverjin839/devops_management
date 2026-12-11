@@ -505,7 +505,7 @@ export function ServiceArchitecturePage() {
               type="button"
               onClick={() => setScheduleOpen(true)}
               title={isAdmin ? '현행화 주기(전역 cron)' : '현행화 주기 보기 — 변경은 관리자만'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-card hover:bg-secondary border border-border rounded-xl"
+              className="h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium bg-card hover:bg-secondary border border-border rounded-xl"
             >
               <CalendarClock className="w-3.5 h-3.5" />현행화 주기
             </button>
@@ -550,7 +550,7 @@ export function ServiceArchitecturePage() {
                           <span className={`w-2 h-2 rounded-full shrink-0 ${meta.color}`} title={meta.label} />
                           <span className="text-sm font-medium truncate flex-1">{m.serviceName}</span>
                           {mDrift > 0 && (
-                            <span className="text-xs font-bold text-status-warning" title="드리프트 감지">
+                            <span className="text-xs font-semibold text-status-warning" title="드리프트 감지">
                               Δ{mDrift}
                             </span>
                           )}
@@ -611,7 +611,7 @@ export function ServiceArchitecturePage() {
                 onClick={() => changeDisplay(display === 'list' ? 'canvas' : 'list')}
                 aria-pressed={display === 'list'}
                 title={display === 'list' ? '다이어그램으로 보기' : '노드·연결을 표로 보기(키보드로 상세·주석·수동 연결)'}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl border ${
+                className={`h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium rounded-xl border ${
                   display === 'list' ? 'border-primary/40 text-primary bg-primary/10' : 'border-border bg-card hover:bg-secondary'
                 }`}
               >
@@ -625,7 +625,7 @@ export function ServiceArchitecturePage() {
                   aria-pressed={editMode}
                   aria-label={ariaWithHint('편집 모드')}
                   title={withHint('편집 모드 — 노드 두 개를 차례로 클릭해 연결')}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl border ${
+                  className={`h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium rounded-xl border ${
                     editMode ? 'border-primary/40 text-primary bg-primary/10' : 'border-border bg-card hover:bg-secondary'
                   } disabled:opacity-50`}
                 >
@@ -636,7 +636,7 @@ export function ServiceArchitecturePage() {
                 onClick={() => setNodeDialogOpen(true)}
                 disabled={!doc || !canOperate}
                 aria-label={ariaWithHint('수동 노드 추가')} title={withHint('수동 노드 추가')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-card hover:bg-secondary border border-border rounded-xl disabled:opacity-50"
+                className="h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium bg-card hover:bg-secondary border border-border rounded-xl disabled:opacity-50"
               >
                 <Boxes className="w-3.5 h-3.5" />노드 추가
               </button>
@@ -661,7 +661,7 @@ export function ServiceArchitecturePage() {
                 disabled={!serviceId || runBusy || !canOperate}
                 aria-label={ariaWithHint('정리 동기화')}
                 title={withHint('정리 동기화 — 수동 연결·배치·주석이 없는 사라진 노드를 제거하며 현행화')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-card hover:bg-secondary border border-border rounded-xl disabled:opacity-50"
+                className="h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium bg-card hover:bg-secondary border border-border rounded-xl disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />정리
               </button>
@@ -669,7 +669,7 @@ export function ServiceArchitecturePage() {
                 onClick={() => { void runSync(false); }}
                 disabled={!serviceId || runBusy || !canOperate}
                 title={withHint('동기화 — K8s 리소스 수집·현행화')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50"
+                className="inline-flex h-7 items-center gap-1.5 px-3 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50"
               >
                 {syncMut.isPending
                   ? <Loader2 className="w-3.5 h-3.5 animate-spin" />

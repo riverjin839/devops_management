@@ -18,15 +18,24 @@ tools: Read, Glob, Grep, Edit, Write, Bash
 
 ## 핵심 규칙 (감사 시 위반 판정 기준)
 
-- 카드 `rounded-2xl` / 버튼·입력 `rounded-xl`, 그림자는 `.mac-shadow` (또는 다크모드 톤 단계).
-- JSX 내 raw hex 금지 → Tailwind 토큰(`text-primary` 등) 또는 `hsl(var(--*))`.
-  단, Recharts 등 차트 라이브러리의 색 prop 은 CSS 변수 참조로 우회 가능한지 먼저 검토.
-- 인라인 `style={{...}}` 금지 (portal 위치 계산 등 동적 계산값만 예외 — 색/여백 하드코딩은 위반).
-- 고정 팔레트(`text-white`, `bg-gray-*` 등) 대신 테마 토큰 사용 — 다크/라이트 모두 성립해야 함.
-- 섹션 카드는 `MacCard`. 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
-- 클러스터 선택은 `ClusterSidebar` **iconOnly** 만. 페이지 내 `<select>` 클러스터 선택기 금지.
-- 접근성: 아이콘 전용 버튼에 `aria-label`/`title`, 상태를 색으로만 전달하지 않기(아이콘/텍스트 병행),
-  `prefers-reduced-motion` 존중.
+**판정 원천은 `DESIGN_SYSTEM.md` §12(구현 표준)이고, 특히 §12.12 조합 규칙(AI 템플릿 티 방지)과 §12.12.1(설명은 hover)이 우선한다.**
+아래는 그 요약이다 — 값이 어긋나 보이면 이 파일이 아니라 §12 를 믿는다(2026-12 이전 이 절은 "카드 `rounded-2xl`·`.mac-shadow`"
+라는 옛 기준을 들고 있어 감사가 거꾸로 판정했다, D-248).
+
+- 모서리는 **기본 각진**(D-258, `--corner` 배율 0 — 설정에서 둥근 모서리 선택 가능). 코드는 토큰 클래스만: 카드 `rounded-md`, 버튼·입력 `rounded-xl`,
+  글자 칩 `rounded`. 알약형 `rounded-full` 칩·`rounded-none`/`rounded-[Npx]` 직접 지정은 위반. 그림자는 `shadow-card` 만.
+  카드 안 카드·단일 요소 래핑·hover-lift·그라데이션·`transition-all`·비모달 `backdrop-blur` 금지.
+- 토큰만: raw hex·고정 팔레트(`text-white`·`bg-gray-*`·Tailwind 색상명) 금지, 종류 구분은 `--chart-*`, 상태는 `status-*`.
+- **정상은 무채색**, 상태색은 비정상에만, 상태당 시각 신호 1개 — 측면 강조선(`border-l-4`) + 점 + 배지 같은 중복 금지.
+- 페이지 `<h1>` 은 공용 `PageHeader` 하나(`text-xl font-semibold`). 페이지·**모달** 머리에 아이콘 타일(`w-10 h-10 rounded-* bg-*/10`) 금지,
+  설명 문장은 제목 옆 `InfoHint`(ⓘ).
+- KPI 타일 행 금지(≤4 개는 `StatTile`, 5 개 이상은 표). 페이지 안 `text-3xl` 이상·`font-bold` 금지 — 위계는 h1 `text-xl` · 본문 `text-sm` · 보조 `text-xs`, 굵기 `font-semibold`.
+- 이모지·⚠✓✗ 문자 아이콘·장식용 `Sparkles` 금지(사용자가 골라 저장한 값만 예외), 아이콘 `text-primary` 틴트는 클릭 가능한 액션에만.
+- 빈·로딩·에러는 `common/EmptyState`·`LoadingState`. 용어는 한국어 표준어(§12.12-11).
+- 동작 버튼을 hover 로만 드러내지 않는다 — `opacity-0 group-hover` 를 쓰면 `group-focus-within`·`focus-visible` 도 함께(§12.12-15).
+- 클러스터 선택은 `ClusterSidebar` **iconOnly** 만. 인라인 `style={{...}}` 는 동적 계산값만 예외.
+- 접근성: 아이콘 전용 버튼에 `aria-label`+`title`, 색만으로 상태 전달 금지, `prefers-reduced-motion` 존중.
+- PR 전 자가 점검은 §12.12 끝의 13문항을 그대로 쓴다.
 
 ## 작업 방식
 

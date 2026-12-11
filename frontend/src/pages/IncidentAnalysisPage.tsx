@@ -21,7 +21,8 @@ import { useClusters } from '@/hooks/useCluster';
 import type {
   IncidentAnalysisRequest, IncidentAnalysisResult, KubeEvent, AnalyzePodItem, RagCitation,
 } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // 심각도 신호는 아이콘 + 라벨 글자색 하나만 — 카드 면·보더·배지는 중립 (§12.12-3, D-119).
 const SEVERITY_STYLE: Record<string, { icon: typeof AlertTriangle; text: string; label: string }> = {
@@ -193,7 +194,7 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
         </span>
       }
       actions={
-        <span className="text-xs px-2 py-0.5 rounded-full border bg-secondary border-border text-muted-foreground">
+        <span className="text-xs px-2 py-0.5 rounded border bg-secondary border-border text-muted-foreground">
           {analyzerLabel(result.analyzedBy)}
         </span>
       }
@@ -246,7 +247,7 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
           <p className="text-xs font-semibold text-muted-foreground mb-1.5">관련 런북</p>
           <div className="flex flex-wrap gap-1.5">
             {result.relatedRunbooks.map((rb) => (
-              <span key={rb} className="text-xs px-2 py-0.5 rounded-full bg-secondary border border-border text-muted-foreground">
+              <span key={rb} className="text-xs px-2 py-0.5 rounded bg-secondary border border-border text-muted-foreground">
                 {rb}
               </span>
             ))}
@@ -427,7 +428,7 @@ export function IncidentAnalysisPage() {
   // 언마운트 시 진행 중 분석 요청 중지
   useEffect(() => () => { abortRef.current?.abort(); }, []);
 
-  const ic = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+  const ic = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const lc = 'block text-sm font-medium text-muted-foreground mb-1';
 
   const events = useMemo(
@@ -773,7 +774,7 @@ export function IncidentAnalysisPage() {
                   onClick={handleAutofill}
                   disabled={!canAutofill || fetchCtx.isPending}
                   title="kubectl logs / events / describe 를 자동으로 가져와 아래 입력란을 채웁니다."
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl disabled:opacity-50"
+                  className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl disabled:opacity-50"
                 >
                   {fetchCtx.isPending
                     ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />수집 중…</>
@@ -855,7 +856,7 @@ export function IncidentAnalysisPage() {
                   onChange={(e) => { setRawEvents(e.target.value); setStructuredEvents([]); }}
                   placeholder={EVENTS_PLACEHOLDER}
                   rows={4}
-                  className={`${ic} font-mono text-sm resize-y`}
+                  className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
               </div>
             </MacCard>
@@ -873,7 +874,7 @@ export function IncidentAnalysisPage() {
                     onChange={(e) => setLogFilter(e.target.value)}
                     placeholder="로그 라인 필터 (예: ERROR, OOMKilled)"
                     aria-label="로그 라인 필터"
-                    className="pl-7 pr-7 py-1.5 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary w-72"
+                    className={cn(fieldClass, 'h-8 pl-7 pr-7 text-xs font-mono w-72')}
                   />
                   {logFilter && (
                     <button
@@ -904,7 +905,7 @@ export function IncidentAnalysisPage() {
                   onChange={(e) => setLogs(e.target.value)}
                   placeholder="자동 채우기를 누르거나 직접 붙여넣으세요..."
                   rows={12}
-                  className={`${ic} font-mono text-sm resize-y`}
+                  className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
                 {logFilter && curFiltered.matched > 0 && (
                   <LogViewer text={currentLogs} filterOverride={logFilter} maxHeight="max-h-64" className="mt-1" />
@@ -925,7 +926,7 @@ export function IncidentAnalysisPage() {
                   onChange={(e) => setPreviousLogs(e.target.value)}
                   placeholder="kubectl logs --previous 출력 (재시작이 있을 때만)"
                   rows={8}
-                  className={`${ic} font-mono text-sm resize-y`}
+                  className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
                 {logFilter && prevFiltered.matched > 0 && (
                   <LogViewer text={previousLogs} filterOverride={logFilter} maxHeight="max-h-48" className="mt-1" />
@@ -939,7 +940,7 @@ export function IncidentAnalysisPage() {
                   onChange={(e) => setDescribe(e.target.value)}
                   placeholder="kubectl describe pod 출력을 붙여넣으세요..."
                   rows={10}
-                  className={`${ic} font-mono text-sm resize-y`}
+                  className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
               </div>
             </MacCard>

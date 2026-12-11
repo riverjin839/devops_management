@@ -14,7 +14,7 @@ import {
 import type {
   OpsNote, CommandEntry, WorkGuide, WorkItem, Workflow, CommandImportance,
 } from '@/types';
-import { formatRelativeTime, stripHtml, parseUTC } from '@/lib/utils';
+import { formatRelativeTime, stripHtml, parseUTC, cn } from '@/lib/utils';
 import { ServiceSidebar, EmptyState, Skeleton, PageShell } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useServiceCatalog } from '@/hooks/useServiceCatalog';
@@ -25,6 +25,7 @@ import { OpsNotesPage } from './OpsNotesPage';
 import { MindMapPage } from './MindMapPage';
 import { OntologyPage } from './OntologyPage';
 import { TrendDigestPage } from './TrendDigestPage';
+import { fieldClass } from '@/components/ui/input';
 
 // ── 통합 항목 모델 ───────────────────────────────────────────────────────────
 type HubKind = 'task' | 'note' | 'command' | 'guide' | 'item' | 'workflow';
@@ -397,7 +398,7 @@ export function KnowledgeHubPage() {
             <div className="w-full flex items-center gap-2 flex-wrap">
               <button
                 onClick={() => setKindFilter('')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+                className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
                   !kindFilter
                     ? 'bg-primary text-primary-foreground border-primary'
                     : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -415,7 +416,7 @@ export function KnowledgeHubPage() {
                   <button
                     key={k}
                     onClick={() => setKindFilter(isActive ? '' : k)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+                    className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
                       isActive
                         ? `${meta.chip} border-transparent ring-1 ring-current/30`
                         : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -432,7 +433,7 @@ export function KnowledgeHubPage() {
                 <button
                   onClick={() => setP({ open: openOnly ? '' : '1' })}
                   title="미조치 상태인 이슈만 보기"
-                  className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+                  className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
    openOnly
    ? 'bg-status-critical/10 text-status-critical border-status-critical/40 ring-1 ring-status-critical/30'
    : 'bg-background border-border text-muted-foreground hover:border-status-critical/50'
@@ -453,7 +454,7 @@ export function KnowledgeHubPage() {
                   <button
                     key={key}
                     onClick={() => setPeriodFilter(isActive ? '' : key)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-full border transition-colors ${
+                    className={`h-8 flex items-center gap-1.5 px-3 text-sm font-medium rounded border transition-colors ${
                       isActive
                         ? 'bg-primary/10 text-primary border-primary/40 ring-1 ring-primary/30'
                         : 'bg-background border-border text-muted-foreground hover:border-primary/50'
@@ -469,9 +470,7 @@ export function KnowledgeHubPage() {
                 <select
                   value={sprintFilter}
                   onChange={(e) => setP({ sprint: e.target.value })}
-                  className={`px-3 py-1.5 text-sm font-medium rounded-full border bg-background focus:outline-none focus:ring-2 focus:ring-primary/40 ${
-                    sprintFilter ? 'text-primary border-primary/40' : 'text-muted-foreground border-border'
-                  }`}
+                  className={cn(fieldClass, 'px-3 py-1.5 font-medium', sprintFilter ? 'text-primary border-primary/40' : 'text-muted-foreground')}
                 >
                   <option value="">스프린트 전체</option>
                   {sprints.map((s) => (
@@ -487,7 +486,7 @@ export function KnowledgeHubPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="제목, 본문, 카테고리에서 찾기…"
-                  className="w-full pl-9 pr-8 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className={cn(fieldClass, 'w-full h-8 pl-9 pr-8 text-sm')}
                 />
                 {search && (
                   <button
@@ -550,7 +549,7 @@ export function KnowledgeHubPage() {
                           className="border-b border-border last:border-b-0 hover:bg-muted/20 transition-colors cursor-pointer"
                         >
                           <td className="px-4 py-3 whitespace-nowrap">
-                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-full border ${meta.chip}`}>
+                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded border ${meta.chip}`}>
                               <KindIcon className="w-3 h-3" /> {meta.label}
                             </span>
                           </td>

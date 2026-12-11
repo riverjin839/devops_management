@@ -8,12 +8,13 @@ import { useDeleteRole, useUpsertRole } from '@/hooks/useK8sRbac';
 import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { RbacBinding, RbacPolicyRule, RbacRole } from '@/types';
 import { emptyRule, grantRiskReasons, isPepManaged, ruleDiff, ruleHasClusterScopedResource } from './rbacShared';
 import { GrantRiskDialog, RuleDiffList } from './GrantRiskDialog';
 import { Tag } from './RbacTags';
 import { RuleEditor } from './RuleEditor';
+import { fieldClass } from '@/components/ui/input';
 
 /** ServiceAccount 탭의 "연결된 권한" 클릭 한 건 — 그 롤을 찾아 바로 선택시킨다.
  *  같은 롤을 두 번 연달아 눌러도 다시 반응하도록 매 클릭마다 새 객체(token)로 보낸다. */
@@ -258,7 +259,7 @@ export function RolePanel({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="이름 / 리소스 검색…"
-              className="w-full pl-9 pr-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
             />
           </div>
           <button
@@ -267,7 +268,7 @@ export function RolePanel({
             aria-pressed={includeSystem}
             title="쿠버네티스 빌트인(system:*) 롤도 함께 보기"
             aria-label="빌트인 롤 포함"
-            className={`px-3 py-2 rounded-xl border text-xs ${
+            className={`inline-flex items-center h-8 px-3 rounded-xl border text-xs ${
               includeSystem ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'
             }`}
           >
@@ -327,7 +328,7 @@ export function RolePanel({
                         {r.name}
                       </button>
                       {isPepManaged(r.labels) && (
-                        <span className="ml-1.5 text-xs px-1.5 py-px rounded-full border border-border bg-secondary text-muted-foreground font-medium">
+                        <span className="ml-1.5 text-xs px-1.5 py-px rounded border border-border bg-secondary text-muted-foreground font-medium">
                           PEP
                         </span>
                       )}
@@ -411,7 +412,7 @@ export function RolePanel({
                 disabled={!dirty}
                 title="편집 내용 되돌리기"
                 aria-label="편집 내용 되돌리기"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50"
+                className="h-7 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50"
               >
                 <Undo2 className="w-3.5 h-3.5" /> 되돌리기
               </button>
@@ -421,7 +422,7 @@ export function RolePanel({
                 disabled={!canOperate || selected.builtin}
                 title={withHint('규칙 추가')}
                 aria-label={ariaWithHint('규칙 추가')}
-                className="px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50"
+                className="inline-flex items-center h-7 px-3 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50"
               >
                 규칙 추가
               </button>
@@ -438,7 +439,7 @@ export function RolePanel({
                       : withHint('저장')
                 }
                 aria-label={ariaWithHint('규칙 저장')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex h-8 items-center gap-1.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Save className="w-3.5 h-3.5" /> {upsert.isPending ? '저장 중…' : '저장'}
               </button>

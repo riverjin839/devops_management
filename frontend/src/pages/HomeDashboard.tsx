@@ -162,7 +162,7 @@ export function HomeDashboard() {
               {!!tab.badge && (
                 <span
                   className={cn(
-                    'inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full whitespace-nowrap text-xs font-bold tabular-nums',
+                    'inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded whitespace-nowrap text-xs font-semibold tabular-nums',
                     homeTab === tab.key
                       ? 'bg-primary-foreground/20 text-primary-foreground'
                       : 'bg-status-critical/15 text-status-critical',

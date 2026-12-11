@@ -4,6 +4,8 @@ import type { BatchJobTypeDescriptor } from '@/services/api';
 import type { Cluster } from '@/types';
 import { useScripts, useScriptVersions } from '@/hooks/useScripts';
 import type { WizardState } from './CreateBatchJobWizard.shared';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface StepTypeProps {
   clusters: Cluster[];
@@ -65,7 +67,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
           value={state.clusterId}
           onChange={(e) => onChange({ clusterId: e.target.value })}
           disabled={!!fixedClusterId}
-          className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl disabled:bg-secondary/50 disabled:text-muted-foreground"
+          className={cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:bg-secondary/50 disabled:text-muted-foreground')}
         >
           <option value="">선택하세요…</option>
           {clusters.map((c) => (
@@ -108,7 +110,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
             id={f('job-type')}
             value={state.jobType}
             onChange={(e) => onChange({ jobType: e.target.value, name: '', description: '', paramsJson: '{}' })}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
           >
             <option value="">선택하세요…</option>
             {systemTypes.map((t) => (
@@ -134,7 +136,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
               id={f('script')}
               value={state.scriptId}
               onChange={(e) => onChange({ scriptId: e.target.value, scriptVersionId: '', name: '', description: '' })}
-              className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             >
               <option value="">선택하세요…</option>
               {scripts.map((s) => (
@@ -159,7 +161,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
                 id={f('script-version')}
                 value={state.scriptVersionId}
                 onChange={(e) => onChange({ scriptVersionId: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 <option value="">항상 최신 버전</option>
                 {versions.map((v) => (
@@ -184,7 +186,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
             id={f('name')}
             value={state.name}
             onChange={(e) => onChange({ name: e.target.value })}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             placeholder="잡 이름"
           />
         </div>
@@ -194,7 +196,7 @@ export function StepType({ clusters, types, fixedClusterId, state, onChange }: S
             id={f('description')}
             value={state.description}
             onChange={(e) => onChange({ description: e.target.value })}
-            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-xl"
+            className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
           />
         </div>
       </div>

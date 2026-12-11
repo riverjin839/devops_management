@@ -43,7 +43,7 @@ export function ExecOutputTabs({
       type="button"
       onClick={() => setTab(id)}
       aria-pressed={tab === id}
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors ${
+      className={`h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium rounded-lg border transition-colors ${
         tab === id
           ? 'bg-secondary border-border text-foreground'
           : 'bg-transparent border-transparent text-muted-foreground hover:text-foreground'

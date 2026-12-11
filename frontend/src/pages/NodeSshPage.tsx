@@ -22,7 +22,7 @@ import { useK8sHub } from '@/lib/k8sHub';
 import { useClusterSwitchGuard } from '@/stores/clusterSwitchGuardStore';
 import { openNodeSshPopout } from '@/lib/nodeSshPopout';
 import { judgeCommand } from '@/lib/dangerCommand';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
@@ -31,6 +31,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useSshFavorites } from '@/hooks/useSshFavorites';
 import { nodeSshApi } from '@/services/api';
 import type { SshFavorite } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 interface SshSession {
   id: string;
@@ -45,7 +46,7 @@ interface PendingFavorite {
   sessionIds: string[];
 }
 
-const INPUT = 'px-2.5 py-1.5 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 let sessionSeq = 0;
 
 function targetLabel(t: SshTarget): string {
@@ -303,7 +304,7 @@ export function NodeSshPage() {
           onClick={() => setOptionsOpen((v) => !v)}
           aria-expanded={optionsOpen}
           aria-haspopup="dialog"
-          className={`px-2.5 py-1.5 text-sm rounded-xl border inline-flex items-center gap-1 ${optionsOpen ? 'bg-secondary border-border' : 'border-border hover:bg-secondary'}`}
+          className={`h-8 px-2.5 text-sm rounded-xl border inline-flex items-center gap-1 ${optionsOpen ? 'bg-secondary border-border' : 'border-border hover:bg-secondary'}`}
         >
           <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" /> 인증·포트·접속 후 실행
         </button>
@@ -325,7 +326,7 @@ export function NodeSshPage() {
                   <label htmlFor={`${fid}-pkey`} className="block text-sm text-muted-foreground mb-1">개인키(PEM)</label>
                   <textarea id={`${fid}-pkey`} rows={4} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                     placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                    className={`${INPUT} w-full text-xs font-mono resize-none`} />
+                    className={cn(INPUT, 'h-auto py-1.5', 'w-full text-xs font-mono resize-none')} />
                 </div>
               )}
               <div className="flex gap-2">
@@ -346,7 +347,7 @@ export function NodeSshPage() {
                   disabled={!testTarget || !credsOk || !roleOk || testM.isPending}
                   title={withHint('터미널을 열지 않고 첫 대상의 호스트·자격증명만 확인')}
                   aria-label={ariaWithHint('연결 테스트')}
-                  className="px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 inline-flex items-center gap-1.5"
+                  className="h-8 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 inline-flex items-center gap-1.5"
                 >
                   {testM.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Plug className="w-3.5 h-3.5" aria-hidden="true" />}
                   연결 테스트{testTarget ? ` — ${targetLabel(testTarget)}` : ''}
@@ -369,7 +370,7 @@ export function NodeSshPage() {
         disabled={!canConnect}
         title={connectHint ?? '고른 노드 중 아직 열리지 않은 노드마다 분할 칸을 엽니다'}
         aria-label={connectHint ? `연결 — ${connectHint}` : '연결'}
-        className="px-3 py-1.5 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5"
+        className="px-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex h-8 items-center gap-1.5"
       >
         <Play className="w-3.5 h-3.5" aria-hidden="true" />
         연결{newTargets.length > 0 ? ` (${Math.min(newTargets.length, Math.max(capacity, 0))}개 새로)` : ''}
@@ -403,7 +404,7 @@ export function NodeSshPage() {
             {broadcast && (
               <button type="button" onClick={() => setBroadcast(false)}
                 title="즐겨찾기 명령을 지금 보이는 모든 창에 보냅니다 — 누르면 끕니다"
-                className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-status-warning/40 bg-status-warning/10 text-status-warning">
+                className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border border-status-warning/40 bg-status-warning/10 text-status-warning">
                 <Radio className="w-3 h-3" aria-hidden="true" /> 동시 보내기 켜짐
               </button>
             )}
@@ -446,7 +447,7 @@ export function NodeSshPage() {
                     active={activeId === s.id}
                     onActivate={() => setActiveId(s.id)}
                     badge={(
-                      <span className={`text-xs font-bold px-1.5 py-px rounded shrink-0 ${activeId === s.id ? 'bg-primary text-primary-foreground' : 'bg-zinc-700 text-zinc-200'}`}>
+                      <span className={`text-xs font-semibold px-1.5 py-px rounded shrink-0 ${activeId === s.id ? 'bg-primary text-primary-foreground' : 'bg-zinc-700 text-zinc-200'}`}>
                         {slotLabel(s.slot)}
                       </span>
                     )}

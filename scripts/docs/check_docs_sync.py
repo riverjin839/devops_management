@@ -38,6 +38,7 @@ EXEMPT_ROUTES = {
     "/tasks-mgmt/:id/edit",  # 상세 페이지 ?edit=1 로 redirect (독립 화면 아님)
     "/cluster-overview",  # 구 "클러스터 현황" → /clusters(클러스터 상세)·/observability(PromQL 카드)로 통합, /clusters 로 redirect
     "/settings/users",  # 구 독립 페이지 → Settings "시스템 담당자" ▸ 로그인 계정 서브탭으로 통합, /settings?tab=assignee 로 redirect
+    "/k8s", "/k8s/:clusterId/:view?",  # 옛 레일 앱 K8s 클러스터 허브 → Manager 클러스터 화면(/manager/clusters/...)으로 redirect(2026-12-09)
 }
 EXEMPT_ROUTERS = {"__init__.py"}
 EXEMPT_PAGES: set[str] = set()

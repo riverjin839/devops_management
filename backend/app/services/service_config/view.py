@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Optional
 from uuid import UUID
 
@@ -17,6 +18,7 @@ from app.models.cluster import Cluster
 from app.models.service_config import ServiceConfigGroup, ServiceConfigItem, ServiceConfigRule, ServiceConfigVersion
 from app.services.node_param_watch.rules import node_matches
 from app.services.service_config import version_rules as CV
+from app.services.service_config import version_label as VL
 from app.services.service_config import current as C
 from app.services.service_config import registry_hosts as RH
 from app.services.service_config import rules as RU
@@ -109,6 +111,29 @@ def list_versions(db: Session, cluster_id, service: str, group_id: Optional[UUID
     return q.order_by(ServiceConfigVersion.version_no.desc()).all()
 
 
+def find_version(versions: list[ServiceConfigVersion], ref: int | str | None) -> Optional[ServiceConfigVersion]:
+    """버전 지정(URL·API) → 행. 날짜 이름(``20261209-14:32``)이나 순번(옛 링크 ``?version=3``) 둘 다 받는다."""
+    if ref is None or ref == "":
+        return None
+    by_label = next((v for v in versions if v.version_label and v.version_label == str(ref)), None)
+    if by_label is not None:
+        return by_label
+    if isinstance(ref, int) or str(ref).isdigit():
+        return next((v for v in versions if v.version_no == int(ref)), None)
+    return None
+
+
+def version_tz(db: Session) -> str:
+    from app.services.service_config import apply as A  # 순환 import 회피(apply 가 view 를 쓴다)
+
+    return str(A.get_settings(db).get("version_tz") or VL.DEFAULT_TZ)
+
+
+def new_label(db: Session, versions: list[ServiceConfigVersion], now: Optional[datetime] = None) -> str:
+    """새 버전의 보이는 이름 — 지금 시각(적용 설정 시간대). 같은 범위의 같은 분 이름과 겹치면 .2 .3 …"""
+    return VL.make_label(now or datetime.utcnow(), version_tz(db), (v.version_label for v in versions))
+
+
 def list_groups(db: Session, cluster_id, service: str) -> list[ServiceConfigGroup]:
     return (
         db.query(ServiceConfigGroup)
@@ -141,7 +166,7 @@ def node_group_map(nodes: list[str], groups: list[ServiceConfigGroup]) -> dict[s
 
 def _version_out(v: ServiceConfigVersion) -> dict[str, Any]:
     return {
-        "id": str(v.id), "version_no": v.version_no, "status": v.status, "note": v.note,
+        "id": str(v.id), "version_no": v.version_no, "version_label": VL.label_of(v), "status": v.status, "note": v.note,
         "group_id": str(v.group_id) if v.group_id else None,
         "created_by": v.created_by, "created_at": v.created_at.isoformat() if v.created_at else None,
         "applied_at": v.applied_at.isoformat() if v.applied_at else None, "value_count": len(v.values or {}),
@@ -208,6 +233,7 @@ def _pending(versions: list[ServiceConfigVersion]) -> Optional[dict[str, Any]]:
     changes += RH.diff_files((baseline.files if baseline else {}) or {}, latest.files or {})
     return {
         "version_no": latest.version_no, "baseline_version_no": baseline.version_no if baseline else None,
+        "version_label": VL.label_of(latest), "baseline_version_label": VL.label_of(baseline),
         "count": len(changes), "note": latest.note, "created_by": latest.created_by,
         "created_at": latest.created_at.isoformat() if latest.created_at else None,
     }
@@ -226,7 +252,7 @@ def diff_values(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
 
 # ── 화면 데이터 ──────────────────────────────────────────────────────────────
 
-def build_view(db: Session, cluster: Cluster, service: str, version_no: Optional[int] = None,
+def build_view(db: Session, cluster: Cluster, service: str, version_no: Optional[int | str] = None,
                group_id: Optional[UUID] = None) -> dict[str, Any]:
     meta = service_meta(service)
     group = _get_group(db, cluster, service, group_id)
@@ -239,9 +265,9 @@ def build_view(db: Session, cluster: Cluster, service: str, version_no: Optional
     scope_nodes = [n for n in all_nodes if membership.get(n) == gid]
 
     versions = list_versions(db, cluster.id, service, group.id if group else None)
-    selected = next((v for v in versions if v.version_no == version_no), None) if version_no else (versions[0] if versions else None)
+    selected = find_version(versions, version_no) if version_no else (versions[0] if versions else None)
     if version_no and selected is None:
-        raise ServiceConfigError(404, f"V{version_no} 를 찾을 수 없습니다.")
+        raise ServiceConfigError(404, f"버전 {version_no} 를 찾을 수 없습니다.")
     default_vals = _default_latest_values(db, cluster.id, service)
     if group:
         overrides = dict(selected.values or {}) if selected else {}
@@ -320,7 +346,7 @@ def import_v1(db: Session, cluster: Cluster, service: str, username: Optional[st
     """현재 값으로 V1 을 만든다(기본 그룹). 노드 간 값이 다르면 가장 많은 노드의 값을 쓴다."""
     service_meta(service)
     if list_versions(db, cluster.id, service):
-        raise ServiceConfigError(409, "이미 설정 버전이 있습니다. V1 은 처음 한 번만 만들 수 있습니다.")
+        raise ServiceConfigError(409, "이미 설정 버전이 있습니다. 첫 기준 버전은 처음 한 번만 만들 수 있습니다.")
     items = load_items(db, service)
     cur, _detected = current_for(db, cluster.id, service, items)
     values: dict[str, str] = {}
@@ -341,8 +367,10 @@ def import_v1(db: Session, cluster: Cluster, service: str, username: Optional[st
         if collected:  # certs.d 를 수집한 노드가 있을 때만 파일을 관리한다(없으면 NULL — 관리 안 함)
             files, fmixed = RH.import_files(collected)
             mixed += fmixed
+    now = datetime.utcnow()
     row = ServiceConfigVersion(
         cluster_id=cluster.id, service=service, group_id=None, version_no=1, values=values, status="imported",
+        version_label=new_label(db, [], now), created_at=now,
         files=files,
         note=f"현재 값에서 가져옴 — 노드 {len(nodes)}개, 항목 {len(values)}/{len(items)}"
              + (f", certs.d 파일 {len(files)}개" if files else "")
@@ -420,9 +448,10 @@ def save_version(db: Session, cluster: Cluster, service: str, group_id: Optional
     versions = list_versions(db, cluster.id, service, gid)
     latest_no = versions[0].version_no if versions else 0
     if base_version_no != latest_no:
-        raise ServiceConfigError(409, f"그사이 V{latest_no} 이 저장됐습니다. 화면을 새로 읽고 다시 편집하세요.")
+        raise ServiceConfigError(409, f"그사이 {VL.label_of(versions[0]) if versions else '새 버전'} 이(가) 저장됐습니다. "
+                                      "화면을 새로 읽고 다시 편집하세요.")
     if gid is None and latest_no == 0:
-        raise ServiceConfigError(422, "기준 버전이 아직 없습니다. 먼저 「수집」으로 현재 값을 읽어 오세요(첫 수집 값이 자동으로 V1 이 됩니다).")
+        raise ServiceConfigError(422, "기준 버전이 아직 없습니다. 먼저 「수집」으로 현재 값을 읽어 오세요(첫 수집 값이 자동으로 기준 버전이 됩니다).")
     previous = dict(versions[0].values or {}) if versions else {}
     prev_files = versions[0].files if versions else None
     new_files = _clean_files(service, files)
@@ -441,8 +470,9 @@ def save_version(db: Session, cluster: Cluster, service: str, group_id: Optional
     for v in versions:
         if v.status == "saved":
             v.status = "superseded"
+    now = datetime.utcnow()
     row = ServiceConfigVersion(cluster_id=cluster.id, service=service, group_id=gid, version_no=latest_no + 1,
-                               values=clean, files=new_files, status="saved",
+                               version_label=new_label(db, versions, now), created_at=now, values=clean, files=new_files, status="saved",
                                note=(note or "").strip()[:2000] or None, created_by=username)
     db.add(row)
     db.commit()
@@ -473,9 +503,9 @@ def revert_to(db: Session, cluster: Cluster, service: str, group_id: Optional[UU
     versions = list_versions(db, cluster.id, service, gid)
     target = next((v for v in versions if v.version_no == version_no), None)
     if target is None:
-        raise ServiceConfigError(404, f"V{version_no} 를 찾을 수 없습니다.")
+        raise ServiceConfigError(404, f"버전(#{version_no}) 를 찾을 수 없습니다.")
     return save_version(db, cluster, service, gid, versions[0].version_no, dict(target.values or {}),
-                        f"V{version_no} 값으로 되돌림", username,
+                        f"{VL.label_of(target)} 값으로 되돌림", username,
                         files=dict(target.files) if target.files is not None else None)
 
 

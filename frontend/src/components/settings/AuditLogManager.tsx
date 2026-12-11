@@ -13,7 +13,8 @@ import { auditLogsApi } from '@/services/api';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useTenants } from '@/hooks/useTenants';
 import type { AuditLog } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // `*.  ` 로 끝나는 항목은 prefix(패밀리) 필터 — 백엔드 action_prefix 로 전달된다.
 const ACTIONS: string[] = [
@@ -183,7 +184,7 @@ export function AuditLogManager() {
             id={f('action')}
             value={action}
             onChange={(e) => { setAction(e.target.value); setPage(1); }}
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm min-w-[160px]"
+            className={cn(fieldClass, 'h-8 px-2 text-sm min-w-[160px]')}
           >
             {ACTIONS.map((a) => (
               <option key={a} value={a}>{a || '전체'}</option>
@@ -199,7 +200,7 @@ export function AuditLogManager() {
             onBlur={() => setPage(1)}
             onKeyDown={(e) => { if (e.key === 'Enter') setPage(1); }}
             placeholder="username"
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm w-[160px]"
+            className={cn(fieldClass, 'h-8 px-2 text-sm w-[160px]')}
           />
         </div>
         <div className="flex flex-col">
@@ -208,7 +209,7 @@ export function AuditLogManager() {
             id={f('status')}
             value={status}
             onChange={(e) => { setStatus(e.target.value); setPage(1); }}
-            className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm"
+            className={cn(fieldClass, 'h-8 px-2 text-sm')}
           >
             <option value="">전체</option>
             <option value="success">success</option>
@@ -222,7 +223,7 @@ export function AuditLogManager() {
               id={f('tenant')}
               value={tenantId}
               onChange={(e) => { setTenantId(e.target.value); setPage(1); }}
-              className="px-2 py-1.5 bg-background border border-border rounded-xl text-sm min-w-[140px]"
+              className={cn(fieldClass, 'h-8 px-2 text-sm min-w-[140px]')}
             >
               <option value="">전체</option>
               <option value="none">귀속 없음</option>
@@ -235,7 +236,7 @@ export function AuditLogManager() {
         <button
           type="button"
           onClick={() => { setPage(1); refetch(); }}
-          className="px-3 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-muted flex items-center gap-1"
+          className="h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted flex items-center gap-1"
         >
           <Search className="w-3.5 h-3.5" /> 조회
         </button>
@@ -243,7 +244,7 @@ export function AuditLogManager() {
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="px-3 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-muted flex items-center gap-1"
+          className="h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted flex items-center gap-1"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
           새로고침
@@ -316,7 +317,7 @@ export function AuditLogManager() {
           type="button"
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           disabled={page >= totalPages || isFetching}
-          className="px-3 py-1 text-sm bg-secondary border border-border rounded-md hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-md hover:bg-muted disabled:opacity-50"
         >
           다음
         </button>

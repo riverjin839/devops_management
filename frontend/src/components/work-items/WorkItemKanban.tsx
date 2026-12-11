@@ -48,7 +48,7 @@ function WipToast({ onClose }: WipToastProps) {
       <AlertTriangle className="w-4 h-4 flex-shrink-0" />
       {/* 실제로 전이를 막지 않는 소프트 경고 — "제한됩니다"는 강제처럼 읽혀 카피를 정정 */}
       <span>WIP 권장 한도 초과 — In Progress 동시 진행은 2개를 권장합니다.</span>
-      <button onClick={onClose} title="닫기" aria-label="닫기" className="ml-2 hover:opacity-80 font-bold text-base leading-none">×</button>
+      <button onClick={onClose} title="닫기" aria-label="닫기" className="ml-2 hover:opacity-80 font-semibold text-base leading-none">×</button>
     </div>
   );
 }
@@ -117,16 +117,16 @@ function TaskCard({ item, onClick, onEdit, onDelete, onMove }: TaskCardProps) {
       {/* 배지 행 */}
       <div className="flex items-center gap-1 mb-2 flex-wrap">
         {moduleCfg && (
-          <span className={`inline-flex items-center text-xs px-1.5 py-0.5 rounded-full border font-medium ${moduleCfg.cls}`}>
+          <span className={`inline-flex items-center text-xs px-1.5 py-0.5 rounded border font-medium ${moduleCfg.cls}`}>
             {moduleCfg.label}
           </span>
         )}
         {typeCfg && (
-          <span className={`inline-flex items-center text-xs px-1.5 py-0.5 rounded-full ${typeCfg.cls}`}>
+          <span className={`inline-flex items-center text-xs px-1.5 py-0.5 rounded ${typeCfg.cls}`}>
             {typeCfg.label}
           </span>
         )}
-        <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+        <span className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
           {item.category}
         </span>
         <span className={`inline-flex items-center gap-1 text-xs ml-auto ${pc.text}`}>
@@ -151,9 +151,9 @@ function TaskCard({ item, onClick, onEdit, onDelete, onMove }: TaskCardProps) {
       <div className="flex flex-col gap-1 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
           <User className="w-3 h-3 flex-shrink-0" />
-          <span className="px-1.5 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">{item.primaryAssignee || item.assignee}</span>
+          <span className="px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground border border-border">{item.primaryAssignee || item.assignee}</span>
           {item.secondaryAssignee && (
-            <span className="px-1.5 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border">{item.secondaryAssignee}</span>
+            <span className="px-1.5 py-0.5 rounded bg-secondary text-secondary-foreground border border-border">{item.secondaryAssignee}</span>
           )}
           {item.clusterName && (
             <>
@@ -286,7 +286,7 @@ export function WorkItemKanban({ items, onItemClick, onEdit, onDelete }: WorkIte
                 <span className={`w-2.5 h-2.5 rounded-full ${col.dotCls}`} />
                 <span className="text-sm font-semibold">{col.label}</span>
                 {isWipCol && col.wipLimit !== undefined && (
-                  <span className={`inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded-full ml-auto ${
+                  <span className={`inline-flex items-center gap-1 text-xs font-medium px-1.5 py-0.5 rounded ml-auto ${
                     wipOver
                       ? 'bg-status-critical/15 text-status-critical border border-status-critical/30'
                       : 'bg-background/60 text-muted-foreground'
@@ -296,7 +296,7 @@ export function WorkItemKanban({ items, onItemClick, onEdit, onDelete }: WorkIte
                   </span>
                 )}
                 {!isWipCol && (
-                  <span className="ml-auto text-sm text-muted-foreground bg-background/60 px-1.5 py-0.5 rounded-full">
+                  <span className="ml-auto text-sm text-muted-foreground bg-background/60 px-1.5 py-0.5 rounded">
                     {colTasks.length}
                   </span>
                 )}

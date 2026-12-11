@@ -15,16 +15,10 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { postSse } from '@/lib/sse';
 import { podBottleneckStreamUrl } from '@/services/api';
 import type { BottleneckRun, BottleneckStatus } from '@/types';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 // 좌측 보더만 상태색(비정상), 면 채색 없음 — 정상은 무채색 (§12.12-3, D-119).
-const STATUS_COLOR: Record<BottleneckStatus, string> = {
-  healthy:  'border-transparent',
-  warning:  'border-status-warning/60',
-  critical: 'border-status-critical/60',
-  pending:  'border-status-unknown/60',
-};
-
 const STATUS_TEXT: Record<BottleneckStatus, string> = {
   healthy: 'text-muted-foreground',
   warning: 'text-status-warning',
@@ -227,7 +221,7 @@ export function PodBottleneckPage() {
                   <button
                     type="button"
                     onClick={() => abortRef.current?.abort()}
-                    className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
                   >
                     <Square className="w-3.5 h-3.5" aria-hidden="true" /> 중지
                   </button>
@@ -235,7 +229,7 @@ export function PodBottleneckPage() {
                   <button
                     type="button"
                     onClick={() => navigate(`/pod-bottleneck/${lastRunId}`)}
-                    className="text-xs inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-border bg-background hover:bg-secondary"
+                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
                   >
                     <ExternalLink className="w-3.5 h-3.5" /> 결과 상세 보기
                   </button>
@@ -289,7 +283,7 @@ export function PodBottleneckPage() {
                       type="button"
                       onClick={() => fetchNextPage()}
                       disabled={isFetchingNextPage}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 py-1.5 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
+                      className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary px-3 text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50"
                     >
                       {isFetchingNextPage && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       더 보기
@@ -324,7 +318,7 @@ function FormField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm ${mono ? 'font-mono' : ''}`}
+        className={cn(fieldClass, 'mt-1 w-full border-border px-3 text-sm h-8', mono ? 'font-mono' : '')}
       />
     </label>
   );
@@ -338,7 +332,7 @@ function RunRow({ run, clusterLabel, onClick }: { run: BottleneckRun; clusterLab
         type="button"
         onClick={onClick}
         aria-label={`${run.sourcePod}→${run.destPod} 진단 결과 상세`}
-        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-secondary/40 border-l-2 ${STATUS_COLOR[run.overallStatus]}`}
+        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-secondary/40`}
       >
         <span className={`text-sm font-semibold ${STATUS_TEXT[run.overallStatus]} w-20 flex-shrink-0 inline-flex items-center gap-1`}>
           <StatusIcon className="w-3.5 h-3.5" aria-hidden />

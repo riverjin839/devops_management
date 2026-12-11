@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { Loader2, Wifi, WifiOff, Save, Globe } from 'lucide-react';
 import { useServiceNowConfig, useUpdateServiceNowConfig, useServiceNowTest } from '@/hooks/useServiceNow';
 import { useAuthStore } from '@/stores/authStore';
-import { useToast } from '@/components/common';
+import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const textareaCls = `${inputCls} font-mono text-xs`;
 
@@ -91,13 +91,8 @@ export function ServiceNowIntegrationPanel() {
         title="ServiceNow 공통 설정"
         icon={Globe}
         description={!isAdmin ? '관리자만 수정 가능' : undefined}
+        titleExtra={<InfoHint label="ServiceNow 공통 설정" text="사내 ServiceNow ITSM 의 Base URL. 실제 인스턴스의 테이블명·필드 스펙이 기본값(표준 Table API 가정)과 다르면 여기서 조정한다. 인증은 현재 로그인 사용자의 Jira·SSO 세션을 재사용한다(Jira 연동에서 SSO 자동 로그인 필요)." />}
       >
-        <p className="text-sm text-muted-foreground mb-4">
-          사내에 구축된 ServiceNow ITSM 의 Base URL 을 설정합니다. 실제 인스턴스의 테이블명·필드
-          스펙이 아래 기본값(표준 Table API 가정)과 다르면 코드 수정 없이 여기서 조정하세요.
-          인증은 별도 자격증명 없이 현재 로그인 사용자의 Jira/SSO 세션을 재사용합니다
-          (설정 → Jira 연동에서 SSO 자동 로그인 필요) — 전용 인증은 추후 개선 예정입니다.
-        </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="md:col-span-2">
             <span className="block text-sm font-medium text-muted-foreground mb-1">Base URL</span>
@@ -137,7 +132,7 @@ export function ServiceNowIntegrationPanel() {
         {isAdmin && (
           <div className="mt-4">
             <button onClick={() => void handleSaveConfig()} disabled={updateConfig.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
               {updateConfig.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               설정 저장
             </button>
@@ -147,7 +142,7 @@ export function ServiceNowIntegrationPanel() {
 
       <MacCard title="연결 테스트" icon={Wifi}>
         <button onClick={() => void runTest()} disabled={testConn.isPending}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
+          className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg border border-border bg-secondary hover:bg-secondary/80 text-sm font-medium disabled:opacity-50">
           {testConn.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wifi className="w-4 h-4" />}
           연결 테스트
         </button>

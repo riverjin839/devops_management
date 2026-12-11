@@ -31,6 +31,7 @@ from app.routers.trends import router as trends_router
 from app.routers.versions import router as versions_router
 from app.routers.bulk_exec import router as bulk_exec_router
 from app.routers.saved_scripts import router as saved_scripts_router
+from app.routers.assistant import router as assistant_router
 from app.routers.ssh_favorites import router as ssh_favorites_router
 from app.routers.scripts import router as scripts_router
 from app.routers.etcdctl import router as etcdctl_router
@@ -70,7 +71,11 @@ from app.routers.k8s_efficiency import router as k8s_efficiency_router
 from app.routers.service_config import router as service_config_router
 from app.routers.nic_watch import router as nic_watch_router
 from app.routers.node_hub import router as node_hub_router
+from app.routers.manager import router as manager_router
 from app.routers.node_inspector import router as node_inspector_router
+from app.routers.lifecycle import router as lifecycle_router
+from app.routers.llm_ops import router as llm_ops_router
+from app.routers.llm_wiki import router as llm_wiki_router
 from app.routers.cilium_datapath import (
     ingest_router as cilium_datapath_ingest_router,
     router as cilium_datapath_router,
@@ -103,7 +108,6 @@ from app.routers.observability import (
 )
 from app.routers.release_notes import router as release_notes_router
 from app.routers.check_matrix import router as check_matrix_router
-from app.routers.island import router as island_router
 from app.routers.llm_settings import router as llm_settings_router
 from app.routers.home_prefs import router as home_prefs_router
 from app.routers.ns_prefs import router as ns_prefs_router
@@ -121,7 +125,11 @@ __all__ = [
     "node_param_watch_router",
     "nic_watch_router",
     "node_hub_router",
+    "manager_router",
     "node_inspector_router",
+    "lifecycle_router",
+    "llm_ops_router",
+    "llm_wiki_router",
     "node_param_ingest_router",
     "cilium_datapath_router",
     "cilium_datapath_ingest_router",
@@ -170,6 +178,7 @@ __all__ = [
     "versions_router",
     "bulk_exec_router",
     "saved_scripts_router",
+    "assistant_router",
     "ssh_favorites_router",
     "scripts_router",
     "etcdctl_router",
@@ -207,7 +216,6 @@ __all__ = [
     "observability_router",
     "observability_ingest_router",
     "release_notes_router",
-    "island_router",
     "llm_settings_router",
     "home_prefs_router",
     "ns_prefs_router",

@@ -54,13 +54,13 @@ function AlarmRow({ a, onOpen, onDismiss }: { a: WorkAlarm; onOpen: () => void; 
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-sm text-foreground line-clamp-1 flex-1 min-w-0">{label}</span>
           {a.kind === 'overdue' && (
-            <span className="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-status-critical/15 text-status-critical whitespace-nowrap flex-shrink-0">
+            <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-status-critical/15 text-status-critical whitespace-nowrap flex-shrink-0">
               {a.overdueDays}일 지연
             </span>
           )}
         </div>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="px-1.5 py-0.5 rounded-full bg-secondary truncate max-w-[120px]">{a.category}</span>
+          <span className="px-1.5 py-0.5 rounded bg-secondary truncate max-w-[120px]">{a.category}</span>
           {a.dueDate && (
             <span className="tabular-nums">
               {a.basis === 'due_date' ? '마감' : '시작'} {a.dueDate}
@@ -189,7 +189,7 @@ export function WorkAlarmBell() {
           <span
             aria-hidden
             className={cn(
-              'absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full text-xs font-bold leading-[14px] text-center pointer-events-none border',
+              'absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full text-xs font-semibold leading-[14px] text-center pointer-events-none border',
               overdue.length > 0
                 ? 'bg-status-critical text-primary-foreground border-status-critical'
                 : 'bg-primary text-primary-foreground border-primary',

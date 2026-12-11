@@ -1,24 +1,11 @@
 import { Addon } from '@/types';
 import {
   Pencil, Play, Trash2, Crown, ClipboardList, Clock, AlertTriangle,
-  Database, Server, SlidersHorizontal, Globe, Package, Wrench, RefreshCw, ShieldCheck,
-  type LucideIcon,
 } from 'lucide-react';
+import { ADDON_TYPE_ICON } from './addonIcons';
 import { StatusBadge, statusToVariant } from '@/components/common/StatusBadge';
 import { formatRelativeTime } from '@/lib/utils';
 
-// 기본 애드온 타입은 lucide 아이콘으로 그린다 — DB 의 icon 필드(템플릿 기본값이 이모지)는 사용자가
-// 직접 고른 커스텀 아이콘일 때만 쓴다 (DESIGN_SYSTEM §12.12-9, D-126).
-const ADDON_TYPE_ICON: Record<string, LucideIcon> = {
-  'etcd-leader': Database,
-  'node-check': Server,
-  'control-plane': SlidersHorizontal,
-  'system-pod': Globe,
-  nexus: Package,
-  jenkins: Wrench,
-  argocd: RefreshCw,
-  keycloak: ShieldCheck,
-};
 
 function AddonIcon({ addon }: { addon: Addon }) {
   const Icon = ADDON_TYPE_ICON[addon.type];
@@ -424,9 +411,9 @@ export function AddonCard({ addon, onClick, onEdit, onDelete, onRun }: AddonCard
       title={hoverDetail || undefined}
     >
       <div className="flex items-start justify-between mb-4 gap-2">
-        <div className="w-11 h-11 rounded-lg bg-secondary flex items-center justify-center text-xl shrink-0">
+        <span className="h-5 flex items-center shrink-0">
           <AddonIcon addon={addon} />
-        </div>
+        </span>
         <div className="flex items-center gap-2 shrink-0">
           <StatusBadge variant={statusToVariant(addon.status)} />
           {onRun && (
@@ -521,7 +508,7 @@ export function AddonGrid({ addons, isLoading, onAddonClick, onAddDefaultAddons,
         {onAddDefaultAddons && (
           <button
             onClick={onAddDefaultAddons}
-            className="px-4 py-2 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors"
           >
             + 기본 점검 항목 추가
           </button>
@@ -548,7 +535,7 @@ export function AddonGrid({ addons, isLoading, onAddonClick, onAddDefaultAddons,
         <div className="text-center">
           <button
             onClick={onAddDefaultAddons}
-            className="px-4 py-2 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors"
+            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors"
           >
             + 누락된 점검 항목 추가
           </button>

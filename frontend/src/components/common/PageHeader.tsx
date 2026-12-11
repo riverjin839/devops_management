@@ -1,8 +1,8 @@
 import { type ComponentType, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useIsIslandEmbedded } from '@/lib/islandEmbed';
 import { useK8sHub } from '@/lib/k8sHub';
 import { ManualLink } from './ManualLink';
 
@@ -24,21 +24,37 @@ interface PageHeaderProps {
   manual?: string;
   /** 제목 heading 레벨 — 기본 1. 다른 페이지 안에 임베드돼 바깥에 이미 `<h1>` 이 있을 때만 2 로 낮춘다
    *  (예: 홈 배치잡 탭의 `BatchJobsPage`, §12.12-1 — 화면당 h1 1개). 시각 크기는 같다.
-   *  아일랜드 패널 안(`useIsIslandEmbedded()`)·K8s 클러스터 허브 안(`useK8sHub()`)에서는 지정하지 않으면 2 —
-   *  아일랜드 이름·허브 제목이 h1 이다. 허브 안에서는 `back` 링크도 그리지 않는다(허브를 벗어나는 이동). */
+   *  Manager 클러스터 화면 안(`useK8sHub()`)에서는 지정하지 않으면 2 —
+   *  클러스터 화면 제목이 h1 이다. 허브 안에서는 제목·부제·`titleExtra`·`back` 을 그리지 않고(탭이 제목),
+   *  `actions`·`manual` 은 허브 탭 행 오른쪽(`K8sHubEmbed.toolbarSlot`)으로 포털한다. */
   level?: 1 | 2;
 }
 
 /**
  * 페이지 헤더 표준 (DESIGN_SYSTEM.md §12.12-1, D-117).
- * 이전엔 페이지마다 `w-10 h-10 rounded-2xl bg-primary/10` 아이콘 타일 + `text-xl font-bold` + 회색 부제,
+ * 이전엔 페이지마다 `w-10 h-10 rounded-2xl bg-primary/10` 아이콘 타일 + `text-xl font-semibold` + 회색 부제,
  * 또는 pill 모양 뒤로가기 + `text-lg font-semibold` 를 손으로 그려 h1 이 22가지 class 로 흩어져 있었다.
  * 제목 크기·굵기·아이콘 톤·뒤로가기 모양을 여기 한 곳에 고정한다.
  */
 export function PageHeader({ title, description, icon: Icon, back, titleExtra, actions, className, level, manual }: PageHeaderProps) {
-  const embedded = useIsIslandEmbedded();
   const hub = useK8sHub();
-  const Heading = (level ?? ((embedded || hub) ? 2 : 1)) === 2 ? 'h2' : 'h1';
+  const Heading = (level ?? (hub ? 2 : 1)) === 2 ? 'h2' : 'h1';
+  // K8s 클러스터 허브 안 — 탭이 곧 제목이라 제목·부제·titleExtra(대개 클러스터 이름 반복)를 그리지 않는다(2026-12-04).
+  // 제목은 화면 읽기용으로만 남기고, 동작 버튼·사용법 링크는 탭 행 오른쪽 자리(`toolbarSlot`)로 옮긴다.
+  if (hub) {
+    const tools = (actions || manual) ? (
+      <div className="flex items-center gap-2 flex-wrap">
+        {actions}
+        {manual && <ManualLink topic={manual} />}
+      </div>
+    ) : null;
+    return (
+      <>
+        <Heading className="sr-only">{title}</Heading>
+        {tools && (hub.toolbarSlot ? createPortal(tools, hub.toolbarSlot) : <div className={cn('flex justify-end', className)}>{tools}</div>)}
+      </>
+    );
+  }
   return (
     <header className={cn('flex items-start justify-between gap-x-4 gap-y-2 flex-wrap', className)}>
       <div className="flex items-start gap-3 min-w-0 flex-1">

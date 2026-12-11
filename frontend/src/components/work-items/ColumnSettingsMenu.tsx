@@ -34,7 +34,7 @@ export function ColumnSettingsMenu({ order, isVisible, onToggle, onReset, onSave
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
+        className={`h-8 px-3 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
           open
             ? 'bg-primary/10 text-primary border-primary/30'
             : 'bg-secondary border-border text-muted-foreground hover:text-foreground'

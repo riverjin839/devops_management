@@ -13,6 +13,10 @@
   }
   :root[data-density="compact"]     { --fs-xs: 0.75rem;  --lh-xs: 1rem;     --fs-sm: 0.875rem; --lh-sm: 1.25rem; }
   :root[data-density="comfortable"] { --fs-xs: 0.875rem; --lh-xs: 1.35rem;  --fs-sm: 1rem;     --lh-sm: 1.5rem; }
+  /* 모서리 모양(D-258) — 기본은 각진 모서리. 설정 > 화면 「모서리」에서 둥근 모서리를 고르면 <html data-corners="rounded">.
+     Tailwind rounded-sm~2xl 과 아래 고정 radius 가 이 배율을 곱한다(rounded-full 은 제외). */
+  :root { --corner: 0; }
+  :root[data-corners="rounded"] { --corner: 1; }
 
   /* ── Databricks-leaning Light theme (default) ─────────────────────────────
      Phase A redesign — flat surfaces, slate palette, sky accent, dark sidebar.
@@ -42,7 +46,7 @@
     --destructive: 0 73% 50%;         /* #DC2626 red-600 */
     --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;            /* #E2E8F0 slate-200 — subtle 1px borders */
-    --input: 214 32% 91%;
+    --input: 214 20% 58%;
     --ring: 222 47% 11%;              /* slate-900 focus ring */
     --radius: 0.5rem;                 /* 8px — flatter than macOS 14px */
     --card-shadow: 0 0 #0000;               /* flat — border replaces shadow. none 이 아닌 투명 그림자: Tailwind shadow 목록 안에 none 이 들어가면 box-shadow 전체(ring 포함)가 무효가 된다 */
@@ -51,6 +55,9 @@
        테마 블록에서 재정의하지 않는다. 소비는 아래 .app-min-h-screen/.app-h-screen
        유틸리티를 통한다. */
     --topbar-h: 3rem;
+    /* 메인 레일(떠 있는 바) 그림자 — 접촉 그림자 + 아래로 퍼지는 그림자 + 윗면 하이라이트로 입체감을 준다.
+       어두운 테마는 바탕이 어두워 .nav-rail 규칙(아래)에서 더 짙은 그림자 + 윗면 하이라이트로 바꾼다. */
+    --rail-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 10px -2px rgb(0 0 0 / 0.08), 0 14px 32px -10px rgb(0 0 0 / 0.22);
 
     /* ── Sidebar tokens (Databricks dark navy, light theme only) ──────── */
     --sidebar:                  214 30% 14%;   /* #1B2530 */
@@ -148,7 +155,7 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     --border: 220 14% 20%;
-    --input: 220 14% 20%;
+    --input: 220 12% 42%;
     --ring: 212 100% 63%;
     --radius: 0.5rem;
     --card-shadow: 0 0 #0000;
@@ -236,7 +243,7 @@
     --destructive: 0 73% 50%;
     --destructive-foreground: 0 0% 100%;
     --border: 214 32% 91%;
-    --input: 214 32% 91%;
+    --input: 214 20% 58%;
     --ring: 222 47% 11%;
     --radius: 0.5rem;
     --card-shadow: 0 0 #0000;
@@ -281,7 +288,7 @@
     --destructive: 0 70% 48%;
     --destructive-foreground: 0 0% 100%;
     --border: 70 10% 90%;
-    --input: 70 10% 90%;
+    --input: 70 8% 54%;
     --ring: 150 45% 30%;
     --radius: 0.75rem;                 /* 12px — P3: 카드 20 · 버튼/입력 16 · 타일 12 (xl/2xl 이 --radius 기준이 되며 16→12) */
     --card-shadow: 0 1px 3px rgba(24, 37, 32, 0.04), 0 6px 20px -8px rgba(24, 37, 32, 0.08);
@@ -579,7 +586,7 @@
     --destructive: 350 58% 38%;
     --destructive-foreground: 40 40% 98%;
     --border: 30 20% 82%;
-    --input: 28 16% 55%;
+    --input: 28 16% 53%;
     --ring: 216 32% 40%;
     --radius: 0.5rem;
     --card-shadow: 0 0 #0000;
@@ -743,7 +750,7 @@
     --destructive: 8 55% 42%;
     --destructive-foreground: 38 22% 97%;
     --border: 32 12% 78%;
-    --input: 30 12% 52%;
+    --input: 30 12% 50%;
     --ring: 228 16% 40%;
     --radius: 0.5rem;
     --card-shadow: 0 0 #0000;
@@ -1214,6 +1221,89 @@
     --surface-container-highest: 150 12% 86%;
   }
 
+  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 흰 바탕 · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
+     링크 블루 #1270b8 · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
+     - 모서리 3px(--radius 0.1875rem — 전 단계 rounded-* 가 이 값을 따른다), 그림자 없음.
+     - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
+     - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
+     - 자체 색 고정 바탕(standalone) — 강조색(data-accent) 은 적용되지 않는다. */
+  html.manager {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 20%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 20%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 20%;
+    --primary: 206 82% 40%;
+    --primary-foreground: 0 0% 100%;
+    --primary-text: 206 82% 38%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 20%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 206 60% 94%;
+    --accent-foreground: 0 0% 20%;
+    --destructive: 2 64% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 87%;
+    --input: 0 0% 58%;
+    --ring: 206 82% 40%;
+    --radius: 0.1875rem;
+    --card-shadow: 0 0 #0000;
+
+    --sidebar: 0 0% 17%;
+    --sidebar-foreground: 0 0% 92%;
+    --sidebar-muted-foreground: 0 0% 70%;
+    --sidebar-accent: 0 0% 25%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 12%;
+    --sidebar-primary: 196 74% 63%;
+
+    --status-healthy: 118 48% 41%;
+    --status-healthy-bg: 118 40% 92%;
+    --status-warning: 34 94% 48%;
+    --status-warning-bg: 34 90% 92%;
+    --status-critical: 2 64% 58%;
+    --status-critical-bg: 2 64% 94%;
+    --status-unknown: 0 0% 60%;
+    --status-unknown-bg: 0 0% 92%;
+    --status-pending: 0 0% 60%;
+    --status-pending-bg: 0 0% 92%;
+    --status-info: 206 82% 46%;
+    --status-info-bg: 206 70% 93%;
+    --status-neutral: 0 0% 60%;
+    --status-neutral-bg: 0 0% 92%;
+    --status-healthy-text: 118 50% 27%;
+    --status-warning-text: 30 90% 30%;
+    --status-critical-text: 2 64% 40%;
+    --status-info-text: 206 82% 34%;
+    --status-unknown-text: 0 0% 35%;
+
+    --chart-1: 196 74% 63%;
+    --chart-2: 86 54% 51%;
+    --chart-3: 34 94% 48%;
+    --chart-4: 206 82% 40%;
+    --chart-5: 2 64% 58%;
+    --chart-6: 270 35% 55%;
+    --chart-7: 0 0% 55%;
+    --chart-8: 175 50% 38%;
+    /* 글자 전용 파생(D-152) — 규칙은 :root 주석 참고 */
+    --chart-1-text: 196 74% 30%;
+    --chart-2-text: 86 54% 27%;
+    --chart-3-text: 30 90% 30%;
+    --chart-4-text: 206 82% 34%;
+    --chart-5-text: 2 64% 40%;
+    --chart-6-text: 270 35% 40%;
+    --chart-7-text: 0 0% 35%;
+    --chart-8-text: 175 50% 26%;
+
+    --surface-container-lowest: 0 0% 100%;
+    --surface-container-low: 0 0% 98%;
+    --surface-container: 0 0% 96%;
+    --surface-container-high: 0 0% 94%;
+    --surface-container-highest: 0 0% 92%;
+  }
+
   /* ── Picasso 소녀의 초상 — 피카소의 종합적 입체주의 〈소녀의 초상〉(1914)에서 추출한 팔레트: 에메랄드 초록 바탕 ·
      페리윙클 블루(드레스) · 마룬 꽃무늬 벽지 · 점묘 레드 · 먹 검정 · 흰 대리석. 초록이 화면 전체라 다크 바탕으로 깔았다.
      - 페리윙클 = primary(밝아서 버튼 글자는 짙은 초록, 7.2:1). 링크·선택 글자는 더 밝게(6.0:1).
@@ -1480,6 +1570,34 @@ html.comfort {
 html.high-contrast *:focus-visible { outline-width: 3px; }
 html.high-contrast :where(p, li, td, dd) a { text-decoration: underline; text-underline-offset: 2px; }
 
+/* Manager 클래식 — 글꼴·자간·제목 굵기와 이 테마만의 표시(색 토큰은 @layer base 의 html.manager).
+   - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 페이지·카드 제목 보통 굵기.
+   - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 링크 블루 글자 + 3px 밑줄, 행 동작 버튼은 테두리 상자. */
+html.manager body {
+  font-family: "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  letter-spacing: 0;
+}
+html.manager :is(h1, h2) { font-weight: 400; letter-spacing: 0; }
+html.manager .status-ok { color: hsl(var(--status-healthy-text)); }
+html.manager .status-ok:where(.border) { border-color: hsl(var(--status-healthy) / 0.4); background-color: hsl(var(--status-healthy-bg)); }
+html.manager .hub-tab:not([aria-current]) { color: hsl(var(--primary-text)); }
+html.manager .hub-tab::after { height: 3px; border-radius: 0; }
+html.manager .row-menu-btn { border-color: hsl(var(--input) / 0.6); background-color: hsl(var(--card)); color: hsl(var(--primary-text)); }
+html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-healthy-text)); }
+
+/* 상태 일러스트(components/manager/LevelFigure — @lucasmarkes/hairline) — 그림의 색 변수를 테마 토큰에 묶는다.
+   판(plate)은 카드 바탕과 같아야 뒤 선이 가려진다. 켜진 선(hi)만 레벨 색, 정상·알 수 없음은 중립(클래식만 위에서 녹색). 선 1.2px = LevelIcon. */
+.hairline-level {
+  --hairline-plate: hsl(var(--card));
+  --hairline-hi: hsl(var(--foreground));
+  --hairline-edge: hsl(var(--muted-foreground));
+  --hairline-mid: hsl(var(--muted-foreground) / 0.6);
+  --hairline-lo: hsl(var(--border));
+  --hairline-stroke: 1.2;
+}
+.hairline-level[data-level="warning"] { --hairline-hi: hsl(var(--status-warning)); }
+.hairline-level[data-level="critical"] { --hairline-hi: hsl(var(--status-critical)); }
+
 @layer base {
   * {
     @apply border-border;
@@ -1535,7 +1653,7 @@ html.high-contrast :where(p, li, td, dd) a { text-decoration: underline; text-un
 *:focus-visible {
   outline: 2px solid hsl(var(--primary));
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--corner));
 }
 /* 이미 ring 유틸을 쓰는 input/button 은 중복 방지 */
 input:focus-visible,
@@ -1640,7 +1758,7 @@ button[aria-disabled="true"] {
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.6s var(--motion-ease) infinite;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--corner));
 }
 
 /* ── Toast — slide-in/out from right ───────────────────────────────────── */
@@ -1656,8 +1774,11 @@ button[aria-disabled="true"] {
 .toast-exit  { animation: toast-out var(--motion-base) var(--motion-ease) forwards; }
 
 /* ── 메인 레일 활성 표시 (stores/navStyleStore · components/layout/RailIndicator) ──
-   표시자 1개를 <aside> 의 --nav-ind-y(아이콘 중심, px)로 옮긴다. 색은 --sidebar-primary 만 —
+   표시자 1개를 <aside> 의 --nav-ind-y(아이콘 중심, px)로 옮긴다. 색은 --primary 만 —
    강조색(data-accent)이 덮는 토큰이라 테마·강조색을 그대로 따른다. 규격은 DESIGN_SYSTEM.md §12.15. */
+html:is(.dark, .umber, .picasso-portrait) {
+  --rail-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 14px 32px -8px rgb(0 0 0 / 0.65), inset 0 1px 0 hsl(var(--foreground) / 0.07);
+}
 .nav-ind-spot {
   position: absolute; left: 0; top: 0; width: 56px; height: 44px; pointer-events: none;
   transform: translateY(calc(var(--nav-ind-y, 0px) - 22px));
@@ -1668,30 +1789,30 @@ button[aria-disabled="true"] {
 [data-nav-ready][data-nav-following] .nav-ind-spot { transition: transform 110ms ease-out, opacity 200ms ease; }
 .nav-ind-spot::before {
   content: ""; position: absolute; left: 0; top: 10px; width: 3px; height: 24px; border-radius: 0 3px 3px 0;
-  background: hsl(var(--sidebar-primary));
-  box-shadow: 0 0 6px 1px hsl(var(--sidebar-primary) / .85), 0 0 16px 2px hsl(var(--sidebar-primary) / .45);
+  background: hsl(var(--primary));
+  box-shadow: 0 0 6px 1px hsl(var(--primary) / .85), 0 0 16px 2px hsl(var(--primary) / .45);
 }
 .nav-ind-spot::after {
   content: ""; position: absolute; left: 3px; top: 0; width: 50px; height: 44px;
-  background: linear-gradient(90deg, hsl(var(--sidebar-primary) / .42), hsl(var(--sidebar-primary) / .14) 55%, hsl(var(--sidebar-primary) / 0));
+  background: linear-gradient(90deg, hsl(var(--primary) / .42), hsl(var(--primary) / .14) 55%, hsl(var(--primary) / 0));
   clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 70%);
 }
 .nav-notch { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; pointer-events: none; }
 .nav-notch-line {
-  fill: none; stroke: hsl(var(--sidebar-primary)); stroke-width: 1.5;
-  filter: drop-shadow(0 0 2px hsl(var(--sidebar-primary) / .95)) drop-shadow(0 0 6px hsl(var(--sidebar-primary) / .55));
+  fill: none; stroke: hsl(var(--primary)); stroke-width: 1.5;
+  filter: drop-shadow(0 0 2px hsl(var(--primary) / .95)) drop-shadow(0 0 6px hsl(var(--primary) / .55));
 }
-.nav-notch-fill { fill: hsl(var(--sidebar-primary) / .07); }
-.nav-notch-cover { fill: hsl(var(--sidebar)); }
+.nav-notch-fill { fill: hsl(var(--primary) / .07); }
+.nav-notch-cover { fill: hsl(var(--background)); }
 .nav-notch-bump { transform: translateY(var(--nav-ind-y, 0px)); opacity: 0; transition: opacity 200ms ease; }
 [data-nav-ind="on"] .nav-notch-bump { opacity: 1; }
 [data-nav-ready] .nav-notch-bump { transition: transform 460ms cubic-bezier(.34, 1.35, .64, 1), opacity 200ms ease; }
 [data-nav-ready][data-nav-following] .nav-notch-bump { transition: transform 110ms ease-out, opacity 200ms ease; }
 /* 활성 아이콘 */
-.nav-active-spotlight { filter: drop-shadow(0 0 6px hsl(var(--sidebar-primary) / .75)); }
+.nav-active-spotlight { filter: drop-shadow(0 0 6px hsl(var(--primary) / .75)); }
 .nav-active-notch::after {
   content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 9999px;
-  background: hsl(var(--sidebar-primary)); box-shadow: 0 0 6px hsl(var(--sidebar-primary));
+  background: hsl(var(--primary)); box-shadow: 0 0 6px hsl(var(--primary));
 }
 /* 고대비 — 빛·원뿔 없이 굵은 막대/실선만 */
 html.high-contrast .nav-ind-spot::before { width: 4px; box-shadow: none; }
@@ -1775,7 +1896,7 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 .ProseMirror s { text-decoration: line-through; }
 .ProseMirror mark {
   background-color: hsl(48 96% 53% / 0.4);
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner));
   padding: 0 2px;
 }
 
@@ -1784,14 +1905,14 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
   background-color: hsl(var(--muted) / 0.6);
   color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--corner));
   font-family: ui-monospace, "D2Coding", "Noto Sans Mono CJK KR", "Malgun Gothic", monospace;
   font-size: 0.85em;
 }
 .ProseMirror pre {
   background-color: hsl(var(--muted) / 0.4);
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
   padding: 1rem;
   overflow-x: auto;
   margin: 0.75rem 0;
@@ -1876,7 +1997,7 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 /* Images */
 .ProseMirror img {
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
   margin: 0.5rem 0;
   display: block;
 }
@@ -1956,21 +2077,21 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 .rich-content s { text-decoration: line-through; }
 .rich-content mark {
   background-color: hsl(48 96% 53% / 0.4);
-  border-radius: 2px;
+  border-radius: calc(2px * var(--corner));
   padding: 0 2px;
 }
 .rich-content code {
   background-color: hsl(var(--muted) / 0.6);
   color: hsl(var(--primary));
   padding: 0.125rem 0.375rem;
-  border-radius: 4px;
+  border-radius: calc(4px * var(--corner));
   font-family: ui-monospace, "D2Coding", "Noto Sans Mono CJK KR", "Malgun Gothic", monospace;
   font-size: 0.85em;
 }
 .rich-content pre {
   background-color: hsl(var(--muted) / 0.4);
   border: 1px solid hsl(var(--border));
-  border-radius: 8px;
+  border-radius: calc(8px * var(--corner));
   padding: 0.875rem;
   overflow-x: auto;
   margin: 0.5rem 0;
@@ -2104,7 +2225,7 @@ html:not(.dark):not(.electropop) .schedule-bg-white {
   --secondary: 0 0% 96%;
   --muted: 0 0% 96%;
   --border: 0 0% 90%;
-  --input: 0 0% 90%;
+  --input: 0 0% 58%;
 }
 html:not(.dark):not(.electropop) .schedule-bg-cream {
   --card: 38 50% 99%;
@@ -2112,5 +2233,12 @@ html:not(.dark):not(.electropop) .schedule-bg-cream {
   --secondary: 35 30% 92%;
   --muted: 35 30% 94%;
   --border: 32 22% 86%;
-  --input: 32 22% 86%;
+  --input: 32 16% 56%;
+}
+
+/* 입력 테두리(D-256) — 입력·선택·여러 줄 입력의 테두리는 카드 테두리(--border)가 아니라 --input(배경 대비 3:1 이상, WCAG 1.4.11).
+   기존 화면이 `border border-border` 를 그대로 쓰므로 여기서 한 번에 바꾼다. 특이도는 (0,1,1) 이라
+   focus:border-primary(0,2,0) 가 이 규칙을 이기고, 오류색(border-status-*)처럼 다른 테두리 색 클래스가 붙은 입력은 아예 고르지 않는다. 새 코드는 components/ui/input 을 쓴다. */
+:is(input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"])), textarea, select):is(.border-border, :not([class^="border-"], [class*=" border-"])) {
+  border-color: hsl(var(--input));
 }

@@ -19,6 +19,8 @@ import {
   splitGroups,
   splitList,
 } from './rbacShared';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface RuleEditorProps {
   rules: RbacPolicyRule[];
@@ -80,7 +82,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
           disabled={disabled}
           title={disabled ? disabledHint : '규칙 추가'}
           aria-label="규칙 추가"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-7 flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs hover:border-primary disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Plus className="w-3.5 h-3.5" /> 규칙 추가
         </button>
@@ -123,7 +125,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
                       disabled={disabled}
                       onChange={(e) => update(idx, { apiGroups: splitGroups(e.target.value) })}
                       placeholder="core, apps"
-                      className="w-full font-mono text-xs px-2 py-1.5 bg-secondary border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-60"
+                      className={cn(fieldClass, 'w-full h-8 font-mono text-xs px-2 disabled:opacity-60')}
                     />
                   </td>
                   <td className="px-3 py-2">
@@ -134,7 +136,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
                       disabled={disabled}
                       onChange={(e) => update(idx, { resources: splitList(e.target.value) })}
                       placeholder="pods, deployments, pods/log"
-                      className="w-full font-mono text-xs px-2 py-1.5 bg-secondary border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-60"
+                      className={cn(fieldClass, 'w-full h-8 font-mono text-xs px-2 disabled:opacity-60')}
                     />
                   </td>
                   <td className="px-3 py-2">

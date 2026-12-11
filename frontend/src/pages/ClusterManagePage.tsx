@@ -4,7 +4,7 @@ import { ViewModeBar, DebugLogPanel, useToast, DoubleScrollX, ConfirmDialog, Ske
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { MacCard } from '@/components/ui/MacCard';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   Server, AlertTriangle, Search, ChevronDown,
   LayoutList, LayoutGrid, Network, Loader2, GripVertical, Globe, Tag,
@@ -41,6 +41,7 @@ import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, us
 import { SortableContext, rectSortingStrategy, verticalListSortingStrategy, sortableKeyboardCoordinates, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
+import { fieldClass } from '@/components/ui/input';
 
 type GroupByMode = 'none' | 'region' | 'level';
 
@@ -727,7 +728,7 @@ export function ClusterManagePage() {
     <button
       type="button"
       onClick={() => executeBulkCollect(clusters.filter((c) => lastBulkFailedIds.includes(c.id)))}
-      className="px-2 py-1 text-xs font-medium rounded-xl bg-status-warning/10 text-status-warning border border-status-warning/30 hover:bg-status-warning/20 transition-colors"
+      className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl bg-status-warning/10 text-status-warning border border-status-warning/30 hover:bg-status-warning/20 transition-colors"
       title="직전 일괄 수집에서 실패한 클러스터만 다시 수집합니다"
     >
       실패 {lastBulkFailedIds.length}개 재시도
@@ -789,7 +790,7 @@ export function ClusterManagePage() {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="이름, 지역, 호스트명 검색"
                 aria-label="클러스터 검색"
-                className="w-full pl-8 pr-3 py-1.5 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
               />
             </div>
             {/* 「문제만」 — 장애 대응 중 비정상 클러스터를 한 번에 추리는 최빈 필터라 패널에 숨기지 않는다 */}
@@ -798,7 +799,7 @@ export function ClusterManagePage() {
               onClick={() => setProblemsOnly(!problemsOnly)}
               aria-pressed={problemsOnly}
               disabled={clusters.length === 0}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-xl transition-colors disabled:opacity-50 ${
+              className={`h-8 flex items-center gap-1.5 px-3 text-sm border rounded-xl transition-colors disabled:opacity-50 ${
                 problemsOnly
                   ? 'bg-status-warning/10 border-status-warning/40 text-status-warning'
                   : 'bg-secondary border-border text-muted-foreground hover:text-foreground hover:bg-secondary/80'
@@ -812,7 +813,7 @@ export function ClusterManagePage() {
             {canEdit && bulkCollecting && (
               <button
                 onClick={handleBulkCollectNodeIps}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl text-muted-foreground hover:text-foreground transition-colors"
+                className="h-8 flex items-center gap-1.5 px-3 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl text-muted-foreground hover:text-foreground transition-colors"
                 title="클릭하면 다음 클러스터로 넘어가기 전에 재수집을 중단합니다"
               >
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
@@ -824,7 +825,7 @@ export function ClusterManagePage() {
               onClick={() => setShowFilter(v => !v)}
               aria-expanded={showFilter}
               aria-controls={f('filter-panel')}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors text-muted-foreground hover:text-foreground"
+              className="h-8 flex items-center gap-1.5 px-3 text-sm bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors text-muted-foreground hover:text-foreground"
             >
               필터 · 정렬
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showFilter ? 'rotate-180' : ''}`} aria-hidden />
@@ -836,7 +837,7 @@ export function ClusterManagePage() {
                 onClick={() => setToolsOpen((v) => !v)}
                 aria-haspopup="dialog"
                 aria-expanded={toolsOpen}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm border border-border rounded-xl transition-colors ${
+                className={`h-8 flex items-center gap-1.5 px-3 text-sm border border-border rounded-xl transition-colors ${
                   toolsOpen ? 'bg-secondary text-foreground' : 'bg-secondary/60 hover:bg-secondary text-muted-foreground hover:text-foreground'
                 }`}
                 title="도구 — 이름 표준화 · 컬럼 관리 · 너비 리셋 · 표시 컬럼"
@@ -930,7 +931,7 @@ export function ClusterManagePage() {
             <div className="min-w-[160px]">
               <label htmlFor={f('level')} className="block text-sm text-muted-foreground mb-1">운영레벨</label>
               <select id={f('level')} value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                 <option value="">전체</option>
                 {opsLevels.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
@@ -938,7 +939,7 @@ export function ClusterManagePage() {
             <div className="min-w-[140px]">
               <label htmlFor={f('sort')} className="block text-sm text-muted-foreground mb-1" title="표 머리글(이름·상태·운영레벨)을 눌러도 같은 값이 바뀝니다">정렬 (머리글 클릭과 연동)</label>
               <select id={f('sort')} value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                 <option value="manual">수동(드래그)</option>
                 <option value="name">이름순</option>
                 <option value="status">상태순</option>
@@ -948,7 +949,7 @@ export function ClusterManagePage() {
             <div className="min-w-[140px]">
               <label htmlFor={f('group')} className="block text-sm text-muted-foreground mb-1">그룹</label>
               <select id={f('group')} value={groupBy} onChange={(e) => setGroupBy(e.target.value as GroupByMode)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary">
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                 <option value="none">그룹 없음</option>
                 <option value="region">지역별</option>
                 <option value="level">운영레벨별</option>
@@ -956,7 +957,7 @@ export function ClusterManagePage() {
             </div>
             {hasFilters && (
               <button type="button" onClick={clearFilters}
-                className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-xl transition-colors">
+                className="inline-flex items-center h-8 px-3 text-sm text-muted-foreground hover:text-foreground bg-secondary border border-border rounded-xl transition-colors">
                 초기화
               </button>
             )}
@@ -1157,8 +1158,8 @@ export function ClusterManagePage() {
               {groupedClusters.map((group) => (
                 <div key={group.key}>
                   {group.label && (
-                    <div className="flex items-baseline gap-2 mb-2 px-1 border-l-2 border-primary pl-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                    <div className="flex items-baseline gap-2 mb-2 px-1">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
                         <GroupIcon className="w-3 h-3" aria-hidden />
                         {groupLabelPrefix} {group.label}
                       </span>
@@ -1271,7 +1272,7 @@ export function ClusterManagePage() {
               onChange={(e) => setDeleteConfirmName(e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
             />
           </div>
         </div>

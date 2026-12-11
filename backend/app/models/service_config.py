@@ -60,7 +60,9 @@ class ServiceConfigVersion(Base):
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False, index=True)
     service = Column(String(32), nullable=False)
     group_id = Column(UUID(as_uuid=True), nullable=True)           # 노드 그룹. NULL = 기본 그룹(나머지 노드)
-    version_no = Column(Integer, nullable=False)
+    version_no = Column(Integer, nullable=False)                   # 내부 순번(충돌 검사·실행 이력·백업 파일 이름)
+    # 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(적용 설정 version_tz, 기본 Asia/Seoul). services/service_config/version_label.py
+    version_label = Column(String(32), nullable=True)
     values = Column(JSONB, nullable=False, default=dict)          # {key: value}
     # CONTAINERD certs.d 파일 {"<레지스트리>/hosts.toml": 내용, "<레지스트리>/ca.crt": PEM} — 개인 키는 담지 않는다.
     # NULL = 이 버전은 certs.d 를 관리하지 않음(기능 전 버전). 그룹 버전은 재정의할 레지스트리 파일만.
@@ -128,6 +130,7 @@ class ServiceConfigApplyRun(Base):
     service = Column(String(32), nullable=False)
     group_id = Column(UUID(as_uuid=True), nullable=True)
     version_no = Column(Integer, nullable=False)
+    version_label = Column(String(32), nullable=True)   # 적용한 버전의 이름 스냅샷(버전이 지워져도 이력에 남게)
     status = Column(String(16), nullable=False, default="running")
     target_mode = Column(String(16), nullable=False, default="scope")   # scope(범위 전체) | nodes(고른 노드)
     targets = Column(JSONB, nullable=True)

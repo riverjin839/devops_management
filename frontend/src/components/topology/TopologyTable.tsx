@@ -107,7 +107,7 @@ export function TopologyTable({
                     </td>
                     <td className={`${td} text-muted-foreground`}>{n.namespace || '—'}</td>
                     <td className={`${td} whitespace-nowrap ${STATUS_TEXT[n.status] ?? 'text-muted-foreground'}`}>
-                      {statusGlyph(n.status) && <span aria-hidden className="font-bold mr-1">{statusGlyph(n.status)}</span>}
+                      {statusGlyph(n.status) && <span aria-hidden className="font-semibold mr-1">{statusGlyph(n.status)}</span>}
                       {STATUS_LABEL[n.status] ?? n.status}
                     </td>
                     <td className={`${td} text-right tabular-nums`}>{n.podCount ? `${n.readyCount}/${n.podCount}` : '—'}</td>

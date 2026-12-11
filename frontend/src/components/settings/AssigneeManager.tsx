@@ -14,8 +14,9 @@ import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { authApi, type UserRoleApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { Assignee } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const ASSIGNEE_COLUMNS: { key: keyof Assignee; label: string }[] = [
   { key: 'employeeId', label: '사번' },
@@ -119,12 +120,15 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
   const hasEmp = !!form.employeeId?.trim();
   const set = (k: keyof AddForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((s) => ({ ...s, [k]: e.target.value }));
-  const field = (k: keyof Assignee, label: string, placeholder: string, extra?: { required?: boolean; type?: string }) => (
+  const field = (k: keyof Assignee, label: string, placeholder: string, extra?: { required?: boolean; type?: string; hint?: string }) => (
     <div>
-      <label htmlFor={f(k)} className="block text-sm mb-1">{label}{extra?.required ? ' *' : ''}</label>
+      <div className="flex items-center gap-1 mb-1">
+        <label htmlFor={f(k)} className="block text-sm">{label}{extra?.required ? ' *' : ''}</label>
+        {extra?.hint && <InfoHint label={label} text={extra.hint} />}
+      </div>
       <input id={f(k)} type={extra?.type ?? 'text'} autoComplete="off" value={(form[k] as string) ?? ''} onChange={set(k)}
         placeholder={placeholder} required={extra?.required}
-        className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
     </div>
   );
   const submit = (e: React.FormEvent) => {
@@ -138,31 +142,34 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')}
         className="w-full max-w-md bg-card border border-border rounded-md p-5 shadow-card">
       <form onSubmit={submit}>
-        <h3 id={f('title')} className="text-base font-bold mb-4">계정 추가</h3>
+        <h3 id={f('title')} className="text-base font-semibold mb-4">계정 추가</h3>
         <div className="grid grid-cols-2 gap-3">
           {field('employeeId', '사번 (로그인 아이디)', 'EMP0190')}
           {field('name', '이름', '홍길동', { required: true })}
-          {field('email', '이메일 (잠금 해제 인증번호 수신)', 'user@company.co.kr', { type: 'email' })}
+          {field('email', '이메일', 'user@company.co.kr', { type: 'email', hint: '계정 잠금 해제 인증번호를 받는 주소' })}
           {field('ip', 'IP 주소', '10.1.4.50')}
           {field('seatLocation', '좌석 위치', '3층 A-12')}
           {field('duty', '담당 업무', 'K8s 운영, CI/CD')}
           <div className="col-span-2">
-            <label htmlFor={f('role')} className="block text-sm mb-1">역할</label>
+            <div className="flex items-center gap-1 mb-1">
+              <label htmlFor={f('role')} className="block text-sm">역할</label>
+              <InfoHint
+                label="역할"
+                text={hasEmp ? '아이디·초기 비밀번호는 사번이다. 첫 로그인 때 비밀번호 변경을 요구한다.' : '사번이 없으면 로그인 계정 없이 명부에만 올라간다.'}
+              />
+            </div>
             <select id={f('role')} value={form.role} onChange={set('role')} disabled={!hasEmp}
               title={hasEmp ? undefined : '사번이 없으면 로그인 계정 없이 명부에만 올라갑니다'}
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm disabled:opacity-50">
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50')}>
               {ACCOUNT_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label} — {r.desc}</option>)}
             </select>
-            <p className="text-xs text-muted-foreground mt-1">
-              {hasEmp ? '아이디·초기 비밀번호는 사번입니다. 첫 로그인 때 비밀번호 변경을 요구합니다.' : '사번이 없으면 로그인 계정 없이 명부에만 올라갑니다.'}
-            </p>
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-5">
           <button type="button" onClick={close} disabled={busy}
-            className="px-3 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
+            className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
           <button type="submit" disabled={busy || !form.name.trim()}
-            className="px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1">
+            className="px-3 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 flex h-8 items-center gap-1">
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
             추가
           </button>
@@ -205,14 +212,17 @@ function ResetPasswordModal({ target, onClose }: { target: Assignee | null; onCl
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-sm bg-card border border-border rounded-md p-5 shadow-card">
-        <h3 id={titleId} className="text-base font-bold mb-2">{target.username} 비밀번호 재설정</h3>
-        <label htmlFor={inputId} className="block text-sm text-muted-foreground mb-3">새 비밀번호(4자 이상) — 변경 즉시 적용됩니다.</label>
+        <h3 id={titleId} className="text-base font-semibold mb-2">{target.username} 비밀번호 재설정</h3>
+        <div className="flex items-center gap-1 mb-3">
+          <label htmlFor={inputId} className="block text-sm text-muted-foreground">새 비밀번호</label>
+          <InfoHint label="새 비밀번호" text="4자 이상 — 변경 즉시 적용된다" />
+        </div>
         <input id={inputId} type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
-          minLength={4} className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm" />
+          minLength={4} className={cn(fieldClass, 'w-full h-8 px-3 text-sm')} />
         {error && <p role="alert" className="text-sm text-status-critical mt-2">{error}</p>}
         <div className="flex justify-end gap-2 mt-4">
           <button type="button" onClick={onClose} disabled={submitting}
-            className="px-3 py-1.5 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
+            className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
           <button type="button" onClick={submit} disabled={submitting || newPassword.length < 4}
             className="px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1">
             {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
@@ -439,7 +449,7 @@ export function AssigneeManager() {
             onClick={() => { setAddOpen(true); setEditingIdx(null); }}
             disabled={!rosterReady}
             title={rosterReady ? '담당자·로그인 계정 추가 — 역할은 추가 창이나 표에서 고릅니다' : '담당자 목록을 불러온 뒤에 추가할 수 있습니다'}
-            className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <UserPlus className="w-4 h-4" />
             계정 추가

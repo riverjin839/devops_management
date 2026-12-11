@@ -469,7 +469,7 @@ export function SshTerminalWindow({
         <span className={`text-sm font-semibold shrink-0 ${labelClassName}`}>{label}</span>
         {contextLabel && (
           <span
-            className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${
+            className={`text-xs px-2 py-0.5 rounded shrink-0 ${
               contextWarn ? 'bg-status-warning/20 text-status-warning font-medium' : 'bg-zinc-700 text-zinc-300'
             }`}
             title={contextWarn ? '보호 레벨 — 읽기 전용이 꺼져 있습니다(수정·삭제 가능)' : undefined}

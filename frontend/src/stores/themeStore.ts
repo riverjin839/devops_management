@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 /**
  * 바탕 테마 (P2, 2026-09 — 11종 → 4종 + 시스템).
- * - `light`         : **기본 테마** — 슬레이트 + 강조색(기본 블루) (Databricks-leaning).
+ * - `light`         : 라이트 — 슬레이트 + 강조색(기본 블루) (Databricks-leaning).
  * - `dark`          : Databricks-leaning 다크. 강조색 적용 대상.
  * - `comfort`       : 화이트 계열 배경 + 딥그린 + 큰 radius(16px) + 소프트 카드 섀도. 자체 색 고정.
  * - `high-contrast` : 관제실 대형 화면·빔프로젝터용 고대비. 자체 색 고정.
@@ -17,20 +17,21 @@ import { create } from 'zustand';
  * - `picasso-portrait`: 피카소 〈소녀의 초상〉 팔레트 — 에메랄드 바탕 + 페리윙클 강조 + 마룬 사이드바(다크). 자체 색 고정.
  * - `picasso-violin`: 피카소 〈바이올린〉 팔레트 — 분필 흰 바탕 + 바이올렛 강조 + 초콜릿 사이드바(라이트). 자체 색 고정.
  * - `gris-guitar`   : 후안 그리스 〈기타〉 팔레트 — 민트 바탕 + 데님 블루 강조 + 네이비 사이드바(라이트). 자체 색 고정.
+ * - `manager`       : **기본 테마** · Manager 클래식 — 흰 바탕 + 링크 블루 + 회색 #ddd 선 + 정상 초록 + 각진(3px) 모서리 + Helvetica·자간 0(라이트). 자체 색 고정.
  * - `plaster`       : 흰 벽 입체주의 풍경화 팔레트 — 크림 석고 바탕 + 슬레이트 블루 강조 + 액자 브라운 사이드바. 자체 색 고정.
  * - `system`        : OS 환경설정 따라가는 라이트/다크.
  *
  * 색 취향은 테마가 아니라 **강조색(Accent)** 으로 고른다 — 버튼·링크·선택 탭·활성 메뉴·포커스 링만
  * 바뀌고 배경·상태색은 바탕 테마가 정한다. 라이트/다크(시스템 포함)에만 적용된다.
  */
-export type Theme = 'light' | 'dark' | 'comfort' | 'high-contrast' | 'umber' | 'umber-light' | 'plaster' | 'journal' | 'relief' | 'harlequin' | 'ozenfant' | 'whanki' | 'picasso-girl' | 'picasso-portrait' | 'picasso-violin' | 'gris-guitar' | 'system';
+export type Theme = 'light' | 'dark' | 'comfort' | 'high-contrast' | 'umber' | 'umber-light' | 'plaster' | 'journal' | 'relief' | 'harlequin' | 'ozenfant' | 'whanki' | 'picasso-girl' | 'picasso-portrait' | 'picasso-violin' | 'gris-guitar' | 'manager' | 'system';
 export type Accent = 'blue' | 'teal' | 'green' | 'amber' | 'coral' | 'violet';
 
-export const THEMES: readonly Theme[] = ['light', 'dark', 'comfort', 'high-contrast', 'umber', 'umber-light', 'plaster', 'journal', 'relief', 'harlequin', 'ozenfant', 'whanki', 'picasso-girl', 'picasso-portrait', 'picasso-violin', 'gris-guitar', 'system'];
+export const THEMES: readonly Theme[] = ['manager', 'light', 'dark', 'comfort', 'high-contrast', 'umber', 'umber-light', 'plaster', 'journal', 'relief', 'harlequin', 'ozenfant', 'whanki', 'picasso-girl', 'picasso-portrait', 'picasso-violin', 'gris-guitar', 'system'];
 export const ACCENTS: readonly Accent[] = ['blue', 'teal', 'green', 'amber', 'coral', 'violet'];
 
 /** 자체 완결 토큰 세트를 가진 바탕 — light/dark 로 해석하지 않고 그대로 `<html>` 클래스로 적용. */
-const STANDALONE_THEMES = ['comfort', 'high-contrast', 'umber', 'umber-light', 'plaster', 'journal', 'relief', 'harlequin', 'ozenfant', 'whanki', 'picasso-girl', 'picasso-portrait', 'picasso-violin', 'gris-guitar'] as const;
+const STANDALONE_THEMES = ['comfort', 'high-contrast', 'umber', 'umber-light', 'plaster', 'journal', 'relief', 'harlequin', 'ozenfant', 'whanki', 'picasso-girl', 'picasso-portrait', 'picasso-violin', 'gris-guitar', 'manager'] as const;
 type StandaloneTheme = (typeof STANDALONE_THEMES)[number];
 
 function isStandaloneTheme(theme: Theme): theme is StandaloneTheme {
@@ -72,7 +73,7 @@ function applyTheme(theme: Theme, accent: Accent) {
 }
 
 /** 신규 사용자 기본값. */
-const DEFAULT_THEME: Theme = 'light';
+const DEFAULT_THEME: Theme = 'manager';
 const DEFAULT_ACCENT: Accent = 'blue';
 
 /**
@@ -94,12 +95,20 @@ const LEGACY_THEME_MAP: Record<string, { theme: Theme; accent: Accent }> = {
 // 옮겼다(첫 로드 때 자동 저장된 'default' 와 직접 고른 코랄을 구분할 수 없어서). 그 이전을 아직
 // 거치지 않은 브라우저는 여기서도 먼저 같은 규칙을 적용한다.
 const LIGHT_DEFAULT_MIGRATION_KEY = 'k8s:theme-migrated-light-default';
+// 2026-12 — 기본 테마가 라이트(light) → Manager 클래식(manager) 으로 바뀌었다. 첫 로드 때 자동 저장된
+// 'light' 와 직접 고른 라이트를 구분할 수 없어 저장값 'light' 를 1회만 manager 로 옮긴다(위 P0 와 같은 방식).
+// 이후 라이트를 다시 고르면 그대로 유지된다. index.html 의 FOUC 스크립트도 같은 규칙을 쓴다.
+const MANAGER_DEFAULT_MIGRATION_KEY = 'k8s:theme-migrated-manager-default';
 
 function resolveInitial(): { theme: Theme; accent: Accent } {
   let stored = safeGet(THEME_KEY);
   if (safeGet(LIGHT_DEFAULT_MIGRATION_KEY) !== '1') {
-    if (stored === 'default') stored = DEFAULT_THEME;
+    if (stored === 'default') stored = 'light';
     safeSet(LIGHT_DEFAULT_MIGRATION_KEY, '1');
+  }
+  if (safeGet(MANAGER_DEFAULT_MIGRATION_KEY) !== '1') {
+    if (stored === 'light') stored = DEFAULT_THEME;
+    safeSet(MANAGER_DEFAULT_MIGRATION_KEY, '1');
   }
   const storedAccent = safeGet(ACCENT_KEY);
   const accent: Accent = storedAccent && (ACCENTS as readonly string[]).includes(storedAccent)
@@ -140,7 +149,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 }));
 
-/** 강조색이 적용되는 바탕인지 — comfort/high-contrast/umber(-light)/plaster/journal/relief/harlequin/ozenfant/whanki/picasso-girl·portrait·violin/gris-guitar 는 자체 색 고정이라 강조색을 무시한다. */
+/** 강조색이 적용되는 바탕인지 — comfort/high-contrast/umber(-light)/plaster/journal/relief/harlequin/ozenfant/whanki/picasso-girl·portrait·violin/gris-guitar/manager 는 자체 색 고정이라 강조색을 무시한다. */
 export function accentApplies(theme: Theme): boolean {
   return !isStandaloneTheme(theme);
 }

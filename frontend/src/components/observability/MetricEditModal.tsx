@@ -9,8 +9,9 @@ import {
 import type {
   LabelPair, ObservabilityMetric, ObservabilityMetricInput, ObservabilityPreviewResult, ObservabilityPreviewSample,
 } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { formatMetricValue, labelsSummary } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
 interface MetricEditModalProps {
   isOpen: boolean;
@@ -153,8 +154,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
   };
 
   const label = 'block text-xs font-medium text-muted-foreground mb-1';
-  const input = 'w-full px-3 py-2 rounded-xl bg-secondary border border-border text-sm '
-    + 'focus:outline-none focus:ring-2 focus:ring-primary/40';
+  const input = cn(fieldClass, 'w-full h-8 px-3');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onClick={onClose}>
@@ -218,14 +218,14 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
                 disabled={!canOperate || !!previewDisabledReason || preview.isPending}
                 title={withHint(previewDisabledReason ?? '선택한 클러스터의 Prometheus 에 이 표현식을 조회해 봅니다 (저장하지 않음)')}
                 aria-label={ariaWithHint('미리 조회')}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs bg-secondary text-foreground border border-border hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-7 inline-flex items-center gap-1 px-2.5 rounded-xl text-xs bg-secondary text-foreground border border-border hover:bg-secondary/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Search className="w-3.5 h-3.5" aria-hidden />
                 {preview.isPending ? '조회 중…' : '미리 조회'}
               </button>
             </div>
             <textarea
-              id={`${formId}-promql`} className={`${input} font-mono min-h-[5rem]`} value={form.promql}
+              id={`${formId}-promql`} className={cn(input, 'h-auto py-2', 'font-mono min-h-[5rem]')} value={form.promql}
               onChange={(e) => set('promql', e.target.value)}
               placeholder='min(up{job=~".*prometheus.*"})'
             />
@@ -305,7 +305,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
           <div>
             <label className={label} htmlFor={`${formId}-help`}>설명 (운영자에게 보이는 도움말)</label>
             <textarea
-              id={`${formId}-help`} className={`${input} min-h-[3.5rem]`} value={form.help ?? ''}
+              id={`${formId}-help`} className={cn(input, 'h-auto py-2', 'min-h-[3.5rem]')} value={form.help ?? ''}
               onChange={(e) => set('help', e.target.value)}
               placeholder="0 이면 마지막 설정 적용이 실패한 상태 — rule 문법 오류를 의심한다."
             />
@@ -347,7 +347,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-sm bg-secondary hover:bg-secondary/80 transition-colors"
+              className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-secondary hover:bg-secondary/80 transition-colors"
             >
               취소
             </button>
@@ -357,7 +357,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
               disabled={!canOperate || busy}
               title={withHint('저장')}
               aria-label={ariaWithHint('저장')}
-              className="px-4 py-2 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center h-8 px-4 rounded-xl text-sm bg-primary text-primary-foreground hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {createMetric.isPending || updateMetric.isPending ? '저장 중…' : '저장'}
             </button>

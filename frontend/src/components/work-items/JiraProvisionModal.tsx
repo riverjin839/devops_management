@@ -11,8 +11,10 @@ import { useToast, RunLogPanel } from '@/components/common';
 import { useRunLog, runLogged, type RunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { JiraConnectCard } from '@/components/settings/JiraConnectCard';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type { ConfluenceChildPage, JiraIssueLookupItem, ProvisionResult, WorkItem } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
 
 const ISSUE_TYPES = ['Epic', 'Task', 'Sub-task'] as const;
 type IssueTypeOption = (typeof ISSUE_TYPES)[number];
@@ -54,7 +56,7 @@ function IssueLookupPicker({
               onClick={(e) => e.stopPropagation()}
               placeholder="키 또는 제목으로 필터"
               aria-label="이슈 목록 필터"
-              className="w-full pl-6 pr-2 py-1 text-xs bg-secondary border border-border rounded focus:outline-none focus:border-primary/50"
+              className={cn(fieldClass, 'w-full h-7 pl-6 pr-2 text-xs')}
             />
           </div>
         </div>
@@ -180,8 +182,7 @@ interface JiraProvisionModalProps {
 }
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 /**
  * 업무를 Jira 이슈 + Confluence 문서로 **함께 생성**하는 모달.
@@ -389,15 +390,15 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="jira-provision-title"
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <Rocket className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="jira-provision-title" className="text-base font-semibold leading-tight">
-              Jira · Confluence 자동 생성
-            </h2>
+            <div className="flex items-center gap-1">
+              <h2 id="jira-provision-title" className="text-base font-semibold leading-tight">
+                Jira · Confluence 자동 생성
+              </h2>
+              <InfoHint label="자동 생성" text="기본값은 설정·업무 내용에서 채워졌고, 모두 수정할 수 있다." />
+            </div>
             <p className="text-xs text-muted-foreground truncate">
-              {item.title || item.content} — 기본값은 설정·업무 내용에서 채워졌고, 모두 수정할 수 있습니다.
+              {item.title || item.content}
             </p>
           </div>
           <button type="button" onClick={onClose} disabled={busy}
@@ -501,12 +502,12 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                   )}
                   <div className="flex items-center gap-2">
                     <button type="button" onClick={() => void submit()} disabled={busy}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                      className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                       {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                       다시 시도 {result.jiraKey ? '(Confluence만)' : result.confluenceUrl ? '(Jira만)' : ''}
                     </button>
                     <button type="button" onClick={() => setResult(null)} disabled={busy}
-                      className="px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
+                      className="inline-flex items-center h-8 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50">
                       설정 수정
                     </button>
                     <button type="button" onClick={onClose} disabled={busy}
@@ -519,11 +520,11 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
               {result.status === 'ok' && (
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => setResult(null)}
-                    className="px-3 py-2 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
+                    className="inline-flex items-center h-8 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-secondary/80">
                     다시 설정
                   </button>
                   <button type="button" onClick={onClose}
-                    className="ml-auto px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+                    className="inline-flex items-center h-8 ml-auto px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
                     닫기
                   </button>
                 </div>
@@ -629,7 +630,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setEpicKey(e.target.value)} />
                           <button type="button" onClick={openEpicPicker} disabled={!projectKey.trim()}
                             title="프로젝트의 Epic 목록에서 선택" aria-label="Epic 목록에서 선택"
-                            className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <ListChecks className="w-3.5 h-3.5" /> 목록
                           </button>
                         </div>
@@ -650,7 +651,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setParentKey(e.target.value)} />
                           <button type="button" onClick={openParentPicker} disabled={!projectKey.trim()}
                             title="프로젝트의 상위 이슈 목록에서 선택" aria-label="상위 이슈 목록에서 선택"
-                            className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <ListChecks className="w-3.5 h-3.5" /> 목록
                           </button>
                         </div>
@@ -664,7 +665,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                     )}
                     <div className="col-span-2">
                       <span className="text-xs font-medium text-muted-foreground mb-1 block">설명</span>
-                      <textarea className={`${inputCls} min-h-[64px] resize-y`} value={description}
+                      <textarea className={cn(inputCls, 'h-auto py-2', 'min-h-[64px] resize-y')} value={description}
                         onChange={(e) => setDescription(e.target.value)} />
                     </div>
                   </div>
@@ -701,7 +702,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                             onChange={(e) => setParentPageId(e.target.value)} />
                           <button type="button" onClick={openChildPicker} disabled={!parentPageId.trim()}
                             title="이 페이지의 하위 페이지 목록에서 선택" aria-label="하위 페이지 목록에서 선택"
-                            className="flex-shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
+                            className="h-8 flex-shrink-0 inline-flex items-center gap-1 px-2.5 rounded-lg border border-border bg-secondary text-xs hover:bg-secondary/80 disabled:opacity-40">
                             <FolderTree className="w-3.5 h-3.5" /> 가져오기
                           </button>
                         </div>
@@ -760,7 +761,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
               <div className="flex items-center gap-2 pt-1">
                 <button type="button" onClick={() => void submit()} disabled={busy || projectKeyMissing}
                   title={projectKeyMissing ? '프로젝트 키를 입력하세요.' : undefined}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                  className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
                   생성
                 </button>

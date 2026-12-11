@@ -110,6 +110,7 @@ function DraggableSortHeader({
   onSort,
   colW,
   tableRef,
+  renderedWidth,
 }: {
   colKey: WorkItemColumnKey;
   sortKey: WorkItemSortKey | '';
@@ -117,6 +118,8 @@ function DraggableSortHeader({
   onSort: (col: WorkItemSortKey) => void;
   colW: ReturnType<typeof useColumnWidths>;
   tableRef: RefObject<HTMLTableElement>;
+  /** 화면에 그려진 폭 — 제목처럼 남는 폭을 채우는 컬럼은 저장 폭보다 넓을 수 있다. */
+  renderedWidth: number;
 }) {
   const meta = WORK_ITEM_COLUMNS[colKey];
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: colKey });
@@ -128,7 +131,7 @@ function DraggableSortHeader({
       ref={setNodeRef}
       data-col={colKey}
       style={style}
-      className={`relative py-1.5 text-left font-medium text-muted-foreground whitespace-nowrap select-none bg-muted/30 group ${
+      className={`relative py-1.5 text-left font-medium text-muted-foreground whitespace-nowrap select-none bg-muted/30 group last:overflow-hidden ${
         meta.tightRight ? 'pl-4 pr-1' : 'px-4'
       }`}
     >
@@ -160,7 +163,7 @@ function DraggableSortHeader({
           <span>{meta.label}</span>
         )}
       </span>
-      <ResizeGrip onMouseDown={(e) => colW.beginResize(colKey, e)} onDoubleClick={() => colW.autoFit(colKey, tableRef.current)} />
+      <ResizeGrip onMouseDown={(e) => colW.beginResize(colKey, e, renderedWidth)} onDoubleClick={() => colW.autoFit(colKey, tableRef.current)} />
     </th>
   );
 }
@@ -244,6 +247,8 @@ export function WorkItemBoardPage() {
   const colW = useColumnWidths(colStorageKey, {
     defaults: COLUMN_WIDTH_DEFAULTS,
     min: 60, max: 800,
+    // 내용이 실제로 필요한 폭으로 맞춘다(기본폭보다 좁게도) — 남는 폭은 '작업 제목' 이 가져간다.
+    measure: 'intrinsic',
   });
   // 목록 테이블 DOM — 컬럼 자동맞춤(autoFit/autoFitMissing)이 실제 렌더된 셀(data-col)을
   // 찾는 범위를 이 테이블로 한정한다(문서 전체를 뒤지지 않게).
@@ -372,9 +377,11 @@ export function WorkItemBoardPage() {
   // `[data-col]` 셀을 찾을 수 있으므로 viewMode 가 'table' 일 때만 실행 — 기본 뷰가 에픽뷰라
   // 데이터 로드 시점엔 아직 목록 뷰가 DOM 에 없는 경우가 흔해, viewMode 를 의존성에 넣어
   // 이후 목록 뷰로 전환되는 순간에도 다시 시도하게 한다.
+  // 제목은 남는 폭을 채우는 컬럼이라(아래 tableWidths) 내용 기준 자동맞춤에서 뺀다 — 늘어난 폭을
+  // 재서 저장하면 창을 좁혔을 때 가로 스크롤이 생긴다.
   useEffect(() => {
     if (viewMode !== 'table' || sortedTasks.length === 0) return;
-    colW.autoFitMissing(visibleCols, tableRef.current);
+    colW.autoFitMissing(visibleCols.filter((k) => k !== 'title'), tableRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewMode, sortedTasks.length, visibleCols.join(',')]);
 
@@ -698,6 +705,26 @@ export function WorkItemBoardPage() {
   const overdueCount = items.filter(
     (t) => !!t.dueDate && t.kanbanStatus !== 'done' && t.dueDate.slice(0, 10) < todayStr,
   ).length;
+  // 목록 표 폭 — 저장된 컬럼 폭의 합이 화면보다 좁으면 남는 폭을 전부 '작업 제목' 이 가져간다
+  // (저장 폭은 최소 폭). 예전엔 표가 100% 로 늘면서 남는 폭이 상태·날짜 같은 짧은 컬럼에 고루
+  // 나뉘고, 정작 제목은 두 줄로 접혀 행 높이가 들쭉날쭉했다.
+  const [tableWrapW, setTableWrapW] = useState(0);
+  const hasItems = items.length > 0;
+  const tableWrapRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = tableWrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => setTableWrapW(Math.floor(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewMode, isLoading, hasItems]);
+  const tableWidths: Record<string, number> = { drag: colW.getWidth('drag') };
+  for (const k of visibleCols) tableWidths[k] = colW.getWidth(k);
+  if (visibleCols.includes('title') && tableWrapW > 0) {
+    const others = Object.entries(tableWidths).reduce((sum, [k, v]) => (k === 'title' ? sum : sum + v), 0);
+    tableWidths.title = Math.max(tableWidths.title, tableWrapW - others);
+  }
+
   const focusOverdue = () => {
     setP({ view: 'table', sort: 'dueDate', dir: 'asc' });
   };
@@ -726,12 +753,12 @@ export function WorkItemBoardPage() {
             {items.length > 0 && (
               <div className="flex items-center gap-2 ml-2">
                 {boardSettings?.badgeVisibility.total && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
+                  <span className="text-sm px-2 py-0.5 rounded bg-status-unknown/15 text-status-unknown border border-status-unknown/30">
                     전체 {items.length}
                   </span>
                 )}
                 {boardSettings?.badgeVisibility.wip && inProgressCount > 0 && (
-                  <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border ${
+                  <span className={`inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border ${
                     inProgressCount > wipLimit
                       ? 'bg-status-critical/15 text-status-critical border-status-critical/30'
                       : 'bg-status-warning/15 text-status-warning border-status-warning/30'
@@ -743,7 +770,7 @@ export function WorkItemBoardPage() {
                   </span>
                 )}
                 {boardSettings?.badgeVisibility.done && doneCount > 0 && (
-                  <span className="text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+                  <span className="text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
                     Done {doneCount}
                   </span>
                 )}
@@ -752,7 +779,7 @@ export function WorkItemBoardPage() {
                     type="button"
                     onClick={focusOverdue}
                     title="지연된 업무만 마감일순으로 보기"
-                    className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full border bg-status-critical/15 text-status-critical border-status-critical/30 hover:bg-status-critical/25 transition-colors"
+                    className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded border bg-status-critical/15 text-status-critical border-status-critical/30 hover:bg-status-critical/25 transition-colors"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
                     지연 {overdueCount}
@@ -779,7 +806,7 @@ export function WorkItemBoardPage() {
               <button
                 onClick={() => setJiraOpen(true)}
                 disabled={!canOperate}
-                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
                 title={withHint('Jira 이슈를 work item 으로 가져오기')}
                 aria-label={ariaWithHint('Jira 가져오기')}
               >
@@ -791,7 +818,7 @@ export function WorkItemBoardPage() {
               <button
                 onClick={() => setConfluenceOpen(true)}
                 disabled={!canOperate}
-                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
                 title={withHint('Confluence 문서를 work item 으로 가져오기')}
                 aria-label={ariaWithHint('Confluence 가져오기')}
               >
@@ -802,7 +829,7 @@ export function WorkItemBoardPage() {
             {viewMode !== 'calendar' && items.length > 0 && (
               <button
                 onClick={handleExportCsv}
-                className="h-9 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
+                className="h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-secondary"
                 title="현재 목록을 CSV 로 추출"
               >
                 <Download className="w-4 h-4" />
@@ -814,7 +841,7 @@ export function WorkItemBoardPage() {
               disabled={!canOperate}
               title={withHint('업무 추가')}
               aria-label={ariaWithHint('업무 추가')}
-              className="h-9 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-8 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" />
               업무 추가
@@ -994,12 +1021,13 @@ export function WorkItemBoardPage() {
             />
           ) : (
             <MacCard bodyPadding="p-0" rootClassName="overflow-hidden">
+              <div ref={tableWrapRef}>
               <DoubleScrollX>
                 <table ref={tableRef} className="text-sm" style={{ tableLayout: 'fixed', width: 'max-content', minWidth: '100%' }}>
                   <colgroup>
-                    <col style={{ width: `${colW.getWidth('drag')}px` }} />
+                    <col style={{ width: `${tableWidths.drag}px` }} />
                     {visibleCols.map((k) => (
-                      <col key={k} style={{ width: `${colW.getWidth(k)}px` }} />
+                      <col key={k} style={{ width: `${tableWidths[k]}px` }} />
                     ))}
                   </colgroup>
                   <thead>
@@ -1024,6 +1052,7 @@ export function WorkItemBoardPage() {
                               onSort={handleSort}
                               colW={colW}
                               tableRef={tableRef}
+                              renderedWidth={tableWidths[k]}
                             />
                           ))}
                         </tr>
@@ -1061,6 +1090,7 @@ export function WorkItemBoardPage() {
                   </DndContext>
                 </table>
               </DoubleScrollX>
+              </div>
             </MacCard>
           )
         )}

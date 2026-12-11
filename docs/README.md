@@ -24,7 +24,6 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [PROJECT_FLOW_GUIDE.md](PROJECT_FLOW_GUIDE.md) — 요청/작업 흐름
 - [SERVICE_TOPOLOGY_GUIDE.md](SERVICE_TOPOLOGY_GUIDE.md) — 서비스 토폴로지(서비스 디스커버리) 사용 가이드
 - [JIRA_기능정리.md](JIRA_기능정리.md) — Jira 연동 기능 정리(Excel 가져오기, 양방향 반영)
-- [PROJECT_PLAN.md](PROJECT_PLAN.md) — 최초 기획서(보관용, 현재 상태 아님 — README/CLAUDE.md 신뢰)
 
 ## 화면 / 설계 레퍼런스
 - [SCREENS.md](SCREENS.md) — **화면 단위 명세서**(전 라우트의 UX/UI/Frontend/Backend/핵심 기능; 화면별 개선 요청 기록용)
@@ -41,6 +40,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [collab-tooling-borrow-report.md](collab-tooling-borrow-report.md) — AFFiNE/AppFlowy 차용 분석
 - [03-analysis/check-matrix-commercial-review.md](03-analysis/check-matrix-commercial-review.md) — **점검 매트릭스 상용화 전면 재검토(2026-10)**: 상용화 불가 판정 원인(테넌트 격리·값 유실·실행 피드백·스케줄러·직관성) 감사와 조치, 잔여 백로그, 재검증 체크리스트
 - [03-analysis/ai-look-audit-2026-10.md](03-analysis/ai-look-audit-2026-10.md) — **AI 개발티 조합 수준 감사(2026-10)**: 페이지 헤더 템플릿·KPI 타일 복붙·정상 과잉 채색·무지개 팔레트·카드 남용·밀도·빈 상태·이모지·용어 전수 증거(file:line), 화면별 매트릭스, D-117~D-134 백로그, DESIGN_SYSTEM §12.12 조합 규칙 근거, 재집계 명령·재검증 체크리스트
+- [03-analysis/ai-look-audit-2026-12.html](03-analysis/ai-look-audit-2026-12.html) — **AI 템플릿 티 재감사(2026-12)**: §12.12 이후 남은 7개 패턴(모달 아이콘 타일·측면 강조선·큰 숫자 카드·템플릿 이모지·AI 반짝이·굵은 제목·hover 전용 버튼) file:line 과 변경 전후 목업, UI/UX 스킬 코드 결함(S1~S5), 백로그 등재안 D-248~D-255
 - [03-analysis/backend-language-migration-review.md](03-analysis/backend-language-migration-review.md) — **백엔드 언어 변경(Python→TypeScript) 검토**: 무응답 원인(스레드풀 고갈)·타입 게이트 부재 실측, 권고 = 변경하지 않음
 - [03-analysis/personalization-review.md](03-analysis/personalization-review.md) — **개인화 설정 상용화 검토**: 배포 후 사이드바 설치 목록 초기화 버그 원인(전역 sentinel + 운영 DB pytest)·수정, 남은 P1/P2 과제
 - [03-analysis/k8s-allocation-audit-2026-07.md](03-analysis/k8s-allocation-audit-2026-07.md) — K8S 자원 관리 화면 감사(2026-07)
@@ -50,14 +50,15 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [observability-agentic-architecture.drawio](observability-agentic-architecture.drawio) — 관측/에이전틱 아키텍처 다이어그램 소스
 
 ## 설계/기획 (내부)
-- `01-plan/`, `02-design/`, `03-analysis/` — 기능별 계획/설계/분석
+- `02-design/`, `03-analysis/` — 기능별 설계/분석
   - [02-design/nic-apply.md](02-design/nic-apply.md) — **NIC 적용(2차) 설계**: ring buffer·채널·offload·본딩 해시/LACP rate/miimon 을 서비스 구성 9번째 서비스 `nic` 으로 버전 관리·드리프트, **SSH 현재 값 수집(에이전트는 선택)**, SSH 적용(하위 인터페이스 순차·LACP 재집계 확인·데드맨 원복)·NetworkManager 영구 기록, 500노드 동시 상한. 2-a(설정 버전·드리프트·SSH 수집)·2-b(적용) 구현
   - [02-design/nic-bond-filter/README.md](02-design/nic-bond-filter/README.md) — **NIC 상태 본딩(bond0/bond1) 필터** 설계 메모와 정적 목업(`preview/mockups.html`): 인터페이스 표를 본딩 + 하위 + VLAN 단위로 좁히기, 표현 안 A/B, 실제 구현 시 변경 지점(목업만)
+  - [02-design/devops-ai-assistant/README.md](02-design/devops-ai-assistant/README.md) — **DEVOPS AI ASSISTANT 설계**(상단 화면 검색 → 어시스턴트 아이콘, `/assistant` 사이드바: 새 대화·채팅·기능 센터·프로젝트, Claude 도구 호출 루프 + 읽기 전용 K8S/PEP 도구, 기능 센터 스킬 목록·생성·편집기(SKILL.md 호환·버전), 업무 관리 → LLM Wiki ingest/query/lint)와 동작하는 목업 `preview/mockups.html` (설계만)
+  - [02-design/spreadsheet/PLAN.md](02-design/spreadsheet/PLAN.md) — **시트(Excel 호환 문서) 계획 초안**: `/sheets` 목록·Excel 배치 편집기·xlsx 가져오기(호환 보고서 · 오류는 토스트, 실행 로그 화면 없음), xlsx 왕복 호환(백엔드 openpyxl I/O · 브라우저 수식 계산 · 미지원 파트 보관/복원), 데이터 모델·API·디자인 규칙 충돌·결정 사항과 정적 목업 `mockup.html` (계획만)
   - [02-design/k8s-efficiency-automation.md](02-design/k8s-efficiency-automation.md) — K8S 자원 효율화 자동화(request 축소 추천·적용/롤백·NS 정책·Quota 탄력·CR 어댑터) 설계와 안전장치
   - [02-design/ops-control-plane/ops-control-plane-proposal.md](02-design/ops-control-plane/ops-control-plane-proposal.md) — **운영 관리 평면 고도화 제안**(Cloudera Manager 설계 원리 적용): 기준 설정 계층·편차 판정, 컴포넌트 Health·수집 생존 신호, 통합 이벤트·유지보수 모드. 그림 원본 `drawio/`(생성기 `_src/build_figures.py`)
   - [02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md](02-design/cdp-ds-hosts/cdp-ds-hosts-architecture.md) — **Cloudera Data Services 1.5.4 호스트 아키텍처**(ECS·OpenShift 호스트 역할·사양·OS·스토리지·포트·DNS 원문 정리)와 PEP 호스트 준비도 점검 설계·목업(설계만)
-- `superpowers/` — 기획 스펙/플랜
-- `archive/` — 완료된 기능의 분석/설계/리포트 보관 — 색인: [archive/2026-05/_INDEX.md](archive/2026-05/_INDEX.md)
+- 완료된 기능의 옛 계획·설계·리포트(`archive/`·`superpowers/`·`01-plan/`, 2026-05)는 정리했다 — 필요하면 git 이력에서 꺼내 본다.
 
 > 참고: AI 어시스턴트 컨텍스트는 루트 [CLAUDE.md](../CLAUDE.md), 재사용 작업 절차는
 > [`.claude/skills/`](../.claude/skills/) 에 있다.

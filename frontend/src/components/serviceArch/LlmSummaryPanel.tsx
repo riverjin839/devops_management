@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Bot, Loader2, Pencil, RefreshCw, WifiOff } from 'lucide-react';
 import type { ArchDoc } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface Props {
   doc: ArchDoc;
@@ -75,7 +77,7 @@ export function LlmSummaryPanel({
           onClick={onRegenerate}
           disabled={regenerating || !canEdit}
           aria-label={hintAria('AI 재생성')} title={hintTitle('AI 재생성')}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
+          className="h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl disabled:opacity-50">
           {regenerating
             ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
             : <RefreshCw className="w-3.5 h-3.5" />}
@@ -117,7 +119,7 @@ export function LlmSummaryPanel({
             onChange={(e) => setDraft(e.target.value)}
             rows={4}
             aria-label="아키텍처 요약 수정"
-            className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm resize-none"
+            className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')}
           />
           <div className="flex justify-end gap-2 mt-1.5">
             {doc.summaryOverride != null && (
@@ -131,7 +133,7 @@ export function LlmSummaryPanel({
             <button
               onClick={() => { onSaveSummaryOverride(draft.trim() || null); setEditing(false); }}
               disabled={savingSummary}
-              className="px-2.5 py-1 text-xs font-semibold bg-primary text-primary-foreground rounded-xl disabled:opacity-50">
+              className="inline-flex items-center h-7 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl disabled:opacity-50">
               저장
             </button>
           </div>
@@ -152,7 +154,7 @@ export function LlmSummaryPanel({
           <ol className="space-y-1">
             {flowSteps.map((s) => (
               <li key={`${s.order}-${s.source}-${s.target}`} className="flex items-start gap-2 text-xs">
-                <span className="shrink-0 min-w-[18px] h-[18px] inline-flex items-center justify-center rounded-full bg-secondary border border-border font-bold text-xs">
+                <span className="shrink-0 min-w-[18px] h-[18px] inline-flex items-center justify-center rounded-full bg-secondary border border-border font-semibold text-xs">
                   {s.order}
                 </span>
                 <span className="text-muted-foreground">

@@ -64,6 +64,7 @@ from app.routers import (
     versions_router,
     bulk_exec_router,
     saved_scripts_router,
+    assistant_router,
     ssh_favorites_router,
     scripts_router,
     etcdctl_router,
@@ -100,7 +101,11 @@ from app.routers import (
     node_param_watch_router,
     nic_watch_router,
     node_hub_router,
+    manager_router,
     node_inspector_router,
+    lifecycle_router,
+    llm_ops_router,
+    llm_wiki_router,
     node_param_ingest_router,
     cilium_datapath_router,
     cilium_datapath_ingest_router,
@@ -128,7 +133,6 @@ from app.routers import (
     observability_ingest_router,
     release_notes_router,
     check_matrix_router,
-    island_router,
     llm_settings_router,
     home_prefs_router,
     ns_prefs_router,
@@ -405,6 +409,14 @@ def _backfill_work_items_service_from_module() -> None:
         _log.warning("backfill: failed (%s) — continuing", e)
 
 
+def _extension_exists(name: str) -> bool:
+    try:
+        with engine.connect() as conn:
+            return conn.execute(text("SELECT 1 FROM pg_extension WHERE extname = :n"), {"n": name}).first() is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def _safe_exec(sql: str, *, label: str = "") -> None:
     """범용 DDL/DML 실행 헬퍼 — 한 트랜잭션으로 실행하고 예외는 로깅만.
 
@@ -499,6 +511,10 @@ def _backfill_impact_simulation_events() -> None:
 def _run_migrations():
     """기존 테이블에 누락된 컬럼 추가 (경량 마이그레이션)"""
     _reset_schema_cache()  # create_all 직후 스키마 기준으로 존재 확인
+    # 나의 아일랜드 삭제(1.125 계열, 2026-12-09) 뒤 남겨 둔 islands 테이블 — 한 릴리스 뒤 정리(2026-12-11).
+    # 있을 때만 보낸다(DROP 은 없는 테이블에도 잠금을 잡는다).
+    if _relation_exists("islands"):
+        _safe_exec("DROP TABLE IF EXISTS islands CASCADE", label="drop retired islands table")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -1549,14 +1565,83 @@ def _run_migrations():
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
+    # lifecycle_runs: 라이프사이클·K8S 인스펙터 실행 — 클러스터별 최근 실행 이력.
+    if "lifecycle_runs" in inspector.get_table_names():
+        _safe_create_index("ix_lifecycle_runs_cluster_started", "lifecycle_runs", "(cluster_id, started_at)")
+    # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
+    if "llm_ops_runs" in inspector.get_table_names():
+        _safe_create_index("ix_llm_ops_runs_kind_cluster", "llm_ops_runs", "(kind, cluster_id, started_at DESC)")
+    if "llm_ops_findings" in inspector.get_table_names():
+        _safe_create_index("ix_llm_ops_findings_cluster_state", "llm_ops_findings", "(cluster_id, state, last_seen DESC)")
+    if "agent_conversations" in inspector.get_table_names():
+        _safe_add_column("agent_conversations", "summary", "TEXT")
+        _safe_add_column("agent_conversations", "summary_upto", "INTEGER NOT NULL DEFAULT 0")
+        # DEVOPS AI ASSISTANT — 대화의 프로젝트 소속
+        _safe_add_column("agent_conversations", "project_id", "UUID")
+        _safe_create_index("ix_agent_conversations_project_id", "agent_conversations", "(project_id)")
+    if "agent_messages" in inspector.get_table_names():
+        # DEVOPS AI ASSISTANT — 답 위의 조사 과정(읽기 도구 호출)
+        _safe_add_column("agent_messages", "steps", "JSONB")
+    if "assistant_skills" in inspector.get_table_names():
+        _safe_add_column("assistant_skills", "use_count", "INTEGER NOT NULL DEFAULT 0")
+    if "llm_wiki_documents" in inspector.get_table_names():
+        # Confluence 소스 — 원본 버전·링크 (본문을 받기 전에 바뀐 페이지만 고른다)
+        _safe_add_column("llm_wiki_documents", "source_rev", "VARCHAR(64)")
+        _safe_add_column("llm_wiki_documents", "source_url", "VARCHAR(1000)")
+    if "llm_wiki_chunks" in inspector.get_table_names():
+        _safe_exec(
+            "CREATE INDEX IF NOT EXISTS ix_llm_wiki_chunks_embedding_hnsw "
+            "ON llm_wiki_chunks USING hnsw (embedding vector_cosine_ops)",
+            label="llm_wiki_chunks embedding hnsw index",
+        )
+    if "llm_wiki_pages" in inspector.get_table_names():
+        _safe_exec(
+            "CREATE INDEX IF NOT EXISTS ix_llm_wiki_pages_embedding_hnsw "
+            "ON llm_wiki_pages USING hnsw (embedding vector_cosine_ops)",
+            label="llm_wiki_pages embedding hnsw index",
+        )
+    # 하이브리드 검색의 키워드 축(ILIKE '%단어%') — pg_trgm GIN 인덱스가 있으면 순차 스캔 대신 쓴다.
+    # 확장이 없는 DB(권한·이미지)여도 검색은 그대로 동작한다(인덱스만 못 만든다). 새·작은 위키 테이블에만 만든다.
+    if "llm_wiki_chunks" in inspector.get_table_names() or "llm_wiki_pages" in inspector.get_table_names():
+        _safe_exec("CREATE EXTENSION IF NOT EXISTS pg_trgm", label="pg_trgm extension")
+        if _extension_exists("pg_trgm"):
+            if "llm_wiki_chunks" in inspector.get_table_names():
+                _safe_exec("CREATE INDEX IF NOT EXISTS ix_llm_wiki_chunks_text_trgm "
+                           "ON llm_wiki_chunks USING gin (text gin_trgm_ops)", label="llm_wiki_chunks text trgm index")
+            if "llm_wiki_pages" in inspector.get_table_names():
+                _safe_exec("CREATE INDEX IF NOT EXISTS ix_llm_wiki_pages_body_trgm "
+                           "ON llm_wiki_pages USING gin (body_md gin_trgm_ops)", label="llm_wiki_pages body trgm index")
     # service_config_versions: 서비스 구성 설정 버전 — 테이블은 create_all, 화면 조회 인덱스 보강.
     if "service_config_versions" in inspector.get_table_names():
         _safe_create_index("ix_service_config_versions_lookup", "service_config_versions",
                            "(cluster_id, service, version_no DESC)")
         _safe_add_column("service_config_versions", "files", "JSONB")  # CONTAINERD certs.d 파일
+        # 날짜 버전 이름(YYYYMMDD-HH:MM) — 기존 행은 created_at 을 적용 설정 version_tz(기본 Asia/Seoul)로 바꿔 채운다.
+        # 같은 범위·같은 분이면 .2 .3 … (services/service_config/version_label.py 와 같은 규칙).
+        _safe_add_column("service_config_versions", "version_label", "VARCHAR(32)")
+        _safe_exec(
+            "WITH tz AS (SELECT COALESCE((SELECT value->>'version_tz' FROM app_settings "
+            "  WHERE key = 'service_config.settings'), 'Asia/Seoul') AS name), "
+            "b AS (SELECT v.id, to_char((v.created_at AT TIME ZONE 'UTC') AT TIME ZONE (SELECT name FROM tz), "
+            "  'YYYYMMDD-HH24:MI') AS base, v.cluster_id, v.service, v.group_id, v.version_no "
+            "  FROM service_config_versions v WHERE v.version_label IS NULL), "
+            "n AS (SELECT id, base, ROW_NUMBER() OVER (PARTITION BY cluster_id, service, group_id, base "
+            "  ORDER BY version_no) AS rn FROM b) "
+            "UPDATE service_config_versions v SET version_label = n.base || CASE WHEN n.rn > 1 THEN '.' || n.rn ELSE '' END "
+            "FROM n WHERE v.id = n.id",
+            label="service_config_versions.version_label backfill",
+        )
     if "service_config_apply_runs" in inspector.get_table_names():
         _safe_create_index("ix_service_config_apply_runs_lookup", "service_config_apply_runs",
                            "(cluster_id, service, started_at DESC)")
+        _safe_add_column("service_config_apply_runs", "version_label", "VARCHAR(32)")
+        _safe_exec(
+            "UPDATE service_config_apply_runs r SET version_label = v.version_label "
+            "FROM service_config_versions v WHERE r.version_label IS NULL AND v.version_label IS NOT NULL "
+            "AND v.cluster_id = r.cluster_id AND v.service = r.service "
+            "AND v.group_id IS NOT DISTINCT FROM r.group_id AND v.version_no = r.version_no",
+            label="service_config_apply_runs.version_label backfill",
+        )
     if "service_config_items" in inspector.get_table_names():
         _safe_add_column("service_config_items", "min_value", "VARCHAR(64)")
         _safe_add_column("service_config_items", "max_value", "VARCHAR(64)")
@@ -1655,6 +1740,9 @@ def _run_migrations():
         _safe_add_column("user_notifications", "external_channels", "JSONB")
         _safe_add_column("user_notifications", "external_error", "TEXT")
         _safe_add_column("user_notifications", "external_sent_at", "TIMESTAMP")
+        # 외부 발송 점유·보류 — 다음 시도 시각(중복 발송 방지 + 보류 건이 배치를 막지 않게).
+        _safe_add_column("user_notifications", "external_next_at", "TIMESTAMP")
+        _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
         _safe_create_index("ix_user_notifications_external_status", "user_notifications", "(external_status)")
@@ -2147,6 +2235,28 @@ def _seed_node_inspector_checks():
     db = SessionLocal()
     try:
         seed_default_checks(db)
+    finally:
+        db.close()
+
+
+def _seed_lifecycle_checks():
+    """라이프사이클(Day 0~3) 기본 체크 항목 — 없는 key 만(관리자가 고치거나 지운 항목은 건드리지 않는다)."""
+    from app.services.lifecycle.catalog import seed_default_checks
+
+    db = SessionLocal()
+    try:
+        seed_default_checks(db)
+    finally:
+        db.close()
+
+
+def _seed_assistant_skills():
+    """DEVOPS AI ASSISTANT 기능 센터 기본 기능 — 없는 slug 만(운영자가 고치거나 지운 기능은 건드리지 않는다)."""
+    from app.services.assistant.skills import seed_default_skills
+
+    db = SessionLocal()
+    try:
+        seed_default_skills(db)
     finally:
         db.close()
 
@@ -2759,11 +2869,13 @@ async def lifespan(app: FastAPI):
             ("seed_metric_checklist_items", _seed_default_metric_checklist_items),
             ("seed_node_param_watch_rules", _seed_node_param_watch_rules),
             ("seed_node_inspector_checks", _seed_node_inspector_checks),
+            ("seed_lifecycle_checks", _seed_lifecycle_checks),
             ("seed_service_config_catalog", _seed_service_config_catalog),
             ("seed_lake_service_types", _seed_default_lake_service_types),
             ("seed_service_categories", _seed_default_service_categories),
             ("seed_dc_inventory_defaults", _seed_dc_inventory_defaults),
             ("seed_alarm_catalog", _seed_alarm_catalog),
+            ("seed_assistant_skills", _seed_assistant_skills),
             ("merge_service_catalog_into_pep_types", _merge_service_catalog_into_pep_types),
             ("seed_observability_catalog", _seed_observability_catalog),
             # 행 단위 버전 이관 — 전역 sentinel 이 없어 몇 번을 다시 돌아도 개인 설정을
@@ -2811,7 +2923,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.124.0",
+    version="1.143.3",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2946,6 +3058,7 @@ app.include_router(trends_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(versions_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(bulk_exec_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(saved_scripts_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(assistant_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ssh_favorites_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(scripts_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(etcdctl_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -2991,7 +3104,14 @@ app.include_router(node_param_watch_router, prefix="/api/v1", dependencies=_clus
 # NIC 상태(본딩/LACP·링크·MTU·ring buffer·드롭·offload) — 에이전트 보고의 nic 필드를 저장, 서비스 구성 ▸ NIC 화면(읽기 전용).
 app.include_router(nic_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
+app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
+app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).
+app.include_router(llm_wiki_router, prefix="/api/v1", dependencies=_auth)
 # Cilium 데이터패스(eBPF) — Rust 노드 에이전트 보고·작업 수신·로그(Bearer CILIUM_BPF_AGENT_TOKEN 자체 검증, fail-closed)를
 # 먼저 include 하고, 화면 API(맵 사용률·프로그램·지금 수집 SSE·설정·매니페스트)는 JWT.
 app.include_router(cilium_datapath_ingest_router, prefix="/api/v1")
@@ -3036,8 +3156,6 @@ app.include_router(k8s_events_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(observability_ingest_router, prefix="/api/v1")
 app.include_router(observability_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(release_notes_router, prefix="/api/v1", dependencies=_auth)
-# Your Island — 사용자 커스텀 화면(개인 소유 + 선택적 공유)
-app.include_router(island_router, prefix="/api/v1", dependencies=_auth)
 # 홈/네비게이션 개인화 — 기본 홈 탭, 즐겨찾기 경로 (user_settings 재사용, 스키마 변경 없음)
 app.include_router(home_prefs_router, prefix="/api/v1", dependencies=_auth)
 # NS 선택 기억 — 마지막 선택·최근 선택 NS (user_settings 재사용, 스키마 변경 없음)
@@ -3050,7 +3168,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.124.0",
+        "version": "1.143.3",
         "status": "running"
     }
 

@@ -4,7 +4,8 @@ import { useCreateMetricCard, useTestPromql, useUpdateMetricCard } from '@/hooks
 import { MetricCard } from '@/types';
 import { TenantScopeSelect, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface AddMetricCardModalProps {
   isOpen: boolean;
@@ -147,7 +148,7 @@ const PROMQL_TEMPLATES: PromqlTemplate[] = [
 export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCardModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [icon, setIcon] = useState('📊');
+  const [icon, setIcon] = useState('');
   const [promql, setPromql] = useState('');
   const [unit, setUnit] = useState('');
   const [displayType, setDisplayType] = useState('value');
@@ -293,7 +294,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
     setTenantId(null);
     setTitle('');
     setDescription('');
-    setIcon('📊');
+    setIcon('');
     setPromql('');
     setUnit('');
     setDisplayType('value');
@@ -421,30 +422,30 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Cluster CPU Usage"
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
-              <label htmlFor={iconId} className="block text-sm font-medium mb-1">Icon</label>
+              <label htmlFor={iconId} className="block text-sm font-medium mb-1">아이콘</label>
               <input
                 id={iconId}
                 type="text"
                 value={icon}
                 onChange={(e) => setIcon(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm text-center')}
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor={descId} className="block text-sm font-medium mb-1">Description</label>
+            <label htmlFor={descId} className="block text-sm font-medium mb-1">설명</label>
             <input
               id={descId}
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Short explanation of what this metric shows"
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
 
@@ -458,13 +459,13 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
               onChange={(e) => { setPromql(e.target.value); setTestStatus('idle'); }}
               placeholder='e.g. sum(kube_pod_status_phase{phase="Failed"}) OR on() vector(0)'
               rows={3}
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+              className={cn(fieldClass, 'w-full px-3 py-2 text-sm font-mono resize-none')}
             />
             <div className="flex items-center gap-3 mt-2">
               <button
                 onClick={handleTest}
                 disabled={!promql.trim() || testStatus === 'loading'}
-                className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-40"
+                className="h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-40"
               >
                 <FlaskConical className="w-3 h-3" />
                 {testStatus === 'loading' ? 'Testing...' : 'Test Query'}
@@ -489,7 +490,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
                 id={categoryId}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 {CATEGORY_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -504,7 +505,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
                 id={displayTypeId}
                 value={displayType}
                 onChange={(e) => setDisplayType(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 {DISPLAY_TYPES.map((dt) => (
                   <option key={dt.value} value={dt.value}>{dt.label}</option>
@@ -517,7 +518,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
                 id={unitId}
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 {UNIT_OPTIONS.map((u) => (
                   <option key={u} value={u}>{u || '(none)'}</option>
@@ -536,7 +537,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
               value={thresholds}
               onChange={(e) => setThresholds(e.target.value)}
               placeholder="warning:70,critical:90"
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
             />
             <p className="text-xs text-muted-foreground mt-1">
               Color thresholds: green → warning → critical (red)
@@ -553,7 +554,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
               value={grafanaPanelUrl}
               onChange={(e) => setGrafanaPanelUrl(e.target.value)}
               placeholder="http://grafana.monitoring.svc:3000/d/..."
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
             />
           </div>
 
@@ -562,7 +563,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
             value={tenantId}
             onChange={setTenantId}
             labelClassName="block text-sm font-medium mb-1"
-            selectClassName="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            selectClassName={cn(fieldClass, 'w-full px-3 py-2 text-sm')}
           />
 
           <div className="flex gap-3 pt-2">

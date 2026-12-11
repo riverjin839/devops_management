@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/common/Toast';
 import { CitationList } from '@/components/common/CitationList';
@@ -149,16 +149,16 @@ export function IncidentAnalysisPanel({
   const isRuleBased = (analysis?.analyzedBy ?? '').startsWith('rule_based');
   const degraded = analysis ? isDegraded(analysis) : false;
   const busy = triggering || runLog.running || status === 'queued' || status === 'running';
-  const actionLabel = status ? 'AI 재분석' : 'AI 분석 실행';
+  const actionLabel = status ? '재분석' : '원인 분석 실행';
   const deniedHint = !canOperate ? (hint || '분석 실행 권한이 없습니다') : null;
 
   // D-116 — 이 패널은 알람·이벤트 목록 MacCard 의 펼침 행 안에 놓인다. 카드 안 카드가 되지 않게 비카드 면을 쓴다.
   return (
     <div className="rounded-md bg-secondary/40 p-3 space-y-2">
       <div className="flex items-center gap-2">
-        <Sparkles className="w-4 h-4 text-primary" aria-hidden />
-        <span className="text-xs font-medium">AI 분석</span>
-        {meta && <span className={`px-2 py-0.5 text-xs rounded-full ${meta.cls}`}>{meta.label}</span>}
+        <Search className="w-3.5 h-3.5 text-muted-foreground" aria-hidden />
+        <span className="text-xs font-medium">원인 분석</span>
+        {meta && <span className={`px-2 py-0.5 text-xs rounded ${meta.cls}`}>{meta.label}</span>}
         {analysis?.analyzedBy && (
           <span
             className="px-1.5 py-0.5 text-xs rounded-md bg-secondary text-muted-foreground"
@@ -179,12 +179,12 @@ export function IncidentAnalysisPanel({
           disabled={!canOperate || busy}
           title={deniedHint ?? actionLabel}
           aria-label={deniedHint ? `${actionLabel} — ${deniedHint}` : actionLabel}
-          className="flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
+          className="h-7 flex items-center gap-1 px-2.5 rounded-xl text-xs font-medium bg-secondary border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {busy
             ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
             : <RefreshCw className="w-3.5 h-3.5" aria-hidden />}
-          {status ? '재분석' : 'AI 분석 실행'}
+          {actionLabel}
         </button>
       </div>
 
@@ -242,7 +242,7 @@ export function IncidentAnalysisPanel({
           {analysis.relatedRunbooks.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {analysis.relatedRunbooks.map((r, i) => (
-                <span key={i} className="px-2 py-0.5 text-xs rounded-full bg-secondary text-muted-foreground">{r}</span>
+                <span key={i} className="px-2 py-0.5 text-xs rounded bg-secondary text-muted-foreground">{r}</span>
               ))}
             </div>
           )}

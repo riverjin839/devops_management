@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { RotateCcw, Save, X } from 'lucide-react';
 import { useUiSettings, useUpdateUiSettings } from '@/hooks/useUiSettings';
-import { useToast } from '@/components/common';
+import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { NAV_MAP, GROUPS } from '@/components/layout/navConfig';
 import {
@@ -12,6 +12,8 @@ import {
   hasAnyStyle,
 } from '@/lib/pageStyles';
 import type { PageStyle } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 /** 빈 문자열 / scale 1 / undefined 제거 → 실제 지정된 필드만 남긴다. */
 function cleanStyle(s: PageStyle): PageStyle {
@@ -87,10 +89,11 @@ export function PageStyleManager() {
   const targetLabel = targets.flatMap((g) => g.items).find((i) => i.key === target)?.label ?? target;
 
   return (
-    <MacCard title="페이지별 화면 스타일" bodyPadding="p-0">
-      <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
-        폰트 · 글자 크기 · 글자색 · 배경색을 페이지별로 지정합니다. &lsquo;전체 기본&rsquo; 위에 페이지별 설정이 덮어써집니다. (서버 저장 · 모든 사용자 공통)
-      </p>
+    <MacCard
+      title="페이지별 화면 스타일"
+      bodyPadding="p-0"
+      titleExtra={<InfoHint label="페이지별 화면 스타일" text="폰트·글자 크기·글자색·배경색을 페이지별로 지정한다. 「전체 기본」 위에 페이지별 설정이 덮어써진다(서버 저장 · 모든 사용자 공통)." />}
+    >
 
       <div className="px-4 py-3 space-y-4">
         {/* 대상 페이지 선택 */}
@@ -99,7 +102,7 @@ export function PageStyleManager() {
           <select
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className="w-full max-w-md text-sm px-2.5 py-1.5 rounded-lg border border-border bg-background"
+            className={cn(fieldClass, 'w-full h-8 max-w-md text-sm px-2.5')}
           >
             {targets.map((g) => (
               <optgroup key={g.group} label={g.group}>
@@ -120,7 +123,7 @@ export function PageStyleManager() {
             <select
               value={draft.fontFamily ?? ''}
               onChange={(e) => set('fontFamily', e.target.value || undefined)}
-              className="w-full text-sm px-2.5 py-1.5 rounded-lg border border-border bg-background"
+              className={cn(fieldClass, 'w-full h-8 text-sm px-2.5')}
             >
               {PAGE_FONT_OPTIONS.map((f) => (
                 <option key={f.label} value={f.value}>{f.label}</option>
@@ -134,7 +137,7 @@ export function PageStyleManager() {
             <select
               value={draft.fontScale != null ? String(draft.fontScale) : ''}
               onChange={(e) => set('fontScale', e.target.value ? Number(e.target.value) : undefined)}
-              className="w-full text-sm px-2.5 py-1.5 rounded-lg border border-border bg-background"
+              className={cn(fieldClass, 'w-full h-8 text-sm px-2.5')}
             >
               <option value="">기본 (100%)</option>
               {PAGE_FONT_SCALES.filter((s) => s.value !== 1).map((s) => (
@@ -179,7 +182,7 @@ export function PageStyleManager() {
             type="button"
             onClick={save}
             disabled={!dirty || updateSettings.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Save className="w-3.5 h-3.5" /> 저장
           </button>
@@ -187,7 +190,7 @@ export function PageStyleManager() {
             type="button"
             onClick={resetTarget}
             disabled={!hasAnyStyle(pageStyles[target]) || updateSettings.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-sm font-medium border border-border bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <RotateCcw className="w-3.5 h-3.5" /> 이 페이지 초기화
           </button>
@@ -204,7 +207,7 @@ function ColorField({ value, fallback, onChange }: { value?: string; fallback: s
       <button
         type="button"
         onClick={() => onChange(fallback)}
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed border-border text-sm text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
+        className="h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-dashed border-border text-sm text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
       >
         + 색 지정
       </button>
@@ -223,7 +226,7 @@ function ColorField({ value, fallback, onChange }: { value?: string; fallback: s
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-24 text-sm font-mono px-2 py-1.5 rounded-lg border border-border bg-background"
+        className={cn(fieldClass, 'w-24 h-8 text-sm font-mono px-2')}
       />
       <button
         type="button"

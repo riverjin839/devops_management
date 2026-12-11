@@ -8,16 +8,18 @@ import { useWorkGuides } from '@/hooks/useWorkGuide';
 import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import type { ConfluenceDocImportResult, ConfluenceDocSearchItem } from '@/types';
+import { InfoHint } from '@/components/common/InfoHint';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-foreground ' +
-  'focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const ACTION_META: Record<string, { label: string; cls: string }> = {
-  create: { label: 'create', cls: 'bg-status-healthy/10 text-status-healthy' },
-  update: { label: 'update', cls: 'bg-status-info/10 text-status-info' },
-  unchanged: { label: 'unchanged', cls: 'bg-secondary text-muted-foreground' },
-  error: { label: 'error', cls: 'bg-status-critical/10 text-status-critical' },
+  create: { label: '신규', cls: 'bg-status-healthy/10 text-status-healthy' },
+  update: { label: '갱신', cls: 'bg-status-info/10 text-status-info' },
+  unchanged: { label: '변경 없음', cls: 'bg-secondary text-muted-foreground' },
+  error: { label: '오류', cls: 'bg-status-critical/10 text-status-critical' },
 };
 
 type SearchMode = 'simple' | 'cql';
@@ -232,7 +234,8 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
     }
     if (dryRun) {
       setPreview(data);
-      setExcluded(new Set());
+      // 게시 안 한 PEP 수정본을 덮는 문서는 기본으로 빼 둔다 — 체크해야만 가져온다.
+      setExcluded(new Set(data.items.filter((i) => i.overwritesLocal).map((i) => i.pageId)));
       const c = data.items.filter((i) => i.action === 'create').length;
       const u = data.items.filter((i) => i.action === 'update').length;
       toast.info('미리보기 생성됨', `신규 ${c} · 갱신 ${u} · 변경없음 ${data.items.filter((i) => i.action === 'unchanged').length}`);
@@ -251,6 +254,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
 
   const applicable = (preview?.items ?? []).filter((i) => i.action === 'create' || i.action === 'update');
   const commitCount = applicable.filter((i) => !excluded.has(i.pageId)).length;
+  const overwriteCount = applicable.filter((i) => i.overwritesLocal && !excluded.has(i.pageId)).length;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -260,14 +264,11 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
         className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <DownloadCloud className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
-            <h2 id="confluence-import-title" className="text-base font-semibold leading-tight">Confluence 문서 가져오기</h2>
-            <p className="text-xs text-muted-foreground">
-              페이지를 검색해 미리보기로 확인한 뒤 선택한 문서만 가져옵니다. 가져온 문서는 AI 검색 대상에 자동 포함됩니다.
-            </p>
+            <div className="flex items-center gap-1">
+              <h2 id="confluence-import-title" className="text-base font-semibold leading-tight">Confluence 문서 가져오기</h2>
+              <InfoHint label="Confluence 문서 가져오기" text="페이지를 검색해 미리보기로 확인한 뒤 선택한 문서만 가져온다. 가져온 문서는 AI 검색 대상에 자동 포함된다." />
+            </div>
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"
@@ -307,13 +308,13 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button" onClick={resetAll}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80"
+                  className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80"
                 >
-                  <RotateCcw className="w-4 h-4" /> 다시 가져오기
+                  <RotateCcw className="w-4 h-4" /> 새로 가져오기
                 </button>
                 <button
                   type="button" onClick={onClose}
-                  className="ml-auto px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+                  className="inline-flex items-center h-8 ml-auto px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
                 >
                   닫기
                 </button>
@@ -339,6 +340,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                         <button
                           type="button"
                           onClick={() => toggleSet(expanded, item.pageId, setExpanded)}
+                          aria-expanded={isOpen}
                           className="flex-1 min-w-0 text-left"
                         >
                           <span className="font-medium truncate block">{item.title || item.pageId}</span>
@@ -347,12 +349,21 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                             {item.warnings.length > 0 && ` · 경고 ${item.warnings.length}`}
                           </span>
                         </button>
+                        {item.overwritesLocal && (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-status-warning/10 text-status-warning"
+                            title="PEP 에서 고치고 아직 게시하지 않은 문서 — 가져오면 그 수정이 덮입니다"
+                          >
+                            <AlertTriangle className="w-3 h-3" aria-hidden /> 로컬 수정 덮어씀
+                          </span>
+                        )}
                         <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${meta.cls}`}>{meta.label}</span>
                         {(item.changes.length > 0 || item.warnings.length > 0) && (
                           <button
                             type="button" onClick={() => toggleSet(expanded, item.pageId, setExpanded)}
                             className="p-1 rounded text-muted-foreground hover:text-foreground"
-                            aria-label="상세 보기" title="상세 보기"
+                            aria-label={`${item.title || item.pageId} 상세`} title="상세"
+                            aria-expanded={isOpen}
                           >
                             {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                           </button>
@@ -375,19 +386,22 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                   );
                 })}
               </div>
-              <p className="text-xs text-muted-foreground">
-                체크된 문서만 가져옵니다. unchanged 는 원격 버전이 그대로라 건너뜁니다.
-              </p>
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button" onClick={() => setPreview(null)} disabled={busy}
-                  className="px-3 py-2 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
+                  className="inline-flex items-center h-8 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80 disabled:opacity-50"
                 >
                   뒤로
                 </button>
+                <InfoHint text={'체크한 문서만 가져옵니다.\n변경 없음: 원격 버전이 그대로라 건너뜁니다.\n로컬 수정 덮어씀: 기본 해제 — 체크하면 PEP 수정본이 Confluence 내용으로 바뀝니다.'} />
+                {overwriteCount > 0 && (
+                  <span className="inline-flex items-center gap-1 text-xs text-status-warning">
+                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden /> 로컬 수정 {overwriteCount}건 덮어씀
+                  </span>
+                )}
                 <button
                   type="button" onClick={() => runImport(false)} disabled={busy || commitCount === 0}
-                  className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                  className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
                   {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <DownloadCloud className="w-4 h-4" />}
                   선택 {commitCount}건 가져오기
@@ -540,7 +554,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                   : (contributorMode === 'user' && !contributorUser.trim())
                     || !(contributorMode !== 'any' || spaceKey.trim() || ancestorId.trim() || labelsInput.trim()
                       || period || title.trim() || text.trim()))}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
               >
                 {searchMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                 검색
@@ -583,7 +597,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                     <span className="text-xs text-muted-foreground">{picked.size}건 선택됨 (최대 50)</span>
                     <button
                       type="button" onClick={() => runImport(true)} disabled={busy || picked.size === 0 || picked.size > 50}
-                      className="ml-auto inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                      className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                     >
                       {importMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronRight className="w-4 h-4" />}
                       미리보기

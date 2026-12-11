@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Wand2, Bot, Ticket, Users, KeyRound, UserPlus, CheckCircle2, XCircle, Check, X } from 'lucide-react';
+import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, CheckCircle2, XCircle, Check, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { LogDisplaySetting } from '@/components/settings/LogDisplaySetting';
@@ -23,6 +23,7 @@ import { DefaultAppsManager } from '@/components/settings/DefaultAppsManager';
 import { PageStyleManager } from '@/components/settings/PageStyleManager';
 import { ThemeGallery } from '@/components/settings/ThemeGallery';
 import { DensitySettings } from '@/components/settings/DensitySettings';
+import { CornerSettings } from '@/components/settings/CornerSettings';
 import { TerminalAppearanceSettings } from '@/components/settings/TerminalAppearanceSettings';
 import { AssigneeManager } from '@/components/settings/AssigneeManager';
 import { SignupRequestsPanel } from '@/components/settings/SignupRequestsPanel';
@@ -42,19 +43,15 @@ import { formatDateTime, formatApiError, cn } from '@/lib/utils';
 import { StatusDot, statusToVariant } from '@/components/common/StatusBadge';
 import { useHomeStore, DEFAULT_WEEKLY_BAR_TEXT_COLOR } from '@/stores/homeStore';
 import { useHomePrefs, useUpdateHomePrefs } from '@/hooks/useHomePrefs';
-import { useToast, ClusterIconPicker, useModalA11y, EmptyState, PageHeader, PageShell, RunLogPanel, ConfirmDialog } from '@/components/common';
+import { useToast, ClusterIconPicker, useModalA11y, EmptyState, InfoHint, PageHeader, PageShell, RunLogPanel } from '@/components/common';
 import { verifyClusterLogged } from '@/components/cluster-manage';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
-import {
-  buildClusterIconSvg, svgToDataUrl, suggestInitials, suggestRegionAbbr,
-  suggestAttribute,
-} from '@/lib/clusterIconBuilder';
-import { useOperationLevels, levelColor, levelCustomHex } from '@/hooks/useOperationLevels';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { fieldClass } from '@/components/ui/input';
 
 // ── Edit Cluster Modal ──────────────────────────────────────────────────────
 
@@ -113,14 +110,16 @@ function EditClusterModal({
   };
 
   const inputClass =
-    'w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+    cn(fieldClass, 'w-full px-3 py-2.5 text-sm disabled:opacity-50');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-2xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
-        <h2 id={f('title')} className="text-2xl font-bold tracking-tight mb-1">클러스터 수정</h2>
-        <p className="text-sm text-muted-foreground mb-6">이름·API Endpoint·kubeconfig 경로만 변경됩니다. 자세한 설정은 클러스터 관리 페이지에서 가능합니다.</p>
+        <div className="flex items-center gap-1 mb-6">
+          <h2 id={f('title')} className="text-base font-semibold">클러스터 수정</h2>
+          <InfoHint label="클러스터 수정" text="이름·API Endpoint·kubeconfig 경로만 바뀐다. 자세한 설정은 클러스터 관리 화면에서 한다." />
+        </div>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor={f('name')} className="block text-sm font-medium text-muted-foreground mb-1.5">클러스터 이름 *</label>
@@ -147,10 +146,10 @@ function EditClusterModal({
             />
           </div>
           <div>
-            <label htmlFor={f('kubeconfig')} className="block text-sm font-medium text-muted-foreground mb-1.5">
-              Kubeconfig 파일 경로
-              <span className="ml-1 text-sm text-muted-foreground">(내용 변경은 Kubeconfig 버튼 이용)</span>
-            </label>
+            <div className="flex items-center gap-1 mb-1.5">
+              <label htmlFor={f('kubeconfig')} className="block text-sm font-medium text-muted-foreground">Kubeconfig 파일 경로</label>
+              <InfoHint label="Kubeconfig 파일 경로" text="내용 변경은 클러스터 행의 Kubeconfig 버튼으로 한다" />
+            </div>
             <input
               id={f('kubeconfig')}
               type="text"
@@ -281,14 +280,16 @@ function ManagementServerModal({
   };
 
   const inputClass =
-    'w-full px-3 py-2.5 bg-secondary border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary disabled:opacity-50';
+    cn(fieldClass, 'w-full px-3 py-2.5 text-sm disabled:opacity-50');
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
-        <h2 id={f('title')} className="text-2xl font-bold tracking-tight mb-1">{server ? '관리서버 수정' : '관리서버 추가'}</h2>
-        <p className="text-sm text-muted-foreground mb-6">SSH 접속 정보와 라벨 / 카테고리만 등록되며, 비밀번호 / 키는 DB 에 저장하지 않습니다.</p>
+        <div className="flex items-center gap-1 mb-6">
+          <h2 id={f('title')} className="text-base font-semibold">{server ? '관리서버 수정' : '관리서버 추가'}</h2>
+          <InfoHint label="관리서버" text="SSH 접속 정보와 라벨·카테고리만 등록한다. 비밀번호·키는 DB 에 저장하지 않는다." />
+        </div>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
@@ -354,17 +355,17 @@ function ManagementServerModal({
 
 function ServerStatusBadge({ status }: { status: string }) {
   if (status === 'online') return (
-    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
+    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
       <Wifi className="w-3 h-3" /> 온라인
     </span>
   );
   if (status === 'offline') return (
-    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full bg-status-critical/10 text-status-critical border border-status-critical/30">
+    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded bg-status-critical/10 text-status-critical border border-status-critical/30">
       <WifiOff className="w-3 h-3" /> 오프라인
     </span>
   );
   return (
-    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded-full bg-muted/50 text-muted-foreground border border-border">
+    <span className="inline-flex items-center gap-1 text-sm px-2 py-0.5 rounded bg-muted/50 text-muted-foreground border border-border">
       <HelpCircle className="w-3 h-3" /> 미확인
     </span>
   );
@@ -490,10 +491,7 @@ export function SettingsPage() {
   const [iconPickerCluster, setIconPickerCluster] = useState<Cluster | null>(null);
   const [iconPickerAnchor, setIconPickerAnchor] = useState<DOMRect | null>(null);
   const updateClusterMut = useUpdateCluster();
-  const { data: opLevels } = useOperationLevels();
-  const [bulkGenBusy, setBulkGenBusy] = useState(false);
-  const [bulkIconConfirmOpen, setBulkIconConfirmOpen] = useState(false);
-  // 실행 로그 — 클러스터 탭(연결 확인·아이콘 일괄 생성)과 관리서버 탭(Ping)이 각자 하나씩(D-135).
+  // 실행 로그 — 클러스터 탭(연결 확인)과 관리서버 탭(Ping)이 각자 하나씩(D-135).
   const clusterRunLog = useRunLog();
   const [showClusterLog, setShowClusterLog] = useLogPref('settings-cluster');
   const serverRunLog = useRunLog();
@@ -600,76 +598,6 @@ export function SettingsPage() {
       // 서버가 cluster.status 를 갱신했을 수 있으니 목록을 다시 읽는다.
       queryClient.invalidateQueries({ queryKey: ['clusters'] });
     }
-  };
-
-  /** 아이콘이 비어있는 클러스터에 빌더 아이콘(이니셜+환경색+지역) 일괄 생성.
-   *  이미 아이콘이 설정된 클러스터는 절대 덮어쓰지 않는다. */
-  const iconTargets = clusters.filter((c) => !c.icon);
-  const handleBulkGenerateIcons = () => {
-    if (iconTargets.length === 0) {
-      toast.info('대상 없음', '모든 클러스터에 이미 아이콘이 설정되어 있습니다.');
-      return;
-    }
-    setBulkIconConfirmOpen(true);
-  };
-
-  // 클러스터마다 PUT /clusters/{id} 를 클라이언트에서 순회한다 — 대상별 단계 칩·결과 줄을 남기고
-  // 한 클러스터 실패가 나머지를 멈추지 않는다(실패 클러스터명·사유가 로그에 남는다).
-  const executeBulkGenerateIcons = async () => {
-    setBulkIconConfirmOpen(false);
-    const targets = clusters.filter((c) => !c.icon);
-    if (targets.length === 0) return;
-    setBulkGenBusy(true);
-    const r = await runLogged(clusterRunLog, {
-      title: '아이콘 일괄 생성',
-      first: `아이콘이 없는 클러스터 ${targets.length}개에 빌더 아이콘 생성 — 기존 아이콘은 변경하지 않음`,
-      heartbeatMs: 0,
-      fn: async () => {
-        let ok = 0;
-        let fail = 0;
-        for (const c of targets) {
-          clusterRunLog.setStep(c.id, c.name, 'running');
-          try {
-            const workName = suggestInitials(c.name);
-            const attribute = suggestAttribute(c.name);
-            const regionAbbr = suggestRegionAbbr(c.region);
-            const level = c.operationLevel ?? '';
-            const svg = buildClusterIconSvg({
-              workName,
-              attribute,
-              regionAbbr,
-              colorToken: levelColor(opLevels, level),
-              customHex: levelCustomHex(opLevels, level),
-            });
-            // colorMode: 'theme' — 뷰어의 활성 테마에 맞춰 색이 매번 다시 계산된다(테마 동기화).
-            // icon 은 최초 저장 시점 스냅샷(iconConfig 미지원 소비처를 위한 폴백)일 뿐이다.
-            await updateClusterMut.mutateAsync({
-              id: c.id,
-              data: {
-                icon: svgToDataUrl(svg),
-                iconConfig: { workName, attribute, regionAbbr, shape: 'square', watermark: true, level, colorMode: 'theme' },
-              },
-            });
-            ok++;
-            clusterRunLog.setStep(c.id, c.name, 'done');
-            clusterRunLog.log('info', `${c.name} 생성 완료 — ${workName}${attribute ? ` · ${attribute}` : ''}${regionAbbr ? ` · ${regionAbbr}` : ''}`);
-          } catch (e) {
-            fail++;
-            clusterRunLog.setStep(c.id, c.name, 'failed');
-            clusterRunLog.log('error', `${c.name} 실패 — ${formatApiError(e)}`);
-          }
-        }
-        return { ok, fail };
-      },
-      summarize: (res): RunLogEntry[] => [[res.fail ? 'warn' : 'info', `성공 ${res.ok} · 실패 ${res.fail} · 대상 ${targets.length}`]],
-    });
-    setBulkGenBusy(false);
-    if (!r.ok) {
-      toast.error('아이콘 일괄 생성 실패', formatApiError(r.error));
-      return;
-    }
-    if (r.data.fail === 0) toast.success('아이콘 일괄 생성됨', `${r.data.ok}개 생성`);
-    else toast.warning('아이콘 일괄 생성 부분 완료', `${r.data.ok}개 성공 · ${r.data.fail}개 실패 — 사유는 실행 로그`);
   };
 
   const handlePing = async (server: ManagementServer) => {
@@ -798,12 +726,12 @@ export function SettingsPage() {
         {/* 홈 화면 설정 */}
         <LogDisplaySetting />
 
-        <MacCard title="홈 화면 설정" description="PEP 홈 페이지 표시 옵션" bodyPadding="p-0">
+        <MacCard title="홈 화면 설정" titleExtra={<InfoHint label="홈 화면 설정" text="PEP 홈 페이지 표시 옵션" />} bodyPadding="p-0">
           {/* 홈 버튼 아이콘 커스터마이즈 — 좌측 상단 홈 버튼(홈으로 이동 전용, 모드 폐지) */}
           <div className="px-4 py-3 flex items-center justify-between">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">홈 아이콘</p>
-              <p className="text-xs text-muted-foreground">좌측 상단 홈 버튼 (기본: 홈 아이콘)</p>
+              <InfoHint label="홈 아이콘" text="좌측 상단 홈 버튼 (기본: 홈 아이콘)" />
             </div>
             <button
               type="button"
@@ -825,9 +753,9 @@ export function SettingsPage() {
           {/* 기본 홈 탭 — 로그인 시 홈(/) 에서 처음 보여줄 탭. user_settings.home_prefs 에 저장돼
               기기/브라우저를 넘어 따라온다(D-056 연장). */}
           <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">기본 홈 탭</p>
-              <p className="text-xs text-muted-foreground">로그인 시 홈 화면에서 먼저 보여줄 탭</p>
+              <InfoHint label="기본 홈 탭" text="로그인 시 홈 화면에서 먼저 보여줄 탭" />
             </div>
             <div className="flex items-center rounded-lg border border-border overflow-hidden text-sm">
               {([
@@ -855,9 +783,9 @@ export function SettingsPage() {
 
           {/* 스케줄 배경 — 당일 스케줄 · 담당자별 진행현황 패널 배경 (흰색/크림) */}
           <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">스케줄 배경색</p>
-              <p className="text-xs text-muted-foreground">업무 현황의 당일 스케줄 · 담당자별 진행현황 패널 배경 (다크 모드 제외)</p>
+              <InfoHint label="스케줄 배경색" text="업무 현황의 당일 스케줄 · 담당자별 진행현황 패널 배경 (다크 모드 제외)" />
             </div>
             <div className="flex items-center rounded-lg border border-border overflow-hidden text-sm">
               {([
@@ -883,9 +811,9 @@ export function SettingsPage() {
 
           {/* 담당자별 진행 현황(주간) 스윔레인 상태 막대 — 배경 투명도 + 글자색 */}
           <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">담당자별 진행 현황(주간) 막대 투명도</p>
-              <p className="text-xs text-muted-foreground">스윔레인 상태 막대(완료/진행중/검토/Todo/Backlog)의 배경 색 투명도</p>
+              <InfoHint label="담당자별 진행 현황(주간) 막대 투명도" text="스윔레인 상태 막대(완료/진행중/검토/Todo/Backlog)의 배경 색 투명도" />
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -901,9 +829,9 @@ export function SettingsPage() {
             </div>
           </div>
           <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div>
+            <div className="flex items-center gap-1">
               <p className="text-sm">위 막대 안 글자색</p>
-              <p className="text-xs text-muted-foreground">막대 배경이 연해지면 기본 흰 글씨가 묻힐 수 있어 직접 지정 가능</p>
+              <InfoHint label="위 막대 안 글자색" text="막대 배경이 연해지면 기본 흰 글씨가 묻힐 수 있어 직접 지정 가능" />
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -930,6 +858,7 @@ export function SettingsPage() {
 
           {/* 화면 밀도 — 글자 크기·줄간격 (기본은 한글 가독성 기준, 사용자가 조절) */}
           <DensitySettings />
+          <CornerSettings />
 
           {/* 메뉴 이름 편집 (사이드바에서 이동) */}
           <NavMenuManager />
@@ -1005,18 +934,8 @@ export function SettingsPage() {
             <>
               <button
                 type="button"
-                onClick={handleBulkGenerateIcons}
-                disabled={bulkGenBusy}
-                title="아이콘이 비어있는 클러스터에 이니셜+환경색+지역 조합 아이콘을 자동 생성 (기존 아이콘은 유지)"
-                className="px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
-              >
-                {bulkGenBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-                아이콘 일괄 생성
-              </button>
-              <button
-                type="button"
                 onClick={() => setShowAddModal(true)}
-                className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
+                className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
                 클러스터 추가
@@ -1060,7 +979,7 @@ export function SettingsPage() {
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium">{cluster.name}</span>
                       <span
-                        className={`text-sm px-2 py-0.5 rounded-full border ${
+                        className={`text-sm px-2 py-0.5 rounded border ${
                           cluster.status === 'healthy'
                             ? 'bg-secondary text-muted-foreground border-border'
                             : cluster.status === 'warning'
@@ -1201,36 +1120,22 @@ export function SettingsPage() {
           )}
         </MacCard>}
 
-        {/* 아이콘 일괄 생성 확인 — 대상·범위를 보여주고 실행(진행·실패 사유는 위 실행 로그) */}
-        <ConfirmDialog
-          open={bulkIconConfirmOpen}
-          title="아이콘 일괄 생성"
-          description={`아이콘이 없는 클러스터 ${iconTargets.length}개에 빌더 아이콘(이니셜+환경색+지역)을 자동 생성합니다.`}
-          confirmLabel={`${iconTargets.length}개 생성`}
-          onConfirm={executeBulkGenerateIcons}
-          onCancel={() => setBulkIconConfirmOpen(false)}
-        >
-          <div className="space-y-1 text-muted-foreground">
-            <p>기존에 설정된 아이콘은 변경되지 않습니다.</p>
-            <p className="text-xs">
-              대상: {iconTargets.slice(0, 8).map((c) => c.name).join(', ')}
-              {iconTargets.length > 8 && ` 외 ${iconTargets.length - 8}개`}
-            </p>
-          </div>
-        </ConfirmDialog>
-
         {/* Management Server List */}
         {activeTab === 'server' && <MacCard
           bodyPadding="p-0"
           title="관리서버"
           icon={MonitorDot}
-          titleExtra={servers.length > 0 ? <span className="text-xs text-muted-foreground tabular-nums">{servers.length}대</span> : undefined}
-          description="Jump Host · Bastion · 관리 서버"
+          titleExtra={
+            <>
+              <InfoHint label="관리서버" text="Jump Host · Bastion · 관리 서버" />
+              {servers.length > 0 && <span className="text-xs text-muted-foreground tabular-nums">{servers.length}대</span>}
+            </>
+          }
           actions={
             <button
               type="button"
               onClick={() => { setEditServer(null); setShowServerModal(true); }}
-              className="px-3 py-1.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2"
+              className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2"
             >
               <Plus className="w-4 h-4" />
               관리서버 추가
@@ -1262,7 +1167,7 @@ export function SettingsPage() {
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       <span className="font-medium">{server.name}</span>
                       <ServerStatusBadge status={server.status} />
-                      <span className="text-sm px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                      <span className="text-sm px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
                         {serverTypeLabelMap[server.serverType] ?? server.serverType}
                       </span>
                       {server.region && (
@@ -1341,15 +1246,20 @@ export function SettingsPage() {
 
         {/* 디버그 탭: 대시보드 별 상세 로그 토글 */}
         {activeTab === 'debug' && (
-          <MacCard title="디버그 모드" icon={Bug} bodyPadding="p-5" className="space-y-5">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              각 대시보드의 상세 실행 로그를 표시합니다. "전역"을 켜면 모든 API 호출
-              (요청/응답/오류)이 디버그 패널에 기록되며, 개별 페이지 토글을 켜면 해당
-              페이지에 로그 패널이 나타납니다. 현재 <span className="tabular-nums">{debugEventsCount}</span>개 이벤트가
-              버퍼에 있습니다.
-            </p>
-
-            <div className="border-t border-border pt-4">
+          <MacCard
+            title="디버그 모드"
+            icon={Bug}
+            bodyPadding="p-5"
+            className="space-y-5"
+            description={<span className="tabular-nums">버퍼 {debugEventsCount}개 이벤트</span>}
+            titleExtra={
+              <InfoHint
+                label="디버그 모드"
+                text={'대시보드별 상세 실행 로그를 표시한다. 「전역」을 켜면 모든 API 호출(요청·응답·오류)이 브라우저 콘솔과 디버그 패널에 기록되고, 페이지 토글을 켜면 그 페이지 상단에 로그 패널이 나타난다.\n설정은 이 브라우저에 저장돼 새로고침 후에도 유지된다.'}
+              />
+            }
+          >
+            <div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {DEBUG_PAGES.map((p) => {
                   const on = !!debugEnabled[p.key];
@@ -1362,9 +1272,7 @@ export function SettingsPage() {
                         <p className="text-sm font-medium truncate">
                           {p.label}
                           {p.key === 'global' && (
-                            <span className="ml-1.5 text-xs text-muted-foreground font-normal">
-                              (모든 API 요청)
-                            </span>
+                            <InfoHint label="전역" text="모든 API 요청을 기록한다" className="ml-1" />
                           )}
                         </p>
                         <p className="text-xs text-muted-foreground font-mono">{p.key}</p>
@@ -1382,14 +1290,6 @@ export function SettingsPage() {
               </div>
             </div>
 
-            <div className="border-t border-border pt-4 text-sm text-muted-foreground space-y-1">
-              <p className="font-medium text-foreground">디버그 사용 팁</p>
-              <ul className="list-disc pl-4 space-y-0.5">
-                <li>"전역" 만 켜도 브라우저 콘솔에 모든 API 호출이 기록됩니다.</li>
-                <li>페이지 토글만 켜면 해당 페이지 상단에 디버그 로그 패널이 표시됩니다.</li>
-                <li>설정은 이 브라우저에 저장되며 새로고침 후에도 유지됩니다.</li>
-              </ul>
-            </div>
           </MacCard>
         )}
 

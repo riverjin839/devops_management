@@ -33,11 +33,29 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md 를 현행화하고 디
    grep -rEn 'text-white|bg-white|text-black|text-gray-|bg-gray-' --include='*.tsx' pages components | wc -l
    # zinc-* 고정 팔레트 (D-071 — 1회차 패턴이 gray-* 만 잡아 셸 flyout/툴팁을 놓쳤다)
    grep -rEn 'zinc-[0-9]' --include='*.tsx' pages components | wc -l
-   # 컨벤션 외 라운딩 (rounded-md/sm 카드·버튼)
-   grep -rEn 'rounded-(md|sm)\b' --include='*.tsx' pages components | wc -l
+   # 카드 라운딩 위반 — bg-card 와 함께 쓴 rounded-lg/2xl (규격은 rounded-md, §12.12-4).
+   # (2026-12 이전엔 rounded-(md|sm) 을 셌다 — 규격을 지킬수록 지표가 나빠지는 반대 판정이었다, D-248)
+   # rounded-xl 은 입력·버튼 규격이라 세지 않는다 — 결과 행은 눈으로 카드/패널인지 확인
+   grep -rEn 'bg-card[^"]*rounded-(lg|2xl)\b|rounded-(lg|2xl)\b[^"]*bg-card' --include='*.tsx' pages components | wc -l
+   # ── AI 템플릿 티(§12.12) — 아래 6종은 .eslintrc.cjs SLOP_RE 등이 막지만, 감사 때 0 인지 다시 센다 ──
+   # 아이콘 타일(페이지·모달 머리)
+   grep -rEn 'w-1[01] h-1[01][^"]*rounded-(lg|xl|2xl)[^"]*bg-[a-z-]+/1[05]' --include='*.tsx' pages components | wc -l
+   # 측면 강조선
+   grep -rEn 'border-l-(4|\[[0-9]px\])|border-l-(status|chart|primary)-' --include='*.tsx' --include='*.ts' pages components | wc -l
+   # 큰 글자·굵은 제목
+   grep -rEn 'text-[3-9]xl|font-bold' --include='*.tsx' pages components | wc -l
+   # 이모지·문자 아이콘(사용자 데이터 파일 lib/clusterIcons.ts·hooks/useOperationLevels.ts 는 제외하고 본다)
+   LC_ALL=C.UTF-8 grep -rPn '[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]' --include='*.tsx' pages components | grep -vE '^\S+:[0-9]+:\s*(//|\*|/\*|\{/\*)' | wc -l
+   # 장식용 AI 반짝이
+   grep -rEn '\bSparkles\b' --include='*.tsx' pages components | wc -l
+   # focus 없이 hover 로만 나타나는 버튼
+   grep -rEn 'opacity-0 group-hover:opacity-100' --include='*.tsx' pages components | grep -vc focus
+   # 보조: impeccable 감지기(측면 강조선·레이아웃 전환 등) — 정량 원천은 위 grep, 감지기는 교차 확인용
+   # node .claude/skills/impeccable/scripts/detect.mjs frontend/src
    ```
 2. 정성 리뷰: 감사 대상 화면 2~3개를 골라 `docs/SCREENS.md` 해당 섹션을 읽고 코드와 대조
-   (레이아웃 표준·MacCard·ClusterSidebar iconOnly·접근성).
+   (레이아웃 표준·MacCard·ClusterSidebar iconOnly·접근성). 판정 기준은 `DESIGN_SYSTEM.md` §12.12 자가 점검 13문항 —
+   에이전트 파일(`.claude/agents/ux-ui-designer.md`)의 요약과 §12 가 어긋나면 §12 가 맞고, 요약을 같은 커밋에서 고친다.
 3. 발견 사항을 백로그에 **신규 `D-###` 로 추가** (기존 항목과 중복 검사 먼저).
 4. 현행화 섹션의 지표 스냅샷·감사일 갱신, 점검 이력에 1행 추가.
 

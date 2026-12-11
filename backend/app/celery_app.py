@@ -49,6 +49,9 @@ celery_app.conf.task_routes = {
     "app.celery_app.run_auto_incident_analysis": {"queue": "llm"},
     "app.celery_app.run_auto_incident_analysis_k8s_event": {"queue": "llm"},
     "app.celery_app.backfill_embeddings": {"queue": "llm"},
+    "app.celery_app.run_llm_ops_analysis": {"queue": "llm"},
+    "app.celery_app.run_llm_ops_report": {"queue": "llm"},
+    "app.celery_app.sync_llm_wiki_source": {"queue": "llm"},
 }
 
 # Beat 스케줄 설정
@@ -144,6 +147,16 @@ celery_app.conf.beat_schedule = {
     # (기본 매시)을 매분 평가해 due 한 클러스터만 수집(역조회는 backend PTR + 기존 SSH 캐시 유지).
     "external-services-dispatcher": {
         "task": "app.celery_app.dispatch_external_services_collect",
+        "schedule": crontab(minute="*"),
+    },
+    # K8S LLM OPS 운영 점검 리포트 — AppSetting llm_ops.settings.report_cron(기본 07:30 Asia/Seoul) 평가 → 리포트 생성(llm 큐).
+    "llm-ops-report-dispatcher": {
+        "task": "app.celery_app.dispatch_llm_ops_report",
+        "schedule": crontab(minute="*"),
+    },
+    # LLM 위키 소스 동기화 — 소스별 schedule_cron 평가 → 바뀐 문서만 청크·임베딩(llm 큐).
+    "llm-wiki-sync-dispatcher": {
+        "task": "app.celery_app.dispatch_llm_wiki_sync",
         "schedule": crontab(minute="*"),
     },
     # 서비스 구성 변경 감지 — 설정 주기(기본 5분)가 지난 opt-in(V1 있는) 클러스터의 정적 파드·cilium-config 를 K8S API 로 수집 →
@@ -1704,6 +1717,8 @@ def run_auto_incident_analysis(self, alert_event_id: str, rule_id: str | None = 
                     title=f"[AI 분석] {event.alertname}",
                     body=f"원인 분석: {summary}",
                     link=f"/alerts?id={event.id}",
+                    # 테넌트에 묶인 클러스터의 분석 결과는 그 클러스터를 볼 수 있는 사용자에게만(D-101).
+                    cluster_id=event.cluster_id,
                 )
                 db.commit()
             except Exception:  # noqa: BLE001
@@ -1801,6 +1816,7 @@ def run_auto_incident_analysis_k8s_event(self, k8s_event_id: str, rule_id: str |
                     title=f"[AI 분석] {event.resource_kind}/{event.resource_name}",
                     body=f"원인 분석: {summary}",
                     link="/k8s-events",
+                    cluster_id=event.cluster_id,  # 볼 수 있는 사용자에게만(D-101)
                 )
                 db.commit()
             except Exception:  # noqa: BLE001
@@ -2374,5 +2390,152 @@ def run_user_notify_delivery():
         db.rollback()
         logging.getLogger(__name__).warning("user notify delivery failed: %s", str(e)[:300])
         return {"error": str(e)[:200]}
+    finally:
+        db.close()
+
+
+# ── K8S LLM OPS / LLM 위키 ──────────────────────────────────────────────────
+
+def _run_async(coro):
+    import asyncio
+
+    loop = asyncio.new_event_loop()
+    try:
+        return loop.run_until_complete(coro)
+    finally:
+        loop.close()
+
+
+def _cron_due(cron_expr: str, tz_name: str, last_iso: str | None, *, lookback=None) -> bool:
+    """croniter + tz + last_run 앵커 — 앵커 이후 다음 발화 시각이 지났으면 True."""
+    from datetime import datetime, timedelta, timezone as _tz
+    from zoneinfo import ZoneInfo
+
+    from croniter import croniter
+
+    tz = ZoneInfo(tz_name)
+    now = datetime.now(_tz.utc).astimezone(tz).replace(tzinfo=None)
+    try:
+        anchor = (datetime.fromisoformat(last_iso).astimezone(tz).replace(tzinfo=None)
+                  if last_iso else now - (lookback or timedelta(minutes=1)))
+    except Exception:  # noqa: BLE001
+        anchor = now - (lookback or timedelta(minutes=1))
+    return croniter(cron_expr, anchor).get_next(datetime) <= now
+
+
+@celery_app.task(name="app.celery_app.run_llm_ops_analysis", ignore_result=True, time_limit=900)
+def run_llm_ops_analysis(cluster_id: str, trigger: str = "auto"):
+    """클러스터 1개 AI 진단(분석 전용) — 자동 분석 훅이 넣는다. 실행 기록은 LlmOpsRun."""
+    import uuid as _uuid
+
+    from app.database import SessionLocal
+    from app.models.llm_ops import LlmOpsRun
+    from app.services.llm_ops.analyzer import execute_analysis
+    from app.services.llm_ops.runlog import create_run
+
+    db = SessionLocal()
+    try:
+        cid = _uuid.UUID(str(cluster_id))
+        if db.query(LlmOpsRun).filter(LlmOpsRun.kind == "analysis", LlmOpsRun.cluster_id == cid,
+                                      LlmOpsRun.status == "running").first():
+            return {"ok": False, "reason": "busy"}
+        run = create_run(db, "analysis", cluster_id=cid, trigger=trigger, requested_by="system")
+        r = _run_async(execute_analysis(db, cid, run.id))
+        return {"ok": True, "status": r.status}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.celery_app.run_llm_ops_report", ignore_result=True, time_limit=3600)
+def run_llm_ops_report(trigger: str = "cron"):
+    from app.database import SessionLocal
+    from app.services.llm_ops.report import execute_report
+    from app.services.llm_ops.runlog import create_run
+
+    db = SessionLocal()
+    try:
+        run = create_run(db, "report", trigger=trigger, requested_by="system")
+        r = _run_async(execute_report(db, run.id))
+        return {"ok": True, "status": r.status}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.celery_app.dispatch_llm_ops_report", ignore_result=True)
+def dispatch_llm_ops_report():
+    """운영 점검 리포트 cron 디스패처 — tick 당 최대 1회. 앵커는 AppSetting llm_ops.state.report_last_run_at."""
+    from datetime import datetime, timezone as _tz
+
+    from app.database import SessionLocal
+    from app.services.llm_ops import settings as S
+
+    db = SessionLocal()
+    try:
+        cfg = S.get_settings(db)
+        if not cfg["report_enabled"]:
+            return {"dispatched": False, "reason": "disabled"}
+        state = S.get_state(db)
+        try:
+            due = _cron_due(cfg["report_cron"], cfg["report_timezone"], state.get("report_last_run_at"))
+        except Exception:  # noqa: BLE001
+            return {"dispatched": False, "reason": "cron_eval_error"}
+        if not due:
+            return {"dispatched": False, "reason": "not_due"}
+        S.set_state(db, {"report_last_run_at": datetime.now(_tz.utc).isoformat()})
+        run_llm_ops_report.apply_async(kwargs={"trigger": "cron"}, queue="llm")
+        return {"dispatched": True}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.celery_app.sync_llm_wiki_source", ignore_result=True, time_limit=3600)
+def sync_llm_wiki_source(source_id: str, trigger: str = "cron"):
+    import uuid as _uuid
+
+    from app.database import SessionLocal
+    from app.models.llm_ops import LlmOpsRun, LlmWikiSource
+    from app.services.llm_ops.runlog import create_run
+    from app.services.llm_wiki.sync import execute_sync
+
+    db = SessionLocal()
+    try:
+        sid = _uuid.UUID(str(source_id))
+        src = db.get(LlmWikiSource, sid)
+        if src is None or src.kind == "upload":
+            return {"ok": False, "reason": "not_syncable"}
+        if db.query(LlmOpsRun).filter(LlmOpsRun.kind == "wiki_sync", LlmOpsRun.source_id == sid,
+                                      LlmOpsRun.status == "running").first():
+            return {"ok": False, "reason": "busy"}
+        run = create_run(db, "wiki_sync", source_id=sid, trigger=trigger, requested_by="system",
+                         options={"source": src.name})
+        r = _run_async(execute_sync(db, sid, run.id))
+        return {"ok": True, "status": r.status}
+    finally:
+        db.close()
+
+
+@celery_app.task(name="app.celery_app.dispatch_llm_wiki_sync", ignore_result=True)
+def dispatch_llm_wiki_sync():
+    """소스별 schedule_cron 평가 — 앵커는 소스의 last_sync_at(UTC naive)."""
+    from app.database import SessionLocal
+    from app.models.llm_ops import LlmWikiSource
+    from app.services.llm_ops import settings as S
+
+    db = SessionLocal()
+    dispatched = 0
+    try:
+        tz = S.get_settings(db)["report_timezone"]
+        for src in db.query(LlmWikiSource).filter(LlmWikiSource.enabled.is_(True),
+                                                  LlmWikiSource.schedule_cron.isnot(None),
+                                                  LlmWikiSource.kind != "upload").all():
+            last = src.last_sync_at.isoformat() + "+00:00" if src.last_sync_at else None
+            try:
+                due = _cron_due(src.schedule_cron, tz, last)
+            except Exception:  # noqa: BLE001
+                continue
+            if due:
+                sync_llm_wiki_source.apply_async(args=[str(src.id)], kwargs={"trigger": "cron"}, queue="llm")
+                dispatched += 1
+        return {"dispatched": dispatched}
     finally:
         db.close()

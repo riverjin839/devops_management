@@ -6,13 +6,15 @@ import type { CommandEntry, CommandEntryCreate, CommandEntryUpdate, CommandImpor
 import { IMPORTANCE_OPTIONS, IMPORTANCE_META } from './constants';
 import { DoubleScrollX } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 function ImportanceBadge({ value, onClick, title }: { value: CommandImportance; onClick?: () => void; title?: string }) {
   const meta = IMPORTANCE_META[value] ?? IMPORTANCE_META.medium;
   return (
     <span
       onClick={onClick}
-      className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${meta.badge} ${
+      className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border ${meta.badge} ${
         onClick ? 'cursor-pointer hover:opacity-80' : ''
       }`}
       title={title}
@@ -76,9 +78,7 @@ function InlineText({
       }}
       onBlur={commit}
       placeholder={placeholder}
-      className={`w-full px-2 py-1 text-sm bg-background border border-primary/40 rounded focus:outline-none focus:border-primary ${
-        mono ? 'font-mono' : ''
-      } ${className}`}
+      className={cn(fieldClass, 'w-full px-2 text-sm border-primary/40 h-7', mono ? 'font-mono' : '', className)}
     />
   );
 }
@@ -111,9 +111,7 @@ function InlineTextarea({
         }}
         rows={rows}
         placeholder={placeholder}
-        className={`w-full px-2 py-1.5 text-sm bg-background border border-primary/40 rounded resize-y focus:outline-none focus:border-primary ${
-          mono ? 'font-mono' : ''
-        }`}
+        className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm border-primary/40 resize-y', mono ? 'font-mono' : '')}
       />
       <div className="flex items-center gap-1 text-xs text-muted-foreground">
         <button type="button" onClick={() => v === initial ? onCancel() : onSave(v)} className="p-0.5 text-primary hover:text-primary/80">
@@ -158,7 +156,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
     );
 
   return (
-    <tr className={`border-b border-border last:border-b-0 hover:bg-muted/10 border-l-4 ${meta.rowAccent}`}>
+    <tr className="border-b border-border last:border-b-0 hover:bg-muted/10">
       <td className="px-3 py-3 align-top">
         <div className="flex flex-col gap-1">
           {editing === 'importance' ? (
@@ -385,7 +383,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
           <button
             onClick={onOpenForm}
             disabled={!canOperate}
-            className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded-md bg-secondary hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-md bg-secondary hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('전체 폼으로 수정')}
             aria-label={ariaWithHint('전체 폼으로 수정')}
           >
@@ -439,8 +437,6 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
     setOpen(false);
   };
 
-  const meta = IMPORTANCE_META[importance];
-
   if (!open) {
     return (
       <tr className="border-t border-border bg-muted/10">
@@ -461,12 +457,12 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
   }
 
   return (
-    <tr className={`border-t border-border bg-primary/[0.04] border-l-4 ${meta.rowAccent}`}>
+    <tr className="border-t border-border bg-primary/[0.04]">
       <td className="px-3 py-3 align-top">
         <select
           value={importance}
           onChange={(e) => setImportance(e.target.value as CommandImportance)}
-          className="px-1 py-0.5 text-sm bg-background border border-border rounded"
+          className={cn(fieldClass, 'px-1 py-0.5 text-sm')}
         >
           {IMPORTANCE_OPTIONS.map((v) => <option key={v} value={v}>{IMPORTANCE_META[v].label}</option>)}
         </select>
@@ -478,7 +474,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
           onChange={(e) => setCategory(e.target.value)}
           placeholder="kubectl"
           aria-label="카테고리 입력"
-          className="w-full px-2 py-1 text-xs font-mono bg-background border border-border rounded"
+          className={cn(fieldClass, 'w-full h-7 px-2 text-xs font-mono')}
         />
       </td>
       <td className="px-3 py-3 align-top">
@@ -494,7 +490,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             placeholder="명령어 (필수, Ctrl+Enter 로 저장)"
             rows={2}
             aria-label="명령어 입력"
-            className="w-full px-2 py-1.5 text-sm font-mono bg-background border border-border rounded focus:outline-none focus:border-primary"
+            className={cn(fieldClass, 'w-full px-2 py-1.5 text-sm font-mono')}
           />
           <input
             type="text"
@@ -502,7 +498,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             onChange={(e) => setDescription(e.target.value)}
             placeholder="의미 (선택)"
             aria-label="의미 입력"
-            className="w-full px-2 py-1 text-sm bg-background border border-border rounded"
+            className={cn(fieldClass, 'w-full h-7 px-2 text-sm')}
           />
         </div>
       </td>
@@ -513,7 +509,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             onClick={submit}
             disabled={!command.trim()}
             aria-label="저장"
-            className="px-2 py-1 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1"
+            className="px-2 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex h-7 items-center gap-1"
           >
             <Check className="w-3 h-3" /> 저장
           </button>

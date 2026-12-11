@@ -44,6 +44,8 @@ export function snakeizeKeys(obj: unknown): unknown {
 }
 
 function convertKeysToSnake(obj: unknown): unknown {
+  // 파일 업로드 본문(FormData·Blob)은 그대로 — 키 변환이 본문을 빈 객체로 만들지 않게.
+  if ((typeof FormData !== 'undefined' && obj instanceof FormData) || (typeof Blob !== 'undefined' && obj instanceof Blob)) return obj;
   if (Array.isArray(obj)) return obj.map(convertKeysToSnake);
   if (obj !== null && typeof obj === 'object') {
     return Object.fromEntries(
@@ -806,12 +808,51 @@ export const agentApi = {
     api.post<AgentChatResponse>('/agent/chat', data, { timeout: 120000 }),
   health: () =>
     api.get<AgentHealthResponse>('/agent/health', { timeout: 5000 }),
-  conversations: () =>
-    api.get<{ data: import('@/types').AgentConversationSummary[] }>('/agent/conversations'),
+  conversations: (params?: { projectId?: string; limit?: number }) =>
+    api.get<{ data: import('@/types').AgentConversationSummary[] }>('/agent/conversations', {
+      params: params ? { project_id: params.projectId, limit: params.limit } : undefined,
+    }),
+  renameConversation: (conversationId: string, title: string) =>
+    api.patch<{ ok: boolean }>(`/agent/conversations/${conversationId}`, { title }),
   messages: (conversationId: string) =>
     api.get<{ data: import('@/types').AgentMessageOut[] }>(`/agent/conversations/${conversationId}/messages`),
   deleteConversation: (conversationId: string) =>
     api.delete<{ ok: boolean }>(`/agent/conversations/${conversationId}`),
+};
+
+// DEVOPS AI ASSISTANT — 기능 센터(스킬)·도구 레지스트리·프로젝트. 대화는 agentApi 를 함께 쓴다.
+type _AsSkill = import('@/types').AssistantSkill;
+type _AsSkillIn = import('@/types').AssistantSkillInput;
+export const assistantApi = {
+  tools: () => api.get<{ data: import('@/types').AssistantTool[] }>('/assistant/tools'),
+  skills: (params?: { q?: string; category?: string }) =>
+    api.get<{ data: _AsSkill[]; meta: import('@/types').AssistantSkillMeta }>('/assistant/skills', { params }),
+  skill: (id: string) => api.get<_AsSkill>(`/assistant/skills/${id}`),
+  createSkill: (data: _AsSkillIn) => api.post<_AsSkill>('/assistant/skills', data),
+  updateSkill: (id: string, data: _AsSkillIn & { baseVersion?: number }) =>
+    api.put<_AsSkill>(`/assistant/skills/${id}`, data),
+  toggleSkill: (id: string, data: { enabled?: boolean; pinned?: boolean }) =>
+    api.patch<_AsSkill>(`/assistant/skills/${id}`, data),
+  deleteSkill: (id: string) => api.delete<{ ok: boolean }>(`/assistant/skills/${id}`),
+  copySkill: (id: string) => api.post<_AsSkill>(`/assistant/skills/${id}/copy`),
+  versions: (id: string) =>
+    api.get<{ data: import('@/types').AssistantSkillVersion[] }>(`/assistant/skills/${id}/versions`),
+  exportSkill: (id: string) =>
+    api.get<string>(`/assistant/skills/${id}/export`, { responseType: 'text', transformResponse: (r) => r }),
+  parseSkill: (text: string) =>
+    api.post<Partial<_AsSkillIn> & { droppedTools?: string[] }>('/assistant/skills/parse', { text }),
+  renderSkill: (data: _AsSkillIn) => api.post<{ text: string }>('/assistant/skills/render', data),
+  draftSkill: (prompt: string) =>
+    api.post<{ status: string; error?: string | null; model?: string; draft: Partial<_AsSkillIn> | null }>(
+      '/assistant/skills/draft', { prompt }, { timeout: 120000 }),
+  projects: () => api.get<{ data: import('@/types').AssistantProject[] }>('/assistant/projects'),
+  project: (id: string) => api.get<import('@/types').AssistantProject>(`/assistant/projects/${id}`),
+  createProject: (data: import('@/types').AssistantProjectInput) =>
+    api.post<import('@/types').AssistantProject>('/assistant/projects', data),
+  updateProject: (id: string, data: import('@/types').AssistantProjectInput) =>
+    api.put<import('@/types').AssistantProject>(`/assistant/projects/${id}`, data),
+  deleteProject: (id: string, keepConversations = true) =>
+    api.delete<{ ok: boolean }>(`/assistant/projects/${id}`, { params: { keep_conversations: keepConversations } }),
 };
 
 // LLM 게이트웨이 설정 API (Settings → AI/LLM 탭)
@@ -1142,6 +1183,9 @@ export const clusterAccessApi = {
   getUser: (userId: string) => api.get<import('@/types').UserClusterAccess>(`/cluster-access/users/${userId}`),
   saveGrants: (changes: import('@/types').ClusterGrantChange[]) =>
     api.put<{ created: number; updated: number; removed: number }>('/cluster-access/grants/bulk', { changes }),
+  roles: () => api.get<import('@/types').ClusterRoleGrants>('/cluster-access/roles'),
+  saveRoleGrants: (changes: import('@/types').ClusterRoleGrantChange[]) =>
+    api.put<{ created: number; updated: number; removed: number }>('/cluster-access/role-grants/bulk', { changes }),
 };
 
 export const uiSettingsApi = {
@@ -1414,9 +1458,11 @@ export const confluenceDocsApi = {
   export: (guideId: string, data?: import('@/types').ConfluenceDocExportRequest) =>
     api.post<import('@/types').ConfluenceDocExportResult>(
       `/confluence/docs/export/${guideId}`, data ?? {}, { timeout: 2 * 60_000 }),
-  pull: (guideId: string) =>
+  pull: (guideId: string, force = false) =>
     api.post<import('@/types').ConfluenceDocPullResult>(
-      `/confluence/docs/pull/${guideId}`, {}, { timeout: 2 * 60_000 }),
+      `/confluence/docs/pull/${guideId}`, { force }, { timeout: 2 * 60_000 }),
+  remote: (guideId: string) =>
+    api.get<import('@/types').ConfluenceDocRemoteInfo>(`/confluence/docs/remote/${guideId}`),
   settings: () =>
     api.get<import('@/types').ConfluenceDocsSettings>('/confluence/docs/settings'),
   updateSettings: (data: import('@/types').ConfluenceDocsSettings) =>
@@ -2825,7 +2871,7 @@ export const serviceConfigApi = {
   collectStaticPods: (clusterId: string) =>
     api.post<{ changed: number; components: { component: string; node: string; version: string | null; changed: boolean }[]; errors: string[] }>(
       `/service-config/clusters/${clusterId}/collect-static-pods`),
-  view: (clusterId: string, service: string, version?: number, groupId?: string) =>
+  view: (clusterId: string, service: string, version?: number | string, groupId?: string) =>
     api.get<import('@/types').ServiceConfigView>(`/service-config/clusters/${clusterId}/${service}`,
       { params: { ...(version ? { version } : {}), ...(groupId ? { group_id: groupId } : {}) } }),
   importCurrent: (clusterId: string, service: string) =>
@@ -2899,6 +2945,54 @@ export const serviceConfigApi = {
 
 // ── 노드 OS 파라미터 감시 — 노드 에이전트(DaemonSet) 보고 기반. 규칙·상태·변경 이력·설치 매니페스트(JWT) ──
 // 노드 허브 — K8s 허브 ▸ 리소스 ▸ 노드. 노드 집계(K8S·에이전트·알람·DC 위치) + 유지보수 창.
+// DevOps Manager 홈 — 여러 클러스터 집계(읽기 전용) + 차트 정의(AppSetting, admin 저장).
+export const managerApi = {
+  overview: () => api.get<import('@/types').ManagerOverview>('/manager/overview'),
+  charts: (range: string, clusterId?: string) =>
+    api.get<import('@/types').ManagerCharts>('/manager/charts', { params: clusterId ? { range, cluster_id: clusterId } : { range } }),
+  settings: () => api.get<import('@/types').ManagerChartSettings>('/manager/settings'),
+  /** 범위별 — 넘긴 목록만 바뀐다(charts=클러스터·appCharts=앱 서비스·osCharts=노드 OS). */
+  saveSettings: (body: Partial<Record<'charts' | 'appCharts' | 'osCharts', import('@/types').ManagerChartDef[]>>) =>
+    api.put<import('@/types').ManagerChartSettings>('/manager/settings', body),
+  /** Grafana 공유 패널 연동(admin) — 토큰은 응답에 없다(hasToken 만). token: undefined = 그대로, '' = 지움. */
+  grafanaSettings: () => api.get<import('@/types').ManagerGrafanaSettings>('/manager/grafana/settings'),
+  saveGrafanaSettings: (body: { hosts: string[]; token?: string; verifyTls: boolean }) =>
+    api.put<import('@/types').ManagerGrafanaSettings>('/manager/grafana/settings', body),
+  inspectGrafana: (url: string) => api.post<import('@/types').ManagerGrafanaInspect>('/manager/grafana/inspect', { url }),
+  // 앱 서비스
+  apps: (clusterId?: string) =>
+    api.get<{ items: import('@/types').ManagerApp[] }>('/manager/apps', { params: clusterId ? { cluster_id: clusterId } : {} }),
+  app: (id: string) => api.get<import('@/types').ManagerAppDetail>(`/manager/apps/${id}`),
+  appCharts: (id: string, range: string) => api.get<import('@/types').ManagerCharts>(`/manager/apps/${id}/charts`, { params: { range } }),
+  namespaces: (clusterId: string) => api.get<{ items: string[] }>(`/manager/clusters/${clusterId}/namespaces`),
+  candidates: (clusterId: string, namespace: string, selector: string | null) =>
+    api.get<import('@/types').ManagerAppCandidates>(`/manager/clusters/${clusterId}/app-candidates`,
+      { params: { namespace, ...(selector ? { selector } : {}) } }),
+  createApp: (body: import('@/types').ManagerAppInput) => api.post<import('@/types').ManagerApp>('/manager/apps', body),
+  updateApp: (id: string, body: import('@/types').ManagerAppInput) => api.put<import('@/types').ManagerApp>(`/manager/apps/${id}`, body),
+  deleteApp: (id: string) => api.delete(`/manager/apps/${id}`),
+  /** 재시작·스케일 SSE — `postSse` 로 부른다(본문 snake_case, 결과는 camelizeKeys). */
+  restartStreamUrl: (id: string) => `/api/v1/manager/apps/${id}/restart/stream`,
+  scaleStreamUrl: (id: string) => `/api/v1/manager/apps/${id}/scale/stream`,
+  // 노드 OS 서비스
+  os: (clusterId: string) => api.get<import('@/types').ManagerOsDetail>(`/manager/clusters/${clusterId}/os`),
+  saveOs: (clusterId: string, body: Partial<import('@/types').ManagerOsSettings>) =>
+    api.put<import('@/types').ManagerOsSettings>(`/manager/clusters/${clusterId}/os`, body),
+  osCharts: (clusterId: string, range: string) =>
+    api.get<import('@/types').ManagerCharts>(`/manager/clusters/${clusterId}/os/charts`, { params: { range } }),  // DevOps 관리 서비스
+  devops: () => api.get<import('@/types').ManagerDevopsList>('/manager/devops'),
+  devopsDetail: (kind: string, id: string) => api.get<import('@/types').ManagerDevopsDetail>(`/manager/devops/${kind}/${id}`),
+  createDevops: (kind: string, body: import('@/types').ManagerDevopsInput) =>
+    api.post<{ id: string; kind: string }>(`/manager/devops/${kind}`, body),
+  updateDevops: (kind: string, id: string, body: import('@/types').ManagerDevopsInput) =>
+    api.put<{ id: string; kind: string }>(`/manager/devops/${kind}/${id}`, body),
+  deleteDevops: (kind: string, id: string) => api.delete(`/manager/devops/${kind}/${id}`),
+  saveDevopsSettings: (body: { quota_warn: number; quota_crit: number }) =>
+    api.put<import('@/types').ManagerDevopsSettings>('/manager/devops/settings', body),
+  /** 지금 수집 SSE — `postSse` 로 부른다. */
+  devopsCollectStreamUrl: (kind: string, id: string) => `/api/v1/manager/devops/${kind}/${id}/collect/stream`,
+};
+
 export const nodeHubApi = {
   overview: (clusterId: string, refresh = false) =>
     api.get<import('@/types').NodeHubOverview>(`/clusters/${clusterId}/node-overview`, { params: refresh ? { refresh: true } : {} }),
@@ -2950,6 +3044,33 @@ export const ciliumDatapathApi = {
 };
 
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
+// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 ───────────────────────────────────────────
+export const lifecycleApi = {
+  overview: () => api.get<import('@/types').LifecycleOverview>('/lifecycle/overview'),
+  checks: () => api.get<{ items: import('@/types').LifecycleCheck[] }>('/lifecycle/checks'),
+  updateCheck: (key: string, body: Partial<Pick<import('@/types').LifecycleCheck, 'required' | 'enabled' | 'params' | 'title' | 'hint' | 'link'>>) =>
+    api.put<{ check: import('@/types').LifecycleCheck }>(`/lifecycle/checks/${encodeURIComponent(key)}`, body),
+  kinds: () => api.get<{ items: import('@/types').LifecycleKind[] }>('/lifecycle/kinds'),
+  createKind: (body: import('@/types').LifecycleKindInput) =>
+    api.post<{ kind: import('@/types').LifecycleKind }>('/lifecycle/kinds', body),
+  updateKind: (id: string, body: import('@/types').LifecycleKindInput) =>
+    api.put<{ kind: import('@/types').LifecycleKind }>(`/lifecycle/kinds/${id}`, body),
+  deleteKind: (id: string) => api.delete<{ deleted: boolean }>(`/lifecycle/kinds/${id}`),
+  cluster: (clusterId: string) => api.get<import('@/types').LifecycleClusterDetail>(`/lifecycle/clusters/${clusterId}`),
+  runs: (clusterId: string, limit = 30) =>
+    api.get<{ items: import('@/types').LifecycleRun[] }>(`/lifecycle/clusters/${clusterId}/runs`, { params: { limit } }),
+  run: (clusterId: string, runId: string) =>
+    api.get<{ run: import('@/types').LifecycleRun }>(`/lifecycle/clusters/${clusterId}/runs/${runId}`),
+  /** 판정 실행 SSE — `streamLogged` 로 호출(log·step·check·result). */
+  runStreamUrl: (clusterId: string) => `/api/v1/lifecycle/clusters/${clusterId}/runs`,
+  confirm: (clusterId: string, key: string, body: { note?: string | null; undo?: boolean }) =>
+    api.post<{ result: import('@/types').LifecycleResult }>(`/lifecycle/clusters/${clusterId}/checks/${encodeURIComponent(key)}/confirm`, body),
+  advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
+    api.post<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/advance`, body),
+  setState: (clusterId: string, body: { stage?: import('@/types').LifecycleStage; owner?: string; note?: string | null }) =>
+    api.put<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/state`, body),
+};
+
 export const nodeInspectorApi = {
   checks: (clusterId: string) =>
     api.get<{ items: import('@/types').NodeInspectCheck[] }>(`/node-inspector/clusters/${clusterId}/checks`),
@@ -3193,28 +3314,12 @@ export const reactionsApi = {
     api.post<import('@/types').ReactionSummary>('/reactions/toggle', { targetType, targetId, emoji }),
 };
 
-// ── Your Island API (사용자 커스텀 화면) ────────────────────────────────────
-export const islandsApi = {
-  list: () => api.get<import('@/types').IslandListResponse>('/islands'),
-  create: (data: import('@/types').IslandCreatePayload) =>
-    api.post<import('@/types').Island>('/islands', data),
-  update: (id: string, data: import('@/types').IslandUpdatePayload) =>
-    api.put<import('@/types').Island>(`/islands/${id}`, data),
-  remove: (id: string) => api.delete(`/islands/${id}`),
-  clone: (id: string) => api.post<import('@/types').Island>(`/islands/${id}/clone`),
-  reorder: (order: string[]) =>
-    api.post<import('@/types').IslandListResponse>('/islands/reorder', { order }),
-};
 
 // ── 홈/네비게이션 개인화 (기본 홈 탭, 즐겨찾기 경로) ─────────────────────────
 export const homePrefsApi = {
   get: () => api.get<import('@/types').HomePrefs>('/me/home-prefs'),
   update: (data: import('@/types').HomePrefsUpdate) =>
     api.put<import('@/types').HomePrefs>('/me/home-prefs', data),
-  /** 개인 설정 내보내기 — 본문은 JSON 문자열(키 자동 변환을 피하려고 감싼다). */
-  exportSettings: () => api.get<{ document: string }>('/me/settings-export'),
-  importSettings: (document: string) =>
-    api.post<{ applied: string[]; skipped: string[] }>('/me/settings-import', { document }),
   getDefaults: () => api.get<import('@/types').HomePrefsDefaults>('/ui-settings/home-prefs-defaults'),
   updateDefaults: (data: import('@/types').HomePrefsDefaults) =>
     api.put<import('@/types').HomePrefsDefaults>('/ui-settings/home-prefs-defaults', data),
@@ -3309,4 +3414,65 @@ export const dcApi = {
   linkPreview: () => api.get<import('@/types').DcLinkPreview>('/dc/devices/link/preview'),
   /** 기존 데이터 연결 SSE 경로 — 본문 `{items: [{hostname, action, prefer}]}`. */
   linkApplyStreamUrl: '/api/v1/dc/devices/link/apply/stream',
+};
+
+// ── K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용) ───────────────────────────
+/** 쿼리 파라미터는 인터셉터가 snake_case 로 바꾸지 않는다(본문만) — 키를 직접 바꾸고 빈 값은 뺀다. */
+function snakeParams(p: Record<string, string | number | undefined>): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [k, v] of Object.entries(p)) {
+    if (v !== undefined && v !== '') out[k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)] = v;
+  }
+  return out;
+}
+
+export const llmOpsApi = {
+  overview: () => api.get<import('@/types').LlmOpsOverview>('/llm-ops/overview'),
+  findings: (params: { clusterId?: string; state?: string; severity?: string }) =>
+    api.get<{ items: import('@/types').LlmOpsFinding[] }>('/llm-ops/findings', { params: snakeParams(params) }),
+  patchFinding: (id: string, body: { state?: import('@/types').LlmOpsFindingState; feedback?: 'up' | 'down' | 'none' }) =>
+    api.patch<import('@/types').LlmOpsFinding>(`/llm-ops/findings/${id}`, body),
+  sources: () => api.get<{ items: { key: import('@/types').LlmOpsSourceKey; label: string }[] }>('/llm-ops/sources'),
+  /** SSE — `streamLogged` 로 호출. 결과 `{run, findings}`. */
+  analyzeStreamUrl: (clusterId: string) => `/api/v1/llm-ops/analyze/${clusterId}/stream`,
+  runs: (params: { clusterId?: string; kind?: string; limit?: number }) =>
+    api.get<{ items: import('@/types').LlmOpsRun[] }>('/llm-ops/runs', { params: snakeParams(params) }),
+  run: (id: string) => api.get<import('@/types').LlmOpsRun>(`/llm-ops/runs/${id}`),
+  reports: (params: { clusterId?: string; scopeKey?: string; limit?: number }) =>
+    api.get<{ items: import('@/types').LlmOpsReport[] }>('/llm-ops/reports', { params: snakeParams(params) }),
+  report: (id: string) => api.get<import('@/types').LlmOpsReport>(`/llm-ops/reports/${id}`),
+  reportMarkdown: (id: string) => api.get<Blob>(`/llm-ops/reports/${id}/markdown`, { responseType: 'blob' }),
+  /** SSE — 본문 `{clusterId?, reportDate?, analyzeFirst?}`. 결과 `{run}`. */
+  generateStreamUrl: '/api/v1/llm-ops/reports/generate/stream',
+  settings: () => api.get<{ settings: import('@/types').LlmOpsSettings; defaults: import('@/types').LlmOpsSettings }>('/llm-ops/settings'),
+  saveSettings: (body: Partial<import('@/types').LlmOpsSettings>) =>
+    api.put<{ settings: import('@/types').LlmOpsSettings }>('/llm-ops/settings', body),
+};
+
+// ── LLM 위키 — 내부 MD 문서 소스·위키 페이지·변경 제안 ──────────────────────────
+export const llmWikiApi = {
+  sources: () => api.get<{ items: import('@/types').LlmWikiSource[] }>('/llm-wiki/sources'),
+  createSource: (body: import('@/types').LlmWikiSourceInput) => api.post<import('@/types').LlmWikiSource>('/llm-wiki/sources', body),
+  updateSource: (id: string, body: import('@/types').LlmWikiSourceInput) =>
+    api.put<import('@/types').LlmWikiSource>(`/llm-wiki/sources/${id}`, body),
+  deleteSource: (id: string) => api.delete(`/llm-wiki/sources/${id}`),
+  previewConfluence: (config: import('@/types').LlmWikiSourceInput['config']) =>
+    api.post<import('@/types').LlmWikiConfluencePreview>('/llm-wiki/sources/confluence/preview', { config }),
+  syncStreamUrl: (id: string) => `/api/v1/llm-wiki/sources/${id}/sync/stream`,
+  /** 업로드 SSE — 본문 FormData(file). */
+  uploadStreamUrl: (id: string) => `/api/v1/llm-wiki/sources/${id}/upload/stream`,
+  documents: (params: { sourceId?: string; q?: string }) =>
+    api.get<{ items: import('@/types').LlmWikiDocument[] }>('/llm-wiki/documents', { params: snakeParams(params) }),
+  document: (id: string) => api.get<import('@/types').LlmWikiDocumentDetail>(`/llm-wiki/documents/${id}`),
+  chunks: (ids: string[]) => api.get<{ items: import('@/types').LlmWikiHit[] }>('/llm-wiki/chunks', { params: { ids: ids.join(',') } }),
+  search: (q: string, k = 8) => api.get<{ items: import('@/types').LlmWikiHit[]; mode: 'vector' | 'keyword' }>('/llm-wiki/search', { params: { q, k } }),
+  pages: () => api.get<{ items: import('@/types').LlmWikiPage[] }>('/llm-wiki/pages'),
+  page: (id: string) => api.get<import('@/types').LlmWikiPage>(`/llm-wiki/pages/${id}`),
+  createPage: (body: { title: string; topic?: string; bodyMd?: string }) => api.post<import('@/types').LlmWikiPage>('/llm-wiki/pages', body),
+  deletePage: (id: string) => api.delete(`/llm-wiki/pages/${id}`),
+  draftStreamUrl: (id: string) => `/api/v1/llm-wiki/pages/${id}/draft/stream`,
+  proposals: (params: { state?: string; pageId?: string }) =>
+    api.get<{ items: import('@/types').LlmWikiProposal[] }>('/llm-wiki/proposals', { params: snakeParams(params) }),
+  decide: (id: string, body: { decision: 'approve' | 'reject'; bodyMd?: string }) =>
+    api.post<{ proposal: import('@/types').LlmWikiProposal; page: import('@/types').LlmWikiPage | null }>(`/llm-wiki/proposals/${id}/decide`, body),
 };

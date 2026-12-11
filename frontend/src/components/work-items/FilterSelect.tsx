@@ -41,7 +41,7 @@ export function FilterSelect({ label, value, onChange, options, allLabel = 'ì „ì
       <Select.Trigger
         aria-label={label}
         className={cn(
-          'inline-flex h-[34px] items-center gap-1.5 rounded-xl border px-3 text-sm transition-colors',
+          'inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-sm transition-colors',
           'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary',
           active
             ? 'border-primary/40 bg-primary/10 text-primary'

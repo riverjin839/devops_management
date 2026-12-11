@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Star, Palmtree } from 'lucide-react';
+import { ArrowLeft, Star } from 'lucide-react';
 import { GROUPS, NAV_MAP, type GroupId } from './navConfig';
 import { useNavLabel } from '@/i18n/useNavLabel';
 import type { NavGroupDescKey } from '@/i18n/resources/ko';
@@ -14,14 +14,14 @@ import type { NavGroupDescKey } from '@/i18n/resources/ko';
  * (직행 링크, flyout 없음).
  *
  * `domain` 이 배치를 결정한다: `platform`/`system` → Sidebar 레일, `work` → AppTopBar(이름 옆).
- * 즐겨찾기·Your Island·뒤로가기는 leaf 페이지가 아닌 개인 기능이라 `personal` 특수 항목으로
+ * 즐겨찾기·뒤로가기는 leaf 페이지가 아닌 개인 기능이라 `personal` 특수 항목으로
  * 별도 취급하고, 도메인만 부여해 같은 opt-in 목록(`installedApps`)에 함께 담는다.
  *
  * R-6 i18n — `label`/`groupLabel`/섹션 `label`·`description` 은 한국어 기본값으로 남긴다(Settings
  * 기본 앱 구성 등 비셸 화면이 그대로 쓴다). 화면에 그릴 때는 `useInstallableAppText()` 로 로케일·관리자
  * 커스텀 라벨을 반영한다.
  */
-export type SpecialAppId = 'back' | 'favorites' | 'island';
+export type SpecialAppId = 'back' | 'favorites';
 export type InstallableAppId = string; // leaf path 또는 SpecialAppId
 
 export interface InstallableApp {
@@ -37,7 +37,7 @@ export interface InstallableApp {
 }
 
 function isSpecialAppId(id: string): id is SpecialAppId {
-  return id === 'back' || id === 'favorites' || id === 'island';
+  return id === 'back' || id === 'favorites';
 }
 
 const SPECIAL_APPS: Record<SpecialAppId, InstallableApp> = {
@@ -48,10 +48,6 @@ const SPECIAL_APPS: Record<SpecialAppId, InstallableApp> = {
   favorites: {
     id: 'favorites', label: '즐겨찾기', description: '자주 쓰는 화면을 별표로 모아본다',
     icon: Star, groupId: 'personal', groupLabel: '개인', domain: 'work',
-  },
-  island: {
-    id: 'island', label: '나의 아일랜드', description: '내가 꾸민 커스텀 화면',
-    icon: Palmtree, groupId: 'personal', groupLabel: '개인', domain: 'work',
   },
 };
 
@@ -116,9 +112,9 @@ export function sidebarAppSections(isAdmin: boolean): InstallableAppSection[] {
   return sectionsForDomain('platform', [SPECIAL_APPS.back], isAdmin);
 }
 
-/** AppTopBar(이름 옆) 카탈로그 — work 도메인 leaf + 즐겨찾기/Your Island. */
+/** AppTopBar(이름 옆) 카탈로그 — work 도메인 leaf + 즐겨찾기. */
 export function topbarAppSections(): InstallableAppSection[] {
-  return sectionsForDomain('work', [SPECIAL_APPS.favorites, SPECIAL_APPS.island], false);
+  return sectionsForDomain('work', [SPECIAL_APPS.favorites], false);
 }
 
 /**

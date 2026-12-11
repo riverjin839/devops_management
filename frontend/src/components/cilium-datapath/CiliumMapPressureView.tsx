@@ -1,5 +1,6 @@
 // 맵 용량 — 노드 × 맵 사용률 히트맵 + 선택한 칸의 상세(맵 정보·사용률 막대·설정 추천).
 // 정상은 중립색, 주의·위험만 상태색(DESIGN_SYSTEM §12.12-3). 판정 기준(임계치)은 서버 설정을 그대로 표시한다.
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Binary, Grid3x3 } from 'lucide-react';
@@ -86,7 +87,7 @@ function Detail({ agent, map, clusterId, warnPct, critPct }: {
         <div className="mt-3 rounded-md bg-muted/40 p-3 space-y-2">
           <p className="text-xs font-medium text-muted-foreground">설정 추천</p>
           <p className="text-xs break-words leading-relaxed">{map.recommendation}</p>
-          <Link to={`/k8s/${clusterId}/services`} className="inline-flex text-sm text-primary hover:underline">
+          <Link to={`${CLUSTER_BASE}/${clusterId}/services`} className="inline-flex text-sm text-primary hover:underline">
             서비스 구성 ▸ Cilium 에서 편집
           </Link>
         </div>

@@ -3,8 +3,10 @@
 import { useId } from 'react';
 import { InfoHint, SegTabs, SwitchToggle } from '@/components/common';
 import type { SshAccess } from './sshAccess';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 export function SshAccessFields({ value, onChange, sshCheckCount }: {
   value: SshAccess;
@@ -48,7 +50,7 @@ export function SshAccessFields({ value, onChange, sshCheckCount }: {
               <label htmlFor={`${id}-key`} className="mb-1 block text-xs text-muted-foreground">개인 키 (PEM)</label>
               <textarea id={`${id}-key`} value={value.privateKey} onChange={(e) => set({ privateKey: e.target.value })}
                 rows={3} spellCheck={false} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                className={`${INPUT} font-mono text-xs resize-none`} />
+                className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-none')} />
             </div>
           )}
           <div className="flex items-center gap-1">

@@ -11,8 +11,10 @@ import { SshAccessFields } from './SshAccessFields';
 import { ValidationStatusIcon } from './ValidationStatusIcon';
 import type { SshAccess } from './sshAccess';
 import { sshReady, sshRequest } from './sshAccess';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
-const INPUT = 'w-full px-3 py-2 text-sm bg-background border border-border rounded-xl focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
 function show(v: unknown): string {
   if (v === null || v === undefined || v === '') return '없음';
@@ -80,14 +82,14 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
       {isSsh && <SshAccessFields value={ssh} onChange={onSshChange} sshCheckCount={1} />}
       {running ? (
         <button type="button" onClick={() => abortRef.current?.abort()}
-          className="flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary/80">
+          className="h-8 flex items-center justify-center gap-2 rounded-xl border border-border bg-secondary px-4 text-sm font-medium text-foreground hover:bg-secondary/80">
           <Square className="h-4 w-4 fill-current" aria-hidden /> 중지
         </button>
       ) : (
         <button type="button" onClick={() => { void start(); }} disabled={!canRun || !credsOk}
           title={!canRun ? disabledReason : !credsOk ? 'SSH 계정과 비밀번호 또는 개인 키를 넣으세요' : '이 검사만 시험 실행 (저장 안 함)'}
           aria-label={!canRun && disabledReason ? `시험 실행 — ${disabledReason}` : '시험 실행'}
-          className="flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
+          className="flex h-8 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50">
           <FlaskConical className="h-4 w-4" aria-hidden /> 시험 실행
         </button>
       )}

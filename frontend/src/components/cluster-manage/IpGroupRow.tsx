@@ -8,12 +8,12 @@ import type { OverlapColor } from './constants';
  *  깨지므로 금지 (D-049). accent 이름은 호출부 호환을 위해 유지. */
 export type IpGroupAccent = 'sky' | 'cyan' | 'amber' | 'emerald' | 'violet';
 
-const ACCENT: Record<IpGroupAccent, { surface: string; label: string }> = {
-  sky:     { surface: 'border-chart-1/40', label: 'text-chart-1-text' },
-  cyan:    { surface: 'border-chart-6/40', label: 'text-chart-6-text' },
-  amber:   { surface: 'border-chart-3/40', label: 'text-chart-3-text' },
-  emerald: { surface: 'border-chart-2/40', label: 'text-chart-2-text' },
-  violet:  { surface: 'border-chart-4/40', label: 'text-chart-4-text' },
+const ACCENT: Record<IpGroupAccent, { label: string }> = {
+  sky:     { label: 'text-chart-1-text' },
+  cyan:    { label: 'text-chart-6-text' },
+  amber:   { label: 'text-chart-3-text' },
+  emerald: { label: 'text-chart-2-text' },
+  violet:  { label: 'text-chart-4-text' },
 };
 
 interface IpGroupRowProps {
@@ -44,7 +44,7 @@ export function IpGroupRow({
 }: IpGroupRowProps) {
   if (!hasContent) {
     return (
-      <div className="border-l-2 border-dashed border-border pl-3 py-1.5">
+      <div className="pl-3 py-1.5">
         <p className={`text-xs font-semibold mb-0.5 ${ACCENT[accent].label}`}>
           {label}
         </p>
@@ -53,13 +53,11 @@ export function IpGroupRow({
     );
   }
 
-  const surface = overlapColor
-    ? `${overlapColor.bg} ${overlapColor.border}`
-    : ACCENT[accent].surface;
+  const surface = overlapColor ? overlapColor.bg : '';
   const labelCls = overlapColor ? overlapColor.text : ACCENT[accent].label;
 
   return (
-    <div className={`border-l-2 rounded-r-md pl-3 pr-2 py-1.5 ${surface}`}>
+    <div className={`rounded-md pl-3 pr-2 py-1.5 ${surface}`}>
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <p className={`text-xs font-semibold ${labelCls}`}>
           {label}

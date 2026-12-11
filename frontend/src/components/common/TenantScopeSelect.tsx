@@ -1,6 +1,8 @@
 import { useId } from 'react';
 import { Lock } from 'lucide-react';
 import { useMyTenants } from '@/hooks/useTenants';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface TenantScopeSelectProps {
   /** null = 전체 공유, undefined = 아직 고르지 않음(선택 필수 폼 — "공유 범위를 선택하세요" 안내 항목을 보인다) */
@@ -26,7 +28,7 @@ const UNSET = '__unset__';
 export function TenantScopeSelect({
   value, onChange,
   labelClassName = 'block text-sm font-medium mb-1.5',
-  selectClassName = 'w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40',
+  selectClassName = cn(fieldClass, 'w-full px-3 py-2 text-sm'),
 }: TenantScopeSelectProps) {
   const id = useId();
   const { data: tenants = [] } = useMyTenants();

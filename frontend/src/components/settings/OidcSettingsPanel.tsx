@@ -2,12 +2,14 @@ import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Loader2, PlugZap, Save, ShieldCheck } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { RunLogPanel, useToast } from '@/components/common';
+import { InfoHint, RunLogPanel, useToast } from '@/components/common';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
 import { useLogPref } from '@/hooks/useLogPref';
 import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 type OidcSettings = Awaited<ReturnType<typeof authApi.oidcSettings>>['data'];
 type OidcTestResult = Awaited<ReturnType<typeof authApi.testOidcSettings>>['data'];
 
@@ -57,7 +59,7 @@ const STEP_LABELS: Record<string, string> = {
 };
 
 const inputCls =
-  'w-full px-3 py-2 bg-secondary border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+  cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
 /** Settings ▸ 접근 제어 — 사내 IdP SSO(OIDC) 로그인 (R-7·D-079).
  *  비밀번호 로그인은 그대로 두고 로그인 화면에 "{표시 이름}(으)로 로그인" 버튼을 더한다. 설정 원천은
@@ -150,7 +152,7 @@ export function OidcSettingsPanel() {
     <MacCard
       title="사내 SSO 로그인 (OIDC)"
       icon={ShieldCheck}
-      description="비밀번호 로그인은 그대로 두고 사내 IdP 로그인 버튼을 더합니다."
+      titleExtra={<InfoHint label="사내 SSO 로그인" text="비밀번호 로그인은 그대로 두고 사내 IdP 로그인 버튼을 더한다." />}
     >
       {isLoading || !draft ? (
         error ? (
@@ -163,9 +165,9 @@ export function OidcSettingsPanel() {
       ) : (
         <div className="space-y-4">
           <div className="space-y-1 text-xs text-muted-foreground">
-            <p>
-              IdP 에 이 앱(Client)을 등록할 때 아래 <b>Redirect URI</b> 를 그대로 등록하세요. 리버스 프록시·Ingress
-              뒤라 주소가 다르게 보이면 <b>공개 주소</b>를 채우면 그 값으로 계산됩니다.
+            <p className="flex items-center gap-1">
+              Redirect URI
+              <InfoHint label="Redirect URI" text="IdP 에 이 앱(Client)을 등록할 때 그대로 등록한다. 리버스 프록시·Ingress 뒤라 주소가 다르게 보이면 공개 주소를 채우면 그 값으로 계산된다." />
             </p>
             <div className="flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate rounded-xl bg-secondary px-2 py-1 font-mono text-foreground">
@@ -176,7 +178,7 @@ export function OidcSettingsPanel() {
                 onClick={copyRedirect}
                 title="Redirect URI 복사"
                 aria-label="Redirect URI 복사"
-                className="inline-flex items-center rounded-xl border border-border px-2 py-1 hover:bg-secondary"
+                className="h-7 inline-flex items-center rounded-xl border border-border px-2 hover:bg-secondary"
               >
                 <Copy className="w-3.5 h-3.5" aria-hidden />
               </button>
@@ -185,7 +187,8 @@ export function OidcSettingsPanel() {
 
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={draft.enabled} onChange={(e) => set('enabled', e.target.checked)} />
-            <span>로그인 화면에 SSO 버튼 표시 <span className="text-muted-foreground">(Issuer·Client ID 가 있어야 켤 수 있음)</span></span>
+            <span>로그인 화면에 SSO 버튼 표시</span>
+            <InfoHint label="SSO 버튼 표시" text="Issuer·Client ID 가 있어야 켤 수 있다" />
           </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -195,12 +198,12 @@ export function OidcSettingsPanel() {
                 onChange={(e) => set('displayName', e.target.value)} placeholder="사내 SSO" />
             </div>
             <div>
-              <label htmlFor={f('issuer')} className="block text-xs font-medium mb-1">Issuer</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('issuer')} className="block text-xs font-medium">Issuer</label>
+                <InfoHint label="Issuer" text="/.well-known/openid-configuration 앞까지의 주소" />
+              </div>
               <input id={f('issuer')} className={`${inputCls} font-mono`} value={draft.issuer}
                 onChange={(e) => set('issuer', e.target.value)} placeholder="https://sso.corp/realms/main" />
-              <p className="mt-1 text-xs text-muted-foreground">
-                <code>/.well-known/openid-configuration</code> 앞까지의 주소
-              </p>
             </div>
             <div>
               <label htmlFor={f('client')} className="block text-xs font-medium mb-1">Client ID</label>
@@ -227,22 +230,24 @@ export function OidcSettingsPanel() {
                 onChange={(e) => set('scopes', e.target.value)} placeholder="openid profile email" />
             </div>
             <div>
-              <label htmlFor={f('base')} className="block text-xs font-medium mb-1">공개 주소 (선택)</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('base')} className="block text-xs font-medium">공개 주소 (선택)</label>
+                <InfoHint label="공개 주소 (선택)" text="브라우저가 여는 PEP 주소. 비우면 요청 기준" />
+              </div>
               <input id={f('base')} className={`${inputCls} font-mono`} value={draft.publicBaseUrl}
                 onChange={(e) => set('publicBaseUrl', e.target.value)} placeholder="https://pep.corp" />
-              <p className="mt-1 text-xs text-muted-foreground">브라우저가 여는 PEP 주소. 비우면 요청 기준</p>
             </div>
           </div>
 
           <fieldset className="grid gap-3 sm:grid-cols-3">
             <legend className="mb-1 text-xs font-medium">ID 토큰 claim 매핑</legend>
             <div>
-              <label htmlFor={f('uclaim')} className="block text-xs text-muted-foreground mb-1">사용자명 → PEP username</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('uclaim')} className="block text-xs text-muted-foreground">사용자명 → PEP username</label>
+                <InfoHint label="사용자명 → PEP username" text="같은 이름의 기존 PEP 계정(관리자 포함)으로 로그인된다. IdP 에서 사용자가 직접 바꿀 수 없는 값(사번 등)을 고른다" />
+              </div>
               <input id={f('uclaim')} className={`${inputCls} font-mono`} value={draft.usernameClaim}
                 onChange={(e) => set('usernameClaim', e.target.value)} placeholder="preferred_username" />
-              <p className="mt-1 text-xs text-muted-foreground">
-                같은 이름의 기존 PEP 계정(관리자 포함)으로 로그인된다. IdP 에서 사용자가 직접 바꿀 수 없는 값(사번 등)을 고른다
-              </p>
             </div>
             <div>
               <label htmlFor={f('nclaim')} className="block text-xs text-muted-foreground mb-1">표시 이름</label>
@@ -262,35 +267,31 @@ export function OidcSettingsPanel() {
                 <input type="checkbox" checked={draft.autoProvision}
                   onChange={(e) => set('autoProvision', e.target.checked)} />
                 <span>처음 로그인한 사용자 계정 자동 생성</span>
+                <InfoHint label="계정 자동 생성" text="끄면 PEP 에 같은 username 이 이미 있어야 로그인된다. 자동 생성 계정은 비밀번호가 없어 SSO 로만 로그인한다." />
               </label>
               <div>
                 <label htmlFor={f('role')} className="block text-xs font-medium mb-1">자동 생성 계정 역할</label>
                 <select id={f('role')} value={draft.defaultRole} disabled={!draft.autoProvision}
                   onChange={(e) => set('defaultRole', e.target.value === 'operator' ? 'operator' : 'viewer')}
-                  className="bg-secondary border border-border rounded-xl px-2 py-1.5 text-sm disabled:opacity-60">
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-60')}>
                   <option value="viewer">viewer</option>
                   <option value="operator">operator</option>
                 </select>
               </div>
-              <p className="text-xs text-muted-foreground">
-                끄면 PEP 에 같은 username 이 이미 있어야 로그인됩니다. 자동 생성 계정은 비밀번호가 없어 SSO 로만 로그인합니다.
-              </p>
             </div>
             <div>
-              <label htmlFor={f('domains')} className="block text-xs font-medium mb-1">허용 이메일 도메인 (선택)</label>
+              <div className="flex items-center gap-1 mb-1">
+                <label htmlFor={f('domains')} className="block text-xs font-medium">허용 이메일 도메인 (선택)</label>
+                <InfoHint label="허용 이메일 도메인 (선택)" text="한 줄에 하나. 비우면 제한 없음(하위 도메인 포함)" />
+              </div>
               <textarea id={f('domains')} rows={3} value={draft.allowedDomains}
                 onChange={(e) => set('allowedDomains', e.target.value)} placeholder={'corp.example\nsub.corp.example'}
-                className={`${inputCls} font-mono`} />
-              <p className="mt-1 text-xs text-muted-foreground">한 줄에 하나. 비우면 제한 없음(하위 도메인 포함)</p>
+                className={cn(inputCls, 'h-auto py-2', 'font-mono')} />
               <label className="mt-2 flex items-start gap-2 text-xs">
                 <input type="checkbox" className="mt-0.5" checked={draft.requireEmailVerified}
                   onChange={(e) => set('requireEmailVerified', e.target.checked)} />
-                <span>
-                  IdP 가 검증한 이메일만 허용 (<code className="font-mono">email_verified=true</code>)
-                  <span className="block text-xs text-muted-foreground">
-                    도메인 제한이 있을 때 적용. 사용자가 이메일을 직접 고칠 수 있는 IdP 에서 정책 우회를 막는다. email_verified 를 내지 않는 IdP 만 끈다
-                  </span>
-                </span>
+                <span>IdP 가 검증한 이메일만 허용 (<code className="font-mono">email_verified=true</code>)</span>
+                <InfoHint label="검증된 이메일만 허용" text="도메인 제한이 있을 때 적용. 사용자가 이메일을 직접 고칠 수 있는 IdP 에서 정책 우회를 막는다. email_verified 를 내지 않는 IdP 만 끈다" />
               </label>
             </div>
           </div>
@@ -300,7 +301,7 @@ export function OidcSettingsPanel() {
               type="button"
               onClick={runTest}
               disabled={testing || (!draft.issuer.trim() && !data?.issuer)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl border border-border hover:bg-secondary disabled:opacity-50 transition-colors"
             >
               {testing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <PlugZap className="w-4 h-4" aria-hidden />}
               연결 확인
@@ -309,7 +310,7 @@ export function OidcSettingsPanel() {
               type="button"
               onClick={() => save.mutate(draft)}
               disabled={!dirty || save.isPending}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
+              className="h-8 inline-flex items-center gap-1.5 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
             >
               {save.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Save className="w-4 h-4" aria-hidden />}
               저장

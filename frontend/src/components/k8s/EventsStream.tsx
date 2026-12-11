@@ -6,6 +6,8 @@ import { k8sStreamUrls } from '@/services/api';
 import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
 import { EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface K8sEvent {
   watchType?: string;
@@ -179,11 +181,11 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
       titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{filtered.length} / {events.length}건</span>}
       actions={<>
         {streaming ? (
-          <button onClick={stop} className="inline-flex items-center gap-1.5 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 px-3 py-1.5 text-sm font-medium">
+          <button onClick={stop} className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 px-3 text-sm font-medium">
             <Square className="w-3.5 h-3.5" /> 중지
           </button>
         ) : (
-          <button onClick={start} className="inline-flex items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-1.5 text-sm font-medium">
+          <button onClick={start} className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium">
             <Play className="w-3.5 h-3.5" /> 재시작
           </button>
         )}
@@ -204,7 +206,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="이벤트 검색"
-            className="rounded-xl border border-border bg-card pl-7 pr-2 py-1.5 text-sm w-44 focus:outline-none focus:ring-1 focus:ring-primary" />
+            className={cn(fieldClass, 'h-8 pl-7 pr-2 text-sm w-44')} />
         </div>
 
         {err && <span role="alert" className="text-sm text-status-critical">{err}</span>}

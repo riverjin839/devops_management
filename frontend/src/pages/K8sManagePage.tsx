@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useNavigate } from 'react-router-dom';
@@ -35,6 +36,8 @@ import type {
   K8sNodeRichRow, ResourceDetailSection, ResourceDetailKVItem,
   K8sPodRichRow, K8sCellColor, K8sRelatedEvent, K8sNamespaceQuotaRow,
 } from '@/types';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 // 셀 색상 → Tailwind 클래스 (정상(green)은 무채색 — §12.12 #3, StatusDot 과 동일)
 const CELL_BG: Record<K8sCellColor, string> = {
@@ -409,7 +412,7 @@ export function K8sManagePage() {
                             >
                               <span className="flex-1 text-left truncate">{lf.label}</span>
                               {cnt != null && (
-                                <span className="text-xs tabular-nums rounded-full bg-secondary px-1.5 py-0.5 text-muted-foreground">{cnt}{more ? '+' : ''}</span>
+                                <span className="text-xs tabular-nums rounded bg-secondary px-1.5 py-0.5 text-muted-foreground">{cnt}{more ? '+' : ''}</span>
                               )}
                             </button>
                           );
@@ -426,7 +429,7 @@ export function K8sManagePage() {
         {/* 본문 */}
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
-            back={{ to: clusterId ? `/k8s/${clusterId}` : '/k8s', label: 'K8s 클러스터' }}
+            back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'DevOps Manager' }}
             icon={Boxes}
             title={<>{cluster ? cluster.name : '클러스터'} — {leaf.label}</>}
             titleExtra={
@@ -596,7 +599,7 @@ export function K8sManagePage() {
                 value={scaleInput}
                 onChange={(e) => setScaleInput(e.target.value)}
                 autoFocus
-                className="w-24 rounded-xl border border-border bg-card px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                className={cn(fieldClass, 'w-24 h-7 px-2 text-sm')}
               />
             </label>
           )}
@@ -721,7 +724,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="이름/요약 검색"
-            className="rounded-xl border border-border bg-card pl-7 pr-2 py-1 text-sm w-48 focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(fieldClass, 'h-7 pl-7 pr-2 text-sm w-48')}
           />
         </div>
         {isNsList && (
@@ -1058,17 +1061,17 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
           </span>
           {detail.editable && detail.kind === 'k8s' && !editing && (
             <RoleGate allow={['admin', 'operator']}>
-              <button onClick={() => onStartEdit(yamlText)} className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary">
+              <button onClick={() => onStartEdit(yamlText)} className="h-7 ml-auto inline-flex items-center gap-1 rounded-lg border border-border px-2 text-xs hover:bg-secondary">
                 <Pencil className="w-3 h-3" /> 편집
               </button>
             </RoleGate>
           )}
           {editing && (
             <div className="ml-auto flex items-center gap-1.5">
-              <button onClick={onApply} className="inline-flex items-center gap-1 rounded-lg bg-primary text-primary-foreground px-2.5 py-1 text-xs">
+              <button onClick={onApply} className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary text-primary-foreground px-2.5 text-xs">
                 <Save className="w-3 h-3" /> 적용
               </button>
-              <button onClick={onCancelEdit} className="rounded-lg border border-border px-2 py-1 text-xs hover:bg-secondary">취소</button>
+              <button onClick={onCancelEdit} className="inline-flex items-center h-7 rounded-lg border border-border px-2 text-xs hover:bg-secondary">취소</button>
             </div>
           )}
           <button onClick={onClose} className={`${editing || (detail.editable && detail.kind === 'k8s') ? '' : 'ml-auto'} text-muted-foreground hover:text-foreground`} aria-label="닫기">
@@ -1120,7 +1123,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     spellCheck={false}
-                    className="w-full h-[78vh] font-mono text-sm rounded-xl border border-border bg-background p-3 focus:outline-none focus:ring-1 focus:ring-primary"
+                    className={cn(fieldClass, 'w-full h-[78vh] font-mono text-sm p-3')}
                   />
                 ) : (
                   <LogViewer text={yamlText} maxHeight="max-h-[80vh]" />
@@ -1401,7 +1404,7 @@ export function PodsPanel(p: PodsPanelProps) {
         <div className="relative">
           <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="이름/노드/소유자 검색"
-            className="rounded-xl border border-border bg-card pl-7 pr-2 py-1 text-sm w-52 focus:outline-none focus:ring-1 focus:ring-primary" />
+            className={cn(fieldClass, 'h-7 pl-7 pr-2 text-sm w-52')} />
         </div>
         <ColumnToggle columns={PODS_TOGGLE_COLS} hidden={hidden} onToggle={toggle} />
         <button onClick={forceRefetch} title="새로고침" aria-label="새로고침" className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground">
@@ -1464,7 +1467,7 @@ export function PodsPanel(p: PodsPanelProps) {
                   )}
                   <IconBtn
                     title="로그"
-                    onClick={() => navigate(`/k8s/${clusterId}/logs?namespace=${encodeURIComponent(ns)}&pod=${encodeURIComponent(r.name)}`)}
+                    onClick={() => navigate(`${CLUSTER_BASE}/${clusterId}/logs?namespace=${encodeURIComponent(ns)}&pod=${encodeURIComponent(r.name)}`)}
                   >
                     <ScrollText className="w-3.5 h-3.5" />
                   </IconBtn>

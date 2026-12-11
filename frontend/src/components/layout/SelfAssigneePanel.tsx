@@ -1,9 +1,11 @@
 import { useEffect, useId, useState } from 'react';
-import { Loader2, Save, UserCheck } from 'lucide-react';
+import { KeyRound, Loader2, Save, UserCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useMyAssignee, useUpdateMyAssignee } from '@/hooks/useAssignees';
 import { useToastSafe } from '@/components/common';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { Assignee } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 // 사용자 메뉴 SidePane 상단에 표시되는 "본인 담당자 정보" 폼.
 // 본인 행은 GET /ui-settings/assignees/me 로 받는다(로그인 계정 = 명부 행이라 사번 없는 계정도 대상).
@@ -11,7 +13,10 @@ import { Assignee } from '@/types';
 // 저장은 본인 행만 부분 갱신하는 PUT /ui-settings/assignees/me 로 나간다 — 전체 목록을 덮어쓰는
 // admin 전용 PUT /ui-settings/assignees 를 쓰면 operator 가 본인 IP 를 바꿀 때 403 이 난다.
 // 전체 담당자 목록 관리는 Settings ▸ 담당자 탭(admin 전용)에서만 가능.
-export function SelfAssigneePanel({ onSaved }: { onSaved?: () => void }) {
+// onChangePassword 를 넘기면(사용자 메뉴 「내 정보 변경」) 폼 아래에 비밀번호 변경 진입 버튼을 둔다 —
+// 버튼은 패널을 닫게 콜백을 부른 뒤 `/me/change-password` 로 이동한다.
+export function SelfAssigneePanel({ onSaved, onChangePassword }: { onSaved?: () => void; onChangePassword?: () => void }) {
+  const navigate = useNavigate();
   const { data, isLoading } = useMyAssignee();
   const updateMyAssignee = useUpdateMyAssignee();
   const toast = useToastSafe();
@@ -76,7 +81,7 @@ export function SelfAssigneePanel({ onSaved }: { onSaved?: () => void }) {
         value={(form[key] as string) ?? ''}
         onChange={(e) => setForm((cur) => (cur ? { ...cur, [key]: e.target.value } : cur))}
         placeholder={placeholder}
-        className="w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+        className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
       />
     </div>
   );
@@ -102,6 +107,19 @@ export function SelfAssigneePanel({ onSaved }: { onSaved?: () => void }) {
         {updateMyAssignee.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         저장
       </button>
+      {onChangePassword && (
+        <div className="pt-3 mt-1 border-t border-border space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">계정 보안</p>
+          <button
+            type="button"
+            onClick={() => { onChangePassword(); navigate('/me/change-password'); }}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm bg-secondary border border-border rounded-xl hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+          >
+            <KeyRound className="w-4 h-4" aria-hidden="true" />
+            비밀번호 변경
+          </button>
+        </div>
+      )}
     </div>
   );
 }

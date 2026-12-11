@@ -1,10 +1,11 @@
 import { useEffect, useId, useState } from 'react';
-import { X, Hand, Clock3, Sparkles } from 'lucide-react';
+import { X, Hand, Clock3, Cpu } from 'lucide-react';
 import { ClusterItem, ClusterItemCardSize, ClusterItemSource } from '@/types';
 import { useCreateClusterItem, useUpdateClusterItem, useClusterItemTypes } from '@/hooks/useClusterItems';
 import { useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface ClusterItemModalProps {
   isOpen: boolean;
@@ -16,7 +17,7 @@ interface ClusterItemModalProps {
 const SOURCE_OPTIONS: { value: ClusterItemSource; label: string; icon: typeof Hand; hint: string }[] = [
   { value: 'manual', label: '수동', icon: Hand, hint: '수작업으로 직접 실행' },
   { value: 'auto', label: '자동(배치)', icon: Clock3, hint: '스케줄에 맞춰 자동 수집' },
-  { value: 'ai', label: 'AI', icon: Sparkles, hint: 'Ollama LLM 으로 수집 (폐쇄망)' },
+  { value: 'ai', label: 'AI', icon: Cpu, hint: 'Ollama LLM 으로 수집 (폐쇄망)' },
 ];
 
 const SIZE_OPTIONS: { value: ClusterItemCardSize; label: string }[] = [
@@ -28,7 +29,7 @@ const SIZE_OPTIONS: { value: ClusterItemCardSize; label: string }[] = [
 export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: ClusterItemModalProps) {
   const [itemType, setItemType] = useState('node_count');
   const [title, setTitle] = useState('');
-  const [icon, setIcon] = useState('🖥️');
+  const [icon, setIcon] = useState('');
   const [description, setDescription] = useState('');
   const [unit, setUnit] = useState('');
   const [sourceMode, setSourceMode] = useState<ClusterItemSource>('auto');
@@ -58,7 +59,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
     if (editingItem) {
       setItemType(editingItem.itemType);
       setTitle(editingItem.title);
-      setIcon(editingItem.icon || '🖥️');
+      setIcon(editingItem.icon || '');
       setDescription(editingItem.description || '');
       setUnit(editingItem.unit || '');
       setSourceMode(editingItem.sourceMode);
@@ -69,7 +70,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
     } else {
       setItemType('node_count');
       setTitle('');
-      setIcon('🖥️');
+      setIcon('');
       setDescription('');
       setUnit('');
       setSourceMode('auto');
@@ -88,7 +89,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
     const spec = itemTypes.find((t) => t.itemType === type);
     if (!spec) return;
     setTitle((prev) => (prev.trim() ? prev : spec.label));
-    setIcon(spec.icon || '🖥️');
+    setIcon(spec.icon || '');
     setUnit(spec.unit || '');
     setSourceMode(spec.defaultSource);
     setScheduleHour(spec.defaultScheduleHour);
@@ -157,7 +158,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 id={typeId}
                 value={itemType}
                 onChange={(e) => handleTypeSelect(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 {itemTypes.map((t) => (
                   <option key={t.itemType} value={t.itemType}>
@@ -185,7 +186,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="예: K8s 노드 수"
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
             <div>
@@ -195,7 +196,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 type="text"
                 value={icon}
                 onChange={(e) => setIcon(e.target.value)}
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm text-center')}
               />
             </div>
           </div>
@@ -209,7 +210,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="이 아이템이 무엇을 보여주는지"
-              className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
 
@@ -256,7 +257,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                   value={scheduleHour}
                   onChange={(e) => setScheduleHour(Number(e.target.value))}
                   disabled={!autoEnabled}
-                  className="px-2 py-1.5 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-40"
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-40')}
                 >
                   {Array.from({ length: 24 }, (_, h) => (
                     <option key={h} value={h}>{String(h).padStart(2, '0')}</option>
@@ -267,7 +268,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                   value={scheduleMinute}
                   onChange={(e) => setScheduleMinute(Number(e.target.value))}
                   disabled={!autoEnabled}
-                  className="px-2 py-1.5 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-40"
+                  className={cn(fieldClass, 'h-8 px-2 text-sm disabled:opacity-40')}
                 >
                   {[0, 10, 15, 20, 30, 40, 45, 50].map((m) => (
                     <option key={m} value={m}>{String(m).padStart(2, '0')}</option>
@@ -306,7 +307,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="예: 대"
-                className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>
           </div>

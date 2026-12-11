@@ -23,6 +23,7 @@ export const THEME_SWATCH: Partial<Record<Theme, { bg: string; primary: string; 
   'picasso-portrait': { bg: '155 26% 11%', primary: '228 50% 72%',  secondary: '155 18% 20%' },
   'picasso-violin':   { bg: '40 10% 91%',  primary: '272 32% 44%',  secondary: '40 8% 86%' },
   'gris-guitar':      { bg: '150 16% 91%', primary: '208 42% 38%',  secondary: '150 12% 86%' },
+  manager:            { bg: '0 0% 100%',   primary: '206 82% 40%',  secondary: '0 0% 96%' },
 };
 
 /** 강조색 대표 색(라이트 바탕 기준 primary) — index.css 의 `html.light[data-accent]` 블록과 같은 값. */

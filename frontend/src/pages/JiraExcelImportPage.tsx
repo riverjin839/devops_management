@@ -8,7 +8,7 @@ import { jiraApi } from '@/services/api';
 import type {
   JiraExcelFieldChange, JiraExcelImportResult, JiraExcelRow, JiraExcelSaveItem, JiraExcelSaveResult,
 } from '@/types';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import {
   ConfirmDialog, ViewModeBar, EmptyState, PageHeader, PageShell, RunLogPanel, TenantScopeSelect,
 } from '@/components/common';
@@ -17,6 +17,7 @@ import { useLogPref } from '@/hooks/useLogPref';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useMyTenants } from '@/hooks/useTenants';
 import { MacCard } from '@/components/ui/MacCard';
+import { fieldClass } from '@/components/ui/input';
 
 type ImportMode = 'file' | 'paste';
 
@@ -344,7 +345,7 @@ export function JiraExcelImportPage() {
                 disabled={!canOperate || tenantMissing || planning || saving}
                 title={saveTitle}
                 aria-label={saveAria}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {planning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 업무 관리에 저장
@@ -413,7 +414,7 @@ export function JiraExcelImportPage() {
                 type="button"
                 onClick={clearSave}
                 disabled={saving}
-                className="px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground border border-border rounded-xl disabled:opacity-50 transition-colors"
+                className="inline-flex items-center h-8 px-3 text-sm text-muted-foreground hover:text-foreground border border-border rounded-xl disabled:opacity-50 transition-colors"
               >
                 취소
               </button>
@@ -423,7 +424,7 @@ export function JiraExcelImportPage() {
                 disabled={!canOperate || saving || applyCount === 0}
                 title={withHint(applyCount === 0 ? '적용할 행을 체크하세요' : `선택한 ${applyCount}행 적용`)}
                 aria-label={ariaWithHint(`선택 적용 (${applyCount}건)`)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 선택 적용 ({applyCount})
@@ -533,14 +534,14 @@ export function JiraExcelImportPage() {
                 aria-label="붙여넣을 표"
                 disabled={loading}
                 rows={8}
-                className="w-full px-3 py-2 text-xs font-mono bg-background border border-border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 resize-y disabled:opacity-60"
+                className={cn(fieldClass, 'w-full px-3 py-2 text-xs font-mono resize-y')}
               />
               <div className="flex items-center gap-2 flex-wrap mt-2">
                 <button
                   type="button"
                   onClick={handlePaste}
                   disabled={loading || !pasteText.trim()}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/30 rounded-xl disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ClipboardPaste className="w-3.5 h-3.5" />}
                   가져오기
@@ -673,14 +674,14 @@ function ImportSummaryBadges({ result }: { result: JiraExcelImportResult | null 
   if (!result) return null;
   return (
     <>
-      <span className="px-2 py-0.5 rounded-full bg-secondary text-foreground border border-border text-sm">
+      <span className="px-2 py-0.5 rounded bg-secondary text-foreground border border-border text-sm">
         총 {result.total}건
       </span>
-      <span className="px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border text-sm">
+      <span className="px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border text-sm">
         담당자 매칭 {result.matched}건
       </span>
       {result.total - result.matched > 0 && (
-        <span className="px-2 py-0.5 rounded-full bg-status-warning/10 text-status-warning border border-status-warning/30 text-sm">
+        <span className="px-2 py-0.5 rounded bg-status-warning/10 text-status-warning border border-status-warning/30 text-sm">
           미매칭 {result.total - result.matched}건
         </span>
       )}

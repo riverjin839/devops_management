@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  CalendarDays, X, Loader2, AlertTriangle, Server, Users, ExternalLink,
+  X, Loader2, AlertTriangle, Server, Users, ExternalLink,
   CheckCircle2,
 } from 'lucide-react';
 import { useCreateWorkItem, useUpdateWorkItem } from '@/hooks/useWorkItems';
@@ -14,7 +14,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { JiraProvisionModal } from '@/components/work-items/JiraProvisionModal';
 import type { KanbanStatus, WorkItem, WorkItemType } from '@/types';
 import { WORK_ITEM_TYPE_CONFIG, WORK_ITEM_TYPE_ORDER } from '@/components/work-items/workItemKanbanUtils';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface QuickAddTaskModalProps {
   open: boolean;
@@ -261,9 +262,6 @@ export function QuickAddTaskModal({
       >
         {/* Header */}
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <CalendarDays className="w-5 h-5 text-primary" />
-          </div>
           <div className="min-w-0 flex-1">
             <h2 id={f('heading')} className="text-base font-semibold leading-tight">
               {isEdit ? '업무 수정' : parentItem ? '하위 업무 추가' : '업무 추가'}
@@ -346,7 +344,7 @@ export function QuickAddTaskModal({
               onChange={(e) => setTitle(e.target.value)}
               placeholder="예) 노드 NIC 점검, master1 kubelet 재기동…"
               autoFocus
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               required
             />
           </div>
@@ -360,7 +358,7 @@ export function QuickAddTaskModal({
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
               />
             </div>
             <div>
@@ -397,7 +395,7 @@ export function QuickAddTaskModal({
                 value={assignee}
                 onChange={(e) => setAssignee(e.target.value)}
                 placeholder="이름 입력 또는 선택"
-                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
                 required
               />
               <datalist id={f('assignee-list')}>
@@ -414,7 +412,7 @@ export function QuickAddTaskModal({
                 id={f('cluster')}
                 value={clusterId}
                 onChange={(e) => setClusterId(e.target.value)}
-                className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               >
                 <option value="">선택 안 함</option>
                 {clusters.map((c) => (
@@ -449,14 +447,14 @@ export function QuickAddTaskModal({
               type="button"
               onClick={onClose}
               disabled={busy}
-              className="px-3.5 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50"
+              className="inline-flex items-center h-8 px-3.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl transition-colors disabled:opacity-50"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className="px-3.5 py-1.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 inline-flex items-center gap-1.5 shadow-card"
+              className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 inline-flex h-8 items-center gap-1.5 shadow-card"
             >
               {busy ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

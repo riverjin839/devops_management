@@ -62,7 +62,7 @@
 
 - **PageShell / PageHeader**: 본문 컨테이너 밀도 3종(콘솔·허브·문서) — 그 외 `max-w-[NNNNpx]` 금지. `<h1>` 은 `PageHeader` 로 1개만
 - **MacCard**: 모든 카드. flat 표면 + 1px 보더 + `rounded-md`. 헤더는 `title`·`actions`·`titleExtra` 슬롯만 — 카드 안 카드·수제 헤더·`<h2>` 중복 금지
-- **라운딩**: 카드 `rounded-md` · 버튼/입력 `rounded-xl`. 전 단계가 `--radius` 기준 테마 인지. sharp corner 금지
+- **라운딩**: 기본 **각진 모서리**(D-258 — 전 단계가 `--corner` 배율, 기본 0). 둥근 설정에서 카드 `rounded-md` · 버튼/입력 `rounded-xl`(`--radius` 기준 테마 인지). 글자 칩은 `rounded`
 - **ClusterSidebar**: per-cluster 페이지는 `iconOnly` 필수, 메인 사이드바에 flush. 페이지 내 `<select>` 클러스터 선택기 금지
 - **콘솔 패턴**: SSH/exec 화면은 좌(컨트롤)/우(결과) 한 로우, `ExecOutputTabs` + `LogViewer`, 최상단 `useTerminalEnvSync`
 - **실행 버튼**: `RunLogPanel` + `useRunLog` + `useLogPref` — 상세·실시간 로그를 함께 제공하고 "로그 보기" 여부는 사용자가 정한다(§12.9.1)
@@ -85,7 +85,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 
 ### 1.1 디자인 시스템 요약
 
-- **테마**: 라이트 `light`(슬레이트) + 강조색 `blue` 기본(`themeStore.ts:75-76`). 바탕 16종 + `system`, 강조색 6종 — 전수는 CLAUDE.md §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
+- **테마**: Manager 클래식 `manager` 기본(2026-12~, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 16종 + `system`, 강조색 6종 — 전수는 CLAUDE.md §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
 - **레이아웃**: MacCard 섹션 카드(헤더 슬롯 `icon`·`description`·`titleExtra`·`actions`, D-122) + ClusterSidebar(iconOnly, 56px 레일) + 페이지 밀도 `PageShell` 3종(콘솔/허브/문서, D-123). Health Hero(`/cluster-overview`)는 화면 통합으로 제거(D-239) — KPI 타일 행은 예외 없이 금지.
 - **타이포**: 시스템 폰트 스택 일원화(D-131) — sans 는 `tailwind.config.js` `fontFamily.sans` = `index.css` body(한글 Apple SD Gothic Neo·맑은 고딕), mono 는 `ui-monospace` 계열(터미널 기본과 동일). 웹폰트 CDN 없음(폐쇄망 동일 렌더). 위계 4단: h1 `text-xl` · 카드 제목(MacCard) · 본문 `text-sm` · 보조 `text-xs`, 숫자 `tabular-nums`.
 - **차트**: Bullet Chart(SVG) · Sparkline · CheckHistoryHeatmap — Gauge/Pie 비추천.
@@ -117,6 +117,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 | **[조합] 실행 버튼 로그 미구현 / `RunLogPanel` 사용처** | ~~12 / 7~~ → ~~D-128 범위 0 / 15파일~~ → ~~D-135 범위 0 / 44파일~~ → **D-136 범위 0 / 61파일·화면키 64** (남은 것은 §12.9.1 예외뿐) | 0 / 전부 | D-128 ✅ · D-135 ✅ · D-136 ✅ |
 | **[조합] MacCard 수제 헤더 / 카드 안 카드 / `CardHeader` 류 로컬 헬퍼** | ~~약 50 / 3 / 1~~ → **0 / 0 / 0** (반복 아이템 타일·제목 있는 표 카드는 허용) | 0 | D-122 ✅ |
 | **[조합] 외부 웹폰트 CDN / Settings 0 고정 pill** | ~~2(Inter·JetBrains Mono) / 11~~ → **0 / 0** | 0 | D-131 ✅ · D-130 ✅ |
+| **[조합] AI 템플릿 티 2차 — 아이콘 타일 · 측면 강조선 · `text-3xl+`/`font-bold` · `Sparkles` · focus 없는 hover 버튼** | ~~13 · 10 · 72 · 7 · 11~~ → **0 · 0 · 0 · 0 · 0** (2026-12-04) | 0 | D-249~D-255 ✅ — `SLOP_RE` lint |
 
 ### 1.3 허용 예외 (위반으로 세지 않음)
 
@@ -668,6 +669,26 @@ Cilium Monitor·Hubble 라이브 스트림의 실행 로그 생략(§12.9.1 예�
 | D-245 | 레이아웃 | **(2026-11-23) 실행 로그 새 창 기본 크기 = 1사분면** — 1.103.0 의 로그 새 창(`PopoutWindow`)이 760×640(점검 매트릭스 820×720) 고정이라 작은 화면에서 작업 화면을 거의 가렸다 | 로그를 보면서 원래 화면을 조작하기 어려움 | 중간 | 완료 (2026-11-23) | 사용자 요청("전체 화면을 가리면 안 됨, 4등분 1사분면 정도"). 기본 크기를 앱 뷰포트 가로·세로 절반(최소 480×320), 위치를 앱 창 우측 상단(브라우저 탭·주소창 바로 아래)으로. 호출 측 고정 크기(점검 매트릭스) 제거 — 크기를 넘기는 호출은 이제 없다 |
 | D-246 | 안전 | **(2026-11-23) 허브 탭 이동 시 터미널 세션 확인 + `[` `]` 단축키 수정** — D-244 는 클러스터 전환만 막아 k9s·노드 SSH 탭에서 다른 탭으로 가면 세션이 확인 없이 끊겼다. 또 `useHubTabShortcuts` 가 닫힌 `SidePane`(role=dialog, aria-hidden)을 열린 대화상자로 세어 단축키가 늘 꺼져 있었다 | 세션 무경고 종료, 단축키 미동작 | 중간 | 완료 (2026-11-23) | 사용자 요청. 가드 인자를 `{clusterId, path}` 로 일반화해 `HubTabs` `go`(클릭·단축키 공통)에서도 호출, 화면은 탭 이동이면 「화면 이동 · 세션 끊고 이동」 문구로 같은 확인 창을 띄운다. 단축키 판정에서 `aria-hidden="true"` 대화상자 제외 |
 | D-247 | 화면 구조 | **(2026-11-30) 서비스 구성 — 수집 단일화 · 수집 이력 · 노드 탭 적용(CM 방식)** — "현재 값으로 V1 만들기" 를 따로 눌러야 기준이 생겼고, 수집 버튼이 수집 방식별로 2~3개였으며, 수집 값의 과거 비교·원복이 없었고, 적용이 설정 화면 헤더에서 노드를 고르지 않고 바로 열렸다 | 첫 진입 단계가 많고 무엇이 언제 바뀌었는지 볼 수 없음, 노드별 반영 상태가 안 보임 | 중간 | 완료 (2026-11-30) | 사용자 요청 + 목업 승인. 첫 화면 조회 때 수집 값으로 V1 자동(advisory lock), 「수집」 하나가 서비스의 수집 방식(K8S API → SSH 모달)으로 분기, **수집 이력** 탭(값이 바뀐 스냅샷을 날짜별로 묶어 그날 끝 시점 ↔ 지금 diff, 원복 = 새 버전 — 버전이 이미 그 값이면 노드 탭 다시 적용 안내), **노드** 탭(CILIUM 은 「적용」)에 적용 버튼을 모으고 노드 표(적용 버전·재시작 필요·드리프트·출처·마지막 재시작)·롤링 재시작/선택 노드 재시작. CONTAINERD·KUBELET 적용에 「적용 후 바로 재시작」(끄면 '설정 대기 — 재시작 필요'). 드리프트 배너의 '다시 적용' 은 문맥 동작이라 그대로 둠 |
+
+### R-4 16차 라운드 발견 (AI 템플릿 티 재감사 + UI/UX 스킬 코드 — 2026-12-04)
+
+10차(D-117~D-134) 이후 원자·조합 규칙은 대부분 지켜졌는데(그라데이션·hover-lift·`transition-all`·uppercase 아이브로우·비모달 blur 0),
+§12.12 가 다루지 않은 자리(모달 머리·측면 강조선·지표 카드 숫자·hover 전용 버튼)와 감사 스킬 자체에 AI 템플릿 티가 남아 있었다.
+보고서·변경 전후 목업은 `docs/03-analysis/ai-look-audit-2026-12.html`. 8항목 모두 같은 날 처리했고 회귀 방지로 `.eslintrc.cjs` `SLOP_RE` 를 켰다.
+
+| ID | 영역 | 문제 | 사용자 영향 | 심각도 | 상태 | 비고 |
+|---|---|---|---|---|---|---|
+| D-248 | 스킬·감사 도구 | **UI/UX 스킬 코드가 옛 기준으로 판정** — `.claude/agents/ux-ui-designer.md` 핵심 규칙이 "카드 `rounded-2xl`·`.mac-shadow`"(§12.12-4 와 반대, §12.12 언급 0), `ux-ui-designer/SKILL.md` 정량 스캔이 규격인 `rounded-(md\|sm)` 을 위반으로 세고 AI 티 패턴은 세지 않음, `.claude/skills/redesign-existing-projects` 는 대상 없는 심볼릭 링크 | 감사가 고친 코드를 위반으로, AI 티를 정상으로 판정 | 높음 | 완료 (2026-12-04) | 에이전트 핵심 규칙을 §12.12 요약으로 교체(§12 우선 명시), 라운딩 스캔 반전(`bg-card`+`rounded-(lg\|2xl)`), AI 티 스캔 6종 추가, 깨진 링크 삭제 |
+| D-249 | 조합 | **모달 머리 아이콘 타일 13곳** — `w-10 h-10 rounded-2xl bg-*/10` 타일 + 제목 + 설명 문장(§12.12-1 은 페이지 머리만 막았다) | 생성형 UI 서명, 설명 문장이 매번 자리 차지 | 중간 | 완료 (2026-12-04) | 타일 제거, 설명은 제목 옆 `InfoHint`(데이터 부제는 유지). Confluence·Jira·ServiceNow·업무 모달 12 + `LakeServiceCard`. 「Settings」 모달 제목 → 「업무 게시판 설정」 |
+| D-250 | 조합·상태색 | **측면 강조선 `border-l-4`/`border-l-[3px]` 10곳** — 클러스터 카드(경고 시 강조선+점+배지 3신호)·명령어 표 위험도 행·온톨로지 상세·Pod 병목 이력·CIDR/IP 행·클러스터 그룹 머리·배치잡 행·WBS 흐름 카드 | 상태 신호 중복(§12.12-3), impeccable 이 꼽는 대표 AI 표식 | 중간 | 완료 (2026-12-04) | 상태는 기존 배지·아이콘 하나로, CIDR 겹침은 면색 하나로, 온톨로지 종류는 라벨 앞 점으로. `STATUS_STYLE.border`·`rowAccent`·`ROW_BORDER` 삭제 |
+| D-251 | 타이포 | **지표 카드 큰 숫자** — `MetricCard` `text-2xl/3xl font-bold`, `ClusterItemCard` `text-2xl/4xl font-bold`, 아이콘 타일(`w-11 h-11 bg-secondary`)·이모지 기본 아이콘(📊·🖥️) | KPI 타일 행이 카드 그리드로 재현(§12.12-2·10) | 중간 | 완료 (2026-12-04) | 숫자 `text-xl font-semibold`(문자형 `text-lg`), 아이콘은 인라인 16px, 기본 아이콘 없음 → lucide `Activity`·`Monitor` 대체. 폼 라벨 Icon/Description → 아이콘/설명 |
+| D-252 | 아이콘·용어 | **애드온 추가 템플릿 이모지 + 영어 설명** — 코드 상수라 §12.12-9 데이터 예외 아님 | 이모지·영어 혼용 | 낮음 | 완료 (2026-12-04) | `components/dashboard/addonIcons.ts` 로 lucide 맵 공용화(카드·모달), 이름·설명 한국어, 설명은 버튼 툴팁·`InfoHint`, 새 애드온은 icon 빈 값으로 저장. 운영레벨 이모지는 사용자 선택 데이터(§12.12-9 예외)라 유지 |
+| D-253 | 아이콘 | **장식용 AI 반짝이 `Sparkles` 7곳 + `Bot` `text-primary`** — 장애 분석 패널 제목(비클릭 아이콘에 primary 틴트) 등 | 생성형 기능 관용구로 템플릿 인상 | 낮음 | 완료 (2026-12-04) | 장애 분석 → `Search` 무채색 + 「원인 분석」·「재분석」, 배색 패턴 버튼 → `Palette`, 점검 AI 요약 → `ScrollText`, 클러스터 아이템 AI 수집 → `Cpu`, 문서 AI 검색 → `ScanSearch`. `Bot` 은 무채색 |
+| D-254 | 타이포 | **`font-bold` 66줄 / 41파일**, 모달 제목 `text-2xl font-bold tracking-tight` | 위계 4단 이탈, 랜딩 페이지 문법 | 낮음 | 완료 (2026-12-04) | 전량 `font-semibold`, 설정 모달 제목 `text-base`, 업무 읽기 제목 `tracking-tight` 제거 |
+| D-255 | 접근성 | **hover 때만 보이는 행 버튼 11곳** — `opacity-0 group-hover:opacity-100` 에 `focus` 변형 없음 | 키보드 사용자는 편집·삭제·외부 링크 버튼을 못 봄 | 높음 | 완료 (2026-12-04) | 상시 `opacity-40` + `group-hover`·`group-focus-within`·`focus-visible` 에서 100. §12.12-15 신설 |
+| D-256 | 접근성·조합 | **(2026-12-04 추가 검토) 둥글고 회색으로 채운 입력 상자** — 입력 클래스 문자열 238곳/108파일/79변형, 공용 `ui/input` 없음. 라운딩 `rounded-xl` 180·`lg` 55(카드 6px 보다 둥근 12px), `--input`=`--border` 라 흰 바탕 대비 1.24:1(WCAG 1.4.11 3:1 미달)을 회색 채움으로 메꿈, 포커스 표시 6종(반투명 `ring-2 /40·/50` 후광 포함)·109곳 없음 | 입력 경계가 안 보임, 생성형 SaaS 템플릿 인상, 화면마다 입력 모양이 다름 | 높음 | 완료 (2026-12-04) | 공용 `components/ui/input.tsx`(`Input`·`Textarea`·`Select` + `fieldClass` — `border-input bg-card`, 포커스 `border-primary`+`ring-1` 1종). `--input` 을 카드·바탕 대비 3:1 이상으로(라이트 `214 20% 58%` 3.22:1 · 다크 `220 12% 42%` · comfort · plaster · relief · 일정 배경 2종, 나머지 예술 테마는 이미 통과). 입력 상수 73개 + JSX 입력 클래스 450여 곳을 `cn(fieldClass, …)` 로(회색 채움·`ring-2 /40` 후광 제거). 안 바꾼 곳도 index.css 규칙(`border-border` 입력 → `--input`)으로 테두리만 진해진다. 목업 `docs/03-analysis/ai-look-audit-2026-12.html` P8 |
+| D-257 | 조합 | **(2026-12-04 추가 검토) 버튼 라운딩 `rounded-xl`** — D-258 각진 기본값으로 라운딩 문제 해소(남은 것은 버튼 높이 `h-8` 정렬) — D-256 과 짝. 입력만 6px 로 바꾸면 12px 버튼과 나란히 놓여 어긋난다. §12.4 규격 "버튼/입력 `rounded-xl`" 자체가 원인 | 입력·버튼·카드 라운딩 3종 혼재 | 중간 | 완료 (2026-12-04) | 라운딩은 D-258 로 해소. 높이: 한 줄 컨트롤 32px(`h-8`) 단일 규격 — `ui/button` 기본·sm·icon `h-8`(lg `h-9`), `ui/input` `Input`·`Select` `h-8`, 입력 상수·JSX 한 줄 입력 440여 곳(+조건부 템플릿 클래스 12곳) `py-1.5/py-2`→`h-8`(`py-1`→`h-7`, 같은 상수를 쓰는 여러 줄 입력은 `h-auto` 로 풀어 둠), 화면별 버튼 상수 31개, 업무 필터 막대 `h-[34px]`→`h-8`, 직접 클래스를 쓴 동작 버튼 560여 곳(조건부 템플릿 포함, 공용 EmptyState 버튼 포함) `py-*`/`h-9`→`h-8`(작은 버튼 `h-7`). 일부러 남긴 것: 탭(`border-b-2`)·접히는 섹션 머리·하단 실행 바(`w-full`)·구간 선택 토글(`flex-1`)·목록 메뉴 항목(`text-left`)·표 안 편집 칸 |
+| D-258 | 조합 | **(2026-12-04) 모서리 기본값을 각진(square) 패턴으로** — 사용자 결정("rounded 보다 square 패턴"). D-256·D-257 의 라운딩 문제(입력 12px > 카드 6px, 알약형 칩)를 라운딩 축소가 아니라 각진 기본값으로 해결 | 말랑한 템플릿 인상 제거, 입력·버튼·카드 모서리 관계 일치 | 중간 | 완료 (2026-12-04) | Tailwind `rounded-sm~2xl` 과 index.css 고정 radius 가 `--corner`(기본 0) 배율을 곱한다. 설정 > 화면 「모서리」(`CornerSettings`·`stores/cornerStore.ts`, `<html data-corners="rounded">`)로 둥근 모서리 선택 가능. 글자 칩 `rounded-full` 222곳 → `rounded`(점·아바타·스위치·숫자 배지는 원형 유지). SVG 다이어그램 `rx`·차트 툴팁은 그림 요소라 유지 |
 ---
 
 ## 3. 고도화 로드맵 (Roadmap)
@@ -781,3 +802,9 @@ Cilium Monitor·Hubble 라이브 스트림의 실행 로그 생략(§12.9.1 예�
 | 2026-10-22 | K8s 클러스터 허브 1단계 — per-cluster K8s 9화면을 `/k8s/:clusterId/:view` 한 화면으로 통합 (D-240) | 1 (D-240) | 1 | claude-code | 사용자 요청("K8s 관리·모니터링 페이지 산재 → 하나의 페이지"). 선택 보관 방식 4종·화면 간 링크 부재를 원인으로 진단. 임베드 컨텍스트 방식이라 흡수 화면 diff 는 `K8sEventsPage` 1줄·`K8sManagePage` back 링크 1줄. lint·tsc·build·docs-sync 통과. 브라우저 확인은 못 함(샌드박스에 클러스터 없음) |
 | 2026-10-23 | K8s 클러스터 허브 2단계 — 구성·콘솔 7뷰 추가 (D-240) | 0 | 1 (D-240 2단계) | claude-code | 사용자 요청("2단계 진행해줘"). 노드 라벨 이중 진입·터미널 실행 카드는 사용자 선택. 아일랜드 패널 점검 결과 리뷰 이탈 버그를 함께 고침. lint·tsc·build·docs-sync 통과. 브라우저 확인은 못 함(샌드박스에 클러스터 없음) |
 | 2026-10-23 | K8s 클러스터 허브 3단계 — 진단 3뷰 + 메뉴 잔존 정리 (D-240) | 0 | 1 (D-240 3단계) | claude-code | 사용자 요청("남은 작업 진행 + 합쳐진 기존 서비스 잔존 제거"). 사이드바·팔레트·즐겨찾기에서 허브 하나만 남김, 저장값은 서버 별칭으로 접음. lint·tsc·build·docs-sync 통과. 브라우저 확인은 못 함(샌드박스에 클러스터 없음) |
+| 2026-12-04 | R-4 16차 — AI 템플릿 티 재감사 + UI/UX 스킬 코드 감사(grep 정량 + impeccable 감지기 교차) 및 전량 처리 (D-248~D-255) | 8 | 8 | claude-code | 사용자 요청("UI/UX 스킬 코드 분석·AI 패턴 검토·변경 전후 목업" → "모두 적용"). 회귀 방지 `.eslintrc.cjs` `SLOP_RE`, §12.12-1·4·10 확장 + #15 신설. 재집계: 아이콘 타일 0 · 측면 강조선 0 · `text-3xl+`/`font-bold` 0 · `Sparkles` 0 · focus 없는 hover 버튼 0. lint·tsc·build 통과 |
+| 2026-12-04 | R-4 16차 추가 — 입력 상자 모양 검토(사용자 제보: 둥근 입력 상자도 AI 티) | 2 (D-256·D-257) | 0 | claude-code | 입력 클래스 문자열 238곳·79변형 전수 집계, `--input` 대비 1.24:1 확인. 전후 목업만, 코드 미적용 |
+| 2026-12-04 | 모서리 기본값 각진 패턴 전환 (D-258) | 1 | 1 | claude-code | 사용자 요청("rounded 보다 square 패턴 디자인을 원함"). `--corner` 배율 토큰 + 설정 「모서리」, 글자 칩 222곳 `rounded-full`→`rounded`. D-256(입력 테두리 대비·공용 input)은 대기 유지. lint·tsc·build 통과 |
+| 2026-12-04 | 입력 상자 테두리 대비·공용 입력 (D-256) | 1 | 1 | claude-code | 사용자 승인("네 그렇게 진행"). `--input` 전 테마 3:1 이상, `ui/input.tsx`(`fieldClass`), 입력 상수 73개·JSX 입력 450여 곳 치환. D-257(버튼 높이 정렬)은 대기. lint·tsc·build·Playwright(/login 라이트·다크 테두리색 확인) 통과 |
+| 2026-12-04 | 버튼·입력 높이 32px 정렬 (D-257) | 1 | 1 | claude-code | 사용자 요청("이제 실제 코드 구현"). `ui/button`·`ui/input` 높이 `h-8`, 입력 440여 곳·버튼 상수 31개 치환. lint·tsc·build·Playwright 높이 측정 |
+| 2026-12-09 | D-257 마무리 — 직접 클래스를 쓴 버튼 높이 | 0 | 1 | claude-code | 사용자 요청("구현 남은것"). 동작 버튼 560여 곳 `h-8`/`h-7`. 처음 변환에서 `border-border` 가 탭 제외 규칙(`border-b`)에 걸려 빠진 버튼 298곳 포함. Playwright 높이 측정 8개 화면 — 남은 것은 탭·실행 바·토글·목록 항목뿐 |

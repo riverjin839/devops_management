@@ -1,10 +1,10 @@
 import type { ComponentType } from 'react';
 import {
-  Activity, Archive, BellPlus, ArrowRightLeft, BarChart3, Binary, BellRing, Blocks, BookMarked, BookOpen, Boxes, Calculator,
+  Activity, Archive, BellPlus, ArrowRightLeft, BarChart3, Binary, BellRing, Blocks, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Command, Container, Database, Dog, Droplets,
-  Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Home, Hourglass,
-  KeyRound, Layers, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
-  NotebookText, Palmtree, Radar, Rocket, Route, Rss, ScanSearch, ScrollText, Server, Settings, Share2, ShieldCheck,
+  Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Hourglass,
+  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
+  NotebookText, Radar, Rocket, Route, Rss, ScanSearch, ScrollText, Server, Settings, Share2, ShieldCheck,
   ShipWheel, Siren, Tags, Terminal, TerminalSquare, TrendingUp, Users, UsersRound, Warehouse, Waves, Waypoints,
   Workflow,
 } from 'lucide-react';
@@ -26,14 +26,11 @@ export interface NavMapEntry {
   iconSize?: string;
 }
 export const NAV_MAP: Record<string, NavMapEntry> = {
-  '/':                   { labelKey: 'home', defaultLabel: '홈',            icon: Home },
-  // Your Island — 사용자 커스텀 화면. GROUPS 에는 넣지 않는다(그룹 레일이 아니라
-  // 사이드바 최상단 독립 버튼). NAV_MAP 에는 라벨 오버라이드/화면 UI 설정 대상이 되도록 등록.
-  '/island':             { labelKey: 'island', defaultLabel: '나의 아일랜드', icon: Palmtree },
-  // K8s 클러스터 허브 — per-cluster K8s 화면(상세·상세 관리·자원·추이·관측·이벤트·로그·분석·점검 리뷰)을
-  // 클러스터 레일 하나 + 탭으로 모은 화면(`/k8s/:clusterId/:view`). 아래 흡수된 leaf 경로들은 허브 뷰로
-  // redirect 되지만 NAV_MAP 에 남겨 접근 제어·라벨 오버라이드·아일랜드 패널·leaf 단위 설치(바로가기)를 유지한다.
-  '/k8s':                { labelKey: 'k8sHub', defaultLabel: 'K8s 클러스터',   icon: ShipWheel, iconSize: 'w-5 h-5' },
+  // 첫 화면 = DevOps Manager(2026-12-09) — 로그인하면 여기로 온다. 레일 로고(홈)가 이 화면이고, 클러스터 화면은
+  // 이 안의 `/manager/clusters/:clusterId/:view` 다. 예전 레일 앱 "K8s 클러스터"(`/k8s`)·"DevOps Manager"(`/manager`)와
+  // 나의 아일랜드(`/island`)는 지웠다 — 옛 주소는 App.tsx 가 넘긴다.
+  // 아래 흡수된 leaf 경로들은 클러스터 화면 뷰로 redirect 되지만 NAV_MAP 에 남겨 접근 제어·라벨 오버라이드를 유지한다.
+  '/':                   { labelKey: 'devopsManager', defaultLabel: 'DevOps Manager', icon: LayoutDashboard },
   '/k8s-manage':         { labelKey: 'k8sManage', defaultLabel: 'K8s 상세 관리',  icon: Boxes, iconSize: 'w-5 h-5' },
   '/k8s-allocation':     { labelKey: 'k8sAllocation', defaultLabel: 'K8s 자원 관리',  icon: Gauge, iconSize: 'w-5 h-5' },
   '/k9s':                { labelKey: 'k9s', defaultLabel: 'k9s 콘솔',        icon: Dog, iconSize: 'w-5 h-5' },
@@ -96,6 +93,8 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/commands':           { labelKey: 'commands', defaultLabel: '주요 명령어',     icon: Command },
   '/scripts':            { labelKey: 'scripts', defaultLabel: '스크립트 라이브러리', icon: FileCode2 },
   '/ops-notes':          { labelKey: 'opsNotes', defaultLabel: '운영 노트보드',   icon: NotebookText },
+  '/llm-wiki':           { labelKey: 'llmWiki', defaultLabel: 'LLM 위키',       icon: BookOpenCheck },
+  '/assistant':          { labelKey: 'assistant', defaultLabel: 'DEVOPS AI ASSISTANT', icon: Bot },
   '/wbs':                { labelKey: 'wbs', defaultLabel: 'WBS 작업흐름',   icon: BarChart3 },
   '/mindmap':            { labelKey: 'mindmap', defaultLabel: '마인드맵',       icon: Waypoints },
   '/workflow':           { labelKey: 'workflow', defaultLabel: '워크플로',       icon: GitFork },
@@ -106,12 +105,12 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
 };
 
 /**
- * K8s 클러스터 허브(`/k8s/:clusterId/:view`, D-240)에 **흡수된** 옛 화면 경로. 옛 URL 은 허브 뷰로 redirect 되고,
- * 사이드바 카탈로그·커맨드 팔레트·즐겨찾기·최근 방문에서는 보이지 않는다(허브 하나로만 들어간다 — 3단계 잔존 정리).
- * NAV_MAP 항목은 지우지 않는다: Settings ▸ 접근 제어가 허브 탭을 하나씩 켜고 끄는 키(`HubView.navKey`)이고,
- * 아일랜드 패널(페이지 직접 임베드)·RouteAccessGate 도 이 키를 쓴다. 접근 제어 목록에서는 "K8s 클러스터" 그룹 아래에 묶인다.
- * 저장된 설치 목록·고정 경로의 옛 경로는 서버가 읽을 때 `/k8s` 로 바꾼다(`backend/app/services/home_prefs.py`
- * `RETIRED_PATH_ALIASES` — 두 목록은 같이 고친다). `/node-labels`·`/k9s`·`/node-ssh` 도 D-243 부터 여기 있다.
+ * Manager 클러스터 화면(`/manager/clusters/:clusterId/:view`, 옛 K8s 클러스터 허브 D-240)에 **흡수된** 옛 화면 경로.
+ * 옛 URL 은 클러스터 화면 뷰로 redirect 되고, 사이드바 카탈로그·커맨드 팔레트·즐겨찾기·최근 방문에서는 보이지 않는다.
+ * NAV_MAP 항목은 지우지 않는다: Settings ▸ 접근 제어가 클러스터 화면 탭을 하나씩 켜고 끄는 키(`HubView.navKey`)이고
+ * RouteAccessGate 도 이 키를 쓴다. 접근 제어 목록에서는 "클러스터 화면" 그룹 아래에 묶인다.
+ * 저장된 설치 목록·고정 경로의 옛 경로는 서버가 읽을 때 버린다(`backend/app/services/home_prefs.py` `RETIRED_PATHS` —
+ * 두 목록은 같이 고친다).
  */
 export const HUB_ABSORBED_PATHS: ReadonlySet<string> = new Set([
   '/clusters', '/k8s-manage', '/k8s-allocation', '/cluster-trends', '/observability', '/k8s-events',
@@ -164,11 +163,11 @@ export interface NavGroup {
  * 설치 단위는 leaf path 라 그룹 id 를 바꿔도 사용자가 설치해 둔 레일 아이콘·라벨·페이지 스타일은 그대로다.
  */
 export const GROUPS: NavGroup[] = [
-  // K8s 클러스터 허브(2026-10-22, D-240) — 클러스터 하나를 고르고 보는 K8s 화면을 `/k8s` 한 화면으로 모았다.
-  // 3단계(2026-10-23) 잔존 정리 — 허브 하나만 남기고 흡수된 옛 leaf 는 그룹에서 뺐다(`HUB_ABSORBED_PATHS`).
-  // D-243 — `/node-labels`(구성·자산)·`/k9s`·`/node-ssh`(운영 조작)도 허브 뷰가 돼 그룹에서 뺐다.
-  { id: 'k8s',       label: 'K8s 클러스터', labelKey: 'k8s', descriptionKey: 'k8s', icon: ShipWheel, description: '클러스터 하나를 골라 상세·리소스·자원·관측·로그·점검·진단·구성·콘솔을 한 화면에서', domain: 'platform',
-    paths: ['/k8s'] },
+  // 클러스터 화면(옛 K8s 클러스터 허브, D-240) — 2026-12-09 DevOps Manager 안(`/manager/clusters/:id/:view`)으로 옮기고
+  // 레일 앱(`/manager`·`/k8s`)을 지웠다. 그룹은 설치할 앱이 없어 카탈로그에 나오지 않고, 흡수된 옛 경로(`HUB_ABSORBED_PATHS`)를
+  // 접근 제어 목록에서 묶는 이름으로만 쓴다(`groupLabelForPath`).
+  { id: 'k8s',       label: '클러스터 화면', labelKey: 'k8s', descriptionKey: 'k8s', icon: ShipWheel, description: 'DevOps Manager 에서 클러스터를 골라 노드·상세 관리·자원·점검·구성·콘솔을 한 화면에서', domain: 'platform',
+    paths: [] },
   { id: 'observe',   label: '관측', labelKey: 'observe', descriptionKey: 'observe', icon: Eye,    description: '상태를 본다 — 읽기 전용', domain: 'platform',
     paths: ['/alerts', '/alarm-requests', '/isilon-nfs', '/lake-services'] },
   // '/ops-checks'(운영 점검 콘솔, 레거시)는 사이드바에서 뺐다 — 같은 패널을 종합 상태까지 포함해
@@ -190,7 +189,7 @@ export const GROUPS: NavGroup[] = [
   // "지식·문서" — /documents(Confluence 가져오기/내보내기 대시보드)가 진입점. 2026-07 사이드바
   // 개편 때 그룹을 잃고 URL 전용으로 남았던 지식 화면들(/work-guides, /docs, /ops-notes,
   // /mindmap, /ontology, /trends)을 이 그룹으로 복귀시킨다.
-  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/work-guides', '/docs', '/ops-notes', '/mindmap', '/ontology', '/trends'], domain: 'work' },
+  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/work-guides', '/docs', '/ops-notes', '/llm-wiki', '/mindmap', '/ontology', '/trends'], domain: 'work' },
   { id: 'system',    label: '시스템', labelKey: 'system', icon: Settings,  paths: ['/settings'], domain: 'system' },
 ];
 

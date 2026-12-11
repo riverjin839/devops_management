@@ -8,6 +8,8 @@ import { Loader2, KeyRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '@/services/api';
 import { useAuthStore, type AuthUser } from '@/stores/authStore';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 export function ChangePasswordPage() {
   const user = useAuthStore((s) => s.user);
@@ -85,7 +87,7 @@ export function ChangePasswordPage() {
             <KeyRound className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-base font-bold leading-tight">비밀번호 변경</h1>
+            <h1 className="text-base font-semibold leading-tight">비밀번호 변경</h1>
             <p className="text-sm text-muted-foreground">
               {`${user?.username ?? ''} 계정의 비밀번호를 변경합니다.`}
             </p>
@@ -124,7 +126,7 @@ export function ChangePasswordPage() {
               onChange={(e) => setCurrentPassword(e.target.value)}
               disabled={submitting}
               required
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
           <div>
@@ -138,7 +140,7 @@ export function ChangePasswordPage() {
               disabled={submitting}
               minLength={4}
               required
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
           <div>
@@ -152,7 +154,7 @@ export function ChangePasswordPage() {
               disabled={submitting}
               minLength={4}
               required
-              className="w-full px-3 py-2 bg-background border border-border rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
             />
           </div>
 
@@ -172,7 +174,7 @@ export function ChangePasswordPage() {
               type="button"
               onClick={() => navigate(-1)}
               disabled={submitting}
-              className="px-3 py-2 text-sm bg-secondary border border-border rounded-xl hover:bg-muted"
+              className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted"
             >
               취소
             </button>

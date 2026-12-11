@@ -439,6 +439,11 @@ export interface AgentChatRequest {
   query: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   context?: Record<string, any>;
+  /** DEVOPS AI ASSISTANT 화면 질문 — 읽기 전용 규칙·기능·프로젝트 지침을 붙인다 */
+  assistant?: boolean;
+  skill?: string | null;
+  projectId?: string | null;
+  scope?: Record<string, unknown>;
 }
 
 export interface AgentChatResponse {
@@ -448,16 +453,31 @@ export interface AgentChatResponse {
   conversationId?: string | null;
   citations?: RagCitation[];
   requests?: AgentInfoRequest[];
+  retrieval?: AgentRetrievalInfo;
 }
 
 /** RAG 근거 인용 — 백엔드 rag_service.Citation */
 export interface RagCitation {
   title: string;
-  sourceType: 'work_guide' | 'work_item' | 'ops_note' | 'ontology_event';
+  sourceType: 'work_guide' | 'work_item' | 'ops_note' | 'ontology_event' | 'wiki_page' | 'wiki_chunk';
   refId: string;
   route: string;
   snippet: string;
   similarity: number;
+  /** 하이브리드 검색에서 어느 쪽이 찾았나 — vector | keyword | both */
+  match?: 'vector' | 'keyword' | 'both';
+  /** 원문 링크(Confluence 등 외부 소스) */
+  url?: string;
+}
+
+/** 챗봇 한 턴의 근거 검색 정보 */
+export interface AgentRetrievalInfo {
+  searchQuery: string;
+  rewritten: boolean;
+  mode: string;
+  reranked: boolean;
+  vector: number;
+  keyword: number;
 }
 
 /** AI 의 추가 정보 요청 (운영자가 제공 — 자율 실행 아님) */
@@ -469,8 +489,105 @@ export interface AgentInfoRequest {
 export interface AgentConversationSummary {
   id: string;
   title: string;
+  /** DEVOPS AI ASSISTANT 프로젝트에 묶인 대화면 그 id */
+  projectId?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// ── DEVOPS AI ASSISTANT (/assistant) ─────────────────────────────────
+export type AssistantSkillScope = 'me' | 'project' | 'all';
+export type AssistantEffort = 'low' | 'medium' | 'high';
+
+/** 도구 레지스트리 항목 — 전부 읽기 전용 */
+export interface AssistantTool {
+  name: string;
+  group: string;
+  target: string;
+  description: string;
+  access: 'read';
+  skills: number;
+}
+
+export interface AssistantRef {
+  kind: string;
+  title: string;
+  ref?: string | null;
+}
+
+/** 기능(스킬) 저장 본문 */
+export interface AssistantSkillInput {
+  slug: string;
+  label: string;
+  description: string;
+  category: string;
+  scope: AssistantSkillScope;
+  projectId: string | null;
+  effort: AssistantEffort;
+  body: string;
+  tools: string[];
+  outputTemplate: string;
+  refs: AssistantRef[];
+  examples: string;
+  enabled: boolean;
+  pinned: boolean;
+}
+
+export interface AssistantSkill extends AssistantSkillInput {
+  id: string;
+  owner: string | null;
+  isSeed: boolean;
+  version: number;
+  useCount: number;
+  updatedBy: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  editHint: string | null;
+}
+
+export interface AssistantSkillMeta {
+  categories: string[];
+  scopes: AssistantSkillScope[];
+  efforts: AssistantEffort[];
+  canSaveAll: boolean;
+  canSaveProject: boolean;
+}
+
+export interface AssistantSkillVersion {
+  version: number;
+  savedBy: string | null;
+  savedAt: string | null;
+  snapshot: AssistantSkillInput;
+}
+
+export interface AssistantProject {
+  id: string;
+  name: string;
+  instructions: string;
+  clusterId: string | null;
+  clusterName: string | null;
+  namespace: string | null;
+  defaultSkill: string | null;
+  sources: AssistantRef[];
+  owner: string | null;
+  shared: boolean;
+  tenantId: string | null;
+  conversations: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  editHint: string | null;
+}
+
+export interface AssistantProjectInput {
+  name: string;
+  instructions: string;
+  clusterId: string | null;
+  namespace: string | null;
+  defaultSkill: string | null;
+  sources: AssistantRef[];
+  shared: boolean;
 }
 
 export interface AgentMessageOut {
@@ -479,8 +596,21 @@ export interface AgentMessageOut {
   content: string;
   citations: RagCitation[];
   requests: AgentInfoRequest[];
+  /** DEVOPS AI ASSISTANT 조사 과정 — cmd 는 관리자에게만 온다 */
+  steps?: AssistantStep[];
   model: string | null;
   createdAt: string;
+}
+
+/** 어시스턴트 조사 과정 1걸음(읽기 도구 호출) */
+export interface AssistantStep {
+  i: number;
+  tool: string;
+  target: string;
+  status: 'running' | 'ok' | 'empty' | 'error';
+  summary: string;
+  ms: number;
+  cmd?: string;
 }
 
 export interface AgentHealthResponse {
@@ -1174,7 +1304,7 @@ export interface UserNotification {
   isRead: boolean;
   readAt?: string | null;
   /** 외부 채널(메일·메신저) 발송 상태 — null 이면 외부 발송 대상 아님. */
-  externalStatus?: 'pending' | 'sent' | 'failed' | 'skipped' | null;
+  externalStatus?: 'pending' | 'sending' | 'sent' | 'failed' | 'skipped' | null;
   externalChannels?: Array<'email' | 'webhook'>;
   externalError?: string | null;
   createdAt: string;
@@ -1652,6 +1782,8 @@ export interface ConfluenceDocImportPreview {
   detail: string;
   warnings: string[];
   changes: ConfluenceDocFieldChange[];
+  /** update 인데 게시 안 한 PEP 수정본이 덮인다 — 기본 해제 */
+  overwritesLocal?: boolean;
 }
 
 export interface ConfluenceDocImportResult {
@@ -1670,6 +1802,8 @@ export interface ConfluenceDocExportRequest {
   spaceKey?: string;
   parentPageId?: string;
   title?: string;
+  /** Confluence 쪽이 앞서 있어도 덮어써 게시 — false 면 status `conflict` 로 돌아온다 */
+  force?: boolean;
 }
 
 export interface ConfluenceDocExportResult {
@@ -1680,6 +1814,10 @@ export interface ConfluenceDocExportResult {
   pageUrl?: string | null;
   version?: number | null;
   warnings: string[];
+  /** status `conflict` — 앞서 있는 Confluence 버전 */
+  remoteVersion?: number | null;
+  remoteUpdatedAt?: string | null;
+  remoteUpdatedBy?: string | null;
 }
 
 export interface ConfluenceDocPullResult {
@@ -1688,6 +1826,20 @@ export interface ConfluenceDocPullResult {
   guideId?: string | null;
   version?: number | null;
   warnings: string[];
+}
+
+/** 연결된 페이지의 지금 원격 버전 (`GET /confluence/docs/remote/{id}`) */
+export interface ConfluenceDocRemoteInfo {
+  status: string;
+  detail: string;
+  /** PEP 가 마지막으로 동기화한 버전 */
+  baseVersion?: number | null;
+  version?: number | null;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+  url?: string | null;
+  remoteAhead: boolean;
+  localModified: boolean;
 }
 
 export interface ConfluenceDocsSettings {
@@ -5224,59 +5376,6 @@ export interface SchemaRepairResult {
   remaining: number | null;
 }
 
-// ── Your Island — 사용자 커스텀 화면 ────────────────────────────────────────
-/** 아일랜드 패널 배치 방식. tabs = 상단 pill 탭바, sidebar = 좌측 아이콘 레일. */
-export type IslandLayoutMode = 'tabs' | 'sidebar';
-
-/** 아일랜드 패널 1개 — 기존 라우트 경로를 가리키고, 해당 페이지를 그대로 임베드한다. */
-export interface IslandPanel {
-  /** 아일랜드 내 고유 키. 같은 화면을 중복 추가할 수 있어 path 와 별개로 둔다. */
-  key: string;
-  /** NAV_MAP 키 = 라우트 경로 (예: '/ops-checks'). */
-  path: string;
-  /** 사용자 지정 라벨. null 이면 navLabels/NAV_MAP 기본 라벨. */
-  label?: string | null;
-  /** 사용자 지정 아이콘(lucide 이름). null 이면 NAV_MAP 아이콘. */
-  icon?: string | null;
-}
-
-export interface Island {
-  id: string;
-  ownerId: string;
-  ownerName?: string | null;
-  name: string;
-  icon?: string | null;
-  description?: string | null;
-  layoutMode: IslandLayoutMode;
-  panels: IslandPanel[];
-  isShared: boolean;
-  sortOrder: number;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface IslandListResponse {
-  /** 내가 소유한 아일랜드 (sortOrder 순). */
-  data: Island[];
-  /** 남이 공유한 아일랜드 — 읽기 전용, 복제만 가능. */
-  shared: Island[];
-  total: number;
-}
-
-export interface IslandCreatePayload {
-  name: string;
-  icon?: string | null;
-  description?: string | null;
-  layoutMode?: IslandLayoutMode;
-  panels?: IslandPanel[];
-  isShared?: boolean;
-}
-
-/** PUT /islands/:id — 보낸 필드만 바뀐다. `expectedUpdatedAt` 이 서버 값과 다르면 409(다른 곳에서 먼저 저장됨). */
-export interface IslandUpdatePayload extends Partial<IslandCreatePayload> {
-  expectedUpdatedAt?: string | null;
-}
-
 // ── 업무 등록 시 Jira + Confluence 동시 생성 (프로비저닝) ────────────────────────
 export interface JiraIssueLookupItem {
   key: string;
@@ -5719,6 +5818,17 @@ export interface LlmSettings {
   embeddingModel: string;
   profiles: LlmProfile[];
   routing: Record<string, LlmRoute>;
+  /** 근거 검색(RAG) — 서버 기본: hybrid · 재작성 켬 · 재순위 끔 */
+  rag?: LlmRagSettings;
+  chatMemory?: { summarize: boolean };
+}
+
+export type LlmRagMode = 'hybrid' | 'vector' | 'keyword';
+
+export interface LlmRagSettings {
+  mode: LlmRagMode;
+  queryRewrite: boolean;
+  rerank: boolean;
 }
 
 export interface LlmHealthEntry {
@@ -5841,7 +5951,7 @@ export interface HomePrefs {
   /** 바탕 테마·강조색 — 서버 원천(기기를 넘어 따라옴). null = 아직 저장 안 됨. hooks/useThemeSync 가 맞춘다. */
   theme?: string | null;
   accent?: 'blue' | 'teal' | 'green' | 'amber' | 'coral' | 'violet' | null;
-  /** 사이드바/상단바 "SaaS 앱" 실효 목록 — leaf 경로 + "back"/"favorites"/"island", 설치 순서 = 표시 순서.
+  /** 사이드바/상단바 "SaaS 앱" 실효 목록 — leaf 경로 + "back"/"favorites", 설치 순서 = 표시 순서.
    *  installedAppsCustomized 가 false 면 조직 기본값(Settings 에서 admin 편집)을 그대로 보여준 것이다. */
   installedApps: string[];
   /** true = 사용자가 직접 고른 목록, false = 조직 기본값을 따름. */
@@ -6015,7 +6125,9 @@ export interface ClusterAccessRow {
   grant: ClusterGrantLevel | null;
   /** 실제 적용 — null 이면 숨김 */
   effective: ClusterAccessLevel | null;
-  /** 'admin' | 'grant' | 'tenant:<이름>' | 'restricted' | 'open' */
+  /** 그 사용자 역할에 지정된 값(역할별 지정) — null 이면 없음 */
+  roleGrant: ClusterGrantLevel | null;
+  /** 'admin' | 'grant' | 'role:<역할>' | 'tenant:<이름>' | 'restricted' | 'open' */
   source: string;
   /** 전역 역할이 viewer 라 편집 범위여도 실행할 수 없음 */
   roleLimited: boolean;
@@ -6036,6 +6148,37 @@ export interface ClusterGrantSummary {
 
 export interface ClusterGrantChange {
   userId: string;
+  clusterId: string;
+  /** null = 지정 해제 */
+  access: ClusterGrantLevel | null;
+}
+
+// 역할별 클러스터 권한 지정 (Settings ▸ 클러스터 권한 ▸ 역할별). admin 은 대상이 아니다.
+// 판정 순서: 사용자 직접 지정 → 역할 지정 → 테넌트·기본 규칙.
+export type ClusterGrantRole = 'operator' | 'viewer';
+
+export interface RoleGrantClusterRow {
+  clusterId: string;
+  clusterName: string;
+  /** 역할 → 지정 값. 지정 없는 역할은 키가 없다. */
+  grants: Partial<Record<ClusterGrantRole, ClusterGrantLevel>>;
+  /** 제한된 클러스터(테넌트 바인딩 또는 사용자 읽기·편집 지정) — 역할 「기본」이면 숨김 */
+  restricted: boolean;
+}
+
+export interface RoleGrantRoleSummary {
+  role: ClusterGrantRole;
+  users: number;
+  grants: number;
+}
+
+export interface ClusterRoleGrants {
+  roles: RoleGrantRoleSummary[];
+  clusters: RoleGrantClusterRow[];
+}
+
+export interface ClusterRoleGrantChange {
+  role: ClusterGrantRole;
   clusterId: string;
   /** null = 지정 해제 */
   access: ClusterGrantLevel | null;
@@ -6647,7 +6790,7 @@ export interface DcServerImportResult extends DcImportResult {
   createdLocations: string[];
 }
 
-// ── 노드 OS 파라미터 감시 (`/k8s/:clusterId/os-param-watch`) ───────────────────
+// ── 노드 OS 파라미터 감시 (`/manager/clusters/:clusterId/os-param-watch`) ───────────────────
 export type NodeParamOperator = 'any' | 'eq' | 'ne' | 'gte' | 'lte' | 'in';
 export type NodeParamSeverity = 'info' | 'warning' | 'critical';
 
@@ -6789,7 +6932,7 @@ export interface ContainerdConfigCollectResponse {
   errors: string[];
 }
 
-// ── 서비스 구성 (`/k8s/:clusterId/services`) ─────────────────────────────────
+// ── 서비스 구성 (`/manager/clusters/:clusterId/services`) ─────────────────────────────────
 /** 현재 값을 다시 읽는 수집 종류 — 화면의 '현재 값 수집' 이 여는 모달. */
 export type ServiceConfigCollectKind = 'versions' | 'etcd-systemd' | 'containerd-config' | 'kernel-params' | 'static-pods' | 'kubelet-config' | 'nic';
 export type ServiceConfigRestartScope = 'immediate' | 'restart_member' | 'restart_service' | 'rolling_restart_ds' | 'reboot'
@@ -6868,6 +7011,8 @@ export interface ServiceConfigServiceDef {
 export interface ServiceConfigVersionInfo {
   id: string;
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   status: 'imported' | 'saved' | 'applied' | 'superseded';
   groupId: string | null;
   note: string | null;
@@ -6921,7 +7066,10 @@ export interface ServiceConfigGroupInfo {
 }
 export interface ServiceConfigPending {
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   count: number;
   note: string | null;
   createdBy: string | null;
@@ -7074,8 +7222,11 @@ export interface ServiceConfigApplyPlan {
   supported: boolean;
   group: { id: string | null; name: string };
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   versionStatus: string;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   targetMode: 'scope' | 'nodes';
   scopeNodes: string[];
   targets: { node: string; host: string }[];
@@ -7122,6 +7273,7 @@ export interface ServiceConfigNodeRow {
   groupId: string | null;
   groupName: string;
   appliedVersionNo: number | null;
+  appliedVersionLabel?: string | null;
   appliedAt: string | null;
   restartPending: boolean;
   lastRestartAt: string | null;
@@ -7134,6 +7286,7 @@ export interface ServiceConfigNodes {
   restartable: boolean;
   clusterScoped: boolean;
   baselineVersionNo: number | null;
+  baselineVersionLabel?: string | null;
   runningRunId: string | null;
   nodes: ServiceConfigNodeRow[];
   counts: { nodes: number; restartPending: number; drift: number };
@@ -7172,6 +7325,8 @@ export interface ServiceConfigApplyRun {
   service: string;
   groupId: string | null;
   versionNo: number;
+  /** 보이는 이름 — 저장 시각 YYYYMMDD-HH:MM(마이그레이션 전 행은 V{n}). 내부 키는 versionNo. */
+  versionLabel?: string | null;
   status: 'running' | 'succeeded' | 'partial' | 'failed' | 'stopped';
   targetMode: 'scope' | 'nodes';
   targets: { node: string; host: string }[];
@@ -7194,6 +7349,7 @@ export interface ServiceConfigDriftRow {
   groupId: string | null;
   groupName: string;
   baselineVersionNo: number;
+  baselineVersionLabel?: string | null;
 }
 export interface ServiceConfigKeySignal {
   key: string;
@@ -7218,6 +7374,7 @@ export interface ServiceConfigStatus {
   reasons: string[];
   drift: {
     baselineVersionNo: number | null;
+    baselineVersionLabel?: string | null;
     baselineStatus: string | null;
     nodes: string[];
     keys: string[];
@@ -7228,7 +7385,7 @@ export interface ServiceConfigStatus {
     rows: ServiceConfigDriftRow[];
   };
   pending: ServiceConfigView['pending'];
-  lastRun: { id: string; versionNo: number; status: ServiceConfigApplyRun['status']; startedBy: string | null; startedAt: string | null; finishedAt: string | null } | null;
+  lastRun: { id: string; versionNo: number; versionLabel?: string | null; status: ServiceConfigApplyRun['status']; startedBy: string | null; startedAt: string | null; finishedAt: string | null } | null;
   alertCounts: { critical: number; warning: number };
   offlineNodes: string[];
   errors: string[];
@@ -7236,7 +7393,7 @@ export interface ServiceConfigStatus {
   /** 키별 신호 — 목록(응답 키 camelCase 변환이 설정 키를 망가뜨리지 않게). */
   keySignals: ServiceConfigKeySignal[];
   recentChanges: ServiceConfigParamChange[];
-  recentRuns: { id: string; versionNo: number; status: ServiceConfigApplyRun['status']; startedBy: string | null; targetMode: string; targetCount: number; startedAt: string | null }[];
+  recentRuns: { id: string; versionNo: number; versionLabel?: string | null; status: ServiceConfigApplyRun['status']; startedBy: string | null; targetMode: string; targetCount: number; startedAt: string | null }[];
   /** CONTAINERD — certs.d 인증서 만료 임박·만료(파일별, 노드 목록). */
   certExpiry?: { key: string; registry: string; file: string; subject: string | null; notAfter: string | null; daysLeft: number | null; level: ServiceConfigLevel; nodes: string[] }[];
 }
@@ -7325,6 +7482,8 @@ export interface ServiceConfigApplySettings {
   nicRollbackTimerSec: number;
   nicMemberWaitSec: number;
   nicRejoinTimeoutSec: number;
+  /** 설정 버전 이름(YYYYMMDD-HH:MM)을 만들 시간대 — 기본 Asia/Seoul */
+  versionTz: string;
 }
 
 // ── NIC 상태(서비스 구성 ▸ NIC, `/nic-watch`) ──
@@ -7706,7 +7865,7 @@ export interface ClusterCheckSummary {
   problems: ClusterCheckProblem[];
 }
 
-// ── Cilium 데이터패스 (`/k8s/:clusterId/cilium-datapath`) — Rust 노드 에이전트(pep-bpf-agent) 보고 ──────
+// ── Cilium 데이터패스 (`/manager/clusters/:clusterId/cilium-datapath`) — Rust 노드 에이전트(pep-bpf-agent) 보고 ──────
 export type CiliumMapLevel = 'critical' | 'warning' | 'ok' | 'unknown';
 
 export interface CiliumBpfMap {
@@ -8296,4 +8455,709 @@ export interface NodeInspectRunRequest {
   includeMaintenance?: boolean;
   /** SSH 묶음 수집 접속 정보 — 저장되지 않는다. 없으면 SSH 검사는 해당 없음. */
   ssh?: { username: string; port: number; password?: string | null; privateKey?: string | null; useSudo: boolean } | null;
+}
+
+// ── DevOps Manager 홈 (`/manager`) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 ──────────────
+export type ManagerLevel = 'ok' | 'warning' | 'critical' | 'unknown';
+export interface ManagerServiceRow {
+  key: string;
+  label: string;
+  level: ManagerLevel;
+  reasons: string[];
+  driftNodes: number;
+  alerts: number;
+  /** 열린 알람 위험·경고 수 — 배지 색은 서비스 상태가 아니라 알람 심각도로 */
+  alertCounts?: { critical: number; warning: number };
+  offlineNodes: number;
+}
+/** 열린 알람 한 건(개요) — 귀속은 서비스 구성 감시·노드 파라미터 에이전트(서비스) 또는 앱 서비스(리소스 일치), 없으면 null. */
+export interface ManagerAlarmItem {
+  id: string;
+  alertname: string;
+  severity: 'critical' | 'warning';
+  summary: string | null;
+  namespace: string | null;
+  resource: string | null;
+  startsAt: string | null;
+  owner: { kind: 'service'; key: string } | { kind: 'app'; id: string; name: string } | null;
+}
+export interface ManagerCluster {
+  id: string;
+  name: string;
+  operationLevel: string | null;
+  k8sVersion: string | null;
+  ciliumVersion: string | null;
+  nodeCount: number | null;
+  hasKubeconfig: boolean;
+  prometheusEnabled: boolean;
+  level: ManagerLevel;
+  problems: string[];
+  k8s: { level: ManagerLevel; services: ManagerServiceRow[] };
+  os: {
+    level: ManagerLevel;
+    reasons: string[];
+    services: ManagerServiceRow[];
+    inspector: { runId: string; seq: number; fail: number; warn: number; level: ManagerLevel; finishedAt: string | null } | null;
+    /** 노드 다수(또는 기준) OS·커널 — 예: "Rocky Linux 9.4 · 커널 5.14.0-427" */
+    osLabel: string | null;
+    /** 노드 OS 서비스 설정(기준·담당자)이 저장돼 있는가 */
+    registered: boolean;
+  };
+  apps: { level: ManagerLevel; items: ManagerAppRow[] };
+  checks: {
+    level: ManagerLevel;
+    status: string;
+    critical: number;
+    warning: number;
+    total: number;
+    problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
+  };
+  /** items = 위험 먼저·최근 순 상위 20건(전체 수는 critical + warning) */
+  alarms: { critical: number; warning: number; items?: ManagerAlarmItem[] };
+  configIssues: number;
+}
+/** 앱 서비스 판정(개요) — 네임스페이스 단위 주요 앱. */
+export interface ManagerAppRow {
+  id: string;
+  name: string;
+  namespace: string;
+  owner: string | null;
+  healthPolicy: ManagerHealthPolicy;
+  level: ManagerLevel;
+  reasons: string[];
+  alerts: { critical: number; warning: number };
+  workloads: number;
+  ready: number;
+  total: number;
+  replicas?: [number, number];
+}
+export type ManagerHealthPolicy = 'all' | 'half';
+export type ManagerResourceKind = 'deployments' | 'statefulsets' | 'daemonsets' | 'cronjobs' | 'services' | 'ingresses' | 'configmaps';
+export interface ManagerResourceRef { kind: ManagerResourceKind; name: string }
+/** 앱 서비스 등록 정보 */
+export interface ManagerApp {
+  id: string;
+  clusterId: string;
+  namespace: string;
+  name: string;
+  selectorMode: 'label' | 'pick';
+  labelSelector: string | null;
+  resources: ManagerResourceRef[];
+  healthPolicy: ManagerHealthPolicy;
+  owner: string | null;
+  description: string | null;
+  createdBy: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+export interface ManagerAppInput {
+  clusterId: string;
+  namespace: string;
+  name: string;
+  selectorMode: 'label' | 'pick';
+  labelSelector: string | null;
+  resources: ManagerResourceRef[];
+  healthPolicy: ManagerHealthPolicy;
+  owner: string | null;
+  description: string | null;
+}
+export interface ManagerAppCandidates {
+  namespace: string;
+  resources: { kind: ManagerResourceKind; kindLabel: string; name: string; status: string; labels: string[]; matched: boolean }[];
+  selectorError: string | null;
+  suggestions: string[];
+}
+export interface ManagerAppResource {
+  kind: ManagerResourceKind;
+  kindLabel: string;
+  name: string;
+  images: string[];
+  level: ManagerLevel;
+  reason: string | null;
+  restarts: number | null;
+  lastReason?: string;
+  status: string;
+  desired?: number | null;
+  ready?: number | null;
+  restartable?: boolean;
+  scalable?: boolean;
+}
+export interface ManagerAppDetail {
+  app: ManagerApp;
+  cluster: { id: string; name: string };
+  status: ManagerAppRow;
+  resources: ManagerAppResource[];
+  events: { type: string; reason: string | null; message: string; object: string; kind: string; count: number; ts: string | null }[];
+  alerts: { id: string; alertname: string; severity: string; resource: string | null; summary: string | null; startsAt: string | null }[];
+}
+export interface ManagerOsSettings {
+  baselineOs: string | null;
+  baselineKernel: string | null;
+  baselineRuntime: string | null;
+  owner: string | null;
+  description: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
+  registered: boolean;
+}
+export interface ManagerOsNode {
+  name: string;
+  ready: boolean;
+  roles: string[];
+  unschedulable: boolean;
+  osImage: string | null;
+  kernel: string | null;
+  runtime: string | null;
+  kubelet: string | null;
+  level: ManagerLevel;
+  reasons: string[];
+  agent: { state: 'online' | 'offline' | 'unknown'; lastSeenAt: string | null; violations: number; version: string | null; error: string | null } | null;
+  inspector: { fail: number; warn: number } | null;
+}
+export interface ManagerOsDetail {
+  cluster: { id: string; name: string; nodeCount: number | null };
+  settings: ManagerOsSettings;
+  baseline: { osImage: string | null; kernel: string | null; runtime: string | null; source: Record<'osImage' | 'kernel' | 'runtime', string> };
+  level: ManagerLevel;
+  reasons: string[];
+  error: string | null;
+  nodes: ManagerOsNode[];
+  services: ManagerServiceRow[];
+  inspector: { runId: string; seq: number; summary: Record<string, number>; finishedAt: string | null } | null;
+  changes: { node: string; param: string; old: string | null; new: string | null; type: string; at: string | null }[];
+}
+// ── DevOps 관리 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS = 공통 서비스, ISILON NAS = Isilon 서버) ──
+export type ManagerDevopsKind = 'jenkins' | 'argocd' | 'keycloak' | 'isilon' | 'nexus';
+export interface ManagerDevopsRow {
+  kind: ManagerDevopsKind;
+  id: string;
+  name: string;
+  level: ManagerLevel;
+  reasons: string[];
+  version: string | null;
+  endpoint: string | null;
+  hosting: string;
+  clusters: { id: string; name: string }[];
+  alerts: { critical: number; warning: number };
+  changes24h: number;
+  owner: string | null;
+  watch: boolean;
+  lastCollectedAt: string | null;
+}
+export interface ManagerDevopsSettings { quotaWarn: number; quotaCrit: number }
+export interface ManagerDevopsList {
+  kinds: { key: ManagerDevopsKind; label: string }[];
+  items: ManagerDevopsRow[];
+  settings: ManagerDevopsSettings;
+}
+export interface ManagerDevopsQuota { path: string; type: string | null; limit: number | null; used: number | null; pct: number | null; level: ManagerLevel }
+export interface ManagerDevopsEdit {
+  // 공통 서비스
+  hostKind?: 'k8s' | 'podman' | 'external';
+  endpointUrl?: string | null;
+  tlsVerify?: boolean;
+  clusterId?: string | null;
+  namespace?: string | null;
+  workloadKind?: string | null;
+  workloadName?: string | null;
+  sshHost?: string | null;
+  sshPort?: number | null;
+  containerName?: string | null;
+  watchEnabled?: boolean;
+  credentials?: { purpose: string; authType: string; username: string | null; hasSecret: boolean }[];
+  // Isilon
+  host?: string;
+  port?: number;
+  username?: string | null;
+  hasSecret?: boolean;
+  description?: string | null;
+  clusterIds: string[];
+}
+export interface ManagerDevopsDetail {
+  service: ManagerDevopsRow;
+  settings: ManagerDevopsSettings;
+  edit: ManagerDevopsEdit;
+  common?: {
+    config: { component: string; collectedAt: string | null; items: { key: string; value: string | null; changed?: { old: string | null; new: string | null; at: string } }[] }[];
+    changes: { id: string; component: string; key: string; oldValue: string | null; newValue: string | null; source: string; detectedAt: string }[];
+    runs: { id: string; kind: string; trigger: string; status: string; startedBy: string | null; startedAt: string; finishedAt: string | null }[];
+    lastError: string | null;
+  };
+  isilon?: {
+    collectedAt: string | null;
+    connectionOk: boolean | null;
+    connectionError: string | null;
+    errors: string[];
+    quotas: ManagerDevopsQuota[];
+    exports: { id: number | string | null; paths: string[]; clients: string[]; clientsTotal: number; readOnly: boolean }[];
+    commands: { label: string; ok: boolean; error: string | null; durationMs: number }[];
+  };
+}
+/** 요청 본문 — snake_case 로 보낸다(axios 요청은 변환하지 않는다). 비밀은 비우면 기존 값 유지. */
+export interface ManagerDevopsInput {
+  name: string;
+  description?: string | null;
+  owner?: string | null;
+  cluster_ids: string[];
+  host_kind?: 'k8s' | 'podman' | 'external';
+  endpoint_url?: string | null;
+  tls_verify?: boolean;
+  cluster_id?: string | null;
+  namespace?: string | null;
+  workload_kind?: string | null;
+  workload_name?: string | null;
+  ssh_host?: string | null;
+  ssh_port?: number | null;
+  container_name?: string | null;
+  ssh_username?: string | null;
+  ssh_secret?: string | null;
+  watch_enabled?: boolean;
+  host?: string | null;
+  port?: number | null;
+  username?: string | null;
+  secret?: string | null;
+}
+export type ManagerChartScope = 'cluster' | 'app' | 'os';
+export interface ManagerChartSettings {
+  charts: ManagerChartDef[];
+  defaults: ManagerChartDef[];
+  appCharts: ManagerChartDef[];
+  appDefaults: ManagerChartDef[];
+  osCharts: ManagerChartDef[];
+  osDefaults: ManagerChartDef[];
+}
+export interface ManagerOverview {
+  clusters: ManagerCluster[];
+  generatedAt: string;
+}
+export interface ManagerChartDef {
+  key: string;
+  title: string;
+  unit: string;
+  max: number | null;
+  /** PromQL 차트만 — Grafana 패널 차트는 비어 있다. */
+  promql?: string;
+  source?: 'promql' | 'grafana';
+  grafana?: ManagerGrafanaPanelRef;
+  /** Grafana 차트 — 공유 주소의 from·to 대신 화면 시간 범위를 쓴다(기본). */
+  followRange?: boolean;
+}
+/** Grafana 변수 — 값 `$cluster` 는 클러스터마다 그 클러스터 이름(실시간 모드만). 이름이 키 변환에 바뀌지 않게 목록으로. */
+export interface ManagerGrafanaVar { name: string; value: string }
+export interface ManagerGrafanaPanelRef {
+  base: string;
+  uid: string;
+  slug: string;
+  panelId: number;
+  orgId: number;
+  /** live = 백엔드가 Grafana 조회 API 로 질의해 PEP 가 그림 · embed = Grafana d-solo iframe */
+  mode: 'live' | 'embed';
+  vars: ManagerGrafanaVar[];
+  panelType: string;
+  /** 공유 주소의 시간 범위(화면 범위를 따르지 않을 때) — 예: now-6h / now */
+  from?: string;
+  to?: string;
+  datasource?: { uid: string; type: string } | null;
+  queries?: { refId: string; expr: string }[];
+}
+export interface ManagerChart {
+  key: string;
+  title: string;
+  unit: string;
+  max: number | null;
+  source?: 'promql' | 'grafana';
+  grafana?: ManagerGrafanaPanelRef;
+  followRange?: boolean;
+  series: { clusterId: string; name: string; points: [number, number][]; last: number | null }[];
+  errors: { clusterId: string; name: string; error: string }[];
+}
+export interface ManagerCharts {
+  range: string;
+  step: string;
+  charts: ManagerChart[];
+  offline: { clusterId: string; name: string; reason: string }[];
+  /** 서버가 질의한 시각(epoch 초) */
+  generatedAt?: number;
+}
+export interface ManagerGrafanaSettings {
+  hosts: string[];
+  hasToken: boolean;
+  verifyTls: boolean;
+}
+export interface ManagerGrafanaParsed {
+  base: string;
+  host: string;
+  uid: string;
+  slug: string;
+  panelId: number;
+  orgId: number;
+  vars: ManagerGrafanaVar[];
+  from: string | null;
+  to: string | null;
+}
+export interface ManagerGrafanaPanelInfo {
+  type: string;
+  title: string;
+  unit: string;
+  datasource: { uid: string; type: string } | null;
+  queries: { refId: string; expr: string }[];
+  supported: boolean;
+  reason: string | null;
+}
+export interface ManagerGrafanaInspect {
+  parsed: ManagerGrafanaParsed;
+  hostAllowed: boolean;
+  hasToken: boolean;
+  panel: ManagerGrafanaPanelInfo | null;
+  /** Grafana 가 iframe 임베드를 허용하는가(X-Frame-Options 없음) — 확인 못 하면 null */
+  embedAllowed: boolean | null;
+  dashboardTitle?: string;
+  error: string | null;
+}
+
+// ── K8S LLM OPS / LLM 위키 ──────────────────────────────────────────────────
+export type LlmOpsSeverity = 'critical' | 'warning' | 'info';
+export type LlmOpsFindingState = 'open' | 'acked' | 'resolved' | 'dismissed';
+export type LlmOpsSourceKey = 'matrix' | 'deep' | 'alert' | 'node';
+
+export interface LlmOpsGuideStep {
+  /** 서버가 명령 문자열로 다시 정한 값 — check(읽기 전용) | change(변경, 실행 버튼 없음·콘솔 이동만). */
+  kind: 'check' | 'change';
+  text: string;
+  command: string;
+  console: string | null;
+}
+
+export interface LlmOpsEvidence {
+  source: LlmOpsSourceKey;
+  group: string;
+  ref: string;
+  severity: LlmOpsSeverity;
+  title: string;
+  message: string;
+  at: string | null;
+}
+
+export interface LlmOpsFinding {
+  id: string;
+  clusterId: string;
+  clusterName: string | null;
+  fingerprint: string;
+  severity: LlmOpsSeverity;
+  title: string;
+  summary: string | null;
+  rootCause: string | null;
+  evidence: LlmOpsEvidence[];
+  guideSteps: LlmOpsGuideStep[];
+  citations: RagCitation[];
+  confidence: number | null;
+  degraded: boolean;
+  state: LlmOpsFindingState;
+  occurrences: number;
+  feedback: 'up' | 'down' | null;
+  firstSeen: string | null;
+  lastSeen: string | null;
+  resolvedAt: string | null;
+  lastRunId: string | null;
+  stateBy: string | null;
+  wikiProposalId?: string | null;
+}
+
+export interface LlmOpsRunStep { name: string; label: string; status: string; detail?: string }
+
+export interface LlmOpsRun {
+  id: string;
+  kind: 'analysis' | 'report' | 'wiki_sync' | 'wiki_compile';
+  clusterId: string | null;
+  sourceId: string | null;
+  trigger: string;
+  status: 'running' | 'succeeded' | 'failed' | 'partial';
+  requestedBy: string | null;
+  summary: Record<string, unknown>;
+  llm: { status?: string; profile?: string; model?: string; latencyMs?: number; promptTokens?: number; completionTokens?: number; error?: string | null };
+  error: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  durationMs: number | null;
+  steps?: LlmOpsRunStep[];
+  logLines?: [string, string, string][];
+}
+
+export interface LlmOpsIssueCounts { open: number; critical: number; warning: number; new: number; resolved: number; carryover: number }
+
+export interface LlmOpsReport {
+  id: string;
+  scopeKey: string;
+  clusterId: string | null;
+  reportDate: string;
+  overallStatus: 'healthy' | 'warning' | 'critical';
+  degraded: boolean;
+  trigger: string;
+  runId: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  issues: Partial<LlmOpsIssueCounts>;
+  stats?: {
+    status: string;
+    clusters: number;
+    issues: LlmOpsIssueCounts;
+    matrix: Record<string, number>;
+    alerts: { received: number; firing: number };
+    perCluster: { clusterId: string; clusterName: string; status: string; issues: LlmOpsIssueCounts; alerts: { received: number; firing: number } }[];
+  };
+  narrative?: { summary?: string; recommendations?: string[] };
+  markdown?: string;
+}
+
+export interface LlmOpsOverviewCluster {
+  clusterId: string;
+  clusterName: string;
+  status: string;
+  open: number;
+  critical: number;
+  warning: number;
+  topTitles: string[];
+  lastAnalysis: { id: string; status: string; trigger: string; startedAt: string | null } | null;
+}
+
+export interface LlmOpsOverview {
+  clusters: LlmOpsOverviewCluster[];
+  latestReport: LlmOpsReport | null;
+  settings: { autoAnalyze: string; reportEnabled: boolean; reportCron: string; reportTimezone: string };
+}
+
+export interface LlmOpsSettings {
+  autoAnalyze: 'off' | 'critical' | 'warning';
+  autoDebounceMinutes: number;
+  windowHours: number;
+  minSeverity: LlmOpsSeverity;
+  maxSignals: number;
+  useWiki: boolean;
+  ragK: number;
+  reportEnabled: boolean;
+  reportCron: string;
+  reportTimezone: string;
+  reportPerCluster: boolean;
+  reportAnalyzeFirst: boolean;
+  carryoverDays: number;
+  notifyInApp: boolean;
+  wikiCompileOnSync: boolean;
+  wikiFeedbackOnResolve: boolean;
+}
+
+export interface LlmWikiSource {
+  id: string;
+  name: string;
+  kind: 'git' | 'upload' | 'path' | 'confluence';
+  config: {
+    url?: string; branch?: string; subdir?: string; username?: string; root?: string;
+    /** confluence — 스페이스·상위 페이지·라벨 또는 CQL 범위, 최대 페이지 수, 주기 동기화 세션 사용자 */
+    spaceKey?: string; parentPageId?: string; labels?: string; cql?: string; maxPages?: number | string; runAs?: string;
+  };
+  includeGlobs: string[];
+  excludeGlobs: string[];
+  credentialRef: string | null;
+  scheduleCron: string | null;
+  enabled: boolean;
+  lastRevision: string | null;
+  lastSyncAt: string | null;
+  lastSyncStatus: string | null;
+  lastSyncSummary: { documents?: number; added?: number; changed?: number; removed?: number; chunks?: number; embedded?: number; embedFailed?: number; proposals?: number };
+  docCount: number;
+  chunkCount: number;
+  createdBy: string | null;
+  createdAt: string | null;
+}
+
+export interface LlmWikiConfluencePreview {
+  status: string;
+  cql: string;
+  detail?: string | null;
+  items: { id: string; title: string; spaceKey: string; version: number | null; url: string; updated: string }[];
+  more?: boolean;
+  maxPages?: number;
+  logs: { level: string; message: string }[];
+}
+
+export type LlmWikiSourceInput = Pick<LlmWikiSource, 'name' | 'kind' | 'config' | 'includeGlobs' | 'excludeGlobs' | 'credentialRef' | 'scheduleCron' | 'enabled'>;
+
+export interface LlmWikiDocument {
+  id: string;
+  sourceId: string;
+  path: string;
+  title: string;
+  /** 원본 문서 링크(Confluence 페이지) */
+  sourceUrl?: string | null;
+  lineCount: number;
+  chunkCount: number;
+  updatedAt: string | null;
+}
+
+export interface LlmWikiDocumentDetail extends LlmWikiDocument {
+  sourceName: string | null;
+  content: string;
+  headings: { level: number; text: string; line: number }[];
+  chunks: { id: string; ordinal: number; headingPath: string; lineFrom: number; lineTo: number; chars: number }[];
+}
+
+export interface LlmWikiHit {
+  id: string;
+  documentId: string;
+  sourceId: string;
+  path: string;
+  docTitle: string;
+  headingPath: string;
+  text: string;
+  lineFrom: number;
+  lineTo: number;
+  similarity: number | null;
+}
+
+export interface LlmWikiPage {
+  id: string;
+  slug: string;
+  title: string;
+  topic: string;
+  version: number;
+  approvedBy: string | null;
+  updatedAt: string | null;
+  openProposals: number;
+  sourceCount: number;
+  bodyMd?: string;
+  history?: { version: number; at: string; by: string; reason: string; origin: string }[];
+  sourceChunkIds?: string[];
+}
+
+export interface LlmWikiProposal {
+  id: string;
+  pageId: string;
+  pageTitle: string | null;
+  origin: 'compile' | 'finding' | 'manual';
+  reason: string;
+  bodyMd: string;
+  currentBodyMd: string | null;
+  sourceChunkIds: string[];
+  findingId: string | null;
+  state: 'open' | 'approved' | 'rejected';
+  decidedBy: string | null;
+  decidedAt: string | null;
+  createdAt: string | null;
+}
+
+// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
+export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
+export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
+export type LifecycleTarget = 'cluster' | 'node';
+export type LifecycleNodeMode = 'design' | 'prejoin' | 'regular' | 'preupgrade' | 'tuning';
+
+/** 체크 항목 — DB 행(관리자가 필수 여부·기준 값·켜기/끄기 편집). */
+export interface LifecycleCheck {
+  key: string;
+  stage: LifecycleStage;
+  target: LifecycleTarget;
+  nodeMode: LifecycleNodeMode | null;
+  title: string;
+  hint: string;
+  fact: string;
+  probe: string | null;
+  manual: boolean;
+  required: boolean;
+  enabled: boolean;
+  params: Record<string, unknown>;
+  link: string | null;
+  origin: string;
+  sortOrder: number;
+  updatedBy: string | null;
+}
+
+export interface LifecycleNodeHit { name: string; value: string }
+
+export interface LifecycleResult {
+  status: LifecycleStatus;
+  evidence: string;
+  nodes: LifecycleNodeHit[];
+  confirmedBy?: string | null;
+  confirmedAt?: string | null;
+  checkedAt?: string | null;
+}
+
+export interface LifecycleGateItem { key: string; title: string; status: LifecycleStatus }
+
+export interface LifecycleGate {
+  stage: LifecycleStage;
+  total: number;
+  pass: number;
+  counts: Record<LifecycleStatus, number>;
+  blockers: LifecycleGateItem[];
+  warns: LifecycleGateItem[];
+  next: LifecycleStage | null;
+}
+
+export interface LifecycleHistoryEntry {
+  from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';
+}
+
+export interface LifecycleState {
+  stage: LifecycleStage;
+  /** false = 아직 지정 안 함(운영 중 Day 2 로 본다). */
+  stageSet: boolean;
+  since: string | null;
+  owner: string | null;
+  history: LifecycleHistoryEntry[];
+}
+
+export interface LifecycleClusterDetail {
+  cluster: { id: string; name: string; operationLevel: string | null };
+  state: LifecycleState;
+  checks: LifecycleCheck[];
+  /** 항목 키가 값으로 들어간 목록(객체 키는 응답 camelCase 변환에 바뀌므로). */
+  results: (LifecycleResult & { key: string })[];
+  gates: Record<LifecycleStage, LifecycleGate>;
+}
+
+export interface LifecycleOverviewCluster extends LifecycleState {
+  id: string;
+  name: string;
+  operationLevel: string | null;
+  stages: Record<LifecycleStage, { total: number; counts: Record<LifecycleStatus, number>; blockers: number; warns: number }>;
+  problems: LifecycleGateItem[];
+  lastRunAt: string | null;
+}
+
+export interface LifecycleOverview {
+  clusters: LifecycleOverviewCluster[];
+  checks: LifecycleCheck[];
+  stages: LifecycleStage[];
+}
+
+export interface LifecycleKind {
+  id: string;
+  name: string;
+  label: string;
+  hint: string;
+  checkKeys: string[];
+  createdBy: string | null;
+  custom: true;
+  updatedAt: string | null;
+}
+
+export interface LifecycleKindInput { name: string; label?: string; hint: string; checkKeys: string[] }
+
+export interface LifecycleRun {
+  id: string;
+  seq: number;
+  kindId: string;
+  kindLabel: string;
+  stage: LifecycleStage | null;
+  scope: string;
+  status: 'running' | 'done' | 'failed';
+  summary: Partial<Record<LifecycleStatus, number>>;
+  requestedBy: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  checkCount: number;
+  error: string | null;
+  checkKeys?: string[];
+  results?: { key: string; status: LifecycleStatus; evidence: string; nodes: LifecycleNodeHit[] }[];
+  logLines?: [string, string, string][];
 }

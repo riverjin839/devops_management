@@ -1,3 +1,4 @@
+import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
@@ -91,7 +92,7 @@ function ContributorRow({ c }: { c: ClusterStatusContributor }) {
   return (
     <div className="flex items-center gap-2 py-1.5 px-1 text-sm">
       <StatusIcon variant={statusToVariant(c.status)} />
-      <span className="text-xs rounded-full border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
+      <span className="text-xs rounded border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
         {SOURCE_LABEL[c.sourceType] ?? c.sourceType}
       </span>
       <span className="font-medium truncate max-w-[220px]">{c.name}</span>
@@ -432,12 +433,12 @@ export function ClusterDetailPage() {
                         <HeartPulse className="w-3.5 h-3.5" /> {runLog.running || healthCheck.isPending ? '애드온 점검 중…' : '애드온 헬스만 점검'}
                       </DropdownMenu.Item>
                       <DropdownMenu.Item asChild className={MENU_ITEM}>
-                        <Link to={`/k8s/${clusterId}/checks`}>
+                        <Link to={`${CLUSTER_BASE}/${clusterId}/checks`}>
                           <ListChecks className="w-3.5 h-3.5" /> 점검 항목
                         </Link>
                       </DropdownMenu.Item>
                       <DropdownMenu.Item asChild className={MENU_ITEM}>
-                        <Link to={`/k8s/${clusterId}/review`}>
+                        <Link to={`${CLUSTER_BASE}/${clusterId}/review`}>
                           <ClipboardCheck className="w-3.5 h-3.5" /> 결과 리뷰
                         </Link>
                       </DropdownMenu.Item>
@@ -459,7 +460,7 @@ export function ClusterDetailPage() {
                   disabled={!canOperate || !cluster || opsCatalogLoading || fullRunTargets.length === 0 || startOpsRun.isPending || fullRunActive}
                   title={withHint(fullRunHint)}
                   aria-label={ariaWithHint('전체 점검')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {startOpsRun.isPending || fullRunActive
                     ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -519,7 +520,7 @@ export function ClusterDetailPage() {
               title="전체 점검"
               onClose={() => setFullRunId(null)}
               extraActions={
-                <Link to={`/k8s/${clusterId}/checks?run=${fullRunId}`} className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline">
+                <Link to={`${CLUSTER_BASE}/${clusterId}/checks?run=${fullRunId}`} className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline">
                   점검 항목에서 보기
                 </Link>
               }
@@ -554,7 +555,7 @@ export function ClusterDetailPage() {
                     disabled={!canOperate}
                     title={withHint('점검 항목 추가')}
                     aria-label={ariaWithHint('점검 항목 추가')}
-                    className="inline-flex items-center gap-1 rounded-xl border border-border bg-secondary px-2.5 py-1 text-sm hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-7 inline-flex items-center gap-1 rounded-xl border border-border bg-secondary px-2.5 text-sm hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Plus className="w-3 h-3" /> 점검 항목
                   </button>
@@ -715,7 +716,7 @@ export function ClusterDetailPage() {
       >
         <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
           {fullRunSourceCounts.map(([src, n]) => (
-            <span key={src} className="rounded-full border border-border px-2 py-0.5 text-muted-foreground tabular-nums">
+            <span key={src} className="rounded border border-border px-2 py-0.5 text-muted-foreground tabular-nums">
               {OPS_SOURCE_LABEL[src] ?? src} {n}
             </span>
           ))}
@@ -723,7 +724,7 @@ export function ClusterDetailPage() {
         <ul className="mt-2 max-h-40 overflow-y-auto rounded-md border border-border bg-secondary/30 divide-y divide-border/50 text-sm">
           {fullRunTargets.map((c) => (
             <li key={opsItemKey(c)} className="flex items-center gap-2 px-2.5 py-1.5">
-              <span className="text-xs rounded-full border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
+              <span className="text-xs rounded border border-border px-1.5 py-0.5 text-muted-foreground shrink-0">
                 {OPS_SOURCE_LABEL[c.source] ?? c.source}
               </span>
               <span className="truncate">{c.name || c.checkType}</span>

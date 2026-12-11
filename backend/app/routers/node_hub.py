@@ -1,4 +1,4 @@
-"""노드 허브 — K8s 허브 ▸ 리소스 ▸ 노드(`/k8s/:clusterId/nodes`).
+"""노드 허브 — Manager 클러스터 화면 ▸ 노드(`/manager/clusters/:clusterId/nodes`).
 
 - ``GET  /clusters/{cluster_id}/node-overview``                 노드 한 행 집계(K8S·에이전트·알람·DC 위치·유지보수)
 - ``GET  /clusters/{cluster_id}/maintenance``                   유지보수 창 목록(진행 중·예정·최근 종료)

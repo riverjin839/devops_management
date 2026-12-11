@@ -4,6 +4,8 @@ import { useLogTheme } from '@/hooks/useTerminalAppearance';
 import { LogThemeButton } from './LogThemeButton';
 import { PopoutWindow } from './PopoutWindow';
 import { classifyLine, stripAnsi, tokenize } from './logLine';
+import { fieldClass } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 type LogFormat = 'json' | 'journal' | 'table' | 'plain';
 
@@ -254,7 +256,7 @@ export function LogViewer({
                 value={localFilter}
                 onChange={(e) => setLocalFilter(e.target.value)}
                 placeholder="필터..."
-                className="pl-6 pr-2 py-0.5 text-xs bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary w-32"
+                className={cn(fieldClass, 'pl-6 pr-2 py-0.5 text-xs w-32')}
               />
             </div>
           )}

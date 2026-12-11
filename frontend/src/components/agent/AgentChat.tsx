@@ -3,87 +3,30 @@ import { X, Send, Bot, Loader2, WifiOff, History, Plus, Trash2 } from 'lucide-re
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { agentApi } from '@/services/api';
-import { getAuthToken } from '@/stores/authStore';
+import { StreamHttpError, describeLlmError, streamChat } from './agentStream';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useAgentChatStore } from '@/stores/agentChatStore';
-import { NAV_WIDTH } from '@/stores/sidebarStore';
+import { NAV_OFFSET } from '@/stores/sidebarStore';
 import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { CitationList } from '@/components/common/CitationList';
 import { EmptyState } from '@/components/common/EmptyState';
 import { InfoRequestChips } from '@/components/agent/InfoRequestChips';
 import type { AgentInfoRequest, RagCitation } from '@/types';
-import { generateUUID } from '@/lib/utils';
+import { generateUUID, cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   citations?: RagCitation[];
+  /** 근거 검색에 실제로 쓴 검색어 — 이어지는 질문을 재작성했을 때만 */
+  searchQuery?: string;
   requests?: AgentInfoRequest[];
   /** 스트리밍 중인 메시지 — 완료 전까지 커서/로딩 표시, 완료 후 마크다운 렌더 전환 */
   streaming?: boolean;
   timestamp: Date;
-}
-
-interface StreamDonePayload {
-  done: true;
-  status: 'ok' | 'offline' | 'error';
-  model: string;
-  conversation_id: string | null;
-  citations: RagCitation[];
-  requests: AgentInfoRequest[];
-  error: string | null;
-}
-
-/**
- * ``/agent/chat/stream`` SSE 소비 — 인증 fetch 기반(EventSource 는 Authorization
- * 헤더를 못 보내므로 PodLogStream.tsx 와 동일한 fetch+reader 패턴을 쓴다).
- * 서버가 초기 응답조차 못 주면(네트워크 오류·비2xx) reject 하여 호출부가
- * 비스트리밍 ``/agent/chat`` 으로 폴백할 수 있게 한다.
- */
-async function streamChat(
-  body: { query: string; context?: Record<string, unknown>; conversation_id: string | null },
-  onDelta: (text: string) => void,
-  onDone: (payload: StreamDonePayload) => void,
-): Promise<void> {
-  const token = getAuthToken();
-  const resp = await fetch('/api/v1/agent/chat/stream', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(body),
-  });
-  if (!resp.ok || !resp.body) {
-    throw new Error(`stream unavailable (HTTP ${resp.status})`);
-  }
-  const reader = resp.body.getReader();
-  const decoder = new TextDecoder('utf-8');
-  let buf = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buf += decoder.decode(value, { stream: true });
-    let idx;
-    while ((idx = buf.indexOf('\n\n')) >= 0) {
-      const block = buf.slice(0, idx);
-      buf = buf.slice(idx + 2);
-      for (const ln of block.split('\n')) {
-        if (!ln.startsWith('data:')) continue;
-        const raw = ln.slice(5).replace(/^ /, '');
-        let payload: { delta?: string } & Partial<StreamDonePayload>;
-        try {
-          payload = JSON.parse(raw);
-        } catch {
-          continue;
-        }
-        if (payload.done) onDone(payload as StreamDonePayload);
-        else if (typeof payload.delta === 'string') onDelta(payload.delta);
-      }
-    }
-  }
 }
 
 // feature_access 게이트 키 — 라우트는 아니지만 화면별 접근 제어 규칙과 동일한 키 체계.
@@ -162,7 +105,7 @@ export function AgentChat() {
   const addMessage = (
     role: ChatMessage['role'],
     content: string,
-    extra?: Pick<ChatMessage, 'citations' | 'requests'>,
+    extra?: Pick<ChatMessage, 'citations' | 'requests' | 'searchQuery'>,
   ) => {
     setMessages((prev) => [
       ...prev,
@@ -170,11 +113,11 @@ export function AgentChat() {
     ]);
   };
 
-  const sendQueryNonStreaming = async (query: string) => {
+  const sendQueryNonStreaming = async (query: string, cid: string | null) => {
     const { data } = await agentApi.chat({
       query,
       context: buildContext(),
-      conversationId,
+      conversationId: cid,
     });
     if (data.conversationId) setConversationId(data.conversationId);
     if (data.status === 'offline') {
@@ -185,6 +128,7 @@ export function AgentChat() {
       addMessage('assistant', data.answer, {
         citations: data.citations ?? [],
         requests: data.requests ?? [],
+        searchQuery: data.retrieval?.rewritten ? data.retrieval.searchQuery : undefined,
       });
     }
   };
@@ -193,12 +137,15 @@ export function AgentChat() {
     if (!query || isLoading) return;
     addMessage('user', query);
     setIsLoading(true);
+    await runQuery(query, conversationId);
+  };
 
+  const runQuery = async (query: string, cid: string | null) => {
     const assistantId = generateUUID();
     let streamStarted = false;
     try {
       await streamChat(
-        { query, context: buildContext(), conversation_id: conversationId },
+        { query, context: buildContext(), conversation_id: cid },
         (delta) => {
           if (!streamStarted) {
             // 첫 델타가 도착해야 진짜 스트리밍이 시작된 것 — 그 전까지는 로딩 표시 유지.
@@ -216,10 +163,15 @@ export function AgentChat() {
         (done) => {
           setIsOnline(done.status !== 'offline');
           if (done.conversation_id) setConversationId(done.conversation_id);
+          const reason = done.status === 'ok' ? null : describeLlmError(done.error);
+          if (reason) addMessage('system', `실패 사유: ${reason}`);
           if (streamStarted) {
             setMessages((prev) => prev.map((m) => (
               m.id === assistantId
-                ? { ...m, streaming: false, citations: done.citations, requests: done.requests }
+                ? {
+                  ...m, streaming: false, citations: done.citations, requests: done.requests,
+                  searchQuery: done.retrieval?.rewritten ? done.retrieval.searchQuery : undefined,
+                }
                 : m
             )));
           } else {
@@ -228,7 +180,19 @@ export function AgentChat() {
           }
         },
       );
-    } catch {
+    } catch (err) {
+      if (!streamStarted && err instanceof StreamHttpError && err.status === 429) {
+        // 사용자당 동시 답 상한 — 폴백으로 다시 보내지 않는다(같은 상한에 걸린다).
+        addMessage('system', '동시에 진행 중인 답이 많습니다 — 하나가 끝난 뒤 다시 보내 주세요.');
+        return;
+      }
+      if (!streamStarted && err instanceof StreamHttpError && err.status === 404 && cid) {
+        // 이어갈 대화가 서버에 없다(삭제됐거나 저장되지 못함) — 새 대화로 다시 묻는다.
+        setConversationId(null);
+        addMessage('system', '이전 대화를 찾을 수 없어 새 대화로 이어서 답합니다.');
+        await runQuery(query, null);
+        return;
+      }
       if (streamStarted) {
         // 이미 일부 응답을 받은 뒤 연결이 끊김 — 새로 재시도(중복 답변)하지 않고
         // 지금까지 받은 내용 그대로 마무리한다.
@@ -239,7 +203,7 @@ export function AgentChat() {
       } else {
         // 스트림 자체를 시작하지 못함(구버전 프록시/네트워크) — 비스트리밍 폴백.
         try {
-          await sendQueryNonStreaming(query);
+          await sendQueryNonStreaming(query, cid);
         } catch {
           setIsOnline(false);
           addMessage('system', 'AI 서버가 응답하지 않습니다. 설정 → AI/LLM 에서 연결 상태를 확인하세요.');
@@ -309,21 +273,21 @@ export function AgentChat() {
   };
 
   // ── Render ────────────────────────────────────────────────────────
-  // 열기/닫기 트리거는 사이드바 하단 레일의 "AI 어시스턴트" 아이콘(Sidebar.tsx) — 여기서는
-  // 패널만 그린다. 트리거가 좌측 사이드바에 고정돼 있으므로 패널도 그 근처(좌하단)에서 연다.
+  // 패널만 그린다 — 열기/닫기는 `useAgentChatStore`. 좌측 레일의 AI 아이콘은 지웠고(상단바 AI 버튼은
+  // /assistant 화면으로 간다) 패널은 레일 오른쪽(좌하단)에서 연다.
 
   return (
     <>
       {/* Chat Window */}
       {isOpen && (
         <div
-          style={{ left: NAV_WIDTH + 12 }}
+          style={{ left: NAV_OFFSET + 4 }}
           className="fixed bottom-4 z-50 w-[420px] h-[560px] bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-card">
             <div className="flex items-center gap-2">
-              <Bot className="w-5 h-5 text-primary" />
+              <Bot className="w-5 h-5 text-muted-foreground" />
               <span className="font-semibold text-sm">AI 어시스턴트</span>
               {isOnline === true && (
                 <span className="w-2 h-2 rounded-full bg-muted-foreground/40" title="온라인" />
@@ -434,7 +398,7 @@ export function AgentChat() {
                         </div>
                       )}
                       {msg.citations && msg.citations.length > 0 && (
-                        <CitationList citations={msg.citations} />
+                        <CitationList citations={msg.citations} searchQuery={msg.searchQuery} />
                       )}
                       {msg.requests && msg.requests.length > 0 && (
                         <InfoRequestChips
@@ -473,7 +437,7 @@ export function AgentChat() {
                 onKeyDown={handleKeyDown}
                 placeholder={isOnline === false ? 'AI 오프라인 — 설정 → AI/LLM 확인' : '클러스터에 대해 질문하세요…'}
                 disabled={isLoading}
-                className="flex-1 bg-secondary border border-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50 placeholder:text-muted-foreground"
+                className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm disabled:opacity-50')}
               />
               <button
                 onClick={handleSend}

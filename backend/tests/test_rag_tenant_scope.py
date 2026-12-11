@@ -132,7 +132,7 @@ async def test_agent_retrieve_citations_uses_user_tenant_scope(db, world):
     from app.routers.agent import _retrieve_citations
     # k=3 고정 — 순위 동률이라 어떤 3건인지는 비결정적이므로 "안 보여야 할 행이 없다" 만 본다.
     for _ in range(3):
-        got = _names(await _retrieve_citations(db, "q", world["outsider"]), world["tag"])
+        got = _names((await _retrieve_citations(db, "q", world["outsider"]))[0], world["tag"])
         assert got and not (got & PRIVATE)
 
 

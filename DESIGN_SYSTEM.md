@@ -427,7 +427,7 @@ P2(2026-09)에서 테마 11종을 **바탕 4종 + 시스템**과 **강조색 6�
 
 | `<html>` 클래스 | 성격 | 비고 |
 |---|---|---|
-| `:root` / `html.light` | **기본값** — flat 표면, slate 팔레트, **다크 네이비 사이드바**, `--radius` 8px, `--card-shadow: none` | 강조색 적용 대상 |
+| `:root` / `html.light` | 라이트 — flat 표면, slate 팔레트, **다크 네이비 사이드바**, `--radius` 8px, `--card-shadow: none` | 강조색 적용 대상 |
 | `html.dark` | Databricks-leaning 다크 | 위 §2 "Ops Slate" 계열. 강조색 적용 대상 |
 | `html.comfort` | 화이트 계열 배경(`60 15% 98%`) + 딥그린(#22593D) primary + 민트 서페이스, `--radius` 16px, 소프트 카드 섀도(hover lift) | 자체 색 고정(강조색 무시) |
 | `html.high-contrast` | 흰 바탕·검정 글자·회색 45% 경계, 본문 21:1 · 보조 10.4:1 · 경계 4.8:1, 포커스 링 3px, `text-primary` 앵커 밑줄 | 관제실 대형 화면·빔프로젝터용. 자체 색 고정 |
@@ -442,6 +442,7 @@ P2(2026-09)에서 테마 11종을 **바탕 4종 + 시스템**과 **강조색 6�
 | `html.picasso-portrait` | 피카소 〈소녀의 초상〉(1914)에서 추출 — 에메랄드 바탕(`155 26% 11%`) · 페리윙클 primary(`228 50% 72%`, 짙은 초록 글자) · 마룬 꽃무늬 사이드바 · 점묘 레드 critical | 다크. 자체 색 고정 |
 | `html.picasso-violin` | 피카소 〈바이올린〉(BASS 라벨)에서 추출 — 분필 흰 바탕(`40 10% 91%`) · 바이올렛 primary(`272 32% 44%`, 흰 글자) · 초콜릿 사이드바 + 연노랑 활성 표시 · 주홍 critical | 라이트. 자체 색 고정 |
 | `html.gris-guitar` | 후안 그리스 〈기타〉에서 추출 — 민트 바탕(`150 16% 91%`) · 데님 블루 primary(`208 42% 38%`, 흰 글자) · 네이비 사이드바 · 마룬 critical / 살몬 warning | 라이트. 자체 색 고정 |
+| `html.manager` | **기본값**(2026-12~) · Manager 클래식 — 흰 바탕 · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바(`0 0% 17%`) · 3px 라운딩 · Helvetica 계열 · 자간 0 · h1/h2 굵기 400 | 라이트. 자체 색 고정. **예외: 정상 상태도 녹색**(`.status-ok` 클래스가 붙은 정상 표시만 — 다른 테마는 중립) · 허브 탭·행 `⋯` 버튼은 링크 블루(`.hub-tab`·`.row-menu-btn`) |
 | `html.umber-light` | 같은 팔레트의 라이트 — 크림 바탕 · 움버 사이드바 · 오커 primary(글자는 짙은 오커 `36 90% 28%`) | 자체 색 고정 |
 | (`system`) | OS 설정 따라 light/dark 자동 | 클래스는 light/dark 중 하나로 해석됨 → 강조색 적용 |
 
@@ -471,11 +472,21 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 | `rounded-xl` | radius+4px | 12 | 16 |
 | `rounded-2xl` | radius+8px | 16 | 20 |
 
+**모서리 모양 = 기본 각진(D-258, 2026-12-04).** 위 표는 둥근 모서리 설정의 값이다. 모든 단계가 `--corner` 배율을 곱하므로
+기본(`--corner: 0`)에서는 전부 0px(직각)이고, 설정 > 화면 「모서리」에서 둥근 모서리를 고르면(`<html data-corners="rounded">`,
+`stores/cornerStore.ts`, `k8s:corners` 기기 간 동기화) 표의 값으로 돌아간다. 그래서 **코드는 지금처럼 토큰 클래스(`rounded-md`·`rounded-xl`)를
+그대로 쓰고**, 모양은 설정이 정한다 — `rounded-none`·`rounded-[Npx]` 로 직접 각지게/둥글게 만들지 않는다(설정 미리보기 예외).
+`rounded-full` 은 배율 밖이라 점·아바타·스위치·숫자 배지(`h-*` 고정 원형)에만 쓴다 — 글자가 든 칩·필터 버튼은 `rounded`(각진 기본).
+SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상이 아니다.
+`rounded-composer`(= `--radius`+8px, 배율 밖)는 DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트(기능) 버튼 전용 예외다 — 사용자 결정으로 모서리 설정과 무관하게 늘 둥글고, 입력 중에는 입력창 테두리가, 마우스를 올리면 힌트 버튼 테두리·글자가 강조색(`primary`)으로 바뀐다(입력창은 2px). 다른 곳에 쓰지 않는다. `rounded-home`(= `--radius`, 배율 밖)은 메인 레일 홈(로고) 버튼 전용 예외다 — 사용자 결정으로 각진 기본에서도 둥근 모서리다.
+
 예전엔 `rounded`·`rounded-xl`·`rounded-2xl` 이 4/12/16px 고정이라 `--radius` 가 큰 테마에서 타일이 버튼보다
 둥글어지는 등 관계가 뒤집혔다. 8px 테마에서는 예전 고정값과 같아 화면 변화가 없다.
 
 - **카드**: `MacCard`(flat 기본, `rounded-md` 토큰) 사용 — 페이지에서 카드 div 를 직접 만들지 않는다.
-- **버튼/입력**: `rounded-xl` (`ui/button.tsx` 기준). sharp corner 금지.
+- **버튼/입력**: `rounded-xl` (`ui/button.tsx` 기준) — 기본 각진 설정에서는 0px, 둥근 설정에서 12px. 글자 칩은 `rounded`(알약형 `rounded-full` 금지, D-258).
+- **높이**(D-257): 한 줄 컨트롤은 32px(`h-8`) 하나 — `ui/button` 기본·sm·icon, `ui/input` `Input`·`Select`, 화면의 버튼 상수·직접 쓴 동작 버튼. 예외(크기를 따로 가짐): 탭(`border-b-2`), 하단 실행 바(`w-full`, §12.6.1), 구간 선택 토글, 목록 메뉴 항목. 표 안 촘촘한 칸만 28px(`h-7`). 한 줄 입력에 `py-*` 로 높이를 만들지 않는다(글자 크기·밀도에 따라 34~40px 로 흩어진다). 여러 줄 입력은 높이를 정하지 않는다.
+- **입력 상자**(D-256): `components/ui/input` 의 `Input`·`Textarea`·`Select`, 직접 만든 요소는 `cn(fieldClass, 'w-full px-3 py-2')` — 테두리 `border-input`(배경 대비 3:1 이상, WCAG 1.4.11), 바탕 `bg-card`(회색 채움 `bg-secondary`/`bg-background` 금지), 포커스는 `border-primary`+`ring-1` 한 가지(반투명 `ring-2 ring-primary/40` 후광 금지). 새 테마는 `--input` 을 `--card`·`--background` 대비 3:1 이상으로 정한다. index.css 끝의 전역 규칙이 `border-border` 를 단 옛 입력의 테두리도 `--input` 으로 바꾼다.
 - 직접 `rounded-2xl` 카드는 레거시(다이얼로그 제외) — 신규 코드에서 사용하지 않는다.
 
 ### 12.3 MacCard (`frontend/src/components/ui/MacCard.tsx`)
@@ -594,7 +605,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 ```
 
 **레이아웃 규칙:**
-- **간격 표준 (모든 per-cluster 페이지 동일)**: 보조 사이드바(클러스터/서비스)는 **메인 사이드바에 flush(좌측 공백 0)** 로 붙인다. 컨테이너 행은 좌측 패딩 없이 `py-3 pr-3 flex gap-3` (또는 `min-h-screen bg-background flex`) 로 잡는다.
+- **간격 표준 (모든 per-cluster 페이지 동일)**: 보조 사이드바(클러스터/서비스)는 **메인 사이드바에 flush(좌측 공백 0)** 로 붙인다(메인 레일이 떠 있는 바라 둘 사이엔 `NAV_GAP` 8px 만 보인다 — 행에 여백을 더하지 않는다). 컨테이너 행은 좌측 패딩 없이 `py-3 pr-3 flex gap-3` (또는 `min-h-screen bg-background flex`) 로 잡는다.
   - 메인 사이드바 ↔ 보조 사이드바 = **0px(공백 없음)**, 보조 사이드바 ↔ 본문 = `gap-3`(12px) 또는 본문의 좌측 패딩으로 띄운다.
   - ❌ 행에 `mx-auto`/`max-w-[...]` 로 가운데 정렬하면 보조 사이드바가 우측으로 밀려 공백이 생긴다 — **행은 좌측 정렬**(센터링 금지). 가독성 max-width 가 필요하면 보조 사이드바가 아니라 **본문(`flex-1`)에만** 적용한다.
   - ❌ 좌측 `px-3`/`px-6`/`p-3` 처럼 행 전체에 좌측 패딩을 줘서 메인 사이드바와 보조 사이드바 사이에 틈을 만들지 않는다.
@@ -737,7 +748,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
 
-모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 인사말/날짜 + 알람 종) 를
+모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 오른쪽 AI · 알람 종 · 도움말 · 사용자 메뉴) 를
 `sticky top-0` 로 이고 있다. 페이지 루트가 뷰포트 전체 높이를 자기 것으로 가정하면(`min-h-screen`/
 `h-screen`) 상단바 높이만큼 화면 아래로 넘친다.
 
@@ -748,13 +759,20 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
   (`calc(100vh - var(--topbar-h))` 를 감싼 `index.css` 커스텀 클래스). Tailwind arbitrary value
   (`h-[calc(100vh-var(--topbar-h))]`)를 페이지마다 반복해 쓰지 않는다 — 상단바 높이가 바뀌어도
   `--topbar-h` 하나만 고치면 전 화면에 반영된다.
-- **Your Island 임베드 예외**: `.island-embed :is(.min-h-screen, .h-screen, .app-min-h-screen,
-  .app-h-screen)` 가 이 네 클래스를 전부 무력화한다(`index.css`) — 패널 안에서는 전체화면 셸 가정이
+- **임베드 예외**: `.island-embed :is(.min-h-screen, .h-screen, .app-min-h-screen,
+  .app-h-screen)` 가 이 네 클래스를 전부 무력화한다(`index.css` — 이름은 지운 나의 아일랜드에서 왔고 지금은 Manager 클러스터 화면 탭·예전 홈 서브탭이 쓴다) — 탭 안에서는 전체화면 셸 가정이
   의미 없기 때문. 새 페이지가 이 네 클래스 중 하나라도 새로 쓰면 자동으로 이 예외의 적용을 받는다.
 - **제외 대상**: `AppShell` 밖 라우트(`/login`, `/me/change-password`)와 팝업 escape 라우트
   (`/k9s/popup`, `/node-ssh/popup`)는 상단바가 없으므로 구 `min-h-screen`/`h-screen` 을 그대로 쓴다.
-- **화면 검색 버튼**(D-073): 우측 그룹 맨 앞의 "화면 검색 ⌘K" 버튼이 커맨드 팔레트를 연다
-  (`useCommandPaletteStore.setOpen(true)`). `md` 미만에서는 아이콘만.
+- **DEVOPS AI ASSISTANT 아이콘**: 우측 그룹 맨 앞의 `Bot` 아이콘(32px, hover 툴팁 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」)이
+  `/assistant` 로 간다 — 예전 "화면 검색 ⌘K" 버튼(D-073) 자리. 화면 검색(커맨드 팔레트)은 버튼 없이 Ctrl/⌘+K 단축키로 남는다
+  (`PageStyleProvider`, Ctrl/⌘+J 도 같은 곳).
+- **도움말·사용자 메뉴는 오른쪽 끝**: 우측 그룹 마지막의 slot(`TOPBAR_ACCOUNT_SLOT_ID`)에 `Sidebar` 가 포털로
+  도움말(?)·사용자(아바타) 버튼을 그린다(32px 테두리 버튼, 툴팁·flyout 은 버튼 아래 `placement="bottom"`). flyout 상태가
+  `Sidebar` 에 남아 있어 키보드·hover 규약(§12.8)이 그대로다. 상단바에는 인사말·날짜를 두지 않는다.
+- **메인 레일은 떠 있는 바**: 상단바와 같은 `bg-background` + `border` + `shadow-rail`(`--rail-shadow`, 어두운 테마는
+  `index.css` 에서 더 짙게) + `rounded-md`. 화면 왼쪽·위·아래 `NAV_GAP`(8px) 여백, 본문은 `NAV_OFFSET`(여백 2개 + 레일 폭)에서
+  시작한다 — 레일 기준 위치(본문 여백·flyout·AI 패널)는 이 두 상수로만 계산한다. 레일에 어두운 `--sidebar-*` 토큰을 덮어쓰지 않는다.
 
 ### 12.8 셸 flyout 메뉴 규약 (`components/layout/NavFlyout.tsx`) — 키보드 접근성 필수
 
@@ -909,10 +927,10 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 
 - **카탈로그**: `frontend/src/components/layout/installableApps.ts` — `GROUPS`(`navConfig.ts`)
   의 `paths` 를 펼쳐 leaf 페이지 단위 `InstallableApp` 목록을 만들고(`groupId`/`groupLabel` 은
-  카탈로그 다이얼로그의 섹션 헤더로만 쓰인다), `back`/`favorites`/`island` 세 개는 leaf 페이지가
+  카탈로그 다이얼로그의 섹션 헤더로만 쓰인다), `back`/`favorites` 두 개는 leaf 페이지가
   아닌 "개인" 섹션 특수 항목으로 하드코딩돼 있다. `sidebarAppSections(isAdmin)` 은
-  `platform`/`system` 도메인 + `back` 을, `topbarAppSections()` 는 `work` 도메인 + `favorites`/
-  `island` 를 그룹별 섹션으로 묶어 반환한다. 그룹의 `description` 은 섹션 설명으로, `tone: 'danger'`
+  `platform`/`system` 도메인 + `back` 을, `topbarAppSections()` 는 `work` 도메인 + `favorites`
+  를 그룹별 섹션으로 묶어 반환한다. 그룹의 `description` 은 섹션 설명으로, `tone: 'danger'`
   (현재 '클러스터 · 운영 조작' — 명령을 보내는 화면)는 경고 톤 테두리로 `AddAppDialog` 에 표시된다.
   2026-09 P1 재편으로 옛 '클러스터'(23개)는 관측(`observe`)/점검(`inspect`)/운영 조작(`operate`)/
   구성(`configure`) 4그룹, 서버/인프라·스토리지·서비스/앱은 `infra` 하나로 바뀌었다. 새 그룹/leaf 를 추가하면 `GROUPS`/`NAV_MAP` 에만
@@ -920,7 +938,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   중복 유지하지 않는다).
 - **저장**: `HomePrefs.installed_apps`(`backend/app/schemas/home_prefs.py`, 기존
   `GET/PUT /api/v1/me/home-prefs` 재사용 — 새 라우터를 만들지 않는다) — leaf 경로 문자열(또는
-  `back`/`favorites`/`island`) 배열 하나를 사이드바와 상단바가 **공유**한다. 각 화면은
+  `back`/`favorites`) 배열 하나를 사이드바와 상단바가 **공유**한다. 각 화면은
   `installableAppById(id).domain` 으로 자기 몫만 걸러 그린다(`Sidebar.tsx` 는 platform/system,
   `AppTopBar.tsx` 는 work). 기본값은 `["/tasks-mgmt"]`(사이드바는 여기 걸러지는 게 없어 빈
   레일, 상단바는 "업무 관리" 하나만 미리 설치된 상태로 시작 — 사용자 요청: "업무 관리만
@@ -941,14 +959,14 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   여부는 권한 판정에 쓰이지 않는다. 새 기능의 노출을 막아야 하면 `installed_apps` 기본값이나
   카탈로그에서 빼는 것으로 대신하지 말고 접근 제어/역할로 막는다. 사용자에게도 같은 안내가
   `AddAppDialog` 하단 문구와 접근 제어 탭 설명으로 노출된다.
-- **예외 — 홈은 opt-in 대상이 아니다**: 로고(홈 버튼)는 사용자가 레일을 전부 비워도 `/` 로 돌아올
-  방법이 하나는 있어야 하므로 항상 클릭 가능하다. "뒤로가기"는 반대로 카탈로그 항목이라 기본
+- **예외 — 홈은 opt-in 대상이 아니다**: 로고(홈 버튼)는 사용자가 레일을 전부 비워도 `/`(DevOps Manager —
+  2026-12-09 부터 로그인 첫 화면) 로 돌아올 방법이 하나는 있어야 하므로 항상 클릭 가능하다. 로고에 마우스를 올리면
+  클러스터 목록 flyout(`K8sClusterFlyoutBody`)이 열린다 — 레일 앱 「K8s 클러스터」·「DevOps Manager」는 지웠다. "뒤로가기"는 반대로 카탈로그 항목이라 기본
   미설치이고, 홈(`/`)에서는 설치돼 있어도 숨는다(의미 없는 버튼이므로).
-- **즐겨찾기 / Your Island 도 opt-in**: 후속 요청으로 상단바의 즐겨찾기(구 ★ 버튼, 상시노출)와
-  Your Island(구 사이드바 푸터 아이콘, 상시노출) 도 leaf 페이지와 동일한 "개인" 섹션 카탈로그
-  항목이 됐다 — 설치해야만 보인다. 둘 다 leaf 페이지가 아니라 자체 flyout(즐겨찾기 목록 / 내
-  아일랜드 선택)을 열므로, `Sidebar.tsx`/`AppTopBar.tsx` 렌더 쪽에서 `appId === 'favorites' |
-  'island'` 특수 분기로 처리한다(직행 링크가 아님).
+- **즐겨찾기도 opt-in**: 후속 요청으로 상단바의 즐겨찾기(구 ★ 버튼, 상시노출)도 leaf 페이지와 동일한
+  "개인" 섹션 카탈로그 항목이 됐다 — 설치해야만 보인다. leaf 페이지가 아니라 자체 flyout(즐겨찾기 목록)을
+  열므로 `AppTopBar.tsx` 렌더 쪽에서 `appId === 'favorites'` 특수 분기로 처리한다(직행 링크가 아님).
+  나의 아일랜드(`island`)는 2026-12-09 에 지웠다 — 저장된 목록의 `island` 는 서버가 읽을 때 버린다.
 - **기존 계정 이관 — 행 단위 버전(`layout_version`)**: 이 기능이 생기기 전부터 있던 계정이 갑자기
   빈 화면을 보면 안 되므로 `backend/app/main.py::_migrate_home_prefs_layout()` 가 부팅마다 돈다.
   예전엔 1단계(그룹 단위 백필)·2단계(leaf 치환 + 업무 도메인 grandfather)·3단계(상단바를
@@ -977,7 +995,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   카탈로그에 속한 설치 항목만 끌어서 옮긴다. 저장은 한 항목 이동 델타(`installedAppsMove: { id, before }`) —
   다른 도메인(사이드바↔상단바) 항목과의 상대 순서는 서버 목록에서 그대로 유지된다.
 - **브라우저 개인 설정 키 규칙**: localStorage 에 개인 설정을 새로 둘 때는 키를 `pep:` 로 시작한다 — 로그인 시
-  계정별로 바꿔 끼우고(`lib/personalStorage.ts` `isPersonalKey`) 개인 설정 내보내기에도 자동 포함된다. 창·패널·컬럼
+  계정별로 바꿔 끼우고(`lib/personalStorage.ts` `isPersonalKey`) 기기 간 동기화(`local_prefs`) 대상이 된다. 창·패널·컬럼
   **폭**처럼 사람이 아니라 화면 크기를 따르는 값은 키에 `width` 를 넣어 기기 설정으로 남긴다. 비밀(자격증명)은
   localStorage 에 두지 않는다 — 탭 단위로 꼭 필요하면 sessionStorage + `SESSION_SECRET_KEYS` 에 등록해 로그아웃 때 지운다.
 
@@ -992,20 +1010,21 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | # | 규칙 | 금지 | 대신 |
 |---|---|---|---|
-| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·MindMap·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종 |
+| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·MindMap·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만) 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
-| 4 | **카드는 섹션 1단, `rounded-md` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, `bg-card` + `rounded-xl/2xl/lg`, hover-lift(`hover:-translate-y`·`hover:scale`), `shadow-lg/xl/2xl`, 비모달 `backdrop-blur`, `bg-gradient-*`, `transition-all`, 비로딩 `animate-pulse/ping` | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-md` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외). 그림자는 `shadow-card` 만. 로고는 단색 |
+| 4 | **카드는 섹션 1단, `rounded-md` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, `bg-card` + `rounded-xl/2xl/lg`, hover-lift(`hover:-translate-y`·`hover:scale`), **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250), `shadow-lg/xl/2xl`, 비모달 `backdrop-blur`, `bg-gradient-*`, `transition-all`, 비로딩 `animate-pulse/ping` | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-md` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외). 그림자는 `shadow-card` 만. 로고는 단색 |
 | 5 | **페이지 루트는 밀도 클래스 3종 중 하나** | 그 외 `max-w-*`, 콘솔 페이지의 `mx-auto`, 루트 패딩 임의값 | 공용 **`PageShell density="console"｜"hub"｜"doc"`**(`components/common/PageShell.tsx`, D-123)로 본문 컨테이너를 감싼다. **콘솔**(exec·표·매트릭스, ClusterSidebar 가 있는 per-cluster 화면 전부): `py-3 pr-3`, 폭 제한 없음(사이드바 없으면 `sidebar={false}` → `pl-3`), 표 `text-xs`, 빈 상태 `py-10` · **허브/목록**: `px-6 py-5`, `max-w-[1600px]` 좌정렬 · **문서**(단일 칼럼 폼·읽기): `max-w-4xl mx-auto px-8 py-8`, 빈 상태 `py-16`. **예외**(셸 미사용): 전체 높이 캔버스(Home·Ontology·VersionGraph·WorkflowBoard·MindMap·Island), Login·ChangePassword·K9sPopup·NodeSshPopup. `max-w-[NNNNpx]` 는 `.eslintrc.cjs` `WIDTH_RE` 가 PageShell 밖에서 막는다 |
 | 6 | **빈·로딩·에러 상태는 공용만** | 인라인 빈 상태 div/p, 로컬 `EmptyState` 재정의, 이모지·영어 문구, "~가 없습니다" 만 있는 문구, 로딩 문구 변형("로딩", "불러오는 중...") , 에러에 `text-destructive` | `common/EmptyState` 단일 — "클러스터를 선택하세요" 는 프리셋 `SelectClusterEmptyState`, 로딩은 `LoadingState`(둘 다 `components/common/EmptyState.tsx`). 권한 게이트 버튼은 `children` 으로. 문구 = 왜 비었나 + 다음 행동(`ClusterManagePage:866` 참고). 로딩 "불러오는 중…"(`…` 1글자) 또는 `Skeleton`. 에러 `text-status-critical`(`text-destructive` 는 파괴 액션 버튼 전용) |
 | 7 | **카테고리·종류 구분 색은 `--chart-1..8` 토큰만** | Tailwind 색상명(blue·orange·purple·violet·indigo·cyan·pink·fuchsia·teal) — 장식 용도 포함, hex 기본색, 유색 배경 위 `text-white` 칩 | `--chart-*` 토큰(`text-[hsl(var(--chart-3))]` 아닌 유틸 클래스). slate/zinc 는 콘솔(터미널) 배경에만. `.eslintrc.cjs` 의 `DECO_PALETTE_RE` 가 **예외 없이** 막는다(D-120, 2026-10-15 allowlist 0). 클래스를 못 쓰는 렌더러(three.js·canvas·SVG 문자열)는 `lib/chartTokens.ts` `cssVarColor(token, {alpha, lighten})` 로 CSS 변수를 읽고, 색 memo 의존성에 `useThemeColorKey()` 를 넣어 테마 전환 시 다시 칠한다(hex 금지 — `.eslintrc.cjs` 가 hex Literal 을 막고, 허용은 DESIGN.md §1.3 화이트리스트 파일만). DOM 에 그리는 SVG(`ArchDocCanvas`·`TopologyCanvas`)는 `hsl(var(--x))` 를 그대로 써도 된다(export 의 `resolveCssVars` 가 해석). 토큰보다 종류가 많으면 같은 계열의 `lighten` 변형으로 구분한다. 브랜드 글자는 `text-brand-jira`(= `--brand-jira-text`, 다크 계열 테마에서 밝은 값) — `dark:` 우회를 붙이지 않는다. **예외**: 사용자가 골라 저장한 색(MindMap 노드 색 등)은 데이터라 토큰 대상이 아니다 |
 | 8 | **uppercase 아이브로우 금지(예외 없음)** | 페이지 본문·h1·버튼·탭·폼 라벨의 `uppercase tracking-wider`, 전부 대문자 제목("CIDR INPUT") | 라벨은 `text-xs text-muted-foreground`(대소문자 그대로). 상태 배지는 `common/StatusBadge` 한국어 1종 |
 | 9 | **아이콘은 lucide 만** | 이모지를 상태(🟢🟡🔴)·카테고리·아이콘·장식(🎉💡☸)으로, ⚠/✓/✗ 문자 접두, 모든 아이콘 `text-primary` 틴트 | lucide + 상태 토큰. `text-primary` 틴트는 클릭 가능한 액션에만. 사용자 데이터로 저장된 클러스터 아이콘(`clusterIcons`)의 예외 여부는 D-126 에서 판정 |
-| 10 | **타이포 위계 4단** | 페이지 내 `text-2xl` 이상, h1 크기 변형, 숫자 `font-mono`, `text-[11px]` 를 표 밖에 | h1 `text-xl font-semibold` · 카드 제목 MacCard 내장 · 본문 `text-sm` · 보조 `text-xs`. 숫자는 `tabular-nums`(`font-mono` 는 식별자·코드·로그만). 크기는 밀도 설정을 따르는 `text-xs`/`text-sm` 만(임의 px 금지). 글꼴은 시스템 스택만 — 웹폰트 CDN 금지(§3, D-131) |
+| 10 | **타이포 위계 4단** | 페이지 내 `text-2xl` 이상(지표 카드 숫자 포함), `font-bold`, h1 크기 변형, 숫자 `font-mono`, `text-[11px]` 를 표 밖에 | h1 `text-xl font-semibold` · 카드 제목 MacCard 내장 · 본문 `text-sm` · 보조 `text-xs`. 굵기는 `font-semibold`·`font-medium` 만(`font-bold` 금지, D-254), 지표 숫자도 `text-xl font-semibold` 이하(D-251). 숫자는 `tabular-nums`(`font-mono` 는 식별자·코드·로그만). 크기는 밀도 설정을 따르는 `text-xs`/`text-sm` 만(임의 px 금지). 글꼴은 시스템 스택만 — 웹폰트 CDN 금지(§3, D-131) |
 | 11 | **용어는 한국어 우선 표준어** | K8S · Pod(본문) · 체크 · Settings · 할 일 · 신규 등록/업무 등록(동일 동작에 다른 라벨) · `...` · `-`(빈 값) · 토스트 어미 혼용 · 도메인 명사 없는 제목("안내"·"개요"·"정보"·"필터") · 영어 섹션 제목 | K8s · 파드 · 네임스페이스(표 헤더만 NS) · 점검 · 실행 · 저장 · 설정 · 할일 · 추가(생성)/등록(외부 반입) · 새로고침(화면)/재수집(데이터)/동기화(외부) · 삭제. 생략 `…`, 빈 값 `—`, 진행 "~ 중…", 토스트 "~됨"(예: "저장됨"·"항목 추가됨"·"Jira 가져옴", 목적격 조사 생략) |
 | 12 | **실행 버튼은 §12.9.1 `RunLogPanel` + "로그 보기" 필수**(CLAUDE.md riverjin839 요청) | 토스트·완료 요약·스피너 문구만 주는 실행/수집/점검/스냅샷 버튼 | `useRunLog` + `RunLogPanel` + `useLogPref` 토글. 단건 요청은 `runLogged`, 큐잉 실행은 `pollIntoRunLog`(§12.9.1) |
 | 13 | **화면 안 설명 문장 금지 — 매뉴얼로 분리** | 화면에서 "무엇을 하는 곳/어떻게 쓰는지"를 풀어 쓴 부제·접이식 안내·카드 설명 | `PageHeader` `manual="<key>"` 로 「사용법」 링크(새 탭) + 내용은 `frontend/src/manual/manuals.ts`. 화면에는 라벨·오류·위험 경고(결정에 필요한 한 줄)만 남긴다 |
 | 14 | **설명은 hover — 전 화면 기본 컨셉**(§12.12.1, 2026-12-03) | 상시 노출된 설명 문장: 페이지·카드 부제 설명, 라벨 괄호 설명(`대상 노드 (glob, 쉼표로…)`), 입력 아래 help 문장, 표·목록 하단 안내, 옵션 버튼 안 보조 설명 줄, 잠김·권한 사유 문단, 목록 행의 설명 문장 제목 | 화면 = 값·상태·결과·오류만. 설명은 `common/InfoHint`(ⓘ) 또는 대상 요소 자체의 `Tooltip` — 마우스오버·키보드 포커스로 열리고 `aria-label` 에 같은 문장. 사용법 전체는 #13 매뉴얼 |
+| 15 | **동작은 숨기지 않는다**(D-255, 2026-12-04) | 편집·삭제·외부 링크 같은 동작 버튼을 `opacity-0 group-hover:opacity-100` 만으로 숨기기(키보드로는 영영 안 보인다), 장식용 AI 반짝이(`Sparkles`)·`Bot` 에 `text-primary` | 상시 흐리게(`opacity-40`) + `group-hover`·`group-focus-within`·`focus-visible` 에서 100. §12.12.1 의 hover 는 **설명**에만 쓴다. AI 기능 표시는 동작 명사(「원인 분석」·「재분석」)와 무채색 아이콘(`Search`·`ScrollText`·`Cpu`) |
 
 **판정 기준과 예외 (Phase 2, 2026-10-14)** — 3·4·8·9번을 코드에 적용할 때의 경계선이다.
 
@@ -1028,13 +1047,19 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 **자가 점검(PR 전)** — 변경한 화면에서 ① h1 이 하나이고 PageHeader 인가 ② KPI 행이 있는가 ③ 정상에 색이 있는가
 ④ class 에 Tailwind 색상명이 있는가 ⑤ `bg-card` 가 `rounded-md` 인가 ⑥ 카드가 한 요소만 감싸는가 ⑦ 루트가 3종 중 하나인가
 ⑧ 빈 상태가 `EmptyState` 인가 ⑨ 본문에 uppercase 가 있는가 ⑩ 이모지·⚠✓✗ 가 있는가 ⑪ K8S·Pod·체크·Settings 가 보이는가
-⑫ 실행 버튼에 로그 패널이 뜨는가 ⑬ 마우스를 올리지 않아도 읽히는 설명 문장이 남아 있는가(§12.12.1). 정량 재집계 명령은 보고서 §정량 지표.
+⑫ 실행 버튼에 로그 패널이 뜨는가 ⑬ 마우스를 올리지 않아도 읽히는 설명 문장이 남아 있는가(§12.12.1) ⑭ 모달 머리에 아이콘 타일·카드나 행에 측면 강조선·`font-bold` 가 있는가 ⑮ hover 로만 나타나는 버튼이 키보드 포커스에도 보이는가. 정량 재집계 명령은 보고서 §정량 지표와 `.claude/skills/ux-ui-designer/SKILL.md` 절차 A-1. ①·④·⑩·⑭·⑮ 의 대부분은 `.eslintrc.cjs` 가 막는다(`SLOP_RE` — 2026-12 재감사 `docs/03-analysis/ai-look-audit-2026-12.html`).
 
 
 ### 12.12.1 설명은 hover — 전 화면 기본 컨셉 (2026-12-03)
 
 **화면에 상시 보이는 글자는 "지금 무엇인가"(값·건수·상태·시각·결과·오류)뿐이다. "이것이 무엇이고 어떻게 동작하는가"는 전부 hover 뒤에 둔다.**
 운영 화면은 반복해서 보는 화면이라, 처음 한 번 읽을 설명이 매번 자리를 차지하면 데이터 밀도가 떨어진다. §12.12 #13(매뉴얼 분리)·#14 의 배치 규칙이다.
+
+**단순하게 — 핵심 단어와 버튼만(2026-12-09, 사용자 결정).** 휴대폰 앱처럼 화면만 보고 이해되게 한다.
+- 라벨·제목·탭·버튼은 **명사 1~2단어 또는 동사 1개**(「노드」「실행」「단계 전환」). 문장형 라벨·버튼 금지.
+- **용어 설명**(K8S·운영 용어, 약어, 판정 기준, 단계 의미)은 전부 hover — 용어 옆 ⓘ 또는 용어 자체 `Tooltip`. 화면에 풀어 쓰지 않는다.
+- 한 영역에 보이는 요소는 "지금 상태 + 다음 행동"까지만. 보조 정보(담당·시작일·출처)는 행 hover 나 상세로 내린다.
+- 같은 뜻의 표시를 두 번 하지 않는다(아이콘 + 같은 뜻의 글자, 배지 + 같은 숫자의 문장).
 레퍼런스: 서비스 구성(`pages/ServiceConfigPage.tsx`), 노드 인스펙터 설계 목업(실행·결과 / 검사 관리).
 
 **무엇을 어디로**
@@ -1071,6 +1096,41 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 ---
 
+### 12.12.2 탭 허브 — 탭이 곧 제목, 하위 메뉴는 마우스오버, 문제는 배지 (2026-12-04, `/k8s/:id/:view`)
+
+여러 화면을 탭으로 묶는 허브(레퍼런스 `components/k8s-hub/HubTabs.tsx`)는 **글 설명 없이 모양만으로** 어디에 있고 어디에 손볼 것이 있는지 알게 한다.
+
+- **한 줄 내비게이션** — 탭 아래 밑줄이 현재 위치, hover 는 `bg-secondary`. 2행 세그먼트를 두지 않는다.
+- **하위 메뉴는 마우스오버로 바로 연다**(▾ 표시, 닫힘 지연 ~140ms·탭과 메뉴 사이 빈틈 메움). 터치는 첫 탭이 메뉴를 열고, 키보드는 ↓ 로 열고 Esc 로 닫는다.
+  상위 탭을 누르면 그 카테고리에서 마지막으로 연 화면. 화면 하나뿐인 카테고리는 ▾ 없이 바로 이동.
+- **탭이 제목** — 탭 아래에 화면 제목·부제를 다시 쓰지 않는다. 허브 안 `PageHeader` 는 제목을 sr-only 로만 남기고 `actions`·`manual` 을
+  탭 행 오른쪽 자리(`K8sHubEmbed.toolbarSlot`)로 포털한다(페이지 코드는 그대로).
+- **문제는 배지** — 탭·하위 메뉴 항목 옆 숫자 배지(실패+경고, 색은 더 나쁜 쪽, 0 이면 없음 — 정상은 중립). 숫자의 내역은 배지 hover(`title`).
+- **클러스터 전체 문제는 헤더 배지** — 본문 가운데 경고 띠 대신 제목 옆 `⚠ N`, hover·클릭으로 문제와 바로 가는 버튼. 본문은 그 화면의 데이터에 집중한다.
+- **행 동작은 행 끝 `⋯`** — 그 행 대상으로 바로 갈 다음 작업(화면 이동·대화상자). 표가 가로 스크롤 컨테이너 안이면 메뉴는 화면 고정 위치로 그려 잘리지 않게 한다.
+
+### 12.12.3 영역 패턴 먼저 — 새 화면은 옆 화면을 따른다 (2026-12-09)
+
+공용 규칙(§12.12)만 지키면 화면 하나는 깔끔해도 **같은 영역 화면끼리 어긋난다**(라이프사이클 보드 목업이 DevOps Manager 목록 규칙을 놓친 사례).
+새 화면·탭·카드를 만들기 전에 **같은 영역의 기존 화면 2~3개를 먼저 읽고**, 그 영역의 공용 컴포넌트·스타일 상수를 가져다 쓴다(같은 클래스를 새로 적지 않는다).
+목업 단계에서 옆 화면과 나란히 스크린샷을 찍어 다르게 보이는 곳을 확인하고, 일부러 다르게 가야 하면 먼저 사용자와 정한다.
+
+| 영역 | 따라야 할 패턴 | 원천 |
+|---|---|---|
+| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon` — 모든 레벨이 같은 채운 원, 색으로만 구분(정상 중립·알 수 없음 옅은 회색·경고·위험 상태색), 레벨 이름은 툴팁) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerClusterList.tsx}` |
+| 공통(모든 영역) | 여러 대상 = 시트(§12.12.4), 대상 × 항목 비교 = 매트릭스 시트 | `components/manager/ManagerStatusGrid.tsx`(상태 그리드), `components/manager/lifecycle/LifecycleTab.tsx`(시트), `pages/ManagerDevopsPage.tsx` |
+| 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 로그 중심 패턴, 탭 허브 규칙 §12.12.2 | `pages/NodeInspectorPage.tsx`, `pages/EtcdCtlPage.tsx` |
+
+새 영역 패턴이 굳어지면 이 표에 한 줄 추가한다.
+
+### 12.12.4 시트 우선 — 카드 대신 엑셀 시트형 표 (2026-12-09, 사용자 결정)
+
+여러 대상을 보여 주는 화면은 **행 = 대상, 열 = 속성인 시트(표)** 로 그린다. 대상마다 카드 1장(카드 그리드·카드 목록·칸반 열에 카드 쌓기)은 쓰지 않는다.
+`MacCard` 는 화면 영역을 나누는 틀(한 영역 1장, 안은 시트)과 상세 화면의 키=값 블록에만 쓴다. 진행률은 막대 대신 `n/m` 열, 비교는 매트릭스 시트(정상 칸 비움).
+시트 규격(Manager 기준) — 머리글 `whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground`,
+칸 `border-b border-border px-3 py-1.5 align-middle`, `table.w-full.border-collapse.text-sm`, 행 `hover:bg-secondary/40`, 숫자 열 `tabular-nums text-right`, 첫 열 `LevelIcon`.
+Manager 영역은 상수 `SHEET_TH`·`SHEET_TD`(`components/manager/shared.ts`)를 import 한다. 절차·자가 점검은 스킬 `.claude/skills/pep-ui-design/`.
+
 ### 12.13 뒤로가기와 화면 상태 — 모달 기록 · URL 쿼리 (D-029)
 
 > **모달은 공용 어댑터로만(R-2).** 새 모달은 `components/ui/dialog` 를 우선 쓰고, 자체 마크업이 필요하면 `useModalA11y(open, onClose)` 의 ref 를 `role="dialog" aria-modal="true"` 컨테이너에 연결한다. 팝오버(`aria-modal` 없음)는 대상이 아니다. CI 의 `scripts/ui/check_dialogs.py` 가 어댑터 없는 `aria-modal` 을 막는다.
@@ -1101,7 +1161,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
     - 다른 쿼리와 hash 는 보존한다.
   - **`setSearchParams` 를 새로 쓰지 않는다.** react-router 의 `setSearchParams` 는 hash 를 지워 열린 모달 기록을 깨고, `{ tab }` 처럼 넘기면 다른 쿼리까지 지운다.
   - 대상: 탭·필터·검색어·정렬·보기 모드. 펼침·선택 행·입력 중인 폼 같은 일시 상태는 넣지 않는다.
-  - 임베드: Your Island 패널 안이면 훅이 자동으로 로컬 state 로 동작한다(`lib/islandEmbed`). 다른 화면 안에 임베드되는 화면(허브 탭 등)은 `useUrlParams(defaults, { local: embedded })` 로 부모 쿼리와 섞이지 않게 한다.
+  - 임베드: 다른 화면 안에 임베드되는 화면(허브 탭 등)은 `useUrlParams(defaults, { local: embedded })` 로 부모 쿼리와 섞이지 않게 한다.
   - 클러스터 선택은 §12.5 `useClusterRouteParam`(경로)이 우선이다.
 
 ### 12.14 화면 문자열 다국어 — `react-i18next` (R-6)
@@ -1119,8 +1179,8 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 ### 12.15 메인 레일 활성 표시 — 네비게이션 스타일 (D-241)
 
-메인 레일(`components/layout/Sidebar.tsx`)의 현재 페이지 표시는 사용자 메뉴 ▸ **네비게이션 스타일**에서
-고른다. 값은 `stores/navStyleStore.ts`(`k8s:nav-style` 개인 키 — 개인 설정 내보내기·기기 간 동기화 대상)이고
+메인 레일(`components/layout/Sidebar.tsx`)의 현재 페이지 표시 스타일. 사용자 메뉴의 선택 항목은 2026-12-09 에
+뺐다(사용자 메뉴 정리) — 값은 `stores/navStyleStore.ts`(`k8s:nav-style` 개인 키 — 기기 간 동기화 대상)에 남은 것을 따르고
 **기본은 `spotlight`** 다. 적용 범위는 메인 레일뿐이다(`ClusterSidebar` 레일은 §12.5 그대로).
 
 | 스타일 | 활성 표시 | 이동 |
@@ -1139,7 +1199,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
   계속 구분된다. 키보드 포커스도 같은 방식으로 미리 보여준다. 터치 포인터는 따라가지 않는다.
 - **범위에 들어가는 아이콘**: 설치 leaf 앱(`railItem`)만. 뒤로가기·앱 추가(`+`)·로고·하단 아이콘은 제외다.
   현재 페이지가 레일에 없거나 메뉴 스크롤 밖이면 표시자를 숨긴다(notch 는 직선 테두리만 남는다).
-- **색은 `--sidebar-primary` 하나**(알파만 조절) — 강조색(`data-accent`)이 덮는 토큰이라 테마·강조색을 따른다.
+- **색은 `--primary` 하나**(알파만 조절 — 레일이 기본 바탕색이라 `--sidebar-primary` 가 아니다) — 강조색(`data-accent`)이 덮는 토큰이라 테마·강조색을 따른다.
   raw 색 금지.
 - **고대비**(`html.high-contrast`): 빛·원뿔을 끄고 굵은 막대(4px)·실선(2.5px)만, spotlight 활성 아이콘엔 배경.
   **모션 줄이기**: 전역 규칙으로 transition 이 꺼지고, 따라가기는 아이콘 단위 즉시 이동으로 바뀐다.

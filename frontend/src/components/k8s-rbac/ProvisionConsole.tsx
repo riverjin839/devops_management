@@ -44,7 +44,7 @@ function StepChips({ steps, running }: { steps: ProvisionStream['steps']; runnin
         return (
           <span
             key={key}
-            className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${cls}`}
+            className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded border ${cls}`}
           >
             {status === 'done' && <Check className="w-3 h-3" aria-hidden="true" />}
             {status === 'running' && running && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
@@ -112,7 +112,7 @@ export function ProvisionConsole({ clusterId, stream, showLogs, onShowLogsChange
               onClick={abort}
               title="실행 중단 (이미 만들어진 오브젝트는 남습니다)"
               aria-label="실행 중단"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border border-border text-xs hover:border-destructive hover:text-destructive"
+              className="h-7 inline-flex items-center gap-1.5 px-2.5 rounded-xl border border-border text-xs hover:border-destructive hover:text-destructive"
             >
               <Square className="w-3 h-3" /> 중단
             </button>
@@ -227,7 +227,7 @@ export function ProvisionConsole({ clusterId, stream, showLogs, onShowLogsChange
                   onClick={() => onReview(result.namespace, result.serviceAccount)}
                   title="권한 점검 탭에서 이 ServiceAccount 를 바로 확인합니다"
                   aria-label="이 ServiceAccount 권한 점검"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-secondary text-xs font-medium hover:border-primary/40"
+                  className="h-7 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-xs font-medium hover:border-primary/40"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> 권한 점검
                 </button>
@@ -237,7 +237,7 @@ export function ProvisionConsole({ clusterId, stream, showLogs, onShowLogsChange
                   disabled={!canOperate}
                   title={withHint('ServiceAccount 탭에서 이 권한을 회수합니다')}
                   aria-label="이 ServiceAccount 권한 회수"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs hover:border-destructive hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-7 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border text-xs hover:border-destructive hover:text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> 회수
                 </button>

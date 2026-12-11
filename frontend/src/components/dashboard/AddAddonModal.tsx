@@ -4,7 +4,17 @@ import { Addon } from '@/types';
 import { useCreateAddon, useUpdateAddon } from '@/hooks/useCluster';
 import { useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
+import { ADDON_TYPE_ICON } from './addonIcons';
+import { fieldClass } from '@/components/ui/input';
+
+/** 템플릿 아이콘 — 기본 타입은 lucide, 커스텀 타입만 저장된 아이콘 문자 (§12.12-9). */
+function AddonTemplateIcon({ type, icon }: { type: string; icon: string }) {
+  const Icon = ADDON_TYPE_ICON[type];
+  if (Icon) return <Icon className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />;
+  return <span className="w-4 text-center shrink-0" aria-hidden="true">{icon}</span>;
+}
 
 interface AddAddonModalProps {
   isOpen: boolean;
@@ -15,23 +25,23 @@ interface AddAddonModalProps {
 
 const ADDON_TEMPLATES = [
   {
-    label: 'K8s Core',
+    label: 'K8s 코어',
     items: [
-      { name: 'etcd Leader', type: 'etcd-leader', icon: '💾', description: 'etcd leader election & health status', configFields: [] },
-      { name: 'Node Status', type: 'node-check', icon: '🖥️', description: 'Node readiness & pressure conditions', configFields: [] },
-      { name: 'Control Plane', type: 'control-plane', icon: '🎛️', description: 'API Server, Scheduler, Controller Manager', configFields: [] },
-      { name: 'CoreDNS', type: 'system-pod', icon: '🔍', description: 'Cluster DNS service', configFields: [] },
+      { name: 'etcd 리더', type: 'etcd-leader', icon: '', description: '리더 선출과 헬스 상태를 점검한다', configFields: [] },
+      { name: '노드 상태', type: 'node-check', icon: '', description: '노드 Ready 여부와 압박(Pressure) 조건을 점검한다', configFields: [] },
+      { name: '컨트롤 플레인', type: 'control-plane', icon: '', description: 'API 서버·스케줄러·컨트롤러 매니저를 점검한다', configFields: [] },
+      { name: 'CoreDNS', type: 'system-pod', icon: '', description: '클러스터 DNS 서비스를 점검한다', configFields: [] },
     ],
   },
   {
-    label: 'DevOps Tools',
+    label: 'DevOps 도구',
     items: [
       {
-        name: 'Nexus Repository', type: 'nexus', icon: '📦', description: 'Nexus writable & availability',
+        name: 'Nexus 저장소', type: 'nexus', icon: '', description: '쓰기 가능 여부와 가용성을 점검한다',
         configFields: [{ key: 'url', label: 'Nexus URL', placeholder: 'http://nexus.devops.svc:8081', required: true }],
       },
       {
-        name: 'Jenkins', type: 'jenkins', icon: '🔧', description: 'Jenkins mode, executors & queue',
+        name: 'Jenkins', type: 'jenkins', icon: '', description: '모드·실행기·대기열을 점검한다',
         configFields: [
           { key: 'url', label: 'Jenkins URL', placeholder: 'http://jenkins.devops.svc:8080', required: true },
           { key: 'username', label: 'Username', placeholder: '(optional)', required: false },
@@ -39,11 +49,11 @@ const ADDON_TEMPLATES = [
         ],
       },
       {
-        name: 'ArgoCD', type: 'argocd', icon: '🔄', description: 'Application sync & health status',
+        name: 'ArgoCD', type: 'argocd', icon: '', description: '애플리케이션 동기화·헬스 상태를 점검한다',
         configFields: [{ key: 'namespace', label: 'Namespace', placeholder: 'argocd', required: false }],
       },
       {
-        name: 'Keycloak', type: 'keycloak', icon: '🛡️', description: 'Auth service readiness & DB status',
+        name: 'Keycloak', type: 'keycloak', icon: '', description: '인증 서비스 준비 상태와 DB 상태를 점검한다',
         configFields: [{ key: 'url', label: 'Keycloak URL', placeholder: 'http://keycloak.auth.svc:8080', required: true }],
       },
     ],
@@ -195,13 +205,12 @@ export function AddAddonModal({ isOpen, onClose, clusterId, editingAddon }: AddA
                       <button
                         key={tpl.type}
                         onClick={() => handleSelect(tpl)}
-                        className="flex items-center gap-3 p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 transition-colors text-left"
+                        title={tpl.description}
+                        aria-label={`${tpl.name} — ${tpl.description}`}
+                        className="flex items-center gap-2.5 p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 transition-colors text-left"
                       >
-                        <span className="text-2xl">{tpl.icon}</span>
-                        <div>
-                          <div className="text-sm font-medium">{tpl.name}</div>
-                          <div className="text-sm text-muted-foreground">{tpl.description}</div>
-                        </div>
+                        <AddonTemplateIcon type={tpl.type} icon={tpl.icon} />
+                        <span className="text-sm font-medium">{tpl.name}</span>
                       </button>
                     ))}
                   </div>
@@ -212,10 +221,12 @@ export function AddAddonModal({ isOpen, onClose, clusterId, editingAddon }: AddA
             /* ── Step 2: Config fields ── */
             <div className="space-y-4">
               <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-xl">
-                <span className="text-2xl">{(currentTemplate || editingAddon)?.icon}</span>
-                <div>
-                  <div className="text-sm font-medium">{(currentTemplate || editingAddon)?.name}</div>
-                  <div className="text-sm text-muted-foreground">{(currentTemplate || editingAddon)?.description}</div>
+                <AddonTemplateIcon type={(currentTemplate || editingAddon)?.type ?? ''} icon={(currentTemplate || editingAddon)?.icon ?? ''} />
+                <div className="flex items-center gap-1">
+                  <span className="text-sm font-medium">{(currentTemplate || editingAddon)?.name}</span>
+                  {(currentTemplate || editingAddon)?.description && (
+                    <InfoHint label={(currentTemplate || editingAddon)?.name} text={(currentTemplate || editingAddon)?.description ?? ''} />
+                  )}
                 </div>
               </div>
 
@@ -231,7 +242,7 @@ export function AddAddonModal({ isOpen, onClose, clusterId, editingAddon }: AddA
                       value={configValues[field.key] ?? ''}
                       onChange={(e) => setConfigValues({ ...configValues, [field.key]: e.target.value })}
                       placeholder={field.placeholder}
-                      className="w-full px-3 py-2 bg-secondary border border-border rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                     />
                   </div>
                 ))

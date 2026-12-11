@@ -69,7 +69,7 @@ export function OpsNoteReadView({ note }: OpsNoteReadViewProps) {
       {/* 질문 */}
       <div>
         <div className="flex items-start gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary text-primary-foreground text-sm font-bold flex-shrink-0">
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary text-primary-foreground text-sm font-semibold flex-shrink-0">
             Q
           </span>
           <h1 className="text-xl font-semibold leading-snug">{note.title}</h1>
@@ -79,7 +79,7 @@ export function OpsNoteReadView({ note }: OpsNoteReadViewProps) {
       {/* 답변 */}
       <div>
         <div className="flex items-center gap-2 mb-2">
-          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-secondary text-foreground text-sm font-bold flex-shrink-0">
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-secondary text-foreground text-sm font-semibold flex-shrink-0">
             A
           </span>
           <span className="text-sm font-semibold text-foreground">답변 / 핵심 요약</span>

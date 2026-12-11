@@ -185,7 +185,7 @@ export function NsBindingsPanel({ clusterId, ns, scope, onOpenDetail }: {
       bodyPadding="p-0"
       actions={hasRows ? (
         <button type="button" onClick={() => { setAllOpen((v) => !v); setExpanded(new Set()); }}
-          className="rounded-xl border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/60">
+          className="inline-flex items-center h-7 rounded-xl border border-border px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/60">
           {allOpen ? '권한 모두 접기' : '권한 모두 펼치기'}
         </button>
       ) : undefined}

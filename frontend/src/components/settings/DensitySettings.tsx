@@ -1,4 +1,5 @@
 import { MacCard } from '@/components/ui/MacCard';
+import { InfoHint } from '@/components/common';
 import { useDensityStore, DENSITIES, type Density } from '@/stores/densityStore';
 
 const DENSITY_META: Record<Density, { label: string; desc: string; sample: string }> = {
@@ -13,10 +14,11 @@ export function DensitySettings() {
   const setDensity = useDensityStore((s) => s.setDensity);
 
   return (
-    <MacCard title="화면 밀도" bodyPadding="p-4">
-      <p className="text-xs text-muted-foreground mb-3">
-        표·로그·카드의 글자 크기와 줄간격을 정합니다. 모든 화면에 바로 적용되고, 같은 계정의 다른 기기에도 따라옵니다.
-      </p>
+    <MacCard
+      title="화면 밀도"
+      bodyPadding="p-4"
+      titleExtra={<InfoHint label="화면 밀도" text="표·로그·카드의 글자 크기와 줄간격을 정한다. 모든 화면에 바로 적용되고, 같은 계정의 다른 기기에도 따라온다." />}
+    >
       <div role="radiogroup" aria-label="화면 밀도" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {DENSITIES.map((d) => {
           const meta = DENSITY_META[d];
