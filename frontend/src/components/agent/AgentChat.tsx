@@ -181,6 +181,11 @@ export function AgentChat() {
         },
       );
     } catch (err) {
+      if (!streamStarted && err instanceof StreamHttpError && err.status === 429) {
+        // 사용자당 동시 답 상한 — 폴백으로 다시 보내지 않는다(같은 상한에 걸린다).
+        addMessage('system', '동시에 진행 중인 답이 많습니다 — 하나가 끝난 뒤 다시 보내 주세요.');
+        return;
+      }
       if (!streamStarted && err instanceof StreamHttpError && err.status === 404 && cid) {
         // 이어갈 대화가 서버에 없다(삭제됐거나 저장되지 못함) — 새 대화로 다시 묻는다.
         setConversationId(null);
