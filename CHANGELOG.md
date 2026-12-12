@@ -10,6 +10,12 @@
 
 1.143.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **라이프사이클 탭 · K8S 인스펙터 화면 다듬기** — 디자인 규칙(§12.12) 점검 반영. 항목 근거 글·노드 칩·전환 게이트 항목은 무채색으로 두고 상태는 점 하나로만 표시, 실행 진행 막대(같은 뜻 중복·인라인 스타일) 제거, 실행 이력을 Manager 표준 시트(통과·경고·실패·대기 열 분리)로, 로딩·오류·빈 상태를 공용 `LoadingState`·`ErrorState`(다시 시도)·`EmptyState` 로, 빈 값 「—」, 글자 칩 모서리 통일, 화면에 깔린 설명 문장(점검 종류 대화상자 설명·사용자 정의 안내·단계 「(관리자만 지정)」)은 ⓘ·툴팁 뒤로. Frontend: `pages/K8sInspectorPage.tsx`, `components/manager/lifecycle/LifecycleTab.tsx`, `components/k8s-inspector/KindDialog.tsx`.
+
+### Added
+- **K8S 인스펙터 사용 매뉴얼(PDF)** — 메인 화면 접속부터 라이프사이클 탭, K8S 인스펙터의 점검 실행·결과 읽기·수동 확인·단계 전환·이력·사용자 정의 점검 종류·권한·문제 해결까지 화면 캡처와 번호 표시로 설명한다. `docs/manuals/K8S_INSPECTOR_MANUAL.pdf`.
+
 ## [1.143.3] - 2026-12-11
 
 ### Fixed

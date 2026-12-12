@@ -25,10 +25,11 @@ import { lifecycleApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
 import { ClusterSidebar, InfoHint, PageShell, RunLogPanel, SegTabs } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
+import { EmptyState, ErrorState, LoadingState, SelectClusterEmptyState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
 import { LevelIcon } from '@/components/manager/badges';
 import { KindDialog } from '@/components/k8s-inspector/KindDialog';
-import { BTN } from '@/components/manager/shared';
+import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import {
   NODE_MODE_HINT, NODE_MODE_LABEL, STAGES, STAGE_META, STATUS_LABEL, STATUS_LEVEL, hrefOf, nextStage, nodeModesOf, stageLabel,
 } from '@/components/manager/lifecycle/meta';
@@ -45,8 +46,8 @@ interface Kind { id: string; label: string; name: string; hint: string; stage?: 
 
 const PRIMARY = 'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 const SECONDARY = 'inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-const CHIP = 'rounded-lg border border-border px-2 py-0.5 text-xs text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-const ICON_BTN = 'grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+const CHIP = 'rounded-xl border border-border px-2 py-0.5 text-xs text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+const ICON_BTN = 'grid h-7 w-7 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 const INPUT = 'w-full rounded-xl border border-border bg-background px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-primary';
 
 const PENDING: LifecycleResult = { status: 'pending', evidence: '아직 평가 전', nodes: [] };
@@ -89,14 +90,14 @@ function ResultRow({ check, r, progress, included, stale, selectable, onToggle, 
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-sm text-foreground">{check.title}</span>
-          {showStage && <span className="rounded-md border border-border px-1 text-xs text-muted-foreground">{STAGE_META[check.stage].label}</span>}
-          {check.required && <span className="rounded-md bg-secondary px-1 text-xs text-muted-foreground">필수</span>}
-          {check.manual && <span className="rounded-md border border-border px-1 text-xs text-muted-foreground">수동</span>}
-          {!included && <span className="rounded-md border border-dashed border-border px-1 text-xs text-muted-foreground">제외</span>}
-          {stale && included && !live && <span className="rounded-md border border-dashed border-border px-1 text-xs text-muted-foreground" title="이번 실행에 포함되지 않아 이전 결과를 보여 줍니다">이전 결과</span>}
+          {showStage && <span className="rounded border border-border px-1 text-xs text-muted-foreground">{STAGE_META[check.stage].label}</span>}
+          {check.required && <span className="rounded bg-secondary px-1 text-xs text-muted-foreground">필수</span>}
+          {check.manual && <span className="rounded border border-border px-1 text-xs text-muted-foreground">수동</span>}
+          {!included && <span className="rounded border border-dashed border-border px-1 text-xs text-muted-foreground">제외</span>}
+          {stale && included && !live && <span className="rounded border border-dashed border-border px-1 text-xs text-muted-foreground" title="이번 실행에 포함되지 않아 이전 결과">이전 결과</span>}
           <InfoHint text={`${check.hint}\n근거: ${check.fact}${r.checkedAt ? `\n판정 ${fmt(r.checkedAt)}` : ''}`} label={`${check.title} 설명`} />
         </div>
-        <div className={cn('truncate text-xs', !live && r.status === 'fail' ? 'text-status-critical' : !live && r.status === 'warn' ? 'text-status-warning' : progress === 'running' ? 'text-primary' : 'text-muted-foreground')}
+        <div className={cn('truncate text-xs', progress === 'running' ? 'text-primary' : 'text-muted-foreground')}
           title={evidence}>
           {!live && <span className="sr-only">{STATUS_LABEL[r.status]} — </span>}{evidence}
           {!live && r.confirmedBy && <span className="ml-1.5 text-muted-foreground">· 확인 {r.confirmedBy}</span>}
@@ -105,7 +106,7 @@ function ResultRow({ check, r, progress, included, stale, selectable, onToggle, 
           <ul className="mt-1 flex flex-wrap gap-1" aria-label={`${check.title} 해당 노드`}>
             {r.nodes.slice(0, 30).map((n) => (
               <li key={n.name} title={n.value}
-                className={cn('rounded-md border px-1.5 text-xs', r.status === 'fail' ? 'border-status-critical/30 text-status-critical' : 'border-status-warning/30 text-status-warning')}>
+                className="rounded border border-border px-1.5 text-xs text-foreground">
                 {n.name} <span className="text-muted-foreground">{n.value}</span>
               </li>
             ))}
@@ -172,8 +173,8 @@ function StateLine({ detail, clusterId, canOperate, withHint, isAdmin }: {
         <input className={INPUT} value={owner} onChange={(e) => setOwner(e.target.value)} maxLength={128} />
       </label>
       <label className="block">
-        <span className="mb-0.5 block text-xs text-muted-foreground">단계{isAdmin ? '' : ' (관리자만 지정)'}</span>
-        <select className={INPUT} value={stage} disabled={!isAdmin} onChange={(e) => setStage(e.target.value as LifecycleStage)}>
+        <span className="mb-0.5 block text-xs text-muted-foreground">단계</span>
+        <select className={INPUT} value={stage} disabled={!isAdmin} title={isAdmin ? undefined : '관리자 전용'} onChange={(e) => setStage(e.target.value as LifecycleStage)}>
           {STAGES.map((s) => <option key={s} value={s}>{stageLabel(s)}</option>)}
         </select>
       </label>
@@ -330,7 +331,6 @@ export function K8sInspectorPage() {
 
   const rs = runState && runState.kindId === kind.id ? runState : null;
   const doneN = rs ? rs.order.filter((k) => rs.progress[k] === 'done').length : 0;
-  const pct = rs && rs.order.length ? Math.round((doneN / rs.order.length) * 100) : 0;
   const tally = rs ? rs.order.reduce((a, k) => {
     if (rs.progress[k] !== 'done') return a;
     const st = (liveResults[k] ?? saved[k] ?? PENDING).status;
@@ -385,7 +385,7 @@ export function K8sInspectorPage() {
         <ClusterSidebar clusters={clusters} selectedId={clusterId || null} onSelect={(id) => setSelectedCluster(id ?? '')} iconOnly />
         <div className="min-w-0 flex-1">
           <PageHeader className="mb-3" icon={ScanSearch} title="K8S 인스펙터"
-            titleExtra={<InfoHint text={'클러스터 생명주기 점검 — 기본 Day 0 설계 · Day 1 구축 · Day 2 운영 · Day 3 고도화 + 사용자 정의(항목 묶음).\n각 종류 안에 클러스터 항목(PEP 데이터)과 노드 항목(K8S API·에이전트·노드 인스펙터 결과)이 있고, 항목마다 골라 일부만 실행할 수 있습니다.\n현재 단계의 필수 항목이 모두 통과하면 다음 단계로 전환합니다. 실행은 조회만 하고 노드를 바꾸지 않습니다.'} />} />
+            titleExtra={<InfoHint text={'클러스터 생명주기(Day 0~3)와 사용자 정의 항목 묶음을 조회만으로 점검합니다.\n현재 단계의 필수 항목이 모두 통과하면 다음 단계로 전환합니다.'} />} />
 
           {dialog.open && (
             <KindDialog key={dialog.edit?.id ?? 'new'} open initial={dialog.edit} checks={detail?.checks ?? []}
@@ -449,19 +449,19 @@ export function K8sInspectorPage() {
                 </fieldset>
 
                 {kind.custom ? (
-                  <p className="text-xs text-muted-foreground">사용자 정의 — 만든 사람 {kind.custom.createdBy ?? '-'}. 단계 전환과 무관합니다.</p>
+                  <p className="flex items-center gap-1 text-xs text-muted-foreground">만든 사람 {kind.custom.createdBy ?? '—'}<InfoHint label="사용자 정의" text="사용자 정의 종류는 단계 전환과 무관합니다." /></p>
                 ) : next && gate && (
                   <div className="space-y-1.5 text-sm">
                     <p className="flex items-center gap-1 text-muted-foreground">
                       전환 게이트 <InfoHint text={'이 Day 의 모든 항목(노드 모드 전부) 기준. 필수 항목이 실패·대기면 막히고, 경고는 확인 표시 후 넘어갈 수 있습니다.'} />
                     </p>
                     {gate.blockers.map((b) => (
-                      <div key={b.key} className="flex items-center gap-1.5 text-status-critical">
+                      <div key={b.key} className="flex items-center gap-1.5 text-foreground">
                         <LevelIcon level={STATUS_LEVEL[b.status]} className="h-3.5 w-3.5" /><span className="truncate">{b.title}</span>
                       </div>
                     ))}
                     {gate.warns.map((w) => (
-                      <div key={w.key} className="flex items-center gap-1.5 text-status-warning">
+                      <div key={w.key} className="flex items-center gap-1.5 text-foreground">
                         <LevelIcon level="warning" className="h-3.5 w-3.5" /><span className="truncate">{w.title}</span>
                       </div>
                     ))}
@@ -485,7 +485,7 @@ export function K8sInspectorPage() {
                 {next && (
                   <button type="button" className={SECONDARY} onClick={advance} aria-label={advanceLabel}
                     disabled={!canOperate || blocked || needAck || running || advanceM.isPending}
-                    title={!canOperate ? withHint(advanceLabel) : blocked ? `필수 항목 ${gate?.blockers.length}건이 통과하지 않았습니다` : needAck ? `경고 ${gate?.warns.length}건을 확인해야 합니다` : advanceLabel}>
+                    title={!canOperate ? withHint(advanceLabel) : blocked ? `필수 미통과 ${gate?.blockers.length}건` : needAck ? `경고 ${gate?.warns.length}건 확인 필요` : advanceLabel}>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />{advanceLabel}
                   </button>
                 )}
@@ -501,10 +501,7 @@ export function K8sInspectorPage() {
               <MacCard title={kind.custom ? kind.name : `${kind.label} ${kind.name}`} rootClassName="flex min-h-0 flex-[2] flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-y-auto"
                 titleExtra={rs ? (
                   <span className="inline-flex items-center gap-2 text-xs">
-                    <span className={cn('tabular-nums', running ? 'text-primary' : 'text-muted-foreground')}>{running ? '진행' : rs.seq ? `#${rs.seq} 완료` : '완료'} {doneN}/{rs.order.length}</span>
-                    <span className="h-1.5 w-28 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`진행 ${doneN}/${rs.order.length}`}>
-                      <span className={cn('block h-full rounded-full', tally.fail ? 'bg-status-critical' : 'bg-primary')} style={{ width: `${pct}%` }} />
-                    </span>
+                    <span role="status" className={cn('tabular-nums', running ? 'text-primary' : 'text-muted-foreground')}>{running ? '진행' : rs.seq ? `#${rs.seq} 완료` : '완료'} {doneN}/{rs.order.length}</span>
                     <span className="tabular-nums text-muted-foreground">
                       통과 {tally.pass ?? 0}{tally.warn ? <span className="text-status-warning"> · 경고 {tally.warn}</span> : null}{tally.fail ? <span className="text-status-critical"> · 실패 {tally.fail}</span> : null}
                     </span>
@@ -512,33 +509,42 @@ export function K8sInspectorPage() {
                 ) : <span className="text-xs text-muted-foreground">{lastRunAt ? `최근 판정 ${fmt(lastRunAt)}` : '판정 기록 없음'}</span>}
                 actions={<SegTabs mode="tabs" label="결과 보기" value={tab} onChange={(t) => setParams({ tab: t })} options={[['results', '결과'], ['history', '이력']] as const} />}>
                 {tab === 'history' ? (
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-muted-foreground">
-                      <tr className="border-b border-border">
-                        <th className="px-4 py-2 font-medium">#</th><th className="px-2 py-2 font-medium">시각</th><th className="px-2 py-2 font-medium">점검 종류</th>
-                        <th className="px-2 py-2 font-medium">범위</th><th className="px-2 py-2 font-medium">통과 · 경고 · 실패 · 대기</th><th className="px-2 py-2 font-medium">실행</th>
+                  runsQ.isLoading ? <LoadingState compact />
+                    : runsQ.isError ? <ErrorState compact error={runsQ.error} onRetry={() => void runsQ.refetch()} />
+                    : (runsQ.data ?? []).length === 0 ? <EmptyState compact title="실행 기록 없음" description="점검을 실행하면 실행마다 한 줄씩 남습니다." />
+                    : (
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr>
+                        <th className={cn(SHEET_TH, 'text-right')}>#</th><th className={SHEET_TH}>시각</th><th className={SHEET_TH}>점검 종류</th>
+                        <th className={SHEET_TH}>범위</th><th className={cn(SHEET_TH, 'text-right')}>통과</th><th className={cn(SHEET_TH, 'text-right')}>경고</th>
+                        <th className={cn(SHEET_TH, 'text-right')}>실패</th><th className={cn(SHEET_TH, 'text-right')}>대기</th><th className={SHEET_TH}>실행</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border">
+                    <tbody>
                       {(runsQ.data ?? []).map((h) => (
                         <tr key={h.id} className="hover:bg-secondary/40">
-                          <td className="px-4 py-2 tabular-nums">{h.seq}</td><td className="px-2 py-2 tabular-nums">{fmt(h.startedAt)}</td>
-                          <td className="px-2 py-2">{h.stage ? STAGE_META[h.stage].label : h.kindLabel}{h.status === 'failed' && <span className="ml-1 text-xs text-status-critical" title={h.error ?? ''}>실패</span>}</td>
-                          <td className="px-2 py-2">{h.scope} <span className="text-xs text-muted-foreground">· {h.checkCount}개</span></td>
-                          <td className="px-2 py-2 tabular-nums">{h.summary.pass ?? 0} · <span className={h.summary.warn ? 'text-status-warning' : ''}>{h.summary.warn ?? 0}</span> · <span className={h.summary.fail ? 'text-status-critical' : ''}>{h.summary.fail ?? 0}</span> · {h.summary.pending ?? 0}</td>
-                          <td className="px-2 py-2">{h.requestedBy}</td>
+                          <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{h.seq}</td>
+                          <td className={cn(SHEET_TD, 'whitespace-nowrap tabular-nums')}>{fmt(h.startedAt)}</td>
+                          <td className={SHEET_TD}>{h.stage ? STAGE_META[h.stage].label : h.kindLabel}{h.status === 'failed' && <span className="ml-1 text-xs text-status-critical" title={h.error ?? ''}>실패</span>}</td>
+                          <td className={SHEET_TD}>{h.scope} <span className="text-xs text-muted-foreground">· {h.checkCount}개</span></td>
+                          <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{h.summary.pass ?? 0}</td>
+                          <td className={cn(SHEET_TD, 'text-right tabular-nums', h.summary.warn ? 'text-status-warning' : 'text-muted-foreground')}>{h.summary.warn ?? 0}</td>
+                          <td className={cn(SHEET_TD, 'text-right tabular-nums', h.summary.fail ? 'text-status-critical' : 'text-muted-foreground')}>{h.summary.fail ?? 0}</td>
+                          <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{h.summary.pending ?? 0}</td>
+                          <td className={SHEET_TD}>{h.requestedBy}</td>
                         </tr>
                       ))}
-                      {runsQ.data && runsQ.data.length === 0 && (
-                        <tr><td colSpan={6} className="px-4 py-6 text-center text-sm text-muted-foreground">실행 기록 없음</td></tr>
-                      )}
                     </tbody>
                   </table>
+                    )
                 ) : !detail ? (
-                  <p className="px-4 py-6 text-sm text-muted-foreground">{detailQ.isError ? '불러오지 못했습니다.' : clusterId ? '불러오는 중…' : '클러스터를 고르세요.'}</p>
+                  !clusterId ? <SelectClusterEmptyState compact />
+                    : detailQ.isError ? <ErrorState compact error={detailQ.error} onRetry={() => void detailQ.refetch()} />
+                    : <LoadingState compact />
                 ) : (
                   <>
-                    {groups.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">이 종류에 켜진 항목이 없습니다.</p>}
+                    {groups.length === 0 && <EmptyState compact title="켜진 항목 없음" description="관리자가 끈 항목만 남은 종류입니다. 다른 종류를 고르세요." />}
                     {groups.map((g) => {
                       const inc = g.checks.filter((c) => isIncluded(c.key)).length;
                       return (
@@ -566,7 +572,7 @@ export function K8sInspectorPage() {
                       <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-4 py-2 text-xs text-muted-foreground">
                         <span>{kind.label} 도구</span>
                         {STAGE_META[kind.stage].tools.map((t) => (
-                          <Link key={t.to} to={t.to} className="rounded-md border border-border px-1.5 py-0.5 text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{t.label}</Link>
+                          <Link key={t.to} to={t.to} className="rounded border border-border px-1.5 py-0.5 text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{t.label}</Link>
                         ))}
                       </div>
                     )}
