@@ -38,7 +38,7 @@ export const en: TranslationResource = {
       mc: 'mc Client',
       isilonNfs: 'NFS Monitoring',
       osParamWatch: 'OS Parameter Watch',
-      nodeInspector: 'Node Inspector',
+      nodeInspector: 'K8S Inspector',
       nodes: 'Nodes',
       ciliumDatapath: 'Cilium Datapath',
       serviceConfig: 'Service Config',

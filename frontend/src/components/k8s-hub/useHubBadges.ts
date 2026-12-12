@@ -33,7 +33,7 @@ export function useHubBadges(clusterId: string): HubBadges {
 
     const run = inspector.data;
     if (run && run.status === 'done' && run.summary) {
-      out['node-inspector'] = { fail: run.summary.fail ?? 0, warn: (run.summary.warn ?? 0) + (run.summary.error ?? 0) };
+      out.inspector = { fail: run.summary.fail ?? 0, warn: (run.summary.warn ?? 0) + (run.summary.error ?? 0) };
     }
 
     const nodes = params.data?.nodes;

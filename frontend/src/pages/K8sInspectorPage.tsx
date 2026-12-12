@@ -1,5 +1,5 @@
-// K8S 인스펙터 — 노드 인스펙터를 클러스터 생명주기로 넓힌 화면. K8s 클러스터 허브 ▸ 점검 ▸ K8S 인스펙터
-// (`/manager/clusters/:clusterId/inspector?kind=day1`). 점검 종류 = 기본 Day 0 설계 · Day 1 구축 · Day 2 운영 · Day 3 고도화 +
+// K8S 인스펙터 — 클러스터 생명주기 점검 + 노드 검사(옛 노드 인스펙터를 옮겨 합침). K8s 클러스터 허브 ▸ 점검 ▸ K8S 인스펙터
+// (`/manager/clusters/:clusterId/inspector?kind=day1`, 노드 검사는 `?scope=node` — `components/k8s-inspector/NodeInspectorView.tsx`). 점검 종류 = 기본 Day 0 설계 · Day 1 구축 · Day 2 운영 · Day 3 고도화 +
 // 사용자 정의(항목 묶음, `lifecycle_kinds`). 종류 안의 항목은 대상 그룹 클러스터(PEP 데이터) · 노드(K8S API·에이전트·노드 인스펙터 결과)로 나뉜다.
 // - 부분 실행: 항목마다 체크(그룹 머리·빠른 선택 — 전체/필수만/문제만/해제)로 고른 것만 실행한다.
 // - 실시간 진행: SSE `check` 이벤트로 항목 행이 대기 → 진행 중 → 결과로 바뀌고, 결과 카드 머리에 진행 n/m.
@@ -8,11 +8,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowRight, Boxes, CircleDashed, Clock, ExternalLink, Loader2, Pencil, Play, Plus, ScanSearch, Server, Undo2, UserCheck,
+  ArrowLeft, ArrowRight, Boxes, CircleDashed, Clock, ExternalLink, ListChecks, Loader2, Pencil, Play, Plus, ScanSearch, Server,
+  ServerCog, Undo2, UserCheck,
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
-import { useUrlParams } from '@/hooks/useUrlParams';
+import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
@@ -23,11 +24,15 @@ import {
 import { useAuthStore } from '@/stores/authStore';
 import { lifecycleApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
-import { ClusterSidebar, InfoHint, PageShell, RunLogPanel, SegTabs } from '@/components/common';
+import {
+  ClusterSidebar, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs, SelectClusterEmptyState,
+} from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { LevelIcon } from '@/components/manager/badges';
 import { KindDialog } from '@/components/k8s-inspector/KindDialog';
+import { NodeInspectorView } from '@/components/k8s-inspector/NodeInspectorView';
+import { nodeInspectorPanelOf } from '@/components/k8s-inspector/nodePanel';
 import { BTN } from '@/components/manager/shared';
 import {
   NODE_MODE_HINT, NODE_MODE_LABEL, STAGES, STAGE_META, STATUS_LABEL, STATUS_LEVEL, hrefOf, nextStage, nodeModesOf, stageLabel,
@@ -186,12 +191,8 @@ function StateLine({ detail, clusterId, canOperate, withHint, isAdmin }: {
   );
 }
 
-export function K8sInspectorPage() {
-  const { data: clusters = [] } = useClusters();
-  const hub = useK8sHub();
-  const [selectedCluster, setSelectedCluster] = useState('');
-  const clusterId = hub ? hub.clusterId : (selectedCluster || clusters[0]?.id || '');
-  const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? '';
+/** 생명주기(Day 0~3 · 사용자 정의) 보기 — 단계별 체크 항목 판정·전환 게이트. */
+function LifecycleView({ clusterId, clusterName }: { clusterId: string; clusterName: string }) {
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const detailQ = useLifecycleCluster(clusterId);
   const detail = detailQ.data && detailQ.data.cluster.id === clusterId ? detailQ.data : undefined;
@@ -380,201 +381,272 @@ export function K8sInspectorPage() {
   };
 
   return (
+    <>
+      {dialog.open && (
+        <KindDialog key={dialog.edit?.id ?? 'new'} open initial={dialog.edit} checks={detail?.checks ?? []}
+          onClose={() => setDialog({ open: false, edit: null })}
+          onSaved={(k) => { setDialog({ open: false, edit: null }); selectKind(k.id); }}
+          onDeleted={() => { setDialog({ open: false, edit: null }); selectKind(currentStage); }} />
+      )}
+
+      <div className="grid grid-cols-1 gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[640px] lg:grid-cols-[320px_minmax(0,1fr)]">
+        {/* 좌: 실행 조건 */}
+        <MacCard title="실행 조건" rootClassName="flex min-w-0 flex-col lg:min-h-0" bodyPadding="p-0" className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
+            {detail && <StateLine key={`${clusterId}-${detail.state.stage}-${detail.state.owner ?? ''}`} detail={detail} clusterId={clusterId}
+              canOperate={canOperate} withHint={withHint} isAdmin={isAdmin} />}
+            <div role="radiogroup" aria-label="점검 종류" className="space-y-1.5">
+              <p className="flex items-center gap-1 text-sm text-muted-foreground">
+                점검 종류 <InfoHint text="생명주기(Day 0~3)는 기본 제공 — 「현재」 단계의 항목이 다음 단계로 넘어가는 관문입니다. 사용자 정의 종류는 항목을 골라 묶은 것으로 단계 전환과 무관합니다." />
+              </p>
+              {BUILTIN.map(renderKind)}
+              <div className="flex items-center gap-1 pt-2 text-xs text-muted-foreground">
+                사용자 정의
+                <button type="button" className={cn(CHIP, 'ml-auto inline-flex items-center gap-1')} disabled={running || !canOperate || !detail}
+                  onClick={() => setDialog({ open: true, edit: null })} title={withHint('점검 종류 만들기')}>
+                  <Plus className="h-3 w-3" aria-hidden="true" />점검 종류
+                </button>
+              </div>
+              {customKinds.length === 0
+                ? <p className="text-xs text-muted-foreground">만든 점검 종류 없음</p>
+                : customKinds.map(renderKind)}
+            </div>
+
+            <fieldset className="space-y-1.5">
+              <legend className="mb-1 flex w-full items-center text-sm text-muted-foreground">
+                항목 선택 <span className="ml-auto text-xs tabular-nums">{selected.length}/{kindChecks.length}</span>
+              </legend>
+              {groups.map((g) => {
+                const inc = g.checks.filter((c) => isIncluded(c.key)).length;
+                return (
+                  <label key={g.target} className="flex items-center gap-2 text-sm">
+                    <TriCheckbox label={`${g.label} 항목 전체`} checked={inc === g.checks.length} indeterminate={inc > 0 && inc < g.checks.length}
+                      disabled={running} onChange={() => setMany(g.checks.map((c) => c.key), inc < g.checks.length)} />
+                    <g.icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                    {g.target === 'node' ? '노드' : '클러스터'}
+                    <span className="ml-auto text-xs tabular-nums text-muted-foreground">{inc}/{g.checks.length}</span>
+                  </label>
+                );
+              })}
+              {kind.stage && stageModes.length > 1 && nodeMode && (
+                <div className="pl-6">
+                  <SegTabs label="노드 검사 모드" value={nodeMode} onChange={(m) => kind.stage && setModeByStage((p) => ({ ...p, [kind.stage as LifecycleStage]: m }))}
+                    options={stageModes.map((m) => [m, NODE_MODE_LABEL[m], NODE_MODE_HINT[m]] as const)} />
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1 pt-1" role="group" aria-label="빠른 선택">
+                <button type="button" className={CHIP} disabled={running} onClick={() => quick(() => true)}>전체</button>
+                <button type="button" className={CHIP} disabled={running} onClick={() => quick((c) => c.required)}>필수만</button>
+                <button type="button" className={CHIP} disabled={running} onClick={() => quick((c) => isProblem(result(c)))}
+                  title="직전 결과가 실패·경고·대기인 항목만">문제만</button>
+                <button type="button" className={CHIP} disabled={running} onClick={() => quick(() => false)}>해제</button>
+              </div>
+            </fieldset>
+
+            {kind.custom ? (
+              <p className="text-xs text-muted-foreground">사용자 정의 — 만든 사람 {kind.custom.createdBy ?? '-'}. 단계 전환과 무관합니다.</p>
+            ) : next && gate && (
+              <div className="space-y-1.5 text-sm">
+                <p className="flex items-center gap-1 text-muted-foreground">
+                  전환 게이트 <InfoHint text={'이 Day 의 모든 항목(노드 모드 전부) 기준. 필수 항목이 실패·대기면 막히고, 경고는 확인 표시 후 넘어갈 수 있습니다.'} />
+                </p>
+                {gate.blockers.map((b) => (
+                  <div key={b.key} className="flex items-center gap-1.5 text-status-critical">
+                    <LevelIcon level={STATUS_LEVEL[b.status]} className="h-3.5 w-3.5" /><span className="truncate">{b.title}</span>
+                  </div>
+                ))}
+                {gate.warns.map((w) => (
+                  <div key={w.key} className="flex items-center gap-1.5 text-status-warning">
+                    <LevelIcon level="warning" className="h-3.5 w-3.5" /><span className="truncate">{w.title}</span>
+                  </div>
+                ))}
+                {!blocked && gate.warns.length > 0 && (
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="h-4 w-4 rounded accent-primary" />
+                    경고 {gate.warns.length}건 확인
+                  </label>
+                )}
+                {!blocked && gate.warns.length === 0 && <p className="text-muted-foreground">막힌 항목 없음</p>}
+              </div>
+            )}
+          </div>
+          {/* 하단 고정 실행 바 */}
+          <div className="space-y-2 border-t border-border px-4 py-3">
+            <button type="button" className={PRIMARY} onClick={() => void execute()} disabled={running || selected.length === 0 || !canOperate || !detail}
+              title={!canOperate ? withHint('점검 실행') : selected.length === 0 ? '항목을 하나 이상 고르세요' : `${kind.name} 점검 실행 — 조회만 하고 노드를 바꾸지 않습니다`}>
+              {running ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
+              {running ? `실행 중 ${doneN}/${rs?.order.length ?? selected.length}` : selected.length < kindChecks.length ? `항목 ${selected.length}개 실행` : `${kind.label} 점검 실행`}
+            </button>
+            {next && (
+              <button type="button" className={SECONDARY} onClick={advance} aria-label={advanceLabel}
+                disabled={!canOperate || blocked || needAck || running || advanceM.isPending}
+                title={!canOperate ? withHint(advanceLabel) : blocked ? `필수 항목 ${gate?.blockers.length}건이 통과하지 않았습니다` : needAck ? `경고 ${gate?.warns.length}건을 확인해야 합니다` : advanceLabel}>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />{advanceLabel}
+              </button>
+            )}
+          </div>
+        </MacCard>
+
+        {/* 우: 실행 로그(중심) + 결과 */}
+        <div className="flex min-h-0 min-w-0 flex-col gap-3">
+          <div className="flex min-h-[200px] flex-1 flex-col">
+            <RunLogPanel run={run} show={showLog} onShowChange={setShowLog} fill
+              idleHint="점검을 실행하면 항목별 판정 과정이 여기에 실시간으로 쌓입니다. 관리자에게는 클러스터에 보낸 조회 명령도 보입니다." />
+          </div>
+          <MacCard title={kind.custom ? kind.name : `${kind.label} ${kind.name}`} rootClassName="flex min-h-0 flex-[2] flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-y-auto"
+            titleExtra={rs ? (
+              <span className="inline-flex items-center gap-2 text-xs">
+                <span className={cn('tabular-nums', running ? 'text-primary' : 'text-muted-foreground')}>{running ? '진행' : rs.seq ? `#${rs.seq} 완료` : '완료'} {doneN}/{rs.order.length}</span>
+                <span className="h-1.5 w-28 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`진행 ${doneN}/${rs.order.length}`}>
+                  <span className={cn('block h-full rounded-full', tally.fail ? 'bg-status-critical' : 'bg-primary')} style={{ width: `${pct}%` }} />
+                </span>
+                <span className="tabular-nums text-muted-foreground">
+                  통과 {tally.pass ?? 0}{tally.warn ? <span className="text-status-warning"> · 경고 {tally.warn}</span> : null}{tally.fail ? <span className="text-status-critical"> · 실패 {tally.fail}</span> : null}
+                </span>
+              </span>
+            ) : <span className="text-xs text-muted-foreground">{lastRunAt ? `최근 판정 ${fmt(lastRunAt)}` : '판정 기록 없음'}</span>}
+            actions={<SegTabs mode="tabs" label="결과 보기" value={tab} onChange={(t) => setParams({ tab: t })} options={[['results', '결과'], ['history', '이력']] as const} />}>
+            {tab === 'history' ? (
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-muted-foreground">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">#</th><th className="px-2 py-2 font-medium">시각</th><th className="px-2 py-2 font-medium">점검 종류</th>
+                    <th className="px-2 py-2 font-medium">범위</th><th className="px-2 py-2 font-medium">통과 · 경고 · 실패 · 대기</th><th className="px-2 py-2 font-medium">실행</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {(runsQ.data ?? []).map((h) => (
+                    <tr key={h.id} className="hover:bg-secondary/40">
+                      <td className="px-4 py-2 tabular-nums">{h.seq}</td><td className="px-2 py-2 tabular-nums">{fmt(h.startedAt)}</td>
+                      <td className="px-2 py-2">{h.stage ? STAGE_META[h.stage].label : h.kindLabel}{h.status === 'failed' && <span className="ml-1 text-xs text-status-critical" title={h.error ?? ''}>실패</span>}</td>
+                      <td className="px-2 py-2">{h.scope} <span className="text-xs text-muted-foreground">· {h.checkCount}개</span></td>
+                      <td className="px-2 py-2 tabular-nums">{h.summary.pass ?? 0} · <span className={h.summary.warn ? 'text-status-warning' : ''}>{h.summary.warn ?? 0}</span> · <span className={h.summary.fail ? 'text-status-critical' : ''}>{h.summary.fail ?? 0}</span> · {h.summary.pending ?? 0}</td>
+                      <td className="px-2 py-2">{h.requestedBy}</td>
+                    </tr>
+                  ))}
+                  {runsQ.data && runsQ.data.length === 0 && (
+                    <tr><td colSpan={6} className="px-4 py-6 text-center text-sm text-muted-foreground">실행 기록 없음</td></tr>
+                  )}
+                </tbody>
+              </table>
+            ) : !detail ? (
+              <p className="px-4 py-6 text-sm text-muted-foreground">{detailQ.isError ? '불러오지 못했습니다.' : clusterId ? '불러오는 중…' : '클러스터를 고르세요.'}</p>
+            ) : (
+              <>
+                {groups.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">이 종류에 켜진 항목이 없습니다.</p>}
+                {groups.map((g) => {
+                  const inc = g.checks.filter((c) => isIncluded(c.key)).length;
+                  return (
+                    <section key={g.target} aria-label={`${g.label} 항목`}>
+                      <div className="flex items-center gap-2 border-b border-border bg-muted/20 px-4 py-1.5 text-xs text-muted-foreground">
+                        <TriCheckbox label={`${g.label} 항목 전체`} checked={inc === g.checks.length} indeterminate={inc > 0 && inc < g.checks.length}
+                          disabled={running} onChange={() => setMany(g.checks.map((c) => c.key), inc < g.checks.length)} />
+                        <g.icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="font-semibold text-foreground">{g.label}</span>
+                        <span className="tabular-nums">선택 {inc}/{g.checks.length}</span>
+                        <InfoHint text={g.hint} label={`${g.label} 설명`} />
+                      </div>
+                      <ul className="divide-y divide-border">
+                        {g.checks.map((c) => (
+                          <ResultRow key={c.key} check={c} r={result(c)} progress={rs?.progress[c.key]} included={isIncluded(c.key)}
+                            stale={!!rs && rs.finished && !rs.order.includes(c.key)} selectable={!running} onToggle={() => toggleOne(c.key)}
+                            clusterId={clusterId} canOperate={canOperate} withHint={withHint} showStage={!!kind.custom}
+                            busy={confirmM.isPending || running} onConfirm={(undo) => confirm(c, undo)} />
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
+                {kind.stage && (
+                  <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+                    <span>{kind.label} 도구</span>
+                    {STAGE_META[kind.stage].tools.map((t) => (
+                      <Link key={t.to} to={t.to} className="rounded-md border border-border px-1.5 py-0.5 text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{t.label}</Link>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </MacCard>
+        </div>
+      </div>
+    </>
+  );
+}
+
+const NODE_HINT = '노드를 바꾸지 않는 조회형 검사. K8S 노드 정보·노드 에이전트 보고·(켜면) SSH 조회 묶음으로 버전·커널·OS 일치, sysctl 기준, 이름 해석·시간·스왑·디스크를 판정한다. 비교는 같은 역할(control-plane·worker·gpu…) 노드끼리, 유지보수 중인 노드는 기본 제외.';
+const LIFECYCLE_HINT = '클러스터 생명주기 점검 — 기본 Day 0 설계 · Day 1 구축 · Day 2 운영 · Day 3 고도화 + 사용자 정의(항목 묶음).\n각 종류 안에 클러스터 항목(PEP 데이터)과 노드 항목(K8S API·에이전트·노드 검사 결과)이 있고, 항목마다 골라 일부만 실행할 수 있습니다.\n현재 단계의 필수 항목이 모두 통과하면 다음 단계로 전환합니다. 실행은 조회만 하고 노드를 바꾸지 않습니다.';
+const HEAD_BTN = 'h-8 inline-flex items-center gap-1.5 rounded-xl border border-border px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+type Scope = 'lifecycle' | 'node';
+const SCOPES = ['lifecycle', 'node'] as const;
+
+/**
+ * K8S 인스펙터 — 생명주기(Day 0~3 · 사용자 정의) 와 노드 검사(옛 노드 인스펙터 — 정기·업그레이드 전·노드 추가 전·검사 관리)를
+ * 한 화면에서 `?scope=lifecycle|node` 로 나눈다. 옛 허브 뷰 `node-inspector` 는 `inspector?scope=node` 로 온다(RETIRED_HUB_VIEWS).
+ */
+export function K8sInspectorPage() {
+  const { data: clusters = [], isLoading } = useClusters();
+  const hub = useK8sHub();
+  const [selectedCluster, setSelectedCluster] = useState('');
+  const clusterId = hub ? hub.clusterId : (selectedCluster || clusters[0]?.id || '');
+  const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? '';
+  const [params, setParams] = useUrlParams({ scope: 'lifecycle', panel: '', mode: '', tab: '', run: '', filter: '', kind: '' });
+  const scope: Scope = pickParam(params.scope, SCOPES, 'lifecycle');
+  const nodePanel = nodeInspectorPanelOf(params);
+  // 보기를 바꾸면 다른 보기의 쿼리(tab·run·kind…)는 버린다 — 두 보기가 `tab` 같은 키를 다른 값으로 쓴다.
+  const switchScope = (next: Scope) => {
+    if (next !== scope) setParams({ scope: next, panel: null, mode: null, tab: null, run: null, filter: null, kind: null });
+  };
+
+  const nodeActions = scope === 'node' && clusterId ? (
+    nodePanel === 'run' ? (
+      <>
+        <button type="button" onClick={() => setParams({ mode: 'prejoin', run: null })}
+          title="클러스터에 넣기 전 새 호스트를 검사(노드 지정 → 접속 정보 → 검사 → 노드 그룹)" className={HEAD_BTN}>
+          <ServerCog className="h-4 w-4" aria-hidden /> 노드 추가 전
+        </button>
+        <button type="button" onClick={() => setParams({ panel: 'checks' })} className={HEAD_BTN}>
+          <ListChecks className="h-4 w-4" aria-hidden /> 검사 관리
+        </button>
+      </>
+    ) : (
+      <button type="button" onClick={() => setParams({ panel: null, mode: null })} className={HEAD_BTN}>
+        <ArrowLeft className="h-4 w-4" aria-hidden /> 실행 화면
+      </button>
+    )
+  ) : null;
+
+  return (
     <div className="app-min-h-screen bg-background">
       <PageShell density="console" className="flex gap-3">
         <ClusterSidebar clusters={clusters} selectedId={clusterId || null} onSelect={(id) => setSelectedCluster(id ?? '')} iconOnly />
         <div className="min-w-0 flex-1">
-          <PageHeader className="mb-3" icon={ScanSearch} title="K8S 인스펙터"
-            titleExtra={<InfoHint text={'클러스터 생명주기 점검 — 기본 Day 0 설계 · Day 1 구축 · Day 2 운영 · Day 3 고도화 + 사용자 정의(항목 묶음).\n각 종류 안에 클러스터 항목(PEP 데이터)과 노드 항목(K8S API·에이전트·노드 인스펙터 결과)이 있고, 항목마다 골라 일부만 실행할 수 있습니다.\n현재 단계의 필수 항목이 모두 통과하면 다음 단계로 전환합니다. 실행은 조회만 하고 노드를 바꾸지 않습니다.'} />} />
-
-          {dialog.open && (
-            <KindDialog key={dialog.edit?.id ?? 'new'} open initial={dialog.edit} checks={detail?.checks ?? []}
-              onClose={() => setDialog({ open: false, edit: null })}
-              onSaved={(k) => { setDialog({ open: false, edit: null }); selectKind(k.id); }}
-              onDeleted={() => { setDialog({ open: false, edit: null }); selectKind(currentStage); }} />
+          <PageHeader className="mb-3" icon={ScanSearch}
+            title={scope === 'node' && nodePanel === 'checks' ? 'K8S 인스펙터 — 검사 관리'
+              : scope === 'node' && nodePanel === 'prejoin' ? 'K8S 인스펙터 — 노드 추가 전' : 'K8S 인스펙터'}
+            titleExtra={(
+              <span className="inline-flex items-center gap-2">
+                {clusterName && !hub && <span className="text-sm text-muted-foreground">— <span className="font-medium text-foreground">{clusterName}</span></span>}
+                <InfoHint text={scope === 'node' ? NODE_HINT : LIFECYCLE_HINT} />
+              </span>
+            )}
+            actions={(
+              <span className="flex items-center gap-2">
+                <SegTabs label="인스펙터 보기" value={scope} onChange={switchScope} size="md"
+                  options={[['lifecycle', '생명주기', 'Day 0~3 단계 점검·전환 게이트·사용자 정의 종류'],
+                    ['node', '노드', '노드 OS 기준 준수·노드 간 일관성 — 정기·업그레이드 전·노드 추가 전·검사 관리']] as const} />
+                {nodeActions}
+              </span>
+            )} />
+          {isLoading && !clusterId ? (
+            <LoadingState />
+          ) : !clusterId ? (
+            <SelectClusterEmptyState />
+          ) : scope === 'node' ? (
+            <NodeInspectorView clusterId={clusterId} clusterName={clusterName} />
+          ) : (
+            <LifecycleView clusterId={clusterId} clusterName={clusterName} />
           )}
-
-          <div className="grid grid-cols-1 gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[640px] lg:grid-cols-[320px_minmax(0,1fr)]">
-            {/* 좌: 실행 조건 */}
-            <MacCard title="실행 조건" rootClassName="flex min-w-0 flex-col lg:min-h-0" bodyPadding="p-0" className="flex min-h-0 flex-1 flex-col">
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-                {detail && <StateLine key={`${clusterId}-${detail.state.stage}-${detail.state.owner ?? ''}`} detail={detail} clusterId={clusterId}
-                  canOperate={canOperate} withHint={withHint} isAdmin={isAdmin} />}
-                <div role="radiogroup" aria-label="점검 종류" className="space-y-1.5">
-                  <p className="flex items-center gap-1 text-sm text-muted-foreground">
-                    점검 종류 <InfoHint text="생명주기(Day 0~3)는 기본 제공 — 「현재」 단계의 항목이 다음 단계로 넘어가는 관문입니다. 사용자 정의 종류는 항목을 골라 묶은 것으로 단계 전환과 무관합니다." />
-                  </p>
-                  {BUILTIN.map(renderKind)}
-                  <div className="flex items-center gap-1 pt-2 text-xs text-muted-foreground">
-                    사용자 정의
-                    <button type="button" className={cn(CHIP, 'ml-auto inline-flex items-center gap-1')} disabled={running || !canOperate || !detail}
-                      onClick={() => setDialog({ open: true, edit: null })} title={withHint('점검 종류 만들기')}>
-                      <Plus className="h-3 w-3" aria-hidden="true" />점검 종류
-                    </button>
-                  </div>
-                  {customKinds.length === 0
-                    ? <p className="text-xs text-muted-foreground">만든 점검 종류 없음</p>
-                    : customKinds.map(renderKind)}
-                </div>
-
-                <fieldset className="space-y-1.5">
-                  <legend className="mb-1 flex w-full items-center text-sm text-muted-foreground">
-                    항목 선택 <span className="ml-auto text-xs tabular-nums">{selected.length}/{kindChecks.length}</span>
-                  </legend>
-                  {groups.map((g) => {
-                    const inc = g.checks.filter((c) => isIncluded(c.key)).length;
-                    return (
-                      <label key={g.target} className="flex items-center gap-2 text-sm">
-                        <TriCheckbox label={`${g.label} 항목 전체`} checked={inc === g.checks.length} indeterminate={inc > 0 && inc < g.checks.length}
-                          disabled={running} onChange={() => setMany(g.checks.map((c) => c.key), inc < g.checks.length)} />
-                        <g.icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-                        {g.target === 'node' ? '노드' : '클러스터'}
-                        <span className="ml-auto text-xs tabular-nums text-muted-foreground">{inc}/{g.checks.length}</span>
-                      </label>
-                    );
-                  })}
-                  {kind.stage && stageModes.length > 1 && nodeMode && (
-                    <div className="pl-6">
-                      <SegTabs label="노드 검사 모드" value={nodeMode} onChange={(m) => kind.stage && setModeByStage((p) => ({ ...p, [kind.stage as LifecycleStage]: m }))}
-                        options={stageModes.map((m) => [m, NODE_MODE_LABEL[m], NODE_MODE_HINT[m]] as const)} />
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-1 pt-1" role="group" aria-label="빠른 선택">
-                    <button type="button" className={CHIP} disabled={running} onClick={() => quick(() => true)}>전체</button>
-                    <button type="button" className={CHIP} disabled={running} onClick={() => quick((c) => c.required)}>필수만</button>
-                    <button type="button" className={CHIP} disabled={running} onClick={() => quick((c) => isProblem(result(c)))}
-                      title="직전 결과가 실패·경고·대기인 항목만">문제만</button>
-                    <button type="button" className={CHIP} disabled={running} onClick={() => quick(() => false)}>해제</button>
-                  </div>
-                </fieldset>
-
-                {kind.custom ? (
-                  <p className="text-xs text-muted-foreground">사용자 정의 — 만든 사람 {kind.custom.createdBy ?? '-'}. 단계 전환과 무관합니다.</p>
-                ) : next && gate && (
-                  <div className="space-y-1.5 text-sm">
-                    <p className="flex items-center gap-1 text-muted-foreground">
-                      전환 게이트 <InfoHint text={'이 Day 의 모든 항목(노드 모드 전부) 기준. 필수 항목이 실패·대기면 막히고, 경고는 확인 표시 후 넘어갈 수 있습니다.'} />
-                    </p>
-                    {gate.blockers.map((b) => (
-                      <div key={b.key} className="flex items-center gap-1.5 text-status-critical">
-                        <LevelIcon level={STATUS_LEVEL[b.status]} className="h-3.5 w-3.5" /><span className="truncate">{b.title}</span>
-                      </div>
-                    ))}
-                    {gate.warns.map((w) => (
-                      <div key={w.key} className="flex items-center gap-1.5 text-status-warning">
-                        <LevelIcon level="warning" className="h-3.5 w-3.5" /><span className="truncate">{w.title}</span>
-                      </div>
-                    ))}
-                    {!blocked && gate.warns.length > 0 && (
-                      <label className="flex items-center gap-2">
-                        <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="h-4 w-4 rounded accent-primary" />
-                        경고 {gate.warns.length}건 확인
-                      </label>
-                    )}
-                    {!blocked && gate.warns.length === 0 && <p className="text-muted-foreground">막힌 항목 없음</p>}
-                  </div>
-                )}
-              </div>
-              {/* 하단 고정 실행 바 */}
-              <div className="space-y-2 border-t border-border px-4 py-3">
-                <button type="button" className={PRIMARY} onClick={() => void execute()} disabled={running || selected.length === 0 || !canOperate || !detail}
-                  title={!canOperate ? withHint('점검 실행') : selected.length === 0 ? '항목을 하나 이상 고르세요' : `${kind.name} 점검 실행 — 조회만 하고 노드를 바꾸지 않습니다`}>
-                  {running ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Play className="h-4 w-4" aria-hidden="true" />}
-                  {running ? `실행 중 ${doneN}/${rs?.order.length ?? selected.length}` : selected.length < kindChecks.length ? `항목 ${selected.length}개 실행` : `${kind.label} 점검 실행`}
-                </button>
-                {next && (
-                  <button type="button" className={SECONDARY} onClick={advance} aria-label={advanceLabel}
-                    disabled={!canOperate || blocked || needAck || running || advanceM.isPending}
-                    title={!canOperate ? withHint(advanceLabel) : blocked ? `필수 항목 ${gate?.blockers.length}건이 통과하지 않았습니다` : needAck ? `경고 ${gate?.warns.length}건을 확인해야 합니다` : advanceLabel}>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />{advanceLabel}
-                  </button>
-                )}
-              </div>
-            </MacCard>
-
-            {/* 우: 실행 로그(중심) + 결과 */}
-            <div className="flex min-h-0 min-w-0 flex-col gap-3">
-              <div className="flex min-h-[200px] flex-1 flex-col">
-                <RunLogPanel run={run} show={showLog} onShowChange={setShowLog} fill
-                  idleHint="점검을 실행하면 항목별 판정 과정이 여기에 실시간으로 쌓입니다. 관리자에게는 클러스터에 보낸 조회 명령도 보입니다." />
-              </div>
-              <MacCard title={kind.custom ? kind.name : `${kind.label} ${kind.name}`} rootClassName="flex min-h-0 flex-[2] flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-y-auto"
-                titleExtra={rs ? (
-                  <span className="inline-flex items-center gap-2 text-xs">
-                    <span className={cn('tabular-nums', running ? 'text-primary' : 'text-muted-foreground')}>{running ? '진행' : rs.seq ? `#${rs.seq} 완료` : '완료'} {doneN}/{rs.order.length}</span>
-                    <span className="h-1.5 w-28 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`진행 ${doneN}/${rs.order.length}`}>
-                      <span className={cn('block h-full rounded-full', tally.fail ? 'bg-status-critical' : 'bg-primary')} style={{ width: `${pct}%` }} />
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">
-                      통과 {tally.pass ?? 0}{tally.warn ? <span className="text-status-warning"> · 경고 {tally.warn}</span> : null}{tally.fail ? <span className="text-status-critical"> · 실패 {tally.fail}</span> : null}
-                    </span>
-                  </span>
-                ) : <span className="text-xs text-muted-foreground">{lastRunAt ? `최근 판정 ${fmt(lastRunAt)}` : '판정 기록 없음'}</span>}
-                actions={<SegTabs mode="tabs" label="결과 보기" value={tab} onChange={(t) => setParams({ tab: t })} options={[['results', '결과'], ['history', '이력']] as const} />}>
-                {tab === 'history' ? (
-                  <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-muted-foreground">
-                      <tr className="border-b border-border">
-                        <th className="px-4 py-2 font-medium">#</th><th className="px-2 py-2 font-medium">시각</th><th className="px-2 py-2 font-medium">점검 종류</th>
-                        <th className="px-2 py-2 font-medium">범위</th><th className="px-2 py-2 font-medium">통과 · 경고 · 실패 · 대기</th><th className="px-2 py-2 font-medium">실행</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {(runsQ.data ?? []).map((h) => (
-                        <tr key={h.id} className="hover:bg-secondary/40">
-                          <td className="px-4 py-2 tabular-nums">{h.seq}</td><td className="px-2 py-2 tabular-nums">{fmt(h.startedAt)}</td>
-                          <td className="px-2 py-2">{h.stage ? STAGE_META[h.stage].label : h.kindLabel}{h.status === 'failed' && <span className="ml-1 text-xs text-status-critical" title={h.error ?? ''}>실패</span>}</td>
-                          <td className="px-2 py-2">{h.scope} <span className="text-xs text-muted-foreground">· {h.checkCount}개</span></td>
-                          <td className="px-2 py-2 tabular-nums">{h.summary.pass ?? 0} · <span className={h.summary.warn ? 'text-status-warning' : ''}>{h.summary.warn ?? 0}</span> · <span className={h.summary.fail ? 'text-status-critical' : ''}>{h.summary.fail ?? 0}</span> · {h.summary.pending ?? 0}</td>
-                          <td className="px-2 py-2">{h.requestedBy}</td>
-                        </tr>
-                      ))}
-                      {runsQ.data && runsQ.data.length === 0 && (
-                        <tr><td colSpan={6} className="px-4 py-6 text-center text-sm text-muted-foreground">실행 기록 없음</td></tr>
-                      )}
-                    </tbody>
-                  </table>
-                ) : !detail ? (
-                  <p className="px-4 py-6 text-sm text-muted-foreground">{detailQ.isError ? '불러오지 못했습니다.' : clusterId ? '불러오는 중…' : '클러스터를 고르세요.'}</p>
-                ) : (
-                  <>
-                    {groups.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">이 종류에 켜진 항목이 없습니다.</p>}
-                    {groups.map((g) => {
-                      const inc = g.checks.filter((c) => isIncluded(c.key)).length;
-                      return (
-                        <section key={g.target} aria-label={`${g.label} 항목`}>
-                          <div className="flex items-center gap-2 border-b border-border bg-muted/20 px-4 py-1.5 text-xs text-muted-foreground">
-                            <TriCheckbox label={`${g.label} 항목 전체`} checked={inc === g.checks.length} indeterminate={inc > 0 && inc < g.checks.length}
-                              disabled={running} onChange={() => setMany(g.checks.map((c) => c.key), inc < g.checks.length)} />
-                            <g.icon className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span className="font-semibold text-foreground">{g.label}</span>
-                            <span className="tabular-nums">선택 {inc}/{g.checks.length}</span>
-                            <InfoHint text={g.hint} label={`${g.label} 설명`} />
-                          </div>
-                          <ul className="divide-y divide-border">
-                            {g.checks.map((c) => (
-                              <ResultRow key={c.key} check={c} r={result(c)} progress={rs?.progress[c.key]} included={isIncluded(c.key)}
-                                stale={!!rs && rs.finished && !rs.order.includes(c.key)} selectable={!running} onToggle={() => toggleOne(c.key)}
-                                clusterId={clusterId} canOperate={canOperate} withHint={withHint} showStage={!!kind.custom}
-                                busy={confirmM.isPending || running} onConfirm={(undo) => confirm(c, undo)} />
-                            ))}
-                          </ul>
-                        </section>
-                      );
-                    })}
-                    {kind.stage && (
-                      <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-4 py-2 text-xs text-muted-foreground">
-                        <span>{kind.label} 도구</span>
-                        {STAGE_META[kind.stage].tools.map((t) => (
-                          <Link key={t.to} to={t.to} className="rounded-md border border-border px-1.5 py-0.5 text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{t.label}</Link>
-                        ))}
-                      </div>
-                    )}
-                  </>
-                )}
-              </MacCard>
-            </div>
-          </div>
         </div>
       </PageShell>
     </div>

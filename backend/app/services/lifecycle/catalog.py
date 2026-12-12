@@ -35,7 +35,7 @@ def _n(key: str, stage: str, mode: str, title: str, hint: str, probe: str, *, re
             "params": params or {}}
 
 
-_NI = "/manager/clusters/{cid}/node-inspector"
+_NI = "/manager/clusters/{cid}/inspector?scope=node"
 
 DEFAULT_CHECKS: list[dict[str, Any]] = [
     # ── Day 0 설계 ──

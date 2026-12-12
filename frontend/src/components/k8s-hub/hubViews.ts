@@ -18,7 +18,6 @@ import { NodeLabelsPage } from '@/pages/NodeLabelsPage';
 import { NodeImagesPage } from '@/pages/NodeImagesPage';
 import { EtcdCtlPage } from '@/pages/EtcdCtlPage';
 import { NodeParamWatchPage } from '@/pages/NodeParamWatchPage';
-import { NodeInspectorPage } from '@/pages/NodeInspectorPage';
 import { K8sInspectorPage } from '@/pages/K8sInspectorPage';
 import { AiDiagnosePage } from '@/pages/AiDiagnosePage';
 import { ServiceConfigPage } from '@/pages/ServiceConfigPage';
@@ -100,10 +99,9 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'logs', category: 'logs', label: '파드 로그', icon: ScrollText, navKey: '/k8s-logs', component: K8sLogsPage },
   { id: 'incident', category: 'logs', label: 'AI 장애 분석', icon: Zap, navKey: '/incident-analysis', component: IncidentAnalysisPage },
   { id: 'checks', category: 'checks', label: '점검 항목', icon: ListChecks, navKey: '/ops-checks', component: OpsCheckConsolePage },
-  // 노드 인스펙터 — 노드 OS 기준 준수·노드 간 일관성 검사(2026-12-03, 점검 항목 다음).
-  // K8S 인스펙터(목업, 2026-12-09) — 노드 인스펙터를 Day 0~3 생명주기 점검으로 넓힌 화면. 노드 인스펙터와 같은 접근 권한.
+  // K8S 인스펙터 — Day 0~3 생명주기 점검(2026-12-09) + 노드 검사(옛 노드 인스펙터 탭을 `?scope=node` 로 합침, 2026-12-12).
+  // 접근 권한 키는 옛 노드 인스펙터의 `/node-inspector` 그대로.
   { id: 'inspector', category: 'checks', label: 'K8S 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: K8sInspectorPage },
-  { id: 'node-inspector', category: 'checks', label: '노드 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: NodeInspectorPage },
   // AI 진단 — 점검 결과를 LLM 이 이슈로 묶고 조치 가이드를 추천(K8S LLM OPS, 2026-12-07). 하루 점검 AI 리뷰(`review`)를 탭에서 대신한다.
   { id: 'ai-diagnose', category: 'checks', label: 'AI 진단', icon: Sparkles, navKey: '/daily-check/review', component: AiDiagnosePage },
   // 옛 하루 점검 AI 리뷰 — 탭에서 빼고 링크로만(옛 `/daily-check/review` 리다이렉트가 여기로 온다).
@@ -136,7 +134,19 @@ export const RETIRED_HUB_VIEWS: Readonly<Record<string, string>> = {
   versions: 'services', // 버전 / 설정 → 서비스 구성(2026-11-23)
   'kernel-params': 'services', // 커널 파라미터 → 서비스 구성 LINUX(OS)(2026-11-24)
   overview: 'status', // 개요 탭(클러스터 상세) 제거(2026-12-02) → 상태 탭(2026-12-09)
+  'node-inspector': 'inspector?scope=node', // 노드 인스펙터 탭 → K8S 인스펙터 노드 보기(2026-12-12)
 };
+
+/** 대체 뷰 주소 — 값에 쿼리(`inspector?scope=node`)가 있으면 옛 주소의 쿼리와 합친다(옛 쿼리가 우선하지 않는다). */
+export function retiredHubTarget(viewId: string, search: string): { view: string; search: string } | null {
+  const target = RETIRED_HUB_VIEWS[viewId];
+  if (!target) return null;
+  const [view, extra = ''] = target.split('?');
+  const qs = new URLSearchParams(search);
+  new URLSearchParams(extra).forEach((v, k) => qs.set(k, v));
+  const q = qs.toString();
+  return { view, search: q ? `?${q}` : '' };
+}
 
 export function findHubView(id: string | undefined): HubView | undefined {
   return HUB_VIEWS.find((v) => v.id === id);

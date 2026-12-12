@@ -13,7 +13,7 @@ import { sortClusters } from './shared';
 /** `view` = 클러스터 화면 뷰 id(클러스터가 필요), `to` = 클러스터와 무관한 화면 경로. */
 type Item = { label: string; view?: string; to?: string };
 const MENUS: [string, Item[] | string][] = [
-  ['노드', [{ label: '전체 노드', view: 'nodes' }, { label: '노드 인스펙터', view: 'node-inspector' },
+  ['노드', [{ label: '전체 노드', view: 'nodes' }, { label: '노드 검사', view: 'inspector?scope=node' },
     { label: 'OS 파라미터 감시', view: 'os-param-watch' }, { label: '노드 라벨', view: 'node-labels' }, { label: '서버 사양', to: '/node-specs' }]],
   ['진단', [{ label: '파드 병목 진단', view: 'bottleneck' }, { label: 'Cilium BPF 추적', view: 'cilium' },
     { label: 'Cilium 데이터패스', view: 'cilium-datapath' }, { label: '패킷 흐름 분석', view: 'packet-flow' }, { label: 'AI 장애 분석', view: 'incident' }]],
