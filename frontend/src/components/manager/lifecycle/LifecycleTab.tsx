@@ -8,7 +8,7 @@ import { ScanSearch, Server } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint } from '@/components/common/InfoHint';
-import { EmptyState } from '@/components/common/EmptyState';
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/EmptyState';
 import { useLifecycleOverview } from '@/hooks/useLifecycle';
 import type { LifecycleCheck, LifecycleOverviewCluster, LifecycleStage, ManagerLevel } from '@/types';
 import { LevelIcon } from '../badges';
@@ -40,11 +40,11 @@ function cellTip(stage: LifecycleStage, g: Cell): string {
   return parts.join(' · ');
 }
 
-/** Day 칸 — 지난 단계 「완료」, 현재 단계 n/m(문제면 상태 아이콘), 다음 단계 「–」. */
+/** Day 칸 — 지난 단계 「완료」, 현재 단계 n/m(문제면 상태 아이콘), 다음 단계 「—」. */
 function StageCell({ c, stage }: { c: LifecycleOverviewCluster; stage: LifecycleStage }) {
   const i = STAGES.indexOf(stage);
   const cur = STAGES.indexOf(c.stage);
-  if (i > cur) return <span className="text-muted-foreground">–</span>;
+  if (i > cur) return <span className="text-muted-foreground">—</span>;
   const g = c.stages[stage];
   const lv = cellLevel(g);
   const tip = cellTip(stage, g);
@@ -93,7 +93,7 @@ function ClusterSheet({ clusters, selected, onSelect }: {
                   <button type="button" onClick={(e) => { e.stopPropagation(); onSelect(c.id); }} title={who}
                     className="font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{c.name}</button>
                 </td>
-                <td className={cn(SHEET_TD, 'text-muted-foreground')}>{c.operationLevel || '–'}</td>
+                <td className={cn(SHEET_TD, 'text-muted-foreground')}>{c.operationLevel || '—'}</td>
                 <td className={cn(SHEET_TD, 'whitespace-nowrap')}
                   title={c.stageSet ? undefined : '단계를 지정하지 않음 — 운영 중(Day 2)으로 봅니다. 관리자가 K8S 인스펙터에서 지정합니다.'}>
                   {stageLabel(c.stage)}{!c.stageSet && <span className="ml-1 text-xs text-muted-foreground">미지정</span>}
@@ -145,7 +145,7 @@ function StageSheet({ c, checks }: { c: LifecycleOverviewCluster; checks: Lifecy
               <td className={SHEET_TD}>{future ? null : <LevelIcon level={cellLevel(g)} />}</td>
               <td className={cn(SHEET_TD, 'whitespace-nowrap')}><span className="font-medium">{STAGE_META[s].label}</span> {STAGE_META[s].name}</td>
               <td className={cn(SHEET_TD, 'whitespace-nowrap')}>{i < cur ? '완료' : i === cur ? '현재' : '예정'}</td>
-              <td className={cn(SHEET_TD, 'text-right tabular-nums')} title={cellTip(s, g)}>{future ? '–' : `${passOf(g)}/${g.total}`}</td>
+              <td className={cn(SHEET_TD, 'text-right tabular-nums')} title={cellTip(s, g)}>{future ? '—' : `${passOf(g)}/${g.total}`}</td>
               <td className={SHEET_TD}>
                 {problems.length > 0 ? (
                   <span className="flex flex-wrap gap-x-3 gap-y-0.5">
@@ -155,7 +155,7 @@ function StageSheet({ c, checks }: { c: LifecycleOverviewCluster; checks: Lifecy
                       </span>
                     ))}
                   </span>
-                ) : <span className="text-muted-foreground">–</span>}
+                ) : <span className="text-muted-foreground">—</span>}
               </td>
               <td className={cn(SHEET_TD, 'w-px whitespace-nowrap text-right')}>
                 {!future && (
@@ -174,16 +174,16 @@ function StageSheet({ c, checks }: { c: LifecycleOverviewCluster; checks: Lifecy
 }
 
 export function LifecycleTab() {
-  const { data, isLoading, isError } = useLifecycleOverview();
+  const { data, isLoading, isError, error, refetch } = useLifecycleOverview();
   const clusters = data?.clusters ?? [];
   const [selectedId, setSelectedId] = useState('');
   const sorted = [...clusters].sort((a, b) => LEVEL_RANK[levelOf(a)] - LEVEL_RANK[levelOf(b)] || a.name.localeCompare(b.name));
   const c = clusters.find((x) => x.id === selectedId) ?? sorted[0];
 
-  if (isLoading) return <MacCard title="라이프사이클"><p className="text-sm text-muted-foreground">불러오는 중…</p></MacCard>;
-  if (isError) return <MacCard title="라이프사이클"><p className="text-sm text-status-critical">라이프사이클 개요를 불러오지 못했습니다.</p></MacCard>;
-  if (!c) return <MacCard title="라이프사이클"><EmptyState title="등록된 클러스터 없음" /></MacCard>;
-  const hint = '저장된 최신 판정 기준입니다. 점검 실행·수동 확인·단계 전환은 클러스터별 K8S 인스펙터에서 합니다. 단계를 지정하지 않은 클러스터는 운영 중(Day 2)으로 봅니다.';
+  if (isLoading) return <LoadingState />;
+  if (isError) return <ErrorState error={error} title="라이프사이클 개요를 불러오지 못함" onRetry={() => void refetch()} />;
+  if (!c) return <EmptyState title="등록된 클러스터 없음" description="클러스터를 등록하면 단계별 점검 현황이 여기에 표시됩니다." />;
+  const hint = '저장된 최신 판정 기준. 점검 실행·수동 확인·단계 전환은 클러스터별 K8S 인스펙터에서 하고, 단계를 지정하지 않은 클러스터는 운영 중(Day 2)으로 봅니다.';
   return (
     <div className="flex flex-col gap-4">
       <MacCard title="라이프사이클" bodyPadding="p-0" titleExtra={<InfoHint text={hint} label="라이프사이클 안내" />}>
