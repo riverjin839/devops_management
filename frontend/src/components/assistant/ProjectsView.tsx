@@ -301,7 +301,7 @@ function ProjectDialog({ project, onClose }: { project: AssistantProject | null;
             })}
           </div>
           <SwitchToggle checked={form.shared} label="테넌트 공유" onChange={(v) => set('shared', v)} />
-          {error && <div role="alert" className="text-sm text-destructive">{error}</div>}
+          {error && <div role="alert" className="text-sm text-status-critical">{error}</div>}
         </div>
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose} disabled={save.isPending}>취소</button>

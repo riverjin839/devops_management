@@ -129,7 +129,7 @@ export function KubeconfigEditModal({
             <textarea
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
-              placeholder="kubeconfig YAML 내용을 붙여넣으세요..."
+              placeholder="kubeconfig YAML 내용을 붙여넣으세요…"
               rows={10}
               className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm font-mono placeholder:text-faint resize-none')}
             />

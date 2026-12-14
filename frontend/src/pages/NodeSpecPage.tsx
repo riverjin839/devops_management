@@ -393,7 +393,7 @@ export function NodeSpecPage() {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
       toast.success(
         '클러스터 임포트됨',
-        `신규 ${data.inserted} · 업데이트 ${data.updated} · 변경없음 ${data.skipped}` +
+        `추가 ${data.inserted} · 갱신 ${data.updated} · 변경 없음 ${data.skipped}` +
         (data.errors.length ? ` · 오류 ${data.errors.length}건` : ''),
       );
     },
@@ -410,7 +410,7 @@ export function NodeSpecPage() {
       fn: () => importMut.mutateAsync(),
       summarize: (d: NodeSpecImportResult): RunLogEntry[] => [
         ...d.errors.map((e): RunLogEntry => ['error', `오류 — ${e}`]),
-        [d.errors.length ? 'warn' : 'info', `신규 ${d.inserted} · 업데이트 ${d.updated} · 변경없음 ${d.skipped} · 오류 ${d.errors.length}`],
+        [d.errors.length ? 'warn' : 'info', `추가 ${d.inserted} · 갱신 ${d.updated} · 변경 없음 ${d.skipped} · 오류 ${d.errors.length}`],
       ],
     });
   };
@@ -466,7 +466,7 @@ export function NodeSpecPage() {
     setCollectingFacts(false);
     if (r.ok) {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
-      toast.success('Host Facts 수집됨', `신규 ${r.data.inserted} · 업데이트 ${r.data.updated} · 스킵 ${r.data.skipped}`);
+      toast.success('Host Facts 수집됨', `추가 ${r.data.inserted} · 갱신 ${r.data.updated} · 건너뜀 ${r.data.skipped}`);
       if (r.data.errors.length > 0) {
         toast.warning('일부 오류', `${r.data.errors.length}건 — 실행 로그를 확인하세요.`);
       }
@@ -499,7 +499,7 @@ export function NodeSpecPage() {
     // errors[] 는 items 의 error 행과 같은 내용(host: 사유)이라 items 기준으로만 줄을 만든다.
     const out: RunLogEntry[] = res.items.map(hostFactsItemLine);
     out.push([res.errors.length ? 'warn' : 'info',
-      `합계 · 호스트 ${res.items.length} · 신규 ${res.inserted} · 업데이트 ${res.updated} · 스킵 ${res.skipped} · 오류 ${res.errors.length}`]);
+      `합계 · 호스트 ${res.items.length} · 추가 ${res.inserted} · 갱신 ${res.updated} · 건너뜀 ${res.skipped} · 오류 ${res.errors.length}`]);
     return out;
   }
 
