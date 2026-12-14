@@ -8,19 +8,19 @@
 
 ## [Unreleased]
 
-1.148.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.149.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.149.0] - 2026-12-14
+
+### Added
+- **차트메이커 메뉴(`/chart-maker`) — PEP 화면으로 이식** — 지식·문서 그룹에 「차트메이커」 메뉴를 더했다. 저장한 차트 목록(시트형 표)과 편집 화면(좌 스펙 양식 / 우 미리보기)에서 차트 9종을 만들고 저장·버전 불러오기를 한다. 데이터는 PEP 에 등록된 클러스터(Prometheus·kubeconfig)와 지식 허브 표준 작업 가이드(문서 원천 `pep`)에서 여는 사람의 클러스터 접근 권한으로 읽고, 차트 색은 PEP 테마 토큰을 따른다. Backend: `routers/chart_maker.py`(Prometheus `query`/`query_range`·K8S 목록 8종 읽기 전용 프록시·차트 CRUD·`base_version` 409), `services/chart_maker.py`, 모델 `chart_maker_charts`·`chart_maker_versions`. Frontend: `pages/ChartMaker{,Editor}Page.tsx`, `components/chart-maker/`, `lib/chartMaker.ts`(원천 어댑터 — 변환·그리기는 브라우저), `vendor/chart-maker/`(원본 사본, CI 가 `scripts/chart-maker/sync_vendor.py --check` 로 원본과 비교).
+- **차트메이커 원본 — 브라우저에서도 데이터 변환** — 조회 결과 변환(`resolvers`)을 서버 전용에서 `src/resolve/` 로 옮겨 PEP 화면이 같은 코드를 쓴다. 문서 원천에 `pep`(PEP 지식 허브)을 더했고, 색 변수 정의를 명시도 0(`:where`)으로 바꿔 넣는 화면이 테마 토큰으로 덮을 수 있게 했다. 화면 표기를 K8S·파드로 맞췄다.
 
 ## [1.148.0] - 2026-12-14
 
 ### Changed
 - **메인 레일 = 등록 클러스터 · DevOps Manager 메뉴는 상단바 · 설정은 사용자 메뉴로** — 좌측 레일이 등록 클러스터를 문제 먼저 보여 준다(정상은 「정상 N」 아래로 접힘, 지금 보는 클러스터는 늘 보임). 기본은 접힘(아이콘 + 상태 점, 이름·상태·버전은 마우스를 올리면), 맨 아래 » 로 펼치면 클러스터명·버전까지 보이고 브라우저에 기억한다. 「DevOps Manager」 제목과 클러스터·노드·진단·감사·차트·관리 메뉴는 Manager 화면에서 본문 제목줄 대신 상단바 왼쪽에 있다(감사·설정 항목은 관리자만). 설정은 상단바 사용자 메뉴의 로그아웃 위로 옮겨 관리자에게만 보인다. 레일의 설치 앱·「사이드바에 앱 추가(+)」·로고 hover 클러스터 목록은 없앴다(저장된 설치 목록은 그려지지 않는다). Frontend: `components/layout/{ClusterRail,Sidebar,AppTopBar}.tsx`, `components/manager/ManagerMenuBar.tsx`, `stores/sidebarStore.ts`(`railExpanded`·`useNavMetrics`), `pages/{ManagerPage,ManagerClusterPage}.tsx`, `AddAppDialog.tsx` 삭제.
 - **Settings 「기본 앱 구성」 제거** — 화면 UI 설정의 조직 기본 앱 구성(사이드바·상단바) 카드를 지웠다. 레일이 등록 클러스터로 바뀌어 고를 앱이 없다. 서버에 저장된 기본값·API 는 그대로 남는다. Frontend: `components/settings/DefaultAppsManager.tsx`·`components/layout/installableApps.ts` 삭제, `hooks/useHomePrefs.ts`·`services/api.ts`·`types`·i18n 에서 쓰지 않는 기본값·카탈로그 항목 정리.
-
-### Added
-- **차트메이커 메뉴(`/chart-maker`) — PEP 화면으로 이식** — 지식·문서 그룹에 「차트메이커」 메뉴를 더했다. 저장한 차트 목록(시트형 표)과 편집 화면(좌 스펙 양식 / 우 미리보기)에서 차트 9종을 만들고 저장·버전 불러오기를 한다. 데이터는 PEP 에 등록된 클러스터(Prometheus·kubeconfig)와 지식 허브 표준 작업 가이드(문서 원천 `pep`)에서 여는 사람의 클러스터 접근 권한으로 읽고, 차트 색은 PEP 테마 토큰을 따른다. Backend: `routers/chart_maker.py`(Prometheus `query`/`query_range`·K8S 목록 8종 읽기 전용 프록시·차트 CRUD·`base_version` 409), `services/chart_maker.py`, 모델 `chart_maker_charts`·`chart_maker_versions`. Frontend: `pages/ChartMaker{,Editor}Page.tsx`, `components/chart-maker/`, `lib/chartMaker.ts`(원천 어댑터 — 변환·그리기는 브라우저), `vendor/chart-maker/`(원본 사본, CI 가 `scripts/chart-maker/sync_vendor.py --check` 로 원본과 비교).
-
-### Changed
-- **차트메이커 원본 — 브라우저에서도 데이터 변환** — 조회 결과 변환(`resolvers`)을 서버 전용에서 `src/resolve/` 로 옮겨 PEP 화면이 같은 코드를 쓴다. 문서 원천에 `pep`(PEP 지식 허브)을 더했고, 색 변수 정의를 명시도 0(`:where`)으로 바꿔 넣는 화면이 테마 토큰으로 덮을 수 있게 했다. 화면 표기를 K8S·파드로 맞췄다.
 
 ## [1.147.0] - 2026-12-14
 
