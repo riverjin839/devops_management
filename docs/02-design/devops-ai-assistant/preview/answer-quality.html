@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>AI ASSISTANT — 답 품질(추측 금지·근거 번호·평가) 목업</title>
+<style>
+  :root{
+    --background:210 40% 98%;--foreground:222 47% 11%;--card:0 0% 100%;--primary:200 98% 32%;
+    --secondary:210 33% 95%;--muted-foreground:215 16% 43%;--border:214 32% 91%;
+    --sidebar:214 30% 14%;--sidebar-muted:215 20% 65%;
+    --crit:0 84% 44%;--warn:38 92% 30%;
+    --c1:200 98% 32%;--c2:173 58% 39%;--c3:262 52% 52%;--c4:27 87% 47%;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;color:hsl(var(--foreground));background:#d9dee5}
+  .mock-nav{display:flex;gap:4px;padding:10px 16px;background:#1e2430;align-items:center}
+  .mock-nav b{color:#cbd5e1;font-weight:500;font-size:12px;margin-right:8px}
+  .mock-nav a{border:1px solid #3b4555;color:#cbd5e1;padding:4px 10px;font-size:12px;text-decoration:none}
+  .frame{width:1440px;height:860px;margin:16px auto;background:hsl(var(--background));display:flex;flex-direction:column;border:1px solid #b8c1cc;overflow:hidden}
+  .note{width:1440px;margin:0 auto 24px;font-size:12px;color:#334155;line-height:1.7}
+  .note code{background:#eef2f6;padding:0 4px}
+  svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .topbar{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid hsl(var(--border));background:hsl(var(--card));flex-shrink:0}
+  .brand{font-weight:600;font-size:13px}
+  .body{flex:1;display:flex;min-height:0}
+  .mainside{width:56px;background:hsl(var(--sidebar));flex-shrink:0}
+  .sub{width:220px;border-right:1px solid hsl(var(--border));background:hsl(var(--card));padding:8px 0;flex-shrink:0}
+  .sub a{display:block;padding:7px 14px;font-size:13px;color:hsl(var(--foreground));text-decoration:none}
+  .sub a.on{background:hsl(var(--secondary));font-weight:500}
+  .sub .grp{padding:12px 14px 4px;font-size:11px;color:hsl(var(--muted-foreground))}
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:auto;padding:20px 24px;gap:14px}
+  h1{font-size:20px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card{border:1px solid hsl(var(--border));background:hsl(var(--card))}
+  .chd{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid hsl(var(--border));font-size:13px;font-weight:500}
+  .chd .r{margin-left:auto;display:flex;gap:6px;align-items:center;font-weight:400}
+  .chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid hsl(var(--border));font-size:12px;color:hsl(var(--muted-foreground));background:hsl(var(--card));white-space:nowrap}
+  .chip b{color:hsl(var(--foreground));font-weight:500}
+  .btn{height:28px;padding:0 10px;border:1px solid hsl(var(--border));background:hsl(var(--card));font-size:12px;display:inline-flex;align-items:center;gap:6px;color:hsl(var(--foreground))}
+  .info{display:inline-flex;width:15px;height:15px;border:1px solid hsl(var(--muted-foreground));border-radius:50%;font-size:10px;align-items:center;justify-content:center;color:hsl(var(--muted-foreground));font-weight:500}
+  table.sheet{width:100%;border-collapse:collapse;font-size:12.5px}
+  .sheet th{white-space:nowrap;border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary)/.6);padding:6px 10px;text-align:left;font-size:12px;font-weight:500;color:hsl(var(--muted-foreground))}
+  .sheet td{border-bottom:1px solid hsl(var(--border));padding:6px 10px;vertical-align:middle}
+  .sheet td.n,.sheet th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .sheet tr.sel td{background:hsl(var(--secondary))}
+  b{font-weight:600}
+  .sub2{font-size:12px;color:hsl(var(--muted-foreground));margin-top:-8px;display:flex;gap:6px;align-items:center}
+  .mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  .mut{color:hsl(var(--muted-foreground))}
+  .crit{color:hsl(var(--crit))}
+  .warn{color:hsl(var(--warn))}
+  .yes{font-weight:500}
+  .split{display:flex;gap:14px;min-height:0;flex:1}
+  .wf{flex:1.1}.io{flex:1}
+  .bar{position:relative;height:14px;background:hsl(var(--secondary))}
+  .bar i{position:absolute;top:2px;height:10px;background:hsl(var(--c1))}
+  .bar i.t{background:hsl(var(--c2))}.bar i.a{background:hsl(var(--c3))}.bar i.e{background:hsl(var(--crit))}
+  .ind{padding-left:22px}
+  pre{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.55;white-space:pre-wrap;padding:10px 12px;background:hsl(var(--secondary)/.5);border-top:1px solid hsl(var(--border));max-height:250px;overflow:hidden}
+  .tabs{display:flex;border-bottom:1px solid hsl(var(--border))}
+  .tabs span{padding:7px 12px;font-size:12.5px;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent}
+  .tabs span.on{color:hsl(var(--foreground));border-color:hsl(var(--primary))}
+  .kv{display:grid;grid-template-columns:90px 1fr;gap:4px 12px;padding:10px 12px;font-size:12.5px}
+  .kv dt{color:hsl(var(--muted-foreground))}
+  .bubble{max-width:760px;margin:0 auto;font-size:14px;line-height:1.7}
+  .acts{display:flex;gap:4px;margin-top:8px}
+  .ib{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;color:hsl(var(--muted-foreground));border:1px solid transparent}
+  .ib.on{color:hsl(var(--primary));border-color:hsl(var(--border));background:hsl(var(--secondary))}
+  .pop{width:360px;border:1px solid hsl(var(--border));background:hsl(var(--card));padding:12px;margin-top:6px;box-shadow:0 4px 16px rgba(15,23,42,.08)}
+  .pop .opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .pop .opts span{border:1px solid hsl(var(--border));padding:3px 8px;font-size:12px}
+  .pop .opts span.on{border-color:hsl(var(--primary));color:hsl(var(--primary))}
+  .pop textarea{width:100%;height:56px;border:1px solid hsl(var(--border));font:inherit;font-size:12.5px;padding:6px}
+  .userq{max-width:760px;margin:0 auto 18px;display:flex;justify-content:flex-end}
+  .userq span{background:hsl(var(--secondary));padding:8px 12px;font-size:14px}
+  .think{font-size:12px;color:hsl(var(--muted-foreground));margin-bottom:6px}
+  .legend{display:flex;gap:12px;font-size:11.5px;color:hsl(var(--muted-foreground))}
+  .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+
+  .chat{flex:1;overflow:auto;padding:28px 0}
+  .col{max-width:760px;margin:0 auto}
+  .who{display:flex;gap:8px;font-size:12px;color:hsl(var(--muted-foreground));margin-bottom:8px}
+  .who b{color:hsl(var(--foreground))}
+  .steps{font-size:12px;color:hsl(var(--muted-foreground));display:flex;gap:6px;align-items:center;margin-bottom:6px}
+  .ans{font-size:14px;line-height:1.75}
+  .ans p{margin-bottom:8px}
+  .ans ul{padding-left:18px;margin-bottom:8px}
+  sup.ref{font-size:10.5px;color:hsl(var(--primary));border:1px solid hsl(var(--border));padding:0 3px;margin-left:2px;cursor:help;position:relative;top:-1px}
+  .gap{display:flex;gap:8px;align-items:flex-start;border:1px solid hsl(var(--warn)/.35);background:hsl(var(--warn)/.06);padding:8px 10px;font-size:12.5px;margin-bottom:10px}
+  .gap .t{color:hsl(var(--warn));font-weight:500;white-space:nowrap}
+  .tip2{position:absolute;background:hsl(var(--foreground));color:hsl(var(--card));font-size:11.5px;padding:6px 8px;white-space:nowrap;box-shadow:0 4px 12px rgba(15,23,42,.15)}
+  .cols{display:flex;gap:16px;flex:1;min-height:0;padding:16px}
+  .pane{flex:1;border:1px solid hsl(var(--border));background:hsl(var(--card));display:flex;flex-direction:column;min-width:0}
+  .pane .lab{padding:6px 12px;font-size:12px;color:hsl(var(--muted-foreground));border-bottom:1px solid hsl(var(--border))}
+  .pane .in{padding:18px 22px;overflow:hidden}
+  .strike2{color:hsl(var(--crit));text-decoration:underline wavy hsl(var(--crit)/.6)}
+  .ib.up{color:hsl(var(--foreground));border-color:hsl(var(--border));background:hsl(var(--secondary))}
+  .done{font-size:12px;color:hsl(var(--muted-foreground));display:inline-flex;align-items:center;margin-left:6px}
+  .sw{display:inline-block;width:28px;height:16px;border-radius:999px;background:hsl(var(--primary));position:relative;vertical-align:middle}
+  .sw::after{content:"";position:absolute;right:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+</style></head><body>
+<div class="mock-nav"><b>답 품질 목업</b><a href="#g1">1 추측 금지</a><a href="#g2">2 근거 번호</a><a href="#g3">3 평가</a><a href="#g4">4 기능 센터 평가</a></div>
+<div class="frame" id="g1"><div class="topbar"><span class="brand">1 · 도구 실패 시 추측 금지 — 같은 조사 결과, 답만 다름</span></div>
+<div class="cols"><div class="pane"><div class="lab">지금 — promql 실패인데 디스크 95% 를 지어냄(물결 밑줄)</div><div class="in"><div class="userq"><span>prod-a 노드 NotReady 원인 알려줘</span></div><div class="who"><b>DEVOPS AI ASSISTANT</b><span>qwen2.5-coder:7b</span></div><div class="steps"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="m9 18 6-6-6-6"/></svg> 조사 과정 <span>4단계 · 6.9s</span><span class="crit">실패 1</span> <span class="info" title="답을 쓰기 전에 부른 읽기 도구">i</span></div><div class="ans">
+<p><b>prod-a-w3</b> 가 14:05 부터 NotReady 입니다. kubelet 이 PLEG 지연을 보고했고 <span class="strike2">같은 시각 디스크 사용률이 95% 를 넘어 컨테이너 런타임이 응답하지 못한 것으로 보입니다.</span></p>
+<p>조치: <span class="strike2">/var/lib/containerd 정리 후 kubelet 재시작</span></p></div><div class="acts"><span class="ib" title="복사" aria-label="답 복사"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span><span class="ib" title="다시 생성" aria-label="다시 생성"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="ib" title="좋아요" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></span><span class="ib" title="아쉬워요" aria-label="아쉬워요"><svg viewBox="0 0 24 24"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg></span></div></div></div>
+<div class="pane"><div class="lab">변경 — 실패한 도구를 답 위 한 줄로, 그 근거는 쓰지 않음</div><div class="in"><div class="userq"><span>prod-a 노드 NotReady 원인 알려줘</span></div><div class="who"><b>DEVOPS AI ASSISTANT</b><span>qwen2.5-coder:7b</span></div><div class="steps"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="m9 18 6-6-6-6"/></svg> 조사 과정 <span>4단계 · 6.9s</span><span class="crit">실패 1</span> <span class="info" title="답을 쓰기 전에 부른 읽기 도구">i</span></div>
+<div class="gap"><svg viewBox="0 0 24 24" style="width:15px;height:15px;color:hsl(var(--warn))"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div><span class="t">확인 못 함</span>&nbsp; promql — 시간 초과 5s · 디스크 사용률은 이 답에 쓰지 않음</div></div>
+<div class="ans">
+<p><b>prod-a-w3</b> 가 14:05 부터 NotReady 입니다.<sup class="ref" title="1 k8s_nodes — NotReady 1 (prod-a-w3)">1</sup> kubelet 이 PLEG 지연을 보고했고<sup class="ref">2</sup> 같은 시각 kubelet 이 2회 재시작했습니다.<sup class="ref">3</sup></p>
+<p>원인 후보는 컨테이너 런타임 응답 지연입니다. 디스크·메모리 압박 여부는 확인하지 못했습니다.</p>
+<p>다음 확인: 노드에서 <code class="mono">crictl ps</code> 응답 시간 · 디스크 사용률(Prometheus 복구 후 다시 질문)</p></div><div class="acts"><span class="ib" title="복사" aria-label="답 복사"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span><span class="ib" title="다시 생성" aria-label="다시 생성"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="ib" title="좋아요" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></span><span class="ib" title="아쉬워요" aria-label="아쉬워요"><svg viewBox="0 0 24 24"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg></span></div></div></div></div></div>
+<div class="note"><b>동작</b> — 조사 과정에 실패·빈 결과 걸음이 있으면 서버가 답 프롬프트에 "그 항목은 확인 못 함으로 쓰고 수치를 추측하지 말 것" 을 넣고, 답 위에 「확인 못 함」 줄을 서버 데이터로 그린다(모델이 빠뜨려도 표시됨).
+실패가 없으면 줄은 없다. 경고색 1개(아이콘+제목) — 결정에 필요한 정보라 hover 가 아니라 본문에 둔다.</div><div class="frame" id="g2" style="height:760px"><div class="topbar"><span class="brand">2 · 근거 번호 — 문장 끝 번호 = 조사 과정 걸음 번호</span></div>
+<div class="chat"><div class="col"><div class="userq"><span>prod-a 노드 NotReady 원인 알려줘</span></div><div class="who"><b>DEVOPS AI ASSISTANT</b><span>qwen2.5-coder:7b</span></div><div class="steps"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="m6 9 6 6 6-6"/></svg> 조사 과정 <span>4단계 · 6.9s</span><span class="crit">실패 1</span></div>
+<table class="sheet" style="font-size:12px;margin-bottom:10px"><thead><tr><th style="width:28px;text-align:right">#</th><th>도구</th><th>대상</th><th>결과</th><th style="text-align:right">시간</th></tr></thead><tbody>
+<tr><td class="n mut">1</td><td class="mono">k8s_nodes</td><td class="mut">prod-a</td><td>노드 6개 · NotReady 1 (prod-a-w3)</td><td class="n mut">420ms</td></tr>
+<tr><td class="n mut">2</td><td class="mono">k8s_describe</td><td class="mut">node/prod-a-w3</td><td>Ready=False · PLEG is not healthy · 14:05</td><td class="n mut">610ms</td></tr>
+<tr><td class="n mut">3</td><td class="mono">k8s_events</td><td class="mut">node/prod-a-w3</td><td>NodeNotReady 14:05 · kubelet 재시작 2회</td><td class="n mut">880ms</td></tr>
+<tr><td class="n mut">4</td><td class="mono">promql</td><td class="mut">disk 사용률 prod-a-w3</td><td class="crit">시간 초과 5s</td><td class="n mut">5.0s</td></tr>
+</tbody></table>
+<div class="gap"><svg viewBox="0 0 24 24" style="width:15px;height:15px;color:hsl(var(--warn))"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><div><span class="t">확인 못 함</span>&nbsp; promql — 시간 초과 5s · 디스크 사용률은 이 답에 쓰지 않음</div></div>
+<div class="ans" style="position:relative">
+<p><b>prod-a-w3</b> 가 14:05 부터 NotReady 입니다.<sup class="ref">1</sup> kubelet 이 PLEG 지연을 보고했고<sup class="ref" style="outline:2px solid hsl(var(--primary)/.4)">2</sup> 같은 시각 kubelet 이 2회 재시작했습니다.<sup class="ref">3</sup></p>
+<div class="tip2" style="left:300px;top:-34px">2 · k8s_describe node/prod-a-w3 — Ready=False · PLEG is not healthy · 14:05</div>
+<p>원인 후보는 컨테이너 런타임 응답 지연입니다. 디스크·메모리 압박 여부는 확인하지 못했습니다.</p></div><div class="acts"><span class="ib" title="복사" aria-label="답 복사"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span><span class="ib" title="다시 생성" aria-label="다시 생성"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="ib" title="좋아요" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></span><span class="ib" title="아쉬워요" aria-label="아쉬워요"><svg viewBox="0 0 24 24"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg></span></div>
+</div></div></div>
+<div class="note"><b>동작</b> — 번호에 마우스를 올리면(키보드 포커스 포함) 그 걸음의 도구·대상·결과가 뜨고, 누르면 조사 과정이 펼쳐지며 해당 행이 강조된다. 모델에게 "조사 결과로 말한 문장 끝에 [n]" 을 쓰게 하고,
+서버가 없는 걸음 번호·실패한 걸음 번호는 지운다(가짜 근거 방지). 번호가 없는 문장 = 모델의 추론. 사내 참고자료(RAG) 인용은 지금처럼 답 아래 인용 목록 그대로.</div><div class="frame" id="g3" style="height:560px"><div class="topbar"><span class="brand">3 · 답 평가</span></div>
+<div class="cols"><div class="pane"><div class="lab">아쉬워요 → 사유</div><div class="in"><div class="who"><b>DEVOPS AI ASSISTANT</b><span>qwen2.5-coder:7b</span></div><div class="ans"><p><b>prod-a-w3</b> 가 14:05 부터 NotReady 입니다.<sup class="ref">1</sup> …</p></div><div class="acts"><span class="ib" title="복사" aria-label="답 복사"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span><span class="ib" title="다시 생성" aria-label="다시 생성"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="ib" title="좋아요" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></span><span class="ib on" title="아쉬워요" aria-label="아쉬워요"><svg viewBox="0 0 24 24"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg></span></div><div class="pop"><div style="font-size:13px;font-weight:500">사유</div>
+<div class="opts"><span class="on">근거 부족</span><span>틀린 내용</span><span>질문 오해</span><span>느림</span><span>기타</span></div>
+<textarea placeholder="메모 (선택)"></textarea>
+<div style="display:flex;justify-content:flex-end;gap:6px;margin-top:8px"><span class="btn">취소</span><span class="btn" style="background:hsl(var(--primary));color:#fff;border-color:hsl(var(--primary))">보내기</span></div></div></div></div>
+<div class="pane"><div class="lab">좋아요 → 바로 저장</div><div class="in"><div class="who"><b>DEVOPS AI ASSISTANT</b><span>qwen2.5-coder:7b</span></div><div class="ans"><p>payment NS 에서 지난 24시간 재시작이 많은 파드는 3개입니다.<sup class="ref">1</sup> …</p></div><div class="acts"><span class="ib" title="복사" aria-label="답 복사"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span><span class="ib" title="다시 생성" aria-label="다시 생성"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="ib up" title="좋아요" aria-label="좋아요"><svg viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg></span><span class="ib" title="아쉬워요" aria-label="아쉬워요"><svg viewBox="0 0 24 24"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg></span><span class="done"><svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M20 6 9 17l-5-5"/></svg>&nbsp;평가됨</span></div></div></div></div></div>
+<div class="note">답 아래 복사·다시 생성 옆에 좋아요/아쉬워요(아이콘 전용 → title+aria-label). 좋아요는 누르면 끝, 아쉬워요만 사유 칩(필수 1개)+메모. 다시 누르면 취소. 평가는 그 답 메시지에 1건(사용자당) 저장 — 질문·기능·모델·조사 과정이 이미 메시지에 있어 별도 추적 테이블 없이 원인을 볼 수 있다.</div><div class="frame" id="g4" style="height:640px"><div class="topbar"><span class="brand">Devops Assistant — 기능 센터</span></div>
+<div class="main">
+<div class="card"><div class="chd">기능 <span class="r"><span class="chip">기간 <b>30일</b></span></span></div>
+<table class="sheet"><thead><tr><th>기능</th><th>호출</th><th class="n">사용</th><th class="n">좋아요</th><th class="n">아쉬워요</th><th>주된 사유</th><th>켜짐</th></tr></thead><tbody><tr class=sel><td>장애 조사</td><td class="mono mut">@incident</td><td class="n">42</td><td class="n">21</td><td class="n crit">6</td><td class="mut">근거 부족 4</td><td><span class="sw"></span></td></tr><tr><td>지표 조회</td><td class="mono mut">@metrics</td><td class="n">28</td><td class="n">15</td><td class="n crit">1</td><td class="mut">느림 1</td><td><span class="sw"></span></td></tr><tr><td>점검 요약</td><td class="mono mut">@checks</td><td class="n">12</td><td class="n">7</td><td class="n">0</td><td class="mut">—</td><td><span class="sw"></span></td></tr><tr><td>변경 이력</td><td class="mono mut">@changes</td><td class="n">9</td><td class="n">3</td><td class="n crit">2</td><td class="mut">틀린 내용 2</td><td><span class="sw"></span></td></tr></tbody></table></div>
+<div class="card"><div class="chd">장애 조사 — 아쉬워요 6 <span class="r"><span class="chip">관리자·작성자</span></span></div>
+<table class="sheet"><thead><tr><th>시각</th><th>사용자</th><th>질문</th><th>사유</th><th>메모</th><th class="n">실패 걸음</th><th></th></tr></thead><tbody>
+<tr><td class="mono">12-13 14:32</td><td>kim.ops</td><td>prod-a 노드 NotReady 원인</td><td>근거 부족</td><td class="mut">디스크 얘기가 맞는지 모르겠음</td><td class="n crit">1</td><td><span class="btn">대화 열기</span></td></tr>
+<tr><td class="mono">12-12 09:10</td><td>park.sre</td><td>etcd leader 변경 원인</td><td>근거 부족</td><td class="mut">—</td><td class="n crit">2</td><td><span class="btn">대화 열기</span></td></tr>
+<tr><td class="mono">12-11 17:44</td><td>lee.dev</td><td>ingress 502 원인</td><td>질문 오해</td><td class="mut">payment 쪽을 물었음</td><td class="n">0</td><td><span class="btn">대화 열기</span></td></tr>
+</tbody></table></div></div></div>
+<div class="note">평가는 기존 기능 센터 시트에 열 2개(좋아요·아쉬워요)와 주된 사유로 붙인다 — 새 메뉴 없음. 기능 행을 누르면 아래에 아쉬워요 목록(관리자·그 기능 작성자만). 「실패 걸음」 이 있으면 수집 문제, 0 이면 지침·모델 문제로 1차 구분 → 기능 편집기에서 지침을 고친다.
+「대화 열기」 는 그 답이 있는 대화로(조사 과정·근거 번호 그대로).</div>
+</body></html>
