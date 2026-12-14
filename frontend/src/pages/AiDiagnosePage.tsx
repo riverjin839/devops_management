@@ -74,7 +74,7 @@ export function AiDiagnosePage() {
         const s = run.summary as Record<string, number | boolean>;
         return [[run.status === 'failed' ? 'error' : 'info',
           run.status === 'failed' ? `분석 실패 — ${run.error ?? ''}`
-            : `이슈 ${s.findings ?? 0}건 (신규 ${s.new ?? 0} · 갱신 ${s.updated ?? 0} · 재발 ${s.reopened ?? 0})${s.degraded ? ' — 규칙 기반' : ''}`]];
+            : `이슈 ${s.findings ?? 0}건 (새 이슈 ${s.new ?? 0} · 갱신 ${s.updated ?? 0} · 재발 ${s.reopened ?? 0})${s.degraded ? ' — 규칙 기반' : ''}`]];
       },
     });
     abortRef.current = null;

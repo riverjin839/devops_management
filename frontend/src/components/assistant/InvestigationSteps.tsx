@@ -32,7 +32,7 @@ export function InvestigationSteps({ steps, live }: { steps: AssistantStep[]; li
           {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
           조사 과정
           <span className="tabular-nums">{steps.length}단계 · {fmtMs(total)}</span>
-          {failed > 0 && <span className="text-destructive">실패 {failed}</span>}
+          {failed > 0 && <span className="text-status-critical">실패 {failed}</span>}
         </button>
         <InfoHint text={STEPS_HINT} label="조사 과정" />
       </div>
@@ -54,7 +54,7 @@ export function InvestigationSteps({ steps, live }: { steps: AssistantStep[]; li
                 <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{s.i}</td>
                 <td className={cn(SHEET_TD, 'font-mono')}>{s.tool}</td>
                 <td className={cn(SHEET_TD, 'text-muted-foreground')}>{s.target || '-'}</td>
-                <td className={cn(SHEET_TD, s.status === 'error' && 'text-destructive')}>
+                <td className={cn(SHEET_TD, s.status === 'error' && 'text-status-critical')}>
                   {s.status === 'running'
                     ? <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />조회 중</span>
                     : s.summary}

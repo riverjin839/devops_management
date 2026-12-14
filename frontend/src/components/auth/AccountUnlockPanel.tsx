@@ -90,7 +90,7 @@ export function AccountUnlockPanel({ username, detail, onDone }: {
   return (
     <div className="space-y-4">
       <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground">
-        <Lock className="w-4 h-4 mt-0.5 flex-shrink-0 text-destructive" aria-hidden="true" />
+        <Lock className="w-4 h-4 mt-0.5 flex-shrink-0 text-status-critical" aria-hidden="true" />
         <div>
           <p className="font-semibold">{t('login.unlock.title')}</p>
           <p className="text-xs text-muted-foreground mt-0.5">{detail.message}</p>
@@ -149,7 +149,7 @@ export function AccountUnlockPanel({ username, detail, onDone }: {
         </form>
       )}
 
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
 
       <p className="text-center">
         <button
