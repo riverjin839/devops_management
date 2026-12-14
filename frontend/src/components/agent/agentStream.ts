@@ -8,6 +8,8 @@ export interface StreamDonePayload {
   status: 'ok' | 'offline' | 'error';
   model: string;
   conversation_id: string | null;
+  /** 저장된 답 메시지 id — 평가 버튼이 가리킨다(저장 못 하면 null) */
+  message_id?: string | null;
   citations: RagCitation[];
   requests: AgentInfoRequest[];
   error: string | null;

@@ -122,3 +122,13 @@ export function groupByAge<T extends { updatedAt: string }>(rows: T[]): { label:
   }
   return g.filter((x) => x.rows.length);
 }
+
+/** 아쉬워요 사유 — 서버 `services/assistant/feedback.py` FEEDBACK_REASONS 와 같은 키·순서. */
+export const FEEDBACK_REASONS: { key: string; label: string }[] = [
+  { key: 'no_evidence', label: '근거 부족' },
+  { key: 'wrong', label: '틀린 내용' },
+  { key: 'misread', label: '질문 오해' },
+  { key: 'slow', label: '느림' },
+  { key: 'other', label: '기타' },
+];
+export const FEEDBACK_REASON_LABEL: Record<string, string> = Object.fromEntries(FEEDBACK_REASONS.map((r) => [r.key, r.label]));
