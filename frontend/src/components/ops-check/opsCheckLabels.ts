@@ -1,6 +1,6 @@
 /** 운영 점검 카탈로그 공용 라벨 — 점검 항목 표·실행 확인 다이얼로그(점검 ▸ 점검 항목, 개요 「전체 점검」)가 같이 쓴다. */
 export const CATEGORY_LABEL: Record<string, string> = {
-  os: 'OS', k8s: 'K8s', storage: 'Storage', network: 'Network', app: '앱서비스',
+  os: 'OS', k8s: 'K8S', storage: 'Storage', network: 'Network', app: '앱서비스',
 };
 
 export const SOURCE_LABEL: Record<string, string> = {

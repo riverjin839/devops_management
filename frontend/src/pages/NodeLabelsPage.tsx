@@ -165,7 +165,7 @@ export function NodeLabelsPage() {
         <PageHeader
           className="mb-6"
           icon={Tags}
-          title="K8s 노드 라벨"
+          title="K8S 노드 라벨"
           titleExtra={
             <span className="text-sm text-muted-foreground">
               — <span className="font-medium text-foreground">{headerLabel}</span>

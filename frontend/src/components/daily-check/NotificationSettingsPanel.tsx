@@ -24,7 +24,7 @@ const CHANNEL_TYPES: { value: NotificationChannelType; label: string }[] = [
   { value: 'slack', label: 'Slack' },
   { value: 'email', label: 'Email (SMTP)' },
   { value: 'webhook', label: 'Generic Webhook' },
-  { value: 'k8s_event', label: 'K8s Event' },
+  { value: 'k8s_event', label: 'K8S Event' },
 ];
 
 export function NotificationSettingsPanel() {
