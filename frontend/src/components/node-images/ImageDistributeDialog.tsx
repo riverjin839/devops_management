@@ -271,7 +271,7 @@ export function ImageDistributeDialog({
                   onChange={(e) => setRuntime(e.target.value as typeof runtime)}
                   className={cn(fieldClass, 'h-8 flex-1 px-2 text-sm')}
                 >
-                  <option value="crictl">crictl (K8s 기본 · 권장)</option>
+                  <option value="crictl">crictl (K8S 기본 · 권장)</option>
                   <option value="auto">auto (감지: crictl→nerdctl→ctr)</option>
                   <option value="nerdctl">nerdctl</option>
                   <option value="ctr">ctr</option>
@@ -293,7 +293,7 @@ export function ImageDistributeDialog({
               {runtime === 'ctr' && (
                 <p className="mt-1 flex items-start gap-1 text-xs text-status-warning">
                   <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden />
-                  <span>ctr 는 namespace 가 <span className="font-mono">k8s.io</span> 가 아니면 kubelet/K8s 에 이미지가 안 보일 수 있습니다. K8s 노드는 crictl 권장.</span>
+                  <span>ctr 는 namespace 가 <span className="font-mono">k8s.io</span> 가 아니면 kubelet/K8s 에 이미지가 안 보일 수 있습니다. K8S 노드는 crictl 권장.</span>
                 </p>
               )}
             </div>
@@ -447,7 +447,7 @@ export function ImageDistributeDialog({
               </div>
               <p className="px-3 py-1.5 text-xs text-muted-foreground bg-muted/10 border-b border-border">
                 성공 결과의 <span className="font-mono">verified present</span> 는 노드에서 실제 적재를 확인한 것입니다.
-                노드 이미지 목록(K8s API)의 보유 배지는 kubelet 갱신 주기로 수십 초~수 분 뒤 반영될 수 있습니다.
+                노드 이미지 목록(K8S API)의 보유 배지는 kubelet 갱신 주기로 수십 초~수 분 뒤 반영될 수 있습니다.
               </p>
               <DoubleScrollX>
                 <table className="w-full text-sm">

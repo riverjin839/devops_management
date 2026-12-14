@@ -185,7 +185,7 @@ export function ClusterItemModal({ isOpen, onClose, clusterId, editingItem }: Cl
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="예: K8s 노드 수"
+                placeholder="예: K8S 노드 수"
                 className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
               />
             </div>

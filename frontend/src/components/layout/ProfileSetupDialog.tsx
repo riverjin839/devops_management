@@ -202,7 +202,7 @@ export function ProfileSetupDialog() {
             {field('email', '이메일', 'user@company.com', true, 'email', 'email')}
             {field('ip', 'IP 주소', '10.0.0.1', true)}
             {field('seatLocation', '좌석 위치', '3층 A-12', true)}
-            {field('duty', '담당 업무', 'K8s 운영, CI/CD', false)}
+            {field('duty', '담당 업무', 'K8S 운영, CI/CD', false)}
           </div>
           <DialogFooter className="justify-between">
             <button
