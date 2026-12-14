@@ -736,7 +736,7 @@ export function ClusterMetaFormPage() {
                     {fieldMsg('trendNodeLabel')}
                     <p id={f('trendNodeLabel-help')} className="mt-1 text-xs text-muted-foreground">
                       node-exporter 시리즈에서 노드 이름이 든 라벨: <code>node</code>·<code>kubernetes_node</code>·<code>instance</code>.
-                      이 라벨 값이 K8s 노드 이름과 같아야 노드별 추이가 나옵니다. 비우거나 <code>auto</code> 면
+                      이 라벨 값이 K8S 노드 이름과 같아야 노드별 추이가 나옵니다. 비우거나 <code>auto</code> 면
                       위 순서로 시리즈가 나오는 첫 라벨을 씁니다.
                     </p>
                   </div>

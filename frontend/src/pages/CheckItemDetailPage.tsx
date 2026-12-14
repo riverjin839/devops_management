@@ -35,7 +35,7 @@ import { useRunFeedback } from '@/components/platform-status/useRunFeedback';
 import { fieldClass } from '@/components/ui/input';
 
 const CATEGORY_LABEL: Record<string, string> = {
-  k8s: 'K8s', network: '네트워크', storage: '스토리지', os: 'OS', app: '애플리케이션',
+  k8s: 'K8S', network: '네트워크', storage: '스토리지', os: 'OS', app: '애플리케이션',
 };
 
 type Tab = 'definition' | 'test' | 'apply' | 'runbook' | 'logs' | 'history';

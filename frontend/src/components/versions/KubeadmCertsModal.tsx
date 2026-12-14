@@ -114,7 +114,7 @@ export function KubeadmCertsModal({ open, clusterId, clusterName, onClose }: Pro
           <p className="text-xs text-muted-foreground bg-muted/30 border border-border rounded-lg px-3 py-2">
             kube-apiserver 파드 이미지에는 쉘/kubeadm 바이너리가 없어 kubectl exec 로는
             인증서 만료를 확인할 수 없습니다 — 여기서 SSH 로 호스트에 설치된 kubeadm 을
-            직접 실행해 수집하면, Ops Checks 의 &quot;K8s 인증서 만료&quot; 점검이 이 스냅샷을
+            직접 실행해 수집하면, Ops Checks 의 &quot;K8S 인증서 만료&quot; 점검이 이 스냅샷을
             읽어 판정합니다.
           </p>
 

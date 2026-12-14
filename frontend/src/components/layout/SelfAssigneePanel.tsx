@@ -96,7 +96,7 @@ export function SelfAssigneePanel({ onSaved, onChangePassword }: { onSaved?: () 
       {field('email', '이메일', 'user@company.com', true)}
       {field('ip', 'IP 주소', '10.0.0.1', true)}
       {field('seatLocation', '좌석 위치', '3층 A-12', true)}
-      {field('duty', '담당 업무', 'K8s 운영, CI/CD')}
+      {field('duty', '담당 업무', 'K8S 운영, CI/CD')}
       {missingRequired && <p className="text-xs text-destructive">이메일·IP 주소·좌석 위치는 필수입니다.</p>}
       <button
         type="button"

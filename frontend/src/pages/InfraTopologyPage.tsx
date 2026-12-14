@@ -158,7 +158,7 @@ function NodeCard({ node, onEdit, onDelete, onVerify, canOperate, withHint, aria
       {/* Auto-synced 배지 */}
       {node.autoSynced && (
         <span className="inline-flex items-center gap-1 self-start px-1.5 py-0.5 rounded-md text-sm bg-secondary border border-border text-muted-foreground">
-          <RefreshCw className="w-2.5 h-2.5" />K8s 동기화
+          <RefreshCw className="w-2.5 h-2.5" />K8S 동기화
         </span>
       )}
     </div>
@@ -628,7 +628,7 @@ export function InfraTopologyPage() {
     setSyncSummary(null);
     setSyncResult(null);
     const t0 = performance.now();
-    const run = runLog.begin('K8s 동기화', `${activeCluster?.name ?? requestedFor} — kubectl get nodes 로 노드 정보 수집 요청`);
+    const run = runLog.begin('K8S 동기화', `${activeCluster?.name ?? requestedFor} — kubectl get nodes 로 노드 정보 수집 요청`);
     syncAbortRef.current?.abort();
     const ac = new AbortController();
     syncAbortRef.current = ac;
@@ -734,11 +734,11 @@ export function InfraTopologyPage() {
             <button
               onClick={handleSync}
               disabled={!activeClusterId || syncNodes.isPending || !canOperate}
-              title={withHint('K8s 노드 정보를 동기화')}
+              title={withHint('K8S 노드 정보를 동기화')}
               className="h-8 flex items-center gap-2 px-3 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncNodes.isPending ? 'animate-spin' : ''}`} />
-              K8s 동기화
+              K8S 동기화
             </button>
             <button
               onClick={() => { setEditTarget(null); setModalOpen(true); }}
@@ -1009,7 +1009,7 @@ export function InfraTopologyPage() {
               <EmptyState
                 icon={Server}
                 title="이 클러스터에 노드가 없습니다."
-                description="K8s 동기화로 노드를 가져오거나 직접 추가하세요."
+                description="K8S 동기화로 노드를 가져오거나 직접 추가하세요."
                 className="border border-dashed border-border rounded-xl"
               >
                 <button

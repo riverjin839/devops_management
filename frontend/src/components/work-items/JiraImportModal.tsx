@@ -448,7 +448,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                         </div>
                         <div>
                           <span className="text-xs font-medium text-muted-foreground mb-1 block">컴포넌트 (쉼표)</span>
-                          <input className={inputCls} placeholder="K8s, Network" value={components}
+                          <input className={inputCls} placeholder="K8S, Network" value={components}
                             onChange={(e) => { setComponents(e.target.value); setPreview(null); }} />
                         </div>
                         <div>

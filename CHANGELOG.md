@@ -10,7 +10,8 @@
 
 1.143.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
 ### Fixed
-- **K8S 인스펙터 ▸ 노드 화면 문구 정리(§12.12 조합 규칙)** — 검사 편집기의 「명령 원문은 관리자만 볼 수 있습니다」·「SSH 명령은 관리자만 정할 수 있습니다」 문단을 「관리자 전용」 태그(사유는 마우스오버)로, 시계 차이·노드 간 시험 실행 설명 문장을 ⓘ 툴팁으로 옮겼다. 화면의 「K8S」 표기를 「K8s」로 고쳤고, 실행 결과·이력·노드별·검사 목록의 빈 상태에 다음 행동(실행 방법·대상 노드 확인·「필터 지우기」)을 붙였다. Frontend: `components/node-inspector/{CheckEditor,CheckTestPanel,HistoryTab,NodesTab,ChecksManager,PrejoinWizard}.tsx` · `components/k8s-inspector/NodeInspectorView.tsx`.
+- **K8S 인스펙터 ▸ 노드 화면 문구 정리(§12.12 조합 규칙)** — 검사 편집기의 「명령 원문은 관리자만 볼 수 있습니다」·「SSH 명령은 관리자만 정할 수 있습니다」 문단을 「관리자 전용」 태그(사유는 마우스오버)로, 시계 차이·노드 간 시험 실행 설명 문장을 ⓘ 툴팁으로 옮겼다. 실행 결과·이력·노드별·검사 목록의 빈 상태에 다음 행동(실행 방법·대상 노드 확인·「필터 지우기」)을 붙였다. Frontend: `components/node-inspector/{CheckEditor,CheckTestPanel,HistoryTab,NodesTab,ChecksManager,PrejoinWizard}.tsx` · `components/k8s-inspector/NodeInspectorView.tsx`.
+- **화면 표기 「K8S」로 통일** — 메뉴·페이지 제목·라벨·안내·영문 메뉴(en)에 섞여 있던 「K8s」를 「K8S」로 맞췄다(데이터 키는 그대로). 용어 규칙(DESIGN_SYSTEM §12.12 #11·CLAUDE.md)도 화면 표기를 K8S 로 바꿨다. Frontend: `navConfig.ts`·`i18n/resources/{ko,en}.ts` 외 화면 문자열.
 
 1.143.5 이후 main 에 병합된 변경 (다음 릴리스 후보).
 

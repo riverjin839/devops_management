@@ -80,7 +80,7 @@ export function CheckEditor({ form, onChange, check, isNew, isAdmin, errors, com
     <div className="space-y-4">
       <Section title="무엇을 읽나" hint={(check?.lockedFields?.length
         ? '기본 검사는 읽는 방식(사실·명령·해석·범위·연산자·그룹)을 바꿀 수 없다. 다르게 읽어야 하면 직접 추가 검사를 만들고 기본 검사를 끈다.'
-        : '사실 경로: api.<키>(K8s 노드 정보) · agent.<키>(노드 에이전트) · sysctl:<파라미터>(에이전트 보고) · ssh.<검사 id>(SSH 조회 명령 출력)')
+        : '사실 경로: api.<키>(K8S 노드 정보) · agent.<키>(노드 에이전트) · sysctl:<파라미터>(에이전트 보고) · ssh.<검사 id>(SSH 조회 명령 출력)')
         + (clock ? '\n시계 차이는 조회 명령 없이 수집기가 SSH 접속 때 직접 잰다.' : '')}>
         <div className="grid grid-cols-2 gap-3">
           <Field id={`${id}-cid`} label="검사 id" error={errors.checkId}

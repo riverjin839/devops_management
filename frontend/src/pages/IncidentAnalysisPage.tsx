@@ -577,7 +577,7 @@ export function IncidentAnalysisPage() {
           {/* 헤더 */}
           <PageHeader
             icon={Zap}
-            title="K8s 로그 — AI 분석"
+            title="K8S 로그 — AI 분석"
             actions={health && (
               <div className="flex items-center gap-2 text-sm">
                 {health.available
