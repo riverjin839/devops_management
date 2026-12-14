@@ -108,7 +108,7 @@ class NodeInspectorChecker(DeepCheckerBase):
                     "summary": {k: s.get(k, 0) for k in ("pass", "warn", "fail", "error", "skip", "new", "resolved")},
                     "problem_count": int(s.get("fail", 0)) + int(s.get("warn", 0)) + int(s.get("error", 0)),
                     "problems": problems[:50],
-                    "view": "node-inspector",
+                    "view": "inspector?scope=node",
                 },
             )
         finally:

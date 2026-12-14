@@ -13,7 +13,7 @@
 ## [1.143.4] - 2026-12-14
 
 ### Changed
-
+- **노드 인스펙터 → K8S 인스펙터로 통합** — K8s 클러스터 허브 ▸ 점검의 「노드 인스펙터」 탭을 없애고 K8S 인스펙터 안으로 옮겼다. 머리의 「생명주기 | 노드」로 보기를 바꾸며, 노드 보기에서 정기·업그레이드 전 실행·노드 추가 전 마법사·검사 관리를 그대로 쓴다. 옛 주소(`/node-inspector`, `…/node-inspector`)·점검 항목의 「결과 보기」·노드 행 메뉴·DevOps Manager 링크는 `inspector?scope=node` 로 연결되고, 노드 검사 결과(실패·경고)는 K8S 인스펙터 탭 배지에 보인다. 접근 제어 키(`/node-inspector`)는 그대로이고 이름만 「K8S 인스펙터」. Frontend: `pages/K8sInspectorPage.tsx`(셸 + 생명주기 보기), `components/k8s-inspector/NodeInspectorView.tsx`, `components/k8s-hub/hubViews.ts`(`retiredHubTarget`). Backend: 결과 보기 `view`·생명주기 항목 링크를 새 주소로.
 - **문서 관리(`/documents`) 표기 정리** — Confluence 가져오기의 작업 배지(추가·갱신·변경 없음)에서 상태색을 빼고 오류만 색으로 표시, 「신규」→「추가」로 용어 통일, 가져오기 결과를 한 줄 요약(추가 · 갱신 · 건너뜀)으로 줄이고 굵은 숫자(`<b>`)를 걷어냄. 아이콘 버튼 모서리를 버튼 토큰(`rounded-xl`)으로 맞춤. Frontend: `ConfluenceImportModal`·`ConfluenceExportDialog`·`ConfluenceDocsSettingsDialog`·`DocumentsPage`.
 
 ## [1.143.3] - 2026-12-11
