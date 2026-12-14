@@ -255,12 +255,12 @@ export function ClusterManagePage() {
       tip: '모든 노드의 bond0 인터페이스 IP 를 같은 압축 표기로 묶어 표시 (예: 10.0.1.[5-7,10]). 행의 NIC 수집(SSH) 후에 채워집니다.' },
     { key: 'bond1',    label: 'bond1',       w: 180,
       tip: '모든 노드의 bond1 인터페이스 IP 를 같은 압축 표기로 묶어 표시. 행의 NIC 수집(SSH) 후에 채워집니다.' },
-    { key: 'pod',      label: 'Pod CIDR',    w: 150,
-      tip: 'kube-controller-manager 정적 Pod 의 --cluster-cidr 플래그에서 추출. 관리형 K8S 라 플래그를 못 읽으면 비어 있습니다.' },
+    { key: 'pod',      label: '파드 CIDR',    w: 150,
+      tip: 'kube-controller-manager 정적 파드의 --cluster-cidr 플래그에서 추출. 관리형 K8S 라 플래그를 못 읽으면 비어 있습니다.' },
     { key: 'svc',      label: 'Service CIDR', w: 150,
-      tip: 'kube-apiserver 정적 Pod 의 --service-cluster-ip-range 플래그에서 추출.' },
-    { key: 'maxpod',   label: '노드당 최대 Pod', w: 110, center: true,
-      tip: '마스터 노드의 할당 가능 Pod 수(allocatable.pods) — 한 노드에 띄울 수 있는 최대 Pod 수.' },
+      tip: 'kube-apiserver 정적 파드의 --service-cluster-ip-range 플래그에서 추출.' },
+    { key: 'maxpod',   label: '노드당 최대 파드', w: 110, center: true,
+      tip: '마스터 노드의 할당 가능 파드 수(allocatable.pods) — 한 노드에 띄울 수 있는 최대 파드 수.' },
     { key: 'k8s',      label: 'K8S / Cilium', w: 160,
       tip: 'K8S 버전: API 서버가 보고하는 버전. Cilium 버전: cilium-config ConfigMap 또는 cilium-agent 이미지 태그. Cilium 칩을 누르면 Cilium 설정을 봅니다.' },
     { key: 'nodeip',   label: '노드 IP',     w: 320,
@@ -754,7 +754,7 @@ export function ClusterManagePage() {
             {overlapCount > 0 && (
               <span
                 className="flex items-center gap-1 text-sm px-2 py-0.5 rounded-md bg-status-warning/10 text-status-warning border border-status-warning/30"
-                title="INTERNAL_IP / Pod / Service CIDR 이 다른 클러스터와 겹치는 클러스터 수"
+                title="INTERNAL_IP · 파드 · 서비스 CIDR 이 다른 클러스터와 겹치는 클러스터 수"
               >
                 <AlertTriangle className="w-3 h-3" aria-hidden />
                 {/* 쌍(pair) 수가 아니라 겹침에 연루된 클러스터 수 — 문구를 실제 값에 맞춤 (D-053) */}
@@ -1303,7 +1303,7 @@ export function ClusterManagePage() {
           </fieldset>
           <p>
             노드 IP 외에도{' '}
-            <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 Pod</strong> 등이
+            <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 파드</strong> 등이
             함께 갱신될 수 있습니다. 클러스터별 반영 결과는 실행 로그에 남습니다.
           </p>
           {bulkTargets.length > 0 && (
@@ -1330,7 +1330,7 @@ export function ClusterManagePage() {
         onCancel={() => setCollectConfirm(null)}
       >
         <p className="text-muted-foreground">
-          노드 IP 외에도 <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 Pod</strong> 등이
+          노드 IP 외에도 <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 파드</strong> 등이
           함께 갱신될 수 있습니다. 변경분을 먼저 확인하려면 편집 칸의 재수집(미리보기) 버튼을 사용하세요.
         </p>
       </ConfirmDialog>

@@ -179,11 +179,11 @@ export function PodBottleneckPage() {
                 />
               </div>
               <div className="flex flex-col gap-1 text-sm">
-                <label htmlFor={`${fid}-src`} className="text-muted-foreground">Source Pod *</label>
+                <label htmlFor={`${fid}-src`} className="text-muted-foreground">출발 파드 *</label>
                 <PodSingleSelect id={`${fid}-src`} clusterId={selectedClusterId ?? ''} namespace={namespace} value={sourcePod} onChange={setSourcePod} />
               </div>
               <div className="flex flex-col gap-1 text-sm">
-                <label htmlFor={`${fid}-dst`} className="text-muted-foreground">Dest Pod *</label>
+                <label htmlFor={`${fid}-dst`} className="text-muted-foreground">도착 파드 *</label>
                 <PodSingleSelect id={`${fid}-dst`} clusterId={selectedClusterId ?? ''} namespace={namespace} value={destPod} onChange={setDestPod} />
               </div>
               <FormField label="Dest Service (옵션 — endpoints probe)" value={destService}

@@ -591,7 +591,7 @@ export function IncidentAnalysisPage() {
             )}
           />
 
-          {/* ── 드릴다운 선택 (Namespace → Pod → 컨테이너, 클러스터는 좌측 레일) ── */}
+          {/* ── 드릴다운 선택 (Namespace → 파드 → 컨테이너, 클러스터는 좌측 레일) ── */}
           <MacCard
             title="대상 선택"
             bodyPadding="p-5"
@@ -681,11 +681,11 @@ export function IncidentAnalysisPage() {
                 )}
               </div>
 
-              {/* Pod */}
+              {/* 파드 */}
               <div>
                 <label htmlFor={f('pod')} className={lc}>
                   <Package className="w-3 h-3 inline mr-1" />
-                  Pod
+                  파드
                   {podsQ.isLoading && <Loader2 className="w-3 h-3 inline ml-1 animate-spin" />}
                   {podsQ.data && (
                     <span className="ml-1 text-xs opacity-60">
@@ -754,7 +754,7 @@ export function IncidentAnalysisPage() {
               </div>
             </div>
 
-            {/* 선택된 Pod 요약 + 자동 채우기 버튼 */}
+            {/* 선택된 파드 요약 + 자동 채우기 버튼 */}
             {selectedPod && (
               <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-border">
                 <div className="text-sm space-y-0.5">

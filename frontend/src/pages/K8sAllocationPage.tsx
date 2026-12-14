@@ -61,10 +61,10 @@ export function K8sAllocationPage() {
   // 요약은 압축 스트립이 기본 — 큰 카드는 선택적으로만 펼친다(탭을 화면 위쪽에 두기 위함).
   const [summaryDetail, setSummaryDetail] = useState<boolean>(() => readSummaryDetailPref());
   const setSummaryDetailPersist = (v: boolean) => { writeSummaryDetailPref(v); setSummaryDetail(v); };
-  // 노드/네임스페이스 클릭 → 대상의 실제 리소스(워크로드·Pod·컨테이너) 할당 vs 사용 상세.
+  // 노드/네임스페이스 클릭 → 대상의 실제 리소스(워크로드·파드·컨테이너) 할당 vs 사용 상세.
   // 세 탭이 같은 다이얼로그를 열도록 상태를 페이지에 둔다.
   const [detailTarget, setDetailTarget] = useState<AllocDetailTarget>(null);
-  // 요약 칩(Pod 오류·대기·request 미설정) 상세 팝업 대상.
+  // 요약 칩(파드 오류·대기·request 미설정) 상세 팝업 대상.
   const [problemKind, setProblemKind] = useState<ProblemPodKind | null>(null);
   // 수치 표기 — 사용량(기본) ↔ 사용률(%). 사용자별로 기억한다.
   const [metricMode, setMetricMode] = useState<MetricMode>(() => readMetricModePref());
@@ -83,7 +83,7 @@ export function K8sAllocationPage() {
   const clusterName = clusters.find((c) => c.id === clusterId)?.name;
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // "다시 집계" 실행 로그(§12.9.1) — 요청 → 집계 진행(단계·Pod 처리 수) → 완료 요약·실패 NS 를 한 줄씩.
+  // "다시 집계" 실행 로그(§12.9.1) — 요청 → 집계 진행(단계·파드 처리 수) → 완료 요약·실패 NS 를 한 줄씩.
   const runLog = useRunLog();
   const [showLog, setShowLog] = useLogPref('k8s-allocation');
   const pollAbort = useRef<AbortController | null>(null);
@@ -97,7 +97,7 @@ export function K8sAllocationPage() {
     const target = clusterName ?? clusterId;
     const r = await runLogged(runLog, {
       title: `자원 다시 집계 · ${target}`,
-      first: '네임스페이스·노드·Pod 집계 요청 전송',
+      first: '네임스페이스·노드·파드 집계 요청 전송',
       keepOpen: true,
       fn: () => forceRun(),
       summarize: (d) => [['info', `노드 ${d.n.items.length}개 응답`], ...allocRunLines(d.ns)],
@@ -182,7 +182,7 @@ export function K8sAllocationPage() {
                   type="button"
                   onClick={() => void reaggregate()}
                   disabled={refreshPending}
-                  title={refreshFailed ? '직전 집계 실패 — 다시 시도' : '클러스터에서 노드·네임스페이스·Pod 를 다시 모읍니다(대형 클러스터는 수 분)'}
+                  title={refreshFailed ? '직전 집계 실패 — 다시 시도' : '클러스터에서 노드·네임스페이스·파드를 다시 모읍니다(대형 클러스터는 수 분)'}
                   className={`${BTN} disabled:opacity-50 disabled:cursor-not-allowed min-w-[6.5rem] justify-center`}
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" /> 다시 집계

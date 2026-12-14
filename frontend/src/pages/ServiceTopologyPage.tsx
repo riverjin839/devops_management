@@ -315,7 +315,7 @@ export function ServiceTopologyPage() {
                   title="노드·연결을 표로 보기 — 키보드·스크린리더용 대체 보기" />
               </div>
 
-              <PillToggle on={includePods} onClick={() => setIncludePods((v) => !v)} icon={<Box className="w-3 h-3" />} label="Pod 표시" />
+              <PillToggle on={includePods} onClick={() => setIncludePods((v) => !v)} icon={<Box className="w-3 h-3" />} label="파드 표시" />
               {!isCluster && (
                 <>
                   <PillToggle on={includeOrphans} onClick={() => setIncludeOrphans((v) => !v)} icon={<Boxes className="w-3 h-3" />} label="미참조 설정" />
@@ -451,7 +451,7 @@ export function ServiceTopologyPage() {
                       total={clusterData?.total ?? null}
                       progress={clusterData?.progress ?? null}
                       label="클러스터 토폴로지 집계 중"
-                      unit="Pod"
+                      unit="파드"
                     />
                   </div>
                 </div>
@@ -475,7 +475,7 @@ export function ServiceTopologyPage() {
                   <EmptyState
                     icon={Boxes}
                     title={isCluster ? '표시할 리소스가 없습니다.' : '이 네임스페이스에 표시할 리소스가 없습니다.'}
-                    description={isCluster ? '클러스터에서 수집된 워크로드가 없습니다. 새로고침으로 다시 수집해 보세요.' : '다른 네임스페이스를 고르거나 "미참조 설정"·"Pod 표시"를 켜 보세요.'}
+                    description={isCluster ? '클러스터에서 수집된 워크로드가 없습니다. 새로고침으로 다시 수집해 보세요.' : '다른 네임스페이스를 고르거나 "미참조 설정"·"파드 표시"를 켜 보세요.'}
                   />
                 </div>
               ) : view === '2d' ? (

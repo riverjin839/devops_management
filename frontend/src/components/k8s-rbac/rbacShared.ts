@@ -107,7 +107,7 @@ const RBAC_RESOURCES = ['roles', 'rolebindings', 'clusterroles', 'clusterrolebin
  * 권한을 넓히는 쓰기 동작 직전에 한 번 더 확인받아야 하는 이유 목록 — 비어 있으면 바로 실행한다.
  * 발급 마법사·바인딩 생성·롤 저장·kubeconfig 재발급이 **같은 판정**을 쓴다(경로마다 통제가 다르면
  * 가장 약한 경로가 실제 보안 수준이 된다).
- * 기준: 모든 네임스페이스에 걸리는 바인딩, `*` 와일드카드, Secret 조회, Pod exec/attach/port-forward,
+ * 기준: 모든 네임스페이스에 걸리는 바인딩, `*` 와일드카드, Secret 조회, 파드 exec/attach/port-forward,
  * 권한 상승 동작(impersonate/escalate/bind)·RBAC 오브젝트 쓰기, 만료 없는 토큰, 프리셋 위험도 높음.
  */
 export function grantRiskReasons(opts: {
@@ -134,7 +134,7 @@ export function grantRiskReasons(opts: {
     out.push('Secret 조회 — 같은 네임스페이스의 다른 토큰·비밀번호까지 읽을 수 있습니다');
   }
   if (rules.some((r) => has(r.resources, 'pods/exec', 'pods/attach', 'pods/portforward') && has(r.verbs, 'create', 'get'))) {
-    out.push('Pod 접속(exec·attach·port-forward) — 컨테이너 안에서 명령을 실행할 수 있습니다');
+    out.push('파드 접속(exec·attach·port-forward) — 컨테이너 안에서 명령을 실행할 수 있습니다');
   }
   if (rules.some((r) => has(r.verbs, 'impersonate', 'escalate', 'bind')
     || (has(r.resources, ...RBAC_RESOURCES) && r.verbs.some(isWriteVerb)))) {

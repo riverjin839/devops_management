@@ -180,7 +180,7 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
           }} />
       )}
       <ConfirmDialog open={collectConfirm} title="지금 수집" confirmLabel="수집 실행"
-        description="클러스터 전수 순회(노드/Pod) → ResourceQuota/워크로드 메타 → 사용률 → 샘플 저장 → 추천 생성 → 자동화 평가 순으로 Celery 워커가 실행합니다. 대형 클러스터는 수 분 걸릴 수 있습니다."
+        description="클러스터 전수 순회(노드/파드) → ResourceQuota/워크로드 메타 → 사용률 → 샘플 저장 → 추천 생성 → 자동화 평가 순으로 Celery 워커가 실행합니다. 대형 클러스터는 수 분 걸릴 수 있습니다."
         onCancel={() => setCollectConfirm(false)}
         onConfirm={() => { setCollectConfirm(false); void runGuard(() => m.collect.mutateAsync(), '수집 시작'); }} />
       <ConfirmDialog open={dismissConfirm} title={`추천 ${selected.size}건 무시`} confirmLabel="무시"
