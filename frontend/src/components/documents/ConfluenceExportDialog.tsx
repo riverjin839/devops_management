@@ -146,7 +146,7 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
+            className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -212,7 +212,7 @@ export function ConfluenceExportDialog({ open, onClose, guide }: Props) {
                 </div>
               ) : linked ? (
                 <div className="rounded-xl border border-border bg-secondary/60 px-3 py-2.5 text-xs text-muted-foreground">
-                  연결된 페이지(v{guide.confluenceVersion ?? '?'})의 <b className="text-foreground">새 버전</b>으로 게시됩니다.
+                  연결된 페이지(v{guide.confluenceVersion ?? '?'})의 <span className="font-medium text-foreground">새 버전</span>으로 게시됩니다.
                   {remote.isFetching && <Loader2 className="ml-1.5 inline h-3 w-3 animate-spin align-[-2px]" aria-label="Confluence 버전 확인 중" />}
                 </div>
               ) : (
