@@ -19,7 +19,7 @@ description: KM(K8s Manager) 클러스터 운영 패턴(선언형 서비스 정�
 | 01 | [declarative-service-def](modules/01-declarative-service-def.md) | 서비스 지식을 코드 대신 선언(정의 행)으로 | 부분 — `service_config` 시드가 코드에 흩어짐 | 중 |
 | 02 | [command-ordering](modules/02-command-ordering.md) | `role_command_order` → Stage 분할 실행 | 없음 — 서비스 단위 배치만 | **상** |
 | 03 | [aggregate-alert](modules/03-aggregate-alert.md) | 노드 결과 → 서비스 단위 % 임계 알람 | 없음 | 중 |
-| 04 | [maintenance-mode](modules/04-maintenance-mode.md) | 알림 억제 + 일괄 작업 기본 제외 플래그 | 없음 (`maintenanceCron`·상태값만) | **상** |
+| 04 | [maintenance-mode](modules/04-maintenance-mode.md) | 알림 억제 + 일괄 작업 기본 제외 플래그 | **있음** — `maintenance_window` 모델 · `services/maintenance.py`(판정 단일 원본) | 참고 |
 | 05 | [upgrade-checks](modules/05-upgrade-checks.md) | 업그레이드 사전 점검 레지스트리(BLOCK/WARN) | 없음 | **상** |
 | 06 | [stale-config](modules/06-stale-config.md) | "설정은 바뀌었는데 프로세스는 옛 값" 배지 | 부분 — 값 드리프트 알람만 | 중 |
 | 07 | [recovery-budget](modules/07-recovery-budget.md) | 자동 조치에 창·간격·누적 상한 | 없음 | 중 |
