@@ -62,8 +62,6 @@ interface Props {
   serviceLabel: string;
   groupId: string | null;
   versionNo: number | null;
-  showLog: boolean;
-  onShowLogChange: (v: boolean) => void;
   onClose: () => void;
   onStart: (req: ApplyRequest) => void;
   /** 있으면 '노드 선택' 으로 시작하고 이 노드들을 미리 고른다(드리프트 다시 적용). */
@@ -72,7 +70,7 @@ interface Props {
   driftRows?: ServiceConfigDriftRow[] | null;
 }
 
-export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, versionNo, showLog, onShowLogChange, onClose, onStart, initialNodes, driftRows }: Props) {
+export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, versionNo, onClose, onStart, initialNodes, driftRows }: Props) {
   const planQ = useServiceConfigApplyPlan(clusterId, service, versionNo, groupId, open);
   const plan = planQ.data;
   const settingsQ = useServiceConfigSettings(open);
@@ -356,7 +354,6 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
           ) : null}
         </div>
         <DialogFooter>
-          <label className="mr-auto flex items-center gap-2 text-sm"><input type="checkbox" checked={showLog} onChange={(e) => onShowLogChange(e.target.checked)} /> 실행 로그 바로 열기</label>
           <Button variant="outline" onClick={onClose}>취소</Button>
           <Button variant="destructive" disabled={!canStart} onClick={start}
             title={!credsOk ? 'SSH 비밀번호 또는 개인 키를 입력하세요' : count === 0 ? '적용할 노드를 고르세요' : undefined}>

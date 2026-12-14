@@ -2,9 +2,8 @@ import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Loader2, PlugZap, Save, ShieldCheck } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { InfoHint, RunLogPanel, useToast } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { InfoHint, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 
@@ -51,13 +50,6 @@ function toDraft(s: OidcSettings): Draft {
   };
 }
 
-const STEP_LABELS: Record<string, string> = {
-  issuer: 'Issuer 주소',
-  discovery: 'Discovery',
-  algorithms: '서명 알고리즘',
-  jwks: 'JWKS(서명 키)',
-};
-
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
@@ -103,7 +95,6 @@ export function OidcSettingsPanel() {
   });
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-oidc');
   const [testing, setTesting] = useState(false);
 
   const runTest = async () => {
@@ -112,19 +103,7 @@ export function OidcSettingsPanel() {
     const issuer = draft.issuer.trim();
     const r = await runLogged<OidcTestResult>(runLog, {
       title: 'SSO 연결 확인',
-      first: `${issuer || '(저장된 Issuer)'} — Discovery·JWKS 조회`,
-      fn: async () => (await authApi.testOidcSettings(issuer)).data,
-      summarize: (res): RunLogEntry[] => {
-        const lines: RunLogEntry[] = res.steps.map((s) => [
-          s.ok ? 'info' : 'error',
-          `${STEP_LABELS[s.name] ?? s.name} ${s.ok ? '확인' : '실패'} — ${s.detail}`,
-        ]);
-        if (res.authorizationEndpoint) lines.push(['info', `authorize: ${res.authorizationEndpoint}`]);
-        if (res.tokenEndpoint) lines.push(['info', `token: ${res.tokenEndpoint}`]);
-        if (res.pkceS256 === false) lines.push(['warn', 'IdP 가 PKCE S256 을 광고하지 않음 — 로그인이 거절될 수 있음']);
-        lines.push(res.ok ? ['info', '연결 확인 완료'] : ['error', '연결 확인 실패']);
-        return lines;
-      },
+      fn: async () => (await authApi.testOidcSettings(issuer)).data
     });
     if (r.ok) {
       if (r.data.ok) toast.success('IdP 연결 확인 완료');
@@ -317,7 +296,7 @@ export function OidcSettingsPanel() {
             </button>
           </div>
 
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
         </div>
       )}
     </MacCard>

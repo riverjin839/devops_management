@@ -27,9 +27,20 @@ import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { useClusterStore } from '@/stores/clusterStore';
-import { ClusterSidebar, ConfirmDialog, LogViewer, SearchableSelect, EmptyState, ErrorState, SelectClusterEmptyState, LoadingState, Skeleton, PageShell, RunLogPanel, useToast } from '@/components/common';
-import { useRunLog, runLogged, consoleRunLines, type RunLog, type RunLogHandle } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import {
+  ClusterSidebar,
+  ConfirmDialog,
+  LogViewer,
+  SearchableSelect,
+  EmptyState,
+  ErrorState,
+  SelectClusterEmptyState,
+  LoadingState,
+  Skeleton,
+  PageShell,
+  useToast,
+} from '@/components/common';
+import { useRunLog, runLogged, type RunLog, type RunLogHandle } from '@/hooks/useRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -226,11 +237,9 @@ const TABS: { id: TabId; label: string; icon: typeof Database }[] = [
   { id: 'hubble',  label: 'Hubble 흐름',  icon: Waves },
 ];
 
-/** 실행 로그(모든 탭 공유) — 화면의 중심(DESIGN_SYSTEM §12.6.1). */
+/** 실행 추적(모든 탭 공유) — 실패·경고는 토스트. */
 interface LogProps {
   runLog: RunLog;
-  showLog: boolean;
-  setShowLog: (v: boolean) => void;
 }
 
 export function CiliumTracePage() {
@@ -286,8 +295,7 @@ export function CiliumTracePage() {
 
   // 실행 수명주기 로그 — BPF 조회·직접 명령·프리셋 저장·내보내기·두 스트림이 함께 쓴다(동시 실행은 [제목] 으로 구분).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('cilium-bpf');
-  const logProps: LogProps = { runLog, showLog, setShowLog };
+  const logProps: LogProps = { runLog };
 
   const onTabKey = (e: React.KeyboardEvent) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -424,16 +432,9 @@ function ControlCard({ titleExtra, runBar, children }: { titleExtra?: React.Reac
   );
 }
 
-/** 우측 열 — 상단 실행 로그(중심, 실행 전에도 대기 상태로 존재) + 하단 결과. */
-function RightColumn({ runLog, showLog, setShowLog, idleHint, children }: LogProps & { idleHint?: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 min-h-0 flex flex-col gap-3">
-      <div className="flex flex-col min-h-[240px] lg:min-h-0 flex-[3]">
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill idleHint={idleHint} />
-      </div>
-      <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">{children}</div>
-    </div>
-  );
+/** 우측 열 — 결과. */
+function RightColumn({ children }: { children: React.ReactNode }) {
+  return <div className="min-w-0 min-h-0 flex flex-col">{children}</div>;
 }
 
 /** 실행 전 결과 자리 — 같은 위치에 플레이스홀더로 존재해 결과가 나와도 레이아웃이 흔들리지 않는다. */
@@ -611,7 +612,7 @@ function AgentsError({ state }: { state: AgentsState }) {
   );
 }
 
-function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLog }: LogProps & {
+function CiliumDbgTab({ mode, clusterId, agentsState, runLog }: LogProps & {
   mode: 'bpf' | 'exec';
   clusterId: string;
   agentsState: AgentsState;
@@ -673,12 +674,7 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
     setAdhocBusy(true); setAdhocErr(null);
     const r = await runLogged(runLog, {
       title: 'cilium-dbg 직접 명령',
-      first: `${agentDesc(podName)} 에서 cilium-dbg ${v.args} 실행 요청${v.readOnly ? ' (조회 명령)' : ` — ${v.reason ?? '목록 밖 명령'} · admin 확인 후 실행`}`,
-      fn: () => ciliumApi.execCommand(clusterId, { commandArgs: v.args, podName: podName || undefined }, ac.signal),
-      summarize: (res) => [
-        ...consoleRunLines({ host: res.podName, exitCode: res.exitCode, durationMs: res.durationMs, error: res.error }),
-        ['info', `출력 ${res.raw ? res.raw.split('\n').filter((l) => l.trim()).length : 0}줄 — 본문은 결과 패널`],
-      ],
+      fn: () => ciliumApi.execCommand(clusterId, { commandArgs: v.args, podName: podName || undefined }, ac.signal)
     });
     if (r.ok) {
       setAdhocRan({ cmd: v.args, pod: podName });
@@ -715,16 +711,13 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
     const full = cmd.startsWith('cilium-dbg') ? cmd : `cilium-dbg ${cmd}`;
     const r = await runLogged(runLog, {
       title: '프리셋 저장',
-      first: `주요 명령어(category=cilium)에 "${desc || cmd}" — ${full} 저장 요청`,
-      heartbeatMs: 0,
       fn: () => createCmd.mutateAsync({
         category: 'cilium',
         command: full,
         description: desc || cmd,
         importance: 'medium',
         tags: 'cilium,bpf',
-      }),
-      summarize: () => [['info', '프리셋 저장 완료 — 저장된 프리셋 목록에서 고를 수 있습니다']],
+      })
     });
     if (!r.ok && !r.aborted) toastForbidden(toast, '프리셋 저장', r.error);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runLog 함수들은 안정적
@@ -739,25 +732,15 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
     if (!clusterId) return;
     const ac = new AbortController();
     bpfAbort.current = ac;
-    setLoading(true); setError(null);
+    setLoading(true);setError(null);
     const spec = BPF_KINDS.find((k) => k.id === kind);
-    const what = kind === 'policy' ? `bpf policy get ${endpointId}` : (spec?.desc ?? kind);
     const r = await runLogged(runLog, {
       title: `BPF 맵 조회 · ${spec?.label ?? kind}`,
-      first: `${agentDesc(podName)} 에서 ${what} 실행 요청 (조회 전용)`,
       fn: () => ciliumApi.bpfInspect(clusterId, {
         kind,
         podName: podName || undefined,
         endpointId: kind === 'policy' ? (endpointId || undefined) : undefined,
-      }, ac.signal),
-      summarize: (res) => {
-        const rows = res.isJson && Array.isArray(res.parsed) ? `${res.parsed.length}행(JSON)` : `${res.raw ? res.raw.split('\n').filter((l) => l.trim()).length : 0}줄(텍스트)`;
-        const omitted = res.rawOmitted ? ` · 원본 ${Math.round((res.rawSize ?? 0) / 1024).toLocaleString()}KB 는 내보내기로 받음` : '';
-        return [
-          ['info', `${res.podName} · ${res.kind} · 결과 ${rows}${omitted}${res.executed ? ` · ${res.executed}` : ''}`],
-          ...(res.error ? [['error', `오류 — ${res.error}`] as ['error', string]] : []),
-        ];
-      },
+      }, ac.signal)
     });
     if (r.ok) {
       setData(r.data);
@@ -789,21 +772,17 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
       if (data.raw) saveBlob(new Blob([data.raw], { type: 'text/plain' }), `cilium-bpf-${data.kind}-${Date.now()}.txt`);
       return;
     }
-    // JSON 결과는 서버가 원본을 흘려보내 준다(조회 응답에는 원본을 싣지 않아 워커 메모리를 아낀다).
-    const kb = Math.round((data.rawSize ?? 0) / 1024);
     const ac = new AbortController();
     bpfAbort.current = ac;
     setDownloading(true);
     const r = await runLogged(runLog, {
       title: `BPF 원본 내보내기 · ${data.kind}`,
-      first: `${agentDesc(data.podName)} 에서 원본 JSON(약 ${kb.toLocaleString()}KB) 다운로드 요청 — 서버가 흘려보냄`,
       fn: () => ciliumApi.bpfDownload(clusterId, {
         kind: data.kind as BpfKind,
         podName: data.podName || undefined,
         endpointId: data.kind === 'policy' ? (endpointId || undefined) : undefined,
         format: 'json',
-      }, ac.signal),
-      summarize: (blob) => [['info', `받은 크기 ${Math.round(blob.size / 1024).toLocaleString()}KB — 파일로 저장`]],
+      }, ac.signal)
     });
     if (r.ok) saveBlob(r.data, `cilium-bpf-${data.kind}-${Date.now()}.json`);
     else if (!r.aborted) {
@@ -997,12 +976,7 @@ function CiliumDbgTab({ mode, clusterId, agentsState, runLog, showLog, setShowLo
         )}
       </ControlCard>
 
-      <RightColumn
-        runLog={runLog}
-        showLog={showLog}
-        setShowLog={setShowLog}
-        idleHint="조회·실행하면 요청·대상 파드·응답 요약이 여기에 실시간으로 쌓입니다."
-      >
+      <RightColumn>
         {!isExec ? (
           !data ? (
             <ResultPlaceholder
@@ -1292,10 +1266,9 @@ function useStreamRunLog(runLog: RunLog) {
       onEnd: (n) => { h.log('warn', `${STREAM_ENDED_NOTE} (수신 ${n}건, ${secs()})`); h.end(); if (handle.current === h) handle.current = null; },
     };
   };
-  const stopped = (n: number) => {
+  const stopped = () => {
     const h = handle.current;
     if (!h) return;
-    h.log('info', `사용자가 스트림을 중지했습니다 — 수신 ${n}건`);
     h.end();
     handle.current = null;
   };
@@ -1350,7 +1323,7 @@ function StreamRunBar({ running, paused, canClear, startLabel, onStart, onStop, 
   );
 }
 
-function MonitorTab({ clusterId, agentsState, runLog, showLog, setShowLog }: LogProps & { clusterId: string; agentsState: AgentsState }) {
+function MonitorTab({ clusterId, agentsState, runLog }: LogProps & { clusterId: string; agentsState: AgentsState }) {
   const agents = agentsState.agents;
   const readyAgents = agents.filter((a) => a.ready);
   const fid = useId();
@@ -1407,7 +1380,7 @@ function MonitorTab({ clusterId, agentsState, runLog, showLog, setShowLog }: Log
             canClear={events.length > 0}
             startLabel="모니터 시작"
             onStart={start}
-            onStop={() => slog.stopped(stream.stop())}
+            onStop={() => { stream.stop(); slog.stopped(); }}
             onTogglePause={() => { slog.note('info', paused ? '화면 반영 재개' : '화면 반영 일시정지 — 수신은 계속됩니다'); stream.togglePause(); }}
             onClear={stream.clear}
             error={startErr ?? stream.err}
@@ -1436,12 +1409,7 @@ function MonitorTab({ clusterId, agentsState, runLog, showLog, setShowLog }: Log
         </div>
       </ControlCard>
 
-      <RightColumn
-        runLog={runLog}
-        showLog={showLog}
-        setShowLog={setShowLog}
-        idleHint="모니터를 시작하면 접속·첫 이벤트·종료가 여기에 실시간으로 쌓입니다."
-      >
+      <RightColumn>
         <MacCard
           title="실시간 이벤트"
           actions={
@@ -1648,7 +1616,7 @@ interface HubbleTabProps {
   hubbleInstalled?: boolean;
 }
 
-function HubbleTab({ clusterId, statusLoading, statusError, onRetryStatus, hubbleInstalled, runLog, showLog, setShowLog }: HubbleTabProps & LogProps) {
+function HubbleTab({ clusterId, statusLoading, statusError, onRetryStatus, hubbleInstalled, runLog }: HubbleTabProps & LogProps) {
   const [filters, setFilters] = useState({
     fromPod: '',
     toPod: '',
@@ -1812,7 +1780,7 @@ function HubbleTab({ clusterId, statusLoading, statusError, onRetryStatus, hubbl
             canClear={events.length > 0}
             startLabel="스트림 시작"
             onStart={start}
-            onStop={() => slog.stopped(stream.stop())}
+            onStop={() => { stream.stop(); slog.stopped(); }}
             onTogglePause={() => { slog.note('info', paused ? '화면 반영 재개' : '화면 반영 일시정지 — 수신은 계속됩니다'); stream.togglePause(); }}
             onClear={stream.clear}
             error={stream.err}
@@ -1857,12 +1825,7 @@ function HubbleTab({ clusterId, statusLoading, statusError, onRetryStatus, hubbl
         </div>
       </ControlCard>
 
-      <RightColumn
-        runLog={runLog}
-        showLog={showLog}
-        setShowLog={setShowLog}
-        idleHint="스트림을 시작하면 접속·첫 흐름·종료가 여기에 실시간으로 쌓입니다."
-      >
+      <RightColumn>
         <MacCard
           title="Hubble 흐름"
           titleExtra={

@@ -3,9 +3,8 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Link, useParams } from 'react-router-dom';
 import { AlertTriangle, Loader2, Play, Save } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { StatusBadge, useToast, DoubleScrollX, LogViewer, ConfirmDialog, PageShell, RunLogPanel } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { StatusBadge, useToast, DoubleScrollX, LogViewer, ConfirmDialog, PageShell } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useClusters } from '@/hooks/useCluster';
 import { useAuthStore, hasRole } from '@/stores/authStore';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -29,7 +28,6 @@ import { TargetDuplicateBadge } from '@/components/platform-status/TargetDuplica
 import { CheckMatrixRunbookPanel } from '@/components/platform-status/CheckMatrixRunbookPanel';
 import { CheckMatrixRunList, CheckMatrixRunDetailView } from '@/components/platform-status/CheckMatrixRunLog';
 import { CheckMatrixHistoryPanel } from '@/components/platform-status/CheckMatrixHistoryPanel';
-import { CheckMatrixRunLogPanel } from '@/components/platform-status/CheckMatrixRunLogPanel';
 import { CronInput } from '@/components/platform-status/CronInput';
 import { useRunFeedback } from '@/components/platform-status/useRunFeedback';
 import { fieldClass } from '@/components/ui/input';
@@ -188,7 +186,7 @@ export function CheckItemDetailPage() {
         </div>
       </PageShell>
       {/* 이 화면의 ▶ / 전체 실행 로그 — 매트릭스 화면과 같은 패널을 쓴다. */}
-      <CheckMatrixRunLogPanel />
+
     </div>
   );
 }
@@ -401,7 +399,6 @@ function TestTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cluster[
   const shown = result && result.clusterId === clusterId ? result.data : null;
   // 미리 실행 로그(D-089/D-135) — 요청·대기·결과 요약·실패 사유. 상세 출력은 아래 결과의 LogViewer.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('check-item-preview');
 
   const explanation = (() => {
     switch (item.sourceType) {
@@ -418,22 +415,11 @@ function TestTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cluster[
   const handlePreview = async () => {
     if (!clusterId) return;
     const target = clusterId;
-    const clusterName = clusters.find((c) => c.id === target)?.name ?? target;
     const r = await runLogged(runLog, {
       title: '미리 실행',
-      first: `${item.name} — ${clusterName} 에서 1회 실행 요청 (저장 안 함)`,
       fn: () => preview.mutateAsync({
         sourceType: item.sourceType, sourceRef: item.sourceRef, clusterId: target, itemId: item.id,
-      }),
-      summarize: (res): RunLogEntry[] => {
-        if (res.skipped) return [['warn', `실행 안 함 — ${res.message || '안전상 실제 실행을 건너뜀'}`]];
-        const level: RunLogEntry[0] = res.status === 'critical' ? 'error' : res.status === 'warning' ? 'warn' : 'info';
-        const msg = (res.message ?? '').split('\n').map((l) => l.trim()).find(Boolean);
-        const out: RunLogEntry[] = [[level, `결과 ${res.status}${res.durationMs != null ? ` · ${res.durationMs}ms` : ''}${msg ? ` — ${msg.slice(0, 200)}` : ''}`]];
-        const logLines = res.log ? res.log.split('\n').length : 0;
-        if (logLines) out.push(['info', `상세 로그 ${logLines}줄 — 아래 결과의 상세 로그에서 확인`]);
-        return out;
-      },
+      })
     });
     if (r.ok) {
       setResult({ clusterId: target, data: r.data });
@@ -469,7 +455,7 @@ function TestTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cluster[
               {preview.isPending ? '실행 중…' : '미리 실행'}
             </button>
           </div>
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
           {!preview.isPending && shown && (
             <div className="rounded-xl border border-border p-3 space-y-2" aria-live="polite">
               <div className="flex items-center gap-2">

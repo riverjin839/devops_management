@@ -5,10 +5,7 @@ import type { BatchJob, BatchJobTestConnectionResponse } from '@/services/api';
 import { formatApiError, cn } from '@/lib/utils';
 import { useUpdateBatchJob, useTestBatchJobConnection } from '@/hooks/useBatchJobs';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { RunLogPanel } from '@/components/common';
 import { TestConnectionResult } from './BatchJobSlideOver.RunForm';
-import { testConnectionLines } from './runLogLines';
 import { fieldClass } from '@/components/ui/input';
 
 interface SavedCredsProps {
@@ -35,7 +32,6 @@ export function SavedCreds({ job }: SavedCredsProps) {
   const [okMsg, setOkMsg] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<BatchJobTestConnectionResponse | null>(null);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('batch-job-saved-creds-test');
 
   const hasAnyCreds = job.hasSavedPassword || job.hasSavedPrivateKey;
   const cronRequiresCreds = Boolean(job.cron) && !hasAnyCreds;
@@ -79,7 +75,6 @@ export function SavedCreds({ job }: SavedCredsProps) {
     }
     const r = await runLogged(runLog, {
       title: '연결 테스트',
-      first: `${job.name} — ${job.defaultUsername || 'root'}@${job.defaultHost}:${job.defaultPort} ${credsProvided ? '입력한' : '저장된'} 자격증명으로 연결 테스트 요청`,
       fn: () => testConn.mutateAsync({
         id: job.id,
         payload: {
@@ -88,8 +83,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
           password: password || undefined,
           privateKey: privateKey || undefined,
         },
-      }),
-      summarize: ({ data }) => testConnectionLines(data),
+      })
     });
     if (r.ok) setTestResult(r.data.data);
   };
@@ -195,7 +189,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
 
       <TestConnectionResult result={testResult} />
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
       <div className="flex items-center gap-1.5">
         <button

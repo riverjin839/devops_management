@@ -8,8 +8,16 @@ import { useClusters } from '@/hooks/useCluster';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { analyzeApi } from '@/services/api';
 import {
-  ClusterSidebar, ConfirmDialog, DebugLogPanel, NamespaceSingleSelect, RunLogPanel, SnapshotProgressCard, useToast,
-  PageHeader, LoadingState, EmptyState, PageShell,
+  ClusterSidebar,
+  ConfirmDialog,
+  DebugLogPanel,
+  NamespaceSingleSelect,
+  SnapshotProgressCard,
+  useToast,
+  PageHeader,
+  LoadingState,
+  EmptyState,
+  PageShell,
 } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import {
@@ -23,7 +31,6 @@ import {
 import type { TopoNode } from '@/types';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { fieldClass } from '@/components/ui/input';
 
 // 'table' 은 그래프의 대체 뷰 — 키보드·스크린리더로 노드·연결을 읽고 선택한다(D-092).
@@ -100,7 +107,6 @@ export function ServiceTopologyPage() {
   // D-089 — 실트래픽 수집(켜기·새로고침)마다 요청·결과·엣지 상위 목록을 로그로 남긴다. 펼침은 "로그 보기".
   const trafficLog = useRunLog();
   const { begin: tBegin, log: tLog, end: tEnd } = trafficLog;
-  const [showTrafficLog, setShowTrafficLog] = useLogPref('service-topology');
   const trafficFetching = showTraffic && !isCluster && trafficQuery.isFetching;
   const prevTrafficFetching = useRef(false);
   const trafficT0 = useRef(0);
@@ -174,7 +180,6 @@ export function ServiceTopologyPage() {
     setPendingDelete(null);
     setNodeQuery('');
     setWarningsOpen(false);
-    trafficLog.clear();
   };
 
   const refreshAll = () => {
@@ -429,11 +434,7 @@ export function ServiceTopologyPage() {
                 {graph!.warnings.map((w, i) => <li key={i} className="break-all">{w}</li>)}
               </ul>
             )}
-            {showTraffic && !isCluster && (
-              <div className="mt-2">
-                <RunLogPanel run={trafficLog} show={showTrafficLog} onShowChange={setShowTrafficLog} maxHeight="max-h-48" />
-              </div>
-            )}
+
           </div>
 
           {/* 캔버스 */}

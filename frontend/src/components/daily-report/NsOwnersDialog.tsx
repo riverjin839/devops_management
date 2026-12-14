@@ -4,11 +4,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, RefreshCw, Trash2 } from 'lucide-react';
-import { RunLogPanel, useToast } from '@/components/common';
+import { useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useClusters } from '@/hooks/useCluster';
 import { useNsOwners, useSaveNsOwners } from '@/hooks/useDailyReport';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { formatApiError, cn } from '@/lib/utils';
@@ -39,7 +38,6 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
   const { data: clusters = [] } = useClusters();
   const save = useSaveNsOwners();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('ns-owners-refresh');
   const [rules, setRules] = useState<Rule[]>([]);
   const [keysText, setKeysText] = useState('');
   const [showContact, setShowContact] = useState(true);
@@ -164,7 +162,7 @@ export function NsOwnersDialog({ open, onClose }: { open: boolean; onClose: () =
                 {' '}— 저장한 라벨 키로 읽으려면 먼저 저장한다
               </span>
             </div>
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-48" />
+
           </section>
         </div>
         <DialogFooter>

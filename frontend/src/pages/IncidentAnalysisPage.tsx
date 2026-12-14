@@ -5,12 +5,16 @@ import {
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ClusterSidebar, EmptyState, LogViewer, SearchableSelect, PageHeader, PageShell, RunLogPanel,
+  ClusterSidebar,
+  EmptyState,
+  LogViewer,
+  SearchableSelect,
+  PageHeader,
+  PageShell,
 } from '@/components/common';
 import { PodLogStream } from '@/components/k8s';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { degradedHeadline } from '@/lib/analysisDegraded';
 import { MacCard } from '@/components/ui/MacCard';
 import {
@@ -287,10 +291,8 @@ export function IncidentAnalysisPage() {
   const { reset: resetFetchCtx } = fetchCtx;
   // 실행 로그(D-089/D-135) — 자동 채우기(수집)와 장애 분석 각각. 펼침 여부는 사용자가 정한다.
   const autofillLog = useRunLog();
-  const [showAutofillLog, setShowAutofillLog] = useLogPref('incident-analysis-autofill');
   const analyzeLog = useRunLog();
   const { log: logAnalyze } = analyzeLog;
-  const [showAnalyzeLog, setShowAnalyzeLog] = useLogPref('incident-analysis-run');
 
   const fid = useId();
   const f = (k: string) => `${fid}-${k}`;
@@ -438,25 +440,11 @@ export function IncidentAnalysisPage() {
 
   const handleAutofill = async () => {
     if (!clusterId || !namespace || !podName) return;
-    const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? clusterId;
     const selKey = targetKey;
     const sel = { clusterId, namespace, podName, container };
     const r = await runLogged(autofillLog, {
       title: '컨텍스트 자동 수집',
-      first: `${clusterName} · ${namespace}/${podName} · 컨테이너 ${container || '서버 추천'} — logs(tail 200) · previous logs · events · describe 수집 요청`,
-      fn: () => fetchCtx.mutateAsync({ ...sel, tailLines: 200 }),
-      summarize: (data): RunLogEntry[] => {
-        const lines = (t?: string | null) => (t ? t.split('\n').filter(Boolean).length : 0);
-        const evs = data.events ?? [];
-        const warnEvents = evs.filter((e) => e.type === 'Warning').length;
-        const used = data.container;
-        return [
-          ['info', `컨테이너 ${used || sel.container || '(응답에 이름 없음 — 서버 추천)'}`],
-          ['info', `events ${evs.length}건${warnEvents ? ` (Warning ${warnEvents})` : ''}`],
-          ['info', `현재 로그 ${lines(data.currentLogs)}줄 · 이전 컨테이너 로그 ${lines(data.previousLogs)}줄`],
-          [data.describeOutput ? 'info' : 'warn', data.describeOutput ? `describe ${lines(data.describeOutput)}줄` : 'describe 출력 없음'],
-        ];
-      },
+      fn: () => fetchCtx.mutateAsync({ ...sel, tailLines: 200 })
     });
     if (!r.ok) return;
     // 수집 중 대상이 바뀌었으면 이전 대상의 결과를 입력에 넣지 않는다.
@@ -518,26 +506,10 @@ export function IncidentAnalysisPage() {
     abortRef.current?.abort();
     abortRef.current = ac;
     setAnalysis(null);
-    const backend = health ? analyzerLabel(health.backend) : '분석기';
-    const logLines = currentLogs ? currentLogs.split('\n').length : 0;
     // 동기 LLM 호출 — 수십 초 걸릴 수 있어 대기 중 경과를 남기고, 전송 오류·사용자 중지도 로그에 남긴다.
     const r = await runLogged(analyzeLog, {
       title: '장애 분석',
-      first: `${target.clusterName} · ${payload.namespace}/${payload.podName} — ${backend}${health && !health.available ? '(오프라인)' : ''} 에 분석 요청 · events ${events.length}건 · 로그 ${logLines}줄${previousLogs ? ' · 이전 로그 포함' : ''}${describeOut ? ' · describe 포함' : ''}`,
-      fn: () => analyzeMut.mutateAsync({ context: payload, signal: ac.signal }),
-      summarize: (res): RunLogEntry[] => {
-        const a = res.result;
-        if (!a) return [['warn', '응답에 분석 결과가 없습니다']];
-        const pct = Math.round(Math.min(1, Math.max(0, a.confidence || 0)) * 100);
-        const head: RunLogEntry = a.degraded
-          ? ['warn', `${degradedHeadline(a.degradedReason)} — ${a.degradedReason || '사유 미상'} · 분석기 ${analyzerLabel(a.analyzedBy)}`]
-          : [a.severity === 'critical' ? 'error' : a.severity === 'warning' ? 'warn' : 'info',
-            `심각도 ${a.severity} · 신뢰도 ${pct}% · 분석기 ${analyzerLabel(a.analyzedBy)}`];
-        return [
-          head,
-          ['info', `조치 제안 ${a.suggestedActions.length}건 · 관련 런북 ${a.relatedRunbooks.length}건 · 근거 ${a.citations?.length ?? 0}건`],
-        ];
-      },
+      fn: () => analyzeMut.mutateAsync({ context: payload, signal: ac.signal })
     });
     if (abortRef.current === ac) abortRef.current = null;
     if (r.ok && r.data.result && targetKeyRef.current === submitKey) {
@@ -783,9 +755,7 @@ export function IncidentAnalysisPage() {
               </div>
             )}
 
-            {(autofillLog.running || autofillLog.lines.length > 0) && (
-              <RunLogPanel run={autofillLog} show={showAutofillLog} onShowChange={setShowAutofillLog} maxHeight="max-h-48" />
-            )}
+
 
             {fetchCtx.isError && (
               <p className="text-xs text-status-critical">
@@ -993,7 +963,7 @@ export function IncidentAnalysisPage() {
               <p className="text-xs text-muted-foreground">{submitDisabledReason}</p>
             )}
 
-            <RunLogPanel run={analyzeLog} show={showAnalyzeLog} onShowChange={setShowAnalyzeLog} maxHeight="max-h-48" />
+
 
             {/* 결과 — 진행 중·실패·중지·결과를 모두 여기서 알린다(초기 안내로 되돌아가지 않음, D-109) */}
             <div role="status" aria-live="polite">

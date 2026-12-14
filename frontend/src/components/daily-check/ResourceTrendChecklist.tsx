@@ -8,9 +8,8 @@ import { metricTrendApi } from '@/services/api';
 import type { MetricTrendRow, MetricChecklistItemT, MetricTrendResponse } from '@/types';
 import { parseUTC, cn } from '@/lib/utils';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { EmptyState, LoadingState, RunLogPanel } from '@/components/common';
+import { EmptyState, LoadingState } from '@/components/common';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { fieldClass } from '@/components/ui/input';
 
 function errMsg(e: unknown): string {
@@ -40,7 +39,6 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
   const [showItems, setShowItems] = useState(false);
   const [showSchedule, setShowSchedule] = useState(false);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('daily-check-metric-snapshot');
   const pollAbort = useRef<AbortController | null>(null);
   // 언마운트·클러스터 전환 시 진행 추적 중지
   useEffect(() => () => pollAbort.current?.abort(), [clusterId]);
@@ -63,13 +61,8 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
     setBusy(true);
     const r = await runLogged(runLog, {
       title: '리소스 수 스냅샷',
-      first: `스냅샷 수집 요청 — 직전 수집 ${beforeAt ? parseUTC(beforeAt).toLocaleString('ko-KR') : '없음'}`,
       fn: async () => (await metricTrendApi.snapshot(clusterId)).data,
-      summarize: (res) => [
-        ['info', res.queued ? `큐잉됨 · task ${res.taskId || '—'}` : '수집 요청 처리됨'],
-        ['info', '수집 완료(최근 수집 시각 변경)를 기다리는 중 — 대규모 클러스터는 수십 초 걸릴 수 있음'],
-      ],
-      keepOpen: true,
+      keepOpen: true
     });
     setBusy(false);
     if (!r.ok) {
@@ -147,11 +140,7 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
         </>
       }
     >
-      {(runLog.running || runLog.lines.length > 0) && (
-        <div className="px-3 py-2 border-b border-border">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} />
-        </div>
-      )}
+
 
       {msg && (
         <div className={`px-4 py-2 text-sm ${msg.ok ? 'text-status-healthy bg-status-healthy-soft' : 'text-status-critical bg-status-critical-soft'}`}>{msg.text}</div>

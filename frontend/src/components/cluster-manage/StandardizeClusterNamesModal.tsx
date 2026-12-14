@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { X, Wand2, ArrowRight, Loader2, Check, Server } from 'lucide-react';
 import type { Cluster } from '@/types';
 import { clustersApi } from '@/services/api';
-import { ConfirmDialog, EmptyState, RunLogPanel, useToast } from '@/components/common';
+import { ConfirmDialog, EmptyState, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { formatApiError, cn } from '@/lib/utils';
@@ -24,15 +24,13 @@ interface Props {
   clusters: Cluster[];
   onClose: () => void;
   onRenamed: () => void;
-  /** 페이지 실행 로그 — 이름 변경(단건·일괄)의 대상별 결과를 남긴다. 모달이 페이지 패널을 가리므로 모달 안에도 그린다. */
+  /** 이름 변경(단건·일괄) 실행 추적 — 대상별 실패는 토스트로 모아 띄운다. */
   runLog: RunLog;
-  showLog: boolean;
-  onShowLogChange: (v: boolean) => void;
 }
 
 type Pending = { cluster: Cluster; next: string };
 
-export function StandardizeClusterNamesModal({ open, clusters, onClose, onRenamed, runLog, showLog, onShowLogChange }: Props) {
+export function StandardizeClusterNamesModal({ open, clusters, onClose, onRenamed, runLog }: Props) {
   const toast = useToast();
   const [edits, setEdits] = useState<Record<string, Parts>>({});
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
@@ -73,36 +71,29 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
     setBusyIds(new Set(targets.map((t) => t.cluster.id)));
     const r = await runLogged(runLog, {
       title: targets.length === 1 ? `이름 변경 — ${targets[0].cluster.name}` : `이름 표준화 — ${targets.length}개`,
-      first: targets.length === 1 ? `${targets[0].cluster.name} → ${targets[0].next}` : `대상 ${targets.length}개 순서대로 변경`,
-      heartbeatMs: 0,
       fn: async (run) => {
         let ok = 0;
         let fail = 0;
         for (const { cluster, next } of targets) {
-          run.setStep(cluster.id, cluster.name, 'running');
           try {
             await clustersApi.update(cluster.id, { name: next });
             ok += 1;
-            run.setStep(cluster.id, cluster.name, 'done');
-            run.log('info', `${cluster.name} → ${next}`);
             setDoneIds((s) => new Set(s).add(cluster.id));
           } catch (e) {
             fail += 1;
-            run.setStep(cluster.id, cluster.name, 'failed');
             run.log('error', `${cluster.name} 변경 실패 — ${formatApiError(e)}`);
           }
           setBusyIds((s) => { const n = new Set(s); n.delete(cluster.id); return n; });
         }
         return { ok, fail };
-      },
-      summarize: (res) => [[res.fail ? 'warn' : 'info', `성공 ${res.ok} · 실패 ${res.fail}`]],
+      }
     });
     setBusyIds(new Set());
     onRenamed();
     if (!r.ok) {
       toast.error('이름 변경 실패', formatApiError(r.error));
     } else if (r.data.fail > 0) {
-      toast.warning('일부 이름 변경 실패', `성공 ${r.data.ok} · 실패 ${r.data.fail} — 상세는 실행 로그`);
+      toast.warning('일부 이름 변경 실패', `성공 ${r.data.ok} · 실패 ${r.data.fail}`);
     } else {
       toast.success('이름 변경됨', targets.length === 1 ? `${targets[0].cluster.name} → ${targets[0].next}` : `${r.data.ok}개 변경`);
     }
@@ -115,7 +106,6 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
   };
 
   const inputCls = cn(fieldClass, 'h-8 min-w-0 px-2 text-sm');
-  const hasRunLog = runLog.running || runLog.lines.length > 0;
   const anyBusy = busyIds.size > 0;
 
   return (
@@ -194,11 +184,7 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
           })}
         </div>
 
-        {hasRunLog && (
-          <div className="px-5 py-3 border-t border-border">
-            <RunLogPanel run={runLog} show={showLog} onShowChange={onShowLogChange} maxHeight="max-h-40" />
-          </div>
-        )}
+
 
         <div className="px-5 py-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">이름 변경 시 연결된 업무의 표시 이름도 자동 동기화됩니다.</p>

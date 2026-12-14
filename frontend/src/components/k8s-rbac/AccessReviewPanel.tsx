@@ -6,12 +6,11 @@
  */
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Play, ShieldCheck, X } from 'lucide-react';
-import { EmptyState, RunLogPanel, SearchableSelect, useToastSafe } from '@/components/common';
+import { EmptyState, SearchableSelect, useToastSafe } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useAccessReview } from '@/hooks/useK8sRbac';
 import { formatApiError } from '@/lib/utils';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import type { RbacAccessReviewEntry, RbacServiceAccount } from '@/types';
 
@@ -30,7 +29,6 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
   const [entries, setEntries] = useState<RbacAccessReviewEntry[] | null>(null);
   // 실행 로그(D-089/D-135) — 요청·대기·허용/거부 요약·거부 항목. 펼침 여부는 화면별로 기억한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('k8s-rbac-access-review');
 
   const options = useMemo(
     () => serviceAccounts.filter((sa) => sa.name !== 'default'),
@@ -50,22 +48,11 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
     );
     const r = await runLogged(runLog, {
       title: '권한 점검',
-      first: `${chosen.namespace}/${chosen.name} — 네임스페이스 ${namespaces.length}개(${namespaces.join(', ')}) SubjectAccessReview 요청`,
       fn: () => review.mutateAsync({
         namespace: chosen.namespace,
         serviceAccount: chosen.name,
         namespaces,
-      }),
-      summarize: (data): RunLogEntry[] => {
-        const out: RunLogEntry[] = [];
-        for (const e of data) {
-          const what = `[${e.namespace ?? '—'}] ${e.label} (${e.verb ?? ''} ${e.resource ?? ''}${e.subresource ? `/${e.subresource}` : ''})`;
-          if (!e.allowed) out.push(['error', `거부 · ${what}${e.reason ? ` — ${e.reason}` : ''}`]);
-        }
-        const deniedCount = out.length;
-        out.push([deniedCount ? 'warn' : 'info', `${data.length}건 · 허용 ${data.length - deniedCount} · 거부 ${deniedCount}`]);
-        return out;
-      },
+      })
     });
     if (r.ok) {
       setEntries(r.data);
@@ -129,11 +116,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
         )}
       </>}
     >
-      {(runLog.running || runLog.lines.length > 0) && (
-        <div className="mb-3">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-        </div>
-      )}
+
       {!matrix ? (
         <EmptyState
           icon={ShieldCheck}

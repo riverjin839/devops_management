@@ -3,13 +3,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FileCode2, Rocket } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { LogViewer } from '@/components/common/LogViewer';
-import { RunLogPanel } from '@/components/common/RunLogPanel';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { useToast } from '@/components/common/Toast';
 import type { CanOperate } from '@/hooks/useCanOperate';
 import { alarmRequestKeys, useAlarmApplySettings } from '@/hooks/useAlarmRequests';
-import { useLogPref } from '@/hooks/useLogPref';
-import { formatRunLog, streamLogged, toRunLogLevel, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { formatRunLog, streamLogged, toRunLogLevel, useRunLog } from '@/hooks/useRunLog';
 import { alarmRequestsApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { formatDateTime } from '@/lib/utils';
@@ -27,7 +25,6 @@ export function RuleApplyPanel({ req, perm }: { req: AlarmRequest; perm: CanOper
   const toast = useToast();
   const qc = useQueryClient();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('alarm-request-rule-apply');
   const [confirm, setConfirm] = useState(false);
   const [preview, setPreview] = useState(false);
   const [pastIdx, setPastIdx] = useState<number | null>(null);
@@ -43,13 +40,8 @@ export function RuleApplyPanel({ req, perm }: { req: AlarmRequest; perm: CanOper
     setConfirm(false);
     const res = await streamLogged<AlarmApplyResult>(runLog, {
       title: `${req.code} PrometheusRule 적용`,
-      first: `클러스터 ${req.clusters.length}개에 PrometheusRule 적용 요청`,
       url: alarmRequestsApi.applyRulesStreamUrl(req.id),
-      body: {},
-      summarize: (r): RunLogEntry[] => r.results.map((x) => [
-        x.status === 'failed' ? 'error' : 'info',
-        `${x.clusterName}: ${RESULT_LABEL[x.status]}${x.namespace ? ` (${x.namespace}/${x.name})` : ''}${x.status === 'failed' ? ` — ${x.message}` : ''}`,
-      ]),
+      body: {}
     });
     qc.invalidateQueries({ queryKey: alarmRequestKeys.all });
     if (res.ok) {
@@ -88,7 +80,7 @@ export function RuleApplyPanel({ req, perm }: { req: AlarmRequest; perm: CanOper
         </p>
       )}
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64" />
+
 
       {last && (
         <div className="grid gap-1.5">

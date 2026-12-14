@@ -7,9 +7,17 @@ import {
 import { useClusters } from '@/hooks/useCluster';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { useRunLog, runLogged, consoleRunLines, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { ConfirmDialog, ExecOutputTabs, ClusterSidebar, SavedCommands, EmptyState, ErrorState, PageShell, RunLogPanel, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import {
+  ConfirmDialog,
+  ExecOutputTabs,
+  ClusterSidebar,
+  SavedCommands,
+  EmptyState,
+  ErrorState,
+  PageShell,
+  useToast,
+} from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { McPresetManager } from '@/components/mc/McPresetManager';
@@ -33,11 +41,6 @@ const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: st
 function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error: unknown) {
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
   if (status === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
-}
-
-function outputLines(res: EtcdCtlRunResponse): RunLogEntry[] {
-  const count = (s: string) => (s ? s.split('\n').filter((l) => l.trim()).length : 0);
-  return [['info', `출력 stdout ${count(res.stdout)}줄 · stderr ${count(res.stderr)}줄 — 본문은 결과 패널`]];
 }
 
 // 로그 중심 콘솔(DESIGN_SYSTEM §12.6.1): 우측 열은 실행 로그(3) + 결과(2) 가 한 높이를 나눠 쓴다.
@@ -163,16 +166,13 @@ export function McClientPage() {
 
   // 실행 수명주기 로그 — 화면의 중심. 출력 본문은 결과 패널(ExecOutputTabs), 여기는 요청·대기·결과 요약·실패 사유.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('mc-client-run');
   const target = `${username}@${effectiveHost}:${port}`;
   const resolvedArgs = args.replace(/\{alias\}/g, alias);
   const commandMasked = maskCommand(`${mcPath} ${resolvedArgs}`);
   const doRun = async () => {
     const r = await runLogged(runLog, {
       title: 'mc 실행',
-      first: `${target} 에 SSH 접속 후 실행 요청 — ${commandMasked} (timeout ${timeout}s)`,
-      fn: () => runMut.mutateAsync(),
-      summarize: (res) => [...consoleRunLines(res), ...outputLines(res)],
+      fn: () => runMut.mutateAsync()
     });
     if (r.ok) setResult(r.data);
     else if (!r.aborted) toastForbidden(toast, 'mc 실행', r.error);
@@ -419,9 +419,7 @@ export function McClientPage() {
 
             {/* 우: 실행 로그(중심) + 결과 — 항상 같은 위치, 실행 전엔 대기 상태 */}
             <div className="min-w-0 min-h-0 flex flex-col gap-3">
-              <div className="flex flex-col min-h-[240px] lg:min-h-0 flex-[3]">
-                <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill />
-              </div>
+
               <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
                 <ResultPanel result={result} />
               </div>

@@ -33,6 +33,8 @@ import AssistantPage from '@/pages/AssistantPage';
 import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
 import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
 import { MindMapPage } from '@/pages/MindMapPage';
+import { SheetsPage } from '@/pages/SheetsPage';
+import { SheetEditorPage } from '@/pages/SheetEditorPage';
 import { WbsFlowPage } from '@/pages/WbsFlowPage';
 import { InfraTopologyPage } from '@/pages/InfraTopologyPage';
 import { NodeSpecPage } from '@/pages/NodeSpecPage';
@@ -290,6 +292,8 @@ function AppShell() {
               <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
               <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />
               <Route path="/mindmap" element={<MindMapPage />} />
+              <Route path="/sheets" element={<SheetsPage />} />
+              <Route path="/sheets/:id" element={<SheetEditorPage />} />
               {/* /wbs 의 접근 제어는 더 이상 라우트별 개별 가드가 아니라 RouteAccessGate 가
                   NAV_MAP 을 통해 범용으로 처리한다(Settings "접근 제어"). */}
               <Route path="/wbs" element={<WbsFlowPage />} />

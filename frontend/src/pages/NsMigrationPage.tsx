@@ -104,7 +104,7 @@ export function NsMigrationPage() {
     createRun.mutate({ ...spec, mode }, {
       onSuccess: (run) => {
         setRunId(run.id);
-        toast.success(mode === 'apply' ? '운영 적용을 시작했습니다' : '계획(dry-run)을 시작했습니다', '실행 로그에서 진행을 확인하세요');
+        toast.success(mode === 'apply' ? '운영 적용을 시작했습니다' : '계획(dry-run)을 시작했습니다');
       },
       onError: (e) => toast.error('실행 실패', formatApiError(e, '실행을 큐잉하지 못했습니다.')),
     });
