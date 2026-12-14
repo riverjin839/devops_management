@@ -319,6 +319,10 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > 같은 패널에 「Grafana 연결」(허용 호스트·서비스 계정 토큰(암호화 저장, 화면엔 있음/없음만)·TLS 검증). Grafana 차트 카드에 「Grafana 에서 열기」.
 > 임베드는 Grafana `allow_embedding`·사용자 로그인(또는 익명)과 PEP nginx CSP `frame-src` 에 Grafana 주소가 필요하다(실시간 모드는 필요 없음).
 
+> **[2026-12-14] 색 정리** — 색은 상태(어디가 문제인가)와 운영 레벨(어느 환경인가) 두 가지만. 목록 그룹 머리 = 운영 레벨 색(`levelSectionClasses`),
+> 그리드 열 아래 운영 레벨 띠, 위험·경고 클러스터 머리 줄 옅은 상태색, 그리드 이상 수 글자색 = 행의 가장 나쁜 칸, 이상 없는 행 이름은 흐리게.
+
+- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerStatusGrid,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 > **[2026-12-11] 알람 표시 위치 개선** — 알람을 숫자만이 아니라 **이름**으로, 늘 **맨 위**에.
 > 클러스터를 펼치면 첫 줄이 「열린 알람」(`ManagerAlarmList` — 위험 먼저·최근 순 상위 3건: 심각도 · 알람 이름(→ 그 이름으로 거른 인박스) · 대상(리소스·네임스페이스) · 귀속 칩(서비스·앱 화면) + 「그 밖 N건」).
 > 상태 그리드는 맨 위 「알람」 묶음의 「열린 알람」 행(툴팁 = 상위 알람 이름). 클러스터 화면 상태 탭은 맨 위 한 줄 = 「지금 문제」(알람 외) | 「열린 알람」(상위 20건 전부, 귀속 안 되는 알람 포함).
