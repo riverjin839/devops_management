@@ -354,7 +354,7 @@ export function McClientPage() {
                     <summary className="cursor-pointer text-sm font-semibold list-none flex items-center gap-1.5">
                       <ChevronRight className="w-3.5 h-3.5 group-open:rotate-90 transition-transform" aria-hidden />
                       고급 설정
-                      <span className="text-xs font-normal text-muted-foreground truncate">alias {alias || '-'} · {mcPath || 'mc'} · {timeout}s</span>
+                      <span className="text-xs font-normal text-muted-foreground truncate">alias {alias || '—'} · {mcPath || 'mc'} · {timeout}s</span>
                     </summary>
                     <div className="mt-2 space-y-3">
                       <div>

@@ -130,7 +130,7 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
                 {status.certExpiry?.map((r) => (
                   <tr key={`${r.key}|${r.notAfter}`} className="border-t border-border align-top">
                     <td className="px-3 py-1.5 font-mono text-xs break-all">{r.key}</td>
-                    <td className="px-3 py-1.5 text-xs break-all">{r.subject ?? '-'}</td>
+                    <td className="px-3 py-1.5 text-xs break-all">{r.subject ?? '—'}</td>
                     <td className="px-3 py-1.5 text-xs text-muted-foreground">{r.nodes.length}대</td>
                     <td className={`px-3 py-1.5 text-xs text-right tabular-nums whitespace-nowrap font-semibold ${r.level === 'critical' ? 'text-status-critical' : 'text-status-warning'}`}>
                       {r.daysLeft != null && r.daysLeft < 0 ? `${-r.daysLeft}일 지남` : `D-${r.daysLeft}`}

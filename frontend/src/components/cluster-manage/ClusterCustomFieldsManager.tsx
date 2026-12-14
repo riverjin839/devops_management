@@ -254,7 +254,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                           placeholder="A, B, C"
                           className="w-full bg-transparent border border-transparent hover:border-border focus:border-primary rounded-xl px-1 py-0.5 font-mono text-xs"
                         />
-                      ) : <span className="text-muted-foreground">-</span>}
+                      ) : <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className="px-2 py-1.5 text-right">
                       <button onClick={() => setDeleteTarget(f)}
@@ -308,7 +308,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
                           className={cn(fieldClass, 'w-full px-1 py-0.5 text-xs font-mono')}
                         />
                       ) : (
-                        <span className="text-xs text-muted-foreground">-</span>
+                        <span className="text-xs text-muted-foreground">—</span>
                       )}
                     </td>
                     <td className="px-2 py-1 text-right">

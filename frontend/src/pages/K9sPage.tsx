@@ -507,7 +507,7 @@ export function K9sPage() {
                       className="text-sm"
                     >
                       <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">
-                        고급 — 포트 {portText || '-'}{namespace.trim() ? ` · 네임스페이스 ${namespace.trim()}` : ''}
+                        고급 — 포트 {portText || '—'}{namespace.trim() ? ` · 네임스페이스 ${namespace.trim()}` : ''}
                       </summary>
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         <div>

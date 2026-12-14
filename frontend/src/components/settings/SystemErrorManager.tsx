@@ -177,15 +177,15 @@ function ErrorRow({ row, open, onToggle }: { row: SystemErrorLog; open: boolean;
         <td className="py-1.5 pr-2 text-status-critical tabular-nums">{row.statusCode}</td>
         <td className="py-1.5 pr-2 font-mono text-xs break-all">
           {row.method} {row.path}
-          <div className="text-muted-foreground">req {row.requestId ?? '-'}</div>
+          <div className="text-muted-foreground">req {row.requestId ?? '—'}</div>
         </td>
         <td className="py-1.5 pr-2 break-all">
           {row.errorType && <span className="font-mono text-xs">{row.errorType} </span>}
-          <span className="line-clamp-2">{row.message ?? '-'}</span>
+          <span className="line-clamp-2">{row.message ?? '—'}</span>
         </td>
-        <td className="py-1.5 pr-2">{row.username ?? '-'}</td>
+        <td className="py-1.5 pr-2">{row.username ?? '—'}</td>
         <td className="py-1.5 pr-2 font-mono text-xs">
-          {row.pod ?? '-'}
+          {row.pod ?? '—'}
           <div className="text-muted-foreground">v{row.appVersion ?? '?'}{row.durationMs != null ? ` · ${row.durationMs}ms` : ''}</div>
         </td>
       </tr>

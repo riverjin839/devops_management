@@ -493,7 +493,7 @@ function ConfluenceFields({ config, setCfg }: { config: LlmWikiSourceInput['conf
                   {r.items.map((it) => (
                     <li key={it.id} className="truncate">
                       <a href={it.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{it.title}</a>
-                      <span className="text-muted-foreground"> · v{it.version ?? '-'}</span>
+                      <span className="text-muted-foreground"> · v{it.version ?? '—'}</span>
                     </li>
                   ))}
                 </ul>
