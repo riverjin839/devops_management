@@ -10,13 +10,15 @@ description: 새 React 페이지(특히 클러스터 선택형 운영 페이지)
 
 ## 레이아웃 표준 (클러스터 선택형)
 ```
-min-h-screen bg-background p-5
-  flex gap-4 max-w-[1600px] mx-auto
+<div className="app-min-h-screen bg-background">
+  <PageShell density="console" className="flex gap-3">
     <div className="sticky top-4 self-start">
       <ClusterSidebar clusters={clusters} selectedId={...} onSelect={...} iconOnly />
     </div>
     <div className="flex-1 min-w-0 space-y-4"> ...본문(MacCard)... </div>
+  </PageShell>
 ```
+- 본문 컨테이너는 `PageShell`(`console`｜`hub`｜`doc`, DESIGN_SYSTEM.md §12.12-5) — 루트에 `max-w-[NNNNpx]`·`mx-auto`·임의 패딩을 직접 주지 않는다.
 - `ClusterSidebar` 는 **항상 `iconOnly`**(폭 56px 아이콘 레일). 다중 선택은 `multiSelect`+`selectedIds`+`onMultiSelectChange`.
 - 섹션은 `MacCard`(variant 기본 'flat'). 카드 제목을 본문에서 `<h2>` 로 중복 금지.
 - 상태 표시는 `StatusBadge`/`StatusDot`(+ `statusToVariant`). 필터칩은 LakeServicesPage 의 FilterChip 패턴.
