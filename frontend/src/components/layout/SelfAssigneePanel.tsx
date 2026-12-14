@@ -73,7 +73,7 @@ export function SelfAssigneePanel({ onSaved, onChangePassword }: { onSaved?: () 
   const field = (key: keyof Assignee, label: string, placeholder: string, required = false) => (
     <div>
       <label htmlFor={f(key)} className="block text-xs font-medium text-muted-foreground mb-1">
-        {label}{required && <span className="text-destructive ml-0.5" aria-hidden>*</span>}
+        {label}{required && <span className="text-status-critical ml-0.5" aria-hidden>*</span>}
       </label>
       <input
         id={f(key)}
@@ -97,7 +97,7 @@ export function SelfAssigneePanel({ onSaved, onChangePassword }: { onSaved?: () 
       {field('ip', 'IP 주소', '10.0.0.1', true)}
       {field('seatLocation', '좌석 위치', '3층 A-12', true)}
       {field('duty', '담당 업무', 'K8S 운영, CI/CD')}
-      {missingRequired && <p className="text-xs text-destructive">이메일·IP 주소·좌석 위치는 필수입니다.</p>}
+      {missingRequired && <p className="text-xs text-status-critical">이메일·IP 주소·좌석 위치는 필수입니다.</p>}
       <button
         type="button"
         onClick={handleSave}

@@ -152,7 +152,7 @@ export function SkillEditor() {
       />
 
       {(tried && errors.length > 0) || serverError ? (
-        <div role="alert" className="rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">
+        <div role="alert" className="rounded-md border border-status-critical/40 px-3 py-2 text-sm text-status-critical">
           {serverError ?? errors.join(' · ')}
         </div>
       ) : null}
@@ -245,7 +245,7 @@ export function SkillEditor() {
             <textarea ref={bodyRef} aria-label="지침" rows={12} className={AREA} value={form.body} maxLength={8000}
               onChange={(e) => set('body', e.target.value)} />
             <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-              <span className={verbs.length ? 'text-destructive' : ''}>{verbs.length ? `쓰기 동사: ${verbs.join(', ')}` : ''}</span>
+              <span className={verbs.length ? 'text-status-critical' : ''}>{verbs.length ? `쓰기 동사: ${verbs.join(', ')}` : ''}</span>
               <span className="tabular-nums">{form.body.length.toLocaleString()} / 8,000</span>
             </div>
           </MacCard>
@@ -443,7 +443,7 @@ function DraftDialog({ onClose, onDraft }: { onClose: () => void; onDraft: (d: P
         <textarea aria-label="기능 설명" rows={4} autoFocus className={AREA} value={prompt} maxLength={500}
           placeholder="예: GPU 노드 XID 오류가 나면 드라이버·DCGM 지표·최근 변경을 대조해서 원인 정리"
           onChange={(e) => setPrompt(e.target.value)} />
-        {error && <div role="alert" className="text-sm text-destructive">{error}</div>}
+        {error && <div role="alert" className="text-sm text-status-critical">{error}</div>}
         <DialogFooter>
           <button type="button" className={BTN} onClick={onClose} disabled={busy}>취소</button>
           <button type="button" className={BTN_PRIMARY} onClick={run} disabled={busy || prompt.trim().length < 5}>

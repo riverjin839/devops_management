@@ -8,7 +8,7 @@ import { ChevronRight, ListChecks, Monitor, Package, Plus, Server, ShipWheel } f
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/common/EmptyState';
-import { levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
+import { levelColor, levelLabel, levelSectionClasses, levelSectionStyle, useOperationLevels } from '@/hooks/useOperationLevels';
 import type { ManagerAppRow, ManagerCluster, ManagerServiceRow } from '@/types';
 import { AiBadge, AlarmBadge, ConfigBadge, LevelIcon } from './badges';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
@@ -175,8 +175,11 @@ function ClusterRow({ c, open, onToggle, onRegister, highlighted, onHighlight }:
   const label = `${c.name} ${open ? '접기' : '펼치기'}`;
   return (
     <div className="border-b border-border last:border-b-0" onPointerEnter={() => onHighlight?.(c.id)}>
-      <div className={cn('grid grid-cols-[22px_18px_minmax(0,1fr)_auto_auto_auto_auto] items-center gap-2 py-1.5 pl-1.5 pr-2 text-sm hover:bg-secondary/60',
-        highlighted && 'bg-secondary/60')}>
+      {/* 문제 있는 클러스터는 머리 줄에 상태색을 옅게 깐다 — 목록을 훑을 때 어디가 타는지 먼저 보이게(정상은 중립). */}
+      <div className={cn('grid grid-cols-[22px_18px_minmax(0,1fr)_auto_auto_auto_auto] items-center gap-2 py-1.5 pl-1.5 pr-2 text-sm',
+        c.level === 'critical' ? 'bg-status-critical/[0.07] hover:bg-status-critical/[0.12]'
+          : c.level === 'warning' ? 'bg-status-warning/[0.08] hover:bg-status-warning/[0.14]' : 'hover:bg-secondary/60',
+        highlighted && (c.level === 'critical' || c.level === 'warning' ? 'ring-1 ring-inset ring-foreground/15' : 'bg-secondary/60'))}>
         <button type="button" onClick={onToggle} aria-expanded={open} aria-label={label} title={label}
           className="grid h-[22px] w-[22px] place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-90')} aria-hidden="true" />
@@ -228,17 +231,25 @@ export function ManagerClusterList({ clusters, highlight, onHighlight }: {
       <div className="overflow-hidden rounded-md border border-border bg-card" onPointerLeave={() => onHighlight?.(null)}>
         {groups.length === 0 ? (
           <EmptyState compact title="클러스터 없음" />
-        ) : groups.map(([lv, list]) => (
+        ) : groups.map(([lv, list]) => {
+          // 운영 레벨 색 — 관리자가 고른 색(클러스터 flyout 과 같은 chart-N 매핑·customHex).
+          const sec = levelSectionClasses(lv ? levelColor(levels, lv) : 'muted');
+          const custom = lv ? levelSectionStyle(levels, lv) : undefined;
+          return (
           <div key={lv || '-'}>
-            <div className="flex justify-between border-b border-border bg-secondary/60 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
-              <span>{lv ? levelLabel(levels, lv).replace(/\s*\(.*\)\s*$/, '') : '운영 레벨 미지정'}</span>
+            <div className={cn('flex items-center justify-between border-b px-3 py-1.5 text-xs font-semibold', sec.header)} style={custom?.header}>
+              <span className="inline-flex items-center gap-1.5">
+                <span className={cn('h-2 w-2 rounded-sm', sec.dot)} aria-hidden="true" />
+                {lv ? levelLabel(levels, lv).replace(/\s*\(.*\)\s*$/, '') : '운영 레벨 미지정'}
+              </span>
               <span className="font-normal tabular-nums">{list.length}</span>
             </div>
             {list.map((c) => <ClusterRow key={c.id} c={c} open={isOpen(c)} onRegister={setRegFor}
               highlighted={highlight === c.id} onHighlight={onHighlight}
               onToggle={() => setToggled((t) => ({ ...t, [c.id]: !isOpen(c) }))} />)}
           </div>
-        ))}
+          );
+        })}
       </div>
       {regFor && <ManagerAppDialog open clusters={clusters} clusterId={regFor} onClose={() => setRegFor(null)} />}
     </div>

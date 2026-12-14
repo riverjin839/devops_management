@@ -117,12 +117,12 @@ function BackupRestorePanelBody() {
       `${d.diff.version ? `백업 버전 ${d.diff.version}` : '버전 미상'} · 백업 ${d.diff.totalIncoming.toLocaleString()}행 · 현재 ${d.diff.totalExisting.toLocaleString()}행`,
     ]];
     for (const t of tables) {
-      out.push(['info', `${t.name} — 신규 ${t.insertCount} · 업데이트 ${t.updateCount}${m === 'replace' ? ` · 삭제 예정 ${t.deleteCandidates}` : ''}`]);
+      out.push(['info', `${t.name} — 추가 ${t.insertCount} · 갱신 ${t.updateCount}${m === 'replace' ? ` · 삭제 예정 ${t.deleteCandidates}` : ''}`]);
     }
     const sum = (k: 'insertCount' | 'updateCount' | 'deleteCandidates') => d.diff.tables.reduce((s, t) => s + t[k], 0);
     out.push([
       m === 'replace' && sum('deleteCandidates') > 0 ? 'warn' : 'info',
-      `변경 테이블 ${tables.length}개 · 신규 ${sum('insertCount')} · 업데이트 ${sum('updateCount')}${m === 'replace' ? ` · 삭제 예정 ${sum('deleteCandidates')}` : ''}`,
+      `변경 테이블 ${tables.length}개 · 추가 ${sum('insertCount')} · 갱신 ${sum('updateCount')}${m === 'replace' ? ` · 삭제 예정 ${sum('deleteCandidates')}` : ''}`,
     ]);
     for (const e of d.errors ?? []) out.push(['error', `오류 — ${e}`]);
     return out;
@@ -153,7 +153,7 @@ function BackupRestorePanelBody() {
       first: `${file.name} 적용 요청 — ${mode === 'replace' ? '대상 테이블 전체 교체' : 'PK 기준 upsert'} · 로그성 테이블 ${includeLogs ? '포함' : '제외'}`,
       fn: () => backupApi.importApply(file, mode, includeLogs, mode === 'replace').then((res) => res.data),
       summarize: (d): RunLogEntry[] => [
-        [d.errors.length ? 'warn' : 'info', `복구 ${d.errors.length ? '부분 완료' : '완료'} — 신규 ${d.inserted} · 업데이트 ${d.updated} · 삭제 ${d.deleted}${d.errors.length ? ` · 오류 ${d.errors.length}건` : ''}`],
+        [d.errors.length ? 'warn' : 'info', `복구 ${d.errors.length ? '부분 완료' : '완료'} — 추가 ${d.inserted} · 갱신 ${d.updated} · 삭제 ${d.deleted}${d.errors.length ? ` · 오류 ${d.errors.length}건` : ''}`],
         ...d.errors.map((e): RunLogEntry => ['error', `오류 — ${e}`]),
       ],
     });
@@ -161,7 +161,7 @@ function BackupRestorePanelBody() {
       if (r.data.errors.length) {
         toast.warning('복구 부분 완료', `오류 ${r.data.errors.length}건 — 실행 로그에서 확인하세요.`);
       } else {
-        toast.success('복구 완료', `신규 ${r.data.inserted} · 업데이트 ${r.data.updated} · 삭제 ${r.data.deleted}`);
+        toast.success('복구 완료', `추가 ${r.data.inserted} · 갱신 ${r.data.updated} · 삭제 ${r.data.deleted}`);
       }
       metaQ.refetch();
     } else if (!r.aborted) {
@@ -358,8 +358,8 @@ function BackupRestorePanelBody() {
                       <th className="px-2 py-1">테이블</th>
                       <th className="px-2 py-1 text-right">현재</th>
                       <th className="px-2 py-1 text-right">백업</th>
-                      <th className="px-2 py-1 text-right text-status-healthy">신규</th>
-                      <th className="px-2 py-1 text-right text-status-warning">업데이트</th>
+                      <th className="px-2 py-1 text-right">추가</th>
+                      <th className="px-2 py-1 text-right text-status-warning">갱신</th>
                       <th className="px-2 py-1 text-right text-status-critical">{mode === 'replace' ? '삭제 예정' : '유지'}</th>
                     </tr>
                   </thead>

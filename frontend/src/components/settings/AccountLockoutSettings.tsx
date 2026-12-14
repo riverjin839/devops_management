@@ -73,7 +73,7 @@ export function AccountLockoutSettings() {
       }
     >
       {error ? (
-        <p role="alert" className="text-sm text-destructive">{formatApiError(error, '정책을 불러오지 못했습니다.')}</p>
+        <p role="alert" className="text-sm text-status-critical">{formatApiError(error, '정책을 불러오지 못했습니다.')}</p>
       ) : isLoading || !draft || !data ? (
         <p className="text-sm text-muted-foreground">불러오는 중…</p>
       ) : (

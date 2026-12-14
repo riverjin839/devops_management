@@ -255,7 +255,7 @@ export function LogViewer({
               <input
                 value={localFilter}
                 onChange={(e) => setLocalFilter(e.target.value)}
-                placeholder="필터..."
+                placeholder="필터…"
                 className={cn(fieldClass, 'pl-6 pr-2 py-0.5 text-xs w-32')}
               />
             </div>

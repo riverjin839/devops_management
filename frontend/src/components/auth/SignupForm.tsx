@@ -104,7 +104,7 @@ export function SignupForm({ config, onBack }: Props) {
         <input id={f('username')} type="text" autoComplete="username" value={form.username} onChange={set('username')}
           disabled={submitting} required maxLength={64} aria-describedby={f('username-hint')}
           aria-invalid={form.username.length > 0 && !usernameOk} className={inputCls} />
-        <p id={f('username-hint')} className={`mt-1 text-xs ${form.username.length > 0 && !usernameOk ? 'text-destructive' : 'text-muted-foreground'}`}>
+        <p id={f('username-hint')} className={`mt-1 text-xs ${form.username.length > 0 && !usernameOk ? 'text-status-critical' : 'text-muted-foreground'}`}>
           {t('login.signup.usernameHint')}
         </p>
       </div>
@@ -165,7 +165,7 @@ export function SignupForm({ config, onBack }: Props) {
         <label htmlFor={f('pw2')} className="block text-sm font-medium mb-1">{t('login.signup.passwordConfirm')}</label>
         <input id={f('pw2')} type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')}
           disabled={submitting} required maxLength={128} aria-invalid={mismatch} className={inputCls} />
-        {mismatch && <p className="mt-1 text-xs text-destructive">{t('login.signup.mismatch')}</p>}
+        {mismatch && <p className="mt-1 text-xs text-status-critical">{t('login.signup.mismatch')}</p>}
       </div>
 
       {/* 봇용 숨김 필드(honeypot) — 화면·보조기기·탭 이동 모두에서 빠진다. 값이 있으면 서버가 버린다. */}
@@ -174,7 +174,7 @@ export function SignupForm({ config, onBack }: Props) {
         <input id={f('website')} type="text" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} />
       </div>
 
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
 
       <button
         type="submit"

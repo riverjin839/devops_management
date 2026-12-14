@@ -505,7 +505,7 @@ function escapeHtml(s: string): string {
 export function RichTextEditor({
   value,
   onChange,
-  placeholder = '내용을 입력하세요...',
+  placeholder = '내용을 입력하세요…',
   minHeight = '120px',
   onImagePaste,
   linkSearch,

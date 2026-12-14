@@ -39,7 +39,7 @@ function importResultLines(data: JiraImportResult): RunLogEntry[] {
   if (data.status === 'ok') {
     const errs = data.errors?.length ?? 0;
     out.push([errs ? 'warn' : 'info',
-      `${data.dryRun ? '미리보기 완료' : '완료'} · 총 ${data.total} · 신규 ${data.imported} · 갱신 ${data.updated} · 변경 없음 ${data.skipped}${errs ? ` · 오류 ${errs}` : ''}`]);
+      `${data.dryRun ? '미리보기 완료' : '완료'} · 총 ${data.total} · 추가 ${data.imported} · 갱신 ${data.updated} · 변경 없음 ${data.skipped}${errs ? ` · 오류 ${errs}` : ''}`]);
   }
   return out;
 }
@@ -268,11 +268,11 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
     if (dryRun) {
       setPreview(data);
       setExcluded(new Set());
-      toast.info('미리보기 생성됨', `신규 ${data.imported} · 갱신 ${data.updated} · 변경없음 ${data.skipped}`);
+      toast.info('미리보기 생성됨', `추가 ${data.imported} · 갱신 ${data.updated} · 변경 없음 ${data.skipped}`);
     } else {
       setDone(data);
       setPreview(null);
-      toast.success('Jira 가져옴', `신규 ${data.imported} · 갱신 ${data.updated}`);
+      toast.success('Jira 가져옴', `추가 ${data.imported} · 갱신 ${data.updated}`);
     }
   };
 
@@ -324,7 +324,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
     }
     setDone(data);
     setExcelRows(null);
-    toast.success('업무 관리에 저장됨', `신규 ${data.imported} · 갱신 ${data.updated}`);
+    toast.success('업무 관리에 저장됨', `추가 ${data.imported} · 갱신 ${data.updated}`);
   };
 
   return (
@@ -354,10 +354,10 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                 <div className="flex items-center gap-2 font-medium text-status-healthy">
                   <CheckCircle2 className="w-4 h-4" /> 가져오기 완료
                 </div>
-                <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                  <div><span className="text-muted-foreground">신규</span> <b className="text-status-healthy">{done.imported}</b></div>
-                  <div><span className="text-muted-foreground">갱신</span> <b className="text-status-info">{done.updated}</b></div>
-                  <div><span className="text-muted-foreground">건너뜀</span> <b>{done.skipped}</b></div>
+                <div className="mt-2 text-sm tabular-nums">
+                  <span className="text-muted-foreground">추가</span> <span className="font-medium">{done.imported}</span>
+                  <span className="text-muted-foreground"> · 갱신</span> <span className="font-medium">{done.updated}</span>
+                  <span className="text-muted-foreground"> · 건너뜀</span> <span className="font-medium">{done.skipped}</span>
                 </div>
                 {done.appliedJql && (
                   <p className="mt-2 text-xs font-mono text-muted-foreground break-all">JQL: {done.appliedJql}</p>
@@ -492,7 +492,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                       <div className="flex items-center gap-3 font-medium">
                         <span className="text-status-healthy">신규 {preview.imported}</span>
                         <span className="text-status-info">갱신 {preview.updated}</span>
-                        <span className="text-muted-foreground">변경없음 {preview.skipped}</span>
+                        <span className="text-muted-foreground">변경 없음 {preview.skipped}</span>
                         <span className="text-muted-foreground ml-auto">검색 {preview.total}건{preview.truncated ? '+' : ''}</span>
                       </div>
                       {preview.appliedJql && (
@@ -518,12 +518,10 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                                     })}
                                     aria-label={`${it.jiraKey} 적용 여부`} />
                                 )}
-                                <span className={`text-xs font-semibold px-1 rounded ${
-                                  it.action === 'create' ? 'bg-status-healthy/15 text-status-healthy'
-                                    : it.action === 'update' ? 'bg-status-info/15 text-status-info'
-                                    : 'bg-secondary text-muted-foreground'
+                                <span className={`text-xs font-medium px-1 rounded bg-secondary ${
+                                  it.action === 'create' || it.action === 'update' ? 'text-foreground' : 'text-muted-foreground'
                                 }`}>
-                                  {it.action === 'create' ? '신규' : it.action === 'update' ? '갱신' : '변경없음'}
+                                  {it.action === 'create' ? '추가' : it.action === 'update' ? '갱신' : '변경 없음'}
                                 </span>
                                 <span className="font-mono text-xs text-muted-foreground">{it.jiraKey}</span>
                                 <span className="truncate flex-1">{it.title}</span>

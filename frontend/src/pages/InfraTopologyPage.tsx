@@ -403,7 +403,7 @@ function NodeModal({ clusterId, clusterMeta, initial, onClose }: NodeModalProps)
               value={form.notes ?? ''}
               onChange={e => set('notes', e.target.value)}
               rows={2}
-              placeholder="참고 사항..."
+              placeholder="참고 사항…"
               className={cn(fieldClass, 'w-full px-3 py-2 text-sm resize-none')}
             />
           </div>
