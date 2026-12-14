@@ -9,9 +9,17 @@ import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
-import { useRunLog, runLogged, consoleRunLines, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { ConfirmDialog, ExecOutputTabs, ClusterSidebar, SavedCommands, EmptyState, ErrorState, PageShell, RunLogPanel, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import {
+  ConfirmDialog,
+  ExecOutputTabs,
+  ClusterSidebar,
+  SavedCommands,
+  EmptyState,
+  ErrorState,
+  PageShell,
+  useToast,
+} from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import {
@@ -34,11 +42,6 @@ const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: st
 function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error: unknown) {
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
   if (status === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
-}
-
-function outputLines(res: EtcdCtlRunResponse): RunLogEntry[] {
-  const count = (s: string) => (s ? s.split('\n').filter((l) => l.trim()).length : 0);
-  return [['info', `출력 stdout ${count(res.stdout)}줄 · stderr ${count(res.stderr)}줄 — 본문은 결과 패널`]];
 }
 
 type Tab = 'run' | 'logs';
@@ -207,26 +210,19 @@ export function EtcdCtlPage() {
 
   // 실행 수명주기 로그(두 탭 공유) — 화면의 중심. 출력 본문은 결과 패널, 여기는 요청·대기·결과 요약·실패 사유.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('etcdctl-run');
   const target = `${username}@${effectiveHost}:${port}`;
   const doRun = async () => {
-    const cmd = maskCommand(`${useEnv && envFile ? `source ${envFile} && ` : ''}${etcdctlPath} ${args}`);
     const r = await runLogged(runLog, {
       title: 'etcdctl 실행',
-      first: `${target} 에 SSH 접속 후 실행 요청 — ${cmd} (timeout ${timeout}s)`,
-      fn: () => runMut.mutateAsync(),
-      summarize: (res) => [...consoleRunLines(res), ...outputLines(res)],
+      fn: () => runMut.mutateAsync()
     });
     if (r.ok) setResultFor('run', r.data);
     else if (!r.aborted) toastForbidden(toast, 'etcdctl 실행', r.error);
   };
   const doLogs = async () => {
-    const cmd = `journalctl -u ${unit} -n ${tail}${since.trim() ? ` --since "${since.trim()}"` : ''}${grep.trim() ? ` | grep -i "${grep.trim()}"` : ''}`;
     const r = await runLogged(runLog, {
       title: 'etcd 서비스 로그 조회',
-      first: `${target} 에 SSH 접속 후 조회 요청 — ${cmd}`,
-      fn: () => logsMut.mutateAsync(),
-      summarize: (res) => [...consoleRunLines(res), ...outputLines(res)],
+      fn: () => logsMut.mutateAsync()
     });
     if (r.ok) setResultFor('logs', r.data);
     else if (!r.aborted) toastForbidden(toast, 'etcd 서비스 로그 조회', r.error);
@@ -593,9 +589,7 @@ export function EtcdCtlPage() {
 
           {/* 우: 실행 로그(중심) + 결과 — 항상 같은 위치, 실행 전엔 대기 상태 */}
           <div className="min-w-0 min-h-0 flex flex-col gap-3">
-            <div className="flex flex-col min-h-[240px] lg:min-h-0 flex-[3]">
-              <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill />
-            </div>
+
             <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
               <ResultPanel result={result} tab={tab} />
             </div>

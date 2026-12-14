@@ -6,7 +6,13 @@ import {
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import {
-  ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, useToast,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  InfoHint,
+  LoadingState,
+  PageShell,
+  useToast,
 } from '@/components/common';
 import { guideStatusCfg } from '@/components/work-guides/guideStatus';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -18,7 +24,6 @@ import { useWorkGuides } from '@/hooks/useWorkGuide';
 import { useConfluenceDocExport, useGuideSearch } from '@/hooks/useConfluenceDocs';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useGuardedPull } from '@/hooks/useGuardedPull';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { useRunLog } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
@@ -45,7 +50,6 @@ export function DocumentsPage() {
   // 가져오기·게시·다시 가져오기는 서버가 operator 이상을 요구한다(§12.9) — viewer 는 비활성 + 사유.
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('documents-pull');
   // 게시 안 한 PEP 수정본이 있으면 덮어쓰기 전에 확인한다(ConfluencePullConfirm).
   const pullFlow = useGuardedPull(runLog);
 
@@ -140,7 +144,6 @@ export function DocumentsPage() {
         const res = await exportMut.mutateAsync({ guideId: g.id });
         if (res.status === 'ok') {
           ok += 1;
-          h.log('info', `「${g.title}」 게시 · v${g.confluenceVersion ?? '?'} → v${res.version ?? '?'}`);
           for (const w of res.warnings ?? []) h.log('warn', `「${g.title}」 변환 경고 — ${w}`);
         } else if (res.status === 'conflict') {
           skipped += 1;
@@ -273,7 +276,7 @@ export function DocumentsPage() {
       )}
 
       {/* 문서 테이블 */}
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
       <MacCard title="문서" bodyPadding="p-0">
         <div className="overflow-x-auto">

@@ -10,6 +10,12 @@
 
 1.144.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **시트 (Excel 호환 문서)** — 새 화면 `/sheets`. Excel 과 같은 도구 모음·이름 상자·수식 입력줄·격자·시트 탭·상태 표시줄로 편집하고, xlsx/csv 를 가져와 값·수식·서식·병합·열 너비·틀 고정을 유지한 채 다시 xlsx 로 내보낸다. 수식 290여 개(SUMIFS·XLOOKUP 등 포함)를 통합 문서 전체에서 재계산하고, Excel 과 서식째 복사·붙여넣기한다. 가져오기 전에 버려지는 기능(차트·피벗·조건부 서식 등)을 보고서로 보여 준다. 자동 저장·버전 복원, 다른 사람이 먼저 저장하면 충돌을 알린다. Backend: `routers/sheets.py`, `services/spreadsheet/`(openpyxl), `models/sheet.py`. Frontend: `components/sheets/`(fast-formula-parser).
+
+### Changed
+- **실행 로그 패널 제거 — 오류는 토스트로** — 전 화면의 실행 로그 패널(`RunLogPanel`)·「로그 보기」 토글·서비스 구성 실행 로그 탭을 걷어냈다. 실행하면 결과만 보이고, 실패·경고는 구체적 사유를 담은 토스트(앞 3건 + 「외 N건」)로 한 번 알린다. 「실행 로그에서 확인하세요」 류 문구는 실제 사유(노드별 오류·필드별 오류·미리보기와 다른 값 등)로 바꿨다. 점검 매트릭스 수행 로그·적용 이력 같은 저장된 실행 기록 화면은 그대로다. Frontend: `useRunLog` 를 상태 + 오류 토스트 집계로 축소, `RunLogPanel`·`useLogPref`·`ExecLogPanel` 삭제.
+
 ## [1.144.1] - 2026-12-14
 
 ### Fixed

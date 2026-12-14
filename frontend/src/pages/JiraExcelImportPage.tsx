@@ -10,10 +10,14 @@ import type {
 } from '@/types';
 import { formatApiError, cn } from '@/lib/utils';
 import {
-  ConfirmDialog, ViewModeBar, EmptyState, PageHeader, PageShell, RunLogPanel, TenantScopeSelect,
+  ConfirmDialog,
+  ViewModeBar,
+  EmptyState,
+  PageHeader,
+  PageShell,
+  TenantScopeSelect,
 } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useMyTenants } from '@/hooks/useTenants';
 import { MacCard } from '@/components/ui/MacCard';
@@ -21,8 +25,6 @@ import { fieldClass } from '@/components/ui/input';
 
 type ImportMode = 'file' | 'paste';
 
-/** 로그 항목 줄 상한 — 수백 건이면 앞 200건 + "외 N건" 줄(D-136). */
-const LOG_ITEM_CAP = 200;
 const ACTION_LABEL: Record<string, string> = {
   create: '생성', update: '갱신', unchanged: '변경 없음', skip: '건너뜀', error: '오류',
 };
@@ -79,65 +81,6 @@ function failedCount(res: JiraExcelSaveResult): number {
   return Math.max(res.errors?.length ?? 0, rowErrors);
 }
 
-/** 파싱 응답 → 실행 로그 줄: 담당자 매칭 결과 + 매칭 실패 행 + 중복·잘림. */
-function parseLines(data: JiraExcelImportResult): RunLogEntry[] {
-  if (data.status !== 'ok') return [['error', `파싱 실패 — ${data.detail || '사유 없음'}`]];
-  const out: RunLogEntry[] = [];
-  const unmatched = (data.rows ?? []).filter((r) => !r.assigneeMatched);
-  for (const r of unmatched.slice(0, LOG_ITEM_CAP)) {
-    out.push(['warn', `${r.key} ${r.summary} · 담당자 매칭 실패 (${r.assigneeRaw || '비어 있음'})`]);
-  }
-  if (unmatched.length > LOG_ITEM_CAP) out.push(['warn', `외 ${unmatched.length - LOG_ITEM_CAP}건 매칭 실패`]);
-  const dup = duplicateKeys(data);
-  if (dup.count > 0) {
-    out.push(['warn', `중복 키 ${dup.count}건 — 첫 행만 저장됩니다${dup.keys.length ? `: ${dup.keys.slice(0, 20).join(', ')}${dup.keys.length > 20 ? ' …' : ''}` : ''}`]);
-  }
-  if (data.truncated) out.push(['warn', `행 상한을 넘어 앞 ${data.rows.length}행만 가져왔습니다`]);
-  out.push([unmatched.length ? 'warn' : 'info', `행 ${data.total} · 담당자 매칭 ${data.matched}/${data.total}${data.detail ? ` — ${data.detail}` : ''}`]);
-  return out;
-}
-
-/** 저장 응답(미리보기·적용 공용) → 실행 로그 줄: 행별 1줄 · 오류 전부 · 합계. */
-function saveLines(data: JiraExcelSaveResult, phase: '미리보기' | '적용'): RunLogEntry[] {
-  const out: RunLogEntry[] = [];
-  if (data.status !== 'ok') out.push(['error', `${phase} 실패(${data.status}) — ${data.detail || '사유 없음'}`]);
-  const items = data.items ?? [];
-  const rowErrors: string[] = [];
-  for (const it of items.slice(0, LOG_ITEM_CAP)) {
-    const head = `${itemKey(it) || '(키 없음)'}${it.title ? ` ${it.title}` : ''}`;
-    if (it.action === 'error') {
-      out.push(['error', `${head} · 오류 — ${it.error || '사유 없음'}`]);
-      if (it.error) rowErrors.push(it.error);
-      continue;
-    }
-    const ch = it.changes ?? [];
-    const fields = ch.length ? ` · ${ch.map(changeName).join(', ')}` : '';
-    out.push([
-      it.action === 'skip' ? 'warn' : 'info',
-      `${head} · ${ACTION_LABEL[it.action] ?? it.action}${fields}${it.error ? ` — ${it.error}` : ''}`,
-    ]);
-  }
-  if (items.length > LOG_ITEM_CAP) out.push(['info', `외 ${items.length - LOG_ITEM_CAP}건`]);
-  const hidden = (data.total ?? 0) - items.length;
-  if (data.truncated && hidden > 0) {
-    out.push(['warn', `응답에는 앞 ${items.length}행만 담겼습니다 — 나머지 ${hidden}행은 합계에만 반영`]);
-  }
-  // 행 줄에 이미 나온 오류는 다시 쓰지 않는다(errors 가 "KEY: 사유" 형태로 같은 내용을 담는 경우).
-  for (const e of data.errors ?? []) {
-    if (rowErrors.some((x) => x === e || e.includes(x))) continue;
-    out.push(['error', e]);
-  }
-  if (data.status === 'ok') {
-    const errs = failedCount(data);
-    const verb = phase === '미리보기' ? ' 예정' : '';
-    out.push([
-      errs ? 'warn' : 'info',
-      `${phase} 완료 · 총 ${data.total} · 생성${verb} ${data.imported} · 갱신${verb} ${data.updated} · 건너뜀 ${data.skipped}${errs ? ` · 오류 ${errs}` : ''}`,
-    ]);
-  }
-  return out;
-}
-
 /**
  * Jira 에서 추출한 이슈 목록 Excel(.xlsx, .xls) 을 업로드하거나, 엑셀/Jira 표를 그대로
  * 복사해 붙여넣어 테이블로 미리보고, "업무 관리에 저장"을 누르면 먼저 변경 내역(dry-run)을
@@ -176,7 +119,6 @@ export function JiraExcelImportPage() {
 
   // 파일 읽기·붙여넣기 변환·저장 실행 로그(D-136).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('jira-excel-import');
 
   const clearSave = () => {
     setPlan(null);
@@ -194,9 +136,7 @@ export function JiraExcelImportPage() {
     setLoading(true);
     const r = await runLogged(runLog, {
       title: 'Excel 파일 읽기',
-      first: `${file.name} (${Math.max(1, Math.round(file.size / 1024))}KB) 업로드·파싱 요청`,
-      fn: async () => (await jiraApi.importExcel(file)).data,
-      summarize: parseLines,
+      fn: async () => (await jiraApi.importExcel(file)).data
     });
     setLoading(false);
     if (!r.ok) {
@@ -215,9 +155,7 @@ export function JiraExcelImportPage() {
     setLoading(true);
     const r = await runLogged(runLog, {
       title: '붙여넣기 변환',
-      first: `붙여넣은 표 ${pasteText.split('\n').filter((l) => l.trim()).length}줄 변환 요청`,
-      fn: async () => (await jiraApi.importPaste(pasteText)).data,
-      summarize: parseLines,
+      fn: async () => (await jiraApi.importPaste(pasteText)).data
     });
     setLoading(false);
     if (!r.ok) {
@@ -236,11 +174,7 @@ export function JiraExcelImportPage() {
     const rows = result.rows;
     const r = await runLogged(runLog, {
       title: '저장 미리보기',
-      first: `${rows.length}행 저장 미리보기(dry-run) 요청 — 아직 저장하지 않습니다`,
-      fn: async () => (await jiraApi.importExcelSave({ rows, dryRun: true, ...tenantPayload })).data,
-      summarize: (d) => (d.dryRun === true
-        ? saveLines(d, '미리보기')
-        : [['warn', '서버가 미리보기를 지원하지 않아 바로 저장했습니다'], ...saveLines(d, '적용')]),
+      fn: async () => (await jiraApi.importExcelSave({ rows, dryRun: true, ...tenantPayload })).data
     });
     setPlanning(false);
     if (!r.ok) {
@@ -289,9 +223,7 @@ export function JiraExcelImportPage() {
     const onlyKeys = [...new Set(rows.map((r) => r.key))].filter((k) => k && !excluded.has(k));
     const r = await runLogged(runLog, {
       title: '업무 관리에 저장',
-      first: `선택 적용 요청 — 생성 ${applyCreates} · 갱신 ${applyUpdates}${excluded.size ? ` · 체크 해제 ${excluded.size}건 제외` : ''}`,
-      fn: async () => (await jiraApi.importExcelSave({ rows, dryRun: false, onlyKeys, ...tenantPayload })).data,
-      summarize: (d) => saveLines(d, '적용'),
+      fn: async () => (await jiraApi.importExcelSave({ rows, dryRun: false, onlyKeys, ...tenantPayload })).data
     });
     setSaving(false);
     setConfirmOpen(false);
@@ -354,7 +286,7 @@ export function JiraExcelImportPage() {
           </>}
         />
 
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
         {/* 저장 결과 배너 — 오류가 한 건이라도 있으면 성공이 아니라 경고(D-136 부분 실패). */}
         {saveResult && saveFailed > 0 && (
@@ -363,8 +295,7 @@ export function JiraExcelImportPage() {
             <span>
               일부 실패 {saveFailed}건 — 생성 {saveResult.imported}건 · 갱신 {saveResult.updated}건
               {saveResult.skipped > 0 && ` · 건너뜀 ${saveResult.skipped}건`}
-              {saveResult.errors.length > 0 && ` (${saveResult.errors.slice(0, 3).join(', ')}${saveResult.errors.length > 3 ? ' …' : ''})`}
-              . 전체 사유는 실행 로그에서 확인하세요.
+              {saveResult.errors.length > 0 && ` (${saveResult.errors.slice(0, 3).join(', ')}${saveResult.errors.length > 3 ? ` 외 ${saveResult.errors.length - 3}건` : ''})`}
             </span>
             <Link
               to="/tasks-mgmt"

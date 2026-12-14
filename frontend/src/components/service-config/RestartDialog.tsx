@@ -36,13 +36,11 @@ interface Props {
   /** 고른 노드 — 비면 전체(롤링 재시작). CILIUM 은 무시(DaemonSet 하나). */
   nodes: string[];
   totalNodes: number;
-  showLog: boolean;
-  onShowLogChange: (v: boolean) => void;
   onClose: () => void;
   onStart: (req: RestartRequest) => void;
 }
 
-export function RestartDialog({ open, service, serviceLabel, nodes, totalNodes, showLog, onShowLogChange, onClose, onStart }: Props) {
+export function RestartDialog({ open, service, serviceLabel, nodes, totalNodes, onClose, onStart }: Props) {
   const isCilium = service === 'cilium';
   const settingsQ = useServiceConfigSettings(open);
   const [batch, setBatch] = useState(1);
@@ -138,7 +136,6 @@ export function RestartDialog({ open, service, serviceLabel, nodes, totalNodes, 
           )}
         </div>
         <DialogFooter>
-          <label className="mr-auto flex items-center gap-2 text-sm"><input type="checkbox" checked={showLog} onChange={(e) => onShowLogChange(e.target.checked)} /> 실행 로그 바로 열기</label>
           <Button variant="outline" onClick={onClose}>취소</Button>
           <Button variant="destructive" disabled={!credsOk} onClick={start} title={!credsOk ? 'SSH 비밀번호 또는 개인 키를 입력하세요' : undefined}>
             {isCilium ? 'DaemonSet 롤링 재시작' : `${count}대 재시작`}

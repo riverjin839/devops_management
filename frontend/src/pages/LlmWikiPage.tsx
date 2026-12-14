@@ -6,7 +6,6 @@ import { useMemo, useRef, useState } from 'react';
 import { BookMarked, FileText, GitBranch, Library, Plus, RefreshCw, Search, Sparkles, Trash2, Upload } from 'lucide-react';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useAuthStore } from '@/stores/authStore';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useCreateLlmWikiPage, useDecideLlmWikiProposal, useDeleteLlmWikiPage, useDeleteLlmWikiSource, useInvalidateLlmOps,
@@ -16,7 +15,15 @@ import {
 import { llmWikiApi } from '@/services/api';
 import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
 import {
-  ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs, SwitchToggle, useToast,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  InfoHint,
+  LoadingState,
+  PageShell,
+  SegTabs,
+  SwitchToggle,
+  useToast,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -34,13 +41,6 @@ const ADMIN_ONLY = '관리자만 할 수 있습니다';
 
 const KIND_LABEL: Record<LlmWikiSource['kind'], string> = { git: 'Git', path: '서버 경로', upload: '업로드', confluence: 'Confluence' };
 
-function syncSummary(run: LlmOpsRun): string {
-  const s = run.summary as Record<string, number>;
-  if (run.status === 'failed') return `실패 — ${run.error ?? ''}`;
-  return `문서 ${s.documents ?? 0} · 추가 ${s.added ?? 0} · 변경 ${s.changed ?? 0} · 삭제 ${s.removed ?? 0} · 새 청크 ${s.chunks ?? 0}`
-    + ` · 임베딩 ${s.embedded ?? 0}${s.embedFailed ? ` (실패 ${s.embedFailed})` : ''}${s.proposals ? ` · 제안 ${s.proposals}` : ''}`;
-}
-
 export function LlmWikiPage() {
   const toast = useToast();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
@@ -50,7 +50,6 @@ export function LlmWikiPage() {
   const invalidate = useInvalidateLlmOps();
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('llm-wiki-run');
 
   const openCount = proposalsQ.data?.length ?? 0;
   const tabs = [
@@ -58,13 +57,11 @@ export function LlmWikiPage() {
     ['proposals', openCount ? `변경 제안 ${openCount}` : '변경 제안'], ['search', '검색'],
   ] as const;
 
-  const runStream = async (title: string, first: string, url: string, body: unknown) => {
+  const runStream = async (title: string, url: string, body: unknown) => {
     const res = await streamLogged<{ run: LlmOpsRun; proposal?: LlmWikiProposal | null }>(runLog, {
-      title, first, url, body,
-      summarize: ({ run, proposal }) => [[run.status === 'failed' ? 'error' : 'info',
-        run.kind === 'wiki_compile'
-          ? (proposal ? `변경 제안을 만들었습니다 — 「변경 제안」 탭에서 승인하세요` : `초안을 만들지 못했습니다${run.error ? ` — ${run.error}` : ''}`)
-          : syncSummary(run)]],
+      title,
+      url,
+      body
     });
     await invalidate();
     if (!res.ok && !res.aborted) {
@@ -86,15 +83,12 @@ export function LlmWikiPage() {
       {tab === 'proposals' && <ProposalsTab isAdmin={isAdmin} />}
       {tab === 'search' && <SearchTab q={params.q} onQ={(q) => setParams({ q })} onOpenDoc={(id, line) => setParams({ tab: 'docs', doc: id, line: String(line) })} />}
 
-      {(tab === 'pages' || tab === 'sources') && (
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog}
-          idleHint="동기화·초안 작성을 실행하면 읽기·변경 판정·청크·임베딩·LLM 호출 과정이 여기에 실시간으로 쌓입니다." />
-      )}
+
     </PageShell>
   );
 }
 
-type RunStream = (title: string, first: string, url: string, body: unknown) => Promise<unknown>;
+type RunStream = (title: string, url: string, body: unknown) => Promise<unknown>;
 
 // ── 위키 페이지 ──────────────────────────────────────────────────────────────
 
@@ -171,7 +165,7 @@ function PagesTab({ isAdmin, pageId, onPick, runStream, running }: {
           <span className="flex items-center gap-1.5">
             <button type="button" className={BTN} disabled={!isAdmin || running}
               title={isAdmin ? '관련 원문 조각으로 LLM 초안을 만들어 변경 제안으로 남긴다(페이지는 바뀌지 않는다)' : ADMIN_ONLY}
-              onClick={() => { void runStream(`'${page.title}' 초안`, `초안 요청 — 질의 '${page.topic || page.title}'`, llmWikiApi.draftStreamUrl(page.id), {}); }}>
+              onClick={() => { void runStream(`'${page.title}' 초안`, llmWikiApi.draftStreamUrl(page.id), {}); }}>
               <Sparkles className="h-4 w-4" aria-hidden /> 초안 만들기
             </button>
             <button type="button" disabled={!isAdmin} onClick={() => setConfirmDel(true)}
@@ -316,7 +310,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
   const upload = (s: LlmWikiSource, file: File) => {
     const fd = new FormData();
     fd.append('file', file);
-    void runStream(`${s.name} 업로드`, `업로드 — ${file.name} (${Math.round(file.size / 1024)}KiB)`, llmWikiApi.uploadStreamUrl(s.id), fd);
+    void runStream(`${s.name} 업로드`, llmWikiApi.uploadStreamUrl(s.id), fd);
   };
 
   const b = editing?.body;
@@ -369,7 +363,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
                       </>
                     ) : (
                       <button type="button" className={BTN_PRIMARY} disabled={!isAdmin || running} title={isAdmin ? '바뀐 문서만 다시 자르고 임베딩' : ADMIN_ONLY}
-                        onClick={() => { void runStream(`${s.name} 동기화`, `동기화 요청 — ${KIND_LABEL[s.kind]}`, llmWikiApi.syncStreamUrl(s.id), {}); }}>
+                        onClick={() => { void runStream(`${s.name} 동기화`, llmWikiApi.syncStreamUrl(s.id), {}); }}>
                         <RefreshCw className="h-4 w-4" aria-hidden /> 동기화
                       </button>
                     )}

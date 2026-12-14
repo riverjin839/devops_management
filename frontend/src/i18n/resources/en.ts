@@ -71,6 +71,7 @@ export const en: TranslationResource = {
       assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS Workflow',
       mindmap: 'Mind Map',
+      sheets: 'Sheets',
       workflow: 'Workflows',
       settings: 'Settings',
       jiraImport: 'Jira Excel Import',

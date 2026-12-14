@@ -5,10 +5,9 @@ import {
   Play, Trash2, AlertCircle, History,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { ConfirmDialog, EmptyState, PageShell, RunLogPanel, Skeleton } from '@/components/common';
+import { ConfirmDialog, EmptyState, PageShell, Skeleton } from '@/components/common';
 import { HealthBadge, ServiceTypeIcon, runLakeCheckLogged } from '@/components/lake-services';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import {
   useLakeService,
   useLakeServiceTypes,
@@ -54,12 +53,10 @@ export function LakeServiceDetailPage() {
 
   // "지금 점검" 실행 로그(D-128) — 비활성 서비스(409)는 warn 줄.
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('lake-service-detail-check');
   const handleRunCheck = async () => {
     if (!svc) return;
     await runLakeCheckLogged(runLog, {
       name: svc.name,
-      endpoint: svc.endpointUrl,
       call: async () => (await runCheck.mutateAsync(id)).data,
     });
   };
@@ -135,7 +132,7 @@ export function LakeServiceDetailPage() {
           </button>
         </div>
 
-        <RunLogPanel run={runLog} show={showRunLog} onShowChange={setShowRunLog} />
+
 
         {/* Health summary */}
         <MacCard title="현재 상태">

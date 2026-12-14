@@ -7,14 +7,21 @@ import { Play, Sparkles, Square } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useInvalidateLlmOps, useLlmOpsFindings, useLlmOpsRuns, usePatchLlmOpsFinding } from '@/hooks/useLlmOps';
 import { llmOpsApi } from '@/services/api';
 import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
 import {
-  ClusterSidebar, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs,
-  SelectClusterEmptyState, SwitchToggle, useToast,
+  ClusterSidebar,
+  EmptyState,
+  ErrorState,
+  InfoHint,
+  LoadingState,
+  PageShell,
+  SegTabs,
+  SelectClusterEmptyState,
+  SwitchToggle,
+  useToast,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -49,7 +56,6 @@ export function AiDiagnosePage() {
   const invalidate = useInvalidateLlmOps();
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('llm-ops-analyze');
   const abortRef = useRef<AbortController | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const running = runLog.running;
@@ -65,17 +71,9 @@ export function AiDiagnosePage() {
     setRunError(null);
     const res = await streamLogged<{ run: LlmOpsRun; findings: LlmOpsFinding[] }>(runLog, {
       title: `${clusterName} AI 진단`,
-      first: `분석 요청 — 최근 ${WINDOWS.find((w) => w[0] === windowHours)?.[1]} · ${SEVERITIES.find((s) => s[0] === minSeverity)?.[1]}`
-        + ` · 입력 ${sources.length}종${useWiki ? ' · 근거 검색' : ''}`,
       url: llmOpsApi.analyzeStreamUrl(clusterId),
       body: { windowHours: Number(windowHours), minSeverity, sources, useWiki },
-      signal: ac.signal,
-      summarize: ({ run }) => {
-        const s = run.summary as Record<string, number | boolean>;
-        return [[run.status === 'failed' ? 'error' : 'info',
-          run.status === 'failed' ? `분석 실패 — ${run.error ?? ''}`
-            : `이슈 ${s.findings ?? 0}건 (새 이슈 ${s.new ?? 0} · 갱신 ${s.updated ?? 0} · 재발 ${s.reopened ?? 0})${s.degraded ? ' — 규칙 기반' : ''}`]];
-      },
+      signal: ac.signal
     });
     abortRef.current = null;
     void invalidate();
@@ -179,10 +177,7 @@ export function AiDiagnosePage() {
               </MacCard>
 
               <div className="min-w-0 min-h-0 flex flex-col gap-3">
-                <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
-                  <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill
-                    idleHint="분석하면 수집·근거 검색·LLM 호출·이슈 저장 과정이 여기에 실시간으로 쌓입니다." />
-                </div>
+
                 <MacCard
                   title="이슈"
                   titleExtra={findings.length ? (

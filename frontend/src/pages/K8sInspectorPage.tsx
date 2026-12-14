@@ -15,7 +15,6 @@ import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useAdvanceLifecycle, useConfirmLifecycleCheck, useInvalidateLifecycle, useLifecycleCluster, useLifecycleKinds,
@@ -25,7 +24,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { lifecycleApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
 import {
-  ClusterSidebar, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs, SelectClusterEmptyState,
+  ClusterSidebar, InfoHint, LoadingState, PageShell, SegTabs, SelectClusterEmptyState, useToast,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
@@ -221,8 +220,8 @@ function LifecycleView({ clusterId, clusterName }: { clusterId: string; clusterN
   const [runState, setRunState] = useState<RunState | null>(null);
   const [ack, setAck] = useState(false);
   const [dialog, setDialog] = useState<{ open: boolean; edit: LifecycleKind | null }>({ open: false, edit: null });
-  const [showLog, setShowLog] = useLogPref('k8s-inspector');
   const run = useRunLog();
+  const toast = useToast();
   const { canOperate, withHint } = useCanOperate(clusterId || null);
   const invalidate = useInvalidateLifecycle();
   const confirmM = useConfirmLifecycleCheck(clusterId);
@@ -274,7 +273,6 @@ function LifecycleView({ clusterId, clusterName }: { clusterId: string; clusterN
     const setP = (key: string, p: Progress) => setRunState((s) => (s ? { ...s, progress: { ...s.progress, [key]: p } } : s));
     const res = await streamLogged<{ run: LifecycleRun }>(run, {
       title: `${clusterName} ${kind.name} 점검`,
-      first: `실행 요청 — ${kind.label} ${kind.name}${nodeMode && kind.stage ? ` · 노드 ${NODE_MODE_LABEL[nodeMode]}` : ''} · 항목 ${order.length}/${kindChecks.length}개${order.length < kindChecks.length ? ' (부분 실행)' : ''}`,
       url: lifecycleApi.runStreamUrl(clusterId),
       body: { kindId: runKind, checkKeys: order, nodeMode: kind.stage ? nodeMode ?? null : null },
       signal: ac.signal,
@@ -289,15 +287,13 @@ function LifecycleView({ clusterId, clusterName }: { clusterId: string; clusterN
         setLive((p) => ({ clusterId, results: { ...(p.clusterId === clusterId ? p.results : {}), [key]: r } }));
         setP(key, 'done');
       },
-      summarize: ({ run: r }) => {
-        const s = r.summary ?? {};
-        return [[r.status === 'done' && !s.fail ? 'info' : 'warn',
-          r.status === 'done'
-            ? `결과 #${r.seq} — 통과 ${s.pass ?? 0} · 경고 ${s.warn ?? 0} · 실패 ${s.fail ?? 0} · 대기 ${s.pending ?? 0}`
-            : `실행 #${r.seq} 실패 — ${r.error ?? ''}`]];
-      },
     });
     abortRef.current = null;
+    if (!res.ok && !res.aborted) {
+      toast.error(`${clusterName} ${kind.name} 점검 실패`, res.error instanceof Error && !('response' in res.error) ? res.error.message : formatApiError(res.error));
+    } else if (res.ok && res.data.run.status === 'failed') {
+      toast.error(`${clusterName} ${kind.name} 점검 실패`, `실행 #${res.data.run.seq} — ${res.data.run.error || '서버가 사유를 남기지 않았습니다'}`);
+    }
     setRunState((s) => (s ? { ...s, finished: true, seq: res.ok ? res.data.run.seq : s.seq } : s));
     await invalidate();
   };
@@ -487,12 +483,8 @@ function LifecycleView({ clusterId, clusterName }: { clusterId: string; clusterN
           </div>
         </MacCard>
 
-        {/* 우: 실행 로그(중심) + 결과 */}
+        {/* 우: 결과 */}
         <div className="flex min-h-0 min-w-0 flex-col gap-3">
-          <div className="flex min-h-[200px] flex-1 flex-col">
-            <RunLogPanel run={run} show={showLog} onShowChange={setShowLog} fill
-              idleHint="점검을 실행하면 항목별 판정 과정이 여기에 실시간으로 쌓입니다. 관리자에게는 클러스터에 보낸 조회 명령도 보입니다." />
-          </div>
           <MacCard title={kind.custom ? kind.name : `${kind.label} ${kind.name}`} rootClassName="flex min-h-0 flex-[2] flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-y-auto"
             titleExtra={rs ? (
               <span className="inline-flex items-center gap-2 text-xs">

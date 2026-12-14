@@ -124,7 +124,6 @@ export function useRunPlaybook() {
       const p = prefix ? `[${prefix}] ` : '';
       const { data: started } = await playbooksApi.startRun(id, creds);
       setActiveRun(id, started.runId);
-      run?.log('info', `${p}서버 실행 시작 · run ${started.runId.slice(0, 8)}`);
       let since = 0;
       let warned = false;
       for (;;) {
