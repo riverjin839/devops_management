@@ -10,6 +10,9 @@
 
 1.148.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **알림 작은 문제 4건 정리** — ① 업무 지연 알림을 '지연된 첫날' 08:40 실행이 빠지면(배포·장애) 끝내 보내지 않던 문제: 지연 7일 안이면 다음 실행이 한 번 보낸다(키 날짜 = 지연된 첫날이라 기존 행과 호환, 두 번 보내지 않음). ② 중복 방지 키에 DB 유일 인덱스(받는 사람, 키)를 걸어 실행이 겹쳐도 같은 알림이 두 건 생기지 않는다(부팅 시 기존 중복은 가장 먼저 만든 행만 남김). ③ 실시간 알림 스트림이 5초마다 쿼리 약 6개를 돌던 것을 2개(사용자 확인 + 집계 1회)로 줄이고 최신 알림 본문은 바뀐 때만 읽으며, 화면은 보이는 탭에서만 연결한다. ④ 사용자 비활성화·토큰 만료·비밀번호 변경이면 스트림을 바로 끝낸다. Backend: `services/work_alarms.run_due_reminders`(`OVERDUE_CATCHUP_DAYS`)·`services/user_notify.create_notification`(savepoint)·`uq_user_notifications_recipient_dedupe`·`routers/notifications._stream_snapshot`. Frontend: `useNotificationStream`.
+
 ## [1.148.0] - 2026-12-14
 
 ### Changed

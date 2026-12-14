@@ -1753,6 +1753,20 @@ def _run_migrations():
         _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
+        # (받는 사람, 중복 방지 키) 유일 — 겹친 실행이 남긴 중복은 가장 먼저 만든 행만 남기고 지운 뒤 건다.
+        _safe_exec(
+            "DELETE FROM user_notifications n USING user_notifications o "
+            "WHERE n.dedupe_key IS NOT NULL AND n.recipient_user_id IS NOT NULL "
+            "AND o.recipient_user_id = n.recipient_user_id AND o.dedupe_key = n.dedupe_key "
+            "AND (o.created_at, o.id::text) < (n.created_at, n.id::text)",
+            label="user_notifications dedupe duplicates cleanup",
+        )
+        _safe_exec(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_user_notifications_recipient_dedupe "
+            "ON user_notifications (recipient_user_id, dedupe_key) "
+            "WHERE dedupe_key IS NOT NULL AND recipient_user_id IS NOT NULL",
+            label="index uq_user_notifications_recipient_dedupe",
+        )
         _safe_create_index("ix_user_notifications_external_status", "user_notifications", "(external_status)")
         # 예전 행 채우기 — username·사번은 유일하므로 그대로, display_name 은 활성 사용자 중 한 명일 때만
         # (동명이인이면 비워 둔다 — 조회도 그런 이름은 매칭하지 않는다).

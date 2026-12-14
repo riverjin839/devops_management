@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    Column, Date, DateTime, Boolean, ForeignKey, String, Text, UniqueConstraint, func,
+    Column, Date, DateTime, Boolean, ForeignKey, Index, String, Text, UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
@@ -41,6 +41,12 @@ class UserNotification(Base):
     external_error = Column(Text, nullable=True)
     external_sent_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, server_default=func.now())
+
+    __table_args__ = (
+        # (받는 사람, 중복 방지 키) 유일 — 실행이 겹쳐도 같은 알림이 두 건 생기지 않게(DB 가 막는다).
+        Index("uq_user_notifications_recipient_dedupe", "recipient_user_id", "dedupe_key", unique=True,
+              postgresql_where=text("dedupe_key IS NOT NULL AND recipient_user_id IS NOT NULL")),
+    )
 
 
 class UserNotificationPref(Base):

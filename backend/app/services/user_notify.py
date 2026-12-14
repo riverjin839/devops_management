@@ -19,6 +19,8 @@ import re
 from datetime import datetime
 from typing import Any, Iterable
 
+from sqlalchemy.exc import IntegrityError
+
 from app.models.user_notification import UserNotification, UserNotificationPref
 
 # ── 이벤트 카탈로그 ──────────────────────────────────────────────────────────
@@ -179,6 +181,16 @@ def create_notification(
         external_status="pending" if external else None,
         external_channels=external or None,
     )
+    if dedupe_key and user_id is not None:
+        # 겹친 실행이 같은 키를 먼저 넣었으면 DB 유일 인덱스가 막는다 — 이 한 건만 되돌리고 건너뛴다.
+        db.flush()  # 앞서 쌓인 변경은 밖에서 — 아래 savepoint 의 실패가 이 한 건 것만 되게
+        try:
+            with db.begin_nested():
+                db.add(notif)
+                db.flush()
+        except IntegrityError:
+            return None
+        return notif
     db.add(notif)
     return notif
 
