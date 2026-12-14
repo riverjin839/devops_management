@@ -192,6 +192,7 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 | 지식 허브 | `backend/app/routers/work_guide.py` → `frontend/src/pages/KnowledgeHubPage.tsx` · `WorkGuidePage.tsx` |
 | DevOps Q&A / 업무 메모 | `backend/app/routers/ops_note.py` → `frontend/src/pages/OpsNotesPage.tsx` · `OpsNoteDetailPage.tsx` · `OpsNoteFormPage.tsx` |
 | 마인드맵 / 온톨로지 | `backend/app/routers/mindmap.py`(`_validate_parent` 같은 맵·순환 422, 명시적 null 해제, 삭제 감사) · `ontology.py`(쓰기 operator+operate·영향 분석 read, 분석은 `impact_simulation` 기록) + `services/rag_service.py`(영향 시뮬레이션 제외·클러스터 범위 필터) → `frontend/src/pages/MindMapPage.tsx`(개요 트리) · `OntologyPage.tsx`(엔티티 표·엔티티/관계 추가) |
+| 시트 (Excel 호환) | `backend/app/routers/sheets.py`(CRUD·`PUT /content` 409 충돌·가져오기 dry run·xlsx/csv 내보내기·버전 복원) + `services/spreadsheet/`(`model.py` 검증·한도, `xlsx_io.py` openpyxl 가져오기/내보내기·호환 경고) + `models/sheet.py`(`SheetDoc`/`SheetTab`/`SheetVersion`) → `frontend/src/pages/SheetsPage.tsx` · `SheetEditorPage.tsx` · `components/sheets/`(`SheetEditor`·`SheetGrid`·`store`·`engine`(fast-formula-parser)·`addr`·`clipboard`·`model`) · `hooks/useSheets.ts` |
 | 트렌드 다이제스트 | `backend/app/routers/trends.py`(SSE `POST /trends/collect/stream`, `GET/PUT /trends/settings`, 쓰기 operator + 감사) + `backend/app/services/trends/` (github/rss 수집 + summarizer · `url_guard.py` SSRF 가드 · `collect_lock.py` 다이제스트 Redis 락 · `trend_settings.py` AppSetting `trends.settings`) → `frontend/src/pages/TrendDigestPage.tsx` |
 | 사용자 VOC 게시판 | `backend/app/routers/voc.py` → `VocBoardPanel` (사이드바 SidePane) |
 | 공감(리액션) | `backend/app/routers/reactions.py` → `ReactionBar` |

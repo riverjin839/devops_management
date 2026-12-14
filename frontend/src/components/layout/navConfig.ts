@@ -5,7 +5,7 @@ import {
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Hourglass,
   KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
   NotebookText, Radar, Rocket, Route, Rss, ScanSearch, ScrollText, Server, Settings, Share2, ShieldCheck,
-  ShipWheel, Siren, Tags, Terminal, TerminalSquare, TrendingUp, Users, UsersRound, Warehouse, Waves, Waypoints,
+  ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, TrendingUp, Users, UsersRound, Warehouse, Waves, Waypoints,
   Workflow,
 } from 'lucide-react';
 import type { NavGroupDescKey, NavGroupKey, NavPageKey } from '@/i18n/resources/ko';
@@ -97,6 +97,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/assistant':          { labelKey: 'assistant', defaultLabel: 'DEVOPS AI ASSISTANT', icon: Bot },
   '/wbs':                { labelKey: 'wbs', defaultLabel: 'WBS 작업흐름',   icon: BarChart3 },
   '/mindmap':            { labelKey: 'mindmap', defaultLabel: '마인드맵',       icon: Waypoints },
+  '/sheets':             { labelKey: 'sheets', defaultLabel: '시트',           icon: Table2 },
   '/workflow':           { labelKey: 'workflow', defaultLabel: '워크플로',       icon: GitFork },
   '/settings':           { labelKey: 'settings', defaultLabel: '설정',           icon: Settings },
   '/jira-import':        { labelKey: 'jiraImport', defaultLabel: 'Jira Excel 가져오기', icon: FileSpreadsheet },
@@ -189,7 +190,7 @@ export const GROUPS: NavGroup[] = [
   // "지식·문서" — /documents(Confluence 가져오기/내보내기 대시보드)가 진입점. 2026-07 사이드바
   // 개편 때 그룹을 잃고 URL 전용으로 남았던 지식 화면들(/work-guides, /docs, /ops-notes,
   // /mindmap, /ontology, /trends)을 이 그룹으로 복귀시킨다.
-  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/work-guides', '/docs', '/ops-notes', '/llm-wiki', '/mindmap', '/ontology', '/trends'], domain: 'work' },
+  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/work-guides', '/docs', '/ops-notes', '/llm-wiki', '/mindmap', '/ontology', '/trends'], domain: 'work' },
   { id: 'system',    label: '시스템', labelKey: 'system', icon: Settings,  paths: ['/settings'], domain: 'system' },
 ];
 

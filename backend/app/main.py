@@ -53,6 +53,7 @@ from app.routers import (
     alarm_requests_router,
     reactions_router,
     mindmap_router,
+    sheets_router,
     management_server_router,
     isilon_nfs_router,
     infra_nodes_router,
@@ -3028,6 +3029,7 @@ app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(alarm_requests_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(management_server_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(isilon_nfs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(infra_nodes_router, prefix="/api/v1", dependencies=_cluster_scoped)
