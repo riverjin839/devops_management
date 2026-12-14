@@ -632,7 +632,7 @@ export function K8sInspectorPage() {
             )}
             actions={(
               <span className="flex items-center gap-2">
-                <SegTabs label="인스펙터 보기" value={scope} onChange={switchScope} size="md"
+                <SegTabs mode="tabs" label="인스펙터 보기" value={scope} onChange={switchScope} size="md"
                   options={[['lifecycle', '생명주기', 'Day 0~3 단계 점검·전환 게이트·사용자 정의 종류'],
                     ['node', '노드', '노드 OS 기준 준수·노드 간 일관성 — 정기·업그레이드 전·노드 추가 전·검사 관리']] as const} />
                 {nodeActions}
