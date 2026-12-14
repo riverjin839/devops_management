@@ -1,4 +1,4 @@
-// Pod 스케줄 가능 수 계산기 — "CPU x코어 / MEM yGi 인 Pod 를 현재 여유(allocatable−request)로 몇 개 스케줄 가능한가"
+// 파드 스케줄 가능 수 계산기 — "CPU x코어 / MEM yGi 인 파드를 현재 여유(allocatable−request)로 몇 개 스케줄 가능한가"
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Cpu } from 'lucide-react';
 import { useAllocNodes } from '@/hooks/useK8sAllocation';
@@ -44,7 +44,7 @@ export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm border-t border-border pt-2">
       <span className="flex items-center gap-1.5 text-muted-foreground">
-        <Cpu className="w-4 h-4 text-muted-foreground" aria-hidden="true" /> Pod 스케줄 가능 수:
+        <Cpu className="w-4 h-4 text-muted-foreground" aria-hidden="true" /> 파드 스케줄 가능 수:
       </span>
       <label className="flex items-center gap-1 text-xs text-muted-foreground">
         CPU

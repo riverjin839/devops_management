@@ -51,12 +51,12 @@ export function allocRunLines(s: AllocNamespacesResponse, prev?: AllocNamespaces
   const phase = allocPhaseText(s.phase, s.processed);
   if (s.status === 'computing') {
     if (phase && (!prev || prev.phase !== s.phase)) out.push(['info', phase]);
-    else if (!prev || prev.processed !== s.processed) out.push(['info', `Pod ${(s.processed ?? 0).toLocaleString()}개 처리${s.total ? ` / ${s.total.toLocaleString()}` : ''}`]);
+    else if (!prev || prev.processed !== s.processed) out.push(['info', `파드 ${(s.processed ?? 0).toLocaleString()}개 처리${s.total ? ` / ${s.total.toLocaleString()}` : ''}`]);
     return out;
   }
   if (s.status === 'error') { out.push(['error', '집계 실패 — 클러스터 연결(kubeconfig)·apiserver 상태를 확인하세요']); return out; }
   const sm = s.summary;
-  if (sm) out.push(['info', `완료 — 노드 ${sm.nodeCount} · 네임스페이스 ${sm.namespaceCount} · Pod ${sm.podCount}`]);
+  if (sm) out.push(['info', `완료 — 노드 ${sm.nodeCount} · 네임스페이스 ${sm.namespaceCount} · 파드 ${sm.podCount}`]);
   if (s.podUsageSkipped) out.push(['warn', 'metrics-server 미가용 — 실사용량 없이 request 만 집계']);
   const failed = s.failedNamespaces ?? [];
   if (failed.length) out.push(['warn', `수집 실패·절단된 네임스페이스 ${failed.length}개 — ${failed.slice(0, 10).join(', ')}${failed.length > 10 ? ` 외 ${failed.length - 10}개` : ''}`]);
@@ -73,7 +73,7 @@ export function allocAgeText(epochSec: number | null | undefined): string | unde
   return `${Math.floor(sec / 3600)}시간 전`;
 }
 
-/** 자원 집계 스냅샷의 현재 단계(`phase`)를 사람이 읽는 문장으로. 대형 클러스터에서 첫 Pod 페이지를
+/** 자원 집계 스냅샷의 현재 단계(`phase`)를 사람이 읽는 문장으로. 대형 클러스터에서 첫 파드 페이지를
  *  기다리는 동안 "0 처리됨"만 보이면 멈춘 건지 진행 중인지 구분이 안 되기 때문. 모르면 undefined. */
 export function allocPhaseText(phase: string | undefined, processed: number | undefined): string | undefined {
   if (!phase) return undefined;
@@ -82,6 +82,6 @@ export function allocPhaseText(phase: string | undefined, processed: number | un
   const ns = /^ns:(\d+)\/(\d+)$/.exec(phase);
   if (ns) return `네임스페이스 ${ns[1]} / ${ns[2]} 수집 완료 (NS 단위 수집)`;
   const m = /^pods:(\d+)$/.exec(phase);
-  if (m) return `Pod 목록 ${m[1]}번째 페이지 ${processed ? '처리 중' : '응답 대기 중'}`;
+  if (m) return `파드 목록 ${m[1]}번째 페이지 ${processed ? '처리 중' : '응답 대기 중'}`;
   return undefined;
 }

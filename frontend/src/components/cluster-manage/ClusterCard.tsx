@@ -243,7 +243,7 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted-foreground">노드 수</dt>
               <dd className="font-mono text-foreground tabular-nums">{cluster.nodeCount ?? <span className="text-muted-foreground">-</span>}</dd>
-              <dt className="text-muted-foreground">노드당 최대 Pod</dt>
+              <dt className="text-muted-foreground">노드당 최대 파드</dt>
               <dd className="font-mono text-foreground tabular-nums">{cluster.maxPod ?? <span className="text-muted-foreground">-</span>}</dd>
               {cluster.hostname && (
                 <>
@@ -290,7 +290,7 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
               <BondIpRow cluster={cluster} bond="bond0" />
               <BondIpRow cluster={cluster} bond="bond1" />
             </div>
-            <CidrRow label="Pod CIDR" cidr={cluster.podCidr} first={cluster.podFirstHost} last={cluster.podLastHost}
+            <CidrRow label="파드 CIDR" cidr={cluster.podCidr} first={cluster.podFirstHost} last={cluster.podLastHost}
               color={{ bg: 'bg-chart-2/5', border: 'border-chart-2/40', text: 'text-chart-2-text', label: 'text-chart-2-text' }}
               overlapColor={cluster.podCidr ? overlapColor : null} />
             <CidrRow label="Service CIDR" cidr={cluster.svcCidr} first={cluster.svcFirstHost} last={cluster.svcLastHost}

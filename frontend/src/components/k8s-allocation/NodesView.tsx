@@ -51,7 +51,7 @@ const SORT_PRESETS: { id: string; label: string; sort: SortState }[] = [
   { id: 'cpuSlack-asc', label: 'CPU 여유 적은 순', sort: { key: 'cpuSlackM', dir: 'asc' } },
   { id: 'memSlack-asc', label: 'MEM 여유 적은 순', sort: { key: 'memSlackB', dir: 'asc' } },
   { id: 'cpuSlack-desc', label: 'CPU 여유 많은 순', sort: { key: 'cpuSlackM', dir: 'desc' } },
-  { id: 'pods-desc', label: 'Pod 많은 순', sort: { key: 'podCount', dir: 'desc' } },
+  { id: 'pods-desc', label: '파드 많은 순', sort: { key: 'podCount', dir: 'desc' } },
   { id: 'name', label: '이름순', sort: { key: 'name', dir: 'asc' } },
 ];
 const SORT_IDS = SORT_PRESETS.map((p) => p.id);
@@ -102,14 +102,14 @@ const NodeCard = memo(function NodeCard({ n, onRefresh, refreshing, onOpenDetail
         <button
           type="button"
           onClick={() => onOpenDetail(n.name)}
-          title={`${n.name} — 이 노드의 리소스(Pod/워크로드) 할당·사용 상세 보기`}
+          title={`${n.name} — 이 노드의 리소스(파드/워크로드) 할당·사용 상세 보기`}
           className="font-medium text-sm truncate text-left hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
         >
           {n.name}
         </button>
         <div className="flex items-center gap-1 shrink-0 ml-1.5">
           <span className="text-xs text-muted-foreground">{n.roles.join(',')}</span>
-          {n.unschedulable && <span className="text-xs text-status-warning" title="cordon — 새 Pod 가 배치되지 않습니다">스케줄 중지</span>}
+          {n.unschedulable && <span className="text-xs text-status-warning" title="cordon — 새 파드가 배치되지 않습니다">스케줄 중지</span>}
           <button
             type="button"
             onClick={() => onRefresh(n.name)}
@@ -128,7 +128,7 @@ const NodeCard = memo(function NodeCard({ n, onRefresh, refreshing, onOpenDetail
       <div className="flex justify-between text-xs mt-1.5 tabular-nums">
         <span className={slackCls(n.cpuSlackM)}>{slackLabel(n.cpuSlackM)} {fmtCores(n.cpuSlackM)}</span>
         <span className={slackCls(n.memSlackB)}>{slackLabel(n.memSlackB)} {fmtGi(n.memSlackB)}</span>
-        <span className="text-muted-foreground">Pod {n.podCount}</span>
+        <span className="text-muted-foreground">파드 {n.podCount}</span>
       </div>
     </div>
   );
@@ -146,7 +146,7 @@ const NodeRowCells = memo(function NodeRowCells({ n, onRefresh, refreshing, onOp
           <button
             type="button"
             onClick={() => onOpenDetail(n.name)}
-            title={`${n.name} — 이 노드의 리소스(Pod/워크로드) 할당·사용 상세 보기`}
+            title={`${n.name} — 이 노드의 리소스(파드/워크로드) 할당·사용 상세 보기`}
             className="font-medium text-left hover:text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
           >
             {n.name}
@@ -162,7 +162,7 @@ const NodeRowCells = memo(function NodeRowCells({ n, onRefresh, refreshing, onOp
           </button>
         </div>
         <div className="text-xs text-muted-foreground">
-          {n.roles.join(', ')}{n.unschedulable && <span className="text-status-warning" title="cordon — 새 Pod 가 배치되지 않습니다"> · 스케줄 중지</span>}
+          {n.roles.join(', ')}{n.unschedulable && <span className="text-status-warning" title="cordon — 새 파드가 배치되지 않습니다"> · 스케줄 중지</span>}
         </div>
       </td>
       <td className={CELL}>
@@ -272,7 +272,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
       <SortableTh label="MEM (req)" k="memReqB" sort={sort} onSort={onSort} title="MEM 요청량 기준 정렬" />
       <SortableTh label="CPU 가용 / 할당" k="cpuSlackM" sort={sort} onSort={onSort} align="right" title="할당 가용(allocatable − request) 기준 정렬" />
       <SortableTh label="MEM 가용 / 할당" k="memSlackB" sort={sort} onSort={onSort} align="right" title="할당 가용(allocatable − request) 기준 정렬" />
-      <SortableTh label="Pod" k="podCount" sort={sort} onSort={onSort} align="right" />
+      <SortableTh label="파드" k="podCount" sort={sort} onSort={onSort} align="right" />
     </tr>
   );
 
@@ -286,7 +286,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
     body = (
       <div className="p-3">
         <SnapshotProgressCard processed={data?.processed ?? 0} total={data?.total ?? null}
-          progress={data?.progress ?? null} label="자원 집계 중" unit="Pod"
+          progress={data?.progress ?? null} label="자원 집계 중" unit="파드"
           detail={allocPhaseText(data?.phase, data?.processed)} />
       </div>
     );
@@ -384,7 +384,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
             열 머리글을 클릭해 정렬
             <StatTooltip>
               <p><b>R</b> = 사용 ÷ 요청(request) 비율 · <b>L</b> = 사용 ÷ 제한(limit) 비율</p>
-              <p className="text-muted-foreground mt-1">노드/네임스페이스/워크로드/Pod 표 전반에서 공통으로 쓰이는 표기입니다.</p>
+              <p className="text-muted-foreground mt-1">노드/네임스페이스/워크로드/파드 표 전반에서 공통으로 쓰이는 표기입니다.</p>
             </StatTooltip>
           </span>
         )}

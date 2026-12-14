@@ -373,12 +373,12 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       </td>
       )}
 
-      {/* Pod CIDR */}
+      {/* 파드 CIDR */}
       {colVisible('pod') && (
       <EditableCell
         isEditing={editingField === 'podCidr'}
         onEnter={() => setEditingField('podCidr')}
-        label={editLabel('Pod CIDR')}
+        label={editLabel('파드 CIDR')}
         canEdit={editable}
       >
         {editingField === 'podCidr' ? (
@@ -481,7 +481,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                     onClick={() => onCollectNodeIps(cluster)}
                     disabled={isCollecting || !canOperate}
                     className="px-1.5 py-0.5 rounded-xl bg-secondary text-foreground border border-border hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
-                    title={withHint('재수집 — 미리보기 없이 바로 반영 (실행 전 확인). 노드 IP 와 함께 호스트명·CIDR·버전·노드당 최대 Pod 도 갱신됩니다')}
+                    title={withHint('재수집 — 미리보기 없이 바로 반영 (실행 전 확인). 노드 IP 와 함께 호스트명·CIDR·버전·노드당 최대 파드도 갱신됩니다')}
                     aria-label={ariaWithHint(`${cluster.name} 재수집 (미리보기 없이 반영)`)}
                   >
                     {isCollecting
