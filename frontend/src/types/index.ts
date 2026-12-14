@@ -5970,11 +5970,6 @@ export type HomePrefsUpdate = Partial<Omit<HomePrefs, 'layoutVersion' | 'install
   installedAppsMove?: { id: string; before?: string | null };
 };
 
-/** 조직 기본 설치 목록 — 개인화하지 않은 계정의 사이드바/상단바. */
-export interface HomePrefsDefaults {
-  installedApps: string[];
-}
-
 // ── K8S 접근 권한 (RBAC) — /k8s-rbac ────────────────────────────────────────
 // 개발자가 자기 LOCAL kubectl 로 클러스터에 붙어 배포·로그 조회를 하려면
 // ServiceAccount + (Cluster)Role + Binding + kubeconfig 가 한 세트로 필요하다.

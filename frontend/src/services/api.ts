@@ -3347,9 +3347,6 @@ export const homePrefsApi = {
   get: () => api.get<import('@/types').HomePrefs>('/me/home-prefs'),
   update: (data: import('@/types').HomePrefsUpdate) =>
     api.put<import('@/types').HomePrefs>('/me/home-prefs', data),
-  getDefaults: () => api.get<import('@/types').HomePrefsDefaults>('/ui-settings/home-prefs-defaults'),
-  updateDefaults: (data: import('@/types').HomePrefsDefaults) =>
-    api.put<import('@/types').HomePrefsDefaults>('/ui-settings/home-prefs-defaults', data),
 };
 
 // ── NS 선택 기억 (마지막 선택 · 최근 선택 NS) ───────────────────────────────

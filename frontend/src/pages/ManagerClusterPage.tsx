@@ -8,8 +8,6 @@ import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
 import { K8sHubContext, type K8sHubEmbed } from '@/lib/k8sHub';
 import { clusterHref } from '@/lib/clusterHref';
-import { useManagerOverview } from '@/hooks/useManager';
-import { ManagerMenuBar } from '@/components/manager';
 
 /**
  * DevOps Manager 클러스터 화면 — `/manager/clusters/:clusterId/:view?` (옛 K8s 클러스터 허브 `/k8s/...`, D-240).
@@ -38,8 +36,6 @@ export function ManagerClusterPage() {
   const location = useLocation();
   const { data: clusters = [], isLoading, isError, error, refetch } = useClusters();
   const { featureAllowed, getLabel } = useNavCatalog();
-  // 상단 메뉴의 클러스터 목록(운영 레벨·버전) — Manager 첫 화면과 같은 조회라 캐시를 같이 쓴다.
-  const overview = useManagerOverview();
   // 클러스터 상태 아이콘 — 점검 탭 결과가 원천(글자 라벨 없음, 누르면 점검 탭의 문제 항목).
   const { byId: checkSummary } = useClusterCheckSummaries();
 
@@ -96,7 +92,6 @@ export function ManagerClusterPage() {
                 {cluster && <ClusterCheckIcon clusterId={cluster.id} summary={checkSummary.get(cluster.id)} size="md" />}
                 {cluster && <HubClusterProblems clusterId={cluster.id} />}
                 {clusters.length > 0 && <HubClusterSwitcher />}
-                <ManagerMenuBar clusters={overview.data?.clusters ?? []} currentClusterId={cluster?.id} />
               </span>
             }
           />

@@ -15,6 +15,10 @@
 ### Added
 - **차트메이커(`chart-maker/`) — Grafana 기본 패널에 없는 차트 9종 + 편집 화면** — 간트·캔들스틱·호라이즌·코드 다이어그램·아크 다이어그램·덴드로그램·카토그램·잔차 플롯·이중 축 차트를 zod 로 검증하는 스펙 하나로 그린다. API 서버가 요청자 토큰으로 K8S·Prometheus 를 조회(K8S RBAC·`$namespace` 치환)하고, 편집 화면에서 유형 선택·PromQL 결과 라벨로 필드 매핑·샘플/실데이터 미리보기·버전 저장·비교·되돌리기를 한다. PEP 앱과 별도로 빌드·실행하는 독립 프로젝트다(TypeScript·D3·express, vitest 163개). 실행 방법은 `chart-maker/README.md`.
 
+### Changed
+- **메인 레일 = 등록 클러스터 · DevOps Manager 메뉴는 상단바 · 설정은 사용자 메뉴로** — 좌측 레일이 등록 클러스터를 문제 먼저 보여 준다(정상은 「정상 N」 아래로 접힘, 지금 보는 클러스터는 늘 보임). 기본은 접힘(아이콘 + 상태 점, 이름·상태·버전은 마우스를 올리면), 맨 아래 » 로 펼치면 클러스터명·버전까지 보이고 브라우저에 기억한다. 「DevOps Manager」 제목과 클러스터·노드·진단·감사·차트·관리 메뉴는 Manager 화면에서 본문 제목줄 대신 상단바 왼쪽에 있다(감사·설정 항목은 관리자만). 설정은 상단바 사용자 메뉴의 로그아웃 위로 옮겨 관리자에게만 보인다. 레일의 설치 앱·「사이드바에 앱 추가(+)」·로고 hover 클러스터 목록은 없앴다(저장된 설치 목록은 그려지지 않는다). Frontend: `components/layout/{ClusterRail,Sidebar,AppTopBar}.tsx`, `components/manager/ManagerMenuBar.tsx`, `stores/sidebarStore.ts`(`railExpanded`·`useNavMetrics`), `pages/{ManagerPage,ManagerClusterPage}.tsx`, `AddAppDialog.tsx` 삭제.
+- **Settings 「기본 앱 구성」 제거** — 화면 UI 설정의 조직 기본 앱 구성(사이드바·상단바) 카드를 지웠다. 레일이 등록 클러스터로 바뀌어 고를 앱이 없다. 서버에 저장된 기본값·API 는 그대로 남는다. Frontend: `components/settings/DefaultAppsManager.tsx`·`components/layout/installableApps.ts` 삭제, `hooks/useHomePrefs.ts`·`services/api.ts`·`types`·i18n 에서 쓰지 않는 기본값·카탈로그 항목 정리.
+
 ## [1.146.2] - 2026-12-14
 
 ### Changed

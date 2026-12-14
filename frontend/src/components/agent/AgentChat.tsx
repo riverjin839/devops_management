@@ -7,7 +7,7 @@ import { StreamHttpError, describeLlmError, streamChat } from './agentStream';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useAgentChatStore } from '@/stores/agentChatStore';
-import { NAV_OFFSET } from '@/stores/sidebarStore';
+import { useNavMetrics } from '@/stores/sidebarStore';
 import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { CitationList } from '@/components/common/CitationList';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -42,6 +42,7 @@ const FEATURE_KEY = AGENT_CHAT_FEATURE_KEY;
  */
 export function AgentChat() {
   const { open: isOpen, setOpen: setIsOpen } = useAgentChatStore();
+  const { offset: navOffset } = useNavMetrics();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -281,7 +282,7 @@ export function AgentChat() {
       {/* Chat Window */}
       {isOpen && (
         <div
-          style={{ left: NAV_OFFSET + 4 }}
+          style={{ left: navOffset + 4 }}
           className="fixed bottom-4 z-50 w-[420px] h-[560px] bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}

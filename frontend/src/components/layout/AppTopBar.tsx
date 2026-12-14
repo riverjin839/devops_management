@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { WorkAlarmBell } from './WorkAlarmBell';
+import { ManagerMenuBar } from '@/components/manager/ManagerMenuBar';
 
 /**
  * 전역 상단바 — 오른쪽 끝 **어시스턴트 · 알람 벨 · 도움말/계정** 만 둔다.
@@ -14,6 +15,9 @@ import { WorkAlarmBell } from './WorkAlarmBell';
  * - 업무·지식 화면 진입로 → 어시스턴트 사이드바 「업무」·「문서」 묶음(`components/assistant/AssistantSidebar.tsx`).
  * - 즐겨찾기 목록 → ⌘K 화면 검색 맨 위 「즐겨찾기」 섹션(`CommandPalette.tsx`). 별표 추가/해제는 사이드바 flyout 그대로.
  * - `home_prefs.installedApps` 의 업무 도메인 항목은 데이터만 남고 그려지지 않는다.
+ *
+ * 왼쪽 — DevOps Manager 화면(`/`·`/manager/...`)에서만 「DevOps Manager」 제목 + 상단 메뉴(`ManagerMenuBar`).
+ * 2026-12-14 본문 제목줄에서 옮겼다. 다른 화면에서는 비워 둔다.
  */
 /** Sidebar 가 도움말·사용자 버튼을 portal 로 넣는 자리. */
 export const TOPBAR_ACCOUNT_SLOT_ID = 'topbar-account-slot';
@@ -22,9 +26,11 @@ export function AppTopBar() {
   const location = useLocation();
   const { t } = useTranslation();
   const onAssistant = location.pathname.startsWith('/assistant');
+  const onManager = location.pathname === '/' || location.pathname.startsWith('/manager/');
 
   return (
     <header className="sticky top-0 z-30 flex-none h-[var(--topbar-h)] flex items-center gap-3 pl-3 lg:pl-4 pr-3 lg:pr-4 border-b border-border bg-background">
+      {onManager && <ManagerMenuBar />}
       <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
         {/* DEVOPS AI ASSISTANT — 메인 UI 첫 진입점(Ctrl/⌘+J). 화면 검색은 Ctrl/⌘+K 단축키로 남는다. */}
         <Tooltip>
