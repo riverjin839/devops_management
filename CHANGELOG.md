@@ -10,6 +10,9 @@
 
 1.143.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **DEVOPS AI ASSISTANT 답 품질 — 추측 금지·근거 번호·답 평가** — 조사 도구가 실패하면(예: promql 시간 초과) 답 위에 「확인 못 함」 줄을 서버 데이터로 그리고, 답 프롬프트에 그 항목은 짐작하지 말고 '확인하지 못했다' 고만 쓰라는 규칙을 넣는다. 조사 결과로 말한 문장 끝에 걸음 번호 [n] 을 붙여 마우스를 올리면 그 걸음의 도구·대상·결과가 보이고, 누르면 조사 과정의 그 행으로 간다 — 없는 걸음·실패한 걸음 번호는 서버와 화면이 같은 규칙으로 지운다(가짜 근거 방지). 답 아래 좋아요/아쉬워요(사유 필수·메모) 평가를 저장하고, 기능 센터 시트의 「평가」 열과 아쉬워요 목록(관리자·기능 작성자 — 답·조사 과정 펼쳐 보기, 실패 걸음 수)으로 고칠 기능을 찾는다. 허용 밖 도구·같은 호출 반복은 실패가 아니라 「건너뜀」. Backend: `services/assistant/runner.py`(`sanitize_citations`·`gaps`·답변 규칙), `services/assistant/feedback.py`, `routers/agent.py`(`PUT /agent/messages/{id}/feedback`, 스트림 done `message_id`), `routers/assistant.py`(`GET /assistant/skills/{id}/feedback`, 기능 목록 `feedback`), `agent_messages.skill_id`·`feedback*` 열. Frontend: `components/assistant/AnswerQuality.tsx`·`citations.ts`·`SkillFeedbackList.tsx`, `AssistantChat`·`InvestigationSteps`·`SkillsView`.
+
 ## [1.143.4] - 2026-12-14
 
 ### Changed

@@ -818,6 +818,10 @@ export const agentApi = {
     api.get<{ data: import('@/types').AgentMessageOut[] }>(`/agent/conversations/${conversationId}/messages`),
   deleteConversation: (conversationId: string) =>
     api.delete<{ ok: boolean }>(`/agent/conversations/${conversationId}`),
+  /** 답 평가 — rating null 이면 취소. 아쉬워요(down)는 reason 필수. */
+  setFeedback: (messageId: string, data: { rating: import('@/types').AssistantFeedbackRating | null; reason?: string | null; note?: string | null }) =>
+    api.put<{ ok: boolean; feedback: import('@/types').AssistantFeedbackRating | null; feedbackReason: string | null; feedbackNote: string | null }>(
+      `/agent/messages/${messageId}/feedback`, data),
 };
 
 // DEVOPS AI ASSISTANT — 기능 센터(스킬)·도구 레지스트리·프로젝트. 대화는 agentApi 를 함께 쓴다.
@@ -828,6 +832,9 @@ export const assistantApi = {
   skills: (params?: { q?: string; category?: string }) =>
     api.get<{ data: _AsSkill[]; meta: import('@/types').AssistantSkillMeta }>('/assistant/skills', { params }),
   skill: (id: string) => api.get<_AsSkill>(`/assistant/skills/${id}`),
+  skillFeedback: (id: string, days = 30) =>
+    api.get<{ data: import('@/types').AssistantFeedbackItem[]; meta: { days: number; reasons: import('@/types').AssistantFeedbackReason[] } }>(
+      `/assistant/skills/${id}/feedback`, { params: { days } }),
   createSkill: (data: _AsSkillIn) => api.post<_AsSkill>('/assistant/skills', data),
   updateSkill: (id: string, data: _AsSkillIn & { baseVersion?: number }) =>
     api.put<_AsSkill>(`/assistant/skills/${id}`, data),

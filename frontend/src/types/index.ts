@@ -544,9 +544,12 @@ export interface AssistantSkill extends AssistantSkillInput {
   updatedAt: string | null;
   canEdit: boolean;
   editHint: string | null;
+  feedback?: AssistantSkillFeedback;
 }
 
 export interface AssistantSkillMeta {
+  feedbackDays?: number;
+  feedbackReasons?: AssistantFeedbackReason[];
   categories: string[];
   scopes: AssistantSkillScope[];
   efforts: AssistantEffort[];
@@ -599,7 +602,43 @@ export interface AgentMessageOut {
   /** DEVOPS AI ASSISTANT 조사 과정 — cmd 는 관리자에게만 온다 */
   steps?: AssistantStep[];
   model: string | null;
+  /** 대화 주인의 답 평가 */
+  feedback?: AssistantFeedbackRating | null;
+  feedbackReason?: string | null;
+  feedbackNote?: string | null;
   createdAt: string;
+}
+
+export type AssistantFeedbackRating = 'up' | 'down';
+
+/** 아쉬워요 사유 — 서버 목록(key·label) 순서 = 화면 순서 */
+export interface AssistantFeedbackReason {
+  key: string;
+  label: string;
+}
+
+/** 기능별 답 평가 집계(최근 N일) */
+export interface AssistantSkillFeedback {
+  up: number;
+  down: number;
+  topReason: string | null;
+  topReasonCount: number;
+}
+
+/** 기능의 아쉬워요 답 1건 — 남의 대화는 열 수 없어 답·조사 과정을 함께 준다 */
+export interface AssistantFeedbackItem {
+  messageId: string;
+  conversationId: string;
+  username: string;
+  question: string;
+  reason: string | null;
+  note: string | null;
+  failedSteps: number;
+  answer: string;
+  steps: AssistantStep[];
+  mine: boolean;
+  model: string | null;
+  at: string | null;
 }
 
 /** 어시스턴트 조사 과정 1걸음(읽기 도구 호출) */
@@ -607,7 +646,8 @@ export interface AssistantStep {
   i: number;
   tool: string;
   target: string;
-  status: 'running' | 'ok' | 'empty' | 'error';
+  /** skipped = 계획 실수(허용 밖 도구·반복 호출) — 데이터 실패가 아니다 */
+  status: 'running' | 'ok' | 'empty' | 'error' | 'skipped';
   summary: string;
   ms: number;
   cmd?: string;

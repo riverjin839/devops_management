@@ -98,7 +98,7 @@ def test_investigate_blocks_unlisted_and_repeated_calls(monkeypatch):
     events = _run(_collect(runner.investigate(None, "q", "", NS(tools=["alarms"], effort="medium"), admin=True)))
     inv = events[-1][1]
     assert ran == [("alarms", {})]                       # 허용 밖·반복 호출은 실행하지 않는다
-    assert [s.status for s in inv.steps] == ["error", "ok", "error"]
+    assert [s.status for s in inv.steps] == ["skipped", "ok", "skipped"]   # 계획 실수는 데이터 실패가 아니다
     assert "허용되지 않은 도구" in inv.steps[0].summary
     admin_steps = [p for k, p in events if k == "step" and p["status"] == "ok"]
     assert admin_steps[0]["cmd"] == "kubectl get alarms"
@@ -211,6 +211,9 @@ def test_chat_stream_emits_steps_and_persists_them(monkeypatch):
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:  # 이전 실행에서 만든 테이블엔 새 컬럼이 없을 수 있다(운영은 _run_migrations)
         conn.execute(text("ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS steps JSONB"))
+        for col, typ in (("skill_id", "UUID"), ("feedback", "VARCHAR(8)"), ("feedback_reason", "VARCHAR(32)"),
+                         ("feedback_note", "TEXT"), ("feedback_at", "TIMESTAMP")):
+            conn.execute(text(f"ALTER TABLE agent_messages ADD COLUMN IF NOT EXISTS {col} {typ}"))
 
     s = SessionLocal()
     user = User(username=f"asst-{uuid.uuid4().hex[:6]}", role="viewer", hashed_password="x")
@@ -253,6 +256,8 @@ def test_chat_stream_emits_steps_and_persists_them(monkeypatch):
         msg = (s.query(AgentMessage).filter(AgentMessage.conversation_id == uuid.UUID(done["conversation_id"]),
                                             AgentMessage.role == "assistant").first())
         assert msg.steps and msg.steps[0]["cmd"] == "kubectl get alarms"   # 저장은 그대로, 조회 때 거른다
+        assert done["message_id"] == str(msg.id)      # 화면의 평가 버튼이 가리킬 답 id
+        assert msg.content == "알람 1건 [1]"            # 성공한 걸음 번호는 남는다
     finally:
         s.close()
 

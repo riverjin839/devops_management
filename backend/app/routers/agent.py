@@ -9,7 +9,7 @@ a structured response (never a 500) so the main dashboard keeps working.
 import json
 import logging
 import uuid as _uuid
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
@@ -106,6 +106,9 @@ class MessageOut(BaseModel):
     requests: list[dict] = []
     steps: list[dict] = []   # 어시스턴트 조사 과정(도구 호출) — cmd 는 관리자에게만
     model: Optional[str] = None
+    feedback: Optional[str] = None          # up | down — 대화 주인의 답 평가
+    feedback_reason: Optional[str] = None
+    feedback_note: Optional[str] = None
     created_at: str
 
 
@@ -242,8 +245,12 @@ async def _conversation_summary(db: Session, conv: AgentConversation) -> Optiona
 def _persist_turn(
     db: Session, conv: Optional[AgentConversation], query: str, answer: str,
     citations: list[dict], requests: list[dict], model: str, steps: Optional[list[dict]] = None,
+    message_id: Optional[_uuid.UUID] = None, skill_id: Optional[_uuid.UUID] = None,
 ) -> Optional[str]:
-    """사용자 질문 + 어시스턴트 응답을 메시지로 저장 (best-effort)."""
+    """사용자 질문 + 어시스턴트 응답을 메시지로 저장 (best-effort).
+
+    ``message_id`` 를 주면 답 메시지 id 로 쓴다 — 스트림 끝(done)에서 화면에 알려 평가 버튼이 그 답을 가리킨다.
+    """
     if conv is None:
         return None
     try:
@@ -251,7 +258,8 @@ def _persist_turn(
         db.add(AgentMessage(
             conversation_id=conv.id, role="assistant", content=answer,
             citations=citations or None, requests=requests or None, model=model or None,
-            steps=steps or None,
+            steps=steps or None, skill_id=skill_id,
+            **({"id": message_id} if message_id else {}),
         ))
         from datetime import datetime as _dt
         conv.updated_at = _dt.utcnow()
@@ -279,6 +287,7 @@ def _commit_conversation(db: Session, conv: Optional[AgentConversation]) -> Opti
 def _persist_turn_fresh(
     conversation_id: Optional[str], query: str, answer: str,
     citations: list[dict], requests: list[dict], model: str, steps: Optional[list[dict]] = None,
+    message_id: Optional[_uuid.UUID] = None, skill_id: Optional[_uuid.UUID] = None,
 ) -> Optional[str]:
     """스트림 끝에서 쓰는 ``_persist_turn`` — 요청 세션이 이미 닫혔으므로 새 세션으로 저장한다."""
     if not conversation_id:
@@ -287,7 +296,7 @@ def _persist_turn_fresh(
     sdb = SessionLocal()
     try:
         conv = sdb.query(AgentConversation).filter(AgentConversation.id == _uuid.UUID(conversation_id)).first()
-        return _persist_turn(sdb, conv, query, answer, citations, requests, model, steps)
+        return _persist_turn(sdb, conv, query, answer, citations, requests, model, steps, message_id, skill_id)
     except Exception as exc:  # noqa: BLE001
         logger.warning("대화 메시지 저장 실패 — 응답은 정상 반환: %s", exc)
         return None
@@ -485,6 +494,7 @@ async def _agent_chat_stream(body: AgentChatRequest, db: Session, user: User, sl
     user_id = getattr(user, "id", None) if investigate else None
     viewer_admin = getattr(user, "role", None) == "admin"  # 커밋 뒤엔 user 속성이 만료되므로 미리
     skill_snapshot = None
+    skill_id = assistant_skill.id if assistant_skill is not None else None
     if assistant_skill is not None:
         from types import SimpleNamespace
         skill_snapshot = SimpleNamespace(tools=list(assistant_skill.tools or []), effort=assistant_skill.effort)
@@ -546,12 +556,20 @@ async def _agent_chat_stream(body: AgentChatRequest, db: Session, user: User, sl
             )
             yield f"data: {json.dumps({'delta': answer}, ensure_ascii=False)}\n\n"
 
-        saved_id = _persist_turn_fresh(conversation_id, body.query, answer, citations, requests, final_model, steps)
+        if steps:
+            from app.services.assistant import runner as _runner
+
+            # 없는 걸음·실패한 걸음을 가리키는 근거 번호는 지운다(가짜 근거 방지 — 화면도 같은 규칙으로 그린다).
+            answer = _runner.sanitize_citations(answer, steps)
+        message_id = _uuid.uuid4()
+        saved_id = _persist_turn_fresh(conversation_id, body.query, answer, citations, requests, final_model, steps,
+                                       message_id, skill_id)
         # 이 SSE 바디는 axios 인터셉터를 거치지 않는(수동 fetch+reader 소비) 원문 JSON 이라
         # snake_case 그대로 보낸다 — /agent/chat 의 camelCase 응답과는 별개 규약.
         done_payload = {
             "done": True, "status": final_status, "model": final_model,
             "conversation_id": saved_id,
+            "message_id": str(message_id) if saved_id else None,
             "citations": citations if final_status == "ok" else [],
             "requests": requests, "error": final_error, "retrieval": retrieval,
             "steps": steps if viewer_admin else [{k: v for k, v in st.items() if k != "cmd"} for st in steps],
@@ -632,8 +650,46 @@ def list_messages(
         id=str(m.id), role=m.role, content=m.content,
         citations=list(m.citations or []), requests=list(m.requests or []),
         steps=_visible_steps(m.steps, user),
-        model=m.model, created_at=m.created_at.isoformat(),
+        model=m.model, feedback=m.feedback, feedback_reason=m.feedback_reason, feedback_note=m.feedback_note,
+        created_at=m.created_at.isoformat(),
     ) for m in rows]}
+
+
+class MessageFeedback(BaseModel):
+    rating: Optional[Literal["up", "down"]] = None        # None = 평가 취소
+    reason: Optional[str] = Field(default=None, max_length=32)
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+@router.put("/messages/{message_id}/feedback")
+def put_message_feedback(
+    message_id: str,
+    body: MessageFeedback,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """답 평가 — 대화 주인만. 아쉬워요(down)는 사유 필수, 좋아요(up)는 사유·메모 없음."""
+    from datetime import datetime as _dt
+
+    from app.services.assistant.feedback import FEEDBACK_REASONS
+
+    try:
+        mid = _uuid.UUID(message_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="잘못된 메시지 id 입니다.")
+    msg = db.query(AgentMessage).filter(AgentMessage.id == mid).first()
+    if msg is None or msg.role != "assistant":
+        raise HTTPException(status_code=404, detail="답을 찾을 수 없습니다.")
+    _get_owned_conversation(db, str(msg.conversation_id), user)
+    if body.rating == "down" and body.reason not in FEEDBACK_REASONS:
+        raise HTTPException(status_code=422, detail="사유를 고르세요.")
+    msg.feedback = body.rating
+    msg.feedback_reason = body.reason if body.rating == "down" else None
+    note = (body.note or "").strip() if body.rating == "down" else ""
+    msg.feedback_note = note or None
+    msg.feedback_at = _dt.utcnow() if body.rating else None
+    db.commit()
+    return {"ok": True, "feedback": msg.feedback, "feedback_reason": msg.feedback_reason, "feedback_note": msg.feedback_note}
 
 
 class ConversationRename(BaseModel):
