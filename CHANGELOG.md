@@ -11,7 +11,7 @@
 1.145.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Changed
-- **K8S 인스펙터 — 노드 검사 안내를 「K8S 인스펙터 노드 보기」로** — 생명주기 항목이 노드 검사 결과를 기다릴 때 뜨던 「노드 인스펙터 「…」 실행 필요」·「… 오래됨 — 다시 실행」 문구와 기본 항목 설명·화면 도움말을 노드 인스펙터가 합쳐진 이름 「K8S 인스펙터 노드 보기」로 바꿨다. 이미 들어간 기본 항목 설명도 부팅 때 같이 바뀐다(관리자가 고친 설명은 그대로). 매뉴얼 PDF 도 새 문구로 다시 찍었다. Backend: `services/lifecycle/{probes,catalog}.py`, `main.py` 마이그레이션. Frontend: `components/manager/lifecycle/meta.ts`, `pages/K8sInspectorPage.tsx`.
+- **K8S 인스펙터 — 노드 검사 안내를 「K8S 인스펙터 노드 보기」로** — 생명주기 항목이 노드 검사 결과를 기다릴 때 뜨던 「노드 인스펙터 「…」 실행 필요」·「… 오래됨 — 다시 실행」 문구와 기본 항목 설명·화면 도움말을 노드 인스펙터가 합쳐진 이름 「K8S 인스펙터 노드 보기」로 바꿨다. 이미 들어간 기본 항목 설명도 부팅 때 같이 바뀐다(관리자가 고친 설명은 그대로). 매뉴얼 PDF 도 새 문구와 실행 로그가 빠진 화면(실패는 알림)으로 다시 찍었다. Backend: `services/lifecycle/{probes,catalog}.py`, `main.py` 마이그레이션. Frontend: `components/manager/lifecycle/meta.ts`, `pages/K8sInspectorPage.tsx`.
 
 ## [1.145.0] - 2026-12-14
 
