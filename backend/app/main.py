@@ -104,6 +104,7 @@ from app.routers import (
     node_hub_router,
     manager_router,
     node_inspector_router,
+    lifecycle_router,
     llm_ops_router,
     llm_wiki_router,
     node_param_ingest_router,
@@ -511,6 +512,10 @@ def _backfill_impact_simulation_events() -> None:
 def _run_migrations():
     """기존 테이블에 누락된 컬럼 추가 (경량 마이그레이션)"""
     _reset_schema_cache()  # create_all 직후 스키마 기준으로 존재 확인
+    # 나의 아일랜드 삭제(1.125 계열, 2026-12-09) 뒤 남겨 둔 islands 테이블 — 한 릴리스 뒤 정리(2026-12-11).
+    # 있을 때만 보낸다(DROP 은 없는 테이블에도 잠금을 잡는다).
+    if _relation_exists("islands"):
+        _safe_exec("DROP TABLE IF EXISTS islands CASCADE", label="drop retired islands table")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -1561,6 +1566,9 @@ def _run_migrations():
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
+    # lifecycle_runs: 라이프사이클·K8S 인스펙터 실행 — 클러스터별 최근 실행 이력.
+    if "lifecycle_runs" in inspector.get_table_names():
+        _safe_create_index("ix_lifecycle_runs_cluster_started", "lifecycle_runs", "(cluster_id, started_at)")
     # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
     if "llm_ops_runs" in inspector.get_table_names():
         _safe_create_index("ix_llm_ops_runs_kind_cluster", "llm_ops_runs", "(kind, cluster_id, started_at DESC)")
@@ -2232,6 +2240,17 @@ def _seed_node_inspector_checks():
         db.close()
 
 
+def _seed_lifecycle_checks():
+    """라이프사이클(Day 0~3) 기본 체크 항목 — 없는 key 만(관리자가 고치거나 지운 항목은 건드리지 않는다)."""
+    from app.services.lifecycle.catalog import seed_default_checks
+
+    db = SessionLocal()
+    try:
+        seed_default_checks(db)
+    finally:
+        db.close()
+
+
 def _seed_assistant_skills():
     """DEVOPS AI ASSISTANT 기능 센터 기본 기능 — 없는 slug 만(운영자가 고치거나 지운 기능은 건드리지 않는다)."""
     from app.services.assistant.skills import seed_default_skills
@@ -2851,6 +2870,7 @@ async def lifespan(app: FastAPI):
             ("seed_metric_checklist_items", _seed_default_metric_checklist_items),
             ("seed_node_param_watch_rules", _seed_node_param_watch_rules),
             ("seed_node_inspector_checks", _seed_node_inspector_checks),
+            ("seed_lifecycle_checks", _seed_lifecycle_checks),
             ("seed_service_config_catalog", _seed_service_config_catalog),
             ("seed_lake_service_types", _seed_default_lake_service_types),
             ("seed_service_categories", _seed_default_service_categories),
@@ -2904,7 +2924,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.137.0",
+    version="1.144.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3089,6 +3109,7 @@ app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scop
 # DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
 app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).
@@ -3149,7 +3170,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.137.0",
+        "version": "1.144.1",
         "status": "running"
     }
 

@@ -175,7 +175,7 @@ export function DcTopologyInspector({
             </div>
           </div>
           <div>
-            <label className={LABEL} htmlFor="ti-cluster">K8s 클러스터</label>
+            <label className={LABEL} htmlFor="ti-cluster">K8S 클러스터</label>
             <select id="ti-cluster" className={FIELD} value={form.clusterId ?? ''} disabled={!canOperate}
               onChange={(e) => { set('clusterId')(e); saveDevice({ clusterId: e.target.value || null }, '클러스터'); }}>
               <option value="">없음</option>
@@ -261,7 +261,7 @@ export function DcTopologyInspector({
               }} />
           </div>
           <div>
-            <span className={LABEL}>연결된 K8s 클러스터</span>
+            <span className={LABEL}>연결된 K8S 클러스터</span>
             <div className="flex flex-wrap gap-1.5">
               {zone.clusters.length === 0 && <span className="text-sm text-muted-foreground">없음</span>}
               {zone.clusters.map((c) => (

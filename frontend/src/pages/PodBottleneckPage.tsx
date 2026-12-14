@@ -159,7 +159,7 @@ export function PodBottleneckPage() {
             <PageHeader
               icon={Activity}
               title="파드 병목 진단"
-              description="두 pod 사이 L4 TCP / L7 DNS / K8s endpoints 4축 통합 진단"
+              description="두 pod 사이 L4 TCP / L7 DNS / K8S endpoints 4축 통합 진단"
               className="flex-1 min-w-[180px]"
             />
           </div>

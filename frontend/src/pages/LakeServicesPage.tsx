@@ -90,7 +90,7 @@ export function LakeServicesPage() {
             <PageHeader
               icon={Database}
               title="LAKE 서비스"
-              description="K8s 위의 LAKE 도메인 OSS (airflow / spark / iceberg / trino / starrocks / jupyterlab / superset / polaris) 모니터링"
+              description="K8S 위의 LAKE 도메인 OSS (airflow / spark / iceberg / trino / starrocks / jupyterlab / superset / polaris) 모니터링"
               className="flex-1 min-w-[180px]"
             />
             <button

@@ -482,11 +482,11 @@ function ConfluenceFields({ config, setCfg }: { config: LlmWikiSourceInput['conf
         <button type="button" className={BTN} disabled={preview.isPending} onClick={() => preview.mutate(config)}>
           <Search className="h-3.5 w-3.5" aria-hidden /> 범위 확인
         </button>
-        {preview.isError && <p className="text-xs text-destructive">{formatApiError(preview.error)}</p>}
+        {preview.isError && <p className="text-xs text-status-critical">{formatApiError(preview.error)}</p>}
         {r && (
           <div className="space-y-1 text-xs">
             <p className="break-all font-mono text-muted-foreground">{r.cql}</p>
-            {r.status !== 'ok' ? <p className="text-destructive">{r.detail ?? r.status}</p> : (
+            {r.status !== 'ok' ? <p className="text-status-critical">{r.detail ?? r.status}</p> : (
               <>
                 <p className="text-muted-foreground">첫 쪽 {r.items.length}건{r.more ? ' (더 있음)' : ''} · 최대 {r.maxPages}건</p>
                 <ul className="max-h-40 overflow-auto">

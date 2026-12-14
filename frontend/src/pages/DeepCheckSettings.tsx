@@ -25,7 +25,7 @@ import { fieldClass } from '@/components/ui/input';
 
 const CATEGORY_LABELS: Record<string, string> = {
   all: '전체',
-  k8s: 'K8s',
+  k8s: 'K8S',
   os: 'OS',
   storage: '스토리지',
   network: '네트워크',

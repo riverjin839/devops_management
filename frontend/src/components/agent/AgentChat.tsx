@@ -7,7 +7,7 @@ import { StreamHttpError, describeLlmError, streamChat } from './agentStream';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useAgentChatStore } from '@/stores/agentChatStore';
-import { NAV_WIDTH } from '@/stores/sidebarStore';
+import { NAV_OFFSET } from '@/stores/sidebarStore';
 import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { CitationList } from '@/components/common/CitationList';
 import { EmptyState } from '@/components/common/EmptyState';
@@ -181,6 +181,11 @@ export function AgentChat() {
         },
       );
     } catch (err) {
+      if (!streamStarted && err instanceof StreamHttpError && err.status === 429) {
+        // 사용자당 동시 답 상한 — 폴백으로 다시 보내지 않는다(같은 상한에 걸린다).
+        addMessage('system', '동시에 진행 중인 답이 많습니다 — 하나가 끝난 뒤 다시 보내 주세요.');
+        return;
+      }
       if (!streamStarted && err instanceof StreamHttpError && err.status === 404 && cid) {
         // 이어갈 대화가 서버에 없다(삭제됐거나 저장되지 못함) — 새 대화로 다시 묻는다.
         setConversationId(null);
@@ -268,15 +273,15 @@ export function AgentChat() {
   };
 
   // ── Render ────────────────────────────────────────────────────────
-  // 열기/닫기 트리거는 사이드바 하단 레일의 "AI 어시스턴트" 아이콘(Sidebar.tsx) — 여기서는
-  // 패널만 그린다. 트리거가 좌측 사이드바에 고정돼 있으므로 패널도 그 근처(좌하단)에서 연다.
+  // 패널만 그린다 — 열기/닫기는 `useAgentChatStore`. 좌측 레일의 AI 아이콘은 지웠고(상단바 AI 버튼은
+  // /assistant 화면으로 간다) 패널은 레일 오른쪽(좌하단)에서 연다.
 
   return (
     <>
       {/* Chat Window */}
       {isOpen && (
         <div
-          style={{ left: NAV_WIDTH + 12 }}
+          style={{ left: NAV_OFFSET + 4 }}
           className="fixed bottom-4 z-50 w-[420px] h-[560px] bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}

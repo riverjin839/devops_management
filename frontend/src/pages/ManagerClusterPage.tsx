@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Lock, ServerOff } from 'lucide-react';
 import { PageHeader, PageShell, EmptyState, ErrorState, LoadingState, SelectClusterEmptyState, ClusterCheckIcon } from '@/components/common';
-import { HubTabs, HubClusterSwitcher, HubClusterProblems, useHubBadges, HUB_VIEWS, DEFAULT_HUB_VIEW, RETIRED_HUB_VIEWS, findHubView, hubViewAllowed } from '@/components/k8s-hub';
+import { HubTabs, HubClusterSwitcher, HubClusterProblems, useHubBadges, HUB_VIEWS, DEFAULT_HUB_VIEW, retiredHubTarget, findHubView, hubViewAllowed } from '@/components/k8s-hub';
 import { useClusters } from '@/hooks/useCluster';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
@@ -67,8 +67,9 @@ export function ManagerClusterPage() {
   const embed = useMemo<K8sHubEmbed>(() => ({ clusterId, selectCluster, toolbarSlot }), [clusterId, selectCluster, toolbarSlot]);
 
   // 지운 뷰 → 대체 뷰로(쿼리 보존) — 터미널 → k9s(D-243), 버전 / 설정 → 서비스 구성.
-  if (clusterId && !view && RETIRED_HUB_VIEWS[viewId]) {
-    return <Navigate to={clusterHref(clusterId, RETIRED_HUB_VIEWS[viewId], location.search)} replace />;
+  const retired = clusterId && !view ? retiredHubTarget(viewId, location.search) : null;
+  if (retired) {
+    return <Navigate to={clusterHref(clusterId, retired.view, retired.search)} replace />;
   }
   // 모르는 뷰 → 기본 뷰(노드)로.
   if (clusterId && !view) {

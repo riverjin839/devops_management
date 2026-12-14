@@ -60,7 +60,7 @@ export function ApplyDialog({ recs, dryRunDone, onConfirm, onCancel }: {
         </div>
         {dryRunDone && (
           <p className="text-xs text-muted-foreground">
-            이 대상으로 방금 드라이런을 실행했습니다. 실행 로그에서 결과를 확인한 뒤 드라이런을 끄고 실제 적용하세요.
+            이 대상으로 방금 드라이런을 실행했습니다. 결과 표를 확인한 뒤 드라이런을 끄고 실제 적용하세요.
           </p>
         )}
         <label className="flex items-center gap-2">

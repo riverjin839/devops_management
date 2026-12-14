@@ -41,7 +41,7 @@ export const PEP_NODES: PepNodeLayout[] = [
   { id: 'ollama', x: 620, y: 320, w: W, h: H, label: 'Ollama (AI)', icon: Bot },
   { id: 'celeryBeat', x: 900, y: 20, w: W, h: H, label: 'Celery Beat', icon: CalendarCheck2 },
   { id: 'celeryWorker', x: 900, y: 120, w: W, h: H, label: 'Celery Worker', icon: Cpu },
-  { id: 'k8s', x: 900, y: 320, w: W, h: H, label: 'K8s 클러스터', icon: Boxes },
+  { id: 'k8s', x: 900, y: 320, w: W, h: H, label: 'K8S 클러스터', icon: Boxes },
 ];
 
 export const PEP_EDGES: PepEdgeLayout[] = [

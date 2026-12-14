@@ -81,7 +81,7 @@ const ENTITY_LABEL: Record<OntologyEntityType, string> = {
   os:                'OS',
   kernel_param:      '커널 파라미터',
   network:           '네트워크',
-  k8s_component:     'K8s 구성요소',
+  k8s_component:     'K8S 구성요소',
   cilium_component:  'Cilium',
   workload:          '워크로드',
   service:           '서비스',

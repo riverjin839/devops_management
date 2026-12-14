@@ -156,7 +156,7 @@ export function K8sRbacPage() {
           ) : (
             <PageHeader
               icon={Shield}
-              title="K8s 접근 권한"
+              title="K8S 접근 권한"
               manual="k8s-rbac"
               titleExtra={
                 <span className="text-sm text-muted-foreground">
@@ -169,7 +169,7 @@ export function K8sRbacPage() {
             />
           )}
 
-          <SegTabs mode="tabs" size="md" label="K8s 접근 권한 보기" value={tab} onChange={setTab} options={TAB_OPTIONS} idPrefix="rbac" />
+          <SegTabs mode="tabs" size="md" label="K8S 접근 권한 보기" value={tab} onChange={setTab} options={TAB_OPTIONS} idPrefix="rbac" />
 
           {clusterId && <IssuedCredentialCard clusterId={clusterId} />}
 

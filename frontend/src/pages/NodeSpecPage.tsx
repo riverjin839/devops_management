@@ -402,7 +402,7 @@ export function NodeSpecPage() {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
       toast.success(
         '클러스터 임포트됨',
-        `신규 ${data.inserted} · 업데이트 ${data.updated} · 변경없음 ${data.skipped}` +
+        `추가 ${data.inserted} · 갱신 ${data.updated} · 변경 없음 ${data.skipped}` +
         (data.errors.length ? ` · 오류 ${data.errors.length}건` : ''),
       );
     },
@@ -467,7 +467,7 @@ export function NodeSpecPage() {
     setCollectingFacts(false);
     if (r.ok) {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
-      toast.success('Host Facts 수집됨', `신규 ${r.data.inserted} · 업데이트 ${r.data.updated} · 스킵 ${r.data.skipped}`);
+      toast.success('Host Facts 수집됨', `추가 ${r.data.inserted} · 갱신 ${r.data.updated} · 건너뜀 ${r.data.skipped}`);
       if (r.data.errors.length > 0) {
         toast.warning(`일부 오류 ${r.data.errors.length}건`, summarizeLines(r.data.errors));
       }

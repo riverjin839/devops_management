@@ -119,7 +119,7 @@ function BackupRestorePanelBody() {
       if (r.data.errors.length) {
         toast.warning(`복구 부분 완료 — 오류 ${r.data.errors.length}건`, summarizeLines(r.data.errors));
       } else {
-        toast.success('복구 완료', `신규 ${r.data.inserted} · 업데이트 ${r.data.updated} · 삭제 ${r.data.deleted}`);
+        toast.success('복구 완료', `추가 ${r.data.inserted} · 갱신 ${r.data.updated} · 삭제 ${r.data.deleted}`);
       }
       metaQ.refetch();
     } else if (!r.aborted) {
@@ -312,8 +312,8 @@ function BackupRestorePanelBody() {
                       <th className="px-2 py-1">테이블</th>
                       <th className="px-2 py-1 text-right">현재</th>
                       <th className="px-2 py-1 text-right">백업</th>
-                      <th className="px-2 py-1 text-right text-status-healthy">신규</th>
-                      <th className="px-2 py-1 text-right text-status-warning">업데이트</th>
+                      <th className="px-2 py-1 text-right">추가</th>
+                      <th className="px-2 py-1 text-right text-status-warning">갱신</th>
                       <th className="px-2 py-1 text-right text-status-critical">{mode === 'replace' ? '삭제 예정' : '유지'}</th>
                     </tr>
                   </thead>

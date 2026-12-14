@@ -881,7 +881,7 @@ export function TrendDigestPage() {
       <aside className="w-56 flex-shrink-0 border-r border-border flex flex-col bg-card">
         <div className="px-4 py-4 border-b border-border">
           <h2 className="font-semibold text-sm">기술 동향</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">K8s · Cilium · Linux</p>
+          <p className="text-xs text-muted-foreground mt-0.5">K8S · Cilium · Linux</p>
         </div>
 
         <div className="px-3 py-3 border-b border-border space-y-2">

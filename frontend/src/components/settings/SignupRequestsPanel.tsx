@@ -105,7 +105,7 @@ function SignupSettingsCard() {
     >
       {isLoading || !draft ? (
         error ? (
-          <p role="alert" className="text-sm text-destructive">{formatApiError(error, '설정을 불러오지 못했습니다.')}</p>
+          <p role="alert" className="text-sm text-status-critical">{formatApiError(error, '설정을 불러오지 못했습니다.')}</p>
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> 불러오는 중…
@@ -236,7 +236,7 @@ function SignupRequestsCard() {
           <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> 불러오는 중…
         </p>
       ) : error ? (
-        <p role="alert" className="text-sm text-destructive">{formatApiError(error, '신청 목록을 불러오지 못했습니다.')}</p>
+        <p role="alert" className="text-sm text-status-critical">{formatApiError(error, '신청 목록을 불러오지 못했습니다.')}</p>
       ) : !data || data.items.length === 0 ? (
         <EmptyState icon={Inbox} title={status === 'pending' ? '승인 대기 중인 신청이 없습니다' : '신청 기록이 없습니다'} compact />
       ) : (

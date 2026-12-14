@@ -1,4 +1,4 @@
-// 상태 그리드 — DevOps Manager 오른쪽 위 고정. 열 = 클러스터(문제 많은 순), 행 = 서비스(K8S 서비스·노드 OS·앱 서비스·알람)
+// 상태 그리드 — DevOps Manager 오른쪽 위 고정. 열 = 클러스터(문제 많은 순), 행 = 알람(맨 위) · 서비스(K8S 서비스·노드 OS·앱 서비스)
 // + 점검(운영 점검·점검 매트릭스 영역, 영역은 펼쳐 항목별로). 정상 칸은 중립색, 상태색은 이상에만.
 // 왼쪽 클러스터 목록과 hover 를 함께 쓴다(열 강조). 칸 크기·행 높이는 CSS 변수(`--sg-*`)로만 바꾼다.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -9,9 +9,10 @@ import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint } from '@/components/common/InfoHint';
 import { useCheckMatrixGrid } from '@/hooks/useCheckMatrix';
+import { levelColor, levelLabel, levelSectionClasses, useOperationLevels } from '@/hooks/useOperationLevels';
 import { cellState, groupItems, lastRunProblem, type HeatmapState } from '@/components/check-heatmap/heatmapModel';
 import type { CheckMatrixGrid, ManagerCluster, ManagerLevel } from '@/types';
-import { SERVICE_NAME, appHref, osHref, serviceHref } from './shared';
+import { SERVICE_NAME, alarmHref, alarmTarget, appHref, osHref, serviceHref } from './shared';
 
 type GState = HeatmapState | 'unknown';
 
@@ -78,14 +79,24 @@ function serviceRows(clusters: ManagerCluster[]): Row[] {
       }];
     })),
   });
-  rows.push({
-    id: 'alarms', label: '알람',
-    cells: new Map(clusters.map((c) => [c.id, {
-      state: c.alarms.critical ? 'crit' : c.alarms.warning ? 'warn' : 'ok', to: `/alerts?cluster=${c.id}`,
-      lines: c.alarms.critical || c.alarms.warning ? [`위험 ${c.alarms.critical} · 경고 ${c.alarms.warning}`] : [],
-    }])),
-  });
   return rows;
+}
+
+/** 알람 — 서비스 하나가 아니라 클러스터 전체 신호라 맨 위 자기 묶음. 툴팁 = 위험 먼저 상위 알람 이름. */
+function alarmRows(clusters: ManagerCluster[]): Row[] {
+  return [{
+    id: 'alarms', label: '열린 알람',
+    cells: new Map(clusters.map((c) => {
+      const items = c.alarms.items ?? [];
+      const n = c.alarms.critical + c.alarms.warning;
+      const lines = n ? [`위험 ${c.alarms.critical} · 경고 ${c.alarms.warning}`, ...items.slice(0, 5).map((a) => {
+        const target = alarmTarget(a);
+        return `${a.severity === 'critical' ? '위험' : '경고'} ${a.alertname}${target ? ` — ${target}` : ''}`;
+      })] : [];
+      if (n > 5 && items.length) lines.push(`그 밖 ${n - Math.min(5, items.length)}건`);
+      return [c.id, { state: c.alarms.critical ? 'crit' : c.alarms.warning ? 'warn' : 'ok', to: alarmHref(c.id), lines }];
+    })),
+  }];
 }
 
 function checkRows(clusters: ManagerCluster[], grid: CheckMatrixGrid | undefined, expanded: Set<string>): Row[] {
@@ -145,6 +156,7 @@ interface Props {
 
 export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
   const { data: grid } = useCheckMatrixGrid();
+  const { data: levels } = useOperationLevels();
   const [expanded, setExpanded] = useState(readExpanded);
   const [tip, setTip] = useState<{ cluster: string; row: string; cell: Cell } | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -152,6 +164,7 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
   const tipRef = useRef<HTMLDivElement>(null);
 
   const sections = useMemo<Section[]>(() => [
+    { id: 'alarm', label: '알람', rows: alarmRows(clusters) },
     { id: 'svc', label: '서비스', rows: serviceRows(clusters) },
     { id: 'chk', label: '점검', rows: checkRows(clusters, grid, expanded) },
   ], [clusters, grid, expanded]);
@@ -209,7 +222,7 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
     t.style.setProperty('--ty', `${y}px`);
   };
 
-  const legend = '정상 = 회색 칸 · 경고·위험 = 상태색 · 빗금 = 상태형 항목 실패 · 점선 = 판정 보류 · 테두리만 = 결과 없음 · 검은 점 = 최근 실행 실패(표시 값은 이전 결과). 칸을 누르면 해당 화면으로 갑니다.';
+  const legend = '열 아래 색 띠 = 운영 레벨 · 정상 = 회색 칸 · 경고·위험 = 상태색 · 빗금 = 상태형 항목 실패 · 점선 = 판정 보류 · 테두리만 = 결과 없음 · 검은 점 = 최근 실행 실패(표시 값은 이전 결과). 칸을 누르면 해당 화면으로 갑니다.';
 
   return (
     <MacCard title="상태 그리드" actions={<InfoHint text={legend} label="범례" />} bodyPadding="pb-3 pt-1 pr-1.5">
@@ -218,12 +231,16 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
           className="mx-auto grid w-max grid-cols-[11rem_repeat(var(--sg-n),var(--sg-cs))_2.5rem] grid-rows-[var(--sg-rows)] gap-[3px]">
           <div className="flex items-end pb-1.5 pl-3 text-xs text-muted-foreground">클러스터</div>
           {cols.map((c) => (
-            <div key={c.id} className="flex items-end justify-center pb-1">
-              <Link to={`${CLUSTER_BASE}/${c.id}/status`} title={c.name} onPointerEnter={() => onHighlight(c.id)}
+            <div key={c.id} className="flex flex-col items-center justify-end gap-1 pb-1">
+              <Link to={`${CLUSTER_BASE}/${c.id}/status`}
+                title={c.operationLevel ? `${c.name} · ${levelLabel(levels, c.operationLevel)}` : c.name} onPointerEnter={() => onHighlight(c.id)}
                 className={cn('max-h-[88px] rotate-180 truncate text-xs [writing-mode:vertical-rl] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   highlight === c.id ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
                 {c.name}
               </Link>
+              {/* 운영 레벨 띠 — 목록 그룹 머리와 같은 색. 열이 문제 순으로 섞여도 어느 환경인지 보이게. */}
+              <span aria-hidden="true"
+                className={cn('h-1 w-full rounded-sm', levelSectionClasses(c.operationLevel ? levelColor(levels, c.operationLevel) : 'muted').dot)} />
             </div>
           ))}
           <div className="flex items-end justify-center pb-1">
@@ -236,9 +253,11 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
             </div>,
             ...s.rows.flatMap((r) => {
               const issues = cols.filter((c) => { const x = r.cells.get(c.id); return x && (bad(x.state) || x.run); }).length;
+              // 이상 수 글자색은 그 행의 가장 나쁜 칸을 따른다(경고뿐인 행을 빨강으로 칠하지 않게).
+              const rowCrit = cols.some((c) => { const x = r.cells.get(c.id); return x && (RANK[x.state] === 2 || x.run); });
               return [
                 <div key={`h-${r.id}`} className={cn('flex items-center justify-between gap-1.5 overflow-hidden whitespace-nowrap pr-1.5',
-                  r.sub ? 'pl-7 text-xs text-muted-foreground' : 'pl-3 text-sm')}>
+                  r.sub ? 'pl-7 text-xs text-muted-foreground' : cn('pl-3 text-sm', issues ? 'font-medium text-foreground' : 'text-muted-foreground'))}>
                   {r.cat ? (
                     <button type="button" onClick={() => toggle(r.cat!)} aria-expanded={r.open}
                       className="flex min-w-0 items-center gap-1 rounded-md text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -261,7 +280,7 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
                   );
                 }),
                 <div key={`n-${r.id}`} className={cn('flex items-center justify-center text-xs tabular-nums',
-                  issues ? 'font-semibold text-status-critical' : 'text-muted-foreground')}>
+                  !issues ? 'text-muted-foreground' : rowCrit ? 'font-semibold text-status-critical' : 'font-semibold text-status-warning')}>
                   {issues || '–'}
                 </div>,
               ];

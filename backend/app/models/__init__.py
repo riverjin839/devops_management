@@ -69,6 +69,9 @@ from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
+from app.models.lifecycle import (
+    LifecycleCheck, LifecycleCheckResult, LifecycleClusterState, LifecycleKind, LifecycleRun,
+)
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
@@ -212,6 +215,11 @@ __all__ = [
     "CiliumDatapathRun",
     "NodeInspectCheck",
     "NodeInspectRun",
+    "LifecycleCheck",
+    "LifecycleCheckResult",
+    "LifecycleClusterState",
+    "LifecycleKind",
+    "LifecycleRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",

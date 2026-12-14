@@ -25,7 +25,7 @@ interface AddAddonModalProps {
 
 const ADDON_TEMPLATES = [
   {
-    label: 'K8s 코어',
+    label: 'K8S 코어',
     items: [
       { name: 'etcd 리더', type: 'etcd-leader', icon: '', description: '리더 선출과 헬스 상태를 점검한다', configFields: [] },
       { name: '노드 상태', type: 'node-check', icon: '', description: '노드 Ready 여부와 압박(Pressure) 조건을 점검한다', configFields: [] },
@@ -248,7 +248,7 @@ export function AddAddonModal({ isOpen, onClose, clusterId, editingAddon }: AddA
                 ))
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  No additional configuration needed. Uses in-cluster K8s API.
+                  No additional configuration needed. Uses in-cluster K8S API.
                 </p>
               )}
 
@@ -264,7 +264,7 @@ export function AddAddonModal({ isOpen, onClose, clusterId, editingAddon }: AddA
                   disabled={saving}
                   className="flex-1 px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-40"
                 >
-                  {saving ? 'Saving...' : editingAddon ? 'Save' : 'Add Check'}
+                  {saving ? '저장 중…' : editingAddon ? '저장' : '점검 추가'}
                 </button>
               </div>
             </div>

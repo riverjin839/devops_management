@@ -60,6 +60,9 @@ def parse_nodes(items: list[dict[str, Any]], compare_by: str = "role") -> dict[s
             "os_image": info.get("osImage"),
             "kube_proxy": info.get("kubeProxyVersion") or None,
             "arch": info.get("architecture"),
+            # 용량 — 라이프사이클 「노드 스펙이 설계와 같음」(services/lifecycle/probes.py) 이 쓴다.
+            "cpu": (status.get("capacity") or {}).get("cpu"),
+            "memory": (status.get("capacity") or {}).get("memory"),
         }
     return out
 

@@ -440,7 +440,7 @@ export function ServiceArchitecturePage() {
         <PageHeader
           icon={Network}
           title="서비스 아키텍처"
-          description="클러스터의 서비스 모듈별 K8s 리소스를 수집해 아키텍처·서비스 플로우 다이어그램으로 현행화합니다."
+          description="클러스터의 서비스 모듈별 K8S 리소스를 수집해 아키텍처·서비스 플로우 다이어그램으로 현행화합니다."
           actions={
             <button
               type="button"
@@ -609,7 +609,7 @@ export function ServiceArchitecturePage() {
               <button
                 onClick={() => { void runSync(false); }}
                 disabled={!serviceId || runBusy || !canOperate}
-                title={withHint('동기화 — K8s 리소스 수집·현행화')}
+                title={withHint('동기화 — K8S 리소스 수집·현행화')}
                 className="inline-flex h-7 items-center gap-1.5 px-3 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50"
               >
                 {syncMut.isPending
@@ -647,7 +647,7 @@ export function ServiceArchitecturePage() {
                     description={doc?.lastSyncStatus === 'failed'
                       ? (doc.syncError || '동기화 로그를 확인하세요.')
                       : canOperate
-                        ? '「동기화」를 눌러 K8s 리소스를 자동 수집하세요.'
+                        ? '「동기화」를 눌러 K8S 리소스를 자동 수집하세요.'
                         : `동기화 권한이 있는 사용자가 먼저 동기화해야 합니다 (${operateHint ?? ''}).`}
                     className="h-full"
                   />
@@ -797,7 +797,7 @@ export function ServiceArchitecturePage() {
         open={pruneConfirm}
         danger
         title="정리 동기화"
-        description={`K8s 리소스를 다시 수집하고, 사라진 노드 ${pruneCounts.removable}개를 다이어그램에서 제거합니다.`}
+        description={`K8S 리소스를 다시 수집하고, 사라진 노드 ${pruneCounts.removable}개를 다이어그램에서 제거합니다.`}
         confirmLabel="정리 동기화"
         onConfirm={() => { setPruneConfirm(false); void runSync(true); }}
         onCancel={() => setPruneConfirm(false)}

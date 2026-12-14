@@ -214,7 +214,7 @@ class OpsCheckService:
                     "enabled": bool(d.enabled),
                     "last_status": last_status,
                     "last_run_at": last_at.isoformat() if last_at else None,
-                    "view": "node-inspector" if d.check_type == "node_inspector" else None,
+                    "view": "inspector?scope=node" if d.check_type == "node_inspector" else None,
                 })
             return out
         except Exception as e:  # noqa: BLE001

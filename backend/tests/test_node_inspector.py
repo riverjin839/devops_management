@@ -891,7 +891,7 @@ def test_checker_runs_engine_without_ssh_and_records_matrix_run(db, cluster, fak
                                                       thresholds={"error_status": "warning"}))
     assert out.status in (StatusEnum.warning, StatusEnum.critical)  # wk-02 런타임 버전이 다르다
     d = out.details
-    assert d["problem_count"] >= 1 and d["view"] == "node-inspector"
+    assert d["problem_count"] >= 1 and d["view"] == "inspector?scope=node"
     assert any(p["check_id"] == "ver.runtime" for p in d["problems"])
     db.expire_all()
     run = db.get(NodeInspectRun, uuid.UUID(d["run_id"]))
@@ -917,7 +917,7 @@ def test_ops_catalog_row_follows_latest_inspector_run(db, cluster, client_for, f
     db.commit()
     try:
         row = next(c for c in OpsCheckService(db).build_catalog(cluster.id) if c["item_ref_id"] == str(d.id))
-        assert row["view"] == "node-inspector" and row["last_status"] is None
+        assert row["view"] == "inspector?scope=node" and row["last_status"] is None
         # 인스펙터 탭에서 직접 실행한 결과가 카탈로그·클러스터 상태에 반영된다
         r = client_for("operator").post(f"/api/v1/node-inspector/clusters/{cluster.id}/runs/stream", json={})
         assert r.status_code == 200

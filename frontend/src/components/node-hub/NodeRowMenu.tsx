@@ -52,7 +52,7 @@ export function NodeRowMenu({ clusterId, row, canOperate, operateHint, onStartMa
 
   const goView = (view: string) => { setOpen(false); navigate(`${CLUSTER_BASE}/${clusterId}/${view}`); };
   const items: { key: string; icon: typeof Ban; label: string; run: () => void; disabled?: boolean; title?: string; danger?: boolean; sep?: boolean }[] = [
-    { key: 'inspect', icon: ScanSearch, label: '노드 인스펙터', run: () => goView('node-inspector') },
+    { key: 'inspect', icon: ScanSearch, label: '노드 검사', run: () => goView('inspector?scope=node') },
     { key: 'ssh', icon: TerminalSquare, label: 'SSH', run: () => goView('node-ssh') },
     { key: 'labels', icon: Tags, label: '노드 라벨', run: () => goView('node-labels') },
     {
@@ -60,7 +60,7 @@ export function NodeRowMenu({ clusterId, row, canOperate, operateHint, onStartMa
       title: row.inMaintenance ? '이미 유지보수 중' : operateHint('유지보수 시작'),
       run: () => { setOpen(false); onStartMaintenance(row.name); },
     },
-    { key: 'cordon', icon: Ban, label: 'cordon · drain', danger: true, title: 'K8s 상세 관리 ▸ 노드에서', run: () => goView('manage') },
+    { key: 'cordon', icon: Ban, label: 'cordon · drain', danger: true, title: 'K8S 상세 관리 ▸ 노드에서', run: () => goView('manage') },
   ];
 
   const label = `${row.name} 동작`;

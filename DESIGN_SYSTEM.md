@@ -478,7 +478,7 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 그대로 쓰고**, 모양은 설정이 정한다 — `rounded-none`·`rounded-[Npx]` 로 직접 각지게/둥글게 만들지 않는다(설정 미리보기 예외).
 `rounded-full` 은 배율 밖이라 점·아바타·스위치·숫자 배지(`h-*` 고정 원형)에만 쓴다 — 글자가 든 칩·필터 버튼은 `rounded`(각진 기본).
 SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상이 아니다.
-`rounded-composer`(= `--radius`+8px, 배율 밖)는 DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트(기능) 버튼 전용 예외다 — 사용자 결정으로 모서리 설정과 무관하게 늘 둥글고, 입력 중에는 입력창 테두리가, 마우스를 올리면 힌트 버튼 테두리·글자가 강조색(`primary`)으로 바뀐다(입력창은 2px). 다른 곳에 쓰지 않는다.
+`rounded-composer`(= `--radius`+8px, 배율 밖)는 DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트(기능) 버튼 전용 예외다 — 사용자 결정으로 모서리 설정과 무관하게 늘 둥글고, 입력 중에는 입력창 테두리가, 마우스를 올리면 힌트 버튼 테두리·글자가 강조색(`primary`)으로 바뀐다(입력창은 2px). 다른 곳에 쓰지 않는다. `rounded-home`(= `--radius`, 배율 밖)은 메인 레일 홈(로고) 버튼 전용 예외다 — 사용자 결정으로 각진 기본에서도 둥근 모서리다.
 
 예전엔 `rounded`·`rounded-xl`·`rounded-2xl` 이 4/12/16px 고정이라 `--radius` 가 큰 테마에서 타일이 버튼보다
 둥글어지는 등 관계가 뒤집혔다. 8px 테마에서는 예전 고정값과 같아 화면 변화가 없다.
@@ -605,7 +605,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 ```
 
 **레이아웃 규칙:**
-- **간격 표준 (모든 per-cluster 페이지 동일)**: 보조 사이드바(클러스터/서비스)는 **메인 사이드바에 flush(좌측 공백 0)** 로 붙인다. 컨테이너 행은 좌측 패딩 없이 `py-3 pr-3 flex gap-3` (또는 `min-h-screen bg-background flex`) 로 잡는다.
+- **간격 표준 (모든 per-cluster 페이지 동일)**: 보조 사이드바(클러스터/서비스)는 **메인 사이드바에 flush(좌측 공백 0)** 로 붙인다(메인 레일이 떠 있는 바라 둘 사이엔 `NAV_GAP` 8px 만 보인다 — 행에 여백을 더하지 않는다). 컨테이너 행은 좌측 패딩 없이 `py-3 pr-3 flex gap-3` (또는 `min-h-screen bg-background flex`) 로 잡는다.
   - 메인 사이드바 ↔ 보조 사이드바 = **0px(공백 없음)**, 보조 사이드바 ↔ 본문 = `gap-3`(12px) 또는 본문의 좌측 패딩으로 띄운다.
   - ❌ 행에 `mx-auto`/`max-w-[...]` 로 가운데 정렬하면 보조 사이드바가 우측으로 밀려 공백이 생긴다 — **행은 좌측 정렬**(센터링 금지). 가독성 max-width 가 필요하면 보조 사이드바가 아니라 **본문(`flex-1`)에만** 적용한다.
   - ❌ 좌측 `px-3`/`px-6`/`p-3` 처럼 행 전체에 좌측 패딩을 줘서 메인 사이드바와 보조 사이드바 사이에 틈을 만들지 않는다.
@@ -752,7 +752,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
 
-모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 인사말/날짜 + 알람 종) 를
+모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 오른쪽 AI · 알람 종 · 도움말 · 사용자 메뉴) 를
 `sticky top-0` 로 이고 있다. 페이지 루트가 뷰포트 전체 높이를 자기 것으로 가정하면(`min-h-screen`/
 `h-screen`) 상단바 높이만큼 화면 아래로 넘친다.
 
@@ -771,6 +771,12 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 - **DEVOPS AI ASSISTANT 아이콘**: 우측 그룹 맨 앞의 `Bot` 아이콘(32px, hover 툴팁 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」)이
   `/assistant` 로 간다 — 예전 "화면 검색 ⌘K" 버튼(D-073) 자리. 화면 검색(커맨드 팔레트)은 버튼 없이 Ctrl/⌘+K 단축키로 남는다
   (`PageStyleProvider`, Ctrl/⌘+J 도 같은 곳).
+- **도움말·사용자 메뉴는 오른쪽 끝**: 우측 그룹 마지막의 slot(`TOPBAR_ACCOUNT_SLOT_ID`)에 `Sidebar` 가 포털로
+  도움말(?)·사용자(아바타) 버튼을 그린다(32px 테두리 버튼, 툴팁·flyout 은 버튼 아래 `placement="bottom"`). flyout 상태가
+  `Sidebar` 에 남아 있어 키보드·hover 규약(§12.8)이 그대로다. 상단바에는 인사말·날짜를 두지 않는다.
+- **메인 레일은 떠 있는 바**: 상단바와 같은 `bg-background` + `border` + `shadow-rail`(`--rail-shadow`, 어두운 테마는
+  `index.css` 에서 더 짙게) + `rounded-md`. 화면 왼쪽·위·아래 `NAV_GAP`(8px) 여백, 본문은 `NAV_OFFSET`(여백 2개 + 레일 폭)에서
+  시작한다 — 레일 기준 위치(본문 여백·flyout·AI 패널)는 이 두 상수로만 계산한다. 레일에 어두운 `--sidebar-*` 토큰을 덮어쓰지 않는다.
 
 ### 12.8 셸 flyout 메뉴 규약 (`components/layout/NavFlyout.tsx`) — 키보드 접근성 필수
 
@@ -1026,7 +1032,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 8 | **uppercase 아이브로우 금지(예외 없음)** | 페이지 본문·h1·버튼·탭·폼 라벨의 `uppercase tracking-wider`, 전부 대문자 제목("CIDR INPUT") | 라벨은 `text-xs text-muted-foreground`(대소문자 그대로). 상태 배지는 `common/StatusBadge` 한국어 1종 |
 | 9 | **아이콘은 lucide 만** | 이모지를 상태(🟢🟡🔴)·카테고리·아이콘·장식(🎉💡☸)으로, ⚠/✓/✗ 문자 접두, 모든 아이콘 `text-primary` 틴트 | lucide + 상태 토큰. `text-primary` 틴트는 클릭 가능한 액션에만. 사용자 데이터로 저장된 클러스터 아이콘(`clusterIcons`)의 예외 여부는 D-126 에서 판정 |
 | 10 | **타이포 위계 4단** | 페이지 내 `text-2xl` 이상(지표 카드 숫자 포함), `font-bold`, h1 크기 변형, 숫자 `font-mono`, `text-[11px]` 를 표 밖에 | h1 `text-xl font-semibold` · 카드 제목 MacCard 내장 · 본문 `text-sm` · 보조 `text-xs`. 굵기는 `font-semibold`·`font-medium` 만(`font-bold` 금지, D-254), 지표 숫자도 `text-xl font-semibold` 이하(D-251). 숫자는 `tabular-nums`(`font-mono` 는 식별자·코드·로그만). 크기는 밀도 설정을 따르는 `text-xs`/`text-sm` 만(임의 px 금지). 글꼴은 시스템 스택만 — 웹폰트 CDN 금지(§3, D-131) |
-| 11 | **용어는 한국어 우선 표준어** | K8S · Pod(본문) · 체크 · Settings · 할 일 · 신규 등록/업무 등록(동일 동작에 다른 라벨) · `...` · `-`(빈 값) · 토스트 어미 혼용 · 도메인 명사 없는 제목("안내"·"개요"·"정보"·"필터") · 영어 섹션 제목 | K8s · 파드 · 네임스페이스(표 헤더만 NS) · 점검 · 실행 · 저장 · 설정 · 할일 · 추가(생성)/등록(외부 반입) · 새로고침(화면)/재수집(데이터)/동기화(외부) · 삭제. 생략 `…`, 빈 값 `—`, 진행 "~ 중…", 토스트 "~됨"(예: "저장됨"·"항목 추가됨"·"Jira 가져옴", 목적격 조사 생략) |
+| 11 | **용어는 한국어 우선 표준어** | K8s·k8s(화면 글자 — 2026-12-14 「K8S」로 통일) · Pod(본문) · 체크 · Settings · 할 일 · 신규 등록/업무 등록(동일 동작에 다른 라벨) · `...` · `-`(빈 값) · 토스트 어미 혼용 · 도메인 명사 없는 제목("안내"·"개요"·"정보"·"필터") · 영어 섹션 제목 | K8S · 파드 · 네임스페이스(표 헤더만 NS) · 점검 · 실행 · 저장 · 설정 · 할일 · 추가(생성)/등록(외부 반입) · 새로고침(화면)/재수집(데이터)/동기화(외부) · 삭제. 생략 `…`, 빈 값 `—`, 진행 "~ 중…", 토스트 "~됨"(예: "저장됨"·"항목 추가됨"·"Jira 가져옴", 목적격 조사 생략) |
 | 12 | **실행 버튼 = 결과 + 오류 토스트, 실행 로그 화면 없음**(CLAUDE.md riverjin839 요청, 2026-12-14 변경) | 신규 실행 버튼에 `RunLogPanel`·「로그 보기」 추가, 사유 없는 「실패했습니다」 토스트, 오류를 화면 안 로그 줄로만 표시 | 결과는 화면(표·`ExecOutputTabs`)에, 실패는 `useToast` 오류 토스트(구체적 사유 + 요청 ID). 부분 실패는 결과 행 상태·사유(§12.9.1) |
 | 13 | **화면 안 설명 문장 금지 — 매뉴얼로 분리** | 화면에서 "무엇을 하는 곳/어떻게 쓰는지"를 풀어 쓴 부제·접이식 안내·카드 설명 | `PageHeader` `manual="<key>"` 로 「사용법」 링크(새 탭) + 내용은 `frontend/src/manual/manuals.ts`. 화면에는 라벨·오류·위험 경고(결정에 필요한 한 줄)만 남긴다 |
 | 14 | **설명은 hover — 전 화면 기본 컨셉**(§12.12.1, 2026-12-03) | 상시 노출된 설명 문장: 페이지·카드 부제 설명, 라벨 괄호 설명(`대상 노드 (glob, 쉼표로…)`), 입력 아래 help 문장, 표·목록 하단 안내, 옵션 버튼 안 보조 설명 줄, 잠김·권한 사유 문단, 목록 행의 설명 문장 제목 | 화면 = 값·상태·결과·오류만. 설명은 `common/InfoHint`(ⓘ) 또는 대상 요소 자체의 `Tooltip` — 마우스오버·키보드 포커스로 열리고 `aria-label` 에 같은 문장. 사용법 전체는 #13 매뉴얼 |
@@ -1052,7 +1058,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 **자가 점검(PR 전)** — 변경한 화면에서 ① h1 이 하나이고 PageHeader 인가 ② KPI 행이 있는가 ③ 정상에 색이 있는가
 ④ class 에 Tailwind 색상명이 있는가 ⑤ `bg-card` 가 `rounded-md` 인가 ⑥ 카드가 한 요소만 감싸는가 ⑦ 루트가 3종 중 하나인가
-⑧ 빈 상태가 `EmptyState` 인가 ⑨ 본문에 uppercase 가 있는가 ⑩ 이모지·⚠✓✗ 가 있는가 ⑪ K8S·Pod·체크·Settings 가 보이는가
+⑧ 빈 상태가 `EmptyState` 인가 ⑨ 본문에 uppercase 가 있는가 ⑩ 이모지·⚠✓✗ 가 있는가 ⑪ K8s·Pod·체크·Settings 가 보이는가
 ⑫ 실행 버튼에 로그 패널이 뜨는가 ⑬ 마우스를 올리지 않아도 읽히는 설명 문장이 남아 있는가(§12.12.1) ⑭ 모달 머리에 아이콘 타일·카드나 행에 측면 강조선·`font-bold` 가 있는가 ⑮ hover 로만 나타나는 버튼이 키보드 포커스에도 보이는가. 정량 재집계 명령은 보고서 §정량 지표와 `.claude/skills/ux-ui-designer/SKILL.md` 절차 A-1. ①·④·⑩·⑭·⑮ 의 대부분은 `.eslintrc.cjs` 가 막는다(`SLOP_RE` — 2026-12 재감사 `docs/03-analysis/ai-look-audit-2026-12.html`).
 
 
@@ -1123,9 +1129,9 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 영역 | 따라야 할 패턴 | 원천 |
 |---|---|---|
-| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon`) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerClusterList.tsx}` |
+| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon` — 모든 레벨이 같은 채운 원, 색으로만 구분(정상 중립·알 수 없음 옅은 회색·경고·위험 상태색), 레벨 이름은 툴팁) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerClusterList.tsx}` |
 | 공통(모든 영역) | 여러 대상 = 시트(§12.12.4), 대상 × 항목 비교 = 매트릭스 시트 | `components/manager/ManagerStatusGrid.tsx`(상태 그리드), `components/manager/lifecycle/LifecycleTab.tsx`(시트), `pages/ManagerDevopsPage.tsx` |
-| 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 로그 중심 패턴, 탭 허브 규칙 §12.12.2 | `pages/NodeInspectorPage.tsx`, `pages/EtcdCtlPage.tsx` |
+| 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 로그 중심 패턴, 탭 허브 규칙 §12.12.2 | `components/k8s-inspector/NodeInspectorView.tsx`, `pages/EtcdCtlPage.tsx` |
 
 새 영역 패턴이 굳어지면 이 표에 한 줄 추가한다.
 
@@ -1205,7 +1211,7 @@ Manager 영역은 상수 `SHEET_TH`·`SHEET_TD`(`components/manager/shared.ts`)�
   계속 구분된다. 키보드 포커스도 같은 방식으로 미리 보여준다. 터치 포인터는 따라가지 않는다.
 - **범위에 들어가는 아이콘**: 설치 leaf 앱(`railItem`)만. 뒤로가기·앱 추가(`+`)·로고·하단 아이콘은 제외다.
   현재 페이지가 레일에 없거나 메뉴 스크롤 밖이면 표시자를 숨긴다(notch 는 직선 테두리만 남는다).
-- **색은 `--sidebar-primary` 하나**(알파만 조절) — 강조색(`data-accent`)이 덮는 토큰이라 테마·강조색을 따른다.
+- **색은 `--primary` 하나**(알파만 조절 — 레일이 기본 바탕색이라 `--sidebar-primary` 가 아니다) — 강조색(`data-accent`)이 덮는 토큰이라 테마·강조색을 따른다.
   raw 색 금지.
 - **고대비**(`html.high-contrast`): 빛·원뿔을 끄고 굵은 막대(4px)·실선(2.5px)만, spotlight 활성 아이콘엔 배경.
   **모션 줄이기**: 전역 규칙으로 transition 이 꺼지고, 따라가기는 아이콘 단위 즉시 이동으로 바뀐다.

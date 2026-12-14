@@ -21,6 +21,7 @@ from typing import Any, AsyncIterator, Optional
 from app.services import command_trace
 from app.services.assistant import executors
 from app.services.assistant.tools import TOOL_NAMES, TOOLS
+from app.services.llm.prompts import wrap_untrusted
 from app.services.llm.service import llm_service
 
 MAX_STEPS = {"low": 3, "medium": 6, "high": 10}
@@ -89,8 +90,9 @@ class Investigation:
             room = max(0, OBS_BUDGET - used - len(head))
             if len(body) > room:
                 body = body[:room] + "\n…(잘림)"
-            parts.append(f"{head}\n{body}".rstrip())
             used += len(head) + len(body)
+            # 로그·이벤트는 클러스터 안 누구나 쓸 수 있는 글이다 — 지시가 아니라 데이터로 감싼다.
+            parts.append(f"{head}\n{wrap_untrusted(f'관찰 [{s.index}]', body)}" if body else head)
         return "### 조사 결과 (읽기 도구 관찰 — 이 내용만 근거로, 단계 번호 [n] 으로 인용)\n" + "\n\n".join(parts)
 
 
@@ -123,8 +125,11 @@ def parse_action(text: str) -> Optional[dict]:
     depth, end, in_str, esc = 0, None, False, False
     for i, ch in enumerate(raw):
         if in_str:
-            esc = (ch == "\\" and not esc)
-            if ch == '"' and not esc:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
                 in_str = False
             continue
         if ch == '"':
@@ -143,21 +148,25 @@ def parse_action(text: str) -> Optional[dict]:
     return obj if isinstance(obj, dict) else None
 
 
-def _planner_prompt(question: str, context_block: str, tools: list[str], inv: Investigation, remaining: int) -> str:
+def _planner_prompt(question: str, context_block: str, tools: list[str], inv: Investigation, remaining: int,
+                    history: str = "") -> str:
     lines = [f"- {n}({TOOL_ARGS.get(n, '')}): {next((t.description for t in TOOLS if t.name == n), '')}" for n in tools]
     done = "\n".join(
-        f"[{s.index}] {s.tool} {json.dumps(s.args, ensure_ascii=False)} → {s.status}: {s.summary}\n{(s.text or '')[:1500]}"
+        f"[{s.index}] {s.tool} {json.dumps(s.args, ensure_ascii=False)} → {s.status}: {s.summary}\n"
+        + wrap_untrusted(f"관찰 [{s.index}]", (s.text or "")[:1500])
         for s in inv.steps
     ) or "(아직 없음)"
+    # 이어지는 질문("그 파드 로그도")의 대상을 알도록 앞선 대화를 준다.
+    hist = f"\n\n### 이전 대화 (최근)\n{history}" if history else ""
     return (
         f"{context_block}\n\n### 쓸 수 있는 읽기 도구\n" + "\n".join(lines)
-        + f"\n\n### 지금까지의 관찰\n{done}\n\n### 질문\n{question}\n\n"
+        + f"{hist}\n\n### 지금까지의 관찰\n{done}\n\n### 질문\n{question}\n\n"
         f"남은 호출 {remaining}회. 다음 행동을 JSON 한 줄로."
     )
 
 
 async def investigate(
-    ctx: executors.Ctx, question: str, context_block: str, skill: Any, *, admin: bool,
+    ctx: executors.Ctx, question: str, context_block: str, skill: Any, *, admin: bool, history: str = "",
 ) -> AsyncIterator[tuple[str, Any]]:
     """조사 루프 — ``("step", dict)`` 를 걸음마다(시작·끝 두 번) 내보내고 마지막에 ``("done", Investigation)``."""
     inv = Investigation()
@@ -166,7 +175,7 @@ async def investigate(
     seen: set[str] = set()
     for i in range(1, limit + 1):
         res = await llm_service.chat_for_purpose(
-            "chat", _planner_prompt(question, context_block, tools, inv, limit - i + 1),
+            "chat", _planner_prompt(question, context_block, tools, inv, limit - i + 1, history),
             system=_PLANNER_SYSTEM, options={"temperature": 0},
         )
         if res.status != "ok":

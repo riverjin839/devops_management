@@ -154,7 +154,7 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
           {field('email', '이메일', 'user@company.co.kr', { type: 'email', hint: '계정 잠금 해제 인증번호를 받는 주소' })}
           {field('ip', 'IP 주소', '10.1.4.50')}
           {field('seatLocation', '좌석 위치', '3층 A-12')}
-          {field('duty', '담당 업무', 'K8s 운영, CI/CD')}
+          {field('duty', '담당 업무', 'K8S 운영, CI/CD')}
           <div className="col-span-2">
             <div className="flex items-center gap-1 mb-1">
               <label htmlFor={f('role')} className="block text-sm">역할</label>
@@ -535,7 +535,7 @@ export function AssigneeManager() {
                   </td>
                   <td className="px-3 py-1.5">{isEditing ? cellInput('email', 'user@company.com') : text(a.email)}</td>
                   <td className="px-3 py-1.5">{isEditing ? cellInput('ip', '10.0.0.1') : text(a.ip, 'font-mono text-sm text-muted-foreground')}</td>
-                  <td className="px-3 py-1.5">{isEditing ? cellInput('duty', 'K8s 운영, CI/CD') : text(a.duty, 'text-foreground')}</td>
+                  <td className="px-3 py-1.5">{isEditing ? cellInput('duty', 'K8S 운영, CI/CD') : text(a.duty, 'text-foreground')}</td>
                   <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()}>
                     {a.hasLogin ? (
                       <select

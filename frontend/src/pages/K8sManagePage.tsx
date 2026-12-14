@@ -354,7 +354,7 @@ export function K8sManagePage() {
 
         {/* Lens 식 카테고리 내비 */}
         <div className="sticky top-4 self-start w-52 flex-shrink-0">
-          <MacCard title="K8s 상세 관리" bodyPadding="p-2">
+          <MacCard title="K8S 상세 관리" bodyPadding="p-2">
             <nav className="space-y-1">
               {visibleCats.map((cat) => {
                 const Icon = cat.icon;

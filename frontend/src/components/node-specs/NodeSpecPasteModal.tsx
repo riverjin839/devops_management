@@ -188,7 +188,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
         ignoreEmptyOnUpdate: true,
       });
       const d = r.data;
-      setMsg(`적용됨 — 신규 ${d.inserted} / 업데이트 ${d.updated} / 건너뜀 ${d.skipped}` +
+      setMsg(`적용됨 — 추가 ${d.inserted} / 갱신 ${d.updated} / 건너뜀 ${d.skipped}` +
         (d.errors.length ? ` · 오류 ${d.errors.length}건` : ''));
       setApplyErrors(d.errors);
       onApplied();

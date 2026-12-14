@@ -19,6 +19,12 @@ interface ConfirmDialogProps {
   busy?: boolean;
   /** true = 확인 조건 미충족(예: 이름 재입력 불일치) — 확인 버튼·Enter 를 막는다. */
   confirmDisabled?: boolean;
+  /**
+   * 취소와 확인 사이의 안전한 대안(예: 덮어쓰기 대신 「먼저 게시」). 주면 첫 포커스가
+   * 위험한 확인 버튼이 아니라 이 버튼에 간다 — Enter 한 번으로 위험한 쪽이 실행되지 않게.
+   */
+  secondaryLabel?: string;
+  onSecondary?: () => void;
 }
 
 /** 중요 액션(ssh/etcdctl 실행 등) 실행 전에 확인을 받는 모달.
@@ -27,7 +33,9 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   open, title, description, confirmLabel, cancelLabel,
   danger = false, onConfirm, onCancel, children, busy = false, confirmDisabled = false,
+  secondaryLabel, onSecondary,
 }: ConfirmDialogProps) {
+  const hasSecondary = Boolean(secondaryLabel && onSecondary);
   const { t } = useTranslation();
   // 확인 처리 중(busy)에는 Escape·뒤로가기·배경 클릭으로 닫지 않는다 — 맨 위 모달이 Escape 를 삼키므로
   // 부모 모달로 새지도 않는다(modalStack). 취소·X 버튼은 명시적 조작이라 그대로 둔다.
@@ -109,9 +117,19 @@ export function ConfirmDialog({
           >
             {cancelLabel ?? t('common.action.cancel')}
           </button>
+          {hasSecondary && (
+            <button
+              onClick={onSecondary}
+              autoFocus
+              disabled={busy}
+              className="inline-flex items-center h-8 px-4 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            >
+              {secondaryLabel}
+            </button>
+          )}
           <button
             onClick={fire}
-            autoFocus
+            autoFocus={!hasSecondary}
             disabled={busy || confirmDisabled}
             aria-busy={busy || undefined}
             className={`px-4 py-1.5 text-sm font-semibold rounded-xl text-primary-foreground disabled:opacity-60 ${busy ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'} ${

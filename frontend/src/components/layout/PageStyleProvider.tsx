@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { NAV_WIDTH } from '@/stores/sidebarStore';
+import { NAV_OFFSET } from '@/stores/sidebarStore';
 import { useUiSettings } from '@/hooks/useUiSettings';
 import { resolvePageStyle, pageStyleToCss } from '@/lib/pageStyles';
 import { usePageTitle } from '@/hooks/usePageTitle';
@@ -46,7 +46,7 @@ export function PageStyleProvider({ children }: { children: ReactNode }) {
   }, [togglePalette, navigate]);
 
   return (
-    <div className="flex-1 min-w-0 flex flex-col" style={{ marginLeft: NAV_WIDTH }}>
+    <div className="flex-1 min-w-0 flex flex-col" style={{ marginLeft: NAV_OFFSET }}>
       <ViewportSupportBanner />
       <AppTopBar />
       <div id="main-content" className="flex-1 min-h-0" style={pageStyleToCss(eff)}>

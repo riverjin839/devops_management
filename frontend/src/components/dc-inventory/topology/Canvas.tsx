@@ -226,7 +226,7 @@ export function Canvas({ topo, layout, selection, expanded, canOperate, linkFrom
               if (x + w > z.w - 6) return null;
               return (
                 <g key={c.linkId} transform={`translate(${x} 8)`}>
-                  <title>K8s 클러스터 {c.name}</title>
+                  <title>K8S 클러스터 {c.name}</title>
                   <rect width={w} height={18} rx={9} className="fill-[hsl(var(--chart-6)/0.14)] stroke-[hsl(var(--chart-6))]" strokeWidth={1} />
                   <text x={w / 2} y={13} textAnchor="middle" className="fill-foreground text-xs">{c.name}</text>
                 </g>

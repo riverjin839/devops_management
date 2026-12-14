@@ -549,7 +549,7 @@ export function IncidentAnalysisPage() {
           {/* 헤더 */}
           <PageHeader
             icon={Zap}
-            title="K8s 로그 — AI 분석"
+            title="K8S 로그 — AI 분석"
             actions={health && (
               <div className="flex items-center gap-2 text-sm">
                 {health.available
@@ -641,7 +641,7 @@ export function IncidentAnalysisPage() {
                     `${n.hasUnhealthy ? '[이상] ' : ''}${n.name}` +
                     (typeof n.podCount === 'number' ? ` (${n.podCount} pods)` : '')
                   }
-                  placeholder="namespace 검색..."
+                  placeholder="namespace 검색…"
                   disabled={!clusterId || nsQ.isLoading}
                   loading={nsQ.isLoading}
                   emptyText="namespace 없음"
@@ -672,7 +672,7 @@ export function IncidentAnalysisPage() {
                   options={podsQ.data?.pods ?? []}
                   getKey={(p) => p.name}
                   getLabel={podOptionLabel}
-                  placeholder="pod 검색..."
+                  placeholder="pod 검색…"
                   disabled={!namespace || podsQ.isLoading}
                   loading={podsQ.isLoading}
                   emptyText="pod 없음"
@@ -873,7 +873,7 @@ export function IncidentAnalysisPage() {
                   id={f('currentLogs')}
                   value={currentLogs}
                   onChange={(e) => setLogs(e.target.value)}
-                  placeholder="자동 채우기를 누르거나 직접 붙여넣으세요..."
+                  placeholder="자동 채우기를 누르거나 직접 붙여넣으세요…"
                   rows={12}
                   className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />
@@ -908,7 +908,7 @@ export function IncidentAnalysisPage() {
                   id={f('describeOut')}
                   value={describeOut}
                   onChange={(e) => setDescribe(e.target.value)}
-                  placeholder="kubectl describe pod 출력을 붙여넣으세요..."
+                  placeholder="kubectl describe pod 출력을 붙여넣으세요…"
                   rows={10}
                   className={cn(ic, 'h-auto py-2', 'font-mono text-sm resize-y')}
                 />

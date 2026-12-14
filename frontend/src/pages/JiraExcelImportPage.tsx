@@ -295,8 +295,7 @@ export function JiraExcelImportPage() {
             <span>
               일부 실패 {saveFailed}건 — 생성 {saveResult.imported}건 · 갱신 {saveResult.updated}건
               {saveResult.skipped > 0 && ` · 건너뜀 ${saveResult.skipped}건`}
-              {saveResult.errors.length > 0 && ` (${saveResult.errors.slice(0, 3).join(', ')}${saveResult.errors.length > 3 ? ' …' : ''})`}
-              . 전체 사유는 실행 로그에서 확인하세요.
+              {saveResult.errors.length > 0 && ` (${saveResult.errors.slice(0, 3).join(', ')}${saveResult.errors.length > 3 ? ` 외 ${saveResult.errors.length - 3}건` : ''})`}
             </span>
             <Link
               to="/tasks-mgmt"

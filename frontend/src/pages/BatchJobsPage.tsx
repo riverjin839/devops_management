@@ -150,10 +150,10 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
     const data = r.data;
     const reasons = [...new Set(data.results.filter((x) => !x.queued).map((x) => x.reason).filter(Boolean))];
     if (data.queued > 0) {
-      toast.success('일괄 실행 시작', `${data.queued}건 백그라운드 실행${data.skipped ? ` · ${data.skipped}건 스킵` : ''}`);
+      toast.success('일괄 실행 시작', `${data.queued}건 백그라운드 실행${data.skipped ? ` · ${data.skipped}건 건너뜀` : ''}`);
     }
     if (data.skipped > 0) {
-      toast.warning(`${data.skipped}건 스킵`, reasons.join(' · ') || '저장된 자격증명 없음 등');
+      toast.warning(`${data.skipped}건 건너뜀`, reasons.join(' · ') || '저장된 자격증명 없음 등');
     }
     clearSel();
     allJobsQ.refetch();
@@ -199,7 +199,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
           const okCnt = finished.filter((id) => snap[id]!.status === 'ok').length;
           lines.push([
             okCnt === finished.length ? 'info' : 'warn',
-            `요약 · 성공 ${okCnt} · 실패 ${finished.length - okCnt} · 스킵 ${data.skipped}`,
+            `요약 · 성공 ${okCnt} · 실패 ${finished.length - okCnt} · 건너뜀 ${data.skipped}`,
           ]);
         }
         return lines;
@@ -479,7 +479,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
       <ConfirmDialog
         open={bulkConfirm}
         title="배치 잡 일괄 실행"
-        description={`선택한 잡 ${selectedJobs.length}개를 ${selectedByCluster.length}개 클러스터에서 백그라운드로 실행합니다. SSH 잡은 저장된 자격증명으로 접속하고, 자격증명이 없거나 비활성화된 잡은 서버가 스킵합니다.`}
+        description={`선택한 잡 ${selectedJobs.length}개를 ${selectedByCluster.length}개 클러스터에서 백그라운드로 실행합니다. SSH 잡은 저장된 자격증명으로 접속하고, 자격증명이 없거나 비활성화된 잡은 서버가 건너뜁니다.`}
         confirmLabel={`${selectedJobs.length}개 실행`}
         danger
         busy={bulkRunning}
