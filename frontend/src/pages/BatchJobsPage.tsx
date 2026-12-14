@@ -4,10 +4,17 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { ListTree, Plus, Play, Server, X } from 'lucide-react';
 
 import { MacCard } from '@/components/ui/MacCard';
-import { ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, LoadingState, PageShell, RunLogPanel, useToast } from '@/components/common';
+import {
+  ClusterSidebar,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageShell,
+  useToast,
+} from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry, type RunLogLevel } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useClusters } from '@/hooks/useCluster';
 import {
   useBatchJobTypes,
@@ -116,7 +123,6 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
 
   // 일괄 실행 로그 — 잡별 큐잉/스킵 → 각 잡의 bulk 실행(run) 상태 변화를 폴링해 줄로 남긴다(D-128).
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('batch-jobs-bulk-run');
   const bulkAbort = useRef<AbortController | null>(null);
   useEffect(() => () => bulkAbort.current?.abort(), []);
 
@@ -132,16 +138,8 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
     setBulkRunning(true);
     const r = await runLogged(runLog, {
       title: `배치 잡 일괄 실행 — ${ids.length}개`,
-      first: `선택한 잡 ${ids.length}개 일괄 실행 요청`,
       fn: async () => (await batchJobsApi.bulkRun(ids)).data,
-      summarize: (data) => [
-        ...data.results.map((x): RunLogEntry =>
-          x.queued
-            ? ['info', `${nameOf(x.jobId)} · 큐잉됨`]
-            : ['warn', `${nameOf(x.jobId)} · 스킵 — ${x.reason || '사유 없음'}`]),
-        [data.skipped > 0 ? 'warn' : 'info', `큐잉 ${data.queued} · 스킵 ${data.skipped}`],
-      ],
-      keepOpen: true,
+      keepOpen: true
     });
     setBulkRunning(false);
     setBulkConfirm(false);
@@ -152,10 +150,10 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
     const data = r.data;
     const reasons = [...new Set(data.results.filter((x) => !x.queued).map((x) => x.reason).filter(Boolean))];
     if (data.queued > 0) {
-      toast.success('일괄 실행 시작', `${data.queued}건 백그라운드 실행${data.skipped ? ` · ${data.skipped}건 스킵` : ''}`);
+      toast.success('일괄 실행 시작', `${data.queued}건 백그라운드 실행${data.skipped ? ` · ${data.skipped}건 건너뜀` : ''}`);
     }
     if (data.skipped > 0) {
-      toast.warning(`${data.skipped}건 스킵`, reasons.join(' · ') || '저장된 자격증명 없음 등');
+      toast.warning(`${data.skipped}건 건너뜀`, reasons.join(' · ') || '저장된 자격증명 없음 등');
     }
     clearSel();
     allJobsQ.refetch();
@@ -187,7 +185,6 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
           if (!cur || (before && before.id === cur.id && before.status === cur.status)) continue;
           if (isActive(cur.status)) {
             lines.push(['info', `${nameOf(id)} · 실행 시작${cur.host ? ` · ${cur.host}` : ''}`]);
-            r.run.setStep(id, nameOf(id), 'running');
             continue;
           }
           const ok = cur.status === 'ok';
@@ -196,14 +193,13 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
             level,
             `${nameOf(id)} · ${BULK_STATUS_KO[cur.status] ?? cur.status}${cur.exitCode != null ? ` · exit ${cur.exitCode}` : ''} · ${cur.durationMs}ms${cur.error ? ` — ${cur.error}` : ''}`,
           ]);
-          r.run.setStep(id, nameOf(id), ok ? 'done' : 'failed');
         }
         const finished = queuedIds.filter((id) => snap[id] && !isActive(snap[id]!.status));
         if (finished.length === queuedIds.length) {
           const okCnt = finished.filter((id) => snap[id]!.status === 'ok').length;
           lines.push([
             okCnt === finished.length ? 'info' : 'warn',
-            `요약 · 성공 ${okCnt} · 실패 ${finished.length - okCnt} · 스킵 ${data.skipped}`,
+            `요약 · 성공 ${okCnt} · 실패 ${finished.length - okCnt} · 건너뜀 ${data.skipped}`,
           ]);
         }
         return lines;
@@ -320,7 +316,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
           </button>
         </div>
 
-        <RunLogPanel run={runLog} show={showRunLog} onShowChange={setShowRunLog} />
+
 
         {/* Body: 본문 + 슬라이드오버 */}
         <div className="flex gap-4">
@@ -483,7 +479,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
       <ConfirmDialog
         open={bulkConfirm}
         title="배치 잡 일괄 실행"
-        description={`선택한 잡 ${selectedJobs.length}개를 ${selectedByCluster.length}개 클러스터에서 백그라운드로 실행합니다. SSH 잡은 저장된 자격증명으로 접속하고, 자격증명이 없거나 비활성화된 잡은 서버가 스킵합니다.`}
+        description={`선택한 잡 ${selectedJobs.length}개를 ${selectedByCluster.length}개 클러스터에서 백그라운드로 실행합니다. SSH 잡은 저장된 자격증명으로 접속하고, 자격증명이 없거나 비활성화된 잡은 서버가 건너뜁니다.`}
         confirmLabel={`${selectedJobs.length}개 실행`}
         danger
         busy={bulkRunning}

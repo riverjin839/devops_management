@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeKnora · DeerFlow 적용 — 목업</title>
+<style>
+  /* PEP Manager 클래식 테마 토큰(frontend/src/index.css html.manager) — 모서리 3px, 그림자 없음 */
+  :root{
+    --background:0 0% 100%;--foreground:0 0% 20%;--card:0 0% 100%;--primary:206 82% 40%;--primary-text:206 82% 38%;
+    --secondary:0 0% 96%;--muted-foreground:0 0% 40%;--border:0 0% 87%;--accent:206 60% 94%;
+    --sidebar:0 0% 17%;--sidebar-muted:0 0% 70%;--sidebar-accent:0 0% 25%;
+    --warn:30 90% 30%;--warn-bg:34 90% 92%;--crit:2 64% 40%;--crit-bg:2 64% 94%;--crit-icon:2 64% 58%;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Helvetica Neue",Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;color:hsl(var(--foreground));background:#d6d9dd}
+  .mock-nav{display:flex;gap:4px;padding:10px 16px;background:#23272d;position:sticky;top:0;z-index:50;align-items:center}
+  .mock-nav b{color:#cfd4da;font-weight:500;font-size:12px;margin-right:8px}
+  .mock-nav button{background:transparent;border:1px solid #474e57;color:#cfd4da;padding:4px 10px;font-size:12px;cursor:pointer;border-radius:3px}
+  .mock-nav button.on{background:#e8ebee;color:#1b1e22}
+  .frame{width:1440px;height:820px;margin:16px auto 8px;background:hsl(var(--background));display:flex;flex-direction:column;border:1px solid #b5bbc2;overflow:hidden;position:relative}
+  .note{width:1440px;margin:0 auto 24px;font-size:12px;color:#2f3640;line-height:1.7}
+  .note code{background:#eceff2;padding:0 4px}
+  .screen{display:none}.screen.on{display:block}
+  .body{flex:1;display:flex;min-height:0}
+  .mainside{width:56px;background:hsl(var(--sidebar));display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;flex-shrink:0}
+  .mainside i{width:36px;height:36px;border-radius:3px;display:block}
+  .mainside i.on{background:hsl(var(--sidebar-accent))}
+  .topbar{height:48px;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid hsl(var(--border));font-size:13px;color:hsl(var(--muted-foreground));gap:16px;flex-shrink:0}
+  .topbar .cur{color:hsl(var(--primary-text));font-weight:600}
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .phead{height:48px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid hsl(var(--border));flex-shrink:0}
+  .phead h1{font-size:16px;font-weight:400}
+  .sp{flex:1}
+  .btn{height:28px;padding:0 10px;border:1px solid hsl(var(--border));border-radius:3px;background:hsl(var(--card));font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:hsl(var(--foreground))}
+  .btn:hover,.btn:focus-visible{background:hsl(var(--secondary));outline:none}
+  .btnp{background:hsl(var(--primary));color:#fff;border-color:hsl(var(--primary))}
+  .btnp:hover,.btnp:focus-visible{background:hsl(206 82% 34%)}
+  .tabs{display:flex;gap:0;border-bottom:1px solid hsl(var(--border));padding:0 20px;flex-shrink:0}
+  .tabs span{padding:10px 14px;font-size:13px;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent}
+  .tabs span.on{color:hsl(var(--primary-text));border-color:hsl(var(--primary))}
+  .content{flex:1;overflow:auto;padding:16px 20px}
+  .box{border:1px solid hsl(var(--border));border-radius:3px;background:hsl(var(--card))}
+  .boxh{height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid hsl(var(--border));font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{white-space:nowrap;border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary)/.6);padding:6px 12px;text-align:left;font-size:12px;font-weight:500;color:hsl(var(--muted-foreground))}
+  td{border-bottom:1px solid hsl(var(--border));padding:6px 12px;white-space:nowrap}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.mut{color:hsl(var(--muted-foreground))}
+  tr.sub td:first-child{padding-left:32px}
+  .fmt{display:inline-block;font-size:11px;padding:0 5px;border:1px solid hsl(var(--border));border-radius:3px;margin-right:3px;color:hsl(var(--muted-foreground))}
+  .fmt.new{border-color:hsl(var(--primary));color:hsl(var(--primary-text));background:hsl(var(--accent))}
+  .warnb{font-size:11px;color:hsl(var(--warn));background:hsl(var(--warn-bg));padding:0 6px;border-radius:3px}
+  .info{display:inline-flex;width:14px;height:14px;border:1px solid hsl(var(--muted-foreground));border-radius:999px;font-size:10px;align-items:center;justify-content:center;color:hsl(var(--muted-foreground));cursor:help;position:relative}
+  .info .tip{display:none;position:absolute;top:18px;left:-6px;width:280px;white-space:normal;background:hsl(var(--foreground));color:#fff;font-size:11px;line-height:1.5;padding:6px 8px;z-index:5;border-radius:3px}
+  .info:hover .tip{display:block}
+  .kv{display:grid;grid-template-columns:180px 1fr;font-size:13px}
+  .kv div{padding:9px 12px;border-bottom:1px solid hsl(var(--border))}
+  .kv .k{color:hsl(var(--muted-foreground));display:flex;gap:6px;align-items:center}
+  .inp{height:28px;border:1px solid hsl(var(--border));border-radius:3px;padding:0 8px;font-size:13px;width:360px;display:inline-flex;align-items:center}
+  .seg{display:inline-flex;border:1px solid hsl(var(--border));border-radius:3px;overflow:hidden}
+  .seg span{padding:4px 12px;font-size:12px;border-right:1px solid hsl(var(--border))}
+  .seg span:last-child{border-right:0}
+  .seg span.on{background:hsl(var(--accent));color:hsl(var(--primary-text))}
+  .chk{display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:12px}
+  .chk i{width:12px;height:12px;border:1px solid hsl(var(--muted-foreground));border-radius:2px;display:inline-block}
+  .chk i.on{background:hsl(var(--primary));border-color:hsl(var(--primary))}
+  .toast{position:absolute;right:20px;bottom:20px;width:360px;border:1px solid hsl(var(--crit-icon));background:hsl(var(--crit-bg));border-radius:3px;padding:10px 12px;font-size:12px;line-height:1.6}
+  .toast b{font-weight:600;color:hsl(var(--crit))}
+  .toast .rid{color:hsl(var(--muted-foreground));display:flex;justify-content:space-between;margin-top:4px}
+  /* 어시스턴트 */
+  .aside{width:220px;border-right:1px solid hsl(var(--border));padding:8px 0;font-size:13px;flex-shrink:0}
+  .aside a{display:block;padding:6px 12px;color:hsl(var(--foreground))}
+  .aside a.on{background:hsl(var(--accent));color:hsl(var(--primary-text))}
+  .chat{flex:1;overflow:auto;padding:20px 0}
+  .col{width:860px;margin:0 auto}
+  .q{margin-left:auto;width:fit-content;max-width:600px;background:hsl(var(--secondary));padding:8px 12px;border-radius:3px;font-size:13px;margin-bottom:16px}
+  .lbl{font-size:12px;color:hsl(var(--muted-foreground));margin:12px 0 6px;display:flex;gap:8px;align-items:center}
+  .ans{font-size:13px;line-height:1.75}
+  .ans h3{font-size:13px;font-weight:600;margin:10px 0 4px}
+  .cite{font-size:11px;color:hsl(var(--primary-text));vertical-align:super}
+  .stt{font-size:12px;color:hsl(var(--muted-foreground))}
+  .stt.run{color:hsl(var(--primary-text))}
+  .composer{width:860px;margin:0 auto 16px;border:1px solid hsl(var(--border));border-radius:3px;padding:10px 12px;font-size:13px;color:hsl(var(--muted-foreground));display:flex;gap:8px;align-items:center}
+  .skill{font-size:12px;border:1px solid hsl(var(--primary));color:hsl(var(--primary-text));background:hsl(var(--accent));padding:1px 6px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="mock-nav">
+  <b>WeKnora · DeerFlow 목업</b>
+  <button class="on" data-s="s1">① LLM 위키 — 소스</button>
+  <button data-s="s2">② 설정 — 문서 파서</button>
+  <button data-s="s3">③ 어시스턴트 — 심층 조사</button>
+</div>
+
+<!-- ① LLM 위키 -->
+<div class="screen on" id="s1">
+<div class="frame">
+  <div class="topbar"><span>DevOps Manager</span><span class="cur">지식</span><span>업무</span><span class="sp"></span></div>
+  <div class="body">
+    <div class="mainside"><i></i><i class="on"></i><i></i><i></i></div>
+    <div class="main">
+      <div class="phead"><h1>LLM 위키</h1><span class="sp"></span><button class="btn">업로드</button><button class="btn btnp">소스 추가</button></div>
+      <div class="tabs"><span class="on">소스</span><span>문서</span><span>위키</span><span>제안 3</span></div>
+      <div class="content">
+        <div class="box">
+          <div class="boxh">소스 5 <span class="sp"></span><span class="stt">파서 WeKnora</span>
+            <span class="info">i<span class="tip">PDF·Word·Excel 은 설정 ▸ AI·LLM 의 문서 파서로 글자를 뽑아 청크로 저장합니다. 원본 파일은 저장하지 않습니다.</span></span></div>
+          <table>
+            <tr><th>소스</th><th>종류</th><th>형식</th><th class="num">문서</th><th class="num">청크</th><th>마지막 동기화</th><th>결과</th></tr>
+            <tr><td>ops-runbooks</td><td class="mut">git</td><td><span class="fmt">MD</span></td><td class="num">214</td><td class="num">3,812</td><td class="mut">오늘 07:00</td><td class="mut">정상</td></tr>
+            <tr><td>infra-설계서</td><td class="mut">업로드</td><td><span class="fmt new">PDF</span><span class="fmt new">DOCX</span></td><td class="num">38</td><td class="num">1,206</td><td class="mut">어제 18:12</td><td><span class="warnb">2건 건너뜀</span></td></tr>
+            <tr><td>장비-인벤토리</td><td class="mut">업로드</td><td><span class="fmt new">XLSX</span></td><td class="num">6</td><td class="num">142</td><td class="mut">12-12</td><td class="mut">정상</td></tr>
+            <tr><td>SRE Confluence</td><td class="mut">Confluence</td><td><span class="fmt">페이지</span></td><td class="num">510</td><td class="num">7,940</td><td class="mut">오늘 06:30</td><td class="mut">정상</td></tr>
+            <tr><td>장애-보고서</td><td class="mut">서버 경로</td><td><span class="fmt">MD</span><span class="fmt new">PDF</span></td><td class="num">91</td><td class="num">2,033</td><td class="mut">오늘 06:00</td><td class="mut">정상</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="toast"><b>동기화 일부 건너뜀 — infra-설계서</b><br>망구성도_v3.pdf: 문서 파서 응답 시간 초과(60초)<br>
+        <div class="rid"><span>요청 ID 7f3a…c21</span><span class="lnk">복사</span></div></div>
+    </div>
+  </div>
+</div>
+<div class="note"><b>①</b> 바뀌는 곳은 「형식」 열(강조 = 파서가 켜져야 받는 형식)과 업로드 허용 형식뿐이다. 파서가 꺼져 있거나 응답이 없으면 그 파일만 건너뛰고 사유를 토스트로 띄운다(실행 로그 패널 없음). 화면·권한·승인 흐름은 지금 LLM 위키 그대로 — WeKnora UI 는 노출하지 않는다.</div>
+</div>
+
+<!-- ② 설정 -->
+<div class="screen" id="s2">
+<div class="frame">
+  <div class="topbar"><span>DevOps Manager</span><span>지식</span><span>업무</span><span class="sp"></span><span class="cur">설정</span></div>
+  <div class="body">
+    <div class="mainside"><i></i><i></i><i></i><i class="on"></i></div>
+    <div class="main">
+      <div class="phead"><h1>설정</h1></div>
+      <div class="tabs"><span>일반</span><span>화면</span><span class="on">AI·LLM</span><span>백업</span></div>
+      <div class="content">
+        <div class="box" style="width:900px">
+          <div class="boxh">문서 파서 <span class="sp"></span><span class="stt">연결됨 · v0.9.1 · 0.4초</span><button class="btn">연결 확인</button><button class="btn btnp">저장</button></div>
+          <div class="kv">
+            <div class="k">엔진</div><div><span class="seg"><span>내장(글자만)</span><span class="on">WeKnora</span></span></div>
+            <div class="k">주소 <span class="info">i<span class="tip">PEP backend 에서만 닿는 내부 주소. 네트워크 정책으로 다른 접근은 막는다.</span></span></div><div><span class="inp">http://weknora.pep-system.svc:8080</span></div>
+            <div class="k">API 키</div><div><span class="inp">••••••••••••  (암호화 저장)</span></div>
+            <div class="k">허용 형식</div><div><span class="chk"><i class="on"></i>PDF</span><span class="chk"><i class="on"></i>DOCX</span><span class="chk"><i class="on"></i>XLSX</span><span class="chk"><i></i>이미지(OCR)</span><span class="chk"><i></i>XMind</span></div>
+            <div class="k">파일당 시간 제한</div><div><span class="inp" style="width:120px">60초</span></div>
+            <div class="k">검색 결과 합성 <span class="info">i<span class="tip">켜면 RAG 검색이 PEP 벡터·키워드 결과에 WeKnora 결과를 더해 순위를 합친다(P3).</span></span></div><div><span class="seg"><span class="on">끔</span><span>켬</span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="note"><b>②</b> UI-First — 엔진·주소·형식·시간 제한은 코드가 아니라 AppSetting <code>llm_wiki.parser</code>. 기본은 「내장」이라 설치하지 않은 환경은 지금과 같다. viewer 에겐 저장이 비활성 + 사유.</div>
+</div>
+
+<!-- ③ 어시스턴트 심층 조사 -->
+<div class="screen" id="s3">
+<div class="frame">
+  <div class="topbar"><span>DevOps Manager</span><span>지식</span><span>업무</span><span class="sp"></span><span class="cur">DEVOPS AI ASSISTANT</span></div>
+  <div class="body">
+    <div class="mainside"><i></i><i></i><i class="on"></i><i></i></div>
+    <div class="aside"><a>새 대화</a><a class="on">prod-a 결제 지연 원인</a><a>etcd 디스크 경고</a><a>기능 센터</a><a>프로젝트</a></div>
+    <div class="main">
+      <div class="chat"><div class="col">
+        <div class="q"><span class="skill">@심층 조사</span> prod-a payments 응답 지연이 어제 저녁부터 늘었는데 원인 조사해줘</div>
+
+        <div class="lbl">계획 · 승인함 <span class="info">i<span class="tip">질문을 하위 조사로 나눈 계획. 승인 전엔 행을 빼거나 대상을 고칠 수 있다. 모든 도구는 읽기 전용.</span></span></div>
+        <div class="box">
+          <table>
+            <tr><th>#</th><th>하위 조사</th><th>도구</th><th>대상</th><th>상태</th><th class="num">걸음</th><th class="num">시간</th></tr>
+            <tr><td>1</td><td>지연 시작 시각·범위</td><td class="mut">promql</td><td class="mut">payments p95</td><td class="stt">완료</td><td class="num">2</td><td class="num">6초</td></tr>
+            <tr class="sub"><td colspan="7" class="mut">18:40 부터 p95 120ms → 640ms, payments-api 만</td></tr>
+            <tr><td>2</td><td>파드·노드 상태 변화</td><td class="mut">k8s_list · events</td><td class="mut">payments</td><td class="stt">완료</td><td class="num">4</td><td class="num">11초</td></tr>
+            <tr class="sub"><td colspan="7" class="mut">18:35 HPA 6→14, 신규 파드 8개가 node-17·18 에 몰림</td></tr>
+            <tr><td>3</td><td>같은 시각 변경 이력</td><td class="mut">config_changes</td><td class="mut">prod-a</td><td class="stt">완료</td><td class="num">2</td><td class="num">4초</td></tr>
+            <tr><td>4</td><td>과거 유사 장애·런북</td><td class="mut">wiki_search</td><td class="mut">LLM 위키</td><td class="stt run">진행 중</td><td class="num">1</td><td class="num">—</td></tr>
+          </table>
+        </div>
+
+        <div class="lbl">리포트</div>
+        <div class="ans">
+          <h3>추정 원인</h3>
+          18:35 HPA 확장 때 새 파드가 node-17·18 두 대에 몰렸고, 두 노드의 conntrack 사용률이 92% 에 닿았다<span class="cite">[2]</span>. 같은 시각 cilium-config 변경은 없었다<span class="cite">[3]</span>.
+          <h3>확인 단계</h3>
+          ① <code>kubectl -n payments get pods -o wide</code> 로 배치 확인 ② NIC 상태 화면에서 node-17 conntrack 확인 — 변경 명령은 제안하지 않음(읽기 전용).
+          <h3>근거</h3>
+          <span class="stt">[1] PromQL payments p95 · [2] events prod-a/payments · [3] 서비스 구성 변경 이력 · [4] 위키 「conntrack 포화 대응」</span>
+        </div>
+      </div></div>
+      <div class="composer"><span class="skill">@심층 조사</span> 질문 입력 <span class="sp"></span><span class="stt">prod-a · payments · 읽기 전용</span><button class="btn">중지</button></div>
+    </div>
+  </div>
+</div>
+<div class="note"><b>③</b> DeerFlow 의 「계획 → 하위 조사 → 리포트」 흐름만 가져온다. 하위 조사는 기존 어시스턴트 읽기 도구 루프를 재사용하고(하위당 ≤6걸음, 동시 2), 조사 과정 시트에 하위 결과 한 줄을 붙인다. 샌드박스·셸·파일 쓰기는 없다. 상한 초과·모델 오류는 토스트.</div>
+</div>
+
+<script>
+  document.querySelectorAll('.mock-nav button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.mock-nav button').forEach(function(x){x.classList.remove('on')});
+      document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('on')});
+      b.classList.add('on');document.getElementById(b.dataset.s).classList.add('on');
+    });
+  });
+</script>
+</body>
+</html>

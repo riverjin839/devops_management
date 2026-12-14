@@ -1595,6 +1595,83 @@ export const alarmRequestsApi = {
 };
 
 // Mind Map API
+export const sheetsApi = {
+  list: (q?: string) => api.get<import('@/types').SheetDocSummary[]>('/sheets', { params: q ? { q } : {} }),
+  get: (id: string) => api.get<import('@/types').SheetDoc>(`/sheets/${id}`),
+  create: (data: { title: string; tenantId?: string | null }) => api.post<import('@/types').SheetDoc>('/sheets', data),
+  update: (id: string, data: { title?: string; tenantId?: string | null }) =>
+    api.patch<import('@/types').SheetDocSummary>(`/sheets/${id}`, data),
+  remove: (id: string) => api.delete(`/sheets/${id}`),
+  save: (id: string, baseVersion: number, tabs: import('@/types').SheetTabData[]) =>
+    api.put<import('@/types').SheetSaveResponse>(`/sheets/${id}/content`, { baseVersion, tabs }, { timeout: 120_000 }),
+  importFile: (file: File, opts: { dryRun: boolean; title?: string; tenantId?: string | null; targetId?: string }) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('dry_run', String(opts.dryRun));
+    if (opts.title) fd.append('title', opts.title);
+    if (opts.tenantId) fd.append('tenant_id', opts.tenantId);
+    if (opts.targetId) fd.append('target_id', opts.targetId);
+    return api.post<import('@/types').SheetImportResponse>('/sheets/import', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120_000,
+    });
+  },
+  exportFile: (id: string, format: 'xlsx' | 'csv', tabId?: string) =>
+    api.get<Blob>(`/sheets/${id}/export`, { params: { format, ...(tabId ? { tab_id: tabId } : {}) }, responseType: 'blob', timeout: 120_000 }),
+  versions: (id: string) => api.get<import('@/types').SheetVersionItem[]>(`/sheets/${id}/versions`),
+  restore: (id: string, version: number) => api.post<import('@/types').SheetDoc>(`/sheets/${id}/versions/${version}/restore`),
+};
+
+/* 차트메이커 — 스펙 키(sampleStepSec)·Prometheus 라벨(source_workload_namespace)이 대소문자 변환에 깨지지 않게
+   본문은 JSON 문자열로 보내고 응답은 텍스트로 받아 직접 파싱한다(인터셉터는 객체만 변환). */
+async function cmRaw<T>(method: 'get' | 'post' | 'put' | 'delete', url: string, body?: unknown, params?: Record<string, string>): Promise<T> {
+  try {
+    const res = await api.request<string>({
+      method,
+      url,
+      params,
+      data: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      responseType: 'text',
+      transformResponse: (d: unknown) => d,
+      timeout: 120_000,
+    });
+    return (res.data ? JSON.parse(res.data) : null) as T;
+  } catch (e) {
+    const r = (e as { response?: { data?: unknown } }).response;
+    if (r && typeof r.data === 'string') {
+      try { r.data = JSON.parse(r.data); } catch { /* 본문이 JSON 이 아니면 그대로 */ }
+    }
+    throw e;
+  }
+}
+
+export const chartMakerApi = {
+  meta: () => cmRaw<Record<string, unknown>>('get', '/chart-maker/meta').then((d) => camelizeKeys<import('@/types').ChartMakerMeta>(d)),
+  promQuery: (clusterId: string, expr: string, time?: number) =>
+    cmRaw<{ resultType: string; result: { metric: Record<string, string>; value: [number, string] }[] }>('post', `/chart-maker/clusters/${clusterId}/prom/query`, { expr, ...(time ? { time } : {}) }),
+  promQueryRange: (clusterId: string, expr: string, start: number, end: number, step: number) =>
+    cmRaw<{ resultType: string; result: { metric: Record<string, string>; values: [number, string][] }[] }>('post', `/chart-maker/clusters/${clusterId}/prom/query_range`, { expr, start, end, step }),
+  k8sList: <T>(clusterId: string, kind: string, namespaces: string[] | 'all', labelSelector?: string) =>
+    cmRaw<{ items: T[]; truncated: boolean }>('get', `/chart-maker/clusters/${clusterId}/k8s/${kind}`, undefined, {
+      ...(namespaces !== 'all' && namespaces.length ? { namespaces: namespaces.join(',') } : {}),
+      ...(labelSelector ? { label_selector: labelSelector } : {}),
+    }),
+  docs: <T>(scope?: string) => cmRaw<{ docs: T[] }>('get', '/chart-maker/docs', undefined, { source: 'pep', ...(scope ? { scope } : {}) }),
+  list: (q?: string) => cmRaw<unknown[]>('get', '/chart-maker/charts', undefined, q ? { q } : undefined)
+    .then((d) => camelizeKeys<import('@/types').ChartMakerChartSummary[]>(d)),
+  get: (id: string) => cmRaw<{ spec: unknown }>('get', `/chart-maker/charts/${id}`).then(withSpec),
+  version: (id: string, v: number) => cmRaw<{ spec: unknown }>('get', `/chart-maker/charts/${id}/versions/${v}`)
+    .then((d) => ({ ...camelizeKeys<Omit<import('@/types').ChartMakerVersion, 'spec'>>({ ...d, spec: undefined }), spec: d.spec }) as import('@/types').ChartMakerVersion),
+  create: (spec: unknown, message?: string) => cmRaw<{ spec: unknown }>('post', '/chart-maker/charts', { spec, message }).then(withSpec),
+  update: (id: string, spec: unknown, baseVersion: number, message?: string) =>
+    cmRaw<{ spec: unknown }>('put', `/chart-maker/charts/${id}`, { spec, base_version: baseVersion, message }).then(withSpec),
+  remove: (id: string) => cmRaw<null>('delete', `/chart-maker/charts/${id}`),
+};
+function withSpec(d: { spec: unknown }): import('@/types').ChartMakerChart {
+  return { ...camelizeKeys<Omit<import('@/types').ChartMakerChart, 'spec'>>({ ...d, spec: undefined }), spec: d.spec } as import('@/types').ChartMakerChart;
+}
+
 export const mindmapApi = {
   list: () => api.get<MindMapListItem[]>('/mindmaps/'),
   get: (id: string) => api.get<MindMap>(`/mindmaps/${id}`),
@@ -3327,9 +3404,6 @@ export const homePrefsApi = {
   get: () => api.get<import('@/types').HomePrefs>('/me/home-prefs'),
   update: (data: import('@/types').HomePrefsUpdate) =>
     api.put<import('@/types').HomePrefs>('/me/home-prefs', data),
-  getDefaults: () => api.get<import('@/types').HomePrefsDefaults>('/ui-settings/home-prefs-defaults'),
-  updateDefaults: (data: import('@/types').HomePrefsDefaults) =>
-    api.put<import('@/types').HomePrefsDefaults>('/ui-settings/home-prefs-defaults', data),
 };
 
 // ── NS 선택 기억 (마지막 선택 · 최근 선택 NS) ───────────────────────────────

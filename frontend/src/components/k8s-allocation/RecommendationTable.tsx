@@ -47,7 +47,7 @@ function Row({ r, selected, onToggle, onDismiss, canOperate, hint }: {
         p{r.reason?.percentile ?? 95} {r.p95Use == null ? '—' : r.resource === 'cpu' ? `${r.p95Use}m` : `${Math.round(r.p95Use / 1024 ** 2)}Mi`}
         <div>{r.usageSource} · 샘플 {r.samples}개</div>
       </div>
-      <div className="tabular-nums text-right font-medium">{r.savingsDisplay}<div className="text-xs text-muted-foreground font-normal">× Pod {r.podCount}개</div></div>
+      <div className="tabular-nums text-right font-medium">{r.savingsDisplay}<div className="text-xs text-muted-foreground font-normal">× 파드 {r.podCount}개</div></div>
       <div className="text-xs text-muted-foreground truncate" title={JSON.stringify(r.reason)}>
         여유율 {r.reason?.headroomPct ?? '—'}% · 임계 ×{r.reason?.thresholdRatio ?? '—'} · {r.windowDays}일
       </div>
@@ -84,7 +84,7 @@ export function RecommendationTable({
       <input type="checkbox" checked={allSelected} onChange={() => onSelectAll(allSelected ? [] : applicableIds)}
         aria-label="적용 가능한 추천 전체 선택" className="accent-primary" />
       <div>NS / 워크로드</div><div>컨테이너</div><div>자원</div>
-      <div className="text-right">현재 → 목표(Pod당)</div><div className="text-right">관측(p95)</div>
+      <div className="text-right">현재 → 목표(파드당)</div><div className="text-right">관측(p95)</div>
       <div className="text-right">절감</div><div>근거</div><div />
     </div>
   );

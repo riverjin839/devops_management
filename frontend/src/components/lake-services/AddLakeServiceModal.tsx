@@ -174,7 +174,7 @@ export function AddLakeServiceModal({
               className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm font-mono')}
             />
             <p className="text-xs text-muted-foreground mt-1">
-              인스턴스의 root URL. 헬스체크 경로(예: <span className="font-mono">{selectedType?.defaultPath ?? '/health'}</span>)는 자동으로 붙임.
+              인스턴스의 root URL. 헬스 점검 경로(예: <span className="font-mono">{selectedType?.defaultPath ?? '/health'}</span>)는 자동으로 붙임.
             </p>
           </label>
 

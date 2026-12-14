@@ -33,10 +33,25 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 화면 단위로
 이 문서의 장(章)은 작성 당시 `frontend/src/components/layout/navConfig.ts` 의 그룹 분류(클러스터/서버·인프라/
 네트워크/스토리지/DevOps/업무 관리(구 협업)/문서 관리/시스템)를 기준으로 나눴습니다.
 > **사이드바 그룹 재편(2026-10-14, D-133)**: 현재 사이드바 그룹은 작업 유형 한 축이다 — 관측 / 점검·진단 / 운영 조작 /
-> 구성·자산 / 토폴로지 / 자동화·도구(이상 platform 레일) · 업무 / 지식·문서(상단바) · 시스템. 화면 경로는 그대로라
+> 구성·자산 / 토폴로지 / 자동화·도구(이상 platform 레일) · 업무 / 지식·문서(어시스턴트 사이드바 — 2026-12-14 전엔 상단바) · 시스템. 화면 경로는 그대로라
 > 이 문서의 장 구분은 바꾸지 않았다. 그룹별 소속은 `navConfig.ts` `GROUPS` 가 원천이다. 과거 있던
 "PEP 서비스"/"APP 서비스" 그룹과 그 화면들(`/services`, `/pep-services`, `/app-services`)은
 문서 관리 그룹과 기능이 중복되어 완전히 삭제되었다 — §8 참고.
+
+> **상단바 앱 제거(2026-12-14, 통합 문서 계획 1단계 — `docs/02-design/unified-docs/`)**: 전역 상단바(`AppTopBar`)에는 오른쪽 끝
+> **어시스턴트(`Bot`, Ctrl/⌘+J) · 알람 벨 · 도움말/계정** 만 남는다 — 아래 설명 중 상단바의 설치 업무 앱 버튼 · 즐겨찾기 flyout ·
+> 「+」 상단바 앱 추가 · 좁은 화면 「메뉴」 접기는 모두 없어졌다. `work` 도메인 화면(업무 · 지식·문서 그룹)의 진입로는
+> 어시스턴트 사이드바(`/assistant`)의 그룹 묶음(펼침 상태는 브라우저에 기억)이고, 즐겨찾기 목록은 ⌘K 화면 검색 맨 위
+> 「즐겨찾기」 섹션이다(별표 추가/해제는 사이드바 flyout 항목 그대로). `home_prefs.installedApps` 의 `work` 항목·`favorites` 는
+> 저장 값만 남고 그려지지 않는다(Settings 「기본 앱 구성」은 2026-12-14 제거).
+
+> **메인 레일 = 등록 클러스터 · Manager 메뉴는 상단바(2026-12-14)**: 좌측 레일의 설치 앱·「+」(사이드바에 앱 추가, `AddAppDialog` 삭제)·
+> 설정 아이콘·로고 hover 클러스터 flyout 을 걷어냈다. 레일 = 로고(홈) + **등록 클러스터**(`ClusterRail` — `useManagerOverview`, 문제 먼저·
+> 정상은 「정상 N」 아래로 접힘·지금 보는 클러스터는 늘 보임). 접힘(기본): 아이콘 + 상태 점, 이름·상태·버전은 hover / 펼침: 아이콘 + 이름·버전,
+> 맨 아래 » « 로 바꾸고 브라우저에 기억(`pep:rail-expanded`). 클러스터를 누르면 클러스터 화면(클러스터 화면 안에서는 같은 뷰).
+> **설정**은 상단바 사용자 메뉴의 로그아웃 위 — 관리자만. 「DevOps Manager」 제목 + 상단 메뉴(`ManagerMenuBar`)는 Manager 화면(`/`·`/manager/...`)에서만
+> 상단바 왼쪽에 보인다. Settings 「기본 앱 구성」 화면과 카탈로그(`installableApps.ts`)도 지웠다. 아래 설명 중 사이드바 설치 앱·「+」 카탈로그·
+> 로고 hover flyout·조직 기본 앱 구성은 이력이다(서버 `home_prefs.installed_apps`·`/ui-settings/home-prefs-defaults` 는 남아 있다).
 
 **전역 레이아웃**: 각 그룹의 `domain` 이 배치를 결정한다 — `platform`(클러스터·서버·인프라·
 네트워크·스토리지·DevOps)과 `system`(Settings)은 좌측 사이드바 레일, `work`(업무 관리·문서
@@ -81,7 +96,7 @@ Jira Excel 가져오기)·문서 관리 그룹 전체·즐겨찾기는 전부 �
 아래 「계정 보안 ▸ 비밀번호 변경」 버튼이 `/me/change-password` 로 이동) · 「테마」(라이트·다크 2종만 — 그 밖의 바탕 테마·강조색은
 Settings ▸ 화면 UI 설정 ▸ 테마 갤러리) · 「로그아웃」(확인). 개인 설정 내보내기/가져오기·강조색·네비게이션 스타일·언어는
 메뉴에서 뺐다(개인 설정은 서버 `home_prefs`·`local_prefs` 동기화로 앱이 계정별로 관리). "앱 추가" 창 상단 "표시 순서"에서
-설치 앱을 끌어 순서를 바꾼다(`InstalledAppOrder`, `installedAppsMove` 델타).
+설치 앱을 끌어 순서를 바꾼다(`InstalledAppOrder` — 2026-12-14 삭제, `installedAppsMove` 델타).
 
 **flyout — 호버로 열림 + 클러스터 그룹 섹션 구분**: 좌측 사이드바에서 설치된 leaf 는 개별
 직행 링크라 flyout 이 없고(설치 단위 자체가 이미 최하위 메뉴), 상단바에 설치된 `favorites` 특수 항목만 여전히 flyout(즐겨찾기 목록)을 연다. 이 항목과 상단바 오른쪽 끝의 도움말·지원/사용자 메뉴(예전 레일 하단 — 버튼 아래로 열린다), 좁은 화면의 "메뉴" 접기
@@ -107,7 +122,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 추가해 해결 — `NavFlyout.tsx`/`components/ui/tooltip.tsx`/`WorkItemCalendar.tsx` 3곳 모두 이제
 실제 불투명 배경으로 렌더된다.
 
-**즐겨찾기 / 최근 방문**: 이제 상단바(이름 옆)의 opt-in 항목 하나("즐겨찾기")로만 존재한다
+**즐겨찾기 / 최근 방문**: (2026-12-14 부터 목록은 ⌘K 화면 검색의 「즐겨찾기」·「최근 방문」 섹션 — 위 상단바 앱 제거 참고.) 그 전엔 상단바(이름 옆)의 opt-in 항목 하나("즐겨찾기")로만 존재했다
 (예전엔 상단바 우측 ★ 과 좌측 사이드바 최상단 레일 아이콘, 두 진입점이 상시 노출이었다 —
 사이드바 진입점은 이 개편으로 제거됨). `AppTopBar`·`Sidebar` 의 flyout(`NavFlyout.tsx` 의
 `FlyoutLink`) 항목에 마우스를 올리면 별 아이콘이 나타나 즐겨찾기를 바로 토글할 수 있다.
@@ -259,7 +274,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - `클러스터` 탭: 상태 요약 카드 4개(전체/Healthy/Warning/Critical) + 클러스터 리스트(아이콘 picker, 연결확인/Kubeconfig 보기/수정/삭제 버튼) + `AddClusterModal`/`EditClusterModal`(페이지 내부 정의)/`KubeconfigEditModal`.
   - `관리서버` 탭: Jump Host/Bastion/관리서버 목록 + ping/수정/삭제 + `ManagementServerModal`(페이지 내부 정의).
   - `시스템 담당자` 탭(`AssigneeManager`, 서브탭 없음, 2026-11-30 한 화면 표): 7열 고정 비율(가로 스크롤 없음, 긴 값은 말줄임 + title) — 사번/아이디(사번 없는 로그인 전용 계정은 아이디를 보조 줄) · 이름·좌석(좌석은 보조 줄) · 이메일 · IP · 담당 업무 · 역할(select, 로그인 없으면 "로그인 없음") · 동작(수정·비밀번호 재설정·**잠금 해제**·삭제). 카드 설명은 제목 옆 `InfoHint` hover 로만 보인다(본문 안내 배너 없음). 잠금 상태는 배지 없이 잠금 아이콘 색(잠김=빨강)과 hover 툴팁(정상 / 연속 실패 n/N회 / 잠긴 시각·요청 IP)으로 보이고, 잠긴 행은 옅은 빨간 배경. 잠금 해제는 `ConfirmDialog`(잠긴 시각·요청 IP·등록 IP·연속 실패, "해제 후 비밀번호도 재설정") → `POST /auth/users/{id}/unlock`, 실행 로그(`RunLogPanel`, `settings-assignee`). 헤더 버튼은 `.md 복사`·`CSV`·**계정 추가**(예전 "관리자 계정 추가"·"담당자 추가"를 합친 모달 — 사번·이름·이메일·IP·좌석·담당 업무·역할, 사번이 있으면 명부 PUT 으로 계정 발급 후 운영이 아닌 역할이면 `PUT /auth/users/{id}/role`). 본인 행은 역할 변경·삭제 버튼이 비활성화된다(자기 강등·자기 삭제 이중 차단).
-  - `화면 UI 설정` 탭: **모서리**(`CornerSettings`, 2026-12-04 D-258 — 각진(기본)/둥근, `<html data-corners>`, localStorage `k8s:corners` 기기 간 동기화) · **실행 로그 표시**(`LogDisplaySetting`, 2026-11-23 — 새 창(우측 상단, 기본)/화면 안, localStorage `pep.runlog.displayMode`, DESIGN_SYSTEM §12.9.1), 홈 화면 설정(좌측 상단 홈 아이콘 picker, **기본 홈 탭**(업무 현황/플랫폼 현황 — `home_prefs.defaultHomeTab`, 로그인 기기와 무관하게 서버에 저장), 스케줄 배경색 흰색/크림), **테마 갤러리**(`ThemeGallery`, D-072 — 10종을 카드로 나열해 미리보기(배경/보조/강조 색 미니 칩) + 클릭 즉시 적용, 사이드바 사용자 메뉴의 테마(라이트·다크)와 같은 `useThemeStore` 선택을 공유 — 고른 테마·강조색은 서버 `home_prefs.theme`/`accent` 에 저장돼 다른 PC·브라우저에서도 따라온다, `hooks/useThemeSync`), **화면 밀도**(`DensitySettings`, 2026-11-04 — 촘촘하게 12/14px · **기본 13/14.5px** · 크게 14/16px. `<html data-density>` 가 `text-xs`/`text-sm` 전체를 바꾸고, 선택값은 localStorage `k8s:density` 로 저장돼 `local_prefs` 동기화로 다른 기기에도 따라온다), `NavMenuManager`, `DefaultAppsManager`(사이드바·상단바 **조직 기본 앱 구성** — 개인화 안 한 계정에 적용, `GET/PUT /ui-settings/home-prefs-defaults`, 변경 감사 기록), `PageStyleManager`, `TerminalAppearanceSettings`.
+  - `화면 UI 설정` 탭: **모서리**(`CornerSettings`, 2026-12-04 D-258 — 각진(기본)/둥근, `<html data-corners>`, localStorage `k8s:corners` 기기 간 동기화) · **실행 로그 표시**(`LogDisplaySetting`, 2026-11-23 — 새 창(우측 상단, 기본)/화면 안, localStorage `pep.runlog.displayMode`, DESIGN_SYSTEM §12.9.1), 홈 화면 설정(좌측 상단 홈 아이콘 picker, **기본 홈 탭**(업무 현황/플랫폼 현황 — `home_prefs.defaultHomeTab`, 로그인 기기와 무관하게 서버에 저장), 스케줄 배경색 흰색/크림), **테마 갤러리**(`ThemeGallery`, D-072 — 10종을 카드로 나열해 미리보기(배경/보조/강조 색 미니 칩) + 클릭 즉시 적용, 사이드바 사용자 메뉴의 테마(라이트·다크)와 같은 `useThemeStore` 선택을 공유 — 고른 테마·강조색은 서버 `home_prefs.theme`/`accent` 에 저장돼 다른 PC·브라우저에서도 따라온다, `hooks/useThemeSync`), **화면 밀도**(`DensitySettings`, 2026-11-04 — 촘촘하게 12/14px · **기본 13/14.5px** · 크게 14/16px. `<html data-density>` 가 `text-xs`/`text-sm` 전체를 바꾸고, 선택값은 localStorage `k8s:density` 로 저장돼 `local_prefs` 동기화로 다른 기기에도 따라온다), `NavMenuManager`, `PageStyleManager`(조직 기본 앱 구성 `DefaultAppsManager` 는 2026-12-14 제거 — 레일이 등록 클러스터로 바뀌어 쓸 곳이 없다), `TerminalAppearanceSettings`.
   - `스키마 점검` 탭: `SchemaHealthPanel` — 모델(`Base.metadata`)과 실제 DB 를 비교해 드리프트(missing_table / missing_column / not_null_drift / orphan_not_null_column — 모델에 없는 DB 전용 컬럼이 NOT NULL+기본값 없음이라 모든 저장이 실패하는 경우)를 표로 보여주고, **안전한 것만**(컬럼 추가 nullable · 레거시 NOT NULL 해제) 복구한다. `실행 계획 보기`(dry-run)로 실행될 SQL 을 먼저 확인할 수 있다. Alembic 없이 `create_all` 로 운영하는 구조상 오래된 DB 가 모델과 어긋나 특정 기능만 500 이 나는 문제를 서버 로그 없이 화면에서 진단·복구하기 위한 탭.
   - `접근 제어` 탭(`FeatureAccessManager`): **화면별 노출**(단순 on/off) + **세부 역할 제한(고급, WBS 전용)** 두 섹션, 단일 저장 버튼(같은 draft 를 공유해 서로 덮어쓰지 않음). "화면별 노출"은 `ScreenCatalogList`(공용 — Your Island 화면추가 피커와 그룹/검색 렌더링을 공유)로 NAV_MAP 전체 화면(자기 자신·admin 전용 화면 제외)을 그룹별로 나열하고, 각 줄 체크박스로 `feature_access[path].enabled=false` 를 토글한다. admin 은 항상 접근 가능하고 기본값은 열림. 하나를 끄면 **사이드바 메뉴 숨김 + Your Island 화면추가 목록 제외 + 이미 담긴 Island 패널 접근 차단(잠금 안내) + 직접 URL 접근 차단(홈으로 리다이렉트)** 이 동시에 적용된다 — `useNavCatalog` 의 `featureAllowed`, `IslandPanelHost`, `App.tsx` 의 `RouteAccessGate` 가 전부 같은 `canAccessFeature(feature_access, path, user)` 판정을 공유하기 때문. `feature_access` 맵의 키는 라우트 경로 자체(예: `/wbs`)라 화면별 개별 매핑이 필요 없다. 서버도 같은 규칙을 강제한다 — `backend/app/auth/feature_access.py` 의 `FEATURE_API_PATTERNS` 에 등록된 **화면 전용 API** 는 인증 라우터 공통 의존성(`enforce_feature_access`)이 403 으로 막는다(여러 화면이 공유하는 API 는 등록하지 않는다). 새 화면 전용 API 를 만들면 이 표에도 추가한다.
   - `접근 제어` 탭 하단 `ClusterViewerMaskSetting`(MacCard "클러스터 네트워크 정보 (viewer)"): 켜면 viewer(및 admin·operator 외 역할)의 `/clusters` 목록·상세 응답에서 IP·CIDR·bond IP/MAC·호스트명·AS 번호·API 엔드포인트·Prometheus/Alertmanager 주소·`node_ips`·`kubeconfig_path`·`cilium_config` 를 비우고 `network_masked=true` 를 붙이며, `GET /clusters/{id}/cilium-config` 는 kubectl 없이 `source: "masked"` 를 준다. 기본 off. `GET/PUT /api/v1/ui-settings/cluster-viewer-mask`(PUT admin 전용, 값이 바뀌면 감사 `settings.cluster_viewer_mask.update`) — 판정 `backend/app/services/cluster_network_mask.py`. 다른 화면(인프라 노드·토폴로지)의 IP 는 "화면별 노출"로 막는다.
@@ -319,6 +334,10 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > 같은 패널에 「Grafana 연결」(허용 호스트·서비스 계정 토큰(암호화 저장, 화면엔 있음/없음만)·TLS 검증). Grafana 차트 카드에 「Grafana 에서 열기」.
 > 임베드는 Grafana `allow_embedding`·사용자 로그인(또는 익명)과 PEP nginx CSP `frame-src` 에 Grafana 주소가 필요하다(실시간 모드는 필요 없음).
 
+> **[2026-12-14] 색 정리** — 색은 상태(어디가 문제인가)와 운영 레벨(어느 환경인가) 두 가지만. 목록 그룹 머리 = 운영 레벨 색(`levelSectionClasses`),
+> 그리드 열 아래 운영 레벨 띠, 위험·경고 클러스터 머리 줄 옅은 상태색, 그리드 이상 수 글자색 = 행의 가장 나쁜 칸, 이상 없는 행 이름은 흐리게.
+
+- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerStatusGrid,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 > **[2026-12-11] 알람 표시 위치 개선** — 알람을 숫자만이 아니라 **이름**으로, 늘 **맨 위**에.
 > 클러스터를 펼치면 첫 줄이 「열린 알람」(`ManagerAlarmList` — 위험 먼저·최근 순 상위 3건: 심각도 · 알람 이름(→ 그 이름으로 거른 인박스) · 대상(리소스·네임스페이스) · 귀속 칩(서비스·앱 화면) + 「그 밖 N건」).
 > 상태 그리드는 맨 위 「알람」 묶음의 「열린 알람」 행(툴팁 = 상위 알람 이름). 클러스터 화면 상태 탭은 맨 위 한 줄 = 「지금 문제」(알람 외) | 「열린 알람」(상위 20건 전부, 귀속 안 되는 알람 포함).
@@ -327,6 +346,9 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > Backend: 개요 `alarms.items`(`_alarms` — `ALARM_ITEMS_LIMIT` 20, 귀속 `owner` = 서비스 구성 감시 `labels.service`·노드 파라미터 에이전트(LINUX)·앱 리소스 일치) · 서비스 행 `alert_counts`.
 
 > **[2026-12-11] 브라우저 탭 이름 고정** — `/` 와 `/manager/*` 하위 화면 전부 탭 이름이 「DevOps Manager」(`hooks/usePageTitle.ts` `DEVOPS_MANAGER_TITLE` — 라벨 오버라이드·로케일·앱 제목과 무관).
+
+> **[2026-12-14] 색 정리** — 색은 상태(어디가 문제인가)와 운영 레벨(어느 환경인가) 두 가지만. 목록 그룹 머리 = 운영 레벨 색(`levelSectionClasses`),
+> 그리드 열 아래 운영 레벨 띠, 위험·경고 클러스터 머리 줄 옅은 상태색, 그리드 이상 수 글자색 = 행의 가장 나쁜 칸, 이상 없는 행 이름은 흐리게.
 
 - **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerAlarmList,ManagerStatusGrid,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 - **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
@@ -341,7 +363,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/manager/clusters/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE → `RunLogPanel` + `useLogPref('llm-ops-report')`, 중지는 로그 따라가기만 멈춤). 상태 탭 클러스터 행에 `AiBadge`(열린 AI 이슈). Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
 - **라이프사이클 탭(2026-12-09 목업 · 12-10 시트 · 12-11 실제 데이터)**: `?tab=lifecycle` — `GET /api/v1/lifecycle/overview`(저장된 최신 판정만 읽음, 판정 없음). 「라이프사이클」 시트(행 = 클러스터, 문제 먼저·정상은 「정상 N개」로 접기 / 열 = 상태 · 클러스터 · 운영 레벨 · 단계(미지정이면 「Day 2 운영 미지정」) · Day 0~3 · 문제(필수 미통과·경고 수)). Day 칸 = 지난 단계 「완료」 · 현재 단계 `통과/전체`(문제면 상태 아이콘) · 다음 단계 「–」, 개수 사유는 칸 hover. 아래 「<클러스터>」 시트(행 = Day — 상태 · 진행 · 통과 · 현재 단계 문제 항목 · 「점검」 → K8S 인스펙터 `?kind=dayN`). `components/manager/lifecycle/{LifecycleTab.tsx,meta.ts}` · `useLifecycleOverview`.
 
-- **상단 메뉴(2026-12-04)**: 제목 옆 `ManagerMenuBar` — **클러스터**(상태 순 목록 → 허브 노드, 클러스터 관리) · **노드**(전체 노드·노드 인스펙터·OS 파라미터 감시·노드 라벨·서버 사양) · **진단**(파드 병목·Cilium BPF 추적·Cilium 데이터패스·패킷 흐름·AI 장애 분석) · **감사**(→ Settings 감사 로그 탭) · **차트**(클러스터 추이·관측 지표·실시간 이벤트) · **관리**(클러스터 관리·알람·알람 등록 요청·공통 서비스·버전·설정). Radix DropdownMenu, 이미 있는 화면으로 바로 간다.
+- **상단 메뉴(2026-12-04 · 12-14 상단바로 이동)**: 전역 상단바 왼쪽 「DevOps Manager」 + `ManagerMenuBar`(Manager 화면에서만, 본문 제목줄은 화면 읽기용 `h1` 만 남기고 다시 읽기 버튼은 탭 행 오른쪽, 감사·설정은 관리자만) — **클러스터**(상태 순 목록 → 허브 노드, 클러스터 관리) · **노드**(전체 노드·노드 인스펙터·OS 파라미터 감시·노드 라벨·서버 사양) · **진단**(파드 병목·Cilium BPF 추적·Cilium 데이터패스·패킷 흐름·AI 장애 분석) · **감사**(→ Settings 감사 로그 탭) · **차트**(클러스터 추이·관측 지표·실시간 이벤트) · **관리**(클러스터 관리·알람·알람 등록 요청·공통 서비스·버전·설정). Radix DropdownMenu, 이미 있는 화면으로 바로 간다.
 - **DevOps 관리 서비스(2026-12-04)**: 클러스터 목록 아래 `ManagerDevopsList` — 종류별 묶음 **Jenkins · ArgoCD · Keycloak · Isilon NAS · Nexus Private Registry**(머리 = 가장 나쁜 상태·개수·「+」 등록), 문제 인스턴스만 보이고 정상은 「정상 N개」. 줄 = 상태 · 이름 · 버전 칩 · 알람 배지(→ `/manager/devops/:kind/:id`). 섹션 머리 「+」 등록 · 관리자 임계치(Isilon 쿼터 경고·위험 %, AppSetting `manager.devops`). 등록 대화상자 `ManagerDevopsDialog` — 종류 · 이름 · 호스팅(K8S: 클러스터·네임스페이스·워크로드 | Podman: SSH 호스트·컨테이너·SSH 계정 | 외부) · 주소 · 접속 정보(쓰기 전용, 암호화 저장) · 사용 클러스터 · 변경 감지 · 담당자 · 설명. Jenkins·ArgoCD·Keycloak·Nexus 는 공통 서비스 인스턴스, Isilon 은 Isilon 서버로 저장된다. 「모든 문제」 탭에 위치 「DevOps」 로 함께 모인다.
 - **Backend 추가**: `GET /manager/devops`(공통 서비스 상태·버전(앱 API meta.version → 이미지 태그)·24시간 변경 수·열린 `common-service` 알람, Isilon 은 연결 상태 + 마지막 수집 캐시의 쿼터 판정) · `POST|PUT|DELETE /manager/devops/{kind}[/{id}]`(operator, 호스팅 클러스터 operate, 감사 `manager.devops.*`) · `PUT /manager/devops/settings`(admin) — `services/manager_devops.py`, 메타(담당자·Isilon 사용 클러스터) `manager_devops_meta`.
 
@@ -372,7 +394,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > **[2026-12-09] DevOps Manager 로 이관** — 사이드 레일 앱 「K8s 클러스터」(옛 K8s 클러스터 허브 `/manager/clusters/:clusterId/:view`)를
 > DevOps Manager 안으로 옮겼다. 페이지는 `pages/ManagerClusterPage.tsx`(옛 `K8sHubPage`), 주소는 `lib/clusterHref.ts`
 > (`CLUSTER_BASE`·`clusterHref`) 한 곳에서 만든다. 머리 = 「← DevOps Manager」 + 클러스터 이름 + 상태 아이콘 · 문제 배지 ·
-> 「클러스터 전환」 + Manager 상단 메뉴(`ManagerMenuBar currentClusterId`). 탭·숨은 뷰·단축키·SSH 세션 유지는 그대로.
+> 「클러스터 전환」(Manager 상단 메뉴는 2026-12-14 부터 전역 상단바 — 지금 클러스터는 주소에서 읽는다). 탭·숨은 뷰·단축키·SSH 세션 유지는 그대로.
 > 옛 `/k8s`(→ `/`)·`/k8s/:clusterId/:view`(→ 같은 뷰, 쿼리 보존)는 `App.tsx` `RedirectLegacyK8s` 가 넘기고, 흡수된 옛 화면
 > (`/k8s-manage` 등)은 `RedirectToHub` 가 이 주소로 보낸다. 접근 제어는 뷰별 `HubView.navKey` 판정 그대로이고, 클러스터 화면
 > 주소 자체는 NAV_MAP 키가 없어 `RouteAccessGate` 가 막지 않는다. 흡수 경로는 접근 제어 목록에서 「클러스터 화면」 그룹으로 묶인다.
@@ -458,13 +480,13 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/allocation` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/K8sAllocationPage.tsx`(페이지 셸 — 요약 스트립/진행 슬롯/sticky 탭/자동갱신/상세 다이얼로그 상태) + `frontend/src/components/k8s-allocation/`(`SummaryStrip`(압축 요약), `SummarySection`, `PodScheduleCalc`, `PodCapacityStatusCards`, `NodesView`, `NamespacesView`, `NsRankingView`, **`AllocDetailDialog`**(노드/NS 상세), 공용 `drilldown.tsx`(`WorkloadTable`/`WorkloadsDrill`/`PodsDrill`/`PodAllocTable`/`NodeWorkloadsDrill`)·`podGroup.ts`·`format.ts`/`primitives.tsx`/`tableSort.ts`), + `components/common/{EmptyState,Skeleton,SnapshotProgressCard,SnapshotProgressBar,ExportMenu}`.
-  - **수치 표기 토글 / 문제 Pod 팝업**: 헤더의 「사용량 · 사용률」 토글(localStorage `pep.k8s-allocation.metricMode`, 기본 사용량)이 `MetricModeContext` 로 요약 스트립·요약 카드·노드 게이지/미터·NS·워크로드 표의 수치를 코어·Gi ↔ % 로 전환한다. 「사용 초과/적정/request 과대」 판정 문구는 두지 않는다. 요약 스트립의 Pod 오류·Pod 대기·request 미설정 칩은 `ProblemPodsDialog` 를 열어 `GET /k8s/{id}/allocation/problem-pods` 목록을 보여준다.
+  - **수치 표기 토글 / 문제 파드 팝업**: 헤더의 「사용량 · 사용률」 토글(localStorage `pep.k8s-allocation.metricMode`, 기본 사용량)이 `MetricModeContext` 로 요약 스트립·요약 카드·노드 게이지/미터·NS·워크로드 표의 수치를 코어·Gi ↔ % 로 전환한다. 「사용 초과/적정/request 과대」 판정 문구는 두지 않는다. 요약 스트립의 파드 오류·파드 대기·request 미설정 칩은 `ProblemPodsDialog` 를 열어 `GET /k8s/{id}/allocation/problem-pods` 목록을 보여준다.
 - **목적 / UX**: 노드/네임스페이스/워크로드별 request 대비 실사용량(slack)을 진단해 과할당(낭비) · 과사용(위험) 파드를 찾는 용량 계획 화면. "얼마나 더 스케줄할 수 있는가", "어디서 자원이 낭비되고 있는가"를 시각화.
 - **UI 구성**:
   - `ClusterSidebar` — `iconOnly` 단일 선택.
   - 진행/안내 슬롯 — 집계 중엔 `SnapshotProgressBar`, 아니면 partial/stale 안내(표시할 게 없으면 높이를 차지하지 않는다).
   - **헤더 "다시 집계"** — 강제 재집계. `RunLogPanel`(`useRunLog` + `useLogPref('k8s-allocation')`)에 요청 → 집계 단계·Pod 처리 수(`pollIntoRunLog`, `fetchAllocNamespaces` 3초) → 완료 요약·실패 NS 를 한 줄씩 남긴다(줄 생성 `effUtils.allocRunLines`). 카드의 "다시 읽기" 는 저장된 결과만 다시 불러온다(재집계 아님). 자동 다시 집계 타이머는 로그를 남기지 않는다.
-  - **`SummaryStrip`(기본, MacCard)** — **위험 칩(있을 때만, 맨 앞, 아이콘+글자)**: CPU/MEM 과할당(>100%)·사용 초과(>105%) → 노드 탭 "문제 노드만", Pod 오류/대기 → 요약 상세 펼침, request 미설정 → 네임스페이스 탭. 그 뒤 노드/NS/Pod/배치 여유/CPU·MEM 할당·사용/낭비 칩은 **전부 중립색**(할당률이 낮은 여유·낭비는 비용 정보라 경고색을 쓰지 않는다). 큰 요약 카드가 세로를 다 먹어 정작 봐야 할 자원 탭이 접히는 선 아래로 밀리던 문제를 없앤 것.
+  - **`SummaryStrip`(기본, MacCard)** — **위험 칩(있을 때만, 맨 앞, 아이콘+글자)**: CPU/MEM 과할당(>100%)·사용 초과(>105%) → 노드 탭 "문제 노드만", 파드 오류/대기 → 요약 상세 펼침, request 미설정 → 네임스페이스 탭. 그 뒤 노드/NS/파드/배치 여유/CPU·MEM 할당·사용/낭비 칩은 **전부 중립색**(할당률이 낮은 여유·낭비는 비용 정보라 경고색을 쓰지 않는다). 큰 요약 카드가 세로를 다 먹어 정작 봐야 할 자원 탭이 접히는 선 아래로 밀리던 문제를 없앤 것.
   - `요약 상세` 토글(localStorage `pep.k8s-allocation.summaryDetail`, **기본 접힘**) — 켜면 기존 `클러스터 요약` MacCard(할당·사용효율 스탯 + 물음표 툴팁, `PodScheduleCalc`, 할당 가용/추정 낭비 라인)와 `PodCapacityStatusCards`(**POD 용량** / **POD 상태**)가 스트립 아래로 펼쳐진다.
   - 4-탭 전환(**URL 쿼리 `?tab=`** — `useUrlParams`, 기본 `nodes` 는 쿼리에서 생략. **sticky**, `SegTabs mode="tabs"` = `tablist`/`aria-selected`/←→): `NodesView`(표/카드 보기 토글 + **정렬 선택기**(기본 "위험 높은 순" = `format.nodeRisk`, 카드 뷰에서도 정렬 가능) — 둘 다 localStorage `pep.k8s-allocation.nodeView`/`nodeSort` 기억, **"문제 노드만"**(`?problems=1`, `format.isProblemNode` = 여유 음수·request 105% 초과·limit 90% 이상·cordon), 검색·CSV. 요청/사용 막대는 `--chart-1`/`--chart-2`(과할당만 critical). **48노드 초과 시 `react-virtuoso` 가상 스크롤**(카드 `VirtuosoGrid`, 테이블 `TableVirtuoso`, 뷰포트 64vh)), `NamespacesView`(네임스페이스 → 워크로드 → Pod 인라인 드릴다운, 페이징. 펼치기는 첫 칸 버튼(`aria-expanded`) — 행 클릭은 마우스 편의. 효율 배지는 **CPU·MEM 중 더 나쁜 쪽**(`format.worstEfficiency`)), `NsRankingView`(request vs 실사용 막대 랭킹 차트 — 막대·축 라벨은 마우스 전용이라 같은 목록을 포커스 시 보이는 버튼 목록으로 함께 둔다), **`EfficiencyTab`(효율화)**. 탭·값 토글은 공용 `primitives.SegTabs` 하나로 그린다.
   - **`AllocDetailDialog`(기준 정보 클릭 → 리소스 상세)** — 세 탭이 공유하는 단일 다이얼로그. `NodesView` 의 노드명(카드/테이블), `NamespacesView` 의 NS 명, `NsRankingView` 의 막대·Y축 라벨을 클릭하면 열린다. 노드 스코프는 헤더에 CPU/MEM `MeterBar`(alloc 대비 req·use) + 워크로드/파드/NS/역할 스탯, 본문은 `NodeWorkloadsDrill`(그 노드에 뜬 파드를 Deployment/STS/DS/Pod 로 묶어 req·limit·usage 합산 → 펼치면 파드·컨테이너별 `PodAllocTable`). NS 스코프는 NS 스탯(파드/워크로드/CPU·MEM req·use·limit/req미설정) + `WorkloadTable` → `PodsDrill`. 양쪽 다 검색·CSV·개별 새로고침 제공.
@@ -931,7 +953,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **목적 / UX**: 두 pod 사이의 네트워크 병목을 4개 축(TCP 상태/TCP 성능/DNS 지연/K8s endpoints)으로 진단하는 폼과 최근 진단 이력 목록을 제공한다. `PacketFlowPage` 등 다른 화면에서 `?cluster=&ns=&src=&dst=&svc=` 쿼리로 넘어와 폼을 prefill 할 수 있다.
 - **UI 구성**:
   - `ClusterSidebar` — `iconOnly` + `allowAll`(`allLabel="전체 클러스터"`) + 단일 선택.
-  - MacCard "진단 폼" — Namespace/Source Pod/Dest Pod (`NamespaceSingleSelect`/`PodSingleSelect`) + Dest Service(옵션, endpoints probe용) + "지금 진단" 버튼.
+  - MacCard "진단 폼" — Namespace/출발 파드/도착 파드 (`NamespaceSingleSelect`/`PodSingleSelect`) + Dest Service(옵션, endpoints probe용) + "지금 진단" 버튼.
   - MacCard "최근 진단 결과" — `overallStatus` 별 좌측 색상 바 + namespace/src→dst pod + 시각 + 소요시간(ms) 리스트, 행 클릭 시 상세 페이지 이동.
 - **Frontend**: `useClusters`, `useBottleneckRunsPaged({clusterId})`(offset 페이지 무한 조회 — "더 보기"), `useRunBottleneckAnalysis()`(mutation, 성공 시 `['bottleneckRuns']` 무효화). 로컬 state: `selectedClusterId`/`namespace`/`sourcePod`/`destPod`/`destService`/`submitError`(URL prefill 은 초기 state 로만 — 클러스터 변경 시 namespace·pod 선택 초기화). api.ts: `podBottleneckApi.listRuns`, `podBottleneckApi.runAnalysis`.
 - **Backend**: `GET /api/v1/pod-bottleneck/runs`, `POST /api/v1/pod-bottleneck/run` — `backend/app/routers/bottleneck.py`. `POST /run` 은 `require_operator` 권한 필요, `app/services/bottleneck_probes.py`(`BOTTLENECK_PROBE_REGISTRY`)의 4개 probe 를 `asyncio.gather` 로 병렬 실행 후 `worst_status()` 로 종합 상태 산출, `audit_logger.record` 로 감사 로그 기록. 모델: `BottleneckRun`(`backend/app/models/bottleneck_run.py`, `probes` JSONB 1컬럼에 4 probe 결과 통합 저장).
@@ -1199,7 +1221,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **핵심 기능**:
   - 노드 수/Max Pod, bond0·bond1 NIC(IP/MAC) 수동 입력
   - BGP 사용 여부 + AS Number
-  - INTERNAL_IP 정규식 리스트(자동수집 우선순위: nodeIps > 수동 IP 리스트 > fallback CIDR) / Pod CIDR / Service CIDR
+  - INTERNAL_IP 정규식 리스트(자동수집 우선순위: nodeIps > 수동 IP 리스트 > fallback CIDR) / 파드 CIDR / Service CIDR
   - Cilium 주요 설정 텍스트, 클러스터 설명
   - Cluster Trends Prometheus 연동(사용 토글 + URL 오버라이드) + **추이 노드 라벨 (선택)**(`trendNodeLabel` → 컬럼 `trend_node_label`, `기타` 탭) — node-exporter 시리즈에서 노드 이름이 든 라벨. 비우거나 `auto` 면 `node` → `kubernetes_node` → `instance` 자동 탐지, 형식은 Prometheus 라벨 이름(서버 `TREND_NODE_LABEL_PATTERN` 과 같은 정규식 검사). env `PROMETHEUS_NODE_LABEL` 은 배포 전역 fallback(D-185)
   - **입력 형식 검증 16필드**(CIDR 3 / IPv4 6 / IP\|CIDR 2 / MAC 2 / AS Number / 추이 노드 라벨) — 값이 있을 때만 검사하고, 실패 필드는 `aria-invalid`+인라인 사유 표시 후 해당 탭으로 자동 전환. 규칙은 `ClusterManagePage` 의 `parseCidrRange`(CIDR 겹침 검사)와 동일 형식
@@ -2130,9 +2152,10 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 ### DEVOPS AI ASSISTANT (`/assistant/*`)
 
 - **파일**: `frontend/src/pages/AssistantPage.tsx`(하위 라우트) + `components/assistant/`(`AssistantSidebar` · `AssistantChat` · `InvestigationSteps` · `SkillsView` · `SkillEditor` · `ProjectsView` · `shared.ts`), 훅 `hooks/useAssistant.ts`, 스토어 `stores/assistantUiStore.ts`(사이드바 접힘), API `assistantApi`·`agentApi`(`services/api.ts`), 스트림 `components/agent/agentStream.ts`(떠 있는 챗봇과 공용). Backend `routers/assistant.py` + `services/assistant/{tools,skills,projects,context,executors,runner}.py`, 모델 `models/assistant.py`(`AssistantSkill`·`AssistantSkillVersion`·`AssistantProject`) · `agent_conversations.project_id`. 설계·목업 `docs/02-design/devops-ai-assistant/`.
-- **진입**: 상단바 우측 `Bot` 아이콘(hover 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」, 예전 화면 검색 버튼 자리) · Ctrl/⌘+J. 이 화면 안에서는 떠 있는 챗봇(`AgentChat`)을 띄우지 않는다.
+- **진입**: 상단바 우측 `Bot` 아이콘(hover 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」, 예전 화면 검색 버튼 자리) · Ctrl/⌘+J. 2026-12-14 상단바 앱 제거 뒤 **메인 UI 의 첫 진입점**(상단바에 남은 앱 기능은 이것뿐). 이 화면 안에서는 떠 있는 챗봇(`AgentChat`)을 띄우지 않는다.
 - **목적 / UX**: 읽기 전용 운영 어시스턴트 — K8S 는 조회만(get·describe·logs·top 상당), 조치는 실행 없이 제안 + 해당 PEP 화면 링크. 로그 분석·정리, 위키·업무·운영 노트 근거 인용. 실행 로그 패널은 두지 않는다(사용자 결정 — 설계 §4.4).
-- **UI 구성**: 좌 보조 사이드바(240px, 접으면 48px 아이콘 레일 — 브라우저에 기억) **새 대화 · 기능 센터 · 프로젝트 · 채팅**(오늘/7일/이전 묶음, hover 로 이름 바꾸기·삭제).
+- **UI 구성**: 좌 보조 사이드바(240px, 접으면 48px 아이콘 레일 — 브라우저에 기억) **새 대화 · 기능 센터 · 프로젝트 · 화면 묶음 · 채팅**(오늘/7일/이전 묶음, hover 로 이름 바꾸기·삭제).
+  - **화면 묶음**(2026-12-14, `AssistantScreenGroups`): navConfig `GROUPS` 중 `work` 도메인 — 「업무」(업무 관리·오늘 할 일·스프린트·멤버별 업무·워크플로우·WBS·주간보고·Jira 가져오기) · 「지식·문서」(문서 관리·작업 가이드·지식 허브·운영 노트·LLM 위키·마인드맵·온톨로지·기술 동향). 머리글(화면 수) 클릭으로 펼침/접기(브라우저에 기억, `assistantUiStore.openGroups` — 처음엔 「업무」만 펼침), 링크는 기존 화면으로 이동, 접근 제어로 막힌 화면은 빠진다. 접힌 레일에서는 묶음 아이콘 → 사이드바를 펴고 그 묶음을 연다.
   - **새 대화 / 채팅**(`/assistant`, `/assistant/c/:id`, `?project=&skill=`): 빈 대화는 화면 가운데에 로봇 아이콘·「Devops Assistant」 → 「무엇을 도와드릴까요?」 → 고정 기능 힌트 버튼 줄(둥근 모서리, hover 시 강조색)(누르면 기능 선택) → 큰 입력창 순으로 놓고, 대화가 시작되면 입력창이 아래로 내려간다. 입력창은 한 상자 — 위에 고른 기능·첨부 칩, 가운데 질문, 아래 줄 좌측 **@**(등록한 기능 목록 팝오버 + 기능 센터 링크, 입력창에 `@호출`/`/호출` 도 자동완성) · **클립**(글자 파일 첨부 — 로그·YAML·JSON·MD 등, 파일당 512KB·최대 5개, 서버 저장 없이 `context.extra` 로 보내 조사 계획과 답의 근거가 됨), 우측 프로젝트(새 대화에서만) · 클러스터 · 네임스페이스 · 읽기 전용(ⓘ) · 보내기(답하는 중엔 **중지** — 연결을 끊고 이 턴은 저장하지 않음. 다른 대화·새 대화로 옮기거나 화면을 떠나면 끊지 않고 뒤에서 끝까지 받아 기록에 남긴다. 사용자당 동시에 진행 중인 답은 AppSetting `assistant.limits` 상한(기본 3), 넘치면 안내). 답 위에 **조사 과정** 시트(#·도구·대상·결과·시간, 관리자에게만 명령 열 — 조사 중엔 펼침, 끝나면 「N단계 · 시간 · 실패 N」 한 줄로 접힘), 도구가 실패한 걸음이 있으면 답 위에 「확인 못 함」 줄(서버 데이터 — 그 항목은 짐작 금지). 답은 스트림, 문장 끝 근거 번호(조사 과정 걸음 번호 — hover 로 걸음 요약, 누르면 조사 과정의 그 행 강조, 없는·실패한 걸음 번호는 지움), 근거 인용·정보 요청 칩, 복사·다시 생성·좋아요/아쉬워요(아쉬워요는 사유 칩 필수 + 메모, 다시 누르면 취소 — 대화 주인만).
   - **기능 센터**(`/assistant/skills`): 탭 기능 | 도구. 기능 시트(기능·호출·분류·도구 수·effort·범위·버전·사용·평가(최근 30일 좋아요·아쉬워요, 아쉬워요 수 hover = 주된 사유)·켜짐 스위치·고정·복사). 아쉬워요 수를 누르면 아래에 그 기능의 아쉬워요 시트(시각·사용자·질문·사유·메모·실패 걸음, 행을 펼치면 답·조사 과정, 내 대화면 「대화 열기」 — 관리자·기능 작성자만), 검색·분류 필터, 「가져오기」(SKILL.md → 편집기 초안, 없는 도구는 제외 알림) · 「추가」. 도구 시트(도구·그룹·접근(전부 읽기)·대상·쓰는 기능 수).
   - **기능 편집기**(`/assistant/skills/new`, `/:skillId`): 기본(이름·호출·설명·분류·effort·범위 나만/프로젝트/전체·켜짐·고정) · 지침(변수 `{{cluster}}` 등 삽입, 쓰기 동사 즉시 표시) · 도구 체크 시트 · 출력 틀 · 참고 자료 시트 · 예시 질문. 우측 SKILL.md 실시간 미리보기 · 버전 시트(되돌리기 = 편집기 채움, 저장하면 새 버전). 「AI 초안」(한 문장 → 채우기, LLM 없으면 사유) · 「내보내기」 · 「삭제」 · 「저장」(검증 실패·호출 중복·동시 저장 충돌은 한 줄 오류).
@@ -2208,6 +2231,52 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - 노드 드래그 위치를 디바운스 벌크 저장으로 서버에 영속화
   - PNG(2x 래스터)/SVG 내보내기(선택 핸들 제외하고 캡처)
 - **15차 감사(2026-10-22, D-197·D-202·D-203·D-204·D-207·D-211·D-213·D-215·D-216)**: 단축키 범위를 캔버스로 좁혔다. 쓰기 실패를 알리고, 지운 값을 저장할 수 있게 했다. 조회 상태 3단, 움직인 노드만 저장, 개요 트리 대안, 순환 방지, 한국어 라벨, 생성 폼 라벨을 넣었다.
+- **요청사항 (수정 요청)**:
+  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+
+### 시트 목록 (`/sheets`)
+
+- **파일**: `frontend/src/pages/SheetsPage.tsx` · `components/sheets/SheetImportDialog.tsx`
+- **목적 / UX**: Excel 과 같은 모양·동작의 시트 문서를 모아 보는 목록. xlsx/csv 를 가져와 바로 편집하고 다시 xlsx 로 내보낸다. 설계·목업은 `docs/02-design/spreadsheet/PLAN.md`.
+- **UI 구성**: `PageShell`(허브) + `PageHeader`(가져오기 · 새 시트) → 검색(제목·파일 이름) + 「내 문서」·「호환 경고」 칩 → 표(제목·시트 수·셀 수·호환 경고 수·출처·수정자·수정일, 행 끝 xlsx 내보내기·삭제). 빈 상태는 `EmptyState`, 삭제는 `ConfirmDialog`(operator 이상 — `useCanOperate`).
+- **가져오기 대화상자**: 파일 선택 → 미리 읽기(dry run) 보고서(시트별 셀·수식·병합 수 + 버려지는 기능 목록: 차트·그림·피벗·조건부 서식·데이터 유효성·메모 등) → 가져오기. `.xls`(옛 형식)는 415 로 「xlsx 로 저장해 다시 올리기」 사유 토스트.
+- **Frontend**: `hooks/useSheets.ts` `useSheetList`·`useCreateSheet`·`useDeleteSheet` → `sheetsApi`.
+- **Backend**: `GET/POST /api/v1/sheets`, `DELETE /api/v1/sheets/{id}`, `POST /api/v1/sheets/import`(multipart, `dry_run`), `GET /api/v1/sheets/{id}/export?format=xlsx|csv` — `routers/sheets.py` + `services/spreadsheet/xlsx_io.py`(openpyxl). 테넌트 공유 범위는 `sheet_docs.tenant_id`(`TENANT_SCOPED_TABLES`).
+- **요청사항 (수정 요청)**:
+  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+
+### 시트 편집 (`/sheets/:id`)
+
+- **파일**: `frontend/src/pages/SheetEditorPage.tsx` · `components/sheets/`(`SheetEditor` 도구 모음·이름 상자·수식 입력줄·시트 탭·상태 표시줄·상황 메뉴 / `SheetGrid` 가상 스크롤 격자 / `store.ts` 통합 문서 상태·실행 취소 / `engine.ts` 수식 재계산 / `addr.ts` A1 참조·수식 참조 이동 / `clipboard.ts` Excel ↔ PEP 복사·붙여넣기 / `SheetVersionsDialog`)
+- **목적 / UX**: Excel 배치 그대로 — 도구 모음(실행 취소·글자 크기·굵게·기울임·밑줄·취소선·글자색·채우기·정렬·줄 바꿈·병합·표시 형식·소수 자릿수·테두리·정렬·틀 고정·Σ·지우기) → 이름 상자 + `fx` 수식 입력줄 → 격자(열 A·B·C / 행 1·2·3, 열 너비·행 높이 끌기·두 번 눌러 맞춤) → 시트 탭(추가·이름 바꾸기·숨기기·순서·삭제) + 상태 표시줄(평균·개수·합계, 순환 참조 경고).
+- **편집 동작**: 방향키·Tab·Enter·Shift 범위·Ctrl+방향키 끝 이동·Ctrl+A·F2·Delete·Ctrl+Z/Y·Ctrl+B/I/U·Ctrl+D/R 채우기, 행·열 삽입/삭제 시 수식 참조 자동 조정, 시트 이름 변경 시 다른 시트 수식 참조도 함께 바뀜. 클립보드는 TSV + HTML 표(서식 포함)로 Excel 과 주고받는다.
+- **수식**: `fast-formula-parser`(MIT, 280여 함수) + SUMIFS·COUNTIFS·AVERAGEIFS·MAXIFS·MINIFS·XLOOKUP·SWITCH·TEXTJOIN 보강. 통합 문서 전체 재계산(시트 간 참조·순환 감지). 지원하지 않는 함수는 파일에 저장돼 있던 마지막 값을 보이고 hover 로 사유.
+- **셀 바탕**: 테마를 따른다(다크·유화 테마에서 흰 종이로 바꾸지 않음). 사용자가 지정한 글자색·채우기는 xlsx 데이터라 그대로 보존·표시.
+- **저장**: 편집 1.5초 뒤 자동 저장(`PUT /sheets/{id}/content`, `base_version`). 다른 사람이 먼저 저장했으면 409 → 「새로 불러오기」 + 수정자 이름 토스트(한 사람 저장 + 충돌 알림). 저장마다 버전 스냅샷(최근 50개) — 「버전」 대화상자에서 복원.
+- **Frontend**: `hooks/useSheets.ts` `useSheetDoc`(staleTime ∞ — 편집 중 다시 받지 않음)·`useRenameSheet` → `sheetsApi.get/save/update/versions/restore/importFile(target_id)/exportFile`.
+- **Backend**: `GET/PATCH /api/v1/sheets/{id}`, `PUT /api/v1/sheets/{id}/content`, `GET /api/v1/sheets/{id}/versions`, `POST /api/v1/sheets/{id}/versions/{v}/restore`, `POST /api/v1/sheets/import`(`target_id` = 이 문서에 덮어 가져오기) — `routers/sheets.py`, 검증 `services/spreadsheet/model.py`(시트 50개·시트당 셀 100만·업로드 20MB). 모델 `models/sheet.py` `SheetDoc`/`SheetTab`/`SheetVersion`. 테스트 `tests/test_sheets.py`.
+- **요청사항 (수정 요청)**:
+  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+
+### 차트메이커 목록 (`/chart-maker`)
+
+- **파일**: `frontend/src/pages/ChartMakerPage.tsx`
+- **목적 / UX**: Grafana 에 없는 차트 9종(간트·캔들스틱·이중 축·잔차·호라이즌·덴드로그램·아크·코드·카토그램)을 K8S 클러스터 데이터와 지식 허브 문서로 만들어 저장해 두는 목록. 원본 프로젝트는 저장소의 `chart-maker/`.
+- **UI 구성**: `PageShell`(허브) + `PageHeader`(새 차트) → 검색(제목·클러스터) + 유형 선택 + 「내 차트」 칩 → 표(제목·유형(hover = 답하는 질문)·클러스터(문서 차트는 「문서」)·버전·수정자·수정일, 행 끝 삭제). 삭제는 `ConfirmDialog`(operator 이상 — `useCanOperate`).
+- **Frontend**: `hooks/useChartMaker.ts` `useChartMakerList`·`useDeleteChartMakerChart` → `chartMakerApi`.
+- **Backend**: `GET /api/v1/chart-maker/charts?q=`(클러스터 접근 범위 `ClusterScope` 로 거름, 문서 차트는 모두에게), `DELETE /api/v1/chart-maker/charts/{id}`(operator) — `routers/chart_maker.py`.
+- **요청사항 (수정 요청)**:
+  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+
+### 차트메이커 편집 (`/chart-maker/new`, `/chart-maker/:id`)
+
+- **파일**: `frontend/src/pages/ChartMakerEditorPage.tsx` · `components/chart-maker/`(`ChartSpecForm` 스펙 양식 / `ChartCanvas` 렌더러 마운트 / `ChartVersionsDialog`) · `lib/chartMaker.ts`(데이터 원천 어댑터) · `vendor/chart-maker/`(원본 `chart-maker/src` 사본 — `scripts/chart-maker/sync_vendor.py` 로만 갱신, CI 가 `--check`)
+- **목적 / UX**: 좌 스펙 양식(유형 9종 · 제목 · 클러스터 · 네임스페이스 · 기간 · 유형별 데이터/필드 매핑/표시 옵션) / 우 미리보기. 「그리기」를 눌러야 실데이터를 조회한다(쿼리 비용). PromQL 필드의 「결과 라벨 확인」은 결과 라벨을 칩으로 보여 줘 매핑 필드(계열·출발·도착·region 라벨)를 고르게 한다. 설명은 필드 옆 `InfoHint`.
+- **검증**: 스펙 zod 스키마(`vendor/chart-maker/core/spec.ts`)로 입력할 때마다 검증 — 오류는 그 필드 아래, 필드에 안 붙는 오류는 양식 위.
+- **데이터**: 변환·그리기는 브라우저(`resolveChart` + D3 렌더러), 원천은 PEP 백엔드 읽기 전용 — Prometheus `query`/`query_range`(클러스터별 `prometheus_url`, 꺼져 있으면 409), K8S 목록 8종(필요한 필드만 추린 Pod·ReplicaSet·Job·노드·노드 Event·Argo CD Application·VPA·NetworkPolicy), 문서 원천 `pep`(지식 허브 표준 작업 가이드 — 분류 = 범위, 가이드 간 링크 = 참조). 전부 여는 사람의 클러스터 접근 권한(`require_cluster_access` read)으로 조회.
+- **색**: 차트 색 변수 `--cm-*` 를 `index.css` `.cm-host .cm-root` 가 `--chart-*`·`--status-*`·`--card` 토큰으로 덮는다 — 테마를 따른다.
+- **저장**: `POST /chart-maker/charts`(새 차트 · 「새 차트로 저장」) · `PUT /chart-maker/charts/{id}`(`base_version`, 다른 사람이 먼저 저장했으면 409 + 사유 토스트). 저장마다 버전(차트당 최근 100개, 저장 메모) — 「버전」 대화상자에서 불러와 저장하면 새 버전.
+- **Backend**: `GET /api/v1/chart-maker/meta`(쓸 수 있는 클러스터·Prometheus/kubeconfig 여부), `POST /chart-maker/clusters/{id}/prom/query|query_range`, `GET /chart-maker/clusters/{id}/k8s/{kind}`, `GET /chart-maker/docs?source=pep&scope=`, `GET/PUT /chart-maker/charts/{id}`, `GET /chart-maker/charts/{id}/versions/{v}` — `routers/chart_maker.py` + `services/chart_maker.py`. 응답은 키 변환 없이(`JSONResponse`) 보내고 프론트도 문자열로 받아 파싱한다(스펙 키·Prometheus 라벨 보존). 모델 `models/chart_maker.py` `ChartMakerChart`/`ChartMakerVersion`. 테스트 `tests/test_chart_maker.py`.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
 

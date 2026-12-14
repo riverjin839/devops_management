@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Ticket, ExternalLink, AlertTriangle } from 'lucide-react';
 import { useServiceNowRegister } from '@/hooks/useServiceNow';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { useToast, RunLogPanel } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import { useToast } from '@/components/common';
 import { formatApiError } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -14,27 +13,6 @@ interface ServiceNowRegisterDialogProps {
   onClose: () => void;
   item: WorkItem | null;
 }
-
-// 등록 응답 → 실행 로그 줄. 단계(steps)는 한 건당 한 줄(절삭 없음), 이어서 티켓 번호·URL,
-// 인증 문제 경고, 마지막에 결과 요약 줄(로그를 접어 두면 이 줄이 보인다).
-function registerLogLines(res: ServiceNowRegisterResult): RunLogEntry[] {
-  const out: RunLogEntry[] = res.steps.map((s) => [
-    s.status === 'ok' ? 'info' : 'error',
-    `${s.step} · ${s.status === 'ok' ? '완료' : '실패'}${s.message ? ` — ${s.message}` : ''}`,
-  ]);
-  if (res.ticketNumber) out.push(['info', `티켓 번호 ${res.ticketNumber}`]);
-  if (res.ticketUrl) out.push(['info', `티켓 URL ${res.ticketUrl}`]);
-  if (res.authIssue) {
-    out.push(['warn', '인증 문제 — 설정 → 연동(Jira)에서 SSO 자동 로그인 후 다시 시도하세요.']);
-  }
-  out.push(res.status === 'ok'
-    ? ['info', `등록 완료 — ${res.ticketNumber ?? res.detail}`]
-    : ['error', `등록 실패 — ${res.detail || '사유 없음'}`]);
-  return out;
-}
-
-/** 단계 이름을 칩 id 로 — 같은 이름이 반복돼도 칩이 겹치지 않게 순번을 붙인다. */
-const stepId = (i: number, step: string) => `${i}-${step}`;
 
 /**
  * 업무의 ServiceNow ITSM **수동 등록** — Jira 와 이미 연동된 업무만 대상.
@@ -48,7 +26,6 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
   const register = useServiceNowRegister();
   const [result, setResult] = useState<ServiceNowRegisterResult | null>(null);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('servicenow-register');
   const clearLog = runLog.clear;
 
   useEffect(() => {
@@ -61,15 +38,9 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
 
   const runRegister = async () => {
     setResult(null);
-    const label = item.jiraIssueKey || item.title || item.id;
     const r = await runLogged(runLog, {
       title: 'ServiceNow 등록',
-      first: `${label} — ServiceNow ITSM 티켓 ${alreadyRegistered ? '재등록' : '등록'} 요청`,
-      fn: async () => (await register.mutateAsync(item.id)).data,
-      summarize: (res) => {
-        res.steps.forEach((s, i) => runLog.setStep(stepId(i, s.step), s.step, s.status === 'ok' ? 'done' : 'failed'));
-        return registerLogLines(res);
-      },
+      fn: async () => (await register.mutateAsync(item.id)).data
     });
     if (r.ok) {
       setResult(r.data);
@@ -133,7 +104,7 @@ export function ServiceNowRegisterDialog({ open, onClose, item }: ServiceNowRegi
           )}
 
           {/* 실행 로그 — 요청·대기·단계(steps)·티켓·인증 경고. "로그 보기" 는 사용자가 정한다. */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64" />
+
         </div>
 
         <DialogFooter>

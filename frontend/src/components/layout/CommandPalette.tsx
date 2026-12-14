@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType }
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Search, Server, Clock, CornerDownLeft, LayoutGrid } from 'lucide-react';
+import { Search, Server, Clock, CornerDownLeft, LayoutGrid, Star } from 'lucide-react';
 import { useCommandPaletteStore } from '@/stores/commandPaletteStore';
 import { useRecentPathsStore } from '@/stores/recentPathsStore';
+import { useFavorites } from '@/hooks/useFavorites';
 import { useNavCatalog, groupLabelForPath } from '@/hooks/useNavCatalog';
 import { isHubAbsorbed } from '@/components/layout/navConfig';
 import { useModalA11y } from '@/components/common/useModalA11y';
@@ -23,7 +24,7 @@ interface PaletteItem {
   /** 검색에만 쓰는 추가 문자열 — 화면의 한국어 기본 라벨(영어 화면에서도 한국어 이름으로 찾게). */
   keywords?: string;
   /** 섹션 헤더는 `palette.section.*`. */
-  section: 'recent' | 'screen' | 'cluster';
+  section: 'pinned' | 'recent' | 'screen' | 'cluster';
   to: string;
   Icon: ComponentType<{ className?: string }>;
   iconColor?: string;
@@ -52,7 +53,8 @@ function score(q: string, ...fields: Array<string | undefined>): number {
  * - 화면: `useNavCatalog()` 의 라벨(관리자 오버라이드 → 로케일 번역)·`featureAllowed` 를 그대로 써서
  *   사이드바에 보이는 것과 같은 이름·같은 권한 범위만 나온다. 한국어 기본 라벨로도 찾을 수 있다.
  * - 클러스터: 이름으로 `/clusters/:id` 로 점프. 팔레트가 열렸을 때만 조회(전역 폴링 없음).
- * - 최근 방문: `recentPathsStore`(기기 로컬) — 검색어가 비어 있을 때 맨 위.
+ * - 즐겨찾기: `pinnedPaths`(서버 저장) — 검색어가 비어 있을 때 맨 위(2026-12-14 상단바 즐겨찾기 flyout 대체).
+ * - 최근 방문: `recentPathsStore`(기기 로컬) — 검색어가 비어 있을 때 즐겨찾기 다음.
  * - 키보드: ↑↓ 이동, Enter 이동, Esc 닫기. 포커스 트랩·복원은 `useModalA11y`.
  */
 export function CommandPalette() {
@@ -71,6 +73,7 @@ export function CommandPalette() {
     return g ? t(`nav.group.${g.labelKey}`) : undefined;
   }, [t]);
   const recentPaths = useRecentPathsStore((s) => s.paths);
+  const { pinnedPaths } = useFavorites();
   const { data: clusters } = useQuery({
     queryKey: ['command-palette', 'clusters'],
     queryFn: async () => (await clustersApi.getAll()).data?.data ?? [],
@@ -119,8 +122,20 @@ export function CommandPalette() {
   const results = useMemo<PaletteItem[]>(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
+      const visible = (p: string) => navMap[p] && featureAllowed(p) && !isHubAbsorbed(p);
+      const pinned = pinnedPaths
+        .filter(visible)
+        .map<PaletteItem>((p) => ({
+          key: `pinned:${p}`,
+          label: getLabel(p),
+          hint: groupHint(p),
+          section: 'pinned',
+          to: p,
+          Icon: Star,
+        }));
+      const pinnedSet = new Set(pinnedPaths);
       const recent = recentPaths
-        .filter((p) => navMap[p] && featureAllowed(p) && !isHubAbsorbed(p))
+        .filter((p) => visible(p) && !pinnedSet.has(p))
         .slice(0, MAX_RECENT)
         .map<PaletteItem>((p) => ({
           key: `recent:${p}`,
@@ -130,11 +145,11 @@ export function CommandPalette() {
           to: p,
           Icon: Clock,
         }));
-      const recentSet = new Set(recentPaths);
+      const recentSet = new Set(recent.map((r) => r.to));
       const screens = [...screenItems]
-        .filter((s) => !recentSet.has(s.to))
+        .filter((s) => !recentSet.has(s.to) && !pinnedSet.has(s.to))
         .sort((a, b) => (a.hint ?? '').localeCompare(b.hint ?? '', collator) || a.label.localeCompare(b.label, collator));
-      return [...recent, ...screens, ...clusterItems.slice(0, MAX_PER_SECTION)];
+      return [...pinned, ...recent, ...screens, ...clusterItems.slice(0, MAX_PER_SECTION)];
     }
     const rank = (items: PaletteItem[]) => items
       .map((it) => ({ it, s: score(q, it.label, it.to, it.hint, it.keywords) }))
@@ -143,7 +158,7 @@ export function CommandPalette() {
       .slice(0, MAX_PER_SECTION)
       .map((x) => x.it);
     return [...rank(screenItems), ...rank(clusterItems)];
-  }, [query, recentPaths, navMap, featureAllowed, getLabel, groupHint, collator, screenItems, clusterItems]);
+  }, [query, pinnedPaths, recentPaths, navMap, featureAllowed, getLabel, groupHint, collator, screenItems, clusterItems]);
 
   useEffect(() => { setCursor(0); }, [query, results.length]);
 

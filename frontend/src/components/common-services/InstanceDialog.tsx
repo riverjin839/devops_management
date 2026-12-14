@@ -202,7 +202,7 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
                           <li key={`${c.namespace}/${c.workloadKind}/${c.workloadName}`}>
                             <button type="button" onClick={() => pick(c)} className="w-full text-left px-3 py-2 text-xs hover:bg-secondary">
                               <span className="font-mono text-foreground">{c.namespace}/{c.workloadName}</span>
-                              <span className="text-muted-foreground"> · {c.workloadKind} · {c.replicas ?? '-'}개 · {c.images[0] ?? ''}</span>
+                              <span className="text-muted-foreground"> · {c.workloadKind} · {c.replicas ?? '—'}개 · {c.images[0] ?? ''}</span>
                               {c.endpointUrl && <span className="block text-muted-foreground font-mono">{c.endpointUrl}</span>}
                             </button>
                           </li>

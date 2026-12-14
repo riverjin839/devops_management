@@ -100,7 +100,7 @@ function flattenDetails(value: any, prefix = '', out: [string, string][] = []): 
 
 function DetailsCell({ row }: { row: AuditLog }) {
   const [open, setOpen] = useState(false);
-  if (!row.details) return <span className="text-sm text-muted-foreground">-</span>;
+  if (!row.details) return <span className="text-sm text-muted-foreground">—</span>;
   const summary = Object.entries(row.details)
     .map(([k, v]) => `${k}=${typeof v === 'string' ? v : JSON.stringify(v)}`)
     .join(' · ');

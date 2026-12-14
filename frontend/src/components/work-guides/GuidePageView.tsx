@@ -3,10 +3,9 @@ import {
   Plus, Pencil, Trash2, GitFork, Loader2, DownloadCloud, UploadCloud, ChevronRight, FileText, ExternalLink, PenLine,
 } from 'lucide-react';
 import { RichContent } from '@/components/editor';
-import { PageShell, ReactionBar, RunLogPanel } from '@/components/common';
+import { PageShell, ReactionBar } from '@/components/common';
 import { ConfluenceExportDialog, ConfluencePullConfirm, SyncStatusBadge } from '@/components/documents';
 import { useGuardedPull } from '@/hooks/useGuardedPull';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useRunLog } from '@/hooks/useRunLog';
 import type { WorkGuide } from '@/types';
@@ -57,7 +56,6 @@ interface GuidePageViewProps {
 export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, onAddToWorkflow, onDelete }: GuidePageViewProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('guide-pull');
   // 게시 안 한 PEP 수정본이 있으면 덮어쓰기 전에 확인한다(ConfluencePullConfirm).
   const pullFlow = useGuardedPull(runLog);
   const pulling = pullFlow.pullingId === guide.id;
@@ -151,9 +149,7 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
           </div>
         </div>
 
-        <div className="mb-5 empty:hidden">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-48" />
-        </div>
+
 
         {tagList.length > 0 && (
           <div className="flex items-center gap-1.5 flex-wrap mb-5">

@@ -1,15 +1,13 @@
-// 실행 로그 패널 — run 을 폴링해 단계 타임라인 + LogViewer 로 실시간 표시(CLAUDE.md "실행 버튼 = 실시간 로그").
-// "로그 보기" 토글로 접고 펼칠 수 있고 선택은 localStorage 에 기억한다.
-import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, ExternalLink, Loader2, RotateCcw, X } from 'lucide-react';
-import { ConfirmDialog, ErrorState, LoadingState, LogViewer, PopoutWindow } from '@/components/common';
-import { useLogWindowStore } from '@/stores/logWindowStore';
+// 효율화 실행 패널 — run 을 폴링해 상태·단계 타임라인·롤백을 보인다(실행 로그 화면은 없다 — CLAUDE.md riverjin839 요청).
+import { useState } from 'react';
+import { Loader2, RotateCcw, X } from 'lucide-react';
+import { ConfirmDialog, ErrorState, LoadingState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { ExecutionStepsTimeline } from '@/components/daily-check';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useEffRun } from '@/hooks/useK8sEfficiency';
 import type { DeepCheckExecStep, EffRun, EffRunState } from '@/types';
-import { RUN_TYPE_LABEL, TRIGGER_LABEL, fmtTs, readLogPref, writeLogPref } from './effUtils';
+import { RUN_TYPE_LABEL, TRIGGER_LABEL, fmtTs } from './effUtils';
 
 const STATE_META: Record<EffRunState, { label: string; cls: string }> = {
   queued: { label: '대기', cls: 'bg-muted text-muted-foreground border-border' },
@@ -73,15 +71,10 @@ export function EfficiencyRunLog({ runId, onClose, onRollback, rollbackPending, 
 }) {
   const { data: run, isLoading, isError, error, refetch } = useEffRun(runId);
   const { canOperate, withHint, ariaWithHint } = useCanOperate(run?.clusterId);
-  const [showLog, setShowLog] = useState<boolean>(() => readLogPref());
   const [confirmRollback, setConfirmRollback] = useState(false);
-  useEffect(() => { writeLogPref(showLog); }, [showLog]);
-  // 로그 표시 위치(전역 설정) — 기본은 우측 상단 새 창. 차단되면 화면 안으로 폴백, 닫으면 이 실행에선 다시 열지 않는다.
-  const windowMode = useLogWindowStore((s) => s.mode) === 'window';
-  const [popupState, setPopupState] = useState<'open' | 'closed' | 'blocked'>('open');
 
-  if (isLoading && !run) return <LoadingState label="실행 로그 불러오는 중…" compact />;
-  if (isError || !run) return <ErrorState error={error} title="실행 로그를 불러오지 못했습니다" onRetry={() => void refetch()} compact />;
+  if (isLoading && !run) return <LoadingState label="실행 불러오는 중…" compact />;
+  if (isError || !run) return <ErrorState error={error} title="실행을 불러오지 못했습니다" onRetry={() => void refetch()} compact />;
   const { plan, steps } = toTimeline(run);
   const canRollback = !run.dryRun && (run.runState === 'succeeded' || run.runState === 'partial')
     && run.runType !== 'collect' && run.runType !== 'recommend' && !!onRollback;
@@ -107,11 +100,6 @@ export function EfficiencyRunLog({ runId, onClose, onRollback, rollbackPending, 
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> 롤백
         </button>
       )}
-      <button type="button" onClick={() => setShowLog((v) => !v)} aria-pressed={showLog}
-        title={showLog ? '로그 숨기기' : '로그 보기'} aria-label={showLog ? '로그 숨기기' : '로그 보기'}
-        className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary">
-        {showLog ? <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />} 로그 보기
-      </button>
       {onClose && (
         <button type="button" onClick={onClose} title="닫기" aria-label="닫기"
           className="p-1 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground">
@@ -128,34 +116,11 @@ export function EfficiencyRunLog({ runId, onClose, onRollback, rollbackPending, 
           <ExecutionStepsTimeline stepPlan={plan} steps={steps} />
         </div>
       )}
-      {showLog && (!windowMode || popupState === 'blocked') && (
-        <div className="p-2">
-          <LogViewer text={run.logLines || '(아직 로그가 없습니다)'} maxHeight="max-h-72" />
-        </div>
-      )}
-      {showLog && windowMode && popupState === 'closed' && (
-        <button type="button" onClick={() => setPopupState('open')}
-          className="h-7 m-2 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary">
-          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> 로그 새 창 다시 열기
-        </button>
-      )}
-      {showLog && windowMode && popupState === 'open' && (
-        <PopoutWindow name={`eff-${run.id.replace(/[^a-zA-Z0-9]/g, '')}`} title={`${RUN_TYPE_LABEL[run.runType] ?? run.runType} — 실행 로그`}
-          onClose={() => setPopupState('closed')} onBlocked={() => setPopupState('blocked')}>
-          <div className="flex items-center gap-2 px-1">
-            <RunStatePill state={run.runState} />
-            <span className="text-sm font-medium">{RUN_TYPE_LABEL[run.runType] ?? run.runType}</span>
-          </div>
-          {plan.length > 0 && <ExecutionStepsTimeline stepPlan={plan} steps={steps} />}
-          <LogViewer text={run.logLines || '(아직 로그가 없습니다)'} maxHeight="flex-1 min-h-0"
-            className="flex flex-col flex-1 min-h-0" follow allowPopout={false} />
-        </PopoutWindow>
-      )}
     </>
   );
   const dialog = confirmRollback && (
     <ConfirmDialog open danger title={`롤백 — ${title}`} confirmLabel="롤백 실행" busy={rollbackPending}
-      description="아래 대상을 이 실행 전 값으로 다시 패치합니다. 워크로드는 롤링 재시작이 발생할 수 있습니다. 롤백도 새 실행으로 기록되고 실시간 로그가 남습니다."
+      description="아래 대상을 이 실행 전 값으로 다시 패치합니다. 워크로드는 롤링 재시작이 발생할 수 있습니다. 롤백도 새 실행으로 기록됩니다."
       onCancel={() => setConfirmRollback(false)}
       onConfirm={() => { setConfirmRollback(false); onRollback?.(run.id); }}>
       {rows.length > 0 ? (

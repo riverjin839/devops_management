@@ -8,8 +8,16 @@ import { useClusters } from '@/hooks/useCluster';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { analyzeApi } from '@/services/api';
 import {
-  ClusterSidebar, ConfirmDialog, DebugLogPanel, NamespaceSingleSelect, RunLogPanel, SnapshotProgressCard, useToast,
-  PageHeader, LoadingState, EmptyState, PageShell,
+  ClusterSidebar,
+  ConfirmDialog,
+  DebugLogPanel,
+  NamespaceSingleSelect,
+  SnapshotProgressCard,
+  useToast,
+  PageHeader,
+  LoadingState,
+  EmptyState,
+  PageShell,
 } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import {
@@ -23,7 +31,6 @@ import {
 import type { TopoNode } from '@/types';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { fieldClass } from '@/components/ui/input';
 
 // 'table' 은 그래프의 대체 뷰 — 키보드·스크린리더로 노드·연결을 읽고 선택한다(D-092).
@@ -100,7 +107,6 @@ export function ServiceTopologyPage() {
   // D-089 — 실트래픽 수집(켜기·새로고침)마다 요청·결과·엣지 상위 목록을 로그로 남긴다. 펼침은 "로그 보기".
   const trafficLog = useRunLog();
   const { begin: tBegin, log: tLog, end: tEnd } = trafficLog;
-  const [showTrafficLog, setShowTrafficLog] = useLogPref('service-topology');
   const trafficFetching = showTraffic && !isCluster && trafficQuery.isFetching;
   const prevTrafficFetching = useRef(false);
   const trafficT0 = useRef(0);
@@ -174,7 +180,6 @@ export function ServiceTopologyPage() {
     setPendingDelete(null);
     setNodeQuery('');
     setWarningsOpen(false);
-    trafficLog.clear();
   };
 
   const refreshAll = () => {
@@ -315,7 +320,7 @@ export function ServiceTopologyPage() {
                   title="노드·연결을 표로 보기 — 키보드·스크린리더용 대체 보기" />
               </div>
 
-              <PillToggle on={includePods} onClick={() => setIncludePods((v) => !v)} icon={<Box className="w-3 h-3" />} label="Pod 표시" />
+              <PillToggle on={includePods} onClick={() => setIncludePods((v) => !v)} icon={<Box className="w-3 h-3" />} label="파드 표시" />
               {!isCluster && (
                 <>
                   <PillToggle on={includeOrphans} onClick={() => setIncludeOrphans((v) => !v)} icon={<Boxes className="w-3 h-3" />} label="미참조 설정" />
@@ -429,11 +434,7 @@ export function ServiceTopologyPage() {
                 {graph!.warnings.map((w, i) => <li key={i} className="break-all">{w}</li>)}
               </ul>
             )}
-            {showTraffic && !isCluster && (
-              <div className="mt-2">
-                <RunLogPanel run={trafficLog} show={showTrafficLog} onShowChange={setShowTrafficLog} maxHeight="max-h-48" />
-              </div>
-            )}
+
           </div>
 
           {/* 캔버스 */}
@@ -451,7 +452,7 @@ export function ServiceTopologyPage() {
                       total={clusterData?.total ?? null}
                       progress={clusterData?.progress ?? null}
                       label="클러스터 토폴로지 집계 중"
-                      unit="Pod"
+                      unit="파드"
                     />
                   </div>
                 </div>
@@ -475,7 +476,7 @@ export function ServiceTopologyPage() {
                   <EmptyState
                     icon={Boxes}
                     title={isCluster ? '표시할 리소스가 없습니다.' : '이 네임스페이스에 표시할 리소스가 없습니다.'}
-                    description={isCluster ? '클러스터에서 수집된 워크로드가 없습니다. 새로고침으로 다시 수집해 보세요.' : '다른 네임스페이스를 고르거나 "미참조 설정"·"Pod 표시"를 켜 보세요.'}
+                    description={isCluster ? '클러스터에서 수집된 워크로드가 없습니다. 새로고침으로 다시 수집해 보세요.' : '다른 네임스페이스를 고르거나 "미참조 설정"·"파드 표시"를 켜 보세요.'}
                   />
                 </div>
               ) : view === '2d' ? (

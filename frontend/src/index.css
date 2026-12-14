@@ -1623,7 +1623,8 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
   h4, h5, h6 { font-weight: 600; }
 
   label { font-weight: 500; }
-  strong, b { font-weight: 700; }
+  /* D-254 — UI 크롬의 강조는 semibold(600)까지. 사용자 문서 본문(.rich-content·.ProseMirror)은 아래에서 700 유지 */
+  strong, b { font-weight: 600; }
 }
 
 /* ── 최소 글자 크기 (P2) ──────────────────────────────────────────────────
@@ -1890,7 +1891,7 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 .ProseMirror p:last-child {
   margin-bottom: 0;
 }
-.ProseMirror strong { font-weight: 700; }
+.ProseMirror :is(strong, b) { font-weight: 700; }
 .ProseMirror em { font-style: italic; }
 .ProseMirror u { text-decoration: underline; }
 .ProseMirror s { text-decoration: line-through; }
@@ -2071,7 +2072,7 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 }
 .rich-content p { margin-bottom: 0.375rem; line-height: 1.6; }
 .rich-content p:last-child { margin-bottom: 0; }
-.rich-content strong { font-weight: 700; }
+.rich-content :is(strong, b) { font-weight: 700; }
 .rich-content em { font-style: italic; }
 .rich-content u { text-decoration: underline; }
 .rich-content s { text-decoration: line-through; }
@@ -2241,4 +2242,28 @@ html:not(.dark):not(.electropop) .schedule-bg-cream {
    focus:border-primary(0,2,0) 가 이 규칙을 이기고, 오류색(border-status-*)처럼 다른 테두리 색 클래스가 붙은 입력은 아예 고르지 않는다. 새 코드는 components/ui/input 을 쓴다. */
 :is(input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"])), textarea, select):is(.border-border, :not([class^="border-"], [class*=" border-"])) {
   border-color: hsl(var(--input));
+}
+
+/* 차트메이커(/chart-maker) — vendor/chart-maker 의 차트 색 변수(--cm-*)를 PEP 테마 토큰으로 덮는다.
+   원본 정의는 명시도 0(:where)이라 이 규칙이 언제나 이긴다. 테마·강조색을 바꾸면 차트도 따라 바뀐다. */
+.cm-host .cm-root {
+  --cm-surface: hsl(var(--card)); --cm-surface-2: hsl(var(--secondary));
+  --cm-text: hsl(var(--foreground)); --cm-text-2: hsl(var(--muted-foreground));
+  --cm-grid: hsl(var(--border) / 0.6); --cm-axis: hsl(var(--input)); --cm-border: hsl(var(--border));
+  --cm-s1: hsl(var(--chart-1)); --cm-s2: hsl(var(--chart-2)); --cm-s3: hsl(var(--chart-3)); --cm-s4: hsl(var(--chart-4));
+  --cm-s5: hsl(var(--chart-5)); --cm-s6: hsl(var(--chart-6)); --cm-s7: hsl(var(--chart-7)); --cm-s8: hsl(var(--chart-8));
+  --cm-good: hsl(var(--status-healthy)); --cm-warning: hsl(var(--status-warning));
+  --cm-serious: color-mix(in srgb, hsl(var(--status-warning)) 50%, hsl(var(--status-critical)));
+  --cm-critical: hsl(var(--status-critical)); --cm-missing: hsl(var(--muted-foreground) / 0.5);
+  --cm-q1: color-mix(in srgb, hsl(var(--chart-1)) 30%, hsl(var(--card)));
+  --cm-q2: color-mix(in srgb, hsl(var(--chart-1)) 60%, hsl(var(--card)));
+  --cm-q3: hsl(var(--chart-1));
+  --cm-q4: color-mix(in srgb, hsl(var(--chart-1)) 65%, hsl(var(--foreground)));
+  --cm-q1-ink: hsl(var(--foreground)); --cm-q2-ink: hsl(var(--foreground));
+  --cm-q3-ink: hsl(var(--primary-foreground)); --cm-q4-ink: hsl(var(--primary-foreground));
+  font-family: inherit;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
 }

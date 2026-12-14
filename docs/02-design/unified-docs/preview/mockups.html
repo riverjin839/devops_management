@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>통합 문서 — 목업</title>
+<style>
+  /* PEP Manager 클래식 테마 토큰(frontend/src/index.css html.manager) — 모서리 3px, 그림자 없음 */
+  :root{
+    --background:0 0% 100%;--foreground:0 0% 20%;--card:0 0% 100%;--primary:206 82% 40%;--primary-text:206 82% 38%;
+    --secondary:0 0% 96%;--muted-foreground:0 0% 40%;--border:0 0% 87%;--accent:206 60% 94%;
+    --sidebar:0 0% 17%;--sidebar-fg:0 0% 92%;--sidebar-muted:0 0% 70%;--sidebar-accent:0 0% 25%;
+    --warn:30 90% 30%;--warn-bg:34 90% 92%;--warn-icon:34 94% 48%;--crit:2 64% 40%;--crit-bg:2 64% 94%;--crit-icon:2 64% 58%;
+    --info:206 82% 34%;--info-bg:206 70% 93%;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Helvetica Neue",Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:14px;color:hsl(var(--foreground));background:#d6d9dd}
+  .mock-nav{display:flex;gap:4px;padding:10px 16px;background:#23272d;position:sticky;top:0;z-index:50;flex-wrap:wrap;align-items:center}
+  .mock-nav b{color:#cfd4da;font-weight:500;font-size:12px;margin-right:8px}
+  .mock-nav button{background:transparent;border:1px solid #474e57;color:#cfd4da;padding:4px 10px;font-size:12px;cursor:pointer;border-radius:3px}
+  .mock-nav button.on{background:#e8ebee;color:#1b1e22}
+  .frame{width:1440px;height:860px;margin:16px auto 8px;background:hsl(var(--background));display:flex;flex-direction:column;border:1px solid #b5bbc2;overflow:hidden}
+  .note{width:1440px;margin:0 auto 24px;font-size:12px;color:#2f3640;line-height:1.7}
+  .note code{background:#eceff2;padding:0 4px}
+  .note b{font-weight:600}
+  .screen{display:none}.screen.on{display:block}
+  svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .s14{width:14px;height:14px}
+  /* 상단바 */
+  .topbar{height:48px;display:flex;align-items:center;gap:6px;padding:0 16px;border-bottom:1px solid hsl(var(--border));background:hsl(var(--background));flex-shrink:0}
+  .tapp{display:flex;align-items:center;gap:6px;padding:6px 10px;font-size:13px;color:hsl(var(--muted-foreground));border-radius:3px;white-space:nowrap}
+  .tapp.cur{background:hsl(var(--primary)/.1);color:hsl(var(--primary-text));font-weight:600}
+  .tright{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .ibtn{height:32px;width:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid hsl(var(--border));border-radius:3px;background:hsl(var(--card));color:hsl(var(--muted-foreground));cursor:pointer;position:relative}
+  .ibtn:hover,.ibtn:focus-visible{background:hsl(var(--secondary));color:hsl(var(--foreground));outline:none}
+  .ibtn.cur{background:hsl(var(--primary)/.1);color:hsl(var(--primary-text))}
+  .ibtn.plain{border-color:transparent}
+  .ibtn .tip{display:none;position:absolute;top:38px;right:0;white-space:nowrap;background:hsl(var(--foreground));color:#fff;font-size:11px;padding:4px 8px;z-index:5;border-radius:3px}
+  .ibtn:hover .tip,.ibtn:focus-visible .tip,.ibtn.showtip .tip{display:block}
+  .dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:999px;background:hsl(var(--crit-icon))}
+  .strike{position:relative;opacity:.5}.strike::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;border-top:2px solid hsl(var(--crit-icon))}
+  /* 본체 */
+  .body{flex:1;display:flex;min-height:0}
+  .mainside{width:56px;background:hsl(var(--sidebar));display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;flex-shrink:0}
+  .mainside i{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:hsl(var(--sidebar-muted));border-radius:3px}
+  .mainside i.on{background:hsl(var(--sidebar-accent));color:#fff}
+  .aside{width:240px;border-right:1px solid hsl(var(--border));background:hsl(var(--card));display:flex;flex-direction:column;flex-shrink:0;overflow:auto}
+  .ahead{padding:8px;border-bottom:1px solid hsl(var(--border));display:flex;gap:6px}
+  .newbtn{flex:1;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid hsl(var(--border));border-radius:3px;background:hsl(var(--card));font-size:13px;cursor:pointer}
+  .agrp{padding:12px 12px 4px;font-size:11px;color:hsl(var(--muted-foreground));display:flex;align-items:center;gap:6px}
+  .agrp .sp{flex:1}
+  .anav a{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:13px;color:hsl(var(--foreground));text-decoration:none;cursor:pointer}
+  .anav a:hover{background:hsl(var(--secondary))}
+  .anav a.on{background:hsl(var(--accent));color:hsl(var(--primary-text));font-weight:500}
+  .anav a .n{margin-left:auto;font-size:12px;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
+  .anav a .warnn{margin-left:auto;font-size:11px;color:hsl(var(--warn));background:hsl(var(--warn-bg));padding:0 5px;border-radius:3px}
+  .anav.sub a{padding-left:34px;font-size:12.5px}
+  .anav a .ext{margin-left:auto;color:hsl(var(--muted-foreground));opacity:.0}
+  .anav a:hover .ext{opacity:1}
+  .hist a{display:block;padding:5px 12px 5px 34px;font-size:12.5px;color:hsl(var(--foreground));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+  .hist a:hover{background:hsl(var(--secondary))}
+  .hist a.on{background:hsl(var(--secondary))}
+  .afoot{margin-top:auto;border-top:1px solid hsl(var(--border));padding:8px 12px;font-size:11.5px;color:hsl(var(--muted-foreground));display:flex;justify-content:space-between}
+  /* 본문 */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .phead{height:48px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid hsl(var(--border));flex-shrink:0}
+  .phead h1{font-size:16px;font-weight:400;white-space:nowrap}
+  .crumb{font-size:12px;color:hsl(var(--muted-foreground));display:flex;gap:6px;align-items:center}
+  .crumb a{color:hsl(var(--primary-text));text-decoration:none}
+  .sp{flex:1}
+  .btn{height:28px;padding:0 10px;border:1px solid hsl(var(--border));border-radius:3px;background:hsl(var(--card));font-size:12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:hsl(var(--foreground));white-space:nowrap}
+  .btn:hover,.btn:focus-visible{background:hsl(var(--secondary))}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .btnp{background:hsl(var(--primary));color:#fff;border-color:hsl(var(--primary))}
+  .btnp:hover{background:hsl(206 82% 34%)}
+  .chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid hsl(var(--border));border-radius:3px;font-size:12px;color:hsl(var(--muted-foreground));background:hsl(var(--card));white-space:nowrap;cursor:pointer}
+  .chip b{color:hsl(var(--foreground));font-weight:500}
+  .chip.on{border-color:hsl(var(--primary));color:hsl(var(--primary-text));background:hsl(var(--accent))}
+  .chip .n{font-variant-numeric:tabular-nums}
+  .info{display:inline-flex;color:hsl(var(--muted-foreground));cursor:help;position:relative}
+  .info .tip{display:none;position:absolute;top:20px;left:-6px;width:260px;white-space:normal;background:hsl(var(--foreground));color:#fff;font-size:11px;line-height:1.5;padding:6px 8px;z-index:5;border-radius:3px;font-weight:400}
+  .info:hover .tip{display:block}
+  /* 시트 */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{white-space:nowrap;border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary)/.6);padding:6px 12px;text-align:left;font-size:12px;font-weight:500;color:hsl(var(--muted-foreground));position:sticky;top:0}
+  td{border-bottom:1px solid hsl(var(--border));padding:6px 12px;vertical-align:middle;white-space:nowrap}
+  tbody tr:hover{background:hsl(var(--secondary)/.4)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.mut{color:hsl(var(--muted-foreground))}
+  td a,.lnk{color:hsl(var(--primary-text));text-decoration:none;cursor:pointer}
+  td a:hover,.lnk:hover{text-decoration:underline}
+  .st{width:32px}
+  .lv-warn{color:hsl(var(--warn-icon))}.lv-crit{color:hsl(var(--crit-icon))}.lv-info{color:hsl(var(--primary))}
+  .tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:3px;line-height:18px}
+  .tag.warn{background:hsl(var(--warn-bg));color:hsl(var(--warn))}
+  .tag.crit{background:hsl(var(--crit-bg));color:hsl(var(--crit))}
+  .tag.info{background:hsl(var(--info-bg));color:hsl(var(--info))}
+  .tag.mut{background:hsl(var(--secondary));color:hsl(var(--muted-foreground))}
+  .fold td{color:hsl(var(--muted-foreground));font-size:12px;background:hsl(var(--secondary)/.3)}
+  /* 필터 줄 */
+  .fbar{display:flex;align-items:center;gap:8px;padding:10px 20px;border-bottom:1px solid hsl(var(--border));flex-wrap:wrap}
+  .search{height:30px;width:280px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid hsl(var(--border));border-radius:3px;color:hsl(var(--muted-foreground));font-size:13px}
+  .toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:hsl(var(--muted-foreground));cursor:pointer;user-select:none}
+  .sw{width:28px;height:16px;border-radius:999px;background:hsl(var(--border));position:relative}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:999px;background:#fff;transition:left .15s}
+  .sw.on{background:hsl(var(--primary))}.sw.on::after{left:14px}
+  .sep{width:1px;height:18px;background:hsl(var(--border))}
+  .alertline{display:flex;align-items:center;gap:8px;padding:8px 20px;background:hsl(var(--warn-bg));color:hsl(var(--warn));font-size:13px;border-bottom:1px solid hsl(var(--border))}
+  .scroll{flex:1;overflow:auto}
+  /* 새 대화 */
+  .empty{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding-top:72px}
+  .empty .bot{width:44px;height:44px;border:1px solid hsl(var(--border));border-radius:3px;display:flex;align-items:center;justify-content:center;color:hsl(var(--primary))}
+  .empty .bot svg{width:22px;height:22px}
+  .empty .nm{font-size:12px;color:hsl(var(--muted-foreground));margin-top:10px;letter-spacing:.04em}
+  .empty h2{font-size:22px;font-weight:400;margin:6px 0 18px}
+  .hints{display:flex;gap:8px;margin-bottom:14px}
+  .hint{height:30px;padding:0 12px;border:1px solid hsl(var(--border));border-radius:999px;font-size:12.5px;display:inline-flex;align-items:center;gap:6px;color:hsl(var(--foreground));cursor:pointer}
+  .hint:hover{border-color:hsl(var(--primary));color:hsl(var(--primary-text))}
+  .composer{width:760px;border:1px solid hsl(var(--border));border-radius:3px;background:hsl(var(--card))}
+  .composer .q{padding:14px 14px 6px;font-size:14px;color:hsl(var(--muted-foreground));min-height:58px}
+  .composer .row{display:flex;align-items:center;gap:6px;padding:6px 8px}
+  .send{width:30px;height:30px;border-radius:3px;background:hsl(var(--primary));color:#fff;display:inline-flex;align-items:center;justify-content:center}
+  .recent{width:760px;margin-top:28px}
+  .rhead{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:hsl(var(--muted-foreground))}
+  /* 문서 열람 */
+  .split{flex:1;display:flex;min-height:0}
+  .doc{flex:1;overflow:auto;padding:24px 0}
+  .doccol{max-width:780px;margin:0 auto;padding:0 32px;line-height:1.75;font-size:14px}
+  .doccol h2{font-size:20px;font-weight:400;margin-bottom:4px}
+  .meta{font-size:12px;color:hsl(var(--muted-foreground));margin-bottom:18px;display:flex;gap:10px;align-items:center}
+  .doccol h3{font-size:15px;font-weight:600;margin:20px 0 6px}
+  .doccol p{margin-bottom:8px}
+  .doccol ol,.doccol ul{padding-left:22px;margin-bottom:8px}
+  .doccol code,.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:hsl(var(--secondary));padding:0 4px;border-radius:3px}
+  .doccol pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:hsl(var(--secondary));padding:10px 12px;margin:6px 0 10px;border:1px solid hsl(var(--border));border-radius:3px;line-height:1.6}
+  .hl{background:hsl(50 100% 88%)}
+  .toc{width:200px;border-right:1px solid hsl(var(--border));padding:16px 0;font-size:12.5px;flex-shrink:0;overflow:auto}
+  .toc a{display:block;padding:4px 16px;color:hsl(var(--muted-foreground));text-decoration:none}
+  .toc a.on{color:hsl(var(--primary-text));font-weight:500}
+  .toc .t{padding:0 16px 6px;font-size:11px;color:hsl(var(--muted-foreground))}
+  .rpanel{width:360px;border-left:1px solid hsl(var(--border));display:flex;flex-direction:column;flex-shrink:0}
+  .tabs{display:flex;border-bottom:1px solid hsl(var(--border));padding:0 8px}
+  .tabs span{padding:10px 12px;font-size:13px;color:hsl(var(--muted-foreground));cursor:pointer;border-bottom:2px solid transparent}
+  .tabs span.on{color:hsl(var(--foreground));border-bottom-color:hsl(var(--primary));font-weight:500}
+  .rbody{flex:1;overflow:auto;padding:14px}
+  .who{font-size:12px;color:hsl(var(--muted-foreground));margin-bottom:6px;display:flex;gap:6px;align-items:center}
+  .ubub{background:hsl(var(--secondary));padding:8px 10px;line-height:1.6;font-size:13px;border-radius:3px;margin-bottom:14px}
+  .abub{font-size:13px;line-height:1.7;margin-bottom:10px}
+  .abub p{margin-bottom:6px}
+  .cite{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 3px;font-size:10.5px;border:1px solid hsl(var(--primary)/.5);color:hsl(var(--primary-text));border-radius:3px;vertical-align:1px;cursor:pointer}
+  .mini{border:1px solid hsl(var(--border));border-radius:3px;margin-top:6px}
+  .mini table{font-size:12px}.mini td,.mini th{padding:4px 8px}
+  .rcomp{border-top:1px solid hsl(var(--border));padding:10px}
+  .rcomp .box{border:1px solid hsl(var(--border));border-radius:3px}
+  .rcomp .q{padding:10px;font-size:13px;color:hsl(var(--muted-foreground))}
+  .rcomp .row{display:flex;align-items:center;gap:6px;padding:4px 6px}
+  /* 대화 */
+  .thread{flex:1;overflow:auto;padding:22px 0}
+  .col{max-width:800px;margin:0 auto;padding:0 24px}
+  .msg{margin-bottom:22px}
+  .bubble{line-height:1.75}
+  .bubble p{margin-bottom:8px}
+  .bubble ol{padding-left:22px;margin-bottom:8px}
+  .steps{border:1px solid hsl(var(--border));border-radius:3px;margin-bottom:12px}
+  .steps summary{list-style:none;padding:6px 10px;font-size:12px;color:hsl(var(--muted-foreground));cursor:pointer;display:flex;gap:6px;align-items:center}
+  .steps summary::-webkit-details-marker{display:none}
+  .steps table{font-size:12px}.steps td,.steps th{padding:4px 10px}
+  .srcs{margin-top:10px}
+  .srcs .rhead{margin-bottom:4px}
+  .bcomp{border-top:1px solid hsl(var(--border));padding:12px 0}
+  /* 상단바 비교 */
+  .cmp{padding:28px 40px;overflow:auto}
+  .cmp h3{font-size:13px;font-weight:600;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+  .cmp .bar{border:1px solid hsl(var(--border));margin-bottom:12px}
+  .cmp .legend{font-size:12px;color:hsl(var(--muted-foreground));margin:-4px 0 26px;line-height:1.7}
+  .cmp .legend b{color:hsl(var(--foreground));font-weight:500}
+  .callout{position:absolute;font-size:11px;color:hsl(var(--crit));white-space:nowrap}
+  .flow{display:flex;align-items:center;gap:10px;font-size:12.5px;margin-top:8px;flex-wrap:wrap}
+  .flow .box{border:1px solid hsl(var(--border));border-radius:3px;padding:6px 10px;background:hsl(var(--card))}
+  .flow .box.p{border-color:hsl(var(--primary));color:hsl(var(--primary-text));background:hsl(var(--accent))}
+  .kv{display:grid;grid-template-columns:96px 1fr;font-size:12.5px;border:1px solid hsl(var(--border));border-radius:3px}
+  .kv div{padding:6px 10px;border-bottom:1px solid hsl(var(--border))}
+  .kv div:nth-child(odd){color:hsl(var(--muted-foreground));background:hsl(var(--secondary)/.6)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M20 7h-3a2 2 0 0 1-2-2V2"/><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"/><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-xc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+    <symbol id="i-infoc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-upl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></symbol>
+    <symbol id="i-dnl" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevr" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+    <symbol id="i-ship" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v8M12 14v8M2 12h8M14 12h8"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6M12 19h8"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></symbol>
+    <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  </defs>
+</svg>
+
+<nav class="mock-nav" aria-label="목업 화면">
+  <b>통합 문서 목업</b>
+  <button data-s="s0" class="on">⓪ 상단바 전/후</button>
+  <button data-s="s1">① 첫 화면 /assistant</button>
+  <button data-s="s2">② 문서함 /assistant/docs</button>
+  <button data-s="s3">③ 문서 열람 · 묻기</button>
+  <button data-s="s4">④ 대화 · 근거 문서</button>
+</nav>
+
+<!-- ───────── ⓪ 상단바 전/후 ───────── -->
+<section class="screen on" id="s0">
+<div class="frame">
+  <div class="cmp">
+    <h3>현재</h3>
+    <div class="bar">
+      <div class="topbar" style="position:relative">
+        <span class="tapp strike"><svg><use href="#i-check"/></svg>업무 관리</span>
+        <span class="tapp strike"><svg><use href="#i-check"/></svg>오늘 할 일</span>
+        <span class="tapp strike"><svg><use href="#i-files"/></svg>문서 관리</span>
+        <span class="tapp strike"><svg><use href="#i-file"/></svg>작업 가이드</span>
+        <span class="tapp strike"><svg><use href="#i-msg"/></svg>운영 노트보드</span>
+        <span class="tapp strike"><svg><use href="#i-file"/></svg>주간보고</span>
+        <span class="tapp strike"><svg><use href="#i-star"/></svg>즐겨찾기</span>
+        <span class="ibtn plain strike"><svg><use href="#i-plus"/></svg></span>
+        <div class="tright">
+          <span class="ibtn"><svg><use href="#i-bot"/></svg></span>
+          <span class="ibtn"><svg><use href="#i-bell"/></svg><span class="dot"></span></span>
+          <span class="ibtn plain"><svg><use href="#i-help"/></svg></span>
+          <span class="ibtn plain"><svg><use href="#i-user"/></svg></span>
+        </div>
+      </div>
+    </div>
+    <p class="legend"><b>삭제</b> 설치 앱 버튼(업무 도메인 leaf) · 즐겨찾기 flyout · 「+」 앱 추가 · 1024px 미만 「메뉴」 트리거</p>
+
+    <h3>변경 후</h3>
+    <div class="bar">
+      <div class="topbar">
+        <div class="tright">
+          <span class="ibtn cur showtip"><svg><use href="#i-bot"/></svg><span class="tip">DEVOPS AI ASSISTANT (Ctrl/⌘+J)</span></span>
+          <span class="ibtn"><svg><use href="#i-bell"/></svg><span class="dot"></span></span>
+          <span class="ibtn plain"><svg><use href="#i-help"/></svg></span>
+          <span class="ibtn plain"><svg><use href="#i-user"/></svg></span>
+        </div>
+      </div>
+    </div>
+    <p class="legend" style="margin-top:28px"><b>남김</b> 어시스턴트 · 알람 벨 · 도움말 · 계정. 화면 이동은 메인 사이드바(플랫폼) · 어시스턴트 사이드바(대화 · 문서 · 업무) · ⌘K.</p>
+
+    <h3>진입 흐름</h3>
+    <div class="flow">
+      <span class="box p">상단바 Bot</span><svg><use href="#i-chevr"/></svg>
+      <span class="box">/assistant — 새 대화 + 최근 문서</span><svg><use href="#i-chevr"/></svg>
+      <span class="box">문서함 /assistant/docs</span><svg><use href="#i-chevr"/></svg>
+      <span class="box">문서 열람 · 묻기</span>
+    </div>
+    <div class="flow">
+      <span class="box" style="visibility:hidden">상단바 Bot</span><svg style="visibility:hidden"><use href="#i-chevr"/></svg>
+      <span class="box">질문 → 답 + 근거 문서</span><svg><use href="#i-chevr"/></svg>
+      <span class="box">문서 열람</span>
+    </div>
+    <div class="flow">
+      <span class="box" style="visibility:hidden">상단바 Bot</span><svg style="visibility:hidden"><use href="#i-chevr"/></svg>
+      <span class="box">사이드바 「업무」</span><svg><use href="#i-chevr"/></svg>
+      <span class="box">기존 업무 화면(/tasks-mgmt · /wbs · /weekly-report …)</span>
+    </div>
+  </div>
+</div>
+<p class="note"><b>⚠ 영향</b> — 메인 사이드바는 platform·system 도메인만 그린다(<code>Sidebar.tsx</code> L193). 업무·지식 화면의 진입로가 지금은 상단바뿐이라, 같은 PR 에서 어시스턴트 사이드바 「업무」 묶음을 넣어야 한다(계획 §2.1·결정 1). 즐겨찾기는 상단바 전용 기능 → ⌘K 팔레트로 이동 제안(결정 2).</p>
+</section>
+
+<!-- 공용 조각: 상단바(변경 후) + 메인 사이드바 + 어시스턴트 사이드바 — JS 로 각 화면에 주입 -->
+<template id="tpl-top">
+  <div class="topbar">
+    <div class="tright">
+      <span class="ibtn cur" title="DEVOPS AI ASSISTANT" aria-label="DEVOPS AI ASSISTANT"><svg><use href="#i-bot"/></svg><span class="tip">DEVOPS AI ASSISTANT (Ctrl/⌘+J)</span></span>
+      <span class="ibtn" title="알람" aria-label="알람"><svg><use href="#i-bell"/></svg><span class="dot"></span></span>
+      <span class="ibtn plain" title="도움말" aria-label="도움말"><svg><use href="#i-help"/></svg></span>
+      <span class="ibtn plain" title="계정" aria-label="계정"><svg><use href="#i-user"/></svg></span>
+    </div>
+  </div>
+</template>
+<template id="tpl-main">
+  <div class="mainside">
+    <i title="클러스터 화면"><svg><use href="#i-ship"/></svg></i>
+    <i title="관측"><svg><use href="#i-eye"/></svg></i>
+    <i title="점검·진단"><svg><use href="#i-shield"/></svg></i>
+    <i title="운영 조작"><svg><use href="#i-term"/></svg></i>
+    <i title="구성·자산"><svg><use href="#i-layers"/></svg></i>
+    <i title="자동화·도구"><svg><use href="#i-cog"/></svg></i>
+  </div>
+</template>
+<template id="tpl-aside">
+  <aside class="aside">
+    <div class="ahead">
+      <span class="newbtn" data-go="s1"><svg><use href="#i-plus"/></svg><span>새 대화</span></span>
+      <span class="ibtn" title="사이드바 접기" aria-label="사이드바 접기"><svg><use href="#i-panel"/></svg></span>
+    </div>
+    <div class="agrp">문서<span class="sp"></span><span class="info"><svg class="s14"><use href="#i-infoc"/></svg><span class="tip">PEP 의 모든 문서 — 작업 가이드 · Q&amp;A · 위키 · 아키텍처 · 리포트 · 명령어 · 마인드맵 · 기술 동향. 저장소 MD 는 위키 원문(git 소스).</span></span></div>
+    <div class="anav">
+      <a data-nav="all" data-go="s2"><svg><use href="#i-files"/></svg>문서함<span class="warnn">3</span></a>
+    </div>
+    <div class="anav sub">
+      <a data-nav="guide">작업 가이드<span class="n">128</span></a>
+      <a>Q&amp;A 노트<span class="n">342</span></a>
+      <a>위키 페이지<span class="n">46</span></a>
+      <a>위키 원문<span class="n">311</span></a>
+      <a>아키텍처 문서<span class="n">18</span></a>
+      <a>점검 리포트<span class="n">92</span></a>
+      <a>명령어<span class="n">210</span></a>
+      <a>마인드맵<span class="n">12</span></a>
+      <a>기술 동향<span class="n">1,204</span></a>
+    </div>
+    <div class="agrp">업무</div>
+    <div class="anav">
+      <a><svg><use href="#i-check"/></svg>업무 관리<svg class="ext s14"><use href="#i-ext"/></svg></a>
+      <a><svg><use href="#i-check"/></svg>오늘 할 일<svg class="ext s14"><use href="#i-ext"/></svg></a>
+      <a><svg><use href="#i-check"/></svg>스프린트<svg class="ext s14"><use href="#i-ext"/></svg></a>
+      <a><svg><use href="#i-check"/></svg>WBS<svg class="ext s14"><use href="#i-ext"/></svg></a>
+      <a><svg><use href="#i-file"/></svg>주간보고<svg class="ext s14"><use href="#i-ext"/></svg></a>
+    </div>
+    <div class="agrp">어시스턴트</div>
+    <div class="anav">
+      <a><svg><use href="#i-grid"/></svg>기능 센터</a>
+      <a><svg><use href="#i-folder"/></svg>프로젝트</a>
+    </div>
+    <div class="agrp">채팅</div>
+    <div class="hist">
+      <a data-nav="c1" data-go="s4">Cilium 1.16 사전 점검</a>
+      <a>etcd 디프래그 주기</a>
+      <a>keycloak 세션 만료 원인</a>
+    </div>
+    <div class="afoot"><span>claude-opus-5-5</span><span>읽기 전용</span></div>
+  </aside>
+</template>
+
+<!-- ───────── ① 첫 화면 ───────── -->
+<section class="screen" id="s1">
+<div class="frame" data-nav-on="">
+  <div data-tpl="tpl-top"></div>
+  <div class="body">
+    <div data-tpl="tpl-main"></div>
+    <div data-tpl="tpl-aside"></div>
+    <main class="main">
+      <div class="empty">
+        <div class="bot"><svg><use href="#i-bot"/></svg></div>
+        <div class="nm">DEVOPS ASSISTANT</div>
+        <h2>무엇을 도와드릴까요?</h2>
+        <div class="hints">
+          <span class="hint"><svg class="s14"><use href="#i-search"/></svg>문서 찾기</span>
+          <span class="hint"><svg class="s14"><use href="#i-file"/></svg>문서 요약</span>
+          <span class="hint"><svg class="s14"><use href="#i-alert"/></svg>장애 분석</span>
+          <span class="hint"><svg class="s14"><use href="#i-term"/></svg>로그 정리</span>
+        </div>
+        <div class="composer">
+          <div class="q">질문하거나 문서를 찾아보세요 — @기능 · #문서</div>
+          <div class="row">
+            <span class="ibtn plain" title="기능" aria-label="기능">@</span>
+            <span class="ibtn plain" title="첨부" aria-label="첨부"><svg><use href="#i-clip"/></svg></span>
+            <span class="sp" style="flex:1"></span>
+            <span class="chip on"><svg class="s14"><use href="#i-files"/></svg><b>문서 전체</b><svg class="s14"><use href="#i-chev"/></svg></span>
+            <span class="chip">클러스터 <b>전체</b></span>
+            <span class="chip">읽기 전용</span>
+            <span class="send" title="보내기" aria-label="보내기"><svg><use href="#i-up"/></svg></span>
+          </div>
+        </div>
+        <div class="recent">
+          <div class="rhead">최근 문서<span class="sp" style="flex:1"></span><span class="lnk" data-go="s2">문서함</span></div>
+          <div style="border:1px solid hsl(var(--border));border-radius:3px">
+          <table>
+            <thead><tr><th class="st" aria-label="상태"></th><th>제목</th><th>종류</th><th>작성</th><th style="text-align:right">수정</th></tr></thead>
+            <tbody>
+              <tr><td class="lv-warn" title="재게시 필요"><svg><use href="#i-alert"/></svg></td><td><a data-go="s3">Cilium 업그레이드 절차 (1.15 → 1.16)</a></td><td class="mut">작업 가이드</td><td class="mut">ops.kim</td><td class="num mut">12-13 17:42</td></tr>
+              <tr><td></td><td><a>2026-12-14 운영 점검 리포트</a></td><td class="mut">점검 리포트</td><td class="mut">llm-ops</td><td class="num mut">12-14 07:31</td></tr>
+              <tr><td></td><td><a>docs/DEPLOY_GUIDE.md</a></td><td class="mut">위키 원문</td><td class="mut">git</td><td class="num mut">12-14 01:41</td></tr>
+              <tr><td></td><td><a>Keycloak 세션이 30분마다 끊김</a></td><td class="mut">Q&amp;A 노트</td><td class="mut">ops.choi</td><td class="num mut">12-11 10:05</td></tr>
+              <tr><td></td><td><a>노드 NotReady 원인 정리</a></td><td class="mut">위키 페이지</td><td class="mut">llm-wiki</td><td class="num mut">12-10 22:14</td></tr>
+            </tbody>
+          </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<p class="note"><b>① 첫 화면</b> — 기존 빈 대화 화면에 두 가지만 더한다: 입력창 범위 칩 <b>문서 전체</b>(문서 종류 하나 · 프로젝트 지식으로 좁히기)와 아래 <b>최근 문서</b> 시트 5행(내가 열거나 고친 문서). 힌트 버튼 첫 칸은 「문서 찾기」. 사이드바 문서함 옆 숫자 <code>3</code> 은 문제(재게시 필요 · 동기화 오류 · 승인 대기 제안) 건수 — 없으면 숨김. 「업무」 링크는 기존 화면으로 이동(↗ hover).</p>
+</section>
+
+<!-- ───────── ② 문서함 ───────── -->
+<section class="screen" id="s2">
+<div class="frame" data-nav-on="all">
+  <div data-tpl="tpl-top"></div>
+  <div class="body">
+    <div data-tpl="tpl-main"></div>
+    <div data-tpl="tpl-aside"></div>
+    <main class="main">
+      <div class="phead">
+        <h1>문서함</h1>
+        <span class="sp"></span>
+        <span class="btn"><svg class="s14"><use href="#i-dnl"/></svg>Confluence 가져오기</span>
+        <span class="btn"><svg class="s14"><use href="#i-cog"/></svg>동기화 설정</span>
+        <span class="btn btnp"><svg class="s14"><use href="#i-plus"/></svg>새 문서<svg class="s14"><use href="#i-chev"/></svg></span>
+      </div>
+      <div class="alertline"><svg><use href="#i-alert"/></svg>동기화 필요 2건 · 승인 대기 제안 1건<span class="sp"></span><span class="btn">보기</span><span class="btn">재게시 1건</span></div>
+      <div class="fbar">
+        <span class="search"><svg><use href="#i-search"/></svg>제목 · 본문 검색</span>
+        <span class="toggle"><span class="sw on"></span>AI 검색<span class="info"><svg class="s14"><use href="#i-infoc"/></svg><span class="tip">임베딩 의미 검색 — 작업 가이드 · Q&amp;A · 위키. 나머지 종류와 LLM 미기동 시는 글자 검색.</span></span></span>
+        <span class="sep"></span>
+        <span class="chip on">전체 <span class="n">851</span></span>
+        <span class="chip">작업 가이드 <span class="n">128</span></span>
+        <span class="chip">Q&amp;A <span class="n">342</span></span>
+        <span class="chip">위키 <span class="n">357</span></span>
+        <span class="chip">아키텍처 <span class="n">18</span></span>
+        <span class="chip">리포트 <span class="n">92</span></span>
+        <span class="chip">명령어 <span class="n">210</span></span>
+        <span class="chip">마인드맵 <span class="n">12</span></span>
+        <span class="chip" title="기본 제외 — 눌러서 포함">기술 동향 <span class="n">1,204</span></span>
+        <span class="sp" style="flex:1"></span>
+        <span class="chip">상태 <b>전체</b><svg class="s14"><use href="#i-chev"/></svg></span>
+        <span class="chip">출처 <b>전체</b><svg class="s14"><use href="#i-chev"/></svg></span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr>
+            <th class="st" aria-label="상태"></th><th>제목</th><th>종류</th><th>분류</th><th>작성</th><th>출처</th>
+            <th>동기화 <span class="info"><svg class="s14"><use href="#i-infoc"/></svg><span class="tip">Confluence 연결 문서의 상태와 버전 · 위키는 승인본 버전 · git 원문은 커밋.</span></span></th>
+            <th style="text-align:right">수정</th><th aria-label="동작"></th>
+          </tr></thead>
+          <tbody>
+            <tr><td class="lv-warn" title="재게시 필요 — PEP 에서 2회 수정"><svg><use href="#i-alert"/></svg></td><td><a data-go="s3">Cilium 업그레이드 절차 (1.15 → 1.16)</a></td><td>작업 가이드</td><td class="mut">배포</td><td class="mut">ops.kim</td><td><span class="tag info">Confluence</span></td><td><span class="tag warn">재게시 필요</span> <span class="mut">v14</span></td><td class="num mut">12-13 17:42</td><td><span class="btn">게시</span></td></tr>
+            <tr><td class="lv-crit" title="게시 실패 — 401 세션 만료"><svg><use href="#i-xc"/></svg></td><td><a>etcd 디프래그 런북</a></td><td>작업 가이드</td><td class="mut">운영</td><td class="mut">ops.lee</td><td><span class="tag info">Confluence</span></td><td><span class="tag crit">오류</span> <span class="mut">v9</span></td><td class="num mut">12-12 09:20</td><td><span class="btn">다시 가져오기</span></td></tr>
+            <tr><td class="lv-info" title="LLM 변경 제안 승인 대기"><svg><use href="#i-infoc"/></svg></td><td><a>containerd 레지스트리 미러 설정</a></td><td>위키 페이지</td><td class="mut">CONTAINERD</td><td class="mut">llm-wiki</td><td><span class="tag mut">위키</span></td><td><span class="tag info">제안 1</span> <span class="mut">v3</span></td><td class="num mut">12-12 03:10</td><td><span class="btn">검토</span></td></tr>
+            <tr><td></td><td><a>2026-12-14 운영 점검 리포트</a></td><td>점검 리포트</td><td class="mut">전체</td><td class="mut">llm-ops</td><td><span class="tag mut">PEP</span></td><td class="mut">—</td><td class="num mut">12-14 07:31</td><td></td></tr>
+            <tr><td></td><td><a>docs/DEPLOY_GUIDE.md</a></td><td>위키 원문</td><td class="mut">저장소</td><td class="mut">git</td><td><span class="tag mut">git</span></td><td class="mut"><span class="code">e108dc8</span></td><td class="num mut">12-14 01:41</td><td></td></tr>
+            <tr><td></td><td><a>결제 서비스 아키텍처</a></td><td>아키텍처 문서</td><td class="mut">payment</td><td class="mut">자동</td><td><span class="tag mut">PEP</span></td><td class="mut">12-14 03:00</td><td class="num mut">12-14 03:00</td><td></td></tr>
+            <tr><td></td><td><a>kubelet 인증서 갱신</a></td><td>작업 가이드</td><td class="mut">운영</td><td class="mut">ops.park</td><td><span class="tag info">Confluence</span></td><td class="mut">v21</td><td class="num mut">12-11 16:02</td><td></td></tr>
+            <tr><td></td><td><a>Keycloak 세션이 30분마다 끊김</a></td><td>Q&amp;A 노트</td><td class="mut">KEYCLOAK</td><td class="mut">ops.choi</td><td><span class="tag mut">PEP</span></td><td class="mut">—</td><td class="num mut">12-11 10:05</td><td></td></tr>
+            <tr><td></td><td><a>노드 NotReady 원인 정리</a></td><td>위키 페이지</td><td class="mut">K8S</td><td class="mut">llm-wiki</td><td><span class="tag mut">위키</span></td><td class="mut">v6</td><td class="num mut">12-10 22:14</td><td></td></tr>
+            <tr><td></td><td><a><span class="code">etcdctl endpoint status -w table</span></a></td><td>명령어</td><td class="mut">ETCD</td><td class="mut">ops.lee</td><td><span class="tag mut">PEP</span></td><td class="mut">—</td><td class="num mut">12-09 14:33</td><td></td></tr>
+            <tr><td></td><td><a>Cilium 1.16 네트워크 정책 정리</a></td><td>마인드맵</td><td class="mut">CILIUM</td><td class="mut">ops.kim</td><td><span class="tag mut">PEP</span></td><td class="mut">—</td><td class="num mut">12-08 11:47</td><td></td></tr>
+            <tr><td></td><td><a>Jenkins 에이전트 교체 절차</a></td><td>작업 가이드</td><td class="mut">CI/CD</td><td class="mut">ops.jung</td><td><span class="tag mut">PEP</span></td><td class="mut">—</td><td class="num mut">12-05 18:20</td><td></td></tr>
+            <tr><td></td><td><a>ArgoCD sync 가 OutOfSync 로 남음</a></td><td>Q&amp;A 노트</td><td class="mut">ARGOCD</td><td class="mut">ops.choi</td><td><span class="tag mut">PEP</span></td><td class="mut">—</td><td class="num mut">12-04 09:12</td><td></td></tr>
+            <tr class="fold"><td></td><td colspan="8">851개 중 13개 · 스크롤하면 더 불러옴</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</div>
+<p class="note"><b>② 문서함</b> — 지식 허브(<code>/docs</code>)와 문서 관리(<code>/documents</code>)를 대체. 행 = 문서, 문제 행(재게시 필요 · 오류 · 제안)만 상태 아이콘 · 먼저 정렬, 나머지는 최근 수정 순 · 상태 칸 비움. 행 동작 버튼은 문제 행에만. 「새 문서」 ▾ = 종류 선택(작업 가이드 · Q&amp;A · 명령어 · 마인드맵) → 기존 작성 화면. 「Confluence 가져오기」 · 「동기화 설정」은 기존 위저드·대화상자 재사용. viewer 는 게시 · 가져오기 비활성 + 사유(hover). URL 상태 <code>?kind=&amp;q=&amp;status=&amp;src=</code>.</p>
+</section>
+
+<!-- ───────── ③ 문서 열람 ───────── -->
+<section class="screen" id="s3">
+<div class="frame" data-nav-on="guide">
+  <div data-tpl="tpl-top"></div>
+  <div class="body">
+    <div data-tpl="tpl-main"></div>
+    <div data-tpl="tpl-aside"></div>
+    <main class="main">
+      <div class="phead">
+        <span class="crumb"><a data-go="s2">문서함</a><svg class="s14"><use href="#i-chevr"/></svg><a>작업 가이드</a><svg class="s14"><use href="#i-chevr"/></svg></span>
+        <h1>Cilium 업그레이드 절차 (1.15 → 1.16)</h1>
+        <span class="sp"></span>
+        <span class="btn"><svg class="s14"><use href="#i-pen"/></svg>편집</span>
+        <span class="btn"><svg class="s14"><use href="#i-dnl"/></svg>다시 가져오기</span>
+        <span class="btn btnp"><svg class="s14"><use href="#i-upl"/></svg>게시</span>
+      </div>
+      <div class="alertline"><svg><use href="#i-alert"/></svg>재게시 필요 — Confluence v14 이후 PEP 수정 2회</div>
+      <div class="split">
+        <nav class="toc" aria-label="목차">
+          <div class="t">목차</div>
+          <a>1. 범위</a>
+          <a class="on">2. 사전 점검</a>
+          <a>3. 업그레이드</a>
+          <a>4. 검증</a>
+          <a>5. 롤백</a>
+        </nav>
+        <div class="doc">
+          <div class="doccol">
+            <h2>Cilium 업그레이드 절차 (1.15 → 1.16)</h2>
+            <div class="meta"><span>ops.kim</span><span>·</span><span>배포</span><span>·</span><span>활성</span><span>·</span><span>12-13 17:42</span></div>
+            <h3>1. 범위</h3>
+            <p>운영 클러스터 3개(prod-a · prod-b · dr). Helm 차트 <code>cilium/cilium</code> 1.16.4, kube-proxy 대체 모드 유지.</p>
+            <h3>2. 사전 점검</h3>
+            <ol>
+              <li class="hl">프리플라이트 DaemonSet 으로 이미지 미리 받기 — <code>helm template ... --set preflight.enabled=true</code></li>
+              <li class="hl"><code>cilium status --wait</code> 전부 OK, <code>cilium-health</code> 노드 간 도달 100%</li>
+              <li>CiliumNetworkPolicy 중 <code>toFQDNs</code> 사용 정책 목록화 — 1.16 에서 DNS 프록시 동작 변경</li>
+              <li>BPF 맵 사용률 80% 미만 확인(PEP 「Cilium 데이터패스」)</li>
+            </ol>
+            <h3>3. 업그레이드</h3>
+            <pre>helm upgrade cilium cilium/cilium --version 1.16.4 \
+  -n kube-system --reuse-values \
+  --set upgradeCompatibility=1.15</pre>
+            <p>노드 롤링은 <code>maxUnavailable: 2</code> — 유지보수 창을 먼저 연다.</p>
+            <h3>4. 검증</h3>
+            <p>Hubble 드롭 증가 여부, <code>cilium connectivity test</code> 통과.</p>
+          </div>
+        </div>
+        <aside class="rpanel">
+          <div class="tabs"><span class="on">묻기</span><span>관련</span><span>정보</span></div>
+          <div class="rbody">
+            <div class="who"><svg class="s14"><use href="#i-user"/></svg>나</div>
+            <div class="ubub">사전 점검 중에 꼭 해야 하는 것만 3줄로</div>
+            <div class="who"><svg class="s14"><use href="#i-bot"/></svg>어시스턴트 · 이 문서</div>
+            <div class="abub">
+              <p>1. 프리플라이트로 1.16.4 이미지를 미리 받는다 <span class="cite">§2-1</span></p>
+              <p>2. <code class="code">cilium status</code> · 노드 간 도달 100% 확인 <span class="cite">§2-2</span></p>
+              <p>3. <code class="code">toFQDNs</code> 정책 목록화 — 1.16 DNS 프록시 변경 영향 <span class="cite">§2-3</span></p>
+            </div>
+            <div class="who" style="margin-top:14px">관련 문서</div>
+            <div class="mini">
+              <table><tbody>
+                <tr><td><a>Cilium 1.16 네트워크 정책 정리</a></td><td class="mut">마인드맵</td></tr>
+                <tr><td><a>Cilium 1.16 릴리스 요약</a></td><td class="mut">기술 동향</td></tr>
+                <tr><td><a>Hubble 드롭 급증 대응</a></td><td class="mut">Q&amp;A</td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="rcomp">
+            <div class="box">
+              <div class="q">이 문서에 묻기</div>
+              <div class="row"><span class="chip on"><svg class="s14"><use href="#i-file"/></svg><b>이 문서</b></span><span class="sp" style="flex:1"></span><span class="send" title="보내기" aria-label="보내기"><svg><use href="#i-up"/></svg></span></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+<p class="note"><b>③ 문서 열람</b> — 좌 목차 · 가운데 본문 · 우 패널(묻기 · 관련 · 정보). 묻기는 범위 칩 <b>이 문서</b> 고정 대화(근거 = 이 문서, 인용 <code>§2-1</code> 누르면 본문 해당 줄 강조). 「대화로 열기」 시 <code>/assistant/c/:id</code> 로 이어감. 「편집」은 1단계에서 기존 <code>/work-guides/:id/edit</code> 로 이동, 읽기 전용 종류(위키 원문 · 아키텍처 · 리포트)는 비활성 + 사유. 게시 · 다시 가져오기는 기존 <code>ConfluencePullConfirm</code> · 원격 버전 확인 흐름 그대로.</p>
+</section>
+
+<!-- ───────── ④ 대화 · 근거 문서 ───────── -->
+<section class="screen" id="s4">
+<div class="frame" data-nav-on="c1">
+  <div data-tpl="tpl-top"></div>
+  <div class="body">
+    <div data-tpl="tpl-main"></div>
+    <div data-tpl="tpl-aside"></div>
+    <main class="main">
+      <div class="phead">
+        <h1>Cilium 1.16 사전 점검</h1>
+        <span class="chip">범위 <b>문서 전체</b></span>
+        <span class="sp"></span>
+        <span class="btn">공유</span>
+      </div>
+      <div class="thread">
+        <div class="col">
+          <div class="msg">
+            <div class="who"><svg class="s14"><use href="#i-user"/></svg>나</div>
+            <div class="ubub">prod-b 를 Cilium 1.16 으로 올리려는데 사전에 뭘 확인해야 돼? 예전에 문제 있었던 것도 같이</div>
+          </div>
+          <div class="msg">
+            <div class="who"><svg class="s14"><use href="#i-bot"/></svg>어시스턴트</div>
+            <details class="steps">
+              <summary><svg class="s14"><use href="#i-chevr"/></svg>조사 과정 · 도구 3 · 4.1초</summary>
+              <table>
+                <thead><tr><th>도구</th><th>대상</th><th>결과</th><th style="text-align:right">소요</th></tr></thead>
+                <tbody>
+                  <tr><td class="code">docs_search</td><td class="mut">"cilium 1.16 업그레이드 사전 점검"</td><td>문서 6</td><td class="num mut">0.8s</td></tr>
+                  <tr><td class="code">ops_notes_search</td><td class="mut">"cilium 업그레이드 장애"</td><td>노트 2</td><td class="num mut">0.4s</td></tr>
+                  <tr><td class="code">k8s_list</td><td class="mut">prod-b · ciliumnetworkpolicies</td><td>toFQDNs 4개</td><td class="num mut">2.9s</td></tr>
+                </tbody>
+              </table>
+            </details>
+            <div class="bubble">
+              <p>문서 기준 사전 점검은 네 가지입니다 <span class="cite">1</span>.</p>
+              <ol>
+                <li>프리플라이트 DaemonSet 으로 1.16.4 이미지 미리 받기</li>
+                <li><code class="code">cilium status --wait</code> 와 노드 간 도달 100%</li>
+                <li><code class="code">toFQDNs</code> 정책 확인 — prod-b 에 4개 있습니다(조회 결과). 1.16 DNS 프록시 변경 영향 대상 <span class="cite">1</span> <span class="cite">3</span></li>
+                <li>BPF 맵 사용률 80% 미만</li>
+              </ol>
+              <p>예전 문제: 1.15 업그레이드 때 롤링 도중 Hubble 드롭이 급증해 <code class="code">maxUnavailable</code> 를 2로 줄였습니다 <span class="cite">2</span>. 유지보수 창을 먼저 여는 것이 절차에 들어가 있습니다 <span class="cite">1</span>.</p>
+            </div>
+            <div class="srcs">
+              <div class="rhead">근거 문서</div>
+              <div style="border:1px solid hsl(var(--border));border-radius:3px">
+                <table>
+                  <thead><tr><th style="width:36px">#</th><th>문서</th><th>종류</th><th>위치</th><th style="text-align:right">일치</th></tr></thead>
+                  <tbody>
+                    <tr><td class="num">1</td><td><a data-go="s3">Cilium 업그레이드 절차 (1.15 → 1.16)</a></td><td class="mut">작업 가이드</td><td class="mut">§2 사전 점검 · §3</td><td class="num mut">0.91</td></tr>
+                    <tr><td class="num">2</td><td><a>Hubble 드롭 급증 대응</a></td><td class="mut">Q&amp;A 노트</td><td class="mut">답변</td><td class="num mut">0.84</td></tr>
+                    <tr><td class="num">3</td><td><a>Cilium 1.16 릴리스 요약</a></td><td class="mut">기술 동향</td><td class="mut">DNS proxy</td><td class="num mut">0.77</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bcomp">
+        <div class="col">
+          <div class="composer" style="width:auto">
+            <div class="q" style="min-height:40px">이어서 묻기</div>
+            <div class="row">
+              <span class="ibtn plain" title="기능" aria-label="기능">@</span>
+              <span class="ibtn plain" title="첨부" aria-label="첨부"><svg><use href="#i-clip"/></svg></span>
+              <span class="sp" style="flex:1"></span>
+              <span class="chip on"><b>문서 전체</b></span>
+              <span class="chip">클러스터 <b>prod-b</b></span>
+              <span class="send" title="보내기" aria-label="보내기"><svg><use href="#i-up"/></svg></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<p class="note"><b>④ 대화 · 근거 문서</b> — 새 읽기 도구 <code>docs_search</code>(통합 문서 검색)가 조사 과정 시트에 보이고, 답의 인용 번호는 아래 <b>근거 문서</b> 시트(번호 · 문서 · 종류 · 위치(헤딩) · 일치도)와 연결된다. 문서 링크 → ③ 열람(해당 헤딩으로 스크롤). 문서 종류 범위를 칩으로 좁힐 수 있다.</p>
+</section>
+
+<script>
+  // 공용 조각 주입
+  document.querySelectorAll('[data-tpl]').forEach(function (slot) {
+    var tpl = document.getElementById(slot.getAttribute('data-tpl'));
+    slot.replaceWith(tpl.content.cloneNode(true));
+  });
+  // 사이드바 현재 항목
+  document.querySelectorAll('.frame[data-nav-on]').forEach(function (f) {
+    var on = f.getAttribute('data-nav-on');
+    if (!on) return;
+    f.querySelectorAll('[data-nav="' + on + '"]').forEach(function (a) { a.classList.add('on'); });
+  });
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === id); });
+    document.querySelectorAll('.mock-nav button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-s') === id); });
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.mock-nav button').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.getAttribute('data-s')); });
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go]');
+    if (t) { e.preventDefault(); show(t.getAttribute('data-go')); }
+  });
+  if (location.hash && document.getElementById(location.hash.slice(1))) show(location.hash.slice(1));
+</script>
+</body>
+</html>

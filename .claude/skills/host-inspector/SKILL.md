@@ -38,9 +38,9 @@ description: Cloudera Manager 의 Host Inspector 와 Ambari 의 Host Checks(호�
 
 1. **UI-First** — 검사 기준값(swappiness 상한, 허용 시계 차, 필수 사용자·UID, 허용 커널 목록 등)은 코드 상수가 아니라
    `AppSetting` 또는 규칙 DB 행. 시드는 첫 부팅 기본값일 뿐이다. 이미 있는 `NodeParamWatchRule`(sysctl 판정)을 재사용한다.
-2. **실행 = 실시간 로그** — "인스펙터 실행" 버튼은 SSE 실행 로그(`RunLogPanel`) + `useLogPref('<key>')` 로 "로그 보기"
-   선택을 제공. 노드에 나가는 명령은 SSH(`ssh_runner`)·파드 exec(`kubectl_exec.safe_pod_exec`) 길목을 쓰면 이미
-   `services/command_trace.py` 에 기록된다 — 새 길목을 만들면 `record()` 를 직접 호출해 ADMIN 이 실제 명령을 보게 한다.
+2. **실행 = 결과 + 오류 토스트** — "인스펙터 실행" 버튼에 실행 로그 화면을 붙이지 않는다(2026-12-14 변경, 모듈 문서의
+   실행 로그 언급보다 우선). 결과는 검사 결과 표에, 오류는 오류 토스트로. 노드에 나가는 명령은 SSH(`ssh_runner`)·파드 exec(`kubectl_exec.safe_pod_exec`) 길목을 쓰면 이미
+   `services/command_trace.py` 에 기록된다 — 새 길목을 만들면 `record()` 를 직접 호출해 추적·감사 기록을 남긴다.
 3. **읽기 전용** — 인스펙터는 노드를 **절대 바꾸지 않는다**. 조치는 "안내(명령 텍스트)" 까지만, 실행은 별도 화면
    (`/bulk-exec`, 서비스 구성 적용)에서 operator 가 한다. Ambari HostCleanup 같은 정리 스크립트를 자동 실행하지 않는다.
 4. **권한** — 실행 버튼은 `useCanOperate()` + `withHint` 로 비활성(숨기지 않음), 백엔드는 `require_operator` +

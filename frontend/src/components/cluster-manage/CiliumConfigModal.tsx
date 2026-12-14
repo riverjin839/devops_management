@@ -66,7 +66,7 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="설정 항목 검색..."
+              placeholder="설정 항목 검색…"
               className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
           </div>

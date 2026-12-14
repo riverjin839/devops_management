@@ -5,7 +5,7 @@ import type { AxiosError } from 'axios';
 import { Play, Settings, RefreshCw, ClipboardList } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
-import { EmptyState, PageShell, RunLogPanel, Skeleton, StatusBadge } from '@/components/common';
+import { EmptyState, PageShell, Skeleton, StatusBadge } from '@/components/common';
 import type { StatusVariant } from '@/components/common';
 import {
   AiSummaryCard,
@@ -29,7 +29,6 @@ import {
 } from '@/hooks/useDailyCheck';
 import { useDeepCheckDefinitions } from '@/hooks/useDeepCheckDefinitions';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry, type RunLogLevel } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { deepCheckApi, type DailyCheckLogLite } from '@/services/api';
 import type { DeepCheckResult } from '@/types';
 import { parseUTC, cn } from '@/lib/utils';
@@ -60,44 +59,6 @@ const RUN_STATUS_KO: Record<string, string> = { healthy: '정상', warning: '경
 const statusKo = (s?: string | null) => (s ? RUN_STATUS_KO[s] ?? s : '—');
 const statusLevel = (s?: string | null): RunLogLevel =>
   s === 'critical' ? 'error' : s === 'warning' || s === 'pending' ? 'warn' : 'info';
-
-/** 기본 점검 응답 → 실행 로그 줄(API 서버 · 컴포넌트 · 노드 · kube-system 파드 · 경고/에러 · 종합). */
-function summarizeDailyRun(res: DailyCheckRunDetail): RunLogEntry[] {
-  const out: RunLogEntry[] = [];
-  const apiErr = res.apiServerDetails?.error;
-  out.push([
-    statusLevel(res.apiServerStatus),
-    `API 서버 · ${statusKo(res.apiServerStatus)}${res.apiServerResponseTimeMs != null ? ` · 응답 ${res.apiServerResponseTimeMs}ms` : ''}${apiErr ? ` — ${apiErr}` : ''}`,
-  ]);
-  for (const [name, v] of Object.entries(res.componentsStatus ?? {})) {
-    if (typeof v === 'string') out.push(['error', `컴포넌트 점검 실패 — ${v}`]);
-    else out.push([statusLevel(v.status), `컴포넌트 ${name} · ${statusKo(v.status)}${v.message ? ` · ${v.message}` : ''}`]);
-  }
-  const total = res.totalNodes ?? 0;
-  const ready = res.readyNodes ?? 0;
-  out.push([ready < total ? 'warn' : 'info', `노드 Ready ${ready}/${total}`]);
-  const notReady = (res.nodesStatus ?? []).filter((n) => n.status && n.status !== 'Ready').map((n) => n.name ?? '?');
-  if (notReady.length > 0) out.push(['warn', `NotReady 노드 ${notReady.length}대 — ${notReady.join(', ')}`]);
-  const pods = res.systemPodsStatus ?? [];
-  let podIssues = 0;
-  for (const p of pods) {
-    if (p.error) { out.push(['error', `kube-system 파드 조회 실패 — ${p.error}`]); podIssues += 1; continue; }
-    const badPhase = p.status && p.status !== 'Running' && p.status !== 'Succeeded';
-    const manyRestarts = (p.restarts ?? 0) > 10;
-    if (badPhase || manyRestarts) {
-      podIssues += 1;
-      out.push(['warn', `kube-system 파드 이상 · ${p.name ?? '?'} · ${p.status ?? '—'} · 재시작 ${p.restarts ?? 0}회`]);
-    }
-  }
-  if (podIssues === 0) out.push(['info', `kube-system 파드 ${pods.length}개 · 이상 없음`]);
-  for (const w of res.warningMessages ?? []) out.push(['warn', `경고 — ${w}`]);
-  for (const e of res.errorMessages ?? []) out.push(['error', `에러 — ${e}`]);
-  out.push([
-    statusLevel(res.overallStatus),
-    `종합 상태 ${statusKo(res.overallStatus)}${res.checkDurationSeconds != null ? ` · 소요 ${res.checkDurationSeconds}초` : ''}`,
-  ]);
-  return out;
-}
 
 export function DailyCheckReviewPage() {
   const [params, setParams] = useSearchParams();
@@ -134,7 +95,6 @@ export function DailyCheckReviewPage() {
   // 실행 로그 — 기본/심층 점검은 따로 돌 수 있어 버퍼를 나눈다. "로그 보기" 선택은 화면 단위로 공유.
   const dailyLog = useRunLog();
   const deepLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('daily-check-review-run');
   const deepAbort = useRef<AbortController | null>(null);
   useEffect(() => () => deepAbort.current?.abort(), [clusterId]);
 
@@ -143,9 +103,7 @@ export function DailyCheckReviewPage() {
     const name = cluster?.name ?? clusterId.slice(0, 8);
     await runLogged(dailyLog, {
       title: `기본 점검 — ${name}`,
-      first: `${name} — API 서버 · 컴포넌트 · 노드 · kube-system 파드 점검 요청`,
-      fn: async () => (await runDaily.mutateAsync(clusterId)).data as DailyCheckRunDetail,
-      summarize: summarizeDailyRun,
+      fn: async () => (await runDaily.mutateAsync(clusterId)).data as DailyCheckRunDetail
     });
   };
 
@@ -169,18 +127,13 @@ export function DailyCheckReviewPage() {
 
     const r = await runLogged(deepLog, {
       title: `심층 점검 — ${name}`,
-      first: `${name} — 활성 심층 점검 정의 ${expected ?? '?'}개 실행 요청`,
       fn: async () => {
         try {
           baseline = new Set((await deepCheckApi.listResults(clusterId, { limit: 100 })).data.map((x) => x.id));
         } catch { baseline = null; }
         return (await runDeep.mutateAsync(clusterId)).data;
       },
-      summarize: (res) =>
-        res.status === 'queued'
-          ? [['info', `큐잉됨 · task ${res.taskId || '—'} — 결과가 저장되는 대로 항목별로 표시`]]
-          : [['warn', `워커 없음 → 동기 폴백 실행 · 점검 ${res.checksRun ?? 0}개 완료`]],
-      keepOpen: true,
+      keepOpen: true
     });
     if (!r.ok) return;
     if (r.data.status !== 'queued') {
@@ -254,7 +207,7 @@ export function DailyCheckReviewPage() {
               type="button"
               onClick={handleRunDaily}
               disabled={!clusterId || runDaily.isPending}
-              title="기본 헬스 체크 (API/Components/Nodes/Pods) — 새 점검 회차를 생성합니다"
+              title="기본 헬스 점검(API·컴포넌트·노드·파드) — 새 점검 회차를 생성합니다"
               className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${runDaily.isPending ? 'animate-spin' : ''}`} />
@@ -279,8 +232,8 @@ export function DailyCheckReviewPage() {
             </Link>
           </div>
 
-          <RunLogPanel run={dailyLog} show={showLog} onShowChange={setShowLog} />
-          <RunLogPanel run={deepLog} show={showLog} onShowChange={setShowLog} />
+
+
 
           <DailyCheckLogPicker
             clusterId={clusterId}

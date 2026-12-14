@@ -53,6 +53,8 @@ from app.routers import (
     alarm_requests_router,
     reactions_router,
     mindmap_router,
+    sheets_router,
+    chart_maker_router,
     management_server_router,
     isilon_nfs_router,
     infra_nodes_router,
@@ -1566,6 +1568,12 @@ def _run_migrations():
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
     # lifecycle_runs: 라이프사이클·K8S 인스펙터 실행 — 클러스터별 최근 실행 이력.
+    # lifecycle_checks: 기본 항목 설명의 「노드 인스펙터」 → 「K8S 인스펙터 노드 보기」(노드 인스펙터를 합친 뒤 이름).
+    # REPLACE 라 이미 바뀐 행·관리자가 다르게 고친 행은 그대로다.
+    if "lifecycle_checks" in inspector.get_table_names():
+        _safe_exec("UPDATE lifecycle_checks SET hint = REPLACE(hint, '노드 인스펙터 「', 'K8S 인스펙터 노드 보기 「') "
+                   "WHERE origin = 'builtin' AND hint LIKE '%노드 인스펙터 「%'",
+                   label="lifecycle_checks.hint 노드 보기 이름")
     if "lifecycle_runs" in inspector.get_table_names():
         _safe_create_index("ix_lifecycle_runs_cluster_started", "lifecycle_runs", "(cluster_id, started_at)")
     # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
@@ -1752,6 +1760,20 @@ def _run_migrations():
         _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
+        # (받는 사람, 중복 방지 키) 유일 — 겹친 실행이 남긴 중복은 가장 먼저 만든 행만 남기고 지운 뒤 건다.
+        _safe_exec(
+            "DELETE FROM user_notifications n USING user_notifications o "
+            "WHERE n.dedupe_key IS NOT NULL AND n.recipient_user_id IS NOT NULL "
+            "AND o.recipient_user_id = n.recipient_user_id AND o.dedupe_key = n.dedupe_key "
+            "AND (o.created_at, o.id::text) < (n.created_at, n.id::text)",
+            label="user_notifications dedupe duplicates cleanup",
+        )
+        _safe_exec(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_user_notifications_recipient_dedupe "
+            "ON user_notifications (recipient_user_id, dedupe_key) "
+            "WHERE dedupe_key IS NOT NULL AND recipient_user_id IS NOT NULL",
+            label="index uq_user_notifications_recipient_dedupe",
+        )
         _safe_create_index("ix_user_notifications_external_status", "user_notifications", "(external_status)")
         # 예전 행 채우기 — username·사번은 유일하므로 그대로, display_name 은 활성 사용자 중 한 명일 때만
         # (동명이인이면 비워 둔다 — 조회도 그런 이름은 매칭하지 않는다).
@@ -2930,7 +2952,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.143.4",
+    version="1.149.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3055,6 +3077,8 @@ app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(alarm_requests_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(management_server_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(isilon_nfs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(infra_nodes_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -3175,7 +3199,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.143.4",
+        "version": "1.149.0",
         "status": "running"
     }
 

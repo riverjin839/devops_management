@@ -146,7 +146,7 @@ export function ProfileSetupDialog() {
     return (
       <div>
         <label htmlFor={id} className="block text-xs font-medium text-muted-foreground mb-1">
-          {label}{required && <span className="text-destructive ml-0.5" aria-hidden>*</span>}
+          {label}{required && <span className="text-status-critical ml-0.5" aria-hidden>*</span>}
         </label>
         <input
           id={id}
@@ -160,7 +160,7 @@ export function ProfileSetupDialog() {
           autoComplete={autoComplete}
           className={cn(fieldClass, 'w-full px-3 text-sm h-8', msg ? 'border-destructive' : 'border-border')}
         />
-        {msg && <p id={`${id}-err`} className="mt-1 text-xs text-destructive">{msg}</p>}
+        {msg && <p id={`${id}-err`} className="mt-1 text-xs text-status-critical">{msg}</p>}
       </div>
     );
   };
@@ -181,7 +181,7 @@ export function ProfileSetupDialog() {
               {needPassword
                 ? '처음 로그인하셨습니다. 초기 비밀번호를 바꾸고, 업무 연락·접속 확인을 위해 내 정보를 등록해 주세요.'
                 : '업무 연락·접속 확인을 위해 아래 정보를 등록해 주세요.'}
-              <span className="text-destructive"> *</span> 표시 항목은 필수입니다.
+              <span className="text-status-critical"> *</span> 표시 항목은 필수입니다.
             </DialogDescription>
           </DialogHeader>
           <div className="px-5 pb-4 space-y-3">
@@ -202,7 +202,7 @@ export function ProfileSetupDialog() {
             {field('email', '이메일', 'user@company.com', true, 'email', 'email')}
             {field('ip', 'IP 주소', '10.0.0.1', true)}
             {field('seatLocation', '좌석 위치', '3층 A-12', true)}
-            {field('duty', '담당 업무', 'K8s 운영, CI/CD', false)}
+            {field('duty', '담당 업무', 'K8S 운영, CI/CD', false)}
           </div>
           <DialogFooter className="justify-between">
             <button

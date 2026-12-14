@@ -2,9 +2,8 @@ import { useEffect, useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound, Loader2, PlugZap, Save } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { InfoHint, RunLogPanel, useToast } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { InfoHint, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { authApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 
@@ -87,16 +86,6 @@ function connectionPayload(d: Draft) {
   };
 }
 
-const STEP_LABELS: Record<string, string> = {
-  module: 'ldap3 모듈',
-  config: '설정 값',
-  connect: '서버 연결',
-  service_bind: '서비스 바인드',
-  user_search: '사용자 검색',
-  group: '허용 그룹',
-  error: '오류',
-};
-
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-60');
 
@@ -134,31 +123,15 @@ export function LdapSettingsPanel() {
   });
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-ldap');
   const [testing, setTesting] = useState(false);
 
   const runTest = async () => {
     if (!draft || testing) return;
     setTesting(true);
     const payload = { ...connectionPayload(draft), testUsername: testUsername.trim() };
-    const target = payload.serverUrls.join(', ') || '(서버 주소 없음)';
     const r = await runLogged<LdapTestResult>(runLog, {
       title: 'LDAP 연결 확인',
-      first: `${target} — 연결 → 서비스 바인드${payload.testUsername ? ` → 사용자 검색(${payload.testUsername})` : ''}`,
-      fn: async () => (await authApi.testLdapSettings(payload)).data,
-      summarize: (res): RunLogEntry[] => {
-        const out: RunLogEntry[] = (res.warnings ?? []).map((w) => ['warn', `주의 — ${w}`]);
-        for (const s of res.steps) {
-          out.push([s.ok ? 'info' : 'error', `${STEP_LABELS[s.name] ?? s.name} ${s.ok ? '확인' : '실패'} — ${s.detail}`]);
-        }
-        if (res.user) {
-          if (res.user.displayName) out.push(['info', `표시 이름: ${res.user.displayName}`]);
-          if (res.user.email) out.push(['info', `이메일: ${res.user.email}`]);
-          if (res.user.groups) out.push(['info', `그룹 ${res.user.groups.length}개${res.user.groups.length ? ` — ${res.user.groups.slice(0, 5).join(' | ')}` : ''}`]);
-        }
-        out.push(res.ok ? ['info', '연결 확인 완료'] : ['error', '연결 확인 실패']);
-        return out;
-      },
+      fn: async () => (await authApi.testLdapSettings(payload)).data
     });
     if (r.ok) {
       if (r.data.ok) toast.success('LDAP 연결 확인 완료');
@@ -181,7 +154,7 @@ export function LdapSettingsPanel() {
     >
       {isLoading || !draft ? (
         error ? (
-          <p role="alert" className="text-sm text-destructive">{formatApiError(error, 'LDAP 설정을 불러오지 못했습니다.')}</p>
+          <p role="alert" className="text-sm text-status-critical">{formatApiError(error, 'LDAP 설정을 불러오지 못했습니다.')}</p>
         ) : (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> 불러오는 중…
@@ -409,7 +382,7 @@ export function LdapSettingsPanel() {
             </button>
           </div>
 
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
         </div>
       )}
     </MacCard>

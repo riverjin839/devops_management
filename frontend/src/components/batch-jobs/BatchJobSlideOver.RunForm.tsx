@@ -2,12 +2,11 @@
 import { useId, useState } from 'react';
 import { Check, Play, Plug, PowerOff, ShieldCheck, X } from 'lucide-react';
 import type { BatchJob, BatchJobRun, BatchJobTestConnectionResponse } from '@/services/api';
-import { MasterHostPicker, RunLogPanel } from '@/components/common';
+import { MasterHostPicker } from '@/components/common';
 import { useBatchJobTypes, useRunBatchJob, useTestBatchJobConnection } from '@/hooks/useBatchJobs';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { BatchJobLogDetail } from './BatchJobLogDetail';
-import { PREFLIGHT_CHECK_LABEL, batchJobRunLines, testConnectionLines } from './runLogLines';
+import { PREFLIGHT_CHECK_LABEL } from './runLogLines';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -36,7 +35,6 @@ export function RunForm({ job }: RunFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<BatchJobTestConnectionResponse | null>(null);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('batch-job-run-form');
 
   const hasSavedCreds = job.hasSavedPassword || job.hasSavedPrivateKey;
   const credsProvided = Boolean(password || privateKey);
@@ -62,11 +60,8 @@ export function RunForm({ job }: RunFormProps) {
         return;
       }
     }
-    // 요청 실패는 실행 로그 error 줄로 남는다(인라인 오류 텍스트는 입력 검증용으로만 쓴다).
-    const target = isSsh ? `${username.trim() || 'root'}@${host.trim()}:${port}` : 'kubeconfig(클러스터 스코프)';
     const r = await runLogged(runLog, {
       title: '배치잡 실행',
-      first: `${job.name} — ${target} 대상 실행 요청 (타임아웃 ${timeoutSec}초)`,
       fn: () => run.mutateAsync({
         id: job.id,
         payload: isSsh
@@ -80,8 +75,7 @@ export function RunForm({ job }: RunFormProps) {
               timeout: timeoutSec,
             }
           : { paramOverride, timeout: timeoutSec },
-      }),
-      summarize: ({ data }) => batchJobRunLines(data),
+      })
     });
     if (r.ok) setResult(r.data.data);
   };
@@ -99,9 +93,6 @@ export function RunForm({ job }: RunFormProps) {
     }
     const r = await runLogged(runLog, {
       title: isSsh ? '연결 테스트' : '사전 점검',
-      first: isSsh
-        ? `${job.name} — ${username.trim() || 'root'}@${host.trim()}:${port} SSH 연결 테스트 요청`
-        : `${job.name} — kubeconfig → kubectl → API → RBAC 사전 점검 요청`,
       fn: () => testConn.mutateAsync({
         id: job.id,
         payload: isSsh
@@ -113,8 +104,7 @@ export function RunForm({ job }: RunFormProps) {
               privateKey: privateKey || undefined,
             }
           : {},
-      }),
-      summarize: ({ data }) => testConnectionLines(data),
+      })
     });
     if (r.ok) setTestResult(r.data.data);
   };
@@ -263,7 +253,7 @@ export function RunForm({ job }: RunFormProps) {
         </button>
       </div>
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
       {result && <BatchJobLogDetail run={result} stepPlan={stepPlan} maxHeight="max-h-[240px]" />}
     </div>

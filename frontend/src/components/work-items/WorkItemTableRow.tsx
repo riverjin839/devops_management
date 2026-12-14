@@ -54,7 +54,7 @@ function jiraTypeClass(type: string): string {
 
 /** 컴포넌트/라벨 같은 문자열 목록을 작은 칩으로. 비면 '-'. */
 function ChipList({ values, className = '' }: { values?: string[] | null; className?: string }) {
-  if (!values || values.length === 0) return <span className="text-muted-foreground">-</span>;
+  if (!values || values.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
     <div className="flex items-center gap-1 flex-wrap">
       {values.map((v) => (
@@ -288,7 +288,7 @@ export function WorkItemTableRow({
           <td key="project" data-col="project" className="px-4 py-1.5 text-muted-foreground whitespace-nowrap">
             {item.projectId
               ? (projectNameById.get(item.projectId) ?? '—')
-              : <span className="text-muted-foreground">-</span>}
+              : <span className="text-muted-foreground">—</span>}
           </td>
         );
 
@@ -297,7 +297,7 @@ export function WorkItemTableRow({
           <td key="sprint" data-col="sprint" className="px-4 py-1.5 text-muted-foreground whitespace-nowrap">
             {item.sprintId
               ? (sprintNameById?.get(item.sprintId) ?? '—')
-              : <span className="text-muted-foreground">-</span>}
+              : <span className="text-muted-foreground">—</span>}
           </td>
         );
 
@@ -413,7 +413,7 @@ export function WorkItemTableRow({
             ) : (
               item.clusterName
                 ? <>{item.clusterName}{item.clusterIds && item.clusterIds.length > 1 && <span className="text-primary"> +{item.clusterIds.length - 1}</span>}</>
-                : '-'
+                : '—'
             )}
           </EditableCell>
         );
@@ -583,7 +583,7 @@ export function WorkItemTableRow({
                 {item.jiraIssueKey}
               </a>
             ) : (
-              <span className="text-muted-foreground text-sm">-</span>
+              <span className="text-muted-foreground text-sm">—</span>
             )}
           </td>
         );
@@ -605,7 +605,7 @@ export function WorkItemTableRow({
             {(() => {
               const hasEpic = !!(item.jiraEpicKey || item.jiraEpic);
               const hasParent = !!item.jiraParentKey && item.jiraParentKey !== item.jiraEpicKey;
-              if (!hasEpic && !hasParent) return <span className="text-muted-foreground">-</span>;
+              if (!hasEpic && !hasParent) return <span className="text-muted-foreground">—</span>;
               const jiraKeyUrl = (key: string) =>
                 item.jiraUrl ? item.jiraUrl.replace(/\/browse\/.*$/, `/browse/${key}`) : undefined;
               return (
@@ -642,7 +642,7 @@ export function WorkItemTableRow({
                 {item.jiraIssueType}
               </span>
             ) : (
-              <span className="text-muted-foreground">-</span>
+              <span className="text-muted-foreground">—</span>
             )}
           </td>
         );

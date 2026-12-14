@@ -1,17 +1,19 @@
-// DevOps Manager 상단 메뉴 — 타이틀 옆 클러스터 · 노드 · 진단 · 감사 · 차트 · 관리.
+// DevOps Manager 상단 메뉴 — 전역 상단바(AppTopBar) 왼쪽, Manager 화면(`/`·`/manager/...`)에서만 「DevOps Manager」 제목 + 클러스터 · 노드 · 진단 · 감사 · 차트 · 관리.
+// 2026-12-14 본문 제목줄(PageHeader titleExtra)에서 상단바로 옮겼다. 감사·설정은 관리자 화면(RequireAdmin)이라 관리자에게만 보인다.
 // 노드·진단·차트 항목은 클러스터 화면의 뷰(`/manager/clusters/:id/:view`)다 — 클러스터 화면 안에서는 지금 보는 클러스터,
 // 첫 화면에서는 문제 먼저 정렬한 첫 클러스터로 간다(메뉴 머리에 어느 클러스터인지 보인다). 클러스터 메뉴는 상태 순 목록 + 클러스터 관리.
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { clusterHref } from '@/lib/clusterHref';
-import type { ManagerCluster } from '@/types';
+import { useManagerOverview } from '@/hooks/useManager';
+import { useAuthStore } from '@/stores/authStore';
 import { LevelIcon } from './badges';
 import { sortClusters } from './shared';
 
 /** `view` = 클러스터 화면 뷰 id(클러스터가 필요), `to` = 클러스터와 무관한 화면 경로. */
-type Item = { label: string; view?: string; to?: string };
+type Item = { label: string; view?: string; to?: string; admin?: boolean };
 const MENUS: [string, Item[] | string][] = [
   ['노드', [{ label: '전체 노드', view: 'nodes' }, { label: '노드 검사', view: 'inspector?scope=node' },
     { label: 'OS 파라미터 감시', view: 'os-param-watch' }, { label: '노드 라벨', view: 'node-labels' }, { label: '서버 사양', to: '/node-specs' }]],
@@ -20,7 +22,7 @@ const MENUS: [string, Item[] | string][] = [
   ['감사', '/settings?tab=audit-log'],
   ['차트', [{ label: '클러스터 추이', view: 'trends' }, { label: '관측 지표', view: 'metrics' }, { label: '실시간 이벤트', view: 'events' }]],
   ['관리', [{ label: '클러스터 관리', to: '/cluster-manage' }, { label: '알람', to: '/alerts' }, { label: '알람 등록 요청', to: '/alarm-requests' },
-    { label: '공통 서비스', to: '/common-services' }, { label: '서비스 구성', view: 'services' }, { label: '설정', to: '/settings' }]],
+    { label: '공통 서비스', to: '/common-services' }, { label: '서비스 구성', view: 'services' }, { label: '설정', to: '/settings', admin: true }]],
 ];
 
 const TRIGGER = 'inline-flex h-8 items-center gap-1 rounded-xl px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-secondary data-[state=open]:text-foreground';
@@ -30,7 +32,7 @@ const ITEM = 'flex cursor-pointer select-none items-center gap-2 rounded-lg px-2
 function Menu({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger className={TRIGGER}>
+      <DropdownMenu.Trigger className={cn(TRIGGER, 'shrink-0')}>
         {label}<ChevronDown className="h-3 w-3" aria-hidden="true" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
@@ -40,13 +42,23 @@ function Menu({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-export function ManagerMenuBar({ clusters, currentClusterId }: { clusters: ManagerCluster[]; currentClusterId?: string }) {
+/** 감사(`/settings?tab=audit-log`)는 관리자 화면이다. */
+const ADMIN_LINKS = new Set(['감사']);
+
+export function ManagerMenuBar() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
+  const clusters = useManagerOverview().data?.clusters ?? [];
+  const currentClusterId = /^\/manager\/clusters\/([^/]+)/.exec(location.pathname)?.[1];
   const sorted = sortClusters(clusters);
   const target = (currentClusterId && clusters.find((c) => c.id === currentClusterId)) || sorted[0];
   const targetId = currentClusterId ?? target?.id;
   return (
-    <nav aria-label="DevOps Manager 메뉴" className="flex flex-wrap items-center gap-0.5">
+    <nav aria-label="DevOps Manager 메뉴" className="flex min-w-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap">
+      <Link to="/" className="mr-2 shrink-0 rounded-xl px-1.5 py-1 text-base font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        DevOps Manager
+      </Link>
       <Menu label="클러스터">
         {sorted.map((c) => (
           <DropdownMenu.Item key={c.id} className={ITEM} onSelect={() => navigate(clusterHref(c.id, 'status'))}>
@@ -59,8 +71,8 @@ export function ManagerMenuBar({ clusters, currentClusterId }: { clusters: Manag
         <DropdownMenu.Item className={ITEM} onSelect={() => navigate('/')}>전체 클러스터</DropdownMenu.Item>
         <DropdownMenu.Item className={ITEM} onSelect={() => navigate('/cluster-manage')}>클러스터 관리</DropdownMenu.Item>
       </Menu>
-      {MENUS.map(([label, items]) => (typeof items === 'string' ? (
-        <Link key={label} to={items} className={TRIGGER}>{label}</Link>
+      {MENUS.filter(([label]) => isAdmin || !ADMIN_LINKS.has(label)).map(([label, items]) => (typeof items === 'string' ? (
+        <Link key={label} to={items} className={cn(TRIGGER, 'shrink-0')}>{label}</Link>
       ) : (
         <Menu key={label} label={label}>
           {items.some((i) => i.view) && (
@@ -68,7 +80,7 @@ export function ManagerMenuBar({ clusters, currentClusterId }: { clusters: Manag
               {target ? `${target.name} 기준` : '등록된 클러스터 없음'}
             </DropdownMenu.Label>
           )}
-          {items.map((i) => {
+          {items.filter((i) => isAdmin || !i.admin).map((i) => {
             const to = i.view ? (targetId ? clusterHref(targetId, i.view) : null) : i.to ?? null;
             return (
               <DropdownMenu.Item key={i.label} className={ITEM} disabled={!to} onSelect={() => { if (to) navigate(to); }}>

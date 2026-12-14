@@ -49,7 +49,7 @@ export function SearchableSelect<T>({
   options,
   getKey,
   getLabel,
-  placeholder = '검색...',
+  placeholder = '검색…',
   disabled = false,
   loading = false,
   emptyText = '항목 없음',

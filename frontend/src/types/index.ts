@@ -6010,11 +6010,6 @@ export type HomePrefsUpdate = Partial<Omit<HomePrefs, 'layoutVersion' | 'install
   installedAppsMove?: { id: string; before?: string | null };
 };
 
-/** 조직 기본 설치 목록 — 개인화하지 않은 계정의 사이드바/상단바. */
-export interface HomePrefsDefaults {
-  installedApps: string[];
-}
-
 // ── K8S 접근 권한 (RBAC) — /k8s-rbac ────────────────────────────────────────
 // 개발자가 자기 LOCAL kubectl 로 클러스터에 붙어 배포·로그 조회를 하려면
 // ServiceAccount + (Cluster)Role + Binding + kubeconfig 가 한 세트로 필요하다.
@@ -9084,6 +9079,63 @@ export interface LlmWikiProposal {
   createdAt: string | null;
 }
 
+// ── 시트(Excel 호환 표 문서) — 셀 형식 원천은 backend services/spreadsheet/model.py ──
+export type SheetCellValue = string | number | boolean;
+export interface SheetCell {
+  r: number;               // 0-based 행
+  c: number;               // 0-based 열
+  v?: SheetCellValue;      // 값(수식이면 계산값 = Excel 캐시 값)
+  f?: string;              // '=' 없는 수식
+  s?: number;              // styles 번호
+  t?: 'e';                 // 오류값(#DIV/0! 등)
+}
+export interface SheetBorderSide { style: string; color: string }
+export interface SheetStyle {
+  bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean;
+  color?: string; size?: number; font?: string; fill?: string;
+  h?: 'left' | 'center' | 'right'; v?: 'top' | 'middle' | 'bottom';
+  wrap?: boolean; indent?: number; fmt?: string;
+  border?: Partial<Record<'top' | 'right' | 'bottom' | 'left', SheetBorderSide>>;
+}
+export interface SheetMerge { r: number; c: number; rs: number; cs: number }
+export interface SheetTabData {
+  id?: string;
+  name: string;
+  hidden: boolean;
+  cells: SheetCell[];
+  styles: SheetStyle[];
+  colWidths: Record<string, number>;
+  rowHeights: Record<string, number>;
+  merges: SheetMerge[];
+  freeze: { rows: number; cols: number };
+}
+export interface SheetCompatWarning { sheet: string | null; kind: string; count: number; detail: string }
+export interface SheetDocSummary {
+  id: string;
+  title: string;
+  tenantId: string | null;
+  source: 'pep' | 'xlsx' | 'csv';
+  sourceFilename: string | null;
+  owner: string | null;
+  updatedBy: string | null;
+  version: number;
+  compatWarnings: SheetCompatWarning[];
+  createdAt: string | null;
+  updatedAt: string | null;
+  tabCount: number;
+  cellCount: number;
+}
+export interface SheetDoc extends SheetDocSummary { tabs: SheetTabData[] }
+export interface SheetImportReport {
+  filename: string;
+  sheets: { name: string; hidden: boolean; cells: number; formulas: number; merges: number }[];
+  warnings: SheetCompatWarning[];
+  stats: { cells: number; formulas: number; merges: number };
+}
+export interface SheetImportResponse { dryRun: boolean; report: SheetImportReport; doc?: SheetDoc }
+export interface SheetSaveResponse { id: string; version: number; updatedAt: string; updatedBy: string; tabs: { id: string; name: string }[] }
+export interface SheetVersionItem { version: number; title: string; author: string | null; createdAt: string | null }
+
 // ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
 export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
 export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
@@ -9201,3 +9253,14 @@ export interface LifecycleRun {
   results?: { key: string; status: LifecycleStatus; evidence: string; nodes: LifecycleNodeHit[] }[];
   logLines?: [string, string, string][];
 }
+
+/* 차트메이커 (/chart-maker) — spec 은 차트 스펙 원형 그대로(키 변환 안 함), 검증은 vendor/chart-maker 의 zod 스키마 */
+export interface ChartMakerClusterRef { id: string; name: string; prometheus: boolean; kubeconfig: boolean }
+export interface ChartMakerMeta { user: string; canDelete: boolean; docSources: string[]; clusters: ChartMakerClusterRef[] }
+export interface ChartMakerChartSummary {
+  id: string; title: string; chart: string; clusterId: string | null; clusterName: string | null; version: number;
+  createdBy: string | null; updatedBy: string | null; createdAt: string | null; updatedAt: string | null;
+}
+export interface ChartMakerVersionItem { version: number; message: string | null; author: string | null; createdAt: string | null }
+export interface ChartMakerChart extends ChartMakerChartSummary { spec: unknown; versions: ChartMakerVersionItem[] }
+export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown }

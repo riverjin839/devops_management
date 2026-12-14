@@ -33,6 +33,10 @@ import AssistantPage from '@/pages/AssistantPage';
 import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
 import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
 import { MindMapPage } from '@/pages/MindMapPage';
+import { SheetsPage } from '@/pages/SheetsPage';
+import { SheetEditorPage } from '@/pages/SheetEditorPage';
+import { ChartMakerPage } from '@/pages/ChartMakerPage';
+import { ChartMakerEditorPage } from '@/pages/ChartMakerEditorPage';
 import { WbsFlowPage } from '@/pages/WbsFlowPage';
 import { InfraTopologyPage } from '@/pages/InfraTopologyPage';
 import { NodeSpecPage } from '@/pages/NodeSpecPage';
@@ -199,14 +203,14 @@ function AppShell() {
               {/* 첫 화면 = DevOps Manager(2026-12-09) — 로그인하면 여기로 온다. 나의 아일랜드(`/island`)는 지웠다(`*` 가 받는다). */}
               <Route path="/" element={<ManagerPage />} />
               <Route path="/cluster-overview" element={<Navigate to="/clusters" replace />} />
-              {/* K8s 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8s 화면을 모은다.
+              {/* K8S 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8S 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
                   /k8s-logs·/incident-analysis·/daily-check/review, 2단계: /k8s-rbac·/node-images·/etcdctl)은
                   해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/cilium-trace·/packet-flow·/ops-checks.
                   D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
               {/* DevOps Manager — 여러 클러스터 집계. 첫 화면은 `/`, 하위 화면은 `/manager/...`.
-                  클러스터 화면(옛 K8s 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
+                  클러스터 화면(옛 K8S 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
               <Route path="/manager" element={<RedirectManagerHome />} />
               <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
               <Route path="/manager/os/:clusterId" element={<RedirectManagerOs />} />
@@ -290,6 +294,11 @@ function AppShell() {
               <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
               <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />
               <Route path="/mindmap" element={<MindMapPage />} />
+              <Route path="/sheets" element={<SheetsPage />} />
+              <Route path="/sheets/:id" element={<SheetEditorPage />} />
+              <Route path="/chart-maker" element={<ChartMakerPage />} />
+              <Route path="/chart-maker/new" element={<ChartMakerEditorPage />} />
+              <Route path="/chart-maker/:id" element={<ChartMakerEditorPage />} />
               {/* /wbs 의 접근 제어는 더 이상 라우트별 개별 가드가 아니라 RouteAccessGate 가
                   NAV_MAP 을 통해 범용으로 처리한다(Settings "접근 제어"). */}
               <Route path="/wbs" element={<WbsFlowPage />} />

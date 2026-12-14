@@ -10,9 +10,8 @@ import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { applyRunEvent, runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { applyRunEvent, runLogged, summarizeLines, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { useAuthStore } from '@/stores/authStore';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
@@ -32,7 +31,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import {
   ApplyDialog, ApplyHistoryDialog, ApplyRunPanel, ApplySettingsDialog, CatalogDialog, CollectHistoryView, ComponentVersionsView, DriftBanner, hasVersionIssue, GroupDialog, NicStatusView, NodesView,
-  RestartDialog, SaveVersionDialog, ServiceConfigRail, ServiceSummary, VersionChip, MoreMenu, ExecLogPanel, type ExecLogTab,
+  RestartDialog, SaveVersionDialog, ServiceConfigRail, ServiceSummary, VersionChip, MoreMenu,
   ServiceConfigSections, VersionCompareDialog, type ApplyRequest, type DraftChange, type RestartRequest,
 } from '@/components/service-config';
 import { afterModalClose } from '@/components/service-config/afterModalClose';
@@ -245,27 +244,15 @@ export function ServiceConfigPage() {
 
   // ── K8S API 수집(etcd 정적 파드 플래그·cilium-config) — 실시간 실행 로그 + 로그 보기 토글(CLAUDE.md 실행 버튼 규칙).
   const runLog = useRunLog();
-  // 수집·적용 로그는 한 패널·한 토글(`service-config-run`)로 보인다 — 새 실행이 시작되면 해당 탭으로 옮긴다.
-  const [showLog, setShowLog] = useLogPref('service-config-run');
-  const [logTab, setLogTab] = useState<ExecLogTab>('collect');
   const collectApi = useAbortableMutation({
     mutationFn: (_: void, signal) => versionsApi.collect(clusterId, signal),
     onSuccess: () => { void invalidate(); },
     onError: (e: unknown) => toast.error('수집 실패', formatApiError(e)),
   });
   const runApiCollect = () => {
-    setLogTab('collect');
     return runLogged(runLog, {
       title: 'K8S API 로 현재 값 수집',
-      first: `${clusterName || clusterId} — kubeconfig 로 정적 파드 플래그(etcd 등)·cilium-config 수집 요청`,
-      fn: () => collectApi.mutateAsync(),
-      summarize: (res) => {
-        const { changed, errors, components } = res.data;
-        const out: RunLogEntry[] = (components ?? []).map((c): RunLogEntry => ['info', `${c.component}${c.version ? ` ${c.version}` : ''} · ${c.changed ? '변경 저장' : '변경 없음'}`]);
-        errors.forEach((e) => out.push(['warn', `경고 — ${e}`]));
-        out.push([errors.length ? 'warn' : 'info', `완료 — 변경 ${changed}건 · 경고 ${errors.length}건`]);
-        return out;
-      },
+      fn: () => collectApi.mutateAsync()
     });
   };
   // ── 적용 — SSE 실시간 실행 로그(통합 로그 패널 `service-config-run`), 진행·노드 결과는 실행 이력 행을 다시 읽는다.
@@ -288,8 +275,6 @@ export function ServiceConfigPage() {
     setApplyRunId(null);
     setApplyStreaming(true);
     setApplyTitle(`${verb} — ${label}`);
-    setLogTab('apply');
-    applyLog.clear();
     const run = applyLog.begin(`${verb} — ${label}`, `${clusterName || clusterId} — ${first}`);
     let failed: string | null = null;
     let final: ServiceConfigApplyRun | null = null;
@@ -314,7 +299,7 @@ export function ServiceConfigPage() {
     if (done) {
       const pending = done.nodeResults.filter((r) => r.restartPending).length;
       if (done.status === 'succeeded') toast.success(`${verb}을 마쳤습니다`, `대상 ${done.nodeResults.length}개 모두 성공${pending ? ` · 재시작 필요 ${pending}개(노드 탭)` : ''}`);
-      else toast.warning(`${verb} 결과: ${RUN_STATUS[done.status].label}`, '노드별 결과와 실행 로그를 확인하세요');
+      else toast.warning(`${verb} 결과: ${RUN_STATUS[done.status].label}`, summarizeLines(done.nodeResults.filter((n) => n.status === 'failed').map((n) => `${n.node} — ${n.error ?? '실패'}`)) || undefined);
     }
   };
 
@@ -325,18 +310,9 @@ export function ServiceConfigPage() {
     onError: (e: unknown) => toast.error('수집 실패', formatApiError(e)),
   });
   const runStaticCollect = () => {
-    setLogTab('collect');
     return runLogged(runLog, {
       title: 'K8S API 로 정적 파드 현재 값 수집',
-      first: `${clusterName || clusterId} — kube-system 컨트롤 플레인 파드(etcd·kube-apiserver·kube-controller-manager·kube-scheduler) 플래그를 노드별로 읽기`,
-      fn: () => staticCollect.mutateAsync(undefined),
-      summarize: (res) => {
-        const { changed, errors, components } = res.data;
-        const out: RunLogEntry[] = components.map((c): RunLogEntry => ['info', `${c.component} @ ${c.node}${c.version ? ` ${c.version}` : ''} · ${c.changed ? '변경 저장' : '변경 없음'}`]);
-        errors.forEach((e) => out.push(['warn', `경고 — ${e}`]));
-        out.push([errors.length ? 'warn' : 'info', `완료 — 파드 ${components.length}개 · 변경 ${changed}건 · 경고 ${errors.length}건`]);
-        return out;
-      },
+      fn: () => staticCollect.mutateAsync(undefined)
     });
   };
   /** 「수집」 하나 — 서비스의 수집 방식으로 가른다: K8S API 는 바로(화면 안 실행 로그), SSH 는 수집 모달(자격증명·노드·실행 로그). */
@@ -535,14 +511,14 @@ export function ServiceConfigPage() {
                   </div>
                 </div>
 
-                <ExecLogPanel collect={runLog} apply={applyLog} tab={logTab} onTabChange={setLogTab} show={showLog} onShowChange={setShowLog} />
-
                 {(applyStreaming || applyRunId || applyResult) && (
-                  <ApplyRunPanel hideLog title={applyTitle} runLog={applyLog} showLog={showLog} onShowLogChange={setShowLog}
+                  <ApplyRunPanel title={applyTitle}
                     run={applyRun} streaming={applyStreaming} canStop={canOperate} stopHint={withHint('중지')}
                     stopping={stopMut.isPending}
                     onStop={() => { if (applyRunId) stopMut.mutate(applyRunId, { onError: (e) => toast.error('중지 요청 실패', formatApiError(e)) }); }}
-                    onClose={() => { setApplyRunId(null); setApplyResult(null); applyLog.clear(); }} />
+                    onClose={() => {
+                      setApplyRunId(null);setApplyResult(null);
+                    }} />
                 )}
 
                 {(tab === 'history' || tab === 'config' || tab === 'registry') && groupBar}
@@ -714,11 +690,11 @@ export function ServiceConfigPage() {
         </div>
       </PageShell>
 
-      <EtcdSystemdModal open={modal === 'etcd-systemd'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <KubeletConfigCollectModal open={modal === 'kubelet-config'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <KernelParamsCollectModal open={modal === 'kernel-params'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <NicCollectModal open={modal === 'nic'} clusterId={clusterId} clusterName={clusterName} onClose={closeModal} />
-      <ContainerdConfigCollectModal open={modal === 'containerd-config'} clusterId={clusterId} clusterName={clusterName}
+      <EtcdSystemdModal open={modal === 'etcd-systemd'} clusterId={clusterId} onClose={closeModal} />
+      <KubeletConfigCollectModal open={modal === 'kubelet-config'} clusterId={clusterId} onClose={closeModal} />
+      <KernelParamsCollectModal open={modal === 'kernel-params'} clusterId={clusterId} onClose={closeModal} />
+      <NicCollectModal open={modal === 'nic'} clusterId={clusterId} onClose={closeModal} />
+      <ContainerdConfigCollectModal open={modal === 'containerd-config'} clusterId={clusterId}
         onClose={closeModal} onCollected={() => { void invalidate(); }} />
       <SaveVersionDialog
         open={saveOpen}
@@ -779,12 +755,10 @@ export function ServiceConfigPage() {
           groupId={applyTarget ? applyTarget.groupId : groupId} versionNo={applyTarget?.versionNo ?? view.version?.versionNo ?? null}
           initialNodes={applyTarget?.nodes ?? null}
           driftRows={applyTarget?.drift ? (status?.drift.rows ?? []).filter((r) => (r.groupId ?? null) === applyTarget.groupId) : null}
-          showLog={showLog} onShowLogChange={setShowLog}
           onClose={() => { setApplyOpen(false); setApplyTarget(null); }} onStart={(req) => { setApplyTarget(null); startApply(req); }} />
       )}
       <RestartDialog open={restartNodes != null} service={service} serviceLabel={meta?.label ?? service}
         nodes={restartNodes ?? []} totalNodes={view?.allNodes.length ?? 0}
-        showLog={showLog} onShowLogChange={setShowLog}
         onClose={() => setRestartNodes(null)} onStart={startRestart} />
       <ApplyHistoryDialog open={historyOpen} clusterId={clusterId} service={service} serviceLabel={meta?.label ?? service}
         onClose={() => setHistoryOpen(false)} />

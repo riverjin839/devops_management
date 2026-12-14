@@ -5,8 +5,9 @@ import {
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Hourglass,
   KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
   NotebookText, Radar, Rocket, Route, Rss, ScanSearch, ScrollText, Server, Settings, Share2, ShieldCheck,
-  ShipWheel, Siren, Tags, Terminal, TerminalSquare, TrendingUp, Users, UsersRound, Warehouse, Waves, Waypoints,
+  ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, TrendingUp, Users, UsersRound, Warehouse, Waves, Waypoints,
   Workflow,
+  CandlestickChart,
 } from 'lucide-react';
 import type { NavGroupDescKey, NavGroupKey, NavPageKey } from '@/i18n/resources/ko';
 
@@ -31,8 +32,8 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   // 나의 아일랜드(`/island`)는 지웠다 — 옛 주소는 App.tsx 가 넘긴다.
   // 아래 흡수된 leaf 경로들은 클러스터 화면 뷰로 redirect 되지만 NAV_MAP 에 남겨 접근 제어·라벨 오버라이드를 유지한다.
   '/':                   { labelKey: 'devopsManager', defaultLabel: 'DevOps Manager', icon: LayoutDashboard },
-  '/k8s-manage':         { labelKey: 'k8sManage', defaultLabel: 'K8s 상세 관리',  icon: Boxes, iconSize: 'w-5 h-5' },
-  '/k8s-allocation':     { labelKey: 'k8sAllocation', defaultLabel: 'K8s 자원 관리',  icon: Gauge, iconSize: 'w-5 h-5' },
+  '/k8s-manage':         { labelKey: 'k8sManage', defaultLabel: 'K8S 상세 관리',  icon: Boxes, iconSize: 'w-5 h-5' },
+  '/k8s-allocation':     { labelKey: 'k8sAllocation', defaultLabel: 'K8S 자원 관리',  icon: Gauge, iconSize: 'w-5 h-5' },
   '/k9s':                { labelKey: 'k9s', defaultLabel: 'k9s 콘솔',        icon: Dog, iconSize: 'w-5 h-5' },
   '/cluster-trends':     { labelKey: 'clusterTrends', defaultLabel: '클러스터 추이',  icon: TrendingUp, iconSize: 'w-5 h-5' },
   '/clusters':           { labelKey: 'clusters', defaultLabel: '클러스터 상세',    icon: LayoutGrid },
@@ -69,17 +70,17 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   // DC 인벤토리 — 랙·장비·케이블·IPAM 물리 구간 대장. 서버 신원·위치의 단일 원본(노드 서버스펙·인프라 토폴로지가 연결된다).
   '/dc-inventory':       { labelKey: 'dcInventory', defaultLabel: 'DC 인벤토리',  icon: Warehouse },
   '/links':              { labelKey: 'links', defaultLabel: '클러스터 링크',  icon: Link2 },
-  '/node-labels':        { labelKey: 'nodeLabels', defaultLabel: 'K8s 노드 라벨',   icon: Tags },
-  '/k8s-rbac':           { labelKey: 'k8sRbac', defaultLabel: 'K8s 접근 권한',  icon: KeyRound },
+  '/node-labels':        { labelKey: 'nodeLabels', defaultLabel: 'K8S 노드 라벨',   icon: Tags },
+  '/k8s-rbac':           { labelKey: 'k8sRbac', defaultLabel: 'K8S 접근 권한',  icon: KeyRound },
   '/ns-migration':       { labelKey: 'nsMigration', defaultLabel: 'NS 마이그레이션', icon: ArrowRightLeft },
-  '/node-images':        { labelKey: 'nodeImages', defaultLabel: 'K8s 노드 이미지', icon: Container },
+  '/node-images':        { labelKey: 'nodeImages', defaultLabel: 'K8S 노드 이미지', icon: Container },
   '/cidr':               { labelKey: 'cidr', defaultLabel: 'CIDR 계산기',    icon: Calculator },
-  '/k8s-events':         { labelKey: 'k8sEvents', defaultLabel: 'K8s 실시간 이벤트', icon: Radar },
+  '/k8s-events':         { labelKey: 'k8sEvents', defaultLabel: 'K8S 실시간 이벤트', icon: Radar },
   '/observability':      { labelKey: 'observability', defaultLabel: '관측 지표',       icon: Activity },
   '/alerts':             { labelKey: 'alerts', defaultLabel: '알람 인박스',      icon: BellRing },
   // 알람 등록 요청 — 서비스 담당자가 알람 추가·임계치 변경을 요청하고 관리자가 검토·반영한다.
   '/alarm-requests':     { labelKey: 'alarmRequests', defaultLabel: '알람 등록 요청', icon: BellPlus },
-  '/incident-analysis':  { labelKey: 'incidentAnalysis', defaultLabel: 'K8s 로그 (분석·실시간)', icon: Siren },
+  '/incident-analysis':  { labelKey: 'incidentAnalysis', defaultLabel: 'K8S 로그 (분석·실시간)', icon: Siren },
   '/packet-flow':        { labelKey: 'packetFlow', defaultLabel: '패킷 흐름 분석', icon: Route },
   '/cilium-trace':       { labelKey: 'ciliumTrace', defaultLabel: 'Cilium BPF 추적', icon: Waves },
   // Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent)가 보고한 BPF 맵 사용률·프로그램 목록(K8S 허브 진단 탭).
@@ -97,6 +98,8 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/assistant':          { labelKey: 'assistant', defaultLabel: 'DEVOPS AI ASSISTANT', icon: Bot },
   '/wbs':                { labelKey: 'wbs', defaultLabel: 'WBS 작업흐름',   icon: BarChart3 },
   '/mindmap':            { labelKey: 'mindmap', defaultLabel: '마인드맵',       icon: Waypoints },
+  '/sheets':             { labelKey: 'sheets', defaultLabel: '시트',           icon: Table2 },
+  '/chart-maker':        { labelKey: 'chartMaker', defaultLabel: '차트메이커',   icon: CandlestickChart },
   '/workflow':           { labelKey: 'workflow', defaultLabel: '워크플로',       icon: GitFork },
   '/settings':           { labelKey: 'settings', defaultLabel: '설정',           icon: Settings },
   '/jira-import':        { labelKey: 'jiraImport', defaultLabel: 'Jira Excel 가져오기', icon: FileSpreadsheet },
@@ -189,7 +192,7 @@ export const GROUPS: NavGroup[] = [
   // "지식·문서" — /documents(Confluence 가져오기/내보내기 대시보드)가 진입점. 2026-07 사이드바
   // 개편 때 그룹을 잃고 URL 전용으로 남았던 지식 화면들(/work-guides, /docs, /ops-notes,
   // /mindmap, /ontology, /trends)을 이 그룹으로 복귀시킨다.
-  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/work-guides', '/docs', '/ops-notes', '/llm-wiki', '/mindmap', '/ontology', '/trends'], domain: 'work' },
+  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/chart-maker', '/work-guides', '/docs', '/ops-notes', '/llm-wiki', '/mindmap', '/ontology', '/trends'], domain: 'work' },
   { id: 'system',    label: '시스템', labelKey: 'system', icon: Settings,  paths: ['/settings'], domain: 'system' },
 ];
 

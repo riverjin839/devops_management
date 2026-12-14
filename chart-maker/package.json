@@ -1,0 +1,35 @@
+{
+  "name": "chart-maker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "K8s 클러스터·문서 데이터용 자체 차트 메이커 (차트 9종 + 편집 화면)",
+  "scripts": {
+    "dev": "vite demo",
+    "build:demo": "vite build demo --outDir ../dist/demo --emptyOutDir",
+    "server": "tsx server/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "editor": "vite editor",
+    "build:editor": "vite build editor --outDir ../dist/editor --emptyOutDir"
+  },
+  "dependencies": {
+    "@kubernetes/client-node": "^2.0.2",
+    "d3": "^7.9.2",
+    "express": "^5.3.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/d3": "^7.4.3",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/topojson-client": "^3.1.5",
+    "jsdom": "^31.2.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

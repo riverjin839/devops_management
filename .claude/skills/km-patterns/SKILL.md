@@ -19,7 +19,7 @@ description: KM(K8s Manager) 클러스터 운영 패턴(선언형 서비스 정�
 | 01 | [declarative-service-def](modules/01-declarative-service-def.md) | 서비스 지식을 코드 대신 선언(정의 행)으로 | 부분 — `service_config` 시드가 코드에 흩어짐 | 중 |
 | 02 | [command-ordering](modules/02-command-ordering.md) | `role_command_order` → Stage 분할 실행 | 없음 — 서비스 단위 배치만 | **상** |
 | 03 | [aggregate-alert](modules/03-aggregate-alert.md) | 노드 결과 → 서비스 단위 % 임계 알람 | 없음 | 중 |
-| 04 | [maintenance-mode](modules/04-maintenance-mode.md) | 알림 억제 + 일괄 작업 기본 제외 플래그 | 없음 (`maintenanceCron`·상태값만) | **상** |
+| 04 | [maintenance-mode](modules/04-maintenance-mode.md) | 알림 억제 + 일괄 작업 기본 제외 플래그 | **있음** — `maintenance_window` 모델 · `services/maintenance.py`(판정 단일 원본) | 참고 |
 | 05 | [upgrade-checks](modules/05-upgrade-checks.md) | 업그레이드 사전 점검 레지스트리(BLOCK/WARN) | 없음 | **상** |
 | 06 | [stale-config](modules/06-stale-config.md) | "설정은 바뀌었는데 프로세스는 옛 값" 배지 | 부분 — 값 드리프트 알람만 | 중 |
 | 07 | [recovery-budget](modules/07-recovery-budget.md) | 자동 조치에 창·간격·누적 상한 | 없음 | 중 |
@@ -31,8 +31,9 @@ description: KM(K8s Manager) 클러스터 운영 패턴(선언형 서비스 정�
 
 1. **UI-First** — KM 이 JSON/XML 파일에 두는 정의(순서 그래프, 알람 임계, 복구 예산, 체크 등급)는 PEP 에선
    **DB 행 또는 `AppSetting`** 이고 화면에서 편집한다. 시드는 첫 부팅 기본값일 뿐이다 (CLAUDE.md §UI-First).
-2. **실행 = 실시간 로그** — 실행 버튼이 생기면 `RunLogPanel`(SSE) + `useLogPref('<key>')` 로 "로그 보기"를
-   사용자가 고를 수 있게 한다. 레이아웃은 `DESIGN_SYSTEM.md` §12.6.1 로그 중심 패턴(레퍼런스 `EtcdCtlPage.tsx`).
+2. **실행 = 결과 + 오류 토스트** — 실행 버튼에 실행 로그 화면(`RunLogPanel`·「로그 보기」)을 붙이지 않는다(2026-12-14 변경).
+   결과는 화면에, 오류는 `useToast` 오류 토스트(구체적 사유)로. 레이아웃은 `DESIGN_SYSTEM.md` §12.6.1 좌 제어 / 우 결과.
+   모듈 문서에 남은 `useLogPref`·실행 로그 언급은 이 규칙이 우선한다.
 3. **권한** — 변경·실행 버튼은 viewer 에게 숨기지 않고 `useCanOperate()` + `withHint` 로 비활성. 백엔드는
    `require_operator` + 클러스터 operate 판정(`services/cluster_access.py`).
 4. **실행 이력 = append-only 로그 테이블** — `steps`/`log_lines` 를 단계별 커밋(`K8sEfficiencyRun`·

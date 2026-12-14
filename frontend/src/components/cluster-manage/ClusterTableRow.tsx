@@ -220,7 +220,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             placeholder="예: 서울"
             inputClassName="text-sm"
           />
-        ) : (cluster.region || <span className="text-muted-foreground">-</span>)}
+        ) : (cluster.region || <span className="text-muted-foreground">—</span>)}
       </EditableCell>
       )}
 
@@ -247,7 +247,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
           <span className={`text-xs px-2 py-0.5 rounded border ${lv}`} style={lvStyle}>
             {levelLabel(opsLevels, cluster.operationLevel)}
           </span>
-        ) : <span className="text-muted-foreground text-sm">-</span>}
+        ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
 
@@ -258,7 +258,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             <span className="text-xs px-1.5 py-0.5 rounded bg-chart-6/15 text-chart-6-text border border-chart-6/30">BGP</span>
             {cluster.asNumber && <p className="text-xs font-mono text-muted-foreground mt-0.5">AS{cluster.asNumber}</p>}
           </div>
-        ) : <span className="text-muted-foreground text-sm">-</span>}
+        ) : <span className="text-muted-foreground text-sm">—</span>}
       </td>
       )}
 
@@ -286,7 +286,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
           const hasAuto = ipBuckets.internal.groups.length > 0;
           const hasManual = manualGroups.length > 0;
           const hasContent = hasAuto || hasManual || Boolean(cluster.cidr);
-          if (!hasContent) return <span className="text-muted-foreground text-sm">-</span>;
+          if (!hasContent) return <span className="text-muted-foreground text-sm">—</span>;
           return (
           <div>
             {hasAuto ? (
@@ -355,7 +355,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             ))}
             <p className="text-xs text-muted-foreground mt-0.5">{ipBuckets.bond0.ips.length}개 IP</p>
           </div>
-        ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">-</span>}
+        ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">—</span>}
       </td>
       )}
 
@@ -369,16 +369,16 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             ))}
             <p className="text-xs text-muted-foreground mt-0.5">{ipBuckets.bond1.ips.length}개 IP</p>
           </div>
-        ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">-</span>}
+        ) : <span className="text-muted-foreground text-sm" title="NIC 수집(SSH) 후 채워짐">—</span>}
       </td>
       )}
 
-      {/* Pod CIDR */}
+      {/* 파드 CIDR */}
       {colVisible('pod') && (
       <EditableCell
         isEditing={editingField === 'podCidr'}
         onEnter={() => setEditingField('podCidr')}
-        label={editLabel('Pod CIDR')}
+        label={editLabel('파드 CIDR')}
         canEdit={editable}
       >
         {editingField === 'podCidr' ? (
@@ -396,7 +396,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               <p className="text-xs font-mono text-muted-foreground">{cluster.podFirstHost} ~ {cluster.podLastHost}</p>
             )}
           </div>
-        ) : <span className="text-muted-foreground text-sm">-</span>}
+        ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
 
@@ -423,7 +423,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               <p className="text-xs font-mono text-muted-foreground">{cluster.svcFirstHost} ~ {cluster.svcLastHost}</p>
             )}
           </div>
-        ) : <span className="text-muted-foreground text-sm">-</span>}
+        ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
 
@@ -431,19 +431,19 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       <td className="px-3 py-2.5 text-sm text-center overflow-hidden">
         {cluster.maxPod
           ? <span className="font-mono text-foreground">{cluster.maxPod}</span>
-          : <span className="text-muted-foreground text-sm">-</span>}
+          : <span className="text-muted-foreground text-sm">—</span>}
       </td>
       )}
-      {/* K8s / Cilium 버전 */}
+      {/* K8S / Cilium 버전 */}
       {colVisible('k8s') && (
       <td className="px-3 py-2.5 overflow-hidden">
         <div className="flex flex-col gap-1">
           {cluster.k8sVersion ? (
             <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/20 w-fit">
-              K8s {cluster.k8sVersion}
+              K8S {cluster.k8sVersion}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground italic">K8s 미수집</span>
+            <span className="text-xs text-muted-foreground italic">K8S 미수집</span>
           )}
           <button
             type="button"
@@ -474,14 +474,14 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               <div className="flex items-center gap-2 text-xs">
                 {cluster.nodeCount
                   ? <span className="text-muted-foreground">노드 {cluster.nodeCount}개</span>
-                  : <span className="text-muted-foreground">-</span>}
+                  : <span className="text-muted-foreground">—</span>}
                 {onCollectNodeIps && canEdit && (
                   <button
                     type="button"
                     onClick={() => onCollectNodeIps(cluster)}
                     disabled={isCollecting || !canOperate}
                     className="px-1.5 py-0.5 rounded-xl bg-secondary text-foreground border border-border hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1"
-                    title={withHint('재수집 — 미리보기 없이 바로 반영 (실행 전 확인). 노드 IP 와 함께 호스트명·CIDR·버전·노드당 최대 Pod 도 갱신됩니다')}
+                    title={withHint('재수집 — 미리보기 없이 바로 반영 (실행 전 확인). 노드 IP 와 함께 호스트명·CIDR·버전·노드당 최대 파드도 갱신됩니다')}
                     aria-label={ariaWithHint(`${cluster.name} 재수집 (미리보기 없이 반영)`)}
                   >
                     {isCollecting

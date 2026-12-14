@@ -6,7 +6,6 @@ import { LogViewer } from '@/components/common';
 import { ExecutionStepsTimeline } from '@/components/daily-check';
 import { RunStatePill } from '@/components/k8s-allocation/EfficiencyRunLog';
 import { MacCard } from '@/components/ui/MacCard';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useNsMigRun } from '@/hooks/useNsMigration';
 import { formatDateTime } from '@/lib/utils';
 import type { DeepCheckExecStep, NsMigItem, NsMigRun } from '@/types';
@@ -87,7 +86,6 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
   onClose?: () => void;
 }) {
   const { data: run, isLoading, isError } = useNsMigRun(runId);
-  const [showLog, setShowLog] = useLogPref('ns-migration');
   const [showSkipped, setShowSkipped] = useState(false);
 
   if (isLoading && !run) return <MacCard title="실행 결과"><p className="text-sm text-muted-foreground">불러오는 중…</p></MacCard>;
@@ -105,17 +103,12 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
       description={
         <span className="tabular-nums">
           {clusterName(run.sourceClusterId)}/{run.sourceNamespace} → {clusterName(run.targetClusterId)}/{run.targetNamespace}
-          {' · '}{run.triggeredBy ?? '—'} · {run.queuedAt ? formatDateTime(run.queuedAt) : '-'}
+          {' · '}{run.triggeredBy ?? '—'} · {run.queuedAt ? formatDateTime(run.queuedAt) : '—'}
           {run.durationMs > 0 && ` · ${(run.durationMs / 1000).toFixed(1)}s`}
         </span>
       }
       actions={
         <>
-          <button type="button" onClick={() => setShowLog(!showLog)} aria-pressed={showLog}
-            title={showLog ? '로그 숨기기' : '로그 보기'} aria-label={showLog ? '로그 숨기기' : '로그 보기'}
-            className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary">
-            {showLog ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />} 로그 보기
-          </button>
           {onClose && (
             <button type="button" onClick={onClose} title="닫기" aria-label="닫기"
               className="p-1 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground">
@@ -144,11 +137,6 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
         <ul className="px-3 py-2 border-b border-border text-xs text-muted-foreground space-y-0.5">
           {skipped.map((k) => <li key={`${k.kind}/${k.name}`}>{k.kind}/{k.name} — {k.reason}</li>)}
         </ul>
-      )}
-      {showLog && (
-        <div className="p-2 border-b border-border">
-          <LogViewer text={run.logLines || '(아직 로그가 없습니다)'} maxHeight="max-h-72" />
-        </div>
       )}
       <ResultTable items={items} />
     </MacCard>
