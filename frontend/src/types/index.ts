@@ -4236,7 +4236,7 @@ export interface OpsCheckCatalogItem {
   enabled?: boolean;
   lastStatus?: string | null;
   lastRunAt?: string | null;
-  /** 자세한 결과를 보는 허브 보기 id(예 'node-inspector') — 있으면 행에 「결과 보기」 링크 */
+  /** 자세한 결과를 보는 허브 보기 id(예 'inspector?scope=node') — 있으면 행에 「결과 보기」 링크 */
   view?: string | null;
 }
 

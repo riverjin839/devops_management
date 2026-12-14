@@ -8,14 +8,19 @@
 
 ## [Unreleased]
 
-1.143.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.143.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Changed
 - **라이프사이클 탭 · K8S 인스펙터 화면 다듬기** — 디자인 규칙(§12.12) 점검 반영. 항목 근거 글·노드 칩·전환 게이트 항목은 무채색으로 두고 상태는 점 하나로만 표시, 실행 진행 막대(같은 뜻 중복·인라인 스타일) 제거, 실행 이력을 Manager 표준 시트(통과·경고·실패·대기 열 분리)로, 로딩·오류·빈 상태를 공용 `LoadingState`·`ErrorState`(다시 시도)·`EmptyState` 로, 빈 값 「—」, 글자 칩 모서리 통일, 화면에 깔린 설명 문장(점검 종류 대화상자 설명·사용자 정의 안내·단계 「(관리자만 지정)」)은 ⓘ·툴팁 뒤로. Frontend: `pages/K8sInspectorPage.tsx`, `components/manager/lifecycle/LifecycleTab.tsx`, `components/k8s-inspector/KindDialog.tsx`.
-- **문서 관리(`/documents`) 표기 정리** — Confluence 가져오기의 작업 배지(추가·갱신·변경 없음)에서 상태색을 빼고 오류만 색으로 표시, 「신규」→「추가」로 용어 통일, 가져오기 결과를 한 줄 요약(추가 · 갱신 · 건너뜀)으로 줄이고 굵은 숫자(`<b>`)를 걷어냄. 아이콘 버튼 모서리를 버튼 토큰(`rounded-xl`)으로 맞춤. Frontend: `ConfluenceImportModal`·`ConfluenceExportDialog`·`ConfluenceDocsSettingsDialog`·`DocumentsPage`.
 
 ### Added
 - **K8S 인스펙터 사용 매뉴얼(PDF)** — 메인 화면 접속부터 라이프사이클 탭, K8S 인스펙터의 점검 실행·결과 읽기·수동 확인·단계 전환·이력·사용자 정의 점검 종류·권한·문제 해결까지 화면 캡처와 번호 표시로 설명한다. `docs/manuals/K8S_INSPECTOR_MANUAL.pdf`.
+
+## [1.143.4] - 2026-12-14
+
+### Changed
+- **노드 인스펙터 → K8S 인스펙터로 통합** — K8s 클러스터 허브 ▸ 점검의 「노드 인스펙터」 탭을 없애고 K8S 인스펙터 안으로 옮겼다. 머리의 「생명주기 | 노드」로 보기를 바꾸며, 노드 보기에서 정기·업그레이드 전 실행·노드 추가 전 마법사·검사 관리를 그대로 쓴다. 옛 주소(`/node-inspector`, `…/node-inspector`)·점검 항목의 「결과 보기」·노드 행 메뉴·DevOps Manager 링크는 `inspector?scope=node` 로 연결되고, 노드 검사 결과(실패·경고)는 K8S 인스펙터 탭 배지에 보인다. 접근 제어 키(`/node-inspector`)는 그대로이고 이름만 「K8S 인스펙터」. Frontend: `pages/K8sInspectorPage.tsx`(셸 + 생명주기 보기), `components/k8s-inspector/NodeInspectorView.tsx`, `components/k8s-hub/hubViews.ts`(`retiredHubTarget`). Backend: 결과 보기 `view`·생명주기 항목 링크를 새 주소로.
+- **문서 관리(`/documents`) 표기 정리** — Confluence 가져오기의 작업 배지(추가·갱신·변경 없음)에서 상태색을 빼고 오류만 색으로 표시, 「신규」→「추가」로 용어 통일, 가져오기 결과를 한 줄 요약(추가 · 갱신 · 건너뜀)으로 줄이고 굵은 숫자(`<b>`)를 걷어냄. 아이콘 버튼 모서리를 버튼 토큰(`rounded-xl`)으로 맞춤. Frontend: `ConfluenceImportModal`·`ConfluenceExportDialog`·`ConfluenceDocsSettingsDialog`·`DocumentsPage`.
 
 ## [1.143.3] - 2026-12-11
 

@@ -142,7 +142,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
 
   const actions = (
     <span className="flex items-center gap-0.5">
-      <Link to={`${CLUSTER_BASE}/${clusterId}/node-inspector`} className={LINK_BTN} title="노드 인스펙터"><ScanLine className="h-3.5 w-3.5" aria-hidden="true" />인스펙터</Link>
+      <Link to={`${CLUSTER_BASE}/${clusterId}/inspector?scope=node`} className={LINK_BTN} title="K8S 인스펙터 ▸ 노드 검사"><ScanLine className="h-3.5 w-3.5" aria-hidden="true" />인스펙터</Link>
       <Link to={serviceHref(clusterId, 'linux')} className={LINK_BTN} title="OS 파라미터 — 서비스 구성 LINUX(OS)"><Wrench className="h-3.5 w-3.5" aria-hidden="true" />OS 파라미터</Link>
       <button type="button" className={LINK_BTN} disabled={!d || !canOperate} title={withHint('기준 OS·커널·런타임 · 담당자')}
         aria-label={ariaWithHint('노드 OS 기준 편집')} onClick={() => setEditing(true)}>
