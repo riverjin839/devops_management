@@ -3,12 +3,12 @@
  *  - ServerBackend : Chart Maker 서버 (/api) — 실데이터 미리보기·라벨 확인·공유 저장
  *  - LocalBackend  : 서버가 없을 때 브라우저 localStorage (샘플 데이터 미리보기만)
  */
-import { ChartSpec, type ChartData, type TimeRange } from '../src/core/spec';
+import { ChartSpec, type ChartData, type DocSourceName, type TimeRange } from '../src/core/spec';
 
 export interface Meta {
   user: string;
   storage: 'file' | 'memory' | 'browser';
-  docSources: ('git' | 'confluence')[];
+  docSources: DocSourceName[];
 }
 export interface Summary {
   id: string;

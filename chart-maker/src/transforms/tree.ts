@@ -1,5 +1,5 @@
 /**
- * K8s 자원 → 계층 트리 (Cluster → Namespace → 워크로드).
+ * K8S 자원 → 계층 트리 (Cluster → Namespace → 워크로드).
  * Pod 의 ownerReferences 를 따라 ReplicaSet→Deployment, Job→CronJob 까지 올라가 최상위 워크로드로 묶는다.
  */
 import type { TreeNode } from '../core/spec';
@@ -45,7 +45,7 @@ export function buildResourceTree(
       owner = up;
     }
     const kind = owner?.kind ?? 'Pod';
-    const name = owner?.name ?? '(단독 Pod)';
+    const name = owner?.name ?? '(단독 파드)';
     const key = `${kind}/${name}`;
     const wl = byNs.get(ns) ?? new Map();
     const w = wl.get(key) ?? { kind, name, total: 0, running: 0 };

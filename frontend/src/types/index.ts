@@ -9213,3 +9213,14 @@ export interface LifecycleRun {
   results?: { key: string; status: LifecycleStatus; evidence: string; nodes: LifecycleNodeHit[] }[];
   logLines?: [string, string, string][];
 }
+
+/* 차트메이커 (/chart-maker) — spec 은 차트 스펙 원형 그대로(키 변환 안 함), 검증은 vendor/chart-maker 의 zod 스키마 */
+export interface ChartMakerClusterRef { id: string; name: string; prometheus: boolean; kubeconfig: boolean }
+export interface ChartMakerMeta { user: string; canDelete: boolean; docSources: string[]; clusters: ChartMakerClusterRef[] }
+export interface ChartMakerChartSummary {
+  id: string; title: string; chart: string; clusterId: string | null; clusterName: string | null; version: number;
+  createdBy: string | null; updatedBy: string | null; createdAt: string | null; updatedAt: string | null;
+}
+export interface ChartMakerVersionItem { version: number; message: string | null; author: string | null; createdAt: string | null }
+export interface ChartMakerChart extends ChartMakerChartSummary { spec: unknown; versions: ChartMakerVersionItem[] }
+export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown }

@@ -1,6 +1,6 @@
 /**
  * 덴드로그램 — 두 가지 모드를 한 렌더러로.
- *  - hierarchy: 자원 계층. x = 깊이, 잎 옆에 값 막대 (Pod 수)
+ *  - hierarchy: 자원 계층. x = 깊이, 잎 옆에 값 막대 (파드 수)
  *  - linkage  : 계층 군집. x = 합쳐진 거리, cutHeight 에서 자른 군집별 색
  * 잎이 maxLeaves 를 넘으면 아래쪽 그룹부터 접고, 내부 노드를 클릭해 펼치거나 접는다.
  */
@@ -148,7 +148,6 @@ export function renderDendrogram(
     const svg = d3.select(frame.body).append('svg').attr('width', width).attr('height', H).attr('role', 'img').attr('aria-label', `${spec.title}, 잎 ${visLeaves.length}개`);
     const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
     const color = (k: number | null) => (k == null ? v('--cm-axis') : seriesColor(k));
-    const ink = (k: number | null) => (k == null ? v('--cm-text-2') : seriesColor(k));
 
     if (mode === 'hierarchy') {
       // 단계 제목 (깊이별 가장 흔한 kind)

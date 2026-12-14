@@ -2243,3 +2243,27 @@ html:not(.dark):not(.electropop) .schedule-bg-cream {
 :is(input:where(:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"])), textarea, select):is(.border-border, :not([class^="border-"], [class*=" border-"])) {
   border-color: hsl(var(--input));
 }
+
+/* 차트메이커(/chart-maker) — vendor/chart-maker 의 차트 색 변수(--cm-*)를 PEP 테마 토큰으로 덮는다.
+   원본 정의는 명시도 0(:where)이라 이 규칙이 언제나 이긴다. 테마·강조색을 바꾸면 차트도 따라 바뀐다. */
+.cm-host .cm-root {
+  --cm-surface: hsl(var(--card)); --cm-surface-2: hsl(var(--secondary));
+  --cm-text: hsl(var(--foreground)); --cm-text-2: hsl(var(--muted-foreground));
+  --cm-grid: hsl(var(--border) / 0.6); --cm-axis: hsl(var(--input)); --cm-border: hsl(var(--border));
+  --cm-s1: hsl(var(--chart-1)); --cm-s2: hsl(var(--chart-2)); --cm-s3: hsl(var(--chart-3)); --cm-s4: hsl(var(--chart-4));
+  --cm-s5: hsl(var(--chart-5)); --cm-s6: hsl(var(--chart-6)); --cm-s7: hsl(var(--chart-7)); --cm-s8: hsl(var(--chart-8));
+  --cm-good: hsl(var(--status-healthy)); --cm-warning: hsl(var(--status-warning));
+  --cm-serious: color-mix(in srgb, hsl(var(--status-warning)) 50%, hsl(var(--status-critical)));
+  --cm-critical: hsl(var(--status-critical)); --cm-missing: hsl(var(--muted-foreground) / 0.5);
+  --cm-q1: color-mix(in srgb, hsl(var(--chart-1)) 30%, hsl(var(--card)));
+  --cm-q2: color-mix(in srgb, hsl(var(--chart-1)) 60%, hsl(var(--card)));
+  --cm-q3: hsl(var(--chart-1));
+  --cm-q4: color-mix(in srgb, hsl(var(--chart-1)) 65%, hsl(var(--foreground)));
+  --cm-q1-ink: hsl(var(--foreground)); --cm-q2-ink: hsl(var(--foreground));
+  --cm-q3-ink: hsl(var(--primary-foreground)); --cm-q4-ink: hsl(var(--primary-foreground));
+  font-family: inherit;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}

@@ -143,7 +143,7 @@ export function renderChord(container: HTMLElement, data: Data, spec: Pick<Chord
     const total = d3.sum(all, (f) => f.value);
     const parts = all.slice(0, 2).map((f) => `${names[f.s]} → ${names[f.t]} ${fmt(f.value)} (${Math.round((f.value / total) * 100)}%)`);
     const notes = [`가장 큰 흐름: ${parts.join(', ')}`];
-    if (current.unprotected?.length) notes.push(`${WARN} Ingress NetworkPolicy 없이 트래픽을 받는 네임스페이스: ${current.unprotected.join(', ')} (K8s NetworkPolicy 기준)`);
+    if (current.unprotected?.length) notes.push(`${WARN} Ingress NetworkPolicy 없이 트래픽을 받는 네임스페이스: ${current.unprotected.join(', ')} (K8S NetworkPolicy 기준)`);
     if (current.folded.length) notes.push(`기타 = ${current.folded.length}개 묶음`);
     frame.setNote(notes.join(' · '));
   }
