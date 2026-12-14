@@ -43,7 +43,7 @@ export const ko = {
       mc: 'mc 클라이언트',
       isilonNfs: 'NFS 모니터링',
       osParamWatch: 'OS 파라미터 감시',
-      nodeInspector: '노드 인스펙터',
+      nodeInspector: 'K8S 인스펙터',
       nodes: '노드',
       ciliumDatapath: 'Cilium 데이터패스',
       serviceConfig: '서비스 구성',

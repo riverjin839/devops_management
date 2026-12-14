@@ -40,7 +40,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 ### 3. 영역 패턴 먼저
 - 그리기 전에 **같은 영역 기존 화면 2~3개**를 읽고 공용 컴포넌트·상수를 찾는다(`DESIGN_SYSTEM.md` §12.12.3 표).
   - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelIcon·AlarmBadge),ManagerClusterList.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
-  - 클러스터 화면 실행형: §12.6.1 로그 중심 패턴(`pages/NodeInspectorPage.tsx`).
+  - 클러스터 화면 실행형: §12.6.1 로그 중심 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
 - 같은 클래스를 새로 적지 않는다 — 상수가 있으면 import, 없으면 영역 `shared.ts` 에 올린다.
 
 ## 절차

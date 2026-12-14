@@ -85,7 +85,7 @@ export function collectIssues(clusters: ManagerCluster[], opts: { alarms?: boole
     }
     const insp = c.os.inspector;
     if (insp && insp.level !== 'ok') {
-      out.push({ level: insp.level, cluster: c.name, target: '노드 인스펙터', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: `${CLUSTER_BASE}/${c.id}/node-inspector` });
+      out.push({ level: insp.level, cluster: c.name, target: '노드 검사', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: `${CLUSTER_BASE}/${c.id}/inspector?scope=node` });
     }
     for (const p of c.checks.problems) {
       out.push({ level: p.status === 'critical' ? 'critical' : 'warning', cluster: c.name, target: '점검', text: p.message ? `${p.name} — ${p.message}` : p.name, to: `${CLUSTER_BASE}/${c.id}/checks` });

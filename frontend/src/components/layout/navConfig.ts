@@ -61,7 +61,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   // 노드 — K8S 상태·알람·에이전트 보고·DC 위치·유지보수를 노드 단위로(K8s 허브 리소스 탭).
   '/nodes':              { labelKey: 'nodes', defaultLabel: '노드', icon: Server },
   '/os-param-watch':     { labelKey: 'osParamWatch', defaultLabel: 'OS 파라미터 감시', icon: ShieldCheck },
-  '/node-inspector':     { labelKey: 'nodeInspector', defaultLabel: '노드 인스펙터', icon: ScanSearch },
+  '/node-inspector':     { labelKey: 'nodeInspector', defaultLabel: 'K8S 인스펙터', icon: ScanSearch },
   // 서비스 구성 — etcd·containerd·cilium·OS 설정 목록·현재 값·설정 버전(K8S 허브 구성 탭).
   '/k8s-services':       { labelKey: 'serviceConfig', defaultLabel: '서비스 구성', icon: Layers },
   '/infra-topology':     { labelKey: 'infraTopology', defaultLabel: '인프라 토폴로지', icon: Network },
