@@ -10,6 +10,9 @@
 
 1.143.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **상단바 앱 기능 제거 — 챗봇 아이콘이 첫 진입점** — 상단바에는 오른쪽 끝 DEVOPS AI ASSISTANT(Ctrl/⌘+J) · 알람 벨 · 도움말/계정만 남기고, 설치한 업무 앱 버튼 · 즐겨찾기 · 「+」 앱 추가 · 좁은 화면 「메뉴」를 없앴다. 업무(업무 관리·오늘 할 일·스프린트·WBS·주간보고 등)와 지식·문서 화면은 어시스턴트 사이드바의 「업무」·「지식·문서」 묶음에서 연다(펼침 상태는 브라우저에 기억, 접힌 레일에선 묶음 아이콘). 즐겨찾기 목록은 Ctrl/⌘+K 화면 검색 맨 위 「즐겨찾기」 섹션으로 옮겼다(별표 추가/해제는 그대로). Settings 「기본 앱 구성」은 사이드바만 보인다. 계획·목업 `docs/02-design/unified-docs/`. Frontend: `layout/AppTopBar.tsx`, `assistant/AssistantScreenGroups.tsx`·`AssistantSidebar.tsx`, `stores/assistantUiStore.ts`, `layout/CommandPalette.tsx`, `settings/DefaultAppsManager.tsx`(`FavoritesFlyoutBody`·`topbarAppSections` 삭제).
+
 ## [1.143.4] - 2026-12-14
 
 ### Changed

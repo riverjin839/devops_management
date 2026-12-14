@@ -33,10 +33,17 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 화면 단위로
 이 문서의 장(章)은 작성 당시 `frontend/src/components/layout/navConfig.ts` 의 그룹 분류(클러스터/서버·인프라/
 네트워크/스토리지/DevOps/업무 관리(구 협업)/문서 관리/시스템)를 기준으로 나눴습니다.
 > **사이드바 그룹 재편(2026-10-14, D-133)**: 현재 사이드바 그룹은 작업 유형 한 축이다 — 관측 / 점검·진단 / 운영 조작 /
-> 구성·자산 / 토폴로지 / 자동화·도구(이상 platform 레일) · 업무 / 지식·문서(상단바) · 시스템. 화면 경로는 그대로라
+> 구성·자산 / 토폴로지 / 자동화·도구(이상 platform 레일) · 업무 / 지식·문서(어시스턴트 사이드바 — 2026-12-14 전엔 상단바) · 시스템. 화면 경로는 그대로라
 > 이 문서의 장 구분은 바꾸지 않았다. 그룹별 소속은 `navConfig.ts` `GROUPS` 가 원천이다. 과거 있던
 "PEP 서비스"/"APP 서비스" 그룹과 그 화면들(`/services`, `/pep-services`, `/app-services`)은
 문서 관리 그룹과 기능이 중복되어 완전히 삭제되었다 — §8 참고.
+
+> **상단바 앱 제거(2026-12-14, 통합 문서 계획 1단계 — `docs/02-design/unified-docs/`)**: 전역 상단바(`AppTopBar`)에는 오른쪽 끝
+> **어시스턴트(`Bot`, Ctrl/⌘+J) · 알람 벨 · 도움말/계정** 만 남는다 — 아래 설명 중 상단바의 설치 업무 앱 버튼 · 즐겨찾기 flyout ·
+> 「+」 상단바 앱 추가 · 좁은 화면 「메뉴」 접기는 모두 없어졌다. `work` 도메인 화면(업무 · 지식·문서 그룹)의 진입로는
+> 어시스턴트 사이드바(`/assistant`)의 그룹 묶음(펼침 상태는 브라우저에 기억)이고, 즐겨찾기 목록은 ⌘K 화면 검색 맨 위
+> 「즐겨찾기」 섹션이다(별표 추가/해제는 사이드바 flyout 항목 그대로). `home_prefs.installedApps` 의 `work` 항목·`favorites` 는
+> 저장 값만 남고 그려지지 않으며, Settings 「기본 앱 구성」은 사이드바 섹션만 보인다.
 
 **전역 레이아웃**: 각 그룹의 `domain` 이 배치를 결정한다 — `platform`(클러스터·서버·인프라·
 네트워크·스토리지·DevOps)과 `system`(Settings)은 좌측 사이드바 레일, `work`(업무 관리·문서
@@ -107,7 +114,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 추가해 해결 — `NavFlyout.tsx`/`components/ui/tooltip.tsx`/`WorkItemCalendar.tsx` 3곳 모두 이제
 실제 불투명 배경으로 렌더된다.
 
-**즐겨찾기 / 최근 방문**: 이제 상단바(이름 옆)의 opt-in 항목 하나("즐겨찾기")로만 존재한다
+**즐겨찾기 / 최근 방문**: (2026-12-14 부터 목록은 ⌘K 화면 검색의 「즐겨찾기」·「최근 방문」 섹션 — 위 상단바 앱 제거 참고.) 그 전엔 상단바(이름 옆)의 opt-in 항목 하나("즐겨찾기")로만 존재했다
 (예전엔 상단바 우측 ★ 과 좌측 사이드바 최상단 레일 아이콘, 두 진입점이 상시 노출이었다 —
 사이드바 진입점은 이 개편으로 제거됨). `AppTopBar`·`Sidebar` 의 flyout(`NavFlyout.tsx` 의
 `FlyoutLink`) 항목에 마우스를 올리면 별 아이콘이 나타나 즐겨찾기를 바로 토글할 수 있다.
@@ -259,7 +266,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - `클러스터` 탭: 상태 요약 카드 4개(전체/Healthy/Warning/Critical) + 클러스터 리스트(아이콘 picker, 연결확인/Kubeconfig 보기/수정/삭제 버튼) + `AddClusterModal`/`EditClusterModal`(페이지 내부 정의)/`KubeconfigEditModal`.
   - `관리서버` 탭: Jump Host/Bastion/관리서버 목록 + ping/수정/삭제 + `ManagementServerModal`(페이지 내부 정의).
   - `시스템 담당자` 탭(`AssigneeManager`, 서브탭 없음, 2026-11-30 한 화면 표): 7열 고정 비율(가로 스크롤 없음, 긴 값은 말줄임 + title) — 사번/아이디(사번 없는 로그인 전용 계정은 아이디를 보조 줄) · 이름·좌석(좌석은 보조 줄) · 이메일 · IP · 담당 업무 · 역할(select, 로그인 없으면 "로그인 없음") · 동작(수정·비밀번호 재설정·**잠금 해제**·삭제). 카드 설명은 제목 옆 `InfoHint` hover 로만 보인다(본문 안내 배너 없음). 잠금 상태는 배지 없이 잠금 아이콘 색(잠김=빨강)과 hover 툴팁(정상 / 연속 실패 n/N회 / 잠긴 시각·요청 IP)으로 보이고, 잠긴 행은 옅은 빨간 배경. 잠금 해제는 `ConfirmDialog`(잠긴 시각·요청 IP·등록 IP·연속 실패, "해제 후 비밀번호도 재설정") → `POST /auth/users/{id}/unlock`, 실행 로그(`RunLogPanel`, `settings-assignee`). 헤더 버튼은 `.md 복사`·`CSV`·**계정 추가**(예전 "관리자 계정 추가"·"담당자 추가"를 합친 모달 — 사번·이름·이메일·IP·좌석·담당 업무·역할, 사번이 있으면 명부 PUT 으로 계정 발급 후 운영이 아닌 역할이면 `PUT /auth/users/{id}/role`). 본인 행은 역할 변경·삭제 버튼이 비활성화된다(자기 강등·자기 삭제 이중 차단).
-  - `화면 UI 설정` 탭: **모서리**(`CornerSettings`, 2026-12-04 D-258 — 각진(기본)/둥근, `<html data-corners>`, localStorage `k8s:corners` 기기 간 동기화) · **실행 로그 표시**(`LogDisplaySetting`, 2026-11-23 — 새 창(우측 상단, 기본)/화면 안, localStorage `pep.runlog.displayMode`, DESIGN_SYSTEM §12.9.1), 홈 화면 설정(좌측 상단 홈 아이콘 picker, **기본 홈 탭**(업무 현황/플랫폼 현황 — `home_prefs.defaultHomeTab`, 로그인 기기와 무관하게 서버에 저장), 스케줄 배경색 흰색/크림), **테마 갤러리**(`ThemeGallery`, D-072 — 10종을 카드로 나열해 미리보기(배경/보조/강조 색 미니 칩) + 클릭 즉시 적용, 사이드바 사용자 메뉴의 테마(라이트·다크)와 같은 `useThemeStore` 선택을 공유 — 고른 테마·강조색은 서버 `home_prefs.theme`/`accent` 에 저장돼 다른 PC·브라우저에서도 따라온다, `hooks/useThemeSync`), **화면 밀도**(`DensitySettings`, 2026-11-04 — 촘촘하게 12/14px · **기본 13/14.5px** · 크게 14/16px. `<html data-density>` 가 `text-xs`/`text-sm` 전체를 바꾸고, 선택값은 localStorage `k8s:density` 로 저장돼 `local_prefs` 동기화로 다른 기기에도 따라온다), `NavMenuManager`, `DefaultAppsManager`(사이드바·상단바 **조직 기본 앱 구성** — 개인화 안 한 계정에 적용, `GET/PUT /ui-settings/home-prefs-defaults`, 변경 감사 기록), `PageStyleManager`, `TerminalAppearanceSettings`.
+  - `화면 UI 설정` 탭: **모서리**(`CornerSettings`, 2026-12-04 D-258 — 각진(기본)/둥근, `<html data-corners>`, localStorage `k8s:corners` 기기 간 동기화) · **실행 로그 표시**(`LogDisplaySetting`, 2026-11-23 — 새 창(우측 상단, 기본)/화면 안, localStorage `pep.runlog.displayMode`, DESIGN_SYSTEM §12.9.1), 홈 화면 설정(좌측 상단 홈 아이콘 picker, **기본 홈 탭**(업무 현황/플랫폼 현황 — `home_prefs.defaultHomeTab`, 로그인 기기와 무관하게 서버에 저장), 스케줄 배경색 흰색/크림), **테마 갤러리**(`ThemeGallery`, D-072 — 10종을 카드로 나열해 미리보기(배경/보조/강조 색 미니 칩) + 클릭 즉시 적용, 사이드바 사용자 메뉴의 테마(라이트·다크)와 같은 `useThemeStore` 선택을 공유 — 고른 테마·강조색은 서버 `home_prefs.theme`/`accent` 에 저장돼 다른 PC·브라우저에서도 따라온다, `hooks/useThemeSync`), **화면 밀도**(`DensitySettings`, 2026-11-04 — 촘촘하게 12/14px · **기본 13/14.5px** · 크게 14/16px. `<html data-density>` 가 `text-xs`/`text-sm` 전체를 바꾸고, 선택값은 localStorage `k8s:density` 로 저장돼 `local_prefs` 동기화로 다른 기기에도 따라온다), `NavMenuManager`, `DefaultAppsManager`(사이드바 **조직 기본 앱 구성** — 상단바 섹션은 2026-12-14 제거 — 개인화 안 한 계정에 적용, `GET/PUT /ui-settings/home-prefs-defaults`, 변경 감사 기록), `PageStyleManager`, `TerminalAppearanceSettings`.
   - `스키마 점검` 탭: `SchemaHealthPanel` — 모델(`Base.metadata`)과 실제 DB 를 비교해 드리프트(missing_table / missing_column / not_null_drift / orphan_not_null_column — 모델에 없는 DB 전용 컬럼이 NOT NULL+기본값 없음이라 모든 저장이 실패하는 경우)를 표로 보여주고, **안전한 것만**(컬럼 추가 nullable · 레거시 NOT NULL 해제) 복구한다. `실행 계획 보기`(dry-run)로 실행될 SQL 을 먼저 확인할 수 있다. Alembic 없이 `create_all` 로 운영하는 구조상 오래된 DB 가 모델과 어긋나 특정 기능만 500 이 나는 문제를 서버 로그 없이 화면에서 진단·복구하기 위한 탭.
   - `접근 제어` 탭(`FeatureAccessManager`): **화면별 노출**(단순 on/off) + **세부 역할 제한(고급, WBS 전용)** 두 섹션, 단일 저장 버튼(같은 draft 를 공유해 서로 덮어쓰지 않음). "화면별 노출"은 `ScreenCatalogList`(공용 — Your Island 화면추가 피커와 그룹/검색 렌더링을 공유)로 NAV_MAP 전체 화면(자기 자신·admin 전용 화면 제외)을 그룹별로 나열하고, 각 줄 체크박스로 `feature_access[path].enabled=false` 를 토글한다. admin 은 항상 접근 가능하고 기본값은 열림. 하나를 끄면 **사이드바 메뉴 숨김 + Your Island 화면추가 목록 제외 + 이미 담긴 Island 패널 접근 차단(잠금 안내) + 직접 URL 접근 차단(홈으로 리다이렉트)** 이 동시에 적용된다 — `useNavCatalog` 의 `featureAllowed`, `IslandPanelHost`, `App.tsx` 의 `RouteAccessGate` 가 전부 같은 `canAccessFeature(feature_access, path, user)` 판정을 공유하기 때문. `feature_access` 맵의 키는 라우트 경로 자체(예: `/wbs`)라 화면별 개별 매핑이 필요 없다. 서버도 같은 규칙을 강제한다 — `backend/app/auth/feature_access.py` 의 `FEATURE_API_PATTERNS` 에 등록된 **화면 전용 API** 는 인증 라우터 공통 의존성(`enforce_feature_access`)이 403 으로 막는다(여러 화면이 공유하는 API 는 등록하지 않는다). 새 화면 전용 API 를 만들면 이 표에도 추가한다.
   - `접근 제어` 탭 하단 `ClusterViewerMaskSetting`(MacCard "클러스터 네트워크 정보 (viewer)"): 켜면 viewer(및 admin·operator 외 역할)의 `/clusters` 목록·상세 응답에서 IP·CIDR·bond IP/MAC·호스트명·AS 번호·API 엔드포인트·Prometheus/Alertmanager 주소·`node_ips`·`kubeconfig_path`·`cilium_config` 를 비우고 `network_masked=true` 를 붙이며, `GET /clusters/{id}/cilium-config` 는 kubectl 없이 `source: "masked"` 를 준다. 기본 off. `GET/PUT /api/v1/ui-settings/cluster-viewer-mask`(PUT admin 전용, 값이 바뀌면 감사 `settings.cluster_viewer_mask.update`) — 판정 `backend/app/services/cluster_network_mask.py`. 다른 화면(인프라 노드·토폴로지)의 IP 는 "화면별 노출"로 막는다.
@@ -2130,9 +2137,10 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 ### DEVOPS AI ASSISTANT (`/assistant/*`)
 
 - **파일**: `frontend/src/pages/AssistantPage.tsx`(하위 라우트) + `components/assistant/`(`AssistantSidebar` · `AssistantChat` · `InvestigationSteps` · `SkillsView` · `SkillEditor` · `ProjectsView` · `shared.ts`), 훅 `hooks/useAssistant.ts`, 스토어 `stores/assistantUiStore.ts`(사이드바 접힘), API `assistantApi`·`agentApi`(`services/api.ts`), 스트림 `components/agent/agentStream.ts`(떠 있는 챗봇과 공용). Backend `routers/assistant.py` + `services/assistant/{tools,skills,projects,context,executors,runner}.py`, 모델 `models/assistant.py`(`AssistantSkill`·`AssistantSkillVersion`·`AssistantProject`) · `agent_conversations.project_id`. 설계·목업 `docs/02-design/devops-ai-assistant/`.
-- **진입**: 상단바 우측 `Bot` 아이콘(hover 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」, 예전 화면 검색 버튼 자리) · Ctrl/⌘+J. 이 화면 안에서는 떠 있는 챗봇(`AgentChat`)을 띄우지 않는다.
+- **진입**: 상단바 우측 `Bot` 아이콘(hover 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」, 예전 화면 검색 버튼 자리) · Ctrl/⌘+J. 2026-12-14 상단바 앱 제거 뒤 **메인 UI 의 첫 진입점**(상단바에 남은 앱 기능은 이것뿐). 이 화면 안에서는 떠 있는 챗봇(`AgentChat`)을 띄우지 않는다.
 - **목적 / UX**: 읽기 전용 운영 어시스턴트 — K8S 는 조회만(get·describe·logs·top 상당), 조치는 실행 없이 제안 + 해당 PEP 화면 링크. 로그 분석·정리, 위키·업무·운영 노트 근거 인용. 실행 로그 패널은 두지 않는다(사용자 결정 — 설계 §4.4).
-- **UI 구성**: 좌 보조 사이드바(240px, 접으면 48px 아이콘 레일 — 브라우저에 기억) **새 대화 · 기능 센터 · 프로젝트 · 채팅**(오늘/7일/이전 묶음, hover 로 이름 바꾸기·삭제).
+- **UI 구성**: 좌 보조 사이드바(240px, 접으면 48px 아이콘 레일 — 브라우저에 기억) **새 대화 · 기능 센터 · 프로젝트 · 화면 묶음 · 채팅**(오늘/7일/이전 묶음, hover 로 이름 바꾸기·삭제).
+  - **화면 묶음**(2026-12-14, `AssistantScreenGroups`): navConfig `GROUPS` 중 `work` 도메인 — 「업무」(업무 관리·오늘 할 일·스프린트·멤버별 업무·워크플로우·WBS·주간보고·Jira 가져오기) · 「지식·문서」(문서 관리·작업 가이드·지식 허브·운영 노트·LLM 위키·마인드맵·온톨로지·기술 동향). 머리글(화면 수) 클릭으로 펼침/접기(브라우저에 기억, `assistantUiStore.openGroups` — 처음엔 「업무」만 펼침), 링크는 기존 화면으로 이동, 접근 제어로 막힌 화면은 빠진다. 접힌 레일에서는 묶음 아이콘 → 사이드바를 펴고 그 묶음을 연다.
   - **새 대화 / 채팅**(`/assistant`, `/assistant/c/:id`, `?project=&skill=`): 빈 대화는 화면 가운데에 로봇 아이콘·「Devops Assistant」 → 「무엇을 도와드릴까요?」 → 고정 기능 힌트 버튼 줄(둥근 모서리, hover 시 강조색)(누르면 기능 선택) → 큰 입력창 순으로 놓고, 대화가 시작되면 입력창이 아래로 내려간다. 입력창은 한 상자 — 위에 고른 기능·첨부 칩, 가운데 질문, 아래 줄 좌측 **@**(등록한 기능 목록 팝오버 + 기능 센터 링크, 입력창에 `@호출`/`/호출` 도 자동완성) · **클립**(글자 파일 첨부 — 로그·YAML·JSON·MD 등, 파일당 512KB·최대 5개, 서버 저장 없이 `context.extra` 로 보내 조사 계획과 답의 근거가 됨), 우측 프로젝트(새 대화에서만) · 클러스터 · 네임스페이스 · 읽기 전용(ⓘ) · 보내기(답하는 중엔 **중지** — 연결을 끊고 이 턴은 저장하지 않음. 다른 대화·새 대화로 옮기거나 화면을 떠나면 끊지 않고 뒤에서 끝까지 받아 기록에 남긴다. 사용자당 동시에 진행 중인 답은 AppSetting `assistant.limits` 상한(기본 3), 넘치면 안내). 답 위에 **조사 과정** 시트(#·도구·대상·결과·시간, 관리자에게만 명령 열 — 조사 중엔 펼침, 끝나면 「N단계 · 시간 · 실패 N」 한 줄로 접힘), 답은 스트림, 근거 인용·정보 요청 칩, 복사·다시 생성.
   - **기능 센터**(`/assistant/skills`): 탭 기능 | 도구. 기능 시트(기능·호출·분류·도구 수·effort·범위·버전·사용·켜짐 스위치·고정·복사), 검색·분류 필터, 「가져오기」(SKILL.md → 편집기 초안, 없는 도구는 제외 알림) · 「추가」. 도구 시트(도구·그룹·접근(전부 읽기)·대상·쓰는 기능 수).
   - **기능 편집기**(`/assistant/skills/new`, `/:skillId`): 기본(이름·호출·설명·분류·effort·범위 나만/프로젝트/전체·켜짐·고정) · 지침(변수 `{{cluster}}` 등 삽입, 쓰기 동사 즉시 표시) · 도구 체크 시트 · 출력 틀 · 참고 자료 시트 · 예시 질문. 우측 SKILL.md 실시간 미리보기 · 버전 시트(되돌리기 = 편집기 채움, 저장하면 새 버전). 「AI 초안」(한 문장 → 채우기, LLM 없으면 사유) · 「내보내기」 · 「삭제」 · 「저장」(검증 실패·호출 중복·동시 저장 충돌은 한 줄 오류).

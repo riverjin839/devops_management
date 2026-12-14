@@ -13,7 +13,8 @@ import type { NavGroupDescKey } from '@/i18n/resources/ko';
  * GROUPS.paths 의 개별 leaf 페이지로 바꾼다 — 설치한 leaf 하나 = 레일/상단바의 아이콘 하나
  * (직행 링크, flyout 없음).
  *
- * `domain` 이 배치를 결정한다: `platform`/`system` → Sidebar 레일, `work` → AppTopBar(이름 옆).
+ * `domain` 이 배치를 결정한다: `platform`/`system` → Sidebar 레일. `work` 는 2026-12-14 상단바 앱 제거로
+ * 그려지는 곳이 없다(업무·지식 화면은 어시스턴트 사이드바 링크) — 카탈로그 항목·저장 값은 호환을 위해 남긴다.
  * 즐겨찾기·뒤로가기는 leaf 페이지가 아닌 개인 기능이라 `personal` 특수 항목으로
  * 별도 취급하고, 도메인만 부여해 같은 opt-in 목록(`installedApps`)에 함께 담는다.
  *
@@ -110,11 +111,6 @@ function sectionsForDomain(domain: 'platform' | 'system' | 'work', personal: Ins
 /** Sidebar 레일 카탈로그 — platform + system 도메인 leaf + 뒤로가기. */
 export function sidebarAppSections(isAdmin: boolean): InstallableAppSection[] {
   return sectionsForDomain('platform', [SPECIAL_APPS.back], isAdmin);
-}
-
-/** AppTopBar(이름 옆) 카탈로그 — work 도메인 leaf + 즐겨찾기. */
-export function topbarAppSections(): InstallableAppSection[] {
-  return sectionsForDomain('work', [SPECIAL_APPS.favorites], false);
 }
 
 /**

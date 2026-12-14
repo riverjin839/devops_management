@@ -169,19 +169,11 @@ export const ko = {
     },
     topbar: {
       greeting: '{{name}}님',
-      workNav: '업무',
-      menu: '메뉴',
-      workMenu: '업무 메뉴',
       search: '화면 검색',
       searchHint: '화면 검색 (Ctrl/⌘+K)',
       assistant: 'DEVOPS AI ASSISTANT (Ctrl/⌘+J)',
-      noApps: '설치된 앱이 없습니다.',
       teamShared: '팀 공유',
       sharedFallback: '공유',
-      catalog: {
-        title: '상단바에 앱 추가',
-        description: '이름 옆에 필요한 업무 화면만 골라 추가한다.',
-      },
     },
     flyout: {
       close: '닫기',
@@ -283,7 +275,6 @@ export const ko = {
       intro:
         '앱을 직접 고른 적이 없는 사용자의 사이드바·상단바 구성입니다. 이미 직접 고른 사용자는 바뀌지 않으며, 각자 "앱 추가" 창의 <b>기본값으로 초기화</b>로 이 구성을 따를 수 있습니다. 고른 순서가 표시 순서입니다.',
       sidebarSection: '사이드바 · {{group}}',
-      topbarSection: '상단바 · {{group}}',
       revert: '되돌리기',
       save: '저장',
       saved: '조직 기본 앱 구성 저장됨',
@@ -323,6 +314,7 @@ export const ko = {
     placeholder: '화면 이름, 경로, 클러스터 이름으로 검색…',
     resultsLabel: '검색 결과',
     section: {
+      pinned: '즐겨찾기',
       recent: '최근 방문',
       screen: '화면',
       cluster: '클러스터',

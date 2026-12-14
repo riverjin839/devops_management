@@ -24,8 +24,8 @@ interface AddAppDialogProps {
 
 /**
  * "앱 추가" 온보딩 카탈로그 — 카드형으로 브라우징하며 켜고 끈다(SaaS 앱스토어 UX).
- * Sidebar(플랫폼/시스템 도메인)와 AppTopBar(업무 도메인) 양쪽이 이 컴포넌트를 공유하고,
- * 각자의 섹션 목록(installableApps.ts 의 sidebarAppSections/topbarAppSections)만 다르게 넘긴다.
+ * Sidebar(플랫폼/시스템 도메인)가 섹션 목록(installableApps.ts 의 sidebarAppSections)을 넘겨 쓴다
+ * (상단바 업무 앱 카탈로그는 2026-12-14 상단바 앱 제거로 없어졌다).
  * 설치 단위는 그룹이 아니라 leaf 페이지 하나하나라, 그룹 헤더로 섹션을 나눠 스캔하기 쉽게 한다.
  * 순서는 설치한 순서가 기본이고, 창 상단 "표시 순서" 영역에서 끌어서 바꾼다(`InstalledAppOrder`).
  */
