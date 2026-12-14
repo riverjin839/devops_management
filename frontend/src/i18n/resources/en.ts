@@ -258,16 +258,6 @@ export const en: TranslationResource = {
     },
   },
   settings: {
-    defaultApps: {
-      title: 'Default Apps (Sidebar & Top Bar)',
-      intro:
-        'The sidebar and top bar layout for users who have never picked their own apps. Users who already picked apps are not affected; each of them can follow this layout with <b>Reset to Default</b> in the "Add app" window. The order you pick is the display order.',
-      sidebarSection: 'Sidebar · {{group}}',
-      revert: 'Revert',
-      save: 'Save',
-      saved: 'Organization default apps saved',
-      saveFailed: 'Save failed',
-    },
     navMenu: {
       title: 'Edit Menu Names',
       intro: 'Change sidebar menu names and the app title. Only the names change, and they apply to every user. A name you change is shown exactly as entered, whatever the display language.',
@@ -275,24 +265,6 @@ export const en: TranslationResource = {
       editTitle: 'Edit app title',
       editItem: 'Rename {{label}}',
     },
-  },
-  apps: {
-    personalSection: 'Personal',
-    special: {
-      back: { label: 'Back', description: 'A button that returns to the previous screen' },
-      favorites: { label: 'Favorites', description: 'Collect the screens you use most with a star' },
-    },
-    order: {
-      title: 'Display Order',
-      dragHint: 'Drag to reorder',
-      dragLabel: 'Reorder {{label}} — drag it, or press Space and then the arrow keys',
-    },
-    accessNote:
-      'Installing only decides what shows in your menu. Your administrator controls which screens you can open in Settings → Access Control, and blocked screens do not appear in this list.',
-    customizedNote: 'You picked this layout yourself. Resetting returns both the sidebar and the top bar to the organization default.',
-    defaultNote: 'Following the organization default. Adding or removing an app makes this layout your own.',
-    reset: 'Reset to Default',
-    resetConfirm: 'Click again to reset',
   },
   palette: {
     dialogLabel: 'Search screens',

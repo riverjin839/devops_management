@@ -937,7 +937,8 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 > 맨 아래 » / « 로 바꾸고 브라우저에 기억한다(`sidebarStore.railExpanded`, 키 `pep:rail-expanded`) — 본문·flyout·채팅 패널은
 > `useNavMetrics()` 로 같이 밀린다. 클러스터 화면 안에서 고르면 같은 뷰를 유지하고 전환 가드(D-244)를 지킨다.
 > **설정**은 사용자 메뉴(상단바 사용자 아이콘)의 로그아웃 위로 옮겼고 관리자에게만 보인다. 저장된 `installed_apps` 의 사이드바 몫(platform·system·`back`)은
-> 더 이상 그려지지 않는다 — 아래 카탈로그 설명은 데이터·조직 기본값 화면(`DefaultAppsManager`)에만 남은 이력이다(`AddAppDialog.tsx` 삭제).
+> 더 이상 그려지지 않는다 — 아래 카탈로그 설명은 이력이다. 화면 쪽 `AddAppDialog.tsx`·`InstalledAppOrder.tsx`·`installableApps.ts`·
+> Settings 「기본 앱 구성」(`DefaultAppsManager`)은 지웠고, 서버 저장(`home_prefs.installed_apps`·`/ui-settings/home-prefs-defaults`)과 이관 코드만 남는다.
 
 > **2026-12-14 상단바 앱 제거**(통합 문서 계획 1단계, `docs/02-design/unified-docs/`): 아래 설명 중 **상단바 쪽은 더 이상 없다** —
 > `topbarAppSections()`·상단바 「+」·즐겨찾기 flyout(`FavoritesFlyoutBody`)을 지웠다. 카탈로그는 사이드바(`platform`/`system`)만

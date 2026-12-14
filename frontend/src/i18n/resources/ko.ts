@@ -270,18 +270,8 @@ export const ko = {
       openCause: '원인 보기',
     },
   },
-  /** Settings ▸ 화면 UI 설정 — 조직 기본 앱 구성(`DefaultAppsManager`)·메뉴 이름 편집(`NavMenuManager`). */
+  /** Settings ▸ 화면 UI 설정 — 메뉴 이름 편집(`NavMenuManager`). */
   settings: {
-    defaultApps: {
-      title: '기본 앱 구성 (사이드바·상단바)',
-      intro:
-        '앱을 직접 고른 적이 없는 사용자의 사이드바·상단바 구성입니다. 이미 직접 고른 사용자는 바뀌지 않으며, 각자 "앱 추가" 창의 <b>기본값으로 초기화</b>로 이 구성을 따를 수 있습니다. 고른 순서가 표시 순서입니다.',
-      sidebarSection: '사이드바 · {{group}}',
-      revert: '되돌리기',
-      save: '저장',
-      saved: '조직 기본 앱 구성 저장됨',
-      saveFailed: '저장 실패',
-    },
     navMenu: {
       title: '메뉴 이름 편집',
       intro: '사이드바 메뉴 이름과 앱 타이틀을 변경합니다. 이름만 바뀌며 모든 사용자에게 적용됩니다. 바꾼 이름은 화면 언어와 상관없이 입력한 그대로 보입니다.',
@@ -289,26 +279,6 @@ export const ko = {
       editTitle: '앱 타이틀 편집',
       editItem: '{{label}} 이름 편집',
     },
-  },
-  /** "앱 추가" 카탈로그(조직 기본 앱 구성 DefaultAppsManager) — leaf 화면 라벨은 `nav.page.*`, 그룹은 `nav.group.*`. */
-  apps: {
-    personalSection: '개인',
-    /** installableApps.ts 의 SpecialAppId. */
-    special: {
-      back: { label: '뒤로가기', description: '이전 화면으로 돌아가는 버튼' },
-      favorites: { label: '즐겨찾기', description: '자주 쓰는 화면을 별표로 모아본다' },
-    },
-    order: {
-      title: '표시 순서',
-      dragHint: '끌어서 순서 변경',
-      dragLabel: '{{label}} 순서 변경 — 끌어서 옮기거나, 스페이스 후 화살표 키',
-    },
-    accessNote:
-      '설치는 내 메뉴에 보일지만 정합니다. 화면을 열 수 있는 권한은 관리자가 설정 → 접근 제어에서 정하며, 막힌 화면은 이 목록에 나오지 않습니다.',
-    customizedNote: '직접 고른 구성이다. 초기화하면 사이드바·상단바 모두 조직 기본 구성으로 돌아간다.',
-    defaultNote: '조직 기본 구성을 따르는 중이다. 앱을 추가·제거하면 내 구성으로 고정된다.',
-    reset: '기본값으로 초기화',
-    resetConfirm: '한 번 더 눌러 초기화',
   },
   /** 커맨드 팔레트(Ctrl/⌘+K). */
   palette: {
