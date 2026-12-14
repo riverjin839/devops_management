@@ -3,17 +3,15 @@
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/common';
 import type { EffRecommendation } from '@/types';
-import { readLogPref, writeLogPref } from './effUtils';
 import { fmtCores, fmtGi, fmtN } from './format';
 
 export function ApplyDialog({ recs, dryRunDone, onConfirm, onCancel }: {
   recs: EffRecommendation[];
-  /** 지금 선택이 직전 드라이런과 같은 대상인지 — 실제 적용 전에 로그 확인을 안내한다. */
+  /** 지금 선택이 직전 드라이런과 같은 대상인지 — 실제 적용 전에 결과 확인을 안내한다. */
   dryRunDone: boolean;
   onConfirm: (dryRun: boolean) => void; onCancel: () => void;
 }) {
   const [dryRun, setDryRun] = useState(true);
-  const [showLog, setShowLog] = useState<boolean>(() => readLogPref());
   const grouped = new Map<string, EffRecommendation[]>();
   for (const r of recs) {
     const k = `${r.kind}/${r.namespace}/${r.name}:${r.container}`;
@@ -32,10 +30,10 @@ export function ApplyDialog({ recs, dryRunDone, onConfirm, onCancel }: {
       title={dryRun ? 'request 축소 — 드라이런(검증만)' : 'request 축소 적용'}
       description={dryRun
         ? 'apiserver 에 드라이런으로 보내 유효성만 검증합니다. 실제 변경은 없습니다.'
-        : '선택한 워크로드의 컨테이너 request 를 패치합니다. 롤링 재시작이 발생할 수 있으며, 이전 값은 실행 로그에 남아 롤백할 수 있습니다.'}
+        : '선택한 워크로드의 컨테이너 request 를 패치합니다. 롤링 재시작이 발생할 수 있으며, 이전 값은 실행 기록에 남아 롤백할 수 있습니다.'}
       confirmLabel={dryRun ? '드라이런 실행' : '적용 실행'}
       danger={!dryRun}
-      onConfirm={() => { writeLogPref(showLog); onConfirm(dryRun); }}
+      onConfirm={() => onConfirm(dryRun)}
       onCancel={onCancel}
     >
       <div className="space-y-2 text-sm">
@@ -62,16 +60,12 @@ export function ApplyDialog({ recs, dryRunDone, onConfirm, onCancel }: {
         </div>
         {dryRunDone && (
           <p className="text-xs text-muted-foreground">
-            이 대상으로 방금 드라이런을 실행했습니다. 실행 로그에서 결과를 확인한 뒤 드라이런을 끄고 실제 적용하세요.
+            이 대상으로 방금 드라이런을 실행했습니다. 결과 표를 확인한 뒤 드라이런을 끄고 실제 적용하세요.
           </p>
         )}
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)} className="accent-primary" />
           드라이런(검증만, 변경 없음)
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={showLog} onChange={(e) => setShowLog(e.target.checked)} className="accent-primary" />
-          실행 후 실시간 로그 보기
         </label>
       </div>
     </ConfirmDialog>

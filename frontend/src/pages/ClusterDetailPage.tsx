@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { PageHeader } from '@/components/common/PageHeader';
-import { PageShell, RunLogPanel, ConfirmDialog, useToast } from '@/components/common';
+import { PageShell, ConfirmDialog, useToast } from '@/components/common';
 import { ClipboardCheck, Settings, AlertTriangle, Loader2, BookOpen, Download, RefreshCw, WifiOff, KeyRound, Plus, MoreHorizontal, ChevronDown, ListChecks, Play, HeartPulse } from 'lucide-react';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
 import { MacCard } from '@/components/ui/MacCard';
@@ -18,7 +18,7 @@ import {
   ClusterItemModal,
   KubeconfigEditModal,
 } from '@/components/dashboard';
-import { PlaybookCard, AddPlaybookModal, RunCredsModal, CancelPlaybookRunsButton, playbookRunLines } from '@/components/playbooks';
+import { PlaybookCard, AddPlaybookModal, RunCredsModal } from '@/components/playbooks';
 import {
   useClusters, useClusterStatusBreakdown, useAddons, useHealthCheck, useCreateAddon, useDeleteAddon,
   useAddonHealthCheck, useCheckHistoryHeatmap,
@@ -26,8 +26,7 @@ import {
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
 import { useDashboardPlaybooks, useRunPlaybook, useDeletePlaybook, useToggleDashboard, useUpdatePlaybook } from '@/hooks/usePlaybook';
 import { useClusterItems, useRunClusterItem, useUpdateClusterItem, useDeleteClusterItem } from '@/hooks/useClusterItems';
-import { useRunLog, runLogged, elapsed, type RunLogEntry, type RunLogLevel } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged, elapsed, type RunLogLevel } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { usePlaybookStore } from '@/stores/playbookStore';
 import { OpsRunProgressCard, OPS_SOURCE_LABEL, opsItemKey } from '@/components/ops-check';
@@ -36,7 +35,12 @@ import { healthApi } from '@/services/api';
 import { parseUTC, formatApiError, formatRelativeTime } from '@/lib/utils';
 import { useK8sHub } from '@/lib/k8sHub';
 import type {
-  Addon, AddonCheckRunResult, ClusterItem, ClusterItemCardSize, ClusterStatusContributor, Playbook, PlaybookSshCreds,
+  Addon,
+  ClusterItem,
+  ClusterItemCardSize,
+  ClusterStatusContributor,
+  Playbook,
+  PlaybookSshCreds,
 } from '@/types';
 
 const SOURCE_LABEL: Record<ClusterStatusContributor['sourceType'], string> = {
@@ -65,28 +69,6 @@ type PendingDelete =
   | { kind: 'addon'; addon: Addon }
   | { kind: 'playbook'; playbook: Playbook }
   | null;
-
-// POST /health/check/{cid}/addons/{aid} 응답 → 결과 줄.
-function addonCheckLines(addon: Addon, r: AddonCheckRunResult): RunLogEntry[] {
-  const st = r.status || 'unknown';
-  const ms = r.responseTime != null ? ` · ${r.responseTime}ms` : '';
-  const msg = r.log ? ` · ${r.log}` : '';
-  return [[ADDON_STATUS_LEVEL[st] ?? 'warn', `${addon.name} · ${ADDON_STATUS_KO[st] ?? st}${ms}${msg}`]];
-}
-
-// POST /cluster-items/{id}/run 응답(갱신된 ClusterItem) → 결과 줄.
-function clusterItemLines(item: ClusterItem): RunLogEntry[] {
-  const value = item.currentText ?? (item.currentValue != null ? `${item.currentValue}${item.unit ? ` ${item.unit}` : ''}` : '—');
-  if (item.lastStatus === 'error') {
-    return [['error', `${item.title} · 수집 실패${item.lastError ? ` — ${item.lastError}` : ''}`]];
-  }
-  const level: RunLogLevel = item.resultStatus === 'critical' ? 'error' : item.resultStatus === 'warning' ? 'warn' : 'info';
-  const lines: RunLogEntry[] = [[level, `${item.title} · 값 ${value}${item.resultStatus ? ` · ${ADDON_STATUS_KO[item.resultStatus] ?? item.resultStatus}` : ''}${item.lastSource ? ` · 출처 ${item.lastSource}` : ''}`]];
-  if (item.previousValue != null && item.currentValue != null && item.previousValue !== item.currentValue) {
-    lines.push(['info', `이전 값 ${item.previousValue} → ${item.currentValue}`]);
-  }
-  return lines;
-}
 
 function ContributorRow({ c }: { c: ClusterStatusContributor }) {
   return (
@@ -190,7 +172,6 @@ export function ClusterDetailPage() {
 
   // 점검 실행 로그 — 애드온 헬스 점검 · 애드온 단건 ▶ · 현황 아이템 ▶ · 플레이북 실행이 공유한다(D-135).
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('dashboard-health-check');
 
   const [showAddAddon, setShowAddAddon] = useState(false);
   const [editingAddon, setEditingAddon] = useState<Addon | null>(null);
@@ -267,9 +248,7 @@ export function ClusterDetailPage() {
   const handleRunAddon = (addon: Addon) => {
     void runLogged(runLog, {
       title: `애드온 점검 — ${addon.name}`,
-      first: `${cluster ? `[${cluster.name}] ` : ''}${addon.name} 점검 요청`,
-      fn: () => addonHealthCheck.mutateAsync({ clusterId: addon.clusterId, addonId: addon.id }),
-      summarize: ({ data }) => addonCheckLines(addon, data),
+      fn: () => addonHealthCheck.mutateAsync({ clusterId: addon.clusterId, addonId: addon.id })
     });
   };
 
@@ -280,8 +259,8 @@ export function ClusterDetailPage() {
       missingAddons.map((addon) => createAddon.mutateAsync({ clusterId, ...addon })),
     );
     results.forEach((r, i) => {
-      if (r.status === 'fulfilled') run.log('info', `${missingAddons[i].name} · 추가됨`);
-      else run.log('error', `${missingAddons[i].name} · 추가 실패 — ${formatApiError(r.reason)}`);
+      if (!(r.status === 'fulfilled'))
+        run.log('error', `${missingAddons[i].name} · 추가 실패 — ${formatApiError(r.reason)}`);
     });
     run.end();
   };
@@ -290,9 +269,7 @@ export function ClusterDetailPage() {
     setRunningItemIds((prev) => new Set(prev).add(item.id));
     void runLogged(runLog, {
       title: `현황 아이템 수집 — ${item.title}`,
-      first: `${cluster ? `[${cluster.name}] ` : ''}${item.title}(${item.itemType}) 수집 요청`,
-      fn: () => runClusterItem.mutateAsync(item.id),
-      summarize: ({ data }) => clusterItemLines(data),
+      fn: () => runClusterItem.mutateAsync(item.id)
     }).then(() => {
       setRunningItemIds((prev) => {
         const next = new Set(prev);
@@ -307,13 +284,9 @@ export function ClusterDetailPage() {
   };
 
   const runPlaybookLogged = (pb: Playbook, creds: PlaybookSshCreds) => {
-    const clusterName = clusters.find((c) => c.id === pb.clusterId)?.name ?? pb.clusterId;
     void runLogged(runLog, {
       title: `플레이북 실행 — ${pb.name}`,
-      first: `${pb.name} — ${clusterName} 대상 실행 요청${creds.ssh_username ? ` (SSH ${creds.ssh_username})` : ''}`,
-      fn: (run) => runPlaybook.mutateAsync({ id: pb.id, creds, run }),
-      summarize: ({ data }) => playbookRunLines(data),
-      heartbeatMs: 0,
+      fn: (run) => runPlaybook.mutateAsync({ id: pb.id, creds, run })
     });
   };
 
@@ -516,7 +489,6 @@ export function ClusterDetailPage() {
             <OpsRunProgressCard
               runId={fullRunId}
               clusterId={clusterId}
-              clusterName={cluster?.name}
               title="전체 점검"
               onClose={() => setFullRunId(null)}
               extraActions={
@@ -527,17 +499,7 @@ export function ClusterDetailPage() {
             />
           )}
 
-          <RunLogPanel
-            run={runLog}
-            show={showRunLog}
-            onShowChange={setShowRunLog}
-            actions={
-              <CancelPlaybookRunsButton
-                onRequested={(n, failed) => runLog.log(failed > 0 ? 'warn' : 'info',
-                  `플레이북 실행 취소 요청 ${n}건${failed > 0 ? ` · ${failed}건 요청 실패` : ''}`)}
-              />
-            }
-          />
+
 
           {clusterId && (
             <>

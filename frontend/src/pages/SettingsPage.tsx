@@ -43,10 +43,17 @@ import { formatDateTime, formatApiError, cn } from '@/lib/utils';
 import { StatusDot, statusToVariant } from '@/components/common/StatusBadge';
 import { useHomeStore, DEFAULT_WEEKLY_BAR_TEXT_COLOR } from '@/stores/homeStore';
 import { useHomePrefs, useUpdateHomePrefs } from '@/hooks/useHomePrefs';
-import { useToast, ClusterIconPicker, useModalA11y, EmptyState, InfoHint, PageHeader, PageShell, RunLogPanel } from '@/components/common';
+import {
+  useToast,
+  ClusterIconPicker,
+  useModalA11y,
+  EmptyState,
+  InfoHint,
+  PageHeader,
+  PageShell,
+} from '@/components/common';
 import { verifyClusterLogged } from '@/components/cluster-manage';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
@@ -493,9 +500,7 @@ export function SettingsPage() {
   const updateClusterMut = useUpdateCluster();
   // 실행 로그 — 클러스터 탭(연결 확인)과 관리서버 탭(Ping)이 각자 하나씩(D-135).
   const clusterRunLog = useRunLog();
-  const [showClusterLog, setShowClusterLog] = useLogPref('settings-cluster');
   const serverRunLog = useRunLog();
-  const [showServerLog, setShowServerLog] = useLogPref('settings-server');
 
   // 홈 버튼 아이콘 커스터마이즈 (업무/플랫폼 모드별).
   const { data: uiSettings } = useUiSettings();
@@ -608,15 +613,7 @@ export function SettingsPage() {
     try {
       const r = await runLogged(serverRunLog, {
         title: `연결 확인 — ${server.name}`,
-        first: `${server.name} (${server.host}:${server.port}) 연결 확인 요청`,
-        fn: () => managementServersApi.ping(server.id).then((res) => res.data),
-        summarize: (d): RunLogEntry[] => {
-          const latency = latencyOf(d);
-          return [[
-            d.ok ? 'info' : 'error',
-            `${server.name} ${d.ok ? '연결 확인됨' : '연결 실패'}${latency != null ? ` · 지연 ${latency}ms` : ''} — ${detailOf(d.detail)}`,
-          ]];
-        },
+        fn: () => managementServersApi.ping(server.id).then((res) => res.data)
       });
       if (r.ok) {
         const d = r.data;
@@ -944,11 +941,7 @@ export function SettingsPage() {
           }
         >
 
-          {(clusterRunLog.running || clusterRunLog.lines.length > 0) && (
-            <div className="px-4 py-3 border-b border-border">
-              <RunLogPanel run={clusterRunLog} show={showClusterLog} onShowChange={setShowClusterLog} maxHeight="max-h-56" />
-            </div>
-          )}
+
 
           {clusters.length === 0 ? (
             <EmptyState
@@ -1143,11 +1136,7 @@ export function SettingsPage() {
           }
         >
 
-          {(serverRunLog.running || serverRunLog.lines.length > 0) && (
-            <div className="px-4 py-3 border-b border-border">
-              <RunLogPanel run={serverRunLog} show={showServerLog} onShowChange={setShowServerLog} maxHeight="max-h-56" />
-            </div>
-          )}
+
 
           {servers.length === 0 ? (
             <EmptyState

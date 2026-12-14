@@ -13,10 +13,15 @@ import {
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useNodeImageList } from '@/hooks/useNodeImages';
 import {
-  ConfirmDialog, DoubleScrollX, EmptyState, ErrorState, ExecOutputTabs, LoadingState, RunLogPanel, useModalA11y,
+  ConfirmDialog,
+  DoubleScrollX,
+  EmptyState,
+  ErrorState,
+  ExecOutputTabs,
+  LoadingState,
+  useModalA11y,
 } from '@/components/common';
-import { useRunLog, runLogged, consoleRunLines, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { pickPrimaryName } from './utils';
 import { formatApiError, cn } from '@/lib/utils';
@@ -124,7 +129,6 @@ export function ImageDistributeDialog({
   const sourceAccess = useCanOperate(sourceClusterId);
   const targetAccess = useCanOperate(targetClusterId);
   const access = sourceAccess.canOperate ? targetAccess : sourceAccess;
-  const [showLog, setShowLog] = useLogPref('node-images-distribute');
 
   const uid = useId();
   const f = (k: string) => `${uid}-${k}`;
@@ -183,18 +187,9 @@ export function ImageDistributeDialog({
 
   const handleRun = async () => {
     setConfirmOpen(false);
-    const via = runtime === 'crictl' ? 'crictl' : `${runtime} (ns ${namespace})`;
     await runLogged(runLog, {
       title: '이미지 배포',
-      first: `${image} → ${targetClusterName} 노드 ${selectedTargets.length}대 · ${via}${useSudo ? ' · sudo' : ''} · 동시 ${parallelism} · 노드당 제한 ${execTimeout}s`,
-      fn: () => runMut.mutateAsync(),
-      summarize: (d: NodeImageDistributeResponse): RunLogEntry[] => [
-        ...consoleRunLines(d.results.map((r) => ({
-          host: r.name && r.name !== r.host ? `${r.name} (${r.host})` : (r.name || r.host),
-          status: r.status, exitCode: r.exitCode, durationMs: r.durationMs, stderr: r.stderr, error: r.error,
-        }))),
-        [d.errorCount ? 'warn' : 'info', `성공 ${d.okCount} · 실패 ${d.errorCount} · 총 ${d.totalDurationMs}ms`],
-      ],
+      fn: () => runMut.mutateAsync()
     });
   };
 
@@ -271,7 +266,7 @@ export function ImageDistributeDialog({
                   onChange={(e) => setRuntime(e.target.value as typeof runtime)}
                   className={cn(fieldClass, 'h-8 flex-1 px-2 text-sm')}
                 >
-                  <option value="crictl">crictl (K8s 기본 · 권장)</option>
+                  <option value="crictl">crictl (K8S 기본 · 권장)</option>
                   <option value="auto">auto (감지: crictl→nerdctl→ctr)</option>
                   <option value="nerdctl">nerdctl</option>
                   <option value="ctr">ctr</option>
@@ -293,7 +288,7 @@ export function ImageDistributeDialog({
               {runtime === 'ctr' && (
                 <p className="mt-1 flex items-start gap-1 text-xs text-status-warning">
                   <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden />
-                  <span>ctr 는 namespace 가 <span className="font-mono">k8s.io</span> 가 아니면 kubelet/K8s 에 이미지가 안 보일 수 있습니다. K8s 노드는 crictl 권장.</span>
+                  <span>ctr 는 namespace 가 <span className="font-mono">k8s.io</span> 가 아니면 kubelet/K8s 에 이미지가 안 보일 수 있습니다. K8S 노드는 crictl 권장.</span>
                 </p>
               )}
             </div>
@@ -429,7 +424,7 @@ export function ImageDistributeDialog({
           )}
 
           {/* 실행 로그 — 요청·대기·노드별 결과 요약·실패 사유 */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {/* 결과 */}
           {result && (
@@ -447,7 +442,7 @@ export function ImageDistributeDialog({
               </div>
               <p className="px-3 py-1.5 text-xs text-muted-foreground bg-muted/10 border-b border-border">
                 성공 결과의 <span className="font-mono">verified present</span> 는 노드에서 실제 적재를 확인한 것입니다.
-                노드 이미지 목록(K8s API)의 보유 배지는 kubelet 갱신 주기로 수십 초~수 분 뒤 반영될 수 있습니다.
+                노드 이미지 목록(K8S API)의 보유 배지는 kubelet 갱신 주기로 수십 초~수 분 뒤 반영될 수 있습니다.
               </p>
               <DoubleScrollX>
                 <table className="w-full text-sm">

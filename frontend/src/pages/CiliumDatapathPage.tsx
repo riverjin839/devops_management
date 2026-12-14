@@ -9,13 +9,19 @@ import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { ciliumDatapathKeys, useCiliumDatapath } from '@/hooks/useCiliumDatapath';
 import { ciliumDatapathApi } from '@/services/api';
 import { formatRelativeTime } from '@/lib/utils';
 import {
-  ClusterSidebar, EmptyState, ErrorState, LoadingState, PageShell, RunLogPanel, SegTabs, SelectClusterEmptyState, useToast,
+  ClusterSidebar,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageShell,
+  SegTabs,
+  SelectClusterEmptyState,
+  useToast,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Button } from '@/components/ui/button';
@@ -45,7 +51,6 @@ export function CiliumDatapathPage() {
   const view = viewQ.data;
   const { canOperate, withHint, ariaWithHint } = useCanOperate(clusterId);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('cilium-datapath-collect');
   const abortRef = useRef<AbortController | null>(null);
 
   const reporting = view?.summary.reporting ?? 0;
@@ -55,16 +60,9 @@ export function CiliumDatapathPage() {
     abortRef.current = ac;
     const res = await streamLogged<{ run: CiliumDatapathRun }>(runLog, {
       title: `${clusterName} BPF 맵 수집`,
-      first: `수집 요청 — 보고 중인 노드 ${reporting}개에 작업 전달`,
       url: ciliumDatapathApi.collectStreamUrl(clusterId),
       body: { nodes: null },
-      signal: ac.signal,
-      summarize: ({ run }) => {
-        const s = run.summary;
-        return [[run.status === 'succeeded' ? 'info' : 'warn',
-          `${RUN_STATUS[run.status]} · ${run.doneNodes.length}/${run.targetNodes.length} 노드 · 위험 ${s.critical ?? 0} · 주의 ${s.warning ?? 0}`
-          + (s.missing?.length ? ` · 응답 없음 ${s.missing.join(', ')}` : '')]];
-      },
+      signal: ac.signal
     });
     abortRef.current = null;
     void qc.invalidateQueries({ queryKey: ciliumDatapathKeys.view(clusterId) });
@@ -132,7 +130,7 @@ export function CiliumDatapathPage() {
                   )}
                 </p>
               )}
-              <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-72" />
+
               <SegTabs mode="tabs" size="md" label="Cilium 데이터패스 보기" value={tab} onChange={setTab} options={tabs} />
               {tab === 'install' ? (
                 <CiliumInstallCard clusterId={clusterId} clusterName={clusterName} />

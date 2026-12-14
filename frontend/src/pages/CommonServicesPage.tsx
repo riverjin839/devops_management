@@ -6,7 +6,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { Network, Pencil, Play, PlugZap, Plus, Settings2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-  ConfirmDialog, EmptyState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs, StatusBadge, useToast,
+  ConfirmDialog,
+  EmptyState,
+  InfoHint,
+  LoadingState,
+  PageShell,
+  SegTabs,
+  StatusBadge,
+  useToast,
 } from '@/components/common';
 import type { StatusVariant } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -17,7 +24,6 @@ import {
   useInvalidateCommonServices, useSaveCommonService,
 } from '@/hooks/useCommonServices';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { formatApiError, formatDateTime, formatRelativeTime } from '@/lib/utils';
@@ -61,7 +67,6 @@ export function CommonServicesPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('common-services-collect');
   const [runningKind, setRunningKind] = useState<'collect' | 'test' | null>(null);
   const [runFor, setRunFor] = useState<string | null>(null);
   // 다른 인스턴스로 옮기면 이전 실행 로그 패널은 접는다(진행 중이면 그대로 둔다).
@@ -77,11 +82,7 @@ export function CommonServicesPage() {
     const res = await streamLogged<CommonServiceRunResult>(runLog, {
       title: `${label} — ${instance.name}`,
       url: commonServicesApi.runStreamUrl(instance.id, kind),
-      body: {},
-      summarize: (r) => [
-        ['info', `컴포넌트 ${r.components ?? 0} · 설정 ${r.keys ?? 0}개${kind === 'collect' ? ` · 변경 ${r.changed ?? 0}건` : ' (저장 안 함)'}`],
-        ...(r.errors ?? []).map((e) => ['error', e] as ['error', string]),
-      ],
+      body: {}
     });
     setRunningKind(null);
     invalidate();
@@ -192,9 +193,7 @@ export function CommonServicesPage() {
                   </div>
                 </div>
 
-                {runFor === instance.id && (
-                  <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-80" />
-                )}
+
 
                 <SegTabs mode="tabs" label="인스턴스 보기" value={tab} onChange={(v) => setParams({ tab: v })} options={TABS} />
                 {tab === 'config' && <ConfigView instanceId={instance.id} />}

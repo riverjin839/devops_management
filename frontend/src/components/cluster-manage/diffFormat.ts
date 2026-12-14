@@ -16,7 +16,7 @@ const FIELD_LABELS: Record<string, string> = {
   ciliumConfig: 'Cilium 설정',
   bgpEnabled: 'BGP 활성화',
   asNumber: 'AS 번호',
-  k8sVersion: 'K8s 버전',
+  k8sVersion: 'K8S 버전',
   ciliumVersion: 'Cilium 버전',
   nodeIps: '노드 IP 목록',
   bond0Ip:  'bond0 IP (마스터)',

@@ -1588,6 +1588,33 @@ export const alarmRequestsApi = {
 };
 
 // Mind Map API
+export const sheetsApi = {
+  list: (q?: string) => api.get<import('@/types').SheetDocSummary[]>('/sheets', { params: q ? { q } : {} }),
+  get: (id: string) => api.get<import('@/types').SheetDoc>(`/sheets/${id}`),
+  create: (data: { title: string; tenantId?: string | null }) => api.post<import('@/types').SheetDoc>('/sheets', data),
+  update: (id: string, data: { title?: string; tenantId?: string | null }) =>
+    api.patch<import('@/types').SheetDocSummary>(`/sheets/${id}`, data),
+  remove: (id: string) => api.delete(`/sheets/${id}`),
+  save: (id: string, baseVersion: number, tabs: import('@/types').SheetTabData[]) =>
+    api.put<import('@/types').SheetSaveResponse>(`/sheets/${id}/content`, { baseVersion, tabs }, { timeout: 120_000 }),
+  importFile: (file: File, opts: { dryRun: boolean; title?: string; tenantId?: string | null; targetId?: string }) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('dry_run', String(opts.dryRun));
+    if (opts.title) fd.append('title', opts.title);
+    if (opts.tenantId) fd.append('tenant_id', opts.tenantId);
+    if (opts.targetId) fd.append('target_id', opts.targetId);
+    return api.post<import('@/types').SheetImportResponse>('/sheets/import', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120_000,
+    });
+  },
+  exportFile: (id: string, format: 'xlsx' | 'csv', tabId?: string) =>
+    api.get<Blob>(`/sheets/${id}/export`, { params: { format, ...(tabId ? { tab_id: tabId } : {}) }, responseType: 'blob', timeout: 120_000 }),
+  versions: (id: string) => api.get<import('@/types').SheetVersionItem[]>(`/sheets/${id}/versions`),
+  restore: (id: string, version: number) => api.post<import('@/types').SheetDoc>(`/sheets/${id}/versions/${version}/restore`),
+};
+
 export const mindmapApi = {
   list: () => api.get<MindMapListItem[]>('/mindmaps/'),
   get: (id: string) => api.get<MindMap>(`/mindmaps/${id}`),

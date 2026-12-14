@@ -339,7 +339,6 @@ export function ClusterOpsCheckPanel({ clusterId, clusterName }: Props) {
         <OpsRunProgressCard
           runId={activeRunId}
           clusterId={clusterId}
-          clusterName={clusterName}
           onClose={() => setActiveRunId(null)}
         />
       )}
