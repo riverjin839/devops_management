@@ -1,13 +1,10 @@
 /**
- * 권한 발급 실행 결과 패널 — 진행 단계 + 실시간 로그 + 발급 결과(kubeconfig).
- *
- * 로그는 항상 수집하고, **보여줄지 말지는 사용자가 "로그 보기" 로 정한다**
- * (CLAUDE.md riverjin839 custom 요청). 접어둔 동안에도 스트림은 계속 쌓여서,
- * 실행이 끝난 뒤 펼쳐도 전체 로그가 그대로 있다.
+ * 권한 발급 실행 결과 패널 — 진행 단계 + 발급 결과(kubeconfig).
+ * 실행 로그 화면은 두지 않고 오류는 토스트로 띄운다(CLAUDE.md riverjin839 custom 요청).
  */
-import { useMemo } from 'react';
+import { useEffect } from 'react';
 import { Check, Loader2, ShieldCheck, ShieldX, Square, Trash2, X } from 'lucide-react';
-import { EmptyState, LogViewer, SwitchToggle } from '@/components/common';
+import { EmptyState, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { PROVISION_STEPS, type ProvisionStream } from '@/hooks/useK8sRbac';
@@ -15,8 +12,6 @@ import { PROVISION_STEPS, type ProvisionStream } from '@/hooks/useK8sRbac';
 interface ProvisionConsoleProps {
   clusterId: string;
   stream: ProvisionStream;
-  showLogs: boolean;
-  onShowLogsChange: (v: boolean) => void;
   /** 발급 결과의 ServiceAccount 를 권한 점검 탭에서 바로 확인 */
   onReview: (namespace: string, serviceAccount: string) => void;
   /** 발급 결과의 ServiceAccount 를 ServiceAccount 탭에서 열어 회수 */
@@ -57,40 +52,27 @@ function StepChips({ steps, running }: { steps: ProvisionStream['steps']; runnin
   );
 }
 
-export function ProvisionConsole({ clusterId, stream, showLogs, onShowLogsChange, onReview, onRevoke }: ProvisionConsoleProps) {
-  const { running, logs, steps, result, error, abort } = stream;
+export function ProvisionConsole({ clusterId, stream, onReview, onRevoke }: ProvisionConsoleProps) {
+  const { running, steps, result, error, abort } = stream;
   const { canOperate, withHint } = useCanOperate(clusterId);
 
-  const logText = useMemo(
-    () =>
-      logs
-        .map((l) => {
-          const time = l.ts ? l.ts.slice(11, 19) : '';
-          const mark = l.level === 'warn' ? 'WARN' : l.level === 'error' ? 'ERROR' : 'INFO';
-          return `${time} [${mark}] ${l.message}`;
-        })
-        .join('\n'),
-    [logs],
-  );
+  const toast = useToast();
+  useEffect(() => {
+    if (!error) return;
+    const hint = /403|forbidden|권한/i.test(error)
+      ? ' — 이 클러스터에 operator 이상 권한(테넌트 바인딩 클러스터는 operate 멤버)이 있는지 확인하세요.'
+      : '';
+    toast.error('권한 발급 실패', `${error}${hint}`);
+  }, [error]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const denied = result?.accessReview.filter((r) => !r.allowed) ?? [];
   const allowedCount = (result?.accessReview.length ?? 0) - denied.length;
 
-  // 로그 보기 선택은 실행 전에도 보이게 — 어느 상태에서든 같은 자리에 같은 토글이 있다.
-  const logToggle = (
-    <SwitchToggle
-      checked={showLogs}
-      onChange={onShowLogsChange}
-      label="로그 보기"
-      title={showLogs ? '실행 로그 접기' : '실행 로그 펼치기'}
-    />
-  );
-
-  if (!running && logs.length === 0 && !result && !error) {
+  if (!running && !result && !error) {
     return (
-      <MacCard title="실행 로그" actions={logToggle}>
+      <MacCard title="발급 진행">
         <EmptyState icon={ShieldCheck} title="아직 발급을 실행하지 않았습니다."
-          description="왼쪽에서 대상과 권한을 정한 뒤 '권한 발급 실행'을 누르면 단계별 로그와 발급된 kubeconfig 가 여기에 나옵니다." />
+          description="왼쪽에서 대상과 권한을 정한 뒤 '권한 발급 실행'을 누르면 진행 단계와 발급된 kubeconfig 가 여기에 나옵니다." />
       </MacCard>
     );
   }
@@ -98,11 +80,9 @@ export function ProvisionConsole({ clusterId, stream, showLogs, onShowLogsChange
   return (
     <div className="space-y-3">
       <MacCard
-        title="실행 로그"
-        titleExtra={<span className="text-xs text-muted-foreground tabular-nums">{logs.length}줄</span>}
+        title="발급 진행"
         actions={(
           <>
-            {logToggle}
             {running && (<>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> 실행 중
@@ -123,30 +103,6 @@ export function ProvisionConsole({ clusterId, stream, showLogs, onShowLogsChange
         <div className="space-y-3">
           <StepChips steps={steps} running={running} />
 
-          {error && (
-            <div role="alert" className="text-sm rounded-md border border-status-critical/40 bg-status-critical/10 text-status-critical px-3 py-2">
-              <p>{error}</p>
-              {/403|forbidden|권한/i.test(error) && (
-                <p className="mt-1 text-xs text-foreground">
-                  다음 단계: 이 클러스터에 대한 operator 이상 권한(테넌트 바인딩 클러스터는 operate 멤버)이 있는지 확인하고, 아래 로그에서 막힌 단계를 확인하세요.
-                </p>
-              )}
-            </div>
-          )}
-
-          {showLogs ? (
-            <LogViewer text={logText || '로그 대기 중…'} maxHeight="max-h-80" />
-          ) : (
-            <div className="text-xs text-muted-foreground border border-dashed border-border rounded-md px-3 py-2.5">
-              로그 {logs.length}줄을 수집했습니다 — 카드 오른쪽 위의 <span className="text-foreground">로그 보기</span> 를 켜면
-              전체가 펼쳐집니다.
-              {logs.length > 0 && (
-                <span className="block mt-1 font-mono text-xs text-foreground truncate">
-                  {logs[logs.length - 1].message}
-                </span>
-              )}
-            </div>
-          )}
         </div>
       </MacCard>
 

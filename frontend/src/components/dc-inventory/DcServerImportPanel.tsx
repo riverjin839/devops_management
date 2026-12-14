@@ -5,11 +5,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ClipboardPaste, Download, FileSpreadsheet, Upload } from 'lucide-react';
-import { EmptyState, RunLogPanel, SegTabs, useToast } from '@/components/common';
+import { EmptyState, SegTabs, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { dcKeys } from '@/hooks/useDcInventory';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, elapsed, useRunLog } from '@/hooks/useRunLog';
 import { downloadBlob } from '@/lib/download';
 import { postSse } from '@/lib/sse';
@@ -41,7 +40,6 @@ export function DcServerImportPanel() {
   const qc = useQueryClient();
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('dc-inventory-server-import');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<Mode>('paste');
   const [text, setText] = useState('');
@@ -89,10 +87,8 @@ export function DcServerImportPanel() {
     try {
       const { data } = await dcApi.serverImportPreview(src);
       setPreview(data);
-      run.log('info', `헤더 ${data.headerRow}행 · 읽은 열: ${data.columns.filter((c) => c.field).map((c) => c.label).join(', ')}`);
       const ignored = data.columns.filter((c) => !c.field).map((c) => c.column);
       if (ignored.length) run.log('warn', `무시한 열: ${ignored.join(', ')}`);
-      for (const c of data.createdLocations.slice(0, 20)) run.log('info', `새로 만듦 — ${c}`);
       for (const s of data.sheets) {
         run.log(s.error > 0 ? 'error' : 'info',
           `${SHEET_NAME[s.name] ?? s.name} ${fmt(s.total)}행 · 추가 ${fmt(s.insert)} · 변경 ${fmt(s.update)} · 변경 없음 ${fmt(s.skip)} · 오류 ${fmt(s.error)}`);
@@ -304,7 +300,7 @@ export function DcServerImportPanel() {
         </MacCard>
       )}
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-72" />
+
 
       {preview && !applied && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">

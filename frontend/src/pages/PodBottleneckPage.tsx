@@ -2,8 +2,16 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Activity, Play, AlertCircle, ListTree, Loader2, ExternalLink, Square } from 'lucide-react';
-import { ClusterSidebar, EmptyState, NamespaceSingleSelect, PodSingleSelect, RunLogPanel, SelectClusterEmptyState, Skeleton, PageShell } from '@/components/common';
+import { Activity, Play, AlertCircle, ListTree, Loader2 } from 'lucide-react';
+import {
+  ClusterSidebar,
+  EmptyState,
+  NamespaceSingleSelect,
+  PodSingleSelect,
+  SelectClusterEmptyState,
+  Skeleton,
+  PageShell,
+} from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
@@ -11,7 +19,6 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useBottleneckRunsPaged } from '@/hooks/usePodBottleneck';
 import { BOTTLENECK_STATUS_META } from '@/components/pod-bottleneck';
 import { useRunLog, applyRunEvent } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { postSse } from '@/lib/sse';
 import { podBottleneckStreamUrl } from '@/services/api';
 import type { BottleneckRun, BottleneckStatus } from '@/types';
@@ -67,8 +74,6 @@ export function PodBottleneckPage() {
   const fid = useId();
   // D-089 — "지금 진단" 은 SSE 로 probe 가 끝나는 순서대로 단계·로그를 받는다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('pod-bottleneck');
-  const [lastRunId, setLastRunId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   // 화면을 떠나면 진행 중 스트림을 끊는다(연결이 끊기면 서버도 그 진단을 중단해 저장하지 않는다).
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -94,7 +99,6 @@ export function PodBottleneckPage() {
     abortRef.current?.abort();
     const ac = new AbortController();
     abortRef.current = ac;
-    setLastRunId(null);
     const run = runLog.begin('병목 진단', '진단 요청 전송');
     // 콜백 안에서 채우므로 객체로 둔다(let 은 TS 가 null 로 좁혀 버린다).
     const out: { runId: string | null; error: string | null } = { runId: null, error: null };
@@ -130,9 +134,7 @@ export function PodBottleneckPage() {
     void qc.invalidateQueries({ queryKey: ['bottleneckRuns'] });
     const runId = out.runId;
     if (runId) {
-      setLastRunId(runId);
-      // 로그를 접어 둔 사용자는 예전처럼 곧바로 결과 상세로 간다. 펼쳐 둔 사용자는 로그를 보고 직접 이동.
-      if (!showLog) navigate(`/pod-bottleneck/${runId}`);
+      navigate(`/pod-bottleneck/${runId}`);
     }
   };
 
@@ -212,30 +214,7 @@ export function PodBottleneckPage() {
                 <SelectClusterEmptyState compact description="왼쪽 사이드바에서 클러스터를 고르면 진단을 실행할 수 있습니다." />
               </div>
             )}
-            <div className="mt-3">
-              <RunLogPanel
-                run={runLog}
-                show={showLog}
-                onShowChange={setShowLog}
-                actions={running ? (
-                  <button
-                    type="button"
-                    onClick={() => abortRef.current?.abort()}
-                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
-                  >
-                    <Square className="w-3.5 h-3.5" aria-hidden="true" /> 중지
-                  </button>
-                ) : lastRunId ? (
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/pod-bottleneck/${lastRunId}`)}
-                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" /> 결과 상세 보기
-                  </button>
-                ) : null}
-              />
-            </div>
+
           </MacCard>
 
           {/* 최근 진단 결과 */}

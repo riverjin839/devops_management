@@ -22,7 +22,6 @@ import {
   type RbacRoleFocusRequest,
 } from '@/components/k8s-rbac';
 import { useClusters } from '@/hooks/useCluster';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useRbacCredentialStore } from '@/stores/rbacCredentialStore';
@@ -75,9 +74,6 @@ export function K8sRbacPage() {
   // 롤·바인딩 탭의 "시스템 포함" — 주소(`?sys=1`)에 둬서 새로고침·링크 공유에도 유지된다(D-029).
   const includeSystem = urlParams.sys === '1';
   const setIncludeSystem = (on: boolean) => setUrlParams({ sys: on ? '1' : '' });
-  // 발급 마법사 실행 로그(ProvisionConsole)를 펼쳐 볼지 — 로그는 항상 수집하고 표시 여부만
-  // 사용자가 정한다(화면별 localStorage). 권한 점검 탭은 패널 자체의 표준 실행 로그를 쓴다.
-  const [showLogs, setShowLogs] = useLogPref('k8s-rbac-provision');
   // ServiceAccount 탭의 "연결된 권한" 클릭 → Role/ClusterRole 탭으로 이동해 그 롤을 연다.
   const [roleFocus, setRoleFocus] = useState<RbacRoleFocusRequest | null>(null);
   const clusterId = selectedClusterId ?? clusters[0]?.id ?? '';
@@ -198,8 +194,6 @@ export function K8sRbacPage() {
                 <ProvisionConsole
                   clusterId={clusterId}
                   stream={stream}
-                  showLogs={showLogs}
-                  onShowLogsChange={setShowLogs}
                   onReview={(ns, sa) => setUrlParams({ tab: 'review', reviewSa: `${ns}/${sa}` })}
                   onRevoke={(ns, sa) => setUrlParams({ tab: 'sa', saQ: sa, saNs: ns })}
                 />

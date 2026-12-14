@@ -2,8 +2,6 @@
 // 저장 전 편집 내용(draft)으로 시험할 수 있다. 실행 로그는 실시간(관리자는 실제 나간 명령 줄), 「로그 보기」로 접는다.
 import { useRef, useState } from 'react';
 import { FlaskConical, Square } from 'lucide-react';
-import { RunLogPanel } from '@/components/common';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { nodeInspectorApi } from '@/services/api';
 import type { NodeInspectCheckInput, NodeInspectCheckTestResult } from '@/types';
@@ -35,7 +33,6 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
   disabledReason?: string;
 }) {
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('node-inspector-check-test');
   const [node, setNode] = useState('');
   const [result, setResult] = useState<NodeInspectCheckTestResult | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -48,13 +45,9 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
     setResult(null);
     const res = await streamLogged<NodeInspectCheckTestResult>(runLog, {
       title: `${checkId} 시험 실행`,
-      first: `시험 요청 — ${isCross ? '비교할 노드 전부' : (node.trim() || '첫 노드')}${draft ? ' · 저장 전 편집 내용' : ''}`
-        + (isSsh ? (ssh.enabled ? ` · SSH ${ssh.username.trim()}:${ssh.port}` : ' · SSH 없음') : ''),
       url: nodeInspectorApi.checkTestStreamUrl(clusterId, checkId),
       body: { node: isCross ? null : (node.trim() || null), draft, ssh: isSsh ? sshRequest(ssh) : null },
-      signal: ac.signal,
-      summarize: (r) => [[r.finding.status === 'fail' || r.finding.status === 'error' ? 'warn' : 'info',
-        `판정 ${r.finding.status} · 노드 ${r.nodes.length}대`]],
+      signal: ac.signal
     });
     abortRef.current = null;
     if (res.ok) setResult(res.data);
@@ -85,8 +78,7 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
           <FlaskConical className="h-4 w-4" aria-hidden /> 시험 실행
         </button>
       )}
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="14rem"
-        idleHint="시험 실행 로그가 여기에 실시간으로 쌓입니다." />
+
       {result && (
         <div className="space-y-2" aria-live="polite">
           <div className="flex items-start gap-2 text-sm">

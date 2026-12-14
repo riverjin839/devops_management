@@ -6,19 +6,15 @@ import type { KubeadmCertsCollectRequest, KubeadmCertsCollectResponse } from '@/
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { RunLogPanel } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { collectFirstLine, streamCollect } from './collectRunLog';
+import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
   clusterId: string;
-  /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
-  clusterName?: string;
   onClose: () => void;
 }
 
@@ -27,7 +23,7 @@ interface Props {
  *  kubectl exec 로는 kubeadm 을 실행할 수 없어, Ops Checks 의 `cert_expiry` 체커가
  *  source=snapshot(또는 auto 폴백)일 때 여기서 수집한 스냅샷을 읽는다.
  *  SSH 자격증명은 요청에만 사용되고 DB 에 저장되지 않는다. */
-export function KubeadmCertsModal({ open, clusterId, clusterName, onClose }: Props) {
+export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
   const [username, setUsername] = useState('root');
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
@@ -61,14 +57,13 @@ export function KubeadmCertsModal({ open, clusterId, clusterName, onClose }: Pro
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('versions-kubeadm-certs');
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<KubeadmCertsCollectResponse>(runLog, {
         title: 'kubeadm 인증서 만료 수집',
-        first: collectFirstLine(clusterName, selected.size, 'kubeadm 인증서', useSudo),
         clusterId,
         kind: 'kubeadm-certs',
+
         body: {
           hosts: Array.from(selected),
           port,
@@ -77,7 +72,8 @@ export function KubeadmCertsModal({ open, clusterId, clusterName, onClose }: Pro
           privateKey: authMode === 'key' ? privateKey : undefined,
           useSudo,
         } satisfies KubeadmCertsCollectRequest,
-        signal,
+
+        signal
       }),
     onSuccess: (d) => setResult(d),
   });
@@ -219,7 +215,7 @@ export function KubeadmCertsModal({ open, clusterId, clusterName, onClose }: Pro
             </div>
           </div>
 
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {runErr && (
             <div className="px-3 py-2 text-sm rounded-lg bg-status-critical/10 text-status-critical border border-status-critical/30">

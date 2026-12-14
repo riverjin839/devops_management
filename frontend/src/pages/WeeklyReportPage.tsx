@@ -5,11 +5,16 @@ import {
 import { MacCard } from '@/components/ui/MacCard';
 import { JiraIssueChip } from '@/components/work-items';
 import {
-  useToast, PageHeader, PageShell, EmptyState, ErrorState, LoadingState, RunLogPanel, ConfirmDialog,
+  useToast,
+  PageHeader,
+  PageShell,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  ConfirmDialog,
 } from '@/components/common';
 import { formatApiError, cn } from '@/lib/utils';
-import { useLogPref } from '@/hooks/useLogPref';
-import { runLogged, streamLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { runLogged, streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { jiraApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
@@ -92,7 +97,6 @@ export function WeeklyReportPage() {
   const { data: settings } = useWeeklyReportSettings();
   const updateSettings = useUpdateWeeklyReportSettings();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('weekly-report');
   const [published, setPublished] = useState<WeeklyPublishResult | null>(null);
   // 게시는 SSE 스트림 — 진행 여부·중지(AbortController)를 화면이 직접 든다.
   const [publishing, setPublishing] = useState(false);
@@ -156,20 +160,7 @@ export function WeeklyReportPage() {
     }
     const r = await runLogged(runLog, {
       title: '주간보고 생성',
-      first: `주간보고 미리보기 생성 요청 — ${weekOf ? `${weekOf} 가 속한 주` : '이번 주'}`,
-      fn: () => previewMut.mutateAsync({ weekOf: requestedWeekOf || undefined }),
-      summarize: ({ data }) => {
-        const assignees = new Set(data.owners.map((o) => o.assignee).filter(Boolean));
-        const components = new Set(data.details.map((d) => d.component).filter(Boolean));
-        const out: RunLogEntry[] = [
-          ['info', `기간 ${data.periodStart} ~ ${data.periodEnd} · 제목 "${data.title}"`],
-          ['info', `요약 — 전체 ${data.summary.total} · 진행 ${data.summary.inProgress} · 완료 ${data.summary.done} · 지연 ${data.summary.delayed}`],
-          ['info', `진척 ${data.progress.length}행 · 상세 ${data.details.length}행(구분 ${components.size}) · 담당자별 ${data.owners.length}행(담당자 ${assignees.size}명)`],
-        ];
-        if (data.summary.note) out.push(['info', `비고 — ${data.summary.note}`]);
-        if (data.details.length === 0) out.push(['warn', '해당 주에 집계된 업무가 없습니다 — Jira 가져오기·기간을 확인하세요.']);
-        return out;
-      },
+      fn: () => previewMut.mutateAsync({ weekOf: requestedWeekOf || undefined })
     });
     if (r.ok) {
       applyPreview(r.data.data, requestedWeekOf);
@@ -274,20 +265,18 @@ export function WeeklyReportPage() {
     const ctrl = new AbortController();
     publishAbort.current = ctrl;
     setPublishing(true);
-    const space = spaceKey.trim() || settings?.spaceKey || '(설정값)';
-    const parent = parentPageId.trim() || settings?.parentPageId || '';
     const r = await streamLogged<WeeklyPublishResult>(runLog, {
       title: '주간보고 Confluence 게시',
-      first: `주간보고 게시 요청 — ${report.periodStart} ~ ${report.periodEnd} · 스페이스 ${space}`
-        + `${parent ? ` · 상위 ${parent}` : ''}${title.trim() ? ` · 제목 "${title.trim()}"` : ` · 제목 템플릿("${report.title}")`}`,
       url: jiraApi.weeklyPublishStreamUrl(),
+
       body: {
         weekOf: weekAnchor,
         spaceKey: spaceKey.trim() || undefined,
         parentPageId: parentPageId.trim() || undefined,
         title: title.trim() || undefined,
       },
-      signal: ctrl.signal,
+
+      signal: ctrl.signal
     });
     if (publishAbort.current === ctrl) {
       publishAbort.current = null;
@@ -367,7 +356,7 @@ export function WeeklyReportPage() {
         </>}
       />
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
       {/* 필터바 — 날짜 외 다양한 조건 */}
       <MacCard title="보고서 필터">

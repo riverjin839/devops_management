@@ -62,17 +62,11 @@ export async function verifyClusterLogged(
         const label = VERIFY_CHECK_LABEL[check] ?? String(evt.label ?? check);
         const detail = detailText(evt.detail);
         const tail = detail ? ` — ${detail}` : '';
-        if (evt.status === 'running') {
-          run.setStep(check, label, 'running');
-          run.log('info', `${label} 확인 중`);
-        } else if (evt.status === 'ok') {
-          run.setStep(check, label, 'done');
-          run.log('info', `${label} 통과${tail}`);
+        if (evt.status === 'running' || evt.status === 'ok') {
+          // 진행·정상 단계는 토스트로 올리지 않는다
         } else if (evt.status === 'fail') {
-          run.setStep(check, label, 'failed');
           run.log('error', `${label} 실패${tail}`);
         } else {
-          run.setStep(check, label, 'done');
           run.log('warn', `${label} 건너뜀${tail}`);
         }
       } else if (evt.type === 'log') {
@@ -92,7 +86,6 @@ export async function verifyClusterLogged(
       r.ok ? 'info' : 'error',
       `${cluster.name} 검증 ${r.ok ? '통과' : '실패 항목 있음'} — 상태 ${r.status ?? '-'} 반영${reason}`,
     );
-    run.log('info', `총 소요 ${elapsed(t0)}`);
     run.end();
     return { ok: true, data: r, run };
   } catch (error) {

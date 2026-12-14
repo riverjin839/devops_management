@@ -13,10 +13,15 @@ import {
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useNodeImageList } from '@/hooks/useNodeImages';
 import {
-  ConfirmDialog, DoubleScrollX, EmptyState, ErrorState, ExecOutputTabs, LoadingState, RunLogPanel, useModalA11y,
+  ConfirmDialog,
+  DoubleScrollX,
+  EmptyState,
+  ErrorState,
+  ExecOutputTabs,
+  LoadingState,
+  useModalA11y,
 } from '@/components/common';
-import { useRunLog, runLogged, consoleRunLines, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { pickPrimaryName } from './utils';
 import { formatApiError, cn } from '@/lib/utils';
@@ -124,7 +129,6 @@ export function ImageDistributeDialog({
   const sourceAccess = useCanOperate(sourceClusterId);
   const targetAccess = useCanOperate(targetClusterId);
   const access = sourceAccess.canOperate ? targetAccess : sourceAccess;
-  const [showLog, setShowLog] = useLogPref('node-images-distribute');
 
   const uid = useId();
   const f = (k: string) => `${uid}-${k}`;
@@ -183,18 +187,9 @@ export function ImageDistributeDialog({
 
   const handleRun = async () => {
     setConfirmOpen(false);
-    const via = runtime === 'crictl' ? 'crictl' : `${runtime} (ns ${namespace})`;
     await runLogged(runLog, {
       title: '이미지 배포',
-      first: `${image} → ${targetClusterName} 노드 ${selectedTargets.length}대 · ${via}${useSudo ? ' · sudo' : ''} · 동시 ${parallelism} · 노드당 제한 ${execTimeout}s`,
-      fn: () => runMut.mutateAsync(),
-      summarize: (d: NodeImageDistributeResponse): RunLogEntry[] => [
-        ...consoleRunLines(d.results.map((r) => ({
-          host: r.name && r.name !== r.host ? `${r.name} (${r.host})` : (r.name || r.host),
-          status: r.status, exitCode: r.exitCode, durationMs: r.durationMs, stderr: r.stderr, error: r.error,
-        }))),
-        [d.errorCount ? 'warn' : 'info', `성공 ${d.okCount} · 실패 ${d.errorCount} · 총 ${d.totalDurationMs}ms`],
-      ],
+      fn: () => runMut.mutateAsync()
     });
   };
 
@@ -429,7 +424,7 @@ export function ImageDistributeDialog({
           )}
 
           {/* 실행 로그 — 요청·대기·노드별 결과 요약·실패 사유 */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {/* 결과 */}
           {result && (

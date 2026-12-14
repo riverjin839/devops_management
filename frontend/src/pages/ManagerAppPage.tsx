@@ -4,7 +4,7 @@ import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, FileText, Package, Pencil, RotateCw, Scaling, Trash2 } from 'lucide-react';
-import { ConfirmDialog, RunLogPanel, useToast } from '@/components/common';
+import { ConfirmDialog, useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -13,7 +13,6 @@ import { MacCard } from '@/components/ui/MacCard';
 import { ChartPanel, LevelIcon, ManagerAppDialog } from '@/components/manager';
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useDeleteManagerApp, useManagerApp, useManagerAppCharts, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
@@ -81,7 +80,6 @@ export function ManagerAppPage() {
   const [range, setRange] = useState('1h');
   const charts = useManagerAppCharts(appId, range);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('manager-app-run');
   const abortRef = useRef<AbortController | null>(null);
   const [confirm, setConfirm] = useState<'restart' | 'delete' | null>(null);
   const [scaling, setScaling] = useState(false);
@@ -104,7 +102,6 @@ export function ManagerAppPage() {
 
   const runStream = async (title: string, url: string, body: unknown) => {
     const run = runLog.begin(title, '요청 전송');
-    setShowLog(true);
     const ac = new AbortController();
     abortRef.current = ac;
     let error: string | null = null;
@@ -202,10 +199,7 @@ export function ManagerAppPage() {
         </div>
       )}
 
-      {(runLog.lines.length > 0 || busy) && (
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64"
-          actions={busy ? <button type="button" className={BTN} onClick={() => abortRef.current?.abort()}>로그 멈춤</button> : undefined} />
-      )}
+
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,460px)]">
         <div className="flex min-w-0 flex-col gap-4">

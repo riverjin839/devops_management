@@ -6,16 +6,16 @@ import {
   ScanSearch, UploadCloud,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { EmptyState, ErrorState, LoadingState, PageShell, RunLogPanel, useToast } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
   ConfluenceDocsSettingsDialog, ConfluenceExportDialog, ConfluenceImportModal, SyncStatusBadge,
 } from '@/components/documents';
 import { useWorkGuides } from '@/hooks/useWorkGuide';
 import { useConfluenceDocPull, useGuideSearch } from '@/hooks/useConfluenceDocs';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
-import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { runLogged, useRunLog } from '@/hooks/useRunLog';
+import { formatApiError } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import { stripHtml, cn } from '@/lib/utils';
 import type { GuideSearchItem, WorkGuide } from '@/types';
@@ -40,7 +40,6 @@ export function DocumentsPage() {
   const pullMut = useConfluenceDocPull();
   const isAdmin = useAuthStore((s) => s.user?.role) === 'admin';
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('documents-pull');
 
   // 검색어·분류·상태·출처 필터는 URL 쿼리에 둔다(D-029). AI 검색 토글은 서버 시맨틱 검색을
   // 호출하므로 링크로 열 때 자동 실행되지 않게 로컬 state 로 둔다.
@@ -117,23 +116,11 @@ export function DocumentsPage() {
     setPullingId(guide.id);
     const r = await runLogged(runLog, {
       title: 'Confluence 다시 가져오기',
-      first: `「${guide.title}」 — 페이지 ${guide.confluencePageId ?? '?'}(현재 v${guide.confluenceVersion ?? '?'}) 최신본 가져오기 요청`,
-      fn: () => pullMut.mutateAsync(guide.id),
-      summarize: (res) => {
-        const out: RunLogEntry[] = [];
-        if (res.status !== 'ok') {
-          const soft = res.status === 'conflict' || res.status === 'partial' || res.status === 'missing';
-          out.push([soft ? 'warn' : 'error', `다시 가져오기 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`]);
-        } else {
-          out.push(['info', `갱신 완료 · v${guide.confluenceVersion ?? '?'} → v${res.version ?? '?'}`]);
-        }
-        for (const w of res.warnings ?? []) out.push(['warn', `변환 경고 — ${w}`]);
-        return out;
-      },
+      fn: () => pullMut.mutateAsync(guide.id)
     });
     setPullingId(null);
     if (!r.ok) {
-      if (!r.aborted) toast.error('다시 가져오기 실패', '실행 로그에서 사유를 확인하세요.');
+      if (!r.aborted) toast.error('다시 가져오기 실패', formatApiError(r.error));
       return;
     }
     const res = r.data;
@@ -237,7 +224,7 @@ export function DocumentsPage() {
       )}
 
       {/* 문서 테이블 */}
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
       <MacCard title="문서" bodyPadding="p-0">
         <div className="overflow-x-auto">

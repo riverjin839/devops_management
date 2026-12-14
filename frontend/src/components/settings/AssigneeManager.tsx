@@ -8,10 +8,15 @@ import { useAssignees, useUpdateAssignees } from '@/hooks/useAssignees';
 import { MacCard } from '@/components/ui/MacCard';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  useToast, ConfirmDialog, useModalA11y, EmptyState, ErrorState, LoadingState, InfoHint, RunLogPanel,
+  useToast,
+  ConfirmDialog,
+  useModalA11y,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  InfoHint,
 } from '@/components/common';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { authApi, type UserRoleApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { formatApiError, cn } from '@/lib/utils';
@@ -252,7 +257,6 @@ export function AssigneeManager() {
     retry: false,
   });
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-assignee');
 
   const showAssigneeError = (err: unknown) => {
     const resp = (err as { response?: { data?: { detail?: unknown } } })?.response;
@@ -365,12 +369,7 @@ export function AssigneeManager() {
     setUnlocking(true);
     const r = await runLogged(runLog, {
       title: '잠금 해제',
-      first: `${target.name} (${target.username ?? '—'}) — POST /auth/users/${target.id}/unlock`,
-      fn: async () => (await authApi.unlockUser(target.id as string)).data,
-      summarize: () => [
-        ['info', `잠금 해제 완료 — 잠긴 시각 ${fmtLockTime(target.lockedAt) || '—'} · 요청 IP ${target.lockedIp || '—'}`],
-        ['info', `연속 실패 ${target.failedLoginCount ?? 0}회 → 0 · 발급된 인증번호 무효`],
-      ],
+      fn: async () => (await authApi.unlockUser(target.id as string)).data
     });
     setUnlocking(false);
     if (r.ok) {
@@ -634,9 +633,7 @@ export function AssigneeManager() {
           </tbody>
         </table>
       </div>
-      <div className="px-3 py-2 border-t border-border">
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-40" />
-      </div>
+
 
       <AddAccountModal open={addOpen} busy={adding} onClose={() => setAddOpen(false)} onSubmit={(f) => void handleAddAccount(f)} />
       <ResetPasswordModal target={resetTarget} onClose={() => setResetTarget(null)} />

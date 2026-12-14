@@ -3,12 +3,12 @@ import {
   Plus, Pencil, Trash2, GitFork, Loader2, RefreshCw, UploadCloud, ChevronRight, FileText, ExternalLink, PenLine,
 } from 'lucide-react';
 import { RichContent } from '@/components/editor';
-import { PageShell, ReactionBar, RunLogPanel, useToast } from '@/components/common';
+import { PageShell, ReactionBar, useToast } from '@/components/common';
 import { ConfluenceExportDialog, SyncStatusBadge } from '@/components/documents';
 import { useConfluenceDocPull } from '@/hooks/useConfluenceDocs';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { runLogged, useRunLog } from '@/hooks/useRunLog';
+import { formatApiError } from '@/lib/utils';
 import type { WorkGuide } from '@/types';
 import { guideStatusCfg } from './guideStatus';
 
@@ -59,7 +59,6 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
   const pullMut = useConfluenceDocPull();
   const [exportOpen, setExportOpen] = useState(false);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('guide-pull');
   // 다른 문서로 이동하면 이전 문서의 다시 가져오기 로그를 비운다.
   const clearLog = runLog.clear;
   useEffect(() => { clearLog(); }, [guide.id, clearLog]);
@@ -74,25 +73,12 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
     : undefined;
 
   const pull = async () => {
-    const prevVersion = guide.confluenceVersion;
     const r = await runLogged(runLog, {
       title: 'Confluence 다시 가져오기',
-      first: `「${guide.title}」 — 페이지 ${guide.confluencePageId ?? '?'}(현재 v${prevVersion ?? '?'}) 최신본 가져오기 요청`,
-      fn: () => pullMut.mutateAsync(guide.id),
-      summarize: (res) => {
-        const out: RunLogEntry[] = [];
-        if (res.status !== 'ok') {
-          const soft = res.status === 'conflict' || res.status === 'partial' || res.status === 'missing';
-          out.push([soft ? 'warn' : 'error', `다시 가져오기 실패 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`]);
-        } else {
-          out.push(['info', `갱신 완료 · v${prevVersion ?? '?'} → v${res.version ?? '?'}`]);
-        }
-        for (const w of res.warnings ?? []) out.push(['warn', `변환 경고 — ${w}`]);
-        return out;
-      },
+      fn: () => pullMut.mutateAsync(guide.id)
     });
     if (!r.ok) {
-      if (!r.aborted) toast.error('다시 가져오기 실패', '실행 로그에서 사유를 확인하세요.');
+      if (!r.aborted) toast.error('다시 가져오기 실패', formatApiError(r.error));
       return;
     }
     const res = r.data;
@@ -180,9 +166,7 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
           </div>
         </div>
 
-        <div className="mb-5 empty:hidden">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-48" />
-        </div>
+
 
         {tagList.length > 0 && (
           <div className="flex items-center gap-1.5 flex-wrap mb-5">

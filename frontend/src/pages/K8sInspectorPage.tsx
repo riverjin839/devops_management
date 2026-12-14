@@ -12,10 +12,9 @@ import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useRunLog } from '@/hooks/useRunLog';
 import { cn } from '@/lib/utils';
-import { ClusterSidebar, InfoHint, PageShell, RunLogPanel, SegTabs } from '@/components/common';
+import { ClusterSidebar, InfoHint, PageShell, SegTabs } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { LevelIcon } from '@/components/manager/badges';
@@ -140,7 +139,6 @@ export function K8sInspectorPage() {
   const [ack, setAck] = useState(false);
   const [currentStage, setCurrentStage] = useState<Stage>(MOCK_CURRENT_STAGE);
   const [dialog, setDialog] = useState<{ open: boolean; edit: InspectKind | null }>({ open: false, edit: null });
-  const [showLog, setShowLog] = useLogPref('k8s-inspector');
   const run = useRunLog();
   const { canOperate, withHint } = useCanOperate(clusterId || null);
   const alive = useRef(true);
@@ -191,32 +189,18 @@ export function K8sInspectorPage() {
     setRunState({ kindId: kind.id, order, seq, finished: false, progress: Object.fromEntries(order.map((k) => [k, 'queued' as Progress])) });
     const setP = (key: string, p: Progress) => setRunState((s) => (s ? { ...s, progress: { ...s.progress, [key]: p } } : s));
     const h = run.begin(title, `실행 요청 — ${kind.label} ${kind.name} · 검사 ${order.length}/${kindChecks.length}개${order.length < kindChecks.length ? ' (부분 실행)' : ''}`);
-    h.setStep('target', '대상 확인', 'running');
     await sleep(250);
-    if (selected.some((c) => c.target === 'node')) {
-      h.log('cmd', 'k8s-api GET /api/v1/nodes?resourceVersion=0');
-      h.log('info', `노드 ${MOCK_NODES.length}대 (유지보수 0대 제외) — control-plane 3 · gpu 6`);
-    }
-    h.setStep('target', '대상 확인', 'done');
-    h.setStep('checks', `검사 0/${order.length}`, 'running');
     const counts = { pass: 0, warn: 0, fail: 0, pending: 0 };
-    for (const [i, c] of selected.entries()) {
+    for (const c of selected) {
       if (!alive.current) { h.end(); return; }
       setP(c.key, 'running');
-      h.log('info', `[${i + 1}/${order.length}] ${c.title} — 사실 ${c.fact}`);
-      if (c.cmd) {
-        await sleep(200);
-        h.log('cmd', `ssh ${MOCK_NODES.length}대 — ${c.cmd}`);
-      }
       await sleep(c.target === 'node' ? 520 : 340);
       const r = simulateResult(c);
       setLive((p) => ({ ...p, [c.key]: r }));
       setP(c.key, 'done');
       counts[r.status === 'na' ? 'pass' : r.status] += 1;
       h.log(r.status === 'fail' ? 'error' : r.status === 'pass' ? 'info' : 'warn', `  → ${STATUS_LABEL[r.status]}: ${r.evidence}`);
-      h.setStep('checks', `검사 ${i + 1}/${order.length}`, 'running');
     }
-    h.setStep('checks', `검사 ${order.length}/${order.length}`, counts.fail ? 'failed' : 'done');
     h.log(counts.fail ? 'error' : 'info', `완료 — 통과 ${counts.pass} · 경고 ${counts.warn} · 실패 ${counts.fail} · 미평가 ${counts.pending} (목업 — 저장되지 않음)`);
     h.end();
     setRunState((s) => (s ? { ...s, finished: true } : s));
@@ -230,7 +214,6 @@ export function K8sInspectorPage() {
     if (!next || !kind.stage) return;
     const h = run.begin(`${clusterName} 단계 전환`, `${STAGE_META[kind.stage].label} → ${STAGE_META[next].label}`);
     if (gate?.warns.length) h.log('warn', `경고 ${gate.warns.length}건 확인 후 진행: ${gate.warns.map((w) => w.c.title).join(', ')}`);
-    h.log('info', `${STAGE_META[next].label} ${STAGE_META[next].name} 단계로 전환했습니다. (목업 — 저장되지 않음)`);
     h.end();
     setCurrentStage(next);
     selectKind(next);
@@ -407,10 +390,7 @@ export function K8sInspectorPage() {
 
             {/* 우: 실행 로그(중심) + 결과 */}
             <div className="flex min-h-0 min-w-0 flex-col gap-3">
-              <div className="flex min-h-[200px] flex-1 flex-col">
-                <RunLogPanel run={run} show={showLog} onShowChange={setShowLog} fill
-                  idleHint="점검을 실행하면 검사별 사실 읽기·판정 과정이 여기에 실시간으로 쌓입니다. 관리자에게는 노드에 보낸 조회 명령도 보입니다." />
-              </div>
+
               <MacCard title={kind.custom ? kind.name : `${kind.label} ${kind.name}`} rootClassName="flex min-h-0 flex-[2] flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-y-auto"
                 titleExtra={rs ? (
                   <span className="inline-flex items-center gap-2 text-xs">

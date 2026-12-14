@@ -1,6 +1,16 @@
 import { Fragment, useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ViewModeBar, DebugLogPanel, useToast, DoubleScrollX, ConfirmDialog, Skeleton, SkeletonTable, EmptyState, PageHeader, RunLogPanel } from '@/components/common';
+import {
+  ViewModeBar,
+  DebugLogPanel,
+  useToast,
+  DoubleScrollX,
+  ConfirmDialog,
+  Skeleton,
+  SkeletonTable,
+  EmptyState,
+  PageHeader,
+} from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { MacCard } from '@/components/ui/MacCard';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -15,8 +25,7 @@ import { useClusters } from '@/hooks/useCluster';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useAuthStore, hasRole } from '@/stores/authStore';
 import { clustersApi } from '@/services/api';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -69,15 +78,14 @@ function cidrsOverlap(a: string, b: string): boolean {
   return !!ra && !!rb && ra.start <= rb.end && rb.start <= ra.end;
 }
 
+const clip = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n)}…` : s);
+const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
 const STATUS_ORDER: Record<string, number> = { critical: 0, warning: 1, healthy: 2, pending: 3 };
 
 type SortKey = 'name' | 'status' | 'level' | 'manual';
 // 헤더 클릭 정렬이 가능한 컬럼 → 정렬 키
 const HEADER_SORT: Record<string, SortKey> = { name: 'name', status: 'status', level: 'level' };
-
-// 실행 로그 한 줄에 담을 값 — 긴 값(ciliumConfig·nodeIps)은 줄여 쓴다. 전체 값은 행·카드에서 본다.
-const clip = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n)}…` : s);
-const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 // ── 드래그 가능한 ClusterCard 래퍼 ────────────────────────────────────────────
 // sortEnabled=false(수동 정렬 아님)면 useSortable 을 비활성하고 핸들을 숨긴다 —
@@ -212,8 +220,6 @@ export function ClusterManagePage() {
   // 연결 검증·재수집·IP 수집·일괄 수집·적용을 화면 하나의 표준 실행 로그에 남긴다 — 건수 토스트로
   // 뭉개지 않고 대상별 한 줄씩(일괄 수집은 클러스터별 단계 칩 + 실패 사유). 펼침은 "로그 보기"가 정한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('cluster-manage');
-  const [lastBulkFailedIds, setLastBulkFailedIds] = useState<string[]>([]);
 
   // ── 기본 컬럼 표시/숨김 — IP 성격 컬럼 4개가 같은 nodeIps 데이터를 반복(≈900px)하던
   // 것을 사용자가 조절할 수 있게. bond0/bond1 은 기본 숨김(상세는 노드 IP 트리·카드 뷰·
@@ -439,9 +445,7 @@ export function ClusterManagePage() {
       // 연쇄 삭제라 실행 로그에 흔적을 남긴다 — 토스트는 사라지면 무엇을 지웠는지 화면에 남지 않는다.
       const r = await runLogged(runLog, {
         title: `클러스터 삭제 — ${target.name}`,
-        first: `${target.name}${target.operationLevel ? ` (${levelLabel(opsLevels, target.operationLevel)})` : ''} 삭제 요청 — Addon · Playbook · 점검 이력 함께 삭제`,
-        fn: () => clustersApi.delete(target.id).then(() => true),
-        summarize: () => [['info', `${target.name} 삭제 완료`]],
+        fn: () => clustersApi.delete(target.id).then(() => true)
       });
       if (r.ok) {
         queryClient.invalidateQueries({ queryKey: ['clusters'] });
@@ -468,17 +472,7 @@ export function ClusterManagePage() {
     try {
       const r = await runLogged(runLog, {
         title: `재수집 (미리보기) — ${cluster.name}`,
-        first: `${cluster.name} kubeconfig 기반 정보 재수집 요청 — dry-run, 아직 반영하지 않음`,
-        fn: () => clustersApi.autoUpdate(cluster.id, { dryRun: true, signal: ctrl.signal }).then((res) => res.data),
-        summarize: (data) => {
-          const changed = (data.diff ?? []).filter((d) => d.changed);
-          const out: RunLogEntry[] = [[
-            'info',
-            `변경 ${changed.length}건 · 변경 없음 ${(data.diff ?? []).length - changed.length}건 미리보기${changed.length ? ` — ${changed.map((d) => diffFieldLabel(d.field)).join(', ')}` : ''}`,
-          ]];
-          for (const w of data.warnings ?? []) out.push(['warn', `경고 — ${w}`]);
-          return out;
-        },
+        fn: () => clustersApi.autoUpdate(cluster.id, { dryRun: true, signal: ctrl.signal }).then((res) => res.data)
       });
       if (r.ok) {
         const data = r.data;
@@ -520,7 +514,7 @@ export function ClusterManagePage() {
       const r = await verifyClusterLogged(runLog, cluster, ac.signal);
       if (r.ok) {
         if (r.data.ok) toast.success('연결 검증 통과', cluster.name);
-        else toast.warning('연결 검증 실패 항목 있음', `${cluster.name} — 자세한 내용은 실행 로그`);
+        else toast.warning(`연결 검증 실패 항목 있음 — ${cluster.name}`, summarizeLines(r.data.results.filter((c) => c.ok === false).map((c) => `${c.check}${c.detail ? ` — ${c.detail}` : ''}`)) || r.data.statusReason || undefined);
       } else if (r.aborted) {
         toast.info('연결 검증 중지', cluster.name);
       } else {
@@ -538,37 +532,16 @@ export function ClusterManagePage() {
     }
   };
 
-  // 바로 재수집 — 미리보기 없이 auto-update 결과를 바로 반영(실행 전 ConfirmDialog).
-  // 백엔드 auto-update 가 nodeIps + nodeCount + hostname + cidr 등을 같이 갱신하므로
-  // 추가 엔드포인트 없이 dryRun=false 호출 한 번이면 충분.
-  // ※ invalidate 만 하면 Zustand 스토어가 다음 폴링 틱(30s) 까지 stale 일 수 있어
-  //   refetchQueries 로 즉시 갱신을 보장.
-  // 반영(dryRun 없음) 응답 요약 — 필드 이름만이 아니라 실제로 쓰인 값까지 줄로 남긴다.
-  const autoUpdateLines = (data: { updated?: Record<string, unknown>; warnings?: string[] }): RunLogEntry[] => {
-    const entries = Object.entries(data.updated ?? {});
-    const out: RunLogEntry[] = [[
-      'info',
-      entries.length ? `반영된 필드 ${entries.length}개` : '반영된 필드 없음',
-    ]];
-    for (const [field, value] of entries) {
-      out.push(['info', `  ${diffFieldLabel(field)} = ${clip(renderDiffValue(value, field))}`]);
-    }
-    for (const w of data.warnings ?? []) out.push(['warn', `경고 — ${w}`]);
-    return out;
-  };
-
   const collectNodeIps = async (cluster: Cluster) => {
     setCollectingNodeIpsId(cluster.id);
     try {
       const r = await runLogged(runLog, {
         title: `재수집 (바로 반영) — ${cluster.name}`,
-        first: `${cluster.name} 재수집 요청 — 미리보기 없이 바로 반영`,
-        fn: () => clustersApi.autoUpdate(cluster.id).then((res) => res.data),
-        summarize: autoUpdateLines,
+        fn: () => clustersApi.autoUpdate(cluster.id).then((res) => res.data)
       });
       if (r.ok) {
         await queryClient.refetchQueries({ queryKey: ['clusters'] });
-        toast.success('재수집됨', `${cluster.name} 의 노드 IP · K8s 버전 등이 갱신됐습니다. 반영된 값은 실행 로그에 있습니다.`);
+        toast.success('재수집됨', `${cluster.name} 의 노드 IP · K8s 버전 등이 갱신됐습니다.`);
       } else if (!r.aborted) {
         toast.error('재수집 실패', formatApiError(r.error));
       }
@@ -614,8 +587,6 @@ export function ClusterManagePage() {
     // 전체를 멈추지 않는다. 실패를 익명 카운트로 삼키지 않고 어느 클러스터가 왜 실패했는지 남긴다.
     const r = await runLogged(runLog, {
       title: targetsOverride ? '일괄 재수집 — 실패분 재시도' : `일괄 재수집 — ${bulkScope === 'empty' ? '노드 IP 빈 클러스터' : '화면 목록'}`,
-      first: `대상 ${targets.length}개 — ${targets.slice(0, 8).map((c) => c.name).join(', ')}${targets.length > 8 ? ` 외 ${targets.length - 8}개` : ''}`,
-      heartbeatMs: 0,
       fn: async () => {
         let ok = 0;
         let fail = 0;
@@ -623,35 +594,19 @@ export function ClusterManagePage() {
         const failedIds: string[] = [];
         for (const c of targets) {
           if (bulkAbortRef.current) { aborted = true; break; }
-          const t0 = performance.now();
-          runLog.setStep(c.id, c.name, 'running');
-          runLog.log('info', `${c.name} 재수집 중`);
           try {
             const { data } = await clustersApi.autoUpdate(c.id);
             ok += 1;
-            runLog.setStep(c.id, c.name, 'done');
-            const fields = Object.keys(data.updated ?? {}).length;
-            runLog.log('info', `${c.name} 완료 · ${Math.round(performance.now() - t0)}ms · 갱신 ${fields}개 필드`);
             for (const w of data.warnings ?? []) runLog.log('warn', `${c.name} 경고 — ${w}`);
           } catch (e) {
             fail += 1;
             failedIds.push(c.id);
-            runLog.setStep(c.id, c.name, 'failed');
             runLog.log('error', `${c.name} 실패 — ${formatApiError(e)}`);
           }
           setBulkProgress({ done: ok + fail, total: targets.length });
         }
         return { ok, fail, aborted, failedIds };
-      },
-      summarize: (res) => {
-        const out: RunLogEntry[] = [];
-        if (res.aborted) out.push(['warn', `사용자 중단 — 남은 ${targets.length - res.ok - res.fail}개는 재수집하지 않음`]);
-        out.push([
-          res.fail ? 'warn' : 'info',
-          `성공 ${res.ok} · 실패 ${res.fail} · 대상 ${targets.length}${res.aborted ? ' · 중단됨' : ''}`,
-        ]);
-        return out;
-      },
+      }
     });
     await queryClient.refetchQueries({ queryKey: ['clusters'] });
     setBulkCollecting(false);
@@ -660,11 +615,10 @@ export function ClusterManagePage() {
       toast.error('일괄 재수집 실패', formatApiError(r.error));
       return;
     }
-    const { ok, fail, aborted, failedIds } = r.data;
-    setLastBulkFailedIds(failedIds);
+    const { ok, fail, aborted } = r.data;
     const summary = `성공 ${ok} · 실패 ${fail} · 대상 ${targets.length}${aborted ? ' · 중단됨' : ''}`;
-    if (fail > 0 && ok === 0) toast.error('일괄 재수집 실패', `${summary} — 상세는 실행 로그 참조`);
-    else if (fail > 0) toast.warning('일괄 재수집 부분 실패', `${summary} — 상세는 실행 로그 참조`);
+    if (fail > 0 && ok === 0) toast.error('일괄 재수집 실패', summary);
+    else if (fail > 0) toast.warning('일괄 재수집 부분 실패', summary);
     else if (aborted) toast.info('일괄 재수집 중단됨', summary);
     else toast.success('일괄 재수집됨', summary);
   };
@@ -672,37 +626,27 @@ export function ClusterManagePage() {
   const handleApplyDiff = async () => {
     if (!diffCluster) return;
     const target = diffCluster;
-    const changed = diffRows.filter((d) => d.changed).length;
     // 적용 API 는 미리본 값을 받지 않고 서버가 다시 수집해 쓴다 — 그 사이 클러스터가 바뀌면 검토한 diff 와
-    // 실제 반영값이 다를 수 있다. 미리보기 값과 반영값을 대조해 다른 필드를 실행 로그·토스트로 드러낸다.
+    // 실제 반영값이 다를 수 있다. 미리보기 값과 반영값을 대조해 다른 필드를 토스트로 드러낸다.
     const previewed = new Map(diffRows.map((d) => [d.field, d.proposed]));
-    let mismatched: string[] = [];
     setApplyingId(target.id);
     try {
       const r = await runLogged(runLog, {
         title: `변경 적용 — ${target.name}`,
-        first: `${target.name} 미리보기 변경 ${changed}건 적용 요청 — 서버가 다시 수집해 반영`,
-        fn: () => clustersApi.autoUpdate(target.id).then((res) => res.data),
-        summarize: (data) => {
-          const out = autoUpdateLines(data);
-          mismatched = Object.entries(data.updated ?? {})
-            .filter(([field, value]) => previewed.has(field) && !sameValue(previewed.get(field), value))
-            .map(([field]) => field);
-          const unseen = Object.keys(data.updated ?? {}).filter((field) => !previewed.has(field));
-          for (const field of mismatched) {
-            out.push(['warn', `미리보기와 다름 — ${diffFieldLabel(field)}: 미리보기 ${clip(renderDiffValue(previewed.get(field), field), 60)} → 반영 ${clip(renderDiffValue(data.updated?.[field], field), 60)}`]);
-          }
-          if (unseen.length) out.push(['info', `미리보기 표에 없던 필드도 반영 — ${unseen.map(diffFieldLabel).join(', ')}`]);
-          if (!mismatched.length) out.push(['info', '반영값이 미리보기와 같음']);
-          return out;
-        },
+        fn: () => clustersApi.autoUpdate(target.id).then((res) => res.data)
       });
       if (r.ok) {
         queryClient.invalidateQueries({ queryKey: ['clusters'] });
+        const mismatched = Object.entries(r.data.updated ?? {})
+          .filter(([field, value]) => previewed.has(field) && !sameValue(previewed.get(field), value));
         if (mismatched.length) {
-          toast.warning('적용됨 — 미리보기와 다른 값 있음', `${target.name}: ${mismatched.map(diffFieldLabel).join(', ')} — 실행 로그에서 확인하세요`);
+          toast.warning(
+            `적용됨 — ${target.name} 미리보기와 다른 값 ${mismatched.length}건`,
+            summarizeLines(mismatched.map(([field, value]) =>
+              `${diffFieldLabel(field)}: ${clip(renderDiffValue(previewed.get(field), field), 60)} → ${clip(renderDiffValue(value, field), 60)}`)),
+          );
         } else {
-          toast.success('클러스터 정보 갱신됨', `${target.name} — 반영값은 실행 로그에 있습니다`);
+          toast.success('클러스터 정보 갱신됨', target.name);
         }
         closeDiff();
       } else if (!r.aborted) {
@@ -719,21 +663,6 @@ export function ClusterManagePage() {
   // 도구 메뉴(팝오버) — 뒤로가기 기록을 남기지 않는다.
   const toolsRef = useModalA11y(toolsOpen, () => setToolsOpen(false), { historyClose: false });
 
-  const hasRunLog = runLog.running || runLog.lines.length > 0;
-  const runLogPanel = hasRunLog
-    ? <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-40" />
-    : undefined;
-  // 직전 일괄 수집에서 실패한 클러스터만 다시 — 확인 다이얼로그를 이미 거친 동일 동작이라 재확인 없음.
-  const retryFailedButton = lastBulkFailedIds.length > 0 && !bulkCollecting && canEdit ? (
-    <button
-      type="button"
-      onClick={() => executeBulkCollect(clusters.filter((c) => lastBulkFailedIds.includes(c.id)))}
-      className="inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl bg-status-warning/10 text-status-warning border border-status-warning/30 hover:bg-status-warning/20 transition-colors"
-      title="직전 일괄 수집에서 실패한 클러스터만 다시 수집합니다"
-    >
-      실패 {lastBulkFailedIds.length}개 재시도
-    </button>
-  ) : undefined;
 
   return (
     <div className="app-min-h-screen bg-background">
@@ -918,11 +847,7 @@ export function ClusterManagePage() {
         />
 
         {/* 실행 로그 — 연결 검증/재수집/IP 수집/일괄 수집/적용의 수명주기·대상별 결과 (표준 RunLogPanel) */}
-        {hasRunLog && (
-          <div className="mb-5">
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} actions={retryFailedButton} maxHeight="max-h-56" />
-          </div>
-        )}
+
 
         {/* 필터 패널 — 수제 카드 div 대신 MacCard (D-050). 검색은 툴바 상시 노출로 이동. */}
         {showFilter && (
@@ -1216,8 +1141,6 @@ export function ClusterManagePage() {
         onClose={() => setStandardizeOpen(false)}
         onRenamed={() => queryClient.invalidateQueries({ queryKey: ['clusters'] })}
         runLog={runLog}
-        showLog={showLog}
-        onShowLogChange={setShowLog}
       />
 
       {ciliumCluster && (
@@ -1235,7 +1158,6 @@ export function ClusterManagePage() {
         applying={applyingId === diffCluster?.id}
         onCancel={() => { if (!applyingId) closeDiff(); }}
         onConfirm={handleApplyDiff}
-        logSlot={runLogPanel}
       />
 
       <ClusterCustomFieldsManager

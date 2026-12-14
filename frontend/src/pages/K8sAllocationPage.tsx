@@ -6,12 +6,11 @@ import {
   Gauge, RefreshCw, AlertTriangle, Server, Layers, BarChart3, TrendingDown, FileBarChart,
 } from 'lucide-react';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
-import { SnapshotProgressBar, ExportMenu, SelectClusterEmptyState, PageShell, RunLogPanel } from '@/components/common';
+import { SnapshotProgressBar, ExportMenu, SelectClusterEmptyState, PageShell } from '@/components/common';
 import { useClusters } from '@/hooks/useCluster';
 import {
   fetchAllocNamespaces, useAllocProgress, useForceAllocRefresh, useSoftAllocRefresh,
 } from '@/hooks/useK8sAllocation';
-import { useLogPref } from '@/hooks/useLogPref';
 import { pollIntoRunLog, runLogged, useRunLog } from '@/hooks/useRunLog';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import {
@@ -85,7 +84,6 @@ export function K8sAllocationPage() {
 
   // "다시 집계" 실행 로그(§12.9.1) — 요청 → 집계 진행(단계·Pod 처리 수) → 완료 요약·실패 NS 를 한 줄씩.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('k8s-allocation');
   const pollAbort = useRef<AbortController | null>(null);
   useEffect(() => () => pollAbort.current?.abort(), []);
   useEffect(() => { pollAbort.current?.abort(); }, [clusterId]);
@@ -97,10 +95,8 @@ export function K8sAllocationPage() {
     const target = clusterName ?? clusterId;
     const r = await runLogged(runLog, {
       title: `자원 다시 집계 · ${target}`,
-      first: '네임스페이스·노드·Pod 집계 요청 전송',
       keepOpen: true,
-      fn: () => forceRun(),
-      summarize: (d) => [['info', `노드 ${d.n.items.length}개 응답`], ...allocRunLines(d.ns)],
+      fn: () => forceRun()
     });
     if (!r.ok) return;
     if (r.data.ns.status !== 'computing') { r.run.end(); return; }
@@ -137,149 +133,149 @@ export function K8sAllocationPage() {
 
   return (
     <MetricModeContext.Provider value={metricMode}>
-    <div className="app-min-h-screen bg-background">
-      <PageShell density="console" className="flex gap-3">
-        <div className="sticky top-2 self-start">
-          <ClusterSidebar
-            clusters={clusters}
-            selectedId={clusterId || null}
-            onSelect={selectCluster}
-            iconOnly
-          />
-        </div>
-
-        <div ref={contentRef} className="flex-1 min-w-0 space-y-1.5">
-          <div className="flex items-center gap-3 flex-wrap">
-            <PageHeader
-              back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'DevOps Manager' }}
-              icon={Gauge}
-              title="K8s 자원 관리"
-              description="노드 여유 대비 request·사용량(slack) 진단"
+      <div className="app-min-h-screen bg-background">
+        <PageShell density="console" className="flex gap-3">
+          <div className="sticky top-2 self-start">
+            <ClusterSidebar
+              clusters={clusters}
+              selectedId={clusterId || null}
+              onSelect={selectCluster}
+              iconOnly
             />
-
-            {clusterId && (
-              <div className="ml-auto flex items-center gap-2" data-export-ignore>
-                <a
-                  href={`/daily-report?c=${clusterId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  title="로그인 없이 볼 수 있는 일일 리포트(새 창)"
-                  className={BTN}
-                >
-                  <FileBarChart className="w-3.5 h-3.5" aria-hidden="true" /> 일일 리포트
-                </a>
-                <div role="group" aria-label="수치 표시 방식" className="inline-flex rounded-xl border border-border bg-card p-0.5 text-sm">
-                  {([['usage', '사용량'], ['rate', '사용률']] as const).map(([m, label]) => (
-                    <button key={m} type="button" aria-pressed={metricMode === m} onClick={() => pickMetricMode(m)}
-                      title={m === 'usage' ? '코어·Gi 등 절대량으로 표시' : 'allocatable·request 대비 % 로 표시'}
-                      className={`px-2 py-0.5 rounded-lg ${metricMode === m ? 'bg-secondary text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'}`}>
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <ExportMenu targetRef={contentRef} filenameBase={`k8s-alloc-${csvCluster(clusterName)}`} />
-                <button
-                  type="button"
-                  onClick={() => void reaggregate()}
-                  disabled={refreshPending}
-                  title={refreshFailed ? '직전 집계 실패 — 다시 시도' : '클러스터에서 노드·네임스페이스·Pod 를 다시 모읍니다(대형 클러스터는 수 분)'}
-                  className={`${BTN} disabled:opacity-50 disabled:cursor-not-allowed min-w-[6.5rem] justify-center`}
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" /> 다시 집계
-                  {refreshFailed && <span className="text-status-critical">(실패)</span>}
-                </button>
-                <select
-                  value={autoMs === false ? 'off' : String(autoMs)}
-                  onChange={(e) => setAutoMs(e.target.value === 'off' ? false : Number(e.target.value))}
-                  className={cn(fieldClass, 'h-7 text-sm px-2')}
-                  title="자동 다시 집계 간격"
-                  aria-label="자동 다시 집계 간격"
-                >
-                  {AUTO_OPTIONS.map((o) => (
-                    <option key={o.label} value={o.ms === false ? 'off' : String(o.ms)}>{o.label}</option>
-                  ))}
-                </select>
-              </div>
-            )}
           </div>
 
-          {/* 진행률/안내 슬롯 — 높이를 항상 확보해 두고 내용만 바꾼다(조건부 mount 로 아래
-              내용이 위아래로 밀리던 흔들림 방지). 집계 중엔 진행바, 아니면 partial/stale 안내. */}
-          {clusterId && (
-            <div aria-live="polite">
-              {computing ? (
-                <SnapshotProgressBar
-                  processed={prog?.processed ?? 0}
-                  total={prog?.total ?? null}
-                  progress={prog?.progress ?? null}
-                  label={phaseText ? `자원 누적 집계 중 · ${phaseText}` : '자원 누적 집계 중'}
-                />
-              ) : (prog?.partial || prog?.stale) ? (
-                <div className="flex items-center gap-1.5 text-xs text-status-warning py-1">
-                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  {failedNs.length
-                    ? `네임스페이스 ${failedNs.length}개의 수집이 실패·절단되어 그 값이 빠진 잠정 결과입니다 — ${failedNs.slice(0, 5).join(', ')}${failedNs.length > 5 ? ` 외 ${failedNs.length - 5}개` : ''}. '다시 집계'로 다시 모을 수 있습니다.`
-                    : prog?.partial
-                      ? '일부만 집계된 잠정 결과입니다 — API 응답 지연/절단으로 재집계가 자동으로 재시도됩니다.'
-                      : '재집계 중이라 직전 스냅샷을 표시하고 있습니다.'}
+          <div ref={contentRef} className="flex-1 min-w-0 space-y-1.5">
+            <div className="flex items-center gap-3 flex-wrap">
+              <PageHeader
+                back={{ to: clusterId ? `${CLUSTER_BASE}/${clusterId}` : '/', label: 'DevOps Manager' }}
+                icon={Gauge}
+                title="K8s 자원 관리"
+                description="노드 여유 대비 request·사용량(slack) 진단"
+              />
+
+              {clusterId && (
+                <div className="ml-auto flex items-center gap-2" data-export-ignore>
+                  <a
+                    href={`/daily-report?c=${clusterId}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="로그인 없이 볼 수 있는 일일 리포트(새 창)"
+                    className={BTN}
+                  >
+                    <FileBarChart className="w-3.5 h-3.5" aria-hidden="true" /> 일일 리포트
+                  </a>
+                  <div role="group" aria-label="수치 표시 방식" className="inline-flex rounded-xl border border-border bg-card p-0.5 text-sm">
+                    {([['usage', '사용량'], ['rate', '사용률']] as const).map(([m, label]) => (
+                      <button key={m} type="button" aria-pressed={metricMode === m} onClick={() => pickMetricMode(m)}
+                        title={m === 'usage' ? '코어·Gi 등 절대량으로 표시' : 'allocatable·request 대비 % 로 표시'}
+                        className={`px-2 py-0.5 rounded-lg ${metricMode === m ? 'bg-secondary text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <ExportMenu targetRef={contentRef} filenameBase={`k8s-alloc-${csvCluster(clusterName)}`} />
+                  <button
+                    type="button"
+                    onClick={() => void reaggregate()}
+                    disabled={refreshPending}
+                    title={refreshFailed ? '직전 집계 실패 — 다시 시도' : '클러스터에서 노드·네임스페이스·Pod 를 다시 모읍니다(대형 클러스터는 수 분)'}
+                    className={`${BTN} disabled:opacity-50 disabled:cursor-not-allowed min-w-[6.5rem] justify-center`}
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} aria-hidden="true" /> 다시 집계
+                    {refreshFailed && <span className="text-status-critical">(실패)</span>}
+                  </button>
+                  <select
+                    value={autoMs === false ? 'off' : String(autoMs)}
+                    onChange={(e) => setAutoMs(e.target.value === 'off' ? false : Number(e.target.value))}
+                    className={cn(fieldClass, 'h-7 text-sm px-2')}
+                    title="자동 다시 집계 간격"
+                    aria-label="자동 다시 집계 간격"
+                  >
+                    {AUTO_OPTIONS.map((o) => (
+                      <option key={o.label} value={o.ms === false ? 'off' : String(o.ms)}>{o.label}</option>
+                    ))}
+                  </select>
                 </div>
-              ) : rolling ? (
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground py-1">
-                  <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  {`NS 롤링 갱신 중 — 백그라운드가 오래된 네임스페이스부터 계속 다시 모으고 화면은 1분마다 읽습니다${
-                    allocAgeText(prog?.nsOldestAt) ? ` · 가장 오래된 NS 데이터 ${allocAgeText(prog?.nsOldestAt)}` : ''}.`}
-                </div>
-              ) : null}
+              )}
             </div>
-          )}
 
-          {clusterId && <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} />}
-
-          {!clusterId ? (
-            <SelectClusterEmptyState description="좌측에서 클러스터를 고르면 자원 현황이 표시됩니다." />
-          ) : (
-            <>
-              <SummaryStrip
-                clusterId={clusterId}
-                expanded={summaryDetail}
-                onToggle={() => setSummaryDetailPersist(!summaryDetail)}
-                onShowProblemNodes={() => setParams({ tab: 'nodes', problems: '1' })}
-                onShowProblemPods={setProblemKind}
-              />
-              {summaryDetail && (
-                <>
-                  <SummarySection clusterId={clusterId} />
-                  <PodCapacityStatusCards clusterId={clusterId} />
-                </>
-              )}
-
-              {/* 탭 바는 sticky — 긴 표를 스크롤해도 화면 전환이 항상 손 닿는 곳에 남는다. ←/→ 로 탭 이동. */}
-              <div className="sticky top-0 z-20 py-1 bg-background" data-export-ignore>
-                <SegTabs<ViewMode> mode="tabs" size="md" label="자원 보기" value={view} onChange={setView}
-                  options={VIEW_TABS} />
+            {/* 진행률/안내 슬롯 — 높이를 항상 확보해 두고 내용만 바꾼다(조건부 mount 로 아래
+                내용이 위아래로 밀리던 흔들림 방지). 집계 중엔 진행바, 아니면 partial/stale 안내. */}
+            {clusterId && (
+              <div aria-live="polite">
+                {computing ? (
+                  <SnapshotProgressBar
+                    processed={prog?.processed ?? 0}
+                    total={prog?.total ?? null}
+                    progress={prog?.progress ?? null}
+                    label={phaseText ? `자원 누적 집계 중 · ${phaseText}` : '자원 누적 집계 중'}
+                  />
+                ) : (prog?.partial || prog?.stale) ? (
+                  <div className="flex items-center gap-1.5 text-xs text-status-warning py-1">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    {failedNs.length
+                      ? `네임스페이스 ${failedNs.length}개의 수집이 실패·절단되어 그 값이 빠진 잠정 결과입니다 — ${failedNs.slice(0, 5).join(', ')}${failedNs.length > 5 ? ` 외 ${failedNs.length - 5}개` : ''}. '다시 집계'로 다시 모을 수 있습니다.`
+                      : prog?.partial
+                        ? '일부만 집계된 잠정 결과입니다 — API 응답 지연/절단으로 재집계가 자동으로 재시도됩니다.'
+                        : '재집계 중이라 직전 스냅샷을 표시하고 있습니다.'}
+                  </div>
+                ) : rolling ? (
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground py-1">
+                    <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    {`NS 롤링 갱신 중 — 백그라운드가 오래된 네임스페이스부터 계속 다시 모으고 화면은 1분마다 읽습니다${
+                      allocAgeText(prog?.nsOldestAt) ? ` · 가장 오래된 NS 데이터 ${allocAgeText(prog?.nsOldestAt)}` : ''}.`}
+                  </div>
+                ) : null}
               </div>
+            )}
 
-              {view === 'nodes' && (
-                <NodesView clusterId={clusterId} clusterName={clusterName} onOpenDetail={setDetailTarget}
-                  problemsOnly={problemsOnly} onProblemsOnly={setProblemsOnly} />
-              )}
-              {view === 'namespaces' && <NamespacesView clusterId={clusterId} clusterName={clusterName} onOpenDetail={setDetailTarget} />}
-              {view === 'ns-ranking' && <NsRankingView clusterId={clusterId} onOpenDetail={setDetailTarget} />}
-              {view === 'efficiency' && <EfficiencyTab clusterId={clusterId} clusterName={clusterName} />}
 
-              <ProblemPodsDialog clusterId={clusterId} kind={problemKind} clusterName={clusterName}
-                onClose={() => setProblemKind(null)} />
-              <AllocDetailDialog
-                clusterId={clusterId}
-                target={detailTarget}
-                clusterName={clusterName}
-                onClose={() => setDetailTarget(null)}
-              />
-            </>
-          )}
-        </div>
-      </PageShell>
-    </div>
+
+            {!clusterId ? (
+              <SelectClusterEmptyState description="좌측에서 클러스터를 고르면 자원 현황이 표시됩니다." />
+            ) : (
+              <>
+                <SummaryStrip
+                  clusterId={clusterId}
+                  expanded={summaryDetail}
+                  onToggle={() => setSummaryDetailPersist(!summaryDetail)}
+                  onShowProblemNodes={() => setParams({ tab: 'nodes', problems: '1' })}
+                  onShowProblemPods={setProblemKind}
+                />
+                {summaryDetail && (
+                  <>
+                    <SummarySection clusterId={clusterId} />
+                    <PodCapacityStatusCards clusterId={clusterId} />
+                  </>
+                )}
+
+                {/* 탭 바는 sticky — 긴 표를 스크롤해도 화면 전환이 항상 손 닿는 곳에 남는다. ←/→ 로 탭 이동. */}
+                <div className="sticky top-0 z-20 py-1 bg-background" data-export-ignore>
+                  <SegTabs<ViewMode> mode="tabs" size="md" label="자원 보기" value={view} onChange={setView}
+                    options={VIEW_TABS} />
+                </div>
+
+                {view === 'nodes' && (
+                  <NodesView clusterId={clusterId} clusterName={clusterName} onOpenDetail={setDetailTarget}
+                    problemsOnly={problemsOnly} onProblemsOnly={setProblemsOnly} />
+                )}
+                {view === 'namespaces' && <NamespacesView clusterId={clusterId} clusterName={clusterName} onOpenDetail={setDetailTarget} />}
+                {view === 'ns-ranking' && <NsRankingView clusterId={clusterId} onOpenDetail={setDetailTarget} />}
+                {view === 'efficiency' && <EfficiencyTab clusterId={clusterId} clusterName={clusterName} />}
+
+                <ProblemPodsDialog clusterId={clusterId} kind={problemKind} clusterName={clusterName}
+                  onClose={() => setProblemKind(null)} />
+                <AllocDetailDialog
+                  clusterId={clusterId}
+                  target={detailTarget}
+                  clusterName={clusterName}
+                  onClose={() => setDetailTarget(null)}
+                />
+              </>
+            )}
+          </div>
+        </PageShell>
+      </div>
     </MetricModeContext.Provider>
   );
 }

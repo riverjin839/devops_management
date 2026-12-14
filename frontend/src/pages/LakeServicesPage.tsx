@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useNavigate } from 'react-router-dom';
 import { Database, Plus, AlertCircle } from 'lucide-react';
-import { ClusterSidebar, EmptyState, PageShell, RunLogPanel, Skeleton } from '@/components/common';
+import { ClusterSidebar, EmptyState, PageShell, Skeleton } from '@/components/common';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useClusters } from '@/hooks/useCluster';
 import {
   useLakeServices,
@@ -54,11 +53,9 @@ export function LakeServicesPage() {
 
   // 카드의 "지금 점검" — 페이지 상단 실행 로그 하나에 어느 서비스인지 제목으로 남긴다(D-128).
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('lake-services-check');
   const handleRunCheck = async (svc: LakeService) => {
     await runLakeCheckLogged(runLog, {
       name: svc.name,
-      endpoint: svc.endpointUrl,
       call: async () => (await runCheck.mutateAsync(svc.id)).data,
     });
   };
@@ -126,7 +123,7 @@ export function LakeServicesPage() {
             ))}
           </div>
 
-          <RunLogPanel run={runLog} show={showRunLog} onShowChange={setShowRunLog} />
+
 
           {/* Error state */}
           {error && (

@@ -16,10 +16,19 @@ import type { AxiosError } from 'axios';
 import { MacCard } from '@/components/ui/MacCard';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
 import { LogViewer } from '@/components/common/LogViewer';
-import { ConfirmDialog, useModalA11y, Skeleton, SkeletonCard, EmptyState, LoadingState, StatTile, StatTileRow, PageShell, RunLogPanel } from '@/components/common';
+import {
+  ConfirmDialog,
+  useModalA11y,
+  Skeleton,
+  SkeletonCard,
+  EmptyState,
+  LoadingState,
+  StatTile,
+  StatTileRow,
+  PageShell,
+} from '@/components/common';
 import { MiddleTruncate } from '@/components/common/MiddleTruncate';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { RoleGate } from '@/components/auth/RoleGate';
 import { useClusters } from '@/hooks/useCluster';
 import { k8sResourcesApi, k8sHelmApi } from '@/services/api';
@@ -209,7 +218,6 @@ export function K8sManagePage() {
   const [actionMsg, setActionMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   // 실행 로그(D-089/D-135) — scale/restart/drain 실행의 요청·대기·결과(drain 은 파드별 줄). 펼침 여부는 사용자가 정한다.
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('k8s-manage-actions');
   // 위험 동작(scale/restart/delete/drain)은 native prompt/confirm 대신 테마·포커스 확보된
   // ConfirmDialog 로 확인받는다 (D-022). scale 은 정수 입력을 다이얼로그 안에서 받는다.
   const [pending, setPending] = useState<PendingAction | null>(null);
@@ -265,9 +273,7 @@ export function K8sManagePage() {
     const action = unschedulable ? 'cordon' : 'uncordon';
     const r = await runLogged(runLog, {
       title: unschedulable ? 'Node Cordon' : 'Node Uncordon',
-      first: `${cluster?.name ?? clusterId} · 노드 ${name} ${action} 요청 — spec.unschedulable=${unschedulable}`,
-      fn: () => k8sResourcesApi.cordon(clusterId, name, unschedulable),
-      summarize: () => [['info', `${name} ${action} 완료 — ${unschedulable ? '새 파드가 이 노드에 스케줄되지 않는다' : '다시 스케줄 대상이 된다'}`]],
+      fn: () => k8sResourcesApi.cordon(clusterId, name, unschedulable)
     });
     if (r.ok) { flash('ok', `${name} ${action} 완료`); reloadList(); } else if (!r.aborted) flash('err', errMsg(r.error));
   };
@@ -280,14 +286,11 @@ export function K8sManagePage() {
       if (!Number.isInteger(n) || n < 0) { flash('err', 'replicas 는 0 이상의 정수여야 합니다.'); return; } // 다이얼로그 유지
     }
     setPending(null);
-    const clusterLabel = cluster?.name ?? clusterId;
     if (p.type === 'scale') {
       const replicas = Number(scaleInput);
       const r = await runLogged(runLog, {
         title: 'Replicas 조정',
-        first: `${clusterLabel} · ${p.kind}/${p.ns}/${p.name} → replicas ${replicas} 요청`,
-        fn: () => k8sResourcesApi.scale(clusterId, p.kind, p.ns, p.name, replicas),
-        summarize: () => [['info', `${p.name} replicas ${replicas} 반영 요청 완료`]],
+        fn: () => k8sResourcesApi.scale(clusterId, p.kind, p.ns, p.name, replicas)
       });
       if (r.ok) { flash('ok', `${p.name} → replicas ${replicas}`); reloadList(); } else if (!r.aborted) flash('err', errMsg(r.error));
       return;
@@ -295,9 +298,7 @@ export function K8sManagePage() {
     if (p.type === 'restart') {
       const r = await runLogged(runLog, {
         title: 'Rollout Restart',
-        first: `${clusterLabel} · ${p.kind}/${p.ns}/${p.name} rollout restart 요청`,
-        fn: () => k8sResourcesApi.restart(clusterId, p.kind, p.ns, p.name),
-        summarize: () => [['info', `${p.name} 재시작 트리거 완료 — 파드가 순차 재생성됨`]],
+        fn: () => k8sResourcesApi.restart(clusterId, p.kind, p.ns, p.name)
       });
       if (r.ok) { flash('ok', `${p.name} 재시작 트리거됨`); reloadList(); } else if (!r.aborted) flash('err', errMsg(r.error));
       return;
@@ -305,14 +306,7 @@ export function K8sManagePage() {
     if (p.type === 'drain') {
       const r = await runLogged(runLog, {
         title: 'Node Drain',
-        first: `${clusterLabel} · 노드 ${p.name} drain 요청 — cordon 후 DaemonSet/mirror 제외 파드 eviction (최대 120초)`,
-        fn: async () => (await k8sResourcesApi.drain(clusterId, p.name)).data,
-        summarize: (d): RunLogEntry[] => [
-          ...d.evicted.map((pod): RunLogEntry => ['info', `evicted · ${pod}`]),
-          ...d.skipped.map((s): RunLogEntry => ['warn', `skipped · ${s.pod} — ${s.reason}`]),
-          ...d.errors.map((e): RunLogEntry => ['error', `실패 · ${e.pod} — ${e.error}`]),
-          [d.ok ? 'info' : 'warn', `${d.node} drain ${d.ok ? '완료' : '일부 실패'} · evicted ${d.evicted.length} · skipped ${d.skipped.length} · errors ${d.errors.length}`],
-        ],
+        fn: async () => (await k8sResourcesApi.drain(clusterId, p.name)).data
       });
       if (r.ok) {
         flash(r.data.ok ? 'ok' : 'err',
@@ -324,21 +318,16 @@ export function K8sManagePage() {
     if (p.type === 'delete') {
       const r = await runLogged(runLog, {
         title: '리소스 삭제',
-        first: `${clusterLabel} · ${p.kind}/${p.ns}/${p.name} 삭제 요청`,
-        fn: () => k8sResourcesApi.remove(clusterId, p.kind, p.ns, p.name),
-        summarize: () => [['info', `${p.name} 삭제 요청 완료 — 종료 처리는 컨트롤러가 이어서 한다`]],
+        fn: () => k8sResourcesApi.remove(clusterId, p.kind, p.ns, p.name)
       });
       if (r.ok) { flash('ok', `${p.name} 삭제됨`); reloadList(); } else if (!r.aborted) flash('err', errMsg(r.error));
     }
   };
   const doApply = async () => {
     if (!detail || detail.kind !== 'k8s' || !detail.resourceKind) return;
-    const target = `${detail.resourceKind}/${detail.namespace ?? '-'}/${detail.name}`;
     const r = await runLogged(runLog, {
       title: 'YAML 적용',
-      first: `${cluster?.name ?? clusterId} · ${target} YAML 적용 요청 (${draft.split('\n').length}줄)`,
-      fn: () => k8sResourcesApi.apply(clusterId, detail.resourceKind!, detail.namespace, detail.name, draft),
-      summarize: () => [['info', `${detail.name} 적용 완료 — 서버가 받아들인 스펙으로 갱신됨`]],
+      fn: () => k8sResourcesApi.apply(clusterId, detail.resourceKind!, detail.namespace, detail.name, draft)
     });
     if (r.ok) {
       flash('ok', `${detail.name} 적용됨`);
@@ -448,7 +437,7 @@ export function K8sManagePage() {
             </div>
           )}
 
-          <RunLogPanel run={runLog} show={showRunLog} onShowChange={setShowRunLog} maxHeight="max-h-56" />
+
 
           {leaf.mode === 'kind' && leaf.kind === 'nodes' && (
             <NodesPanel

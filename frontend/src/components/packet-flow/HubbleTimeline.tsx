@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Play, Square, CheckCircle2, XCircle, Info, AlertTriangle, RefreshCw } from 'lucide-react';
 import { topologyTraceApi } from '@/services/api';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { runLogged, type RunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import type { HubbleFlow, HubbleFlowsResponse } from '@/types';
 import { DoubleScrollX, EmptyState, ErrorState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
@@ -40,27 +40,6 @@ function formatEndpoint(ep: HubbleFlow['source']): string {
   if (ep.podName) return `${ep.namespace ?? '?'}/${ep.podName}`;
   if (ep.ip) return ep.ip;
   return `(${ep.identity ?? '—'})`;
-}
-
-/** 조회 응답 → 실행 로그 요약(건수·verdict 별 집계·drop 사유 상위 3). */
-function summarizeFlows(res: HubbleFlowsResponse): RunLogEntry[] {
-  if (res.error) return [['error', `Hubble Relay 조회 실패 — ${res.error}`]];
-  const byVerdict = new Map<string, number>();
-  const byDrop = new Map<string, number>();
-  for (const fl of res.flows) {
-    const v = fl.verdict ?? '—';
-    byVerdict.set(v, (byVerdict.get(v) ?? 0) + 1);
-    if (fl.dropReason) byDrop.set(fl.dropReason, (byDrop.get(fl.dropReason) ?? 0) + 1);
-  }
-  const verdicts = Array.from(byVerdict.entries()).map(([k, n]) => `${k} ${n}`).join(' · ');
-  const out: RunLogEntry[] = [['info', `흐름 ${res.count}건${verdicts ? ` · ${verdicts}` : ''}`]];
-  if (res.executed) out.push(['info', `실행 명령 — ${res.executed}`]);
-  const dropped = byVerdict.get('DROPPED') ?? 0;
-  if (dropped) {
-    const top = Array.from(byDrop.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    out.push(['warn', `DROPPED ${dropped}건${top.length ? ` — 사유 ${top.map(([k, n]) => `${k} ${n}`).join(', ')}` : ''}`]);
-  }
-  return out;
 }
 
 function FlowRow({ f }: { f: HubbleFlow }) {
@@ -125,17 +104,9 @@ export function HubbleTimeline({ clusterId, runLog, initialFromPod, initialToPod
   const canRun = !!clusterId;
 
   const doQuery = async () => {
-    const cond = [
-      fromPod.trim() && `from ${fromPod.trim()}`,
-      toPod.trim() && `to ${toPod.trim()}`,
-      toService.trim() && `svc ${toService.trim()}`,
-      verdict && `verdict ${verdict}`,
-    ].filter(Boolean).join(' · ') || '전체';
     const r = await runLogged(runLog, {
       title: 'Hubble 흐름 조회',
-      first: `Hubble Relay 조회 요청 — ${cond} · 최근 ${sinceSeconds}초 · 최대 ${limit}건`,
-      fn: () => runMut.mutateAsync(),
-      summarize: summarizeFlows,
+      fn: () => runMut.mutateAsync()
     });
     if (r.ok) setResp(r.data);
   };

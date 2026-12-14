@@ -7,7 +7,8 @@ This file provides essential context for AI assistants (Claude and others) worki
 **"실행" 버튼에 실행 로그 화면(`RunLogPanel`·「로그 보기」 옵션)을 붙이지 않는다 (2026-12-14 변경).** 실행 결과만 화면에 보이고,
 **오류는 toast(공용 `useToast` 오류 토스트 — 제목 + 구체적 사유 한 줄 + 요청 ID 복사)로만** 띄운다. 「실패했습니다」 같은 빈 사유 금지.
 - 실행 결과 자체(콘솔 stdout/stderr `ExecOutputTabs`, 점검 결과 표 등)는 로그가 아니라 결과다 — 그대로 보인다.
-- 기존 화면의 실행 로그 패널은 화면을 재구성할 때 걷어낸다(일괄 제거는 별도 작업). 상세 `DESIGN_SYSTEM.md` §12.9.1.
+- 기존 화면의 실행 로그 패널(`RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`)은 전부 걷어냈다(2026-12-14). 실행 중 error/warn 줄은
+  `useRunLog` 가 실행 끝에 토스트 한 번으로 모아 띄운다. 저장된 실행 이력 보기(점검 매트릭스 수행 로그·적용 이력)는 기록 화면이라 남긴다. 상세 `DESIGN_SYSTEM.md` §12.9.1.
 - 노드·클러스터에 명령을 보내는 새 길목은 그대로 `services/command_trace.py` `record()` 로 기록한다(SSH·subprocess·파드 exec 은
   이미 기록됨) — 화면 로그가 없어도 추적·감사용 기록은 남긴다.
 

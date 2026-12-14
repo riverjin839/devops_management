@@ -3,10 +3,17 @@ import { Plus, Play, BookOpen, Download, ArrowUpDown, ArrowUp, ArrowDown, Layout
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { PlaybookCard, PlaybookListRow, PlaybookLogDialog, AddPlaybookModal, RunCredsModal, CancelPlaybookRunsButton, playbookRunLines } from '@/components/playbooks';
+import {
+  PlaybookCard,
+  PlaybookListRow,
+  PlaybookLogDialog,
+  AddPlaybookModal,
+  RunCredsModal,
+  playbookRunLines,
+} from '@/components/playbooks';
 import type { PlaybookFormSubmit } from '@/components/playbooks/AddPlaybookModal';
 import type { PlaybookSshCreds } from '@/types';
-import { ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, Skeleton, PageShell, RunLogPanel } from '@/components/common';
+import { ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, Skeleton, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { usePlaybooks, useCreatePlaybook, useUpdatePlaybook, useDeletePlaybook, useRunPlaybook, useToggleDashboard } from '@/hooks/usePlaybook';
@@ -16,11 +23,9 @@ import { useClusters } from '@/hooks/useCluster';
 import { useClusterStore } from '@/stores/clusterStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useLocalOrder } from '@/hooks/useLocalOrder';
-import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { formatApiError, cn } from '@/lib/utils';
-import type { PlaybookRunResult } from '@/types';
 import { Playbook } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -126,7 +131,7 @@ export function PlaybooksPage() {
   const [deleteTarget, setDeleteTarget] = useState<Playbook | null>(null);
   // 플레이북 실행 로그(D-135) — 단건 ▶ · 자격증명 모달 · Run All · 리포트 내보내기가 공유한다.
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('playbooks-run');
+  const toast = useToast();
 
   // 사이드바에서 선택한 클러스터(들) 만 보여주기. 빈 배열이면 전체.
   const selectedClusterSet = useMemo(() => new Set(selectedClusterIds), [selectedClusterIds]);
@@ -254,10 +259,7 @@ export function PlaybooksPage() {
   // 사유 요약을 남긴다(R1). 실패해도 throw 하지 않음. 진행 중엔 패널의 "실행 취소"(R2)로 멈춘다.
   const runOneLogged = (pb: Playbook, creds?: PlaybookSshCreds) => runLogged(runLog, {
     title: `플레이북 실행 — ${pb.name}`,
-    first: `${pb.name} — ${clusterNameMap[pb.clusterId] ?? pb.clusterId} 대상 실행 요청${creds?.ssh_username ? ` (SSH ${creds.ssh_username})` : ''}`,
-    fn: (run) => runPlaybook.mutateAsync({ id: pb.id, creds, run }),
-    summarize: ({ data }) => playbookRunLines(data),
-    heartbeatMs: 0,
+    fn: (run) => runPlaybook.mutateAsync({ id: pb.id, creds, run })
   });
 
   // 카드의 ▶ 버튼 클릭 — 세션에 저장된 자격증명이 있으면 확인 다이얼로그(D-141) 후 실행, 없으면 자격증명 모달
@@ -295,55 +297,40 @@ export function PlaybooksPage() {
     const results: { status: string | null }[] = [];
     await runLogged(runLog, {
       title: `플레이북 일괄 실행 — ${targets.length}개`,
-      first: `플레이북 ${targets.length}개 병렬 실행 요청${cached ? ` (세션 자격증명 ${cached.ssh_username ?? ''})` : ' (세션 자격증명 없음)'}${
-        runAllNoAccess > 0 ? ` · 실행 권한 없는 클러스터의 ${runAllNoAccess}개 제외` : ''}`,
-      heartbeatMs: 0,
       fn: (run) => Promise.allSettled(targets.map(async (p) => {
-        runLog.setStep(p.id, p.name, 'running');
         try {
           const { data } = await runPlaybook.mutateAsync({ id: p.id, creds: cached ?? undefined, run, prefix: p.name });
-          runLog.setStep(p.id, p.name, data.status === 'critical' ? 'failed' : 'done');
           for (const [lv, msg] of playbookRunLines(data, p.name).slice(0, 2)) runLog.log(lv, msg);
           results.push({ status: data.status });
           return data;
         } catch (e) {
-          runLog.setStep(p.id, p.name, 'failed');
           runLog.log('error', `[${p.name}] 실패 — ${formatApiError(e)}`);
           results.push({ status: null });
           throw e;
         }
-      })),
-      summarize: (settled: PromiseSettledResult<PlaybookRunResult>[]): RunLogEntry[] => {
-        const healthy = results.filter((r) => r.status === 'healthy').length;
-        const failed = results.filter((r) => r.status === null || r.status === 'critical').length;
-        const other = settled.length - healthy - failed;
-        return [[
-          failed > 0 ? 'error' : other > 0 ? 'warn' : 'info',
-          `합계 · 대상 ${settled.length} · 정상 ${healthy} · 경고 ${other} · 실패 ${failed}`,
-        ]];
-      },
+      }))
     });
   };
 
   const handleExportReport = async () => {
     // 단일 클러스터 선택 시에만 cluster 한정 export. 여러 개 / 전체는 전체 export.
     const exportClusterId = selectedClusterIds.length === 1 ? selectedClusterIds[0] : undefined;
-    await runLogged(runLog, {
+    const r = await runLogged(runLog, {
       title: '리포트 내보내기',
-      first: `${exportClusterId ? clusterNameMap[exportClusterId] ?? exportClusterId : '전체 클러스터'} 플레이북 리포트(.md) 요청`,
-      fn: () => playbooksApi.exportReport(exportClusterId),
-      summarize: ({ data }) => {
-        const blob = data instanceof Blob ? data : new Blob([data], { type: 'text/markdown' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const today = new Date().toISOString().slice(0, 10);
-        a.href = url;
-        a.download = `playbook-report-${today}.md`;
-        a.click();
-        URL.revokeObjectURL(url);
-        return [['info', `${a.download} 내려받기 · ${blob.size} bytes`]];
-      },
+      fn: () => playbooksApi.exportReport(exportClusterId)
     });
+    if (!r.ok) {
+      if (!r.aborted) toast.error('리포트 내보내기 실패', formatApiError(r.error));
+      return;
+    }
+    const { data } = r.data;
+    const blob = data instanceof Blob ? data : new Blob([data], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `playbook-report-${new Date().toISOString().slice(0, 10)}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   // 새 playbook 등록 모달의 default cluster — 하나만 선택돼 있으면 그것, 아니면 첫 번째.
@@ -497,21 +484,7 @@ export function PlaybooksPage() {
             }
           />
 
-          {(runLog.running || runLog.lines.length > 0) && (
-            <div className="mb-4">
-              <RunLogPanel
-                run={runLog}
-                show={showRunLog}
-                onShowChange={setShowRunLog}
-                actions={
-                  <CancelPlaybookRunsButton
-                    onRequested={(n, failed) => runLog.log(failed > 0 ? 'warn' : 'info',
-                      `실행 취소 요청 ${n}건${failed > 0 ? ` · ${failed}건 요청 실패` : ''} — 서버가 ansible-playbook 을 중단한다`)}
-                  />
-                }
-              />
-            </div>
-          )}
+
 
           {/* Content */}
           {isLoading ? (

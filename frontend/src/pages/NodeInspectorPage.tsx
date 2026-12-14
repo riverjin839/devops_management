@@ -9,7 +9,6 @@ import { useK8sHub } from '@/lib/k8sHub';
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAuthStore } from '@/stores/authStore';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useLatestNodeInspectRun, useNodeInspectChecks,
@@ -19,8 +18,17 @@ import { nodeInspectorApi } from '@/services/api';
 import { downloadBlob } from '@/lib/download';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import {
-  ClusterSidebar, EmptyState, ErrorState, InfoHint, LoadingState, PageShell, RunLogPanel, SegTabs,
-  SelectClusterEmptyState, StepRail, SwitchToggle, useToast,
+  ClusterSidebar,
+  EmptyState,
+  ErrorState,
+  InfoHint,
+  LoadingState,
+  PageShell,
+  SegTabs,
+  SelectClusterEmptyState,
+  StepRail,
+  SwitchToggle,
+  useToast,
 } from '@/components/common';
 import type { StepRailItem } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -88,7 +96,6 @@ export function NodeInspectorPage() {
 
   // 실행
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('node-inspector-run');
   const abortRef = useRef<AbortController | null>(null);
   const [liveSteps, setLiveSteps] = useState<InspectStep[] | null>(null);
   const [streamed, setStreamed] = useState<NodeInspectRun | null>(null);
@@ -127,10 +134,8 @@ export function NodeInspectorPage() {
     setParams({ run: null });
     const res = await streamLogged<{ run: NodeInspectRun }>(runLog, {
       title: `${clusterName} 노드 인스펙터`,
-      first: `실행 요청 — ${MODES.find((m) => m[0] === mode)?.[1]} · 검사 ${enabledCount}개`
-        + (nodeGlob.trim() ? ` · 대상 ${nodeGlob.trim()}` : '') + (includeMaintenance ? ' · 유지보수 노드 포함' : '')
-        + (ssh.enabled ? ` · SSH ${ssh.username.trim()}:${ssh.port}${ssh.useSudo ? ' sudo' : ''}` : ' · SSH 없음'),
       url: nodeInspectorApi.runStreamUrl(clusterId),
+
       body: {
         mode,
         groups: groups.length ? groups : null,
@@ -138,21 +143,16 @@ export function NodeInspectorPage() {
         includeMaintenance,
         ssh: sshRequest(ssh),
       },
+
       signal: ac.signal,
+
       onEvent: (evt) => {
         if (evt.type !== 'step') return;
         const name = String(evt.name ?? '') as InspectStep['name'];
         setLiveSteps((prev) => (prev ?? []).map((s) => (s.name === name
           ? { ...s, status: (evt.status as InspectStep['status']) ?? s.status, detail: evt.detail ? String(evt.detail) : s.detail }
           : s)));
-      },
-      summarize: ({ run }) => {
-        const s = run.summary ?? {};
-        return [[run.status === 'done' && !s.fail ? 'info' : 'warn',
-          run.status === 'done'
-            ? `결과 #${run.seq} — 실패 ${s.fail ?? 0} · 경고 ${s.warn ?? 0} · 수집 실패 ${s.error ?? 0} · 통과 ${s.pass ?? 0}`
-            : `실행 #${run.seq} 실패 — ${run.error ?? ''}`]];
-      },
+      }
     });
     abortRef.current = null;
     void invalidate();
@@ -352,10 +352,7 @@ export function NodeInspectorPage() {
 
               {/* 우: 실행 로그(전체 폭) / 실행 단계 레일 + 검사 결과 */}
               <div className="min-w-0 min-h-0 flex flex-col gap-3">
-                <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
-                  <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill
-                    idleHint="실행하면 대상 확인·사실 읽기·판정 과정이 여기에 실시간으로 쌓입니다." />
-                </div>
+
                 <div className="flex flex-col gap-3 md:flex-row min-h-[320px] lg:min-h-0 flex-[3]">
                   <MacCard title="실행 단계" rootClassName="md:w-60 shrink-0 flex flex-col" bodyPadding="px-4 py-3"
                     className="flex-1 min-h-0 overflow-y-auto space-y-3">
