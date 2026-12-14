@@ -2267,3 +2267,9 @@ html:not(.dark):not(.electropop) .schedule-bg-cream {
   padding: 0;
   background: transparent;
 }
+/* 글자 크기는 화면 밀도(--fs-*)를, 모서리는 모서리 설정(--corner)을 따른다 — 원본의 고정 px·radius 대신 */
+.cm-host .cm-title { font-size: var(--fs-sm); line-height: var(--lh-sm); }
+.cm-host :is(.cm-sub, .cm-note, .cm-legend, .cm-btn, .cm-tip, .cm-tip b, .cm-table) { font-size: var(--fs-xs); }
+.cm-host .cm-btn { border-radius: calc((var(--radius) + 4px) * var(--corner)); height: 1.75rem; }
+.cm-host .cm-btn:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.cm-host .cm-tip { border-radius: calc((var(--radius) - 2px) * var(--corner)); }

@@ -16,6 +16,9 @@
 
 - **DEVOPS AI ASSISTANT 답 품질 — 추측 금지·근거 번호·답 평가** — 조사 도구가 실패하면(예: promql 시간 초과) 답 위에 「확인 못 함」 줄을 서버 데이터로 그리고, 답 프롬프트에 그 항목은 짐작하지 말고 '확인하지 못했다' 고만 쓰라는 규칙을 넣는다. 조사 결과로 말한 문장 끝에 걸음 번호 [n] 을 붙여 마우스를 올리면 그 걸음의 도구·대상·결과가 보이고, 누르면 조사 과정의 그 행으로 간다 — 없는 걸음·실패한 걸음 번호는 서버와 화면이 같은 규칙으로 지운다(가짜 근거 방지). 답 아래 좋아요/아쉬워요(사유 필수·메모) 평가를 저장하고, 기능 센터 시트의 「평가」 열과 아쉬워요 목록(관리자·기능 작성자 — 답·조사 과정 펼쳐 보기, 실패 걸음 수)으로 고칠 기능을 찾는다. 허용 밖 도구·같은 호출 반복은 실패가 아니라 「건너뜀」. Backend: `services/assistant/runner.py`(`sanitize_citations`·`gaps`·답변 규칙), `services/assistant/feedback.py`, `routers/agent.py`(`PUT /agent/messages/{id}/feedback`, 스트림 done `message_id`), `routers/assistant.py`(`GET /assistant/skills/{id}/feedback`, 기능 목록 `feedback`), `agent_messages.skill_id`·`feedback*` 열. Frontend: `components/assistant/AnswerQuality.tsx`·`citations.ts`·`SkillFeedbackList.tsx`, `AssistantChat`·`InvestigationSteps`·`SkillsView`.
 
+### Changed
+- **차트메이커 화면 slop 정리(DESIGN_SYSTEM §12.12)** — 차트 안 ⚠·✕ 문자를 경고·실패 선 아이콘으로 바꾸고(상태색은 아이콘에만), 상시 보이던 설명 문장(상관계수 주의·생략 사유·정책 기준)은 메모 hover 로 옮겼다. 필드 라벨의 괄호 설명((권장)·(cordon)·(0–1) 등)과 문장형 라벨을 1~2단어로 줄이고, 미리보기 카드 제목을 「미리보기」로(유형 이름 중복 제거), 조회 시각을 24시간제로, 성공 토스트를 「저장됨」·「삭제됨」으로, 「새 차트로 저장」을 「사본 저장」으로 맞췄다. 차트 글자 크기·버튼 모서리는 화면 밀도·모서리 설정을 따르고, 차트 버튼에 hover·키보드 포커스 표시를 더했다. Prometheus 꺼짐 경고는 Prometheus 를 쓰는 차트에서만 보인다.
+
 ## [1.149.0] - 2026-12-14
 
 ### Added

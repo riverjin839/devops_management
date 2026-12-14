@@ -5,6 +5,7 @@ import { CandlestickChart, Plus, Search, Trash2 } from 'lucide-react';
 import type { ChartMakerChartSummary } from '@/types';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
+import { chip, ICON_BTN, PRIMARY } from '@/components/chart-maker';
 import { useChartMakerList, useDeleteChartMakerChart } from '@/hooks/useChartMaker';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAuthStore } from '@/stores/authStore';
@@ -12,8 +13,6 @@ import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CHARTS, chartInfo } from '@/vendor/chart-maker/editor/fields';
 
-const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-const ICON_BTN = 'rounded-xl p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 
 const chartName = (c: string) => CHARTS.find((x) => x.chart === c)?.name ?? c;
 
@@ -41,17 +40,12 @@ export function ChartMakerPage() {
     if (!confirmDel) return;
     try {
       await del.mutateAsync(confirmDel.id);
-      toast.success('삭제했습니다', confirmDel.title);
+      toast.success('삭제됨', confirmDel.title);
       setConfirmDel(null);
     } catch (e) {
       toast.error('삭제하지 못했습니다', `${confirmDel.title} — ${formatApiError(e)}`);
     }
   };
-
-  const chip = (on: boolean) => cn(
-    'h-8 rounded-xl border px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-    on ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground',
-  );
 
   return (
     <div className="app-min-h-screen bg-background">
@@ -59,7 +53,7 @@ export function ChartMakerPage() {
         <PageHeader
           title="차트메이커"
           actions={(
-            <button type="button" className={cn(BTN, 'border-primary bg-primary text-primary-foreground hover:bg-primary/90')} onClick={() => navigate('/chart-maker/new')}>
+            <button type="button" className={PRIMARY} onClick={() => navigate('/chart-maker/new')}>
               <Plus className="h-4 w-4" aria-hidden /> 새 차트
             </button>
           )}

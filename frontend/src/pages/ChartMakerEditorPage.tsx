@@ -5,21 +5,20 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { History, Loader2, Play, Save } from 'lucide-react';
 import type { ChartMakerChart, ChartMakerVersion } from '@/types';
-import { EmptyState, ErrorState, InfoHint, LoadingState, PageShell, useToast } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
-import { ChartCanvas, ChartSpecForm, ChartVersionsDialog, type ProbeState } from '@/components/chart-maker';
+import { BTN, ChartCanvas, ChartSpecForm, ChartVersionsDialog, PRIMARY, type ProbeState } from '@/components/chart-maker';
 import { useChartMakerChart, useChartMakerMeta } from '@/hooks/useChartMaker';
 import { chartMakerApi } from '@/services/api';
-import { chartData, probe, usesCluster } from '@/lib/chartMaker';
+import { chartData, probe, usesCluster, usesMetrics } from '@/lib/chartMaker';
 import { cn, formatApiError } from '@/lib/utils';
 import { ChartSpec } from '@/vendor/chart-maker/core/spec';
-import { chartInfo, fieldForIssue, switchChart, template, type ChartKind } from '@/vendor/chart-maker/editor/fields';
+import { fieldForIssue, switchChart, template, type ChartKind } from '@/vendor/chart-maker/editor/fields';
 import { getAt, setAt } from '@/vendor/chart-maker/editor/path';
 
-const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-const PRIMARY = cn(BTN, 'border-primary bg-primary text-primary-foreground hover:bg-primary/90');
+const TIME = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
 /** 문서 원천을 이 화면이 읽을 수 있는 것으로 — 원본 템플릿의 기본값(git)은 PEP 에서 못 읽는다 */
 function fitDocSource(spec: ChartSpec, sources: string[]): ChartSpec {
@@ -171,7 +170,7 @@ export function ChartMakerEditorPage() {
       setBaseline(norm(check.spec));
       setLoadedFrom(null);
       setMemo('');
-      toast.success('저장했습니다', `${c.title} · v${c.version}`);
+      toast.success('저장됨', `${c.title} · v${c.version}`);
       if (c.id !== id) {
         initFor.current = c.id;
         navigate(`/chart-maker/${c.id}`, { replace: true });
@@ -197,7 +196,7 @@ export function ChartMakerEditorPage() {
 
   const state = [saved ? `v${saved.version}` : '저장 안 됨'];
   if (loadedFrom != null) state.push(`v${loadedFrom} 불러옴`);
-  if (dirty) state.push('변경 있음');
+  if (dirty && saved) state.push('변경 있음');
   if (check.count) state.push(`오류 ${check.count}`);
   const stale = !!live && !!check.spec && JSON.stringify(check.spec) !== live.key;
   const needsCluster = usesCluster(draft);
@@ -220,7 +219,7 @@ export function ChartMakerEditorPage() {
             )}
             <input aria-label="저장 메모" className={cn(fieldClass, 'h-8 w-48 px-2.5')} placeholder="저장 메모" maxLength={200} value={memo} onChange={(e) => setMemo(e.target.value)} />
             {saved && (
-              <button type="button" className={BTN} disabled={saving || !check.spec} onClick={() => { void save(true); }}>새 차트로 저장</button>
+              <button type="button" className={BTN} disabled={saving || !check.spec} onClick={() => { void save(true); }}>사본 저장</button>
             )}
             <button type="button" className={PRIMARY} disabled={saving || (!!saved && !dirty && loadedFrom == null)} onClick={() => { void save(false); }}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />} 저장
@@ -240,22 +239,23 @@ export function ChartMakerEditorPage() {
         </MacCard>
 
         <MacCard
-          title={chartInfo(draft.chart).name}
-          titleExtra={<InfoHint text={`${chartInfo(draft.chart).question}\n데이터: ${chartInfo(draft.chart).needs}`} label="차트 설명" />}
-          description={live ? `${live.at.toLocaleTimeString()} 조회${stale ? ' · 스펙 바뀜' : ''}` : undefined}
+          title="미리보기"
+          description={live ? `${TIME.format(live.at)} 조회${stale ? ' · 스펙 바뀜' : ''}` : undefined}
           actions={(
             <button type="button" className={stale || !live ? PRIMARY : BTN} disabled={drawing || !check.spec} onClick={() => { if (check.spec) void draw(check.spec); }}>
               {drawing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />} 그리기
             </button>
           )}
         >
-          {needsCluster && clusterRef && !clusterRef.prometheus && (
+          {needsCluster && usesMetrics(draft) && clusterRef && !clusterRef.prometheus && (
             <p className="mb-2 text-xs text-status-warning">{clusterRef.name} — Prometheus 꺼짐</p>
           )}
           {live ? (
             <ChartCanvas spec={live.spec} data={live.data} className={cn((stale || drawing) && 'opacity-60')} />
           ) : drawing ? <LoadingState /> : (
-            <EmptyState title={check.spec ? '그리기를 누르면 실데이터로 그립니다' : '스펙 오류를 고치면 그릴 수 있습니다'} />
+            check.spec
+              ? <EmptyState icon={Play} title="아직 안 그림" />
+              : <EmptyState title={`입력 오류 ${check.count}개`} />
           )}
         </MacCard>
       </div>

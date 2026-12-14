@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { EmptyState, useToast } from '@/components/common';
 import { chartMakerApi } from '@/services/api';
 import { formatApiError, formatDateTime } from '@/lib/utils';
+import { SMALL_BTN } from './styles';
 
 interface Props {
   open: boolean;
@@ -15,7 +16,6 @@ interface Props {
   onLoad: (v: ChartMakerVersion) => void;
 }
 
-const BTN = 'h-7 rounded-xl border border-border bg-card px-2 text-xs text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 
 export function ChartVersionsDialog({ open, chartId, currentVersion, versions, onClose, onLoad }: Props) {
   const toast = useToast();
@@ -58,7 +58,7 @@ export function ChartVersionsDialog({ open, chartId, currentVersion, versions, o
                     <td className="max-w-[200px] truncate px-3 py-2" title={v.message ?? undefined}>{v.message || <span className="text-muted-foreground">—</span>}</td>
                     <td className="px-3 py-2 text-xs text-muted-foreground">{v.author ?? '—'} · {v.createdAt ? formatDateTime(v.createdAt) : '—'}</td>
                     <td className="px-3 py-2 text-right">
-                      <button type="button" className={BTN} disabled={busy !== null || v.version === currentVersion} onClick={() => { void load(v.version); }}>
+                      <button type="button" className={SMALL_BTN} disabled={busy !== null || v.version === currentVersion} onClick={() => { void load(v.version); }}>
                         {v.version === currentVersion ? '현재' : '불러오기'}
                       </button>
                     </td>

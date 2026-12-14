@@ -43,10 +43,12 @@ const css = `
 .cm-root{position:relative; font:13px/1.45 Inter,"Noto Sans KR",system-ui,sans-serif;
   color:var(--cm-text); background:var(--cm-surface); border:1px solid var(--cm-border); border-radius:12px; padding:16px 18px 12px}
 .cm-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
-.cm-title{margin:0;font-size:16px;font-weight:700}
+.cm-title{margin:0;font-size:16px;font-weight:600}
 .cm-sub{color:var(--cm-text-2);font-size:12px;margin-top:2px}
 .cm-actions{display:flex;gap:6px;flex-wrap:wrap}
 .cm-btn{font:inherit;font-size:12px;height:30px;padding:0 10px;border:1px solid var(--cm-border);border-radius:6px;background:var(--cm-surface);color:var(--cm-text);cursor:pointer}
+.cm-btn:hover{background:var(--cm-surface-2)}
+.cm-btn:focus-visible{outline:2px solid var(--cm-s1);outline-offset:1px}
 .cm-btn[aria-pressed="true"]{border-color:var(--cm-s1);color:var(--cm-s1);font-weight:600}
 .cm-body{margin-top:10px}
 .cm-scroll{overflow-y:auto}
@@ -63,6 +65,9 @@ const css = `
 .cm-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--cm-border);font-size:12px}
 .cm-legend span{display:inline-flex;align-items:center;gap:6px}
 .cm-note{margin-top:6px;font-size:12px;color:var(--cm-text)}
+.cm-note .cm-warn .cm-icon{color:var(--cm-critical)}
+.cm-note .cm-icon{display:inline-block;vertical-align:-2px;margin-right:4px}
+.cm-note .cm-hint{text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
 .cm-tip{position:absolute;pointer-events:none;z-index:10;min-width:160px;max-width:320px;padding:8px 10px;border-radius:8px;
   background:var(--cm-surface);border:1px solid var(--cm-border);box-shadow:0 4px 16px rgba(0,0,0,.12);font-size:12px;opacity:0;transition:opacity .08s}
 .cm-tip b{display:block;margin-bottom:4px;font-size:12px}

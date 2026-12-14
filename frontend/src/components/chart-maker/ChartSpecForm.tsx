@@ -6,6 +6,7 @@ import type { ChartMakerClusterRef } from '@/types';
 import { InfoHint, SwitchToggle } from '@/components/common';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { chip, SMALL_BTN } from './styles';
 import { usesCluster } from '@/lib/chartMaker';
 import type { ChartSpec } from '@/vendor/chart-maker/core/spec';
 import type { LabelProbe } from '@/vendor/chart-maker/resolve/resolvers';
@@ -29,11 +30,6 @@ interface Props {
 
 const INPUT = cn(fieldClass, 'h-8 w-full px-2.5');
 const AREA = cn(fieldClass, 'w-full px-2.5 py-1.5 font-mono text-xs');
-const SMALL_BTN = 'inline-flex h-7 items-center gap-1 rounded-xl border border-border bg-card px-2 text-xs text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-const chipCls = (on: boolean) => cn(
-  'rounded border px-2 py-0.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-  on ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground',
-);
 
 function Row({ id, label, help, errors, children, extra }: { id?: string; label: string; help?: string; errors?: string[]; children: ReactNode; extra?: ReactNode }) {
   return (
@@ -204,7 +200,7 @@ export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set,
         return (
           <Row id={id} label={f.label} help={f.help} errors={err(f.path)} extra={probeStatus(f.path)}>
             <textarea id={id} rows={3} spellCheck={false} className={AREA} value={typeof v === 'string' ? v : ''} onChange={(e) => set(f.path, f.optional && e.target.value === '' ? undefined : e.target.value)} />
-            <button type="button" className={SMALL_BTN} disabled={probes.get(f.path)?.loading} onClick={() => runProbe(f.path)}>결과 라벨 확인</button>
+            <button type="button" className={SMALL_BTN} disabled={probes.get(f.path)?.loading} onClick={() => runProbe(f.path)} title="쿼리를 실행해 결과 라벨을 아래 매핑 필드의 선택지로">라벨 확인</button>
           </Row>
         );
       case 'number':
@@ -238,7 +234,7 @@ export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set,
               {f.options.map((o) => {
                 const on = arr.includes(o.value);
                 return (
-                  <button key={String(o.value)} type="button" aria-pressed={on} className={chipCls(on)}
+                  <button key={String(o.value)} type="button" aria-pressed={on} className={chip(on, 'sm')}
                     onClick={() => set(f.path, on ? arr.filter((x) => x !== o.value) : [...arr, o.value])}>
                     {o.label}
                   </button>
@@ -266,7 +262,7 @@ export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set,
               p.result.labels.length === 0 ? <p className="text-xs text-status-warning">쿼리 결과에 라벨 없음</p> : (
                 <div className="flex flex-wrap gap-1">
                   {p.result.labels.map((l) => (
-                    <button key={l.name} type="button" aria-pressed={l.name === cur} className={chipCls(l.name === cur)}
+                    <button key={l.name} type="button" aria-pressed={l.name === cur} className={chip(l.name === cur, 'sm')}
                       title={`값 ${l.distinct >= 1000 ? '1000개 이상' : `${l.distinct}개`} · 예: ${l.examples.join(', ')}`}
                       onClick={() => set(f.path, l.name)}>
                       {l.name} <span className="tabular-nums opacity-70">{l.distinct >= 1000 ? '1000+' : l.distinct}</span>
@@ -285,7 +281,7 @@ export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set,
           <Row label={f.label} help={f.help} errors={err(f.path)}>
             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={f.label}>
               {f.options.map((o) => (
-                <button key={o.value} type="button" role="radio" aria-checked={o.value === cur} className={chipCls(o.value === cur)}
+                <button key={o.value} type="button" role="radio" aria-checked={o.value === cur} className={chip(o.value === cur, 'sm')}
                   onClick={() => { if (o.value !== cur) set(f.path, structuredClone(o.initial)); }}>
                   {o.label}
                 </button>
@@ -323,7 +319,7 @@ export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set,
         <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="차트 유형">
           {CHARTS.map((c) => (
             <button key={c.chart} type="button" role="radio" aria-checked={c.chart === spec.chart} title={`${c.question}\n데이터: ${c.needs}`}
-              className={cn(chipCls(c.chart === spec.chart), 'whitespace-nowrap py-1.5 text-left')} onClick={() => { if (c.chart !== spec.chart) setChart(c.chart); }}>
+              className={cn(chip(c.chart === spec.chart, 'sm'), 'whitespace-nowrap py-1.5 text-left')} onClick={() => { if (c.chart !== spec.chart) setChart(c.chart); }}>
               {c.name}
             </button>
           ))}
@@ -369,7 +365,7 @@ export function ChartSpecForm({ spec, clusters, docSources, issues, probes, set,
             }}
           >
             {RANGE_PRESETS.map((p) => <option key={p.last} value={p.last}>{p.label}</option>)}
-            <option value="custom">최근 … (직접 입력)</option>
+            <option value="custom">직접 입력</option>
             <option value="absolute">고정 기간</option>
           </select>
           {mode === 'custom' && (
