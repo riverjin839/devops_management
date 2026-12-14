@@ -1,5 +1,5 @@
-// 요약 칩(Pod 오류 · Pod 대기 · request 미설정) 상세 팝업 — 해당 Pod 목록과 사유.
-// 칩의 숫자만으로는 "어느 Pod 가 왜" 인지 알 수 없어, 눌렀을 때 목록을 바로 보여 준다.
+// 요약 칩(파드 오류 · 파드 대기 · request 미설정) 상세 팝업 — 해당 파드 목록과 사유.
+// 칩의 숫자만으로는 "어느 파드가 왜" 인지 알 수 없어, 눌렀을 때 목록을 바로 보여 준다.
 import { useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
@@ -16,9 +16,9 @@ import { fmtTs } from './effUtils';
 export type ProblemPodKind = 'error' | 'pending' | 'norequest';
 
 const META: Record<ProblemPodKind, { title: string; desc: string }> = {
-  error: { title: 'Pod 오류', desc: 'Error·Failed 상태이거나 CrashLoopBackOff·ImagePull 오류 등 컨테이너가 비정상인 Pod 입니다.' },
-  pending: { title: 'Pod 대기', desc: 'Pending 상태 — 스케줄 대기 중이거나 이미지·볼륨 준비 중인 Pod 입니다.' },
-  norequest: { title: 'request 미설정 Pod', desc: 'CPU·메모리 request 가 모두 없는 활성 Pod 입니다. 스케줄러가 자원을 계산하지 못해 노드 과밀·OOM 의 원인이 됩니다.' },
+  error: { title: '파드 오류', desc: 'Error·Failed 상태이거나 CrashLoopBackOff·ImagePull 오류 등 컨테이너가 비정상인 파드입니다.' },
+  pending: { title: '파드 대기', desc: 'Pending 상태 — 스케줄 대기 중이거나 이미지·볼륨 준비 중인 파드입니다.' },
+  norequest: { title: 'request 미설정 파드', desc: 'CPU·메모리 request 가 모두 없는 활성 파드입니다. 스케줄러가 자원을 계산하지 못해 노드 과밀·OOM 의 원인이 됩니다.' },
 };
 
 function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: ProblemPodKind; clusterName?: string }) {
@@ -44,7 +44,7 @@ function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: Probl
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 flex-wrap">
-        <SearchInput value={q} onChange={setQ} placeholder="Pod·네임스페이스·노드·사유 찾기" width="w-72" />
+        <SearchInput value={q} onChange={setQ} placeholder="파드·네임스페이스·노드·사유 찾기" width="w-72" />
         <span className="text-xs text-muted-foreground tabular-nums">
           {data ? `${fmtN(rows.length)} / ${fmtN(data.total)}건` : ''}
         </span>
@@ -62,8 +62,8 @@ function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: Probl
       ) : isError && !data ? (
         <ErrorState error={error} title="파드 목록을 불러오지 못했습니다" onRetry={() => void refetch()} />
       ) : !rows.length ? (
-        <EmptyState title={q.trim() ? '검색 결과 없음' : '해당 Pod 없음'}
-          description={q.trim() ? `'${q}' 와 일치하는 Pod 가 없습니다.` : '지금은 해당하는 Pod 가 없습니다(요약은 직전 집계 기준).'} />
+        <EmptyState title={q.trim() ? '검색 결과 없음' : '해당 파드 없음'}
+          description={q.trim() ? `'${q}' 와 일치하는 파드가 없습니다.` : '지금은 해당하는 파드가 없습니다(요약은 직전 집계 기준).'} />
       ) : (
         <div className="rounded-md border border-border bg-card overflow-auto max-h-[60vh]">
           <table className="w-full text-sm">

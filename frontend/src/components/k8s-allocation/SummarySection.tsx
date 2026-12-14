@@ -1,4 +1,4 @@
-// 클러스터 요약 카드 — 노드/NS/Pod 수 + 할당·사용 효율 + 가용/낭비.
+// 클러스터 요약 카드 — 노드/NS/파드 수 + 할당·사용 효율 + 가용/낭비.
 // 카드 프레임(MacCard)은 항상 렌더하고 내부만 로딩/실패/집계중/데이터로 교체한다 —
 // 통째로 다른 컴포넌트로 바꾸면 폴링마다 높이가 달라져 화면이 흔들린다.
 import { AlertTriangle, Cpu, Layers, PackageOpen, RefreshCw, Server, TrendingDown, type LucideIcon } from 'lucide-react';
@@ -37,7 +37,7 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
   } else if (data?.status === 'computing' && !data.items?.length) {
     body = (
       <SnapshotProgressCard processed={data.processed ?? 0} total={data.total ?? null}
-        progress={data.progress ?? null} label="자원 집계 중" unit="Pod"
+        progress={data.progress ?? null} label="자원 집계 중" unit="파드"
           detail={allocPhaseText(data?.phase, data?.processed)} />
     );
   } else if (!data) {
@@ -59,13 +59,13 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
       { key: 'node', label: '노드', value: fmtN(s.nodeCount), icon: Server },
       { key: 'ns', label: '네임스페이스', value: fmtN(s.namespaceCount), icon: Layers },
       {
-        key: 'pod', label: 'Pod (활성)',
+        key: 'pod', label: '파드(활성)',
         value: cap ? `${fmtN(s.podCount)} / ${fmtN(cap.allocatablePods)}` : fmtN(s.podCount),
         icon: Cpu,
         help: cap && (
           <div className="space-y-1.5">
-            <p className="font-semibold text-foreground">Pod (활성)</p>
-            <p><b>{fmtN(s.podCount)}</b> = 현재 활성 Pod 수, <b>{fmtN(cap.allocatablePods)}</b> = 전체 노드
+            <p className="font-semibold text-foreground">파드(활성)</p>
+            <p><b>{fmtN(s.podCount)}</b> = 현재 활성 파드 수, <b>{fmtN(cap.allocatablePods)}</b> = 전체 노드
               max-pods 합계(노드별 <code>allocatable.pods</code> × 노드 수).</p>
             <p>여유 <b>{fmtN(cap.schedulableFreeSlots)}개</b> = Ready·비cordon 노드({cap.nodesSchedulable}/{cap.nodesTotal})
               기준 남은 스케줄 슬롯.</p>
@@ -79,9 +79,9 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
         help: (
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">CPU 할당효율 (Allocation Efficiency)</p>
-            <p className="text-primary">관점: <b>쿠버네티스 스케줄러 기준</b> — Pod 를 더 배치(스케줄)할 여유가 있는지를 봅니다.</p>
+            <p className="text-primary">관점: <b>쿠버네티스 스케줄러 기준</b> — 파드를 더 배치(스케줄)할 여유가 있는지를 봅니다.</p>
             <p><b>= Request ÷ Allocatable × 100</b></p>
-            <p>노드의 할당 가능 CPU 중 Pod 들이 <b>request로 예약</b>한 비율입니다.</p>
+            <p>노드의 할당 가능 CPU 중 파드들이 <b>request로 예약</b>한 비율입니다.</p>
             <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
               <li>100% 초과 → 오버커밋 (스케줄 불가 위험, 빨강 경고)</li>
               <li>50% 미만 → 할당 여유 많음 (경고 아님 — 노드 축소 여지)</li>
@@ -96,9 +96,9 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
         help: (
           <div className="space-y-1.5">
             <p className="font-semibold text-foreground">MEM 할당효율 (Allocation Efficiency)</p>
-            <p className="text-primary">관점: <b>쿠버네티스 스케줄러 기준</b> — Pod 를 더 배치(스케줄)할 여유가 있는지를 봅니다.</p>
+            <p className="text-primary">관점: <b>쿠버네티스 스케줄러 기준</b> — 파드를 더 배치(스케줄)할 여유가 있는지를 봅니다.</p>
             <p><b>= Request ÷ Allocatable × 100</b></p>
-            <p>노드의 할당 가능 메모리 중 Pod 들이 <b>request로 예약</b>한 비율입니다.</p>
+            <p>노드의 할당 가능 메모리 중 파드들이 <b>request로 예약</b>한 비율입니다.</p>
             <ul className="list-disc list-inside space-y-0.5 text-muted-foreground">
               <li>100% 초과 → 오버커밋 (OOM 위험, 빨강 경고)</li>
               <li>50% 미만 → 메모리 여유 많음</li>
@@ -171,7 +171,7 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
           </table>
         </div>
 
-        {/* Pod 스케줄 가능 수 계산기 (MEM 할당효율 아래) */}
+        {/* 파드 스케줄 가능 수 계산기 (MEM 할당효율 아래) */}
         <PodScheduleCalc clusterId={clusterId} />
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm border-t border-border pt-2">
           <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -189,7 +189,7 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
           <span className="font-semibold tabular-nums">MEM {memWasteB == null ? '—' : fmtGi(memWasteB)}</span>
           {s.noRequestPods > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs bg-status-warning/10 text-status-warning border border-status-warning/30">
-              <AlertTriangle className="w-3 h-3" aria-hidden="true" /> request 미설정 Pod {fmtN(s.noRequestPods)}개
+              <AlertTriangle className="w-3 h-3" aria-hidden="true" /> request 미설정 파드 {fmtN(s.noRequestPods)}개
             </span>
           )}
           {data.partial && (

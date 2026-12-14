@@ -267,7 +267,7 @@ export function PacketFlowPage() {
             className="mb-5"
             icon={Route}
             title="패킷 흐름 분석"
-            description="외부 → Ingress → Service → Pod / Pod ↔ Pod"
+            description="외부 → Ingress → Service → 파드 / 파드 ↔ 파드"
           />
 
           {/* Target 구성 바 */}
@@ -290,7 +290,7 @@ export function PacketFlowPage() {
                       className={`px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
                         direction === d ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                       }`}>
-                      {d === 'north-south' ? '외부 → Pod (N-S)' : 'Pod ↔ Pod (E-W)'}
+                      {d === 'north-south' ? '외부 → 파드 (N-S)' : '파드 ↔ 파드 (E-W)'}
                     </button>
                   ))}
                 </div>

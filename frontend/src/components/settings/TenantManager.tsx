@@ -65,7 +65,7 @@ export function TenantManager() {
         제한된 클러스터 <b className="text-foreground tabular-nums">{boundCount}</b> / <span className="tabular-nums">{clusters.length}</span>
         <InfoHint
           label="클러스터 실행 권한 (테넌트)"
-          text="테넌트에 클러스터를 바인딩하면 그 클러스터의 실행·변경(Pod exec·k9s·노드 SSH·etcdctl·일괄 실행·리소스 변경·배치잡·플레이북 등)은 바인딩된 테넌트 멤버만 한다. operate 는 실행·변경까지, read 는 조회만. 바인딩 없는 클러스터는 전역 역할만으로 실행하고 admin 은 항상 허용. 멤버십은 권한을 좁힐 뿐 넓히지 않는다."
+          text="테넌트에 클러스터를 바인딩하면 그 클러스터의 실행·변경(파드 exec·k9s·노드 SSH·etcdctl·일괄 실행·리소스 변경·배치잡·플레이북 등)은 바인딩된 테넌트 멤버만 한다. operate 는 실행·변경까지, read 는 조회만. 바인딩 없는 클러스터는 전역 역할만으로 실행하고 admin 은 항상 허용. 멤버십은 권한을 좁힐 뿐 넓히지 않는다."
         />
       </p>
 

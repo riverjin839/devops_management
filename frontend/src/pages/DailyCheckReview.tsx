@@ -207,7 +207,7 @@ export function DailyCheckReviewPage() {
               type="button"
               onClick={handleRunDaily}
               disabled={!clusterId || runDaily.isPending}
-              title="기본 헬스 점검 (API/Components/Nodes/Pods) — 새 점검 회차를 생성합니다"
+              title="기본 헬스 점검(API·컴포넌트·노드·파드) — 새 점검 회차를 생성합니다"
               className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${runDaily.isPending ? 'animate-spin' : ''}`} />

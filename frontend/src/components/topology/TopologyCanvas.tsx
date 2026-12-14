@@ -333,7 +333,7 @@ function ZoomBtn({ label, onClick, children }: { label: string; onClick: () => v
 /** 스크린리더용 노드 설명 — kind·이름·네임스페이스·상태. */
 function nodeAriaLabel(n: TopoNode, isLinkSrc: boolean, editMode: boolean): string {
   const parts = [`${n.kind} ${n.name}`, n.namespace ? `네임스페이스 ${n.namespace}` : '', `상태 ${n.status}`];
-  if (n.podCount > 0) parts.push(`Pod ${n.readyCount}/${n.podCount}`);
+  if (n.podCount > 0) parts.push(`파드 ${n.readyCount}/${n.podCount}`);
   if (n.ghost) parts.push('존재하지 않는 참조');
   if (isLinkSrc) parts.push('링크 시작 노드');
   else if (editMode) parts.push('Enter 로 링크 양끝으로 선택');

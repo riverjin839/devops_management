@@ -33,8 +33,8 @@ Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engine
 특정 화면을 수정하기 전에 먼저 해당 화면 섹션을 확인해 현재 구조(사용 hook/컴포넌트/API
 엔드포인트)를 파악하고 시작할 것. 화면 구조가 크게 바뀌면 해당 섹션도 함께 갱신해준다.
 
-**⚠️ 읽는 방법 — 통째로 Read 하지 말 것.** 이 문서는 130KB(≈60k 토큰)라 전체를 읽으면 컨텍스트의
-1/3 이 한 번에 소모된다. 화면 섹션은 라우트가 백틱으로 박힌 `### 제목 (`/route`)` 헤딩으로
+**⚠️ 읽는 방법 — 통째로 Read 하지 말 것.** 이 문서는 수백 KB 라 전체를 읽으면 컨텍스트가
+한 번에 소모된다. 화면 섹션은 라우트가 백틱으로 박힌 `### 제목 (`/route`)` 헤딩으로
 구분돼 있고 각 20줄 내외이므로, **`grep -n '/route' docs/SCREENS.md` 로 줄번호를 찾아
 `offset`/`limit` 으로 해당 섹션만 읽는다.**
 
@@ -359,7 +359,7 @@ All shared interfaces live in `src/types/index.ts`. Keep backend response shapes
 
 - Components are grouped by feature under `src/components/` (`common/`, `ui/`, `layout/`, `dashboard/`, `agent/`, `playbooks/`, `work-items/` 등 도메인 폴더 다수).
 - 사이드바 메뉴/네비게이션 구성은 `src/components/layout/navConfig.ts` (`NAV_MAP`, `GROUPS`) — `Sidebar.tsx` 는 이를 import 만 한다.
-- Each group has an `index.ts` barrel export.
+- Each feature group has an `index.ts` barrel export (`ui/` — shadcn 생성물 — 는 예외, 파일 단위로 import).
 - Use shadcn/ui primitives (Base UI default, Radix compatible) for dialogs, tabs, dropdowns, toasts. Add components via the shadcn MCP so the AI reads the real registry instead of guessing props.
 - Tailwind CSS only — no CSS modules or styled-components.
 - Do not use inline styles.

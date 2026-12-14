@@ -539,7 +539,7 @@ export function K8sManagePage() {
         />
       )}
 
-      {/* Pod 터미널 */}
+      {/* 파드 터미널 */}
       {terminalPod && (
         <PodTerminal
           clusterId={clusterId}

@@ -84,7 +84,7 @@ export function TopologyTable({
                 <th scope="col" className={th}>이름</th>
                 <th scope="col" className={th}>네임스페이스</th>
                 <th scope="col" className={th}>상태</th>
-                <th scope="col" className={`${th} text-right`}>Pod(Ready)</th>
+                <th scope="col" className={`${th} text-right`}>파드(Ready)</th>
                 <th scope="col" className={`${th} text-right`}>재시작</th>
                 <th scope="col" className={`${th} text-right`}>연결(들어옴/나감)</th>
               </tr>

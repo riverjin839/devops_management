@@ -534,7 +534,7 @@ export function ClusterMetaFormPage() {
                         placeholder="예: 5" className={ic} />
                     </div>
                     <div>
-                      <label htmlFor={f('maxPod')} className={lc}>Max Pod (노드당)</label>
+                      <label htmlFor={f('maxPod')} className={lc}>노드당 최대 파드</label>
                       <input id={f('maxPod')} type="number" min="0" value={maxPod} onChange={(e) => setMaxPod(e.target.value)}
                         placeholder="예: 110" className={ic} />
                     </div>
@@ -616,7 +616,7 @@ export function ClusterMetaFormPage() {
 
             {tab === 'network' && (
               <div className="space-y-5">
-                {/* 네트워크 도메인 3종(Node/Pod/Service)은 의미색이 아니라 범주 구분이므로
+                {/* 네트워크 도메인 3종(노드/파드/서비스)은 의미색이 아니라 범주 구분이므로
                     categorical chart 토큰을 쓴다 — 고정 팔레트는 테마 전환 시 톤이 어긋난다 (D-034) */}
                 <div className="rounded-md border border-chart-1/20 bg-chart-1/5 p-4 space-y-4">
                   <div>
@@ -666,9 +666,9 @@ export function ClusterMetaFormPage() {
                 </div>
 
                 <div className="rounded-md border border-chart-2/20 bg-chart-2/5 p-4">
-                  <p className="text-sm font-semibold text-chart-2-text mb-3">Pod CIDR 대역</p>
+                  <p className="text-sm font-semibold text-chart-2-text mb-3">파드 CIDR 대역</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div><label htmlFor={f('podCidr')} className={lc}>Pod CIDR</label>
+                    <div><label htmlFor={f('podCidr')} className={lc}>파드 CIDR</label>
                       <input id={f('podCidr')} type="text" value={podCidr} onChange={(e) => setPodCidr(e.target.value)} aria-invalid={!!fieldErrors.podCidr} placeholder="10.244.0.0/16" className={ic + invalidCls('podCidr')} />
                       {fieldMsg('podCidr')}</div>
                     <div><label htmlFor={f('podFirstHost')} className={lc}>First Host</label>
