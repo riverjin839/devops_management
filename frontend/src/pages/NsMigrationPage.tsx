@@ -291,7 +291,7 @@ export function NsMigrationPage() {
                           {clusterName(r.sourceClusterId)}/{r.sourceNamespace} → {clusterName(r.targetClusterId)}/{r.targetNamespace}
                         </span>
                         <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-                          {r.triggeredBy ?? '—'} · {r.queuedAt ? formatDateTime(r.queuedAt) : '-'}
+                          {r.triggeredBy ?? '—'} · {r.queuedAt ? formatDateTime(r.queuedAt) : '—'}
                         </span>
                       </button>
                     </li>

@@ -242,9 +242,9 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
             {/* 값 목록 — 수치를 큰 글씨 타일로 띄우지 않는다(§12.12 KPI 타일 금지) */}
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-muted-foreground">노드 수</dt>
-              <dd className="font-mono text-foreground tabular-nums">{cluster.nodeCount ?? <span className="text-muted-foreground">-</span>}</dd>
+              <dd className="font-mono text-foreground tabular-nums">{cluster.nodeCount ?? <span className="text-muted-foreground">—</span>}</dd>
               <dt className="text-muted-foreground">노드당 최대 Pod</dt>
-              <dd className="font-mono text-foreground tabular-nums">{cluster.maxPod ?? <span className="text-muted-foreground">-</span>}</dd>
+              <dd className="font-mono text-foreground tabular-nums">{cluster.maxPod ?? <span className="text-muted-foreground">—</span>}</dd>
               {cluster.hostname && (
                 <>
                   <dt className="text-muted-foreground">호스트명</dt>

@@ -220,7 +220,7 @@ function TreeRow({ node, depth, collapsedIds, onToggle, onItemClick, jiraBusyId,
               {item.jiraIssueKey}
             </a>
           ) : (
-            <span className="text-muted-foreground text-sm">-</span>
+            <span className="text-muted-foreground text-sm">—</span>
           )}
         </td>
         <td className="px-4 py-1.5 whitespace-nowrap relative">
@@ -244,7 +244,7 @@ function TreeRow({ node, depth, collapsedIds, onToggle, onItemClick, jiraBusyId,
           )}
         </td>
         <td className="px-4 py-1.5 whitespace-nowrap text-sm">
-          {item.primaryAssignee || item.assignee || <span className="text-muted-foreground">-</span>}
+          {item.primaryAssignee || item.assignee || <span className="text-muted-foreground">—</span>}
           {item.secondaryAssignee && <span className="text-muted-foreground"> · {item.secondaryAssignee}</span>}
         </td>
         <td className="px-4 py-1.5 whitespace-nowrap">

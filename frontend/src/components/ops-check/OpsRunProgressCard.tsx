@@ -49,7 +49,7 @@ export function OpsRunProgressCard({ runId, clusterId, clusterName, title = '실
       else if (it.status === 'running') lines.push(`[${t(it.startedAt)}] 실행 중 — ${name}`);
       else if (it.status === 'cancelled') lines.push(`[${t(it.finishedAt)}] 취소 — ${name}${it.message ? ` · ${it.message}` : ''}`);
       else {
-        const verdict = it.status === 'error' ? '실패' : `판정 ${it.resultStatus ?? '-'}`;
+        const verdict = it.status === 'error' ? '실패' : `판정 ${it.resultStatus ?? '—'}`;
         lines.push(`[${t(it.finishedAt)}] ${it.status === 'error' ? 'ERROR' : '완료'} — ${name} · ${verdict}${it.durationMs ? ` · ${it.durationMs}ms` : ''}${it.message ? ` · ${it.message.split('\n')[0].slice(0, 200)}` : ''}`);
       }
     }

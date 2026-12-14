@@ -210,7 +210,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
               </Field>
               <Field label="디스크 종류">
                 <select value={form.diskType ?? ''} onChange={set('diskType')} className={inputCls}>
-                  <option value="">-</option>
+                  <option value="">—</option>
                   {DISK_TYPES.map((d) => <option key={d} value={d}>{d}</option>)}
                 </select>
               </Field>

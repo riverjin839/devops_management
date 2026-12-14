@@ -137,7 +137,7 @@ export function WorkloadTable({ rows, renderDetail, showNamespace = false }: {
           <tr>
             <th className="px-2 py-1.5 font-medium w-7"><span className="sr-only">펼치기</span></th>
             <th className="px-2 py-1.5 font-medium">워크로드</th>
-            <th className="px-2 py-1.5 font-medium text-right">Pod</th>
+            <th className="px-2 py-1.5 font-medium text-right">파드</th>
             <th className="px-2 py-1.5 font-medium">CPU 요청/사용</th>
             <th className="px-2 py-1.5 font-medium">MEM 요청/사용</th>
           </tr>

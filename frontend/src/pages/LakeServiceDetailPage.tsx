@@ -171,7 +171,7 @@ export function LakeServiceDetailPage() {
               compact
               icon={History}
               title="점검 기록 없음"
-              description="상단의 「지금 점검」으로 첫 헬스체크를 실행하면 결과가 이 이력에 쌓입니다."
+              description="상단의 「지금 점검」으로 첫 헬스 점검을 실행하면 결과가 이 이력에 쌓입니다."
             />
           ) : (
             <ul className="space-y-1.5">
@@ -202,7 +202,7 @@ export function LakeServiceDetailPage() {
       <ConfirmDialog
         open={confirmDelete}
         title="LAKE 서비스 삭제"
-        description={`"${svc.name}" 인스턴스를 삭제하시겠습니까? 헬스체크 history 도 함께 삭제됩니다.`}
+        description={`"${svc.name}" 인스턴스를 삭제하시겠습니까? 헬스 점검 이력도 함께 삭제됩니다.`}
         confirmLabel="삭제"
         cancelLabel="취소"
         danger

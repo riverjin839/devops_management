@@ -59,7 +59,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
       summarize: (data): RunLogEntry[] => {
         const out: RunLogEntry[] = [];
         for (const e of data) {
-          const what = `[${e.namespace ?? '-'}] ${e.label} (${e.verb ?? ''} ${e.resource ?? ''}${e.subresource ? `/${e.subresource}` : ''})`;
+          const what = `[${e.namespace ?? '—'}] ${e.label} (${e.verb ?? ''} ${e.resource ?? ''}${e.subresource ? `/${e.subresource}` : ''})`;
           if (!e.allowed) out.push(['error', `거부 · ${what}${e.reason ? ` — ${e.reason}` : ''}`]);
         }
         const deniedCount = out.length;

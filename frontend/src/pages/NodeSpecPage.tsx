@@ -187,7 +187,7 @@ function EditableText({
   onSave: (v: string | null) => Promise<void> | void;
 }) {
   if (canEdit) return <InlineTextCell value={value} placeholder={placeholder} onSave={onSave} />;
-  return <span className="px-0.5" title={hint}>{value || '-'}</span>;
+  return <span className="px-0.5" title={hint}>{value || '—'}</span>;
 }
 
 export function NodeSpecPage() {
@@ -879,7 +879,7 @@ export function NodeSpecPage() {
                             <MapPin className="w-3 h-3 inline mr-0.5 text-muted-foreground" />
                             {[r.datacenter, r.room, r.rack, r.rackUnit].filter(Boolean).join('/')}
                           </p>
-                        ) : <span className="text-muted-foreground">-</span>}
+                        ) : <span className="text-muted-foreground">—</span>}
                       </GridCell>
                       <td className="px-2 py-2 align-top">
                         <div className="flex items-center gap-1">
@@ -929,7 +929,7 @@ export function NodeSpecPage() {
       <ConfirmDialog
         open={confirmImport}
         title="클러스터 노드 임포트"
-        description="kubeconfig 로 노드 메타데이터를 가져와 신규 등록 또는 자동수집 필드만 갱신합니다 (벤더/자산태그 등은 보존)."
+        description="kubeconfig 로 노드 메타데이터를 가져와 새로 추가하거나 자동수집 필드만 갱신합니다 (벤더/자산태그 등은 보존)."
         onCancel={() => setConfirmImport(false)}
         onConfirm={() => { setConfirmImport(false); void handleImport(); }}
       >

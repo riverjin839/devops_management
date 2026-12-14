@@ -105,7 +105,7 @@ export function NsMigrationRunPanel({ runId, clusterName, onClose }: {
       description={
         <span className="tabular-nums">
           {clusterName(run.sourceClusterId)}/{run.sourceNamespace} → {clusterName(run.targetClusterId)}/{run.targetNamespace}
-          {' · '}{run.triggeredBy ?? '—'} · {run.queuedAt ? formatDateTime(run.queuedAt) : '-'}
+          {' · '}{run.triggeredBy ?? '—'} · {run.queuedAt ? formatDateTime(run.queuedAt) : '—'}
           {run.durationMs > 0 && ` · ${(run.durationMs / 1000).toFixed(1)}s`}
         </span>
       }

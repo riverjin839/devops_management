@@ -21,7 +21,7 @@ function errMsg(e: unknown): string {
 const num = (v: number | null) => (v == null ? '-' : String(v));
 
 function TrendCell({ row }: { row: MetricTrendRow }) {
-  if (row.delta == null) return <span className="text-muted-foreground">-</span>;
+  if (row.delta == null) return <span className="text-muted-foreground">—</span>;
   const Icon = row.trend === 'up' ? ArrowUp : row.trend === 'down' ? ArrowDown : Minus;
   const cls = row.trend === 'up' ? 'text-status-warning' : row.trend === 'down' ? 'text-status-info' : 'text-muted-foreground';
   const sign = row.delta > 0 ? `+${row.delta}` : String(row.delta);
@@ -182,7 +182,7 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
             <span className="text-right tabular-nums text-muted-foreground">{num(r.d28)}</span>
             <span className="text-sm"><TrendCell row={r} /></span>
             <span className="flex justify-center">
-              <RoleGate allow={['admin', 'operator']} fallback={r.isChecked ? <Check className="w-4 h-4 text-muted-foreground" /> : <span className="text-muted-foreground">-</span>}>
+              <RoleGate allow={['admin', 'operator']} fallback={r.isChecked ? <Check className="w-4 h-4 text-muted-foreground" /> : <span className="text-muted-foreground">—</span>}>
                 <input type="checkbox" checked={r.isChecked} onChange={() => toggleCheck(r)} title={r.checkedBy ? `${r.checkedBy} · ${r.checkedAt ? parseUTC(r.checkedAt).toLocaleString('ko-KR') : ''}` : ''}
                   className="w-4 h-4 accent-primary cursor-pointer" />
               </RoleGate>

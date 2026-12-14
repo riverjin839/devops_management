@@ -325,7 +325,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                           autoFocus
                           className={cn(fieldClass, 'flex-1 min-w-0 px-2.5 py-2.5 text-sm placeholder:text-faint')}
                         />
-                        <span className="text-muted-foreground font-mono">-</span>
+                        <span className="text-muted-foreground font-mono">—</span>
                         <select
                           value={opsType}
                           onChange={(e) => setOpsType(e.target.value)}
@@ -337,7 +337,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
                           <option value="test">test</option>
                           <option value="stage">stage</option>
                         </select>
-                        <span className="text-muted-foreground font-mono">-</span>
+                        <span className="text-muted-foreground font-mono">—</span>
                         <input
                           type="text"
                           value={attribute}
@@ -416,7 +416,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
           {step === 2 && (
             <div className="space-y-4">
               <p className="text-sm text-muted-foreground">
-                Kubeconfig를 등록하면 노드 라벨, kubectl 기반 헬스체크 등 모든 기능을 사용할 수 있습니다.
+                Kubeconfig를 등록하면 노드 라벨, kubectl 기반 헬스 점검 등 모든 기능을 사용할 수 있습니다.
                 <span className="ml-1 text-primary/70">(선택사항)</span>
               </p>
 

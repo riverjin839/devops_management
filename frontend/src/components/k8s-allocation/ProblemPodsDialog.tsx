@@ -60,7 +60,7 @@ function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: Probl
       {isLoading && !data ? (
         <Skeleton className="h-40 w-full" />
       ) : isError && !data ? (
-        <ErrorState error={error} title="Pod 목록을 불러오지 못했습니다" onRetry={() => void refetch()} />
+        <ErrorState error={error} title="파드 목록을 불러오지 못했습니다" onRetry={() => void refetch()} />
       ) : !rows.length ? (
         <EmptyState title={q.trim() ? '검색 결과 없음' : '해당 Pod 없음'}
           description={q.trim() ? `'${q}' 와 일치하는 Pod 가 없습니다.` : '지금은 해당하는 Pod 가 없습니다(요약은 직전 집계 기준).'} />
@@ -69,7 +69,7 @@ function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: Probl
           <table className="w-full text-sm">
             <thead className="bg-muted/20 text-left text-xs text-muted-foreground sticky top-0">
               <tr>
-                <th className="px-2 py-1.5 font-medium">Pod</th>
+                <th className="px-2 py-1.5 font-medium">파드</th>
                 <th className="px-2 py-1.5 font-medium">네임스페이스</th>
                 <th className="px-2 py-1.5 font-medium">워크로드</th>
                 <th className="px-2 py-1.5 font-medium">노드</th>
