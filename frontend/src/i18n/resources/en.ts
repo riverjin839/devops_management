@@ -161,19 +161,11 @@ export const en: TranslationResource = {
     },
     topbar: {
       greeting: '{{name}}',
-      workNav: 'Work',
-      menu: 'Menu',
-      workMenu: 'Work Menu',
       search: 'Search screens',
       searchHint: 'Search screens (Ctrl/⌘+K)',
       assistant: 'DEVOPS AI ASSISTANT (Ctrl/⌘+J)',
-      noApps: 'No apps installed.',
       teamShared: 'Shared with Team',
       sharedFallback: 'Shared',
-      catalog: {
-        title: 'Add App to Top Bar',
-        description: 'Pick only the work screens you need and add them next to your name.',
-      },
     },
     flyout: {
       close: 'Close',
@@ -270,7 +262,6 @@ export const en: TranslationResource = {
       intro:
         'The sidebar and top bar layout for users who have never picked their own apps. Users who already picked apps are not affected; each of them can follow this layout with <b>Reset to Default</b> in the "Add app" window. The order you pick is the display order.',
       sidebarSection: 'Sidebar · {{group}}',
-      topbarSection: 'Top bar · {{group}}',
       revert: 'Revert',
       save: 'Save',
       saved: 'Organization default apps saved',
@@ -307,6 +298,7 @@ export const en: TranslationResource = {
     placeholder: 'Search by screen name, path, or cluster name…',
     resultsLabel: 'Search results',
     section: {
+      pinned: 'Favorites',
       recent: 'Recently Visited',
       screen: 'Screens',
       cluster: 'Clusters',

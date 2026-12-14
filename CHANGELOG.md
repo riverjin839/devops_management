@@ -57,6 +57,9 @@
 
 - **화면 전반 slop 정리(DESIGN_SYSTEM §12.12)** — UI 의 `<b>`·`<strong>` 굵기를 semibold(600)로 낮춤(사용자 문서 본문은 700 유지, D-254). 가져오기·동기화 결과 용어를 「추가 · 갱신 · 변경 없음 · 건너뜀」으로 통일(Jira 가져오기·Confluence 연결·노드 스펙 CSV/붙여넣기·Host Facts·백업 복구·배치잡 일괄 실행, 「신규·업데이트·스킵·변경없음」 제거)하고 Jira 가져오기·노드 스펙 diff 의 「추가」 배지와 결과 숫자에서 녹색을 뺌(정상 동작은 무채색). 오류 문구의 `text-destructive` 를 `text-status-critical` 로 바꿈(로그인·가입·계정 잠금 해제·프로필·SSO/LDAP/가입 설정·LLM 설정·LLM 위키·AI ASSISTANT — `destructive` 는 파괴 버튼 전용). 대시보드 애드온·메트릭 카드 모달의 영어 버튼(Save·Add Check·Test Query·Create Card)을 한국어로, 입력 안내의 `...` 를 `…` 로.
 
+### Changed
+- **상단바 앱 기능 제거 — 챗봇 아이콘이 첫 진입점** — 상단바에는 오른쪽 끝 DEVOPS AI ASSISTANT(Ctrl/⌘+J) · 알람 벨 · 도움말/계정만 남기고, 설치한 업무 앱 버튼 · 즐겨찾기 · 「+」 앱 추가 · 좁은 화면 「메뉴」를 없앴다. 업무(업무 관리·오늘 할 일·스프린트·WBS·주간보고 등)와 지식·문서 화면은 어시스턴트 사이드바의 「업무」·「지식·문서」 묶음에서 연다(펼침 상태는 브라우저에 기억, 접힌 레일에선 묶음 아이콘). 즐겨찾기 목록은 Ctrl/⌘+K 화면 검색 맨 위 「즐겨찾기」 섹션으로 옮겼다(별표 추가/해제는 그대로). Settings 「기본 앱 구성」은 사이드바만 보인다. 계획·목업 `docs/02-design/unified-docs/`. Frontend: `layout/AppTopBar.tsx`, `assistant/AssistantScreenGroups.tsx`·`AssistantSidebar.tsx`, `stores/assistantUiStore.ts`, `layout/CommandPalette.tsx`, `settings/DefaultAppsManager.tsx`(`FavoritesFlyoutBody`·`topbarAppSections` 삭제).
+
 ## [1.143.4] - 2026-12-14
 
 ### Changed

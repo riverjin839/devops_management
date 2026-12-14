@@ -6,18 +6,23 @@ import { useAssistantConversations, useDeleteConversation, useRenameConversation
 import { useAssistantUiStore } from '@/stores/assistantUiStore';
 import { cn } from '@/lib/utils';
 import { ASSISTANT_BASE, ASSISTANT_NAME, errorText, groupByAge } from './shared';
+import { AssistantScreenGroups } from './AssistantScreenGroups';
+import { useAssistantScreenGroups } from './screenGroups';
 
 const NAV_ITEM = 'flex h-8 items-center gap-2 rounded-xl px-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const NAV_ACTIVE = 'bg-secondary text-foreground';
 const ICON_BTN = 'flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /**
- * DEVOPS AI ASSISTANT 보조 사이드바 — 새 대화 · 기능 센터 · 프로젝트 · 채팅(대화 이력).
+ * DEVOPS AI ASSISTANT 보조 사이드바 — 새 대화 · 기능 센터 · 프로젝트 · 업무/지식·문서 화면 묶음 · 채팅(대화 이력).
+ * 상단바 앱 제거(2026-12-14) 뒤 업무 도메인 화면의 진입로다 — 묶음은 `AssistantScreenGroups`.
  * 접으면 48px 아이콘 레일(상태는 브라우저에 기억). 메인 사이드바에 flush(좌측 공백 0).
  */
 export function AssistantSidebar() {
   const collapsed = useAssistantUiStore((s) => s.collapsed);
   const toggle = useAssistantUiStore((s) => s.toggleCollapsed);
+  const expandToGroup = useAssistantUiStore((s) => s.expandToGroup);
+  const screenGroups = useAssistantScreenGroups();
   const { conversationId } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
@@ -44,6 +49,15 @@ export function AssistantSidebar() {
         <Link to={`${ASSISTANT_BASE}/projects`} title="프로젝트" aria-label="프로젝트" className={ICON_BTN}>
           <FolderKanban className="h-4 w-4" />
         </Link>
+        {screenGroups.length > 0 && <div className="my-1 w-6 border-t border-border" aria-hidden />}
+        {screenGroups.map(({ group, label }) => {
+          const Icon = group.icon;
+          return (
+            <button key={group.id} type="button" onClick={() => expandToGroup(group.id)} title={label} aria-label={label} className={ICON_BTN}>
+              <Icon className="h-4 w-4" />
+            </button>
+          );
+        })}
       </aside>
     );
   }
@@ -76,8 +90,9 @@ export function AssistantSidebar() {
         </NavLink>
       </nav>
 
-      <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 pb-3" aria-label="채팅">
-        <div className="px-2 pb-1 text-xs font-medium text-muted-foreground">채팅</div>
+      <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        <AssistantScreenGroups groups={screenGroups} />
+        <div className="px-2 pb-1 pt-2 text-xs font-medium text-muted-foreground">채팅</div>
         {convs.length === 0 && <div className="px-2 py-1 text-xs text-muted-foreground">없음</div>}
         {groupByAge(convs).map((g) => (
           <div key={g.label} className="mb-2">

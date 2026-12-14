@@ -4,11 +4,11 @@ import { Check, LayoutGrid, Plus, RotateCcw, Save } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { useToast } from '@/components/common';
 import { useHomePrefsDefaults, useUpdateHomePrefsDefaults } from '@/hooks/useHomePrefs';
-import { sidebarAppSections, topbarAppSections, useInstallableAppText } from '@/components/layout/installableApps';
+import { sidebarAppSections, useInstallableAppText } from '@/components/layout/installableApps';
 import { formatApiError } from '@/lib/utils';
 
 /**
- * Settings → 화면 UI 설정 — 사이드바/상단바 **조직 기본 앱 구성**.
+ * Settings → 화면 UI 설정 — 사이드바 **조직 기본 앱 구성**(상단바 앱은 2026-12-14 제거).
  *
  * 개인화하지 않은 계정(home_prefs.installed_apps = 기본값 따름)은 여기서 고른 목록을 그대로 본다.
  * 이미 앱을 직접 추가·제거한 계정은 영향을 받지 않는다 — 각자 "앱 추가" 창의 "기본값으로 초기화"
@@ -30,11 +30,6 @@ export function DefaultAppsManager() {
         ...s,
         key: `sidebar:${s.sectionId}`,
         heading: t('settings.defaultApps.sidebarSection', { group: sectionLabel(s) }),
-      })),
-      ...topbarAppSections().map((s) => ({
-        ...s,
-        key: `topbar:${s.sectionId}`,
-        heading: t('settings.defaultApps.topbarSection', { group: sectionLabel(s) }),
       })),
     ],
     [t, sectionLabel],

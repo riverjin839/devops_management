@@ -752,7 +752,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
 
-모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 오른쪽 AI · 알람 종 · 도움말 · 사용자 메뉴) 를
+모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(오른쪽 끝 어시스턴트 · 알람 종 · 도움말 · 사용자 메뉴만 — 2026-12-14 상단바 앱 제거) 를
 `sticky top-0` 로 이고 있다. 페이지 루트가 뷰포트 전체 높이를 자기 것으로 가정하면(`min-h-screen`/
 `h-screen`) 상단바 높이만큼 화면 아래로 넘친다.
 
@@ -917,18 +917,24 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 
 | 폭 | 등급 | 동작 |
 |---|---|---|
-| **≥1280px** (Tailwind `xl`) | 정식 | 모든 레이아웃이 설계 의도대로 — 홈 2열 그리드, 상단바 그룹 버튼 개별 노출 |
-| **1024~1279px** (`lg`) | 축약 | 상단바 업무 그룹 버튼이 `Menu` 트리거 하나로 접힌다(`AppTopBar.tsx` — `hidden lg:flex` 본 nav + `lg:hidden` 트리거, 두 그룹을 섹션 구분된 한 flyout 목록으로). 홈 등 `xl:` 전용 그리드는 이 구간에서 단일 열로 스택(기존 동작, 변경 없음) |
+| **≥1280px** (Tailwind `xl`) | 정식 | 모든 레이아웃이 설계 의도대로 — 홈 2열 그리드 |
+| **1024~1279px** (`lg`) | 축약 | 홈 등 `xl:` 전용 그리드는 이 구간에서 단일 열로 스택(기존 동작, 변경 없음). (상단바 업무 버튼을 `Menu` 트리거로 접던 동작은 2026-12-14 상단바 앱 제거로 없어졌다) |
 | **<1024px** | 미지원 | `ViewportSupportBanner`(`components/layout/ViewportSupportBanner.tsx`, `PageStyleProvider` 최상단에 전역 마운트)가 "권장 지원 범위 밖" 경고를 띄운다 — **막지는 않는다**, 세션당 1회 닫기 가능(`sessionStorage`). 사이드바(고정 56px)·데이터 테이블(자체 `overflow-x-auto`)은 이 구간에서도 그대로 동작한다 |
 
 - 새 breakpoint 로직은 `matchMedia` + `useEffect`(리사이즈 시 재평가) 패턴을 쓴다 — `BatchJobsPage.tsx`
   의 `OVERLAY_BREAKPOINT = '(max-width: 1279px)'` 가 레퍼런스.
-- 상단바처럼 "접는" 대상을 늘릴 땐 새 `<nav>`/버튼 그룹을 만들지 말고 §12.8 의 `FlyoutShell`/
-  `FlyoutLink` 를 그대로 재사용한다(`AppTopBar.tsx` 의 `moreOpen` 트리거가 예시).
+- "접는" 대상을 늘릴 땐 새 `<nav>`/버튼 그룹을 만들지 말고 §12.8 의 `FlyoutShell`/
+  `FlyoutLink` 를 그대로 재사용한다(`Sidebar.tsx` 의 레일 flyout 이 예시).
 - 이 표는 검증 매트릭스의 원천이다 — 새 화면을 QA 할 때 1280/1024/768px 세 폭에서 최소 한 번씩
   훑는다(특히 `xl:` 전용 그리드·`overflow-x-auto` nav 를 새로 추가하는 화면).
 
 ### 12.11 leaf 단위 opt-in 앱 카탈로그 — 사이드바 + 상단바 (Main UI 간소화, 2026-09-17 + 후속 개편)
+
+> **2026-12-14 상단바 앱 제거**(통합 문서 계획 1단계, `docs/02-design/unified-docs/`): 아래 설명 중 **상단바 쪽은 더 이상 없다** —
+> `topbarAppSections()`·상단바 「+」·즐겨찾기 flyout(`FavoritesFlyoutBody`)을 지웠다. 카탈로그는 사이드바(`platform`/`system`)만
+> 남고, `work` 도메인 leaf 의 진입로는 어시스턴트 사이드바 화면 묶음(`components/assistant/AssistantScreenGroups.tsx` — 설치와
+> 무관하게 접근 가능한 화면 전부), 즐겨찾기 목록은 ⌘K 「즐겨찾기」 섹션이다. 저장된 `installed_apps` 의 `work` 항목·`favorites` 는
+> 호환을 위해 지우지 않고 그리지 않을 뿐이다.
 
 좌측 사이드바 레일(플랫폼/시스템 도메인)과 상단바(이름 옆, 업무 도메인) 둘 다 **아무것도
 항상 보여주지 않는다** — 사용자가 "설치"한 것만, 설치한 순서대로 보인다. 설치 단위는 그룹
