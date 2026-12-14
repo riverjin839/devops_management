@@ -1,11 +1,11 @@
 /**
  * 간트 차트 — 변경 작업 타임라인.
- * 색 = 작업 유형, 빗금 = 진행 중, ✕ = 실패 (상태를 색만으로 구분하지 않음).
+ * 색 = 작업 유형, 빗금 = 진행 중, 실패 = 아이콘 + 글자 (상태를 색만으로 구분하지 않음).
  * 유지보수와 배포가 겹치는 시간대는 배경 띠 + 메모로 경고한다.
  */
 import * as d3 from 'd3';
 import { absoluteRange, type GanttSpec, type GanttTask, type ChartData } from '../core/spec';
-import { createFrame, pointerIn, type ChartHandle } from '../core/frame';
+import { createFrame, iconSvg, pointerIn, type ChartHandle, type NotePart } from '../core/frame';
 import { seriesColor, v } from '../core/theme';
 import { fmtDateTime, fmtDuration, fmtTime } from '../core/format';
 import { findConflicts } from '../transforms/intervals';
@@ -145,16 +145,21 @@ export function renderGantt(
       .attr('rx', 3)
       .style('fill', (t) => (t.status === 'running' ? `url(#${uid}-run-${t.category})` : seriesColor(CATS[t.category].slot)));
 
-    rows
-      .filter((t) => t.status === 'failed')
+    const failed = rows.filter((t) => t.status === 'failed');
+    failed.each(function (t) {
+      const icon = iconSvg(this.ownerDocument, 'fail', v('--cm-critical'), 13);
+      icon.setAttribute('x', String(x(endOf(t)) + 6));
+      icon.setAttribute('y', String(ROW_H / 2 - 6.5));
+      this.appendChild(icon);
+    });
+    failed
       .append('text')
-      .attr('x', (t) => x(endOf(t)) + 6)
+      .attr('x', (t) => x(endOf(t)) + 23)
       .attr('y', ROW_H / 2)
       .attr('dy', '0.35em')
       .style('fill', v('--cm-critical'))
-      .style('font-weight', 700)
-      .style('font-size', '13px')
-      .text('✕ 실패');
+      .style('font-weight', 600)
+      .text('실패');
 
     // 현재 시각
     if (now >= range.start && now <= range.end) {
@@ -202,20 +207,24 @@ export function renderGantt(
       })
       .on('mouseleave', () => frame.hideTip());
 
-    const notes = [
+    const notes: NotePart[] = [
       ...(conflicts.length
         ? [
-            `⚠ 유지보수와 배포가 겹치는 구간 ${conflicts.length}곳: ` +
+            {
+              warn: true,
+              text:
+                `유지보수와 배포가 겹치는 구간 ${conflicts.length}곳: ` +
               conflicts
                 .slice(0, 3)
                 .map((c) => `${c.maintenance.label} × ${c.deploy.label} (${fmtTime(c.start)}–${fmtTime(c.end)})`)
                 .join(', ') +
-              (conflicts.length > 3 ? ' 외' : ''),
+                (conflicts.length > 3 ? ' 외' : ''),
+            },
           ]
         : []),
       ...(current.warnings ?? []),
     ];
-    frame.setNote(notes.length ? notes.join(' · ') : null);
+    frame.setNote(notes.length ? notes : null);
   }
 
   function updateSide() {
@@ -225,7 +234,7 @@ export function renderGantt(
         .filter((k) => present.has(k))
         .map((k) => ({ label: CATS[k].label, color: seriesColor(CATS[k].slot) })),
       { label: '진행 중', color: v('--cm-text-2'), shape: 'stripe' as const },
-      { label: '실패', color: v('--cm-critical'), shape: 'glyph' as const, glyph: '✕' },
+      { label: '실패', color: v('--cm-critical'), shape: 'icon' as const, icon: 'fail' as const },
       { label: '유지보수·배포 겹침', color: v('--cm-warning') },
     ]);
     frame.setTable({

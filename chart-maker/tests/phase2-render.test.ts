@@ -61,6 +61,7 @@ describe('2단계 렌더러 (jsdom)', () => {
     const nodes = Array.from({ length: 60 }, (_, i) => ({ id: `d${i}`, label: `문서 ${i}`, category: 'x' }));
     renderArc(el, { nodes, links: [{ source: 'd0', target: 'd59', weight: 1 }], omitted: 5 }, { title: 'a' });
     expect(Number(el.querySelector('.cm-hscroll svg')!.getAttribute('width'))).toBeGreaterThan(59 * 22);
-    expect(el.querySelector('.cm-note')!.textContent).toMatch(/5건은 상한 초과/);
+    expect(el.querySelector('.cm-note')!.textContent).toMatch(/5건 생략/);
+    expect(el.querySelector('.cm-note .cm-hint')!.getAttribute('title')).toContain('분류 필터');
   });
 });

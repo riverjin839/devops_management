@@ -5,7 +5,7 @@
  */
 import * as d3 from 'd3';
 import type { ArcSpec, ChartData, DocLink } from '../core/spec';
-import { createFrame, pointerIn, type ChartHandle } from '../core/frame';
+import { createFrame, pointerIn, type ChartHandle, type NotePart } from '../core/frame';
 import { seriesColor, v } from '../core/theme';
 
 type Data = ChartData['arc'];
@@ -165,10 +165,10 @@ export function renderArc(container: HTMLElement, data: Data, spec: Pick<ArcSpec
 
     const isolated = nodes.filter((n) => (deg.get(n.id) ?? 0) === 0);
     const cross = links.filter((l) => !sameCat(l)).length;
-    const parts = [`문서 ${nodes.length}건 · 참조 ${links.length}쌍 (분류 간 ${cross}쌍)`];
+    const parts: NotePart[] = [`문서 ${nodes.length}건 · 참조 ${links.length}쌍 (분류 간 ${cross}쌍)`];
     if (isolated.length) parts.push(`${current.omitted ? '표시된 문서끼리는 ' : ''}참조 없는 문서 ${isolated.length}건: ${isolated.slice(0, 5).map((n) => n.label).join(', ')}${isolated.length > 5 ? ' 외' : ''}`);
-    if (current.omitted) parts.push(`${current.omitted}건은 상한 초과로 생략 (분류 필터로 좁혀 보세요)`);
-    frame.setNote(parts.join(' · '));
+    if (current.omitted) parts.push({ text: `${current.omitted}건 생략`, hint: '최대 문서 수를 넘은 문서는 그리지 않습니다 — 분류 필터로 좁혀 보세요' });
+    frame.setNote(parts);
   }
 
   function updateSide() {

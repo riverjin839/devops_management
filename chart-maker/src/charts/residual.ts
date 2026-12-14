@@ -1,6 +1,6 @@
 /**
  * 잔차 플롯 — x = 예측값, y = 실측 − 예측.
- * 평균 ± kσ 밖 점은 이상치(위험색 + ⚠ 라벨), 예측값 구간별 평균선으로 편향과 분산 증가를 보여준다.
+ * 평균 ± kσ 밖 점은 이상치(위험색 + 이름 라벨), 예측값 구간별 평균선으로 편향과 분산 증가를 보여준다.
  * 최근접 점 탐색은 Delaunay 로 해서 점이 많아도 hover 가 가볍다.
  */
 import * as d3 from 'd3';
@@ -128,7 +128,7 @@ export function renderResidual(
       .attr('text-anchor', (p) => (x(p.predicted) > iw - 150 ? 'end' : 'start'))
       .attr('y', (p) => y(p.residual))
       .attr('dy', '0.35em')
-      .text((p) => `⚠ ${p.id}`);
+      .text((p) => p.id);
 
     // hover: 최근접 점
     const ring = g.append('circle').attr('r', 8).style('fill', 'none').style('stroke', v('--cm-text')).style('stroke-width', 1.5).style('opacity', 0).style('pointer-events', 'none');
@@ -150,7 +150,7 @@ export function renderResidual(
         const z = stats.sd ? (p.residual - stats.mean) / stats.sd : 0;
         frame.showTip(
           {
-            title: `${outlierIds.has(p.id) ? '⚠ 이상치 · ' : ''}${p.id}`,
+            title: `${outlierIds.has(p.id) ? '이상치 · ' : ''}${p.id}`,
             rows: [
               ...(p.namespace ? ([['네임스페이스', p.namespace]] as [string, string][]) : []),
               ['예측', formatValue(p.predicted, unit)],
@@ -174,8 +174,8 @@ export function renderResidual(
     const u = current.unit;
     const stats = residualStats(current.points, k);
     frame.setLegend([
-      { label: `대상 (±${k}σ 이내)`, color: POINT, shape: 'circle' },
-      { label: `⚠ 이상치 (±${k}σ 밖)`, color: v('--cm-critical'), shape: 'circle' },
+      { label: `대상 ±${k}σ 이내`, color: POINT, shape: 'circle' },
+      { label: `이상치 ±${k}σ 밖`, color: v('--cm-critical'), shape: 'circle' },
       { label: '예측값 구간별 평균', color: TREND, shape: 'line' },
     ]);
     const outIds = new Set(stats.outliers.map((p) => p.id));
@@ -183,7 +183,7 @@ export function renderResidual(
       columns: [{ label: '대상' }, { label: '네임스페이스' }, { label: '예측', numeric: true }, { label: '실측', numeric: true }, { label: '잔차', numeric: true }, { label: '이상치' }],
       rows: [...current.points]
         .sort((a, b) => Math.abs(b.residual) - Math.abs(a.residual))
-        .map((p) => [p.id, p.namespace ?? '', formatValue(p.predicted, u), formatValue(p.actual, u), formatValue(p.residual, u), outIds.has(p.id) ? '⚠ 예' : '']),
+        .map((p) => [p.id, p.namespace ?? '', formatValue(p.predicted, u), formatValue(p.actual, u), formatValue(p.residual, u), outIds.has(p.id) ? '예' : '']),
     });
   }
 

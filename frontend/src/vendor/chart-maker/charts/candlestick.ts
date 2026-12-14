@@ -164,7 +164,7 @@ export function renderCandlestick(
       });
 
     const over = references.flatMap((r) => (real.some((c) => c.high > r.value) ? [r.label] : []));
-    frame.setNote(over.length ? `⚠ 기준선 초과 구간 있음: ${over.join(', ')}` : null);
+    frame.setNote(over.length ? { warn: true, text: `기준선 초과: ${over.join(', ')}` } : null);
   }
 
   function updateSide() {

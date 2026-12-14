@@ -14,6 +14,21 @@ export function usesCluster(spec: ChartSpec): boolean {
   return true;
 }
 
+/** Prometheus 를 쓰는 차트인지 — 꺼진 클러스터 경고용 */
+export function usesMetrics(spec: ChartSpec): boolean {
+  switch (spec.chart) {
+    case 'gantt':
+    case 'arc':
+      return false;
+    case 'dendrogram':
+      return false;
+    case 'cartogram':
+      return spec.source.kind === 'promql' || !!spec.source.colorExpr;
+    default:
+      return true;
+  }
+}
+
 function noCluster(): never {
   throw new Error('클러스터를 고르세요');
 }

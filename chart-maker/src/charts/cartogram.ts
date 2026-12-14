@@ -47,7 +47,7 @@ export function renderCartogram(
     const { regions } = current;
     frame.body.replaceChildren();
     if (!regions.length) {
-      d3.select(frame.body).append('p').attr('class', 'cm-note').text('좌표를 아는 리전이 없습니다. coordinates 로 위치를 지정해 주세요.');
+      d3.select(frame.body).append('p').attr('class', 'cm-note').attr('title', '내장 좌표표에 없는 리전은 추가 리전 좌표(coordinates)로 위치를 지정합니다').text('좌표 있는 리전 없음');
       return;
     }
 
