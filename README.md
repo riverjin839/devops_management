@@ -81,6 +81,7 @@ devops_management/
 ├── scripts/        # deploy/(kind·airgap·재배포) lab/(로컬 테스트) release/ docs/ …
 ├── docs/           # 운영/설계/아카이브 문서 (색인: docs/README.md)
 ├── docker/ labs/  # 로컬 실험 환경
+├── chart-maker/    # 차트메이커 — 자체 차트 9종 + 편집 화면 (독립 TS 프로젝트, chart-maker/README.md)
 └── .claude/skills/ # 재사용 작업 플레이북
 ```
 
