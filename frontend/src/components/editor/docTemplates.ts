@@ -184,9 +184,9 @@ export const DOC_TEMPLATES: DocTemplate[] = [
 <tr><td>관측성</td><td></td><td></td><td></td></tr>
 </tbody></table>
 <h3>Kubernetes</h3>
-<ul data-type="taskList">${TASK('클러스터 아키텍처(control plane · etcd · kubelet) 설명')}${TASK('Pod 스케줄링 · 리소스 요청/제한')}${TASK('Service / Ingress / DNS 동작 흐름')}${TASK('롤링 업데이트 · 프로브(readiness/liveness)')}</ul>
+<ul data-type="taskList">${TASK('클러스터 아키텍처(control plane · etcd · kubelet) 설명')}${TASK('파드 스케줄링 · 리소스 요청/제한')}${TASK('Service / Ingress / DNS 동작 흐름')}${TASK('롤링 업데이트 · 프로브(readiness/liveness)')}</ul>
 <h3>네트워킹 (CNI / Cilium)</h3>
-<ul data-type="taskList">${TASK('CNI 개념 · Pod 간 네트워크 흐름')}${TASK('Cilium eBPF 데이터패스 · 네트워크 정책')}${TASK('Service 로드밸런싱 · kube-proxy 대체')}</ul>
+<ul data-type="taskList">${TASK('CNI 개념 · 파드 간 네트워크 흐름')}${TASK('Cilium eBPF 데이터패스 · 네트워크 정책')}${TASK('Service 로드밸런싱 · kube-proxy 대체')}</ul>
 <h3>인증 / 인가 (Keycloak / RBAC)</h3>
 <ul data-type="taskList">${TASK('OIDC / OAuth2 토큰 흐름')}${TASK('Keycloak Realm · Client · Role 매핑')}${TASK('K8S RBAC(Role / RoleBinding) 설명')}</ul>
 <h3>CI/CD · GitOps (Jenkins / ArgoCD)</h3>

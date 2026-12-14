@@ -37,7 +37,7 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
   clusterId: string; expanded: boolean; onToggle: () => void;
   /** 과할당 버튼 → 노드 탭 "문제 노드만". */
   onShowProblemNodes?: () => void;
-  /** Pod 오류 / Pod 대기 / request 미설정 버튼 → 해당 Pod 목록 팝업. */
+  /** 파드 오류 / 파드 대기 / request 미설정 버튼 → 해당 파드 목록 팝업. */
   onShowProblemPods?: (kind: ProblemPodKind) => void;
 }) {
   const mode = useMetricMode();
@@ -76,24 +76,24 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
                     title="request 합계가 allocatable 을 넘었습니다 — 문제 노드 보기" onClick={onShowProblemNodes} />}
                   {over(memAllocR) && <TodoButton tone="critical" label="MEM 과할당" value={fmtMetric(mode, 'mem', s.memReqB, s.memAllocB)}
                     title="request 합계가 allocatable 을 넘었습니다 — 문제 노드 보기" onClick={onShowProblemNodes} />}
-                  {errors > 0 && <TodoButton tone="critical" label="Pod 오류" value={fmtN(errors)}
-                    title="Error·Failed 상태 Pod — 목록 보기" onClick={() => onShowProblemPods?.('error')} />}
-                  {pending > 0 && <TodoButton tone="warning" label="Pod 대기" value={fmtN(pending)}
-                    title="Pending 상태 Pod(스케줄 대기) — 목록 보기" onClick={() => onShowProblemPods?.('pending')} />}
+                  {errors > 0 && <TodoButton tone="critical" label="파드 오류" value={fmtN(errors)}
+                    title="Error·Failed 상태 파드 — 목록 보기" onClick={() => onShowProblemPods?.('error')} />}
+                  {pending > 0 && <TodoButton tone="warning" label="파드 대기" value={fmtN(pending)}
+                    title="Pending 상태 파드(스케줄 대기) — 목록 보기" onClick={() => onShowProblemPods?.('pending')} />}
                   {s.noRequestPods > 0 && <TodoButton tone="warning" label="request 미설정" value={fmtN(s.noRequestPods)}
-                    title="request 가 없는 Pod 는 스케줄러가 자원을 계산하지 못합니다 — 목록 보기" onClick={() => onShowProblemPods?.('norequest')} />}
+                    title="request 가 없는 파드는 스케줄러가 자원을 계산하지 못합니다 — 목록 보기" onClick={() => onShowProblemPods?.('norequest')} />}
                 </div>
               )}
 
               <div className="flex items-center gap-x-3 gap-y-0.5 flex-wrap text-xs text-muted-foreground">
                 <span>노드 <b className="text-foreground tabular-nums">{fmtN(s.nodeCount)}</b></span>
                 <span>네임스페이스 <b className="text-foreground tabular-nums">{fmtN(s.namespaceCount)}</b></span>
-                <span title="활성 Pod / 전체 노드 max-pods 합계">
-                  Pod <b className="text-foreground tabular-nums">{cap ? `${fmtN(s.podCount)} / ${fmtN(cap.allocatablePods)}` : fmtN(s.podCount)}</b>
+                <span title="활성 파드 / 전체 노드 max-pods 합계">
+                  파드 <b className="text-foreground tabular-nums">{cap ? `${fmtN(s.podCount)} / ${fmtN(cap.allocatablePods)}` : fmtN(s.podCount)}</b>
                 </span>
                 {cap && (
-                  <span title={`Ready·비cordon 노드(${cap.nodesSchedulable}/${cap.nodesTotal})의 남은 Pod 개수 한도 — CPU·메모리 크기는 반영하지 않음`}>
-                    <b className="text-foreground tabular-nums">{fmtN(cap.schedulableFreeSlots)}개</b> Pod 스케줄 가능
+                  <span title={`Ready·비cordon 노드(${cap.nodesSchedulable}/${cap.nodesTotal})의 남은 파드 개수 한도 — CPU·메모리 크기는 반영하지 않음`}>
+                    <b className="text-foreground tabular-nums">{fmtN(cap.schedulableFreeSlots)}개</b> 파드 스케줄 가능
                   </span>
                 )}
               </div>
@@ -127,7 +127,7 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
-          title={expanded ? '요약 상세 접기' : '요약 상세 펼치기 (효율 설명·Pod 용량/상태·스케줄 계산기)'}
+          title={expanded ? '요약 상세 접기' : '요약 상세 펼치기 (효율 설명·파드 용량/상태·스케줄 계산기)'}
           className="self-start inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-1.5 py-0.5 rounded-xl border border-border"
         >
           {expanded ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}

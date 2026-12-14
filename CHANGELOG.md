@@ -12,6 +12,7 @@
 
 ### Changed
 - **K8S 인스펙터 — 노드 검사 안내를 「K8S 인스펙터 노드 보기」로** — 생명주기 항목이 노드 검사 결과를 기다릴 때 뜨던 「노드 인스펙터 「…」 실행 필요」·「… 오래됨 — 다시 실행」 문구와 기본 항목 설명·화면 도움말을 노드 인스펙터가 합쳐진 이름 「K8S 인스펙터 노드 보기」로 바꿨다. 이미 들어간 기본 항목 설명도 부팅 때 같이 바뀐다(관리자가 고친 설명은 그대로). 매뉴얼 PDF 도 새 문구와 실행 로그가 빠진 화면(실패는 알림)으로 다시 찍었다. Backend: `services/lifecycle/{probes,catalog}.py`, `main.py` 마이그레이션. Frontend: `components/manager/lifecycle/meta.ts`, `pages/K8sInspectorPage.tsx`.
+- **화면 전반 slop 정리 3차(DESIGN_SYSTEM §12.12-11)** — 화면 표기 `Pod` 를 `파드` 로 통일(자원 관리 요약·상세·문제 파드 팝업, 클러스터 관리 CIDR·노드당 최대 파드, 패킷 흐름·병목 진단 라벨(출발/도착 파드), 토폴로지, RBAC 위험 설명 등). K8S 리소스 종류 탭(`Pods`·`Pod Disruption Budgets`)·CSV 헤더·저장 값은 그대로.
 
 ## [1.145.0] - 2026-12-14
 

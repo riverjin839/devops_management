@@ -461,13 +461,13 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/allocation` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
 
 - **파일**: `frontend/src/pages/K8sAllocationPage.tsx`(페이지 셸 — 요약 스트립/진행 슬롯/sticky 탭/자동갱신/상세 다이얼로그 상태) + `frontend/src/components/k8s-allocation/`(`SummaryStrip`(압축 요약), `SummarySection`, `PodScheduleCalc`, `PodCapacityStatusCards`, `NodesView`, `NamespacesView`, `NsRankingView`, **`AllocDetailDialog`**(노드/NS 상세), 공용 `drilldown.tsx`(`WorkloadTable`/`WorkloadsDrill`/`PodsDrill`/`PodAllocTable`/`NodeWorkloadsDrill`)·`podGroup.ts`·`format.ts`/`primitives.tsx`/`tableSort.ts`), + `components/common/{EmptyState,Skeleton,SnapshotProgressCard,SnapshotProgressBar,ExportMenu}`.
-  - **수치 표기 토글 / 문제 Pod 팝업**: 헤더의 「사용량 · 사용률」 토글(localStorage `pep.k8s-allocation.metricMode`, 기본 사용량)이 `MetricModeContext` 로 요약 스트립·요약 카드·노드 게이지/미터·NS·워크로드 표의 수치를 코어·Gi ↔ % 로 전환한다. 「사용 초과/적정/request 과대」 판정 문구는 두지 않는다. 요약 스트립의 Pod 오류·Pod 대기·request 미설정 칩은 `ProblemPodsDialog` 를 열어 `GET /k8s/{id}/allocation/problem-pods` 목록을 보여준다.
+  - **수치 표기 토글 / 문제 파드 팝업**: 헤더의 「사용량 · 사용률」 토글(localStorage `pep.k8s-allocation.metricMode`, 기본 사용량)이 `MetricModeContext` 로 요약 스트립·요약 카드·노드 게이지/미터·NS·워크로드 표의 수치를 코어·Gi ↔ % 로 전환한다. 「사용 초과/적정/request 과대」 판정 문구는 두지 않는다. 요약 스트립의 파드 오류·파드 대기·request 미설정 칩은 `ProblemPodsDialog` 를 열어 `GET /k8s/{id}/allocation/problem-pods` 목록을 보여준다.
 - **목적 / UX**: 노드/네임스페이스/워크로드별 request 대비 실사용량(slack)을 진단해 과할당(낭비) · 과사용(위험) 파드를 찾는 용량 계획 화면. "얼마나 더 스케줄할 수 있는가", "어디서 자원이 낭비되고 있는가"를 시각화.
 - **UI 구성**:
   - `ClusterSidebar` — `iconOnly` 단일 선택.
   - 진행/안내 슬롯 — 집계 중엔 `SnapshotProgressBar`, 아니면 partial/stale 안내(표시할 게 없으면 높이를 차지하지 않는다).
   - **헤더 "다시 집계"** — 강제 재집계. `RunLogPanel`(`useRunLog` + `useLogPref('k8s-allocation')`)에 요청 → 집계 단계·Pod 처리 수(`pollIntoRunLog`, `fetchAllocNamespaces` 3초) → 완료 요약·실패 NS 를 한 줄씩 남긴다(줄 생성 `effUtils.allocRunLines`). 카드의 "다시 읽기" 는 저장된 결과만 다시 불러온다(재집계 아님). 자동 다시 집계 타이머는 로그를 남기지 않는다.
-  - **`SummaryStrip`(기본, MacCard)** — **위험 칩(있을 때만, 맨 앞, 아이콘+글자)**: CPU/MEM 과할당(>100%)·사용 초과(>105%) → 노드 탭 "문제 노드만", Pod 오류/대기 → 요약 상세 펼침, request 미설정 → 네임스페이스 탭. 그 뒤 노드/NS/Pod/배치 여유/CPU·MEM 할당·사용/낭비 칩은 **전부 중립색**(할당률이 낮은 여유·낭비는 비용 정보라 경고색을 쓰지 않는다). 큰 요약 카드가 세로를 다 먹어 정작 봐야 할 자원 탭이 접히는 선 아래로 밀리던 문제를 없앤 것.
+  - **`SummaryStrip`(기본, MacCard)** — **위험 칩(있을 때만, 맨 앞, 아이콘+글자)**: CPU/MEM 과할당(>100%)·사용 초과(>105%) → 노드 탭 "문제 노드만", 파드 오류/대기 → 요약 상세 펼침, request 미설정 → 네임스페이스 탭. 그 뒤 노드/NS/파드/배치 여유/CPU·MEM 할당·사용/낭비 칩은 **전부 중립색**(할당률이 낮은 여유·낭비는 비용 정보라 경고색을 쓰지 않는다). 큰 요약 카드가 세로를 다 먹어 정작 봐야 할 자원 탭이 접히는 선 아래로 밀리던 문제를 없앤 것.
   - `요약 상세` 토글(localStorage `pep.k8s-allocation.summaryDetail`, **기본 접힘**) — 켜면 기존 `클러스터 요약` MacCard(할당·사용효율 스탯 + 물음표 툴팁, `PodScheduleCalc`, 할당 가용/추정 낭비 라인)와 `PodCapacityStatusCards`(**POD 용량** / **POD 상태**)가 스트립 아래로 펼쳐진다.
   - 4-탭 전환(**URL 쿼리 `?tab=`** — `useUrlParams`, 기본 `nodes` 는 쿼리에서 생략. **sticky**, `SegTabs mode="tabs"` = `tablist`/`aria-selected`/←→): `NodesView`(표/카드 보기 토글 + **정렬 선택기**(기본 "위험 높은 순" = `format.nodeRisk`, 카드 뷰에서도 정렬 가능) — 둘 다 localStorage `pep.k8s-allocation.nodeView`/`nodeSort` 기억, **"문제 노드만"**(`?problems=1`, `format.isProblemNode` = 여유 음수·request 105% 초과·limit 90% 이상·cordon), 검색·CSV. 요청/사용 막대는 `--chart-1`/`--chart-2`(과할당만 critical). **48노드 초과 시 `react-virtuoso` 가상 스크롤**(카드 `VirtuosoGrid`, 테이블 `TableVirtuoso`, 뷰포트 64vh)), `NamespacesView`(네임스페이스 → 워크로드 → Pod 인라인 드릴다운, 페이징. 펼치기는 첫 칸 버튼(`aria-expanded`) — 행 클릭은 마우스 편의. 효율 배지는 **CPU·MEM 중 더 나쁜 쪽**(`format.worstEfficiency`)), `NsRankingView`(request vs 실사용 막대 랭킹 차트 — 막대·축 라벨은 마우스 전용이라 같은 목록을 포커스 시 보이는 버튼 목록으로 함께 둔다), **`EfficiencyTab`(효율화)**. 탭·값 토글은 공용 `primitives.SegTabs` 하나로 그린다.
   - **`AllocDetailDialog`(기준 정보 클릭 → 리소스 상세)** — 세 탭이 공유하는 단일 다이얼로그. `NodesView` 의 노드명(카드/테이블), `NamespacesView` 의 NS 명, `NsRankingView` 의 막대·Y축 라벨을 클릭하면 열린다. 노드 스코프는 헤더에 CPU/MEM `MeterBar`(alloc 대비 req·use) + 워크로드/파드/NS/역할 스탯, 본문은 `NodeWorkloadsDrill`(그 노드에 뜬 파드를 Deployment/STS/DS/Pod 로 묶어 req·limit·usage 합산 → 펼치면 파드·컨테이너별 `PodAllocTable`). NS 스코프는 NS 스탯(파드/워크로드/CPU·MEM req·use·limit/req미설정) + `WorkloadTable` → `PodsDrill`. 양쪽 다 검색·CSV·개별 새로고침 제공.
@@ -934,7 +934,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **목적 / UX**: 두 pod 사이의 네트워크 병목을 4개 축(TCP 상태/TCP 성능/DNS 지연/K8s endpoints)으로 진단하는 폼과 최근 진단 이력 목록을 제공한다. `PacketFlowPage` 등 다른 화면에서 `?cluster=&ns=&src=&dst=&svc=` 쿼리로 넘어와 폼을 prefill 할 수 있다.
 - **UI 구성**:
   - `ClusterSidebar` — `iconOnly` + `allowAll`(`allLabel="전체 클러스터"`) + 단일 선택.
-  - MacCard "진단 폼" — Namespace/Source Pod/Dest Pod (`NamespaceSingleSelect`/`PodSingleSelect`) + Dest Service(옵션, endpoints probe용) + "지금 진단" 버튼.
+  - MacCard "진단 폼" — Namespace/출발 파드/도착 파드 (`NamespaceSingleSelect`/`PodSingleSelect`) + Dest Service(옵션, endpoints probe용) + "지금 진단" 버튼.
   - MacCard "최근 진단 결과" — `overallStatus` 별 좌측 색상 바 + namespace/src→dst pod + 시각 + 소요시간(ms) 리스트, 행 클릭 시 상세 페이지 이동.
 - **Frontend**: `useClusters`, `useBottleneckRunsPaged({clusterId})`(offset 페이지 무한 조회 — "더 보기"), `useRunBottleneckAnalysis()`(mutation, 성공 시 `['bottleneckRuns']` 무효화). 로컬 state: `selectedClusterId`/`namespace`/`sourcePod`/`destPod`/`destService`/`submitError`(URL prefill 은 초기 state 로만 — 클러스터 변경 시 namespace·pod 선택 초기화). api.ts: `podBottleneckApi.listRuns`, `podBottleneckApi.runAnalysis`.
 - **Backend**: `GET /api/v1/pod-bottleneck/runs`, `POST /api/v1/pod-bottleneck/run` — `backend/app/routers/bottleneck.py`. `POST /run` 은 `require_operator` 권한 필요, `app/services/bottleneck_probes.py`(`BOTTLENECK_PROBE_REGISTRY`)의 4개 probe 를 `asyncio.gather` 로 병렬 실행 후 `worst_status()` 로 종합 상태 산출, `audit_logger.record` 로 감사 로그 기록. 모델: `BottleneckRun`(`backend/app/models/bottleneck_run.py`, `probes` JSONB 1컬럼에 4 probe 결과 통합 저장).
@@ -1202,7 +1202,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **핵심 기능**:
   - 노드 수/Max Pod, bond0·bond1 NIC(IP/MAC) 수동 입력
   - BGP 사용 여부 + AS Number
-  - INTERNAL_IP 정규식 리스트(자동수집 우선순위: nodeIps > 수동 IP 리스트 > fallback CIDR) / Pod CIDR / Service CIDR
+  - INTERNAL_IP 정규식 리스트(자동수집 우선순위: nodeIps > 수동 IP 리스트 > fallback CIDR) / 파드 CIDR / Service CIDR
   - Cilium 주요 설정 텍스트, 클러스터 설명
   - Cluster Trends Prometheus 연동(사용 토글 + URL 오버라이드) + **추이 노드 라벨 (선택)**(`trendNodeLabel` → 컬럼 `trend_node_label`, `기타` 탭) — node-exporter 시리즈에서 노드 이름이 든 라벨. 비우거나 `auto` 면 `node` → `kubernetes_node` → `instance` 자동 탐지, 형식은 Prometheus 라벨 이름(서버 `TREND_NODE_LABEL_PATTERN` 과 같은 정규식 검사). env `PROMETHEUS_NODE_LABEL` 은 배포 전역 fallback(D-185)
   - **입력 형식 검증 16필드**(CIDR 3 / IPv4 6 / IP\|CIDR 2 / MAC 2 / AS Number / 추이 노드 라벨) — 값이 있을 때만 검사하고, 실패 필드는 `aria-invalid`+인라인 사유 표시 후 해당 탭으로 자동 전환. 규칙은 `ClusterManagePage` 의 `parseCidrRange`(CIDR 겹침 검사)와 동일 형식
