@@ -68,7 +68,7 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
+            className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
