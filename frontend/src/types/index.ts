@@ -647,7 +647,7 @@ export interface AssistantStep {
   tool: string;
   target: string;
   /** skipped = 계획 실수(허용 밖 도구·반복 호출) — 데이터 실패가 아니다 */
-  status: 'running' | 'ok' | 'empty' | 'error' | 'skipped';
+  status: 'running' | 'ok' | 'empty' | 'error' | 'skipped' | 'stopped';
   summary: string;
   ms: number;
   cmd?: string;
