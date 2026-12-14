@@ -5951,24 +5951,9 @@ export interface HomePrefs {
   /** 바탕 테마·강조색 — 서버 원천(기기를 넘어 따라옴). null = 아직 저장 안 됨. hooks/useThemeSync 가 맞춘다. */
   theme?: string | null;
   accent?: 'blue' | 'teal' | 'green' | 'amber' | 'coral' | 'violet' | null;
-  /** 사이드바/상단바 "SaaS 앱" 실효 목록 — leaf 경로 + "back"/"favorites", 설치 순서 = 표시 순서.
-   *  installedAppsCustomized 가 false 면 조직 기본값(Settings 에서 admin 편집)을 그대로 보여준 것이다. */
-  installedApps: string[];
-  /** true = 사용자가 직접 고른 목록, false = 조직 기본값을 따름. */
-  readonly installedAppsCustomized?: boolean;
-  /** 서버 관리 레이아웃 버전(읽기 전용) — 부팅 이관 대상 판정용. 0 = 이관 전 행. */
-  readonly layoutVersion?: number;
 }
 
-export type HomePrefsUpdate = Partial<Omit<HomePrefs, 'layoutVersion' | 'installedAppsCustomized'>> & {
-  /** 원자적 델타 연산 — 서버가 행 잠금 아래에서 현재 목록에 적용한다(동시 편집에도 유실 없음). */
-  installedAppsAdd?: string[];
-  installedAppsRemove?: string[];
-  /** true = 사용자 지정 목록을 버리고 조직 기본값을 따름. */
-  installedAppsReset?: boolean;
-  /** 순서 변경 — id 를 before 앞으로(before 없으면 맨 끝). 한 항목만 옮기는 원자적 연산. */
-  installedAppsMove?: { id: string; before?: string | null };
-};
+export type HomePrefsUpdate = Partial<HomePrefs>;
 
 // ── K8S 접근 권한 (RBAC) — /k8s-rbac ────────────────────────────────────────
 // 개발자가 자기 LOCAL kubectl 로 클러스터에 붙어 배포·로그 조회를 하려면

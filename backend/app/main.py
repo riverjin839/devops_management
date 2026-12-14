@@ -2603,101 +2603,34 @@ def _migrate_assignee_roster_to_users():
         db.close()
 
 
-def _migrate_home_prefs_layout():
-    """사이드바/상단바 설치 목록(`home_prefs.installed_apps`)의 **행 단위 버전** 이관.
+def _drop_home_prefs_installed_apps():
+    """사이드바/상단바 설치 앱 데이터 정리(2026-12-14) — 메인 레일이 등록 클러스터로 바뀌어 쓰지 않는다.
 
-    예전엔 1단계(그룹 단위 백필) → 2단계(leaf 치환 + 업무 도메인 grandfather) → 3단계(상단바
-    `/tasks-mgmt` 하나로 정리) 세 함수가 `app_settings` 의 전역 sentinel 로 "1회만" 실행됐다.
-    sentinel 이 데이터(`user_settings`)와 떨어져 있어, sentinel 만 사라지면(운영 DB 를 가리킨
-    채 돈 pytest 의 cleanup, 구 백업 replace 복원, app_settings 수동 정리 등) 다음 배포 부팅에서
-    세 단계가 처음부터 다시 돌아 ① 개인화한 적 없는 계정엔 앱 42개가 전부 설치되고 ② 개인화한
-    계정은 직접 고른 상단바 항목이 지워졌다("배포하면 사이드바 셋업이 다 추가되는" 버그).
-
-    지금은 상태 없는(stateless) 행 단위 이관이다 — 몇 번을 다시 돌아도 결과가 같다:
-    - 버전 표식(`layout_version`)이 **행 자체**에 있어 데이터와 함께 백업·복원된다.
-    - `layout_version` 이 이미 최신인 행은 건드리지 않는다.
-    - 버전이 없는 행은 **모양으로만** 판정한다. legacy 모양(`installed_apps` 키 없음 = 1단계
-      이전, 옛 그룹 id 포함 = 2단계 이전)일 때만 변환하고, 이미 leaf 모양이면 목록은 그대로 두고
-      버전만 찍는다 — 사용자가 고른 항목을 빼는(3단계식 뺄셈) 일은 절대 없다.
-    - home_prefs 행이 없는 계정은 만들지 않는다 — API 기본값(`/tasks-mgmt` 하나)을 그대로 쓴다.
-      그래서 부트스트랩 admin 과의 실행 순서 제약도 없다.
+    - `user_settings` ``home_prefs`` 행에서 ``installed_apps``·``layout_version`` 키를 지운다(다른 키 — 홈 탭·
+      고정 경로·언어·테마 — 는 그대로).
+    - `app_settings` 의 조직 기본 설치 목록(``home_prefs_defaults``)을 지운다.
+    상태 없는 정리라 몇 번을 다시 돌아도 같고, 구 백업을 복원해도 다음 부팅에 다시 지워진다(읽을 때도 무시한다).
     """
+    from app.models.app_setting import AppSetting
     from app.models.user_setting import UserSetting
-    from app.schemas.home_prefs import HOME_PREFS_LAYOUT_VERSION
+    from app.services.home_prefs import LEGACY_DEFAULTS_KEY
 
-    # 1단계 이전(사이드바가 전부 보이던 시절) 계정의 옛 그룹 id → leaf 스냅샷. 옛 id 로 저장된
-    # 값을 치환하는 용도라 이후 GROUPS 재편을 따라 바꾸지 않는다 — 키는 옛 id 그대로가 맞다.
-    LEGACY_GROUP_LEAF_PATHS = {
-        "cluster": ["/cluster-overview", "/k8s-manage", "/k8s-allocation", "/k9s", "/cluster-trends",
-                    "/node-labels", "/node-images", "/k8s-rbac", "/clusters", "/ops-checks",
-                    "/observability", "/alerts", "/k8s-events", "/incident-analysis",
-                    "/daily-check/review", "/daily-check/settings", "/pod-bottleneck", "/versions",
-                    "/bulk-exec", "/node-ssh", "/etcdctl", "/cluster-manage", "/k8s-logs"],
-        "server": ["/node-specs", "/kernel-params", "/infra-topology"],
-        "network": ["/cilium-trace", "/service-topology", "/service-architecture", "/architecture",
-                    "/packet-flow", "/cidr", "/links"],
-        "storage": ["/mc", "/isilon-nfs"],
-        "services": ["/lake-services"],
-        "devops": ["/playbooks", "/commands", "/scripts"],
-        "system": ["/settings"],
-    }
-    # 1단계가 installed_apps 키가 없던 계정에 주던 기본 목록(당시 사이드바 전체 = 이전과 동일).
-    LEGACY_FULL_SIDEBAR = ["cluster", "server", "network", "storage", "services", "devops", "system", "back"]
-    TOPBAR_DEFAULT = "/tasks-mgmt"
-
+    legacy_keys = ("installed_apps", "layout_version")
     db = SessionLocal()
     try:
-        upgraded = stamped = 0
-        changes: list[tuple[str, list, list]] = []  # (user_id, before, after) — 감사 기록용
+        cleaned = 0
         for row in db.query(UserSetting).filter(UserSetting.key == "home_prefs").all():
-            value = row.value if isinstance(row.value, dict) else {}
-            version = value.get("layout_version")
-            if isinstance(version, int) and version >= HOME_PREFS_LAYOUT_VERSION:
+            value = row.value if isinstance(row.value, dict) else None
+            if value is None or not any(k in value for k in legacy_keys):
                 continue
-
-            current = value.get("installed_apps")
-            if not isinstance(current, list):
-                current = list(LEGACY_FULL_SIDEBAR)
-            current = [a for a in current if isinstance(a, str)]
-
-            if any(a in LEGACY_GROUP_LEAF_PATHS for a in current):
-                expanded: list[str] = []
-                for app_id in current:
-                    for leaf in LEGACY_GROUP_LEAF_PATHS.get(app_id, [app_id]):
-                        if leaf not in expanded:
-                            expanded.append(leaf)
-                # 2단계(업무 도메인 grandfather) + 3단계(상단바는 /tasks-mgmt 만)의 순효과.
-                if TOPBAR_DEFAULT not in expanded:
-                    expanded.append(TOPBAR_DEFAULT)
-                row.value = {**value, "installed_apps": expanded, "layout_version": HOME_PREFS_LAYOUT_VERSION}
-                changes.append((row.user_id, list(value.get("installed_apps") or []), expanded))
-                upgraded += 1
-            else:
-                row.value = {**value, "installed_apps": current, "layout_version": HOME_PREFS_LAYOUT_VERSION}
-                stamped += 1
+            row.value = {k: v for k, v in value.items() if k not in legacy_keys}
+            cleaned += 1
+        removed_default = db.query(AppSetting).filter(AppSetting.key == LEGACY_DEFAULTS_KEY).delete()
         db.commit()
-        if upgraded or stamped:
+        if cleaned or removed_default:
             _log.info(
-                "home_prefs layout v%d: upgraded %d legacy row(s), stamped %d current row(s) unchanged",
-                HOME_PREFS_LAYOUT_VERSION, upgraded, stamped,
-            )
-        # 목록을 실제로 바꾼 행만 감사 로그에 남긴다 — "왜 내 메뉴가 바뀌었나" 문의의 근거.
-        # 버전만 찍은 행은 사용자에게 보이는 변화가 없어 기록하지 않는다.
-        from app.services import audit_logger
-
-        for user_id, before, after in changes:
-            audit_logger.record(
-                db,
-                action="home_prefs.layout_migrate",
-                actor_username="system",
-                target_type="user",
-                target_id=user_id,
-                details={
-                    "layout_version": HOME_PREFS_LAYOUT_VERSION,
-                    "before": before,
-                    "added": [a for a in after if a not in before],
-                    "removed": [a for a in before if a not in after],
-                },
+                "home_prefs: dropped installed_apps from %d row(s), removed org default list: %s",
+                cleaned, bool(removed_default),
             )
     finally:
         db.close()
@@ -2885,9 +2818,8 @@ async def lifespan(app: FastAPI):
             ("seed_assistant_skills", _seed_assistant_skills),
             ("merge_service_catalog_into_pep_types", _merge_service_catalog_into_pep_types),
             ("seed_observability_catalog", _seed_observability_catalog),
-            # 행 단위 버전 이관 — 전역 sentinel 이 없어 몇 번을 다시 돌아도 개인 설정을
-            # 덮지 않는다(home_prefs 행이 없는 계정은 만들지 않으므로 실행 순서 제약도 없다).
-            ("migrate_home_prefs_layout", _migrate_home_prefs_layout),
+            # 사이드바/상단바 설치 앱 데이터 정리(2026-12-14) — 상태 없음, 재실행 안전.
+            ("drop_home_prefs_installed_apps", _drop_home_prefs_installed_apps),
             ("seed_initial_admin", _seed_initial_admin),
             ("migrate_assignee_roster_to_users", _migrate_assignee_roster_to_users),
         ]:

@@ -13,6 +13,7 @@
 ### Changed
 - **메인 레일 = 등록 클러스터 · DevOps Manager 메뉴는 상단바 · 설정은 사용자 메뉴로** — 좌측 레일이 등록 클러스터를 문제 먼저 보여 준다(정상은 「정상 N」 아래로 접힘, 지금 보는 클러스터는 늘 보임). 기본은 접힘(아이콘 + 상태 점, 이름·상태·버전은 마우스를 올리면), 맨 아래 » 로 펼치면 클러스터명·버전까지 보이고 브라우저에 기억한다. 「DevOps Manager」 제목과 클러스터·노드·진단·감사·차트·관리 메뉴는 Manager 화면에서 본문 제목줄 대신 상단바 왼쪽에 있다(감사·설정 항목은 관리자만). 설정은 상단바 사용자 메뉴의 로그아웃 위로 옮겨 관리자에게만 보인다. 레일의 설치 앱·「사이드바에 앱 추가(+)」·로고 hover 클러스터 목록은 없앴다(저장된 설치 목록은 그려지지 않는다). Frontend: `components/layout/{ClusterRail,Sidebar,AppTopBar}.tsx`, `components/manager/ManagerMenuBar.tsx`, `stores/sidebarStore.ts`(`railExpanded`·`useNavMetrics`), `pages/{ManagerPage,ManagerClusterPage}.tsx`, `AddAppDialog.tsx` 삭제.
 - **Settings 「기본 앱 구성」 제거** — 화면 UI 설정의 조직 기본 앱 구성(사이드바·상단바) 카드를 지웠다. 레일이 등록 클러스터로 바뀌어 고를 앱이 없다. 서버에 저장된 기본값·API 는 그대로 남는다. Frontend: `components/settings/DefaultAppsManager.tsx`·`components/layout/installableApps.ts` 삭제, `hooks/useHomePrefs.ts`·`services/api.ts`·`types`·i18n 에서 쓰지 않는 기본값·카탈로그 항목 정리.
+- **설치 앱 서버 데이터·API 제거** — 사이드바·상단바 설치 앱 목록(`home_prefs.installed_apps`)과 조직 기본 앱 구성(`app_settings.home_prefs_defaults`)을 서버에서도 지웠다. 배포 후 첫 부팅에 남은 데이터를 지우고(다른 개인 설정 — 홈 탭·고정 경로·언어·테마 — 은 그대로), `GET/PUT /ui-settings/home-prefs-defaults` 와 `PUT /me/home-prefs` 의 설치 앱 필드(`installed_apps`·`_add`·`_remove`·`_reset`·`_move`)는 더 이상 없다. Backend: `schemas/home_prefs.py`·`services/home_prefs.py`·`routers/{home_prefs,ui_settings}.py`, `main.py` `_migrate_home_prefs_layout()` → `_drop_home_prefs_installed_apps()`, 테스트 갱신. Frontend: `types` `HomePrefs`·`hooks/useHomePrefs.ts` 정리.
 
 ## [1.146.2] - 2026-12-14
 

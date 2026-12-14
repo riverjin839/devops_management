@@ -14,7 +14,7 @@ import { ManagerMenuBar } from '@/components/manager/ManagerMenuBar';
  * 우측 `Bot` 아이콘(DEVOPS AI ASSISTANT)을 메인 UI 의 첫 진입점으로 삼는다.
  * - 업무·지식 화면 진입로 → 어시스턴트 사이드바 「업무」·「문서」 묶음(`components/assistant/AssistantSidebar.tsx`).
  * - 즐겨찾기 목록 → ⌘K 화면 검색 맨 위 「즐겨찾기」 섹션(`CommandPalette.tsx`). 별표 추가/해제는 사이드바 flyout 그대로.
- * - `home_prefs.installedApps` 의 업무 도메인 항목은 데이터만 남고 그려지지 않는다.
+ * - 설치 앱 데이터(`home_prefs.installed_apps`)·조직 기본 앱 구성은 2026-12-14 서버에서도 지웠다.
  *
  * 왼쪽 — DevOps Manager 화면(`/`·`/manager/...`)에서만 「DevOps Manager」 제목 + 상단 메뉴(`ManagerMenuBar`).
  * 2026-12-14 본문 제목줄에서 옮겼다. 다른 화면에서는 비워 둔다.

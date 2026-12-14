@@ -51,7 +51,8 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 화면 단위로
 > 맨 아래 » « 로 바꾸고 브라우저에 기억(`pep:rail-expanded`). 클러스터를 누르면 클러스터 화면(클러스터 화면 안에서는 같은 뷰).
 > **설정**은 상단바 사용자 메뉴의 로그아웃 위 — 관리자만. 「DevOps Manager」 제목 + 상단 메뉴(`ManagerMenuBar`)는 Manager 화면(`/`·`/manager/...`)에서만
 > 상단바 왼쪽에 보인다. Settings 「기본 앱 구성」 화면과 카탈로그(`installableApps.ts`)도 지웠다. 아래 설명 중 사이드바 설치 앱·「+」 카탈로그·
-> 로고 hover flyout·조직 기본 앱 구성은 이력이다(서버 `home_prefs.installed_apps`·`/ui-settings/home-prefs-defaults` 는 남아 있다).
+> 로고 hover flyout·조직 기본 앱 구성·`_migrate_home_prefs_layout()` 이관은 이력이다 — 서버의 `home_prefs.installed_apps`·`layout_version`·
+> `/ui-settings/home-prefs-defaults`·`app_settings.home_prefs_defaults` 도 지웠고, 남은 옛 데이터는 부팅 때 `_drop_home_prefs_installed_apps()` 가 지운다.
 
 **전역 레이아웃**: 각 그룹의 `domain` 이 배치를 결정한다 — `platform`(클러스터·서버·인프라·
 네트워크·스토리지·DevOps)과 `system`(Settings)은 좌측 사이드바 레일, `work`(업무 관리·문서
