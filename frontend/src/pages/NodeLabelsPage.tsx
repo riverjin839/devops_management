@@ -6,12 +6,19 @@ import { useK8sHub } from '@/lib/k8sHub';
 import { useClustersNodes, usePatchNodeLabels, NodeRow } from '@/hooks/useNodeLabels';
 import { NodeLabelEditorModal, NodeLabelsTable, type NodeEditAccess, type NodeLabelPatch } from '@/components/node-labels';
 import { matchesSearch, buildLabelEntries, filterLabelEntries } from '@/components/node-labels/nodeLabelsShared';
-import { ClusterSidebar, ExportMenu, EmptyState, ErrorState, LoadingState, PageShell, RunLogPanel, useToast } from '@/components/common';
+import {
+  ClusterSidebar,
+  ExportMenu,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageShell,
+  useToast,
+} from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { SegTabs } from '@/components/common/SegTabs';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
@@ -78,7 +85,6 @@ export function NodeLabelsPage() {
 
   // 라벨 적용(K8s 쓰기) 실행 로그 — §12.9.1. 펼침 여부는 사용자가 "로그 보기" 로 정한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('node-labels');
 
   const applyLabels = async (node: NodeRow, payload: NodeLabelPatch): Promise<boolean> => {
     const changes: RunLogEntry[] = [
@@ -87,7 +93,6 @@ export function NodeLabelsPage() {
     ];
     const res = await runLogged(runLog, {
       title: '노드 라벨 변경',
-      first: `${node.clusterName} / ${node.name} — 추가 ${Object.keys(payload.add).length} · 삭제 ${payload.remove.length}`,
       fn: async (run) => {
         for (const [level, msg] of changes) run.log(level, msg);
         const { data } = await patchNodeLabels.mutateAsync({
@@ -96,16 +101,7 @@ export function NodeLabelsPage() {
           payload,
         });
         return data as { data?: { labels?: Record<string, string> } };
-      },
-      summarize: (data) => {
-        const labels = data?.data?.labels ?? {};
-        const missing = Object.keys(payload.add).filter((k) => !(k in labels));
-        const left = payload.remove.filter((k) => k in labels);
-        const out: RunLogEntry[] = [['info', `적용 완료 · 최종 라벨 ${Object.keys(labels).length}개`]];
-        if (missing.length) out.push(['warn', `응답에 없는 추가 키: ${missing.join(', ')}`]);
-        if (left.length) out.push(['warn', `응답에 남은 삭제 키: ${left.join(', ')}`]);
-        return out;
-      },
+      }
     });
     if (res.ok) {
       toast.success('노드 라벨 변경됨', `${node.name} — 추가 ${Object.keys(payload.add).length} · 삭제 ${payload.remove.length}`);
@@ -161,155 +157,153 @@ export function NodeLabelsPage() {
           iconOnly
         />
         <div ref={contentRef} className="flex-1 min-w-0">
-        {/* Header */}
-        <PageHeader
-          className="mb-6"
-          icon={Tags}
-          title="K8S 노드 라벨"
-          titleExtra={
-            <span className="text-sm text-muted-foreground">
-              — <span className="font-medium text-foreground">{headerLabel}</span>
-            </span>
-          }
-        />
+          {/* Header */}
+          <PageHeader
+            className="mb-6"
+            icon={Tags}
+            title="K8s 노드 라벨"
+            titleExtra={
+              <span className="text-sm text-muted-foreground">
+                — <span className="font-medium text-foreground">{headerLabel}</span>
+              </span>
+            }
+          />
 
-        {/* Toolbar: (허브) 범위 + search + view mode */}
-        <div className="flex items-center gap-3 mb-4">
-          {hub && (
-            <SegTabs
-              label="조회 범위"
-              value={hubScope}
-              onChange={setHubScope}
-              options={[['cluster', '이 클러스터'], ['all', `전체 클러스터 ${clusters.length}`]] as const}
+          {/* Toolbar: (허브) 범위 + search + view mode */}
+          <div className="flex items-center gap-3 mb-4">
+            {hub && (
+              <SegTabs
+                label="조회 범위"
+                value={hubScope}
+                onChange={setHubScope}
+                options={[['cluster', '이 클러스터'], ['all', `전체 클러스터 ${clusters.length}`]] as const}
+              />
+            )}
+            {/* Search box */}
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="클러스터 / 노드명 / 라벨 키·값 검색…"
+                aria-label="클러스터·노드명·라벨 키·값 검색"
+                className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
+              />
+            </div>
+
+            {/* View mode toggle */}
+            <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
+              <button
+                type="button"
+                onClick={() => setViewMode('node')}
+                aria-pressed={viewMode === 'node'}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                  viewMode === 'node'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <LayoutList className="w-3.5 h-3.5" />
+                노드 기준
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('label')}
+                aria-pressed={viewMode === 'label'}
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                  viewMode === 'label'
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Tag className="w-3.5 h-3.5" />
+                라벨 기준
+              </button>
+            </div>
+
+            {/* Node count */}
+            {nodes.length > 0 && (
+              <span className="text-sm text-muted-foreground">
+                {nodes.length}개 노드
+              </span>
+            )}
+
+            {/* 우측 컨트롤 — 내보내기 + CSV + 새로고침(수동/자동) */}
+            <div className="ml-auto flex items-center gap-1.5" data-export-ignore>
+              <ExportMenu targetRef={contentRef} filenameBase={`node-labels-${safeName}`} disabled={isLoading || nodes.length === 0} />
+              {/* CSV(엑셀) 내보내기 — 현재 뷰/검색 결과 */}
+              <button
+                onClick={handleExportCsv}
+                disabled={isLoading || nodes.length === 0}
+                title="현재 화면 결과를 CSV(엑셀)로 추출"
+                className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                CSV 내보내기
+              </button>
+              <button
+                onClick={() => refetch()}
+                disabled={isFetching}
+                title="지금 새로고침"
+                className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+                새로고침
+              </button>
+              <button
+                onClick={() => setAutoRefresh((v) => !v)}
+                title={autoRefresh ? '자동 새로고침 끄기' : '자동 새로고침 켜기 (60초)'}
+                aria-pressed={autoRefresh}
+                className={`h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border transition-colors ${
+                  autoRefresh
+                    ? 'border-primary/30 bg-primary/10 text-primary'
+                    : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {autoRefresh ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {autoRefresh ? '자동 60초' : '자동 꺼짐'}
+              </button>
+            </div>
+          </div>
+
+          {/* 일부 클러스터 조회 실패 시 — 나머지는 그대로 표시하되 경고 노출 */}
+          {errors.length > 0 && nodes.length > 0 && (
+            <div className="mb-3 flex items-start gap-2 rounded-lg border border-status-warning/30 bg-status-warning/5 px-3 py-2 text-sm text-status-warning">
+              <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>
+                {errors.length}개 클러스터 노드 조회 실패 (kubeconfig/엔드포인트 확인):{' '}
+                {errors.map((e) => e.cluster?.name).filter(Boolean).join(', ')}
+              </span>
+            </div>
+          )}
+
+          {/* 라벨 적용 실행 로그 */}
+
+
+          {/* Table — 분기 순서: 로딩 → 클러스터 목록 실패 → 클러스터 없음 → 노드 조회 실패 → 표 */}
+          {isLoading ? (
+            <LoadingState />
+          ) : clustersError ? (
+            <ErrorState error={clustersErrorObj} title="클러스터 목록을 불러오지 못했습니다" onRetry={() => { void refetchClusters(); }} />
+          ) : clusters.length === 0 ? (
+            <EmptyState title="등록된 클러스터가 없습니다." description="클러스터 관리에서 클러스터를 등록하면 노드 라벨을 조회할 수 있습니다." />
+          ) : isError ? (
+            <ErrorState
+              error={errors[0]?.error}
+              title="노드 정보를 불러오지 못했습니다 — 클러스터의 kubeconfig·API 엔드포인트를 확인하세요"
+              onRetry={refetch}
+            />
+          ) : (
+            <NodeLabelsTable
+              nodes={nodes}
+              onEdit={setSelectedNode}
+              canEdit={canEdit}
+              searchQuery={searchQuery}
+              viewMode={viewMode}
+              showCluster={showCluster}
             />
           )}
-          {/* Search box */}
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="클러스터 / 노드명 / 라벨 키·값 검색…"
-              aria-label="클러스터·노드명·라벨 키·값 검색"
-              className={cn(fieldClass, 'w-full h-8 pl-9 pr-3 text-sm')}
-            />
-          </div>
-
-          {/* View mode toggle */}
-          <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('node')}
-              aria-pressed={viewMode === 'node'}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                viewMode === 'node'
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <LayoutList className="w-3.5 h-3.5" />
-              노드 기준
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('label')}
-              aria-pressed={viewMode === 'label'}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                viewMode === 'label'
-                  ? 'bg-card text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Tag className="w-3.5 h-3.5" />
-              라벨 기준
-            </button>
-          </div>
-
-          {/* Node count */}
-          {nodes.length > 0 && (
-            <span className="text-sm text-muted-foreground">
-              {nodes.length}개 노드
-            </span>
-          )}
-
-          {/* 우측 컨트롤 — 내보내기 + CSV + 새로고침(수동/자동) */}
-          <div className="ml-auto flex items-center gap-1.5" data-export-ignore>
-            <ExportMenu targetRef={contentRef} filenameBase={`node-labels-${safeName}`} disabled={isLoading || nodes.length === 0} />
-            {/* CSV(엑셀) 내보내기 — 현재 뷰/검색 결과 */}
-            <button
-              onClick={handleExportCsv}
-              disabled={isLoading || nodes.length === 0}
-              title="현재 화면 결과를 CSV(엑셀)로 추출"
-              className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              CSV 내보내기
-            </button>
-            <button
-              onClick={() => refetch()}
-              disabled={isFetching}
-              title="지금 새로고침"
-              className="h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-              새로고침
-            </button>
-            <button
-              onClick={() => setAutoRefresh((v) => !v)}
-              title={autoRefresh ? '자동 새로고침 끄기' : '자동 새로고침 켜기 (60초)'}
-              aria-pressed={autoRefresh}
-              className={`h-8 inline-flex items-center gap-1.5 px-2.5 text-sm rounded-lg border transition-colors ${
-                autoRefresh
-                  ? 'border-primary/30 bg-primary/10 text-primary'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {autoRefresh ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {autoRefresh ? '자동 60초' : '자동 꺼짐'}
-            </button>
-          </div>
-        </div>
-
-        {/* 일부 클러스터 조회 실패 시 — 나머지는 그대로 표시하되 경고 노출 */}
-        {errors.length > 0 && nodes.length > 0 && (
-          <div className="mb-3 flex items-start gap-2 rounded-lg border border-status-warning/30 bg-status-warning/5 px-3 py-2 text-sm text-status-warning">
-            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-            <span>
-              {errors.length}개 클러스터 노드 조회 실패 (kubeconfig/엔드포인트 확인):{' '}
-              {errors.map((e) => e.cluster?.name).filter(Boolean).join(', ')}
-            </span>
-          </div>
-        )}
-
-        {/* 라벨 적용 실행 로그 */}
-        <div className="mb-3 empty:hidden">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-        </div>
-
-        {/* Table — 분기 순서: 로딩 → 클러스터 목록 실패 → 클러스터 없음 → 노드 조회 실패 → 표 */}
-        {isLoading ? (
-          <LoadingState />
-        ) : clustersError ? (
-          <ErrorState error={clustersErrorObj} title="클러스터 목록을 불러오지 못했습니다" onRetry={() => { void refetchClusters(); }} />
-        ) : clusters.length === 0 ? (
-          <EmptyState title="등록된 클러스터가 없습니다." description="클러스터 관리에서 클러스터를 등록하면 노드 라벨을 조회할 수 있습니다." />
-        ) : isError ? (
-          <ErrorState
-            error={errors[0]?.error}
-            title="노드 정보를 불러오지 못했습니다 — 클러스터의 kubeconfig·API 엔드포인트를 확인하세요"
-            onRetry={refetch}
-          />
-        ) : (
-          <NodeLabelsTable
-            nodes={nodes}
-            onEdit={setSelectedNode}
-            canEdit={canEdit}
-            searchQuery={searchQuery}
-            viewMode={viewMode}
-            showCluster={showCluster}
-          />
-        )}
         </div>
       </PageShell>
 

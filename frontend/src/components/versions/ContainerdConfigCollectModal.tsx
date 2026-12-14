@@ -5,20 +5,17 @@ import type { NodeSummary } from '@/services/api';
 import type { ContainerdConfigCollectRequest, ContainerdConfigCollectResponse } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
+import { summarizeLines, useRunLog } from '@/hooks/useRunLog';
+import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { collectFirstLine, streamCollect } from './collectRunLog';
+import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
   clusterId: string;
-  /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
-  clusterName?: string;
   onClose: () => void;
   /** 수집이 끝나면(변경 여부와 무관) 호출 — 서비스 구성 화면이 현재 값을 다시 읽는다. */
   onCollected?: () => void;
@@ -30,7 +27,7 @@ const DEFAULT_CONFIG_PATHS = ['/etc/containerd/config.toml'];
 /** 노드별 containerd 실효 설정을 SSH 로 수집해 `containerd_config:{host}` 스냅샷으로 저장(서비스 구성 ▸ CONTAINERD 현재 값).
  *  1순위 `containerd config dump`(기본값까지 합쳐진 값), 실패하면 설정 파일을 그대로 읽는다. 출처는 결과 표에 남는다.
  */
-export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onClose, onCollected }: Props) {
+export function ContainerdConfigCollectModal({ open, clusterId, onClose, onCollected }: Props) {
   const toast = useToast();
 
   const [username, setUsername] = useState('root');
@@ -78,14 +75,13 @@ export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onC
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('service-config-containerd');
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<ContainerdConfigCollectResponse>(runLog, {
         title: 'containerd 설정 수집',
-        first: collectFirstLine(clusterName, selected.size, 'containerd 설정', useSudo),
         clusterId,
         kind: 'containerd-config',
+
         body: {
           hosts: Array.from(selected),
           port,
@@ -98,16 +94,14 @@ export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onC
           collectCertsD,
           certsDDirs: certsDir.trim() ? certsDir.split(/[\s,]+/).filter(Boolean) : undefined,
         } satisfies ContainerdConfigCollectRequest,
-        signal,
-        detail: (h) => `${h.sourceLabel ?? '출처 미상'} · 설정 ${h.paramCount ?? 0}개${h.configVersion ? ` · 형식 v${h.configVersion}` : ''}`
-          + (h.certsDError ? ` · certs.d 실패: ${h.certsDError}`
-            : h.registryCount != null ? ` · certs.d 레지스트리 ${h.registryCount} · 파일 ${h.registryFileCount ?? 0}${h.certExpiring ? ` (인증서 만료 임박 ${h.certExpiring})` : ''}` : ''),
+
+        signal
       }),
     onSuccess: (d) => {
       setResult(d);
       onCollected?.();
       const ok = d.hosts.filter((h) => h.status === 'ok').length;
-      if (ok === 0) toast.warning('containerd 설정을 읽지 못함', 'config dump 와 설정 파일 모두 실패 — 실행 로그를 확인하세요');
+      if (ok === 0) toast.warning('containerd 설정을 읽지 못함', summarizeLines(d.hosts.map((h) => `${h.host} — ${h.error ?? h.status}`)));
       else toast.success('containerd 설정 수집됨', `성공 ${ok}/${d.hosts.length} · 변경 ${d.changed}`);
     },
     onError: (e: unknown) => {
@@ -271,7 +265,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, clusterName, onC
             </div>
           </div>
 
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">

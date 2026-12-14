@@ -11,7 +11,6 @@ import { useRunBatchJob, useStopBatchJob } from '@/hooks/useBatchJobs';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusterStore } from '@/stores/clusterStore';
-import { batchJobRunLines } from './runLogLines';
 import { StatusPill } from './StatusPill';
 import { CronBadge } from './CronBadge';
 import { cronHealth, type CronHealth } from './filters';
@@ -34,7 +33,7 @@ interface BatchJobRowProps {
   checkbox?: boolean;
   checked?: boolean;
   onToggleSelect?: (id: string) => void;
-  /** 빠른 실행(▶) 수명주기를 남길 실행 로그 — 표(BatchJobTable) 위 RunLogPanel 이 보여준다. */
+  /** 빠른 실행(▶) 추적 — 실패·경고는 토스트. */
   runLog: RunLog;
 }
 
@@ -72,12 +71,9 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
   // ▶ 는 바로 실행하지 않고 확인을 받는다(D-141) — 대상 클러스터·호스트·자격증명 출처를 보여준다.
   const quickRun = async () => {
     setConfirmRun(false);
-    const target = runTarget;
     const r = await runLogged(runLog, {
       title: '배치잡 즉시 실행',
-      first: `${job.name}${cluster ? ` (${cluster.name})` : ''} — ${target} 대상 실행 요청`,
-      fn: () => runMut.mutateAsync({ id: job.id, payload: {} }),
-      summarize: ({ data }) => batchJobRunLines(data),
+      fn: () => runMut.mutateAsync({ id: job.id, payload: {} })
     });
     if (r.ok) {
       const data = r.data.data;

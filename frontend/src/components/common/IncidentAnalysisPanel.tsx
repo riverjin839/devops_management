@@ -3,11 +3,9 @@ import { AlertTriangle, Loader2, RefreshCw, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/common/Toast';
 import { CitationList } from '@/components/common/CitationList';
-import { RunLogPanel } from '@/components/common/RunLogPanel';
 import { formatApiError } from '@/lib/utils';
 import { degradedHeadline } from '@/lib/analysisDegraded';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import type { AlertIncidentAnalysis } from '@/types';
 
 const TERMINAL = new Set(['done', 'failed', 'skipped']);
@@ -64,7 +62,6 @@ export function IncidentAnalysisPanel({
   const [triggering, setTriggering] = useState(false);
   // 실행 로그(D-089/D-135) — 큐잉 요청 → 분석 레코드 폴링(상태 변화 줄) → 완료/실패. 펼침 여부는 사용자가 정한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('incident-analysis-panel');
   const pollAbort = useRef<AbortController | null>(null);
   useEffect(() => () => pollAbort.current?.abort(), []);
 
@@ -102,17 +99,15 @@ export function IncidentAnalysisPanel({
     const baselineActive = !!baseline && !TERMINAL.has(baseline.status);
     const r = await runLogged(runLog, {
       title: 'AI 분석',
-      first: `AI 분석 요청 — 전용 llm 큐로 보냄${status ? ` (현재 상태: ${STATUS_META[status]?.label ?? status})` : ''}`,
       fn: () => triggerAnalysis(subjectId),
-      summarize: (res): RunLogEntry[] => [['info', `큐잉됨 · 상태 ${res.status}${res.detail ? ` — ${res.detail}` : ''}`]],
-      keepOpen: true,
+      keepOpen: true
     });
     setTriggering(false);
     if (!r.ok) {
       if (!r.aborted) toast.error('분석 요청 실패', formatApiError(r.error));
       return;
     }
-    toast.success('AI 분석 요청됨', r.data.detail ?? '전용 큐에서 분석이 실행됩니다. 진행 상황은 실행 로그에 표시됩니다.');
+    toast.success('AI 분석 요청됨', r.data.detail ?? '전용 큐에서 분석이 실행됩니다.');
     refreshViews();
     const ctrl = new AbortController();
     pollAbort.current = ctrl;
@@ -188,7 +183,7 @@ export function IncidentAnalysisPanel({
         </button>
       </div>
 
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-40" />
+
 
       <div role="status" aria-live="polite" className="space-y-2">
       {isFetching && (

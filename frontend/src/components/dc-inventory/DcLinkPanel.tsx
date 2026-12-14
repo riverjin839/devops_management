@@ -4,10 +4,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, RefreshCw } from 'lucide-react';
-import { EmptyState, ErrorState, LoadingState, RunLogPanel, SegTabs, useToast } from '@/components/common';
+import { EmptyState, ErrorState, LoadingState, SegTabs, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { dcKeys, useDcLinkPreview } from '@/hooks/useDcInventory';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { camelizeKeys, dcApi } from '@/services/api';
@@ -31,7 +30,6 @@ export function DcLinkPanel() {
   const qc = useQueryClient();
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('dc-inventory-link');
   const query = useDcLinkPreview(true);
   const [category, setCategory] = useState<DcLinkCategory>('mismatch');
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -195,7 +193,7 @@ export function DcLinkPanel() {
           </>
         )}
       </MacCard>
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64" />
+
     </div>
   );
 }

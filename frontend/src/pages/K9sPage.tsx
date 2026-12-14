@@ -7,7 +7,11 @@ import { useClusterSwitchGuard } from '@/stores/clusterSwitchGuardStore';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useClusters } from '@/hooks/useCluster';
 import {
-  ClusterSidebar, ConfirmDialog, ErrorState, PageShell, RunLogPanel, SelectClusterEmptyState,
+  ClusterSidebar,
+  ConfirmDialog,
+  ErrorState,
+  PageShell,
+  SelectClusterEmptyState,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -16,7 +20,6 @@ import { openK9sPopout } from '@/lib/k9sPopout';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useRunLog, type RunLogHandle } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
 import { etcdctlApi, type EtcdMasterCandidate } from '@/services/api';
 import { fieldClass } from '@/components/ui/input';
@@ -98,7 +101,6 @@ export function K9sPage() {
   const [pendingCluster, setPendingCluster] = useState<{ id: string | null; path?: string } | null>(null);
   // 연결 진행 상태·상세 로그(D-089) — 항상 수집하고 보일지는 사용자가 "로그 보기"로 정한다.
   const runLog = useRunLog();
-  const [showRunLog, setShowRunLog] = useLogPref('k9s-connect');
   const runHandleRef = useRef<RunLogHandle | null>(null);
   const [connectBusy, setConnectBusy] = useState(false);
   // 접속 실패(첫 응답 전 종료) 사유 — 폼으로 돌아와 인라인으로 보여준다. 입력값은 유지한다.
@@ -217,18 +219,6 @@ export function K9sPage() {
       setTermStatus(null);
       window.setTimeout(() => (authMode === 'password' ? passwordRef : keyRef).current?.focus(), 0);
     }
-  };
-
-  // 진행 중인 연결 시도를 중단한다 — 웹소켓이 열렸어도 SSH 인증 전이면 소켓째 닫아 원격 셸이 남지 않게 한다.
-  // (실행 중 로그는 첫 응답에서 끝나므로 이 버튼은 인증 전에만 보인다.)
-  const abortConnect = () => {
-    abortedRef.current = true;
-    window.clearTimeout(popoutTimerRef.current);
-    runHandleRef.current?.log('warn', '사용자가 연결을 중단했습니다');
-    runHandleRef.current?.end();
-    pendingRememberRef.current = null;
-    setSession(null);
-    setTermStatus(null);
   };
 
   const beginRunLog = (mode: 'inline' | 'popout') => {
@@ -391,22 +381,7 @@ export function K9sPage() {
             ) : undefined}
           />
 
-          <RunLogPanel
-            run={runLog}
-            show={showRunLog}
-            onShowChange={setShowRunLog}
-            actions={runLog.running ? (
-              <button
-                type="button"
-                onClick={abortConnect}
-                title="진행 중인 연결 시도를 중단합니다"
-                aria-label="연결 중단"
-                className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border bg-background hover:bg-secondary"
-              >
-                중단
-              </button>
-            ) : undefined}
-          />
+
 
           {clustersQ.isError ? (
             <ErrorState

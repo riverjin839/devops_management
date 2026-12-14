@@ -5,12 +5,11 @@ import {
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { LlmOpsSettingsSection } from './LlmOpsSettingsSection';
-import { useToast, ConfirmDialog, InfoHint, LoadingState, RunLogPanel } from '@/components/common';
+import { useToast, ConfirmDialog, InfoHint, LoadingState } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { llmApi } from '@/services/api';
 import { formatApiError, cn } from '@/lib/utils';
-import { useRunLog, streamLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, streamLogged } from '@/hooks/useRunLog';
 import {
   useLlmSettings, useUpdateLlmSettings, useLlmHealth, useLlmUsage,
   useLlmCredentials, useCreateLlmCredential, useDeleteLlmCredential,
@@ -93,8 +92,7 @@ export function LlmSettingsTab() {
   const [testing, setTesting] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<{ profile: string; result: LlmTestResult } | null>(null);
   const diagLog = useRunLog();
-  const [showDiagLog, setShowDiagLog] = useLogPref('llm-diagnose');
-  const [diagResult, setDiagResult] = useState<LlmDiagnoseResult | null>(null);
+  const [diagName, setDiagName] = useState<string | null>(null);
   const [credModalOpen, setCredModalOpen] = useState(false);
   const credModalRef = useModalA11y(credModalOpen, () => setCredModalOpen(false));
   const [credName, setCredName] = useState('');
@@ -242,36 +240,20 @@ export function LlmSettingsTab() {
 
   // 계층별 연결 진단 — 설정 원천 → DNS → TCP → 서버 → 모델 → 생성. 단계·조치 힌트는 서버가 흘린다.
   const runDiagnose = async (name: string) => {
-    setDiagResult(null);
+    setDiagName(name);
     const res = await streamLogged<LlmDiagnoseResult>(diagLog, {
       title: `${name} 연결 진단`,
-      first: `${name} 프로필 연결 진단 시작`,
       url: llmApi.diagnoseStreamUrl(),
-      body: { profile: name },
-      summarize: (r): RunLogEntry[] => {
-        const fails = r.checks.filter((c) => c.status === 'fail').length;
-        const warns = r.checks.filter((c) => c.status === 'warn').length;
-        return [[fails ? 'error' : warns ? 'warn' : 'info', `단계 ${r.checks.length} · 실패 ${fails} · 확인 필요 ${warns}`]];
-      },
+      body: { profile: name }
     });
+    setDiagName(null);
     if (res.ok) {
-      setDiagResult(res.data);
+      const bad = res.data.checks.find((c) => c.status === 'fail');
       if (res.data.ok) toast.success('진단 완료', `${name}: 챗봇이 응답할 수 있습니다.`);
-      else toast.error('진단 실패', `${name}: 실행 로그에서 막힌 단계를 확인하세요.`);
+      else toast.error('진단 실패', bad ? `${name} · ${bad.label}: ${bad.detail}${bad.hint ? ` — ${bad.hint}` : ''}` : name);
     } else if (!res.aborted) {
       toast.error('진단 실행 실패', formatApiError(res.error));
     }
-  };
-
-  // 진단이 찾아낸 실제 모델명으로 프로필을 고친다(자동 해석 재시도 없이 바로 호출되게).
-  const applyResolvedModel = () => {
-    if (!diagResult?.resolvedModel) return;
-    const target = diagResult.resolvedModel;
-    void save({
-      ...draft,
-      profiles: draft.profiles.map((p) => (p.name === diagResult.profile ? { ...p, model: target } : p)),
-    });
-    setDiagResult({ ...diagResult, model: target });
   };
 
   // 프로필을 바꾸면 그 칸의 모델은 비운다(모델 목록은 프로필마다 다르다). 같은 프로필을 primary·fallback
@@ -389,7 +371,7 @@ export function LlmSettingsTab() {
                 aria-label={`${p.name} 연결 진단 실행`}
                 className="p-1.5 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground disabled:opacity-50"
               >
-                {diagLog.running && diagLog.title === `${p.name} 연결 진단`
+                {diagName === p.name
                   ? <Loader2 className="w-4 h-4 animate-spin" />
                   : <Stethoscope className="w-4 h-4" />}
               </button>
@@ -428,28 +410,7 @@ export function LlmSettingsTab() {
             )}
           </div>
         )}
-        {(diagLog.running || diagLog.lines.length > 0) && (
-          <div className="px-4 py-3 border-t border-border">
-            <RunLogPanel
-              run={diagLog}
-              show={showDiagLog}
-              onShowChange={setShowDiagLog}
-              actions={
-                diagResult?.resolvedModel && diagResult.resolvedModel !== diagResult.model ? (
-                  <button
-                    type="button"
-                    onClick={applyResolvedModel}
-                    disabled={updateMut.isPending}
-                    title={`프로필 모델명을 '${diagResult.resolvedModel}' 로 저장`}
-                    className="inline-flex items-center h-7 text-xs px-2 rounded-xl border border-border bg-background hover:bg-secondary disabled:opacity-50"
-                  >
-                    모델명을 {diagResult.resolvedModel} 로 저장
-                  </button>
-                ) : undefined
-              }
-            />
-          </div>
-        )}
+
       </MacCard>
 
       {/* ── 용도별 라우팅 ── */}

@@ -76,6 +76,7 @@ export const ko = {
       assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS 작업흐름',
       mindmap: '마인드맵',
+      sheets: '시트',
       workflow: '워크플로',
       settings: '설정',
       jiraImport: 'Jira Excel 가져오기',

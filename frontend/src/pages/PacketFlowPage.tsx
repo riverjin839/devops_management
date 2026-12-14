@@ -9,9 +9,15 @@ import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { ClusterSidebar, DebugLogPanel, SelectClusterEmptyState, EmptyState, ErrorState, PageShell, RunLogPanel } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import {
+  ClusterSidebar,
+  DebugLogPanel,
+  SelectClusterEmptyState,
+  EmptyState,
+  ErrorState,
+  PageShell,
+} from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { topologyTraceApi } from '@/services/api';
@@ -46,23 +52,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'hubble',  label: 'Hubble 흐름' },
   { id: 'tcpdump', label: '원격 tcpdump' },
 ];
-
-/** 추적 응답 → 실행 로그 요약: 홉 수·경로 한 줄 + deny/warn/error 홉의 첫 메모. */
-function summarizeTrace(res: PacketFlowResponseV2): RunLogEntry[] {
-  const out: RunLogEntry[] = [];
-  const path = res.hops.map((h) => h.name.split('/').pop() || h.name).join(' → ');
-  out.push(['info', `홉 ${res.hops.length}개 · ${res.direction} · ${res.protocol}${res.port ? `:${res.port}` : ''}${path ? ` — ${path}` : ''}`]);
-  res.hops.forEach((h, i) => {
-    const bad = h.entityType === 'error' || h.verdict === 'deny' || h.verdict === 'warn';
-    if (!bad) return;
-    const level = h.entityType === 'error' || h.verdict === 'deny' ? 'error' : 'warn';
-    out.push([level, `홉 ${i + 1} ${h.name} · ${h.verdict}${h.notes[0] ? ` — ${h.notes[0]}` : ''}`]);
-  });
-  const denied = res.hops.filter((h) => h.verdict === 'deny').length;
-  const warned = res.hops.filter((h) => h.verdict === 'warn').length;
-  if (denied || warned) out.push([denied ? 'warn' : 'info', `차단 ${denied} · 경고 ${warned} — 홉을 눌러 정책 상세 확인`]);
-  return out;
-}
 
 function HopBreadcrumb({
   hops, selectedIndex, onSelect,
@@ -173,14 +162,10 @@ export function PacketFlowPage() {
 
   // 실행 수명주기 로그(추적·Hubble 조회·tcpdump 공유) — 결과는 그래프/표, 여기는 요청·대기·요약·실패 사유.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('packet-flow');
   const doTrace = async () => {
-    const cname = clusters.find((c) => c.id === clusterId)?.name ?? clusterId;
     const r = await runLogged(runLog, {
       title: '패킷 경로 추적',
-      first: `${cname} — ${direction === 'north-south' ? 'N-S' : 'E-W'} ${source.trim()} → ${destination.trim()} (${protocol}${port ? `:${port}` : ''}${direction === 'north-south' ? ` ${path.trim() || '/'}` : ''}) 추적 요청`,
-      fn: () => runMut.mutateAsync(),
-      summarize: summarizeTrace,
+      fn: () => runMut.mutateAsync()
     });
     if (r.ok) { setResponse(r.data); setSelectedIdx(null); }
   };
@@ -293,222 +278,220 @@ export function PacketFlowPage() {
               onRetry={() => { void clustersQ.refetch(); }}
             />
           ) : (<>
-          <MacCard
-            title="추적 대상"
-            rootClassName="mb-4"
-            className="space-y-3"
-            actions={<>
-              <div role="group" aria-label="추적 방향" className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px">
-                {(['north-south', 'east-west'] as PacketDirection[]).map((d) => (
-                  <button key={d} type="button" onClick={() => setDirection(d)}
-                    aria-pressed={direction === d}
-                    className={`px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
-                      direction === d ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}>
-                    {d === 'north-south' ? '외부 → 파드 (N-S)' : '파드 ↔ 파드 (E-W)'}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center gap-1">
-                {/* Pod-bottleneck cross-link (pod-bottleneck-analyzer PDCA) */}
-                {bottleneckPrefill && (
-                  <button
-                    type="button"
-                    onClick={handleGoBottleneck}
-                    aria-label="이 pod-pair 의 병목 진단으로 이동"
-                    title="병목 진단 페이지로 prefill 이동"
-                    className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80"
-                  >
-                    <Activity className="w-3.5 h-3.5" aria-hidden />
-                    병목 진단
-                  </button>
-                )}
-                {runMut.isPending ? (
-                  <button
-                    onClick={runMut.abort}
-                    className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
-                  >
-                    <Square className="w-4 h-4 fill-current" aria-hidden />
-                    중지
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => void doTrace()}
-                    disabled={!canRun}
-                    className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
-                  >
-                    <Play className="w-4 h-4" aria-hidden />
-                    추적
-                  </button>
-                )}
-              </div>
-            </>}
-          >
+            <MacCard
+              title="추적 대상"
+              rootClassName="mb-4"
+              className="space-y-3"
+              actions={<>
+                <div role="group" aria-label="추적 방향" className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px">
+                  {(['north-south', 'east-west'] as PacketDirection[]).map((d) => (
+                    <button key={d} type="button" onClick={() => setDirection(d)}
+                      aria-pressed={direction === d}
+                      className={`px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
+                        direction === d ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                      }`}>
+                      {d === 'north-south' ? '외부 → 파드 (N-S)' : '파드 ↔ 파드 (E-W)'}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1">
+                  {/* Pod-bottleneck cross-link (pod-bottleneck-analyzer PDCA) */}
+                  {bottleneckPrefill && (
+                    <button
+                      type="button"
+                      onClick={handleGoBottleneck}
+                      aria-label="이 pod-pair 의 병목 진단으로 이동"
+                      title="병목 진단 페이지로 prefill 이동"
+                      className="h-8 flex items-center gap-1.5 px-3 text-sm font-medium bg-secondary border border-border rounded-xl hover:bg-secondary/80"
+                    >
+                      <Activity className="w-3.5 h-3.5" aria-hidden />
+                      병목 진단
+                    </button>
+                  )}
+                  {runMut.isPending ? (
+                    <button
+                      onClick={runMut.abort}
+                      className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
+                    >
+                      <Square className="w-4 h-4 fill-current" aria-hidden />
+                      중지
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => void doTrace()}
+                      disabled={!canRun}
+                      className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+                    >
+                      <Play className="w-4 h-4" aria-hidden />
+                      추적
+                    </button>
+                  )}
+                </div>
+              </>}
+            >
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label htmlFor={f('source')} className="text-xs text-muted-foreground mb-1 block">
-                  {direction === 'north-south' ? '출발지 (외부)' : '출발 파드'}
-                </label>
-                <input
-                  id={f('source')}
-                  type="text" value={source} onChange={(e) => setSource(e.target.value)}
-                  placeholder={direction === 'north-south' ? 'internet 또는 203.0.113.5' : 'default/client-pod'}
-                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
-                />
-              </div>
-              <div>
-                <label htmlFor={f('destination')} className="text-xs text-muted-foreground mb-1 block">
-                  목적지 {direction === 'north-south' ? '(Ingress 호스트 / ns/서비스 / ns/파드)' : '(ns/파드 또는 ns/서비스:포트)'}
-                </label>
-                <input
-                  id={f('destination')}
-                  type="text" value={destination} onChange={(e) => setDestination(e.target.value)}
-                  placeholder={direction === 'north-south' ? 'api.example.com 또는 default/api:80' : 'default/backend:8080'}
-                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label htmlFor={f('protocol')} className="text-xs text-muted-foreground mb-1 block">프로토콜</label>
-                <select id={f('protocol')} value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}
-                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
-                  <option value="http">http</option>
-                  <option value="https">https</option>
-                  <option value="grpc">grpc</option>
-                  <option value="tcp">tcp</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor={f('port')} className="text-xs text-muted-foreground mb-1 block">포트 (선택)</label>
-                <input
-                  id={f('port')}
-                  type="number" value={port} onChange={(e) => setPort(e.target.value)}
-                  placeholder="443"
-                  className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
-                />
-              </div>
-              {direction === 'north-south' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor={f('path')} className="text-xs text-muted-foreground mb-1 block">경로</label>
+                  <label htmlFor={f('source')} className="text-xs text-muted-foreground mb-1 block">
+                    {direction === 'north-south' ? '출발지 (외부)' : '출발 파드'}
+                  </label>
                   <input
-                    id={f('path')}
-                    type="text" value={path} onChange={(e) => setPath(e.target.value)}
-                    placeholder="/"
+                    id={f('source')}
+                    type="text" value={source} onChange={(e) => setSource(e.target.value)}
+                    placeholder={direction === 'north-south' ? 'internet 또는 203.0.113.5' : 'default/client-pod'}
                     className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
                   />
                 </div>
+                <div>
+                  <label htmlFor={f('destination')} className="text-xs text-muted-foreground mb-1 block">
+                    목적지 {direction === 'north-south' ? '(Ingress 호스트 / ns/서비스 / ns/파드)' : '(ns/파드 또는 ns/서비스:포트)'}
+                  </label>
+                  <input
+                    id={f('destination')}
+                    type="text" value={destination} onChange={(e) => setDestination(e.target.value)}
+                    placeholder={direction === 'north-south' ? 'api.example.com 또는 default/api:80' : 'default/backend:8080'}
+                    className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label htmlFor={f('protocol')} className="text-xs text-muted-foreground mb-1 block">프로토콜</label>
+                  <select id={f('protocol')} value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}
+                    className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
+                    <option value="http">http</option>
+                    <option value="https">https</option>
+                    <option value="grpc">grpc</option>
+                    <option value="tcp">tcp</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor={f('port')} className="text-xs text-muted-foreground mb-1 block">포트 (선택)</label>
+                  <input
+                    id={f('port')}
+                    type="number" value={port} onChange={(e) => setPort(e.target.value)}
+                    placeholder="443"
+                    className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
+                  />
+                </div>
+                {direction === 'north-south' && (
+                  <div>
+                    <label htmlFor={f('path')} className="text-xs text-muted-foreground mb-1 block">경로</label>
+                    <input
+                      id={f('path')}
+                      type="text" value={path} onChange={(e) => setPath(e.target.value)}
+                      placeholder="/"
+                      className={cn(fieldClass, 'w-full h-8 px-3 text-sm font-mono')}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {runError && (
+                <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
+                  {formatApiError(runError)}
+                </div>
               )}
+            </MacCard>
+
+            {/* 탭 — WAI-ARIA tablist(←/→ 이동, D-178) */}
+            <div role="tablist" aria-label="패킷 흐름 분석 보기" className="flex items-center gap-1 mb-3 border-b border-border">
+              {TABS.map((t, ti) => (
+                <button
+                  key={t.id}
+                  ref={(el) => { tabRefs.current[ti] = el; }}
+                  type="button"
+                  role="tab"
+                  id={`${fid}-tab-${t.id}`}
+                  aria-selected={tab === t.id}
+                  aria-controls={`${fid}-tabpanel`}
+                  tabIndex={tab === t.id ? 0 : -1}
+                  onClick={() => setTab(t.id)}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                    e.preventDefault();
+                    const ni = (ti + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length;
+                    setTab(TABS[ni].id);
+                    tabRefs.current[ni]?.focus();
+                  }}
+                  className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+                    tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            {runError && (
-              <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
-                {formatApiError(runError)}
-              </div>
+            {/* 실행 로그 — 탭과 무관하게 이 화면의 마지막 실행(추적·Hubble·tcpdump) */}
+
+
+            {/* 탭 콘텐츠 */}
+            <div role="tabpanel" id={`${fid}-tabpanel`} aria-labelledby={`${fid}-tab-${tab}`}>
+            {tab === 'graph' && (
+              <>
+                {!response ? (
+                  <EmptyState
+                    icon={Info}
+                    title="아직 추적한 경로가 없습니다."
+                    description={'출발지·목적지를 입력하고 "추적"을 누르면 경로를 그래프로 확인할 수 있습니다.'}
+                  />
+                ) : (
+                  <>
+                    <HopBreadcrumb hops={response.hops} selectedIndex={selectedIdx} onSelect={setSelectedIdx} />
+                    <MacCard
+                      title="경로 그래프"
+                      description="노드 클릭 → 해당 홉의 적용 정책(CNP/KNP), Cilium Identity, 관련 리소스 확인"
+                      bodyPadding="p-0"
+                    >
+                      <div
+                        ref={graphBoxRef}
+                        className="relative overflow-hidden h-[560px]"
+                      >
+                        <FlowGraph3D
+                          hops={response.hops}
+                          onSelectHop={setSelectedIdx}
+                          selectedIndex={selectedIdx}
+                          width={graphDim.w}
+                          height={graphDim.h}
+                        />
+                        {selectedHop && (
+                          <HopDetailPanel
+                            hop={selectedHop}
+                            index={selectedIdx!}
+                            totalHops={response.hops.length}
+                            onClose={() => setSelectedIdx(null)}
+                          />
+                        )}
+                      </div>
+                    </MacCard>
+                  </>
+                )}
+              </>
             )}
-          </MacCard>
 
-          {/* 탭 — WAI-ARIA tablist(←/→ 이동, D-178) */}
-          <div role="tablist" aria-label="패킷 흐름 분석 보기" className="flex items-center gap-1 mb-3 border-b border-border">
-            {TABS.map((t, ti) => (
-              <button
-                key={t.id}
-                ref={(el) => { tabRefs.current[ti] = el; }}
-                type="button"
-                role="tab"
-                id={`${fid}-tab-${t.id}`}
-                aria-selected={tab === t.id}
-                aria-controls={`${fid}-tabpanel`}
-                tabIndex={tab === t.id ? 0 : -1}
-                onClick={() => setTab(t.id)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-                  e.preventDefault();
-                  const ni = (ti + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length;
-                  setTab(TABS[ni].id);
-                  tabRefs.current[ni]?.focus();
-                }}
-                className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                  tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {/* 실행 로그 — 탭과 무관하게 이 화면의 마지막 실행(추적·Hubble·tcpdump) */}
-          <div className="mb-3 empty:hidden">
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-          </div>
-
-          {/* 탭 콘텐츠 */}
-          <div role="tabpanel" id={`${fid}-tabpanel`} aria-labelledby={`${fid}-tab-${tab}`}>
-          {tab === 'graph' && (
-            <>
-              {!response ? (
-                <EmptyState
-                  icon={Info}
-                  title="아직 추적한 경로가 없습니다."
-                  description={'출발지·목적지를 입력하고 "추적"을 누르면 경로를 그래프로 확인할 수 있습니다.'}
+            {tab === 'hubble' && (
+              clusterId ? (
+                <HubbleTimeline
+                  clusterId={clusterId}
+                  runLog={runLog}
+                  initialFromPod={hubblePrefill.fromPod}
+                  initialToPod={hubblePrefill.toPod}
+                  initialToService={hubblePrefill.toService}
                 />
               ) : (
-                <>
-                  <HopBreadcrumb hops={response.hops} selectedIndex={selectedIdx} onSelect={setSelectedIdx} />
-                  <MacCard
-                    title="경로 그래프"
-                    description="노드 클릭 → 해당 홉의 적용 정책(CNP/KNP), Cilium Identity, 관련 리소스 확인"
-                    bodyPadding="p-0"
-                  >
-                    <div
-                      ref={graphBoxRef}
-                      className="relative overflow-hidden h-[560px]"
-                    >
-                      <FlowGraph3D
-                        hops={response.hops}
-                        onSelectHop={setSelectedIdx}
-                        selectedIndex={selectedIdx}
-                        width={graphDim.w}
-                        height={graphDim.h}
-                      />
-                      {selectedHop && (
-                        <HopDetailPanel
-                          hop={selectedHop}
-                          index={selectedIdx!}
-                          totalHops={response.hops.length}
-                          onClose={() => setSelectedIdx(null)}
-                        />
-                      )}
-                    </div>
-                  </MacCard>
-                </>
-              )}
-            </>
-          )}
+                <SelectClusterEmptyState />
+              )
+            )}
 
-          {tab === 'hubble' && (
-            clusterId ? (
-              <HubbleTimeline
-                clusterId={clusterId}
-                runLog={runLog}
-                initialFromPod={hubblePrefill.fromPod}
-                initialToPod={hubblePrefill.toPod}
-                initialToService={hubblePrefill.toService}
-              />
-            ) : (
-              <SelectClusterEmptyState />
-            )
-          )}
-
-          {tab === 'tcpdump' && (
-            clusterId ? (
-              <TcpdumpPanel clusterId={clusterId} runLog={runLog} />
-            ) : (
-              <SelectClusterEmptyState />
-            )
-          )}
-          </div>
+            {tab === 'tcpdump' && (
+              clusterId ? (
+                <TcpdumpPanel clusterId={clusterId} runLog={runLog} />
+              ) : (
+                <SelectClusterEmptyState />
+              )
+            )}
+            </div>
           </>)}
         </div>
       </PageShell>

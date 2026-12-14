@@ -21,7 +21,7 @@ from app.models.tenant import TenantMember
 from app.models.user import User
 
 # tenant_id 컬럼을 가진 테이블 — main.py 마이그레이션·테넌트 삭제 가드가 같은 목록을 쓴다.
-TENANT_SCOPED_TABLES = ("projects", "work_items", "work_guides", "ops_notes", "mindmaps", "metric_cards")
+TENANT_SCOPED_TABLES = ("projects", "work_items", "work_guides", "ops_notes", "mindmaps", "metric_cards", "sheet_docs")
 
 
 def user_tenant_ids(db: Session, user: User) -> frozenset[UUID]:

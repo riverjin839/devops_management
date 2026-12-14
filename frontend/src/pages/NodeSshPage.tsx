@@ -7,7 +7,13 @@ import {
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
 import { useClusters } from '@/hooks/useCluster';
 import {
-  ClusterSidebar, ConfirmDialog, EmptyState, ErrorState, PageShell, RunLogPanel, SegTabs, useToast,
+  ClusterSidebar,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  PageShell,
+  SegTabs,
+  useToast,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
@@ -27,7 +33,6 @@ import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
 import { useRunLog, type RunLogHandle } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useSshFavorites } from '@/hooks/useSshFavorites';
 import { nodeSshApi } from '@/services/api';
 import type { SshFavorite } from '@/types';
@@ -103,7 +108,6 @@ export function NodeSshPage() {
   const navigate = useNavigate();
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('node-ssh-connect');
   const handles = useRef(new Map<string, RunLogHandle>());
   const controls = useRef(new Map<string, { current: SshTerminalControl | null }>());
   const controlRef = (id: string) => {
@@ -211,7 +215,6 @@ export function NodeSshPage() {
       toast.error('팝업이 차단되었습니다', '브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 시도하세요.');
       return;
     }
-    runLog.log('info', `[${targetLabel(s.target)}] 세션을 새 창으로 옮겼습니다`);
     closeSession(s.id);
   };
 
@@ -427,7 +430,7 @@ export function NodeSshPage() {
             </span>
           </div>
 
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} idleHint="연결하면 노드별 연결 단계·종료 사유와 즐겨찾기 보내기가 여기 쌓입니다." />
+
 
           {/* 분할 칸 — 세션은 다른 쪽에 있어도 마운트한 채 숨긴다(연결 유지). */}
           <div className="grid grid-cols-2 grid-rows-2 gap-2 h-[calc(100vh_-_16rem)] min-h-[520px]">

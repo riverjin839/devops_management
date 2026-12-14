@@ -10,13 +10,18 @@ import {
 import { useCanOperate, type CanOperate } from '@/hooks/useCanOperate';
 import type { OntologyEntity, OntologyEntityType, OntologyImpactResponse } from '@/types';
 import {
-  PageHeader, LoadingState, EmptyState, ErrorState, SelectClusterEmptyState, RunLogPanel, ClusterSidebar, useToast,
+  PageHeader,
+  LoadingState,
+  EmptyState,
+  ErrorState,
+  SelectClusterEmptyState,
+  ClusterSidebar,
+  useToast,
 } from '@/components/common';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { cssVarColor, useThemeColorKey } from '@/lib/chartTokens';
 import { escapeHtml } from '@/lib/html';
 import { formatApiError, cn } from '@/lib/utils';
@@ -110,7 +115,6 @@ function isImpactTarget(t: OntologyEntityType): boolean {
 const IMPACT_TARGET_HINT = '설정 항목·커널 파라미터만 영향 분석을 할 수 있습니다';
 
 const IMPACT_MAX_DEPTH = 4;
-const LOG_ITEM_CAP = 200;
 const VIEW_KEY = 'ontology-view';
 
 type ViewMode = 'graph' | 'list';
@@ -121,24 +125,6 @@ function loadViewMode(): ViewMode {
 
 function pct(v: number): string {
   return `${(v * 100).toFixed(0)}%`;
-}
-
-/** 영향 분석 응답 → 실행 로그 줄(영향 엔티티·경로는 한 건당 한 줄, 200건 초과분은 "외 N건"). */
-function impactLines(r: OntologyImpactResponse): RunLogEntry[] {
-  const out: RunLogEntry[] = [[
-    'info',
-    `분석 완료 — 영향 반경 점수 ${pct(r.blastRadiusScore)} · 영향 엔티티 ${r.impactedEntities.length} · 영향 경로 ${r.impactPaths.length} · 최대 깊이 ${IMPACT_MAX_DEPTH} · 기록 ${r.eventId.slice(0, 8)}`,
-  ]];
-  if (r.impactedEntities.length === 0) out.push(['info', '영향 받는 엔티티 없음']);
-  for (const e of r.impactedEntities.slice(0, LOG_ITEM_CAP)) {
-    out.push(['info', `영향 엔티티 — ${e.name} (${entityLabel(e.entityType)})`]);
-  }
-  if (r.impactedEntities.length > LOG_ITEM_CAP) out.push(['info', `영향 엔티티 외 ${r.impactedEntities.length - LOG_ITEM_CAP}건`]);
-  r.impactPaths.slice(0, LOG_ITEM_CAP).forEach((p, i) => {
-    out.push(['info', `경로 ${i + 1} · ${pct(p.score)} · 깊이 ${Math.max(p.pathNames.length - 1, 0)} — ${p.pathNames.join(' → ')}`]);
-  });
-  if (r.impactPaths.length > LOG_ITEM_CAP) out.push(['info', `경로 외 ${r.impactPaths.length - LOG_ITEM_CAP}건`]);
-  return out;
 }
 
 // ── 그래프 노드/링크 타입 ──────────────────────────────────────────────────────
@@ -610,7 +596,6 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
   const graph = graphQ.data;
   const { mutateAsync: analyzeImpact } = useAnalyzeImpact();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('ontology-impact');
   // 엔티티·관계 추가는 operator + 이 클러스터 operate. 영향 분석은 조회 권한이라 막지 않는다.
   const op = useCanOperate(clusterId || null);
 
@@ -744,7 +729,6 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
     try {
       const r = await runLogged(runLog, {
         title: '변경 영향 분석',
-        first: `${clusterName} · ${node.name} (${entityLabel(node.entityType)}) — 변경 영향 분석 요청(최대 깊이 ${IMPACT_MAX_DEPTH})`,
         fn: () => analyzeImpact({
           clusterId: reqCluster,
           configEntityId: reqEntity,
@@ -754,8 +738,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
           title: `${node.name} 변경 영향 분석`,
           maxDepth: IMPACT_MAX_DEPTH,
         }),
-        summarize: impactLines,
-        keepOpen: true,
+        keepOpen: true
       });
       if (!r.ok) return; // 실패는 runLogged 가 error 줄 + end 를 남겼다
       if (clusterIdRef.current !== reqCluster || selectedIdRef.current !== reqEntity) {
@@ -768,7 +751,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
     } finally {
       setAnalyzingId((cur) => (cur === reqEntity ? null : cur));
     }
-  }, [clusterId, clusterName, analyzeImpact, runLog]);
+  }, [clusterId, analyzeImpact, runLog]);
 
   const analyzeFromRow = useCallback((n: GNode) => {
     selectEntity(n.id);
@@ -1008,11 +991,7 @@ export function OntologyPage({ embedded = false }: { embedded?: boolean } = {}) 
         </div>
 
         {/* 영향 분석 실행 로그 — 캔버스를 가리지 않도록 툴바 아래 고정 영역 */}
-        {(runLog.running || runLog.lines.length > 0) && (
-          <div className="px-4 py-2 bg-card border-b border-border/60 flex-shrink-0">
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-40" />
-          </div>
-        )}
+
 
         {/* 그래프/목록 영역 */}
         <div ref={containerRef} className="flex-1 relative overflow-hidden">

@@ -5,14 +5,6 @@ import type { AllocNamespacesResponse, EffRun } from '@/types';
 export type EffRange = '24h' | '7d' | '30d';
 export const RANGE_OPTIONS: EffRange[] = ['24h', '7d', '30d'];
 
-const LOG_PREF_KEY = 'pep.k8s-efficiency.showLog';
-export function readLogPref(): boolean {
-  try { return localStorage.getItem(LOG_PREF_KEY) !== '0'; } catch { return true; }
-}
-export function writeLogPref(v: boolean) {
-  try { localStorage.setItem(LOG_PREF_KEY, v ? '1' : '0'); } catch { /* ignore */ }
-}
-
 export const RUN_TYPE_LABEL: Record<EffRun['runType'], string> = {
   collect: '수집', recommend: '추천 생성', rightsize_apply: 'request 적용', quota_adjust: 'Quota 조정', custom_scale: 'CR 스케일',
 };

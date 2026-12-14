@@ -6,8 +6,14 @@ import {
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import {
-  ClusterSidebar, ConfirmDialog, useToast, EmptyState, ErrorState, LoadingState, PageShell,
-  RunLogPanel, SelectClusterEmptyState,
+  ClusterSidebar,
+  ConfirmDialog,
+  useToast,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageShell,
+  SelectClusterEmptyState,
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
@@ -21,8 +27,7 @@ import {
   useUpdateArchLayout, useCreateManualNode, useUpdateManualNode, useDeleteManualNode,
   useCreateManualEdge, useDeleteManualEdge,
 } from '@/hooks/useArchDoc';
-import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry, type RunLogLevel } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged, pollIntoRunLog, summarizeLines, type RunLogEntry } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusterRouteParam } from '@/hooks/useClusterRouteParam';
 import { pickParam, useUrlParam } from '@/hooks/useUrlParams';
@@ -35,53 +40,7 @@ import { formatApiError } from '@/lib/utils';
 const FLOW_HIDDEN_KINDS = new Set(['PVC']);
 const VIEWS = ['architecture', 'flow'] as const;
 
-// ── 실행 로그 요약 (D-136) ────────────────────────────────────────────────────
-const LOG_ITEM_CAP = 200;
 const LLM_DONE = new Set<ArchDoc['llmStatus']>(['ok', 'failed', 'offline', 'error']);
-
-/** 배열 항목을 한 건당 한 줄로 — 앞 200건 + "외 N건". */
-function itemLines(items: string[], level: RunLogLevel, fmt: (v: string) => string): RunLogEntry[] {
-  const out: RunLogEntry[] = items.slice(0, LOG_ITEM_CAP).map((v) => [level, fmt(v)]);
-  if (items.length > LOG_ITEM_CAP) out.push([level, `외 ${items.length - LOG_ITEM_CAP}건`]);
-  return out;
-}
-
-/** 동기화 응답(ArchDoc) → 실행 로그 줄. */
-function syncSummaryLines(d: ArchDoc, prune: boolean): RunLogEntry[] {
-  const out: RunLogEntry[] = [];
-  if (d.lastSyncStatus === 'failed') {
-    out.push(['error', `동기화 실패 — ${d.syncError || '사유 미상'}`]);
-    return out;
-  }
-  const g = d.autoGraph;
-  const warnings = g?.warnings ?? [];
-  if (d.lastSyncStatus === 'partial') {
-    out.push(['warn', `부분 성공 — 경고 ${warnings.length}건${g?.truncated ? ' · 그래프 상한 초과로 잘림' : ''}`]);
-  } else if (d.lastSyncStatus === 'ok') {
-    out.push(['info', `동기화 완료${prune ? ' (사라진 노드 정리 포함)' : ''}`]);
-  } else {
-    out.push(['warn', `동기화 상태 ${d.lastSyncStatus} — 아직 결과가 확정되지 않음`]);
-  }
-  if (g) {
-    const stale = g.nodes.filter((n) => n.stale).length;
-    out.push(['info', `노드 ${g.nodes.length}${stale ? `(사라진 노드 ${stale})` : ''} · 엣지 ${g.edges.length} · 실트래픽 엣지 ${d.trafficEdges.length} · 수동 노드 ${d.manualNodes.length} · 수동 엣지 ${d.manualEdges.length}`]);
-  }
-  out.push(...itemLines(warnings, 'warn', (w) => `경고 — ${w}`));
-  if (g?.truncated) out.push(['warn', '노드 수 상한으로 그래프가 잘림 — 일부 리소스가 다이어그램에 빠졌을 수 있음']);
-  const dr = d.drift;
-  const added = dr?.added ?? [];
-  const removed = dr?.removed ?? [];
-  const changed = dr?.changed ?? [];
-  if (added.length + removed.length + changed.length > 0) {
-    out.push(['info', `변경 감지 — 추가 ${added.length} · 제거 ${removed.length} · 변경 ${changed.length}`]);
-    out.push(...itemLines(added, 'info', (v) => `추가 — ${v}`));
-    out.push(...itemLines(removed, 'info', (v) => `제거 — ${v}`));
-    out.push(...itemLines(changed, 'info', (v) => `변경 — ${v}`));
-  } else {
-    out.push(['info', '이전 동기화 대비 변경 없음']);
-  }
-  return out;
-}
 
 /** LLM 결과 상태 → 실행 로그 줄(재생성 응답·첫 동기화 후 폴링 공용). */
 function llmResultLines(d: ArchDoc): RunLogEntry[] {
@@ -165,8 +124,6 @@ export function ServiceArchitecturePage() {
 
   // 실행 로그 — 동기화·정리 동기화·AI 재생성이 공유한다. 패널은 마지막 실행 버튼 근처에 둔다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('arch-doc-sync');
-  const [logSlot, setLogSlot] = useState<'sync' | 'llm'>('sync');
   const pollAbort = useRef<AbortController | null>(null);
   const pollDone = useRef<Promise<unknown> | null>(null);
   useEffect(() => () => pollAbort.current?.abort(), []);
@@ -353,22 +310,14 @@ export function ServiceArchitecturePage() {
     setDisplay(next);
   };
 
-  const moduleLabel = () => {
-    if (!selectedModule) return serviceId ?? '';
-    return `${selectedModule.serviceName}${selectedModule.namespace ? ` (${selectedModule.namespace})` : ''}`;
-  };
-
   const runSync = async (prune = false) => {
     const sid = serviceId;
     if (!sid) return;
     await stopPoll();
-    setLogSlot('sync');
     const r = await runLogged(runLog, {
       title: prune ? '정리 동기화' : '동기화',
-      first: `${moduleLabel()} — ${prune ? '정리 동기화(참조되지 않는 사라진 노드 제거)' : 'K8S 리소스 수집·현행화'} 요청`,
       fn: () => syncMut.mutateAsync({ prune }),
-      summarize: (d) => syncSummaryLines(d, prune),
-      keepOpen: true,
+      keepOpen: true
     });
     if (!r.ok) {
       if (!r.aborted) toast.error(formatApiError(r.error));
@@ -376,7 +325,7 @@ export function ServiceArchitecturePage() {
     }
     const d = r.data;
     if (d.lastSyncStatus === 'failed') toast.error(d.syncError || '동기화에 실패했습니다.');
-    else if (d.lastSyncStatus === 'partial') toast.warning(`${prune ? '정리 동기화' : '현행화'} 부분 성공 — 경고 ${d.autoGraph?.warnings.length ?? 0}건`, '실행 로그에서 경고를 확인하세요.');
+    else if (d.lastSyncStatus === 'partial') toast.warning(`${prune ? '정리 동기화' : '현행화'} 부분 성공 — 경고 ${d.autoGraph?.warnings.length ?? 0}건`, summarizeLines(d.autoGraph?.warnings ?? []));
     else toast.success(prune ? '정리 동기화 완료' : '현행화 완료');
 
     // 첫 동기화 성공 시 백엔드가 LLM 생성을 Celery 로 걸어 둔다 — 문서를 재조회해 llmStatus 변화를 이어 쓴다.
@@ -385,7 +334,6 @@ export function ServiceArchitecturePage() {
       r.run.end();
       return;
     }
-    r.run.log('info', 'AI 아키텍처 분석이 백그라운드로 요청됨 — 완료까지 진행 추적');
     const ctrl = new AbortController();
     pollAbort.current = ctrl;
     const p = pollIntoRunLog<ArchDoc>(r.run, {
@@ -412,12 +360,9 @@ export function ServiceArchitecturePage() {
       return;
     }
     await stopPoll();
-    setLogSlot('llm');
     const r = await runLogged(runLog, {
       title: 'AI 재생성',
-      first: `${moduleLabel()} — AI 아키텍처 분석 재생성 요청(LLM 응답까지 최대 180초)`,
-      fn: () => llmMut.mutateAsync(),
-      summarize: llmResultLines,
+      fn: () => llmMut.mutateAsync()
     });
     if (!r.ok) {
       if (!r.aborted) toast.error(formatApiError(r.error));
@@ -430,10 +375,6 @@ export function ServiceArchitecturePage() {
     else if (d.llmStatus === 'ok') toast.success('AI 분석 갱신됨');
   };
 
-  const logPanel = (
-    <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-  );
-  const hasLog = runLog.running || runLog.lines.length > 0;
 
   const saveAnnotation = (nodeId: string, text: string | null) => {
     patchMut.mutate({ annotations: [{ id: nodeId, text }] }, {
@@ -678,10 +619,6 @@ export function ServiceArchitecturePage() {
               </button>
             </>}
           >
-            {hasLog && logSlot === 'sync' && (
-              <div className="px-4 py-3 border-b border-border">{logPanel}</div>
-            )}
-
             {editMode && display === 'canvas' && (
               <div className="px-4 py-1.5 text-xs text-primary bg-secondary/40 border-b border-border">
                 편집 모드: {linkSourceId
@@ -780,7 +717,6 @@ export function ServiceArchitecturePage() {
                 nodeName={nodeName}
                 regenerating={llmMut.isPending}
                 onRegenerate={() => { void runRegenerate(); }}
-                runLog={hasLog && logSlot === 'llm' ? logPanel : null}
                 savingSummary={patchMut.isPending}
                 onSaveSummaryOverride={(text) => patchMut.mutate({ summaryOverride: text }, {
                   onError: (e) => toast.error(formatApiError(e)),

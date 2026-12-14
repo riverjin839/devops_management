@@ -12,7 +12,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { formatApiError, cn } from '@/lib/utils';
-import { runLogged, consoleRunLines, type RunLog } from '@/hooks/useRunLog';
+import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { fieldClass } from '@/components/ui/input';
 
 interface Props {
@@ -165,17 +165,11 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
     },
   });
 
-  const targetDesc = `${selectedNode ? `${selectedNode} ` : ''}${username}@${host}:${port}`;
-
   // 인터페이스 조회 — 예전엔 실패가 화면에 남지 않았다(오류 무음). 이제 실행 로그에 사유가 남는다.
   const doIfaceQuery = async () => {
     const r = await runLogged(runLog, {
       title: '인터페이스 조회',
-      first: `${targetDesc} 에 SSH 접속 후 네트워크 인터페이스 목록 조회 요청`,
-      fn: () => ifaceMut.mutateAsync(),
-      summarize: (ifaces) => (ifaces.length
-        ? [['info', `인터페이스 ${ifaces.length}개 — ${ifaces.slice(0, 12).join(', ')}${ifaces.length > 12 ? ' …' : ''}`]]
-        : [['warn', '조회된 인터페이스 없음 — 직접 입력하세요']]),
+      fn: () => ifaceMut.mutateAsync()
     });
     if (r.ok) {
       setIfaceOptions(r.data);
@@ -205,12 +199,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
   const doCapture = async () => {
     const r = await runLogged(runLog, {
       title: '원격 tcpdump 캡처',
-      first: `${targetDesc} — tcpdump -i ${iface}${bpf ? ` '${bpf}'` : ''} · ${duration}s · 최대 ${count}패킷${useSudo ? ' · sudo' : ''} 실행 요청`,
-      fn: () => runMut.mutateAsync(),
-      summarize: (res) => [
-        ...consoleRunLines({ host: res.host, status: res.status, exitCode: res.exitCode, durationMs: res.durationMs, stderr: res.stderr, error: res.error }),
-        [res.packets.length ? 'info' : 'warn', `캡처 패킷 ${res.packets.length}개${res.packets.length ? '' : ' — BPF 필터·duration 을 조정해 보세요'}`],
-      ],
+      fn: () => runMut.mutateAsync()
     });
     if (r.ok) setResult(r.data);
   };

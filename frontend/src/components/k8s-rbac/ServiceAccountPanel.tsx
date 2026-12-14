@@ -1,7 +1,14 @@
 /** ServiceAccount 목록 — 연결된 권한을 함께 보여주고, kubeconfig 재발급·권한 회수·삭제를 한다. */
 import { Fragment, useMemo, useState } from 'react';
 import { AlertTriangle, ChevronRight, KeyRound, Search, ShieldCheck, ShieldOff, Trash2, UserPlus } from 'lucide-react';
-import { ConfirmDialog, EmptyState, ErrorState, LoadingState, RunLogPanel, SearchableSelect, useToastSafe } from '@/components/common';
+import {
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  SearchableSelect,
+  useToastSafe,
+} from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import {
@@ -11,7 +18,6 @@ import {
   useDeleteServiceAccount,
   useIssueKubeconfig,
 } from '@/hooks/useK8sRbac';
-import { useLogPref } from '@/hooks/useLogPref';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { formatApiError, cn } from '@/lib/utils';
@@ -107,7 +113,6 @@ export function ServiceAccountPanel({
 
   // 실행 로그(D-089) — 생성·재발급·회수·삭제 모두 같은 로그에 남긴다. 펼침 여부는 화면별로 기억한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('k8s-rbac-sa');
 
   const createSa = useCreateServiceAccount(clusterId);
   const deleteSa = useDeleteServiceAccount(clusterId);
@@ -144,9 +149,7 @@ export function ServiceAccountPanel({
     const name = newName.trim();
     const r = await runLogged(runLog, {
       title: 'ServiceAccount 생성',
-      first: `${ns}/${name} 생성 요청`,
-      fn: () => createSa.mutateAsync({ namespace: ns, name }),
-      summarize: () => [['info', `생성됨 · ServiceAccount ${ns}/${name}`]],
+      fn: () => createSa.mutateAsync({ namespace: ns, name })
     });
     if (r.ok) {
       toast.success('ServiceAccount 생성됨', `${ns}/${name}`);
@@ -163,9 +166,7 @@ export function ServiceAccountPanel({
     setPendingDelete(null);
     const r = await runLogged(runLog, {
       title: 'ServiceAccount 삭제',
-      first: `${sa.namespace}/${sa.name} 삭제 요청 — 롤·바인딩은 남습니다`,
-      fn: () => deleteSa.mutateAsync({ namespace: sa.namespace, name: sa.name }),
-      summarize: () => [['info', `삭제됨 · ServiceAccount ${sa.namespace}/${sa.name}`]],
+      fn: () => deleteSa.mutateAsync({ namespace: sa.namespace, name: sa.name })
     });
     if (r.ok) toast.success('ServiceAccount 삭제됨', `${sa.namespace}/${sa.name}`);
     else if (!r.aborted) toast.error('삭제 실패', formatApiError(r.error));
@@ -182,21 +183,15 @@ export function ServiceAccountPanel({
     const sa = pendingIssue;
     if (!sa) return;
     setPendingIssue(null);
-    const tokenText = longLived ? '만료 없는 Secret 토큰' : `단기 토큰 ${TTL_OPTIONS.find((o) => o.value === ttl)?.label ?? ''}`;
     const r = await runLogged(runLog, {
       title: 'kubeconfig 재발급',
-      first: `${sa.namespace}/${sa.name} — ${tokenText} 요청`,
       fn: () =>
         issue.mutateAsync({
           namespace: sa.namespace,
           serviceAccount: sa.name,
           longLivedToken: longLived,
           tokenTtlSeconds: longLived ? undefined : ttl,
-        }),
-      summarize: (res) => [
-        ['info', `발급됨 · 서버 ${res.server} · 방식 ${res.mode}`],
-        [res.expiresAt ? 'info' : 'warn', res.expiresAt ? `만료 ${res.expiresAt.replace('T', ' ').slice(0, 16)}` : '만료 없음 — Secret 을 지워야 회수됩니다'],
-      ],
+        })
     });
     if (r.ok) {
       setCredential({
@@ -227,62 +222,42 @@ export function ServiceAccountPanel({
     const plan = revokePlan;
     if (!sa || !plan) return;
     setPendingRevoke(null);
-    const total = plan.bindings.length + plan.roles.length + 1;
     const r = await runLogged(runLog, {
       title: '권한 회수',
-      first: `${sa.namespace}/${sa.name} — 바인딩 ${plan.bindings.length} · 롤 ${plan.roles.length} · ServiceAccount 1 삭제`,
-      heartbeatMs: 0,
       fn: async (run) => {
         const failed: string[] = [];
-        const step = async (name: string, label: string, items: (() => Promise<unknown>)[], names: string[]) => {
+        const step = async (items: (() => Promise<unknown>)[], names: string[]) => {
           if (items.length === 0) return;
-          run.setStep(name, label, 'running');
-          let bad = 0;
           for (let i = 0; i < items.length; i += 1) {
             try {
               await items[i]();
-              run.log('info', `삭제됨 · ${names[i]}`);
             } catch (e) {
-              bad += 1;
               failed.push(names[i]);
               run.log('error', `삭제 실패 · ${names[i]} — ${formatApiError(e)}`);
             }
           }
-          run.setStep(name, label, bad ? 'failed' : 'done');
         };
         for (const b of plan.sharedBindings) {
           run.log('warn', `남김 · ${bindingLabel(b)} — 다른 대상(${b.subjects.length - 1}개)도 묶여 있어 지우지 않습니다`);
         }
         await step(
-          'bindings',
-          `바인딩 ${plan.bindings.length}`,
           plan.bindings.map((b) => () => deleteBinding.mutateAsync({ kind: b.kind, name: b.name, namespace: b.namespace })),
           plan.bindings.map(bindingLabel),
         );
         await step(
-          'roles',
-          `롤 ${plan.roles.length}`,
           plan.roles.map((x) => () => deleteRole.mutateAsync({ scope: x.scope, namespace: x.namespace, name: x.name })),
           plan.roles.map(roleLabel),
         );
         await step(
-          'sa',
-          'ServiceAccount',
           [() => deleteSa.mutateAsync({ namespace: sa.namespace, name: sa.name })],
           [`ServiceAccount ${sa.namespace}/${sa.name}`],
         );
         return failed;
-      },
-      summarize: (failed) => [
-        [failed.length ? 'warn' : 'info', `${total}건 중 ${total - failed.length}건 삭제 · 실패 ${failed.length}`],
-        ...(failed.length
-          ? [['warn', `남은 오브젝트: ${failed.join(', ')} — 잠시 뒤 회수를 다시 실행하거나(지운 것은 건너뜀), 바인딩·롤 탭에서 이 이름으로 검색해 지우세요`] as ['warn', string]]
-          : []),
-      ],
+      }
     });
     if (r.ok) {
       if (r.data.length === 0) toast.success('권한 회수됨', `${sa.namespace}/${sa.name}`);
-      else toast.warning('일부만 회수됨', `${r.data.length}건 삭제 실패 — 실행 로그를 확인하세요`);
+      else toast.warning('일부만 회수됨', `${r.data.length}건 삭제 실패: ${r.data.slice(0, 3).join(', ')}${r.data.length > 3 ? ` 외 ${r.data.length - 3}건` : ''}`);
     } else if (!r.aborted) {
       toast.error('회수 실패', formatApiError(r.error));
     }
@@ -382,11 +357,7 @@ export function ServiceAccountPanel({
           </div>
         )}
 
-        {(runLog.running || runLog.lines.length > 0) && (
-          <div className="mb-3">
-            <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-          </div>
-        )}
+
 
         {isLoading ? (
           <LoadingState compact />
