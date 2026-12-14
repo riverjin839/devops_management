@@ -31,7 +31,7 @@ const PROVIDERS: ProviderOption[] = [
   {
     id: 'aws-eks',
     label: 'AWS EKS',
-    sub: 'Amazon Elastic K8s',
+    sub: 'Amazon Elastic K8S',
     icon: <Cloud className="w-6 h-6" />,
     color: 'border-chart-7/40 bg-chart-7/10 text-chart-7-text',
     defaultPort: '443',

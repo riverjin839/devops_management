@@ -875,8 +875,8 @@ function AnalysisScopePanel() {
 
   return (
     <MacCard
-      title="자동 분석 범위 (알람 · K8s 이벤트)"
-      titleExtra={<InfoHint label="자동 분석 범위" text="알람 또는 K8s 이벤트(kubewatch) 수신 시 규칙(소스·클러스터·네임스페이스·알람명·reason·심각도)에 매칭되면 AI 분석을 자동 실행한다. 규칙은 priority 오름차순 first-match, 같은 대상은 디바운스로 중복 분석되지 않는다. 시간당 상한·디바운스로 부하를 제한하며, 사용량 표를 보면서 점진적으로 넓힌다." />}
+      title="자동 분석 범위 (알람 · K8S 이벤트)"
+      titleExtra={<InfoHint label="자동 분석 범위" text="알람 또는 K8S 이벤트(kubewatch) 수신 시 규칙(소스·클러스터·네임스페이스·알람명·reason·심각도)에 매칭되면 AI 분석을 자동 실행한다. 규칙은 priority 오름차순 first-match, 같은 대상은 디바운스로 중복 분석되지 않는다. 시간당 상한·디바운스로 부하를 제한하며, 사용량 표를 보면서 점진적으로 넓힌다." />}
       bodyPadding="p-0"
       actions={
         <label className="flex items-center gap-2 text-sm shrink-0">
@@ -937,7 +937,7 @@ function AnalysisScopePanel() {
                 <th className="text-left px-3 py-2 font-medium">소스</th>
                 <th className="text-left px-3 py-2 font-medium">클러스터</th>
                 <th className="text-left px-3 py-2 font-medium">네임스페이스</th>
-                <th className="text-left px-3 py-2 font-medium" title="K8s 이벤트는 reason 필드에 매칭">알람명/Reason 패턴</th>
+                <th className="text-left px-3 py-2 font-medium" title="K8S 이벤트는 reason 필드에 매칭">알람명/Reason 패턴</th>
                 <th className="text-left px-3 py-2 font-medium">심각도≥</th>
                 <th className="text-left px-3 py-2 font-medium">시간당</th>
                 <th className="text-left px-3 py-2 font-medium">로그</th>
@@ -978,9 +978,9 @@ function AnalysisScopePanel() {
                       <input
                         type="checkbox" checked={rule.sources.includes('k8s_event')}
                         onChange={() => toggleRuleSource(idx, 'k8s_event')}
-                        aria-label="K8s 이벤트 소스 적용" className="rounded"
+                        aria-label="K8S 이벤트 소스 적용" className="rounded"
                       />
-                      K8s 이벤트
+                      K8S 이벤트
                     </label>
                   </td>
                   <td className="px-3 py-2">

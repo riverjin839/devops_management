@@ -256,13 +256,13 @@ export function ClusterManagePage() {
     { key: 'bond1',    label: 'bond1',       w: 180,
       tip: '모든 노드의 bond1 인터페이스 IP 를 같은 압축 표기로 묶어 표시. 행의 NIC 수집(SSH) 후에 채워집니다.' },
     { key: 'pod',      label: 'Pod CIDR',    w: 150,
-      tip: 'kube-controller-manager 정적 Pod 의 --cluster-cidr 플래그에서 추출. 관리형 K8s 라 플래그를 못 읽으면 비어 있습니다.' },
+      tip: 'kube-controller-manager 정적 Pod 의 --cluster-cidr 플래그에서 추출. 관리형 K8S 라 플래그를 못 읽으면 비어 있습니다.' },
     { key: 'svc',      label: 'Service CIDR', w: 150,
       tip: 'kube-apiserver 정적 Pod 의 --service-cluster-ip-range 플래그에서 추출.' },
     { key: 'maxpod',   label: '노드당 최대 Pod', w: 110, center: true,
       tip: '마스터 노드의 할당 가능 Pod 수(allocatable.pods) — 한 노드에 띄울 수 있는 최대 Pod 수.' },
-    { key: 'k8s',      label: 'K8s / Cilium', w: 160,
-      tip: 'K8s 버전: API 서버가 보고하는 버전. Cilium 버전: cilium-config ConfigMap 또는 cilium-agent 이미지 태그. Cilium 칩을 누르면 Cilium 설정을 봅니다.' },
+    { key: 'k8s',      label: 'K8S / Cilium', w: 160,
+      tip: 'K8S 버전: API 서버가 보고하는 버전. Cilium 버전: cilium-config ConfigMap 또는 cilium-agent 이미지 태그. Cilium 칩을 누르면 Cilium 설정을 봅니다.' },
     { key: 'nodeip',   label: '노드 IP',     w: 320,
       tip: '노드별 InternalIP. NIC 상세(bond0/bond1, 공인/사설 IP)는 행의 NIC 수집(SSH) 버튼으로 채웁니다. 비어 있으면 셀의 재수집 버튼으로 바로 수집할 수 있습니다.' },
   ];
@@ -568,7 +568,7 @@ export function ClusterManagePage() {
       });
       if (r.ok) {
         await queryClient.refetchQueries({ queryKey: ['clusters'] });
-        toast.success('재수집됨', `${cluster.name} 의 노드 IP · K8s 버전 등이 갱신됐습니다. 반영된 값은 실행 로그에 있습니다.`);
+        toast.success('재수집됨', `${cluster.name} 의 노드 IP · K8S 버전 등이 갱신됐습니다. 반영된 값은 실행 로그에 있습니다.`);
       } else if (!r.aborted) {
         toast.error('재수집 실패', formatApiError(r.error));
       }
@@ -1085,7 +1085,7 @@ export function ClusterManagePage() {
                     ))}
                     <th className="relative px-3 py-2.5 text-left text-sm font-semibold text-muted-foreground shadow-[inset_0_-1px_0_hsl(var(--border))]">
                       <span className="inline-flex items-center gap-1">
-                        <span title="행 단위 동작 — 연결 검증 · 재수집(미리보기) · NIC 수집(SSH) · 전체 수정 · 삭제. Cilium 설정은 K8s / Cilium 칸의 Cilium 칩으로 엽니다." className="cursor-help">편집</span>
+                        <span title="행 단위 동작 — 연결 검증 · 재수집(미리보기) · NIC 수집(SSH) · 전체 수정 · 삭제. Cilium 설정은 K8S / Cilium 칸의 Cilium 칩으로 엽니다." className="cursor-help">편집</span>
                         <Tooltip>
                           <TooltipTrigger
                             type="button"
@@ -1095,7 +1095,7 @@ export function ClusterManagePage() {
                             <HelpCircle className="w-3 h-3" />
                           </TooltipTrigger>
                           <TooltipContent side="bottom" className="max-w-72 whitespace-normal text-left leading-relaxed font-normal normal-case">
-                            행 단위 동작 — 연결 검증 · 재수집(미리보기) · NIC 수집(SSH) · 전체 수정 · 삭제. Cilium 설정은 K8s / Cilium 칸의 Cilium 칩으로 엽니다.
+                            행 단위 동작 — 연결 검증 · 재수집(미리보기) · NIC 수집(SSH) · 전체 수정 · 삭제. Cilium 설정은 K8S / Cilium 칸의 Cilium 칩으로 엽니다.
                           </TooltipContent>
                         </Tooltip>
                       </span>
@@ -1303,7 +1303,7 @@ export function ClusterManagePage() {
           </fieldset>
           <p>
             노드 IP 외에도{' '}
-            <strong className="text-foreground">호스트명 · CIDR · K8s/Cilium 버전 · 노드당 최대 Pod</strong> 등이
+            <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 Pod</strong> 등이
             함께 갱신될 수 있습니다. 클러스터별 반영 결과는 실행 로그에 남습니다.
           </p>
           {bulkTargets.length > 0 && (
@@ -1330,7 +1330,7 @@ export function ClusterManagePage() {
         onCancel={() => setCollectConfirm(null)}
       >
         <p className="text-muted-foreground">
-          노드 IP 외에도 <strong className="text-foreground">호스트명 · CIDR · K8s/Cilium 버전 · 노드당 최대 Pod</strong> 등이
+          노드 IP 외에도 <strong className="text-foreground">호스트명 · CIDR · K8S/Cilium 버전 · 노드당 최대 Pod</strong> 등이
           함께 갱신될 수 있습니다. 변경분을 먼저 확인하려면 편집 칸의 재수집(미리보기) 버튼을 사용하세요.
         </p>
       </ConfirmDialog>

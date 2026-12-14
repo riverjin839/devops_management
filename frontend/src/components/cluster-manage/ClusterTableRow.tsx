@@ -434,16 +434,16 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
           : <span className="text-muted-foreground text-sm">—</span>}
       </td>
       )}
-      {/* K8s / Cilium 버전 */}
+      {/* K8S / Cilium 버전 */}
       {colVisible('k8s') && (
       <td className="px-3 py-2.5 overflow-hidden">
         <div className="flex flex-col gap-1">
           {cluster.k8sVersion ? (
             <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/20 w-fit">
-              K8s {cluster.k8sVersion}
+              K8S {cluster.k8sVersion}
             </span>
           ) : (
-            <span className="text-xs text-muted-foreground italic">K8s 미수집</span>
+            <span className="text-xs text-muted-foreground italic">K8S 미수집</span>
           )}
           <button
             type="button"

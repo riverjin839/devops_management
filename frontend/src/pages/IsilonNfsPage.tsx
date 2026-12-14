@@ -171,7 +171,7 @@ export function IsilonNfsPage() {
             className="mb-3"
             icon={HardDrive}
             title="NFS 모니터링 (Isilon)"
-            description="K8s 가 쓰는 NFS 를 NAS 서버 쪽에서 점검 · 읽기전용/무부하 · 선택한 명령만 실행"
+            description="K8S 가 쓰는 NFS 를 NAS 서버 쪽에서 점검 · 읽기전용/무부하 · 선택한 명령만 실행"
           />
 
           {loadingServers ? (
@@ -366,7 +366,7 @@ function isilonRunLines(res: IsilonRunResponse): RunLogEntry[] {
   }
   if (res.skippedKeys && res.skippedKeys.length > 0) out.push(['warn', `등록/활성화되지 않아 건너뜀: ${res.skippedKeys.join(', ')}`]);
   if (res.k8sNfsPvsError) out.push(['warn', res.k8sNfsPvsError]);
-  else if (res.k8sNfsPvs) out.push(['info', `K8s NFS PV ${res.k8sNfsPvs.length}개 조회`]);
+  else if (res.k8sNfsPvs) out.push(['info', `K8S NFS PV ${res.k8sNfsPvs.length}개 조회`]);
   const failed = results.filter((r) => !r.ok).length;
   out.push([failed ? 'warn' : 'info', `명령 ${results.length} · 성공 ${results.length - failed} · 실패 ${failed}`]);
   return out;
@@ -418,7 +418,7 @@ function K8sNfsTable({ runResult }: { runResult: IsilonRunResponse }) {
       <div className="flex items-start gap-2 text-sm text-status-critical">
         <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
         <div className="min-w-0">
-          <p className="font-medium">K8s PV 조회 실패 — PV ↔ export 매칭을 할 수 없습니다</p>
+          <p className="font-medium">K8S PV 조회 실패 — PV ↔ export 매칭을 할 수 없습니다</p>
           <p className="text-xs mt-0.5 break-words">{runResult.k8sNfsPvsError}</p>
         </div>
       </div>
@@ -481,7 +481,7 @@ function RunResultPanel({ runResult, running }: { runResult: IsilonRunResponse |
           compact
           icon={Terminal}
           title="아직 실행 결과가 없습니다."
-          description="왼쪽에서 isi 명령을 선택하고 실행하면 명령 출력과 K8s PV ↔ export 매칭이 여기에 표시됩니다."
+          description="왼쪽에서 isi 명령을 선택하고 실행하면 명령 출력과 K8S PV ↔ export 매칭이 여기에 표시됩니다."
         />
       </div>
     );
@@ -499,8 +499,8 @@ function RunResultPanel({ runResult, running }: { runResult: IsilonRunResponse |
         <LoadingState label="실행 중…" />
       ) : (
         <div className="divide-y divide-border">
-          <section className="p-4 space-y-2" aria-label="K8s 가 사용하는 NFS">
-            <p className="text-xs font-medium text-muted-foreground">K8s 가 사용하는 NFS (PV ↔ Isilon export)</p>
+          <section className="p-4 space-y-2" aria-label="K8S 가 사용하는 NFS">
+            <p className="text-xs font-medium text-muted-foreground">K8S 가 사용하는 NFS (PV ↔ Isilon export)</p>
             <K8sNfsTable runResult={runResult} />
           </section>
           {results.length === 0 ? (

@@ -60,7 +60,7 @@ export function NodeRowMenu({ clusterId, row, canOperate, operateHint, onStartMa
       title: row.inMaintenance ? '이미 유지보수 중' : operateHint('유지보수 시작'),
       run: () => { setOpen(false); onStartMaintenance(row.name); },
     },
-    { key: 'cordon', icon: Ban, label: 'cordon · drain', danger: true, title: 'K8s 상세 관리 ▸ 노드에서', run: () => goView('manage') },
+    { key: 'cordon', icon: Ban, label: 'cordon · drain', danger: true, title: 'K8S 상세 관리 ▸ 노드에서', run: () => goView('manage') },
   ];
 
   const label = `${row.name} 동작`;
