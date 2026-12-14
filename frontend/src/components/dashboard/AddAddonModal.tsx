@@ -264,7 +264,7 @@ export function AddAddonModal({ isOpen, onClose, clusterId, editingAddon }: AddA
                   disabled={saving}
                   className="flex-1 px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-40"
                 >
-                  {saving ? 'Saving...' : editingAddon ? 'Save' : 'Add Check'}
+                  {saving ? '저장 중…' : editingAddon ? '저장' : '점검 추가'}
                 </button>
               </div>
             </div>

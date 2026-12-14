@@ -176,7 +176,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
         ignoreEmptyOnUpdate,
       });
       const data = r.data;
-      setResultMsg(`적용됨 — 신규 ${data.inserted} / 업데이트 ${data.updated} / 건너뜀 ${data.skipped}` +
+      setResultMsg(`적용됨 — 추가 ${data.inserted} / 갱신 ${data.updated} / 건너뜀 ${data.skipped}` +
         (data.errors.length ? ` · 오류 ${data.errors.length}건` : ''));
       setApplyErrors(data.errors);
       onApplied();

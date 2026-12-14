@@ -362,7 +362,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
                   <ul className="list-disc pl-4 space-y-0.5">
                     <li><b>"empty result"</b> = 메트릭은 있지만 라벨/조건과 매치 안 됨. <span className="font-mono">OR on() vector(0)</span> 으로 가드.</li>
                     <li><b>"metric not found"</b> = exporter 가 안 켜짐. 예: <i>etcd_*</i> 는 etcd /metrics 가 Prometheus 에 등록돼야 합니다.</li>
-                    <li><b>parse error / unexpected</b> = PromQL 문법. <i>Test Query</i> 버튼으로 즉시 검증 가능.</li>
+                    <li><b>parse error / unexpected</b> = PromQL 문법. <i>쿼리 확인</i> 버튼으로 즉시 검증 가능.</li>
                   </ul>
                 </div>
                 <div>
@@ -370,8 +370,8 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
                   <ol className="list-decimal pl-4 space-y-0.5">
                     <li>아래 <b>Quick Templates</b> 에서 비슷한 카드 골라 자동 채움.</li>
                     <li>필요시 라벨/조건 수정.</li>
-                    <li><b>Test Query</b> 클릭 → 결과 / 에러 즉시 확인.</li>
-                    <li>이상 없으면 <b>Create Card</b> 클릭.</li>
+                    <li><b>쿼리 확인</b> 클릭 → 결과 / 에러 즉시 확인.</li>
+                    <li>이상 없으면 <b>카드 추가</b> 클릭.</li>
                   </ol>
                 </div>
               </div>
@@ -468,7 +468,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
                 className="h-8 px-3 text-sm font-medium bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-40"
               >
                 <FlaskConical className="w-3 h-3" />
-                {testStatus === 'loading' ? 'Testing...' : 'Test Query'}
+                {testStatus === 'loading' ? '쿼리 확인 중…' : '쿼리 확인'}
               </button>
               {testStatus === 'ok' && (
                 <span className="text-sm text-status-healthy flex items-center gap-1">
@@ -578,7 +578,7 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
               disabled={!title.trim() || !promql.trim() || saving}
               className="flex-1 px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-40"
             >
-              {saving ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Card'}
+              {saving ? '저장 중…' : isEditMode ? '저장' : '카드 추가'}
             </button>
           </div>
         </div>
