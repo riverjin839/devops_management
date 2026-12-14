@@ -10,6 +10,9 @@
 
 1.143.6 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Changed
+- **DevOps Manager 첫 화면 색 정리** — 정상은 중립으로 두고 색은 「어디가 문제인가」(상태색)와 「어느 환경인가」(운영 레벨색)만 말한다. 클러스터 목록 그룹 머리를 관리자가 고른 운영 레벨 색으로(클러스터 flyout 과 같은 chart-N·customHex), 상태 그리드 클러스터 열 아래에 운영 레벨 띠, 위험·경고 클러스터 머리 줄에 옅은 상태색 바탕, 그리드 이상 수 글자색을 행의 가장 나쁜 칸에 맞춤(경고뿐인 행은 호박색), 이상 없는 행 이름은 흐리게. Frontend: `ManagerClusterList`·`ManagerStatusGrid`, `levelSectionClasses().dot`.
+
 ## [1.143.6] - 2026-12-14
 
 ### Fixed
