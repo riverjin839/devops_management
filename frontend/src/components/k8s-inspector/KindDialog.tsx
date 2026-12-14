@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Boxes, Search, Server, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn, formatApiError } from '@/lib/utils';
+import { InfoHint } from '@/components/common/InfoHint';
 import { useDeleteLifecycleKind, useSaveLifecycleKind } from '@/hooks/useLifecycle';
 import type { LifecycleCheck, LifecycleKind } from '@/types';
 import { NODE_MODE_LABEL, STAGES, STAGE_META } from '@/components/manager/lifecycle/meta';
@@ -54,8 +55,11 @@ export function KindDialog({ open, initial, checks, onClose, onSaved, onDeleted 
     <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{initial ? '점검 종류 고치기' : '점검 종류 만들기'}</DialogTitle>
-          <DialogDescription>Day 0~3 의 클러스터·노드 항목 중 필요한 것만 묶어 새 점검 종류로 실행합니다.</DialogDescription>
+          <DialogTitle className="flex items-center gap-1.5">
+            {initial ? '점검 종류 고치기' : '점검 종류 만들기'}
+            <InfoHint label="점검 종류" text="Day 0~3 의 클러스터·노드 항목 중 필요한 것만 묶어 새 점검 종류로 실행합니다." />
+          </DialogTitle>
+          <DialogDescription className="sr-only">Day 0~3 항목을 골라 점검 종류로 저장</DialogDescription>
         </DialogHeader>
         <div className="space-y-3 px-5 pb-3">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
@@ -64,13 +68,13 @@ export function KindDialog({ open, initial, checks, onClose, onSaved, onDeleted 
             <input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 분기 보안 점검" />
           </label>
           <label className="text-sm">
-            <span className="mb-1 block text-muted-foreground">짧은 표시</span>
+            <span className="mb-1 flex items-center gap-1 text-muted-foreground">짧은 표시<InfoHint label="짧은 표시" text="좌측 목록에 보이는 6자 이내 이름. 비우면 이름 앞 6자." /></span>
             <input className={INPUT} value={label} maxLength={6} onChange={(e) => setLabel(e.target.value)} placeholder="예: 보안" />
           </label>
         </div>
         <label className="text-sm">
-          <span className="mb-1 block text-muted-foreground">설명</span>
-          <input className={INPUT} value={hint} onChange={(e) => setHint(e.target.value)} placeholder="언제·왜 실행하는지" />
+          <span className="mb-1 flex items-center gap-1 text-muted-foreground">설명<InfoHint label="설명" text="언제·왜 실행하는지 — 종류 버튼에 마우스를 올리면 보입니다." /></span>
+          <input className={INPUT} value={hint} onChange={(e) => setHint(e.target.value)} />
         </label>
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">검사</span>
@@ -102,7 +106,7 @@ export function KindDialog({ open, initial, checks, onClose, onSaved, onDeleted 
                           ? <Server className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="노드 검사" />
                           : <Boxes className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="클러스터 검사" />}
                         <span className="min-w-0 flex-1 truncate">{c.title}</span>
-                        {c.nodeMode && <span className="shrink-0 rounded-md border border-border px-1 text-xs text-muted-foreground">{NODE_MODE_LABEL[c.nodeMode]}</span>}
+                        {c.nodeMode && <span className="shrink-0 rounded border border-border px-1 text-xs text-muted-foreground">{NODE_MODE_LABEL[c.nodeMode]}</span>}
                         <span className="w-48 shrink-0 truncate text-right font-mono text-xs text-muted-foreground" title={c.fact}>{c.fact}</span>
                       </label>
                     </li>
