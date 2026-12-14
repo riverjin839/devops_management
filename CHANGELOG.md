@@ -10,6 +10,12 @@
 
 1.147.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **차트메이커 메뉴(`/chart-maker`) — PEP 화면으로 이식** — 지식·문서 그룹에 「차트메이커」 메뉴를 더했다. 저장한 차트 목록(시트형 표)과 편집 화면(좌 스펙 양식 / 우 미리보기)에서 차트 9종을 만들고 저장·버전 불러오기를 한다. 데이터는 PEP 에 등록된 클러스터(Prometheus·kubeconfig)와 지식 허브 표준 작업 가이드(문서 원천 `pep`)에서 여는 사람의 클러스터 접근 권한으로 읽고, 차트 색은 PEP 테마 토큰을 따른다. Backend: `routers/chart_maker.py`(Prometheus `query`/`query_range`·K8S 목록 8종 읽기 전용 프록시·차트 CRUD·`base_version` 409), `services/chart_maker.py`, 모델 `chart_maker_charts`·`chart_maker_versions`. Frontend: `pages/ChartMaker{,Editor}Page.tsx`, `components/chart-maker/`, `lib/chartMaker.ts`(원천 어댑터 — 변환·그리기는 브라우저), `vendor/chart-maker/`(원본 사본, CI 가 `scripts/chart-maker/sync_vendor.py --check` 로 원본과 비교).
+
+### Changed
+- **차트메이커 원본 — 브라우저에서도 데이터 변환** — 조회 결과 변환(`resolvers`)을 서버 전용에서 `src/resolve/` 로 옮겨 PEP 화면이 같은 코드를 쓴다. 문서 원천에 `pep`(PEP 지식 허브)을 더했고, 색 변수 정의를 명시도 0(`:where`)으로 바꿔 넣는 화면이 테마 토큰으로 덮을 수 있게 했다. 화면 표기를 K8S·파드로 맞췄다.
+
 ## [1.147.0] - 2026-12-14
 
 ### Added

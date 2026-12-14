@@ -72,6 +72,7 @@ export const en: TranslationResource = {
       wbs: 'WBS Workflow',
       mindmap: 'Mind Map',
       sheets: 'Sheets',
+      chartMaker: 'Chart Maker',
       workflow: 'Workflows',
       settings: 'Settings',
       jiraImport: 'Jira Excel Import',

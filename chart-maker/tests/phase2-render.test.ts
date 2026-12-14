@@ -30,7 +30,7 @@ describe('2단계 렌더러 (jsdom)', () => {
     [...el.querySelectorAll('button')].find((b) => b.textContent === '모두 펼치기')!.click();
     expect(el.textContent).not.toContain('▸');
     expect(el.textContent).toContain('payment-api');
-    expect(el.querySelector('.cm-note')!.textContent).toContain('Pod 수 합계 66');
+    expect(el.querySelector('.cm-note')!.textContent).toContain('파드 수 합계 66');
   });
 
   it('dendrogram(linkage): 거리 축, 기준선, 군집 범례', () => {

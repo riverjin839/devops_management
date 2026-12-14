@@ -131,7 +131,7 @@ export function sampleResourceTree(): ChartData['dendrogram'] {
     for (let i = 0; i < total; i++)
       pods.push({ metadata: { name: `${name}-${i}`, namespace: ns, ownerReferences: [owner] }, status: { phase: i < running ? 'Running' : 'Succeeded' } });
   }
-  return { root: buildResourceTree('prod-cluster-01', { pods, replicaSets, jobs }), mode: 'hierarchy', valueLabel: 'Pod 수' };
+  return { root: buildResourceTree('prod-cluster-01', { pods, replicaSets, jobs }), mode: 'hierarchy', valueLabel: '파드 수' };
 }
 
 const sampleParsed = () => parseMarkdownDocs(SAMPLE_DOCS);
@@ -207,5 +207,5 @@ export function sampleCartogram(): ChartData['cartogram'] {
   const agg = aggregateNodes(nodes, pods, 'topology.kubernetes.io/region');
   const colors = averageByRegion(cpu, agg.regionOfNode);
   const details = new Map([...agg.nodes].map(([k, n]) => [k, `노드 ${n}대`]));
-  return { ...toRegions(agg.pods, colors, {}, details), sizeLabel: 'Pod 수', colorUnit: 'percent' };
+  return { ...toRegions(agg.pods, colors, {}, details), sizeLabel: '파드 수', colorUnit: 'percent' };
 }

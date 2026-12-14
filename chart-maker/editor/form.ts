@@ -403,7 +403,7 @@ function fieldEl(env: FormEnv, f: Field): HTMLElement | null {
         const el = wrap(f, selectControl(env, f));
         const cur = getAt(env.spec, f.path) as string;
         if (!env.docSources.includes(cur)) {
-          el.insertBefore(h('p', { class: 'help bad' }, `⚠ 서버에 ${cur === 'git' ? 'Git 문서 저장소' : 'Confluence'} 원천이 설정돼 있지 않습니다`), el.querySelector('.err'));
+          el.insertBefore(h('p', { class: 'help bad' }, `⚠ 서버에 ${cur === 'git' ? 'Git 문서 저장소' : cur === 'pep' ? 'PEP 지식 허브' : 'Confluence'} 원천이 설정돼 있지 않습니다`), el.querySelector('.err'));
         }
         return el;
       }

@@ -29,7 +29,7 @@ if (!promUrl) {
 const metrics = new PrometheusClient({ url: promUrl, token: process.env.PROM_TOKEN });
 const requireUserToken = process.env.REQUIRE_USER_TOKEN !== 'false';
 
-const docs: Partial<Record<'git' | 'confluence', DocumentSource>> = {};
+const docs: Partial<Record<'git' | 'confluence', DocumentSource>> = {}; // pep 원천은 PEP 화면에서만
 if (process.env.DOCS_GIT_DIR) docs.git = new GitMarkdownSource({ root: process.env.DOCS_GIT_DIR, urlBase: process.env.DOCS_GIT_URL_BASE });
 if (process.env.CONFLUENCE_URL && process.env.CONFLUENCE_AUTH) {
   docs.confluence = new ConfluenceSource({

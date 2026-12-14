@@ -23,6 +23,10 @@ jobs:
       - name: Docs sync check
         run: python3 scripts/docs/check_docs_sync.py
 
+      # 프론트 vendor/chart-maker 는 chart-maker/src 사본 — 원본만 고치고 사본 갱신을 빠뜨리면 실패.
+      - name: Chart maker vendor copy check
+        run: python3 scripts/chart-maker/sync_vendor.py --check
+
       # auto-release 의 bump 판정(scope 붙은 제목 포함) — 의존성 없는 unittest.
       - name: Release script tests
         run: python3 -m unittest discover -s scripts/release -p 'test_*.py' -v

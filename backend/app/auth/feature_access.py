@@ -54,6 +54,7 @@ FEATURE_API_PATTERNS: dict[str, tuple[str, ...]] = {
     "/service-architecture": (r"^/architecture-docs(/|$)",),
     # /agent/health 는 아키텍처 화면도 쓰므로 대화 API 만 묶는다.
     "/agent-chat": (r"^/agent/(chat|conversations)(/|$)",),
+    "/chart-maker": (r"^/chart-maker(/|$)",),
 }
 
 _COMPILED: tuple[tuple[str, re.Pattern[str]], ...] = tuple(

@@ -46,6 +46,6 @@ describe('3단계 렌더러 (jsdom)', () => {
     const el = box();
     const d = sampleCartogram();
     renderCartogram(el, { ...d, colorUnit: null }, { title: 'm' });
-    expect(el.querySelector('.cm-legend')!.textContent).toBe('원 면적 = Pod 수');
+    expect(el.querySelector('.cm-legend')!.textContent).toBe('원 면적 = 파드 수');
   });
 });

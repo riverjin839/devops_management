@@ -36,10 +36,12 @@ const dark = `
   --cm-q1-ink:#ffffff; --cm-q2-ink:#ffffff; --cm-q3-ink:#0b2a52; --cm-q4-ink:#0b2a52;`;
 
 const css = `
-.cm-root{${light} color-scheme:light; position:relative; font:13px/1.45 Inter,"Noto Sans KR",system-ui,sans-serif;
+/* 색 변수는 명시도 0(:where) — 차트를 넣는 화면(PEP 등)이 .host .cm-root{--cm-*} 로 자기 테마 토큰을 덮어쓸 수 있게 */
+:where(.cm-root){${light} color-scheme:light}
+@media (prefers-color-scheme: dark){ :where(:root:not([data-theme="light"]) .cm-root){${dark} color-scheme:dark} }
+:where(:root[data-theme="dark"] .cm-root){${dark} color-scheme:dark}
+.cm-root{position:relative; font:13px/1.45 Inter,"Noto Sans KR",system-ui,sans-serif;
   color:var(--cm-text); background:var(--cm-surface); border:1px solid var(--cm-border); border-radius:12px; padding:16px 18px 12px}
-@media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])) .cm-root{${dark} color-scheme:dark} }
-:root[data-theme="dark"] .cm-root{${dark} color-scheme:dark}
 .cm-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
 .cm-title{margin:0;font-size:16px;font-weight:700}
 .cm-sub{color:var(--cm-text-2);font-size:12px;margin-top:2px}
