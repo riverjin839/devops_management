@@ -1110,7 +1110,7 @@ function RouteModelInput({
       <datalist id={`${id}-models`}>
         {models.map((m) => <option key={m} value={m}>{m}</option>)}
       </datalist>
-      {missing && <p className="mt-0.5 text-xs text-destructive">모델을 골라야 합니다</p>}
+      {missing && <p className="mt-0.5 text-xs text-status-critical">모델을 골라야 합니다</p>}
     </div>
   );
 }
@@ -1375,7 +1375,7 @@ function ProfileEditModal({
               </div>
             )}
             {modelListOpen && !modelsLoading && (models ?? []).length === 0 && (
-              <p className="mt-1 text-xs text-destructive break-all">
+              <p className="mt-1 text-xs text-status-critical break-all">
                 모델 목록을 가져오지 못했습니다{modelList?.error ? ` — ${modelList.error}` : ''}.
                 {' '}URL·API 키를 확인하거나, 저장 후 '연결 진단' 으로 단계별 원인을 확인하세요.
               </p>

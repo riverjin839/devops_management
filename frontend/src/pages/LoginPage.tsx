@@ -153,7 +153,7 @@ function LoginForm() {
             role="alert"
             className="mb-4 flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-foreground"
           >
-            <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-destructive" aria-hidden="true" />
+            <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-status-critical" aria-hidden="true" />
             <span>{ssoError}</span>
           </div>
         )}
@@ -204,7 +204,7 @@ function LoginForm() {
             <p role="status" className="text-sm text-foreground">{t('login.unlock.unlocked')}</p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-destructive">{error}</p>
+            <p role="alert" className="text-sm text-status-critical">{error}</p>
           )}
 
           <button
