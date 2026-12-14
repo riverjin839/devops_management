@@ -199,7 +199,7 @@ def p_prejoin(ctx: Ctx, params: dict) -> Result:
            .order_by(NodeInspectRun.started_at.desc()).first())
     g = PREJOIN.gate(run, max_age_hours=int(params.get("max_age_hours") or 0) or None)
     if g["state"] == "none":
-        return R("pending", "노드 인스펙터 「노드 추가 전」 실행 기록 없음")
+        return R("pending", "K8S 인스펙터 노드 보기 「노드 추가 전」 실행 기록 없음")
     ev = f"#{g.get('seq')} {g.get('reason')}"
     return R({"ready": "pass", "needs_ack": "warn", "stale": "pending"}.get(g["state"], "fail"), ev)
 
@@ -510,7 +510,7 @@ def p_node_inspector(ctx: Ctx, params: dict, node_mode: Optional[str] = None) ->
         return R("pending", "params.inspector_checks 비어 있음")
     defs = [d for d in C.load_checks(ctx.db, ctx.cluster.id) if d["check_id"] in ids and d["enabled"]]
     if not defs:
-        return R("na", f"노드 인스펙터 검사 꺼짐 ({', '.join(ids)})")
+        return R("na", f"노드 검사 꺼짐 ({', '.join(ids)})")
     mode = node_mode if node_mode in ("prejoin", "regular", "preupgrade") else "regular"
     if params.get("live") and all(set(d["sources"]) <= {"api", "agent"} for d in defs):
         facts, api_err, _ = ctx.node_facts()
@@ -527,11 +527,11 @@ def p_node_inspector(ctx: Ctx, params: dict, node_mode: Optional[str] = None) ->
            .order_by(NodeInspectRun.started_at.desc()).first())
     label = {"prejoin": "노드 추가 전", "regular": "정기 점검", "preupgrade": "업그레이드 전"}[mode]
     if run is None:
-        return R("pending", f"노드 인스펙터 「{label}」 실행 필요")
+        return R("pending", f"K8S 인스펙터 노드 보기 「{label}」 실행 필요")
     max_age = int(params.get("max_age_hours") or 0)
     if max_age and run.finished_at and datetime.utcnow() - run.finished_at > timedelta(hours=max_age):
-        return R("pending", f"노드 인스펙터 「{label}」 #{run.seq} 이 {max_age}시간보다 오래됨 — 다시 실행")
-    ctx.log("info", f"노드 인스펙터 「{label}」 #{run.seq} 결과를 읽음")
+        return R("pending", f"K8S 인스펙터 노드 보기 「{label}」 #{run.seq} 이 {max_age}시간보다 오래됨 — 다시 실행")
+    ctx.log("info", f"K8S 인스펙터 노드 보기 「{label}」 #{run.seq} 결과를 읽음")
     res = _combine([f for f in (run.findings or []) if f.get("check_id") in ids])
     res["evidence"] = f"#{run.seq} " + res["evidence"]
     return res

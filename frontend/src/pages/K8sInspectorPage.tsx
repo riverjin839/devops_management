@@ -244,7 +244,7 @@ function LifecycleView({ clusterId, clusterName }: { clusterId: string; clusterN
     { target: 'cluster' as const, icon: Boxes, label: '클러스터', checks: kindChecks.filter((c) => c.target === 'cluster'),
       hint: 'PEP 데이터(DC 인벤토리·서비스 구성·알람·운영 점검 등)를 근거로 판정합니다. 권한 적용만 K8S API 를 조회합니다.' },
     { target: 'node' as const, icon: Server, label: nodeMode && kind.stage ? `노드 · ${NODE_MODE_LABEL[nodeMode]}` : '노드', checks: kindChecks.filter((c) => c.target === 'node'),
-      hint: nodeMode && kind.stage ? NODE_MODE_HINT[nodeMode] : 'K8S API·노드 에이전트 사실 또는 노드 인스펙터 마지막 결과로 노드마다 판정합니다.' },
+      hint: nodeMode && kind.stage ? NODE_MODE_HINT[nodeMode] : 'K8S API·노드 에이전트 사실 또는 노드 보기 마지막 결과로 노드마다 판정합니다.' },
   ].filter((g) => g.checks.length > 0);
 
   const setExcl = (fn: (cur: Record<string, true>) => Record<string, true>) => setExcluded((p) => ({ ...p, [kind.id]: fn(p[kind.id] ?? {}) }));

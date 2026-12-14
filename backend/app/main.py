@@ -1567,6 +1567,12 @@ def _run_migrations():
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
     # lifecycle_runs: 라이프사이클·K8S 인스펙터 실행 — 클러스터별 최근 실행 이력.
+    # lifecycle_checks: 기본 항목 설명의 「노드 인스펙터」 → 「K8S 인스펙터 노드 보기」(노드 인스펙터를 합친 뒤 이름).
+    # REPLACE 라 이미 바뀐 행·관리자가 다르게 고친 행은 그대로다.
+    if "lifecycle_checks" in inspector.get_table_names():
+        _safe_exec("UPDATE lifecycle_checks SET hint = REPLACE(hint, '노드 인스펙터 「', 'K8S 인스펙터 노드 보기 「') "
+                   "WHERE origin = 'builtin' AND hint LIKE '%노드 인스펙터 「%'",
+                   label="lifecycle_checks.hint 노드 보기 이름")
     if "lifecycle_runs" in inspector.get_table_names():
         _safe_create_index("ix_lifecycle_runs_cluster_started", "lifecycle_runs", "(cluster_id, started_at)")
     # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
