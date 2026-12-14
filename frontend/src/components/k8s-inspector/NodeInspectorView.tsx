@@ -214,7 +214,8 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     }
     if ((params.run ? pickedQ.isLoading : latestQ.isLoading) && !shown) return <LoadingState />;
     if (!shown) {
-      return <EmptyState compact icon={ScanSearch} title="아직 실행하지 않았습니다" />;
+      return <EmptyState compact icon={ScanSearch} title="아직 실행하지 않았습니다"
+        description="왼쪽 실행 조건을 정하고 「인스펙터 실행」을 누르세요." />;
     }
     if (shown.status !== 'done') {
       return <EmptyState compact icon={ScanSearch} title={shown.status === 'running' ? '실행 중' : '실행 실패'}
