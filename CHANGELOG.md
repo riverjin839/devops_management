@@ -8,7 +8,51 @@
 
 ## [Unreleased]
 
-1.144.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.148.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.148.0] - 2026-12-14
+
+### Changed
+- **메인 레일 = 등록 클러스터 · DevOps Manager 메뉴는 상단바 · 설정은 사용자 메뉴로** — 좌측 레일이 등록 클러스터를 문제 먼저 보여 준다(정상은 「정상 N」 아래로 접힘, 지금 보는 클러스터는 늘 보임). 기본은 접힘(아이콘 + 상태 점, 이름·상태·버전은 마우스를 올리면), 맨 아래 » 로 펼치면 클러스터명·버전까지 보이고 브라우저에 기억한다. 「DevOps Manager」 제목과 클러스터·노드·진단·감사·차트·관리 메뉴는 Manager 화면에서 본문 제목줄 대신 상단바 왼쪽에 있다(감사·설정 항목은 관리자만). 설정은 상단바 사용자 메뉴의 로그아웃 위로 옮겨 관리자에게만 보인다. 레일의 설치 앱·「사이드바에 앱 추가(+)」·로고 hover 클러스터 목록은 없앴다(저장된 설치 목록은 그려지지 않는다). Frontend: `components/layout/{ClusterRail,Sidebar,AppTopBar}.tsx`, `components/manager/ManagerMenuBar.tsx`, `stores/sidebarStore.ts`(`railExpanded`·`useNavMetrics`), `pages/{ManagerPage,ManagerClusterPage}.tsx`, `AddAppDialog.tsx` 삭제.
+- **Settings 「기본 앱 구성」 제거** — 화면 UI 설정의 조직 기본 앱 구성(사이드바·상단바) 카드를 지웠다. 레일이 등록 클러스터로 바뀌어 고를 앱이 없다. 서버에 저장된 기본값·API 는 그대로 남는다. Frontend: `components/settings/DefaultAppsManager.tsx`·`components/layout/installableApps.ts` 삭제, `hooks/useHomePrefs.ts`·`services/api.ts`·`types`·i18n 에서 쓰지 않는 기본값·카탈로그 항목 정리.
+
+## [1.147.0] - 2026-12-14
+
+### Added
+- **차트메이커(`chart-maker/`) — Grafana 기본 패널에 없는 차트 9종 + 편집 화면** — 간트·캔들스틱·호라이즌·코드 다이어그램·아크 다이어그램·덴드로그램·카토그램·잔차 플롯·이중 축 차트를 zod 로 검증하는 스펙 하나로 그린다. API 서버가 요청자 토큰으로 K8S·Prometheus 를 조회(K8S RBAC·`$namespace` 치환)하고, 편집 화면에서 유형 선택·PromQL 결과 라벨로 필드 매핑·샘플/실데이터 미리보기·버전 저장·비교·되돌리기를 한다. PEP 앱과 별도로 빌드·실행하는 독립 프로젝트다(TypeScript·D3·express, vitest 163개). 실행 방법은 `chart-maker/README.md`.
+
+## [1.146.2] - 2026-12-14
+
+### Changed
+- **K8S 인스펙터 — 노드 검사 안내를 「K8S 인스펙터 노드 보기」로** — 생명주기 항목이 노드 검사 결과를 기다릴 때 뜨던 「노드 인스펙터 「…」 실행 필요」·「… 오래됨 — 다시 실행」 문구와 기본 항목 설명·화면 도움말을 노드 인스펙터가 합쳐진 이름 「K8S 인스펙터 노드 보기」로 바꿨다. 이미 들어간 기본 항목 설명도 부팅 때 같이 바뀐다(관리자가 고친 설명은 그대로). 매뉴얼 PDF 도 새 문구와 실행 로그가 빠진 화면(실패는 알림)으로 다시 찍었다. Backend: `services/lifecycle/{probes,catalog}.py`, `main.py` 마이그레이션. Frontend: `components/manager/lifecycle/meta.ts`, `pages/K8sInspectorPage.tsx`.
+
+## [1.146.1] - 2026-12-14
+
+### Changed
+- **화면 전반 slop 정리 2차(DESIGN_SYSTEM §12.12-11)** — 빈 값 표시 `-` 를 `—` 로 통일(클러스터 관리 표·업무 표·서비스 구성 NIC·시스템 진단·시스템 오류·감사 로그·노드 스펙·자원 관리 추이·NS 마이그레이션 등 표와 상세 줄, 선택 상자 빈 옵션 포함 — 데이터 키로 쓰는 값은 그대로). 「Pod」 표 머리·오류 문구를 「파드」로, 「헬스체크·헬스 체크」를 「헬스 점검」으로.
+
+## [1.146.0] - 2026-12-14
+
+### Changed
+- **DevOps Manager 첫 화면 색 정리** — 정상은 중립으로 두고 색은 「어디가 문제인가」(상태색)와 「어느 환경인가」(운영 레벨색)만 말한다. 클러스터 목록 그룹 머리를 관리자가 고른 운영 레벨 색으로(클러스터 flyout 과 같은 chart-N·customHex), 상태 그리드 클러스터 열 아래에 운영 레벨 띠, 위험·경고 클러스터 머리 줄에 옅은 상태색 바탕, 그리드 이상 수 글자색을 행의 가장 나쁜 칸에 맞춤(경고뿐인 행은 호박색), 이상 없는 행 이름은 흐리게. Frontend: `ManagerClusterList`·`ManagerStatusGrid`, `levelSectionClasses().dot`.
+
+## [1.145.1] - 2026-12-14
+
+### Changed
+- **화면 전반 slop 정리 3차(DESIGN_SYSTEM §12.12-11)** — 화면 표기 `Pod` 를 `파드` 로 통일(자원 관리 요약·상세·문제 파드 팝업, 클러스터 관리 CIDR·노드당 최대 파드, 패킷 흐름·병목 진단 라벨(출발/도착 파드), 토폴로지, RBAC 위험 설명 등). K8S 리소스 종류 탭(`Pods`·`Pod Disruption Budgets`)·CSV 헤더·저장 값은 그대로.
+
+## [1.145.0] - 2026-12-14
+
+### Added
+- **시트 (Excel 호환 문서)** — 새 화면 `/sheets`. Excel 과 같은 도구 모음·이름 상자·수식 입력줄·격자·시트 탭·상태 표시줄로 편집하고, xlsx/csv 를 가져와 값·수식·서식·병합·열 너비·틀 고정을 유지한 채 다시 xlsx 로 내보낸다. 수식 290여 개(SUMIFS·XLOOKUP 등 포함)를 통합 문서 전체에서 재계산하고, Excel 과 서식째 복사·붙여넣기한다. 가져오기 전에 버려지는 기능(차트·피벗·조건부 서식 등)을 보고서로 보여 준다. 자동 저장·버전 복원, 다른 사람이 먼저 저장하면 충돌을 알린다. Backend: `routers/sheets.py`, `services/spreadsheet/`(openpyxl), `models/sheet.py`. Frontend: `components/sheets/`(fast-formula-parser).
+
+### Changed
+- **실행 로그 패널 제거 — 오류는 토스트로** — 전 화면의 실행 로그 패널(`RunLogPanel`)·「로그 보기」 토글·서비스 구성 실행 로그 탭을 걷어냈다. 실행하면 결과만 보이고, 실패·경고는 구체적 사유를 담은 토스트(앞 3건 + 「외 N건」)로 한 번 알린다. 「실행 로그에서 확인하세요」 류 문구는 실제 사유(노드별 오류·필드별 오류·미리보기와 다른 값 등)로 바꿨다. 점검 매트릭스 수행 로그·적용 이력 같은 저장된 실행 기록 화면은 그대로다. Frontend: `useRunLog` 를 상태 + 오류 토스트 집계로 축소, `RunLogPanel`·`useLogPref`·`ExecLogPanel` 삭제.
+
+## [1.144.1] - 2026-12-14
+
+### Fixed
+- **화면 표기 「K8S」로 통일** — 메뉴·페이지 제목·라벨·안내·영문 메뉴(en)에 섞여 있던 「K8s」를 「K8S」로 맞췄다(데이터 키는 그대로). 용어 규칙(DESIGN_SYSTEM §12.12 #11·CLAUDE.md)도 화면 표기를 K8S 로 바꿨다. Frontend: `navConfig.ts`·`i18n/resources/{ko,en}.ts` 외 화면 문자열.
 
 ### Fixed
 - **알림 작은 문제 4건 정리** — ① 업무 지연 알림을 '지연된 첫날' 08:40 실행이 빠지면(배포·장애) 끝내 보내지 않던 문제: 지연 7일 안이면 다음 실행이 한 번 보낸다(키 날짜 = 지연된 첫날이라 기존 행과 호환, 두 번 보내지 않음). ② 중복 방지 키에 DB 유일 인덱스(받는 사람, 키)를 걸어 실행이 겹쳐도 같은 알림이 두 건 생기지 않는다(부팅 시 기존 중복은 가장 먼저 만든 행만 남김). ③ 실시간 알림 스트림이 5초마다 쿼리 약 6개를 돌던 것을 2개(사용자 확인 + 집계 1회)로 줄이고 최신 알림 본문은 바뀐 때만 읽으며, 화면은 보이는 탭에서만 연결한다. ④ 사용자 비활성화·토큰 만료·비밀번호 변경이면 스트림을 바로 끝낸다. Backend: `services/work_alarms.run_due_reminders`(`OVERDUE_CATCHUP_DAYS`)·`services/user_notify.create_notification`(savepoint)·`uq_user_notifications_recipient_dedupe`·`routers/notifications._stream_snapshot`. Frontend: `useNotificationStream`.
@@ -36,6 +80,9 @@
 ### Changed
 
 - **화면 전반 slop 정리(DESIGN_SYSTEM §12.12)** — UI 의 `<b>`·`<strong>` 굵기를 semibold(600)로 낮춤(사용자 문서 본문은 700 유지, D-254). 가져오기·동기화 결과 용어를 「추가 · 갱신 · 변경 없음 · 건너뜀」으로 통일(Jira 가져오기·Confluence 연결·노드 스펙 CSV/붙여넣기·Host Facts·백업 복구·배치잡 일괄 실행, 「신규·업데이트·스킵·변경없음」 제거)하고 Jira 가져오기·노드 스펙 diff 의 「추가」 배지와 결과 숫자에서 녹색을 뺌(정상 동작은 무채색). 오류 문구의 `text-destructive` 를 `text-status-critical` 로 바꿈(로그인·가입·계정 잠금 해제·프로필·SSO/LDAP/가입 설정·LLM 설정·LLM 위키·AI ASSISTANT — `destructive` 는 파괴 버튼 전용). 대시보드 애드온·메트릭 카드 모달의 영어 버튼(Save·Add Check·Test Query·Create Card)을 한국어로, 입력 안내의 `...` 를 `…` 로.
+
+### Changed
+- **상단바 앱 기능 제거 — 챗봇 아이콘이 첫 진입점** — 상단바에는 오른쪽 끝 DEVOPS AI ASSISTANT(Ctrl/⌘+J) · 알람 벨 · 도움말/계정만 남기고, 설치한 업무 앱 버튼 · 즐겨찾기 · 「+」 앱 추가 · 좁은 화면 「메뉴」를 없앴다. 업무(업무 관리·오늘 할 일·스프린트·WBS·주간보고 등)와 지식·문서 화면은 어시스턴트 사이드바의 「업무」·「지식·문서」 묶음에서 연다(펼침 상태는 브라우저에 기억, 접힌 레일에선 묶음 아이콘). 즐겨찾기 목록은 Ctrl/⌘+K 화면 검색 맨 위 「즐겨찾기」 섹션으로 옮겼다(별표 추가/해제는 그대로). Settings 「기본 앱 구성」은 사이드바만 보인다. 계획·목업 `docs/02-design/unified-docs/`. Frontend: `layout/AppTopBar.tsx`, `assistant/AssistantScreenGroups.tsx`·`AssistantSidebar.tsx`, `stores/assistantUiStore.ts`, `layout/CommandPalette.tsx`, `settings/DefaultAppsManager.tsx`(`FavoritesFlyoutBody`·`topbarAppSections` 삭제).
 
 ## [1.143.4] - 2026-12-14
 

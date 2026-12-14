@@ -46,6 +46,7 @@ const HEX_ALLOWED_FILES = [
   'src/components/settings/OperationLevelsManager.tsx', // 컬러 피커 기본값
   'src/components/settings/TerminalAppearanceSettings.tsx', // 터미널 팔레트 피커 기본값
   'src/components/work-items/WorkItemForm.tsx', // 에디터 기본 배경(저장 데이터)
+  'src/components/sheets/excelColors.ts', // 시트 셀 데이터 색(xlsx 에 저장되는 글자색·채우기·테두리 기본값)
   'src/pages/MindMapPage.tsx', // NODE_COLORS 피커(사용자 저장 색)·export 흰 배경·컬러 input 기본값
 ];
 

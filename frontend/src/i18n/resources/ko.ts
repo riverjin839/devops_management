@@ -14,10 +14,10 @@ export const ko = {
     /** NAV_MAP 의 `labelKey` — 경로를 camelCase 로 옮긴 이름(`/daily-check/review` → `dailyCheckReview`). */
     page: {
       home: '홈',
-      k8sHub: 'K8s 클러스터',
+      k8sHub: 'K8S 클러스터',
       devopsManager: 'DevOps Manager',
-      k8sManage: 'K8s 상세 관리',
-      k8sAllocation: 'K8s 자원 관리',
+      k8sManage: 'K8S 상세 관리',
+      k8sAllocation: 'K8S 자원 관리',
       k9s: 'k9s 콘솔',
       clusterTrends: '클러스터 추이',
       clusters: '클러스터 상세',
@@ -51,16 +51,16 @@ export const ko = {
       nodeSpecs: '노드 서버스펙',
       dcInventory: 'DC 인벤토리',
       links: '클러스터 링크',
-      nodeLabels: 'K8s 노드 라벨',
-      k8sRbac: 'K8s 접근 권한',
+      nodeLabels: 'K8S 노드 라벨',
+      k8sRbac: 'K8S 접근 권한',
       nsMigration: 'NS 마이그레이션',
-      nodeImages: 'K8s 노드 이미지',
+      nodeImages: 'K8S 노드 이미지',
       cidr: 'CIDR 계산기',
-      k8sEvents: 'K8s 실시간 이벤트',
+      k8sEvents: 'K8S 실시간 이벤트',
       observability: '관측 지표',
       alerts: '알람 인박스',
       alarmRequests: '알람 등록 요청',
-      incidentAnalysis: 'K8s 로그 (분석·실시간)',
+      incidentAnalysis: 'K8S 로그 (분석·실시간)',
       packetFlow: '패킷 흐름 분석',
       ciliumTrace: 'Cilium BPF 추적',
       serviceTopology: '서비스 토폴로지',
@@ -76,6 +76,7 @@ export const ko = {
       assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS 작업흐름',
       mindmap: '마인드맵',
+      sheets: '시트',
       workflow: '워크플로',
       settings: '설정',
       jiraImport: 'Jira Excel 가져오기',
@@ -112,9 +113,9 @@ export const ko = {
     back: '뒤로가기',
     favorites: '즐겨찾기',
     aiAssistant: 'AI 어시스턴트',
-    sidebarCatalog: {
-      title: '사이드바에 앱 추가',
-      description: '필요한 화면만 골라 레일에 추가한다.',
+    rail: {
+      expand: '사이드바 펼치기',
+      collapse: '사이드바 접기',
     },
     help: {
       title: '도움말·지원',
@@ -130,6 +131,7 @@ export const ko = {
       accent: '강조색',
       accentDisabledHint:
         '그림 테마(움버·플래스터·아침 식사·릴리프·할리퀸과 목걸이를 한 여인·오장팡 자개·김환기 창·피카소·후안 그리스)와 컴포트·고대비 바탕은 자체 색을 써서 강조색을 바꿀 수 없다',
+      settings: '설정',
       logout: '로그아웃',
     },
     logout: {
@@ -169,19 +171,11 @@ export const ko = {
     },
     topbar: {
       greeting: '{{name}}님',
-      workNav: '업무',
-      menu: '메뉴',
-      workMenu: '업무 메뉴',
       search: '화면 검색',
       searchHint: '화면 검색 (Ctrl/⌘+K)',
       assistant: 'DEVOPS AI ASSISTANT (Ctrl/⌘+J)',
-      noApps: '설치된 앱이 없습니다.',
       teamShared: '팀 공유',
       sharedFallback: '공유',
-      catalog: {
-        title: '상단바에 앱 추가',
-        description: '이름 옆에 필요한 업무 화면만 골라 추가한다.',
-      },
     },
     flyout: {
       close: '닫기',
@@ -210,7 +204,7 @@ export const ko = {
     empty: {
       title: '메인 화면 준비 중',
       description: '왼쪽 앱에서 원하는 화면으로 이동하세요. 앱은 사이드바의 「+」로 추가할 수 있습니다.',
-      openK8s: 'K8s 클러스터 열기',
+      openK8s: 'K8S 클러스터 열기',
     },
     viewAria: '플랫폼 현황 보기',
     rangeAria: '진행 현황 범위',
@@ -276,19 +270,8 @@ export const ko = {
       openCause: '원인 보기',
     },
   },
-  /** Settings ▸ 화면 UI 설정 — 조직 기본 앱 구성(`DefaultAppsManager`)·메뉴 이름 편집(`NavMenuManager`). */
+  /** Settings ▸ 화면 UI 설정 — 메뉴 이름 편집(`NavMenuManager`). */
   settings: {
-    defaultApps: {
-      title: '기본 앱 구성 (사이드바·상단바)',
-      intro:
-        '앱을 직접 고른 적이 없는 사용자의 사이드바·상단바 구성입니다. 이미 직접 고른 사용자는 바뀌지 않으며, 각자 "앱 추가" 창의 <b>기본값으로 초기화</b>로 이 구성을 따를 수 있습니다. 고른 순서가 표시 순서입니다.',
-      sidebarSection: '사이드바 · {{group}}',
-      topbarSection: '상단바 · {{group}}',
-      revert: '되돌리기',
-      save: '저장',
-      saved: '조직 기본 앱 구성 저장됨',
-      saveFailed: '저장 실패',
-    },
     navMenu: {
       title: '메뉴 이름 편집',
       intro: '사이드바 메뉴 이름과 앱 타이틀을 변경합니다. 이름만 바뀌며 모든 사용자에게 적용됩니다. 바꾼 이름은 화면 언어와 상관없이 입력한 그대로 보입니다.',
@@ -297,32 +280,13 @@ export const ko = {
       editItem: '{{label}} 이름 편집',
     },
   },
-  /** "앱 추가" 카탈로그(AddAppDialog·InstalledAppOrder) — leaf 화면 라벨은 `nav.page.*`, 그룹은 `nav.group.*`. */
-  apps: {
-    personalSection: '개인',
-    /** installableApps.ts 의 SpecialAppId. */
-    special: {
-      back: { label: '뒤로가기', description: '이전 화면으로 돌아가는 버튼' },
-      favorites: { label: '즐겨찾기', description: '자주 쓰는 화면을 별표로 모아본다' },
-    },
-    order: {
-      title: '표시 순서',
-      dragHint: '끌어서 순서 변경',
-      dragLabel: '{{label}} 순서 변경 — 끌어서 옮기거나, 스페이스 후 화살표 키',
-    },
-    accessNote:
-      '설치는 내 메뉴에 보일지만 정합니다. 화면을 열 수 있는 권한은 관리자가 설정 → 접근 제어에서 정하며, 막힌 화면은 이 목록에 나오지 않습니다.',
-    customizedNote: '직접 고른 구성이다. 초기화하면 사이드바·상단바 모두 조직 기본 구성으로 돌아간다.',
-    defaultNote: '조직 기본 구성을 따르는 중이다. 앱을 추가·제거하면 내 구성으로 고정된다.',
-    reset: '기본값으로 초기화',
-    resetConfirm: '한 번 더 눌러 초기화',
-  },
   /** 커맨드 팔레트(Ctrl/⌘+K). */
   palette: {
     dialogLabel: '화면 검색',
     placeholder: '화면 이름, 경로, 클러스터 이름으로 검색…',
     resultsLabel: '검색 결과',
     section: {
+      pinned: '즐겨찾기',
       recent: '최근 방문',
       screen: '화면',
       cluster: '클러스터',

@@ -8,10 +8,15 @@ import { useAssignees, useUpdateAssignees } from '@/hooks/useAssignees';
 import { MacCard } from '@/components/ui/MacCard';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
-  useToast, ConfirmDialog, useModalA11y, EmptyState, ErrorState, LoadingState, InfoHint, RunLogPanel,
+  useToast,
+  ConfirmDialog,
+  useModalA11y,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  InfoHint,
 } from '@/components/common';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { authApi, type UserRoleApi } from '@/services/api';
 import { useAuthStore } from '@/stores/authStore';
 import { formatApiError, cn } from '@/lib/utils';
@@ -149,7 +154,7 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
           {field('email', '이메일', 'user@company.co.kr', { type: 'email', hint: '계정 잠금 해제 인증번호를 받는 주소' })}
           {field('ip', 'IP 주소', '10.1.4.50')}
           {field('seatLocation', '좌석 위치', '3층 A-12')}
-          {field('duty', '담당 업무', 'K8s 운영, CI/CD')}
+          {field('duty', '담당 업무', 'K8S 운영, CI/CD')}
           <div className="col-span-2">
             <div className="flex items-center gap-1 mb-1">
               <label htmlFor={f('role')} className="block text-sm">역할</label>
@@ -252,7 +257,6 @@ export function AssigneeManager() {
     retry: false,
   });
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('settings-assignee');
 
   const showAssigneeError = (err: unknown) => {
     const resp = (err as { response?: { data?: { detail?: unknown } } })?.response;
@@ -365,12 +369,7 @@ export function AssigneeManager() {
     setUnlocking(true);
     const r = await runLogged(runLog, {
       title: '잠금 해제',
-      first: `${target.name} (${target.username ?? '—'}) — POST /auth/users/${target.id}/unlock`,
-      fn: async () => (await authApi.unlockUser(target.id as string)).data,
-      summarize: () => [
-        ['info', `잠금 해제 완료 — 잠긴 시각 ${fmtLockTime(target.lockedAt) || '—'} · 요청 IP ${target.lockedIp || '—'}`],
-        ['info', `연속 실패 ${target.failedLoginCount ?? 0}회 → 0 · 발급된 인증번호 무효`],
-      ],
+      fn: async () => (await authApi.unlockUser(target.id as string)).data
     });
     setUnlocking(false);
     if (r.ok) {
@@ -536,7 +535,7 @@ export function AssigneeManager() {
                   </td>
                   <td className="px-3 py-1.5">{isEditing ? cellInput('email', 'user@company.com') : text(a.email)}</td>
                   <td className="px-3 py-1.5">{isEditing ? cellInput('ip', '10.0.0.1') : text(a.ip, 'font-mono text-sm text-muted-foreground')}</td>
-                  <td className="px-3 py-1.5">{isEditing ? cellInput('duty', 'K8s 운영, CI/CD') : text(a.duty, 'text-foreground')}</td>
+                  <td className="px-3 py-1.5">{isEditing ? cellInput('duty', 'K8S 운영, CI/CD') : text(a.duty, 'text-foreground')}</td>
                   <td className="px-3 py-1.5" onClick={(e) => e.stopPropagation()}>
                     {a.hasLogin ? (
                       <select
@@ -634,9 +633,7 @@ export function AssigneeManager() {
           </tbody>
         </table>
       </div>
-      <div className="px-3 py-2 border-t border-border">
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-40" />
-      </div>
+
 
       <AddAccountModal open={addOpen} busy={adding} onClose={() => setAddOpen(false)} onSubmit={(f) => void handleAddAccount(f)} />
       <ResetPasswordModal target={resetTarget} onClose={() => setResetTarget(null)} />

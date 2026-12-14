@@ -40,8 +40,8 @@ export const NODE_MODE_LABEL: Record<LifecycleNodeMode, string> = {
 };
 export const NODE_MODE_HINT: Record<LifecycleNodeMode, string> = {
   design: '실제 노드가 설계와 같은지 — 노드 서버 스펙·IP 대역·DC 인벤토리 등록.',
-  prejoin: '노드 인스펙터 「노드 추가 전」 결과를 읽는다(SSH 사실) — 이름 해석·시간 동기·swap. 버전 일치는 K8S API 로 바로 판정.',
-  regular: '노드 인스펙터 「정기 점검」 결과를 읽는다 — THP·디스크. 에이전트 버전은 바로 판정.',
+  prejoin: 'K8S 인스펙터 노드 보기 「노드 추가 전」 결과를 읽는다(SSH 사실) — 이름 해석·시간 동기·swap. 버전 일치는 K8S API 로 바로 판정.',
+  regular: 'K8S 인스펙터 노드 보기 「정기 점검」 결과를 읽는다 — THP·디스크. 에이전트 버전은 바로 판정.',
   preupgrade: 'kubelet 버전 차이(skew)를 K8S API 로 바로 판정.',
   tuning: '노드 에이전트가 보고한 sysctl 값이 고도화 기준 이상인지.',
 };

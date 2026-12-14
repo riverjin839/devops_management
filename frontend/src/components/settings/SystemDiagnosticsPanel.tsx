@@ -54,7 +54,7 @@ function fmtAge(seconds: number | null | undefined): string {
   return `${Math.floor(seconds / 3600)}시간 ${Math.floor((seconds % 3600) / 60)}분`;
 }
 
-const fmtTime = (iso: string | null | undefined) => (iso ? parseUTC(iso).toLocaleString('ko-KR') : '-');
+const fmtTime = (iso: string | null | undefined) => (iso ? parseUTC(iso).toLocaleString('ko-KR') : '—');
 
 export function SystemDiagnosticsPanel() {
   const [auto, setAuto] = useState(true);
@@ -151,7 +151,7 @@ function PodsCard({ data }: { data: SystemDiagnostics }) {
   return (
     <SectionCard title="backend 파드" section={data.pods}>
       <p className="text-sm mb-2">
-        응답한 파드 <span className="font-mono">{rp.pod ?? '-'}</span> · v{rp.version ?? '?'} · 기동 {fmtAge(rp.uptimeSeconds)} 전
+        응답한 파드 <span className="font-mono">{rp.pod ?? '—'}</span> · v{rp.version ?? '?'} · 기동 {fmtAge(rp.uptimeSeconds)} 전
         {rp.rssMb != null && ` · 메모리 ${rp.rssMb}MiB`} · 화면 v{__APP_VERSION__}
       </p>
       {pods.length > 0 && (
@@ -168,12 +168,12 @@ function PodsCard({ data }: { data: SystemDiagnostics }) {
               {pods.map((p) => (
                 <tr key={p.pod} className="border-b border-border align-top">
                   <td className="py-1 pr-2 font-mono text-xs">{p.pod}</td>
-                  <td className="py-1 pr-2 tabular-nums">{p.version ?? '-'}</td>
+                  <td className="py-1 pr-2 tabular-nums">{p.version ?? '—'}</td>
                   <td className="py-1 pr-2 whitespace-nowrap">{fmtTime(p.processStartedAt)}</td>
                   <td className="py-1 pr-2 tabular-nums">{p.bootDurationMs != null ? `${(p.bootDurationMs / 1000).toFixed(1)}초` : '부팅 중'}</td>
-                  <td className="py-1 pr-2 tabular-nums">{p.rssMb != null ? `${p.rssMb}MiB` : '-'}</td>
+                  <td className="py-1 pr-2 tabular-nums">{p.rssMb != null ? `${p.rssMb}MiB` : '—'}</td>
                   <td className="py-1 pr-2 break-all">
-                    {[...p.failedSteps.map((s) => `실패 ${s}`), ...p.pendingDdl.map((d) => `미룬 DDL ${d}`)].join(' · ') || '-'}
+                    {[...p.failedSteps.map((s) => `실패 ${s}`), ...p.pendingDdl.map((d) => `미룬 DDL ${d}`)].join(' · ') || '—'}
                   </td>
                   <td className="py-1 pr-2 whitespace-nowrap">{fmtTime(p.ts)}</td>
                 </tr>
@@ -193,7 +193,7 @@ function BootCard({ data }: { data: SystemDiagnostics }) {
       <p className="text-sm mb-2">
         {b.startedAt ? `시작 ${fmtTime(b.startedAt)} · ` : ''}
         {b.durationMs != null ? `소요 ${(b.durationMs / 1000).toFixed(1)}초` : '진행 중이거나 기록 없음'}
-        {` · 단계 ${b.stepCount ?? 0}개 · 직렬화 lock ${b.advisoryLock ?? '-'}`}
+        {` · 단계 ${b.stepCount ?? 0}개 · 직렬화 lock ${b.advisoryLock ?? '—'}`}
       </p>
       {(b.failedSteps?.length ?? 0) > 0 && (
         <ul className="text-sm space-y-0.5 mb-2">
@@ -216,7 +216,7 @@ function CeleryCard({ data }: { data: SystemDiagnostics }) {
       {c.queues && (
         <p className="text-sm mb-2">
           대기열: {Object.entries(c.queues).map(([q, n]) => `${q} ${n}건`).join(' · ')}
-          {` (경고 기준 ${data.thresholds.queueLengthWarning ?? '-'}건)`}
+          {` (경고 기준 ${data.thresholds.queueLengthWarning ?? '—'}건)`}
         </p>
       )}
       {(c.workers?.length ?? 0) > 0 ? (
@@ -237,7 +237,7 @@ function DatabaseCard({ data }: { data: SystemDiagnostics }) {
       {d.connections && (
         <p className="text-sm mb-2">
           연결 {d.connections.total}/{d.connections.max} ({Math.round(d.connections.usage * 100)}%)
-          {d.pool && ` · 이 파드 풀 사용 ${d.pool.checkedOut ?? '-'}/${d.pool.size ?? '-'} (+초과 ${d.pool.overflow ?? '-'})`}
+          {d.pool && ` · 이 파드 풀 사용 ${d.pool.checkedOut ?? '—'}/${d.pool.size ?? '—'} (+초과 ${d.pool.overflow ?? '—'})`}
         </p>
       )}
       {(d.lockWaits?.length ?? 0) > 0 && (
@@ -246,7 +246,7 @@ function DatabaseCard({ data }: { data: SystemDiagnostics }) {
           <ul className="text-xs font-mono space-y-1 mb-2">
             {d.lockWaits!.map((w) => (
               <li key={w.pid} className="break-all">
-                pid {w.pid} · {fmtAge(w.waitSeconds)} 대기 · 막는 pid {w.blockedBy.join(', ') || '-'} · {w.query}
+                pid {w.pid} · {fmtAge(w.waitSeconds)} 대기 · 막는 pid {w.blockedBy.join(', ') || '—'} · {w.query}
               </li>
             ))}
           </ul>
@@ -260,7 +260,7 @@ function DatabaseCard({ data }: { data: SystemDiagnostics }) {
           <ul className="text-xs font-mono space-y-1">
             {d.longTransactions!.map((t) => (
               <li key={t.pid} className="break-all">
-                pid {t.pid} · {t.state ?? '-'} · {fmtAge(t.ageSeconds)} · {t.application || '-'} {t.client ?? ''} · {t.query}
+                pid {t.pid} · {t.state ?? '—'} · {fmtAge(t.ageSeconds)} · {t.application || '—'} {t.client ?? ''} · {t.query}
               </li>
             ))}
           </ul>
@@ -279,7 +279,7 @@ function RunsCard({ data }: { data: SystemDiagnostics }) {
         <p className="text-sm">
           대기 {r.queued ?? 0} · 실행 중 {r.running ?? 0} · 오래 대기 {r.staleQueued ?? 0} · 오래 실행 {r.staleRunning ?? 0}
           <span className="text-muted-foreground">
-            {` (기준 대기 ${data.thresholds.staleQueuedMinutes ?? '-'}분 · 실행 ${data.thresholds.staleRunningMinutes ?? '-'}분)`}
+            {` (기준 대기 ${data.thresholds.staleQueuedMinutes ?? '—'}분 · 실행 ${data.thresholds.staleRunningMinutes ?? '—'}분)`}
           </span>
         </p>
       )}
@@ -299,7 +299,7 @@ function ErrorsCard({ data }: { data: SystemDiagnostics }) {
           </p>
           {(e.topPaths?.length ?? 0) > 0 && (
             <p className="text-xs text-muted-foreground mb-2 break-all">
-              많이 난 경로(24시간): {e.topPaths!.map((p) => `${p.path ?? '-'} ${p.count}건`).join(' · ')}
+              많이 난 경로(24시간): {e.topPaths!.map((p) => `${p.path ?? '—'} ${p.count}건`).join(' · ')}
             </p>
           )}
           {(e.latest?.length ?? 0) > 0 ? (

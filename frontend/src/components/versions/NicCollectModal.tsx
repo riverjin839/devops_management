@@ -5,20 +5,17 @@ import type { NodeSummary } from '@/services/api';
 import type { NicCollectRequest, NicCollectResponse } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
+import { summarizeLines, useRunLog } from '@/hooks/useRunLog';
+import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { collectFirstLine, streamCollect } from './collectRunLog';
+import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
   clusterId: string;
-  /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
-  clusterName?: string;
   onClose: () => void;
 }
 
@@ -26,7 +23,7 @@ interface Props {
  *  결과는 노드 파라미터 에이전트 보고와 같은 NIC 상태 + 서비스 구성 `nic:{node}` 스냅샷(설정 값이 같으면 저장 안 함).
  *  에이전트가 없는 클러스터도 NIC 화면·설정 비교를 쓸 수 있게 한다. 노드 수백 대는 동시 실행 수로 조절.
  */
-export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props) {
+export function NicCollectModal({ open, clusterId, onClose }: Props) {
   const toast = useToast();
 
   // 자격증명 (세션 한정)
@@ -68,14 +65,13 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('service-config-collect');
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<NicCollectResponse>(runLog, {
         title: 'NIC 현재 값 수집',
-        first: collectFirstLine(clusterName, selected.size, 'NIC', useSudo),
         clusterId,
         kind: 'nic',
+
         body: {
           hosts: Array.from(selected),
           port,
@@ -86,13 +82,13 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
           parallelism,
           hostNames: Object.fromEntries([...selected].map((h) => [h, hostNames[h] ?? h])),
         } satisfies NicCollectRequest,
-        signal,
-        detail: (h) => (h.interfaceCount !== undefined ? `인터페이스 ${h.interfaceCount}개` : null),
+
+        signal
       }),
     onSuccess: (d) => {
       setResult(d);
       const failed = d.hosts.length - d.changed;
-      if (failed > 0) toast.info('NIC 수집 끝', `저장 ${d.changed}대 · 실패 ${failed}대 — 실행 로그를 확인하세요`);
+      if (failed > 0) toast.warning(`NIC 수집 — 저장 ${d.changed}대 · 실패 ${failed}대`, summarizeLines(d.hosts.filter((h) => h.status !== 'ok').map((h) => `${h.host} — ${h.error ?? h.status}`)));
       else toast.success('NIC 수집 끝', `${d.changed}대 저장`);
     },
     onError: (e: unknown) => {
@@ -239,7 +235,7 @@ export function NicCollectModal({ open, clusterId, clusterName, onClose }: Props
           </div>
 
           {/* 결과 */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">

@@ -19,8 +19,7 @@ tools: Read, Glob, Grep, Edit, Write, Bash
 ## 핵심 규칙 (감사 시 위반 판정 기준)
 
 **판정 원천은 `DESIGN_SYSTEM.md` §12(구현 표준)이고, 특히 §12.12 조합 규칙(AI 템플릿 티 방지)과 §12.12.1(설명은 hover)이 우선한다.**
-아래는 그 요약이다 — 값이 어긋나 보이면 이 파일이 아니라 §12 를 믿는다(2026-12 이전 이 절은 "카드 `rounded-2xl`·`.mac-shadow`"
-라는 옛 기준을 들고 있어 감사가 거꾸로 판정했다, D-248).
+아래는 그 요약이다 — 값이 어긋나 보이면 이 파일이 아니라 §12 를 믿는다.
 
 - 모서리는 **기본 각진**(D-258, `--corner` 배율 0 — 설정에서 둥근 모서리 선택 가능). 코드는 토큰 클래스만: 카드 `rounded-md`, 버튼·입력 `rounded-xl`,
   글자 칩 `rounded`. 알약형 `rounded-full` 칩·`rounded-none`/`rounded-[Npx]` 직접 지정은 위반. 그림자는 `shadow-card` 만.

@@ -7,9 +7,22 @@ import {
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
-import { useRunLog, runLogged, consoleRunLines, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { ConfirmDialog, ExecOutputTabs, ClusterSidebar, CommandTraceList, DebugLogPanel, Skeleton, EmptyState, ErrorState, SelectClusterEmptyState, ResizeGrip, DoubleScrollX, PageShell, RunLogPanel, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
+import {
+  ConfirmDialog,
+  ExecOutputTabs,
+  ClusterSidebar,
+  CommandTraceList,
+  DebugLogPanel,
+  Skeleton,
+  EmptyState,
+  ErrorState,
+  SelectClusterEmptyState,
+  ResizeGrip,
+  DoubleScrollX,
+  PageShell,
+  useToast,
+} from '@/components/common';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { MacCard } from '@/components/ui/MacCard';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -705,28 +718,13 @@ export function BulkExecPage() {
 
   // 실행 수명주기 로그(일괄 실행·파일 가져오기 공유) — 화면의 중심. 호스트별 출력은 결과 패널, 여기는 요청·대기·호스트별 상태·실패 사유.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('bulk-exec-run');
 
-  const commandHead = `${(command.trim().split('\n')[0] ?? '').slice(0, 120)}${command.trim().includes('\n') ? ' …' : ''}`;
   const doRun = async () => {
-    const n = selectedHosts.length;
     const runAction = action;
-    const multiCluster = new Set(selectedHosts.map((t) => t.clusterId)).size > 1;
-    const what = runAction === 'ssh'
-      ? `${language} 명령 "${commandHead}"`
-      : `파일 업로드 ${scpRemotePath} (${new Blob([scpContent]).size} bytes)`;
     const label = runAction === 'ssh' ? command : `scp → ${scpRemotePath}`;
     const r = await runLogged(runLog, {
       title: runAction === 'ssh' ? '노드 일괄 SSH 실행' : '노드 일괄 SCP 업로드',
-      first: `${clusterIds.length}개 클러스터 · ${n}개 노드 — ${what} · SSH ${username} 포트 ${port} · ${mode === 'parallel' ? `병렬 ${parallelism}` : '순차'} · 묶음 ${chunkSize} · 제한 시간 연결 ${connectTimeout}s/실행 ${execTimeout}s 요청`,
-      fn: () => runMutation.mutateAsync(),
-      summarize: (res) => consoleRunLines(res.results.map((x) => {
-        const hostLabel = x.name && x.name !== x.host ? `${x.name}(${x.host})` : x.host;
-        return {
-          host: multiCluster && x.clusterName ? `${hostLabel} @ ${x.clusterName}` : hostLabel,
-          status: x.status, exitCode: x.exitCode, durationMs: x.durationMs, stderr: x.stderr, error: x.error,
-        };
-      })),
+      fn: () => runMutation.mutateAsync()
     });
     if (r.ok) setResults((prev) => ({ ...prev, [runAction]: { response: r.data, label } }));
     else if (!r.aborted) toastForbidden(toast, runAction === 'ssh' ? '노드 일괄 SSH 실행' : '노드 일괄 SCP 업로드', r.error);
@@ -734,22 +732,9 @@ export function BulkExecPage() {
 
   // 파일 가져오기 — 단계 trace(ExecutionStepsTimeline)는 그대로 두고, 실행 로그에도 단계·결과를 남긴다.
   const doFetchFile = async () => {
-    const node = knownNodes.find((x) => x.key === fetchSourceKey);
     const r = await runLogged(runLog, {
       title: '다른 노드에서 파일 가져오기',
-      first: `${node?.label ?? '(노드 미선택)'} — ${fetchRemotePath.trim() || '(경로 없음)'} 읽기 요청 · SSH ${username} 포트 ${port}`,
-      fn: () => fetchFileMutation.mutateAsync(),
-      summarize: (res, run) => {
-        const out: RunLogEntry[] = [];
-        for (const s of res.steps ?? []) {
-          run.setStep(s.id, s.label, s.status === 'failed' ? 'failed' : 'done');
-          out.push([s.status === 'failed' ? 'error' : 'info',
-            `단계 ${s.label} · ${s.status}${s.durationMs != null ? ` · ${s.durationMs}ms` : ''}${s.detail ? ` — ${s.detail}` : ''}`]);
-        }
-        out.push(...consoleRunLines({ host: res.host, status: res.status, error: res.error }));
-        if (res.status === 'ok') out.push(['info', `${res.size} bytes 를 업로드 내용으로 불러옴`]);
-        return out;
-      },
+      fn: () => fetchFileMutation.mutateAsync()
     });
     if (!r.ok && r.aborted) setFetchError(null);
     else if (!r.ok) toastForbidden(toast, '다른 노드에서 파일 가져오기', r.error);
@@ -1307,15 +1292,7 @@ export function BulkExecPage() {
 
           {/* 우: 실행 로그(중심) + 결과 — 항상 같은 위치, 실행 전엔 대기 상태 */}
           <div className="min-w-0 min-h-0 flex flex-col gap-3">
-            <div className="flex flex-col min-h-[240px] lg:min-h-0 flex-[3]">
-              <RunLogPanel
-                run={runLog}
-                show={showLog}
-                onShowChange={setShowLog}
-                fill
-                idleHint="실행하면 요청·노드별 접속·결과 요약이 여기에 실시간으로 쌓입니다."
-              />
-            </div>
+
             <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
               {!runResponse ? (
                 <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-md border border-border">

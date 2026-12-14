@@ -4,10 +4,9 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, RefreshCw, Settings2, Users } from 'lucide-react';
-import { MasterHostPicker, RunLogPanel, useToast } from '@/components/common';
+import { MasterHostPicker, useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
 import { externalServicesApi } from '@/services/api';
@@ -36,7 +35,6 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const { canOperate, withHint, ariaWithHint } = useCanOperate(clusterId);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('external-services-collect');
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ownersOpen, setOwnersOpen] = useState(false);
@@ -98,7 +96,6 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
       if (!errorLogged) run.log('error', error);
       toast.error('외부 서비스 수집 실패', error);
     } else if (done) {
-      run.log('info', '완료 — 목록을 다시 읽는다');
       toast.success('외부 서비스 수집 완료');
     }
     // 실패도 스냅샷의 오류 표시가 바뀌므로 항상 다시 읽는다.
@@ -132,7 +129,7 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
         )}
         <span className="text-xs text-muted-foreground">운영자 전용 — 로그인하지 않은 방문자에게는 보이지 않는다</span>
       </div>
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64" />
+
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg">

@@ -272,7 +272,7 @@ function RegistryDetail({ ns, reg, draft, groupMode, editable, lockReason, versi
                   <tr key={f.name}>
                     <td className={`${TD} font-mono`}>{f.name}</td>
                     <td className={TD}>{KIND_LABEL[f.kind]}</td>
-                    <td className={`${TD} whitespace-nowrap tabular-nums`}>{f.size != null ? `${f.size} B` : '-'}{f.mode ? ` · ${f.mode}` : ''}</td>
+                    <td className={`${TD} whitespace-nowrap tabular-nums`}>{f.size != null ? `${f.size} B` : '—'}{f.mode ? ` · ${f.mode}` : ''}</td>
                     <td className={TD}>
                       {f.private ? <span className="text-muted-foreground">내용 가져오지 않음 — 존재·권한만</span>
                         : f.cert?.error ? <span className="text-status-warning">{f.cert.error}</span>

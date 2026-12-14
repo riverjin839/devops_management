@@ -1,8 +1,22 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
-  Network, Plus, RefreshCw, Server, Cpu, Database, HardDrive,
-  Trash2, Pencil, X, ChevronDown, AlertTriangle, Loader2, Tag, Activity, ShieldCheck, Square,
+  Network,
+  Plus,
+  RefreshCw,
+  Server,
+  Cpu,
+  Database,
+  HardDrive,
+  Trash2,
+  Pencil,
+  X,
+  ChevronDown,
+  AlertTriangle,
+  Loader2,
+  Tag,
+  Activity,
+  ShieldCheck,
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -16,9 +30,8 @@ import {
   useVerifyInfraNode,
 } from '@/hooks/useInfraNodes';
 import { NodeVerifyModal } from '@/components/infra/NodeVerifyModal';
-import { ClusterSidebar, RunLogPanel, useModalA11y, EmptyState, LoadingState, PageShell } from '@/components/common';
+import { ClusterSidebar, useModalA11y, EmptyState, LoadingState, PageShell } from '@/components/common';
 import { useRunLog, applyRunEvent, elapsed } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
 import { MacCard } from '@/components/ui/MacCard';
 import { topologyTraceApi } from '@/services/api';
 import type {
@@ -158,7 +171,7 @@ function NodeCard({ node, onEdit, onDelete, onVerify, canOperate, withHint, aria
       {/* Auto-synced 배지 */}
       {node.autoSynced && (
         <span className="inline-flex items-center gap-1 self-start px-1.5 py-0.5 rounded-md text-sm bg-secondary border border-border text-muted-foreground">
-          <RefreshCw className="w-2.5 h-2.5" />K8s 동기화
+          <RefreshCw className="w-2.5 h-2.5" />K8S 동기화
         </span>
       )}
     </div>
@@ -498,7 +511,6 @@ export function InfraTopologyPage() {
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [verifyResult, setVerifyResult] = useState<NodeVerifyResult | null>(null);
   // 노드 카드에서 방금 실행한 검증이면 모달 안에 실시간 로그를 띄운다(동기화 요약에서 연 과거 결과는 제외).
-  const [verifyLive, setVerifyLive] = useState(false);
   const [syncSummary, setSyncSummary] = useState<NodeVerifyResult[] | null>(null);
   const [traceNamespace, setTraceNamespace] = useState('default');
   const [traceTargetType, setTraceTargetType] = useState<TopologyTargetType>('service');
@@ -526,13 +538,11 @@ export function InfraTopologyPage() {
   const verifyNode = useVerifyInfraNode();
   // D-089 — 실행 버튼(K8s 동기화·노드 검증·Trace)마다 단계·결과를 시각과 함께 남기고, 펼쳐 볼지는 "로그 보기" 로 정한다.
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('infra-topology');
   // K8s 동기화 중지 — 화면이 스트림 구독을 끊는다(이미 반영된 노드는 남는다).
   const syncAbortRef = useRef<AbortController | null>(null);
 
   async function handleVerify(n: InfraNode) {
     setVerifyResult(null);
-    setVerifyLive(true);
     setVerifyOpen(true);
     const t0 = performance.now();
     const run = runLog.begin('노드 검증', `${n.hostname} 검증 요청 (SSH/API 점검)`);
@@ -618,7 +628,6 @@ export function InfraTopologyPage() {
     setTraceError('');
     setTraceNamespace('default');
     setTraceTargetName('');
-    runLog.clear();
   }
 
   async function handleSync() {
@@ -628,7 +637,7 @@ export function InfraTopologyPage() {
     setSyncSummary(null);
     setSyncResult(null);
     const t0 = performance.now();
-    const run = runLog.begin('K8s 동기화', `${activeCluster?.name ?? requestedFor} — kubectl get nodes 로 노드 정보 수집 요청`);
+    const run = runLog.begin('K8S 동기화', `${activeCluster?.name ?? requestedFor} — kubectl get nodes 로 노드 정보 수집 요청`);
     syncAbortRef.current?.abort();
     const ac = new AbortController();
     syncAbortRef.current = ac;
@@ -645,7 +654,6 @@ export function InfraTopologyPage() {
       setSyncResult(res);
       // 신규 노드 자동 검증 결과(있으면) 요약 배너로 노출
       setSyncSummary(res.verifications && res.verifications.length ? res.verifications : null);
-      run.log('info', `총 소요 ${elapsed(t0)}`);
       if (res.verifiedTruncated) run.log('warn', '신규 노드가 많아 일부만 자동 검증했다 — 나머지는 노드 카드의 검증 버튼으로 실행');
     } catch (e) {
       if (activeClusterRef.current !== requestedFor) return;
@@ -724,357 +732,342 @@ export function InfraTopologyPage() {
 
         <div className="flex-1 min-w-0">
 
-        {/* 헤더 */}
-        <PageHeader
-          className="mb-6"
-          icon={Network}
-          title="인프라 토폴로지"
-          description="클러스터별 물리 노드 구성 시각화"
-          actions={<>
-            <button
-              onClick={handleSync}
-              disabled={!activeClusterId || syncNodes.isPending || !canOperate}
-              title={withHint('K8s 노드 정보를 동기화')}
-              className="h-8 flex items-center gap-2 px-3 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 transition-colors"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncNodes.isPending ? 'animate-spin' : ''}`} />
-              K8s 동기화
-            </button>
-            <button
-              onClick={() => { setEditTarget(null); setModalOpen(true); }}
-              disabled={!activeClusterId || !canOperate}
-              title={withHint('노드 추가')}
-              className="flex h-8 items-center gap-2 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              노드 추가
-            </button>
-          </>}
-        />
-
-        <div className="mb-4 empty:mb-0">
-          <RunLogPanel
-            run={runLog}
-            show={showLog}
-            onShowChange={setShowLog}
-            actions={syncNodes.isPending ? (
+          {/* 헤더 */}
+          <PageHeader
+            className="mb-6"
+            icon={Network}
+            title="인프라 토폴로지"
+            description="클러스터별 물리 노드 구성 시각화"
+            actions={<>
               <button
-                type="button"
-                onClick={() => syncAbortRef.current?.abort()}
-                className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
+                onClick={handleSync}
+                disabled={!activeClusterId || syncNodes.isPending || !canOperate}
+                title={withHint('K8s 노드 정보를 동기화')}
+                className="h-8 flex items-center gap-2 px-3 text-sm rounded-xl border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 transition-colors"
               >
-                <Square className="w-3.5 h-3.5" aria-hidden="true" /> 동기화 중지
+                <RefreshCw className={`w-3.5 h-3.5 ${syncNodes.isPending ? 'animate-spin' : ''}`} />
+                K8s 동기화
               </button>
-            ) : null}
-          />
-        </div>
-
-        {clustersLoading ? (
-          <LoadingState />
-        ) : clusters.length === 0 ? (
-          <EmptyState
-            icon={Server}
-            title="등록된 클러스터가 없습니다."
-            description="클러스터 관리에서 클러스터를 먼저 등록하면 노드 토폴로지를 구성할 수 있습니다."
-          />
-        ) : (
-          <>
-
-            {/* 동기화 오류 */}
-            {syncError && (
-              <div className="flex items-center gap-2 text-status-critical text-sm bg-status-critical/10 border border-status-critical/20 rounded-md px-3 py-2 mb-4">
-                <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />{syncError}
-                <button type="button" onClick={() => setSyncError('')} className="ml-auto" title="오류 메시지 닫기" aria-label="오류 메시지 닫기"><X className="w-3 h-3" /></button>
-              </div>
-            )}
-
-            {/* 동기화 결과 요약 (생성/갱신/실패 + 오류 목록) */}
-            {syncResult && (
-              <div
-                role="status"
-                className={`text-sm bg-card border rounded-md px-3 py-2 mb-4 ${
-                  syncResult.failed > 0 || syncResult.partialFailure ? 'border-status-warning/40' : 'border-border'
-                }`}
+              <button
+                onClick={() => { setEditTarget(null); setModalOpen(true); }}
+                disabled={!activeClusterId || !canOperate}
+                title={withHint('노드 추가')}
+                className="flex h-8 items-center gap-2 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
               >
-                <div className="flex items-center gap-2">
-                  {syncResult.failed > 0 || syncResult.partialFailure
+                <Plus className="w-3.5 h-3.5" />
+                노드 추가
+              </button>
+            </>}
+          />
+
+
+
+          {clustersLoading ? (
+            <LoadingState />
+          ) : clusters.length === 0 ? (
+            <EmptyState
+              icon={Server}
+              title="등록된 클러스터가 없습니다."
+              description="클러스터 관리에서 클러스터를 먼저 등록하면 노드 토폴로지를 구성할 수 있습니다."
+            />
+          ) : (
+            <>
+
+              {/* 동기화 오류 */}
+              {syncError && (
+                <div className="flex items-center gap-2 text-status-critical text-sm bg-status-critical/10 border border-status-critical/20 rounded-md px-3 py-2 mb-4">
+                  <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />{syncError}
+                  <button type="button" onClick={() => setSyncError('')} className="ml-auto" title="오류 메시지 닫기" aria-label="오류 메시지 닫기"><X className="w-3 h-3" /></button>
+                </div>
+              )}
+
+              {/* 동기화 결과 요약 (생성/갱신/실패 + 오류 목록) */}
+              {syncResult && (
+                <div
+                  role="status"
+                  className={`text-sm bg-card border rounded-md px-3 py-2 mb-4 ${
+                    syncResult.failed > 0 || syncResult.partialFailure ? 'border-status-warning/40' : 'border-border'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {syncResult.failed > 0 || syncResult.partialFailure
+                      ? <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-status-warning" />
+                      : <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 text-status-healthy" />}
+                    <span>
+                      동기화 {syncResult.failed > 0 || syncResult.partialFailure ? '부분 완료' : '완료'} —
+                      생성 {syncResult.created} · 갱신 {syncResult.updated} · 실패 {syncResult.failed} (총 {syncResult.total})
+                      {syncResult.retryCount > 0 && ` · 재시도 ${syncResult.retryCount}회`}
+                    </span>
+                    <button onClick={() => setSyncResult(null)} className="ml-auto text-muted-foreground" aria-label="동기화 결과 닫기" title="동기화 결과 닫기"><X className="w-3 h-3" /></button>
+                  </div>
+                  {syncResult.errors.length > 0 && (
+                    <ul className="mt-1.5 ml-5 list-disc text-xs text-status-warning space-y-0.5">
+                      {syncResult.errors.slice(0, 5).map((m, i) => <li key={i}>{m}</li>)}
+                      {syncResult.errors.length > 5 && <li>… 외 {syncResult.errors.length - 5}건</li>}
+                    </ul>
+                  )}
+                  {syncResult.verifiedTruncated && (
+                    <p className="mt-1 ml-5 text-xs text-muted-foreground">신규 노드가 많아 자동 검증은 일부만 수행했습니다.</p>
+                  )}
+                </div>
+              )}
+
+              {/* sync 직후 신규 노드 검증 요약 */}
+              {syncSummary && (
+                <div className="flex items-center gap-2 text-sm bg-card border border-border rounded-md px-3 py-2 mb-4">
+                  {syncSummary.some(v => !v.ok)
                     ? <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-status-warning" />
                     : <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 text-status-healthy" />}
                   <span>
-                    동기화 {syncResult.failed > 0 || syncResult.partialFailure ? '부분 완료' : '완료'} —
-                    생성 {syncResult.created} · 갱신 {syncResult.updated} · 실패 {syncResult.failed} (총 {syncResult.total})
-                    {syncResult.retryCount > 0 && ` · 재시도 ${syncResult.retryCount}회`}
+                    신규 노드 {syncSummary.length}개 검증 — 정상 {syncSummary.filter(v => v.ok).length},{' '}
+                    이상 {syncSummary.filter(v => !v.ok).length}
                   </span>
-                  <button onClick={() => setSyncResult(null)} className="ml-auto text-muted-foreground" aria-label="동기화 결과 닫기" title="동기화 결과 닫기"><X className="w-3 h-3" /></button>
-                </div>
-                {syncResult.errors.length > 0 && (
-                  <ul className="mt-1.5 ml-5 list-disc text-xs text-status-warning space-y-0.5">
-                    {syncResult.errors.slice(0, 5).map((m, i) => <li key={i}>{m}</li>)}
-                    {syncResult.errors.length > 5 && <li>… 외 {syncResult.errors.length - 5}건</li>}
-                  </ul>
-                )}
-                {syncResult.verifiedTruncated && (
-                  <p className="mt-1 ml-5 text-xs text-muted-foreground">신규 노드가 많아 자동 검증은 일부만 수행했습니다.</p>
-                )}
-              </div>
-            )}
-
-            {/* sync 직후 신규 노드 검증 요약 */}
-            {syncSummary && (
-              <div className="flex items-center gap-2 text-sm bg-card border border-border rounded-md px-3 py-2 mb-4">
-                {syncSummary.some(v => !v.ok)
-                  ? <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-status-warning" />
-                  : <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 text-status-healthy" />}
-                <span>
-                  신규 노드 {syncSummary.length}개 검증 — 정상 {syncSummary.filter(v => v.ok).length},{' '}
-                  이상 {syncSummary.filter(v => !v.ok).length}
-                </span>
-                {syncSummary.filter(v => !v.ok).map(v => (
-                  <button
-                    key={v.hostname}
-                    onClick={() => { setVerifyResult(v); setVerifyLive(false); setVerifyOpen(true); }}
-                    className="px-1.5 py-0.5 rounded-xl text-xs bg-status-critical/10 border border-status-critical/20 text-status-critical hover:bg-status-critical/20"
-                  >
-                    {v.hostname}
-                  </button>
-                ))}
-                <button onClick={() => setSyncSummary(null)} className="ml-auto text-muted-foreground" aria-label="검증 요약 닫기"><X className="w-3 h-3" /></button>
-              </div>
-            )}
-
-            {/* 요약 통계 — 5칸이라 KPI 타일 대신 한 줄 표 (D-118) */}
-            {activeCluster && (
-              <MacCard title="노드 구성" rootClassName="mb-6" bodyPadding="p-0">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-border text-xs text-muted-foreground">
-                      <th scope="col" className="px-4 py-2 text-left font-medium">전체 노드</th>
-                      {ROLES.map(role => (
-                        <th key={role} scope="col" className="px-4 py-2 text-left font-medium">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className={`w-2 h-2 rounded-full ${ROLE_META[role].dot}`} aria-hidden="true" />
-                            {ROLE_META[role].label}
-                          </span>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td className="px-4 py-2.5 font-semibold tabular-nums">
-                        {nodes.length}
-                        <span className="ml-2 text-xs font-normal text-muted-foreground">{activeCluster.name}</span>
-                      </td>
-                      {ROLES.map(role => (
-                        <td key={role} className="px-4 py-2.5 font-semibold tabular-nums">{stats[role]}</td>
-                      ))}
-                    </tr>
-                  </tbody>
-                </table>
-              </MacCard>
-            )}
-
-            {/* Trace 패널 */}
-            {activeCluster && (
-              <MacCard
-                title="파드/서비스 → 스위치 경로 추적"
-                description="파드·서비스가 거치는 노드·스위치 경로와 지연·오류가 큰 홉을 찾는다."
-                rootClassName="mb-6"
-                bodyPadding={traceOpen || traceResult || traceError ? 'p-4' : 'p-0'}
-                actions={
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const open = traceOpen || !!traceResult || !!traceError;
-                      if (open) { setTraceResult(null); setTraceError(''); }
-                      setTraceOpen(!open);
-                    }}
-                    aria-expanded={traceOpen || !!traceResult || !!traceError}
-                    aria-controls="infra-trace-body"
-                    className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
-                  >
-                    {traceOpen || traceResult || traceError ? '접기' : '펼치기'}
-                  </button>
-                }
-              >
-                {(traceOpen || traceResult || traceError) && (
-                <div id="infra-trace-body">
-                {/* <form> 이라 Enter 로 실행되고, 각 입력에 라벨이 붙는다(D-095) */}
-                <form
-                  onSubmit={(e) => { e.preventDefault(); void handleTrace(); }}
-                  className="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3 items-end"
-                >
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    Namespace
-                    <input
-                      value={traceNamespace}
-                      onChange={e => setTraceNamespace(e.target.value)}
-                      placeholder="namespace"
-                      className={cn(fieldClass, 'h-8 px-3 text-sm')}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    대상 종류
-                    <select
-                      value={traceTargetType}
-                      onChange={e => setTraceTargetType(e.target.value as TopologyTargetType)}
-                      className={cn(fieldClass, 'h-8 px-3 text-sm')}
+                  {syncSummary.filter(v => !v.ok).map(v => (
+                    <button
+                      key={v.hostname}
+                      onClick={() => { setVerifyResult(v); setVerifyOpen(true); }}
+                      className="px-1.5 py-0.5 rounded-xl text-xs bg-status-critical/10 border border-status-critical/20 text-status-critical hover:bg-status-critical/20"
                     >
-                      <option value="service">service</option>
-                      <option value="pod">pod</option>
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                    대상 이름
-                    <input
-                      value={traceTargetName}
-                      onChange={e => setTraceTargetName(e.target.value)}
-                      placeholder={traceTargetType === 'service' ? 'service-name' : 'pod-name'}
-                      className={cn(fieldClass, 'h-8 px-3 text-sm')}
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    disabled={traceLoading || !traceTargetName.trim() || !traceNamespace.trim()}
-                    className="px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex h-8 items-center justify-center gap-2"
+                      {v.hostname}
+                    </button>
+                  ))}
+                  <button onClick={() => setSyncSummary(null)} className="ml-auto text-muted-foreground" aria-label="검증 요약 닫기"><X className="w-3 h-3" /></button>
+                </div>
+              )}
+
+              {/* 요약 통계 — 5칸이라 KPI 타일 대신 한 줄 표 (D-118) */}
+              {activeCluster && (
+                <MacCard title="노드 구성" rootClassName="mb-6" bodyPadding="p-0">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border text-xs text-muted-foreground">
+                        <th scope="col" className="px-4 py-2 text-left font-medium">전체 노드</th>
+                        {ROLES.map(role => (
+                          <th key={role} scope="col" className="px-4 py-2 text-left font-medium">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className={`w-2 h-2 rounded-full ${ROLE_META[role].dot}`} aria-hidden="true" />
+                              {ROLE_META[role].label}
+                            </span>
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="px-4 py-2.5 font-semibold tabular-nums">
+                          {nodes.length}
+                          <span className="ml-2 text-xs font-normal text-muted-foreground">{activeCluster.name}</span>
+                        </td>
+                        {ROLES.map(role => (
+                          <td key={role} className="px-4 py-2.5 font-semibold tabular-nums">{stats[role]}</td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  </table>
+                </MacCard>
+              )}
+
+              {/* Trace 패널 */}
+              {activeCluster && (
+                <MacCard
+                  title="파드/서비스 → 스위치 경로 추적"
+                  description="파드·서비스가 거치는 노드·스위치 경로와 지연·오류가 큰 홉을 찾는다."
+                  rootClassName="mb-6"
+                  bodyPadding={traceOpen || traceResult || traceError ? 'p-4' : 'p-0'}
+                  actions={
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const open = traceOpen || !!traceResult || !!traceError;
+                        if (open) { setTraceResult(null); setTraceError(''); }
+                        setTraceOpen(!open);
+                      }}
+                      aria-expanded={traceOpen || !!traceResult || !!traceError}
+                      aria-controls="infra-trace-body"
+                      className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-background hover:bg-secondary"
+                    >
+                      {traceOpen || traceResult || traceError ? '접기' : '펼치기'}
+                    </button>
+                  }
+                >
+                  {(traceOpen || traceResult || traceError) && (
+                  <div id="infra-trace-body">
+                  {/* <form> 이라 Enter 로 실행되고, 각 입력에 라벨이 붙는다(D-095) */}
+                  <form
+                    onSubmit={(e) => { e.preventDefault(); void handleTrace(); }}
+                    className="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3 items-end"
                   >
-                    {traceLoading && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}
-                    {traceLoading ? <span role="status">추적 중…</span> : 'Trace 실행'}
-                  </button>
-                </form>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                      Namespace
+                      <input
+                        value={traceNamespace}
+                        onChange={e => setTraceNamespace(e.target.value)}
+                        placeholder="namespace"
+                        className={cn(fieldClass, 'h-8 px-3 text-sm')}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                      대상 종류
+                      <select
+                        value={traceTargetType}
+                        onChange={e => setTraceTargetType(e.target.value as TopologyTargetType)}
+                        className={cn(fieldClass, 'h-8 px-3 text-sm')}
+                      >
+                        <option value="service">service</option>
+                        <option value="pod">pod</option>
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                      대상 이름
+                      <input
+                        value={traceTargetName}
+                        onChange={e => setTraceTargetName(e.target.value)}
+                        placeholder={traceTargetType === 'service' ? 'service-name' : 'pod-name'}
+                        className={cn(fieldClass, 'h-8 px-3 text-sm')}
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={traceLoading || !traceTargetName.trim() || !traceNamespace.trim()}
+                      className="px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors flex h-8 items-center justify-center gap-2"
+                    >
+                      {traceLoading && <Loader2 className="w-3 h-3 animate-spin" aria-hidden />}
+                      {traceLoading ? <span role="status">추적 중…</span> : 'Trace 실행'}
+                    </button>
+                  </form>
 
-                {traceError && (
-                  <div className="flex items-center gap-2 text-status-critical text-sm bg-status-critical/10 border border-status-critical/20 rounded-md px-3 py-2 mb-3">
-                    <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />{traceError}
-                  </div>
-                )}
+                  {traceError && (
+                    <div className="flex items-center gap-2 text-status-critical text-sm bg-status-critical/10 border border-status-critical/20 rounded-md px-3 py-2 mb-3">
+                      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />{traceError}
+                    </div>
+                  )}
 
-                {traceResult && traceResult.hops.length === 0 && (
-                  <p role="status" className="text-sm text-muted-foreground bg-muted/30 border border-border rounded-md px-3 py-2">
-                    경로를 찾지 못했다 — 대상 이름·네임스페이스를 확인하거나, 노드에 스위치/랙 정보가 등록돼 있는지 확인한다.
-                  </p>
-                )}
-                {traceResult && traceResult.hops.length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    {traceBottleneck && (
-                      <div className="flex items-center gap-2 text-status-warning text-sm bg-status-warning/10 border border-status-warning/30 rounded-md px-3 py-2">
-                        <Activity className="w-3.5 h-3.5" />
-                        병목 의심 홉: <span className="font-semibold">{traceBottleneck.hop.name}</span>
-                        <span className="opacity-80">
-                          (latency: {traceBottleneck.hop.latencyMs ?? '—'}ms, errors: {traceBottleneck.hop.errorCount ?? 0})
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex flex-wrap items-center gap-2">
-                      {traceResult.hops.map((hop, idx) => (
-                        <div key={`${hop.entityId}-${idx}`} className="inline-flex items-center gap-2">
-                          <div className="px-2.5 py-1.5 rounded-md border border-border bg-background text-sm">
-                            <span className="text-muted-foreground">{hop.entityType}</span>
-                            <span className="mx-1">·</span>
-                            <span className="font-medium text-foreground">{hop.name}</span>
-                            {(hop.latencyMs !== undefined || hop.errorCount !== undefined) && (
-                              <span className="ml-1 text-muted-foreground">
-                                ({hop.latencyMs ?? '—'}ms / err {hop.errorCount ?? 0})
-                              </span>
+                  {traceResult && traceResult.hops.length === 0 && (
+                    <p role="status" className="text-sm text-muted-foreground bg-muted/30 border border-border rounded-md px-3 py-2">
+                      경로를 찾지 못했다 — 대상 이름·네임스페이스를 확인하거나, 노드에 스위치/랙 정보가 등록돼 있는지 확인한다.
+                    </p>
+                  )}
+                  {traceResult && traceResult.hops.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      {traceBottleneck && (
+                        <div className="flex items-center gap-2 text-status-warning text-sm bg-status-warning/10 border border-status-warning/30 rounded-md px-3 py-2">
+                          <Activity className="w-3.5 h-3.5" />
+                          병목 의심 홉: <span className="font-semibold">{traceBottleneck.hop.name}</span>
+                          <span className="opacity-80">
+                            (latency: {traceBottleneck.hop.latencyMs ?? '—'}ms, errors: {traceBottleneck.hop.errorCount ?? 0})
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {traceResult.hops.map((hop, idx) => (
+                          <div key={`${hop.entityId}-${idx}`} className="inline-flex items-center gap-2">
+                            <div className="px-2.5 py-1.5 rounded-md border border-border bg-background text-sm">
+                              <span className="text-muted-foreground">{hop.entityType}</span>
+                              <span className="mx-1">·</span>
+                              <span className="font-medium text-foreground">{hop.name}</span>
+                              {(hop.latencyMs !== undefined || hop.errorCount !== undefined) && (
+                                <span className="ml-1 text-muted-foreground">
+                                  ({hop.latencyMs ?? '—'}ms / err {hop.errorCount ?? 0})
+                                </span>
+                              )}
+                            </div>
+                            {idx < traceResult.hops.length - 1 && (
+                              <span className="text-muted-foreground text-sm">→</span>
                             )}
                           </div>
-                          {idx < traceResult.hops.length - 1 && (
-                            <span className="text-muted-foreground text-sm">→</span>
-                          )}
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
+                  )}
                   </div>
-                )}
-                </div>
-                )}
-              </MacCard>
-            )}
+                  )}
+                </MacCard>
+              )}
 
-            {/* 토폴로지 본문 */}
-            {nodesLoading ? (
-              <LoadingState />
-            ) : nodesError && !nodesResp ? (
-              <div role="alert" className="flex flex-col items-center justify-center py-16 gap-3 border border-status-critical/30 bg-status-critical/5 rounded-md text-status-critical">
-                <AlertTriangle className="w-8 h-8" />
-                <p className="text-sm">노드 목록을 불러오지 못했습니다 — {extractError(nodesErr)}</p>
-                <button
-                  onClick={() => refetchNodes()}
-                  className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-card text-foreground hover:bg-muted"
-                >
-                  다시 시도
-                </button>
-              </div>
-            ) : nodes.length === 0 ? (
-              <EmptyState
-                icon={Server}
-                title="이 클러스터에 노드가 없습니다."
-                description="K8s 동기화로 노드를 가져오거나 직접 추가하세요."
-                className="border border-dashed border-border rounded-xl"
-              >
-                <button
-                  onClick={() => { setEditTarget(null); setModalOpen(true); }}
-                  disabled={!canOperate}
-                  title={withHint('첫 노드 추가')}
-                  className="mt-4 flex h-8 items-center gap-2 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Plus className="w-3.5 h-3.5" />첫 노드 추가
-                </button>
-              </EmptyState>
-            ) : (
-              <div className="space-y-5">
-                {switches.map(({ switchName, nodeCount, racks: swRacks }) => (
-                  <section
-                    key={switchName}
-                    className="rounded-md border border-border overflow-hidden"
+              {/* 토폴로지 본문 */}
+              {nodesLoading ? (
+                <LoadingState />
+              ) : nodesError && !nodesResp ? (
+                <div role="alert" className="flex flex-col items-center justify-center py-16 gap-3 border border-status-critical/30 bg-status-critical/5 rounded-md text-status-critical">
+                  <AlertTriangle className="w-8 h-8" />
+                  <p className="text-sm">노드 목록을 불러오지 못했습니다 — {extractError(nodesErr)}</p>
+                  <button
+                    onClick={() => refetchNodes()}
+                    className="inline-flex items-center h-8 px-3 text-sm rounded-xl border border-border bg-card text-foreground hover:bg-muted"
                   >
-                    {/* 스위치 헤더 (L2/L3) */}
-                    <header className="flex items-center gap-2 px-4 py-2.5 bg-secondary border-b border-border">
-                      <Network className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      <span className="text-sm font-semibold text-foreground">{switchName}</span>
-                      <span className="text-xs font-mono text-muted-foreground">ToR / Leaf</span>
-                      <span className="ml-auto text-sm text-muted-foreground">
-                        {swRacks.length}개 랙 · {nodeCount}개 노드
-                      </span>
-                    </header>
+                    다시 시도
+                  </button>
+                </div>
+              ) : nodes.length === 0 ? (
+                <EmptyState
+                  icon={Server}
+                  title="이 클러스터에 노드가 없습니다."
+                  description="K8s 동기화로 노드를 가져오거나 직접 추가하세요."
+                  className="border border-dashed border-border rounded-xl"
+                >
+                  <button
+                    onClick={() => { setEditTarget(null); setModalOpen(true); }}
+                    disabled={!canOperate}
+                    title={withHint('첫 노드 추가')}
+                    className="mt-4 flex h-8 items-center gap-2 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Plus className="w-3.5 h-3.5" />첫 노드 추가
+                  </button>
+                </EmptyState>
+              ) : (
+                <div className="space-y-5">
+                  {switches.map(({ switchName, nodeCount, racks: swRacks }) => (
+                    <section
+                      key={switchName}
+                      className="rounded-md border border-border overflow-hidden"
+                    >
+                      {/* 스위치 헤더 (L2/L3) */}
+                      <header className="flex items-center gap-2 px-4 py-2.5 bg-secondary border-b border-border">
+                        <Network className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                        <span className="text-sm font-semibold text-foreground">{switchName}</span>
+                        <span className="text-xs font-mono text-muted-foreground">ToR / Leaf</span>
+                        <span className="ml-auto text-sm text-muted-foreground">
+                          {swRacks.length}개 랙 · {nodeCount}개 노드
+                        </span>
+                      </header>
 
-                    {/* 아래: 해당 스위치에 물린 랙 + 노드 */}
-                    {/* 랙이 많아도 가로 스크롤에 숨지 않도록 줄바꿈 그리드(D-099) */}
-                    <div className="grid gap-4 p-4 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
-                      {swRacks.map(({ rack, nodes: rackNodes }) => (
-                        <div key={`${switchName}::${rack}`} className="min-w-0 flex flex-col gap-2">
-                          {/* 랙 헤더 */}
-                          <div className="flex items-center gap-2 px-2 py-1.5 bg-muted/50 rounded-md border border-border">
-                            <Tag className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                            <span className="text-sm font-semibold text-foreground truncate">{rack}</span>
-                            <span className="ml-auto text-sm text-muted-foreground flex-shrink-0">
-                              {rackNodes.length}
-                            </span>
+                      {/* 아래: 해당 스위치에 물린 랙 + 노드 */}
+                      {/* 랙이 많아도 가로 스크롤에 숨지 않도록 줄바꿈 그리드(D-099) */}
+                      <div className="grid gap-4 p-4 grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]">
+                        {swRacks.map(({ rack, nodes: rackNodes }) => (
+                          <div key={`${switchName}::${rack}`} className="min-w-0 flex flex-col gap-2">
+                            {/* 랙 헤더 */}
+                            <div className="flex items-center gap-2 px-2 py-1.5 bg-muted/50 rounded-md border border-border">
+                              <Tag className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                              <span className="text-sm font-semibold text-foreground truncate">{rack}</span>
+                              <span className="ml-auto text-sm text-muted-foreground flex-shrink-0">
+                                {rackNodes.length}
+                              </span>
+                            </div>
+                            {/* 노드 카드들 */}
+                            <div className="flex flex-col gap-2">
+                              {rackNodes.map(node => (
+                                <NodeCard
+                                  key={node.id}
+                                  node={node}
+                                  onEdit={n => { setEditTarget(n); setModalOpen(true); }}
+                                  onDelete={n => { setDeleteError(''); setDeleteTarget(n); }}
+                                  onVerify={handleVerify}
+                                  canOperate={canOperate}
+                                  withHint={withHint}
+                                  ariaWithHint={ariaWithHint}
+                                />
+                              ))}
+                            </div>
                           </div>
-                          {/* 노드 카드들 */}
-                          <div className="flex flex-col gap-2">
-                            {rackNodes.map(node => (
-                              <NodeCard
-                                key={node.id}
-                                node={node}
-                                onEdit={n => { setEditTarget(n); setModalOpen(true); }}
-                                onDelete={n => { setDeleteError(''); setDeleteTarget(n); }}
-                                onVerify={handleVerify}
-                                canOperate={canOperate}
-                                withHint={withHint}
-                                ariaWithHint={ariaWithHint}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </div>
       </PageShell>
 
@@ -1106,9 +1099,6 @@ export function InfraTopologyPage() {
           result={verifyResult}
           loading={verifyNode.isPending && !verifyResult}
           onClose={() => { setVerifyOpen(false); setVerifyResult(null); }}
-          run={verifyLive ? runLog : undefined}
-          showLog={showLog}
-          onShowLogChange={setShowLog}
         />
       )}
     </div>

@@ -6,19 +6,16 @@ import type { KubeletConfigCollectRequest, KubeletConfigCollectResponse } from '
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
+import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { collectFirstLine, streamCollect } from './collectRunLog';
+import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
   clusterId: string;
-  /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
-  clusterName?: string;
   onClose: () => void;
 }
 
@@ -35,7 +32,7 @@ const DEFAULT_FALLBACKS = [
  *  `kubelet_config:{host}` 컴포넌트 스냅샷으로 저장.
  *  발견 출처를 모두 기록하므로 사용자가 어디서 온 값인지 즉시 식별 가능.
  */
-export function KubeletConfigCollectModal({ open, clusterId, clusterName, onClose }: Props) {
+export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
   const toast = useToast();
 
   const [username, setUsername] = useState('root');
@@ -79,14 +76,13 @@ export function KubeletConfigCollectModal({ open, clusterId, clusterName, onClos
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('versions-kubelet-config');
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<KubeletConfigCollectResponse>(runLog, {
         title: 'kubelet config 수집',
-        first: collectFirstLine(clusterName, selected.size, 'kubelet config', useSudo),
         clusterId,
         kind: 'kubelet-config',
+
         body: {
           hosts: Array.from(selected),
           port,
@@ -97,8 +93,8 @@ export function KubeletConfigCollectModal({ open, clusterId, clusterName, onClos
           fallbackPaths,
           parallelism,
         } satisfies KubeletConfigCollectRequest,
-        signal,
-        detail: (h) => (h.configFile ? `config ${h.configFile}` : 'config 경로 미식별'),
+
+        signal
       }),
     onSuccess: (d) => {
       setResult(d);
@@ -261,7 +257,7 @@ export function KubeletConfigCollectModal({ open, clusterId, clusterName, onClos
             </div>
           </div>
 
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">

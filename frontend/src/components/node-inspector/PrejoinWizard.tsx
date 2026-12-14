@@ -3,10 +3,9 @@
 // 노드를 바꾸지 않는 조회형 — 접속 정보는 검사 요청에만 싣고 저장하지 않는다(클러스터를 바꾸면 화면이 지운다).
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Play, Search, Square } from 'lucide-react';
-import { EmptyState, InfoHint, RunLogPanel, StepRail, useToast } from '@/components/common';
+import { EmptyState, InfoHint, StepRail, useToast } from '@/components/common';
 import type { StepRailItem } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useNodeInspectGate, usePrejoinComplete, usePrejoinGroups,
@@ -43,7 +42,6 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
 }) {
   const toast = useToast();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('node-inspector-prejoin');
   const abortRef = useRef<AbortController | null>(null);
   const running = runLog.running;
   const invalidate = useInvalidateNodeInspector();
@@ -102,10 +100,9 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     abortRef.current = ac;
     const res = await streamLogged<{ rows: PrejoinHostRow[]; existingCount: number; port: number }>(runLog, {
       title: `${clusterName} 노드 추가 전 — 호스트 확인`,
-      first: `호스트 확인 요청 — 이름 해석 · ${port} 포트 응답`,
       url: nodeInspectorApi.prejoinResolveStreamUrl(clusterId),
       body: { hosts: hostsText, port },
-      signal: ac.signal,
+      signal: ac.signal
     });
     abortRef.current = null;
     if (res.ok) {
@@ -124,12 +121,9 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
     setRun(null); setDone(null);
     const res = await streamLogged<{ run: NodeInspectRun; gate: NodeInspectGate }>(runLog, {
       title: `${clusterName} 노드 추가 전 검사`,
-      first: `검사 요청 — 새 호스트 ${hosts.length}대 · 검사 ${prejoinChecks.length}개 · SSH ${ssh.username.trim()}:${ssh.port}`,
       url: nodeInspectorApi.prejoinStreamUrl(clusterId),
       body: { hosts: hosts.map((h) => ({ name: h.host, address: h.address })), ssh: sshRequest(ssh) },
-      signal: ac.signal,
-      summarize: ({ run: r, gate: g }) => [[g.ready ? 'info' : 'warn',
-        r.status === 'done' ? `결과 #${r.seq} — ${g.reason}` : `실행 #${r.seq} 실패 — ${r.error ?? ''}`]],
+      signal: ac.signal
     });
     abortRef.current = null;
     void invalidate();
@@ -297,8 +291,8 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
         <div className="space-y-2 text-sm">
           <p className="text-foreground">새 호스트 {hosts.length}대 · 검사 {prejoinChecks.length}개</p>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            K8s·에이전트 검사는 해당 없음
-            <InfoHint text="아직 클러스터 노드가 아니라 K8s 노드 정보·에이전트 보고가 없다. SSH 검사(이름 해석·시간·스왑·THP·디스크·필수 명령·이전 클러스터 잔여물)만 판정하고, 이름 해석은 기존 노드 이름도 풀어 본다." />
+            K8S·에이전트 검사는 해당 없음
+            <InfoHint text="아직 클러스터 노드가 아니라 K8S 노드 정보·에이전트 보고가 없다. SSH 검사(이름 해석·시간·스왑·THP·디스크·필수 명령·이전 클러스터 잔여물)만 판정하고, 이름 해석은 기존 노드 이름도 풀어 본다." />
           </p>
         </div>
       );
@@ -425,10 +419,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
         </div>
       </MacCard>
       <div className="min-w-0 min-h-0 flex flex-col gap-3">
-        <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} fill
-            idleHint="확인·검사를 실행하면 이름 해석·SSH 수집·판정 과정이 여기에 실시간으로 쌓입니다." />
-        </div>
+
         <MacCard title={resultTitle} rootClassName="min-w-0 flex-[3] flex flex-col min-h-[320px] lg:min-h-0"
           bodyPadding="p-0" className="flex-1 min-h-0 overflow-y-auto">
           {resultCard()}

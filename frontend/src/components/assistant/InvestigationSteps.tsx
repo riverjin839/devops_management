@@ -53,7 +53,7 @@ export function InvestigationSteps({ steps, live }: { steps: AssistantStep[]; li
               <tr key={s.i}>
                 <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{s.i}</td>
                 <td className={cn(SHEET_TD, 'font-mono')}>{s.tool}</td>
-                <td className={cn(SHEET_TD, 'text-muted-foreground')}>{s.target || '-'}</td>
+                <td className={cn(SHEET_TD, 'text-muted-foreground')}>{s.target || '—'}</td>
                 <td className={cn(SHEET_TD, s.status === 'error' && 'text-status-critical')}>
                   {s.status === 'running'
                     ? <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />조회 중</span>

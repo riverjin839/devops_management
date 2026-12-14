@@ -232,7 +232,7 @@ export function CheckMatrixHelpPanel({ open, onClose }: Props) {
                 <li>그 클러스터에 실행할 정의가 없으면 셀은 <b>건너뜀</b>으로 기록됩니다.</li>
               </ul>
             </Section>
-            <Section title="애드온 헬스 체크">
+            <Section title="애드온 헬스 점검">
               <p>클러스터에 등록한 애드온(etcd, ArgoCD, Nexus, Jenkins, Keycloak, 시스템 파드 등)을 봅니다. 같은 타입의 애드온이 그 클러스터에
                 없으면 건너뜁니다. 접속 주소·인증정보는 애드온 config 에서 옵니다.</p>
             </Section>

@@ -6,11 +6,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight, FileBarChart, Play, Sparkles, Square } from 'lucide-react';
 import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
-import { useLogPref } from '@/hooks/useLogPref';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useInvalidateLlmOps, useLlmOpsOverview, useLlmOpsReport, useLlmOpsReports } from '@/hooks/useLlmOps';
 import { llmOpsApi } from '@/services/api';
-import { EmptyState, ErrorState, InfoHint, LoadingState, RunLogPanel, useToast } from '@/components/common';
+import { EmptyState, ErrorState, InfoHint, LoadingState, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { ReportView, StatusText } from '@/components/llm-ops';
 import type { LlmOpsRun } from '@/types';
@@ -28,7 +27,6 @@ export function ManagerAiTab() {
   const invalidate = useInvalidateLlmOps();
 
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('llm-ops-report');
   const abortRef = useRef<AbortController | null>(null);
   const running = runLog.running;
 
@@ -47,12 +45,9 @@ export function ManagerAiTab() {
     abortRef.current = ac;
     const res = await streamLogged<{ run: LlmOpsRun }>(runLog, {
       title: '운영 점검 리포트',
-      first: '리포트 생성 요청 — 전체 클러스터',
       url: llmOpsApi.generateStreamUrl,
       body: {},
-      signal: ac.signal,
-      summarize: ({ run }) => [[run.status === 'failed' ? 'error' : 'info',
-        run.status === 'failed' ? `실패 — ${run.error ?? ''}` : `리포트 ${(run.summary.reports as unknown[] | undefined)?.length ?? 0}건 저장`]],
+      signal: ac.signal
     });
     abortRef.current = null;
     await invalidate();
@@ -160,8 +155,7 @@ export function ManagerAiTab() {
             </div>
           </div>
         </MacCard>
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog}
-          idleHint="「지금 생성」을 누르면 클러스터별 진단·집계·요약 작성 과정이 여기에 쌓입니다." />
+
       </div>
     </div>
   );

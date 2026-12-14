@@ -91,8 +91,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'status', category: 'status', label: '상태', icon: HeartPulse, navKey: '/', component: ManagerClusterStatusPage },
   // 노드 — K8S 상태·알람·에이전트·DC 위치·유지보수를 노드 단위로 모은 화면(2026-12-02, KM 패턴 유지보수 모드).
   { id: 'nodes', category: 'nodes', label: '노드', icon: Server, navKey: '/nodes', component: NodesPage },
-  { id: 'manage', category: 'manage', label: 'K8s 상세 관리', icon: Boxes, navKey: '/k8s-manage', component: K8sManagePage },
-  { id: 'allocation', category: 'allocation', label: 'K8s 자원 관리', icon: Gauge, navKey: '/k8s-allocation', component: K8sAllocationPage },
+  { id: 'manage', category: 'manage', label: 'K8S 상세 관리', icon: Boxes, navKey: '/k8s-manage', component: K8sManagePage },
+  { id: 'allocation', category: 'allocation', label: 'K8S 자원 관리', icon: Gauge, navKey: '/k8s-allocation', component: K8sAllocationPage },
   { id: 'trends', category: 'observe', label: '클러스터 추이', icon: TrendingUp, navKey: '/cluster-trends', component: ClusterTrendsPage },
   { id: 'metrics', category: 'observe', label: '관측 지표', icon: Activity, navKey: '/observability', component: ObservabilityPage },
   { id: 'events', category: 'observe', label: '실시간 이벤트', icon: Bell, navKey: '/k8s-events', component: K8sEventsPage },

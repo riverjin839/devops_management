@@ -9,10 +9,10 @@ export const en: TranslationResource = {
   nav: {
     page: {
       home: 'Home',
-      k8sHub: 'K8s Cluster Hub',
+      k8sHub: 'K8S Cluster Hub',
       devopsManager: 'DevOps Manager',
-      k8sManage: 'K8s Management',
-      k8sAllocation: 'K8s Resources',
+      k8sManage: 'K8S Management',
+      k8sAllocation: 'K8S Resources',
       k9s: 'k9s Console',
       clusterTrends: 'Cluster Trends',
       clusters: 'Cluster Details',
@@ -46,16 +46,16 @@ export const en: TranslationResource = {
       nodeSpecs: 'Node Server Specs',
       dcInventory: 'DC Inventory',
       links: 'Cluster Links',
-      nodeLabels: 'K8s Node Labels',
-      k8sRbac: 'K8s Access Control',
+      nodeLabels: 'K8S Node Labels',
+      k8sRbac: 'K8S Access Control',
       nsMigration: 'NS Migration',
-      nodeImages: 'K8s Node Images',
+      nodeImages: 'K8S Node Images',
       cidr: 'CIDR Calculator',
-      k8sEvents: 'K8s Live Events',
+      k8sEvents: 'K8S Live Events',
       observability: 'Observability',
       alerts: 'Alert Inbox',
       alarmRequests: 'Alarm Requests',
-      incidentAnalysis: 'K8s Logs (Analysis · Live)',
+      incidentAnalysis: 'K8S Logs (Analysis · Live)',
       packetFlow: 'Packet Flow Analysis',
       ciliumTrace: 'Cilium BPF Trace',
       serviceTopology: 'Service Topology',
@@ -71,6 +71,7 @@ export const en: TranslationResource = {
       assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS Workflow',
       mindmap: 'Mind Map',
+      sheets: 'Sheets',
       workflow: 'Workflows',
       settings: 'Settings',
       jiraImport: 'Jira Excel Import',
@@ -105,9 +106,9 @@ export const en: TranslationResource = {
     back: 'Back',
     favorites: 'Favorites',
     aiAssistant: 'AI Assistant',
-    sidebarCatalog: {
-      title: 'Add App to Sidebar',
-      description: 'Pick only the screens you need and add them to the rail.',
+    rail: {
+      expand: 'Expand Sidebar',
+      collapse: 'Collapse Sidebar',
     },
     help: {
       title: 'Help & Support',
@@ -123,6 +124,7 @@ export const en: TranslationResource = {
       accent: 'Accent Color',
       accentDisabledHint:
         'Painting themes (Umber, Plaster, Breakfast, Relief, Harlequin, Ozenfant, Kim Whanki, Picasso, Juan Gris) and the Comfort and High Contrast backgrounds use their own colors, so the accent color cannot be changed',
+      settings: 'Settings',
       logout: 'Log Out',
     },
     logout: {
@@ -160,19 +162,11 @@ export const en: TranslationResource = {
     },
     topbar: {
       greeting: '{{name}}',
-      workNav: 'Work',
-      menu: 'Menu',
-      workMenu: 'Work Menu',
       search: 'Search screens',
       searchHint: 'Search screens (Ctrl/⌘+K)',
       assistant: 'DEVOPS AI ASSISTANT (Ctrl/⌘+J)',
-      noApps: 'No apps installed.',
       teamShared: 'Shared with Team',
       sharedFallback: 'Shared',
-      catalog: {
-        title: 'Add App to Top Bar',
-        description: 'Pick only the work screens you need and add them next to your name.',
-      },
     },
     flyout: {
       close: 'Close',
@@ -201,7 +195,7 @@ export const en: TranslationResource = {
     empty: {
       title: 'Main screen coming soon',
       description: 'Open a screen from the apps on the left. Add more apps with the + button in the sidebar.',
-      openK8s: 'Open K8s clusters',
+      openK8s: 'Open K8S clusters',
     },
     viewAria: 'Platform view',
     rangeAria: 'Progress range',
@@ -264,17 +258,6 @@ export const en: TranslationResource = {
     },
   },
   settings: {
-    defaultApps: {
-      title: 'Default Apps (Sidebar & Top Bar)',
-      intro:
-        'The sidebar and top bar layout for users who have never picked their own apps. Users who already picked apps are not affected; each of them can follow this layout with <b>Reset to Default</b> in the "Add app" window. The order you pick is the display order.',
-      sidebarSection: 'Sidebar · {{group}}',
-      topbarSection: 'Top bar · {{group}}',
-      revert: 'Revert',
-      save: 'Save',
-      saved: 'Organization default apps saved',
-      saveFailed: 'Save failed',
-    },
     navMenu: {
       title: 'Edit Menu Names',
       intro: 'Change sidebar menu names and the app title. Only the names change, and they apply to every user. A name you change is shown exactly as entered, whatever the display language.',
@@ -283,29 +266,12 @@ export const en: TranslationResource = {
       editItem: 'Rename {{label}}',
     },
   },
-  apps: {
-    personalSection: 'Personal',
-    special: {
-      back: { label: 'Back', description: 'A button that returns to the previous screen' },
-      favorites: { label: 'Favorites', description: 'Collect the screens you use most with a star' },
-    },
-    order: {
-      title: 'Display Order',
-      dragHint: 'Drag to reorder',
-      dragLabel: 'Reorder {{label}} — drag it, or press Space and then the arrow keys',
-    },
-    accessNote:
-      'Installing only decides what shows in your menu. Your administrator controls which screens you can open in Settings → Access Control, and blocked screens do not appear in this list.',
-    customizedNote: 'You picked this layout yourself. Resetting returns both the sidebar and the top bar to the organization default.',
-    defaultNote: 'Following the organization default. Adding or removing an app makes this layout your own.',
-    reset: 'Reset to Default',
-    resetConfirm: 'Click again to reset',
-  },
   palette: {
     dialogLabel: 'Search screens',
     placeholder: 'Search by screen name, path, or cluster name…',
     resultsLabel: 'Search results',
     section: {
+      pinned: 'Favorites',
       recent: 'Recently Visited',
       screen: 'Screens',
       cluster: 'Clusters',

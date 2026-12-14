@@ -58,7 +58,7 @@ function BondCell({ r }: { r: NicInterfaceRow }) {
     const b = r.bond;
     return (
       <div className="text-xs space-y-0.5">
-        <div className="font-mono text-foreground">{[b.mode, b.xmitHashPolicy, b.mode === '802.3ad' ? b.lacpRate : null].filter(Boolean).join(' · ') || '-'}</div>
+        <div className="font-mono text-foreground">{[b.mode, b.xmitHashPolicy, b.mode === '802.3ad' ? b.lacpRate : null].filter(Boolean).join(' · ') || '—'}</div>
         {b.active.aggregatorId != null && (
           <div className="text-muted-foreground">Aggregator {b.active.aggregatorId} · {b.active.ports ?? '?'}/{b.slaves.length} 포트</div>
         )}
@@ -73,16 +73,16 @@ function BondCell({ r }: { r: NicInterfaceRow }) {
       </div>
     );
   }
-  return <span className="text-muted-foreground">-</span>;
+  return <span className="text-muted-foreground">—</span>;
 }
 
 function RingCell({ r }: { r: NicInterfaceRow }) {
-  if (!r.ring) return <span className="text-muted-foreground">-</span>;
+  if (!r.ring) return <span className="text-muted-foreground">—</span>;
   const { rx, rxMax, tx, txMax } = r.ring;
   return (
     <div className="text-xs font-mono tabular-nums whitespace-nowrap" title="현재 / 최대 (ethtool -g)">
-      <div>RX {rx ?? '-'}<span className="text-muted-foreground">/{rxMax ?? '-'}</span></div>
-      <div>TX {tx ?? '-'}<span className="text-muted-foreground">/{txMax ?? '-'}</span></div>
+      <div>RX {rx ?? '—'}<span className="text-muted-foreground">/{rxMax ?? '—'}</span></div>
+      <div>TX {tx ?? '—'}<span className="text-muted-foreground">/{txMax ?? '—'}</span></div>
     </div>
   );
 }
@@ -109,9 +109,9 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
         <p className="font-semibold text-foreground">드라이버</p>
         {r.driver ? (
           <ul className="space-y-0.5 text-muted-foreground">
-            <li>드라이버 <span className="font-mono text-foreground">{r.driver.driver || '-'}</span> {r.driver.version}</li>
-            <li>펌웨어 <span className="font-mono text-foreground">{r.driver.firmware || '-'}</span></li>
-            <li>버스 <span className="font-mono">{r.driver.bus || '-'}</span></li>
+            <li>드라이버 <span className="font-mono text-foreground">{r.driver.driver || '—'}</span> {r.driver.version}</li>
+            <li>펌웨어 <span className="font-mono text-foreground">{r.driver.firmware || '—'}</span></li>
+            <li>버스 <span className="font-mono">{r.driver.bus || '—'}</span></li>
             <li>autoneg {r.autoneg == null ? '-' : r.autoneg ? 'on' : 'off'}</li>
           </ul>
         ) : <p className="text-muted-foreground">정보 없음(가상 인터페이스·드라이버 미지원)</p>}
@@ -123,10 +123,10 @@ function RowDetail({ r }: { r: NicInterfaceDetail }) {
               {r.bond.slaveState.map((s) => (
                 <tr key={s.name}>
                   <td className="px-3 py-1 font-mono">{s.name}</td>
-                  <td className={`px-3 py-1 ${s.miiStatus && s.miiStatus !== 'up' ? 'text-status-critical' : ''}`}>{s.miiStatus ?? '-'}</td>
+                  <td className={`px-3 py-1 ${s.miiStatus && s.miiStatus !== 'up' ? 'text-status-critical' : ''}`}>{s.miiStatus ?? '—'}</td>
                   <td className="px-3 py-1">{speedText(s.speed)}</td>
-                  <td className="px-3 py-1">{s.aggregatorId ?? '-'}</td>
-                  <td className="px-3 py-1 tabular-nums">{s.linkFailures ?? '-'}</td>
+                  <td className="px-3 py-1">{s.aggregatorId ?? '—'}</td>
+                  <td className="px-3 py-1 tabular-nums">{s.linkFailures ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -294,17 +294,17 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                                 </span>
                               </button>
                             </td>
-                            <td className={`${TD} text-xs ${down ? 'text-status-critical' : ''}`}>{r.operstate ?? '-'}</td>
+                            <td className={`${TD} text-xs ${down ? 'text-status-critical' : ''}`}>{r.operstate ?? '—'}</td>
                             <td className={`${TD} text-xs whitespace-nowrap`}>{speedText(r.speed)}{r.duplex && r.duplex !== 'full' ? ` ${r.duplex}` : ''}</td>
-                            <td className={`${TD} text-xs tabular-nums`}>{r.mtu ?? '-'}</td>
+                            <td className={`${TD} text-xs tabular-nums`}>{r.mtu ?? '—'}</td>
                             <td className={TD}><BondCell r={r} /></td>
                             <td className={TD}><RingCell r={r} /></td>
                             <td className={`${TD} text-xs tabular-nums`}>
                               {r.rates ? r.rates.dropsPerMin.toLocaleString() : <span className="text-muted-foreground" title="카운터 표본이 쌓이면 계산한다(최대 몇 분)">측정 중</span>}
                             </td>
-                            <td className={`${TD} text-xs tabular-nums`}>{r.rates ? `${r.rates.crc} · ${r.rates.flaps}` : '-'}</td>
+                            <td className={`${TD} text-xs tabular-nums`}>{r.rates ? `${r.rates.crc} · ${r.rates.flaps}` : '—'}</td>
                             <td className={`${TD} text-xs`}>
-                              {r.offload.length === 0 ? <span className="text-muted-foreground">-</span> : (
+                              {r.offload.length === 0 ? <span className="text-muted-foreground">—</span> : (
                                 <span className="flex flex-wrap gap-x-2 gap-y-0.5">
                                   {r.offload.map((o) => (
                                     <span key={o.name} title={`${o.label} ${o.on ? 'on' : 'off'}`}

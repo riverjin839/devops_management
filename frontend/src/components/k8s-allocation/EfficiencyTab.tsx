@@ -1,6 +1,6 @@
 // "효율화" 탭 — 추천 목록 · NS 추이/저효율 랭킹 · 정책 · 실행 로그. 모든 실행 버튼은 run 을 만들고
 // 실시간 로그(EfficiencyRunLog)를 띄운다("로그 보기" 토글로 접기 가능).
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Play, RefreshCcw, Settings2, TrendingDown } from 'lucide-react';
 import { ConfirmDialog, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
@@ -11,7 +11,7 @@ import {
 import { fmtCores, fmtGi, fmtN } from './format';
 import { ApplyDialog } from './ApplyDialog';
 import { EfficiencyRunLog } from './EfficiencyRunLog';
-import { fmtTs, readLogPref } from './effUtils';
+import { fmtTs } from './effUtils';
 import type { EffRange } from './effUtils';
 import { EfficiencyRunPanel } from './EfficiencyRunPanel';
 import { LowEfficiencyRankingChart } from './LowEfficiencyRankingChart';
@@ -26,12 +26,8 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
   const toast = useToast();
   const { canOperate, withHint, ariaWithHint } = useCanOperate(clusterId);
   const [activeRun, setActiveRun] = useState<string | null>(null);
-  // 마지막으로 시작한 실행 — "로그 보기" 를 꺼 둔 사용자도 토스트의 "로그 보기" 로 언제든 연다.
-  const lastRunRef = useRef<string | null>(null);
-  const onRun = useCallback((runId: string) => {
-    lastRunRef.current = runId;
-    if (readLogPref()) setActiveRun(runId);
-  }, []);
+  // 시작한 실행 — 진행 단계·결과·롤백 패널을 연다.
+  const onRun = useCallback((runId: string) => { setActiveRun(runId); }, []);
   const m = useEffMutations(clusterId, onRun);
   const recsQ = useEffRecommendations(clusterId);
   const defaultsQ = useEffPolicyDefaults();
@@ -54,21 +50,15 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
   }), []);
   const selectAll = useCallback((ids: string[]) => setSelected(new Set(ids)), []);
 
-  /** 실행을 만드는 동작 — 성공 토스트가 실행 로그로 안내한다. */
+  /** 실행을 만드는 동작 — 성공은 토스트, 실패는 오류 토스트. */
   const runGuard = async (fn: () => Promise<unknown>, okMsg: string, extra?: string) => {
-    lastRunRef.current = null;
     try {
       await fn();
-      const runId = lastRunRef.current;
-      toast.show({
-        variant: 'success', title: okMsg,
-        description: [runId ? '실행 로그에서 진행 상황을 확인하세요.' : '', extra ?? ''].filter(Boolean).join(' ') || undefined,
-        action: runId && !readLogPref() ? { label: '로그 보기', onClick: () => setActiveRun(runId) } : undefined,
-      });
+      toast.success(okMsg, extra);
     }
     catch (e) { toast.error('실행 실패', effErrMsg(e)); }
   };
-  /** 실행을 만들지 않는 동작(추천 무시) — 실행 로그 안내 없이 결과만 알린다. */
+  /** 실행을 만들지 않는 동작(추천 무시) — 결과만 알린다. */
   const dismissMany = async (ids: string[]) => {
     try {
       for (const id of ids) await m.dismiss.mutateAsync(id);
@@ -180,7 +170,7 @@ export function EfficiencyTab({ clusterId }: { clusterId: string; clusterName?: 
           }} />
       )}
       <ConfirmDialog open={collectConfirm} title="지금 수집" confirmLabel="수집 실행"
-        description="클러스터 전수 순회(노드/Pod) → ResourceQuota/워크로드 메타 → 사용률 → 샘플 저장 → 추천 생성 → 자동화 평가 순으로 Celery 워커가 실행합니다. 대형 클러스터는 수 분 걸릴 수 있습니다."
+        description="클러스터 전수 순회(노드/파드) → ResourceQuota/워크로드 메타 → 사용률 → 샘플 저장 → 추천 생성 → 자동화 평가 순으로 Celery 워커가 실행합니다. 대형 클러스터는 수 분 걸릴 수 있습니다."
         onCancel={() => setCollectConfirm(false)}
         onConfirm={() => { setCollectConfirm(false); void runGuard(() => m.collect.mutateAsync(), '수집 시작'); }} />
       <ConfirmDialog open={dismissConfirm} title={`추천 ${selected.size}건 무시`} confirmLabel="무시"

@@ -692,7 +692,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 
 > **2026-12-14 변경(CLAUDE.md riverjin839 요청)** — 실행 로그 영역(우 상단 `RunLogPanel fill`)을 두지 않는다. 신규 화면은
 > **좌 제어 / 우 결과** 두 영역이고, 결과가 우측 전체를 쓴다. 오류는 아래 동작 규칙 4 대신 **오류 토스트로만** 알린다(구체적 사유 + 요청 ID).
-> 아래 레이아웃 표의 "우 상단 실행 로그" 행과 로그 관련 재사용 부품·체크리스트 항목은 기존 화면 설명으로만 남는다.
+> 아래 레이아웃 표의 "우 상단 실행 로그" 행과 로그 관련 재사용 부품·체크리스트 항목은 제거 전 설명으로만 남는다(2026-12-14 일괄 제거).
 
 사용자가 **실행하고 그 과정을 지켜보는 것**이 목적인 화면(명령·점검·배치·마이그레이션·적용/롤백 등
 버튼 한 번에 서버 작업이 도는 화면)의 표준 구성이다. §12.6 의 "좌 컨트롤 / 우 결과" 를 이어받되,
@@ -752,7 +752,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
 
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
 
-모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(업무 도메인 그룹 + 오른쪽 AI · 알람 종 · 도움말 · 사용자 메뉴) 를
+모든 화면은 `PageStyleProvider` 안에서 `AppTopBar`(오른쪽 끝 어시스턴트 · 알람 종 · 도움말 · 사용자 메뉴만 — 2026-12-14 상단바 앱 제거) 를
 `sticky top-0` 로 이고 있다. 페이지 루트가 뷰포트 전체 높이를 자기 것으로 가정하면(`min-h-screen`/
 `h-screen`) 상단바 높이만큼 화면 아래로 넘친다.
 
@@ -824,7 +824,9 @@ const { canOperate, withHint, ariaWithHint } = useCanOperate();
 > **2026-12-14 폐지(CLAUDE.md riverjin839 요청)** — 새 실행 버튼에 실행 로그·「로그 보기」를 붙이지 않는다. 실행은 결과만 보여 주고
 > **오류는 `useToast` 오류 토스트**(제목 + 대상·위치까지 적은 사유 한 줄 + 요청 ID 복사, 빈 「실패했습니다」 금지)로만 알린다.
 > 부분 실패(여러 대상 중 일부)는 결과 표의 해당 행에 상태·사유를 남기고 토스트는 요약 한 번. 진행 중 표시는 버튼 스피너·결과 표 상태 열로.
-> 기존 화면의 `RunLogPanel`·도메인 로그 패널은 재구성할 때 걷어낸다(일괄 제거는 별도 작업) — 아래 내용은 그때까지의 기존 구현 설명이다.
+> 기존 화면의 `RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`·`useLogPref` 는 2026-12-14 일괄 제거했다. `useRunLog` 는 남아 실행 중 상태(`running`)와
+> error/warn 줄을 모아 실행 끝에 토스트 한 번(앞 3건 + 「외 N건」)으로 띄운다 — info·cmd 줄은 버린다. 저장된 실행 이력 보기(점검 매트릭스 수행 로그,
+> 규칙 적용·공통 서비스 실행 이력)는 기록 화면이라 남는다. 아래 내용은 제거 전 구현 설명이다.
 > 노드·클러스터로 나가는 명령은 계속 `services/command_trace.py` `record()` 로 기록한다(감사·추적용).
 
 CLAUDE.md 사용자 규칙("모든 실행 버튼에는 상세·실시간 로그 + 사용자가 '로그 보기' 를 정할 수 있어야")을 신규
@@ -915,18 +917,34 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 
 | 폭 | 등급 | 동작 |
 |---|---|---|
-| **≥1280px** (Tailwind `xl`) | 정식 | 모든 레이아웃이 설계 의도대로 — 홈 2열 그리드, 상단바 그룹 버튼 개별 노출 |
-| **1024~1279px** (`lg`) | 축약 | 상단바 업무 그룹 버튼이 `Menu` 트리거 하나로 접힌다(`AppTopBar.tsx` — `hidden lg:flex` 본 nav + `lg:hidden` 트리거, 두 그룹을 섹션 구분된 한 flyout 목록으로). 홈 등 `xl:` 전용 그리드는 이 구간에서 단일 열로 스택(기존 동작, 변경 없음) |
+| **≥1280px** (Tailwind `xl`) | 정식 | 모든 레이아웃이 설계 의도대로 — 홈 2열 그리드 |
+| **1024~1279px** (`lg`) | 축약 | 홈 등 `xl:` 전용 그리드는 이 구간에서 단일 열로 스택(기존 동작, 변경 없음). (상단바 업무 버튼을 `Menu` 트리거로 접던 동작은 2026-12-14 상단바 앱 제거로 없어졌다) |
 | **<1024px** | 미지원 | `ViewportSupportBanner`(`components/layout/ViewportSupportBanner.tsx`, `PageStyleProvider` 최상단에 전역 마운트)가 "권장 지원 범위 밖" 경고를 띄운다 — **막지는 않는다**, 세션당 1회 닫기 가능(`sessionStorage`). 사이드바(고정 56px)·데이터 테이블(자체 `overflow-x-auto`)은 이 구간에서도 그대로 동작한다 |
 
 - 새 breakpoint 로직은 `matchMedia` + `useEffect`(리사이즈 시 재평가) 패턴을 쓴다 — `BatchJobsPage.tsx`
   의 `OVERLAY_BREAKPOINT = '(max-width: 1279px)'` 가 레퍼런스.
-- 상단바처럼 "접는" 대상을 늘릴 땐 새 `<nav>`/버튼 그룹을 만들지 말고 §12.8 의 `FlyoutShell`/
-  `FlyoutLink` 를 그대로 재사용한다(`AppTopBar.tsx` 의 `moreOpen` 트리거가 예시).
+- "접는" 대상을 늘릴 땐 새 `<nav>`/버튼 그룹을 만들지 말고 §12.8 의 `FlyoutShell`/
+  `FlyoutLink` 를 그대로 재사용한다(`Sidebar.tsx` 의 레일 flyout 이 예시).
 - 이 표는 검증 매트릭스의 원천이다 — 새 화면을 QA 할 때 1280/1024/768px 세 폭에서 최소 한 번씩
   훑는다(특히 `xl:` 전용 그리드·`overflow-x-auto` nav 를 새로 추가하는 화면).
 
 ### 12.11 leaf 단위 opt-in 앱 카탈로그 — 사이드바 + 상단바 (Main UI 간소화, 2026-09-17 + 후속 개편)
+
+> **[2026-12-14] 메인 레일 = 등록 클러스터** — 레일에서 설치 앱·「+」(앱 추가)·설정 아이콘·로고 hover 클러스터 flyout 을 걷어냈다.
+> 레일은 로고(홈) 아래 **등록 클러스터**(`components/layout/ClusterRail.tsx`, 원천 `useManagerOverview` — 서버가 접근 권한으로 거른 목록)를
+> 문제 먼저(`sortClusters`) 보이고 정상은 「정상 N」 아래로 접는다(지금 보는 클러스터는 늘 보임). 아이콘 = 클러스터 아이콘(`resolveClusterIcon`)
+> 또는 이름 앞 두 글자 + `LevelIcon` 상태 점. **접힘(기본, 56px)**: 이름·상태·버전은 hover 툴팁. **펼침(220px)**: 아이콘 + 이름·버전.
+> 맨 아래 » / « 로 바꾸고 브라우저에 기억한다(`sidebarStore.railExpanded`, 키 `pep:rail-expanded`) — 본문·flyout·채팅 패널은
+> `useNavMetrics()` 로 같이 밀린다. 클러스터 화면 안에서 고르면 같은 뷰를 유지하고 전환 가드(D-244)를 지킨다.
+> **설정**은 사용자 메뉴(상단바 사용자 아이콘)의 로그아웃 위로 옮겼고 관리자에게만 보인다. 저장된 `installed_apps` 의 사이드바 몫(platform·system·`back`)은
+> 더 이상 그려지지 않는다 — 아래 카탈로그 설명은 이력이다. 화면 쪽 `AddAppDialog.tsx`·`InstalledAppOrder.tsx`·`installableApps.ts`·
+> Settings 「기본 앱 구성」(`DefaultAppsManager`)은 지웠고, 서버 저장(`home_prefs.installed_apps`·`/ui-settings/home-prefs-defaults`)과 이관 코드만 남는다.
+
+> **2026-12-14 상단바 앱 제거**(통합 문서 계획 1단계, `docs/02-design/unified-docs/`): 아래 설명 중 **상단바 쪽은 더 이상 없다** —
+> `topbarAppSections()`·상단바 「+」·즐겨찾기 flyout(`FavoritesFlyoutBody`)을 지웠다. 카탈로그는 사이드바(`platform`/`system`)만
+> 남고, `work` 도메인 leaf 의 진입로는 어시스턴트 사이드바 화면 묶음(`components/assistant/AssistantScreenGroups.tsx` — 설치와
+> 무관하게 접근 가능한 화면 전부), 즐겨찾기 목록은 ⌘K 「즐겨찾기」 섹션이다. 저장된 `installed_apps` 의 `work` 항목·`favorites` 는
+> 호환을 위해 지우지 않고 그리지 않을 뿐이다.
 
 좌측 사이드바 레일(플랫폼/시스템 도메인)과 상단바(이름 옆, 업무 도메인) 둘 다 **아무것도
 항상 보여주지 않는다** — 사용자가 "설치"한 것만, 설치한 순서대로 보인다. 설치 단위는 그룹
@@ -1001,7 +1019,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   `AddAppDialog` 하단 "기본값으로 초기화"(두 번 눌러 확인)로 다시 기본값을 따른다. 화면은 설치 목록을
   **통째로 보내지 않고** 델타(`installedAppsAdd`/`installedAppsRemove`)만 보낸다 — 서버가 행 잠금 아래에서
   합쳐 다른 기기·탭의 변경을 덮지 않는다. 설정을 아직 못 받은 상태(`homePrefs` undefined)에서는 토글을 막는다.
-- **순서 변경**: "앱 추가" 창 상단 "표시 순서"(`InstalledAppOrder`, dnd-kit — 포인터 + 키보드 센서)에서 그 창의
+- **순서 변경**: "앱 추가" 창 상단 "표시 순서"(`InstalledAppOrder` — 2026-12-14 삭제, 이력)에서 그 창의
   카탈로그에 속한 설치 항목만 끌어서 옮긴다. 저장은 한 항목 이동 델타(`installedAppsMove: { id, before }`) —
   다른 도메인(사이드바↔상단바) 항목과의 상대 순서는 서버 목록에서 그대로 유지된다.
 - **브라우저 개인 설정 키 규칙**: localStorage 에 개인 설정을 새로 둘 때는 키를 `pep:` 로 시작한다 — 로그인 시
@@ -1030,7 +1048,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 8 | **uppercase 아이브로우 금지(예외 없음)** | 페이지 본문·h1·버튼·탭·폼 라벨의 `uppercase tracking-wider`, 전부 대문자 제목("CIDR INPUT") | 라벨은 `text-xs text-muted-foreground`(대소문자 그대로). 상태 배지는 `common/StatusBadge` 한국어 1종 |
 | 9 | **아이콘은 lucide 만** | 이모지를 상태(🟢🟡🔴)·카테고리·아이콘·장식(🎉💡☸)으로, ⚠/✓/✗ 문자 접두, 모든 아이콘 `text-primary` 틴트 | lucide + 상태 토큰. `text-primary` 틴트는 클릭 가능한 액션에만. 사용자 데이터로 저장된 클러스터 아이콘(`clusterIcons`)의 예외 여부는 D-126 에서 판정 |
 | 10 | **타이포 위계 4단** | 페이지 내 `text-2xl` 이상(지표 카드 숫자 포함), `font-bold`, h1 크기 변형, 숫자 `font-mono`, `text-[11px]` 를 표 밖에 | h1 `text-xl font-semibold` · 카드 제목 MacCard 내장 · 본문 `text-sm` · 보조 `text-xs`. 굵기는 `font-semibold`·`font-medium` 만(`font-bold` 금지, D-254), 지표 숫자도 `text-xl font-semibold` 이하(D-251). 숫자는 `tabular-nums`(`font-mono` 는 식별자·코드·로그만). 크기는 밀도 설정을 따르는 `text-xs`/`text-sm` 만(임의 px 금지). 글꼴은 시스템 스택만 — 웹폰트 CDN 금지(§3, D-131) |
-| 11 | **용어는 한국어 우선 표준어** | K8S · Pod(본문) · 체크 · Settings · 할 일 · 신규 등록/업무 등록(동일 동작에 다른 라벨) · `...` · `-`(빈 값) · 토스트 어미 혼용 · 도메인 명사 없는 제목("안내"·"개요"·"정보"·"필터") · 영어 섹션 제목 | K8s · 파드 · 네임스페이스(표 헤더만 NS) · 점검 · 실행 · 저장 · 설정 · 할일 · 추가(생성)/등록(외부 반입) · 새로고침(화면)/재수집(데이터)/동기화(외부) · 삭제. 생략 `…`, 빈 값 `—`, 진행 "~ 중…", 토스트 "~됨"(예: "저장됨"·"항목 추가됨"·"Jira 가져옴", 목적격 조사 생략) |
+| 11 | **용어는 한국어 우선 표준어** | K8s·k8s(화면 글자 — 2026-12-14 「K8S」로 통일) · Pod(본문) · 체크 · Settings · 할 일 · 신규 등록/업무 등록(동일 동작에 다른 라벨) · `...` · `-`(빈 값) · 토스트 어미 혼용 · 도메인 명사 없는 제목("안내"·"개요"·"정보"·"필터") · 영어 섹션 제목 | K8S · 파드 · 네임스페이스(표 헤더만 NS) · 점검 · 실행 · 저장 · 설정 · 할일 · 추가(생성)/등록(외부 반입) · 새로고침(화면)/재수집(데이터)/동기화(외부) · 삭제. 생략 `…`, 빈 값 `—`, 진행 "~ 중…", 토스트 "~됨"(예: "저장됨"·"항목 추가됨"·"Jira 가져옴", 목적격 조사 생략) |
 | 12 | **실행 버튼 = 결과 + 오류 토스트, 실행 로그 화면 없음**(CLAUDE.md riverjin839 요청, 2026-12-14 변경) | 신규 실행 버튼에 `RunLogPanel`·「로그 보기」 추가, 사유 없는 「실패했습니다」 토스트, 오류를 화면 안 로그 줄로만 표시 | 결과는 화면(표·`ExecOutputTabs`)에, 실패는 `useToast` 오류 토스트(구체적 사유 + 요청 ID). 부분 실패는 결과 행 상태·사유(§12.9.1) |
 | 13 | **화면 안 설명 문장 금지 — 매뉴얼로 분리** | 화면에서 "무엇을 하는 곳/어떻게 쓰는지"를 풀어 쓴 부제·접이식 안내·카드 설명 | `PageHeader` `manual="<key>"` 로 「사용법」 링크(새 탭) + 내용은 `frontend/src/manual/manuals.ts`. 화면에는 라벨·오류·위험 경고(결정에 필요한 한 줄)만 남긴다 |
 | 14 | **설명은 hover — 전 화면 기본 컨셉**(§12.12.1, 2026-12-03) | 상시 노출된 설명 문장: 페이지·카드 부제 설명, 라벨 괄호 설명(`대상 노드 (glob, 쉼표로…)`), 입력 아래 help 문장, 표·목록 하단 안내, 옵션 버튼 안 보조 설명 줄, 잠김·권한 사유 문단, 목록 행의 설명 문장 제목 | 화면 = 값·상태·결과·오류만. 설명은 `common/InfoHint`(ⓘ) 또는 대상 요소 자체의 `Tooltip` — 마우스오버·키보드 포커스로 열리고 `aria-label` 에 같은 문장. 사용법 전체는 #13 매뉴얼 |
@@ -1056,7 +1074,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 **자가 점검(PR 전)** — 변경한 화면에서 ① h1 이 하나이고 PageHeader 인가 ② KPI 행이 있는가 ③ 정상에 색이 있는가
 ④ class 에 Tailwind 색상명이 있는가 ⑤ `bg-card` 가 `rounded-md` 인가 ⑥ 카드가 한 요소만 감싸는가 ⑦ 루트가 3종 중 하나인가
-⑧ 빈 상태가 `EmptyState` 인가 ⑨ 본문에 uppercase 가 있는가 ⑩ 이모지·⚠✓✗ 가 있는가 ⑪ K8S·Pod·체크·Settings 가 보이는가
+⑧ 빈 상태가 `EmptyState` 인가 ⑨ 본문에 uppercase 가 있는가 ⑩ 이모지·⚠✓✗ 가 있는가 ⑪ K8s·Pod·체크·Settings 가 보이는가
 ⑫ 실행 버튼에 로그 패널이 뜨는가 ⑬ 마우스를 올리지 않아도 읽히는 설명 문장이 남아 있는가(§12.12.1) ⑭ 모달 머리에 아이콘 타일·카드나 행에 측면 강조선·`font-bold` 가 있는가 ⑮ hover 로만 나타나는 버튼이 키보드 포커스에도 보이는가. 정량 재집계 명령은 보고서 §정량 지표와 `.claude/skills/ux-ui-designer/SKILL.md` 절차 A-1. ①·④·⑩·⑭·⑮ 의 대부분은 `.eslintrc.cjs` 가 막는다(`SLOP_RE` — 2026-12 재감사 `docs/03-analysis/ai-look-audit-2026-12.html`).
 
 

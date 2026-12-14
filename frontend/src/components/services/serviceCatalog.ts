@@ -30,7 +30,7 @@ export const SERVICE_CATALOG: ServiceDef[] = [
   { key: 'prometheus',  label: 'Prometheus',  icon: Activity,       color: 'red',     description: '메트릭 수집 / 알람' },
   { key: 'grafana',     label: 'Grafana',     icon: BarChart3,      color: 'orange',  description: '대시보드 / 시각화' },
   { key: 'cilium',      label: 'Cilium',      icon: Network,        color: 'cyan',    description: 'CNI / eBPF / 정책' },
-  { key: 'etcd',        label: 'etcd',        icon: Database,       color: 'emerald', description: 'K8s 백업 / consensus' },
+  { key: 'etcd',        label: 'etcd',        icon: Database,       color: 'emerald', description: 'K8S 백업 / consensus' },
   { key: 'hubble',      label: 'Hubble',      icon: Eye,            color: 'sky',     description: 'Cilium observability' },
   { key: 'ingress',     label: 'Ingress',     icon: ArrowRightLeft, color: 'pink',    description: 'NGINX / 트래픽 진입' },
   { key: 'storage',     label: 'Storage',     icon: Container,      color: 'violet',  description: 'PV / StorageClass / 스토리지 백엔드' },

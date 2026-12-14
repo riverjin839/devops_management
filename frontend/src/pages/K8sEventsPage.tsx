@@ -124,7 +124,7 @@ export function K8sEventsPage() {
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
             icon={Bell}
-            title="K8s 실시간 이벤트"
+            title="K8S 실시간 이벤트"
             description="kubewatch 웹훅으로 받은 리소스 이벤트를 심각도별로 확인하고 분석합니다."
           />
           <MacCard

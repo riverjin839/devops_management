@@ -24,7 +24,7 @@ function statusClass(status: string) {
  * 이슈가 하나의 박스로 보이는 것과 같은 형태로 묶어 식별성을 높인다.
  */
 export function JiraIssueChip({ issueKey, title, status, url, className = '' }: JiraIssueChipProps) {
-  if (!issueKey && !title) return <span className="text-muted-foreground">-</span>;
+  if (!issueKey && !title) return <span className="text-muted-foreground">—</span>;
   return (
     <span className={`inline-flex items-center gap-1.5 max-w-full px-1.5 py-0.5 rounded-md border border-border bg-secondary/60 ${className}`}>
       {issueKey && (
