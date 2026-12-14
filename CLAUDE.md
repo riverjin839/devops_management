@@ -4,9 +4,12 @@ This file provides essential context for AI assistants (Claude and others) worki
 
 ---
 ## riverjin839  custom 요청 
-모든 "실행"버튼 이벤트에는 항상 상세,실시간 로그 출력이 함께 구현되어야 하고, 사용자  "로그 보기" 옵션을 결정할수있어야한다.
-모든 로그 보기에서 ADMIN 은 실제로 노드에 날린 명령부터 볼 수 있어야 한다 — 노드·클러스터에 명령을 보내는 새 길목은
-`services/command_trace.py` `record()` 로 기록한다(SSH·subprocess·파드 exec 은 이미 기록됨, 상세 `DESIGN_SYSTEM.md` §12.9.1).
+**"실행" 버튼에 실행 로그 화면(`RunLogPanel`·「로그 보기」 옵션)을 붙이지 않는다 (2026-12-14 변경).** 실행 결과만 화면에 보이고,
+**오류는 toast(공용 `useToast` 오류 토스트 — 제목 + 구체적 사유 한 줄 + 요청 ID 복사)로만** 띄운다. 「실패했습니다」 같은 빈 사유 금지.
+- 실행 결과 자체(콘솔 stdout/stderr `ExecOutputTabs`, 점검 결과 표 등)는 로그가 아니라 결과다 — 그대로 보인다.
+- 기존 화면의 실행 로그 패널은 화면을 재구성할 때 걷어낸다(일괄 제거는 별도 작업). 상세 `DESIGN_SYSTEM.md` §12.9.1.
+- 노드·클러스터에 명령을 보내는 새 길목은 그대로 `services/command_trace.py` `record()` 로 기록한다(SSH·subprocess·파드 exec 은
+  이미 기록됨) — 화면 로그가 없어도 추적·감사용 기록은 남긴다.
 
 
 ## Project Overview
@@ -312,10 +315,9 @@ offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_s
   `ExecOutputTabs`, 로그는 `LogViewer`(plain `<pre>` 금지), 최상단에서 `useTerminalEnvSync` 호출.
   적용 화면: `/bulk-exec` `/mc` `/etcdctl` `/cilium-trace` `/isilon-nfs`
   (+ 신규 콘솔 전부). 세부 예외(`/isilon-nfs` 의 `ExecOutputTabs` 미적용 등)는 `DESIGN_SYSTEM.md` §12.6.
-- **실행 → 결과 화면은 로그 중심 패턴(`DESIGN_SYSTEM.md` §12.6.1).** 좌 제어(≤320px, 하단 고정 실행 바) / 우 상단
-  실행 로그(`RunLogPanel fill`, 중심) / 우 하단 결과. 조회 명령은 확인 없이 실행·변경 명령만 danger 확인, 입력 중
-  위험 배지, 결과는 모드별 보관. 신규 실행형 화면은 이 패턴으로 시작하고 기존 화면은 재구성할 때 이 패턴으로 옮긴다
-  (레퍼런스 `pages/EtcdCtlPage.tsx`).
+- **실행 → 결과 화면(`DESIGN_SYSTEM.md` §12.6.1).** 좌 제어(≤320px, 하단 고정 실행 바) / 우 결과. **실행 로그 영역은 두지 않고
+  오류는 toast**(§riverjin839 custom 요청). 조회 명령은 확인 없이 실행·변경 명령만 danger 확인, 입력 중 위험 배지, 결과는 모드별 보관.
+  신규 실행형 화면은 이 패턴으로 시작하고 기존 화면은 재구성할 때 이 패턴으로 옮긴다.
 - **접근성**: 아이콘 전용 버튼은 `title` + `aria-label` 병행. 셸 flyout 안의 항목은 `FlyoutLink`/`FlyoutAction`
   만 쓴다(`DESIGN_SYSTEM.md` §12.8 — plain 버튼은 키보드 내비에서 빠진다).
 - **권한 UX**: 서버가 operator 이상을 요구하는 실행/추가/수정/삭제/저장 버튼은 viewer 에게 숨기지 않고
