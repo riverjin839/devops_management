@@ -78,7 +78,7 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
   }));
 
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-2">
+    <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1.5">
       <FilterSelect label="분류" value={p.typeFilter === 'all' ? '' : p.typeFilter} onChange={(v) => p.onTypeChange(v || 'all')} options={typeOptions} allLabel="전체 유형" />
       <FilterSelect label="상태" value={p.statusFilter === 'all' ? '' : p.statusFilter} onChange={(v) => p.onStatusChange(v || 'all')} options={statusOptions} />
       <div className="relative">
@@ -119,48 +119,54 @@ export function WorkItemFilterBar(p: WorkItemFilterBarProps) {
       {sprintOptions.length > 0 && (
         <FilterSelect label="스프린트" value={p.sprintId} onChange={p.onSprintChange} options={sprintOptions} />
       )}
-      <button
-        type="button"
-        onClick={p.onCycleDate}
-        aria-pressed={p.dateModeActive}
-        title={p.dateModeTitle}
-        className={cn(TOGGLE, p.dateModeActive ? TOGGLE_ON : TOGGLE_OFF)}
-      >
-        <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" /> {p.dateModeLabel}
-      </button>
-      <input
-        type="date"
-        value={p.from}
-        onChange={(e) => p.onFromChange(e.target.value)}
-        aria-label="시작일 (이후)"
-        title="시작일 (이후)"
-        className={cn(FIELD, 'w-[136px] font-mono')}
-      />
-      <span className="text-sm text-muted-foreground" aria-hidden="true">~</span>
-      <input
-        type="date"
-        value={p.to}
-        onChange={(e) => p.onToChange(e.target.value)}
-        aria-label="시작일 (이전)"
-        title="시작일 (이전)"
-        className={cn(FIELD, 'w-[136px] font-mono')}
-      />
-      {p.hasFilters && (
-        <button type="button" onClick={p.onClear} aria-label="필터 초기화" className={cn(TOGGLE, TOGGLE_OFF)}>
-          <X className="h-3 w-3" aria-hidden="true" /> 초기화
+      {/* 기간 — 순환 버튼과 from ~ to 는 한 덩어리로 줄바꿈한다(시작·끝이 다른 줄로 갈라지지 않게). */}
+      <div className="flex flex-shrink-0 items-center gap-1.5" role="group" aria-label="시작일 기간">
+        <button
+          type="button"
+          onClick={p.onCycleDate}
+          aria-pressed={p.dateModeActive}
+          title={p.dateModeTitle}
+          className={cn(TOGGLE, p.dateModeActive ? TOGGLE_ON : TOGGLE_OFF)}
+        >
+          <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" /> {p.dateModeLabel}
         </button>
-      )}
-      <button
-        type="button"
-        onClick={p.onSave}
-        title="지금 설정한 필터를 다음 방문에도 그대로 사용"
-        className={cn(TOGGLE, TOGGLE_OFF)}
-      >
-        <Save className="h-3.5 w-3.5" aria-hidden="true" /> 필터 저장
-      </button>
-      {p.trailing && (
-        <div className="ml-auto flex flex-wrap items-center gap-1.5 border-l border-border pl-2">{p.trailing}</div>
-      )}
+        <input
+          type="date"
+          value={p.from}
+          onChange={(e) => p.onFromChange(e.target.value)}
+          aria-label="시작일 (이후)"
+          title="시작일 (이후)"
+          className={cn(FIELD, 'w-[132px] px-2 font-mono')}
+        />
+        <span className="text-sm text-muted-foreground" aria-hidden="true">~</span>
+        <input
+          type="date"
+          value={p.to}
+          onChange={(e) => p.onToChange(e.target.value)}
+          aria-label="시작일 (이전)"
+          title="시작일 (이전)"
+          className={cn(FIELD, 'w-[132px] px-2 font-mono')}
+        />
+      </div>
+      {/* 조건이 아니라 필터 자체를 다루는 동작 — 오른쪽 끝에 한 덩어리로 모은다. */}
+      <div className="ml-auto flex flex-shrink-0 items-center gap-1.5">
+        {p.hasFilters && (
+          <button type="button" onClick={p.onClear} aria-label="필터 초기화" className={cn(TOGGLE, TOGGLE_OFF)}>
+            <X className="h-3 w-3" aria-hidden="true" /> 초기화
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={p.onSave}
+          title="지금 설정한 필터를 다음 방문에도 그대로 사용"
+          className={cn(TOGGLE, TOGGLE_OFF)}
+        >
+          <Save className="h-3.5 w-3.5" aria-hidden="true" /> 필터 저장
+        </button>
+        {p.trailing && (
+          <div className="flex items-center gap-1.5 border-l border-border pl-1.5">{p.trailing}</div>
+        )}
+      </div>
     </div>
   );
 }

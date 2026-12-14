@@ -20,6 +20,7 @@ from app.routers.voc import router as voc_router
 from app.routers.alarm_requests import router as alarm_requests_router
 from app.routers.reactions import router as reactions_router
 from app.routers.mindmap import router as mindmap_router
+from app.routers.sheets import router as sheets_router
 from app.routers.management_servers import router as management_server_router
 from app.routers.isilon_nfs import router as isilon_nfs_router
 from app.routers.infra_nodes import router as infra_nodes_router
@@ -31,6 +32,7 @@ from app.routers.trends import router as trends_router
 from app.routers.versions import router as versions_router
 from app.routers.bulk_exec import router as bulk_exec_router
 from app.routers.saved_scripts import router as saved_scripts_router
+from app.routers.assistant import router as assistant_router
 from app.routers.ssh_favorites import router as ssh_favorites_router
 from app.routers.scripts import router as scripts_router
 from app.routers.etcdctl import router as etcdctl_router
@@ -72,6 +74,7 @@ from app.routers.nic_watch import router as nic_watch_router
 from app.routers.node_hub import router as node_hub_router
 from app.routers.manager import router as manager_router
 from app.routers.node_inspector import router as node_inspector_router
+from app.routers.lifecycle import router as lifecycle_router
 from app.routers.llm_ops import router as llm_ops_router
 from app.routers.llm_wiki import router as llm_wiki_router
 from app.routers.cilium_datapath import (
@@ -125,6 +128,7 @@ __all__ = [
     "node_hub_router",
     "manager_router",
     "node_inspector_router",
+    "lifecycle_router",
     "llm_ops_router",
     "llm_wiki_router",
     "node_param_ingest_router",
@@ -164,6 +168,7 @@ __all__ = [
     "alarm_requests_router",
     "reactions_router",
     "mindmap_router",
+    "sheets_router",
     "management_server_router",
     "isilon_nfs_router",
     "infra_nodes_router",
@@ -175,6 +180,7 @@ __all__ = [
     "versions_router",
     "bulk_exec_router",
     "saved_scripts_router",
+    "assistant_router",
     "ssh_favorites_router",
     "scripts_router",
     "etcdctl_router",

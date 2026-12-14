@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { X, Loader2, Search, CheckCircle2, AlertTriangle, ExternalLink, RotateCcw } from 'lucide-react';
-import { RunLogPanel, useModalA11y, useToast } from '@/components/common';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useModalA11y, useToast } from '@/components/common';
+import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useConfluenceSearch, useConfluenceLink } from '@/hooks/useJira';
 import { formatApiError, cn } from '@/lib/utils';
 import type { ConfluenceSearchItem } from '@/types';
@@ -45,7 +44,6 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
   const [importing, setImporting] = useState(false);
   // 검색·가져오기 실행 로그(D-136).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('confluence-link');
 
   if (!open) return null;
   const busy = searchMut.isPending || linkMut.isPending || importing;
@@ -65,12 +63,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
     const cql = buildCql(query);
     const r = await runLogged(runLog, {
       title: 'Confluence 검색',
-      first: `CQL ${cql}`,
-      fn: async () => (await searchMut.mutateAsync({ cql })).data,
-      summarize: (data): RunLogEntry[] => {
-        if (data.status !== 'ok') return [['error', `검색 실패(${data.status}) — ${data.detail || '사유 없음'}`]];
-        return [[data.items.length ? 'info' : 'warn', `검색 결과 ${data.items.length}건${data.total > data.items.length ? ` (전체 ${data.total})` : ''}`]];
-      },
+      fn: async () => (await searchMut.mutateAsync({ cql })).data
     });
     if (!r.ok) {
       if (!r.aborted) setSearchError(formatApiError(r.error));
@@ -102,34 +95,27 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
     // 페이지마다 단계·결과 줄, 한 건 실패가 나머지를 막지 않는다(D-136).
     await runLogged(runLog, {
       title: 'Confluence 가져오기',
-      first: `선택한 문서 ${targets.length}건을 업무로 가져오기 시작`,
       fn: async (run) => {
         for (const t of targets) {
-          run.setStep(t.id, t.title, 'running');
           try {
             const { data } = await linkMut.mutateAsync({ pageId: t.id, title: t.title, url: t.url });
             if (data?.id) {
               imported += 1;
-              run.setStep(t.id, '', 'done');
-              run.log('info', `${t.title} · 업무 생성 완료${data.title ? ` — ${data.title}` : ''}`);
             } else {
               failed.push(t.title);
-              run.setStep(t.id, '', 'failed');
               run.log('error', `${t.title} · 업무 생성 실패 — 응답에 업무 ID 없음`);
             }
           } catch (err) {
             failed.push(`${t.title}: ${formatApiError(err)}`);
-            run.setStep(t.id, '', 'failed');
             run.log('error', `${t.title} · 업무 생성 실패 — ${formatApiError(err)}`);
           }
         }
-      },
-      summarize: () => [[failed.length ? 'warn' : 'info', `대상 ${targets.length} · 생성 ${imported} · 실패 ${failed.length}`]],
+      }
     });
     setImporting(false);
     setDone({ imported, failed });
     if (imported) toast.success('업무 추가됨', `${imported}건을 업무 관리 게시판에 추가했습니다.`);
-    if (failed.length) toast.error('일부 실패', `${failed.length}건 실패 — 실행 로그에서 문서별 사유를 확인하세요.`);
+    if (failed.length) toast.error('일부 실패', `${failed.length}건 실패`);
   };
 
   return (
@@ -151,14 +137,14 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
         </div>
 
         <div className="px-5 pb-5 space-y-3.5">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
           {done ? (
             <>
               <div className="rounded-xl border border-status-healthy/30 bg-status-healthy/5 p-4">
                 <div className="flex items-center gap-2 font-medium text-status-healthy">
                   <CheckCircle2 className="w-4 h-4" /> 가져오기 완료
                 </div>
-                <p className="mt-2 text-sm"><span className="text-muted-foreground">신규</span> <b className="text-status-healthy">{done.imported}</b>건</p>
+                <p className="mt-2 text-sm tabular-nums"><span className="text-muted-foreground">추가</span> <span className="font-medium">{done.imported}</span>건</p>
                 {done.failed.length > 0 && (
                   <div className="mt-2 text-xs text-status-critical">
                     {done.failed.slice(0, 5).map((e, i) => <div key={i}><AlertTriangle className="inline w-3 h-3 mr-1 align-[-2px]" aria-hidden />{e}</div>)}

@@ -6,15 +6,14 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, ExternalLink, Pencil, RefreshCw, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { ConfirmDialog, RunLogPanel, useToast } from '@/components/common';
+import { ConfirmDialog, useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { DEVOPS_ICON, LevelIcon, ManagerDevopsDialog } from '@/components/manager';
-import { BTN, devopsKind } from '@/components/manager/shared';
+import { BTN, alarmHref, devopsKind } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useDeleteManagerDevops, useManagerDevopsDetail, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
@@ -112,7 +111,6 @@ export function ManagerDevopsPage() {
   const ov = useManagerOverview();
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('manager-devops-run');
   const abortRef = useRef<AbortController | null>(null);
   const [editing, setEditing] = useState(false);
   const [confirmDel, setConfirmDel] = useState(false);
@@ -138,7 +136,6 @@ export function ManagerDevopsPage() {
   const collect = async () => {
     const title = `${s.name} 지금 수집`;
     const run = runLog.begin(title, '요청 전송');
-    setShowLog(true);
     const ac = new AbortController();
     abortRef.current = ac;
     let error: string | null = null;
@@ -220,14 +217,11 @@ export function ManagerDevopsPage() {
           s.level === 'critical' ? 'border-status-critical/40 bg-status-critical/10' : s.level === 'warning' ? 'border-status-warning/40 bg-status-warning/10' : 'border-border bg-secondary')}>
           <LevelIcon level={s.level} />
           <span className="min-w-0 flex-1">{[...s.reasons, s.alerts.critical + s.alerts.warning ? `열린 알람 ${s.alerts.critical + s.alerts.warning}` : ''].filter(Boolean).join(' · ')}</span>
-          {s.alerts.critical + s.alerts.warning > 0 && <Link to="/alerts" className="text-xs text-primary hover:underline">알람 인박스</Link>}
+          {s.alerts.critical + s.alerts.warning > 0 && <Link to={alarmHref(null, s.name)} className="text-xs text-primary hover:underline">알람 인박스</Link>}
         </div>
       )}
 
-      {(runLog.lines.length > 0 || busy) && (
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64"
-          actions={busy ? <button type="button" className={BTN} onClick={() => abortRef.current?.abort()}>로그 멈춤</button> : undefined} />
-      )}
+
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
         <div className="flex min-w-0 flex-col gap-4">

@@ -9,12 +9,9 @@ import {
   isDigestInProgress,
 } from '@/hooks/useTrends';
 import { MacCard } from '@/components/ui/MacCard';
-import {
-  ConfirmDialog, EmptyState, ErrorState, LoadingState, PageShell, RunLogPanel, useToast,
-} from '@/components/common';
+import { ConfirmDialog, EmptyState, ErrorState, LoadingState, PageShell, useToast } from '@/components/common';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useRunLog, runLogged, streamLogged, type RunLogEntry, type RunLoggedResult } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged, streamLogged, type RunLoggedResult } from '@/hooks/useRunLog';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAuthStore } from '@/stores/authStore';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -802,20 +799,6 @@ function isMissingStreamEndpoint(err: unknown): boolean {
   return /^(Not Found|Method Not Allowed|서버 오류 40[45])$/.test(errorText(err).trim());
 }
 
-/** 수집 결과 다이제스트 → 실행 로그 줄. 성공·실패 판정은 상태 필드로 한다(A-8 — 문구로 판정하지 않는다). */
-function summarizeDigest(d: TrendDigest): RunLogEntry[] {
-  const out: RunLogEntry[] = [];
-  const st = STATUS_INFO[d.status]?.label ?? d.status;
-  const level = d.status === 'failed' ? 'error' : d.status === 'partial' ? 'warn' : 'info';
-  out.push([level, `${d.digestDate} 다이제스트 · 상태 ${st} · 항목 ${d.itemCount}건`]);
-  if (d.errorMessage) out.push([d.status === 'failed' ? 'error' : 'warn', `사유 — ${d.errorMessage}`]);
-  if (d.status === 'partial') out.push(['warn', '일부 소스 수집 또는 항목 요약이 실패했습니다 — 소스 관리의 실패 사유와 항목의 "요약 실패" 표시를 확인하세요']);
-  const finished = d.status === 'done' || d.status === 'partial';
-  if (finished && d.itemCount === 0) out.push(['warn', '수집된 항목 없음 — 기간을 늘리거나 소스 관리에서 활성 소스를 확인하세요']);
-  if (finished) out.push(d.overallSummaryKo ? ['info', '종합 요약 생성 완료'] : ['warn', '종합 요약 없음']);
-  return out;
-}
-
 export function TrendDigestPage() {
   const [activeTab, setActiveTab] = useState<'digest' | 'sources'>('digest');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -828,7 +811,6 @@ export function TrendDigestPage() {
   const triggerCollect = useTriggerCollect();
   const invalidateTrends = useInvalidateTrends();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('trends-collect');
   const toast = useToast();
   const { canOperate, withHint } = useCanOperate();
 
@@ -849,22 +831,18 @@ export function TrendDigestPage() {
 
     let r: RunLoggedResult<TrendDigest> = await streamLogged<TrendDigest>(runLog, {
       title: '기술 동향 수집',
-      first: `${rangeLabel} 범위 수집 시작 — 소스별 결과와 요약 진행을 실시간으로 표시합니다`,
       url: trendsApi.collectStreamUrl(undefined, lookbackDays),
       body: { lookbackDays },
-      signal: ctrl.signal,
-      summarize: summarizeDigest,
+      signal: ctrl.signal
     });
 
     if (!r.ok && !r.aborted && isMissingStreamEndpoint(r.error)) {
       r = await runLogged(runLog, {
         title: '기술 동향 수집 (단건)',
-        first: '서버가 실시간 수집을 지원하지 않아 단건 수집으로 다시 요청 — 소스 수집과 요약이 끝나면 한 번에 응답합니다',
         fn: () => new Promise<TrendDigest>((resolve, reject) => {
           triggerCollect.mutateAsync({ lookbackDays }).then(resolve, reject);
           ctrl.signal.addEventListener('abort', () => reject(Object.assign(new Error('중지'), { name: 'AbortError' })), { once: true });
-        }),
-        summarize: summarizeDigest,
+        })
       });
     }
 
@@ -884,7 +862,7 @@ export function TrendDigestPage() {
     }
     setSelectedDate(r.data.digestDate);
     if (r.data.status === 'failed') toast.error('기술 동향 수집 실패', r.data.errorMessage ?? undefined);
-    else if (r.data.status === 'partial') toast.warning('일부 소스·요약 실패', '실행 로그와 소스 관리에서 사유를 확인하세요.');
+    else if (r.data.status === 'partial') toast.warning('일부 소스·요약 실패', r.data.errorMessage || '소스 관리에서 실패한 소스를 확인하세요.');
   };
 
   /** 화면의 실시간 표시만 끊는다 — 서버 쪽 수집은 계속될 수 있고 목록 폴링이 이어서 보여준다. */
@@ -896,12 +874,6 @@ export function TrendDigestPage() {
 
   const collectTitle = withHint(`${rangeLabel} 범위로 수집`);
 
-  // 실행 로그 — 실행 전엔 렌더되지 않는다(빈 여백도 남기지 않게 래퍼까지 조건부).
-  const runLogPanel = (runLog.running || runLog.lines.length > 0) ? (
-    <div className="mb-4">
-      <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
-    </div>
-  ) : null;
 
   return (
     <div className="flex app-h-screen overflow-hidden bg-background">
@@ -909,7 +881,7 @@ export function TrendDigestPage() {
       <aside className="w-56 flex-shrink-0 border-r border-border flex flex-col bg-card">
         <div className="px-4 py-4 border-b border-border">
           <h2 className="font-semibold text-sm">기술 동향</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">K8s · Cilium · Linux</p>
+          <p className="text-xs text-muted-foreground mt-0.5">K8S · Cilium · Linux</p>
         </div>
 
         <div className="px-3 py-3 border-b border-border space-y-2">
@@ -1007,7 +979,6 @@ export function TrendDigestPage() {
           {activeTab === 'sources' ? (
             <>
               <PageHeader title="수집 소스 관리" className="mb-4" />
-              {runLogPanel}
               <SourcesPanel />
             </>
           ) : activeDigest ? (
@@ -1028,7 +999,6 @@ export function TrendDigestPage() {
                 </button>
                 }
               />
-              {runLogPanel}
               <DigestPanel
                 digest={activeDigest}
                 onOpenSources={() => setActiveTab('sources')}
@@ -1037,7 +1007,6 @@ export function TrendDigestPage() {
           ) : (
             <>
               <PageHeader title="기술 동향" description="K8s · Cilium · Linux · CNCF 릴리즈와 블로그를 모아 요약합니다." />
-              {runLogPanel}
               {digestsQ.isError ? null : (
                 <EmptyState
                   icon={RefreshCw}

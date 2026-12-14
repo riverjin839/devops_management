@@ -6,19 +6,16 @@ import type { NodeNicsCollectRequest, NodeNicsCollectResponse } from '@/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
+import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { collectFirstLine, streamCollect } from './collectRunLog';
+import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
   clusterId: string;
-  /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
-  clusterName?: string;
   onClose: () => void;
 }
 
@@ -32,7 +29,7 @@ const DEFAULT_SKIP = [
  *  bond0/bond1 처럼 노드당 다중 IP (public/private) 환경을 정확히 표현하기 위함.
  *  결과는 호스트별 `node_nics:{host}` 스냅샷 + Cluster.node_ips 갱신.
  */
-export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: Props) {
+export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
   const toast = useToast();
   const queryClient = useQueryClient();
 
@@ -77,14 +74,13 @@ export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: 
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('versions-node-nics');
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<NodeNicsCollectResponse>(runLog, {
         title: '노드 NIC 수집',
-        first: collectFirstLine(clusterName, selected.size, '노드 NIC', useSudo),
         clusterId,
         kind: 'node-nics',
+
         body: {
           hosts: Array.from(selected),
           port,
@@ -95,8 +91,8 @@ export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: 
           skipIfacePatterns: skipPatterns,
           parallelism,
         } satisfies NodeNicsCollectRequest,
-        signal,
-        detail: (h) => `NIC ${h.interfaces?.length ?? 0} · IP ${h.allIps?.length ?? 0}`,
+
+        signal
       }),
     onSuccess: (d) => {
       setResult(d);
@@ -293,7 +289,7 @@ export function NodeNicsCollectModal({ open, clusterId, clusterName, onClose }: 
           </div>
 
           {/* 결과 */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">

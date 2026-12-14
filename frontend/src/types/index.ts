@@ -439,6 +439,11 @@ export interface AgentChatRequest {
   query: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   context?: Record<string, any>;
+  /** DEVOPS AI ASSISTANT 화면 질문 — 읽기 전용 규칙·기능·프로젝트 지침을 붙인다 */
+  assistant?: boolean;
+  skill?: string | null;
+  projectId?: string | null;
+  scope?: Record<string, unknown>;
 }
 
 export interface AgentChatResponse {
@@ -484,8 +489,105 @@ export interface AgentInfoRequest {
 export interface AgentConversationSummary {
   id: string;
   title: string;
+  /** DEVOPS AI ASSISTANT 프로젝트에 묶인 대화면 그 id */
+  projectId?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+// ── DEVOPS AI ASSISTANT (/assistant) ─────────────────────────────────
+export type AssistantSkillScope = 'me' | 'project' | 'all';
+export type AssistantEffort = 'low' | 'medium' | 'high';
+
+/** 도구 레지스트리 항목 — 전부 읽기 전용 */
+export interface AssistantTool {
+  name: string;
+  group: string;
+  target: string;
+  description: string;
+  access: 'read';
+  skills: number;
+}
+
+export interface AssistantRef {
+  kind: string;
+  title: string;
+  ref?: string | null;
+}
+
+/** 기능(스킬) 저장 본문 */
+export interface AssistantSkillInput {
+  slug: string;
+  label: string;
+  description: string;
+  category: string;
+  scope: AssistantSkillScope;
+  projectId: string | null;
+  effort: AssistantEffort;
+  body: string;
+  tools: string[];
+  outputTemplate: string;
+  refs: AssistantRef[];
+  examples: string;
+  enabled: boolean;
+  pinned: boolean;
+}
+
+export interface AssistantSkill extends AssistantSkillInput {
+  id: string;
+  owner: string | null;
+  isSeed: boolean;
+  version: number;
+  useCount: number;
+  updatedBy: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  editHint: string | null;
+}
+
+export interface AssistantSkillMeta {
+  categories: string[];
+  scopes: AssistantSkillScope[];
+  efforts: AssistantEffort[];
+  canSaveAll: boolean;
+  canSaveProject: boolean;
+}
+
+export interface AssistantSkillVersion {
+  version: number;
+  savedBy: string | null;
+  savedAt: string | null;
+  snapshot: AssistantSkillInput;
+}
+
+export interface AssistantProject {
+  id: string;
+  name: string;
+  instructions: string;
+  clusterId: string | null;
+  clusterName: string | null;
+  namespace: string | null;
+  defaultSkill: string | null;
+  sources: AssistantRef[];
+  owner: string | null;
+  shared: boolean;
+  tenantId: string | null;
+  conversations: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+  canEdit: boolean;
+  editHint: string | null;
+}
+
+export interface AssistantProjectInput {
+  name: string;
+  instructions: string;
+  clusterId: string | null;
+  namespace: string | null;
+  defaultSkill: string | null;
+  sources: AssistantRef[];
+  shared: boolean;
 }
 
 export interface AgentMessageOut {
@@ -494,8 +596,21 @@ export interface AgentMessageOut {
   content: string;
   citations: RagCitation[];
   requests: AgentInfoRequest[];
+  /** DEVOPS AI ASSISTANT 조사 과정 — cmd 는 관리자에게만 온다 */
+  steps?: AssistantStep[];
   model: string | null;
   createdAt: string;
+}
+
+/** 어시스턴트 조사 과정 1걸음(읽기 도구 호출) */
+export interface AssistantStep {
+  i: number;
+  tool: string;
+  target: string;
+  status: 'running' | 'ok' | 'empty' | 'error';
+  summary: string;
+  ms: number;
+  cmd?: string;
 }
 
 export interface AgentHealthResponse {
@@ -1667,6 +1782,8 @@ export interface ConfluenceDocImportPreview {
   detail: string;
   warnings: string[];
   changes: ConfluenceDocFieldChange[];
+  /** update 인데 게시 안 한 PEP 수정본이 덮인다 — 기본 해제 */
+  overwritesLocal?: boolean;
 }
 
 export interface ConfluenceDocImportResult {
@@ -1685,6 +1802,8 @@ export interface ConfluenceDocExportRequest {
   spaceKey?: string;
   parentPageId?: string;
   title?: string;
+  /** Confluence 쪽이 앞서 있어도 덮어써 게시 — false 면 status `conflict` 로 돌아온다 */
+  force?: boolean;
 }
 
 export interface ConfluenceDocExportResult {
@@ -1695,6 +1814,10 @@ export interface ConfluenceDocExportResult {
   pageUrl?: string | null;
   version?: number | null;
   warnings: string[];
+  /** status `conflict` — 앞서 있는 Confluence 버전 */
+  remoteVersion?: number | null;
+  remoteUpdatedAt?: string | null;
+  remoteUpdatedBy?: string | null;
 }
 
 export interface ConfluenceDocPullResult {
@@ -1703,6 +1826,20 @@ export interface ConfluenceDocPullResult {
   guideId?: string | null;
   version?: number | null;
   warnings: string[];
+}
+
+/** 연결된 페이지의 지금 원격 버전 (`GET /confluence/docs/remote/{id}`) */
+export interface ConfluenceDocRemoteInfo {
+  status: string;
+  detail: string;
+  /** PEP 가 마지막으로 동기화한 버전 */
+  baseVersion?: number | null;
+  version?: number | null;
+  updatedAt?: string | null;
+  updatedBy?: string | null;
+  url?: string | null;
+  remoteAhead: boolean;
+  localModified: boolean;
 }
 
 export interface ConfluenceDocsSettings {
@@ -4099,7 +4236,7 @@ export interface OpsCheckCatalogItem {
   enabled?: boolean;
   lastStatus?: string | null;
   lastRunAt?: string | null;
-  /** 자세한 결과를 보는 허브 보기 id(예 'node-inspector') — 있으면 행에 「결과 보기」 링크 */
+  /** 자세한 결과를 보는 허브 보기 id(예 'inspector?scope=node') — 있으면 행에 「결과 보기」 링크 */
   view?: string | null;
 }
 
@@ -8329,7 +8466,20 @@ export interface ManagerServiceRow {
   reasons: string[];
   driftNodes: number;
   alerts: number;
+  /** 열린 알람 위험·경고 수 — 배지 색은 서비스 상태가 아니라 알람 심각도로 */
+  alertCounts?: { critical: number; warning: number };
   offlineNodes: number;
+}
+/** 열린 알람 한 건(개요) — 귀속은 서비스 구성 감시·노드 파라미터 에이전트(서비스) 또는 앱 서비스(리소스 일치), 없으면 null. */
+export interface ManagerAlarmItem {
+  id: string;
+  alertname: string;
+  severity: 'critical' | 'warning';
+  summary: string | null;
+  namespace: string | null;
+  resource: string | null;
+  startsAt: string | null;
+  owner: { kind: 'service'; key: string } | { kind: 'app'; id: string; name: string } | null;
 }
 export interface ManagerCluster {
   id: string;
@@ -8362,7 +8512,8 @@ export interface ManagerCluster {
     total: number;
     problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
   };
-  alarms: { critical: number; warning: number };
+  /** items = 위험 먼저·최근 순 상위 20건(전체 수는 critical + warning) */
+  alarms: { critical: number; warning: number; items?: ManagerAlarmItem[] };
   configIssues: number;
 }
 /** 앱 서비스 판정(개요) — 네임스페이스 단위 주요 앱. */
@@ -8891,4 +9042,179 @@ export interface LlmWikiProposal {
   decidedBy: string | null;
   decidedAt: string | null;
   createdAt: string | null;
+}
+
+// ── 시트(Excel 호환 표 문서) — 셀 형식 원천은 backend services/spreadsheet/model.py ──
+export type SheetCellValue = string | number | boolean;
+export interface SheetCell {
+  r: number;               // 0-based 행
+  c: number;               // 0-based 열
+  v?: SheetCellValue;      // 값(수식이면 계산값 = Excel 캐시 값)
+  f?: string;              // '=' 없는 수식
+  s?: number;              // styles 번호
+  t?: 'e';                 // 오류값(#DIV/0! 등)
+}
+export interface SheetBorderSide { style: string; color: string }
+export interface SheetStyle {
+  bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean;
+  color?: string; size?: number; font?: string; fill?: string;
+  h?: 'left' | 'center' | 'right'; v?: 'top' | 'middle' | 'bottom';
+  wrap?: boolean; indent?: number; fmt?: string;
+  border?: Partial<Record<'top' | 'right' | 'bottom' | 'left', SheetBorderSide>>;
+}
+export interface SheetMerge { r: number; c: number; rs: number; cs: number }
+export interface SheetTabData {
+  id?: string;
+  name: string;
+  hidden: boolean;
+  cells: SheetCell[];
+  styles: SheetStyle[];
+  colWidths: Record<string, number>;
+  rowHeights: Record<string, number>;
+  merges: SheetMerge[];
+  freeze: { rows: number; cols: number };
+}
+export interface SheetCompatWarning { sheet: string | null; kind: string; count: number; detail: string }
+export interface SheetDocSummary {
+  id: string;
+  title: string;
+  tenantId: string | null;
+  source: 'pep' | 'xlsx' | 'csv';
+  sourceFilename: string | null;
+  owner: string | null;
+  updatedBy: string | null;
+  version: number;
+  compatWarnings: SheetCompatWarning[];
+  createdAt: string | null;
+  updatedAt: string | null;
+  tabCount: number;
+  cellCount: number;
+}
+export interface SheetDoc extends SheetDocSummary { tabs: SheetTabData[] }
+export interface SheetImportReport {
+  filename: string;
+  sheets: { name: string; hidden: boolean; cells: number; formulas: number; merges: number }[];
+  warnings: SheetCompatWarning[];
+  stats: { cells: number; formulas: number; merges: number };
+}
+export interface SheetImportResponse { dryRun: boolean; report: SheetImportReport; doc?: SheetDoc }
+export interface SheetSaveResponse { id: string; version: number; updatedAt: string; updatedBy: string; tabs: { id: string; name: string }[] }
+export interface SheetVersionItem { version: number; title: string; author: string | null; createdAt: string | null }
+
+// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
+export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
+export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
+export type LifecycleTarget = 'cluster' | 'node';
+export type LifecycleNodeMode = 'design' | 'prejoin' | 'regular' | 'preupgrade' | 'tuning';
+
+/** 체크 항목 — DB 행(관리자가 필수 여부·기준 값·켜기/끄기 편집). */
+export interface LifecycleCheck {
+  key: string;
+  stage: LifecycleStage;
+  target: LifecycleTarget;
+  nodeMode: LifecycleNodeMode | null;
+  title: string;
+  hint: string;
+  fact: string;
+  probe: string | null;
+  manual: boolean;
+  required: boolean;
+  enabled: boolean;
+  params: Record<string, unknown>;
+  link: string | null;
+  origin: string;
+  sortOrder: number;
+  updatedBy: string | null;
+}
+
+export interface LifecycleNodeHit { name: string; value: string }
+
+export interface LifecycleResult {
+  status: LifecycleStatus;
+  evidence: string;
+  nodes: LifecycleNodeHit[];
+  confirmedBy?: string | null;
+  confirmedAt?: string | null;
+  checkedAt?: string | null;
+}
+
+export interface LifecycleGateItem { key: string; title: string; status: LifecycleStatus }
+
+export interface LifecycleGate {
+  stage: LifecycleStage;
+  total: number;
+  pass: number;
+  counts: Record<LifecycleStatus, number>;
+  blockers: LifecycleGateItem[];
+  warns: LifecycleGateItem[];
+  next: LifecycleStage | null;
+}
+
+export interface LifecycleHistoryEntry {
+  from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';
+}
+
+export interface LifecycleState {
+  stage: LifecycleStage;
+  /** false = 아직 지정 안 함(운영 중 Day 2 로 본다). */
+  stageSet: boolean;
+  since: string | null;
+  owner: string | null;
+  history: LifecycleHistoryEntry[];
+}
+
+export interface LifecycleClusterDetail {
+  cluster: { id: string; name: string; operationLevel: string | null };
+  state: LifecycleState;
+  checks: LifecycleCheck[];
+  /** 항목 키가 값으로 들어간 목록(객체 키는 응답 camelCase 변환에 바뀌므로). */
+  results: (LifecycleResult & { key: string })[];
+  gates: Record<LifecycleStage, LifecycleGate>;
+}
+
+export interface LifecycleOverviewCluster extends LifecycleState {
+  id: string;
+  name: string;
+  operationLevel: string | null;
+  stages: Record<LifecycleStage, { total: number; counts: Record<LifecycleStatus, number>; blockers: number; warns: number }>;
+  problems: LifecycleGateItem[];
+  lastRunAt: string | null;
+}
+
+export interface LifecycleOverview {
+  clusters: LifecycleOverviewCluster[];
+  checks: LifecycleCheck[];
+  stages: LifecycleStage[];
+}
+
+export interface LifecycleKind {
+  id: string;
+  name: string;
+  label: string;
+  hint: string;
+  checkKeys: string[];
+  createdBy: string | null;
+  custom: true;
+  updatedAt: string | null;
+}
+
+export interface LifecycleKindInput { name: string; label?: string; hint: string; checkKeys: string[] }
+
+export interface LifecycleRun {
+  id: string;
+  seq: number;
+  kindId: string;
+  kindLabel: string;
+  stage: LifecycleStage | null;
+  scope: string;
+  status: 'running' | 'done' | 'failed';
+  summary: Partial<Record<LifecycleStatus, number>>;
+  requestedBy: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  checkCount: number;
+  error: string | null;
+  checkKeys?: string[];
+  results?: { key: string; status: LifecycleStatus; evidence: string; nodes: LifecycleNodeHit[] }[];
+  logLines?: [string, string, string][];
 }

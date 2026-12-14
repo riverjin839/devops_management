@@ -442,7 +442,7 @@ export function WorkItemTableRow({
         // 제목만 표시(Jira 키·Confluence 문서 링크는 DL/WIKI 컬럼으로 분리됨). 클릭 → 상세
         // 보기. title 미설정 레거시 항목은 내용 첫 줄로 대체.
         return (
-          <td key="title" data-col="title" className="px-4 py-1.5 max-w-xs">
+          <td key="title" data-col="title" className="px-4 py-1.5">
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); onOpenDetail(item); }}

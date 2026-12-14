@@ -11,6 +11,7 @@ import type {
 export const confluenceDocsKeys = {
   settings: ['confluence-docs', 'settings'] as const,
   guideSearch: (q: string) => ['work-guides', 'search', q] as const,
+  remote: (guideId: string) => ['confluence-docs', 'remote', guideId] as const,
 };
 
 /** Confluence 페이지 검색 (가져오기 위저드 1단계) */
@@ -43,12 +44,25 @@ export function useConfluenceDocExport() {
   });
 }
 
-/** 연결된 Confluence 페이지 내용으로 다시 가져오기 (로컬 덮어쓰기) */
+/** 연결된 Confluence 페이지 내용으로 다시 가져오기 (로컬 덮어쓰기).
+ *  게시 안 한 PEP 수정본이 있으면 force 없이는 status `conflict` 로 돌아온다. */
 export function useConfluenceDocPull() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (guideId: string) => (await confluenceDocsApi.pull(guideId)).data,
+    mutationFn: async ({ guideId, force = false }: { guideId: string; force?: boolean }) =>
+      (await confluenceDocsApi.pull(guideId, force)).data,
     onSuccess: () => qc.invalidateQueries({ queryKey: workGuideKeys.all }),
+  });
+}
+
+/** 연결된 페이지의 지금 원격 버전·수정자 — 게시·덮어쓰기 확인 화면이 열릴 때만 조회 */
+export function useConfluenceDocRemote(guideId: string | null | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: confluenceDocsKeys.remote(guideId ?? ''),
+    queryFn: async () => (await confluenceDocsApi.remote(guideId as string)).data,
+    enabled: enabled && Boolean(guideId),
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 

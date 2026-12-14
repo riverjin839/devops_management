@@ -2,24 +2,23 @@ import { useMemo, useState } from 'react';
 import {
   AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, DownloadCloud, ExternalLink, Loader2, RotateCcw, Search, X,
 } from 'lucide-react';
-import { RunLogPanel, useModalA11y, useToast } from '@/components/common';
+import { useModalA11y, useToast } from '@/components/common';
 import { useConfluenceDocImport, useConfluenceDocSearch } from '@/hooks/useConfluenceDocs';
 import { useWorkGuides } from '@/hooks/useWorkGuide';
-import { useLogPref } from '@/hooks/useLogPref';
-import { runLogged, useRunLog, type RunLogEntry } from '@/hooks/useRunLog';
+import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import type { ConfluenceDocImportResult, ConfluenceDocSearchItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
-import { cn } from '@/lib/utils';
+import { cn, formatApiError } from '@/lib/utils';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
 const ACTION_META: Record<string, { label: string; cls: string }> = {
-  create: { label: 'create', cls: 'bg-status-healthy/10 text-status-healthy' },
-  update: { label: 'update', cls: 'bg-status-info/10 text-status-info' },
-  unchanged: { label: 'unchanged', cls: 'bg-secondary text-muted-foreground' },
-  error: { label: 'error', cls: 'bg-status-critical/10 text-status-critical' },
+  create: { label: '추가', cls: 'bg-secondary text-foreground' },
+  update: { label: '갱신', cls: 'bg-secondary text-foreground' },
+  unchanged: { label: '변경 없음', cls: 'bg-secondary text-muted-foreground' },
+  error: { label: '오류', cls: 'bg-status-critical/10 text-status-critical' },
 };
 
 type SearchMode = 'simple' | 'cql';
@@ -37,53 +36,6 @@ const PERIOD_PRESET_OPTIONS: { value: string; label: string }[] = [
   { value: '30', label: '최근 30일' },
   { value: '90', label: '최근 90일' },
 ];
-
-/** 항목 줄이 수백 건이면 앞 200건 + "외 N건" 줄로 자른다(실행 로그 규약). */
-const LOG_ITEM_CAP = 200;
-function capEntries(entries: RunLogEntry[]): RunLogEntry[] {
-  if (entries.length <= LOG_ITEM_CAP) return entries;
-  return [...entries.slice(0, LOG_ITEM_CAP), ['info', `… 외 ${entries.length - LOG_ITEM_CAP}건`]];
-}
-
-/** 연동 응답 status 가 ok 가 아닐 때의 줄 — conflict·partial·missing 은 warn, 그 외는 error. */
-function statusEntry(status: string, detail: string, what: string): RunLogEntry {
-  const soft = status === 'conflict' || status === 'partial' || status === 'missing';
-  const label = status === 'offline' ? '연결 실패' : `상태 ${status}`;
-  return [soft ? 'warn' : 'error', `${what} ${label}${detail ? ` — ${detail}` : ''}`];
-}
-
-/** 가져오기(dry-run 포함) 응답 → 페이지별 줄 + 페이지 경고·변경 + 전체 오류·경고 + 합계. */
-function importLines(res: ConfluenceDocImportResult): RunLogEntry[] {
-  const out: RunLogEntry[] = [];
-  if (res.status !== 'ok') out.push(statusEntry(res.status, res.detail, res.dryRun ? '미리보기' : '가져오기'));
-  const perItem: RunLogEntry[] = [];
-  for (const it of res.items ?? []) {
-    const name = `${it.title || it.pageId} (${it.spaceKey}${it.version ? ` v${it.version}` : ''})`;
-    if (it.action === 'error') {
-      perItem.push(['error', `${name} — 오류${it.detail ? ` — ${it.detail}` : ''}`]);
-    } else {
-      perItem.push(['info', `${name} — ${it.action}${it.changes.length ? ` · 변경 ${it.changes.length}` : ''}`]);
-      for (const c of it.changes) {
-        perItem.push(['info', `  · ${c.field}${c.old != null ? `: ${c.old}` : ''}${c.new != null ? ` → ${c.new}` : ''}`]);
-      }
-    }
-    for (const w of it.warnings) perItem.push(['warn', `  ${it.title || it.pageId} 경고 — ${w}`]);
-  }
-  out.push(...capEntries(perItem));
-  out.push(...capEntries((res.errors ?? []).map((e): RunLogEntry => ['error', `오류 — ${e}`])));
-  out.push(...capEntries((res.warnings ?? []).map((w): RunLogEntry => ['warn', `변환 경고 — ${w}`])));
-  const items = res.items ?? [];
-  if (res.dryRun) {
-    const cnt = (a: string) => items.filter((i) => i.action === a).length;
-    out.push(['info', `미리보기 합계 — 신규 ${cnt('create')} · 갱신 ${cnt('update')} · 변경없음 ${cnt('unchanged')} · 오류 ${cnt('error')}`]);
-  } else {
-    out.push([
-      res.errors.length ? 'warn' : 'info',
-      `가져오기 합계 — 신규 ${res.imported} · 갱신 ${res.updated} · 건너뜀 ${res.skipped} · 오류 ${res.errors.length} · 경고 ${res.warnings.length}`,
-    ]);
-  }
-  return out;
-}
 
 /** 이번주 월요일부터 오늘까지 일수 — 기간 필터 기본값(Jira 가져오기 모달과 동일 패턴). */
 function daysSinceMonday(): number {
@@ -107,7 +59,6 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
   const importMut = useConfluenceDocImport();
   const { data: guides } = useWorkGuides();
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('confluence-doc-import');
 
   const [mode, setMode] = useState<SearchMode>('simple');
   const [spaceKey, setSpaceKey] = useState('');
@@ -146,21 +97,10 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
   };
 
   const runSearch = async () => {
-    setFound(null); setPicked(new Set()); setPreview(null);
-    const cond = mode === 'cql'
-      ? `CQL: ${cql.trim()}`
-      : [
-          `기여자 ${contributorMode === 'user' ? contributorUser.trim() || '(미입력)' : contributorMode === 'me' ? '나' : '전체'}`,
-          spaceKey.trim() && `스페이스 ${spaceKey.trim()}`,
-          ancestorId.trim() && `상위 ${ancestorId.trim()}`,
-          title.trim() && `제목 "${title.trim()}"`,
-          text.trim() && `검색어 "${text.trim()}"`,
-          labelsInput.trim() && `라벨 ${labelsInput.trim()}`,
-          period ? `최근 ${period}일` : '전체 기간',
-        ].filter(Boolean).join(' · ');
+    setFound(null);setPicked(new Set());setPreview(null);
     const r = await runLogged(runLog, {
       title: 'Confluence 검색',
-      first: `Confluence 페이지 검색 요청 — ${cond}`,
+
       fn: () => searchMut.mutateAsync(
         mode === 'cql'
           ? { cql: cql.trim(), limit: 50 }
@@ -177,20 +117,10 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
               updatedSinceDays: period ? Number(period) : undefined,
               limit: 50,
             },
-      ),
-      summarize: (res) => {
-        if (res.status !== 'ok') return [statusEntry(res.status, res.detail, '검색')];
-        const items = res.items ?? [];
-        return [
-          ...capEntries(items.map((i): RunLogEntry => [
-            'info', `${i.title} (${i.spaceKey}${i.updated ? ` · ${i.updated.slice(0, 10)}` : ''})${i.linked ? ' · 이미 연결됨' : ''}`,
-          ])),
-          ['info', `검색 결과 ${items.length}건${res.total > items.length ? ` (전체 ${res.total}건 중)` : ''} · 미연결 ${items.filter((i) => !i.linked).length}건`],
-        ];
-      },
+      )
     });
     if (!r.ok) {
-      if (!r.aborted) toast.error('검색 실패', '실행 로그에서 사유를 확인하세요.');
+      if (!r.aborted) toast.error('검색 실패', formatApiError(r.error));
       return;
     }
     const data = r.data;
@@ -201,30 +131,26 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
     setFound(data.items);
     // 미연결 페이지는 기본 선택 — 대개 그대로 가져오려는 흐름이다.
     setPicked(new Set(data.items.filter((i) => !i.linked).map((i) => i.id)));
-    if (data.items.length === 0) toast.info('검색 결과 없음', '조건에 맞는 페이지가 없습니다.');
+    if (data.items.length === 0) toast.info('검색 결과 없음', '조건을 바꿔 다시 검색');
   };
 
   const runImport = async (dryRun: boolean) => {
     const pageIds = [...picked];
-    if (!pageIds.length) { toast.error('선택된 페이지가 없습니다'); return; }
+    if (!pageIds.length) { toast.error('선택한 페이지 없음'); return; }
     const onlyPageIds = !dryRun && excluded.size > 0 ? pageIds.filter((p) => !excluded.has(p)) : undefined;
-    const target = onlyPageIds ? onlyPageIds.length : pageIds.length;
-    const parentTitle = parentGuideId ? parentOptions.find((g) => g.id === parentGuideId)?.title ?? parentGuideId : '최상위';
     const r = await runLogged(runLog, {
       title: dryRun ? 'Confluence 가져오기 미리보기' : 'Confluence 가져오기',
-      first: `${dryRun ? '미리보기(dry-run)' : '가져오기'} 요청 — 페이지 ${target}건 · 위치 ${parentTitle}`
-        + ` · 이미지 ${inlineImages ? '본문 저장' : '원본 링크'}`,
+
       fn: () => importMut.mutateAsync({
         pageIds,
         dryRun,
         onlyPageIds,
         parentGuideId: parentGuideId || undefined,
         inlineImages,
-      }),
-      summarize: importLines,
+      })
     });
     if (!r.ok) {
-      if (!r.aborted) toast.error('요청 실패', '실행 로그에서 사유를 확인하세요.');
+      if (!r.aborted) toast.error('요청 실패', formatApiError(r.error));
       return;
     }
     const data = r.data;
@@ -234,14 +160,15 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
     }
     if (dryRun) {
       setPreview(data);
-      setExcluded(new Set());
+      // 게시 안 한 PEP 수정본을 덮는 문서는 기본으로 빼 둔다 — 체크해야만 가져온다.
+      setExcluded(new Set(data.items.filter((i) => i.overwritesLocal).map((i) => i.pageId)));
       const c = data.items.filter((i) => i.action === 'create').length;
       const u = data.items.filter((i) => i.action === 'update').length;
-      toast.info('미리보기 생성됨', `신규 ${c} · 갱신 ${u} · 변경없음 ${data.items.filter((i) => i.action === 'unchanged').length}`);
+      toast.info('미리보기 생성됨', `추가 ${c} · 갱신 ${u} · 변경 없음 ${data.items.filter((i) => i.action === 'unchanged').length}`);
     } else {
       setDone(data);
       setPreview(null);
-      toast.success('Confluence 가져옴', `신규 ${data.imported} · 갱신 ${data.updated}`);
+      toast.success('Confluence 가져옴', `추가 ${data.imported} · 갱신 ${data.updated}`);
     }
   };
 
@@ -253,6 +180,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
 
   const applicable = (preview?.items ?? []).filter((i) => i.action === 'create' || i.action === 'update');
   const commitCount = applicable.filter((i) => !excluded.has(i.pageId)).length;
+  const overwriteCount = applicable.filter((i) => i.overwritesLocal && !excluded.has(i.pageId)).length;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -270,14 +198,14 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
           </div>
           <button
             type="button" onClick={onClose} disabled={busy} aria-label="닫기" title="닫기"
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
+            className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="px-5 pb-5 space-y-3.5">
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
           {done ? (
             /* ── 3단계: 결과 ─────────────────────────────────────────── */
             <>
@@ -285,10 +213,10 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                 <div className="flex items-center gap-2 font-medium text-status-healthy">
                   <CheckCircle2 className="w-4 h-4" /> 가져오기 완료
                 </div>
-                <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                  <div><span className="text-muted-foreground">신규</span> <b className="text-status-healthy">{done.imported}</b></div>
-                  <div><span className="text-muted-foreground">갱신</span> <b className="text-status-info">{done.updated}</b></div>
-                  <div><span className="text-muted-foreground">건너뜀</span> <b>{done.skipped}</b></div>
+                <div className="mt-2 text-sm tabular-nums">
+                  <span className="text-muted-foreground">추가</span> <span className="font-medium">{done.imported}</span>
+                  <span className="text-muted-foreground"> · 갱신</span> <span className="font-medium">{done.updated}</span>
+                  <span className="text-muted-foreground"> · 건너뜀</span> <span className="font-medium">{done.skipped}</span>
                 </div>
                 {done.errors.length > 0 && (
                   <div className="mt-2 text-xs text-status-critical">
@@ -308,7 +236,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                   type="button" onClick={resetAll}
                   className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm hover:bg-secondary/80"
                 >
-                  <RotateCcw className="w-4 h-4" /> 다시 가져오기
+                  <RotateCcw className="w-4 h-4" /> 새로 가져오기
                 </button>
                 <button
                   type="button" onClick={onClose}
@@ -338,6 +266,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                         <button
                           type="button"
                           onClick={() => toggleSet(expanded, item.pageId, setExpanded)}
+                          aria-expanded={isOpen}
                           className="flex-1 min-w-0 text-left"
                         >
                           <span className="font-medium truncate block">{item.title || item.pageId}</span>
@@ -346,12 +275,21 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                             {item.warnings.length > 0 && ` · 경고 ${item.warnings.length}`}
                           </span>
                         </button>
+                        {item.overwritesLocal && (
+                          <span
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-status-warning/10 text-status-warning"
+                            title="PEP 에서 고치고 아직 게시하지 않은 문서 — 가져오면 그 수정이 덮입니다"
+                          >
+                            <AlertTriangle className="w-3 h-3" aria-hidden /> 로컬 수정 덮어씀
+                          </span>
+                        )}
                         <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${meta.cls}`}>{meta.label}</span>
                         {(item.changes.length > 0 || item.warnings.length > 0) && (
                           <button
                             type="button" onClick={() => toggleSet(expanded, item.pageId, setExpanded)}
                             className="p-1 rounded text-muted-foreground hover:text-foreground"
-                            aria-label="상세 보기" title="상세 보기"
+                            aria-label={`${item.title || item.pageId} 상세`} title="상세"
+                            aria-expanded={isOpen}
                           >
                             {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                           </button>
@@ -374,9 +312,6 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                   );
                 })}
               </div>
-              <p className="text-xs text-muted-foreground">
-                체크된 문서만 가져옵니다. unchanged 는 원격 버전이 그대로라 건너뜁니다.
-              </p>
               <div className="flex items-center gap-2 pt-1">
                 <button
                   type="button" onClick={() => setPreview(null)} disabled={busy}
@@ -384,6 +319,12 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                 >
                   뒤로
                 </button>
+                <InfoHint text={'체크한 문서만 가져옵니다.\n변경 없음: 원격 버전이 그대로라 건너뜁니다.\n로컬 수정 덮어씀: 기본 해제 — 체크하면 PEP 수정본이 Confluence 내용으로 바뀝니다.'} />
+                {overwriteCount > 0 && (
+                  <span className="inline-flex items-center gap-1 text-xs text-status-warning">
+                    <AlertTriangle className="w-3.5 h-3.5" aria-hidden /> 로컬 수정 {overwriteCount}건 덮어씀
+                  </span>
+                )}
                 <button
                   type="button" onClick={() => runImport(false)} disabled={busy || commitCount === 0}
                   className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
@@ -423,7 +364,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                         <button
                           key={c.id} type="button" onClick={() => setContributorMode(c.id)}
                           aria-pressed={contributorMode === c.id}
-                          className={`flex-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                          className={`flex-1 px-2.5 py-1.5 rounded-xl border text-xs font-medium transition-colors ${
                             contributorMode === c.id
                               ? 'bg-primary/10 text-primary border-primary/30'
                               : 'bg-secondary border-border text-muted-foreground hover:text-foreground'

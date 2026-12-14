@@ -8,7 +8,119 @@
 
 ## [Unreleased]
 
-1.135.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.145.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.145.0] - 2026-12-14
+
+### Added
+- **시트 (Excel 호환 문서)** — 새 화면 `/sheets`. Excel 과 같은 도구 모음·이름 상자·수식 입력줄·격자·시트 탭·상태 표시줄로 편집하고, xlsx/csv 를 가져와 값·수식·서식·병합·열 너비·틀 고정을 유지한 채 다시 xlsx 로 내보낸다. 수식 290여 개(SUMIFS·XLOOKUP 등 포함)를 통합 문서 전체에서 재계산하고, Excel 과 서식째 복사·붙여넣기한다. 가져오기 전에 버려지는 기능(차트·피벗·조건부 서식 등)을 보고서로 보여 준다. 자동 저장·버전 복원, 다른 사람이 먼저 저장하면 충돌을 알린다. Backend: `routers/sheets.py`, `services/spreadsheet/`(openpyxl), `models/sheet.py`. Frontend: `components/sheets/`(fast-formula-parser).
+
+### Changed
+- **실행 로그 패널 제거 — 오류는 토스트로** — 전 화면의 실행 로그 패널(`RunLogPanel`)·「로그 보기」 토글·서비스 구성 실행 로그 탭을 걷어냈다. 실행하면 결과만 보이고, 실패·경고는 구체적 사유를 담은 토스트(앞 3건 + 「외 N건」)로 한 번 알린다. 「실행 로그에서 확인하세요」 류 문구는 실제 사유(노드별 오류·필드별 오류·미리보기와 다른 값 등)로 바꿨다. 점검 매트릭스 수행 로그·적용 이력 같은 저장된 실행 기록 화면은 그대로다. Frontend: `useRunLog` 를 상태 + 오류 토스트 집계로 축소, `RunLogPanel`·`useLogPref`·`ExecLogPanel` 삭제.
+
+## [1.144.1] - 2026-12-14
+
+### Fixed
+- **화면 표기 「K8S」로 통일** — 메뉴·페이지 제목·라벨·안내·영문 메뉴(en)에 섞여 있던 「K8s」를 「K8S」로 맞췄다(데이터 키는 그대로). 용어 규칙(DESIGN_SYSTEM §12.12 #11·CLAUDE.md)도 화면 표기를 K8S 로 바꿨다. Frontend: `navConfig.ts`·`i18n/resources/{ko,en}.ts` 외 화면 문자열.
+
+## [1.144.0] - 2026-12-14
+
+### Changed
+- **DevOps Manager 첫 화면 색 정리** — 정상은 중립으로 두고 색은 「어디가 문제인가」(상태색)와 「어느 환경인가」(운영 레벨색)만 말한다. 클러스터 목록 그룹 머리를 관리자가 고른 운영 레벨 색으로(클러스터 flyout 과 같은 chart-N·customHex), 상태 그리드 클러스터 열 아래에 운영 레벨 띠, 위험·경고 클러스터 머리 줄에 옅은 상태색 바탕, 그리드 이상 수 글자색을 행의 가장 나쁜 칸에 맞춤(경고뿐인 행은 호박색), 이상 없는 행 이름은 흐리게. Frontend: `ManagerClusterList`·`ManagerStatusGrid`, `levelSectionClasses().dot`.
+
+## [1.143.6] - 2026-12-14
+
+### Fixed
+- **K8S 인스펙터 ▸ 노드 화면 문구 정리(§12.12 조합 규칙)** — 검사 편집기의 「명령 원문은 관리자만 볼 수 있습니다」·「SSH 명령은 관리자만 정할 수 있습니다」 문단을 「관리자 전용」 태그(사유는 마우스오버)로, 시계 차이·노드 간 시험 실행 설명 문장을 ⓘ 툴팁으로 옮겼다. 화면의 「K8S」 표기를 「K8s」로 고쳤고, 실행 결과·이력·노드별·검사 목록의 빈 상태에 다음 행동(실행 방법·대상 노드 확인·「필터 지우기」)을 붙였다. Frontend: `components/node-inspector/{CheckEditor,CheckTestPanel,HistoryTab,NodesTab,ChecksManager,PrejoinWizard}.tsx` · `components/k8s-inspector/NodeInspectorView.tsx`.
+
+1.143.5 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.143.5] - 2026-12-14
+
+### Changed
+- **라이프사이클 탭 · K8S 인스펙터 화면 다듬기** — 디자인 규칙(§12.12) 점검 반영. 항목 근거 글·노드 칩·전환 게이트 항목은 무채색으로 두고 상태는 점 하나로만 표시, 실행 진행 막대(같은 뜻 중복·인라인 스타일) 제거, 실행 이력을 Manager 표준 시트(통과·경고·실패·대기 열 분리)로, 로딩·오류·빈 상태를 공용 `LoadingState`·`ErrorState`(다시 시도)·`EmptyState` 로, 빈 값 「—」, 글자 칩 모서리 통일, 화면에 깔린 설명 문장(점검 종류 대화상자 설명·사용자 정의 안내·단계 「(관리자만 지정)」)은 ⓘ·툴팁 뒤로. Frontend: `pages/K8sInspectorPage.tsx`, `components/manager/lifecycle/LifecycleTab.tsx`, `components/k8s-inspector/KindDialog.tsx`.
+
+### Added
+- **K8S 인스펙터 사용 매뉴얼(PDF)** — 메인 화면 접속부터 라이프사이클 탭, K8S 인스펙터의 점검 실행·결과 읽기·수동 확인·단계 전환·이력·사용자 정의 점검 종류·「노드」 보기(노드 OS 검사)·권한·문제 해결까지 화면 캡처와 번호 표시로 설명한다. `docs/manuals/K8S_INSPECTOR_MANUAL.pdf`.
+
+### Changed
+
+- **화면 전반 slop 정리(DESIGN_SYSTEM §12.12)** — UI 의 `<b>`·`<strong>` 굵기를 semibold(600)로 낮춤(사용자 문서 본문은 700 유지, D-254). 가져오기·동기화 결과 용어를 「추가 · 갱신 · 변경 없음 · 건너뜀」으로 통일(Jira 가져오기·Confluence 연결·노드 스펙 CSV/붙여넣기·Host Facts·백업 복구·배치잡 일괄 실행, 「신규·업데이트·스킵·변경없음」 제거)하고 Jira 가져오기·노드 스펙 diff 의 「추가」 배지와 결과 숫자에서 녹색을 뺌(정상 동작은 무채색). 오류 문구의 `text-destructive` 를 `text-status-critical` 로 바꿈(로그인·가입·계정 잠금 해제·프로필·SSO/LDAP/가입 설정·LLM 설정·LLM 위키·AI ASSISTANT — `destructive` 는 파괴 버튼 전용). 대시보드 애드온·메트릭 카드 모달의 영어 버튼(Save·Add Check·Test Query·Create Card)을 한국어로, 입력 안내의 `...` 를 `…` 로.
+
+## [1.143.4] - 2026-12-14
+
+### Changed
+- **노드 인스펙터 → K8S 인스펙터로 통합** — K8s 클러스터 허브 ▸ 점검의 「노드 인스펙터」 탭을 없애고 K8S 인스펙터 안으로 옮겼다. 머리의 「생명주기 | 노드」로 보기를 바꾸며, 노드 보기에서 정기·업그레이드 전 실행·노드 추가 전 마법사·검사 관리를 그대로 쓴다. 옛 주소(`/node-inspector`, `…/node-inspector`)·점검 항목의 「결과 보기」·노드 행 메뉴·DevOps Manager 링크는 `inspector?scope=node` 로 연결되고, 노드 검사 결과(실패·경고)는 K8S 인스펙터 탭 배지에 보인다. 접근 제어 키(`/node-inspector`)는 그대로이고 이름만 「K8S 인스펙터」. Frontend: `pages/K8sInspectorPage.tsx`(셸 + 생명주기 보기), `components/k8s-inspector/NodeInspectorView.tsx`, `components/k8s-hub/hubViews.ts`(`retiredHubTarget`). Backend: 결과 보기 `view`·생명주기 항목 링크를 새 주소로.
+- **문서 관리(`/documents`) 표기 정리** — Confluence 가져오기의 작업 배지(추가·갱신·변경 없음)에서 상태색을 빼고 오류만 색으로 표시, 「신규」→「추가」로 용어 통일, 가져오기 결과를 한 줄 요약(추가 · 갱신 · 건너뜀)으로 줄이고 굵은 숫자(`<b>`)를 걷어냄. 아이콘 버튼 모서리를 버튼 토큰(`rounded-xl`)으로 맞춤. Frontend: `ConfluenceImportModal`·`ConfluenceExportDialog`·`ConfluenceDocsSettingsDialog`·`DocumentsPage`.
+
+## [1.143.3] - 2026-12-11
+
+### Fixed
+- **DEVOPS AI ASSISTANT 대화 전환 스피너·동시 답 상한** — 답하는 중에 「새 대화」나 다른 대화로 옮기면 새 화면에서도 스피너(중지 버튼)가 계속 돌고, 답이 끝나면 이전 대화로 끌려가던 문제를 고쳤다 — 옮기면 그 답은 끊지 않고 뒤에서 끝까지 받아 기록에 남긴다. 사용자당 동시에 진행 중인 답을 3개(AppSetting `assistant.limits`)로 묶어 질문을 쌓아 DB 커넥션·LLM 줄을 독점하지 못하게 했다(넘치면 429 안내). Backend: `services/assistant/inflight.py`, `routers/agent.py`. Frontend: `components/assistant/AssistantChat.tsx`, `components/agent/AgentChat.tsx`.
+
+## [1.143.2] - 2026-12-11
+
+### Fixed
+- **DEVOPS AI ASSISTANT 조사 버그** — 이어지는 질문(「그 파드 로그도」)에서 조사가 앞선 대화의 대상을 몰라 엉뚱한 도구를 고르던 문제, 모델 답의 문자열에 `\"` 가 홀수 개면 조사가 조용히 멈추던 문제, 클러스터 설정에서 Prometheus 를 꺼 둬도 PromQL 조회가 나가던 문제, 숨김 클러스터가 있는 사용자가 클러스터 없이 전역 Prometheus 를 조회할 수 있던 문제, 시각이 빈 점검 결과 하나로 점검 결과 도구 전체가 실패하던 문제, 「다시 생성」이 원래 질문의 기능 대신 지금 고른 기능으로 보내던 문제를 고쳤다. 도구 관찰(로그·이벤트)과 사내 참고자료(업무·노트·위키)는 데이터 표지로 감싸 모델에 넘긴다. AI 어시스턴트 QA(OWASP LLM Top 10) 점검으로 파드·워크로드 describe 의 env 값 중 비밀번호·토큰처럼 보이는 값이 모델로 가던 문제를 가리고, 요청 context(첨부) 크기를 서버에서도 100,000자로 막고, 답하는 중 **중지** 버튼을 더했다. Backend: `services/assistant/{runner,executors}.py`, `routers/agent.py`. Frontend: `components/assistant/AssistantChat.tsx`.
+
+### Changed
+- **문서 관리 — 문제 문서 먼저·일괄 재게시** — 요약 타일 4개(출처 필터와 같은 일)를 없애고, 동기화가 어긋난 문서가 있을 때만 「동기화 필요 N건」 알림 줄(보기 · 재게시 N건)을 보인다. 목록은 재게시 필요·동기화 오류 문서가 맨 위. 「재게시 N건」은 확인 뒤 재게시 필요 문서를 차례로 게시하고, Confluence 에서 먼저 고친 문서는 덮지 않고 건너뛴다(실행 로그에 문서별 결과). Frontend: `pages/DocumentsPage.tsx`.
+- **문서 관리 — 한국어 표기·설명은 hover** — 상태 `draft/active/archived` → 초안/활성/보관(작업 가이드 트리와 같은 배지), 가져오기 미리보기 `create/update/unchanged` → 신규/갱신/변경 없음, 가져오기 결과의 「다시 가져오기」 → 「새로 가져오기」(행의 Confluence 다시 가져오기와 구분). 화면 설명 문장(머리말·게시 변환 안내·설정 접속 안내·미리보기 안내·의미 검색 불가 사유)은 ⓘ 로 옮겼다.
+- **문서 관리 — 가져오기 미리보기의 로컬 수정 덮어쓰기 표시** — 게시 안 한 PEP 수정본을 덮는 갱신 문서는 「로컬 수정 덮어씀」 배지를 달고 기본 해제한다. 체크하면 버튼 옆에 덮어쓸 건수를 보인다. Backend: 미리보기 항목 `overwrites_local`.
+- **문서 관리 — 키보드 접근** — 목록 제목이 링크라 Tab·Enter 로 읽기 화면을 연다. 행 동작 버튼을 흐리게(40%) 두지 않는다. 가져오기 미리보기 펼치기에 `aria-expanded`.
+
+## [1.143.1] - 2026-12-11
+
+### Removed
+- **`islands` 테이블 삭제** — 나의 아일랜드를 지우면서(1.125 계열) 남겨 두었던 DB 테이블을 부팅 마이그레이션이 지운다(있을 때만, `_safe_exec` — 실패해도 부팅은 계속). 남아 있던 아일랜드 데이터는 복구할 수 없으니 필요하면 업그레이드 전에 백업한다. Backend: `main.py` `_run_migrations` · `tests/test_retired_tables.py`.
+
+## [1.143.0] - 2026-12-11
+
+### Changed
+- **메인 레일 홈 버튼 둥근 모서리** — 좌측 레일 맨 위 홈(로고) 버튼을 모서리 설정(기본 각진)과 무관하게 둥근 모서리로 그린다. Frontend: `rounded-home`(= `--radius`) 예외 토큰.
+
+## [1.142.0] - 2026-12-11
+
+### Added
+- **클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 실제 구현** — 목업이던 DevOps Manager 라이프사이클 탭과 K8S 인스펙터가 실제 데이터로 동작한다. 체크 항목 33개(클러스터 22 · 노드 11)는 DB 행이라 관리자가 필수 여부·켜기/끄기·기준 값을 바꾸고, 자동 항목은 기존 기능 데이터(DC 인벤토리 Prefix·아키텍처 문서·권한 지정·알람 요청·서비스 구성 버전·운영 점검·인증서 만료 결과·위험 알람·효율화 정책 등)와 K8S 노드 정보·노드 인스펙터 마지막 결과로 판정한다. 점검 실행은 실시간 로그(SSE, 관리자에게 K8S 조회 명령 표시)와 항목별 진행을 보여 주고, 결과·실행 이력이 남는다. 수동 항목(DR·백업 등)은 담당자 「확인」, 다음 단계 전환은 필수 항목 통과 + 경고 확인 뒤에만 되며, 사용자 정의 점검 종류(항목 묶음)를 저장해 같은 엔진으로 돌린다. Backend: `routers/lifecycle.py`, `services/lifecycle/`(catalog·probes·service), `models/lifecycle.py`(로그성 `lifecycle_runs` 365일). Frontend: `pages/K8sInspectorPage.tsx`, `components/manager/lifecycle/`, `components/k8s-inspector/KindDialog.tsx`, `hooks/useLifecycle.ts`.
+
+## [1.141.1] - 2026-12-11
+
+### Fixed
+- **문서 관리 — Confluence 다시 가져오기가 게시 안 한 PEP 수정본을 지우던 문제** — 「재게시 필요」 문서의 다시 가져오기는 이제 확인 창(먼저 게시 / 덮어쓰기 / 취소, 기본 포커스는 「먼저 게시」)을 거친다. 서버도 `force` 없이는 `conflict` 로 돌려주고 덮어쓰지 않는다. 아이콘은 새로고침 대신 구름↓. Backend: `routers/confluence.py` `pull_doc`. Frontend: `hooks/useGuardedPull.ts`, `components/documents/ConfluencePullConfirm.tsx`(`/documents`·`/work-guides/:id` 공용).
+- **문서 관리 — 게시가 Confluence 에서 먼저 고친 내용을 덮던 문제** — 게시 대화상자를 열 때 Confluence 지금 버전을 조회해, PEP 기준 버전보다 앞서 있으면 경고·버전 비교(수정 시각·수정자)·「Confluence 열기」를 보이고 버튼이 「덮어쓰고 게시」(위험색)로 바뀐다. 서버도 `force` 없이는 `conflict`. Backend: `GET /confluence/docs/remote/{id}`, `export_doc`.
+- **문서 관리 — viewer 에게 가져오기·게시·다시 가져오기가 눌리는 상태로 보이던 문제** — 서버가 operator 이상만 허용하므로 숨기지 않고 비활성 + 사유(`useCanOperate`)를 붙였다(`/documents` 툴바·행 동작, 문서 읽기 헤더, 게시 대화상자).
+
+## [1.141.0] - 2026-12-11
+
+### Changed
+- **메인 셸 상단바·레일 정리** — 상단바 왼쪽의 이름·날짜를 지우고, 좌측 하단에 있던 도움말·사용자 프로필을 상단바 오른쪽 끝(AI · 알림 · 도움말 · 프로필 순)으로 옮겼다. 두 메뉴는 버튼 아래로 열린다. 도움말 메뉴의 「화면 검색」 항목은 뺐다(Ctrl/⌘+K 단축키는 그대로). 좌측 레일의 AI 아이콘을 지우고(상단바 AI 버튼만 남김), 레일은 상단바와 같은 기본 바탕색에 테두리·그림자를 준 떠 있는 바로 바꿔 화면 왼쪽·위·아래에서 8px 띄웠다. Frontend: `AppTopBar` 오른쪽 끝 slot(`TOPBAR_ACCOUNT_SLOT_ID`)에 `Sidebar` 가 포털로 그린다, `NAV_GAP`·`NAV_OFFSET`(`stores/sidebarStore.ts`), 그림자 토큰 `--rail-shadow`(`shadow-rail`).
+
+## [1.140.0] - 2026-12-11
+
+### Changed
+- **운영 레벨 아이콘을 채운 원 + 색상으로 단순화** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 레벨마다 모양이 다른 선 아이콘에서 같은 채운 원으로 바꿨다. 레벨은 색으로만 구분한다 — 위험·경고는 상태색, 정상은 중립(Manager 클래식 테마는 녹색), 알 수 없음은 같은 회색을 옅게. 마우스를 올리면 레벨 이름이 뜨고 화면 낭독기도 읽는다. Frontend: `components/manager/badges.tsx`.
+
+## [1.139.0] - 2026-12-11
+
+### Changed
+- **DevOps Manager 알람 표시 위치 개선** — 열린 알람이 숫자만이 아니라 알람 이름·대상·귀속(서비스·앱)으로 맨 위에 보인다. 클러스터를 펼치면 첫 줄(상위 3건 + 그 밖 N건), 상태 그리드는 맨 위 「알람」 묶음, 클러스터 화면 상태 탭은 「지금 문제」 옆 「열린 알람」 카드. 「모든 문제」 탭은 알람 한 건 = 한 줄로 바꾸고 알람만으로 생긴 서비스·앱 문제 줄을 빼 중복 집계를 없앴다. 앱·DevOps 서비스의 「알람 인박스」는 그 대상으로 거른 목록을 연다. Backend: `services/manager_overview.py` 개요 `alarms.items`(위험 먼저 상위 20건, 귀속 `owner`)·서비스 행 `alert_counts`. Frontend: `components/manager/ManagerAlarmList.tsx`.
+
+### Fixed
+- **DevOps Manager 서비스 알람 배지 색** — 서비스 줄 알람 배지가 알람 심각도가 아니라 서비스 상태로 색을 정해, 다른 이유로 위험인 서비스의 경고 알람 1건도 빨갛게 보이던 것을 고쳤다.
+
+## [1.138.0] - 2026-12-11
+
+### Added
+- **앱 서비스 상세 상태 일러스트** — 앱 서비스 상세 오른쪽 위에 「상태」 칸을 두고 등각 선화(@lucasmarkes/hairline `Exploded`, MIT)로 운영 레벨을 보인다. 레벨이 높을수록 포인터에 세게 반응하고, 경고·위험은 그림이 스스로 움직인다(동작 줄이기 설정이면 쉼). 켜진 선만 레벨 색, 색은 테마 토큰에서 온다. Frontend: `components/manager/LevelFigure.tsx`, `index.css` `.hairline-level`, 의존성 `@lucasmarkes/hairline` 0.5.1.
+- **운영 레벨 아이콘 일괄 변경(hairline 선)** — `LevelIcon`(DevOps Manager·클러스터 화면·앱 서비스·노드 OS·라이프사이클 등 전 사용처)을 채워진 lucide 아이콘에서 1.2px 선 아이콘으로 바꿨다. 윤곽은 중립색, 안쪽 기호만 상태색이고 모양이 레벨마다 다르다(정상 원+체크 · 알 수 없음 원+가로선 · 경고 삼각형+! · 위험 팔각형+×) — 색을 못 구분해도 모양으로 읽힌다. 선 굵기는 아이콘 크기와 상관없이 1.2px. Frontend: `components/manager/badges.tsx`.
+
+## [1.137.0] - 2026-12-11
+
+### Added
+- **DEVOPS AI ASSISTANT 입력창 개편·파일 첨부** — 새 대화는 「무엇을 도와드릴까요?」·자주 쓰는 기능 버튼·가운데 입력창으로 시작한다. 입력창 좌하단 @ 로 등록한 기능을 고르고, 클립으로 로그·YAML 같은 글자 파일을 첨부하면 조사와 답의 근거로 쓴다(서버 저장 없음). 프로젝트·클러스터·네임스페이스는 입력창 우하단.
+
+## [1.136.3] - 2026-12-11
 
 ### Changed
 - **DevOps Manager 첫 화면 색 정리** — 정상은 중립으로 두고 색은 「어디가 문제인가」(상태색)와 「어느 환경인가」(운영 레벨색)만 말한다. 클러스터 목록 그룹 머리를 관리자가 고른 운영 레벨 색으로(클러스터 flyout 과 같은 chart-N·customHex), 상태 그리드 클러스터 열 아래에 운영 레벨 띠, 위험·경고 클러스터 머리 줄에 옅은 상태색 바탕, 그리드 이상 수 글자색을 행의 가장 나쁜 칸에 맞춤(경고뿐인 행은 호박색), 이상 없는 행 이름은 흐리게. Frontend: `ManagerClusterList`·`ManagerStatusGrid`, `levelSectionClasses().dot`.
@@ -17,6 +129,28 @@
 - **AI 분석 완료 알림이 볼 수 없는 사용자에게도 가던 문제** — 알람·K8S 이벤트의 AI 원인 분석 완료 알림이 테넌트에 묶인 클러스터여도 활성 사용자 전원에게 갔다. 이제 그 클러스터를 볼 수 있는 사용자에게만 간다. Backend: `celery_app.py` 두 `notify_broadcast` 에 `cluster_id`.
 - **메일·메신저 알림 중복 발송** — 채널이 느려 발송 실행이 1분을 넘기면 다음 실행이 같은 알림을 다시 보낼 수 있었다. 대기 건을 `FOR UPDATE SKIP LOCKED` 로 점유(`sending` + 점유 기한)한 뒤 보내고, 한 건씩 확정한다. 워커가 죽어 남은 점유는 10분 뒤 다시 집는다. Backend: `services/user_notify_delivery.py`, `user_notifications.external_next_at`.
 - **방해 금지·하루 요약 보류 건이 다른 사람 알림을 막던 문제** — 보류 건이 오래된 순 500건 배치를 차지해 즉시 발송 알림이 나가지 않을 수 있었다. 보류 건은 다음 시도 시각(방해 금지 끝·요약 시각, 최대 30분마다 재판정)까지 조회에서 빠진다. 하루 요약은 배치에서 잘린 건까지 한 번에 묶는다(100줄 넘으면 「외 N건」). 알림 이력에 「외부 발송 중」 상태 표시.
+
+## [1.136.2] - 2026-12-11
+
+### Fixed
+- **업무 관리 게시판 목록 레이아웃** — 남는 가로 폭을 상태·날짜 같은 짧은 컬럼이 나눠 갖고 정작 「작업 제목」은 두 줄로 접혀 행 높이가 들쭉날쭉하던 문제를 고쳤다. 이제 제목 컬럼이 남는 폭을 전부 가져가고(저장 폭은 최소 폭), 나머지 컬럼은 내용이 실제로 필요한 폭으로 맞춘다(기본폭보다 좁게도). 필터 줄은 기간(순환 버튼 · 시작 ~ 끝)이 한 덩어리로 줄바꿈되고 초기화 · 필터 저장 · 컬럼이 오른쪽 끝에 함께 모인다. 표 위에 생기던 빈 가로 스크롤 레일(마지막 컬럼 리사이즈 손잡이가 2px 넘침)도 없앴다. Frontend: `hooks/useColumnWidths.ts`(`measure: 'intrinsic'` 측정 옵션, 손댄 컬럼만 저장 — 기본폭까지 저장돼 다음 방문에 자동맞춤이 영영 돌지 않던 문제), `pages/WorkItemBoardPage.tsx`, `components/work-items/WorkItemFilterBar.tsx`.
+
+## [1.136.1] - 2026-12-11
+
+### Fixed
+- **DevOps Manager 브라우저 탭 이름 고정** — 첫 화면(`/`)과 하위 화면(`/manager/*` — 클러스터·앱 서비스·DevOps 관리 서비스 상세)의 브라우저 탭 이름이 항상 「DevOps Manager」다. 하위 화면에서 「PEP — Platform Engineering Portal」로 바뀌거나 메뉴 라벨 변경·언어에 따라 달라지던 것을 막았다. Frontend: `hooks/usePageTitle.ts` `DEVOPS_MANAGER_TITLE`.
+
+## [1.136.0] - 2026-12-11
+
+### Changed
+- **기본 테마 Manager 클래식** — 기본 바탕 테마가 라이트(슬레이트) → Manager 클래식(`manager`)으로 바뀌었다. 테마 이름 「라이트 (기본)」 → 「라이트」, 「Manager 클래식」 → 「Manager 클래식 (기본)」, 테마 갤러리 첫 칸과 사용자 메뉴 빠른 선택에 Manager 클래식이 들어갔다. 이미 저장된 `light` 는 1회만 Manager 클래식으로 옮기고(첫 로드 때 자동 저장된 값과 직접 고른 값을 구분할 수 없어서), 이후 라이트를 다시 고르면 유지된다. Frontend: `stores/themeStore.ts`(`DEFAULT_THEME`, 1회 이전 키 `k8s:theme-migrated-manager-default`), `index.html` 테마 선적용 스크립트(`manager` 누락으로 Manager 클래식 사용자에게 라이트가 잠깐 보이던 플래시도 함께 해결).
+
+### Added
+
+- **DEVOPS AI ASSISTANT 조사 루프** — 어시스턴트가 답하기 전에 읽기 도구를 직접 불러 확인한다(파드 목록·describe·로그·top·롤아웃 이력, PEP 알람·점검 결과·노드 인스펙터·최근 변경·PromQL, 위키·업무·운영 노트 검색). 답 위의 「조사 과정」 시트에 걸음마다 도구·대상·결과·시간이 실시간으로 쌓이고, 관리자는 실제로 나간 명령까지 본다. 쓰기 없음 — Secret 은 조회 거부, 클러스터는 사용자 read 권한만. Backend: `services/assistant/{executors,runner}.py`, `/agent/chat/stream` `step` 이벤트·`agent_messages.steps`. Frontend: `components/assistant/InvestigationSteps.tsx`.
+- **DEVOPS AI ASSISTANT** — 상단바 우측 화면 검색 버튼 자리에 어시스턴트 아이콘(hover 「DEVOPS AI ASSISTANT」, Ctrl/⌘+J)을 두고 `/assistant` 화면을 열었다. 접고 펼 수 있는 사이드바에 새 대화 · 채팅(이력 — 이름 바꾸기·삭제) · 기능 센터 · 프로젝트. 대화는 기능(`/호출`)·프로젝트·클러스터/네임스페이스 범위를 칩으로 고르고 스트림으로 답한다. 읽기 전용 — 조치는 실행하지 않고 제안과 PEP 화면 링크로 답하며, 실행 로그 패널은 두지 않는다. 화면 검색은 Ctrl/⌘+K 단축키로 남는다. Backend: `routers/assistant.py`, `services/assistant/`, `models/assistant.py`, `POST /agent/chat[/stream]` 의 `assistant`·`skill`·`project_id`·`scope`, `PATCH /agent/conversations/{id}`. Frontend: `pages/AssistantPage.tsx`, `components/assistant/`, `hooks/useAssistant.ts`.
+- **기능 센터 — 스킬 생성·편집** — 기능(스킬) 시트(켜짐·고정·복사·검색·분류)와 읽기 전용 도구 레지스트리. 편집기는 지침(변수 삽입, 쓰기 동사 저장 거부)·도구·출력 틀·참고 자료·예시 질문과 SKILL.md 실시간 미리보기, 버전 이력·되돌리기, AI 초안, SKILL.md 가져오기/내보내기를 지원한다. 범위는 나만/프로젝트(operator 이상)/전체(관리자), 동시 저장은 충돌(409)로 막는다. 기본 기능 10개 시드.
+- **어시스턴트 프로젝트** — 지침 · 지식(위키·업무·운영 노트) · 기본 범위 · 기본 기능을 묶고, 프로젝트에서 시작한 대화는 이를 먼저 본다. 삭제해도 대화는 남는다.
 
 ## [1.135.0] - 2026-12-10
 

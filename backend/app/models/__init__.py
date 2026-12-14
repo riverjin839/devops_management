@@ -20,6 +20,7 @@ from app.models.app_setting import AppSetting
 from app.models.llm_credential import LlmCredential
 from app.models.incident_analysis import IncidentAnalysis
 from app.models.agent_conversation import AgentConversation, AgentMessage
+from app.models.assistant import AssistantProject, AssistantSkill, AssistantSkillVersion
 from app.models.saved_script import SavedScript
 from app.models.ssh_favorite import SshFavoriteCommand
 from app.models.executable_script import ExecutableScript, ExecutableScriptVersion
@@ -68,6 +69,9 @@ from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
+from app.models.lifecycle import (
+    LifecycleCheck, LifecycleCheckResult, LifecycleClusterState, LifecycleKind, LifecycleRun,
+)
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
@@ -153,6 +157,9 @@ __all__ = [
     "LlmCredential",
     "IncidentAnalysis",
     "AgentConversation",
+    "AssistantProject",
+    "AssistantSkill",
+    "AssistantSkillVersion",
     "AgentMessage",
     "Workflow",
     "WorkflowStep",
@@ -208,6 +215,11 @@ __all__ = [
     "CiliumDatapathRun",
     "NodeInspectCheck",
     "NodeInspectRun",
+    "LifecycleCheck",
+    "LifecycleCheckResult",
+    "LifecycleClusterState",
+    "LifecycleKind",
+    "LifecycleRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",

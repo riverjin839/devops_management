@@ -7,11 +7,23 @@ import {
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import {
-  ClusterSidebar, DebugLogPanel, ConfirmDialog, GridCell, InlineTextCell, useToast,
-  SkeletonTable, EmptyState, ErrorState, ResizeGrip, DoubleScrollX, useModalA11y, PageHeader, PageShell, RunLogPanel } from '@/components/common';
+  ClusterSidebar,
+  DebugLogPanel,
+  ConfirmDialog,
+  GridCell,
+  InlineTextCell,
+  useToast,
+  SkeletonTable,
+  EmptyState,
+  ErrorState,
+  ResizeGrip,
+  DoubleScrollX,
+  useModalA11y,
+  PageHeader,
+  PageShell,
+} from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useRunLog, runLogged, type RunLogEntry } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
+import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { MacCard } from '@/components/ui/MacCard';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
@@ -19,7 +31,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useGridSelection } from '@/hooks/useGridSelection';
 import { nodeSpecsApi } from '@/services/api';
-import type { NodeServerSpec, NodeSpecStatus, NodeSpecHostFactsCollectResponse, NodeSpecHostFactsItem, NodeSpecImportResult } from '@/types';
+import type { NodeServerSpec, NodeSpecStatus } from '@/types';
 import { NodeSpecEditModal } from '@/components/node-specs/NodeSpecEditModal';
 import { NodeSpecCsvUploadModal } from '@/components/node-specs/NodeSpecCsvUploadModal';
 import { NodeSpecPasteModal } from '@/components/node-specs/NodeSpecPasteModal';
@@ -228,13 +240,10 @@ export function NodeSpecPage() {
   // 실행 로그(D-089/D-135) — Host Facts 수집은 모달 안 실행 로그(호스트별 줄 + 합계),
   // 클러스터 임포트는 페이지 실행 로그. 펼침 여부는 사용자가 "로그 보기" 로 정한다.
   const hostFactsLog = useRunLog();
-  const [showHostFactsLog, setShowHostFactsLog] = useLogPref('node-specs-host-facts');
   const pageLog = useRunLog();
-  const [showPageLog, setShowPageLog] = useLogPref('node-specs-import');
   // Host Facts 수집 모달 접근성 (Escape·포커스 트랩·초점 복원). 수집 중엔 닫기 무시.
   const closeHostFacts = () => {
     setHostFactsOpen(false);
-    hostFactsLog.clear();
   };
   const hostFactsRef = useModalA11y(hostFactsOpen, () => { if (!collectingFacts) closeHostFacts(); });
 
@@ -393,7 +402,7 @@ export function NodeSpecPage() {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
       toast.success(
         '클러스터 임포트됨',
-        `신규 ${data.inserted} · 업데이트 ${data.updated} · 변경없음 ${data.skipped}` +
+        `추가 ${data.inserted} · 갱신 ${data.updated} · 변경 없음 ${data.skipped}` +
         (data.errors.length ? ` · 오류 ${data.errors.length}건` : ''),
       );
     },
@@ -403,15 +412,9 @@ export function NodeSpecPage() {
   });
 
   const handleImport = async () => {
-    const clusterName = clusters.find((c) => c.id === clusterId)?.name ?? clusterId ?? '';
     await runLogged(pageLog, {
       title: '클러스터 임포트',
-      first: `${clusterName} — kubeconfig 로 노드 메타데이터 임포트 요청 (upsert)`,
-      fn: () => importMut.mutateAsync(),
-      summarize: (d: NodeSpecImportResult): RunLogEntry[] => [
-        ...d.errors.map((e): RunLogEntry => ['error', `오류 — ${e}`]),
-        [d.errors.length ? 'warn' : 'info', `신규 ${d.inserted} · 업데이트 ${d.updated} · 변경없음 ${d.skipped} · 오류 ${d.errors.length}`],
-      ],
+      fn: () => importMut.mutateAsync()
     });
   };
 
@@ -452,7 +455,6 @@ export function NodeSpecPage() {
     // 성공/실패와 무관하게 모달은 열어둔다 — 자동으로 닫히면 방금 뭐가 실패했는지 볼 기회가 없다.
     const r = await runLogged(hostFactsLog, {
       title: 'Host Facts 수집',
-      first: `호스트 ${hosts.length}대에 SSH(${sshUser || 'root'}${useSudo ? ', sudo' : ''}) 접속해 bond/disk/vm 수집 요청`,
       fn: async () => (await nodeSpecsApi.collectHostFacts(clusterId, {
         hosts,
         username: sshUser || 'root',
@@ -460,48 +462,19 @@ export function NodeSpecPage() {
         privateKey: sshPrivateKey.trim() || undefined,
         useSudo,
         upsert: true,
-      })).data,
-      summarize: hostFactsLines,
+      })).data
     });
     setCollectingFacts(false);
     if (r.ok) {
       qc.invalidateQueries({ queryKey: ['node-specs'] });
-      toast.success('Host Facts 수집됨', `신규 ${r.data.inserted} · 업데이트 ${r.data.updated} · 스킵 ${r.data.skipped}`);
+      toast.success('Host Facts 수집됨', `추가 ${r.data.inserted} · 갱신 ${r.data.updated} · 건너뜀 ${r.data.skipped}`);
       if (r.data.errors.length > 0) {
-        toast.warning('일부 오류', `${r.data.errors.length}건 — 실행 로그를 확인하세요.`);
+        toast.warning(`일부 오류 ${r.data.errors.length}건`, summarizeLines(r.data.errors));
       }
     } else if (!r.aborted) {
       toast.error('Host Facts 수집 실패', formatApiError(r.error));
     }
   };
-
-  // 호스트별 상세 — "실행" 버튼의 결과를 건수 토스트 하나로 뭉개지 않고 실행 로그 줄로 남긴다.
-  function hostFactsItemLine(it: NodeSpecHostFactsItem): RunLogEntry {
-    const parts = [it.host, it.status];
-    if (it.status === 'updated') {
-      const facts: string[] = [];
-      if (it.bond0Ip) facts.push(`bond0=${it.bond0Ip}`);
-      if (it.bond1Ip) facts.push(`bond1=${it.bond1Ip}`);
-      if (it.diskCount != null) facts.push(`disk ${it.diskCount}개`);
-      if (it.diskTotalGb != null) facts.push(`disk=${it.diskTotalGb}GB`);
-      if (it.diskType) facts.push(`type=${it.diskType}`);
-      if (it.isSsd != null) facts.push(`ssd=${it.isSsd ? 'O' : 'X'}`);
-      if (it.isVm != null) facts.push(`vm=${it.isVm ? 'O' : 'X'}`);
-      if (facts.length) parts.push(facts.join(', '));
-    }
-    if (it.message) parts.push(`${it.status === 'error' ? '오류 — ' : ''}${it.message}`);
-    const st = it.status.toLowerCase();
-    const level = st === 'error' || st === 'failed' ? 'error' : st === 'skipped' ? 'warn' : 'info';
-    return [level, parts.join(' · ')];
-  }
-
-  function hostFactsLines(res: NodeSpecHostFactsCollectResponse): RunLogEntry[] {
-    // errors[] 는 items 의 error 행과 같은 내용(host: 사유)이라 items 기준으로만 줄을 만든다.
-    const out: RunLogEntry[] = res.items.map(hostFactsItemLine);
-    out.push([res.errors.length ? 'warn' : 'info',
-      `합계 · 호스트 ${res.items.length} · 신규 ${res.inserted} · 업데이트 ${res.updated} · 스킵 ${res.skipped} · 오류 ${res.errors.length}`]);
-    return out;
-  }
 
   const clusterNodeCandidates = useMemo(() => {
     const c = clusters.find((x) => x.id === clusterId);
@@ -550,7 +523,9 @@ export function NodeSpecPage() {
                 { icon: ClipboardPaste, label: '엑셀 붙여넣기', onClick: () => setPasteOpen(true), disabled: !canOperate, title: withHint('엑셀/구글시트에서 복사한 블록 붙여넣기') },
                 ...(clusterId ? [{
                   icon: Terminal, label: 'Host Facts 수집 (SSH)',
-                  onClick: () => { setSelectedHosts(clusterNodeCandidates); hostFactsLog.clear(); setHostFactsOpen(true); },
+                  onClick: () => {
+                    setSelectedHosts(clusterNodeCandidates);setHostFactsOpen(true);
+                  },
                   disabled: !clusterOp.canOperate, title: clusterOp.withHint('SSH 로 bond/disk/vm 정보 수집'),
                 }] : []),
                 ...(clusterId ? [{
@@ -574,11 +549,7 @@ export function NodeSpecPage() {
           />
 
           {/* 클러스터 임포트 실행 로그 — 실행 전엔 렌더되지 않는다. */}
-          {(pageLog.running || pageLog.lines.length > 0) && (
-            <div className="mb-3">
-              <RunLogPanel run={pageLog} show={showPageLog} onShowChange={setShowPageLog} maxHeight="max-h-56" />
-            </div>
-          )}
+
 
           {/* 통계 pills + 필터 + 전체 합계 — 한 줄로 통합 (pills 클릭 시 상태 필터 연동) */}
           <div className="flex flex-wrap items-center gap-1.5 mb-3">
@@ -1007,14 +978,9 @@ export function NodeSpecPage() {
               sudo -n 사용
             </label>
 
-            {/* 실행 로그 — 요청·대기·호스트별 결과·합계(사용자가 켜고 끄는 "로그 보기"). */}
-            <div className="mt-4">
-              <RunLogPanel run={hostFactsLog} show={showHostFactsLog} onShowChange={setShowHostFactsLog} maxHeight="max-h-64" />
-            </div>
-
             <div className="mt-4 flex justify-end gap-2">
               <button onClick={closeHostFacts} disabled={collectingFacts} className="inline-flex items-center h-8 px-3 text-sm rounded-lg border border-border bg-secondary hover:bg-secondary/80">
-                {hostFactsLog.lines.length > 0 ? '닫기' : '취소'}
+                닫기
               </button>
               <button onClick={() => setConfirmHostFacts(true)} disabled={!clusterOp.canOperate || collectingFacts}
                 title={clusterOp.withHint('선택한 호스트에 SSH 로 접속해 수집')} aria-label={clusterOp.ariaWithHint('수집 실행')}

@@ -7,7 +7,7 @@ import {
 // DeepCheckTypeSpec.exec_tech / checkers.EXEC_TECH / core_bundle=k8s_api / manual 에서 옴).
 // `ExecTechBadge`(배지 렌더)와 `CheckMatrixItemFormModal`(등록 마법사 실행기술 선택)이 공유한다.
 export const EXEC_TECH_META: Record<string, { label: string; hint: string; icon: typeof Hexagon }> = {
-  k8s_api: { label: 'K8s API', hint: 'Kubernetes API 호출로 점검', icon: Hexagon },
+  k8s_api: { label: 'K8S API', hint: 'Kubernetes API 호출로 점검', icon: Hexagon },
   kubectl: { label: 'kubectl', hint: 'kubectl 명령으로 점검', icon: Terminal },
   http: { label: 'HTTP', hint: 'HTTP 프로브로 점검', icon: Globe },
   promql: { label: 'PromQL', hint: 'PromQL 질의로 점검', icon: Activity },

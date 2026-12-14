@@ -83,7 +83,7 @@ export function NodeImagesPage() {
           <PageHeader
             className="mb-6"
             icon={Boxes}
-            title="K8s 노드 이미지"
+            title="K8S 노드 이미지"
             titleExtra={activeClusterId ? (
               <span className="text-sm text-muted-foreground">
                 — <span className="font-medium text-foreground">{activeClusterName}</span>

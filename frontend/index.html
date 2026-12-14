@@ -8,20 +8,27 @@
     <script>
       // D-070 — 테마 플래시(FOUC) 방지. React/themeStore 가 뜨기 전에 저장된 테마 클래스를
       // <html> 에 먼저 붙인다. 판정 규칙은 src/stores/themeStore.ts 의 applyTheme·resolveInitial 과
-      // 같아야 한다(독립 테마 14종은 그대로 클래스, light/dark, system 은 OS 설정, P2 에서 없앤 옛 테마는
-      // LEGACY_THEME_MAP 의 바탕으로). 저장값이 없거나 이상하면 기본 테마 'light'.
+      // 같아야 한다(독립 테마 15종은 그대로 클래스, light/dark, system 은 OS 설정, P2 에서 없앤 옛 테마는
+      // LEGACY_THEME_MAP 의 바탕으로). 저장값이 없거나 이상하면 기본 테마 'manager'. 기본값 변경
+      // 이전(1회 이전 키 없음)에 저장된 'light' 도 'manager'.
       (function () {
         var STANDALONE = ['comfort', 'high-contrast', 'umber', 'umber-light', 'plaster', 'journal',
           'relief', 'harlequin', 'ozenfant', 'whanki', 'picasso-girl', 'picasso-portrait',
-          'picasso-violin', 'gris-guitar'];
-        var t = null;
-        try { t = localStorage.getItem('k8s:theme'); } catch (e) { /* storage 차단 환경 */ }
+          'picasso-violin', 'gris-guitar', 'manager'];
+        var t = null, migrated = null;
+        try {
+          t = localStorage.getItem('k8s:theme');
+          migrated = localStorage.getItem('k8s:theme-migrated-manager-default');
+        } catch (e) { /* storage 차단 환경 */ }
+        if (t === 'light' && migrated !== '1') t = 'manager';
         var cls;
         if (t && STANDALONE.indexOf(t) >= 0) cls = t;
         else if (t === 'light' || t === 'dark') cls = t;
         else if (t === 'system') cls = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
         else if (t === 'electropop') cls = 'dark';
-        else cls = 'light';
+        else if (t && ['claude', 'default', 'burnt-sienna', 'tuscan-sunset', 'summer-breeze',
+          'wildflower-meadow', 'tropical-punch'].indexOf(t) >= 0) cls = 'light';
+        else cls = 'manager';
         document.documentElement.classList.add(cls);
       })();
     </script>
@@ -44,6 +51,7 @@
       html.picasso-portrait body { background: hsl(155 26% 11%); color: hsl(40 20% 91%); }
       html.picasso-violin body { background: hsl(40 10% 91%); color: hsl(20 15% 10%); }
       html.gris-guitar body { background: hsl(150 16% 91%); color: hsl(214 30% 12%); }
+      html.manager body { background: hsl(0 0% 100%); color: hsl(0 0% 20%); }
       #app-loader { display: flex; align-items: center; justify-content: center; min-height: 100vh; flex-direction: column; gap: 12px; padding: 0 16px; text-align: center; }
       #app-loader .spinner { width: 32px; height: 32px; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; opacity: 0.55; animation: spin 0.8s linear infinite; }
       #app-loader p { font-size: 14px; margin: 0; }

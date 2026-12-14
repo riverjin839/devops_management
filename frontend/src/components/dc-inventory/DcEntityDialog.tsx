@@ -204,7 +204,7 @@ export function DcEntityDialog({ draft, topology, clusters, onClose, onSaved }: 
                   onChange={set('positionU')} disabled={!form.rackId} placeholder={form.rackId ? '비우면 위치 미정' : '랙을 먼저 고르세요'} />
               </div>
               <div className="col-span-2">
-                <label className={LABEL} htmlFor="dc-f-cluster">K8s 클러스터 (선택)</label>
+                <label className={LABEL} htmlFor="dc-f-cluster">K8S 클러스터 (선택)</label>
                 <select id="dc-f-cluster" className={FIELD} value={form.clusterId ?? ''} onChange={set('clusterId')}>
                   <option value="">없음</option>
                   {clusters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

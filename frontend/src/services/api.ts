@@ -808,12 +808,51 @@ export const agentApi = {
     api.post<AgentChatResponse>('/agent/chat', data, { timeout: 120000 }),
   health: () =>
     api.get<AgentHealthResponse>('/agent/health', { timeout: 5000 }),
-  conversations: () =>
-    api.get<{ data: import('@/types').AgentConversationSummary[] }>('/agent/conversations'),
+  conversations: (params?: { projectId?: string; limit?: number }) =>
+    api.get<{ data: import('@/types').AgentConversationSummary[] }>('/agent/conversations', {
+      params: params ? { project_id: params.projectId, limit: params.limit } : undefined,
+    }),
+  renameConversation: (conversationId: string, title: string) =>
+    api.patch<{ ok: boolean }>(`/agent/conversations/${conversationId}`, { title }),
   messages: (conversationId: string) =>
     api.get<{ data: import('@/types').AgentMessageOut[] }>(`/agent/conversations/${conversationId}/messages`),
   deleteConversation: (conversationId: string) =>
     api.delete<{ ok: boolean }>(`/agent/conversations/${conversationId}`),
+};
+
+// DEVOPS AI ASSISTANT — 기능 센터(스킬)·도구 레지스트리·프로젝트. 대화는 agentApi 를 함께 쓴다.
+type _AsSkill = import('@/types').AssistantSkill;
+type _AsSkillIn = import('@/types').AssistantSkillInput;
+export const assistantApi = {
+  tools: () => api.get<{ data: import('@/types').AssistantTool[] }>('/assistant/tools'),
+  skills: (params?: { q?: string; category?: string }) =>
+    api.get<{ data: _AsSkill[]; meta: import('@/types').AssistantSkillMeta }>('/assistant/skills', { params }),
+  skill: (id: string) => api.get<_AsSkill>(`/assistant/skills/${id}`),
+  createSkill: (data: _AsSkillIn) => api.post<_AsSkill>('/assistant/skills', data),
+  updateSkill: (id: string, data: _AsSkillIn & { baseVersion?: number }) =>
+    api.put<_AsSkill>(`/assistant/skills/${id}`, data),
+  toggleSkill: (id: string, data: { enabled?: boolean; pinned?: boolean }) =>
+    api.patch<_AsSkill>(`/assistant/skills/${id}`, data),
+  deleteSkill: (id: string) => api.delete<{ ok: boolean }>(`/assistant/skills/${id}`),
+  copySkill: (id: string) => api.post<_AsSkill>(`/assistant/skills/${id}/copy`),
+  versions: (id: string) =>
+    api.get<{ data: import('@/types').AssistantSkillVersion[] }>(`/assistant/skills/${id}/versions`),
+  exportSkill: (id: string) =>
+    api.get<string>(`/assistant/skills/${id}/export`, { responseType: 'text', transformResponse: (r) => r }),
+  parseSkill: (text: string) =>
+    api.post<Partial<_AsSkillIn> & { droppedTools?: string[] }>('/assistant/skills/parse', { text }),
+  renderSkill: (data: _AsSkillIn) => api.post<{ text: string }>('/assistant/skills/render', data),
+  draftSkill: (prompt: string) =>
+    api.post<{ status: string; error?: string | null; model?: string; draft: Partial<_AsSkillIn> | null }>(
+      '/assistant/skills/draft', { prompt }, { timeout: 120000 }),
+  projects: () => api.get<{ data: import('@/types').AssistantProject[] }>('/assistant/projects'),
+  project: (id: string) => api.get<import('@/types').AssistantProject>(`/assistant/projects/${id}`),
+  createProject: (data: import('@/types').AssistantProjectInput) =>
+    api.post<import('@/types').AssistantProject>('/assistant/projects', data),
+  updateProject: (id: string, data: import('@/types').AssistantProjectInput) =>
+    api.put<import('@/types').AssistantProject>(`/assistant/projects/${id}`, data),
+  deleteProject: (id: string, keepConversations = true) =>
+    api.delete<{ ok: boolean }>(`/assistant/projects/${id}`, { params: { keep_conversations: keepConversations } }),
 };
 
 // LLM 게이트웨이 설정 API (Settings → AI/LLM 탭)
@@ -1419,9 +1458,11 @@ export const confluenceDocsApi = {
   export: (guideId: string, data?: import('@/types').ConfluenceDocExportRequest) =>
     api.post<import('@/types').ConfluenceDocExportResult>(
       `/confluence/docs/export/${guideId}`, data ?? {}, { timeout: 2 * 60_000 }),
-  pull: (guideId: string) =>
+  pull: (guideId: string, force = false) =>
     api.post<import('@/types').ConfluenceDocPullResult>(
-      `/confluence/docs/pull/${guideId}`, {}, { timeout: 2 * 60_000 }),
+      `/confluence/docs/pull/${guideId}`, { force }, { timeout: 2 * 60_000 }),
+  remote: (guideId: string) =>
+    api.get<import('@/types').ConfluenceDocRemoteInfo>(`/confluence/docs/remote/${guideId}`),
   settings: () =>
     api.get<import('@/types').ConfluenceDocsSettings>('/confluence/docs/settings'),
   updateSettings: (data: import('@/types').ConfluenceDocsSettings) =>
@@ -1547,6 +1588,33 @@ export const alarmRequestsApi = {
 };
 
 // Mind Map API
+export const sheetsApi = {
+  list: (q?: string) => api.get<import('@/types').SheetDocSummary[]>('/sheets', { params: q ? { q } : {} }),
+  get: (id: string) => api.get<import('@/types').SheetDoc>(`/sheets/${id}`),
+  create: (data: { title: string; tenantId?: string | null }) => api.post<import('@/types').SheetDoc>('/sheets', data),
+  update: (id: string, data: { title?: string; tenantId?: string | null }) =>
+    api.patch<import('@/types').SheetDocSummary>(`/sheets/${id}`, data),
+  remove: (id: string) => api.delete(`/sheets/${id}`),
+  save: (id: string, baseVersion: number, tabs: import('@/types').SheetTabData[]) =>
+    api.put<import('@/types').SheetSaveResponse>(`/sheets/${id}/content`, { baseVersion, tabs }, { timeout: 120_000 }),
+  importFile: (file: File, opts: { dryRun: boolean; title?: string; tenantId?: string | null; targetId?: string }) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('dry_run', String(opts.dryRun));
+    if (opts.title) fd.append('title', opts.title);
+    if (opts.tenantId) fd.append('tenant_id', opts.tenantId);
+    if (opts.targetId) fd.append('target_id', opts.targetId);
+    return api.post<import('@/types').SheetImportResponse>('/sheets/import', fd, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120_000,
+    });
+  },
+  exportFile: (id: string, format: 'xlsx' | 'csv', tabId?: string) =>
+    api.get<Blob>(`/sheets/${id}/export`, { params: { format, ...(tabId ? { tab_id: tabId } : {}) }, responseType: 'blob', timeout: 120_000 }),
+  versions: (id: string) => api.get<import('@/types').SheetVersionItem[]>(`/sheets/${id}/versions`),
+  restore: (id: string, version: number) => api.post<import('@/types').SheetDoc>(`/sheets/${id}/versions/${version}/restore`),
+};
+
 export const mindmapApi = {
   list: () => api.get<MindMapListItem[]>('/mindmaps/'),
   get: (id: string) => api.get<MindMap>(`/mindmaps/${id}`),
@@ -3003,6 +3071,33 @@ export const ciliumDatapathApi = {
 };
 
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
+// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 ───────────────────────────────────────────
+export const lifecycleApi = {
+  overview: () => api.get<import('@/types').LifecycleOverview>('/lifecycle/overview'),
+  checks: () => api.get<{ items: import('@/types').LifecycleCheck[] }>('/lifecycle/checks'),
+  updateCheck: (key: string, body: Partial<Pick<import('@/types').LifecycleCheck, 'required' | 'enabled' | 'params' | 'title' | 'hint' | 'link'>>) =>
+    api.put<{ check: import('@/types').LifecycleCheck }>(`/lifecycle/checks/${encodeURIComponent(key)}`, body),
+  kinds: () => api.get<{ items: import('@/types').LifecycleKind[] }>('/lifecycle/kinds'),
+  createKind: (body: import('@/types').LifecycleKindInput) =>
+    api.post<{ kind: import('@/types').LifecycleKind }>('/lifecycle/kinds', body),
+  updateKind: (id: string, body: import('@/types').LifecycleKindInput) =>
+    api.put<{ kind: import('@/types').LifecycleKind }>(`/lifecycle/kinds/${id}`, body),
+  deleteKind: (id: string) => api.delete<{ deleted: boolean }>(`/lifecycle/kinds/${id}`),
+  cluster: (clusterId: string) => api.get<import('@/types').LifecycleClusterDetail>(`/lifecycle/clusters/${clusterId}`),
+  runs: (clusterId: string, limit = 30) =>
+    api.get<{ items: import('@/types').LifecycleRun[] }>(`/lifecycle/clusters/${clusterId}/runs`, { params: { limit } }),
+  run: (clusterId: string, runId: string) =>
+    api.get<{ run: import('@/types').LifecycleRun }>(`/lifecycle/clusters/${clusterId}/runs/${runId}`),
+  /** 판정 실행 SSE — `streamLogged` 로 호출(log·step·check·result). */
+  runStreamUrl: (clusterId: string) => `/api/v1/lifecycle/clusters/${clusterId}/runs`,
+  confirm: (clusterId: string, key: string, body: { note?: string | null; undo?: boolean }) =>
+    api.post<{ result: import('@/types').LifecycleResult }>(`/lifecycle/clusters/${clusterId}/checks/${encodeURIComponent(key)}/confirm`, body),
+  advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
+    api.post<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/advance`, body),
+  setState: (clusterId: string, body: { stage?: import('@/types').LifecycleStage; owner?: string; note?: string | null }) =>
+    api.put<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/state`, body),
+};
+
 export const nodeInspectorApi = {
   checks: (clusterId: string) =>
     api.get<{ items: import('@/types').NodeInspectCheck[] }>(`/node-inspector/clusters/${clusterId}/checks`),

@@ -4,9 +4,13 @@ This file provides essential context for AI assistants (Claude and others) worki
 
 ---
 ## riverjin839  custom 요청 
-모든 "실행"버튼 이벤트에는 항상 상세,실시간 로그 출력이 함께 구현되어야 하고, 사용자  "로그 보기" 옵션을 결정할수있어야한다.
-모든 로그 보기에서 ADMIN 은 실제로 노드에 날린 명령부터 볼 수 있어야 한다 — 노드·클러스터에 명령을 보내는 새 길목은
-`services/command_trace.py` `record()` 로 기록한다(SSH·subprocess·파드 exec 은 이미 기록됨, 상세 `DESIGN_SYSTEM.md` §12.9.1).
+**"실행" 버튼에 실행 로그 화면(`RunLogPanel`·「로그 보기」 옵션)을 붙이지 않는다 (2026-12-14 변경).** 실행 결과만 화면에 보이고,
+**오류는 toast(공용 `useToast` 오류 토스트 — 제목 + 구체적 사유 한 줄 + 요청 ID 복사)로만** 띄운다. 「실패했습니다」 같은 빈 사유 금지.
+- 실행 결과 자체(콘솔 stdout/stderr `ExecOutputTabs`, 점검 결과 표 등)는 로그가 아니라 결과다 — 그대로 보인다.
+- 기존 화면의 실행 로그 패널(`RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`)은 전부 걷어냈다(2026-12-14). 실행 중 error/warn 줄은
+  `useRunLog` 가 실행 끝에 토스트 한 번으로 모아 띄운다. 저장된 실행 이력 보기(점검 매트릭스 수행 로그·적용 이력)는 기록 화면이라 남긴다. 상세 `DESIGN_SYSTEM.md` §12.9.1.
+- 노드·클러스터에 명령을 보내는 새 길목은 그대로 `services/command_trace.py` `record()` 로 기록한다(SSH·subprocess·파드 exec 은
+  이미 기록됨) — 화면 로그가 없어도 추적·감사용 기록은 남긴다.
 
 
 ## Project Overview
@@ -283,12 +287,12 @@ offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_s
 
 ## UI Design System
 
-바탕 테마 17종(`light` 슬레이트 **기본** / `dark` / `comfort` 화이트+딥그린 / `high-contrast` 고대비 /
+바탕 테마 17종(`manager` Manager 클래식 **기본** / `light` 슬레이트 / `dark` / `comfort` 화이트+딥그린 / `high-contrast` 고대비 /
 `umber`·`umber-light` 유화 팔레트(움버+오커) / `plaster` 크림+슬레이트 블루 /
 `journal` 〈아침 식사〉 검정+코발트 / `relief` 스톤+슬레이트 / `harlequin` 〈할리퀸과 목걸이를 한 여인〉 은회색+콘플라워 /
 `ozenfant` 〈오장팡 자개〉 펄 그레이+스틸 블루 / `whanki` 김환기 〈창〉 회녹색+프러시안 블루 /
 `picasso-girl` 〈소녀의 머리〉 회백+움버 / `picasso-portrait` 〈소녀의 초상〉 에메랄드+페리윙클(다크) /
-`picasso-violin` 〈바이올린〉 분필 흰색+바이올렛 / `gris-guitar` 후안 그리스 〈기타〉 민트+데님 블루 / `manager` Manager 클래식 흰 바탕+링크 블루 + `system`)과 강조색 6종(`blue`·`teal`·`green`·`amber`·`coral`·`violet`, `<html data-accent>` — 라이트·다크에만 적용) + 토큰 기반 시스템이다.
+`picasso-violin` 〈바이올린〉 분필 흰색+바이올렛 / `gris-guitar` 후안 그리스 〈기타〉 민트+데님 블루 + `system`, `manager` 는 흰 바탕+링크 블루)과 강조색 6종(`blue`·`teal`·`green`·`amber`·`coral`·`violet`, `<html data-accent>` — 라이트·다크에만 적용) + 토큰 기반 시스템이다.
 
 - **규격·구현 표준의 원천 = `DESIGN_SYSTEM.md` §12 구현 표준** — 테마 매트릭스, radius 토큰,
   MacCard props, ClusterSidebar 사용 패턴 3종 + 레이아웃 규칙, 콘솔 패턴 5개 항목이 전부 거기 있다.
@@ -312,10 +316,9 @@ offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_s
   `ExecOutputTabs`, 로그는 `LogViewer`(plain `<pre>` 금지), 최상단에서 `useTerminalEnvSync` 호출.
   적용 화면: `/bulk-exec` `/mc` `/etcdctl` `/cilium-trace` `/isilon-nfs`
   (+ 신규 콘솔 전부). 세부 예외(`/isilon-nfs` 의 `ExecOutputTabs` 미적용 등)는 `DESIGN_SYSTEM.md` §12.6.
-- **실행 → 결과 화면은 로그 중심 패턴(`DESIGN_SYSTEM.md` §12.6.1).** 좌 제어(≤320px, 하단 고정 실행 바) / 우 상단
-  실행 로그(`RunLogPanel fill`, 중심) / 우 하단 결과. 조회 명령은 확인 없이 실행·변경 명령만 danger 확인, 입력 중
-  위험 배지, 결과는 모드별 보관. 신규 실행형 화면은 이 패턴으로 시작하고 기존 화면은 재구성할 때 이 패턴으로 옮긴다
-  (레퍼런스 `pages/EtcdCtlPage.tsx`).
+- **실행 → 결과 화면(`DESIGN_SYSTEM.md` §12.6.1).** 좌 제어(≤320px, 하단 고정 실행 바) / 우 결과. **실행 로그 영역은 두지 않고
+  오류는 toast**(§riverjin839 custom 요청). 조회 명령은 확인 없이 실행·변경 명령만 danger 확인, 입력 중 위험 배지, 결과는 모드별 보관.
+  신규 실행형 화면은 이 패턴으로 시작하고 기존 화면은 재구성할 때 이 패턴으로 옮긴다.
 - **접근성**: 아이콘 전용 버튼은 `title` + `aria-label` 병행. 셸 flyout 안의 항목은 `FlyoutLink`/`FlyoutAction`
   만 쓴다(`DESIGN_SYSTEM.md` §12.8 — plain 버튼은 키보드 내비에서 빠진다).
 - **권한 UX**: 서버가 operator 이상을 요구하는 실행/추가/수정/삭제/저장 버튼은 viewer 에게 숨기지 않고
@@ -326,7 +329,7 @@ offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_s
   `rounded-md`(단일 요소 래핑·카드 안 카드·수제 헤더 금지 — 헤더는 MacCard `actions` 등 슬롯) · 본문 컨테이너는 `PageShell`
   밀도 3종(콘솔/허브/문서, 그 외 `max-w-[NNNNpx]` 금지) · 글꼴은 시스템 스택(웹폰트 CDN 금지) ·
   빈 상태는 `common/EmptyState` 만 · 카테고리 색은 `--chart-*` 만 · 이모지·⚠✓✗ 문자 아이콘 금지 ·
-  모달 머리 아이콘 타일·측면 강조선(`border-l-4`)·`font-bold`·`text-3xl`+·focus 없는 hover 전용 버튼 금지(`.eslintrc.cjs` `SLOP_RE`) · 용어는 한국어 표준어(K8S·Pod·체크·Settings ✗) ·
+  모달 머리 아이콘 타일·측면 강조선(`border-l-4`)·`font-bold`·`text-3xl`+·focus 없는 hover 전용 버튼 금지(`.eslintrc.cjs` `SLOP_RE`) · 용어는 한국어 표준어(K8s·Pod·체크·Settings ✗ — 화면 표기는 K8S) ·
   **설명은 hover**(§12.12.1 — 화면엔 값·상태·결과·오류만, "무엇/어떻게" 설명 문장·용어 설명은 `common/InfoHint`(ⓘ)·`Tooltip` 뒤로, 목록 행은 식별자만 보이고 설명은 hover.
   휴대폰 앱처럼 **핵심 단어와 버튼만** — 라벨·버튼은 명사 1~2단어/동사 1개, 같은 뜻 중복 표시 금지).
 - **영역 패턴 먼저(`DESIGN_SYSTEM.md` §12.12.3).** 새 화면은 같은 영역 기존 화면 2~3개를 먼저 읽고 그 영역의 공용 컴포넌트·스타일 상수를
@@ -389,10 +392,10 @@ All shared interfaces live in `src/types/index.ts`. Keep backend response shapes
 |---|---|
 | 인증/사용자 | `auth`, `auth_oidc`, `auth_ldap`, `auth_signup`(로그인 화면 가입 신청 + 관리자 승인), `cluster_access_grants`(사용자별·역할별 클러스터 숨김/읽기/편집 — admin), `audit_logs`, `system_errors`, `system_diagnostics`, `notifications`, `ui_settings`, `terminal_appearance`, `release_notes`, `backup`, `schema_health`, `home_prefs`, `tenants` |
 | 모니터링/점검 | `clusters`, `manager`(DevOps Manager 홈 — 클러스터별 K8S 서비스·앱 서비스·노드 OS·점검·알람 집계 + 차트(범위 cluster·app·os PromQL·Grafana 공유 패널은 AppSetting `manager.charts`, Grafana 연결(허용 호스트·암호화 토큰)은 `manager.grafana`) · 네임스페이스 단위 앱 서비스 등록·상세·재시작/스케일 SSE · 노드 OS 서비스 기준·상세 · DevOps 관리 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS = 공통 서비스, ISILON = Isilon 서버) 목록·등록·지금 수집 SSE), `alarm_requests`(알람 등록 요청 — 담당자 등록·상태 항목(진행·완료·반려)·알람 카탈로그·PrometheusRule 자동 적용 SSE), `core_bundle_router`, `check_matrix`, `check_results_router`(+ingest), `check_definitions_router`, `ops_check`, `history`, `metric_trend`, `cluster_trends`, `cluster_items`, `k8s_events`(+ingest), `observability`(+ingest), `promql`, `health` |
-| K8s 운영 | `k8s_resources`, `k8s_allocation`, `service_config`(서비스 구성 — etcd·containerd·cilium·OS·컨트롤 플레인 정적 파드(apiserver·controller-manager·scheduler)·kubelet·NIC 설정 목록·현재 값·편집·의존 규칙·설정 버전·노드 그룹·적용), `node_param_watch`(+ingest — 노드 OS 파라미터 감시·에이전트 보고 수신), `node_inspector`(노드 인스펙터 — 노드 OS 기준·노드 간 일관성 판정, 조회형 실행 SSE·재판정·경고 확인), `node_hub`(노드 허브 — 노드 단위 집계(K8S·알람·에이전트·DC 위치) + 유지보수 창 시작·종료), `nic_watch`(NIC 상태 — 에이전트 보고·SSH 수집(`versions.collect-nic`)의 판정, 읽기 전용), `cilium_datapath`(+ingest — Rust 에이전트 BPF 맵 사용률·프로그램·지금 수집 SSE), `k8s_efficiency`(히스토리·추천·NS 정책·적용/롤백 run), `daily_report`(+public — 일일 리포트), `external_services`(+public — 외부 도메인·IP:Port), `public_share`(공개 화면 공유 링크 — admin), `k8s_rbac`(SA·Role·ClusterRole·Binding + kubeconfig 발급), `ns_migration`(개발 → 운영 NS 리소스 이전), `k8s_helm`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `bulk_exec`, `saved_scripts`, `ssh_favorites`(SSH 터미널 즐겨찾기 명령 — 사용자별), `etcdctl`, `commands`, `mc_client`, `bottleneck`, `node_labels`, `node_images` |
+| K8s 운영 | `k8s_resources`, `k8s_allocation`, `service_config`(서비스 구성 — etcd·containerd·cilium·OS·컨트롤 플레인 정적 파드(apiserver·controller-manager·scheduler)·kubelet·NIC 설정 목록·현재 값·편집·의존 규칙·설정 버전·노드 그룹·적용), `node_param_watch`(+ingest — 노드 OS 파라미터 감시·에이전트 보고 수신), `node_inspector`(노드 인스펙터 — 노드 OS 기준·노드 간 일관성 판정, 조회형 실행 SSE·재판정·경고 확인), `lifecycle`(클러스터 라이프사이클 Day 0~3 · K8S 인스펙터 — 단계별 체크 항목 판정 SSE·수동 확인·전환 게이트·사용자 정의 점검 종류), `node_hub`(노드 허브 — 노드 단위 집계(K8S·알람·에이전트·DC 위치) + 유지보수 창 시작·종료), `nic_watch`(NIC 상태 — 에이전트 보고·SSH 수집(`versions.collect-nic`)의 판정, 읽기 전용), `cilium_datapath`(+ingest — Rust 에이전트 BPF 맵 사용률·프로그램·지금 수집 SSE), `k8s_efficiency`(히스토리·추천·NS 정책·적용/롤백 run), `daily_report`(+public — 일일 리포트), `external_services`(+public — 외부 도메인·IP:Port), `public_share`(공개 화면 공유 링크 — admin), `k8s_rbac`(SA·Role·ClusterRole·Binding + kubeconfig 발급), `ns_migration`(개발 → 운영 NS 리소스 이전), `k8s_helm`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `bulk_exec`, `saved_scripts`, `ssh_favorites`(SSH 터미널 즐겨찾기 명령 — 사용자별), `etcdctl`, `commands`, `mc_client`, `bottleneck`, `node_labels`, `node_images` |
 | 네트워크/토폴로지 | `cilium_trace`, `topology_trace`, `service_topology`, `architecture_docs` |
 | 업무 관리 | `work_items`, `work_item_custom_fields`, `jira`, `servicenow`, `projects`, `sprint`, `workflows` |
-| 지식 | `work_guide`, `confluence`, `ops_note`, `mindmap`, `ontology`, `voc`, `reactions`, `analyze`, `trends`, `agent`, `llm_wiki`(LLM 위키 — 사내 MD 소스·동기화 SSE·위키 페이지·변경 제안·검색), `llm_ops`(K8S LLM OPS — AI 진단 SSE·이슈·운영 점검 리포트·설정) |
+| 지식 | `work_guide`, `confluence`, `sheets`(Excel 호환 시트 — xlsx/csv 가져오기·내보내기·버전·저장 충돌 409), `ops_note`, `mindmap`, `ontology`, `voc`, `reactions`, `analyze`, `trends`, `agent`, `llm_wiki`(LLM 위키 — 사내 MD 소스·동기화 SSE·위키 페이지·변경 제안·검색), `llm_ops`(K8S LLM OPS — AI 진단 SSE·이슈·운영 점검 리포트·설정), `assistant`(DEVOPS AI ASSISTANT — 읽기 전용 도구 레지스트리·기능(스킬) CRUD·버전·SKILL.md 가져오기/내보내기·AI 초안·프로젝트) |
 | 인프라/서비스 | `infra_nodes`, `management_servers`, `isilon_nfs`, `node_server_specs`, `dc_inventory`(DC 인벤토리 — 랙·장비·케이블·IPAM, 일괄 등록), `service_categories`, `lake_services`, `lake_service_types`, `common_services`(공통 서비스 — 여러 클러스터가 함께 쓰는 LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS 등록·설정 수집·변경 감지), `versions`, `cluster_custom_fields`, `batch_jobs`, `ansible_assets`, `playbooks`, `scripts` |
 
 ---
@@ -417,9 +420,10 @@ All shared interfaces live in `src/types/index.ts`. Keep backend response shapes
 - **관측/알람**: `observability`(`ObservabilityModule`/`ObservabilityMetric`/`ObservabilitySnapshot` — 지표 카탈로그는 DB 행이라 UI 편집 대상), `alert_event`(수신 알람, fingerprint 기준 upsert), `alert_notify_rule`(알림 라우팅·중복 억제 규칙), `alarm_request`(`AlarmRequest` 알람 등록 요청 — 상태 `in_progress`/`done`/`rejected`(승인 절차 없음), 심각도별 기본·수정 임계치·적용 클러스터 스냅샷·처리 이력 JSONB·PrometheusRule 적용 실행 기록 `apply_runs`(cmd 줄은 관리자에게만, 적용 위치·라벨은 AppSetting `alarm_requests.apply`) · `AlarmCatalogItem` 서비스별 알람 항목·기본 임계치, 시드지만 DB 행이라 화면 편집·반영 완료 시 갱신)
 - **DevOps Manager**: `manager_service`(`ManagerAppService` 네임스페이스 단위 앱 서비스 — 라벨 셀렉터 | 직접 고른 리소스·정상 기준(all|half)·담당자, 상태는 저장 없이 조회 때 K8S 로 판정(`services/manager_apps.py`) · `ManagerOsService` 클러스터당 노드 OS 서비스 설정 — 기준 OS·커널·런타임(비우면 노드 다수결)·담당자 · `ManagerDevopsMeta` DevOps 관리 서비스(공통 서비스 인스턴스·Isilon 서버를 (종류, id) 로 가리킴, FK 없음)에 덧붙이는 담당자·Isilon 사용 클러스터)
 - **유지보수**: `maintenance_window`(`MaintenanceWindow` — 노드 glob·클러스터 범위, 종료 시각 필수, 알림 억제·일괄 작업 제외 효과. 판정 단일 원본 `services/maintenance.py` — `alert_router.apply_notification` 이 억제(`skipped_maintenance`)에 쓴다)
-- **점검/이벤트**: `check_matrix`(Item/Schedule/Result/ResultLog/**Run**=수행 로그 — 스키마 상세·운영 특성은 `docs/CHECK_MATRIX_GUIDE.md` §DB 구조), `check_definitions`, `ops_check`, `check_log`, `k8s_event`, `resource_count`, `config_snapshot`, `os_param_change`, `node_param_watch`(`NodeParamWatchRule` 감시 규칙 — 화면 편집, `cluster_id` NULL=공통 · `NodeParamAgent` 노드 에이전트 마지막 보고 상태 — 로그성. 값 이력은 `config_snapshot`(component `node_params:{node}`)+`os_param_change`), `node_inspector`(`NodeInspectCheck` 검사 정의 — 시드지만 DB 행(삭제한 기본 검사는 되살리지 않음), `cluster_id` NULL=공통·클러스터 행이 재정의 · `NodeInspectRun` 실행 1회=1행 — 사실·판정·단계·로그(cmd 줄은 관리자만), 로그성 365일), `cilium_datapath`(`CiliumBpfAgent` 노드당 1행 — Rust 에이전트가 보고한 맵·프로그램 요약·커널 기능(파생) · `CiliumDatapathRun` 「지금 수집」 1회=1행, 노드별 로그(로그성 90일)), `node_nic`(`NodeNicState` 노드당 1행 — 에이전트 보고·SSH 수집(`source`)한 인터페이스 상태 + 증가율용 카운터 표본, 판정은 조회 때 `services/nic_watch/analyze.py`. 설정 값은 서비스 구성 `nic:{node}` 스냅샷으로 평탄화 — `services/nic_watch/snapshot.py`), `service_config`(`ServiceConfigItem` 서비스별 관리 대상 설정 · `ServiceConfigRule` 의존 규칙(recommend/require/impact, rule_type 고정 집합) — 둘 다 시드지만 DB 행 · `ServiceConfigGroup` 노드 그룹(glob, 처음 일치 그룹 하나) · `ServiceConfigVersion` 클러스터·서비스·그룹별 설정 버전(imported/saved/superseded/applied, 그룹 버전은 재정의 값만, `group_id` NULL=기본. `files` JSONB = CONTAINERD certs.d `<레지스트리>/hosts.toml`·인증서(개인 키 제외, NULL=관리 안 함, 그룹은 재정의 레지스트리만) — `services/service_config/registry_hosts.py`) · `ServiceConfigApplyRun` 적용 실행 이력(9개 서비스(NIC 포함), 노드별 결과·로그, SSH 자격증명 미저장, 로그성 365일) · `ServiceConfigChange` 비 LINUX 서비스 노드 설정 값 변경 1건=1행(source agent·k8s_api·ssh·apply, 로그성 400일 — 변경 감지는 `services/service_config/watch.py`). 현재 노드 값은 `config_snapshot` 에서 읽는다)
+- **점검/이벤트**: `check_matrix`(Item/Schedule/Result/ResultLog/**Run**=수행 로그 — 스키마 상세·운영 특성은 `docs/CHECK_MATRIX_GUIDE.md` §DB 구조), `check_definitions`, `ops_check`, `check_log`, `k8s_event`, `resource_count`, `config_snapshot`, `os_param_change`, `node_param_watch`(`NodeParamWatchRule` 감시 규칙 — 화면 편집, `cluster_id` NULL=공통 · `NodeParamAgent` 노드 에이전트 마지막 보고 상태 — 로그성. 값 이력은 `config_snapshot`(component `node_params:{node}`)+`os_param_change`), `node_inspector`(`NodeInspectCheck` 검사 정의 — 시드지만 DB 행(삭제한 기본 검사는 되살리지 않음), `cluster_id` NULL=공통·클러스터 행이 재정의 · `NodeInspectRun` 실행 1회=1행 — 사실·판정·단계·로그(cmd 줄은 관리자만), 로그성 365일), `lifecycle`(`LifecycleCheck` 단계별 체크 항목 — 시드지만 DB 행(지운 기본 항목은 되살리지 않음 — AppSetting `lifecycle.seeded`), 판정기는 `services/lifecycle/probes.py` 레지스트리 키·기준 값 `params` · `LifecycleClusterState` 클러스터당 단계·담당·전환 이력(행 없음 = 미지정, Day 2 로 봄) · `LifecycleCheckResult` (클러스터, 항목) 최신 판정·수동 확인자 · `LifecycleRun` 실행 1회=1행(로그성 365일, cmd 줄은 관리자만) · `LifecycleKind` 사용자 정의 점검 종류), `cilium_datapath`(`CiliumBpfAgent` 노드당 1행 — Rust 에이전트가 보고한 맵·프로그램 요약·커널 기능(파생) · `CiliumDatapathRun` 「지금 수집」 1회=1행, 노드별 로그(로그성 90일)), `node_nic`(`NodeNicState` 노드당 1행 — 에이전트 보고·SSH 수집(`source`)한 인터페이스 상태 + 증가율용 카운터 표본, 판정은 조회 때 `services/nic_watch/analyze.py`. 설정 값은 서비스 구성 `nic:{node}` 스냅샷으로 평탄화 — `services/nic_watch/snapshot.py`), `service_config`(`ServiceConfigItem` 서비스별 관리 대상 설정 · `ServiceConfigRule` 의존 규칙(recommend/require/impact, rule_type 고정 집합) — 둘 다 시드지만 DB 행 · `ServiceConfigGroup` 노드 그룹(glob, 처음 일치 그룹 하나) · `ServiceConfigVersion` 클러스터·서비스·그룹별 설정 버전(imported/saved/superseded/applied, 그룹 버전은 재정의 값만, `group_id` NULL=기본. `files` JSONB = CONTAINERD certs.d `<레지스트리>/hosts.toml`·인증서(개인 키 제외, NULL=관리 안 함, 그룹은 재정의 레지스트리만) — `services/service_config/registry_hosts.py`) · `ServiceConfigApplyRun` 적용 실행 이력(9개 서비스(NIC 포함), 노드별 결과·로그, SSH 자격증명 미저장, 로그성 365일) · `ServiceConfigChange` 비 LINUX 서비스 노드 설정 값 변경 1건=1행(source agent·k8s_api·ssh·apply, 로그성 400일 — 변경 감지는 `services/service_config/watch.py`). 현재 노드 값은 `config_snapshot` 에서 읽는다)
 - **업무 관리**: `work_item`(+`work_item_comment`/`work_item_time_block`/`work_item_custom_field`), `sprint`, `project`, `workflow` — `work_items.embedding` 은 pgvector
-- **지식**: `ontology`, `mindmap`, `work_guide`(pgvector `embedding`), `ops_note`, `voc_post`, `command_entry`, `reaction`, `trend`, `llm_ops`(LLM 위키 `LlmWikiSource`(git|path|upload, 자격증명은 `credential_ref` 참조만)·`LlmWikiDocument`·`LlmWikiChunk`(헤딩 경로·줄 범위·pgvector)·`LlmWikiPage`(승인본·버전 이력)·`LlmWikiProposal`(LLM 초안·해결 이슈 환류 — 관리자 승인) · K8S LLM OPS `LlmOpsRun`(분석·리포트·위키 동기화 실행 로그, 로그성)·`LlmOpsFinding`(클러스터×fingerprint 이슈 — 상태·조치 단계·인용)·`LlmOpsReport`(scope `all`|클러스터 × 날짜, 집계는 코드·서술은 LLM). 설정 AppSetting `llm_ops.settings`)
+- **지식**: `ontology`, `mindmap`, `work_guide`(pgvector `embedding`), `ops_note`, `voc_post`, `command_entry`, `reaction`, `trend`, `llm_ops`(LLM 위키 `LlmWikiSource`(git|path|upload, 자격증명은 `credential_ref` 참조만)·`LlmWikiDocument`·`LlmWikiChunk`(헤딩 경로·줄 범위·pgvector)·`LlmWikiPage`(승인본·버전 이력)·`LlmWikiProposal`(LLM 초안·해결 이슈 환류 — 관리자 승인) · K8S LLM OPS `LlmOpsRun`(분석·리포트·위키 동기화 실행 로그, 로그성)·`LlmOpsFinding`(클러스터×fingerprint 이슈 — 상태·조치 단계·인용)·`LlmOpsReport`(scope `all`|클러스터 × 날짜, 집계는 코드·서술은 LLM). 설정 AppSetting `llm_ops.settings`), `assistant`(DEVOPS AI ASSISTANT `AssistantSkill` 기능(스킬) — 범위 me|project|all·도구 목록·지침(쓰기 동사 금지)·버전, 시드지만 DB 행(지운 시드는 되살리지 않음 — AppSetting `assistant.seeded`) · `AssistantSkillVersion` 저장마다 스냅샷 · `AssistantProject` 지침·지식·기본 범위·기본 기능. 대화는 `agent_conversations`(+`project_id`) · 조사 과정은 `agent_messages.steps`)
+- **시트**: `sheet`(`SheetDoc` 문서 — 출처 pep|xlsx|csv·호환 경고·`version`(저장 충돌 판정)·nullable `tenant_id` · `SheetTab` 시트 탭 — 셀·서식 표·열 너비·행 높이·병합·틀 고정 JSONB · `SheetVersion` 저장마다 스냅샷(문서당 최근 50개))
 - **DC 인벤토리**: `dc_inventory`(`DcSite`→`DcHall`→`DcRackRow`→`DcRack`, `DcDeviceType`/`DcDevice`, `DcInterface`, `DcCable`, `DcVrf`/`DcPrefix`/`DcIpAddress`/`DcAsn`, 토폴로지용 `DcZoneCluster`(구간 ↔ K8s 클러스터)·`DcLink`(패브릭 계층 논리 연결)·`DcCanvasPosition`(캔버스 좌표), `DcChangeLog` — 변경 1건=1행 append-only(`LOG_TABLES`, 무기한 보존)). **`dc_devices` 가 서버·스위치 신원·물리 위치의 단일 원본**이고 `node_server_specs.device_id`·`infra_nodes.device_id` 가 가리킨다. 쓰기는 반드시 `services/dc_inventory/crud.py` 경유(제약 검증 + 변경 이력이 같은 트랜잭션), 기존 화면과의 값 일치는 `services/dc_inventory/device_registry.py`. 설계·결정은 `docs/dc-inventory/DESIGN.md`
 - **인프라/서비스**: `infra_node`, `node_server_spec`, `management_server`, `isilon_server`, `service_entry`, `service_category`, `service_topology`, `topology_audit_log`, `lake_service`, `lake_service_type`, `cluster_item`, `cluster_custom_field`, `common_service`(`CommonServiceInstance` 호스팅 k8s|podman|external + 서비스별 `params` · `CommonServiceCredential` 접속 정보 — `secret` EncryptedText, 백업 기본 마스킹 · `CommonServiceLink` 사용 클러스터 · `CommonServiceSnapshot`/`CommonServiceChange`/`CommonServiceRun` — 로그성 400/400/365일)
 - **자원 효율화**: `k8s_efficiency`(`K8sNamespaceSample`/`K8sWorkloadSample` — Celery 수집 시계열(로그성, `LOG_TABLES`+`log_retention_service` 보존 400일/8일), `K8sRightsizeRecommendation`(컨테이너 request 축소 추천, 재생성 시 open→superseded), `K8sNamespacePolicy`(NS opt-in: auto_rightsize/quota_elastic/`custom_targets` CR 어댑터), `K8sEfficiencyRun`(수집·적용·롤백·쿼터 실행 로그 — steps/log_lines 단계별 커밋, 365일), `K8sNsDailyReport`(일일 리포트 NS 일 롤업 — 보관 일수는 AppSetting `daily_report.settings`)). 전역 기본값·수집 스케줄은 `AppSetting` `k8s_efficiency.policy_defaults` / `k8s_efficiency.schedule`
@@ -494,7 +498,7 @@ Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 �
 
 ### 사이드바 "릴리즈 노트" 패널
 
-사이드바 하단 레일의 "릴리즈 노트" 아이콘(감사 로그가 Settings 탭으로 이동한 자리)을 클릭하면
+상단바 오른쪽 끝 도움말(?) 메뉴의 "릴리즈 노트" 항목을 클릭하면
 우측 SidePane(`ReleaseNotesPanel`)에 버전별 변경 이력이 테이블(버전/날짜/요약)로 표시되고, 행을
 클릭하면 섹션별(Added/Fixed/Changed 등) 상세가 펼쳐진다. Backend `GET /api/v1/release-notes`
 (`release_notes` 라우터)가 `CHANGELOG.md` 를 이미지 안에서 직접 파싱해 응답하므로 **별도로

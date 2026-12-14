@@ -8,7 +8,8 @@ function Count({ n, tone }: { n: number | null; tone: string }) {
 }
 
 export function NodesTab({ rows }: { rows: InspectNodeRow[] }) {
-  if (rows.length === 0) return <EmptyState compact title="노드 정보 없음" />;
+  if (rows.length === 0) return <EmptyState compact title="노드 정보 없음"
+    description="이 실행에 대상 노드가 없었습니다. 대상 노드 패턴과 유지보수 제외 여부를 확인하고 다시 실행하세요." />;
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full text-left text-sm">

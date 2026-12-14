@@ -158,7 +158,7 @@ export function ChangePasswordPage() {
             />
           </div>
 
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-status-critical">{error}</p>}
           {success && <p role="status" className="text-sm text-status-healthy">{success}</p>}
 
           <div className="flex gap-2">

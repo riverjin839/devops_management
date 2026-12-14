@@ -482,6 +482,9 @@ class ConfluenceService:
                         "space_key": ((data.get("space") or {}).get("key") or ""),
                         "body_storage": (((data.get("body") or {}).get("storage") or {}).get("value") or ""),
                         "version": ((data.get("version") or {}).get("number")),
+                        # 마지막 수정 시각·수정자 — 게시/가져오기 충돌 확인 화면에 보여 준다.
+                        "updated_at": ((data.get("version") or {}).get("when") or ""),
+                        "updated_by": ((((data.get("version") or {}).get("by") or {}).get("displayName")) or ""),
                         "url": f"{self.base_url}{webui}" if webui else "",
                     },
                 }

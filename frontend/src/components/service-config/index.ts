@@ -22,4 +22,3 @@ export { RestartDialog } from './RestartDialog';
 export type { RestartRequest } from './RestartDialog';
 export { ComponentVersionsView, VersionChip } from './ComponentVersionsView';
 export { CollectMenu, MoreMenu } from './ServiceHeaderMenus';
-export { ExecLogPanel, type ExecLogTab } from './ExecLogPanel';

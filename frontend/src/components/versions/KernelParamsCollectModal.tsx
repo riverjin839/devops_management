@@ -6,19 +6,16 @@ import type { KernelParamsCollectRequest, KernelParamsCollectResponse } from '@/
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useRunLog } from '@/hooks/useRunLog';
-import { useLogPref } from '@/hooks/useLogPref';
-import { useToast, DoubleScrollX, RunLogPanel } from '@/components/common';
+import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { collectFirstLine, streamCollect } from './collectRunLog';
+import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
 interface Props {
   open: boolean;
   clusterId: string;
-  /** 실행 로그 첫 줄에 표시할 클러스터 이름(없으면 생략). */
-  clusterName?: string;
   onClose: () => void;
 }
 
@@ -36,7 +33,7 @@ const DEFAULT_PREFIXES = [
 /** 노드별 sysctl 값을 수집해 `kernel_params:{host}` 컴포넌트로 저장.
  *  백엔드는 content-hash dedup → 값 변경 있을 때만 새 스냅샷 누적 (history 자동).
  */
-export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose }: Props) {
+export function KernelParamsCollectModal({ open, clusterId, onClose }: Props) {
   const toast = useToast();
 
   // 자격증명 (세션 한정)
@@ -83,14 +80,13 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
   // 실행 로그(D-135) — 수집을 SSE 스트림으로 실행해 서버가 흘리는 시작·호스트별 결과([i/N])·요약 줄을 실시간으로 쌓는다.
   // 결과 표·토스트·중지는 기존 mutation 흐름 그대로(streamCollect 가 동기 응답과 같은 본문을 돌려준다).
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('versions-kernel-params');
   const collectMut = useAbortableMutation({
     mutationFn: (_: void, signal) =>
       streamCollect<KernelParamsCollectResponse>(runLog, {
         title: '커널 파라미터 수집',
-        first: collectFirstLine(clusterName, selected.size, '커널 파라미터', useSudo),
         clusterId,
         kind: 'kernel-params',
+
         body: {
           hosts: Array.from(selected),
           port,
@@ -101,8 +97,8 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
           defaultPrefixes: prefixes,
           parallelism,
         } satisfies KernelParamsCollectRequest,
-        signal,
-        detail: (h) => (h.paramCount !== undefined ? `파라미터 ${h.paramCount}개` : null),
+
+        signal
       }),
     onSuccess: (d) => {
       setResult(d);
@@ -275,7 +271,7 @@ export function KernelParamsCollectModal({ open, clusterId, clusterName, onClose
           </div>
 
           {/* 결과 */}
-          <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-56" />
+
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">

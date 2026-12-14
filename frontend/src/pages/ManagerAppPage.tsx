@@ -4,16 +4,15 @@ import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronRight, FileText, Package, Pencil, RotateCw, Scaling, Trash2 } from 'lucide-react';
-import { ConfirmDialog, RunLogPanel, useToast } from '@/components/common';
+import { ConfirmDialog, useToast } from '@/components/common';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MacCard } from '@/components/ui/MacCard';
-import { ChartPanel, LevelIcon, ManagerAppDialog } from '@/components/manager';
-import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
+import { ChartPanel, LevelFigure, LevelIcon, ManagerAppDialog } from '@/components/manager';
+import { BTN, BTN_PRIMARY, alarmHref } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useLogPref } from '@/hooks/useLogPref';
 import { useDeleteManagerApp, useManagerApp, useManagerAppCharts, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
 import { postSse } from '@/lib/sse';
@@ -81,7 +80,6 @@ export function ManagerAppPage() {
   const [range, setRange] = useState('1h');
   const charts = useManagerAppCharts(appId, range);
   const runLog = useRunLog();
-  const [showLog, setShowLog] = useLogPref('manager-app-run');
   const abortRef = useRef<AbortController | null>(null);
   const [confirm, setConfirm] = useState<'restart' | 'delete' | null>(null);
   const [scaling, setScaling] = useState(false);
@@ -104,7 +102,6 @@ export function ManagerAppPage() {
 
   const runStream = async (title: string, url: string, body: unknown) => {
     const run = runLog.begin(title, '요청 전송');
-    setShowLog(true);
     const ac = new AbortController();
     abortRef.current = ac;
     let error: string | null = null;
@@ -202,10 +199,7 @@ export function ManagerAppPage() {
         </div>
       )}
 
-      {(runLog.lines.length > 0 || busy) && (
-        <RunLogPanel run={runLog} show={showLog} onShowChange={setShowLog} maxHeight="max-h-64"
-          actions={busy ? <button type="button" className={BTN} onClick={() => abortRef.current?.abort()}>로그 멈춤</button> : undefined} />
-      )}
+
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,460px)]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -243,7 +237,7 @@ export function ManagerAppPage() {
 
           {d.alerts.length > 0 && (
             <MacCard title="열린 알람" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{d.alerts.length}</span>}
-              actions={<Link to={`/alerts?cluster=${cluster.id}`} className="text-xs text-primary hover:underline">알람 인박스</Link>} bodyPadding="p-0">
+              actions={<Link to={alarmHref(cluster.id, app.namespace)} className="text-xs text-primary hover:underline">알람 인박스</Link>} bodyPadding="p-0">
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   {d.alerts.map((a) => (
@@ -277,8 +271,13 @@ export function ManagerAppPage() {
           </MacCard>
           {app.description && <p className="text-sm text-muted-foreground">{app.description}</p>}
         </div>
-        <ChartPanel data={charts.data} isLoading={charts.isLoading} isError={charts.isError} range={range} onRange={setRange}
-          isAdmin={isAdmin} scope="app" narrow />
+        <div className="flex min-w-0 flex-col gap-4">
+          <MacCard title="상태" bodyPadding="p-2">
+            <LevelFigure level={status.level} kind="app" name={app.name} />
+          </MacCard>
+          <ChartPanel data={charts.data} isLoading={charts.isLoading} isError={charts.isError} range={range} onRange={setRange}
+            isAdmin={isAdmin} scope="app" narrow />
+        </div>
       </div>
 
       <ConfirmDialog open={confirm === 'restart'} danger title={`${app.name} 재시작`} confirmLabel="재시작"

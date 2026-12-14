@@ -9,7 +9,7 @@ import {
 /** 캔버스 표시용 노드 — auto/manual 병합 후 페이지가 만들어 넘긴다. */
 export interface ArchCanvasNode {
   id: string;
-  kind: string;          // K8s kind 또는 manual kind(database|queue|api|external|user|custom)
+  kind: string;          // K8S kind 또는 manual kind(database|queue|api|external|user|custom)
   name: string;
   status: string;
   stale?: boolean;       // 사라진 auto 노드 (ghost 점선)

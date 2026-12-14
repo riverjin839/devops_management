@@ -204,7 +204,7 @@ export function ClusterTrendsPage() {
   const allEmpty = cells.length > 0 && cells.every((c) => !c.error && c.data.length === 0);
   const hint = resp && resp.status !== 'offline'
     ? resp.hint || (allEmpty && resp.status === 'ok'
-      ? `선택한 노드의 시리즈가 없습니다 — Prometheus 시리즈의 노드 라벨${nodeLabel ? ` '${nodeLabel}'` : ''}이 K8s 노드 이름과 맞지 않을 수 있습니다. 클러스터 정보 수정에서 노드 라벨을 확인하세요.`
+      ? `선택한 노드의 시리즈가 없습니다 — Prometheus 시리즈의 노드 라벨${nodeLabel ? ` '${nodeLabel}'` : ''}이 K8S 노드 이름과 맞지 않을 수 있습니다. 클러스터 정보 수정에서 노드 라벨을 확인하세요.`
       : null)
     : null;
 
