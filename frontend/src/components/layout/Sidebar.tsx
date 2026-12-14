@@ -1,21 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Plus, Moon, Sun, LogOut, User,
+  Moon, Sun, LogOut, User, Settings, ChevronsLeft, ChevronsRight,
   Home, MessageSquare, HelpCircle, ScrollText, Bug, UserCog, Palette,
 } from 'lucide-react';
 import { useNavStyleStore, type NavStyle } from '@/stores/navStyleStore';
 import { RailIndicator } from './RailIndicator';
 import { useRailIndicator } from './useRailIndicator';
 import { useUiSettings } from '@/hooks/useUiSettings';
-import { useNavCatalog } from '@/hooks/useNavCatalog';
-import { useInstalledAppsActions } from '@/hooks/useHomePrefs';
 import { useThemeStore } from '@/stores/themeStore';
 import { useTranslation } from 'react-i18next';
 import { useLocaleSync } from '@/i18n/useLocale';
-import { useNavLabel } from '@/i18n/useNavLabel';
-import { NAV_GAP, NAV_WIDTH } from '@/stores/sidebarStore';
+import { NAV_GAP, useNavMetrics, useSidebarStore } from '@/stores/sidebarStore';
 import { useAuthStore } from '@/stores/authStore';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
 import { SidePane, ConfirmDialog } from '@/components/common';
@@ -24,9 +21,7 @@ import { UserFeedbackPanel, USER_FEEDBACK_TAB_TITLE, type UserFeedbackTab } from
 import { FlyoutShell, FlyoutAction } from './NavFlyout';
 import { TOPBAR_ACCOUNT_SLOT_ID } from './AppTopBar';
 import { cn } from '@/lib/utils';
-import { K8sClusterFlyoutBody } from './K8sClusterFlyoutBody';
-import { AddAppDialog } from './AddAppDialog';
-import { filterSectionsByAccess, installableAppById, sidebarAppSections } from './installableApps';
+import { ClusterRail } from './ClusterRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
 // Settings 의 "화면 UI 설정" 탭(NavMenuManager / PageStyleManager)과 공유한다.
@@ -175,26 +170,10 @@ export function Sidebar() {
   const currentUser = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.clear);
   const isAdmin = currentUser?.role === 'admin';
-  // 동적 navMap / 라벨 오버라이드 / 기능별 접근 제어 — 설치된 leaf 아이콘 렌더에 사용.
-  const { navMap, featureAllowed } = useNavCatalog();
-  // 표시 라벨 — 관리자 커스텀 라벨 우선, 없으면 현재 로케일 번역(R-6).
-  const getLabel = useNavLabel();
-
-  // 사이드바 "SaaS 앱" 개편 — 레일에는 사용자가 설치(opt-in)한 것만 순서대로 보인다.
-  // 기본값은 빈 리스트("+" 버튼만) 이고, 기존 계정은 백엔드 1회 이관으로 채워져 있다.
-  // 설치 단위는 leaf(최하위) 페이지 하나하나 — installedApps 배열은 Sidebar/AppTopBar 가
-  // 공유하므로, 여기서는 그중 platform/system 도메인(+뒤로가기)에 해당하는 것만 골라 그린다.
-  const {
-    homePrefs, installedApps, toggle: toggleInstalledApp, move: moveInstalledApp, reset: resetInstalledApps,
-  } = useInstalledAppsActions();
-  const sidebarInstalled = useMemo(
-    () => installedApps.filter((id) => {
-      const meta = installableAppById(id);
-      return meta && (meta.domain === 'platform' || meta.domain === 'system');
-    }),
-    [installedApps],
-  );
-  const [catalogOpen, setCatalogOpen] = useState(false);
+  // 레일 펼침(사용자 브라우저에 기억) — 접힘: 클러스터 아이콘 + hover 이름 / 펼침: 아이콘 + 클러스터명.
+  const railExpanded = useSidebarStore((st) => st.railExpanded);
+  const toggleRail = useSidebarStore((st) => st.toggleRail);
+  const { width: navWidth } = useNavMetrics();
 
   // 레일 활성 표시 — classic(예전) / spotlight(기본) / notch. 마우스 연속 따라가기는 RailIndicator 참고.
   const { navStyle } = useNavStyleStore();
@@ -205,22 +184,13 @@ export function Sidebar() {
     navRef,
     navStyle,
     activeKey: location.pathname,
-    layoutKey: sidebarInstalled.join('|'),
+    layoutKey: railExpanded ? 'expanded' : 'collapsed',
   });
 
 
   // 홈 버튼 — 항상 홈으로 이동만 한다. 예전엔 이미 홈에 있을 때 work/platform 모드를
   // 토글하는 이중 동작이었지만(D-055), 모드 개념 자체가 폐지되며 순수 홈 이동 버튼이 됐다.
   const handleHomeClick = () => navigate('/');
-
-  // 전역 뒤로가기 — 브라우저 히스토리 기반(navigate(-1)). React Router 가 history.state.idx 를
-  // 기록하므로 idx>0 이면 실제 이전 화면으로, 딥링크로 바로 진입(idx=0)했으면 홈으로 fallback.
-  const historyIdx = (window.history.state?.idx as number | undefined) ?? 0;
-  const canGoBack = historyIdx > 0;
-  const handleBack = () => {
-    if (canGoBack) navigate(-1);
-    else navigate('/');
-  };
 
   // 홈 버튼 아이콘 — Settings(화면 UI 설정 → 홈 아이콘)에서 커스텀 가능, 미설정 시 기본 Home.
   // 과거 work/platform 모드별로 아이콘이 갈리던 것을 모드 폐지와 함께 단일화했다.
@@ -248,9 +218,6 @@ export function Sidebar() {
   // "도움말·지원" flyout — 화면 검색(⌘K) / VOC / 릴리즈 노트 / 버그 픽스 로그(admin).
   // 개발팀 내부 산출물(버그 픽스 로그)이 제품 셸에 상시 노출되던 것을 admin 전용으로 격리.
   const [helpFlyoutAnchor, setHelpFlyoutAnchor] = useState<DOMRect | null>(null);
-  // 클러스터 목록 flyout(K8sClusterFlyoutBody) — 로고(홈 = DevOps Manager)에 마우스를 올리면 열린다.
-  // 2026-12-09 레일 앱 "K8s 클러스터"를 지우면서 그 아이콘에 있던 flyout 을 로고로 옮겼다(클릭은 그대로 홈 이동).
-  const [k8sFlyoutAnchor, setK8sFlyoutAnchor] = useState<DOMRect | null>(null);
   // 사용자 VOC 게시판 / 릴리즈 노트 / 버그 픽스 로그 — 우측 SidePane 하나 + 탭.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackTab, setFeedbackTab] = useState<UserFeedbackTab>('voc');
@@ -272,7 +239,6 @@ export function Sidebar() {
   const closeAllFlyouts = () => {
     setUserFlyoutAnchor(null);
     setHelpFlyoutAnchor(null);
-    setK8sFlyoutAnchor(null);
   };
   const scheduleFlyoutOpen = (openFn: () => void) => {
     clearHoverTimers();
@@ -299,7 +265,6 @@ export function Sidebar() {
   useEffect(() => {
     setUserFlyoutAnchor(null);
     setHelpFlyoutAnchor(null);
-    setK8sFlyoutAnchor(null);
     setSelfPaneOpen(false);
     setFeedbackOpen(false);
   }, [location.pathname]);
@@ -310,8 +275,7 @@ export function Sidebar() {
       if (e.key === 'Escape') {
         setUserFlyoutAnchor(null);
         setHelpFlyoutAnchor(null);
-        setK8sFlyoutAnchor(null);
-        setSelfPaneOpen(false);
+            setSelfPaneOpen(false);
         setFeedbackOpen(false);
       }
     };
@@ -322,36 +286,24 @@ export function Sidebar() {
   /** flyout 이 닫힐 때(라우팅/액션) 호출 — 포커스 복귀는 FlyoutShell 이 트리거로 알아서 한다. */
   const focusProps = { autoFocus: flyoutFocus.autoFocus, returnFocusTo: flyoutFocus.trigger };
 
-  const catalogSections = useMemo(
-    () => filterSectionsByAccess(sidebarAppSections(isAdmin), featureAllowed),
-    [isAdmin, featureAllowed],
-  );
-
   return (
     <>
       {/* 메인 레일 — 상단바와 같은 바탕색의 떠 있는 바. 화면 왼쪽·위·아래에서 NAV_GAP 만큼 떨어지고
           그림자(--rail-shadow)로 입체감을 준다. 위치 숫자는 본문 여백(NAV_OFFSET)과 맞물려 인라인으로 둔다. */}
       <aside
-        style={{ width: NAV_WIDTH, top: NAV_GAP, left: NAV_GAP, bottom: NAV_GAP }}
+        style={{ width: navWidth, top: NAV_GAP, left: NAV_GAP, bottom: NAV_GAP }}
         ref={railRef}
         className={`fixed bg-background text-foreground border rounded-md shadow-rail overflow-hidden flex flex-col z-40 ${
           // 글로우 노치는 오른쪽 테두리를 빛나는 선(RailIndicator)이 대신한다.
           navStyle === 'notch' ? 'border-border border-r-transparent' : 'border-border'
         }`}
       >
-        <RailIndicator navStyle={navStyle} />
+        <RailIndicator navStyle={navStyle} width={navWidth} />
         {/* 로고 — 클릭 시 홈으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). */}
         <div className="flex items-center justify-center py-3 border-b border-border flex-shrink-0">
           <button
             type="button"
-            onClick={() => { clearHoverTimers(); setK8sFlyoutAnchor(null); handleHomeClick(); }}
-            onMouseEnter={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              scheduleFlyoutOpen(() => setK8sFlyoutAnchor(rect));
-            }}
-            onMouseLeave={() => scheduleFlyoutClose(() => setK8sFlyoutAnchor(null))}
-            aria-haspopup="menu"
-            aria-expanded={!!k8sFlyoutAnchor}
+            onClick={handleHomeClick}
             title={t('shell.homeButton')}
             aria-label={t('shell.homeButton')}
             className={`w-9 h-9 bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90 ${
@@ -362,10 +314,8 @@ export function Sidebar() {
           </button>
         </div>
 
-        {/* leaf 아이콘 레일 — 사용자가 설치(opt-in)한 leaf 페이지만, 설치 순서대로 직행
-            링크로 보인다(그룹 flyout 없음 — 설치 단위 자체가 이미 최하위 메뉴). 기본은
-            빈 레일 + "+" 버튼(맨 아래) 뿐이다 — 뒤로가기도 설치 대상, 홈은 유일한 예외로
-            위 로고가 항상 대신한다. */}
+        {/* 등록 클러스터 — 문제 먼저, 정상은 「정상 N」 아래로 접는다(ClusterRail). 2026-12-14 레일의 설치 앱·「앱 추가(+)」·
+            설정 아이콘과 로고 hover 클러스터 flyout 을 걷어내고 이 목록으로 바꿨다(설정은 사용자 메뉴 — 관리자만). */}
         <nav
           ref={navRef}
           className="flex-1 py-2 overflow-y-auto"
@@ -375,35 +325,21 @@ export function Sidebar() {
           onFocus={railIndicator.onFocus}
           onBlur={railIndicator.onBlur}
         >
-          <div className="flex flex-col items-center gap-1">
-            {sidebarInstalled.map((appId) => {
-              if (appId === 'back') {
-                if (location.pathname === '/') return null;
-                const backApp = installableAppById('back')!;
-                return (
-                  <RailIconButton key="back" label={t('shell.back')} Icon={backApp.icon} onClick={handleBack} />
-                );
-              }
-              const meta = installableAppById(appId);
-              if (meta?.adminOnly && !isAdmin) return null;
-              const entry = navMap[appId];
-              if (!entry || !featureAllowed(appId)) return null;
-              return (
-                <RailIconButton
-                  key={appId}
-                  label={getLabel(appId)}
-                  Icon={entry.icon}
-                  active={location.pathname === appId || location.pathname.startsWith(`${appId}/`)}
-                  railItem
-                  navStyle={navStyle}
-                  onClick={() => navigate(appId)}
-                />
-              );
-            })}
-            <RailIconButton label={t('shell.sidebarCatalog.title')} Icon={Plus} onClick={() => setCatalogOpen(true)} />
-          </div>
+          <ClusterRail expanded={railExpanded} />
         </nav>
 
+        <div className={cn('flex flex-shrink-0 border-t border-border py-1.5', railExpanded ? 'justify-end px-2' : 'justify-center')}>
+          <button
+            type="button"
+            onClick={toggleRail}
+            aria-expanded={railExpanded}
+            title={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
+            aria-label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {railExpanded ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
+          </button>
+        </div>
       </aside>
 
       {/* 도움말·사용자 메뉴 — 상단바 오른쪽 끝 자리(AppTopBar 의 slot)에 그린다. 상단바가 없는 화면이면 그리지 않는다. */}
@@ -449,24 +385,6 @@ export function Sidebar() {
           )}
         </>,
         accountSlot,
-      )}
-
-      {/* 클러스터 목록 flyout — 로고 hover. 접근 권한이 있는 등록 클러스터 목록. */}
-      {k8sFlyoutAnchor && (
-        <>
-          <div className="fixed inset-0 z-30" onClick={() => setK8sFlyoutAnchor(null)} aria-hidden />
-          <FlyoutShell
-            title={t('shell.k8sClusters.title')}
-            anchorRect={k8sFlyoutAnchor}
-            wide
-            {...focusProps}
-            onClose={() => setK8sFlyoutAnchor(null)}
-            onMouseEnter={cancelScheduledClose}
-            onMouseLeave={() => scheduleFlyoutClose(() => setK8sFlyoutAnchor(null))}
-          >
-            <K8sClusterFlyoutBody onNavigate={() => setK8sFlyoutAnchor(null)} />
-          </FlyoutShell>
-        </>
       )}
 
       {/* 도움말·지원 flyout — 화면 검색(⌘K) / VOC / 릴리즈 노트 / 버그 픽스 로그(admin). */}
@@ -533,6 +451,14 @@ export function Sidebar() {
                 <FlyoutAction key={id} label={t(`shell.theme.${id}`)} Icon={Icon} checked={theme === id} onSelect={() => setTheme(id)} />
               ))}
               <div className="mx-2 my-1 border-t border-border" />
+              {/* 설정 — 관리자만(라우트도 RequireAdmin). 2026-12-14 레일의 설정 아이콘을 여기로 옮겼다. */}
+              {isAdmin && (
+                <FlyoutAction
+                  label={t('shell.user.settings')}
+                  Icon={Settings}
+                  onSelect={() => { setUserFlyoutAnchor(null); navigate('/settings'); }}
+                />
+              )}
               <FlyoutAction
                 label={t('shell.user.logout')}
                 Icon={LogOut}
@@ -553,20 +479,6 @@ export function Sidebar() {
         danger
         onConfirm={() => { setLogoutConfirmOpen(false); logout(); }}
         onCancel={() => setLogoutConfirmOpen(false)}
-      />
-
-      {/* 사이드바 "앱 추가" 카탈로그 — 레일에 설치할 leaf 페이지를 그룹 섹션별 카드에서 골라 켠다. */}
-      <AddAppDialog
-        open={catalogOpen}
-        onClose={() => setCatalogOpen(false)}
-        title={t('shell.sidebarCatalog.title')}
-        description={t('shell.sidebarCatalog.description')}
-        sections={catalogSections}
-        installedApps={installedApps}
-        onToggle={toggleInstalledApp}
-        customized={homePrefs?.installedAppsCustomized ?? false}
-        onReset={resetInstalledApps}
-        onMove={moveInstalledApp}
       />
 
       {/* 내 정보 변경(비밀번호 변경 포함) — 우측 슬라이드 SidePane. 다른 상세 편집 패널(WbsFlowPage 등)과 동일한 패턴. */}

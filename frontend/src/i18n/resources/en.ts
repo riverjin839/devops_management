@@ -106,9 +106,9 @@ export const en: TranslationResource = {
     back: 'Back',
     favorites: 'Favorites',
     aiAssistant: 'AI Assistant',
-    sidebarCatalog: {
-      title: 'Add App to Sidebar',
-      description: 'Pick only the screens you need and add them to the rail.',
+    rail: {
+      expand: 'Expand Sidebar',
+      collapse: 'Collapse Sidebar',
     },
     help: {
       title: 'Help & Support',
@@ -124,6 +124,7 @@ export const en: TranslationResource = {
       accent: 'Accent Color',
       accentDisabledHint:
         'Painting themes (Umber, Plaster, Breakfast, Relief, Harlequin, Ozenfant, Kim Whanki, Picasso, Juan Gris) and the Comfort and High Contrast backgrounds use their own colors, so the accent color cannot be changed',
+      settings: 'Settings',
       logout: 'Log Out',
     },
     logout: {

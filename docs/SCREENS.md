@@ -45,6 +45,13 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 화면 단위로
 > 「즐겨찾기」 섹션이다(별표 추가/해제는 사이드바 flyout 항목 그대로). `home_prefs.installedApps` 의 `work` 항목·`favorites` 는
 > 저장 값만 남고 그려지지 않으며, Settings 「기본 앱 구성」은 사이드바 섹션만 보인다.
 
+> **메인 레일 = 등록 클러스터 · Manager 메뉴는 상단바(2026-12-14)**: 좌측 레일의 설치 앱·「+」(사이드바에 앱 추가, `AddAppDialog` 삭제)·
+> 설정 아이콘·로고 hover 클러스터 flyout 을 걷어냈다. 레일 = 로고(홈) + **등록 클러스터**(`ClusterRail` — `useManagerOverview`, 문제 먼저·
+> 정상은 「정상 N」 아래로 접힘·지금 보는 클러스터는 늘 보임). 접힘(기본): 아이콘 + 상태 점, 이름·상태·버전은 hover / 펼침: 아이콘 + 이름·버전,
+> 맨 아래 » « 로 바꾸고 브라우저에 기억(`pep:rail-expanded`). 클러스터를 누르면 클러스터 화면(클러스터 화면 안에서는 같은 뷰).
+> **설정**은 상단바 사용자 메뉴의 로그아웃 위 — 관리자만. 「DevOps Manager」 제목 + 상단 메뉴(`ManagerMenuBar`)는 Manager 화면(`/`·`/manager/...`)에서만
+> 상단바 왼쪽에 보인다. 아래 설명 중 사이드바 설치 앱·「+」 카탈로그·로고 hover flyout 은 이력이다.
+
 **전역 레이아웃**: 각 그룹의 `domain` 이 배치를 결정한다 — `platform`(클러스터·서버·인프라·
 네트워크·스토리지·DevOps)과 `system`(Settings)은 좌측 사이드바 레일, `work`(업무 관리·문서
 관리)은 상단 `AppTopBar`(이름 옆). 예전엔 홈 모드(work/platform)가 이 배치 자체를 게이팅해
@@ -88,7 +95,7 @@ Jira Excel 가져오기)·문서 관리 그룹 전체·즐겨찾기는 전부 �
 아래 「계정 보안 ▸ 비밀번호 변경」 버튼이 `/me/change-password` 로 이동) · 「테마」(라이트·다크 2종만 — 그 밖의 바탕 테마·강조색은
 Settings ▸ 화면 UI 설정 ▸ 테마 갤러리) · 「로그아웃」(확인). 개인 설정 내보내기/가져오기·강조색·네비게이션 스타일·언어는
 메뉴에서 뺐다(개인 설정은 서버 `home_prefs`·`local_prefs` 동기화로 앱이 계정별로 관리). "앱 추가" 창 상단 "표시 순서"에서
-설치 앱을 끌어 순서를 바꾼다(`InstalledAppOrder`, `installedAppsMove` 델타).
+설치 앱을 끌어 순서를 바꾼다(`InstalledAppOrder` — 2026-12-14 삭제, `installedAppsMove` 델타).
 
 **flyout — 호버로 열림 + 클러스터 그룹 섹션 구분**: 좌측 사이드바에서 설치된 leaf 는 개별
 직행 링크라 flyout 이 없고(설치 단위 자체가 이미 최하위 메뉴), 상단바에 설치된 `favorites` 특수 항목만 여전히 flyout(즐겨찾기 목록)을 연다. 이 항목과 상단바 오른쪽 끝의 도움말·지원/사용자 메뉴(예전 레일 하단 — 버튼 아래로 열린다), 좁은 화면의 "메뉴" 접기
@@ -355,7 +362,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/manager/clusters/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE → `RunLogPanel` + `useLogPref('llm-ops-report')`, 중지는 로그 따라가기만 멈춤). 상태 탭 클러스터 행에 `AiBadge`(열린 AI 이슈). Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
 - **라이프사이클 탭(2026-12-09 목업 · 12-10 시트 · 12-11 실제 데이터)**: `?tab=lifecycle` — `GET /api/v1/lifecycle/overview`(저장된 최신 판정만 읽음, 판정 없음). 「라이프사이클」 시트(행 = 클러스터, 문제 먼저·정상은 「정상 N개」로 접기 / 열 = 상태 · 클러스터 · 운영 레벨 · 단계(미지정이면 「Day 2 운영 미지정」) · Day 0~3 · 문제(필수 미통과·경고 수)). Day 칸 = 지난 단계 「완료」 · 현재 단계 `통과/전체`(문제면 상태 아이콘) · 다음 단계 「–」, 개수 사유는 칸 hover. 아래 「<클러스터>」 시트(행 = Day — 상태 · 진행 · 통과 · 현재 단계 문제 항목 · 「점검」 → K8S 인스펙터 `?kind=dayN`). `components/manager/lifecycle/{LifecycleTab.tsx,meta.ts}` · `useLifecycleOverview`.
 
-- **상단 메뉴(2026-12-04)**: 제목 옆 `ManagerMenuBar` — **클러스터**(상태 순 목록 → 허브 노드, 클러스터 관리) · **노드**(전체 노드·노드 인스펙터·OS 파라미터 감시·노드 라벨·서버 사양) · **진단**(파드 병목·Cilium BPF 추적·Cilium 데이터패스·패킷 흐름·AI 장애 분석) · **감사**(→ Settings 감사 로그 탭) · **차트**(클러스터 추이·관측 지표·실시간 이벤트) · **관리**(클러스터 관리·알람·알람 등록 요청·공통 서비스·버전·설정). Radix DropdownMenu, 이미 있는 화면으로 바로 간다.
+- **상단 메뉴(2026-12-04 · 12-14 상단바로 이동)**: 전역 상단바 왼쪽 「DevOps Manager」 + `ManagerMenuBar`(Manager 화면에서만, 본문 제목줄은 화면 읽기용 `h1` 만 남기고 다시 읽기 버튼은 탭 행 오른쪽, 감사·설정은 관리자만) — **클러스터**(상태 순 목록 → 허브 노드, 클러스터 관리) · **노드**(전체 노드·노드 인스펙터·OS 파라미터 감시·노드 라벨·서버 사양) · **진단**(파드 병목·Cilium BPF 추적·Cilium 데이터패스·패킷 흐름·AI 장애 분석) · **감사**(→ Settings 감사 로그 탭) · **차트**(클러스터 추이·관측 지표·실시간 이벤트) · **관리**(클러스터 관리·알람·알람 등록 요청·공통 서비스·버전·설정). Radix DropdownMenu, 이미 있는 화면으로 바로 간다.
 - **DevOps 관리 서비스(2026-12-04)**: 클러스터 목록 아래 `ManagerDevopsList` — 종류별 묶음 **Jenkins · ArgoCD · Keycloak · Isilon NAS · Nexus Private Registry**(머리 = 가장 나쁜 상태·개수·「+」 등록), 문제 인스턴스만 보이고 정상은 「정상 N개」. 줄 = 상태 · 이름 · 버전 칩 · 알람 배지(→ `/manager/devops/:kind/:id`). 섹션 머리 「+」 등록 · 관리자 임계치(Isilon 쿼터 경고·위험 %, AppSetting `manager.devops`). 등록 대화상자 `ManagerDevopsDialog` — 종류 · 이름 · 호스팅(K8S: 클러스터·네임스페이스·워크로드 | Podman: SSH 호스트·컨테이너·SSH 계정 | 외부) · 주소 · 접속 정보(쓰기 전용, 암호화 저장) · 사용 클러스터 · 변경 감지 · 담당자 · 설명. Jenkins·ArgoCD·Keycloak·Nexus 는 공통 서비스 인스턴스, Isilon 은 Isilon 서버로 저장된다. 「모든 문제」 탭에 위치 「DevOps」 로 함께 모인다.
 - **Backend 추가**: `GET /manager/devops`(공통 서비스 상태·버전(앱 API meta.version → 이미지 태그)·24시간 변경 수·열린 `common-service` 알람, Isilon 은 연결 상태 + 마지막 수집 캐시의 쿼터 판정) · `POST|PUT|DELETE /manager/devops/{kind}[/{id}]`(operator, 호스팅 클러스터 operate, 감사 `manager.devops.*`) · `PUT /manager/devops/settings`(admin) — `services/manager_devops.py`, 메타(담당자·Isilon 사용 클러스터) `manager_devops_meta`.
 
@@ -386,7 +393,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > **[2026-12-09] DevOps Manager 로 이관** — 사이드 레일 앱 「K8s 클러스터」(옛 K8s 클러스터 허브 `/manager/clusters/:clusterId/:view`)를
 > DevOps Manager 안으로 옮겼다. 페이지는 `pages/ManagerClusterPage.tsx`(옛 `K8sHubPage`), 주소는 `lib/clusterHref.ts`
 > (`CLUSTER_BASE`·`clusterHref`) 한 곳에서 만든다. 머리 = 「← DevOps Manager」 + 클러스터 이름 + 상태 아이콘 · 문제 배지 ·
-> 「클러스터 전환」 + Manager 상단 메뉴(`ManagerMenuBar currentClusterId`). 탭·숨은 뷰·단축키·SSH 세션 유지는 그대로.
+> 「클러스터 전환」(Manager 상단 메뉴는 2026-12-14 부터 전역 상단바 — 지금 클러스터는 주소에서 읽는다). 탭·숨은 뷰·단축키·SSH 세션 유지는 그대로.
 > 옛 `/k8s`(→ `/`)·`/k8s/:clusterId/:view`(→ 같은 뷰, 쿼리 보존)는 `App.tsx` `RedirectLegacyK8s` 가 넘기고, 흡수된 옛 화면
 > (`/k8s-manage` 등)은 `RedirectToHub` 가 이 주소로 보낸다. 접근 제어는 뷰별 `HubView.navKey` 판정 그대로이고, 클러스터 화면
 > 주소 자체는 NAV_MAP 키가 없어 `RouteAccessGate` 가 막지 않는다. 흡수 경로는 접근 제어 목록에서 「클러스터 화면」 그룹으로 묶인다.

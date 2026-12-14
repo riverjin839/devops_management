@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Star, X } from 'lucide-react';
-import { NAV_GAP, NAV_WIDTH } from '@/stores/sidebarStore';
+import { NAV_GAP, useNavMetrics } from '@/stores/sidebarStore';
 
 /**
  * 그룹 하위 메뉴 popover — 사이드바(우측 anchor)와 상단바(하단 anchor)가 공유한다.
@@ -38,6 +38,7 @@ export function FlyoutShell({
   autoFocus = false, returnFocusTo = null, wide = false,
 }: FlyoutProps) {
   const { t } = useTranslation();
+  const { width: navWidth } = useNavMetrics();
   const ref = useRef<HTMLDivElement>(null);
   // 최신 콜백/트리거를 effect 재실행 없이 참조 — flyout 은 열려 있는 동안 anchor 가 바뀌지 않는다.
   const onCloseRef = useRef(onClose);
@@ -115,7 +116,7 @@ export function FlyoutShell({
       }
     : {
         top: measuredTop ?? anchorRect.top,
-        left: NAV_GAP + NAV_WIDTH + 6,
+        left: NAV_GAP + navWidth + 6,
         maxHeight: window.innerHeight - 16,
       };
 

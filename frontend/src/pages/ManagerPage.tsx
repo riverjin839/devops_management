@@ -2,16 +2,15 @@
 // 왼쪽 아래 DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus), 오른쪽 위 상태 그리드(고정 — 서비스·점검 × 클러스터),
 // 그 아래 「추이」 차트(실시간 갱신·접기). 목록 행과 그리드 열은 hover 를 함께 쓴다. 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS) / 라이프사이클(Day 0~3, 목업).
 import { useState } from 'react';
-import { LayoutDashboard, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { PageShell } from '@/components/common/PageShell';
-import { PageHeader } from '@/components/common/PageHeader';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
-import { ManagerAiTab, ManagerCharts, ManagerClusterList, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerMenuBar, ManagerStatusGrid } from '@/components/manager';
+import { ManagerAiTab, ManagerCharts, ManagerClusterList, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerStatusGrid } from '@/components/manager';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { BTN, allIssues } from '@/components/manager/shared';
 import { LifecycleTab } from '@/components/manager/lifecycle';
@@ -61,25 +60,25 @@ export function ManagerPage() {
 
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
-      <PageHeader title="DevOps Manager" icon={LayoutDashboard}
-        titleExtra={<ManagerMenuBar clusters={clusters} />}
-        actions={(
-          <button type="button" className={BTN} title="다시 읽기" aria-label="다시 읽기" disabled={q.isFetching}
-            onClick={() => void qc.invalidateQueries({ queryKey: ['manager'] })}>
-            <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden="true" />
-          </button>
-        )} />
+      {/* 제목·상단 메뉴는 전역 상단바(ManagerMenuBar)에 있다(2026-12-14) — 여기 제목은 화면 읽기용. 다시 읽기는 탭 행 오른쪽. */}
+      <h1 className="sr-only">DevOps Manager</h1>
 
-      <div role="tablist" aria-label="DevOps Manager 보기" className="flex gap-1 border-b border-border">
-        {TABS.map(([id, label, n, danger]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={cn('hub-tab relative flex h-10 items-center gap-1.5 whitespace-nowrap rounded-t-xl px-3 text-sm transition-colors',
-              'hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-              'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full',
-              tab === id ? 'font-semibold text-primary after:bg-primary' : 'text-muted-foreground after:bg-transparent')}>
-            {label}<CountBadge n={n} danger={danger} />
-          </button>
-        ))}
+      <div className="flex items-end gap-2 border-b border-border">
+        <div role="tablist" aria-label="DevOps Manager 보기" className="flex min-w-0 flex-1 flex-wrap gap-1">
+          {TABS.map(([id, label, n, danger]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+              className={cn('hub-tab relative flex h-10 items-center gap-1.5 whitespace-nowrap rounded-t-xl px-3 text-sm transition-colors',
+                'hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full',
+                tab === id ? 'font-semibold text-primary after:bg-primary' : 'text-muted-foreground after:bg-transparent')}>
+              {label}<CountBadge n={n} danger={danger} />
+            </button>
+          ))}
+        </div>
+        <button type="button" className={cn(BTN, 'mb-1 shrink-0')} title="다시 읽기" aria-label="다시 읽기" disabled={q.isFetching}
+          onClick={() => void qc.invalidateQueries({ queryKey: ['manager'] })}>
+          <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden="true" />
+        </button>
       </div>
 
       {tab === 'lifecycle' ? (

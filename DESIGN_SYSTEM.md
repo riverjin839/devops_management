@@ -930,6 +930,15 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 
 ### 12.11 leaf 단위 opt-in 앱 카탈로그 — 사이드바 + 상단바 (Main UI 간소화, 2026-09-17 + 후속 개편)
 
+> **[2026-12-14] 메인 레일 = 등록 클러스터** — 레일에서 설치 앱·「+」(앱 추가)·설정 아이콘·로고 hover 클러스터 flyout 을 걷어냈다.
+> 레일은 로고(홈) 아래 **등록 클러스터**(`components/layout/ClusterRail.tsx`, 원천 `useManagerOverview` — 서버가 접근 권한으로 거른 목록)를
+> 문제 먼저(`sortClusters`) 보이고 정상은 「정상 N」 아래로 접는다(지금 보는 클러스터는 늘 보임). 아이콘 = 클러스터 아이콘(`resolveClusterIcon`)
+> 또는 이름 앞 두 글자 + `LevelIcon` 상태 점. **접힘(기본, 56px)**: 이름·상태·버전은 hover 툴팁. **펼침(220px)**: 아이콘 + 이름·버전.
+> 맨 아래 » / « 로 바꾸고 브라우저에 기억한다(`sidebarStore.railExpanded`, 키 `pep:rail-expanded`) — 본문·flyout·채팅 패널은
+> `useNavMetrics()` 로 같이 밀린다. 클러스터 화면 안에서 고르면 같은 뷰를 유지하고 전환 가드(D-244)를 지킨다.
+> **설정**은 사용자 메뉴(상단바 사용자 아이콘)의 로그아웃 위로 옮겼고 관리자에게만 보인다. 저장된 `installed_apps` 의 사이드바 몫(platform·system·`back`)은
+> 더 이상 그려지지 않는다 — 아래 카탈로그 설명은 데이터·조직 기본값 화면(`DefaultAppsManager`)에만 남은 이력이다(`AddAppDialog.tsx` 삭제).
+
 > **2026-12-14 상단바 앱 제거**(통합 문서 계획 1단계, `docs/02-design/unified-docs/`): 아래 설명 중 **상단바 쪽은 더 이상 없다** —
 > `topbarAppSections()`·상단바 「+」·즐겨찾기 flyout(`FavoritesFlyoutBody`)을 지웠다. 카탈로그는 사이드바(`platform`/`system`)만
 > 남고, `work` 도메인 leaf 의 진입로는 어시스턴트 사이드바 화면 묶음(`components/assistant/AssistantScreenGroups.tsx` — 설치와
@@ -1009,7 +1018,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   `AddAppDialog` 하단 "기본값으로 초기화"(두 번 눌러 확인)로 다시 기본값을 따른다. 화면은 설치 목록을
   **통째로 보내지 않고** 델타(`installedAppsAdd`/`installedAppsRemove`)만 보낸다 — 서버가 행 잠금 아래에서
   합쳐 다른 기기·탭의 변경을 덮지 않는다. 설정을 아직 못 받은 상태(`homePrefs` undefined)에서는 토글을 막는다.
-- **순서 변경**: "앱 추가" 창 상단 "표시 순서"(`InstalledAppOrder`, dnd-kit — 포인터 + 키보드 센서)에서 그 창의
+- **순서 변경**: "앱 추가" 창 상단 "표시 순서"(`InstalledAppOrder` — 2026-12-14 삭제, 이력)에서 그 창의
   카탈로그에 속한 설치 항목만 끌어서 옮긴다. 저장은 한 항목 이동 델타(`installedAppsMove: { id, before }`) —
   다른 도메인(사이드바↔상단바) 항목과의 상대 순서는 서버 목록에서 그대로 유지된다.
 - **브라우저 개인 설정 키 규칙**: localStorage 에 개인 설정을 새로 둘 때는 키를 `pep:` 로 시작한다 — 로그인 시

@@ -113,9 +113,9 @@ export const ko = {
     back: '뒤로가기',
     favorites: '즐겨찾기',
     aiAssistant: 'AI 어시스턴트',
-    sidebarCatalog: {
-      title: '사이드바에 앱 추가',
-      description: '필요한 화면만 골라 레일에 추가한다.',
+    rail: {
+      expand: '사이드바 펼치기',
+      collapse: '사이드바 접기',
     },
     help: {
       title: '도움말·지원',
@@ -131,6 +131,7 @@ export const ko = {
       accent: '강조색',
       accentDisabledHint:
         '그림 테마(움버·플래스터·아침 식사·릴리프·할리퀸과 목걸이를 한 여인·오장팡 자개·김환기 창·피카소·후안 그리스)와 컴포트·고대비 바탕은 자체 색을 써서 강조색을 바꿀 수 없다',
+      settings: '설정',
       logout: '로그아웃',
     },
     logout: {
@@ -289,7 +290,7 @@ export const ko = {
       editItem: '{{label}} 이름 편집',
     },
   },
-  /** "앱 추가" 카탈로그(AddAppDialog·InstalledAppOrder) — leaf 화면 라벨은 `nav.page.*`, 그룹은 `nav.group.*`. */
+  /** "앱 추가" 카탈로그(조직 기본 앱 구성 DefaultAppsManager) — leaf 화면 라벨은 `nav.page.*`, 그룹은 `nav.group.*`. */
   apps: {
     personalSection: '개인',
     /** installableApps.ts 의 SpecialAppId. */
