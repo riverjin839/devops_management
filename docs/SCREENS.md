@@ -2262,6 +2262,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **편집 동작**: 방향키·Tab·Enter·Shift 범위·Ctrl+방향키 끝 이동·Ctrl+A·F2·Delete·Ctrl+Z/Y·Ctrl+B/I/U·Ctrl+D/R 채우기, 행·열 삽입/삭제 시 수식 참조 자동 조정, 시트 이름 변경 시 다른 시트 수식 참조도 함께 바뀜. 클립보드는 TSV + HTML 표(서식 포함)로 Excel 과 주고받는다.
 - **수식**: `fast-formula-parser`(MIT, 280여 함수) + SUMIFS·COUNTIFS·AVERAGEIFS·MAXIFS·MINIFS·XLOOKUP·SWITCH·TEXTJOIN 보강. 통합 문서 전체 재계산(시트 간 참조·순환 감지). 지원하지 않는 함수는 파일에 저장돼 있던 마지막 값을 보이고 hover 로 사유.
 - **셀 바탕**: 테마를 따른다(다크·유화 테마에서 흰 종이로 바꾸지 않음). 사용자가 지정한 글자색·채우기는 xlsx 데이터라 그대로 보존·표시.
+- **2·3단계**: 채우기 핸들·자동 필터·셀 서식(Ctrl+1)·행/열 숨기기·값만 붙여넣기·조건부 서식·데이터 유효성(목록)·메모·찾기/바꾸기·이름 관리자(이름 상자)·인쇄 영역/인쇄·차트(Recharts 층 — `SheetPanels`)·피벗(새 시트)·PEP 데이터(`GET /sheets/sources/{kind}`)·`=PEP.PROM`(`POST /sheets/prom`, `promCache`)·범위 링크 `?sheet=&range=`. 모달은 `SheetDialogs.tsx`, 비모달 층은 `SheetPanels.tsx`. 함께 편집 `collab.ts` — WebSocket `/sheets/{id}/collab`(Yjs 중계), 다른 사람 커서, 각자 자기 변경만 저장(연결 중 409 는 현재 버전 위에 재저장). 「버전」 → 「비교」 = `GET /sheets/{id}/versions/{v}/diff`.
 - **저장**: 편집 1.5초 뒤 자동 저장(`PUT /sheets/{id}/content`, `base_version`). 다른 사람이 먼저 저장했으면 409 → 「새로 불러오기」 + 수정자 이름 토스트(한 사람 저장 + 충돌 알림). 저장마다 버전 스냅샷(최근 50개) — 「버전」 대화상자에서 복원.
 - **Frontend**: `hooks/useSheets.ts` `useSheetDoc`(staleTime ∞ — 편집 중 다시 받지 않음)·`useRenameSheet` → `sheetsApi.get/save/update/versions/restore/importFile(target_id)/exportFile`.
 - **Backend**: `GET/PATCH /api/v1/sheets/{id}`, `PUT /api/v1/sheets/{id}/content`, `GET /api/v1/sheets/{id}/versions`, `POST /api/v1/sheets/{id}/versions/{v}/restore`, `POST /api/v1/sheets/import`(`target_id` = 이 문서에 덮어 가져오기) — `routers/sheets.py`, 검증 `services/spreadsheet/model.py`(시트 50개·시트당 셀 100만·업로드 20MB). 모델 `models/sheet.py` `SheetDoc`/`SheetTab`/`SheetVersion`. 테스트 `tests/test_sheets.py`.
@@ -2344,7 +2345,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **2026-12-11**: 덮어쓰기 보호 — 「재게시 필요」 문서의 다시 가져오기는 `ConfluencePullConfirm`(먼저 게시 / 덮어쓰기 / 취소) 확인을 거치고, 게시 대화상자는 열 때 `GET /confluence/docs/remote/{id}` 로 원격 버전을 조회해 앞서 있으면 경고 + 「덮어쓰고 게시」. 서버는 두 경로 모두 `force` 없이는 `conflict`. viewer 는 가져오기·게시·다시 가져오기 비활성 + 사유(`useCanOperate`).
 
-- **파일**: `frontend/src/pages/DocumentsPage.tsx` (+ `frontend/src/components/documents/` 의 `ConfluenceImportModal`, `ConfluenceExportDialog`, `ConfluenceDocsSettingsDialog`, `ConfluencePullConfirm`, `SyncStatusBadge` · 다시 가져오기 흐름 `hooks/useGuardedPull.ts`)
+- **파일**: `frontend/src/pages/DocumentsPage.tsx` (+ `frontend/src/components/documents/` 의 `ConfluenceImportModal`, `ConfluenceExportDialog`, `ConfluenceDocsSettingsDialog`, `ConfluencePullConfirm`, `SyncStatusBadge` · 다시 가져오기 흐름 `hooks/useGuardedPull.ts`) · 시트 행은 `hooks/useSheets.ts` `useSheetList`(종류 필터 `?kind=doc|sheet` — 시트는 분류·상태·출처·AI 검색 필터를 쓰면 빠짐)
 - **목적 / UX**: 파트 문서(WorkGuide)를 한 화면의 테이블로 관리하고 Confluence 가져오기/게시/재동기화를 실행하는 대시보드. 사이드바 work 모드의 신규 "문서 관리" 그룹 진입점이며, 같은 그룹에 2026-07 개편 때 고아가 됐던 지식 화면들(`/work-guides` `/docs` `/ops-notes` `/mindmap` `/ontology` `/trends`)이 복귀했다. 문서 편집 자체는 기존 `/work-guides/:id` 화면을 그대로 쓴다.
 - **UI 구성**:
   - 「동기화 필요 N건」 알림 줄 — 재게시 필요·동기화 오류 문서가 있을 때만(정상이면 없음). 「보기」= 출처 필터 동기화 필요, 「재게시 N건」= 확인 뒤 재게시 필요 문서를 차례로 게시(Confluence 가 앞선 문서는 건너뜀, 실행 로그에 문서별 결과). (2026-12-11, 요약 타일 4개 대체)

@@ -54,6 +54,7 @@ from app.routers import (
     reactions_router,
     mindmap_router,
     sheets_router,
+    sheets_collab_router,
     chart_maker_router,
     management_server_router,
     isilon_nfs_router,
@@ -1799,6 +1800,11 @@ def _run_migrations():
         _safe_add_column("external_service_snapshots", "fwd_cache", "JSONB")
         _safe_add_column("external_service_snapshots", "probe_results", "JSONB")
         _safe_add_column("external_service_snapshots", "tls_results", "JSONB")
+    # 시트 2·3단계 — 탭 속성(조건부 서식·유효성·메모·필터·숨김·인쇄 영역·차트)·이름 정의.
+    if "sheet_tabs" in inspector.get_table_names():
+        _safe_add_column("sheet_tabs", "extras", "JSONB NOT NULL DEFAULT '{}'::jsonb")
+    if "sheet_docs" in inspector.get_table_names():
+        _safe_add_column("sheet_docs", "names", "JSONB NOT NULL DEFAULT '[]'::jsonb")
 
 
 def _sync_missing_model_columns() -> None:
@@ -3078,6 +3084,8 @@ app.include_router(alarm_requests_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
+# 함께 편집 WebSocket — 전역 _auth 대신 핸들러가 query token 을 직접 검증(k8s_exec 와 같은 방식).
+app.include_router(sheets_collab_router, prefix="/api/v1")
 app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(management_server_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(isilon_nfs_router, prefix="/api/v1", dependencies=_auth)

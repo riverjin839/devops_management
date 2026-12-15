@@ -21,6 +21,7 @@ import {
   SyncStatusBadge,
 } from '@/components/documents';
 import { useWorkGuides } from '@/hooks/useWorkGuide';
+import { useSheetList } from '@/hooks/useSheets';
 import { useConfluenceDocExport, useGuideSearch } from '@/hooks/useConfluenceDocs';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useGuardedPull } from '@/hooks/useGuardedPull';
@@ -28,7 +29,7 @@ import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { useRunLog } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
 import { stripHtml, cn } from '@/lib/utils';
-import type { GuideSearchItem, WorkGuide } from '@/types';
+import type { GuideSearchItem, SheetDocSummary, WorkGuide } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
@@ -55,7 +56,11 @@ export function DocumentsPage() {
 
   // 검색어·분류·상태·출처 필터는 URL 쿼리에 둔다(D-029). AI 검색 토글은 서버 시맨틱 검색을
   // 호출하므로 링크로 열 때 자동 실행되지 않게 로컬 state 로 둔다.
-  const [urlParams, setUrlParams] = useUrlParams({ q: '', category: '', status: '', src: '' });
+  const [urlParams, setUrlParams] = useUrlParams({ q: '', category: '', status: '', src: '', kind: '' });
+  // 종류 — 문서(WorkGuide)·시트(/sheets). 시트는 분류·상태·출처·AI 검색 대상이 아니라 그 필터를 쓰면 빠진다.
+  const kind = pickParam(urlParams.kind, ['', 'doc', 'sheet'], '');
+  const setKind = (v: string) => setUrlParams({ kind: v });
+  const sheetsQ = useSheetList();
   const query = urlParams.q;
   const setQuery = (v: string) => setUrlParams({ q: v });
   const [aiMode, setAiMode] = useState(false);
@@ -126,10 +131,15 @@ export function DocumentsPage() {
       ? { error: aiSearch.error, retry: () => { void aiSearch.refetch(); } }
       : null;
 
-  const rows: Array<{ guide: WorkGuide; similarity?: number | null }> =
+  const rows: Array<{ guide: WorkGuide; similarity?: number | null }> = kind === 'sheet' ? [] :
     aiMode && query.trim()
       ? (aiRows ?? []).map((r) => ({ guide: r.guide, similarity: r.item.similarity }))
       : filtered.map((g) => ({ guide: g }));
+  const sheetRows: SheetDocSummary[] = useMemo(() => {
+    if (kind === 'doc' || category || status || source || aiMode) return [];
+    const q = query.trim().toLowerCase();
+    return (sheetsQ.data ?? []).filter((d) => !q || d.title.toLowerCase().includes(q) || (d.sourceFilename ?? '').toLowerCase().includes(q));
+  }, [sheetsQ.data, kind, category, status, source, aiMode, query]);
 
   // 「재게시 필요」 문서를 차례로 게시한다. Confluence 쪽이 앞선 문서는 덮지 않고(conflict) 건너뛴다.
   const republishAll = async () => {
@@ -249,6 +259,12 @@ export function DocumentsPage() {
         >
           <ScanSearch className="w-4 h-4" /> AI 검색
         </button>
+        <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="종류 필터"
+          className={cn(fieldClass, 'h-8 px-3 text-sm')}>
+          <option value="">종류: 전체</option>
+          <option value="doc">문서</option>
+          <option value="sheet">시트</option>
+        </select>
         <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="분류 필터"
           className={cn(fieldClass, 'h-8 px-3 text-sm')}>
           <option value="">분류: 전체</option>
@@ -284,6 +300,7 @@ export function DocumentsPage() {
             <thead>
               <tr className="text-left text-xs text-muted-foreground border-b border-border">
                 <th className="px-4 py-2.5 font-medium">제목</th>
+                <th className="px-3 py-2.5 font-medium">종류</th>
                 <th className="px-3 py-2.5 font-medium">분류</th>
                 <th className="px-3 py-2.5 font-medium">상태</th>
                 <th className="px-3 py-2.5 font-medium">작성자</th>
@@ -314,6 +331,7 @@ export function DocumentsPage() {
                         <div className="text-xs text-primary">유사도 {(similarity * 100).toFixed(0)}%</div>
                       )}
                     </td>
+                    <td className="px-3 py-2.5 text-muted-foreground">문서</td>
                     <td className="px-3 py-2.5 text-muted-foreground">{guide.category || '—'}</td>
                     <td className="px-3 py-2.5">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-xs font-medium ${st.cls}`}>{st.icon}{st.label}</span>
@@ -372,6 +390,30 @@ export function DocumentsPage() {
                   </tr>
                 );
               })}
+              {sheetRows.map((d) => (
+                <tr key={`sheet-${d.id}`} onClick={() => navigate(`/sheets/${d.id}`)}
+                  className="border-b border-border last:border-b-0 hover:bg-secondary/50 cursor-pointer">
+                  <td className="px-4 py-2.5">
+                    <Link to={`/sheets/${d.id}`} onClick={(e) => e.stopPropagation()}
+                      className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded"
+                      title={`${d.tabCount}개 시트 · ${d.cellCount.toLocaleString()}칸`}>
+                      {d.title}
+                    </Link>
+                  </td>
+                  <td className="px-3 py-2.5 text-muted-foreground">시트</td>
+                  <td className="px-3 py-2.5 text-muted-foreground">—</td>
+                  <td className="px-3 py-2.5 text-muted-foreground">—</td>
+                  <td className="px-3 py-2.5 text-muted-foreground">{d.owner || '—'}</td>
+                  <td className="px-3 py-2.5">
+                    <span className="px-2 py-0.5 rounded text-xs font-medium bg-secondary text-muted-foreground" title={d.sourceFilename ?? undefined}>
+                      {d.source === 'pep' ? 'PEP' : d.source.toUpperCase()}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 text-muted-foreground">—</td>
+                  <td className="px-3 py-2.5 text-muted-foreground tabular-nums whitespace-nowrap">{(d.updatedAt || '').slice(0, 10)}</td>
+                  <td className="px-3 py-2.5" aria-label="행 동작 없음" />
+                </tr>
+              ))}
             </tbody>
           </table>
           {listLoading ? (
@@ -382,7 +424,7 @@ export function DocumentsPage() {
               title={isError ? '문서 목록을 불러오지 못했습니다' : 'AI 검색에 실패했습니다'}
               onRetry={listError.retry}
             />
-          ) : rows.length === 0 && (
+          ) : rows.length === 0 && sheetRows.length === 0 && (
             <div className="py-10">
               <EmptyState
                 title={query.trim() ? '검색 결과가 없습니다' : '문서가 없습니다'}

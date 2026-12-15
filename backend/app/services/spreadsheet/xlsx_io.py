@@ -13,6 +13,7 @@ import csv
 import datetime as _dt
 import io
 import re
+import uuid
 from typing import Any
 
 from openpyxl import Workbook, load_workbook
@@ -20,12 +21,15 @@ from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.datetime import to_excel
+from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.workbook.properties import CalcProperties
 from openpyxl.worksheet.formula import ArrayFormula
 
 from app.services.spreadsheet.model import (
-    MAX_CELLS_PER_TAB, MAX_TABS, SheetFormatError, addr, empty_tab, normalize_tabs,
+    MAX_CELLS_PER_TAB, MAX_TABS, SheetFormatError, addr, empty_tab, normalize_names, normalize_tabs,
 )
+from app.services.spreadsheet.xlsx_extras import read_extras as _read_extras, read_names as _read_names, write_extras
+from app.services.spreadsheet.xlsx_package import has_vba, postprocess
 
 ERROR_VALUES = {"#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#GETTING_DATA", "#SPILL!", "#CALC!"}
 _DEFAULT_FONT = ("Calibri", 11.0)
@@ -178,11 +182,9 @@ def import_xlsx(data: bytes) -> dict:
     if len(worksheets) > MAX_TABS:
         _warn(warnings, None, "too_many_sheets", len(worksheets) - MAX_TABS, f"시트 {MAX_TABS}개 초과분은 버림")
         worksheets = worksheets[:MAX_TABS]
-    try:
-        names = list(wb.defined_names.keys())  # openpyxl ≥3.1
-    except Exception:  # noqa: BLE001
-        names = []
-    _warn(warnings, None, "defined_names", len(names), "이름 정의 — 수식에서 이름을 쓰면 #NAME? 로 보일 수 있음")
+    names, name_skipped = _read_names(wb)
+    _warn(warnings, None, "defined_names", name_skipped, "시트 범위·수식형 이름 정의 — 가져오지 않음")
+    parts_sheets: dict[str, dict] = {}
 
     for ws in worksheets:
         name = ws.title[:31]
@@ -190,7 +192,7 @@ def import_xlsx(data: bytes) -> dict:
         table = _StyleTable()
         theme_hits = [0]
         cells: list[dict] = []
-        comments = 0
+        notes: list[dict] = []
         formulas = 0
         for (row, col), cell in sorted(ws._cells.items()):  # noqa: SLF001 — 희소 순회
             if isinstance(cell, MergedCell):
@@ -212,8 +214,9 @@ def import_xlsx(data: bytes) -> dict:
                 out["t"] = "e"
             if st is not None:
                 out["s"] = st
-            if cell.comment is not None:
-                comments += 1
+            if cell.comment is not None and (cell.comment.text or "").strip():
+                notes.append({"r": row - 1, "c": col - 1, "text": cell.comment.text.strip()[:4000],
+                              "author": (cell.comment.author or "")[:100], "at": ""})
             if len(out) > 2:
                 cells.append(out)
             if len(cells) > MAX_CELLS_PER_TAB:
@@ -237,17 +240,17 @@ def import_xlsx(data: bytes) -> dict:
             fc = ws[ws.freeze_panes] if isinstance(ws.freeze_panes, str) else ws.freeze_panes
             freeze = {"rows": max(fc.row - 1, 0), "cols": max(fc.column - 1, 0)}
 
-        _warn(warnings, name, "chart", len(getattr(ws, "_charts", [])), "차트 — 가져오지 않음")
-        _warn(warnings, name, "image", len(getattr(ws, "_images", [])), "그림 — 가져오지 않음")
+        extras, ex_warn = _read_extras(ws, name)
+        warnings.extend(ex_warn)
+        _warn(warnings, name, "image", len(getattr(ws, "_images", [])), "그림 — 화면엔 안 보이고 내보낼 때 원본대로 되살림")
         _warn(warnings, name, "pivot", len(getattr(ws, "_pivots", [])), "피벗 표 — 값만 가져옴")
-        cf = sum(len(r.rules) for r in ws.conditional_formatting) if ws.conditional_formatting else 0
-        _warn(warnings, name, "conditional_format", cf, "조건부 서식 — 가져오지 않음")
-        dv = len(ws.data_validations.dataValidation) if ws.data_validations else 0
-        _warn(warnings, name, "data_validation", dv, "데이터 유효성(목록) — 가져오지 않음")
-        _warn(warnings, name, "comment", comments, "메모 — 가져오지 않음")
         _warn(warnings, name, "theme_color", theme_hits[0], "테마 색 — 기본색으로 보임")
-        if ws.auto_filter and ws.auto_filter.ref:
-            _warn(warnings, name, "auto_filter", 1, f"자동 필터 {ws.auto_filter.ref} — 필터 상태는 가져오지 않음")
+        extras["notes"] = notes
+        if not notes:
+            extras.pop("notes")
+        extras["uid"] = uuid.uuid4().hex[:12]
+        parts_sheets[extras["uid"]] = {"name": ws.title, "charts": len(extras.get("charts") or []),
+                                       "images": len(getattr(ws, "_images", []))}
 
         stats["cells"] += len(cells)
         stats["formulas"] += formulas
@@ -261,14 +264,18 @@ def import_xlsx(data: bytes) -> dict:
             "row_heights": row_heights,
             "merges": merges,
             "freeze": freeze,
+            "extras": extras,
         })
-    if getattr(wb, "vba_archive", None) is not None or data[:4] == b"PK\x03\x04" and b"vbaProject.bin" in data:
-        _warn(warnings, None, "macro", 1, "VBA 매크로 — 보안상 가져오지도 실행하지도 않음")
+    vba = has_vba(data)
+    _warn(warnings, None, "macro", 1 if vba else 0, "VBA 매크로 — 실행하지 않음(보관만 하고 xlsm 으로 내보낼 때 되살림)")
     if not tabs:
         raise SheetFormatError("워크시트가 없는 파일입니다")
     if all(t["hidden"] for t in tabs):
         tabs[0]["hidden"] = False
-    return {"tabs": normalize_tabs(tabs), "warnings": warnings, "stats": stats}
+    keep = vba or any(v["charts"] or v["images"] for v in parts_sheets.values())
+    parts = {"sheets": {k: v for k, v in parts_sheets.items() if v["charts"] or v["images"]}, "vba": vba} if keep else None
+    return {"tabs": normalize_tabs(tabs), "warnings": warnings, "stats": stats,
+            "names": normalize_names(names), "parts": parts}
 
 
 _NUM_RE = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
@@ -311,7 +318,8 @@ def import_csv(data: bytes, name: str = "Sheet1") -> dict:
                 raise SheetFormatError(f"셀이 {MAX_CELLS_PER_TAB:,}개를 넘습니다")
     tab = empty_tab(name[:31] or "Sheet1")
     tab["cells"] = cells
-    return {"tabs": normalize_tabs([tab]), "warnings": [], "stats": {"cells": len(cells), "formulas": formulas, "merges": 0}}
+    return {"tabs": normalize_tabs([tab]), "warnings": [], "stats": {"cells": len(cells), "formulas": formulas, "merges": 0},
+            "names": [], "parts": None}
 
 
 # ── 내보내기 ────────────────────────────────────────────────────────────────
@@ -354,7 +362,17 @@ def _apply_style(cell, st: dict) -> None:
         cell.border = Border(top=side("top"), right=side("right"), bottom=side("bottom"), left=side("left"))
 
 
-def export_xlsx(tabs: list[dict]) -> bytes:
+def export_xlsx(tabs: list[dict], names: list[dict] | None = None,
+                original: bytes | None = None, parts: dict | None = None) -> bytes:
+    """통합 문서 → xlsx 바이트. 원본(``original``)이 있으면 차트·그림·VBA 를 되살리고 수식 캐시 값을 채운다."""
+    return export_xlsx_ext(tabs, names, original, parts)[0]
+
+
+def export_xlsx_ext(tabs: list[dict], names: list[dict] | None = None,
+                    original: bytes | None = None, parts: dict | None = None) -> tuple[bytes, str]:
+    """``(바이트, 확장자)`` — VBA 를 되살렸으면 ``xlsm``."""
+    graft = (parts or {}).get("sheets") or {}
+    graft_map: dict[str, str] = {}   # 새 시트 제목 → 원본 시트 이름
     wb = Workbook()
     wb.remove(wb.active)
     used: set[str] = set()
@@ -394,14 +412,31 @@ def export_xlsx(tabs: list[dict]) -> bytes:
         fr = tab.get("freeze") or {}
         if fr.get("rows") or fr.get("cols"):
             ws.freeze_panes = addr(fr.get("rows") or 0, fr.get("cols") or 0)
+        ex = tab.get("extras") or {}
+        charts = ex.get("charts") or []
+        info = graft.get(ex.get("uid") or "") if original else None
+        # 원본 차트가 그대로(개수 같고 새 차트 없음)면 원본 그림 묶음을 통째로 되살리고, 아니면 차트를 새로 그린다.
+        keep_original = bool(info) and all(ch.get("original") for ch in charts) and \
+            sum(1 for ch in charts if ch.get("original")) == info.get("charts", 0)
+        if keep_original:
+            graft_map[title] = info["name"]
+        write_extras(ws, tab, draw_charts=not keep_original)
     if not wb.worksheets:
         wb.create_sheet("Sheet1")
     if all(ws.sheet_state != "visible" for ws in wb.worksheets):
         wb.worksheets[0].sheet_state = "visible"
+    for n in names or []:
+        try:
+            wb.defined_names[n["name"]] = DefinedName(n["name"], attr_text=n["ref"])
+        except Exception:  # noqa: BLE001 — openpyxl 이 거부하는 이름은 건너뛴다(화면 검증을 통과한 이름만 온다)
+            continue
     wb.calculation = CalcProperties(fullCalcOnLoad=True)
     buf = io.BytesIO()
     wb.save(buf)
-    return buf.getvalue()
+    titles = [ws.title for ws in wb.worksheets]
+    values = {titles[i]: tab.get("cells") or [] for i, tab in enumerate(tabs) if i < len(titles)}
+    return postprocess(buf.getvalue(), values, original=original, graft=graft_map,
+                       vba=bool(original and (parts or {}).get("vba")))
 
 
 def export_csv(tab: dict) -> bytes:

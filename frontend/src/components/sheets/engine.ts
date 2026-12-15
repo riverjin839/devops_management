@@ -1,9 +1,15 @@
 // 수식 계산 — fast-formula-parser(MIT) 위에 통합 문서 전체 재계산(메모 + 순환 감지)을 얹는다.
 // 셀 값 규약은 backend services/spreadsheet/model.py 와 같다(0-based 행·열, f 는 '=' 없는 수식).
 import FormulaParser, { type CellRef, type RangeRef } from 'fast-formula-parser';
-import type { SheetCell, SheetCellValue } from '@/types';
+import type { SheetCell, SheetCellValue, SheetName } from '@/types';
 import { a1, cellKey, keyCol, keyRow } from './addr';
 import type { WorkTab } from './model';
+import { promLookup } from './promCache';
+
+/** 오류 코드 + 사유를 함께 넘기는 함수 오류(hover 에 사유) */
+export class SheetFnError extends Error {
+  constructor(readonly code: string, message: string) { super(message); }
+}
 
 export interface Computed {
   v: SheetCellValue | null;
@@ -137,6 +143,16 @@ const EXTRA_FUNCTIONS: Record<string, (...args: unknown[]) => unknown> = {
     for (; i + 1 < args.length; i += 2) if (args[i].value === expr) return args[i + 1].value;
     return i < args.length ? args[i].value : new FE('#N/A');
   },
+  /** PEP 데이터 — Prometheus 즉시 쿼리 값 하나(읽기 전용). =PEP.PROM("sum(up)", "클러스터") */
+  'PEP.PROM': (...a) => {
+    const [q, cl] = a as Arg[];
+    const query = String(q?.value ?? '').trim();
+    if (!query) throw new SheetFnError('#VALUE!', 'PEP.PROM — 첫 인수에 PromQL 쿼리를 넣어 주세요');
+    const hit = promLookup(query, String(cl?.value ?? '').trim());
+    if (!hit) throw new SheetFnError('#GETTING_DATA', 'Prometheus 에서 값을 받아 오는 중입니다');
+    if (hit.error) throw new SheetFnError('#N/A', `PEP.PROM — ${hit.error}`);
+    return hit.value ?? new FE('#N/A');
+  },
   TEXTJOIN: (...a) => {
     const [delim, ignore, ...rest] = a as Arg[];
     const skip = !!ignore?.value;
@@ -156,8 +172,33 @@ export interface RecalcResult {
   circular: string[];
 }
 
+const NAME_CHAR = '[A-Za-z0-9_.\u3131-\uD7A3]';
+
+/** 이름 정의 → 참조 글자로 바꾼다(문자열 상수 안은 건드리지 않음). 파서 어휘가 한글 이름을 못 읽어 미리 바꾼다. */
+export function expandNames(f: string, names: SheetName[]): string {
+  if (!names.length) return f;
+  const sorted = [...names].sort((x, y) => y.name.length - x.name.length);
+  return f.split(/("(?:""|[^"])*")/).map((part, i) => {
+    if (i % 2) return part; // 문자열 상수
+    let out = part;
+    for (const n of sorted) {
+      const esc = n.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`(^|[^A-Za-z0-9_.\u3131-\uD7A3!$'])${esc}(?!${NAME_CHAR}|\\(|!)`, 'gi');
+      out = out.replace(re, (_m, pre: string) => `${pre}${n.ref.replace(/^=/, '')}`);
+    }
+    return out;
+  }).join('');
+}
+
 /** 통합 문서 전체 재계산. 수식은 행 순서로 먼저 계산해 위쪽 참조 사슬의 재귀 깊이를 줄인다. */
-export function recalc(tabs: WorkTab[]): RecalcResult {
+export function recalc(tabs: WorkTab[], names: SheetName[] = []): RecalcResult {
+  const expanded = new Map<string, string>();
+  const formulaOf = (f: string) => {
+    if (!names.length) return f;
+    let x = expanded.get(f);
+    if (x === undefined) { x = expandNames(f, names); expanded.set(f, x); }
+    return x;
+  };
   const byName = new Map(tabs.map((t, i) => [t.name.toLowerCase(), i]));
   const memo: Map<number, Computed>[] = tabs.map(() => new Map());
   const visiting: Set<number>[] = tabs.map(() => new Set());
@@ -227,19 +268,24 @@ export function recalc(tabs: WorkTab[]): RecalcResult {
     depth += 1;
     let out: Computed;
     try {
-      const res = parser.parse(cell.f as string, { sheet: tabs[ti].name, row: cell.r + 1, col: cell.c + 1 });
+      const res = parser.parse(formulaOf(cell.f as string), { sheet: tabs[ti].name, row: cell.r + 1, col: cell.c + 1 });
       if (isFE(res)) out = { v: null, err: res.error };
       else if (res === null || res === undefined) out = { v: 0 };
       else if (typeof res === 'number') out = Number.isFinite(res) ? { v: round15(res) } : { v: null, err: '#NUM!' };
       else if (typeof res === 'string' || typeof res === 'boolean') out = { v: res };
       else out = { v: String(res) };
     } catch (e) {
+      const fnErr = e instanceof SheetFnError ? e : (e as { details?: unknown })?.details instanceof SheetFnError ? (e as { details: SheetFnError }).details : null;
       const msg = e instanceof Error ? e.message : String(e);
-      const unknownFn = /not implemented|is not defined|Function/i.test(msg);
-      if (unknownFn && cell.v !== undefined && cell.v !== null) {
-        out = { v: cell.v, stale: true, why: `지원하지 않는 함수 — 파일에 저장돼 있던 값을 보여 줍니다 (${msg})` };
+      if (fnErr) {
+        out = { v: null, err: fnErr.code, why: fnErr.message };
       } else {
-        out = { v: null, err: unknownFn ? '#NAME?' : '#ERROR!', why: msg };
+        const unknownFn = /not implemented|is not defined|Function/i.test(msg);
+        if (unknownFn && cell.v !== undefined && cell.v !== null) {
+          out = { v: cell.v, stale: true, why: `지원하지 않는 함수 — 파일에 저장돼 있던 값을 보여 줍니다 (${msg})` };
+        } else {
+          out = { v: null, err: unknownFn ? '#NAME?' : '#ERROR!', why: msg };
+        }
       }
     } finally {
       depth -= 1;

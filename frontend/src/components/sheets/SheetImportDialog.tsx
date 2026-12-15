@@ -144,6 +144,16 @@ export function SheetImportDialog({ open, onClose, target, onImported, beforeImp
                   ))}
                 </tbody>
               </table>
+              {(report.preserved || (report.names ?? 0) > 0) && (
+                <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
+                  {[
+                    (report.names ?? 0) > 0 && `정의된 이름 ${report.names}개`,
+                    report.preserved?.vba && '매크로(VBA) 원본 보관 — 실행하지 않음',
+                    report.preserved?.sheets && Object.values(report.preserved.sheets).some((x) => x.charts || x.images)
+                      && `차트 ${Object.values(report.preserved.sheets).reduce((a, x) => a + x.charts, 0)}·그림 ${Object.values(report.preserved.sheets).reduce((a, x) => a + x.images, 0)} 원본 보관 — 내보낼 때 되살림`,
+                  ].filter(Boolean).join(' · ')}
+                </p>
+              )}
               {report.warnings.length > 0 && (
                 <table className="w-full border-t border-border text-sm">
                   <caption className="px-3 pt-2 text-left text-xs text-muted-foreground">빠지는 것</caption>

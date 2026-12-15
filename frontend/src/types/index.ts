@@ -9098,6 +9098,38 @@ export interface SheetStyle {
   border?: Partial<Record<'top' | 'right' | 'bottom' | 'left', SheetBorderSide>>;
 }
 export interface SheetMerge { r: number; c: number; rs: number; cs: number }
+/** 조건부 서식 — cell(값 비교)·text(포함)·dup(중복)·scale(색조)·bar(데이터 막대). 범위는 "A1:C10". */
+export interface SheetCond {
+  range: string;
+  kind: 'cell' | 'text' | 'dup' | 'scale' | 'bar';
+  op?: 'gt' | 'lt' | 'ge' | 'le' | 'eq' | 'ne' | 'between' | 'notbetween';
+  a?: string; b?: string;
+  fill?: string; color?: string;
+  lo?: string; mid?: string; hi?: string; bar?: string;
+}
+/** 데이터 유효성(목록) — items 또는 source(범위 참조) */
+export interface SheetCheck { range: string; kind: 'list'; items: string[]; source?: string; strict: boolean }
+export interface SheetNote { r: number; c: number; text: string; author?: string; at?: string }
+export interface SheetFilter { range: string; rules: { col: number; values: string[] }[]; sort?: { col: number; asc: boolean } }
+export interface SheetChart {
+  id: string; kind: 'bar' | 'col' | 'line' | 'pie' | 'area' | 'scatter'; range: string; title: string;
+  r: number; c: number; w: number; h: number;
+  /** 가져온 파일에 있던 차트 — 내보낼 때 원본 그림을 되살린다 */
+  original?: boolean;
+}
+/** 탭 2·3단계 속성(backend services/spreadsheet/model.py normalize_extras) — 키는 소문자 한 단어 */
+export interface SheetExtras {
+  uid?: string;
+  conds?: SheetCond[];
+  checks?: SheetCheck[];
+  notes?: SheetNote[];
+  filter?: SheetFilter | null;
+  hrows?: number[];
+  hcols?: number[];
+  print?: string | null;
+  charts?: SheetChart[];
+}
+export interface SheetName { name: string; ref: string }
 export interface SheetTabData {
   id?: string;
   name: string;
@@ -9108,6 +9140,7 @@ export interface SheetTabData {
   rowHeights: Record<string, number>;
   merges: SheetMerge[];
   freeze: { rows: number; cols: number };
+  extras?: SheetExtras;
 }
 export interface SheetCompatWarning { sheet: string | null; kind: string; count: number; detail: string }
 export interface SheetDocSummary {
@@ -9125,13 +9158,30 @@ export interface SheetDocSummary {
   tabCount: number;
   cellCount: number;
 }
-export interface SheetDoc extends SheetDocSummary { tabs: SheetTabData[] }
+export interface SheetOriginalParts {
+  filename: string | null;
+  size: number;
+  /** sheets: 탭 uid → {name, charts, images} · vba: 매크로 보관 여부 */
+  parts: { sheets?: Record<string, { name: string; charts: number; images: number }>; vba?: boolean };
+}
+export interface SheetDoc extends SheetDocSummary { tabs: SheetTabData[]; names?: SheetName[]; original?: SheetOriginalParts | null }
 export interface SheetImportReport {
   filename: string;
   sheets: { name: string; hidden: boolean; cells: number; formulas: number; merges: number }[];
   warnings: SheetCompatWarning[];
   stats: { cells: number; formulas: number; merges: number };
+  names?: number;
+  preserved?: SheetOriginalParts['parts'] | null;
 }
+export interface SheetDiffChange { sheet: string; addr: string; r: number; c: number; kind: 'added' | 'removed' | 'changed' | 'style'; before: SheetCellValue | null; after: SheetCellValue | null }
+export interface SheetDiff {
+  from: number; to: number;
+  sheets: { sheet: string; kind: 'added' | 'removed' }[];
+  changes: SheetDiffChange[];
+  counts: { added: number; removed: number; changed: number; style: number };
+  total: number; truncated: boolean;
+}
+export interface SheetSource { kind: string; title: string; columns: string[]; rows: (SheetCellValue | null)[][]; truncated: boolean }
 export interface SheetImportResponse { dryRun: boolean; report: SheetImportReport; doc?: SheetDoc }
 export interface SheetSaveResponse { id: string; version: number; updatedAt: string; updatedBy: string; tabs: { id: string; name: string }[] }
 export interface SheetVersionItem { version: number; title: string; author: string | null; createdAt: string | null }

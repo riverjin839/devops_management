@@ -11,9 +11,21 @@
   "border":{"top":{"style":"thin","color":"#000000"},...}}]``
   키는 소문자 한 단어만 쓴다 — 프론트 axios 의 camel↔snake 키 변환에 걸리지 않게.
 - col_widths / row_heights: ``{"0": 120}`` px. merges: ``[{"r","c","rs","cs"}]``. freeze: ``{"rows","cols"}``.
+- extras(2·3단계): ``{"uid","conds","checks","notes","filter","hrows","hcols","print","charts"}`` — ``normalize_extras``.
+  범위는 ``"A1:C10"`` 문자열. 셀 주소를 객체 키로 쓰지 않는다(axios 키 변환이 ``B3`` → ``_b3`` 로 바꾼다).
+
+  - conds: ``[{"range","kind":"cell|scale|bar|text|dup","op","a","b","fill","color","lo","mid","hi","bar"}]``
+  - checks: ``[{"range","kind":"list","items":[...],"source":"A1:A9","strict":true}]``
+  - notes: ``[{"r","c","text","author","at"}]``
+  - filter: ``{"range":"A1:F99","rules":[{"col":2,"values":[...]}],"sort":{"col":2,"asc":true}}`` 또는 null
+  - hrows / hcols: 숨긴 행·열 번호 목록. print: 인쇄 영역 ``"A1:F20"`` 또는 null
+  - charts: ``[{"id","kind":"bar|line|pie","range","title","r","c","w","h","original"}]``
+    — ``original`` = 가져온 파일에 있던 차트(내보낼 때 원본 그림을 되살린다).
+- 문서 names: ``[{"name","ref"}]`` (이름 정의).
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 MAX_ROWS = 1_048_576
@@ -28,6 +40,17 @@ _STYLE_KEYS = {
     "h", "v", "wrap", "indent", "fmt", "border",
 }
 _BORDER_SIDES = ("top", "right", "bottom", "left")
+MAX_CONDS = 200
+MAX_CHECKS = 500
+MAX_NOTES = 5000
+MAX_CHARTS = 50
+MAX_NAMES = 500
+_RANGE_RE = re.compile(r"^\$?[A-Z]{1,3}\$?[0-9]{1,7}(:\$?[A-Z]{1,3}\$?[0-9]{1,7})?$")
+_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+_NAME_RE = re.compile(r"^[A-Za-z_\\\u3131-\uD7A3][A-Za-z0-9_.\u3131-\uD7A3]{0,254}$")
+COND_KINDS = {"cell", "scale", "bar", "text", "dup"}
+COND_OPS = {"gt", "lt", "ge", "le", "eq", "ne", "between", "notbetween"}
+CHART_KINDS = {"bar", "col", "line", "pie", "area", "scatter"}
 
 
 class SheetFormatError(ValueError):
@@ -146,6 +169,7 @@ def normalize_tab(raw: Any, index: int) -> dict:
     return {
         "name": name,
         "hidden": bool(raw.get("hidden")),
+        "extras": normalize_extras(raw.get("extras"), name),
         "cells": cells,
         "styles": styles,
         "col_widths": _dim("col_widths", MAX_COLS),
@@ -153,6 +177,171 @@ def normalize_tab(raw: Any, index: int) -> dict:
         "merges": merges,
         "freeze": freeze,
     }
+
+
+def _str(v: Any, n: int) -> str:
+    return v.strip()[:n] if isinstance(v, str) else ""
+
+
+def _range(v: Any, name: str, what: str) -> str:
+    s = _str(v, 40).upper().replace("$", "")
+    if not _RANGE_RE.match(s):
+        raise SheetFormatError(f"[{name}] {what} 범위가 잘못됐습니다: {v!r}")
+    return s
+
+
+def _color(v: Any) -> str | None:
+    return v.upper() if isinstance(v, str) and _COLOR_RE.match(v) else None
+
+
+def _scalar(v: Any) -> Any:
+    if isinstance(v, (str, int, float, bool)) and not (isinstance(v, str) and len(v) > 500):
+        return v
+    return None
+
+
+def normalize_extras(raw: Any, name: str = "Sheet") -> dict:
+    """탭 extras 검증 — 모르는 키는 버리고, 범위·색·개수 한도를 확인한다."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise SheetFormatError(f"[{name}] extras 가 객체가 아닙니다")
+    out: dict = {}
+    uid = _str(raw.get("uid"), 40)
+    if uid:
+        out["uid"] = uid
+
+    conds = []
+    for i, c in enumerate(raw.get("conds") or []):
+        if not isinstance(c, dict):
+            continue
+        kind = c.get("kind")
+        if kind not in COND_KINDS:
+            raise SheetFormatError(f"[{name}] 조건부 서식 {i + 1} 종류가 잘못됐습니다: {kind!r}")
+        rule: dict = {"range": _range(c.get("range"), name, f"조건부 서식 {i + 1}"), "kind": kind}
+        if kind == "cell":
+            if c.get("op") not in COND_OPS:
+                raise SheetFormatError(f"[{name}] 조건부 서식 {i + 1} 비교가 잘못됐습니다: {c.get('op')!r}")
+            rule["op"] = c["op"]
+        for k in ("a", "b"):
+            if c.get(k) not in (None, ""):
+                rule[k] = _str(str(c[k]), 255)
+        for k in ("fill", "color", "lo", "mid", "hi", "bar"):
+            col = _color(c.get(k))
+            if col:
+                rule[k] = col
+        conds.append(rule)
+    if len(conds) > MAX_CONDS:
+        raise SheetFormatError(f"[{name}] 조건부 서식 {len(conds)}개 — 시트당 {MAX_CONDS}개까지")
+    if conds:
+        out["conds"] = conds
+
+    checks = []
+    for i, c in enumerate(raw.get("checks") or []):
+        if not isinstance(c, dict):
+            continue
+        items = [str(x)[:255] for x in (c.get("items") or []) if _scalar(x) is not None][:1000]
+        src = _str(c.get("source"), 80)
+        if not items and not src:
+            raise SheetFormatError(f"[{name}] 데이터 유효성 {i + 1} 에 목록 항목이 없습니다")
+        rule = {"range": _range(c.get("range"), name, f"데이터 유효성 {i + 1}"), "kind": "list", "items": items,
+                "strict": c.get("strict") is not False}
+        if src:
+            rule["source"] = src
+        checks.append(rule)
+    if len(checks) > MAX_CHECKS:
+        raise SheetFormatError(f"[{name}] 데이터 유효성 {len(checks)}개 — 시트당 {MAX_CHECKS}개까지")
+    if checks:
+        out["checks"] = checks
+
+    notes = []
+    seen: set[tuple[int, int]] = set()
+    for n in raw.get("notes") or []:
+        if not isinstance(n, dict) or not _str(n.get("text"), 1):
+            continue
+        r = _int(n.get("r"), 0, MAX_ROWS, f"[{name}] 메모 행")
+        c = _int(n.get("c"), 0, MAX_COLS, f"[{name}] 메모 열")
+        if (r, c) in seen:
+            continue
+        seen.add((r, c))
+        notes.append({"r": r, "c": c, "text": _str(n.get("text"), 4000), "author": _str(n.get("author"), 100),
+                      "at": _str(n.get("at"), 40)})
+    if len(notes) > MAX_NOTES:
+        raise SheetFormatError(f"[{name}] 메모 {len(notes)}개 — 시트당 {MAX_NOTES}개까지")
+    if notes:
+        out["notes"] = notes
+
+    f = raw.get("filter")
+    if isinstance(f, dict) and f.get("range"):
+        rules = []
+        for rl in f.get("rules") or []:
+            if isinstance(rl, dict) and isinstance(rl.get("col"), int) and 0 <= rl["col"] < MAX_COLS:
+                vals = [_scalar(x) for x in (rl.get("values") or [])][:5000]
+                rules.append({"col": rl["col"], "values": [v for v in vals if v is not None] if vals else []})
+        flt: dict = {"range": _range(f.get("range"), name, "자동 필터"), "rules": rules}
+        so = f.get("sort")
+        if isinstance(so, dict) and isinstance(so.get("col"), int):
+            flt["sort"] = {"col": so["col"], "asc": so.get("asc") is not False}
+        out["filter"] = flt
+
+    for key, hi in (("hrows", MAX_ROWS), ("hcols", MAX_COLS)):
+        vals = sorted({v for v in (raw.get(key) or []) if isinstance(v, int) and not isinstance(v, bool) and 0 <= v < hi})
+        if len(vals) > 100_000:
+            raise SheetFormatError(f"[{name}] 숨긴 {'행' if key == 'hrows' else '열'}이 너무 많습니다")
+        if vals:
+            out[key] = vals
+
+    if raw.get("print"):
+        out["print"] = _range(raw.get("print"), name, "인쇄 영역")
+
+    charts = []
+    for i, ch in enumerate(raw.get("charts") or []):
+        if not isinstance(ch, dict):
+            continue
+        kind = ch.get("kind")
+        if kind not in CHART_KINDS:
+            raise SheetFormatError(f"[{name}] 차트 {i + 1} 종류가 잘못됐습니다: {kind!r}")
+        def _num(k: str, lo: int, hi: int, dflt: int) -> int:
+            v = ch.get(k)
+            return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v < hi else dflt
+        chart = {"id": _str(ch.get("id"), 40) or f"c{i + 1}", "kind": kind,
+                 "range": _range(ch.get("range"), name, f"차트 {i + 1}") if ch.get("range") else "",
+                 "title": _str(ch.get("title"), 200), "r": _num("r", 0, MAX_ROWS, 0), "c": _num("c", 0, MAX_COLS, 0),
+                 "w": _num("w", 80, 4000, 480), "h": _num("h", 60, 4000, 288)}
+        if ch.get("original"):
+            chart["original"] = True
+        charts.append(chart)
+    if len(charts) > MAX_CHARTS:
+        raise SheetFormatError(f"[{name}] 차트 {len(charts)}개 — 시트당 {MAX_CHARTS}개까지")
+    if charts:
+        out["charts"] = charts
+    return out
+
+
+def normalize_names(raw: Any) -> list[dict]:
+    """이름 정의 검증 — ``[{"name","ref"}]``. 이름은 Excel 규칙(글자·_ 로 시작, 셀 주소 모양 금지)."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise SheetFormatError("이름 정의가 목록이 아닙니다")
+    out: list[dict] = []
+    seen: set[str] = set()
+    for n in raw:
+        if not isinstance(n, dict):
+            continue
+        nm = _str(n.get("name"), 255)
+        ref = _str(n.get("ref"), 500)
+        if not nm or not ref:
+            continue
+        if not _NAME_RE.match(nm) or _RANGE_RE.match(nm.upper()) or nm.upper() in ("TRUE", "FALSE", "R", "C"):
+            raise SheetFormatError(f"이름 '{nm}' 은(는) 쓸 수 없습니다 — 글자·_ 로 시작하고 셀 주소 모양이 아니어야 합니다")
+        if nm.lower() in seen:
+            raise SheetFormatError(f"이름 '{nm}' 이(가) 겹칩니다")
+        seen.add(nm.lower())
+        out.append({"name": nm, "ref": ref.lstrip("=")})
+    if len(out) > MAX_NAMES:
+        raise SheetFormatError(f"이름 정의 {len(out)}개 — 문서당 {MAX_NAMES}개까지")
+    return out
 
 
 def normalize_tabs(raw_tabs: Any) -> list[dict]:
@@ -172,4 +361,4 @@ def normalize_tabs(raw_tabs: Any) -> list[dict]:
 
 def empty_tab(name: str = "Sheet1") -> dict:
     return {"name": name, "hidden": False, "cells": [], "styles": [], "col_widths": {}, "row_heights": {},
-            "merges": [], "freeze": {"rows": 0, "cols": 0}}
+            "merges": [], "freeze": {"rows": 0, "cols": 0}, "extras": {}}

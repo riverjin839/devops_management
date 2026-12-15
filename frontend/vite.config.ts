@@ -22,6 +22,7 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,
+        ws: true, // 시트 함께 편집·K8S exec 등 WebSocket 도 백엔드로
       },
     },
   },
