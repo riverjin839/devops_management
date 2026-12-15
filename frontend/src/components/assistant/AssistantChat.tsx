@@ -28,6 +28,8 @@ interface ChatMsg {
   steps?: AssistantStep[];
   attachments?: Attachment[];
   streaming?: boolean;
+  /** 시스템 줄의 부연 — hover(ⓘ)로만 보인다 */
+  hint?: string;
   /** 저장된 답 메시지 id — 평가 버튼 대상(저장 못 한 답·폴백 답은 없음) */
   serverId?: string | null;
   feedback?: AssistantFeedbackRating | null;
@@ -192,9 +194,12 @@ export function AssistantChat() {
     abortRef.current = ac;
     // 이 실행이 아직 화면에 붙어 있는지 — 대화를 옮기면 떼어 낸다(위 effect).
     const live = () => abortRef.current === ac;
-    // 끊긴 스트림·중지 — 말풍선을 닫고 진행 중이던 조사 걸음은 '중단됨'으로(조회 중 표시가 남지 않게).
-    const closeAnswer = () => setMessages((prev) => prev.map((m) => (m.id === answerId && m.streaming
-      ? { ...m, streaming: false, steps: m.steps?.map((x) => (x.status === 'running' ? { ...x, status: 'error' as const, summary: '중단됨' } : x)) }
+    // 끊긴 스트림·중지 — 말풍선을 닫고 진행 중이던 조사 걸음을 닫는다(조회 중 표시가 남지 않게).
+    // 사용자가 멈춘 걸음은 실패가 아니라 회색 '중단됨'(stopped), 스트림이 끊긴 걸음만 실패(error).
+    const closeAnswer = (by: 'user' | 'stream' = 'stream') => setMessages((prev) => prev.map((m) => (m.id === answerId && m.streaming
+      ? { ...m, streaming: false, steps: m.steps?.map((x) => (x.status === 'running'
+        ? { ...x, status: by === 'user' ? 'stopped' as const : 'error' as const, summary: '중단됨' }
+        : x)) }
       : m)));
     setBusy(true);
     try {
@@ -244,8 +249,8 @@ export function AssistantChat() {
         // 떼어 낸 실행의 실패 — 지금 화면과 무관하다.
       } else if (ac.signal.aborted) {
         // 사용자가 중지 — 서버는 연결이 끊기면 생성을 멈추고 이 턴은 저장하지 않는다.
-        if (gotDelta || started) closeAnswer();
-        push({ role: 'system', content: '중지했습니다 — 이 질문과 답은 대화 기록에 남지 않습니다.' });
+        if (gotDelta || started) closeAnswer('user');
+        push({ role: 'system', content: '중지됨', hint: '이 질문과 답은 대화 기록에 남지 않습니다.' });
       } else if (gotDelta) {
         setMessages((prev) => prev.map((m) => (m.id === answerId ? { ...m, streaming: false } : m)));
       } else if (err instanceof StreamHttpError && err.status === 429) {
@@ -492,7 +497,10 @@ export function AssistantChat() {
                       )}
                     </div>
                   ) : m.role === 'system' ? (
-                    <div className="w-full rounded-xl border border-border px-3 py-2 text-sm text-muted-foreground">{m.content}</div>
+                    <div className="flex w-full items-center gap-1 rounded-xl border border-border px-3 py-2 text-sm text-muted-foreground">
+                      {m.content}
+                      {m.hint && <InfoHint text={m.hint} label={m.content} />}
+                    </div>
                   ) : (
                     <div className="w-full space-y-2">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -523,10 +531,12 @@ export function AssistantChat() {
                       {!!m.requests?.length && <InfoRequestChips requests={m.requests} onProvide={(t) => send(t)} />}
                       {!m.streaming && (
                         <div className="flex gap-1">
-                          <button type="button" onClick={() => copy(m.content)} title="복사" aria-label="답 복사"
-                            className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
+                          {m.content.trim() !== '' && (
+                            <button type="button" onClick={() => copy(m.content)} title="복사" aria-label="답 복사"
+                              className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           {m.id === lastAssistantId && (
                             <button type="button" onClick={regenerate} disabled={busy} title="다시 생성" aria-label="다시 생성"
                               className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">

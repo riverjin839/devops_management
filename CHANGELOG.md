@@ -8,7 +8,12 @@
 
 ## [Unreleased]
 
-1.151.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.151.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.151.1] - 2026-12-15
+
+### Changed
+- **DEVOPS AI ASSISTANT 중지 화면 다듬기** — 답하는 중 「중지」를 누르면 진행 중이던 조사 걸음을 실패(빨강)가 아니라 회색 「중단됨」으로 표시하고(머리 줄 「중단 N」, 「확인 못 함」 줄에도 넣지 않음), 안내는 「중지됨」 한 단어로 줄이고 '대화 기록에 남지 않음'은 hover(ⓘ)로 옮겼다. 내용이 빈 답에는 복사 버튼을 띄우지 않는다. 스트림이 끊긴 경우는 그대로 실패로 둔다. Frontend: `assistant/AssistantChat.tsx`·`InvestigationSteps.tsx`, `AssistantStep.status` 에 `stopped`.
 
 ### Removed
 
