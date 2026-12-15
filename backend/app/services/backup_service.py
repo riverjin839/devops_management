@@ -63,6 +63,9 @@ LOG_TABLES: frozenset[str] = frozenset({
     "alert_events",
     "observability_snapshots",
     "k8s_events",
+    # K8S 리소스 변경 이력·비교 기준점(정규화 본문 캐시 — 다음 수집이 다시 만든다).
+    "k8s_resource_changes",
+    "k8s_resource_states",
     # AI 자동 분석 이력 — 알람과 함께 무한 증가하는 로그성 테이블.
     "incident_analyses",
     # AI 챗봇 대화 이력 — 로그성.

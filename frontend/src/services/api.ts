@@ -3308,6 +3308,27 @@ export const k8sHelmApi = {
     ),
 };
 
+export const k8sChangesApi = {
+  list: (clusterId: string, p: { hours: number; namespace?: string[]; kind?: string[]; q?: string; events?: boolean }) =>
+    api.get<import('@/types').K8sChangesResponse>(`/k8s/${clusterId}/changes`, {
+      params: {
+        hours: p.hours,
+        namespace: p.namespace?.length ? p.namespace.join(',') : undefined,
+        kind: p.kind?.length ? p.kind.join(',') : undefined,
+        q: p.q || undefined,
+        events: p.events || undefined,
+      },
+    }),
+  forResource: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sResourceChangesResponse>(`/k8s/${clusterId}/changes/${kind}/${namespace || '-'}/${name}`),
+  relations: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sRelationsResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace || '-'}/${name}/relations`, { timeout: 60_000 }),
+  collect: (clusterId: string) => api.post<{ queued: boolean }>(`/k8s/${clusterId}/changes/collect`),
+  settings: () => api.get<import('@/types').K8sChangeSettings>('/k8s-changes/settings'),
+  saveSettings: (body: Partial<Omit<import('@/types').K8sChangeSettings, 'availableKinds'>>) =>
+    api.put<import('@/types').K8sChangeSettings>('/k8s-changes/settings', body),
+};
+
 // ── 스트리밍 URL 헬퍼 (인증 fetch / WebSocket 에서 사용) ──────────────────────
 export const k8sStreamUrls = {
   /** 클러스터 이벤트 SSE — Authorization 헤더 fetch 로 소비. */
