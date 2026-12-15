@@ -1,7 +1,7 @@
 // DevOps Manager ▸ 라이프사이클 탭 — 클러스터 × Day 0(설계)·1(구축)·2(운영)·3(고도화) 시트(`GET /lifecycle/overview`).
 // 행 = 클러스터(문제 먼저, 정상은 「정상 N개」로 접기), 열 = 단계. 사유·용어 설명은 hover.
-// 판정은 저장된 최신 결과만 읽는다 — 점검 실행·수동 확인·단계 전환은 클러스터별 K8S 인스펙터
-// (`/manager/clusters/:id/inspector?kind=dayN`)가 맡는다.
+// 판정은 K8S 인스펙터 DAY 그룹의 저장된 최신 결과만 읽는다 — 점검 실행·단계 전환은 클러스터별 K8S 인스펙터
+// (`/manager/clusters/:id/inspector?groups=dayN`)가 맡는다.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ScanSearch, Server } from 'lucide-react';
@@ -10,7 +10,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint } from '@/components/common/InfoHint';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/EmptyState';
 import { useLifecycleOverview } from '@/hooks/useLifecycle';
-import type { LifecycleCheck, LifecycleOverviewCluster, LifecycleStage, ManagerLevel } from '@/types';
+import type { LifecycleOverview, LifecycleOverviewCluster, LifecycleStage, ManagerLevel } from '@/types';
 import { LevelIcon } from '../badges';
 import { OkFold } from '../ManagerClusterList';
 import { BTN, LEVEL_RANK, SHEET_TD, SHEET_TH } from '../shared';
@@ -120,7 +120,7 @@ function ClusterSheet({ clusters, selected, onSelect }: {
 }
 
 /** 선택 클러스터 — 행 = Day, 현재 단계 문제 항목은 이름만(상태는 아이콘). */
-function StageSheet({ c, checks }: { c: LifecycleOverviewCluster; checks: LifecycleCheck[] }) {
+function StageSheet({ c, checks }: { c: LifecycleOverviewCluster; checks: LifecycleOverview['checks'] }) {
   const cur = STAGES.indexOf(c.stage);
   const titleOf = (key: string) => checks.find((x) => x.key === key)?.title ?? key;
   return (
@@ -159,7 +159,7 @@ function StageSheet({ c, checks }: { c: LifecycleOverviewCluster; checks: Lifecy
               </td>
               <td className={cn(SHEET_TD, 'w-px whitespace-nowrap text-right')}>
                 {!future && (
-                  <Link to={`/manager/clusters/${c.id}/inspector?kind=${s}`} className={BTN}
+                  <Link to={`/manager/clusters/${c.id}/inspector?groups=${s}`} className={BTN}
                     title={`${c.name} ${STAGE_META[s].label} 점검 — K8S 인스펙터`} aria-label={`${STAGE_META[s].label} K8S 인스펙터에서 열기`}>
                     <ScanSearch className="h-4 w-4" aria-hidden="true" />점검
                   </Link>

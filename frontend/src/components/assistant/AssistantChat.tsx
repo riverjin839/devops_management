@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { ArrowUp, AtSign, Bot, Copy, FileText, Loader2, Paperclip, RotateCcw, ShieldCheck, Square, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CitationList } from '@/components/common/CitationList';
@@ -12,10 +10,11 @@ import { StreamHttpError, describeLlmError, streamChat } from '@/components/agen
 import { agentApi } from '@/services/api';
 import { useClusters } from '@/hooks/useCluster';
 import { assistantKeys, useAssistantMessages, useAssistantProjects, useAssistantSkills } from '@/hooks/useAssistant';
-import type { AgentInfoRequest, AssistantSkill, AssistantStep, RagCitation } from '@/types';
+import type { AgentInfoRequest, AssistantFeedbackRating, AssistantSkill, AssistantStep, RagCitation } from '@/types';
 import { cn, generateUUID } from '@/lib/utils';
 import { ASSISTANT_BASE, ASSISTANT_NAME } from './shared';
 import { InvestigationSteps } from './InvestigationSteps';
+import { AnswerMarkdown, FeedbackButtons, GapNotice } from './AnswerQuality';
 
 interface ChatMsg {
   id: string;
@@ -29,6 +28,13 @@ interface ChatMsg {
   steps?: AssistantStep[];
   attachments?: Attachment[];
   streaming?: boolean;
+  /** 시스템 줄의 부연 — hover(ⓘ)로만 보인다 */
+  hint?: string;
+  /** 저장된 답 메시지 id — 평가 버튼 대상(저장 못 한 답·폴백 답은 없음) */
+  serverId?: string | null;
+  feedback?: AssistantFeedbackRating | null;
+  feedbackReason?: string | null;
+  feedbackNote?: string | null;
 }
 
 interface Attachment {
@@ -57,6 +63,8 @@ export function AssistantChat() {
   const navigate = useNavigate();
   // 같은 주소로 다시 들어와도(새 대화 화면에서 「새 대화」) 탐색마다 key 가 바뀐다 — 화면 초기화 기준.
   const navKey = useLocation().key;
+  // 답의 근거 번호를 누르면 그 답의 조사 과정을 펼치고 해당 걸음을 강조한다.
+  const [cite, setCite] = useState<{ msgId: string; i: number; key: number } | null>(null);
   const qc = useQueryClient();
   const toast = useToast();
   const { data: skillsData } = useAssistantSkills();
@@ -106,7 +114,8 @@ export function AssistantChat() {
     if (serverMsgs) {
       setMessages(serverMsgs.map((m) => ({
         id: m.id, role: m.role, content: m.content, model: m.model, citations: m.citations, requests: m.requests,
-        steps: m.steps,
+        steps: m.steps, serverId: m.role === 'assistant' ? m.id : null,
+        feedback: m.feedback ?? null, feedbackReason: m.feedbackReason ?? null, feedbackNote: m.feedbackNote ?? null,
       })));
     }
   }, [conversationId, serverMsgs, navKey]);
@@ -185,9 +194,12 @@ export function AssistantChat() {
     abortRef.current = ac;
     // 이 실행이 아직 화면에 붙어 있는지 — 대화를 옮기면 떼어 낸다(위 effect).
     const live = () => abortRef.current === ac;
-    // 끊긴 스트림·중지 — 말풍선을 닫고 진행 중이던 조사 걸음은 '중단됨'으로(조회 중 표시가 남지 않게).
-    const closeAnswer = () => setMessages((prev) => prev.map((m) => (m.id === answerId && m.streaming
-      ? { ...m, streaming: false, steps: m.steps?.map((x) => (x.status === 'running' ? { ...x, status: 'error' as const, summary: '중단됨' } : x)) }
+    // 끊긴 스트림·중지 — 말풍선을 닫고 진행 중이던 조사 걸음을 닫는다(조회 중 표시가 남지 않게).
+    // 사용자가 멈춘 걸음은 실패가 아니라 회색 '중단됨'(stopped), 스트림이 끊긴 걸음만 실패(error).
+    const closeAnswer = (by: 'user' | 'stream' = 'stream') => setMessages((prev) => prev.map((m) => (m.id === answerId && m.streaming
+      ? { ...m, streaming: false, steps: m.steps?.map((x) => (x.status === 'running'
+        ? { ...x, status: by === 'user' ? 'stopped' as const : 'error' as const, summary: '중단됨' }
+        : x)) }
       : m)));
     setBusy(true);
     try {
@@ -210,7 +222,7 @@ export function AssistantChat() {
           if (gotDelta) {
             setMessages((prev) => prev.map((m) => (m.id === answerId
               ? { ...m, streaming: false, model: done.model, citations: done.citations, requests: done.requests,
-                steps: done.steps ?? m.steps,
+                steps: done.steps ?? m.steps, serverId: done.message_id ?? null,
                 searchQuery: done.retrieval?.rewritten ? done.retrieval.searchQuery : undefined }
               : m)));
           } else {
@@ -237,8 +249,8 @@ export function AssistantChat() {
         // 떼어 낸 실행의 실패 — 지금 화면과 무관하다.
       } else if (ac.signal.aborted) {
         // 사용자가 중지 — 서버는 연결이 끊기면 생성을 멈추고 이 턴은 저장하지 않는다.
-        if (gotDelta || started) closeAnswer();
-        push({ role: 'system', content: '중지했습니다 — 이 질문과 답은 대화 기록에 남지 않습니다.' });
+        if (gotDelta || started) closeAnswer('user');
+        push({ role: 'system', content: '중지됨', hint: '이 질문과 답은 대화 기록에 남지 않습니다.' });
       } else if (gotDelta) {
         setMessages((prev) => prev.map((m) => (m.id === answerId ? { ...m, streaming: false } : m)));
       } else if (err instanceof StreamHttpError && err.status === 429) {
@@ -485,14 +497,21 @@ export function AssistantChat() {
                       )}
                     </div>
                   ) : m.role === 'system' ? (
-                    <div className="w-full rounded-xl border border-border px-3 py-2 text-sm text-muted-foreground">{m.content}</div>
+                    <div className="flex w-full items-center gap-1 rounded-xl border border-border px-3 py-2 text-sm text-muted-foreground">
+                      {m.content}
+                      {m.hint && <InfoHint text={m.hint} label={m.content} />}
+                    </div>
                   ) : (
                     <div className="w-full space-y-2">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <span className="font-semibold text-foreground">{ASSISTANT_NAME}</span>
                         {m.model && <span>{m.model}</span>}
                       </div>
-                      {!!m.steps?.length && <InvestigationSteps steps={m.steps} live={!!m.streaming} />}
+                      {!!m.steps?.length && (
+                        <InvestigationSteps steps={m.steps} live={!!m.streaming}
+                          focus={cite?.msgId === m.id ? cite.i : null} focusKey={cite?.key} />
+                      )}
+                      {!m.streaming && <GapNotice steps={m.steps} />}
                       {m.streaming && !m.content ? (
                         m.steps?.length ? null : (
                           <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />조사 중</div>
@@ -504,22 +523,34 @@ export function AssistantChat() {
                         </p>
                       ) : (
                         <div className="prose prose-sm max-w-none text-foreground dark:prose-invert [&_pre]:overflow-x-auto [&_pre]:text-xs">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                          <AnswerMarkdown content={m.content} steps={m.steps}
+                            onCite={(i) => setCite((c) => ({ msgId: m.id, i, key: (c?.key ?? 0) + 1 }))} />
                         </div>
                       )}
                       {!!m.citations?.length && <CitationList citations={m.citations} searchQuery={m.searchQuery} />}
                       {!!m.requests?.length && <InfoRequestChips requests={m.requests} onProvide={(t) => send(t)} />}
                       {!m.streaming && (
                         <div className="flex gap-1">
-                          <button type="button" onClick={() => copy(m.content)} title="복사" aria-label="답 복사"
-                            className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
+                          {m.content.trim() !== '' && (
+                            <button type="button" onClick={() => copy(m.content)} title="복사" aria-label="답 복사"
+                              className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           {m.id === lastAssistantId && (
                             <button type="button" onClick={regenerate} disabled={busy} title="다시 생성" aria-label="다시 생성"
                               className="flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
                               <RotateCcw className="h-3.5 w-3.5" />
                             </button>
+                          )}
+                          {m.serverId && (
+                            <FeedbackButtons messageId={m.serverId}
+                              value={{ feedback: m.feedback, feedbackReason: m.feedbackReason, feedbackNote: m.feedbackNote }}
+                              onChange={(v) => {
+                                setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, ...v } : x)));
+                                if (conversationId) qc.invalidateQueries({ queryKey: assistantKeys.messages(conversationId) });
+                                qc.invalidateQueries({ queryKey: assistantKeys.skills });
+                              }} />
                           )}
                         </div>
                       )}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { InfoHint } from '@/components/common';
 import type { AssistantStep } from '@/types';
@@ -11,13 +11,23 @@ function fmtMs(ms: number): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms}ms`;
 }
 
-/** 답 위의 「조사 과정」 시트 — 걸음마다 도구·대상·결과. 명령(cmd) 열은 관리자에게만 온다. */
-export function InvestigationSteps({ steps, live }: { steps: AssistantStep[]; live: boolean }) {
+/**
+ * 답 위의 「조사 과정」 시트 — 걸음마다 도구·대상·결과. 명령(cmd) 열은 관리자에게만 온다.
+ * ``focus`` — 답의 근거 번호를 누르면 펼치고 그 걸음 행을 강조한다(``focusKey`` 로 같은 번호 재클릭도 반영).
+ */
+export function InvestigationSteps({ steps, live, focus = null, focusKey = 0 }: {
+  steps: AssistantStep[]; live: boolean; focus?: number | null; focusKey?: number;
+}) {
   const [open, setOpen] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (focus != null) setOpen(true);
+  }, [focus, focusKey]);
   if (steps.length === 0) return null;
   const expanded = open ?? live;
   const total = steps.reduce((a, s) => a + (s.ms || 0), 0);
   const failed = steps.filter((s) => s.status === 'error').length;
+  const skipped = steps.filter((s) => s.status === 'skipped').length;
+  const stopped = steps.filter((s) => s.status === 'stopped').length;
   const showCmd = steps.some((s) => s.cmd);
 
   return (
@@ -33,6 +43,8 @@ export function InvestigationSteps({ steps, live }: { steps: AssistantStep[]; li
           조사 과정
           <span className="tabular-nums">{steps.length}단계 · {fmtMs(total)}</span>
           {failed > 0 && <span className="text-status-critical">실패 {failed}</span>}
+          {skipped > 0 && <span>건너뜀 {skipped}</span>}
+          {stopped > 0 && <span>중단 {stopped}</span>}
         </button>
         <InfoHint text={STEPS_HINT} label="조사 과정" />
       </div>
@@ -50,11 +62,11 @@ export function InvestigationSteps({ steps, live }: { steps: AssistantStep[]; li
           </thead>
           <tbody>
             {steps.map((s) => (
-              <tr key={s.i}>
+              <tr key={s.i} className={cn(focus === s.i && 'bg-primary/10')}>
                 <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{s.i}</td>
                 <td className={cn(SHEET_TD, 'font-mono')}>{s.tool}</td>
                 <td className={cn(SHEET_TD, 'text-muted-foreground')}>{s.target || '—'}</td>
-                <td className={cn(SHEET_TD, s.status === 'error' && 'text-status-critical')}>
+                <td className={cn(SHEET_TD, s.status === 'error' && 'text-status-critical', (s.status === 'skipped' || s.status === 'stopped') && 'text-muted-foreground')}>
                   {s.status === 'running'
                     ? <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" />조회 중</span>
                     : s.summary}

@@ -98,7 +98,7 @@ export interface PlacedPodLike {
   spec?: { nodeName?: string };
 }
 
-/** 노드 region 라벨 + Pod 배치 → 리전별 Pod 수·노드 수 */
+/** 노드 region 라벨 + Pod 배치 → 리전별 파드 수·노드 수 */
 export function aggregateNodes(
   nodes: readonly NodeLike[],
   pods: readonly PlacedPodLike[],

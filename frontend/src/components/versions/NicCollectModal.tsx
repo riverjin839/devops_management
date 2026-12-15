@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { X, Cable, Play, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { X, Cable, Play, Loader2 } from 'lucide-react';
 import { bulkExecApi } from '@/services/api';
 import type { NodeSummary } from '@/services/api';
 import type { NicCollectRequest, NicCollectResponse } from '@/types';
@@ -12,6 +12,7 @@ import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface Props {
   open: boolean;
@@ -241,8 +242,8 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
             <div className="border border-border rounded-xl overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border">
                 {result.changed === result.hosts.length
-                  ? <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground" />
-                  : <AlertTriangle className="w-3.5 h-3.5 text-status-warning" />}
+                  ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
+                  : <CIRCLE_ICON.warning className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
                   저장 {result.changed}대{result.changed < result.hosts.length ? ` · 실패 ${result.hosts.length - result.changed}대` : ''}
                 </span>

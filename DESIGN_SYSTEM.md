@@ -614,7 +614,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 - 레일 순서는 상태에 따라 재배치하지 않는다 — 폴링마다 항목이 움직이면 누르려던 자리에 다른 클러스터가 온다. 비정상은 상단 "비정상 N개만 보기" 토글로 좁혀 보고(지금 선택한 클러스터는 남긴다), 묶음은 운영등급 순(등급 안은 `seq`)이다. 이름 검색은 레일이 아니라 Ctrl+K 커맨드 팔레트가 맡는다.
 - 선택한 클러스터는 배경 + 바깥 링(`ring-2 ring-primary`) + 버튼 높이에 비례한 왼쪽 막대로 표시한다. 보호 등급 클러스터(Settings 운영레벨의 `guarded` — 기본 production·dr, `isGuardedLevel`)는 상태와 무관하게 좌측 하단 방패(`ShieldAlert`) 표식과 툴팁 "보호 등급" 을 단다. 묶음 라벨도 운영레벨 이름(`levelLabel`)을 쓰고 괄호 설명은 레일에서 뺀다.
 - 클러스터 목록이 비었을 때 불러오는 중(스켈레톤)·조회 실패(다시 시도)·등록 없음(클러스터 관리 링크)을 구분한다 — 페이지는 `isLoading`·`error`·`onRetry` 를 넘긴다(허브는 넘김, 다른 화면은 선택).
-- 상태는 색만으로 전하지 않는다 — 비정상은 아이콘 모양으로 구분하고, 툴팁·`aria-label` 에 `StatusBadge` 어휘(정상/경고/위험/미연결)를 붙인다.
+- 상태 아이콘은 같은 원을 색으로만 구분한다(§12.12.3, 2026-12-15) — 색에 기대는 대신 툴팁·`aria-label` 에 `StatusBadge` 어휘(정상/경고/위험/미연결)를 반드시 붙인다.
 - 키보드 — Tab 정지점은 목록 전체에 하나(roving tabindex), ↑/↓/Home/End 로 이동한다. 단일 선택은 `aria-current`, 다중 선택은 `aria-pressed`. 폭 조절 핸들(`ResizeHandle`)은 포커스 후 ←/→ 로 조절하고 Home 으로 기본값을 되돌린다.
 - `MacCard` 등 본문 wrapper 와 같은 row 에 둔다.
 
@@ -1150,6 +1150,13 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 로그 중심 패턴, 탭 허브 규칙 §12.12.2 | `components/k8s-inspector/NodeInspectorView.tsx`, `pages/EtcdCtlPage.tsx` |
 
 새 영역 패턴이 굳어지면 이 표에 한 줄 추가한다.
+
+**상태 아이콘은 원 하나, 색으로만 구분한다(2026-12-15, 사용자 결정).** 모든 영역의 상태 표시는 같은 채운 원
+(`common/StatusBadge` 의 `StatusCircle` — `StatusIcon`·`StatusBadge`·`ClusterCheckIcon`·Manager `LevelIcon` 이 모두 이것을 쓴다)이고,
+체크·삼각형·X 같은 모양으로 상태를 나누지 않는다. 정상 = 중립(Manager 클래식 테마만 녹색), 경고·위험·미연결·정보 = 상태색, 없음·알 수 없음 = 옅은 회색.
+색을 못 읽는 사용자를 위해 상태 이름은 툴팁·`aria-label` 로 함께 준다. 실행 중만 예외로 스피너다.
+화면 코드에서 lucide 아이콘을 상태별로 고를 때도 `CIRCLE_ICON.{healthy,warning,critical,pending,info,neutral}` 을 쓴다(같은 원 컴포넌트를 lucide 자리에 그대로 끼운다).
+오류 문구·경고 배너·확인창·토스트·버튼·위험도(risk)·겹침 같은 안내 표식은 상태 표시가 아니라서 기존 아이콘을 그대로 쓴다.
 
 ### 12.12.4 시트 우선 — 카드 대신 엑셀 시트형 표 (2026-12-09, 사용자 결정)
 

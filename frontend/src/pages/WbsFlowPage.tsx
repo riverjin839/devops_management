@@ -16,6 +16,7 @@ import { useProjects } from '@/hooks/useProjects';
 import { ProjectHeader } from '@/components/wbs/ProjectHeader';
 import { ProjectFormModal } from '@/components/wbs/ProjectFormModal';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -101,11 +102,11 @@ interface AssigneeRow {
 function StatusIcon({ status, type }: { status: string; type: 'task' | 'issue' }) {
   if (type === 'issue') {
     return status === 'resolved'
-      ? <CheckCircle2 className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-      : <AlertCircle className="w-3 h-3 text-status-critical flex-shrink-0" />;
+      ? <CIRCLE_ICON.healthy className="w-3 h-3" />
+      : <CIRCLE_ICON.critical className="w-3 h-3" />;
   }
   const icons: Record<string, JSX.Element> = {
-    done:        <CheckCircle2 className="w-3 h-3 text-muted-foreground flex-shrink-0" />,
+    done:        <CIRCLE_ICON.healthy className="w-3 h-3" />,
     in_progress: <Clock className="w-3 h-3 text-chart-3-text flex-shrink-0" />,
     review_test: <Clock className="w-3 h-3 text-chart-4-text flex-shrink-0" />,
     todo:        <Circle className="w-3 h-3 text-muted-foreground flex-shrink-0" />,
@@ -450,7 +451,7 @@ function PersonalGanttView({
                 <tr key={iss.id} className={bgClass}>
                   <td className={`sticky left-0 z-10 border-b border-r border-border px-3 py-1.5 align-middle ${stickyBg}`}>
                     <div className="flex items-center gap-1.5">
-                      <AlertCircle className={`w-3 h-3 flex-shrink-0 ${iss.closedAt ? 'text-muted-foreground' : 'text-status-critical'}`} />
+                      {iss.closedAt ? <CIRCLE_ICON.healthy className="w-3 h-3" /> : <CIRCLE_ICON.critical className="w-3 h-3" />}
                       <span className="truncate max-w-[180px] font-medium leading-tight">{stripHtml(iss.content)}</span>
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5 ml-4">{iss.category}</div>
@@ -1008,9 +1009,9 @@ export function WbsFlowPage() {
           <span className="font-medium">범례:</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-1/30 inline-block" /> 작업</span>
           <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-7/30 inline-block" /> 이슈</span>
-          <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-muted-foreground" /> 완료/해결</span>
+          <span className="flex items-center gap-1"><CIRCLE_ICON.healthy className="w-3 h-3" /> 완료/해결</span>
           <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-chart-3-text" /> 진행중</span>
-          <span className="flex items-center gap-1"><AlertCircle className="w-3 h-3 text-status-critical" /> 미해결</span>
+          <span className="flex items-center gap-1"><CIRCLE_ICON.critical className="w-3 h-3" /> 미해결</span>
           <span className="ml-auto text-xs">클릭 시 상세 정보</span>
         </div>
       </PageShell>

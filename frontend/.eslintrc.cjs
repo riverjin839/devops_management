@@ -90,7 +90,8 @@ module.exports = {
     'plugin:react-hooks/recommended',
     'plugin:jsx-a11y/recommended',
   ],
-  ignorePatterns: ['dist', '.eslintrc.cjs'],
+  // src/vendor: 외부 원본(chart-maker) 사본 — scripts/chart-maker/sync_vendor.py 로만 갱신
+  ignorePatterns: ['dist', '.eslintrc.cjs', 'src/vendor'],
   parser: '@typescript-eslint/parser',
   plugins: ['react-refresh', 'jsx-a11y'],
   rules: {

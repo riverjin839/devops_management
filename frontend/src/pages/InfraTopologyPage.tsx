@@ -44,6 +44,7 @@ import type {
   TopologyTraceResponse,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // ── Role 메타 ────────────────────────────────────────────────────────────────
 const ROLE_META: Record<InfraNodeRole, { label: string; color: string; bg: string; dot: string }> = {
@@ -791,8 +792,8 @@ export function InfraTopologyPage() {
                 >
                   <div className="flex items-center gap-2">
                     {syncResult.failed > 0 || syncResult.partialFailure
-                      ? <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-status-warning" />
-                      : <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 text-status-healthy" />}
+                      ? <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
+                      : <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />}
                     <span>
                       동기화 {syncResult.failed > 0 || syncResult.partialFailure ? '부분 완료' : '완료'} —
                       생성 {syncResult.created} · 갱신 {syncResult.updated} · 실패 {syncResult.failed} (총 {syncResult.total})
@@ -816,8 +817,8 @@ export function InfraTopologyPage() {
               {syncSummary && (
                 <div className="flex items-center gap-2 text-sm bg-card border border-border rounded-md px-3 py-2 mb-4">
                   {syncSummary.some(v => !v.ok)
-                    ? <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-status-warning" />
-                    : <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0 text-status-healthy" />}
+                    ? <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
+                    : <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />}
                   <span>
                     신규 노드 {syncSummary.length}개 검증 — 정상 {syncSummary.filter(v => v.ok).length},{' '}
                     이상 {syncSummary.filter(v => !v.ok).length}

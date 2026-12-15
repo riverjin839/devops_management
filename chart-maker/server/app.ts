@@ -20,7 +20,7 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { ChartSpec, TimeRange, absoluteRange } from '../src/core/spec';
+import { ChartSpec, TimeRange, absoluteRange, type DocSourceName } from '../src/core/spec';
 import { probeLabels, resolveChart, type Ctx } from './resolvers';
 import { MemorySpecStore, SpecStoreError, type SpecStore, type StoredSpec } from './specStore';
 
@@ -36,7 +36,7 @@ export interface AppDeps {
   /** 사용자 이름을 담은 게이트웨이 헤더 */
   userHeader?: string;
   /** 서버에 설정된 문서 원천 (편집 화면이 선택지로 보여 줌) */
-  docSources?: ('git' | 'confluence')[];
+  docSources?: DocSourceName[];
   now?: () => number;
 }
 

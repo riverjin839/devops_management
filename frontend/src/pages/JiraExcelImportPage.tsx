@@ -22,6 +22,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useMyTenants } from '@/hooks/useTenants';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 type ImportMode = 'file' | 'paste';
 
@@ -703,12 +704,12 @@ function JiraExcelTableRow({ row }: { row: JiraExcelRow }) {
       <td className="px-3 py-2.5">
         {row.assigneeMatched ? (
           <span className="inline-flex items-center gap-1 text-foreground">
-            <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+            <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
             {dash(row.assigneeName)}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 text-status-warning" title={`원본: ${dash(row.assigneeRaw)}`}>
-            <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+            <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
             {row.assigneeName || row.assigneeRaw || '—'}
           </span>
         )}

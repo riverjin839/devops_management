@@ -47,6 +47,7 @@ import type {
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // 셀 색상 → Tailwind 클래스 (정상(green)은 무채색 — §12.12 #3, StatusDot 과 동일)
 const CELL_BG: Record<K8sCellColor, string> = {
@@ -1145,8 +1146,8 @@ function RelatedEventsView({ loading, error, items }: { loading: boolean; error:
         >
           <div className="flex items-center gap-2 mb-1">
             {ev.type === 'Warning'
-              ? <AlertTriangle className="w-3.5 h-3.5 text-status-warning shrink-0" />
-              : <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
+              ? <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
+              : <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />}
             <span className="font-medium truncate">{ev.reason ?? '—'}</span>
             {(ev.count ?? 0) > 1 && <span className="text-xs text-muted-foreground">×{ev.count}</span>}
             <span className="ml-auto text-xs text-muted-foreground tabular-nums shrink-0" title={ev.lastTimestamp ?? ''}>
@@ -1268,8 +1269,8 @@ function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: NodesPanelPr
             <div key={n.name} className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-secondary/30 items-center" style={gridStyle}>
               <button onClick={() => onOpenDetail(n.name)} className="truncate font-medium text-left hover:text-primary flex items-center gap-1.5">
                 {ready
-                  ? <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" aria-label="Ready" />
-                  : <AlertTriangle className="w-3.5 h-3.5 text-status-critical flex-shrink-0" aria-label="NotReady" />}
+                  ? <span role="img" aria-label="Ready" title="Ready"><CIRCLE_ICON.healthy className="w-3.5 h-3.5" /></span>
+                  : <span role="img" aria-label="NotReady" title="NotReady"><CIRCLE_ICON.critical className="w-3.5 h-3.5" /></span>}
                 <span className="truncate">{n.name}</span>
                 {n.unschedulable && <span className="text-xs rounded px-1 bg-status-warning/15 text-status-warning">cordoned</span>}
               </button>
@@ -1280,7 +1281,7 @@ function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: NodesPanelPr
               {!isHidden('memory') && <span className="truncate text-muted-foreground">{n.memUsage ? `${n.memUsage} / ` : ''}{n.memCapacity ?? '—'}</span>}
               {!isHidden('age') && <span className="text-right text-muted-foreground tabular-nums">{age(n.ageSeconds)}</span>}
               <div className="flex items-center justify-end gap-1">
-                {warn.length > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-status-warning mr-1" title={warn.join(',')}>{warn.length}<AlertTriangle className="w-3 h-3" aria-hidden="true" /></span>}
+                {warn.length > 0 && <span className="inline-flex items-center gap-0.5 text-xs text-status-warning mr-1" title={warn.join(',')}>{warn.length}<CIRCLE_ICON.warning className="w-3 h-3" /></span>}
                 <RoleGate allow={['admin', 'operator']}>
                   <IconBtn title={n.unschedulable ? 'uncordon' : 'cordon'} onClick={() => onCordon(n.name, !n.unschedulable)}>
                     {n.unschedulable ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
@@ -1451,7 +1452,7 @@ export function PodsPanel(p: PodsPanelProps) {
                 <div className="flex items-center justify-end gap-1">
                   {(r.warningCount ?? 0) > 0 && (
                     <span title={`Warning 이벤트 ${r.warningCount}건${r.warningReason ? ` · 최신: ${r.warningReason}` : ''}`}>
-                      <AlertTriangle className="w-3.5 h-3.5 text-status-warning" />
+                      <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
                     </span>
                   )}
                   <IconBtn

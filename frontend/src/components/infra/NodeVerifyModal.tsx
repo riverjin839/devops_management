@@ -1,8 +1,9 @@
 import { useId } from 'react';
-import { Check, X, Loader2, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Check, X, Loader2, ShieldCheck } from 'lucide-react';
 import type { NodeVerifyResult, NodeHealthEntry } from '@/types';
 import { ExecutionStepsTimeline } from '@/components/daily-check';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { StatusCircle, statusToVariant } from '@/components/common/StatusBadge';
 
 interface NodeVerifyModalProps {
   result: NodeVerifyResult | null;
@@ -103,11 +104,7 @@ export function NodeVerifyModal({ result, loading, onClose }: NodeVerifyModalPro
           ) : (
             <>
               <div className={`flex items-center gap-2 rounded-md border px-3 py-2 ${style.bg}`}>
-                {result.ok ? (
-                  <Check className={`w-5 h-5 ${style.text}`} />
-                ) : (
-                  <AlertTriangle className={`w-5 h-5 ${style.text}`} />
-                )}
+                <StatusCircle variant={result.ok ? 'healthy' : statusToVariant(result.status)} className="w-5 h-5" />
                 <span className={`font-medium ${style.text}`}>{style.label}</span>
                 <span className="text-sm text-muted-foreground">{result.message}</span>
               </div>

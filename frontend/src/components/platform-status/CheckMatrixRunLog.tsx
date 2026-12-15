@@ -27,11 +27,6 @@ function RunRow({
         <div className="flex items-center gap-2 min-w-0">
           <RunStateBadge state={run.runState} />
           {run.status && <StatusBadge variant={run.status} size="sm" />}
-          {(run.status === 'warning' || run.status === 'critical') && (
-            <span title="완료됐지만 점검 결과가 정상이 아닙니다 — 클릭해 상세 로그에서 원인을 확인하세요." className="flex-shrink-0">
-              <AlertTriangle className="w-3 h-3 text-status-warning" />
-            </span>
-          )}
           <span className="text-xs text-muted-foreground tabular-nums ml-auto flex-shrink-0">
             {parseUTC(run.queuedAt).toLocaleString('ko-KR')}
           </span>

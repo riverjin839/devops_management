@@ -84,11 +84,10 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   const abortRef = useRef<AbortController | null>(null);
   const [liveSteps, setLiveSteps] = useState<InspectStep[] | null>(null);
   const [streamed, setStreamed] = useState<NodeInspectRun | null>(null);
-  const [runError, setRunError] = useState<string | null>(null);
 
   // 클러스터를 바꾸면 이전 클러스터의 실행 결과·단계를 지운다.
   useEffect(() => {
-    setStreamed(null); setLiveSteps(null); setRunError(null); setGroups([]); setSsh(EMPTY_SSH_ACCESS);
+    setStreamed(null); setLiveSteps(null); setGroups([]); setSsh(EMPTY_SSH_ACCESS);
   }, [clusterId]);
 
   const allGroups = useMemo(() => {
@@ -114,7 +113,6 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   const start = async () => {
     const ac = new AbortController();
     abortRef.current = ac;
-    setRunError(null);
     setLiveSteps(STEP_DEFS.map(([name, label]) => ({ name, label, status: 'pending' })));
     setParams({ run: null });
     const res = await streamLogged<{ run: NodeInspectRun }>(runLog, {
@@ -141,10 +139,9 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     if (res.ok) {
       setStreamed(res.data.run);
       setLiveSteps(null);
-      if (res.data.run.status !== 'done') setRunError(res.data.run.error ?? '실행 실패');
+      if (res.data.run.status !== 'done') toast.error('노드 인스펙터 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
     } else if (!res.aborted) {
       const msg = res.error instanceof Error && !('response' in res.error) ? res.error.message : formatApiError(res.error);
-      setRunError(msg);
       toast.error('노드 인스펙터 실행 실패', msg);
     }
   };
@@ -273,14 +270,9 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
         </div>
         {/* 실행 바 — 스크롤과 무관하게 항상 보인다. 조회형이라 확인 없이 실행. */}
         <div className="border-t border-border p-3 space-y-2">
-          {runError && (
-            <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
-              {runError}
-            </div>
-          )}
           {running ? (
             <button type="button" onClick={() => abortRef.current?.abort()}
-              title="로그 따라가기 중지 — 서버 쪽 검사는 끝까지 진행된다"
+              title="진행 따라가기 중지 — 서버 쪽 검사는 끝까지 진행된다"
               className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-xl">
               <Square className="w-4 h-4 fill-current" aria-hidden /> 중지
             </button>

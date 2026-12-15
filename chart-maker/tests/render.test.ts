@@ -18,7 +18,10 @@ describe('렌더러 (jsdom)', () => {
     if (spec.chart !== 'gantt') throw new Error();
     const h = renderGantt(el, sampleGantt(), spec);
     expect(el.querySelectorAll('g.row')).toHaveLength(8);
-    expect(el.textContent).toContain('✕ 실패');
+    expect(el.textContent).toContain('실패');
+    expect(el.querySelector('svg .cm-icon-fail')).not.toBeNull();
+    expect(el.querySelector('.cm-note .cm-warn .cm-icon-warn')).not.toBeNull();
+    expect(el.textContent).not.toMatch(/[⚠✕]/);
     expect(el.querySelector('.cm-note')!.textContent).toMatch(/겹치는 구간 \d+곳/);
     expect(el.querySelectorAll('.cm-table tbody tr')).toHaveLength(8);
     h.update({ tasks: [], now: DAY_START });
@@ -58,7 +61,8 @@ describe('렌더러 (jsdom)', () => {
     const spec = ChartSpec.parse({ chart: 'residual', title: 'r', range, prediction: { kind: 'vpa' } });
     if (spec.chart !== 'residual') throw new Error();
     renderResidual(el, sampleResidual(), spec);
-    expect(el.textContent).toContain('⚠ search-indexer-7f9/indexer');
+    expect(el.textContent).toContain('search-indexer-7f9/indexer');
+    expect(el.textContent).not.toContain('⚠');
     expect(el.querySelector('.cm-note')!.textContent).toMatch(/이상치 \d+개/);
   });
 

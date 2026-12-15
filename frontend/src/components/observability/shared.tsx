@@ -2,11 +2,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle, CheckCircle2, ChevronRight, CloudOff, HelpCircle, Database, Radio, XCircle,
+  AlertTriangle, ChevronRight, CloudOff, HelpCircle, Database, Radio, 
 } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import type { DataSource, LabelPair, MetricState, ObservabilitySourceError } from '@/types';
 import { formatApiError, parseUTC } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 /** 지표 상태 → 색/아이콘. 정상은 무채색, 경고·심각만 상태 토큰(DESIGN_SYSTEM §12.12-3). */
 const STATE_META: Record<MetricState, { cls: string; dot: string; label: string }> = {
@@ -51,8 +52,8 @@ export function stateTextClass(state: MetricState): string {
 /** up/down 같은 이진 상태를 아이콘으로. */
 export function HealthIcon({ healthy }: { healthy: boolean }) {
   return healthy
-    ? <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground" aria-hidden />
-    : <XCircle className="w-3.5 h-3.5 text-status-critical" aria-hidden />;
+    ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
+    : <CIRCLE_ICON.critical className="w-3.5 h-3.5" />;
 }
 
 /** 상대 시간 표기를 주기적으로 다시 그리기 위한 tick(D-183 ③ — 배지가 "n초 전"에 멈추지 않게). */

@@ -19,6 +19,9 @@ describe('3단계 렌더러 (jsdom)', () => {
     expect(el.querySelector('.cm-note')!.textContent).toMatch(/가장 큰 흐름: ingress → api-gateway/);
     expect(el.querySelector('.cm-note')!.textContent).toContain('catalog, search');
     expect(el.querySelector('.cm-legend')!.textContent).toContain('기타 (3개)');
+    expect(el.querySelector('.cm-legend .cm-icon-warn')).not.toBeNull();
+    expect(el.querySelector('.cm-note .cm-warn')!.textContent).toContain('catalog, search');
+    expect(el.textContent).not.toContain('⚠');
     const flows = data.matrix.flat().filter((x) => x > 0).length;
     expect(el.querySelectorAll('.cm-table tbody tr')).toHaveLength(flows);
   });
@@ -26,7 +29,7 @@ describe('3단계 렌더러 (jsdom)', () => {
   it('chord: 흐름이 없으면 안내 문구', () => {
     const el = box();
     renderChord(el, { names: [], matrix: [], unit: 'rps', folded: [], unprotected: null }, { title: 'c' });
-    expect(el.textContent).toContain('표시할 흐름이 없습니다');
+    expect(el.textContent).toContain('흐름 없음');
   });
 
   it('cartogram: 리전 원, 색 구간 범례, 좌표 없는 항목 메모', () => {
@@ -46,6 +49,6 @@ describe('3단계 렌더러 (jsdom)', () => {
     const el = box();
     const d = sampleCartogram();
     renderCartogram(el, { ...d, colorUnit: null }, { title: 'm' });
-    expect(el.querySelector('.cm-legend')!.textContent).toBe('원 면적 = Pod 수');
+    expect(el.querySelector('.cm-legend')!.textContent).toBe('원 면적 = 파드 수');
   });
 });

@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, Bell, Info, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { AlertTriangle, Bell, Info, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
 import { ConfirmDialog, useToast, PageHeader, PageShell, LoadingState, EmptyState, LogViewer } from '@/components/common';
@@ -11,6 +11,7 @@ import { useK8sEventsPaged, useK8sEventStats, useDeleteK8sEvent } from '@/hooks/
 import { K8sEventAnalysisPanel } from '@/components/k8s/K8sEventAnalysisPanel';
 import type { K8sEvent, K8sEventSeverity } from '@/types';
 import { formatApiError, parseUTC } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 const SEVERITY_VALUES = ['all', 'critical', 'warning', 'info'] as const;
 
@@ -25,14 +26,14 @@ function SeverityBadge({ severity }: { severity: K8sEventSeverity }) {
   if (severity === 'critical') {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-status-critical/10 text-status-critical">
-        <AlertCircle className="w-3 h-3" /> Critical
+        <CIRCLE_ICON.critical className="w-3 h-3" /> Critical
       </span>
     );
   }
   if (severity === 'warning') {
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-status-warning/10 text-status-warning">
-        <AlertTriangle className="w-3 h-3" /> Warning
+        <CIRCLE_ICON.warning className="w-3 h-3" /> Warning
       </span>
     );
   }

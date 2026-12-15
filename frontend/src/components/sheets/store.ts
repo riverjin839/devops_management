@@ -22,6 +22,8 @@ export type LocalChange = { kind: 'cells'; ti: number; keys: number[] } | { kind
 
 const UNDO_LIMIT = 100;
 export const MAX_STYLE_CELLS = 200_000;
+/** 틀 고정 한도 — backend services/spreadsheet/model.py normalize_tab 의 freeze 범위(0 <= n < 1000)와 같다. */
+export const MAX_FREEZE = 1000;
 
 function metaClone(t: WorkTab): WorkTab {
   return {
@@ -245,9 +247,17 @@ export class WorkbookStore {
     this.setCells(out);
   }
 
-  /** 아래로/오른쪽으로 채우기(Ctrl+D / Ctrl+R) — 첫 행(열)을 복사하고 수식 참조를 옮긴다. */
-  fill(rg: Range, dir: 'down' | 'right') {
+  /** 아래로/오른쪽으로 채우기(Ctrl+D / Ctrl+R) — 첫 행(열)을 복사하고 수식 참조를 옮긴다.
+   *  행·열 전체 선택은 쓰인 영역까지만 채운다(104만 행을 돌며 셀을 만들면 브라우저가 멈추고 서버 셀 한도를 넘는다).
+   *  사유 문자열(실패) 또는 null. */
+  fill(sel: Range, dir: 'down' | 'right'): string | null {
     const t = this.tab;
+    let maxR = -1;
+    let maxC = -1;
+    for (const k of t.cells.keys()) { maxR = Math.max(maxR, keyRow(k)); maxC = Math.max(maxC, keyCol(k)); }
+    const rg = { ...sel, r1: Math.min(sel.r1, Math.max(maxR, sel.r0)), c1: Math.min(sel.c1, Math.max(maxC, sel.c0)) };
+    const area = (rg.r1 - rg.r0 + 1) * (rg.c1 - rg.c0 + 1);
+    if (area > MAX_STYLE_CELLS) return `${area.toLocaleString()}칸 — 한 번에 ${MAX_STYLE_CELLS.toLocaleString()}칸까지 채웁니다`;
     const out: { r: number; c: number; cell: SheetCell | undefined }[] = [];
     for (let r = rg.r0; r <= rg.r1; r += 1) {
       for (let c = rg.c0; c <= rg.c1; c += 1) {
@@ -258,6 +268,7 @@ export class WorkbookStore {
       }
     }
     this.setCells(out);
+    return null;
   }
 
   /** 채우기 핸들 — src 를 dst(같은 행 또는 열로 늘린 범위)까지 계열로 채운다. 수식은 참조를 옮긴다. */

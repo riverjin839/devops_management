@@ -544,9 +544,12 @@ export interface AssistantSkill extends AssistantSkillInput {
   updatedAt: string | null;
   canEdit: boolean;
   editHint: string | null;
+  feedback?: AssistantSkillFeedback;
 }
 
 export interface AssistantSkillMeta {
+  feedbackDays?: number;
+  feedbackReasons?: AssistantFeedbackReason[];
   categories: string[];
   scopes: AssistantSkillScope[];
   efforts: AssistantEffort[];
@@ -599,7 +602,43 @@ export interface AgentMessageOut {
   /** DEVOPS AI ASSISTANT 조사 과정 — cmd 는 관리자에게만 온다 */
   steps?: AssistantStep[];
   model: string | null;
+  /** 대화 주인의 답 평가 */
+  feedback?: AssistantFeedbackRating | null;
+  feedbackReason?: string | null;
+  feedbackNote?: string | null;
   createdAt: string;
+}
+
+export type AssistantFeedbackRating = 'up' | 'down';
+
+/** 아쉬워요 사유 — 서버 목록(key·label) 순서 = 화면 순서 */
+export interface AssistantFeedbackReason {
+  key: string;
+  label: string;
+}
+
+/** 기능별 답 평가 집계(최근 N일) */
+export interface AssistantSkillFeedback {
+  up: number;
+  down: number;
+  topReason: string | null;
+  topReasonCount: number;
+}
+
+/** 기능의 아쉬워요 답 1건 — 남의 대화는 열 수 없어 답·조사 과정을 함께 준다 */
+export interface AssistantFeedbackItem {
+  messageId: string;
+  conversationId: string;
+  username: string;
+  question: string;
+  reason: string | null;
+  note: string | null;
+  failedSteps: number;
+  answer: string;
+  steps: AssistantStep[];
+  mine: boolean;
+  model: string | null;
+  at: string | null;
 }
 
 /** 어시스턴트 조사 과정 1걸음(읽기 도구 호출) */
@@ -607,7 +646,8 @@ export interface AssistantStep {
   i: number;
   tool: string;
   target: string;
-  status: 'running' | 'ok' | 'empty' | 'error';
+  /** skipped = 계획 실수(허용 밖 도구·반복 호출) — 데이터 실패가 아니다 */
+  status: 'running' | 'ok' | 'empty' | 'error' | 'skipped' | 'stopped';
   summary: string;
   ms: number;
   cmd?: string;
@@ -9149,51 +9189,8 @@ export interface SheetVersionItem { version: number; title: string; author: stri
 // ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
 export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
 export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
-export type LifecycleTarget = 'cluster' | 'node';
-export type LifecycleNodeMode = 'design' | 'prejoin' | 'regular' | 'preupgrade' | 'tuning';
-
-/** 체크 항목 — DB 행(관리자가 필수 여부·기준 값·켜기/끄기 편집). */
-export interface LifecycleCheck {
-  key: string;
-  stage: LifecycleStage;
-  target: LifecycleTarget;
-  nodeMode: LifecycleNodeMode | null;
-  title: string;
-  hint: string;
-  fact: string;
-  probe: string | null;
-  manual: boolean;
-  required: boolean;
-  enabled: boolean;
-  params: Record<string, unknown>;
-  link: string | null;
-  origin: string;
-  sortOrder: number;
-  updatedBy: string | null;
-}
-
-export interface LifecycleNodeHit { name: string; value: string }
-
-export interface LifecycleResult {
-  status: LifecycleStatus;
-  evidence: string;
-  nodes: LifecycleNodeHit[];
-  confirmedBy?: string | null;
-  confirmedAt?: string | null;
-  checkedAt?: string | null;
-}
 
 export interface LifecycleGateItem { key: string; title: string; status: LifecycleStatus }
-
-export interface LifecycleGate {
-  stage: LifecycleStage;
-  total: number;
-  pass: number;
-  counts: Record<LifecycleStatus, number>;
-  blockers: LifecycleGateItem[];
-  warns: LifecycleGateItem[];
-  next: LifecycleStage | null;
-}
 
 export interface LifecycleHistoryEntry {
   from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';
@@ -9208,15 +9205,7 @@ export interface LifecycleState {
   history: LifecycleHistoryEntry[];
 }
 
-export interface LifecycleClusterDetail {
-  cluster: { id: string; name: string; operationLevel: string | null };
-  state: LifecycleState;
-  checks: LifecycleCheck[];
-  /** 항목 키가 값으로 들어간 목록(객체 키는 응답 camelCase 변환에 바뀌므로). */
-  results: (LifecycleResult & { key: string })[];
-  gates: Record<LifecycleStage, LifecycleGate>;
-}
-
+/** 단계별 수·문제는 K8S 인스펙터 DAY 그룹 결과로 센다. */
 export interface LifecycleOverviewCluster extends LifecycleState {
   id: string;
   name: string;
@@ -9228,38 +9217,137 @@ export interface LifecycleOverviewCluster extends LifecycleState {
 
 export interface LifecycleOverview {
   clusters: LifecycleOverviewCluster[];
-  checks: LifecycleCheck[];
+  /** 인스펙터 항목 키 → 이름. */
+  checks: { key: string; title: string }[];
   stages: LifecycleStage[];
 }
 
-export interface LifecycleKind {
-  id: string;
-  name: string;
-  label: string;
+/* K8S 인스펙터 (/manager/clusters/:id/inspector) — 실행기(Bash·Ansible·Python·K8S API) 점검 항목·그룹(DAY0~3)·실행 */
+export type InspectorExecutor = 'bash' | 'ansible' | 'python' | 'k8s_api';
+export type InspectorArea = 'linux' | 'k8s' | 'hw' | 'core' | 'ops';
+export type InspectorStatus = 'pass' | 'warn' | 'fail' | 'error' | 'na';
+export interface InspectorOption { value: string; label: string }
+export interface InspectorMeta {
+  areas: InspectorOption[];
+  executors: InspectorOption[];
+  parses: InspectorOption[];
+  ops: InspectorOption[];
+  argParses: string[];
+  noExpectedOps: string[];
+  builtins: string[];
+  pyImports: string[];
+  ansibleModules: string[];
+}
+/** 실행기별 명령 — bash `command` · ansible `tasks`(YAML) · python `builtin`+`params` | `source` · k8s_api `path`+`namePath`. */
+export interface InspectorSpec {
+  command?: string;
+  tasks?: string;
+  builtin?: string;
+  params?: Record<string, unknown>;
+  source?: string;
+  path?: string;
+  namePath?: string;
+}
+export interface InspectorItemInput {
+  key?: string | null;
+  title: string;
+  area: InspectorArea;
+  executor: InspectorExecutor;
+  spec: InspectorSpec;
+  target: 'node' | 'cluster';
+  nodeGlob: string | null;
+  parse: string;
+  parseArg: string | null;
+  op: string;
+  expected: string | null;
+  severity: 'fail' | 'warn';
+  groups: string[];
   hint: string;
-  checkKeys: string[];
-  createdBy: string | null;
-  custom: true;
+  remediation: string | null;
+  enabled: boolean;
+}
+export interface InspectorItem extends InspectorItemInput {
+  key: string;
+  /** 목록에 보이는 한 줄 명령. */
+  command: string;
+  /** 사람이 읽는 통과 조건 — 「첫 숫자 ≤ 85」. */
+  condition: string;
+  origin: 'builtin' | 'custom';
+  sortOrder: number;
+  updatedBy: string | null;
   updatedAt: string | null;
 }
-
-export interface LifecycleKindInput { name: string; label?: string; hint: string; checkKeys: string[] }
-
-export interface LifecycleRun {
+export interface InspectorGroup {
+  key: string;
+  name: string;
+  hint: string;
+  /** day0~day3 — 단계 전환 관문 그룹만. */
+  stage: LifecycleStage | null;
+  builtin: boolean;
+  sortOrder: number;
+  itemKeys: string[];
+}
+export interface InspectorNodeHit { name: string; value: string; status: InspectorStatus }
+export interface InspectorResult {
+  key: string;
+  status: InspectorStatus | 'pending';
+  value: string;
+  nodes: InspectorNodeHit[];
+  checkedAt: string | null;
+}
+export interface InspectorGroupStats extends InspectorGroup {
+  total: number;
+  passed: number;
+  counts: Partial<Record<InspectorStatus | 'pending', number>>;
+  blockers: { key: string; title: string; status: string }[];
+  warns: { key: string; title: string; status: string }[];
+}
+export interface InspectorStep { name: InspectorExecutor; label: string; status: 'pending' | 'running' | 'done' | 'failed'; done: number; total: number }
+export interface InspectorRun {
   id: string;
   seq: number;
-  kindId: string;
-  kindLabel: string;
-  stage: LifecycleStage | null;
-  scope: string;
+  groupKeys: string[];
   status: 'running' | 'done' | 'failed';
-  summary: Partial<Record<LifecycleStatus, number>>;
+  summary: Partial<Record<InspectorStatus, number>>;
   requestedBy: string | null;
   startedAt: string | null;
   finishedAt: string | null;
-  checkCount: number;
+  itemCount: number;
   error: string | null;
-  checkKeys?: string[];
-  results?: { key: string; status: LifecycleStatus; evidence: string; nodes: LifecycleNodeHit[] }[];
+  itemKeys?: string[];
+  results?: (Omit<InspectorResult, 'checkedAt' | 'status'> & { status: InspectorStatus; ms: number })[];
+  steps?: InspectorStep[];
   logLines?: [string, string, string][];
 }
+export interface InspectorClusterDetail {
+  cluster: { id: string; name: string };
+  state: LifecycleState;
+  nextStage: LifecycleStage | null;
+  results: InspectorResult[];
+  groups: InspectorGroupStats[];
+  lastRun: InspectorRun | null;
+}
+export interface InspectorExecutorInfo {
+  key: InspectorExecutor;
+  label: string;
+  settings: Record<string, string | number | boolean>;
+  items: number;
+}
+export interface InspectorSshAuth { username: string; port: number; password?: string; privateKey?: string; useSudo: boolean }
+export interface InspectorTestResult {
+  status: InspectorStatus;
+  value: string;
+  nodes: InspectorNodeHit[];
+  samples: { name: string; output: string; rc: number | null; error: string | null }[];
+}
+
+/* 차트메이커 (/chart-maker) — spec 은 차트 스펙 원형 그대로(키 변환 안 함), 검증은 vendor/chart-maker 의 zod 스키마 */
+export interface ChartMakerClusterRef { id: string; name: string; prometheus: boolean; kubeconfig: boolean }
+export interface ChartMakerMeta { user: string; canDelete: boolean; docSources: string[]; clusters: ChartMakerClusterRef[] }
+export interface ChartMakerChartSummary {
+  id: string; title: string; chart: string; clusterId: string | null; clusterName: string | null; version: number;
+  createdBy: string | null; updatedBy: string | null; createdAt: string | null; updatedAt: string | null;
+}
+export interface ChartMakerVersionItem { version: number; message: string | null; author: string | null; createdAt: string | null }
+export interface ChartMakerChart extends ChartMakerChartSummary { spec: unknown; versions: ChartMakerVersionItem[] }
+export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown }

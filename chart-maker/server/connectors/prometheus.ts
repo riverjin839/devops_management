@@ -1,33 +1,10 @@
 /**
  * Prometheus HTTP API 클라이언트 (Thanos Query, Mimir 등 호환 엔드포인트도 동일).
  */
-import type { Sample } from '../../src/transforms/ohlc';
+import { MAX_POINTS_PER_SERIES, PrometheusError, type MetricsSource, type PromSeries, type PromVector } from '../../src/resolve/sources';
 
-export interface PromSeries {
-  metric: Record<string, string>;
-  values: Sample[];
-}
-export interface PromVector {
-  metric: Record<string, string>;
-  value: number;
-}
-
-export interface MetricsSource {
-  queryRange(expr: string, startMs: number, endMs: number, stepSec: number): Promise<PromSeries[]>;
-  instant(expr: string, timeMs?: number): Promise<PromVector[]>;
-}
-
-/** Prometheus 가 한 시계열에 돌려주는 최대 포인트 수 */
-export const MAX_POINTS_PER_SERIES = 11000;
-
-export class PrometheusError extends Error {
-  constructor(
-    message: string,
-    readonly status?: number,
-  ) {
-    super(message);
-  }
-}
+export { MAX_POINTS_PER_SERIES, PrometheusError, scopeQuery, sumSeries } from '../../src/resolve/sources';
+export type { MetricsSource, PromSeries, PromVector } from '../../src/resolve/sources';
 
 export class PrometheusClient implements MetricsSource {
   constructor(
@@ -77,25 +54,3 @@ export class PrometheusClient implements MetricsSource {
   }
 }
 
-/** 여러 시계열을 시각별로 합산 (단일 계열이 필요한 차트용) */
-export function sumSeries(series: PromSeries[]): Sample[] {
-  const acc = new Map<number, number>();
-  for (const s of series) for (const [t, val] of s.values) if (Number.isFinite(val)) acc.set(t, (acc.get(t) ?? 0) + val);
-  return [...acc.entries()].sort((a, b) => a[0] - b[0]);
-}
-
-/**
- * PromQL 안의 $namespace 를 허용된 네임스페이스 정규식으로 치환.
- * 권한이 제한된 사용자인데 쿼리에 $namespace 가 없으면 다른 팀 데이터가 섞일 수 있어 거부한다.
- * (운영 환경에서는 prom-label-proxy 로 강제하는 것을 함께 권장)
- */
-export function scopeQuery(expr: string, namespaces: string[] | 'all'): string {
-  if (namespaces === 'all') return expr.replaceAll('$namespace', '.+');
-  if (!expr.includes('$namespace')) {
-    throw new PrometheusError('네임스페이스 권한이 제한된 사용자는 쿼리에 namespace=~"$namespace" 를 넣어야 합니다', 403);
-  }
-  if (namespaces.length === 0) throw new PrometheusError('조회 가능한 네임스페이스가 없습니다', 403);
-  // PromQL 문자열 리터럴 안의 정규식 → 역슬래시 이중 이스케이프
-  const re = namespaces.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\\\$&')).join('|');
-  return expr.replaceAll('$namespace', re);
-}

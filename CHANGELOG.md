@@ -8,7 +8,7 @@
 
 ## [Unreleased]
 
-1.148.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.152.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Added
 - **시트 2·3단계 — 업무용 확장·함께 편집·차트·피벗** — `/sheets/:id` 에 채우기 핸들(계열 추론·수식 복사), 자동 필터, 셀 서식(Ctrl+1), 행·열 숨기기, 값만 붙여넣기(Ctrl+Shift+V), 조건부 서식(셀 값·텍스트·중복·색조·데이터 막대), 데이터 유효성(목록), 메모, 찾기/바꾸기(Ctrl+F/H), 정의된 이름, 인쇄 영역·인쇄(PDF), 버전 셀 단위 비교, 범위 링크(`?sheet=&range=`), PEP 데이터(클러스터·노드 목록 → 새 시트), 읽기 전용 `=PEP.PROM("쿼리","클러스터")`, 차트(막대·꺾은선·원형 등), 피벗(새 시트), 여러 사람 동시 편집(다른 사람 커서·선택 표시). xlsx 의 원본 차트·그림·매크로(VBA — 실행하지 않음)를 보관했다가 내보낼 때 되살리고, 수식 셀엔 계산값을 함께 저장한다. `/documents` 표에 종류 「시트」 표시.
@@ -16,6 +16,72 @@
 
 ### Fixed
 - **시트 머리글 테두리 두 번 클릭** — 테두리를 살짝 빗겨 누르면 열 전체가 선택되며 화면이 시트 끝(1,048,576행)으로 튀던 문제. 잡는 영역을 테두리 양쪽으로 넓히고, 열·행 전체 선택은 그 축으로 스크롤하지 않는다. 여러 열을 고르고 내용에 맞추면 열마다 제 내용에 맞춘다.
+
+## [1.152.1] - 2026-12-15
+
+### Fixed
+
+- **K8S 인스펙터 ▸ 노드 보기 실행 실패 표시** — 실행 실패를 실행 바 위 빨간 상자로 남기던 것을 걷어내고 오류 토스트(구체 사유 한 줄)로만 띄운다(실행 로그 화면을 두지 않는 규칙). 서버가 실패로 끝낸 실행도 토스트로 알린다(전에는 상자만). 화면 명세의 실행 로그 패널 설명도 현행 화면에 맞췄다.
+
+## [1.152.0] - 2026-12-15
+
+### Changed
+- **화면별 상태 아이콘도 원으로** — 점검 매트릭스 셀·그룹 집계·범례, 클러스터 사이드바, 실행 결과 배지(일괄 실행·etcdctl·mc·이미지 배포·배치잡), 노드 수집·검사 결과, Hubble·패킷 흐름 판정, K8S 이벤트 심각도, 노드 Ready, 연결 테스트 결과, 자원 할당 경고 표식 등 상태를 나타내던 체크·삼각형·X·와이파이 아이콘을 같은 원(`CIRCLE_ICON`)으로 바꿨다. 오류 문구·경고 배너·버튼·토스트·위험도 표식은 그대로다.
+
+## [1.151.4] - 2026-12-15
+
+### Removed
+- **옛 라이프사이클 판정 테이블 DROP** — 앞서 모델을 뺀 `lifecycle_checks`·`lifecycle_check_results`·`lifecycle_runs`·`lifecycle_kinds` 테이블과 AppSetting `lifecycle.seeded` 를 부팅 마이그레이션이 지운다(있을 때만, `_safe_exec`). 옛 수동 확인·점검 종류·실행 이력 데이터가 함께 사라진다 — 필요하면 배포 전에 백업한다. 단계 상태 `lifecycle_cluster_states` 는 그대로다.
+
+## [1.151.3] - 2026-12-15
+
+### Fixed
+- **시트 편집 버그 7건** — ① 테두리가 다른 서식을 같은 서식으로 보고 엉뚱한 테두리를 붙이던 문제(스타일 키가 안쪽 객체 키를 걸러 모든 테두리가 `{"border":{}}` 로 같아짐). ② 자동 저장과 내보내기·되돌리기가 동시에 저장하면 같은 기준 버전을 두 번 보내 자기 저장끼리 「저장 충돌」이 나던 문제 — 저장을 한 번에 하나만 보낸다. ③ 편집 화면의 「가져오기」가 1.5초 안의 저장 안 된 변경을 버리던 문제 — 가져오기 전에 먼저 저장하고, 가져오기·되돌리기 중 늦게 온 저장 응답이 버전을 예전 값으로 되돌리지 않는다. ④ 열·행 전체를 고르고 Ctrl+D/Ctrl+R 하면 104만 행을 돌며 브라우저가 멈추던 문제 — 쓰인 영역까지만 채운다. ⑤ csv 내보내기가 항상 첫 시트를 내보내던 문제 — 지금 보는 시트를 내보내고 파일 이름에 시트 이름을 붙인다. ⑥ 열·행 머리글을 누르면 시트 맨 끝(1,048,576행·XFD열)으로 스크롤되던 문제. ⑦ 1000번째 행·열 밖 틀 고정이 저장 뒤 조용히 사라지던 문제 — 서버 한도와 같게 막고 사유 토스트. Frontend: `components/sheets/`(`model.ts` `styleIndex`·`store.ts` `fill`·`SheetEditor.tsx` `saveNow`·`SheetImportDialog.tsx` `beforeImport`), `pages/SheetEditorPage.tsx`.
+
+## [1.151.2] - 2026-12-15
+
+### Removed
+
+- **옛 라이프사이클 판정 API 정리** — K8S 인스펙터 재설계로 화면에서 쓰지 않게 된 `/lifecycle/checks`·`/kinds`·`/clusters/{id}`(상세·실행 SSE·이력·수동 확인·단계 전환·단계 직접 지정)를 없앴다. `/lifecycle/overview` 만 남는다(단계별 수는 인스펙터 DAY 그룹 결과). 모델 `LifecycleCheck`·`LifecycleCheckResult`·`LifecycleRun`·`LifecycleKind` 와 부팅 시드·마이그레이션도 제거했다 — 기존 DB 의 해당 테이블·데이터는 지우지 않고 남긴다(백업 대상에서는 빠진다). 단계 상태(`lifecycle_cluster_states`)와 판정기(`services/lifecycle/probes.py`)는 인스펙터가 계속 쓴다.
+
+## [1.151.1] - 2026-12-15
+
+### Changed
+- **DEVOPS AI ASSISTANT 중지 화면 다듬기** — 답하는 중 「중지」를 누르면 진행 중이던 조사 걸음을 실패(빨강)가 아니라 회색 「중단됨」으로 표시하고(머리 줄 「중단 N」, 「확인 못 함」 줄에도 넣지 않음), 안내는 「중지됨」 한 단어로 줄이고 '대화 기록에 남지 않음'은 hover(ⓘ)로 옮겼다. 내용이 빈 답에는 복사 버튼을 띄우지 않는다. 스트림이 끊긴 경우는 그대로 실패로 둔다. Frontend: `assistant/AssistantChat.tsx`·`InvestigationSteps.tsx`, `AssistantStep.status` 에 `stopped`.
+
+## [1.151.0] - 2026-12-15
+
+### Added
+
+- **K8S 인스펙터 재설계 — 실행기 4종 · 점검 항목 · 그룹(DAY0~3) 실행** — 클러스터의 LINUX OS·K8S·OS HW·코어 서비스를 **Bash(노드 SSH) · Ansible · Python · K8S API** 4가지 실행기로 점검한다. 화면은 「실행 | 항목 | 그룹 | 실행기 | 노드」. 점검 항목마다 명령과 통과 조건(출력 해석 → 연산자 → 기준값, 노드 간 같음)을 시트에서 보고 고치며, 실행기별 입력은 파일로 가져올 수 있다(끌어 놓기, 서버 검증). 항목은 여러 그룹에 속하고 그룹 단위로 실행한다 — 기본 그룹 DAY0~3(단계 전환 게이트)·노드 추가 전·정기 점검 + 사용자 그룹. 실행 중에는 실행기 단계 레일이 회전·색(대기·진행·완료·문제)과 진행 막대로 진행을 보여 주고 결과 시트는 문제 먼저 보인다. 실행기는 전부 조회 전용(쓰기 명령·Ansible 모듈·Python import·K8S 경로 차단), SSH 접속 정보는 실행 때만 쓰고 저장하지 않으며, Python 코드 작성은 관리자만. 항목 JSON 내보내기·가져오기, 저장 전 시험 실행, 실행 이력. DevOps Manager 라이프사이클 개요는 인스펙터 DAY 그룹 결과로 센다. (`routers/inspector.py`, `services/inspector/`, 모델 `inspector_items`·`inspector_groups`·`inspector_results`·`inspector_runs`)
+
+### Removed
+
+- **옛 K8S 인스펙터 생명주기 보기·점검 종류 만들기** — 위 재설계로 대체. 라이프사이클 수동 확인 항목은 옮기지 않았다.
+
+### Changed
+- **상태 아이콘을 원 하나로 통일** — 공용 `StatusIcon`·`StatusBadge`·`ClusterCheckIcon`·Manager `LevelIcon` 이 같은 채운 원(`StatusCircle`)을 쓰고 상태는 색으로만 구분한다(체크·삼각형·X 모양 제거). 정상은 중립, 경고·위험·미연결·정보는 상태색, 결과 없음·알 수 없음은 옅은 회색, 상태 이름은 툴팁. 실행 중은 스피너 그대로.
+- **클러스터 관리 상태 칸을 DevOps Manager 패턴으로** — 상태 원(위험·경고·정상·알 수 없음)·열린 알람 배지(위험 알람이 있으면 빨강, 누르면 알람 인박스)·구성 문제 배지·kubeconfig 없으면 「미등록」을 Manager 클러스터 목록과 같은 판정(`useManagerOverview`)으로 그린다. 위험·경고 행은 옅은 상태색, 상태 원 hover 에 문제 사유, 누르면 클러스터 상태. 「문제만」·상태 정렬도 같은 판정(+ CIDR 겹침)을 따른다. 표·카드 공통.
+
+## [1.150.1] - 2026-12-14
+
+### Changed
+- **차트메이커 화면 slop 정리(DESIGN_SYSTEM §12.12)** — 차트 안 ⚠·✕ 문자를 경고·실패 선 아이콘으로 바꾸고(상태색은 아이콘에만), 상시 보이던 설명 문장(상관계수 주의·생략 사유·정책 기준)은 메모 hover 로 옮겼다. 필드 라벨의 괄호 설명((권장)·(cordon)·(0–1) 등)과 문장형 라벨을 1~2단어로 줄이고, 미리보기 카드 제목을 「미리보기」로(유형 이름 중복 제거), 조회 시각을 24시간제로, 성공 토스트를 「저장됨」·「삭제됨」으로, 「새 차트로 저장」을 「사본 저장」으로 맞췄다. 차트 글자 크기·버튼 모서리는 화면 밀도·모서리 설정을 따르고, 차트 버튼에 hover·키보드 포커스 표시를 더했다. Prometheus 꺼짐 경고는 Prometheus 를 쓰는 차트에서만 보인다.
+
+## [1.150.0] - 2026-12-14
+
+### Added
+
+- **DEVOPS AI ASSISTANT 답 품질 — 추측 금지·근거 번호·답 평가** — 조사 도구가 실패하면(예: promql 시간 초과) 답 위에 「확인 못 함」 줄을 서버 데이터로 그리고, 답 프롬프트에 그 항목은 짐작하지 말고 '확인하지 못했다' 고만 쓰라는 규칙을 넣는다. 조사 결과로 말한 문장 끝에 걸음 번호 [n] 을 붙여 마우스를 올리면 그 걸음의 도구·대상·결과가 보이고, 누르면 조사 과정의 그 행으로 간다 — 없는 걸음·실패한 걸음 번호는 서버와 화면이 같은 규칙으로 지운다(가짜 근거 방지). 답 아래 좋아요/아쉬워요(사유 필수·메모) 평가를 저장하고, 기능 센터 시트의 「평가」 열과 아쉬워요 목록(관리자·기능 작성자 — 답·조사 과정 펼쳐 보기, 실패 걸음 수)으로 고칠 기능을 찾는다. 허용 밖 도구·같은 호출 반복은 실패가 아니라 「건너뜀」. Backend: `services/assistant/runner.py`(`sanitize_citations`·`gaps`·답변 규칙), `services/assistant/feedback.py`, `routers/agent.py`(`PUT /agent/messages/{id}/feedback`, 스트림 done `message_id`), `routers/assistant.py`(`GET /assistant/skills/{id}/feedback`, 기능 목록 `feedback`), `agent_messages.skill_id`·`feedback*` 열. Frontend: `components/assistant/AnswerQuality.tsx`·`citations.ts`·`SkillFeedbackList.tsx`, `AssistantChat`·`InvestigationSteps`·`SkillsView`.
+
+## [1.149.0] - 2026-12-14
+
+### Added
+- **차트메이커 메뉴(`/chart-maker`) — PEP 화면으로 이식** — 지식·문서 그룹에 「차트메이커」 메뉴를 더했다. 저장한 차트 목록(시트형 표)과 편집 화면(좌 스펙 양식 / 우 미리보기)에서 차트 9종을 만들고 저장·버전 불러오기를 한다. 데이터는 PEP 에 등록된 클러스터(Prometheus·kubeconfig)와 지식 허브 표준 작업 가이드(문서 원천 `pep`)에서 여는 사람의 클러스터 접근 권한으로 읽고, 차트 색은 PEP 테마 토큰을 따른다. Backend: `routers/chart_maker.py`(Prometheus `query`/`query_range`·K8S 목록 8종 읽기 전용 프록시·차트 CRUD·`base_version` 409), `services/chart_maker.py`, 모델 `chart_maker_charts`·`chart_maker_versions`. Frontend: `pages/ChartMaker{,Editor}Page.tsx`, `components/chart-maker/`, `lib/chartMaker.ts`(원천 어댑터 — 변환·그리기는 브라우저), `vendor/chart-maker/`(원본 사본, CI 가 `scripts/chart-maker/sync_vendor.py --check` 로 원본과 비교).
+- **차트메이커 원본 — 브라우저에서도 데이터 변환** — 조회 결과 변환(`resolvers`)을 서버 전용에서 `src/resolve/` 로 옮겨 PEP 화면이 같은 코드를 쓴다. 문서 원천에 `pep`(PEP 지식 허브)을 더했고, 색 변수 정의를 명시도 0(`:where`)으로 바꿔 넣는 화면이 테마 토큰으로 덮을 수 있게 했다. 화면 표기를 K8S·파드로 맞췄다.
+
+### Fixed
+- **알림 작은 문제 4건 정리** — ① 업무 지연 알림을 '지연된 첫날' 08:40 실행이 빠지면(배포·장애) 끝내 보내지 않던 문제: 지연 7일 안이면 다음 실행이 한 번 보낸다(키 날짜 = 지연된 첫날이라 기존 행과 호환, 두 번 보내지 않음). ② 중복 방지 키에 DB 유일 인덱스(받는 사람, 키)를 걸어 실행이 겹쳐도 같은 알림이 두 건 생기지 않는다(부팅 시 기존 중복은 가장 먼저 만든 행만 남김). ③ 실시간 알림 스트림이 5초마다 쿼리 약 6개를 돌던 것을 2개(사용자 확인 + 집계 1회)로 줄이고 최신 알림 본문은 바뀐 때만 읽으며, 화면은 보이는 탭에서만 연결한다. ④ 사용자 비활성화·토큰 만료·비밀번호 변경이면 스트림을 바로 끝낸다. Backend: `services/work_alarms.run_due_reminders`(`OVERDUE_CATCHUP_DAYS`)·`services/user_notify.create_notification`(savepoint)·`uq_user_notifications_recipient_dedupe`·`routers/notifications._stream_snapshot`. Frontend: `useNotificationStream`.
 
 ## [1.148.0] - 2026-12-14
 

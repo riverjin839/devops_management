@@ -6,28 +6,10 @@ import type { ArgoAppLike, EventLike, JobLike } from '../../src/transforms/inter
 import type { OwnedLike, PodLike } from '../../src/transforms/tree';
 import type { NetworkPolicyLike } from '../../src/transforms/flows';
 import type { NodeLike } from '../../src/transforms/regions';
+import type { ClusterSource, VpaLike } from '../../src/resolve/sources';
 
-export interface VpaLike {
-  metadata?: { name?: string; namespace?: string };
-  spec?: { targetRef?: { kind?: string; name?: string } };
-  status?: { recommendation?: { containerRecommendations?: { containerName?: string; target?: Record<string, string> }[] } };
-}
-
-export interface ClusterSource {
-  /** 'all' = 클러스터 전체 조회 권한 있음 */
-  allowedNamespaces(requested: string[]): Promise<string[] | 'all'>;
-  listJobs(namespaces: string[] | 'all', labelSelector?: string): Promise<JobLike[]>;
-  listNodeEvents(): Promise<EventLike[]>;
-  listArgoApps(): Promise<ArgoAppLike[]>;
-  listVpas(namespaces: string[] | 'all'): Promise<VpaLike[]>;
-  listPods(namespaces: string[] | 'all'): Promise<PodLike[]>;
-  listReplicaSets(namespaces: string[] | 'all'): Promise<OwnedLike[]>;
-  listNetworkPolicies(namespaces: string[] | 'all'): Promise<NetworkPolicyLike[]>;
-  /** 클러스터 범위 자원 — 호출 전에 allowedNamespaces 가 'all' 인지 확인할 것 */
-  listNodes(): Promise<NodeLike[]>;
-  /** 토큰의 K8s 사용자 이름 (SelfSubjectReview, K8s 1.28+). 알 수 없으면 null */
-  whoami?(): Promise<string | null>;
-}
+export { parseQuantity } from '../../src/resolve/sources';
+export type { ClusterSource, VpaLike } from '../../src/resolve/sources';
 
 export function kubeConfigFor(userToken?: string): k8s.KubeConfig {
   const kc = new k8s.KubeConfig();
@@ -141,16 +123,3 @@ export class KubernetesClient implements ClusterSource {
   }
 }
 
-/** K8s quantity → 숫자 (memory=bytes, cpu=cores) */
-export function parseQuantity(q: string): number {
-  const m = /^([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)([a-zA-Z]*)$/.exec(q.trim());
-  if (!m) throw new Error(`잘못된 quantity: ${q}`);
-  const n = Number(m[1]);
-  const mult: Record<string, number> = {
-    '': 1, n: 1e-9, u: 1e-6, m: 1e-3, k: 1e3, M: 1e6, G: 1e9, T: 1e12, P: 1e15, E: 1e18,
-    Ki: 2 ** 10, Mi: 2 ** 20, Gi: 2 ** 30, Ti: 2 ** 40, Pi: 2 ** 50, Ei: 2 ** 60,
-  };
-  const k = mult[m[2]!];
-  if (k === undefined) throw new Error(`알 수 없는 단위: ${q}`);
-  return n * k;
-}

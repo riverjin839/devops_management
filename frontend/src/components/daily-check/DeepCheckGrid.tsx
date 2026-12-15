@@ -1,19 +1,20 @@
-import { CheckCircle2, AlertTriangle, XCircle, Clock, ListChecks } from 'lucide-react';
+import { ListChecks } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { ExecutionStepsTimeline } from '@/components/daily-check/ExecutionStepsTimeline';
 import type { DeepCheckResult, DeepCheckExecStep, Status } from '@/types';
 import { parseUTC } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface Props {
   results: DeepCheckResult[];
 }
 
-const STATUS_ICON: Record<Status, { Icon: typeof CheckCircle2; color: string }> = {
-  healthy:  { Icon: CheckCircle2,  color: 'text-muted-foreground' },
-  warning:  { Icon: AlertTriangle, color: 'text-status-warning'  },
-  critical: { Icon: XCircle,       color: 'text-status-critical' },
-  pending:  { Icon: Clock,         color: 'text-status-unknown'  },
+const STATUS_ICON: Record<Status, { Icon: React.ComponentType<{ className?: string }>; color: string }> = {
+  healthy:  { Icon: CIRCLE_ICON.healthy,  color: 'text-muted-foreground' },
+  warning:  { Icon: CIRCLE_ICON.warning, color: 'text-status-warning'  },
+  critical: { Icon: CIRCLE_ICON.critical, color: 'text-status-critical' },
+  pending:  { Icon: CIRCLE_ICON.pending, color: 'text-status-unknown'  },
 };
 
 export function DeepCheckGrid({ results }: Props) {

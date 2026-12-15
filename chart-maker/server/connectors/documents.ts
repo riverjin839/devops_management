@@ -6,19 +6,10 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parseConfluencePages, parseMarkdownDocs, type ConfluencePage, type ParsedDoc } from '../../src/transforms/docs';
+import { DocSourceError, type DocumentSource } from '../../src/resolve/sources';
 
-export interface DocumentSource {
-  load(scope?: string): Promise<ParsedDoc[]>;
-}
-
-export class DocSourceError extends Error {
-  constructor(
-    message: string,
-    readonly status = 400,
-  ) {
-    super(message);
-  }
-}
+export { DocSourceError } from '../../src/resolve/sources';
+export type { DocumentSource } from '../../src/resolve/sources';
 
 /** 같은 scope 를 짧은 시간 안에 반복 조회할 때 다시 읽지 않도록 */
 class TtlCache<T> {

@@ -55,6 +55,7 @@ from app.routers import (
     mindmap_router,
     sheets_router,
     sheets_collab_router,
+    chart_maker_router,
     management_server_router,
     isilon_nfs_router,
     infra_nodes_router,
@@ -106,6 +107,7 @@ from app.routers import (
     manager_router,
     node_inspector_router,
     lifecycle_router,
+    inspector_router,
     llm_ops_router,
     llm_wiki_router,
     node_param_ingest_router,
@@ -517,6 +519,12 @@ def _run_migrations():
     # 있을 때만 보낸다(DROP 은 없는 테이블에도 잠금을 잡는다).
     if _relation_exists("islands"):
         _safe_exec("DROP TABLE IF EXISTS islands CASCADE", label="drop retired islands table")
+    # K8S 인스펙터 재설계(2026-12-15)로 모델을 뺀 옛 라이프사이클 판정 테이블 — 단계 상태(lifecycle_cluster_states)만 남긴다.
+    for _t in ("lifecycle_check_results", "lifecycle_runs", "lifecycle_kinds", "lifecycle_checks"):
+        if _relation_exists(_t):
+            _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("app_settings"):
+        _safe_exec("DELETE FROM app_settings WHERE key = 'lifecycle.seeded'", label="drop retired lifecycle.seeded setting")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -1567,15 +1575,8 @@ def _run_migrations():
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
-    # lifecycle_runs: 라이프사이클·K8S 인스펙터 실행 — 클러스터별 최근 실행 이력.
-    # lifecycle_checks: 기본 항목 설명의 「노드 인스펙터」 → 「K8S 인스펙터 노드 보기」(노드 인스펙터를 합친 뒤 이름).
-    # REPLACE 라 이미 바뀐 행·관리자가 다르게 고친 행은 그대로다.
-    if "lifecycle_checks" in inspector.get_table_names():
-        _safe_exec("UPDATE lifecycle_checks SET hint = REPLACE(hint, '노드 인스펙터 「', 'K8S 인스펙터 노드 보기 「') "
-                   "WHERE origin = 'builtin' AND hint LIKE '%노드 인스펙터 「%'",
-                   label="lifecycle_checks.hint 노드 보기 이름")
-    if "lifecycle_runs" in inspector.get_table_names():
-        _safe_create_index("ix_lifecycle_runs_cluster_started", "lifecycle_runs", "(cluster_id, started_at)")
+    if "inspector_runs" in inspector.get_table_names():
+        _safe_create_index("ix_inspector_runs_cluster_started", "inspector_runs", "(cluster_id, started_at)")
     # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
     if "llm_ops_runs" in inspector.get_table_names():
         _safe_create_index("ix_llm_ops_runs_kind_cluster", "llm_ops_runs", "(kind, cluster_id, started_at DESC)")
@@ -1590,6 +1591,13 @@ def _run_migrations():
     if "agent_messages" in inspector.get_table_names():
         # DEVOPS AI ASSISTANT — 답 위의 조사 과정(읽기 도구 호출)
         _safe_add_column("agent_messages", "steps", "JSONB")
+        # DEVOPS AI ASSISTANT — 답을 만든 기능 + 답 평가
+        _safe_add_column("agent_messages", "skill_id", "UUID")
+        _safe_create_index("ix_agent_messages_skill_id", "agent_messages", "(skill_id)")
+        _safe_add_column("agent_messages", "feedback", "VARCHAR(8)")
+        _safe_add_column("agent_messages", "feedback_reason", "VARCHAR(32)")
+        _safe_add_column("agent_messages", "feedback_note", "TEXT")
+        _safe_add_column("agent_messages", "feedback_at", "TIMESTAMP")
     if "assistant_skills" in inspector.get_table_names():
         _safe_add_column("assistant_skills", "use_count", "INTEGER NOT NULL DEFAULT 0")
     if "llm_wiki_documents" in inspector.get_table_names():
@@ -1753,6 +1761,20 @@ def _run_migrations():
         _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
+        # (받는 사람, 중복 방지 키) 유일 — 겹친 실행이 남긴 중복은 가장 먼저 만든 행만 남기고 지운 뒤 건다.
+        _safe_exec(
+            "DELETE FROM user_notifications n USING user_notifications o "
+            "WHERE n.dedupe_key IS NOT NULL AND n.recipient_user_id IS NOT NULL "
+            "AND o.recipient_user_id = n.recipient_user_id AND o.dedupe_key = n.dedupe_key "
+            "AND (o.created_at, o.id::text) < (n.created_at, n.id::text)",
+            label="user_notifications dedupe duplicates cleanup",
+        )
+        _safe_exec(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_user_notifications_recipient_dedupe "
+            "ON user_notifications (recipient_user_id, dedupe_key) "
+            "WHERE dedupe_key IS NOT NULL AND recipient_user_id IS NOT NULL",
+            label="index uq_user_notifications_recipient_dedupe",
+        )
         _safe_create_index("ix_user_notifications_external_status", "user_notifications", "(external_status)")
         # 예전 행 채우기 — username·사번은 유일하므로 그대로, display_name 은 활성 사용자 중 한 명일 때만
         # (동명이인이면 비워 둔다 — 조회도 그런 이름은 매칭하지 않는다).
@@ -2252,13 +2274,13 @@ def _seed_node_inspector_checks():
         db.close()
 
 
-def _seed_lifecycle_checks():
-    """라이프사이클(Day 0~3) 기본 체크 항목 — 없는 key 만(관리자가 고치거나 지운 항목은 건드리지 않는다)."""
-    from app.services.lifecycle.catalog import seed_default_checks
+def _seed_inspector_items():
+    """K8S 인스펙터 기본 그룹(DAY0~3)·점검 항목 — 없는 key 만(관리자가 고치거나 지운 항목은 건드리지 않는다)."""
+    from app.services.inspector.catalog import seed_defaults
 
     db = SessionLocal()
     try:
-        seed_default_checks(db)
+        seed_defaults(db)
     finally:
         db.close()
 
@@ -2882,7 +2904,7 @@ async def lifespan(app: FastAPI):
             ("seed_metric_checklist_items", _seed_default_metric_checklist_items),
             ("seed_node_param_watch_rules", _seed_node_param_watch_rules),
             ("seed_node_inspector_checks", _seed_node_inspector_checks),
-            ("seed_lifecycle_checks", _seed_lifecycle_checks),
+            ("seed_inspector_items", _seed_inspector_items),
             ("seed_service_config_catalog", _seed_service_config_catalog),
             ("seed_lake_service_types", _seed_default_lake_service_types),
             ("seed_service_categories", _seed_default_service_categories),
@@ -2936,7 +2958,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.148.0",
+    version="1.152.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3064,6 +3086,7 @@ app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 # 함께 편집 WebSocket — 전역 _auth 대신 핸들러가 query token 을 직접 검증(k8s_exec 와 같은 방식).
 app.include_router(sheets_collab_router, prefix="/api/v1")
+app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(management_server_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(isilon_nfs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(infra_nodes_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -3124,6 +3147,7 @@ app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scop
 app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # K8S LLM OPS — AI 진단·운영 점검 리포트(분석 전용). 경로 cluster_id 는 _cluster_scoped, 목록은 get_cluster_scope.
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).
@@ -3184,7 +3208,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.148.0",
+        "version": "1.152.1",
         "status": "running"
     }
 

@@ -29,7 +29,7 @@ export { StatTile, StatTileRow } from './StatTile';
 export { SegTabs } from './SegTabs';
 export { InfoHint } from './InfoHint';
 export { SwitchToggle } from './SwitchToggle';
-export { StatusBadge, StatusDot, StatusIcon, statusToVariant } from './StatusBadge';
+export { StatusBadge, StatusDot, StatusIcon, StatusCircle, CIRCLE_ICON, statusToVariant } from './StatusBadge';
 export type { StatusVariant } from './StatusBadge';
 export { ResizeGrip } from './ResizeGrip';
 export { MasterHostPicker } from './MasterHostPicker';

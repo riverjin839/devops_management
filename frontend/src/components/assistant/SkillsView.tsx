@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Copy, Pin, PinOff, Plus, Upload } from 'lucide-react';
+import { Copy, Pin, PinOff, Plus, ThumbsDown, ThumbsUp, Upload } from 'lucide-react';
 import { EmptyState, InfoHint, PageHeader, PageShell, SegTabs, SwitchToggle, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { assistantApi } from '@/services/api';
@@ -8,7 +8,8 @@ import {
   useAssistantSkills, useAssistantTools, useCopyAssistantSkill, useToggleAssistantSkill,
 } from '@/hooks/useAssistant';
 import { cn } from '@/lib/utils';
-import { ASSISTANT_BASE, BTN, BTN_PRIMARY, EFFORT_HINT, SCOPE_HINT, SCOPE_LABEL, SHEET_TD, SHEET_TH, errorText } from './shared';
+import { ASSISTANT_BASE, BTN, BTN_PRIMARY, EFFORT_HINT, FEEDBACK_REASON_LABEL, SCOPE_HINT, SCOPE_LABEL, SHEET_TD, SHEET_TH, errorText } from './shared';
+import { SkillFeedbackList } from './SkillFeedbackList';
 
 type Tab = 'skills' | 'tools';
 
@@ -27,9 +28,12 @@ export function SkillsView() {
   const [q, setQ] = useState('');
   const [category, setCategory] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
+  const [fbSkillId, setFbSkillId] = useState<string | null>(null);
 
   const skills = useMemo(() => data?.data ?? [], [data]);
   const categories = data?.meta.categories ?? [];
+  const fbDays = data?.meta.feedbackDays ?? 30;
+  const fbSkill = skills.find((s) => s.id === fbSkillId) ?? null;
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return skills.filter((s) => (!category || s.category === category)
@@ -111,13 +115,16 @@ export function SkillsView() {
                     <th className={SHEET_TH}>범위</th>
                     <th className={cn(SHEET_TH, 'text-right')}>버전</th>
                     <th className={cn(SHEET_TH, 'text-right')}>사용</th>
+                    <th className={SHEET_TH}>
+                      <span className="inline-flex items-center gap-1">평가<InfoHint label="답 평가" text={`최근 ${fbDays}일 좋아요 · 아쉬워요. 아쉬워요 수를 누르면 목록(관리자·기능 작성자)`} /></span>
+                    </th>
                     <th className={SHEET_TH}>켜짐</th>
                     <th className={SHEET_TH}><span className="sr-only">동작</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((s) => (
-                    <tr key={s.id} className="hover:bg-secondary/40">
+                    <tr key={s.id} className={cn('hover:bg-secondary/40', fbSkillId === s.id && 'bg-secondary')}>
                       <td className={SHEET_TD}>
                         <Link to={`${ASSISTANT_BASE}/skills/${s.id}`} title={s.description} className="text-primary hover:underline">
                           {s.label}
@@ -130,6 +137,23 @@ export function SkillsView() {
                       <td className={cn(SHEET_TD, 'text-muted-foreground')} title={SCOPE_HINT[s.scope]}>{SCOPE_LABEL[s.scope]}</td>
                       <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>v{s.version}</td>
                       <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{s.useCount}</td>
+                      <td className={cn(SHEET_TD, 'whitespace-nowrap tabular-nums')}>
+                        <span className="inline-flex items-center gap-1 text-muted-foreground" title="좋아요">
+                          <ThumbsUp className="h-3 w-3" aria-hidden />{s.feedback?.up ?? 0}
+                        </span>
+                        <span className="ml-3 inline-flex items-center gap-1 text-muted-foreground" title="아쉬워요">
+                          <ThumbsDown className="h-3 w-3" aria-hidden />
+                          {(s.feedback?.down ?? 0) > 0 ? (
+                            <button type="button" onClick={() => setFbSkillId(fbSkillId === s.id ? null : s.id)}
+                              aria-expanded={fbSkillId === s.id}
+                              title={s.feedback?.topReason ? `주된 사유: ${FEEDBACK_REASON_LABEL[s.feedback.topReason] ?? s.feedback.topReason} ${s.feedback.topReasonCount}` : '아쉬워요 목록'}
+                              aria-label={`${s.label} 아쉬워요 ${s.feedback?.down}건 목록`}
+                              className="rounded-xl px-0.5 text-status-critical hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              {s.feedback?.down}
+                            </button>
+                          ) : 0}
+                        </span>
+                      </td>
                       <td className={SHEET_TD}>
                         <SwitchToggle checked={s.enabled} label={`${s.label} 켜짐`} disabled={!s.canEdit} hint={s.editHint ?? undefined}
                           onChange={(v) => onToggle(s.id, { enabled: v })} />
@@ -154,7 +178,9 @@ export function SkillsView() {
             </div>
           )}
         </MacCard>
-      ) : (
+      ) : null}
+      {tab === 'skills' && fbSkill && <SkillFeedbackList skill={fbSkill} days={fbDays} onClose={() => setFbSkillId(null)} />}
+      {tab === 'skills' ? null : (
         <MacCard bodyPadding="p-0" title="도구" titleExtra={<InfoHint text={TOOLS_HINT} label="도구" />}>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">

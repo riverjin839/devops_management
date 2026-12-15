@@ -44,4 +44,11 @@ class AgentMessage(Base):
     requests = Column(JSONB, nullable=True)            # need_more_info 정보요청
     steps = Column(JSONB, nullable=True)               # 어시스턴트 조사 과정 [{i, tool, target, status, summary, ms, cmd}] — cmd 는 관리자에게만 보인다
     model = Column(String(128), nullable=True)
+    # DEVOPS AI ASSISTANT — 답을 만든 기능(``assistant_skills.id``, FK 없음 — 기능 삭제가 대화를 막지 않게)
+    skill_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+    # 답 평가(대화 주인 1명) — up | down. down 은 사유(FEEDBACK_REASONS) 필수, 메모 선택.
+    feedback = Column(String(8), nullable=True)
+    feedback_reason = Column(String(32), nullable=True)
+    feedback_note = Column(Text, nullable=True)
+    feedback_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow, server_default=func.now())

@@ -9,7 +9,7 @@ import asyncio
 import ipaddress
 import json
 import socket
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Literal, Optional
 from urllib.parse import urlparse
 from uuid import UUID
@@ -20,7 +20,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, desc, func, or_
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_current_user, require_admin, require_operator
+from app.auth.deps import get_current_user, oauth2_scheme, require_admin, require_operator
+from app.auth.security import decode_access_token, is_token_revoked
 from app.database import SessionLocal, get_db
 from app.models import (
     NotificationChannel,
@@ -54,8 +55,9 @@ def _legacy_names(db: Session, user: User) -> list[str]:
     return out
 
 
-def _mine_filter(db: Session, user: User):
-    legacy = _legacy_names(db, user)
+def _mine_filter(db: Session, user: User, legacy: list[str] | None = None):
+    if legacy is None:
+        legacy = _legacy_names(db, user)
     conds = [UserNotification.recipient_user_id == user.id]
     if legacy:
         conds.append(and_(UserNotification.recipient_user_id.is_(None), UserNotification.recipient.in_(legacy)))
@@ -188,29 +190,52 @@ STREAM_HEARTBEAT_SEC = 25
 STREAM_MAX_SEC = 600
 
 
-def _stream_snapshot(user_id) -> dict[str, Any]:
+def _stream_snapshot(user_id, payload: dict[str, Any], legacy: list[str], last_sig) -> tuple[Any, dict[str, Any] | None]:
+    """한 주기 — (서명, 보낼 내용). 서명이 그대로면 보낼 내용은 None, 스트림을 끝내야 하면 서명 `"end"`.
+
+    평소엔 쿼리 2개(사용자 확인 + 안 읽은 수·최신 시각 집계 1회)만 돈다. 최신 알림 본문은 서명이
+    바뀐 주기에만 읽는다. 사용자가 비활성화됐거나 토큰이 만료·무효(비밀번호 변경)면 바로 끝낸다 —
+    다시 연결할 때 인증에서 거절된다.
+    """
+    exp = payload.get("exp")
+    if exp is not None and float(exp) <= datetime.now(timezone.utc).timestamp():
+        return "end", None
     db = SessionLocal()
     try:
         user = db.query(User).filter(User.id == user_id).first()
-        if user is None:
-            return {}
-        counts = _unread_counts(db, user)
-        latest = (db.query(UserNotification)
-                  .filter(_mine_filter(db, user), UserNotification.is_read.is_(False))
+        if (user is None or not user.is_active
+                or is_token_revoked(payload, getattr(user, "password_changed_at", None))):
+            return "end", None
+        mine = and_(_mine_filter(db, user, legacy), UserNotification.is_read.is_(False))
+        total, work, newest = db.query(
+            func.count(UserNotification.id),
+            func.count(UserNotification.id).filter(_work_cond()),
+            func.max(UserNotification.created_at),
+        ).filter(mine).one()
+        sig = (int(total or 0), newest.isoformat() if newest else None)
+        if sig == last_sig:
+            return sig, None
+        latest = (db.query(UserNotification).filter(mine)
                   .order_by(desc(UserNotification.created_at)).first())
-        return {**counts, "latest": _notif_dict(latest) if latest else None}
+        total, work = int(total or 0), int(work or 0)
+        return sig, {"unread": total, "unread_work": work, "unread_ops": total - work,
+                     "latest": _notif_dict(latest) if latest else None}
     finally:
         db.close()
 
 
 @router.get("/my/stream")
-async def my_notification_stream(request: Request, user: User = Depends(get_current_user)):
+async def my_notification_stream(request: Request, user: User = Depends(get_current_user),
+                                 token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
     """안 읽은 알림 수가 바뀌면 `{type:"unread", unread, unread_work, unread_ops, latest}` 를 보낸다.
 
     새 알림은 `latest.id` 가 바뀌는 것으로 알 수 있다(화면은 그때 토스트를 띄운다). DB 를 5초마다
-    본다 — Redis 등 다른 의존 없이 동작하고, 알림 생성 경로를 건드리지 않는다.
+    본다 — Redis 등 다른 의존 없이 동작하고, 알림 생성 경로를 건드리지 않는다. 사용자 비활성화·토큰
+    만료·비밀번호 변경이면 `{type:"end"}` 를 보내고 닫는다. 화면은 보이는 탭에서만 연결한다.
     """
     user_id = user.id
+    payload = decode_access_token(token) or {}
+    legacy = _legacy_names(db, user)  # 연결마다 한 번 — 주기마다 다시 세지 않는다
 
     async def gen():
         from starlette.concurrency import run_in_threadpool
@@ -226,15 +251,16 @@ async def my_notification_stream(request: Request, user: User = Depends(get_curr
                 yield "data: " + json.dumps({"type": "reconnect"}) + "\n\n"
                 break
             try:
-                snap = await run_in_threadpool(_stream_snapshot, user_id)
+                sig, snap = await run_in_threadpool(_stream_snapshot, user_id, payload, legacy, last_sig)
             except Exception:  # noqa: BLE001 — DB 일시 오류는 다음 주기에 다시 본다
-                snap = None
+                sig, snap = last_sig, None
+            if sig == "end":
+                yield "data: " + json.dumps({"type": "end"}) + "\n\n"
+                break
+            last_sig = sig
             if snap is not None:
-                sig = (snap.get("unread"), (snap.get("latest") or {}).get("id"))
-                if sig != last_sig:
-                    last_sig = sig
-                    yield "data: " + json.dumps({"type": "unread", **snap}, ensure_ascii=False) + "\n\n"
-                    last_beat = now
+                yield "data: " + json.dumps({"type": "unread", **snap}, ensure_ascii=False) + "\n\n"
+                last_beat = now
             if now - last_beat >= STREAM_HEARTBEAT_SEC:
                 yield ": ping\n\n"
                 last_beat = now

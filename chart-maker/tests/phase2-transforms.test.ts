@@ -38,7 +38,7 @@ describe('호라이즌 변환', () => {
 });
 
 describe('자원 트리', () => {
-  it('Pod → ReplicaSet → Deployment, Pod → Job → CronJob 으로 묶고 단독 Pod 도 표시', () => {
+  it('Pod → ReplicaSet → Deployment, Pod → Job → CronJob 으로 묶고 단독 파드 도 표시', () => {
     const t = buildResourceTree('c1', {
       pods: [
         { metadata: { name: 'web-a', namespace: 'fe', ownerReferences: [{ kind: 'ReplicaSet', name: 'web-1' }] }, status: { phase: 'Running' } },
@@ -52,7 +52,7 @@ describe('자원 트리', () => {
     const fe = t.children!.find((c) => c.name === 'fe')!;
     expect(fe.children!.map((c) => [c.kind, c.name, c.value, c.detail])).toEqual([
       ['Deployment', 'web', 2, 'Running 1/2'],
-      ['Pod', '(단독 Pod)', 1, 'Running 1/1'],
+      ['Pod', '(단독 파드)', 1, 'Running 1/1'],
     ]);
     expect(t.children!.find((c) => c.name === 'batch')!.children![0]).toMatchObject({ kind: 'CronJob', name: 'nightly' });
     expect(countLeaves(t)).toBe(3);

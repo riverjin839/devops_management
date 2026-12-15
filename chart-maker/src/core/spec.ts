@@ -151,7 +151,7 @@ export const ResidualSpec = z.object({
 
 /* ───────────── 2단계 ───────────── */
 
-/** 호라이즌: 계열(노드·Pod) 수십~수백 개의 시계열을 좁은 띠로 접어 비교 */
+/** 호라이즌: 계열(노드·파드) 수십~수백 개의 시계열을 좁은 띠로 접어 비교 */
 export const HorizonSpec = z.object({
   ...Base,
   chart: z.literal('horizon'),
@@ -181,14 +181,18 @@ export const HorizonSpec = z.object({
     .prefault({}),
 });
 
+/** 문서 원천. pep = PEP 지식 허브 운영 가이드 (PEP 화면에서 쓸 때) */
+export const DocSourceName = z.enum(['git', 'confluence', 'pep']);
+export type DocSourceName = z.infer<typeof DocSourceName>;
+
 const DocSourceRef = z.object({
   /** 서버에 설정된 문서 원천 */
-  source: z.enum(['git', 'confluence']),
-  /** git: 하위 경로 접두어, confluence: space key */
+  source: DocSourceName,
+  /** git: 하위 경로 접두어, confluence: space key, pep: 분류 */
   scope: z.string().optional(),
 });
 
-/** 덴드로그램: K8s 자원 계층 또는 문서 유사도 계층 군집 */
+/** 덴드로그램: K8S 자원 계층 또는 문서 유사도 계층 군집 */
 export const DendrogramSpec = z.object({
   ...Base,
   chart: z.literal('dendrogram'),
@@ -272,7 +276,7 @@ export const CartogramSpec = z.object({
       kind: z.literal('promql'),
       regionLabel: z.string().default('region'),
       sizeExpr: z.string().min(1),
-      sizeLabel: z.string().default('Pod 수'),
+      sizeLabel: z.string().default('파드 수'),
       colorExpr: z.string().optional(),
       colorUnit: z.string().default('percent'),
     }),
@@ -361,7 +365,7 @@ export interface TreeNode {
   name: string;
   /** 표시용 종류 (namespace, Deployment, 문서 분류 …) */
   kind?: string;
-  /** 잎 값 (Pod 수 등). 내부 노드는 렌더러가 합산 */
+  /** 잎 값 (파드 수 등). 내부 노드는 렌더러가 합산 */
   value?: number;
   /** 계층 군집에서 합쳐진 거리. 있으면 x 위치를 거리로 그림 */
   height?: number;

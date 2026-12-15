@@ -4,12 +4,47 @@
  */
 import { ensureStyles } from './theme';
 
-export type LegendShape = 'square' | 'line' | 'dash' | 'circle' | 'stripe' | 'glyph';
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+export type LegendShape = 'square' | 'line' | 'dash' | 'circle' | 'stripe' | 'glyph' | 'icon';
 export interface LegendItem {
   label: string;
   color: string;
   shape?: LegendShape;
+  /** shape 'glyph' — 도형 문자(■ ● ○). 상태 표시(⚠ ✕)는 문자 대신 icon */
   glyph?: string;
+  /** shape 'icon' */
+  icon?: IconName;
+}
+
+/** 메모 한 조각 — warn 이면 경고 아이콘을 붙이고, hint 는 마우스를 올리면 보이는 설명 */
+export type NotePart = string | { text: string; warn?: boolean; hint?: string };
+
+/* 상태 아이콘 — 문자(⚠ ✕) 대신 선 아이콘(lucide triangle-alert · circle-x 와 같은 모양) */
+export type IconName = 'warn' | 'fail';
+const ICON_PATHS: Record<IconName, string[]> = {
+  warn: ['m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3', 'M12 9v4', 'M12 17h.01'],
+  fail: ['M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20', 'm15 9-6 6', 'm9 9 6 6'],
+};
+/** HTML 안에도, 다른 SVG 안(x·y 지정)에도 넣을 수 있는 아이콘 */
+export function iconSvg(doc: Document, name: IconName, color: string, size = 14): SVGSVGElement {
+  const svg = doc.createElementNS(SVGNS, 'svg') as SVGSVGElement;
+  svg.setAttribute('width', String(size));
+  svg.setAttribute('height', String(size));
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', `cm-icon cm-icon-${name}`);
+  svg.style.fill = 'none';
+  svg.style.stroke = color;
+  svg.setAttribute('stroke-width', '2');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  for (const d of ICON_PATHS[name]) {
+    const path = doc.createElementNS(SVGNS, 'path');
+    path.setAttribute('d', d);
+    svg.appendChild(path);
+  }
+  return svg;
 }
 
 export interface TableView {
@@ -34,7 +69,7 @@ export interface Frame {
   showTip(content: TooltipContent, anchor: { x: number; y: number }): void;
   hideTip(): void;
   setLegend(items: LegendItem[]): void;
-  setNote(text: string | null): void;
+  setNote(note: NotePart | NotePart[] | null): void;
   setTable(table: TableView): void;
   setActions(actions: FrameAction[]): void;
   /** 데이터·옵션이 바뀌었을 때 현재 폭으로 다시 그림 */
@@ -48,9 +83,9 @@ export interface ChartHandle<D> {
   readonly root: HTMLElement;
 }
 
-const SVGNS = 'http://www.w3.org/2000/svg';
 
 function legendSwatch(doc: Document, item: LegendItem): Element {
+  if (item.shape === 'icon') return iconSvg(doc, item.icon ?? 'warn', item.color, 13);
   if (item.shape === 'glyph') {
     const s = doc.createElement('b');
     s.textContent = item.glyph ?? '●';
@@ -219,9 +254,26 @@ export function createFrame(
         }),
       );
     },
-    setNote(text) {
-      note.hidden = !text;
-      note.textContent = text ?? '';
+    setNote(value) {
+      const parts = (value == null ? [] : Array.isArray(value) ? value : [value])
+        .map((p) => (typeof p === 'string' ? { text: p } : p))
+        .filter((p) => p.text);
+      note.hidden = parts.length === 0;
+      note.replaceChildren();
+      parts.forEach((p, i) => {
+        if (i) note.append(doc.createTextNode(' · '));
+        const span = doc.createElement('span');
+        if (p.warn) {
+          span.className = 'cm-warn';
+          span.append(iconSvg(doc, 'warn', 'currentColor', 13));
+        }
+        span.append(doc.createTextNode(p.text));
+        if (p.hint) {
+          span.title = p.hint;
+          span.classList.add('cm-hint');
+        }
+        note.append(span);
+      });
     },
     setTable(table) {
       const t = doc.createElement('table');

@@ -27,11 +27,12 @@ import type {
 } from '@/types';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // 심각도 신호는 아이콘 + 라벨 글자색 하나만 — 카드 면·보더·배지는 중립 (§12.12-3, D-119).
-const SEVERITY_STYLE: Record<string, { icon: typeof AlertTriangle; text: string; label: string }> = {
-  critical: { icon: AlertTriangle, text: 'text-status-critical', label: '위험' },
-  warning:  { icon: AlertTriangle, text: 'text-status-warning',  label: '경고' },
+const SEVERITY_STYLE: Record<string, { icon: React.ComponentType<{ className?: string }>; text: string; label: string }> = {
+  critical: { icon: CIRCLE_ICON.critical, text: 'text-status-critical', label: '위험' },
+  warning:  { icon: CIRCLE_ICON.warning, text: 'text-status-warning',  label: '경고' },
   info:     { icon: Info,          text: 'text-status-info',     label: '정보' },
 };
 
@@ -553,8 +554,8 @@ export function IncidentAnalysisPage() {
             actions={health && (
               <div className="flex items-center gap-2 text-sm">
                 {health.available
-                  ? <CheckCircle className="w-4 h-4 text-muted-foreground" />
-                  : <AlertTriangle className="w-4 h-4 text-status-warning" />}
+                  ? <CIRCLE_ICON.healthy className="w-4 h-4" />
+                  : <CIRCLE_ICON.warning className="w-4 h-4" />}
                 <span className="text-muted-foreground">
                   {analyzerLabel(health.backend)}
                   {health.available ? ' 연결됨' : ' 오프라인'}

@@ -1,24 +1,16 @@
-"""라이프사이클 체크 항목 카탈로그 — 단계·기본 항목 시드·로드·편집.
+"""라이프사이클 단계와 판정기 기본 항목 카탈로그.
 
-기본 항목은 부팅 시 **없는 key 만** 넣는다(관리자가 고친 필수 여부·기준 값·켜기/끄기는 건드리지 않는다).
-판정기(``probe``)는 ``probes.py`` 레지스트리 키이고, 기준 값은 ``params`` 로 화면에서 편집한다(UI-First).
-노드 검사 중 노드 인스펙터 검사를 그대로 쓰는 항목은 ``params.inspector_checks`` 에 검사 id 를 둔다.
+``DEFAULT_CHECKS`` 는 K8S 인스펙터 Python 내장 판정기 항목(``services/inspector/catalog.lifecycle_items``)의 원천이다 —
+판정기(``probe``)는 ``probes.py`` 레지스트리 키, 기준 값은 ``params``(인스펙터 항목으로 들어간 뒤 화면에서 편집).
 """
 from __future__ import annotations
 
 from typing import Any, Optional
 
-from sqlalchemy.orm import Session
-
 STAGES = ("day0", "day1", "day2", "day3")
 STAGE_LABEL = {"day0": "Day 0 설계", "day1": "Day 1 구축", "day2": "Day 2 운영", "day3": "Day 3 고도화"}
-NODE_MODES = ("design", "prejoin", "regular", "preupgrade", "tuning")
-NODE_MODE_LABEL = {"design": "설계 일치", "prejoin": "노드 추가 전", "regular": "정기 점검",
-                   "preupgrade": "업그레이드 전", "tuning": "성능 튜닝"}
-STATUSES = ("pass", "warn", "fail", "pending", "na")
 # 단계 미지정 클러스터는 운영 중(Day 2)으로 본다 — 이 도구가 들어오기 전부터 운영하던 클러스터가 대부분이다.
 DEFAULT_STAGE = "day2"
-SEEDED_KEY = "lifecycle.seeded"
 
 
 def _c(key: str, stage: str, title: str, hint: str, probe: Optional[str], *, required: bool = True,
@@ -149,55 +141,3 @@ DEFAULT_CHECKS: list[dict[str, Any]] = [
        "노드 에이전트가 보고한 sysctl 값이 고도화 기준 이상인지.", "node.sysctl_min", required=False,
        fact="agent.sysctl", params={"min": {"net.core.somaxconn": 4096}}, link="/manager/clusters/{cid}/os-param-watch"),
 ]
-
-DEFAULT_KEYS = [c["key"] for c in DEFAULT_CHECKS]
-
-
-def seed_default_checks(db: Session) -> int:
-    """없는 기본 항목만 넣는다. 넣은 key 는 기록해 두어 관리자가 지운 항목을 되살리지 않는다."""
-    from app.models.app_setting import AppSetting
-    from app.models.lifecycle import LifecycleCheck
-
-    row = db.query(AppSetting).filter(AppSetting.key == SEEDED_KEY).first()
-    seeded = set(row.value or []) if row and isinstance(row.value, list) else set()
-    existing = {k for (k,) in db.query(LifecycleCheck.key).all()}
-    added = 0
-    for i, spec in enumerate(DEFAULT_CHECKS):
-        if spec["key"] in existing or spec["key"] in seeded:
-            seeded.add(spec["key"])
-            continue
-        db.add(LifecycleCheck(**spec, origin="builtin", sort_order=(i + 1) * 10, enabled=True))
-        seeded.add(spec["key"])
-        added += 1
-    if row:
-        row.value = sorted(seeded)
-    else:
-        db.add(AppSetting(key=SEEDED_KEY, value=sorted(seeded)))
-    db.commit()
-    return added
-
-
-def check_out(c: Any) -> dict[str, Any]:
-    return {"key": c.key, "stage": c.stage, "target": c.target, "node_mode": c.node_mode, "title": c.title,
-            "hint": c.hint, "fact": c.fact, "probe": c.probe, "manual": bool(c.manual), "required": bool(c.required),
-            "enabled": bool(c.enabled), "params": dict(c.params or {}), "link": c.link, "origin": c.origin,
-            "sort_order": c.sort_order, "updated_by": c.updated_by}
-
-
-def load_checks(db: Session, *, include_disabled: bool = False) -> list[Any]:
-    """정렬된 항목 행 — 처음 부르는 DB(시드 전 테스트 등)면 시드부터 한다."""
-    from app.models.lifecycle import LifecycleCheck
-
-    q = db.query(LifecycleCheck)
-    if db.query(LifecycleCheck.id).first() is None:
-        seed_default_checks(db)
-    if not include_disabled:
-        q = q.filter(LifecycleCheck.enabled.is_(True))
-    rows = q.all()
-    stage_i = {s: i for i, s in enumerate(STAGES)}
-    return sorted(rows, key=lambda c: (stage_i.get(c.stage, 9), 0 if c.target == "cluster" else 1, c.sort_order, c.key))
-
-
-def next_stage(stage: str) -> Optional[str]:
-    i = STAGES.index(stage) if stage in STAGES else -1
-    return STAGES[i + 1] if 0 <= i < len(STAGES) - 1 else None

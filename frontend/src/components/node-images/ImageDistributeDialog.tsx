@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  X, Send, Play, Loader2, Key, CheckCircle, XCircle, Clock, ShieldAlert, Wifi, ChevronDown, ChevronRight, AlertTriangle,
+  X, Send, Play, Loader2, Key, ChevronDown, ChevronRight, AlertTriangle,
 } from 'lucide-react';
 import {
   bulkExecApi,
@@ -26,6 +26,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { pickPrimaryName } from './utils';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface ClusterOption {
   id: string;
@@ -44,11 +45,11 @@ interface Props {
 }
 
 const STATUS_META: Record<BulkExecResultItem['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
-  ok:            { label: '완료',     cls: 'bg-secondary text-muted-foreground border-border', icon: CheckCircle },
-  error:         { label: '실패',     cls: 'bg-status-critical/10 text-status-critical border-status-critical/30',             icon: XCircle },
-  timeout:       { label: '타임아웃', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',       icon: Clock },
-  auth_error:    { label: '인증 실패', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30', icon: ShieldAlert },
-  connect_error: { label: '연결 실패', cls: 'bg-status-unknown/10 text-status-unknown border-status-unknown/30',      icon: Wifi },
+  ok:            { label: '완료',     cls: 'bg-secondary text-muted-foreground border-border', icon: CIRCLE_ICON.healthy },
+  error:         { label: '실패',     cls: 'bg-status-critical/10 text-status-critical border-status-critical/30',             icon: CIRCLE_ICON.critical },
+  timeout:       { label: '타임아웃', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',       icon: CIRCLE_ICON.warning },
+  auth_error:    { label: '인증 실패', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30', icon: CIRCLE_ICON.warning },
+  connect_error: { label: '연결 실패', cls: 'bg-status-unknown/10 text-status-unknown border-status-unknown/30',      icon: CIRCLE_ICON.pending },
 };
 
 /** 대상 클러스터의 node-images 스냅샷에서 "이 이미지를 이미 보유한 노드" 집합을 계산. */

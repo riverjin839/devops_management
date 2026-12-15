@@ -32,17 +32,12 @@ import { ExecTechBadge } from './ExecTechBadge';
 import { TargetDuplicateBadge } from './TargetDuplicateBadge';
 import { rowColor } from './rowColors';
 import { useRunFeedback } from './useRunFeedback';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 const STATUS_LABEL: Record<Status, string> = {
   healthy: '정상', warning: '경고', critical: '위험', pending: '대기',
 };
 
-// 경고/위험은 색상(StatusDot) 만으로 전달하지 않는다 — 값이 표시될 때도 상태를 알 수 있도록
-// 형태가 다른 아이콘을 함께 준다(색맹·저채도 화면에서도 구분 가능).
-const CELL_STATUS_ICON: Partial<Record<Status, typeof AlertTriangle>> = {
-  warning: AlertTriangle,
-  critical: XCircle,
-};
 
 const ACTIVE_STATES = new Set<CheckMatrixRunState>(['queued', 'running']);
 
@@ -136,7 +131,6 @@ function CellButton({
   /** D-082 — 실행 권한이 없으면 ▶ 를 비활성 + 사유(title). */
   runDisabledHint?: string;
 }) {
-  const StatusIcon = !view.empty ? CELL_STATUS_ICON[cell!.status!] : undefined;
   return (
     <div className="relative group/cell w-full h-full" data-cellwrap>
       <button
@@ -162,7 +156,6 @@ function CellButton({
         ) : (
           <>
             <StatusDot variant={cell!.status!} />
-            {StatusIcon && <StatusIcon className="w-3 h-3 flex-shrink-0" aria-hidden="true" />}
             <span className="text-xs font-medium tabular-nums">
               {cell!.value != null ? `${cell!.value}${item.unit ?? ''}` : STATUS_LABEL[cell!.status!]}
             </span>
@@ -218,8 +211,8 @@ function MatrixLegend({ onHide }: { onHide: () => void }) {
     <div className="flex-shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5 border-b border-border text-xs text-muted-foreground bg-card">
       <span className="font-semibold text-foreground">범례</span>
       {item(<StatusDot variant="healthy" />, '정상')}
-      {item(<><StatusDot variant="warning" /><AlertTriangle className="w-3 h-3" aria-hidden="true" /></>, '경고')}
-      {item(<><StatusDot variant="critical" /><XCircle className="w-3 h-3" aria-hidden="true" /></>, '위험')}
+      {item(<StatusDot variant="warning" />, '경고')}
+      {item(<StatusDot variant="critical" />, '위험')}
       {item(<StatusDot variant="pending" />, '대기(판정 보류)')}
       {item(<span className="font-medium">—</span>, '아직 결과 없음')}
       {item(<Loader2 className="w-3 h-3 text-status-info" aria-hidden="true" />, '실행 중')}
@@ -1310,12 +1303,12 @@ export function PlatformStatusMatrix({ toolbarSlot }: PlatformStatusMatrixProps 
                           <span className="flex items-center gap-1 flex-shrink-0 ml-auto">
                             {g.counts.critical > 0 && (
                               <span title={`위험 셀 ${g.counts.critical}개`} className={`inline-flex items-center gap-0.5 px-1 py-px rounded-md border text-xs font-semibold tabular-nums ${GROUP_BADGE_CLS.critical}`}>
-                                <XCircle className="w-2.5 h-2.5" aria-hidden="true" />{g.counts.critical}
+                                <CIRCLE_ICON.critical className="w-2.5 h-2.5" />{g.counts.critical}
                               </span>
                             )}
                             {g.counts.warning > 0 && (
                               <span title={`경고 셀 ${g.counts.warning}개`} className={`inline-flex items-center gap-0.5 px-1 py-px rounded-md border text-xs font-semibold tabular-nums ${GROUP_BADGE_CLS.warning}`}>
-                                <AlertTriangle className="w-2.5 h-2.5" aria-hidden="true" />{g.counts.warning}
+                                <CIRCLE_ICON.warning className="w-2.5 h-2.5" />{g.counts.warning}
                               </span>
                             )}
                           </span>

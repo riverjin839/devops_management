@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CheckCircle2, Loader2, X, Ban } from 'lucide-react';
+import { Loader2, X, Ban } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { StatusBadge, statusToVariant } from '@/components/common/StatusBadge';
 import { useToast } from '@/components/common';
@@ -8,6 +8,7 @@ import { useOpsRun, useOpsRunItems, useCancelOpsRun } from '@/hooks/useOpsCheck'
 import { useCanOperate } from '@/hooks/useCanOperate';
 import type { OpsCheckRunItem } from '@/types';
 import { OpsRunItemDetailModal } from './OpsRunItemDetailModal';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface Props {
   runId: string;
@@ -48,7 +49,7 @@ export function OpsRunProgressCard({ runId, clusterId, title = '실행 진행', 
         title={title}
         titleExtra={
           <span className="flex items-center gap-2 text-sm">
-            {isRunning ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <CheckCircle2 className="w-4 h-4 text-muted-foreground" />}
+            {isRunning ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <CIRCLE_ICON.healthy className="w-4 h-4" />}
             <span className="font-medium">{isRunning ? '실행 중…' : run.status === 'cancelled' ? '취소됨' : '완료'}</span>
             <span className="text-sm text-muted-foreground tabular-nums">
               총 {run.total} · 정상 {run.okCount} · 경고 {run.warnCount} · 위험 {run.critCount} · 실패 {run.errorCount}

@@ -1,3 +1,4 @@
+import type { ManagerLevel } from '@/types';
 // 색은 전부 테마 토큰 경유 — 고정 팔레트(text-*-400 등)는 테마마다 대비가 깨진다 (D-049).
 // 의미색(상태) = `status-*`(비정상만 — 정상은 무채색, DESIGN_SYSTEM §12.12-3), 범주 구분색(겹침 그룹) = categorical `chart-*`.
 // (구 `OPERATION_LEVELS`/`LEVEL_BADGE` 는 운영레벨이 Settings 기반 `useOperationLevels`
@@ -20,3 +21,10 @@ export const OVERLAP_COLORS = [
 ];
 
 export type OverlapColor = typeof OVERLAP_COLORS[0];
+
+/** 문제 행 옅은 상태색 — Manager 클러스터 목록 머리 줄과 같은 값. 정상·알 수 없음은 중립. */
+export function levelRowTint(level: ManagerLevel | undefined) {
+  if (level === 'critical') return 'bg-status-critical/[0.07] hover:bg-status-critical/[0.12]';
+  if (level === 'warning') return 'bg-status-warning/[0.08] hover:bg-status-warning/[0.14]';
+  return 'hover:bg-secondary/40';
+}

@@ -5,7 +5,7 @@ import { Download, FileUp, History, Loader2, RefreshCw, Users } from 'lucide-rea
 import type { SheetDoc, SheetName } from '@/types';
 import { EmptyState, ErrorState, LoadingState, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
-import { SheetEditor, SheetImportDialog, SheetVersionsDialog } from '@/components/sheets';
+import { SheetEditor, SheetImportDialog, SheetVersionsDialog, type SheetEditorActions } from '@/components/sheets';
 import { useRenameSheet, useSheetDoc } from '@/hooks/useSheets';
 import { getAuthToken, useAuthStore } from '@/stores/authStore';
 import type { CollabState, Peer } from '@/components/sheets/collab';
@@ -38,7 +38,7 @@ function Loaded({ initial }: { initial: SheetDoc }) {
   const [importOpen, setImportOpen] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
   const [exporting, setExporting] = useState<'xlsx' | 'csv' | null>(null);
-  const actions = useRef<{ saveNow: () => Promise<boolean>; replace: (d: SheetDoc) => void } | null>(null);
+  const actions = useRef<SheetEditorActions | null>(null);
   const lastToast = useRef<string>('');
   const [params] = useSearchParams();
   const linkTarget = useMemo(() => ({ sheet: params.get('sheet'), range: params.get('range') }), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -65,7 +65,7 @@ function Loaded({ initial }: { initial: SheetDoc }) {
     } else if (s.state === 'saved') lastToast.current = '';
   }, [toast]);
 
-  const bindActions = useCallback((a: { saveNow: () => Promise<boolean>; replace: (d: SheetDoc) => void }) => { actions.current = a; }, []);
+  const bindActions = useCallback((a: SheetEditorActions) => { actions.current = a; }, []);
 
   const reload = async () => {
     try {
@@ -97,10 +97,14 @@ function Loaded({ initial }: { initial: SheetDoc }) {
         toast.error('내보내지 못했습니다', '저장되지 않은 변경이 있어 내보내지 않았습니다 — 저장 상태를 확인해 주세요');
         return;
       }
-      const res = await sheetsApi.exportFile(doc.id, format);
+      // csv 는 지금 보는 시트 하나 — 탭 id 를 안 보내면 서버가 첫 시트를 내보낸다
+      const tab = format === 'csv' ? actions.current?.activeTab() : undefined;
+      const res = await sheetsApi.exportFile(doc.id, format, tab?.id);
       // 매크로를 보관한 문서는 xlsm 으로 내려온다(VBA 는 실행하지 않고 그대로 되살림)
       const ext = format === 'xlsx' && res.data.type.includes('macroEnabled') ? 'xlsm' : format;
-      downloadBlob(`${doc.title.replace(/[\\/:*?"<>|]+/g, '_')}.${ext}`, res.data);
+      const base = doc.title.replace(/[\\/:*?"<>|]+/g, '_');
+      const name = tab && tab.tabCount > 1 ? `${base}-${tab.name.replace(/[\\/:*?"<>|]+/g, '_')}` : base;
+      downloadBlob(`${name}.${ext}`, res.data);
     } catch (e) {
       toast.error('내보내지 못했습니다', formatApiError(e));
     } finally {
@@ -198,6 +202,11 @@ function Loaded({ initial }: { initial: SheetDoc }) {
         open={importOpen}
         target={{ id: doc.id, title: doc.title }}
         onClose={() => setImportOpen(false)}
+        beforeImport={async () => {
+          const ok = actions.current ? await actions.current.saveNow() : true;
+          if (!ok) toast.error('가져오지 않았습니다', '저장되지 않은 변경이 있습니다 — 저장 상태를 먼저 확인해 주세요');
+          return ok;
+        }}
         onImported={(next) => {
           setImportOpen(false);
           if (next.id === doc.id) { actions.current?.replace(next); setDoc(next); } else navigate(`/sheets/${next.id}`);

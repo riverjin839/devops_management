@@ -34,7 +34,7 @@ const specs = {
     docs: { source: 'git' }, options: { maxNodes: 40, minWeight: 1, order: 'category', categories: [] },
   },
   tree: {
-    chart: 'dendrogram', title: '워크로드 계층', subtitle: 'Cluster → Namespace → 워크로드 · 막대 = Pod 수', cluster: 'prod-cluster-01', namespaces: [], range,
+    chart: 'dendrogram', title: '워크로드 계층', subtitle: 'Cluster → Namespace → 워크로드 · 막대 = 파드 수', cluster: 'prod-cluster-01', namespaces: [], range,
     source: { kind: 'resources' }, options: { maxLeaves: 50 },
   },
   docTree: {
@@ -50,7 +50,7 @@ const specs = {
     checkNetworkPolicies: true, options: { maxGroups: 8, includeSelf: false, minValue: 0 },
   },
   carto: {
-    chart: 'cartogram', title: '리전별 Pod 분포와 CPU 사용률', subtitle: '원 면적 = Pod 수 · 색 = 노드 평균 CPU 사용률', cluster: 'prod-cluster-01', namespaces: [], range,
+    chart: 'cartogram', title: '리전별 Pod 분포와 CPU 사용률', subtitle: '원 면적 = 파드 수 · 색 = 노드 평균 CPU 사용률', cluster: 'prod-cluster-01', namespaces: [], range,
     source: {
       kind: 'kubernetes', regionLabel: 'topology.kubernetes.io/region', size: 'pods', colorNodeLabel: 'nodename', colorUnit: 'percent',
       // node_exporter 의 instance 는 "IP:포트" 라 노드 이름과 다르다 → node_uname_info 의 nodename 으로 붙인다

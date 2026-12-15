@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { X, Box, Play, Loader2, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
+import { X, Box, Play, Loader2, FileText } from 'lucide-react';
 import { bulkExecApi } from '@/services/api';
 import type { NodeSummary } from '@/services/api';
 import type { ContainerdConfigCollectRequest, ContainerdConfigCollectResponse } from '@/types';
@@ -12,6 +12,7 @@ import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
 import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface Props {
   open: boolean;
@@ -271,8 +272,8 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
             <div className="border border-border rounded-xl overflow-hidden">
               <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border">
                 {result.changed > 0
-                  ? <CheckCircle2 className="w-3.5 h-3.5 text-status-healthy" />
-                  : <AlertTriangle className="w-3.5 h-3.5 text-muted-foreground" />}
+                  ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
+                  : <CIRCLE_ICON.neutral className="w-3.5 h-3.5" />}
                 <span className="text-sm font-semibold">
                   {result.changed > 0
                     ? `${result.changed}개 노드 변경 감지 · 히스토리 누적됨`

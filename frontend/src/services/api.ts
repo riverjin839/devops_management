@@ -818,6 +818,10 @@ export const agentApi = {
     api.get<{ data: import('@/types').AgentMessageOut[] }>(`/agent/conversations/${conversationId}/messages`),
   deleteConversation: (conversationId: string) =>
     api.delete<{ ok: boolean }>(`/agent/conversations/${conversationId}`),
+  /** 답 평가 — rating null 이면 취소. 아쉬워요(down)는 reason 필수. */
+  setFeedback: (messageId: string, data: { rating: import('@/types').AssistantFeedbackRating | null; reason?: string | null; note?: string | null }) =>
+    api.put<{ ok: boolean; feedback: import('@/types').AssistantFeedbackRating | null; feedbackReason: string | null; feedbackNote: string | null }>(
+      `/agent/messages/${messageId}/feedback`, data),
 };
 
 // DEVOPS AI ASSISTANT — 기능 센터(스킬)·도구 레지스트리·프로젝트. 대화는 agentApi 를 함께 쓴다.
@@ -828,6 +832,9 @@ export const assistantApi = {
   skills: (params?: { q?: string; category?: string }) =>
     api.get<{ data: _AsSkill[]; meta: import('@/types').AssistantSkillMeta }>('/assistant/skills', { params }),
   skill: (id: string) => api.get<_AsSkill>(`/assistant/skills/${id}`),
+  skillFeedback: (id: string, days = 30) =>
+    api.get<{ data: import('@/types').AssistantFeedbackItem[]; meta: { days: number; reasons: import('@/types').AssistantFeedbackReason[] } }>(
+      `/assistant/skills/${id}/feedback`, { params: { days } }),
   createSkill: (data: _AsSkillIn) => api.post<_AsSkill>('/assistant/skills', data),
   updateSkill: (id: string, data: _AsSkillIn & { baseVersion?: number }) =>
     api.put<_AsSkill>(`/assistant/skills/${id}`, data),
@@ -1625,6 +1632,56 @@ export const sheetsApi = {
   versions: (id: string) => api.get<import('@/types').SheetVersionItem[]>(`/sheets/${id}/versions`),
   restore: (id: string, version: number) => api.post<import('@/types').SheetDoc>(`/sheets/${id}/versions/${version}/restore`),
 };
+
+/* 차트메이커 — 스펙 키(sampleStepSec)·Prometheus 라벨(source_workload_namespace)이 대소문자 변환에 깨지지 않게
+   본문은 JSON 문자열로 보내고 응답은 텍스트로 받아 직접 파싱한다(인터셉터는 객체만 변환). */
+async function cmRaw<T>(method: 'get' | 'post' | 'put' | 'delete', url: string, body?: unknown, params?: Record<string, string>): Promise<T> {
+  try {
+    const res = await api.request<string>({
+      method,
+      url,
+      params,
+      data: body === undefined ? undefined : JSON.stringify(body),
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      responseType: 'text',
+      transformResponse: (d: unknown) => d,
+      timeout: 120_000,
+    });
+    return (res.data ? JSON.parse(res.data) : null) as T;
+  } catch (e) {
+    const r = (e as { response?: { data?: unknown } }).response;
+    if (r && typeof r.data === 'string') {
+      try { r.data = JSON.parse(r.data); } catch { /* 본문이 JSON 이 아니면 그대로 */ }
+    }
+    throw e;
+  }
+}
+
+export const chartMakerApi = {
+  meta: () => cmRaw<Record<string, unknown>>('get', '/chart-maker/meta').then((d) => camelizeKeys<import('@/types').ChartMakerMeta>(d)),
+  promQuery: (clusterId: string, expr: string, time?: number) =>
+    cmRaw<{ resultType: string; result: { metric: Record<string, string>; value: [number, string] }[] }>('post', `/chart-maker/clusters/${clusterId}/prom/query`, { expr, ...(time ? { time } : {}) }),
+  promQueryRange: (clusterId: string, expr: string, start: number, end: number, step: number) =>
+    cmRaw<{ resultType: string; result: { metric: Record<string, string>; values: [number, string][] }[] }>('post', `/chart-maker/clusters/${clusterId}/prom/query_range`, { expr, start, end, step }),
+  k8sList: <T>(clusterId: string, kind: string, namespaces: string[] | 'all', labelSelector?: string) =>
+    cmRaw<{ items: T[]; truncated: boolean }>('get', `/chart-maker/clusters/${clusterId}/k8s/${kind}`, undefined, {
+      ...(namespaces !== 'all' && namespaces.length ? { namespaces: namespaces.join(',') } : {}),
+      ...(labelSelector ? { label_selector: labelSelector } : {}),
+    }),
+  docs: <T>(scope?: string) => cmRaw<{ docs: T[] }>('get', '/chart-maker/docs', undefined, { source: 'pep', ...(scope ? { scope } : {}) }),
+  list: (q?: string) => cmRaw<unknown[]>('get', '/chart-maker/charts', undefined, q ? { q } : undefined)
+    .then((d) => camelizeKeys<import('@/types').ChartMakerChartSummary[]>(d)),
+  get: (id: string) => cmRaw<{ spec: unknown }>('get', `/chart-maker/charts/${id}`).then(withSpec),
+  version: (id: string, v: number) => cmRaw<{ spec: unknown }>('get', `/chart-maker/charts/${id}/versions/${v}`)
+    .then((d) => ({ ...camelizeKeys<Omit<import('@/types').ChartMakerVersion, 'spec'>>({ ...d, spec: undefined }), spec: d.spec }) as import('@/types').ChartMakerVersion),
+  create: (spec: unknown, message?: string) => cmRaw<{ spec: unknown }>('post', '/chart-maker/charts', { spec, message }).then(withSpec),
+  update: (id: string, spec: unknown, baseVersion: number, message?: string) =>
+    cmRaw<{ spec: unknown }>('put', `/chart-maker/charts/${id}`, { spec, base_version: baseVersion, message }).then(withSpec),
+  remove: (id: string) => cmRaw<null>('delete', `/chart-maker/charts/${id}`),
+};
+function withSpec(d: { spec: unknown }): import('@/types').ChartMakerChart {
+  return { ...camelizeKeys<Omit<import('@/types').ChartMakerChart, 'spec'>>({ ...d, spec: undefined }), spec: d.spec } as import('@/types').ChartMakerChart;
+}
 
 export const mindmapApi = {
   list: () => api.get<MindMapListItem[]>('/mindmaps/'),
@@ -3082,31 +3139,39 @@ export const ciliumDatapathApi = {
 };
 
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
-// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 ───────────────────────────────────────────
+// ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
 export const lifecycleApi = {
   overview: () => api.get<import('@/types').LifecycleOverview>('/lifecycle/overview'),
-  checks: () => api.get<{ items: import('@/types').LifecycleCheck[] }>('/lifecycle/checks'),
-  updateCheck: (key: string, body: Partial<Pick<import('@/types').LifecycleCheck, 'required' | 'enabled' | 'params' | 'title' | 'hint' | 'link'>>) =>
-    api.put<{ check: import('@/types').LifecycleCheck }>(`/lifecycle/checks/${encodeURIComponent(key)}`, body),
-  kinds: () => api.get<{ items: import('@/types').LifecycleKind[] }>('/lifecycle/kinds'),
-  createKind: (body: import('@/types').LifecycleKindInput) =>
-    api.post<{ kind: import('@/types').LifecycleKind }>('/lifecycle/kinds', body),
-  updateKind: (id: string, body: import('@/types').LifecycleKindInput) =>
-    api.put<{ kind: import('@/types').LifecycleKind }>(`/lifecycle/kinds/${id}`, body),
-  deleteKind: (id: string) => api.delete<{ deleted: boolean }>(`/lifecycle/kinds/${id}`),
-  cluster: (clusterId: string) => api.get<import('@/types').LifecycleClusterDetail>(`/lifecycle/clusters/${clusterId}`),
+};
+
+export const inspectorApi = {
+  meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
+  items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),
+  createItem: (body: import('@/types').InspectorItemInput) => api.post<{ item: import('@/types').InspectorItem }>('/inspector/items', body),
+  updateItem: (key: string, body: import('@/types').InspectorItemInput) =>
+    api.put<{ item: import('@/types').InspectorItem }>(`/inspector/items/${encodeURIComponent(key)}`, body),
+  deleteItem: (key: string) => api.delete<{ ok: boolean }>(`/inspector/items/${encodeURIComponent(key)}`),
+  validateItems: (items: import('@/types').InspectorItemInput[]) =>
+    api.post<{ items: { index: number; key: string | null; exists: boolean; errors: string[] }[] }>('/inspector/items/validate', { items }),
+  importItems: (items: import('@/types').InspectorItemInput[], overwrite: boolean) =>
+    api.post<{ created: number; updated: number }>('/inspector/items/import', { items, overwrite }),
+  createGroup: (body: { name: string; hint: string; itemKeys?: string[] }) =>
+    api.post<{ group: import('@/types').InspectorGroup }>('/inspector/groups', body),
+  updateGroup: (key: string, body: { name: string; hint: string; itemKeys?: string[] }) =>
+    api.put<{ group: import('@/types').InspectorGroup }>(`/inspector/groups/${encodeURIComponent(key)}`, body),
+  deleteGroup: (key: string) => api.delete<{ ok: boolean }>(`/inspector/groups/${encodeURIComponent(key)}`),
+  executors: () => api.get<{ executors: import('@/types').InspectorExecutorInfo[] }>('/inspector/executors'),
+  saveExecutors: (body: Partial<Record<import('@/types').InspectorExecutor, Record<string, string | number | boolean>>>) =>
+    api.put<{ executors: import('@/types').InspectorExecutorInfo[] }>('/inspector/executors', body),
+  cluster: (clusterId: string) => api.get<import('@/types').InspectorClusterDetail>(`/inspector/clusters/${clusterId}`),
   runs: (clusterId: string, limit = 30) =>
-    api.get<{ items: import('@/types').LifecycleRun[] }>(`/lifecycle/clusters/${clusterId}/runs`, { params: { limit } }),
-  run: (clusterId: string, runId: string) =>
-    api.get<{ run: import('@/types').LifecycleRun }>(`/lifecycle/clusters/${clusterId}/runs/${runId}`),
-  /** 판정 실행 SSE — `streamLogged` 로 호출(log·step·check·result). */
-  runStreamUrl: (clusterId: string) => `/api/v1/lifecycle/clusters/${clusterId}/runs`,
-  confirm: (clusterId: string, key: string, body: { note?: string | null; undo?: boolean }) =>
-    api.post<{ result: import('@/types').LifecycleResult }>(`/lifecycle/clusters/${clusterId}/checks/${encodeURIComponent(key)}/confirm`, body),
+    api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params: { limit } }),
+  /** 실행 SSE — `streamLogged` 로 호출(log·step·item·result). */
+  runStreamUrl: (clusterId: string) => `/api/v1/inspector/clusters/${clusterId}/runs`,
+  test: (clusterId: string, body: { item: import('@/types').InspectorItemInput; ssh?: import('@/types').InspectorSshAuth | null }) =>
+    api.post<{ result: import('@/types').InspectorTestResult }>(`/inspector/clusters/${clusterId}/test`, body),
   advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
-    api.post<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/advance`, body),
-  setState: (clusterId: string, body: { stage?: import('@/types').LifecycleStage; owner?: string; note?: string | null }) =>
-    api.put<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/state`, body),
+    api.post<{ state: import('@/types').LifecycleState }>(`/inspector/clusters/${clusterId}/advance`, body),
 };
 
 export const nodeInspectorApi = {

@@ -196,11 +196,90 @@ def test_due_reminders_once_per_day(db, people):
     _item(db, lee.username, title="내일", due_date=today + timedelta(days=1))
     _item(db, lee.username, title="오늘", due_date=today)
     _item(db, lee.username, title="어제", due_date=today - timedelta(days=1))
-    _item(db, lee.username, title="그저께", due_date=today - timedelta(days=2))   # 이미 지연 알림 보냄
+    sent = _item(db, lee.username, title="그저께", due_date=today - timedelta(days=2))
+    # 어제 실행이 이미 지연 알림을 보냈다 — 키 날짜는 '지연된 첫날'(기준일 다음 날)
+    db.add(UserNotification(recipient=lee.username, recipient_user_id=lee.id, type="work_item_overdue",
+                            title="이미 보냄", is_read=True,
+                            dedupe_key=f"work_item_overdue:{sent.id}:{(today - timedelta(days=1)).isoformat()}"))
+    db.commit()
     wa.run_due_reminders(db, today)
     wa.run_due_reminders(db, today)
-    rows = [n for n in _mine(db, lee) if n.type.startswith("work_item_")]
+    rows = [n for n in _mine(db, lee) if n.type.startswith("work_item_") and n.title != "이미 보냄"]
     assert sorted(n.type for n in rows) == ["work_item_due_soon", "work_item_due_today", "work_item_overdue"]
+
+
+def test_overdue_reminder_catches_up_missed_run(db, people):
+    """지연 첫날 실행이 빠져도 다음 실행이 한 번 보낸다 — 오래된 지연은 새로 알리지 않는다."""
+    lee = people["lee"]
+    today = wa.local_today()
+    missed = _item(db, lee.username, title="놓친 지연", due_date=today - timedelta(days=3))
+    _item(db, lee.username, title="오래된 지연", due_date=today - timedelta(days=wa.OVERDUE_CATCHUP_DAYS + 1))
+    wa.run_due_reminders(db, today)
+    wa.run_due_reminders(db, today + timedelta(days=1))       # 다음 날 다시 돌아도 같은 지연은 한 번
+    rows = [n for n in _mine(db, lee) if n.type == "work_item_overdue"]
+    assert [n.work_item_id for n in rows] == [missed.id]
+    assert rows[0].dedupe_key == f"work_item_overdue:{missed.id}:{(today - timedelta(days=2)).isoformat()}"
+
+
+def test_dedupe_key_is_unique_per_user_across_sessions(db, people):
+    """겹친 실행(다른 세션)이 같은 키를 넣어도 DB 유일 인덱스로 한 건만 남는다."""
+    lee = people["lee"]
+    other = SessionLocal()
+    try:
+        first = un.create_notification(other, user=lee, type="work_item_due_today", title="a", dedupe_key="k-dup")
+        assert first is not None
+        other.commit()
+        # 먼저 조회로 걸러지는 길을 건너뛰고(겹친 실행이 동시에 조회를 통과한 상황) 바로 넣어 본다.
+        n = UserNotification(recipient=lee.username, recipient_user_id=lee.id, type="work_item_due_today",
+                             title="b", dedupe_key="k-dup")
+        db.add(n)
+        with pytest.raises(Exception):
+            db.flush()
+        db.rollback()
+    finally:
+        other.close()
+    assert len([x for x in _mine(db, lee) if x.dedupe_key == "k-dup"]) == 1
+
+
+def test_create_notification_swallows_dedupe_race(db, people, monkeypatch):
+    """조회를 통과한 뒤 다른 실행이 먼저 넣었으면 None — 같은 트랜잭션의 다른 변경은 살아 있다."""
+    lee, park = people["lee"], people["park"]
+    other = SessionLocal()
+    try:
+        un.create_notification(other, user=lee, type="work_item_due_today", title="a", dedupe_key="k-race")
+        other.commit()
+    finally:
+        other.close()
+    real_query = db.query
+
+    class _NoHit:
+        def filter(self, *a, **k):
+            return self
+
+        def first(self):
+            return None
+
+    monkeypatch.setattr(db, "query", lambda *a, **k: _NoHit() if a and a[0] is UserNotification.id else real_query(*a, **k))
+    keep = un.create_notification(db, user=park, type="work_item_due_today", title="keep")
+    assert un.create_notification(db, user=lee, type="work_item_due_today", title="b", dedupe_key="k-race") is None
+    db.commit()
+    monkeypatch.undo()
+    assert keep is not None and [x.title for x in _mine(db, park)] == ["keep"]
+    assert [x.title for x in _mine(db, lee) if x.dedupe_key == "k-race"] == ["a"]
+
+
+def test_stream_snapshot_ends_for_inactive_or_expired(db, people):
+    lee = people["lee"]
+    payload = {"sub": lee.username, "exp": datetime.utcnow().timestamp() + 3600, "iat": datetime.utcnow().timestamp()}
+    un.create_notification(db, user=lee, type="work_item_due_today", title="새 알림")
+    db.commit()
+    sig, snap = nr._stream_snapshot(lee.id, payload, [lee.username], None)
+    assert snap["unread"] == 1 and snap["latest"]["title"] == "새 알림"
+    assert nr._stream_snapshot(lee.id, payload, [lee.username], sig) == (sig, None)   # 그대로면 보낼 것 없음
+    assert nr._stream_snapshot(lee.id, {**payload, "exp": 1}, [], sig)[0] == "end"
+    lee.is_active = False
+    db.commit()
+    assert nr._stream_snapshot(lee.id, payload, [], sig)[0] == "end"
 
 
 # ── 업무 이벤트 ──────────────────────────────────────────────────────────────

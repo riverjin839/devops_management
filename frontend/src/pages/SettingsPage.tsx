@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, CheckCircle2, XCircle, Check, X } from 'lucide-react';
+import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { LogDisplaySetting } from '@/components/settings/LogDisplaySetting';
@@ -58,6 +58,7 @@ import { resolveClusterIcon } from '@/lib/clusterIcons';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // ── Edit Cluster Modal ──────────────────────────────────────────────────────
 
@@ -1011,7 +1012,7 @@ export function SettingsPage() {
                         : vr.status === 'warning'
                           ? '부분 이상 — API 는 도달하지만 kubeconfig 기반 기능(배치잡/점검)이 실패할 상태'
                           : '연결 이상';
-                      const HeadIcon = vr.ok ? CheckCircle2 : vr.status === 'warning' ? AlertTriangle : XCircle;
+                      const HeadIcon = vr.ok ? CIRCLE_ICON.healthy : vr.status === 'warning' ? CIRCLE_ICON.warning : CIRCLE_ICON.critical;
                       const CHECK_LABEL: Record<string, string> = {
                         api_server: 'API 서버 (/healthz)',
                         kubeconfig_auth: 'kubeconfig 인증',
@@ -1024,7 +1025,7 @@ export function SettingsPage() {
                             {vr.checks.map((c) => (
                               <li key={c.check} className="flex items-start gap-1.5 text-xs">
                                 <span className="flex-shrink-0 mt-0.5">
-                                  {c.ok === true ? <Check className="w-3 h-3" aria-label="통과" /> : c.ok === false ? <X className="w-3 h-3" aria-label="실패" /> : '—'}
+                                  {c.ok === true ? <span role="img" aria-label="통과" title="통과"><CIRCLE_ICON.healthy className="w-3 h-3" /></span> : c.ok === false ? <span role="img" aria-label="실패" title="실패"><CIRCLE_ICON.critical className="w-3 h-3" /></span> : '—'}
                                 </span>
                                 <span className="flex-shrink-0 font-medium">{CHECK_LABEL[c.check] ?? c.check}</span>
                                 <span className="min-w-0 opacity-80 break-all">{c.detail}</span>
@@ -1183,8 +1184,8 @@ export function SettingsPage() {
                         pingResults[server.id].ok ? 'bg-status-healthy/10 text-status-healthy' : 'bg-status-critical/10 text-status-critical'
                       }`}>
                         {pingResults[server.id].ok
-                          ? <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-                          : <XCircle className="w-3.5 h-3.5 flex-shrink-0" />}
+                          ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
+                          : <CIRCLE_ICON.critical className="w-3.5 h-3.5" />}
                         <span>{pingResults[server.id].ok ? '연결 확인됨' : '연결 실패'} — {pingResults[server.id].detail}</span>
                       </div>
                     )}

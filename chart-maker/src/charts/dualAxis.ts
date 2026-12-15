@@ -178,7 +178,7 @@ export function renderDualAxis(
     // 상관계수는 보조 정보로만 노출 (인과 아님)
     const both = pts.filter((p) => p.left != null && p.right != null) as { left: number; right: number }[];
     const r = pearson(both.map((p) => p.left), both.map((p) => p.right));
-    frame.setNote(r == null ? null : `상관계수 r = ${r.toFixed(2)} (n=${both.length}) — 함께 움직이는 정도일 뿐 원인 관계를 뜻하지 않습니다.`);
+    frame.setNote(r == null ? null : { text: `상관계수 r = ${r.toFixed(2)} (n=${both.length})`, hint: '함께 움직이는 정도일 뿐 원인 관계를 뜻하지 않습니다' });
   }
 
   function updateSide() {

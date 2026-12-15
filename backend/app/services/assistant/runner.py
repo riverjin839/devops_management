@@ -61,7 +61,7 @@ class Step:
     tool: str
     args: dict
     target: str = ""
-    status: str = "running"   # running | ok | empty | error
+    status: str = "running"   # running | ok | empty | error | skipped(계획 실수 — 데이터 실패 아님)
     summary: str = ""
     ms: int = 0
     command: str = ""
@@ -189,10 +189,10 @@ async def investigate(
         key = f"{name}:{json.dumps(args, sort_keys=True, ensure_ascii=False)}"
         step = Step(index=i, tool=name, args=args)
         if name not in tools:
-            step.status, step.summary = "error", f"허용되지 않은 도구: {name}"
+            step.status, step.summary = "skipped", f"허용되지 않은 도구: {name}"
             step.text = f"실패: {step.summary}. 허용 도구: {', '.join(tools)}"
         elif key in seen:
-            step.status, step.summary = "error", "같은 호출 반복 — 건너뜀"
+            step.status, step.summary = "skipped", "같은 호출 반복 — 건너뜀"
             step.text = "이미 같은 인자로 불렀다. 다른 도구를 쓰거나 done."
         else:
             seen.add(key)
@@ -207,8 +207,47 @@ async def investigate(
     yield "done", inv
 
 
+# 답에서 근거로 인용할 수 있는 걸음 — 결과가 있거나(ok) 비었음이 확인된(empty) 걸음만.
+CITABLE = ("ok", "empty")
+_CITE_RE = re.compile(r"\[(\d{1,2})\](?!\()")
+
+
+def gaps(steps: list[Any]) -> list[Any]:
+    """데이터를 못 가져온 걸음(도구 실패) — 답에 그 항목은 '확인 못 함' 으로만 써야 한다."""
+    return [s for s in steps if _attr(s, "status") == "error"]
+
+
+def _attr(s: Any, key: str) -> Any:
+    if isinstance(s, dict):
+        return s.get({"index": "i"}.get(key, key))
+    return getattr(s, key, None)
+
+
+def sanitize_citations(text: str, steps: list[Any]) -> str:
+    """답의 근거 번호 [n] 중 없는 걸음·실패한 걸음을 가리키는 번호를 지운다(가짜 근거 방지).
+
+    코드 블록 안은 건드리지 않는다. ``[n](...)`` 처럼 링크인 것도 그대로 둔다.
+    """
+    ok = {int(_attr(s, "index")) for s in steps if _attr(s, "status") in CITABLE and _attr(s, "index") is not None}
+    parts = re.split(r"(```.*?```|`[^`\n]*`)", text or "", flags=re.S)
+    for k in range(0, len(parts), 2):
+        parts[k] = _CITE_RE.sub(lambda m: m.group(0) if int(m.group(1)) in ok else "", parts[k])
+    return "".join(parts)
+
+
 def answer_prompt(prompt: str, inv: Investigation) -> str:
     obs = inv.observations()
     if not obs:
         return prompt
-    return f"{obs}\n\n### 답변 규칙\n조사 결과에 있는 사실만 단정하고, 추정은 '추정' 이라고 쓴다. 조치는 제안만(실행 불가).\n\n{prompt}"
+    rules = [
+        "조사 결과에 있는 사실만 단정하고, 추정은 '추정' 이라고 쓴다. 조치는 제안만(실행 불가).",
+        "조사 결과로 말한 문장 끝에 그 단계 번호를 [n] 으로 붙인다(여러 개면 [1][3]). 결과가 없는 단계 번호는 붙이지 않는다.",
+    ]
+    failed = gaps(inv.steps)
+    if failed:
+        names = ", ".join(f"[{s.index}] {s.tool} {s.target}".strip() for s in failed)
+        rules.append(
+            f"다음 단계는 데이터를 가져오지 못했다: {names}. 그 단계가 다루려던 항목(수치·상태)은 "
+            "'확인하지 못했다' 고만 쓰고, 값을 짐작하거나 그 값을 전제로 원인·조치를 말하지 않는다."
+        )
+    return f"{obs}\n\n### 답변 규칙\n" + "\n".join(f"- {r}" for r in rules) + f"\n\n{prompt}"

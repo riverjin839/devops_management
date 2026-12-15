@@ -58,7 +58,7 @@ describe('cartogram resolver', () => {
   ];
   const pods = [{ spec: { nodeName: 'n1' } }, { spec: { nodeName: 'n1' } }, { spec: { nodeName: 'n2' } }];
 
-  it('kubernetes: Pod 수 + 노드 지표 평균, 좌표 지정한 온프레미스 포함', async () => {
+  it('kubernetes: 파드 수 + 노드 지표 평균, 좌표 지정한 온프레미스 포함', async () => {
     const spec = ChartSpec.parse({
       chart: 'cartogram', title: 'm', range, coordinates: { dc1: [127.1, 37.4] },
       source: { kind: 'kubernetes', colorExpr: 'cpu{x=~"$namespace"}', colorNodeLabel: 'node' },

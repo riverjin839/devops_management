@@ -6,6 +6,7 @@ from app.models.k8s_efficiency import (
 from app.models.ns_migration import NsMigrationProfile, NsMigrationRun
 from app.models.external_service import ExternalServiceChange, ExternalServiceSnapshot
 from app.models.public_share import PublicShareLink
+from app.models.chart_maker import ChartMakerChart, ChartMakerVersion
 from app.models.addon import Addon
 from app.models.check_log import CheckLog
 from app.models.core_bundle_snapshot import DailyCheckLog, CheckScheduleType
@@ -69,9 +70,8 @@ from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
-from app.models.lifecycle import (
-    LifecycleCheck, LifecycleCheckResult, LifecycleClusterState, LifecycleKind, LifecycleRun,
-)
+from app.models.lifecycle import LifecycleClusterState
+from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
@@ -129,6 +129,8 @@ from app.models.check_matrix import (
 )
 
 __all__ = [
+    "ChartMakerChart",
+    "ChartMakerVersion",
     "LlmOpsFinding", "LlmOpsReport", "LlmOpsRun", "LlmWikiChunk", "LlmWikiDocument", "LlmWikiPage",
     "LlmWikiProposal", "LlmWikiSource",
     "SignupRequest",
@@ -215,11 +217,11 @@ __all__ = [
     "CiliumDatapathRun",
     "NodeInspectCheck",
     "NodeInspectRun",
-    "LifecycleCheck",
-    "LifecycleCheckResult",
     "LifecycleClusterState",
-    "LifecycleKind",
-    "LifecycleRun",
+    "InspectorItem",
+    "InspectorGroup",
+    "InspectorResult",
+    "InspectorRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",

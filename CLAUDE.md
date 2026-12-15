@@ -79,47 +79,7 @@ PEP 의 문서·에디터·블록·협업/지식관리 기능을 발전시킬 �
 ## Repository Layout
 
 **기능 → 파일 매핑은 `CODE_MAP.md` 가 원천이다** (라우터·페이지 전수 나열 + 자주 하는 작업
-Recipes). 아래는 디렉터리 골격만 — 파일을 찾는 중이라면 여기가 아니라 `CODE_MAP.md` 를 본다.
-
-```
-devops_management/
-├── backend/app/
-│   ├── main.py          # FastAPI app, lifespan, CORS, _run_migrations, 라우터 마운트
-│   ├── config.py        # pydantic-settings Settings (전체 변수 → docs/ENVIRONMENT.md)
-│   ├── database.py      # SQLAlchemy engine + SessionLocal + Base
-│   ├── celery_app.py    # Celery app + Beat 스케줄 + 태스크 (§Celery Tasks)
-│   ├── models/          # SQLAlchemy ORM — 도메인 그룹은 §Database Schema
-│   ├── routers/         # APIRouter — 전부 /api/v1 마운트, 그룹 인덱스는 §API Reference
-│   ├── schemas/         # Pydantic 스키마
-│   └── services/        # 서비스 모듈 + 하위 패키지:
-│       #  checkers/(애드온 점검)  registered_checks/(심층 점검)  lake_checkers/(LAKE 프로브)
-│       #  bottleneck_probes/  analyzers/(claude|local_llm|rule_based)  batch_jobs/  trends/
-├── backend/tests/       # pytest (pytest.ini: testpaths=tests, asyncio_mode=auto)
-├── frontend/src/
-│   ├── App.tsx          # React Router — `/` = DevOps Manager(로그인 첫 화면), 클러스터 화면 `/manager/clusters/:id/:view`(옛 /k8s redirect),
-│   │                    #   레거시 경로 redirect, RequireAdmin·RequireFeature 가드
-│   ├── services/api.ts  # axios 기반 API 레이어 — 모든 백엔드 호출의 단일 창구
-│   ├── types/index.ts   # 공용 TypeScript 인터페이스
-│   ├── stores/          # Zustand (client state)      hooks/  # TanStack Query (server state)
-│   ├── pages/           # 화면별 명세는 docs/SCREENS.md
-│   └── components/      # common/(ClusterSidebar) ui/(MacCard, shadcn)
-│                        #   layout/(Sidebar, navConfig.ts) + 도메인 폴더
-├── deploy/              # 운영 배포 정의 — k8s/(Kustomize base + overlays(dev/prod/kind/airgap/vagrant) + superpod/(CronJob)) · helm/k8s-daily-monitor/(values / -dev / -prod / -airgap) · argocd/
-├── scripts/             # deploy/(kind-setup·deploy-airgap·redeploy·setup-monitoring·init-cluster — 배포),
-│                        #   lab/(local-cilium-kind·register-local-cluster·seed-test-data — 로컬 테스트),
-│                        #   release/{version-tag.sh,bump_version,decide_bump,changelog_sections,check_changelog_sections,check_versions}.py,
-│                        #   docs/check_docs_sync.py, report/(AI 개발 리포트 집계·HTML 빌드),
-│                        #   a11y/(axe 접근성 스캔), ui/check_dialogs.py(모달 어댑터 검사 — CI)
-├── agents/pep-bpf-agent/ # Rust 노드 에이전트(Cilium BPF 맵 수집) — Cargo crate + Dockerfile
-├── ansible/playbooks/  docker/
-├── labs/                # 로컬 테스트 클러스터 — vagrant/(Mac VirtualBox·AlmaLinux)·windows-docker/ (운영 배포물 아님, labs/README.md)
-├── docs/                # 인덱스는 docs/README.md (02-design/ 03-analysis/ 하위 폴더 포함)
-├── docker-compose.yml  skaffold.yaml  Makefile  Jenkinsfile
-├── CODE_MAP.md          # 기능 → 파일 지도 (여기부터 볼 것)
-├── DESIGN_SYSTEM.md     # UI 규격·구현 표준 원천 (§12 구현 표준)
-├── DESIGN.md            # UX/UI 운영 — 백로그·로드맵·점검 이력 (ux-ui-designer 가 관리)
-└── .env.example         # backend 환경변수 템플릿 (전체 목록은 docs/ENVIRONMENT.md)
-```
+Recipes). 디렉터리 골격은 `ls` 로 보고, 파일을 찾는 중이라면 `CODE_MAP.md` 를 본다.
 
 > 파일 개수(라우터/모델/페이지 N개)는 커밋마다 바뀌므로 이 문서에 적지 않는다. 필요하면
 > `ls backend/app/routers/*.py | wc -l` 처럼 직접 센다.
@@ -151,6 +111,35 @@ python3 scripts/ui/check_dialogs.py                                # 모달 어�
 
 - 로컬 DB 를 따로 쓰려면 `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/k8s_monitor_test pytest -v`.
 - 프론트엔드 단위 테스트(Jest/Vitest)는 없다 — CI 는 lint + type-check + build 로만 검증한다.
+
+---
+
+## 코드 작성 후 슬롭(slop) 정리 (필수 — 커밋·PR 전)
+
+**기능이 동작하는 것과 코드가 끝난 것은 다르다.** 기능 구현을 마치면 커밋·PR 전에 반드시 이번 변경분(`git diff`)을
+다시 읽고 AI 가 남기기 쉬운 군더더기를 걷어낸다. 순서는 **구현 → 슬롭 정리 → 머지 전 게이트(§Development & Tests)
+→ 커밋/PR** 이다. 정리 후에는 게이트를 다시 돌린다 — 정리가 동작을 바꾸면 안 된다.
+
+점검 항목 (변경분 기준 — 손대지 않은 기존 코드까지 넓히지 않는다):
+
+- [ ] **쓰이지 않는 것 제거** — 미사용 import·변수·함수·props·타입·CSS 클래스, 시도하다 버린 코드, 주석 처리된 코드 덩어리.
+- [ ] **불필요한 주석 제거** — 코드를 그대로 읊는 주석(`# 사용자 조회`), 작업 과정 메모(`# 수정됨`, `# 새로 추가`), TODO 남발.
+  남길 주석은 "왜"(비직관적 제약·이력·함정)뿐이다.
+- [ ] **중복 제거** — 같은 로직을 새로 만들지 않았는지 기존 helper·hook·공용 컴포넌트(`common/`·`ui/`)·서비스를 먼저 찾아 재사용.
+  복붙한 블록은 하나로 합친다.
+- [ ] **과한 방어 코드 제거** — 일어날 수 없는 경우의 None 체크·try/except·`?.` 남발, 같은 검증의 이중 수행.
+  단 외부 연동 fail-safe(§Fail-Safe External Services)와 백업 per-table 격리는 **필수 패턴이므로 남긴다**.
+- [ ] **장황한 추상화 걷어내기** — 한 번만 쓰는 wrapper·factory·설정 객체, 의미 없는 중간 변수·래퍼 함수, 미래를 위한 파라미터.
+  지금 필요한 만큼만 둔다.
+- [ ] **범위 밖 변경 되돌리기** — 요청과 무관한 리포맷·이름 변경·리팩터링이 diff 에 섞였으면 뺀다(필요하면 별도 PR).
+- [ ] **디버그 잔재 제거** — `console.log`·`print`·임시 하드코딩 값·테스트용 분기.
+- [ ] **화면 슬롭 제거** — §UI Design System 조합 규칙(설명 문장은 hover, KPI 타일·카드 그리드·이모지 금지 등) 위반이 없는지
+  다시 본다. 일부는 ESLint `SLOP_RE` 가 잡지만 문구·구조는 사람이 봐야 한다.
+- [ ] **이름·문구 다듬기** — 모호한 이름(`data2`·`handleStuff`·`temp`), 같은 뜻 중복 라벨, 「실패했습니다」 같은 빈 오류 사유.
+
+- 도구: `/simplify` 스킬(재사용·단순화·효율 정리)을 변경분에 돌리고, 결과는 그대로 받지 말고 위 항목에 비춰 취사선택한다.
+  버그 검토는 별개로 `/code-review`.
+- 정리 결과 diff 가 줄어드는 것이 정상이다. PR 본문 Test plan 에 "슬롭 정리 후 게이트 재통과"를 적는다.
 
 ---
 
@@ -191,32 +180,10 @@ python3 scripts/ui/check_dialogs.py                                # 모달 어�
 - 한 마이그레이션이 실패해도 부팅이 막히지 않도록 lifespan 단계(`create_all` / `_run_migrations` / 각 `_seed_*`) 가 try/except 로 격리되어 있다. 부팅 로그에 `migration: ensured X.Y exists` / `migration: ... skipped (사유)` 로 흔적이 남는다.
 - On first startup `_seed_default_metric_cards()` inserts 6 default PromQL cards if the `metric_cards` table is empty.
 
-### Backup / Restore (DB Schema Compatibility)
+### Backup / Restore · Router Registration
 
-JSON 기반 애플리케이션 백업이 `backend/app/services/backup_service.py` 에 있고 Settings 페이지에서 export/import 한다. 이 서비스는 **per-table fault-tolerant** 로 설계돼야 한다 — prod DB 의 한 테이블이 model 과 어긋나도 (누락된 컬럼/타입 mismatch) 전체 백업이 500 으로 죽지 않도록.
-
-**규칙** (스키마 변경 시 반드시 함께 점검):
-1. 모든 테이블 순회는 `_safe_select_rows(db, t)` 같이 per-table try/except + `db.rollback()` 패턴. 한 테이블 실패는 envelope 의 `errors` / `skipped_tables` 에 사유 기록하고 다음 테이블로 진행.
-2. `export_all` / `iter_export_json` / `compute_diff`(`_safe_select_pks`) / `current_meta` 모두 위 패턴을 따른다. 새 helper 추가 시 같은 패턴 강제.
-   **export 엔드포인트는 `iter_export_json` 스트리밍만 쓴다** — 전체 DB 를 한 워커 메모리에 올리는 `export_all`/
-   `export_to_bytes` 는 테스트·소규모 전용(운영 DB 에서 backend OOMKilled 이력, 210MB 백업에 피크 1.6GiB → 스트리밍 131MiB).
-   **import 도 업로드를 통째로 읽지 않는다** — 라우터는 `open_backup_file(file.file)`(디스크 임시 파일 색인,
-   `services/backup_reader.py`)로 소스를 만들고 `compute_diff`/`apply_import` 는 `source.rows(table)` 로 행을 흘려 읽는다.
-   `await file.read()` + `parse_backup`(`json.loads`) 경로를 라우터에 다시 넣지 않는다. 미리보기의 기존 행 조회는 PK 만.
-3. Router 엔드포인트 (`backend/app/routers/backup.py`) 는 서비스 호출을 try/except 로 감싸 `HTTPException(500, detail=...)` 로 구체적 사유 노출. **빈 500 금지**.
-4. 새 컬럼/테이블을 model 에 추가하면:
-   - `_run_migrations()` 에 `_safe_add_column` 으로 보강 (구버전 DB 호환).
-   - 민감 정보면 `SENSITIVE_COLUMNS` 에 등록해 default export 에서 마스킹.
-   - 대용량 로그성이면 `LOG_TABLES` 에 등록해 `include_logs=False` 일 때 제외.
-   - Restore (`apply_import`) 의 PK 기반 upsert / replace 로직이 새 PK / FK 변경에 영향 받는지 확인.
-5. 운영자가 export 결과의 `errors` / `skipped_tables` 를 확인할 수 있도록 Settings UI 가 노출해야 함 (스키마 드리프트 조기 감지).
-
-### Router Registration
-
-All routers are imported from `app/routers/__init__.py` and mounted under `/api/v1` in `main.py`. To add a new router:
-1. Create `backend/app/routers/my_router.py` with an `APIRouter`.
-2. Export it from `backend/app/routers/__init__.py`.
-3. Include it in `main.py` with `app.include_router(...)`.
+백업 서비스 호환 규칙(per-table fault-tolerant, 스트리밍 export/import, 새 컬럼 시 `SENSITIVE_COLUMNS`/`LOG_TABLES`)과
+라우터 등록 절차는 `backend/CLAUDE.md`.
 
 ### Celery Tasks
 
@@ -386,18 +353,6 @@ All shared interfaces live in `src/types/index.ts`. Keep backend response shapes
 `node_ssh` 의 REST `POST /node-ssh/test` 는 엔드포인트에 `require_operator` 를 직접 건다).
 앱 헬스 프로브만 `/api/v1` 접두사가 없다 — `GET /health` · `/health/live` · `/health/ready`(DB 확인).
 
-**라우터 그룹 인덱스** (한 줄 요약):
-
-| 그룹 | 라우터 |
-|---|---|
-| 인증/사용자 | `auth`, `auth_oidc`, `auth_ldap`, `auth_signup`(로그인 화면 가입 신청 + 관리자 승인), `cluster_access_grants`(사용자별·역할별 클러스터 숨김/읽기/편집 — admin), `audit_logs`, `system_errors`, `system_diagnostics`, `notifications`, `ui_settings`, `terminal_appearance`, `release_notes`, `backup`, `schema_health`, `home_prefs`, `tenants` |
-| 모니터링/점검 | `clusters`, `manager`(DevOps Manager 홈 — 클러스터별 K8S 서비스·앱 서비스·노드 OS·점검·알람 집계 + 차트(범위 cluster·app·os PromQL·Grafana 공유 패널은 AppSetting `manager.charts`, Grafana 연결(허용 호스트·암호화 토큰)은 `manager.grafana`) · 네임스페이스 단위 앱 서비스 등록·상세·재시작/스케일 SSE · 노드 OS 서비스 기준·상세 · DevOps 관리 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS = 공통 서비스, ISILON = Isilon 서버) 목록·등록·지금 수집 SSE), `alarm_requests`(알람 등록 요청 — 담당자 등록·상태 항목(진행·완료·반려)·알람 카탈로그·PrometheusRule 자동 적용 SSE), `core_bundle_router`, `check_matrix`, `check_results_router`(+ingest), `check_definitions_router`, `ops_check`, `history`, `metric_trend`, `cluster_trends`, `cluster_items`, `k8s_events`(+ingest), `observability`(+ingest), `promql`, `health` |
-| K8s 운영 | `k8s_resources`, `k8s_allocation`, `service_config`(서비스 구성 — etcd·containerd·cilium·OS·컨트롤 플레인 정적 파드(apiserver·controller-manager·scheduler)·kubelet·NIC 설정 목록·현재 값·편집·의존 규칙·설정 버전·노드 그룹·적용), `node_param_watch`(+ingest — 노드 OS 파라미터 감시·에이전트 보고 수신), `node_inspector`(노드 인스펙터 — 노드 OS 기준·노드 간 일관성 판정, 조회형 실행 SSE·재판정·경고 확인), `lifecycle`(클러스터 라이프사이클 Day 0~3 · K8S 인스펙터 — 단계별 체크 항목 판정 SSE·수동 확인·전환 게이트·사용자 정의 점검 종류), `node_hub`(노드 허브 — 노드 단위 집계(K8S·알람·에이전트·DC 위치) + 유지보수 창 시작·종료), `nic_watch`(NIC 상태 — 에이전트 보고·SSH 수집(`versions.collect-nic`)의 판정, 읽기 전용), `cilium_datapath`(+ingest — Rust 에이전트 BPF 맵 사용률·프로그램·지금 수집 SSE), `k8s_efficiency`(히스토리·추천·NS 정책·적용/롤백 run), `daily_report`(+public — 일일 리포트), `external_services`(+public — 외부 도메인·IP:Port), `public_share`(공개 화면 공유 링크 — admin), `k8s_rbac`(SA·Role·ClusterRole·Binding + kubeconfig 발급), `ns_migration`(개발 → 운영 NS 리소스 이전), `k8s_helm`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `bulk_exec`, `saved_scripts`, `ssh_favorites`(SSH 터미널 즐겨찾기 명령 — 사용자별), `etcdctl`, `commands`, `mc_client`, `bottleneck`, `node_labels`, `node_images` |
-| 네트워크/토폴로지 | `cilium_trace`, `topology_trace`, `service_topology`, `architecture_docs` |
-| 업무 관리 | `work_items`, `work_item_custom_fields`, `jira`, `servicenow`, `projects`, `sprint`, `workflows` |
-| 지식 | `work_guide`, `confluence`, `sheets`(Excel 호환 시트 — xlsx/csv 가져오기·내보내기·버전·셀 단위 비교·저장 충돌 409·PEP 데이터·읽기 전용 PEP.PROM) + `sheets_collab`(함께 편집 WebSocket — Yjs 중계), `ops_note`, `mindmap`, `ontology`, `voc`, `reactions`, `analyze`, `trends`, `agent`, `llm_wiki`(LLM 위키 — 사내 MD 소스·동기화 SSE·위키 페이지·변경 제안·검색), `llm_ops`(K8S LLM OPS — AI 진단 SSE·이슈·운영 점검 리포트·설정), `assistant`(DEVOPS AI ASSISTANT — 읽기 전용 도구 레지스트리·기능(스킬) CRUD·버전·SKILL.md 가져오기/내보내기·AI 초안·프로젝트) |
-| 인프라/서비스 | `infra_nodes`, `management_servers`, `isilon_nfs`, `node_server_specs`, `dc_inventory`(DC 인벤토리 — 랙·장비·케이블·IPAM, 일괄 등록), `service_categories`, `lake_services`, `lake_service_types`, `common_services`(공통 서비스 — 여러 클러스터가 함께 쓰는 LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS 등록·설정 수집·변경 감지), `versions`, `cluster_custom_fields`, `batch_jobs`, `ansible_assets`, `playbooks`, `scripts` |
-
 ---
 
 ## Database Schema
@@ -415,22 +370,7 @@ All shared interfaces live in `src/types/index.ts`. Keep backend response shapes
 
 ### Additional Model Families
 
-이외 모델은 도메인별로 아래처럼 묶인다:
-
-- **관측/알람**: `observability`(`ObservabilityModule`/`ObservabilityMetric`/`ObservabilitySnapshot` — 지표 카탈로그는 DB 행이라 UI 편집 대상), `alert_event`(수신 알람, fingerprint 기준 upsert), `alert_notify_rule`(알림 라우팅·중복 억제 규칙), `alarm_request`(`AlarmRequest` 알람 등록 요청 — 상태 `in_progress`/`done`/`rejected`(승인 절차 없음), 심각도별 기본·수정 임계치·적용 클러스터 스냅샷·처리 이력 JSONB·PrometheusRule 적용 실행 기록 `apply_runs`(cmd 줄은 관리자에게만, 적용 위치·라벨은 AppSetting `alarm_requests.apply`) · `AlarmCatalogItem` 서비스별 알람 항목·기본 임계치, 시드지만 DB 행이라 화면 편집·반영 완료 시 갱신)
-- **DevOps Manager**: `manager_service`(`ManagerAppService` 네임스페이스 단위 앱 서비스 — 라벨 셀렉터 | 직접 고른 리소스·정상 기준(all|half)·담당자, 상태는 저장 없이 조회 때 K8S 로 판정(`services/manager_apps.py`) · `ManagerOsService` 클러스터당 노드 OS 서비스 설정 — 기준 OS·커널·런타임(비우면 노드 다수결)·담당자 · `ManagerDevopsMeta` DevOps 관리 서비스(공통 서비스 인스턴스·Isilon 서버를 (종류, id) 로 가리킴, FK 없음)에 덧붙이는 담당자·Isilon 사용 클러스터)
-- **유지보수**: `maintenance_window`(`MaintenanceWindow` — 노드 glob·클러스터 범위, 종료 시각 필수, 알림 억제·일괄 작업 제외 효과. 판정 단일 원본 `services/maintenance.py` — `alert_router.apply_notification` 이 억제(`skipped_maintenance`)에 쓴다)
-- **점검/이벤트**: `check_matrix`(Item/Schedule/Result/ResultLog/**Run**=수행 로그 — 스키마 상세·운영 특성은 `docs/CHECK_MATRIX_GUIDE.md` §DB 구조), `check_definitions`, `ops_check`, `check_log`, `k8s_event`, `resource_count`, `config_snapshot`, `os_param_change`, `node_param_watch`(`NodeParamWatchRule` 감시 규칙 — 화면 편집, `cluster_id` NULL=공통 · `NodeParamAgent` 노드 에이전트 마지막 보고 상태 — 로그성. 값 이력은 `config_snapshot`(component `node_params:{node}`)+`os_param_change`), `node_inspector`(`NodeInspectCheck` 검사 정의 — 시드지만 DB 행(삭제한 기본 검사는 되살리지 않음), `cluster_id` NULL=공통·클러스터 행이 재정의 · `NodeInspectRun` 실행 1회=1행 — 사실·판정·단계·로그(cmd 줄은 관리자만), 로그성 365일), `lifecycle`(`LifecycleCheck` 단계별 체크 항목 — 시드지만 DB 행(지운 기본 항목은 되살리지 않음 — AppSetting `lifecycle.seeded`), 판정기는 `services/lifecycle/probes.py` 레지스트리 키·기준 값 `params` · `LifecycleClusterState` 클러스터당 단계·담당·전환 이력(행 없음 = 미지정, Day 2 로 봄) · `LifecycleCheckResult` (클러스터, 항목) 최신 판정·수동 확인자 · `LifecycleRun` 실행 1회=1행(로그성 365일, cmd 줄은 관리자만) · `LifecycleKind` 사용자 정의 점검 종류), `cilium_datapath`(`CiliumBpfAgent` 노드당 1행 — Rust 에이전트가 보고한 맵·프로그램 요약·커널 기능(파생) · `CiliumDatapathRun` 「지금 수집」 1회=1행, 노드별 로그(로그성 90일)), `node_nic`(`NodeNicState` 노드당 1행 — 에이전트 보고·SSH 수집(`source`)한 인터페이스 상태 + 증가율용 카운터 표본, 판정은 조회 때 `services/nic_watch/analyze.py`. 설정 값은 서비스 구성 `nic:{node}` 스냅샷으로 평탄화 — `services/nic_watch/snapshot.py`), `service_config`(`ServiceConfigItem` 서비스별 관리 대상 설정 · `ServiceConfigRule` 의존 규칙(recommend/require/impact, rule_type 고정 집합) — 둘 다 시드지만 DB 행 · `ServiceConfigGroup` 노드 그룹(glob, 처음 일치 그룹 하나) · `ServiceConfigVersion` 클러스터·서비스·그룹별 설정 버전(imported/saved/superseded/applied, 그룹 버전은 재정의 값만, `group_id` NULL=기본. `files` JSONB = CONTAINERD certs.d `<레지스트리>/hosts.toml`·인증서(개인 키 제외, NULL=관리 안 함, 그룹은 재정의 레지스트리만) — `services/service_config/registry_hosts.py`) · `ServiceConfigApplyRun` 적용 실행 이력(9개 서비스(NIC 포함), 노드별 결과·로그, SSH 자격증명 미저장, 로그성 365일) · `ServiceConfigChange` 비 LINUX 서비스 노드 설정 값 변경 1건=1행(source agent·k8s_api·ssh·apply, 로그성 400일 — 변경 감지는 `services/service_config/watch.py`). 현재 노드 값은 `config_snapshot` 에서 읽는다)
-- **업무 관리**: `work_item`(+`work_item_comment`/`work_item_time_block`/`work_item_custom_field`), `sprint`, `project`, `workflow` — `work_items.embedding` 은 pgvector
-- **지식**: `ontology`, `mindmap`, `work_guide`(pgvector `embedding`), `ops_note`, `voc_post`, `command_entry`, `reaction`, `trend`, `llm_ops`(LLM 위키 `LlmWikiSource`(git|path|upload, 자격증명은 `credential_ref` 참조만)·`LlmWikiDocument`·`LlmWikiChunk`(헤딩 경로·줄 범위·pgvector)·`LlmWikiPage`(승인본·버전 이력)·`LlmWikiProposal`(LLM 초안·해결 이슈 환류 — 관리자 승인) · K8S LLM OPS `LlmOpsRun`(분석·리포트·위키 동기화 실행 로그, 로그성)·`LlmOpsFinding`(클러스터×fingerprint 이슈 — 상태·조치 단계·인용)·`LlmOpsReport`(scope `all`|클러스터 × 날짜, 집계는 코드·서술은 LLM). 설정 AppSetting `llm_ops.settings`), `assistant`(DEVOPS AI ASSISTANT `AssistantSkill` 기능(스킬) — 범위 me|project|all·도구 목록·지침(쓰기 동사 금지)·버전, 시드지만 DB 행(지운 시드는 되살리지 않음 — AppSetting `assistant.seeded`) · `AssistantSkillVersion` 저장마다 스냅샷 · `AssistantProject` 지침·지식·기본 범위·기본 기능. 대화는 `agent_conversations`(+`project_id`) · 조사 과정은 `agent_messages.steps`)
-- **시트**: `sheet`(`SheetDoc` 문서 — 출처 pep|xlsx|csv·호환 경고·`version`(저장 충돌 판정)·nullable `tenant_id` · `SheetTab` 시트 탭 — 셀·서식 표·열 너비·행 높이·병합·틀 고정 JSONB ·`extras` JSONB(조건부 서식·유효성·메모·필터·숨김·인쇄 영역·차트) · `SheetVersion` 저장마다 스냅샷(문서당 최근 50개) · `SheetOriginalPart` 가져온 xlsx 원본(차트·그림·VBA 보관 — 내보낼 때 되살림, 로그성). 정의된 이름은 `sheet_docs.names`)
-- **DC 인벤토리**: `dc_inventory`(`DcSite`→`DcHall`→`DcRackRow`→`DcRack`, `DcDeviceType`/`DcDevice`, `DcInterface`, `DcCable`, `DcVrf`/`DcPrefix`/`DcIpAddress`/`DcAsn`, 토폴로지용 `DcZoneCluster`(구간 ↔ K8s 클러스터)·`DcLink`(패브릭 계층 논리 연결)·`DcCanvasPosition`(캔버스 좌표), `DcChangeLog` — 변경 1건=1행 append-only(`LOG_TABLES`, 무기한 보존)). **`dc_devices` 가 서버·스위치 신원·물리 위치의 단일 원본**이고 `node_server_specs.device_id`·`infra_nodes.device_id` 가 가리킨다. 쓰기는 반드시 `services/dc_inventory/crud.py` 경유(제약 검증 + 변경 이력이 같은 트랜잭션), 기존 화면과의 값 일치는 `services/dc_inventory/device_registry.py`. 설계·결정은 `docs/dc-inventory/DESIGN.md`
-- **인프라/서비스**: `infra_node`, `node_server_spec`, `management_server`, `isilon_server`, `service_entry`, `service_category`, `service_topology`, `topology_audit_log`, `lake_service`, `lake_service_type`, `cluster_item`, `cluster_custom_field`, `common_service`(`CommonServiceInstance` 호스팅 k8s|podman|external + 서비스별 `params` · `CommonServiceCredential` 접속 정보 — `secret` EncryptedText, 백업 기본 마스킹 · `CommonServiceLink` 사용 클러스터 · `CommonServiceSnapshot`/`CommonServiceChange`/`CommonServiceRun` — 로그성 400/400/365일)
-- **자원 효율화**: `k8s_efficiency`(`K8sNamespaceSample`/`K8sWorkloadSample` — Celery 수집 시계열(로그성, `LOG_TABLES`+`log_retention_service` 보존 400일/8일), `K8sRightsizeRecommendation`(컨테이너 request 축소 추천, 재생성 시 open→superseded), `K8sNamespacePolicy`(NS opt-in: auto_rightsize/quota_elastic/`custom_targets` CR 어댑터), `K8sEfficiencyRun`(수집·적용·롤백·쿼터 실행 로그 — steps/log_lines 단계별 커밋, 365일), `K8sNsDailyReport`(일일 리포트 NS 일 롤업 — 보관 일수는 AppSetting `daily_report.settings`)). 전역 기본값·수집 스케줄은 `AppSetting` `k8s_efficiency.policy_defaults` / `k8s_efficiency.schedule`
-- **NS 마이그레이션**: `ns_migration`(`NsMigrationProfile` — 소스/타깃·종류·치환 규칙 프리셋, `NsMigrationRun` — 계획/적용 실행 로그(steps·log_lines·리소스별 diff, 로그성 365일))
-- **외부 노출**: `external_service`(`ExternalServiceSnapshot` — 클러스터당 1행, 외부 엔드포인트 목록 + IP→도메인 `ptr_cache`. 공개 화면은 이 행만 읽는다 · `ExternalServiceChange` — 수집마다 직전 대비 새로 열림/사라짐 1건=1행, 로그성), `public_share`(`PublicShareLink` — 공개 화면 공유 링크, 토큰은 SHA-256 해시만)
-- **플랫폼/자동화**: `batch_job`(+`execution_mode`/`script_id`/`script_version_id` — Phase 2, "script" 모드 잡은 이 FK 로 스크립트를 참조), `bottleneck_run`, `ansible_assets`, `executable_script`(+`executable_script_version` — DB 저장·버전관리되는 Python/Ansible/Shell 스크립트 자산, `/scripts` 화면. `batch_job.script_id` 가 참조 중이면 스크립트 삭제가 409 로 막힌다(`check_matrix_item` 연동은 아직 없음, Phase 3 예정). `current_version_id` 는 `executable_script_versions` 를 순환 참조하는 FK 라 `use_alter=True` 로 생성됨에 유의)
-- **사용자/설정**: `user`, `signup_request`(가입 신청 — 승인 시 `users` 행 생성, 비밀번호 해시는 승인 뒤 삭제·백업 마스킹), `user_setting`, `user_jira_credential`, `user_notification`(`UserNotification` — 받는 사람은 `recipient_user_id`(users.id) 로 판정, 예전 행만 username·사번·유일한 이름 문자열 매칭 · `UserNotificationPref` 사용자별 알림 종류×채널(앱/메일/메신저)·요약·방해 금지 · `WorkAlarmDismissal` 일정 알람 '오늘 그만 보기'(로그성 30일). 일정 알람(지연·오늘·내일 마감)은 행 없이 `services/work_alarms.py` 가 판정), `app_setting`, `audit_log`, `system_error_log`(요청 ID 별 서버 오류 — 처리 안 된 예외·5xx, 로그성 30일), `saved_script`(bulk-exec 재사용 사용자별 bash/python 스크립트), `ssh_favorite`(`SshFavoriteCommand` — SSH 터미널 즐겨찾기 명령, 사용자별·기본 명령 시드, 기본 명령 삭제는 `hidden`), `tenant`(`Tenant`/`TenantMember`/`ClusterBinding` — 클러스터 opt-in 격리. `ClusterUserGrant` 는 사용자 직접 지정(none/read/operate) — 테넌트보다 우선, read/operate 지정이 있는 클러스터도 제한된 클러스터가 된다. `ClusterRoleGrant` 는 역할(operator·viewer) 단위 지정 — 사용자 직접 지정 다음·테넌트보다 앞, 클러스터를 제한하지 않는다. 바인딩 있는 클러스터는 바인딩된 테넌트 멤버에게만 보이고(read) 실행·변경은 operate 멤버만, 판정 `services/cluster_access.py`. 업무·지식 5개 테이블(`projects`/`work_items`/`work_guides`/`ops_notes`/`mindmaps`)과 `metric_cards` 의 nullable `tenant_id` 도 같은 멤버십으로 공유 범위를 정한다 — NULL = 전체 공유, 판정 `services/tenant_scope.py`. `tenants.llm_routing` 은 멤버의 사용자 요청 LLM 호출(Agent 채팅) 라우팅 오버라이드 — `services/llm/service.py` `llm_tenant_context`. `tenants.max_concurrent_runs` 는 소유 클러스터 대상 백그라운드 실행(배치잡·운영 점검·매트릭스 일괄 수행·심층 점검·효율화 적용) 동시성 상한 — Redis 슬롯, `services/tenant_concurrency.py` `acquire_run_slot`. `audit_logs.tenant_id`/`tenant_name` 은 행의 귀속 테넌트(FK 없음, 이름 스냅샷) — `services/audit_logger.py` `_resolve_tenant`)
+도메인별 모델 지도와 쓰기 규칙(DC 인벤토리 `crud.py` 경유 등)은 `backend/CLAUDE.md` — 백엔드 파일 작업 시 자동 로드된다.
 
 ---
 
@@ -472,38 +412,8 @@ Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 �
 
 ## 버전 관리 / CHANGELOG (필수 — 기능·패치 추가 시마다)
 
-**기능 추가(`feat:`)나 패치(`fix:`)를 담은 PR 은 `CHANGELOG.md` 의 `## [Unreleased]` 섹션에
-항목을 추가해야 한다.** PR 본문만 쓰고 CHANGELOG 갱신을 빠뜨리지 않는다 — 릴리스 버전 섹션과
-사이드바 "릴리즈 노트" 패널 모두 이 섹션에서 파생된다.
-
-- 위치: `CHANGELOG.md` 최상단 `## [Unreleased]` 아래, 변경 성격에 따라 `### Added` /
-  `### Fixed` / `### Changed` 하위에 한두 줄로 추가 (기존 항목 형식 참고 — 굵게 기능명,
-  이어서 사용자 관점 요약, 필요 시 `Backend:`/`Frontend:` 로 구현 포인트 짧게).
-- 버전/브랜치/태그 전체 전략은 `docs/branch-tag-strategy.md` 참고. SemVer(`vMAJOR.MINOR.PATCH`),
-  버전 소스는 `frontend/package.json` `version` + `backend/app/main.py` FastAPI `version`.
-- **릴리스 자동화**: `feat:`/`fix:` 등 conventional commit prefix PR(scope 포함 `feat(ui):` 도
-  인식 — 판정은 `scripts/release/decide_bump.py`)이 `main` 에 머지되면
-  `.github/workflows/auto-release.yml` 이 SemVer 버전을 자동으로 올리고(`feat`→MINOR,
-  `fix`/`docs`/`chore`/`refactor`→PATCH) `CHANGELOG.md` 의 `[Unreleased]` 를 새 버전 섹션으로 확정한 뒤 `vX.Y.Z` 태그를
-  push 한다(→ `release.yml` 이 GHCR 이미지 태깅 + GitHub Release 생성). 버전 3곳 수정과
-  CHANGELOG 섹션 확정은 `scripts/release/bump_version.py` 로 자동화돼 있다. 수동 `/release`
-  스킬은 hotfix 나 자동화 실패 시의 fallback 이다 — 평소엔 실행할 필요 없음.
-- **이미 릴리스된 섹션은 고치지 않는다.** PR CI 가 base 에 있던 `## [X.Y.Z]` 섹션 변경을 막고
-  (`scripts/release/check_changelog_sections.py`), CI 이후 릴리스가 끼어든 경우는 auto-release 가
-  끼어든 항목을 `[Unreleased]` 로 되돌린다. 의도적 위치 정리 PR 만 제목에 `[changelog-fix]`.
-  상세는 `docs/branch-tag-strategy.md` "이미 릴리스된 섹션 보호".
-- **머지에 실패해 남은 `chore(release)` PR 은 충돌 해결로 머지하지 않는다.** auto-release 는 한 줄로
-  돌고(`concurrency`) 실패한 릴리스 PR 을 스스로 닫는다. 버전 3곳·CHANGELOG 최신 섹션 일치는 CI 가
-  `scripts/release/check_versions.py` 로 검사한다(1.64.2 충돌 머지로 `main.py` 버전 줄 중복 → backend 기동 불가 이력).
-
-### 사이드바 "릴리즈 노트" 패널
-
-상단바 오른쪽 끝 도움말(?) 메뉴의 "릴리즈 노트" 항목을 클릭하면
-우측 SidePane(`ReleaseNotesPanel`)에 버전별 변경 이력이 테이블(버전/날짜/요약)로 표시되고, 행을
-클릭하면 섹션별(Added/Fixed/Changed 등) 상세가 펼쳐진다. Backend `GET /api/v1/release-notes`
-(`release_notes` 라우터)가 `CHANGELOG.md` 를 이미지 안에서 직접 파싱해 응답하므로 **별도로
-동기화해야 하는 사본 파일이 없다** — `CHANGELOG.md` 만 정확히 갱신하면 자동으로 반영된다
-(`[Unreleased]` 섹션은 이 API 응답에서 제외).
+**`feat:`/`fix:` PR 은 `CHANGELOG.md` `## [Unreleased]` 에 항목을 추가한다.** 이미 릴리스된 `## [X.Y.Z]` 섹션은
+고치지 않는다(CI 가 막는다). 버전 자동화·릴리스 노트 패널·실패한 `chore(release)` PR 처리 등 세부는 `release` 스킬.
 
 ---
 
@@ -598,7 +508,7 @@ PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 의 **Summary / Changes / Test p
 
 ### Adding a New Metric Card Category
 
-Categories are free-form strings stored in `metric_cards.category`. Current values: `alert`, `resource`, `storage`, `network`. Add new ones as needed — they drive filtering in `GET /api/v1/promql/cards?category=<name>`.
+Categories are free-form strings stored in `metric_cards.category`. Add new ones as needed — they drive filtering in `GET /api/v1/promql/cards?category=<name>`.
 
 ---
 

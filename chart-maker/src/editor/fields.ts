@@ -22,8 +22,8 @@ export const CHARTS: ChartInfo[] = [
   { chart: 'candlestick', name: '캔들스틱', question: '구간마다 사용량이 얼마나 출렁였나', needs: 'PromQL 시계열 1개', phase: 1 },
   { chart: 'dualAxis', name: '이중 축 차트', question: '두 지표가 같이 움직이나', needs: 'PromQL 시계열 2개', phase: 1 },
   { chart: 'residual', name: '잔차 플롯', question: '예측(VPA 권고)이 실제와 얼마나 어긋났나', needs: 'VPA 또는 예측·실측 PromQL', phase: 1 },
-  { chart: 'horizon', name: '호라이즌 차트', question: '수십 개 노드·Pod 중 어디가 언제 높았나', needs: '계열 라벨이 있는 PromQL', phase: 2 },
-  { chart: 'dendrogram', name: '덴드로그램', question: '자원 계층 / 비슷한 문서 묶음', needs: 'K8s 소유 관계 또는 문서 원천', phase: 2 },
+  { chart: 'horizon', name: '호라이즌 차트', question: '수십 개 노드·파드 중 어디가 언제 높았나', needs: '계열 라벨이 있는 PromQL', phase: 2 },
+  { chart: 'dendrogram', name: '덴드로그램', question: '자원 계층 / 비슷한 문서 묶음', needs: 'K8S 소유 관계 또는 문서 원천', phase: 2 },
   { chart: 'arc', name: '아크 다이어그램', question: '문서끼리 어떻게 참조하나, 고립 문서는', needs: '문서 원천 (Git · Confluence)', phase: 2 },
   { chart: 'chord', name: '코드 다이어그램', question: '네임스페이스 사이 트래픽 방향과 양', needs: '출발·도착 라벨이 있는 PromQL', phase: 3 },
   { chart: 'cartogram', name: '카토그램', question: '리전별 규모와 부하', needs: '노드 region 라벨 또는 PromQL', phase: 3 },
@@ -79,7 +79,7 @@ export function template(chart: ChartKind): ChartSpec {
         options: { bands: 3, maxSeries: 50, sort: 'peak', rowHeight: 26 },
       };
     case 'dendrogram':
-      return { ...common('워크로드 계층', 'Cluster → Namespace → 워크로드 · 막대 = Pod 수'), chart, source: { kind: 'resources' }, options: { maxLeaves: 50 } };
+      return { ...common('워크로드 계층', 'Cluster → Namespace → 워크로드 · 막대 = 파드 수'), chart, source: { kind: 'resources' }, options: { maxLeaves: 50 } };
     case 'arc':
       return { ...common('운영 문서 상호 참조', '호 두께 = 참조 건수'), chart, docs: { source: 'git' }, options: { maxNodes: 40, minWeight: 1, order: 'category', categories: [] } };
     case 'chord':
@@ -97,7 +97,7 @@ export function template(chart: ChartKind): ChartSpec {
       };
     case 'cartogram':
       return {
-        ...common('리전별 Pod 분포와 CPU 사용률', '원 면적 = Pod 수 · 색 = 노드 평균 CPU 사용률'),
+        ...common('리전별 파드 분포와 CPU 사용률', '원 면적 = 파드 수 · 색 = 노드 평균 CPU 사용률'),
         chart,
         source: {
           kind: 'kubernetes',
@@ -183,11 +183,12 @@ const docFields = (base: string, showIf?: (s: ChartSpec) => boolean): Field[] =>
     group: 'data',
     showIf,
     options: [
-      { value: 'git', label: 'Git Markdown 저장소' },
+      { value: 'git', label: 'Git Markdown' },
       { value: 'confluence', label: 'Confluence' },
+      { value: 'pep', label: 'PEP 지식 허브' },
     ],
   },
-  { kind: 'text', path: `${base}.scope`, label: '범위', group: 'data', optional: true, showIf, placeholder: 'Git 하위 경로 또는 Confluence space key', help: '비우면 원천 전체' },
+  { kind: 'text', path: `${base}.scope`, label: '범위', group: 'data', optional: true, showIf, placeholder: 'Git 하위 경로 · Confluence space key · PEP 분류', help: '비우면 원천 전체' },
 ];
 
 export const FIELDS: Record<ChartKind, Field[]> = {
@@ -195,17 +196,17 @@ export const FIELDS: Record<ChartKind, Field[]> = {
     {
       kind: 'checks',
       path: 'sources',
-      label: '표시할 작업',
+      label: '작업 종류',
       group: 'data',
       options: [
-        { value: 'jobs', label: 'Job · CronJob 실행' },
+        { value: 'jobs', label: 'Job · CronJob' },
         { value: 'argocd', label: 'Argo CD 배포' },
-        { value: 'nodeMaintenance', label: '노드 유지보수 (cordon)' },
+        { value: 'nodeMaintenance', label: '노드 유지보수' },
       ],
-      help: '노드 유지보수는 클러스터 전체 조회 권한이 있어야 보입니다. K8s Event 는 기본 1시간만 보관됩니다.',
+      help: '노드 유지보수(cordon)는 클러스터 전체 조회 권한이 있어야 보입니다. K8S Event 는 기본 1시간만 보관됩니다.',
     },
     { kind: 'text', path: 'jobLabelSelector', label: 'Job 라벨 셀렉터', group: 'data', optional: true, mono: true, placeholder: 'app.kubernetes.io/part-of=batch', showIf: (s) => ((s as { sources?: string[] }).sources ?? []).includes('jobs') },
-    { kind: 'number', path: 'options.maxVisibleRows', label: '스크롤 없이 보일 행 수', group: 'options', min: 1 },
+    { kind: 'number', path: 'options.maxVisibleRows', label: '보이는 행 수', help: '넘으면 스크롤', group: 'options', min: 1 },
     {
       kind: 'select',
       path: 'options.sort',
@@ -220,7 +221,7 @@ export const FIELDS: Record<ChartKind, Field[]> = {
   candlestick: [
     { kind: 'promql', path: 'query.expr', label: 'PromQL', group: 'data', help: '시계열이 여러 개면 합산합니다. $namespace 는 권한 범위로 바뀝니다.' },
     { kind: 'text', path: 'query.unit', label: '단위', group: 'data', suggestions: UNITS },
-    { kind: 'select', path: 'query.bucketSec', label: '캔들 하나의 폭', group: 'data', options: STEPS },
+    { kind: 'select', path: 'query.bucketSec', label: '캔들 폭', group: 'data', options: STEPS },
     { kind: 'number', path: 'query.sampleStepSec', label: '원 샘플 간격(초)', group: 'data', min: 15 },
     { kind: 'refLines', path: 'referenceLines', label: '기준선', group: 'data', help: '고정값 또는 PromQL (기간 끝 시점 값)' },
     { kind: 'number', path: 'options.maxCandles', label: '최대 캔들 수', group: 'options', min: 2, help: '넘으면 캔들을 합쳐서 줄입니다' },
@@ -235,7 +236,7 @@ export const FIELDS: Record<ChartKind, Field[]> = {
       label: '배치',
       group: 'options',
       options: [
-        { value: 'split', label: '분리 패널 (권장)' },
+        { value: 'split', label: '분리 패널' },
         { value: 'dual', label: '이중 축' },
       ],
       help: '이중 축은 두 축 범위에 따라 없는 상관이 있어 보일 수 있어 기본은 분리 패널입니다',
@@ -248,7 +249,7 @@ export const FIELDS: Record<ChartKind, Field[]> = {
       label: '예측값 원천',
       group: 'data',
       options: [
-        { value: 'vpa', label: 'VPA 권고값 (target)', initial: { kind: 'vpa', resource: 'memory' } },
+        { value: 'vpa', label: 'VPA 권고값', initial: { kind: 'vpa', resource: 'memory' } },
         { value: 'promql', label: '예측·실측 PromQL', initial: { kind: 'promql', predictedExpr: '', actualExpr: '', unit: 'bytes' } },
       ],
     },
@@ -262,17 +263,17 @@ export const FIELDS: Record<ChartKind, Field[]> = {
         { value: 'memory', label: '메모리' },
         { value: 'cpu', label: 'CPU' },
       ],
-      help: 'Pod 은 컨트롤러별 이름 규칙으로 VPA 와 짝짓습니다',
+      help: '파드는 컨트롤러별 이름 규칙으로 VPA 와 짝짓습니다',
     },
     { kind: 'promql', path: 'prediction.predictedExpr', label: '예측값 PromQL', group: 'data', showIf: is('prediction.kind', 'promql'), help: 'pod 라벨이 있는 벡터' },
     { kind: 'promql', path: 'prediction.actualExpr', label: '실측값 PromQL', group: 'data', showIf: is('prediction.kind', 'promql'), help: 'pod 라벨이 있는 벡터' },
     { kind: 'text', path: 'prediction.unit', label: '단위', group: 'data', showIf: is('prediction.kind', 'promql'), suggestions: UNITS },
     { kind: 'number', path: 'options.sigma', label: '이상치 기준 (σ)', group: 'options', min: 0.5, step: 0.5 },
     { kind: 'number', path: 'options.maxPoints', label: '최대 점 수', group: 'options', min: 10, help: '넘으면 표본 추출 (이상치는 유지)' },
-    { kind: 'number', path: 'options.maxOutlierLabels', label: '이름 표시할 이상치 수', group: 'options', min: 0 },
+    { kind: 'number', path: 'options.maxOutlierLabels', label: '이상치 라벨 수', group: 'options', min: 0 },
   ],
   horizon: [
-    { kind: 'promql', path: 'query.expr', label: 'PromQL', group: 'data', help: '계열(노드·Pod)마다 시계열 하나' },
+    { kind: 'promql', path: 'query.expr', label: 'PromQL', group: 'data', help: '계열(노드·파드)마다 시계열 하나' },
     { kind: 'label', path: 'query.seriesLabel', label: '계열 이름 라벨', group: 'mapping', probe: 'query.expr', help: '행 이름으로 쓸 라벨 (예: instance, node, pod)' },
     { kind: 'select', path: 'query.stepSec', label: '시간 격자', group: 'data', options: STEPS },
     { kind: 'text', path: 'query.unit', label: '단위', group: 'data', suggestions: UNITS },
@@ -283,7 +284,7 @@ export const FIELDS: Record<ChartKind, Field[]> = {
       group: 'options',
       options: [
         { value: 'percent', label: '100% 고정', initial: { kind: 'percent' } },
-        { value: 'max', label: '전체 계열 최대값', initial: { kind: 'max' } },
+        { value: 'max', label: '계열 최대값', initial: { kind: 'max' } },
         { value: 'fixed', label: '직접 지정', initial: { kind: 'fixed', max: 100 } },
       ],
     },
@@ -305,8 +306,8 @@ export const FIELDS: Record<ChartKind, Field[]> = {
       label: '정렬',
       group: 'options',
       options: [
-        { value: 'peak', label: '최고값 높은 순' },
-        { value: 'mean', label: '평균 높은 순' },
+        { value: 'peak', label: '최고값 순' },
+        { value: 'mean', label: '평균 순' },
         { value: 'name', label: '이름 순' },
       ],
     },
@@ -317,10 +318,10 @@ export const FIELDS: Record<ChartKind, Field[]> = {
     {
       kind: 'variant',
       path: 'source',
-      label: '무엇을 묶을까',
+      label: '묶을 대상',
       group: 'data',
       options: [
-        { value: 'resources', label: 'K8s 자원 계층 (소유 관계)', initial: { kind: 'resources' } },
+        { value: 'resources', label: 'K8S 자원 계층', initial: { kind: 'resources' } },
         { value: 'documents', label: '문서 유사도 군집', initial: { kind: 'documents', docs: { source: 'git' }, linkage: 'average' } },
       ],
     },
@@ -328,16 +329,16 @@ export const FIELDS: Record<ChartKind, Field[]> = {
     {
       kind: 'select',
       path: 'source.linkage',
-      label: '군집 연결 방식',
+      label: '연결 방식',
       group: 'options',
       showIf: is('source.kind', 'documents'),
       options: [
-        { value: 'average', label: '평균 (권장)' },
+        { value: 'average', label: '평균' },
         { value: 'complete', label: '최장' },
         { value: 'single', label: '최단' },
       ],
     },
-    { kind: 'number', path: 'source.cutHeight', label: '군집 자르는 거리 (0–1)', group: 'options', optional: true, min: 0, max: 1, step: 0.05, showIf: is('source.kind', 'documents'), help: '비우면 군집 색을 칠하지 않습니다' },
+    { kind: 'number', path: 'source.cutHeight', label: '군집 거리', group: 'options', optional: true, min: 0, max: 1, step: 0.05, showIf: is('source.kind', 'documents'), help: '0–1 사이 거리에서 군집을 잘라 색칠. 비우면 칠하지 않음' },
     { kind: 'number', path: 'options.maxLeaves', label: '최대 잎 수', group: 'options', min: 2 },
   ],
   arc: [
@@ -362,9 +363,9 @@ export const FIELDS: Record<ChartKind, Field[]> = {
     { kind: 'label', path: 'query.sourceLabel', label: '출발 라벨', group: 'mapping', probe: 'query.expr' },
     { kind: 'label', path: 'query.targetLabel', label: '도착 라벨', group: 'mapping', probe: 'query.expr' },
     { kind: 'text', path: 'query.unit', label: '단위', group: 'data', suggestions: UNITS },
-    { kind: 'toggle', path: 'checkNetworkPolicies', label: 'Ingress NetworkPolicy 없는 도착지 표시', group: 'data', help: 'K8s 표준 NetworkPolicy 가 "있는지" 만 봅니다' },
+    { kind: 'toggle', path: 'checkNetworkPolicies', label: '정책 없는 도착지', group: 'data', help: 'Ingress NetworkPolicy 가 없는 도착 네임스페이스에 경고 표시 — K8S 표준 NetworkPolicy 가 "있는지" 만 봅니다' },
     { kind: 'number', path: 'options.maxGroups', label: '최대 그룹 수', group: 'options', min: 2, max: 8, help: '넘으면 나머지를 "기타" 로 묶습니다' },
-    { kind: 'toggle', path: 'options.includeSelf', label: '같은 네임스페이스 안 흐름 포함', group: 'options' },
+    { kind: 'toggle', path: 'options.includeSelf', label: '자기 흐름', help: '같은 네임스페이스 안 흐름 포함', group: 'options' },
     { kind: 'number', path: 'options.minValue', label: '최소 흐름 값', group: 'options', min: 0, step: 0.1 },
   ],
   cartogram: [
@@ -376,12 +377,12 @@ export const FIELDS: Record<ChartKind, Field[]> = {
       options: [
         {
           value: 'kubernetes',
-          label: '현재 클러스터 노드 라벨',
+          label: '노드 라벨',
           initial: { kind: 'kubernetes', regionLabel: 'topology.kubernetes.io/region', size: 'pods', colorNodeLabel: 'node', colorUnit: 'percent' },
         },
         {
           value: 'promql',
-          label: 'PromQL (멀티 클러스터)',
+          label: 'PromQL',
           initial: {
             kind: 'promql',
             regionLabel: 'label_topology_kubernetes_io_region',
@@ -392,7 +393,7 @@ export const FIELDS: Record<ChartKind, Field[]> = {
           },
         },
       ],
-      help: '노드 라벨 원천은 클러스터 전체 조회 권한이 필요합니다',
+      help: '노드 라벨: 이 클러스터, 전체 조회 권한 필요 · PromQL: 여러 클러스터를 한 지도에',
     },
     { kind: 'text', path: 'source.regionLabel', label: '노드 region 라벨', group: 'mapping', mono: true, showIf: is('source.kind', 'kubernetes') },
     {
@@ -402,7 +403,7 @@ export const FIELDS: Record<ChartKind, Field[]> = {
       group: 'data',
       showIf: is('source.kind', 'kubernetes'),
       options: [
-        { value: 'pods', label: 'Pod 수' },
+        { value: 'pods', label: '파드 수' },
         { value: 'nodes', label: '노드 수' },
       ],
     },
@@ -413,7 +414,7 @@ export const FIELDS: Record<ChartKind, Field[]> = {
     {
       kind: 'label',
       path: 'source.colorNodeLabel',
-      label: '색 쿼리의 노드 이름 라벨',
+      label: '노드 이름 라벨',
       group: 'mapping',
       probe: 'source.colorExpr',
       showIf: is('source.kind', 'kubernetes'),

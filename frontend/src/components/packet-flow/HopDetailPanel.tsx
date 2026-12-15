@@ -1,5 +1,6 @@
-import { CheckCircle2, XCircle, AlertTriangle, Info, X, ShieldAlert, Tag, Timer, Link as LinkIcon } from 'lucide-react';
+import { AlertTriangle, Info, X, ShieldAlert, Tag, Timer, Link as LinkIcon } from 'lucide-react';
 import type { TopologyTraceHopV2, HopVerdict, HopPolicy } from '@/types';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface Props {
   hop: TopologyTraceHopV2;
@@ -8,10 +9,10 @@ interface Props {
   onClose: () => void;
 }
 
-const VERDICT_META: Record<HopVerdict, { icon: typeof CheckCircle2; cls: string; label: string }> = {
-  allow: { icon: CheckCircle2, cls: 'bg-secondary text-muted-foreground border-border', label: '허용' },
-  deny:  { icon: XCircle,      cls: 'bg-status-critical/10 text-status-critical border-status-critical/30', label: '차단' },
-  warn:  { icon: AlertTriangle,cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',    label: '경고' },
+const VERDICT_META: Record<HopVerdict, { icon: React.ComponentType<{ className?: string }>; cls: string; label: string }> = {
+  allow: { icon: CIRCLE_ICON.healthy, cls: 'bg-secondary text-muted-foreground border-border', label: '허용' },
+  deny:  { icon: CIRCLE_ICON.critical, cls: 'bg-status-critical/10 text-status-critical border-status-critical/30', label: '차단' },
+  warn:  { icon: CIRCLE_ICON.warning, cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',    label: '경고' },
   // 정보는 상태가 아니다 — 중립색(§12.12-3)
   info:  { icon: Info,         cls: 'bg-secondary text-muted-foreground border-border',                     label: '정보' },
 };

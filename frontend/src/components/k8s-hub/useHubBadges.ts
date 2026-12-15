@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
-import { useLatestNodeInspectRun } from '@/hooks/useNodeInspector';
+import { useInspectorCluster } from '@/hooks/useInspector';
 import { useNodeParamNodes } from '@/hooks/useNodeParamWatch';
 import { useServiceConfigStatusAll } from '@/hooks/useServiceConfig';
 import { useLlmOpsFindings } from '@/hooks/useLlmOps';
@@ -15,13 +15,13 @@ export type HubBadges = Readonly<Record<string, HubBadge>>;
 
 /**
  * 허브 탭 배지(CM 「All Health Issues [4]」 처럼 — 탭을 열지 않아도 어느 화면에 손볼 것이 있는지).
- * 이미 있는 조회만 쓴다(새 수집 없음): 점검 항목 = 점검 요약, 노드 인스펙터 = 최근 실행 판정,
+ * 이미 있는 조회만 쓴다(새 수집 없음): 점검 항목 = 점검 요약, K8S 인스펙터 = 최근 실행 판정,
  * OS 파라미터 감시 = 에이전트 보고의 기준값 위반·영구 설정 불일치, 서비스 구성 = 서비스별 상태 수준.
  * 조회가 실패하거나 아직 없으면 그 칸은 비운다(배지가 없을 뿐 탭은 그대로).
  */
 export function useHubBadges(clusterId: string): HubBadges {
   const { byId: checkSummary } = useClusterCheckSummaries(!!clusterId);
-  const inspector = useLatestNodeInspectRun(clusterId);
+  const inspector = useInspectorCluster(clusterId);
   const params = useNodeParamNodes(clusterId);
   const services = useServiceConfigStatusAll(clusterId);
   const aiFindings = useLlmOpsFindings(clusterId, 'active');
@@ -31,7 +31,7 @@ export function useHubBadges(clusterId: string): HubBadges {
     const cs = checkSummary.get(clusterId);
     if (cs) out.checks = { fail: cs.counts.critical ?? 0, warn: cs.counts.warning ?? 0 };
 
-    const run = inspector.data;
+    const run = inspector.data?.cluster.id === clusterId ? inspector.data.lastRun : null;
     if (run && run.status === 'done' && run.summary) {
       out.inspector = { fail: run.summary.fail ?? 0, warn: (run.summary.warn ?? 0) + (run.summary.error ?? 0) };
     }

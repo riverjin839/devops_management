@@ -23,9 +23,11 @@ interface Props {
   /** 편집기에서 열면 「이 문서 내용 바꾸기」를 고를 수 있다 */
   target?: { id: string; title: string };
   onImported: (doc: SheetDoc) => void;
+  /** 가져오기 직전 — 편집기의 저장 안 된 변경을 먼저 저장한다. false 면 가져오지 않는다(사유 토스트는 호출부). */
+  beforeImport?: () => Promise<boolean>;
 }
 
-export function SheetImportDialog({ open, onClose, target, onImported }: Props) {
+export function SheetImportDialog({ open, onClose, target, onImported, beforeImport }: Props) {
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -58,6 +60,7 @@ export function SheetImportDialog({ open, onClose, target, onImported }: Props) 
     if (!file) return;
     setBusy('import');
     try {
+      if (beforeImport && !(await beforeImport())) { setBusy(null); return; }
       const res = await sheetsApi.importFile(file, {
         dryRun: false,
         title: mode === 'new' ? title.trim() || undefined : undefined,
