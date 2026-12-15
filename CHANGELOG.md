@@ -8,16 +8,17 @@
 
 ## [Unreleased]
 
-1.151.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.151.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.151.4] - 2026-12-15
+
+### Removed
+- **옛 라이프사이클 판정 테이블 DROP** — 앞서 모델을 뺀 `lifecycle_checks`·`lifecycle_check_results`·`lifecycle_runs`·`lifecycle_kinds` 테이블과 AppSetting `lifecycle.seeded` 를 부팅 마이그레이션이 지운다(있을 때만, `_safe_exec`). 옛 수동 확인·점검 종류·실행 이력 데이터가 함께 사라진다 — 필요하면 배포 전에 백업한다. 단계 상태 `lifecycle_cluster_states` 는 그대로다.
 
 ## [1.151.3] - 2026-12-15
 
 ### Fixed
 - **시트 편집 버그 7건** — ① 테두리가 다른 서식을 같은 서식으로 보고 엉뚱한 테두리를 붙이던 문제(스타일 키가 안쪽 객체 키를 걸러 모든 테두리가 `{"border":{}}` 로 같아짐). ② 자동 저장과 내보내기·되돌리기가 동시에 저장하면 같은 기준 버전을 두 번 보내 자기 저장끼리 「저장 충돌」이 나던 문제 — 저장을 한 번에 하나만 보낸다. ③ 편집 화면의 「가져오기」가 1.5초 안의 저장 안 된 변경을 버리던 문제 — 가져오기 전에 먼저 저장하고, 가져오기·되돌리기 중 늦게 온 저장 응답이 버전을 예전 값으로 되돌리지 않는다. ④ 열·행 전체를 고르고 Ctrl+D/Ctrl+R 하면 104만 행을 돌며 브라우저가 멈추던 문제 — 쓰인 영역까지만 채운다. ⑤ csv 내보내기가 항상 첫 시트를 내보내던 문제 — 지금 보는 시트를 내보내고 파일 이름에 시트 이름을 붙인다. ⑥ 열·행 머리글을 누르면 시트 맨 끝(1,048,576행·XFD열)으로 스크롤되던 문제. ⑦ 1000번째 행·열 밖 틀 고정이 저장 뒤 조용히 사라지던 문제 — 서버 한도와 같게 막고 사유 토스트. Frontend: `components/sheets/`(`model.ts` `styleIndex`·`store.ts` `fill`·`SheetEditor.tsx` `saveNow`·`SheetImportDialog.tsx` `beforeImport`), `pages/SheetEditorPage.tsx`.
-
-### Removed
-
-- **옛 라이프사이클 판정 테이블 DROP** — 앞서 모델을 뺀 `lifecycle_checks`·`lifecycle_check_results`·`lifecycle_runs`·`lifecycle_kinds` 테이블과 AppSetting `lifecycle.seeded` 를 부팅 마이그레이션이 지운다(있을 때만, `_safe_exec`). 옛 수동 확인·점검 종류·실행 이력 데이터가 함께 사라진다 — 필요하면 배포 전에 백업한다. 단계 상태 `lifecycle_cluster_states` 는 그대로다.
 
 ## [1.151.2] - 2026-12-15
 
