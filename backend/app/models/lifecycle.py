@@ -4,7 +4,7 @@
   K8S 인스펙터 DAY 전환 게이트(``services/inspector/service.advance``)가 바꾼다.
 
 옛 ``lifecycle_checks``·``lifecycle_check_results``·``lifecycle_runs``·``lifecycle_kinds`` 테이블은 K8S 인스펙터 재설계로
-쓰지 않는다(모델 제거 — 기존 DB 의 테이블·데이터는 지우지 않고 남긴다).
+쓰지 않는다 — 모델을 빼고 테이블은 부팅 마이그레이션(``main._run_migrations``)이 DROP 한다.
 """
 from __future__ import annotations
 

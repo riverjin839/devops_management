@@ -518,6 +518,12 @@ def _run_migrations():
     # 있을 때만 보낸다(DROP 은 없는 테이블에도 잠금을 잡는다).
     if _relation_exists("islands"):
         _safe_exec("DROP TABLE IF EXISTS islands CASCADE", label="drop retired islands table")
+    # K8S 인스펙터 재설계(2026-12-15)로 모델을 뺀 옛 라이프사이클 판정 테이블 — 단계 상태(lifecycle_cluster_states)만 남긴다.
+    for _t in ("lifecycle_check_results", "lifecycle_runs", "lifecycle_kinds", "lifecycle_checks"):
+        if _relation_exists(_t):
+            _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("app_settings"):
+        _safe_exec("DELETE FROM app_settings WHERE key = 'lifecycle.seeded'", label="drop retired lifecycle.seeded setting")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로

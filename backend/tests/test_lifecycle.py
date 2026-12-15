@@ -127,3 +127,18 @@ def test_old_lifecycle_endpoints_removed(cluster, client_for):
     assert admin.get("/api/v1/lifecycle/kinds").status_code == 404
     assert admin.get(f"/api/v1/lifecycle/clusters/{cluster.id}").status_code == 404
     assert admin.post(f"/api/v1/lifecycle/clusters/{cluster.id}/advance", json={}).status_code == 404
+
+
+def test_migration_drops_retired_lifecycle_tables(db):
+    from sqlalchemy import inspect, text
+
+    from app.database import engine
+    from app.main import _run_migrations
+
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE IF NOT EXISTS lifecycle_kinds (id integer)"))
+        conn.execute(text("CREATE TABLE IF NOT EXISTS lifecycle_runs (id integer)"))
+    _run_migrations()
+    tables = set(inspect(engine).get_table_names())
+    assert not tables & {"lifecycle_checks", "lifecycle_check_results", "lifecycle_runs", "lifecycle_kinds"}
+    assert "lifecycle_cluster_states" in tables
