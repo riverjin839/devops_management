@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Wifi, WifiOff, Trash2, Save, KeyRound, Globe, LogIn, ShieldCheck, Download, Copy, Stethoscope, AlertTriangle } from 'lucide-react';
+import { Loader2, Wifi, Trash2, Save, KeyRound, Globe, LogIn, ShieldCheck, Download, Copy, Stethoscope, AlertTriangle } from 'lucide-react';
 import {
   useJiraConfig, useUpdateJiraConfig, useJiraCredential,
   useDeleteJiraCredential, useJiraTest, useJiraSsoLogin,
@@ -14,6 +14,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { JiraSsoLoginRequest, SsoDiagnoseResult } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
@@ -482,7 +483,7 @@ export function JiraIntegrationPanel() {
           <div className={`text-sm mt-3 px-3 py-2 rounded-lg inline-flex items-center gap-1.5 ${
             testResult.ok ? 'bg-status-healthy/10 text-status-healthy' : 'bg-status-critical/10 text-status-critical'
           }`}>
-            {testResult.ok ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+            {testResult.ok ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" /> : <CIRCLE_ICON.critical className="w-3.5 h-3.5" />}
             {testResult.detail}
           </div>
         )}
@@ -490,7 +491,7 @@ export function JiraIntegrationPanel() {
           <div className={`text-sm mt-3 ml-2 px-3 py-2 rounded-lg inline-flex items-center gap-1.5 ${
             confTestResult.ok ? 'bg-status-healthy/10 text-status-healthy' : 'bg-status-critical/10 text-status-critical'
           }`}>
-            {confTestResult.ok ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+            {confTestResult.ok ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" /> : <CIRCLE_ICON.critical className="w-3.5 h-3.5" />}
             {confTestResult.detail}
           </div>
         )}

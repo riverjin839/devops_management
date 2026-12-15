@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   Search, Pin, Terminal, AlertCircle, BookMarked,
-  GitFork, StickyNote, AlertTriangle,
+  GitFork, StickyNote, 
   Library, X, ChevronRight, ChevronUp, ChevronDown, ArrowUpDown,
   FileQuestion, ListTodo, Map as MapIcon, Share2, Rss,
 } from 'lucide-react';
@@ -26,6 +26,7 @@ import { MindMapPage } from './MindMapPage';
 import { OntologyPage } from './OntologyPage';
 import { TrendDigestPage } from './TrendDigestPage';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // ── 통합 항목 모델 ───────────────────────────────────────────────────────────
 type HubKind = 'task' | 'note' | 'command' | 'guide' | 'item' | 'workflow';
@@ -558,7 +559,7 @@ export function KnowledgeHubPage() {
                               {it.pinned && <Pin className="w-3 h-3 text-status-warning flex-shrink-0" />}
                               <span className="line-clamp-1 font-medium text-foreground">{it.title}</span>
                               {it.kind === 'command' && it.statusTone === 'red' && (
-                                <AlertTriangle className="w-3.5 h-3.5 text-status-critical flex-shrink-0" />
+                                <CIRCLE_ICON.critical className="w-3.5 h-3.5" />
                               )}
                             </div>
                           </td>

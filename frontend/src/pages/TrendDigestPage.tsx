@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   RefreshCw, ExternalLink, ChevronDown, ChevronRight, Settings2, AlertCircle, AlertTriangle, Loader2,
-  CheckCircle2, Clock, Plus, Pencil, Trash2, X, Check, PowerOff, SlidersHorizontal, Square,
+  Clock, Plus, Pencil, Trash2, X, Check, PowerOff, SlidersHorizontal, Square,
 } from 'lucide-react';
 import {
   useTrendDigests, useTrendItems, useTrendSources, useTriggerCollect, useToggleSource, useCreateSource,
@@ -19,6 +19,7 @@ import { trendsApi } from '@/services/api';
 import type { TrendDigest, TrendItem, TrendItemType, TrendSettings, TrendSource, TrendSourceCreate } from '@/types';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // ── 카테고리 색상 ────────────────────────────────────────────────
 // 알려진 4종은 고정 색, 사용자가 추가한 카테고리는 이름 해시로 --chart-* 중 하나를 고른다(§12.12 카테고리 색).
@@ -59,9 +60,9 @@ const STATUS_INFO: Record<string, { icon: ReactNode; label: string; cls: string 
   pending:     { icon: <Clock className="w-3.5 h-3.5" aria-hidden />, label: '대기',   cls: 'text-muted-foreground' },
   collecting:  { icon: <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />, label: '수집 중', cls: 'text-status-info' },
   summarizing: { icon: <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />, label: '요약 중', cls: 'text-status-info' },
-  done:        { icon: <CheckCircle2 className="w-3.5 h-3.5" aria-hidden />, label: '완료',   cls: 'text-muted-foreground' },
-  partial:     { icon: <AlertTriangle className="w-3.5 h-3.5" aria-hidden />, label: '일부 실패', cls: 'text-status-warning' },
-  failed:      { icon: <AlertCircle className="w-3.5 h-3.5" aria-hidden />, label: '실패',   cls: 'text-status-critical' },
+  done:        { icon: <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />, label: '완료',   cls: 'text-muted-foreground' },
+  partial:     { icon: <CIRCLE_ICON.warning className="w-3.5 h-3.5" />, label: '일부 실패', cls: 'text-status-warning' },
+  failed:      { icon: <CIRCLE_ICON.critical className="w-3.5 h-3.5" />, label: '실패',   cls: 'text-status-critical' },
 };
 
 const INPUT_CLS = cn(fieldClass, 'h-8 mt-0.5 w-full px-2');

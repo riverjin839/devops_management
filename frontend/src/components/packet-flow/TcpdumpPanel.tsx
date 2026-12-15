@@ -2,7 +2,6 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Play, Square, Server, Terminal, RefreshCw, Download, AlertTriangle, Info,
-  CheckCircle2, XCircle,
 } from 'lucide-react';
 import { bulkExecApi, topologyTraceApi } from '@/services/api';
 import type { NodeSummary } from '@/services/api';
@@ -14,6 +13,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { formatApiError, cn } from '@/lib/utils';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface Props {
   clusterId: string;
@@ -42,10 +42,10 @@ const STATUS_META: Record<string, { cls: string; label: string }> = {
 
 function StatusBadge({ status }: { status: string }) {
   const meta = STATUS_META[status] ?? { cls: 'bg-secondary text-muted-foreground border-border', label: status };
-  const Icon = status === 'ok' ? CheckCircle2 : XCircle;
+  const Icon = status === 'ok' ? CIRCLE_ICON.healthy : CIRCLE_ICON.critical;
   return (
     <span className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border ${meta.cls}`} title={status}>
-      <Icon className="w-3 h-3" aria-hidden />
+      <Icon className="w-3 h-3" />
       {meta.label}
     </span>
   );

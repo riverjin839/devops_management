@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  Loader2, Save, Wifi, WifiOff, Cookie, KeyRound, Trash2, CheckCircle2, HelpCircle, AlertTriangle,
+  Loader2, Save, Wifi, Cookie, KeyRound, Trash2, HelpCircle, AlertTriangle,
 } from 'lucide-react';
 import {
   useJiraCredential, useSaveJiraCredential, useDeleteJiraCredential, useJiraTest,
@@ -9,6 +9,7 @@ import { useToast } from '@/components/common';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { JiraAuthType } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 /**
  * 내 Jira 연결 — **사용자 개인 자격증명** 등록/검증 카드.
@@ -125,7 +126,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
         <div className={`text-xs px-2 py-1.5 rounded-lg inline-flex items-center gap-1.5 ${
           result.ok ? 'bg-status-healthy/10 text-status-healthy' : 'bg-status-critical/10 text-status-critical'
         }`}>
-          {result.ok ? <CheckCircle2 className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+          {result.ok ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" /> : <CIRCLE_ICON.critical className="w-3.5 h-3.5" />}
           {result.detail}
         </div>
       )}

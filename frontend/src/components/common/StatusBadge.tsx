@@ -92,6 +92,24 @@ function IconOverride({ Icon, className }: { Icon: ComponentType<{ className?: s
 
 export const StatusBadge = memo(StatusBadgeBase);
 
+/**
+ * lucide 아이콘 자리에 그대로 끼우는 상태 원 — `{ Icon: CIRCLE_ICON.warning }` 처럼 상태 → 아이콘 맵이나
+ * `ok ? <CIRCLE_ICON.healthy … /> : …` 에 쓴다. 넘어온 `text-*` 색은 무시되고 상태 색만 쓰인다(크기 클래스는 반영).
+ */
+function circleIcon(variant: StatusVariant) {
+  const C = ({ className }: { className?: string }) => <StatusCircle variant={variant} className={className} />;
+  C.displayName = `CircleIcon(${variant})`;
+  return C;
+}
+export const CIRCLE_ICON = {
+  healthy: circleIcon('healthy'),
+  warning: circleIcon('warning'),
+  critical: circleIcon('critical'),
+  pending: circleIcon('pending'),
+  info: circleIcon('info'),
+  neutral: circleIcon('neutral'),
+} satisfies Record<Exclude<StatusVariant, 'loading'>, ComponentType<{ className?: string }>>;
+
 // ── 아이콘만 (글자 라벨 없이 색으로 구분) ────────────────────────
 // 상태 이름은 툴팁·스크린리더(`title`/`aria-label`)로만 전한다.
 export function StatusIcon({ variant, title, className = '' }: { variant: StatusVariant; title?: string; className?: string }) {
