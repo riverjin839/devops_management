@@ -10,6 +10,10 @@
 
 1.151.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+
+- **옛 라이프사이클 판정 테이블 DROP** — 앞서 모델을 뺀 `lifecycle_checks`·`lifecycle_check_results`·`lifecycle_runs`·`lifecycle_kinds` 테이블과 AppSetting `lifecycle.seeded` 를 부팅 마이그레이션이 지운다(있을 때만, `_safe_exec`). 옛 수동 확인·점검 종류·실행 이력 데이터가 함께 사라진다 — 필요하면 배포 전에 백업한다. 단계 상태 `lifecycle_cluster_states` 는 그대로다.
+
 ## [1.151.2] - 2026-12-15
 
 ### Removed
