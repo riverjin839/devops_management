@@ -115,7 +115,7 @@ export function useRunPlaybook() {
   return useMutation({
     mutationFn: async ({ id, creds, run, prefix = '' }: {
       id: string;
-      creds?: import('@/types').PlaybookSshCreds;
+      creds?: import('@/types').PlaybookRunOptions;
       run?: Pick<RunLogHandle, 'log'>;
       /** 여러 플레이북을 한 로그에 쌓을 때 줄 앞에 붙일 이름. */
       prefix?: string;

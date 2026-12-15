@@ -154,12 +154,20 @@ def perform_playbook_run(
     *,
     prev_status: Optional[str] = None,
     ssh_private_key: Optional[str] = None,
+    limit: Optional[str] = None,
+    tags: Optional[str] = None,
+    check_mode: bool = False,
     flush_interval: float = 1.0,
     **creds: Any,
 ) -> PlaybookResult:
     """``begin_playbook_run`` 으로 만든 행을 실제로 실행한다 — 진행 줄을 ``flush_interval`` 마다
     ``run.log_lines`` 에 커밋하고, 같은 주기로 ``cancel_requested`` 를 읽어 참이면 프로세스를 끊는다.
+
+    ``limit``·``tags``·``check_mode`` 는 이번 실행에만 쓰는 덮어쓰기(클러스터 콘솔 ▸ Ansible)다.
+    하나라도 주면 부분 실행이라 플레이북 판정(``status``·``last_result``)을 바꾸지 않는다 — 점검 모드나
+    일부 노드 결과가 점검 매트릭스·대시보드의 플레이북 상태를 덮으면 안 된다. 이력(``PlaybookRun``)에는 남는다.
     """
+    partial = bool(limit or tags or check_mode)
     buf = RunLogBuffer()
     last_flush = [0.0]
     last_check = [0.0]
@@ -207,6 +215,9 @@ def perform_playbook_run(
                 f"동적 인벤토리 호스트 {len(inventory_hosts or [])}개" if inventory_hosts else "노드 목록을 가져오지 못했다 — 정적 기본 인벤토리로 실행")
     else:
         buf.add("info", f"인벤토리: {playbook.inventory.name if playbook.inventory else playbook.inventory_path}")
+    if partial:
+        opts = [f"--limit {limit}" if limit else "", f"--tags {tags}" if tags else "", "--check" if check_mode else ""]
+        buf.add("info", f"부분 실행({' '.join(o for o in opts if o)}) — 플레이북 상태는 바꾸지 않는다")
 
     # ansible-playbook 명령 줄(감사 훅이 잡는다)을 실행 로그에 cmd 줄로 남긴다 — 조회 시 관리자에게만.
     with command_trace.bind_log(buf.add):
@@ -216,7 +227,9 @@ def perform_playbook_run(
             playbook_content=pb_content,
             inventory_content=inv_content,
             extra_vars=merged_extra_vars(playbook, **creds) or None,
-            tags=playbook.tags,
+            tags=tags or playbook.tags,
+            limit=limit,
+            check_mode=check_mode,
             inventory_hosts=inventory_hosts,
             ssh_private_key=ssh_private_key,
             timeout=playbook.timeout_seconds or None,
@@ -229,8 +242,8 @@ def perform_playbook_run(
         f"종료 · {result.status} · {result.message}",
     )
 
-    if result.status == "cancelled":
-        # 취소는 판정이 아니다 — 플레이북 상태·최신 스냅샷(last_result)은 실행 전 그대로 둔다.
+    if result.status == "cancelled" or partial:
+        # 취소·부분 실행은 판정이 아니다 — 플레이북 상태·최신 스냅샷(last_result)은 실행 전 그대로 둔다.
         playbook.status = prev_status or "unknown"
     else:
         # 기존 UI(PlaybookLogDialog)가 읽는 최신 스냅샷 — 하위 호환을 위해 계속 갱신한다.

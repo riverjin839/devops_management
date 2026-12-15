@@ -434,6 +434,13 @@ export interface PlaybookSshCreds {
   become_password?: string;
 }
 
+/** 이번 실행에만 쓰는 덮어쓰기(클러스터 콘솔 ▸ Ansible) — 하나라도 주면 플레이북 상태를 바꾸지 않는 부분 실행. */
+export interface PlaybookRunOptions extends PlaybookSshCreds {
+  limit?: string;
+  tags?: string;
+  check_mode?: boolean;
+}
+
 // AI Agent
 export interface AgentChatRequest {
   query: string;

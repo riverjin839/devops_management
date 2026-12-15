@@ -651,8 +651,8 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 **예외 — SSH 웹 터미널 창(`SshTerminalWindow`, `/k9s`·`/node-ssh`)**: 터미널 크롬은 테마와 무관한 고정 다크(`bg-zinc-*`·`text-zinc-*`, `rounded-2xl`)다. 터미널 화면은 테마가 바뀌어도 같은 대비여야 하고 xterm 팔레트가 별도(Settings ▸ 터미널 Appearance)이기 때문이다. 드래그 창 좌표(`left`/`top`)만 인라인 `style` 을 쓴다. 이 창 안에서 상태·경고 색(`status-*`)은 토큰을 그대로 쓴다.
 
 **적용 화면**: 노드 일괄 실행 `/bulk-exec` · mc 클라이언트 `/mc` · etcdctl `/etcdctl` ·
-Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs`
-(+ 신규 SSH/exec 콘솔은 전부 이 패턴으로 시작)
+Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · 클러스터 콘솔 ▸ Ansible `/manager/clusters/:id/ansible`
+(+ 신규 SSH/exec 콘솔은 전부 이 패턴으로 시작. Ansible 은 결과가 호스트별 표라 `ExecOutputTabs` 는 「원문」 보기에만 쓴다)
 
 > `/isilon-nfs` 는 명령 1건이 stdout/stderr 두 스트림이 아니라 단일 출력(+선택적 error)만 갖는
 > 조회 전용 isi 명령이라 2번(`ExecOutputTabs`)은 적용하지 않고 `LogViewer` 로 바로 렌더링한다.
