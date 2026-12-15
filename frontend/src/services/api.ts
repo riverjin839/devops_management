@@ -745,6 +745,23 @@ export const historyApi = {
     }),
 };
 
+// 클러스터 콘솔 ▸ Ansible ▸ 모듈(ad-hoc) 실행·프리셋 설정
+export const ansibleConsoleApi = {
+  getSettings: () => api.get<import('@/types').AnsibleConsoleSettings>('/ansible-console/settings'),
+  savePresets: (presets: import('@/types').AnsiblePreset[]) =>
+    api.put<import('@/types').AnsibleConsoleSettings>('/ansible-console/settings/presets', { presets }),
+  saveSettings: (data: { read_modules?: string[]; timeout_seconds?: number }) =>
+    api.put<import('@/types').AnsibleConsoleSettings>('/ansible-console/settings', data),
+  startRun: (clusterId: string, opts: import('@/types').AnsibleAdhocRunOptions) =>
+    api.post<{ runId: string; status: string }>(`/ansible-console/clusters/${clusterId}/adhoc`, opts),
+  getRunProgress: (runId: string, since = 0) =>
+    api.get<import('@/types').AnsibleAdhocRunProgress>(`/ansible-console/adhoc/${runId}`, { params: { since } }),
+  cancelRun: (runId: string) =>
+    api.post<import('@/types').AnsibleAdhocRunProgress>(`/ansible-console/adhoc/${runId}/cancel`),
+  getRuns: (clusterId: string, limit = 50) =>
+    api.get<{ data: import('@/types').AnsibleAdhocRun[] }>(`/ansible-console/clusters/${clusterId}/adhoc`, { params: { limit } }),
+};
+
 // Playbooks API
 export const playbooksApi = {
   getAll: (clusterId?: string) =>
