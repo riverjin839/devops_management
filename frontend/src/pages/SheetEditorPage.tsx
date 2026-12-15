@@ -1,12 +1,15 @@
 // 시트 편집 — Excel 배치 그대로. 1.5초마다 자동 저장(낙관적 잠금), 충돌·실패는 오류 토스트.
-import { useCallback, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { Download, FileUp, History, Loader2, RefreshCw } from 'lucide-react';
-import type { SheetDoc } from '@/types';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Download, FileUp, History, Loader2, RefreshCw, Users } from 'lucide-react';
+import type { SheetDoc, SheetName } from '@/types';
 import { EmptyState, ErrorState, LoadingState, PageShell, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { SheetEditor, SheetImportDialog, SheetVersionsDialog } from '@/components/sheets';
 import { useRenameSheet, useSheetDoc } from '@/hooks/useSheets';
+import { getAuthToken, useAuthStore } from '@/stores/authStore';
+import type { CollabState, Peer } from '@/components/sheets/collab';
+import { peerBg } from '@/components/sheets/tools';
 import { sheetsApi } from '@/services/api';
 import { downloadBlob } from '@/lib/download';
 import { cn, formatApiError } from '@/lib/utils';
@@ -37,9 +40,16 @@ function Loaded({ initial }: { initial: SheetDoc }) {
   const [exporting, setExporting] = useState<'xlsx' | 'csv' | null>(null);
   const actions = useRef<{ saveNow: () => Promise<boolean>; replace: (d: SheetDoc) => void } | null>(null);
   const lastToast = useRef<string>('');
+  const [params] = useSearchParams();
+  const linkTarget = useMemo(() => ({ sheet: params.get('sheet'), range: params.get('range') }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const user = useAuthStore((st) => st.user);
+  const me = user?.displayName || user?.username || '나';
+  const collab = useMemo(() => ({ url: () => sheetsApi.collabUrl(initial.id, getAuthToken()), me }), [initial.id, me]);
+  const [live, setLive] = useState<{ state: CollabState; peers: Peer[] }>({ state: 'connecting', peers: [] });
+  const fetchVersion = useCallback(async () => (await sheetsApi.version(doc.id)).data.version, [doc.id]);
 
-  const onSave = useCallback(async (tabs: SheetDoc['tabs'], baseVersion: number) => {
-    const res = await sheetsApi.save(doc.id, baseVersion, tabs);
+  const onSave = useCallback(async (tabs: SheetDoc['tabs'], baseVersion: number, names: SheetName[]) => {
+    const res = await sheetsApi.save(doc.id, baseVersion, tabs, names);
     return { version: res.data.version, tabIds: res.data.tabs.map((t) => t.id) };
   }, [doc.id]);
 
@@ -88,7 +98,9 @@ function Loaded({ initial }: { initial: SheetDoc }) {
         return;
       }
       const res = await sheetsApi.exportFile(doc.id, format);
-      downloadBlob(`${doc.title.replace(/[\\/:*?"<>|]+/g, '_')}.${format}`, res.data);
+      // 매크로를 보관한 문서는 xlsm 으로 내려온다(VBA 는 실행하지 않고 그대로 되살림)
+      const ext = format === 'xlsx' && res.data.type.includes('macroEnabled') ? 'xlsm' : format;
+      downloadBlob(`${doc.title.replace(/[\\/:*?"<>|]+/g, '_')}.${ext}`, res.data);
     } catch (e) {
       toast.error('내보내지 못했습니다', formatApiError(e));
     } finally {
@@ -133,6 +145,21 @@ function Loaded({ initial }: { initial: SheetDoc }) {
             >
               {status.state === 'saving' && <Loader2 className="mr-1 inline h-3 w-3 animate-spin" aria-hidden />}{statusText}
             </span>
+            {live.state === 'offline' && <span className="text-muted-foreground" title="함께 편집 서버에 닿지 않습니다 — 혼자 편집으로 계속하고 다시 연결을 시도합니다">혼자 편집</span>}
+            {live.peers.length > 0 && (
+              <span className="flex items-center gap-1 text-muted-foreground" title={`함께 편집 중: ${live.peers.map((p) => p.name).join(', ')}`}>
+                <Users className="h-3.5 w-3.5" aria-hidden />
+                {live.peers.slice(0, 5).map((p) => (
+                  <span key={p.id} className={cn('inline-block h-2 w-2 rounded-full', peerBg(p.color))} aria-hidden />
+                ))}
+                <span>{live.peers.length}</span>
+              </span>
+            )}
+            {doc.original && (
+              <span className="text-muted-foreground" title={`가져온 파일(${doc.original.filename ?? ''})의 ${doc.original.parts.vba ? '매크로(VBA)·' : ''}차트·그림 원본을 보관 — 내보낼 때 되살립니다. 매크로는 실행하지 않습니다`}>
+                원본 보관
+              </span>
+            )}
             {doc.compatWarnings.length > 0 && (
               <span className="text-status-warning" title={doc.compatWarnings.map((w) => `${w.sheet ? `[${w.sheet}] ` : ''}${w.detail} (${w.count})`).join('\n')}>
                 가져올 때 빠짐 {doc.compatWarnings.length}
@@ -163,7 +190,8 @@ function Loaded({ initial }: { initial: SheetDoc }) {
         )}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border">
-        <SheetEditor doc={doc} onSave={onSave} onStatus={onStatus} bindActions={bindActions} />
+        <SheetEditor doc={doc} onSave={onSave} onStatus={onStatus} bindActions={bindActions}
+          initial={linkTarget} collab={collab} onCollab={setLive} fetchVersion={fetchVersion} />
       </div>
 
       <SheetImportDialog

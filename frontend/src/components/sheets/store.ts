@@ -1,22 +1,74 @@
 // 통합 문서 편집 상태 — 셀 Map 은 제자리에서 바꾸고(큰 시트에서 복사 비용을 피함) rev 로 다시 그린다.
 // 실행 취소: 셀 편집은 셀 단위 diff, 구조 변경(행·열 삽입, 시트 추가 등)은 탭 목록 스냅샷.
 // 스냅샷이 셀 Map 을 공유해도 안전하다 — 되돌리기는 스택 순서라 뒤의 셀 diff 가 먼저 풀린다.
-import type { SheetCell, SheetStyle, SheetTabData } from '@/types';
-import { MAX_COLS, MAX_ROWS, adjustForInsert, cellKey, keyCol, keyRow, renameSheetRefs, shiftFormula, type Range } from './addr';
+import type { SheetCell, SheetExtras, SheetName, SheetStyle, SheetTabData } from '@/types';
+import {
+  MAX_COLS, MAX_ROWS, adjustForInsert, adjustRangeStr, cellKey, keyCol, keyRow, renameSheetRefs, shiftFormula, type Range,
+} from './addr';
 import { recalc, type RecalcResult } from './engine';
 import { XL_BLACK } from './excelColors';
-import { fromWork, styleIndex, type WorkTab } from './model';
+import { fromWork, isDateFmt, newUid, styleIndex, type WorkTab } from './model';
 
 type CellChange = [number, SheetCell | undefined, SheetCell | undefined];
 type UndoEntry =
   | { kind: 'cells'; ti: number; changes: CellChange[] }
-  | { kind: 'full'; before: WorkTab[]; after: WorkTab[]; activeBefore: number; activeAfter: number };
+  | {
+    kind: 'full'; before: WorkTab[]; after: WorkTab[]; activeBefore: number; activeAfter: number;
+    namesBefore: SheetName[]; namesAfter: SheetName[];
+  };
+
+/** 함께 편집 다리(collab.ts)가 듣는 로컬 변경 — 원격에서 온 변경(applyRemote*)은 알리지 않는다. */
+export type LocalChange = { kind: 'cells'; ti: number; keys: number[] } | { kind: 'full' };
 
 const UNDO_LIMIT = 100;
 export const MAX_STYLE_CELLS = 200_000;
 
 function metaClone(t: WorkTab): WorkTab {
-  return { ...t, colWidths: { ...t.colWidths }, rowHeights: { ...t.rowHeights }, merges: [...t.merges], freeze: { ...t.freeze } };
+  return {
+    ...t, colWidths: { ...t.colWidths }, rowHeights: { ...t.rowHeights }, merges: [...t.merges], freeze: { ...t.freeze },
+    extras: { ...t.extras },
+  };
+}
+
+// ── 채우기 핸들 계열 추론 ────────────────────────────────────────────────────
+const TEXT_NUM = /^(.*?)(\d+)(\D*)$/;
+const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+/** 원본 값 줄(seq)에서 k 번째(원본 밖, 음수면 앞쪽) 값을 만든다 — 숫자 등차, 날짜 하루씩, 「항목 1」 번호, 요일, 나머지 반복. */
+export function seriesValue(seq: (SheetCell | undefined)[], k: number, isDate: (c: SheetCell | undefined) => boolean): SheetCell | undefined {
+  const n = seq.length;
+  const cyc = seq[((k % n) + n) % n];
+  if (!n) return undefined;
+  const nums = seq.map((c) => (c && !c.f && typeof c.v === 'number' ? c.v : null));
+  if (nums.every((x) => x !== null)) {
+    const xs = nums as number[];
+    // 두 칸 이상이면 처음~끝 평균 간격(Excel 의 선형 추세), 한 칸이면 날짜만 하루씩·숫자는 복사
+    const step = n >= 2 ? (xs[n - 1] - xs[0]) / (n - 1) : isDate(seq[0]) ? 1 : 0;
+    const v = Number((xs[0] + step * k).toPrecision(15));
+    return { ...(cyc as SheetCell), v };
+  }
+  if (cyc?.f) return cyc; // 수식은 호출부가 참조를 옮긴다
+  const texts = seq.map((c) => (c && !c.f && typeof c.v === 'string' ? c.v : null));
+  if (texts.every((x) => x !== null)) {
+    const ts = texts as string[];
+    const di = ts.map((t) => DAYS.indexOf(t.replace(/요일$/, '')));
+    if (di.every((x) => x >= 0)) {
+      const step = n >= 2 ? di[1] - di[0] : 1;
+      const suffix = ts[0].endsWith('요일') ? '요일' : '';
+      return { ...(cyc as SheetCell), v: DAYS[(((di[0] + step * k) % 7) + 7) % 7] + suffix };
+    }
+    const ms = ts.map((t) => TEXT_NUM.exec(t));
+    if (ms.every((m) => m) && ms.every((m) => m?.[1] === ms[0]?.[1] && m?.[3] === ms[0]?.[3])) {
+      const vs = ms.map((m) => Number(m?.[2]));
+      const step = n >= 2 ? (vs[n - 1] - vs[0]) / (n - 1) : 1;
+      if (Number.isInteger(step)) {
+        const m0 = ms[0] as RegExpExecArray;
+        const num = vs[0] + step * k;
+        if (num >= 0) return { ...(cyc as SheetCell), v: `${m0[1]}${String(num).padStart(m0[2].length, '0')}${m0[3]}` };
+      }
+    }
+  }
+  return cyc;
 }
 
 export class WorkbookStore {
@@ -24,15 +76,25 @@ export class WorkbookStore {
   active = 0;
   rev = 0;
   dirtyRev = 0;
+  /** 이름 정의 — 수식에서 이름으로 범위를 가리킨다(engine.expandNames) */
+  names: SheetName[] = [];
+  private changeListeners = new Set<(c: LocalChange) => void>();
   private undoStack: UndoEntry[] = [];
   private redoStack: UndoEntry[] = [];
   private listeners = new Set<() => void>();
   private calc: { rev: number; res: RecalcResult } | null = null;
 
-  constructor(tabs: WorkTab[]) {
+  constructor(tabs: WorkTab[], names: SheetName[] = []) {
     this.tabs = tabs;
+    this.names = names;
     this.active = Math.max(0, tabs.findIndex((t) => !t.hidden));
   }
+
+  onLocalChange = (fn: (c: LocalChange) => void) => {
+    this.changeListeners.add(fn);
+    return () => { this.changeListeners.delete(fn); };
+  };
+  private local(c: LocalChange) { this.changeListeners.forEach((l) => l(c)); }
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -51,7 +113,7 @@ export class WorkbookStore {
   get canRedo() { return this.redoStack.length > 0; }
 
   computed(): RecalcResult {
-    if (!this.calc || this.calc.rev !== this.rev) this.calc = { rev: this.rev, res: recalc(this.tabs) };
+    if (!this.calc || this.calc.rev !== this.rev) this.calc = { rev: this.rev, res: recalc(this.tabs, this.names) };
     return this.calc.res;
   }
 
@@ -67,14 +129,19 @@ export class WorkbookStore {
     this.emit(false);
   }
 
+  /** 다시 계산만(외부 값 — PEP.PROM 응답 — 이 바뀌었을 때). 저장할 변경은 아니다. */
+  touch() { this.emit(false); }
+
   /** 다른 곳(새로 불러오기·되돌리기)에서 온 내용으로 통째로 바꾼다 — 실행 취소 기록은 지운다. */
-  reset(tabs: WorkTab[]) {
+  reset(tabs: WorkTab[], names?: SheetName[]) {
     this.tabs = tabs;
+    if (names) this.names = names;
     this.active = Math.min(this.active, tabs.length - 1);
     if (this.tabs[this.active]?.hidden) this.active = Math.max(0, tabs.findIndex((t) => !t.hidden));
     this.undoStack = [];
     this.redoStack = [];
     this.emit(false);
+    this.local({ kind: 'full' }); // 함께 편집 중이면 다른 사람에게도 같은 내용으로
   }
 
   private push(e: UndoEntry) {
@@ -99,6 +166,7 @@ export class WorkbookStore {
     if (!changes.length) return;
     this.push({ kind: 'cells', ti, changes });
     this.emit();
+    this.local({ kind: 'cells', ti, keys: changes.map((x) => x[0]) });
   }
 
   /** 범위 안 셀에 함수 적용 — 빈 칸도 포함(서식 적용용). 너무 넓으면 쓰인 영역으로 자른다. */
@@ -192,6 +260,40 @@ export class WorkbookStore {
     this.setCells(out);
   }
 
+  /** 채우기 핸들 — src 를 dst(같은 행 또는 열로 늘린 범위)까지 계열로 채운다. 수식은 참조를 옮긴다. */
+  autofill(src: Range, dst: Range) {
+    const t = this.tab;
+    const vertical = dst.c0 === src.c0 && dst.c1 === src.c1;
+    const isDate = (c: SheetCell | undefined) => !!c && c.s !== undefined && !!t.styles[c.s]?.fmt && isDateFmt(t.styles[c.s].fmt as string);
+    const out: { r: number; c: number; cell: SheetCell | undefined }[] = [];
+    if (vertical) {
+      const n = src.r1 - src.r0 + 1;
+      for (let c = src.c0; c <= src.c1; c += 1) {
+        const seq = Array.from({ length: n }, (_, i) => t.cells.get(cellKey(src.r0 + i, c)));
+        for (let r = dst.r0; r <= dst.r1; r += 1) {
+          if (r >= src.r0 && r <= src.r1) continue;
+          const k = r - src.r0;
+          const base = seriesValue(seq, k, isDate);
+          const from = src.r0 + (((k % n) + n) % n);
+          out.push({ r, c, cell: base ? { ...base, r, c, f: base.f ? shiftFormula(base.f, r - from, 0) : undefined } : undefined });
+        }
+      }
+    } else {
+      const n = src.c1 - src.c0 + 1;
+      for (let r = src.r0; r <= src.r1; r += 1) {
+        const seq = Array.from({ length: n }, (_, i) => t.cells.get(cellKey(r, src.c0 + i)));
+        for (let c = dst.c0; c <= dst.c1; c += 1) {
+          if (c >= src.c0 && c <= src.c1) continue;
+          const k = c - src.c0;
+          const base = seriesValue(seq, k, isDate);
+          const from = src.c0 + (((k % n) + n) % n);
+          out.push({ r, c, cell: base ? { ...base, r, c, f: base.f ? shiftFormula(base.f, 0, c - from) : undefined } : undefined });
+        }
+      }
+    }
+    this.setCells(out);
+  }
+
   /** 범위를 한 열 기준으로 정렬(행 단위로 옮긴다 — 수식은 그대로 둔다, Excel 과 같다). */
   sort(rg: Range, col: number, asc: boolean, values: (r: number, c: number) => unknown) {
     const t = this.tab;
@@ -219,16 +321,45 @@ export class WorkbookStore {
   }
 
   // ── 구조(스냅샷 실행 취소) ────────────────────────────────────────────────
-  private structural(mutate: (tabs: WorkTab[]) => WorkTab[] | void, activeAfter?: number) {
+  private structural(mutate: (tabs: WorkTab[]) => WorkTab[] | void, activeAfter?: number, names?: SheetName[]) {
     const before = this.tabs;
     const activeBefore = this.active;
+    const namesBefore = this.names;
     const next = this.tabs.map(metaClone);
     const res = mutate(next);
     this.tabs = res ?? next;
+    if (names) this.names = names;
     if (activeAfter !== undefined) this.active = activeAfter;
     this.active = Math.min(this.active, this.tabs.length - 1);
-    this.push({ kind: 'full', before, after: this.tabs, activeBefore, activeAfter: this.active });
+    this.push({ kind: 'full', before, after: this.tabs, activeBefore, activeAfter: this.active, namesBefore, namesAfter: this.names });
     this.emit();
+    this.local({ kind: 'full' });
+  }
+
+  /** 탭 속성 바꾸기(조건부 서식·유효성·메모·필터·숨김·인쇄 영역·차트) — 실행 취소 1단계. */
+  setExtras(patch: Partial<SheetExtras>, ti = this.active) {
+    this.structural((tabs) => { tabs[ti] = { ...tabs[ti], extras: { ...tabs[ti].extras, ...patch } }; });
+  }
+
+  setNames(names: SheetName[]) {
+    this.structural(() => undefined, undefined, names);
+  }
+
+  /** 행·열 숨기기/숨기기 취소 */
+  setHiddenLines(axis: 'row' | 'col', lines: number[], hide: boolean) {
+    const key = axis === 'row' ? 'hrows' : 'hcols';
+    const cur = new Set(this.tab.extras[key] ?? []);
+    for (const l of lines) { if (hide) cur.add(l); else cur.delete(l); }
+    this.setExtras({ [key]: [...cur].sort((a, b) => a - b) });
+  }
+
+  /** 줄마다 다른 크기(내용에 맞춤 여러 줄) — 한 번의 실행 취소로 */
+  setLineSizes(axis: 'row' | 'col', groups: Map<number, number[]>) {
+    this.structural((tabs) => {
+      const t = tabs[this.active];
+      const target = axis === 'col' ? t.colWidths : t.rowHeights;
+      groups.forEach((ls, px) => { for (const l of ls) target[String(l)] = Math.max(8, Math.min(2000, Math.round(px))); });
+    });
   }
 
   setColWidth(cols: number[], px: number) {
@@ -300,7 +431,29 @@ export class WorkbookStore {
         }
         return [m];
       });
-      return axis === 'row' ? { ...t, cells, rowHeights: moved, merges } : { ...t, cells, colWidths: moved, merges };
+      const ex = t.extras;
+      const moveLine = (v: number) => (count < 0 && v >= at && v < at - count ? null : v >= at ? v + count : v);
+      const adj = (rg: string) => adjustRangeStr(rg, axis, at, count);
+      const extras = {
+        ...ex,
+        conds: ex.conds?.flatMap((x) => { const rg = adj(x.range); return rg ? [{ ...x, range: rg }] : []; }),
+        checks: ex.checks?.flatMap((x) => { const rg = adj(x.range); return rg ? [{ ...x, range: rg }] : []; }),
+        notes: ex.notes?.flatMap((n) => {
+          const v = moveLine(axis === 'row' ? n.r : n.c);
+          return v === null ? [] : [axis === 'row' ? { ...n, r: v } : { ...n, c: v }];
+        }),
+        filter: ex.filter ? (() => { const rg = adj(ex.filter.range); return rg ? { ...ex.filter, range: rg } : null; })() : ex.filter,
+        print: ex.print ? adj(ex.print) : ex.print,
+        hrows: axis === 'row' ? ex.hrows?.flatMap((v) => { const x = moveLine(v); return x === null ? [] : [x]; }) : ex.hrows,
+        hcols: axis === 'col' ? ex.hcols?.flatMap((v) => { const x = moveLine(v); return x === null ? [] : [x]; }) : ex.hcols,
+        charts: ex.charts?.map((ch) => {
+          const v = axis === 'row' ? ch.r : ch.c;
+          const nv = v >= at ? Math.max(at, v + count) : v;
+          const rg = ch.range ? adj(ch.range) : ch.range;
+          return { ...(axis === 'row' ? { ...ch, r: nv } : { ...ch, c: nv }), range: rg ?? '' };
+        }),
+      };
+      return axis === 'row' ? { ...t, cells, rowHeights: moved, merges, extras } : { ...t, cells, colWidths: moved, merges, extras };
     }));
   }
 
@@ -309,9 +462,16 @@ export class WorkbookStore {
     const names = new Set(this.tabs.map((t) => t.name.toLowerCase()));
     let n = this.tabs.length + 1;
     while (names.has(`sheet${n}`)) n += 1;
-    const tab: WorkTab = { name: `Sheet${n}`, hidden: false, cells: new Map(), styles: [], colWidths: {}, rowHeights: {}, merges: [], freeze: { rows: 0, cols: 0 } };
+    return this.insertTab({ name: `Sheet${n}`, hidden: false, cells: new Map(), styles: [], colWidths: {}, rowHeights: {}, merges: [], freeze: { rows: 0, cols: 0 }, extras: { uid: newUid() } });
+  }
+
+  /** 만들어 둔 탭을 지금 탭 뒤에 넣고 그 탭으로 간다(PEP 데이터·피벗 결과). 이름이 겹치면 (2)… 를 붙인다. */
+  insertTab(tab: WorkTab): number {
+    const names = new Set(this.tabs.map((t) => t.name.toLowerCase()));
+    let name = tab.name.slice(0, 31);
+    for (let i = 2; names.has(name.toLowerCase()); i += 1) name = `${tab.name.slice(0, 27)}(${i})`;
     const idx = this.active + 1;
-    this.structural((tabs) => [...tabs.slice(0, idx), tab, ...tabs.slice(idx)], idx);
+    this.structural((tabs) => [...tabs.slice(0, idx), { ...tab, name }, ...tabs.slice(idx)], idx);
     return idx;
   }
 
@@ -380,18 +540,40 @@ export class WorkbookStore {
   private applyEntry(e: UndoEntry, dir: 'undo' | 'redo') {
     if (e.kind === 'cells') {
       const t = this.tabs[e.ti];
+      if (!t) return null;
       for (const [k, before, after] of e.changes) {
         const v = dir === 'undo' ? before : after;
         if (v) t.cells.set(k, v); else t.cells.delete(k);
       }
       this.active = e.ti;
       this.emit();
+      this.local({ kind: 'cells', ti: e.ti, keys: e.changes.map((x) => x[0]) });
       const k = e.changes[0][0];
       return { ti: e.ti, r: keyRow(k), c: keyCol(k) };
     }
     this.tabs = dir === 'undo' ? e.before : e.after;
+    this.names = dir === 'undo' ? e.namesBefore : e.namesAfter;
     this.active = Math.min(dir === 'undo' ? e.activeBefore : e.activeAfter, this.tabs.length - 1);
     this.emit();
+    this.local({ kind: 'full' });
     return null;
+  }
+
+  // ── 함께 편집(원격 변경 — 실행 취소 기록·로컬 알림 없음) ─────────────────────
+  /** dirty — 남의 변경은 그 사람이 저장하므로 함께 편집에선 false */
+  applyRemoteCells(ti: number, entries: [number, SheetCell | undefined][], dirty = true) {
+    const t = this.tabs[ti];
+    if (!t) return;
+    for (const [k, cell] of entries) { if (cell) t.cells.set(k, cell); else t.cells.delete(k); }
+    this.emit(dirty);
+  }
+
+  applyRemoteTabs(tabs: WorkTab[], names: SheetName[], dirty = true) {
+    const activeUid = this.tab?.extras.uid;
+    this.tabs = tabs;
+    this.names = names;
+    const i = tabs.findIndex((t) => t.extras.uid === activeUid);
+    this.active = i >= 0 && !tabs[i].hidden ? i : Math.max(0, tabs.findIndex((t) => !t.hidden));
+    this.emit(dirty);
   }
 }

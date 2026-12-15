@@ -5,6 +5,7 @@
 //   └─ 본문 셀(absolute)
 // 셀 서식은 문서 단위 <style>(model.styleCss) 의 클래스로만 입힌다. 위치·크기만 style 로 준다(가상 스크롤).
 import { forwardRef, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown, Filter } from 'lucide-react';
 import type { SheetCell } from '@/types';
 import { cn } from '@/lib/utils';
 import { colName, cellKey, MAX_COLS, MAX_ROWS, type Range } from './addr';
@@ -47,6 +48,14 @@ export class Axis {
 
 export interface GridSel { range: Range; active: { r: number; c: number } }
 
+/** 겹쳐 그리는 층(차트·다른 사람 커서)이 쓰는 좌표 — 내용 영역 기준 px */
+export interface GridGeo {
+  x: (c: number) => number;
+  y: (r: number) => number;
+  /** 화면 좌표 → 칸 */
+  at: (clientX: number, clientY: number) => { r: number; c: number };
+}
+
 interface Props {
   tab: WorkTab;
   tabIndex: number;
@@ -56,6 +65,25 @@ interface Props {
   rows: number;
   cols: number;
   editor?: { r: number; c: number; node: ReactNode };
+  hiddenRows?: Set<number>;
+  hiddenCols?: Set<number>;
+  /** 조건부 서식 결과 클래스(extraCss 가 정의) */
+  cellClass?: (r: number, c: number) => string | undefined;
+  extraCss?: string;
+  /** 메모가 있는 칸 — 오른쪽 위 삼각형 + hover 글 */
+  noteAt?: (r: number, c: number) => string | undefined;
+  /** 목록 유효성 칸 — 활성 칸에 ▼ 버튼 */
+  hasList?: (r: number, c: number) => boolean;
+  onListOpen?: (r: number, c: number, rect: DOMRect) => void;
+  /** 자동 필터 — 머리글 행·열 범위, 걸러진 열 */
+  filter?: { row: number; c0: number; c1: number; active: Set<number> };
+  onFilterOpen?: (c: number, rect: DOMRect) => void;
+  /** 채우기 핸들 끌기 미리보기 */
+  fillPreview?: Range | null;
+  onFillStart?: (e: React.MouseEvent) => void;
+  /** 링크로 연 범위 강조 */
+  highlight?: Range | null;
+  overlay?: (geo: GridGeo) => ReactNode;
   onCellDown: (r: number, c: number, e: React.MouseEvent) => void;
   onCellEnter: (r: number, c: number) => void;
   onCellDouble: (r: number, c: number) => void;
@@ -82,8 +110,18 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
   // 스타일 표는 제자리에서 늘어나므로(model.styleIndex) 메모하지 않고 매 렌더 만든다 — 서식 수만큼만 돈다
   const css = styleCss(scope, tab.styles);
 
-  const colAxis = useMemo(() => new Axis(tab.colWidths, DEFAULT_COL_W, Math.min(p.cols, MAX_COLS)), [tab.colWidths, p.cols]);
-  const rowAxis = useMemo(() => new Axis(tab.rowHeights, DEFAULT_ROW_H, Math.min(p.rows, MAX_ROWS)), [tab.rowHeights, p.rows]);
+  const { hiddenRows, hiddenCols } = p;
+  // 숨긴 행·열은 크기 0 — 위치 계산(Axis)이 그대로 건너뛴다
+  const colAxis = useMemo(() => {
+    const o: Record<string, number> = { ...tab.colWidths };
+    hiddenCols?.forEach((c) => { o[String(c)] = 0; });
+    return new Axis(o, DEFAULT_COL_W, Math.min(p.cols, MAX_COLS));
+  }, [tab.colWidths, hiddenCols, p.cols]);
+  const rowAxis = useMemo(() => {
+    const o: Record<string, number> = { ...tab.rowHeights };
+    hiddenRows?.forEach((r) => { o[String(r)] = 0; });
+    return new Axis(o, DEFAULT_ROW_H, Math.min(p.rows, MAX_ROWS));
+  }, [tab.rowHeights, hiddenRows, p.rows]);
   const fr = Math.min(tab.freeze.rows, p.rows);
   const fc = Math.min(tab.freeze.cols, p.cols);
   const frozenH = rowAxis.pos(fr);
@@ -152,8 +190,12 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
     const m = mergeAt.anchors.get(k);
     const w = m ? colAxis.pos(c + m.cs) - colAxis.pos(c) : colAxis.size(c);
     const h = m ? rowAxis.pos(r + m.rs) - rowAxis.pos(r) : rowAxis.size(r);
+    if (w <= 0 || h <= 0) return null;
     const cell: SheetCell | undefined = tab.cells.get(k);
     const st = cell?.s !== undefined ? tab.styles[cell.s] : undefined;
+    const note = p.noteAt?.(r, c);
+    const cf = p.cellClass?.(r, c);
+    const isFilterHead = !!p.filter && r === p.filter.row && c >= p.filter.c0 && c <= p.filter.c1;
     const res = cellValue(cell, p.computed);
     const text = cell ? displayOf(res, st) : '';
     const align = st?.h ?? defaultAlign(res);
@@ -168,12 +210,15 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
         role="gridcell"
         tabIndex={-1}
         aria-selected={isActive || selected}
-        title={res.why ?? (cell?.f ? `=${cell.f}` : undefined)}
+        title={[note, res.why ?? (cell?.f ? `=${cell.f}` : undefined)].filter(Boolean).join('\n\n') || undefined}
         className={cn(
           'absolute flex items-end overflow-hidden whitespace-pre px-1 text-[13px] leading-[1.35] border-r border-b border-border/70 bg-background text-foreground select-none',
           align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start',
           (res.err || res.stale) && 'text-muted-foreground',
           cell?.s !== undefined && `xs-${cell.s}`,
+          cf,
+          note && 'xs-note',
+          isFilterHead && 'pr-5',
           m && 'z-[1]',
         )}
         style={{ left: x, top: y, width: w, height: h }}
@@ -185,6 +230,33 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
         {narrowNum ? '#'.repeat(Math.max(1, Math.floor((w - 6) / 7))) : text}
         {selected && <span aria-hidden className="pointer-events-none absolute inset-0 bg-primary/10" />}
         {isActive && <span aria-hidden className="pointer-events-none absolute inset-0 outline outline-2 -outline-offset-1 outline-primary" />}
+        {isFilterHead && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`${colName(c)} 열 필터`}
+            title="필터·정렬"
+            className={cn(
+              'absolute right-0.5 top-1/2 z-[2] flex h-4 w-4 -translate-y-1/2 items-center justify-center rounded border border-border bg-card text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              p.filter?.active.has(c) && 'text-primary',
+            )}
+            onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); p.onFilterOpen?.(c, e.currentTarget.getBoundingClientRect()); }}
+          >
+            {p.filter?.active.has(c) ? <Filter className="h-3 w-3" aria-hidden /> : <ChevronDown className="h-3 w-3" aria-hidden />}
+          </button>
+        )}
+        {isActive && !isFilterHead && p.hasList?.(r, c) && (
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="목록에서 고르기 (Alt+↓)"
+            title="목록에서 고르기 (Alt+↓)"
+            className="absolute right-0 top-0 z-[2] flex h-full w-4 items-center justify-center border-l border-border bg-card text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); p.onListOpen?.(r, c, e.currentTarget.getBoundingClientRect()); }}
+          >
+            <ChevronDown className="h-3 w-3" aria-hidden />
+          </button>
+        )}
       </div>
     );
   };
@@ -215,6 +287,8 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
   const selRows = (r: number) => r >= sel.range.r0 && r <= sel.range.r1;
   const colHeader = (c: number) => {
     const w = drag?.axis === 'col' && drag.i === c ? drag.px : colAxis.size(c);
+    if (w <= 0) return null;
+    const afterHidden = c > 0 && hiddenCols?.has(c - 1);
     return (
       <div
         key={`ch${c}`}
@@ -223,7 +297,9 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
         className={cn(
           'absolute top-0 flex items-center justify-center border-r border-b border-border text-xs select-none',
           selCols(c) ? 'bg-primary/15 text-foreground' : 'bg-secondary text-muted-foreground',
+          afterHidden && 'border-l-2 border-l-primary/60',
         )}
+        title={afterHidden ? '앞 열이 숨겨져 있음 — 양옆을 골라 오른쪽 클릭 「숨기기 취소」' : undefined}
         style={{ left: HEADER_W + colAxis.pos(c), width: w, height: HEADER_H }}
         onMouseDown={(e) => p.onHeaderDown('col', c, e)}
         onMouseEnter={() => p.onHeaderEnter('col', c)}
@@ -232,7 +308,7 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
         {colName(c)}
         <span
           aria-hidden
-          className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-primary/40"
+          className="absolute -right-1 top-0 z-10 h-full w-2 cursor-col-resize hover:bg-primary/40"
           onMouseDown={(e) => { e.stopPropagation(); setDrag({ axis: 'col', i: c, start: e.clientX, size: colAxis.size(c), px: colAxis.size(c) }); }}
           onDoubleClick={(e) => { e.stopPropagation(); p.onAutoFit('col', c); }}
         />
@@ -241,6 +317,8 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
   };
   const rowHeader = (r: number, y: number) => {
     const h = drag?.axis === 'row' && drag.i === r ? drag.px : rowAxis.size(r);
+    if (h <= 0) return null;
+    const afterHidden = r > 0 && hiddenRows?.has(r - 1);
     return (
       <div
         key={`rh${r}`}
@@ -249,7 +327,9 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
         className={cn(
           'absolute left-0 flex items-center justify-center border-r border-b border-border text-xs select-none',
           selRows(r) ? 'bg-primary/15 text-foreground' : 'bg-secondary text-muted-foreground',
+          afterHidden && 'border-t-2 border-t-primary/60',
         )}
+        title={afterHidden ? '위 행이 숨겨져 있음 — 위아래를 골라 오른쪽 클릭 「숨기기 취소」' : undefined}
         style={{ top: y, width: HEADER_W, height: h }}
         onMouseDown={(e) => p.onHeaderDown('row', r, e)}
         onMouseEnter={() => p.onHeaderEnter('row', r)}
@@ -258,7 +338,7 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
         {r + 1}
         <span
           aria-hidden
-          className="absolute bottom-0 left-0 h-1.5 w-full cursor-row-resize hover:bg-primary/40"
+          className="absolute -bottom-1 left-0 z-10 h-2 w-full cursor-row-resize hover:bg-primary/40"
           onMouseDown={(e) => { e.stopPropagation(); setDrag({ axis: 'row', i: r, start: e.clientY, size: rowAxis.size(r), px: rowAxis.size(r) }); }}
           onDoubleClick={(e) => { e.stopPropagation(); p.onAutoFit('row', r); }}
         />
@@ -291,6 +371,44 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
     );
   }
 
+  // 채우기 핸들·미리보기·강조 — 본문 좌표
+  const rgRect = (rg: Range) => ({
+    left: HEADER_W + colAxis.pos(rg.c0), top: HEADER_H + rowAxis.pos(rg.r0),
+    width: colAxis.pos(Math.min(rg.c1 + 1, colAxis.count)) - colAxis.pos(rg.c0),
+    height: rowAxis.pos(Math.min(rg.r1 + 1, rowAxis.count)) - rowAxis.pos(rg.r0),
+  });
+  const showHandle = !p.editor && p.onFillStart && sel.range.r1 < MAX_ROWS - 1 && sel.range.c1 < MAX_COLS - 1
+    && sel.range.r1 < p.rows && sel.range.c1 < p.cols;
+  const handle = showHandle ? (() => {
+    const b = rgRect(sel.range);
+    return (
+      <span
+        aria-hidden
+        title="끌어서 채우기"
+        className="absolute z-[5] h-2 w-2 cursor-crosshair border border-background bg-primary"
+        style={{ left: b.left + b.width - 4, top: b.top + b.height - 4 }}
+        onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); p.onFillStart?.(e); }}
+      />
+    );
+  })() : null;
+  const fillBox = p.fillPreview ? (
+    <span aria-hidden className="pointer-events-none absolute z-[4] border-2 border-dashed border-primary" style={rgRect(p.fillPreview)} />
+  ) : null;
+  const highlightBox = p.highlight ? (
+    <span aria-hidden className="pointer-events-none absolute z-[4] border-2 border-primary bg-primary/10" style={rgRect(p.highlight)} />
+  ) : null;
+  const geo: GridGeo = {
+    x: (c) => HEADER_W + colAxis.pos(c),
+    y: (r) => HEADER_H + rowAxis.pos(r),
+    at: (cx, cy) => {
+      const el = scroller.current;
+      const rect = el?.getBoundingClientRect();
+      const x = cx - (rect?.left ?? 0) + (el?.scrollLeft ?? 0) - HEADER_W;
+      const y = cy - (rect?.top ?? 0) + (el?.scrollTop ?? 0) - HEADER_H;
+      return { r: rowAxis.at(Math.max(0, y)), c: colAxis.at(Math.max(0, x)) };
+    },
+  };
+
   return (
     <div
       ref={(el) => {
@@ -309,7 +427,7 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
       onCut={p.onCut}
       onPaste={p.onPaste}
     >
-      <style>{css}</style>
+      <style>{css}{p.extraCss ?? ''}{`.${scope} .xs-note::before{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 6px 6px 0;border-color:transparent hsl(var(--status-critical)) transparent transparent;z-index:1}`}</style>
       <div className="relative" style={{ width: totalW, height: totalH }}>
         <div className="sticky top-0 z-20 bg-background" style={{ width: totalW, height: topH }}>
           <div className="sticky left-0 z-30 bg-background" style={{ width: leftW, height: topH }}>
@@ -329,6 +447,10 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
           {fc > 0 && <div aria-hidden className="absolute right-0 top-0 h-full border-r-2 border-border pointer-events-none" />}
         </div>
         {body}
+        {highlightBox}
+        {fillBox}
+        {handle}
+        {p.overlay?.(geo)}
         {editorNode}
       </div>
     </div>

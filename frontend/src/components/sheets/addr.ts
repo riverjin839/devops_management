@@ -166,3 +166,31 @@ export function renameSheetRefs(formula: string, from: string, to: string): stri
     (whole, s: string) => (s.replace(/^'|'$/g, '').replace(/''/g, "'").toLowerCase() === from.toLowerCase() ? `${quoteSheet(to)}!` : whole),
   );
 }
+
+/** 범위 글자("A1:C9")를 행·열 삽입(count>0)·삭제(count<0)에 맞춰 옮긴다. 범위가 통째로 지워지면 null. */
+export function adjustRangeStr(text: string, axis: 'row' | 'col', at: number, count: number): string | null {
+  const rg = parseRangeA1(text);
+  if (!rg) return text;
+  let lo = axis === 'row' ? rg.r0 : rg.c0;
+  let hi = axis === 'row' ? rg.r1 : rg.c1;
+  if (count > 0) {
+    if (lo >= at) lo += count;
+    if (hi >= at) hi += count;
+  } else {
+    const n = -count;
+    const end = at + n - 1;
+    if (lo >= at && hi <= end) return null;
+    const map = (v: number) => (v < at ? v : v > end ? v - n : at);
+    lo = map(lo);
+    hi = hi > end ? hi - n : Math.min(hi, at - 1);
+    if (hi < lo) return null;
+  }
+  const next = axis === 'row' ? { ...rg, r0: lo, r1: hi } : { ...rg, c0: lo, c1: hi };
+  return rangeA1(next);
+}
+
+/** 범위 안 칸인가 */
+export const inRangeA1 = (text: string, r: number, c: number) => {
+  const rg = parseRangeA1(text);
+  return !!rg && r >= rg.r0 && r <= rg.r1 && c >= rg.c0 && c <= rg.c1;
+};

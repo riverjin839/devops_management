@@ -1595,8 +1595,19 @@ export const sheetsApi = {
   update: (id: string, data: { title?: string; tenantId?: string | null }) =>
     api.patch<import('@/types').SheetDocSummary>(`/sheets/${id}`, data),
   remove: (id: string) => api.delete(`/sheets/${id}`),
-  save: (id: string, baseVersion: number, tabs: import('@/types').SheetTabData[]) =>
-    api.put<import('@/types').SheetSaveResponse>(`/sheets/${id}/content`, { baseVersion, tabs }, { timeout: 120_000 }),
+  save: (id: string, baseVersion: number, tabs: import('@/types').SheetTabData[], names?: import('@/types').SheetName[]) =>
+    api.put<import('@/types').SheetSaveResponse>(`/sheets/${id}/content`, { baseVersion, tabs, ...(names ? { names } : {}) }, { timeout: 120_000 }),
+  version: (id: string) => api.get<{ version: number; updatedBy: string | null; updatedAt: string | null }>(`/sheets/${id}/version`),
+  /** 함께 편집 WebSocket(Yjs 중계) — 토큰은 query param(WS 는 헤더 불가) */
+  collabUrl: (id: string, token: string | null) => {
+    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${proto}://${window.location.host}/api/v1/sheets/${id}/collab?token=${encodeURIComponent(token ?? '')}`;
+  },
+  diff: (id: string, version: number, against?: number) =>
+    api.get<import('@/types').SheetDiff>(`/sheets/${id}/versions/${version}/diff`, { params: against ? { against } : {} }),
+  source: (kind: 'clusters' | 'nodes') => api.get<import('@/types').SheetSource>(`/sheets/sources/${kind}`),
+  prom: (query: string, cluster?: string | null) =>
+    api.post<{ value: number | null; error: string | null }>('/sheets/prom', { query, cluster: cluster || null }, { timeout: 20_000 }),
   importFile: (file: File, opts: { dryRun: boolean; title?: string; tenantId?: string | null; targetId?: string }) => {
     const fd = new FormData();
     fd.append('file', file);

@@ -10,6 +10,13 @@
 
 1.148.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **시트 2·3단계 — 업무용 확장·함께 편집·차트·피벗** — `/sheets/:id` 에 채우기 핸들(계열 추론·수식 복사), 자동 필터, 셀 서식(Ctrl+1), 행·열 숨기기, 값만 붙여넣기(Ctrl+Shift+V), 조건부 서식(셀 값·텍스트·중복·색조·데이터 막대), 데이터 유효성(목록), 메모, 찾기/바꾸기(Ctrl+F/H), 정의된 이름, 인쇄 영역·인쇄(PDF), 버전 셀 단위 비교, 범위 링크(`?sheet=&range=`), PEP 데이터(클러스터·노드 목록 → 새 시트), 읽기 전용 `=PEP.PROM("쿼리","클러스터")`, 차트(막대·꺾은선·원형 등), 피벗(새 시트), 여러 사람 동시 편집(다른 사람 커서·선택 표시). xlsx 의 원본 차트·그림·매크로(VBA — 실행하지 않음)를 보관했다가 내보낼 때 되살리고, 수식 셀엔 계산값을 함께 저장한다. `/documents` 표에 종류 「시트」 표시.
+  Backend: `sheet_original_parts` 테이블, `sheet_tabs.extras`·`sheet_docs.names` 컬럼, `services/spreadsheet/`(`xlsx_extras`·`xlsx_package`·`diff`·`sources`), `GET /sheets/{id}/versions/{v}/diff`·`GET /sheets/sources/{kind}`·`POST /sheets/prom`·`GET /sheets/{id}/version`, WebSocket `sheets_collab`(Yjs 중계, Redis pub/sub). Frontend: `components/sheets/`(`collab`·`features`·`SheetDialogs`·`SheetPanels`·`tools`·`promCache`).
+
+### Fixed
+- **시트 머리글 테두리 두 번 클릭** — 테두리를 살짝 빗겨 누르면 열 전체가 선택되며 화면이 시트 끝(1,048,576행)으로 튀던 문제. 잡는 영역을 테두리 양쪽으로 넓히고, 열·행 전체 선택은 그 축으로 스크롤하지 않는다. 여러 열을 고르고 내용에 맞추면 열마다 제 내용에 맞춘다.
+
 ## [1.148.0] - 2026-12-14
 
 ### Changed

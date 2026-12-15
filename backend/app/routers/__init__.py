@@ -21,6 +21,7 @@ from app.routers.alarm_requests import router as alarm_requests_router
 from app.routers.reactions import router as reactions_router
 from app.routers.mindmap import router as mindmap_router
 from app.routers.sheets import router as sheets_router
+from app.routers.sheets_collab import router as sheets_collab_router
 from app.routers.management_servers import router as management_server_router
 from app.routers.isilon_nfs import router as isilon_nfs_router
 from app.routers.infra_nodes import router as infra_nodes_router
@@ -169,6 +170,7 @@ __all__ = [
     "reactions_router",
     "mindmap_router",
     "sheets_router",
+    "sheets_collab_router",
     "management_server_router",
     "isilon_nfs_router",
     "infra_nodes_router",

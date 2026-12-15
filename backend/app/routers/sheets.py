@@ -25,13 +25,15 @@ from typing_extensions import Annotated
 
 from app.auth.deps import get_current_user, get_tenant_scope, require_operator
 from app.database import get_db
-from app.models.sheet import SheetDoc, SheetTab, SheetVersion
+from app.models.sheet import SheetDoc, SheetOriginalPart, SheetTab, SheetVersion
 from app.models.user import User
 from app.services import audit_logger
+from app.services.spreadsheet.diff import diff_tabs
 from app.services.spreadsheet.model import (
-    MAX_UPLOAD_BYTES, MAX_VERSIONS, SheetFormatError, empty_tab, normalize_tabs,
+    MAX_UPLOAD_BYTES, MAX_VERSIONS, SheetFormatError, empty_tab, normalize_names, normalize_tabs,
 )
-from app.services.spreadsheet.xlsx_io import export_csv, export_xlsx, import_csv, import_xlsx
+from app.services.spreadsheet.sources import SOURCE_KINDS, load_source, prom_value
+from app.services.spreadsheet.xlsx_io import export_csv, export_xlsx_ext, import_csv, import_xlsx
 from app.services.tenant_scope import TenantScope
 
 router = APIRouter(prefix="/sheets", tags=["sheets"])
@@ -52,6 +54,13 @@ class SheetUpdate(BaseModel):
 class SheetContent(BaseModel):
     base_version: int = Field(ge=1)
     tabs: list[dict[str, Any]]
+    # None = 이름 정의를 그대로 둔다(옛 화면 호환)
+    names: Optional[list[dict[str, Any]]] = None
+
+
+class PromQuery(BaseModel):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+    cluster: Optional[str] = Field(None, max_length=100)
 
 
 # ── 공용 ─────────────────────────────────────────────────────────────────────
@@ -74,6 +83,7 @@ def _tab_dict(t: SheetTab) -> dict:
         "id": str(t.id), "name": t.name, "position": t.position, "hidden": t.hidden,
         "cells": t.cells or [], "styles": t.styles or [], "col_widths": t.col_widths or {},
         "row_heights": t.row_heights or {}, "merges": t.merges or [], "freeze": t.freeze or {"rows": 0, "cols": 0},
+        "extras": t.extras or {},
     }
 
 
@@ -89,9 +99,14 @@ def _summary(d: SheetDoc, cell_count: int | None = None, tab_count: int | None =
     }
 
 
-def _full(d: SheetDoc) -> dict:
+def _full(d: SheetDoc, db: Session | None = None) -> dict:
     out = _summary(d)
+    out["names"] = d.names or []
     out["tabs"] = [_tab_dict(t) for t in d.tabs]
+    if db is not None:
+        part = db.query(SheetOriginalPart.filename, SheetOriginalPart.size, SheetOriginalPart.parts) \
+            .filter(SheetOriginalPart.doc_id == d.id).first()
+        out["original"] = {"filename": part[0], "size": part[1], "parts": part[2] or {}} if part else None
     return out
 
 
@@ -101,7 +116,8 @@ def _replace_tabs(db: Session, d: SheetDoc, tabs: list[dict]) -> None:
     db.flush()
     d.tabs = [
         SheetTab(name=t["name"], position=i, hidden=t["hidden"], cells=t["cells"], styles=t["styles"],
-                 col_widths=t["col_widths"], row_heights=t["row_heights"], merges=t["merges"], freeze=t["freeze"])
+                 col_widths=t["col_widths"], row_heights=t["row_heights"], merges=t["merges"], freeze=t["freeze"],
+                 extras=t.get("extras") or {})
         for i, t in enumerate(tabs)
     ]
 
@@ -110,7 +126,8 @@ def _snapshot(db: Session, d: SheetDoc, author: str) -> None:
     """현재 내용을 버전으로 남기고 오래된 버전을 정리한다."""
     db.add(SheetVersion(
         doc_id=d.id, version=d.version, title=d.title, author=d.updated_by or author,
-        snapshot={"tabs": [{k: v for k, v in _tab_dict(t).items() if k not in ("id", "position")} for t in d.tabs]},
+        snapshot={"tabs": [{k: v for k, v in _tab_dict(t).items() if k not in ("id", "position")} for t in d.tabs],
+                  "names": d.names or []},
     ))
     db.flush()
     keep = [v for (v,) in db.query(SheetVersion.id).filter(SheetVersion.doc_id == d.id)
@@ -125,6 +142,37 @@ def _normalize_or_422(tabs: Any) -> list[dict]:
         return normalize_tabs(tabs)
     except SheetFormatError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+def _names_or_422(names: Any) -> list[dict]:
+    try:
+        return normalize_names(names)
+    except SheetFormatError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+def _set_original(db: Session, d: SheetDoc, filename: str, data: bytes, parts: dict | None) -> None:
+    """가져온 원본 보관 — 되살릴 부분(차트·그림·VBA)이 있을 때만. 다시 가져오면 바꾸거나 지운다."""
+    db.query(SheetOriginalPart).filter(SheetOriginalPart.doc_id == d.id).delete(synchronize_session=False)
+    if parts:
+        db.add(SheetOriginalPart(doc_id=d.id, filename=filename[:255], data=data, size=len(data), parts=parts))
+
+
+# ── PEP 데이터 연결 ─────────────────────────────────────────────────────────
+# `/{doc_id}` 보다 먼저 등록한다(경로 매칭 순서).
+@router.get("/sources/{kind}")
+def sheet_source(kind: str, cluster_id: Optional[UUID] = Query(None), db: Session = Depends(get_db),
+                 user: User = Depends(get_current_user)):
+    """클러스터·노드 목록을 표(머리글 + 행)로 — 화면이 새 시트로 넣는다. 사용자가 볼 수 있는 클러스터만."""
+    if kind not in SOURCE_KINDS:
+        raise HTTPException(status_code=404, detail=f"알 수 없는 데이터 종류 '{kind}' — {', '.join(SOURCE_KINDS)} 중 하나")
+    return load_source(db, user, kind, cluster_id)
+
+
+@router.post("/prom")
+async def sheet_prom(payload: PromQuery, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """``=PEP.PROM(쿼리, 클러스터)`` — 즉시 쿼리 값 하나(읽기 전용). 실패는 ``error`` 에 사유(500 아님)."""
+    return await prom_value(db, user, payload.query, payload.cluster)
 
 
 # ── 문서 ─────────────────────────────────────────────────────────────────────
@@ -162,12 +210,20 @@ def create_sheet(payload: SheetCreate, request: Request, db: Session = Depends(g
     db.refresh(d)
     audit_logger.record(db, action="sheet.create", actor=user, target_type="sheet", target_id=d.id,
                         details={"title": d.title}, request=request, tenant_id=d.tenant_id)
-    return _full(d)
+    return _full(d, db)
 
 
 @router.get("/{doc_id}")
 def get_sheet(doc_id: UUID, db: Session = Depends(get_db), scope: TenantScope = Depends(get_tenant_scope)):
-    return _full(_get(db, doc_id, scope))
+    return _full(_get(db, doc_id, scope), db)
+
+
+@router.get("/{doc_id}/version")
+def get_sheet_version(doc_id: UUID, db: Session = Depends(get_db), scope: TenantScope = Depends(get_tenant_scope)):
+    """현재 버전만 — 함께 편집 중 저장 충돌(409) 때 내용이 이미 수렴했는지 보고 다시 저장할 기준."""
+    d = _get(db, doc_id, scope)
+    return {"version": d.version, "updated_by": d.updated_by,
+            "updated_at": d.updated_at.isoformat() if d.updated_at else None}
 
 
 @router.patch("/{doc_id}")
@@ -204,6 +260,7 @@ def delete_sheet(doc_id: UUID, request: Request, db: Session = Depends(get_db),
 def save_content(doc_id: UUID, payload: SheetContent, db: Session = Depends(get_db),
                  scope: TenantScope = Depends(get_tenant_scope), user: User = Depends(get_current_user)):
     tabs = _normalize_or_422(payload.tabs)
+    names = _names_or_422(payload.names) if payload.names is not None else None
     d = _get(db, doc_id, scope, lock=True)
     if d.version != payload.base_version:
         raise HTTPException(
@@ -212,6 +269,8 @@ def save_content(doc_id: UUID, payload: SheetContent, db: Session = Depends(get_
         )
     _snapshot(db, d, _who(user))
     _replace_tabs(db, d, tabs)
+    if names is not None:
+        d.names = names
     d.version += 1
     d.updated_by = _who(user)
     d.updated_at = datetime.utcnow()
@@ -262,6 +321,8 @@ async def import_sheet(
                    for t in parsed["tabs"]],
         "warnings": parsed["warnings"],
         "stats": parsed["stats"],
+        "names": len(parsed.get("names") or []),
+        "preserved": parsed.get("parts"),
     }
     if dry_run:
         return {"dry_run": True, "report": report}
@@ -280,16 +341,18 @@ async def import_sheet(
     d.source = source
     d.source_filename = (file.filename or "")[:255]
     d.compat_warnings = parsed["warnings"]
+    d.names = parsed.get("names") or []
     d.updated_by = _who(user)
     d.updated_at = datetime.utcnow()
     _replace_tabs(db, d, parsed["tabs"])
+    _set_original(db, d, file.filename or "", data, parsed.get("parts"))
     db.commit()
     db.refresh(d)
     audit_logger.record(db, action="sheet.import", actor=user, target_type="sheet", target_id=d.id,
                         details={"title": d.title, "filename": file.filename, "replaced": bool(target_id),
                                  "cells": parsed["stats"]["cells"], "warnings": len(parsed["warnings"])},
                         request=request, tenant_id=d.tenant_id)
-    return {"dry_run": False, "report": report, "doc": _full(d)}
+    return {"dry_run": False, "report": report, "doc": _full(d, db)}
 
 
 _SAFE_NAME = re.compile(r'[\\/:*?"<>|\r\n]+')
@@ -309,9 +372,14 @@ def export_sheet(
     tabs = [_tab_dict(t) for t in d.tabs]
     base = _SAFE_NAME.sub("_", d.title).strip() or "sheet"
     if format == "xlsx":
-        body = export_xlsx(tabs)
-        media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        filename = f"{base}.xlsx"
+        orig = db.query(SheetOriginalPart).filter(SheetOriginalPart.doc_id == d.id).first()
+        try:
+            body, ext = export_xlsx_ext(tabs, d.names or [], orig.data if orig else None, orig.parts if orig else None)
+        except Exception as e:  # noqa: BLE001 — 빈 500 금지, 사유를 돌려준다
+            raise HTTPException(status_code=500, detail=f"xlsx 를 만들지 못했습니다 — {type(e).__name__}: {e}") from e
+        media = "application/vnd.ms-excel.sheet.macroEnabled.12" if ext == "xlsm" else \
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        filename = f"{base}.{ext}"
     else:
         tab = next((t for t in tabs if tab_id and t["id"] == str(tab_id)), None) or (tabs[0] if tabs else empty_tab())
         body = export_csv(tab)
@@ -344,6 +412,8 @@ def restore_version(doc_id: UUID, version: int, request: Request, db: Session = 
     tabs = _normalize_or_422((v.snapshot or {}).get("tabs"))
     _snapshot(db, d, _who(user))
     _replace_tabs(db, d, tabs)
+    if "names" in (v.snapshot or {}):
+        d.names = _names_or_422(v.snapshot.get("names"))
     d.version += 1
     d.updated_by = _who(user)
     d.updated_at = datetime.utcnow()
@@ -352,4 +422,22 @@ def restore_version(doc_id: UUID, version: int, request: Request, db: Session = 
     audit_logger.record(db, action="sheet.restore", actor=user, target_type="sheet", target_id=d.id,
                         details={"title": d.title, "restored": version, "new_version": d.version},
                         request=request, tenant_id=d.tenant_id)
-    return _full(d)
+    return _full(d, db)
+
+
+@router.get("/{doc_id}/versions/{version}/diff")
+def version_diff(doc_id: UUID, version: int, against: Optional[int] = Query(None, ge=1),
+                 db: Session = Depends(get_db), scope: TenantScope = Depends(get_tenant_scope)):
+    """셀 단위 비교 — ``version`` 스냅샷 → ``against``(없으면 현재 내용). 변경 5,000건까지."""
+    d = _get(db, doc_id, scope)
+
+    def tabs_of(v: int) -> list[dict]:
+        if v == d.version:
+            return [_tab_dict(t) for t in d.tabs]
+        row = db.query(SheetVersion).filter(SheetVersion.doc_id == doc_id, SheetVersion.version == v).first()
+        if not row:
+            raise HTTPException(status_code=404, detail=f"v{v} 이 보관돼 있지 않습니다(최근 {MAX_VERSIONS}개만 보관)")
+        return (row.snapshot or {}).get("tabs") or []
+
+    target = against or d.version
+    return {"from": version, "to": target, **diff_tabs(tabs_of(version), tabs_of(target))}

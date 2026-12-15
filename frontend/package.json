@@ -48,6 +48,7 @@
     "html-to-image": "^1.11.13",
     "i18next": "26.4.2",
     "jspdf": "^4.2.1",
+    "lib0": "^0.2.121",
     "lucide-react": "^0.312.0",
     "marked": "^18.0.4",
     "pptxgenjs": "^4.0.1",
@@ -63,6 +64,8 @@
     "simple-icons": "^16.24.0",
     "tailwind-merge": "^2.2.0",
     "three": "^0.169.0",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33",
     "zustand": "^4.4.7"
   },
   "devDependencies": {

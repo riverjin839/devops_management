@@ -3,7 +3,7 @@ import type { SheetCell, SheetStyle } from '@/types';
 import { XL_BLACK, XL_NAMED, XL_WHITE } from './excelColors';
 import { parseInput, type ParsedInput } from './model';
 
-export interface ClipCell { v?: SheetCell['v']; f?: string; t?: 'e'; style?: SheetStyle }
+export interface ClipCell { v?: SheetCell['v']; f?: string; t?: 'e'; style?: SheetStyle; /** 계산값 — 값만 붙여넣기(Ctrl+Shift+V) */ val?: SheetCell['v'] | null }
 export interface InternalClip { text: string; r0: number; c0: number; cells: (ClipCell | null)[][] }
 
 /** 이 창에서 마지막으로 복사한 내용 — 같은 글자가 붙여넣어지면 수식·서식까지 그대로 옮긴다. */

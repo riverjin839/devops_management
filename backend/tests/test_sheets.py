@@ -1,7 +1,8 @@
 """시트(Excel 호환 표 문서) — xlsx 왕복·저장 충돌·버전·가져오기 보고서 회귀 테스트.
 
 - xlsx 가져오기 → 내보내기 → openpyxl 로 다시 읽어 값·수식·서식·병합·열 너비·틀 고정이 유지되는지(왕복 골든).
-- PEP 가 표현하지 못하는 것(조건부 서식·데이터 유효성·메모)은 호환 경고로 남는다.
+- 조건부 서식·목록 유효성·메모·자동 필터·숨긴 행/열·인쇄 영역·이름 정의·차트는 가져오고 되돌려 쓴다(골든 고정 파일
+  ``tests/fixtures/sheets/`` — 만드는 스크립트 ``make_fixtures.py``). 원본 차트·VBA 는 보관했다가 내보낼 때 되살린다.
 - 저장은 base_version 낙관적 잠금 — 어긋나면 409(누가 먼저 저장했는지 사유).
 - 저장마다 직전 내용이 버전으로 남고 되돌릴 수 있다.
 실제 DB 로 검증한다.
@@ -9,6 +10,7 @@
 import io
 import os
 import uuid
+import zipfile
 
 import pytest
 from openpyxl import Workbook, load_workbook
@@ -28,8 +30,10 @@ from app.main import _ensure_pgvector_extension, _run_migrations  # noqa: E402
 from app.models.audit_log import AuditLog  # noqa: E402
 from app.models.sheet import SheetDoc  # noqa: E402
 from app.models.user import User  # noqa: E402
-from app.services.spreadsheet.model import SheetFormatError, normalize_tabs  # noqa: E402
-from app.services.spreadsheet.xlsx_io import export_csv, export_xlsx, import_csv, import_xlsx  # noqa: E402
+from app.services.spreadsheet.model import SheetFormatError, normalize_names, normalize_tabs  # noqa: E402
+from app.services.spreadsheet.xlsx_io import (  # noqa: E402
+    export_csv, export_xlsx, export_xlsx_ext, import_csv, import_xlsx,
+)
 
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -89,8 +93,11 @@ def test_import_xlsx_reads_values_formulas_styles_and_layout():
     assert summary["row_heights"]["0"] == 40.0
     assert summary["freeze"] == {"rows": 1, "cols": 1}
     assert out["tabs"][2]["hidden"] is True
-    kinds = {w["kind"] for w in out["warnings"]}
-    assert {"conditional_format", "data_validation", "comment"} <= kinds
+    ex = summary["extras"]
+    assert ex["conds"][0]["kind"] == "cell" and ex["conds"][0]["op"] == "gt" and ex["conds"][0]["fill"] == "#FF0000"
+    assert ex["checks"][0]["items"] == ["a", "b"] and ex["checks"][0]["range"] == "F1"
+    assert ex["notes"][0]["text"] == "메모" and (ex["notes"][0]["r"], ex["notes"][0]["c"]) == (4, 0)
+    assert not {w["kind"] for w in out["warnings"]} & {"conditional_format", "data_validation", "comment"}
 
 
 def test_xlsx_round_trip_keeps_values_formulas_styles():
@@ -226,13 +233,13 @@ def test_import_dry_run_then_create_and_export(client, world):
     assert r.status_code == 200, r.text
     rep = r.json()["report"]
     assert [s["name"] for s in rep["sheets"]] == ["요약", "상세", "숨김"]
-    assert any(w["kind"] == "conditional_format" for w in rep["warnings"])
+    assert rep["sheets"][0]["cells"] > 0 and rep["preserved"] is None
 
     r = client.post("/api/v1/sheets/import", files={"file": ("budget.xlsx", _sample_xlsx(), XLSX)},
                     data={"dry_run": "false", "title": f"가져온 {world['tag']}"})
     assert r.status_code == 200, r.text
     doc = r.json()["doc"]
-    assert doc["source"] == "xlsx" and doc["compat_warnings"]
+    assert doc["source"] == "xlsx" and doc["original"] is None
 
     r = client.get(f"/api/v1/sheets/{doc['id']}/export", params={"format": "xlsx"})
     assert r.status_code == 200
@@ -251,3 +258,166 @@ def test_import_rejects_unsupported_files_with_reason(client):
     r = client.post("/api/v1/sheets/import", files={"file": ("broken.xlsx", b"not a zip", XLSX)},
                     data={"dry_run": "true"})
     assert r.status_code == 422 and "broken.xlsx" in r.json()["detail"]
+
+
+# ── 2·3단계: 골든 고정 파일 왕복 · 원본 부분 되살리기 · 캐시 값 ─────────────────────────
+FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "sheets")
+
+
+def _fixture(name: str) -> bytes:
+    with open(os.path.join(FIXTURES, name), "rb") as f:
+        return f.read()
+
+
+def _strip_uid(tabs: list[dict]) -> list[dict]:
+    return [{**t, "extras": {k: v for k, v in (t.get("extras") or {}).items() if k != "uid"}} for t in tabs]
+
+
+def test_golden_features_round_trip_keeps_extras_and_names():
+    src = import_xlsx(_fixture("features.xlsx"))
+    ex = src["tabs"][0]["extras"]
+    assert [c["kind"] for c in ex["conds"]] == ["cell", "scale", "bar"]
+    assert ex["checks"][0] == {"range": "D2:D5", "kind": "list", "items": ["정상", "점검", "중단"], "strict": True}
+    assert ex["notes"][0]["author"] == "운영팀"
+    assert ex["filter"]["range"] == "A1:D5"
+    assert ex["hrows"] == [5] and ex["hcols"] == [5] and ex["print"] == "A1:E7"
+    assert ex["charts"][0]["kind"] == "col" and ex["charts"][0]["range"] == "A1:C5" and ex["charts"][0]["original"]
+    assert src["names"] == [{"name": "분기합", "ref": "매출!$B$2:$C$5"}]
+    # Excel 이 저장해 둔 수식 캐시 값을 읽는다
+    cells = {(c["r"], c["c"]): c for c in src["tabs"][0]["cells"]}
+    assert cells[(6, 1)] == {"r": 6, "c": 1, "f": "SUM(B2:B5)", "v": 335}
+    assert cells[(2, 4)]["v"] == "감소"
+
+    out, ext = export_xlsx_ext(src["tabs"], src["names"])
+    assert ext == "xlsx"
+    again = import_xlsx(out)
+    assert _strip_uid(again["tabs"])[0]["extras"] == {
+        **_strip_uid(src["tabs"])[0]["extras"],
+        "charts": [{**again["tabs"][0]["extras"]["charts"][0]}],  # 차트는 새로 그려 크기 반올림만 다를 수 있다
+    }
+    assert again["tabs"][0]["extras"]["charts"][0]["range"] == "A1:C5"
+    assert again["names"] == src["names"]
+    assert [c for c in again["tabs"][0]["cells"] if c.get("f")] == [c for c in src["tabs"][0]["cells"] if c.get("f")]
+
+
+def test_export_writes_cached_values_for_formulas():
+    tabs = normalize_tabs([{"name": "S", "cells": [
+        {"r": 0, "c": 0, "v": 2}, {"r": 1, "c": 0, "f": "A1*3", "v": 6}, {"r": 2, "c": 0, "f": '"a"&A1', "v": "a2"},
+        {"r": 3, "c": 0, "f": "A1>1", "v": True}, {"r": 4, "c": 0, "f": "1/0", "v": "#DIV/0!", "t": "e"},
+        {"r": 5, "c": 0, "f": "A1/4", "v": 0.5},
+    ]}])
+    wb = load_workbook(io.BytesIO(export_xlsx(tabs)), data_only=True)
+    ws = wb["S"]
+    assert [ws[f"A{i}"].value for i in range(2, 7)] == [6, "a2", True, "#DIV/0!", 0.5]
+    # 수식도 그대로
+    assert load_workbook(io.BytesIO(export_xlsx(tabs)))["S"]["A2"].value == "=A1*3"
+
+
+def test_macro_and_original_chart_are_restored_not_executed():
+    data = _fixture("macro.xlsm")
+    src = import_xlsx(data)
+    assert any(w["kind"] == "macro" for w in src["warnings"])
+    assert src["parts"]["vba"] is True and list(src["parts"]["sheets"].values())[0]["charts"] == 1
+    out, ext = export_xlsx_ext(src["tabs"], src["names"], data, src["parts"])
+    assert ext == "xlsm"
+    with zipfile.ZipFile(io.BytesIO(out)) as z:
+        assert z.read("xl/vbaProject.bin") == zipfile.ZipFile(io.BytesIO(data)).read("xl/vbaProject.bin")
+        assert "xl/charts/orig_chart1.xml" in z.namelist()
+        assert "macroEnabled.main" in z.read("[Content_Types].xml").decode()
+    wb = load_workbook(io.BytesIO(out), keep_vba=True)
+    assert len(wb["매출"]._charts) == 1 and wb.vba_archive is not None
+
+    # 원본 차트를 지우면(개수가 달라지면) 원본을 되살리지 않고 남은 차트만 새로 그린다
+    tabs = [dict(t) for t in src["tabs"]]
+    tabs[0] = {**tabs[0], "extras": {**tabs[0]["extras"], "charts": []}}
+    out2, _ = export_xlsx_ext(tabs, src["names"], data, src["parts"])
+    assert len(load_workbook(io.BytesIO(out2))["매출"]._charts) == 0
+
+
+def test_new_chart_and_filter_are_written():
+    tabs = normalize_tabs([{"name": "S", "cells": [
+        {"r": 0, "c": 0, "v": "이름"}, {"r": 0, "c": 1, "v": "값"},
+        {"r": 1, "c": 0, "v": "가"}, {"r": 1, "c": 1, "v": 1},
+        {"r": 2, "c": 0, "v": "나"}, {"r": 2, "c": 1, "v": 2},
+        {"r": 3, "c": 0, "v": "다"}, {"r": 3, "c": 1, "v": 3},
+    ], "extras": {"filter": {"range": "A1:B4", "rules": [{"col": 0, "values": ["가", "다"]}]},
+                  "charts": [{"id": "n1", "kind": "line", "range": "A1:B4", "title": "추이", "r": 0, "c": 3}]}}])
+    wb = load_workbook(io.BytesIO(export_xlsx(tabs)))
+    ws = wb["S"]
+    assert ws.auto_filter.ref == "A1:B4"
+    assert ws.row_dimensions[3].hidden is True and not ws.row_dimensions[2].hidden
+    assert type(ws._charts[0]).__name__ == "LineChart"
+
+
+def test_normalize_extras_and_names_reject_with_reason():
+    with pytest.raises(SheetFormatError, match="조건부 서식 1 종류"):
+        normalize_tabs([{"name": "S", "extras": {"conds": [{"range": "A1:A3", "kind": "nope"}]}}])
+    with pytest.raises(SheetFormatError, match="범위가 잘못"):
+        normalize_tabs([{"name": "S", "extras": {"checks": [{"range": "A1:", "items": ["a"]}]}}])
+    with pytest.raises(SheetFormatError, match="셀 주소 모양"):
+        normalize_names([{"name": "AB12", "ref": "S!A1"}])
+    assert normalize_names([{"name": "세율", "ref": "=S!$A$1"}]) == [{"name": "세율", "ref": "S!$A$1"}]
+    t = normalize_tabs([{"name": "S", "extras": {"hrows": [3, 1, 1, -2], "print": "$a$1:$c$9", "junk": 1}}])[0]
+    assert t["extras"] == {"hrows": [1, 3], "print": "A1:C9"}
+
+
+def test_extras_names_diff_and_original_via_api(client, world):
+    sid = client.post("/api/v1/sheets", json={"title": f"확장 {world['tag']}"}).json()["id"]
+    tabs = [{"name": "Sheet1", "cells": [{"r": 0, "c": 0, "v": 1}, {"r": 1, "c": 0, "v": "x"}],
+             "extras": {"notes": [{"r": 0, "c": 0, "text": "확인 필요"}], "print": "A1:B2"}}]
+    r = client.put(f"/api/v1/sheets/{sid}/content",
+                   json={"base_version": 1, "tabs": tabs, "names": [{"name": "기준", "ref": "Sheet1!$A$1"}]})
+    assert r.status_code == 200, r.text
+    r = client.put(f"/api/v1/sheets/{sid}/content", json={"base_version": 2, "tabs": tabs, "names": [{"name": "A1", "ref": "x"}]})
+    assert r.status_code == 422 and "A1" in r.json()["detail"]
+    doc = client.get(f"/api/v1/sheets/{sid}").json()
+    assert doc["names"] == [{"name": "기준", "ref": "Sheet1!$A$1"}]
+    assert doc["tabs"][0]["extras"]["notes"][0]["text"] == "확인 필요"
+    assert client.get(f"/api/v1/sheets/{sid}/version").json()["version"] == 2
+
+    tabs2 = [{"name": "Sheet1", "cells": [{"r": 0, "c": 0, "v": 2}, {"r": 2, "c": 1, "f": "A1+1", "v": 3}]},
+             {"name": "새 시트", "cells": []}]
+    assert client.put(f"/api/v1/sheets/{sid}/content", json={"base_version": 2, "tabs": tabs2}).status_code == 200
+    diff = client.get(f"/api/v1/sheets/{sid}/versions/2/diff").json()
+    assert diff["from"] == 2 and diff["to"] == 3
+    kinds = {(c["addr"], c["kind"]) for c in diff["changes"]}
+    assert {("A1", "changed"), ("A2", "removed"), ("B3", "added")} <= kinds
+    assert {"sheet": "새 시트", "kind": "added"} in diff["sheets"]
+    assert client.get(f"/api/v1/sheets/{sid}/versions/99/diff").status_code == 404
+
+    # 매크로 문서 가져오기 → 원본 보관 → xlsm 으로 내보내기
+    files = {"file": ("macro.xlsm", _fixture("macro.xlsm"), "application/vnd.ms-excel.sheet.macroEnabled.12")}
+    r = client.post("/api/v1/sheets/import", files=files, data={"dry_run": "false", "target_id": sid})
+    assert r.status_code == 200, r.text
+    doc = r.json()["doc"]
+    assert doc["original"]["parts"]["vba"] is True and doc["names"][0]["name"] == "분기합"
+    r = client.get(f"/api/v1/sheets/{sid}/export", params={"format": "xlsx"})
+    assert r.status_code == 200 and ".xlsm" in r.headers["content-disposition"]
+    assert "macroEnabled" in r.headers["content-type"]
+
+
+def test_sources_and_prom_are_fail_safe(client):
+    r = client.get("/api/v1/sheets/sources/clusters")
+    assert r.status_code == 200 and r.json()["columns"][0] == "클러스터"
+    r = client.get("/api/v1/sheets/sources/nodes")
+    assert r.status_code == 200 and "호스트명" in r.json()["columns"]
+    assert client.get("/api/v1/sheets/sources/pods").status_code == 404
+    r = client.post("/api/v1/sheets/prom", json={"query": "up", "cluster": "없는-클러스터-xyz"})
+    assert r.status_code == 200 and r.json()["value"] is None and "없는-클러스터-xyz" in r.json()["error"]
+
+
+def test_collab_websocket_relays_between_peers(client, world):
+    from app.auth.security import create_access_token
+
+    sid = client.post("/api/v1/sheets", json={"title": f"협업 {world['tag']}"}).json()["id"]
+    token = create_access_token(world["user"].username, role="operator")
+    with client.websocket_connect(f"/api/v1/sheets/{sid}/collab?token={token}") as a, \
+            client.websocket_connect(f"/api/v1/sheets/{sid}/collab?token={token}") as b:
+        a.send_bytes(b"\x00hello")
+        assert b.receive_bytes() == b"\x00hello"
+        b.send_bytes(b"\x01aw")
+        assert a.receive_bytes() == b"\x01aw"
+    # 토큰 없으면 4401 로 닫는다
+    with client.websocket_connect(f"/api/v1/sheets/{sid}/collab") as c:
+        with pytest.raises(Exception):
+            c.receive_bytes()

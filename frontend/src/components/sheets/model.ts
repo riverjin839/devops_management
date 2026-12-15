@@ -1,6 +1,6 @@
 // 편집기 안 통합 문서 모델 — API 의 SheetTabData(셀 목록) ↔ 편집용 WorkTab(셀 Map).
 import FormulaParser from 'fast-formula-parser';
-import type { SheetCell, SheetCellValue, SheetStyle, SheetTabData } from '@/types';
+import type { SheetCell, SheetCellValue, SheetExtras, SheetStyle, SheetTabData } from '@/types';
 import { cellKey } from './addr';
 import { XL_BLACK } from './excelColors';
 import type { Computed } from './engine';
@@ -20,6 +20,17 @@ export interface WorkTab {
   rowHeights: Record<string, number>;
   merges: { r: number; c: number; rs: number; cs: number }[];
   freeze: { rows: number; cols: number };
+  /** 2·3단계 속성(조건부 서식·유효성·메모·필터·숨김·인쇄 영역·차트). uid 는 함께 편집에서 탭을 가리키는 고정 id. */
+  extras: SheetExtras & { uid: string };
+}
+
+export const newUid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+/** 필터 값 비교 키 — backend xlsx_extras.filter_key 와 같은 규칙(정수형 실수는 정수, 논리는 TRUE/FALSE). */
+export function filterKey(v: SheetCellValue | null | undefined): string {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE';
+  return String(v);
 }
 
 export function toWork(t: SheetTabData): WorkTab {
@@ -35,6 +46,7 @@ export function toWork(t: SheetTabData): WorkTab {
     rowHeights: t.rowHeights ?? {},
     merges: t.merges ?? [],
     freeze: t.freeze ?? { rows: 0, cols: 0 },
+    extras: { ...(t.extras ?? {}), uid: t.extras?.uid || newUid() },
   };
 }
 
@@ -68,7 +80,18 @@ export function fromWork(t: WorkTab, computed: Map<number, Computed> | undefined
   return {
     id: t.id, name: t.name, hidden: t.hidden, cells, styles,
     colWidths: t.colWidths, rowHeights: t.rowHeights, merges: t.merges, freeze: t.freeze,
+    extras: cleanExtras(t.extras),
   };
+}
+
+/** 빈 목록·null 은 빼고 보낸다(저장 크기·버전 비교를 줄인다). */
+export function cleanExtras(ex: SheetExtras): SheetExtras {
+  const out: SheetExtras = {};
+  for (const [k, v] of Object.entries(ex) as [keyof SheetExtras, unknown][]) {
+    if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) continue;
+    (out as Record<string, unknown>)[k] = v;
+  }
+  return out;
 }
 
 export const colW = (t: WorkTab, c: number) => t.colWidths[String(c)] ?? DEFAULT_COL_W;

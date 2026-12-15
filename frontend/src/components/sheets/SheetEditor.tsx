@@ -2,23 +2,31 @@
 // 실행 로그 화면 없음 — 저장·가져오기·내보내기 실패는 오류 토스트(사유 한 줄)로만(CLAUDE.md riverjin839 요청).
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  AlignCenter, AlignLeft, AlignRight, ArrowDownAZ, ArrowUpAZ, Bold, Eraser, Grid2x2, Italic, Merge,
-  PaintBucket, Pin, Plus, Redo2, Sigma, Square, BoxSelect, Strikethrough, Type, Underline, Undo2, WrapText,
+  AlignCenter, AlignLeft, AlignRight, ArrowDownAZ, ArrowUpAZ, BarChart3, Bold, Database, Eraser, Filter, Grid2x2, Highlighter, Italic,
+  ListChecks, Merge, PaintBucket, Pin, Plus, Printer, Redo2, Search, Sigma, Square, BoxSelect, Strikethrough, Table2, Tag, Type,
+  Underline, Undo2, WrapText,
 } from 'lucide-react';
-import type { SheetCell, SheetDoc, SheetStyle } from '@/types';
+import type { SheetCell, SheetCellValue, SheetCheck, SheetDoc, SheetName, SheetSource, SheetStyle } from '@/types';
 import { useToast } from '@/components/common';
-import { cn } from '@/lib/utils';
+import { sheetsApi } from '@/services/api';
+import { cn, formatApiError } from '@/lib/utils';
 import {
-  MAX_COLS, MAX_ROWS, a1, cellKey, colIndex, keyCol, keyRow, normRange, parseRangeA1, rangeA1, shiftFormula, type Range,
+  MAX_COLS, MAX_ROWS, a1, cellKey, colIndex, keyCol, keyRow, normRange, parseRangeA1, quoteSheet, rangeA1, shiftFormula, type Range,
 } from './addr';
 import { cellValue } from './engine';
-import { XL_BLACK, XL_WHITE } from './excelColors';
+import { XL_BLACK, XL_GRID, XL_WHITE } from './excelColors';
 import { SheetGrid, type GridSel } from './SheetGrid';
 import { WorkbookStore } from './store';
+import { SheetCollab, type CollabState, type Peer } from './collab';
+import { checkAt, evalConds, filterChoices, filterHiddenRows, findAll, listItems, type FindOpts } from './features';
+import { promMarkInflight, promPending, promResolve, promSubscribe, splitKey } from './promCache';
+import { ChartDialog, CheckDialog, CondDialog, FormatDialog, NamesDialog, NoteDialog, PepDataDialog, PivotDialog } from './SheetDialogs';
+import { ChartLayer, FilterPopover, FindPanel, ListDropdown, PeerCursors } from './SheetPanels';
+import { pivot } from './tools';
 import {
   getInternalClip, parseHtmlTable, parseTsv, sameClip, setInternalClip, toHtml, toTsv, type ClipCell,
 } from './clipboard';
-import { displayOf, editText, parseInput, styleIndex, todaySerial, toWork, type WorkTab } from './model';
+import { displayOf, editText, filterKey, newUid, parseInput, styleIndex, todaySerial, toWork, type WorkTab } from './model';
 
 const FORMATS: [string, string][] = [
   ['일반', ''], ['숫자', '#,##0'], ['숫자 (소수 2자리)', '#,##0.00'], ['통화', '₩#,##0'],
@@ -34,6 +42,8 @@ const TB_SELECT = 'h-7 rounded-xl border border-border bg-card px-1.5 text-xs te
 
 interface EditState { r: number; c: number; text: string; mode: 'enter' | 'edit'; fromBar: boolean }
 interface Menu { x: number; y: number; axis?: 'row' | 'col' }
+type Modal = 'format' | 'note' | 'cond' | 'check' | 'names' | 'pivot' | 'chart' | 'pep' | null;
+type CellVal = SheetCellValue | null;
 interface TabMenu { x: number; y: number; i: number }
 
 export interface SheetEditorHandle { store: WorkbookStore }
@@ -41,17 +51,24 @@ export interface SheetEditorHandle { store: WorkbookStore }
 interface Props {
   doc: SheetDoc;
   /** 저장 — 새 버전 번호를 돌려준다. 실패하면 throw(호출부가 토스트). */
-  onSave: (tabs: ReturnType<WorkbookStore['serialize']>, baseVersion: number) => Promise<{ version: number; tabIds: string[] }>;
+  onSave: (tabs: ReturnType<WorkbookStore['serialize']>, baseVersion: number, names: SheetName[]) => Promise<{ version: number; tabIds: string[] }>;
   onStatus: (s: { state: 'saved' | 'dirty' | 'saving' | 'error' | 'conflict'; version: number; detail?: string }) => void;
   /** 바깥(헤더)에서 「지금 저장」·「새로 불러오기」를 부를 수 있게 */
   bindActions?: (a: { saveNow: () => Promise<boolean>; replace: (doc: SheetDoc) => void }) => void;
+  /** 링크로 연 범위(?sheet=&range=) */
+  initial?: { sheet?: string | null; range?: string | null };
+  /** 함께 편집 — WebSocket 주소(토큰 포함)와 내 이름. 없으면 혼자 편집 */
+  collab?: { url: () => string; me: string };
+  onCollab?: (s: { state: CollabState; peers: Peer[] }) => void;
+  /** 저장 충돌(409)인데 함께 편집 중이면 — 서버 현재 버전을 다시 읽어 그 위에 저장한다(내용은 이미 수렴) */
+  fetchVersion?: () => Promise<number>;
 }
 
 const ctrl = (e: React.KeyboardEvent | KeyboardEvent) => e.ctrlKey || e.metaKey;
 
-export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
+export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, collab: collabCfg, onCollab, fetchVersion }: Props) {
   const toast = useToast();
-  const store = useMemo(() => new WorkbookStore(doc.tabs.map(toWork)), [doc.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const store = useMemo(() => new WorkbookStore(doc.tabs.map(toWork), doc.names ?? []), [doc.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useSyncExternalStore(store.subscribe, store.getRev);
   const tab = store.tab;
   const ti = store.active;
@@ -66,7 +83,17 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
   const [renaming, setRenaming] = useState<{ i: number; text: string } | null>(null);
   const [extra, setExtra] = useState({ rows: 0, cols: 0 });
   const [nameBox, setNameBox] = useState<string | null>(null);
-  const dragging = useRef<'cell' | 'row' | 'col' | null>(null);
+  const [modal, setModal] = useState<Modal>(null);
+  const [find, setFind] = useState<{ replace: boolean; opts: FindOpts | null; i: number } | null>(null);
+  const [filterOpen, setFilterOpen] = useState<{ c: number; rect: DOMRect } | null>(null);
+  const [listOpen, setListOpen] = useState<{ r: number; c: number; rect: DOMRect } | null>(null);
+  const [fillPreview, setFillPreview] = useState<Range | null>(null);
+  const [highlight, setHighlight] = useState<Range | null>(null);
+  const [peers, setPeers] = useState<Peer[]>([]);
+  const pending = useRef<{ sheet?: string | null; range?: string | null; mark?: boolean } | null>(initial?.range || initial?.sheet ? initial : null);
+  const valuesOnly = useRef(false);
+  const collabRef = useRef<SheetCollab | null>(null);
+  const dragging = useRef<'cell' | 'row' | 'col' | 'fill' | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const editorRef = useRef<HTMLTextAreaElement | null>(null);
   const versionRef = useRef(doc.version);
@@ -82,7 +109,16 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     const run = (async () => {
       onStatus({ state: 'saving', version: versionRef.current });
       try {
-        const res = await onSave(store.serialize(), versionRef.current);
+        let res: { version: number; tabIds: string[] };
+        try {
+          res = await onSave(store.serialize(), versionRef.current, store.names);
+        } catch (e) {
+          // 함께 편집 중 — 다른 사람이 먼저 저장했어도 내용은 이미 같다. 서버 버전 위에 다시 저장한다
+          const st = (e as { response?: { status?: number } })?.response?.status;
+          if (st !== 409 || !collabRef.current?.synced || !fetchVersion) throw e;
+          versionRef.current = await fetchVersion();
+          res = await onSave(store.serialize(), versionRef.current, store.names);
+        }
         versionRef.current = res.version;
         res.tabIds.forEach((id, i) => { if (store.tabs[i]) store.tabs[i].id = id; });
         savedDirty.current = dirtyAt;
@@ -99,7 +135,7 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     })();
     saving.current = run;
     return run;
-  }, [store, onSave, onStatus]);
+  }, [store, onSave, onStatus, fetchVersion]);
 
   useEffect(() => {
     if (store.dirtyRev === savedDirty.current) return;
@@ -121,13 +157,43 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     bindActions?.({
       saveNow,
       replace: (next) => {
-        store.reset(next.tabs.map(toWork));
+        store.reset(next.tabs.map(toWork), next.names ?? []);
         versionRef.current = next.version;
         savedDirty.current = store.dirtyRev;
         onStatus({ state: 'saved', version: next.version });
       },
     });
   }, [bindActions, saveNow, store, onStatus]);
+
+  // ── 함께 편집 ───────────────────────────────────────────────────────────────
+  const collabUrl = collabCfg?.url;
+  const me = collabCfg?.me;
+  useEffect(() => {
+    if (!collabUrl || !me) return undefined;
+    const c = new SheetCollab(collabUrl, store, { name: me });
+    collabRef.current = c;
+    const off = c.subscribe(() => { setPeers(c.peers); onCollab?.({ state: c.state, peers: c.peers }); });
+    return () => { off(); c.destroy(); collabRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store, collabUrl, me]);
+
+  // ── =PEP.PROM 값 받아 오기 ────────────────────────────────────────────────────
+  useEffect(() => {
+    const pull = () => {
+      const keys = promPending();
+      if (!keys.length) return;
+      promMarkInflight(keys);
+      keys.forEach((key) => {
+        const { query, cluster } = splitKey(key);
+        sheetsApi.prom(query, cluster)
+          .then((r) => promResolve(key, r.data.value, r.data.error))
+          .catch((e) => promResolve(key, null, formatApiError(e)))
+          .finally(() => store.touch());
+      });
+    };
+    pull();
+    return promSubscribe(pull);
+  }, [store]);
 
   // ── 선택 ───────────────────────────────────────────────────────────────────
   const mergeOf = useCallback((r: number, c: number) => tab.merges.find((m) => r >= m.r && r < m.r + m.rs && c >= m.c && c < m.c + m.cs), [tab.merges]);
@@ -144,6 +210,23 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
   }, [anchor, focus, tab.merges]);
   const sel: GridSel = { range, active: anchor };
 
+  const ex = tab.extras;
+  const filterRg = ex.filter ? parseRangeA1(ex.filter.range) : null;
+  const hiddenRows = useMemo(() => {
+    const out = filterHiddenRows(ex.filter, tab, computed);
+    (ex.hrows ?? []).forEach((r) => out.add(r));
+    return out;
+  }, [tab, computed, ex.filter, ex.hrows]);
+  const hiddenCols = useMemo(() => new Set(ex.hcols ?? []), [ex.hcols]);
+  const cond = useMemo(() => evalConds(`xs-scope-${ti}`, tab, computed), [tab, computed, ti, ex.conds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const notes = useMemo(() => new Map((ex.notes ?? []).map((n) => [cellKey(n.r, n.c), n.text])), [ex.notes]);
+  const filterGrid = useMemo(() => (filterRg && ex.filter
+    ? { row: filterRg.r0, c0: filterRg.c0, c1: filterRg.c1, active: new Set(ex.filter.rules.filter((x) => x.values).map((x) => filterRg.c0 + x.col)) }
+    : undefined), [ex.filter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 다른 사람에게 내 선택 알리기
+  useEffect(() => { collabRef.current?.setSelection(tab.extras.uid, range); }, [range, tab.extras.uid]);
+
   const used = useMemo(() => {
     let maxR = -1;
     let maxC = -1;
@@ -151,8 +234,11 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     return { maxR, maxC };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, store.rev]);
-  const rows = Math.min(MAX_ROWS, Math.max(used.maxR + 1, anchor.r + 1, focus.r + 1, 100) + 100 + extra.rows);
-  const cols = Math.min(MAX_COLS, Math.max(used.maxC + 1, anchor.c + 1, focus.c + 1, 26) + 4 + extra.cols);
+  // 머리글로 열·행 전체를 고르면 focus 가 시트 끝(1,048,576행·XFD열)에 걸린다 — 격자 크기·스크롤은 그 축에선 anchor 를 따른다
+  const viewR = focus.r === MAX_ROWS - 1 && anchor.r === 0 ? anchor.r : focus.r;
+  const viewC = focus.c === MAX_COLS - 1 && anchor.c === 0 ? anchor.c : focus.c;
+  const rows = Math.min(MAX_ROWS, Math.max(used.maxR + 1, anchor.r + 1, viewR + 1, 100) + 100 + extra.rows);
+  const cols = Math.min(MAX_COLS, Math.max(used.maxC + 1, anchor.c + 1, viewC + 1, 26) + 4 + extra.cols);
 
   const select = useCallback((r: number, c: number, extend = false) => {
     const rr = Math.max(0, Math.min(MAX_ROWS - 1, r));
@@ -161,21 +247,51 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     else { setAnchor({ r: rr, c: cc }); setFocus({ r: rr, c: cc }); }
   }, []);
 
-  useEffect(() => { setAnchor({ r: 0, c: 0 }); setFocus({ r: 0, c: 0 }); setEdit(null); setExtra({ rows: 0, cols: 0 }); }, [ti]);
+  const shownTi = useRef<number | null>(null);
+  useEffect(() => {
+    const want = pending.current;
+    // 같은 탭에서 다시 도는 효과(StrictMode 이중 실행)는 선택을 건드리지 않는다
+    if (shownTi.current === ti && !want) return;
+    shownTi.current = ti;
+    setEdit(null);
+    setExtra({ rows: 0, cols: 0 });
+    if (want) {
+      // 링크(?sheet=&range=)로 열었다 — 그 시트로 가서 범위를 고르고 잠깐 강조한다
+      const target = want.sheet ? store.tabs.findIndex((t) => t.name.toLowerCase() === want.sheet?.toLowerCase()) : ti;
+      if (target >= 0 && target !== ti) { store.setActive(target); return; }
+      pending.current = null;
+      const rg = want.range ? parseRangeA1(want.range.toUpperCase()) : null;
+      if (rg) { setAnchor({ r: rg.r0, c: rg.c0 }); setFocus({ r: rg.r1, c: rg.c1 }); setHighlight(want.mark === false ? null : rg); return; }
+    }
+    setAnchor({ r: 0, c: 0 });
+    setFocus({ r: 0, c: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ti]);
 
   // 선택한 칸이 보이게 스크롤
   useEffect(() => {
     const el = gridRef.current;
     if (!el) return;
-    const cell = el.querySelector<HTMLElement>(`[data-r="${focus.r}"][data-c="${focus.c}"]`);
+    // 열 전체·행 전체 선택은 그 축으로 스크롤하지 않는다(머리글을 잘못 눌러도 시트 끝으로 튀지 않게)
+    const wholeCol = focus.r === MAX_ROWS - 1 && anchor.r === 0;
+    const wholeRow = focus.c === MAX_COLS - 1 && anchor.c === 0;
+    if (wholeCol && wholeRow) return;
+    const r = wholeCol ? -1 : focus.r;
+    const c = wholeRow ? -1 : focus.c;
+    const cell = el.querySelector<HTMLElement>(`[data-r="${r < 0 ? anchor.r : r}"][data-c="${c < 0 ? anchor.c : c}"]`);
     if (cell) {
       const fr = tab.freeze;
-      if (focus.r >= fr.rows || focus.c >= fr.cols) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      const box = cell.getBoundingClientRect();
+      const view = el.getBoundingClientRect();
+      // 고정 영역 칸은 스크롤하지 않는다. 열 전체 선택이면 가로만, 행 전체 선택이면 세로만 맞춘다
+      if (c >= fr.cols && c >= 0 && (box.left < view.left || box.right > view.right)) cell.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      else if (r >= fr.rows && r >= 0 && (box.top < view.top || box.bottom > view.bottom)) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       return;
     }
     // 아직 그려지지 않은 먼 칸 — 대략 위치로
-    el.scrollTop = Math.max(0, focus.r * 24 - el.clientHeight / 2);
-    el.scrollLeft = Math.max(0, focus.c * 96 - el.clientWidth / 2);
+    if (r >= 0) el.scrollTop = Math.max(0, r * 24 - el.clientHeight / 2);
+    if (c >= 0) el.scrollLeft = Math.max(0, c * 96 - el.clientWidth / 2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus.r, focus.c, tab.freeze]);
 
   const cellAt = (r: number, c: number) => tab.cells.get(cellKey(r, c));
@@ -211,6 +327,14 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     const { r, c, text } = edit;
     const f = text.startsWith('=') ? text : null;
     if (f && !/^=.+/.test(f)) { setEdit(null); return; }
+    const chk = checkAt(tab, r, c);
+    if (chk?.strict && text !== '' && !f) {
+      const items = listItems(chk, store.tabs, ti, calc.values);
+      if (!items.some((x) => x.toLowerCase() === text.toLowerCase())) {
+        toast.error('입력할 수 없는 값입니다', `${a1(r, c)} — 목록(${items.slice(0, 5).join(', ')}${items.length > 5 ? ' …' : ''}) 중에서 고르세요`);
+        return;
+      }
+    }
     store.setCells([{ r, c, cell: commitValue(r, c, text) }]);
     setEdit(null);
     if (move) select(r + move[0], c + move[1]);
@@ -255,6 +379,9 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
       }
       r += dr;
       c += dc;
+      // 숨긴 행·열은 건너뛴다
+      while (dr && hiddenRows.has(r) && r > 0 && r < MAX_ROWS - 1) r += dr;
+      while (dc && hiddenCols.has(c) && c > 0 && c < MAX_COLS - 1) c += dc;
     }
     select(r, c, extend);
   };
@@ -279,23 +406,33 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     startEdit(text, 'edit');
   };
 
+  /** 이어진 데이터 영역(Excel 「현재 영역」) */
+  const regionOf = (start: Range): Range => {
+    const rg = { ...start };
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (let c = rg.c0 - 1; c <= rg.c1 + 1; c += 1) {
+        if (rg.r0 > 0 && hasValue(rg.r0 - 1, c)) { rg.r0 -= 1; grew = true; break; }
+        if (hasValue(rg.r1 + 1, c)) { rg.r1 += 1; grew = true; break; }
+      }
+      for (let r = rg.r0 - 1; r <= rg.r1 + 1; r += 1) {
+        if (rg.c0 > 0 && hasValue(r, rg.c0 - 1)) { rg.c0 -= 1; grew = true; break; }
+        if (hasValue(r, rg.c1 + 1)) { rg.c1 += 1; grew = true; break; }
+      }
+    }
+    return rg;
+  };
+  /** 도구(필터·피벗·차트)가 쓸 범위 — 한 칸이면 현재 영역, 여러 칸이면 쓰인 영역까지로 자른다 */
+  const dataRange = (): Range => (range.r0 === range.r1 && range.c0 === range.c1 ? regionOf(range) : {
+    r0: range.r0, c0: range.c0, r1: Math.min(range.r1, Math.max(used.maxR, range.r0)), c1: Math.min(range.c1, Math.max(used.maxC, range.c0)),
+  });
+
   const fmtAndSort = (asc: boolean) => {
     let rg = range;
     if (rg.r0 === rg.r1 && rg.c0 === rg.c1) {
       // 한 칸이면 이어진 데이터 영역으로 넓힌다(Excel 동일)
-      rg = { ...rg };
-      let grew = true;
-      while (grew) {
-        grew = false;
-        for (let c = rg.c0 - 1; c <= rg.c1 + 1; c += 1) {
-          if (rg.r0 > 0 && hasValue(rg.r0 - 1, c)) { rg.r0 -= 1; grew = true; break; }
-          if (hasValue(rg.r1 + 1, c)) { rg.r1 += 1; grew = true; break; }
-        }
-        for (let r = rg.r0 - 1; r <= rg.r1 + 1; r += 1) {
-          if (rg.c0 > 0 && hasValue(r, rg.c0 - 1)) { rg.c0 -= 1; grew = true; break; }
-          if (hasValue(r, rg.c1 + 1)) { rg.c1 += 1; grew = true; break; }
-        }
-      }
+      rg = regionOf(rg);
       // 첫 행이 모두 글자이고 둘째 행에 숫자가 있으면 머리글로 보고 뺀다
       let header = rg.r1 > rg.r0;
       for (let c = rg.c0; c <= rg.c1 && header; c += 1) if (typeof valueAt(rg.r0, c) === 'number') header = false;
@@ -311,21 +448,39 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     else store.setFreeze(anchor.r, anchor.c);
   };
 
+  /** 테두리 두 번 클릭 — 내용에 맞춤. 그 열(행)이 「열(행) 전체 선택」 안에 있으면 고른 줄을 각자 내용에 맞춘다(Excel 동일). */
   const autoFit = (axis: 'row' | 'col', i: number) => {
     const ctx = document.createElement('canvas').getContext('2d');
     if (!ctx) return;
     ctx.font = '13px system-ui, sans-serif';
-    let max = 0;
-    let lines = 1;
+    const wholeCols = range.r0 === 0 && range.r1 === MAX_ROWS - 1;
+    const wholeRows = range.c0 === 0 && range.c1 === MAX_COLS - 1;
+    const lines = axis === 'col'
+      ? (wholeCols && i >= range.c0 && i <= range.c1 ? colsOf(range) : [i])
+      : (wholeRows && i >= range.r0 && i <= range.r1 ? Array.from({ length: Math.min(range.r1 - range.r0 + 1, 1000) }, (_, k) => range.r0 + k) : [i]);
+    const want = new Set(lines);
+    const width = new Map<number, number>();
+    const height = new Map<number, number>();
     for (const cell of tab.cells.values()) {
-      if ((axis === 'col' ? cell.c : cell.r) !== i) continue;
+      const at = axis === 'col' ? cell.c : cell.r;
+      if (!want.has(at)) continue;
       const text = displayOf(cellValue(cell, computed), styleOf(cell));
       const parts = text.split('\n');
-      lines = Math.max(lines, parts.length);
-      for (const p of parts) max = Math.max(max, ctx.measureText(p).width * ((styleOf(cell)?.size ?? 11) / 10));
+      height.set(at, Math.max(height.get(at) ?? 1, parts.length));
+      for (const p of parts) width.set(at, Math.max(width.get(at) ?? 0, ctx.measureText(p).width * ((styleOf(cell)?.size ?? 11) / 10)));
     }
-    if (axis === 'col') store.setColWidth(range.c0 <= i && i <= range.c1 ? colsOf(range) : [i], Math.max(30, Math.ceil(max + 14)));
-    else store.setRowHeight([i], Math.max(20, lines * 18 + 6));
+    // 같은 값끼리 묶어 한 번에(실행 취소 한 번에 되돌아가게 줄마다 따로 부르지 않는다)
+    const groups = new Map<number, number[]>();
+    for (const l of lines) {
+      const px = axis === 'col' ? Math.max(30, Math.ceil((width.get(l) ?? 0) + 14)) : Math.max(20, (height.get(l) ?? 1) * 18 + 6);
+      groups.set(px, [...(groups.get(px) ?? []), l]);
+    }
+    if (groups.size === 1) {
+      const [[px, ls]] = [...groups];
+      if (axis === 'col') store.setColWidth(ls, px); else store.setRowHeight(ls, px);
+      return;
+    }
+    store.setLineSizes(axis, groups);
   };
   const colsOf = (rg: Range) => Array.from({ length: Math.min(rg.c1 - rg.c0 + 1, 1000) }, (_, k) => rg.c0 + k);
 
@@ -334,6 +489,220 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     const n = axis === 'row' ? range.r1 - range.r0 + 1 : range.c1 - range.c0 + 1;
     const count = Math.min(n, axis === 'row' ? 10_000 : 1_000);
     store.insert(axis, at, remove ? -count : count);
+  };
+
+  // ── 행·열 숨기기 ──────────────────────────────────────────────────────────────
+  const linesOf = (axis: 'row' | 'col') => {
+    const [a, b] = axis === 'row' ? [range.r0, Math.min(range.r1, range.r0 + 9_999)] : [range.c0, Math.min(range.c1, range.c0 + 999)];
+    return Array.from({ length: b - a + 1 }, (_, k) => a + k);
+  };
+  const unhideLines = (axis: 'row' | 'col') => {
+    const cur = new Set(axis === 'row' ? (ex.hrows ?? []) : (ex.hcols ?? []));
+    const [a, b] = axis === 'row' ? [range.r0, range.r1] : [range.c0, range.c1];
+    let hit = [...cur].filter((x) => x >= a && x <= b);
+    if (!hit.length) {
+      // 숨긴 줄 바로 옆 줄을 골랐다 — 붙어 있는 숨긴 줄을 모두 되살린다
+      for (let x = a - 1; cur.has(x); x -= 1) hit.push(x);
+      for (let x = b + 1; cur.has(x); x += 1) hit.push(x);
+    }
+    if (!hit.length) hit = [...cur];
+    store.setHiddenLines(axis, hit, false);
+  };
+
+  // ── 자동 필터 ─────────────────────────────────────────────────────────────────
+  const toggleFilter = () => {
+    if (ex.filter) { store.setExtras({ filter: null }); return; }
+    const rg = dataRange();
+    if (rg.r1 <= rg.r0) { toast.error('필터를 만들지 못했습니다', '머리글 아래에 데이터가 있는 범위를 고르세요'); return; }
+    store.setExtras({ filter: { range: rangeA1(rg), rules: [] } });
+  };
+  const applyFilter = (c: number, values: string[] | null) => {
+    if (!ex.filter || !filterRg) return;
+    const col = c - filterRg.c0;
+    const rules = ex.filter.rules.filter((x) => x.col !== col);
+    if (values) rules.push({ col, values });
+    store.setExtras({ filter: { ...ex.filter, rules } });
+  };
+  const sortFilter = (c: number, asc: boolean) => {
+    if (!ex.filter || !filterRg || filterRg.r1 <= filterRg.r0) return;
+    store.sort({ ...filterRg, r0: filterRg.r0 + 1 }, c, asc, valueAt);
+    store.setExtras({ filter: { ...ex.filter, sort: { col: c - filterRg.c0, asc } } });
+  };
+
+  // ── 메모·유효성 ───────────────────────────────────────────────────────────────
+  const noteText = notes.get(cellKey(anchor.r, anchor.c));
+  const saveNote = (text: string) => {
+    const rest = (ex.notes ?? []).filter((n) => !(n.r === anchor.r && n.c === anchor.c));
+    store.setExtras({ notes: text ? [...rest, { r: anchor.r, c: anchor.c, text, author: collabCfg?.me, at: new Date().toISOString() }] : rest });
+  };
+  const activeCheck = checkAt(tab, anchor.r, anchor.c);
+  const saveCheck = (chk: SheetCheck | null) => {
+    const others = (ex.checks ?? []).filter((x) => x !== activeCheck);
+    store.setExtras({ checks: chk ? [...others, chk] : others });
+  };
+  const openList = (r: number, c: number) => {
+    const el = gridRef.current?.querySelector<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`);
+    if (el) setListOpen({ r, c, rect: el.getBoundingClientRect() });
+  };
+
+  // ── 찾기/바꾸기 ───────────────────────────────────────────────────────────────
+  const hits = useMemo(() => (find?.opts ? findAll(store.tabs, calc.values, ti, find.opts) : []),
+    [find?.opts, store.rev, ti]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gotoHit = (i: number) => {
+    const h = hits[i];
+    if (!h) return;
+    setFind((f) => (f ? { ...f, i } : f));
+    if (h.ti !== ti) { pending.current = { sheet: store.tabs[h.ti].name, range: a1(h.r, h.c), mark: false }; store.setActive(h.ti); } else select(h.r, h.c);
+  };
+  const replacedText = (t: WorkTab, cell: SheetCell, o: FindOpts, to: string): string | null => {
+    if (cell.f && !o.formulas) return null;
+    const src = cell.f ? `=${cell.f}` : editText(cell, cell.s !== undefined ? t.styles[cell.s] : undefined);
+    let next: string;
+    if (o.whole) next = (o.matchCase ? src === o.text : src.toLowerCase() === o.text.toLowerCase()) ? to : src;
+    else next = src.replace(new RegExp(o.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), o.matchCase ? 'g' : 'gi'), () => to);
+    return next === src ? null : next;
+  };
+  const replaceHits = (list: typeof hits, to: string) => {
+    const o = find?.opts;
+    if (!o) return 0;
+    const byTab = new Map<number, { r: number; c: number; cell: SheetCell | undefined }[]>();
+    for (const h of list) {
+      const t = store.tabs[h.ti];
+      const cell = t.cells.get(cellKey(h.r, h.c));
+      const text = cell ? replacedText(t, cell, o, to) : null;
+      if (text === null) continue;
+      const arr = byTab.get(h.ti) ?? [];
+      arr.push({ r: h.r, c: h.c, cell: commitValue(h.r, h.c, text, t) });
+      byTab.set(h.ti, arr);
+    }
+    let n = 0;
+    byTab.forEach((entries, t) => { n += entries.length; store.setCells(entries, t); });
+    return n;
+  };
+
+  // ── 이름 ──────────────────────────────────────────────────────────────────────
+  const absA1 = (rg: Range) => {
+    const one = (r: number, c: number) => `$${a1(r, c).replace(/(\d+)$/, '$$$1')}`;
+    return rg.r0 === rg.r1 && rg.c0 === rg.c1 ? one(rg.r0, rg.c0) : `${one(rg.r0, rg.c0)}:${one(rg.r1, rg.c1)}`;
+  };
+  const selectionRef = `${quoteSheet(tab.name)}!${absA1(range)}`;
+  const jumpTo = (ref: string): boolean => {
+    const m = /^(?:'?(.+?)'?!)?(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)$/.exec(ref.replace(/^=/, '').trim());
+    if (!m) return false;
+    const rg = parseRangeA1(m[2].replace(/\$/g, '').toUpperCase());
+    if (!rg) return false;
+    const target = m[1] ? store.tabs.findIndex((t) => t.name.toLowerCase() === m[1].replace(/''/g, "'").toLowerCase()) : ti;
+    if (target < 0) return false;
+    if (target !== ti) { pending.current = { sheet: store.tabs[target].name, range: rangeA1(rg), mark: false }; store.setActive(target); return true; }
+    setAnchor({ r: rg.r0, c: rg.c0 });
+    setFocus({ r: rg.r1, c: rg.c1 });
+    return true;
+  };
+
+  // ── 인쇄 영역 · 인쇄(PDF) ──────────────────────────────────────────────────────
+  const printSheet = () => {
+    const rg = ex.print ? parseRangeA1(ex.print) : used.maxR >= 0 ? { r0: 0, c0: 0, r1: used.maxR, c1: used.maxC } : null;
+    if (!rg) { toast.error('인쇄하지 못했습니다', '시트에 내용이 없습니다'); return; }
+    if ((rg.r1 - rg.r0 + 1) * (rg.c1 - rg.c0 + 1) > MAX_COPY_CELLS) { toast.error('인쇄하지 못했습니다', `${MAX_COPY_CELLS.toLocaleString()}칸 넘는 범위 — 인쇄 영역을 줄여 주세요`); return; }
+    const w = window.open('', '_blank');
+    if (!w) { toast.error('인쇄하지 못했습니다', '브라우저가 새 창(팝업)을 막았습니다 — 이 사이트의 팝업을 허용해 주세요'); return; }
+    const esc = (x: string) => x.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch] as string));
+    const covered = new Set<number>();
+    const body: string[] = [];
+    for (let r = rg.r0; r <= rg.r1; r += 1) {
+      if (hiddenRows.has(r)) continue;
+      const tds: string[] = [];
+      for (let c = rg.c0; c <= rg.c1; c += 1) {
+        if (hiddenCols.has(c) || covered.has(cellKey(r, c))) continue;
+        const m = tab.merges.find((x) => x.r === r && x.c === c);
+        if (m) for (let i = 0; i < m.rs; i += 1) for (let j = 0; j < m.cs; j += 1) if (i || j) covered.add(cellKey(r + i, c + j));
+        const cell = cellAt(r, c);
+        const st = styleOf(cell) ?? {};
+        const res = cellValue(cell, computed);
+        const css = [
+          st.bold && 'font-weight:600', st.italic && 'font-style:italic', st.underline && 'text-decoration:underline',
+          st.color && `color:${st.color}`, st.fill && `background:${st.fill}`, `text-align:${st.h ?? (typeof res.v === 'number' ? 'right' : 'left')}`,
+          st.size && `font-size:${st.size}pt`, st.wrap ? 'white-space:pre-wrap' : 'white-space:pre',
+        ].filter(Boolean).join(';');
+        tds.push(`<td${m ? ` rowspan="${m.rs}" colspan="${m.cs}"` : ''} style="${css}">${cell ? esc(displayOf(res, st)) : ''}</td>`);
+      }
+      body.push(`<tr>${tds.join('')}</tr>`);
+    }
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(tab.name)}</title><style>
+      body{font-family:system-ui,sans-serif;font-size:10pt;margin:12mm}table{border-collapse:collapse}
+      td{border:1px solid ${XL_GRID};padding:2px 6px;vertical-align:bottom}h1{font-size:11pt;font-weight:600;margin:0 0 6px}
+    </style></head><body><h1>${esc(doc.title)} · ${esc(tab.name)}</h1><table>${body.join('')}</table></body></html>`);
+    w.document.close();
+    w.focus();
+    w.print();
+  };
+
+  // ── PEP 데이터 · 피벗 · 차트 ─────────────────────────────────────────────────────
+  const loadSource = useCallback((kind: string) => sheetsApi.source(kind as 'clusters' | 'nodes').then((r) => r.data).catch((e) => { throw new Error(formatApiError(e)); }), []);
+  const tableTab = (name: string, columns: string[], rows: CellVal[][], filter: boolean): WorkTab => {
+    const t: WorkTab = {
+      name, hidden: false, cells: new Map(), styles: [], colWidths: {}, rowHeights: {}, merges: [], freeze: { rows: 1, cols: 0 },
+      extras: { uid: newUid(), ...(filter && rows.length ? { filter: { range: rangeA1({ r0: 0, c0: 0, r1: rows.length, c1: Math.max(0, columns.length - 1) }), rules: [] } } : {}) },
+    };
+    const head = styleIndex(t, { bold: true });
+    columns.forEach((v, c) => { t.cells.set(cellKey(0, c), { r: 0, c, v, s: head }); });
+    rows.forEach((row, i) => row.forEach((v, c) => { if (v !== null && v !== '') t.cells.set(cellKey(i + 1, c), { r: i + 1, c, v }); }));
+    columns.forEach((col, c) => {
+      const len = Math.max(col.length, ...rows.slice(0, 200).map((row) => String(row[c] ?? '').length));
+      t.colWidths[String(c)] = Math.max(60, Math.min(320, len * 8 + 16));
+    });
+    return t;
+  };
+  const importSource = (src: SheetSource) => {
+    store.insertTab(tableTab(src.title, src.columns, src.rows, true));
+    toast.success(`${src.title} ${src.rows.length.toLocaleString()}행`, src.truncated ? '행이 많아 앞부분만 가져왔습니다' : '새 시트로 가져왔습니다');
+  };
+  const toolRange = useMemo(() => (modal === 'pivot' || modal === 'chart' ? dataRange() : range),
+    [modal]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pivotHeaders = useMemo(() => (modal === 'pivot'
+    ? Array.from({ length: Math.min(toolRange.c1 - toolRange.c0 + 1, 200) }, (_, k) => filterKey(valueAt(toolRange.r0, toolRange.c0 + k)))
+    : []), [modal, toolRange]); // eslint-disable-line react-hooks/exhaustive-deps
+  const makePivot = (spec: Parameters<typeof pivot>[1]) => {
+    const rg = toolRange;
+    if (rg.r1 - rg.r0 > 100_000) { toast.error('피벗을 만들지 못했습니다', '10만 행 넘는 범위는 피벗하지 않습니다'); return; }
+    const data: CellVal[][] = [];
+    for (let r = rg.r0; r <= rg.r1; r += 1) data.push(Array.from({ length: rg.c1 - rg.c0 + 1 }, (_, k) => valueAt(r, rg.c0 + k)));
+    const out = pivot(data, spec);
+    const [head, ...rest] = out;
+    store.insertTab(tableTab('피벗', head.map((h) => String(h ?? '')), rest, false));
+  };
+  const charts = ex.charts ?? [];
+
+  // ── 범위 링크 ─────────────────────────────────────────────────────────────────
+  const copyLink = () => {
+    const url = `${window.location.origin}/sheets/${doc.id}?sheet=${encodeURIComponent(tab.name)}&range=${rangeA1(range)}`;
+    const done = () => toast.success('범위 링크를 복사했습니다', `${tab.name}!${rangeA1(range)}`);
+    if (!navigator.clipboard) { toast.error('링크를 복사하지 못했습니다', '이 브라우저는 클립보드 쓰기를 지원하지 않습니다(HTTPS 필요)'); return; }
+    navigator.clipboard.writeText(url).then(done, () => toast.error('링크를 복사하지 못했습니다', '브라우저가 클립보드 쓰기를 막았습니다'));
+  };
+
+  // ── 채우기 핸들 ───────────────────────────────────────────────────────────────
+  const fillRef = useRef<{ src: Range; dst: Range } | null>(null);
+  const onFillStart = (e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (edit) finishEdit(null);
+    dragging.current = 'fill';
+    fillRef.current = { src: range, dst: range };
+    setFillPreview(range);
+  };
+  const fillTo = (r: number, c: number) => {
+    const f = fillRef.current;
+    if (!f) return;
+    const s0 = f.src;
+    const dr = r > s0.r1 ? r - s0.r1 : r < s0.r0 ? r - s0.r0 : 0;
+    const dc = c > s0.c1 ? c - s0.c1 : c < s0.c0 ? c - s0.c0 : 0;
+    let dst = s0;
+    if (dr && Math.abs(dr) >= Math.abs(dc)) dst = { ...s0, r0: Math.min(s0.r0, r), r1: Math.max(s0.r1, r) };
+    else if (dc) dst = { ...s0, c0: Math.min(s0.c0, c), c1: Math.max(s0.c1, c) };
+    f.dst = dst;
+    setFillPreview(dst);
   };
 
   // ── 클립보드 ─────────────────────────────────────────────────────────────────
@@ -355,7 +724,7 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
         const text = cell ? displayOf(res, st) : '';
         tr.push(text);
         hr.push({ text, style: st, num: typeof res.v === 'number' && !res.err ? res.v : undefined });
-        cr.push(cell ? { v: cell.v, f: cell.f, t: cell.t, style: st } : null);
+        cr.push(cell ? { v: cell.v, f: cell.f, t: cell.t, style: st, val: res.err ? null : res.v } : null);
       }
       textRows.push(tr);
       htmlRows.push(hr);
@@ -372,8 +741,10 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
   const onPaste = (e: React.ClipboardEvent) => {
     if (edit) return;
     e.preventDefault();
+    const vo = valuesOnly.current;
+    valuesOnly.current = false;
     const text = e.clipboardData.getData('text/plain');
-    const html = e.clipboardData.getData('text/html');
+    const html = vo ? '' : e.clipboardData.getData('text/html');
     const clip = getInternalClip();
     const { r0, c0 } = range;
     const out: { r: number; c: number; cell: SheetCell | undefined }[] = [];
@@ -387,6 +758,13 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
           const src = clip.cells[i % h][j % w];
           const r = r0 + i;
           const c = c0 + j;
+          if (vo) {
+            // 값만 — 계산된 값을 넣고 붙여넣을 칸의 서식은 그대로 둔다
+            const keep = cellAt(r, c)?.s;
+            const v = src?.val ?? undefined;
+            out.push({ r, c, cell: v !== undefined && v !== '' ? { r, c, v, s: keep } : keep !== undefined ? { r, c, s: keep } : undefined });
+            continue;
+          }
           if (!src) { out.push({ r, c, cell: undefined }); continue; }
           const s = src.style ? styleIndex(tab, src.style) : undefined;
           const f = src.f ? shiftFormula(src.f, r - (clip.r0 + (i % h)), c - (clip.c0 + (j % w))) : undefined;
@@ -436,6 +814,10 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
       if (lower === 'd') { e.preventDefault(); store.fill(range, 'down'); return; }
       if (lower === 'r') { e.preventDefault(); store.fill(range, 'right'); return; }
       if (lower === 's') { e.preventDefault(); void saveNow(); return; }
+      if (lower === 'v' && e.shiftKey) { valuesOnly.current = true; window.setTimeout(() => { valuesOnly.current = false; }, 1000); return; }
+      if (k === '1') { e.preventDefault(); setModal('format'); return; }
+      if (lower === 'f' || lower === 'h') { e.preventDefault(); setFind((f) => ({ replace: lower === 'h', opts: f?.opts ?? null, i: f?.i ?? -1 })); return; }
+      if (lower === 'p') { e.preventDefault(); printSheet(); return; }
       if (k === ';') { e.preventDefault(); store.setCells([{ r: anchor.r, c: anchor.c, cell: { r: anchor.r, c: anchor.c, v: todaySerial(), s: styleIndex(tab, { ...activeStyle, fmt: activeStyle.fmt ?? 'yyyy-mm-dd' }) } }]); return; }
       if (lower === 'a') {
         e.preventDefault();
@@ -447,6 +829,8 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
       if (k === 'End') { e.preventDefault(); select(Math.max(used.maxR, 0), Math.max(used.maxC, 0)); return; }
     }
     if (e.altKey && (k === '=' || k === '+')) { e.preventDefault(); autoSum(); return; }
+    if (e.altKey && k === 'ArrowDown' && activeCheck) { e.preventDefault(); openList(anchor.r, anchor.c); return; }
+    if (e.shiftKey && k === 'F2') { e.preventDefault(); setModal('note'); return; }
     switch (k) {
       case 'ArrowUp': e.preventDefault(); move(-1, 0, e.shiftKey, ctrl(e)); return;
       case 'ArrowDown': e.preventDefault(); move(1, 0, e.shiftKey, ctrl(e)); return;
@@ -498,14 +882,26 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
 
   // ── 마우스 ─────────────────────────────────────────────────────────────────
   useEffect(() => {
-    const up = () => { dragging.current = null; };
+    const up = () => {
+      if (dragging.current === 'fill' && fillRef.current) {
+        const { src, dst } = fillRef.current;
+        fillRef.current = null;
+        setFillPreview(null);
+        if (dst.r0 !== src.r0 || dst.r1 !== src.r1 || dst.c0 !== src.c0 || dst.c1 !== src.c1) {
+          if ((dst.r1 - dst.r0 + 1) * (dst.c1 - dst.c0 + 1) > MAX_COPY_CELLS) toast.error('채우지 못했습니다', `한 번에 ${MAX_COPY_CELLS.toLocaleString()}칸까지 채웁니다`);
+          else { store.autofill(src, dst); setAnchor({ r: dst.r0, c: dst.c0 }); setFocus({ r: dst.r1, c: dst.c1 }); }
+        }
+      }
+      dragging.current = null;
+    };
     window.addEventListener('mouseup', up);
     return () => window.removeEventListener('mouseup', up);
-  }, []);
+  }, [store, toast]);
 
   const onCellDown = (r: number, c: number, e: React.MouseEvent) => {
     if (e.button !== 0) return;
     setMenu(null);
+    setHighlight(null);
     if (edit && pointMode) {
       e.preventDefault();
       setEdit({ ...edit, text: edit.text + a1(r, c) });
@@ -516,7 +912,10 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     dragging.current = 'cell';
     gridRef.current?.focus();
   };
-  const onCellEnter = (r: number, c: number) => { if (dragging.current === 'cell') setFocus({ r, c }); };
+  const onCellEnter = (r: number, c: number) => {
+    if (dragging.current === 'cell') setFocus({ r, c });
+    else if (dragging.current === 'fill') fillTo(r, c);
+  };
   const onHeaderDown = (axis: 'row' | 'col', i: number, e: React.MouseEvent) => {
     if (e.button !== 0) return;
     if (edit) finishEdit(null);
@@ -572,10 +971,25 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
   const nameBoxText = nameBox ?? (range.r0 === range.r1 && range.c0 === range.c1 ? a1(anchor.r, anchor.c)
     : range.r1 === MAX_ROWS - 1 ? `${rangeA1(range).replace(/\d+/g, '')}` : rangeA1(range));
   const gotoName = () => {
-    const raw = (nameBox ?? '').trim().toUpperCase();
+    const typed = (nameBox ?? '').trim();
+    const raw = typed.toUpperCase();
     setNameBox(null);
+    const named = store.names.find((n) => n.name.toLowerCase() === typed.toLowerCase());
+    if (named) {
+      if (!jumpTo(named.ref)) toast.error('이동하지 못했습니다', `이름 '${named.name}' 의 참조(${named.ref})가 셀 범위가 아닙니다`);
+      gridRef.current?.focus();
+      return;
+    }
+    if (typed.includes('!')) { if (!jumpTo(typed)) toast.error('이동하지 못했습니다', `'${typed}' 시트나 범위를 찾지 못했습니다`); gridRef.current?.focus(); return; }
     const rg = parseRangeA1(raw) ?? (/^[A-Z]{1,3}$/.test(raw) ? { r0: 0, c0: colIndex(raw), r1: 0, c1: colIndex(raw) } : null);
-    if (!rg) { if (raw) toast.error('이동하지 못했습니다', `'${raw}' 는 셀 주소가 아닙니다 (예: B12, A1:C5)`); return; }
+    if (!rg && /^[A-Za-z_\u3131-\uD7A3][A-Za-z0-9_.\u3131-\uD7A3]{0,254}$/.test(typed)) {
+      // Excel 처럼 이름 상자에 새 이름을 치면 지금 선택 범위에 이름을 붙인다
+      store.setNames([...store.names, { name: typed, ref: selectionRef }]);
+      toast.success(`이름 '${typed}' 정의`, selectionRef);
+      gridRef.current?.focus();
+      return;
+    }
+    if (!rg) { if (raw) toast.error('이동하지 못했습니다', `'${typed}' 는 셀 주소나 정의된 이름이 아닙니다 (예: B12, A1:C5)`); return; }
     setAnchor({ r: rg.r0, c: rg.c0 });
     setFocus({ r: rg.r1, c: rg.c1 });
     gridRef.current?.focus();
@@ -668,13 +1082,23 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
         <button type="button" className={cn(TB_BTN, (tab.freeze.rows || tab.freeze.cols) ? TB_ON : '')} title={tab.freeze.rows || tab.freeze.cols ? '틀 고정 취소' : '틀 고정 — 선택한 칸 위·왼쪽을 고정'} aria-label="틀 고정" onClick={toggleFreeze}><Pin className="h-4 w-4" /></button>
         <button type="button" className={TB_BTN} title="자동 합계 (Alt+=)" aria-label="자동 합계" onClick={autoSum}><Sigma className="h-4 w-4" /></button>
         <button type="button" className={TB_BTN} title="서식 지우기" aria-label="서식 지우기" onClick={() => style(null)}><Eraser className="h-4 w-4" /></button>
+        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+        <button type="button" className={cn(TB_BTN, ex.filter && TB_ON)} title={ex.filter ? '필터 해제' : '필터 — 머리글 행에 ▼'} aria-label="필터" aria-pressed={!!ex.filter} onClick={toggleFilter}><Filter className="h-4 w-4" /></button>
+        <button type="button" className={cn(TB_BTN, (ex.conds?.length ?? 0) > 0 && TB_ON)} title="조건부 서식" aria-label="조건부 서식" onClick={() => setModal('cond')}><Highlighter className="h-4 w-4" /></button>
+        <button type="button" className={cn(TB_BTN, activeCheck && TB_ON)} title="데이터 유효성(목록)" aria-label="데이터 유효성" onClick={() => setModal('check')}><ListChecks className="h-4 w-4" /></button>
+        <button type="button" className={TB_BTN} title="차트 삽입" aria-label="차트 삽입" onClick={() => setModal('chart')}><BarChart3 className="h-4 w-4" /></button>
+        <button type="button" className={TB_BTN} title="피벗 테이블 — 새 시트" aria-label="피벗 테이블" onClick={() => setModal('pivot')}><Table2 className="h-4 w-4" /></button>
+        <button type="button" className={TB_BTN} title="PEP 데이터 — 클러스터·노드 목록을 새 시트로" aria-label="PEP 데이터" onClick={() => setModal('pep')}><Database className="h-4 w-4" /></button>
+        <button type="button" className={cn(TB_BTN, store.names.length > 0 && TB_ON)} title="이름 관리자" aria-label="이름 관리자" onClick={() => setModal('names')}><Tag className="h-4 w-4" /></button>
+        <button type="button" className={cn(TB_BTN, find && TB_ON)} title="찾기 (Ctrl+F) · 바꾸기 (Ctrl+H)" aria-label="찾기" onClick={() => setFind((f) => (f ? null : { replace: false, opts: null, i: -1 }))}><Search className="h-4 w-4" /></button>
+        <button type="button" className={TB_BTN} title={ex.print ? `인쇄 (Ctrl+P) — 인쇄 영역 ${ex.print}` : '인쇄 (Ctrl+P) — PDF 로 저장 가능'} aria-label="인쇄" onClick={printSheet}><Printer className="h-4 w-4" /></button>
       </div>
 
       {/* 이름 상자 + 수식 입력줄 */}
       <div className="flex items-stretch border-b border-border bg-card">
         <input
           aria-label="이름 상자"
-          title="이름 상자 — 셀 주소를 입력하고 Enter"
+          title="이름 상자 — 셀 주소·정의된 이름으로 이동, 새 이름을 치면 선택 범위에 이름 정의"
           className="w-28 border-r border-border bg-transparent px-2 py-1 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           value={nameBoxText}
           onChange={(e) => setNameBox(e.target.value)}
@@ -704,6 +1128,28 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
         rows={rows}
         cols={cols}
         editor={editorNode && edit ? { r: edit.r, c: edit.c, node: editorNode } : undefined}
+        hiddenRows={hiddenRows}
+        hiddenCols={hiddenCols}
+        cellClass={(r, c) => cond.classOf.get(cellKey(r, c))}
+        extraCss={cond.css}
+        noteAt={(r, c) => notes.get(cellKey(r, c))}
+        hasList={(r, c) => !!checkAt(tab, r, c)}
+        onListOpen={(r, c, rect) => setListOpen({ r, c, rect })}
+        filter={filterGrid}
+        onFilterOpen={(c, rect) => setFilterOpen({ c, rect })}
+        fillPreview={fillPreview}
+        onFillStart={onFillStart}
+        highlight={highlight}
+        overlay={(geo) => (
+          <>
+            {charts.length > 0 && (
+              <ChartLayer geo={geo} tab={tab} computed={computed} charts={charts} readOnly={false}
+                onChange={(ch) => store.setExtras({ charts: charts.map((x) => (x.id === ch.id ? ch : x)) })}
+                onDelete={(id) => store.setExtras({ charts: charts.filter((x) => x.id !== id) })} />
+            )}
+            {peers.length > 0 && <PeerCursors geo={geo} peers={peers} tabUid={tab.extras.uid} />}
+          </>
+        )}
         onCellDown={onCellDown}
         onCellEnter={onCellEnter}
         onCellDouble={(r, c) => { select(r, c); requestAnimationFrame(() => startEdit(editText(cellAt(r, c), styleOf(cellAt(r, c))), 'edit')); }}
@@ -780,8 +1226,8 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
           data-sheet-menu
           role="menu"
           aria-label="셀 메뉴"
-          className="fixed z-50 min-w-[200px] rounded-md border border-border bg-card p-1 shadow-lg"
-          style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.min(menu.y, window.innerHeight - 320) }}
+          className="fixed z-50 max-h-[80vh] min-w-[200px] overflow-auto rounded-md border border-border bg-card p-1 shadow-lg"
+          style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.max(8, Math.min(menu.y, window.innerHeight - (menu.axis ? 300 : 560))) }}
         >
           {menu.axis !== 'col' && menuItem(range.r1 > range.r0 ? `위에 ${range.r1 - range.r0 + 1}행 삽입` : '위에 행 삽입', () => insertAt('row', false))}
           {menu.axis !== 'col' && menuItem('행 삭제', () => insertAt('row', true))}
@@ -793,6 +1239,25 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
           {menuItem('아래로 채우기', () => store.fill(range, 'down'), 'Ctrl+D')}
           {menuItem('오른쪽으로 채우기', () => store.fill(range, 'right'), 'Ctrl+R')}
           {menuItem(tab.merges.some((m) => m.r === anchor.r && m.c === anchor.c) ? '병합 해제' : '셀 병합', () => store.toggleMerge(range))}
+          {menu.axis === 'row' && menuItem('행 숨기기', () => store.setHiddenLines('row', linesOf('row'), true))}
+          {menu.axis === 'row' && (ex.hrows?.length ?? 0) > 0 && menuItem('행 숨기기 취소', () => unhideLines('row'))}
+          {menu.axis === 'col' && menuItem('열 숨기기', () => store.setHiddenLines('col', linesOf('col'), true))}
+          {menu.axis === 'col' && (ex.hcols?.length ?? 0) > 0 && menuItem('열 숨기기 취소', () => unhideLines('col'))}
+          {!menu.axis && (
+            <>
+              <div aria-hidden className="my-1 h-px bg-border" />
+              {menuItem('값만 붙여넣기', () => toast.info('값만 붙여넣기', 'Ctrl+Shift+V 를 누르세요 — 브라우저는 메뉴에서 클립보드를 읽지 못합니다'), 'Ctrl+Shift+V')}
+              {menuItem('셀 서식', () => setModal('format'), 'Ctrl+1')}
+              {menuItem(noteText ? '메모 편집' : '메모 삽입', () => setModal('note'), 'Shift+F2')}
+              {noteText && menuItem('메모 삭제', () => saveNote(''))}
+              {menuItem('데이터 유효성', () => setModal('check'))}
+              {menuItem('조건부 서식', () => setModal('cond'))}
+              {menuItem('이름 정의', () => setModal('names'))}
+              {menuItem('인쇄 영역 설정', () => store.setExtras({ print: rangeA1(dataRange()) }))}
+              {ex.print && menuItem(`인쇄 영역 해제 (${ex.print})`, () => store.setExtras({ print: null }))}
+              {menuItem('범위 링크 복사', copyLink)}
+            </>
+          )}
         </div>
       )}
       {tabMenu && (
@@ -812,6 +1277,69 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
           {menuItem('삭제', () => { const err = store.deleteTab(tabMenu.i); if (err) toast.error('시트를 지우지 못했습니다', err); })}
         </div>
       )}
+
+      {find && (
+        <FindPanel
+          replace={find.replace}
+          count={hits.length}
+          index={find.i}
+          onClose={() => { setFind(null); gridRef.current?.focus(); }}
+          onFind={(opts) => setFind((f) => (f ? { ...f, opts, i: -1 } : f))}
+          onStep={(dir) => { if (hits.length) gotoHit(((find.i < 0 && dir < 0 ? 0 : find.i) + dir + hits.length) % hits.length); }}
+          onReplace={(to) => {
+            const i = find.i < 0 ? 0 : find.i;
+            const n = replaceHits(hits.slice(i, i + 1), to);
+            if (!n) toast.warning('바꾸지 않았습니다', '수식 칸은 「수식」 옵션을 켜야 바꿉니다');
+            if (hits.length > 1) gotoHit((i + 1) % hits.length);
+          }}
+          onReplaceAll={(to) => {
+            const n = replaceHits(hits, to);
+            if (n) toast.success(`${n.toLocaleString()}개 바꿨습니다`); else toast.warning('바꾸지 않았습니다', '수식 칸은 「수식」 옵션을 켜야 바꿉니다');
+          }}
+        />
+      )}
+      {filterOpen && ex.filter && filterRg && (
+        <FilterPopover
+          key={`${filterOpen.c}`}
+          rect={filterOpen.rect}
+          choices={filterChoices(ex.filter, filterOpen.c - filterRg.c0, tab, computed)}
+          selected={ex.filter.rules.find((x) => x.col === filterOpen.c - filterRg.c0)?.values ?? null}
+          onClose={() => setFilterOpen(null)}
+          onSort={(asc) => { sortFilter(filterOpen.c, asc); setFilterOpen(null); }}
+          onApply={(values) => { applyFilter(filterOpen.c, values); setFilterOpen(null); gridRef.current?.focus(); }}
+        />
+      )}
+      {listOpen && (() => {
+        const chk = checkAt(tab, listOpen.r, listOpen.c);
+        if (!chk) return null;
+        return (
+          <ListDropdown
+            rect={listOpen.rect}
+            items={listItems(chk, store.tabs, ti, calc.values)}
+            current={filterKey(valueAt(listOpen.r, listOpen.c))}
+            onClose={() => { setListOpen(null); gridRef.current?.focus(); }}
+            onPick={(v) => {
+              store.setCells([{ r: listOpen.r, c: listOpen.c, cell: commitValue(listOpen.r, listOpen.c, v) }]);
+              setListOpen(null);
+              gridRef.current?.focus();
+            }}
+          />
+        );
+      })()}
+
+      <FormatDialog open={modal === 'format'} initial={activeStyle} onClose={() => { setModal(null); gridRef.current?.focus(); }} onApply={(patch) => style(patch)} />
+      <NoteDialog open={modal === 'note'} at={a1(anchor.r, anchor.c)} initial={noteText ?? ''} onClose={() => setModal(null)} onApply={saveNote} />
+      <CondDialog open={modal === 'cond'} range={rangeA1(dataRange())} conds={ex.conds ?? []} onClose={() => setModal(null)} onApply={(conds) => store.setExtras({ conds })} />
+      <CheckDialog open={modal === 'check'} range={rangeA1(range.r1 === MAX_ROWS - 1 ? dataRange() : range)} current={activeCheck} onClose={() => setModal(null)} onApply={saveCheck} />
+      <NamesDialog open={modal === 'names'} names={store.names} suggestRef={selectionRef} onClose={() => setModal(null)} onApply={(n) => store.setNames(n)} />
+      <PivotDialog open={modal === 'pivot'} range={toolRange} headers={pivotHeaders} onClose={() => setModal(null)} onApply={makePivot} />
+      <ChartDialog open={modal === 'chart'} range={rangeA1(toolRange)} onClose={() => setModal(null)}
+        onApply={({ kind, title, range: text }) => {
+          const rg = parseRangeA1(text);
+          if (!rg) return;
+          store.setExtras({ charts: [...charts, { id: newUid(), kind, title, range: text, r: rg.r0, c: rg.c1 + 2, w: 480, h: 280 }] });
+        }} />
+      <PepDataDialog open={modal === 'pep'} onClose={() => setModal(null)} load={loadSource} onApply={importSource} />
     </div>
   );
 }
