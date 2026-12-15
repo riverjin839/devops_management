@@ -1,0 +1,265 @@
+"""인스펙터 카탈로그 — 영역·실행기·기본 그룹(DAY0~3)·기본 점검 항목 시드·로드.
+
+기본 항목·그룹은 부팅 시 **없는 key 만** 넣는다. 넣은 key 는 AppSetting ``inspector.seeded`` 에 기록해 관리자가
+지운 항목을 되살리지 않는다. 라이프사이클 판정기(``services/lifecycle/probes.py``)는 Python 실행기의
+내장 판정기로 옮겨 온다(같은 함수를 부른다 — 기준 값은 항목 ``spec.params``).
+"""
+from __future__ import annotations
+
+from typing import Any, Optional
+
+from sqlalchemy.orm import Session
+
+AREAS = {"linux": "LINUX OS", "k8s": "K8S", "hw": "OS HW", "core": "코어 서비스", "ops": "운영 체계"}
+EXECUTOR_LABEL = {"bash": "Bash", "ansible": "Ansible", "python": "Python", "k8s_api": "K8S API"}
+TARGETS = ("node", "cluster")
+SEVERITIES = ("fail", "warn")
+STATUSES = ("pass", "warn", "fail", "error", "na")
+SEEDED_KEY = "inspector.seeded"
+
+STAGE_GROUPS = ("day0", "day1", "day2", "day3")
+DEFAULT_GROUPS: list[dict[str, Any]] = [
+    {"key": "day0", "name": "DAY0", "stage": "day0", "hint": "설계 — 대역·문서·권한·HW 기준"},
+    {"key": "day1", "name": "DAY1", "stage": "day1", "hint": "구축 — OS 설정·컴포넌트 기동·구성 적용"},
+    {"key": "day2", "name": "DAY2", "stage": "day2", "hint": "운영 — 정기 상태·알람·드리프트"},
+    {"key": "day3", "name": "DAY3", "stage": "day3", "hint": "고도화 — 튜닝·자동화"},
+    {"key": "prejoin", "name": "노드 추가 전", "stage": None, "hint": "새 노드를 붙이기 전 OS·HW 확인"},
+    {"key": "regular", "name": "정기 점검", "stage": None, "hint": "운영 중 주기적으로 보는 항목"},
+]
+
+
+def _bash(key: str, title: str, area: str, command: str, parse: str, op: str, expected: Optional[str],
+          groups: list[str], hint: str, *, severity: str = "fail", arg: Optional[str] = None,
+          remediation: Optional[str] = None) -> dict[str, Any]:
+    return {"key": key, "title": title, "area": area, "executor": "bash", "spec": {"command": command},
+            "target": "node", "parse": parse, "parse_arg": arg, "op": op, "expected": expected,
+            "severity": severity, "groups": groups, "hint": hint, "remediation": remediation}
+
+
+def _api(key: str, title: str, area: str, path: str, parse: str, arg: Optional[str], op: str,
+         expected: Optional[str], groups: list[str], hint: str, *, severity: str = "fail",
+         name_path: Optional[str] = None) -> dict[str, Any]:
+    spec: dict[str, Any] = {"path": path}
+    if name_path:
+        spec["name_path"] = name_path
+    return {"key": key, "title": title, "area": area, "executor": "k8s_api", "spec": spec, "target": "cluster",
+            "parse": parse, "parse_arg": arg, "op": op, "expected": expected, "severity": severity,
+            "groups": groups, "hint": hint}
+
+
+def _ansible(key: str, title: str, area: str, tasks: str, parse: str, arg: Optional[str], op: str,
+             expected: Optional[str], groups: list[str], hint: str, *, severity: str = "fail") -> dict[str, Any]:
+    return {"key": key, "title": title, "area": area, "executor": "ansible", "spec": {"tasks": tasks},
+            "target": "node", "parse": parse, "parse_arg": arg, "op": op, "expected": expected,
+            "severity": severity, "groups": groups, "hint": hint}
+
+
+_NODES = "/api/v1/nodes"
+_NODE_NAMES = "items[*].metadata.name"
+
+DEFAULT_ITEMS: list[dict[str, Any]] = [
+    # ── LINUX OS (Bash · 노드) ──
+    _bash("os.swap_off", "swap 꺼짐", "linux", "tail -n +2 /proc/swaps | wc -l", "first_number", "eq", "0",
+          ["day1", "prejoin", "regular"], "켜진 swap 장치 수가 0 이면 통과 — kubelet 기본 요구 사항.",
+          remediation="swapoff -a && sed -i '/ swap / s/^/#/' /etc/fstab"),
+    _bash("os.swappiness", "vm.swappiness", "linux", "cat /proc/sys/vm/swappiness", "first_number", "le", "10",
+          ["day1", "prejoin"], "swap 을 쓰더라도 메모리 회수 때 swap 을 피하도록 낮게 둔다.", severity="warn",
+          remediation="sysctl -w vm.swappiness=1"),
+    _bash("os.thp", "THP never·madvise", "linux", "cat /sys/kernel/mm/transparent_hugepage/enabled", "bracket",
+          "in", "never,madvise", ["day2", "regular"], "Transparent Huge Pages 가 always 면 지연이 튄다.",
+          severity="warn", remediation="echo never > /sys/kernel/mm/transparent_hugepage/enabled"),
+    _bash("os.time_sync", "시간 동기", "linux",
+          "timedatectl show -p NTPSynchronized --value 2>/dev/null || echo unknown", "first_line", "eq", "yes",
+          ["day1", "prejoin", "regular"], "NTP(chrony) 동기 상태 — 인증서·etcd 가 시간 차에 민감하다.",
+          remediation="systemctl enable --now chronyd"),
+    _bash("os.timezone", "시간대 일치", "linux",
+          "timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone", "first_line", "same", None,
+          ["day1", "prejoin"], "모든 노드 시간대가 같으면 통과(로그 시각 비교용).", severity="warn"),
+    _bash("os.nofile", "열린 파일 한도", "linux", "ulimit -n", "first_number", "ge", "65536",
+          ["day1", "prejoin"], "로그인 셸 nofile 한도.", severity="warn"),
+    _bash("os.ip_forward", "IP 포워딩", "linux", "cat /proc/sys/net/ipv4/ip_forward", "first_number", "eq", "1",
+          ["day1", "prejoin"], "Pod 트래픽 라우팅에 필요.", remediation="sysctl -w net.ipv4.ip_forward=1"),
+    _bash("os.dns", "호스트 이름 해석", "linux", "getent hosts \"$(hostname)\" | awk '{print $1}' | head -1",
+          "first_line", "not_empty", None, ["day1", "prejoin"], "자기 호스트 이름이 IP 로 풀리면 통과."),
+    _bash("os.disk_root", "루트 디스크 사용률", "linux", "df -P / | awk 'NR==2{print $5}'", "first_number", "le",
+          "85", ["day2", "regular"], "/ 사용률(%) 기준 이하면 통과."),
+    _bash("os.disk_varlib", "/var/lib 디스크 사용률", "linux", "df -P /var/lib | awk 'NR==2{print $5}'",
+          "first_number", "le", "85", ["day2", "regular"], "컨테이너 이미지·etcd 가 쓰는 /var/lib 사용률(%)."),
+    _bash("tune.somaxconn", "net.core.somaxconn", "linux", "cat /proc/sys/net/core/somaxconn", "first_number",
+          "ge", "4096", ["day3"], "연결 대기열 — 트래픽이 많은 노드 튜닝 기준.", severity="warn",
+          remediation="sysctl -w net.core.somaxconn=4096"),
+    _bash("tune.max_map_count", "vm.max_map_count", "linux", "cat /proc/sys/vm/max_map_count", "first_number",
+          "ge", "262144", ["day3"], "검색·DB 워크로드가 요구하는 메모리 맵 수.", severity="warn",
+          remediation="sysctl -w vm.max_map_count=262144"),
+    # ── OS HW (Bash · 노드) ──
+    _bash("hw.cpu", "CPU 코어 수", "hw", "nproc", "first_number", "ge", "4", ["day0", "prejoin"],
+          "설계 최소 코어 수 이상이면 통과."),
+    _bash("hw.mem", "메모리(GiB)", "hw", "awk '/MemTotal/{printf \"%d\", $2/1048576}' /proc/meminfo",
+          "first_number", "ge", "8", ["day0", "prejoin"], "설계 최소 메모리 이상이면 통과."),
+    _bash("hw.disk_io_error", "디스크 I/O 오류", "hw",
+          "dmesg 2>/dev/null | grep -ciE 'I/O error|medium error' || true", "first_number", "eq", "0",
+          ["day2", "regular"], "커널 로그의 디스크 I/O 오류 줄 수.", severity="warn"),
+    # ── Ansible · 노드 ──
+    _ansible("os.kernel_same", "커널 버전 일치", "linux",
+             "- name: kernel\n  ansible.builtin.command: uname -r\n  changed_when: false\n",
+             "first_line", None, "same", None, ["day1", "prejoin", "regular"],
+             "모든 노드 커널 버전이 같으면 통과.", severity="warn"),
+    _ansible("os.selinux", "SELinux 꺼짐", "linux",
+             "- name: selinux facts\n  ansible.builtin.setup:\n    gather_subset: ['!all', '!min', 'selinux']\n",
+             "json_path", "ansible_facts.ansible_selinux.status", "in", "disabled", ["day1", "prejoin"],
+             "SELinux 상태 — 운영 정책상 disabled 가 기준.", severity="warn"),
+    # ── K8S API · 클러스터 ──
+    _api("k8s.readyz", "API 서버 readyz", "k8s", "/readyz", "first_line", None, "eq", "ok",
+         ["day1", "day2", "regular"], "API 서버 준비 상태 응답이 ok 면 통과."),
+    _api("k8s.nodes_ready", "노드 Ready", "k8s", _NODES, "json_path",
+         "items[*].status.conditions[?(@.type=='Ready')].status", "eq", "True", ["day1", "day2", "regular"],
+         "모든 노드 Ready 조건이 True 면 통과.", name_path=_NODE_NAMES),
+    _api("k8s.kubelet_same", "kubelet 버전 일치", "k8s", _NODES, "json_path",
+         "items[*].status.nodeInfo.kubeletVersion", "same", None, ["day1", "day2"],
+         "모든 노드 kubelet 버전이 같으면 통과.", severity="warn", name_path=_NODE_NAMES),
+    _api("k8s.runtime_same", "런타임 버전 일치", "k8s", _NODES, "json_path",
+         "items[*].status.nodeInfo.containerRuntimeVersion", "same", None, ["day1", "day2"],
+         "모든 노드 컨테이너 런타임 버전이 같으면 통과.", severity="warn", name_path=_NODE_NAMES),
+    _api("k8s.pending_pods", "Pending Pod", "k8s", "/api/v1/pods?fieldSelector=status.phase%3DPending",
+         "count", "items", "eq", "0", ["day2", "regular"], "스케줄되지 못한 Pod 가 없으면 통과.", severity="warn"),
+    # ── 코어 서비스 (K8S API) ──
+    _api("core.kube_system", "kube-system Pod 정상", "core", "/api/v1/namespaces/kube-system/pods", "json_path",
+         "items[*].status.phase", "in", "Running,Succeeded", ["day1", "day2", "regular"],
+         "kube-system Pod 가 모두 Running·Succeeded 면 통과.", name_path=_NODE_NAMES),
+    _api("core.coredns", "CoreDNS 준비", "core", "/apis/apps/v1/namespaces/kube-system/deployments/coredns",
+         "json_path", "status.readyReplicas", "ge", "2", ["day1", "day2"], "CoreDNS 준비 복제본 수."),
+    _api("core.metrics_server", "metrics-server 준비", "core",
+         "/apis/apps/v1/namespaces/kube-system/deployments/metrics-server", "json_path", "status.readyReplicas",
+         "ge", "1", ["day1", "day2"], "kubectl top·HPA 가 쓰는 metrics-server 준비 복제본 수.", severity="warn"),
+]
+
+# 라이프사이클 판정기 → Python 내장 판정기 항목. (lifecycle key, 영역) — 판정 내용·기준 값은 lifecycle 카탈로그에서.
+_LIFECYCLE_BUILTINS: dict[str, str] = {
+    "ipam": "ops", "arch": "ops", "rbac": "k8s", "alarm": "ops", "runbook": "ops",
+    "prejoin": "linux", "svccfg": "core", "rbac_apply": "k8s", "cicd": "core", "app": "ops", "opscheck": "ops",
+    "schedule": "ops", "routing": "ops", "cert": "k8s", "critical": "ops", "drift": "core",
+    "eff": "ops", "ai": "ops", "daily": "ops",
+    "n.spec": "hw", "n.ip": "hw", "n.dc": "hw",
+}
+
+
+def lifecycle_items() -> list[dict[str, Any]]:
+    from app.services.lifecycle.catalog import DEFAULT_CHECKS
+
+    out = []
+    for c in DEFAULT_CHECKS:
+        area = _LIFECYCLE_BUILTINS.get(c["key"])
+        if area is None or not c.get("probe"):
+            continue
+        out.append({
+            "key": "pep." + c["key"].replace("n.", "node_"), "title": c["title"], "area": area,
+            "executor": "python", "spec": {"builtin": c["probe"], "params": dict(c.get("params") or {})},
+            "target": "cluster" if c["target"] == "cluster" else "node",
+            "parse": "text", "parse_arg": None, "op": "not_empty", "expected": None,
+            "severity": "fail" if c.get("required", True) else "warn",
+            "groups": [c["stage"]], "hint": c["hint"],
+        })
+    return out
+
+
+def all_default_items() -> list[dict[str, Any]]:
+    return DEFAULT_ITEMS + lifecycle_items()
+
+
+def _seeded(db: Session) -> tuple[Any, set[str]]:
+    from app.models.app_setting import AppSetting
+
+    row = db.query(AppSetting).filter(AppSetting.key == SEEDED_KEY).first()
+    return row, set(row.value or []) if row and isinstance(row.value, list) else set()
+
+
+def seed_defaults(db: Session) -> int:
+    """없는 기본 그룹·항목만 넣는다(지운 기본 항목은 되살리지 않음)."""
+    from app.models.app_setting import AppSetting
+    from app.models.inspector import InspectorGroup, InspectorItem
+
+    row, seeded = _seeded(db)
+    have_groups = {k for (k,) in db.query(InspectorGroup.key).all()}
+    for i, g in enumerate(DEFAULT_GROUPS):
+        gk = "group:" + g["key"]
+        if g["key"] not in have_groups and gk not in seeded:
+            db.add(InspectorGroup(**g, builtin=True, sort_order=(i + 1) * 10))
+        seeded.add(gk)
+    have = {k for (k,) in db.query(InspectorItem.key).all()}
+    added = 0
+    for i, spec in enumerate(all_default_items()):
+        if spec["key"] not in have and spec["key"] not in seeded:
+            db.add(InspectorItem(**spec, origin="builtin", enabled=True, sort_order=(i + 1) * 10))
+            added += 1
+        seeded.add(spec["key"])
+    if row:
+        row.value = sorted(seeded)
+    else:
+        db.add(AppSetting(key=SEEDED_KEY, value=sorted(seeded)))
+    db.commit()
+    return added
+
+
+def ensure_seeded(db: Session) -> None:
+    """시드 전 DB(테스트 등)면 시드부터."""
+    from app.models.inspector import InspectorGroup
+
+    if db.query(InspectorGroup.key).first() is None:
+        seed_defaults(db)
+
+
+def load_items(db: Session, *, include_disabled: bool = True) -> list[Any]:
+    from app.models.inspector import InspectorItem
+
+    ensure_seeded(db)
+    q = db.query(InspectorItem)
+    if not include_disabled:
+        q = q.filter(InspectorItem.enabled.is_(True))
+    return sorted(q.all(), key=lambda it: (it.sort_order, it.key))
+
+
+def load_groups(db: Session) -> list[Any]:
+    from app.models.inspector import InspectorGroup
+
+    ensure_seeded(db)
+    return db.query(InspectorGroup).order_by(InspectorGroup.sort_order, InspectorGroup.key).all()
+
+
+def item_out(it: Any, *, is_admin: bool = True) -> dict[str, Any]:
+    from app.services.inspector.evaluate import condition_text
+
+    spec = dict(it.spec or {})
+    return {
+        "key": it.key, "title": it.title, "area": it.area, "executor": it.executor, "spec": spec,
+        "command": command_text(it.executor, spec), "target": it.target, "node_glob": it.node_glob,
+        "parse": it.parse, "parse_arg": it.parse_arg, "op": it.op, "expected": it.expected,
+        "condition": "판정기 결과" if is_builtin(it) else condition_text(it.parse, it.parse_arg, it.op, it.expected),
+        "severity": it.severity, "groups": list(it.groups or []), "hint": it.hint, "remediation": it.remediation,
+        "enabled": bool(it.enabled), "origin": it.origin, "sort_order": it.sort_order, "updated_by": it.updated_by,
+        "updated_at": it.updated_at.isoformat() if it.updated_at else None,
+    }
+
+
+def is_builtin(it: Any) -> bool:
+    return it.executor == "python" and bool((it.spec or {}).get("builtin"))
+
+
+def command_text(executor: str, spec: dict[str, Any]) -> str:
+    """목록에 보이는 한 줄 명령."""
+    if executor == "bash":
+        return str(spec.get("command") or "")
+    if executor == "ansible":
+        mods = [ln.strip().lstrip("- ") for ln in str(spec.get("tasks") or "").splitlines()
+                if ln.strip().lstrip("- ").startswith("ansible.")]
+        return " · ".join(mods)[:300]
+    if executor == "python":
+        if spec.get("builtin"):
+            return f"내장 {spec['builtin']}"
+        return "사용자 코드 check(ctx)"
+    return f"GET {spec.get('path') or ''}"
+
+
+def group_out(g: Any, items: list[Any]) -> dict[str, Any]:
+    keys = [it.key for it in items if g.key in (it.groups or [])]
+    return {"key": g.key, "name": g.name, "hint": g.hint, "stage": g.stage, "builtin": bool(g.builtin),
+            "sort_order": g.sort_order, "item_keys": keys}

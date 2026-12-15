@@ -232,8 +232,10 @@ def test_confirm_and_advance_gate(db, cluster, client_for):
 
     ov = client_for("operator").get("/api/v1/lifecycle/overview").json()
     row = next(c for c in ov["clusters"] if c["id"] == str(cluster.id))
-    assert row["stage"] == "day1" and row["stages"]["day0"]["warns"] == 1
-    assert any(c["key"] == "n.spec" for c in ov["checks"])
+    # 개요 집계는 K8S 인스펙터 DAY 그룹 결과를 읽는다(아직 실행 전 — 모두 대기)
+    assert row["stage"] == "day1" and row["stages"]["day0"]["total"] > 0
+    assert row["stages"]["day0"]["counts"]["pending"] == row["stages"]["day0"]["total"]
+    assert any(c["key"] == "pep.node_spec" for c in ov["checks"])
     assert db.query(LifecycleCheck).count() >= len(CAT.DEFAULT_CHECKS)
 
 
