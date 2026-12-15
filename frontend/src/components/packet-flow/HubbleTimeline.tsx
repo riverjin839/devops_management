@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Play, Square, CheckCircle2, XCircle, Info, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Play, Square, Info, AlertTriangle, RefreshCw } from 'lucide-react';
 import { topologyTraceApi } from '@/services/api';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
@@ -8,6 +8,7 @@ import { DoubleScrollX, EmptyState, ErrorState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface Props {
   clusterId: string;
@@ -53,10 +54,10 @@ function FlowRow({ f }: { f: HubbleFlow }) {
       </td>
       <td className="px-2 py-1.5">
         <span className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border ${cls}`}>
-          {f.verdict === 'FORWARDED' && <CheckCircle2 className="w-2.5 h-2.5" />}
-          {f.verdict === 'DROPPED' && <XCircle className="w-2.5 h-2.5" />}
-          {f.verdict === 'AUDIT' && <AlertTriangle className="w-2.5 h-2.5" />}
-          {f.verdict === 'TRACED' && <Info className="w-2.5 h-2.5" />}
+          {f.verdict === 'FORWARDED' && <CIRCLE_ICON.healthy className="w-2.5 h-2.5" />}
+          {f.verdict === 'DROPPED' && <CIRCLE_ICON.critical className="w-2.5 h-2.5" />}
+          {f.verdict === 'AUDIT' && <CIRCLE_ICON.warning className="w-2.5 h-2.5" />}
+          {f.verdict === 'TRACED' && <CIRCLE_ICON.info className="w-2.5 h-2.5" />}
           {f.verdict ?? '—'}
         </span>
       </td>

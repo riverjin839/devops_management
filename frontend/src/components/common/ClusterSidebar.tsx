@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Server, CheckCircle, AlertTriangle, XCircle, WifiOff, LayoutGrid, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Server, AlertTriangle, LayoutGrid, Plus, RefreshCw, ShieldAlert } from 'lucide-react';
 import type { Cluster, ClusterCheckSummary, Status } from '@/types';
 import { useSidebarStore } from '@/stores/sidebarStore';
 import { useK8sHub } from '@/lib/k8sHub';
@@ -10,6 +10,7 @@ import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOpera
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
 import { ResizeHandle } from './ResizeHandle';
 import { Skeleton } from './Skeleton';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface ClusterSidebarProps {
   clusters: Cluster[];
@@ -75,11 +76,11 @@ function checkTooltip(summary: ClusterCheckSummary | undefined): string {
   return `점검 문제 ${summary.problems.length}건: ${names}${more}`;
 }
 
-// 비정상은 색뿐 아니라 모양으로도 구분한다(WCAG 1.4.1) — 정상만 무채색 점.
+// 상태는 같은 원을 색으로만 구분한다(DESIGN_SYSTEM §12.12.3) — 정상은 표식 없음.
 const STATUS_MARK: Partial<Record<Status, { Icon: React.ComponentType<{ className?: string }>; cls: string }>> = {
-  warning:  { Icon: AlertTriangle, cls: 'text-status-warning' },
-  critical: { Icon: XCircle,       cls: 'text-status-critical' },
-  pending:  { Icon: WifiOff,       cls: 'text-status-unknown' },
+  warning:  { Icon: CIRCLE_ICON.warning,  cls: 'text-status-warning' },
+  critical: { Icon: CIRCLE_ICON.critical, cls: 'text-status-critical' },
+  pending:  { Icon: CIRCLE_ICON.pending,  cls: 'text-status-unknown' },
 };
 
 
@@ -100,10 +101,10 @@ function groupByLevel(clusters: Cluster[]): { level: string; items: Cluster[] }[
 }
 
 const STATUS_ICON: Record<Status, React.ComponentType<{ className?: string }>> = {
-  healthy: CheckCircle,
-  warning: AlertTriangle,
-  critical: XCircle,
-  pending: WifiOff,
+  healthy: CIRCLE_ICON.healthy,
+  warning: CIRCLE_ICON.warning,
+  critical: CIRCLE_ICON.critical,
+  pending: CIRCLE_ICON.pending,
 };
 
 const STATUS_DOT: Record<Status, string> = {
@@ -382,10 +383,9 @@ function ClusterSidebarIconRail({
             filtering ? 'bg-primary/15 text-primary' : 'text-foreground hover:bg-secondary/60'
           }`}
         >
-          <AlertTriangle
-            aria-hidden
-            className={`w-3.5 h-3.5 ${abnormal.some((c) => checkSummary.get(c.id)?.status === 'critical') ? 'text-status-critical' : 'text-status-warning'}`}
-          />
+          {abnormal.some((c) => checkSummary.get(c.id)?.status === 'critical')
+            ? <CIRCLE_ICON.critical className="w-3.5 h-3.5" />
+            : <CIRCLE_ICON.warning className="w-3.5 h-3.5" />}
           {abnormal.length}
         </button>
       )}

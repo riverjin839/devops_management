@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { PopoutWindow, SidePane } from '@/components/common';
 import { useLogWindowStore } from '@/stores/logWindowStore';
 import { checkMatrixKeys, useCheckMatrixRuns } from '@/hooks/useCheckMatrix';
@@ -8,6 +8,7 @@ import { useCheckMatrixLogStore } from '@/stores/checkMatrixLogStore';
 import type { CheckMatrixTrigger } from '@/types';
 import { CheckMatrixRunList, CheckMatrixRunDetailView } from './CheckMatrixRunLog';
 import { CancelRunsButton } from './CancelRunsButton';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 const TERMINAL_STATES = new Set(['success', 'failed', 'skipped', 'cancelled']);
 
@@ -81,8 +82,8 @@ function PanelBody({
             batchDone ? (batchFailedCount > 0 ? 'text-status-warning' : 'text-status-healthy') : 'text-muted-foreground'
           }`} aria-live="polite">
             {batchDone ? (batchFailedCount > 0
-              ? <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
-              : <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />)
+              ? <CIRCLE_ICON.warning className="w-3.5 h-3.5" />
+              : <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />)
               : <Loader2 className="w-3.5 h-3.5 flex-shrink-0 animate-spin" aria-hidden="true" />}
             {batchDone
               ? (batchTotal === 0

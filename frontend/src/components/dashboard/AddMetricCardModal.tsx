@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { X, FlaskConical, CheckCircle2, AlertTriangle, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
+import { X, FlaskConical, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { useCreateMetricCard, useTestPromql, useUpdateMetricCard } from '@/hooks/useMetricCards';
 import { MetricCard } from '@/types';
 import { TenantScopeSelect, useToast } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface AddMetricCardModalProps {
   isOpen: boolean;
@@ -472,12 +473,12 @@ export function AddMetricCardModal({ isOpen, onClose, editingCard }: AddMetricCa
               </button>
               {testStatus === 'ok' && (
                 <span className="text-sm text-status-healthy flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> {testResult}
+                  <CIRCLE_ICON.healthy className="w-3 h-3" /> {testResult}
                 </span>
               )}
               {testStatus === 'error' && (
                 <span className="text-sm text-status-critical flex items-center gap-1">
-                  <AlertTriangle className="w-3 h-3" /> {testResult}
+                  <CIRCLE_ICON.critical className="w-3 h-3" /> {testResult}
                 </span>
               )}
             </div>

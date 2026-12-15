@@ -13,6 +13,7 @@ import { useAllocNamespaces, usePodsSummary } from '@/hooks/useK8sAllocation';
 import { fmtCores, fmtGi, fmtN, ratio } from './format';
 import { fmtMetric, useMetricMode } from './metricMode';
 import type { ProblemPodKind } from './ProblemPodsDialog';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 /** 눌러서 원인 목록을 여는 문제 버튼 — 아이콘 + 글자 + 숫자(색 단독 금지). */
 function TodoButton({ label, value, tone, title, onClick }: {
@@ -22,7 +23,7 @@ function TodoButton({ label, value, tone, title, onClick }: {
   return (
     <button type="button" onClick={onClick} title={title} aria-label={`${label} ${value} — ${title}`}
       className="inline-flex items-center gap-1.5 px-1.5 py-px text-xs rounded-md border border-border bg-card hover:bg-secondary">
-      <AlertTriangle className={`w-3 h-3 ${tc}`} aria-hidden="true" />
+      {tone === 'critical' ? <CIRCLE_ICON.critical className="w-3 h-3" /> : <CIRCLE_ICON.warning className="w-3 h-3" />}
       {label}
       <b className={`tabular-nums ${tc}`}>{value}</b>
       <ChevronRight className="w-3 h-3 text-muted-foreground" aria-hidden="true" />

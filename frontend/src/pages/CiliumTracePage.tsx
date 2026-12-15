@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import {
   Activity,
   AlertTriangle,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Database,
@@ -50,6 +49,7 @@ import api from '@/services/api';
 import { useCommands, useCreateCommand } from '@/hooks/useCommands';
 import { useAnalyzeNamespaces, useAnalyzePods } from '@/hooks/useIncidentAnalysis';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // ── Types (kept inline; this is the only consumer) ──────────────────────────
 interface CiliumStatus {
@@ -1831,10 +1831,10 @@ function HubbleTab({ clusterId, statusLoading, statusError, onRetryStatus, hubbl
           titleExtra={
             <span className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
               <span className="inline-flex items-center gap-1" title="FORWARDED">
-                <CheckCircle2 className="w-3 h-3" aria-hidden /> <span className="sr-only">FORWARDED</span>{verdictCounts.FORWARDED}
+                <CIRCLE_ICON.healthy className="w-3 h-3" /> <span className="sr-only">FORWARDED</span>{verdictCounts.FORWARDED}
               </span>
               <span className={`inline-flex items-center gap-1 ${verdictCounts.DROPPED > 0 ? 'text-status-critical' : ''}`} title="DROPPED">
-                <X className="w-3 h-3" aria-hidden /> <span className="sr-only">DROPPED</span>{verdictCounts.DROPPED}
+                <CIRCLE_ICON.critical className="w-3 h-3" /> <span className="sr-only">DROPPED</span>{verdictCounts.DROPPED}
               </span>
             </span>
           }

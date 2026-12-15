@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StatTile } from '@/components/common/StatTile';
 import {
   ArrowUp, ArrowDown, ChevronsUpDown, FileSpreadsheet, Search, Cpu, MemoryStick, HelpCircle,
-  AlertTriangle, RefreshCw,
+  RefreshCw,
 } from 'lucide-react';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { ratio, utilRatio } from './format';
@@ -12,6 +12,7 @@ import type { MetricUnit } from './metricMode';
 import type { SortState } from './tableSort';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 // SegTabs 는 `components/common/SegTabs` 로 승격됐다 — 기존 import 경로 호환용 re-export.
 export { SegTabs } from '@/components/common/SegTabs';
@@ -210,8 +211,7 @@ export function StatTooltip({ children }: { children: ReactNode }) {
   );
 }
 
-// 공용 StatTile 위임(D-118) — warn: true = 주의, 'critical' = 위험. 색 단독으로 위험도를 전달하지 않도록
-// 경고·위험이면 값 앞에 AlertTriangle 을 함께 그린다. icon 은 회색 타일 규칙상 표시하지 않는다(호환용으로만 받음).
+// 공용 StatTile 위임(D-118) — warn: true = 주의, 'critical' = 위험. 경고·위험이면 값 앞에 상태 원을 함께 그린다. icon 은 회색 타일 규칙상 표시하지 않는다(호환용으로만 받음).
 export function Stat({ label, value, sub, warn, help, valueClassName }: {
   label: string; value: string; sub?: string; icon?: ReactNode; warn?: boolean | 'critical'; help?: ReactNode;
   valueClassName?: string;
@@ -222,7 +222,7 @@ export function Stat({ label, value, sub, warn, help, valueClassName }: {
       tone={warn === 'critical' ? 'critical' : warn ? 'warning' : undefined}
       value={
         <span className={`inline-flex items-center gap-1 ${warn ? '' : (valueClassName ?? '')}`}>
-          {warn && <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />}
+          {warn && (warn === 'critical' ? <CIRCLE_ICON.critical className="w-3.5 h-3.5" /> : <CIRCLE_ICON.warning className="w-3.5 h-3.5" />)}
           {value}
         </span>
       }

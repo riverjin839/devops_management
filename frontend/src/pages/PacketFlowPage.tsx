@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Route, Play, ArrowRight, Globe, Network, Share2, Server, Box,
-  AlertTriangle, Info, Square, Activity, XCircle,
+  AlertTriangle, Info, Square, Activity, 
 } from 'lucide-react';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import { useClusters } from '@/hooks/useCluster';
@@ -30,6 +30,7 @@ import { HopDetailPanel } from '@/components/packet-flow/HopDetailPanel';
 import { HubbleTimeline } from '@/components/packet-flow/HubbleTimeline';
 import { TcpdumpPanel } from '@/components/packet-flow/TcpdumpPanel';
 import { fieldClass } from '@/components/ui/input';
+import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 type Tab = 'graph' | 'hubble' | 'tcpdump';
 
@@ -67,7 +68,7 @@ function HopBreadcrumb({
           h.verdict === 'deny' ? 'border-status-critical/50'
           : h.verdict === 'warn' ? 'border-status-warning/50'
           : 'border-border';
-        const VerdictIcon = h.verdict === 'deny' ? XCircle : h.verdict === 'warn' ? AlertTriangle : null;
+        const VerdictIcon = h.verdict === 'deny' ? CIRCLE_ICON.critical : h.verdict === 'warn' ? CIRCLE_ICON.warning : null;
         const verdictText = VERDICT_TEXT[h.verdict];
         const active = selectedIndex === i;
         return (

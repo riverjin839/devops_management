@@ -102,8 +102,8 @@ export function CheckMatrixHelpPanel({ open, onClose }: Props) {
             <Section title="셀 기호">
               <ul className="space-y-1.5 pl-1">
                 <Row icon={<StatusDot variant="healthy" />}>정상</Row>
-                <Row icon={<span className="inline-flex items-center gap-1"><StatusDot variant="warning" /><AlertTriangle className="w-3 h-3" /></span>}>경고 — 색과 모양을 함께 씁니다</Row>
-                <Row icon={<span className="inline-flex items-center gap-1"><StatusDot variant="critical" /><XCircle className="w-3 h-3" /></span>}>위험</Row>
+                <Row icon={<StatusDot variant="warning" />}>경고</Row>
+                <Row icon={<StatusDot variant="critical" />}>위험</Row>
                 <Row icon={<StatusDot variant="pending" />}>대기 — 판정 보류(연결 안 됨 등)</Row>
                 <Row icon={<span className="text-xs w-3 text-center">—</span>}>아직 결과 없음. 마우스를 올리면 이유(주기 대기·수동 미입력 등)가 나옵니다</Row>
                 <Row icon={<Loader2 className="w-3 h-3 text-status-info" />}>지금 실행 중이거나 대기열에 있음</Row>
