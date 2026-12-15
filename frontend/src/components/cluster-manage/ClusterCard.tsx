@@ -4,8 +4,8 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { MacCard } from '@/components/ui/MacCard';
 import type { Cluster } from '@/types';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
-import { ClusterCheckIcon } from '@/components/common/ClusterCheckIcon';
+import { useManagerClusterMap } from '@/hooks/useManager';
+import { ClusterLevelCell } from './ClusterLevelCell';
 import { OVERLAP_COLORS } from './constants';
 import { useOperationLevels, levelBadgeClass, levelBadgeStyle, levelLabel, levelColor, levelIcon } from '@/hooks/useOperationLevels';
 import { CidrRow } from './CidrRow';
@@ -42,9 +42,8 @@ interface ClusterCardProps {
 export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGroupIdx, overlapPeers, onAutoUpdate, onVerify, verifying = false, autoUpdating, onCollectNics, onCilium, canEdit = true }: ClusterCardProps) {
   const [tab, setTab] = useState<CardTab>('node');
   const tabId = useId();
-  // 상태는 K8s 허브 점검 탭 결과가 원천(글자 라벨 없이 아이콘, 누르면 점검 탭의 문제 항목).
-  const { byId: checkSummary } = useClusterCheckSummaries();
-  const summary = checkSummary.get(cluster.id);
+  // 상태는 DevOps Manager 판정이 원천(상태 원 · 열린 알람 · 구성 문제).
+  const mc = useManagerClusterMap().get(cluster.id);
   const { data: opsLevels } = useOperationLevels();
   // 테넌트 바인딩은 클러스터마다 다르다 — 역할은 있어도 이 클러스터에 operate 가 없으면 비활성 + 사유.
   const { canOperate, withHint, ariaWithHint } = useCanOperate(cluster.id);
@@ -87,7 +86,7 @@ export function ClusterCard({ cluster, onEdit, onDelete, deletingId, overlapGrou
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1.5">
-              <ClusterCheckIcon clusterId={cluster.id} summary={summary} className="-ml-1" />
+              <ClusterLevelCell clusterId={cluster.id} mc={mc} className="-ml-1" />
               <h3 className="text-sm font-semibold truncate">{cluster.name}</h3>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">

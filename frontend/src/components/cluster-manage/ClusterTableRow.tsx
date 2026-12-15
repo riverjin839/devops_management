@@ -11,8 +11,9 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
-import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
-import { ClusterCheckIcon } from '@/components/common/ClusterCheckIcon';
+import { useManagerClusterMap } from '@/hooks/useManager';
+import { ClusterLevelCell } from './ClusterLevelCell';
+import { levelRowTint } from './constants';
 import { useOperationLevels, levelBadgeClass, levelBadgeStyle, levelLabel, levelColor } from '@/hooks/useOperationLevels';
 import { ClusterCustomCell } from './ClusterCustomCell';
 import { extractInterfaceIps, extractInternalIps, groupInternalIps, parseNodeIps } from './internalIp';
@@ -129,9 +130,8 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
   const resolvedIcon = useClusterIconSrc(cluster, { monogramFallback: true });
   const iconIsAuto = !cluster.icon && !cluster.iconConfig;
   const FallbackIcon = Server;
-  // 상태는 K8s 허브 점검 탭 결과가 원천 — 글자 라벨 없이 아이콘, 누르면 점검 탭의 문제 항목.
-  const { byId: checkSummary } = useClusterCheckSummaries();
-  const summary = checkSummary.get(cluster.id);
+  // 상태는 DevOps Manager 판정이 원천 — 상태 원 · 열린 알람 · 구성 문제, 문제 행은 옅은 상태색.
+  const mc = useManagerClusterMap().get(cluster.id);
   const { data: opsLevels } = useOperationLevels();
   const lv = cluster.operationLevel ? levelBadgeClass(levelColor(opsLevels, cluster.operationLevel)) : undefined;
   const lvStyle = cluster.operationLevel ? levelBadgeStyle(opsLevels, cluster.operationLevel) : undefined;
@@ -151,7 +151,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     <tr
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      className="border-b border-border hover:bg-secondary/20 transition-colors group/row"
+      className={`border-b border-border transition-colors group/row ${levelRowTint(mc?.level)}`}
     >
       <td className="px-3 py-2.5 overflow-hidden">
         <div className="flex items-center gap-2">
@@ -167,7 +167,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             </button>
           )}
           {/* 상태 컬럼을 숨겨도 이름 옆 아이콘으로 읽힌다(모양·툴팁으로 전달 — 색만으로 전달하지 않음) */}
-          {!colVisible('status') && <ClusterCheckIcon clusterId={cluster.id} summary={summary} />}
+          {!colVisible('status') && <ClusterLevelCell clusterId={cluster.id} mc={mc} />}
           {/* 현재 아이콘 표시 (읽기 전용) — 변경은 시스템 → 설정 → 클러스터 탭에서 */}
           <span
             ref={iconAnchorRef}
@@ -199,7 +199,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       </td>
       {colVisible('status') && (
       <td className="px-3 py-2.5 overflow-hidden">
-        <ClusterCheckIcon clusterId={cluster.id} summary={summary} />
+        <ClusterLevelCell clusterId={cluster.id} mc={mc} />
       </td>
       )}
 

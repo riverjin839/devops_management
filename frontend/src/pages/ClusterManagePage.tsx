@@ -49,7 +49,8 @@ import { StandardizeClusterNamesModal } from '@/components/cluster-manage/Standa
 import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, verticalListSortingStrategy, sortableKeyboardCoordinates, useSortable, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
+import { useManagerClusterMap } from '@/hooks/useManager';
+import { LEVEL_RANK } from '@/components/manager/shared';
 import { fieldClass } from '@/components/ui/input';
 
 type GroupByMode = 'none' | 'region' | 'level';
@@ -80,8 +81,6 @@ function cidrsOverlap(a: string, b: string): boolean {
 
 const clip = (s: string, n = 120) => (s.length > n ? `${s.slice(0, n)}…` : s);
 const sameValue = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-const STATUS_ORDER: Record<string, number> = { critical: 0, warning: 1, healthy: 2, pending: 3 };
 
 type SortKey = 'name' | 'status' | 'level' | 'manual';
 // 헤더 클릭 정렬이 가능한 컬럼 → 정렬 키
@@ -166,15 +165,18 @@ export function ClusterManagePage() {
   const sortBy: SortKey = pickParam(listParams.sort, ['name', 'status', 'level', 'manual'] as const, 'manual');
   const groupBy: GroupByMode = pickParam(listParams.group, ['region', 'level', 'none'] as const, 'none');
   const viewMode = pickParam(listParams.view, ['table', 'card'] as const, 'table');
-  // 「문제만」 — 점검 탭 결과가 경고·실패이거나 CIDR 이 겹치는 클러스터만. 장애 대응 중 가장 먼저 찾는 목록.
+  // 「문제만」 — Manager 판정이 정상이 아니거나(위험·경고·알 수 없음) CIDR 이 겹치는 클러스터만.
   const problemsOnly = listParams.problems === '1';
-  // 상태(아이콘·정렬·「문제만」)는 K8s 허브 점검 탭 결과가 원천 — `cluster.status` 가 아니다.
-  const { byId: checkSummary } = useClusterCheckSummaries();
-  const checkLevel = useCallback((c: Cluster) => checkSummary.get(c.id)?.status ?? 'none', [checkSummary]);
+  // 상태(아이콘·정렬·「문제만」)는 DevOps Manager 판정이 원천 — `cluster.status` 가 아니다. 집계 전이면 판정하지 않는다.
+  const managerById = useManagerClusterMap();
+  const levelRank = useCallback((c: Cluster) => {
+    const lv = managerById.get(c.id)?.level;
+    return lv ? LEVEL_RANK[lv] : LEVEL_RANK.ok + 1;
+  }, [managerById]);
   const isProblemCluster = useCallback((c: Cluster) => {
-    const lv = checkLevel(c);
-    return lv === 'warning' || lv === 'critical';
-  }, [checkLevel]);
+    const lv = managerById.get(c.id)?.level;
+    return !!lv && lv !== 'ok';
+  }, [managerById]);
   const setSearch      = (v: string) => setListParams({ q: v });
   const setFilterLevel = (v: string) => setListParams({ level: v });
   const setSortBy      = (v: SortKey) => setListParams({ sort: v });
@@ -247,8 +249,8 @@ export function ClusterManagePage() {
   const COLUMNS: { key: string; label: string; w: number; center?: boolean; tip: string }[] = [
     { key: 'name',     label: '클러스터명',  w: 160,
       tip: '사용자가 등록 시 입력한 이름. 마스터 노드 hostname 은 자동수집 시 그 아래 작게 표시됨.' },
-    { key: 'status',   label: '상태',         w: 90,
-      tip: '마지막 헬스 점검·연결 검증의 종합 판정 (정상 / 경고 / 위험 / 미연결). 행의 연결 검증 버튼으로 바로 다시 판정할 수 있습니다. 머리글을 누르면 상태순으로 정렬됩니다.' },
+    { key: 'status',   label: '상태',         w: 110,
+      tip: 'DevOps Manager 와 같은 판정 — 원 색이 위험/경고/정상/알 수 없음, 숫자 배지는 열린 알람(빨강 = 위험 알람 포함), 렌치 배지는 기준과 다른 노드 수. 원을 누르면 클러스터 상태, 배지를 누르면 알람 인박스. 머리글을 누르면 상태순.' },
     { key: 'region',   label: '지역',         w: 100,
       tip: '운영 지역 라벨. 사용자가 직접 입력하며 그룹/필터 키로 사용됩니다 (예: 서울, IDC1).' },
     { key: 'level',    label: '운영레벨',     w: 130,
@@ -343,7 +345,7 @@ export function ClusterManagePage() {
     if (filterLevel) list = list.filter(c => c.operationLevel === filterLevel);
     if (problemsOnly) list = list.filter(c => isProblemCluster(c) || cidrOverlapGroups.has(c.id));
     list.sort((a, b) => {
-      if (sortBy === 'status') return (STATUS_ORDER[checkLevel(a)] ?? 3) - (STATUS_ORDER[checkLevel(b)] ?? 3);
+      if (sortBy === 'status') return levelRank(a) - levelRank(b) || a.name.localeCompare(b.name);
       if (sortBy === 'level')  return (a.operationLevel ?? '').localeCompare(b.operationLevel ?? '');
       // seq 미할당 fallback 은 useClusters 의 정렬(?? 1000)과 동일하게 — 두 기준이
       // 다르면 미할당 클러스터의 위치가 화면마다 반대로 나온다 (D-045).
@@ -351,7 +353,7 @@ export function ClusterManagePage() {
       return a.name.localeCompare(b.name);
     });
     return list;
-  }, [clusters, search, filterLevel, sortBy, problemsOnly, cidrOverlapGroups, isProblemCluster, checkLevel]);
+  }, [clusters, search, filterLevel, sortBy, problemsOnly, cidrOverlapGroups, isProblemCluster, levelRank]);
 
   // ── 그룹화 ──────────────────────────────────────────────────────────────────
   // groupBy === 'none' 면 단일 그룹 (label 없음). 그 외는 키별로 묶고 빈 값은 "(미지정)" 으로 표시.
@@ -733,7 +735,7 @@ export function ClusterManagePage() {
                   ? 'bg-status-warning/10 border-status-warning/40 text-status-warning'
                   : 'bg-secondary border-border text-muted-foreground hover:text-foreground hover:bg-secondary/80'
               }`}
-              title="경고 · 위험 · 미연결 상태이거나 CIDR 이 겹치는 클러스터만 표시"
+              title="위험 · 경고 · 알 수 없음 상태이거나 CIDR 이 겹치는 클러스터만 표시"
             >
               <AlertTriangle className="w-3.5 h-3.5" aria-hidden />
               문제만{problemCount > 0 && <span className="tabular-nums">{problemCount}</span>}
@@ -935,7 +937,7 @@ export function ClusterManagePage() {
             icon={Search}
             title="검색 결과가 없습니다."
             description={problemsOnly && !search && !filterLevel
-              ? '경고 · 위험 · 미연결 상태이거나 CIDR 이 겹치는 클러스터가 없습니다.'
+              ? '위험 · 경고 · 알 수 없음 상태이거나 CIDR 이 겹치는 클러스터가 없습니다.'
               : '검색어나 운영레벨 · 「문제만」 필터를 바꿔 보세요.'}
             action={hasFilters
               ? { label: '필터 초기화', onClick: clearFilters, variant: 'secondary' }
