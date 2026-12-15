@@ -1,6 +1,6 @@
-// DevOps Manager 상단 메뉴 — 전역 상단바(AppTopBar) 왼쪽, Manager 화면(`/`·`/manager/...`)에서만 「DevOps Manager」 제목 + 클러스터 · 노드 · 진단 · 감사 · 차트 · 관리.
+// DevOps Manager 상단 메뉴 — 전역 상단바(AppTopBar) 왼쪽, Manager 화면(`/`·`/manager/...`)에서만 「DevOps Manager」 제목 + 클러스터 · 노드 · 진단 · 감사 · 관리.
 // 2026-12-14 본문 제목줄(PageHeader titleExtra)에서 상단바로 옮겼다. 감사·설정은 관리자 화면(RequireAdmin)이라 관리자에게만 보인다.
-// 노드·진단·차트 항목은 클러스터 화면의 뷰(`/manager/clusters/:id/:view`)다 — 클러스터 화면 안에서는 지금 보는 클러스터,
+// 노드·진단 항목은 클러스터 화면의 뷰(`/manager/clusters/:id/:view`)다 — 클러스터 화면 안에서는 지금 보는 클러스터,
 // 첫 화면에서는 문제 먼저 정렬한 첫 클러스터로 간다(메뉴 머리에 어느 클러스터인지 보인다). 클러스터 메뉴는 상태 순 목록 + 클러스터 관리.
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown } from 'lucide-react';
@@ -16,11 +16,10 @@ import { sortClusters } from './shared';
 type Item = { label: string; view?: string; to?: string; admin?: boolean };
 const MENUS: [string, Item[] | string][] = [
   ['노드', [{ label: '전체 노드', view: 'nodes' }, { label: '노드 검사', view: 'inspector?scope=node' },
-    { label: 'OS 파라미터 감시', view: 'os-param-watch' }, { label: '노드 라벨', view: 'node-labels' }, { label: '서버 사양', to: '/node-specs' }]],
+    { label: '노드 라벨', view: 'node-labels' }, { label: '서버 사양', to: '/node-specs' }]],
   ['진단', [{ label: '파드 병목 진단', view: 'bottleneck' }, { label: 'Cilium BPF 추적', view: 'cilium' },
     { label: 'Cilium 데이터패스', view: 'cilium-datapath' }, { label: '패킷 흐름 분석', view: 'packet-flow' }, { label: 'AI 장애 분석', view: 'incident' }]],
   ['감사', '/settings?tab=audit-log'],
-  ['차트', [{ label: '클러스터 추이', view: 'trends' }, { label: '관측 지표', view: 'metrics' }, { label: '실시간 이벤트', view: 'events' }]],
   ['관리', [{ label: '클러스터 관리', to: '/cluster-manage' }, { label: '알람', to: '/alerts' }, { label: '알람 등록 요청', to: '/alarm-requests' },
     { label: '공통 서비스', to: '/common-services' }, { label: '서비스 구성', view: 'services' }, { label: '설정', to: '/settings', admin: true }]],
 ];

@@ -164,40 +164,12 @@ export interface ClusterManageUpdate {
   observabilityEnabled?: boolean;
 }
 
-// ── Cluster Trends (per-node 메트릭 추이) ──────────────────────────────
-export type TrendMetricKey = 'cpu' | 'memory' | 'disk' | 'diskio' | 'network' | 'networkerr';
-export type TrendRange = '30m' | '1h' | '6h' | '24h' | '7d';
-
 // NOTE: 이름 충돌 회피 — daily-check 추이용 `TrendPoint`(checkedAt/status/...) 가
 // 이 파일 하단에 이미 존재한다. 같은 이름의 interface 두 개는 TS 선언 병합으로
 // 엉뚱하게 합쳐지므로, per-node 메트릭 포인트는 `TrendDataPoint` 로 둔다.
 export interface TrendDataPoint {
   t: number;            // UNIX epoch seconds
   v: number | null;
-}
-export interface TrendSeries {
-  node: string;
-  points: TrendDataPoint[];
-}
-export interface TrendMetricBlock {
-  unit: string;
-  series: TrendSeries[];
-  /** 이 지표 질의 실패 사유(D-184). 있으면 셀에 "조회 실패 — 사유"(값 없음과 구분). */
-  error?: string | null;
-}
-export interface ClusterTrendsResponse {
-  range: TrendRange;
-  step: string;
-  status: 'ok' | 'error' | 'offline';
-  error?: string | null;
-  dropped: string[];    // 상한 초과로 제외된 노드명
-  metrics: Partial<Record<TrendMetricKey, TrendMetricBlock>>;
-  /** 데이터가 없을 때 원인 안내(D-185) — 토글 이름·노드 라벨 불일치 등. 구버전 서버는 없음. */
-  hint?: string | null;
-  /** 노드 선택 상한(서버 `trends_max_nodes`) — 프론트 상수 대신 이 값을 쓴다(D-185 ③). */
-  maxNodes?: number;
-  /** 노드 매칭에 쓴 Prometheus 라벨(클러스터 `trend_node_label` 또는 auto 탐지 결과). */
-  nodeLabel?: string | null;
 }
 
 // Addon
@@ -235,21 +207,6 @@ export interface K8sEvent {
   receivedAt: string;
   analysisId?: string | null;
   analysisStatus?: 'queued' | 'running' | 'done' | 'failed' | 'skipped' | null;
-}
-
-export interface K8sEventListResponse {
-  data: K8sEvent[];
-  total: number;
-  /** 이 페이지 뒤에 더 있는지(offset 페이지네이션, D-111). */
-  hasMore?: boolean;
-  /** 다음 페이지 키셋 커서 — 페이지 사이 행이 빠져도 누락 없이 이어 읽는다. */
-  nextCursor?: string | null;
-}
-
-/** GET /events/stats — 심각도 필터와 무관한 클러스터 범위 집계(D-111). */
-export interface K8sEventStats {
-  total: number;
-  bySeverity: { critical: number; warning: number; info: number };
 }
 
 // Check Log
@@ -1503,27 +1460,9 @@ export interface WorkItemTimeBlock {
   updatedAt: string;
 }
 
-export interface MetricQueryResult {
-  cardId: string;
-  status: 'ok' | 'error' | 'offline';
-  value?: number | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  labels?: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  results?: Array<Record<string, any>> | null;
-  error?: string | null;
-}
-
 export interface MetricSparklinePoint {
   ts: number;
   value: number;
-}
-
-export interface MetricSparklineResult {
-  cardId: string;
-  status: 'ok' | 'error' | 'offline';
-  points: MetricSparklinePoint[];
-  error?: string | null;
 }
 
 // ── Cluster Items (현황 관리 대시보드 '아이템' 카드) ─────────────────────
@@ -5550,176 +5489,6 @@ export interface LabelPair {
   v: string;
 }
 
-export type ObservabilityModuleStatus = 'active' | 'planned';
-export type MetricState = 'ok' | 'warning' | 'critical' | 'unknown';
-export type FetchStatus = 'ok' | 'error' | 'offline';
-/** `partial` = 일부 소스(예: Prometheus)만 실패하고 나머지(Alertmanager) 결과는 있는 상태(D-183). */
-export type DataSource = 'live' | 'snapshot' | 'offline' | 'partial';
-
-/** 관측 조회 응답의 소스별 실패 사유(D-183) — 구버전 서버는 보내지 않는다. */
-export interface ObservabilitySourceError {
-  source: 'prometheus' | 'alertmanager' | 'push' | string;
-  message: string;
-}
-
-/** 관측 조회 응답 공통 신선도 필드(D-183). 전부 optional — 구버전 서버 호환. */
-export interface ObservabilityFreshness {
-  errors?: ObservabilitySourceError[];
-  /** push 스냅샷이 "오래됨" 기준(`stale_minutes`)보다 오래됐으면 true. */
-  stale?: boolean;
-  snapshotAgeSec?: number | null;
-}
-
-/** `GET/PUT /observability/settings` (PUT 은 admin). */
-export interface ObservabilitySettings {
-  staleMinutes: number;
-}
-
-/** 미리 조회 표본 — 라벨은 `{k,v}` 배열(권장) 또는 dict(키가 camelCase 로 바뀔 수 있음). */
-export interface ObservabilityPreviewSample {
-  labels: LabelPair[] | Record<string, string>;
-  value: number | string | null;
-}
-
-/** `POST /observability/metrics/preview` 응답(D-186). */
-export interface ObservabilityPreviewResult {
-  ok: boolean;
-  resultType?: string | null;
-  samples: ObservabilityPreviewSample[];
-  /** 잘리기 전 전체 시리즈 수(서버는 표본을 최대 20개만 돌려준다). */
-  seriesCount?: number | null;
-  error?: string | null;
-  durationMs?: number | null;
-}
-
-export interface ObservabilityModule {
-  id: string;
-  key: string;
-  label: string;
-  description?: string | null;
-  icon?: string | null;
-  status: ObservabilityModuleStatus;
-  enabled: boolean;
-  sortOrder: number;
-  metricCount: number;
-}
-
-export interface ObservabilityMetric {
-  id: string;
-  moduleKey: string;
-  key: string;
-  label: string;
-  category: string;
-  promql: string;
-  unit: string;
-  displayType: string;
-  thresholds?: string | null;
-  invert: boolean;
-  help?: string | null;
-  docUrl?: string | null;
-  sortOrder: number;
-  enabled: boolean;
-}
-
-export interface ObservabilityMetricInput {
-  moduleKey: string;
-  key: string;
-  label: string;
-  category: string;
-  promql: string;
-  unit: string;
-  displayType: string;
-  thresholds?: string | null;
-  invert: boolean;
-  help?: string | null;
-  docUrl?: string | null;
-  sortOrder: number;
-  enabled: boolean;
-}
-
-export interface ObservabilityMetricValue {
-  metricId: string;
-  key: string;
-  label: string;
-  category: string;
-  unit: string;
-  displayType: string;
-  thresholds?: string | null;
-  invert: boolean;
-  help?: string | null;
-  docUrl?: string | null;
-  promql: string;
-  state: MetricState;
-  value?: number | null;
-  labels: LabelPair[];
-  seriesCount: number;
-  status: FetchStatus;
-  error?: string | null;
-}
-
-export interface ObservabilityMetricValuesResponse extends ObservabilityFreshness {
-  module: string;
-  clusterId?: string | null;
-  source: DataSource;
-  collectedAt?: string | null;
-  detail?: string | null;
-  data: ObservabilityMetricValue[];
-}
-
-export interface PromRule {
-  group: string;
-  file?: string | null;
-  name: string;
-  type: string;
-  state?: string | null;
-  severity?: string | null;
-  duration?: number | null;
-  query: string;
-  health?: string | null;
-  lastError?: string | null;
-  evaluationTime?: number | null;
-  lastEvaluation?: string | null;
-  activeAlerts: number;
-  labels: LabelPair[];
-  annotations: LabelPair[];
-}
-
-export interface PromTarget {
-  job: string;
-  instance: string;
-  health: string;
-  scrapePool?: string | null;
-  scrapeUrl?: string | null;
-  lastScrape?: string | null;
-  lastScrapeDuration?: number | null;
-  lastError?: string | null;
-  labels: LabelPair[];
-}
-
-export interface PromActiveAlert {
-  alertname: string;
-  state: string;
-  severity?: string | null;
-  namespace?: string | null;
-  resource?: string | null;
-  summary?: string | null;
-  activeAt?: string | null;
-  value?: string | null;
-  origin: string;
-  labels: LabelPair[];
-  annotations: LabelPair[];
-}
-
-export interface PromViewResponse extends ObservabilityFreshness {
-  clusterId?: string | null;
-  source: DataSource;
-  collectedAt?: string | null;
-  detail?: string | null;
-  rules: PromRule[];
-  targets: PromTarget[];
-  alerts: PromActiveAlert[];
-}
-
 export type AlertSeverity = 'info' | 'warning' | 'critical';
 export type AlertStatus = 'firing' | 'resolved';
 
@@ -6830,105 +6599,6 @@ export interface DcServerImportResult extends DcImportResult {
   headerRow: number;
   columns: { column: string; field: string | null; label: string | null }[];
   createdLocations: string[];
-}
-
-// ── 노드 OS 파라미터 감시 (`/manager/clusters/:clusterId/os-param-watch`) ───────────────────
-export type NodeParamOperator = 'any' | 'eq' | 'ne' | 'gte' | 'lte' | 'in';
-export type NodeParamSeverity = 'info' | 'warning' | 'critical';
-
-export interface NodeParamRule {
-  id: string;
-  clusterId: string | null;
-  clusterName: string | null;
-  param: string;
-  operator: NodeParamOperator;
-  expected: string | null;
-  nodePattern: string | null;
-  severity: NodeParamSeverity;
-  alertOnChange: boolean;
-  checkPersistent: boolean;
-  description: string | null;
-  enabled: boolean;
-  createdBy: string | null;
-  updatedAt: string | null;
-}
-export type NodeParamRuleInput = Omit<NodeParamRule, 'id' | 'clusterName' | 'createdBy' | 'updatedAt'>;
-
-export interface NodeParamRuleList {
-  items: NodeParamRule[];
-  operators: { value: NodeParamOperator; label: string }[];
-}
-
-export interface NodeParamStatus {
-  param: string;
-  runtime: string | null;
-  persistent: string | null;
-  persistentSource: string | null;
-  severity: NodeParamSeverity;
-  operator: NodeParamOperator;
-  expected: string | null;
-  ok: boolean;
-  reason: string;
-  persistedOk: boolean;
-  reported: boolean;
-  ruleIds: string[];
-}
-
-/** reporting = 정상 보고 · late = 주기의 3배 넘게 늦음 · offline = 무응답 알람 기준 초과. */
-export type NodeParamAgentState = 'reporting' | 'late' | 'offline' | 'unknown';
-
-export interface NodeParamNode {
-  agentId: string;
-  node: string;
-  hostIp: string | null;
-  agentVersion: string | null;
-  state: NodeParamAgentState;
-  lastSeenAt: string | null;
-  lastSeenAgeSec: number | null;
-  lastChangeAt: string | null;
-  lastError: string | null;
-  snapshotAt: string | null;
-  violationCount: number;
-  mismatchCount: number;
-  params: NodeParamStatus[];
-}
-
-export interface NodeParamClusterState {
-  clusterId: string;
-  intervalSec: number;
-  offlineMinutes: number;
-  ruleCount: number;
-  nodes: NodeParamNode[];
-}
-
-export interface NodeParamChange {
-  id: string;
-  node: string;
-  param: string;
-  oldValue: string | null;
-  newValue: string | null;
-  changeType: 'changed' | 'added' | 'removed';
-  /** agent = 노드 에이전트 감지 · ssh = SSH 수집 비교(OS 파라미터 변경 점검) */
-  source: string;
-  lastUnchangedAt: string | null;
-  detectedAt: string | null;
-}
-
-export interface NodeParamSettings {
-  intervalSec: number;
-  offlineMinutes: number;
-  agentImage: string;
-  agentNamespace: string;
-  ingestBaseUrl: string;
-  tlsVerify: boolean;
-  tokenConfigured: boolean;
-}
-
-export interface NodeParamManifest {
-  yaml: string;
-  apiBaseUrl: string;
-  apiBaseUrlFromSettings: boolean;
-  tokenConfigured: boolean;
 }
 
 // ── containerd 설정 수집 (`POST /clusters/{id}/collect-containerd-config`) ─────────
@@ -8488,7 +8158,6 @@ export interface NodeInspectCheckTestResult {
   raw: { node: string; out: string | null; rc: number | null; stderr: string }[];
   check: NodeInspectCheck;
 }
-
 
 export interface NodeInspectRunRequest {
   mode: InspectMode;

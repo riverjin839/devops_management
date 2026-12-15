@@ -31,8 +31,6 @@ interface Props {
   hasAgentData: boolean;
   canApply: boolean;
   applyHint?: string;
-  /** 키 → OS 파라미터 감시 변경 이력 주소. */
-  changesHref: (key?: string) => string;
   onReapply: (groupId: string | null, nodes: string[]) => void;
   onOpenHistory: () => void;
   /** 구성 요소 대표 버전 한 줄(버전 탭 데이터) — 없으면 줄을 그리지 않는다. */
@@ -49,7 +47,7 @@ function groupRows(rows: ServiceConfigDriftRow[]) {
   return [...out.values()];
 }
 
-export function ServiceSummary({ status, clusterId, hasAgentData, canApply, applyHint, changesHref, onReapply, onOpenHistory, versionLine }: Props) {
+export function ServiceSummary({ status, clusterId, hasAgentData, canApply, applyHint, onReapply, onOpenHistory, versionLine }: Props) {
   const d = status.drift;
   const lastRun = status.lastRun;
   const runSt = lastRun ? RUN_STATUS[lastRun.status] : null;
@@ -147,7 +145,7 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
         <MacCard title="열린 알람" titleExtra={(
           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">{status.alerts.length}건
             <InfoHint label="열린 알람" text={!isLinux ? `${WATCH_SOURCE_HINT[status.service] ?? ''} 바뀐 값은 변경 알람, 기준 버전과 다른 값은 드리프트 알람으로 열리고, 값이 기준으로 돌아오면 드리프트 알람은 닫힌다. 확인(ack)한 알람은 빠진다.`
-              : hasAgentData ? '노드 파라미터 에이전트가 만든 알람 중 확인(ack)하지 않은 것. 값이 기준으로 돌아오면 위반 알람은 다음 보고 때 닫힌다.' : 'OS 파라미터 감시 화면의 설치 안내대로 노드 파라미터 에이전트를 배포하면 변경·위반 알람이 여기에 모인다.'} />
+              : hasAgentData ? '노드 파라미터 에이전트가 만든 알람 중 확인(ack)하지 않은 것. 값이 기준으로 돌아오면 위반 알람은 다음 보고 때 닫힌다.' : '노드 파라미터 에이전트를 배포하면 변경·위반 알람이 여기에 모인다.'} />
           </span>
         )}
           actions={<Link to={`/alerts?cluster=${clusterId}`} className="text-xs text-primary hover:underline">알람 인박스</Link>} bodyPadding="p-0">
@@ -176,8 +174,7 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
       )}
 
       {(
-        <MacCard title="최근 변경" titleExtra={<span className="text-xs text-muted-foreground">24시간 · {status.recentChanges.length}건</span>}
-          actions={isLinux ? <Link to={changesHref()} className="text-xs text-primary hover:underline">변경 이력 전체</Link> : undefined} bodyPadding="p-0">
+        <MacCard title="최근 변경" titleExtra={<span className="text-xs text-muted-foreground">24시간 · {status.recentChanges.length}건</span>} bodyPadding="p-0">
           {status.recentChanges.length === 0 ? <EmptyState compact title="24시간 안 변경 없음" /> : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px]">
@@ -187,7 +184,7 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
                     <tr key={`${c.node}|${c.key}|${i}`}>
                       <td className={`${TD} text-xs text-muted-foreground whitespace-nowrap`}>{c.detectedAt ? formatDateTime(c.detectedAt) : '—'}</td>
                       <td className={`${TD} text-xs`}>{c.node}</td>
-                      <td className={`${TD} font-mono text-xs break-all`}>{isLinux ? <Link to={changesHref(c.key)} className="text-primary hover:underline">{c.key}</Link> : c.key}</td>
+                      <td className={`${TD} font-mono text-xs break-all`}>{c.key}</td>
                       <td className={`${TD} font-mono text-xs break-all`}>{c.oldValue ?? '없음'} → {c.newValue ?? '없음'}</td>
                       {!isLinux && <td className={`${TD} text-xs text-muted-foreground whitespace-nowrap`}>{SOURCE_LABEL[c.source ?? ''] ?? c.source ?? '—'}</td>}
                     </tr>

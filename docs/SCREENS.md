@@ -603,80 +603,15 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 클러스터 추이 (`/cluster-trends`, `/cluster-trends/:clusterId`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/trends` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
-
-- **파일**: `frontend/src/pages/ClusterTrendsPage.tsx` (+ `components/k8s/NodeMultiSelect.tsx`, `components/common/EmptyState.tsx`(`EmptyState`·`ErrorState`), `lib/chartTokens.ts`(`CHART_TOOLTIP_PROPS`·`chartAxisTick`), Recharts `LineChart`).
-- **목적 / UX**: 선택한 노드×지표(CPU·메모리·디스크·디스크 I/O·네트워크·네트워크 오류) 조합의 Prometheus 시계열을 (노드 × 지표) 카드 그리드로 나란히 비교해 시간대별 추이를 훑는 화면. 노드/지표를 최소 1개씩 선택해야 조회(과수집 방지).
-- **UI 구성**:
-  - `ClusterSidebar` — `iconOnly` 단일 선택, URL 파라미터 동기화.
-  - 컨트롤 바 MacCard — 시간창(30m/1h/6h/24h/7d) 토글(`aria-pressed`), 지표 토글 버튼, `NodeMultiSelect`(상한 = 응답 `max_nodes`, listbox + 방향키·Esc, `key={clusterId}` 로 클러스터마다 재마운트), 이름/최신값 정렬, 카드 열 수(1/5/10/20 — 정적 `grid-cols-*` 맵), **새로고침** 버튼, **자동 갱신** 토글(30m·1h 창은 60초 기본 켬, 6h 이상 끔, 탭이 숨겨지면 멈춤 — D-184 ⑤).
-  - 시간창·지표·열 수는 URL(`useUrlParams` — `range`·`metrics`·`cols`)에 남는다. 노드 선택은 **클러스터별로 따로** 기억한다(`nodesByCluster` — 클러스터를 바꿔도 이전 클러스터 노드로 질의하지 않음).
-  - 상태: 조회 실패 → `ErrorState`(다시 시도), offline·데이터 없음 → `EmptyState`(서버 `hint` + 클러스터 정보 수정 링크 `/cluster-manage/:id/edit`), dropped(상한 초과 노드 제외) 안내.
-  - 차트 그리드 — 셀 = `{node}__{metric}`, 각 셀에 최신값(`text-foreground`, 선 색만 `--chart-*`) + `LineChart`(recharts, `connectNulls`, 툴팁은 팝오버 토큰). 지표별 실패는 셀에 "조회 실패 — 사유"(값 없음과 구분), 셀마다 sr-only 요약(노드·지표·최신값·구간 최소/최대). 빈 값은 `—`.
-- **Frontend**: `useClusterTrends` (`hooks/useClusterTrends.ts` — `placeholderData` 는 **같은 클러스터일 때만** 이전 결과, `enabled: nodes>0 && metrics>0`, `autoMs` 주기 갱신 + `refetchIntervalInBackground: false`). `useClusters`. api.ts: `clusterTrendsApi.get(clusterId, {range, metrics, nodes})`(timeout 35초).
-- **Backend**: `GET /api/v1/k8s/{clusterId}/trends` — 라우터 `backend/app/routers/cluster_trends.py`(prefix `/k8s`, `_cluster_scoped` read). 클러스터별 Prometheus(`Cluster.prometheus_url`/`prometheus_enabled`, 없으면 전역 `PROMETHEUS_URL` fallback)로 PromQL 질의 — 지표 6종을 **병렬**로, 전체 예산 25초(`_TRENDS_BUDGET_SECONDS`). 응답 `{range, step, status, error, hint, dropped, max_nodes, node_label, metrics: {<m>: {unit, error, series}}}`. 노드 라벨은 클러스터 컬럼 `trend_node_label`(클러스터 정보 수정 "추이 노드 라벨 (선택)"), 비었거나 `auto` 면 `node` → `kubernetes_node` → `instance` 순으로 시리즈가 나오는 첫 라벨을 자동 탐지(10분 캐시) — env `PROMETHEUS_NODE_LABEL` 은 표준 후보 밖 이름일 때 자동 탐지 첫 후보로 쓰는 배포 전역 fallback(D-185). 노드 상한은 `settings.trends_max_nodes` → 응답 `max_nodes`.
-- **핵심 기능**:
-  - 노드×지표 매트릭스 시계열 카드 그리드, 컬럼 수/정렬 커스터마이즈.
-  - 시간창 5종, 지표 6종 토글 조합, 수동 새로고침 + 시간창별 자동 갱신.
-  - 조회 실패·부분 실패·연동 꺼짐·라벨 불일치를 "데이터 없음"과 구분해 원인과 고칠 위치(`hint`)를 보여준다.
-  - `%`/`B/s` 단위 자동 포맷팅 및 값 없음(`null` → `—`) 처리.
-- **요청사항 (수정 요청)**:
-  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+- **제거됨(2026-12-15)**: 상단 메뉴 「차트」와 함께 화면을 지웠다. 옛 주소·`/manager/clusters/:id/trends` 는 클러스터 상태 탭으로 redirect 된다. 백엔드 API(`/k8s/{id}/trends`)는 남아 있다.
 
 ### K8s 실시간 이벤트 (`/k8s-events`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/events` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
-
-- **파일**: `frontend/src/pages/K8sEventsPage.tsx`.
-- **목적 / UX**: kubewatch 웹훅으로 수집된 K8s 이벤트(Pod/Node/Deployment/PVC 등)를 심각도(critical/warning/info)별로 필터링해 확인하고 필요 시 삭제하는 이벤트 로그 화면. 클러스터별 필터 또는 전체 클러스터 통합 조회 지원.
-- **UI 구성**:
-  - `ClusterSidebar` — `iconOnly` + `allowAll`(`allLabel="전체 클러스터"`) 단일 선택.
-  - 심각도 필터 탭(전체/Critical/Warning/Info) + 새로고침 버튼.
-  - 요약 카운터(critical/warning/info 건수) — 심각도 필터·페이지와 무관한 서버 집계(`GET /events/stats`, D-111). 표시 건수/총 건수.
-  - 이벤트 테이블(시각/심각도/Kind/이름/네임스페이스/Reason/메시지) — 이름 셀 버튼(키보드·`aria-expanded`)이나 행 클릭으로 raw JSON(`LogViewer`) 펼침, 행별 삭제 버튼. 목록 아래 "N / 총 M건" + **더 보기**(100건 단위, D-111).
-  - 조회 실패는 "이벤트 없음" 대신 오류+다시 시도, 30초 갱신만 실패하면 목록 위 경고 한 줄(D-104).
-- **Frontend**: `useK8sEventsPaged({clusterId, severity})`(`useInfiniteQuery`, 30초 `refetchInterval`), `useK8sEventStats(clusterId)`, `useDeleteK8sEvent`(`hooks/useK8sEvents.ts`). `useClusters`. api.ts: `k8sEventsApi.{list,stats,delete}`.
-- **Backend**: `GET /api/v1/events/` (`response_model=K8sEventListResponse`, `has_more`·`next_cursor` — "더 보기"는 키셋 `cursor`, `services/list_cursor.py`), `GET /api/v1/events/stats`(심각도별 건수, `/{id}` 보다 먼저 선언), `DELETE /api/v1/events/{id}`(operator + 클러스터 operate, 안 보이는 이벤트는 404 — D-102) — 라우터 `backend/app/routers/k8s_events.py`(조회용 `router`, prefix `/events`; 별도 `ingest_router`가 kubewatch 웹훅 수신 담당, `/api/v1` 최상위 마운트로 인증 미들웨어 제외). 모델: `models/k8s_event.py`(`K8sEvent` — `event_type`, `resource_kind`, `resource_name`, `namespace`, `reason`, `message`, `severity`, `raw` JSONB, `received_at`).
-- **핵심 기능**:
-  - 클러스터별/전체 이벤트 조회, 심각도 필터.
-  - 30초 주기 자동 새로고침 + 수동 새로고침.
-  - 이벤트 상세(raw JSON) 인라인 펼침.
-  - 이벤트 개별 삭제(확인 창, viewer 는 사유와 함께 비활성, 실패 토스트).
-  - **클러스터 귀속(D-101)**: kubewatch 페이로드엔 클러스터가 없어 웹훅 URL 에 `?cluster=<이름|id>` 를 붙여 귀속한다(못 찾으면 미지정 저장+`warning`). 미지정 이벤트는 "전체 클러스터"에만 보이고, 클러스터를 골랐는데 비어 있으면 설정 방법을 안내한다. critical 알림은 그 클러스터를 볼 수 있는 사용자에게만.
-- **URL 상태(D-029)**: `?cluster=` · `sev`. 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
-- **요청사항 (수정 요청)**:
-  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+- **제거됨(2026-12-15)**: 상단 메뉴 「차트」와 함께 화면을 지웠다. 옛 주소·`/manager/clusters/:id/events` 는 클러스터 상태 탭으로 redirect 된다. kubewatch 수신·이벤트 API(`/events`)와 네임스페이스 대시보드의 이벤트 스트림은 남아 있다.
 
 ### Observability 지표 대시보드 (`/observability`, `/observability/:clusterId`)
 
-> **허브로 통합(2026-10-22, D-240)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/metrics` 의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect(클러스터·쿼리 보존). 레일·h1·`PageShell` 은 허브가 그리고(`lib/k8sHub.ts` 컨텍스트), 아래 설명의 나머지는 그대로다.
-
-- **파일**: `frontend/src/pages/ObservabilityPage.tsx` (+ `components/observability/{MetricsTable,RulesTable,TargetsTable,ActiveAlertsTable,MetricEditModal,DisabledMetricsSection,ObservabilitySettingsDialog,shared}`).
-- **목적 / UX**: 클러스터에 깔린 관측 스택(`kube-prometheus-stack`, 이후 `alert-forwarder`/`opensearch-stack`/`fluent-operator`)의 **개별 지표를 dense 리스트 테이블**로 한 화면에서 훑는다. 하단의 PromQL 카드(`MetricCardsPanel`)와 달리 수십 개 지표를 스캔하는 용도.
-- **UI 구성**:
-  - `ClusterSidebar` — `iconOnly` 단일 선택(클러스터별 Prometheus 를 봐야 하므로 `allowAll` 없음).
-  - 상단 `PageHeader` "관측 지표"(2026-10-14, D-117) — 예전 "Observability 모듈" 카드 제목을 페이지 제목으로 올렸다.
-  - 모듈 탭(카드 래퍼 없는 pill 줄, `aria-pressed`) — 지표가 없는 "준비 중" 모듈도 선택할 수 있고, 본문 `EmptyState` 에서 첫 지표를 추가하면 활성화된다(D-186 ③).
-  - 뷰 탭(`role=tablist/tab`) — **지표 / 알람 규칙 / 스크레이프 대상 / 발화 중 알람** (kube-prometheus-stack 에서만 4종 전부). 뷰·규칙 상태·대상 상태·모듈·검색어는 URL(`useUrlParams` — `view`·`state`·`health`·`module`·`q`)에 남는다.
-  - 툴바 — `SourceBadge`(실시간 vs 스냅샷 n분 전, 오래됨 표시, 갱신이 실패하면 "갱신 실패 · 마지막 성공 n분 전"), 지표 추가, 새로고침, 설정(톱니 — `ObservabilitySettingsDialog`, push 스냅샷 "오래됨" 기준 분, admin 만 저장). 쓰기 버튼은 viewer 에게 숨기지 않고 `useCanOperate` 로 비활성 + 사유.
-  - 상태 분기 — 클러스터 미선택 → 로딩 → 조회 실패 `ErrorState`(다시 시도) → `offline` `OfflineState`(서버 사유 + 연동 꺼짐이면 클러스터 정보 수정 링크) → 빈 배열. 일부 소스 실패(`errors[]`)·오래된 스냅샷(`stale`)·`source=partial` 은 표 위 `ObservabilityNotice` 로 "목록이 불완전" 안내(빈 문구 대신 사유).
-  - 지표 테이블 — 상태 dot(색 + 라벨) · 지표 · 카테고리 · 현재값 · 임계 · 대상(라벨) · PromQL · 편집. 행 첫 셀 `ExpandButton`(`aria-expanded`, 키보드)으로 설명/전체 라벨/PromQL/참고문서 펼침(알람 규칙·스크레이프 대상·발화 중 알람 표도 같음). 상단에 정상·경고·심각·수집 불가 요약 pill. 표 아래 **사용 안 함 N개** 접힘 섹션(`DisabledMetricsSection`) — 꺼 둔 지표를 편집·다시 켬.
-  - 지표 편집 모달(`MetricEditModal`) — **미리 조회** 버튼으로 저장 전 PromQL 을 선택 클러스터에서 시험 조회(샘플 최대 20개, 인라인 결과 — 실행 로그 대상 아님), 지표 삭제는 `ConfirmDialog`(danger), 지표 정의 로딩 중엔 편집 버튼 비활성(사유 표시). 서버에는 단건 조회 `GET /metrics/{id}` 도 있다.
-  - 표기 — 상태값 라벨 맵(발화·대기·비활성·기록 규칙 / 정상·중단·알 수 없음 / 심각·경고·정보, 원문은 `title`), 빈 값 `—`.
-  - 하단 MacCard "PromQL 카드"(`components/dashboard/MetricCardsPanel.tsx`, 2026-10-22 구 `/cluster-overview` 에서 이관) — `metric_cards` 전역 카드(클러스터 선택과 무관, `PROMETHEUS_URL` 기준) 조회·추가·편집·삭제. 추가/편집 `AddMetricCardModal`(공유 범위 `TenantScopeSelect` 포함), 삭제 `ConfirmDialog`. 쓰기는 `useCanOperate` 비활성 + 사유. 훅 `useMetricCards`/`useMetricResults`/`useDeleteMetricCard`, 백엔드 `routers/promql.py`.
-- **Frontend**: `useObservabilityModules`, `useObservabilityMetrics`(`include_disabled=true`), `useMetricValues`, `usePromRules`, `usePromTargets`, `usePromActiveAlerts`(`hooks/useObservability.ts`, 30초 `refetchInterval`), `useCreateMetric`/`useUpdateMetric`/`useDeleteMetric`, `usePreviewMetric`, `useObservabilitySettings`/`useUpdateObservabilitySettings`, `useCanOperate`. `useClusterRouteParam('/observability')`, `useUrlParams`. api.ts: `observabilityApi.*`(`previewMetric`·`settings`·`updateSettings` 포함).
-- **Backend**: 라우터 `backend/app/routers/observability.py`.
-  - 조회: `GET /api/v1/observability/{modules,metrics,metrics/values,metrics/{id}}`(`?include_disabled`), `GET /observability/prometheus/{rules,targets,active-alerts}`. 조회 4종(`metrics/values`·`rules`·`targets`·`active-alerts`)은 **캐시를 보기 전에** `_visible_cluster` 로 클러스터 read 권한을 확인한다 — `cluster_id` 생략(전역 Prometheus)은 admin 만, 그 외 422(D-181). 응답에 `errors[]`(소스별 실패 사유)·`stale`·`snapshot_age_sec`, 발화 중 알람은 `source=partial` 가능(D-183).
-  - 카탈로그(`require_operator`, 감사 `observability.module.*`·`observability.metric.*` — id·이름만): 모듈 `POST`·`PUT`·`DELETE /observability/modules`, 지표 `POST`·`PUT`·`DELETE /observability/metrics`, `POST /observability/metrics/preview`(`{cluster_id, query}` → 샘플 `[{labels:[{k,v}], value}]` 최대 20, fail-safe).
-  - 설정: `GET /observability/settings` · `PUT`(admin) — AppSetting `observability.settings.stale_minutes`(기본 15, 1~1440), 서비스 `services/observability/view_settings.py`.
-  - 모델: `models/observability.py`(`ObservabilityModule`/`ObservabilityMetric`/`ObservabilitySnapshot`). 서비스: `services/prometheus_service.py`(rules/targets/status 확장) · `services/alertmanager_service.py`.
-- **핵심 기능**:
-  - 지표 카탈로그가 **DB 행**이라 PromQL·임계값·표시형식을 화면에서 편집(CLAUDE.md §UI-First) — 저장 전 미리 조회, 삭제 확인, 사용 안 함 지표 재활성. 새 모듈도 지표 행 추가만으로 활성화.
-  - 수집 경로 2종 — `pull`(PEP 가 직접 조회) / `push`(in-cluster 수집기 스냅샷). 클러스터의 `observability_mode` 로 결정하고 응답의 `source`/`collectedAt`/`stale` 로 신선도 표시("오래됨" 기준은 화면 설정).
-  - Prometheus/Alertmanager 미도달 시 500 이 아니라 `offline` + 안내 문구(fail-safe 계약) — 화면은 미도달·조회 실패·부분 실패를 "없음"과 구분해 보여준다.
-  - 테넌트 격리 — 다른 테넌트 클러스터의 지표·규칙·대상·알람은 캐시가 데워져 있어도 403.
-- **요청사항 (수정 요청)**:
-  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+- **제거됨(2026-12-15)**: 상단 메뉴 「차트」와 함께 화면을 지웠다. 옛 주소·`/manager/clusters/:id/metrics` 는 클러스터 상태 탭으로 redirect 된다. 알람 인박스(`/alerts`)가 쓰는 `/observability/alerts*` API 는 남아 있다.
 
 ### 알람 인박스 (`/alerts`)
 
@@ -754,48 +689,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 운영 점검 콘솔 (`/ops-checks`, `/ops-checks/:clusterId`)
 
-> **허브로 통합(2026-10-23, D-240 3단계)**: 레거시 콘솔 — 옛 URL 은 같은 점검 카탈로그를 종합 상태와 함께 보여 주는 K8s 클러스터 허브 개요 뷰(`/manager/clusters/:clusterId/overview`)로 redirect 된다. 페이지 컴포넌트는 아일랜드 패널 호환으로만 남는다.
-
-> **점검 ▸ 점검 항목 뷰(2026-11-23, D-242)**: 이 페이지가 K8s 클러스터 허브 `/manager/clusters/:clusterId/checks` 로 마운트된다(허브 안에서는 h1·레일을 허브가 그리고 「클러스터 상세」·「결과 리뷰」 링크는 탭이 대신해 숨긴다). 옛 `/ops-checks(/:clusterId)` 는 이 뷰로 redirect(아래 개요 redirect 기록은 이력). `?run=<id>` 쿼리가 있으면 그 실행 묶음의 진행 카드를 연다(개요 「전체 점검」의 「점검 항목에서 보기」). 실행 진행 카드·항목 상세 모달은 `components/ops-check/OpsRunProgressCard.tsx`·`OpsRunItemDetailModal.tsx` 로 분리돼 개요와 공유하고, 표의 실행 버튼은 `useCanOperate` 로 viewer 비활성 + 사유.
-
-> **레거시(2026-10-13, D-129)** — 사이드바 「클러스터 · 점검」그룹에서 제외됐다. 같은 패널을 종합 상태까지 포함해 보여주는 클러스터 상세가 정본이다(지금은 K8s 클러스터 허브 개요 `/manager/clusters/:clusterId/overview`). 이 라우트는 2026-10-23(D-240 3단계)부터 허브 개요로 redirect 되고, 페이지 컴포넌트는 아일랜드 패널 호환으로만 남는다.
-
-- **파일**: `frontend/src/pages/OpsCheckConsolePage.tsx` (+ `components/common/ClusterSidebar`, `components/common/LogViewer`, `components/common/StatusBadge`)
-- **목적 / UX**: 클러스터 하나를 골라 `deep_check`/`addon`/`batch_job(SSH)`/`playbook(Ansible)` 등 소스가 다른 점검 항목을 하나의 카탈로그 테이블에 모아 놓고, 카테고리(OS/K8s/Storage/Network/앱서비스)·이름 검색으로 필터링해 개별 실행 또는 체크박스 다중 선택 후 일괄 실행할 수 있게 한다. 실행 중 진행 상황을 실시간(폴링)으로 보여주고, 완료된 항목은 모달로 상세 로그(JSON)를 연다.
-- **UI 구성**:
-  - `ClusterSidebar` — `iconOnly` + 단일 선택(`selectedId`/`onSelect`), `allowAll` 없음(반드시 특정 클러스터 URL로 리다이렉트).
-  - MacCard "점검 항목" — 카테고리 필터 pill 바 + 검색창 + 전체선택 체크박스 + 선택 실행 버튼 + 카탈로그 테이블(이름/분류/실행기술(`ExecTechBadge`, D-062)/상태/작업).
-  - MacCard "실행 진행" — 활성 run 이 있을 때만 표시, 항목별 상태(대기/실행중/완료/실패/취소)와 총계(정상/경고/위험/실패) 라이브 업데이트. 헤더에 「로그 보기」(`useLogPref('ops-check-run')` — 항목별 시각·판정·사유를 시간순 `LogViewer` 로, 2초 폴링)·실행 중 「취소」(`POST /api/v1/ops-checks/runs/{id}/cancel` — 남은 항목 건너뜀, 실행 중 항목은 끝까지).
-  - 항목 상세 모달 — `LogViewer` 로 `details` JSON 렌더.
-  - 헤더에 `/daily-check/review/:clusterId`, `/daily-check/settings` 로의 바로가기 링크.
-- **Frontend**: `useClusters`(cluster 목록), `useOpsCheckCatalog(clusterId)`, `useStartOpsRun()`, `useOpsRun(activeRunId)`(2초 폴링, 완료 시 정지), `useOpsRunItems(runId, isRunning)`(실행 중일 때만 2초 폴링). 로컬 state: `selected`(Set), `category`, `search`, `activeRunId`, `detail`. api.ts: `opsCheckApi.catalog`, `opsCheckApi.run`, `opsCheckApi.getRun`, `opsCheckApi.getRunItems`.
-- **Backend**: `GET /api/v1/ops-checks/catalog/{cluster_id}`, `POST /api/v1/ops-checks/run`, `GET /api/v1/ops-checks/runs/{run_id}`, `GET /api/v1/ops-checks/runs/{run_id}/items` — `backend/app/routers/ops_check.py`. 서비스는 `backend/app/services/ops_check_service.py`(`OpsCheckService.build_catalog`/`create_run`/`execute_run`). 실행은 `POST /run` 에서 Celery(`run_ops_check_batch.delay`) 로 enqueue 하고 브로커 부재 시 동기 폴백. 모델: `OpsCheckRun`/`OpsCheckRunItem` (`backend/app/models/ops_check.py`).
-- **핵심 기능**:
-  - 소스가 다른 4가지 점검(deep_check/addon/batch_job/playbook)을 단일 카탈로그로 통합 표시.
-  - 개별 실행(`runOne`)과 다중 선택 일괄 실행(`runSelected`) 모두 동일한 `OpsCheckRun` 묶음으로 생성.
-  - 실행 중 폴링 기반 진행률 표시(`ok/warn/crit/error` 카운트).
-  - `enabled === false`(비활성 — cron 미실행) 항목도 카탈로그에 노출하되 뱃지로 구분, 수동 실행은 허용.
-  - 항목별 상세 로그(JSON details) 모달.
-  - 카탈로그 항목에 `view`(허브 보기 id)가 있으면 작업 칸에 「결과 보기」 링크(`/manager/clusters/:id/<view>`) — 지금은 `node_inspector` 심층 점검 → 노드 인스펙터 탭. 이 행의 마지막 상태는 인스펙터 탭에서 직접 돌린 가장 최근 완료 실행(정기·업그레이드 전)과 비교해 더 최근 것을 쓴다(클러스터 상태 아이콘에도 반영).
-- **요청사항 (수정 요청)**:
-  - _(여기에 개선/수정 요청을 직접 적어주세요)_
-  - **[2026-09-08, D-063·D-066]** 이 화면을 `/clusters/:id` 클러스터 상세로 승격: 헤더에 종합 상태+원인 카드 추가, 카탈로그에 core_bundle(기본 점검) 행 포함, 카탈로그 소스에 배치잡(SSH)·플레이북(Ansible) 편입(`ops_check_service.py` 의 "단계 1 이후" 미구현 어댑터), 행별 설정 편집 딥링크. 설계안: [점검 체계 통합 설계안](https://claude.ai/code/artifact/9d204e4a-c106-48e8-91b8-4d0b37ebc250) §1·§5
-    - **[2026-09-09, 로드맵 3단계 완료분]** "승격"은 기존 화면을 고치는 대신 카탈로그·실행·로그 UI 를
-      `components/ops-check/ClusterOpsCheckPanel.tsx` 로 추출해 신규 `/clusters/:id`(아래 섹션)와
-      공유하는 방식으로 구현했다 — `/ops-checks/:clusterId` 는 당시 레거시 링크·북마크·아일랜드 패널
-      호환을 위해 남겨 뒀다(내용은 동일한 패널 — 2026-10-23 D-240 3단계부터 허브 개요로 redirect). 종합 상태+원인 카드, core_bundle 행 포함은
-      `/clusters/:id` 쪽에만 추가됐다.
-    - **[2026-09-15, D-066 완료]** 배치잡(SSH)·플레이북(Ansible) 카탈로그 편입 처리 —
-      `OpsCheckService._catalog_batch_jobs`/`_catalog_playbooks` 가 그 클러스터의 등록된
-      `BatchJob`/`Playbook` 행을 카탈로그에 추가하고, `_run_batch_job`/`_run_playbook` 이 개별·일괄
-      실행을 지원한다. 자격증명은 배치잡에 저장된 스케줄용 자격증명만 쓰며(무인 실행), 없으면
-      그 사유가 결과 메시지에 남는다. `SOURCE_LABEL`/`OpsCheckSource` 는 이번 작업 전부터 이미
-      4-way 로 준비돼 있었다(프론트가 백엔드보다 먼저 만들어져 있던 상태).
-    - **[2026-09-15, D-062 배지 통일]** "소스" 컬럼이 `SOURCE_LABEL`(점검/애드온/SSH/Ansible)
-      대신 매트릭스와 같은 `ExecTechBadge` 를 쓰도록 교체 — `OpsCheckService.build_catalog()` 가
-      항목마다 `exec_tech`(K8s API/kubectl/HTTP/PromQL/SSH bash/SSH python/Ansible 등)를 계산해
-      `CatalogItem.execTech` 로 내려준다. `SOURCE_LABEL` 자체는 exec_tech 를 못 구하는 예외
-      상황의 폴백으로만 남아 있다.
+- **제거됨(2026-12-15)**: 클러스터 화면 점검 ▸ 점검 항목 뷰(`OpsCheckConsolePage`)를 지웠다. 옛 주소·`/manager/clusters/:id/checks` 는 K8S 인스펙터로 redirect 된다. 클러스터 상태 아이콘이 쓰는 `/ops-checks/summary` API 는 남아 있다.
 
 ### 클러스터 상세 (`/clusters`, `/clusters/:clusterId`)
 
@@ -1477,25 +1371,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### OS 파라미터 감시 (`/os-param-watch`)
 
-> K8s 클러스터 허브 `/manager/clusters/:clusterId/os-param-watch`(**점검** 카테고리)의 서브뷰로만 마운트된다. 옛 형식 URL `/os-param-watch` 는 그 뷰로 redirect. 아일랜드 패널(`panelRegistry`)로도 임베드된다(그때는 자체 `ClusterSidebar iconOnly`).
-
-- **파일**: `frontend/src/pages/NodeParamWatchPage.tsx` (+ `components/node-param-watch/{NodeParamNodesCard,NodeParamChangesCard,NodeParamRulesCard,NodeParamRuleDialog,NodeParamInstallCard}.tsx`)
-- **목적 / UX**: 노드마다 떠 있는 **노드 파라미터 에이전트(DaemonSet)** 가 보고한 커널 파라미터(sysctl)를 보고, 값 변경·기준값 위반·런타임↔영구 설정(`/etc/sysctl.d` 등) 불일치·에이전트 무응답을 확인한다. 알람 자체는 백엔드가 **알람 인박스**(`/alerts`, source `node-param-agent`)로 보낸다 — 이 화면은 상태·이력·규칙·설치 화면이고 **실행 버튼이 없다**(수집은 에이전트가 한다). SSH 로 읽는 서비스 구성 LINUX(OS) 「현재 값 수집」과 달리 자격증명이 필요 없다.
-- **에이전트 1.1.0**: 커널 파라미터에 더해 서비스 구성 변경 감지용 설정 파일(containerd `config.toml`·kubelet `config.yaml` — 보고 응답 `files` 로 경로를 받음)을 읽어 보고한다. 설치 매니페스트(`GET …/manifest`)는 그 디렉터리(`/etc/containerd`·`/var/lib/kubelet`, 적용 설정 경로 기준)를 읽기 전용으로 추가 마운트한다 — 이미 설치한 에이전트는 재배포해야 한다.
-- **UI 구성**: `PageHeader`(우측 "알람 인박스" 링크) + `SegTabs mode="tabs"` 4개. 탭·키 필터는 URL 쿼리(`?tab=nodes|changes|rules|install&param=<키>` — 서비스 구성 행 배지·요약에서 바로 연결).
-  - **노드 상태**: `MacCard` 표 — 노드(IP) · 에이전트(보고 중/보고 지연/무응답/보고 없음 + 마지막 보고 상대시각·버전·읽기 오류) · 기준 위반 · 영구 설정 불일치 · 마지막 변경 · 목록에서 지우기(operator, danger 확인). 행을 펼치면 파라미터별 현재 값 · 영구 설정(값을 정한 `파일:줄`) · 기준 · 판정. 검색·"문제 있는 노드만". 보고한 노드가 없으면 `EmptyState` → 에이전트 설치 탭. 정상은 중립색, 비정상만 상태색. 탭 라벨에 문제 노드 수.
-  - **변경 이력**: 감지 시각 · 노드 · 파라미터 · 이전→새 값(생김/사라짐) · **변경 구간**(마지막으로 같은 값을 본 시각 이후) · 출처(에이전트/SSH 수집 — `kernel_param_drift` 점검이 남긴 이력도 함께).
-  - **감시 규칙**: 파라미터 · 범위(공통/이 클러스터, 클러스터 규칙에 가려진 공통 규칙 표시) · 적용 노드 glob · 기준(변경만 추적/=/≠/≥/≤/다음 중 하나) · 심각도 · 알람 종류 · 사용. 추가·편집 `NodeParamRuleDialog`(shadcn Dialog), 삭제 `ConfirmDialog`(danger). 쓰기는 `useCanOperate` 비활성 + 사유, 공통 규칙은 admin 만(사유 표시).
-  - **에이전트 설치**: 이 클러스터 UUID·PEP 주소·이미지를 채운 **설치 매니페스트**(Namespace+Secret+DaemonSet, 토큰은 자리표시자) 복사·내려받기 + 토큰 설정 여부 배지 + 권한 설명. 아래 **에이전트 설정**(admin) — 보고 주기(초)·무응답 알람(분)·에이전트 이미지·네임스페이스·PEP API 주소·TLS 검증.
-- **Frontend**: `useNodeParamNodes`/`useNodeParamChanges`(30초 폴링), `useNodeParamRules`, `useNodeParamManifest`, `useNodeParamSettings`, `useSaveNodeParamRule`/`useDeleteNodeParamRule`/`useDeleteNodeParamAgent`/`useUpdateNodeParamSettings`(`hooks/useNodeParamWatch.ts`, 성공 시 `['node-params']` 전체 무효화). api.ts: `nodeParamWatchApi.*`. 허브 안에서는 `useK8sHub()` 의 clusterId.
-- **Backend**: 라우터 `backend/app/routers/node_param_watch.py`.
-  - 수신(`ingest_router`, **JWT 없음**): `POST /api/v1/node-params/agent/report` — Bearer `NODE_PARAM_INGEST_TOKEN`(**미설정 시 503 fail-closed**, 불일치 401, 클러스터 없음 404). 응답 `{interval_sec, params[], changes, violations, mismatches, alerts_opened, alerts_resolved}` — 에이전트는 응답의 감시 목록·주기로 다음 보고를 한다(대상 편집 = 이 화면).
-  - JWT(`_cluster_scoped`): `GET /node-params/clusters/{id}/nodes` · `/changes` · `/manifest`, `DELETE /node-params/clusters/{id}/agents/{agent_id}`(operator), `GET/POST /node-params/rules` · `PUT/DELETE /node-params/rules/{id}`(operator, 공통 규칙은 admin, 클러스터 규칙은 그 클러스터 operate), `GET/PUT /node-params/settings`(PUT admin). 감사 `node_params.rule.*`·`node_params.agent.delete`·`node_params.settings.update`.
-  - 서비스 `services/node_param_watch/`(`rules` 순수 판정 · `service` 보고 처리·상태·워치독·기본 규칙 시드 · `settings` AppSetting `node_param_watch.settings` · `manifest`). 모델 `models/node_param_watch.py`(`NodeParamWatchRule`·`NodeParamAgent`), 값 이력은 `cluster_config_snapshots`(component `node_params:{node}`, 값이 바뀔 때만 새 행) + `os_param_changes`(`extra.source="agent"`).
-  - 알람(`alert_router.route_and_notify` 재사용): `NodeParamChanged`(변경 1회=1건) · `NodeParamBaselineViolation` · `NodeParamNotPersisted`(상태 전이 때만 열고 해소되면 resolved) · `NodeParamAgentOffline`(Celery Beat `node-param-agent-watchdog` 5분).
-  - 에이전트: 전용 Rust 이미지 `…/node-agent`(`agent-rs/`, 정적 바이너리 — 노드 500대 기준 상주 메모리·이미지 크기 최소화). `agent_image` 가 backend 이미지면 Python 에이전트(`python -m app.node_param_agent`)로 렌더(하위 호환). 배포 번들 `deploy/k8s/node-param-agent/`.
-- **요청사항 (수정 요청)**:
-  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+- **제거됨(2026-12-15)**: 클러스터 화면 점검 ▸ OS 파라미터 감시 뷰와 상단 노드 메뉴 항목을 지웠다(에이전트 설치·감시 규칙·변경 이력 화면 포함). 옛 주소·`/manager/clusters/:id/os-param-watch` 는 클러스터 상태 탭으로 redirect 된다. 에이전트 보고 수신·알람(`/node-params/*`)과 서비스 구성 LINUX 의 키별 알람·변경 표시는 남아 있다.
 
 ### 인프라 토폴로지 (`/infra-topology`)
 
