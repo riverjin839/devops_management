@@ -110,7 +110,7 @@ def cluster_detail(db: Session, cluster: Cluster) -> dict[str, Any]:
 
 
 def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note: Optional[str]) -> dict[str, Any]:
-    st = LS._ensure_state(db, cluster)
+    st = LS.ensure_state(db, cluster)
     if st.stage not in CAT.STAGE_GROUPS[:-1]:
         raise InspectorError(409, "마지막 단계입니다.")
     nxt = CAT.STAGE_GROUPS[CAT.STAGE_GROUPS.index(st.stage) + 1]
@@ -122,7 +122,7 @@ def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note:
                                   + ", ".join(b["title"] for b in g["blockers"][:5]))
     if g["warns"] and not ack_warns:
         raise InspectorError(409, f"경고 {len(g['warns'])}건 확인이 필요합니다.")
-    LS._move(st, nxt, actor, note, warns=[w["key"] for w in g["warns"]], kind="advance")
+    LS.move(st, nxt, actor, note, warns=[w["key"] for w in g["warns"]], kind="advance")
     db.commit()
     return LS.state_out(st)
 

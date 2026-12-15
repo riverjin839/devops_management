@@ -10,6 +10,10 @@
 
 1.151.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+
+- **옛 라이프사이클 판정 API 정리** — K8S 인스펙터 재설계로 화면에서 쓰지 않게 된 `/lifecycle/checks`·`/kinds`·`/clusters/{id}`(상세·실행 SSE·이력·수동 확인·단계 전환·단계 직접 지정)를 없앴다. `/lifecycle/overview` 만 남는다(단계별 수는 인스펙터 DAY 그룹 결과). 모델 `LifecycleCheck`·`LifecycleCheckResult`·`LifecycleRun`·`LifecycleKind` 와 부팅 시드·마이그레이션도 제거했다 — 기존 DB 의 해당 테이블·데이터는 지우지 않고 남긴다(백업 대상에서는 빠진다). 단계 상태(`lifecycle_cluster_states`)와 판정기(`services/lifecycle/probes.py`)는 인스펙터가 계속 쓴다.
+
 ## [1.151.0] - 2026-12-15
 
 ### Added
