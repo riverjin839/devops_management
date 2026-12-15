@@ -1179,13 +1179,15 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 클러스터 관리 (`/cluster-manage`)
 
+> **2026-12-15 (목업 개선안 반영)**: **카드 뷰 삭제**(`ClusterCard`·`ViewModeBar`·`?view=` 제거 — 표 하나). 필터 패널을 없애고 **한 줄 툴바**(검색 · 「문제만」 · 운영레벨 · 그룹 · 「초기화」 | 「네트워크 숨김」 · 「등록」(관리자, → Settings 클러스터 탭) · 일괄 재수집 진행 · `⋯` 도구)로 합쳤다. **기본 정렬 = 상태**(문제 먼저), 상태 정렬·검색 없음일 때 그룹마다 정상(Manager 정상 + CIDR 겹침 없음) 클러스터는 「정상 N개」 한 줄로 접힘(누르면 펼침). 그룹 머리글에 위험·경고 수. 머리글 설명 아이콘(ⓘ)을 없애고 **머리글 글자 hover = 설명**, 누르면 정렬. 행 **한 줄**(`py-1.5`) — 이름 = 수정 링크(hostname·갱신 시각은 hover), 수정 버튼은 `⋯` 메뉴 첫 항목, 「노드 IP」 열은 **「노드」 요약**(N대 · 공인 IP · 다중 IP · NIC 미수집, 노드별 IP 는 hover). 문제 행은 상태색 옅은 배경.
+
 > **2026-12-15**: 상태 칸을 DevOps Manager 패턴으로 바꿨다(`components/cluster-manage/ClusterLevelCell` — `LevelIcon` 상태 원 · `AlarmBadge` 열린 알람(→ 알람 인박스) · `ConfigBadge` 구성 문제, kubeconfig 없으면 「미등록」). 판정 원천은 점검 탭 결과(`ClusterCheckIcon`)에서 Manager 집계(`useManagerClusterMap` ← `useManagerOverview`)로 옮겼다. 위험·경고 행은 옅은 상태색(`levelRowTint`), 원 hover = 문제 사유, 원 클릭 = 클러스터 상태. 「문제만」 = Manager 판정 ≠ 정상 또는 CIDR 겹침, 상태 정렬 = 위험 → 알 수 없음 → 경고 → 정상. 아래 2026-11-24 서술은 이력이다.
 
 > **2026-11-24**: 상태 칸·카드의 「정상/경고/위험」 글자 배지를 `ClusterCheckIcon`(점검 탭 결과 원천, 누르면 점검 탭 문제 항목)으로 바꿨다. 「문제만」·상태 정렬도 같은 기준(+ CIDR 겹침).
 
 > **2026-10-15 (D-135)**: 자체 실행 로그(`appendLog`·LogViewer 카드·수동 SSE 파서)를 표준 실행 로그(`cluster-manage`)로 대체했다. 검증은 `components/cluster-manage/verifyLogged.ts`(`/verify/stream` → 단계 칩, 설정 화면과 공유), 재수집·IP 수집·일괄 수집(클러스터별 칩)·적용은 `runLogged`, 실패 재시도는 패널 버튼.
 
-- **파일**: `frontend/src/pages/ClusterManagePage.tsx` (+ `components/cluster-manage/{CiliumConfigModal,ClusterCard,ClusterTableRow,ClusterUpdateDiffDialog,ClusterCustomFieldsManager,StandardizeClusterNamesModal}`, `components/versions/NodeNicsCollectModal`)
+- **파일**: `frontend/src/pages/ClusterManagePage.tsx` (+ `components/cluster-manage/{CiliumConfigModal,ClusterLevelCell,ClusterTableRow,ClusterUpdateDiffDialog,ClusterCustomFieldsManager,StandardizeClusterNamesModal}`, `components/versions/NodeNicsCollectModal`)
 >
 > **2026-10-22 (디자인 검토 반영)**: 툴바 「문제만」(`?problems=1` — 상태 ≠ 정상 또는 CIDR 겹침) · 이름/상태/운영레벨 **머리글 클릭 정렬**(다시 누르면 수동). 쓰기 동사를 **재수집**으로 통일 — 편집 칸 ↻ = 재수집(미리보기), 노드 IP 칸 = 재수집(바로 반영, 확인), 툴바 = **일괄 재수집**(확인 다이얼로그에서 범위 선택: 노드 IP 빈 클러스터 / 지금 화면 목록). 적용 시 미리보기 값과 반영값을 대조해 다른 필드를 실행 로그·토스트로 표시(`diffFormat.ts` 공용 라벨·값 표기). 삭제는 이름 재입력(`ConfirmDialog confirmDisabled`) + 실행 로그, 이름 표준화는 "바뀐 N개 모두 적용" + 실행 로그(모달 안 `RunLogPanel`). 행·카드 실행 버튼은 `useCanOperate(cluster.id)` 로 테넌트 바인딩을 판정해 비활성 + 사유(역할 미달은 기존대로 숨김·"조회 전용"). 인라인 편집은 성공 시에만 닫힌다. 편집 칸 기본 폭 184px. 카드 뷰는 KPI 타일·중첩 박스 제거, 탭 `role="tablist"`, Cilium 설정 보기 버튼.
 - **목적 / UX**: 등록된 전체 클러스터를 테이블/카드 뷰로 관리 — 검색/필터/정렬/그룹화(지역·운영레벨), CIDR 겹침 감지, kubeconfig 기반 자동 정보 수집(diff 미리보기 후 적용), 커스텀 컬럼 추가, 드래그 정렬. `/cluster-manage/:id/edit`으로 이동해 상세 메타를 편집한다.
@@ -1209,7 +1211,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - 클러스터별 커스텀 컬럼 CRUD(`ClusterCustomFieldsManager`) + 값 편집 — 편집 진입 시점의 서버 값으로 초기화(stale draft 방지), 저장 실패 시 토스트+편집 유지
   - 이름 일괄 표준화(`StandardizeClusterNamesModal`), 노드 IP 일괄 수집 — 일괄 수집은 실행 전 `ConfirmDialog`(대상 수·이름 미리보기·hostname/CIDR/버전까지 갱신됨을 명시) → 진행률 `n/N` 버튼 표기 → 재클릭으로 중단, 결과는 완료/중단/부분 실패/전건 실패 구분 토스트(D-048)
   - 클러스터 삭제는 `ConfirmDialog`(danger) — Addon·Playbook·점검 이력 연쇄 삭제 범위를 명시(D-048)
-- **URL 상태(D-029)**: `?q=` · `level` · `sort` · `group` · `view` · `problems` (D-053, 공용 훅으로 이전). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
+- **URL 상태(D-029)**: `?q=` · `level` · `sort`(기본 status) · `group` · `problems` (D-053, 공용 훅으로 이전). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
 

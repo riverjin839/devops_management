@@ -1,6 +1,6 @@
 import { useRef, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Pencil, Trash2, AlertTriangle, RefreshCw, Loader2, ArrowUpRight, Cable, Server, GripVertical, Globe, Lock, ShieldCheck, MoreHorizontal } from 'lucide-react';
+import { Pencil, Trash2, AlertTriangle, RefreshCw, Loader2, ArrowUpRight, Cable, Server, GripVertical, ShieldCheck, MoreHorizontal } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -67,14 +67,14 @@ function EditableCell({
   canEdit?: boolean;
 }) {
   if (!canEdit) {
-    return <td className={`px-3 py-2.5 overflow-hidden ${className}`}>{children}</td>;
+    return <td className={`px-3 py-1.5 overflow-hidden ${className}`}>{children}</td>;
   }
   if (isEditing) {
-    return <td className={`px-3 py-2.5 overflow-hidden ${className}`}>{children}</td>;
+    return <td className={`px-3 py-1.5 overflow-hidden ${className}`}>{children}</td>;
   }
   return (
     <td
-      className={`px-3 py-2.5 overflow-hidden select-none cursor-pointer relative group hover:bg-primary/5 focus-within:bg-primary/5 transition-colors ${className}`}
+      className={`px-3 py-1.5 overflow-hidden select-none cursor-pointer relative group hover:bg-primary/5 focus-within:bg-primary/5 transition-colors ${className}`}
       onDoubleClick={(e) => { e.preventDefault(); onEnter(); }}
       onClick={(e) => {
         // 더블클릭 안전망 — detail===2 가 dblclick 보다 먼저 들어오므로 무시
@@ -153,7 +153,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
       className={`border-b border-border transition-colors group/row ${levelRowTint(mc?.level)}`}
     >
-      <td className="px-3 py-2.5 overflow-hidden">
+      <td className="px-3 py-1.5 overflow-hidden">
         <div className="flex items-center gap-2">
           {sortable && canEdit && (
             <button
@@ -185,20 +185,16 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                   ? <resolvedIcon.Component className="w-4 h-4" />
                   : <FallbackIcon className="w-4 h-4 opacity-50" />}
           </span>
-          <span className="font-medium text-sm text-foreground truncate" title={cluster.name}>{cluster.name}</span>
+          {/* 한 줄 — 마스터 호스트명·마지막 갱신(값이 스냅샷이라 "언제 것인지")은 이름 hover */}
+          <Link to={`/cluster-manage/${cluster.id}/edit`}
+            title={[cluster.name, cluster.hostname, cluster.updatedAt && `갱신 ${formatRelativeTime(cluster.updatedAt)}`].filter(Boolean).join('\n')}
+            className="truncate text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded">
+            {cluster.name}
+          </Link>
         </div>
-        {cluster.hostname && (
-          <p className="text-xs font-mono text-muted-foreground mt-0.5 ml-4 truncate" title={cluster.hostname}>{cluster.hostname}</p>
-        )}
-        {/* 값들은 전부 스냅샷이라 "언제 것인지"가 신뢰의 1차 변수 — 마지막 갱신 시각을 상시 노출 */}
-        {cluster.updatedAt && (
-          <p className="text-xs text-muted-foreground mt-0.5 ml-4" title={`마지막 갱신(수집·편집 포함): ${cluster.updatedAt}`}>
-            갱신 {formatRelativeTime(cluster.updatedAt)}
-          </p>
-        )}
       </td>
       {colVisible('status') && (
-      <td className="px-3 py-2.5 overflow-hidden">
+      <td className="px-3 py-1.5 overflow-hidden">
         <ClusterLevelCell clusterId={cluster.id} mc={mc} />
       </td>
       )}
@@ -252,7 +248,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       )}
 
       {colVisible('bgp') && (
-      <td className="px-3 py-2.5 overflow-hidden">
+      <td className="px-3 py-1.5 overflow-hidden">
         {cluster.bgpEnabled ? (
           <div>
             <span className="text-xs px-1.5 py-0.5 rounded bg-chart-6/15 text-chart-6-text border border-chart-6/30">BGP</span>
@@ -294,9 +290,10 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                 {ipBuckets.internal.groups.map((g, i) => (
                   <p key={i} className="text-sm font-mono text-foreground tabular-nums">{g}</p>
                 ))}
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {ipBuckets.internal.ips.length}개 노드
-                </p>
+                {/* 노드 수는 「노드」 열에 있다 — 그 열을 숨겼을 때만 여기 보인다 */}
+                {!colVisible('nodeip') && (
+                  <p className="text-xs text-muted-foreground mt-0.5">{ipBuckets.internal.ips.length}개 노드</p>
+                )}
               </div>
             ) : hasManual ? (
               <div title="수동 입력된 IP 리스트 (정규식)">
@@ -347,7 +344,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
 
       {/* bond0 — 모든 노드 bond0 IP 들 정규식/Glob 그룹화 (기본 숨김 — 도구 → 표시 컬럼) */}
       {colVisible('bond0') && (
-      <td className="px-3 py-2.5 align-top overflow-hidden">
+      <td className="px-3 py-1.5 align-top overflow-hidden">
         {ipBuckets.bond0.groups.length > 0 ? (
           <div>
             {ipBuckets.bond0.groups.map((g, i) => (
@@ -361,7 +358,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
 
       {/* bond1 (기본 숨김 — 도구 → 표시 컬럼) */}
       {colVisible('bond1') && (
-      <td className="px-3 py-2.5 align-top overflow-hidden">
+      <td className="px-3 py-1.5 align-top overflow-hidden">
         {ipBuckets.bond1.groups.length > 0 ? (
           <div>
             {ipBuckets.bond1.groups.map((g, i) => (
@@ -428,7 +425,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       )}
 
       {colVisible('maxpod') && (
-      <td className="px-3 py-2.5 text-sm text-center overflow-hidden">
+      <td className="px-3 py-1.5 text-sm text-center overflow-hidden">
         {cluster.maxPod
           ? <span className="font-mono text-foreground">{cluster.maxPod}</span>
           : <span className="text-muted-foreground text-sm">—</span>}
@@ -436,7 +433,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       )}
       {/* K8S / Cilium 버전 */}
       {colVisible('k8s') && (
-      <td className="px-3 py-2.5 overflow-hidden">
+      <td className="px-3 py-1.5 overflow-hidden">
         <div className="flex flex-col gap-1">
           {cluster.k8sVersion ? (
             <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/20 w-fit">
@@ -466,7 +463,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
 
       {/* 노드 IP 목록 — 노드당 여러 IP (bond0/bond1) + public/private 스코프 표시 */}
       {colVisible('nodeip') && (
-      <td className="px-3 py-2.5 overflow-hidden">
+      <td className="px-3 py-1.5 overflow-hidden">
         {(() => {
           if (!cluster.nodeIps) {
             const isCollecting = collectingNodeIpsId === cluster.id;
@@ -502,90 +499,26 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               master?: boolean;
               interfaces?: { name: string; ips: string[]; scopes?: string[]; operstate?: string | null }[];
             }[];
-            const shown = arr.slice(0, 4);
-            const rest = arr.length - shown.length;
             const multiCount = arr.filter((n) => (n.ips?.length ?? 0) > 1).length;
             const hasIfaces = arr.some((n) => (n.interfaces?.length ?? 0) > 0);
             const pubCount = arr.reduce((s, n) =>
               s + (n.interfaces ?? []).reduce((s2, ifc) =>
                 s2 + (ifc.scopes ?? []).filter((sc) => sc === 'public').length, 0), 0);
+            // 한 줄 요약 — 노드별 IP·NIC 목록은 칸 hover(압축 IP 범위는 「내부 IP」 열)
+            const detail = arr.map((n) => {
+              const ifaces = n.interfaces ?? [];
+              const ips = ifaces.length > 0
+                ? ifaces.map((ifc) => `${ifc.name} ${(ifc.ips ?? []).join(', ')}`).join(' · ')
+                : (n.ips?.length ? n.ips : n.ip ? [n.ip] : []).join(', ') || '?';
+              const ext = n.externalIp ?? n.external_ip;
+              return `${n.master ? '* ' : ''}${n.name}  ${ips}${ext ? ` · ext ${ext}` : ''}`;
+            }).join('\n');
             return (
-              <div className="text-xs font-mono space-y-0.5">
-                {shown.map((n) => {
-                  const ifaces = n.interfaces ?? [];
-                  if (ifaces.length > 0) {
-                    return (
-                      <div key={n.name} className="space-y-0.5"
-                        title={`${n.name}${n.externalIp ? ` · ext: ${n.externalIp}` : ''}`}>
-                        <div className={`flex items-center gap-1 ${n.master ? 'text-foreground' : 'text-foreground/80'}`}>
-                          {n.master && <span className="inline-block w-1 h-1 rounded-full bg-primary align-middle" />}
-                          <span className="text-xs text-muted-foreground truncate max-w-[120px]">{n.name}</span>
-                        </div>
-                        {ifaces.map((ifc) => {
-                          const scopes = ifc.scopes ?? [];
-                          const ips = ifc.ips ?? [];
-                          return (
-                            <div key={`${n.name}-${ifc.name}`} className="flex items-center gap-1 flex-wrap pl-2">
-                              <span className="text-xs text-muted-foreground">{ifc.name}</span>
-                              {ips.map((ip, i) => {
-                                const sc = scopes[i] ?? 'unknown';
-                                const isPub = sc === 'public';
-                                return (
-                                  <span key={ip}
-                                    className={`text-xs px-1 rounded inline-flex items-center gap-0.5 ${
-                                      isPub
-                                        ? 'bg-status-warning/10 text-status-warning'
-                                        : 'bg-chart-1/10 text-chart-1-text'
-                                    }`}
-                                    title={isPub ? '공인 IP' : sc === 'private' ? '사설 IP' : sc}>
-                                    {isPub ? <Globe className="w-2.5 h-2.5" /> : <Lock className="w-2.5 h-2.5" />}
-                                    {ip}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  }
-                  // legacy 포맷 — interfaces 없는 경우
-                  const ips = n.ips && n.ips.length > 0 ? n.ips : (n.ip ? [n.ip] : []);
-                  return (
-                    <div key={n.name} className={n.master ? 'text-foreground' : 'text-muted-foreground'}
-                      title={`${n.name}${n.externalIp ? ` · ext: ${n.externalIp}` : ''}`}>
-                      {n.master && <span className="inline-block w-1 h-1 rounded-full bg-primary mr-1 align-middle" />}
-                      {ips.length === 0
-                        ? <span className="text-muted-foreground">?</span>
-                        : ips.length === 1
-                          ? ips[0]
-                          : (
-                            <span>
-                              {ips[0]}
-                              <span className="text-muted-foreground"> +{ips.length - 1}</span>
-                            </span>
-                          )}
-                    </div>
-                  );
-                })}
-                {rest > 0 && <p className="text-muted-foreground font-sans">외 {rest}대</p>}
-                <div className="flex items-center gap-2 pt-0.5">
-                  {multiCount > 0 && (
-                    <span className="text-xs text-primary/70" title="노드당 IP 여러 개 (bond0/bond1 등)">
-                      다중 IP {multiCount}대
-                    </span>
-                  )}
-                  {pubCount > 0 && (
-                    <span className="text-xs text-status-warning" title="공인(public) IP 를 가진 NIC 수">
-                      공인 IP {pubCount}건
-                    </span>
-                  )}
-                  {!hasIfaces && (
-                    <span className="text-xs text-muted-foreground" title="NIC 상세 미수집 — 'NIC 수집' 실행 시 채워집니다.">
-                      NIC 미수집
-                    </span>
-                  )}
-                </div>
+              <div className="flex items-center gap-2 whitespace-nowrap text-xs" title={detail}>
+                <span className="tabular-nums text-foreground">{arr.length}대</span>
+                {pubCount > 0 && <span className="text-status-warning" title="공인(public) IP 를 가진 NIC 수">공인 IP {pubCount}</span>}
+                {multiCount > 0 && <span className="text-muted-foreground" title="노드당 IP 여러 개 (bond0/bond1 등)">다중 IP {multiCount}</span>}
+                {!hasIfaces && <span className="text-muted-foreground" title="NIC 상세 미수집 — 더보기 → NIC 수집">NIC 미수집</span>}
               </div>
             );
           } catch {
@@ -596,12 +529,12 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       )}
 
       {customFields.map((f) => (
-        <td key={f.id} className="px-3 py-2.5 border-l border-primary/10 align-top overflow-hidden">
+        <td key={f.id} className="px-3 py-1.5 border-l border-primary/10 align-top overflow-hidden">
           <ClusterCustomCell cluster={cluster} field={f} canEdit={editable} />
         </td>
       ))}
 
-      <td className="px-3 py-2.5 overflow-hidden">
+      <td className="px-3 py-1.5 overflow-hidden">
         {canEdit ? (
           // 기본 컬럼 폭(페이지 columnDefaults.actions)은 이 5개 버튼이 잘리지 않는 폭에 맞춘다.
           <div className="flex items-center gap-1 flex-nowrap">
@@ -637,19 +570,12 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 : <RefreshCw className="w-3.5 h-3.5" />}
             </button>
-            <button onClick={() => onEdit(cluster)}
-              disabled={!canOperate}
-              className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title={withHint('전체 수정 — 이름 · 지역 · 운영레벨 · 메타데이터 등 수정 화면으로 이동')}
-              aria-label={ariaWithHint(`${cluster.name} 전체 수정`)}>
-              <Pencil className="w-3.5 h-3.5" />
-            </button>
-            {/* 저빈도·위험 동작(NIC 수집·삭제)은 더보기 메뉴로 분리 — 삭제가 수정 바로 옆에 붙어 오클릭되던 배치 해소 */}
+            {/* 상시 버튼은 검증·재수집만 — 수정·NIC 수집·삭제는 더보기(이름을 눌러도 수정 화면) */}
             <DropdownMenu.Root>
               <DropdownMenu.Trigger asChild>
                 <button type="button"
                   className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-                  title="더보기 — NIC 수집 · 삭제"
+                  title="더보기 — 수정 · NIC 수집 · 삭제"
                   aria-label={`${cluster.name} 더보기 메뉴`}>
                   <MoreHorizontal className="w-3.5 h-3.5" />
                 </button>
@@ -657,6 +583,13 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               <DropdownMenu.Portal>
                 <DropdownMenu.Content align="end" sideOffset={4}
                   className="z-[60] min-w-[200px] rounded-md border border-border bg-card p-1 shadow-lg">
+                  <DropdownMenu.Item
+                    disabled={!canOperate}
+                    onSelect={() => onEdit(cluster)}
+                    title={withHint('수정 — 이름 · 지역 · 운영레벨 · 메타데이터')}
+                    className="flex items-center gap-2 px-2 py-1.5 text-sm rounded-xl cursor-pointer outline-none data-[highlighted]:bg-secondary data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed">
+                    <Pencil className="w-3.5 h-3.5 text-muted-foreground" aria-hidden /> 수정
+                  </DropdownMenu.Item>
                   {onCollectNics && (
                     <DropdownMenu.Item
                       disabled={!canOperate}
