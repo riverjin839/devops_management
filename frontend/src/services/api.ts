@@ -3140,10 +3140,6 @@ export const ciliumDatapathApi = {
 
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 // ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
-export const lifecycleApi = {
-  overview: () => api.get<import('@/types').LifecycleOverview>('/lifecycle/overview'),
-};
-
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
   items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),

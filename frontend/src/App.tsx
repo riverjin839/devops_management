@@ -124,7 +124,7 @@ function RedirectManagerOs() {
   return <Navigate to={`${clusterHref(clusterId, 'status')}#os`} replace />;
 }
 
-/** `/manager` → 첫 화면(`/`) — `?tab=ai&report=` 같은 쿼리는 그대로(알림 링크). */
+/** `/manager` → 첫 화면(`/`) — 쿼리는 그대로(알림 링크). */
 function RedirectManagerHome() {
   const { search } = useLocation();
   return <Navigate to={`/${search}`} replace />;

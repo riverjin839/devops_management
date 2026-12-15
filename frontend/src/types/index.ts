@@ -9193,12 +9193,8 @@ export interface SheetImportResponse { dryRun: boolean; report: SheetImportRepor
 export interface SheetSaveResponse { id: string; version: number; updatedAt: string; updatedBy: string; tabs: { id: string; name: string }[] }
 export interface SheetVersionItem { version: number; title: string; author: string | null; createdAt: string | null }
 
-// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
+// ── 클러스터 라이프사이클 단계(Day 0~3) · K8S 인스펙터 ─────────────────────────
 export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
-export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
-
-export interface LifecycleGateItem { key: string; title: string; status: LifecycleStatus }
-
 export interface LifecycleHistoryEntry {
   from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';
 }
@@ -9210,23 +9206,6 @@ export interface LifecycleState {
   since: string | null;
   owner: string | null;
   history: LifecycleHistoryEntry[];
-}
-
-/** 단계별 수·문제는 K8S 인스펙터 DAY 그룹 결과로 센다. */
-export interface LifecycleOverviewCluster extends LifecycleState {
-  id: string;
-  name: string;
-  operationLevel: string | null;
-  stages: Record<LifecycleStage, { total: number; counts: Record<LifecycleStatus, number>; blockers: number; warns: number }>;
-  problems: LifecycleGateItem[];
-  lastRunAt: string | null;
-}
-
-export interface LifecycleOverview {
-  clusters: LifecycleOverviewCluster[];
-  /** 인스펙터 항목 키 → 이름. */
-  checks: { key: string; title: string }[];
-  stages: LifecycleStage[];
 }
 
 /* K8S 인스펙터 (/manager/clusters/:id/inspector) — 실행기(Bash·Ansible·Python·K8S API) 점검 항목·그룹(DAY0~3)·실행 */

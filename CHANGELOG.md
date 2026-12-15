@@ -10,6 +10,9 @@
 
 1.155.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+- **DevOps Manager 「AI 운영」·「라이프사이클」 탭** — 첫 화면 탭은 상태 / 모든 문제 / 구성 셋만 남는다. 옛 `?tab=ai`·`?tab=lifecycle` 주소(운영 점검 리포트 알림 링크 포함)는 상태 탭으로 열린다. AI 이슈는 상태 탭 클러스터 행 배지와 허브 ▸ AI 진단, 라이프사이클 단계는 K8S 인스펙터에서 본다. 백엔드 API(`/llm-ops/reports*`·`/lifecycle/overview`)와 리포트 자동 생성은 그대로다. Frontend: `pages/ManagerPage.tsx` (삭제 `ManagerAiTab.tsx`·`components/manager/lifecycle/`·`llm-ops/ReportView.tsx`·`hooks/useLifecycle.ts`).
+
 ## [1.155.0] - 2026-12-15
 
 ### Added

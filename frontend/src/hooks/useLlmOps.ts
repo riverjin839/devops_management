@@ -9,8 +9,6 @@ export const llmOpsKeys = {
   findings: (clusterId: string, state: string) => ['llm-ops', 'findings', clusterId, state] as const,
   runs: (clusterId: string, kind: string) => ['llm-ops', 'runs', clusterId, kind] as const,
   run: (id: string) => ['llm-ops', 'run', id] as const,
-  reports: (scope: string) => ['llm-ops', 'reports', scope] as const,
-  report: (id: string) => ['llm-ops', 'report', id] as const,
   settings: ['llm-ops', 'settings'] as const,
 };
 
@@ -54,21 +52,6 @@ export function useLlmOpsRun(id: string | null) {
   return useQuery({
     queryKey: llmOpsKeys.run(id ?? ''),
     queryFn: async () => (await llmOpsApi.run(id as string)).data,
-    enabled: !!id,
-  });
-}
-
-export function useLlmOpsReports(scope: { clusterId?: string; scopeKey?: string }) {
-  return useQuery({
-    queryKey: llmOpsKeys.reports(scope.clusterId ?? scope.scopeKey ?? 'all'),
-    queryFn: async () => (await llmOpsApi.reports({ ...scope, limit: 60 })).data.items,
-  });
-}
-
-export function useLlmOpsReport(id: string | null) {
-  return useQuery({
-    queryKey: llmOpsKeys.report(id ?? ''),
-    queryFn: async () => (await llmOpsApi.report(id as string)).data,
     enabled: !!id,
   });
 }
