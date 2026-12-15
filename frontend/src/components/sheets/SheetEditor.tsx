@@ -14,7 +14,7 @@ import {
 import { cellValue } from './engine';
 import { XL_BLACK, XL_WHITE } from './excelColors';
 import { SheetGrid, type GridSel } from './SheetGrid';
-import { WorkbookStore } from './store';
+import { MAX_FREEZE, WorkbookStore } from './store';
 import {
   getInternalClip, parseHtmlTable, parseTsv, sameClip, setInternalClip, toHtml, toTsv, type ClipCell,
 } from './clipboard';
@@ -38,13 +38,20 @@ interface TabMenu { x: number; y: number; i: number }
 
 export interface SheetEditorHandle { store: WorkbookStore }
 
+export interface SheetEditorActions {
+  saveNow: () => Promise<boolean>;
+  replace: (doc: SheetDoc) => void;
+  /** 지금 보는 시트 — id 는 한 번도 저장 안 된 새 시트면 없다(saveNow 뒤에 채워진다) */
+  activeTab: () => { id?: string; name: string; tabCount: number };
+}
+
 interface Props {
   doc: SheetDoc;
   /** 저장 — 새 버전 번호를 돌려준다. 실패하면 throw(호출부가 토스트). */
   onSave: (tabs: ReturnType<WorkbookStore['serialize']>, baseVersion: number) => Promise<{ version: number; tabIds: string[] }>;
   onStatus: (s: { state: 'saved' | 'dirty' | 'saving' | 'error' | 'conflict'; version: number; detail?: string }) => void;
   /** 바깥(헤더)에서 「지금 저장」·「새로 불러오기」를 부를 수 있게 */
-  bindActions?: (a: { saveNow: () => Promise<boolean>; replace: (doc: SheetDoc) => void }) => void;
+  bindActions?: (a: SheetEditorActions) => void;
 }
 
 const ctrl = (e: React.KeyboardEvent | KeyboardEvent) => e.ctrlKey || e.metaKey;
@@ -73,16 +80,23 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
   const savedDirty = useRef(store.dirtyRev);
   const saving = useRef<Promise<boolean> | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const replaceGen = useRef(0);
 
   // ── 저장(디바운스 1.5초, 낙관적 잠금) ─────────────────────────────────────────
   const saveNow = useCallback(async (): Promise<boolean> => {
-    if (saving.current) await saving.current;
+    // 같은 저장을 기다린 호출이 여럿이어도 한 번에 하나만 보낸다 — 같은 base_version 을 두 번 보내면 자기 저장끼리 409.
+    while (saving.current) await saving.current;
     if (savedDirty.current === store.dirtyRev) return true;
     const dirtyAt = store.dirtyRev;
+    const gen = replaceGen.current;
     const run = (async () => {
+      // 첫 await 전에 끝나면 finally 가 아래 `saving.current = run` 보다 먼저 돌아 잠금이 풀리지 않는다
+      await Promise.resolve();
       onStatus({ state: 'saving', version: versionRef.current });
       try {
         const res = await onSave(store.serialize(), versionRef.current);
+        // 저장 중에 내용이 통째로 바뀌었으면(가져오기·되돌리기) 늦게 온 응답으로 버전을 되돌리지 않는다
+        if (gen !== replaceGen.current) return true;
         versionRef.current = res.version;
         res.tabIds.forEach((id, i) => { if (store.tabs[i]) store.tabs[i].id = id; });
         savedDirty.current = dirtyAt;
@@ -91,6 +105,7 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
       } catch (e) {
         const status = (e as { response?: { status?: number } })?.response?.status;
         const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+        if (gen !== replaceGen.current) return false;
         onStatus({ state: status === 409 ? 'conflict' : 'error', version: versionRef.current, detail: typeof detail === 'string' ? detail : undefined });
         return false;
       } finally {
@@ -120,7 +135,10 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
   useEffect(() => {
     bindActions?.({
       saveNow,
+      activeTab: () => ({ id: store.tab?.id, name: store.tab?.name ?? '', tabCount: store.tabs.length }),
       replace: (next) => {
+        replaceGen.current += 1;
+        window.clearTimeout(timer.current);
         store.reset(next.tabs.map(toWork));
         versionRef.current = next.version;
         savedDirty.current = store.dirtyRev;
@@ -151,8 +169,11 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     return { maxR, maxC };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, store.rev]);
-  const rows = Math.min(MAX_ROWS, Math.max(used.maxR + 1, anchor.r + 1, focus.r + 1, 100) + 100 + extra.rows);
-  const cols = Math.min(MAX_COLS, Math.max(used.maxC + 1, anchor.c + 1, focus.c + 1, 26) + 4 + extra.cols);
+  // 머리글로 고른 열 전체(행 1~끝)·행 전체(A~XFD)는 끝 칸까지 격자를 늘리거나 스크롤하지 않는다
+  const wholeCol = anchor.r === 0 && focus.r === MAX_ROWS - 1;
+  const wholeRow = anchor.c === 0 && focus.c === MAX_COLS - 1;
+  const rows = Math.min(MAX_ROWS, Math.max(used.maxR + 1, anchor.r + 1, wholeCol ? 0 : focus.r + 1, 100) + 100 + extra.rows);
+  const cols = Math.min(MAX_COLS, Math.max(used.maxC + 1, anchor.c + 1, wholeRow ? 0 : focus.c + 1, 26) + 4 + extra.cols);
 
   const select = useCallback((r: number, c: number, extend = false) => {
     const rr = Math.max(0, Math.min(MAX_ROWS - 1, r));
@@ -166,7 +187,7 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
   // 선택한 칸이 보이게 스크롤
   useEffect(() => {
     const el = gridRef.current;
-    if (!el) return;
+    if (!el || wholeCol || wholeRow) return;
     const cell = el.querySelector<HTMLElement>(`[data-r="${focus.r}"][data-c="${focus.c}"]`);
     if (cell) {
       const fr = tab.freeze;
@@ -176,7 +197,7 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     // 아직 그려지지 않은 먼 칸 — 대략 위치로
     el.scrollTop = Math.max(0, focus.r * 24 - el.clientHeight / 2);
     el.scrollLeft = Math.max(0, focus.c * 96 - el.clientWidth / 2);
-  }, [focus.r, focus.c, tab.freeze]);
+  }, [focus.r, focus.c, tab.freeze, wholeCol, wholeRow]);
 
   const cellAt = (r: number, c: number) => tab.cells.get(cellKey(r, c));
   const styleOf = (cell: SheetCell | undefined): SheetStyle | undefined => (cell?.s !== undefined ? tab.styles[cell.s] : undefined);
@@ -308,7 +329,10 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
   const toggleFreeze = () => {
     if (tab.freeze.rows || tab.freeze.cols) store.setFreeze(0, 0);
     else if (anchor.r === 0 && anchor.c === 0) store.setFreeze(1, 0);
-    else store.setFreeze(anchor.r, anchor.c);
+    else if (anchor.r >= MAX_FREEZE || anchor.c >= MAX_FREEZE) {
+      // 서버(services/spreadsheet/model.py)가 이 밖의 값은 0 으로 바꿔 다시 열면 고정이 사라진다
+      toast.error('틀을 고정하지 못했습니다', `${a1(anchor.r, anchor.c)} — ${MAX_FREEZE.toLocaleString()}번째 행·열 안쪽에서만 고정합니다`);
+    } else store.setFreeze(anchor.r, anchor.c);
   };
 
   const autoFit = (axis: 'row' | 'col', i: number) => {
@@ -328,6 +352,11 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
     else store.setRowHeight([i], Math.max(20, lines * 18 + 6));
   };
   const colsOf = (rg: Range) => Array.from({ length: Math.min(rg.c1 - rg.c0 + 1, 1000) }, (_, k) => rg.c0 + k);
+
+  const fillRange = (dir: 'down' | 'right') => {
+    const err = store.fill(range, dir);
+    if (err) toast.error('채우지 못했습니다', err);
+  };
 
   const insertAt = (axis: 'row' | 'col', remove: boolean) => {
     const at = axis === 'row' ? range.r0 : range.c0;
@@ -433,8 +462,8 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
       if (lower === 'i') { e.preventDefault(); toggle('italic'); return; }
       if (lower === 'u') { e.preventDefault(); toggle('underline'); return; }
       if (k === '5') { e.preventDefault(); toggle('strike'); return; }
-      if (lower === 'd') { e.preventDefault(); store.fill(range, 'down'); return; }
-      if (lower === 'r') { e.preventDefault(); store.fill(range, 'right'); return; }
+      if (lower === 'd') { e.preventDefault(); fillRange('down'); return; }
+      if (lower === 'r') { e.preventDefault(); fillRange('right'); return; }
       if (lower === 's') { e.preventDefault(); void saveNow(); return; }
       if (k === ';') { e.preventDefault(); store.setCells([{ r: anchor.r, c: anchor.c, cell: { r: anchor.r, c: anchor.c, v: todaySerial(), s: styleIndex(tab, { ...activeStyle, fmt: activeStyle.fmt ?? 'yyyy-mm-dd' }) } }]); return; }
       if (lower === 'a') {
@@ -790,8 +819,8 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions }: Props) {
           <div aria-hidden className="my-1 h-px bg-border" />
           {menuItem('내용 지우기', () => store.clearContents(ranges), 'Delete')}
           {menuItem('서식 지우기', () => style(null))}
-          {menuItem('아래로 채우기', () => store.fill(range, 'down'), 'Ctrl+D')}
-          {menuItem('오른쪽으로 채우기', () => store.fill(range, 'right'), 'Ctrl+R')}
+          {menuItem('아래로 채우기', () => fillRange('down'), 'Ctrl+D')}
+          {menuItem('오른쪽으로 채우기', () => fillRange('right'), 'Ctrl+R')}
           {menuItem(tab.merges.some((m) => m.r === anchor.r && m.c === anchor.c) ? '병합 해제' : '셀 병합', () => store.toggleMerge(range))}
         </div>
       )}
