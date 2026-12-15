@@ -31,6 +31,7 @@ from app.models.ns_migration import NsMigrationRun
 from app.models.cilium_datapath import CiliumDatapathRun
 from app.models.node_inspector import NodeInspectRun
 from app.models.lifecycle import LifecycleRun
+from app.models.inspector import InspectorRun
 from app.models.llm_ops import LlmOpsReport, LlmOpsRun
 from app.models.service_config import ServiceConfigApplyRun, ServiceConfigChange
 from app.models.common_service import CommonServiceChange, CommonServiceRun, CommonServiceSnapshot
@@ -74,6 +75,8 @@ RETENTION_DAYS: dict[str, int] = {
     "node_inspect_runs": 365,
     # 라이프사이클·K8S 인스펙터 실행 이력 — 단계 전환 근거라 1년.
     "lifecycle_runs": 365,
+    # K8S 인스펙터 실행 이력 — DAY 전환 근거라 1년.
+    "inspector_runs": 365,
     # K8S LLM OPS 실행 로그(AI 진단·리포트·위키 동기화) — 진단용이라 90일, 운영 점검 리포트는 회고용 1년.
     "llm_ops_runs": 90,
     "llm_ops_reports": 365,
@@ -193,6 +196,7 @@ def purge_all(db: Session) -> dict[str, Any]:
         ("cilium_datapath_runs", CiliumDatapathRun, CiliumDatapathRun.created_at),
         ("node_inspect_runs", NodeInspectRun, NodeInspectRun.started_at),
         ("lifecycle_runs", LifecycleRun, LifecycleRun.started_at),
+        ("inspector_runs", InspectorRun, InspectorRun.started_at),
         ("llm_ops_runs", LlmOpsRun, LlmOpsRun.started_at),
         ("llm_ops_reports", LlmOpsReport, LlmOpsReport.created_at),
     ]

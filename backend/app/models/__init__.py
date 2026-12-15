@@ -73,6 +73,7 @@ from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import (
     LifecycleCheck, LifecycleCheckResult, LifecycleClusterState, LifecycleKind, LifecycleRun,
 )
+from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun
 from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
@@ -223,6 +224,10 @@ __all__ = [
     "LifecycleClusterState",
     "LifecycleKind",
     "LifecycleRun",
+    "InspectorItem",
+    "InspectorGroup",
+    "InspectorResult",
+    "InspectorRun",
     "ServiceConfigItem",
     "ServiceConfigVersion",
     "ServiceConfigRule",

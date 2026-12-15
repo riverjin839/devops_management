@@ -95,27 +95,38 @@ def gate(checks: list[LifecycleCheck], results: dict[str, LifecycleCheckResult],
 
 
 def overview(db: Session, clusters: list[Cluster]) -> dict[str, Any]:
-    """전체 클러스터 — 단계·단계별 집계·현재 단계 문제(저장된 결과만 읽는다, 판정 없음)."""
-    checks = CAT.load_checks(db)
+    """전체 클러스터 — 단계·단계별 집계·현재 단계 문제. 판정은 K8S 인스펙터 DAY 그룹 결과(저장된 것만 읽는다)."""
+    from app.models.inspector import InspectorRun
+    from app.services.inspector import catalog as ICAT
+    from app.services.inspector import service as ISVC
+
+    items = ICAT.load_items(db)
+    ids = [c.id for c in clusters]
     states = {s.cluster_id: s for s in db.query(LifecycleClusterState).filter(
-        LifecycleClusterState.cluster_id.in_([c.id for c in clusters])).all()} if clusters else {}
-    res = results_map(db, [c.id for c in clusters])
-    last_runs = dict(db.query(LifecycleRun.cluster_id, func.max(LifecycleRun.started_at))
-                     .group_by(LifecycleRun.cluster_id).all()) if clusters else {}
+        LifecycleClusterState.cluster_id.in_(ids)).all()} if clusters else {}
+    res = ISVC.results_map(db, ids)
+    last_runs = dict(db.query(InspectorRun.cluster_id, func.max(InspectorRun.started_at))
+                     .filter(InspectorRun.cluster_id.in_(ids)).group_by(InspectorRun.cluster_id).all()) if clusters else {}
+
+    def stage_of(g: dict[str, Any]) -> dict[str, Any]:
+        c = g["counts"]
+        counts = {"pass": c["pass"], "warn": c["warn"], "fail": c["fail"], "pending": c["pending"] + c["error"], "na": c["na"]}
+        return {"total": g["total"], "counts": counts, "blockers": len(g["blockers"]), "warns": len(g["warns"])}
+
     out = []
     for c in clusters:
         st = state_out(states.get(c.id))
         rs = res.get(c.id, {})
-        stages = {s: gate(checks, rs, s) for s in CAT.STAGES}
-        cur = stages[st["stage"]]
-        problems = cur["blockers"] + cur["warns"]
+        groups = {s: ISVC.group_stats(s, items, rs) for s in CAT.STAGES}
+        cur = groups[st["stage"]]
+        problems = [{**p, "status": "pending" if p["status"] == "error" else p["status"]}
+                    for p in cur["blockers"] + cur["warns"]]
         out.append({
             "id": str(c.id), "name": c.name, "operation_level": getattr(c, "operation_level", None), **st,
-            "stages": {s: {"total": g["total"], "counts": g["counts"], "blockers": len(g["blockers"]),
-                           "warns": len(g["warns"])} for s, g in stages.items()},
+            "stages": {s: stage_of(g) for s, g in groups.items()},
             "problems": problems[:20], "last_run_at": _iso(last_runs.get(c.id)),
         })
-    return {"clusters": out, "checks": [CAT.check_out(c) for c in checks], "stages": list(CAT.STAGES)}
+    return {"clusters": out, "checks": [{"key": it.key, "title": it.title} for it in items], "stages": list(CAT.STAGES)}
 
 
 def cluster_detail(db: Session, cluster: Cluster) -> dict[str, Any]:

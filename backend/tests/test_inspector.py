@@ -1,0 +1,298 @@
+"""K8S 인스펙터 — 통과 조건·실행기 검사·카탈로그(순수) + 항목·그룹 편집·실행 SSE·DAY 전환(API)."""
+from __future__ import annotations
+
+import json
+import uuid
+from types import SimpleNamespace as NS
+
+import pytest
+
+from app.services.inspector import catalog as CAT
+from app.services.inspector import evaluate as EV
+from app.services.inspector import executors as EX
+
+# ── 통과 조건 ────────────────────────────────────────────────────────────────
+
+
+def test_parse_kinds():
+    assert EV.parse("0\n", "first_number") == ["0"]
+    assert EV.parse("always madvise [never]", "bracket") == ["never"]
+    assert EV.parse("a\n\nb\n", "line_count") == ["2"]
+    assert EV.parse("1 2 3.5", "sum_numbers") == ["6.5"]
+    assert EV.parse("X=1\nnofile = 65536", "key_value", "nofile") == ["65536"]
+    assert EV.parse("ver v1.30.2 ok", "regex", r"v(\d+\.\d+)") == ["1.30"]
+    assert EV.parse("", "exit_code", rc=3) == ["3"]
+    with pytest.raises(EV.EvalError):
+        EV.parse("no digits", "first_number")
+
+
+def test_json_path_subset():
+    nodes = {"items": [
+        {"metadata": {"name": "a"}, "status": {"conditions": [{"type": "Ready", "status": "True"}]}},
+        {"metadata": {"name": "b"}, "status": {"conditions": [{"type": "Disk", "status": "False"},
+                                                               {"type": "Ready", "status": "False"}]}},
+    ]}
+    assert EV.parse(nodes, "json_path", "items[*].status.conditions[?(@.type=='Ready')].status") == ["True", "False"]
+    assert EV.parse(nodes, "json_path", "$.items[1].metadata.name") == ["b"]
+    assert EV.parse(nodes, "count", "items") == ["2"]
+    assert EV.parse(json.dumps({"status": {"readyReplicas": 2}}), "json_path", "status.readyReplicas") == ["2"]
+    with pytest.raises(EV.EvalError):
+        EV.parse("not json", "json_path", "a")
+
+
+def test_judge_statuses_and_names():
+    obs = [{"name": "n1", "raw": "0"}, {"name": "n2", "raw": "1"}, {"name": "n3", "error": "인증 실패"}]
+    r = EV.judge(obs, parse_kind="first_number", parse_arg=None, op="eq", expected="0", severity="fail")
+    assert r["status"] == "fail" and {n["name"] for n in r["nodes"]} == {"n2", "n3"}
+    r = EV.judge(obs[:1], parse_kind="first_number", parse_arg=None, op="le", expected="10", severity="fail")
+    assert r["status"] == "pass"
+    r = EV.judge([obs[0], obs[2]], parse_kind="first_number", parse_arg=None, op="eq", expected="0", severity="fail")
+    assert r["status"] == "warn"  # 일부 수집 실패는 통과로 덮지 않는다
+    assert EV.judge([obs[2]], parse_kind="text", parse_arg=None, op="eq", expected="", severity="fail")["status"] == "error"
+    assert EV.judge([], parse_kind="text", parse_arg=None, op="eq", expected="", severity="fail")["status"] == "na"
+    same = EV.judge([{"name": "x", "raw": "5.14"}, {"name": "y", "raw": "5.14"}, {"name": "z", "raw": "6.1"}],
+                    parse_kind="first_line", parse_arg=None, op="same", expected=None, severity="warn")
+    assert same["status"] == "warn" and [n["name"] for n in same["nodes"]] == ["z"]
+    named = EV.judge([{"name": "c", "raw": {"items": [{"p": "Running"}, {"p": "Failed"}]}, "names": ["a", "b"]}],
+                     parse_kind="json_path", parse_arg="items[*].p", op="in", expected="Running,Succeeded",
+                     severity="fail")
+    assert named["status"] == "fail" and named["nodes"][0]["name"] == "b"
+    assert EV.condition_text("first_number", None, "le", "85") == "첫 숫자 ≤ 85"
+
+
+# ── 실행기 검사 ──────────────────────────────────────────────────────────────
+
+def test_validate_ansible():
+    ok, errs = EX.validate_ansible("- name: k\n  ansible.builtin.command: uname -r\n  changed_when: false\n")
+    assert errs == [] and len(ok) == 1
+    assert EX.validate_ansible("- ansible.builtin.copy: {src: a, dest: b}")[1]
+    assert EX.validate_ansible("- ansible.builtin.shell: rm -rf /tmp/x")[1]
+    assert EX.validate_ansible("- name: x\n  ansible.builtin.command: id\n  delegate_to: localhost")[1]
+    assert "YAML 오류" in EX.validate_ansible("- a: [")[1][0]
+    play = "- hosts: all\n  tasks:\n    - ansible.builtin.setup: {}\n"
+    assert EX.validate_ansible(play)[1] == []
+
+
+def test_validate_python_and_k8s_path():
+    assert EX.validate_python("import json\n\ndef check(ctx):\n    return len(ctx['nodes'])\n") == []
+    errs = EX.validate_python("import os\n\ndef check(ctx):\n    return open('/etc/passwd').read()\n")
+    assert any("os" in e for e in errs) and any("open" in e for e in errs)
+    assert EX.validate_python("x = 1") == ["check(ctx) 함수가 없음"]
+    assert EX.validate_k8s_path("/api/v1/nodes") == []
+    assert EX.validate_k8s_path("/api/v1/namespaces/a/secrets")
+    assert EX.validate_k8s_path("api/v1/nodes")
+
+
+def test_default_items_are_valid():
+    from app.services.lifecycle.probes import PROBES
+
+    items = CAT.all_default_items()
+    keys = [i["key"] for i in items]
+    assert len(keys) == len(set(keys))
+    groups = {g["key"] for g in CAT.DEFAULT_GROUPS}
+    for i in items:
+        assert i["area"] in CAT.AREAS and i["executor"] in CAT.EXECUTOR_LABEL, i["key"]
+        assert set(i["groups"]) <= groups, i["key"]
+        assert EX.validate_spec(i["executor"], i["spec"]) == [], i["key"]
+        if i["executor"] == "python":
+            assert i["spec"]["builtin"] in PROBES
+        else:
+            assert i["parse"] in EV.PARSES and i["op"] in EV.OPS, i["key"]
+    for stage in CAT.STAGE_GROUPS:
+        assert any(stage in i["groups"] for i in items), stage
+
+
+# ── 실제 DB ──────────────────────────────────────────────────────────────────
+
+@pytest.fixture
+def db():
+    from app.database import Base, SessionLocal, engine
+    from app.main import _ensure_pgvector_extension
+
+    _ensure_pgvector_extension()
+    Base.metadata.create_all(bind=engine)
+    s = SessionLocal()
+    CAT.seed_defaults(s)
+    try:
+        yield s
+    finally:
+        s.rollback()
+        s.close()
+
+
+@pytest.fixture
+def cluster(db):
+    from app.models import Cluster
+    from app.models.inspector import InspectorResult, InspectorRun
+    from app.models.lifecycle import LifecycleClusterState
+
+    c = Cluster(id=uuid.uuid4(), name=f"insp-{uuid.uuid4().hex[:6]}", api_endpoint="https://x")
+    db.add(c)
+    db.commit()
+    yield c
+    db.rollback()
+    for m in (InspectorRun, InspectorResult, LifecycleClusterState):
+        db.query(m).filter(m.cluster_id == c.id).delete(synchronize_session=False)
+    db.query(Cluster).filter(Cluster.id == c.id).delete(synchronize_session=False)
+    db.commit()
+
+
+@pytest.fixture
+def client_for():
+    from fastapi.testclient import TestClient
+
+    from app.auth.deps import get_current_user
+    from app.main import app
+
+    def make(role):
+        app.dependency_overrides[get_current_user] = lambda: NS(id=uuid.uuid4(), username=f"{role}-user",
+                                                                 role=role, display_name=role)
+        return TestClient(app)
+
+    yield make
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+def _sse(resp):
+    return [json.loads(line[6:]) for line in resp.text.splitlines() if line.startswith("data: ")]
+
+
+@pytest.fixture
+def fakes(monkeypatch):
+    """K8S 노드 목록·API GET·SSH 수집을 가짜로."""
+    from app.routers import k8s_resources as KR
+    from app.services import command_trace
+    from app.services.node_inspector import collect as COL
+    from app.services.node_inspector import ssh_collect as SSH
+
+    nodes = {"cp-01": {"internal_ip": "10.0.0.1"}, "wk-01": {"internal_ip": "10.0.1.1"}}
+    monkeypatch.setattr(COL, "fetch_api_nodes", lambda cluster, compare_by="role": (dict(nodes), None))
+    monkeypatch.setattr(KR, "_api_client", lambda cluster: object())
+    bodies = {
+        "/readyz": "ok",
+        "/api/v1/nodes": {"items": [
+            {"metadata": {"name": "cp-01"}, "status": {"conditions": [{"type": "Ready", "status": "True"}]}},
+            {"metadata": {"name": "wk-01"}, "status": {"conditions": [{"type": "Ready", "status": "False"}]}},
+        ]},
+    }
+
+    def fake_get(api, name, path, timeout):
+        command_trace.record("k8s-api", name, f"GET {path}")
+        if path not in bodies:
+            return {"name": name, "error": f"GET {path} 실패 404"}
+        return {"name": name, "raw": bodies[path], "rc": 0}
+
+    monkeypatch.setattr(EX, "_k8s_get", fake_get)
+    swaps = {"cp-01": "0", "wk-01": "1"}
+
+    def fake_collect(node, host, creds, script_text, **kw):
+        token = script_text.split("echo '@@", 1)[1].split(" ", 1)[0]
+        sections = [ln.split(" SECTION ", 1)[1].rstrip("@'") for ln in script_text.splitlines() if " SECTION " in ln]
+        out = "".join(f"@@{token} SECTION {s}@@\n{swaps[node]}\n@@{token} RC 0@@\n" for s in sections)
+        return {"node": node, "ok": True, "output": out, "stderr": "", "rc": 0}
+
+    monkeypatch.setattr(SSH, "collect_node", fake_collect)
+    monkeypatch.setattr(command_trace, "viewer_is_admin", lambda: True)
+    return nodes
+
+
+def test_run_stream_all_executors_and_gate(db, cluster, client_for, fakes):
+    admin = client_for("admin")
+    r = admin.post(f"/api/v1/inspector/clusters/{cluster.id}/runs", json={
+        "item_keys": ["k8s.readyz", "k8s.nodes_ready", "os.swap_off", "pep.arch"],
+        "ssh": {"username": "ops", "password": "pw"},
+    })
+    assert r.status_code == 200
+    evts = _sse(r)
+    assert evts[-1]["type"] == "result", evts[-1]
+    run = evts[-1]["result"]["run"]
+    res = {x["key"]: x for x in run["results"]}
+    assert run["status"] == "done" and run["item_count"] == 4
+    assert res["k8s.readyz"]["status"] == "pass"
+    assert res["k8s.nodes_ready"]["status"] == "fail" and res["k8s.nodes_ready"]["nodes"][0]["name"] == "wk-01"
+    assert res["os.swap_off"]["status"] == "fail" and [n["name"] for n in res["os.swap_off"]["nodes"]] == ["wk-01"]
+    assert res["pep.arch"]["status"] == "fail"  # 내장 판정기 — 아키텍처 문서 없음
+    assert [s["name"] for s in run["steps"]] == ["k8s_api", "python", "bash"]
+    assert all(s["status"] in ("done", "failed") for s in run["steps"])
+    assert any(e["type"] == "item" and e["status"] == "running" for e in evts)
+    assert any(e["type"] == "log" and e["level"] == "cmd" for e in evts)
+    assert "pw" not in json.dumps(run)  # 자격증명은 기록에 남지 않는다
+
+    # 운영자 — 저장 로그에서 cmd 줄이 빠진다
+    op = client_for("operator")
+    got = op.get(f"/api/v1/inspector/clusters/{cluster.id}/runs/{run['id']}").json()["run"]
+    assert not any(line[1] == "cmd" for line in got["log_lines"])
+    detail = op.get(f"/api/v1/inspector/clusters/{cluster.id}").json()
+    assert detail["state"]["stage"] == "day2" and detail["next_stage"] == "day3"
+    day2 = next(g for g in detail["groups"] if g["key"] == "day2")
+    assert day2["blockers"] and day2["total"] > 0
+    r = op.post(f"/api/v1/inspector/clusters/{cluster.id}/advance", json={})
+    assert r.status_code == 409 and "실패 항목" in r.json()["detail"]
+
+
+def test_bash_without_ssh_is_error_not_crash(db, cluster, client_for, fakes):
+    op = client_for("operator")
+    evts = _sse(op.post(f"/api/v1/inspector/clusters/{cluster.id}/runs", json={"item_keys": ["os.swap_off"]}))
+    res = evts[-1]["result"]["run"]["results"][0]
+    assert res["status"] == "error" and "SSH 접속 정보" in res["value"]
+
+
+def test_items_crud_import_and_python_guard(db, client_for):
+    from app.models.inspector import InspectorItem
+
+    op = client_for("operator")
+    body = {"title": "커널 버전", "area": "linux", "executor": "bash", "spec": {"command": "uname -r"},
+            "target": "node", "parse": "first_line", "op": "same", "groups": ["day1"]}
+    try:
+        r = op.post("/api/v1/inspector/items", json=body)
+        assert r.status_code == 200, r.text
+        key = r.json()["item"]["key"]
+        assert key.startswith("custom.") and r.json()["item"]["condition"] == "첫 줄 노드 간 같음"
+        bad = {**body, "spec": {"command": "rm -rf /"}}
+        r = op.put(f"/api/v1/inspector/items/{key}", json=bad)
+        assert r.status_code == 422 and "조회 전용" in r.json()["detail"]
+        v = op.post("/api/v1/inspector/items/validate", json={"items": [body, {**body, "op": "le"}]}).json()["items"]
+        assert v[0]["errors"] == [] and v[1]["errors"] == ["기준값이 비어 있음"]
+        imp = {"items": [{**body, "key": "custom.imp-a"}, {**body, "key": "custom.imp-b", "groups": ["nope"]}]}
+        r = op.post("/api/v1/inspector/items/import", json=imp)
+        assert r.status_code == 422 and "nope" in r.json()["detail"]
+        assert db.query(InspectorItem).filter(InspectorItem.key == "custom.imp-a").first() is None  # 전부 아니면 전무
+        py = {**body, "executor": "python", "target": "cluster",
+              "spec": {"source": "def check(ctx):\n    return 1\n"}, "op": "eq", "expected": "1"}
+        assert op.post("/api/v1/inspector/items", json=py).status_code == 403
+        admin = client_for("admin")
+        r = admin.post("/api/v1/inspector/items", json=py)
+        assert r.status_code == 200, r.text
+        op = client_for("operator")  # 의존성 재정의는 앱 전역 — 마지막으로 만든 역할이 이긴다
+        assert op.delete(f"/api/v1/inspector/items/{r.json()['item']['key']}").status_code == 403
+    finally:
+        db.query(InspectorItem).filter(InspectorItem.origin == "custom").delete(synchronize_session=False)
+        db.commit()
+
+
+def test_groups_and_executors(db, client_for):
+    from app.models.inspector import InspectorGroup, InspectorItem
+
+    op = client_for("operator")
+    r = op.post("/api/v1/inspector/groups", json={"name": "GPU 노드", "item_keys": ["hw.cpu", "hw.mem"]})
+    assert r.status_code == 200
+    g = r.json()["group"]
+    try:
+        assert g["key"] == "gpu" and sorted(g["item_keys"]) == ["hw.cpu", "hw.mem"]
+        assert op.delete("/api/v1/inspector/groups/day0").status_code == 409
+        r = op.put(f"/api/v1/inspector/groups/{g['key']}", json={"name": "GPU", "item_keys": ["hw.cpu"]})
+        assert r.json()["group"]["item_keys"] == ["hw.cpu"]
+        assert op.delete(f"/api/v1/inspector/groups/{g['key']}").status_code == 200
+        assert "gpu" not in (db.query(InspectorItem).filter(InspectorItem.key == "hw.cpu").one().groups or [])
+        ex = op.get("/api/v1/inspector/executors").json()["executors"]
+        assert [e["key"] for e in ex] == ["bash", "ansible", "python", "k8s_api"]
+        assert op.put("/api/v1/inspector/executors", json={"bash": {"parallel": 5}}).status_code == 403
+        admin = client_for("admin")
+        r = admin.put("/api/v1/inspector/executors", json={"bash": {"parallel": 999, "exec_timeout": 60}})
+        bash = r.json()["executors"][0]["settings"]
+        assert bash["parallel"] == 10 and bash["exec_timeout"] == 60  # 범위 밖은 기본값
+    finally:
+        db.query(InspectorGroup).filter(InspectorGroup.builtin.is_(False)).delete(synchronize_session=False)
+        from app.models.app_setting import AppSetting
+        db.query(AppSetting).filter(AppSetting.key == "inspector.executors").delete(synchronize_session=False)
+        db.commit()

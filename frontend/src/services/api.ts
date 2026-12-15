@@ -3128,31 +3128,39 @@ export const ciliumDatapathApi = {
 };
 
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
-// ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 ───────────────────────────────────────────
+// ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
 export const lifecycleApi = {
   overview: () => api.get<import('@/types').LifecycleOverview>('/lifecycle/overview'),
-  checks: () => api.get<{ items: import('@/types').LifecycleCheck[] }>('/lifecycle/checks'),
-  updateCheck: (key: string, body: Partial<Pick<import('@/types').LifecycleCheck, 'required' | 'enabled' | 'params' | 'title' | 'hint' | 'link'>>) =>
-    api.put<{ check: import('@/types').LifecycleCheck }>(`/lifecycle/checks/${encodeURIComponent(key)}`, body),
-  kinds: () => api.get<{ items: import('@/types').LifecycleKind[] }>('/lifecycle/kinds'),
-  createKind: (body: import('@/types').LifecycleKindInput) =>
-    api.post<{ kind: import('@/types').LifecycleKind }>('/lifecycle/kinds', body),
-  updateKind: (id: string, body: import('@/types').LifecycleKindInput) =>
-    api.put<{ kind: import('@/types').LifecycleKind }>(`/lifecycle/kinds/${id}`, body),
-  deleteKind: (id: string) => api.delete<{ deleted: boolean }>(`/lifecycle/kinds/${id}`),
-  cluster: (clusterId: string) => api.get<import('@/types').LifecycleClusterDetail>(`/lifecycle/clusters/${clusterId}`),
+};
+
+export const inspectorApi = {
+  meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
+  items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),
+  createItem: (body: import('@/types').InspectorItemInput) => api.post<{ item: import('@/types').InspectorItem }>('/inspector/items', body),
+  updateItem: (key: string, body: import('@/types').InspectorItemInput) =>
+    api.put<{ item: import('@/types').InspectorItem }>(`/inspector/items/${encodeURIComponent(key)}`, body),
+  deleteItem: (key: string) => api.delete<{ ok: boolean }>(`/inspector/items/${encodeURIComponent(key)}`),
+  validateItems: (items: import('@/types').InspectorItemInput[]) =>
+    api.post<{ items: { index: number; key: string | null; exists: boolean; errors: string[] }[] }>('/inspector/items/validate', { items }),
+  importItems: (items: import('@/types').InspectorItemInput[], overwrite: boolean) =>
+    api.post<{ created: number; updated: number }>('/inspector/items/import', { items, overwrite }),
+  createGroup: (body: { name: string; hint: string; itemKeys?: string[] }) =>
+    api.post<{ group: import('@/types').InspectorGroup }>('/inspector/groups', body),
+  updateGroup: (key: string, body: { name: string; hint: string; itemKeys?: string[] }) =>
+    api.put<{ group: import('@/types').InspectorGroup }>(`/inspector/groups/${encodeURIComponent(key)}`, body),
+  deleteGroup: (key: string) => api.delete<{ ok: boolean }>(`/inspector/groups/${encodeURIComponent(key)}`),
+  executors: () => api.get<{ executors: import('@/types').InspectorExecutorInfo[] }>('/inspector/executors'),
+  saveExecutors: (body: Partial<Record<import('@/types').InspectorExecutor, Record<string, string | number | boolean>>>) =>
+    api.put<{ executors: import('@/types').InspectorExecutorInfo[] }>('/inspector/executors', body),
+  cluster: (clusterId: string) => api.get<import('@/types').InspectorClusterDetail>(`/inspector/clusters/${clusterId}`),
   runs: (clusterId: string, limit = 30) =>
-    api.get<{ items: import('@/types').LifecycleRun[] }>(`/lifecycle/clusters/${clusterId}/runs`, { params: { limit } }),
-  run: (clusterId: string, runId: string) =>
-    api.get<{ run: import('@/types').LifecycleRun }>(`/lifecycle/clusters/${clusterId}/runs/${runId}`),
-  /** 판정 실행 SSE — `streamLogged` 로 호출(log·step·check·result). */
-  runStreamUrl: (clusterId: string) => `/api/v1/lifecycle/clusters/${clusterId}/runs`,
-  confirm: (clusterId: string, key: string, body: { note?: string | null; undo?: boolean }) =>
-    api.post<{ result: import('@/types').LifecycleResult }>(`/lifecycle/clusters/${clusterId}/checks/${encodeURIComponent(key)}/confirm`, body),
+    api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params: { limit } }),
+  /** 실행 SSE — `streamLogged` 로 호출(log·step·item·result). */
+  runStreamUrl: (clusterId: string) => `/api/v1/inspector/clusters/${clusterId}/runs`,
+  test: (clusterId: string, body: { item: import('@/types').InspectorItemInput; ssh?: import('@/types').InspectorSshAuth | null }) =>
+    api.post<{ result: import('@/types').InspectorTestResult }>(`/inspector/clusters/${clusterId}/test`, body),
   advance: (clusterId: string, body: { ackWarns: boolean; note?: string | null }) =>
-    api.post<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/advance`, body),
-  setState: (clusterId: string, body: { stage?: import('@/types').LifecycleStage; owner?: string; note?: string | null }) =>
-    api.put<{ state: import('@/types').LifecycleState }>(`/lifecycle/clusters/${clusterId}/state`, body),
+    api.post<{ state: import('@/types').LifecycleState }>(`/inspector/clusters/${clusterId}/advance`, body),
 };
 
 export const nodeInspectorApi = {
