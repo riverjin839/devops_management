@@ -31,5 +31,6 @@
 | `pep-ui-design` | 새 화면·탭·목업을 그리기 전에 — 카드 대신 엑셀 시트형 표, 핵심 단어와 버튼만(용어·설명은 hover), 같은 영역 기존 화면 패턴 재사용. 절차·시트 규격·자가 점검 |
 | `ux-ui-designer` | 디자인 감사·UX 점검·`DESIGN.md` 현행화/백로그 운영 (전담 에이전트: `.claude/agents/ux-ui-designer.md`) |
 | `impeccable` | 프론트엔드 화면(웹/랜딩/대시보드/컴포넌트) 디자인 품질 개선 — 3rd-party 스킬([impeccable.style](https://impeccable.style)). `/impeccable init` 으로 시작, `polish`/`audit`/`critique` 등 23개 서브커맨드 + 60개 결정론적 안티패턴 감지 규칙 제공 (전담 에이전트 4종: `.claude/agents/impeccable-*.md`) |
+| `ui-ux-pro-max` | UI/UX 참고 데이터(스타일·팔레트·글꼴 조합·차트·UX 지침, 스택별 규칙) 검색 — 3rd-party 스킬(`npx uipro-cli init --ai claude` 로 설치). `scripts/search.py` 로 조회. 웹폰트·그라디언트·글래스모피즘·카드 그리드 등 PEP 금지 항목과 겹치면 `pep-ui-design`·`DESIGN_SYSTEM.md` 가 우선 |
 
 > 참고: 운영 점검(Ops Checks) 콘솔 아키텍처와 점검 소스 추가는 `add-deep-checker` 에 정리.

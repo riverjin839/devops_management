@@ -1,20 +1,17 @@
 /* eslint-disable react-refresh/only-export-components */
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Circle, XCircle } from 'lucide-react';
 import type { ClusterCheckLevel, ClusterCheckSummary } from '@/types';
+import { StatusCircle, type StatusVariant } from './StatusBadge';
 
 /**
  * 클러스터 상태 아이콘 — K8s 허브 「점검」 탭(점검 항목 카탈로그)의 마지막 결과가 원천이다
- * (`GET /ops-checks/summary`, `useClusterCheckSummaries`). 글자 라벨 없이 아이콘 모양·색으로만 구분하고
+ * (`GET /ops-checks/summary`, `useClusterCheckSummaries`). 글자 라벨 없이 같은 원을 색으로만 구분하고
  * (정상만 무채색 — DESIGN_SYSTEM §12.12), 누르면 그 클러스터의 점검 탭으로 가서 문제 항목만 보여 준다.
  * 어떤 항목이 문제인지는 툴팁·스크린리더 이름에 담는다.
  */
-const META: Record<ClusterCheckLevel, { Icon: typeof Circle; cls: string }> = {
-  healthy: { Icon: CheckCircle2, cls: 'text-muted-foreground status-ok' },
-  warning: { Icon: AlertTriangle, cls: 'text-status-warning' },
-  critical: { Icon: XCircle, cls: 'text-status-critical' },
-  none: { Icon: Circle, cls: 'text-faint' },
+const VARIANT: Record<ClusterCheckLevel, StatusVariant> = {
+  healthy: 'healthy', warning: 'warning', critical: 'critical', none: 'neutral',
 };
 
 /** 툴팁·aria-label 문구 — 문제 항목 이름을 앞에서부터 3개까지. */
@@ -48,10 +45,8 @@ export function ClusterCheckIcon({
   role?: 'menuitem';
 }) {
   const level: ClusterCheckLevel = summary?.status ?? 'none';
-  const { Icon, cls } = META[level];
   const label = clusterCheckDescription(summary);
   const box = size === 'md' ? 'w-7 h-7' : 'w-6 h-6';
-  const icon = size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
   return (
     <Link
       to={clusterCheckHref(clusterId, summary)}
@@ -61,7 +56,7 @@ export function ClusterCheckIcon({
       role={role}
       className={`inline-flex items-center justify-center flex-shrink-0 rounded-xl ${box} hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${className}`}
     >
-      <Icon className={`${icon} ${cls}`} aria-hidden="true" />
+      <StatusCircle variant={VARIANT[level]} className={size === 'md' ? 'h-5 w-5' : undefined} />
     </Link>
   );
 }

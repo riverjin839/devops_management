@@ -1179,6 +1179,8 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 클러스터 관리 (`/cluster-manage`)
 
+> **2026-12-15**: 상태 칸을 DevOps Manager 패턴으로 바꿨다(`components/cluster-manage/ClusterLevelCell` — `LevelIcon` 상태 원 · `AlarmBadge` 열린 알람(→ 알람 인박스) · `ConfigBadge` 구성 문제, kubeconfig 없으면 「미등록」). 판정 원천은 점검 탭 결과(`ClusterCheckIcon`)에서 Manager 집계(`useManagerClusterMap` ← `useManagerOverview`)로 옮겼다. 위험·경고 행은 옅은 상태색(`levelRowTint`), 원 hover = 문제 사유, 원 클릭 = 클러스터 상태. 「문제만」 = Manager 판정 ≠ 정상 또는 CIDR 겹침, 상태 정렬 = 위험 → 알 수 없음 → 경고 → 정상. 아래 2026-11-24 서술은 이력이다.
+
 > **2026-11-24**: 상태 칸·카드의 「정상/경고/위험」 글자 배지를 `ClusterCheckIcon`(점검 탭 결과 원천, 누르면 점검 탭 문제 항목)으로 바꿨다. 「문제만」·상태 정렬도 같은 기준(+ CIDR 겹침).
 
 > **2026-10-15 (D-135)**: 자체 실행 로그(`appendLog`·LogViewer 카드·수동 SSE 파서)를 표준 실행 로그(`cluster-manage`)로 대체했다. 검증은 `components/cluster-manage/verifyLogged.ts`(`/verify/stream` → 단계 칩, 설정 화면과 공유), 재수집·IP 수집·일괄 수집(클러스터별 칩)·적용은 `runLogged`, 실패 재시도는 패널 버튼.
