@@ -74,12 +74,20 @@ export function fromWork(t: WorkTab, computed: Map<number, Computed> | undefined
 export const colW = (t: WorkTab, c: number) => t.colWidths[String(c)] ?? DEFAULT_COL_W;
 export const rowH = (t: WorkTab, r: number) => t.rowHeights[String(r)] ?? DEFAULT_ROW_H;
 
+/** 키를 모든 깊이에서 정렬한 JSON — 배열 replacer 는 안쪽 객체(border.top 등)의 키까지 걸러 다른 테두리를 같게 본다. */
+function stableKey(v: unknown): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null';
+  if (Array.isArray(v)) return `[${v.map(stableKey).join(',')}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stableKey(o[k])}`).join(',')}}`;
+}
+
 /** 스타일 표에 같은 스타일이 있으면 그 번호, 없으면 추가(표는 늘어나기만 — 저장할 때 정리). */
 export function styleIndex(t: WorkTab, st: SheetStyle): number | undefined {
   const clean = Object.fromEntries(Object.entries(st).filter(([, v]) => v !== undefined && v !== false && v !== '')) as SheetStyle;
   if (!Object.keys(clean).length) return undefined;
-  const key = JSON.stringify(clean, Object.keys(clean).sort());
-  const found = t.styles.findIndex((s) => JSON.stringify(s, Object.keys(s).sort()) === key);
+  const key = stableKey(clean);
+  const found = t.styles.findIndex((s) => stableKey(s) === key);
   if (found >= 0) return found;
   t.styles.push(clean);
   return t.styles.length - 1;
