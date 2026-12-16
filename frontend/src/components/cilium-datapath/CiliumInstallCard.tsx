@@ -162,11 +162,11 @@ export function CiliumInstallCard({ clusterId, clusterName }: { clusterId: strin
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-              <Field label="주의 임계치 (%)" help="맵 사용률이 이 값 이상이면 주의(노란색)·주의 알람.">
+              <Field label="주의 임계치 (%)" help="맵 사용률이 이 값 이상이면 주의(노란색).">
                 <input type="number" min={1} max={99} className={INPUT} disabled={dis} value={form.warnPct}
                   onChange={(e) => set({ warnPct: Number(e.target.value) })} aria-label="주의 임계치(%)" />
               </Field>
-              <Field label="위험 임계치 (%)" help="이 값 이상이면 위험(빨간색)·위험 알람. 주의보다 커야 한다.">
+              <Field label="위험 임계치 (%)" help="이 값 이상이면 위험(빨간색). 주의보다 커야 한다.">
                 <input type="number" min={2} max={100} className={INPUT} disabled={dis} value={form.critPct}
                   onChange={(e) => set({ critPct: Number(e.target.value) })} aria-label="위험 임계치(%)" />
               </Field>
@@ -217,8 +217,6 @@ export function CiliumInstallCard({ clusterId, clusterName }: { clusterId: strin
               </Field>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <Check checked={form.alertsEnabled} disabled={dis} onChange={(v) => set({ alertsEnabled: v })}
-                title="사용률 알람" help="임계치를 넘은 맵마다 알람 인박스에 CiliumBpfMapPressure(노드·맵 단위)를 연다. 내려가면 닫힌다." />
               <Check checked={form.sysAdmin} disabled={dis} onChange={(v) => set({ sysAdmin: v })}
                 title="CAP_SYS_ADMIN 부여"
                 help="프로그램 목록·고정되지 않은 맵 조회와 5.8 미만 커널(CAP_BPF 없음)에 필요하다. 매니페스트에 권한이 추가되므로 다시 적용해야 한다." />

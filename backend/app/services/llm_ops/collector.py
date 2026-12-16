@@ -1,7 +1,7 @@
 """분석 입력 수집 — 흩어진 점검 결과를 정규화된 signal 목록으로 (DB 읽기만, 노드 명령 없음).
 
 signal = {source, group, severity, title, message, ref, at, evidence, checks[]}
-- ``group``: 같은 원인 후보를 묶는 결정적 키(``deep:etcd_defrag`` · ``alert:EtcdDbSizeHigh`` · ``node:os.thp`` …).
+- ``group``: 같은 원인 후보를 묶는 결정적 키(``deep:etcd_defrag`` · ``node:os.thp`` …).
   이슈 fingerprint 는 이 group 에서 나온다 — LLM 이 같은 문제를 다른 말로 써도 이슈가 중복되지 않는다.
 - ``checks``: 그 signal 을 확인하는 읽기 전용 명령(런북·노드 인스펙터 정의) — LLM 없이 만드는 규칙 가이드의 원천.
 - 증거 문자열은 ``mask_secrets`` 로 가리고 길이를 자른다.
@@ -17,8 +17,8 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 SEV_RANK = {"info": 1, "warning": 2, "critical": 3}
-SOURCES = ("matrix", "deep", "alert", "node")
-SOURCE_LABELS = {"matrix": "점검 매트릭스", "deep": "심층 점검", "alert": "알람", "node": "노드 인스펙터"}
+SOURCES = ("matrix", "deep", "node")
+SOURCE_LABELS = {"matrix": "점검 매트릭스", "deep": "심층 점검", "node": "노드 인스펙터"}
 MAX_EVIDENCE = 600
 
 
@@ -122,24 +122,6 @@ def _deep(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
         })
 
 
-def _alerts(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
-    from app.models.alert_event import AlertEvent
-
-    rows = (db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster_id, AlertEvent.status == "firing",
-                                        AlertEvent.updated_at >= since)
-            .order_by(AlertEvent.updated_at.desc()).limit(300).all())
-    snap.counts["alert"] = len(rows)
-    for a in rows:
-        sev = _sev(a.severity) or "warning"
-        target = " / ".join(x for x in (a.namespace, a.resource) if x)
-        snap.signals.append({
-            "source": "alert", "group": f"alert:{a.alertname}", "severity": sev,
-            "title": a.alertname + (f" ({target})" if target else ""),
-            "message": (a.summary or a.description or "")[:400], "ref": str(a.id), "at": _iso(a.starts_at or a.received_at),
-            "evidence": _evidence({"labels": a.labels or {}, "occurrences": a.occurrences}), "checks": [],
-        })
-
-
 def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
     from app.models.node_inspector import NodeInspectRun
 
@@ -172,7 +154,7 @@ def collect(db: Session, cluster, *, window_hours: int = 24, min_severity: str =
     since = datetime.utcnow() - timedelta(hours=window_hours)
     snap = Snapshot(cluster_id=cluster.id, cluster_name=cluster.name, window_hours=window_hours)
     wanted = [s for s in (sources or SOURCES) if s in SOURCES]
-    fns = {"matrix": _matrix, "deep": _deep, "alert": _alerts, "node": _nodes}
+    fns = {"matrix": _matrix, "deep": _deep, "node": _nodes}
     for name in wanted:
         try:
             fns[name](db, cluster.id, since, snap)

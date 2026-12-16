@@ -3,13 +3,12 @@
 원본(각자 그대로 둔다, 여기서는 읽기만):
 - K8S API 노드 목록       : ``routers/k8s_resources._load_nodes_rich`` (목록 캐시 공유)
 - 노드 에이전트 보고       : ``NodeParamAgent`` (상태 판정은 ``services/node_param_watch/service.py`` 와 같은 기준)
-- 열린 알람               : ``AlertEvent`` (firing) — 노드 이름은 라벨 키로만 찾는다(``maintenance.alert_node_candidates``)
 - 물리 위치               : ``DcDevice.k8s_node_name`` → 랙 → 열 → 홀 → 사이트
 - 유지보수 창             : ``services/maintenance.py``
 
 상태 판정(구조화 필드만 — 문구 추론 없음):
-- ``critical`` : Ready 조건이 False(NotReady) 이거나 critical 알람이 열려 있음
-- ``warning``  : *Pressure 조건 True, warning 알람, 또는 에이전트 무응답(offline)
+- ``critical`` : Ready 조건이 False(NotReady)
+- ``warning``  : *Pressure 조건 True 또는 에이전트 무응답(offline)
 - ``unknown``  : K8S API 에서 노드를 못 읽음(조회 실패·Ready 조건 없음)
 - ``healthy``  : 그 외
 """
@@ -21,13 +20,11 @@ from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
-from app.models.alert_event import AlertEvent
 from app.models.cluster import Cluster
 from app.services import maintenance as M
 
 _log = logging.getLogger(__name__)
 
-_ALERT_SCAN_LIMIT = 5000
 _STATUS_RANK = {"critical": 0, "warning": 1, "unknown": 2, "healthy": 3}
 
 
@@ -87,21 +84,6 @@ def _agent_states(db: Session, cluster_id) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _open_alerts(db: Session, cluster_id) -> list[AlertEvent]:
-    try:
-        return (
-            db.query(AlertEvent)
-            .filter(AlertEvent.cluster_id == cluster_id, AlertEvent.status == "firing")
-            .order_by(AlertEvent.updated_at.desc())
-            .limit(_ALERT_SCAN_LIMIT)
-            .all()
-        )
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        _log.info("node hub: 알람 조회 실패 (%s)", e)
-        return []
-
-
 def _locations(db: Session, cluster_id) -> dict[str, dict[str, Any]]:
     """K8S 노드 이름 → DC 위치. DC 인벤토리가 비어 있으면 빈 dict."""
     try:
@@ -128,7 +110,7 @@ def _locations(db: Session, cluster_id) -> dict[str, dict[str, Any]]:
 
 # ── 합치기 ───────────────────────────────────────────────────────────────────
 
-def _node_status(k8s: Optional[dict[str, Any]], alerts: dict[str, int], agent: Optional[dict[str, Any]]) -> tuple[str, list[str]]:
+def _node_status(k8s: Optional[dict[str, Any]], agent: Optional[dict[str, Any]]) -> tuple[str, list[str]]:
     reasons: list[str] = []
     status = "healthy"
     conds = list((k8s or {}).get("conditions") or [])
@@ -141,13 +123,6 @@ def _node_status(k8s: Optional[dict[str, Any]], alerts: dict[str, int], agent: O
     pressures = [c for c in conds if c.endswith("Pressure")]
     if pressures:
         reasons.extend(pressures)
-        if status == "healthy":
-            status = "warning"
-    if alerts.get("critical"):
-        reasons.append(f"critical 알람 {alerts['critical']}")
-        status = "critical"
-    if alerts.get("warning"):
-        reasons.append(f"warning 알람 {alerts['warning']}")
         if status == "healthy":
             status = "warning"
     if agent and agent.get("state") == "offline":
@@ -171,21 +146,11 @@ def build_overview(db: Session, cluster: Cluster, k8s_items: Optional[list[dict[
         # K8S 를 못 읽으면 DB 가 아는 노드(에이전트·DC 장비)라도 보여준다 — 상태는 unknown.
         names = sorted(set(agents) | set(locations))
 
-    alert_counts: dict[str, dict[str, int]] = {}
-    name_set = set(names)
-    for ev in _open_alerts(db, cluster.id):
-        for cand in M.alert_node_candidates(ev.labels, ev.resource):
-            if cand in name_set:
-                c = alert_counts.setdefault(cand, {})
-                c[ev.severity] = c.get(ev.severity, 0) + 1
-                break
-
     rows: list[dict[str, Any]] = []
     for name in names:
         k8s = k8s_by_name.get(name)
         agent = agents.get(name)
-        alerts = alert_counts.get(name, {})
-        status, reasons = _node_status(k8s, alerts, agent)
+        status, reasons = _node_status(k8s, agent)
         node_windows = M.windows_for_node(windows, name)
         roles = (k8s or {}).get("roles") or []
         rows.append({
@@ -204,8 +169,6 @@ def build_overview(db: Session, cluster: Cluster, k8s_items: Optional[list[dict[
             "age_seconds": (k8s or {}).get("age_seconds"),
             "ip": (agent or {}).get("host_ip"),
             "agent": agent,
-            "alerts": {"critical": alerts.get("critical", 0), "warning": alerts.get("warning", 0),
-                       "info": alerts.get("info", 0)},
             "location": locations.get(name),
             "maintenance": [M.serialize(w, now) for w in node_windows],
             "in_maintenance": bool(node_windows),

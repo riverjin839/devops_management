@@ -235,9 +235,9 @@ fn run(once: bool) -> i32 {
                     .and_then(|v| v.as_array())
                     .map_or(0, |a| a.len());
                 log("INFO", &format!(
-                    "보고 완료 파라미터 {}개 · 영구 설정 {}개 · 변경 {}건 · 기준 위반 {} · 영구 설정 불일치 {} · 알람 열림 {}/닫힘 {} · 설정 파일 {}개(저장 {}) · NIC {}개 · 다음 {}초 뒤",
+                    "보고 완료 파라미터 {}개 · 영구 설정 {}개 · 변경 {}건 · 기준 위반 {} · 영구 설정 불일치 {} · 설정 파일 {}개(저장 {}) · NIC {}개 · 다음 {}초 뒤",
                     runtime.len(), persistent.len(), n("changes"), n("violations"), n("mismatches"),
-                    n("alerts_opened"), n("alerts_resolved"), files.len(), stored,
+                    files.len(), stored,
                     nic_report.as_ref().map_or("-".to_string(), |r| r["interfaces"].as_array().map_or(0, |a| a.len()).to_string()), interval
                 ));
                 for e in &errors {

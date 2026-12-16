@@ -50,7 +50,6 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
   const [target, setTarget] = useState('');
   const [endsAt, setEndsAt] = useState('');
   const [reason, setReason] = useState('');
-  const [suppressAlerts, setSuppressAlerts] = useState(true);
   const [excludeBulk, setExcludeBulk] = useState(true);
 
   useEffect(() => {
@@ -59,7 +58,6 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
     setTarget(initialTarget);
     setEndsAt(toLocalInput(new Date(Date.now() + 4 * 3600_000)));
     setReason('');
-    setSuppressAlerts(true);
     setExcludeBulk(true);
   }, [open, initialTarget]);
 
@@ -76,7 +74,7 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
     try {
       await start.mutateAsync({
         scope, target: scope === 'node' ? target.trim() : null, reason: reason.trim(),
-        startsAt: null, endsAt: end.toISOString(), suppressAlerts, excludeBulk,
+        startsAt: null, endsAt: end.toISOString(), excludeBulk,
       });
       toast.success('유지보수를 시작했습니다', scope === 'cluster' ? `${clusterName} 전체` : `${matched.length}개 노드 일치`);
       onClose();
@@ -114,10 +112,6 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
           </Field>
           <fieldset className="space-y-2 rounded-md border border-border p-3 text-sm">
             <legend className="px-1 text-xs text-muted-foreground">적용할 효과</legend>
-            <label className="flex items-start gap-2">
-              <input type="checkbox" className="mt-0.5" checked={suppressAlerts} onChange={(e) => setSuppressAlerts(e.target.checked)} />
-              <span>알림 억제 <span className="text-xs text-muted-foreground">— 알람은 인박스에 남고 개인 알림·채널 전송만 멈춘다</span></span>
-            </label>
             <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-0.5" checked={excludeBulk} onChange={(e) => setExcludeBulk(e.target.checked)} />
               <span>일괄 작업 대상에서 기본 제외 <span className="text-xs text-muted-foreground">— 작업 화면에서 다시 넣을 수 있다</span></span>

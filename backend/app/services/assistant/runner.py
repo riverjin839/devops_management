@@ -34,7 +34,6 @@ TOOL_ARGS: dict[str, str] = {
     "k8s_logs": "cluster, pod, namespace?, container?, previous?(bool), tail?(≤500), grep?",
     "k8s_top": "cluster, kind(pods|nodes), namespace?",
     "k8s_rollout_history": "cluster, deployment, namespace?",
-    "alarms": "cluster?, state?(firing|resolved|all), since_hours?",
     "check_results": "cluster, item?",
     "node_inspector": "cluster, node?",
     "changes": "cluster, since_hours?",
@@ -51,7 +50,7 @@ _PLANNER_SYSTEM = (
     '도구를 부를 때: {"tool": "<이름>", "args": {...}, "why": "<짧은 이유>"}\n'
     '충분히 모였거나 도구가 필요 없으면: {"done": true}\n'
     "규칙: 쓰기·변경 도구는 없다. 앞선 관찰에 이미 있는 내용은 다시 부르지 않는다. "
-    "클러스터 이름은 [범위] 또는 질문에서 가져오고, 모르면 alarms 처럼 cluster 없이 되는 도구를 먼저 쓴다."
+    "클러스터 이름은 [범위] 또는 질문에서 가져오고, 모르면 wiki_search 처럼 cluster 없이 되는 도구를 먼저 쓴다."
 )
 
 

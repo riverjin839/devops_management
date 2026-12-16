@@ -66,15 +66,14 @@ def test_podman_cmd_rejects_injection():
 
 
 def test_settings_normalize():
-    s = S.normalize_settings({"interval_min": 1, "change_severity": "bogus", "unreachable_after": "x"})
-    assert s["interval_min"] == 5 and s["change_severity"] == "warning" and s["unreachable_after"] == 3
+    assert S.normalize_settings({"interval_min": 1, "enabled": 0}) == {"enabled": False, "interval_min": 5}
 
 
 # ── DB ───────────────────────────────────────────────────────────────────────
 
 _TABLES = ("common_service_instances", "common_service_credentials", "common_service_links", "common_service_snapshots",
-           "alert_notify_rules", "users", "user_notifications",
-           "common_service_changes", "common_service_runs", "app_settings", "alert_events", "audit_logs")
+           "users", "user_notifications",
+           "common_service_changes", "common_service_runs", "app_settings", "audit_logs")
 
 
 @pytest.fixture
@@ -171,11 +170,6 @@ def test_run_collect_detects_changes_and_logs(db, instance, monkeypatch):
                                                           "old": "NORMAL", "new": "EXCLUSIVE"}
     ch = db.query(CommonServiceChange).filter(CommonServiceChange.instance_id == instance.id).all()
     assert [(c.key, c.old_value, c.new_value, c.source) for c in ch] == [("mode", "NORMAL", "EXCLUSIVE", "schedule")]
-    from app.models.alert_event import AlertEvent
-
-    alert = (db.query(AlertEvent).filter(AlertEvent.source == S.ALERT_SOURCE, AlertEvent.alertname == S.ALERT_CHANGED,
-                                         AlertEvent.resource == instance.name).first())
-    assert alert is not None and "mode NORMAL→EXCLUSIVE" in alert.summary
     cfg = S.latest_config(db, instance)
     item = next(i for i in cfg["components"][0]["items"] if i["key"] == "mode")
     assert item["value"] == "EXCLUSIVE" and item["changed"]["old"] == "NORMAL"

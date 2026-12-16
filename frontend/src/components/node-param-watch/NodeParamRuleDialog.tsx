@@ -49,7 +49,7 @@ interface Props {
 function emptyInput(clusterId: string): NodeParamRuleInput {
   return {
     clusterId, param: '', operator: 'any', expected: '', nodePattern: '', severity: 'warning',
-    alertOnChange: true, checkPersistent: true, description: '', enabled: true,
+    checkPersistent: true, description: '', enabled: true,
   };
 }
 
@@ -62,7 +62,7 @@ export function NodeParamRuleDialog({ open, onClose, rule, clusterId, clusterNam
     if (!open) return;
     setForm(rule ? {
       clusterId: rule.clusterId, param: rule.param, operator: rule.operator, expected: rule.expected ?? '',
-      nodePattern: rule.nodePattern ?? '', severity: rule.severity, alertOnChange: rule.alertOnChange,
+      nodePattern: rule.nodePattern ?? '', severity: rule.severity,
       checkPersistent: rule.checkPersistent, description: rule.description ?? '', enabled: rule.enabled,
     } : emptyInput(clusterId));
   }, [open, rule, clusterId]);
@@ -98,7 +98,7 @@ export function NodeParamRuleDialog({ open, onClose, rule, clusterId, clusterNam
         <DialogHeader>
           <DialogTitle>{rule ? '감시 규칙 편집' : '감시 규칙 추가'}</DialogTitle>
           <DialogDescription>
-            에이전트는 다음 보고부터 이 파라미터를 읽어 보낸다. 값이 바뀌거나 기준값을 벗어나면 알람 인박스로 알린다.
+            에이전트는 다음 보고부터 이 파라미터를 읽어 보낸다. 값이 바뀌거나 기준값을 벗어나면 노드 표에 표시한다.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 max-h-[60vh] overflow-y-auto px-5 pb-3">
@@ -132,7 +132,7 @@ export function NodeParamRuleDialog({ open, onClose, rule, clusterId, clusterNam
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="심각도" help="이 규칙의 알람(변경·기준값 위반) 심각도.">
+            <Field label="심각도" help="기준값 위반 표시 심각도.">
               <select className={INPUT} value={form.severity}
                 onChange={(e) => set({ severity: e.target.value as NodeParamSeverity })} aria-label="심각도">
                 {SEVERITIES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
@@ -140,14 +140,9 @@ export function NodeParamRuleDialog({ open, onClose, rule, clusterId, clusterNam
             </Field>
             <div className="space-y-2 pt-5 text-sm">
               <label className="flex items-start gap-2">
-                <input type="checkbox" className="accent-primary mt-0.5" checked={form.alertOnChange}
-                  onChange={(e) => set({ alertOnChange: e.target.checked })} />
-                <span>값이 바뀌면 알람</span>
-              </label>
-              <label className="flex items-start gap-2">
                 <input type="checkbox" className="accent-primary mt-0.5" checked={form.checkPersistent}
                   onChange={(e) => set({ checkPersistent: e.target.checked })} />
-                <span>현재 값이 영구 설정(sysctl.d)과 다르면 알람</span>
+                <span>영구 설정(sysctl.d)과 비교</span>
               </label>
               <label className="flex items-start gap-2">
                 <input type="checkbox" className="accent-primary mt-0.5" checked={form.enabled}
@@ -156,7 +151,7 @@ export function NodeParamRuleDialog({ open, onClose, rule, clusterId, clusterNam
               </label>
             </div>
           </div>
-          <Field label="설명 (선택)" help="알람을 받은 사람이 이 값이 왜 중요한지 알 수 있게 적는다.">
+          <Field label="설명 (선택)" help="이 값이 왜 중요한지 적는다.">
             <textarea className={cn(INPUT, 'h-auto py-1.5', 'min-h-[60px]')} value={form.description ?? ''}
               onChange={(e) => set({ description: e.target.value })} aria-label="설명" />
           </Field>

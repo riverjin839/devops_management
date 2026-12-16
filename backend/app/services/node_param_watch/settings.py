@@ -15,7 +15,7 @@ SETTINGS_KEY = "node_param_watch.settings"
 DEFAULTS: dict[str, Any] = {
     # 에이전트 보고 주기(초). 보고 응답으로 전달되므로 저장 즉시 다음 주기부터 반영된다.
     "interval_sec": 60,
-    # 마지막 보고 뒤 이 시간(분)이 지나면 '에이전트 무응답' 알람. 0 = 끔.
+    # 마지막 보고 뒤 이 시간(분)이 지나면 화면에 '무응답'으로 표시. 0 = 끔.
     "offline_minutes": 10,
     # 설치 매니페스트 기본값 — 폐쇄망이면 사내 레지스트리 경로로 바꾼다. 전용 Rust 에이전트 이미지(정적 바이너리).
     # backend 이미지를 지정해 둔 기존 설치는 Python 에이전트 방식으로 렌더된다(manifest.is_python_agent_image).

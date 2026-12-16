@@ -43,6 +43,7 @@ BACKUP_VERSION = "1.0"
 LOG_TABLES: frozenset[str] = frozenset({
     "dc_change_logs",  # DC 인벤토리 변경 이력(append-only, 무기한 보존 — 백업에서는 로그 옵션으로 제외 가능)
     "check_logs",
+    "ansible_adhoc_runs",  # 클러스터 콘솔 ▸ Ansible 모듈 실행 기록
     "daily_check_logs",
     "cluster_config_snapshots",
     "topology_audit_logs",
@@ -58,15 +59,14 @@ LOG_TABLES: frozenset[str] = frozenset({
     "deep_check_results",
     "check_matrix_result_logs",
     "check_matrix_runs",
-    # 알람 인박스 / 관측 스냅샷 — 대용량 로그성. 설정(observability_modules /
-    # observability_metrics / alert_notify_rules)은 로그가 아니므로 제외하지 않는다.
-    "alert_events",
+    # 관측 스냅샷 — 대용량 로그성. 설정(observability_modules /
+    # observability_metrics)은 로그가 아니므로 제외하지 않는다.
     "observability_snapshots",
     "k8s_events",
     # K8S 리소스 변경 이력·비교 기준점(정규화 본문 캐시 — 다음 수집이 다시 만든다).
     "k8s_resource_changes",
     "k8s_resource_states",
-    # AI 자동 분석 이력 — 알람과 함께 무한 증가하는 로그성 테이블.
+    # AI 자동 분석 이력 — 무한 증가하는 로그성 테이블.
     "incident_analyses",
     # AI 챗봇 대화 이력 — 로그성.
     "agent_conversations",

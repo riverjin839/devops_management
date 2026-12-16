@@ -1,4 +1,4 @@
-// 앱 서비스 상세(`/manager/apps/:appId`) — 네임스페이스 단위 주요 앱 하나. 리소스(라벨·직접 고른)·최근 이벤트·열린 알람,
+// 앱 서비스 상세(`/manager/apps/:appId`) — 네임스페이스 단위 주요 앱 하나. 리소스(라벨·직접 고른)·최근 이벤트,
 // 오른쪽 차트(범위 「앱 서비스」 PromQL). 재시작·스케일은 SSE 실시간 로그(RunLogPanel), 관리자는 kubectl 동등 명령 줄도 본다.
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MacCard } from '@/components/ui/MacCard';
 import { ChartPanel, LevelFigure, LevelIcon, ManagerAppDialog } from '@/components/manager';
-import { BTN, BTN_PRIMARY, alarmHref } from '@/components/manager/shared';
+import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteManagerApp, useManagerApp, useManagerAppCharts, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
@@ -234,24 +234,6 @@ export function ManagerAppPage() {
               </div>
             )}
           </MacCard>
-
-          {d.alerts.length > 0 && (
-            <MacCard title="열린 알람" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{d.alerts.length}</span>}
-              actions={<Link to={alarmHref(cluster.id, app.namespace)} className="text-xs text-primary hover:underline">알람 인박스</Link>} bodyPadding="p-0">
-              <table className="w-full border-collapse text-sm">
-                <tbody>
-                  {d.alerts.map((a) => (
-                    <tr key={a.id} className="hover:bg-secondary/40">
-                      <td className={`${TD} w-8`}><LevelIcon level={a.severity === 'critical' ? 'critical' : 'warning'} /></td>
-                      <td className={`${TD} whitespace-nowrap`}>{a.alertname}</td>
-                      <td className={TD}>{a.summary ?? a.resource ?? ''}</td>
-                      <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{fmtTs(a.startsAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </MacCard>
-          )}
 
           <MacCard title="최근 이벤트" bodyPadding="p-0">
             {d.events.length === 0 ? <EmptyState compact title="이벤트 없음" /> : (

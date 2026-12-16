@@ -39,7 +39,6 @@ def local_today(tz: str) -> date:
 
 def cluster_stats(db: Session, cluster, day: date, tz: str, carryover_days: int) -> dict[str, Any]:
     """클러스터 하루 집계 — LLM 과 무관한 결정적 값."""
-    from app.models.alert_event import AlertEvent
     from app.models.check_matrix import CheckMatrixResult
 
     start, end = day_bounds_utc(day, tz)
@@ -50,10 +49,6 @@ def cluster_stats(db: Session, cluster, day: date, tz: str, carryover_days: int)
     for (st,) in db.query(CheckMatrixResult.status).filter(CheckMatrixResult.cluster_id == cluster.id).all():
         key = getattr(st, "value", str(st))
         matrix[key] = matrix.get(key, 0) + 1
-    alerts_fired = (db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster.id, AlertEvent.received_at >= start,
-                                                AlertEvent.received_at < end).count())
-    alerts_firing = (db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster.id,
-                                                 AlertEvent.status == "firing").count())
     issues = {
         "open": len(open_),
         "critical": sum(1 for f in open_ if f.severity == "critical"),
@@ -67,7 +62,7 @@ def cluster_stats(db: Session, cluster, day: date, tz: str, carryover_days: int)
     top = sorted(open_, key=lambda f: (0 if f.severity == "critical" else 1, -(f.occurrences or 0)))[:10]
     return {
         "cluster_id": str(cluster.id), "cluster_name": cluster.name, "status": status,
-        "matrix": matrix, "alerts": {"received": alerts_fired, "firing": alerts_firing}, "issues": issues,
+        "matrix": matrix, "issues": issues,
         "top": [{"id": str(f.id), "severity": f.severity, "title": f.title, "state": f.state,
                  "occurrences": f.occurrences, "first_seen": f.first_seen.isoformat() + "Z",
                  "steps": len(f.guide_steps or []), "carryover": f.first_seen < carry_cut} for f in top],
@@ -82,9 +77,7 @@ def merge_stats(per: list[dict[str, Any]]) -> dict[str, Any]:
             tot_matrix[k] = tot_matrix.get(k, 0) + v
     status = max((p["status"] for p in per), key=lambda s: STATUS_RANK[s], default="healthy")
     return {"status": status, "clusters": len(per), "issues": tot_issues, "matrix": tot_matrix,
-            "alerts": {"received": sum(p["alerts"]["received"] for p in per),
-                       "firing": sum(p["alerts"]["firing"] for p in per)},
-            "per_cluster": [{k: p[k] for k in ("cluster_id", "cluster_name", "status", "issues", "alerts")} for p in per]}
+            "per_cluster": [{k: p[k] for k in ("cluster_id", "cluster_name", "status", "issues")} for p in per]}
 
 
 def render_markdown(title: str, day: date, stats: dict[str, Any], narrative: dict[str, Any], degraded: bool,
@@ -100,12 +93,12 @@ def render_markdown(title: str, day: date, stats: dict[str, Any], narrative: dic
         lines += ["LLM 을 쓸 수 없어 집계만 실었습니다." if degraded else "요약 없음", ""]
     if narrative.get("recommendations"):
         lines += ["### 권장 조치", ""] + [f"{n}. {r}" for n, r in enumerate(narrative["recommendations"], 1)] + [""]
-    lines += ["## 집계 (코드 집계 — LLM 아님)", "", "| 클러스터 | 상태 | 심각 | 경고 | 신규 | 해결 | 이월 | 알람(수신/발생 중) |",
-              "|---|---|---|---|---|---|---|---|"]
+    lines += ["## 집계 (코드 집계 — LLM 아님)", "", "| 클러스터 | 상태 | 심각 | 경고 | 신규 | 해결 | 이월 |",
+              "|---|---|---|---|---|---|---|"]
     for p in per:
         pi = p["issues"]
         lines.append(f"| {p['cluster_name']} | {STATUS_LABEL[p['status']]} | {pi['critical']} | {pi['warning']} | {pi['new']}"
-                     f" | {pi['resolved']} | {pi['carryover']} | {p['alerts']['received']}/{p['alerts']['firing']} |")
+                     f" | {pi['resolved']} | {pi['carryover']} |")
     m = stats["matrix"]
     lines += ["", f"점검 매트릭스 현재 결과: 정상 {m.get('healthy', 0)} · 경고 {m.get('warning', 0)} · 심각 {m.get('critical', 0)}"
               f" · 대기 {m.get('pending', 0)}", ""]
@@ -123,7 +116,7 @@ async def _narrate(db: Session, rl: RunLog, title: str, stats: dict[str, Any], p
     from app.services.llm import llm_service
     from app.services.llm.prompts import wrap_untrusted
 
-    facts = [f"{title}", f"종합 상태: {stats['status']}", f"이슈: {stats['issues']}", f"알람: {stats['alerts']}"]
+    facts = [f"{title}", f"종합 상태: {stats['status']}", f"이슈: {stats['issues']}"]
     for p in per:
         facts.append(f"- {p['cluster_name']}: 상태 {p['status']}, 이슈 {p['issues']}")
         for t in p["top"][:5]:

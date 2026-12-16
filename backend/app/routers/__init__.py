@@ -3,6 +3,7 @@ from app.routers.health import router as health_router
 from app.routers.history import router as history_router
 from app.routers.core_bundle_router import router as core_bundle_router
 from app.routers.playbooks import router as playbooks_router
+from app.routers.ansible_console import router as ansible_console_router
 from app.routers.agent import router as agent_router
 from app.routers.promql import router as promql_router
 from app.routers.work_items import router as work_items_router
@@ -17,7 +18,6 @@ from app.routers.workflows import router as workflows_router
 from app.routers.work_guide import router as work_guide_router
 from app.routers.ops_note import router as ops_note_router
 from app.routers.voc import router as voc_router
-from app.routers.alarm_requests import router as alarm_requests_router
 from app.routers.reactions import router as reactions_router
 from app.routers.mindmap import router as mindmap_router
 from app.routers.sheets import router as sheets_router
@@ -157,6 +157,7 @@ __all__ = [
     "history_router",
     "core_bundle_router",
     "playbooks_router",
+    "ansible_console_router",
     "agent_router",
     "promql_router",
     "work_items_router",
@@ -171,7 +172,6 @@ __all__ = [
     "work_guide_router",
     "ops_note_router",
     "voc_router",
-    "alarm_requests_router",
     "reactions_router",
     "mindmap_router",
     "sheets_router",

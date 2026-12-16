@@ -158,7 +158,7 @@ def ingest(db: Session, cluster: Cluster, node: str, host_ip: Optional[str], age
     db.commit()
     from app.services.nic_watch import snapshot as SN
 
-    SN.store(db, cluster, node, ifaces, snapshot_source or source, now)  # apply = PEP 적용 — 변경 알람 없음
+    SN.store(db, cluster, node, ifaces, snapshot_source or source, now)  # apply = PEP 적용
     return len(ifaces)
 
 

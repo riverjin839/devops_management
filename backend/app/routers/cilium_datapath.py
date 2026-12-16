@@ -1,11 +1,11 @@
 """Cilium 데이터패스(eBPF) 라우터 — Rust 노드 에이전트(pep-bpf-agent) 수신과 화면 API.
 
 - ``ingest_router`` : **JWT 없음**. 에이전트가 Bearer ``CILIUM_BPF_AGENT_TOKEN`` 으로 보고·작업 수신·로그 전송을 한다.
-  토큰 미설정 시 **503 fail-closed**(노드 파라미터·알람 수신과 같은 정책).
+  토큰 미설정 시 **503 fail-closed**(노드 파라미터 수신과 같은 정책).
 - ``router``        : JWT. 클러스터별 맵 사용률·프로그램 목록, 「지금 수집」(SSE 실시간 로그), 설정·설치 매니페스트.
   경로의 ``cluster_id`` 는 마운트 의존성(``enforce_cluster_access``)이 read/operate 를 판정한다.
 
-판정·알람·실행 로직은 ``services/cilium_datapath/`` 에 있다.
+판정·실행 로직은 ``services/cilium_datapath/`` 에 있다.
 """
 from __future__ import annotations
 
@@ -147,7 +147,6 @@ class SettingsUpdate(BaseModel):
     total_budget_ms: Optional[int] = Field(default=None, ge=500, le=120000)
     warn_pct: Optional[int] = Field(default=None, ge=1, le=100)
     crit_pct: Optional[int] = Field(default=None, ge=1, le=100)
-    alerts_enabled: Optional[bool] = None
     pin_dirs: Optional[list[str]] = Field(default=None, max_length=20)
     map_prefixes: Optional[list[str]] = Field(default=None, max_length=20)
     program_prefixes: Optional[list[str]] = Field(default=None, max_length=20)
@@ -288,11 +287,11 @@ def set_program_baseline(cluster_id: UUID, agent_id: UUID, request: Request, db:
 @router.delete("/clusters/{cluster_id}/agents/{agent_id}", status_code=204)
 def delete_agent(cluster_id: UUID, agent_id: UUID, request: Request, db: Session = Depends(get_db),
                  user: User = Depends(require_operator)):
-    """없앤 노드의 에이전트를 목록에서 지운다(열린 사용률 알람은 닫는다). 노드가 살아 있으면 다음 보고 때 다시 생긴다."""
-    cluster = _cluster(db, cluster_id)
+    """없앤 노드의 에이전트를 목록에서 지운다. 노드가 살아 있으면 다음 보고 때 다시 생긴다."""
+    _cluster(db, cluster_id)
     agent = _agent(db, cluster_id, agent_id)
     node = agent.node
-    svc.remove_agent(db, cluster, agent)
+    svc.remove_agent(db, agent)
     audit_logger.record(db, action="cilium_datapath.agent.delete", actor=user, target_type="cluster",
                         target_id=str(cluster_id), details={"node": node}, request=request)
 

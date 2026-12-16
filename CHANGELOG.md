@@ -8,7 +8,19 @@
 
 ## [Unreleased]
 
-1.155.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.157.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.157.0] - 2026-12-16
+
+### Added
+- **클러스터 콘솔 ▸ Ansible 모듈 실행·프리셋** — 「실행 조건」에 **플레이북 | 모듈** 전환을 더했다. 모듈은 ansible 모듈 1개(ad-hoc)를 대상·인자·sudo 로 실행하고, 결과를 호스트 시트 + 호스트별 출력(rc·stdout·stderr)·원문·이력으로 본다. 조회(ping·setup·stat… 와 조회 명령의 command·shell)는 바로, 변경 모듈·명령은 사유와 함께 확인하고, **보호 등급 클러스터는 클러스터 이름을 입력해야** 실행된다(플레이북 변경 실행도 같다). 프리셋(가동 시간·디스크·kubelet 상태·kubelet 재시작 등)은 화면에서 추가·편집(operator)하고, 조회 모듈 목록·제한 시간은 관리자가 고친다.
+  Backend: `/api/v1/ansible-console`(모듈 실행 시작·진행·취소·기록, 설정·프리셋). 새 실행기 없이 모듈 1개짜리 플레이북을 기존 실행기로 돌린다. 기록 `ansible_adhoc_runs`(로그성 365일, 인자 비밀값은 가려 저장), 설정 AppSetting `ansible_console.settings`.
+
+## [1.156.0] - 2026-12-16
+
+### Removed
+- **알람 기능 제거** — 알람 인박스(`/alerts`)·알림 규칙·알람 등록 요청(`/alarm-requests`, PrometheusRule 적용 포함)과 기능별 알람 발생(서비스 구성 변경·드리프트, 공통 서비스 변경·수집 실패, 노드 파라미터 위반·변경·에이전트 무응답(`node-param-agent-watchdog` Beat 포함), Cilium BPF 맵 사용률, 유지보수 알람 억제)을 걷어냈다. DevOps Manager·클러스터 관리·노드 허브의 열린 알람 줄·배지, 어시스턴트 `alarms` 도구, 운영 점검 리포트의 알람 소스, Lifecycle 점검 `pep.alarm`·`pep.routing`·`pep.critical` 도 함께 뺐다. 상태 판정은 드리프트·적용 결과·에이전트 무응답·점검 결과만으로 한다.
+  Backend: `/observability/alerts*`·`/alarm-requests*` 엔드포인트와 모델·서비스 삭제. DB 테이블(`alert_events`·`alert_notify_rules`·`alarm_requests`·`alarm_catalog_items`)은 DROP 하지 않고 남긴다. 어시스턴트 스킬의 `alarms` 도구와 인스펙터 결과의 제거된 항목은 부팅 마이그레이션이 정리한다. `ALERT_INGEST_TOKEN` 은 관측 스냅샷 수신용으로 유지. 상단 벨 「운영」 탭은 K8S 이벤트·가입 신청·계정 잠금·운영 점검 리포트 알림이 쓰므로 남겼다.
 
 ### Added
 - **클러스터 화면 ▸ 변경** — 「무엇이 언제 어떻게 바뀌었나」를 보는 새 탭(`/manager/clusters/:id/changes`). 감시 종류(기본 Deployment·StatefulSet·DaemonSet·CronJob·Service·Ingress·ConfigMap·Secret·HPA·Node)의 변경을 필드 경로별 이전·이후 값(diff)과 변경 주체(managedFields — helm·kubectl·argocd…)로 기록하고, 경고 이벤트와 한 시간축에 보여 준다. 좌 거르기(기간·네임스페이스·종류·이름) / 가운데 시트 / 우 diff. 「수집」으로 바로 수집, 관리자는 「설정」에서 켜기·주기·감시 종류·제외 네임스페이스·대상 클러스터·종류당 상한·보관 일수를 고친다.

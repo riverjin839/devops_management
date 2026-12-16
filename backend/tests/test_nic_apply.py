@@ -355,12 +355,10 @@ def test_plan_and_execute_marks_applied(db, monkeypatch, fast_sleep):
                 .order_by(ClusterConfigSnapshot.collected_at.desc()).first())
         assert snap.data["flat"]["ring.rx"] == "8192/8192" and snap.data["source"] == "apply"
         chs = db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == c.id).all()
-        assert chs and all(ch.source == "apply" for ch in chs)  # PEP 적용 — 변경 알람 대상 아님
+        assert chs and all(ch.source == "apply" for ch in chs)
     finally:
         db.rollback()
-        from app.models.alert_event import AlertEvent
-
-        for M in (ServiceConfigChange, ServiceConfigApplyRun, ServiceConfigVersion, ClusterConfigSnapshot, NodeNicState, AlertEvent):
+        for M in (ServiceConfigChange, ServiceConfigApplyRun, ServiceConfigVersion, ClusterConfigSnapshot, NodeNicState):
             db.query(M).filter(M.cluster_id == c.id).delete(synchronize_session=False)
         db.query(Cluster).filter(Cluster.id == c.id).delete(synchronize_session=False)
         db.commit()

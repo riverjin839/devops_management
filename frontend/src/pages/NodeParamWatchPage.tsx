@@ -1,8 +1,7 @@
 // OS 파라미터 감시 — 노드 에이전트(DaemonSet)가 보고한 sysctl 값의 변경·기준값 위반·영구 설정 불일치.
 // K8s 클러스터 허브 ▸ 점검 ▸ OS 파라미터 감시(`/manager/clusters/:clusterId/os-param-watch`). 아일랜드 패널로도 임베드된다.
-// 실행 버튼이 없는 조회·설정 화면이다 — 값 수집은 에이전트가, 알람은 백엔드가 한다(알람 인박스로 간다).
+// 실행 버튼이 없는 조회·설정 화면이다 — 값 수집은 에이전트가 한다.
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useK8sHub } from '@/lib/k8sHub';
@@ -52,11 +51,10 @@ export function NodeParamWatchPage() {
           <PageHeader
             icon={ShieldCheck}
             title="OS 파라미터 감시"
-            description="노드 에이전트가 보고한 커널 파라미터의 변경·기준값 위반·영구 설정 불일치를 보여준다. 알람은 알람 인박스로 간다."
+            description="노드 에이전트가 보고한 커널 파라미터의 변경·기준값 위반·영구 설정 불일치를 보여준다."
             titleExtra={clusterName ? (
               <span className="text-sm text-muted-foreground">— <span className="font-medium text-foreground">{clusterName}</span></span>
             ) : undefined}
-            actions={<Link to="/alerts" className="text-sm text-primary hover:underline">알람 인박스</Link>}
           />
           {clustersLoading ? (
             <LoadingState />
