@@ -59,7 +59,7 @@ def _signals():
         {"source": "matrix", "group": "deep:etcd_defrag", "severity": "critical", "title": "etcd DB 크기",
          "message": "db 95%", "ref": "1", "at": None, "evidence": "", "checks": [
              {"description": "상태 확인", "command": "etcdctl endpoint status -w table"}]},
-        {"source": "alert", "group": "alert:NodeDiskPressure", "severity": "warning", "title": "DiskPressure",
+        {"source": "node", "group": "node:disk_usage", "severity": "warning", "title": "DiskPressure",
          "message": "node-7", "ref": "2", "at": None, "evidence": "", "checks": []},
     ]
 

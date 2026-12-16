@@ -1,4 +1,4 @@
-// 노드 표(A안) — 노드 한 행 = K8S 상태 · 알람 · 에이전트 보고 · DC 위치 · 유지보수. 행을 누르면 오른쪽 상세 패널.
+// 노드 표(A안) — 노드 한 행 = K8S 상태 · 에이전트 보고 · DC 위치 · 유지보수. 행을 누르면 오른쪽 상세 패널.
 import type { ReactNode } from 'react';
 import { Wrench, Ban } from 'lucide-react';
 import { StatusBadge } from '@/components/common';
@@ -46,7 +46,6 @@ export function NodeTable({ rows, selected, onSelect, rowActions }: {
             <th scope="col" className="px-3 py-2 font-medium">역할</th>
             <th scope="col" className="px-3 py-2 font-medium">상태</th>
             <th scope="col" className="px-3 py-2 font-medium">판정 근거</th>
-            <th scope="col" className="px-3 py-2 font-medium">알람</th>
             <th scope="col" className="px-3 py-2 font-medium">에이전트 보고</th>
             <th scope="col" className="px-3 py-2 font-medium">kubelet</th>
             <th scope="col" className="px-3 py-2 font-medium">위치</th>
@@ -74,16 +73,6 @@ export function NodeTable({ rows, selected, onSelect, rowActions }: {
                   </div>
                 </td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">{n.reasons.length ? n.reasons.join(' · ') : '—'}</td>
-                <td className="px-3 py-2 text-xs">
-                  {n.alerts.critical + n.alerts.warning === 0 ? (
-                    <span className="text-muted-foreground">0</span>
-                  ) : (
-                    <span className="space-x-2">
-                      {n.alerts.critical > 0 && <span className="font-semibold text-status-critical">critical {n.alerts.critical}</span>}
-                      {n.alerts.warning > 0 && <span className="font-semibold text-status-warning">warning {n.alerts.warning}</span>}
-                    </span>
-                  )}
-                </td>
                 <td className={`px-3 py-2 text-xs ${agent.tone === 'warn' ? 'font-semibold text-status-warning' : 'text-muted-foreground'}`}>{agent.text}</td>
                 <td className="px-3 py-2 text-xs text-foreground">{n.kubeletVersion ?? '—'}</td>
                 <td className="px-3 py-2 text-xs text-muted-foreground">{locationLabel(n)}</td>

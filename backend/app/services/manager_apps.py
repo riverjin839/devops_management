@@ -4,7 +4,7 @@
 워크로드를 한 번 읽어 여러 앱이 나눠 쓰고, 셀렉터 오류가 K8S 호출 실패로 번지지 않게.
 
 - 앱 서비스 = 대상 워크로드(Deployment·StatefulSet·DaemonSet·CronJob)의 Ready 비율(정상 기준 ``all``|``half``)
-  + 최근 CronJob 실패 + 이 리소스로 연결되는 열린 알람(네임스페이스 + 리소스 이름 앞부분 일치).
+  + 최근 CronJob 실패.
 - 노드 OS = 노드 Ready · OS·커널·런타임이 기준(설정 없으면 노드 다수결)과 같은지 · 파라미터 에이전트 위반/무응답
   · 최근 노드 인스펙터 판정.
 
@@ -254,42 +254,18 @@ def workload_level(w: dict[str, Any], policy: str) -> tuple[str, Optional[str]]:
     return "warning", f"{name} Ready {ready}/{desired}"
 
 
-def _alert_matches(alert, namespace: str, names: list[str]) -> bool:
-    if (alert.namespace or (alert.labels or {}).get("namespace")) != namespace:
-        return False
-    if not names:
-        return False
-    labels = alert.labels or {}
-    cands = [alert.resource or ""] + [str(labels.get(k) or "") for k in
-                                      ("deployment", "statefulset", "daemonset", "cronjob", "job_name", "pod", "container", "service")]
-    return any(c and any(c == n or c.startswith(n + "-") for n in names) for c in cands)
-
-
-def open_alerts(db: Session, cluster_id) -> list:
-    from app.models.alert_event import AlertEvent
-
-    try:
-        return (db.query(AlertEvent)
-                .filter(AlertEvent.cluster_id == cluster_id, AlertEvent.status == "firing",
-                        AlertEvent.acked.is_(False), AlertEvent.namespace.isnot(None))
-                .order_by(AlertEvent.updated_at.desc()).limit(2000).all())
-    except Exception:  # noqa: BLE001
-        db.rollback()
-        return []
-
-
-def evaluate_app(app: ManagerAppService, fetched: Optional[dict[str, list[dict]]], alerts: list,
+def evaluate_app(app: ManagerAppService, fetched: Optional[dict[str, list[dict]]],
                  error: Optional[str] = None) -> dict[str, Any]:
     base = {"id": str(app.id), "name": app.name, "namespace": app.namespace, "owner": app.owner,
             "health_policy": app.health_policy}
     if error is not None or fetched is None:
         return {**base, "level": "unknown", "reasons": [error or "조회 실패"], "ready": 0, "total": 0,
-                "alerts": {"critical": 0, "warning": 0}, "workloads": 0}
+                "workloads": 0}
     try:
         mine = select_resources(app, fetched)
     except ValueError as exc:
         return {**base, "level": "unknown", "reasons": [str(exc)], "ready": 0, "total": 0,
-                "alerts": {"critical": 0, "warning": 0}, "workloads": 0}
+                "workloads": 0}
     workloads = [w for k in WORKLOAD_KINDS for w in mine.get(k, [])]
     levels, reasons = [], []
     for w in workloads:
@@ -297,28 +273,13 @@ def evaluate_app(app: ManagerAppService, fetched: Optional[dict[str, list[dict]]
         levels.append(lv)
         if why:
             reasons.append(why)
-    names = [w["name"] for w in workloads]
-    al = {"critical": 0, "warning": 0}
-    alert_ids: list[str] = []
-    for a in alerts:
-        if _alert_matches(a, app.namespace, names):
-            al["critical" if a.severity == "critical" else "warning"] += 1
-            if getattr(a, "id", None) is not None:
-                alert_ids.append(str(a.id))
-    if al["critical"]:
-        levels.append("critical")
-    elif al["warning"]:
-        levels.append("warning")
-    if al["critical"] + al["warning"]:
-        reasons.append(f"열린 알람 {al['critical'] + al['warning']}건")
     if not workloads:
         levels.append("unknown")
         reasons.insert(0, "일치하는 워크로드 없음")
     from app.services.manager_overview import worst
 
     sized = [w for w in workloads if w["kind"] != "cronjobs"]
-    # alert_ids — 개요의 열린 알람 목록이 알람을 이 앱에 귀속시킬 때 쓴다(manager_overview._alarms).
-    return {**base, "level": worst(levels), "reasons": reasons, "alerts": al, "alert_ids": alert_ids, "workloads": len(workloads),
+    return {**base, "level": worst(levels), "reasons": reasons, "workloads": len(workloads),
             "ready": sum(1 for w in workloads if workload_level(w, app.health_policy)[0] == "ok"),
             "total": len(workloads), "replicas": [sum(int(w.get("ready") or 0) for w in sized),
                                                   sum(int(w.get("desired") or 0) for w in sized)]}
@@ -356,28 +317,26 @@ def apps_status_bulk(db: Session, clusters: list[Cluster]) -> dict[str, list[dic
         pool.shutdown(wait=False, cancel_futures=True)
     out: dict[str, list[dict[str, Any]]] = {}
     for cid, lst in by_cluster.items():
-        alerts = open_alerts(db, lst[0].cluster_id)
         rows = []
         for a in lst:
             if not has_kubeconfig(cmap[cid]):
-                rows.append(evaluate_app(a, None, [], "kubeconfig 미등록 — K8S 조회 불가"))
+                rows.append(evaluate_app(a, None, "kubeconfig 미등록 — K8S 조회 불가"))
                 continue
             fetched, err = results.get((cid, a.namespace), (None, "조회 안 됨"))
-            rows.append(evaluate_app(a, fetched, alerts, err))
+            rows.append(evaluate_app(a, fetched, err))
         out[cid] = rows
     return out
 
 
 def app_detail(db: Session, cluster: Cluster, app: ManagerAppService) -> dict[str, Any]:
-    alerts = open_alerts(db, cluster.id)
     try:
         fetched = fetch_namespace(cluster, app.namespace, PICK_KINDS)
         pods, events = fetch_pods_events(cluster, app.namespace)
     except Exception as exc:  # noqa: BLE001
         return {"app": app_dict(app), "cluster": {"id": str(cluster.id), "name": cluster.name},
-                "status": evaluate_app(app, None, alerts, f"K8S 조회 실패: {str(exc)[:200]}"),
-                "resources": [], "events": [], "alerts": []}
-    status = evaluate_app(app, {k: fetched.get(k, []) for k in WORKLOAD_KINDS}, alerts)
+                "status": evaluate_app(app, None, f"K8S 조회 실패: {str(exc)[:200]}"),
+                "resources": [], "events": []}
+    status = evaluate_app(app, {k: fetched.get(k, []) for k in WORKLOAD_KINDS})
     try:
         mine = select_resources(app, fetched)
     except ValueError:
@@ -407,11 +366,8 @@ def app_detail(db: Session, cluster: Cluster, app: ManagerAppService) -> dict[st
             resources.append(row)
     ev = [e for e in events if any(e["object"] == n or e["object"].startswith(n + "-") for n in names)]
     ev.sort(key=lambda e: e["ts"] or "", reverse=True)
-    my_alerts = [{"id": str(a.id), "alertname": a.alertname, "severity": a.severity, "resource": a.resource,
-                  "summary": a.summary, "starts_at": _iso(a.starts_at)}
-                 for a in alerts if _alert_matches(a, app.namespace, names)]
     return {"app": app_dict(app), "cluster": {"id": str(cluster.id), "name": cluster.name},
-            "status": status, "resources": resources, "events": ev[:30], "alerts": my_alerts[:30]}
+            "status": status, "resources": resources, "events": ev[:30]}
 
 
 def candidates(cluster: Cluster, namespace: str, selector: Optional[str]) -> dict[str, Any]:

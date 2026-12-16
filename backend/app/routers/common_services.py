@@ -63,11 +63,6 @@ def get_watch_settings(db: Session = Depends(get_db), _: User = Depends(get_curr
 class WatchSettingsInput(BaseModel):
     enabled: Optional[bool] = None
     interval_min: Optional[int] = Field(default=None, ge=5, le=1440)
-    change_alert: Optional[bool] = None
-    change_severity: Optional[str] = None
-    unreachable_alert: Optional[bool] = None
-    unreachable_after: Optional[int] = Field(default=None, ge=1, le=100)
-    unreachable_severity: Optional[str] = None
 
 
 @router.put("/watch-settings")

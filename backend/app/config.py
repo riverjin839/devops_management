@@ -95,8 +95,8 @@ class Settings(BaseSettings):
     # Alert Channels
     slack_webhook_url: str = ""
 
-    # 인시던트 알람 수신(Alertmanager webhook / 사내 alert-forwarder) Bearer 토큰.
-    # **fail-closed** — 미설정 시 /observability/alerts/ingest 수신 자체를 503 으로 거부한다
+    # push 모드 관측 스냅샷 수신(/observability/snapshot/ingest) Bearer 토큰. 이름은 옛 알람 수신구에서 이어받았다.
+    # **fail-closed** — 미설정 시 수신 자체를 503 으로 거부한다
     # (kubewatch_token / superpod_ingest_token 과 동일 정책).
     alert_ingest_token: str = ""
 

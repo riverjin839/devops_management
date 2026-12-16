@@ -1,20 +1,14 @@
-"""노드 OS 파라미터 감시 — 에이전트 보고 처리·현재 상태 조회·무응답 워치독.
+"""노드 OS 파라미터 감시 — 에이전트 보고 처리·현재 상태 조회.
 
 흐름(보고 1건):
 1. 에이전트 행(``node_param_agents``) 갱신 — 마지막 보고 시각, 오류 요약.
 2. 값이 바뀌었으면 스냅샷(``cluster_config_snapshots`` component ``node_params:{node}``)을 새로 쌓고,
-   직전 스냅샷과의 런타임 값 차이를 ``os_param_changes`` 에 기록 → ``NodeParamChanged`` 알람.
-3. 규칙 판정 — 기준값 위반(``NodeParamBaselineViolation``)·영구 설정 불일치(``NodeParamNotPersisted``)를
-   **상태 전이 때만** 알람 인박스로 보낸다(열린 알람이 있으면 그대로 두고, 해소되면 resolved 로 닫는다).
-   매 보고(기본 60초)마다 같은 알람을 다시 보내 알림이 반복되는 일을 막는다.
+   직전 스냅샷과의 런타임 값 차이를 ``os_param_changes`` 에 기록한다.
+3. 규칙 판정 — 기준값 위반·영구 설정 불일치 건수를 에이전트 행에 남긴다(화면이 노드별로 보여 준다).
 4. 응답으로 다음 보고 주기와 감시 파라미터 목록을 돌려준다 — 에이전트 설정의 원천은 PEP 화면이다(UI-First).
-
-알람은 기존 인박스 경로(``alert_router.route_and_notify``)를 그대로 써서 알림 규칙·중복 억제·채널 재전파·
-AI 분석을 재사용한다(source=``node-param-agent``).
 """
 from __future__ import annotations
 
-import logging
 from datetime import datetime, timedelta
 from typing import Any, Optional
 from uuid import UUID
@@ -22,21 +16,11 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.models import ClusterConfigSnapshot, OsParamChange
-from app.models.alert_event import AlertEvent
 from app.models.cluster import Cluster
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
 from app.services.config_snapshot import hash_payload
 from app.services.node_param_watch import rules as R
 from app.services.node_param_watch.settings import get_settings
-
-_log = logging.getLogger(__name__)
-
-ALERT_SOURCE = "node-param-agent"
-ALERT_CHANGED = "NodeParamChanged"
-ALERT_VIOLATION = "NodeParamBaselineViolation"
-ALERT_NOT_PERSISTED = "NodeParamNotPersisted"
-ALERT_AGENT_OFFLINE = "NodeParamAgentOffline"
-STATE_ALERTS = (ALERT_VIOLATION, ALERT_NOT_PERSISTED)
 
 COMPONENT_PREFIX = "node_params:"
 MAX_PARAMS_PER_REPORT = 2000
@@ -93,61 +77,6 @@ def load_rules(db: Session, cluster_id: UUID) -> list[NodeParamWatchRule]:
         .filter(NodeParamWatchRule.enabled.is_(True))
         .filter((NodeParamWatchRule.cluster_id.is_(None)) | (NodeParamWatchRule.cluster_id == cluster_id))
         .order_by(NodeParamWatchRule.param.asc(), NodeParamWatchRule.created_at.asc())
-        .all()
-    )
-
-
-def _fingerprint(alertname: str, cluster_id: UUID, node: str, extra: str = "") -> str:
-    from app.services.observability.alert_ingest import compute_fingerprint
-
-    labels = {"cluster": str(cluster_id), "node": node}
-    if extra:
-        labels["key"] = extra
-    return compute_fingerprint(alertname, labels)
-
-
-def _route(db: Session, cluster: Cluster, *, alertname: str, fingerprint: str, node: str,
-           severity: str, summary: str, description: str, labels: dict[str, Any],
-           status: str = "firing", starts_at: Optional[datetime] = None) -> dict[str, Any]:
-    from app.services.observability.alert_ingest import ParsedAlert
-    from app.services.observability.alert_router import route_and_notify
-
-    alert = ParsedAlert(
-        alertname=alertname,
-        fingerprint=fingerprint,
-        status=status,
-        severity=severity,
-        summary=summary[:500],
-        description=description,
-        resource=node,
-        cluster_hint=cluster.name,
-        starts_at=starts_at,
-        labels={"cluster": cluster.name, "node": node, "source": ALERT_SOURCE, **labels},
-        annotations={},
-        raw={},
-        source=ALERT_SOURCE,
-    )
-    return route_and_notify(db, alert, cluster.id)
-
-
-def _resolve_open(db: Session, cluster: Cluster, event: AlertEvent) -> None:
-    _route(
-        db, cluster, alertname=event.alertname, fingerprint=event.fingerprint, node=event.resource or "",
-        severity=event.severity, summary=event.summary or event.alertname,
-        description=event.description or "", labels=dict(event.labels or {}), status="resolved",
-    )
-
-
-def _open_alerts(db: Session, cluster_id: UUID, node: str, alertnames: tuple[str, ...]) -> list[AlertEvent]:
-    return (
-        db.query(AlertEvent)
-        .filter(
-            AlertEvent.source == ALERT_SOURCE,
-            AlertEvent.cluster_id == cluster_id,
-            AlertEvent.resource == node,
-            AlertEvent.status == "firing",
-            AlertEvent.alertname.in_(alertnames),
-        )
         .all()
     )
 
@@ -209,7 +138,6 @@ def handle_report(db: Session, cluster: Cluster, report: dict[str, Any]) -> dict
 
     # 2) 스냅샷 + 변경 이력 — 아직 감시 목록을 받기 전(첫 보고)의 빈 보고는 스냅샷을 남기지 않는다.
     changes: list[dict[str, Any]] = []
-    changed_alert: Optional[dict[str, Any]] = None
     if runtime:
         component = f"{COMPONENT_PREFIX}{node}"
         data = {
@@ -247,61 +175,9 @@ def handle_report(db: Session, cluster: Cluster, report: dict[str, Any]) -> dict
                     ))
                 if changes:
                     agent.last_change_at = now
-                    sev = R.change_severity(by_param, changes)
-                    if sev is not None:
-                        changed_alert = _route(
-                            db, cluster, alertname=ALERT_CHANGED,
-                            fingerprint=_fingerprint(ALERT_CHANGED, cluster.id, node, str(snap.id)),
-                            node=node, severity=sev, starts_at=now,
-                            summary=_change_summary(node, changes),
-                            description=_change_description(changes, prev.collected_at, now),
-                            labels={"params": ",".join(c["param"] for c in changes)[:500]},
-                        )
 
-    # 3) 규칙 판정 — 상태 전이 때만 알람
+    # 3) 규칙 판정
     statuses = R.evaluate_node(by_param, runtime, persistent) if runtime else []
-    desired: dict[str, dict[str, Any]] = {}
-    for st in statuses:
-        if st.runtime is None and st.operator == "any":
-            continue
-        if not st.ok:
-            fp = _fingerprint(ALERT_VIOLATION, cluster.id, node, st.param)
-            desired[fp] = {
-                "alertname": ALERT_VIOLATION, "severity": st.severity,
-                "summary": f"{node}: {st.param} 기준값 위반 — {st.reason}",
-                "description": f"노드 {node} 의 {st.param} 가 감시 규칙과 맞지 않습니다. {st.reason}",
-                "labels": {"param": st.param},
-            }
-        if not st.persisted_ok:
-            fp = _fingerprint(ALERT_NOT_PERSISTED, cluster.id, node, st.param)
-            desired[fp] = {
-                "alertname": ALERT_NOT_PERSISTED, "severity": "warning",
-                "summary": f"{node}: {st.param} 런타임 {st.runtime} ≠ 영구 설정 {st.persistent} (재부팅 시 값이 바뀜)",
-                "description": (
-                    f"노드 {node} 의 {st.param} 현재 값({st.runtime})이 영구 설정"
-                    f"({st.persistent_source or 'sysctl 설정 파일'}: {st.persistent})과 다릅니다. "
-                    "재부팅하면 영구 설정 값으로 돌아갑니다."
-                ),
-                "labels": {"param": st.param},
-            }
-    opened, resolved = 0, 0
-    if runtime:
-        open_events = _open_alerts(db, cluster.id, node, STATE_ALERTS)
-        open_fps = {e.fingerprint for e in open_events}
-        for fp, a in desired.items():
-            if fp in open_fps:
-                continue
-            _route(db, cluster, fingerprint=fp, node=node, alertname=a["alertname"], severity=a["severity"],
-                   summary=a["summary"], description=a["description"], labels=a["labels"])
-            opened += 1
-        for ev in open_events:
-            if ev.fingerprint not in desired:
-                _resolve_open(db, cluster, ev)
-                resolved += 1
-    # 보고가 왔으므로 무응답 알람은 닫는다.
-    for ev in _open_alerts(db, cluster.id, node, (ALERT_AGENT_OFFLINE,)):
-        _resolve_open(db, cluster, ev)
-
     agent.violation_count = sum(1 for s in statuses if not s.ok)
     agent.mismatch_count = sum(1 for s in statuses if not s.persisted_ok)
     db.commit()
@@ -312,24 +188,9 @@ def handle_report(db: Session, cluster: Cluster, report: dict[str, Any]) -> dict
         "interval_sec": cfg["interval_sec"],
         "params": sorted(by_param),
         "changes": len(changes),
-        "change_alert": bool(changed_alert),
         "violations": agent.violation_count,
         "mismatches": agent.mismatch_count,
-        "alerts_opened": opened,
-        "alerts_resolved": resolved,
     }
-
-
-def _change_summary(node: str, changes: list[dict[str, Any]]) -> str:
-    head = ", ".join(f"{c['param']} {c['old_value']}→{c['new_value']}" for c in changes[:3])
-    more = f" 외 {len(changes) - 3}건" if len(changes) > 3 else ""
-    return f"{node}: OS 파라미터 변경 — {head}{more}"
-
-
-def _change_description(changes: list[dict[str, Any]], prev_at: Optional[datetime], now: datetime) -> str:
-    window = f"{prev_at:%Y-%m-%d %H:%M:%S} ~ {now:%Y-%m-%d %H:%M:%S} (UTC) 사이에 바뀌었습니다." if prev_at else ""
-    lines = [f"- {c['param']}: {c['old_value']} → {c['new_value']} ({c['change_type']})" for c in changes[:50]]
-    return "\n".join([window, *lines]).strip()
 
 
 # ── 조회 ─────────────────────────────────────────────────────────────────────
@@ -396,56 +257,8 @@ def node_states(db: Session, cluster: Cluster) -> dict[str, Any]:
     }
 
 
-# ── 워치독 ───────────────────────────────────────────────────────────────────
-
-def run_watchdog(db: Session, now: Optional[datetime] = None) -> dict[str, Any]:
-    """마지막 보고가 ``offline_minutes`` 를 넘긴 에이전트에 무응답 알람(이미 열려 있으면 그대로)."""
-    cfg = get_settings(db)
-    if not cfg["offline_minutes"]:
-        return {"checked": 0, "opened": 0, "reason": "disabled"}
-    now = now or datetime.utcnow()
-    cutoff = now - timedelta(minutes=cfg["offline_minutes"])
-    stale = (
-        db.query(NodeParamAgent)
-        .filter(NodeParamAgent.last_seen_at.isnot(None), NodeParamAgent.last_seen_at < cutoff)
-        .all()
-    )
-    opened = 0
-    clusters: dict[UUID, Optional[Cluster]] = {}
-    for ag in stale:
-        if ag.cluster_id not in clusters:
-            clusters[ag.cluster_id] = db.query(Cluster).filter(Cluster.id == ag.cluster_id).first()
-        cluster = clusters[ag.cluster_id]
-        if cluster is None:
-            continue
-        if _open_alerts(db, cluster.id, ag.node, (ALERT_AGENT_OFFLINE,)):
-            continue
-        minutes = int((now - ag.last_seen_at).total_seconds() // 60)
-        try:
-            _route(
-                db, cluster, alertname=ALERT_AGENT_OFFLINE,
-                fingerprint=_fingerprint(ALERT_AGENT_OFFLINE, cluster.id, ag.node),
-                node=ag.node, severity="warning",
-                summary=f"{ag.node}: OS 파라미터 에이전트 무응답 {minutes}분",
-                description=(
-                    f"노드 {ag.node} 의 에이전트가 {ag.last_seen_at:%Y-%m-%d %H:%M:%S} (UTC) 이후 보고하지 않습니다. "
-                    "이 동안의 파라미터 변경은 감지되지 않습니다. DaemonSet 파드 상태·노드 상태를 확인하세요. "
-                    "노드를 없앴다면 화면에서 에이전트를 목록에서 지우세요."
-                ),
-                labels={},
-            )
-            opened += 1
-        except Exception as exc:  # noqa: BLE001 — 한 노드 실패가 나머지를 막지 않는다
-            db.rollback()
-            _log.warning("node-param watchdog: %s/%s 알람 실패 (%s)", cluster.name, ag.node, exc)
-    db.commit()
-    return {"checked": len(stale), "opened": opened}
-
-
 def remove_agent(db: Session, cluster: Cluster, agent: NodeParamAgent) -> None:
-    """노드를 없앴을 때 — 에이전트 행을 지우고 그 노드의 열린 알람을 닫는다(이력은 남긴다)."""
-    for ev in _open_alerts(db, cluster.id, agent.node, (*STATE_ALERTS, ALERT_AGENT_OFFLINE)):
-        _resolve_open(db, cluster, ev)
+    """노드를 없앴을 때 — 에이전트 행만 지운다(스냅샷·변경 이력은 남긴다)."""
     db.delete(agent)
     db.commit()
 

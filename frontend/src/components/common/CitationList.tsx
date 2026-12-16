@@ -14,7 +14,7 @@ const SOURCE_META: Record<RagCitation['sourceType'], { label: string; icon: type
 
 /**
  * RAG 근거 인용 목록 — AI 분석/챗 응답의 출처를 클릭 가능한 사내 딥링크로 렌더.
- * AlertAnalysisPanel 과 AgentChat 이 공용으로 사용한다.
+ * AgentChat 등이 공용으로 사용한다.
  */
 export function CitationList({ citations, searchQuery }: { citations: RagCitation[]; searchQuery?: string }) {
   if (!citations?.length) return null;

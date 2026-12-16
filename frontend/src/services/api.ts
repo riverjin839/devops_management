@@ -1581,36 +1581,6 @@ export const vocApi = {
   delete: (id: string) => api.delete(`/voc/${id}`),
 };
 
-// 알람 등록 요청 API (/alarm-requests)
-export const alarmRequestsApi = {
-  meta: () => api.get<import('@/types').AlarmRequestMeta>('/alarm-requests/meta'),
-  list: (params?: { status?: string; service?: string; mine?: boolean }) =>
-    api.get<{ data: import('@/types').AlarmRequest[]; total: number }>('/alarm-requests', { params: params || undefined }),
-  get: (id: number) => api.get<import('@/types').AlarmRequest>(`/alarm-requests/${id}`),
-  create: (data: import('@/types').AlarmRequestInput) =>
-    api.post<import('@/types').AlarmRequest>('/alarm-requests', data),
-  update: (id: number, data: import('@/types').AlarmRequestInput) =>
-    api.put<import('@/types').AlarmRequest>(`/alarm-requests/${id}`, data),
-  cancel: (id: number) => api.delete(`/alarm-requests/${id}`),
-  setStatus: (id: number, data: { status: import('@/types').AlarmRequestStatus; comment?: string }) =>
-    api.post<import('@/types').AlarmRequest>(`/alarm-requests/${id}/status`, data),
-  catalog: (params?: { service?: string; includeDisabled?: boolean }) =>
-    api.get<import('@/types').AlarmCatalogItem[]>('/alarm-requests/catalog', {
-      params: { service: params?.service, include_disabled: params?.includeDisabled || undefined },
-    }),
-  createCatalog: (data: import('@/types').AlarmCatalogItemInput) =>
-    api.post<import('@/types').AlarmCatalogItem>('/alarm-requests/catalog', data),
-  updateCatalog: (id: number, data: import('@/types').AlarmCatalogItemInput) =>
-    api.put<import('@/types').AlarmCatalogItem>(`/alarm-requests/catalog/${id}`, data),
-  deleteCatalog: (id: number) => api.delete(`/alarm-requests/catalog/${id}`),
-  applySettings: () => api.get<import('@/types').AlarmApplySettings>('/alarm-requests/apply-settings'),
-  saveApplySettings: (data: import('@/types').AlarmApplySettings) =>
-    api.put<import('@/types').AlarmApplySettings>('/alarm-requests/apply-settings', data),
-  rulePreview: (id: number) => api.get<import('@/types').AlarmRulePreview[]>(`/alarm-requests/${id}/rule-preview`),
-  /** SSE — streamLogged 로 연다(실시간 실행 로그). */
-  applyRulesStreamUrl: (id: number) => `/api/v1/alarm-requests/${id}/apply-rules/stream`,
-};
-
 // Mind Map API
 export const sheetsApi = {
   list: (q?: string) => api.get<import('@/types').SheetDocSummary[]>('/sheets', { params: q ? { q } : {} }),
@@ -2605,7 +2575,7 @@ export const notificationsApi = {
     api.put<import('@/types').NotificationDeliverySettings>('/notifications/delivery-settings', data),
 };
 
-// ── Observability (관측 스택 지표) + 알람 인박스 ──────────────────────────────
+// ── Observability (관측 스택 지표) ──────────────────────────────
 // 주의: 요청 인터셉터는 **body 만** camelCase→snake_case 로 바꾼다(쿼리 파라미터는 그대로
 // 나간다). 그래서 아래 params 는 처음부터 snake_case 로 적는다.
 export const observabilityApi = {
@@ -2655,63 +2625,6 @@ export const observabilityApi = {
     api.get<import('@/types').PromViewResponse>('/observability/prometheus/active-alerts', {
       params: clusterId ? { cluster_id: clusterId } : undefined,
     }),
-
-  // 알람 인박스
-  alerts: (params?: {
-    clusterId?: string | null;
-    severity?: string;
-    status?: string;
-    q?: string;
-    acked?: boolean;
-    limit?: number;
-    offset?: number;
-    /** 이전 페이지 nextCursor — 주면 offset 은 무시된다(키셋 "더 보기"). */
-    cursor?: string;
-  }) =>
-    api.get<import('@/types').AlertEventListResponse>('/observability/alerts', {
-      params: {
-        ...(params?.clusterId ? { cluster_id: params.clusterId } : {}),
-        ...(params?.severity && params.severity !== 'all' ? { severity: params.severity } : {}),
-        ...(params?.status && params.status !== 'all' ? { status: params.status } : {}),
-        ...(params?.q ? { q: params.q } : {}),
-        ...(params?.acked !== undefined ? { acked: params.acked } : {}),
-        limit: params?.limit ?? 200,
-        offset: params?.offset ?? 0,
-        ...(params?.cursor ? { cursor: params.cursor } : {}),
-      },
-    }),
-  alertStats: (clusterId?: string | null, hours = 24) =>
-    api.get<import('@/types').AlertStats>('/observability/alerts/stats', {
-      params: { hours, ...(clusterId ? { cluster_id: clusterId } : {}) },
-    }),
-  ackAlert: (id: string, acked = true) =>
-    api.post<import('@/types').AlertEvent>(`/observability/alerts/${id}/ack`, { acked }),
-  // 목록과 같은 조건(클러스터·심각도·상태·검색어)으로만 확인 처리한다(D-103).
-  ackAllAlerts: (filter: { clusterId?: string | null; severity?: string; status?: string; q?: string }) =>
-    api.post<{ acked: number }>('/observability/alerts/ack-all', undefined, {
-      params: {
-        ...(filter.clusterId ? { cluster_id: filter.clusterId } : {}),
-        ...(filter.severity && filter.severity !== 'all' ? { severity: filter.severity } : {}),
-        ...(filter.status && filter.status !== 'all' ? { status: filter.status } : {}),
-        ...(filter.q ? { q: filter.q } : {}),
-      },
-    }),
-  deleteAlert: (id: string) => api.delete(`/observability/alerts/${id}`),
-  getAlertAnalysis: (id: string) =>
-    api.get<{ data: import('@/types').AlertIncidentAnalysis }>(`/observability/alerts/${id}/analysis`),
-  triggerAlertAnalysis: (id: string) =>
-    api.post<{ ok: boolean; status: string; detail?: string }>(`/observability/alerts/${id}/analyze`),
-
-  // 알림 규칙 / 전역 설정
-  alertRules: () => api.get<import('@/types').AlertNotifyRule[]>('/observability/alert-rules'),
-  createAlertRule: (data: import('@/types').AlertNotifyRuleInput) =>
-    api.post<import('@/types').AlertNotifyRule>('/observability/alert-rules', data),
-  updateAlertRule: (id: string, data: import('@/types').AlertNotifyRuleInput) =>
-    api.put<import('@/types').AlertNotifyRule>(`/observability/alert-rules/${id}`, data),
-  deleteAlertRule: (id: string) => api.delete(`/observability/alert-rules/${id}`),
-  alertSettings: () => api.get<import('@/types').AlertSettings>('/observability/alert-settings'),
-  updateAlertSettings: (data: Partial<import('@/types').AlertSettings>) =>
-    api.put<import('@/types').AlertSettings>('/observability/alert-settings', data),
 };
 
 export const opsCheckApi = {

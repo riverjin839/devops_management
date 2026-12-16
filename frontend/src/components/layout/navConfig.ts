@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  Activity, Archive, BellPlus, ArrowRightLeft, BarChart3, Binary, BellRing, Blocks, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
+  Activity, Archive, ArrowRightLeft, BarChart3, Binary, Blocks, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Command, Container, Database, Dog, Droplets,
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Hourglass,
   KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
@@ -77,9 +77,6 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/cidr':               { labelKey: 'cidr', defaultLabel: 'CIDR 계산기',    icon: Calculator },
   '/k8s-events':         { labelKey: 'k8sEvents', defaultLabel: 'K8S 실시간 이벤트', icon: Radar },
   '/observability':      { labelKey: 'observability', defaultLabel: '관측 지표',       icon: Activity },
-  '/alerts':             { labelKey: 'alerts', defaultLabel: '알람 인박스',      icon: BellRing },
-  // 알람 등록 요청 — 서비스 담당자가 알람 추가·임계치 변경을 요청하고 관리자가 검토·반영한다.
-  '/alarm-requests':     { labelKey: 'alarmRequests', defaultLabel: '알람 등록 요청', icon: BellPlus },
   '/incident-analysis':  { labelKey: 'incidentAnalysis', defaultLabel: 'K8S 로그 (분석·실시간)', icon: Siren },
   '/packet-flow':        { labelKey: 'packetFlow', defaultLabel: '패킷 흐름 분석', icon: Route },
   '/cilium-trace':       { labelKey: 'ciliumTrace', defaultLabel: 'Cilium BPF 추적', icon: Waves },
@@ -172,7 +169,7 @@ export const GROUPS: NavGroup[] = [
   { id: 'k8s',       label: '클러스터 화면', labelKey: 'k8s', descriptionKey: 'k8s', icon: ShipWheel, description: 'DevOps Manager 에서 클러스터를 골라 노드·상세 관리·자원·점검·구성·콘솔을 한 화면에서', domain: 'platform',
     paths: [] },
   { id: 'observe',   label: '관측', labelKey: 'observe', descriptionKey: 'observe', icon: Eye,    description: '상태를 본다 — 읽기 전용', domain: 'platform',
-    paths: ['/alerts', '/alarm-requests', '/isilon-nfs', '/lake-services'] },
+    paths: ['/isilon-nfs', '/lake-services'] },
   // '/ops-checks'(운영 점검 콘솔, 레거시)는 사이드바에서 뺐다 — 같은 패널을 종합 상태까지 포함해
   // 보여주는 '/clusters/:id' 로 대체됐다(App.tsx 주석). 라우트·NAV_MAP 은 북마크/아일랜드 패널
   // 호환으로 유지(D-129).

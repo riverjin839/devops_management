@@ -5592,7 +5592,7 @@ export interface ProvisionResult {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Observability (관측 스택 지표 대시보드) + 인시던트 알람 인박스
+// Observability (관측 스택 지표 대시보드)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 라벨 1쌍. 백엔드가 dict 대신 배열로 주는 이유는 axios 인터셉터의
@@ -5772,92 +5772,6 @@ export interface PromViewResponse extends ObservabilityFreshness {
   alerts: PromActiveAlert[];
 }
 
-export type AlertSeverity = 'info' | 'warning' | 'critical';
-export type AlertStatus = 'firing' | 'resolved';
-
-export interface AlertEvent {
-  id: string;
-  clusterId?: string | null;
-  clusterName?: string | null;
-  source: string;
-  fingerprint: string;
-  alertname: string;
-  severity: AlertSeverity;
-  severitySource: string;
-  status: AlertStatus;
-  namespace?: string | null;
-  resource?: string | null;
-  summary?: string | null;
-  description?: string | null;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  generatorUrl?: string | null;
-  occurrences: number;
-  notifyCount: number;
-  suppressedCount: number;
-  lastNotifiedAt?: string | null;
-  acked: boolean;
-  ackBy?: string | null;
-  ackAt?: string | null;
-  receivedAt: string;
-  labels: LabelPair[];
-  annotations: LabelPair[];
-  rawJson?: string | null;
-  analysisId?: string | null;
-  analysisStatus?: 'queued' | 'running' | 'done' | 'failed' | 'skipped' | null;
-}
-
-export interface AlertEventListResponse {
-  data: AlertEvent[];
-  total: number;
-  /** 이 페이지 뒤에 더 있는지(offset 페이지네이션, D-111). */
-  hasMore?: boolean;
-  /** 다음 페이지 키셋 커서 — 페이지 사이 행이 빠져도 누락 없이 이어 읽는다. */
-  nextCursor?: string | null;
-}
-
-export interface AlertStats {
-  firing: number;
-  resolved: number;
-  critical: number;
-  warning: number;
-  info: number;
-  unacked: number;
-  total: number;
-}
-
-export type AlertNotifyMode = 'all' | 'users' | 'none';
-export type AlertDedupMode = 'first_only' | 'summarize';
-
-export interface AlertNotifyRule {
-  id: string;
-  name: string;
-  enabled: boolean;
-  priority: number;
-  clusterId?: string | null;
-  moduleKey?: string | null;
-  alertnamePattern?: string | null;
-  namespacePattern?: string | null;
-  labelMatchers: LabelPair[];
-  severityMin?: AlertSeverity | null;
-  notifyMode: AlertNotifyMode;
-  recipients: string[];
-  severityOverride?: AlertSeverity | null;
-  channelIds: string[];
-  dedupWindowSec: number;
-  dedupMode: AlertDedupMode;
-}
-
-export type AlertNotifyRuleInput = Omit<AlertNotifyRule, 'id'>;
-
-export interface AlertSettings {
-  defaultNotifyMode: AlertNotifyMode;
-  defaultRecipients: string[];
-  defaultSeverityMin: AlertSeverity;
-  dedupWindowSec: number;
-  dedupMode: AlertDedupMode;
-  retentionDays: number;
-}
 
 // ── LLM 게이트웨이 설정 (Settings → AI/LLM) ───────────────────────────
 // 주의: axios 인터셉터가 응답 키를 snake→camel 로 변환하므로 여기 타입은 camelCase.
@@ -5993,13 +5907,13 @@ export interface LlmUsageBucket {
   completionTokens: number;
 }
 
-// ── 알람 AI 자동 분석 (Phase 2) ───────────────────────────────────────
+// ── K8S 이벤트 AI 자동 분석 (Phase 2) ───────────────────────────────────────
 
 export interface LlmAnalysisScopeRule {
   id: string;
   priority: number;
   enabled: boolean;
-  sources: Array<'alert' | 'k8s_event'>;
+  sources: Array<'k8s_event'>;
   clusterId: string | null;
   namespacePattern: string;
   alertnamePattern: string;
@@ -6897,7 +6811,6 @@ export interface NodeParamRule {
   expected: string | null;
   nodePattern: string | null;
   severity: NodeParamSeverity;
-  alertOnChange: boolean;
   checkPersistent: boolean;
   description: string | null;
   enabled: boolean;
@@ -7447,7 +7360,6 @@ export interface ServiceConfigDriftRow {
 }
 export interface ServiceConfigKeySignal {
   key: string;
-  alerts: { critical: number; warning: number };
   lastChange: ServiceConfigParamChange | null;
 }
 export interface ServiceConfigParamChange {
@@ -7480,10 +7392,8 @@ export interface ServiceConfigStatus {
   };
   pending: ServiceConfigView['pending'];
   lastRun: { id: string; versionNo: number; versionLabel?: string | null; status: ServiceConfigApplyRun['status']; startedBy: string | null; startedAt: string | null; finishedAt: string | null } | null;
-  alertCounts: { critical: number; warning: number };
   offlineNodes: string[];
   errors: string[];
-  alerts: { id: string; alertname: string; severity: string; node: string | null; keys: string[]; summary: string | null; startsAt: string | null }[];
   /** 키별 신호 — 목록(응답 키 camelCase 변환이 설정 키를 망가뜨리지 않게). */
   keySignals: ServiceConfigKeySignal[];
   recentChanges: ServiceConfigParamChange[];
@@ -7538,10 +7448,6 @@ export interface ServiceComponentVersionsAll {
 export interface ServiceConfigWatchSettings {
   enabled: boolean;
   intervalMin: number;
-  changeAlert: boolean;
-  changeSeverity: 'info' | 'warning' | 'critical';
-  driftAlert: boolean;
-  driftSeverity: 'info' | 'warning' | 'critical';
 }
 export interface ServiceConfigApplySettings {
   sysctlFile: string;
@@ -7845,11 +7751,6 @@ export interface CommonServiceRunResult extends CommonServiceRunSummary {
 export interface CommonServiceWatchSettings {
   enabled: boolean;
   intervalMin: number;
-  changeAlert: boolean;
-  changeSeverity: 'info' | 'warning' | 'critical';
-  unreachableAlert: boolean;
-  unreachableAfter: number;
-  unreachableSeverity: 'info' | 'warning' | 'critical';
 }
 export interface CommonServiceStatusMap {
   services: Record<string, { count: number; level: 'ok' | 'warning' | 'critical'; reasons: string[] }>;
@@ -8049,7 +7950,6 @@ export interface CiliumDatapathView {
     critPct: number;
     intervalSec: number;
     sysAdmin: boolean;
-    alertsEnabled: boolean;
     mapBudgetMs: number;
     totalBudgetMs: number;
     offlineMinutes: number;
@@ -8067,7 +7967,6 @@ export interface CiliumDatapathSettings {
   totalBudgetMs: number;
   warnPct: number;
   critPct: number;
-  alertsEnabled: boolean;
   pinDirs: string[];
   mapPrefixes: string[];
   programPrefixes: string[];
@@ -8087,138 +7986,6 @@ export interface CiliumDatapathManifest {
   apiBaseUrlFromSettings: boolean;
   tokenConfigured: boolean;
   sysAdmin: boolean;
-}
-
-// ── 알람 등록 요청 (/alarm-requests) ─────────────────────────────────────────
-/** 승인 절차 없이 처리 담당이 바꾸는 상태 항목 하나 — 진행 / 완료 / 반려. */
-export type AlarmRequestStatus = 'in_progress' | 'done' | 'rejected';
-export type AlarmSeverity = 'critical' | 'warning' | 'info';
-
-/** 카탈로그 기본 임계치 한 행 — JSON 키 `for` 는 그대로 쓴다. */
-export interface AlarmCatalogThreshold {
-  severity: AlarmSeverity;
-  expr: string;
-  for: string;
-}
-
-export interface AlarmCatalogItem {
-  id: number;
-  service: string;
-  metricName: string;
-  meaning?: string | null;
-  thresholds: AlarmCatalogThreshold[];
-  enabled: boolean;
-  updatedBy?: string | null;
-  updatedAt?: string | null;
-}
-
-export interface AlarmCatalogItemInput {
-  service: string;
-  metricName: string;
-  meaning?: string | null;
-  thresholds: AlarmCatalogThreshold[];
-  enabled: boolean;
-}
-
-/** 요청 임계치 한 행 — 기본(카탈로그 값) / 수정(요청 값). */
-export interface AlarmRequestThreshold {
-  severity: AlarmSeverity;
-  baseExpr: string;
-  baseFor: string;
-  newExpr: string;
-  newFor: string;
-}
-
-export interface AlarmRequestHistoryEntry {
-  at: string;
-  by: string;
-  action: 'created' | 'updated' | 'rule_applied' | 'rule_apply_failed' | AlarmRequestStatus;
-  comment?: string | null;
-}
-
-export interface AlarmRequest {
-  id: number;
-  code: string;
-  status: AlarmRequestStatus;
-  service: string;
-  metricName: string;
-  meaning?: string | null;
-  catalogItemId?: number | null;
-  thresholds: AlarmRequestThreshold[];
-  clusters: { id: string; name: string; hidden: boolean }[];
-  note?: string | null;
-  requestedBy: string;
-  requesterName?: string | null;
-  reviewComment?: string | null;
-  reviewedBy?: string | null;
-  reviewedAt?: string | null;
-  appliedAt?: string | null;
-  history: AlarmRequestHistoryEntry[];
-  /** PrometheusRule 자동 적용 실행 기록(최신이 앞). */
-  applyRuns: AlarmApplyRun[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AlarmApplyClusterResult {
-  clusterId: string;
-  clusterName: string;
-  namespace?: string;
-  name?: string;
-  status: 'created' | 'updated' | 'failed';
-  message: string;
-}
-
-/** 저장된 실행 1건 — log 는 [ts, level, message] (cmd 줄은 관리자에게만 온다). */
-export interface AlarmApplyRun {
-  at: string;
-  by: string;
-  ok: boolean;
-  results: AlarmApplyClusterResult[];
-  log: [string, string, string][];
-}
-
-export interface AlarmApplyResult {
-  ok: boolean;
-  summary: string;
-  results: AlarmApplyClusterResult[];
-  status: AlarmRequestStatus;
-}
-
-/** 라벨 한 쌍 — 키가 객체 키가 아니라 값이라 camelCase 변환을 타지 않는다. */
-export interface AlarmLabelPair { key: string; value: string }
-
-export interface AlarmApplySettings {
-  namespace: string;
-  ruleLabels: AlarmLabelPair[];
-  namePrefix: string;
-  alertLabels: AlarmLabelPair[];
-  markAppliedOnSuccess: boolean;
-  clusterOverrides: { clusterId: string; namespace?: string | null; ruleLabels: AlarmLabelPair[] }[];
-}
-
-export interface AlarmRulePreview {
-  clusterId: string;
-  clusterName: string;
-  namespace: string;
-  name: string;
-  yaml: string;
-}
-
-export interface AlarmRequestInput {
-  service: string;
-  metricName: string;
-  meaning: string;
-  catalogItemId?: number | null;
-  thresholds: AlarmRequestThreshold[];
-  clusterIds: string[];
-  note?: string | null;
-}
-
-export interface AlarmRequestMeta {
-  services: string[];
-  statuses: { key: AlarmRequestStatus; label: string }[];
-  severities: { key: AlarmSeverity; label: string }[];
 }
 
 // 계정 잠금 정책 — AppSetting `auth.lockout` (Settings ▸ 접근 제어 ▸ 계정 잠금 정책)
@@ -8262,7 +8029,6 @@ export interface MaintenanceWindow {
   reason: string;
   startsAt: string;
   endsAt: string;
-  suppressAlerts: boolean;
   excludeBulk: boolean;
   createdBy: string | null;
   createdAt: string | null;
@@ -8277,7 +8043,6 @@ export interface MaintenanceCreateInput {
   reason: string;
   startsAt: string | null;
   endsAt: string;
-  suppressAlerts: boolean;
   excludeBulk: boolean;
 }
 
@@ -8321,7 +8086,6 @@ export interface NodeHubRow {
   ageSeconds: number | null;
   ip: string | null;
   agent: NodeHubAgent | null;
-  alerts: { critical: number; warning: number; info: number };
   location: NodeHubLocation | null;
   maintenance: MaintenanceWindow[];
   inMaintenance: boolean;
@@ -8559,21 +8323,7 @@ export interface ManagerServiceRow {
   level: ManagerLevel;
   reasons: string[];
   driftNodes: number;
-  alerts: number;
-  /** 열린 알람 위험·경고 수 — 배지 색은 서비스 상태가 아니라 알람 심각도로 */
-  alertCounts?: { critical: number; warning: number };
   offlineNodes: number;
-}
-/** 열린 알람 한 건(개요) — 귀속은 서비스 구성 감시·노드 파라미터 에이전트(서비스) 또는 앱 서비스(리소스 일치), 없으면 null. */
-export interface ManagerAlarmItem {
-  id: string;
-  alertname: string;
-  severity: 'critical' | 'warning';
-  summary: string | null;
-  namespace: string | null;
-  resource: string | null;
-  startsAt: string | null;
-  owner: { kind: 'service'; key: string } | { kind: 'app'; id: string; name: string } | null;
 }
 export interface ManagerCluster {
   id: string;
@@ -8607,7 +8357,6 @@ export interface ManagerCluster {
     problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
   };
   /** items = 위험 먼저·최근 순 상위 20건(전체 수는 critical + warning) */
-  alarms: { critical: number; warning: number; items?: ManagerAlarmItem[] };
   configIssues: number;
 }
 /** 앱 서비스 판정(개요) — 네임스페이스 단위 주요 앱. */
@@ -8619,7 +8368,6 @@ export interface ManagerAppRow {
   healthPolicy: ManagerHealthPolicy;
   level: ManagerLevel;
   reasons: string[];
-  alerts: { critical: number; warning: number };
   workloads: number;
   ready: number;
   total: number;
@@ -8682,7 +8430,6 @@ export interface ManagerAppDetail {
   status: ManagerAppRow;
   resources: ManagerAppResource[];
   events: { type: string; reason: string | null; message: string; object: string; kind: string; count: number; ts: string | null }[];
-  alerts: { id: string; alertname: string; severity: string; resource: string | null; summary: string | null; startsAt: string | null }[];
 }
 export interface ManagerOsSettings {
   baselineOs: string | null;
@@ -8732,7 +8479,6 @@ export interface ManagerDevopsRow {
   endpoint: string | null;
   hosting: string;
   clusters: { id: string; name: string }[];
-  alerts: { critical: number; warning: number };
   changes24h: number;
   owner: string | null;
   watch: boolean;
@@ -8912,7 +8658,7 @@ export interface ManagerGrafanaInspect {
 // ── K8S LLM OPS / LLM 위키 ──────────────────────────────────────────────────
 export type LlmOpsSeverity = 'critical' | 'warning' | 'info';
 export type LlmOpsFindingState = 'open' | 'acked' | 'resolved' | 'dismissed';
-export type LlmOpsSourceKey = 'matrix' | 'deep' | 'alert' | 'node';
+export type LlmOpsSourceKey = 'matrix' | 'deep' | 'node';
 
 export interface LlmOpsGuideStep {
   /** 서버가 명령 문자열로 다시 정한 값 — check(읽기 전용) | change(변경, 실행 버튼 없음·콘솔 이동만). */
@@ -8996,8 +8742,7 @@ export interface LlmOpsReport {
     clusters: number;
     issues: LlmOpsIssueCounts;
     matrix: Record<string, number>;
-    alerts: { received: number; firing: number };
-    perCluster: { clusterId: string; clusterName: string; status: string; issues: LlmOpsIssueCounts; alerts: { received: number; firing: number } }[];
+    perCluster: { clusterId: string; clusterName: string; status: string; issues: LlmOpsIssueCounts }[];
   };
   narrative?: { summary?: string; recommendations?: string[] };
   markdown?: string;

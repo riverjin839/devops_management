@@ -57,7 +57,7 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
       )}
       {st && st.perCluster.length > 0 && (
         <section>
-          <h3 className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">집계 <InfoHint text="코드가 결정적으로 센 값(LLM 아님). 알람은 그날 수신 / 지금 발생 중." /></h3>
+          <h3 className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">집계 <InfoHint text="코드가 결정적으로 센 값(LLM 아님)." /></h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead>
@@ -65,7 +65,7 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
                   <th className="py-1 pr-2 font-normal">클러스터</th><th className="py-1 pr-2 font-normal">상태</th>
                   <th className="py-1 pr-2 text-right font-normal">심각</th><th className="py-1 pr-2 text-right font-normal">경고</th>
                   <th className="py-1 pr-2 text-right font-normal">신규</th><th className="py-1 pr-2 text-right font-normal">해결</th>
-                  <th className="py-1 pr-2 text-right font-normal">이월</th><th className="py-1 text-right font-normal">알람</th>
+                  <th className="py-1 text-right font-normal">이월</th>
                 </tr>
               </thead>
               <tbody>
@@ -77,8 +77,7 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
                     <td className="py-1 pr-2 text-right">{p.issues.warning}</td>
                     <td className="py-1 pr-2 text-right">{p.issues.new}</td>
                     <td className="py-1 pr-2 text-right">{p.issues.resolved}</td>
-                    <td className="py-1 pr-2 text-right">{p.issues.carryover}</td>
-                    <td className="py-1 text-right">{p.alerts.received}/{p.alerts.firing}</td>
+                    <td className="py-1 text-right">{p.issues.carryover}</td>
                   </tr>
                 ))}
               </tbody>

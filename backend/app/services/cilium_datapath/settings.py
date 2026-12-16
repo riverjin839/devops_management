@@ -22,8 +22,6 @@ DEFAULTS: dict[str, Any] = {
     # 사용률 판정 임계치(%).
     "warn_pct": 70,
     "crit_pct": 90,
-    # 사용률 알람(알람 인박스 CiliumBpfMapPressure) 켜기.
-    "alerts_enabled": True,
     # Cilium 이 맵을 고정하는 경로(호스트 기준) — 에이전트는 /sys/fs/bpf 를 읽기 전용으로 마운트한다.
     "pin_dirs": ["/sys/fs/bpf/tc/globals"],
     # 수집할 맵 이름 접두어.
@@ -55,7 +53,7 @@ _INT_LIMITS = {
     "offline_minutes": (1, 1440),
 }
 _LIST_KEYS = ("pin_dirs", "map_prefixes", "program_prefixes")
-_BOOL_KEYS = ("alerts_enabled", "sys_admin", "tls_verify")
+_BOOL_KEYS = ("sys_admin", "tls_verify")
 
 
 def _clean_list(raw: Any, default: list[str], *, abs_path: bool = False) -> list[str]:

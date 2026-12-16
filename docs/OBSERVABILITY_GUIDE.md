@@ -1,13 +1,9 @@
-# Observability 가이드 — 관측 스택 대시보드 · 인시던트 알람 수신
+# Observability 가이드 — 관측 스택 대시보드
 
-PEP 의 관측/알람 기능은 두 화면으로 나뉜다.
+`/observability` 는 PEP → 클러스터 방향의 **조회** 화면이다. 관측 스택(kube-prometheus-stack 등)의 개별 지표·규칙·타겟·발화 중 알람을 dense 테이블로 훑는다.
 
-| 화면 | 방향 | 하는 일 |
-|---|---|---|
-| **`/observability`** | PEP → 클러스터 (**조회**) | 관측 스택(kube-prometheus-stack 등)의 개별 지표·규칙·타겟·발화중 알람을 dense 테이블로 훑는다 |
-| **`/alerts`** | 클러스터 → PEP (**수신**) | Alertmanager / 사내 alert-forwarder 가 밀어넣은 인시던트 알람을 쌓아두고 담당자에게 알린다 |
-
-둘은 독립적이라 한쪽만 켜도 된다.
+> **2026-12-16**: PEP 의 알람 수신 기능(`/alerts` 인박스·알림 규칙·`/observability/alerts/ingest`)은 제거했다. 알람은 Alertmanager 가
+> 원래 수신처(사내 메신저 등)로 보낸다. 발화 중 알람은 이 화면의 「발화 중 알람」 뷰에서 Alertmanager 를 읽어 본다.
 
 ---
 
@@ -97,190 +93,16 @@ min(up{job="kube-prometheus-stack-prometheus"})
 
 ---
 
-## 2. `/alerts` — 인시던트 알람 수신
-
-### 2-1. 토큰 설정 (필수, fail-closed)
-
-```bash
-# backend/.env
-ALERT_INGEST_TOKEN=$(python3 -c "import secrets; print(secrets.token_urlsafe(32))")
-```
-
-**미설정이면 수신 엔드포인트가 503 으로 닫혀 있다.** 알람 수신구는 사내망에 열리는
-엔드포인트라 "설정을 깜빡했다"가 곧 무인증 공개가 되면 안 되기 때문이다
-(`KUBEWATCH_TOKEN` / `SUPERPOD_INGEST_TOKEN` 과 같은 정책).
-
-### 2-2. Alertmanager receiver 등록 (권장 경로)
-
-기존 cube receiver 를 그대로 두고 PEP 를 **추가**한다. `continue: true` 가 핵심이다 —
-이게 없으면 첫 매칭 route 에서 멈춰 cube 로 안 간다.
-
-```yaml
-receivers:
-  - name: cube            # (기존) 사내 메신저
-    webhook_configs:
-      - url: http://alert-forwarder.observability.svc:8080/cube
-
-  - name: pep             # (추가) PEP 알람 인박스
-    webhook_configs:
-      - url: https://<PEP-HOST>/api/v1/observability/alerts/ingest
-        send_resolved: true          # 해소 알림도 보내야 인박스가 resolved 로 닫힌다
-        http_config:
-          authorization:
-            type: Bearer
-            credentials: <ALERT_INGEST_TOKEN>
-
-route:
-  receiver: cube
-  routes:
-    - receiver: pep
-      continue: true                 # cube 로도 계속 보낸다(둘 다 수신)
-      group_wait: 30s
-      group_interval: 5m
-      repeat_interval: 4h
-```
-
-같은 내용을 화면에서도 복사할 수 있다 — `/alerts` 상단의 **"알람 수신 설정 방법"** 을 펼친다.
-
-### 2-3. alert-forwarder 경유 (대안)
-
-Alertmanager 설정을 못 건드리는 상황이면 사내 `alert-forwarder` 가 cube 와 함께 PEP 로도
-쏘게 하면 된다. **같은 엔드포인트가 Alertmanager 표준 포맷이 아닌 임의 JSON 도 받는다.**
-
-```json
-{ "title": "NodeDiskPressure", "level": "P1", "message": "노드 디스크 92%",
-  "host": "worker-03", "cluster": "prod-b", "timestamp": 1785000000 }
-```
-
-generic 파서(`services/observability/alert_ingest.py`)가 흔한 키 별칭을 매핑한다:
-
-| 필드 | 인식하는 키 |
-|---|---|
-| 알람명 | `alertname` `alert_name` `name` `title` `subject` `rule` `check` |
-| 요약 / 설명 | `summary` `title` `message` `text` / `description` `detail` `body` |
-| 심각도 | `severity` `priority` `level` `urgency` — `P1`/`fatal`/`error`/`high` → critical, `warn`/`major`/`minor` → warning, `low`/`P3` → info |
-| 대상 | `pod` `instance` `node` `host` `hostname` `resource` `target` `service` |
-| 해소 여부 | `status`/`state` 가 `resolved` `ok` `recovered` `cleared` `closed` 중 하나면 해소 |
-
-`fingerprint` 가 없으면 정렬된 라벨셋의 sha1 로 만든다 — 같은 알람이면 같은 값이 나오므로
-중복 억제가 정상 동작한다.
-
-### 2-4. 클러스터 매칭
-
-수신한 알람이 어느 클러스터 것인지 아래 순서로 찾는다. 못 찾으면 클러스터 없이 저장된다
-(인박스에서 "전체"로 보인다) — **수신 자체는 실패하지 않는다.**
-
-1. 쿼리 파라미터 `?cluster=<이름 또는 UUID>`
-2. 라벨 `cluster`
-3. 라벨 `prometheus`
-
-클러스터마다 receiver URL 뒤에 `?cluster=prod-a` 를 붙여두는 게 가장 확실하다.
-
-### 2-5. 수신 확인
-
-```bash
-curl -sS -X POST 'https://<PEP-HOST>/api/v1/observability/alerts/ingest?cluster=prod-a' \
-  -H "Authorization: Bearer $ALERT_INGEST_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"version":"4","status":"firing","alerts":[{"status":"firing",
-       "labels":{"alertname":"PepIngestTest","severity":"warning"},
-       "annotations":{"summary":"PEP 알람 수신 테스트"},
-       "startsAt":"2026-07-28T00:00:00Z"}]}'
-```
-
-| 응답 | 의미 |
-|---|---|
-| `201` | 정상 — `/alerts` 에 행이 생긴다 |
-| `401` | 토큰 불일치 |
-| `503` | `ALERT_INGEST_TOKEN` 미설정 (fail-closed) |
-| `422` | 알람을 추출할 수 없는 페이로드 |
-
----
-
-## 3. 알림 라우팅 · 중복 억제
-
-`/alerts` → **알림 규칙** 탭에서 전부 화면으로 관리한다.
-
-### 3-1. 평가 순서
-
-1. 규칙을 **순위(priority) 오름차순**으로 평가해 **첫 매칭 1건**만 적용한다.
-2. 매칭되는 규칙이 없으면 **전역 기본값**을 쓴다.
-
-### 3-2. 매처
-
-| 매처 | 비고 |
-|---|---|
-| 클러스터 | 비우면 전체 |
-| **모듈/서비스 패턴** | 정규식 부분 매칭. 알람 라벨 중 `module` → `job` → `service` → `component` → `app` → `app_kubernetes_io_name` 순으로 **처음 존재하는 값**에 적용한다. 실무에선 대개 `job` 이 모듈을 알려준다(`fluent-bit`, `opensearch`, `kube-prometheus-stack-prometheus` …). 후보 라벨이 하나도 없으면 **미매칭** |
-| 알람명 패턴 | 정규식 부분 매칭 (`^Etcd\|^KubeAPI`). 깨진 정규식은 부분 문자열 매칭으로 폴백 |
-| 네임스페이스 패턴 | 정규식 부분 매칭 |
-| 라벨 조건 | `team=platform, tier=prod` — 모두 일치해야 함(AND) |
-| 최소 심각도 | 이 이상만 이 규칙에 걸린다 |
-
-> "운영 모듈별 담당자 매핑"은 이 매처 조합 + 담당자 목록으로 표현한다.
-> 예) `모듈/서비스 패턴 = fluent` + `담당자 = 김철수, 이영희` → fluent-bit/fluentd 알람은
-> 두 사람에게만. 알람명 기준이 더 정확하면 `알람명 패턴 = ^Etcd` 를 쓴다.
-
-> ⚠️ 과거 버전에서는 모듈 조건이 `module` 라벨 하나만 봐서 **어떤 알람에도 매칭되지 않았다**.
-> 그 시절에 만들어 둔 규칙이 있다면 지금 값 그대로 정상 동작하는지 다시 확인한다.
-
-### 3-3. 알림 대상
-
-| 모드 | 동작 |
-|---|---|
-| **전체** | 활성 사용자 전원에게 개인 알림 행을 만든다(팬아웃). 읽음 처리가 개인별로 동작한다 |
-| **담당자** | 규칙의 담당자 목록에만. `username` 또는 표시 이름 아무거나 |
-| **알림 없음** | 종 배지를 건드리지 않고 `/alerts` 인박스에만 쌓는다 |
-
-**재전파 채널 (선택)** — 규칙에 걸린 알람을 기존 알림 채널(Slack / webhook / email)로도 보낼 수
-있다. 규칙 편집기의 "재전파 채널"에서 체크박스로 고르며, 채널 자체의 등록·수정은
-**점검 항목 관리 → 알림 채널**에서 한다. 중복 억제 창 안에서 억제된 반복 알람은 재전파도
-하지 않는다(알림을 새로 만들 때만 함께 나간다).
-
-### 3-4. 중복 억제 — "5분에 10건 오면 알림 1번"
-
-같은 알람(fingerprint)이 **억제 창** 안에서 반복 수신될 때:
-
-| 모드 | 동작 |
-|---|---|
-| **요약** (기본) | 개인 알림을 새로 만들지 않고 **기존 알림 문구를 "최근 5분간 10회"로 갱신**한다 |
-| **최초 1회** | 개인 알림 없이 억제 카운트만 올린다 |
-
-어느 쪽이든 인박스 행은 **하나**이고 `반복 ×10 (억제 9)` 로 표시된다. 창이 지난 뒤 다시 오면
-새 알림 1건을 만들고 카운터를 리셋한다.
-
-### 3-5. 심각도 재정의
-
-수신 페이로드의 severity 를 규칙이 덮어쓸 수 있다. 예) 사내 forwarder 가 모든 알람을
-`warning` 으로 보내는데 etcd 계열만 critical 로 취급하고 싶을 때. 재정의된 행은 인박스에
-`(규칙)` 표시가 붙는다.
-
-### 3-6. 전역 기본값
-
-| 항목 | 기본 |
-|---|---|
-| 알림 대상 | 전체 |
-| 알림 최소 심각도 | warning (info 는 인박스에만 쌓인다) |
-| 중복 억제 창 | 300초 (5분) |
-| 중복 처리 | 요약 |
-| 알람 보존 | 90일 (`log_retention_service` 가 매일 03:20 정리) |
-
----
-
-## 4. 트러블슈팅
+## 2. 트러블슈팅
 
 | 증상 | 확인할 것 |
 |---|---|
 | `/observability` 가 계속 "미연결" | 클러스터 정보 수정에서 **Observability 사용**이 켜져 있는지. Prometheus URL 이 백엔드 파드에서 도달 가능한지 |
 | 지표가 전부 "오류" | job 라벨 불일치가 가장 흔하다. 지표 편집에서 PromQL 의 `job=~"..."` 를 실제 값으로 |
 | 규칙/타겟 탭이 비어 있음 | Prometheus HTTP API(`/api/v1/rules`)가 열려 있는지. push 모드면 수집기가 `rules`/`targets` 스냅샷을 보내는지 |
-| 알람 수신 503 | `ALERT_INGEST_TOKEN` 미설정 |
-| 알람은 쌓이는데 종 배지가 안 뜸 | 알림 규칙의 대상이 **알림 없음**이거나, 최소 심각도보다 낮거나, 중복 억제 창 안 |
-| 알람이 클러스터 없이 들어옴 | receiver URL 에 `?cluster=<이름>` 을 붙이거나 알람 라벨에 `cluster` 를 추가 |
-| resolved 로 안 닫힘 | Alertmanager receiver 에 `send_resolved: true` 가 있는지 |
 
 관련 코드: `backend/app/routers/observability.py`,
-`backend/app/services/observability/{alert_ingest,alert_router,catalog_seed}.py`,
+`backend/app/services/observability/catalog_seed.py`,
 `backend/app/services/alertmanager_service.py`,
-`frontend/src/pages/{ObservabilityPage,AlertInboxPage}.tsx`.
+`frontend/src/pages/ObservabilityPage.tsx`.
 화면 명세는 `docs/SCREENS.md`, 환경변수는 `docs/ENVIRONMENT.md`.

@@ -1,7 +1,7 @@
 """서비스 구성 설정 버전의 날짜 이름 — 사용자에게 보이는 버전 이름은 저장 시각(``YYYYMMDD-HH:MM``)이다.
 
 내부 키는 그대로 ``version_no``(범위 안 1씩 증가하는 순번)다. 저장 충돌 검사(base_version_no)·적용 실행 이력·
-노드 백업 파일 이름(``*.pep-bak-v{n}``)이 이 순번을 쓰므로 바꾸지 않고, 화면·실행 로그·알람 문구만 이름을 쓴다.
+노드 백업 파일 이름(``*.pep-bak-v{n}``)이 이 순번을 쓰므로 바꾸지 않고, 화면·실행 로그 문구만 이름을 쓴다.
 
 - 이름은 저장할 때 한 번 정하고 바꾸지 않는다(적용 시각은 ``applied_at`` 이 따로 들고 있다).
 - 시간대는 적용 설정(AppSetting ``service_config.settings``)의 ``version_tz``(기본 Asia/Seoul) — 화면에서 바꾼다.
@@ -59,7 +59,7 @@ def label_of(v: Any) -> Optional[str]:
 
 
 def display(label: Optional[str], version_no: Optional[int]) -> str:
-    """로그·알람 문구용 — 이름이 있으면 이름, 없으면 ``V{n}``."""
+    """로그 문구용 — 이름이 있으면 이름, 없으면 ``V{n}``."""
     if label:
         return label
     return f"V{version_no}" if version_no else "기준 없음"

@@ -21,7 +21,7 @@ STAGE_GROUPS = ("day0", "day1", "day2", "day3")
 DEFAULT_GROUPS: list[dict[str, Any]] = [
     {"key": "day0", "name": "DAY0", "stage": "day0", "hint": "설계 — 대역·문서·권한·HW 기준"},
     {"key": "day1", "name": "DAY1", "stage": "day1", "hint": "구축 — OS 설정·컴포넌트 기동·구성 적용"},
-    {"key": "day2", "name": "DAY2", "stage": "day2", "hint": "운영 — 정기 상태·알람·드리프트"},
+    {"key": "day2", "name": "DAY2", "stage": "day2", "hint": "운영 — 정기 상태·드리프트"},
     {"key": "day3", "name": "DAY3", "stage": "day3", "hint": "고도화 — 튜닝·자동화"},
     {"key": "prejoin", "name": "노드 추가 전", "stage": None, "hint": "새 노드를 붙이기 전 OS·HW 확인"},
     {"key": "regular", "name": "정기 점검", "stage": None, "hint": "운영 중 주기적으로 보는 항목"},
@@ -135,9 +135,9 @@ DEFAULT_ITEMS: list[dict[str, Any]] = [
 
 # 라이프사이클 판정기 → Python 내장 판정기 항목. (lifecycle key, 영역) — 판정 내용·기준 값은 lifecycle 카탈로그에서.
 _LIFECYCLE_BUILTINS: dict[str, str] = {
-    "ipam": "ops", "arch": "ops", "rbac": "k8s", "alarm": "ops", "runbook": "ops",
+    "ipam": "ops", "arch": "ops", "rbac": "k8s", "runbook": "ops",
     "prejoin": "linux", "svccfg": "core", "rbac_apply": "k8s", "cicd": "core", "app": "ops", "opscheck": "ops",
-    "schedule": "ops", "routing": "ops", "cert": "k8s", "critical": "ops", "drift": "core",
+    "schedule": "ops", "cert": "k8s", "drift": "core",
     "eff": "ops", "ai": "ops", "daily": "ops",
     "n.spec": "hw", "n.ip": "hw", "n.dc": "hw",
 }

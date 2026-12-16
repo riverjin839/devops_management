@@ -552,7 +552,7 @@ async def run_nic(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, pla
         ])
         for r in done:
             after = r.pop("after_interfaces", None)
-            if r["status"] == "ok" and after is not None:  # 화면 현재 값·스냅샷을 바로 갱신(PEP 적용 — 변경 알람 없음)
+            if r["status"] == "ok" and after is not None:  # 화면 현재 값·스냅샷을 바로 갱신(PEP 적용)
                 try:
                     nic_svc.ingest(db, cluster, r["node"], r["host"], None, None, {"interfaces": after},
                                    source="ssh", snapshot_source="apply")

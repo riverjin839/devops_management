@@ -1,13 +1,13 @@
 """DevOps Manager 홈(`/manager`) — 여러 클러스터 상태를 한 화면에.
 
-- ``GET /manager/overview``           클러스터별 K8S 서비스·노드 OS·점검·알람 집계(읽기 전용, 새 수집 없음)
+- ``GET /manager/overview``           클러스터별 K8S 서비스·노드 OS·점검 집계(읽기 전용, 새 수집 없음)
 - ``GET /manager/charts?range=1h``    클러스터별 차트 시계열(Prometheus 범위 질의, 연동 꺼진 클러스터는 offline)
 - ``GET /manager/settings``           차트 정의(AppSetting ``manager.charts``) — PromQL 또는 Grafana 공유 패널
 - ``GET/PUT /manager/grafana/settings`` · ``POST /manager/grafana/inspect`` Grafana 연동(허용 호스트·토큰 암호화) · 공유 주소 분석 — admin
 - ``PUT /manager/settings``           차트 정의 저장(admin, 감사) — 범위별(cluster·app·os)
 
 앱 서비스(네임스페이스 단위, ``manager_app_services``):
-- ``GET  /manager/apps?cluster_id=`` · ``GET /manager/apps/{id}``(상세: 리소스·이벤트·알람) · ``.../charts``
+- ``GET  /manager/apps?cluster_id=`` · ``GET /manager/apps/{id}``(상세: 리소스·이벤트) · ``.../charts``
 - ``GET  /manager/clusters/{cid}/namespaces`` · ``.../app-candidates?namespace=&selector=``(등록 대화상자)
 - ``POST/PUT/DELETE /manager/apps[/{id}]`` (operator + 클러스터 operate, 감사)
 - ``POST /manager/apps/{id}/restart/stream`` · ``.../scale/stream`` — SSE 실행 로그(관리자는 kubectl 동등 명령 줄)
@@ -17,7 +17,7 @@
 - ``PUT /manager/clusters/{cid}/os`` 기준·담당자 저장(operator + 클러스터 operate, 감사)
 
 DevOps 관리 서비스(JENKINS·ARGOCD·KEYCLOAK·NEXUS = 공통 서비스 인스턴스, ISILON NAS = Isilon 서버 — ``services/manager_devops.py``):
-- ``GET /manager/devops`` 목록(상태·버전·열린 알람·24시간 변경·사용 클러스터) · ``GET /manager/devops/{kind}/{id}`` 상세
+- ``GET /manager/devops`` 목록(상태·버전·24시간 변경·사용 클러스터) · ``GET /manager/devops/{kind}/{id}`` 상세
 - ``POST/PUT/DELETE /manager/devops/{kind}[/{id}]`` (operator, 호스팅 클러스터 operate, 감사) · ``PUT /manager/devops/settings``(admin, 쿼터 임계치)
 - ``POST /manager/devops/{kind}/{id}/collect/stream`` — 지금 수집 SSE 실행 로그
 
@@ -332,8 +332,8 @@ def get_app(app_id: UUID, db: Session = Depends(get_db), user: User = Depends(ge
     a, c = _app(db, app_id, user)
     if not A.has_kubeconfig(c):
         return {"app": A.app_dict(a), "cluster": {"id": str(c.id), "name": c.name},
-                "status": A.evaluate_app(a, None, [], "kubeconfig 미등록 — K8S 조회 불가"),
-                "resources": [], "events": [], "alerts": []}
+                "status": A.evaluate_app(a, None, "kubeconfig 미등록 — K8S 조회 불가"),
+                "resources": [], "events": []}
     return A.app_detail(db, c, a)
 
 

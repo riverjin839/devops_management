@@ -151,7 +151,7 @@ def receive_kubewatch_event(
 
         # AI 자동 분석 훅 — scope 매칭 시 전용 llm 큐로 enqueue. 어떤 실패도
         # 이벤트 수신을 막지 않는다 (maybe_enqueue_analysis_for_k8s_event 자체가
-        # 절대 raise 안 함 — alert 파이프라인과 동일한 fail-safe 계약).
+        # 절대 raise 안 함 — 외부 수신 fail-safe 계약).
         try:
             from app.services.observability.analysis_hook import maybe_enqueue_analysis_for_k8s_event
             maybe_enqueue_analysis_for_k8s_event(db, event)

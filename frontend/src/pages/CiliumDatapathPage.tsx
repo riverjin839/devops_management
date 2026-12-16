@@ -2,7 +2,6 @@
 // K8s 클러스터 허브 ▸ 진단 ▸ Cilium 데이터패스(`/manager/clusters/:clusterId/cilium-datapath`). 아일랜드 패널로도 임베드된다.
 // 「지금 수집」 은 에이전트에 작업을 보내고(long-poll) 노드별 단계 로그를 SSE 로 실시간 표시한다 — "로그 보기" 는 사용자가 정한다.
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Binary, RefreshCw } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
@@ -91,13 +90,12 @@ export function CiliumDatapathPage() {
           <PageHeader
             icon={Binary}
             title="Cilium 데이터패스"
-            description="노드마다 뜨는 pep-bpf-agent 가 Cilium 이 고정한 BPF 맵을 읽기 전용으로 열어 센 사용률과 붙어 있는 프로그램이다. 임계치를 넘으면 알람 인박스로 간다."
+            description="노드마다 뜨는 pep-bpf-agent 가 Cilium 이 고정한 BPF 맵을 읽기 전용으로 열어 센 사용률과 붙어 있는 프로그램이다."
             titleExtra={clusterName ? (
               <span className="text-sm text-muted-foreground">— <span className="font-medium text-foreground">{clusterName}</span></span>
             ) : undefined}
             actions={(
               <div className="flex items-center gap-2">
-                <Link to="/alerts" className="text-sm text-primary hover:underline">알람 인박스</Link>
                 {runLog.running && (
                   <Button size="sm" variant="outline" onClick={() => abortRef.current?.abort()}
                     title="로그 따라가기 중지 — 에이전트 쪽 수집은 끝까지 진행된다">중지</Button>
@@ -121,7 +119,7 @@ export function CiliumDatapathPage() {
                 <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span>에이전트 <span className="font-medium text-foreground">{view.summary.reporting} / {view.summary.agents}</span> 보고 중</span>
                   <span>보고 주기 {view.settings.intervalSec}초 · 맵당 예산 {view.settings.mapBudgetMs}ms</span>
-                  <span>판정 주의 {view.settings.warnPct}% · 위험 {view.settings.critPct}%{view.settings.alertsEnabled ? '' : ' (알람 꺼짐)'}</span>
+                  <span>판정 주의 {view.settings.warnPct}% · 위험 {view.settings.critPct}%</span>
                   {last && (
                     <span>
                       마지막 「지금 수집」 {last.createdAt ? formatRelativeTime(last.createdAt) : ''} · {RUN_STATUS[last.status]}
