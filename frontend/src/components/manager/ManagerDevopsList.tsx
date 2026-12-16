@@ -9,7 +9,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useSaveManagerDevopsSettings } from '@/hooks/useManager';
 import { formatApiError } from '@/lib/utils';
 import type { ManagerCluster, ManagerDevopsKind, ManagerDevopsList as DevopsList, ManagerDevopsRow, ManagerDevopsSettings } from '@/types';
-import { AlarmBadge, LevelIcon } from './badges';
+import { LevelIcon } from './badges';
 import { ManagerDevopsDialog } from './ManagerDevopsDialog';
 import { DEVOPS_ICON } from './devopsIcons';
 import { BTN, BTN_PRIMARY, DEVOPS_KINDS, LEVEL_RANK, devopsHref } from './shared';
@@ -19,7 +19,7 @@ const ICON_BTN = 'grid h-6 w-6 place-items-center rounded-lg text-muted-foregrou
 function DevopsLine({ s }: { s: ManagerDevopsRow }) {
   const Icon = DEVOPS_ICON[s.kind];
   return (
-    <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
+    <div className="grid grid-cols-[18px_minmax(0,1fr)] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
       <LevelIcon level={s.level} />
       <Link to={devopsHref(s.kind, s.id)} title={s.reasons.join('\n') || s.endpoint || s.name}
         className="flex min-w-0 items-center gap-1.5 text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -27,7 +27,6 @@ function DevopsLine({ s }: { s: ManagerDevopsRow }) {
         <span className="truncate hover:underline">{s.name}</span>
         {s.version && <span className="shrink-0 rounded-md border border-border px-1 text-xs text-muted-foreground">{s.version}</span>}
       </Link>
-      <AlarmBadge critical={s.alerts.critical} warning={s.alerts.warning} />
     </div>
   );
 }

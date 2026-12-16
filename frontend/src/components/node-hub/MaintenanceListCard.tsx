@@ -54,7 +54,7 @@ export function MaintenanceListCard({ items, canOperate, operateHint, onEnd, end
                     {shortTime(w.startsAt)} ~ {shortTime(w.endedAt ?? w.endsAt)}{w.endedAt ? ' (일찍 종료)' : ''}
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">
-                    {[w.suppressAlerts && '알림 억제', w.excludeBulk && '일괄 작업 제외'].filter(Boolean).join(' · ') || '—'}
+                    {w.excludeBulk ? '일괄 작업 제외' : '—'}
                   </td>
                   <td className="px-3 py-2 text-xs text-muted-foreground">{w.createdBy ?? '—'}{w.endedBy ? ` · 종료 ${w.endedBy}` : ''}</td>
                   <td className="px-3 py-2 text-right">

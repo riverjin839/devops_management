@@ -46,7 +46,7 @@ def _component(pod: Any) -> str | None:
 
 
 def collect_static_pods(db: Session, cluster: Cluster, source: str = "k8s_api") -> dict[str, Any]:
-    """노드별 스냅샷 저장 + 바뀐 값은 변경 이력·변경 알람(``watch.after_store``). 드리프트 알람 동기화는 호출자가 한다."""
+    """노드별 스냅샷 저장 + 바뀐 값은 변경 이력(``watch.after_store``)."""
     from app.services.service_config import apply as A
     from app.services.service_config import watch as W
 

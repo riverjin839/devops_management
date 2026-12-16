@@ -10,6 +10,10 @@
 
 1.155.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+- **알람 기능 제거** — 알람 인박스(`/alerts`)·알림 규칙·알람 등록 요청(`/alarm-requests`, PrometheusRule 적용 포함)과 기능별 알람 발생(서비스 구성 변경·드리프트, 공통 서비스 변경·수집 실패, 노드 파라미터 위반·변경·에이전트 무응답(`node-param-agent-watchdog` Beat 포함), Cilium BPF 맵 사용률, 유지보수 알람 억제)을 걷어냈다. DevOps Manager·클러스터 관리·노드 허브의 열린 알람 줄·배지, 어시스턴트 `alarms` 도구, 운영 점검 리포트의 알람 소스, Lifecycle 점검 `pep.alarm`·`pep.routing`·`pep.critical` 도 함께 뺐다. 상태 판정은 드리프트·적용 결과·에이전트 무응답·점검 결과만으로 한다.
+  Backend: `/observability/alerts*`·`/alarm-requests*` 엔드포인트와 모델·서비스 삭제. DB 테이블(`alert_events`·`alert_notify_rules`·`alarm_requests`·`alarm_catalog_items`)은 DROP 하지 않고 남긴다. 어시스턴트 스킬의 `alarms` 도구와 인스펙터 결과의 제거된 항목은 부팅 마이그레이션이 정리한다. `ALERT_INGEST_TOKEN` 은 관측 스냅샷 수신용으로 유지. 상단 벨 「운영」 탭은 K8S 이벤트·가입 신청·계정 잠금·운영 점검 리포트 알림이 쓰므로 남겼다.
+
 ## [1.155.0] - 2026-12-15
 
 ### Added

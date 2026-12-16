@@ -20,20 +20,6 @@ export function LevelIcon({ level, className }: { level: ManagerLevel; className
   );
 }
 
-/** 알람 개수 배지 — 위험이 하나라도 있으면 빨강. */
-export function AlarmBadge({ critical, warning }: { critical: number; warning: number }) {
-  const n = critical + warning;
-  if (!n) return null;
-  const title = [critical ? `위험 알람 ${critical}` : '', warning ? `경고 알람 ${warning}` : ''].filter(Boolean).join(' · ');
-  return (
-    <span title={title} aria-label={title}
-      className={cn('inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums leading-none',
-        critical ? 'bg-status-critical text-primary-foreground' : 'bg-status-warning/15 text-status-warning')}>
-      {n}
-    </span>
-  );
-}
-
 /** 구성 문제(기준과 다른 노드 수) 배지. */
 export function ConfigBadge({ n }: { n: number }) {
   if (!n) return null;

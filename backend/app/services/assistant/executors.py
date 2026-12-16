@@ -427,29 +427,6 @@ def _since(args: dict, default_hours: int = 24) -> datetime:
     return datetime.utcnow() - timedelta(hours=hours)
 
 
-def alarms(ctx: Ctx, args: dict) -> ToolOutcome:
-    from app.models.alert_event import AlertEvent
-
-    q = ctx.db.query(AlertEvent)
-    target = "전체"
-    if args.get("cluster") or ctx.default_cluster_id:
-        c = ctx.cluster(args.get("cluster"))
-        q = q.filter(AlertEvent.cluster_id == c.id)
-        target = c.name
-    else:
-        q = q.filter(AlertEvent.cluster_id.in_(list(ctx.visible_cluster_ids()) or [uuid.uuid4()]))
-    state = (args.get("state") or "firing").lower()
-    if state in ("firing", "resolved"):
-        q = q.filter(AlertEvent.status == state)
-    q = q.filter(AlertEvent.starts_at >= _since(args, 72))
-    rows = q.order_by(AlertEvent.starts_at.desc()).limit(MAX_ROWS).all()
-    lines = [f"{r.starts_at:%m-%d %H:%M}  {r.severity}  {r.status}  {r.alertname}  ns={r.namespace or '-'}  res={r.resource or '-'}"
-             f"  {(r.summary or r.description or '')[:160]}" for r in rows]
-    crit = sum(1 for r in rows if r.severity == "critical")
-    return ToolOutcome("ok" if rows else "empty", f"{len(rows)}건 · critical {crit}", _clip("\n".join(lines)) or "(없음)",
-                       f"{target} 알람 {state}", "")
-
-
 def check_results(ctx: Ctx, args: dict) -> ToolOutcome:
     from app.models.check_matrix import CheckMatrixItem, CheckMatrixResult
 
@@ -577,7 +554,7 @@ def cilium_flows(ctx: Ctx, args: dict) -> ToolOutcome:  # noqa: ARG001
 
 SYNC: dict[str, Callable[[Ctx, dict], ToolOutcome]] = {
     "k8s_list": k8s_list, "k8s_describe": k8s_describe, "k8s_logs": k8s_logs, "k8s_top": k8s_top,
-    "k8s_rollout_history": k8s_rollout_history, "alarms": alarms, "check_results": check_results,
+    "k8s_rollout_history": k8s_rollout_history, "check_results": check_results,
     "node_inspector": node_inspector, "changes": changes, "cilium_flows": cilium_flows,
 }
 ASYNC = {"promql": promql, "wiki_search": wiki_search, "work_items_search": work_items_search,

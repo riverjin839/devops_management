@@ -106,7 +106,7 @@ def test_extract_json_fenced_and_garbage():
 # ── LLM 결과 검증 ────────────────────────────────────────────────────────────
 
 def test_llm_findings_drops_unknown_groups_and_keeps_signal_severity():
-    signals = [_sig("matrix:etcd", "critical", "etcd db"), _sig("alert:Disk", "warning", "disk")]
+    signals = [_sig("matrix:etcd", "critical", "etcd db"), _sig("node:disk", "warning", "disk")]
     obj = {"findings": [
         {"key": "matrix:etcd", "severity": "info", "title": "etcd 용량", "citations": [1, 9],
          "steps": [{"text": "삭제", "command": "etcdctl defrag"}, {"text": "확인", "command": "etcdctl endpoint status"}],
@@ -142,7 +142,6 @@ def test_fingerprint_stable_per_cluster_and_group():
 def _stats(name, status, crit=0, warn=0):
     return {"cluster_id": name, "cluster_name": name, "status": status,
             "matrix": {"healthy": 1, "warning": warn, "critical": crit},
-            "alerts": {"received": 2, "firing": 1},
             "issues": {"open": crit + warn, "critical": crit, "warning": warn, "new": 1, "resolved": 0, "carryover": 0},
             "top": []}
 
@@ -152,7 +151,6 @@ def test_merge_stats_is_deterministic_and_takes_worst_status():
     m = R.merge_stats(per)
     assert m["status"] == "critical"
     assert m["issues"]["open"] == 3 and m["issues"]["critical"] == 2
-    assert m["alerts"] == {"received": 6, "firing": 3}
     assert m == R.merge_stats(per)
 
 

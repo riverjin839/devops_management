@@ -160,11 +160,9 @@ def db():
 
 @pytest.fixture
 def world(db):
-    from app.models.alert_event import AlertEvent
     from app.models.app_setting import AppSetting
     from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
     from app.models.cluster import Cluster
-    from app.models.user_notification import UserNotification
 
     prev = db.query(AppSetting).filter(AppSetting.key == S.SETTINGS_KEY).first()
     prev_value = dict(prev.value) if prev and isinstance(prev.value, dict) else None
@@ -177,11 +175,6 @@ def world(db):
     db.commit()
     yield SimpleNamespace(cluster=cluster, tag=tag)
     db.rollback()
-    event_ids = [e.id for e in db.query(AlertEvent.id).filter(AlertEvent.cluster_id == cluster.id).all()]
-    if event_ids:
-        db.query(UserNotification).filter(
-            UserNotification.link.in_([f"/alerts?id={i}" for i in event_ids])).delete(synchronize_session=False)
-    db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster.id).delete(synchronize_session=False)
     db.query(CiliumDatapathRun).filter(CiliumDatapathRun.cluster_id == cluster.id).delete(synchronize_session=False)
     db.query(CiliumBpfAgent).filter(CiliumBpfAgent.cluster_id == cluster.id).delete(synchronize_session=False)
     db.query(Cluster).filter(Cluster.id == cluster.id).delete(synchronize_session=False)
@@ -189,13 +182,6 @@ def world(db):
     if prev_value is not None:
         db.add(AppSetting(key=S.SETTINGS_KEY, value=prev_value))
     db.commit()
-
-
-def _firing(db, cluster_id):
-    from app.models.alert_event import AlertEvent
-
-    return db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster_id, AlertEvent.alertname == "CiliumBpfMapPressure",
-                                       AlertEvent.status == "firing").all()
 
 
 def _report(node, ct_entries, *, run_id=None, programs=None):
@@ -208,79 +194,22 @@ def _report(node, ct_entries, *, run_id=None, programs=None):
     }
 
 
-def test_report_alerts_open_escalate_and_resolve(db, world):
+def test_report_stores_maps_and_returns_config(db, world):
     from app.services.cilium_datapath import service as svc
 
     c = world.cluster
-    out = svc.handle_report(db, c, _report("w1", 500))
-    assert out["alerts_opened"] == 0 and out["config"]["interval_sec"] == 300
-
     out = svc.handle_report(db, c, _report("w1", 750))  # 75% → 주의
-    assert out["alerts_opened"] == 1
-    ev = _firing(db, c.id)
-    assert len(ev) == 1 and ev[0].severity == "warning" and ev[0].resource == "w1" and "CT TCP4" in ev[0].summary
-
-    out = svc.handle_report(db, c, _report("w1", 760))  # 같은 등급 — 다시 열지 않는다
-    assert out["alerts_opened"] == 0 and len(_firing(db, c.id)) == 1
-
-    svc.handle_report(db, c, _report("w1", 950))  # 위험으로 승격 — 같은 알람의 등급이 바뀐다
-    ev = _firing(db, c.id)
-    assert len(ev) == 1 and ev[0].severity == "critical"
-
-    out = svc.handle_report(db, c, _report("w1", 100))  # 내려가면 닫힌다
-    assert out["alerts_resolved"] == 1 and _firing(db, c.id) == []
+    assert out["ok"] and out["config"]["interval_sec"] == 300
+    assert "alerts_opened" not in out
 
     view = svc.cluster_view(db, c)
     assert [col["group"] for col in view["columns"]] == ["cilium_ct4_global", "cilium_policy_v2"]
     a = view["agents"][0]
     assert a["node"] == "w1" and a["state"] == "reporting" and a["maps_skipped"] == 4
+    ct = next(m for m in a["maps"] if m["group"] == "cilium_ct4_global")
+    assert ct["level"] == "warning"
     pol = next(m for m in a["maps"] if m["group"] == "cilium_policy_v2")
     assert pol["members"] == 3 and pol["label"] == "정책(최대)"
-
-
-def test_periodic_report_alerts_are_committed(db, world):
-    """주기 보고(run_id 없음)의 알람도 커밋돼 다른 세션에서 보인다(route_and_notify 는 커밋하지 않는다)."""
-    from app.database import SessionLocal
-    from app.services.cilium_datapath import service as svc
-
-    svc.handle_report(db, world.cluster, _report("w1", 950))
-    other = SessionLocal()
-    try:
-        assert len(_firing(other, world.cluster.id)) == 1
-    finally:
-        other.close()
-
-
-def test_alert_kept_when_map_not_observed(db, world):
-    """맵을 못 읽거나 끝까지 세지 못한 보고는 회복이 아니다 — 열린 알람을 닫지 않는다."""
-    from app.services.cilium_datapath import service as svc
-
-    c = world.cluster
-    svc.handle_report(db, c, _report("w1", 950))
-    assert len(_firing(db, c.id)) == 1
-    # 1) 고정 경로를 못 읽어 맵이 하나도 없는 보고
-    empty = {**_report("w1", 1), "maps": [], "errors": ["고정 경로를 읽지 못함"]}
-    assert svc.handle_report(db, c, empty)["alerts_resolved"] == 0
-    # 2) 세지 못한 맵(entries 없음)
-    unknown = _report("w1", 1)
-    unknown["maps"][0]["entries"] = None
-    assert svc.handle_report(db, c, unknown)["alerts_resolved"] == 0
-    # 3) 시간 예산 초과로 일부만 센 값(하한)은 임계치 아래여도 회복으로 보지 않는다
-    partial = _report("w1", 100)
-    partial["maps"][0]["partial"] = True
-    assert svc.handle_report(db, c, partial)["alerts_resolved"] == 0
-    assert len(_firing(db, c.id)) == 1
-    # 4) 끝까지 세어 임계치 아래 → 닫힌다
-    assert svc.handle_report(db, c, _report("w1", 100))["alerts_resolved"] == 1
-    assert _firing(db, c.id) == []
-
-
-def test_alerts_can_be_disabled(db, world):
-    from app.services.cilium_datapath import service as svc
-
-    S.set_settings(db, {"alerts_enabled": False})
-    svc.handle_report(db, world.cluster, _report("w1", 990))
-    assert _firing(db, world.cluster.id) == []
 
 
 def test_program_baseline_set_once_and_reset(db, world):

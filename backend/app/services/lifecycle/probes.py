@@ -1,6 +1,6 @@
 """라이프사이클 판정기 레지스트리 — ``probe`` 키 → 함수(ctx, params) → ``{status, evidence, nodes?}``.
 
-- 클러스터 판정기는 PEP DB 의 기존 기능 데이터(DC 인벤토리·알람 요청·서비스 구성 …)를 읽는다. 클러스터에 명령을 보내는
+- 클러스터 판정기는 PEP DB 의 기존 기능 데이터(DC 인벤토리·서비스 구성 …)를 읽는다. 클러스터에 명령을 보내는
   것은 ``k8s_rbac.applied`` 와 노드 판정기의 K8S 노드 조회뿐이고, 둘 다 ``command_trace.record`` 로 관리자 로그에 남는다.
 - 노드 판정기 중 노드 인스펙터 검사를 쓰는 항목(``node.inspector``)은 K8S API·에이전트 사실만으로 판정할 수 있으면
   바로 판정하고(``params.live``), SSH 사실이 필요하면 노드 인스펙터의 같은 모드 마지막 실행 결과를 읽는다.
@@ -158,26 +158,6 @@ def p_tenant_binding(ctx: Ctx, params: dict) -> Result:
     return R("pass", " · ".join(p for p in parts if p))
 
 
-def p_alarm_requests(ctx: Ctx, params: dict) -> Result:
-    from app.models.alarm_request import AlarmRequest
-
-    cid = str(ctx.cluster.id)
-    done = progress = 0
-    for st, clusters in ctx.db.query(AlarmRequest.status, AlarmRequest.clusters).all():
-        ids = {str((c or {}).get("id")) for c in (clusters or []) if isinstance(c, dict)}
-        if cid not in ids:
-            continue
-        if st == "done":
-            done += 1
-        elif st == "in_progress":
-            progress += 1
-    need = int(params.get("min_done") or 1)
-    ev = f"완료 {done}건 · 진행 중 {progress}건"
-    if done >= need:
-        return R("pass", ev)
-    return R("warn" if progress else "fail", ev + (f" (기준 {need}건)" if need > 1 else ""))
-
-
 def p_work_guide(ctx: Ctx, params: dict) -> Result:
     from app.models.work_guide import WorkGuide
 
@@ -285,17 +265,6 @@ def p_check_cron(ctx: Ctx, params: dict) -> Result:
     return R("pass", " · ".join(p for p in (f"코어 {core}" if core else "", f"매트릭스 스케줄 {n}개" if n else "") if p))
 
 
-def p_notify_rule(ctx: Ctx, params: dict) -> Result:
-    from app.models.alert_notify_rule import AlertNotifyRule
-
-    rows = ctx.db.query(AlertNotifyRule.cluster_id).filter(AlertNotifyRule.enabled.is_(True)).all()
-    own = sum(1 for (c,) in rows if c == ctx.cluster.id)
-    common = sum(1 for (c,) in rows if c is None)
-    if not (own or common):
-        return R("fail", "이 클러스터 알람을 받는 켜진 규칙 없음")
-    return R("pass", f"클러스터 규칙 {own} · 전체 규칙 {common}")
-
-
 def p_cert_expiry(ctx: Ctx, params: dict) -> Result:
     from app.models.check_definitions import DeepCheckResult
 
@@ -320,30 +289,16 @@ def p_cert_expiry(ctx: Ctx, params: dict) -> Result:
     return R("fail" if days < fail_d else "warn" if days < warn_d else "pass", ev)
 
 
-def _firing(ctx: Ctx):
-    from app.models.alert_event import AlertEvent
-
-    return ctx.db.query(AlertEvent).filter(AlertEvent.cluster_id == ctx.cluster.id, AlertEvent.status == "firing")
-
-
-def p_critical_alerts(ctx: Ctx, params: dict) -> Result:
-    from app.models.alert_event import AlertEvent
-
-    rows = _firing(ctx).filter(AlertEvent.severity == "critical", AlertEvent.acked.is_(False)).all()
-    if not rows:
-        return R("pass", "0건")
-    names = sorted({r.alertname for r in rows})
-    return R("fail", f"미확인 위험 {len(rows)}건 ({', '.join(names[:4])}{' …' if len(names) > 4 else ''})")
-
-
 def p_config_drift(ctx: Ctx, params: dict) -> Result:
-    from app.models.alert_event import AlertEvent
+    from app.services.service_config import status as SC
+    from app.services.service_config.catalog_seed import SERVICE_KEYS
 
-    rows = _firing(ctx).filter(AlertEvent.alertname == "ServiceConfigDrift").all()
-    if not rows:
-        return R("pass", "기준과 다른 노드 알람 0")
-    nodes = sorted({r.resource for r in rows if r.resource})
-    return R("warn", f"드리프트 알람 {len(rows)}건", [{"name": n, "value": "기준과 다름"} for n in nodes])
+    nodes: set[str] = set()
+    for svc in SERVICE_KEYS:
+        nodes.update(SC.drift(ctx.db, ctx.cluster, svc)["nodes"])
+    if not nodes:
+        return R("pass", "기준과 다른 노드 0")
+    return R("warn", f"기준과 다른 노드 {len(nodes)}개", [{"name": n, "value": "기준과 다름"} for n in sorted(nodes)])
 
 
 def p_efficiency_policy(ctx: Ctx, params: dict) -> Result:
@@ -568,7 +523,6 @@ PROBES: dict[str, Callable[..., Result]] = {
     "dc_inventory.prefix": p_dc_prefix,
     "architecture_docs.exists": p_arch_docs,
     "tenants.binding": p_tenant_binding,
-    "alarm_requests.done": p_alarm_requests,
     "work_guide.tagged": p_work_guide,
     "node_inspector.prejoin": p_prejoin,
     "service_config.applied": p_service_config_applied,
@@ -577,9 +531,7 @@ PROBES: dict[str, Callable[..., Result]] = {
     "manager.apps": p_manager_apps,
     "ops_check.summary": p_ops_check,
     "check_matrix.cron": p_check_cron,
-    "alert_notify_rule.exists": p_notify_rule,
     "checker.cert_expiry": p_cert_expiry,
-    "alert_event.firing": p_critical_alerts,
     "service_config.drift": p_config_drift,
     "k8s_efficiency.policy": p_efficiency_policy,
     "llm_ops.settings": p_llm_ops,

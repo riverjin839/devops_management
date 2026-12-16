@@ -50,7 +50,6 @@ from app.routers import (
     work_guide_router,
     ops_note_router,
     voc_router,
-    alarm_requests_router,
     reactions_router,
     mindmap_router,
     sheets_router,
@@ -536,16 +535,6 @@ def _run_migrations():
         _safe_add_column("tenants", "llm_routing", "JSONB")
         # 멀티테넌시 5단계 — 테넌트별 백그라운드 실행 동시성 상한 (NULL = 제한 없음)
         _safe_add_column("tenants", "max_concurrent_runs", "INTEGER")
-        # 알람 등록 요청 — PrometheusRule 자동 적용 실행 기록
-        _safe_add_column("alarm_requests", "apply_runs", "JSONB")
-        # 알람 등록 요청 — 승인 흐름(requested/reviewing/approved/applied) → 상태 항목 하나(in_progress/done/rejected)
-        _safe_exec(
-            "UPDATE alarm_requests SET status = CASE status WHEN 'applied' THEN 'done' ELSE 'in_progress' END "
-            "WHERE status IN ('requested', 'reviewing', 'approved', 'applied')",
-            label="alarm_requests.status → in_progress/done",
-        )
-        _safe_exec("ALTER TABLE alarm_requests ALTER COLUMN status SET DEFAULT 'in_progress'",
-                   label="alarm_requests.status default")
     for _t in TENANT_SCOPED_TABLES:
         if _t in _existing_tables:
             _safe_add_column(_t, "tenant_id", "UUID REFERENCES tenants(id) ON DELETE RESTRICT")
@@ -1598,8 +1587,23 @@ def _run_migrations():
         _safe_add_column("agent_messages", "feedback_reason", "VARCHAR(32)")
         _safe_add_column("agent_messages", "feedback_note", "TEXT")
         _safe_add_column("agent_messages", "feedback_at", "TIMESTAMP")
+    if "inspector_items" in inspector.get_table_names():
+        # 알람 제거(2026-12) — 알람에 기대던 라이프사이클 판정기 항목(알람 설계·라우팅·미확인 위험 알람).
+        _safe_exec(
+            "DELETE FROM inspector_items WHERE key IN ('pep.alarm', 'pep.routing', 'pep.critical')",
+            label="inspector_items drop alarm lifecycle items",
+        )
+        _safe_exec(
+            "DELETE FROM inspector_results WHERE item_key IN ('pep.alarm', 'pep.routing', 'pep.critical')",
+            label="inspector_results drop alarm lifecycle items",
+        )
     if "assistant_skills" in inspector.get_table_names():
         _safe_add_column("assistant_skills", "use_count", "INTEGER NOT NULL DEFAULT 0")
+        # 알람 제거(2026-12) — 없어진 alarms 도구를 허용 목록에서 빼야 기존 기능을 다시 저장할 수 있다.
+        _safe_exec(
+            "UPDATE assistant_skills SET tools = tools - 'alarms' WHERE tools ? 'alarms'",
+            label="assistant_skills.tools drop alarms",
+        )
     if "llm_wiki_documents" in inspector.get_table_names():
         # Confluence 소스 — 원본 버전·링크 (본문을 받기 전에 바뀐 페이지만 고른다)
         _safe_add_column("llm_wiki_documents", "source_rev", "VARCHAR(64)")
@@ -1695,17 +1699,7 @@ def _run_migrations():
         _safe_add_column("k8s_events", "analysis_id", "UUID")
         _safe_add_column("k8s_events", "analysis_status", "VARCHAR(16)")
 
-    # alert_events: Alertmanager / 사내 alert-forwarder 수신 알람 — 테이블은 create_all, 인덱스 보강.
-    if "alert_events" in inspector.get_table_names():
-        _safe_create_index(
-            "ix_alert_events_cluster_received", "alert_events", "(cluster_id, received_at DESC)")
-        _safe_create_index("ix_alert_events_status_severity", "alert_events", "(status, severity)")
-        _safe_create_index(
-            "ix_alert_events_fingerprint_starts", "alert_events", "(fingerprint, starts_at DESC)")
-        # AI 자동 분석 연결 (incident_analyses) — 구버전 DB 호환 보강.
-        _safe_add_column("alert_events", "analysis_id", "UUID")
-        _safe_add_column("alert_events", "analysis_status", "VARCHAR(16)")
-    # incident_analyses: alert 트리거로 처음 생성됐던 테이블에 k8s_event 트리거 지원 추가.
+    # incident_analyses: 처음 생성됐던 테이블에 k8s_event 트리거 지원 추가.
     if "incident_analyses" in inspector.get_table_names():
         _safe_add_column("incident_analyses", "k8s_event_id", "UUID")
         _safe_add_column("incident_analyses", "degraded", "BOOLEAN")
@@ -2292,17 +2286,6 @@ def _seed_assistant_skills():
     db = SessionLocal()
     try:
         seed_default_skills(db)
-    finally:
-        db.close()
-
-
-def _seed_alarm_catalog():
-    """알람 등록 요청 화면의 서비스별 알람 카탈로그 — 비어 있을 때만(지운 항목은 되살리지 않는다)."""
-    from app.services.alarm_requests import seed_catalog
-
-    db = SessionLocal()
-    try:
-        seed_catalog(db)
     finally:
         db.close()
 
@@ -2909,7 +2892,6 @@ async def lifespan(app: FastAPI):
             ("seed_lake_service_types", _seed_default_lake_service_types),
             ("seed_service_categories", _seed_default_service_categories),
             ("seed_dc_inventory_defaults", _seed_dc_inventory_defaults),
-            ("seed_alarm_catalog", _seed_alarm_catalog),
             ("seed_assistant_skills", _seed_assistant_skills),
             ("merge_service_catalog_into_pep_types", _merge_service_catalog_into_pep_types),
             ("seed_observability_catalog", _seed_observability_catalog),
@@ -3080,7 +3062,6 @@ app.include_router(workflows_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(work_guide_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ops_note_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(alarm_requests_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
@@ -3143,7 +3124,7 @@ app.include_router(node_param_watch_router, prefix="/api/v1", dependencies=_clus
 # NIC 상태(본딩/LACP·링크·MTU·ring buffer·드롭·offload) — 에이전트 보고의 nic 필드를 저장, 서비스 구성 ▸ NIC 화면(읽기 전용).
 app.include_router(nic_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scoped)
-# DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
+# DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
 app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(node_inspector_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(lifecycle_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -3191,7 +3172,7 @@ app.include_router(terminal_appearance_router, prefix="/api/v1", dependencies=_a
 # k8s_events — kubewatch 웹훅 수신(토큰 인증) + 이벤트 조회(JWT)
 app.include_router(k8s_events_ingest_router, prefix="/api/v1")
 app.include_router(k8s_events_router, prefix="/api/v1", dependencies=_auth)
-# observability — 관측 스택 지표 대시보드(JWT) + 알람/스냅샷 수신(Bearer 토큰 자체 검증).
+# observability — 관측 스택 지표 대시보드(JWT) + 스냅샷 수신(Bearer 토큰 자체 검증).
 # ingest 라우터를 먼저 include 해야 같은 prefix 에서 무인증 경로가 우선 매칭된다.
 app.include_router(observability_ingest_router, prefix="/api/v1")
 app.include_router(observability_router, prefix="/api/v1", dependencies=_auth)

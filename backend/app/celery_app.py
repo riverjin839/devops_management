@@ -160,23 +160,16 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(minute="*"),
     },
     # 서비스 구성 변경 감지 — 설정 주기(기본 5분)가 지난 opt-in(V1 있는) 클러스터의 정적 파드·cilium-config 를 K8S API 로 수집 →
-    # 변경 이력·변경/드리프트 알람(containerd·kubelet 파일은 노드 파라미터 에이전트가 보고).
+    # 변경 이력(containerd·kubelet 파일은 노드 파라미터 에이전트가 보고).
     "service-config-watch-dispatcher": {
         "task": "app.celery_app.dispatch_service_config_watch",
         "schedule": crontab(minute="*"),
     },
     # 공통 서비스(LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS) 설정 변경 감지 — 감시 주기(AppSetting common_services.watch,
-    # 기본 30분)가 지난 인스턴스를 인스턴스별 태스크로 팬아웃 → 저장된 접속 정보로 수집·변경 이력·알람.
+    # 기본 30분)가 지난 인스턴스를 인스턴스별 태스크로 팬아웃 → 저장된 접속 정보로 수집·변경 이력.
     "common-services-watch-dispatcher": {
         "task": "app.celery_app.dispatch_common_services_watch",
         "schedule": crontab(minute="*"),
-    },
-    # 노드 OS 파라미터 에이전트 무응답 감시 — 마지막 보고가 설정(offline_minutes)보다 오래된
-    # 노드에 '에이전트 무응답' 알람(열려 있으면 그대로). 에이전트가 죽으면 변경을 감지할 수 없으므로.
-    "node-param-agent-watchdog": {
-        "task": "app.celery_app.run_node_param_watchdog",
-        "schedule": crontab(minute="*/5"),
-        "options": {"expires": 240},
     },
 }
 
@@ -1213,25 +1206,6 @@ def run_daily_report_rollup(self, days: int = 2):
         db.close()
 
 
-@celery_app.task(bind=True, name="app.celery_app.run_node_param_watchdog", ignore_result=True)
-def run_node_param_watchdog(self):
-    """노드 OS 파라미터 에이전트 무응답 감시 — ``services/node_param_watch/service.run_watchdog``."""
-    import logging
-
-    from app.database import SessionLocal
-    from app.services.node_param_watch.service import run_watchdog
-
-    db = SessionLocal()
-    try:
-        return run_watchdog(db)
-    except Exception as exc:  # noqa: BLE001 — 다음 주기에 다시 돈다
-        db.rollback()
-        logging.getLogger(__name__).warning("node-param watchdog 실패: %s", exc)
-        return {"error": str(exc)}
-    finally:
-        db.close()
-
-
 @celery_app.task(bind=True, name="app.celery_app.dispatch_external_services_collect", ignore_result=True)
 def dispatch_external_services_collect(self):
     """외부 서비스 정기 수집 디스패처 — 설정 cron 을 클러스터별 마지막 수집 시각 기준으로 평가해 팬아웃."""
@@ -1333,7 +1307,7 @@ def dispatch_service_config_watch(self):
 @celery_app.task(bind=True, name="app.celery_app.collect_service_config_watch_one", time_limit=300,
                  soft_time_limit=270, ignore_result=True)
 def collect_service_config_watch_one(self, cluster_id: str):
-    """단일 클러스터 서비스 구성 주기 수집(K8S API, 자격증명 없음) → 변경 이력·알람."""
+    """단일 클러스터 서비스 구성 주기 수집(K8S API, 자격증명 없음) → 변경 이력."""
     import logging
 
     from app.database import SessionLocal
@@ -1384,7 +1358,7 @@ def dispatch_common_services_watch(self):
 @celery_app.task(bind=True, name="app.celery_app.collect_common_service_one", time_limit=300,
                  soft_time_limit=270, ignore_result=True)
 def collect_common_service_one(self, instance_id: str):
-    """공통 서비스 인스턴스 1개 주기 수집(저장된 접속 정보) → 스냅샷·변경 이력·알람·실행 로그."""
+    """공통 서비스 인스턴스 1개 주기 수집(저장된 접속 정보) → 스냅샷·변경 이력·실행 로그."""
     import logging
 
     from app.database import SessionLocal
@@ -1628,107 +1602,6 @@ def _run_incident_analyzer(db, cluster_id, ctx):
     finally:
         loop.close()
 
-@celery_app.task(bind=True, name="app.celery_app.run_auto_incident_analysis",
-                 ignore_result=True, time_limit=240)
-def run_auto_incident_analysis(self, alert_event_id: str, rule_id: str | None = None,
-                               include_logs: bool = False, notify_analysis: bool = False):
-    """알람 1건에 대한 AI 자동 분석 — 전용 `llm` 큐에서 실행.
-
-    `services/observability/analysis_hook.maybe_enqueue_analysis` 가 scope 매칭·
-    디바운스·레이트 검사를 통과시킨 알람만 여기 도착한다 (수동 실행은
-    `POST /observability/alerts/{id}/analyze`). 분석은 **읽기 전용**이다 —
-    결과는 사람이 읽는 조치 가이드일 뿐 어떤 실행 경로도 없다.
-    실패해도 알람 자체에는 영향이 없다 (analysis_status=failed 로만 기록).
-    """
-    import logging
-    import time as _time
-    import uuid as _uuid
-    from datetime import datetime as _dt
-
-    from app.database import SessionLocal
-    from app.models import AlertEvent, IncidentAnalysis
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        try:
-            event_uuid = _uuid.UUID(str(alert_event_id))
-        except ValueError:
-            return {"ok": False, "reason": "bad_id"}
-        event = db.query(AlertEvent).filter(AlertEvent.id == event_uuid).first()
-        if event is None:
-            return {"ok": False, "reason": "alert_not_found"}
-
-        analysis = IncidentAnalysis(
-            alert_event_id=event.id,
-            cluster_id=event.cluster_id,
-            namespace=event.namespace,
-            resource=event.resource,
-            trigger="alert" if rule_id else "manual",
-            status="running",
-            matched_rule_id=rule_id,
-        )
-        db.add(analysis)
-        db.flush()
-        event.analysis_id = analysis.id
-        event.analysis_status = "running"
-        db.commit()
-        db.refresh(analysis)
-
-        started = _time.monotonic()
-        try:
-            from app.services.incident_context_builder import build_context_from_alert
-
-            ctx = build_context_from_alert(db, event, include_logs=include_logs)
-            result = _run_incident_analyzer(db, event.cluster_id, ctx)
-
-            analysis.severity = result.severity
-            analysis.root_cause = result.root_cause
-            analysis.suggested_actions = list(result.suggested_actions or [])
-            analysis.related_runbooks = list(result.related_runbooks or [])
-            analysis.citations = list(getattr(result, "citations", None) or [])
-            analysis.confidence = result.confidence
-            analysis.analyzed_by = result.analyzed_by
-            analysis.degraded = bool(getattr(result, "degraded", False))
-            # 분석기 실패·응답 파싱 실패로 만든 대체 결과는 성공(done)으로 저장하지 않는다 (D-115).
-            if analysis.degraded:
-                analysis.status = "failed"
-                analysis.error = (result.degraded_reason or "분석기 응답 없음 — 대체 결과")[:500]
-            else:
-                analysis.status = "done"
-        except Exception as exc:  # noqa: BLE001
-            log.warning("auto incident analysis failed (alert=%s): %s", alert_event_id, exc)
-            analysis.status = "failed"
-            analysis.degraded = False
-            analysis.error = str(exc)[:500]
-        analysis.duration_ms = int((_time.monotonic() - started) * 1000)
-        analysis.finished_at = _dt.utcnow()
-        event.analysis_status = analysis.status
-        db.commit()
-
-        # 후속 알림은 best-effort — 실패해도 분석 결과는 남는다.
-        if notify_analysis and analysis.status == "done":
-            try:
-                from app.services.user_notify import notify_broadcast
-                summary = (analysis.root_cause or "")[:200]
-                notify_broadcast(
-                    db,
-                    type="alert",
-                    title=f"[AI 분석] {event.alertname}",
-                    body=f"원인 분석: {summary}",
-                    link=f"/alerts?id={event.id}",
-                    # 테넌트에 묶인 클러스터의 분석 결과는 그 클러스터를 볼 수 있는 사용자에게만(D-101).
-                    cluster_id=event.cluster_id,
-                )
-                db.commit()
-            except Exception:  # noqa: BLE001
-                log.exception("analysis notify failed")
-
-        return {"ok": True, "analysis_id": str(analysis.id), "status": analysis.status}
-    finally:
-        db.close()
-
-
 @celery_app.task(bind=True, name="app.celery_app.run_auto_incident_analysis_k8s_event",
                  ignore_result=True, time_limit=240)
 def run_auto_incident_analysis_k8s_event(self, k8s_event_id: str, rule_id: str | None = None,
@@ -1737,8 +1610,7 @@ def run_auto_incident_analysis_k8s_event(self, k8s_event_id: str, rule_id: str |
 
     `services/observability/analysis_hook.maybe_enqueue_analysis_for_k8s_event` 가
     scope 매칭·디바운스·레이트 검사를 통과시킨 이벤트만 여기 도착한다 (수동 실행은
-    `POST /events/{id}/analyze`). `run_auto_incident_analysis`(알람용)와 동일한
-    분석 전용/fail-safe 계약 — 실패해도 이벤트 자체에는 영향이 없다.
+    `POST /events/{id}/analyze`). 분석 전용/fail-safe 계약 — 실패해도 이벤트 자체에는 영향이 없다.
     """
     import logging
     import time as _time

@@ -2,8 +2,8 @@
 
 본체는 이미 있는 두 기능을 그대로 쓴다(새 수집기를 만들지 않는다):
 
-- **JENKINS · ARGOCD · KEYCLOAK · NEXUS** = 공통 서비스 인스턴스(``common_service_instances``). 수집·변경 감지·
-  도달 불가 알람은 ``services/common_services`` 가 하고, 여기서는 상태·버전·열린 알람·24시간 변경 수를 모은다.
+- **JENKINS · ARGOCD · KEYCLOAK · NEXUS** = 공통 서비스 인스턴스(``common_service_instances``). 수집·변경 감지는
+  ``services/common_services`` 가 하고, 여기서는 상태·버전·24시간 변경 수를 모은다.
 - **ISILON NAS** = Isilon 서버(``isilon_servers``). 수집은 ``isilon_service`` 의 읽기 전용 ``isi`` 명령(SSH 세션 1개,
   직렬)이고, 쿼터 사용률을 임계치(AppSetting ``manager.devops``)와 비교해 판정한다. 수집 결과는 메모리 캐시라
   재시작 뒤에는 「지금 수집」 전까지 연결 상태만 보인다.
@@ -149,25 +149,6 @@ def _versions(db: Session, ids: list[UUID]) -> dict[str, str]:
     return out
 
 
-def _open_alerts(db: Session) -> dict[tuple[str, str], dict[str, int]]:
-    """공통 서비스가 낸 열린 알람 — (service_type, 인스턴스 이름) 별 위험·경고 수."""
-    from app.models.alert_event import AlertEvent
-
-    out: dict[tuple[str, str], dict[str, int]] = {}
-    try:
-        rows = (db.query(AlertEvent.labels, AlertEvent.severity)
-                .filter(AlertEvent.source == "common-service", AlertEvent.status == "firing").all())
-    except Exception:  # noqa: BLE001
-        db.rollback()
-        return out
-    for labels, sev in rows:
-        lb = labels or {}
-        k = (str(lb.get("service") or ""), str(lb.get("instance") or ""))
-        d = out.setdefault(k, {"critical": 0, "warning": 0})
-        d["critical" if sev == "critical" else "warning"] += 1
-    return out
-
-
 def _hosting(inst: CommonServiceInstance, names: dict[UUID, str]) -> str:
     if inst.host_kind == "k8s":
         return f"K8S · {names.get(inst.cluster_id, '?')}/{inst.namespace or '?'}"
@@ -177,7 +158,7 @@ def _hosting(inst: CommonServiceInstance, names: dict[UUID, str]) -> str:
 
 
 def _common_row(inst: CommonServiceInstance, names: dict[UUID, str], links: dict[str, list[str]], versions: dict[str, str],
-                alerts: dict[tuple[str, str], dict[str, int]], changes: dict[str, int],
+                changes: dict[str, int],
                 meta: dict[tuple[str, str], ManagerDevopsMeta], hidden: frozenset[UUID]) -> dict[str, Any]:
     level = _LEVEL.get(inst.status or "unknown", "unknown")
     reasons: list[str] = []
@@ -188,18 +169,13 @@ def _common_row(inst: CommonServiceInstance, names: dict[UUID, str], links: dict
                        + (f" — {inst.last_error[:160]}" if inst.last_error else ""))
     if inst.fail_count and inst.fail_count > 1:
         reasons.append(f"연속 실패 {inst.fail_count}회")
-    al = alerts.get((inst.service_type, inst.name), {"critical": 0, "warning": 0})
-    if al["critical"]:
-        level = worst([level, "critical"])
-    elif al["warning"]:
-        level = worst([level, "warning"])
     m = meta.get((inst.service_type, str(inst.id)))
     return {
         "kind": inst.service_type, "id": str(inst.id), "name": inst.name, "level": level, "reasons": reasons,
         "version": versions.get(str(inst.id)), "endpoint": inst.endpoint_url, "hosting": _hosting(inst, names),
         "clusters": [{"id": c, "name": names.get(UUID(c), c)} for c in links.get(str(inst.id), [])
                      if UUID(c) not in hidden],
-        "alerts": al, "changes24h": changes.get(str(inst.id), 0), "owner": m.owner if m else None,
+        "changes24h": changes.get(str(inst.id), 0), "owner": m.owner if m else None,
         "watch": bool(inst.watch_enabled), "last_collected_at": _iso(inst.last_collected_at),
     }
 
@@ -220,8 +196,8 @@ def _common_rows(db: Session, hidden: frozenset[UUID], names: dict[UUID, str],
         db.query(CommonServiceChange.instance_id, func.count(CommonServiceChange.id))
         .filter(CommonServiceChange.instance_id.in_(ids), CommonServiceChange.detected_at >= since)
         .group_by(CommonServiceChange.instance_id).all() if ids else [])}
-    versions, alerts = _versions(db, ids), _open_alerts(db)
-    return [_common_row(i, names, links, versions, alerts, changes, meta, hidden) for i in insts]
+    versions = _versions(db, ids)
+    return [_common_row(i, names, links, versions, changes, meta, hidden) for i in insts]
 
 
 # ── Isilon 행 ────────────────────────────────────────────────────────────────
@@ -319,7 +295,7 @@ def _isilon_row(s: IsilonServer, names: dict[UUID, str], meta: dict[tuple[str, s
         "kind": "isilon", "id": str(s.id), "name": s.name, "level": level, "reasons": reasons, "version": None,
         "endpoint": f"{s.host}:{s.port or 22}", "hosting": "외부 장비 · SSH",
         "clusters": [{"id": c, "name": names.get(UUID(c), c)} for c in cids],
-        "alerts": {"critical": 0, "warning": 0}, "changes24h": 0, "owner": m.owner if m else None, "watch": False,
+        "changes24h": 0, "owner": m.owner if m else None, "watch": False,
         "last_collected_at": (snap or {}).get("collected_at") or _iso(s.last_checked),
     }
 

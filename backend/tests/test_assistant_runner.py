@@ -23,7 +23,7 @@ async def _collect(gen):
 
 @pytest.mark.parametrize("text,expected", [
     ('{"tool": "k8s_list", "args": {"kind": "pods"}}', "k8s_list"),
-    ('```json\n{"tool": "alarms", "args": {}}\n```', "alarms"),
+    ('```json\n{"tool": "changes", "args": {}}\n```', "changes"),
     ('다음은 호출입니다: {"tool": "k8s_logs", "args": {"pod": "a{b}"}} 그리고 {"x": 1}', "k8s_logs"),
 ])
 def test_parse_action_extracts_first_object(text, expected):
@@ -37,8 +37,8 @@ def test_parse_action_rejects_non_json():
 
 
 def test_allowed_tools_and_step_limit_follow_skill():
-    skill = NS(tools=["k8s_logs", "delete_pod", "alarms"], effort="low")
-    assert runner.allowed_tools(skill) == ["k8s_logs", "alarms"]   # 레지스트리 밖(쓰기) 이름은 버린다
+    skill = NS(tools=["k8s_logs", "delete_pod", "changes"], effort="low")
+    assert runner.allowed_tools(skill) == ["k8s_logs", "changes"]   # 레지스트리 밖(쓰기) 이름은 버린다
     assert runner.max_steps(skill) == 3
     assert "cilium_flows" not in runner.allowed_tools(None)
     assert runner.max_steps(NS(tools=[], effort="high")) == 10
@@ -90,22 +90,22 @@ def test_investigate_runs_tools_until_done(monkeypatch):
 def test_investigate_blocks_unlisted_and_repeated_calls(monkeypatch):
     _fake_llm(monkeypatch, [
         '{"tool": "delete_pod", "args": {}}',
-        '{"tool": "alarms", "args": {}}',
-        '{"tool": "alarms", "args": {}}',
+        '{"tool": "changes", "args": {}}',
+        '{"tool": "changes", "args": {}}',
         '{"done": true}',
     ])
     ran = _fake_tools(monkeypatch)
-    events = _run(_collect(runner.investigate(None, "q", "", NS(tools=["alarms"], effort="medium"), admin=True)))
+    events = _run(_collect(runner.investigate(None, "q", "", NS(tools=["changes"], effort="medium"), admin=True)))
     inv = events[-1][1]
-    assert ran == [("alarms", {})]                       # 허용 밖·반복 호출은 실행하지 않는다
+    assert ran == [("changes", {})]                       # 허용 밖·반복 호출은 실행하지 않는다
     assert [s.status for s in inv.steps] == ["skipped", "ok", "skipped"]   # 계획 실수는 데이터 실패가 아니다
     assert "허용되지 않은 도구" in inv.steps[0].summary
     admin_steps = [p for k, p in events if k == "step" and p["status"] == "ok"]
-    assert admin_steps[0]["cmd"] == "kubectl get alarms"
+    assert admin_steps[0]["cmd"] == "kubectl get changes"
 
 
 def test_investigate_stops_at_effort_limit(monkeypatch):
-    replies = [f'{{"tool": "alarms", "args": {{"since_hours": {i}}}}}' for i in range(20)]
+    replies = [f'{{"tool": "changes", "args": {{"since_hours": {i}}}}}' for i in range(20)]
     _fake_llm(monkeypatch, replies)
     _fake_tools(monkeypatch)
     events = _run(_collect(runner.investigate(None, "q", "", NS(tools=[], effort="low"), admin=False)))
@@ -222,7 +222,7 @@ def test_chat_stream_emits_steps_and_persists_them(monkeypatch):
     uid, uname = user.id, user.username
     s.close()
 
-    _fake_llm(monkeypatch, ['{"tool": "alarms", "args": {}}', '{"done": true}'])
+    _fake_llm(monkeypatch, ['{"tool": "changes", "args": {}}', '{"done": true}'])
     _fake_tools(monkeypatch)
     answer_prompts: list[str] = []
 
@@ -248,14 +248,14 @@ def test_chat_stream_emits_steps_and_persists_them(monkeypatch):
     assert [st["status"] for st in steps] == ["running", "ok"]
     assert all("cmd" not in st for st in steps)
     done = events[-1]
-    assert done["done"] and done["steps"][0]["tool"] == "alarms" and "cmd" not in done["steps"][0]
+    assert done["done"] and done["steps"][0]["tool"] == "changes" and "cmd" not in done["steps"][0]
     assert "조사 결과" in answer_prompts[0]   # 관찰이 최종 답 프롬프트에 들어간다
 
     s = SessionLocal()
     try:
         msg = (s.query(AgentMessage).filter(AgentMessage.conversation_id == uuid.UUID(done["conversation_id"]),
                                             AgentMessage.role == "assistant").first())
-        assert msg.steps and msg.steps[0]["cmd"] == "kubectl get alarms"   # 저장은 그대로, 조회 때 거른다
+        assert msg.steps and msg.steps[0]["cmd"] == "kubectl get changes"   # 저장은 그대로, 조회 때 거른다
         assert done["message_id"] == str(msg.id)      # 화면의 평가 버튼이 가리킬 답 id
         assert msg.content == "알람 1건 [1]"            # 성공한 걸음 번호는 남는다
     finally:
@@ -314,7 +314,7 @@ def test_parse_action_handles_escaped_quote_inside_string():
 
 
 def test_planner_sees_history_and_observations_are_untrusted(monkeypatch):
-    calls = _fake_llm(monkeypatch, ['{"tool": "alarms", "args": {}}', '{"done": true}'])
+    calls = _fake_llm(monkeypatch, ['{"tool": "changes", "args": {}}', '{"done": true}'])
     _fake_tools(monkeypatch)
     events = _run(_collect(runner.investigate(None, "그 파드 로그도", "", None, admin=False,
                                               history="사용자: api-7 가 왜 재시작?")))

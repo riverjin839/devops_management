@@ -47,7 +47,7 @@ def _raise(exc: "V.ServiceConfigError"):
     raise HTTPException(status_code=exc.status, detail=exc.detail) from exc
 
 
-# ── 서비스 상태(드리프트·알람·최근 변경) — `{service}` 경로보다 먼저 등록해야 'status' 가 서비스 이름으로 잡히지 않는다 ──
+# ── 서비스 상태(드리프트·최근 변경) — `{service}` 경로보다 먼저 등록해야 'status' 가 서비스 이름으로 잡히지 않는다 ──
 
 @router.get("/clusters/{cluster_id}/status")
 def all_service_status(
@@ -100,11 +100,8 @@ def collect_static_pods(
     """컨트롤 플레인 정적 파드(etcd·kube-apiserver·kube-controller-manager·kube-scheduler) 플래그를 노드별로 수집 — K8S API, 노드는 그대로."""
     from app.services.service_config import collect as CL
 
-    from app.services.service_config import watch as W
-
     cluster = _cluster(db, cluster_id)
     out = CL.collect_static_pods(db, cluster)
-    W.sync_drift(db, cluster, ("etcd", "kube-apiserver", "kube-controller-manager", "kube-scheduler"))
     audit_logger.record(db, action="service_config.collect.static_pods", actor=user, target_type="cluster",
                         target_id=str(cluster_id), details={"changed": out["changed"], "errors": out["errors"][:5]},
                         request=request)
@@ -118,7 +115,7 @@ def one_service_status(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    """한 서비스의 드리프트(기준 버전과 다른 노드 값)·열린 알람·최근 변경·미적용·최근 적용 — 배너·행 배지·요약 탭용."""
+    """한 서비스의 드리프트(기준 버전과 다른 노드 값)·최근 변경·미적용·최근 적용 — 배너·행 배지·요약 탭용."""
     from app.services.service_config import status as S
 
     try:
@@ -720,15 +717,11 @@ def update_settings(
     return out
 
 
-# ── 감시 설정(변경 감지·알람) ────────────────────────────────────────────────
+# ── 감시 설정(변경 감지) ────────────────────────────────────────────────
 
 class WatchSettingsUpdate(BaseModel):
     enabled: Optional[bool] = None
     interval_min: Optional[int] = Field(default=None, ge=1, le=1440)
-    change_alert: Optional[bool] = None
-    change_severity: Optional[str] = Field(default=None, pattern="^(info|warning|critical)$")
-    drift_alert: Optional[bool] = None
-    drift_severity: Optional[str] = Field(default=None, pattern="^(info|warning|critical)$")
 
 
 @router.get("/watch-settings")

@@ -173,7 +173,7 @@ Settings → AI/LLM → 프로필 추가 — 모델 하나당 프로필 하나.
 | 용도(purpose) | 쓰는 곳 | primary | fallback |
 |---|---|---|---|
 | `chat` | AI 챗봇 | glm-5.3-flash | gpt-oss-20b |
-| `incident_analysis` | 알람·K8s 이벤트 자동/수동 분석 | deepseek-v4.1-flash | glm-5.3-flash |
+| `incident_analysis` | K8s 이벤트 자동/수동 분석 | deepseek-v4.1-flash | glm-5.3-flash |
 | `review_summary` | 리뷰·업무 요약 | qwen3.6-36b | gpt-oss-20b |
 | `trends` | 기술 트렌드 요약 | gpt-oss-20b | qwen3.6-36b |
 | `embedding` | RAG 임베딩 | 기존 임베딩 모델 유지 | — |
@@ -184,25 +184,10 @@ Settings → AI/LLM → 프로필 추가 — 모델 하나당 프로필 하나.
 
 ### 2.3 자동 분석 켜기 (L0 — 지금 바로 가능)
 
-1. **알람 수신** — Alertmanager 에 PEP 수신자를 추가한다. 토큰이 없으면 503 으로 거부(fail-closed)된다.
-
-   ```yaml
-   # alertmanager.yaml (발췌)
-   receivers:
-     - name: pep
-       webhook_configs:
-         - url: http://<pep-backend>/api/v1/observability/alerts/ingest
-           send_resolved: true
-           http_config:
-             authorization:
-               type: Bearer
-               credentials_file: /etc/alertmanager/secrets/pep-ingest/token   # ALERT_INGEST_TOKEN 과 같은 값
-   ```
-
-2. **K8s 이벤트 수신** — kubewatch → `POST /api/v1/events/kubewatch` (`KUBEWATCH_TOKEN`).
-3. **범위 규칙** — Settings → AI/LLM → **알람 자동 분석 범위**(AppSetting `llm_analysis_scope`, 전역 기본 꺼짐).
+1. **K8s 이벤트 수신** — kubewatch → `POST /api/v1/events/kubewatch` (`KUBEWATCH_TOKEN`).
+2. **범위 규칙** — Settings → AI/LLM → **K8S 이벤트 자동 분석 범위**(AppSetting `llm_analysis_scope`, 전역 기본 꺼짐).
    처음에는 좁게 연다: `ai-serving` 네임스페이스 + `severity=critical` + 시간당 상한 20건 + 디바운스 10분.
-4. 결과는 알람/이벤트 상세의 **AI 분석** 에 쌓인다(`IncidentAnalysis`). 분석은 전용 `llm` 큐의 Celery 워커가 하고,
+3. 결과는 이벤트 상세의 **AI 분석** 에 쌓인다(`IncidentAnalysis`). 분석은 전용 `llm` 큐의 Celery 워커가 하고,
    이 워커의 ServiceAccount 는 `get/list/watch` + `pods/log` 만 가진다(`deploy/k8s/base/celery/llm-serviceaccount.yaml`).
 
 이 단계만으로 "새벽에 CrashLoopBackOff → 로그·이벤트·describe 수집 → 원인 후보·조치 가이드 → 인앱 알림" 이 자동으로 돈다.
@@ -228,7 +213,7 @@ Settings → AI/LLM → 프로필 추가 — 모델 하나당 프로필 하나.
 
 | 단계 | LLM 이 하는 일 | 사람이 하는 일 | PEP 상태 |
 |---|---|---|---|
-| **L0 관찰·분석** | 알람·이벤트를 받아 원인 분석, 조치 가이드 작성 | 읽고 직접 조치 | **있음** (§2.3) |
+| **L0 관찰·분석** | K8S 이벤트를 받아 원인 분석, 조치 가이드 작성 | 읽고 직접 조치 | **있음** (§2.3) |
 | **L1 도구 조회** | 읽기 전용 도구를 스스로 골라 호출하며 조사(로그·메트릭·이벤트·변경 이력) | 결론 확인 | 신규 (§4) |
 | **L2 런북 제안 + 승인 실행** | 등록된 런북 중 하나를 골라 파라미터와 함께 **제안** | 승인/거절 → PEP 가 실행 | 신규 (§5) |
 | **L3 제한 자동 실행** | 허용 목록 런북을 조건이 맞으면 승인 없이 실행 | 사후 검토, 언제든 끄기 | 신규 (§5.3) |
