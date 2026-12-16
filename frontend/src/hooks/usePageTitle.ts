@@ -6,7 +6,7 @@ import { DEFAULT_TITLE } from '@/components/layout/navConfig';
 
 const PRODUCT_FULL_NAME = 'Platform Engineering Portal';
 
-/** DevOps Manager 영역(첫 화면 `/` + `/manager/*` 하위 화면)의 탭 이름 — 라벨 오버라이드·로케일·앱 제목과 무관하게 고정. */
+/** DevOps 영역(랜딩 `/` + DevOps Manager `/manager/*`)의 탭 이름 — 라벨 오버라이드·로케일·앱 제목과 무관하게 고정. */
 export const DEVOPS_MANAGER_TITLE = 'DevOps Manager';
 
 function isDevopsManagerPath(path: string): boolean {

@@ -100,7 +100,7 @@ export const en: TranslationResource = {
     },
   },
   shell: {
-    homeButton: 'DevOps Manager (Home)',
+    homeButton: 'DevOps Home',
     mainNav: 'Main navigation',
     back: 'Back',
     favorites: 'Favorites',

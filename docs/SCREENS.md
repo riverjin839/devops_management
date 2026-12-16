@@ -137,7 +137,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 예전 홈 대시보드 (라우트 없음 — `HomeDashboard`)
 
-> **[2026-12-09] 첫 화면 = DevOps Manager** — `/` 는 이제 DevOps Manager(`ManagerPage`, 아래 「DevOps Manager — 첫 화면」 섹션)다.
+> **[2026-12-09] 첫 화면 = DevOps Manager** → **[2026-12-16] 첫 화면 = DevOps 랜딩**(아래 「DevOps 랜딩」 섹션), DevOps Manager 는 `/manager`.
 > 빈 상태만 그리던 `pages/HomePage.tsx`(2026-11-26 「Main UI 일단 비우기」)는 지웠다.
 > 아래 설명은 예전 홈(업무 현황/플랫폼 현황 탭)으로, 코드는 `frontend/src/pages/HomeDashboard.tsx`(`HomeDashboard`,
 > 어느 라우트에도 연결 안 됨)에 남아 있다 — 다시 채울 때 참고. 배치잡은 `/batch-jobs` 가 `BatchJobsPage` 를 직접 연다.
@@ -312,7 +312,24 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 클러스터 — 모니터링 / 리소스 관리
 
-### DevOps Manager — 첫 화면 (`/`, `/manager`)
+### DevOps 랜딩 — 첫 화면 (`/`)
+
+- **파일**: `frontend/src/pages/DevopsLandingPage.tsx` · `components/layout/devopsServices.ts`(서비스 6종 정의 — 레일과 공유) · `components/layout/ServiceRail.tsx`(메인 레일). 백엔드 없음.
+- **목적 / UX**: (2026-12-16) 로그인 첫 화면. 가운데 정렬로 서비스 6종 — 3D 카드 아이콘(`--chart-1~6` 면 + 같은 색을 어둡게 한 두께·바닥 그림자, hover 에 두께가 늘고 누르면 눌림) · 이름 · 한 줄 설명. 누르면 진입.
+  | 서비스 | 진입 |
+  |---|---|
+  | K8S MANAGEMENT | DevOps Manager `/manager` |
+  | CICD | 공통 서비스 `/common-services?service=jenkins` |
+  | NEXUS | 공통 서비스 `?service=nexus` |
+  | KEYCLOAK | 공통 서비스 `?service=keycloak` |
+  | OBSERVABILITY | `/observability`(클러스터 화면 관측 뷰로 넘김) |
+  | DOCUMENT | 문서함 `/documents` |
+- **메인 레일**: 홈 버튼 아래 같은 6종 아이콘(`ServiceRail`) — 접힌 레일은 아이콘 + hover 이름, 펼친 레일은 아이콘 + 이름, 홈 버튼도 펼치면 「DevOps 홈」. 등록 클러스터(`ClusterRail`)는 그 아래.
+
+### DevOps Manager (`/manager`)
+
+> **[2026-12-16] `/manager` 로 이동** — 첫 화면은 DevOps 랜딩이 맡고, 이 화면은 랜딩·레일의 K8S MANAGEMENT 로 들어온다. `RedirectManagerHome` 삭제,
+> 「← DevOps Manager」·상단바 제목·전체 클러스터 링크는 `/manager`. 상단 메뉴(`ManagerMenuBar`)는 `/manager`·`/manager/*` 에서만.
 
 > **[2026-12-09] 로그인 첫 화면 · 레일 앱 제거** — DevOps Manager 가 `/` 가 됐다(로그인하면 여기로 온다, 레일 로고 = 이 화면).
 > 옛 `/manager` 는 쿼리(`?tab=ai&report=`)를 지닌 채 `/` 로 넘긴다(`App.tsx` `RedirectManagerHome`). 사이드 레일의 앱
@@ -347,7 +364,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > **[2026-12-11] 브라우저 탭 이름 고정** — `/` 와 `/manager/*` 하위 화면 전부 탭 이름이 「DevOps Manager」(`hooks/usePageTitle.ts` `DEVOPS_MANAGER_TITLE` — 라벨 오버라이드·로케일·앱 제목과 무관).
 
 - **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerDevopsList,ManagerStatusGrid,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
-- **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 2026-12-09 부터 로그인 첫 화면(`/`)이다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
+- **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 2026-12-09~12-16 로그인 첫 화면(`/`)이었고 지금은 `/manager`(랜딩 K8S MANAGEMENT). 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
 - **UI 구성**:
   - 헤더 actions: 다시 읽기. 탭: **상태 / 모든 문제(개수) / 구성(개수)**.
   - 상태 탭 좌측 — 클러스터 목록(`ManagerClusterList`): **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.

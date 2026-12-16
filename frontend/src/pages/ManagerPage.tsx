@@ -1,4 +1,4 @@
-// DevOps Manager 첫 화면(`/`, 옛 `/manager` 는 여기로 넘긴다) — 여러 클러스터를 한 화면에서. 로그인하면 여기로 온다. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
+// DevOps Manager(`/manager`, 랜딩의 K8S MANAGEMENT) — 여러 클러스터를 한 화면에서. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
 // 왼쪽 아래 DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus), 오른쪽 위 상태 그리드(고정 — 서비스·점검 × 클러스터),
 // 그 아래 「추이」 차트(실시간 갱신·접기). 목록 행과 그리드 열은 hover 를 함께 쓴다. 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS) / 라이프사이클(Day 0~3, 목업).
 import { useState } from 'react';

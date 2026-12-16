@@ -85,7 +85,7 @@ export function ManagerClusterPage() {
       <PageShell density="console">
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
-            back={{ to: '/', label: 'DevOps Manager' }}
+            back={{ to: '/manager', label: 'DevOps Manager' }}
             title={cluster ? cluster.name : '클러스터'}
             titleExtra={
               <span className="inline-flex flex-wrap items-center gap-2">
