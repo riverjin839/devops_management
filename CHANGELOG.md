@@ -10,6 +10,12 @@
 
 1.157.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **클러스터 화면 ▸ 변경** — 「무엇이 언제 어떻게 바뀌었나」를 보는 새 탭(`/manager/clusters/:id/changes`). 감시 종류(기본 Deployment·StatefulSet·DaemonSet·CronJob·Service·Ingress·ConfigMap·Secret·HPA·Node)의 변경을 필드 경로별 이전·이후 값(diff)과 변경 주체(managedFields — helm·kubectl·argocd…)로 기록하고, 경고 이벤트와 한 시간축에 보여 준다. 좌 거르기(기간·네임스페이스·종류·이름) / 가운데 시트 / 우 diff. 「수집」으로 바로 수집, 관리자는 「설정」에서 켜기·주기·감시 종류·제외 네임스페이스·대상 클러스터·종류당 상한·보관 일수를 고친다.
+  Backend: `GET /k8s/{id}/changes`(`events=true` 면 경고 이벤트 라이브 조회, 실패해도 변경은 그대로) · `GET /k8s/{id}/changes/{kind}/{ns}/{name}` · `POST /k8s/{id}/changes/collect`(operator) · `GET|PUT /k8s-changes/settings`(저장 admin). 모델 `K8sResourceState`·`K8sResourceChange`, Celery Beat `k8s-changes-dispatcher`(매분, 설정 주기 기본 5분). 잡음(resourceVersion·managedFields·status·last-applied 등) 제거, Secret 값은 해시만 저장해 값 없이 「바뀌었다」만 보인다. 첫 수집은 기준점만 만들고, 목록이 상한을 넘으면 삭제를 판정하지 않는다.
+- **K8S 상세 관리 서랍 ▸ 관계·변경·로그 탭** — 리소스 서랍에 「관계」(소유 체인·파드 상태·ReplicaSet·노출 Service/Ingress·설정 참조(없는 ConfigMap/Secret 은 경고)·사용처·HPA·Helm 릴리스, 이름을 누르면 그 리소스 서랍), 「변경」(이 리소스의 변경 이력·diff), 「로그」(파드 최근 200줄 현재·이전 — 워크로드·Service 는 관계의 파드 중 선택)를 더했다.
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/relations`(같은 네임스페이스 LIST 몇 번으로 계산, `services/k8s_changes/relations.py`).
+
 ## [1.157.0] - 2026-12-16
 
 ### Added
@@ -21,12 +27,6 @@
 ### Removed
 - **알람 기능 제거** — 알람 인박스(`/alerts`)·알림 규칙·알람 등록 요청(`/alarm-requests`, PrometheusRule 적용 포함)과 기능별 알람 발생(서비스 구성 변경·드리프트, 공통 서비스 변경·수집 실패, 노드 파라미터 위반·변경·에이전트 무응답(`node-param-agent-watchdog` Beat 포함), Cilium BPF 맵 사용률, 유지보수 알람 억제)을 걷어냈다. DevOps Manager·클러스터 관리·노드 허브의 열린 알람 줄·배지, 어시스턴트 `alarms` 도구, 운영 점검 리포트의 알람 소스, Lifecycle 점검 `pep.alarm`·`pep.routing`·`pep.critical` 도 함께 뺐다. 상태 판정은 드리프트·적용 결과·에이전트 무응답·점검 결과만으로 한다.
   Backend: `/observability/alerts*`·`/alarm-requests*` 엔드포인트와 모델·서비스 삭제. DB 테이블(`alert_events`·`alert_notify_rules`·`alarm_requests`·`alarm_catalog_items`)은 DROP 하지 않고 남긴다. 어시스턴트 스킬의 `alarms` 도구와 인스펙터 결과의 제거된 항목은 부팅 마이그레이션이 정리한다. `ALERT_INGEST_TOKEN` 은 관측 스냅샷 수신용으로 유지. 상단 벨 「운영」 탭은 K8S 이벤트·가입 신청·계정 잠금·운영 점검 리포트 알림이 쓰므로 남겼다.
-
-### Added
-- **클러스터 화면 ▸ 변경** — 「무엇이 언제 어떻게 바뀌었나」를 보는 새 탭(`/manager/clusters/:id/changes`). 감시 종류(기본 Deployment·StatefulSet·DaemonSet·CronJob·Service·Ingress·ConfigMap·Secret·HPA·Node)의 변경을 필드 경로별 이전·이후 값(diff)과 변경 주체(managedFields — helm·kubectl·argocd…)로 기록하고, 경고 이벤트와 한 시간축에 보여 준다. 좌 거르기(기간·네임스페이스·종류·이름) / 가운데 시트 / 우 diff. 「수집」으로 바로 수집, 관리자는 「설정」에서 켜기·주기·감시 종류·제외 네임스페이스·대상 클러스터·종류당 상한·보관 일수를 고친다.
-  Backend: `GET /k8s/{id}/changes`(`events=true` 면 경고 이벤트 라이브 조회, 실패해도 변경은 그대로) · `GET /k8s/{id}/changes/{kind}/{ns}/{name}` · `POST /k8s/{id}/changes/collect`(operator) · `GET|PUT /k8s-changes/settings`(저장 admin). 모델 `K8sResourceState`·`K8sResourceChange`, Celery Beat `k8s-changes-dispatcher`(매분, 설정 주기 기본 5분). 잡음(resourceVersion·managedFields·status·last-applied 등) 제거, Secret 값은 해시만 저장해 값 없이 「바뀌었다」만 보인다. 첫 수집은 기준점만 만들고, 목록이 상한을 넘으면 삭제를 판정하지 않는다.
-- **K8S 상세 관리 서랍 ▸ 관계·변경·로그 탭** — 리소스 서랍에 「관계」(소유 체인·파드 상태·ReplicaSet·노출 Service/Ingress·설정 참조(없는 ConfigMap/Secret 은 경고)·사용처·HPA·Helm 릴리스, 이름을 누르면 그 리소스 서랍), 「변경」(이 리소스의 변경 이력·diff), 「로그」(파드 최근 200줄 현재·이전 — 워크로드·Service 는 관계의 파드 중 선택)를 더했다.
-  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/relations`(같은 네임스페이스 LIST 몇 번으로 계산, `services/k8s_changes/relations.py`).
 
 ## [1.155.0] - 2026-12-15
 
