@@ -10,21 +10,13 @@ import { PageShell } from '@/components/common/PageShell';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
-import { ManagerAiTab, ManagerCharts, ManagerClusterList, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerStatusGrid } from '@/components/manager';
+import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterList, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerStatusGrid } from '@/components/manager';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { BTN, allIssues } from '@/components/manager/shared';
 import { LifecycleTab } from '@/components/manager/lifecycle';
 
 type Tab = 'status' | 'issues' | 'config' | 'ai' | 'lifecycle';
 const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'ai', 'lifecycle'];
-
-function CountBadge({ n, danger }: { n: number; danger?: boolean }) {
-  if (!n) return null;
-  return (
-    <span className={cn('inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums leading-none',
-      danger ? 'bg-status-critical/15 text-status-critical' : 'bg-status-warning/15 text-status-warning')}>{n}</span>
-  );
-}
 
 export function ManagerPage() {
   const qc = useQueryClient();
@@ -71,7 +63,7 @@ export function ManagerPage() {
                 'hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full',
                 tab === id ? 'font-semibold text-primary after:bg-primary' : 'text-muted-foreground after:bg-transparent')}>
-              {label}<CountBadge n={n} danger={danger} />
+              {label}<CountBadge n={n} level={danger ? 'critical' : 'warning'} />
             </button>
           ))}
         </div>
@@ -103,7 +95,7 @@ export function ManagerPage() {
           </div>
           <div className="flex min-w-0 flex-col gap-4">
             <ManagerStatusGrid clusters={clusters} highlight={highlight} onHighlight={setHighlight} />
-            <ManagerCharts isAdmin={isAdmin} />
+            <ManagerCharts isAdmin={isAdmin} clusters={clusters} />
           </div>
         </div>
       )}

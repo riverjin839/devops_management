@@ -1,4 +1,4 @@
-// 상태 그리드 — DevOps Manager 오른쪽 위 고정. 열 = 클러스터(문제 많은 순), 행 = 서비스(K8S 서비스·노드 OS·앱 서비스)
+// 상태 그리드 — DevOps Manager 오른쪽 위 고정. 열 = 클러스터(왼쪽 목록과 같은 순서 — 운영 레벨별·문제 먼저), 행 = 서비스(K8S 서비스·노드 OS·앱 서비스)
 // + 점검(운영 점검·점검 매트릭스 영역, 영역은 펼쳐 항목별로). 정상 칸은 중립색, 상태색은 이상에만.
 // 왼쪽 클러스터 목록과 hover 를 함께 쓴다(열 강조). 칸 크기·행 높이는 CSS 변수(`--sg-*`)로만 바꾼다.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -12,7 +12,7 @@ import { useCheckMatrixGrid } from '@/hooks/useCheckMatrix';
 import { levelColor, levelLabel, levelSectionClasses, useOperationLevels } from '@/hooks/useOperationLevels';
 import { cellState, groupItems, lastRunProblem, type HeatmapState } from '@/components/check-heatmap/heatmapModel';
 import type { CheckMatrixGrid, ManagerCluster, ManagerLevel } from '@/types';
-import { SERVICE_NAME, appHref, osHref, serviceHref } from './shared';
+import { SERVICE_NAME, appHref, groupClusters, osHref, serviceHref } from './shared';
 
 type GState = HeatmapState | 'unknown';
 
@@ -151,20 +151,8 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
     { id: 'chk', label: '점검', rows: checkRows(clusters, grid, expanded) },
   ], [clusters, grid, expanded]);
 
-  // 열 — 위험 칸 많은 순, 같으면 경고 많은 순(펼친 항목 행은 영역 행에 이미 들어 있으므로 빼고 센다).
-  const cols = useMemo(() => {
-    const score = (cid: string) => {
-      let crit = 0; let warn = 0;
-      for (const s of sections) for (const r of s.rows) {
-        if (r.sub) continue;
-        const st = r.cells.get(cid)?.state ?? 'ok';
-        if (RANK[st] === 2) crit += 1; else if (RANK[st] === 1) warn += 1;
-      }
-      return [crit, warn] as const;
-    };
-    return clusters.map((c) => ({ c, s: score(c.id) }))
-      .sort((a, b) => b.s[0] - a.s[0] || b.s[1] - a.s[1] || a.c.name.localeCompare(b.c.name)).map((x) => x.c);
-  }, [clusters, sections]);
+  // 열 — 왼쪽 목록과 같은 순서(hover 로 행 ↔ 열을 함께 짚으므로 순서가 어긋나면 짝을 찾기 어렵다).
+  const cols = useMemo(() => groupClusters(clusters, levels).flatMap(([, list]) => list), [clusters, levels]);
 
   const rowCount = sections.reduce((n, s) => n + s.rows.length, 0);
   // 칸 크기 — 보이는 폭에 맞춰 16~30px, 행 템플릿은 머리·그룹 줄 높이가 섞여 있어 직접 만든다.
@@ -210,7 +198,7 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
     <MacCard title="상태 그리드" actions={<InfoHint text={legend} label="범례" />} bodyPadding="pb-3 pt-1 pr-1.5">
       <div ref={wrapRef} className="overflow-x-auto" onPointerLeave={() => { setTip(null); onHighlight(null); }}>
         <div ref={gridRef}
-          className="mx-auto grid w-max grid-cols-[11rem_repeat(var(--sg-n),var(--sg-cs))_2.5rem] grid-rows-[var(--sg-rows)] gap-[3px]">
+          className="grid w-max grid-cols-[11rem_repeat(var(--sg-n),var(--sg-cs))_2.5rem] grid-rows-[var(--sg-rows)] gap-[3px]">
           <div className="flex items-end pb-1.5 pl-3 text-xs text-muted-foreground">클러스터</div>
           {cols.map((c) => (
             <div key={c.id} className="flex flex-col items-center justify-end gap-1 pb-1">
@@ -220,7 +208,7 @@ export function ManagerStatusGrid({ clusters, highlight, onHighlight }: Props) {
                   highlight === c.id ? 'font-semibold text-foreground' : 'text-muted-foreground')}>
                 {c.name}
               </Link>
-              {/* 운영 레벨 띠 — 목록 그룹 머리와 같은 색. 열이 문제 순으로 섞여도 어느 환경인지 보이게. */}
+              {/* 운영 레벨 띠 — 목록 그룹 머리와 같은 색. */}
               <span aria-hidden="true"
                 className={cn('h-1 w-full rounded-sm', levelSectionClasses(c.operationLevel ? levelColor(levels, c.operationLevel) : 'muted').dot)} />
             </div>

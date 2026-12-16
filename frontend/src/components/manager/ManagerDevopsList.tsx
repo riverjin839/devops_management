@@ -1,5 +1,6 @@
 // 「DevOps 관리 서비스」 — 클러스터 목록 아래. 종류별 묶음(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus)마다 가장 나쁜 상태·개수·등록(+),
 // 문제 있는 인스턴스만 보이고 정상은 「정상 N개」 한 줄로 접는다. 이름을 누르면 상세(`/manager/devops/:kind/:id`).
+// 등록이 없는 종류는 상태가 없으므로 묶음을 그리지 않고 맨 아래 「미등록」 한 줄에 종류 이름(누르면 등록)으로만 모은다.
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Settings2 } from 'lucide-react';
@@ -46,7 +47,7 @@ function KindGroup({ kind, label, items, onAdd, canOperate, hint }: {
   return (
     <div className="border-b border-border last:border-b-0">
       <div className="flex items-center gap-2 bg-secondary/40 py-1 pl-1.5 pr-2 text-xs text-muted-foreground">
-        <LevelIcon level={items.length ? worst(items) : 'ok'} className="h-3.5 w-3.5" />
+        <LevelIcon level={worst(items)} className="h-3.5 w-3.5" />
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="font-semibold text-foreground">{label}</span>
         <span className="tabular-nums">{items.length}</span>
@@ -55,7 +56,6 @@ function KindGroup({ kind, label, items, onAdd, canOperate, hint }: {
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
-      {items.length === 0 && <div className="py-1 pl-7 pr-2 text-xs text-muted-foreground">등록 없음</div>}
       {shown.map((s) => <DevopsLine key={s.id} s={s} />)}
       {!all && items.length > bad.length && (
         <button type="button" onClick={() => setAll(true)} aria-expanded={false}
@@ -121,6 +121,8 @@ export function ManagerDevopsList({ data, clusters, isAdmin }: {
   const [reg, setReg] = useState<ManagerDevopsKind | null>(null);
   const [settings, setSettings] = useState(false);
   const items = data?.items ?? [];
+  const used = DEVOPS_KINDS.filter((k) => items.some((s) => s.kind === k.key));
+  const unused = DEVOPS_KINDS.filter((k) => !items.some((s) => s.kind === k.key));
   return (
     <section aria-label="DevOps 관리 서비스" className="flex flex-col gap-2">
       <div className="flex items-center gap-1">
@@ -138,10 +140,30 @@ export function ManagerDevopsList({ data, clusters, isAdmin }: {
         </span>
       </div>
       <div className="overflow-hidden rounded-md border border-border bg-card">
-        {!data ? <div className="h-24 animate-pulse bg-secondary" /> : DEVOPS_KINDS.map((k) => (
-          <KindGroup key={k.key} kind={k.key} label={k.label} items={items.filter((s) => s.kind === k.key)}
-            onAdd={() => setReg(k.key)} canOperate={canOperate} hint={withHint} />
-        ))}
+        {!data ? <div className="h-24 animate-pulse bg-secondary" /> : (
+          <>
+            {used.map((k) => (
+              <KindGroup key={k.key} kind={k.key} label={k.label} items={items.filter((s) => s.kind === k.key)}
+                onAdd={() => setReg(k.key)} canOperate={canOperate} hint={withHint} />
+            ))}
+            {unused.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 py-1.5 pl-3 pr-2 text-xs text-muted-foreground">
+                <span className="mr-1">미등록</span>
+                {unused.map((k) => {
+                  const Icon = DEVOPS_ICON[k.key];
+                  const label = `${k.label} 등록`;
+                  return (
+                    <button key={k.key} type="button" onClick={() => setReg(k.key)} disabled={!canOperate}
+                      title={withHint(label)} aria-label={label}
+                      className="inline-flex h-6 items-center gap-1 rounded-lg px-1.5 hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />{k.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
       </div>
       {reg && (
         <ManagerDevopsDialog kind={reg} clusters={clusters} onClose={() => setReg(null)}

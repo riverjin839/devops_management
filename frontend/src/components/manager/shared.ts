@@ -1,5 +1,5 @@
 import { CLUSTER_BASE } from '@/lib/clusterHref';
-import type { ManagerCluster, ManagerDevopsKind, ManagerDevopsRow, ManagerLevel } from '@/types';
+import type { ManagerCluster, ManagerDevopsKind, ManagerDevopsRow, ManagerLevel, OperationLevelItem } from '@/types';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
 export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning: '경고', critical: '위험', unknown: '알 수 없음' };
@@ -12,6 +12,18 @@ export const SHEET_TD = 'border-b border-border px-3 py-1.5 align-middle';
 
 export function sortClusters(list: ManagerCluster[]): ManagerCluster[] {
   return [...list].sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || a.name.localeCompare(b.name));
+}
+
+/** 운영 레벨(설정 순서, 미지정은 맨 뒤)별 묶음, 묶음 안은 문제 먼저 — 클러스터 목록과 상태 그리드 열이 같은 순서를 쓴다. */
+export function groupClusters(clusters: ManagerCluster[], levels: OperationLevelItem[] | undefined): [string, ManagerCluster[]][] {
+  const order = (levels ?? []).map((l) => l.value);
+  const map = new Map<string, ManagerCluster[]>();
+  for (const c of sortClusters(clusters)) {
+    const k = c.operationLevel ?? '';
+    map.set(k, [...(map.get(k) ?? []), c]);
+  }
+  const rank = (k: string) => (k === '' ? 999 : order.indexOf(k) === -1 ? 500 : order.indexOf(k));
+  return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
 }
 
 /** 서비스 이름 표시 — 키 그대로(kube-apiserver…), LINUX 는 「OS 커널 파라미터」. */

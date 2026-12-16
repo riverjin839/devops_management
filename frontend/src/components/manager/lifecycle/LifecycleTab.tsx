@@ -11,7 +11,7 @@ import { InfoHint } from '@/components/common/InfoHint';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/EmptyState';
 import { useLifecycleOverview } from '@/hooks/useLifecycle';
 import type { LifecycleOverview, LifecycleOverviewCluster, LifecycleStage, ManagerLevel } from '@/types';
-import { LevelIcon } from '../badges';
+import { CountBadge, LevelIcon } from '../badges';
 import { OkFold } from '../ManagerClusterList';
 import { BTN, LEVEL_RANK, SHEET_TD, SHEET_TH } from '../shared';
 import { STAGES, STAGE_META, stageLabel } from './meta';
@@ -21,15 +21,6 @@ type Cell = LifecycleOverviewCluster['stages'][LifecycleStage];
 const cellLevel = (g: Cell): ManagerLevel => (g.blockers ? 'critical' : g.warns ? 'warning' : 'ok');
 const levelOf = (c: LifecycleOverviewCluster): ManagerLevel => cellLevel(c.stages[c.stage]);
 const passOf = (g: Cell) => (g.counts.pass ?? 0) + (g.counts.na ?? 0);
-
-function CountPill({ n, level, title }: { n: number; level: 'critical' | 'warning'; title: string }) {
-  if (!n) return null;
-  return (
-    <span title={title} aria-label={title}
-      className={cn('inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums leading-none',
-        level === 'critical' ? 'bg-status-critical text-primary-foreground' : 'bg-status-warning/15 text-status-warning')}>{n}</span>
-  );
-}
 
 function cellTip(stage: LifecycleStage, g: Cell): string {
   const parts = [`${stageLabel(stage)} ${passOf(g)}/${g.total}`];
@@ -101,8 +92,8 @@ function ClusterSheet({ clusters, selected, onSelect }: {
                 {STAGES.map((s) => <td key={s} className={SHEET_TD}><StageCell c={c} stage={s} /></td>)}
                 <td className={cn(SHEET_TD, 'text-right')}>
                   <span className="inline-flex items-center justify-end gap-1">
-                    <CountPill n={g.blockers} level="critical" title={`필수 미통과 ${g.blockers}`} />
-                    <CountPill n={g.warns} level="warning" title={`경고 ${g.warns}`} />
+                    <CountBadge n={g.blockers} level="critical" title={`필수 미통과 ${g.blockers}`} />
+                    <CountBadge n={g.warns} level="warning" title={`경고 ${g.warns}`} />
                   </span>
                 </td>
               </tr>
