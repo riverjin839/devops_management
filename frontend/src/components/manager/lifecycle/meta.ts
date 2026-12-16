@@ -9,7 +9,7 @@ export const STAGE_META: Record<LifecycleStage, { label: string; name: string; h
     hint: '무엇을 어떻게 구축할지 정의하는 단계 — 아키텍처·네트워크 대역·권한·모니터링·DR 정책·운영 가이드.',
     tools: [
       { label: 'DC 인벤토리', to: '/dc-inventory' }, { label: '서비스 아키텍처', to: '/service-architecture' },
-      { label: '알람 등록 요청', to: '/alarm-requests' }, { label: '업무 가이드', to: '/work-guides' },
+      { label: '업무 가이드', to: '/work-guides' },
     ],
   },
   day1: {
@@ -24,7 +24,7 @@ export const STAGE_META: Record<LifecycleStage, { label: string; name: string; h
     label: 'Day 2', name: '운영',
     hint: '오픈 이후의 지속 운영 — 장애 대응·모니터링·용량·패치·보안 점검·백업.',
     tools: [
-      { label: '알람 인박스', to: '/alerts' }, { label: '점검 항목 관리', to: '/daily-check/settings' },
+      { label: '점검 항목 관리', to: '/daily-check/settings' },
     ],
   },
   day3: {

@@ -79,7 +79,7 @@ export function NodeParamRulesCard({ clusterId, clusterName, rules }: Props) {
                 <th className={TH}>적용 노드</th>
                 <th className={TH}>기준</th>
                 <th className={TH}>심각도</th>
-                <th className={TH}>알람</th>
+                <th className={TH}>판정</th>
                 <th className={TH}>사용</th>
                 <th className={`${TH} w-20`}><span className="sr-only">동작</span></th>
               </tr>
@@ -101,7 +101,7 @@ export function NodeParamRulesCard({ clusterId, clusterName, rules }: Props) {
                     <td className={`${TD} font-mono text-xs`}>{r.operator === 'any' ? <span className="font-sans">{OP_LABEL.any}</span> : `${OP_LABEL[r.operator]} ${r.expected ?? ''}`}</td>
                     <td className={`${TD} text-xs`}>{SEV_LABEL[r.severity] ?? r.severity}</td>
                     <td className={`${TD} text-xs`}>
-                      {[r.alertOnChange && '변경', r.checkPersistent && '영구 설정 불일치', r.operator !== 'any' && '기준 위반']
+                      {[r.checkPersistent && '영구 설정 불일치', r.operator !== 'any' && '기준 위반']
                         .filter(Boolean).join(' · ') || '—'}
                     </td>
                     <td className={`${TD} text-xs`}>{r.enabled ? '사용' : '꺼짐'}</td>

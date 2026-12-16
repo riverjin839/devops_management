@@ -58,8 +58,6 @@ export const ko = {
       cidr: 'CIDR 계산기',
       k8sEvents: 'K8S 실시간 이벤트',
       observability: '관측 지표',
-      alerts: '알람 인박스',
-      alarmRequests: '알람 등록 요청',
       incidentAnalysis: 'K8S 로그 (분석·실시간)',
       packetFlow: '패킷 흐름 분석',
       ciliumTrace: 'Cilium BPF 추적',

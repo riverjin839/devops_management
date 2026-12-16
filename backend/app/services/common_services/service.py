@@ -1,8 +1,8 @@
-"""공통 서비스 — 인스턴스 CRUD·수집 실행(단계·실행 로그)·스냅샷/변경 저장·알람·감시 설정·K8S 후보 찾기.
+"""공통 서비스 — 인스턴스 CRUD·수집 실행(단계·실행 로그)·스냅샷/변경 저장·감시 설정·K8S 후보 찾기.
 
 수집 1회(``run_collect``)
   1) 배포 수준(K8S 워크로드 + 마운트 ConfigMap / Podman inspect) → 2) 앱 설정(서비스별 API·파일)
-  → 3) 컴포넌트마다 직전 스냅샷과 해시 비교, 바뀌면 새 스냅샷 + 바뀐 키를 ``CommonServiceChange`` 로, 변경 알람 1건.
+  → 3) 컴포넌트마다 직전 스냅샷과 해시 비교, 바뀌면 새 스냅샷 + 바뀐 키를 ``CommonServiceChange`` 로.
   단계 실패는 기록하고 다음 단계로(partial). 실행 로그는 ``CommonServiceRun.log_lines`` 에 단계마다 커밋하고, ``emit`` 이 있으면
   SSE(``services/sse.py`` 규약 log/step)로도 흘린다. kind="test" 는 같은 단계를 돌리되 아무것도 저장하지 않는다.
 """
@@ -37,16 +37,7 @@ SETTINGS_KEY = "common_services.watch"
 SETTINGS_DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "interval_min": 30,
-    "change_alert": True,
-    "change_severity": "warning",
-    "unreachable_alert": True,
-    "unreachable_after": 3,
-    "unreachable_severity": "warning",
 }
-_SEVERITIES = ("info", "warning", "critical")
-ALERT_SOURCE = "common-service"
-ALERT_CHANGED = "CommonServiceConfigChanged"
-ALERT_UNREACHABLE = "CommonServiceUnreachable"
 RUN_STALE_MIN = 15
 MAX_LOG_LINES = 3000
 
@@ -61,16 +52,11 @@ class CommonServiceError(Exception):
 
 def normalize_settings(stored: Any) -> dict[str, Any]:
     out = {**SETTINGS_DEFAULTS, **(stored if isinstance(stored, dict) else {})}
-    for k in ("enabled", "change_alert", "unreachable_alert"):
-        out[k] = bool(out[k])
-    for k, lo, hi in (("interval_min", 5, 1440), ("unreachable_after", 1, 100)):
-        try:
-            out[k] = max(lo, min(int(out[k]), hi))
-        except (TypeError, ValueError):
-            out[k] = SETTINGS_DEFAULTS[k]
-    for k in ("change_severity", "unreachable_severity"):
-        if out[k] not in _SEVERITIES:
-            out[k] = SETTINGS_DEFAULTS[k]
+    out["enabled"] = bool(out["enabled"])
+    try:
+        out["interval_min"] = max(5, min(int(out["interval_min"]), 1440))
+    except (TypeError, ValueError):
+        out["interval_min"] = SETTINGS_DEFAULTS["interval_min"]
     return {k: out[k] for k in SETTINGS_DEFAULTS}
 
 
@@ -351,7 +337,7 @@ def _run_collect(db: Session, inst: CommonServiceInstance, run: CommonServiceRun
                 log.log("warn", f"{comp}: {len(chs)}개 변경 — " + ", ".join(
                     f"{c['key']} {c['old'] or '없음'} → {c['new'] or '없음'}" for c in chs[:5]) + (" …" if len(chs) > 5 else ""))
             changes.extend({**c, "component": comp} for c in chs)
-        db.commit()  # 스냅샷·변경 이력은 알람 처리와 무관하게 먼저 확정한다
+        db.commit()
         log.step("store", "변경 비교·저장", "done")
         log.log("info", f"변경 {len(changes)}건" if changes else "직전 수집과 같습니다(변경 없음).")
 
@@ -361,7 +347,7 @@ def _run_collect(db: Session, inst: CommonServiceInstance, run: CommonServiceRun
                "changes": [{k: c[k] for k in ("component", "key", "old", "new")} for c in changes[:50]], "errors": errors}
     run.status, run.summary, run.finished_at = status, summary, datetime.utcnow()
     if store:
-        _after_collect(db, inst, status, errors, changes, run)
+        _after_collect(db, inst, status, errors)
     log.log("info" if status == "succeeded" else ("warn" if status == "partial" else "error"),
             f"끝 — {({'succeeded': '성공', 'partial': '일부 실패', 'failed': '실패'})[status]} · 컴포넌트 {len(ctx.components)} · 설정 {total_keys}개")
     log.flush()
@@ -440,61 +426,15 @@ def list_runs(db: Session, inst: CommonServiceInstance, limit: int = 50) -> list
     return [run_row(r) for r in rows]
 
 
-# ── 상태·알람 ────────────────────────────────────────────────────────────────
+# ── 상태 ────────────────────────────────────────────────────────────────
 
-def _after_collect(db: Session, inst: CommonServiceInstance, status: str, errors: list[str],
-                   changes: list[dict[str, Any]], run: CommonServiceRun) -> None:
-    cfg = get_settings(db)
+def _after_collect(db: Session, inst: CommonServiceInstance, status: str, errors: list[str]) -> None:
     prev_fail = inst.fail_count or 0
     inst.last_collected_at = datetime.utcnow()
     inst.status = {"succeeded": "ok", "partial": "partial", "failed": "error"}[status]
     inst.last_error = "; ".join(errors)[:2000] or None
     inst.fail_count = prev_fail + 1 if status == "failed" else 0
     db.commit()
-    try:
-        with db.begin_nested():  # 알람 실패가 수집 결과를 되돌리지 않게 세이브포인트로 격리
-            _alerts(db, inst, cfg, status, prev_fail, changes, run)
-        db.commit()
-    except Exception as exc:  # noqa: BLE001 — 알람 실패가 수집 결과를 막지 않는다
-        db.rollback()
-        logger.warning("common-service alert failed %s: %s", inst.id, exc)
-
-
-def _alerts(db: Session, inst: CommonServiceInstance, cfg: dict[str, Any], status: str, prev_fail: int,
-            changes: list[dict[str, Any]], run: CommonServiceRun) -> None:
-    if changes and cfg["change_alert"]:
-        _alert(db, inst, ALERT_CHANGED, cfg["change_severity"], "firing", str(run.id),
-               f"{K.meta(inst.service_type)['label']} {inst.name}: 설정 {len(changes)}개 변경 — "
-               + ", ".join(f"{c['key']} {c['old'] or '없음'}→{c['new'] or '없음'}" for c in changes[:3])
-               + (" …" if len(changes) > 3 else ""),
-               "\n".join(f"- [{c['component']}] {c['key']}: {c['old'] or '없음'} → {c['new'] or '없음'}" for c in changes[:30]))
-    if cfg["unreachable_alert"]:
-        if inst.fail_count == cfg["unreachable_after"]:
-            _alert(db, inst, ALERT_UNREACHABLE, cfg["unreachable_severity"], "firing", "",
-                   f"{K.meta(inst.service_type)['label']} {inst.name}: {inst.fail_count}회 연속 수집 실패",
-                   inst.last_error or "")
-        elif status != "failed" and prev_fail >= cfg["unreachable_after"]:
-            _alert(db, inst, ALERT_UNREACHABLE, cfg["unreachable_severity"], "resolved", "",
-                   f"{K.meta(inst.service_type)['label']} {inst.name}: 수집 복구", "")
-
-
-def _alert(db: Session, inst: CommonServiceInstance, alertname: str, severity: str, status: str, salt: str,
-           summary: str, description: str) -> None:
-    from app.services.observability.alert_ingest import ParsedAlert, compute_fingerprint
-    from app.services.observability.alert_router import route_and_notify
-
-    labels = {"source": ALERT_SOURCE, "service": inst.service_type, "instance": inst.name}
-    fp = compute_fingerprint(alertname, {"instance": str(inst.id), **({"run": salt} if salt else {})})
-    cluster_name = None
-    if inst.cluster_id:
-        c = db.query(Cluster.name).filter(Cluster.id == inst.cluster_id).first()
-        cluster_name = c[0] if c else None
-    route_and_notify(db, ParsedAlert(
-        alertname=alertname, fingerprint=fp, status=status, severity=severity, summary=summary[:500],
-        description=description, resource=inst.name, cluster_hint=cluster_name,
-        starts_at=None, labels={**labels, **({"cluster": cluster_name} if cluster_name else {})},
-        annotations={}, raw={}, source=ALERT_SOURCE,
-    ), inst.cluster_id)
 
 
 def service_status(db: Session, hidden: frozenset[UUID] = frozenset()) -> dict[str, Any]:

@@ -58,12 +58,11 @@ LOG_TABLES: frozenset[str] = frozenset({
     "deep_check_results",
     "check_matrix_result_logs",
     "check_matrix_runs",
-    # 알람 인박스 / 관측 스냅샷 — 대용량 로그성. 설정(observability_modules /
-    # observability_metrics / alert_notify_rules)은 로그가 아니므로 제외하지 않는다.
-    "alert_events",
+    # 관측 스냅샷 — 대용량 로그성. 설정(observability_modules /
+    # observability_metrics)은 로그가 아니므로 제외하지 않는다.
     "observability_snapshots",
     "k8s_events",
-    # AI 자동 분석 이력 — 알람과 함께 무한 증가하는 로그성 테이블.
+    # AI 자동 분석 이력 — 무한 증가하는 로그성 테이블.
     "incident_analyses",
     # AI 챗봇 대화 이력 — 로그성.
     "agent_conversations",

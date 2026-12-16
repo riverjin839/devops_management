@@ -18,7 +18,7 @@ DEFAULTS: dict[str, Any] = {
     # 자동 분석 — 점검 매트릭스 실행이 이 수준 이상 결과를 남기면 그 클러스터를 다시 분석한다.
     "auto_analyze": "warning",
     "auto_debounce_minutes": 30,          # 같은 클러스터 자동 분석 최소 간격
-    # 분석 입력 — 최근 N시간 결과·알람.
+    # 분석 입력 — 최근 N시간 결과.
     "window_hours": 24,
     "min_severity": "warning",            # 이 수준 미만 signal 은 분석 입력에서 뺀다
     "max_signals": 80,                    # 프롬프트에 넣을 signal 상한(나머지는 개수만)

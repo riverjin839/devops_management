@@ -73,7 +73,7 @@ const EMPTY_PROFILE: LlmProfile = {
 /**
  * Settings → AI/LLM 탭 — 폐쇄망 LLM 이중 운용(사내 LLM + 인클러스터 Ollama)의
  * 운영자 편집 화면. 프로필(엔드포인트) CRUD, 용도별 라우팅, 분석기 선택,
- * API 키(암호화 저장) 관리, 알람 자동 분석 범위, health/사용량 가시화를 담당한다.
+ * API 키(암호화 저장) 관리, K8S 이벤트 자동 분석 범위, health/사용량 가시화를 담당한다.
  */
 export function LlmSettingsTab() {
   const toast = useToast();
@@ -503,7 +503,7 @@ export function LlmSettingsTab() {
           <div className="px-4 py-3 flex items-center justify-between gap-4">
             <div className="flex items-center gap-1">
               <p className="text-sm">장애 분석 백엔드</p>
-              <InfoHint label="장애 분석 백엔드" text="AI 장애 분석(수동 + 알람 자동 분석)이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요." />
+              <InfoHint label="장애 분석 백엔드" text="AI 장애 분석(수동 + K8S 이벤트 자동 분석)이 사용할 분석기. LLM 분석을 켜기 전에 프로필 연결을 먼저 확인하세요." />
             </div>
             <select
               value={draft.analyzerBackend}
@@ -596,7 +596,7 @@ export function LlmSettingsTab() {
         {saveBar('일반 설정 저장')}
       </MacCard>
 
-      {/* ── 알람 자동 분석 범위 ── */}
+      {/* ── K8S 이벤트 자동 분석 범위 ── */}
       <AnalysisScopePanel />
 
       {/* ── LLM OPS (AI 진단·운영 점검 리포트·위키 환류) ── */}
@@ -773,12 +773,12 @@ export function LlmSettingsTab() {
   );
 }
 
-// ── 알람 자동 분석 범위 패널 ────────────────────────────────────────────
+// ── K8S 이벤트 자동 분석 범위 패널 ────────────────────────────────────────────
 
 const EMPTY_RULE: Omit<LlmAnalysisScopeRule, 'id'> = {
   priority: 100,
   enabled: true,
-  sources: ['alert', 'k8s_event'],
+  sources: ['k8s_event'],
   clusterId: null,
   namespacePattern: '*',
   alertnamePattern: '*',
@@ -824,20 +824,10 @@ function AnalysisScopePanel() {
     setDraft({ ...draft, rules });
   };
 
-  const toggleRuleSource = (idx: number, source: 'alert' | 'k8s_event') => {
-    const rule = draft.rules[idx];
-    const has = rule.sources.includes(source);
-    // 최소 1개는 항상 선택돼 있어야 한다 — 둘 다 해제하면 어느 쪽에도 적용되지 않아
-    // 규칙이 조용히 죽은 것처럼 보이므로, 마지막 하나는 해제되지 않게 막는다.
-    if (has && rule.sources.length <= 1) return;
-    const sources = has ? rule.sources.filter((s) => s !== source) : [...rule.sources, source];
-    setRule(idx, { sources });
-  };
-
   return (
     <MacCard
-      title="자동 분석 범위 (알람 · K8S 이벤트)"
-      titleExtra={<InfoHint label="자동 분석 범위" text="알람 또는 K8S 이벤트(kubewatch) 수신 시 규칙(소스·클러스터·네임스페이스·알람명·reason·심각도)에 매칭되면 AI 분석을 자동 실행한다. 규칙은 priority 오름차순 first-match, 같은 대상은 디바운스로 중복 분석되지 않는다. 시간당 상한·디바운스로 부하를 제한하며, 사용량 표를 보면서 점진적으로 넓힌다." />}
+      title="자동 분석 범위 (K8S 이벤트)"
+      titleExtra={<InfoHint label="자동 분석 범위" text="K8S 이벤트(kubewatch) 수신 시 규칙(클러스터·네임스페이스·reason·심각도)에 매칭되면 AI 분석을 자동 실행한다. 규칙은 priority 오름차순 first-match, 같은 대상은 디바운스로 중복 분석되지 않는다. 시간당 상한·디바운스로 부하를 제한하며, 사용량 표를 보면서 점진적으로 넓힌다." />}
       bodyPadding="p-0"
       actions={
         <label className="flex items-center gap-2 text-sm shrink-0">
@@ -886,7 +876,7 @@ function AnalysisScopePanel() {
 
       {draft.rules.length === 0 ? (
         <p className="px-4 py-4 text-sm text-muted-foreground flex items-center gap-2">
-          <Radar className="w-4 h-4" /> 규칙이 없습니다 — 활성화해도 아무 알람도 분석되지 않습니다.
+          <Radar className="w-4 h-4" /> 규칙이 없습니다 — 활성화해도 아무 이벤트도 분석되지 않습니다.
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -895,10 +885,9 @@ function AnalysisScopePanel() {
               <tr className="text-xs text-muted-foreground border-b border-border">
                 <th className="text-left px-3 py-2 font-medium">on</th>
                 <th className="text-left px-3 py-2 font-medium">우선순위</th>
-                <th className="text-left px-3 py-2 font-medium">소스</th>
                 <th className="text-left px-3 py-2 font-medium">클러스터</th>
                 <th className="text-left px-3 py-2 font-medium">네임스페이스</th>
-                <th className="text-left px-3 py-2 font-medium" title="K8S 이벤트는 reason 필드에 매칭">알람명/Reason 패턴</th>
+                <th className="text-left px-3 py-2 font-medium">Reason 패턴</th>
                 <th className="text-left px-3 py-2 font-medium">심각도≥</th>
                 <th className="text-left px-3 py-2 font-medium">시간당</th>
                 <th className="text-left px-3 py-2 font-medium">로그</th>
@@ -927,24 +916,6 @@ function AnalysisScopePanel() {
                     />
                   </td>
                   <td className="px-3 py-2">
-                    <label className="flex items-center gap-1.5 whitespace-nowrap text-xs">
-                      <input
-                        type="checkbox" checked={rule.sources.includes('alert')}
-                        onChange={() => toggleRuleSource(idx, 'alert')}
-                        aria-label="알람 소스 적용" className="rounded"
-                      />
-                      알람
-                    </label>
-                    <label className="flex items-center gap-1.5 whitespace-nowrap text-xs">
-                      <input
-                        type="checkbox" checked={rule.sources.includes('k8s_event')}
-                        onChange={() => toggleRuleSource(idx, 'k8s_event')}
-                        aria-label="K8S 이벤트 소스 적용" className="rounded"
-                      />
-                      K8S 이벤트
-                    </label>
-                  </td>
-                  <td className="px-3 py-2">
                     <select
                       value={rule.clusterId ?? ''}
                       onChange={(e) => setRule(idx, { clusterId: e.target.value || null })}
@@ -969,7 +940,7 @@ function AnalysisScopePanel() {
                     <input
                       value={rule.alertnamePattern}
                       onChange={(e) => setRule(idx, { alertnamePattern: e.target.value })}
-                      aria-label="알람명 패턴" placeholder="KubePod*"
+                      aria-label="Reason 패턴" placeholder="BackOff*"
                       className={cn(fieldClass, 'w-28 h-7 px-2 text-sm font-mono')}
                     />
                   </td>

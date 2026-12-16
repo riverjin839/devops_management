@@ -1,12 +1,12 @@
 """노드 OS(커널) 파라미터 감시 라우터.
 
 - ``ingest_router`` : **JWT 없음**. 노드 에이전트(DaemonSet)가 Bearer ``NODE_PARAM_INGEST_TOKEN`` 으로 보고한다.
-  토큰 미설정 시 **503 fail-closed**(알람·kubewatch·superpod 수신과 같은 정책).
+  토큰 미설정 시 **503 fail-closed**(kubewatch·superpod 수신과 같은 정책).
 - ``router``        : JWT. 감시 규칙 CRUD, 노드별 현재 상태·변경 이력, 에이전트 설치 매니페스트, 설정.
   경로의 ``cluster_id`` 는 마운트 의존성(``enforce_cluster_access``)이 read/operate 를 판정하고,
   본문으로 클러스터를 받는 규칙 쓰기는 핸들러가 직접 판정한다.
 
-판정·알람 로직은 ``services/node_param_watch/`` 에 있다.
+판정 로직은 ``services/node_param_watch/`` 에 있다.
 """
 from __future__ import annotations
 
@@ -91,7 +91,7 @@ def agent_report(
         db.rollback()
         logger.exception("node-param report 처리 실패 (%s/%s)", body.cluster, body.node)
         raise HTTPException(status_code=500, detail=f"보고 처리 실패: {exc}") from exc
-    # 서비스 구성 — 설정 파일 보고(containerd·kubelet)는 변경 감지·알람으로, 실패해도 커널 파라미터 보고는 성공으로 둔다.
+    # 서비스 구성 — 설정 파일 보고(containerd·kubelet)는 변경 감지로, 실패해도 커널 파라미터 보고는 성공으로 둔다.
     from app.services.service_config import watch as W
 
     try:
@@ -170,7 +170,6 @@ class RuleInput(BaseModel):
     expected: Optional[str] = Field(default=None, max_length=500)
     node_pattern: Optional[str] = Field(default=None, max_length=500)
     severity: str = "warning"
-    alert_on_change: bool = True
     check_persistent: bool = True
     description: Optional[str] = Field(default=None, max_length=2000)
     enabled: bool = True
@@ -218,7 +217,6 @@ def _rule_out(r: NodeParamWatchRule, names: dict[UUID, str]) -> dict[str, Any]:
         "expected": r.expected,
         "node_pattern": r.node_pattern,
         "severity": r.severity,
-        "alert_on_change": r.alert_on_change,
         "check_persistent": r.check_persistent,
         "description": r.description,
         "enabled": r.enabled,
@@ -375,7 +373,7 @@ def delete_agent(
     db: Session = Depends(get_db),
     user: User = Depends(require_operator),
 ):
-    """없앤 노드의 에이전트를 목록에서 지운다(열린 알람은 닫고 이력은 남긴다). 노드가 살아 있으면 다음 보고 때 다시 생긴다."""
+    """없앤 노드의 에이전트를 목록에서 지운다(이력은 남긴다). 노드가 살아 있으면 다음 보고 때 다시 생긴다."""
     cluster = _cluster(db, cluster_id)
     agent = (db.query(NodeParamAgent)
              .filter(NodeParamAgent.id == agent_id, NodeParamAgent.cluster_id == cluster_id).first())

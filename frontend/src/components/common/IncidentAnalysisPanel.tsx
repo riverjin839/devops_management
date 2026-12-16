@@ -49,8 +49,7 @@ function isDegraded(a: AlertIncidentAnalysis): boolean {
 }
 
 /**
- * AI 분석 패널 (분석 전용 — 실행 권한 없음) — 알람 인박스 / K8s 이벤트 양쪽에서
- * 공용으로 쓰는 일반화 컴포넌트. analyzed_by 를 그대로 노출해 어떤 백엔드/프로필이
+ * AI 분석 패널 (분석 전용 — 실행 권한 없음) — K8s 이벤트 화면에서 쓰는 컴포넌트. analyzed_by 를 그대로 노출해 어떤 백엔드/프로필이
  * 분석했는지 투명하게 표기한다(rule_based = 규칙 기반 오프라인 분석).
  */
 export function IncidentAnalysisPanel({

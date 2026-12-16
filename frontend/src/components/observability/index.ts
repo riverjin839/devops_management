@@ -6,8 +6,6 @@ export { ActiveAlertsTable } from './ActiveAlertsTable';
 export { MetricEditModal } from './MetricEditModal';
 export { ObservabilitySettingsDialog } from './ObservabilitySettingsDialog';
 export { DisabledMetricsSection } from './DisabledMetricsSection';
-export { AlertReceiverGuide } from './AlertReceiverGuide';
-export { AlertNotifyRulesPanel } from './AlertNotifyRulesPanel';
 export {
   SourceBadge,
   ObservabilityNotice,

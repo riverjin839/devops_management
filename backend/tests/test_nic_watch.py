@@ -606,10 +606,8 @@ def test_snapshot_change_and_ssh_not_stale(db, cluster):
     finally:
         db.rollback()
         db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == cluster.id).delete(synchronize_session=False)
-        from app.models.alert_event import AlertEvent
         from app.models.service_config import ServiceConfigVersion
 
-        db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster.id).delete(synchronize_session=False)
         db.query(ServiceConfigVersion).filter(ServiceConfigVersion.cluster_id == cluster.id).delete(synchronize_session=False)
         db.query(ClusterConfigSnapshot).filter(ClusterConfigSnapshot.cluster_id == cluster.id).delete(synchronize_session=False)
         db.commit()

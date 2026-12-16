@@ -21,7 +21,7 @@ const MENUS: [string, Item[] | string][] = [
     { label: 'Cilium 데이터패스', view: 'cilium-datapath' }, { label: '패킷 흐름 분석', view: 'packet-flow' }, { label: 'AI 장애 분석', view: 'incident' }]],
   ['감사', '/settings?tab=audit-log'],
   ['차트', [{ label: '클러스터 추이', view: 'trends' }, { label: '관측 지표', view: 'metrics' }, { label: '실시간 이벤트', view: 'events' }]],
-  ['관리', [{ label: '클러스터 관리', to: '/cluster-manage' }, { label: '알람', to: '/alerts' }, { label: '알람 등록 요청', to: '/alarm-requests' },
+  ['관리', [{ label: '클러스터 관리', to: '/cluster-manage' },
     { label: '공통 서비스', to: '/common-services' }, { label: '서비스 구성', view: 'services' }, { label: '설정', to: '/settings', admin: true }]],
 ];
 

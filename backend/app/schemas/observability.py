@@ -1,4 +1,4 @@
-"""Observability / 알람 인박스 Pydantic 스키마.
+"""Observability Pydantic 스키마.
 
 주의 — 라벨 키 보존:
 `services/api.ts` 의 axios 인터셉터가 응답의 **모든 키**를 snake_case → camelCase 로 바꾼다.
@@ -255,41 +255,7 @@ class MetricPreviewOut(BaseModel):
     duration_ms: int = 0
 
 
-# ── 알람 인박스 ──────────────────────────────────────────────────────────────
-
-class AlertEventOut(BaseModel):
-    id: UUID
-    cluster_id: Optional[UUID] = None
-    cluster_name: Optional[str] = None
-    source: str
-    fingerprint: str
-    alertname: str
-    severity: str
-    severity_source: str
-    status: str
-    namespace: Optional[str] = None
-    resource: Optional[str] = None
-    summary: Optional[str] = None
-    description: Optional[str] = None
-    starts_at: Optional[datetime] = None
-    ends_at: Optional[datetime] = None
-    generator_url: Optional[str] = None
-    occurrences: int = 1
-    notify_count: int = 0
-    suppressed_count: int = 0
-    last_notified_at: Optional[datetime] = None
-    acked: bool = False
-    ack_by: Optional[str] = None
-    ack_at: Optional[datetime] = None
-    received_at: datetime
-    labels: list[KV] = Field(default_factory=list)
-    annotations: list[KV] = Field(default_factory=list)
-    # raw 는 키 변환을 피하려고 문자열로 내보낸다 (상세 펼침의 <pre> 표시용).
-    raw_json: Optional[str] = None
-    # AI 자동 분석 연결 — null(미대상) | queued | running | done | failed | skipped
-    analysis_id: Optional[UUID] = None
-    analysis_status: Optional[str] = None
-
+# ── AI 장애 분석 ─────────────────────────────────────────────────────────────
 
 class IncidentAnalysisOut(BaseModel):
     """AI 장애 분석 결과 (분석 전용 — 실행 가능한 필드 없음).
@@ -318,82 +284,6 @@ class IncidentAnalysisOut(BaseModel):
     error: Optional[str] = None
     created_at: datetime
     finished_at: Optional[datetime] = None
-
-
-class AlertEventListResponse(BaseModel):
-    data: list[AlertEventOut]
-    total: int
-
-
-class AlertStatsResponse(BaseModel):
-    firing: int = 0
-    resolved: int = 0
-    critical: int = 0
-    warning: int = 0
-    info: int = 0
-    unacked: int = 0
-    total: int = 0
-
-
-class AlertAckInput(BaseModel):
-    acked: bool = True
-
-
-# ── 알림 규칙 ────────────────────────────────────────────────────────────────
-
-class AlertNotifyRuleOut(BaseModel):
-    id: UUID
-    name: str
-    enabled: bool
-    priority: int
-    cluster_id: Optional[UUID] = None
-    module_key: Optional[str] = None
-    alertname_pattern: Optional[str] = None
-    namespace_pattern: Optional[str] = None
-    label_matchers: list[KV] = Field(default_factory=list)
-    severity_min: Optional[str] = None
-    notify_mode: str
-    recipients: list[str] = Field(default_factory=list)
-    severity_override: Optional[str] = None
-    channel_ids: list[UUID] = Field(default_factory=list)
-    dedup_window_sec: int
-    dedup_mode: str
-
-
-class AlertNotifyRuleInput(BaseModel):
-    name: str = Field(min_length=1, max_length=150)
-    enabled: bool = True
-    priority: int = 100
-    cluster_id: Optional[UUID] = None
-    module_key: Optional[str] = Field(default=None, max_length=64)
-    alertname_pattern: Optional[str] = Field(default=None, max_length=255)
-    namespace_pattern: Optional[str] = Field(default=None, max_length=255)
-    label_matchers: list[KV] = Field(default_factory=list)
-    severity_min: Optional[str] = None
-    notify_mode: str = "all"
-    recipients: list[str] = Field(default_factory=list)
-    severity_override: Optional[str] = None
-    channel_ids: list[UUID] = Field(default_factory=list)
-    dedup_window_sec: int = 300
-    dedup_mode: str = "summarize"
-
-
-class AlertSettingsOut(BaseModel):
-    default_notify_mode: str
-    default_recipients: list[str] = Field(default_factory=list)
-    default_severity_min: str
-    dedup_window_sec: int
-    dedup_mode: str
-    retention_days: int
-
-
-class AlertSettingsUpdate(BaseModel):
-    default_notify_mode: Optional[str] = None
-    default_recipients: Optional[list[str]] = None
-    default_severity_min: Optional[str] = None
-    dedup_window_sec: Optional[int] = None
-    dedup_mode: Optional[str] = None
-    retention_days: Optional[int] = None
 
 
 # ── Ingest ───────────────────────────────────────────────────────────────────

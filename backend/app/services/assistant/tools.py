@@ -24,7 +24,6 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("k8s_logs", "K8S", "pods/log · tail ≤ 500", "컨테이너 현재/직전 로그 (마스킹 후)"),
     ToolSpec("k8s_top", "K8S", "metrics.k8s.io", "노드·파드 CPU·메모리 사용량"),
     ToolSpec("k8s_rollout_history", "K8S", "ReplicaSet 이력", "디플로이먼트 롤아웃 이력"),
-    ToolSpec("alarms", "PEP", "알람", "열린·최근 알람"),
     ToolSpec("check_results", "PEP", "점검 매트릭스 · 심층 점검", "점검 결과"),
     ToolSpec("node_inspector", "PEP", "노드 인스펙터", "노드 OS 기준·일관성 판정 결과"),
     ToolSpec("changes", "PEP", "서비스 구성·공통 서비스 변경 이력 · 감사 로그", "최근 변경"),

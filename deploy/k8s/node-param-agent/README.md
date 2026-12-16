@@ -1,7 +1,7 @@
 # 노드 OS 파라미터 에이전트 (node-param-agent)
 
 대상 클러스터의 **노드마다 1개** 떠서 감시 대상 커널 파라미터(sysctl)의 값을 PEP 로 보고하는 DaemonSet 입니다.
-PEP 는 값이 바뀌거나, 기준값을 벗어나거나, 현재 값이 영구 설정(`/etc/sysctl.d` 등)과 다르면 **알람 인박스**로 알립니다.
+PEP 는 값이 바뀌거나, 기준값을 벗어나거나, 현재 값이 영구 설정(`/etc/sysctl.d` 등)과 다르면 OS 파라미터 감시 화면에 표시합니다.
 화면: K8s 허브 ▸ 점검 ▸ **OS 파라미터 감시** (`/k8s/<클러스터>/os-param-watch`).
 
 - 이미지는 전용 에이전트 이미지 `ghcr.io/riverjin839/devops_management/node-agent`(정적 Rust 바이너리, distroless,
@@ -60,7 +60,7 @@ kubectl -n k8s-monitor-agent debug -it ds/node-param-agent --image=<node-agent �
 
 ## 서비스 구성 설정 파일 보고 (에이전트 1.1.0+)
 
-PEP 서비스 구성의 변경 감지·알람용으로 containerd `config.toml` 과 kubelet `config.yaml` 도 읽어 보고합니다.
+PEP 서비스 구성의 변경 감지용으로 containerd `config.toml` 과 kubelet `config.yaml` 도 읽어 보고합니다.
 읽을 경로는 보고 응답(`files`)으로 받으며 PEP 서비스 구성 ▸ 설정(적용 설정의 containerd·kubelet 설정 파일)에서 바꿉니다.
 파일 해시가 바뀐 때만 내용을 보내고(256 KB 상한), 나머지 보고에는 해시만 실립니다.
 

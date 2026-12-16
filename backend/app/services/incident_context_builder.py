@@ -1,8 +1,8 @@
-"""알람(AlertEvent)/K8s 이벤트(K8sEvent) → 분석기 입력(IncidentContext) 조립.
+"""K8s 이벤트(K8sEvent) → 분석기 입력(IncidentContext) 조립.
 
-자동 분석 경로(analysis_hook) 양쪽에서 공유하는 조립 로직 — 원칙
+자동 분석 경로(analysis_hook)의 조립 로직 — 원칙
 (docs/AIRGAP_LLM_ARCHITECTURE.md §0):
-- **read-only** — 알람/이벤트 필드 + DB 에 이미 수신된 K8s 이벤트가 기본 재료다.
+- **read-only** — 이벤트 필드 + DB 에 이미 수신된 K8s 이벤트가 기본 재료다.
 - 파드 로그 수집은 규칙별 ``include_logs`` opt-in 일 때만, get/list 권한의
   read API 로만 수행한다 (실패해도 분석은 로그 없이 계속 — fail-safe).
 """
@@ -15,7 +15,6 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.models.alert_event import AlertEvent
 from app.models.k8s_event import K8sEvent
 from app.services.analyzers.base import IncidentContext, KubeEvent
 
@@ -74,37 +73,6 @@ def _fetch_pod_logs(db: Session, cluster_id: Optional[UUID], namespace: Optional
     except Exception as exc:  # noqa: BLE001
         logger.debug("파드 로그 수집 실패 — 로그 없이 진행: %s", exc)
         return None
-
-
-def build_context_from_alert(
-    db: Session, event: AlertEvent, *, include_logs: bool = False
-) -> IncidentContext:
-    """AlertEvent 를 분석기 입력으로 변환한다. 절대 raise 하지 않는다."""
-    describe_parts: list[str] = [
-        f"Alert: {event.alertname} (severity={event.severity}, status={event.status})",
-    ]
-    if event.summary:
-        describe_parts.append(f"Summary: {event.summary}")
-    if event.description:
-        describe_parts.append(f"Description: {event.description[:1000]}")
-    if event.labels:
-        labels = ", ".join(f"{k}={v}" for k, v in list(event.labels.items())[:20])
-        describe_parts.append(f"Labels: {labels}")
-    if event.occurrences and event.occurrences > 1:
-        describe_parts.append(f"동일 알람 반복 수신: {event.occurrences}회")
-
-    current_logs = ""
-    if include_logs:
-        current_logs = _fetch_pod_logs(db, event.cluster_id, event.namespace, event.resource) or ""
-
-    return IncidentContext(
-        pod_name=event.resource or event.alertname or "unknown",
-        namespace=event.namespace or "",
-        timestamp=str(event.starts_at or datetime.now(timezone.utc).isoformat()),
-        events=_recent_k8s_events(db, event.cluster_id, event.namespace),
-        current_logs=current_logs,
-        describe_output="\n".join(describe_parts),
-    )
 
 
 def build_context_from_k8s_event(

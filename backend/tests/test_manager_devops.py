@@ -86,7 +86,6 @@ def _sse(text):
 
 
 def test_common_service_crud_list_detail(db, cluster, client_for):
-    from app.models.alert_event import AlertEvent
     from app.models.common_service import CommonServiceChange, CommonServiceInstance, CommonServiceSnapshot
 
     name = f"jenkins-{uuid.uuid4().hex[:6]}"
@@ -111,13 +110,11 @@ def test_common_service_crud_list_detail(db, cluster, client_for):
         db.add(CommonServiceSnapshot(instance_id=inst.id, component="app:system", data={"flat": {}, "meta": {"version": "2.462.3"}},
                                      content_hash="x"))
         db.add(CommonServiceChange(instance_id=inst.id, component="app:plugins", key="git", old_value="1", new_value="2"))
-        db.add(AlertEvent(source="common-service", fingerprint=uuid.uuid4().hex, alertname="CommonServiceUnreachable",
-                          severity="critical", status="firing", labels={"service": "jenkins", "instance": name}))
         db.commit()
         d = client_for("viewer").get(f"/api/v1/manager/devops/jenkins/{sid}").json()
         s = d["service"]
-        assert s["version"] == "2.462.3" and s["changes24h"] == 1 and s["alerts"] == {"critical": 1, "warning": 0}
-        assert s["level"] == "critical"
+        assert s["version"] == "2.462.3" and s["changes24h"] == 1 and "alerts" not in s
+        assert s["level"] == "ok"
         assert d["edit"]["credentials"][0]["has_secret"] is True and "secret" not in d["edit"]["credentials"][0]
         assert d["common"]["changes"][0]["key"] == "git"
         assert client_for("viewer").get(f"/api/v1/manager/devops/argocd/{sid}").status_code == 404
@@ -129,8 +126,6 @@ def test_common_service_crud_list_detail(db, cluster, client_for):
         assert d["service"]["owner"] == "ops-lee" and d["service"]["clusters"] == []
         assert d["edit"]["credentials"][0]["has_secret"] is True   # 비우면 기존 비밀 유지
     finally:
-        db.query(AlertEvent).filter(AlertEvent.labels["instance"].astext == name).delete(synchronize_session=False)
-        db.commit()
         assert client_for("admin").delete(f"/api/v1/manager/devops/jenkins/{sid}").status_code == 200
     from app.models.manager_service import ManagerDevopsMeta
     assert db.query(ManagerDevopsMeta).filter(ManagerDevopsMeta.service_id == sid).count() == 0

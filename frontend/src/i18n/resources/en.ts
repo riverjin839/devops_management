@@ -53,8 +53,6 @@ export const en: TranslationResource = {
       cidr: 'CIDR Calculator',
       k8sEvents: 'K8S Live Events',
       observability: 'Observability',
-      alerts: 'Alert Inbox',
-      alarmRequests: 'Alarm Requests',
       incidentAnalysis: 'K8S Logs (Analysis · Live)',
       packetFlow: 'Packet Flow Analysis',
       ciliumTrace: 'Cilium BPF Trace',
