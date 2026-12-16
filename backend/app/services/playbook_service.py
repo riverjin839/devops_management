@@ -12,7 +12,7 @@ import logging
 import threading
 import time
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from kubernetes import client as k8s_client
 from sqlalchemy.orm import Session
@@ -94,8 +94,46 @@ class RunLogBuffer:
             return head + [list(x) for x in self._lines]
 
 
+def progress_pump(db: Session, run: Any, buf: RunLogBuffer, flush_interval: float = 1.0) -> Callable[[], bool]:
+    """executor 의 ``should_cancel`` 로 넘길 함수 — 부를 때마다 ``flush_interval`` 주기로 진행 줄을
+    ``run.log_lines`` 에 커밋하고 ``run.cancel_requested`` 를 다시 읽는다(``PlaybookRun``·``AnsibleAdhocRun``)."""
+    last_flush = [0.0]
+    last_check = [0.0]
+    cancelled = [False]
+
+    def flush() -> None:
+        now = time.monotonic()
+        if now - last_flush[0] < flush_interval:
+            return
+        last_flush[0] = now
+        try:
+            if buf.dirty:
+                run.log_lines = buf.snapshot()
+                db.commit()
+        except Exception as e:  # noqa: BLE001 — 로그 반영 실패가 실행을 깨면 안 된다
+            logger.warning("run %s log flush failed: %s", run.id, str(e)[:200])
+            db.rollback()
+
+    def should_cancel() -> bool:
+        flush()
+        # 취소 플래그도 같은 주기로만 읽는다(executor 는 0.5초마다 묻는다).
+        now = time.monotonic()
+        if cancelled[0] or now - last_check[0] < flush_interval:
+            return cancelled[0]
+        last_check[0] = now
+        try:
+            db.refresh(run, attribute_names=["cancel_requested"])
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            return False
+        cancelled[0] = bool(run.cancel_requested)
+        return cancelled[0]
+
+    return should_cancel
+
+
 def merged_extra_vars(
-    playbook: Playbook,
+    base: Optional[dict[str, Any]],
     *,
     ssh_username: Optional[str] = None,
     ssh_password: Optional[str] = None,
@@ -103,8 +141,8 @@ def merged_extra_vars(
     become: Optional[bool] = None,
     become_password: Optional[str] = None,
 ) -> dict[str, Any]:
-    """SSH 자격증명을 extra_vars 로 머지 — playbook 의 hostvars 기본값을 덮는다(값은 저장하지 않는다)."""
-    merged_vars: dict[str, Any] = dict(playbook.extra_vars or {})
+    """SSH 자격증명을 extra_vars(``base``) 위에 머지 — 인벤토리 hostvars 기본값을 덮는다(값은 저장하지 않는다)."""
+    merged_vars: dict[str, Any] = dict(base or {})
     if ssh_username:
         merged_vars["ansible_user"] = ssh_username
     if ssh_password:
@@ -169,37 +207,7 @@ def perform_playbook_run(
     """
     partial = bool(limit or tags or check_mode)
     buf = RunLogBuffer()
-    last_flush = [0.0]
-    last_check = [0.0]
-    cancelled = [False]
-
-    def flush(force: bool = False) -> None:
-        now = time.monotonic()
-        if not force and now - last_flush[0] < flush_interval:
-            return
-        last_flush[0] = now
-        try:
-            if buf.dirty or force:
-                run.log_lines = buf.snapshot()
-                db.commit()
-        except Exception as e:  # noqa: BLE001 — 로그 반영 실패가 실행을 깨면 안 된다
-            logger.warning("playbook run %s log flush failed: %s", run.id, str(e)[:200])
-            db.rollback()
-
-    def should_cancel() -> bool:
-        flush()
-        # 취소 플래그도 같은 주기로만 읽는다(executor 는 0.5초마다 묻는다).
-        now = time.monotonic()
-        if cancelled[0] or now - last_check[0] < flush_interval:
-            return cancelled[0]
-        last_check[0] = now
-        try:
-            db.refresh(run, attribute_names=["cancel_requested"])
-        except Exception:  # noqa: BLE001
-            db.rollback()
-            return False
-        cancelled[0] = bool(run.cancel_requested)
-        return cancelled[0]
+    should_cancel = progress_pump(db, run, buf, flush_interval)
 
     # 실행 시 inventory 우선순위:
     #   1) DB 관리형 Inventory  (playbook.inventory.content)
@@ -226,7 +234,7 @@ def perform_playbook_run(
             inventory_path=playbook.inventory_path,
             playbook_content=pb_content,
             inventory_content=inv_content,
-            extra_vars=merged_extra_vars(playbook, **creds) or None,
+            extra_vars=merged_extra_vars(playbook.extra_vars, **creds) or None,
             tags=tags or playbook.tags,
             limit=limit,
             check_mode=check_mode,

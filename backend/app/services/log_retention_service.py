@@ -31,6 +31,7 @@ from app.models.node_inspector import NodeInspectRun
 from app.models.inspector import InspectorRun
 from app.models.llm_ops import LlmOpsReport, LlmOpsRun
 from app.models.service_config import ServiceConfigApplyRun, ServiceConfigChange
+from app.models.ansible_adhoc import AnsibleAdhocRun
 from app.models.common_service import CommonServiceChange, CommonServiceRun, CommonServiceSnapshot
 from app.models.system_error_log import SystemErrorLog
 
@@ -73,6 +74,8 @@ RETENTION_DAYS: dict[str, int] = {
     # K8S LLM OPS 실행 로그(AI 진단·리포트·위키 동기화) — 진단용이라 90일, 운영 점검 리포트는 회고용 1년.
     "llm_ops_runs": 90,
     "llm_ops_reports": 365,
+    # 클러스터 콘솔 ▸ Ansible 모듈(ad-hoc) 실행 기록 — 노드 변경 감사 추적용 1년.
+    "ansible_adhoc_runs": 365,
     # 공통 서비스 — 변경 이력은 서비스 구성과 같은 400일, 실행 로그 1년, 수집 스냅샷은 변경 이력과 같은 400일.
     "common_service_changes": 400,
     "common_service_runs": 365,
@@ -181,6 +184,7 @@ def purge_all(db: Session) -> dict[str, Any]:
         ("inspector_runs", InspectorRun, InspectorRun.started_at),
         ("llm_ops_runs", LlmOpsRun, LlmOpsRun.started_at),
         ("llm_ops_reports", LlmOpsReport, LlmOpsReport.created_at),
+        ("ansible_adhoc_runs", AnsibleAdhocRun, AnsibleAdhocRun.started_at),
     ]
     try:
         results["user_notifications"] = _purge_user_notifications(db)

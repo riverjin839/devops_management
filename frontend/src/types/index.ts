@@ -441,6 +441,58 @@ export interface PlaybookRunOptions extends PlaybookSshCreds {
   check_mode?: boolean;
 }
 
+/** 클러스터 콘솔 ▸ Ansible ▸ 모듈 실행 요청. 접속 정보는 저장되지 않는다. */
+export interface AnsibleAdhocRunOptions extends PlaybookSshCreds {
+  module: string;
+  args?: string;
+  limit?: string;
+  check_mode?: boolean;
+}
+
+/** 모듈 실행 1건(`/ansible-console/...`). `stats` 는 플레이북 실행과 같은 모양 + 호스트별 `outputs`. */
+export interface AnsibleAdhocRun {
+  id: string;
+  clusterId: string;
+  module: string;
+  args?: string | null;
+  target?: string | null;
+  become: boolean;
+  checkMode: boolean;
+  inventoryName?: string | null;
+  status: string;
+  triggeredByUsername?: string | null;
+  message?: string | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  stats?: Record<string, any> | null;
+  rawOutput?: string | null;
+  durationMs: number;
+  startedAt: string;
+  finishedAt?: string | null;
+}
+
+export interface AnsibleAdhocRunProgress extends AnsibleAdhocRun {
+  finished: boolean;
+  cancelRequested: boolean;
+  cancelledBy?: string | null;
+  logLines: [string, string, string][];
+  next: number;
+}
+
+export interface AnsiblePreset {
+  id: string;
+  name: string;
+  module: string;
+  args: string;
+  become: boolean;
+}
+
+/** AppSetting `ansible_console.settings` — 프리셋(operator 편집)·조회 모듈·제한 시간(관리자 편집). */
+export interface AnsibleConsoleSettings {
+  readModules: string[];
+  presets: AnsiblePreset[];
+  timeoutSeconds: number;
+}
+
 // AI Agent
 export interface AgentChatRequest {
   query: string;

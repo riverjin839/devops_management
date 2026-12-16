@@ -3,6 +3,7 @@ from app.routers.health import router as health_router
 from app.routers.history import router as history_router
 from app.routers.core_bundle_router import router as core_bundle_router
 from app.routers.playbooks import router as playbooks_router
+from app.routers.ansible_console import router as ansible_console_router
 from app.routers.agent import router as agent_router
 from app.routers.promql import router as promql_router
 from app.routers.work_items import router as work_items_router
@@ -154,6 +155,7 @@ __all__ = [
     "history_router",
     "core_bundle_router",
     "playbooks_router",
+    "ansible_console_router",
     "agent_router",
     "promql_router",
     "work_items_router",

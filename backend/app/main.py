@@ -38,6 +38,7 @@ from app.routers import (
     k8s_rbac_router,
     node_images_router,
     playbooks_router,
+    ansible_console_router,
     promql_router,
     work_items_router,
     jira_router,
@@ -3045,6 +3046,7 @@ app.include_router(history_router, prefix="/api/v1", dependencies=_cluster_scope
 app.include_router(core_bundle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(check_matrix_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(playbooks_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(ansible_console_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(agent_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(llm_settings_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(promql_router, prefix="/api/v1", dependencies=_auth)

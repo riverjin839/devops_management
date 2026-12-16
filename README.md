@@ -28,7 +28,7 @@
 | **딥 트러블슈팅** | Cilium/Hubble 라이브 트레이스, **Cilium 데이터패스**(Rust 노드 에이전트가 BPF 맵 사용률을 읽기 전용으로 상시 감시 — 히트맵·설정 추천, BPF 프로그램 목록), 패킷 흐름, Pod 병목 진단, AI 장애 분석(분석 전용 — 조치 실행 없음), **K8S LLM OPS**(점검 결과 AI 진단·조치 가이드 추천 + 일일 운영 점검 리포트, 사내 MD 문서 RAG 「LLM 위키」), **DEVOPS AI ASSISTANT**(상단바 아이콘 · Ctrl/⌘+J — 읽기 전용 운영 어시스턴트, 기능 센터에서 스킬 생성·편집·SKILL.md 가져오기/내보내기, 프로젝트별 지침·지식) |
 | **리소스 탐색(읽기전용)** | K8s 리소스 40여 종 조회 + YAML 보기(Secret 마스킹), 파드 로그 스트리밍, 실시간 이벤트 |
 | **NS 마이그레이션** | 개발 → 운영 클러스터로 네임스페이스 리소스 이전(기본: SA·RBAC·ConfigMap·쿼터, 선택: 워크로드·Secret) — 치환 규칙(레지스트리·문자열·replicas·라벨), diff·서버 dry-run 미리보기, server-side apply(실시간 로그) 또는 YAML 번들 다운로드 |
-| **자동화** | Ansible 플레이북(실행 취소·클러스터 콘솔에서 대상·태그·점검 모드 실행)·배치(SSH), Batch Jobs(cron), etcdctl/mc 콘솔, 노드 일괄 실행 |
+| **자동화** | Ansible 플레이북(실행 취소·클러스터 콘솔에서 대상·태그·점검 모드 실행·모듈(ad-hoc)·프리셋)·배치(SSH), Batch Jobs(cron), etcdctl/mc 콘솔, 노드 일괄 실행 |
 | **설정 변경 이력** | 스냅샷(해시 dedup) + diff + 감사 로그, OS/커널 파라미터 드리프트, **OS 파라미터 감시**(노드 에이전트 DaemonSet — 변경·기준값 위반·영구 설정 불일치·무응답 표시), **서비스 구성**(etcd·containerd(certs.d 레지스트리 hosts.toml·인증서 만료 포함)·cilium·OS·kube-apiserver·controller-manager·scheduler·kubelet 설정 목록·노드별 현재 값·설정 버전), **NIC**(본딩/LACP·링크·MTU·ring buffer·드롭·offload 경고 + ring·채널·offload·본딩 설정 버전·드리프트·적용(하위 하나씩·원복 타이머·NM 기록), SSH 수집 또는 노드 에이전트) |
 | **인프라/스토리지** | 인프라 물리 토폴로지, 노드 서버스펙 자산 대장, DC 인벤토리(랙·장비·케이블·IPAM, Excel 일괄 등록), Isilon NFS 모니터링, 서비스 토폴로지, LAKE 서비스 카탈로그, 공통 서비스(LDAP AD·Keycloak·Jenkins·ArgoCD·Nexus 설정 수집·변경 감지) |
 | **협업/지식** | 업무 보드(칸반/표/캘린더), 스프린트, Jira 양방향 연동(Excel 가져오기·상태/내용 반영), 문서 관리 대시보드(Confluence 문서 가져오기/게시 + 동기화 상태 + AI 시맨틱 검색), 주간 타임라인, WBS, 워크플로우, 마인드맵, Excel 호환 시트(xlsx 가져오기·내보내기·수식·조건부 서식·필터·차트·피벗·동시 편집), 온톨로지 그래프, 지식 허브(문서 에디터·도구 탭 통합), 기술 트렌드 다이제스트 |

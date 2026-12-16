@@ -240,6 +240,7 @@ def run_playbook(
     ssh_private_key: str | None = None,
     check_mode: bool = False,
     limit: str | None = None,
+    capture_output: bool = False,
     on_event: Optional[EventSink] = None,
     should_cancel: Optional[Callable[[], bool]] = None,
 ) -> PlaybookResult:
@@ -279,6 +280,8 @@ def run_playbook(
         "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         "HOME": "/root",
     }
+    if capture_output:
+        env["PEP_CAPTURE_OUTPUT"] = "1"
     effective_timeout = timeout or settings.check_timeout_seconds
     start = datetime.utcnow()
 
@@ -478,6 +481,8 @@ def _parse_result(result: subprocess.CompletedProcess, elapsed: int) -> Playbook
         "failed_tasks": failed_tasks[:20],
         "unreachable_tasks": unreachable_tasks[:20],
     }
+    if data.get("outputs") is not None:
+        summary_stats["outputs"] = data["outputs"]
 
     return PlaybookResult(
         status=status,
