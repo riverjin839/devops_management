@@ -18,6 +18,12 @@
 - **K8S 상세 관리 서랍 ▸ 관계·변경·로그 탭** — 리소스 서랍에 「관계」(소유 체인·파드 상태·ReplicaSet·노출 Service/Ingress·설정 참조(없는 ConfigMap/Secret 은 경고)·사용처·HPA·Helm 릴리스, 이름을 누르면 그 리소스 서랍), 「변경」(이 리소스의 변경 이력·diff), 「로그」(파드 최근 200줄 현재·이전 — 워크로드·Service 는 관계의 파드 중 선택)를 더했다.
   Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/relations`(같은 네임스페이스 LIST 몇 번으로 계산, `services/k8s_changes/relations.py`).
 
+### Added
+- **DevOps 랜딩(첫 화면)** — 로그인하면 서비스 6종(K8S MANAGEMENT · CICD · NEXUS · KEYCLOAK · OBSERVABILITY · DOCUMENT)을 가운데 정렬 3D 카드 아이콘 · 이름 · 한 줄 설명으로 보여 주고, 누르면 각 화면으로 들어간다. 메인 레일에도 홈 아래 같은 6종 아이콘이 생겼고, 레일을 펼치면 아이콘 옆에 이름(홈 버튼은 「DevOps 홈」)이 보인다. DevOps Manager 는 `/manager`(K8S MANAGEMENT)로 옮겼다.
+
+### Changed
+- **DevOps Manager 첫 화면 정리** — 상태 그리드 열을 왼쪽 클러스터 목록과 같은 순서(운영 레벨별·문제 먼저)로 맞추고 카드 왼쪽에 붙였다. 목록 묶음 머리 개수는 K8S·앱 서비스·점검 모두 「문제/전체」로 통일했다. 추이 차트는 위험·경고 클러스터 선을 먼저 색칠한다(정상 클러스터 값이 크다고 문제 클러스터가 회색으로 묻히지 않게). DevOps 관리 서비스의 미등록 종류는 종류마다 「등록 없음」 두 줄 대신 「미등록」 한 줄로 모은다. 탭·라이프사이클 개수 배지는 공용 `CountBadge` 로 합쳤다.
+
 ## [1.157.0] - 2026-12-16
 
 ### Added

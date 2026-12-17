@@ -56,7 +56,7 @@ export function ManagerMenuBar() {
   const targetId = currentClusterId ?? target?.id;
   return (
     <nav aria-label="DevOps Manager 메뉴" className="flex min-w-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap">
-      <Link to="/" className="mr-2 shrink-0 rounded-xl px-1.5 py-1 text-base font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <Link to="/manager" className="mr-2 shrink-0 rounded-xl px-1.5 py-1 text-base font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         DevOps Manager
       </Link>
       <Menu label="클러스터">
@@ -68,7 +68,7 @@ export function ManagerMenuBar() {
           </DropdownMenu.Item>
         ))}
         {clusters.length > 0 && <DropdownMenu.Separator className="my-1 h-px bg-border" />}
-        <DropdownMenu.Item className={ITEM} onSelect={() => navigate('/')}>전체 클러스터</DropdownMenu.Item>
+        <DropdownMenu.Item className={ITEM} onSelect={() => navigate('/manager')}>전체 클러스터</DropdownMenu.Item>
         <DropdownMenu.Item className={ITEM} onSelect={() => navigate('/cluster-manage')}>클러스터 관리</DropdownMenu.Item>
       </Menu>
       {MENUS.filter(([label]) => isAdmin || !ADMIN_LINKS.has(label)).map(([label, items]) => (typeof items === 'string' ? (

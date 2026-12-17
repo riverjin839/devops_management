@@ -22,6 +22,7 @@ import { FlyoutShell, FlyoutAction } from './NavFlyout';
 import { TOPBAR_ACCOUNT_SLOT_ID } from './AppTopBar';
 import { cn } from '@/lib/utils';
 import { ClusterRail } from './ClusterRail';
+import { ServiceRail } from './ServiceRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
 // Settings 의 "화면 UI 설정" 탭(NavMenuManager / PageStyleManager)과 공유한다.
@@ -299,18 +300,21 @@ export function Sidebar() {
         }`}
       >
         <RailIndicator navStyle={navStyle} width={navWidth} />
-        {/* 로고 — 클릭 시 홈으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). */}
-        <div className="flex items-center justify-center py-3 border-b border-border flex-shrink-0">
+        {/* 로고 — 클릭 시 홈(DevOps 랜딩)으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). 펼친 레일은 아이콘 옆에 이름. */}
+        <div className={cn('flex items-center py-3 border-b border-border flex-shrink-0', railExpanded ? 'px-2' : 'justify-center')}>
           <button
             type="button"
             onClick={handleHomeClick}
             title={t('shell.homeButton')}
             aria-label={t('shell.homeButton')}
-            className={`w-9 h-9 bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90 ${
-              location.pathname === '/' ? 'ring-2 ring-primary/50' : ''
-            }`}
+            className={cn('flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              railExpanded && 'w-full px-0.5 hover:bg-secondary')}
           >
-            {renderHomeButtonIcon()}
+            <span className={cn('w-9 h-9 flex-none bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90',
+              location.pathname === '/' && 'ring-2 ring-primary/50')}>
+              {renderHomeButtonIcon()}
+            </span>
+            {railExpanded && <span className="truncate text-sm font-semibold text-foreground">{t('shell.homeButton')}</span>}
           </button>
         </div>
 
@@ -325,6 +329,7 @@ export function Sidebar() {
           onFocus={railIndicator.onFocus}
           onBlur={railIndicator.onBlur}
         >
+          <ServiceRail expanded={railExpanded} />
           <ClusterRail expanded={railExpanded} />
         </nav>
 

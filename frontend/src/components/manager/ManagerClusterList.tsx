@@ -13,7 +13,7 @@ import type { ManagerAppRow, ManagerCluster, ManagerServiceRow } from '@/types';
 import { AiBadge, ConfigBadge, LevelIcon } from './badges';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { ManagerAppDialog } from './ManagerAppDialog';
-import { SERVICE_NAME, appHref, osHref, serviceHref, sortClusters } from './shared';
+import { SERVICE_NAME, appHref, groupClusters, osHref, serviceHref } from './shared';
 
 
 export function ServiceLine({ clusterId, row }: { clusterId: string; row: ManagerServiceRow }) {
@@ -46,15 +46,17 @@ export function AppLine({ row }: { row: ManagerAppRow }) {
   );
 }
 
-function GroupHead({ icon: Icon, label, count, level, action }: {
-  icon: typeof Server; label: string; count?: number; level: ManagerCluster['level']; action?: React.ReactNode;
+/** 개수는 묶음마다 같은 뜻 — 문제가 있으면 「문제/전체」, 없으면 전체 수. */
+function GroupHead({ icon: Icon, label, bad, total, level, action }: {
+  icon: typeof Server; label: string; bad: number; total: number; level: ManagerCluster['level']; action?: React.ReactNode;
 }) {
+  const countTitle = bad ? `문제 ${bad} / 전체 ${total}` : `전체 ${total}`;
   return (
     <div className="flex items-center gap-2 py-1 pl-1.5 pr-2 text-xs text-muted-foreground">
       <LevelIcon level={level} className="h-3.5 w-3.5" />
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       <span className="font-semibold text-foreground">{label}</span>
-      {count != null && <span className="tabular-nums">{count}</span>}
+      <span className="tabular-nums" title={countTitle} aria-label={countTitle}>{bad ? `${bad}/${total}` : total}</span>
       {action && <span className="ml-auto">{action}</span>}
     </div>
   );
@@ -100,7 +102,7 @@ function ClusterBody({ c, onRegister }: { c: ManagerCluster; onRegister: (cluste
       {/* K8S */}
       {bad.length > 0 || showAll ? (
         <>
-          <GroupHead icon={ShipWheel} label="K8S" count={c.k8s.services.length} level={c.k8s.level} />
+          <GroupHead icon={ShipWheel} label="K8S" bad={bad.length} total={c.k8s.services.length} level={c.k8s.level} />
           {(showAll ? c.k8s.services : bad).map((s) => <ServiceLine key={s.key} clusterId={c.id} row={s} />)}
         </>
       ) : null}
@@ -108,7 +110,7 @@ function ClusterBody({ c, onRegister }: { c: ManagerCluster; onRegister: (cluste
 
       {/* 앱 서비스 — K8S 와 같은 단계 */}
       <div className="border-t border-border">
-        <GroupHead icon={Package} label="앱 서비스" count={apps.length} level={c.apps.level} action={addBtn} />
+        <GroupHead icon={Package} label="앱 서비스" bad={badApps.length} total={apps.length} level={c.apps.level} action={addBtn} />
         {apps.length === 0 ? (
           <div className="py-1 pl-7 pr-2 text-xs text-muted-foreground">등록된 앱 서비스 없음</div>
         ) : (
@@ -123,7 +125,7 @@ function ClusterBody({ c, onRegister }: { c: ManagerCluster; onRegister: (cluste
 
       {checkN > 0 && (
         <>
-          <GroupHead icon={ListChecks} label="점검" count={checkN} level={c.checks.level} />
+          <GroupHead icon={ListChecks} label="점검" bad={checkN} total={c.checks.total} level={c.checks.level} />
           {c.checks.problems.slice(0, 5).map((p) => (
             <div key={p.name} className="grid grid-cols-[18px_minmax(0,1fr)] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
               <LevelIcon level={p.status === 'critical' ? 'critical' : 'warning'} />
@@ -194,17 +196,7 @@ export function ManagerClusterList({ clusters, highlight, onHighlight }: {
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const [regFor, setRegFor] = useState<string | null>(null);
 
-  const groups = useMemo(() => {
-    const list = sortClusters(clusters);
-    const order = (levels ?? []).map((l) => l.value);
-    const map = new Map<string, ManagerCluster[]>();
-    for (const c of list) {
-      const k = c.operationLevel ?? '';
-      map.set(k, [...(map.get(k) ?? []), c]);
-    }
-    const rank = (k: string) => (k === '' ? 999 : order.indexOf(k) === -1 ? 500 : order.indexOf(k));
-    return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
-  }, [clusters, levels]);
+  const groups = useMemo(() => groupClusters(clusters, levels), [clusters, levels]);
 
   const isOpen = (c: ManagerCluster) => toggled[c.id] ?? c.level !== 'ok';
 

@@ -90,7 +90,7 @@ export function ManagerAppPage() {
     return (
       <PageShell density="hub">
         <EmptyState title="앱 서비스를 찾을 수 없음" description={formatApiError(q.error)}
-          action={{ label: 'DevOps Manager', onClick: () => navigate('/') }} />
+          action={{ label: 'DevOps Manager', onClick: () => navigate('/manager') }} />
       </PageShell>
     );
   }
@@ -140,7 +140,7 @@ export function ManagerAppPage() {
     try {
       await del.mutateAsync(app.id);
       toast.success('앱 서비스 등록 해제됨', app.name);
-      navigate('/');
+      navigate('/manager');
     } catch (e) {
       toast.error('해제 실패', formatApiError(e));
     }
@@ -150,7 +150,7 @@ export function ManagerAppPage() {
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
       <nav aria-label="위치" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link to="/" className="hover:text-foreground hover:underline">DevOps Manager</Link>
+        <Link to="/manager" className="hover:text-foreground hover:underline">DevOps Manager</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         <Link to={`${CLUSTER_BASE}/${cluster.id}/status`} className="hover:text-foreground hover:underline">{cluster.name}</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

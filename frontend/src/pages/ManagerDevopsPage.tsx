@@ -120,7 +120,7 @@ export function ManagerDevopsPage() {
     return (
       <PageShell density="hub">
         <EmptyState title="DevOps 서비스를 찾을 수 없음" description={q.isError ? formatApiError(q.error) : undefined}
-          action={{ label: 'DevOps Manager', onClick: () => navigate('/') }} />
+          action={{ label: 'DevOps Manager', onClick: () => navigate('/manager') }} />
       </PageShell>
     );
   }
@@ -166,7 +166,7 @@ export function ManagerDevopsPage() {
     try {
       await del.mutateAsync({ kind, id: s.id });
       toast.success('DevOps 서비스 삭제됨', s.name);
-      navigate('/');
+      navigate('/manager');
     } catch (e) {
       toast.error('삭제 실패', formatApiError(e));
     }
@@ -177,7 +177,7 @@ export function ManagerDevopsPage() {
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
       <nav aria-label="위치" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link to="/" className="hover:text-foreground hover:underline">DevOps Manager</Link>
+        <Link to="/manager" className="hover:text-foreground hover:underline">DevOps Manager</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         <span>DevOps 관리 서비스</span>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

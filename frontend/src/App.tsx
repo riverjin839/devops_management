@@ -58,6 +58,7 @@ import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
 import { KnowledgeHubPage } from '@/pages/KnowledgeHubPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { ManagerPage } from '@/pages/ManagerPage';
+import { DevopsLandingPage } from '@/pages/DevopsLandingPage';
 import { ManagerAppPage } from '@/pages/ManagerAppPage';
 import { ManagerDevopsPage } from '@/pages/ManagerDevopsPage';
 import { BatchJobsPage } from '@/pages/BatchJobsPage';
@@ -120,12 +121,6 @@ function RedirectLegacyK8s() {
 function RedirectManagerOs() {
   const { clusterId = '' } = useParams<{ clusterId: string }>();
   return <Navigate to={`${clusterHref(clusterId, 'status')}#os`} replace />;
-}
-
-/** `/manager` → 첫 화면(`/`) — `?tab=ai&report=` 같은 쿼리는 그대로(알림 링크). */
-function RedirectManagerHome() {
-  const { search } = useLocation();
-  return <Navigate to={`/${search}`} replace />;
 }
 
 /** Settings 등 admin 전용 라우트 가드 — 비-admin 은 홈으로. (추후 role/권한 세분화 예정) */
@@ -198,8 +193,8 @@ function AppShell() {
           "화면 UI 설정"(폰트/크기/색/배경)이 적용된 본문 래퍼. */}
       <PageStyleProvider>
             <Routes>
-              {/* 첫 화면 = DevOps Manager(2026-12-09) — 로그인하면 여기로 온다. 나의 아일랜드(`/island`)는 지웠다(`*` 가 받는다). */}
-              <Route path="/" element={<ManagerPage />} />
+              {/* 첫 화면 = DevOps 랜딩(2026-12-16, 서비스 6종) — 로그인하면 여기로 온다. 나의 아일랜드(`/island`)는 지웠다(`*` 가 받는다). */}
+              <Route path="/" element={<DevopsLandingPage />} />
               <Route path="/cluster-overview" element={<Navigate to="/clusters" replace />} />
               {/* K8S 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8S 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
@@ -207,9 +202,9 @@ function AppShell() {
                   해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/cilium-trace·/packet-flow·/ops-checks.
                   D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
-              {/* DevOps Manager — 여러 클러스터 집계. 첫 화면은 `/`, 하위 화면은 `/manager/...`.
+              {/* DevOps Manager(랜딩의 K8S MANAGEMENT) — 여러 클러스터 집계 `/manager`, 하위 화면은 `/manager/...`.
                   클러스터 화면(옛 K8S 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
-              <Route path="/manager" element={<RedirectManagerHome />} />
+              <Route path="/manager" element={<ManagerPage />} />
               <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
               <Route path="/manager/os/:clusterId" element={<RedirectManagerOs />} />
               <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />

@@ -72,7 +72,7 @@ export function ClusterRail({ expanded }: { expanded: boolean }) {
   const OkChevron = showOk ? ChevronUp : ChevronDown;
 
   return (
-    <div className={cn('flex flex-col gap-1', expanded ? 'items-stretch px-2' : 'items-center')}>
+    <div className={cn('mt-3 flex flex-col gap-1', expanded ? 'items-stretch px-2' : 'items-center')}>
       {expanded
         ? <p className="px-1.5 pb-0.5 text-xs text-muted-foreground">클러스터 {sorted.length}</p>
         : <div aria-hidden className="mb-1 h-px w-7 bg-border" />}
