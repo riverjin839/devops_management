@@ -139,7 +139,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **[2026-12-17] 서비스 런처 + 롤링 공지** — 로그인 첫 화면(레일 로고 = 이 화면). 목업 캔버스(「DEVOPS MANAGER 랜딩」)를 옮겼다.
 
-- **UX**: 히어로 제목 「DEVOPS MANAGER」(큰 글자 — D-259 예외) → 그 아래 한 줄 **롤링 공지**(카드 격자 폭, 약 4초마다 다음 공지가 아래에서
+- **UX**: 히어로 판(위→아래로 옅어짐) 안에 제목 「DEVOPS MANAGER」(52px·800 — D-259 예외, manager 테마의 h1 400 고정을 `!` 로 넘음) → 그 아래 한 줄 **롤링 공지**(카드 격자 폭, 약 4초마다 다음 공지가 아래에서
   올라온다, hover·focus·`prefers-reduced-motion` 이면 멈춤, 「전체」 → `/notices`) → 서비스 카드 3×2(K8S MANAGER → `/manager` · CICD · NEXUS · KEYCLOAK
   → 공통 서비스 `/common-services?service=` · OBSERVABILITY → `/observability` · DOCUMENT → `/documents`). 카드 = 반투명 유리(`bg-card/70` + blur) · 왼쪽 위 색 칩 아이콘(`--chart-*`) ·
   이름 · 한 줄 설명. 뒤에 흐린 색 번짐.
@@ -149,7 +149,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 공지사항 (`/notices`)
 
-- **UX**: PageHeader 「공지사항」 + 「글쓰기」(operator 이상, viewer 는 disabled + 사유). MacCard 「공지」 한 장 — 머리에 구분 탭(전체·안내·점검·장애)과
+- **UX**: PageHeader 「공지사항」 + 「글쓰기」(operator 이상, viewer 는 disabled + 사유). MacCard 「공지」 한 장 — 머리에 구분 탭(전체·점검·장애·안내)과
   제목 검색. 시트 열 = 구분(점검 경고색·장애 위험색 칩) · 제목(고정 공지는 핀 아이콘, 위에 정렬) · 대상(비우면 전체) · 작성자 · 게시일.
   제목을 누르면 보기 대화상자(본문 + 편집·삭제), 글쓰기·편집은 같은 대화상자(구분·제목·대상·본문·고정). 삭제는 `ConfirmDialog`, 결과·오류는 토스트.
 - **파일**: `frontend/src/pages/NoticesPage.tsx`, 훅 `hooks/useNotices.ts`(`useNotices`·`useSaveNotice`·`useDeleteNotice`), API `noticesApi`.
