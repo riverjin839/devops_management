@@ -14,7 +14,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteNotice, useNotices, useSaveNotice } from '@/hooks/useNotices';
 import type { Notice, NoticeInput, NoticeKind } from '@/types';
 
-const KINDS: NoticeKind[] = ['안내', '점검', '장애'];
+const KINDS: NoticeKind[] = ['점검', '장애', '안내'];
 const KIND_CLS: Record<NoticeKind, string> = {
   안내: 'border-border text-muted-foreground',
   점검: 'border-status-warning/40 text-status-warning',
@@ -24,7 +24,7 @@ const INPUT = 'h-8 w-full rounded-xl border border-border bg-card px-2.5 text-sm
 const ymd = (iso: string) => iso.slice(0, 10);
 
 function KindChip({ kind }: { kind: NoticeKind }) {
-  return <span className={cn('inline-block rounded border px-1.5 py-px text-xs', KIND_CLS[kind])}>{kind}</span>;
+  return <span className={cn('inline-block whitespace-nowrap rounded border px-1.5 py-px text-xs', KIND_CLS[kind])}>{kind}</span>;
 }
 
 function NoticeDialog({ notice, onClose }: { notice?: Notice; onClose: () => void }) {

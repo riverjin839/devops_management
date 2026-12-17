@@ -57,7 +57,7 @@ export function DevopsHomePage() {
         <NoticeTicker />
       </section>
 
-      <nav aria-label="DevOps 서비스" className="relative w-full max-w-[34rem]">
+      <nav aria-label="DevOps 서비스" className="relative isolate w-full max-w-[34rem]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute left-0 top-1/4 h-40 w-40 rounded-md bg-chart-6/25 blur-3xl" />
           <div className="absolute bottom-0 right-0 h-40 w-40 rounded-md bg-chart-4/20 blur-3xl" />
