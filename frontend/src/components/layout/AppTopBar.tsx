@@ -16,7 +16,7 @@ import { ManagerMenuBar } from '@/components/manager/ManagerMenuBar';
  * - 즐겨찾기 목록 → ⌘K 화면 검색 맨 위 「즐겨찾기」 섹션(`CommandPalette.tsx`). 별표 추가/해제는 사이드바 flyout 그대로.
  * - `home_prefs.installedApps` 의 업무 도메인 항목은 데이터만 남고 그려지지 않는다.
  *
- * 왼쪽 — DevOps Manager 화면(`/`·`/manager/...`)에서만 「DevOps Manager」 제목 + 상단 메뉴(`ManagerMenuBar`).
+ * 왼쪽 — K8S MANAGER 화면(`/manager`·`/manager/...`)에서만 「K8S MANAGER」 제목 + 상단 메뉴(`ManagerMenuBar`).
  * 2026-12-14 본문 제목줄에서 옮겼다. 다른 화면에서는 비워 둔다.
  */
 /** Sidebar 가 도움말·사용자 버튼을 portal 로 넣는 자리. */
@@ -26,7 +26,7 @@ export function AppTopBar() {
   const location = useLocation();
   const { t } = useTranslation();
   const onAssistant = location.pathname.startsWith('/assistant');
-  const onManager = location.pathname === '/' || location.pathname.startsWith('/manager/');
+  const onManager = location.pathname === '/manager' || location.pathname.startsWith('/manager/');
 
   return (
     <header className="sticky top-0 z-30 flex-none h-[var(--topbar-h)] flex items-center gap-3 pl-3 lg:pl-4 pr-3 lg:pr-4 border-b border-border bg-background">

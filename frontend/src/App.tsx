@@ -58,6 +58,8 @@ import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
 import { KnowledgeHubPage } from '@/pages/KnowledgeHubPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { ManagerPage } from '@/pages/ManagerPage';
+import { DevopsHomePage } from '@/pages/DevopsHomePage';
+import { NoticesPage } from '@/pages/NoticesPage';
 import { ManagerAppPage } from '@/pages/ManagerAppPage';
 import { ManagerDevopsPage } from '@/pages/ManagerDevopsPage';
 import { BatchJobsPage } from '@/pages/BatchJobsPage';
@@ -103,29 +105,23 @@ function RedirectToHub({ view }: { view: string }) {
   if (clusterId) return <Navigate to={clusterHref(clusterId, view, rest)} replace />;
   if (isLoading && !clusters) return <LoadingState />;
   const first = clusters?.[0]?.id;
-  return <Navigate to={first ? clusterHref(first, view, rest) : '/'} replace />;
+  return <Navigate to={first ? clusterHref(first, view, rest) : '/manager'} replace />;
 }
 
 /**
  * 옛 레일 앱 "K8s 클러스터" 주소(`/k8s/:clusterId/:view`) → Manager 클러스터 화면. 뷰·쿼리를 그대로 넘긴다
- * (메일·메신저로 나간 링크·북마크용 — 2026-12-09). 클러스터 없는 `/k8s` 는 첫 화면(Manager)으로.
+ * (메일·메신저로 나간 링크·북마크용 — 2026-12-09). 클러스터 없는 `/k8s` 는 K8S MANAGER(`/manager`)로.
  */
 function RedirectLegacyK8s() {
   const { clusterId = '', view } = useParams<{ clusterId: string; view: string }>();
   const { search } = useLocation();
-  return <Navigate to={clusterId ? clusterHref(clusterId, view, search) : `/${search}`} replace />;
+  return <Navigate to={clusterId ? clusterHref(clusterId, view, search) : `/manager${search}`} replace />;
 }
 
 /** 옛 노드 OS 화면 `/manager/os/:clusterId` → 클러스터 화면 상태 탭의 노드 OS 카드(2026-12-09). */
 function RedirectManagerOs() {
   const { clusterId = '' } = useParams<{ clusterId: string }>();
   return <Navigate to={`${clusterHref(clusterId, 'status')}#os`} replace />;
-}
-
-/** `/manager` → 첫 화면(`/`) — `?tab=ai&report=` 같은 쿼리는 그대로(알림 링크). */
-function RedirectManagerHome() {
-  const { search } = useLocation();
-  return <Navigate to={`/${search}`} replace />;
 }
 
 /** Settings 등 admin 전용 라우트 가드 — 비-admin 은 홈으로. (추후 role/권한 세분화 예정) */
@@ -198,8 +194,9 @@ function AppShell() {
           "화면 UI 설정"(폰트/크기/색/배경)이 적용된 본문 래퍼. */}
       <PageStyleProvider>
             <Routes>
-              {/* 첫 화면 = DevOps Manager(2026-12-09) — 로그인하면 여기로 온다. 나의 아일랜드(`/island`)는 지웠다(`*` 가 받는다). */}
-              <Route path="/" element={<ManagerPage />} />
+              {/* 첫 화면 = DevOps 홈(2026-12-17) — 로그인하면 여기로 온다. 클러스터 상태 화면은 `/manager`(K8S MANAGER). */}
+              <Route path="/" element={<DevopsHomePage />} />
+              <Route path="/notices" element={<NoticesPage />} />
               <Route path="/cluster-overview" element={<Navigate to="/clusters" replace />} />
               {/* K8S 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8S 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
@@ -207,13 +204,13 @@ function AppShell() {
                   해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/cilium-trace·/packet-flow·/ops-checks.
                   D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
-              {/* DevOps Manager — 여러 클러스터 집계. 첫 화면은 `/`, 하위 화면은 `/manager/...`.
+              {/* K8S MANAGER — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.
                   클러스터 화면(옛 K8S 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
-              <Route path="/manager" element={<RedirectManagerHome />} />
+              <Route path="/manager" element={<ManagerPage />} />
               <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
               <Route path="/manager/os/:clusterId" element={<RedirectManagerOs />} />
               <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
-              <Route path={CLUSTER_BASE} element={<Navigate to="/" replace />} />
+              <Route path={CLUSTER_BASE} element={<Navigate to="/manager" replace />} />
               <Route path={`${CLUSTER_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
               <Route path="/k8s" element={<RedirectLegacyK8s />} />
               <Route path="/k8s/:clusterId/:view?" element={<RedirectLegacyK8s />} />

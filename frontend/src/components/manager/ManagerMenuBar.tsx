@@ -1,4 +1,4 @@
-// DevOps Manager 상단 메뉴 — 전역 상단바(AppTopBar) 왼쪽, Manager 화면(`/`·`/manager/...`)에서만 「DevOps Manager」 제목 + 클러스터 · 노드 · 진단 · 감사 · 차트 · 관리.
+// K8S MANAGER 상단 메뉴 — 전역 상단바(AppTopBar) 왼쪽, Manager 화면(`/manager`·`/manager/...`)에서만 「K8S MANAGER」 제목 + 클러스터 · 노드 · 진단 · 감사 · 차트 · 관리.
 // 2026-12-14 본문 제목줄(PageHeader titleExtra)에서 상단바로 옮겼다. 감사·설정은 관리자 화면(RequireAdmin)이라 관리자에게만 보인다.
 // 노드·진단·차트 항목은 클러스터 화면의 뷰(`/manager/clusters/:id/:view`)다 — 클러스터 화면 안에서는 지금 보는 클러스터,
 // 첫 화면에서는 문제 먼저 정렬한 첫 클러스터로 간다(메뉴 머리에 어느 클러스터인지 보인다). 클러스터 메뉴는 상태 순 목록 + 클러스터 관리.
@@ -56,8 +56,8 @@ export function ManagerMenuBar() {
   const targetId = currentClusterId ?? target?.id;
   return (
     <nav aria-label="DevOps Manager 메뉴" className="flex min-w-0 items-center gap-0.5 overflow-x-auto whitespace-nowrap">
-      <Link to="/" className="mr-2 shrink-0 rounded-xl px-1.5 py-1 text-base font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        DevOps Manager
+      <Link to="/manager" className="mr-2 shrink-0 rounded-xl px-1.5 py-1 text-base font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        K8S MANAGER
       </Link>
       <Menu label="클러스터">
         {sorted.map((c) => (
@@ -68,7 +68,7 @@ export function ManagerMenuBar() {
           </DropdownMenu.Item>
         ))}
         {clusters.length > 0 && <DropdownMenu.Separator className="my-1 h-px bg-border" />}
-        <DropdownMenu.Item className={ITEM} onSelect={() => navigate('/')}>전체 클러스터</DropdownMenu.Item>
+        <DropdownMenu.Item className={ITEM} onSelect={() => navigate('/manager')}>전체 클러스터</DropdownMenu.Item>
         <DropdownMenu.Item className={ITEM} onSelect={() => navigate('/cluster-manage')}>클러스터 관리</DropdownMenu.Item>
       </Menu>
       {MENUS.filter(([label]) => isAdmin || !ADMIN_LINKS.has(label)).map(([label, items]) => (typeof items === 'string' ? (

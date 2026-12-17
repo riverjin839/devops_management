@@ -11,6 +11,8 @@ export const en: TranslationResource = {
       home: 'Home',
       k8sHub: 'K8S Cluster Hub',
       devopsManager: 'DevOps Manager',
+      k8sManager: 'K8S MANAGER',
+      notices: 'Notices',
       k8sManage: 'K8S Management',
       k8sAllocation: 'K8S Resources',
       k9s: 'k9s Console',

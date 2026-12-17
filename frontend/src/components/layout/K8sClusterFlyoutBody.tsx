@@ -168,7 +168,7 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
       <div className="mx-2 my-1 border-t border-border" />
       <div className="flex items-center mx-1">
         <Link
-          to="/"
+          to="/manager"
           role="menuitem"
           onClick={onNavigate}
           className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"

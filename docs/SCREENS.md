@@ -135,9 +135,28 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 홈 / 인증 / 시스템
 
+### DevOps 홈 — 첫 화면 (`/`)
+
+> **[2026-12-17] 서비스 런처 + 롤링 공지** — 로그인 첫 화면(레일 로고 = 이 화면). 목업 캔버스(「DEVOPS MANAGER 랜딩」)를 옮겼다.
+
+- **UX**: 히어로 제목 「DEVOPS MANAGER」(큰 글자 — D-259 예외) → 그 아래 한 줄 **롤링 공지**(카드 격자 폭, 약 4초마다 다음 공지가 아래에서
+  올라온다, hover·focus·`prefers-reduced-motion` 이면 멈춤, 「전체」 → `/notices`) → 서비스 카드 3×2(K8S MANAGER → `/manager` · CICD · NEXUS · KEYCLOAK
+  → `/common-services` · OBSERVABILITY → `/observability` · DOCUMENT → `/docs`). 카드 = 반투명 유리(`bg-card/70` + blur) · 왼쪽 위 색 칩 아이콘(`--chart-*`) ·
+  이름 · 한 줄 설명. 뒤에 흐린 색 번짐.
+- **파일**: `frontend/src/pages/DevopsHomePage.tsx`(`NoticeTicker` 포함), 애니메이션 `index.css` `.notice-roll-in`, 훅 `hooks/useNotices.ts`.
+- **Backend**: `GET /api/v1/notices?limit=10`(고정 먼저·최신순).
+
+### 공지사항 (`/notices`)
+
+- **UX**: PageHeader 「공지사항」 + 「글쓰기」(operator 이상, viewer 는 disabled + 사유). MacCard 「공지」 한 장 — 머리에 구분 탭(전체·안내·점검·장애)과
+  제목 검색. 시트 열 = 구분(점검 경고색·장애 위험색 칩) · 제목(고정 공지는 핀 아이콘, 위에 정렬) · 대상(비우면 전체) · 작성자 · 게시일.
+  제목을 누르면 보기 대화상자(본문 + 편집·삭제), 글쓰기·편집은 같은 대화상자(구분·제목·대상·본문·고정). 삭제는 `ConfirmDialog`, 결과·오류는 토스트.
+- **파일**: `frontend/src/pages/NoticesPage.tsx`, 훅 `hooks/useNotices.ts`(`useNotices`·`useSaveNotice`·`useDeleteNotice`), API `noticesApi`.
+- **Backend**: `routers/notices.py`(`GET/POST /notices`, `GET/PUT/DELETE /notices/{id}` — 쓰기는 `require_operator`) · `models/notice.py`(`Notice`) · `schemas/notice.py`.
+
 ### 예전 홈 대시보드 (라우트 없음 — `HomeDashboard`)
 
-> **[2026-12-09] 첫 화면 = DevOps Manager** — `/` 는 이제 DevOps Manager(`ManagerPage`, 아래 「DevOps Manager — 첫 화면」 섹션)다.
+> **[2026-12-17] 첫 화면 = DevOps 홈** — `/` 는 「DevOps 홈」(`DevopsHomePage`, 아래 섹션), 옛 첫 화면 DevOps Manager 는 「K8S MANAGER」(`/manager`)다.
 > 빈 상태만 그리던 `pages/HomePage.tsx`(2026-11-26 「Main UI 일단 비우기」)는 지웠다.
 > 아래 설명은 예전 홈(업무 현황/플랫폼 현황 탭)으로, 코드는 `frontend/src/pages/HomeDashboard.tsx`(`HomeDashboard`,
 > 어느 라우트에도 연결 안 됨)에 남아 있다 — 다시 채울 때 참고. 배치잡은 `/batch-jobs` 가 `BatchJobsPage` 를 직접 연다.
@@ -312,7 +331,12 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 클러스터 — 모니터링 / 리소스 관리
 
-### DevOps Manager — 첫 화면 (`/`, `/manager`)
+### K8S MANAGER — 클러스터 현황 (`/manager`)
+
+> **[2026-12-17] 첫 화면에서 하위 화면으로** — 첫 화면은 「DevOps 홈」(`/`, 아래 홈 섹션)이 되고 이 화면은 `/manager` 로 내려갔다
+> (`App.tsx` — 옛 `RedirectManagerHome` 제거, 쿼리 `?tab=ai&report=` 는 그대로 읽는다). 상단 메뉴 제목·「전체 클러스터」·클러스터 flyout 「허브」가
+> `/manager` 로 간다. **라이프사이클 탭은 지웠다**(`components/manager/lifecycle/`·`useLifecycle`·`lifecycleApi.overview` 제거 —
+> 백엔드 `GET /lifecycle/overview` 와 인스펙터 DAY 전환은 그대로). 아래 2026-12-09 설명의 `/` 는 이제 `/manager` 로 읽는다.
 
 > **[2026-12-09] 로그인 첫 화면 · 레일 앱 제거** — DevOps Manager 가 `/` 가 됐다(로그인하면 여기로 온다, 레일 로고 = 이 화면).
 > 옛 `/manager` 는 쿼리(`?tab=ai&report=`)를 지닌 채 `/` 로 넘긴다(`App.tsx` `RedirectManagerHome`). 사이드 레일의 앱
@@ -366,7 +390,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **세 묶음(2026-12-04)**: 클러스터를 펼치면 같은 단계에 **K8S · 앱 서비스 · 노드 OS**. 앱 서비스 묶음 머리의 「+」(operator·클러스터 편집 권한, 아니면 비활성 + 사유)로 `ManagerAppDialog` 등록 — 클러스터 · 네임스페이스(K8S 목록) · 서비스 이름 · 대상 리소스(**라벨 셀렉터**: 입력하는 동안 네임스페이스 리소스의 일치 여부 표시, 워크로드 라벨에서 추천 셀렉터 칩 / **직접 고르기**: 체크) · 정상 기준(모든 레플리카 Ready | 최소 50%) · 담당자 · 설명. 앱 줄 = 상태 · 이름 · 네임스페이스 칩, 정상 앱은 「정상 N개」로 접힘. 노드 OS 줄 = 상태 · OS·커널 요약(→ `/manager/os/:clusterId`). 클러스터 행에 앱 서비스 수, 상태 그리드에 「앱 서비스」 행(정상/전체), 「모든 문제」 탭에 앱·노드 OS 문제 포함.
 - **Backend 추가**: 개요가 앱 서비스(`manager_apps.apps_status_bulk` — (클러스터, 네임스페이스)마다 K8S 목록 한 번, 병렬, 12초 예산)와 노드 목록(`os_nodes_bulk` — 기준·다수결 불일치·NotReady·에이전트 무응답)을 캐시에 없는 클러스터만 먼저 읽는다. 차트 정의는 범위 3개(cluster·app·os) — AppSetting `manager.charts` 의 `charts`·`app_charts`·`os_charts`, 차트 편집 대화상자에 범위 탭.
 - **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/manager/clusters/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE → `RunLogPanel` + `useLogPref('llm-ops-report')`, 중지는 로그 따라가기만 멈춤). 상태 탭 클러스터 행에 `AiBadge`(열린 AI 이슈). Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
-- **라이프사이클 탭(2026-12-09 목업 · 12-10 시트 · 12-11 실제 데이터)**: `?tab=lifecycle` — `GET /api/v1/lifecycle/overview`(저장된 최신 판정만 읽음, 판정 없음). 「라이프사이클」 시트(행 = 클러스터, 문제 먼저·정상은 「정상 N개」로 접기 / 열 = 상태 · 클러스터 · 운영 레벨 · 단계(미지정이면 「Day 2 운영 미지정」) · Day 0~3 · 문제(필수 미통과·경고 수)). Day 칸 = 지난 단계 「완료」 · 현재 단계 `통과/전체`(문제면 상태 아이콘) · 다음 단계 「–」, 개수 사유는 칸 hover. 아래 「<클러스터>」 시트(행 = Day — 상태 · 진행 · 통과 · 현재 단계 문제 항목 · 「점검」 → K8S 인스펙터 `?groups=dayN`). 단계별 수·문제는 K8S 인스펙터 DAY 그룹 결과로 센다. `components/manager/lifecycle/{LifecycleTab.tsx,meta.ts}` · `useLifecycleOverview`. 백엔드 `routers/lifecycle.py` 는 이 개요 하나만 둔다.
+- **(2026-12-17 지움) 라이프사이클 탭(2026-12-09 목업 · 12-10 시트 · 12-11 실제 데이터)**: `?tab=lifecycle` — `GET /api/v1/lifecycle/overview`(저장된 최신 판정만 읽음, 판정 없음). 「라이프사이클」 시트(행 = 클러스터, 문제 먼저·정상은 「정상 N개」로 접기 / 열 = 상태 · 클러스터 · 운영 레벨 · 단계(미지정이면 「Day 2 운영 미지정」) · Day 0~3 · 문제(필수 미통과·경고 수)). Day 칸 = 지난 단계 「완료」 · 현재 단계 `통과/전체`(문제면 상태 아이콘) · 다음 단계 「–」, 개수 사유는 칸 hover. 아래 「<클러스터>」 시트(행 = Day — 상태 · 진행 · 통과 · 현재 단계 문제 항목 · 「점검」 → K8S 인스펙터 `?groups=dayN`). 단계별 수·문제는 K8S 인스펙터 DAY 그룹 결과로 센다. `components/manager/lifecycle/{LifecycleTab.tsx,meta.ts}` · `useLifecycleOverview`. 백엔드 `routers/lifecycle.py` 는 이 개요 하나만 둔다.
 
 - **상단 메뉴(2026-12-04 · 12-14 상단바로 이동)**: 전역 상단바 왼쪽 「DevOps Manager」 + `ManagerMenuBar`(Manager 화면에서만, 본문 제목줄은 화면 읽기용 `h1` 만 남기고 다시 읽기 버튼은 탭 행 오른쪽, 감사·설정은 관리자만) — **클러스터**(상태 순 목록 → 허브 노드, 클러스터 관리) · **노드**(전체 노드·노드 인스펙터·OS 파라미터 감시·노드 라벨·서버 사양) · **진단**(파드 병목·Cilium BPF 추적·Cilium 데이터패스·패킷 흐름·AI 장애 분석) · **감사**(→ Settings 감사 로그 탭) · **차트**(클러스터 추이·관측 지표·실시간 이벤트) · **관리**(클러스터 관리·공통 서비스·버전·설정). Radix DropdownMenu, 이미 있는 화면으로 바로 간다.
 - **DevOps 관리 서비스(2026-12-04)**: 클러스터 목록 아래 `ManagerDevopsList` — 종류별 묶음 **Jenkins · ArgoCD · Keycloak · Isilon NAS · Nexus Private Registry**(머리 = 가장 나쁜 상태·개수·「+」 등록), 문제 인스턴스만 보이고 정상은 「정상 N개」. 줄 = 상태 · 이름 · 버전 칩. 섹션 머리 「+」 등록 · 관리자 임계치(Isilon 쿼터 경고·위험 %, AppSetting `manager.devops`). 등록 대화상자 `ManagerDevopsDialog` — 종류 · 이름 · 호스팅(K8S: 클러스터·네임스페이스·워크로드 | Podman: SSH 호스트·컨테이너·SSH 계정 | 외부) · 주소 · 접속 정보(쓰기 전용, 암호화 저장) · 사용 클러스터 · 변경 감지 · 담당자 · 설명. Jenkins·ArgoCD·Keycloak·Nexus 는 공통 서비스 인스턴스, Isilon 은 Isilon 서버로 저장된다. 「모든 문제」 탭에 위치 「DevOps」 로 함께 모인다.
