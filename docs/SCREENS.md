@@ -149,7 +149,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### 공지사항 (`/notices`)
 
-- **UX**: PageHeader 「공지사항」 + 「글쓰기」(operator 이상, viewer 는 disabled + 사유). MacCard 「공지」 한 장 — 머리에 구분 탭(전체·안내·점검·장애)과
+- **UX**: PageHeader 「공지사항」 + 「글쓰기」(operator 이상, viewer 는 disabled + 사유). MacCard 「공지」 한 장 — 머리에 구분 탭(전체·점검·장애·안내)과
   제목 검색. 시트 열 = 구분(점검 경고색·장애 위험색 칩) · 제목(고정 공지는 핀 아이콘, 위에 정렬) · 대상(비우면 전체) · 작성자 · 게시일.
   제목을 누르면 보기 대화상자(본문 + 편집·삭제), 글쓰기·편집은 같은 대화상자(구분·제목·대상·본문·고정). 삭제는 `ConfirmDialog`, 결과·오류는 토스트.
 - **파일**: `frontend/src/pages/NoticesPage.tsx`, 훅 `hooks/useNotices.ts`(`useNotices`·`useSaveNotice`·`useDeleteNotice`), API `noticesApi`.
