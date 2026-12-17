@@ -8,6 +8,8 @@ import {
 export interface DevopsService {
   key: string;
   title: string;
+  /** 메인 레일 이름 — 없으면 title */
+  railTitle?: string;
   desc: string;
   to: string;
   Icon: LucideIcon;
@@ -24,7 +26,7 @@ const commonService = (service: string) => (p: string, s: string) =>
   p === '/common-services' && new URLSearchParams(s).get('service') === service;
 
 export const DEVOPS_SERVICES: DevopsService[] = [
-  { key: 'k8s', title: 'K8S MANAGER', desc: '클러스터 상태·점검·운영', to: '/manager', Icon: ShipWheel,
+  { key: 'k8s', title: 'K8S MANAGER', railTitle: 'K8S', desc: '클러스터 상태·점검·운영', to: '/manager', Icon: ShipWheel,
     tone: 'bg-chart-1/55', Badge: Check, badgeLabel: '점검', match: (p) => p === '/manager' || p.startsWith('/manager/') },
   { key: 'cicd', title: 'CICD', desc: 'Jenkins·ArgoCD 빌드와 배포', to: '/common-services?service=jenkins', Icon: GitBranch,
     tone: 'bg-chart-2/55', Badge: Play, badgeLabel: '배포 실행', match: (p, s) => commonService('jenkins')(p, s) || commonService('argocd')(p, s) },

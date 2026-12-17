@@ -47,6 +47,8 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 화면 단위로
 
 > **[2026-12-17] 레일의 등록 클러스터·Manager 상단 메뉴 제거** — 등록 클러스터 목록과 상단 메뉴(`ManagerMenuBar`)는 K8S MANAGER 화면 상단바 왼쪽
 > 「K8S | <클러스터> ▾」 셀렉트(`ManagerClusterSelect`)로 합쳤다. 아래 2026-12-14 설명의 `ClusterRail`·`ManagerMenuBar` 는 이력이다.
+> 펼친 레일(»)은 메뉴 트리 — `ServiceRail` 이 K8S 아래 등록 클러스터 이름(`useManagerOverview`, 문제 먼저·상태·버전은 hover·전환 가드), CICD 아래
+> Jenkins·ArgoCD(기본 접힘, CICD 화면 안에서는 펼침)를 그리고 맨 아래 「공지사항」(`/notices`)을 둔다. 레일 이름은 `railTitle`(K8S), 홈 카드 제목은 그대로.
 
 > **메인 레일 = 등록 클러스터 · Manager 메뉴는 상단바(2026-12-14)**: 좌측 레일의 설치 앱·「+」(사이드바에 앱 추가, `AddAppDialog` 삭제)·
 > 설정 아이콘·로고 hover 클러스터 flyout 을 걷어냈다. 레일 = 로고(홈) + **등록 클러스터**(`ClusterRail` — `useManagerOverview`, 문제 먼저·
