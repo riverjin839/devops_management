@@ -161,8 +161,8 @@ export default {
       // 같은 글꼴로 그려진다. sans 는 index.css body 와 같은 스택(한글은 Apple SD Gothic Neo·맑은 고딕),
       // mono 는 터미널 기본값(useTerminalAppearance XTERM_DEFAULT_FONT)과 같은 스택이다.
       fontFamily: {
-        // 한글 글꼴을 Roboto/Helvetica 보다 앞에 둔다 — Latin·한글이 한 글꼴로 그려져 혼합 줄이 고르다.
-        sans: ["-apple-system", "BlinkMacSystemFont", '"SF Pro Text"', '"Segoe UI"', '"Apple SD Gothic Neo"', '"Malgun Gothic"', '"Noto Sans KR"', "Roboto", "Helvetica", "Arial", "sans-serif"],
+        // Pretendard(번들, D-260)가 먼저 — 없으면 한글 시스템 글꼴을 Roboto/Helvetica 보다 앞에 둔다(혼합 줄이 고르다).
+        sans: ['"Pretendard Variable"', "Pretendard", "-apple-system", "BlinkMacSystemFont", '"SF Pro Text"', '"Segoe UI"', '"Apple SD Gothic Neo"', '"Malgun Gothic"', '"Noto Sans KR"', "Roboto", "Helvetica", "Arial", "sans-serif"],
         // 한글 고정폭 폴백(D2Coding·Noto Sans Mono CJK KR)을 둬 로그의 한글이 비례폭으로 떨어져 열이 어긋나지 않게 한다.
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", '"Liberation Mono"', '"D2Coding"', '"Noto Sans Mono CJK KR"', '"Malgun Gothic"', "monospace"],
       },

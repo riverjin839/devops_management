@@ -1574,7 +1574,7 @@ html.high-contrast :where(p, li, td, dd) a { text-decoration: underline; text-un
    - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 페이지·카드 제목 보통 굵기.
    - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 링크 블루 글자 + 3px 밑줄, 행 동작 버튼은 테두리 상자. */
 html.manager body {
-  font-family: "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-family: "Pretendard Variable", Pretendard, "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   letter-spacing: 0;
 }
 html.manager :is(h1, h2) { font-weight: 400; letter-spacing: 0; }
@@ -1607,7 +1607,7 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
     /* Databricks tone — flat background, no decorative gradient */
     font-feature-settings: "rlig" 1, "calt" 1;
     /* D-131: tailwind fontFamily.sans 와 같은 스택 — 웹폰트 다운로드 없음(폐쇄망 동일 렌더) */
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Roboto, Helvetica, Arial, sans-serif;
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Roboto, Helvetica, Arial, sans-serif;
     font-size: 16px;
     line-height: 1.55;
     font-weight: 400;  /* P2: 500→400 — 한글 획 뭉침 방지, medium/semibold 와의 위계 회복 */
