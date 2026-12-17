@@ -3,7 +3,7 @@ import {
   Activity, Archive, ArrowRightLeft, BarChart3, Binary, Blocks, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Command, Container, Database, Dog, Droplets,
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Hourglass,
-  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Network,
+  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Megaphone, Network,
   NotebookText, Radar, Rocket, Route, Rss, ScanSearch, ScrollText, Server, Settings, Share2, ShieldCheck,
   ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, TrendingUp, Users, UsersRound, Warehouse, Waves, Waypoints,
   Workflow,
@@ -27,11 +27,13 @@ export interface NavMapEntry {
   iconSize?: string;
 }
 export const NAV_MAP: Record<string, NavMapEntry> = {
-  // 첫 화면 = DevOps Manager(2026-12-09) — 로그인하면 여기로 온다. 레일 로고(홈)가 이 화면이고, 클러스터 화면은
-  // 이 안의 `/manager/clusters/:clusterId/:view` 다. 예전 레일 앱 "K8s 클러스터"(`/k8s`)·"DevOps Manager"(`/manager`)와
+  // 첫 화면 = DevOps 홈(2026-12-17) — 서비스 런처 + 롤링 공지. 클러스터 현황은 K8S MANAGER(`/manager`)로 내려갔고,
+  // 클러스터 화면은 그 안의 `/manager/clusters/:clusterId/:view` 다. 예전 레일 앱 "K8s 클러스터"(`/k8s`)와
   // 나의 아일랜드(`/island`)는 지웠다 — 옛 주소는 App.tsx 가 넘긴다.
   // 아래 흡수된 leaf 경로들은 클러스터 화면 뷰로 redirect 되지만 NAV_MAP 에 남겨 접근 제어·라벨 오버라이드를 유지한다.
   '/':                   { labelKey: 'devopsManager', defaultLabel: 'DevOps Manager', icon: LayoutDashboard },
+  '/manager':            { labelKey: 'k8sManager', defaultLabel: 'K8S MANAGER', icon: Boxes },
+  '/notices':            { labelKey: 'notices', defaultLabel: '공지사항', icon: Megaphone },
   '/k8s-manage':         { labelKey: 'k8sManage', defaultLabel: 'K8S 상세 관리',  icon: Boxes, iconSize: 'w-5 h-5' },
   '/k8s-allocation':     { labelKey: 'k8sAllocation', defaultLabel: 'K8S 자원 관리',  icon: Gauge, iconSize: 'w-5 h-5' },
   '/k9s':                { labelKey: 'k9s', defaultLabel: 'k9s 콘솔',        icon: Dog, iconSize: 'w-5 h-5' },

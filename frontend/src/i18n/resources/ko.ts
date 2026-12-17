@@ -16,6 +16,8 @@ export const ko = {
       home: '홈',
       k8sHub: 'K8S 클러스터',
       devopsManager: 'DevOps Manager',
+      k8sManager: 'K8S MANAGER',
+      notices: '공지사항',
       k8sManage: 'K8S 상세 관리',
       k8sAllocation: 'K8S 자원 관리',
       k9s: 'k9s 콘솔',

@@ -1,6 +1,6 @@
-// DevOps Manager(`/manager`, 랜딩의 K8S MANAGEMENT) — 여러 클러스터를 한 화면에서. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
-// 왼쪽 아래 DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus), 오른쪽 위 상태 그리드(고정 — 서비스·점검 × 클러스터),
-// 그 아래 「추이」 차트(실시간 갱신·접기). 목록 행과 그리드 열은 hover 를 함께 쓴다. 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS) / 라이프사이클(Day 0~3, 목업).
+// K8S MANAGER(`/manager`, DevOps 홈 `/` 의 첫 바로가기) — 여러 클러스터를 한 화면에서. 왼쪽 클러스터 시트
+// (운영 레벨별·문제 먼저·정상 접기, 열 = K8S·노드 OS·앱·점검), 오른쪽 DevOps 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus),
+// 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS).
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,13 +10,12 @@ import { PageShell } from '@/components/common/PageShell';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
-import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterList, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerStatusGrid } from '@/components/manager';
+import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerIssues } from '@/components/manager';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { BTN, allIssues } from '@/components/manager/shared';
-import { LifecycleTab } from '@/components/manager/lifecycle';
 
-type Tab = 'status' | 'issues' | 'config' | 'ai' | 'lifecycle';
-const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'ai', 'lifecycle'];
+type Tab = 'status' | 'issues' | 'config' | 'ai';
+const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'ai'];
 
 export function ManagerPage() {
   const qc = useQueryClient();
@@ -37,7 +36,6 @@ export function ManagerPage() {
   const ai = useLlmOpsOverview().data;
   const aiOpen = (ai?.clusters ?? []).reduce((a, c) => a + c.open, 0);
   const aiCritical = (ai?.clusters ?? []).some((c) => c.critical > 0);
-  const [highlight, setHighlight] = useState<string | null>(null);
   const dv = useManagerDevops();
   const issues = allIssues(clusters, dv.data?.items ?? []);
   const configN = clusters.reduce((a, c) => a + c.k8s.services.concat(c.os.services).filter((s) => s.driftNodes > 0).length, 0);
@@ -47,16 +45,15 @@ export function ManagerPage() {
     ['issues', '모든 문제', issues.length, issues.some((i) => i.level === 'critical')],
     ['config', '구성', configN, false],
     ['ai', 'AI 운영', aiOpen, aiCritical],
-    ['lifecycle', '라이프사이클', 0, false],
   ];
 
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
       {/* 제목·상단 메뉴는 전역 상단바(ManagerMenuBar)에 있다(2026-12-14) — 여기 제목은 화면 읽기용. 다시 읽기는 탭 행 오른쪽. */}
-      <h1 className="sr-only">DevOps Manager</h1>
+      <h1 className="sr-only">K8S MANAGER</h1>
 
       <div className="flex items-end gap-2 border-b border-border">
-        <div role="tablist" aria-label="DevOps Manager 보기" className="flex min-w-0 flex-1 flex-wrap gap-1">
+        <div role="tablist" aria-label="K8S MANAGER 보기" className="flex min-w-0 flex-1 flex-wrap gap-1">
           {TABS.map(([id, label, n, danger]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
               className={cn('hub-tab relative flex h-10 items-center gap-1.5 whitespace-nowrap rounded-t-xl px-3 text-sm transition-colors',
@@ -73,9 +70,7 @@ export function ManagerPage() {
         </button>
       </div>
 
-      {tab === 'lifecycle' ? (
-        <LifecycleTab />
-      ) : q.isError ? (
+      {q.isError ? (
         <EmptyState title="클러스터 상태를 읽지 못했습니다" action={{ label: '다시 시도', onClick: () => void q.refetch() }} />
       ) : q.isLoading ? (
         <div className="h-64 animate-pulse rounded-md bg-secondary" />
@@ -88,15 +83,12 @@ export function ManagerPage() {
       ) : tab === 'config' ? (
         <ManagerConfig clusters={clusters} />
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,400px)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <ManagerClusterList clusters={clusters} highlight={highlight} onHighlight={setHighlight} />
+        <div className="flex flex-col gap-4">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
+            <ManagerClusterSheet clusters={clusters} />
             <ManagerDevopsList data={dv.data} clusters={clusters} isAdmin={isAdmin} />
           </div>
-          <div className="flex min-w-0 flex-col gap-4">
-            <ManagerStatusGrid clusters={clusters} highlight={highlight} onHighlight={setHighlight} />
-            <ManagerCharts isAdmin={isAdmin} clusters={clusters} />
-          </div>
+          <ManagerCharts isAdmin={isAdmin} clusters={clusters} />
         </div>
       )}
     </PageShell>

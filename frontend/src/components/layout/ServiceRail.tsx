@@ -1,5 +1,5 @@
 // 메인 레일의 DevOps 서비스 6종(홈 바로 아래) — 접힌 레일은 아이콘 + hover 이름, 펼친 레일은 아이콘 + 이름.
-// 정의는 랜딩과 함께 쓴다(`devopsServices.ts`).
+// 정의는 DevOps 홈과 함께 쓴다(`devopsServices.ts`).
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';

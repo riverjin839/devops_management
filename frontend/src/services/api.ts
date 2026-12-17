@@ -1581,6 +1581,15 @@ export const vocApi = {
   delete: (id: string) => api.delete(`/voc/${id}`),
 };
 
+export const noticesApi = {
+  list: (params?: { kind?: string; q?: string; limit?: number }) =>
+    api.get<import('@/types').Notice[]>('/notices', { params }),
+  create: (data: import('@/types').NoticeInput) => api.post<import('@/types').Notice>('/notices', data),
+  update: (id: string, data: Partial<import('@/types').NoticeInput>) =>
+    api.put<import('@/types').Notice>(`/notices/${id}`, data),
+  delete: (id: string) => api.delete(`/notices/${id}`),
+};
+
 // Mind Map API
 export const sheetsApi = {
   list: (q?: string) => api.get<import('@/types').SheetDocSummary[]>('/sheets', { params: q ? { q } : {} }),
@@ -3070,10 +3079,6 @@ export const ciliumDatapathApi = {
 
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 // ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
-export const lifecycleApi = {
-  overview: () => api.get<import('@/types').LifecycleOverview>('/lifecycle/overview'),
-};
-
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
   items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),
