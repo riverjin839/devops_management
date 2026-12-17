@@ -299,7 +299,7 @@ export function Sidebar() {
         }`}
       >
         <RailIndicator navStyle={navStyle} width={navWidth} />
-        {/* 로고 — 클릭 시 홈(DevOps 랜딩)으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). 펼친 레일은 아이콘 옆에 이름. */}
+        {/* 로고 — 클릭 시 홈(DevOps 랜딩)으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). 펼친 레일은 아이콘을 키우고 옆에 「DEVOPS / MANAGER」 두 줄. */}
         <div className={cn('flex items-center py-3 border-b border-border flex-shrink-0', railExpanded ? 'px-2' : 'justify-center')}>
           <button
             type="button"
@@ -309,11 +309,15 @@ export function Sidebar() {
             className={cn('flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               railExpanded && 'w-full px-0.5 hover:bg-secondary')}
           >
-            <span className={cn('w-9 h-9 flex-none bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90',
-              location.pathname === '/' && 'ring-2 ring-primary/50')}>
+            <span className={cn('flex-none bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90',
+              railExpanded ? 'h-11 w-11' : 'h-9 w-9', location.pathname === '/' && 'ring-2 ring-primary/50')}>
               {renderHomeButtonIcon()}
             </span>
-            {railExpanded && <span className="truncate text-sm font-semibold text-foreground">{t('shell.homeButton')}</span>}
+            {railExpanded && (
+              <span className="flex min-w-0 flex-col text-left text-sm font-semibold leading-tight text-foreground" aria-hidden="true">
+                <span className="truncate">DEVOPS</span><span className="truncate">MANAGER</span>
+              </span>
+            )}
           </button>
         </div>
 

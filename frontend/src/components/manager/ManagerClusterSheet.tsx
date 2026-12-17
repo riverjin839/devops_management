@@ -19,7 +19,7 @@ import { ManagerAppDialog } from './ManagerAppDialog';
 import { LEVEL_RANK, SERVICE_NAME, SHEET_TD, SHEET_TH, appHref, osHref, serviceHref, sortClusters } from './shared';
 
 interface CellVal { level: ManagerLevel; text: string; title: string; to: string }
-const COLS = 8;
+const COLS = 7;
 
 const worse = (a: ManagerLevel, b: ManagerLevel) => (LEVEL_RANK[a] <= LEVEL_RANK[b] ? a : b);
 const more = (names: string[]) => (names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0] ?? '');
@@ -82,10 +82,9 @@ function StateCell({ v }: { v: CellVal | null }) {
 
 interface Row { c: ManagerCluster; level: ManagerLevel; check: CellVal }
 
-function ClusterRow({ row: { c, level, check }, ai }: { row: Row; ai?: { open: number; critical: number } }) {
+function ClusterRow({ row: { c, check }, ai }: { row: Row; ai?: { open: number; critical: number } }) {
   return (
     <tr className="hover:bg-secondary/40">
-      <td className={SHEET_TD}><span className="flex"><LevelIcon level={level} /></span></td>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
         <span className="flex min-w-0 items-center gap-1.5">
           <Link to={`${CLUSTER_BASE}/${c.id}/status`} className="truncate font-semibold text-primary hover:underline">{c.name}</Link>
@@ -124,36 +123,25 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
     return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
   }, [clusters, levels, grid]);
 
-  const rows = groups.flatMap(([, list]) => list);
-  const count = (lv: ManagerLevel) => rows.filter((r) => r.level === lv).length;
-  const summary = (['critical', 'warning', 'ok'] as const).filter((lv) => count(lv) > 0);
   const regLabel = '앱 서비스 등록';
 
   return (
     <MacCard title="클러스터" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{clusters.length}</span>}
       bodyPadding="p-0"
       actions={(
-        <span className="flex items-center gap-3 text-xs">
-          {summary.map((lv) => (
-            <span key={lv} className="inline-flex items-center gap-1 tabular-nums text-muted-foreground">
-              <LevelIcon level={lv} />{count(lv)}
-            </span>
-          ))}
-          <button type="button" onClick={() => setReg(true)} disabled={!canOperate} title={withHint(regLabel)} aria-label={regLabel}
-            className="grid h-6 w-6 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </span>
+        <button type="button" onClick={() => setReg(true)} disabled={!canOperate} title={withHint(regLabel)} aria-label={regLabel}
+          className="grid h-6 w-6 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40">
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
       )}>
       {groups.length === 0 ? <EmptyState compact title="클러스터 없음" /> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] table-fixed border-collapse text-sm">
             <colgroup>
-              <col className="w-9" /><col className="w-[18%]" /><col /><col /><col /><col /><col className="w-24" /><col className="w-14" />
+              <col className="w-[20%]" /><col /><col /><col /><col /><col className="w-24" /><col className="w-14" />
             </colgroup>
             <thead>
               <tr>
-                <th scope="col" className={SHEET_TH}><span className="sr-only">상태</span></th>
                 <th scope="col" className={SHEET_TH}>클러스터</th>
                 <th scope="col" className={SHEET_TH}>K8S</th>
                 <th scope="col" className={SHEET_TH}>노드 OS</th>
