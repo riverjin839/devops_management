@@ -32,6 +32,8 @@ import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { RoleGate } from '@/components/auth/RoleGate';
 import { useClusters } from '@/hooks/useCluster';
 import { k8sResourcesApi, k8sHelmApi } from '@/services/api';
+import { PodLogsView, RelationsView, ResourceChangesView } from '@/components/k8s-changes';
+import { useK8sRelations, useK8sResourceChanges } from '@/hooks/useK8sChanges';
 import { PodTerminal } from '@/components/k8s/PodTerminal';
 import { EventsStream } from '@/components/k8s/EventsStream';
 import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
@@ -43,7 +45,7 @@ import { useColumnPrefs } from '@/hooks/useColumnPrefs';
 import type {
   K8sResourceRow, K8sResourceCapability, K8sCrdInfo, HelmRelease,
   K8sNodeRichRow, ResourceDetailSection, ResourceDetailKVItem,
-  K8sPodRichRow, K8sCellColor, K8sRelatedEvent, K8sNamespaceQuotaRow,
+  K8sPodRichRow, K8sCellColor, K8sRelatedEvent, K8sNamespaceQuotaRow, K8sRelationItem,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -537,6 +539,10 @@ export function K8sManagePage() {
           onCancelEdit={() => setEditing(false)}
           onApply={doApply}
           onClose={closeDetail}
+          onOpenRelated={(it) => {
+            setDetail({ kind: 'k8s', resourceKind: it.kind, namespace: it.namespace || '-', name: it.name, editable: !!caps[it.kind]?.editable });
+            setEditing(false);
+          }}
         />
       )}
 
@@ -1012,8 +1018,12 @@ interface DetailDrawerProps {
   onCancelEdit: () => void;
   onApply: () => void;
   onClose: () => void;
+  onOpenRelated: (item: K8sRelationItem) => void;
 }
-function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit, onCancelEdit, onApply, onClose }: DetailDrawerProps) {
+type DrawerTab = 'summary' | 'yaml' | 'events' | 'relations' | 'changes' | 'logs';
+// 「로그」 탭을 보일 종류 — 파드는 자기 로그, 워크로드·Service 는 관계의 파드에서 고른다.
+const LOG_KINDS = new Set(['pods', 'deployments', 'statefulsets', 'daemonsets', 'replicasets', 'jobs', 'services']);
+function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit, onCancelEdit, onApply, onClose, onOpenRelated }: DetailDrawerProps) {
   const yamlQuery = useQuery({
     queryKey: ['k8s-mng-yaml', clusterId, detail.kind, detail.resourceKind, detail.group, detail.plural, detail.namespace, detail.name],
     queryFn: async () => {
@@ -1025,7 +1035,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
   const yamlText = yamlQuery.data?.yaml ?? '';
   const sections = (yamlQuery.data as { sections?: ResourceDetailSection[] } | undefined)?.sections;
   const hasSections = !!(sections && sections.length);
-  const [tab, setTab] = useState<'summary' | 'yaml' | 'events'>('summary');
+  const [tab, setTab] = useState<DrawerTab>('summary');
   // Escape 닫기·포커스 트랩·초점 복원 (D-023)
   const drawerRef = useModalA11y(true, onClose);
 
@@ -1040,6 +1050,15 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
+  const isK8s = detail.kind === 'k8s';
+  const rk = detail.resourceKind ?? '';
+  const hasLogs = isK8s && LOG_KINDS.has(rk);
+  // 관계는 「관계」 탭과 워크로드 「로그」 탭(파드 목록)이 함께 쓴다.
+  const relQuery = useK8sRelations(clusterId, rk, detail.namespace, detail.name,
+    isK8s && (tab === 'relations' || (tab === 'logs' && rk !== 'pods')));
+  const chgQuery = useK8sResourceChanges(clusterId, rk, detail.namespace, detail.name, isK8s && tab === 'changes');
+  const logPods = rk === 'pods' ? [detail.name]
+    : (relQuery.data?.groups.find((g) => g.key === 'pods')?.items ?? []).filter((p) => p.name !== '—').map((p) => p.name);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex justify-end" onClick={onClose}>
@@ -1074,7 +1093,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
           ) : yamlQuery.isError ? (
             <div className="text-sm text-status-critical">조회 실패: {errMsg(yamlQuery.error)}</div>
           ) : (
-            <Tabs.Root value={editing || (!hasSections && tab === 'summary') ? 'yaml' : tab} onValueChange={(v) => setTab(v as 'summary' | 'yaml' | 'events')}>
+            <Tabs.Root value={editing || (!hasSections && tab === 'summary') ? 'yaml' : tab} onValueChange={(v) => setTab(v as DrawerTab)}>
               <Tabs.List className="flex gap-1 mb-3 border-b border-border">
                 {hasSections && (
                   <Tabs.Trigger value="summary" disabled={editing}
@@ -1092,6 +1111,12 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
                     이벤트
                   </Tabs.Trigger>
                 )}
+                {isK8s && (hasLogs ? (['relations', 'changes', 'logs'] as const) : (['relations', 'changes'] as const)).map((t) => (
+                  <Tabs.Trigger key={t} value={t} disabled={editing}
+                    className="px-3 py-1.5 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary text-muted-foreground disabled:opacity-40">
+                    {DRAWER_TAB_LABEL[t]}
+                  </Tabs.Trigger>
+                ))}
               </Tabs.List>
               {hasSections && (
                 <Tabs.Content value="summary">
@@ -1105,6 +1130,24 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
                     error={eventsQuery.isError ? errMsg(eventsQuery.error) : null}
                     items={eventsQuery.data?.items ?? []}
                   />
+                </Tabs.Content>
+              )}
+              {isK8s && (
+                <>
+                  <Tabs.Content value="relations">
+                    <RelationsView groups={relQuery.data?.groups} loading={relQuery.isLoading} error={relQuery.error}
+                      onRetry={() => { void relQuery.refetch(); }} canOpen={(k) => k !== 'helm'} onOpen={onOpenRelated} />
+                  </Tabs.Content>
+                  <Tabs.Content value="changes">
+                    <ResourceChangesView items={chgQuery.data?.items} watched={chgQuery.data?.watched ?? true}
+                      loading={chgQuery.isLoading} error={chgQuery.error} onRetry={() => { void chgQuery.refetch(); }} />
+                  </Tabs.Content>
+                </>
+              )}
+              {hasLogs && (
+                <Tabs.Content value="logs">
+                  {rk !== 'pods' && relQuery.isLoading ? <LoadingState compact />
+                    : <PodLogsView clusterId={clusterId} namespace={detail.namespace} pods={logPods} />}
                 </Tabs.Content>
               )}
               <Tabs.Content value="yaml">
@@ -1126,6 +1169,8 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
     </div>
   );
 }
+
+const DRAWER_TAB_LABEL = { relations: '관계', changes: '변경', logs: '로그' } as const;
 
 // ── 관련 이벤트 탭 (Lens 상세 드로어 파리티) ──────────────────────────────────
 function RelatedEventsView({ loading, error, items }: { loading: boolean; error: string | null; items: K8sRelatedEvent[] }) {
