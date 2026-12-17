@@ -8,15 +8,29 @@
 
 ## [Unreleased]
 
-1.157.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.159.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Added
 - **첫 화면 DevOps 홈 · 공지사항** — 로그인 첫 화면(`/`)을 서비스 런처로 바꿨다: 「DEVOPS MANAGER」 제목, 그 아래 한 줄 롤링 공지(약 4초마다 바뀌고 마우스를 올리면 멈춤, 「전체」 → 공지사항), 서비스 카드 3×2(K8S MANAGER·CICD·NEXUS·KEYCLOAK·OBSERVABILITY·DOCUMENT). 공지사항 화면(`/notices`)은 구분(안내·점검·장애) 탭·제목 검색·시트(고정 공지 먼저)와 글쓰기·편집·삭제(operator 이상)를 둔다.
   Backend: `/api/v1/notices` CRUD, 새 테이블 `notices`.
 
 ### Changed
-- **DevOps Manager → K8S MANAGER(`/manager`)** — 옛 첫 화면(클러스터 집계)은 「K8S MANAGER」로 이름을 바꿔 `/manager` 로 옮겼다(상단 메뉴 제목·「전체 클러스터」·클러스터 flyout 이 여기로 간다). 라이프사이클 탭은 지웠다(단계 전환은 K8S 인스펙터에서 그대로).
-- **DevOps Manager 첫 화면 ▸ 클러스터 시트** — 상태 탭의 클러스터 목록(펼침 트리)과 상태 그리드를 시트 하나로 합쳤다. 행 = 클러스터(운영 레벨별·문제 먼저), 열 = K8S·노드 OS·앱·점검·버전·노드, 이상 칸에만 상태색과 짧은 사유(전문은 hover)를 적고 정상 클러스터는 묶음마다 「정상 N개」로 접는다. 점검 칸은 운영 점검과 점검 매트릭스 문제를 함께 보여 주고, 점검 매트릭스에서만 문제가 난 클러스터도 위로 올라온다. DevOps 서비스는 오른쪽 시트(문제 먼저·정상 접기)로 옮겨 처음 화면에서 보이고, 추이 차트는 아래 전체 폭을 쓴다.
+- **DevOps 랜딩 → DevOps 홈, DevOps Manager → K8S MANAGER** — 1.158.0 의 3D 카드 랜딩을 DevOps 홈(위)으로 바꿨다(서비스 정의는 메인 레일과 그대로 공유). `/manager` 의 클러스터 집계 화면은 「K8S MANAGER」로 이름을 바꿨다(상단 메뉴 제목·레일·홈 카드). 라이프사이클 탭은 지웠다(단계 전환은 K8S 인스펙터에서 그대로).
+- **K8S MANAGER ▸ 클러스터 시트** — 상태 탭의 클러스터 목록(펼침 트리)과 상태 그리드를 시트 하나로 합쳤다. 행 = 클러스터(운영 레벨별·문제 먼저), 열 = K8S·노드 OS·앱·점검·버전·노드, 이상 칸에만 상태색과 짧은 사유(전문은 hover)를 적고 정상 클러스터는 묶음마다 「정상 N개」로 접는다. 점검 칸은 운영 점검과 점검 매트릭스 문제를 함께 보여 주고, 점검 매트릭스에서만 문제가 난 클러스터도 위로 올라온다. DevOps 서비스는 오른쪽 시트(문제 먼저·정상 접기)로 옮겨 처음 화면에서 보이고, 추이 차트는 아래 전체 폭을 쓴다.
+
+## [1.159.0] - 2026-12-17
+
+### Added
+- **DevOps 랜딩(첫 화면)** — 로그인하면 서비스 6종(K8S MANAGEMENT · CICD · NEXUS · KEYCLOAK · OBSERVABILITY · DOCUMENT)을 가운데 정렬 3D 카드 아이콘 · 이름 · 한 줄 설명으로 보여 주고, 누르면 각 화면으로 들어간다. 메인 레일에도 홈 아래 같은 6종 아이콘이 생겼고, 레일을 펼치면 아이콘 옆에 이름(홈 버튼은 「DevOps 홈」)이 보인다. DevOps Manager 는 `/manager`(K8S MANAGEMENT)로 옮겼다.
+- **DevOps Manager 첫 화면 정리** — 상태 그리드 열을 왼쪽 클러스터 목록과 같은 순서(운영 레벨별·문제 먼저)로 맞추고 카드 왼쪽에 붙였다. 목록 묶음 머리 개수는 K8S·앱 서비스·점검 모두 「문제/전체」로 통일했다. 추이 차트는 위험·경고 클러스터 선을 먼저 색칠한다(정상 클러스터 값이 크다고 문제 클러스터가 회색으로 묻히지 않게). DevOps 관리 서비스의 미등록 종류는 종류마다 「등록 없음」 두 줄 대신 「미등록」 한 줄로 모은다. 탭·라이프사이클 개수 배지는 공용 `CountBadge` 로 합쳤다.
+
+## [1.158.0] - 2026-12-17
+
+### Added
+- **클러스터 화면 ▸ 변경** — 「무엇이 언제 어떻게 바뀌었나」를 보는 새 탭(`/manager/clusters/:id/changes`). 감시 종류(기본 Deployment·StatefulSet·DaemonSet·CronJob·Service·Ingress·ConfigMap·Secret·HPA·Node)의 변경을 필드 경로별 이전·이후 값(diff)과 변경 주체(managedFields — helm·kubectl·argocd…)로 기록하고, 경고 이벤트와 한 시간축에 보여 준다. 좌 거르기(기간·네임스페이스·종류·이름) / 가운데 시트 / 우 diff. 「수집」으로 바로 수집, 관리자는 「설정」에서 켜기·주기·감시 종류·제외 네임스페이스·대상 클러스터·종류당 상한·보관 일수를 고친다.
+  Backend: `GET /k8s/{id}/changes`(`events=true` 면 경고 이벤트 라이브 조회, 실패해도 변경은 그대로) · `GET /k8s/{id}/changes/{kind}/{ns}/{name}` · `POST /k8s/{id}/changes/collect`(operator) · `GET|PUT /k8s-changes/settings`(저장 admin). 모델 `K8sResourceState`·`K8sResourceChange`, Celery Beat `k8s-changes-dispatcher`(매분, 설정 주기 기본 5분). 잡음(resourceVersion·managedFields·status·last-applied 등) 제거, Secret 값은 해시만 저장해 값 없이 「바뀌었다」만 보인다. 첫 수집은 기준점만 만들고, 목록이 상한을 넘으면 삭제를 판정하지 않는다.
+- **K8S 상세 관리 서랍 ▸ 관계·변경·로그 탭** — 리소스 서랍에 「관계」(소유 체인·파드 상태·ReplicaSet·노출 Service/Ingress·설정 참조(없는 ConfigMap/Secret 은 경고)·사용처·HPA·Helm 릴리스, 이름을 누르면 그 리소스 서랍), 「변경」(이 리소스의 변경 이력·diff), 「로그」(파드 최근 200줄 현재·이전 — 워크로드·Service 는 관계의 파드 중 선택)를 더했다.
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/relations`(같은 네임스페이스 LIST 몇 번으로 계산, `services/k8s_changes/relations.py`).
 
 ## [1.157.0] - 2026-12-16
 

@@ -123,6 +123,7 @@ from app.routers import (
     public_share_router,
     common_services_router,
     k8s_helm_router,
+    k8s_changes_router,
     k8s_exec_router,
     k9s_ssh_router,
     node_ssh_router,
@@ -2942,7 +2943,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.157.0",
+    version="1.159.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3158,6 +3159,7 @@ app.include_router(public_share_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(cluster_trends_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # helm 릴리스 뷰어(읽기 전용).
 app.include_router(k8s_helm_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(k8s_changes_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # pod exec 터미널(WebSocket) — 전역 _auth 미적용, 핸들러 내부에서 토큰 직접 검증.
 app.include_router(k8s_exec_router, prefix="/api/v1")
 # k9s TUI SSH 터미널(WebSocket) — 전역 _auth 미적용, 핸들러 내부에서 토큰 직접 검증.
@@ -3193,7 +3195,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.157.0",
+        "version": "1.159.0",
         "status": "running"
     }
 

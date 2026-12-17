@@ -208,6 +208,16 @@ def purge_all(db: Session) -> dict[str, Any]:
             db.rollback()
             results[name] = {"error": str(e)[:200]}
 
+    # K8S 리소스 변경 이력 — 보관 일수는 화면 설정(AppSetting k8s_changes.settings.retention_days).
+    try:
+        from app.services.k8s_changes.collect import get_settings as _k8s_change_settings, purge_old
+
+        results["k8s_resource_changes"] = {"deleted": purge_old(db),
+                                           "retention_days": _k8s_change_settings(db)["retention_days"]}
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        results["k8s_resource_changes"] = {"error": str(e)[:200]}
+
     return results
 
 

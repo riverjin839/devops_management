@@ -1,6 +1,6 @@
 // K8S MANAGER(`/manager`, DevOps 홈 `/` 의 첫 바로가기) — 여러 클러스터를 한 화면에서. 왼쪽 클러스터 시트
 // (운영 레벨별·문제 먼저·정상 접기, 열 = K8S·노드 OS·앱·점검), 오른쪽 DevOps 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus),
-// 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS) / 라이프사이클(Day 0~3, 목업).
+// 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS).
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,20 +10,12 @@ import { PageShell } from '@/components/common/PageShell';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
-import { ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerIssues } from '@/components/manager';
+import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerIssues } from '@/components/manager';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { BTN, allIssues } from '@/components/manager/shared';
 
 type Tab = 'status' | 'issues' | 'config' | 'ai';
 const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'ai'];
-
-function CountBadge({ n, danger }: { n: number; danger?: boolean }) {
-  if (!n) return null;
-  return (
-    <span className={cn('inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums leading-none',
-      danger ? 'bg-status-critical/15 text-status-critical' : 'bg-status-warning/15 text-status-warning')}>{n}</span>
-  );
-}
 
 export function ManagerPage() {
   const qc = useQueryClient();
@@ -68,7 +60,7 @@ export function ManagerPage() {
                 'hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full',
                 tab === id ? 'font-semibold text-primary after:bg-primary' : 'text-muted-foreground after:bg-transparent')}>
-              {label}<CountBadge n={n} danger={danger} />
+              {label}<CountBadge n={n} level={danger ? 'critical' : 'warning'} />
             </button>
           ))}
         </div>
@@ -96,7 +88,7 @@ export function ManagerPage() {
             <ManagerClusterSheet clusters={clusters} />
             <ManagerDevopsList data={dv.data} clusters={clusters} isAdmin={isAdmin} />
           </div>
-          <ManagerCharts isAdmin={isAdmin} />
+          <ManagerCharts isAdmin={isAdmin} clusters={clusters} />
         </div>
       )}
     </PageShell>

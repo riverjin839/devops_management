@@ -77,6 +77,7 @@ from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
 )
+from app.models.k8s_change import K8sResourceChange, K8sResourceState
 from app.models.service_config import (
     ServiceConfigApplyRun,
     ServiceConfigChange,
@@ -227,6 +228,8 @@ __all__ = [
     "ServiceConfigGroup",
     "ServiceConfigApplyRun",
     "ServiceConfigChange",
+    "K8sResourceState",
+    "K8sResourceChange",
     "CommonServiceInstance",
     "CommonServiceCredential",
     "CommonServiceLink",

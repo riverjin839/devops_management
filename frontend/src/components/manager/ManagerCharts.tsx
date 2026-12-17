@@ -1,4 +1,5 @@
-// 차트 — 클러스터별 시계열. 클러스터가 많으면 마지막 값이 큰 3개만 색, 나머지는 옅은 회색 선(범례 「나머지 N개」 hover).
+// 차트 — 클러스터별 시계열. 클러스터가 많으면 3개만 색, 나머지는 옅은 회색 선(범례 「나머지 N개」 hover).
+// 색을 받는 3개는 위험·경고 클러스터가 먼저(홈은 문제 먼저 — 정상 클러스터 값이 크다고 문제 클러스터를 회색으로 묻지 않는다), 그다음 마지막 값이 큰 순.
 // `ChartPanel` 은 앱 서비스·노드 OS 상세에서도 쓴다(범위 scope 별로 차트 정의가 따로 있다).
 // 홈(`ManagerCharts`)은 「추이」 — 접을 수 있고, 고른 시간 범위 안에서 범위별 주기로 실시간 갱신(일시정지·탭 숨김 때 멈춤),
 // 관리자는 「+ 차트 추가」로 PromQL 이나 Grafana 공유 패널을 더한다. Grafana 차트는 live(PEP 가 그림) 또는 embed(iframe).
@@ -10,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { InfoHint } from '@/components/common/InfoHint';
 import { LIVE_REFRESH_MS, useManagerCharts } from '@/hooks/useManager';
-import type { ManagerChart, ManagerChartScope, ManagerCharts as ManagerChartsData, ManagerGrafanaPanelRef } from '@/types';
+import type { ManagerChart, ManagerChartScope, ManagerCharts as ManagerChartsData, ManagerCluster, ManagerGrafanaPanelRef, ManagerLevel } from '@/types';
 import { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
 import { ManagerChartAddPane } from './ManagerChartAddPane';
 import { BTN, BTN_PRIMARY } from './shared';
@@ -64,13 +65,19 @@ function EmbedCard({ chart, range }: { chart: ManagerChart; range: string }) {
   );
 }
 
-function ChartCard({ chart, range }: { chart: ManagerChart; range: string }) {
+type LevelMap = Record<string, ManagerLevel>;
+const PROBLEM_RANK: Partial<Record<ManagerLevel, number>> = { critical: 0, warning: 1 };
+
+function ChartCard({ chart, range, levels }: { chart: ManagerChart; range: string; levels?: LevelMap }) {
   if (chart.grafana?.mode === 'embed') return <EmbedCard chart={chart} range={range} />;
-  return <SeriesCard chart={chart} range={range} />;
+  return <SeriesCard chart={chart} range={range} levels={levels} />;
 }
 
-function SeriesCard({ chart, range }: { chart: ManagerChart; range: string }) {
-  const ranked = useMemo(() => [...chart.series].sort((a, b) => (b.last ?? -Infinity) - (a.last ?? -Infinity)), [chart.series]);
+function SeriesCard({ chart, range, levels }: { chart: ManagerChart; range: string; levels?: LevelMap }) {
+  const ranked = useMemo(() => {
+    const pr = (id: string) => PROBLEM_RANK[levels?.[id] ?? 'ok'] ?? 2;
+    return [...chart.series].sort((a, b) => pr(a.clusterId) - pr(b.clusterId) || (b.last ?? -Infinity) - (a.last ?? -Infinity));
+  }, [chart.series, levels]);
   const many = ranked.length > TOP_N + 1;
   const top = many ? ranked.slice(0, TOP_N) : ranked;
   const rest = many ? ranked.slice(TOP_N) : [];
@@ -204,9 +211,11 @@ interface PanelProps {
   onCollapse?: (c: boolean) => void;
   live?: LiveState;
   onAdd?: () => void;
+  /** 홈 — 클러스터 상태(문제 클러스터 선을 먼저 색칠) */
+  levels?: LevelMap;
 }
 
-export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, scope, narrow, title = '차트', collapsed, onCollapse, live, onAdd }: PanelProps) {
+export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, scope, narrow, title = '차트', collapsed, onCollapse, live, onAdd, levels }: PanelProps) {
   const [editing, setEditing] = useState(false);
   const offline = data?.offline ?? [];
   const open = !collapsed;
@@ -261,7 +270,7 @@ export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, 
         <>
         {isError && <div className="text-xs text-status-warning">새로 읽지 못했습니다 — 마지막으로 받은 값을 보여 줍니다.</div>}
         <div className={cn('grid gap-3', narrow ? 'grid-cols-[repeat(auto-fit,minmax(220px,1fr))]' : 'grid-cols-[repeat(auto-fit,minmax(260px,1fr))]')}>
-          {(data?.charts ?? []).map((c) => <ChartCard key={c.key} chart={c} range={range} />)}
+          {(data?.charts ?? []).map((c) => <ChartCard key={c.key} chart={c} range={range} levels={levels} />)}
           {isLoading && <div className="h-40 animate-pulse rounded-md bg-secondary" />}
         </div>
         </>
@@ -275,7 +284,8 @@ const OPEN_KEY = 'mgr:charts:open';
 const readOpen = () => { try { return localStorage.getItem(OPEN_KEY) !== '0'; } catch { return true; } };
 
 /** 홈 「추이」 — 고른 범위 안에서 실시간으로 다시 그린다. */
-export function ManagerCharts({ isAdmin }: { isAdmin: boolean }) {
+export function ManagerCharts({ isAdmin, clusters }: { isAdmin: boolean; clusters: ManagerCluster[] }) {
+  const levels = useMemo(() => Object.fromEntries(clusters.map((c) => [c.id, c.level])), [clusters]);
   const [range, setRange] = useState<string>('1h');
   const [paused, setPaused] = useState(false);
   const [open, setOpen] = useState(readOpen);
@@ -291,7 +301,7 @@ export function ManagerCharts({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
       <ChartPanel data={q.data} isLoading={q.isLoading} isError={q.isError} range={range} onRange={setRange} isAdmin={isAdmin}
-        scope="cluster" title="추이" collapsed={!open} onCollapse={setCollapsed} live={live} onAdd={() => setAdding(true)} />
+        scope="cluster" title="추이" collapsed={!open} onCollapse={setCollapsed} live={live} onAdd={() => setAdding(true)} levels={levels} />
       {adding && <ManagerChartAddPane open={adding} onClose={() => setAdding(false)} />}
     </>
   );

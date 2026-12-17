@@ -109,7 +109,7 @@ export const ko = {
     },
   },
   shell: {
-    homeButton: 'DevOps Manager (홈)',
+    homeButton: 'DevOps 홈',
     mainNav: '메인 네비게이션',
     back: '뒤로가기',
     favorites: '즐겨찾기',

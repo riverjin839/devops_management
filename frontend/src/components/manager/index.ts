@@ -5,7 +5,7 @@ export { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
 export { ManagerAppDialog } from './ManagerAppDialog';
 export { ChartPanel } from './ManagerCharts';
 export { ManagerIssues, ManagerConfig } from './ManagerIssues';
-export { LevelIcon, ConfigBadge, AiBadge } from './badges';
+export { LevelIcon, ConfigBadge, AiBadge, CountBadge } from './badges';
 export { LevelFigure } from './LevelFigure';
 export type { LevelFigureKind } from './LevelFigure';
 export { ManagerAiTab } from './ManagerAiTab';

@@ -141,10 +141,11 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 - **UX**: 히어로 제목 「DEVOPS MANAGER」(큰 글자 — D-259 예외) → 그 아래 한 줄 **롤링 공지**(카드 격자 폭, 약 4초마다 다음 공지가 아래에서
   올라온다, hover·focus·`prefers-reduced-motion` 이면 멈춤, 「전체」 → `/notices`) → 서비스 카드 3×2(K8S MANAGER → `/manager` · CICD · NEXUS · KEYCLOAK
-  → `/common-services` · OBSERVABILITY → `/observability` · DOCUMENT → `/docs`). 카드 = 반투명 유리(`bg-card/70` + blur) · 왼쪽 위 색 칩 아이콘(`--chart-*`) ·
+  → 공통 서비스 `/common-services?service=` · OBSERVABILITY → `/observability` · DOCUMENT → `/documents`). 카드 = 반투명 유리(`bg-card/70` + blur) · 왼쪽 위 색 칩 아이콘(`--chart-*`) ·
   이름 · 한 줄 설명. 뒤에 흐린 색 번짐.
 - **파일**: `frontend/src/pages/DevopsHomePage.tsx`(`NoticeTicker` 포함), 애니메이션 `index.css` `.notice-roll-in`, 훅 `hooks/useNotices.ts`.
 - **Backend**: `GET /api/v1/notices?limit=10`(고정 먼저·최신순).
+- **메인 레일(2026-12-16)**: 홈 버튼 아래 같은 서비스 6종 아이콘(`components/layout/ServiceRail.tsx`) — 접힌 레일은 아이콘 + hover 이름, 펼친 레일은 아이콘 + 이름. 서비스 정의(이름·설명·진입 경로·색)는 홈 카드와 함께 `components/layout/devopsServices.ts` 하나 — CICD·NEXUS·KEYCLOAK 은 공통 서비스 `?service=`, DOCUMENT 는 `/documents`. 2026-12-16 의 「DevOps 랜딩」(`DevopsLandingPage`, 3D 카드)은 이 화면으로 대체해 지웠다.
 
 ### 공지사항 (`/notices`)
 
@@ -356,7 +357,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > 공용 줄(`ServiceLine`·`AppLine`·`OkFold`)은 `components/manager/ManagerLines.tsx` 로 옮겼다.
 
 > **[2026-12-09] 상태 그리드 고정 · 실시간 추이 · Grafana 공유 패널** — 상태 탭 오른쪽 위에 **상태 그리드**(`ManagerStatusGrid`)가 늘 보인다
-> (「서비스 매트릭스」 토글·`ManagerMatrix` 삭제). 열 = 클러스터(위험·경고 칸 많은 순) + 「이상」 수, 행 = **서비스**(K8S 서비스 7개·노드 OS·앱 서비스(정상/전체))
+> (「서비스 매트릭스」 토글·`ManagerMatrix` 삭제). 열 = 클러스터(왼쪽 목록과 같은 순서 — 운영 레벨별·문제 먼저, 2026-12-16) + 「이상」 수, 행 = **서비스**(K8S 서비스 7개·노드 OS·앱 서비스(정상/전체))
 > + **점검**(운영 점검 + 점검 매트릭스 영역 K8S·네트워크·스토리지·OS·앱 — 영역은 가장 나쁜 상태, ▸ 로 항목별 펼침, 펼침 상태는 localStorage `mgr:status-grid:expanded`).
 > 정상 칸은 회색, 경고·위험만 상태색 · 상태형 실패 빗금 · 판정 보류 점선 · 결과 없음 테두리 · 최근 실행 실패 점(`heatmapModel` 재사용). 칸 hover = 사유 툴팁 + 왼쪽 목록 행과 열 강조(서로),
 > 칸 클릭 = 서비스·노드 OS·앱·점검 화면. 범례는 카드 ⓘ. 왼쪽 목록의 걸러 보기·검색 줄은 지웠다.
@@ -367,17 +368,17 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > 같은 패널에 「Grafana 연결」(허용 호스트·서비스 계정 토큰(암호화 저장, 화면엔 있음/없음만)·TLS 검증). Grafana 차트 카드에 「Grafana 에서 열기」.
 > 임베드는 Grafana `allow_embedding`·사용자 로그인(또는 익명)과 PEP nginx CSP `frame-src` 에 Grafana 주소가 필요하다(실시간 모드는 필요 없음).
 
+> **[2026-12-16] 첫 화면 정리** — 상태 그리드 열 순서를 왼쪽 목록과 같게(운영 레벨별·문제 먼저, `shared.ts` `groupClusters`), 그리드를 카드 왼쪽에 붙임.
+> 목록 묶음 머리 개수는 K8S·앱 서비스·점검 모두 「문제/전체」(문제 없으면 전체 수). 추이 차트는 위험·경고 클러스터 선을 먼저 색칠.
+> DevOps 관리 서비스의 미등록 종류는 「미등록」 한 줄. 탭·라이프사이클 개수 배지는 공용 `CountBadge`(`badges.tsx`, 글자 칩 `rounded`).
+
 > **[2026-12-14] 색 정리** — 색은 상태(어디가 문제인가)와 운영 레벨(어느 환경인가) 두 가지만. 목록 그룹 머리 = 운영 레벨 색(`levelSectionClasses`),
 > 그리드 열 아래 운영 레벨 띠, 위험·경고 클러스터 머리 줄 옅은 상태색, 그리드 이상 수 글자색 = 행의 가장 나쁜 칸, 이상 없는 행 이름은 흐리게.
 
-- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterSheet,ManagerDevopsList,ManagerLines,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 > **[2026-12-16] 알람 기능 제거** — 「열린 알람」 줄(`ManagerAlarmList`)·상태 그리드 「알람」 묶음·서비스 줄 알람 배지·인박스 링크를 걷어냈다. 문제는 서비스·앱·점검 판정만으로 모은다.
 > Backend: 개요 `alarms.items`(`_alarms` — `ALARM_ITEMS_LIMIT` 20, 귀속 `owner` = 서비스 구성 감시 `labels.service`·노드 파라미터 에이전트(LINUX)·앱 리소스 일치) · 서비스 행 `alert_counts`.
 
 > **[2026-12-11] 브라우저 탭 이름 고정** — `/` 와 `/manager/*` 하위 화면 전부 탭 이름이 「DevOps Manager」(`hooks/usePageTitle.ts` `DEVOPS_MANAGER_TITLE` — 라벨 오버라이드·로케일·앱 제목과 무관).
-
-> **[2026-12-14] 색 정리** — 색은 상태(어디가 문제인가)와 운영 레벨(어느 환경인가) 두 가지만. 목록 그룹 머리 = 운영 레벨 색(`levelSectionClasses`),
-> 그리드 열 아래 운영 레벨 띠, 위험·경고 클러스터 머리 줄 옅은 상태색, 그리드 이상 수 글자색 = 행의 가장 나쁜 칸, 이상 없는 행 이름은 흐리게.
 
 - **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterSheet,ManagerDevopsList,ManagerLines,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 - **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
@@ -393,7 +394,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **(2026-12-17 지움) 라이프사이클 탭(2026-12-09 목업 · 12-10 시트 · 12-11 실제 데이터)**: `?tab=lifecycle` — `GET /api/v1/lifecycle/overview`(저장된 최신 판정만 읽음, 판정 없음). 「라이프사이클」 시트(행 = 클러스터, 문제 먼저·정상은 「정상 N개」로 접기 / 열 = 상태 · 클러스터 · 운영 레벨 · 단계(미지정이면 「Day 2 운영 미지정」) · Day 0~3 · 문제(필수 미통과·경고 수)). Day 칸 = 지난 단계 「완료」 · 현재 단계 `통과/전체`(문제면 상태 아이콘) · 다음 단계 「–」, 개수 사유는 칸 hover. 아래 「<클러스터>」 시트(행 = Day — 상태 · 진행 · 통과 · 현재 단계 문제 항목 · 「점검」 → K8S 인스펙터 `?groups=dayN`). 단계별 수·문제는 K8S 인스펙터 DAY 그룹 결과로 센다. `components/manager/lifecycle/{LifecycleTab.tsx,meta.ts}` · `useLifecycleOverview`. 백엔드 `routers/lifecycle.py` 는 이 개요 하나만 둔다.
 
 - **상단 메뉴(2026-12-04 · 12-14 상단바로 이동)**: 전역 상단바 왼쪽 「DevOps Manager」 + `ManagerMenuBar`(Manager 화면에서만, 본문 제목줄은 화면 읽기용 `h1` 만 남기고 다시 읽기 버튼은 탭 행 오른쪽, 감사·설정은 관리자만) — **클러스터**(상태 순 목록 → 허브 노드, 클러스터 관리) · **노드**(전체 노드·노드 인스펙터·OS 파라미터 감시·노드 라벨·서버 사양) · **진단**(파드 병목·Cilium BPF 추적·Cilium 데이터패스·패킷 흐름·AI 장애 분석) · **감사**(→ Settings 감사 로그 탭) · **차트**(클러스터 추이·관측 지표·실시간 이벤트) · **관리**(클러스터 관리·공통 서비스·버전·설정). Radix DropdownMenu, 이미 있는 화면으로 바로 간다.
-- **DevOps 관리 서비스(2026-12-04)**: 클러스터 목록 아래 `ManagerDevopsList` — 종류별 묶음 **Jenkins · ArgoCD · Keycloak · Isilon NAS · Nexus Private Registry**(머리 = 가장 나쁜 상태·개수·「+」 등록), 문제 인스턴스만 보이고 정상은 「정상 N개」. 줄 = 상태 · 이름 · 버전 칩. 섹션 머리 「+」 등록 · 관리자 임계치(Isilon 쿼터 경고·위험 %, AppSetting `manager.devops`). 등록 대화상자 `ManagerDevopsDialog` — 종류 · 이름 · 호스팅(K8S: 클러스터·네임스페이스·워크로드 | Podman: SSH 호스트·컨테이너·SSH 계정 | 외부) · 주소 · 접속 정보(쓰기 전용, 암호화 저장) · 사용 클러스터 · 변경 감지 · 담당자 · 설명. Jenkins·ArgoCD·Keycloak·Nexus 는 공통 서비스 인스턴스, Isilon 은 Isilon 서버로 저장된다. 「모든 문제」 탭에 위치 「DevOps」 로 함께 모인다.
+- **DevOps 관리 서비스(2026-12-04)**: 클러스터 목록 아래 `ManagerDevopsList` — 종류별 묶음 **Jenkins · ArgoCD · Keycloak · Isilon NAS · Nexus Private Registry**(머리 = 가장 나쁜 상태·개수·「+」 등록), 문제 인스턴스만 보이고 정상은 「정상 N개」. 등록이 없는 종류는 묶음을 그리지 않고 맨 아래 「미등록」 한 줄에 종류 이름(누르면 등록)으로 모은다(2026-12-16). 줄 = 상태 · 이름 · 버전 칩. 섹션 머리 「+」 등록 · 관리자 임계치(Isilon 쿼터 경고·위험 %, AppSetting `manager.devops`). 등록 대화상자 `ManagerDevopsDialog` — 종류 · 이름 · 호스팅(K8S: 클러스터·네임스페이스·워크로드 | Podman: SSH 호스트·컨테이너·SSH 계정 | 외부) · 주소 · 접속 정보(쓰기 전용, 암호화 저장) · 사용 클러스터 · 변경 감지 · 담당자 · 설명. Jenkins·ArgoCD·Keycloak·Nexus 는 공통 서비스 인스턴스, Isilon 은 Isilon 서버로 저장된다. 「모든 문제」 탭에 위치 「DevOps」 로 함께 모인다.
 - **Backend 추가**: `GET /manager/devops`(공통 서비스 상태·버전(앱 API meta.version → 이미지 태그)·24시간 변경 수, Isilon 은 연결 상태 + 마지막 수집 캐시의 쿼터 판정) · `POST|PUT|DELETE /manager/devops/{kind}[/{id}]`(operator, 호스팅 클러스터 operate, 감사 `manager.devops.*`) · `PUT /manager/devops/settings`(admin) — `services/manager_devops.py`, 메타(담당자·Isilon 사용 클러스터) `manager_devops_meta`.
 
 ### DevOps 관리 서비스 상세 (`/manager/devops/:kind/:id`)
@@ -490,6 +491,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - `NamespaceDashboardPanel`(**대시보드** 리프) — `NamespaceMultiSelect`(`singleSelect` 모드, 종류별 탐색 화면과 동일한 "전체 네임스페이스" 버튼 + 검색 드롭다운)로 네임스페이스 1개 선택 → 툴바의 **네임스페이스 상세·YAML**(같은 `DetailDrawer`, 라벨·어노테이션 확인) + 엑셀 스타일 **리소스 인벤토리** 표(종류/구분(Workload·Config·Network·Storage·Access Control·Custom Resources·Helm 색 점)/개수/정상/경고/위험/비고, `caps[kind].namespaced` + `avail[kind].available`(API 미지원만 숨김 — 클러스터 전체 기준 `present` 는 쓰지 않아 0개 종류도 표시)로 표시 대상 필터, 종류별 `k8sResourcesApi.list`/`richPods` 병렬 조회로 개수·상태 산출 — 상태 개념이 없는 종류(ConfigMap 등)는 `—`) → 행 클릭 시 상세 목록으로 바로 이동(**탭 드릴인형**: 카테고리 탭 + 종류 필 로우 + 선택한 종류 패널이 먼저 나오고 인벤토리 표는 그 아래 / **전체 나열형**: 인벤토리 표가 위, 4개 카테고리 전부를 세로로 펼쳐 종류별 패널을 다 쌓은 목록이 아래, 상단 토글로 두 레이아웃 전환). 실제 리소스 테이블은 두 모드 다 같은 `ResourceTablePanel`/`PodsPanel` 인스턴스(`KindPanel` 래퍼로 NS 고정)를 쓰므로 스케일/재시작/삭제/YAML 편집·Pod 터미널이 종류별 탐색과 동일하게 동작. PV/StorageClass 등 cluster-scoped 종류는 제외. 고정 종류 외 카테고리: **Access Control** 은 ServiceAccount·Role·RoleBinding + 이 NS 를 subject 로 묶는 ClusterRoleBinding · 다른 NS 의 RoleBinding(두 표 모두 행 앞 화살표로 참조 Role/ClusterRole 권한 규칙 표를 펼침 — `RoleRulesView`, `*` 강조·유효 범위 안내·"권한 모두 펼치기") (둘 다 `NsBindingsPanel` `scope=cluster|external`, 쿼리 정의 `nsBindingQueries.ts` — subject 판정은 `namespace` 가 이 NS 이거나 그룹 `system:serviceaccounts:<ns>`), **Custom Resources** 는 이 NS 에 오브젝트가 있는 namespaced CRD 종류별 표(`NsCrdObjectsPanel`, 확인 못 한 CRD 수 안내), **Helm** 은 이 NS 릴리스(`HelmPanel namespace`), **Events** 는 `EventsStream fixedNamespace`(서버에서 이 NS 만 watch — 탭 드릴인형은 Events 탭을 열 때만 연결). 전체 나열형은 0개 종류의 빈 패널을 쌓지 않는다.
   - **Namespaces → 목록 Quota 열(2026-11-26)** — 공통 `ResourceTablePanel` 이 `kind === 'namespaces'` 일 때 `GET /k8s/{id}/namespace-quotas`(전 NS ResourceQuota 1회 LIST → NS 별 요약, 목록 캐시 경유, 쿼리 키 `k8s-mng-ns-quotas`)를 함께 불러 CPU 요청·메모리 요청·CPU 한도·메모리 한도·Pods 열(`quota:<자원>` 키, `ColumnToggle` 로 숨김)을 붙인다. 셀은 `NsQuotaCell`(사용 / 한도 + 사용률 막대 `role="meter"`, 80%↑ 경고·100%↑ 위험, 정상 중립색, 툴팁에 quota 이름). 같은 자원을 여러 quota 가 걸면 사용률 최대인 것. 카드 툴바 「사용률 높은 순」 토글, 새로고침은 quota 도 캐시 건너뜀. quota 조회 실패는 푸터에 사유만 — 목록은 그대로.
   - `OverviewPanel`(노드/네임스페이스 통계), `HelmPanel`(릴리스 목록 + values 보기), `CrdPanel`(CRD 목록 → 오브젝트 드릴다운), `EventsStream`(events 탭 — SSE `event: end` 는 종료 사유 `role="status"`, `event: error`·429 사유는 `role="alert"` 로 표시하고 `: ping` 은 무시).
+  - `DetailDrawer` 「관계」「변경」「로그」 탭(2026-12-15) — 관계 = `GET /k8s/{id}/resources/{kind}/{ns}/{name}/relations`(소유 체인·파드 상태·ReplicaSet·노출·설정 참조(없는 이름 경고)·사용처·HPA·Helm, 이름을 누르면 그 리소스 서랍, `RelationsView`) · 변경 = 이 리소스 변경 이력·diff(`ResourceChangesView`, 감시 안 하는 종류면 안내) · 로그 = 파드 최근 200줄 현재·이전(`PodLogsView`, `analyzeApi.fetchContext`) — 워크로드·Service 는 관계의 파드 중 선택. 셋 다 K8S 리소스 서랍에만(CRD·Helm values 제외).
   - `DetailDrawer` — 우측 슬라이드 패널(요약/YAML/이벤트 탭 — 이벤트 탭은 열려 있고 브라우저 탭이 보일 때만 30s 갱신), `RoleGate(['admin','operator'])`로 편집·쓰기 UI 게이팅, viewer는 읽기 전용 배지. 대시보드에서도 페이지 최상단의 같은 `DetailDrawer`/`PodTerminal`/`ConfirmDialog`를 콜백으로 그대로 재사용.
   - `PodTerminal` 모달(WebSocket exec).
 - **Frontend**: 별도 커스텀 hook 없이 TanStack `useQuery`/`useQueries` 직접 사용(`k8s-mng-list`/`k8s-mng-nodes`/`k8s-mng-helm`/`k8s-mng-crds`/`k8s-mng-yaml`/`k8s-caps`/`k8s-avail` 등 쿼리키), `useColumnPrefs`(컬럼 표시/숨김 로컬 저장). `useClusters`. `NamespaceDashboardPanel`은 네임스페이스 목록을 `NamespaceMultiSelect`(내부적으로 `k8sResourcesApi.list(clusterId, 'namespaces')`, 쿼리 키 `['k8s-mng-list', id, 'namespaces', 'all']` 로 목록 화면과 캐시 공유, 드롭다운은 Virtuoso 가상 스크롤 + `useDeferredValue` 검색 — 1만 NS 대응) 경유로 얻는다. api.ts: `k8sResourcesApi.{list,yaml,resourceEvents,capabilities,kindAvailability,richNodes,richPods,scale,restart,remove,apply,cordon,drain,crds,crdObjects,crdObjectYaml,nsCustomResources,nsClusterRoleBindings,nsExternalRoleBindings}`, `k8sHelmApi.{releases,values}`.
@@ -649,6 +651,16 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - 시간창 5종, 지표 6종 토글 조합, 수동 새로고침 + 시간창별 자동 갱신.
   - 조회 실패·부분 실패·연동 꺼짐·라벨 불일치를 "데이터 없음"과 구분해 원인과 고칠 위치(`hint`)를 보여준다.
   - `%`/`B/s` 단위 자동 포맷팅 및 값 없음(`null` → `—`) 처리.
+- **요청사항 (수정 요청)**:
+  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+
+### 클러스터 변경 (`/manager/clusters/:clusterId/changes`)
+
+- **파일**: `frontend/src/pages/K8sChangesPage.tsx`(허브 뷰 `changes`, 탭 「변경」 — 상세 관리 다음, 접근 권한은 `/k8s-manage`) · `components/k8s-changes/`(`ChangeDiff`·`ChangeSettingsPanel` 등) · `hooks/useK8sChanges.ts`.
+- **목적 / UX**: 「무엇이 언제 어떻게 바뀌었나」. 감시 종류의 변경(필드 경로별 이전·이후 값, 변경 주체)과 경고 이벤트를 한 시간축에 보여 준다. 조회만 하는 화면이라 실행 로그가 없고, 오류는 토스트(수집·설정 저장)·목록 위 경고 한 줄(경고 이벤트 조회 실패)로만 보인다.
+- **UI 구성**: 좌(240px) 거르기 — 기간 `SegTabs`(1시간·24시간·7일·30일, `?h=`) · 네임스페이스(`NamespaceMultiSelect`, 계정·클러스터별 기억 `useNsSelection` — 다른 허브 탭과 공유) · 종류 칩(설정의 감시 종류, `?kind=`) · 이름 검색(`?q=`) · 경고 이벤트 스위치(`?ev=`) · 마지막 수집 시각(ⓘ 주기·보관) · 「수집」(operator, 큐에 넣기만) · 「설정」(admin — `ChangeSettingsPanel`: 기록 켜기·주기·감시 종류·제외 NS·대상 클러스터 지정·보관 일수·종류당 상한). 우 `MacCard` 「변경 N」 — 시트(경고 이벤트만 상태 점, 시각·대상(종류+이름, NS 는 hover)·변경 요약(주체는 hover)) + 고른 행(`?sel=`)의 diff(`ChangeDiff` — 경로 줄 아래 −이전·+이후) 또는 이벤트 메시지.
+- **빈 상태**: 기록이 꺼져 있거나 대상 밖이면 「변경 기록이 꺼져 있습니다」, 첫 수집 전이면 「첫 수집은 기준점만 만듭니다」.
+- **Backend**: `backend/app/routers/k8s_changes.py` — `GET /k8s/{id}/changes`(hours·namespace·kind·q·events, 최대 500행) · `GET /k8s/{id}/changes/{kind}/{ns}/{name}` · `POST /k8s/{id}/changes/collect`(operator, Celery `collect_k8s_changes_one`) · `GET|PUT /k8s-changes/settings`(PUT admin). 수집 `services/k8s_changes/collect.py`(Beat `k8s-changes-dispatcher`) — 감시 종류 전 네임스페이스 LIST(원본 JSON·페이지)·`normalize` 로 잡음 제거·해시 비교, 첫 수집은 기준점만, 상한 초과 시 삭제 판정 생략. 모델 `K8sResourceState`·`K8sResourceChange`.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
 
