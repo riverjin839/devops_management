@@ -12,4 +12,4 @@ export { ManagerAiTab } from './ManagerAiTab';
 export { ManagerDevopsList } from './ManagerDevopsList';
 export { ManagerDevopsDialog } from './ManagerDevopsDialog';
 export { DEVOPS_ICON } from './devopsIcons';
-export { ManagerMenuBar } from './ManagerMenuBar';
+export { ManagerClusterSelect } from './ManagerClusterSelect';

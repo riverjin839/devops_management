@@ -49,7 +49,7 @@ export function ManagerPage() {
 
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
-      {/* 제목·상단 메뉴는 전역 상단바(ManagerMenuBar)에 있다(2026-12-14) — 여기 제목은 화면 읽기용. 다시 읽기는 탭 행 오른쪽. */}
+      {/* 클러스터 셀렉트는 전역 상단바(ManagerClusterSelect)에 있다(2026-12-17) — 여기 제목은 화면 읽기용. 다시 읽기는 탭 행 오른쪽. */}
       <h1 className="sr-only">K8S MANAGER</h1>
 
       <div className="flex items-end gap-2 border-b border-border">
