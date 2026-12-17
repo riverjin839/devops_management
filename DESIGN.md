@@ -46,7 +46,7 @@
 
 ## Typography (글꼴)
 
-시스템 폰트 스택만 쓴다(D-131) — 웹폰트 CDN 금지(폐쇄망). 새 글꼴은 `@fontsource` 로 번들한다. 상세는 `DESIGN_SYSTEM.md` §3.
+본문은 번들한 Pretendard, 없으면 시스템 폰트 스택(D-260·D-131) — 웹폰트 CDN 금지(폐쇄망). 새 글꼴은 npm 패키지로 번들한다. 상세는 `DESIGN_SYSTEM.md` §3.
 
 - **Sans**: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif`
 - **Mono**: `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` — 코드·로그·PromQL·식별자 전용
@@ -87,7 +87,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 
 - **테마**: Manager 클래식 `manager` 기본(2026-12~, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 16종 + `system`, 강조색 6종 — 전수는 CLAUDE.md §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
 - **레이아웃**: MacCard 섹션 카드(헤더 슬롯 `icon`·`description`·`titleExtra`·`actions`, D-122) + ClusterSidebar(iconOnly, 56px 레일) + 페이지 밀도 `PageShell` 3종(콘솔/허브/문서, D-123). Health Hero(`/cluster-overview`)는 화면 통합으로 제거(D-239) — KPI 타일 행은 예외 없이 금지.
-- **타이포**: 시스템 폰트 스택 일원화(D-131) — sans 는 `tailwind.config.js` `fontFamily.sans` = `index.css` body(한글 Apple SD Gothic Neo·맑은 고딕), mono 는 `ui-monospace` 계열(터미널 기본과 동일). 웹폰트 CDN 없음(폐쇄망 동일 렌더). 위계 4단: h1 `text-xl` · 카드 제목(MacCard) · 본문 `text-sm` · 보조 `text-xs`, 숫자 `tabular-nums`.
+- **타이포**: Pretendard 번들(D-260) 다음 시스템 폰트 스택(D-131) — sans 는 `tailwind.config.js` `fontFamily.sans` = `index.css` body(한글 Apple SD Gothic Neo·맑은 고딕), mono 는 `ui-monospace` 계열(터미널 기본과 동일). 웹폰트 CDN 없음(폐쇄망 동일 렌더). 위계 4단: h1 `text-xl` · 카드 제목(MacCard) · 본문 `text-sm` · 보조 `text-xs`, 숫자 `tabular-nums`.
 - **차트**: Bullet Chart(SVG) · Sparkline · CheckHistoryHeatmap — Gauge/Pie 비추천.
 - **DESIGN_SYSTEM.md 적용 로드맵 상태**: W3(Health Hero)·W4(접근성 패스)·W5(차트 교체) 완료,
   W1(raw hex 전수 치환)은 2026-10-20 완료(R-1), W2(shadcn 5종 도입) 진행 중.
@@ -690,6 +690,7 @@ Cilium Monitor·Hubble 라이브 스트림의 실행 로그 생략(§12.9.1 예�
 | D-257 | 조합 | **(2026-12-04 추가 검토) 버튼 라운딩 `rounded-xl`** — D-258 각진 기본값으로 라운딩 문제 해소(남은 것은 버튼 높이 `h-8` 정렬) — D-256 과 짝. 입력만 6px 로 바꾸면 12px 버튼과 나란히 놓여 어긋난다. §12.4 규격 "버튼/입력 `rounded-xl`" 자체가 원인 | 입력·버튼·카드 라운딩 3종 혼재 | 중간 | 완료 (2026-12-04) | 라운딩은 D-258 로 해소. 높이: 한 줄 컨트롤 32px(`h-8`) 단일 규격 — `ui/button` 기본·sm·icon `h-8`(lg `h-9`), `ui/input` `Input`·`Select` `h-8`, 입력 상수·JSX 한 줄 입력 440여 곳(+조건부 템플릿 클래스 12곳) `py-1.5/py-2`→`h-8`(`py-1`→`h-7`, 같은 상수를 쓰는 여러 줄 입력은 `h-auto` 로 풀어 둠), 화면별 버튼 상수 31개, 업무 필터 막대 `h-[34px]`→`h-8`, 직접 클래스를 쓴 동작 버튼 560여 곳(조건부 템플릿 포함, 공용 EmptyState 버튼 포함) `py-*`/`h-9`→`h-8`(작은 버튼 `h-7`). 일부러 남긴 것: 탭(`border-b-2`)·접히는 섹션 머리·하단 실행 바(`w-full`)·구간 선택 토글(`flex-1`)·목록 메뉴 항목(`text-left`)·표 안 편집 칸 |
 | D-258 | 조합 | **(2026-12-04) 모서리 기본값을 각진(square) 패턴으로** — 사용자 결정("rounded 보다 square 패턴"). D-256·D-257 의 라운딩 문제(입력 12px > 카드 6px, 알약형 칩)를 라운딩 축소가 아니라 각진 기본값으로 해결 | 말랑한 템플릿 인상 제거, 입력·버튼·카드 모서리 관계 일치 | 중간 | 완료 (2026-12-04) | Tailwind `rounded-sm~2xl` 과 index.css 고정 radius 가 `--corner`(기본 0) 배율을 곱한다. 설정 > 화면 「모서리」(`CornerSettings`·`stores/cornerStore.ts`, `<html data-corners="rounded">`)로 둥근 모서리 선택 가능. 글자 칩 `rounded-full` 222곳 → `rounded`(점·아바타·스위치·숫자 배지는 원형 유지). SVG 다이어그램 `rx`·차트 툴팁은 그림 요소라 유지 |
 | D-259 | 조합 | **(2026-12-17) 첫 화면 DevOps 홈의 예외** — 사용자 결정(목업 「DEVOPS MANAGER 랜딩」). 서비스 런처라 §12.12 의 카드 그리드 금지·큰 제목 금지·설명 hover 를 이 화면에서만 푼다 | 첫 화면이 서비스 입구 역할을 하도록 | 낮음 | 완료 (2026-12-17) | `pages/DevopsHomePage.tsx` 한정: 히어로 `<h1>` `text-5xl`(eslint-disable 한 줄, 사유 주석), 서비스 카드 3×2(카드 안 한 줄 설명·`--chart-*` 색 칩 `h-12 w-12`), 반투명 `bg-card/70`+blur 와 뒤쪽 색 번짐(방사형 3색, `--chart-*`). 2026-12-17 목업 재대조: 제목 52px/800 — manager 테마의 `html.manager :is(h1, h2)` 400 고정을 이 제목만 `!font-extrabold` 로 넘는다, 히어로 판은 `--secondary`→`--background` 세로 그라데이션(arbitrary 값). hover 는 `transition-colors`(이동·확대 없음). 다른 화면에 옮기지 않는다 |
+| D-260 | 타이포 | **(2026-12-17) 본문 글꼴 Pretendard 번들** — 사용자 결정(목업 글꼴과 맞춤). D-131 이 CDN 이 폐쇄망에서 실패해 걷었던 Pretendard 를 CDN 없이 이미지 안에 넣는다 | 목업·운영 화면 글꼴 일치, 한글·영문 혼합 줄이 고름 | 중간 | 완료 (2026-12-17) | npm `pretendard` dynamic subset 을 `main.tsx` 에서 import(woff2 92조각, `dist/assets` 3.1MB — 쓰인 글자 범위만 받음). `index.css` body 2곳·`tailwind.config.js` `fontFamily.sans` 맨 앞에 `"Pretendard Variable", Pretendard`, 기존 시스템 스택은 대체로 유지. 외부 요청 0 확인(Playwright) |
 ---
 
 ## 3. 고도화 로드맵 (Roadmap)

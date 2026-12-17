@@ -5,6 +5,8 @@ import './index.css';
 // 해당 font-family 를 쓰는 요소가 있을 때만 발생(@font-face 는 선언만으로 로드되지 않음).
 import '@fontsource-variable/outfit';
 import '@fontsource-variable/geist';
+// 본문 글꼴 Pretendard(D-260) — 화면에 쓰인 글자 범위의 woff2 조각만 받는다(dynamic subset).
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import { bootLocalPrefsSync } from './lib/localPrefsSync';
 
 // 다른 기기에서 바꾼 화면 설정(그룹 접힘·보기 모드 등)을 앱을 불러오기 **전에** localStorage 에 깐다 —

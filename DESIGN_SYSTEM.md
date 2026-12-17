@@ -184,7 +184,15 @@ status: {
 | 2 | Developer Mono | JetBrains Mono | IBM Plex Sans | "Developer-focused, CLI apps" — 우리 도구도 부합 |
 | 3 | Science/Tech | Exo | Roboto Mono | 데이터 사이트, 다소 마케팅 톤 |
 
-### ✅ 최종 채택(2026-10 개정, D-131): **시스템 폰트 스택** — 웹폰트 다운로드 없음
+### ✅ 최종 채택(2026-12-17 개정, D-260): **Pretendard 번들 + 시스템 폰트 대체** — CDN 없음
+
+> **[2026-12-17] D-260** — 본문 글꼴을 Pretendard Variable 로 바꿨다(사용자 결정). npm `pretendard` 의 dynamic subset
+> (`pretendardvariable-dynamic-subset.css` + woff2 조각 92개, 3.1MB)를 `main.tsx` 에서 import 해 Vite 가 `dist/assets` 로 묶는다 —
+> 프론트엔드 이미지(nginx) 안에 들어가므로 폐쇄망에서도 외부 요청 없이 나오고, 브라우저는 화면에 쓰인 글자 범위의 조각만 받는다.
+> CSP `font-src 'self'` 그대로. 폐쇄망 안에서 이미지를 직접 빌드하면 Nexus npm 프록시에 `pretendard` 패키지가 있어야 한다.
+> 아래 2026-10 표의 sans 스택은 Pretendard 다음 대체 글꼴로 남는다.
+
+#### (이전) 2026-10 개정, D-131: 시스템 폰트 스택
 
 > **근거**: 2026-05 에 채택했던 "Ops Stack"(Inter + JetBrains Mono + Pretendard, Google Fonts·jsDelivr CDN)은 실제로는
 > body 가 시스템 스택으로 덮어써 Inter 가 본문에 쓰이지 않았고, CDN 은 폐쇄망 배포에서 실패해 `font-mono` 가 generic
@@ -192,11 +200,11 @@ status: {
 
 | 역할 | 스택 | 정의 위치 |
 |---|---|---|
-| **UI(sans)** | `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif` | `tailwind.config.js` `fontFamily.sans` = `index.css` body |
+| **UI(sans)** | `"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif` | `tailwind.config.js` `fontFamily.sans` = `index.css` body |
 | **Mono** | `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `tailwind.config.js` `fontFamily.mono` (터미널 기본 `XTERM_DEFAULT_FONT` 와 같은 계열) |
 | **선택 폰트** | Geist·Outfit(`@fontsource`, 번들 포함 — 폐쇄망 안전) | 설정 > 화면 UI 설정 > 페이지 스타일 (`lib/pageStyles.ts`) |
 
-- 외부 폰트 CDN(`fonts.googleapis.com`·jsDelivr)을 `index.html`·CSS 에 넣지 않는다. 새 폰트가 필요하면 `@fontsource` 로 번들한다.
+- 외부 폰트 CDN(`fonts.googleapis.com`·jsDelivr)을 `index.html`·CSS 에 넣지 않는다. 새 폰트가 필요하면 npm 패키지(`@fontsource`·`pretendard`)로 번들한다.
 - 숫자는 `font-mono` 가 아니라 `tabular-nums` 로 자리를 맞춘다(코드·로그·PromQL 만 mono).
 
 #### 3.1 타입 스케일 (§12.12-10)
@@ -402,7 +410,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 - **스타일**: Real-Time Monitoring + Data-Dense Dashboard 하이브리드 (ui-ux-pro-max 검증)
 - **팔레트**: 토큰 기반 바탕 테마 16종(기본 `light` 슬레이트) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
-- **폰트**: 시스템 폰트 스택(sans·mono), 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-131)
+- **폰트**: Pretendard 번들(sans, 시스템 스택 대체) · 시스템 mono, 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-260·D-131)
 - **레이아웃**: 전 페이지 `PageShell` 밀도 3종(§12.12-5) — Health Hero Bento 는 제거(D-239)
 - **차트**: Bullet Chart (health) + Sparkline (trend) + Heat Map (cluster × time)
 - **컴포넌트**: shadcn/ui Card·Button·Badge·Tooltip·Dialog·Sonner 표준 사용
