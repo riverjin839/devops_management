@@ -30,7 +30,7 @@ function NoticeTicker() {
     <div role="region" aria-label="공지사항"
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
-      className="flex h-10 w-full items-center gap-3 rounded-xl border border-border bg-card/80 pl-3 pr-1.5 text-sm">
+      className="flex h-10 w-full items-center gap-3 rounded-xl border border-border bg-card/80 pl-3 pr-1.5 text-left text-sm">
       <span className="inline-flex shrink-0 items-center gap-1 rounded border border-primary/40 px-1.5 py-px text-xs font-medium text-primary">
         <Megaphone className="h-3 w-3" aria-hidden="true" />{n.kind}
       </span>
@@ -48,34 +48,35 @@ function NoticeTicker() {
   );
 }
 
+// 목업 「DEVOPS MANAGER 랜딩」 값: 히어로 판(위→아래로 옅어짐) · 제목 52px/800 · 카드 높이 고정 2행 · 칩 54px · 뒤 색 번짐(방사형 3개).
+const HERO_BG = 'bg-[linear-gradient(180deg,hsl(var(--secondary))_0%,hsl(var(--background))_100%)]';
+// Tailwind 는 소스의 글자 그대로를 찾으므로 한 문자열로 둔다.
+const GLOW_BG = 'bg-[radial-gradient(40%_55%_at_22%_40%,hsl(var(--chart-6)/0.35),transparent_70%),radial-gradient(40%_55%_at_78%_65%,hsl(var(--chart-4)/0.3),transparent_70%),radial-gradient(35%_50%_at_55%_20%,hsl(var(--chart-3)/0.22),transparent_70%)]';
+
 export function DevopsHomePage() {
   return (
-    <PageShell density="hub" className="flex flex-col items-center">
-      <section aria-labelledby="home-title" className="flex w-full max-w-[34rem] flex-col items-center gap-5 pb-6 pt-10 text-center">
-        {/* eslint-disable-next-line no-restricted-syntax -- 첫 화면 히어로 제목만 큰 글자(D-259, 사용자 결정 2026-12-17) */}
-        <h1 id="home-title" className="text-5xl font-semibold tracking-tight text-foreground">DEVOPS MANAGER</h1>
-        <NoticeTicker />
+    <PageShell density="hub" className="flex flex-col">
+      <section aria-labelledby="home-title" className={cn('flex flex-col items-center gap-3 rounded-md px-8 pb-7 pt-9 text-center', HERO_BG)}>
+        {/* manager 테마는 h1 을 400 으로 고정한다(index.css `html.manager :is(h1, h2)`) — 히어로만 ! 로 목업 굵기 */}
+        <h1 id="home-title" className="text-[52px] !font-extrabold leading-[1.1] !tracking-[-0.02em] text-foreground">DEVOPS MANAGER</h1>
+        <div className="w-full max-w-[34rem]"><NoticeTicker /></div>
       </section>
 
-      <nav aria-label="DevOps 서비스" className="relative isolate w-full max-w-[34rem]">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          <div className="absolute left-0 top-1/4 h-40 w-40 rounded-md bg-chart-6/25 blur-3xl" />
-          <div className="absolute bottom-0 right-0 h-40 w-40 rounded-md bg-chart-4/20 blur-3xl" />
-          <div className="absolute left-1/2 top-0 h-32 w-32 rounded-md bg-chart-7/15 blur-3xl" />
-        </div>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <nav aria-label="DevOps 서비스" className="relative isolate flex justify-center px-6 pb-10 pt-2">
+        <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[10%] bottom-5 top-0 -z-10 blur-[10px]', GLOW_BG)} />
+        <ul className="grid w-full max-w-[34rem] auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3">
           {DEVOPS_SERVICES.map(({ key, to, title, desc, Icon, tone }) => (
             <li key={key}>
               <Link to={to}
                 className={cn(
-                  'flex min-h-[8.5rem] flex-col items-start gap-0.5 rounded-md border border-border/60 bg-card/70 p-3.5 pb-5 text-left backdrop-blur-md',
-                  'shadow-[inset_0_-6px_0_hsl(var(--foreground)/0.05),0_12px_24px_-14px_hsl(var(--foreground)/0.35)]',
-                  'transition-colors hover:bg-card/90 hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex h-full min-h-[138px] flex-col items-start gap-[3px] rounded-md border border-card/80 bg-card/70 p-3.5 pb-5 text-left backdrop-blur-lg backdrop-saturate-150',
+                  'shadow-[inset_0_1px_0_hsl(var(--card)/0.9),inset_0_-8px_0_hsl(var(--foreground)/0.06),0_14px_28px_-14px_hsl(var(--foreground)/0.28)]',
+                  'transition-colors hover:bg-card/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                 )}>
-                <span className={cn('mb-2.5 grid h-12 w-12 place-items-center rounded-xl text-background shadow-[inset_0_-4px_0_hsl(var(--foreground)/0.18)]', tone)}>
-                  <Icon className="h-6 w-6" aria-hidden="true" />
+                <span className={cn('mb-[11px] grid h-[54px] w-[54px] place-items-center rounded-xl text-background shadow-[inset_0_1px_0_hsl(var(--background)/0.35),inset_0_-5px_0_hsl(var(--foreground)/0.18)]', tone)}>
+                  <Icon className="h-[30px] w-[30px]" strokeWidth={1.6} aria-hidden="true" />
                 </span>
-                <span className="text-sm font-semibold text-foreground">{title}</span>
+                <span className="text-sm font-semibold tracking-[0.01em] text-foreground">{title}</span>
                 <span className="text-xs text-muted-foreground">{desc}</span>
               </Link>
             </li>

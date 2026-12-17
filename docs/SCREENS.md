@@ -139,7 +139,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **[2026-12-17] 서비스 런처 + 롤링 공지** — 로그인 첫 화면(레일 로고 = 이 화면). 목업 캔버스(「DEVOPS MANAGER 랜딩」)를 옮겼다.
 
-- **UX**: 히어로 제목 「DEVOPS MANAGER」(큰 글자 — D-259 예외) → 그 아래 한 줄 **롤링 공지**(카드 격자 폭, 약 4초마다 다음 공지가 아래에서
+- **UX**: 히어로 판(위→아래로 옅어짐) 안에 제목 「DEVOPS MANAGER」(52px·800 — D-259 예외, manager 테마의 h1 400 고정을 `!` 로 넘음) → 그 아래 한 줄 **롤링 공지**(카드 격자 폭, 약 4초마다 다음 공지가 아래에서
   올라온다, hover·focus·`prefers-reduced-motion` 이면 멈춤, 「전체」 → `/notices`) → 서비스 카드 3×2(K8S MANAGER → `/manager` · CICD · NEXUS · KEYCLOAK
   → 공통 서비스 `/common-services?service=` · OBSERVABILITY → `/observability` · DOCUMENT → `/documents`). 카드 = 반투명 유리(`bg-card/70` + blur) · 왼쪽 위 색 칩 아이콘(`--chart-*`) ·
   이름 · 한 줄 설명. 뒤에 흐린 색 번짐.
