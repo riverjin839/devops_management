@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common/EmptyS
 import { useLifecycleOverview } from '@/hooks/useLifecycle';
 import type { LifecycleOverview, LifecycleOverviewCluster, LifecycleStage, ManagerLevel } from '@/types';
 import { LevelIcon } from '../badges';
-import { OkFold } from '../ManagerClusterList';
+import { OkFold } from '../ManagerLines';
 import { BTN, LEVEL_RANK, SHEET_TD, SHEET_TH } from '../shared';
 import { STAGES, STAGE_META, stageLabel } from './meta';
 

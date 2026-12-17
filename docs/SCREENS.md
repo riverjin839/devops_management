@@ -322,6 +322,15 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > 상단 메뉴의 노드·진단·차트 항목은 클러스터 화면 뷰다 — 첫 화면에서는 문제 먼저 정렬한 첫 클러스터, 클러스터 화면에서는 그 클러스터로
 > 가고 메뉴 머리에 「<클러스터> 기준」이 보인다(관리 ▸ 서비스 구성도 같다).
 
+> **[2026-12-17] 클러스터 시트 하나로** — 상태 탭의 왼쪽 클러스터 목록(펼침 트리, `ManagerClusterList`)과 오른쪽 상태 그리드(`ManagerStatusGrid`)를
+> **클러스터 시트**(`ManagerClusterSheet`) 하나로 합쳤다 — 같은 문제를 두 번 그리던 것을 없앴다. 행 = 클러스터(운영 레벨 묶음, 위험·경고 먼저),
+> 열 = 상태 · 클러스터(→ 클러스터 화면, 구성 문제·AI 이슈 배지) · **K8S**(문제 서비스 이름) · **노드 OS**(첫 사유) · **앱**(`이름 ready/total`, 등록 없으면 —) ·
+> **점검**(운영 점검 + 점검 매트릭스 문제 항목 — 「이름 외 N」) · 버전 · 노드. 이상 칸만 상태색 + 짧은 사유(전문은 칸 hover, 누르면 해당 화면), 정상 칸은 회색 점.
+> 행 상태·접기는 점검 매트릭스까지 합친 레벨로 판정한다(개요 `level` 에 없는 매트릭스 문제도 위로). 정상 클러스터는 묶음마다 「정상 N개 · 이름들」 한 줄로 접힌다(누르면 펼침).
+> 카드 머리 = 상태별 개수 + 「+」 앱 서비스 등록(`ManagerAppDialog`, 클러스터는 대화상자에서). 오른쪽은 **DevOps 서비스** 시트(`ManagerDevopsList` — 상태 · 서비스(종류 아이콘) · 문제,
+> 문제 먼저·정상 접기, 종류별 묶음은 없앴다), 추이 차트는 그 아래 전체 폭(1280px 미만은 DevOps 서비스가 시트 아래로). 그리드의 영역별 펼침(`mgr:status-grid:expanded`)은 없어졌다 — 점검 항목별은 `/checks`.
+> 공용 줄(`ServiceLine`·`AppLine`·`OkFold`)은 `components/manager/ManagerLines.tsx` 로 옮겼다.
+
 > **[2026-12-09] 상태 그리드 고정 · 실시간 추이 · Grafana 공유 패널** — 상태 탭 오른쪽 위에 **상태 그리드**(`ManagerStatusGrid`)가 늘 보인다
 > (「서비스 매트릭스」 토글·`ManagerMatrix` 삭제). 열 = 클러스터(위험·경고 칸 많은 순) + 「이상」 수, 행 = **서비스**(K8S 서비스 7개·노드 OS·앱 서비스(정상/전체))
 > + **점검**(운영 점검 + 점검 매트릭스 영역 K8S·네트워크·스토리지·OS·앱 — 영역은 가장 나쁜 상태, ▸ 로 항목별 펼침, 펼침 상태는 localStorage `mgr:status-grid:expanded`).
@@ -337,7 +346,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > **[2026-12-14] 색 정리** — 색은 상태(어디가 문제인가)와 운영 레벨(어느 환경인가) 두 가지만. 목록 그룹 머리 = 운영 레벨 색(`levelSectionClasses`),
 > 그리드 열 아래 운영 레벨 띠, 위험·경고 클러스터 머리 줄 옅은 상태색, 그리드 이상 수 글자색 = 행의 가장 나쁜 칸, 이상 없는 행 이름은 흐리게.
 
-- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerStatusGrid,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
+- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterSheet,ManagerDevopsList,ManagerLines,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 > **[2026-12-16] 알람 기능 제거** — 「열린 알람」 줄(`ManagerAlarmList`)·상태 그리드 「알람」 묶음·서비스 줄 알람 배지·인박스 링크를 걷어냈다. 문제는 서비스·앱·점검 판정만으로 모은다.
 > Backend: 개요 `alarms.items`(`_alarms` — `ALARM_ITEMS_LIMIT` 20, 귀속 `owner` = 서비스 구성 감시 `labels.service`·노드 파라미터 에이전트(LINUX)·앱 리소스 일치) · 서비스 행 `alert_counts`.
 
@@ -346,12 +355,12 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 > **[2026-12-14] 색 정리** — 색은 상태(어디가 문제인가)와 운영 레벨(어느 환경인가) 두 가지만. 목록 그룹 머리 = 운영 레벨 색(`levelSectionClasses`),
 > 그리드 열 아래 운영 레벨 띠, 위험·경고 클러스터 머리 줄 옅은 상태색, 그리드 이상 수 글자색 = 행의 가장 나쁜 칸, 이상 없는 행 이름은 흐리게.
 
-- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterList,ManagerAlarmList,ManagerStatusGrid,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
+- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterSheet,ManagerDevopsList,ManagerLines,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 - **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
 - **UI 구성**:
   - 헤더 actions: 다시 읽기. 탭: **상태 / 모든 문제(개수) / 구성(개수)**.
-  - 상태 탭 좌측 — 클러스터 목록(`ManagerClusterList`): **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.
-  - 상태 탭 우측 — 상태 그리드(위 2026-12-09 참고) + 추이 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
+  - 상태 탭 — 클러스터 시트(`ManagerClusterSheet`, 위 2026-12-17 참고). 아래는 옛 목록(`ManagerClusterList`, 지움) 설명: **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.
+  - 상태 탭 아래 — 추이 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
   - 관리자 — 차트 편집 대화상자(제목·단위·최대값·PromQL, `$cluster`·`$w` 치환, 기본값 되돌리기).
 - **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `OpsCheckService.summarize`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산, 범위·클러스터 집합별 8초 캐시 — 여러 화면의 실시간 조회가 겹쳐도 한 번만 질의. Grafana live 차트는 `/api/ds/query` 로 클러스터마다) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사, Grafana 차트는 홈 범위·허용 호스트만) · `GET|PUT /manager/grafana/settings`(admin, AppSetting `manager.grafana` — 허용 호스트·토큰 `secret_box` 암호화, 감사 `manager.grafana.update`) · `POST /manager/grafana/inspect`(admin — 공유 주소 읽기 + `/api/dashboards/uid/{uid}` 패널 분석(접힌 행 포함, `${ds}` 변수 해석) + 임베드 허용(X-Frame-Options) 확인, 실패는 `error` 로).
 - **세 묶음(2026-12-04)**: 클러스터를 펼치면 같은 단계에 **K8S · 앱 서비스 · 노드 OS**. 앱 서비스 묶음 머리의 「+」(operator·클러스터 편집 권한, 아니면 비활성 + 사유)로 `ManagerAppDialog` 등록 — 클러스터 · 네임스페이스(K8S 목록) · 서비스 이름 · 대상 리소스(**라벨 셀렉터**: 입력하는 동안 네임스페이스 리소스의 일치 여부 표시, 워크로드 라벨에서 추천 셀렉터 칩 / **직접 고르기**: 체크) · 정상 기준(모든 레플리카 Ready | 최소 50%) · 담당자 · 설명. 앱 줄 = 상태 · 이름 · 네임스페이스 칩, 정상 앱은 「정상 N개」로 접힘. 노드 OS 줄 = 상태 · OS·커널 요약(→ `/manager/os/:clusterId`). 클러스터 행에 앱 서비스 수, 상태 그리드에 「앱 서비스」 행(정상/전체), 「모든 문제」 탭에 앱·노드 OS 문제 포함.

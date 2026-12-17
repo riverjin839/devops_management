@@ -260,7 +260,7 @@ export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, 
       ) : (
         <>
         {isError && <div className="text-xs text-status-warning">새로 읽지 못했습니다 — 마지막으로 받은 값을 보여 줍니다.</div>}
-        <div className={cn('grid gap-3', narrow ? 'grid-cols-[repeat(auto-fill,minmax(220px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(260px,1fr))]')}>
+        <div className={cn('grid gap-3', narrow ? 'grid-cols-[repeat(auto-fit,minmax(220px,1fr))]' : 'grid-cols-[repeat(auto-fit,minmax(260px,1fr))]')}>
           {(data?.charts ?? []).map((c) => <ChartCard key={c.key} chart={c} range={range} />)}
           {isLoading && <div className="h-40 animate-pulse rounded-md bg-secondary" />}
         </div>

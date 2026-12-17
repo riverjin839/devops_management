@@ -10,7 +10,7 @@ import { ChevronRight, ListChecks, Package, Plus, ShipWheel } from 'lucide-react
 import { EmptyState, ErrorState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { ChartPanel, LevelIcon, ManagerAppDialog } from '@/components/manager';
-import { AppLine, OkFold, ServiceLine } from '@/components/manager/ManagerClusterList';
+import { AppLine, OkFold, ServiceLine } from '@/components/manager/ManagerLines';
 import { ManagerOsCard } from '@/components/manager/ManagerOsCard';
 import { collectIssues } from '@/components/manager/shared';
 import { useK8sHub } from '@/lib/k8sHub';

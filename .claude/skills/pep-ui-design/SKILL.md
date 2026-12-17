@@ -25,7 +25,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - 첫 열은 상태(`LevelIcon`, 머리글은 `aria-label="상태"` 빈 칸), 다음 열은 식별자(링크 색 `text-primary`), 그다음 값 열.
 - 머리글은 길면 `sticky top-0`, 열이 많으면 가로 스크롤(`overflow-x-auto`) — 줄바꿈으로 행을 키우지 않는다.
 - 정렬·필터가 필요하면 머리글 클릭 정렬 + 시트 위 한 줄 필터(검색·상태 토글). 별도 필터 패널 금지.
-- 비교가 목적이면 **매트릭스 시트**(행 = 대상, 열 = 항목, 칸 = 상태, 정상은 회색·상태색은 이상에만, 사유는 칸 hover) — `components/manager/ManagerStatusGrid.tsx`.
+- 비교가 목적이면 **매트릭스 시트**(행 = 대상, 열 = 항목, 칸 = 상태, 정상은 회색·상태색은 이상에만, 사유는 칸 hover) — `components/manager/ManagerClusterSheet.tsx`(칸 = 상태 + 짧은 사유).
   단계·항목 수가 적으면 칸에 `n/m` 을 쓰는 표형 매트릭스 — `components/manager/lifecycle/LifecycleTab.tsx`.
 - 진행률은 막대 대신 `n/m` 숫자 열. 막대는 한 화면의 주 진행(실행 중 1개)에만.
 
@@ -39,7 +39,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 ### 3. 영역 패턴 먼저
 - 그리기 전에 **같은 영역 기존 화면 2~3개**를 읽고 공용 컴포넌트·상수를 찾는다(`DESIGN_SYSTEM.md` §12.12.3 표).
-  - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelIcon·AlarmBadge),ManagerClusterList.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
+  - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelIcon·AlarmBadge),ManagerLines.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
   - 클러스터 화면 실행형: §12.6.1 로그 중심 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
 - 같은 클래스를 새로 적지 않는다 — 상수가 있으면 import, 없으면 영역 `shared.ts` 에 올린다.
 

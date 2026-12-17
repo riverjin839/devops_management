@@ -1,6 +1,6 @@
-// DevOps Manager 첫 화면(`/`, 옛 `/manager` 는 여기로 넘긴다) — 여러 클러스터를 한 화면에서. 로그인하면 여기로 온다. 왼쪽 클러스터 목록(운영 레벨별·문제 먼저),
-// 왼쪽 아래 DevOps 관리 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus), 오른쪽 위 상태 그리드(고정 — 서비스·점검 × 클러스터),
-// 그 아래 「추이」 차트(실시간 갱신·접기). 목록 행과 그리드 열은 hover 를 함께 쓴다. 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS) / 라이프사이클(Day 0~3, 목업).
+// DevOps Manager 첫 화면(`/`, 옛 `/manager` 는 여기로 넘긴다) — 여러 클러스터를 한 화면에서. 로그인하면 여기로 온다. 왼쪽 클러스터 시트
+// (운영 레벨별·문제 먼저·정상 접기, 열 = K8S·노드 OS·앱·점검), 오른쪽 DevOps 서비스(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus),
+// 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 모든 문제 / 구성 / AI 운영(K8S LLM OPS) / 라이프사이클(Day 0~3, 목업).
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { PageShell } from '@/components/common/PageShell';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
-import { ManagerAiTab, ManagerCharts, ManagerClusterList, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerStatusGrid } from '@/components/manager';
+import { ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerIssues } from '@/components/manager';
 import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { BTN, allIssues } from '@/components/manager/shared';
 import { LifecycleTab } from '@/components/manager/lifecycle';
@@ -45,7 +45,6 @@ export function ManagerPage() {
   const ai = useLlmOpsOverview().data;
   const aiOpen = (ai?.clusters ?? []).reduce((a, c) => a + c.open, 0);
   const aiCritical = (ai?.clusters ?? []).some((c) => c.critical > 0);
-  const [highlight, setHighlight] = useState<string | null>(null);
   const dv = useManagerDevops();
   const issues = allIssues(clusters, dv.data?.items ?? []);
   const configN = clusters.reduce((a, c) => a + c.k8s.services.concat(c.os.services).filter((s) => s.driftNodes > 0).length, 0);
@@ -96,15 +95,12 @@ export function ManagerPage() {
       ) : tab === 'config' ? (
         <ManagerConfig clusters={clusters} />
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(300px,400px)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <ManagerClusterList clusters={clusters} highlight={highlight} onHighlight={setHighlight} />
+        <div className="flex flex-col gap-4">
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
+            <ManagerClusterSheet clusters={clusters} />
             <ManagerDevopsList data={dv.data} clusters={clusters} isAdmin={isAdmin} />
           </div>
-          <div className="flex min-w-0 flex-col gap-4">
-            <ManagerStatusGrid clusters={clusters} highlight={highlight} onHighlight={setHighlight} />
-            <ManagerCharts isAdmin={isAdmin} />
-          </div>
+          <ManagerCharts isAdmin={isAdmin} />
         </div>
       )}
     </PageShell>
