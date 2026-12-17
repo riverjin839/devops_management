@@ -165,6 +165,13 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.dispatch_service_config_watch",
         "schedule": crontab(minute="*"),
     },
+    # K8S 리소스 변경 기록 — 설정 주기(AppSetting k8s_changes.settings, 기본 5분)가 지난 클러스터를 클러스터별 태스크로 팬아웃 →
+    # 감시 종류 LIST·정규화 본문 비교 → k8s_resource_changes(클러스터 화면 「변경」 뷰·상세 서랍 「변경」 탭).
+    "k8s-changes-dispatcher": {
+        "task": "app.celery_app.dispatch_k8s_changes",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
     # 공통 서비스(LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS) 설정 변경 감지 — 감시 주기(AppSetting common_services.watch,
     # 기본 30분)가 지난 인스턴스를 인스턴스별 태스크로 팬아웃 → 저장된 접속 정보로 수집·변경 이력.
     "common-services-watch-dispatcher": {
@@ -1323,6 +1330,58 @@ def collect_service_config_watch_one(self, cluster_id: str):
     except Exception as e:  # noqa: BLE001
         db.rollback()
         logging.getLogger(__name__).exception("collect_service_config_watch_one failed %s: %s", cluster_id, e)
+        return {"error": str(e)[:200]}
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.dispatch_k8s_changes", ignore_result=True)
+def dispatch_k8s_changes(self):
+    """K8S 리소스 변경 기록 디스패처 — 주기가 지난 감시 대상 클러스터를 클러스터별 태스크로 팬아웃."""
+    import logging
+    from datetime import datetime
+
+    from app.database import SessionLocal
+    from app.services.k8s_changes import collect as KC
+
+    db = SessionLocal()
+    try:
+        now = datetime.utcnow()
+        state = KC.get_state(db)
+        due = KC.due_clusters(db, now, state)
+        for c in due:
+            state[str(c.id)] = now.timestamp()
+            collect_k8s_changes_one.apply_async(args=[str(c.id)], countdown=_dispatch_jitter())
+        if due:
+            KC.set_state(db, state)
+        return {"dispatched": [c.name for c in due]}
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        logging.getLogger(__name__).exception("dispatch_k8s_changes failed: %s", e)
+        return {"error": str(e)[:200]}
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.collect_k8s_changes_one", time_limit=600,
+                 soft_time_limit=570, ignore_result=True)
+def collect_k8s_changes_one(self, cluster_id: str):
+    """단일 클러스터 리소스 변경 수집(K8S API LIST) → 변경 이력."""
+    import logging
+
+    from app.database import SessionLocal
+    from app.models import Cluster
+    from app.services.k8s_changes import collect as KC
+
+    db = SessionLocal()
+    try:
+        cluster = db.query(Cluster).filter(Cluster.id == cluster_id).first()
+        if cluster is None:
+            return {"error": "cluster not found"}
+        return KC.collect_cluster(db, cluster)
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        logging.getLogger(__name__).exception("collect_k8s_changes_one failed %s: %s", cluster_id, e)
         return {"error": str(e)[:200]}
     finally:
         db.close()

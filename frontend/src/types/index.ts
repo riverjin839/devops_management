@@ -4646,6 +4646,61 @@ export interface K8sRelatedEventsResponse {
   cacheAgeSeconds?: number | null;
 }
 
+// ── K8S 리소스 변경 이력 · 관계 (routers/k8s_changes.py) ─────────────────────
+export interface K8sChangeDiff { path: string; old: unknown; new: unknown }
+export type K8sChangeAction = 'created' | 'updated' | 'deleted';
+export interface K8sChange {
+  id: string;
+  kind: string;
+  namespace: string;
+  name: string;
+  action: K8sChangeAction;
+  summary: string | null;
+  manager: string | null;
+  detectedAt: string;
+  diffCount: number;
+  diff: K8sChangeDiff[];
+}
+export interface K8sWarningEvent {
+  kind: string;
+  namespace: string;
+  name: string;
+  reason: string;
+  message: string;
+  count: number;
+  at: string;
+}
+export interface K8sChangesResponse {
+  items: K8sChange[];
+  truncated: boolean;
+  lastCollectedAt: string | null;
+  watching: boolean;
+  events?: K8sWarningEvent[];
+  eventsError?: string | null;
+}
+export interface K8sResourceChangesResponse { items: K8sChange[]; watched: boolean }
+export type K8sRelationLevel = 'ok' | 'warn' | 'crit';
+export interface K8sRelationItem {
+  kind: string;
+  namespace: string;
+  name: string;
+  status: string;
+  level: K8sRelationLevel;
+  note: string;
+}
+export interface K8sRelationGroup { key: string; label: string; items: K8sRelationItem[] }
+export interface K8sRelationsResponse { groups: K8sRelationGroup[]; supported: boolean }
+export interface K8sChangeSettings {
+  enabled: boolean;
+  intervalMin: number;
+  kinds: string[];
+  excludeNamespaces: string[];
+  clusterIds: string[];
+  maxObjectsPerKind: number;
+  retentionDays: number;
+  availableKinds: string[];
+}
+
 // ── K8s 자원 관리 (allocation: request vs 사용량 slack) ───────────────────────
 // CPU 는 millicores(int), MEM 은 bytes(int). *Display 는 사람이 읽는 문자열.
 export interface AllocNodeRow {
