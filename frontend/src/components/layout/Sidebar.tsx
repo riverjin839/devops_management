@@ -21,7 +21,6 @@ import { UserFeedbackPanel, USER_FEEDBACK_TAB_TITLE, type UserFeedbackTab } from
 import { FlyoutShell, FlyoutAction } from './NavFlyout';
 import { TOPBAR_ACCOUNT_SLOT_ID } from './AppTopBar';
 import { cn } from '@/lib/utils';
-import { ClusterRail } from './ClusterRail';
 import { ServiceRail } from './ServiceRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
@@ -318,8 +317,7 @@ export function Sidebar() {
           </button>
         </div>
 
-        {/* 등록 클러스터 — 문제 먼저, 정상은 「정상 N」 아래로 접는다(ClusterRail). 2026-12-14 레일의 설치 앱·「앱 추가(+)」·
-            설정 아이콘과 로고 hover 클러스터 flyout 을 걷어내고 이 목록으로 바꿨다(설정은 사용자 메뉴 — 관리자만). */}
+        {/* 서비스 레일. 등록 클러스터는 2026-12-17 레일에서 K8S MANAGER 상단바 셀렉트(ManagerClusterSelect)로 옮겼다. */}
         <nav
           ref={navRef}
           className="flex-1 py-2 overflow-y-auto"
@@ -330,7 +328,6 @@ export function Sidebar() {
           onBlur={railIndicator.onBlur}
         >
           <ServiceRail expanded={railExpanded} />
-          <ClusterRail expanded={railExpanded} />
         </nav>
 
         <div className={cn('flex flex-shrink-0 border-t border-border py-1.5', railExpanded ? 'justify-end px-2' : 'justify-center')}>

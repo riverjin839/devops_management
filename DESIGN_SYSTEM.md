@@ -938,6 +938,8 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 
 ### 12.11 leaf 단위 opt-in 앱 카탈로그 — 사이드바 + 상단바 (Main UI 간소화, 2026-09-17 + 후속 개편)
 
+> **[2026-12-17]** 레일의 등록 클러스터(`ClusterRail`)는 삭제 — K8S MANAGER 상단바 「K8S | <클러스터> ▾」 셀렉트(`components/manager/ManagerClusterSelect.tsx`)로 옮겼다. 아래 2026-12-14 설명은 이력이다.
+>
 > **[2026-12-14] 메인 레일 = 등록 클러스터** — 레일에서 설치 앱·「+」(앱 추가)·설정 아이콘·로고 hover 클러스터 flyout 을 걷어냈다.
 > 레일은 로고(홈) 아래 **등록 클러스터**(`components/layout/ClusterRail.tsx`, 원천 `useManagerOverview` — 서버가 접근 권한으로 거른 목록)를
 > 문제 먼저(`sortClusters`) 보이고 정상은 「정상 N」 아래로 접는다(지금 보는 클러스터는 늘 보임). 아이콘 = 클러스터 아이콘(`resolveClusterIcon`)
