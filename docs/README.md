@@ -30,6 +30,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [SCREENS.md](SCREENS.md) — **화면 단위 명세서**(전 라우트의 UX/UI/Frontend/Backend/핵심 기능; 화면별 개선 요청 기록용)
 - [KNOWLEDGE_BASE_DESIGN.md](KNOWLEDGE_BASE_DESIGN.md) — 지식 베이스 설계
 - [dc-inventory/DESIGN.md](dc-inventory/DESIGN.md) — **DC 인벤토리 설계·결정·2단계 구현 메모**: 랙·장비·케이블·IPAM 데이터 모델, 서버 단일 원본 통합(`dc_devices`), API·화면·단계별 계획·열린 질문
+- [design/](design/ROADMAP.md) — **디자인 운영 아카이브**(루트 `DESIGN.md` 에서 분리): 감사 라운드 원문 [`audits/R4-01~16.md`](design/audits/) · 1회차 [`audits/BASELINE.md`](design/audits/BASELINE.md) · 점검 이력 [`audits/LOG.md`](design/audits/LOG.md) · 고도화 로드맵 [`ROADMAP.md`](design/ROADMAP.md). 열린 백로그·현행 지표는 루트 `DESIGN.md`
 
 ## 릴리스 / 프로세스
 - [branch-tag-strategy.md](branch-tag-strategy.md) — 브랜치·태그·릴리스(SemVer, trunk)
