@@ -112,7 +112,7 @@
 | **미등록 변경 알림** (`unlinked`) | 어느 등록 작업에도 근거로 채택되지 않은 운영 변경(감사 로그·구성 변경) | 매일 | 수행자에게 「작업으로 남기기」 알림(한 번에 묶음) — 기록이 빠지지 않게 하는 그물이지 이력 생성이 아니다 |
 
 Celery: beat `doc-autogen-dispatcher`(매분, AppSetting `doc_autogen.schedules` cron 평가) → `run_doc_autogen`(**llm 큐**).
-CLAUDE.md §Celery 표·`check_docs_sync` 개수 검사 갱신 대상.
+`docs/BACKEND_REFERENCE.md` §Celery 표·`check_docs_sync` 개수 검사 갱신 대상.
 
 ### 2.4 작업 등록 → 히스토리 (내 작업)
 
@@ -212,7 +212,7 @@ UI 규칙: 카드 그리드 금지(매트릭스·시트), 라벨 1~2단어, 설�
 | **5. SOP·오래됨·MCP 서버** | sop·stale 생성기 · MCP 서버 + 개인 토큰 | Claude Code 에서 `sop_for_service` 로 PEP SOP 조회 | M |
 | **6. (선택)** | MCP 클라이언트 · 문서 함께 편집(Yjs + TipTap) · 문서 통째 임베딩 은퇴 | — | M |
 
-각 단계 PR 은 §문서 동기화(`docs/SCREENS.md` `/documents` 섹션·`CODE_MAP.md`·`CHANGELOG.md`·CLAUDE.md Celery 표·`docs/ENVIRONMENT.md`)를 함께 바꾼다.
+각 단계 PR 은 §문서 동기화(`docs/SCREENS.md` `/documents` 섹션·`CODE_MAP.md`·`CHANGELOG.md`·`docs/BACKEND_REFERENCE.md` Celery 표·`docs/ENVIRONMENT.md`)를 함께 바꾼다.
 
 ---
 

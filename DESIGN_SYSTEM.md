@@ -418,7 +418,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 ## 12. 구현 표준 (Implementation Standards)
 
-> 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `CLAUDE.md` 에는 위반 시 리뷰 반려되는
+> 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `frontend/CLAUDE.md` 에는 위반 시 리뷰 반려되는
 > 불변 규칙만 요약돼 있고, props·예시 코드·레이아웃 세부는 여기를 본다.
 
 ### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, 기본·fallback `'manager'`(D-262) + `'blue'`)
