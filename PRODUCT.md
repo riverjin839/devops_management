@@ -46,15 +46,14 @@ web
   멤버만 할 수 있다(`services/cluster_access.py`). 업무·지식 데이터(`projects`/`work_items`/`work_guides`/
   `ops_notes`/`mindmaps`)와 `metric_cards` 는 nullable `tenant_id` 로 공유 범위를 정한다 — NULL = 전체 공유
   (`services/tenant_scope.py`). 테넌트별 LLM 라우팅 오버라이드와 백그라운드 실행 동시성 상한을 가진다.
-- 실행 로그: 모든 "실행" 버튼은 상세·실시간 로그 출력을 함께 제공하고, 사용자가 "로그 보기" 여부를
-  선택할 수 있어야 한다.
+- 실행 표시: 실행 버튼은 결과만 보이고 오류는 구체적 사유가 있는 토스트로 알린다 — `docs/DECISIONS.md` D-261.
+  노드·클러스터로 나간 명령은 감사·추적용으로 서버에 기록한다.
 - 폐쇄망 자산 제약: 외부 CDN·Google Fonts·외부 이미지를 쓸 수 없다. 폰트·아이콘·에셋은 전부 셀프 호스팅
   또는 번들링한다.
-- 언어: UI 텍스트는 한국어 중심. 한글 가독성이 좋은 글꼴이 필요하다(후보: Pretendard 번들링 — 현재
-  `DESIGN_SYSTEM.md` D-131 은 시스템 폰트 스택을 채택하고 있어, 번들 글꼴 도입 여부는 미결정).
+- 언어: UI 텍스트는 한국어 중심. 글꼴은 번들 Pretendard + 시스템 스택 대체 — `docs/DECISIONS.md` D-260.
 - Secret 값은 화면에 마스킹되어 노출되며, 주요 조작은 감사 로그(`audit_logs`)에 기록된다.
 - 폐쇄망(air-gap) 배포를 반드시 지원해야 하며, Ollama·Ansible 등은 optional dependency로
-  이들이 없어도 앱이 떠야 한다(CLAUDE.md Tech Stack 원칙).
+  이들이 없어도 앱이 떠야 한다(`backend/CLAUDE.md` Tech Stack 원칙).
 - 외부 의존 서비스(Prometheus/Alertmanager/Ollama 등) 장애 시에도 대시보드 자체는 계속 동작해야
   한다(fail-safe 패턴, CLAUDE.md).
 - 규정 준수: **ISMS / ISMS-P** 를 따라야 한다 — 접근 통제(RBAC·테넌트), 감사 로그, 민감 정보 마스킹이
@@ -74,7 +73,7 @@ web
 3. 분석과 조치의 분리 — AI는 분석만 하고, 실행은 항상 운영자의 명시적 트리거를 거친다.
 4. 파편화 제거 — 점검·트러블슈팅·업무·지식을 별도 도구로 흩어놓지 않는다.
 5. 폐쇄망 우선 시민권 — 신규 기능은 인터넷 연결을 전제하지 않는다.
-6. 실행은 보이게 — 실행한 일은 상세·실시간 로그로 확인할 수 있어야 하며, 볼지 말지는 사용자가 정한다.
+6. 결과와 오류는 분명하게 — 실행하면 결과를 보이고, 실패는 구체적 사유로 알린다(D-261). 실행 기록은 서버에 남긴다.
 7. 밀도 우선 — 운영자의 작업 화면이 기본이다. 여백 위주의 마케팅·랜딩 스타일은 지양한다.
 
 ## Accessibility & Inclusion
