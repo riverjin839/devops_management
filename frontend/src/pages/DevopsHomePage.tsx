@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LANDING_GLOW_BG } from '@/lib/landing';
 import { PageShell } from '@/components/common/PageShell';
 import { useNotices } from '@/hooks/useNotices';
 import { DEVOPS_SERVICES } from '@/components/layout/devopsServices';
@@ -49,16 +50,13 @@ function NoticeTicker() {
 }
 
 // 목업 「DevOps 홈 (main 현재 · 편집용)」 값: 제목 없음(h1 은 화면 낭독용) · 카드 묶음과 공지 줄 544px · 카드 흰 50% ·
-// 그림자 절반 · 대표 아이콘 46px(사이드바처럼 선 아이콘) + 오른쪽 아래에 걸친 기능 배지 24px · 뒤 색 번짐(방사형 3개).
-// Tailwind 는 소스의 글자 그대로를 찾으므로 한 문자열로 둔다.
-const GLOW_BG = 'bg-[radial-gradient(40%_55%_at_22%_40%,hsl(var(--chart-6)/0.35),transparent_70%),radial-gradient(40%_55%_at_78%_65%,hsl(var(--chart-4)/0.3),transparent_70%),radial-gradient(35%_50%_at_55%_20%,hsl(var(--chart-3)/0.22),transparent_70%)]';
-
+// 그림자 절반 · 대표 아이콘 46px(사이드바처럼 선 아이콘) + 오른쪽 아래에 걸친 기능 배지 24px · 뒤 색 번짐(방사형 3개, `lib/landing.ts`).
 export function DevopsHomePage() {
   return (
     <PageShell density="hub" className="app-min-h-screen flex flex-col items-center justify-center">
       <h1 className="sr-only">DEVOPS MANAGER</h1>
       <nav aria-label="DevOps 서비스" className="relative isolate flex w-full justify-center px-6 pb-10 pt-2">
-        <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[10%] bottom-5 top-0 -z-10 blur-[10px]', GLOW_BG)} />
+        <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[10%] bottom-5 top-0 -z-10 blur-[10px]', LANDING_GLOW_BG)} />
         <ul className="grid w-full max-w-[34rem] auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3">
           {DEVOPS_SERVICES.map(({ key, to, title, desc, Icon, tone, Badge, badgeLabel }) => (
             <li key={key}>

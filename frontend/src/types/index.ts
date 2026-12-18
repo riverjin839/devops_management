@@ -7634,6 +7634,49 @@ export interface NicInterfaceDetail extends Omit<NicInterfaceRow, 'bond' | 'find
   counters: { name: string; value: number }[];
   findings: NicFinding[];
 }
+/** K8S MANAGER ▸ NIC 탭 — 물리 NIC 인벤토리 행(본딩/LACP·제조사·ring·채널·전일 대비 변경). */
+export interface NicInventoryRow {
+  node: string;
+  iface: string;
+  operstate: string | null;
+  speed: number | null;
+  bond: string | null;
+  mode: string | null;
+  lacpRate: string | null;
+  hashPolicy: string | null;
+  miimon: number | null;
+  aggregatorId: number | null;
+  activeAggregatorId: number | null;
+  partnerMac: string | null;
+  vendor: string | null;
+  pciVendor: string | null;
+  pciDevice: string | null;
+  driver: string | null;
+  driverVersion: string | null;
+  firmware: string | null;
+  bus: string | null;
+  ringRx: number | null;
+  ringRxMax: number | null;
+  ringTx: number | null;
+  ringTxMax: number | null;
+  channels: number | null;
+  channelsMax: number | null;
+  level: NicLevel;
+  flags: { level: NicLevel; code: string; title: string }[];
+  changes: { field: string; label: string; from: string | number | null; to: string | number | null }[];
+}
+export interface NicInventory {
+  clusterId: string;
+  /** null = 실시간(마지막 보고). */
+  day: string | null;
+  baseDay: string | null;
+  /** 고를 수 있는 일 스냅샷 날짜(최근 30일, 새것부터). */
+  days: string[];
+  reportedAt: string | null;
+  expected: { bondMode: string | null; hashPolicy: string | null; lacpRate: string | null };
+  summary: { nodes: number; nics: number; critical: number; warning: number; info: number; vendors: string[] };
+  rows: NicInventoryRow[];
+}
 export interface NicViewQuery {
   q?: string;
   kind?: string;

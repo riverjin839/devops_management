@@ -341,6 +341,14 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### K8S MANAGER — 클러스터 현황 (`/manager`)
 
+> **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
+> 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만) · 「노드 N · NIC N · MM/DD HH:MM:SS 보고」 ·
+> 검색 · 전체/문제만 · 기준일(오늘·실시간 / 일 스냅샷 00:30, 최근 30일) · 실시간(1분 다시 읽기 멈춤/재개) · 수집(서비스 구성 ▸ NIC 의 SSH 수집으로) · CSV.
+> 열 = Node · Iface · Bond · LACP(Rate·해시·miimon·Agg) · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · 변경(직전 일 스냅샷 대비).
+> 머리글을 누르면 그 열로 정렬(다시 누르면 반대) — 기본은 문제 노드 먼저·노드 묶음, 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
+> 판정은 행 단위(`services/nic_watch/inventory.py`): ring·채널이 최대보다 작음, 본딩 모드·LACP rate·해시가 NIC 감시 실효 기준과 다름, miimon 0,
+> Aggregator 불일치·상대 MAC 0(위험), 제조사가 클러스터 다수와 다름. API `GET /nic-watch/clusters/{id}/inventory?day=`(`useNicInventory`).
+
 > **[2026-12-17] 첫 화면에서 하위 화면으로** — 첫 화면은 「DevOps 홈」(`/`, 아래 홈 섹션)이 되고 이 화면은 `/manager` 로 내려갔다
 > (`App.tsx` — 옛 `RedirectManagerHome` 제거, 쿼리 `?tab=ai&report=` 는 그대로 읽는다). 상단 메뉴 제목·「전체 클러스터」·클러스터 flyout 「허브」가
 > `/manager` 로 간다. **라이프사이클 탭은 지웠다**(`components/manager/lifecycle/`·`useLifecycle`·`lifecycleApi.overview` 제거 —

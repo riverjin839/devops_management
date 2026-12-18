@@ -143,6 +143,11 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.run_daily_report_rollup",
         "schedule": crontab(hour=0, minute=20),
     },
+    # NIC 일 스냅샷 — 노드별 마지막 NIC 보고의 인벤토리 값(본딩/LACP·제조사·ring·채널)을 날짜별로 남긴다(K8S MANAGER ▸ NIC 기준일). 00:30 KST.
+    "nic-daily-snapshot": {
+        "task": "app.celery_app.run_nic_daily_snapshot",
+        "schedule": crontab(hour=0, minute=30),
+    },
     # 외부 서비스(도메인·IP:Port) 정기 수집 — AppSetting `external_services.settings.schedule_cron`
     # (기본 매시)을 매분 평가해 due 한 클러스터만 수집(역조회는 backend PTR + 기존 SSH 캐시 유지).
     "external-services-dispatcher": {
@@ -1208,6 +1213,24 @@ def run_daily_report_rollup(self, days: int = 2):
         return daily_report.rollup_recent(db, days=days)
     except Exception as e:  # noqa: BLE001
         logging.getLogger(__name__).exception("run_daily_report_rollup failed: %s", e)
+        return {"error": str(e)[:200]}
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.run_nic_daily_snapshot", time_limit=600, ignore_result=True)
+def run_nic_daily_snapshot(self):
+    """NIC 일 스냅샷 — 모든 클러스터 노드의 마지막 NIC 보고를 오늘(KST) 날짜로 남긴다."""
+    import logging
+    from app.database import SessionLocal
+    from app.services.nic_watch import inventory
+
+    db = SessionLocal()
+    try:
+        return inventory.take_daily_snapshot(db)
+    except Exception as e:  # noqa: BLE001
+        db.rollback()
+        logging.getLogger(__name__).exception("run_nic_daily_snapshot failed: %s", e)
         return {"error": str(e)[:200]}
     finally:
         db.close()
