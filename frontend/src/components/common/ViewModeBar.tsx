@@ -71,11 +71,11 @@ function MiniToggle({
     >
       <div
         className={`relative flex-shrink-0 w-7 h-[15px] rounded-full transition-colors duration-150 ${
-          checked ? 'bg-primary' : 'bg-border'
+          checked ? 'bg-primary' : 'bg-input'
         }`}
       >
         <div
-          className={`absolute top-[1.5px] w-3 h-3 bg-white rounded-full shadow-sm transition-transform duration-150 ${
+          className={`absolute top-[1.5px] w-3 h-3 bg-background rounded-full shadow-sm transition-transform duration-150 ${
             checked ? 'translate-x-[13px]' : 'translate-x-[1.5px]'
           }`}
         />
