@@ -71,6 +71,7 @@ body.editing .frame [contenteditable="true"]:focus{outline:2px solid var(--warn)
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .pg{flex:1;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
 .pg>*{flex-shrink:0}
+select.sel{appearance:none;-webkit-appearance:none;font-size:14.5px}
 .ph{display:flex;align-items:center;gap:8px;min-height:36px}
 .ph h1{font-size:20px;font-weight:400;line-height:1.25}
 .ph .sp{flex:1}
@@ -221,7 +222,7 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
   <button data-go="editor">② 문서 편집</button>
   <button data-go="proposals">③ 제안함</button>
   <button data-go="incident">④ 장애 대응</button>
-  <button data-go="history">⑤ 작업 이력</button>
+  <button data-go="work">⑤ 내 작업</button>
   <button data-go="chat">⑥ 채팅</button>
   <button data-go="settings">⑦ 연동 설정</button>
   <span class="r">
@@ -238,9 +239,10 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
     <div class="card"><div class="hd">구성<span class="sp"></span><span class="bx new">새로 만듦</span><span class="bx">있음</span><span class="bx ext">외부</span></div>
     <div class="lay" data-ed>
       <div class="h">입력 · 외부</div><div class="boxes"><span class="bx ext">Jira (SSO)</span><span class="bx ext">Confluence</span><span class="bx ext">Git · 서버 경로 MD</span><span class="bx ext">Claude Code / IDE (MCP)</span></div>
+      <div class="h">작업 등록</div><div class="boxes"><span class="bx new">작업 시작 · 기록 · 완료</span><span class="arr">→</span><span class="bx">work_items · work_item_comments(kind=log)</span><span class="arr">+ 근거 채택</span><span class="bx new">doc_links</span><span class="arr">= 히스토리 본체</span></div>
       <div class="h">입력 · PEP 기록</div><div class="boxes"><span class="bx">work_items</span><span class="bx">k8s_resource_changes</span><span class="bx">service_config_changes</span><span class="bx">common_service_changes</span><span class="bx">incident_analyses</span><span class="bx">playbook_runs · batch_job_runs</span><span class="bx">audit_logs</span><span class="bx">점검 결과</span><span class="bx">llm_ops_reports</span></div>
       <div class="h">① 수집</div><div class="boxes"><span class="bx new">doc_autogen.collect</span><span class="arr">서비스 · 클러스터 · 기간으로 묶음 → 표 · 타임라인 골격 (결정적)</span></div>
-      <div class="h">② 서술</div><div class="boxes"><span class="bx new">generators: history · incident · ops · sop · stale</span><span class="arr">→</span><span class="bx">llm 큐 (Ollama / Claude)</span><span class="arr">근거 번호 필수 · 실패 시 골격만</span></div>
+      <div class="h">② 서술</div><div class="boxes"><span class="bx new">generators: history · incident · ops · sop · stale · unlinked</span><span class="arr">→</span><span class="bx">llm 큐 (Ollama / Claude)</span><span class="arr">근거 번호 필수 · 실패 시 골격만</span></div>
       <div class="h">③ 승인</div><div class="boxes"><span class="bx new">doc_proposals</span><span class="arr">현재 / 제안 나란히 → 승인 · 고쳐서 승인 · 거절</span></div>
       <div class="h">문서 계층</div><div class="boxes"><span class="bx">work_guides +유형·서비스·담당·검토</span><span class="bx">ops_notes</span><span class="bx">commands</span><span class="bx">llm_wiki_pages · documents</span><span class="bx">service_arch_docs</span><span class="bx">mindmap · trend</span><span class="bx new">doc_index</span><span class="bx new">doc_links</span><span class="bx new">doc_comments · watchers</span><span class="bx new">doc_publish_rules</span></div>
       <div class="h">④ 색인</div><div class="boxes"><span class="bx">llm_wiki_chunks</span><span class="arr">←</span><span class="bx new">내장 소스 pep_docs</span><span class="arr">헤딩 청크 · 임베딩 · 키워드 폴백</span></div>
@@ -268,7 +270,7 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
       </div>
       <div class="card"><div class="hd">서비스 × 유형<span class="sp"></span><span class="mut">자동 문서 포함</span><span class="sw on" data-sw></span></div>
         <table class="mx" data-ed>
-          <thead><tr><th>서비스</th><th>SOP</th><th>작업 이력</th><th>장애 대응</th><th>운영 작업</th><th>설계</th><th>회의·기타</th></tr></thead>
+          <thead><tr><th>서비스</th><th>SOP</th><th>작업 기록</th><th>장애 대응</th><th>운영 작업</th><th>설계</th><th>회의·기타</th></tr></thead>
           <tbody>
             <tr><td>K8S</td><td class="c">14<span class="w">2</span></td><td class="c">22</td><td class="c">6<span class="w">1</span></td><td class="c">31</td><td class="c">5</td><td class="c">9</td></tr>
             <tr><td>Cilium</td><td class="c">5</td><td class="c">8</td><td class="c">3<span class="k">1</span></td><td class="c">7</td><td class="c">2</td><td class="c">1</td></tr>
@@ -307,12 +309,13 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
   <div class="body">
     <div class="docwrap">
       <div class="doc">
-        <div class="alert" style="margin-bottom:16px"><i data-i="clock"></i>오래됨 — 9월 이후 Keycloak 구성 변경 3건<span class="sp"></span><button class="btn sm" data-go="history">변경 보기</button></div>
+        <div class="alert" style="margin-bottom:16px"><i data-i="clock"></i>오래됨 — 9월 이후 Keycloak 구성 변경 3건<span class="sp"></span><button class="btn sm" data-go="work">변경 보기</button></div>
         <div class="dh"><h1 contenteditable="true" spellcheck="false">Keycloak 인증서 교체 SOP</h1>
           <span class="flow" id="flow"><span class="done">초안</span><span class="on">검토</span><span>승인</span><span>오래됨</span><span>보관</span></span>
         </div>
         <div class="row" style="justify-content:flex-end;margin-top:10px">
           <button class="btn" data-toast-err="Confluence 게시 실패|원격 페이지가 v14 로 앞서 있습니다 (로컬 기준 v12) — 「덮어쓰고 게시」 확인 필요"><i data-i="cloudUp"></i>게시</button>
+          <button class="btn" data-go="work"><i data-i="play"></i>이 절차로 작업 시작</button>
           <button class="btn" data-toast="Jira 이슈 OPS-913 을 만들고 문서에 연결했습니다"><i data-i="link"></i>이슈 만들기</button>
           <button class="btn ic" title="하위 문서" aria-label="하위 문서"><i data-i="plus"></i></button>
           <button class="btn danger"><i data-i="trash"></i>삭제</button>
@@ -361,7 +364,8 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
         <table data-ed><thead><tr><th>대상</th><th>관계</th><th>상태</th></tr></thead><tbody>
           <tr><td><a>OPS-640</a> 인증서 만료</td><td>근거</td><td class="mut">완료</td></tr>
           <tr><td><a>OPS-913</a> SOP 현행화</td><td>조치</td><td class="mut">진행</td></tr>
-          <tr><td><a>prod-a</a></td><td>대상</td><td class="mut">—</td></tr>
+          <tr><td><a>인증서 만료 대응</a> 작업</td><td>수행</td><td class="mut">09-02</td></tr>
+          <tr><td><a>인증서 교체</a> 작업</td><td>수행</td><td class="mut">진행 중</td></tr>
           <tr><td><a>변경 #4821</a></td><td>근거</td><td class="mut">11-02</td></tr>
         </tbody></table><span class="addrow">+ 연결</span>
       </div>
@@ -380,21 +384,21 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
     <div class="row">
       <span class="chip on" data-chip>대기 <b id="pendN">4</b></span><span class="chip" data-chip>승인</span><span class="chip" data-chip>거절</span><span class="chip" data-chip>실패 <b>1</b></span>
       <span style="width:8px"></span>
-      <span class="chip" data-chip>작업 이력</span><span class="chip" data-chip>장애 대응</span><span class="chip" data-chip>운영 작업</span><span class="chip" data-chip>SOP</span><span class="chip" data-chip>AI 편집</span><span class="chip" data-chip>채팅·MCP</span>
+      <span class="chip" data-chip>작업 요약</span><span class="chip" data-chip>장애 대응</span><span class="chip" data-chip>운영 작업</span><span class="chip" data-chip>SOP</span><span class="chip" data-chip>AI 편집</span><span class="chip" data-chip>채팅·MCP</span>
     </div>
     <div class="card"><div class="hd">제안</div>
       <table id="propTable" data-ed>
         <thead><tr><th class="st" aria-label="상태"></th><th>제안</th><th>생성기</th><th>서비스</th><th>기간</th><th class="num">근거</th><th>대상 문서</th><th>생성</th></tr></thead>
         <tbody>
-          <tr class="selr" data-prop><td class="st"><i data-i="dot" class="lv-info"></i></td><td><a>Cilium 작업 이력 2026-W51</a></td><td>작업 이력</td><td>Cilium</td><td class="mut">12-15 ~ 12-19</td><td class="num">14</td><td class="mut">새 문서</td><td class="mut">오늘 06:31</td></tr>
+          <tr class="selr" data-prop><td class="st"><i data-i="dot" class="lv-info"></i></td><td><a>Cilium 주간 작업 2026-W51</a></td><td>작업 요약</td><td>Cilium</td><td class="mut">12-15 ~ 12-19</td><td class="num">14</td><td class="mut">새 문서</td><td class="mut">오늘 06:31</td></tr>
           <tr data-prop><td class="st"><i data-i="dot" class="lv-info"></i></td><td><a>MinIO 디스크 풀 장애 사후 보고</a></td><td>장애 대응</td><td>MinIO</td><td class="mut">12-17</td><td class="num">23</td><td class="mut">새 문서</td><td class="mut">어제 22:40</td></tr>
           <tr data-prop><td class="st"><i data-i="dot" class="lv-info"></i></td><td><a>Keycloak 인증서 교체 SOP — 절차 2</a></td><td>AI 편집</td><td>Keycloak</td><td class="mut">—</td><td class="num">2</td><td><a>Keycloak 인증서 교체 SOP</a></td><td class="mut">오늘 10:02</td></tr>
           <tr data-prop><td class="st"><i data-i="dot" class="lv-info"></i></td><td><a>Nexus 정리 정책 SOP 초안</a></td><td>SOP</td><td>Nexus</td><td class="mut">반복 업무 5건</td><td class="num">9</td><td class="mut">새 문서</td><td class="mut">12-16</td></tr>
-          <tr><td class="st"><i data-i="alert" class="lv-crit"></i></td><td>ArgoCD 작업 이력 2026-W51</td><td>작업 이력</td><td>ArgoCD</td><td class="mut">—</td><td class="num">—</td><td class="mut">—</td><td class="mut" title="LLM 응답 시간 초과(120초) — 골격만으로 다시 생성 가능">실패 · 시간 초과</td></tr>
+          <tr><td class="st"><i data-i="alert" class="lv-crit"></i></td><td>ArgoCD 주간 작업 2026-W51</td><td>작업 요약</td><td>ArgoCD</td><td class="mut">—</td><td class="num">—</td><td class="mut">—</td><td class="mut" title="LLM 응답 시간 초과(120초) — 골격만으로 다시 생성 가능">실패 · 시간 초과</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="row"><span id="propTitle" style="font-weight:500">Cilium 작업 이력 2026-W51</span><span class="tag">근거 14</span><span class="tag unk">확인 필요 1</span><span style="flex:1"></span>
+    <div class="row"><span id="propTitle" style="font-weight:500">Cilium 주간 작업 2026-W51</span><span class="tag">근거 14</span><span class="tag unk">확인 필요 1</span><span style="flex:1"></span>
       <button class="btn" data-reject>거절</button><button class="btn" data-go="editor">고쳐서 승인</button><button class="btn p" data-accept>승인</button></div>
     <div class="two">
       <div class="card"><div class="hd">현재</div><div class="bd mut">새 문서 — 게시 위치 OPS / Cilium / 작업 이력</div></div>
@@ -402,7 +406,7 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
         <div class="bd" contenteditable="true" spellcheck="false">
           <h3>요약</h3>
           <p>이번 주 Cilium 은 prod-a 1.15→1.16 업그레이드 사전 점검과 BPF 맵 압박 대응이 중심이었다<span class="ref">OPS-871</span><span class="ref">점검 #2231</span>. conntrack 맵 사용률 92% 경보 2회 뒤 <code>bpf-ct-global-tcp-max</code> 를 상향했다<span class="ref">변경 #4930</span>. <span class="unk">업그레이드 일정은 다음 주 화요일로 보인다</span><span class="ref">?</span></p>
-          <h3>완료 업무</h3>
+          <h3>완료한 작업</h3>
           <table><thead><tr><th>키</th><th>제목</th><th>담당</th><th>완료</th></tr></thead><tbody><tr><td><a>OPS-871</a></td><td>1.16 사전 점검</td><td>박지훈</td><td class="mut">12-16</td></tr><tr><td><a>OPS-879</a></td><td>CT 맵 상향</td><td>정하늘</td><td class="mut">12-17</td></tr></tbody></table>
           <h3>구성 변경</h3>
           <table><thead><tr><th>#</th><th>대상</th><th>내용</th></tr></thead><tbody><tr><td>4930</td><td>cilium-config</td><td>bpf-ct-global-tcp-max 524288→1048576</td></tr></tbody></table>
@@ -438,22 +442,77 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
   </div></div>
 </section>
 
-<!-- ⑤ 작업 이력 -->
-<section class="screen" id="s-history" data-side="docs" data-k="history">
-  <div class="pg">
-    <div class="ph"><h1>작업 이력</h1><span class="info"><i data-i="info"></i><span class="tip">서비스별 업무·변경·실행·장애를 한 타임라인으로. 「요약 문서」는 제안함으로 간다.</span></span><span class="sp"></span>
-      <button class="btn" data-toast="Keycloak 90일 작업 이력 요약 생성 요청 — 제안함으로 들어갑니다"><i data-i="sparkles"></i>요약 문서</button></div>
-    <div class="row"><span class="sel">서비스: Keycloak</span><span class="sel">클러스터: 전체</span><span class="sel">기간: 90일</span><span style="width:8px"></span>
-      <span class="chip on" data-chip>업무</span><span class="chip on" data-chip>변경</span><span class="chip on" data-chip>실행</span><span class="chip on" data-chip>장애</span><span class="chip" data-chip>점검</span></div>
-    <div class="card"><div class="hd">타임라인<span class="mut">6건</span></div>
-      <table data-ed><thead><tr><th class="st" aria-label="상태"></th><th>시각</th><th>종류</th><th>대상</th><th>내용</th><th>누가</th><th>문서</th></tr></thead><tbody>
-        <tr><td class="st"><i data-i="clock" class="lv-warn"></i></td><td class="mut">12-11 16:20</td><td>변경</td><td>prod-a · keycloak</td><td>KC_PROXY_HEADERS 추가</td><td>정하늘</td><td><span class="bdg warn" title="이 변경 뒤로 SOP 가 검토되지 않음">SOP 오래됨</span></td></tr>
-        <tr><td class="st"></td><td class="mut">12-09 10:05</td><td>업무</td><td><a>OPS-902</a></td><td>realm 토큰 수명 조정</td><td>이서연</td><td><a>주간 W50</a></td></tr>
-        <tr><td class="st"><i data-i="clock" class="lv-warn"></i></td><td class="mut">11-02 09:40</td><td>변경</td><td>prod-a · keycloak</td><td>StatefulSet → Deployment</td><td>박지훈</td><td><span class="bdg warn">SOP 오래됨</span></td></tr>
-        <tr><td class="st"></td><td class="mut">11-02 09:12</td><td>실행</td><td>플레이북 kc-upgrade</td><td>21.1 → 22.0 업그레이드 · 성공</td><td>박지훈</td><td><a>운영 기록 11-02</a></td></tr>
-        <tr><td class="st"><i data-i="alert" class="lv-crit"></i></td><td class="mut">10-14 02:11</td><td>장애</td><td>prod-b</td><td>SSO 로그인 실패 38분</td><td class="mut">—</td><td><a>사후 보고</a></td></tr>
-        <tr><td class="st"></td><td class="mut">09-02 14:11</td><td>업무</td><td><a>OPS-640</a></td><td>인증서 만료 대응</td><td>이서연</td><td><a>인증서 교체 SOP</a></td></tr>
-      </tbody></table></div>
+<!-- ⑤ 내 작업 -->
+<section class="screen" id="s-work" data-side="docs" data-k="work">
+  <div class="pg" data-tabs>
+    <div class="ph"><h1>내 작업</h1><span class="info"><i data-i="info"></i><span class="tip">하는 일을 시작·기록·완료하면 그대로 히스토리가 된다. 같은 시간 같은 서비스·클러스터의 변경·실행·알림은 근거 후보로 자동으로 붙는다. 업무 관리·Jira·주간보고와 같은 데이터.</span></span><span class="sp"></span>
+      <div class="seg"><a class="on" data-tab="run">진행 <b id="runN">2</b></a><a data-tab="hist">히스토리</a></div></div>
+    <div class="row" id="startBar">
+      <input id="startTitle" class="search" style="color:var(--fg);outline:none" placeholder="지금 하는 작업" aria-label="작업 제목">
+      <select class="sel" id="startSvc" aria-label="서비스"><option>Keycloak</option><option>K8S</option><option>Cilium</option><option>Jenkins</option><option>ArgoCD</option><option>Nexus</option><option>MinIO</option></select>
+      <select class="sel" id="startCl" aria-label="클러스터"><option>prod-a</option><option>prod-b</option><option>dev</option><option>전체</option></select>
+      <select class="sel" aria-label="종류"><option>변경</option><option>정기</option><option>장애</option><option>요청</option></select>
+      <select class="sel" aria-label="SOP"><option>SOP 없음</option><option>Keycloak 인증서 교체 SOP</option><option>Cilium 1.16 업그레이드 절차</option></select>
+      <input class="sel" style="min-width:110px;width:110px;outline:none" placeholder="Jira 키" aria-label="Jira 키">
+      <button class="btn p" data-start><i data-i="play"></i>시작</button>
+    </div>
+    <div class="tp on" data-tp="run">
+      <div style="display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start">
+        <div class="card"><div class="hd">진행 중</div>
+          <table id="runRows"><thead><tr><th>작업</th><th>서비스</th><th>시작</th><th class="num">기록</th></tr></thead><tbody>
+            <tr class="selr" data-run data-svc="Keycloak" data-cl="prod-a"><td><a>인증서 교체</a></td><td>Keycloak</td><td class="mut">10:12</td><td class="num">4</td></tr>
+            <tr data-run data-svc="Nexus" data-cl="전체"><td><a>정리 정책 적용</a></td><td>Nexus</td><td class="mut">어제 17:40</td><td class="num">2</td></tr>
+          </tbody></table></div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card"><div class="hd"><span id="wTitle">인증서 교체</span><span class="mut" id="wMeta">Keycloak · prod-a · 변경 · 10:12 시작</span><span class="sp"></span><a class="tag cf">OPS-913</a><button class="btn sm p" data-finish-open>완료</button></div>
+            <div class="bd" style="padding:0">
+              <div style="padding:10px 16px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--border)">절차 · <a data-go="editor">Keycloak 인증서 교체 SOP</a> <span class="mut">2/4</span></div>
+              <table id="steps"><tbody>
+                <tr><td class="st"><input type="checkbox" checked aria-label="완료"></td><td>준비 — 인증서 Nexus 업로드 · 만료일 확인</td><td class="mut">10:20</td></tr>
+                <tr><td class="st"><input type="checkbox" checked aria-label="완료"></td><td>Secret keycloak-tls 교체</td><td class="mut">10:31</td></tr>
+                <tr><td class="st"><input type="checkbox" aria-label="완료"></td><td>Keycloak 롤링 재시작 <span class="bdg warn" title="기록: StatefulSet 대신 Deployment 로 재시작 — 완료 때 SOP 개선 제안 가능">SOP 와 다름</span></td><td class="mut"></td></tr>
+                <tr><td class="st"><input type="checkbox" aria-label="완료"></td><td>Ingress TLS · 연동 앱 SSO 확인</td><td class="mut"></td></tr>
+              </tbody></table>
+            </div>
+          </div>
+          <div class="card"><div class="hd">기록<span class="mut" id="logN">4</span></div>
+            <table id="logRows"><tbody>
+              <tr><td class="mut" style="width:70px">10:12</td><td>시작 — prod-a 먼저, prod-b 는 내일</td></tr>
+              <tr><td class="mut">10:20</td><td>새 인증서 만료 2027-12-17 확인</td></tr>
+              <tr><td class="mut">10:31</td><td><code style="font-size:13px">kubectl -n sso apply -f keycloak-tls.yaml</code></td></tr>
+              <tr><td class="mut">10:38</td><td>StatefulSet 아님 → <code style="font-size:13px">rollout restart deploy/keycloak</code></td></tr>
+            </tbody></table>
+            <div class="mini"><input id="logIn" placeholder="한 줄 기록 · Enter" aria-label="기록"><button class="btn" data-log>기록</button></div>
+          </div>
+          <div class="card"><div class="hd">근거 후보<span class="info"><i data-i="info"></i><span class="tip">작업 시간(시작 10분 전 ~ 지금) × 같은 서비스·클러스터의 변경·실행·알림. 내가 한 것은 기본 체크. 체크한 것만 작업에 연결된다.</span></span><span class="sp"></span><span class="mut" id="evN">2/4 채택</span></div>
+            <table id="evRows"><thead><tr><th class="st" aria-label="채택"></th><th>시각</th><th>종류</th><th>내용</th><th>누가</th></tr></thead><tbody>
+              <tr><td class="st"><input type="checkbox" checked aria-label="채택"></td><td class="mut">10:31</td><td>K8S 변경</td><td>Secret sso/keycloak-tls 수정</td><td>나</td></tr>
+              <tr><td class="st"><input type="checkbox" checked aria-label="채택"></td><td class="mut">10:38</td><td>K8S 변경</td><td>Deployment sso/keycloak 재시작</td><td>나</td></tr>
+              <tr><td class="st"><input type="checkbox" aria-label="채택"></td><td class="mut">10:39</td><td>알림</td><td>KeycloakPodNotReady warning · 해제 10:41</td><td class="mut">시스템</td></tr>
+              <tr><td class="st"><input type="checkbox" aria-label="채택"></td><td class="mut">10:05</td><td>구성 변경</td><td>ingress-nginx ConfigMap ssl-protocols</td><td class="mut">정하늘</td></tr>
+            </tbody></table>
+          </div>
+          <div class="card" id="finishBox" style="display:none"><div class="hd">완료</div>
+            <div class="bd" style="display:flex;flex-direction:column;gap:10px">
+              <div class="row"><span class="seg" id="outcome"><a class="on">성공</a><a>부분</a><a>실패</a><a>취소</a></span><input id="outText" class="search" style="color:var(--fg);outline:none" placeholder="한 줄 결과" aria-label="결과"></div>
+              <label class="row" style="font-size:14px"><input type="checkbox" checked> Jira OPS-913 에 결과 댓글 · 상태 완료</label>
+              <label class="row" style="font-size:14px"><input type="checkbox" id="sopSug" checked> SOP 개선 제안 — 3단계가 SOP 와 다름</label>
+              <label class="row" style="font-size:14px"><input type="checkbox"> 운영 노트로 남기기</label>
+              <div class="row" style="justify-content:flex-end"><button class="btn" data-finish-cancel>취소</button><button class="btn p" data-finish>완료</button></div>
+            </div></div>
+        </div>
+      </div>
+    </div>
+    <div class="tp" data-tp="hist">
+      <div class="row"><span class="sel">서비스: 전체</span><span class="sel">클러스터: 전체</span><span class="sel">담당: 나</span><span class="sel">기간: 90일</span><span class="sp" style="flex:1"></span><button class="btn" data-toast="이번 주 작업 요약 생성 요청 — 제안함으로 들어갑니다"><i data-i="sparkles"></i>주간 요약</button></div>
+      <div class="card" style="margin-top:16px"><div class="hd">완료한 작업</div>
+        <table data-ed id="histRows"><thead><tr><th class="st" aria-label="결과"></th><th>작업</th><th>서비스</th><th>클러스터</th><th>종류</th><th>담당</th><th>기간</th><th class="num">근거</th><th>결과</th><th>SOP</th></tr></thead><tbody>
+          <tr><td class="st"><i data-i="alert" class="lv-warn"></i></td><td><a>realm 토큰 수명 조정</a></td><td>Keycloak</td><td>prod-a</td><td>요청</td><td>이서연</td><td class="mut">12-09 10:05 · 40분</td><td class="num">1</td><td>부분 — prod-b 미적용</td><td class="mut">—</td></tr>
+          <tr><td class="st"></td><td><a>CT 맵 상향</a></td><td>Cilium</td><td>prod-a</td><td>장애</td><td>정하늘</td><td class="mut">12-17 14:50 · 1시간 10분</td><td class="num">3</td><td>성공</td><td class="mut">—</td></tr>
+          <tr><td class="st"></td><td><a>21.1 → 22.0 업그레이드</a></td><td>Keycloak</td><td>prod-a</td><td>변경</td><td>박지훈</td><td class="mut">11-02 09:00 · 2시간</td><td class="num">5</td><td>성공</td><td><a>업그레이드 SOP</a></td></tr>
+          <tr><td class="st"></td><td><a>인증서 만료 대응</a></td><td>Keycloak</td><td>prod-b</td><td>장애</td><td>이서연</td><td class="mut">09-02 13:30 · 50분</td><td class="num">4</td><td>성공</td><td><a>인증서 교체 SOP</a></td></tr>
+        </tbody></table></div>
+    </div>
   </div>
 </section>
 
@@ -489,11 +548,12 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
     <div class="seg"><a class="on" data-tab="gen">자동 정리</a><a data-tab="pub">Confluence 게시</a><a data-tab="jira">Jira</a><a data-tab="mcp">MCP</a></div>
     <div class="tp on" data-tp="gen"><div class="card"><div class="hd">생성기</div>
       <table data-ed><thead><tr><th>생성기</th><th>주기</th><th>대상 서비스</th><th>모델</th><th>바로 게시</th><th>켜짐</th><th>마지막</th></tr></thead><tbody>
-        <tr><td>작업 이력</td><td contenteditable="true">금 16:30</td><td contenteditable="true">K8S, Cilium, Keycloak, ArgoCD</td><td>기본</td><td><span class="sw" data-sw></span></td><td><span class="sw on" data-sw></span></td><td class="mut">12-12 · 4건</td></tr>
+        <tr><td>작업 요약</td><td contenteditable="true">금 16:30</td><td contenteditable="true">K8S, Cilium, Keycloak, ArgoCD</td><td>기본</td><td><span class="sw" data-sw></span></td><td><span class="sw on" data-sw></span></td><td class="mut">12-12 · 4건</td></tr>
         <tr><td>장애 대응</td><td contenteditable="true">분석 완료 시</td><td contenteditable="true">전체</td><td>Claude</td><td><span class="sw" data-sw></span></td><td><span class="sw on" data-sw></span></td><td class="mut">어제 · 1건</td></tr>
         <tr><td>운영 작업</td><td contenteditable="true">매일 00:40</td><td contenteditable="true">K8S</td><td>기본</td><td><span class="sw on" data-sw></span></td><td><span class="sw on" data-sw></span></td><td class="mut">오늘 · 1건</td></tr>
         <tr><td>SOP 초안</td><td contenteditable="true">월 07:10</td><td contenteditable="true">전체 · 반복 5회 이상</td><td>Claude</td><td><span class="sw" data-sw></span></td><td><span class="sw on" data-sw></span></td><td class="mut">12-16 · 1건</td></tr>
         <tr><td>오래됨 감지</td><td contenteditable="true">매일 06:00</td><td contenteditable="true">전체</td><td class="mut">—</td><td class="mut">—</td><td><span class="sw on" data-sw></span></td><td class="mut">오늘 · 6건</td></tr>
+        <tr><td>미등록 변경 알림</td><td contenteditable="true">매일 18:00</td><td contenteditable="true">전체</td><td class="mut">—</td><td class="mut">—</td><td><span class="sw on" data-sw></span></td><td class="mut">어제 · 3명</td></tr>
       </tbody></table></div></div>
     <div class="tp" data-tp="pub"><div class="card"><div class="hd">게시 매핑<span class="info"><i data-i="info"></i><span class="tip">서비스 × 유형 → 스페이스·상위 페이지. 승인 시 게시를 켠 칸만 자동 게시(충돌 시 「재게시 필요」).</span></span></div>
       <table data-ed><thead><tr><th>서비스</th><th>유형</th><th>스페이스</th><th>상위 페이지</th><th>라벨</th><th>승인 시 게시</th></tr></thead><tbody id="pubRows">
@@ -566,7 +626,7 @@ const NOTES={
  editor:'<b>② 문서 보기·편집 <code>/documents/d/:id</code></b> — 지금 <code>/work-guides/:id</code> 읽기 화면 모양(제목·배지 줄·게시/수정/삭제) + 상태 흐름 + 서식 줄. 본문은 직접 고칠 수 있고, 글자를 선택하면 AI 동작 → 결과는 <b>제안</b>. 「게시」는 충돌 오류 토스트 예시.',
  proposals:'<b>③ 제안함 <code>/documents/proposals</code></b> — LLM 위키 「변경 제안」과 같은 현재/제안 나란히 카드. 근거 칩 없는 문장은 「확인 필요」(노란 배경). 승인하면 대기 수가 줄어든다.',
  incident:'<b>④ 장애 대응</b> — 장애 분석 완료 시 생성. 타임라인은 알림·이벤트·변경·실행에서 결정적으로 모은 표, LLM 은 원인 서술만. 조치를 골라 Jira 이슈로.',
- history:'<b>⑤ 작업 이력 <code>/documents/history</code></b> — 서비스별 업무·변경·실행·장애 통합 타임라인. 변경 뒤로 검토 안 된 SOP 는 「SOP 오래됨」.',
+ work:'<b>⑤ 내 작업 <code>/documents/work</code></b> — 위 한 줄에 제목을 쓰고 「시작」. 진행 중인 작업을 고르면 SOP 절차 체크리스트·한 줄 기록·<b>근거 후보</b>(같은 시간·서비스·클러스터의 변경·실행·알림, 내가 한 것은 기본 체크)가 보인다. 「완료」 → 결과를 적으면 「히스토리」 탭으로 옮겨 가고, SOP 와 다르게 한 단계는 제안함에 SOP 개선 제안으로 들어간다. 저장은 업무 관리(<code>work_items</code>)와 같은 데이터.',
  chat:'<b>⑥ 채팅 <code>/assistant</code></b> — 지금 DEVOPS AI ASSISTANT 화면 그대로. <code>docs_search</code> 도구로 근거 표를 붙이고 「문서로 저장」 → 제안함.',
  settings:'<b>⑦ 문서 연동 <code>/documents/settings</code></b> — LLM 위키와 같은 세그먼트 탭. 생성기 주기·대상·모델, Confluence 게시 매핑, Jira 기본값, MCP 토큰·도구·외부 서버. 노란 칸은 바로 고칠 수 있다.'
 };
@@ -576,7 +636,7 @@ const SIDE={
   <a class="it" data-go="home" data-k="home">${svg('grid')}전체<span class="n">318</span></a>
   <a class="it" data-go="home">${svg('file')}내 문서<span class="n">24</span></a>
   <a class="it" data-go="proposals" data-k="proposals">${svg('inbox')}제안함<span class="w" data-pend>4</span></a>
-  <a class="it" data-go="history" data-k="history">${svg('history')}작업 이력</a>
+  <a class="it" data-go="work" data-k="work">${svg('history')}내 작업<span class="n" data-runn>2</span></a>
   <div class="grp">${svg('chevDown')}서비스<span class="n">8</span></div>
   <div class="sub"><a class="it" data-go="home">K8S<span class="n">87</span></a><a class="it" data-go="home">Cilium<span class="n">26</span></a><a class="it" data-go="home">Keycloak<span class="w">1</span></a><a class="it" data-go="home">Jenkins<span class="n">18</span></a><a class="it" data-go="home">ArgoCD<span class="n">13</span></a><a class="it" data-go="home">Nexus<span class="w">1</span></a><a class="it" data-go="home">MinIO<span class="n">9</span></a></div>
   <div class="grp">${svg('chevRight')}다른 종류<span class="n">5</span></div>
@@ -602,7 +662,7 @@ function shell(sec){
     <div class="body">${SIDE[s]?`<aside class="side">${SIDE[s]}</aside>`:''}<div class="main">${inner}</div></div></div></div>`;
 }
 
-const KEY='pep-docs-hub-mock-v2';
+const KEY='pep-docs-hub-mock-v3';
 const store=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return{}}};
 const lsSet=v=>{try{localStorage.setItem(KEY,v)}catch{}};
 document.querySelectorAll('.screen').forEach(shell);
@@ -629,13 +689,16 @@ function toast(m,err,sub){const t=document.getElementById('toast');t.className='
 const pending=()=>document.querySelectorAll('#propTable tr[data-prop]:not(.done)').length;
 function syncPend(){const n=pending();document.querySelectorAll('[data-pend]').forEach(x=>x.textContent=n);const p=document.getElementById('pendN');if(p)p.textContent=n;}
 
+const hhmm=()=>{const n=new Date();return String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')};
+function syncRun(){const n=document.querySelectorAll('#runRows tr[data-run]').length;document.querySelectorAll('[data-runn]').forEach(x=>x.textContent=n);const e=document.getElementById('runN');if(e)e.textContent=n;}
+function addLog(){const i=document.getElementById('logIn'),v=i.value.trim();if(!v)return;const r=document.createElement('tr');r.innerHTML='<td class="mut"></td><td></td>';r.cells[0].textContent=hhmm();r.cells[1].textContent=v;document.querySelector('#logRows tbody').appendChild(r);i.value='';const n=document.querySelectorAll('#logRows tr').length;document.getElementById('logN').textContent=n;const s=document.querySelector('#runRows tr.selr');if(s)s.cells[3].textContent=n;save();}
 document.getElementById('editToggle').onclick=e=>{editing=!editing;document.body.classList.toggle('editing',editing);e.target.classList.toggle('on',editing);setEditable(editing);if(!editing){save();toast('수정 내용을 이 브라우저에 저장했습니다')}};
 document.getElementById('resetBtn').onclick=()=>{try{localStorage.removeItem(KEY)}catch{}location.reload()};
 document.getElementById('exportBtn').onclick=async()=>{save();const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;try{await navigator.clipboard.writeText(html);toast('고친 목업 HTML 을 클립보드에 복사했습니다')}catch(e){toast('클립보드 복사 실패',true,e.message||'브라우저가 복사를 막았습니다')}};
 document.addEventListener('input',e=>{if(e.target.id==='note')saved['note-'+cur]=e.target.innerHTML;clearTimeout(window._sv);window._sv=setTimeout(()=>{save();const s=document.querySelector('#s-editor #saved');if(s)s.textContent='저장됨 · 방금'},600)});
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-chip],[data-sw],[data-panel],[data-tab],[data-send],[data-toast],[data-toast-err],[data-approve],[data-prop],[data-accept],[data-reject],[data-sugg],[data-ai],[data-mkissue],[data-save-doc],[data-addrow],[data-cmd],[data-send-cmt],.mx td.c,.flow span,.fold');
+  const t=e.target.closest('[data-go],[data-chip],[data-sw],[data-panel],[data-tab],[data-send],[data-toast],[data-toast-err],[data-approve],[data-prop],[data-accept],[data-reject],[data-sugg],[data-ai],[data-mkissue],[data-save-doc],[data-addrow],[data-cmd],[data-send-cmt],[data-run],[data-start],[data-log],[data-finish-open],[data-finish-cancel],[data-finish],#outcome a,.mx td.c,.flow span,.fold');
   if(!t||(editing&&!t.matches('[data-go],[data-tab],[data-sw]')))return;
   if(t.matches('.mx td.c')){document.querySelectorAll('.mx td.c').forEach(c=>c.classList.remove('on'));t.classList.add('on');document.getElementById('mxFilter').textContent=t.parentElement.cells[0].textContent+' · '+t.closest('table').tHead.rows[0].cells[t.cellIndex].textContent;return;}
   if(t.matches('.flow span')){const sp=[...t.parentElement.children],i=sp.indexOf(t);sp.forEach((s,j)=>{s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});toast('상태 → '+t.textContent);return;}
@@ -658,6 +721,16 @@ document.addEventListener('click',e=>{
     box.innerHTML=`<b style="font-weight:500">AI ${lab} 제안</b> · 선택 ${sel.length}자<br><span class="ins">${d.ai==='steps'?'1. 준비 확인 → 2. Secret 교체 → 3. 재시작 → 4. 확인':d.ai==='sum'?'인증서를 Nexus 에서 받아 Secret 교체 후 재시작, SSO 연동 앱까지 확인한다.':(sel||'문장')+' (다듬음)'}</span><div class="acts"><button class="btn p sm" data-sugg="ok">반영</button><button class="btn sm" data-sugg="no">무시</button></div>`;
     document.getElementById('docBody').appendChild(box);box.scrollIntoView({block:'nearest'});return;}
   if(d.cmd){const[c,v]=d.cmd.split(':');document.execCommand(c,false,v);return;}
+  if('run' in d){document.querySelectorAll('#runRows tr').forEach(r=>r.classList.toggle('selr',r===t));document.getElementById('wTitle').textContent=t.cells[0].textContent;document.getElementById('wMeta').textContent=t.dataset.svc+' · '+t.dataset.cl+' · '+t.cells[2].textContent+' 시작';return;}
+  if('start' in d){const ti=document.getElementById('startTitle'),v=ti.value.trim();if(!v){toast('작업 제목이 비어 있습니다',true,'제목 한 줄이면 시작할 수 있습니다');ti.focus();return;}const svc=document.getElementById('startSvc').value,cl=document.getElementById('startCl').value;const r=document.createElement('tr');r.dataset.run='';r.dataset.svc=svc;r.dataset.cl=cl;r.innerHTML='<td><a></a></td><td></td><td class="mut"></td><td class="num">0</td>';r.cells[0].firstChild.textContent=v;r.cells[1].textContent=svc;r.cells[2].textContent=hhmm();document.querySelector('#runRows tbody').prepend(r);ti.value='';r.click();syncRun();save();toast('작업을 시작했습니다 — 업무 관리에도 진행 중으로 보입니다');return;}
+  if('log' in d){addLog();return;}
+  if('finishOpen' in d){document.getElementById('finishBox').style.display='';document.getElementById('outText').focus();return;}
+  if('finishCancel' in d){document.getElementById('finishBox').style.display='none';return;}
+  if(t.matches('#outcome a')){[...t.parentElement.children].forEach(a=>a.classList.toggle('on',a===t));return;}
+  if('finish' in d){const r=document.querySelector('#runRows tr.selr');if(!r)return;const oc=document.querySelector('#outcome a.on').textContent,tx=document.getElementById('outText').value.trim(),ev=document.querySelectorAll('#evRows input:checked').length,sug=document.getElementById('sopSug').checked;
+    const h=document.createElement('tr');h.innerHTML='<td class="st"></td><td><a></a></td><td></td><td></td><td>변경</td><td>나</td><td class="mut"></td><td class="num"></td><td></td><td class="mut">—</td>';h.cells[1].firstChild.textContent=r.cells[0].textContent;h.cells[2].textContent=r.dataset.svc;h.cells[3].textContent=r.dataset.cl;h.cells[6].textContent='오늘 '+r.cells[2].textContent+' · 방금 완료';h.cells[7].textContent=ev;h.cells[8].textContent=oc+(tx?' — '+tx:'');if(oc!=='성공')h.cells[0].innerHTML='<i class="lv-warn">'+svg('alert')+'</i>';document.querySelector('#histRows tbody').prepend(h);
+    if(sug){const p=document.createElement('tr');p.dataset.prop='';p.innerHTML='<td class="st"><i class="lv-info">'+svg('dot')+'</i></td><td><a>Keycloak 인증서 교체 SOP — 3단계</a></td><td>SOP 개선</td><td></td><td class="mut">작업 기록</td><td class="num"></td><td><a>Keycloak 인증서 교체 SOP</a></td><td class="mut">방금</td>';p.cells[3].textContent=r.dataset.svc;p.cells[5].textContent=ev;document.querySelector('#propTable tbody').prepend(p);syncPend();}
+    r.remove();document.getElementById('finishBox').style.display='none';const n=document.querySelector('#runRows tr[data-run]');if(n)n.click();syncRun();save();toast('작업을 완료해 히스토리에 남겼습니다'+(sug?' · SOP 개선 제안을 제안함에 넣었습니다':''));return;}
   if('mkissue' in d){let n=914;document.querySelectorAll('#actRows tr').forEach(r=>{const cb=r.querySelector('input');if(cb.checked&&r.cells[4].textContent==='—'){r.cells[4].innerHTML='<a>OPS-'+(n++)+'</a>';cb.checked=false}});save();toast('Jira 이슈를 만들고 문서에 연결했습니다');return;}
   if('saveDoc' in d){const tb=document.querySelector('#propTable tbody'),r=document.createElement('tr');r.dataset.prop='';r.innerHTML=`<td class="st"><i class="lv-info">${svg('dot')}</i></td><td><a>Cilium conntrack 맵 포화 대응 SOP 초안</a></td><td>채팅</td><td>Cilium</td><td class="mut">—</td><td class="num">3</td><td class="mut">새 문서</td><td class="mut">방금</td>`;tb.prepend(r);syncPend();save();toast('제안함에 SOP 초안을 넣었습니다');return;}
   if(d.addrow){const tb=document.getElementById(d.addrow),c=tb.rows[0].cloneNode(true);[...c.cells].forEach(td=>{if(td.getAttribute('contenteditable')==='true')td.textContent=''});tb.appendChild(c);c.cells[0].focus();save();return;}
@@ -666,11 +739,14 @@ document.addEventListener('click',e=>{
     const a=document.createElement('div');a.className='ma';a.innerHTML='문서 3건에서 찾았습니다 — 가장 가까운 근거는 <a>Keycloak 인증서 교체 SOP</a> §2 절차입니다<sup>1</sup>.<div class="cite"><table><thead><tr><th>#</th><th>근거</th><th>위치</th></tr></thead><tbody><tr><td>1</td><td><a>Keycloak 인증서 교체 SOP</a></td><td class="mut">2. 절차</td></tr></tbody></table></div>';
     setTimeout(()=>{m.appendChild(a);m.scrollTop=m.scrollHeight},400);return;}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-chatpanel] input')){e.target.closest('[data-chatpanel]').querySelector('[data-send]').click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='logIn'){addLog();return;}if(e.key==='Enter'&&e.target.id==='startTitle'){document.querySelector('[data-start]').click();return;}if(e.key==='Enter'&&e.target.matches('[data-chatpanel] input')){e.target.closest('[data-chatpanel]').querySelector('[data-send]').click()}});
 document.addEventListener('mouseup',e=>{const pop=document.getElementById('aipop');if(!e.target.closest('#docBody')){if(!e.target.closest('#aipop'))pop.style.display='none';return;}
   const s=window.getSelection();if(s.toString().trim().length<4){pop.style.display='none';return;}
   const r=s.getRangeAt(0).getBoundingClientRect(),host=pop.parentElement.getBoundingClientRect();pop.style.left=(r.left-host.left)+'px';pop.style.top=(r.top-host.top+pop.parentElement.scrollTop-34)+'px';pop.style.display='flex';});
-syncPend();go('home');
+document.addEventListener('change',e=>{if(e.target.closest('#evRows'))document.getElementById('evN').textContent=document.querySelectorAll('#evRows input:checked').length+'/'+document.querySelectorAll('#evRows input').length+' 채택';
+  if(e.target.closest('#steps'))e.target.closest('tr').cells[2].textContent=e.target.checked?hhmm():'';save();});
+syncPend();syncRun();go('home');
+
 }
 </script>
 </body>
