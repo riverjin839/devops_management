@@ -17,7 +17,7 @@
      현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 구조가 바뀔 때(테마 추가·표준 컴포넌트 교체·글꼴 변경)만 갱신한다. -->
 
 > **명세 요약 (Impeccable 용)** — 아래 세 섹션은 `DESIGN_SYSTEM.md` 의 요약이다. 둘이 다르면 **`DESIGN_SYSTEM.md` 가 우선**이고,
-> 토큰 실측값의 원천은 `frontend/src/index.css` 다. 값은 기본 테마(`light` 슬레이트) 기준이며 바탕 테마 16종 + 강조색 6종에서
+> 토큰 실측값의 원천은 `frontend/src/index.css` 다. 값은 `light` 슬레이트 기준이다(기본 테마는 `manager` — D-262). 바탕 테마 17종 + 강조색 6종에서
 > 모두 달라지므로, 코드에는 아래 값이 아니라 **토큰 이름**을 쓴다.
 
 ## Colors (색상)
@@ -49,9 +49,9 @@
 
 ## Typography (글꼴)
 
-본문은 번들한 Pretendard, 없으면 시스템 폰트 스택(D-260·D-131) — 웹폰트 CDN 금지(폐쇄망). 새 글꼴은 npm 패키지로 번들한다. 상세는 `DESIGN_SYSTEM.md` §3.
+본문 글꼴은 D-260(`docs/DECISIONS.md`) — 번들한 Pretendard, 없으면 시스템 폰트 스택 — 웹폰트 CDN 금지(폐쇄망). 새 글꼴은 npm 패키지로 번들한다. 상세는 `DESIGN_SYSTEM.md` §3.
 
-- **Sans**: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif`
+- **Sans**: `"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif`
 - **Mono**: `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` — 코드·로그·PromQL·식별자 전용
 - **위계 4단**: 페이지 제목 `text-xl font-semibold`(`PageHeader` 만, 화면당 1개) · 카드 제목 `text-xs font-semibold`(MacCard 내장) ·
   본문 `text-sm` · 보조 `text-xs text-muted-foreground`
@@ -68,7 +68,7 @@
 - **라운딩**: 기본 **각진 모서리**(D-258 — 전 단계가 `--corner` 배율, 기본 0). 둥근 설정에서 카드 `rounded-md` · 버튼/입력 `rounded-xl`(`--radius` 기준 테마 인지). 글자 칩은 `rounded`
 - **ClusterSidebar**: per-cluster 페이지는 `iconOnly` 필수, 메인 사이드바에 flush. 페이지 내 `<select>` 클러스터 선택기 금지
 - **콘솔 패턴**: SSH/exec 화면은 좌(컨트롤)/우(결과) 한 로우, `ExecOutputTabs` + `LogViewer`, 최상단 `useTerminalEnvSync`
-- **실행 버튼**: `RunLogPanel` + `useRunLog` + `useLogPref` — 상세·실시간 로그를 함께 제공하고 "로그 보기" 여부는 사용자가 정한다(§12.9.1)
+- **실행 버튼**: D-261 — 실행 로그 영역 없이 결과만, 오류는 `useToast` 오류 토스트(`useRunLog` 가 모음). 저장된 실행 이력 보기는 기록 화면이라 남는다(§12.9.1)
 - **권한 UX**: operator 이상이 필요한 버튼은 숨기지 않고 `useCanOperate()` 로 `disabled` + 사유(`withHint`)
 - **EmptyState**: 빈 상태는 `common/EmptyState` 만
 - **접근성**: 아이콘 전용 버튼은 `title` + `aria-label`. flyout 항목은 `FlyoutLink`/`FlyoutAction`. 이모지·⚠✓✗ 문자 아이콘 금지
@@ -82,7 +82,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 
 ### 1.1 디자인 시스템 요약
 
-- **테마**: Manager 클래식 `manager` 기본(2026-12~, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 16종 + `system`, 강조색 6종 — 전수는 CLAUDE.md §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
+- **테마**: Manager 클래식 `manager` 기본(D-262, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 17종 + `system`, 강조색 6종 — 전수는 CLAUDE.md §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
 - **레이아웃**: MacCard 섹션 카드(헤더 슬롯 `icon`·`description`·`titleExtra`·`actions`, D-122) + ClusterSidebar(iconOnly, 56px 레일) + 페이지 밀도 `PageShell` 3종(콘솔/허브/문서, D-123). Health Hero(`/cluster-overview`)는 화면 통합으로 제거(D-239) — KPI 타일 행은 예외 없이 금지.
 - **타이포**: Pretendard 번들(D-260) 다음 시스템 폰트 스택(D-131) — sans 는 `tailwind.config.js` `fontFamily.sans` = `index.css` body(한글 Apple SD Gothic Neo·맑은 고딕), mono 는 `ui-monospace` 계열(터미널 기본과 동일). 웹폰트 CDN 없음(폐쇄망 동일 렌더). 위계 4단: h1 `text-xl` · 카드 제목(MacCard) · 본문 `text-sm` · 보조 `text-xs`, 숫자 `tabular-nums`.
 - **차트**: Bullet Chart(SVG) · Sparkline · CheckHistoryHeatmap — Gauge/Pie 비추천.
@@ -111,7 +111,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 | **[조합] 이모지(주석 제외 JSX·TS 줄)** | ~~162~~ → **사용자 데이터만**(클러스터 아이콘 피커·운영레벨·애드온 저장값·리액션·문서 템플릿) | 0 (데이터 예외) | D-126 ✅ |
 | **[조합] EmptyState 공용 import 페이지 / "클러스터를 선택하세요" 구현 방식** | ~~10/72 / 5종~~ → **52/72 / 1종** | 빈 상태 있는 페이지 전부 / 1 | D-124 ✅ |
 | **[조합] 페이지 루트 `max-w-*` 폭 종류** | ~~12+~~ → **3 (PageShell console·hub·doc)** — 62/72 페이지, 예외 10 | 3 (밀도 클래스) | D-123 ✅ — `WIDTH_RE` lint |
-| **[조합] 실행 버튼 로그 미구현 / `RunLogPanel` 사용처** | ~~12 / 7~~ → ~~D-128 범위 0 / 15파일~~ → ~~D-135 범위 0 / 44파일~~ → **D-136 범위 0 / 61파일·화면키 64** (남은 것은 §12.9.1 예외뿐) | 0 / 전부 | D-128 ✅ · D-135 ✅ · D-136 ✅ |
+| ~~**[조합] 실행 버튼 로그 미구현 / `RunLogPanel` 사용처**~~ | ~~12 / 7~~ → ~~D-136 범위 0 / 61파일·화면키 64~~ → **지표 폐기** (2026-12-14 `RunLogPanel` 제거, D-261) | — | D-128·D-135·D-136 → D-261 로 대체 |
 | **[조합] MacCard 수제 헤더 / 카드 안 카드 / `CardHeader` 류 로컬 헬퍼** | ~~약 50 / 3 / 1~~ → **0 / 0 / 0** (반복 아이템 타일·제목 있는 표 카드는 허용) | 0 | D-122 ✅ |
 | **[조합] 외부 웹폰트 CDN / Settings 0 고정 pill** | ~~2(Inter·JetBrains Mono) / 11~~ → **0 / 0** | 0 | D-131 ✅ · D-130 ✅ |
 | **[조합] AI 템플릿 티 2차 — 아이콘 타일 · 측면 강조선 · `text-3xl+`/`font-bold` · `Sparkles` · focus 없는 hover 버튼** | ~~13 · 10 · 72 · 7 · 11~~ → **0 · 0 · 0 · 0 · 0** (2026-12-04) | 0 | D-249~D-255 ✅ — `SLOP_RE` lint |
@@ -137,10 +137,11 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 ## 2. 개선포인트 백로그 (Backlog) — 열린 항목만
 
 상태: `대기` → `진행중` → `완료`/`보류`(`부분`은 일부 단계만 끝난 상태). 심각도: `높음`(사용성·접근성 실질 저해) /
-`중간`(일관성 훼손) / `낮음`(cosmetic). ID 는 재사용 금지 — 다음 ID 는 마지막 번호 + 1 이다(현재 마지막 **D-260**).
+`중간`(일관성 훼손) / `낮음`(cosmetic). ID 는 재사용 금지 — 다음 ID 는 마지막 번호 + 1 이다(현재 마지막 **D-262**).
 
 - **여기에는 열린 항목만 둔다.** 감사 라운드의 발견 원문(문제·영향·근거 줄)은 `docs/design/audits/R4-NN.md` 에 쓰고,
   이 표에는 한 줄 요약과 원문 링크만 둔다. 완료되면 이 표에서 행을 빼고 라운드 파일의 상태를 `완료 (일자)` 로 고친다.
+- **결정의 현행 여부(유효/대체됨)는 `docs/DECISIONS.md` 가 원천이다** — 새 D-번호는 라운드 파일·이 표와 결정 대장에 함께 등록한다.
 - 한 줄이 1,000자를 넘지 않게 쓴다 — 긴 근거는 라운드 파일 항목에 둔다.
 
 | ID | 영역 | 문제 (요약) | 심각도 | 상태 | 원문 |
@@ -170,9 +171,9 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 | D-169~D-180 | R-4 13차 — 실행형 콘솔·PTY — etcdctl·커널 파라미터·mc·Cilium·패킷 흐름·k9s·노드 SSH | [`audits/R4-13.md`](docs/design/audits/R4-13.md) |
 | D-181~D-191 | R-4 14차 — 관측 3화면 — 관측 지표·클러스터 추이·파드 로그 | [`audits/R4-14.md`](docs/design/audits/R4-14.md) |
 | D-192~D-247 | R-4 15차 — 지식·기타 9화면 — 마인드맵·온톨로지·기술 동향·서비스 아키텍처·주요 링크·Jira 엑셀·CIDR·아일랜드·버전 그래프… | [`audits/R4-15.md`](docs/design/audits/R4-15.md) |
-| D-248~D-260 | R-4 16차 — AI 템플릿 티 재감사 + UI/UX 스킬 코드 | [`audits/R4-16.md`](docs/design/audits/R4-16.md) |
+| D-248~D-262 | R-4 16차 — AI 템플릿 티 재감사 + UI/UX 스킬 코드 | [`audits/R4-16.md`](docs/design/audits/R4-16.md) |
 
-> 범위는 그 파일에 든 최소~최대 ID 다. 라운드 표에 나중에 덧붙은 항목(예: 15차의 D-239~D-247, 16차의 D-256~D-260)도
+> 범위는 그 파일에 든 최소~최대 ID 다. 라운드 표에 나중에 덧붙은 항목(예: 15차의 D-239~D-247, 16차의 D-256~D-262)도
 > 그 라운드 파일에 있다. `D-031` 은 2차·3차에 각각 하나씩 있다(R4-03 머리말).
 
 ## 3. 고도화 로드맵 · 4. 점검 이력

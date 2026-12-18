@@ -64,6 +64,7 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
 3. 발견 사항을 **신규 `D-###`** 로 등재한다(기존 항목과 중복 검사 먼저 — `grep -rn 'D-0\?NNN' docs/design/audits`).
    다음 ID 는 `DESIGN.md` §2 에 적힌 마지막 번호 + 1 이다.
    - 원문(문제·사용자 영향·근거 파일:줄·비고)은 새 라운드 파일 `docs/design/audits/R4-NN.md` 에 항목으로 쓴다.
+   - 결정(사용자 결정·규칙 변경)이면 `docs/DECISIONS.md` 결정 대장에도 같은 D-번호로 등록한다(현행 여부의 원천).
    - `DESIGN.md` §2 표에 한 줄 요약 + 원문 링크 행을 넣고, §2.1 D-번호 찾기 표에 라운드 행을 추가하고, 마지막 번호를 고친다.
 4. `DESIGN.md` §1 지표 스냅샷·감사일 갱신. 지난 재집계 인용은 `audits/LOG.md` 부록으로 옮긴다.
    `audits/LOG.md` 맨 아래에 이력 1개를 붙인다.
