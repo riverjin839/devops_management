@@ -23,7 +23,7 @@ python3 scripts/docs/check_docs_sync.py
 |---|---|---|
 | 새 프론트 페이지 / App.tsx 라우트 | `docs/SCREENS.md` 화면 섹션, `CODE_MAP.md` | 사이드바 메뉴 신설이면 `README.md` 핵심 기능표 |
 | 새 백엔드 라우터 (`backend/app/routers/*.py`) | `CODE_MAP.md` | 주요 API 그룹이면 `backend/CLAUDE.md` API Reference 그룹표 |
-| 새 모델/테이블 | `CODE_MAP.md` | 핵심 도메인이면 `backend/CLAUDE.md` Database Schema |
+| 새 모델/테이블 | `CODE_MAP.md` | 핵심 도메인이면 `backend/CLAUDE.md` Database Schema, 그 밖의 도메인은 `docs/BACKEND_REFERENCE.md` §Model Families |
 | `config.py` Settings 에 환경변수 추가 | **`docs/ENVIRONMENT.md`**, `.env.example` | 배포 관련이면 `docs/DEPLOY_GUIDE.md` |
 | Celery `beat_schedule` 엔트리 추가 | `docs/BACKEND_REFERENCE.md` §Celery Tasks 표 (전수 기재) | — |
 | 기능 추가(`feat:`) / 버그 수정(`fix:`) | `CHANGELOG.md` `[Unreleased]` | 사용자 노출 기능이면 `README.md` 핵심 기능표 |

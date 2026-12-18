@@ -195,5 +195,6 @@ PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 의 **Summary / Changes / Test p
 - Celery Tasks(beat 표 — CI 검사 대상) → `docs/BACKEND_REFERENCE.md` §Celery Tasks
 - Health Check Logic → `docs/BACKEND_REFERENCE.md` §Health Check Logic
 - PromQL Metric Cards · 카테고리 추가 → `docs/BACKEND_REFERENCE.md`
+- 도메인별 모델 지도(Additional Model Families) → `docs/BACKEND_REFERENCE.md` §Model Families
 - Troubleshooting → `docs/TROUBLESHOOTING.md`
 - 참고 프로젝트(AppFlowy·AFFiNE) → `docs/REFERENCE_PROJECTS.md`
