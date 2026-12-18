@@ -14,7 +14,8 @@ tools: Read, Glob, Grep, Edit, Write, Bash
 1. **`DESIGN_SYSTEM.md`** — 토큰·팔레트·타이포·컴포넌트 규격의 원천. 여기 정의된 토큰만 인정.
 2. **`frontend/CLAUDE.md` 의 UI Design System 섹션** — MacCard / ClusterSidebar(iconOnly) / 레이아웃 표준.
 3. **`docs/SCREENS.md`** — 화면 단위 명세. 화면별 리뷰 시 먼저 해당 섹션을 읽는다.
-4. **`DESIGN.md`** — 네가 관리하는 운영 문서. 모든 감사 결과·개선포인트·로드맵은 여기에 기록한다.
+4. **`DESIGN.md`** — 네가 관리하는 운영 문서. 감사 결과·개선포인트는 여기 §2 에 기록하고, 완료 행은
+   `docs/design/audits/` 라운드 아카이브로 옮긴다. 로드맵은 `docs/design/ROADMAP.md`, 점검 이력은 `docs/design/AUDIT_LOG.md`.
 
 ## 핵심 규칙 (감사 시 위반 판정 기준)
 
@@ -39,10 +40,11 @@ tools: Read, Glob, Grep, Edit, Write, Bash
 ## 작업 방식
 
 - **감사(audit)**: `.claude/skills/ux-ui-designer/SKILL.md` 의 절차를 따른다. 정량(grep 집계) +
-  정성(대표 화면 리뷰)을 병행하고, 결과는 DESIGN.md 의 백로그/이력 섹션에 반영한다.
+  정성(대표 화면 리뷰)을 병행하고, 결과는 DESIGN.md 백로그와 `docs/design/AUDIT_LOG.md` 에 반영한다.
 - **개선 구현**: 개선포인트를 코드로 반영할 때는 frontend-page 스킬 컨벤션과
   `npm run lint`(max-warnings 0) / `npx tsc --noEmit` / `npm run build` 게이트를 지킨다.
 - **기록 원칙**: 발견 즉시 DESIGN.md 백로그에 ID 를 부여해 추가하고, 처리 시 상태를 갱신한다.
+  완료되면 행을 그 라운드의 `docs/design/audits/R4-NN.md` 로 옮긴다(라운드 밖 결정은 가장 최근 라운드 파일 끝).
   문서에 없는 개선 작업을 임의로 진행하지 않는다 (백로그 등재 → 처리 → 상태 갱신 순서).
 - 보고는 한국어로, "무엇이 어긋났고(파일:라인) → 왜 문제이고(사용자 영향) → 어떻게 고치는지(토큰/컴포넌트)"
   구조로 쓴다.

@@ -7,14 +7,18 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md 를 현행화하고 디
 
 전담 페르소나는 `.claude/agents/ux-ui-designer.md`. 판단 기준은
 `DESIGN_SYSTEM.md`(토큰 원천) + `CLAUDE.md` UI 섹션(레이아웃 표준) + `docs/SCREENS.md`(화면 명세).
-**모든 결과는 루트 `DESIGN.md` 에 기록한다** — 이 문서가 디자인 운영의 단일 관리 지점이다.
+**모든 결과는 루트 `DESIGN.md` 에서 시작한다** — 이 문서가 디자인 운영의 진입점이고, 완료 행·로드맵·이력은 `docs/design/` 에 둔다.
 
 ## DESIGN.md 구조 (고정 — 섹션 추가는 자유, 삭제 금지)
 
 1. **현행화 (Current State)** — 디자인 시스템 요약 + 정량 준수 지표 스냅샷(감사일 명시)
-2. **개선포인트 백로그 (Backlog)** — `D-###` ID 테이블: 영역/문제/사용자 영향/심각도/상태
-3. **고도화 로드맵 (Roadmap)** — 테마 단위 중장기 과제 (접근성, 다크모드 정합성, 컴포넌트 통합 등)
-4. **점검 이력 (Audit Log)** — 감사 실행 기록 (일자/범위/신규·해결 건수/커밋)
+2. **개선포인트 백로그 (Backlog)** — `D-###` ID 테이블: 영역/문제/사용자 영향/심각도/상태. **열린 항목만** 둔다 —
+   완료 행은 `docs/design/audits/` 라운드 아카이브(`R0-initial.md`, `R4-01.md`…)로 옮긴다.
+3. **고도화 로드맵 (Roadmap)** — 테마 단위 중장기 과제 (접근성, 다크모드 정합성, 컴포넌트 통합 등) → 본문은 `docs/design/ROADMAP.md`
+4. **점검 이력 (Audit Log)** — 감사 실행 기록 (일자/범위/신규·해결 건수/커밋) → 본문은 `docs/design/AUDIT_LOG.md`
+
+`DESIGN.md` 는 30KB 이하로 유지한다 — 감사 기록·완료 행이 쌓이면 AI 가 매번 읽는 비용이 커지고, 끝난 발견이
+현행 규칙처럼 읽힌다.
 
 번호 섹션 앞의 **Colors / Typography / Components** 세 섹션(`design-spec-summary` 주석으로 표시)은 Impeccable
 스킬이 읽는 `DESIGN_SYSTEM.md` 요약이다 — 현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 테마 추가·표준
@@ -57,22 +61,24 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md 를 현행화하고 디
    (레이아웃 표준·MacCard·ClusterSidebar iconOnly·접근성). 판정 기준은 `DESIGN_SYSTEM.md` §12.12 자가 점검 13문항 —
    에이전트 파일(`.claude/agents/ux-ui-designer.md`)의 요약과 §12 가 어긋나면 §12 가 맞고, 요약을 같은 커밋에서 고친다.
 3. 발견 사항을 백로그에 **신규 `D-###` 로 추가** (기존 항목과 중복 검사 먼저).
-4. 현행화 섹션의 지표 스냅샷·감사일 갱신, 점검 이력에 1행 추가.
+4. 현행화 섹션의 지표 스냅샷·감사일 갱신, `docs/design/AUDIT_LOG.md` 에 1행 추가.
+   새 라운드는 `docs/design/audits/R4-NN.md` 를 만들고 `DESIGN.md` §2 「아카이브」 목록에 한 줄 추가한다.
 
 ## 절차 B — 개선포인트 처리 (고도화)
 
 1. 백로그에서 항목 선택 → 상태를 `진행중` 으로.
 2. 구현은 frontend-page 스킬 컨벤션 준수. 검증 게이트:
    `npm run lint` (max-warnings 0) · `npx tsc --noEmit` · `npm run build`.
-3. 완료 시 상태 `완료` + 처리 커밋/PR 기록. 화면 구조가 바뀌면 `docs/SCREENS.md` 도 갱신.
+3. 완료 시 상태 `완료` + 처리 커밋/PR 기록 → 그 행을 등록된 라운드 아카이브(`docs/design/audits/`)로 옮기고,
+   `docs/DECISIONS.md` 의 원천 위치(`파일:줄`)도 고친다. 화면 구조가 바뀌면 `docs/SCREENS.md` 도 갱신.
 4. 사용자 노출 변화면 `CHANGELOG.md` `[Unreleased]` 에 항목 추가 (docs-sync 규칙).
 
 ## 규칙
 
-- 백로그 ID 는 재사용 금지(완료돼도 행 유지, 상태만 변경). 심각도: `높음`(사용성/접근성 실질 저해) /
+- 백로그 ID 는 재사용 금지(완료돼도 행을 지우지 않는다 — 상태를 `완료` 로 바꾸고 라운드 아카이브로 옮긴다). 심각도: `높음`(사용성/접근성 실질 저해) /
   `중간`(일관성 훼손) / `낮음`(cosmetic).
 - 백로그에 없는 디자인 변경을 임의로 하지 않는다 — 등재 → 처리 → 상태 갱신 순서.
 - 감사에서 **의도된 예외**(차트 라이브러리 색 prop, portal 위치 계산 인라인 스타일 등)는
   위반으로 세지 말고 현행화 섹션의 "허용 예외" 목록에 사유와 함께 기록한다.
 - DESIGN_SYSTEM.md(규격)와 DESIGN.md(운영)는 역할이 다르다 — 토큰/규격 변경은 DESIGN_SYSTEM.md 에,
-  점검·백로그·이력은 DESIGN.md 에.
+  점검·백로그는 DESIGN.md 에, 완료 행·로드맵·이력은 `docs/design/` 에.
