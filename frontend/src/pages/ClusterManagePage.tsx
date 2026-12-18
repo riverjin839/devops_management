@@ -209,32 +209,34 @@ export function ClusterManagePage() {
 
   // 컬럼 너비 — drag 로 사용자 정의, localStorage 영속화
   // tip: 헤더 마우스오버 시 보여줄 의미 + 데이터 출처. (사용자 요청: 모든 항목 마우스 오버 설명)
-  const COLUMNS: { key: string; label: string; w: number; center?: boolean; tip: string }[] = [
-    { key: 'name',     label: '클러스터명',  w: 160,
-      tip: '사용자가 등록 시 입력한 이름. 마스터 노드 hostname 은 자동수집 시 그 아래 작게 표시됨.' },
-    { key: 'status',   label: '상태',         w: 110,
+  const COLUMNS: { key: string; label: string; w: number; right?: boolean; tip: string }[] = [
+    { key: 'status',   label: '상태',         w: 64,
       tip: 'DevOps Manager 와 같은 판정 — 원 색이 위험/경고/정상/알 수 없음, 렌치 배지는 기준과 다른 노드 수. 원을 누르면 클러스터 상태. 머리글을 누르면 상태순.' },
-    { key: 'region',   label: '지역',         w: 100,
+    { key: 'name',     label: '클러스터',    w: 150,
+      tip: '사용자가 등록 시 입력한 이름. 마스터 노드 hostname 은 자동수집 시 그 아래 작게 표시됨.' },
+    { key: 'region',   label: '지역',         w: 80,
       tip: '운영 지역 라벨. 사용자가 직접 입력하며 그룹/필터 키로 사용됩니다 (예: 서울, IDC1).' },
-    { key: 'level',    label: '운영레벨',     w: 130,
+    { key: 'level',    label: '운영레벨',     w: 90,
       tip: '설정 → 운영레벨 탭에서 정의한 레벨 (예: 운영/검증/개발). 클러스터 그룹/필터 키로도 사용.' },
-    { key: 'bgp',      label: 'BGP / AS',    w: 110,
+    { key: 'bgp',      label: 'AS',          w: 100,
       tip: 'Cilium 의 cilium-config ConfigMap 에서 enable-bgp-control-plane 과 cluster-pool 의 AS 번호를 자동 추출. ConfigMap 이 없으면 비어 있음.' },
-    { key: 'cidr',     label: '내부 IP', w: 220,
+    { key: 'cidr',     label: '내부 IP',      w: 200,
       tip: '노드 InternalIP(kubectl get nodes -o wide)들을 /24 단위로 묶어 압축 표기 (예: 10.0.1.[5-7,10]). 노드 IP 를 아직 수집하지 않았으면 수동 입력 CIDR 을 대신 표시합니다.' },
     { key: 'bond0',    label: 'bond0',       w: 180,
       tip: '모든 노드의 bond0 인터페이스 IP 를 같은 압축 표기로 묶어 표시 (예: 10.0.1.[5-7,10]). 행의 NIC 수집(SSH) 후에 채워집니다.' },
     { key: 'bond1',    label: 'bond1',       w: 180,
       tip: '모든 노드의 bond1 인터페이스 IP 를 같은 압축 표기로 묶어 표시. 행의 NIC 수집(SSH) 후에 채워집니다.' },
-    { key: 'pod',      label: '파드 CIDR',    w: 150,
+    { key: 'pod',      label: '파드 CIDR',    w: 140,
       tip: 'kube-controller-manager 정적 파드의 --cluster-cidr 플래그에서 추출. 관리형 K8S 라 플래그를 못 읽으면 비어 있습니다.' },
-    { key: 'svc',      label: 'Service CIDR', w: 150,
+    { key: 'svc',      label: 'Service CIDR', w: 140,
       tip: 'kube-apiserver 정적 파드의 --service-cluster-ip-range 플래그에서 추출.' },
-    { key: 'maxpod',   label: '노드당 최대 파드', w: 110, center: true,
+    { key: 'maxpod',   label: '최대 파드',    w: 80, right: true,
       tip: '마스터 노드의 할당 가능 파드 수(allocatable.pods) — 한 노드에 띄울 수 있는 최대 파드 수.' },
-    { key: 'k8s',      label: 'K8S / Cilium', w: 160,
-      tip: 'K8S 버전: API 서버가 보고하는 버전. Cilium 버전: cilium-config ConfigMap 또는 cilium-agent 이미지 태그. Cilium 칩을 누르면 Cilium 설정을 봅니다.' },
-{ key: 'nodeip',   label: '노드',        w: 170,
+    { key: 'k8s',      label: 'K8S',          w: 90,
+      tip: 'API 서버가 보고하는 K8S 버전.' },
+    { key: 'cilium',   label: 'Cilium',       w: 90,
+      tip: 'cilium-config ConfigMap 또는 cilium-agent 이미지 태그. 누르면 Cilium 설정.' },
+    { key: 'nodeip',   label: '노드',         w: 90, right: true,
       tip: '노드 수와 공인 IP · 다중 IP · NIC 미수집 표식. 노드별 InternalIP·NIC(bond0/bond1, 공인/사설)는 칸에 마우스를 올리면 보입니다. NIC 상세는 행 더보기 → NIC 수집(SSH).' },
   ];
   const columnDefaults: Record<string, number> = Object.fromEntries(COLUMNS.map((c) => [c.key, c.w]));
@@ -659,7 +661,7 @@ export function ClusterManagePage() {
             )}
             {overlapCount > 0 && (
               <span
-                className="flex items-center gap-1 text-sm px-2 py-0.5 rounded-md bg-status-warning/10 text-status-warning border border-status-warning/30"
+                className="flex items-center gap-1 text-sm text-status-warning"
                 title="INTERNAL_IP · 파드 · 서비스 CIDR 이 다른 클러스터와 겹치는 클러스터 수"
               >
                 <AlertTriangle className="w-3 h-3" aria-hidden />
@@ -668,7 +670,7 @@ export function ClusterManagePage() {
             )}
             {customFieldsError && (
               <span
-                className="flex items-center gap-1 text-sm px-2 py-0.5 rounded-md bg-status-warning/10 text-status-warning border border-status-warning/30"
+                className="flex items-center gap-1 text-sm text-status-warning"
                 title="커스텀 컬럼 정의를 불러오지 못해 테이블에서 임시로 빠졌습니다 — 정의가 삭제된 것이 아닙니다. 새로고침 후에도 계속되면 서버 상태를 확인하세요."
               >
                 <AlertTriangle className="w-3 h-3" aria-hidden />
@@ -890,7 +892,7 @@ export function ClusterManagePage() {
                       return (
                       <th key={c.key}
                         aria-sort={sortKey ? (sorted ? 'ascending' : 'none') : undefined}
-                        className={`relative px-3 py-1.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))] ${c.center ? 'text-center' : ''}`}>
+                        className={`relative px-3 py-1.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))] ${c.right ? 'text-right' : ''}`}>
                         {/* 설명은 머리글 글자 hover·포커스(Tooltip) — 열마다 ⓘ 아이콘을 두지 않는다(§12.12.1) */}
                         <Tooltip>
                           <TooltipTrigger
