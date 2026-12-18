@@ -10,10 +10,10 @@
 
 ---
 
-<!-- design-spec-summary: 아래 Colors / Typography / Components 세 섹션은 Impeccable 이 읽는 명세 요약이다.
+<!-- design-spec-summary: 아래 Colors / Typography / Components 세 섹션은 디자인 도구·에이전트가 먼저 읽는 명세 요약이다.
      현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 구조가 바뀔 때(테마 추가·표준 컴포넌트 교체·글꼴 변경)만 갱신한다. -->
 
-> **명세 요약 (Impeccable 용)** — 아래 세 섹션은 `DESIGN_SYSTEM.md` 의 요약이다. 둘이 다르면 **`DESIGN_SYSTEM.md` 가 우선**이고,
+> **명세 요약** — 아래 세 섹션은 `DESIGN_SYSTEM.md` 의 요약이다. 둘이 다르면 **`DESIGN_SYSTEM.md` 가 우선**이고,
 > 토큰 실측값의 원천은 `frontend/src/index.css` 다. 값은 기본 테마(`light` 슬레이트) 기준이며 바탕 테마 16종 + 강조색 6종에서
 > 모두 달라지므로, 코드에는 아래 값이 아니라 **토큰 이름**을 쓴다.
 
