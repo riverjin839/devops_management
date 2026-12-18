@@ -10,6 +10,10 @@
 
 1.166.5 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added — 화면 스크린샷 회귀 보고 CI
+
+- 프론트엔드를 바꾼 PR 마다 `visual.yml` 이 base·head 프론트를 같은 러너·같은 백엔드로 찍어(13 화면 × `manager`·`dark`) 바뀐 화면을 job summary 에 표로, 원본·diff 이미지를 `visual-diff` 아티팩트로 남긴다. 보고만 하고 PR 을 막지 않는다. 로컬에서는 `scripts/visual/screenshot_diff.py` 로 같은 비교를 돌린다. 앱 동작 변경 없음.
+
 ## [1.166.5] - 2026-12-18
 
 ### Fixed — 폐쇄망 배포 Secret 평문 제거
