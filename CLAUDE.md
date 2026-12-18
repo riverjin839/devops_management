@@ -2,9 +2,11 @@
 
 This file provides essential context for AI assistants (Claude and others) working on this codebase.
 
+**결정(D-번호)은 `docs/DECISIONS.md` 가 원천이다** — 문서끼리 다르면 결정 대장의 「유효」 행을 따르고, 다른 문서에는 결정을 복사하지 말고 D-번호로 참조한다.
+
 ---
 ## riverjin839  custom 요청 
-**"실행" 버튼에 실행 로그 화면(`RunLogPanel`·「로그 보기」 옵션)을 붙이지 않는다 (2026-12-14 변경).** 실행 결과만 화면에 보이고,
+**"실행" 버튼에 실행 로그 화면(`RunLogPanel`·「로그 보기」 옵션)을 붙이지 않는다 (2026-12-14 변경, D-261).** 실행 결과만 화면에 보이고,
 **오류는 toast(공용 `useToast` 오류 토스트 — 제목 + 구체적 사유 한 줄 + 요청 ID 복사)로만** 띄운다. 「실패했습니다」 같은 빈 사유 금지.
 - 실행 결과 자체(콘솔 stdout/stderr `ExecOutputTabs`, 점검 결과 표 등)는 로그가 아니라 결과다 — 그대로 보인다.
 - 기존 화면의 실행 로그 패널(`RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`)은 전부 걷어냈다(2026-12-14). 실행 중 error/warn 줄은
@@ -255,7 +257,7 @@ offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_s
 
 ## UI Design System
 
-바탕 테마 17종(`manager` Manager 클래식 **기본** / `light` 슬레이트 / `dark` / `comfort` 화이트+딥그린 / `high-contrast` 고대비 /
+바탕 테마 17종(`manager` Manager 클래식 **기본**(D-262) / `light` 슬레이트 / `dark` / `comfort` 화이트+딥그린 / `high-contrast` 고대비 /
 `umber`·`umber-light` 유화 팔레트(움버+오커) / `plaster` 크림+슬레이트 블루 /
 `journal` 〈아침 식사〉 검정+코발트 / `relief` 스톤+슬레이트 / `harlequin` 〈할리퀸과 목걸이를 한 여인〉 은회색+콘플라워 /
 `ozenfant` 〈오장팡 자개〉 펄 그레이+스틸 블루 / `whanki` 김환기 〈창〉 회녹색+프러시안 블루 /

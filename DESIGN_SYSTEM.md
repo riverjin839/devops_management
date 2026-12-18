@@ -4,7 +4,7 @@
 > **Mode**: 바탕 테마 4종 + `system` — 기본값은 `light`(Databricks-leaning flat, radius 8px), 대안으로
 > `dark`, `comfort`(화이트+딥그린, radius 16px), `high-contrast`(관제실용 고대비). 색 취향은 **강조색**
 > 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
-> 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. (테마 전환: `stores/themeStore.ts`, fallback `'light'`)
+> 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. (테마 전환: `stores/themeStore.ts`, 기본·fallback `'manager'` — D-262)
 > **Source of truth**: 규격 근거는 이 문서, 토큰 **실측값**은 `frontend/src/index.css` (테마별 상이).
 > 컴포넌트는 토큰만 참조해야 함. 운영(감사·백로그)은 `DESIGN.md`.
 > **검증**: ui-ux-pro-max v2.5.0 (50+ 스타일 / 161 팔레트 / 57 페어링 / 25 차트) 데이터와 대조 확정.
@@ -52,7 +52,7 @@ ui-ux-pro-max 검색에서 운영 도구에 매칭된 상위 3개 (출처: `styl
 
 ## 2. 컬러 팔레트 (다크 테마 값)
 
-> 2026-10 정합(D-134): 기본 테마는 `light`(슬레이트)이고 바탕 테마는 16종이다. 이 절의 Ops Slate 값은 `html.dark` 의 토큰 값 기록이다 — 실측값 원천은 `frontend/src/index.css`, 테마 매트릭스는 §12.
+> 기본 테마는 `manager`(D-262), 바탕 테마는 17종이다 — 현행 결정은 `docs/DECISIONS.md`. 이 절과 §1·§3~§5 의 "후보 비교"는 2026-05 초기 검토 기록이다. 이 절의 Ops Slate 값은 `html.dark` 의 토큰 값 기록이다 — 실측값 원천은 `frontend/src/index.css`, 테마 매트릭스는 §12.
 
 ### 검증: 161 팔레트 중 모니터링 적합 후보
 
@@ -409,7 +409,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 ## 11. 결정 요약 (한 줄씩)
 
 - **스타일**: Real-Time Monitoring + Data-Dense Dashboard 하이브리드 (ui-ux-pro-max 검증)
-- **팔레트**: 토큰 기반 바탕 테마 16종(기본 `light` 슬레이트) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
+- **팔레트**: 토큰 기반 바탕 테마 17종(기본 `manager` — D-262) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
 - **폰트**: Pretendard 번들(sans, 시스템 스택 대체) · 시스템 mono, 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-260·D-131)
 - **레이아웃**: 전 페이지 `PageShell` 밀도 3종(§12.12-5) — Health Hero Bento 는 제거(D-239)
 - **차트**: Bullet Chart (health) + Sparkline (trend) + Heat Map (cluster × time)
@@ -422,7 +422,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 > 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `CLAUDE.md` 에는 위반 시 리뷰 반려되는
 > 불변 규칙만 요약돼 있고, props·예시 코드·레이아웃 세부는 여기를 본다.
 
-### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, fallback `'light'` + `'blue'`)
+### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, 기본·fallback `'manager'`(D-262) + `'blue'`)
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`/`accent`, 기기·브라우저를 넘어 따라옴)이고 localStorage 는
 첫 화면을 깜빡임 없이 그리기 위한 캐시다. `hooks/useThemeSync`(로그인 후 `PageStyleProvider` 에서 호출)가
@@ -827,9 +827,9 @@ const { canOperate, withHint, ariaWithHint } = useCanOperate();
   `canOperate=false` + "이 클러스터에 실행 권한이 없습니다 (테넌트 바인딩)" 사유가 붙는다. 바인딩 없는
   클러스터·응답 로딩 중에는 막지 않는다(서버가 최종 판정). 인자 없이 부르면 기존처럼 역할만 본다.
 
-### 12.9.1 실행 버튼의 실시간 로그 — `RunLogPanel` + `useRunLog` + `useLogPref` (D-089)
+### 12.9.1 실행 버튼의 실시간 로그 — `RunLogPanel` + `useRunLog` + `useLogPref` (D-089 → D-261 로 대체)
 
-> **2026-12-14 폐지(CLAUDE.md riverjin839 요청)** — 새 실행 버튼에 실행 로그·「로그 보기」를 붙이지 않는다. 실행은 결과만 보여 주고
+> **2026-12-14 폐지(D-261, CLAUDE.md riverjin839 요청)** — 새 실행 버튼에 실행 로그·「로그 보기」를 붙이지 않는다. 실행은 결과만 보여 주고
 > **오류는 `useToast` 오류 토스트**(제목 + 대상·위치까지 적은 사유 한 줄 + 요청 ID 복사, 빈 「실패했습니다」 금지)로만 알린다.
 > 부분 실패(여러 대상 중 일부)는 결과 표의 해당 행에 상태·사유를 남기고 토스트는 요약 한 번. 진행 중 표시는 버튼 스피너·결과 표 상태 열로.
 > 기존 화면의 `RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`·`useLogPref` 는 2026-12-14 일괄 제거했다. `useRunLog` 는 남아 실행 중 상태(`running`)와
