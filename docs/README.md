@@ -27,6 +27,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [JIRA_기능정리.md](JIRA_기능정리.md) — Jira 연동 기능 정리(Excel 가져오기, 양방향 반영)
 
 ## 화면 / 설계 레퍼런스
+- [DECISIONS.md](DECISIONS.md) — **결정 대장**(D-번호별 현행 여부 — 유효·대체됨→D-xxx·확인 필요, 결정일, 원천 문서 위치). 문서끼리 결정이 다르면 이 표가 원천
 - [SCREENS.md](SCREENS.md) — **화면 단위 명세서**(전 라우트의 UX/UI/Frontend/Backend/핵심 기능; 화면별 개선 요청 기록용)
 - [KNOWLEDGE_BASE_DESIGN.md](KNOWLEDGE_BASE_DESIGN.md) — 지식 베이스 설계
 - [dc-inventory/DESIGN.md](dc-inventory/DESIGN.md) — **DC 인벤토리 설계·결정·2단계 구현 메모**: 랙·장비·케이블·IPAM 데이터 모델, 서버 단일 원본 통합(`dc_devices`), API·화면·단계별 계획·열린 질문
@@ -56,6 +57,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
   - [02-design/nic-bond-filter/README.md](02-design/nic-bond-filter/README.md) — **NIC 상태 본딩(bond0/bond1) 필터** 설계 메모와 정적 목업(`preview/mockups.html`): 인터페이스 표를 본딩 + 하위 + VLAN 단위로 좁히기, 표현 안 A/B, 실제 구현 시 변경 지점(목업만)
   - [02-design/devops-ai-assistant/README.md](02-design/devops-ai-assistant/README.md) — **DEVOPS AI ASSISTANT 설계**(상단 화면 검색 → 어시스턴트 아이콘, `/assistant` 사이드바: 새 대화·채팅·기능 센터·프로젝트, Claude 도구 호출 루프 + 읽기 전용 K8S/PEP 도구, 기능 센터 스킬 목록·생성·편집기(SKILL.md 호환·버전), 업무 관리 → LLM Wiki ingest/query/lint)와 동작하는 목업 `preview/mockups.html` (설계만)
   - [02-design/unified-docs/README.md](02-design/unified-docs/README.md) — **통합 문서 계획**(상단바 앱 기능 제거 → 우측 챗봇 아이콘 단일 진입점, `/assistant/docs` 문서함: 문서 9종 한 시트·열람·묻기, `docs_search` 도구·근거 문서 인용, 결정 필요 6건)과 목업 `preview/mockups.html` (계획만)
+  - [02-design/documents-hub/README.md](02-design/documents-hub/README.md) — **DOCUMENTS 고도화 아키텍처·계획**(`/documents` 문서 허브: 서비스×유형 매트릭스·문서 10종 한 시트, 자동 정리(작업 이력·장애 대응·운영 작업·SOP·오래됨) → 변경 제안 승인, LLM 위키 내장 소스 `pep_docs` 한 색인, MCP 서버/클라이언트, Jira 연결·이슈 만들기, Confluence 게시 매핑, 협업 상태 흐름, 결정 필요 8건)과 편집 가능 목업 `preview/mockups.html` (설계만)
   - [02-design/weknora-deerflow/README.md](02-design/weknora-deerflow/README.md) — **WeKnora · DeerFlow 적용 검토**: PEP LLM 위키·RAG·어시스턴트와의 대응, 적용 방식 후보(대체/사이드카/패턴 이식), 영향도·장단점·단계 계획(권고: WeKnora = 선택형 문서 파서 사이드카 PoC, DeerFlow = 심층 조사 패턴만 이식), 결정 필요 5건과 정적 목업 `preview/mockups.html` (계획만)
   - [02-design/spreadsheet/PLAN.md](02-design/spreadsheet/PLAN.md) — **시트(Excel 호환 문서) 계획 초안**: `/sheets` 목록·Excel 배치 편집기·xlsx 가져오기(호환 보고서 · 오류는 토스트, 실행 로그 화면 없음), xlsx 왕복 호환(백엔드 openpyxl I/O · 브라우저 수식 계산 · 미지원 파트 보관/복원), 데이터 모델·API·디자인 규칙 충돌·결정 사항과 정적 목업 `mockup.html` (계획만)
   - [02-design/k8s-efficiency-automation.md](02-design/k8s-efficiency-automation.md) — K8S 자원 효율화 자동화(request 축소 추천·적용/롤백·NS 정책·Quota 탄력·CR 어댑터) 설계와 안전장치
