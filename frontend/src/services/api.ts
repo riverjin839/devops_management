@@ -2862,8 +2862,8 @@ export const nicWatchApi = {
   observed: (clusterId: string) => api.get<import('@/types').NicObserved>(`/nic-watch/clusters/${clusterId}/observed`),
   overrides: () => api.get<import('@/types').NicOverrideSummary[]>('/nic-watch/overrides'),
   /** K8S MANAGER ▸ NIC 탭 — `day`(YYYY-MM-DD) 없으면 실시간. */
-  inventory: (clusterId: string, day?: string) =>
-    api.get<import('@/types').NicInventory>(`/nic-watch/clusters/${clusterId}/inventory`, { params: { day: day || undefined } }),
+  inventory: (clusterId: string) =>
+    api.get<import('@/types').NicInventory>(`/nic-watch/clusters/${clusterId}/inventory`),
 };
 
 /** 공통 서비스(/common-services) — 인스턴스 등록·K8S 에서 가져오기·수집(SSE)·설정·변경·실행 이력·감시 설정. */

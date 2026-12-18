@@ -8,6 +8,8 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [WIN_LOCAL_TEST_GUIDE.md](WIN_LOCAL_TEST_GUIDE.md) — Windows 로컬 테스트(VirtualBox + AlmaLinux kubeadm VM **2 클러스터** = 폐쇄망 동일 SSH/서버정보 + 멀티클러스터)
 - [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md) — 로컬(Docker Compose)·3단계 배포(kind / 폐쇄망 / 프로덕션) + 배포·실험 환경 지도(`labs/` · `scripts/deploy|lab`)
 - [ENVIRONMENT.md](ENVIRONMENT.md) — **환경변수 전수 레퍼런스**(`config.py` Settings 기준, 기본값·설명)
+- [BACKEND_REFERENCE.md](BACKEND_REFERENCE.md) — 백엔드 레퍼런스: Celery Beat 표(전수, CI 검사 대상)·헬스 체크 로직·PromQL 카드 (루트 CLAUDE.md 에서 이동)
+- [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — 이 환경 고유의 함정(Compose kubeconfig, PromQL offline) (루트 CLAUDE.md 에서 이동)
 - [AIRGAP_LLM_NEXUS.md](AIRGAP_LLM_NEXUS.md) — 폐쇄망 LLM(Ollama) 모델 수급(Nexus/오프라인)
 - [LLM_CHATBOT_SETUP.md](LLM_CHATBOT_SETUP.md) — Ollama 챗봇 연동 트러블슈팅 + K8s 운영 전용 모델(`pep-k8s-ops`)·챗봇 셋팅 가이드 (구성도 `diagrams/llm-chatbot-flow.drawio`)
 - [AIRGAP_LLM_ARCHITECTURE.md](AIRGAP_LLM_ARCHITECTURE.md) — 폐쇄망 LLM 아키텍처 상세(내부 모델 서빙, K8s 로그 자동 분석·조치 가이드, PEP 지식 RAG)
@@ -27,9 +29,11 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [JIRA_기능정리.md](JIRA_기능정리.md) — Jira 연동 기능 정리(Excel 가져오기, 양방향 반영)
 
 ## 화면 / 설계 레퍼런스
+- [DECISIONS.md](DECISIONS.md) — **결정 대장**(D-번호별 현행 여부 — 유효·대체됨→D-xxx·확인 필요, 결정일, 원천 문서 위치). 문서끼리 결정이 다르면 이 표가 원천
 - [SCREENS.md](SCREENS.md) — **화면 단위 명세서**(전 라우트의 UX/UI/Frontend/Backend/핵심 기능; 화면별 개선 요청 기록용)
 - [KNOWLEDGE_BASE_DESIGN.md](KNOWLEDGE_BASE_DESIGN.md) — 지식 베이스 설계
 - [dc-inventory/DESIGN.md](dc-inventory/DESIGN.md) — **DC 인벤토리 설계·결정·2단계 구현 메모**: 랙·장비·케이블·IPAM 데이터 모델, 서버 단일 원본 통합(`dc_devices`), API·화면·단계별 계획·열린 질문
+- [design/](design/ROADMAP.md) — **디자인 운영 아카이브**(루트 `DESIGN.md` 에서 분리): 감사 라운드 원문 [`audits/R4-01~16.md`](design/audits/) · 1회차 [`audits/BASELINE.md`](design/audits/BASELINE.md) · 점검 이력 [`audits/LOG.md`](design/audits/LOG.md) · 고도화 로드맵 [`ROADMAP.md`](design/ROADMAP.md). 열린 백로그·현행 지표는 루트 `DESIGN.md`
 
 ## 릴리스 / 프로세스
 - [branch-tag-strategy.md](branch-tag-strategy.md) — 브랜치·태그·릴리스(SemVer, trunk)
@@ -37,11 +41,13 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [reports/ai-dev-report-script.md](reports/ai-dev-report-script.md) — AI 개발 리포트 **팀 발표 구두 스크립트**(발표 모드 43장 순서, 슬라이드별 멘트·시간 배분·예상 Q&A)
 
 ## 아키텍처 / 로드맵
+- [REFERENCE_PROJECTS.md](REFERENCE_PROJECTS.md) — 문서·에디터·협업 기능 벤치마킹 기준 오픈소스(AppFlowy·AFFiNE) (루트 CLAUDE.md 에서 이동)
 - [openlens-architecture-roadmap.md](openlens-architecture-roadmap.md) — 범용 K8s 관리 + 300노드 실시간 로드맵(P0~P5)
 - [collab-tooling-borrow-report.md](collab-tooling-borrow-report.md) — AFFiNE/AppFlowy 차용 분석
 - [03-analysis/check-matrix-commercial-review.md](03-analysis/check-matrix-commercial-review.md) — **점검 매트릭스 상용화 전면 재검토(2026-10)**: 상용화 불가 판정 원인(테넌트 격리·값 유실·실행 피드백·스케줄러·직관성) 감사와 조치, 잔여 백로그, 재검증 체크리스트
 - [03-analysis/ai-look-audit-2026-10.md](03-analysis/ai-look-audit-2026-10.md) — **AI 개발티 조합 수준 감사(2026-10)**: 페이지 헤더 템플릿·KPI 타일 복붙·정상 과잉 채색·무지개 팔레트·카드 남용·밀도·빈 상태·이모지·용어 전수 증거(file:line), 화면별 매트릭스, D-117~D-134 백로그, DESIGN_SYSTEM §12.12 조합 규칙 근거, 재집계 명령·재검증 체크리스트
 - [03-analysis/ai-look-audit-2026-12.html](03-analysis/ai-look-audit-2026-12.html) — **AI 템플릿 티 재감사(2026-12)**: §12.12 이후 남은 7개 패턴(모달 아이콘 타일·측면 강조선·큰 숫자 카드·템플릿 이모지·AI 반짝이·굵은 제목·hover 전용 버튼) file:line 과 변경 전후 목업, UI/UX 스킬 코드 결함(S1~S5), 백로그 등재안 D-248~D-255
+- [03-analysis/audit-2026-12.md](03-analysis/audit-2026-12.md) — **바이브코딩 구조 진단(2026-12)**: AI 작업용 문서 비대·원천 충돌(C-1~C-5)·디자인 스킬 중복·디자인 준수 지표·k8s 배포 위생 진단과 main 기준 검증 결과(§6 — 보정·누락 발견, airgap 배포 경로·DEBUG 가드 우회), 확정 실행 계획·사용자 확인 질문
 - [03-analysis/backend-language-migration-review.md](03-analysis/backend-language-migration-review.md) — **백엔드 언어 변경(Python→TypeScript) 검토**: 무응답 원인(스레드풀 고갈)·타입 게이트 부재 실측, 권고 = 변경하지 않음
 - [03-analysis/personalization-review.md](03-analysis/personalization-review.md) — **개인화 설정 상용화 검토**: 배포 후 사이드바 설치 목록 초기화 버그 원인(전역 sentinel + 운영 DB pytest)·수정, 남은 P1/P2 과제
 - [03-analysis/k8s-allocation-audit-2026-07.md](03-analysis/k8s-allocation-audit-2026-07.md) — K8S 자원 관리 화면 감사(2026-07)
@@ -56,6 +62,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
   - [02-design/nic-bond-filter/README.md](02-design/nic-bond-filter/README.md) — **NIC 상태 본딩(bond0/bond1) 필터** 설계 메모와 정적 목업(`preview/mockups.html`): 인터페이스 표를 본딩 + 하위 + VLAN 단위로 좁히기, 표현 안 A/B, 실제 구현 시 변경 지점(목업만)
   - [02-design/devops-ai-assistant/README.md](02-design/devops-ai-assistant/README.md) — **DEVOPS AI ASSISTANT 설계**(상단 화면 검색 → 어시스턴트 아이콘, `/assistant` 사이드바: 새 대화·채팅·기능 센터·프로젝트, Claude 도구 호출 루프 + 읽기 전용 K8S/PEP 도구, 기능 센터 스킬 목록·생성·편집기(SKILL.md 호환·버전), 업무 관리 → LLM Wiki ingest/query/lint)와 동작하는 목업 `preview/mockups.html` (설계만)
   - [02-design/unified-docs/README.md](02-design/unified-docs/README.md) — **통합 문서 계획**(상단바 앱 기능 제거 → 우측 챗봇 아이콘 단일 진입점, `/assistant/docs` 문서함: 문서 9종 한 시트·열람·묻기, `docs_search` 도구·근거 문서 인용, 결정 필요 6건)과 목업 `preview/mockups.html` (계획만)
+  - [02-design/documents-hub/README.md](02-design/documents-hub/README.md) — **DOCUMENTS 고도화 아키텍처·계획**(`/documents` 문서 허브: 서비스×유형 매트릭스·문서 10종 한 시트, 자동 정리(작업 이력·장애 대응·운영 작업·SOP·오래됨) → 변경 제안 승인, LLM 위키 내장 소스 `pep_docs` 한 색인, MCP 서버/클라이언트, Jira 연결·이슈 만들기, Confluence 게시 매핑, 협업 상태 흐름, 결정 필요 8건)과 편집 가능 목업 `preview/mockups.html` (설계만)
   - [02-design/weknora-deerflow/README.md](02-design/weknora-deerflow/README.md) — **WeKnora · DeerFlow 적용 검토**: PEP LLM 위키·RAG·어시스턴트와의 대응, 적용 방식 후보(대체/사이드카/패턴 이식), 영향도·장단점·단계 계획(권고: WeKnora = 선택형 문서 파서 사이드카 PoC, DeerFlow = 심층 조사 패턴만 이식), 결정 필요 5건과 정적 목업 `preview/mockups.html` (계획만)
   - [02-design/spreadsheet/PLAN.md](02-design/spreadsheet/PLAN.md) — **시트(Excel 호환 문서) 계획 초안**: `/sheets` 목록·Excel 배치 편집기·xlsx 가져오기(호환 보고서 · 오류는 토스트, 실행 로그 화면 없음), xlsx 왕복 호환(백엔드 openpyxl I/O · 브라우저 수식 계산 · 미지원 파트 보관/복원), 데이터 모델·API·디자인 규칙 충돌·결정 사항과 정적 목업 `mockup.html` (계획만)
   - [02-design/k8s-efficiency-automation.md](02-design/k8s-efficiency-automation.md) — K8S 자원 효율화 자동화(request 축소 추천·적용/롤백·NS 정책·Quota 탄력·CR 어댑터) 설계와 안전장치
