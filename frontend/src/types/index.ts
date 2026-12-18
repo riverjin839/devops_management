@@ -710,6 +710,18 @@ export interface AssistantStep {
   summary: string;
   ms: number;
   cmd?: string;
+  /** 문서 인용(docs_search) — 열람 화면 `/documents/:kind/:id` 로 연다 */
+  docs?: AssistantDocCitation[];
+}
+
+export interface AssistantDocCitation {
+  kind: DocKind;
+  id: string;
+  title: string;
+  heading: string | null;
+  /** 내부 MD 문서 절의 줄 범위 [시작, 끝] */
+  lineRange: [number, number] | null;
+  snippet: string;
 }
 
 export interface AgentHealthResponse {
@@ -4533,11 +4545,43 @@ export interface K8sNsCustomResourcesResponse {
 export interface HelmRelease {
   name: string;
   namespace: string;
-  revision: string | number;
+  revision: number;
   status: string;
   chart: string;
   appVersion?: string;
   updated?: string;
+  description?: string;
+}
+export interface HelmManifestDiff {
+  key: string;
+  action: 'created' | 'updated' | 'deleted';
+  diff: string;
+  truncated: boolean;
+}
+export interface HelmReleaseDiff {
+  from: HelmRelease;
+  to: HelmRelease;
+  values: K8sChangeDiff[];
+  manifests: HelmManifestDiff[];
+}
+export interface HelmRollbackResult {
+  ok: boolean;
+  from: number;
+  to: number;
+  output: string;
+}
+export interface K8sCompareItem {
+  clusterId: string;
+  clusterName: string;
+  state: 'same' | 'different' | 'missing' | 'error';
+  diff: K8sChangeDiff[];
+  error?: string;
+}
+export interface K8sCompareResponse {
+  supported: boolean;
+  items: K8sCompareItem[];
+  truncated?: boolean;
+  ignored: string;
 }
 export interface HelmReleaseListResponse {
   count: number;
@@ -7932,6 +7976,34 @@ export interface SignupSettings {
   oidcEnabled: boolean;
 }
 
+/** 사내 토큰 SSO 설정(관리자) — backend routers/auth_token_sso.py TokenSsoSettingsOut. */
+export interface TokenSsoSettings {
+  enabled: boolean;
+  autoRedirect: boolean;
+  displayName: string;
+  loginUrl: string;
+  returnParam: string;
+  tokenCookie: string;
+  verifyUrl: string;
+  bodyFormat: 'json' | 'form';
+  /** JSON 객체 문자열 — {token}·{client_ip}·{client_id}·{service_key}·{cookie:이름} 자리표시자. */
+  requestTemplate: string;
+  clientId: string;
+  hasServiceKey: boolean;
+  serviceKeyHeader: string;
+  successPath: string;
+  successValues: string;
+  usernamePath: string;
+  displayNamePath: string;
+  emailPath: string;
+  autoProvision: boolean;
+  defaultRole: 'viewer' | 'operator';
+  publicBaseUrl: string;
+  caBundle: string;
+  timeoutSeconds: number;
+  callbackUrl: string;
+}
+
 export interface SignupRequestItem {
   id: string;
   username: string;
@@ -9253,3 +9325,36 @@ export interface ChartMakerChartSummary {
 export interface ChartMakerVersionItem { version: number; message: string | null; author: string | null; createdAt: string | null }
 export interface ChartMakerChart extends ChartMakerChartSummary { spec: unknown; versions: ChartMakerVersionItem[] }
 export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown }
+
+// ── 문서 허브 색인 (/documents — GET /docs/index) ──
+export type DocKind =
+  | 'guide' | 'sheet' | 'ops_note' | 'command' | 'mindmap'
+  | 'wiki_page' | 'wiki_doc' | 'arch_doc' | 'ops_report' | 'trend';
+export interface DocIndexRow {
+  kind: DocKind;
+  id: string;
+  title: string;
+  category: string | null;
+  status: string | null;
+  author: string | null;
+  source: string | null;
+  /** 정상이면 null — 값이 있으면 문제 행(사유) */
+  problem: string | null;
+  updatedAt: string | null;
+  /** 여는 곳 — 본문이 있는 종류는 열람 화면(`/documents/:kind/:id`), 나머지는 원래 화면·외부 URL(트렌드) */
+  openUrl: string;
+  /** 원래 화면(편집·전용 기능) */
+  originUrl: string;
+}
+export interface DocDetail extends DocIndexRow {
+  /** html = 에디터 본문(정화해 그린다), markdown */
+  bodyFormat: 'html' | 'markdown';
+  body: string;
+  info: Array<{ label: string; value: string }>;
+}
+export interface DocRelatedItem extends DocIndexRow { similarity: number | null }
+export interface DocIndexResponse { items: DocIndexRow[]; total: number; problems: number }
+export interface DocIndexSummary {
+  kinds: Array<{ kind: DocKind; total: number; problems: number }>;
+  generatedAt: string;
+}

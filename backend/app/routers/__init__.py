@@ -22,6 +22,7 @@ from app.routers.notices import router as notices_router
 from app.routers.reactions import router as reactions_router
 from app.routers.mindmap import router as mindmap_router
 from app.routers.sheets import router as sheets_router
+from app.routers.doc_index import router as doc_index_router
 from app.routers.sheets_collab import router as sheets_collab_router
 from app.routers.chart_maker import router as chart_maker_router
 from app.routers.management_servers import router as management_server_router
@@ -54,6 +55,7 @@ from app.routers.ansible_assets import (
 )
 from app.routers.auth import router as auth_router
 from app.routers.auth_oidc import router as auth_oidc_router
+from app.routers.auth_token_sso import router as auth_token_sso_router
 from app.routers.auth_ldap import router as auth_ldap_router
 from app.routers.auth_signup import router as auth_signup_router
 from app.routers.audit_logs import router as audit_logs_router
@@ -177,6 +179,7 @@ __all__ = [
     "reactions_router",
     "mindmap_router",
     "sheets_router",
+    "doc_index_router",
     "sheets_collab_router",
     "chart_maker_router",
     "management_server_router",
@@ -207,6 +210,7 @@ __all__ = [
     "ansible_inventories_router",
     "auth_router",
     "auth_oidc_router",
+    "auth_token_sso_router",
     "auth_ldap_router",
     "auth_signup_router",
     "audit_logs_router",
