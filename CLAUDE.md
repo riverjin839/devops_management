@@ -33,6 +33,10 @@ Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engine
 특정 화면을 수정하기 전에 먼저 해당 화면 섹션을 확인해 현재 구조(사용 hook/컴포넌트/API
 엔드포인트)를 파악하고 시작할 것. 화면 구조가 크게 바뀌면 해당 섹션도 함께 갱신해준다.
 
+화면 파일(`frontend/src/pages|components/**/*.tsx`)을 처음 고칠 때 프로젝트 훅(`.claude/settings.json` →
+`.claude/hooks/design-docs-reminder.py`)이 세션당 한 번 `DESIGN_SYSTEM.md` §12 · `DESIGN.md` 열린 백로그 ·
+이 문서 해당 섹션 · `pep-ui-design` 스킬 확인을 컨텍스트에 붙인다(막지는 않는다).
+
 **⚠️ 읽는 방법 — 통째로 Read 하지 말 것.** 이 문서는 수백 KB 라 전체를 읽으면 컨텍스트가
 한 번에 소모된다. 화면 섹션은 라우트가 백틱으로 박힌 `### 제목 (`/route`)` 헤딩으로
 구분돼 있고 각 20줄 내외이므로, **`grep -n '/route' docs/SCREENS.md` 로 줄번호를 찾아
