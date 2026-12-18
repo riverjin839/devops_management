@@ -8,7 +8,20 @@
 
 ## [Unreleased]
 
-1.166.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.166.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.166.4] - 2026-12-18
+
+### Docs — DESIGN.md 명세 요약 제거
+
+- 범용 디자인 스킬용이던 `DESIGN.md` 앞부분 Colors·Typography·Components 명세 요약과 `PRODUCT.md` 의 `impeccable` 스키마 표식을 걷어냈다(D-263). 규격은 `DESIGN_SYSTEM.md`, 불변 규칙은 `frontend/CLAUDE.md` 한 곳에만 둔다. 앱 동작 변경 없음.
+
+## [1.166.3] - 2026-12-18
+
+### Docs — backend/CLAUDE.md 다이어트
+- `backend/CLAUDE.md` 의 도메인별 모델 지도(한 줄 최장 3,600자)를 `docs/BACKEND_REFERENCE.md` §Model Families 로 옮기고, 코드 작성 규칙(DC 인벤토리 쓰기 경로·접근 판정)만 남겼다(24KB → 12KB). 앱 동작 변경 없음.
+
+## [1.166.2] - 2026-12-18
 
 ### Added — 사내 토큰 SSO 로그인 (D-264)
 

@@ -68,6 +68,12 @@
 - 신규 0 · 해결 0.3 · 수행 ux-ui-designer
 - 폼/다이얼로그형 전용 모달 8종(AddLakeServiceModal·AddServiceInstanceModal·ProjectFormModal·ClusterUpdateDiffDialog·ImageDistributeDialog·PlaybookLogDialog·CreateBatchJobWizard·BatchJobSlideOver overlay)에 useModalA11y 적용 + role/aria-modal/aria-labelledby 부여, 수동 Escape effect 통합 제거. useModalA11y 사용 파일 38→46. 남은 fixed inset-0 다수는 드롭다운/팝오버/터미널로 모달 아님. 잔여 페이지형 모달·SidePane 은 다음 라운드. lint/tsc/build 통과
 
+## 2026-07-24 · 모달 접근성 확산 2차 — D-026 완료
+
+- 신규 0 · 해결 0.7 · 수행 ux-ui-designer
+- 페이지형/공용 모달 12종(Sprints 2·Users 2·InfraTopology 폼+삭제확인·Settings 클러스터/관리서버·NodeSpec HostFacts·MindMap NodeEditor·LakeServiceTypeManager·ServiceCategoryManager·공용 SidePane)에 useModalA11y 적용. SidePane 은 disableEscape 존중 래핑. InfraTopology 삭제확인의 red 고정팔레트도 status 토큰화. useModalA11y 사용 파일 46→55, 남은 fixed inset-0 16곳은 전부 비모달(드롭다운/팝오버/터미널/Dialog 프리미티브) 확인 → D-026 완료. lint/tsc/build 통과
+
+
 ## 2026-07-25 · 클러스터 정보 수정 — 상태·동작 마무리 (D-037·D-038·D-039) → **화면 백로그 소진**
 
 - 신규 0 · 해결 3 · 수행 ux-ui-designer
@@ -115,11 +121,6 @@
 - 신규 13 · 해결 0 · 수행 claude-code
 - 사용자 요청("레이아웃 점검 및 버그 audit"). 페이지(687행)+`components/cluster-manage/*`(11개) 를 백엔드 `reorder_clusters`/`update_cluster`·`useCluster(s)` 훅·api 인터셉터와 대조. **확인된 기능 버그 7건**: ①인라인 편집 값 해제 불가(D-031 동일 클래스 잔존) ②저장 실패 무고지+커스텀 셀 stale draft ③로딩/실패를 "클러스터 없음" 으로 위장 ④필터 중 드래그 시 부분 seq 재할당으로 순서 오염 ⑤정렬 모드와 드래그 불일치 ⑥이름 표준화 모달이 30초 폴링마다 입력 초기화 ⑦동시 auto-update 레이스. 그 외 삭제 native confirm·일괄수집 무확인/무취소,
   고정 팔레트 115곳(다크·라이트 전용 톤 혼재), MacCard 0건, 헤더 no-wrap·thead 비고정·셀 클리핑 부재, 편집셀 키보드 미접근. 코드 변경 없음 — 등재만
-
-## 2026-07-24 · 모달 접근성 확산 2차 — D-026 완료
-
-- 신규 0 · 해결 0.7 · 수행 ux-ui-designer
-- 페이지형/공용 모달 12종(Sprints 2·Users 2·InfraTopology 폼+삭제확인·Settings 클러스터/관리서버·NodeSpec HostFacts·MindMap NodeEditor·LakeServiceTypeManager·ServiceCategoryManager·공용 SidePane)에 useModalA11y 적용. SidePane 은 disableEscape 존중 래핑. InfraTopology 삭제확인의 red 고정팔레트도 status 토큰화. useModalA11y 사용 파일 46→55, 남은 fixed inset-0 16곳은 전부 비모달(드롭다운/팝오버/터미널/Dialog 프리미티브) 확인 → D-026 완료. lint/tsc/build 통과
 
 ## 2026-08-05 · R-4 5차 라운드 처리 (D-054~D-057·D-060) + PEP/APP 서비스 완전 삭제
 
@@ -558,12 +559,34 @@
 - 신규 0 · 해결 1 · 수행 claude-code
 - 사용자 요청("구현 남은것"). 동작 버튼 560여 곳 `h-8`/`h-7`. 처음 변환에서 `border-border` 가 탭 제외 규칙(`border-b`)에 걸려 빠진 버튼 298곳 포함. Playwright 높이 측정 8개 화면 — 남은 것은 탭·실행 바·토글·목록 항목뿐
 
+## 2026-12-14 · 실행 로그 화면 폐지 (D-261)
+
+- 신규 1 · 해결 1 · 수행 claude-code
+- 사용자 요청(CLAUDE.md riverjin839 요청 변경). `RunLogPanel`·「로그 보기」·`ExecLogPanel` 전 화면 제거, 오류는 토스트. DESIGN.md 반영은 2026-12-18 현행화에서
+
+## 2026-12-17 · DevOps 홈 예외·Pretendard 번들 (D-259·D-260)
+
+- 신규 2 · 해결 2 · 수행 claude-code
+- 사용자 결정(목업). DevOps 홈만 §12.12 일부 해제, 글꼴은 npm 번들(외부 요청 0)
+
+## 2026-12-18 · DESIGN.md 현행화 — 문서·코드 대조
+
+- 신규 0 · 해결 0 · 수행 claude-code
+- 명세 요약 Health Hero 문구, §1.1 W2 완료, §1.2 인라인 style 재측정(180), D-074 K8S 표기 주석, 감사 이력 07-24 순서 정리,
+  `DESIGN_SYSTEM.md` §12.6.1 표·규칙 4·§12.9.1 제목을 토스트 규칙(D-261)으로. D-031 중복 번호는 결정 대장 「확인 필요」로 남김
+
 ## 2026-12-18 · DESIGN.md 분할(현행 문서 + `docs/design/` 아카이브) + D-074 완료 판정
 
 - 신규 0 · 해결 1 (D-074) · 수행 claude-code
 - 사용자 요청. DESIGN.md 를 명세 요약·현행 지표·열린 백로그만 남기고 라운드 원문·이력·로드맵을 `docs/design/` 로 옮겼다.
   D-074 는 상태 「부분」이었으나 1·2단계(라벨 통일, i18n 레이어)로 문제가 해소돼 사용자 판정으로 완료 — 남은 번역은 R-6.
   열린 백로그 0건.
+
+## 2026-12-18 · DESIGN.md 명세 요약 제거 (D-263 후속)
+
+- 신규 0 · 해결 0 · 수행 claude-code
+- 사용자 요청(AUDIT-2026-12 §6.5 #4 — 명세 요약은 impeccable 을 남길 때만 유지). Q-1 답이 아카이브라 Colors·Typography·Components
+  요약과 `PRODUCT.md` 의 `impeccable` 스키마 표식을 걷어냈다. 규격은 `DESIGN_SYSTEM.md` 한 곳.
 
 ## 부록 — 회차별 정량 재집계 (DESIGN.md §1 에서 이동)
 
