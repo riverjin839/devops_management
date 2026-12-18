@@ -6,7 +6,6 @@ import { MacCard } from '@/components/ui/MacCard';
 import { NAV_MAP, GROUPS } from '@/components/layout/navConfig';
 import {
   PAGE_STYLE_DEFAULT_KEY,
-  PAGE_FONT_OPTIONS,
   PAGE_FONT_SCALES,
   pageStyleToCss,
   hasAnyStyle,
@@ -18,7 +17,6 @@ import { cn } from '@/lib/utils';
 /** 빈 문자열 / scale 1 / undefined 제거 → 실제 지정된 필드만 남긴다. */
 function cleanStyle(s: PageStyle): PageStyle {
   const out: PageStyle = {};
-  if (s.fontFamily) out.fontFamily = s.fontFamily;
   if (s.fontScale && s.fontScale !== 1) out.fontScale = s.fontScale;
   if (s.textColor) out.textColor = s.textColor;
   if (s.bgColor) out.bgColor = s.bgColor;
@@ -92,7 +90,7 @@ export function PageStyleManager() {
     <MacCard
       title="페이지별 화면 스타일"
       bodyPadding="p-0"
-      titleExtra={<InfoHint label="페이지별 화면 스타일" text="폰트·글자 크기·글자색·배경색을 페이지별로 지정한다. 「전체 기본」 위에 페이지별 설정이 덮어써진다(서버 저장 · 모든 사용자 공통)." />}
+      titleExtra={<InfoHint label="페이지별 화면 스타일" text="글자 크기·글자색·배경색을 페이지별로 지정한다. 글꼴은 전 화면 Pretendard 고정. 「전체 기본」 위에 페이지별 설정이 덮어써진다(서버 저장 · 모든 사용자 공통)." />}
     >
 
       <div className="px-4 py-3 space-y-4">
@@ -117,20 +115,6 @@ export function PageStyleManager() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-          {/* 폰트 */}
-          <div>
-            <span className="block text-xs text-muted-foreground mb-1">폰트</span>
-            <select
-              value={draft.fontFamily ?? ''}
-              onChange={(e) => set('fontFamily', e.target.value || undefined)}
-              className={cn(fieldClass, 'w-full h-8 text-sm px-2.5')}
-            >
-              {PAGE_FONT_OPTIONS.map((f) => (
-                <option key={f.label} value={f.value}>{f.label}</option>
-              ))}
-            </select>
-          </div>
-
           {/* 글자 크기 */}
           <div>
             <span className="block text-xs text-muted-foreground mb-1">글자 크기</span>
@@ -172,7 +156,7 @@ export function PageStyleManager() {
           <p className="text-xs text-muted-foreground mb-1">미리보기 — {targetLabel}</p>
           <div className="rounded-lg border border-border p-4" style={pageStyleToCss(cleanStyle(draft))}>
             <p className="text-base font-semibold">가나다라 ABCDdefg 0123 — 제목 텍스트</p>
-            <p className="text-sm opacity-80 mt-1">이 페이지의 본문은 이렇게 표시됩니다. 폰트 · 크기 · 글자색 · 배경색이 적용됩니다.</p>
+            <p className="text-sm opacity-80 mt-1">이 페이지의 본문은 이렇게 표시됩니다. 크기 · 글자색 · 배경색이 적용됩니다.</p>
           </div>
         </div>
 

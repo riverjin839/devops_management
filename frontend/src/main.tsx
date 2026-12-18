@@ -1,11 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-// 자체 호스팅 웹폰트 — CDN 의존 없이 번들에 포함(폐쇄망 배포 안전). 실제 다운로드는
-// 해당 font-family 를 쓰는 요소가 있을 때만 발생(@font-face 는 선언만으로 로드되지 않음).
-import '@fontsource-variable/outfit';
-import '@fontsource-variable/geist';
-// 본문 글꼴 Pretendard(D-260) — 화면에 쓰인 글자 범위의 woff2 조각만 받는다(dynamic subset).
+// 글꼴은 Pretendard 하나(D-260) — CDN 없이 번들에 포함(폐쇄망 안전), 화면에 쓰인 글자 범위의 woff2 조각만 받는다.
+// 화면·페이지별로 다른 글꼴을 고르지 않는다(새 화면도 tailwind `font-sans` 기본값을 그대로 쓴다).
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import { bootLocalPrefsSync } from './lib/localPrefsSync';
 

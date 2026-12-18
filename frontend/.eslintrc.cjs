@@ -56,6 +56,10 @@ const HEX_ALLOWED_FILES = [
 const SLOP_RE = String.raw`/(^|\s)w-1[01] h-1[01](\s.*)?\srounded-(lg|xl|2xl)(\s.*)?\sbg-[a-z-]+.1[05](\s|$)|(^|\s)border-l-(4|\[\dpx\])(\s|$)|(^|\s)border-l-(status|chart|primary)-|(^|\s)text-[3-9]xl(\s|$)|(^|[\s'"])font-bold(\s|$)|^(?!.*focus).*opacity-0 group-hover:opacity-100/`;
 const SLOP_MSG = 'AI 템플릿 티 금지 — 아이콘 타일(제목 옆 InfoHint 로)·측면 강조선(상태는 신호 1개)·text-3xl 이상·font-bold(→ font-semibold)·focus 없이 hover 로만 나타나는 버튼 (DESIGN_SYSTEM §12.12-1·4·10·15, D-249~D-255)';
 
+// 글꼴은 Pretendard 하나(D-260) — 새 화면도 기본 font-sans 를 쓴다. 고정폭(로그·터미널)과 시트 셀 글꼴(문서 내용)만 예외.
+const FONT_RE = String.raw`/(^|\s)font-(serif|\[)|font-family:\s*(?!ui-monospace|monospace|"Pretendard Variable"|"?$)/`;
+const FONT_MSG = '글꼴은 Pretendard 하나 — font-serif·font-[..]·font-family 지정 금지, 기본 font-sans(고정폭은 font-mono) (DESIGN_SYSTEM §12.12, D-260)';
+
 const STATUS_PALETTE_MSG = '상태색은 status 토큰을 쓴다 — text-status-healthy|warning|critical|info, bg-status-*/10, border-status-*/30 (DESIGN_SYSTEM §2.4)';
 
 const BASE_RESTRICTED = [
@@ -63,6 +67,9 @@ const BASE_RESTRICTED = [
   { selector: `TemplateElement[value.raw=${STATUS_PALETTE_RE}]`, message: STATUS_PALETTE_MSG },
   { selector: `Literal[value=${TYPO_RE}]`, message: TYPO_MSG },
   { selector: `TemplateElement[value.raw=${TYPO_RE}]`, message: TYPO_MSG },
+  { selector: `Literal[value=${FONT_RE}]`, message: FONT_MSG },
+  { selector: `TemplateElement[value.raw=${FONT_RE}]`, message: FONT_MSG },
+  { selector: `Property[key.name="fontFamily"] > Literal[value=/^(?!.*monospace)./]`, message: FONT_MSG },
 ];
 const FX_RESTRICTED = [
   { selector: `Literal[value=${FX_RE}]`, message: FX_MSG },

@@ -202,7 +202,7 @@ status: {
 |---|---|---|
 | **UI(sans)** | `"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif` | `tailwind.config.js` `fontFamily.sans` = `index.css` body |
 | **Mono** | `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `tailwind.config.js` `fontFamily.mono` (터미널 기본 `XTERM_DEFAULT_FONT` 와 같은 계열) |
-| **선택 폰트** | Geist·Outfit(`@fontsource`, 번들 포함 — 폐쇄망 안전) | 설정 > 화면 UI 설정 > 페이지 스타일 (`lib/pageStyles.ts`) |
+| **선택 폰트** | 없음(2026-12-18) — 전 화면·새 화면 Pretendard 고정. 페이지 스타일의 폰트 선택과 Geist·Outfit 번들은 삭제, 예전에 저장된 페이지 글꼴은 무시. ESLint `FONT_RE` 가 `font-serif`·`font-[..]`·`font-family` 지정을 막는다(고정폭·시트 셀 글꼴만 예외) | `.eslintrc.cjs` |
 
 - 외부 폰트 CDN(`fonts.googleapis.com`·jsDelivr)을 `index.html`·CSS 에 넣지 않는다. 새 폰트가 필요하면 npm 패키지(`@fontsource`·`pretendard`)로 번들한다.
 - 숫자는 `font-mono` 가 아니라 `tabular-nums` 로 자리를 맞춘다(코드·로그·PromQL 만 mono).
@@ -938,6 +938,9 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 
 ### 12.11 leaf 단위 opt-in 앱 카탈로그 — 사이드바 + 상단바 (Main UI 간소화, 2026-09-17 + 후속 개편)
 
+> **[2026-12-17 Page 2]** 펼친 레일: 홈 = 큰 아이콘 + 「DEVOPS / MANAGER」 두 줄, 서비스 하위(K8S 클러스터·CICD Jenkins/ArgoCD)는 기본 접힘 + 이름 옆 ▸ 토글
+> (`ServiceRail` `SUB_LINKS`), 공지사항은 레일에 두지 않는다.
+>
 > **[2026-12-17]** 레일의 등록 클러스터(`ClusterRail`)는 삭제 — K8S MANAGER 상단바 「K8S | <클러스터> ▾」 셀렉트(`components/manager/ManagerClusterSelect.tsx`)로 옮겼다. 아래 2026-12-14 설명은 이력이다.
 >
 > **[2026-12-14] 메인 레일 = 등록 클러스터** — 레일에서 설치 앱·「+」(앱 추가)·설정 아이콘·로고 hover 클러스터 flyout 을 걷어냈다.

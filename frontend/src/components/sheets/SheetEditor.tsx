@@ -652,7 +652,7 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, colla
       body.push(`<tr>${tds.join('')}</tr>`);
     }
     w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(tab.name)}</title><style>
-      body{font-family:system-ui,sans-serif;font-size:10pt;margin:12mm}table{border-collapse:collapse}
+      body{font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-size:10pt;margin:12mm}table{border-collapse:collapse}
       td{border:1px solid ${XL_GRID};padding:2px 6px;vertical-align:bottom}h1{font-size:11pt;font-weight:600;margin:0 0 6px}
     </style></head><body><h1>${esc(doc.title)} · ${esc(tab.name)}</h1><table>${body.join('')}</table></body></html>`);
     w.document.close();
