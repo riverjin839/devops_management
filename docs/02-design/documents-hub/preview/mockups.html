@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DOCUMENTS 고도화 — 편집 가능 목업</title>
+<meta name="claude:search" content="PEP 문서 허브의 화면 목업 8개 — 아키텍처, 서비스×유형 문서 매트릭스, 문서 편집기, 자동 정리 제안함, 장애 대응 보고서, 작업 이력, 문서 근거 채팅, 연동 설정. 상단 버튼으로 화면을 바꾸고, 목업 편집을 켜면 글자와 표를 직접 고쳐 브라우저에 저장한다. 흰 바탕 시트형 표와 어두운 사이드바의 관리 콘솔 모양.">
 <style>
   /* PEP Manager 클래식 테마 토큰(frontend/src/index.css html.manager) — 모서리 3px, 그림자 없음 */
   :root{
@@ -220,7 +221,7 @@
   <button data-go="settings">⑦ 연동 설정</button>
   <span class="r">
     <button class="edit" id="editToggle" title="글자·표를 직접 고치기 — 브라우저에 자동 저장">목업 편집</button>
-    <button id="exportBtn" title="고친 목업을 HTML 파일로 저장">내보내기</button>
+    <button id="exportBtn" title="고친 목업 HTML 을 클립보드로 복사 (파일 다운로드가 되는 곳에선 파일로도 저장)">내보내기</button>
     <button id="resetBtn" title="이 브라우저에 저장된 수정 지우기">초기화</button>
   </span>
 </div>
@@ -618,7 +619,8 @@ function buildShell(sec){
 
 const KEY='pep-docs-hub-mock-v1';
 const store=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return{}}};
-function save(){const s={};Object.keys(saved).filter(k=>k.startsWith('note-')).forEach(k=>s[k]=saved[k]);document.querySelectorAll('.screen').forEach(x=>s[x.id]=x.innerHTML);localStorage.setItem(KEY,JSON.stringify(s));}
+const lsSet=v=>{try{localStorage.setItem(KEY,v)}catch{}};
+function save(){const s={};Object.keys(saved).filter(k=>k.startsWith('note-')).forEach(k=>s[k]=saved[k]);document.querySelectorAll('.screen').forEach(x=>s[x.id]=x.innerHTML);lsSet(JSON.stringify(s));}
 
 document.querySelectorAll('.screen').forEach(buildShell);
 document.querySelectorAll('[contenteditable="true"]').forEach(x=>x.dataset.keep='1');
@@ -645,8 +647,8 @@ function setEditable(on){
   });
 }
 document.getElementById('editToggle').onclick=e=>{editing=!editing;document.body.classList.toggle('editing',editing);e.target.classList.toggle('on',editing);setEditable(editing);if(!editing){save();toast('수정 내용을 이 브라우저에 저장했습니다')}};
-document.getElementById('resetBtn').onclick=()=>{localStorage.removeItem(KEY);location.reload()};
-document.getElementById('exportBtn').onclick=()=>{save();const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='documents-hub-mockups.edited.html';a.click();};
+document.getElementById('resetBtn').onclick=()=>{try{localStorage.removeItem(KEY)}catch{}location.reload()};
+document.getElementById('exportBtn').onclick=async()=>{save();const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;try{await navigator.clipboard.writeText(html);toast('고친 목업 HTML 을 클립보드에 복사했습니다')}catch(e){toast('클립보드 복사 실패',true,e.message||'브라우저가 복사를 막았습니다')}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='documents-hub-mockups.edited.html';a.click()}catch{}};
 document.addEventListener('input',e=>{if(e.target.id==='note'){saved['note-'+cur]=e.target.innerHTML}clearTimeout(window._sv);window._sv=setTimeout(()=>{save();const s=document.querySelector('#s-editor #saved');if(s)s.textContent='저장됨 · 방금'},600)});
 
 const pending=()=>document.querySelectorAll('#propTable tr[data-prop]:not(.done)').length;
