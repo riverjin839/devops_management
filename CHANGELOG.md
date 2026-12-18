@@ -12,6 +12,10 @@
 
 ## [1.166.2] - 2026-12-18
 
+### Docs — backend/CLAUDE.md 다이어트
+
+- `backend/CLAUDE.md` 의 도메인별 모델 지도(한 줄 최장 3,600자)를 `docs/BACKEND_REFERENCE.md` §Model Families 로 옮기고, 코드 작성 규칙(DC 인벤토리 쓰기 경로·접근 판정)만 남겼다(24KB → 12KB). 앱 동작 변경 없음.
+
 ### Docs — 디자인 작업 진입점 결정 등록
 
 - 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`)과 `impeccable-*` 에이전트 아카이브, 화면 작업 진입점 `pep-ui-design` 단일화를 결정 D-263 으로 `docs/DECISIONS.md`·`docs/design/audits/R4-16.md` 에 등록했다. 앱 동작 변경 없음.
