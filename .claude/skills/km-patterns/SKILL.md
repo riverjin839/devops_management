@@ -42,7 +42,7 @@ description: KM(K8s Manager) 클러스터 운영 패턴(선언형 서비스 정�
 6. **Fail-safe** — 외부 호출(K8S API, SSH, Prometheus) 실패는 구조화된 error dict, 500 금지.
 7. **분석 ≠ 조치** — `services/analyzers/` 는 분석 전용. 모듈 07(자동 복구)은 별도 opt-in 경로에만 둔다.
 8. **문서 동기화** — 새 라우터/모델/페이지/Beat 엔트리는 `docs-sync` 스킬 체크리스트(CODE_MAP·SCREENS·
-   CLAUDE.md §Celery 표·CHANGELOG `[Unreleased]`).
+   `backend/CLAUDE.md` §Celery 표·CHANGELOG `[Unreleased]`).
 
 ## 추천 착수 순서
 

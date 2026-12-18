@@ -131,7 +131,7 @@ curl -H "Authorization: Bearer <TOKEN>" \
 
 ## 6. 스키마 변경 시 체크리스트 (개발자)
 
-새 컬럼/테이블을 추가하면 백업 호환을 함께 점검한다(상세는 `CLAUDE.md` "Backup / Restore" 절).
+새 컬럼/테이블을 추가하면 백업 호환을 함께 점검한다(상세는 `backend/CLAUDE.md` "Backup / Restore" 절).
 
 1. `_run_migrations()` 에 `_safe_add_column` 으로 구버전 DB 보강.
 2. 민감 정보면 `SENSITIVE_COLUMNS` 등록(마스킹).

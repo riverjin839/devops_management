@@ -1,6 +1,6 @@
 # CODE_MAP.md
 
-빠른 탐색용 맵. 자세한 아키텍처는 [CLAUDE.md](./CLAUDE.md), 화면별 명세는 [docs/SCREENS.md](docs/SCREENS.md) 참고.
+빠른 탐색용 맵. 자세한 아키텍처는 [CLAUDE.md](./CLAUDE.md)(영역 세부는 `backend/`·`frontend/`·`deploy/` 의 CLAUDE.md), 화면별 명세는 [docs/SCREENS.md](docs/SCREENS.md) 참고.
 
 AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 하는 작업 레시피만 간결히.
 

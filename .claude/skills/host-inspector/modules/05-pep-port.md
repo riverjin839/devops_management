@@ -180,7 +180,7 @@ services/api.ts nodeInspectorApi.* · types/index.ts NodeInspectCheck·NodeInspe
 - [ ] 통과 행도 결과 문장으로 남음, 검사 ID 는 hover, 정상 중립색
 - [ ] 단계 레일은 `phase` 이벤트만 본다(로그 문자열 파싱 금지)
 - [ ] 유지보수 노드 기본 skip, 수집 실패 = `error`(실패 아님), 분모(inspected/total) 표시
-- [ ] 새 라우터·모델·허브 뷰 → docs-sync(CODE_MAP·SCREENS 허브 섹션·CLAUDE.md API/DB 인덱스·CHANGELOG `[Unreleased]`)
+- [ ] 새 라우터·모델·허브 뷰 → docs-sync(CODE_MAP·SCREENS 허브 섹션·`backend/CLAUDE.md` API/DB 인덱스·CHANGELOG `[Unreleased]`)
 - [ ] 백업: `LOG_TABLES`, `node_inspect_checks` 는 일반 테이블(백업 포함), `facts` 는 로그 제외 시 빠짐
 
 ## 6. 함정

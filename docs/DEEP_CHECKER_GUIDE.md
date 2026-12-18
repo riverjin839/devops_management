@@ -261,7 +261,7 @@ Base: `/api/v1`
   너무 짧은 평균 간격의 cron 을 거부한다.
 - **스키마 변경 규칙** — deep_check 테이블에 컬럼을 추가하면 `_run_migrations` 에
   `_safe_add_column` 으로 보강하고 백업 서비스(`backup_service.py`) 호환을 점검(민감정보는
-  `SENSITIVE_COLUMNS`, 대용량 로그성은 `LOG_TABLES`). CLAUDE.md 의 Backup/Restore 규칙 참조.
+  `SENSITIVE_COLUMNS`, 대용량 로그성은 `LOG_TABLES`). `backend/CLAUDE.md` 의 Backup/Restore 규칙 참조.
 - **결과는 회차로 묶인다** — `daily_check_log_id` 로 DailyCheckLog 와 연결돼야 리뷰/트렌드에
   올바르게 집계된다. 미지정 push 는 최신 회차로 자동 연결하는 fallback 이 있으나, deep check 가
   daily check 보다 먼저 도는 등으로 최신 회차가 **6시간 이상 오래됐으면 연결하지 않는다**

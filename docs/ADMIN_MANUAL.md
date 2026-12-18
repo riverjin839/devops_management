@@ -291,7 +291,7 @@ kubectl get pods -n k8s-monitor
 
 자동 실행되는 백그라운드 스케줄(참고용, 별도 조작 불필요): 기술 트렌드 수집(매일
 07:00), 리소스 카운트 스냅샷(운영자 cron), 점검 결과 로그 정리(매일 03:00),
-클러스터 아이템 점검(매시 정각) — 모두 Celery Beat 가 관리한다 (§2, CLAUDE.md
+클러스터 아이템 점검(매시 정각) — 모두 Celery Beat 가 관리한다 (§2, `backend/CLAUDE.md`
 "Celery Tasks" 참고).
 
 ---

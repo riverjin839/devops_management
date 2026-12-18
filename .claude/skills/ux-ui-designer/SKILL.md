@@ -6,7 +6,7 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md 를 현행화하고 디
 # UX/UI 디자이너 운영 절차 (DESIGN.md)
 
 전담 페르소나는 `.claude/agents/ux-ui-designer.md`. 판단 기준은
-`DESIGN_SYSTEM.md`(토큰 원천) + `CLAUDE.md` UI 섹션(레이아웃 표준) + `docs/SCREENS.md`(화면 명세).
+`DESIGN_SYSTEM.md`(토큰 원천) + `frontend/CLAUDE.md` UI 섹션(레이아웃 표준) + `docs/SCREENS.md`(화면 명세).
 **모든 결과는 루트 `DESIGN.md` 에 기록한다** — 이 문서가 디자인 운영의 단일 관리 지점이다.
 
 ## DESIGN.md 구조 (고정 — 섹션 추가는 자유, 삭제 금지)
