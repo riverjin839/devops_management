@@ -29,3 +29,4 @@ export {
   TD,
   ROW,
 } from './shared';
+export { LayerMatrix } from './LayerMatrix';

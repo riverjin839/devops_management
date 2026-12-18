@@ -415,6 +415,17 @@ export function LabelTable({ title, pairs }: { title: string; pairs: LabelPair[]
   );
 }
 
+/** OSI 7계층 — 지표의 카테고리(L1~L7)가 계층이다. 위가 애플리케이션(스택 그림 순서). */
+export const OSI_LAYERS: ReadonlyArray<{ id: string; name: string; scope: string }> = [
+  { id: 'L7', name: '애플리케이션', scope: 'Ingress·DNS·API 서버·파드 재시작' },
+  { id: 'L6', name: '표현', scope: 'TLS 인증서·cert-manager' },
+  { id: 'L5', name: '세션', scope: 'TCP 연결 수립·리셋·TIME_WAIT' },
+  { id: 'L4', name: '전송', scope: 'TCP 재전송·conntrack·Service 엔드포인트' },
+  { id: 'L3', name: '네트워크', scope: '파드 IP 라우팅·CNI 드롭·NetworkPolicy·ICMP' },
+  { id: 'L2', name: '데이터링크', scope: 'veth·인터페이스 드롭·ARP·CNI 엔드포인트' },
+  { id: 'L1', name: '물리', scope: '노드 Ready·NIC 링크·디스크' },
+];
+
 export const TH = 'text-left py-2 px-3 font-medium text-xs text-muted-foreground whitespace-nowrap';
 export const TD = 'py-2 px-3 align-middle';
 export const ROW = 'border-t border-border hover:bg-muted/20 transition-colors';

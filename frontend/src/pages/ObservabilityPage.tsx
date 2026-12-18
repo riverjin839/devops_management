@@ -23,6 +23,7 @@ import {
 import {
   ActiveAlertsTable,
   DisabledMetricsSection,
+  LayerMatrix,
   MetricEditModal,
   MetricsTable,
   ObservabilityNotice,
@@ -38,10 +39,11 @@ import type { DataSource, ObservabilityFreshness, ObservabilityMetric } from '@/
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-const VIEW_VALUES = ['metrics', 'rules', 'targets', 'alerts'] as const;
+const VIEW_VALUES = ['layers', 'metrics', 'rules', 'targets', 'alerts'] as const;
 type ViewTab = typeof VIEW_VALUES[number];
 
 const VIEW_TABS: Array<{ value: ViewTab; label: string }> = [
+  { value: 'layers', label: '계층' },
   { value: 'metrics', label: '지표' },
   { value: 'rules', label: '알람 규칙' },
   { value: 'targets', label: '스크레이프 대상' },
@@ -51,6 +53,8 @@ const VIEW_TABS: Array<{ value: ViewTab; label: string }> = [
 const RULE_STATES = ['all', 'firing', 'pending', 'inactive'] as const;
 const TARGET_HEALTH = ['all', 'up', 'down', 'unknown'] as const;
 const DEFAULT_MODULE = 'kube-prometheus-stack';
+const LAYER_MODULE = 'k8s-7layer';
+const PROM_VIEWS: readonly ViewTab[] = ['rules', 'targets', 'alerts'];
 
 // 클러스터를 바꿔도 모듈·뷰·필터 쿼리를 유지한다(§12.13 URL 상태).
 const observabilityPath = (id: string) => `/observability/${id}${window.location.search}`;
@@ -89,13 +93,13 @@ export function ObservabilityPage() {
   const modules = useMemo(() => modulesQ.data ?? [], [modulesQ.data]);
 
   const [params, setParams] = useUrlParams({
-    module: DEFAULT_MODULE, view: 'metrics', q: '', state: 'all', health: 'all',
+    module: LAYER_MODULE, view: 'layers', q: '', state: 'all', health: 'all',
   });
   // 주소의 모듈이 목록에 없으면(삭제·오타) 기본 모듈로.
   const moduleKey = modules.length > 0 && !modules.some((m) => m.key === params.module)
     ? (modules.some((m) => m.key === DEFAULT_MODULE) ? DEFAULT_MODULE : modules[0].key)
     : params.module;
-  const view = pickParam(params.view, VIEW_VALUES, 'metrics');
+  const view = pickParam(params.view, VIEW_VALUES, 'layers');
   const ruleState = pickParam(params.state, RULE_STATES, 'all');
   const targetHealth = pickParam(params.health, TARGET_HEALTH, 'all');
   const query = params.q;
@@ -107,9 +111,13 @@ export function ObservabilityPage() {
 
   const activeModule = modules.find((m) => m.key === moduleKey);
   const hasCluster = !!clusterId;
-  // kube-prometheus-stack 전용 뷰(규칙/대상/발화 중)는 다른 모듈에서는 의미가 없다.
+  // kube-prometheus-stack 전용 뷰(규칙/대상/발화 중)·7계층 전용 뷰(계층)는 다른 모듈에서는 의미가 없다.
   const isPromModule = moduleKey === DEFAULT_MODULE;
-  const effectiveView: ViewTab = isPromModule ? view : 'metrics';
+  const isLayerModule = moduleKey === LAYER_MODULE;
+  const viewDisabled = (v: ViewTab) => (v === 'layers' && !isLayerModule) || (PROM_VIEWS.includes(v) && !isPromModule);
+  const effectiveView: ViewTab = viewDisabled(view) ? 'metrics' : view;
+  // 계층 보기도 지표 현재값을 그대로 쓴다(카테고리 L1~L7 로 묶을 뿐).
+  const usesValues = effectiveView === 'metrics' || effectiveView === 'layers';
 
   // 지표 정의(사용 안 함 포함) — 편집 대상·사용 안 함 섹션·빈 모듈 판정의 원천.
   const defsQ = useObservabilityMetrics(moduleKey);
@@ -119,7 +127,7 @@ export function ObservabilityPage() {
   const noEnabledMetrics = defsQ.isSuccess && enabledCount === 0;
 
   const values = useMetricValues(moduleKey, clusterId || null,
-    hasCluster && effectiveView === 'metrics' && !noEnabledMetrics);
+    hasCluster && usesValues && !noEnabledMetrics);
   const rules = usePromRules(clusterId || null, ruleState, debouncedQuery,
     hasCluster && effectiveView === 'rules');
   const targets = usePromTargets(clusterId || null, targetHealth,
@@ -150,11 +158,11 @@ export function ObservabilityPage() {
   }, [values.data]);
 
   // 신선도·오류는 **현재 뷰 쿼리만** 읽는다(D-183 ④ — 다른 뷰 캐시가 "실시간"을 대신 띄우지 않게).
-  const activeQuery = effectiveView === 'metrics' ? values
+  const activeQuery = usesValues ? values
     : effectiveView === 'rules' ? rules
       : effectiveView === 'targets' ? targets
         : activeAlerts;
-  const activeEnabled = hasCluster && !(effectiveView === 'metrics' && noEnabledMetrics);
+  const activeEnabled = hasCluster && !(usesValues && noEnabledMetrics);
   const meta: ViewMeta | undefined = activeQuery.data;
   const isFetching = activeQuery.isFetching;
   const refetchActive = () => { void activeQuery.refetch(); };
@@ -201,7 +209,7 @@ export function ObservabilityPage() {
   const clustersFailed = clustersQ.isError && clusters.length === 0;
 
   const renderBody = () => {
-    if (effectiveView === 'metrics' && noEnabledMetrics) {
+    if (usesValues && noEnabledMetrics) {
       return (
         <EmptyState
           title={disabledDefs.length > 0 ? '사용 중인 지표가 없습니다' : '등록된 지표가 없습니다'}
@@ -232,6 +240,16 @@ export function ObservabilityPage() {
       clusterId,
       incomplete,
     };
+    if (effectiveView === 'layers') {
+      return (
+        <LayerMatrix
+          {...common}
+          rows={values.data?.data ?? []}
+          isLoading={values.isLoading}
+          edit={editAction}
+        />
+      );
+    }
     if (effectiveView === 'metrics') {
       return (
         <MetricsTable
@@ -290,7 +308,7 @@ export function ObservabilityPage() {
           <PageHeader
             icon={Activity}
             title="관측 지표"
-            description="모듈별 지표 · 알람 규칙 · 스크레이프 대상 · 발화 중 알람을 한곳에서 봅니다."
+            description="K8S 서비스를 OSI 7계층으로 나눈 신호와 모듈별 지표 · 알람 규칙 · 스크레이프 대상 · 발화 중 알람을 봅니다."
           />
 
           {/* 모듈 탭 — 지표가 없는 모듈도 골라서 첫 지표를 추가할 수 있다(D-186 ③). */}
@@ -320,7 +338,7 @@ export function ObservabilityPage() {
                       key={mod.key}
                       type="button"
                       aria-pressed={selected}
-                      onClick={() => setParams({ module: mod.key })}
+                      onClick={() => setParams({ module: mod.key, view: mod.key === LAYER_MODULE ? null : 'metrics' })}
                       title={planned
                         ? `${mod.label} — 사용 중인 지표가 없습니다. 골라서 지표를 추가하면 활성화됩니다.`
                         : mod.description ?? mod.label}
@@ -348,7 +366,7 @@ export function ObservabilityPage() {
               {/* 뷰 탭 · 신선도 · 새로고침 */}
               <div role="tablist" aria-label="보기" className="flex flex-wrap items-center gap-1">
                 {VIEW_TABS.map((tab) => {
-                  const disabled = !isPromModule && tab.value !== 'metrics';
+                  const disabled = viewDisabled(tab.value);
                   const selected = effectiveView === tab.value;
                   return (
                     <button
@@ -359,9 +377,9 @@ export function ObservabilityPage() {
                       aria-selected={selected}
                       aria-controls={`${viewTabsId}-panel`}
                       aria-disabled={disabled || undefined}
-                      aria-describedby={disabled ? `${viewTabsId}-prom-only` : undefined}
+                      aria-describedby={disabled ? `${viewTabsId}-${tab.value === 'layers' ? 'layer' : 'prom'}-only` : undefined}
                       onClick={() => { if (!disabled) changeView(tab.value); }}
-                      title={disabled ? 'kube-prometheus-stack 모듈에서만 제공됩니다.' : undefined}
+                      title={disabled ? (tab.value === 'layers' ? 'K8S 7계층 모듈에서만 제공됩니다.' : 'kube-prometheus-stack 모듈에서만 제공됩니다.') : undefined}
                       className={`${pill(selected)} ${disabled ? 'opacity-40 cursor-not-allowed' : ''}`}
                     >
                       {tab.label}
@@ -370,6 +388,9 @@ export function ObservabilityPage() {
                 })}
                 <span id={`${viewTabsId}-prom-only`} className="sr-only">
                   kube-prometheus-stack 모듈에서만 제공됩니다.
+                </span>
+                <span id={`${viewTabsId}-layer-only`} className="sr-only">
+                  K8S 7계층 모듈에서만 제공됩니다.
                 </span>
               </div>
 
@@ -383,7 +404,7 @@ export function ObservabilityPage() {
                     lastSuccessAt={activeQuery.dataUpdatedAt || undefined}
                   />
                 ) : null}
-                {effectiveView === 'metrics' ? addMetricButton : null}
+                {usesValues ? addMetricButton : null}
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
@@ -414,9 +435,11 @@ export function ObservabilityPage() {
             >
               {/* 뷰별 보조 필터 + 요약 */}
               <div className="flex flex-wrap items-center gap-3 px-4 py-2 border-b border-border bg-muted/10">
-                {effectiveView === 'metrics' ? (
+                {usesValues ? (
                   <>
-                    <SearchInput value={query} onChange={(v) => setParams({ q: v })} label="지표 · PromQL 검색" />
+                    {effectiveView === 'metrics' ? (
+                      <SearchInput value={query} onChange={(v) => setParams({ q: v })} label="지표 · PromQL 검색" />
+                    ) : null}
                     {values.data && offline === undefined ? (
                       <div className="flex items-center gap-2 text-xs">
                         <Chip tone="healthy" label="정상" count={summary.ok} />

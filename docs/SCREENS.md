@@ -709,7 +709,8 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - `ClusterSidebar` — `iconOnly` 단일 선택(클러스터별 Prometheus 를 봐야 하므로 `allowAll` 없음).
   - 상단 `PageHeader` "관측 지표"(2026-10-14, D-117) — 예전 "Observability 모듈" 카드 제목을 페이지 제목으로 올렸다.
   - 모듈 탭(카드 래퍼 없는 pill 줄, `aria-pressed`) — 지표가 없는 "준비 중" 모듈도 선택할 수 있고, 본문 `EmptyState` 에서 첫 지표를 추가하면 활성화된다(D-186 ③).
-  - 뷰 탭(`role=tablist/tab`) — **지표 / 알람 규칙 / 스크레이프 대상 / 발화 중 알람** (kube-prometheus-stack 에서만 4종 전부). 뷰·규칙 상태·대상 상태·모듈·검색어는 URL(`useUrlParams` — `view`·`state`·`health`·`module`·`q`)에 남는다.
+  - 뷰 탭(`role=tablist/tab`) — **계층 / 지표 / 알람 규칙 / 스크레이프 대상 / 발화 중 알람** (계층은 K8S 7계층 모듈에서만, 규칙·대상·알람은 kube-prometheus-stack 에서만). 기본은 K8S 7계층 모듈의 계층 보기(2026-12-18).
+  - 계층 시트(`LayerMatrix`, 계층 목록 `shared.tsx` `OSI_LAYERS`) — L7→L1 행, 상태(가장 나쁜 신호)·이상/신호 `n/m`·대표 이상 값·신호 이름. 이상 계층은 처음부터 펼침, 신호 행은 값·임계·편집(연필 → `MetricEditModal`). 카테고리가 L1~L7 이 아닌 지표는 「미분류」. 같은 `metrics/values` 응답을 카테고리로 묶을 뿐 새 API 없음. 계획 `docs/OBSERVABILITY_7LAYER_PLAN.md`. 뷰·규칙 상태·대상 상태·모듈·검색어는 URL(`useUrlParams` — `view`·`state`·`health`·`module`·`q`)에 남는다.
   - 툴바 — `SourceBadge`(실시간 vs 스냅샷 n분 전, 오래됨 표시, 갱신이 실패하면 "갱신 실패 · 마지막 성공 n분 전"), 지표 추가, 새로고침, 설정(톱니 — `ObservabilitySettingsDialog`, push 스냅샷 "오래됨" 기준 분, admin 만 저장). 쓰기 버튼은 viewer 에게 숨기지 않고 `useCanOperate` 로 비활성 + 사유.
   - 상태 분기 — 클러스터 미선택 → 로딩 → 조회 실패 `ErrorState`(다시 시도) → `offline` `OfflineState`(서버 사유 + 연동 꺼짐이면 클러스터 정보 수정 링크) → 빈 배열. 일부 소스 실패(`errors[]`)·오래된 스냅샷(`stale`)·`source=partial` 은 표 위 `ObservabilityNotice` 로 "목록이 불완전" 안내(빈 문구 대신 사유).
   - 지표 테이블 — 상태 dot(색 + 라벨) · 지표 · 카테고리 · 현재값 · 임계 · 대상(라벨) · PromQL · 편집. 행 첫 셀 `ExpandButton`(`aria-expanded`, 키보드)으로 설명/전체 라벨/PromQL/참고문서 펼침(알람 규칙·스크레이프 대상·발화 중 알람 표도 같음). 상단에 정상·경고·심각·수집 불가 요약 pill. 표 아래 **사용 안 함 N개** 접힘 섹션(`DisabledMetricsSection`) — 꺼 둔 지표를 편집·다시 켬.

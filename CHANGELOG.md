@@ -10,6 +10,9 @@
 
 1.163.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **관측 지표 ▸ K8S 7계층** — 「K8S 7계층」 모듈(첫 모듈·기본 보기)과 「계층」 보기를 더했다. L7 애플리케이션 → L1 물리 시트로 계층마다 가장 나쁜 신호의 상태·이상/신호 수·대표 이상 값을 보여 주고, 이상 계층은 펼쳐서 신호별 값·임계를 본다. 신호는 지표 카탈로그 행(카테고리 L1~L7)이라 연필 버튼으로 PromQL·임계값·계층을 화면에서 고친다. 기본 신호 24개(node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)는 모듈을 처음 넣는 부팅에 한 번 시드된다. 목표·완료 기준·금지선은 `docs/OBSERVABILITY_7LAYER_PLAN.md`.
+
 ## [1.163.0] - 2026-12-18
 
 ### Changed

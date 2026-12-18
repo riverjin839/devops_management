@@ -10,7 +10,7 @@ import type {
   LabelPair, ObservabilityMetric, ObservabilityMetricInput, ObservabilityPreviewResult, ObservabilityPreviewSample,
 } from '@/types';
 import { formatApiError, cn } from '@/lib/utils';
-import { formatMetricValue, labelsSummary } from './shared';
+import { OSI_LAYERS, formatMetricValue, labelsSummary } from './shared';
 import { fieldClass } from '@/components/ui/input';
 
 interface MetricEditModalProps {
@@ -31,7 +31,10 @@ const DISPLAY_TYPES = [
   { value: 'duration', label: '시간(초)', hint: 'ms/s/m/h 자동 환산' },
 ];
 
-const CATEGORY_SUGGESTIONS = ['prometheus', 'alertmanager', 'exporter', 'operator', 'rules', 'general'];
+// L1~L7 은 「K8S 7계층」 모듈의 계층 — 계층 보기가 이 값으로 묶는다.
+const CATEGORY_SUGGESTIONS = [
+  'prometheus', 'alertmanager', 'exporter', 'operator', 'rules', 'general', ...OSI_LAYERS.map((l) => l.id).reverse(),
+];
 
 const EMPTY: ObservabilityMetricInput = {
   moduleKey: '',
