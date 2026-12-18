@@ -4533,11 +4533,43 @@ export interface K8sNsCustomResourcesResponse {
 export interface HelmRelease {
   name: string;
   namespace: string;
-  revision: string | number;
+  revision: number;
   status: string;
   chart: string;
   appVersion?: string;
   updated?: string;
+  description?: string;
+}
+export interface HelmManifestDiff {
+  key: string;
+  action: 'created' | 'updated' | 'deleted';
+  diff: string;
+  truncated: boolean;
+}
+export interface HelmReleaseDiff {
+  from: HelmRelease;
+  to: HelmRelease;
+  values: K8sChangeDiff[];
+  manifests: HelmManifestDiff[];
+}
+export interface HelmRollbackResult {
+  ok: boolean;
+  from: number;
+  to: number;
+  output: string;
+}
+export interface K8sCompareItem {
+  clusterId: string;
+  clusterName: string;
+  state: 'same' | 'different' | 'missing' | 'error';
+  diff: K8sChangeDiff[];
+  error?: string;
+}
+export interface K8sCompareResponse {
+  supported: boolean;
+  items: K8sCompareItem[];
+  truncated?: boolean;
+  ignored: string;
 }
 export interface HelmReleaseListResponse {
   count: number;

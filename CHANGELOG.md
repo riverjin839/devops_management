@@ -10,6 +10,12 @@
 
 1.166.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **K8S 상세 관리 ▸ Helm 릴리스 서랍** — 릴리스 「보기」가 리비전·values·비교 서랍을 연다. 리비전 시트(실패·진행 중만 상태색), 리비전별 사용자 values, 두 리비전 비교(values 경로별 이전·이후 + 매니페스트 리소스별 unified diff — Secret 값은 해시만), 이전 리비전으로 **롤백**(operator, 위험 확인, 실패 사유는 toast).
+  Backend: `GET /k8s/{id}/helm/releases/{ns}/{name}/history` · `.../values?revision=` · `.../diff?from=&to=` · `POST .../rollback`(operator, 감사 기록 `helm.rollback`). 목록·리비전·values·비교는 helm 바이너리 없이 릴리스 Secret(없으면 ConfigMap)을 K8S API 로 읽는다 — 지금까지 helm 이 이미지에 없어 503 이던 Helm 화면이 동작한다. 롤백만 helm CLI — 백엔드 이미지에 helm 을 넣었다(`HELM_VERSION`·폐쇄망 `HELM_MIRROR_URL`, 받지 못하면 건너뛰고 롤백만 503).
+- **K8S 상세 관리 서랍 ▸ 비교 탭** — 같은 리소스를 다른 클러스터들과 맞댄다. 클러스터마다 같음·다름 N·없음·오류(문제 먼저), 행을 누르면 이 클러스터 기준 diff. 정규화는 변경 이력과 같고(Secret 값은 해시) 클러스터가 정하는 값(clusterIP·nodePort·ipFamilies 등)은 뺀다. 볼 권한이 있고 kubeconfig 가 있는 클러스터만, 앞 20개.
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/compare`(클러스터별 실패는 그 행에만).
+
 ## [1.166.1] - 2026-12-18
 
 ### Docs — 결정 대장(`docs/DECISIONS.md`)

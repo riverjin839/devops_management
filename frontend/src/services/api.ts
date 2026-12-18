@@ -3233,16 +3233,25 @@ export const k8sEfficiencyApi = {
     api.delete(`/k8s/${clusterId}/efficiency/policies/${encodeURIComponent(namespace)}`),
 };
 
-// ── Helm 릴리스 뷰어 (읽기 전용) ─────────────────────────────────────────────
+// ── Helm 릴리스 (목록·리비전·비교·롤백) ─────────────────────────────────────────────
 export const k8sHelmApi = {
   releases: (clusterId: string, namespace?: string) =>
     api.get<import('@/types').HelmReleaseListResponse>(
       `/k8s/${clusterId}/helm/releases`,
       { params: namespace ? { namespace } : undefined, timeout: 60_000 },
     ),
-  values: (clusterId: string, namespace: string, name: string) =>
-    api.get<{ name: string; namespace: string; yaml: string }>(
+  history: (clusterId: string, namespace: string, name: string) =>
+    api.get<import('@/types').HelmReleaseListResponse>(`/k8s/${clusterId}/helm/releases/${namespace}/${name}/history`),
+  values: (clusterId: string, namespace: string, name: string, revision?: number) =>
+    api.get<{ name: string; namespace: string; revision: number; yaml: string }>(
       `/k8s/${clusterId}/helm/releases/${namespace}/${name}/values`,
+      { params: revision ? { revision } : undefined },
+    ),
+  diff: (clusterId: string, namespace: string, name: string, from: number, to: number) =>
+    api.get<import('@/types').HelmReleaseDiff>(`/k8s/${clusterId}/helm/releases/${namespace}/${name}/diff`, { params: { from, to } }),
+  rollback: (clusterId: string, namespace: string, name: string, revision: number) =>
+    api.post<import('@/types').HelmRollbackResult>(
+      `/k8s/${clusterId}/helm/releases/${namespace}/${name}/rollback`, { revision }, { timeout: 150_000 },
     ),
 };
 
@@ -3261,6 +3270,8 @@ export const k8sChangesApi = {
     api.get<import('@/types').K8sResourceChangesResponse>(`/k8s/${clusterId}/changes/${kind}/${namespace || '-'}/${name}`),
   relations: (clusterId: string, kind: string, namespace: string, name: string) =>
     api.get<import('@/types').K8sRelationsResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace || '-'}/${name}/relations`, { timeout: 60_000 }),
+  compare: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sCompareResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace || '-'}/${name}/compare`, { timeout: 90_000 }),
   collect: (clusterId: string) => api.post<{ queued: boolean }>(`/k8s/${clusterId}/changes/collect`),
   settings: () => api.get<import('@/types').K8sChangeSettings>('/k8s-changes/settings'),
   saveSettings: (body: Partial<Omit<import('@/types').K8sChangeSettings, 'availableKinds'>>) =>
