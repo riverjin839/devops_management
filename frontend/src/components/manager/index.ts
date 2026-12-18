@@ -13,3 +13,4 @@ export { ManagerDevopsList } from './ManagerDevopsList';
 export { ManagerDevopsDialog } from './ManagerDevopsDialog';
 export { DEVOPS_ICON } from './devopsIcons';
 export { ManagerClusterSelect } from './ManagerClusterSelect';
+export { ManagerNicTab } from './ManagerNicTab';

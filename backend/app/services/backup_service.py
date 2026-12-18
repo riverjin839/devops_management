@@ -92,6 +92,8 @@ LOG_TABLES: frozenset[str] = frozenset({
     "cilium_bpf_agents",
     # Cilium 데이터패스 「지금 수집」 실행 이력 — 에이전트 로그 포함(로그성, 90일).
     "cilium_datapath_runs",
+    # NIC 일 스냅샷 — 기준일 보기·전일 대비 변경용(로그성, 90일).
+    "node_nic_daily_snapshots",
     # 노드 인스펙터 실행 이력 — 수집 사실·판정·로그(로그성, 365일). 검사 정의(node_inspect_checks)는 설정이라 포함.
     "node_inspect_runs",
     # K8S 인스펙터 실행 이력 — 항목별 결과·단계·로그(로그성, 365일). 항목·그룹·최신 결과는 설정이라 포함.

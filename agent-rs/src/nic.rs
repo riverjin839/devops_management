@@ -645,6 +645,13 @@ pub fn collect(
                 .and_then(|(_, t)| t.parse::<i64>().ok());
             it.insert("vlan_id".into(), opt_int(id));
         }
+        if kind == "physical" {
+            // PCI 제조사·장치 ID — 이름 해석은 백엔드가 한다.
+            if let Some(vendor) = read(&d.join("device").join("vendor")) {
+                let device = read(&d.join("device").join("device")).unwrap_or_default();
+                it.insert("pci".into(), json!({"vendor": vendor, "device": device}));
+            }
+        }
         if kind == "bond" {
             let mut bond = read_bond_sysfs(&d);
             if let Some(text) = read(&proc_bonding.join(&name)).filter(|t| !t.is_empty()) {

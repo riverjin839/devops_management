@@ -69,6 +69,7 @@ from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
 from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, ManagerOsService
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
+from app.models.node_nic_daily import NodeNicDailySnapshot
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
@@ -213,6 +214,7 @@ __all__ = [
     "ManagerDevopsMeta",
     "MaintenanceWindow",
     "NodeNicState",
+    "NodeNicDailySnapshot",
     "CiliumBpfAgent",
     "CiliumDatapathRun",
     "NodeInspectCheck",

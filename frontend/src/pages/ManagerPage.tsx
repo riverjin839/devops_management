@@ -1,5 +1,5 @@
 // K8S(`/manager`, DevOps 홈 `/` 의 첫 바로가기) — 여러 클러스터를 한 화면에서. 클러스터 시트
-// (운영 레벨별·문제 먼저·정상 접기, 열 = K8S·노드 OS·앱·점검), 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 모든 문제 / 구성.
+// (운영 레벨별·문제 먼저·정상 접기, 열 = K8S·노드 OS·앱·점검), 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 모든 문제 / 구성 / NIC(클러스터별 NIC 인벤토리).
 // AI 운영(K8S LLM OPS)과 DevOps 서비스 목록은 K8S 화면이 아니라 탭에서 뺐다(2026-12-17 목업) — 알림·설정 링크가 쓰는
 // 숨김 주소 `?tab=ai`·`?tab=devops` 로만 열린다.
 import { useState } from 'react';
@@ -11,11 +11,11 @@ import { PageShell } from '@/components/common/PageShell';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
-import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerIssues } from '@/components/manager';
+import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerNicTab } from '@/components/manager';
 import { BTN, allIssues } from '@/components/manager/shared';
 
-type Tab = 'status' | 'issues' | 'config' | 'ai' | 'devops';
-const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'ai', 'devops'];
+type Tab = 'status' | 'issues' | 'config' | 'nic' | 'ai' | 'devops';
+const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'nic', 'ai', 'devops'];
 
 export function ManagerPage() {
   const qc = useQueryClient();
@@ -31,6 +31,7 @@ export function ManagerPage() {
     const next = new URLSearchParams(params);
     if (t === 'status') next.delete('tab'); else next.set('tab', t);
     if (t !== 'ai') next.delete('report');
+    if (t !== 'nic') next.delete('cluster');
     setParams(next, { replace: true });
   };
   const dv = useManagerDevops();
@@ -41,6 +42,7 @@ export function ManagerPage() {
     ['status', '상태', 0, false],
     ['issues', '모든 문제', issues.length, issues.some((i) => i.level === 'critical')],
     ['config', '구성', configN, false],
+    ['nic', 'NIC', 0, false],
   ];
 
   return (
@@ -80,6 +82,8 @@ export function ManagerPage() {
         <ManagerIssues clusters={clusters} devops={dv.data?.items ?? []} />
       ) : tab === 'config' ? (
         <ManagerConfig clusters={clusters} />
+      ) : tab === 'nic' ? (
+        <ManagerNicTab clusters={clusters} />
       ) : (
         <div className="flex flex-col gap-4">
           <ManagerClusterSheet clusters={clusters} />
