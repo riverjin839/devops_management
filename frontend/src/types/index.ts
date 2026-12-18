@@ -710,6 +710,18 @@ export interface AssistantStep {
   summary: string;
   ms: number;
   cmd?: string;
+  /** 문서 인용(docs_search) — 열람 화면 `/documents/:kind/:id` 로 연다 */
+  docs?: AssistantDocCitation[];
+}
+
+export interface AssistantDocCitation {
+  kind: DocKind;
+  id: string;
+  title: string;
+  heading: string | null;
+  /** 내부 MD 문서 절의 줄 범위 [시작, 끝] */
+  lineRange: [number, number] | null;
+  snippet: string;
 }
 
 export interface AgentHealthResponse {
@@ -9253,3 +9265,36 @@ export interface ChartMakerChartSummary {
 export interface ChartMakerVersionItem { version: number; message: string | null; author: string | null; createdAt: string | null }
 export interface ChartMakerChart extends ChartMakerChartSummary { spec: unknown; versions: ChartMakerVersionItem[] }
 export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown }
+
+// ── 문서 허브 색인 (/documents — GET /docs/index) ──
+export type DocKind =
+  | 'guide' | 'sheet' | 'ops_note' | 'command' | 'mindmap'
+  | 'wiki_page' | 'wiki_doc' | 'arch_doc' | 'ops_report' | 'trend';
+export interface DocIndexRow {
+  kind: DocKind;
+  id: string;
+  title: string;
+  category: string | null;
+  status: string | null;
+  author: string | null;
+  source: string | null;
+  /** 정상이면 null — 값이 있으면 문제 행(사유) */
+  problem: string | null;
+  updatedAt: string | null;
+  /** 여는 곳 — 본문이 있는 종류는 열람 화면(`/documents/:kind/:id`), 나머지는 원래 화면·외부 URL(트렌드) */
+  openUrl: string;
+  /** 원래 화면(편집·전용 기능) */
+  originUrl: string;
+}
+export interface DocDetail extends DocIndexRow {
+  /** html = 에디터 본문(정화해 그린다), markdown */
+  bodyFormat: 'html' | 'markdown';
+  body: string;
+  info: Array<{ label: string; value: string }>;
+}
+export interface DocRelatedItem extends DocIndexRow { similarity: number | null }
+export interface DocIndexResponse { items: DocIndexRow[]; total: number; problems: number }
+export interface DocIndexSummary {
+  kinds: Array<{ kind: DocKind; total: number; problems: number }>;
+  generatedAt: string;
+}

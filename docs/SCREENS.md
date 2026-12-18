@@ -2166,27 +2166,12 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 지식 허브
 
-> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/docs`·`/ops-notes`·
+> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`·
 > `/mindmap`·`/ontology`·`/trends`, `navConfig.ts`)의 진입점으로 노출된다.
 
-### 지식 허브 (`/docs`)
+### 지식 허브 (`/docs` → `/documents`)
 
-- **파일**: `frontend/src/pages/KnowledgeHubPage.tsx` (+ 하위 임베드: `OpsNotesPage`, `MindMapPage`, `OntologyPage`, `TrendDigestPage`, 공통 `ServiceSidebar`)
-- **목적 / UX**: 업무·노트·명령어·가이드·이슈·워크플로우 5종 지식 항목을 하나의 통합 표로 모아 검색·필터링하고, 상단 탭으로 Q&A/마인드맵/온톨로지/기술동향 같은 개별 분석 도구를 페이지 이동 없이 그대로 임베드해서 보여주는 허브 화면이다. CLAUDE.md 정책대로 `/ops-notes`·`/mindmap`·`/ontology`·`/trends`는 좌측 메뉴에서 제거되고 이 허브의 탭(`qa`/`mindmap`/`ontology`/`trends`)으로만 진입하는 것이 기본 동선이었으나, 2026-07 기준 지식 허브 자신도 좌측 메뉴에서 제거되어 모든 하위 화면이 직접 URL 접근으로만 남아 있다. `work-guides`는 탭에는 없고 지식 목록 표의 `guide` 종류 행 클릭으로 `/work-guides/:id`로 이동한다.
-- **UI 구성**:
-  - 상단 탭바: 지식 목록 / Q&A 노트 / 마인드맵 / 온톨로지 / 기술동향
-  - `지식 목록` 탭: 좌측 `ServiceSidebar`(서비스별 필터) + 종류(업무/노트/명령어/가이드/이슈/워크플로우) chip 필터 + 미해결 이슈 빠른 필터 + 기간(주/월/분기) 필터 + 스프린트 select + 검색 + 정렬 가능한 테이블
-  - 나머지 탭은 각 페이지 컴포넌트를 그대로 렌더(자체 레이아웃 유지)
-- **Frontend**: `useQuery`로 `opsNotesApi.getAll`, `commandsApi.list`, `workGuidesApi.getAll`, `workItemsApi.getAll({limit:500})`, `workflowsApi.getAll`를 병렬 조회해 `HubItem[]`으로 정규화. `useServiceCatalog()`, `useSprints()` 훅 사용. 로컬 state로 검색어/서비스·종류·기간·스프린트 필터/정렬(key,dir)/탭을 관리.
-- **Backend**: `GET /api/v1/ops-notes`(`ops_note.py`), `GET /api/v1/commands`(commands 라우터), `GET /api/v1/work-guides`(`work_guide.py`), `GET /api/v1/work-items`(work_items 라우터), `GET /api/v1/workflows`(workflows 라우터) — 5개 리소스를 조회 전용으로 묶어서 사용.
-- **핵심 기능**:
-  - 5종 지식 자산을 단일 테이블로 통합해 종류/제목/카테고리/상태/업데이트 정렬
-  - 서비스·기간(이번 주/달/분기)·스프린트·미해결 이슈 교차 필터
-  - 행 클릭 시 각 원본 화면(`/ops-notes/:id`, `/work-guides/:id`, `/tasks-mgmt/:id`, `/workflow`)으로 이동
-  - 탭 전환으로 Q&A/마인드맵/온톨로지/기술동향 도구를 별도 라우팅 없이 인라인 임베드
-- **URL 상태(D-029)**: `?tab=` · `q` · `service` · `kind` · `open` · `period` · `sprint` · `sort`/`dir` (탭 안 하위 화면은 로컬 상태). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
-- **요청사항 (수정 요청)**:
-  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+> **2026-12-18**: 옛 지식 허브 화면(`KnowledgeHubPage` — 업무·노트·명령어·가이드·이슈·워크플로우 통합 표 + Q&A·마인드맵·온톨로지·기술동향 탭)을 지우고 `/docs` 는 문서 허브 `/documents` 로 redirect 한다(설계 `docs/02-design/documents-hub` §5 1단계). 문서 종류는 `/documents` 한 표로 옮겼고, 업무·이슈·워크플로우는 문서가 아니라 업무 화면(`/tasks-mgmt`·`/workflow`)에서 본다. 탭이던 도구는 각자 경로(`/ops-notes`·`/mindmap`·`/ontology`·`/trends`)로 연다.
 
 ### LLM 위키 (`/llm-wiki`)
 
@@ -2198,17 +2183,17 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ### DEVOPS AI ASSISTANT (`/assistant/*`)
 
-- **파일**: `frontend/src/pages/AssistantPage.tsx`(하위 라우트) + `components/assistant/`(`AssistantSidebar` · `AssistantChat` · `InvestigationSteps` · `SkillsView` · `SkillEditor` · `ProjectsView` · `shared.ts`), 훅 `hooks/useAssistant.ts`, 스토어 `stores/assistantUiStore.ts`(사이드바 접힘), API `assistantApi`·`agentApi`(`services/api.ts`), 스트림 `components/agent/agentStream.ts`(떠 있는 챗봇과 공용). Backend `routers/assistant.py` + `services/assistant/{tools,skills,projects,context,executors,runner}.py`, 모델 `models/assistant.py`(`AssistantSkill`·`AssistantSkillVersion`·`AssistantProject`) · `agent_conversations.project_id`. 설계·목업 `docs/02-design/devops-ai-assistant/`.
+- **파일**: `frontend/src/pages/AssistantPage.tsx`(하위 라우트) + `components/assistant/`(`AssistantSidebar` · `AssistantChat` · `InvestigationSteps` · `DocCitations` · `SkillsView` · `SkillEditor` · `ProjectsView` · `shared.ts`), 훅 `hooks/useAssistant.ts`, 스토어 `stores/assistantUiStore.ts`(사이드바 접힘), API `assistantApi`·`agentApi`(`services/api.ts`), 스트림 `components/agent/agentStream.ts`(떠 있는 챗봇과 공용). Backend `routers/assistant.py` + `services/assistant/{tools,skills,projects,context,executors,runner}.py`, 모델 `models/assistant.py`(`AssistantSkill`·`AssistantSkillVersion`·`AssistantProject`) · `agent_conversations.project_id`. 설계·목업 `docs/02-design/devops-ai-assistant/`.
 - **진입**: 상단바 우측 `Bot` 아이콘(hover 「DEVOPS AI ASSISTANT (Ctrl/⌘+J)」, 예전 화면 검색 버튼 자리) · Ctrl/⌘+J. 2026-12-14 상단바 앱 제거 뒤 **메인 UI 의 첫 진입점**(상단바에 남은 앱 기능은 이것뿐). 이 화면 안에서는 떠 있는 챗봇(`AgentChat`)을 띄우지 않는다.
 - **목적 / UX**: 읽기 전용 운영 어시스턴트 — K8S 는 조회만(get·describe·logs·top 상당), 조치는 실행 없이 제안 + 해당 PEP 화면 링크. 로그 분석·정리, 위키·업무·운영 노트 근거 인용. 실행 로그 패널은 두지 않는다(사용자 결정 — 설계 §4.4).
 - **UI 구성**: 좌 보조 사이드바(240px, 접으면 48px 아이콘 레일 — 브라우저에 기억) **새 대화 · 기능 센터 · 프로젝트 · 화면 묶음 · 채팅**(오늘/7일/이전 묶음, hover 로 이름 바꾸기·삭제).
-  - **화면 묶음**(2026-12-14, `AssistantScreenGroups`): navConfig `GROUPS` 중 `work` 도메인 — 「업무」(업무 관리·오늘 할 일·스프린트·멤버별 업무·워크플로우·WBS·주간보고·Jira 가져오기) · 「지식·문서」(문서 관리·작업 가이드·지식 허브·운영 노트·LLM 위키·마인드맵·온톨로지·기술 동향). 머리글(화면 수) 클릭으로 펼침/접기(브라우저에 기억, `assistantUiStore.openGroups` — 처음엔 「업무」만 펼침), 링크는 기존 화면으로 이동, 접근 제어로 막힌 화면은 빠진다. 접힌 레일에서는 묶음 아이콘 → 사이드바를 펴고 그 묶음을 연다.
-  - **새 대화 / 채팅**(`/assistant`, `/assistant/c/:id`, `?project=&skill=`): 빈 대화는 화면 가운데에 로봇 아이콘·「Devops Assistant」 → 「무엇을 도와드릴까요?」 → 고정 기능 힌트 버튼 줄(둥근 모서리, hover 시 강조색)(누르면 기능 선택) → 큰 입력창 순으로 놓고, 대화가 시작되면 입력창이 아래로 내려간다. 입력창은 한 상자 — 위에 고른 기능·첨부 칩, 가운데 질문, 아래 줄 좌측 **@**(등록한 기능 목록 팝오버 + 기능 센터 링크, 입력창에 `@호출`/`/호출` 도 자동완성) · **클립**(글자 파일 첨부 — 로그·YAML·JSON·MD 등, 파일당 512KB·최대 5개, 서버 저장 없이 `context.extra` 로 보내 조사 계획과 답의 근거가 됨), 우측 프로젝트(새 대화에서만) · 클러스터 · 네임스페이스 · 읽기 전용(ⓘ) · 보내기(답하는 중엔 **중지** — 연결을 끊고 이 턴은 저장하지 않음. 중지하면 「중지됨」 줄(저장 안 됨은 hover), 진행 중이던 조사 걸음은 실패가 아닌 회색 「중단됨」, 빈 답엔 복사 버튼 없음. 다른 대화·새 대화로 옮기거나 화면을 떠나면 끊지 않고 뒤에서 끝까지 받아 기록에 남긴다. 사용자당 동시에 진행 중인 답은 AppSetting `assistant.limits` 상한(기본 3), 넘치면 안내). 답 위에 **조사 과정** 시트(#·도구·대상·결과·시간, 관리자에게만 명령 열 — 조사 중엔 펼침, 끝나면 「N단계 · 시간 · 실패 N」 한 줄로 접힘), 도구가 실패한 걸음이 있으면 답 위에 「확인 못 함」 줄(서버 데이터 — 그 항목은 짐작 금지). 답은 스트림, 문장 끝 근거 번호(조사 과정 걸음 번호 — hover 로 걸음 요약, 누르면 조사 과정의 그 행 강조, 없는·실패한 걸음 번호는 지움), 근거 인용·정보 요청 칩, 복사·다시 생성·좋아요/아쉬워요(아쉬워요는 사유 칩 필수 + 메모, 다시 누르면 취소 — 대화 주인만).
+  - **화면 묶음**(2026-12-14, `AssistantScreenGroups`): navConfig `GROUPS` 중 `work` 도메인 — 「업무」(업무 관리·오늘 할 일·스프린트·멤버별 업무·워크플로우·WBS·주간보고·Jira 가져오기) · 「지식·문서」(문서 관리·작업 가이드·운영 노트·LLM 위키·마인드맵·온톨로지·기술 동향 — 문서 관리 옆에 「확인 필요」 건수, 문제가 있을 때만·트렌드 제외, `GET /docs/index/summary`). 머리글(화면 수) 클릭으로 펼침/접기(브라우저에 기억, `assistantUiStore.openGroups` — 처음엔 「업무」만 펼침), 링크는 기존 화면으로 이동, 접근 제어로 막힌 화면은 빠진다. 접힌 레일에서는 묶음 아이콘 → 사이드바를 펴고 그 묶음을 연다.
+  - **새 대화 / 채팅**(`/assistant`, `/assistant/c/:id`, `?project=&skill=`): 빈 대화는 화면 가운데에 로봇 아이콘·「Devops Assistant」 → 「무엇을 도와드릴까요?」 → 고정 기능 힌트 버튼 줄(둥근 모서리, hover 시 강조색)(누르면 기능 선택) → 큰 입력창 순으로 놓고, 대화가 시작되면 입력창이 아래로 내려간다. 입력창은 한 상자 — 위에 고른 기능·첨부 칩, 가운데 질문, 아래 줄 좌측 **@**(등록한 기능 목록 팝오버 + 기능 센터 링크, 입력창에 `@호출`/`/호출` 도 자동완성) · **클립**(글자 파일 첨부 — 로그·YAML·JSON·MD 등, 파일당 512KB·최대 5개, 서버 저장 없이 `context.extra` 로 보내 조사 계획과 답의 근거가 됨), 우측 프로젝트(새 대화에서만) · 클러스터 · 네임스페이스 · 읽기 전용(ⓘ) · 보내기(답하는 중엔 **중지** — 연결을 끊고 이 턴은 저장하지 않음. 중지하면 「중지됨」 줄(저장 안 됨은 hover), 진행 중이던 조사 걸음은 실패가 아닌 회색 「중단됨」, 빈 답엔 복사 버튼 없음. 다른 대화·새 대화로 옮기거나 화면을 떠나면 끊지 않고 뒤에서 끝까지 받아 기록에 남긴다. 사용자당 동시에 진행 중인 답은 AppSetting `assistant.limits` 상한(기본 3), 넘치면 안내). 답 위에 **조사 과정** 시트(#·도구·대상·결과·시간, 관리자에게만 명령 열 — 조사 중엔 펼침, 끝나면 「N단계 · 시간 · 실패 N」 한 줄로 접힘), 도구가 실패한 걸음이 있으면 답 위에 「확인 못 함」 줄(서버 데이터 — 그 항목은 짐작 금지). 답은 스트림, 문장 끝 근거 번호(조사 과정 걸음 번호 — hover 로 걸음 요약, 누르면 조사 과정의 그 행 강조, 없는·실패한 걸음 번호는 지움), `docs_search` 걸음이 찾은 문서는 답 아래 **인용 문서** 시트(#(걸음 번호)·제목·종류·위치(절·줄 범위), 제목 hover = 발췌, 누르면 `/documents/:kind/:id`), 근거 인용·정보 요청 칩, 복사·다시 생성·좋아요/아쉬워요(아쉬워요는 사유 칩 필수 + 메모, 다시 누르면 취소 — 대화 주인만).
   - **기능 센터**(`/assistant/skills`): 탭 기능 | 도구. 기능 시트(기능·호출·분류·도구 수·effort·범위·버전·사용·평가(최근 30일 좋아요·아쉬워요, 아쉬워요 수 hover = 주된 사유)·켜짐 스위치·고정·복사). 아쉬워요 수를 누르면 아래에 그 기능의 아쉬워요 시트(시각·사용자·질문·사유·메모·실패 걸음, 행을 펼치면 답·조사 과정, 내 대화면 「대화 열기」 — 관리자·기능 작성자만), 검색·분류 필터, 「가져오기」(SKILL.md → 편집기 초안, 없는 도구는 제외 알림) · 「추가」. 도구 시트(도구·그룹·접근(전부 읽기)·대상·쓰는 기능 수).
   - **기능 편집기**(`/assistant/skills/new`, `/:skillId`): 기본(이름·호출·설명·분류·effort·범위 나만/프로젝트/전체·켜짐·고정) · 지침(변수 `{{cluster}}` 등 삽입, 쓰기 동사 즉시 표시) · 도구 체크 시트 · 출력 틀 · 참고 자료 시트 · 예시 질문. 우측 SKILL.md 실시간 미리보기 · 버전 시트(되돌리기 = 편집기 채움, 저장하면 새 버전). 「AI 초안」(한 문장 → 채우기, LLM 없으면 사유) · 「내보내기」 · 「삭제」 · 「저장」(검증 실패·호출 중복·동시 저장 충돌은 한 줄 오류).
   - **프로젝트**(`/assistant/projects`, `/:projectId`): 목록 시트(프로젝트·범위·기본 기능·지식·대화·공유·최근). 상세 — 지침 · 설정(키=값) · 지식 시트 · 대화 시트, 「편집」(모달)·「삭제」(대화는 남김)·「새 대화」(`?project=` — 범위·기본 기능 채움).
 - **권한**: 기능 저장 — 나만=본인, 프로젝트=operator 이상, 전체=admin. 못 고치는 행은 스위치·버튼 비활성 + 사유(hover). 누구나 「복사」로 내 기능을 만든다.
-- **Backend**: `GET /assistant/tools` · `GET|POST /assistant/skills` · `GET|PUT|PATCH|DELETE /assistant/skills/{id}`(PUT 은 `base_version` 충돌 409, PATCH 는 켜짐·고정만 — 버전 그대로) · `POST /skills/{id}/copy` · `GET /skills/{id}/versions` · `GET /skills/{id}/export`(text/markdown) · `POST /skills/parse|render|draft` · `GET|POST /assistant/projects` · `GET|PUT|DELETE /assistant/projects/{id}`. 대화는 `POST /agent/chat[/stream]` 에 `assistant: true`·`skill`·`project_id`·`scope` 를 실어 읽기 전용 규칙·프로젝트 지침·기능 본문을 앞에 붙이고, `GET /agent/conversations?project_id=` · `PATCH /agent/conversations/{id}`(이름). 스트림(`/agent/chat/stream`, `investigate` 기본 켬)은 먼저 읽기 도구 조사 루프(`services/assistant/runner.py` — 모델이 JSON 한 줄로 도구를 고름, 허용 도구 = 기능의 `tools`, 걸음 상한 effort low 3·medium 6·high 10, 같은 호출 반복·허용 밖 도구 차단)를 돌려 `data: {"step": …}` 를 보내고, 관찰을 답 프롬프트에 넣는다. 도구 실행기(`executors.py`)는 K8S get/list/read/logs·metrics 만(Secret 거부·ConfigMap 키만), 사용자 클러스터 read 권한, 실제 명령은 `command_trace.record` + 걸음의 `cmd`(조회 때 관리자만). 조사 과정은 `agent_messages.steps` 에 저장. 비스트림 `/agent/chat` 폴백은 조사 없이 답한다. 기본 기능 10개는 시드(지운 시드는 되살리지 않음 — AppSetting `assistant.seeded`). 도구 레지스트리는 import 시 읽기 전용을 검사한다. 저장·삭제는 감사 로그.
+- **Backend**: `GET /assistant/tools` · `GET|POST /assistant/skills` · `GET|PUT|PATCH|DELETE /assistant/skills/{id}`(PUT 은 `base_version` 충돌 409, PATCH 는 켜짐·고정만 — 버전 그대로) · `POST /skills/{id}/copy` · `GET /skills/{id}/versions` · `GET /skills/{id}/export`(text/markdown) · `POST /skills/parse|render|draft` · `GET|POST /assistant/projects` · `GET|PUT|DELETE /assistant/projects/{id}`. 대화는 `POST /agent/chat[/stream]` 에 `assistant: true`·`skill`·`project_id`·`scope` 를 실어 읽기 전용 규칙·프로젝트 지침·기능 본문을 앞에 붙이고, `GET /agent/conversations?project_id=` · `PATCH /agent/conversations/{id}`(이름). 스트림(`/agent/chat/stream`, `investigate` 기본 켬)은 먼저 읽기 도구 조사 루프(`services/assistant/runner.py` — 모델이 JSON 한 줄로 도구를 고름, 허용 도구 = 기능의 `tools`, 걸음 상한 effort low 3·medium 6·high 10, 같은 호출 반복·허용 밖 도구 차단)를 돌려 `data: {"step": …}` 를 보내고, 관찰을 답 프롬프트에 넣는다. 도구 실행기(`executors.py`)는 K8S get/list/read/logs·metrics 만(Secret 거부·ConfigMap 키만), 사용자 클러스터 read 권한, 실제 명령은 `command_trace.record` + 걸음의 `cmd`(조회 때 관리자만). 조사 과정은 `agent_messages.steps` 에 저장(`docs_search` 걸음은 인용 `docs` 포함 — `services/doc_index.py` `cite_rag_hit`·`keyword_docs`). 비스트림 `/agent/chat` 폴백은 조사 없이 답한다. 기본 기능 10개는 시드(지운 시드는 되살리지 않음 — AppSetting `assistant.seeded`). 도구 레지스트리는 import 시 읽기 전용을 검사한다. 저장·삭제는 감사 로그.
 - **요청사항 (수정 요청)**:
 
 ### DevOps Q&A / 업무 메모 (`/ops-notes`)
@@ -2382,24 +2367,45 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **2026-12-11**: 덮어쓰기 보호 — 「재게시 필요」 문서의 다시 가져오기는 `ConfluencePullConfirm`(먼저 게시 / 덮어쓰기 / 취소) 확인을 거치고, 게시 대화상자는 열 때 `GET /confluence/docs/remote/{id}` 로 원격 버전을 조회해 앞서 있으면 경고 + 「덮어쓰고 게시」. 서버는 두 경로 모두 `force` 없이는 `conflict`. viewer 는 가져오기·게시·다시 가져오기 비활성 + 사유(`useCanOperate`).
 
-- **파일**: `frontend/src/pages/DocumentsPage.tsx` (+ `frontend/src/components/documents/` 의 `ConfluenceImportModal`, `ConfluenceExportDialog`, `ConfluenceDocsSettingsDialog`, `ConfluencePullConfirm`, `SyncStatusBadge` · 다시 가져오기 흐름 `hooks/useGuardedPull.ts`) · 시트 행은 `hooks/useSheets.ts` `useSheetList`(종류 필터 `?kind=doc|sheet` — 시트는 분류·상태·출처·AI 검색 필터를 쓰면 빠짐)
-- **목적 / UX**: 파트 문서(WorkGuide)를 한 화면의 테이블로 관리하고 Confluence 가져오기/게시/재동기화를 실행하는 대시보드. 사이드바 work 모드의 신규 "문서 관리" 그룹 진입점이며, 같은 그룹에 2026-07 개편 때 고아가 됐던 지식 화면들(`/work-guides` `/docs` `/ops-notes` `/mindmap` `/ontology` `/trends`)이 복귀했다. 문서 편집 자체는 기존 `/work-guides/:id` 화면을 그대로 쓴다.
+> **2026-12-18 — 문서 허브 1단계**(설계 `docs/02-design/documents-hub` §5): 문서(WorkGuide)·시트 표를 **문서 종류 전체를 한 표로 보는 색인**으로 바꿨다(`GET /docs/index`). 서비스×유형 매트릭스·`work_guides` 축 컬럼은 §7 결정(서비스 축 출처·유형 목록·본문 모델) 뒤로 미룬다. `/docs` 는 여기로 redirect.
+
+- **파일**: `frontend/src/pages/DocumentsPage.tsx` (+ `frontend/src/components/documents/` 의 `ConfluenceImportModal`, `ConfluenceExportDialog`, `ConfluenceDocsSettingsDialog`, `ConfluencePullConfirm`, `SyncStatusBadge` · 다시 가져오기 흐름 `hooks/useGuardedPull.ts`) · 색인 `hooks/useDocIndex.ts`(`useDocIndex`·`useDocIndexSummary`)
+- **목적 / UX**: 흩어진 문서 종류 — 문서(WorkGuide)·시트·운영 노트·명령어·마인드맵·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트(범위별 최신 1건)·트렌드 — 를 한 시트로 모아 찾고, 문서는 Confluence 가져오기/게시/재동기화를 실행한다. 종류마다 원래 목록 화면과 같은 가시 범위(테넌트·클러스터)를 따른다. 편집은 각 원본 화면(문서는 `/work-guides/:id`)에서 한다.
 - **UI 구성**:
-  - 「동기화 필요 N건」 알림 줄 — 재게시 필요·동기화 오류 문서가 있을 때만(정상이면 없음). 「보기」= 출처 필터 동기화 필요, 「재게시 N건」= 확인 뒤 재게시 필요 문서를 차례로 게시(Confluence 가 앞선 문서는 건너뜀, 실패 문서는 토스트(D-261)). (2026-12-11, 요약 타일 4개 대체)
-  - 검색창 + "AI 검색" 토글(임베딩 시맨틱 검색, Ollama 미기동 시 ILIKE 폴백 안내) + 분류/상태/출처 필터
-  - 문서 테이블: 제목(링크 — 키보드로 열림)·분류·상태(초안/활성/보관, `guideStatusCfg`)·작성자·출처(PEP/Confluence 배지)·동기화(`SyncStatusBadge` — synced/modified/error + 버전)·수정일, 행 동작(게시/다시 가져오기/편집), 행 클릭 → `/work-guides/:id`. 정렬은 동기화 필요 문서 먼저, 그 안에서 최근 수정 순
-  - 툴바: 새 문서(`/work-guides/new`), Confluence 가져오기(위저드 모달), 동기화 설정(admin)
+  - 「확인 필요 N건」 알림 줄 — 문제 행이 있을 때만(정상이면 없음). 「보기」= 상태 필터 확인 필요, 「재게시 N건」= 확인 뒤 재게시 필요 문서를 차례로 게시(Confluence 가 앞선 문서는 건너뜀, 실패 문서는 토스트(D-261)).
+  - 검색창(제목) + "AI 검색" 토글(문서 대상 임베딩 시맨틱 검색, Ollama 미기동 시 ILIKE 폴백 안내) + 상태 필터(전체/확인 필요/정상)
+  - 종류 칩 줄: 전체 + 10종, 칩마다 볼 수 있는 건수(문제가 있으면 건수가 경고색, hover 에 문제 수). 「전체」는 트렌드(외부 기사)를 뺀다.
+  - 문서 시트: 제목(링크 — 키보드로 열림, 트렌드는 새 창 외부 링크)·종류·분류·상태(문제면 사유, 문서는 초안/활성/보관)·작성자·출처(PEP·Confluence·xlsx 등)·수정일, 문서 행만 동작(게시/다시 가져오기/편집). 문제 행 먼저, 문제가 있으면 정상 행은 「정상 N개」 한 줄로 접는다. 1000건을 넘으면 카드 머리에 「N건 중 1000건」.
+  - 문제 기준: 문서 재게시 필요·동기화 오류, 아키텍처 현행화 실패·일부, 위키 승인 대기 제안·승인본 없음, 운영 리포트 LLM 없이 집계, 트렌드 요약 실패.
+  - 행을 열면 본문이 있는 종류(문서·운영 노트·명령어·위키·위키 원본·아키텍처·운영 리포트)는 열람 화면 `/documents/:kind/:id`, 시트·마인드맵은 전용 편집기, 트렌드는 외부 기사(새 창).
+  - 툴바: 새 문서(종류 고르기 — 문서·운영 노트·명령어·시트·마인드맵, 각 원래 작성 화면으로), Confluence 가져오기(위저드 모달), 동기화 설정(admin)
   - 가져오기 위저드: 간편(스페이스/상위 페이지 ID/기여자/라벨/기간/문서 제목/검색어)/CQL 검색 → dry-run 미리보기(추가/갱신/변경 없음 배지 + 「로컬 수정 덮어씀」 배지·기본 해제 + changes/경고 펼침, 행 선택) → 커밋 결과(추가/갱신/건너뜀/경고). 기여자 기본값은 본인(수정 가능), 기간 기본값은 이번주(월요일부터, Jira 가져오기와 동일 패턴)
+- **Backend (색인)**: `GET /api/v1/docs/index?q=&kind=&state=&offset=&limit=`(`{items,total,problems}`) · `GET /api/v1/docs/index/summary`(종류별 건수·문제 수) — `routers/doc_index.py` + `services/doc_index.py`(종류별 어댑터, 본문은 읽지 않음, 종류당 최근 2000건).
 - **Backend**: `backend/app/routers/confluence.py` (`/confluence/docs/{search,import,export,pull,remote,settings}` — export·pull 은 `force` 없이는 덮어쓰기 대신 `conflict`) — 세션은 `routers/jira.py` 의 `_confluence_service_verified` 재사용(SSO 자동 재로그인 포함), storage-format ↔ 에디터 HTML 변환은 `services/confluence_storage.py`, 시맨틱 검색은 `GET /work-guides/search` (`services/knowledge_search.py`). 가져오기 커밋 시 문서별 임베딩 재계산(Celery `compute_work_guide_embedding`)이 큐잉된다.
 - **핵심 기능**:
   - Confluence 페이지 → WorkGuide 가져오기 (dry-run 프리뷰, `confluence_page_id` 기준 upsert, 버전 동일 시 unchanged 스킵, 매크로 변환 경고 노출)
   - PEP 문서 → Confluence 게시 (연결 문서는 같은 페이지 새 버전, base64 이미지는 첨부 업로드 후 `ri:attachment` 치환)
   - 동기화 상태 추적: PEP 에서 수정 시 `modified`(재게시 필요) 전이, 실패 시 `error`+사유
   - 가져온 문서는 임베딩 계산 후 AI 검색·내부 LLM 학습(RAG) 소스로 편입
-- **URL 상태(D-029)**: `?q=` · `category` · `status` · `src` (AI 검색 모드는 로컬 — 공유 링크로 서버 검색이 자동 실행되지 않게). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
+- **URL 상태(D-029)**: `?q=` · `kind` · `state` (AI 검색 모드는 로컬 — 공유 링크로 서버 검색이 자동 실행되지 않게). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
 
+
+### 문서 열람 (`/documents/:kind/:id`)
+
+> **2026-12-18**: 통합 문서 계획의 `/assistant/docs/:kind/:id`(③ 문서 열람)를 문서 허브로 옮겼다(설계 `docs/02-design/documents-hub` — 문서 집은 `/documents` 하나).
+
+- **파일**: `frontend/src/pages/DocumentReaderPage.tsx` · 훅 `hooks/useDocIndex.ts`(`useDocDetail`·`useDocRelated`) · 종류 이름 `components/documents/docKinds.ts`
+- **목적 / UX**: 본문이 있는 문서 종류(문서·운영 노트·명령어·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트)를 한 모양으로 읽고, 이 문서를 근거로 어시스턴트에 묻는다. 편집은 원래 화면에서 한다.
+- **UI 구성**:
+  - 머리: 뒤로(문서 관리) · 제목 · 종류 칩 · 문서는 「게시」「다시 가져오기」(Confluence 연결 시) · 「편집」(문서·운영 노트·명령어) · 「원래 화면」. 문제 행이면 경고 한 줄(사유).
+  - 가운데 본문: html(에디터 본문, `RichContent` — DOMPurify 정화) 또는 Markdown(`llm-ops/Markdown`).
+  - 오른쪽 340px 패널 탭(`SegTabs`): **묻기**(질문 입력 → 어시스턴트 새 대화를 열고 질문 + 문서 본문 첨부(`<제목>.md`, 5만 자까지)를 채운다 — 보내기는 사람이) · **관련**(비슷한 문서 시트 — 제목·종류·유사도) · **정보**(키=값: 종류·분류·상태·작성자·출처·수정일 + 종류별 값).
+- **Backend**: `GET /api/v1/docs/index/{kind}/{id}`(색인 행 + `body_format`·`body`·`info`, 안 보이거나 없으면 404) · `GET /api/v1/docs/index/{kind}/{id}/related`(문서·운영 노트·위키 페이지는 저장된 임베딩끼리 거리순 — 임베딩 서버 없이, 없으면 제목 낱말 검색). 가시 범위는 목록과 같은 종류별 어댑터(`services/doc_index.py`).
+- **연결**: 어시스턴트(`components/assistant/AssistantChat.tsx`)는 `location.state.docAsk` 를 받아 입력창·첨부를 채운다.
+- **요청사항 (수정 요청)**:
+  - _(여기에 개선/수정 요청을 직접 적어주세요)_
 ### 작업 가이드 (`/work-guides`, `/work-guides/new`, `/work-guides/:id`, `/work-guides/:id/edit`)
 
 - **파일**: `frontend/src/pages/WorkGuidePage.tsx` (+ `frontend/src/components/work-guides` 의 `GuideForm`, `GuidePageView`; 리치텍스트는 TipTap `RichTextEditor`/`RichContent` 사용)
