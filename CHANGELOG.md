@@ -8,7 +8,23 @@
 
 ## [Unreleased]
 
-1.166.6 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.167.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.167.0] - 2026-12-18
+
+### Added — 사내 토큰 SSO 로그인 (D-264)
+- 표준(OIDC/SAML)이 아닌 사내 통합로그인을 붙이는 「사내 토큰 SSO 로그인」 설정을 Settings ▸ 접근 제어에 추가했다. SSO 로그인 페이지를 거친 뒤 브라우저에 남은 토큰 쿠키(예: `AMTOKEN`)를 PEP 백엔드가 사내 IAM 검증 API 로 확인하고, 응답의 사번으로 PEP 계정에 로그인한다(없으면 선택적으로 자동 생성).
+- 로그인·검증 주소, 복귀 파라미터, 토큰 쿠키 이름, 요청 본문 JSON 템플릿(`{token}`·`{client_ip}`·`{client_id}`·`{service_key}`·`{cookie:이름}`), 응답 경로·성공 판정, Client ID·service key(암호화 저장·백업 마스킹)·CA 번들을 화면에서 넣는다 — DEV/PROD 는 값만 다르다.
+- 「연결 확인」은 관리자 브라우저의 토큰 쿠키(또는 직접 넣은 토큰)로 검증 API 를 불러 보고, 토큰처럼 보이는 값을 가린 응답 원문을 보여 줘 경로를 정할 수 있게 한다.
+- 「자동 진입」을 켜면 로그인 안 된 사용자를 로그인 폼 없이 SSO 로그인 페이지로 보낸다. 비밀번호 로그인은 `/login?local=1`, SSO 실패로 돌아오면 자동 진입하지 않는다.
+- OIDC·토큰 SSO 가 같은 계정 자동 생성 로직(`services/sso_accounts.py`)을 쓴다.
+
+### Added — 문서 허브 1단계: 문서 색인(`/documents`)
+- `/documents` 가 문서(WorkGuide)·시트·운영 노트·명령어·마인드맵·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트·트렌드를 한 시트로 보여준다. 종류 칩(볼 수 있는 건수), 상태 필터(확인 필요/정상), 문제 행 먼저·「정상 N개」 접기. 문서 행의 Confluence 게시·다시 가져오기·일괄 재게시는 그대로다.
+- `GET /api/v1/docs/index`·`/docs/index/summary` — 종류별 어댑터가 원래 목록 API 와 같은 가시 범위(테넌트·클러스터)를 따른다(`services/doc_index.py`).
+- `/docs`(옛 지식 허브)는 `/documents` 로 redirect 하고 `KnowledgeHubPage` 를 지웠다. 서비스×유형 매트릭스는 설계 §7 결정 뒤에 붙인다.
+- 통합 문서 계획의 `/assistant/docs` 내용을 문서 허브로 옮겼다: 문서 열람 `/documents/:kind/:id`(본문 + 묻기·관련·정보 — 묻기는 어시스턴트 새 대화에 질문과 문서 본문 첨부를 채운다, 관련은 저장된 임베딩 거리순), 「새 문서」 종류 고르기, 어시스턴트 사이드바 문서 관리 옆 「확인 필요」 건수.
+- 어시스턴트 도구 `docs_search`(지식, 읽기) — 가이드·운영 노트·위키·내부 문서는 RAG, 아키텍처 문서·운영 리포트·명령어는 낱말로 찾는다(가시 범위는 문서 허브와 같다). 걸음에 인용 `{kind,id,title,heading,line_range,snippet}` 을 실어 저장하고, 답 아래 「인용 문서」 시트(#·제목·종류·위치)에서 열람 화면 `/documents/:kind/:id` 로 연다. 기본 기능 「파드 장애 분석」「vLLM 튜닝 점검」은 새로 설치할 때 `wiki_search` 대신 쓴다. `wiki_search`·`ops_notes_search` 는 기존 기능 호환을 위해 남긴다.
 
 ## [1.166.6] - 2026-12-18
 
@@ -24,14 +40,6 @@
 - `deploy/k8s/overlays/airgap` 이 `SECRET_KEY=airgap-secret-key-change-this`·DB 비밀번호 `postgres` 를 평문으로 렌더링하던 것을 없앴다. 앱 Secret 은 `scripts/deploy/deploy-airgap.sh` 가 배포 직전에 무작위 값으로 만들고, 이미 있으면 재사용한다.
 - airgap overlay 를 `DEBUG=false` 로 바꿔 SECRET_KEY 기동 가드(기본값·32자 미만이면 기동 거부)를 켰다. 예전 overlay 로 만든 약한 키가 남은 설치는 배포가 멈추고 안내가 나온다 — `ROTATE_SECRET_KEY=1` 로 새 키를 만들면 저장한 자격증명(Jira·Isilon·LLM 키 등)은 다시 입력해야 한다.
 - `deploy-airgap.sh` 의 overlay 경로(`k8s/overlays/airgap` → `deploy/k8s/overlays/airgap`)가 깨져 `deploy` 가 동작하지 않던 것을 고쳤다.
-
-### Added — 사내 토큰 SSO 로그인 (D-264)
-
-- 표준(OIDC/SAML)이 아닌 사내 통합로그인을 붙이는 「사내 토큰 SSO 로그인」 설정을 Settings ▸ 접근 제어에 추가했다. SSO 로그인 페이지를 거친 뒤 브라우저에 남은 토큰 쿠키(예: `AMTOKEN`)를 PEP 백엔드가 사내 IAM 검증 API 로 확인하고, 응답의 사번으로 PEP 계정에 로그인한다(없으면 선택적으로 자동 생성).
-- 로그인·검증 주소, 복귀 파라미터, 토큰 쿠키 이름, 요청 본문 JSON 템플릿(`{token}`·`{client_ip}`·`{client_id}`·`{service_key}`·`{cookie:이름}`), 응답 경로·성공 판정, Client ID·service key(암호화 저장·백업 마스킹)·CA 번들을 화면에서 넣는다 — DEV/PROD 는 값만 다르다.
-- 「연결 확인」은 관리자 브라우저의 토큰 쿠키(또는 직접 넣은 토큰)로 검증 API 를 불러 보고, 토큰처럼 보이는 값을 가린 응답 원문을 보여 줘 경로를 정할 수 있게 한다.
-- 「자동 진입」을 켜면 로그인 안 된 사용자를 로그인 폼 없이 SSO 로그인 페이지로 보낸다. 비밀번호 로그인은 `/login?local=1`, SSO 실패로 돌아오면 자동 진입하지 않는다.
-- OIDC·토큰 SSO 가 같은 계정 자동 생성 로직(`services/sso_accounts.py`)을 쓴다.
 
 ## [1.166.4] - 2026-12-18
 
@@ -49,14 +57,6 @@
 ### Docs — 디자인 작업 진입점 결정 등록
 
 - 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`)과 `impeccable-*` 에이전트 아카이브, 화면 작업 진입점 `pep-ui-design` 단일화를 결정 D-263 으로 `docs/DECISIONS.md`·`docs/design/audits/R4-16.md` 에 등록했다. 앱 동작 변경 없음.
-
-### Added — 문서 허브 1단계: 문서 색인(`/documents`)
-
-- `/documents` 가 문서(WorkGuide)·시트·운영 노트·명령어·마인드맵·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트·트렌드를 한 시트로 보여준다. 종류 칩(볼 수 있는 건수), 상태 필터(확인 필요/정상), 문제 행 먼저·「정상 N개」 접기. 문서 행의 Confluence 게시·다시 가져오기·일괄 재게시는 그대로다.
-- `GET /api/v1/docs/index`·`/docs/index/summary` — 종류별 어댑터가 원래 목록 API 와 같은 가시 범위(테넌트·클러스터)를 따른다(`services/doc_index.py`).
-- `/docs`(옛 지식 허브)는 `/documents` 로 redirect 하고 `KnowledgeHubPage` 를 지웠다. 서비스×유형 매트릭스는 설계 §7 결정 뒤에 붙인다.
-- 통합 문서 계획의 `/assistant/docs` 내용을 문서 허브로 옮겼다: 문서 열람 `/documents/:kind/:id`(본문 + 묻기·관련·정보 — 묻기는 어시스턴트 새 대화에 질문과 문서 본문 첨부를 채운다, 관련은 저장된 임베딩 거리순), 「새 문서」 종류 고르기, 어시스턴트 사이드바 문서 관리 옆 「확인 필요」 건수.
-- 어시스턴트 도구 `docs_search`(지식, 읽기) — 가이드·운영 노트·위키·내부 문서는 RAG, 아키텍처 문서·운영 리포트·명령어는 낱말로 찾는다(가시 범위는 문서 허브와 같다). 걸음에 인용 `{kind,id,title,heading,line_range,snippet}` 을 실어 저장하고, 답 아래 「인용 문서」 시트(#·제목·종류·위치)에서 열람 화면 `/documents/:kind/:id` 로 연다. 기본 기능 「파드 장애 분석」「vLLM 튜닝 점검」은 새로 설치할 때 `wiki_search` 대신 쓴다. `wiki_search`·`ops_notes_search` 는 기존 기능 호환을 위해 남긴다.
 
 ## [1.166.1] - 2026-12-18
 
