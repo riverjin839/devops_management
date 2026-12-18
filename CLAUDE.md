@@ -37,6 +37,8 @@ Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engine
 구분돼 있고 각 20줄 내외이므로, **`grep -n '/route' docs/SCREENS.md` 로 줄번호를 찾아
 `offset`/`limit` 으로 해당 섹션만 읽는다.**
 
+**화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/SCREENS.md` 섹션.** UI 불변 규칙은 `frontend/CLAUDE.md` §UI Design System.
+
 ## Tech Stack
 
 **버전은 여기 적지 않는다** — `backend/requirements.txt` · `frontend/package.json` 이 원천이다.
