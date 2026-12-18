@@ -41,7 +41,7 @@ spec:
             - configMapRef:
                 name: k8s-monitor-config
             - secretRef:
-                name: k8s-monitor-secret
+                name: {{ include "k8s-daily-monitor.secretName" . }}
           env:
             # LLM 워커는 동시성이 낮아 DB 세션도 최소로 (커넥션 예산: config.py 주석)
             - name: DB_POOL_SIZE

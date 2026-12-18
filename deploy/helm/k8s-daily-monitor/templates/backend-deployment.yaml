@@ -38,7 +38,7 @@ spec:
             - configMapRef:
                 name: k8s-monitor-config
             - secretRef:
-                name: k8s-monitor-secret
+                name: {{ include "k8s-daily-monitor.secretName" . }}
           env:
             # uvicorn 워커 수(values backend.workers) — 워커마다 메모리·DB 풀이 배수로 는다.
             - name: WEB_CONCURRENCY
