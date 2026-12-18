@@ -10,16 +10,16 @@
 
 1.166.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed — white·black 고정색 정리 + lint 잠금 (D-264)
+- 업무 등록·수정의 제목 입력이 다크 테마에서 흰 상자로 뜨던 문제를 고쳤다. 다른 입력칸과 같은 테마 색을 쓴다.
+- 서비스 사이드바 툴팁, 표 스타일 스위치, 표 헤더 기본 배경을 테마 토큰으로 바꿨다. 스위치는 꺼짐 상태가 다크 테마에서도 보인다.
+- ESLint 가 white·black 고정색(`text-white`·`bg-white`·`bg-black` 등)을 막는다. 예외는 모달 스크림 `bg-black/N` 과 유색 배경 위 `text-white` 뿐(`DESIGN.md` §1.3).
+
 ## [1.166.4] - 2026-12-18
 
 ### Docs — DESIGN.md 명세 요약 제거
 
 - 범용 디자인 스킬용이던 `DESIGN.md` 앞부분 Colors·Typography·Components 명세 요약과 `PRODUCT.md` 의 `impeccable` 스키마 표식을 걷어냈다(D-263). 규격은 `DESIGN_SYSTEM.md`, 불변 규칙은 `frontend/CLAUDE.md` 한 곳에만 둔다. 앱 동작 변경 없음.
-
-### Fixed — white·black 고정색 정리 + lint 잠금 (D-264)
-- 업무 등록·수정의 제목 입력이 다크 테마에서 흰 상자로 뜨던 문제를 고쳤다. 다른 입력칸과 같은 테마 색을 쓴다.
-- 서비스 사이드바 툴팁, 표 스타일 스위치, 표 헤더 기본 배경을 테마 토큰으로 바꿨다. 스위치는 꺼짐 상태가 다크 테마에서도 보인다.
-- ESLint 가 white·black 고정색(`text-white`·`bg-white`·`bg-black` 등)을 막는다. 예외는 모달 스크림 `bg-black/N` 과 유색 배경 위 `text-white` 뿐(`DESIGN.md` §1.3).
 
 ## [1.166.3] - 2026-12-18
 
