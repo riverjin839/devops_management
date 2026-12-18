@@ -15,13 +15,15 @@ from kubernetes import client as k8s
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.auth.deps import require_admin, require_operator
+from app.auth.deps import get_current_user, require_admin, require_operator
 from app.database import get_db
 from app.models import Cluster
 from app.models.k8s_change import K8sResourceChange
 from app.models.user import User
 from app.services import audit_logger
+from app.services.cluster_access import has_cluster_access
 from app.services.k8s_changes import collect as C
+from app.services.k8s_changes import compare as X
 from app.services.k8s_changes import relations as R
 from app.services.k8s_client_pool import K8sClientError, get_api_client
 
@@ -134,6 +136,30 @@ def resource_relations(cluster_id: UUID, kind: str, namespace: str, name: str,
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=502, detail=f"관계 조회 실패: {str(exc)[:300]}") from exc
     return {"groups": groups, "supported": True}
+
+
+@router.get("/k8s/{cluster_id}/resources/{kind}/{namespace}/{name}/compare")
+def resource_compare(cluster_id: UUID, kind: str, namespace: str, name: str,
+                     db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> dict[str, Any]:
+    """다른 클러스터의 같은 리소스와 비교. 볼 권한이 없는 클러스터는 빼고, 클러스터별 실패는 그 행에만 남긴다."""
+    if kind not in X.SUPPORTED:
+        return {"supported": False, "items": [], "ignored": X.ENV_PATHS_LABEL}
+    base_cluster = _cluster(db, cluster_id)
+    others = [c for c in db.query(Cluster).order_by(Cluster.name).all()
+              if c.id != base_cluster.id and (c.kubeconfig_content or c.kubeconfig_path)
+              and has_cluster_access(db, user, c.id, "read")]
+    truncated = len(others) > X.MAX_TARGETS
+    others = others[:X.MAX_TARGETS]
+    try:
+        base = X.read_normalized(get_api_client(base_cluster), kind, namespace, name)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=f"기준 리소스 조회 실패: {str(exc)[:300]}") from exc
+    if base is None:
+        raise HTTPException(status_code=404, detail=f"{kind}/{namespace}/{name} 이(가) 이 클러스터에 없습니다.")
+    results = X.compare(base, {str(c.id): (lambda c=c: X.read_normalized(get_api_client(c), kind, namespace, name))
+                               for c in others})
+    items = [{"cluster_id": str(c.id), "cluster_name": c.name, **results[str(c.id)]} for c in others]
+    return {"supported": True, "items": items, "truncated": truncated, "ignored": X.ENV_PATHS_LABEL}
 
 
 @router.post("/k8s/{cluster_id}/changes/collect", status_code=202)
