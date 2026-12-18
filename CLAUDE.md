@@ -35,6 +35,10 @@ Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engine
 **찾는 법**: 색인 표에서 화면명을 보거나 `grep -rln '/route' docs/screens/` — 화면 파일은 수 KB 라 통째로 읽어도 된다.
 전 화면 공통의 앱 셸(레일·상단바·flyout) 설명은 `docs/screens/shell.md`.
 
+화면 파일(`frontend/src/pages|components/**/*.tsx`)을 처음 고칠 때 프로젝트 훅(`.claude/settings.json` →
+`.claude/hooks/design-docs-reminder.py`)이 세션당 한 번 `DESIGN_SYSTEM.md` §12 · `DESIGN.md` 열린 백로그 ·
+해당 화면 파일 · `pep-ui-design` 스킬 확인을 컨텍스트에 붙인다(막지는 않는다).
+
 **화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/screens/<slug>.md`.** UI 불변 규칙은 `frontend/CLAUDE.md` §UI Design System.
 
 ## Tech Stack
@@ -193,5 +197,6 @@ PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 의 **Summary / Changes / Test p
 - Celery Tasks(beat 표 — CI 검사 대상) → `docs/BACKEND_REFERENCE.md` §Celery Tasks
 - Health Check Logic → `docs/BACKEND_REFERENCE.md` §Health Check Logic
 - PromQL Metric Cards · 카테고리 추가 → `docs/BACKEND_REFERENCE.md`
+- 도메인별 모델 지도(Additional Model Families) → `docs/BACKEND_REFERENCE.md` §Model Families
 - Troubleshooting → `docs/TROUBLESHOOTING.md`
 - 참고 프로젝트(AppFlowy·AFFiNE) → `docs/REFERENCE_PROJECTS.md`
