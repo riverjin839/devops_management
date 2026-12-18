@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, CheckLog, SummaryStats, ApiResponse, PaginatedResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, MetricQueryResult, MetricSparklineResult, ClusterItem, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ClusterTrendsResponse, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, ClusterStatusBreakdown, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, HealthCheckRunResult, AddonCheckRunResult, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse } from '@/types';
+import { Cluster, Addon, CheckLog, SummaryStats, ApiResponse, PaginatedResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, MetricQueryResult, MetricSparklineResult, ClusterItem, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ClusterTrendsResponse, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, ClusterStatusBreakdown, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, HealthCheckRunResult, AddonCheckRunResult, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -271,6 +271,27 @@ export const authApi = {
     authorizationEndpoint?: string; tokenEndpoint?: string; userinfoEndpoint?: string | null;
     algorithms?: string[]; pkceS256?: boolean; jwksKeys?: number;
   }>('/auth/oidc/settings/test', { issuer: issuer || null }),
+
+  // ── 사내 토큰 SSO(쿠키 토큰 + IAM 검증 API) — D-264. 설정 원천은 AppSetting `auth.token_sso`. ──
+  tokenSsoConfig: () => api.get<{ enabled: boolean; displayName: string; autoRedirect: boolean }>('/auth/token-sso/config'),
+  /** 브라우저가 이동한다(서버가 SSO 로그인 페이지로 302). */
+  tokenSsoLoginUrl: (returnTo?: string | null) =>
+    `${api.defaults.baseURL ?? '/api/v1'}/auth/token-sso/login${returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ''}`,
+  tokenSsoExchange: (code: string) =>
+    api.post<LoginResponse & { returnTo: string }>('/auth/token-sso/exchange', { code }),
+  tokenSsoSettings: () => api.get<TokenSsoSettings>('/auth/token-sso/settings'),
+  /** 보낸 키만 바뀐다. serviceKey 는 입력했을 때만 교체, clearServiceKey 면 삭제. */
+  updateTokenSsoSettings: (payload: Partial<Omit<TokenSsoSettings, 'hasServiceKey' | 'callbackUrl'> & {
+    serviceKey: string; clearServiceKey: boolean;
+  }>) => api.put<TokenSsoSettings>('/auth/token-sso/settings', payload),
+  /** 연결 확인 — token 을 비우면 이 브라우저의 토큰 쿠키로 IAM 검증 API 를 불러 본다. */
+  testTokenSsoSettings: (token?: string) => api.post<{
+    ok: boolean;
+    steps: { name: string; ok: boolean; detail: string }[];
+    /** 가린 응답 JSON 원문(키 이름 그대로 — 경로 설정에 쓴다). */
+    responsePreview: string | null;
+    username: string | null;
+  }>('/auth/token-sso/settings/test', { token: token || null }),
 
   // ── 사내 디렉터리(LDAP/AD) — R-7. 로그인은 /auth/login 그대로, 설정 원천은 AppSetting `auth.ldap`. ──
   ldapSettings: () => api.get<{
