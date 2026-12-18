@@ -55,7 +55,7 @@ def world(db):
         WorkGuide(title=f"공유 {tag}", status="active", updated_at=datetime.utcnow()),
         WorkGuide(title=f"재게시 {tag}", status="active", confluence_page_id="1",
                   confluence_sync_status="modified", updated_at=old),
-        WorkGuide(title=f"비공개 {tag}", status="active", tenant_id=tenant.id),
+        WorkGuide(title=f"비공개 {tag}", status="active", tenant_id=tenant.id, content="<p>비밀 절차</p>"),
         OpsNote(title=f"노트 {tag}", service="k8s", tenant_id=tenant.id),
     ])
     for i, c in enumerate(clusters):
@@ -100,7 +100,8 @@ def test_problem_rows_come_first_with_reason(db, world):
     assert rows[0]["title"] == f"재게시 {tag}"
     assert rows[0]["problem"] == "재게시 필요"
     assert rows[0]["source"] == "confluence"
-    assert rows[0]["open_url"].startswith("/work-guides/")
+    assert rows[0]["open_url"] == f"/documents/guide/{rows[0]['id']}"
+    assert rows[0]["origin_url"] == f"/work-guides/{rows[0]['id']}"
 
 
 def test_cluster_scoped_kinds_hide_hidden_clusters(db, world):
@@ -148,3 +149,53 @@ def test_api_filters_and_rejects_unknown_kind(db, world):
         app.dependency_overrides.pop(get_current_user, None)
         db.query(User).filter(User.id == user.id).delete(synchronize_session=False)
         db.commit()
+
+
+def test_detail_respects_scope_and_returns_body(db, world):
+    tag = world["tag"]
+    secret = db.query(WorkGuide).filter(WorkGuide.title == f"비공개 {tag}").one()
+    outsider = TenantScope(is_admin=False, tenant_ids=frozenset())
+    member = TenantScope(is_admin=False, tenant_ids=frozenset({world["tenant"].id}))
+    open_cs = ClusterScope(frozenset())
+
+    assert doc_index.detail(db, outsider, open_cs, "guide", str(secret.id)) is None
+    assert doc_index.related(db, outsider, open_cs, "guide", str(secret.id)) == []
+    assert doc_index.detail(db, member, open_cs, "guide", "not-a-uuid") is None
+    assert doc_index.detail(db, member, open_cs, "sheet", str(secret.id)) is None  # 열람 화면 없는 종류
+
+    doc = doc_index.detail(db, member, open_cs, "guide", str(secret.id))
+    assert doc["body_format"] == "html" and doc["body"] == "<p>비밀 절차</p>"
+
+    hidden = world["clusters"][0]
+    arch = db.query(ServiceArchDoc).filter(ServiceArchDoc.cluster_id == hidden.id).one()
+    assert doc_index.detail(db, outsider, ClusterScope(frozenset({hidden.id})), "arch_doc", str(arch.id)) is None
+
+
+def test_related_falls_back_to_title_words_without_embedding(db, world):
+    tag = world["tag"]
+    admin = TenantScope(is_admin=True, tenant_ids=frozenset())
+    me = db.query(WorkGuide).filter(WorkGuide.title == f"공유 {tag}").one()
+    rel = doc_index.related(db, admin, ClusterScope(frozenset()), "guide", str(me.id))
+    titles = _titles(rel)
+    assert f"공유 {tag}" not in titles
+    assert f"재게시 {tag}" in titles
+
+
+def test_related_uses_stored_embeddings_within_scope(db, world):
+    from app.config import settings
+
+    tag = world["tag"]
+    dim = settings.embedding_dim
+    base = [1.0] + [0.0] * (dim - 1)
+    near = [0.9, 0.1] + [0.0] * (dim - 2)
+    me = db.query(WorkGuide).filter(WorkGuide.title == f"공유 {tag}").one()
+    other = db.query(WorkGuide).filter(WorkGuide.title == f"재게시 {tag}").one()
+    secret = db.query(WorkGuide).filter(WorkGuide.title == f"비공개 {tag}").one()
+    me.embedding, other.embedding, secret.embedding = base, near, base
+    db.commit()
+
+    outsider = TenantScope(is_admin=False, tenant_ids=frozenset())
+    rel = doc_index.related(db, outsider, ClusterScope(frozenset()), "guide", str(me.id))
+    titles = _titles(rel)
+    assert f"재게시 {tag}" in titles and f"비공개 {tag}" not in titles and f"공유 {tag}" not in titles
+    assert next(r for r in rel if r["title"] == f"재게시 {tag}")["similarity"] > 0.9

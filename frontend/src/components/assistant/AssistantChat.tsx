@@ -62,7 +62,8 @@ export function AssistantChat() {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   // 같은 주소로 다시 들어와도(새 대화 화면에서 「새 대화」) 탐색마다 key 가 바뀐다 — 화면 초기화 기준.
-  const navKey = useLocation().key;
+  const location = useLocation();
+  const navKey = location.key;
   // 답의 근거 번호를 누르면 그 답의 조사 과정을 펼치고 해당 걸음을 강조한다.
   const [cite, setCite] = useState<{ msgId: string; i: number; key: number } | null>(null);
   const qc = useQueryClient();
@@ -73,13 +74,18 @@ export function AssistantChat() {
   const { data: serverMsgs } = useAssistantMessages(conversationId ?? null);
 
   const [messages, setMessages] = useState<ChatMsg[]>([]);
-  const [input, setInput] = useState('');
+  // 문서 허브 열람의 「묻기」 — 질문과 문서 본문 첨부를 채워 연다(보내기는 사람이). 효과에서 바로 보내면 새 대화 초기화와
+  // 엇갈려(StrictMode 이중 실행 포함) 방금 보낸 줄이 지워진다.
+  const docAsk = (location.state as { docAsk?: { question: string; name: string; text: string } } | null)?.docAsk;
+  const [input, setInput] = useState(docAsk?.question ?? '');
   const [busy, setBusy] = useState(false);
   const [skill, setSkill] = useState<string | null>(search.get('skill'));
   const [projectId, setProjectId] = useState<string | null>(search.get('project'));
   const [clusterId, setClusterId] = useState('');
   const [namespace, setNamespace] = useState('');
-  const [files, setFiles] = useState<Attachment[]>([]);
+  const [files, setFiles] = useState<Attachment[]>(
+    docAsk ? [{ name: docAsk.name, size: docAsk.text.length, text: docAsk.text }] : [],
+  );
   const [skillMenuOpen, setSkillMenuOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);

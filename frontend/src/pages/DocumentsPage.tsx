@@ -18,7 +18,9 @@ import { guideStatusCfg } from '@/components/work-guides/guideStatus';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
   ConfluenceDocsSettingsDialog, ConfluenceExportDialog, ConfluenceImportModal, ConfluencePullConfirm,
+  KIND_LABEL, KINDS, NEW_DOC_TARGETS,
 } from '@/components/documents';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useWorkGuides } from '@/hooks/useWorkGuide';
 import { useDocIndex, useDocIndexSummary } from '@/hooks/useDocIndex';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -29,14 +31,9 @@ import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { useRunLog } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
 import { cn } from '@/lib/utils';
-import type { DocIndexRow, DocKind, WorkGuide } from '@/types';
+import type { DocIndexRow, WorkGuide } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const KIND_LABEL: Record<DocKind, string> = {
-  guide: '문서', sheet: '시트', ops_note: '운영 노트', command: '명령어', mindmap: '마인드맵',
-  wiki_page: '위키', wiki_doc: '위키 원본', arch_doc: '아키텍처', ops_report: '운영 리포트', trend: '트렌드',
-};
-const KINDS = Object.keys(KIND_LABEL) as DocKind[];
 const SOURCE_LABEL: Record<string, string> = { pep: 'PEP', confluence: 'Confluence', external: '외부' };
 // 정상은 중립 글자로만 — 문제는 problem 이 따로 경고색으로 보인다.
 const STATUS_LABEL: Record<string, string> = {
@@ -79,6 +76,7 @@ export function DocumentsPage() {
   const [aiMode, setAiMode] = useState(false);
   const [showOk, setShowOk] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [exportTarget, setExportTarget] = useState<WorkGuide | null>(null);
   const pullingId = pullFlow.pullingId;
@@ -177,12 +175,19 @@ export function DocumentsPage() {
         titleExtra={<InfoHint label="문서 관리" text={'흩어진 문서(문서·시트·운영 노트·명령어·마인드맵·위키·아키텍처·운영 리포트)를 한 표로 봅니다.\n문서는 Confluence 와 동기화하고, 가져온 문서는 AI 검색·LLM 학습 소스로 편입됩니다.\n트렌드는 종류에서 골랐을 때만 보입니다.'} />}
         actions={
           <>
-          <button
-            type="button" onClick={() => navigate('/work-guides/new')}
-            className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm font-medium hover:bg-secondary/80"
-          >
-            <FilePlus2 className="w-4 h-4" /> 새 문서
-          </button>
+          <Popover open={newOpen} onOpenChange={setNewOpen}>
+            <PopoverTrigger className="h-8 inline-flex items-center gap-1.5 px-3 rounded-xl border border-border bg-secondary text-sm font-medium hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <FilePlus2 className="w-4 h-4" /> 새 문서
+            </PopoverTrigger>
+            <PopoverContent className="w-40 p-1">
+              {NEW_DOC_TARGETS.map((t) => (
+                <button key={t.kind} type="button" onClick={() => { setNewOpen(false); navigate(t.to); }}
+                  className="flex w-full items-center rounded-xl px-2.5 py-1.5 text-left text-sm hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {KIND_LABEL[t.kind]}
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
           <button
             type="button" onClick={() => setImportOpen(true)} disabled={!canOperate}
             title={withHint('Confluence 가져오기')}

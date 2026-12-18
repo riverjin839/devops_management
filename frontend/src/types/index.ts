@@ -9269,9 +9269,18 @@ export interface DocIndexRow {
   /** 정상이면 null — 값이 있으면 문제 행(사유) */
   problem: string | null;
   updatedAt: string | null;
-  /** 앱 안 경로(`/…`) 또는 외부 URL(트렌드) */
+  /** 여는 곳 — 본문이 있는 종류는 열람 화면(`/documents/:kind/:id`), 나머지는 원래 화면·외부 URL(트렌드) */
   openUrl: string;
+  /** 원래 화면(편집·전용 기능) */
+  originUrl: string;
 }
+export interface DocDetail extends DocIndexRow {
+  /** html = 에디터 본문(정화해 그린다), markdown */
+  bodyFormat: 'html' | 'markdown';
+  body: string;
+  info: Array<{ label: string; value: string }>;
+}
+export interface DocRelatedItem extends DocIndexRow { similarity: number | null }
 export interface DocIndexResponse { items: DocIndexRow[]; total: number; problems: number }
 export interface DocIndexSummary {
   kinds: Array<{ kind: DocKind; total: number; problems: number }>;

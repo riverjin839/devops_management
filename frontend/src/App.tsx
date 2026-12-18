@@ -24,6 +24,7 @@ import { IsilonNfsPage } from '@/pages/IsilonNfsPage';
 import { WorkflowBoardPage } from '@/pages/WorkflowBoardPage';
 import { WorkGuidePage } from '@/pages/WorkGuidePage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
+import { DocumentReaderPage } from '@/pages/DocumentReaderPage';
 import { CommandsPage } from '@/pages/CommandsPage';
 import { ScriptsPage } from '@/pages/ScriptsPage';
 import { CommandFormPage } from '@/pages/CommandFormPage';
@@ -273,6 +274,7 @@ function AppShell() {
               <Route path="/settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
               <Route path="/workflow" element={<WorkflowBoardPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/documents/:kind/:id" element={<DocumentReaderPage />} />
               <Route path="/work-guides" element={<WorkGuidePage />} />
               <Route path="/work-guides/new" element={<WorkGuidePage />} />
               <Route path="/work-guides/:id" element={<WorkGuidePage />} />

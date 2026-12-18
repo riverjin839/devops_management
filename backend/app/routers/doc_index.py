@@ -46,3 +46,28 @@ def doc_index_summary(
     cs: ClusterScope = Depends(get_cluster_scope),
 ):
     return doc_index.summary(db, ts, cs)
+
+
+@router.get("/{kind}/{doc_id}")
+def doc_detail(
+    kind: str,
+    doc_id: str,
+    db: Session = Depends(get_db),
+    ts: TenantScope = Depends(get_tenant_scope),
+    cs: ClusterScope = Depends(get_cluster_scope),
+):
+    row = doc_index.detail(db, ts, cs, kind, doc_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="문서를 찾을 수 없습니다.")
+    return row
+
+
+@router.get("/{kind}/{doc_id}/related")
+def doc_related(
+    kind: str,
+    doc_id: str,
+    db: Session = Depends(get_db),
+    ts: TenantScope = Depends(get_tenant_scope),
+    cs: ClusterScope = Depends(get_cluster_scope),
+):
+    return {"items": doc_index.related(db, ts, cs, kind, doc_id)}
