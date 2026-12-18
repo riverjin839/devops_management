@@ -1,10 +1,9 @@
 # PEP (Platform Engineering Portal) — Design System
 
 > **Stack**: React 18 + TypeScript + Tailwind CSS + Recharts + shadcn/ui (Radix)
-> **Mode**: 바탕 테마 4종 + `system` — 기본값은 `light`(Databricks-leaning flat, radius 8px), 대안으로
-> `dark`, `comfort`(화이트+딥그린, radius 16px), `high-contrast`(관제실용 고대비). 색 취향은 **강조색**
-> 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
-> 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. (테마 전환: `stores/themeStore.ts`, 기본·fallback `'manager'` — D-262)
+> **Mode**: 기본 바탕 테마·테마 수는 `docs/DECISIONS.md` D-262 를 따른다(전수는 §12.1·`stores/themeStore.ts` `THEMES`).
+> 색 취향은 **강조색** 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
+> 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. §1~§5 는 2026-05 초기 검토 기록이고, 현행 규격은 §12 가 우선한다.
 > **Source of truth**: 규격 근거는 이 문서, 토큰 **실측값**은 `frontend/src/index.css` (테마별 상이).
 > 컴포넌트는 토큰만 참조해야 함. 운영(감사·백로그)은 `DESIGN.md`.
 > **검증**: ui-ux-pro-max v2.5.0 (50+ 스타일 / 161 팔레트 / 57 페어링 / 25 차트) 데이터와 대조 확정.
@@ -698,7 +697,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 
 ### 12.6.1 로그 중심 실행 화면 — "명령을 수행하고 결과를 본다" 일반 패턴 (2026-11-05, `/etcdctl` 기준)
 
-> **2026-12-14 변경(CLAUDE.md riverjin839 요청)** — 실행 로그 영역(우 상단 `RunLogPanel fill`)을 두지 않는다. 신규 화면은
+> **2026-12-14 변경(D-261, CLAUDE.md riverjin839 요청)** — 실행 로그 영역(우 상단 `RunLogPanel fill`)을 두지 않는다. 신규 화면은
 > **좌 제어 / 우 결과** 두 영역이고, 결과가 우측 전체를 쓴다. 오류는 아래 동작 규칙 4 대신 **오류 토스트로만** 알린다(구체적 사유 + 요청 ID).
 > 아래 레이아웃 표의 "우 상단 실행 로그" 행과 로그 관련 재사용 부품·체크리스트 항목은 제거 전 설명으로만 남는다(2026-12-14 일괄 제거).
 
