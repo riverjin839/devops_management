@@ -46,6 +46,18 @@ images:
     newTag: "7b"
 
 patches:
+  # 앱 Secret 은 이 overlay 가 렌더링하지 않는다 — 값이 저장소에 평문으로 남지 않게, 그리고 apply 가
+  # 설치 때 만든 Secret 을 덮어쓰지 않게. deploy-airgap.sh 의 ensure_app_secret 이 설치 시 생성·재사용한다.
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: k8s-monitor-secret
+    target:
+      kind: Secret
+      name: k8s-monitor-secret
+
   # Ingress 비활성화 (폐쇄망에서는 NodePort 또는 LoadBalancer 사용)
   - patch: |-
       $patch: delete
@@ -145,22 +157,12 @@ configMapGenerator:
   - name: k8s-monitor-config
     behavior: merge
     literals:
-      - DEBUG=true
+      # false 여야 SECRET_KEY 기동 가드(기본값·32자 미만이면 기동 거부)가 켜진다
+      - DEBUG=false
       - CHECK_INTERVAL_MINUTES=5
       # Ollama: match the model name baked into the custom image
       - OLLAMA_MODEL=qwen2.5-coder:7b
       - OLLAMA_URL=http://ollama:11434
-
-secretGenerator:
-  - name: k8s-monitor-secret
-    behavior: merge
-    literals:
-      - DATABASE_PASSWORD=postgres
-      - SECRET_KEY=airgap-secret-key-change-this
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/k8s_monitor
-      - REDIS_URL=redis://redis:6379/0
-      - CELERY_BROKER_URL=redis://redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://redis:6379/0
 
 generatorOptions:
   disableNameSuffixHash: true

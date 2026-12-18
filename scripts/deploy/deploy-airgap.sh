@@ -424,7 +424,7 @@ load_images() {
 update_kustomization() {
     echo -e "${GREEN}[3/4] Kustomization 이미지 경로 업데이트 중...${NC}"
 
-    cd "${PROJECT_ROOT}/k8s/overlays/airgap"
+    cd "${PROJECT_ROOT}/deploy/k8s/overlays/airgap"
 
     if command -v kustomize &>/dev/null; then
         kustomize edit set image \
@@ -445,7 +445,91 @@ update_kustomization() {
 }
 
 # ============================================
-# 6. K8s 배포
+# 6. 앱 Secret — 저장소에 값을 두지 않고 설치 시 만든다
+# ============================================
+APP_SECRET_NAME="k8s-monitor-secret"
+_secret_key_rotated=""
+
+# backend main.py _assert_secret_key_is_safe 와 같은 기준(DEBUG=false 면 이 키로는 기동하지 않는다)
+is_weak_secret_key() {
+    local key="$1" lower
+    lower="$(printf '%s' "${key}" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+    case "${lower}" in
+        your-secret-key-change-in-production|your-super-secret-key-change-this-in-production|change_me_in_production|changeme|secret|"")
+            return 0 ;;
+    esac
+    [ "${#key}" -lt 32 ]
+}
+
+random_alnum() {
+    LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c "$1"
+}
+
+# 없으면 만들고, 있으면 그대로 쓴다(DB 볼륨은 처음 만든 비밀번호로 초기화돼 있으므로 바꾸지 않는다).
+# 기존 Secret 의 SECRET_KEY 가 약하면 멈춘다 — 바꾸면 저장된 자격증명(Jira·Isilon 등) 암호문을 풀 수 없게 되므로
+# 운영자가 ROTATE_SECRET_KEY=1 로 명시했을 때만 SECRET_KEY 하나를 새로 만든다.
+ensure_app_secret() {
+    if kubectl get secret "${APP_SECRET_NAME}" -n "${NAMESPACE}" &>/dev/null; then
+        local current
+        current="$(kubectl get secret "${APP_SECRET_NAME}" -n "${NAMESPACE}" -o jsonpath='{.data.SECRET_KEY}' | base64 -d)"
+        if ! is_weak_secret_key "${current}"; then
+            echo -e "  ${GREEN}✓ 기존 Secret ${APP_SECRET_NAME} 재사용${NC}"
+            return
+        fi
+        if [ "${ROTATE_SECRET_KEY:-}" != "1" ]; then
+            echo -e "${RED}오류: 기존 Secret ${APP_SECRET_NAME} 의 SECRET_KEY 가 기본값이거나 32자 미만입니다.${NC}"
+            echo -e "${RED}  이대로는 backend 가 기동하지 않습니다(DEBUG=false). 새 키로 바꾸려면 다시 실행하세요:${NC}"
+            echo -e "${YELLOW}  ROTATE_SECRET_KEY=1 $0 deploy${NC}"
+            echo -e "${YELLOW}  키를 바꾸면 화면에 저장한 자격증명(Jira·Isilon·LLM 키 등)은 다시 입력하고, 로그인도 다시 해야 합니다.${NC}"
+            exit 1
+        fi
+        local new_key="${SECRET_KEY:-$(random_alnum 48)}"
+        if is_weak_secret_key "${new_key}"; then
+            echo -e "${RED}오류: SECRET_KEY 환경변수가 기본값이거나 32자 미만입니다.${NC}"
+            exit 1
+        fi
+        kubectl patch secret "${APP_SECRET_NAME}" -n "${NAMESPACE}" --type merge \
+            -p "{\"stringData\":{\"SECRET_KEY\":\"${new_key}\"}}" >/dev/null
+        _secret_key_rotated=1
+        echo -e "  ${YELLOW}⚠ SECRET_KEY 를 새로 만들었습니다 — 저장한 자격증명은 화면에서 다시 입력하세요.${NC}"
+        return
+    fi
+
+    local secret_key="${SECRET_KEY:-$(random_alnum 48)}"
+    local db_password="${DATABASE_PASSWORD:-$(random_alnum 24)}"
+    if is_weak_secret_key "${secret_key}"; then
+        echo -e "${RED}오류: SECRET_KEY 환경변수가 기본값이거나 32자 미만입니다.${NC}"
+        exit 1
+    fi
+    # DATABASE_URL 에 그대로 들어가므로 URL 인코딩이 필요 없는 문자만 받는다
+    if ! [[ "${db_password}" =~ ^[A-Za-z0-9._~-]+$ ]]; then
+        echo -e "${RED}오류: DATABASE_PASSWORD 는 영문·숫자·. _ ~ - 만 쓸 수 있습니다.${NC}"
+        exit 1
+    fi
+
+    # 값이 프로세스 인자(ps)에 드러나지 않게 권한 600 임시 파일로 넘긴다
+    local env_file
+    env_file="$(umask 077 && mktemp)"
+    {
+        echo "DATABASE_USER=postgres"
+        echo "DATABASE_PASSWORD=${db_password}"
+        echo "SECRET_KEY=${secret_key}"
+        echo "DATABASE_URL=postgresql://postgres:${db_password}@postgres:5432/k8s_monitor"
+        echo "REDIS_URL=redis://redis:6379/0"
+        echo "CELERY_BROKER_URL=redis://redis:6379/0"
+        echo "CELERY_RESULT_BACKEND=redis://redis:6379/0"
+    } > "${env_file}"
+    if ! kubectl create secret generic "${APP_SECRET_NAME}" -n "${NAMESPACE}" --from-env-file="${env_file}" >/dev/null; then
+        rm -f "${env_file}"
+        echo -e "${RED}오류: Secret ${APP_SECRET_NAME} 생성 실패 (네임스페이스 ${NAMESPACE} 권한 확인)${NC}"
+        exit 1
+    fi
+    rm -f "${env_file}"
+    echo -e "  ${GREEN}✓ Secret ${APP_SECRET_NAME} 생성 — 값은 클러스터에만 있다(백업: kubectl get secret ${APP_SECRET_NAME} -n ${NAMESPACE} -o yaml)${NC}"
+}
+
+# ============================================
+# 7. K8s 배포
 # ============================================
 deploy() {
     echo -e "${GREEN}[4/4] Kubernetes에 배포 중...${NC}"
@@ -453,8 +537,15 @@ deploy() {
     # 네임스페이스 생성
     kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
 
+    ensure_app_secret
+
     # 배포
-    kubectl apply -k "${PROJECT_ROOT}/k8s/overlays/airgap"
+    kubectl apply -k "${PROJECT_ROOT}/deploy/k8s/overlays/airgap"
+
+    # 바뀐 SECRET_KEY 는 파드가 다시 떠야 읽힌다(스펙이 같으면 apply 만으로는 재시작되지 않는다)
+    if [ -n "${_secret_key_rotated}" ]; then
+        kubectl rollout restart deployment -n "${NAMESPACE}"
+    fi
 
     echo ""
     echo -e "${GREEN}✓ 배포 완료!${NC}"
@@ -471,7 +562,7 @@ deploy() {
 }
 
 # ============================================
-# 7. 상태 확인
+# 8. 상태 확인
 # ============================================
 status() {
     echo -e "${GREEN}배포 상태 확인 중...${NC}"
@@ -483,7 +574,7 @@ status() {
 }
 
 # ============================================
-# 8. K8s API 서버 헬스 체크
+# 9. K8s API 서버 헬스 체크
 # ============================================
 check_api_server() {
     echo -e "${GREEN}K8s API 서버 상태 확인 중...${NC}"
@@ -571,6 +662,11 @@ case "${1:-}" in
         echo "  REGISTRY_PASS  - 레지스트리 비밀번호"
         echo "  NAMESPACE      - K8s 네임스페이스 (기본: k8s-monitor)"
         echo "  IMAGE_TAG      - 이미지 태그 (기본: latest)"
+        echo ""
+        echo "앱 Secret (deploy/all — 미입력시 처음 설치 때 무작위로 만들고, 이미 있으면 재사용):"
+        echo "  SECRET_KEY        - JWT 서명·자격증명 암호화 키 (32자 이상)"
+        echo "  DATABASE_PASSWORD - PostgreSQL 비밀번호 (영문·숫자·. _ ~ -)"
+        echo "  ROTATE_SECRET_KEY - 1 이면 기존 Secret 의 약한 SECRET_KEY 를 새로 만든다 (저장된 자격증명 재입력 필요)"
         echo ""
         echo "폐쇄망 Nexus 프록시 환경변수 (선택, backend+frontend 모두 Alpine):"
         echo "  ALPINE_MIRROR_URL - Alpine apk 미러 URL"
