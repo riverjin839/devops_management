@@ -21,8 +21,8 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
 | 점검 이력 — 감사·처리 1회 = `## 일자 · 범위` + `- 신규 · 해결 · 수행` + 비고 | `docs/design/audits/LOG.md` | 감사·처리마다 맨 아래에 1개 |
 | 고도화 로드맵 — 테마(`## R-n`)별 내용·선행 조건·상태 | `docs/design/ROADMAP.md` | 테마 상태가 바뀔 때 |
 
-번호 섹션 앞의 **Colors / Typography / Components** 세 섹션(`design-spec-summary` 주석으로 표시)은 Impeccable
-스킬이 읽는 `DESIGN_SYSTEM.md` 요약이다 — 현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 테마 추가·표준
+번호 섹션 앞의 **Colors / Typography / Components** 세 섹션(`design-spec-summary` 주석으로 표시)은 디자인 도구·에이전트가
+먼저 읽는 `DESIGN_SYSTEM.md` 요약이다 — 현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 테마 추가·표준
 컴포넌트 교체·글꼴 변경처럼 `DESIGN_SYSTEM.md` 구조가 바뀐 감사에서만 함께 갱신한다(지표·백로그는 여기 넣지 않는다).
 
 ## 절차 A — 정기 감사 (현행화)
@@ -55,8 +55,8 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
    grep -rEn '\bSparkles\b' --include='*.tsx' pages components | wc -l
    # focus 없이 hover 로만 나타나는 버튼
    grep -rEn 'opacity-0 group-hover:opacity-100' --include='*.tsx' pages components | grep -vc focus
-   # 보조: impeccable 감지기(측면 강조선·레이아웃 전환 등) — 정량 원천은 위 grep, 감지기는 교차 확인용
-   # node .claude/skills/impeccable/scripts/detect.mjs frontend/src
+   # 보조(아카이브된 도구): impeccable 감지기(측면 강조선·레이아웃 전환 등) — 정량 원천은 위 grep, 감지기는 교차 확인용
+   # node .claude/skills-archive/impeccable/scripts/detect.mjs frontend/src
    ```
 2. 정성 리뷰: 감사 대상 화면 2~3개를 골라 `docs/SCREENS.md` 해당 섹션을 읽고 코드와 대조
    (레이아웃 표준·MacCard·ClusterSidebar iconOnly·접근성). 판정 기준은 `DESIGN_SYSTEM.md` §12.12 자가 점검 13문항 —

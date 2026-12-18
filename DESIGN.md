@@ -13,10 +13,10 @@
 
 ---
 
-<!-- design-spec-summary: 아래 Colors / Typography / Components 세 섹션은 Impeccable 이 읽는 명세 요약이다.
+<!-- design-spec-summary: 아래 Colors / Typography / Components 세 섹션은 디자인 도구·에이전트가 먼저 읽는 명세 요약이다.
      현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 구조가 바뀔 때(테마 추가·표준 컴포넌트 교체·글꼴 변경)만 갱신한다. -->
 
-> **명세 요약 (Impeccable 용)** — 아래 세 섹션은 `DESIGN_SYSTEM.md` 의 요약이다. 둘이 다르면 **`DESIGN_SYSTEM.md` 가 우선**이고,
+> **명세 요약** — 아래 세 섹션은 `DESIGN_SYSTEM.md` 의 요약이다. 둘이 다르면 **`DESIGN_SYSTEM.md` 가 우선**이고,
 > 토큰 실측값의 원천은 `frontend/src/index.css` 다. 값은 `light` 슬레이트 기준이다(기본 테마는 `manager` — D-262). 바탕 테마 17종 + 강조색 6종에서
 > 모두 달라지므로, 코드에는 아래 값이 아니라 **토큰 이름**을 쓴다.
 
@@ -82,7 +82,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 
 ### 1.1 디자인 시스템 요약
 
-- **테마**: Manager 클래식 `manager` 기본(D-262, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 17종 + `system`, 강조색 6종 — 전수는 CLAUDE.md §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
+- **테마**: Manager 클래식 `manager` 기본(D-262, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 17종 + `system`, 강조색 6종 — 전수는 `frontend/CLAUDE.md` §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
 - **레이아웃**: MacCard 섹션 카드(헤더 슬롯 `icon`·`description`·`titleExtra`·`actions`, D-122) + ClusterSidebar(iconOnly, 56px 레일) + 페이지 밀도 `PageShell` 3종(콘솔/허브/문서, D-123). Health Hero(`/cluster-overview`)는 화면 통합으로 제거(D-239) — KPI 타일 행은 예외 없이 금지.
 - **타이포**: Pretendard 번들(D-260) 다음 시스템 폰트 스택(D-131) — sans 는 `tailwind.config.js` `fontFamily.sans` = `index.css` body(한글 Apple SD Gothic Neo·맑은 고딕), mono 는 `ui-monospace` 계열(터미널 기본과 동일). 웹폰트 CDN 없음(폐쇄망 동일 렌더). 위계 4단: h1 `text-xl` · 카드 제목(MacCard) · 본문 `text-sm` · 보조 `text-xs`, 숫자 `tabular-nums`.
 - **차트**: Bullet Chart(SVG) · Sparkline · CheckHistoryHeatmap — Gauge/Pie 비추천.

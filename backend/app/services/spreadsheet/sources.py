@@ -3,7 +3,7 @@
 - ``load_source`` — 클러스터·노드 목록을 표(머리글 + 행)로. 화면이 새 시트로 넣고 편집은 시트 안에서만 한다
   (원본 데이터는 바꾸지 않는다). 사용자가 볼 수 있는 클러스터만(``cluster_access``).
 - ``prom_value`` — ``=PEP.PROM("쿼리", "클러스터")`` 즉시 쿼리 값 하나. Fail-safe: 모든 실패는 ``error`` 에
-  사유를 담아 돌려준다(HTTP 500 없음 — CLAUDE.md §Fail-Safe External Services).
+  사유를 담아 돌려준다(HTTP 500 없음 — backend/CLAUDE.md §Fail-Safe External Services).
 """
 from __future__ import annotations
 
