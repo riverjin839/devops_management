@@ -99,3 +99,6 @@ docs/reports/*.pptx
 
 # 노드 OS 파라미터 에이전트 시크릿(토큰 포함)
 deploy/k8s/node-param-agent/secret.yaml
+
+# 폐쇄망 현장 overlay — 현장 이미지 주소·비밀값(secret.env). 예시는 deploy/k8s/overlays/airgap-site.example/
+deploy/k8s/overlays/airgap-site/

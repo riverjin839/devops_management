@@ -1,0 +1,41 @@
+# 폐쇄망 현장 overlay 예시.
+# 이 폴더를 deploy/k8s/overlays/airgap-site/ 로 복사해 현장 값만 고친다 — airgap-site/ 는 git 에 올라가지 않는다.
+#   cp -R deploy/k8s/overlays/airgap-site.example deploy/k8s/overlays/airgap-site
+#   kubectl apply -k deploy/k8s/overlays/airgap-site
+# 절차·기존 설치 이전: docs/DEPLOY_GUIDE.md §폐쇄망 현장 overlay
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../airgap
+
+# 이미지 주소. name 은 airgap overlay 가 바꾼 뒤의 이름이라 그대로 두고 newName·newTag 만 고친다.
+# Nexus docker proxy 로 GHCR 릴리스 이미지를 받는 예 — 태그는 릴리스 번호(X.Y.Z)로 고정한다(latest 금지).
+images:
+  - name: 10.61.162.101:5000/k8s-monitor/backend
+    newName: nexus.example:8082/riverjin839/devops_management/backend
+    newTag: "X.Y.Z"
+  - name: 10.61.162.101:5000/k8s-monitor/frontend
+    newName: nexus.example:8082/riverjin839/devops_management/frontend
+    newTag: "X.Y.Z"
+  # postgres·redis·prometheus 등도 다른 곳에서 받으면 같은 방식으로 추가한다. 예:
+  # - name: 10.61.162.101:5000/library/postgres
+  #   newName: nexus.example:8082/library/postgres
+
+# 비밀값 — secret.env.example 을 secret.env 로 복사해 채운다(secret.env 는 git 제외).
+secretGenerator:
+  - name: k8s-monitor-secret
+    behavior: merge
+    envs:
+      - secret.env
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+# 기존 설치의 SECRET_KEY 가 32자 미만이거나 기본값이면 backend 가 기동을 거부한다.
+# 키를 바꾸면 저장된 kubeconfig·자격증명을 읽을 수 없으므로, 키 교체 방법이 정해질 때까지만 아래 주석을 풀어 검사를 끈다.
+# configMapGenerator:
+#   - name: k8s-monitor-config
+#     behavior: merge
+#     literals:
+#       - DEBUG=true

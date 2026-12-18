@@ -10,6 +10,10 @@ resources:
 # 폐쇄망 K8s 클러스터 설정
 # 대상 클러스터: 10.61.162.101
 # API Server: https://10.61.162.101:6443
+#
+# 이 overlay 는 직접 apply 하지 않는다 — 현장 overlay(airgap-site, git 제외)가 이것을 가져다
+# 이미지 주소·비밀값만 덮어쓴다. 비밀값이 없으면 base 의 자리표시자가 남아 backend 가 기동을 거부한다.
+# 절차: docs/DEPLOY_GUIDE.md §폐쇄망 현장 overlay, 예시: ../airgap-site.example/
 # ============================================
 
 # 내부 레지스트리 이미지로 교체 (레지스트리 주소 수정 필요)
@@ -145,7 +149,8 @@ configMapGenerator:
   - name: k8s-monitor-config
     behavior: merge
     literals:
-      - DEBUG=true
+      # false 여야 SECRET_KEY 기동 검사(main.py _assert_secret_key_is_safe)가 켜진다.
+      - DEBUG=false
       - CHECK_INTERVAL_MINUTES=5
       # Ollama: match the model name baked into the custom image
       - OLLAMA_MODEL=qwen2.5-coder:7b
@@ -154,10 +159,8 @@ configMapGenerator:
 secretGenerator:
   - name: k8s-monitor-secret
     behavior: merge
+    # DATABASE_PASSWORD·SECRET_KEY·DATABASE_URL 은 현장 overlay 의 secret.env 로만 넣는다(git 평문 금지).
     literals:
-      - DATABASE_PASSWORD=postgres
-      - SECRET_KEY=airgap-secret-key-change-this
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/k8s_monitor
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0

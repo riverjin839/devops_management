@@ -10,6 +10,12 @@
 
 1.166.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed — 폐쇄망 배포: 현장 overlay 로 이미지 주소·비밀값 분리
+
+- `deploy-airgap.sh deploy|all` 이 없는 경로(`k8s/overlays/airgap`)를 가리켜 실패하던 문제를 고쳤다. 이제 현장 overlay `deploy/k8s/overlays/airgap-site/`(git 제외)에 이미지를 고정하고 apply 한다.
+- 공용 airgap overlay 에서 DB 비밀번호·`SECRET_KEY` 평문을 걷어내고 `DEBUG=false` 로 바꿔 `SECRET_KEY` 기동 검사가 켜지게 했다. 비밀값은 현장 `secret.env` 로만 넣는다(예시 `airgap-site.example/`).
+- 새 설치는 스크립트가 무작위 `SECRET_KEY` 로 `secret.env` 를 만들고, 기존 설치는 암호화된 kubeconfig·자격증명을 지키려고 새 키를 만들지 않고 멈춘다. 옮기는 절차는 `docs/DEPLOY_GUIDE.md` §폐쇄망 현장 overlay.
+
 ## [1.166.1] - 2026-12-18
 
 ### Docs — 결정 대장(`docs/DECISIONS.md`)

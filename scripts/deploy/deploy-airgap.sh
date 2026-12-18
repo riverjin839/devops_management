@@ -13,6 +13,12 @@ PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 NAMESPACE="${NAMESPACE:-k8s-monitor}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 
+# 배포는 현장 overlay(git 제외)로 한다 — 공용 airgap overlay 를 가져와 이미지 주소·비밀값만 덮어쓴다.
+OVERLAYS_DIR="${PROJECT_ROOT}/deploy/k8s/overlays"
+SITE_DIR="${SITE_DIR:-${OVERLAYS_DIR}/airgap-site}"
+# airgap overlay 의 images newName 이 쓰는 레지스트리 — 현장 overlay 는 이 이름을 다시 바꾼다.
+AIRGAP_BASE_REGISTRY="10.61.162.101:5000"
+
 # 인클러스터 자체 LLM(Ollama) 이미지 — 모델이 pre-baked 된 커스텀 이미지.
 # deploy/helm/k8s-daily-monitor/values.yaml 의 ollama.image 기본값과 반드시 일치시킬 것.
 # SKIP_OLLAMA=1 로 이 이미지의 미러링/저장 단계를 건너뛸 수 있다(사내 LLM 프로필만
@@ -421,22 +427,61 @@ load_images() {
 # ============================================
 # 5. Kustomize 이미지 경로 업데이트
 # ============================================
-update_kustomization() {
-    echo -e "${GREEN}[3/4] Kustomization 이미지 경로 업데이트 중...${NC}"
+random_hex() {
+    head -c "$1" /dev/urandom | od -An -tx1 | tr -d ' \n'
+}
 
-    cd "${PROJECT_ROOT}/k8s/overlays/airgap"
+# 현장 overlay 준비 — 없으면 예시에서 만들고, secret.env 가 없으면 새 설치에 한해 만든다.
+prepare_site_overlay() {
+    if [ ! -d "${SITE_DIR}" ]; then
+        cp -R "${OVERLAYS_DIR}/airgap-site.example" "${SITE_DIR}"
+        echo -e "${GREEN}✓ 현장 overlay 생성: ${SITE_DIR}${NC}"
+    fi
+    [ -f "${SITE_DIR}/secret.env" ] && return 0
+
+    # 이미 설치된 클러스터에 새 키를 넣으면 저장된 kubeconfig·자격증명을 읽을 수 없고 DB 접속도 끊긴다.
+    if kubectl get secret k8s-monitor-secret -n "${NAMESPACE}" &>/dev/null; then
+        echo -e "${RED}✗ ${NAMESPACE} 에 이미 k8s-monitor-secret 이 있습니다 — 기존 설치입니다.${NC}"
+        echo -e "  지금 쓰는 DATABASE_PASSWORD·SECRET_KEY·DATABASE_URL 을 ${SITE_DIR}/secret.env 에 그대로 넣고 다시 실행하세요."
+        echo -e "  (형식: secret.env.example, 절차: docs/DEPLOY_GUIDE.md §폐쇄망 현장 overlay)"
+        exit 1
+    fi
+
+    local db_pass
+    read -rsp "새 설치 DB 비밀번호 (영문·숫자, 비우면 무작위): " db_pass
+    echo ""
+    if [ -z "${db_pass}" ]; then
+        db_pass="$(random_hex 16)"
+    elif [[ ! "${db_pass}" =~ ^[A-Za-z0-9]+$ ]]; then
+        echo -e "${RED}✗ DB 비밀번호는 DATABASE_URL 에 들어가므로 영문·숫자만 쓸 수 있습니다.${NC}"
+        exit 1
+    fi
+    (
+        umask 077
+        printf 'DATABASE_PASSWORD=%s\nSECRET_KEY=%s\nDATABASE_URL=postgresql://postgres:%s@postgres:5432/k8s_monitor\n' \
+            "${db_pass}" "$(random_hex 32)" "${db_pass}" > "${SITE_DIR}/secret.env"
+    )
+    echo -e "${GREEN}✓ ${SITE_DIR}/secret.env 생성 (SECRET_KEY 무작위 64자)${NC}"
+    echo -e "${YELLOW}  이 파일을 안전한 곳에 백업하세요 — 잃어버리면 저장된 kubeconfig·자격증명을 다시 입력해야 합니다.${NC}"
+}
+
+update_kustomization() {
+    echo -e "${GREEN}[3/4] 현장 overlay 이미지 경로 업데이트 중...${NC}"
+
+    prepare_site_overlay
+    cd "${SITE_DIR}"
 
     if command -v kustomize &>/dev/null; then
         kustomize edit set image \
-            "k8s-daily-monitor/backend=${REGISTRY}/k8s-monitor/backend:${IMAGE_TAG}" \
-            "k8s-daily-monitor/frontend=${REGISTRY}/k8s-monitor/frontend:${IMAGE_TAG}"
+            "${AIRGAP_BASE_REGISTRY}/k8s-monitor/backend=${REGISTRY}/k8s-monitor/backend:${IMAGE_TAG}" \
+            "${AIRGAP_BASE_REGISTRY}/k8s-monitor/frontend=${REGISTRY}/k8s-monitor/frontend:${IMAGE_TAG}"
         if [ -z "${SKIP_OLLAMA}" ]; then
             kustomize edit set image \
-                "${OLLAMA_IMAGE}=${REGISTRY}/ollama-qwen2.5-coder:${OLLAMA_TAG}"
+                "${AIRGAP_BASE_REGISTRY}/ollama-qwen2.5-coder=${REGISTRY}/ollama-qwen2.5-coder:${OLLAMA_TAG}"
         fi
     else
-        echo -e "${YELLOW}kustomize CLI 없음 - kustomization.yaml 직접 확인 필요${NC}"
-        echo -e "${YELLOW}  (images: 블록의 backend/frontend/ollama newName 을 REGISTRY=${REGISTRY} 에 맞게 수동 확인)${NC}"
+        echo -e "${YELLOW}kustomize CLI 없음 - ${SITE_DIR}/kustomization.yaml 의 images 를 직접 고치세요${NC}"
+        echo -e "${YELLOW}  (backend/frontend/ollama newName 을 REGISTRY=${REGISTRY} 에 맞게)${NC}"
     fi
 
     cd "${PROJECT_ROOT}"
@@ -454,7 +499,7 @@ deploy() {
     kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
 
     # 배포
-    kubectl apply -k "${PROJECT_ROOT}/k8s/overlays/airgap"
+    kubectl apply -k "${SITE_DIR}"
 
     echo ""
     echo -e "${GREEN}✓ 배포 완료!${NC}"

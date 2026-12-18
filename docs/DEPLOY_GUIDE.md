@@ -229,6 +229,46 @@ CTR_CLI=podman REGISTRY=10.61.162.101:5000 REGISTRY_USER=admin REGISTRY_PASS=xxx
   bash scripts/deploy/deploy-airgap.sh all
 ```
 
+### 폐쇄망 현장 overlay
+
+공용 `deploy/k8s/overlays/airgap/` 은 직접 apply 하지 않는다. 현장마다 다른 이미지 주소와 비밀값은
+**현장 overlay `deploy/k8s/overlays/airgap-site/`**(git 제외) 에만 두고, 이 overlay 가 `../airgap` 을 가져와 그 두 가지만 덮어쓴다.
+예시는 `deploy/k8s/overlays/airgap-site.example/` 이다.
+
+- 공용 airgap overlay 에는 DB 비밀번호·`SECRET_KEY` 평문이 없고 `DEBUG=false` 다. 현장 `secret.env` 없이 apply 하면
+  base 의 placeholder 키가 들어가 backend 가 기동을 거부한다(`main.py` `_assert_secret_key_is_safe`, 32자 미만·기본값 거부).
+- `SECRET_KEY` 는 저장된 클러스터 kubeconfig·Jira/LLM/공통 서비스 자격증명 암호화 키다. **기존 설치에서 바꾸면 이 값들을 읽을 수 없다.**
+
+**새 설치** — `deploy-airgap.sh deploy|all` 이 현장 overlay 가 없으면 예시에서 만들고, `secret.env` 가 없으면 DB 비밀번호를 묻고
+`SECRET_KEY`(무작위 64자)와 함께 권한 600 으로 쓴다. 이 파일은 안전한 곳에 백업한다. 직접 만들 때:
+
+```bash
+cp -R deploy/k8s/overlays/airgap-site.example deploy/k8s/overlays/airgap-site
+cd deploy/k8s/overlays/airgap-site
+cp secret.env.example secret.env && chmod 600 secret.env   # 값 채우기 (키 생성: python3 -c "import secrets; print(secrets.token_urlsafe(48))")
+# kustomization.yaml images 의 newName·newTag 를 현장 레지스트리와 릴리스 버전(X.Y.Z)으로
+kubectl apply -k .
+```
+
+**기존 설치(현장에서 고친 사본) 옮기기** — 스크립트는 네임스페이스에 `k8s-monitor-secret` 이 이미 있으면 새 키를 만들지 않고 멈춘다.
+지금 쓰는 값을 그대로 `secret.env` 에 옮긴다:
+
+```bash
+kubectl get secret k8s-monitor-secret -n k8s-monitor -o jsonpath='{.data.SECRET_KEY}' | base64 -d | wc -c   # 키 길이
+kubectl get secret k8s-monitor-secret -n k8s-monitor -o jsonpath='{.data.DATABASE_PASSWORD}' | base64 -d; echo
+kubectl get secret k8s-monitor-secret -n k8s-monitor -o jsonpath='{.data.DATABASE_URL}' | base64 -d; echo
+kubectl get configmap k8s-monitor-config -n k8s-monitor -o jsonpath='{.data.DEBUG}'; echo
+```
+
+- 키가 32자 이상이고 기본값(`airgap-secret-key-change-this` 등)이 아니면 그대로 옮기고 `DEBUG=false` 로 배포한다.
+- 키가 약하면(32자 미만·기본값) 키를 바꾸지 말고, 현장 `kustomization.yaml` 의 주석 처리된 `DEBUG=true` override 를 풀어 기동 검사를 임시로 끈다.
+  키 교체는 저장된 암호화 값의 재입력이 필요하므로 따로 계획한다.
+- 사본에서 바꿔 쓰던 다른 값(노드포트·리소스 등)도 현장 overlay 에 patch 로 옮기고, `kubectl diff -k` 로 사본과 차이를 확인한 뒤 apply 한다.
+
+**Nexus docker proxy 로 GHCR 이미지 받기** — 빌드·푸시 없이 릴리스 이미지를 쓰는 현장은 현장 `kustomization.yaml` 의 backend·frontend
+`newName` 을 `<nexus 주소>/riverjin839/devops_management/backend|frontend` 로, `newTag` 를 릴리스 버전 `X.Y.Z` 로 고정한다
+(`latest`·SHA 는 쓰지 않는다 — `release.yml` 은 `X.Y.Z`·`X.Y`·`latest` 만 만든다).
+
 ### 방법 B: Helm으로 배포
 
 ```bash
