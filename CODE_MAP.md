@@ -191,7 +191,7 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 ### 지식 / 소통
 | 기능 | 위치 |
 |---|---|
-| 문서 허브 색인 | `backend/app/routers/doc_index.py` (`/docs/index`·`/docs/index/summary`) · `services/doc_index.py`(종류별 어댑터 — 가시 범위는 원래 목록 API 와 같게) → `frontend/src/pages/DocumentsPage.tsx` (`/documents`, `/docs` 는 redirect) · `DocumentReaderPage.tsx` (`/documents/:kind/:id` — 본문·묻기·관련·정보, `/docs/index/{kind}/{id}[/related]`) · `components/documents/docKinds.ts` · `hooks/useDocIndex.ts` |
+| 문서 허브 색인 | `backend/app/routers/doc_index.py` (`/docs/index`·`/docs/index/summary`) · `services/doc_index.py`(종류별 어댑터 — 가시 범위는 원래 목록 API 와 같게) → `frontend/src/pages/DocumentsPage.tsx` (`/documents`, `/docs` 는 redirect) · `DocumentReaderPage.tsx` (`/documents/:kind/:id` — 본문·묻기·관련·정보, `/docs/index/{kind}/{id}[/related]`) · `components/documents/docKinds.ts` · `hooks/useDocIndex.ts` · 어시스턴트 도구 `docs_search`(`services/assistant/executors.py` → 인용 시트 `components/assistant/DocCitations.tsx`) |
 | 문서(파트 가이드) | `backend/app/routers/work_guide.py` → `frontend/src/pages/WorkGuidePage.tsx` |
 | DevOps Q&A / 업무 메모 | `backend/app/routers/ops_note.py` → `frontend/src/pages/OpsNotesPage.tsx` · `OpsNoteDetailPage.tsx` · `OpsNoteFormPage.tsx` |
 | 마인드맵 / 온톨로지 | `backend/app/routers/mindmap.py`(`_validate_parent` 같은 맵·순환 422, 명시적 null 해제, 삭제 감사) · `ontology.py`(쓰기 operator+operate·영향 분석 read, 분석은 `impact_simulation` 기록) + `services/rag_service.py`(영향 시뮬레이션 제외·클러스터 범위 필터) → `frontend/src/pages/MindMapPage.tsx`(개요 트리) · `OntologyPage.tsx`(엔티티 표·엔티티/관계 추가) |

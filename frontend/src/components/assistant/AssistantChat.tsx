@@ -13,6 +13,7 @@ import { assistantKeys, useAssistantMessages, useAssistantProjects, useAssistant
 import type { AgentInfoRequest, AssistantFeedbackRating, AssistantSkill, AssistantStep, RagCitation } from '@/types';
 import { cn, generateUUID } from '@/lib/utils';
 import { ASSISTANT_BASE, ASSISTANT_NAME } from './shared';
+import { DocCitations } from './DocCitations';
 import { InvestigationSteps } from './InvestigationSteps';
 import { AnswerMarkdown, FeedbackButtons, GapNotice } from './AnswerQuality';
 
@@ -533,6 +534,7 @@ export function AssistantChat() {
                             onCite={(i) => setCite((c) => ({ msgId: m.id, i, key: (c?.key ?? 0) + 1 }))} />
                         </div>
                       )}
+                      {!m.streaming && <DocCitations steps={m.steps} />}
                       {!!m.citations?.length && <CitationList citations={m.citations} searchQuery={m.searchQuery} />}
                       {!!m.requests?.length && <InfoRequestChips requests={m.requests} onProvide={(t) => send(t)} />}
                       {!m.streaming && (

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.models.cluster import Cluster
 from app.models.command_entry import CommandEntry
 from app.models.lake_service import LakeService
-from app.models.llm_ops import LlmOpsReport, LlmWikiDocument, LlmWikiPage, LlmWikiProposal, LlmWikiSource
+from app.models.llm_ops import LlmOpsReport, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal, LlmWikiSource
 from app.models.mindmap import MindMap
 from app.models.ops_note import OpsNote
 from app.models.service_arch_doc import ServiceArchDoc
@@ -369,3 +369,62 @@ def detail_row(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id
         return None
     rows = ADAPTERS[kind](db, ts, cs, None, only)
     return rows[0] if rows else None
+
+
+# ── 어시스턴트 docs_search 인용 ──────────────────────────────────────────────
+# RAG 근거(source_type) → 문서 허브 종류. wiki_chunk 는 내부 MD 문서(wiki_doc)의 한 절이다.
+RAG_KIND = {"work_guide": "guide", "ops_note": "ops_note", "wiki_page": "wiki_page", "wiki_chunk": "wiki_doc"}
+# 임베딩이 없는 종류 — 이름·설명 낱말로 찾는다.
+KEYWORD_KINDS = ("arch_doc", "ops_report", "command")
+
+
+def _cite(kind: str, doc_id, title: str, snippet: str, heading: Optional[str] = None,
+          line_range: Optional[list[int]] = None) -> dict:
+    return {"kind": kind, "id": str(doc_id), "title": title, "heading": heading, "line_range": line_range,
+            "snippet": snippet}
+
+
+def cite_rag_hit(db: Session, hit: dict) -> Optional[dict]:
+    """RAG 근거 1건 → 열람 화면 ``/documents/{kind}/{id}`` 로 열 수 있는 인용. 옮길 수 없으면 None."""
+    kind = RAG_KIND.get(hit.get("source_type"))
+    if kind is None:
+        return None
+    if kind != "wiki_doc":
+        return _cite(kind, hit["ref_id"], hit.get("title") or "", hit.get("snippet") or "")
+    c = (db.query(LlmWikiChunk.document_id, LlmWikiChunk.heading_path, LlmWikiChunk.line_from, LlmWikiChunk.line_to,
+                  LlmWikiDocument.title, LlmWikiDocument.path)
+         .join(LlmWikiDocument, LlmWikiDocument.id == LlmWikiChunk.document_id)
+         .filter(LlmWikiChunk.id == hit["ref_id"]).first())
+    if c is None:
+        return None
+    return _cite("wiki_doc", c.document_id, c.title or c.path, hit.get("snippet") or "",
+                 heading=c.heading_path or None, line_range=[c.line_from, c.line_to])
+
+
+def _excerpt(body: str, terms: list[str], width: int = 300) -> str:
+    low = body.lower()
+    at = min((i for i in (low.find(t) for t in terms) if i >= 0), default=0)
+    start = max(0, at - width // 3)
+    return " ".join(body[start:start + width].split())
+
+
+def keyword_docs(db: Session, ts: TenantScope, cs: ClusterScope, terms: list[str], limit: int = 3) -> list[dict]:
+    """임베딩 없는 종류(아키텍처 문서·운영 리포트·명령어)를 낱말로 찾아 인용으로. 실패해도 빈 목록."""
+    terms = terms[:4]
+    if not terms:
+        return []
+    try:
+        hits: dict[tuple[str, str], list] = {}
+        for term in terms:
+            for row in collect(db, ts, cs, kinds=KEYWORD_KINDS, q=term):
+                hits.setdefault((row["kind"], row["id"]), [row, 0])[1] += 1
+        need = 1 if len(terms) <= 2 else 2
+        ranked = sorted((v for v in hits.values() if v[1] >= need), key=lambda v: v[1], reverse=True)[:limit]
+        out = []
+        for row, _ in ranked:
+            _, body, _ = _body(db, row["kind"], UUID(row["id"]))
+            out.append(_cite(row["kind"], row["id"], row["title"], _excerpt(body, terms)))
+        return out
+    except DBAPIError:
+        db.rollback()
+        return []

@@ -710,6 +710,18 @@ export interface AssistantStep {
   summary: string;
   ms: number;
   cmd?: string;
+  /** 문서 인용(docs_search) — 열람 화면 `/documents/:kind/:id` 로 연다 */
+  docs?: AssistantDocCitation[];
+}
+
+export interface AssistantDocCitation {
+  kind: DocKind;
+  id: string;
+  title: string;
+  heading: string | null;
+  /** 내부 MD 문서 절의 줄 범위 [시작, 끝] */
+  lineRange: [number, number] | null;
+  snippet: string;
 }
 
 export interface AgentHealthResponse {

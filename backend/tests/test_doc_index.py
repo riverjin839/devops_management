@@ -199,3 +199,57 @@ def test_related_uses_stored_embeddings_within_scope(db, world):
     titles = _titles(rel)
     assert f"재게시 {tag}" in titles and f"비공개 {tag}" not in titles and f"공유 {tag}" not in titles
     assert next(r for r in rel if r["title"] == f"재게시 {tag}")["similarity"] > 0.9
+
+
+def test_docs_search_cites_reader_targets_within_scope(db, world, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace as NS
+
+    from app.models.llm_ops import LlmWikiChunk, LlmWikiDocument, LlmWikiSource
+    from app.services import cluster_access, rag_service, tenant_scope
+    from app.services.assistant import executors, runner
+
+    tag = world["tag"]
+    hidden, _ = world["clusters"]
+    src = LlmWikiSource(name=f"docidx-{tag}", kind="path")
+    db.add(src)
+    db.flush()
+    doc = LlmWikiDocument(source_id=src.id, path="runbook/etcd.md", title="etcd 런북", sha="x")
+    db.add(doc)
+    db.flush()
+    chunk = LlmWikiChunk(document_id=doc.id, source_id=src.id, heading_path="etcd 런북 › ## 조각 모음",
+                         text="etcdctl defrag", line_from=12, line_to=30)
+    db.add(chunk)
+    db.commit()
+    guide = db.query(WorkGuide).filter(WorkGuide.title == f"공유 {tag}").one()
+
+    async def fake_retrieve(_db, _q, k=4, source_types=None, **_kw):
+        assert set(source_types) == set(doc_index.RAG_KIND)
+        return [
+            {"source_type": "work_guide", "ref_id": str(guide.id), "title": guide.title, "snippet": "password=hunter2"},
+            {"source_type": "wiki_chunk", "ref_id": str(chunk.id), "title": "x", "snippet": "etcdctl defrag"},
+        ]
+
+    monkeypatch.setattr(rag_service, "retrieve", fake_retrieve)
+    monkeypatch.setattr(cluster_access, "hidden_cluster_ids", lambda _db, _u: frozenset({hidden.id}))
+    monkeypatch.setattr(tenant_scope, "user_tenant_ids", lambda _db, _u: frozenset())
+    ctx = executors.Ctx(db, NS(role="viewer"))
+    try:
+        out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": f"svc {tag}"}))
+        assert out.status == "ok"
+        by_kind = {d["kind"]: d for d in out.docs}
+        assert by_kind["guide"]["id"] == str(guide.id)
+        assert "hunter2" not in by_kind["guide"]["snippet"]
+        wiki = by_kind["wiki_doc"]
+        assert (wiki["id"], wiki["title"], wiki["heading"], wiki["line_range"]) == (
+            str(doc.id), "etcd 런북", "etcd 런북 › ## 조각 모음", [12, 30])
+        arch_titles = [d["title"] for d in out.docs if d["kind"] == "arch_doc"]
+        assert arch_titles == [f"svc {tag} 1"]
+        assert f"/documents/wiki_doc/{doc.id}" in out.text
+
+        step = runner.Step(index=1, tool="docs_search", args={}, docs=out.docs)
+        assert step.public(admin=False)["docs"] == out.docs
+        assert "docs" not in runner.Step(index=2, tool="promql", args={}).public(admin=False)
+    finally:
+        db.query(LlmWikiSource).filter(LlmWikiSource.id == src.id).delete(synchronize_session=False)
+        db.commit()
