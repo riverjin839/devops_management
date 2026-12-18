@@ -1,0 +1,221 @@
+# DOCUMENTS 고도화 — 아키텍처·계획 (검토용)
+
+> 상태: **설계·목업만** — 앱 코드 변경 없음. 목업 `preview/mockups.html`(브라우저로 열기, 상단 버튼으로 화면 전환,
+> 우측 상단 「목업 편집」으로 글자·표를 직접 고쳐 브라우저에 저장, 「내보내기」로 고친 목업 HTML 저장).
+> 요청(2026-12-18): Documents 안에서 모든 문서를 관리 · LLM·MCP·LLM 위키로 문서 효율화 · Jira·Confluence 연계 협업 ·
+> K8S·주요 서비스별 SOP·작업 이력·장애 대응·운영 작업 자동 정리 · 별도 LLM 채팅.
+> 앞선 계획 `docs/02-design/unified-docs/`(2026-12-14)를 잇는다 — 그 계획의 1단계(상단바 정리)는 반영됐고, 2~4단계(통합 문서함·열람·인용)는
+> 미착수다. 이 문서가 그 2단계 이후를 **대체**한다(§8 차이).
+
+## 0. 한 장 요약
+
+| 질문 | 답 |
+|---|---|
+| 문서 집은 어디 | **`/documents` 하나** — 문서 10종(기존 9종 + 자동 정리 문서)을 한 시트로. 앞선 계획의 `/assistant/docs` 대신 사이드바 「지식·문서」 진입점을 그대로 키운다(§8 결정 1). |
+| 문서를 무엇으로 나누나 | **서비스 × 유형 매트릭스** — 행 = 서비스(K8S·Cilium·Keycloak·Jenkins·ArgoCD·Nexus·LDAP AD·MinIO…, 서비스 카탈로그), 열 = 유형(SOP·작업 이력·장애 대응·운영 작업·설계·회의/기타). 칸 = 건수, 오래된·검토 대기만 상태색. |
+| 자동 정리 | 이미 쌓이는 기록(Jira 업무·K8S 변경·서비스 구성 변경·장애 분석·점검 결과·플레이북/배치 실행·감사 로그)을 **결정적 집계 → LLM 서술 → 변경 제안 → 사람 승인 → 문서** 순으로 만든다. 승인 없이는 게시하지 않는다. |
+| LLM 위키와의 관계 | 모든 PEP 문서를 LLM 위키의 **내장 소스(`pep_docs`)** 로 편입 → 청크·임베딩·인용·의미 검색이 한 색인. 문서별 통째 임베딩(`work_guides.embedding`)은 2단계 뒤 은퇴. |
+| MCP | **PEP = MCP 서버**(문서 검색·읽기·SOP 찾기·이력 조회 + 「초안 제안」 1개)로 Claude Code/Desktop·IDE 에서 PEP 문서를 쓴다. **PEP = MCP 클라이언트**는 관리자가 등록·허용한 읽기 도구만 어시스턴트에 붙인다(마지막 단계). |
+| Jira·Confluence | 문서 ↔ 이슈 **연결 시트**, 문서에서 Jira 이슈 만들기(조치 항목), 서비스×유형 → Confluence 스페이스/상위 페이지 **매핑 표**로 승인 시 자동 게시. 기존 충돌 보호(`force`)는 그대로. |
+| 협업 | 상태 흐름 **초안 → 검토 → 승인 → 오래됨 → 보관**, 담당·검토자·검토 주기, 댓글·멘션·구독(개인 알림), 함께 편집은 시트에서 쓰는 Yjs 재사용(마지막 단계). |
+| LLM 채팅 | 문서 화면 오른쪽 **「묻기」 패널**(이 문서·이 서비스 범위) + 기존 `/assistant` 전체 채팅에 `docs_search` 도구·근거 문서 시트·**「문서로 저장」**. |
+
+---
+
+## 1. 현재 자산 — 새로 만들 것보다 이을 것이 많다
+
+| 영역 | 이미 있는 것 | 부족한 것 |
+|---|---|---|
+| 문서 편집 | `WorkGuide`(TipTap, 계층, draft/active/archived, Confluence 가져오기·게시·충돌 보호), `/documents` 시트, `/work-guides/:id` 편집 | 유형·서비스·클러스터 축이 없다(분류 `category` 자유 글자) · 담당·검토 주기 없음 |
+| 기타 문서 | Q&A 노트·명령어·위키 페이지/원문·아키텍처 문서·운영 점검 리포트·마인드맵·기술 동향 — 화면이 제각각 | 한 목록·한 검색이 없다(지식 허브는 프론트에서 API 5개 합침) |
+| LLM 위키 | 소스(git·서버 경로·업로드·Confluence) → 헤딩 청크 → 임베딩, 주제 위키 페이지 + **변경 제안 승인** 흐름, 의미 검색 | PEP 자체 문서가 소스가 아니다(가이드는 통째 임베딩 따로) |
+| 어시스턴트 | `/assistant` 읽기 전용 조사 루프 · 도구 `wiki_search`·`work_items_search`·`ops_notes_search` · 기능(스킬)·프로젝트 · 근거 번호 | 문서 범위 대화, 통합 문서 검색 도구, 답 → 문서 저장 |
+| Jira | SSO 세션, JQL 가져오기, Excel 가져오기, `work_items.jira_*` 동기화 필드 | 문서 ↔ 이슈 연결, 문서에서 이슈 만들기 |
+| Confluence | 문서 단위 가져오기·게시, LLM 위키 Confluence 소스 | 서비스·유형별 게시 위치 규칙, 승인 시 자동 게시 |
+| 기록(자동 정리 재료) | `work_items`(Jira 포함) · `k8s_resource_changes` · `service_config_changes` · `common_service_changes` · `incident_analyses`(근본 원인·조치·인용) · 점검 매트릭스 결과 · `playbook_runs` · `batch_job_runs` · `audit_logs` · `llm_ops_reports` | 이 기록들을 서비스 기준으로 엮어 **사람이 읽는 문서**로 만드는 층 |
+| 함께 편집 | 시트(`sheets_collab` WebSocket + Yjs) | 문서 에디터 적용 |
+
+`command_trace.record()` 는 컨텍스트 싱크가 있을 때만 남는다(영구 저장 아님) — 운영 작업 기록의 재료로는 `audit_logs`·실행 이력 테이블을 쓰고,
+명령 원문이 필요하면 3단계에서 영구 싱크를 따로 정한다(§7 결정 6).
+
+---
+
+## 2. 아키텍처
+
+```
+                         ┌──────────────────────── 입력 ─────────────────────────┐
+ Jira(SSO)  Confluence   │ work_items · k8s_resource_changes · service_config_*  │  PEP 자체 기록
+   │  ▲        │  ▲      │ common_service_changes · incident_analyses · runs     │
+   │  │        │  │      │ audit_logs · check results · llm_ops_reports          │
+   ▼  │        ▼  │      └───────────────┬───────────────────────────────────────┘
+ ┌────┴────────┴──┴──┐                   │ ① 수집(결정적, SQL) — 서비스·클러스터·기간 기준으로 묶음
+ │ 연계 계층          │                   ▼
+ │ jira_service      │      ┌──────────────────────────────┐   ② LLM 서술(llm 큐, Ollama/Claude)
+ │ confluence_service│      │ services/doc_autogen/        │──▶ 근거 인용 필수 · 실패 시 골격만
+ │ 게시 매핑 규칙      │◀─┐   │ generators: history·incident │
+ └───────────────────┘  │   │ ·ops_log·sop·stale           │   ③ 변경 제안 doc_proposals
+                        │   └──────────────┬───────────────┘      (사람 승인 / 고쳐서 승인 / 거절)
+                        │                  ▼
+ ┌──────────────────────┴─────────────────────────────────────────────────────────┐
+ │ 문서 계층  (원본은 각 종류 테이블 그대로)                                        │
+ │  work_guides(+doc_type·service_key·cluster_id·owner·review_due·state)  ← 편집 문서 │
+ │  ops_notes · commands · llm_wiki_pages/documents · service_arch_docs · ...      │
+ │  doc_index (읽기 투영: 종류·id·제목·서비스·유형·상태·동기화·권한 범위)            │
+ │  doc_links (문서 ↔ Jira 키·업무·장애 분석·클러스터·서비스·다른 문서)              │
+ │  doc_comments · doc_watchers · doc_proposals · doc_publish_rules               │
+ └──────────┬──────────────────────────────────┬──────────────────────────────────┘
+            │ ④ 색인 — LLM 위키 내장 소스 pep_docs │
+            ▼                                  ▼
+ ┌─────────────────────────┐        ┌───────────────────────────────────────────┐
+ │ llm_wiki_chunks(+임베딩) │◀──────▶│ 질의 계층                                   │
+ │ 헤딩 경로 단위 · 인용 위치 │        │  어시스턴트 도구 docs_search / doc_get       │
+ └─────────────────────────┘        │  /documents 묻기 패널 · /assistant 채팅      │
+                                    │  MCP 서버 /mcp (읽기 6 + 초안 제안 1)         │
+                                    └───────────────────────────────────────────┘
+```
+
+### 2.1 원칙
+
+1. **원본은 옮기지 않는다.** 각 종류는 지금 테이블에 그대로 두고, `doc_index` 는 목록·검색·권한용 **투영**이다(재생성 가능 → 백업 제외).
+2. **AI 는 제안만 한다.** 자동 정리·AI 초안·MCP 「초안 제안」은 전부 `doc_proposals` 로 들어가고 사람이 승인해야 문서가 된다
+   (LLM 위키 변경 제안과 같은 철학, 어시스턴트 읽기 전용 원칙 유지).
+3. **근거 없는 문장은 쓰지 않는다.** 생성기는 결정적 집계(표·타임라인)를 먼저 만들고 LLM 은 그 위의 서술만 채운다. 문장마다 근거 번호
+   (업무 키·변경 id·분석 id). LLM 이 죽으면 골격(표·타임라인)만으로 제안한다(fail-safe).
+4. **환경 차이는 화면 설정으로(UI-First).** 생성 주기·대상 서비스·템플릿·Confluence 게시 위치·MCP 허용 도구는 AppSetting/표 — 코드에 박지 않는다.
+5. **권한은 기존 그대로.** 어댑터마다 원본 화면과 같은 테넌트 범위(`services/tenant_scope.py`). MCP·어시스턴트도 호출한 사용자 권한으로만 읽는다.
+
+### 2.2 데이터 모델 (추가·변경)
+
+| 대상 | 변경 | 비고 |
+|---|---|---|
+| `work_guides` | `doc_type`(sop·history·incident·ops·design·meeting·etc) · `service_key` · `cluster_id` · `owner` · `reviewer` · `review_due` · `review_state`(draft·review·approved·stale·archived) · `generated_from`(JSONB: 생성기·근거 id) · `template_key` | `_safe_add_column`. 기존 `status` 는 `review_state` 로 이행(backfill: active→approved) |
+| `doc_index` (신규) | `kind`·`ref_id`·`title`·`doc_type`·`service_key`·`cluster_id`·`state`·`sync_state`·`tenant_id`·`owner`·`updated_at`·`open_url` | 원본 저장 훅 + 야간 전수 재생성. 백업 제외 목록 |
+| `doc_links` (신규) | `doc_kind`·`doc_id`·`target_type`(jira·work_item·incident·cluster·service·doc·change)·`target_ref`·`relation`(근거·조치·관련) | 자동 정리는 근거를 링크로 남긴다 |
+| `doc_proposals` (신규) | `generator`·`target_doc_id?`·`doc_type`·`service_key`·`period`·`draft_html`·`citations`·`status`(pending·approved·rejected)·`decided_by` | `LlmWikiProposal` 과 같은 화면 흐름(현재/제안 나란히) |
+| `doc_comments` · `doc_watchers` | 문서 댓글(블록 위치 선택)·멘션·구독 | 알림은 `user_notifications` 재사용 |
+| `doc_publish_rules` (신규) | `service_key`·`doc_type` → `space_key`·`parent_page_id`·`labels`·`auto_publish` | Confluence 게시 매핑 표(화면 편집) |
+| `llm_wiki_sources` | `kind='pep_docs'` 내장 소스 1행(삭제 불가) | 문서 저장 시 해당 문서만 다시 청크 |
+
+### 2.3 자동 정리 생성기 (`services/doc_autogen/`)
+
+| 생성기 | 재료 | 주기(기본, 화면에서 변경) | 결과 문서 |
+|---|---|---|---|
+| **작업 이력** (`history`) | 기간 내 완료·진행 업무(Jira 포함) · K8S/서비스 구성 변경 · 플레이북·배치 실행 · 점검 이상 | 서비스별 매주 금 16:30 | 「Cilium 작업 이력 2026-W51」 — 요약 3줄 + 업무 시트 + 변경 시트 + 다음 주 이월 |
+| **장애 대응** (`incident`) | `incident_analyses`(근본 원인·조치·인용) · 전후 30분 변경·이벤트·알림 · 연결 업무 | 분석 완료 시 + 수동 | 사후 보고서 템플릿 — 영향·타임라인·원인·조치·재발 방지(조치 항목 → Jira 이슈 만들기) |
+| **운영 작업** (`ops`) | 감사 로그의 변경 동작 · 실행 이력(플레이북·배치·노드 작업·스케일) · 유지보수 창 | 매일 00:40 | 「운영 작업 기록 12-17」 — 작업 시트(누가·무엇·대상·결과), 실패만 위로 |
+| **SOP 초안** (`sop`) | 같은 분류 업무가 N회 이상 반복 + 그 업무에 연결된 명령·플레이북·가이드 | 매주 | 「Keycloak 인증서 교체 SOP」 초안 — 준비·절차·확인·롤백 |
+| **오래됨 감지** (`stale`) | 문서의 `service_key` 구성 변경이 `last_reviewed_at` 뒤에 있음 · `review_due` 경과 | 매일 | 문서 상태 → `stale` + 담당 알림(제안 아님) |
+
+Celery: beat `doc-autogen-dispatcher`(매분, AppSetting `doc_autogen.schedules` cron 평가) → `run_doc_autogen`(**llm 큐**).
+CLAUDE.md §Celery 표·`check_docs_sync` 개수 검사 갱신 대상.
+
+### 2.4 LLM·MCP
+
+| 구성 | 내용 |
+|---|---|
+| 색인 | `pep_docs` 소스 — 문서 저장 시 그 문서만 헤딩 청크·임베딩(llm 큐). 임베딩 없으면 키워드 폴백(`knowledge_search.py` 패턴). |
+| 어시스턴트 도구 | `docs_search`(종류·서비스·유형 필터, 결과 `{kind,id,title,heading,snippet}`) · `doc_get`(본문 일부) — 읽기 그룹 「지식」. 기존 `wiki_search`·`ops_notes_search` 는 스킬 호환 위해 유지 |
+| 문서 범위 대화 | `POST /agent/chat/stream` `context.doc={kind,id}` 또는 `context.service=` — 앞에 본문/서비스 문서 목록을 붙이고 근거를 그 범위로 제한 |
+| AI 편집 동작 | 에디터 선택 영역 「요약·다듬기·단계로·표로」 → **제안 diff**(바로 덮어쓰지 않음) |
+| **MCP 서버** | `/api/v1/mcp`(Streamable HTTP). 도구: `docs_search` · `doc_get` · `sop_for_service` · `work_history` · `incident_history` · `doc_propose`(→ `doc_proposals`, operator 이상). 인증은 개인 액세스 토큰(만료·폐기·사용 이력, 화면 「연동」 탭). 감사 로그 + 호출 상한 |
+| MCP 클라이언트 | 관리자가 서버 URL·허용 도구 목록 등록(기본 꺼짐, 쓰기 표시 도구는 등록 거부 — `tools.py` `_assert_read_only` 와 같은 검사). 폐쇄망 기본 비활성 |
+
+### 2.5 Jira·Confluence 연계
+
+| 흐름 | 동작 |
+|---|---|
+| 문서 → Jira | 문서 「연결」 탭에서 이슈 키 연결 / 「이슈 만들기」(장애 대응 조치 항목, 프로젝트·유형은 AppSetting 기본값) — 세션 사용자 권한 |
+| Jira → 문서 | 업무 동기화 시 해결된 이슈가 작업 이력 생성기의 재료 · 이슈에 연결된 문서는 업무 상세에 「문서」 열로 |
+| 문서 → Confluence | 승인 시 `doc_publish_rules` 에 `auto_publish` 면 해당 스페이스·상위 페이지로 게시(기존 export + 충돌 보호). 수동 게시는 지금 대화상자 |
+| Confluence → 문서 | 기존 가져오기 위저드 + LLM 위키 Confluence 소스(읽기 색인) 그대로 |
+
+---
+
+## 3. 화면 (목업 `preview/mockups.html`)
+
+| # | 경로 | 핵심 |
+|---|---|---|
+| ⓐ 아키텍처 | — | 위 §2 구성도(검토용) |
+| ① 문서 홈 | `/documents` | 보조 사이드바(서비스 목록·건수 / 내 문서·검토 대기·제안함) · 문제 한 줄(검토 대기·오래됨·재게시 필요) · **서비스 × 유형 매트릭스 시트** · 아래 문서 시트(문제 먼저, 「정상 N개」 접기) · 우측 묻기 패널(접힘) |
+| ② 문서 편집 | `/documents/d/:id` | 머리(제목·유형·서비스·상태 흐름·게시·이슈 만들기) · TipTap 본문(목업은 직접 편집 가능) · 선택 영역 AI 동작 · 오른쪽 탭 **묻기 · 연결 · 정보 · 이력** |
+| ③ 제안함 | `/documents/proposals` | 자동 정리·AI 초안 시트(생성기·서비스·기간·근거 수·생성) → 선택 시 현재/제안 나란히 + 근거 칩 → 승인·고쳐서 승인·거절 |
+| ④ 장애 대응 | `/documents/d/:id` (incident) | 자동 타임라인 시트(시각·출처·내용·근거) · 원인·조치 · 조치 항목 시트 → Jira 이슈 만들기 |
+| ⑤ 작업 이력 | `/documents/history?service=` | 서비스·기간 선택 → 업무/변경/실행 통합 타임라인 시트 + 주간 요약 문서 링크 |
+| ⑥ 채팅 | `/assistant/c/:id` | 답 + 근거 문서 시트 + 「문서로 저장」(→ 제안함) |
+| ⑦ 연동 | `/documents/settings` | 탭: 자동 정리(생성기 × 주기·대상·켜짐) · Confluence 게시 매핑 · Jira 기본값 · MCP(토큰·외부 서버) — 모두 시트 인라인 편집 |
+
+UI 규칙: 카드 그리드 금지(매트릭스·시트), 라벨 1~2단어, 설명은 ⓘ hover, 정상 칸은 회색·상태색은 문제에만, Manager 테마 토큰,
+실행 로그 패널 없음(생성 실패는 토스트 + 제안함 「실패」 행 사유).
+
+---
+
+## 4. API (요약)
+
+| 경로 | 용도 |
+|---|---|
+| `GET /docs/index?q=&kind=&type=&service=&state=&cursor=` · `GET /docs/index/matrix` | 문서 시트 · 서비스×유형 건수/문제 수 |
+| `GET|PATCH /docs/{kind}/{id}/meta` | 유형·서비스·담당·검토 주기·상태 전이 |
+| `GET|POST|DELETE /docs/{kind}/{id}/links` | 연결(Jira·업무·장애·클러스터·문서) · `POST …/links/jira-issue`(이슈 만들기) |
+| `GET|POST /docs/{kind}/{id}/comments` · `PUT|DELETE /docs/{kind}/{id}/watch` | 댓글·구독 |
+| `GET /docs/proposals` · `POST /docs/proposals/{id}/decide` · `POST /docs/autogen/{generator}/run` | 제안함 · 수동 생성 |
+| `GET|PUT /docs/settings/{autogen,publish-rules,jira}` | 화면 설정 |
+| `GET|POST|DELETE /mcp/tokens` · `POST /mcp`(Streamable HTTP) · `GET|PUT /mcp/clients` | MCP |
+| `GET /docs/history?service=&from=&to=` | 작업 이력 타임라인(결정적) |
+
+---
+
+## 5. 단계
+
+| 단계 | 범위 | 완료 기준 | 크기 |
+|---|---|---|---|
+| **0** | 이 계획 + 목업 검토 | §7 결정 확정 | — |
+| **1. 문서 허브** | `work_guides` 축 컬럼 · `doc_index` + 어댑터 10종 · `/documents` 매트릭스·시트·보조 사이드바 · `/docs` redirect | 모든 문서가 한 시트, 서비스×유형으로 찾힘, 기존 동기화 동작 유지 | L |
+| **2. 한 색인·묻기** | `pep_docs` 위키 소스 · `docs_search`/`doc_get` 도구 · 묻기 패널 · 채팅 「문서로 저장」 · AI 편집 동작(제안 diff) | 답이 PEP 문서를 헤딩 단위로 인용 | M |
+| **3. 자동 정리** | `doc_proposals` · 생성기 history·incident·ops · 제안함 · beat 디스패처 · 설정 탭 | 서비스별 주간 작업 이력·장애 사후 보고서·일일 운영 기록이 제안으로 쌓임 | L |
+| **4. 협업·연계** | 상태 흐름·담당·검토 주기 · 댓글·멘션·구독 · `doc_links` · Jira 이슈 만들기 · Confluence 게시 매핑·자동 게시 | 승인 문서가 정해진 스페이스에 게시, 조치 항목이 Jira 로 | L |
+| **5. SOP·오래됨·MCP 서버** | sop·stale 생성기 · MCP 서버 + 개인 토큰 | Claude Code 에서 `sop_for_service` 로 PEP SOP 조회 | M |
+| **6. (선택)** | MCP 클라이언트 · 문서 함께 편집(Yjs + TipTap) · 문서 통째 임베딩 은퇴 | — | M |
+
+각 단계 PR 은 §문서 동기화(`docs/SCREENS.md` `/documents` 섹션·`CODE_MAP.md`·`CHANGELOG.md`·CLAUDE.md Celery 표·`docs/ENVIRONMENT.md`)를 함께 바꾼다.
+
+---
+
+## 6. 계획 검토 — 위험과 대응
+
+| 위험 | 영향 | 대응 |
+|---|---|---|
+| LLM 환각·잘못된 절차가 SOP 로 굳음 | 운영 사고 | 승인 전 게시 없음 · 문장별 근거 번호 · 근거 없는 문장은 「확인 필요」 표시 · SOP 는 검토자 지정 필수 |
+| 폐쇄망 소형 모델(`qwen2.5-coder:7b`)의 한국어 서술 품질 | 읽기 어려운 초안 | 결정적 골격(표·타임라인)이 본체, LLM 은 요약 3줄·원인 서술만 · 생성기별 모델 선택(AppSetting) · LLM 없으면 골격만 |
+| 민감정보(토큰·비밀번호·IP)가 자동 문서·MCP 응답으로 유출 | 보안 | `command_mask` 통과 후 생성 · Secret 값 미수집(기존 실행기 규칙) · MCP 는 호출자 권한·감사·상한 · 토큰 폐기 |
+| 자동 문서 폭증(서비스 × 주 × 생성기) | 목록 소음·저장량 | 기본 대상 서비스 opt-in · 「변경 없음」 기간은 생성 안 함 · 제안 30일 미결 자동 만료 · 매트릭스에 자동 문서 숨김 토글 |
+| `doc_index` 와 원본 불일치 | 목록 오류 | 저장 훅 + 야간 재생성 + 어댑터별 "원본 목록 API 와 같은 결과" 테스트 |
+| 권한 누수(테넌트·클러스터) | 보안 | 어댑터·MCP·도구 모두 `tenant_scope` 경유, MCP 테스트에 다른 테넌트 문서 0건 검증 |
+| Confluence 자동 게시 충돌 | 원격 덮어쓰기 | 기존 `force` 없는 conflict 유지 → 자동 게시 실패는 「재게시 필요」로만 |
+| llm 큐 포화(장애 분석·리포트와 경쟁) | 지연 | 생성기는 저우선·야간 기본 · 한 번에 서비스 N개 상한 |
+| 화면 이원화(`/documents` vs `/assistant`) | 동선 혼란 | 문서 = `/documents`, 대화 = `/assistant` 로 역할 고정 · 서로 링크(묻기 ↔ 문서로 저장) |
+
+---
+
+## 7. 결정 필요
+
+| # | 질문 | 제안(권장) | 대안 |
+|---|---|---|---|
+| 1 | 문서 집 위치 | **`/documents`**(사이드바 「지식·문서」 진입점 확장) | 앞선 계획대로 `/assistant/docs` |
+| 2 | 서비스 축 원천 | **서비스 카탈로그**(`service_category`·`useServiceCatalog`) + K8S 는 클러스터 하위 | 자유 태그 |
+| 3 | 유형 목록 | SOP · 작업 이력 · 장애 대응 · 운영 작업 · 설계 · 회의 · 기타(7) | 화면에서 추가 가능한 목록 |
+| 4 | 자동 정리 기본값 | **제안만**(승인 필요), 대상 서비스 opt-in | 작업 이력·운영 기록은 바로 게시 |
+| 5 | 문서 본체 모델 | **`work_guides` 확장**(편집·Confluence·임베딩 이미 있음) | 새 `documents` 테이블로 이행 |
+| 6 | 운영 작업 기록의 명령 원문 | **감사 로그·실행 이력만**(명령 원문 미포함) | `command_trace` 영구 싱크 신설 |
+| 7 | MCP 서버 노출 범위 | 읽기 6 + `doc_propose` 1, 개인 토큰 | 읽기 전용만 |
+| 8 | 자동 게시 | 매핑 표에서 칸마다 켬(기본 끔) | 전부 수동 게시 |
+
+## 8. 앞선 계획(`unified-docs`)과의 차이
+
+| 항목 | 앞선 계획 | 이번 계획 |
+|---|---|---|
+| 문서함 경로 | `/assistant/docs` | `/documents` (대화와 역할 분리) |
+| 분류 축 | 종류 9가지 | 종류 + **서비스 × 유형** 매트릭스 |
+| AI 역할 | 검색·인용 | 검색·인용 + **자동 정리·초안 제안** |
+| 색인 | 종류별 검색 합침 | LLM 위키 한 색인(`pep_docs`) |
+| 외부 | Confluence 기존 동작 유지 | Jira 연결·이슈 만들기, Confluence 게시 매핑, MCP |
+| 그대로 이어받음 | `doc_index` 어댑터·권한 테스트·`docs_search` 인용 시트·근거 문서 클릭 열람 | 동일 |
