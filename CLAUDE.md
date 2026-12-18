@@ -12,7 +12,6 @@ This file provides essential context for AI assistants (Claude and others) worki
 - 노드·클러스터에 명령을 보내는 새 길목은 그대로 `services/command_trace.py` `record()` 로 기록한다(SSH·subprocess·파드 exec 은
   이미 기록됨) — 화면 로그가 없어도 추적·감사용 기록은 남긴다.
 
-
 ## Project Overview
 
 **PEP (Platform Engineering Portal)** is a platform engineering tool covering:
@@ -22,8 +21,6 @@ This file provides essential context for AI assistants (Claude and others) worki
 - Knowledge sharing (documentation, AI analysis, ontology)
 
 Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engineering Portal in May 2026.
-
----
 
 ## 화면 단위 명세서 (Screens Reference)
 
@@ -38,21 +35,6 @@ Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engine
 구분돼 있고 각 20줄 내외이므로, **`grep -n '/route' docs/SCREENS.md` 로 줄번호를 찾아
 `offset`/`limit` 으로 해당 섹션만 읽는다.**
 
----
-
-## 참고 프로젝트 (Reference Projects)
-
-PEP 의 문서·에디터·블록·협업/지식관리 기능을 발전시킬 때 **벤치마킹/응용 기준**으로 삼는 오픈소스 Notion 계열 프로젝트. 관련 요청(에디터 아키텍처, 블록/문서 모델, 협업/동기화, 지식베이스 UX 등)이 오면 이 두 레포를 참고 기준으로 활용한다.
-
-| 프로젝트 | Git URL | 비고 |
-|---|---|---|
-| **AppFlowy** | `https://github.com/AppFlowy-IO/AppFlowy.git` | Flutter(Dart) + Rust core, grid/board/calendar DB, AppFlowy-Cloud |
-| **AFFiNE** | `https://github.com/toeverything/AFFiNE.git` | TypeScript/React, 자체 BlockSuite 블록 에디터, Yjs(CRDT) 로컬-퍼스트 |
-
-- 이 두 레포는 기본 세션 스코프(`riverjin839/devops_management`)에 없으므로, 코드 레벨 분석이 필요하면 세션에 추가하거나 웹에서 직접 가져와 분석한다.
-
----
-
 ## Tech Stack
 
 **버전은 여기 적지 않는다** — `backend/requirements.txt` · `frontend/package.json` 이 원천이다.
@@ -60,21 +42,8 @@ PEP 의 문서·에디터·블록·협업/지식관리 기능을 발전시킬 �
 
 - **Backend**: FastAPI + Uvicorn · SQLAlchemy · PostgreSQL · Celery + Redis · httpx(async) ·
   pydantic-settings · Python 3.11.
-  - **마이그레이션은 `main.py` 의 `_run_migrations()` 인라인 방식 — Alembic CLI 없음.**
-  - K8s 점검은 `subprocess` 의 `kubectl` + `kubernetes` SDK 두 경로를 함께 쓴다.
-  - Ollama(로컬 LLM)와 Ansible(`ansible-core` 의 `ansible-playbook` CLI) 은 **optional 의존** — 없어도 앱이 떠야 한다.
-- **Node agent(Rust)**: `agents/pep-bpf-agent` — Cilium BPF 맵을 읽기 전용으로 세어 보고하는 DaemonSet 바이너리.
-  libbpf/aya 없이 `bpf(2)` 직접 호출(쓰기 명령 없음), HTTP 는 `ureq`+rustls(scratch 이미지). **판정·알람·설정은 백엔드**
-  (`services/cilium_datapath/`)에 두고 에이전트는 읽기·요약·전송만 한다 — 운영 중 바꿔야 할 규칙을 바이너리에 넣지 않는다(UI-First).
 - **Frontend**: React + TypeScript · Vite · Tailwind + shadcn/ui(Base UI 기본, Radix 호환) ·
   axios · Recharts · React Router v6 · lucide-react.
-  - **상태는 Zustand(client) / TanStack Query(server) 로 엄격히 분리** — §Frontend Architecture.
-  - shadcn 컴포넌트는 shadcn MCP(`frontend/.mcp.json`)로 추가한다 (props 를 추측하지 말 것).
-- **Infra**: Docker Compose(로컬) · Kustomize base + overlays(dev/prod/airgap/kind) ·
-  Helm(`deploy/helm/k8s-daily-monitor/`) · kind(`scripts/deploy/kind-setup.sh`) · Skaffold ·
-  GitHub Actions(CI/CD) · ArgoCD · Jenkins(`Jenkinsfile`, phase 3).
-
----
 
 ## Repository Layout
 
@@ -83,8 +52,6 @@ Recipes). 디렉터리 골격은 `ls` 로 보고, 파일을 찾는 중이라면 
 
 > 파일 개수(라우터/모델/페이지 N개)는 커밋마다 바뀌므로 이 문서에 적지 않는다. 필요하면
 > `ls backend/app/routers/*.py | wc -l` 처럼 직접 센다.
-
----
 
 ## Development & Tests
 
@@ -112,8 +79,6 @@ python3 scripts/ui/check_dialogs.py                                # 모달 어�
 - 로컬 DB 를 따로 쓰려면 `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/k8s_monitor_test pytest -v`.
 - 프론트엔드 단위 테스트(Jest/Vitest)는 없다 — CI 는 lint + type-check + build 로만 검증한다.
 
----
-
 ## 코드 작성 후 슬롭(slop) 정리 (필수 — 커밋·PR 전)
 
 **기능이 동작하는 것과 코드가 끝난 것은 다르다.** 기능 구현을 마치면 커밋·PR 전에 반드시 이번 변경분(`git diff`)을
@@ -128,12 +93,12 @@ python3 scripts/ui/check_dialogs.py                                # 모달 어�
 - [ ] **중복 제거** — 같은 로직을 새로 만들지 않았는지 기존 helper·hook·공용 컴포넌트(`common/`·`ui/`)·서비스를 먼저 찾아 재사용.
   복붙한 블록은 하나로 합친다.
 - [ ] **과한 방어 코드 제거** — 일어날 수 없는 경우의 None 체크·try/except·`?.` 남발, 같은 검증의 이중 수행.
-  단 외부 연동 fail-safe(§Fail-Safe External Services)와 백업 per-table 격리는 **필수 패턴이므로 남긴다**.
+  단 외부 연동 fail-safe(`backend/CLAUDE.md` §Fail-Safe External Services)와 백업 per-table 격리는 **필수 패턴이므로 남긴다**.
 - [ ] **장황한 추상화 걷어내기** — 한 번만 쓰는 wrapper·factory·설정 객체, 의미 없는 중간 변수·래퍼 함수, 미래를 위한 파라미터.
   지금 필요한 만큼만 둔다.
 - [ ] **범위 밖 변경 되돌리기** — 요청과 무관한 리포맷·이름 변경·리팩터링이 diff 에 섞였으면 뺀다(필요하면 별도 PR).
 - [ ] **디버그 잔재 제거** — `console.log`·`print`·임시 하드코딩 값·테스트용 분기.
-- [ ] **화면 슬롭 제거** — §UI Design System 조합 규칙(설명 문장은 hover, KPI 타일·카드 그리드·이모지 금지 등) 위반이 없는지
+- [ ] **화면 슬롭 제거** — `frontend/CLAUDE.md` §UI Design System 조합 규칙(설명 문장은 hover, KPI 타일·카드 그리드·이모지 금지 등) 위반이 없는지
   다시 본다. 일부는 ESLint `SLOP_RE` 가 잡지만 문구·구조는 사람이 봐야 한다.
 - [ ] **이름·문구 다듬기** — 모호한 이름(`data2`·`handleStuff`·`temp`), 같은 뜻 중복 라벨, 「실패했습니다」 같은 빈 오류 사유.
 
@@ -141,282 +106,10 @@ python3 scripts/ui/check_dialogs.py                                # 모달 어�
   버그 검토는 별개로 `/code-review`.
 - 정리 결과 diff 가 줄어드는 것이 정상이다. PR 본문 Test plan 에 "슬롭 정리 후 게이트 재통과"를 적는다.
 
----
-
-## Environment Variables
-
-로컬 개발은 `.env.example` → `backend/.env` 로 복사. pydantic-settings 가 자동 로드하며 변수명은
-대소문자를 구분하지 않는다.
-
-**전체 목록·기본값·설명은 `docs/ENVIRONMENT.md`, 코드상 원천은 `backend/app/config.py` 의
-`Settings` 클래스다.** 자주 건드리는 것만 추리면:
-
-| Variable | Default | Note |
-|---|---|---|
-| `DATABASE_URL` | `postgresql://postgres:postgres@localhost:5432/k8s_monitor` | |
-| `SECRET_KEY` | *(운영에서 반드시 교체)* | JWT 서명키 |
-| `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `10` / `20` | replica 합계 × (pool+overflow) ≤ Postgres `max_connections` 이 되게 배포별 오버라이드 |
-| `OLLAMA_URL` / `OLLAMA_MODEL` | `http://ollama:11434` / `llama3` | 폐쇄망 overlay 는 `qwen2.5-coder:7b` |
-| `PROMETHEUS_URL` | `http://prometheus-k8s.monitoring.svc:9090` | 미도달 시 카드가 offline 표시 |
-| `KUBEWATCH_TOKEN` · `SUPERPOD_INGEST_TOKEN` · `ALERT_INGEST_TOKEN` | *(empty)* | **fail-closed** — 미설정 시 웹훅 수신을 503 으로 거부 |
-| `ALERTMANAGER_URL` | `http://alertmanager-operated.monitoring.svc:9093` | Observability 대시보드용. 클러스터별 `clusters.alertmanager_url` 이 우선 |
-| `SUPERPOD_MODE` | `centralized` | `in_cluster` \| `centralized` — deep check 실행 모드 |
-
-⚠️ `ANALYZER_BACKEND`(`services/analyzers/factory.py`) 와 `ALLOWED_ORIGINS`(`main.py`) 는
-`Settings` 가 아니라 `os.getenv` 로 직접 읽는다 — `config.py` 에서 찾으면 안 나온다.
-
----
-
-## Backend Architecture Details
-
-### Database / Migrations
-
-- Tables are created automatically at startup via `Base.metadata.create_all(bind=engine)` in the `lifespan` context manager (`main.py`).
-- Schema additions use a lightweight `_run_migrations()` function that inspects existing columns and runs `ALTER TABLE` as needed. **There is no Alembic migration workflow.**
-- **모든 schema 변경은 반드시 `_safe_*` 헬퍼 (`main.py` 의 `_safe_add_column`, `_safe_exec`, `_safe_create_index`) 를 사용**:
-  - `_safe_add_column(table, col, type)` → `ALTER TABLE ... ADD COLUMN IF NOT EXISTS ...` + 개별 try/except + 로깅. raw `ALTER` 금지.
-  - `_safe_exec(sql, label=)` → `DROP NOT NULL` / `SET NOT NULL` / `ALTER TYPE ... USING` / `ADD CONSTRAINT` / backfill `UPDATE` 처럼 IF NOT EXISTS 가 없는 위험 SQL 격리용.
-  - `_safe_create_index(name, table, expr)` → `CREATE INDEX IF NOT EXISTS` 단축.
-- 한 마이그레이션이 실패해도 부팅이 막히지 않도록 lifespan 단계(`create_all` / `_run_migrations` / 각 `_seed_*`) 가 try/except 로 격리되어 있다. 부팅 로그에 `migration: ensured X.Y exists` / `migration: ... skipped (사유)` 로 흔적이 남는다.
-- On first startup `_seed_default_metric_cards()` inserts 6 default PromQL cards if the `metric_cards` table is empty.
-
-### Backup / Restore · Router Registration
-
-백업 서비스 호환 규칙(per-table fault-tolerant, 스트리밍 export/import, 새 컬럼 시 `SENSITIVE_COLUMNS`/`LOG_TABLES`)과
-라우터 등록 절차는 `backend/CLAUDE.md`.
-
-### Celery Tasks
-
-구 아침/점심/저녁(09/13/18) 하드코딩 스케줄은 **check-matrix cron 디스패처로 완전 대체**됐다.
-`celery_app.py` 의 `beat_schedule` 엔트리 (전수 — 추가 시 여기도 갱신):
-
-| Beat 엔트리 | 주기 | 역할 |
-|---|---|---|
-| `check-matrix-dispatch` | 매분 | 각 클러스터의 `check_cron_expr`(core 번들) + `CheckMatrixSchedule` cron 평가 → due 점검 실행 |
-| `check-matrix-log-purge` | 03:00 | 점검 결과 로그 정리 |
-| `deep-check-results-purge` | 03:10 | 심층 점검 결과 보존기간 초과분 정리 |
-| `log-tables-purge` | 03:20 | 대용량 로그성 테이블 정리 |
-| `daily-trend-collect` | 07:00 | 기술 트렌드(GitHub/RSS) 수집 |
-| `work-item-due-reminder` | 08:40 | 업무 마감 알림 — 담당자에게 내일 마감·오늘 마감·지연 전환(어제가 기준일) 개인 알림, `dedupe_key` 로 하루 1회 (`services/work_alarms.run_due_reminders`) |
-| `user-notify-delivery` | 매분 | 개인 알림 외부 발송 — `external_status=pending` 알림을 사용자 설정(즉시/하루 요약·방해 금지)대로 관리자가 지정한 메일·메신저(webhook) 채널로 (`services/user_notify_delivery.deliver_pending`, AppSetting `user_notify.delivery`) |
-| `resource-count-snapshot-dispatcher` | 매분 | 리소스 카운트 스냅샷 디스패치 |
-| `batch-job-dispatcher` | 매분 | 등록된 배치잡 cron 평가·실행 |
-| `cluster-item-dispatcher` | 매시 :00 | 클러스터 아이템 점검 |
-| `arch-doc-sync-dispatcher` | 매분 | 서비스 아키텍처 문서 현행화 (AppSetting cron 평가 → `sync_all_architecture_docs`) |
-| `weekly-report-dispatcher` | 매분 | 주간보고 자동 생성·Confluence 게시 (AppSetting cron 평가, 기본 금 17:00) |
-| `k8s-efficiency-dispatcher` | 매분 | K8S 자원 효율화 — 클러스터별 cron(AppSetting `k8s_efficiency.schedule`, 기본 10분) 평가 → NS/워크로드 request·usage·quota 샘플 수집 + 추천 생성 + opt-in NS 자동화 팬아웃 |
-| `k8s-alloc-rolling-dispatcher` | 매분 | K8S 자원 관리 NS 롤링 갱신 — `K8S_ALLOC_ROLLING`(viewed 기본: 최근 화면을 연 클러스터) 대상 팬아웃 → 대형(namespace 모드) 클러스터의 NS 누적기를 오래된 순으로 시간 예산만큼 다시 수집, 전 NS 가 모이면 개요 스냅샷 게시(`refresh_k8s_alloc_rolling_one`, 클러스터당 Redis 락) |
-| `daily-report-rollup` | 00:20 | 일일 리포트 NS 롤업 — 어제·그제 `k8s_ns_samples` 를 NS 일 단위(`k8s_ns_daily_reports`)로 재계산 + 보관 일수(AppSetting `daily_report.settings`) 밖 롤업 삭제 |
-| `nic-daily-snapshot` | 00:30 | NIC 일 스냅샷 — 노드별 마지막 NIC 보고의 인벤토리 값(본딩/LACP·제조사·ring·채널)을 KST 날짜별 `node_nic_daily_snapshots` 로(같은 날 다시 돌면 덮어씀, 보관 90일은 `log-tables-purge`). K8S MANAGER ▸ NIC 탭의 「변경」 비교 기준 (`services/nic_watch/inventory.take_daily_snapshot`) |
-| `service-config-watch-dispatcher` | 매분 | 서비스 구성 변경 감지 — AppSetting `service_config.watch`(기본 5분, 켜기/끄기) 주기가 지난 opt-in(설정 버전이 있는) 클러스터를 `collect_service_config_watch_one` 으로 팬아웃 → 정적 파드·cilium-config K8S API 수집 → `service_config_changes` 변경 이력(containerd·kubelet 파일은 노드 파라미터 에이전트가 보고) |
-| `k8s-changes-dispatcher` | 매분 | K8S 리소스 변경 기록 — AppSetting `k8s_changes.settings`(기본 5분, 켜기/끄기·감시 종류·제외 NS·대상 클러스터·보관 일수) 주기가 지난 클러스터를 `collect_k8s_changes_one` 으로 팬아웃 → 감시 종류 LIST·정규화 본문 해시 비교 → `k8s_resource_changes`(첫 수집은 기준점만, 보관 초과분은 `log-tables-purge` 가 정리) |
-| `common-services-watch-dispatcher` | 매분 | 공통 서비스(LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS) 변경 감지 — AppSetting `common_services.watch`(기본 30분, 켜기/끄기) 주기가 지난 `watch_enabled` 인스턴스를 `collect_common_service_one` 으로 팬아웃 → 저장된(암호화) 접속 정보로 배포·앱 설정 수집 → 스냅샷·`common_service_changes` 변경 이력 |
-| `external-services-dispatcher` | 매분 | 외부 서비스(도메인·IP:Port) 정기 수집 — AppSetting `external_services.settings.schedule_cron`(기본 매시) 평가 → `collect_external_services_one`(Service/Ingress 추출 + backend PTR 역조회, 노드 nslookup 결과 캐시는 유지) |
-| `llm-ops-report-dispatcher` | 매분 | 운영 점검 리포트 — AppSetting `llm_ops.settings.report_cron`(기본 07:30 Asia/Seoul) 평가 → `run_llm_ops_report`(llm 큐, 설정에 따라 클러스터별 AI 진단 먼저 → 결정적 집계 + LLM 요약 → 전체·클러스터별 리포트, 관리자 앱 알림). 앵커 `llm_ops.state.report_last_run_at` |
-| `llm-wiki-sync-dispatcher` | 매분 | LLM 위키 주기 동기화 — `schedule_cron` 이 있는 켜진 소스(git·서버 경로)를 평가 → `sync_llm_wiki_source`(llm 큐, sha 증분·청크·임베딩, 설정 시 위키 초안 제안). 첫 동기화는 화면에서 수동 |
-
-태스크 성격별로 디스패처류(`run_check_matrix_dispatch`, `run_batch_job_dispatcher`,
-`dispatch_resource_count_snapshot`, `run_cluster_item_dispatcher`,
-`dispatch_architecture_doc_sync`), 수집류(`collect_resource_counts`, `run_trend_collect`,
-`sync_all_architecture_docs`, `collect_k8s_efficiency_one` — 태스크 단위 `time_limit=900`), 실행류(`run_single_check`, `run_batch_job`, `run_ops_check_batch`, `run_k8s_efficiency_run`(적용/롤백/쿼터/CR 스케일), `run_k8s_efficiency_recommend`, `run_auto_incident_analysis` — 전용 `llm` 큐),
-AI/임베딩(`run_review_and_notify`, `compute_work_item_embedding`, `compute_work_guide_embedding`,
-`compute_ops_note_embedding`, `backfill_embeddings`, `generate_arch_doc_llm`), 정리류(purge)가 있다 — 전수는 `celery_app.py` 의 `@celery_app.task`.
-async 서비스는 `asyncio.new_event_loop()` + `loop.run_until_complete()` 로 브리지한다.
-
-### Health Check Logic (`services/core_bundle_checker.py`)
-
-`DailyChecker.run_daily_check()` 가 API server / componentstatuses / nodes / kube-system pods 를
-순회한다. **종합 상태 우선순위는 `critical` > `warning` > `healthy`** — 하나라도 critical 이면
-전체가 critical 이다. 서브 체크 구성은 파일을 읽는다.
-
-### Fail-Safe External Services (필수 패턴)
-
-외부 의존(Ollama·Prometheus·Alertmanager 등)을 호출하는 서비스는 **모든 예외를 잡아 구조화된
-offline/error dict 를 반환**하고 HTTP 500 을 올리지 않는다 (`agent_service.py`,
-`prometheus_service.py` 가 레퍼런스). 외부 서비스가 죽어도 대시보드는 계속 떠야 하고, 카드가
-"offline" 로 표시되는 것이 정상 동작이다. 새 외부 연동도 같은 패턴을 따른다.
-
-### AI Agent (Ollama)
-
-- 모델 auto-pull 은 startup 에서 하지 않는다 — `POST /api/v1/agent/pull-model` 로만 트리거.
-- 장애 분석은 별도 분석기 스택(`services/analyzers/` — `claude`/`local_llm`/`rule_based`,
-  `ANALYZER_BACKEND` 로 선택)이 담당하며 **분석 전용(조치 실행 없음)** 이다. 분석기가 클러스터를
-  변경하는 코드를 넣지 않는다.
-- 폐쇄망 LLM 구성·아키텍처는 `docs/AIRGAP_LLM_ARCHITECTURE.md`, 모델 반입은
-  `docs/AIRGAP_LLM_NEXUS.md` 참고.
-
-### PromQL Metric Cards
-
-`metric_cards` 테이블 행이라 **카드 추가·수정은 코드가 아니라 UI/DB 에서 한다** (UI-First 원칙).
-`display_type` 은 `value|gauge|list`, `thresholds` 는 `"warning:70,critical:90"` 형식의 문자열
-컬럼이다. 쿼리 실행 엔드포인트와 나머지 컬럼은 `models/metric_card.py` · `routers/promql.py` 참고.
-
----
-
-## UI Design System
-
-바탕 테마 17종(`manager` Manager 클래식 **기본** / `light` 슬레이트 / `dark` / `comfort` 화이트+딥그린 / `high-contrast` 고대비 /
-`umber`·`umber-light` 유화 팔레트(움버+오커) / `plaster` 크림+슬레이트 블루 /
-`journal` 〈아침 식사〉 검정+코발트 / `relief` 스톤+슬레이트 / `harlequin` 〈할리퀸과 목걸이를 한 여인〉 은회색+콘플라워 /
-`ozenfant` 〈오장팡 자개〉 펄 그레이+스틸 블루 / `whanki` 김환기 〈창〉 회녹색+프러시안 블루 /
-`picasso-girl` 〈소녀의 머리〉 회백+움버 / `picasso-portrait` 〈소녀의 초상〉 에메랄드+페리윙클(다크) /
-`picasso-violin` 〈바이올린〉 분필 흰색+바이올렛 / `gris-guitar` 후안 그리스 〈기타〉 민트+데님 블루 + `system`, `manager` 는 흰 바탕+링크 블루)과 강조색 6종(`blue`·`teal`·`green`·`amber`·`coral`·`violet`, `<html data-accent>` — 라이트·다크에만 적용) + 토큰 기반 시스템이다.
-
-- **규격·구현 표준의 원천 = `DESIGN_SYSTEM.md` §12 구현 표준** — 테마 매트릭스, radius 토큰,
-  MacCard props, ClusterSidebar 사용 패턴 3종 + 레이아웃 규칙, 콘솔 패턴 5개 항목이 전부 거기 있다.
-- 토큰 **실측값** 은 `frontend/src/index.css` (테마별 상이), 운영(감사·백로그)은 `DESIGN.md`.
-
-아래는 **위반 시 리뷰 반려되는 불변 규칙**이다. props·예시 코드·세부 레이아웃이 필요하면
-`DESIGN_SYSTEM.md` §12 를 읽는다.
-
-- **토큰만 쓴다.** JSX 내 raw hex 금지, 고정 팔레트(`text-white`, `bg-gray-*`) 금지 —
-  `text-foreground` / `text-muted-foreground` / `bg-card` / `bg-secondary` 등 테마 토큰을 쓴다.
-  차트·캔버스는 `--chart-*` 우선. 색과 라운딩은 테마마다 값이 달라지므로 고정값이 곧 버그다.
-- **카드는 `MacCard`(flat).** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
-  (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
-- **모서리**: **기본은 각진(square) 패턴**(D-258) — 모든 `rounded-*` 가 `--corner` 배율(기본 0)을 곱하고, 설정 > 화면 「모서리」에서 둥근 모서리를 고를 수 있다.
-  코드는 토큰 클래스만 쓴다: 카드 `rounded-md` · 버튼/입력 `rounded-xl` · 글자 칩 `rounded`(알약형 `rounded-full` 은 점·아바타·스위치 전용). `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다.
-  전 단계(`rounded`·`sm`·`md`·`lg`·`xl`·`2xl`)가 `--radius` 기준 theme-aware 다(P3).
-- **per-cluster 페이지는 `ClusterSidebar` `iconOnly` 필수.** 페이지 내 `<select>` 클러스터
-  선택기 금지, `seq` 노출 금지, `onReorder` 금지. 보조 사이드바는 메인 사이드바에 flush
-  (좌측 공백 0) — 행 전체에 좌측 패딩이나 `mx-auto` 를 주지 않는다.
-- **SSH/exec 콘솔은 콘솔 패턴 필수.** 좌(컨트롤)/우(결과) 한 로우, stdout/stderr 는
-  `ExecOutputTabs`, 로그는 `LogViewer`(plain `<pre>` 금지), 최상단에서 `useTerminalEnvSync` 호출.
-  적용 화면: `/bulk-exec` `/mc` `/etcdctl` `/cilium-trace` `/isilon-nfs`
-  (+ 신규 콘솔 전부). 세부 예외(`/isilon-nfs` 의 `ExecOutputTabs` 미적용 등)는 `DESIGN_SYSTEM.md` §12.6.
-- **실행 → 결과 화면(`DESIGN_SYSTEM.md` §12.6.1).** 좌 제어(≤320px, 하단 고정 실행 바) / 우 결과. **실행 로그 영역은 두지 않고
-  오류는 toast**(§riverjin839 custom 요청). 조회 명령은 확인 없이 실행·변경 명령만 danger 확인, 입력 중 위험 배지, 결과는 모드별 보관.
-  신규 실행형 화면은 이 패턴으로 시작하고 기존 화면은 재구성할 때 이 패턴으로 옮긴다.
-- **접근성**: 아이콘 전용 버튼은 `title` + `aria-label` 병행. 셸 flyout 안의 항목은 `FlyoutLink`/`FlyoutAction`
-  만 쓴다(`DESIGN_SYSTEM.md` §12.8 — plain 버튼은 키보드 내비에서 빠진다).
-- **권한 UX**: 서버가 operator 이상을 요구하는 실행/추가/수정/삭제/저장 버튼은 viewer 에게 숨기지 않고
-  `useCanOperate()` 로 `disabled` + 사유(`withHint`)를 붙인다 (`DESIGN_SYSTEM.md` §12.9).
-- **Tailwind 만.** 인라인 스타일·CSS modules·styled-components 금지.
-- **조합 규칙(`DESIGN_SYSTEM.md` §12.12 — AI 템플릿 티 방지).** 페이지 `<h1>` 1개(공용 PageHeader, 아이콘 타일 금지) ·
-  KPI 타일 행 금지 · 정상 상태는 중립색(상태색은 비정상에만) · 카드는 1단
-  `rounded-md`(단일 요소 래핑·카드 안 카드·수제 헤더 금지 — 헤더는 MacCard `actions` 등 슬롯) · 본문 컨테이너는 `PageShell`
-  밀도 3종(콘솔/허브/문서, 그 외 `max-w-[NNNNpx]` 금지) · 글꼴은 번들 Pretendard 하나 + 시스템 스택 대체(웹폰트 CDN 금지 — npm 번들만, 새 화면도 화면별 글꼴 지정 금지 — ESLint `FONT_RE`, D-260) ·
-  빈 상태는 `common/EmptyState` 만 · 카테고리 색은 `--chart-*` 만 · 이모지·⚠✓✗ 문자 아이콘 금지 ·
-  모달 머리 아이콘 타일·측면 강조선(`border-l-4`)·`font-bold`·`text-3xl`+·focus 없는 hover 전용 버튼 금지(`.eslintrc.cjs` `SLOP_RE`) · 용어는 한국어 표준어(K8s·Pod·체크·Settings ✗ — 화면 표기는 K8S) ·
-  **설명은 hover**(§12.12.1 — 화면엔 값·상태·결과·오류만, "무엇/어떻게" 설명 문장·용어 설명은 `common/InfoHint`(ⓘ)·`Tooltip` 뒤로, 목록 행은 식별자만 보이고 설명은 hover.
-  휴대폰 앱처럼 **핵심 단어와 버튼만** — 라벨·버튼은 명사 1~2단어/동사 1개, 같은 뜻 중복 표시 금지).
-- **영역 패턴 먼저(`DESIGN_SYSTEM.md` §12.12.3).** 새 화면은 같은 영역 기존 화면 2~3개를 먼저 읽고 그 영역의 공용 컴포넌트·스타일 상수를
-  재사용한다(예: DevOps Manager 목록 = 문제 먼저·「정상 N개」 접기·`LevelIcon`·`BTN`). 목업은 옆 화면과 나란히 스크린샷으로 비교한다.
-- **카드 말고 시트(`DESIGN_SYSTEM.md` §12.12.4).** 여러 대상은 엑셀 시트형 표(행 = 대상, 열 = 속성) — 대상마다 카드·카드 그리드 금지,
-  `MacCard` 는 영역 틀 1장(안은 시트)과 키=값 블록에만. 새 화면·목업은 그리기 전에 스킬 `pep-ui-design` 을 읽는다.
-
----
-
-## Frontend Architecture Details
-
-### State Management
-
-- **Zustand stores** (`stores/`) manage client-only state (selected cluster, etc.).
-- **TanStack Query hooks** (`hooks/`) manage all server state with caching and background refetching.
-- Do not mix Zustand with server state — use TanStack Query for anything fetched from the API.
-
-### API Service Layer
-
-All backend calls go through `src/services/api.ts`. It wraps axios and provides typed functions for each resource. When adding a new backend endpoint, add a corresponding function here.
-
-### TypeScript Types
-
-All shared interfaces live in `src/types/index.ts`. Keep backend response shapes and frontend types in sync here. Key types: `Cluster`, `Addon`, `CheckLog`, `Playbook`, `MetricCard`, `MetricQueryResult`, `AgentChatRequest/Response`.
-
-### Component Conventions
-
-- Components are grouped by feature under `src/components/` (`common/`, `ui/`, `layout/`, `dashboard/`, `agent/`, `playbooks/`, `work-items/` 등 도메인 폴더 다수).
-- 사이드바 메뉴/네비게이션 구성은 `src/components/layout/navConfig.ts` (`NAV_MAP`, `GROUPS`) — `Sidebar.tsx` 는 이를 import 만 한다.
-- Each feature group has an `index.ts` barrel export (`ui/` — shadcn 생성물 — 는 예외, 파일 단위로 import).
-- Use shadcn/ui primitives (Base UI default, Radix compatible) for dialogs, tabs, dropdowns, toasts. Add components via the shadcn MCP so the AI reads the real registry instead of guessing props.
-- Tailwind CSS only — no CSS modules or styled-components.
-- Do not use inline styles.
-
-### ESLint
-
-`eslint . --max-warnings 0` — **zero warnings allowed**. CI will fail on any lint warning. Fix all lint issues before committing.
-
----
-
-## API Reference
-
-**Base URL**: `http://localhost:8000/api/v1` (local) · `http://<node>:30800/api/v1` (K8s NodePort)
-
-**엔드포인트 시그니처의 원천은 `/docs`(Swagger)다** — 개별 경로·파라미터를 알아야 하면 거기서
-확인하거나 해당 라우터 파일을 읽는다. 마운트 목록은 `backend/app/routers/__init__.py`.
-
-대부분의 라우터는 JWT 인증(`_auth` dependency)이 걸려 있고, **비인증 마운트 예외는
-`auth`, `auth_oidc`, `auth_ldap`, `auth_signup`, `health`, `check_ingest`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `k8s_events_ingest`,
-`observability_ingest`, `node_param_ingest`, `cilium_datapath_ingest`, `daily_report_public`, `external_services_public`, `sheets_collab`** 다
-(`*_public` 은 로그인 없는 공개 화면 `/daily-report`·`/external-services` 용 읽기 전용 `/public/...` — 테넌트 바인딩 없는 클러스터만 노출, 화면 설정 공개 방식이 `link` 면 만료 기한 있는 공유 링크 토큰 `?t=` 필요(거절은 403), 판정 `services/public_pages.py`)
-(`auth_oidc` 는 SSO 진입·콜백·교환과 공개 설정만 비인증이고 `/auth/oidc/settings*` 는 엔드포인트에 `require_admin` 을 직접 건다. `auth_ldap` 은 설정 엔드포인트뿐이며 전부 `require_admin` 을 직접 건다. `auth_signup` 은 신청 접수·공개 설정만 비인증이고 설정·목록·승인·거절은 `require_admin` 을 직접 건다)
-(`k8s_exec`/`k9s_ssh`/`node_ssh`/`sheets_collab` 은 WebSocket 이라 핸들러가 query token 을 직접 검증하고,
-`node_ssh` 의 REST `POST /node-ssh/test` 는 엔드포인트에 `require_operator` 를 직접 건다).
-앱 헬스 프로브만 `/api/v1` 접두사가 없다 — `GET /health` · `/health/live` · `/health/ready`(DB 확인).
-
----
-
-## Database Schema
-
-**컬럼 정의는 `backend/app/models/` 가 원천이다** — 여기에 복제하지 않는다. 아래는 "어느 도메인의
-무엇을 어느 모델이 들고 있나"를 찾기 위한 지도다.
-
-### Core (원조 모니터링)
-
-`clusters`(UUID PK, `status` = healthy/warning/critical) → `daily_check_logs`(점검 1회 = 1행,
-서브 결과는 JSONB) · `check_schedules`(구 아침/점심/저녁 — 현재 스케줄링은 check-matrix cron 이
-담당) · `addons`(클러스터별 애드온 상태, 환경차는 `config` JSONB) · `metric_cards`(PromQL 카드) ·
-`playbooks`(Ansible 실행 정의 + `last_result` JSONB 는 최신 스냅샷, 전체 이력은
-`playbook_runs`(D-066, `BatchJobRun` 과 동일 철학의 append-only 실행 로그)).
-
-### Additional Model Families
-
-도메인별 모델 지도와 쓰기 규칙(DC 인벤토리 `crud.py` 경유 등)은 `backend/CLAUDE.md` — 백엔드 파일 작업 시 자동 로드된다.
-
----
-
-## Deployment
-
-**전체 절차는 `docs/DEPLOY_GUIDE.md`.** 3단계 요약:
-
-| Phase | 대상 | 진입 명령 | 설정 |
-|---|---|---|---|
-| 1 | 로컬 kind | `bash scripts/deploy/kind-setup.sh up｜reload｜destroy` | `deploy/k8s/overlays/kind/` |
-| 2 | 폐쇄망(air-gap) | `bash scripts/deploy/deploy-airgap.sh all` (registry·CLI·인증정보 대화형 입력) | `values-airgap.yaml` · `deploy/k8s/overlays/airgap/` |
-| 3 | 프로덕션 | `helm install k8s-monitor ./deploy/helm/k8s-daily-monitor -f .../values-prod.yaml -n k8s-monitor --create-namespace` | `values-prod.yaml` · Jenkins + ArgoCD |
-
-네임스페이스: dev = `k8s-monitor-dev`, prod = `k8s-monitor-prod`.
-Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 확인한다.
-
----
-
-## CI/CD
-
-워크플로 정의는 `.github/workflows/` 가 원천이다. 작업 시 알아야 할 것만:
-
-- **CI (`ci.yml`, push/PR → `main`·`develop`)**: frontend lint → `tsc --noEmit` → 모달 어댑터 검사(`scripts/ui/check_dialogs.py`) → build,
-  backend `pytest`(PostgreSQL·Redis 서비스 컨테이너 필요), 그리고 `docs-sync` job.
-  머지 전 로컬 게이트는 §Development & Tests 와 동일하다 — **CI 에서 처음 확인하지 말 것.**
-- **A11y scan (`a11y.yml`, 수동 실행)**: Postgres·Redis·백엔드·vite 를 띄워 `scripts/a11y/axe_scan.py` 로 20 라우트 × 선택 테마를 axe(WCAG 2.1 A/AA) 검사하고 `--fail-on`(기본 serious) 이상이면 실패한다. 결과는 job summary + `a11y-report` 아티팩트. PR 게이트가 아니다.
-- **이미지 빌드 = `release.yml` 한 곳**: 릴리스 태그가 push 되면 GHCR 에 `:X.Y.Z`·`:X.Y`·`:latest` 를 만든다
-  (main push 마다 `:<sha>`/`:main` 을 만들던 빌드는 없앴다).
-- **CD (`cd.yml`, 배포 전용)**: 이미지를 빌드하지 않는다. `release.yml` 이 dev 배포를 호출하고, prod 배포·롤백은
-  Actions 에서 `cd.yml` 을 수동 실행(environment + version 입력)한다. `kustomize edit set image` 로 **숫자 버전
-  태그(`1.86.0`)에만** 고정하고 apply → rollout status(backend·frontend·celery-worker·celery-beat).
-  SHA·`main`·`latest` 로는 배포하지 않는다 — `validate-version` 잡이 `X.Y.Z` 형식이 아니면 실패시킨다.
-- **AI 개발 리포트 (`ai-dev-report.yml`, 매월 1일 + 수동 실행)**: `scripts/report/` 로 git 이력을 다시 집계해
-  `docs/reports/ai-dev-report.html` 갱신 PR 을 연다. PR 제목 `chore(report)` 는 `decide_bump.py` 가 릴리스에서
-  제외한다. 문구·진척도·세대 구간 같은 판단 값은 `scripts/report/ai_dev_report_narrative.json` 을 직접 고친다.
-- 필요한 GitHub secrets: `KUBECONFIG_DEV`, `KUBECONFIG_PROD`.
-
----
-
 ## 버전 관리 / CHANGELOG (필수 — 기능·패치 추가 시마다)
 
 **`feat:`/`fix:` PR 은 `CHANGELOG.md` `## [Unreleased]` 에 항목을 추가한다.** 이미 릴리스된 `## [X.Y.Z]` 섹션은
 고치지 않는다(CI 가 막는다). 버전 자동화·릴리스 노트 패널·실패한 `chore(release)` PR 처리 등 세부는 `release` 스킬.
-
----
 
 ## 문서 동기화 규칙 (필수 — 모든 기능 변경 시)
 
@@ -424,25 +117,10 @@ Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 �
 `scripts/docs/check_docs_sync.py` 로 기계 검사를 하며, 어긋나면 PR 이 실패한다.
 절차 상세와 "변경 유형 → 갱신 문서" 매핑표는 **`.claude/skills/docs-sync/SKILL.md`** 참고.
 
-핵심 매핑 (요약):
-
-| 코드 변경 | 갱신할 문서 |
-|---|---|
-| 새 페이지 / App.tsx 라우트 | `docs/SCREENS.md` (헤딩에 `` `/route` `` 포함), `CODE_MAP.md` |
-| 새 라우터 / 모델 | `CODE_MAP.md` (+ 주요 그룹이면 CLAUDE.md API/DB 인덱스) |
-| `config.py` 환경변수 | `docs/ENVIRONMENT.md`, `.env.example` |
-| Celery Beat 스케줄 | CLAUDE.md §Celery Tasks 표 (전수 기재 — CI 가 개수 검증) |
-| UI 구현 표준(컴포넌트·레이아웃) | `DESIGN_SYSTEM.md` §12 (CLAUDE.md 는 불변 규칙 요약만) |
-| `feat:` / `fix:` | `CHANGELOG.md` `[Unreleased]` (+ 사용자 노출 기능이면 README 핵심 기능표) |
-| `docs/` 새 문서 | `docs/README.md` 인덱스 |
-| 새 스킬 | `.claude/skills/README.md` |
-
 - 로컬 선검사: `python3 scripts/docs/check_docs_sync.py`
 - 의도된 예외(redirect alias 등)는 검사 스크립트의 `EXEMPT_*` 목록에 **사유 주석과 함께** 등록.
 - feat/fix PR 이 앱 코드를 바꾸면서 CHANGELOG/문서를 하나도 안 건드리면 CI 가 실패한다
   (예외는 PR 제목에 `[skip-docs]`).
-
----
 
 ## Key Conventions
 
@@ -476,22 +154,6 @@ Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 �
 > 새 기능을 넣을 때 "이건 나중에 코드에서 바꾸면 되지"라고 판단했다면 그건 규칙 위반이다.
 > 운영자 화면에 노출할 방법을 먼저 찾는다. 상세는 `docs/CHECK_MATRIX_GUIDE.md` §환경 차이 대응.
 
-### Python
-
-- Pydantic v2 (`model_dump()`, not `.dict()`).
-- Async route handlers where I/O is involved; sync for DB-only operations via `Depends(get_db)`.
-- Services are singletons instantiated at module level (e.g., `agent_service = AIAgentService()`).
-- All external service calls must be fail-safe (catch all exceptions, return structured error dict).
-- Use `subprocess.run(..., capture_output=True, text=True, timeout=30)` for kubectl calls.
-
-### TypeScript / React
-
-- Strict TypeScript — no `any` without an `eslint-disable` comment.
-- All API response types defined in `src/types/index.ts`.
-- Server state via TanStack Query hooks in `src/hooks/`.
-- Client/UI state via Zustand stores in `src/stores/`.
-- New UI components go in `src/components/<feature>/` with a barrel `index.ts`.
-
 ### Git / PR
 
 브랜치·커밋·PR 규칙의 원천은 **`CONTRIBUTING.md`** (+ 상세 전략 `docs/branch-tag-strategy.md`).
@@ -507,32 +169,27 @@ PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 의 **Summary / Changes / Test p
 플레이북은 `.claude/skills/` 에 있다(`backend-feature`, `frontend-page`, `add-deep-checker`,
 `editor-docs`, `release`, `docs-sync`). 여기서 절차를 재서술하지 않는다.
 
-### Adding a New Metric Card Category
+## 상세 문서 색인 (루트에서 옮긴 내용)
 
-Categories are free-form strings stored in `metric_cards.category`. Add new ones as needed — they drive filtering in `GET /api/v1/promql/cards?category=<name>`.
+작업 영역의 하위 `CLAUDE.md` 는 그 디렉터리 파일을 읽을 때 자동 로드된다. 아래는 루트에서 옮긴 섹션의 위치다.
 
----
-
-## Troubleshooting
-
-일반적인 원인(DB/Redis 미기동, 포트 충돌 등)은 로그를 보고 판단한다. 아래는 **로그만 봐서는
-오해하기 쉬운, 이 환경 고유의 함정**이다 — "버그"로 착각하고 고치려 들지 말 것.
-
-### Docker Compose 에서 kubectl 점검이 실패한다 — 원인은 kubeconfig, kubectl 아님
-
-`kubectl` 바이너리는 backend 이미지에 **설치돼 있다**(`backend/Dockerfile` 의
-KUBECTL_VERSION 다운로드 — celery 워커도 같은 이미지). 실패 원인은 kubeconfig 쪽이다:
-Compose 는 kubeconfig 볼륨을 마운트하지 않고, backend/celery 컨테이너가
-`/tmp/k8s-monitor` 를 공유하지 않으므로 **경로만 등록된(=DB `kubeconfig_content` 가 빈)
-클러스터는 워커에서 kubeconfig 를 재구체화하지 못한다**. `/cluster-manage` 에서
-kubeconfig 파일을 업로드해 DB 에 content 로 저장하면 모든 컨테이너에서 동작한다.
-K8s 배포에서는 서비스 어카운트(`deploy/k8s/base/backend/serviceaccount.yaml`) 또는
-kubeconfig 시크릿 마운트를 쓴다. 실패 사유는 배치잡 사전 점검(연결 테스트)과
-실행 로그의 kubeconfig 해석 단계에 그대로 표시된다(`services/kubeconfig.py`
-`resolve_kubeconfig`).
-
-### PromQL 카드가 "offline" 로 뜬다 (로컬에선 정상)
-
-`docker-compose.yml` 에 Prometheus 가 포함돼 있지 않다. `PROMETHEUS_URL` 을 도달 가능한
-인스턴스로 지정하거나 K8s 에 전체 스택을 배포해야 한다. Fail-safe 설계상 offline 표시는
-장애가 아니라 정상 폴백이다.
+- Tech Stack 백엔드 세부(Alembic 없음·kubectl/SDK·optional 의존) · Node agent(Rust) → `backend/CLAUDE.md` §Tech Stack
+- Tech Stack 프론트 세부(Zustand/TanStack Query 분리·shadcn MCP) → `frontend/CLAUDE.md` §Tech Stack
+- Tech Stack Infra → `deploy/CLAUDE.md` §Tech Stack
+- Environment Variables → `backend/CLAUDE.md` §Environment Variables
+- Database / Migrations(`_safe_*` 헬퍼) → `backend/CLAUDE.md` §Database / Migrations
+- Fail-Safe External Services(필수 패턴) → `backend/CLAUDE.md` §Fail-Safe External Services
+- AI Agent (Ollama) → `backend/CLAUDE.md` §AI Agent (Ollama)
+- API Reference(비인증 마운트 예외) → `backend/CLAUDE.md` §API Reference
+- Database Schema → `backend/CLAUDE.md` §Database Schema
+- Python 컨벤션 → `backend/CLAUDE.md` §Python
+- UI Design System(불변 규칙) → `frontend/CLAUDE.md` §UI Design System
+- Frontend Architecture Details → `frontend/CLAUDE.md` §Frontend Architecture Details
+- TypeScript / React 컨벤션 → `frontend/CLAUDE.md` §TypeScript / React
+- Deployment → `deploy/CLAUDE.md` §Deployment
+- CI/CD → `deploy/CLAUDE.md` §CI/CD
+- Celery Tasks(beat 표 — CI 검사 대상) → `docs/BACKEND_REFERENCE.md` §Celery Tasks
+- Health Check Logic → `docs/BACKEND_REFERENCE.md` §Health Check Logic
+- PromQL Metric Cards · 카테고리 추가 → `docs/BACKEND_REFERENCE.md`
+- Troubleshooting → `docs/TROUBLESHOOTING.md`
+- 참고 프로젝트(AppFlowy·AFFiNE) → `docs/REFERENCE_PROJECTS.md`

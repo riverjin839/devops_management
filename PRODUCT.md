@@ -54,7 +54,7 @@ web
   `DESIGN_SYSTEM.md` D-131 은 시스템 폰트 스택을 채택하고 있어, 번들 글꼴 도입 여부는 미결정).
 - Secret 값은 화면에 마스킹되어 노출되며, 주요 조작은 감사 로그(`audit_logs`)에 기록된다.
 - 폐쇄망(air-gap) 배포를 반드시 지원해야 하며, Ollama·Ansible 등은 optional dependency로
-  이들이 없어도 앱이 떠야 한다(CLAUDE.md Tech Stack 원칙).
+  이들이 없어도 앱이 떠야 한다(`backend/CLAUDE.md` Tech Stack 원칙).
 - 외부 의존 서비스(Prometheus/Alertmanager/Ollama 등) 장애 시에도 대시보드 자체는 계속 동작해야
   한다(fail-safe 패턴, CLAUDE.md).
 - 규정 준수: **ISMS / ISMS-P** 를 따라야 한다 — 접근 통제(RBAC·테넌트), 감사 로그, 민감 정보 마스킹이

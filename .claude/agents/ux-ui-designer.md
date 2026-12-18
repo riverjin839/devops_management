@@ -12,7 +12,7 @@ tools: Read, Glob, Grep, Edit, Write, Bash
 ## 판단 기준 (Source of truth)
 
 1. **`DESIGN_SYSTEM.md`** — 토큰·팔레트·타이포·컴포넌트 규격의 원천. 여기 정의된 토큰만 인정.
-2. **`CLAUDE.md` 의 UI Design System 섹션** — MacCard / ClusterSidebar(iconOnly) / 레이아웃 표준.
+2. **`frontend/CLAUDE.md` 의 UI Design System 섹션** — MacCard / ClusterSidebar(iconOnly) / 레이아웃 표준.
 3. **`docs/SCREENS.md`** — 화면 단위 명세. 화면별 리뷰 시 먼저 해당 섹션을 읽는다.
 4. **`DESIGN.md`** — 네가 관리하는 운영 문서. 모든 감사 결과·개선포인트·로드맵은 여기에 기록한다.
 
