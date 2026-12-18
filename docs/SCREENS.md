@@ -25,7 +25,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 6. [DevOps — Playbook / Batch Job / 명령어](#devops--playbook--batch-job--명령어) — 5화면
 7. [업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우](#업무-관리-그룹--업무-관리-게시판--스프린트--워크플로우) — 10화면
 8. [관리 서비스 (서비스 타입/카테고리 관리)](#관리-서비스-서비스-타입카테고리-관리) — 1화면
-9. [지식 허브](#지식-허브) — 15화면
+9. [지식 허브](#지식-허브) — 16화면
 
 아래 장(章)은 작성 당시 `frontend/src/components/layout/navConfig.ts` 의 그룹 분류(클러스터/서버·인프라/
 네트워크/스토리지/DevOps/업무 관리(구 협업)/문서 관리/시스템)를 기준으로 나눴습니다.
@@ -166,12 +166,12 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 
 ## 지식 허브
 
-> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/docs`·`/ops-notes`·
+> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`·
 > `/mindmap`·`/ontology`·`/trends`, `navConfig.ts`)의 진입점으로 노출된다.
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
-| 지식 허브 | `/docs` | [`docs.md`](screens/docs.md) |
+| 지식 허브 | `/docs` · `/documents` | [`docs.md`](screens/docs.md) |
 | LLM 위키 | `/llm-wiki` | [`llm-wiki.md`](screens/llm-wiki.md) |
 | DEVOPS AI ASSISTANT | `/assistant/*` | [`assistant.md`](screens/assistant.md) |
 | DevOps Q&A / 업무 메모 | `/ops-notes` | [`ops-notes.md`](screens/ops-notes.md) |
@@ -185,4 +185,5 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 온톨로지 그래프 | `/ontology` · `/ontology/:clusterId` | [`ontology.md`](screens/ontology.md) |
 | 기술 동향 다이제스트 | `/trends` | [`trends.md`](screens/trends.md) |
 | 문서 관리 | `/documents` | [`documents.md`](screens/documents.md) |
+| 문서 열람 | `/documents/:kind/:id` | [`documents-view.md`](screens/documents-view.md) |
 | 작업 가이드 | `/work-guides` · `/work-guides/new` · `/work-guides/:id` · `/work-guides/:id/edit` | [`work-guides.md`](screens/work-guides.md) |

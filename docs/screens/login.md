@@ -19,6 +19,7 @@
   - 401 등 실패 응답의 `detail`을 그대로 폼 하단에 노출.
   - 이후 모든 API 호출은 axios 인터셉터가 저장된 token을 `Authorization: Bearer` 헤더로 첨부(`get_current_user`가 `OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")`로 검증).
   - **사내 SSO(OIDC, R-7)**: `GET /auth/oidc/config` 가 켜져 있으면 폼 아래 "또는" 구분선과 "{표시 이름}(으)로 로그인" 링크 버튼(`authApi.oidcLoginUrl(returnTo)` → 서버가 state·PKCE 를 만들어 IdP 로 302). 실패하면 서버가 `/login?error=<code>` 로 돌려보내고, 폼 위에 코드별 안내 배너(`role="alert"`)를 띄운다.
+  - **사내 토큰 SSO(D-264)**: `GET /auth/token-sso/config` 가 켜져 있으면 같은 구분선 아래 "{표시 이름}(으)로 로그인" 링크 버튼(`authApi.tokenSsoLoginUrl(returnTo)` → 서버가 바인딩 쿠키를 심고 SSO 로그인 페이지로 302). `auto_redirect` 가 켜져 있으면 폼을 그리지 않고 "{표시 이름}(으)로 이동 중…" 만 보인 뒤 바로 SSO 로 보낸다 — `?error=` 로 돌아왔거나 `/login?local=1`(관리자 비밀번호 로그인)이면 자동 진입하지 않는다. 사유 코드 `token_missing`·`verify_failed`·`verify_rejected` 가 추가됐다.
   - **가입 신청**: `GET /auth/signup/config` 가 켜져 있으면 카드 하단에 "계정이 없나요? 가입 신청" 링크. 누르면 같은 카드가 `components/auth/SignupForm.tsx` 로 바뀐다(라우트 아님 — AuthGate 가 어느 경로든 이 화면을 그린다). 아이디·이름·소속·이메일(허용 도메인 안내)·사유·비밀번호(실시간 조건 체크 `lib/signupPolicy.ts`)·확인 → `POST /auth/signup`(202). 접수 후 "로그인으로 돌아가기" 가 아이디를 채워 준다. 승인 전에 로그인하면 `/auth/login` 이 403 으로 승인 대기·거절(사유)·만료를 알려 준다(비밀번호 일치 시만).
   - **문구 i18n(R-6)**: 화면 문자열은 `login.*` 키(`frontend/src/i18n/resources/ko.ts`·`en.ts`). 로그인 전에는 서버 설정이 없으므로 localStorage `pep.locale` 를 따른다.
 - **요청사항 (수정 요청)**:

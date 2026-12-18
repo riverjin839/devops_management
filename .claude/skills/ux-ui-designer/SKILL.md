@@ -14,16 +14,14 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
 
 | 무엇 | 어디 | 쓰는 때 |
 |---|---|---|
-| 명세 요약 (Colors·Typography·Components) | `DESIGN.md` 앞부분 | 아래 단락 참고 |
 | §1 현행화 — 시스템 요약 + 정량 지표 스냅샷(감사일) + 허용 예외 | `DESIGN.md` §1 | 감사마다 갱신 |
 | §2 개선포인트 백로그 — **열린 항목만**, 한 줄 요약 표(ID·영역·문제 요약·심각도·상태·원문 링크) + D-번호 찾기 표 | `DESIGN.md` §2 | 등재·상태 변경·완료 때 |
 | 감사 라운드 원문 — 라운드 머리말(범위·정량·공통 패턴) + 항목(`##### D-### · 영역 · 심각도 · 상태` + 문제/사용자 영향/비고) | `docs/design/audits/R4-NN.md` (1회차는 `BASELINE.md`) | 라운드마다 새 파일 |
 | 점검 이력 — 감사·처리 1회 = `## 일자 · 범위` + `- 신규 · 해결 · 수행` + 비고 | `docs/design/audits/LOG.md` | 감사·처리마다 맨 아래에 1개 |
 | 고도화 로드맵 — 테마(`## R-n`)별 내용·선행 조건·상태 | `docs/design/ROADMAP.md` | 테마 상태가 바뀔 때 |
 
-번호 섹션 앞의 **Colors / Typography / Components** 세 섹션(`design-spec-summary` 주석으로 표시)은 디자인 도구·에이전트가
-먼저 읽는 `DESIGN_SYSTEM.md` 요약이다 — 현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 테마 추가·표준
-컴포넌트 교체·글꼴 변경처럼 `DESIGN_SYSTEM.md` 구조가 바뀐 감사에서만 함께 갱신한다(지표·백로그는 여기 넣지 않는다).
+`DESIGN.md` 에 규격 요약(Colors·Typography·Components)을 다시 만들지 않는다 — 범용 디자인 스킬용이던 요약은 D-263 으로
+걷어냈고, 규격은 `DESIGN_SYSTEM.md`·불변 규칙은 `frontend/CLAUDE.md` §UI Design System 한 곳에만 둔다.
 
 ## 절차 A — 정기 감사 (현행화)
 
