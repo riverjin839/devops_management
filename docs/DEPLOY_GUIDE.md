@@ -229,6 +229,21 @@ CTR_CLI=podman REGISTRY=10.61.162.101:5000 REGISTRY_USER=admin REGISTRY_PASS=xxx
   bash scripts/deploy/deploy-airgap.sh all
 ```
 
+#### 앱 Secret (SECRET_KEY·DB 비밀번호)
+
+airgap overlay 는 앱 Secret(`k8s-monitor-secret`)을 렌더링하지 않는다 — 값을 저장소에 두지 않고, `deploy`·`all` 이
+`kubectl apply` 직전에 설치 시 만든다. overlay 는 `DEBUG=false` 라 SECRET_KEY 가 기본값이거나 32자 미만이면 backend 가 기동하지 않는다.
+
+| 상황 | 스크립트 동작 |
+|---|---|
+| 처음 설치 (Secret 없음) | SECRET_KEY(48자)·DB 비밀번호(24자)를 무작위로 만들어 Secret 을 생성. 직접 정하려면 `SECRET_KEY=… DATABASE_PASSWORD=…` 환경변수 |
+| 재배포 (Secret 있음) | 그대로 재사용 — DB 볼륨은 처음 비밀번호로 초기화돼 있으므로 바꾸지 않는다 |
+| 기존 Secret 의 SECRET_KEY 가 약함 (예전 overlay 의 `airgap-secret-key-change-this`) | 배포를 멈춘다. `ROTATE_SECRET_KEY=1` 로 다시 실행하면 SECRET_KEY 만 새로 만들고 파드를 재시작한다 |
+
+- **SECRET_KEY 를 바꾸면** 로그인이 풀리고, 화면에 저장한 자격증명(Jira·Isilon·LLM 키 등 — SECRET_KEY 로 암호화)은 다시 입력해야 한다.
+- 값은 클러스터에만 있다. 재설치·이관에 대비해 `kubectl get secret k8s-monitor-secret -n k8s-monitor -o yaml` 로 백업해 둔다.
+- `kubectl apply -k deploy/k8s/overlays/airgap` 를 직접 쓸 때는 위 Secret 을 먼저 만들어야 한다(없으면 파드가 `CreateContainerConfigError`).
+
 ### 방법 B: Helm으로 배포
 
 ```bash

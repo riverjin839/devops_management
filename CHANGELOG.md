@@ -8,7 +8,32 @@
 
 ## [Unreleased]
 
-1.166.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.166.5 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.166.5] - 2026-12-18
+
+### Fixed — 폐쇄망 배포 Secret 평문 제거
+
+- `deploy/k8s/overlays/airgap` 이 `SECRET_KEY=airgap-secret-key-change-this`·DB 비밀번호 `postgres` 를 평문으로 렌더링하던 것을 없앴다. 앱 Secret 은 `scripts/deploy/deploy-airgap.sh` 가 배포 직전에 무작위 값으로 만들고, 이미 있으면 재사용한다.
+- airgap overlay 를 `DEBUG=false` 로 바꿔 SECRET_KEY 기동 가드(기본값·32자 미만이면 기동 거부)를 켰다. 예전 overlay 로 만든 약한 키가 남은 설치는 배포가 멈추고 안내가 나온다 — `ROTATE_SECRET_KEY=1` 로 새 키를 만들면 저장한 자격증명(Jira·Isilon·LLM 키 등)은 다시 입력해야 한다.
+- `deploy-airgap.sh` 의 overlay 경로(`k8s/overlays/airgap` → `deploy/k8s/overlays/airgap`)가 깨져 `deploy` 가 동작하지 않던 것을 고쳤다.
+
+## [1.166.4] - 2026-12-18
+
+### Docs — DESIGN.md 명세 요약 제거
+
+- 범용 디자인 스킬용이던 `DESIGN.md` 앞부분 Colors·Typography·Components 명세 요약과 `PRODUCT.md` 의 `impeccable` 스키마 표식을 걷어냈다(D-263). 규격은 `DESIGN_SYSTEM.md`, 불변 규칙은 `frontend/CLAUDE.md` 한 곳에만 둔다. 앱 동작 변경 없음.
+
+## [1.166.3] - 2026-12-18
+
+### Docs — backend/CLAUDE.md 다이어트
+- `backend/CLAUDE.md` 의 도메인별 모델 지도(한 줄 최장 3,600자)를 `docs/BACKEND_REFERENCE.md` §Model Families 로 옮기고, 코드 작성 규칙(DC 인벤토리 쓰기 경로·접근 판정)만 남겼다(24KB → 12KB). 앱 동작 변경 없음.
+
+## [1.166.2] - 2026-12-18
+
+### Docs — 디자인 작업 진입점 결정 등록
+
+- 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`)과 `impeccable-*` 에이전트 아카이브, 화면 작업 진입점 `pep-ui-design` 단일화를 결정 D-263 으로 `docs/DECISIONS.md`·`docs/design/audits/R4-16.md` 에 등록했다. 앱 동작 변경 없음.
 
 ### Added
 - **K8S 상세 관리 ▸ Helm 릴리스 서랍** — 릴리스 「보기」가 리비전·values·비교 서랍을 연다. 리비전 시트(실패·진행 중만 상태색), 리비전별 사용자 values, 두 리비전 비교(values 경로별 이전·이후 + 매니페스트 리소스별 unified diff — Secret 값은 해시만), 이전 리비전으로 **롤백**(operator, 위험 확인, 실패 사유는 toast).

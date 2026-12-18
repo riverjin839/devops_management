@@ -5,7 +5,7 @@
 > `.claude/skills/ux-ui-designer/SKILL.md` 를 따른다.
 > **규격 원천과의 관계**: 토큰/팔레트/컴포넌트 **규격**은 `DESIGN_SYSTEM.md`, 화면 **명세**는
 > `docs/SCREENS.md`. 이 문서는 그 규격이 실제 코드에 얼마나 적용돼 있는지 **점검·기록·운영**한다.
-> **이 파일에 두는 것**: 명세 요약(Colors·Typography·Components) · §1 현행 지표 · §2 **열린** 백로그. 지난 기록은
+> **이 파일에 두는 것**: §1 현행 지표 · §2 **열린** 백로그. 지난 기록은
 > `docs/design/` 에 있다 — 라운드별 감사 원문 `audits/R4-NN.md`(완료 항목 포함), 점검 이력 `audits/LOG.md`,
 > 고도화 로드맵 `ROADMAP.md`. 이 파일은 30KB 이하로 유지한다.
 
@@ -13,72 +13,15 @@
 
 ---
 
-<!-- design-spec-summary: 아래 Colors / Typography / Components 세 섹션은 디자인 도구·에이전트가 먼저 읽는 명세 요약이다.
-     현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 구조가 바뀔 때(테마 추가·표준 컴포넌트 교체·글꼴 변경)만 갱신한다. -->
-
-> **명세 요약** — 아래 세 섹션은 `DESIGN_SYSTEM.md` 의 요약이다. 둘이 다르면 **`DESIGN_SYSTEM.md` 가 우선**이고,
-> 토큰 실측값의 원천은 `frontend/src/index.css` 다. 값은 `light` 슬레이트 기준이다(기본 테마는 `manager` — D-262). 바탕 테마 17종 + 강조색 6종에서
-> 모두 달라지므로, 코드에는 아래 값이 아니라 **토큰 이름**을 쓴다.
-
-## Colors (색상)
-
-토큰 기반이다 — JSX 에 raw hex·고정 팔레트(`text-white`, `bg-gray-*`, `zinc-*`) 금지. 정상 상태는 중립색으로 두고
-상태색은 비정상에만 쓴다. 카테고리(시리즈) 구분은 `--chart-1`~`--chart-8` 만 쓴다. 테마 매트릭스는 `DESIGN_SYSTEM.md` §12.1.
-
-### Surface · Text
-
-- **Background** (#F8FAFC): `bg-background` — 페이지 바탕(slate-50)
-- **Card** (#FFFFFF): `bg-card` — 카드 표면. 깊이는 그림자가 아니라 `bg-surface-container-lowest`~`highest` 톤 차이로 준다
-- **Foreground** (#0F172A): `text-foreground` — 본문 글자(slate-900)
-- **Muted Foreground** (#5D6B80): `text-muted-foreground` — 보조 글자. 투명도(`/50~90`) 없이 쓴다(AA 4.5:1 유지)
-- **Border** (#E2E8F0): `border-border` — 1px 경계, 그림자 대체
-- **Sidebar** (#1B2530): `bg-sidebar` — 메인 사이드바(라이트에서도 다크 네이비)
-
-### Brand
-
-- **Primary** (#0369A1): `bg-primary` / 글자는 `text-primary`(`--primary-text`) — 액션·링크·활성 탭. 강조색 6종으로 바뀐다
-- **Destructive** (#DC2626): `bg-destructive` — 삭제·되돌릴 수 없는 액션
-
-### Status
-
-- **Healthy** (#22C55E): `status-healthy` — 정상·Running. 글자는 `text-status-healthy`(`*-text` 파생 토큰)
-- **Warning** (#F59E0B): `status-warning` — 경고·성능 저하
-- **Critical** (#DC2626): `status-critical` — 장애·실패
-- **Unknown** (#6B7280): `status-unknown` — 알 수 없음·대기
-- **Info** (#0EA5E9): `status-info` — 정보·스트리밍 갱신
-
-## Typography (글꼴)
-
-본문 글꼴은 D-260(`docs/DECISIONS.md`) — 번들한 Pretendard, 없으면 시스템 폰트 스택 — 웹폰트 CDN 금지(폐쇄망). 새 글꼴은 npm 패키지로 번들한다. 상세는 `DESIGN_SYSTEM.md` §3.
-
-- **Sans**: `"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif`
-- **Mono**: `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` — 코드·로그·PromQL·식별자 전용
-- **위계 4단**: 페이지 제목 `text-xl font-semibold`(`PageHeader` 만, 화면당 1개) · 카드 제목 `text-xs font-semibold`(MacCard 내장) ·
-  본문 `text-sm` · 보조 `text-xs text-muted-foreground`
-- **굵기**: 본문 400 · 라벨 500 · 제목 600. 최소 글자 11px(`text-[11px]` 는 표 셀만)
-- **숫자**: `tabular-nums` 로 자리 맞춤(`font-mono` 아님). `text-2xl` 이상 큰 숫자는 `/cluster-overview` Health Hero 한정
-- **언어**: UI 문자열은 한국어 중심 · 용어는 한국어 표준어(용어 규칙은 `DESIGN_SYSTEM.md` §12.12)
-
-## Components (컴포넌트)
-
-운영 화면(Operate) 기준 — 정보 밀도 우선, 마케팅식 여백·KPI 타일 행·아이콘 타일 헤더 금지. 규칙 원천은 `DESIGN_SYSTEM.md` §12.
-
-- **PageShell / PageHeader**: 본문 컨테이너 밀도 3종(콘솔·허브·문서) — 그 외 `max-w-[NNNNpx]` 금지. `<h1>` 은 `PageHeader` 로 1개만
-- **MacCard**: 모든 카드. flat 표면 + 1px 보더 + `rounded-md`. 헤더는 `title`·`actions`·`titleExtra` 슬롯만 — 카드 안 카드·수제 헤더·`<h2>` 중복 금지
-- **라운딩**: 기본 **각진 모서리**(D-258 — 전 단계가 `--corner` 배율, 기본 0). 둥근 설정에서 카드 `rounded-md` · 버튼/입력 `rounded-xl`(`--radius` 기준 테마 인지). 글자 칩은 `rounded`
-- **ClusterSidebar**: per-cluster 페이지는 `iconOnly` 필수, 메인 사이드바에 flush. 페이지 내 `<select>` 클러스터 선택기 금지
-- **콘솔 패턴**: SSH/exec 화면은 좌(컨트롤)/우(결과) 한 로우, `ExecOutputTabs` + `LogViewer`, 최상단 `useTerminalEnvSync`
-- **실행 버튼**: D-261 — 실행 로그 영역 없이 결과만, 오류는 `useToast` 오류 토스트(`useRunLog` 가 모음). 저장된 실행 이력 보기는 기록 화면이라 남는다(§12.9.1)
-- **권한 UX**: operator 이상이 필요한 버튼은 숨기지 않고 `useCanOperate()` 로 `disabled` + 사유(`withHint`)
-- **EmptyState**: 빈 상태는 `common/EmptyState` 만
-- **접근성**: 아이콘 전용 버튼은 `title` + `aria-label`. flyout 항목은 `FlyoutLink`/`FlyoutAction`. 이모지·⚠✓✗ 문자 아이콘 금지
-- **모달**: shadcn Dialog 어댑터만(`scripts/ui/check_dialogs.py` 가 CI 에서 검사)
+> **규격은 여기 없다** — 토큰·팔레트·글꼴·컴포넌트 규격은 `DESIGN_SYSTEM.md`, 실측 토큰값은 `frontend/src/index.css`,
+> 작업 중 지킬 불변 규칙은 `frontend/CLAUDE.md` §UI Design System. 이 파일은 지표와 열린 백로그만 둔다.
+> (예전의 Colors·Typography·Components 명세 요약은 범용 디자인 스킬용이었고 D-263 으로 걷어냈다.)
 
 ---
 
 ## 1. 현행화 (Current State)
 
-_최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전수 감사 + 4회차 정량 재집계 — `frontend/src` grep. pages 72 / components tsx 약 300. 3회차: 2026-10-08, 2회차: 2026-09-10, 1회차: 2026-07-19)_
+_최근 감사일: **2026-12-04** (R-4 16차 — AI 템플릿 티 재감사). 최근 현행화: **2026-12-18** (문서-코드 대조 — pages 96 / components tsx 468). 정량 재집계: 4회차 2026-10-13, 3회차 2026-10-08, 2회차 2026-09-10, 1회차 2026-07-19_
 
 ### 1.1 디자인 시스템 요약
 
@@ -87,14 +30,14 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 - **타이포**: Pretendard 번들(D-260) 다음 시스템 폰트 스택(D-131) — sans 는 `tailwind.config.js` `fontFamily.sans` = `index.css` body(한글 Apple SD Gothic Neo·맑은 고딕), mono 는 `ui-monospace` 계열(터미널 기본과 동일). 웹폰트 CDN 없음(폐쇄망 동일 렌더). 위계 4단: h1 `text-xl` · 카드 제목(MacCard) · 본문 `text-sm` · 보조 `text-xs`, 숫자 `tabular-nums`.
 - **차트**: Bullet Chart(SVG) · Sparkline · CheckHistoryHeatmap — Gauge/Pie 비추천.
 - **DESIGN_SYSTEM.md 적용 로드맵 상태**: W3(Health Hero)·W4(접근성 패스)·W5(차트 교체) 완료,
-  W1(raw hex 전수 치환)은 2026-10-20 완료(R-1), W2(shadcn 5종 도입) 진행 중.
+  W1(raw hex 전수 치환)·W2(shadcn 5종 도입 + 어댑터) 모두 2026-10-20 완료(R-1·R-2).
 
 ### 1.2 정량 준수 지표 (스냅샷)
 
-| 지표 | 건수 (2026-07-19) | 목표 | 비고 |
+| 지표 | 건수 (최초 2026-07-19 → 굵은 글씨가 최신값) | 목표 | 비고 |
 |---|---|---|---|
 | JSX 내 raw hex 색상 | 130건 / 22파일 → Recharts/SVG 계열 이관 완료 | 화이트리스트 외 0 | D-005 처리: `--chart-1~8` 신설 + 4파일 이관. **2026-10-20 R-1 완료**: 3D 토폴로지·패킷 흐름·서비스 아키텍처·마인드맵·ErrorBoundary 71건 토큰화 → `grep -rEo "#[0-9a-fA-F]{3,8}\b"` 232건 중 화이트리스트 13파일 231 + HTML entity 오탐 1 = **화이트리스트 외 0**. `.eslintrc.cjs` 가 hex Literal 을 막는다(§1.3 화이트리스트만 override) |
-| 인라인 `style={{...}}` | 220건 / 71파일 | 동적 계산 외 0 | 상위 파일은 그래프/캔버스 좌표 계산으로 정당. 색·배경 하드코딩성 인라인 혼재 (D-008) |
+| 인라인 `style={{...}}` | ~~220건 / 71파일~~ → **180건** (2026-12-18 재측정) | 동적 계산 외 0 | 상위 파일은 그래프/캔버스 좌표 계산으로 정당. 색·배경 하드코딩성 인라인 혼재 (D-008) |
 | 고정 팔레트(`text/bg-white·black·gray-*`) | ~~338건~~ **오탐 정정** → 실측 110건 (스크림 62 · 유색 배경 위 text-white 등 43 · gray-* 5) | gray-* 0 | D-003 처리: gray-* 5건 토큰 치환 완료. 스크림·유색 배경 위 text-white 는 허용 예외 |
 | 카드/버튼의 컨벤션 외 라운딩 | 해소 | 토큰 기준 준수 | D-002 판정: `rounded-md`=radius 토큰이 정본, 문서를 현행화. D-006: button `sm` 라운딩 base 통일 |
 | ClusterSidebar 비-iconOnly | **0건** (26개 사용처 전부 준수) | 0 | ✅ 완전 준수 |
@@ -137,7 +80,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 ## 2. 개선포인트 백로그 (Backlog) — 열린 항목만
 
 상태: `대기` → `진행중` → `완료`/`보류`(`부분`은 일부 단계만 끝난 상태). 심각도: `높음`(사용성·접근성 실질 저해) /
-`중간`(일관성 훼손) / `낮음`(cosmetic). ID 는 재사용 금지 — 다음 ID 는 마지막 번호 + 1 이다(현재 마지막 **D-262**).
+`중간`(일관성 훼손) / `낮음`(cosmetic). ID 는 재사용 금지 — 다음 ID 는 마지막 번호 + 1 이다(현재 마지막 **D-263**).
 
 - **여기에는 열린 항목만 둔다.** 감사 라운드의 발견 원문(문제·영향·근거 줄)은 `docs/design/audits/R4-NN.md` 에 쓰고,
   이 표에는 한 줄 요약과 원문 링크만 둔다. 완료되면 이 표에서 행을 빼고 라운드 파일의 상태를 `완료 (일자)` 로 고친다.
@@ -171,7 +114,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 | D-169~D-180 | R-4 13차 — 실행형 콘솔·PTY — etcdctl·커널 파라미터·mc·Cilium·패킷 흐름·k9s·노드 SSH | [`audits/R4-13.md`](docs/design/audits/R4-13.md) |
 | D-181~D-191 | R-4 14차 — 관측 3화면 — 관측 지표·클러스터 추이·파드 로그 | [`audits/R4-14.md`](docs/design/audits/R4-14.md) |
 | D-192~D-247 | R-4 15차 — 지식·기타 9화면 — 마인드맵·온톨로지·기술 동향·서비스 아키텍처·주요 링크·Jira 엑셀·CIDR·아일랜드·버전 그래프… | [`audits/R4-15.md`](docs/design/audits/R4-15.md) |
-| D-248~D-262 | R-4 16차 — AI 템플릿 티 재감사 + UI/UX 스킬 코드 | [`audits/R4-16.md`](docs/design/audits/R4-16.md) |
+| D-248~D-263 | R-4 16차 — AI 템플릿 티 재감사 + UI/UX 스킬 코드 | [`audits/R4-16.md`](docs/design/audits/R4-16.md) |
 
 > 범위는 그 파일에 든 최소~최대 ID 다. 라운드 표에 나중에 덧붙은 항목(예: 15차의 D-239~D-247, 16차의 D-256~D-262)도
 > 그 라운드 파일에 있다. `D-031` 은 2차·3차에 각각 하나씩 있다(R4-03 머리말).
