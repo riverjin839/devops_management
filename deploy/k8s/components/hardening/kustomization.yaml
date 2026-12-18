@@ -1,0 +1,18 @@
+# Opt-in component — 컨테이너 권한 축소 + 빠진 probe 보강.
+# dev·kind overlay 에 먼저 켜고, 운영에서 문제없으면 prod·airgap·Helm 으로 넓힌다.
+#
+#   # deploy/k8s/overlays/<env>/kustomization.yaml
+#   components:
+#     - ../../components/hardening
+#
+# 공통: 파드 seccompProfile RuntimeDefault, 모든 컨테이너(init 포함) allowPrivilegeEscalation false +
+# capabilities drop ALL. 이미지가 비루트를 지원하는 것만 runAsNonRoot 를 건다 — backend/celery·frontend·
+# postgres·ollama·blackbox 는 이미지가 root 로 시작하므로 비루트 전환은 이미지 변경(후속)과 함께 한다.
+# 컨테이너별 근거(필요한 capability, 쓰기 경로)는 docs/DEPLOY_GUIDE.md §컨테이너 보안 설정.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+patches:
+  - path: app.yaml
+  - path: data.yaml
+  - path: observability.yaml

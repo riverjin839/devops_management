@@ -10,6 +10,11 @@
 
 1.166.6 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed — 컨테이너 권한 축소·probe 보강 (dev·kind 먼저)
+
+- 새 컴포넌트 `deploy/k8s/components/hardening` 을 dev·kind overlay 에 켰다. 모든 파드에 seccomp RuntimeDefault, 모든 컨테이너에 권한 상승 금지·capability 전부 제거(nginx·postgres·blackbox 는 필요한 것만 다시 허용), 이미지가 지원하는 redis·grafana·prometheus·exporter·init 컨테이너는 비루트로 돈다. prod·airgap·Helm 은 아직 바뀌지 않았다.
+- celery-worker·celery-worker-llm liveness 가 다른 워커의 응답으로도 통과하던 것을 자기 노드만 ping 하게 고치고 readiness 를 더했다. node-exporter·blackbox-exporter probe, grafana-renderer liveness 를 추가했다. 설정 근거: `docs/DEPLOY_GUIDE.md` §컨테이너 보안 설정.
+
 ## [1.166.6] - 2026-12-18
 
 ### Fixed — 운영·Helm 배포 Secret 평문 제거
