@@ -55,7 +55,6 @@ import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
-import { KnowledgeHubPage } from '@/pages/KnowledgeHubPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
@@ -347,7 +346,7 @@ function AppShell() {
               <Route path="/node-ssh" element={<RedirectToHub view="node-ssh" />} />
               <Route path="/cluster-trends/:clusterId" element={<RedirectToHub view="trends" />} />
               <Route path="/cluster-trends" element={<RedirectToHub view="trends" />} />
-              <Route path="/docs" element={<KnowledgeHubPage />} />
+              <Route path="/docs" element={<Navigate to="/documents" replace />} />
               {/* 사용자 관리(로그인 계정)는 Settings ▸ 시스템 담당자 ▸ 로그인 계정 서브탭으로 통합됨 */}
               <Route path="/settings/users" element={<Navigate to="/settings?tab=assignee" replace />} />
               <Route path="/me/change-password" element={<ChangePasswordPage />} />

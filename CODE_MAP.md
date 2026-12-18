@@ -191,7 +191,8 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 ### 지식 / 소통
 | 기능 | 위치 |
 |---|---|
-| 지식 허브 | `backend/app/routers/work_guide.py` → `frontend/src/pages/KnowledgeHubPage.tsx` · `WorkGuidePage.tsx` |
+| 문서 허브 색인 | `backend/app/routers/doc_index.py` (`/docs/index`·`/docs/index/summary`) · `services/doc_index.py`(종류별 어댑터 — 가시 범위는 원래 목록 API 와 같게) → `frontend/src/pages/DocumentsPage.tsx` (`/documents`, `/docs` 는 redirect) · `hooks/useDocIndex.ts` |
+| 문서(파트 가이드) | `backend/app/routers/work_guide.py` → `frontend/src/pages/WorkGuidePage.tsx` |
 | DevOps Q&A / 업무 메모 | `backend/app/routers/ops_note.py` → `frontend/src/pages/OpsNotesPage.tsx` · `OpsNoteDetailPage.tsx` · `OpsNoteFormPage.tsx` |
 | 마인드맵 / 온톨로지 | `backend/app/routers/mindmap.py`(`_validate_parent` 같은 맵·순환 422, 명시적 null 해제, 삭제 감사) · `ontology.py`(쓰기 operator+operate·영향 분석 read, 분석은 `impact_simulation` 기록) + `services/rag_service.py`(영향 시뮬레이션 제외·클러스터 범위 필터) → `frontend/src/pages/MindMapPage.tsx`(개요 트리) · `OntologyPage.tsx`(엔티티 표·엔티티/관계 추가) |
 | 시트 (Excel 호환) | `backend/app/routers/sheets.py`(CRUD·`PUT /content` 409 충돌·가져오기 dry run·xlsx/csv 내보내기·버전 복원) + `routers/sheets_collab.py`(WebSocket 함께 편집 — Yjs 메시지 중계, Redis pub/sub) + `services/spreadsheet/`(`model.py` 검증·한도, `xlsx_io.py` openpyxl 가져오기/내보내기·호환 경고, `xlsx_extras.py` 조건부 서식·유효성·메모·필터·숨김·인쇄 영역·차트, `xlsx_package.py` 계산값·원본 차트·VBA 되살리기, `diff.py` 버전 셀 비교, `sources.py` PEP 데이터·PEP.PROM) + `models/sheet.py`(`SheetDoc`/`SheetTab`/`SheetVersion`/`SheetOriginalPart`) → `frontend/src/pages/SheetsPage.tsx` · `SheetEditorPage.tsx` · `components/sheets/`(`SheetEditor`·`SheetGrid`·`store`·`engine`(fast-formula-parser)·`addr`·`clipboard`·`model`·`collab`(Yjs)·`features`·`SheetDialogs`·`SheetPanels`·`tools`·`promCache`) · `hooks/useSheets.ts` |

@@ -22,6 +22,7 @@ from app.routers.notices import router as notices_router
 from app.routers.reactions import router as reactions_router
 from app.routers.mindmap import router as mindmap_router
 from app.routers.sheets import router as sheets_router
+from app.routers.doc_index import router as doc_index_router
 from app.routers.sheets_collab import router as sheets_collab_router
 from app.routers.chart_maker import router as chart_maker_router
 from app.routers.management_servers import router as management_server_router
@@ -177,6 +178,7 @@ __all__ = [
     "reactions_router",
     "mindmap_router",
     "sheets_router",
+    "doc_index_router",
     "sheets_collab_router",
     "chart_maker_router",
     "management_server_router",

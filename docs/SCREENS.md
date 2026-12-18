@@ -2166,27 +2166,12 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 ## 지식 허브
 
-> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/docs`·`/ops-notes`·
+> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`·
 > `/mindmap`·`/ontology`·`/trends`, `navConfig.ts`)의 진입점으로 노출된다.
 
-### 지식 허브 (`/docs`)
+### 지식 허브 (`/docs` → `/documents`)
 
-- **파일**: `frontend/src/pages/KnowledgeHubPage.tsx` (+ 하위 임베드: `OpsNotesPage`, `MindMapPage`, `OntologyPage`, `TrendDigestPage`, 공통 `ServiceSidebar`)
-- **목적 / UX**: 업무·노트·명령어·가이드·이슈·워크플로우 5종 지식 항목을 하나의 통합 표로 모아 검색·필터링하고, 상단 탭으로 Q&A/마인드맵/온톨로지/기술동향 같은 개별 분석 도구를 페이지 이동 없이 그대로 임베드해서 보여주는 허브 화면이다. CLAUDE.md 정책대로 `/ops-notes`·`/mindmap`·`/ontology`·`/trends`는 좌측 메뉴에서 제거되고 이 허브의 탭(`qa`/`mindmap`/`ontology`/`trends`)으로만 진입하는 것이 기본 동선이었으나, 2026-07 기준 지식 허브 자신도 좌측 메뉴에서 제거되어 모든 하위 화면이 직접 URL 접근으로만 남아 있다. `work-guides`는 탭에는 없고 지식 목록 표의 `guide` 종류 행 클릭으로 `/work-guides/:id`로 이동한다.
-- **UI 구성**:
-  - 상단 탭바: 지식 목록 / Q&A 노트 / 마인드맵 / 온톨로지 / 기술동향
-  - `지식 목록` 탭: 좌측 `ServiceSidebar`(서비스별 필터) + 종류(업무/노트/명령어/가이드/이슈/워크플로우) chip 필터 + 미해결 이슈 빠른 필터 + 기간(주/월/분기) 필터 + 스프린트 select + 검색 + 정렬 가능한 테이블
-  - 나머지 탭은 각 페이지 컴포넌트를 그대로 렌더(자체 레이아웃 유지)
-- **Frontend**: `useQuery`로 `opsNotesApi.getAll`, `commandsApi.list`, `workGuidesApi.getAll`, `workItemsApi.getAll({limit:500})`, `workflowsApi.getAll`를 병렬 조회해 `HubItem[]`으로 정규화. `useServiceCatalog()`, `useSprints()` 훅 사용. 로컬 state로 검색어/서비스·종류·기간·스프린트 필터/정렬(key,dir)/탭을 관리.
-- **Backend**: `GET /api/v1/ops-notes`(`ops_note.py`), `GET /api/v1/commands`(commands 라우터), `GET /api/v1/work-guides`(`work_guide.py`), `GET /api/v1/work-items`(work_items 라우터), `GET /api/v1/workflows`(workflows 라우터) — 5개 리소스를 조회 전용으로 묶어서 사용.
-- **핵심 기능**:
-  - 5종 지식 자산을 단일 테이블로 통합해 종류/제목/카테고리/상태/업데이트 정렬
-  - 서비스·기간(이번 주/달/분기)·스프린트·미해결 이슈 교차 필터
-  - 행 클릭 시 각 원본 화면(`/ops-notes/:id`, `/work-guides/:id`, `/tasks-mgmt/:id`, `/workflow`)으로 이동
-  - 탭 전환으로 Q&A/마인드맵/온톨로지/기술동향 도구를 별도 라우팅 없이 인라인 임베드
-- **URL 상태(D-029)**: `?tab=` · `q` · `service` · `kind` · `open` · `period` · `sprint` · `sort`/`dir` (탭 안 하위 화면은 로컬 상태). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
-- **요청사항 (수정 요청)**:
-  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+> **2026-12-18**: 옛 지식 허브 화면(`KnowledgeHubPage` — 업무·노트·명령어·가이드·이슈·워크플로우 통합 표 + Q&A·마인드맵·온톨로지·기술동향 탭)을 지우고 `/docs` 는 문서 허브 `/documents` 로 redirect 한다(설계 `docs/02-design/documents-hub` §5 1단계). 문서 종류는 `/documents` 한 표로 옮겼고, 업무·이슈·워크플로우는 문서가 아니라 업무 화면(`/tasks-mgmt`·`/workflow`)에서 본다. 탭이던 도구는 각자 경로(`/ops-notes`·`/mindmap`·`/ontology`·`/trends`)로 연다.
 
 ### LLM 위키 (`/llm-wiki`)
 
@@ -2382,21 +2367,26 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **2026-12-11**: 덮어쓰기 보호 — 「재게시 필요」 문서의 다시 가져오기는 `ConfluencePullConfirm`(먼저 게시 / 덮어쓰기 / 취소) 확인을 거치고, 게시 대화상자는 열 때 `GET /confluence/docs/remote/{id}` 로 원격 버전을 조회해 앞서 있으면 경고 + 「덮어쓰고 게시」. 서버는 두 경로 모두 `force` 없이는 `conflict`. viewer 는 가져오기·게시·다시 가져오기 비활성 + 사유(`useCanOperate`).
 
-- **파일**: `frontend/src/pages/DocumentsPage.tsx` (+ `frontend/src/components/documents/` 의 `ConfluenceImportModal`, `ConfluenceExportDialog`, `ConfluenceDocsSettingsDialog`, `ConfluencePullConfirm`, `SyncStatusBadge` · 다시 가져오기 흐름 `hooks/useGuardedPull.ts`) · 시트 행은 `hooks/useSheets.ts` `useSheetList`(종류 필터 `?kind=doc|sheet` — 시트는 분류·상태·출처·AI 검색 필터를 쓰면 빠짐)
-- **목적 / UX**: 파트 문서(WorkGuide)를 한 화면의 테이블로 관리하고 Confluence 가져오기/게시/재동기화를 실행하는 대시보드. 사이드바 work 모드의 신규 "문서 관리" 그룹 진입점이며, 같은 그룹에 2026-07 개편 때 고아가 됐던 지식 화면들(`/work-guides` `/docs` `/ops-notes` `/mindmap` `/ontology` `/trends`)이 복귀했다. 문서 편집 자체는 기존 `/work-guides/:id` 화면을 그대로 쓴다.
+> **2026-12-18 — 문서 허브 1단계**(설계 `docs/02-design/documents-hub` §5): 문서(WorkGuide)·시트 표를 **문서 종류 전체를 한 표로 보는 색인**으로 바꿨다(`GET /docs/index`). 서비스×유형 매트릭스·`work_guides` 축 컬럼은 §7 결정(서비스 축 출처·유형 목록·본문 모델) 뒤로 미룬다. `/docs` 는 여기로 redirect.
+
+- **파일**: `frontend/src/pages/DocumentsPage.tsx` (+ `frontend/src/components/documents/` 의 `ConfluenceImportModal`, `ConfluenceExportDialog`, `ConfluenceDocsSettingsDialog`, `ConfluencePullConfirm`, `SyncStatusBadge` · 다시 가져오기 흐름 `hooks/useGuardedPull.ts`) · 색인 `hooks/useDocIndex.ts`(`useDocIndex`·`useDocIndexSummary`)
+- **목적 / UX**: 흩어진 문서 종류 — 문서(WorkGuide)·시트·운영 노트·명령어·마인드맵·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트(범위별 최신 1건)·트렌드 — 를 한 시트로 모아 찾고, 문서는 Confluence 가져오기/게시/재동기화를 실행한다. 종류마다 원래 목록 화면과 같은 가시 범위(테넌트·클러스터)를 따른다. 편집은 각 원본 화면(문서는 `/work-guides/:id`)에서 한다.
 - **UI 구성**:
-  - 「동기화 필요 N건」 알림 줄 — 재게시 필요·동기화 오류 문서가 있을 때만(정상이면 없음). 「보기」= 출처 필터 동기화 필요, 「재게시 N건」= 확인 뒤 재게시 필요 문서를 차례로 게시(Confluence 가 앞선 문서는 건너뜀, 실패 문서는 토스트(D-261)). (2026-12-11, 요약 타일 4개 대체)
-  - 검색창 + "AI 검색" 토글(임베딩 시맨틱 검색, Ollama 미기동 시 ILIKE 폴백 안내) + 분류/상태/출처 필터
-  - 문서 테이블: 제목(링크 — 키보드로 열림)·분류·상태(초안/활성/보관, `guideStatusCfg`)·작성자·출처(PEP/Confluence 배지)·동기화(`SyncStatusBadge` — synced/modified/error + 버전)·수정일, 행 동작(게시/다시 가져오기/편집), 행 클릭 → `/work-guides/:id`. 정렬은 동기화 필요 문서 먼저, 그 안에서 최근 수정 순
+  - 「확인 필요 N건」 알림 줄 — 문제 행이 있을 때만(정상이면 없음). 「보기」= 상태 필터 확인 필요, 「재게시 N건」= 확인 뒤 재게시 필요 문서를 차례로 게시(Confluence 가 앞선 문서는 건너뜀, 실패 문서는 토스트(D-261)).
+  - 검색창(제목) + "AI 검색" 토글(문서 대상 임베딩 시맨틱 검색, Ollama 미기동 시 ILIKE 폴백 안내) + 상태 필터(전체/확인 필요/정상)
+  - 종류 칩 줄: 전체 + 10종, 칩마다 볼 수 있는 건수(문제가 있으면 건수가 경고색, hover 에 문제 수). 「전체」는 트렌드(외부 기사)를 뺀다.
+  - 문서 시트: 제목(링크 — 키보드로 열림, 트렌드는 새 창 외부 링크)·종류·분류·상태(문제면 사유, 문서는 초안/활성/보관)·작성자·출처(PEP·Confluence·xlsx 등)·수정일, 문서 행만 동작(게시/다시 가져오기/편집). 문제 행 먼저, 문제가 있으면 정상 행은 「정상 N개」 한 줄로 접는다. 1000건을 넘으면 카드 머리에 「N건 중 1000건」.
+  - 문제 기준: 문서 재게시 필요·동기화 오류, 아키텍처 현행화 실패·일부, 위키 승인 대기 제안·승인본 없음, 운영 리포트 LLM 없이 집계, 트렌드 요약 실패.
   - 툴바: 새 문서(`/work-guides/new`), Confluence 가져오기(위저드 모달), 동기화 설정(admin)
   - 가져오기 위저드: 간편(스페이스/상위 페이지 ID/기여자/라벨/기간/문서 제목/검색어)/CQL 검색 → dry-run 미리보기(추가/갱신/변경 없음 배지 + 「로컬 수정 덮어씀」 배지·기본 해제 + changes/경고 펼침, 행 선택) → 커밋 결과(추가/갱신/건너뜀/경고). 기여자 기본값은 본인(수정 가능), 기간 기본값은 이번주(월요일부터, Jira 가져오기와 동일 패턴)
+- **Backend (색인)**: `GET /api/v1/docs/index?q=&kind=&state=&offset=&limit=`(`{items,total,problems}`) · `GET /api/v1/docs/index/summary`(종류별 건수·문제 수) — `routers/doc_index.py` + `services/doc_index.py`(종류별 어댑터, 본문은 읽지 않음, 종류당 최근 2000건).
 - **Backend**: `backend/app/routers/confluence.py` (`/confluence/docs/{search,import,export,pull,remote,settings}` — export·pull 은 `force` 없이는 덮어쓰기 대신 `conflict`) — 세션은 `routers/jira.py` 의 `_confluence_service_verified` 재사용(SSO 자동 재로그인 포함), storage-format ↔ 에디터 HTML 변환은 `services/confluence_storage.py`, 시맨틱 검색은 `GET /work-guides/search` (`services/knowledge_search.py`). 가져오기 커밋 시 문서별 임베딩 재계산(Celery `compute_work_guide_embedding`)이 큐잉된다.
 - **핵심 기능**:
   - Confluence 페이지 → WorkGuide 가져오기 (dry-run 프리뷰, `confluence_page_id` 기준 upsert, 버전 동일 시 unchanged 스킵, 매크로 변환 경고 노출)
   - PEP 문서 → Confluence 게시 (연결 문서는 같은 페이지 새 버전, base64 이미지는 첨부 업로드 후 `ri:attachment` 치환)
   - 동기화 상태 추적: PEP 에서 수정 시 `modified`(재게시 필요) 전이, 실패 시 `error`+사유
   - 가져온 문서는 임베딩 계산 후 AI 검색·내부 LLM 학습(RAG) 소스로 편입
-- **URL 상태(D-029)**: `?q=` · `category` · `status` · `src` (AI 검색 모드는 로컬 — 공유 링크로 서버 검색이 자동 실행되지 않게). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
+- **URL 상태(D-029)**: `?q=` · `kind` · `state` (AI 검색 모드는 로컬 — 공유 링크로 서버 검색이 자동 실행되지 않게). 새로고침·공유·뒤로가기에서 유지(`hooks/useUrlParams`, replace). 모달은 뒤로가기로 닫힌다.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
 

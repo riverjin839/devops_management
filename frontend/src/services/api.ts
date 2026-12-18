@@ -1591,6 +1591,12 @@ export const noticesApi = {
 };
 
 // Mind Map API
+export const docIndexApi = {
+  list: (params: { q?: string; kind?: string; state?: 'problem' | 'ok'; offset?: number; limit?: number }) =>
+    api.get<import('@/types').DocIndexResponse>('/docs/index', { params }),
+  summary: () => api.get<import('@/types').DocIndexSummary>('/docs/index/summary'),
+};
+
 export const sheetsApi = {
   list: (q?: string) => api.get<import('@/types').SheetDocSummary[]>('/sheets', { params: q ? { q } : {} }),
   get: (id: string) => api.get<import('@/types').SheetDoc>(`/sheets/${id}`),
