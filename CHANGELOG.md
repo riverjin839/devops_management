@@ -8,7 +8,22 @@
 
 ## [Unreleased]
 
-1.166.4 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.166.6 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.166.6] - 2026-12-18
+
+### Fixed — 운영·Helm 배포 Secret 평문 제거
+
+- `deploy/k8s/overlays/prod` 가 `SECRET_KEY`·DB 비밀번호 `CHANGE_ME_IN_PRODUCTION` 을 렌더링해, `cd.yml` 배포 때마다 클러스터의 Secret 을 덮어쓰고 SECRET_KEY 기동 가드에 걸리던 것을 없앴다. prod 는 미리 만든 `k8s-monitor-secret` 을 참조하고, `cd.yml` 이 배포 전에 필수 키와 SECRET_KEY 강도를 확인한다. 예전 `prod-k8s-monitor-secret` 은 이관이 필요하다(`docs/DEPLOY_GUIDE.md` §운영 앱 Secret).
+- Helm `values-prod.yaml`·`values-airgap.yaml` 의 평문 값을 없애고 `secrets.existingSecret`(`k8s-monitor-app-secret`)을 참조하게 했다. `values-airgap.yaml` 은 `DEBUG=false` 로 바꿔 기동 가드를 켰다. 기존 Helm 설치는 업그레이드 전에 Secret 을 복사해야 한다(§Helm 앱 Secret).
+
+## [1.166.5] - 2026-12-18
+
+### Fixed — 폐쇄망 배포 Secret 평문 제거
+
+- `deploy/k8s/overlays/airgap` 이 `SECRET_KEY=airgap-secret-key-change-this`·DB 비밀번호 `postgres` 를 평문으로 렌더링하던 것을 없앴다. 앱 Secret 은 `scripts/deploy/deploy-airgap.sh` 가 배포 직전에 무작위 값으로 만들고, 이미 있으면 재사용한다.
+- airgap overlay 를 `DEBUG=false` 로 바꿔 SECRET_KEY 기동 가드(기본값·32자 미만이면 기동 거부)를 켰다. 예전 overlay 로 만든 약한 키가 남은 설치는 배포가 멈추고 안내가 나온다 — `ROTATE_SECRET_KEY=1` 로 새 키를 만들면 저장한 자격증명(Jira·Isilon·LLM 키 등)은 다시 입력해야 한다.
+- `deploy-airgap.sh` 의 overlay 경로(`k8s/overlays/airgap` → `deploy/k8s/overlays/airgap`)가 깨져 `deploy` 가 동작하지 않던 것을 고쳤다.
 
 ### Fixed — white·black 고정색 정리 + lint 잠금 (D-264)
 - 업무 등록·수정의 제목 입력이 다크 테마에서 흰 상자로 뜨던 문제를 고쳤다. 다른 입력칸과 같은 테마 색을 쓴다.

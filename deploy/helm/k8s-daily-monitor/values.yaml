@@ -20,6 +20,9 @@ config:
 
 # -- Secret 설정
 secrets:
+  # -- 미리 만든 앱 Secret 이름. 주면 차트는 Secret 을 만들지 않고(아래 값은 쓰지 않음) 모든 파드가 이 Secret 을 읽는다.
+  # 운영·폐쇄망은 이 방식으로 값을 저장소 밖에 둔다 — 필요한 키는 docs/DEPLOY_GUIDE.md §Helm 앱 Secret.
+  existingSecret: ""
   databaseUser: "postgres"
   databasePassword: "changeme-in-production"
   secretKey: "your-super-secret-key-change-this-in-production"

@@ -15,8 +15,8 @@
 | Phase | 대상 | 진입 명령 | 설정 |
 |---|---|---|---|
 | 1 | 로컬 kind | `bash scripts/deploy/kind-setup.sh up｜reload｜destroy` | `deploy/k8s/overlays/kind/` |
-| 2 | 폐쇄망(air-gap) | `bash scripts/deploy/deploy-airgap.sh all` (registry·CLI·인증정보 대화형 입력) | `values-airgap.yaml` · `deploy/k8s/overlays/airgap/` |
-| 3 | 프로덕션 | `helm install k8s-monitor ./deploy/helm/k8s-daily-monitor -f .../values-prod.yaml -n k8s-monitor --create-namespace` | `values-prod.yaml` · Jenkins + ArgoCD |
+| 2 | 폐쇄망(air-gap) | `bash scripts/deploy/deploy-airgap.sh all` (registry·CLI·인증정보 대화형 입력, 앱 Secret 은 설치 시 생성·재사용 — 저장소에 값 없음) | `values-airgap.yaml` · `deploy/k8s/overlays/airgap/` |
+| 3 | 프로덕션 | `helm install k8s-monitor ./deploy/helm/k8s-daily-monitor -f .../values-prod.yaml -n k8s-monitor` (앱 Secret `k8s-monitor-app-secret` 을 먼저 만든다 — `secrets.existingSecret`) | `values-prod.yaml` · Jenkins + ArgoCD |
 
 네임스페이스: dev = `k8s-monitor-dev`, prod = `k8s-monitor-prod`.
 Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 확인한다.
@@ -39,3 +39,5 @@ Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 �
   `docs/reports/ai-dev-report.html` 갱신 PR 을 연다. PR 제목 `chore(report)` 는 `decide_bump.py` 가 릴리스에서
   제외한다. 문구·진척도·세대 구간 같은 판단 값은 `scripts/report/ai_dev_report_narrative.json` 을 직접 고친다.
 - 필요한 GitHub secrets: `KUBECONFIG_DEV`, `KUBECONFIG_PROD`.
+- **앱 Secret 은 저장소에 값을 두지 않는다**: prod overlay 는 렌더링하지 않고(`cd.yml` 이 배포 전 `k8s-monitor-secret` 의 키·SECRET_KEY 강도 확인),
+  Helm prod/airgap 은 `secrets.existingSecret` 으로 미리 만든 Secret 을 참조한다. 절차 `docs/DEPLOY_GUIDE.md` §운영 앱 Secret · §Helm 앱 Secret.
