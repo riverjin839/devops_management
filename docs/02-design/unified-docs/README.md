@@ -1,6 +1,6 @@
 # 통합 문서 — 설계 계획 (검토용)
 
-> 상태: **계획·목업만** — 코드 변경 없음. 목업 `preview/mockups.html`(브라우저로 열기, 상단 버튼으로 화면 전환).
+> 상태: **1단계(상단바) 구현 · 문서함 이후는 `docs/02-design/documents-hub` 로 대체.** `/assistant/docs`(② 문서함)·`/assistant/docs/:kind/:id`(③ 열람·묻기)는 `/documents`·`/documents/:kind/:id` 로 옮겨 구현했다(2026-12-18) — 아래 `/assistant/docs` 표기는 계획 당시 기록이다. 목업 `preview/mockups.html`(브라우저로 열기, 상단 버튼으로 화면 전환).
 > 요청(2026-12-14): devops_management 안의 모든 문서 관리를 한 페이지로 통합. **우측 상단 챗봇 아이콘이 메인 UI 의 첫 진입점**, **기존 상단바 앱 기능은 모두 제거**.
 > 기반: DEVOPS AI ASSISTANT(`/assistant`, `docs/02-design/devops-ai-assistant/`) · 문서 관리(`/documents`) · 지식 허브(`/docs`).
 
@@ -94,7 +94,7 @@ UI 규칙(`pep-ui-design`): 문서마다 카드 금지 → 시트, 라벨 1~2단
 | 서비스 `services/doc_index/` | 종류별 어댑터(`kinds/{work_guide,ops_note,wiki_page,wiki_doc,arch_doc,ops_report,command,mindmap,trend}.py`)가 같은 행 모양을 낸다. 1단계는 **테이블 추가 없이** 종류별 쿼리 UNION(+ 정렬·페이지네이션은 서비스에서). 느리면 2단계에 `doc_index` 테이블(행 변경 시 upsert) |
 | 권한 | `services/tenant_scope.py` 범위를 종류별 어댑터가 그대로 적용(현재 각 화면과 같은 결과). 위키 원문은 소스 권한 |
 | AI 검색 | 임베딩 있는 종류(가이드·Q&A·위키 청크)는 벡터 검색, 나머지는 ILIKE — 결과에 `match: semantic|keyword` 표시. Ollama 미기동 시 ILIKE 폴백(기존 `knowledge_search.py` 패턴, fail-safe) |
-| 어시스턴트 도구 | `services/assistant/tools.py` 에 `docs_search`(지식 그룹, 읽기) 추가 — `wiki_search`·`ops_notes_search` 를 감싸고 가이드·아키텍처·리포트까지. 결과는 `{kind,id,title,heading,line_range,snippet}` 로 인용 시트에 쓴다. 기존 두 도구는 기능(스킬) 호환을 위해 유지 |
+| 어시스턴트 도구 | `services/assistant/tools.py` 에 `docs_search`(지식 그룹, 읽기) 추가 — `wiki_search`·`ops_notes_search` 를 감싸고 가이드·아키텍처·리포트까지. 결과는 `{kind,id,title,heading,line_range,snippet}` 로 인용 시트에 쓴다. 기존 두 도구는 기능(스킬) 호환을 위해 유지 — **구현됨(2026-12-18, 인용은 `/documents/:kind/:id` 로 연다)** |
 | 문서 범위 대화 | `POST /agent/chat/stream` 의 `context` 에 `doc:{kind,id}` — 해당 문서 본문을 앞에 붙이고 근거를 그 문서로 제한(첨부 파일과 같은 경로) |
 | 마이그레이션 | 1단계 없음. 2단계 `doc_index` 테이블 시 `_safe_*` + 백업 `LOG_TABLES` 아님(재생성 가능 → 백업 제외 목록) |
 
