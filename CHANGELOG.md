@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.162.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.163.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.163.0] - 2026-12-18
 
 ### Changed
 - 글꼴: 전 화면·새 화면 Pretendard 고정 — 설정 > 화면 UI 설정 > 페이지 스타일의 폰트 선택(Outfit·Geist·명조 등)을 없애고 예전에 저장된 페이지 글꼴은 무시한다. Outfit·Geist 번들 삭제, 시트 인쇄도 Pretendard, ESLint 가 다른 글꼴 지정(`font-serif`·`font-[..]`·`font-family`)을 막는다(고정폭·시트 셀 글꼴만 예외).
