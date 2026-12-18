@@ -14,7 +14,7 @@
      현행화·감사 때 삭제하거나 운영 섹션으로 합치지 않는다. 구조가 바뀔 때(테마 추가·표준 컴포넌트 교체·글꼴 변경)만 갱신한다. -->
 
 > **명세 요약** — 아래 세 섹션은 `DESIGN_SYSTEM.md` 의 요약이다. 둘이 다르면 **`DESIGN_SYSTEM.md` 가 우선**이고,
-> 토큰 실측값의 원천은 `frontend/src/index.css` 다. 값은 기본 테마(`light` 슬레이트) 기준이며 바탕 테마 16종 + 강조색 6종에서
+> 토큰 실측값의 원천은 `frontend/src/index.css` 다. 값은 `light` 슬레이트 기준이다(기본 테마는 `manager` — D-262). 바탕 테마 17종 + 강조색 6종에서
 > 모두 달라지므로, 코드에는 아래 값이 아니라 **토큰 이름**을 쓴다.
 
 ## Colors (색상)
@@ -46,9 +46,9 @@
 
 ## Typography (글꼴)
 
-본문은 번들한 Pretendard, 없으면 시스템 폰트 스택(D-260·D-131) — 웹폰트 CDN 금지(폐쇄망). 새 글꼴은 npm 패키지로 번들한다. 상세는 `DESIGN_SYSTEM.md` §3.
+본문 글꼴은 D-260(`docs/DECISIONS.md`) — 번들한 Pretendard, 없으면 시스템 폰트 스택 — 웹폰트 CDN 금지(폐쇄망). 새 글꼴은 npm 패키지로 번들한다. 상세는 `DESIGN_SYSTEM.md` §3.
 
-- **Sans**: `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif`
+- **Sans**: `"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif`
 - **Mono**: `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` — 코드·로그·PromQL·식별자 전용
 - **위계 4단**: 페이지 제목 `text-xl font-semibold`(`PageHeader` 만, 화면당 1개) · 카드 제목 `text-xs font-semibold`(MacCard 내장) ·
   본문 `text-sm` · 보조 `text-xs text-muted-foreground`
@@ -65,7 +65,7 @@
 - **라운딩**: 기본 **각진 모서리**(D-258 — 전 단계가 `--corner` 배율, 기본 0). 둥근 설정에서 카드 `rounded-md` · 버튼/입력 `rounded-xl`(`--radius` 기준 테마 인지). 글자 칩은 `rounded`
 - **ClusterSidebar**: per-cluster 페이지는 `iconOnly` 필수, 메인 사이드바에 flush. 페이지 내 `<select>` 클러스터 선택기 금지
 - **콘솔 패턴**: SSH/exec 화면은 좌(컨트롤)/우(결과) 한 로우, `ExecOutputTabs` + `LogViewer`, 최상단 `useTerminalEnvSync`
-- **실행 버튼**: `RunLogPanel` + `useRunLog` + `useLogPref` — 상세·실시간 로그를 함께 제공하고 "로그 보기" 여부는 사용자가 정한다(§12.9.1)
+- **실행 버튼**: D-261 — 실행 로그 영역 없이 결과만, 오류는 `useToast` 오류 토스트(`useRunLog` 가 모음). 저장된 실행 이력 보기는 기록 화면이라 남는다(§12.9.1)
 - **권한 UX**: operator 이상이 필요한 버튼은 숨기지 않고 `useCanOperate()` 로 `disabled` + 사유(`withHint`)
 - **EmptyState**: 빈 상태는 `common/EmptyState` 만
 - **접근성**: 아이콘 전용 버튼은 `title` + `aria-label`. flyout 항목은 `FlyoutLink`/`FlyoutAction`. 이모지·⚠✓✗ 문자 아이콘 금지
@@ -85,7 +85,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 
 ### 1.1 디자인 시스템 요약
 
-- **테마**: Manager 클래식 `manager` 기본(2026-12~, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 16종 + `system`, 강조색 6종 — 전수는 CLAUDE.md §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
+- **테마**: Manager 클래식 `manager` 기본(D-262, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 17종 + `system`, 강조색 6종 — 전수는 CLAUDE.md §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
 - **레이아웃**: MacCard 섹션 카드(헤더 슬롯 `icon`·`description`·`titleExtra`·`actions`, D-122) + ClusterSidebar(iconOnly, 56px 레일) + 페이지 밀도 `PageShell` 3종(콘솔/허브/문서, D-123). Health Hero(`/cluster-overview`)는 화면 통합으로 제거(D-239) — KPI 타일 행은 예외 없이 금지.
 - **타이포**: Pretendard 번들(D-260) 다음 시스템 폰트 스택(D-131) — sans 는 `tailwind.config.js` `fontFamily.sans` = `index.css` body(한글 Apple SD Gothic Neo·맑은 고딕), mono 는 `ui-monospace` 계열(터미널 기본과 동일). 웹폰트 CDN 없음(폐쇄망 동일 렌더). 위계 4단: h1 `text-xl` · 카드 제목(MacCard) · 본문 `text-sm` · 보조 `text-xs`, 숫자 `tabular-nums`.
 - **차트**: Bullet Chart(SVG) · Sparkline · CheckHistoryHeatmap — Gauge/Pie 비추천.
@@ -114,7 +114,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 | **[조합] 이모지(주석 제외 JSX·TS 줄)** | ~~162~~ → **사용자 데이터만**(클러스터 아이콘 피커·운영레벨·애드온 저장값·리액션·문서 템플릿) | 0 (데이터 예외) | D-126 ✅ |
 | **[조합] EmptyState 공용 import 페이지 / "클러스터를 선택하세요" 구현 방식** | ~~10/72 / 5종~~ → **52/72 / 1종** | 빈 상태 있는 페이지 전부 / 1 | D-124 ✅ |
 | **[조합] 페이지 루트 `max-w-*` 폭 종류** | ~~12+~~ → **3 (PageShell console·hub·doc)** — 62/72 페이지, 예외 10 | 3 (밀도 클래스) | D-123 ✅ — `WIDTH_RE` lint |
-| **[조합] 실행 버튼 로그 미구현 / `RunLogPanel` 사용처** | ~~12 / 7~~ → ~~D-128 범위 0 / 15파일~~ → ~~D-135 범위 0 / 44파일~~ → **D-136 범위 0 / 61파일·화면키 64** (남은 것은 §12.9.1 예외뿐) | 0 / 전부 | D-128 ✅ · D-135 ✅ · D-136 ✅ |
+| ~~**[조합] 실행 버튼 로그 미구현 / `RunLogPanel` 사용처**~~ | ~~12 / 7~~ → ~~D-136 범위 0 / 61파일·화면키 64~~ → **지표 폐기** (2026-12-14 `RunLogPanel` 제거, D-261) | — | D-128·D-135·D-136 → D-261 로 대체 |
 | **[조합] MacCard 수제 헤더 / 카드 안 카드 / `CardHeader` 류 로컬 헬퍼** | ~~약 50 / 3 / 1~~ → **0 / 0 / 0** (반복 아이템 타일·제목 있는 표 카드는 허용) | 0 | D-122 ✅ |
 | **[조합] 외부 웹폰트 CDN / Settings 0 고정 pill** | ~~2(Inter·JetBrains Mono) / 11~~ → **0 / 0** | 0 | D-131 ✅ · D-130 ✅ |
 | **[조합] AI 템플릿 티 2차 — 아이콘 타일 · 측면 강조선 · `text-3xl+`/`font-bold` · `Sparkles` · focus 없는 hover 버튼** | ~~13 · 10 · 72 · 7 · 11~~ → **0 · 0 · 0 · 0 · 0** (2026-12-04) | 0 | D-249~D-255 ✅ — `SLOP_RE` lint |
@@ -138,6 +138,7 @@ _최근 감사일: **2026-10-13** (R-4 10차 — AI 개발티 조합 수준 전�
 ## 2. 개선포인트 백로그 (Backlog)
 
 상태: `대기` → `진행중` → `완료`/`보류`. ID 는 재사용 금지(행 삭제 금지, 상태만 갱신).
+**결정의 현행 여부(유효/대체됨)는 `docs/DECISIONS.md` 가 원천이다** — 새 D-번호는 이 표와 결정 대장에 함께 등록한다.
 심각도: `높음`(사용성·접근성 실질 저해) / `중간`(일관성 훼손) / `낮음`(cosmetic).
 
 | ID | 영역 | 문제 | 사용자 영향 | 심각도 | 상태 | 비고 |
@@ -691,6 +692,8 @@ Cilium Monitor·Hubble 라이브 스트림의 실행 로그 생략(§12.9.1 예�
 | D-258 | 조합 | **(2026-12-04) 모서리 기본값을 각진(square) 패턴으로** — 사용자 결정("rounded 보다 square 패턴"). D-256·D-257 의 라운딩 문제(입력 12px > 카드 6px, 알약형 칩)를 라운딩 축소가 아니라 각진 기본값으로 해결 | 말랑한 템플릿 인상 제거, 입력·버튼·카드 모서리 관계 일치 | 중간 | 완료 (2026-12-04) | Tailwind `rounded-sm~2xl` 과 index.css 고정 radius 가 `--corner`(기본 0) 배율을 곱한다. 설정 > 화면 「모서리」(`CornerSettings`·`stores/cornerStore.ts`, `<html data-corners="rounded">`)로 둥근 모서리 선택 가능. 글자 칩 `rounded-full` 222곳 → `rounded`(점·아바타·스위치·숫자 배지는 원형 유지). SVG 다이어그램 `rx`·차트 툴팁은 그림 요소라 유지 |
 | D-259 | 조합 | **(2026-12-17) 첫 화면 DevOps 홈의 예외** — 사용자 결정(목업 「DEVOPS MANAGER 랜딩」). 서비스 런처라 §12.12 의 카드 그리드 금지·큰 제목 금지·설명 hover 를 이 화면에서만 푼다 | 첫 화면이 서비스 입구 역할을 하도록 | 낮음 | 완료 (2026-12-17) | `pages/DevopsHomePage.tsx` 한정: 서비스 카드 3×2(카드 안 한 줄 설명), 반투명 `bg-card/50`+blur 와 뒤쪽 색 번짐(방사형 3색, `--chart-*`). 2026-12-17 개정(목업 「DevOps 홈 (main 현재 · 편집용)」): 보이는 제목·히어로 판을 없애고(h1 `sr-only`) 카드 묶음을 화면 높이 가운데, 공지 줄은 카드 아래. 아이콘은 색 칩 대신 선 아이콘 46px + 오른쪽 아래 기능 미니 배지(`--chart-*` 55%, 원형 — 점 취급으로 `rounded-full`), 그림자 절반. hover 는 `transition-colors`(이동·확대 없음). 다른 화면에 옮기지 않는다 |
 | D-260 | 타이포 | **(2026-12-17) 본문 글꼴 Pretendard 번들** — 사용자 결정(목업 글꼴과 맞춤). D-131 이 CDN 이 폐쇄망에서 실패해 걷었던 Pretendard 를 CDN 없이 이미지 안에 넣는다 | 목업·운영 화면 글꼴 일치, 한글·영문 혼합 줄이 고름 | 중간 | 완료 (2026-12-17) | npm `pretendard` dynamic subset 을 `main.tsx` 에서 import(woff2 92조각, `dist/assets` 3.1MB — 쓰인 글자 범위만 받음). `index.css` body 2곳·`tailwind.config.js` `fontFamily.sans` 맨 앞에 `"Pretendard Variable", Pretendard`, 기존 시스템 스택은 대체로 유지. 외부 요청 0 확인(Playwright) |
+| D-261 | 실행 표시 | **(2026-12-14) 실행 로그 패널·「로그 보기」 제거, 오류는 토스트** — 사용자 결정(CLAUDE.md riverjin839 custom 요청). D-089·D-108·D-128·D-135·D-136·D-164 를 대체. 저장된 실행 이력 보기·명령 감사 기록(`command_trace`)은 남김 | 실행 버튼마다 로그 패널이 붙어 화면이 무겁다 | 높음 | 완료 (2026-12-14) | `RunLogPanel`·`ExecLogPanel`·`useLogPref` 제거, `useRunLog` 가 error/warn 을 토스트 한 번으로(v1.145.0). 결정 대장 등록(2026-12-18) — `docs/DECISIONS.md` |
+| D-262 | 테마 | **(2026-12-11) 기본 바탕 테마 Manager 클래식** — 사용자 결정. 신규 사용자·알 수 없는 저장값의 기본이 `light` → `manager`, 저장된 `light` 는 1회 `manager` 로 옮김(v1.136.0). D-001 의 기본 테마 서술을 대체 | 문서마다 기본 테마가 달라 새 화면이 `light` 기준으로 만들어진다 | 중간 | 완료 (2026-12-11) | `themeStore.ts` `DEFAULT_THEME`. 결정 대장 등록(2026-12-18) — `docs/DECISIONS.md` |
 ---
 
 ## 3. 고도화 로드맵 (Roadmap)
