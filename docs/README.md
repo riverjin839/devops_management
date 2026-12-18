@@ -42,6 +42,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [03-analysis/check-matrix-commercial-review.md](03-analysis/check-matrix-commercial-review.md) — **점검 매트릭스 상용화 전면 재검토(2026-10)**: 상용화 불가 판정 원인(테넌트 격리·값 유실·실행 피드백·스케줄러·직관성) 감사와 조치, 잔여 백로그, 재검증 체크리스트
 - [03-analysis/ai-look-audit-2026-10.md](03-analysis/ai-look-audit-2026-10.md) — **AI 개발티 조합 수준 감사(2026-10)**: 페이지 헤더 템플릿·KPI 타일 복붙·정상 과잉 채색·무지개 팔레트·카드 남용·밀도·빈 상태·이모지·용어 전수 증거(file:line), 화면별 매트릭스, D-117~D-134 백로그, DESIGN_SYSTEM §12.12 조합 규칙 근거, 재집계 명령·재검증 체크리스트
 - [03-analysis/ai-look-audit-2026-12.html](03-analysis/ai-look-audit-2026-12.html) — **AI 템플릿 티 재감사(2026-12)**: §12.12 이후 남은 7개 패턴(모달 아이콘 타일·측면 강조선·큰 숫자 카드·템플릿 이모지·AI 반짝이·굵은 제목·hover 전용 버튼) file:line 과 변경 전후 목업, UI/UX 스킬 코드 결함(S1~S5), 백로그 등재안 D-248~D-255
+- [03-analysis/audit-2026-12.md](03-analysis/audit-2026-12.md) — **바이브코딩 구조 진단(2026-12)**: AI 작업용 문서 비대·원천 충돌(C-1~C-5)·디자인 스킬 중복·디자인 준수 지표·k8s 배포 위생 진단과 main 기준 검증 결과(§6 — 보정·누락 발견, airgap 배포 경로·DEBUG 가드 우회), 확정 실행 계획·사용자 확인 질문
 - [03-analysis/backend-language-migration-review.md](03-analysis/backend-language-migration-review.md) — **백엔드 언어 변경(Python→TypeScript) 검토**: 무응답 원인(스레드풀 고갈)·타입 게이트 부재 실측, 권고 = 변경하지 않음
 - [03-analysis/personalization-review.md](03-analysis/personalization-review.md) — **개인화 설정 상용화 검토**: 배포 후 사이드바 설치 목록 초기화 버그 원인(전역 sentinel + 운영 DB pytest)·수정, 남은 P1/P2 과제
 - [03-analysis/k8s-allocation-audit-2026-07.md](03-analysis/k8s-allocation-audit-2026-07.md) — K8S 자원 관리 화면 감사(2026-07)
