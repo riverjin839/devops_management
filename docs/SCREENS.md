@@ -364,7 +364,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **[2026-12-17] 클러스터 시트 하나로** — 상태 탭의 왼쪽 클러스터 목록(펼침 트리, `ManagerClusterList`)과 오른쪽 상태 그리드(`ManagerStatusGrid`)를
 > **클러스터 시트**(`ManagerClusterSheet`) 하나로 합쳤다 — 같은 문제를 두 번 그리던 것을 없앴다. 행 = 클러스터(운영 레벨 묶음, 위험·경고 먼저),
-> 열 = 상태 · 클러스터(→ 클러스터 화면, 구성 문제·AI 이슈 배지) · **K8S**(문제 서비스 이름) · **노드 OS**(첫 사유) · **앱**(`이름 ready/total`, 등록 없으면 —) ·
+> 열 = 상태 · 클러스터(→ 클러스터 화면 — 이름만, 구성 문제·AI 이슈 개수 배지는 2026-12-18 뺐다) · **K8S**(문제 서비스 이름) · **노드 OS**(첫 사유) · **앱**(`이름 ready/total`, 등록 없으면 —) ·
 > **점검**(운영 점검 + 점검 매트릭스 문제 항목 — 「이름 외 N」) · 버전 · 노드. 이상 칸만 상태색 + 짧은 사유(전문은 칸 hover, 누르면 해당 화면), 정상 칸은 회색 점.
 > 행 상태·접기는 점검 매트릭스까지 합친 레벨로 판정한다(개요 `level` 에 없는 매트릭스 문제도 위로). 정상 클러스터는 묶음마다 「정상 N개 · 이름들」 한 줄로 접힌다(누르면 펼침).
 > 카드 머리 = 상태별 개수 + 「+」 앱 서비스 등록(`ManagerAppDialog`, 클러스터는 대화상자에서). 오른쪽은 **DevOps 서비스** 시트(`ManagerDevopsList` — 상태 · 서비스(종류 아이콘) · 문제,
@@ -408,7 +408,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 - **[2026-12-17 목업 Page 2] 탭 = 상태 / 모든 문제 / 구성** — 「AI 운영」 탭과 상태 탭 오른쪽 「DevOps 서비스」 시트는 K8S 화면이 아니라 화면에서 뺐다.
   클러스터 시트가 전체 폭이고 상태 열·카드 머리 상태별 개수도 지웠다. AI 운영·DevOps 서비스는 숨김 주소 `?tab=ai`(리포트 알림·설정 링크)·`?tab=devops` 로만 열린다(탭 버튼 없음).
   상단바 셀렉트 목록은 이름만(상태·버전·노드 수는 hover), 요약 줄 없음, 글자 폭 반투명 상자(`rounded-home` — 모서리 설정과 무관하게 둥글게).
-- **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/manager/clusters/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE → `RunLogPanel` + `useLogPref('llm-ops-report')`, 중지는 로그 따라가기만 멈춤). 상태 탭 클러스터 행에 `AiBadge`(열린 AI 이슈). Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
+- **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/manager/clusters/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE → `RunLogPanel` + `useLogPref('llm-ops-report')`, 중지는 로그 따라가기만 멈춤). 상태 탭 클러스터 행의 `AiBadge`(열린 AI 이슈)는 2026-12-18 뺐다. Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
 - **(2026-12-17 지움) 라이프사이클 탭(2026-12-09 목업 · 12-10 시트 · 12-11 실제 데이터)**: `?tab=lifecycle` — `GET /api/v1/lifecycle/overview`(저장된 최신 판정만 읽음, 판정 없음). 「라이프사이클」 시트(행 = 클러스터, 문제 먼저·정상은 「정상 N개」로 접기 / 열 = 상태 · 클러스터 · 운영 레벨 · 단계(미지정이면 「Day 2 운영 미지정」) · Day 0~3 · 문제(필수 미통과·경고 수)). Day 칸 = 지난 단계 「완료」 · 현재 단계 `통과/전체`(문제면 상태 아이콘) · 다음 단계 「–」, 개수 사유는 칸 hover. 아래 「<클러스터>」 시트(행 = Day — 상태 · 진행 · 통과 · 현재 단계 문제 항목 · 「점검」 → K8S 인스펙터 `?groups=dayN`). 단계별 수·문제는 K8S 인스펙터 DAY 그룹 결과로 센다. `components/manager/lifecycle/{LifecycleTab.tsx,meta.ts}` · `useLifecycleOverview`. 백엔드 `routers/lifecycle.py` 는 이 개요 하나만 둔다.
 
 - **클러스터 셀렉트(2026-12-17)**: 전역 상단바 왼쪽 「K8S | <클러스터> ▾」(`ManagerClusterSelect`, Manager 화면에서만 — 첫 화면은 「전체」). 펼치면 「전체 N · 위험 x · 경고 y」 + 운영 레벨별 등록 클러스터(`LevelIcon`·이름·버전 · 노드 수, 지금 클러스터 강조) + 「전체 클러스터」·「클러스터 관리」. 고르면 클러스터 화면(클러스터 화면 안에서는 같은 뷰, 전환 가드 D-244). 옛 상단 메뉴(클러스터·노드·진단·감사·차트·관리)는 지웠다 — 뷰는 클러스터 화면 탭, 감사·설정은 사용자 메뉴, 서버 사양·공통 서비스는 ⌘K.
