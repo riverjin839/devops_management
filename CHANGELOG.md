@@ -8,7 +8,9 @@
 
 ## [Unreleased]
 
-1.163.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.164.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.164.0] - 2026-12-18
 
 ### Added
 - **K8S MANAGER ▸ NIC 탭** — 클러스터를 골라 노드 물리 NIC 를 시트 한 장으로 본다: Node · Iface · Bond · LACP(Rate·해시·miimon·Aggregator) · 제조사 · Ring RX/TX 현재·최대 · 채널 · 전일 대비 변경. 문제 노드가 먼저 오고 정상 노드는 접힌다. 머리글을 누르면 그 열로 정렬된다. 실시간(1분마다 갱신, 멈춤 가능)과 기준일(매일 00:30 일 스냅샷, 90일 보관) 두 보기, 검색·문제만·CSV. 노드 에이전트(Python·Rust)와 SSH 수집이 NIC 의 PCI 제조사 ID 를 함께 읽는다. Backend: `GET /nic-watch/clusters/{id}/inventory` · `services/nic_watch/inventory.py` · `models/node_nic_daily.py` · beat `nic-daily-snapshot`. Frontend: `components/manager/ManagerNicTab.tsx` · `lib/landing.ts`(홈과 같은 뒤 빛 번짐).
