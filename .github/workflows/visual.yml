@@ -20,7 +20,8 @@ concurrency:
 
 jobs:
   screenshots:
-    runs-on: ubuntu-latest
+    # ubuntu-latest(26.04)에는 playwright 1.44 --with-deps 가 찾는 libasound2 가 없어 설치가 실패한다.
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
 
     services:
