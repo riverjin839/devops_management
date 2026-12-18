@@ -10,6 +10,10 @@
 
 1.166.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Docs — 디자인 작업 진입점 결정 등록
+
+- 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`)과 `impeccable-*` 에이전트 아카이브, 화면 작업 진입점 `pep-ui-design` 단일화를 결정 D-263 으로 `docs/DECISIONS.md`·`DESIGN.md` §2 에 등록했다. 앱 동작 변경 없음.
+
 ## [1.166.1] - 2026-12-18
 
 ### Docs — 결정 대장(`docs/DECISIONS.md`)

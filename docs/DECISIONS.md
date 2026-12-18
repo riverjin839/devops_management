@@ -304,3 +304,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-260 | 본문 글꼴 Pretendard 번들 | 유효 | 2026-12-17 | `DESIGN.md:694` (R-4 16차) · `DESIGN_SYSTEM.md` §3 |
 | D-261 | 실행 로그 패널·「로그 보기」 제거, 오류는 토스트 | 유효 | 2026-12-14 | `DESIGN.md:695` (§2 결정 등록) · `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 |
 | D-262 | 기본 바탕 테마 Manager 클래식 | 유효 | 2026-12-11 | `DESIGN.md:696` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
+| D-263 | 화면·디자인 작업 진입점은 `pep-ui-design` 하나, 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`) 아카이브 | 유효 | 2026-12-18 | `DESIGN.md` §2 (결정 등록) · `CLAUDE.md` 화면 작업 진입 순서 · `.claude/skills/README.md` |
