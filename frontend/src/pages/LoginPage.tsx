@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils';
 /** SSO 콜백 경로 — 미로그인 상태에서는 AuthGate 가 어느 경로든 이 화면을 그리므로 여기서 분기한다. */
 const OIDC_CALLBACK_PATH = '/auth/callback';
 
-/** 서버 콜백·교환 실패 사유 코드(`/login?error=`) → 문구 키. 코드 목록은 backend oidc_service.ERROR_CODES. */
+/** 서버 콜백·교환 실패 사유 코드(`/login?error=`) → 문구 키. 코드 목록은 backend oidc_service·token_sso_service 의 ERROR_CODES. */
 const SSO_ERROR_KEYS: Record<string, keyof TranslationResource['login']['ssoError']> = {
   disabled: 'disabled',
   rate_limited: 'rateLimited',
@@ -33,7 +33,12 @@ const SSO_ERROR_KEYS: Record<string, keyof TranslationResource['login']['ssoErro
   user_inactive: 'userInactive',
   provision_failed: 'provisionFailed',
   exchange_failed: 'exchangeFailed',
+  token_missing: 'tokenMissing',
+  verify_failed: 'verifyFailed',
+  verify_rejected: 'verifyRejected',
 };
+
+const SSO_BUTTON = 'w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-secondary text-foreground border border-border rounded-md hover:bg-secondary/80 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary';
 
 export function LoginPage() {
   const { pathname } = useLocation();
@@ -69,6 +74,13 @@ function LoginForm() {
     staleTime: 60_000,
     retry: false,
   });
+  // D-264 — 사내 토큰 SSO. 자동 진입이 켜져 있으면 로그인 폼 없이 SSO 로그인 페이지로 보낸다.
+  const { data: tokenSso } = useQuery({
+    queryKey: ['auth', 'token-sso-config'],
+    queryFn: async () => (await authApi.tokenSsoConfig()).data,
+    staleTime: 60_000,
+    retry: false,
+  });
   // 가입 신청 창구 — 관리자가 켰을 때만 링크를 그린다(조회 실패 = 닫힘).
   const { data: signupCfg } = useQuery({
     queryKey: ['auth', 'signup-config'],
@@ -82,6 +94,14 @@ function LoginForm() {
   const here = `${location.pathname}${location.search}`;
   const ssoReturnTo = returnTo
     ?? (location.pathname === '/' || location.pathname === '/login' || location.pathname === OIDC_CALLBACK_PATH ? null : here);
+
+  // 실패해 돌아온 경우(?error=)는 자동 진입하지 않는다 — SSO 와 PEP 사이를 계속 오가지 않게.
+  // 비밀번호 로그인이 필요한 관리자는 /login?local=1 로 연다.
+  const localLogin = new URLSearchParams(location.search).get('local') === '1';
+  const autoSso = !!tokenSso?.autoRedirect && !ssoErrorCode && !localLogin;
+  useEffect(() => {
+    if (autoSso) window.location.assign(authApi.tokenSsoLoginUrl(ssoReturnTo));
+  }, [autoSso, ssoReturnTo]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,6 +135,17 @@ function LoginForm() {
       setSubmitting(false);
     }
   };
+
+  if (autoSso) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          {t('login.ssoRedirecting', { name: tokenSso?.displayName })}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
@@ -217,22 +248,34 @@ function LoginForm() {
           </button>
         </form>
 
-        {sso?.enabled && (
+        {(sso?.enabled || tokenSso?.enabled) && (
           <>
             <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
               <span className="h-px flex-1 bg-border" />
               {t('login.or')}
               <span className="h-px flex-1 bg-border" />
             </div>
-            {/* 링크 이동 — 서버가 state·PKCE 를 만들고 IdP 로 302 한다(axios 호출이 아니다). */}
+            {/* 링크 이동 — 서버가 state 를 만들고 IdP·SSO 로그인 페이지로 302 한다(axios 호출이 아니다). */}
+            {sso?.enabled && (
             <a
               href={authApi.oidcLoginUrl(ssoReturnTo)}
               aria-label={t('login.ssoAria', { name: sso.displayName })}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-secondary text-foreground border border-border rounded-md hover:bg-secondary/80 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+              className={SSO_BUTTON}
             >
               <ShieldCheck className="w-4 h-4" aria-hidden="true" />
               {t('login.sso', { name: sso.displayName })}
             </a>
+            )}
+            {tokenSso?.enabled && (
+            <a
+              href={authApi.tokenSsoLoginUrl(ssoReturnTo)}
+              aria-label={t('login.ssoAria', { name: tokenSso.displayName })}
+              className={cn(SSO_BUTTON, sso?.enabled && 'mt-2')}
+            >
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              {t('login.sso', { name: tokenSso.displayName })}
+            </a>
+            )}
           </>
         )}
 

@@ -7932,6 +7932,34 @@ export interface SignupSettings {
   oidcEnabled: boolean;
 }
 
+/** 사내 토큰 SSO 설정(관리자) — backend routers/auth_token_sso.py TokenSsoSettingsOut. */
+export interface TokenSsoSettings {
+  enabled: boolean;
+  autoRedirect: boolean;
+  displayName: string;
+  loginUrl: string;
+  returnParam: string;
+  tokenCookie: string;
+  verifyUrl: string;
+  bodyFormat: 'json' | 'form';
+  /** JSON 객체 문자열 — {token}·{client_ip}·{client_id}·{service_key}·{cookie:이름} 자리표시자. */
+  requestTemplate: string;
+  clientId: string;
+  hasServiceKey: boolean;
+  serviceKeyHeader: string;
+  successPath: string;
+  successValues: string;
+  usernamePath: string;
+  displayNamePath: string;
+  emailPath: string;
+  autoProvision: boolean;
+  defaultRole: 'viewer' | 'operator';
+  publicBaseUrl: string;
+  caBundle: string;
+  timeoutSeconds: number;
+  callbackUrl: string;
+}
+
 export interface SignupRequestItem {
   id: string;
   username: string;
