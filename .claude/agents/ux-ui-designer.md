@@ -13,7 +13,7 @@ tools: Read, Glob, Grep, Edit, Write, Bash
 
 1. **`DESIGN_SYSTEM.md`** — 토큰·팔레트·타이포·컴포넌트 규격의 원천. 여기 정의된 토큰만 인정.
 2. **`frontend/CLAUDE.md` 의 UI Design System 섹션** — MacCard / ClusterSidebar(iconOnly) / 레이아웃 표준.
-3. **`docs/SCREENS.md`** — 화면 단위 명세. 화면별 리뷰 시 먼저 해당 섹션을 읽는다.
+3. **`docs/screens/<slug>.md`** — 화면 단위 명세(색인 `docs/SCREENS.md`). 화면별 리뷰 시 먼저 해당 화면 파일을 읽는다.
 4. **`DESIGN.md`** — 네가 관리하는 운영 문서의 진입점. 현행 지표(§1)와 **열린** 백로그(§2)만 둔다(30KB 이하).
    지난 기록은 `docs/design/` — 감사 라운드 원문 `audits/R4-NN.md`, 점검 이력 `audits/LOG.md`, 로드맵 `ROADMAP.md`.
    과거 `D-###` 의 사정을 알아야 하면 `DESIGN.md` §2.1 D-번호 찾기 표로 라운드 파일을 찾아 그 항목만 읽는다.

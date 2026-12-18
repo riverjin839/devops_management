@@ -1,6 +1,6 @@
 ---
 name: docs-sync
-description: 기능 추가/변경 후 저장소 문서(README, CLAUDE.md, CODE_MAP.md, docs/SCREENS.md, docs/README.md, CHANGELOG.md)를 코드와 동기화할 때 사용. 새 라우터/페이지/모델/환경변수를 추가했거나, CI 의 docs-sync 검사가 실패했거나, "문서 업데이트해줘"라는 요청이 오면 이 스킬을 따른다. 모든 feat/fix PR 은 머지 전에 이 체크리스트를 통과해야 한다.
+description: 기능 추가/변경 후 저장소 문서(README, CLAUDE.md, CODE_MAP.md, docs/SCREENS.md·docs/screens/, docs/README.md, CHANGELOG.md)를 코드와 동기화할 때 사용. 새 라우터/페이지/모델/환경변수를 추가했거나, CI 의 docs-sync 검사가 실패했거나, "문서 업데이트해줘"라는 요청이 오면 이 스킬을 따른다. 모든 feat/fix PR 은 머지 전에 이 체크리스트를 통과해야 한다.
 ---
 
 # docs-sync — 문서-코드 동기화 절차
@@ -21,7 +21,7 @@ python3 scripts/docs/check_docs_sync.py
 
 | 코드 변경 | 반드시 갱신 | 조건부 갱신 |
 |---|---|---|
-| 새 프론트 페이지 / App.tsx 라우트 | `docs/SCREENS.md` 화면 섹션, `CODE_MAP.md` | 사이드바 메뉴 신설이면 `README.md` 핵심 기능표 |
+| 새 프론트 페이지 / App.tsx 라우트 | `docs/screens/<slug>.md` 화면 파일 + `docs/SCREENS.md` 색인 한 줄, `CODE_MAP.md` | 사이드바 메뉴 신설이면 `README.md` 핵심 기능표 |
 | 새 백엔드 라우터 (`backend/app/routers/*.py`) | `CODE_MAP.md` | 주요 API 그룹이면 `backend/CLAUDE.md` API Reference 그룹표 |
 | 새 모델/테이블 | `CODE_MAP.md` | 핵심 도메인이면 `backend/CLAUDE.md` Database Schema |
 | `config.py` Settings 에 환경변수 추가 | **`docs/ENVIRONMENT.md`**, `.env.example` | 배포 관련이면 `docs/DEPLOY_GUIDE.md` |
@@ -30,13 +30,17 @@ python3 scripts/docs/check_docs_sync.py
 | `docs/` 에 새 문서 추가 | `docs/README.md` 인덱스 | — |
 | UI 컨벤션/컴포넌트 표준 변경 | **`DESIGN_SYSTEM.md` §12 구현 표준** | 불변 규칙이 바뀌면 `frontend/CLAUDE.md` UI Design System 요약 |
 | 새 스킬 추가 (`.claude/skills/`) | `.claude/skills/README.md` 수록표 | — |
-| 화면 구조가 크게 바뀐 기존 페이지 | `docs/SCREENS.md` 해당 섹션 | — |
+| 화면 구조가 크게 바뀐 기존 페이지 | 해당 `docs/screens/<slug>.md` | 화면명·라우트가 바뀌면 `docs/SCREENS.md` 색인 행 |
 | 릴리스(버전업) | `scripts/release/bump_version.py` 가 자동 처리 | `/release` 스킬 참고 |
 
 ## 2. 갱신 요령
 
-- **SCREENS.md**: 헤딩에 라우트를 백틱으로 포함해야 검사기가 인식한다 —
-  `### 화면명 (\`/route\`)`. 기존 섹션 형식(UX/UI/Frontend/Backend/핵심 기능)을 따른다.
+- **화면 명세(`docs/screens/`)**: 화면 1개 = 파일 1개. 새 라우트는 `docs/screens/<slug>.md`(슬러그 = 라우트에서
+  `:param` 을 뺀 경로를 `-` 로 이은 것, 예 `/manager/clusters/:id/changes` → `manager-clusters-changes.md`)를 만들고
+  첫 줄 헤딩에 라우트를 백틱으로 넣는다 — `# 화면명 (\`/route\`)`. 다른 화면 파일의 형식(UX/UI/Frontend/Backend/핵심 기능)을 따르고,
+  `docs/SCREENS.md` 색인의 해당 그룹 표에 `| 화면명 | \`/route\` | [\`slug.md\`](screens/slug.md) |` 한 줄을 추가한다.
+  검사기는 App.tsx 의 모든 라우트가 `docs/screens/*.md` 어딘가에 백틱으로 있는지(redirect 별칭은 대상 화면 본문에 적어도 된다),
+  모든 화면 파일이 색인에 링크됐는지 본다.
 - **CODE_MAP.md**: 파일명이 본문에 존재하기만 하면 검사 통과. 도메인 그룹 표에 한 줄
   (파일명 + 한 줄 설명) 추가한다. 장문 설명 금지 — 지도이지 명세서가 아니다.
 - **CLAUDE.md**: **매 세션 자동 로드되는 유일한 문서라 토큰 예산이 곧 비용이다.** 전역
