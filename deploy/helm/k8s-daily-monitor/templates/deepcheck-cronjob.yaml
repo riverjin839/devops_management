@@ -43,7 +43,7 @@ spec:
                 - configMapRef:
                     name: k8s-monitor-config
                 - secretRef:
-                    name: k8s-monitor-secret
+                    name: {{ include "k8s-daily-monitor.secretName" . }}
               resources:
                 {{- toYaml .Values.deepcheck.resources | nindent 16 }}
 {{- end }}

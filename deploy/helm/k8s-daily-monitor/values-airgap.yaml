@@ -10,12 +10,12 @@ global:
   #   - name: registry-secret
 
 config:
-  debug: "true"
+  debug: "false"
   checkIntervalMinutes: "5"
 
+# 앱 Secret 은 저장소에 두지 않는다 — 설치 전에 클러스터에 만들어 둔다(docs/DEPLOY_GUIDE.md §Helm 앱 Secret)
 secrets:
-  databasePassword: "postgres"
-  secretKey: "airgap-secret-key-change-this"
+  existingSecret: "k8s-monitor-app-secret"
 
 backend:
   replicaCount: 1

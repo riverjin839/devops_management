@@ -251,10 +251,14 @@ airgap overlay 는 앱 Secret(`k8s-monitor-secret`)을 렌더링하지 않는다
 bash scripts/deploy/deploy-airgap.sh build
 bash scripts/deploy/deploy-airgap.sh push
 
+# 앱 Secret 을 먼저 만든다 (values-airgap 은 Secret 을 렌더링하지 않는다 — §Helm 앱 Secret)
+kubectl create namespace k8s-monitor
+kubectl create secret generic k8s-monitor-app-secret -n k8s-monitor --from-env-file=app-secret.env
+
 # Helm으로 배포
 helm install k8s-monitor ./deploy/helm/k8s-daily-monitor \
   -f ./deploy/helm/k8s-daily-monitor/values-airgap.yaml \
-  -n k8s-monitor --create-namespace
+  -n k8s-monitor
 
 # 업그레이드
 helm upgrade k8s-monitor ./deploy/helm/k8s-daily-monitor \
@@ -330,8 +334,7 @@ bash scripts/deploy/deploy-airgap.sh check    # K8s API 서버 헬스 체크
 | 항목 | 기본값 | 설명 |
 |------|--------|------|
 | `global.imageRegistry` | `10.61.162.101:5000` | Private Registry 주소 — **반드시 자기 환경 값으로 변경** (`--set` 도 가능) |
-| `secrets.databasePassword` | `postgres` | DB 비밀번호 — 운영 전 변경 |
-| `secrets.secretKey` | `airgap-secret-key-change-this` | 앱 시크릿 키 — 운영 전 변경 |
+| `secrets.existingSecret` | `k8s-monitor-app-secret` | 앱 Secret 이름 — 차트가 만들지 않고 미리 만든 Secret 을 참조한다(§Helm 앱 Secret). `DEBUG=false` 라 SECRET_KEY 가 기본값·32자 미만이면 기동하지 않는다 |
 | `nodePort.frontend` | `30080` | Frontend NodePort |
 | `nodePort.backend` | `30800` | Backend NodePort |
 | `ollama.model` | `qwen2.5-coder:7b` | 폐쇄망 LLM 모델(사전 적재 커스텀 이미지 기준). AI 점검/요약 사용 시 |
@@ -350,6 +353,31 @@ GitHub Release) → `cd.yml`(Kustomize 배포 — **숫자 버전 태그로만**
 상세는 [branch-tag-strategy.md](branch-tag-strategy.md). prod 배포·롤백은 Actions 에서 `cd.yml` 을 수동 실행하고
 `environment`·`version`(예: `1.86.0`)을 입력한다.
 필요 GitHub secrets: `KUBECONFIG_DEV`, `KUBECONFIG_PROD`.
+
+### 운영 앱 Secret (Kustomize prod)
+
+prod overlay 는 앱 Secret 을 렌더링하지 않는다 — 값이 저장소에 남지 않고, `cd.yml` 의 apply 가 클러스터에 만든 Secret 을
+덮어쓰지 않는다. `k8s-monitor-prod` 에 **`k8s-monitor-secret`**(prefix 없음)을 한 번 만들어 두면 `cd.yml` 이 배포 전에
+있는지·필수 키·SECRET_KEY 강도(기본값 아님, 32자 이상)를 확인하고, 아니면 배포를 멈춘다.
+
+```bash
+# app-secret.env — 저장소에 커밋하지 않는다
+DATABASE_USER=postgres
+DATABASE_PASSWORD=<24자 이상 무작위>
+SECRET_KEY=<openssl rand -hex 32 등 32자 이상>
+DATABASE_URL=postgresql://postgres:<DATABASE_PASSWORD>@prod-postgres:5432/k8s_monitor
+REDIS_URL=redis://prod-redis:6379/0
+CELERY_BROKER_URL=redis://prod-redis:6379/0
+CELERY_RESULT_BACKEND=redis://prod-redis:6379/0
+```
+
+```bash
+kubectl create secret generic k8s-monitor-secret -n k8s-monitor-prod --from-env-file=app-secret.env
+```
+
+- **기존 설치 이관**: 예전 overlay 는 `prod-k8s-monitor-secret` 을 `CHANGE_ME_IN_PRODUCTION` 값으로 렌더링했다. 값을
+  확인해 위 이름으로 새로 만들고(DB 볼륨이 이미 있으면 `DATABASE_PASSWORD` 는 기존 값을 유지), 다음 배포 후 예전 Secret 은
+  지운다. SECRET_KEY 를 바꾸면 로그인이 풀리고 화면에 저장한 자격증명(Jira·Isilon·LLM 키 등)은 다시 입력해야 한다.
 
 **폐쇄망/온프레미스 대안**으로 Jenkins(CI) + ArgoCD(CD) 조합을 아래에 설명한다 —
 외부 GitHub Actions 러너 접근이 불가한 환경에서 사용한다.
@@ -481,13 +509,40 @@ argocd app sync k8s-daily-monitor
 | `values-airgap.yaml` | 폐쇄망 | Private Registry, 1 replica, NodePort |
 | `values-prod.yaml` | 운영 | 2+ replicas, Ingress, HPA 활성화 |
 
+#### Helm 앱 Secret
+
+`values-prod.yaml`·`values-airgap.yaml` 은 `secrets.existingSecret: k8s-monitor-app-secret` 이라 차트가 Secret 을
+만들지 않고, 설치 전에 만든 Secret 을 참조한다(값이 values 파일에 남지 않는다). `values.yaml`·`values-dev.yaml` 은
+지금처럼 차트가 개발용 값으로 `k8s-monitor-secret` 을 만든다.
+
+Secret 에 넣을 키 — 차트 `templates/secret.yaml` 이 만드는 키와 같다:
+
+| 키 | 비고 |
+|---|---|
+| `DATABASE_USER` · `DATABASE_PASSWORD` | postgres StatefulSet 도 이 값으로 DB 를 초기화한다 |
+| `SECRET_KEY` | 32자 이상, 기본값 금지 (`openssl rand -hex 32`) |
+| `DATABASE_URL` | `postgresql://<user>:<password>@postgres:5432/k8s_monitor` |
+| `REDIS_URL` · `CELERY_BROKER_URL` · `CELERY_RESULT_BACKEND` | `redis://redis:6379/0` |
+| `SUPERPOD_INGEST_TOKEN` · `SLACK_WEBHOOK_URL` · `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASSWORD` · `SMTP_FROM` · `SMTP_USE_TLS` | 쓰지 않으면 빈 값 |
+| `LLM_API_KEY` | `llm.apiKey` 를 쓰던 경우만 |
+
+```bash
+kubectl create secret generic k8s-monitor-app-secret -n k8s-monitor --from-env-file=app-secret.env
+```
+
+- **기존 Helm 설치 이관**: 업그레이드하면 Helm 이 차트가 만들던 `k8s-monitor-secret` 을 지운다. 업그레이드 **전에**
+  그 값을 복사해 `k8s-monitor-app-secret` 을 만든다(DB 비밀번호를 유지해야 기존 볼륨에 접속된다):
+  `kubectl get secret k8s-monitor-secret -n k8s-monitor -o json | jq '.metadata={name:"k8s-monitor-app-secret"}' | kubectl apply -f -`
+  — 단, SECRET_KEY 가 `CHANGE_ME_IN_PRODUCTION`·`airgap-secret-key-change-this` 이면 새 값으로 바꾼다(기동 가드).
+- 다른 이름을 쓰려면 `--set secrets.existingSecret=<이름>`.
+
 #### Helm 명령어
 
 ```bash
-# 설치
+# 설치 (앱 Secret 을 먼저 만든다 — 위 §Helm 앱 Secret)
 helm install k8s-monitor ./deploy/helm/k8s-daily-monitor \
   -f ./deploy/helm/k8s-daily-monitor/values-prod.yaml \
-  -n k8s-monitor --create-namespace
+  -n k8s-monitor
 
 # 업그레이드
 helm upgrade k8s-monitor ./deploy/helm/k8s-daily-monitor \
