@@ -7,9 +7,8 @@ import { EmptyState } from '@/components/common';
 import { formatDateTime, cn } from '@/lib/utils';
 import type { NodeParamChange } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
-const TD = 'px-3 py-2 align-top';
 const TYPE_LABEL: Record<NodeParamChange['changeType'], string> = { changed: '변경', added: '생김', removed: '사라짐' };
 
 export function NodeParamChangesCard({ changes, initialQuery = '' }: { changes: NodeParamChange[]; initialQuery?: string }) {

@@ -13,6 +13,9 @@
 ### Added
 - **관측 지표 ▸ K8S 7계층** — 「K8S 7계층」 모듈(첫 모듈·기본 보기)과 「계층」 보기를 더했다. L7 애플리케이션 → L1 물리 시트로 계층마다 가장 나쁜 신호의 상태·이상/신호 수·대표 이상 값을 보여 주고, 이상 계층은 펼쳐서 신호별 값·임계를 본다. 신호는 지표 카탈로그 행(카테고리 L1~L7)이라 연필 버튼으로 PromQL·임계값·계층을 화면에서 고친다. 기본 신호 24개(node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)는 모듈을 처음 넣는 부팅에 한 번 시드된다. 목표·완료 기준·금지선은 `docs/OBSERVABILITY_7LAYER_PLAN.md`.
 
+### Changed
+- **표 규격 통일(D-261)** — 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모았다. DevOps Manager·서비스 구성·노드 파라미터·외부 서비스·DC 인벤토리·관측 지표 등 23개 파일의 표가 같은 머리글 높이·배경·정렬로 보인다. CI 가 `scripts/ui/check_sheets.py` 로 파일별 지역 `TH/TD` 정의를 막는다.
+
 ## [1.163.0] - 2026-12-18
 
 ### Changed

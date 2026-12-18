@@ -10,9 +10,8 @@ import { formatApiError } from '@/lib/utils';
 import { useAuthStore } from '@/stores/authStore';
 import type { NodeParamRule } from '@/types';
 import { NodeParamRuleDialog } from './NodeParamRuleDialog';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
-const TD = 'px-3 py-2 align-top';
 const OP_LABEL: Record<string, string> = { any: '변경만 추적', eq: '=', ne: '≠', gte: '≥', lte: '≤', in: '다음 중 하나' };
 const SEV_LABEL: Record<string, string> = { info: '정보', warning: '경고', critical: '위험' };
 const COMMON_HINT = '공통 규칙은 관리자만 고칠 수 있습니다';

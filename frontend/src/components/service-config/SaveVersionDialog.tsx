@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import type { ServiceConfigRuleResult } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 /** 화면 시각으로 본 새 버전 이름 예시 — 실제 이름은 서버가 적용 설정 시간대(기본 Asia/Seoul)로 저장할 때 정한다. */
 function nowName(): string {
@@ -14,8 +15,6 @@ function nowName(): string {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
-const TD = 'px-2 py-1.5 border-b border-border align-top text-sm';
 
 export interface DraftChange {
   key: string;

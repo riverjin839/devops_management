@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import type { DataSource, LabelPair, MetricState, ObservabilitySourceError } from '@/types';
 import { formatApiError, parseUTC } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+export { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
 
 /** 지표 상태 → 색/아이콘. 정상은 무채색, 경고·심각만 상태 토큰(DESIGN_SYSTEM §12.12-3). */
 const STATE_META: Record<MetricState, { cls: string; dot: string; label: string }> = {
@@ -426,6 +427,4 @@ export const OSI_LAYERS: ReadonlyArray<{ id: string; name: string; scope: string
   { id: 'L1', name: '물리', scope: '노드 Ready·NIC 링크·디스크' },
 ];
 
-export const TH = 'text-left py-2 px-3 font-medium text-xs text-muted-foreground whitespace-nowrap';
-export const TD = 'py-2 px-3 align-middle';
 export const ROW = 'border-t border-border hover:bg-muted/20 transition-colors';

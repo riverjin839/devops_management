@@ -3,9 +3,7 @@ import { ExternalLink } from 'lucide-react';
 import type { ExternalServiceEntry } from '@/types';
 import { OwnerLine } from '@/components/public-pages/OwnerLine';
 import { addressOf, domainOf, fwdView, probeView, tlsView } from './format';
-
-const TH = 'px-3 py-2 text-left font-medium text-muted-foreground whitespace-nowrap';
-const TD = 'px-3 py-2 align-top';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 function Status({ v }: { v: { text: string; cls: string; title?: string } | null }) {
   return (

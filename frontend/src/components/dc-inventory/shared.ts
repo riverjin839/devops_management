@@ -2,12 +2,11 @@
 import type { DcDeviceRole, DcDeviceStatus, DcImportAction } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+export { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 export const BTN = 'text-sm inline-flex h-8 items-center gap-1.5 px-3 rounded-xl border border-border bg-card text-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed';
 export const BTN_PRIMARY = 'text-sm font-medium inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed';
 export const INPUT = cn(fieldClass, 'text-sm px-3 py-1.5');
-export const TH = 'text-left text-xs font-semibold text-muted-foreground px-3 py-2 border-b border-border whitespace-nowrap';
-export const TD = 'text-sm px-3 py-2 border-b border-border align-top';
 
 export const ROLE_LABEL: Record<DcDeviceRole, string> = {
   server: '서버', leaf: 'leaf', spine: 'spine', 'super-spine': 'super-spine', 'fa-core': 'FA 코어', mgmt: 'mgmt', patch: '패치패널',

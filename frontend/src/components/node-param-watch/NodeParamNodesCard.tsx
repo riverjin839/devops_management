@@ -9,9 +9,7 @@ import { useDeleteNodeParamAgent } from '@/hooks/useNodeParamWatch';
 import { formatApiError, formatDateTime, formatRelativeTime, cn } from '@/lib/utils';
 import type { NodeParamAgentState, NodeParamNode, NodeParamStatus } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
-const TD = 'px-3 py-2 align-top';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 const AGENT_STATE: Record<NodeParamAgentState, { variant: StatusVariant; label: string }> = {
   reporting: { variant: 'healthy', label: '보고 중' },

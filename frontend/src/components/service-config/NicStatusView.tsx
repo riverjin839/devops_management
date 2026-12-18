@@ -15,9 +15,8 @@ import { formatRelativeTime, cn } from '@/lib/utils';
 import type { NicFinding, NicInterfaceDetail, NicInterfaceRow, NicLevel } from '@/types';
 import { NicSettingsDialog } from './NicSettingsDialog';
 import { fieldClass } from '@/components/ui/input';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
-const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 const INPUT = cn(fieldClass, 'h-7 px-2 text-sm');
 const PAGE = 100;
 
