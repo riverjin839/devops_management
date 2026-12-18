@@ -343,9 +343,10 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
 
 > **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
 > 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만) · 「노드 N · NIC N · MM/DD HH:MM:SS 보고」 ·
-> 검색 · 전체/문제만 · 기준일(오늘·실시간 / 일 스냅샷 00:30, 최근 30일) · 실시간(1분 다시 읽기 멈춤/재개) · 수집(서비스 구성 ▸ NIC 의 SSH 수집으로) · CSV.
-> 열 = Node · Iface · Bond · LACP(Rate·해시·miimon·Agg) · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · 변경(직전 일 스냅샷 대비).
-> 머리글을 누르면 그 열로 정렬(다시 누르면 반대) — 기본은 문제 노드 먼저·노드 묶음, 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
+> 검색 · 실시간(1분 다시 읽기, 켜짐 = 초록 / 끄면 「멈춤」) · 수집(서비스 구성 ▸ NIC 의 SSH 수집으로) · CSV. 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
+> 열 = Node · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
+> 머리글을 누르면 그 열의 셀렉트 — 오름차순·내림차순 정렬과 값으로 거르기(고른 값은 머리글 옆에 표시). 기본은 문제 노드 먼저·노드 묶음(노드 안은 bond0 부터 → Iface),
+> 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
 > 판정은 행 단위(`services/nic_watch/inventory.py`): ring·채널이 최대보다 작음, 본딩 모드·LACP rate·해시가 NIC 감시 실효 기준과 다름, miimon 0,
 > Aggregator 불일치·상대 MAC 0(위험), 제조사가 클러스터 다수와 다름. API `GET /nic-watch/clusters/{id}/inventory?day=`(`useNicInventory`).
 
