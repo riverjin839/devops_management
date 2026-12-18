@@ -202,7 +202,7 @@ status: {
 |---|---|---|
 | **UI(sans)** | `"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif` | `tailwind.config.js` `fontFamily.sans` = `index.css` body |
 | **Mono** | `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `tailwind.config.js` `fontFamily.mono` (터미널 기본 `XTERM_DEFAULT_FONT` 와 같은 계열) |
-| **선택 폰트** | Geist·Outfit(`@fontsource`, 번들 포함 — 폐쇄망 안전) | 설정 > 화면 UI 설정 > 페이지 스타일 (`lib/pageStyles.ts`) |
+| **선택 폰트** | 없음(2026-12-18) — 전 화면·새 화면 Pretendard 고정. 페이지 스타일의 폰트 선택과 Geist·Outfit 번들은 삭제, 예전에 저장된 페이지 글꼴은 무시. ESLint `FONT_RE` 가 `font-serif`·`font-[..]`·`font-family` 지정을 막는다(고정폭·시트 셀 글꼴만 예외) | `.eslintrc.cjs` |
 
 - 외부 폰트 CDN(`fonts.googleapis.com`·jsDelivr)을 `index.html`·CSS 에 넣지 않는다. 새 폰트가 필요하면 npm 패키지(`@fontsource`·`pretendard`)로 번들한다.
 - 숫자는 `font-mono` 가 아니라 `tabular-nums` 로 자리를 맞춘다(코드·로그·PromQL 만 mono).

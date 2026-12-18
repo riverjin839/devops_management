@@ -1642,8 +1642,6 @@ export interface UiSettings {
 
 /** 페이지별 화면 스타일 오버라이드 — 모든 필드 optional. */
 export interface PageStyle {
-  /** CSS font-family 값 (예: 'Georgia, serif'). 미지정이면 테마 기본 폰트. */
-  fontFamily?: string;
   /** 본문 영역 확대 배율 (0.8~1.5). 1/미지정이면 기본 크기. */
   fontScale?: number;
   /** 글자색 hex (#RRGGBB). */
