@@ -1,6 +1,7 @@
 # 드롭 추적 (Drop Trace) — 계층별 패킷 드롭 위치 확정 설계
 
 > 상태: **설계 + 목업만** (앱 코드 변경 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다(설정값·명령 템플릿을 고치면 명령 미리보기가 바로 바뀐다).
+> 같은 내용의 **편집형 Claude 디자인 캔버스**(아트보드 4개: 추적·tcpdump·이력·설정)가 있다 — 문구·표를 캔버스에서 고친 뒤 이 목업에 옮긴다.
 > 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ 새 뷰 `드롭 추적` (`/manager/clusters/:clusterId/drop-trace`) — `Cilium BPF 추적`·`Cilium 데이터패스`·`패킷 흐름 분석` 옆.
 > 결정 번호는 아직 없다. 승인되면 아래 「결정 후보」를 `docs/DECISIONS.md` 에 D-263~ 로 올린다.
 
@@ -27,13 +28,34 @@ LB IP 로 들어오는 연결이 **간헐적으로** 실패할 때(ECMP 로 여�
 
 §12.6.1 실행 화면(D-261 반영: **좌 제어 / 우 결과**, 로그 패널 없음, 오류는 토스트) + 시트 우선(§12.12.4).
 
-탭 3개 — `?tab=trace|history|settings`
+탭 4개 — `?tab=trace|tcpdump|history|settings`
+
+디자인 규칙 적용(pep-ui-design · DESIGN_SYSTEM §12.12): 영역마다 MacCard 하나 + 시트, 라벨 1~2단어, 설명 문장은 전부 ⓘ hover(InfoHint),
+상태색은 이상만(`LevelIcon` 채운 원 + 색 글자, 2중 신호 금지), 문제 먼저 정렬 + 정상은 「정상 N개」(OkFold)로 접힘, 단일 `<h1>`(PageHeader),
+KPI 타일·카드 그리드·이모지·`font-bold` 없음, 각진 모서리(D-258)·컨트롤 32px, ClusterSidebar iconOnly.
 
 | 탭 | 내용 |
 |---|---|
 | **추적** | 좌 320px: 대상(LB IP·포트·프로토콜) · 출발지(등록 호스트) · 후보 노드(기본 = 전 워커, 접힘 요약 한 줄) · 단계 체크(1~5) · 하단 실행 바(실행 ↔ 중지). 우: ① 판정 한 줄 ② **노드 × 계층 매트릭스 시트**(중심) ③ 포트 스윕 시트(실패 먼저, 성공은 「정상 N개」로 접힘) ④ 칸 상세(pwru 함수 경로·tcpdump 줄·Hubble 이벤트 — 결과이지 로그가 아니다) ⑤ 실행된 명령(가시화) |
+| **tcpdump** | 여러 노드 동시 캡처 편집기 — 아래 §2.1 |
 | **이력** | 추적 1회 = 1행 시트(시각·대상·실패 포트·판정·노드·실행자). 행을 열면 그때 매트릭스를 그대로 다시 본다 — 기록 화면(D-261 예외) |
 | **설정** | 포트 범위·간격·타임아웃, tcpdump 인터페이스·필터 템플릿, Hubble/monitor 사용 여부, pwru 실행 방식(`auto|pod|ssh`)·이미지·네임스페이스·최대 시간, nstat 카운터 목록, perf 시간 — **명령 템플릿을 화면에서 고친다(UI-First)**. 오른쪽에 자리표시자를 채운 미리보기 |
+
+### 2.1 tcpdump 탭 — 소스·타겟 선택 + 프리셋 (공용 부품)
+
+드롭 추적 ② 단계를 단독으로 돌리는 화면. 같은 좌 제어 / 우 결과 구조.
+
+| 영역 | 내용 |
+|---|---|
+| **프리셋** | 맨 위 한 줄: 프리셋 select · 저장 · 다른 이름 저장 · 삭제. 프리셋 = 대상 목록 + 캡처 위치 + 필터 + 옵션(자격증명 없음). 개인/공유 구분 |
+| **대상 시트** | 행 = 역할(소스/타겟) · 클러스터 · 노드 · ×. 클러스터·노드는 **PEP 에 등록된 K8s 와 그 노드**에서 고른다(자유 입력 없음). `+ 소스` / `+ 타겟` 으로 여러 개 — 소스 N × 타겟 M |
+| **캡처 위치** | 세그먼트: 소스만 · 타겟만 · 양쪽 |
+| **필터** | 자동(대상 노드 IP·포트로 `host … and port …` 조립) ↔ 직접 입력. 최종 BPF 식은 명령 시트에 그대로 보인다 |
+| **옵션** | 인터페이스 · 시간(초) · 패킷 수 · 스냅 길이 |
+| **결과** | ① 실행된 명령 시트(노드별 한 줄) ② 노드별 결과 시트(캡처 수·SYN/SYN-ACK·RST, 이상 먼저) ③ 패킷 시트(행을 누르면 그 노드 줄). 오류는 토스트만(D-261) |
+
+클러스터 고르기: 페이지 안 클러스터 `<select>` 는 원래 금지지만(§12.12) 여기서는 **행 단위 폼 필드**(한 캡처가 여러 클러스터에 걸침)라
+CIDR 계산기(§12.5)와 같은 폼 필드 예외로 본다 — 결정 후보 6. 페이지 자체의 클러스터는 여전히 ClusterSidebar 가 정한다(기본값).
 
 ### 매트릭스 시트 — 이 기능의 본체
 
@@ -131,6 +153,9 @@ pwru/perf 는 kprobe 를 거는 특권 작업이라 그 약속을 깬다. → �
 | steps | JSONB | 단계별 `{state, started, ended, error, result}` — 포트 스윕 행, 노드별 칸 |
 | verdict | JSONB | `{rule, layer, node, reason, evidence[], next[]}` |
 
+`DropTracePreset` (프리셋 1개 = 1행) — `id, name, owner_id, shared, endpoints JSONB [{role, cluster_id, node}], where, filter, options JSONB, updated_at`. 자격증명·IP 원문은 저장하지 않는다(노드 이름으로 실행 시 해석).
+`DropTraceRun` 에 `kind`(`trace` · `tcpdump`) 컬럼을 두어 tcpdump 탭 실행도 이력에 같이 남긴다.
+
 설정은 `AppSetting` `drop_trace.settings`(클러스터별 덮어쓰기 가능) — `cilium_datapath/settings.py` 패턴 그대로.
 백업: 새 테이블은 `backup_service` per-table 격리 목록에 넣는다. 마이그레이션은 `_safe_*` 헬퍼(새 테이블이라 `create_all`).
 
@@ -144,6 +169,9 @@ pwru/perf 는 kprobe 를 거는 특권 작업이라 그 약속을 깬다. → �
 | GET | `/drop-trace/runs/{run_id}` | read | 진행·결과 |
 | POST | `/drop-trace/runs/{run_id}/stop` | operator | 파드 삭제·SSH 채널 종료까지 보장 |
 | GET/PUT | `/drop-trace/settings` | read / admin | 템플릿·이미지·한도 |
+| GET/POST | `/drop-trace/presets` | read / operator | 캡처 프리셋 목록·저장(개인 · 공유) |
+| PUT/DELETE | `/drop-trace/presets/{id}` | 작성자 · admin | 수정·삭제 |
+| POST | `/drop-trace/tcpdump` | operator + operate | 대상 `[{role, cluster_id, node}]` N개 동시 캡처 — `tcpdump_runner.capture` 를 노드별 병렬, 결과는 `DropTraceRun`(kind=`tcpdump`)으로 저장 |
 
 감사: `drop_trace.run` · `.stop` · `.settings.update`. 원격 명령은 전부 `command_trace.record()`(관리자만 보는 실행 명령 열람).
 
@@ -171,7 +199,7 @@ pwru/perf 는 kprobe 를 거는 특권 작업이라 그 약속을 깬다. → �
 
 | 단계 | 범위 | 새 특권 | 크기 |
 |---|---|---|---|
-| **P0 — 특권 없이 80%** | 모델·설정·라우터·Celery 러너 · ① 포트 스윕 · ② 동시 tcpdump · ③ Hubble/monitor · ⑤ nstat Δ · CT/NAT · rp_filter 값 · 판정 1·2·3(nstat)·5·6 · 추적/설정 탭 | 없음 | 백 L · 프론트 M |
+| **P0 — 특권 없이 80%** | 모델·설정·라우터·Celery 러너 · ① 포트 스윕 · ② 동시 tcpdump · ③ Hubble/monitor · ⑤ nstat Δ · CT/NAT · rp_filter 값 · 판정 1·2·3(nstat)·5·6 · 추적/tcpdump/설정 탭 · 프리셋 | 없음 | 백 L · 프론트 M |
 | **P1 — 커널 경로** | ④ pwru(`pod|ssh|auto`) · 2-패스 · 판정 3(pwru)·4 · perf kfree_skb 집계 · 정리 beat · 이력 탭 | 임시 특권 파드 | 백 M · 프론트 S |
 | **P2 — 연결** | 판정 → `서비스 구성 ▸ OS rp_filter` 수정 제안 링크 · `OS 파라미터 감시` rp_filter 드리프트 알람 연계 · 지식베이스로 내보내기 · `retis` · 에이전트 경량 kfree_skb 카운터 검토 | — | S~M |
 
@@ -179,9 +207,9 @@ P0 만으로도 이번 같은 rp_filter 건은 **nstat `TcpExtIPReversePathFilte
 
 ### P0 작업 목록
 
-1. Backend: `models/drop_trace.py` · `schemas/drop_trace.py` · `services/drop_trace/{settings,probe,capture,cilium_obs,state,verdict,runner}.py` · `routers/drop_trace.py`(main.py 등록) · Celery `drop_trace.run` · 백업 목록 · 테스트(판정 규칙 표 전 행, 포트 스윕 파서, 템플릿 렌더·필터 필수, 동시 1회 409, 권한).
+1. Backend: `models/drop_trace.py`(`DropTraceRun`·`DropTracePreset`) · `schemas/drop_trace.py` · `services/drop_trace/{settings,probe,capture,cilium_obs,state,verdict,runner}.py` · `routers/drop_trace.py`(main.py 등록) · Celery `drop_trace.run` · 백업 목록 · 테스트(판정 규칙 표 전 행, 포트 스윕 파서, 템플릿 렌더·필터 필수, 동시 1회 409, 권한).
 2. 재사용: `tcpdump_runner.capture` 를 노드 N 개 동시로 돌리는 얇은 래퍼(스레드 풀) · `cilium_trace_service` 의 hubble/monitor 를 "시간 창 한정 + 필터" 단발 수집 함수로 추출.
-3. Frontend: `pages/DropTracePage.tsx` · `components/drop-trace/{DropTraceControl,DropMatrixSheet,PortSweepSheet,CellDetail,DropTraceSettings,DropTraceHistory}.tsx` · `hooks/useDropTrace.ts` · `api.ts` `dropTraceApi` · `hubViews.ts` 진단 카테고리 추가(navKey `/drop-trace`).
+3. Frontend: `pages/DropTracePage.tsx` · `components/drop-trace/{TcpdumpEditor,EndpointPicker,PresetBar,DropTraceControl,DropMatrixSheet,PortSweepSheet,CellDetail,DropTraceSettings,DropTraceHistory}.tsx` · `hooks/useDropTrace.ts` · `api.ts` `dropTraceApi` · `hubViews.ts` 진단 카테고리 추가(navKey `/drop-trace`).
 4. 문서: `docs/SCREENS.md` 새 섹션 · `CODE_MAP.md` 행 · `docs/BACKEND_REFERENCE.md` Celery 표(정리 beat 는 P1) · `CHANGELOG.md` · `check_matrix_runbook` 은 해당 없음(점검 체커가 아님).
 5. 게이트: lint · tsc · build · pytest · `check_docs_sync.py` · `check_dialogs.py`.
 
@@ -192,6 +220,9 @@ P0 만으로도 이번 같은 rp_filter 건은 **nstat `TcpExtIPReversePathFilte
 3. **결과 표현 = 노드 × 계층 매트릭스 시트 하나** — 단계별 카드·타임라인 그래프를 두지 않는다.
 4. 판정 규칙은 코드 고정 + 머리글 ⓘ 노출(파라미터화하지 않음).
 5. 출발지는 **PEP 에 등록된 SSH 호스트**(클러스터 밖에서 LB IP 로 들어오는 경로를 재현해야 하므로). PEP 백엔드 파드 출발은 옵션(경로가 다르다는 경고 hover).
+
+6. **tcpdump 대상 시트의 행 단위 클러스터 select 는 폼 필드 예외**(§12.5 CIDR 계산기와 같은 근거) — 페이지 클러스터는 ClusterSidebar 가 정한다.
+7. **`EndpointPicker`(등록 클러스터·노드 고르기)·`PresetBar` 는 공용 부품** — 패킷 흐름 분석 ▸ 원격 tcpdump 도 P1 에서 같은 부품으로 바꾼다.
 
 ## 8. 열린 질문
 
