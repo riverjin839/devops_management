@@ -1,5 +1,6 @@
 export { ChangeDiff } from './ChangeDiff';
 export { ChangeSettingsPanel } from './ChangeSettingsPanel';
+export { CompareView } from './CompareView';
 export { PodLogsView } from './PodLogsView';
 export { RelationsView } from './RelationsView';
 export { ResourceChangesView } from './ResourceChangesView';

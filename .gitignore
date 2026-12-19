@@ -76,6 +76,8 @@ dump.rdb
 .claude/*
 !.claude/skills/
 !.claude/agents/
+!.claude/settings.json
+!.claude/hooks/
 .superpowers/
 
 # Vagrant (로컬 테스트 클러스터 — Mac/Windows, 멀티클러스터 포함)
@@ -99,3 +101,7 @@ docs/reports/*.pptx
 
 # 노드 OS 파라미터 에이전트 시크릿(토큰 포함)
 deploy/k8s/node-param-agent/secret.yaml
+
+# Playwright 화면 회귀 산출물(기준 이미지는 frontend/e2e/visual/__screenshots__ 에 커밋)
+frontend/test-results/
+frontend/playwright-report/

@@ -1,6 +1,6 @@
 # frontend/CLAUDE.md — 프론트엔드 작업 시 로드
 
-루트 `CLAUDE.md` 의 프론트엔드 세부. 화면별 명세는 `docs/SCREENS.md`, 구현 표준 원천은 `DESIGN_SYSTEM.md` §12.
+루트 `CLAUDE.md` 의 프론트엔드 세부. 화면별 명세는 `docs/screens/<slug>.md`(색인 `docs/SCREENS.md`), 구현 표준 원천은 `DESIGN_SYSTEM.md` §12.
 
 ## Tech Stack (프론트엔드 세부)
 
@@ -10,6 +10,8 @@
   - shadcn 컴포넌트는 shadcn MCP(`frontend/.mcp.json`)로 추가한다 (props 를 추측하지 말 것).
 
 ## UI Design System
+
+**화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/screens/<slug>.md`.**
 
 바탕 테마 17종(`manager` Manager 클래식 **기본**(D-262) / `light` 슬레이트 / `dark` / `comfort` 화이트+딥그린 / `high-contrast` 고대비 /
 `umber`·`umber-light` 유화 팔레트(움버+오커) / `plaster` 크림+슬레이트 블루 /
@@ -97,3 +99,9 @@ All shared interfaces live in `src/types/index.ts`. Keep backend response shapes
 - Server state via TanStack Query hooks in `src/hooks/`.
 - Client/UI state via Zustand stores in `src/stores/`.
 - New UI components go in `src/components/<feature>/` with a barrel `index.ts`.
+
+## 화면 회귀(visual) 기준 이미지 갱신
+
+화면을 의도해서 바꿨으면 CI 와 같은 컨테이너에서 갱신하고 바뀐 PNG 를 같은 PR 에 커밋한다(대상 화면·fixture: `e2e/visual/`):
+`docker run --rm -v "$PWD":/w -v /w/node_modules -w /w mcr.microsoft.com/playwright:v1.63.0-noble sh -c "npm ci && npm run test:visual:update"` (`frontend/` 에서 실행).
+호스트에서 갱신하지 않는다 — 글꼴 렌더링이 달라 CI 가 전부 실패한다. 의도하지 않은 diff 는 CI 아티팩트 `visual-diff` 로 확인한다.

@@ -26,16 +26,20 @@ Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engine
 
 ## 화면 단위 명세서 (Screens Reference)
 
-프론트엔드의 모든 화면(라우트)을 화면 단위로 UX/UI/Frontend/Backend/핵심 기능으로 정리한 문서가
-**`docs/SCREENS.md`** 에 있다. 사용자가 화면별 개선 요청을 그 문서에 직접 적어두고, 이후 세션에서
-"docs/SCREENS.md 의 `<화면명>` 요청사항 반영해줘" 처럼 가리켜 작업을 요청하는 용도로 관리된다.
-특정 화면을 수정하기 전에 먼저 해당 화면 섹션을 확인해 현재 구조(사용 hook/컴포넌트/API
-엔드포인트)를 파악하고 시작할 것. 화면 구조가 크게 바뀌면 해당 섹션도 함께 갱신해준다.
+프론트엔드의 모든 화면(라우트)을 UX/UI/Frontend/Backend/핵심 기능으로 정리한 명세가 **화면 1개 = 파일 1개**로
+**`docs/screens/<slug>.md`** 에 있고, **`docs/SCREENS.md`** 는 그 색인(화면명·라우트·파일)이다. 사용자가 화면 파일 맨 아래
+「요청사항」에 개선 요청을 적어두고 "SCREENS.md 의 `<화면명>` 요청사항 반영해줘" 처럼 가리켜 작업을 요청한다.
+특정 화면을 수정하기 전에 그 화면 파일을 읽어 현재 구조(사용 hook/컴포넌트/API 엔드포인트)를 파악하고 시작할 것.
+화면 구조가 크게 바뀌면 그 파일도 함께 갱신한다.
 
-**⚠️ 읽는 방법 — 통째로 Read 하지 말 것.** 이 문서는 수백 KB 라 전체를 읽으면 컨텍스트가
-한 번에 소모된다. 화면 섹션은 라우트가 백틱으로 박힌 `### 제목 (`/route`)` 헤딩으로
-구분돼 있고 각 20줄 내외이므로, **`grep -n '/route' docs/SCREENS.md` 로 줄번호를 찾아
-`offset`/`limit` 으로 해당 섹션만 읽는다.**
+**찾는 법**: 색인 표에서 화면명을 보거나 `grep -rln '/route' docs/screens/` — 화면 파일은 수 KB 라 통째로 읽어도 된다.
+전 화면 공통의 앱 셸(레일·상단바·flyout) 설명은 `docs/screens/shell.md`.
+
+화면 파일(`frontend/src/pages|components/**/*.tsx`)을 처음 고칠 때 프로젝트 훅(`.claude/settings.json` →
+`.claude/hooks/design-docs-reminder.py`)이 세션당 한 번 `DESIGN_SYSTEM.md` §12 · `DESIGN.md` 열린 백로그 ·
+해당 화면 파일 · `pep-ui-design` 스킬 확인을 컨텍스트에 붙인다(막지는 않는다).
+
+**화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/screens/<slug>.md`.** UI 불변 규칙은 `frontend/CLAUDE.md` §UI Design System.
 
 ## Tech Stack
 
@@ -193,5 +197,6 @@ PR 본문은 `.github/PULL_REQUEST_TEMPLATE.md` 의 **Summary / Changes / Test p
 - Celery Tasks(beat 표 — CI 검사 대상) → `docs/BACKEND_REFERENCE.md` §Celery Tasks
 - Health Check Logic → `docs/BACKEND_REFERENCE.md` §Health Check Logic
 - PromQL Metric Cards · 카테고리 추가 → `docs/BACKEND_REFERENCE.md`
+- 도메인별 모델 지도(Additional Model Families) → `docs/BACKEND_REFERENCE.md` §Model Families
 - Troubleshooting → `docs/TROUBLESHOOTING.md`
 - 참고 프로젝트(AppFlowy·AFFiNE) → `docs/REFERENCE_PROJECTS.md`

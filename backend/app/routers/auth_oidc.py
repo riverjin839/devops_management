@@ -21,7 +21,6 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.deps import require_admin
@@ -32,6 +31,7 @@ from app.schemas.auth import TokenResponse, UserOut
 from app.services import audit_logger, login_rate_limiter
 from app.services import oidc_service as oidc
 from app.services.oidc_service import OidcError
+from app.services.sso_accounts import provision_user
 
 logger = logging.getLogger("k8s_monitor.oidc")
 
@@ -276,7 +276,8 @@ def callback(
             login_rate_limiter.record_failure(ip, username)
             return _fail(request, db, cfg, OidcError("user_not_found", "PEP 계정 없음(자동 생성 꺼짐)"),
                          username=username)
-        user = _provision(db, cfg, username=username, display_name=display_name, email=email)
+        user = provision_user(db, username=username, display_name=display_name, email=email,
+                              role=str(cfg.get("default_role") or ""), method="oidc")
         if user is None:
             return _fail(request, db, cfg, OidcError("provision_failed", "계정 자동 생성 실패"), username=username)
         created = True
@@ -312,42 +313,6 @@ def callback(
     resp = _front_redirect(request, cfg, code=handoff)
     resp.delete_cookie(BIND_COOKIE, path=BIND_COOKIE_PATH)
     return resp
-
-
-def _provision(db: Session, cfg: dict[str, Any], *, username: str, display_name: str | None,
-               email: str | None) -> User | None:
-    role = cfg.get("default_role") if cfg.get("default_role") in oidc.PROVISION_ROLES else "viewer"
-    # 담당자 명부 규칙상 로그인 계정은 사번(employee_id)을 가진 행이다 — 비어 있는 사번이면 username
-    # 을 사번으로 함께 둬 명부 저장(사번 비움 = 계정 해제)이 이 계정을 지우지 않게 한다.
-    emp_taken = db.query(User.id).filter(User.employee_id == username).first() is not None
-    user = User(
-        username=username,
-        hashed_password=None,  # 비밀번호 로그인 불가(verify_password 가 None 해시를 거부)
-        role=role,
-        display_name=(display_name or username)[:128],
-        email=email[:255] if email else None,
-        employee_id=None if emp_taken else username,
-        is_active=True,
-        must_change_password=False,
-    )
-    db.add(user)
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        # 동시 첫 로그인 경쟁 — 다른 요청이 먼저 만들었으면 그 행을 쓴다.
-        return db.query(User).filter(User.username == username).first()
-    db.refresh(user)
-    audit_logger.record(
-        db,
-        action="user.create",
-        actor=user,
-        status="success",
-        target_type="user",
-        target_id=user.id,
-        details={"username": username, "role": role, "method": "oidc_auto_provision"},
-    )
-    return user
 
 
 @router.post("/exchange", response_model=OidcExchangeResponse)

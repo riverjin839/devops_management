@@ -7,6 +7,7 @@ export const k8sChangeKeys = {
   list: (clusterId: string, params: object) => ['k8s-changes', 'list', clusterId, params] as const,
   resource: (clusterId: string, kind: string, ns: string, name: string) => ['k8s-changes', 'res', clusterId, kind, ns, name] as const,
   relations: (clusterId: string, kind: string, ns: string, name: string) => ['k8s-relations', clusterId, kind, ns, name] as const,
+  compare: (clusterId: string, kind: string, ns: string, name: string) => ['k8s-compare', clusterId, kind, ns, name] as const,
   settings: ['k8s-changes', 'settings'] as const,
 };
 
@@ -41,6 +42,16 @@ export function useK8sRelations(clusterId: string, kind: string, ns: string, nam
   return useQuery({
     queryKey: k8sChangeKeys.relations(clusterId, kind, ns, name),
     queryFn: async () => (await k8sChangesApi.relations(clusterId, kind, ns, name)).data,
+    enabled: enabled && !!clusterId,
+    staleTime: 30_000,
+  });
+}
+
+/** 다른 클러스터의 같은 리소스와 비교 — 클러스터마다 K8S 조회라 탭을 열 때만, 30초 동안은 다시 읽지 않는다. */
+export function useK8sCompare(clusterId: string, kind: string, ns: string, name: string, enabled: boolean) {
+  return useQuery({
+    queryKey: k8sChangeKeys.compare(clusterId, kind, ns, name),
+    queryFn: async () => (await k8sChangesApi.compare(clusterId, kind, ns, name)).data,
     enabled: enabled && !!clusterId,
     staleTime: 30_000,
   });

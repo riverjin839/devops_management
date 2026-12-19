@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, CheckLog, SummaryStats, ApiResponse, PaginatedResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, MetricQueryResult, MetricSparklineResult, ClusterItem, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ClusterTrendsResponse, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, ClusterStatusBreakdown, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, HealthCheckRunResult, AddonCheckRunResult, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse } from '@/types';
+import { Cluster, Addon, CheckLog, SummaryStats, ApiResponse, PaginatedResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, ClusterItem, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, ClusterStatusBreakdown, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, HealthCheckRunResult, AddonCheckRunResult, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -271,6 +271,27 @@ export const authApi = {
     authorizationEndpoint?: string; tokenEndpoint?: string; userinfoEndpoint?: string | null;
     algorithms?: string[]; pkceS256?: boolean; jwksKeys?: number;
   }>('/auth/oidc/settings/test', { issuer: issuer || null }),
+
+  // ── 사내 토큰 SSO(쿠키 토큰 + IAM 검증 API) — D-264. 설정 원천은 AppSetting `auth.token_sso`. ──
+  tokenSsoConfig: () => api.get<{ enabled: boolean; displayName: string; autoRedirect: boolean }>('/auth/token-sso/config'),
+  /** 브라우저가 이동한다(서버가 SSO 로그인 페이지로 302). */
+  tokenSsoLoginUrl: (returnTo?: string | null) =>
+    `${api.defaults.baseURL ?? '/api/v1'}/auth/token-sso/login${returnTo ? `?return_to=${encodeURIComponent(returnTo)}` : ''}`,
+  tokenSsoExchange: (code: string) =>
+    api.post<LoginResponse & { returnTo: string }>('/auth/token-sso/exchange', { code }),
+  tokenSsoSettings: () => api.get<TokenSsoSettings>('/auth/token-sso/settings'),
+  /** 보낸 키만 바뀐다. serviceKey 는 입력했을 때만 교체, clearServiceKey 면 삭제. */
+  updateTokenSsoSettings: (payload: Partial<Omit<TokenSsoSettings, 'hasServiceKey' | 'callbackUrl'> & {
+    serviceKey: string; clearServiceKey: boolean;
+  }>) => api.put<TokenSsoSettings>('/auth/token-sso/settings', payload),
+  /** 연결 확인 — token 을 비우면 이 브라우저의 토큰 쿠키로 IAM 검증 API 를 불러 본다. */
+  testTokenSsoSettings: (token?: string) => api.post<{
+    ok: boolean;
+    steps: { name: string; ok: boolean; detail: string }[];
+    /** 가린 응답 JSON 원문(키 이름 그대로 — 경로 설정에 쓴다). */
+    responsePreview: string | null;
+    username: string | null;
+  }>('/auth/token-sso/settings/test', { token: token || null }),
 
   // ── 사내 디렉터리(LDAP/AD) — R-7. 로그인은 /auth/login 그대로, 설정 원천은 AppSetting `auth.ldap`. ──
   ldapSettings: () => api.get<{
@@ -918,17 +939,6 @@ export const promqlApi = {
     api.get<{ data: MetricCard[] }>('/promql/cards', {
       params: category ? { category } : {},
     }),
-  createCard: (data: Partial<MetricCard>) =>
-    api.post<MetricCard>('/promql/cards', data),
-  updateCard: (id: string, data: Partial<MetricCard>) =>
-    api.put<MetricCard>(`/promql/cards/${id}`, data),
-  deleteCard: (id: string) => api.delete(`/promql/cards/${id}`),
-  querySparkline: (id: string) =>
-    api.get<MetricSparklineResult>(`/promql/query/${id}/sparkline`),
-  queryAll: () =>
-    api.get<MetricQueryResult[]>('/promql/query/all'),
-  testQuery: (promql: string) =>
-    api.post<MetricQueryResult>('/promql/query/test', { promql }),
   health: () =>
     api.get<{ status: string; detail?: string }>('/promql/health', { timeout: 5000 }),
 };
@@ -1415,23 +1425,6 @@ export const nodeImagesApi = {
   },
 };
 
-export const clusterTrendsApi = {
-  // per-node 메트릭 추이. metrics/nodes 는 콤마 구분 문자열로 전달.
-  get: (
-    clusterId: string,
-    params: { range: string; metrics: string[]; nodes: string[] }
-  ) =>
-    api.get<ClusterTrendsResponse>(`/k8s/${clusterId}/trends`, {
-      params: {
-        range: params.range,
-        metrics: params.metrics.join(','),
-        nodes: params.nodes.join(','),
-      },
-      // 서버가 지표를 병렬 질의해 25초 안에 끝낸다(D-184) — 여유 10초.
-      timeout: 35_000,
-    }),
-};
-
 
 // Workflows API
 export const workflowsApi = {
@@ -1591,6 +1584,15 @@ export const noticesApi = {
 };
 
 // Mind Map API
+export const docIndexApi = {
+  list: (params: { q?: string; kind?: string; state?: 'problem' | 'ok'; offset?: number; limit?: number }) =>
+    api.get<import('@/types').DocIndexResponse>('/docs/index', { params }),
+  summary: () => api.get<import('@/types').DocIndexSummary>('/docs/index/summary'),
+  detail: (kind: string, id: string) => api.get<import('@/types').DocDetail>(`/docs/index/${kind}/${id}`),
+  related: (kind: string, id: string) =>
+    api.get<{ items: import('@/types').DocRelatedItem[] }>(`/docs/index/${kind}/${id}/related`),
+};
+
 export const sheetsApi = {
   list: (q?: string) => api.get<import('@/types').SheetDocSummary[]>('/sheets', { params: q ? { q } : {} }),
   get: (id: string) => api.get<import('@/types').SheetDoc>(`/sheets/${id}`),
@@ -2014,29 +2016,6 @@ export const architectureDocsApi = {
     api.get<import('@/types').ArchDocSchedule>('/architecture-docs/schedule'),
   setSchedule: (data: { enabled: boolean; cron: string }) =>
     api.put<import('@/types').ArchDocSchedule>('/architecture-docs/schedule', data),
-};
-
-// K8s Events API (kubewatch 웹훅 수신 이벤트 조회)
-export const k8sEventsApi = {
-  list: (params?: {
-    clusterId?: string;
-    severity?: string;
-    resourceKind?: string;
-    limit?: number;
-    offset?: number;
-    /** 이전 페이지 nextCursor — 주면 offset 은 무시된다(키셋 "더 보기"). */
-    cursor?: string;
-  }) => api.get<import('@/types').K8sEventListResponse>('/events/', { params }),
-  /** 심각도별 건수 — 목록의 심각도 필터·limit 과 무관한 서버 집계(D-111). */
-  stats: (clusterId?: string | null) =>
-    api.get<import('@/types').K8sEventStats>('/events/stats', {
-      params: clusterId ? { cluster_id: clusterId } : {},
-    }),
-  delete: (id: string) => api.delete(`/events/${id}`),
-  getAnalysis: (id: string) =>
-    api.get<{ data: import('@/types').AlertIncidentAnalysis }>(`/events/${id}/analysis`),
-  triggerAnalysis: (id: string) =>
-    api.post<{ ok: boolean; status: string; detail?: string }>(`/events/${id}/analyze`),
 };
 
 // Trend Digest API
@@ -2584,58 +2563,6 @@ export const notificationsApi = {
     api.put<import('@/types').NotificationDeliverySettings>('/notifications/delivery-settings', data),
 };
 
-// ── Observability (관측 스택 지표) ──────────────────────────────
-// 주의: 요청 인터셉터는 **body 만** camelCase→snake_case 로 바꾼다(쿼리 파라미터는 그대로
-// 나간다). 그래서 아래 params 는 처음부터 snake_case 로 적는다.
-export const observabilityApi = {
-  modules: () => api.get<import('@/types').ObservabilityModule[]>('/observability/modules'),
-
-  // include_disabled=true — "사용 안 함" 지표도 받아 화면에서 다시 켤 수 있게 한다(D-186).
-  metrics: (module?: string, includeDisabled = true) =>
-    api.get<import('@/types').ObservabilityMetric[]>('/observability/metrics', {
-      params: { ...(module ? { module } : {}), include_disabled: includeDisabled },
-    }),
-  // 저장 전 PromQL 시험 조회(D-186) — 조회일 뿐 실행이 아니라 실행 로그 없이 인라인 결과만.
-  previewMetric: (clusterId: string, query: string) =>
-    api.post<import('@/types').ObservabilityPreviewResult>('/observability/metrics/preview', {
-      clusterId, query,
-    }),
-  // push 스냅샷 "오래됨" 기준(D-183). PUT 은 admin.
-  settings: () => api.get<import('@/types').ObservabilitySettings>('/observability/settings'),
-  updateSettings: (data: import('@/types').ObservabilitySettings) =>
-    api.put<import('@/types').ObservabilitySettings>('/observability/settings', data),
-  createMetric: (data: import('@/types').ObservabilityMetricInput) =>
-    api.post<import('@/types').ObservabilityMetric>('/observability/metrics', data),
-  updateMetric: (id: string, data: Partial<import('@/types').ObservabilityMetricInput>) =>
-    api.put<import('@/types').ObservabilityMetric>(`/observability/metrics/${id}`, data),
-  deleteMetric: (id: string) => api.delete(`/observability/metrics/${id}`),
-
-  metricValues: (module: string, clusterId?: string | null) =>
-    api.get<import('@/types').ObservabilityMetricValuesResponse>('/observability/metrics/values', {
-      params: { module, ...(clusterId ? { cluster_id: clusterId } : {}) },
-    }),
-
-  promRules: (clusterId?: string | null, state?: string, q?: string) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/rules', {
-      params: {
-        ...(clusterId ? { cluster_id: clusterId } : {}),
-        ...(state && state !== 'all' ? { state } : {}),
-        ...(q ? { q } : {}),
-      },
-    }),
-  promTargets: (clusterId?: string | null, health?: string) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/targets', {
-      params: {
-        ...(clusterId ? { cluster_id: clusterId } : {}),
-        ...(health && health !== 'all' ? { health } : {}),
-      },
-    }),
-  promActiveAlerts: (clusterId?: string | null) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/active-alerts', {
-      params: clusterId ? { cluster_id: clusterId } : undefined,
-    }),
-};
-
 export const opsCheckApi = {
   catalog: (clusterId: string) =>
     api.get<OpsCheckCatalogItem[]>(`/ops-checks/catalog/${clusterId}`),
@@ -3041,27 +2968,6 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
 };
 
-export const nodeParamWatchApi = {
-  rules: (clusterId?: string) =>
-    api.get<import('@/types').NodeParamRuleList>('/node-params/rules', { params: clusterId ? { cluster_id: clusterId } : {} }),
-  createRule: (body: import('@/types').NodeParamRuleInput) =>
-    api.post<import('@/types').NodeParamRule>('/node-params/rules', body),
-  updateRule: (id: string, body: import('@/types').NodeParamRuleInput) =>
-    api.put<import('@/types').NodeParamRule>(`/node-params/rules/${id}`, body),
-  deleteRule: (id: string) => api.delete(`/node-params/rules/${id}`),
-  nodes: (clusterId: string) =>
-    api.get<import('@/types').NodeParamClusterState>(`/node-params/clusters/${clusterId}/nodes`),
-  changes: (clusterId: string, params: { node?: string; param?: string; limit?: number } = {}) =>
-    api.get<{ items: import('@/types').NodeParamChange[] }>(`/node-params/clusters/${clusterId}/changes`, { params }),
-  deleteAgent: (clusterId: string, agentId: string) =>
-    api.delete(`/node-params/clusters/${clusterId}/agents/${agentId}`),
-  manifest: (clusterId: string) =>
-    api.get<import('@/types').NodeParamManifest>(`/node-params/clusters/${clusterId}/manifest`),
-  settings: () => api.get<import('@/types').NodeParamSettings>('/node-params/settings'),
-  updateSettings: (body: Partial<Omit<import('@/types').NodeParamSettings, 'tokenConfigured'>>) =>
-    api.put<import('@/types').NodeParamSettings>('/node-params/settings', body),
-};
-
 // ── Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent) 보고 기반. 맵 사용률·프로그램·지금 수집(SSE)·설정(JWT) ──
 export const ciliumDatapathApi = {
   view: (clusterId: string) => api.get<import('@/types').CiliumDatapathView>(`/cilium-datapath/clusters/${clusterId}`),
@@ -3233,16 +3139,25 @@ export const k8sEfficiencyApi = {
     api.delete(`/k8s/${clusterId}/efficiency/policies/${encodeURIComponent(namespace)}`),
 };
 
-// ── Helm 릴리스 뷰어 (읽기 전용) ─────────────────────────────────────────────
+// ── Helm 릴리스 (목록·리비전·비교·롤백) ─────────────────────────────────────────────
 export const k8sHelmApi = {
   releases: (clusterId: string, namespace?: string) =>
     api.get<import('@/types').HelmReleaseListResponse>(
       `/k8s/${clusterId}/helm/releases`,
       { params: namespace ? { namespace } : undefined, timeout: 60_000 },
     ),
-  values: (clusterId: string, namespace: string, name: string) =>
-    api.get<{ name: string; namespace: string; yaml: string }>(
+  history: (clusterId: string, namespace: string, name: string) =>
+    api.get<import('@/types').HelmReleaseListResponse>(`/k8s/${clusterId}/helm/releases/${namespace}/${name}/history`),
+  values: (clusterId: string, namespace: string, name: string, revision?: number) =>
+    api.get<{ name: string; namespace: string; revision: number; yaml: string }>(
       `/k8s/${clusterId}/helm/releases/${namespace}/${name}/values`,
+      { params: revision ? { revision } : undefined },
+    ),
+  diff: (clusterId: string, namespace: string, name: string, from: number, to: number) =>
+    api.get<import('@/types').HelmReleaseDiff>(`/k8s/${clusterId}/helm/releases/${namespace}/${name}/diff`, { params: { from, to } }),
+  rollback: (clusterId: string, namespace: string, name: string, revision: number) =>
+    api.post<import('@/types').HelmRollbackResult>(
+      `/k8s/${clusterId}/helm/releases/${namespace}/${name}/rollback`, { revision }, { timeout: 150_000 },
     ),
 };
 
@@ -3261,6 +3176,8 @@ export const k8sChangesApi = {
     api.get<import('@/types').K8sResourceChangesResponse>(`/k8s/${clusterId}/changes/${kind}/${namespace || '-'}/${name}`),
   relations: (clusterId: string, kind: string, namespace: string, name: string) =>
     api.get<import('@/types').K8sRelationsResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace || '-'}/${name}/relations`, { timeout: 60_000 }),
+  compare: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sCompareResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace || '-'}/${name}/compare`, { timeout: 90_000 }),
   collect: (clusterId: string) => api.post<{ queued: boolean }>(`/k8s/${clusterId}/changes/collect`),
   settings: () => api.get<import('@/types').K8sChangeSettings>('/k8s-changes/settings'),
   saveSettings: (body: Partial<Omit<import('@/types').K8sChangeSettings, 'availableKinds'>>) =>

@@ -119,6 +119,10 @@ pre-baked 되어 있어 볼륨 마운트가 기본적으로 없습니다(재시�
 됩니다. CPU/메모리 여유가 없거나 AI 기능이 필요 없으면 오버레이에 `deploy/k8s/components/no-ollama/`
 컴포넌트를 추가해 Ollama Deployment·Service 를 빼세요(설정 가이드: `docs/LLM_CHATBOT_SETUP.md`).
 
+#### `components/hardening/`
+권한 축소(seccomp RuntimeDefault·capability drop ALL·이미지가 지원하는 컨테이너만 비루트)와 빠진 probe 보강.
+dev·kind overlay 에만 켜져 있다 — 컨테이너별 설정 근거: `docs/DEPLOY_GUIDE.md` "컨테이너 보안 설정".
+
 ---
 
 ### base/backend/ — FastAPI 백엔드
@@ -234,9 +238,9 @@ K8s 클러스터에서 발생하는 Pod CrashLoop, 배포 실패 등의 이벤�
 | 오버레이 | 네임스페이스 | 목적 및 주요 차이점 |
 |---|---|---|
 | `dev/` | `k8s-monitor-dev` (namePrefix `dev-`) | 개발 환경. 레플리카 1개, DEBUG 활성화, 체크 주기 1분, 인그레스 호스트 `k8s-monitor-dev.local` |
-| `prod/` | `k8s-monitor-prod` (namePrefix `prod-`) | 프로덕션. backend/frontend/celery 각 3개 레플리카, TLS(cert-manager), HPA 활성화, 체크 주기 5분 |
+| `prod/` | `k8s-monitor-prod` (namePrefix `prod-`) | 프로덕션. backend/frontend/celery 각 3개 레플리카, TLS(cert-manager), HPA 활성화, 체크 주기 5분. 앱 Secret 은 렌더링하지 않는다(미리 만든 `k8s-monitor-secret` 참조 — `docs/DEPLOY_GUIDE.md` §운영 앱 Secret) |
 | `kind/` | `k8s-monitor` | 로컬 kind 클러스터. NodePort(30080 frontend / 30800 backend) 노출. `scripts/deploy/kind-setup.sh` 와 연동 |
-| `airgap/` | `k8s-monitor` | 폐쇄망. 모든 이미지를 내부 레지스트리 미러로 교체, 외부 인터넷 불필요. **레플리카 1개**(HPA 전체 삭제), `DEBUG=true`, Ingress 삭제(NodePort 노출, TLS 없음) |
+| `airgap/` | `k8s-monitor` | 폐쇄망. 모든 이미지를 내부 레지스트리 미러로 교체, 외부 인터넷 불필요. **레플리카 1개**(HPA 전체 삭제), `DEBUG=false`, Ingress 삭제(NodePort 노출, TLS 없음). 앱 Secret 은 렌더링하지 않고 `deploy-airgap.sh` 가 설치 시 만든다(`docs/DEPLOY_GUIDE.md` §앱 Secret) |
 
 ---
 
@@ -331,7 +335,8 @@ kubectl apply -k deploy/k8s/superpod/
 | TLS | X | cert-manager | X | **없음**(NodePort 평문) |
 | 이미지 레지스트리 | GHCR | GHCR | 로컬 빌드 | 내부 미러 |
 | 인그레스 호스트 | `k8s-monitor-dev.local` | `k8s-monitor.example.com` | NodePort | **Ingress 삭제, NodePort** |
-| DEBUG 모드 | 활성 | 비활성 | 활성 | **활성** |
+| DEBUG 모드 | 활성 | 비활성 | 활성 | **비활성**(SECRET_KEY 기동 가드 켜짐) |
+| 앱 Secret | generator 리터럴 | **렌더링 안 함** — 미리 만든 `k8s-monitor-secret`, `cd.yml` 이 배포 전 확인 | generator 리터럴 | **렌더링 안 함** — `deploy-airgap.sh` 가 설치 시 생성·재사용 |
 | 체크 주기 | 1분 | 5분 | 1분 | 5분 |
 
 ---
@@ -353,8 +358,9 @@ kubectl apply -k deploy/k8s/superpod/
 
 ## 시크릿 관리 (프로덕션)
 
-프로덕션 환경에서는 `kustomization.yaml` 의 `secretGenerator`(`k8s-monitor-secret`) 리터럴
-평문 값을 반드시 교체하세요 (`base/secret.yaml` 파일 자체는 미사용 — 위 참고).
+`prod/` overlay 는 앱 Secret 을 렌더링하지 않는다 — `k8s-monitor-prod` 에 `k8s-monitor-secret` 을 미리 만들고
+(`docs/DEPLOY_GUIDE.md` §운영 앱 Secret), `cd.yml` 이 배포 전에 키와 SECRET_KEY 강도를 확인한다.
+`airgap/` overlay 는 이 Secret 을 렌더링하지 않고 `scripts/deploy/deploy-airgap.sh` 가 설치 시 무작위 값으로 만든다.
 
 ### External Secrets Operator
 

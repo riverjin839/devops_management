@@ -24,6 +24,7 @@ import { IsilonNfsPage } from '@/pages/IsilonNfsPage';
 import { WorkflowBoardPage } from '@/pages/WorkflowBoardPage';
 import { WorkGuidePage } from '@/pages/WorkGuidePage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
+import { DocumentReaderPage } from '@/pages/DocumentReaderPage';
 import { CommandsPage } from '@/pages/CommandsPage';
 import { ScriptsPage } from '@/pages/ScriptsPage';
 import { CommandFormPage } from '@/pages/CommandFormPage';
@@ -55,7 +56,6 @@ import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
-import { KnowledgeHubPage } from '@/pages/KnowledgeHubPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
@@ -261,7 +261,7 @@ function AppShell() {
                   배치잡 서브탭에 바로 떨어지도록 쿼리로 탭/서브뷰를 넘긴다(HomePage 가 읽고 지움, D-129). */}
               {/* 홈(Main UI)을 비우면서 "플랫폼 현황 ▸ 배치잡" 서브탭이 사라져 배치잡 화면을 직접 연다. */}
               <Route path="/batch-jobs" element={<BatchJobsPage />} />
-              <Route path="/os-param-watch" element={<RedirectToHub view="os-param-watch" />} />
+              <Route path="/os-param-watch" element={<RedirectToHub view="status" />} />
               <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />
               <Route path="/nodes" element={<RedirectToHub view="nodes" />} />
               <Route path="/cilium-datapath" element={<RedirectToHub view="cilium-datapath" />} />
@@ -274,6 +274,7 @@ function AppShell() {
               <Route path="/settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
               <Route path="/workflow" element={<WorkflowBoardPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/documents/:kind/:id" element={<DocumentReaderPage />} />
               <Route path="/work-guides" element={<WorkGuidePage />} />
               <Route path="/work-guides/new" element={<WorkGuidePage />} />
               <Route path="/work-guides/:id" element={<WorkGuidePage />} />
@@ -308,10 +309,10 @@ function AppShell() {
               <Route path="/service-architecture" element={<ServiceArchitecturePage />} />
               <Route path="/service-architecture/:clusterId" element={<ServiceArchitecturePage />} />
               <Route path="/architecture" element={<ArchitecturePage />} />
-              <Route path="/k8s-events" element={<RedirectToHub view="events" />} />
-              {/* Observability — 관측 스택(kube-prometheus-stack 등) 개별 지표 dense 대시보드 → 허브 metrics 뷰 */}
-              <Route path="/observability/:clusterId" element={<RedirectToHub view="metrics" />} />
-              <Route path="/observability" element={<RedirectToHub view="metrics" />} />
+              <Route path="/k8s-events" element={<RedirectToHub view="status" />} />
+              {/* 실시간 이벤트·관측 지표·클러스터 추이 화면은 지웠다(2026-12-15) — 옛 주소는 상태 탭으로 */}
+              <Route path="/observability/:clusterId" element={<RedirectToHub view="status" />} />
+              <Route path="/observability" element={<RedirectToHub view="status" />} />
               <Route path="/daily-check/review/:clusterId" element={<RedirectToHub view="review" />} />
               <Route path="/daily-check/review" element={<RedirectToHub view="review" />} />
               <Route path="/daily-check/settings" element={<RequireAdmin><DeepCheckSettingsPage /></RequireAdmin>} />
@@ -325,8 +326,8 @@ function AppShell() {
               <Route path="/check-heatmap" element={<CheckHeatmapPage />} />
               {/* 운영 점검 통합 콘솔(레거시) — 같은 패널을 종합 상태까지 보여 주는 허브 개요 뷰로 redirect(D-240 3단계).
                   페이지 컴포넌트는 아일랜드 패널 호환으로 남는다. */}
-              <Route path="/ops-checks/:clusterId" element={<RedirectToHub view="checks" />} />
-              <Route path="/ops-checks" element={<RedirectToHub view="checks" />} />
+              <Route path="/ops-checks/:clusterId" element={<RedirectToHub view="inspector" />} />
+              <Route path="/ops-checks" element={<RedirectToHub view="inspector" />} />
               {/* OpenLens P0 — 파드 로그 스트리밍(읽기전용) */}
               <Route path="/k8s-logs/:clusterId" element={<RedirectToHub view="logs" />} />
               <Route path="/k8s-logs" element={<RedirectToHub view="logs" />} />
@@ -345,9 +346,9 @@ function AppShell() {
               {/* 노드 SSH 터미널 — 개별 노드에 로그인 셸을 열어 웹 터미널로 스트리밍 */}
               <Route path="/node-ssh/:clusterId" element={<RedirectToHub view="node-ssh" />} />
               <Route path="/node-ssh" element={<RedirectToHub view="node-ssh" />} />
-              <Route path="/cluster-trends/:clusterId" element={<RedirectToHub view="trends" />} />
-              <Route path="/cluster-trends" element={<RedirectToHub view="trends" />} />
-              <Route path="/docs" element={<KnowledgeHubPage />} />
+              <Route path="/cluster-trends/:clusterId" element={<RedirectToHub view="status" />} />
+              <Route path="/cluster-trends" element={<RedirectToHub view="status" />} />
+              <Route path="/docs" element={<Navigate to="/documents" replace />} />
               {/* 사용자 관리(로그인 계정)는 Settings ▸ 시스템 담당자 ▸ 로그인 계정 서브탭으로 통합됨 */}
               <Route path="/settings/users" element={<Navigate to="/settings?tab=assignee" replace />} />
               <Route path="/me/change-password" element={<ChangePasswordPage />} />

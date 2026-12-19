@@ -32,6 +32,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("wiki_search", "지식", "LLM 위키", "위키 페이지·문서 검색"),
     ToolSpec("work_items_search", "지식", "업무 관리", "작업 항목 검색"),
     ToolSpec("ops_notes_search", "지식", "운영 노트", "운영 노트 검색"),
+    ToolSpec("docs_search", "지식", "문서 허브", "가이드·운영 노트·위키·아키텍처·리포트·명령어 통합 검색"),
 )
 
 TOOL_NAMES: frozenset[str] = frozenset(t.name for t in TOOLS)

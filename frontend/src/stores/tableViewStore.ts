@@ -40,7 +40,7 @@ export const TS = {
     medium: 'border-border/80',
   },
   headerBg: {
-    default: 'bg-white/[0.06]',
+    default: 'bg-muted/50',
     blue:    'bg-chart-1/[0.12]',
     indigo:  'bg-chart-4/[0.12]',
     emerald: 'bg-status-healthy/[0.12]',
