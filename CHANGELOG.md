@@ -8,7 +8,12 @@
 
 ## [Unreleased]
 
-1.168.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.169.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.169.0] - 2026-12-19
+
+### Added — Helm 백엔드 추가 볼륨 (`backend.extraVolumes`·`extraVolumeMounts`)
+- Helm 차트 백엔드 Deployment 에 `backend.extraVolumes`·`backend.extraVolumeMounts` 를 추가했다. 폐쇄망에서 사내 IAM 이 사내 CA 를 쓰는 https 일 때 CA Secret 을 마운트해 사내 토큰 SSO 「CA 번들」로 쓴다(D-264). 기본값은 빈 목록이라 기존 배포의 렌더링 결과는 그대로다. 예시는 `values-airgap.yaml` 주석, 설명은 `docs/DEPLOY_GUIDE.md` values-airgap 표.
 
 ## [1.168.3] - 2026-12-19
 
@@ -33,10 +38,6 @@
 
 - **DevOps Manager 상단 메뉴 「차트」 제거** — 클러스터 추이·관측 지표·실시간 이벤트 화면과 그 화면 전용 프런트엔드 코드(PromQL 메트릭 카드 패널 포함)를 지웠다. 옛 주소(`/cluster-trends`·`/observability`·`/k8s-events`, 클러스터 화면 `trends`·`metrics`·`events` 뷰)는 클러스터 상태 탭으로 이동한다.
 - **클러스터 화면 점검 ▸ 점검 항목·OS 파라미터 감시 화면 제거** — 옛 주소 `checks` 는 K8S 인스펙터로, `os-param-watch` 는 상태 탭으로 이동한다. 상단 노드 메뉴의 「OS 파라미터 감시」, 서비스 구성의 변경 이력 링크·NIC 상태의 「에이전트 설치 화면으로」 버튼도 뺐다. 백엔드 수집·API 는 그대로다.
-
-### Added — Helm 백엔드 추가 볼륨 (`backend.extraVolumes`·`extraVolumeMounts`)
-
-- Helm 차트 백엔드 Deployment 에 `backend.extraVolumes`·`backend.extraVolumeMounts` 를 추가했다. 폐쇄망에서 사내 IAM 이 사내 CA 를 쓰는 https 일 때 CA Secret 을 마운트해 사내 토큰 SSO 「CA 번들」로 쓴다(D-264). 기본값은 빈 목록이라 기존 배포의 렌더링 결과는 그대로다. 예시는 `values-airgap.yaml` 주석, 설명은 `docs/DEPLOY_GUIDE.md` values-airgap 표.
 
 ## [1.168.0] - 2026-12-18
 
