@@ -9403,10 +9403,9 @@ export interface K8sPathChain {
   nodes: { kind: string; label: string; result: K8sPathResult }[];
 }
 export interface K8sPathResponse { kind: string; namespace: string; name: string; chains: K8sPathChain[]; error: string | null }
-export interface McpTool { name: string; description: string }
+export interface McpTool { name: string; description: string; allowed: boolean }
 export interface McpSettings {
   enabled: boolean;
-  tools: Record<string, boolean>;
   maxTokenDays: number;
   toolList: McpTool[];
 }

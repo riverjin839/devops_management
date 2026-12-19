@@ -86,7 +86,7 @@ export function McpSettingsTab() {
                 <td className={cn(SHEET_TD, 'font-mono text-xs')}>{t.name}</td>
                 <td className={SHEET_TD}>{t.description}</td>
                 <td className={SHEET_TD}>
-                  <input type="checkbox" className="accent-primary" checked={s.tools[t.name] ?? false} disabled={!isAdmin || saveM.isPending}
+                  <input type="checkbox" className="accent-primary" checked={t.allowed} disabled={!isAdmin || saveM.isPending}
                     title={adminHint} aria-label={`${t.name} 허용`} onChange={(e) => save({ tools: { [t.name]: e.target.checked } })} />
                 </td>
               </tr>

@@ -3591,7 +3591,7 @@ export const k8sAuditApi = {
 
 export const mcpApi = {
   settings: () => api.get<import('@/types').McpSettings>('/mcp/settings'),
-  saveSettings: (body: Partial<Omit<import('@/types').McpSettings, 'toolList'>>) =>
+  saveSettings: (body: { enabled?: boolean; maxTokenDays?: number; tools?: Record<string, boolean> }) =>
     api.put<import('@/types').McpSettings>('/mcp/settings', body),
   tokens: () => api.get<import('@/types').McpToken[]>('/mcp/tokens'),
   createToken: (body: { name: string; days: number }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),

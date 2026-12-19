@@ -1,4 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { useToast } from '@/components/common/Toast';
 import { k8sAuditApi, mcpApi } from '@/services/api';
 
 const keys = {
@@ -9,6 +11,16 @@ const keys = {
   mcpSettings: ['mcp', 'settings'] as const,
   mcpTokens: ['mcp', 'tokens'] as const,
 };
+
+/** 응답의 부분 실패(종류별 조회 실패)를 새 응답마다 토스트 한 번. 토스트 컨텍스트 값은 토스트가 뜰 때마다 바뀌므로 ref 로 든다. */
+export function usePartialErrorsToast(errors: string[] | undefined) {
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  useEffect(() => {
+    if (errors?.length) toastRef.current.error('일부 리소스를 읽지 못했습니다', errors.join(' · '));
+  }, [errors]);
+}
 
 export function useK8sBestPractices(clusterId: string) {
   return useQuery({

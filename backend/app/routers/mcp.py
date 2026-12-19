@@ -126,8 +126,9 @@ class McpSettingsIn(BaseModel):
 
 
 def _settings_out(db: Session) -> dict[str, Any]:
-    return {**S.get_settings(db, X.TOOL_NAMES),
-            "tool_list": [{"name": n, "description": X.TOOLS[n][0]} for n in X.TOOL_NAMES]}
+    # 도구 허용은 tool_list 의 allowed 로 읽는다 — 화면 응답 변환이 dict 키(도구 이름)를 camelCase 로 바꾼다.
+    s = S.get_settings(db, X.TOOL_NAMES)
+    return {**s, "tool_list": [{"name": n, "description": X.TOOLS[n][0], "allowed": s["tools"][n]} for n in X.TOOL_NAMES]}
 
 
 @router.get("/mcp/settings")

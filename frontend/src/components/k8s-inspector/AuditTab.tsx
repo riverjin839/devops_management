@@ -1,11 +1,11 @@
 // K8S 인스펙터 「모범 사례」 — 워크로드 파드 템플릿을 규칙으로 판정(조회 전용). 문제(위험·주의)만 시트로 보이고 정상은 접는다.
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { RefreshCw, SlidersHorizontal } from 'lucide-react';
-import { EmptyState, ErrorState, InfoHint, LoadingState, useToast } from '@/components/common';
+import { EmptyState, ErrorState, InfoHint, LoadingState } from '@/components/common';
 import { LevelIcon } from '@/components/manager/badges';
 import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
-import { useK8sBestPractices } from '@/hooks/useK8sAudit';
+import { useK8sBestPractices, usePartialErrorsToast } from '@/hooks/useK8sAudit';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import type { K8sAuditFinding } from '@/types';
 import { AuditRulesDialog } from './AuditRulesDialog';
@@ -15,7 +15,6 @@ export const AUDIT_LEVEL = { crit: { level: 'critical', label: '위험' }, warn:
 
 export function AuditTab({ clusterId }: { clusterId: string }) {
   const q = useK8sBestPractices(clusterId);
-  const toast = useToast();
   const [ns, setNs] = useState('');
   const [category, setCategory] = useState('');
   const [text, setText] = useState('');
@@ -23,9 +22,7 @@ export function AuditTab({ clusterId }: { clusterId: string }) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const data = q.data;
 
-  useEffect(() => {
-    if (data?.errors.length) toast.error('일부 리소스를 읽지 못했습니다', data.errors.join(' · '));
-  }, [data, toast]);
+  usePartialErrorsToast(data?.errors);
 
   const namespaces = useMemo(() => [...new Set([...(data?.findings ?? []), ...(data?.passed ?? [])].map((f) => f.namespace))].sort(), [data]);
   const categories = useMemo(() => [...new Set((data?.rules ?? []).map((r) => r.category))], [data]);
