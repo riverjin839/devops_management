@@ -27,6 +27,8 @@ export { PageShell } from './PageShell';
 export type { PageDensity } from './PageShell';
 export { StatTile, StatTileRow } from './StatTile';
 export { CountUp } from './CountUp';
+export { StepSlide } from './StepSlide';
+export { ExpandButton } from './ExpandButton';
 export { SegTabs } from './SegTabs';
 export { InfoHint } from './InfoHint';
 export { SwitchToggle } from './SwitchToggle';

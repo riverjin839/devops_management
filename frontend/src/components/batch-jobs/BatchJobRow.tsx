@@ -102,6 +102,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
   return (
     <>
     <tr
+      data-flip-key={job.id}
       onClick={onClick}
       className={`cursor-pointer transition-colors ${selected ? 'bg-primary/5' : ROW_HOVER[health]}`}
     >

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
-import { EmptyState, InfoHint } from '@/components/common';
+import { EmptyState, ExpandButton, InfoHint } from '@/components/common';
 import type { RegistryFileRow, RegistryHostEntry, RegistryHostForm, RegistryHostsEntry, RegistryHostsView, ServiceConfigLevel } from '@/types';
 import { emptyForm, emptyHost, lineDiff, renderHostsToml } from './registryToml';
 import { entryText, type RegistryDraft } from './useRegistryDraft';
@@ -113,8 +113,8 @@ export function RegistryHostsPanel({ registry, draft, groupMode, editable, lockR
           <input value={newNs} onChange={(e) => setNewNs(e.target.value)} disabled={!editable} placeholder="레지스트리 (예 harbor.local:5000)"
             aria-label="새 레지스트리 이름" className={INPUT}
             onKeyDown={(e) => { if (e.key === 'Enter') addRegistry(); }} />
-          <Button size="sm" variant="outline" disabled={!editable || !NS_RE.test(newNs.trim()) || names.includes(newNs.trim())}
-            onClick={addRegistry} title={lockReason ?? '레지스트리 추가'} aria-label="레지스트리 추가"><Plus /></Button>
+          <ExpandButton variant="outline" icon={<Plus />} label="레지스트리 추가" disabled={!editable || !NS_RE.test(newNs.trim()) || names.includes(newNs.trim())}
+            onClick={addRegistry} title={lockReason ?? '레지스트리 추가'} />
         </div>
         {registry.dirs.length > 0 && <p className="px-3 pb-2 text-xs text-muted-foreground font-mono break-all">{registry.dirs.join(' · ')}</p>}
       </MacCard>

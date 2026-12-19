@@ -17,12 +17,20 @@ export function SegTabs<T extends string>({ value, onChange, options, label, mod
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const groupRef = useRef<HTMLDivElement>(null);
-  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
+  // moving: 선택이 바뀐 측정에서만 미끄러진다 — 글꼴 로드·창 크기 변화로 다시 잰 값은 바로 반영한다.
+  const [ind, setInd] = useState<{ x: number; w: number; i: number; moving: boolean } | null>(null);
   const activeIndex = options.findIndex((o) => o[0] === value);
   useLayoutEffect(() => {
     const measure = () => {
       const el = refs.current[activeIndex];
-      setInd(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+      const group = groupRef.current;
+      if (!el || !group) { setInd(null); return; }
+      // 소수점 위치까지 잰다(offsetLeft 는 정수로 잘려 버튼 배경과 1px 어긋난다). 열리는 중인 팝업의 scale 은 나눠서 뺀다.
+      const g = group.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const scale = group.offsetWidth ? g.width / group.offsetWidth : 1;
+      const next = { x: (r.left - g.left) / scale - group.clientLeft, w: r.width / scale, i: activeIndex };
+      setInd((prev) => ({ ...next, moving: prev != null && prev.i !== activeIndex }));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -43,7 +51,7 @@ export function SegTabs<T extends string>({ value, onChange, options, label, mod
     <div ref={groupRef} role={isTabs ? 'tablist' : 'group'} aria-label={label}
       className={`relative inline-flex rounded-xl border border-border bg-muted/20 p-0.5 ${className}`}>
       {ind && (
-        <span aria-hidden
+        <span aria-hidden data-moving={ind.moving || undefined}
           className="mi-seg-ind absolute left-0 top-0.5 bottom-0.5 rounded-lg bg-primary"
           style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} />
       )}

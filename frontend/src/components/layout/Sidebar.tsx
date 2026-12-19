@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Moon, Sun, LogOut, User, Settings, ChevronsLeft, ChevronsRight,
+  Moon, Sun, LogOut, User, Settings, ChevronsRight,
   Home, MessageSquare, HelpCircle, ScrollText, Bug, UserCog, Palette,
 } from 'lucide-react';
 import { useNavStyleStore, type NavStyle } from '@/stores/navStyleStore';
@@ -343,7 +343,7 @@ export function Sidebar() {
             aria-label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
             className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            {railExpanded ? <ChevronsLeft className="h-4 w-4" /> : <ChevronsRight className="h-4 w-4" />}
+            <ChevronsRight className="mi-morph h-4 w-4" data-flipped={railExpanded || undefined} aria-hidden />
           </button>
         </div>
       </aside>

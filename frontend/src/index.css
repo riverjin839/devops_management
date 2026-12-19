@@ -1786,8 +1786,37 @@ button[aria-disabled="true"] {
 .mi-pop[data-ending-style], .mi-fade[data-ending-style] { transition-duration: 140ms; }
 .mi-fade { transition: opacity var(--motion-base) var(--motion-ease); }
 .mi-fade[data-starting-style], .mi-fade[data-ending-style] { opacity: 0; }
-/* 분절 탭 표시자: 탭마다 배경을 그리지 않고 표시자 하나가 미끄러진다(SegTabs). 처음 나타날 땐 제자리라 움직이지 않는다. */
-.mi-seg-ind { transition: transform var(--motion-slow) var(--motion-spring), width var(--motion-slow) var(--motion-spring); }
+/* 분절 탭 표시자: 탭마다 배경을 그리지 않고 표시자 하나가 미끄러진다(SegTabs). 선택이 바뀔 때만 움직인다(크기 재측정은 즉시). */
+.mi-seg-ind[data-moving] { transition: transform var(--motion-slow) var(--motion-spring), width var(--motion-slow) var(--motion-spring); }
+/* 네온 테두리: 타일에 마우스를 올리거나 포커스하면 테두리가 강조색(--primary)으로 은은하게 빛나며 숨 쉰다(홈 런처 타일). */
+.mi-neon { transition: border-color var(--motion-slow) var(--motion-ease), box-shadow var(--motion-slow) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
+.mi-neon:is(:hover, :focus-visible) {
+  border-color: hsl(var(--primary) / 0.75);
+  box-shadow: 0 0 0 1px hsl(var(--primary) / 0.35), 0 0 10px hsl(var(--primary) / 0.32), 0 0 26px -4px hsl(var(--primary) / 0.28), inset 0 0 10px hsl(var(--primary) / 0.08);
+  animation: neon-breathe 2.4s var(--motion-ease) 300ms infinite alternate;
+}
+.mi-neon:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+@keyframes neon-breathe {
+  to { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.45), 0 0 14px hsl(var(--primary) / 0.42), 0 0 34px -4px hsl(var(--primary) / 0.34), inset 0 0 12px hsl(var(--primary) / 0.1); }
+}
+html.high-contrast .mi-neon:is(:hover, :focus-visible) { box-shadow: none; animation: none; border-color: hsl(var(--primary)); }
+/* 펼침: 누른 그 자리에서 높이가 열린다(grid-rows 0fr→1fr). 자식 하나를 overflow:hidden 으로 감싼다. */
+.mi-expand { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--motion-slow) var(--motion-ease), opacity var(--motion-slow) var(--motion-ease); }
+.mi-expand > * { min-height: 0; overflow: hidden; }
+@starting-style { .mi-expand { grid-template-rows: 0fr; opacity: 0; } }
+/* 표 행 등장: 접힌 행을 펼치거나 삭제를 되돌리면 행이 제자리에 스며든다. */
+.mi-row-enter { transition: opacity var(--motion-slow) var(--motion-ease), translate var(--motion-slow) var(--motion-ease); }
+@starting-style { .mi-row-enter { opacity: 0; translate: 0 -4px; } }
+/* 넘김 방향: 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서(common/StepSlide). */
+.mi-step-next, .mi-step-prev { transition: translate var(--motion-slow) var(--motion-ease), opacity var(--motion-slow) var(--motion-ease); }
+@starting-style { .mi-step-next { translate: 24px 0; opacity: 0; } .mi-step-prev { translate: -24px 0; opacity: 0; } }
+/* 아이콘 변신: 아이콘을 바꾸지 않고 하나를 돌린다(레일 접기 ≫ ↔ ≪). */
+.mi-morph { transition: rotate var(--motion-base) var(--motion-spring); }
+.mi-morph[data-flipped] { rotate: 180deg; }
+/* 펼쳐지는 버튼: (+) 가 hover·포커스 때 라벨을 펼친다(common/ExpandButton). */
+.mi-expand-btn .mi-expand-label { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
+.mi-expand-btn .mi-expand-label > span { min-width: 0; overflow: hidden; white-space: nowrap; }
+.mi-expand-btn:is(:hover, :focus-visible) .mi-expand-label { grid-template-columns: 1fr; opacity: 1; }
 
 /* ── DevOps 홈 롤링 공지 — 다음 공지가 아래에서 올라온다(pages/DevopsHomePage) ── */
 @keyframes notice-roll-in {

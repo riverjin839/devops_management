@@ -362,11 +362,19 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
   - `.mi-pop` 팝업(팝오버·툴팁·다이얼로그·Select): Base UI `--transform-origin`(트리거 쪽)에서 `scale .96 → 1` + 페이드. `.mi-fade` 는 배경막
   - `SegTabs` 선택 배경은 표시자 하나가 선택된 탭으로 미끄러진다(`.mi-seg-ind`)
   - 숫자 요약(`StatTile` 숫자 값)은 값이 바뀌면 이전 값에서 굴러간다(`common/CountUp`, 600ms, 처음 그릴 땐 굴리지 않음)
+  - `.mi-neon` 네온 테두리: 타일에 hover·포커스하면 테두리가 `--primary` 로 은은하게 빛나며 숨 쉰다(홈 런처 타일, 고대비 테마는 테두리만)
+  - `.mi-morph` 아이콘 변신: 아이콘을 바꿔 끼우지 않고 하나를 돌린다(레일 접기 ≫ ↔ ≪)
+  - `common/ExpandButton` 펼쳐지는 버튼: 「+」가 hover·포커스 때 라벨을 옆으로 펼친다(라벨은 aria-label·title 로도 붙는다)
+  - `common/StepSlide` 넘김 방향: 마법사 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서
+  - `hooks/useFlip` 정렬 이동: 순서가 바뀌면 행이 옛 자리에서 새 자리로 미끄러진다(`[data-flip-key]` = 항목 id, index key 금지)
+  - `.mi-expand` 제자리 펼침: 「정상 N개」 같은 접힘을 누르면 그 자리에서 높이가 열린다(grid-rows 0fr→1fr)
+  - `hooks/useUndoableDelete` 삭제 되돌리기: 확인 창 대신 목록에서 바로 숨기고 「되돌리기」 토스트, 토스트가 닫힐 때 서버 삭제. 되돌린 행은 원래 자리에 `.mi-row-enter` 로 스며든다
+  - 드래그 정렬은 dnd-kit `useSortable` 의 `transform`+`transition` 을 그대로 쓴다(다른 항목이 비켜준다)
 - 모든 전환은 중단 가능해야 한다 — keyframe `animation` 대신 `transition`(여는 도중 닫으면 그 자리에서 되돌아간다). 토스트도 transition 이다
 - 나가는 동작은 들어오는 동작보다 짧다(exit ≈ enter × 0.7 — 토스트 진입 200ms / 퇴장 140ms)
 - transform/opacity(`scale`·`translate` 속성 포함)만 애니메이션한다. 진행 막대는 `w-full origin-left` + `scaleX` — width 애니메이션 금지(탭 표시자 폭은 예외)
 - 직접 조작(드래그·슬라이더)을 따라가는 요소에는 transition 을 걸지 않는다(손보다 늦게 따라온다)
-- 장식 효과는 여전히 금지 — hover-lift·그라데이션·자석·마우스 조명(§12.12-4, D-121·D-132)
+- 장식 효과는 여전히 금지 — hover-lift·그라데이션·자석·마우스 조명(§12.12-4, D-121·D-132). 강조는 네온 테두리(`.mi-neon`) 하나로 한다
 - 툴팁은 앱 루트 `TooltipProvider`(`App.tsx`, `delay` 300ms) 한 그룹 — 첫 툴팁만 지연, 이어서 연 툴팁은 즉시
 - 토스트는 마우스·포커스가 올라가 있는 동안 자동 닫기를 멈춘다(`common/Toast.tsx`)
 - Real-time pulse는 status-info 점에만 사용, 그 외 장식 pulse 금지

@@ -5,6 +5,7 @@ import type { Cluster } from '@/types';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useRunLog } from '@/hooks/useRunLog';
+import { useFlip } from '@/hooks/useFlip';
 import { BatchJobRow } from './BatchJobRow';
 import { type SortKey, type SortState } from './types';
 
@@ -90,6 +91,7 @@ export function BatchJobTable({
   const runLog = useRunLog();
 
   const sorted = sortJobs(jobs, sort);
+  const tbodyRef = useFlip<HTMLTableSectionElement>(sorted.map((j) => j.id).join());
   const selectable = !!onToggleSelect && !!selectedIds;
   const allSelected = selectable && sorted.length > 0 && sorted.every((j) => selectedIds?.has(j.id) ?? false);
 
@@ -137,7 +139,7 @@ export function BatchJobTable({
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={tbodyRef}>
             {sorted.map((job) => (
               <BatchJobRow
                 key={job.id}

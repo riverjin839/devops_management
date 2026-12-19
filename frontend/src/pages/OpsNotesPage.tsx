@@ -12,11 +12,12 @@ import { RichContent } from '@/components/editor';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { opsNotesApi } from '@/services/api';
 import type { OpsNote, OpsNoteColor, OpsNoteUpdate } from '@/types';
-import { ConfirmDialog, EmptyState, ErrorState, PageShell, Skeleton, useToast, ViewModeBar } from '@/components/common';
+import { EmptyState, ErrorState, PageShell, Skeleton, useToast, ViewModeBar } from '@/components/common';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import { MacCard } from '@/components/ui/MacCard';
 import { OpsNoteTable, type OpsNoteSortKey } from '@/components/ops-notes/OpsNoteTable';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { useUndoableDelete } from '@/hooks/useUndoableDelete';
 import { fieldClass } from '@/components/ui/input';
 
 // ── 서비스 목록 ───────────────────────────────────────────────────────────────
@@ -261,8 +262,16 @@ export function OpsNotesPage() {
   const toast = useToast();
   const navigate = useNavigate();
 
-  const [deletingId, setDeletingId]       = useState<string | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<OpsNote | null>(null);
+  // 삭제는 확인 창 대신 「되돌리기」 토스트 — 토스트가 닫힐 때 서버에서 지운다(D-266, useUndoableDelete).
+  const { hidden, remove, restoredClass } = useUndoableDelete<string>(async (id) => {
+    try {
+      await opsNotesApi.delete(id);
+      qc.invalidateQueries({ queryKey: ['ops-notes'] });
+    } catch (e) {
+      toast.error('삭제 실패', formatApiError(e));
+      throw e;
+    }
+  });
   const { canOperate, hint: operateHint, withHint, ariaWithHint } = useCanOperate();
 
   // 서비스 필터·검색어·보기 모드·정렬은 URL 쿼리에 둔다(D-029). 지식 허브(/docs) 의 Q&A 탭으로
@@ -297,7 +306,7 @@ export function OpsNotesPage() {
     staleTime: 1000 * 30,
   });
 
-  const allNotes = useMemo(() => data?.data ?? [], [data]);
+  const allNotes = useMemo(() => (data?.data ?? []).filter((n) => !hidden.has(n.id)), [data, hidden]);
 
   const filtered = useMemo(() => {
     let list = allNotes;
@@ -332,23 +341,7 @@ export function OpsNotesPage() {
     });
   }, [filtered, sortKey, sortDir]);
 
-  // 삭제는 ConfirmDialog(danger) 로 확인한다(D-142 — native confirm() 은 테마·포커스 복원·뒤로가기 닫기가 안 된다).
-  const handleDelete = (note: OpsNote) => setPendingDelete(note);
-  const confirmDelete = async () => {
-    const note = pendingDelete;
-    if (!note) return;
-    setDeletingId(note.id);
-    try {
-      await opsNotesApi.delete(note.id);
-      qc.invalidateQueries({ queryKey: ['ops-notes'] });
-      toast.success('Q&A 삭제됨');
-      setPendingDelete(null);
-    } catch (e) {
-      toast.error('삭제 실패', formatApiError(e));
-    } finally {
-      setDeletingId(null);
-    }
-  };
+  const handleDelete = (note: OpsNote) => remove(note.id, note.title);
 
   const handleTogglePin = async (note: OpsNote) => {
     try {
@@ -524,7 +517,7 @@ export function OpsNotesPage() {
                 onDelete={handleDelete}
                 onTogglePin={handleTogglePin}
                 onUpdate={handleInlineUpdate}
-                deletingId={deletingId}
+                rowClass={restoredClass}
               />
             )}
           </MacCard>
@@ -540,7 +533,7 @@ export function OpsNotesPage() {
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                   {pinnedNotes.map((note) => (
-                    <div key={note.id} className={deletingId === note.id ? 'opacity-40 pointer-events-none' : ''}>
+                    <div key={note.id} className={restoredClass(note.id)}>
                       <QnaCard
                         note={note}
                         onOpen={() => navigate(`/ops-notes/${note.id}`)}
@@ -579,7 +572,7 @@ export function OpsNotesPage() {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                   {regularNotes.map((note) => (
-                    <div key={note.id} className={deletingId === note.id ? 'opacity-40 pointer-events-none' : ''}>
+                    <div key={note.id} className={restoredClass(note.id)}>
                       <QnaCard
                         note={note}
                         onOpen={() => navigate(`/ops-notes/${note.id}`)}
@@ -596,16 +589,6 @@ export function OpsNotesPage() {
         )}
       </PageShell>
 
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        title="Q&A 삭제"
-        description={pendingDelete ? `"${pendingDelete.title}" Q&A 를 삭제합니다. 답변·히스토리도 함께 지워지며 되돌릴 수 없습니다.` : ''}
-        confirmLabel="삭제"
-        danger
-        busy={deletingId !== null}
-        onConfirm={() => { void confirmDelete(); }}
-        onCancel={() => setPendingDelete(null)}
-      />
     </div>
   );
 }

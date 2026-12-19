@@ -64,7 +64,7 @@ export function DevopsHomePage() {
                 className={cn(
                   'flex h-full min-h-[138px] flex-col items-start gap-[3px] rounded-md border border-card/80 bg-card/50 p-3.5 pb-5 text-left backdrop-blur-lg backdrop-saturate-150',
                   'shadow-[inset_0_1px_0_hsl(var(--card)/0.9),inset_0_-4px_0_hsl(var(--foreground)/0.03),0_7px_14px_-7px_hsl(var(--foreground)/0.14)]',
-                  'transition-colors hover:bg-card/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+                  'mi-neon hover:bg-card/75 focus-visible:outline-none',
                 )}>
                 <span className="relative mb-[9px] grid h-[58px] w-[52px] items-center justify-items-start">
                   <Icon className="-ml-1.5 h-[46px] w-[46px] text-foreground" strokeWidth={1.6} aria-hidden="true" />
