@@ -3,8 +3,8 @@
  * 여기 없는 엔드포인트는 mock.ts 가 404 로 답한다(화면은 그 영역만 오류/빈 상태로 그린다).
  */
 import type {
-  DocIndexResponse, DocIndexRow, DocIndexSummary, DocKind,
-  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, HomePrefs, K8sPodsSummaryResponse,
+  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
+  HomePrefs, K8sPodsSummaryResponse,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MetricQueryResult, MyAssigneeResponse, Notice, ObservabilityMetric, ObservabilityMetricValuesResponse,
   ObservabilityModule, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
@@ -209,28 +209,6 @@ const notices: Notice[] = [
 const sheets: SheetDocSummary[] = [
   { id: 's1', title: '노드 자산 대장', tenantId: null, source: 'pep', sourceFilename: null, owner: 'admin', updatedBy: 'admin', version: 3, compatWarnings: [], createdAt: T, updatedAt: T, tabCount: 2, cellCount: 480 },
 ];
-const docRow = (kind: DocKind, id: string, title: string, category: string, author: string, problem: string | null = null): DocIndexRow => ({
-  kind, id, title, category, status: problem ? 'draft' : 'published', author, source: 'pep', problem, updatedAt: T,
-  openUrl: `/documents/${kind}/${id}`, originUrl: '/documents',
-});
-const docIndex: DocIndexResponse = {
-  items: [
-    docRow('guide', 'g2', '인증서 교체 절차', '운영', '김운영', '본문 비어 있음'),
-    docRow('sheet', 's1', '노드 자산 대장', '자산', 'admin'),
-    docRow('guide', 'g3', 'etcd 백업·복구', '운영', '김운영'),
-    docRow('ops_note', 'o1', 'prod-a 인증서 교체 메모', '운영', '이플랫폼'),
-    docRow('command', 'c1', '디스크 사용률 점검', '명령어', '김운영'),
-  ],
-  total: 5,
-  problems: 1,
-};
-const docIndexSummary: DocIndexSummary = {
-  kinds: [
-    { kind: 'guide', total: 2, problems: 1 }, { kind: 'sheet', total: 1, problems: 0 },
-    { kind: 'ops_note', total: 1, problems: 0 }, { kind: 'command', total: 1, problems: 0 },
-  ],
-  generatedAt: T,
-};
 const guide = (id: string, title: string, category: string, sortOrder: number, parentId: string | null = null) => ({
   id, parentId, title, category, priority: 'medium', status: 'published', author: '김운영', sortOrder,
   content: `<h2>${title}</h2><p>절차와 확인 항목을 정리한다.</p>`, createdAt: T, updatedAt: T,
@@ -240,6 +218,30 @@ const workGuides: WorkGuideListResponse = {
     guide('g1', '클러스터 운영', '운영', 1), guide('g2', '인증서 교체 절차', '운영', 1, 'g1'), guide('g3', 'etcd 백업·복구', '운영', 2, 'g1'),
     guide('g4', '장애 대응', '장애', 2), guide('g5', '노드 NotReady 대응', '장애', 1, 'g4'),
   ],
+};
+// 문서 허브 색인(/documents) — 문제 행이 먼저 보이고 정상 행은 「정상 N개」로 접힌다.
+const docRow = (kind: DocIndexRow['kind'], id: string, title: string, category: string | null, problem: string | null = null): DocIndexRow => ({
+  kind, id, title, category, status: null, author: '김운영', source: 'pep', problem, updatedAt: T,
+  openUrl: `/documents/${kind}/${id}`, originUrl: '/documents',
+});
+const docIndex: DocIndexResponse = {
+  items: [
+    docRow('sheet', 's1', '노드 자산 대장', null, '호환 경고 2건'),
+    docRow('guide', 'g2', '인증서 교체 절차', '운영', 'Confluence 재게시 필요'),
+    docRow('guide', 'g3', 'etcd 백업·복구', '운영'),
+    docRow('guide', 'g5', '노드 NotReady 대응', '장애'),
+    docRow('ops_note', 'on1', 'prod-a 디스크 증설 메모', null),
+    docRow('command', 'cm1', 'etcd 상태 확인', null),
+  ],
+  total: 6,
+  problems: 2,
+};
+const docIndexSummary: DocIndexSummary = {
+  kinds: [
+    { kind: 'guide', total: 3, problems: 1 }, { kind: 'sheet', total: 1, problems: 1 },
+    { kind: 'ops_note', total: 1, problems: 0 }, { kind: 'command', total: 1, problems: 0 },
+  ],
+  generatedAt: T,
 };
 const savedScripts: SavedScript[] = [
   { id: 'sc1', name: '디스크 사용률', language: 'bash', content: 'df -h', createdAt: T, updatedAt: T },
@@ -284,9 +286,9 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/jira/weekly-report/settings': weeklySettings,
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
+  'GET /api/v1/work-guides': workGuides,
   'GET /api/v1/docs/index': docIndex,
   'GET /api/v1/docs/index/summary': docIndexSummary,
-  'GET /api/v1/work-guides': workGuides,
   'GET /api/v1/saved-scripts': savedScripts,
   'GET /api/v1/management-servers': mgmtServers,
   [`GET /api/v1/clusters/${PROD}/node-list`]: nodeList,

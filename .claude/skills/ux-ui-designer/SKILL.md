@@ -6,7 +6,7 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
 # UX/UI 디자이너 운영 절차 (DESIGN.md)
 
 전담 페르소나는 `.claude/agents/ux-ui-designer.md`. 판단 기준은
-`DESIGN_SYSTEM.md`(토큰 원천) + `CLAUDE.md` UI 섹션(레이아웃 표준) + `docs/SCREENS.md`(화면 명세).
+`DESIGN_SYSTEM.md`(토큰 원천) + `CLAUDE.md` UI 섹션(레이아웃 표준) + `docs/screens/<slug>.md`(화면 명세, 색인 `docs/SCREENS.md`).
 **진입점은 루트 `DESIGN.md`** 다. 지금 유효한 것(지표·열린 항목)만 거기 두고, 지난 기록은 `docs/design/` 에 쌓는다.
 `DESIGN.md` 는 30KB 이하, 어느 파일이든 한 줄 1,000자 이하로 유지한다(긴 근거는 줄바꿈하거나 라운드 파일로).
 
@@ -56,7 +56,7 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
    # 보조(아카이브된 도구): impeccable 감지기(측면 강조선·레이아웃 전환 등) — 정량 원천은 위 grep, 감지기는 교차 확인용
    # node .claude/skills-archive/impeccable/scripts/detect.mjs frontend/src
    ```
-2. 정성 리뷰: 감사 대상 화면 2~3개를 골라 `docs/SCREENS.md` 해당 섹션을 읽고 코드와 대조
+2. 정성 리뷰: 감사 대상 화면 2~3개를 골라 `docs/screens/` 의 해당 화면 파일을 읽고 코드와 대조
    (레이아웃 표준·MacCard·ClusterSidebar iconOnly·접근성). 판정 기준은 `DESIGN_SYSTEM.md` §12.12 자가 점검 13문항 —
    에이전트 파일(`.claude/agents/ux-ui-designer.md`)의 요약과 §12 가 어긋나면 §12 가 맞고, 요약을 같은 커밋에서 고친다.
 3. 발견 사항을 **신규 `D-###`** 로 등재한다(기존 항목과 중복 검사 먼저 — `grep -rn 'D-0\?NNN' docs/design/audits`).
@@ -73,7 +73,7 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
 2. 구현은 frontend-page 스킬 컨벤션 준수. 검증 게이트:
    `npm run lint` (max-warnings 0) · `npx tsc --noEmit` · `npm run build`.
 3. 완료 시 라운드 파일 항목의 상태를 `완료 (일자)` 로 고치고 비고에 처리 내용·커밋/PR 을 적는다. `DESIGN.md` §2 에서는
-   그 행을 뺀다(완료 항목은 아카이브에만 둔다). `audits/LOG.md` 에 처리 이력 1개. 화면 구조가 바뀌면 `docs/SCREENS.md` 도 갱신.
+   그 행을 뺀다(완료 항목은 아카이브에만 둔다). `audits/LOG.md` 에 처리 이력 1개. 화면 구조가 바뀌면 해당 `docs/screens/<slug>.md` 도 갱신.
 4. 사용자 노출 변화면 `CHANGELOG.md` `[Unreleased]` 에 항목 추가 (docs-sync 규칙).
 
 ## 규칙

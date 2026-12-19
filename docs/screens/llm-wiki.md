@@ -1,0 +1,9 @@
+# LLM 위키 (`/llm-wiki`)
+
+> 화면 명세 — 그룹 「지식 허브」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+
+- **파일**: `frontend/src/pages/LlmWikiPage.tsx`, 훅 `hooks/useLlmOps.ts`(`useLlmWiki*`), API `llmWikiApi`(`services/api.ts`), 공용 `components/llm-ops/Markdown.tsx`. Backend `routers/llm_wiki.py` + `services/llm_wiki/{sources,chunker,sync,compiler}.py`, 모델 `models/llm_ops.py`(`LlmWikiSource`·`LlmWikiDocument`·`LlmWikiChunk`·`LlmWikiPage`·`LlmWikiProposal`).
+- **목적 / UX**: (2026-12-07, K8S LLM OPS) 사내 DevOps MD 문서를 RAG 근거로 쓰는 지식층. 원문 MD 를 헤딩 경로 단위 청크로 잘라 임베딩하고(AI 진단·챗봇·장애 분석이 인용), LLM 이 여러 문서를 합친 주제 요약 「위키 페이지」를 관리자 승인으로 유지한다. 사이드바 「지식·문서」 그룹.
+- **UI 구성**(탭 `?tab=`): **위키 페이지**(목록 + 본문 Markdown · 근거 원문 · 이력, 페이지 만들기·「초안 만들기」 SSE(`/pages/{id}/draft/stream` — 결과는 변경 제안)·삭제, `?page=`) · **원문 문서**(소스·경로 필터 + 줄 번호 원문 + 청크 목록, `?doc=&line=` 딥링크 — RAG 인용이 여기로 온다) · **소스**(Git(HTTPS, 토큰은 `credential:<이름>`/`env:<변수>` 참조만)·서버 경로·업로드·**Confluence**(스페이스 키·상위 페이지 ID·라벨 또는 CQL·최대 페이지 수·세션 사용자, 「범위 확인」 으로 대상 페이지 미리 보기 — `POST /sources/confluence/preview`. 동기화는 페이지 버전이 같으면 본문을 받지 않고, storage → Markdown 변환. 인증은 Jira·Confluence SSO 세션 — 수동은 실행자, 주기는 세션 사용자(비우면 만든 사람). 원문 문서 머리에 「원문」 링크), include/exclude glob, 주기 cron, 「동기화」 SSE·「업로드」(.zip 전체 교체 / .md 하나 추가) SSE — 인라인 폼, 모달 없음) · **변경 제안**(현재/제안 본문 나란히, 관리자는 고쳐서 승인·거절) · **검색**(의미 검색, 임베딩 없으면 키워드). 쓰기 버튼은 admin, 아니면 비활성 + 사유. 동기화·초안의 오류·경고는 토스트(D-261).
+- **Backend**: `GET|POST|PUT|DELETE /llm-wiki/sources` · `POST /sources/{id}/sync/stream` · `POST /sources/{id}/upload/stream` · `GET /documents[/{id}]` · `GET /chunks?ids=` · `GET /search?q=` · `GET|POST|DELETE /pages` · `POST /pages/{id}/draft/stream` · `GET /proposals` · `POST /proposals/{id}/decide` · `GET /runs[/{id}]`. `POST /sources/confluence/preview`. 동기화는 sha(Confluence 는 페이지 버전)로 바뀐 파일만 다시 자르고, 임베딩 모델이 없으면 청크만 저장(`partial`)하고 다음 동기화에서 다시 임베딩. 주기 동기화는 Celery beat `llm-wiki-sync-dispatcher`.
+- **요청사항 (수정 요청)**:
