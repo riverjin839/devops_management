@@ -11,7 +11,7 @@
     { "id": "playbooks", "path": "/playbooks", "auth": true, "label": "플레이북" },
     { "id": "tasks-mgmt", "path": "/tasks-mgmt", "auth": true, "label": "업무 보드" },
     { "id": "weekly-report", "path": "/weekly-report", "auth": true, "label": "주간보고" },
-    { "id": "docs", "path": "/docs", "auth": true, "label": "지식 허브" },
+    { "id": "ops-checks", "path": "/ops-checks", "auth": true, "label": "운영 점검" },
     { "id": "documents", "path": "/documents", "auth": true, "label": "문서" },
     { "id": "settings", "path": "/settings", "auth": true, "label": "설정" }
   ]
