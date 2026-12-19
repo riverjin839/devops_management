@@ -10,11 +10,10 @@ import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useCheckMatrixGrid } from '@/hooks/useCheckMatrix';
-import { useLlmOpsOverview } from '@/hooks/useLlmOps';
 import { levelColor, levelLabel, levelSectionClasses, levelSectionStyle, useOperationLevels } from '@/hooks/useOperationLevels';
 import { cellState } from '@/components/check-heatmap/heatmapModel';
 import type { CheckMatrixGrid, ManagerCluster, ManagerLevel } from '@/types';
-import { AiBadge, ConfigBadge, LevelIcon } from './badges';
+import { LevelIcon } from './badges';
 import { ManagerAppDialog } from './ManagerAppDialog';
 import { LEVEL_RANK, SERVICE_NAME, SHEET_TD, SHEET_TH, appHref, osHref, serviceHref, sortClusters } from './shared';
 
@@ -82,15 +81,11 @@ function StateCell({ v }: { v: CellVal | null }) {
 
 interface Row { c: ManagerCluster; level: ManagerLevel; check: CellVal }
 
-function ClusterRow({ row: { c, check }, ai }: { row: Row; ai?: { open: number; critical: number } }) {
+function ClusterRow({ row: { c, check } }: { row: Row }) {
   return (
     <tr className="hover:bg-secondary/40">
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
-        <span className="flex min-w-0 items-center gap-1.5">
-          <Link to={`${CLUSTER_BASE}/${c.id}/status`} className="truncate font-semibold text-primary hover:underline">{c.name}</Link>
-          <ConfigBadge n={c.configIssues} />
-          {ai && <AiBadge critical={ai.critical} open={ai.open} />}
-        </span>
+        <Link to={`${CLUSTER_BASE}/${c.id}/status`} className="block truncate font-semibold text-primary hover:underline">{c.name}</Link>
       </th>
       <td className={SHEET_TD}><StateCell v={k8sCell(c)} /></td>
       <td className={SHEET_TD}><StateCell v={c.hasKubeconfig ? osCell(c) : null} /></td>
@@ -105,7 +100,6 @@ function ClusterRow({ row: { c, check }, ai }: { row: Row; ai?: { open: number; 
 export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }) {
   const { data: levels } = useOperationLevels();
   const { data: grid } = useCheckMatrixGrid();
-  const ai = useLlmOpsOverview().data?.clusters;
   const { canOperate, withHint } = useCanOperate();
   const [openOk, setOpenOk] = useState<Record<string, boolean>>({});
   const [reg, setReg] = useState(false);
@@ -171,7 +165,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
                     </th>
                   </tr>
                   {[...bad, ...(open ? ok : [])].map((r) => (
-                    <ClusterRow key={r.c.id} row={r} ai={ai?.find((x) => x.clusterId === r.c.id)} />
+                    <ClusterRow key={r.c.id} row={r} />
                   ))}
                   {ok.length > 0 && (
                     <tr>

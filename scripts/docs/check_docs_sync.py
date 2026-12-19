@@ -5,14 +5,14 @@
 CI 를 실패시켜 "기능은 추가됐는데 문서는 안 고친" 드리프트를 조기에 잡는다.
 
 검사 항목:
-  1. frontend/src/App.tsx 의 모든 라우트가 docs/SCREENS.md 에 섹션으로 존재하는가
+  1. frontend/src/App.tsx 의 모든 라우트가 docs/screens/*.md 화면 파일에 있고, 모든 화면 파일이 docs/SCREENS.md 색인에 링크됐는가
   2. backend/app/routers/*.py 가 CODE_MAP.md 에 언급되는가
   3. frontend/src/pages/*.tsx 가 CODE_MAP.md 에 언급되는가
   4. docs/ 최상위 *.md 가 docs/README.md 인덱스에 링크되어 있는가
   5. frontend/package.json 과 backend/app/main.py 의 버전이 일치하는가
-  6. celery_app.py 의 beat_schedule 엔트리가 CLAUDE.md 표에 전수 기재됐는가
+  6. celery_app.py 의 beat_schedule 엔트리가 docs/BACKEND_REFERENCE.md 표에 전수 기재됐는가
   7. config.py 의 Settings 필드가 docs/ENVIRONMENT.md 에 전수 기재됐는가
-  8. CLAUDE.md 에 썩기 쉬운 개수 표현("라우터 65개" 등)이 되살아나지 않았는가
+  8. CLAUDE.md(루트·하위)와 docs/BACKEND_REFERENCE.md 에 썩기 쉬운 개수 표현("라우터 65개" 등)이 되살아나지 않았는가
 
 새 라우트/라우터/페이지를 추가하면 해당 문서도 같이 갱신해야 이 검사가 통과한다.
 의도적으로 문서화를 미루는 항목은 아래 EXEMPT_* 목록에 사유와 함께 추가한다.
@@ -38,6 +38,7 @@ EXEMPT_ROUTES = {
     "/tasks-mgmt/:id/edit",  # 상세 페이지 ?edit=1 로 redirect (독립 화면 아님)
     "/cluster-overview",  # 구 "클러스터 현황" → /clusters(클러스터 상세)·/observability(PromQL 카드)로 통합, /clusters 로 redirect
     "/settings/users",  # 구 독립 페이지 → Settings "시스템 담당자" ▸ 로그인 계정 서브탭으로 통합, /settings?tab=assignee 로 redirect
+    "/docs",  # 옛 지식 허브 → 문서 허브 /documents 로 redirect(2026-12-18, documents-hub 1단계)
     "/k8s", "/k8s/:clusterId/:view?",  # 옛 레일 앱 K8s 클러스터 허브 → Manager 클러스터 화면(/manager/clusters/...)으로 redirect(2026-12-09)
 }
 EXEMPT_ROUTERS = {"__init__.py"}
@@ -52,14 +53,19 @@ def fail(msgs: list[str]) -> None:
 
 def check_screens(errors: list[str]) -> None:
     app_tsx = (ROOT / "frontend/src/App.tsx").read_text(encoding="utf-8")
-    screens = (ROOT / "docs/SCREENS.md").read_text(encoding="utf-8")
+    index = (ROOT / "docs/SCREENS.md").read_text(encoding="utf-8")
+    files = sorted((ROOT / "docs/screens").glob("*.md"))
+    screens = "\n".join(f.read_text(encoding="utf-8") for f in files)
     routes = sorted(set(re.findall(r'path="([^"]+)"', app_tsx)) - EXEMPT_ROUTES)
-    missing = [r for r in routes if f"`{r}`" not in screens]
-    for r in missing:
-        errors.append(
-            f"docs/SCREENS.md: 라우트 `{r}` 섹션 없음 (App.tsx 에 존재). "
-            "화면 명세 섹션을 추가하거나 EXEMPT_ROUTES 에 사유와 함께 등록."
-        )
+    for r in routes:
+        if f"`{r}`" not in screens:
+            errors.append(
+                f"docs/screens/: 라우트 `{r}` 화면 파일 없음 (App.tsx 에 존재). "
+                "docs/screens/<slug>.md 를 추가(헤딩에 `/route` 백틱)하거나 EXEMPT_ROUTES 에 사유와 함께 등록."
+            )
+    for f in files:
+        if f"(screens/{f.name})" not in index:
+            errors.append(f"docs/SCREENS.md: 화면 파일 docs/screens/{f.name} 이 색인에 링크되지 않음.")
 
 
 def check_code_map(errors: list[str]) -> None:
@@ -100,14 +106,18 @@ def check_versions(errors: list[str]) -> None:
         )
 
 
+# 루트 CLAUDE.md 다이어트로 Celery Beat 표를 옮긴 위치
+CELERY_DOC = "docs/BACKEND_REFERENCE.md"
+
+
 def check_celery_beat(errors: list[str]) -> None:
-    """beat_schedule 엔트리가 CLAUDE.md 의 Celery Tasks 표에 전수 기재됐는지.
+    """beat_schedule 엔트리가 docs/BACKEND_REFERENCE.md 의 Celery Tasks 표에 전수 기재됐는지.
 
     과거 CLAUDE.md 가 "Beat 스케줄 6개"/"7개" 라고 서로 다르게 적어둔 채 실제 9개로
     늘어난 적이 있다 — 개수 대신 엔트리 이름 자체를 대조해 드리프트를 막는다.
     """
     celery = (ROOT / "backend/app/celery_app.py").read_text(encoding="utf-8")
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (ROOT / CELERY_DOC).read_text(encoding="utf-8")
     start = celery.find("beat_schedule")
     if start == -1:
         return
@@ -115,7 +125,7 @@ def check_celery_beat(errors: list[str]) -> None:
     for e in entries:
         if f"`{e}`" not in claude:
             errors.append(
-                f"CLAUDE.md: Celery Beat 엔트리 `{e}` 미기재 (celery_app.py 에 존재). "
+                f"{CELERY_DOC}: Celery Beat 엔트리 `{e}` 미기재 (celery_app.py 에 존재). "
                 "§Celery Tasks 표에 주기·역할과 함께 추가할 것."
             )
 
@@ -154,18 +164,29 @@ STALE_COUNT_PATTERNS = [
 ]
 
 
+# 루트 CLAUDE.md 에서 옮긴 내용이 검사에서 빠지지 않도록 하위 CLAUDE.md 와 레퍼런스도 본다
+STALE_COUNT_DOCS = [
+    "CLAUDE.md",
+    "backend/CLAUDE.md",
+    "frontend/CLAUDE.md",
+    "deploy/CLAUDE.md",
+    CELERY_DOC,
+]
+
+
 def check_stale_counts(errors: list[str]) -> None:
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8").split("\n")
-    for lineno, line in enumerate(claude, 1):
-        if line.lstrip().startswith(">"):
-            continue  # 규칙을 설명하는 인용 블록 자체는 예외
-        for pat in STALE_COUNT_PATTERNS:
-            hit = re.search(pat, line)
-            if hit:
-                errors.append(
-                    f"CLAUDE.md:{lineno}: 개수 표현 \"{hit.group(0)}\" — 커밋마다 썩는다. "
-                    "개수 대신 항목 이름을 나열하거나 문장을 개수 없이 다시 쓸 것."
-                )
+    for doc in STALE_COUNT_DOCS:
+        claude = (ROOT / doc).read_text(encoding="utf-8").split("\n")
+        for lineno, line in enumerate(claude, 1):
+            if line.lstrip().startswith(">"):
+                continue  # 규칙을 설명하는 인용 블록 자체는 예외
+            for pat in STALE_COUNT_PATTERNS:
+                hit = re.search(pat, line)
+                if hit:
+                    errors.append(
+                        f"{doc}:{lineno}: 개수 표현 \"{hit.group(0)}\" — 커밋마다 썩는다. "
+                        "개수 대신 항목 이름을 나열하거나 문장을 개수 없이 다시 쓸 것."
+                    )
 
 
 def main() -> int:

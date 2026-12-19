@@ -315,6 +315,7 @@ export const en: TranslationResource = {
     or: 'or',
     sso: 'Log in with {{name}}',
     ssoAria: 'Log in with {{name}} — opens the company sign-in page',
+    ssoRedirecting: 'Redirecting to {{name}}…',
     unlock: {
       title: 'Your account is locked',
       mailHint: 'We can send a 6-digit code to your registered email {{email}} to unlock it. If you have no email on file, ask an administrator to unlock your account.',
@@ -375,6 +376,9 @@ export const en: TranslationResource = {
       userInactive: 'This account is deactivated. Contact your administrator.',
       provisionFailed: 'Could not create your account automatically. Contact your administrator.',
       exchangeFailed: 'The login confirmation timed out. Please try again.',
+      tokenMissing: 'The SSO token cookie was not received. Ask your administrator to check that PEP is on the same domain as SSO.',
+      verifyFailed: 'Could not reach the corporate IAM server. Try again later or contact your administrator.',
+      verifyRejected: 'The corporate IAM server did not confirm your login. Please sign in again.',
     },
   },
 };

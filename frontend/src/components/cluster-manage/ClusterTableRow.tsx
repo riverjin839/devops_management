@@ -1,6 +1,6 @@
-import { useRef, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Pencil, Trash2, AlertTriangle, RefreshCw, Loader2, ArrowUpRight, Cable, Server, GripVertical, ShieldCheck, MoreHorizontal } from 'lucide-react';
+import { Pencil, Trash2, AlertTriangle, RefreshCw, Loader2, ArrowUpRight, Cable, GripVertical, ShieldCheck, MoreHorizontal } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -10,11 +10,9 @@ import { InlineEdit, useToast } from '@/components/common';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
-import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useManagerClusterMap } from '@/hooks/useManager';
 import { ClusterLevelCell } from './ClusterLevelCell';
-import { levelRowTint } from './constants';
-import { useOperationLevels, levelBadgeClass, levelBadgeStyle, levelLabel, levelColor } from '@/hooks/useOperationLevels';
+import { useOperationLevels, levelLabel } from '@/hooks/useOperationLevels';
 import { ClusterCustomCell } from './ClusterCustomCell';
 import { extractInterfaceIps, extractInternalIps, groupInternalIps, parseNodeIps } from './internalIp';
 import { fieldClass } from '@/components/ui/input';
@@ -105,7 +103,6 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     useSortable({ id: cluster.id, disabled: !sortable || !canEdit });
   const toast = useToast();
   const [editingField, setEditingField] = useState<EditField>(null);
-  const iconAnchorRef = useRef<HTMLSpanElement | null>(null);
   // 역할(canEdit)은 페이지가 판정해 진입점을 숨기고(§12.9 기존 화면 예외), 테넌트 바인딩은
   // 클러스터마다 다르므로 행에서 판정해 비활성 + 사유로 보여준다 — 눌러보고서야 403 을 알지 않게.
   const { canOperate, withHint, ariaWithHint } = useCanOperate(cluster.id);
@@ -126,15 +123,9 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     );
   };
 
-  // 아이콘 미지정 클러스터도 사이드바 레일과 같은 이름 이니셜 타일로 그린다.
-  const resolvedIcon = useClusterIconSrc(cluster, { monogramFallback: true });
-  const iconIsAuto = !cluster.icon && !cluster.iconConfig;
-  const FallbackIcon = Server;
   // 상태는 DevOps Manager 판정이 원천 — 상태 원 · 열린 알람 · 구성 문제, 문제 행은 옅은 상태색.
   const mc = useManagerClusterMap().get(cluster.id);
   const { data: opsLevels } = useOperationLevels();
-  const lv = cluster.operationLevel ? levelBadgeClass(levelColor(opsLevels, cluster.operationLevel)) : undefined;
-  const lvStyle = cluster.operationLevel ? levelBadgeStyle(opsLevels, cluster.operationLevel) : undefined;
   const ipBuckets = useMemo(() => {
     const entries = parseNodeIps(cluster.nodeIps);
     const internalIps = extractInternalIps(entries);
@@ -151,8 +142,13 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     <tr
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      className={`border-b border-border transition-colors group/row ${levelRowTint(mc?.level)}`}
+      className="border-b border-border transition-colors group/row hover:bg-secondary/40"
     >
+      {colVisible('status') && (
+      <td className="px-3 py-1.5 overflow-hidden">
+        <ClusterLevelCell clusterId={cluster.id} mc={mc} />
+      </td>
+      )}
       <td className="px-3 py-1.5 overflow-hidden">
         <div className="flex items-center gap-2">
           {sortable && canEdit && (
@@ -168,23 +164,6 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
           )}
           {/* 상태 컬럼을 숨겨도 이름 옆 아이콘으로 읽힌다(모양·툴팁으로 전달 — 색만으로 전달하지 않음) */}
           {!colVisible('status') && <ClusterLevelCell clusterId={cluster.id} mc={mc} />}
-          {/* 현재 아이콘 표시 (읽기 전용) — 변경은 시스템 → 설정 → 클러스터 탭에서 */}
-          <span
-            ref={iconAnchorRef}
-            className="flex items-center justify-center w-6 h-6 rounded-md text-muted-foreground flex-shrink-0"
-            title={iconIsAuto
-              ? '이름 이니셜 자동 아이콘 — 지정은 시스템 → 설정 → 클러스터 탭에서'
-              : '아이콘 변경: 시스템 → 설정 → 클러스터 탭에서'}
-            aria-hidden
-          >
-            {resolvedIcon?.kind === 'image'
-              ? <img src={resolvedIcon.value} alt="" className="w-6 h-6 rounded-md object-cover" />
-              : resolvedIcon?.kind === 'text'
-                ? <span className="text-base leading-none">{resolvedIcon.value}</span>
-                : resolvedIcon?.kind === 'lucide'
-                  ? <resolvedIcon.Component className="w-4 h-4" />
-                  : <FallbackIcon className="w-4 h-4 opacity-50" />}
-          </span>
           {/* 한 줄 — 마스터 호스트명·마지막 갱신(값이 스냅샷이라 "언제 것인지")은 이름 hover */}
           <Link to={`/cluster-manage/${cluster.id}/edit`}
             title={[cluster.name, cluster.hostname, cluster.updatedAt && `갱신 ${formatRelativeTime(cluster.updatedAt)}`].filter(Boolean).join('\n')}
@@ -193,11 +172,6 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
           </Link>
         </div>
       </td>
-      {colVisible('status') && (
-      <td className="px-3 py-1.5 overflow-hidden">
-        <ClusterLevelCell clusterId={cluster.id} mc={mc} />
-      </td>
-      )}
 
       {/* 지역 — 인라인 편집 */}
       {colVisible('region') && (
@@ -240,21 +214,16 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             {(opsLevels ?? []).map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
         ) : cluster.operationLevel ? (
-          <span className={`text-xs px-2 py-0.5 rounded border ${lv}`} style={lvStyle}>
-            {levelLabel(opsLevels, cluster.operationLevel)}
-          </span>
+<span className="text-sm text-foreground">{levelLabel(opsLevels, cluster.operationLevel)}</span>
         ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
 
       {colVisible('bgp') && (
       <td className="px-3 py-1.5 overflow-hidden">
-        {cluster.bgpEnabled ? (
-          <div>
-            <span className="text-xs px-1.5 py-0.5 rounded bg-chart-6/15 text-chart-6-text border border-chart-6/30">BGP</span>
-            {cluster.asNumber && <p className="text-xs font-mono text-muted-foreground mt-0.5">AS{cluster.asNumber}</p>}
-          </div>
-        ) : <span className="text-muted-foreground text-sm">—</span>}
+        {cluster.bgpEnabled
+          ? <span className="font-mono text-sm tabular-nums" title="BGP 사용">{cluster.asNumber ? `AS${cluster.asNumber}` : 'BGP'}</span>
+          : <span className="text-muted-foreground text-sm">—</span>}
       </td>
       )}
 
@@ -283,32 +252,14 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
           const hasManual = manualGroups.length > 0;
           const hasContent = hasAuto || hasManual || Boolean(cluster.cidr);
           if (!hasContent) return <span className="text-muted-foreground text-sm">—</span>;
+          // 한 줄 — 출처(자동 수집 · 수동 입력 · 수동 CIDR)와 묶음 전체는 hover
+          const groups = hasAuto ? ipBuckets.internal.groups : hasManual ? manualGroups : [cluster.cidr ?? ''];
+          const source = hasAuto ? `자동 수집 · 노드 ${ipBuckets.internal.ips.length}대` : hasManual ? '수동 입력(정규식)' : '수동 CIDR';
           return (
-          <div>
-            {hasAuto ? (
-              <div title="kubectl get nodes -o wide 의 InternalIP 들을 /24 단위로 묶은 표기 (마지막 옥텟 연속 구간 압축)">
-                {ipBuckets.internal.groups.map((g, i) => (
-                  <p key={i} className="text-sm font-mono text-foreground tabular-nums">{g}</p>
-                ))}
-                {/* 노드 수는 「노드」 열에 있다 — 그 열을 숨겼을 때만 여기 보인다 */}
-                {!colVisible('nodeip') && (
-                  <p className="text-xs text-muted-foreground mt-0.5">{ipBuckets.internal.ips.length}개 노드</p>
-                )}
-              </div>
-            ) : hasManual ? (
-              <div title="수동 입력된 IP 리스트 (정규식)">
-                {manualGroups.map((g, i) => (
-                  <p key={i} className="text-sm font-mono text-foreground tabular-nums">{g}</p>
-                ))}
-                <p className="text-xs text-muted-foreground mt-0.5">수동 입력 (정규식)</p>
-              </div>
-            ) : (
-              <p className="text-sm font-mono text-muted-foreground" title="노드 IP 미수집·수동 IP 미입력 — 수동 입력 CIDR 을 대신 표시">
-                <span className="text-muted-foreground text-xs mr-1 font-sans">수동 CIDR</span>
-                <span className="text-foreground">{cluster.cidr}</span>
-              </p>
-            )}
-            <div className="flex items-center gap-1 mt-1">
+            <div className="flex items-center gap-1.5 whitespace-nowrap">
+              <span className="truncate font-mono text-sm tabular-nums" title={`${groups.join('\n')}\n${source}`}>
+                {groups[0]}{groups.length > 1 && <span className="text-muted-foreground"> +{groups.length - 1}</span>}
+              </span>
               {overlapGroupIdx !== undefined && (
                 // 겹치는 상대는 title 전용이면 키보드·스크린리더가 닿지 못한다 — 포커스로도 열리는 Tooltip
                 <Tooltip>
@@ -316,9 +267,9 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                     type="button"
                     onClick={(e) => e.stopPropagation()}
                     aria-label={overlapPeers?.length ? `CIDR 겹침 — 겹치는 클러스터: ${overlapPeers.join(', ')}` : 'CIDR 겹침'}
-                    className="text-xs text-status-warning inline-flex items-center gap-0.5 rounded-xl px-0.5 focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-xl px-0.5 text-xs text-status-warning focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                   >
-                    <AlertTriangle className="w-2.5 h-2.5" aria-hidden />겹침
+                    <AlertTriangle className="h-3 w-3" aria-hidden />겹침
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="max-w-72 whitespace-normal text-left">
                     {overlapPeers?.length ? `겹치는 클러스터: ${overlapPeers.join(', ')}` : '다른 클러스터와 CIDR 이 겹칩니다'}
@@ -329,14 +280,14 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
                 <Link
                   to={`/cidr?cidr=${encodeURIComponent(cluster.cidr)}`}
                   onClick={(e) => e.stopPropagation()}
-                  className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-0.5 ml-auto px-1 py-0.5 rounded-xl hover:bg-primary/10 transition-colors"
-                  title={`CIDR 계산기에서 ${cluster.cidr} 분석`}
+                  className="ml-auto shrink-0 rounded-xl p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-primary/10 hover:text-primary focus-visible:opacity-100 group-hover/row:opacity-100"
+                  title={`CIDR 계산기 — ${cluster.cidr}`}
+                  aria-label={`${cluster.name} CIDR 계산기`}
                 >
-                  <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />계산기
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
               )}
             </div>
-          </div>
           );
         })()}
       </EditableCell>
@@ -387,12 +338,10 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             inputClassName="text-sm font-mono"
           />
         ) : cluster.podCidr ? (
-          <div>
-            <p className="text-sm font-mono text-foreground">{cluster.podCidr}</p>
-            {(cluster.podFirstHost || cluster.podLastHost) && (
-              <p className="text-xs font-mono text-muted-foreground">{cluster.podFirstHost} ~ {cluster.podLastHost}</p>
-            )}
-          </div>
+          <span className="font-mono text-sm tabular-nums"
+            title={cluster.podFirstHost || cluster.podLastHost ? `${cluster.podFirstHost ?? ''} ~ ${cluster.podLastHost ?? ''}` : undefined}>
+            {cluster.podCidr}
+          </span>
         ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
@@ -414,50 +363,39 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
             inputClassName="text-sm font-mono"
           />
         ) : cluster.svcCidr ? (
-          <div>
-            <p className="text-sm font-mono text-foreground">{cluster.svcCidr}</p>
-            {(cluster.svcFirstHost || cluster.svcLastHost) && (
-              <p className="text-xs font-mono text-muted-foreground">{cluster.svcFirstHost} ~ {cluster.svcLastHost}</p>
-            )}
-          </div>
+          <span className="font-mono text-sm tabular-nums"
+            title={cluster.svcFirstHost || cluster.svcLastHost ? `${cluster.svcFirstHost ?? ''} ~ ${cluster.svcLastHost ?? ''}` : undefined}>
+            {cluster.svcCidr}
+          </span>
         ) : <span className="text-muted-foreground text-sm">—</span>}
       </EditableCell>
       )}
 
       {colVisible('maxpod') && (
-      <td className="px-3 py-1.5 text-sm text-center overflow-hidden">
+      <td className="px-3 py-1.5 text-right text-sm tabular-nums overflow-hidden">
         {cluster.maxPod
-          ? <span className="font-mono text-foreground">{cluster.maxPod}</span>
+          ? <span className="text-foreground">{cluster.maxPod}</span>
           : <span className="text-muted-foreground text-sm">—</span>}
       </td>
       )}
-      {/* K8S / Cilium 버전 */}
       {colVisible('k8s') && (
       <td className="px-3 py-1.5 overflow-hidden">
-        <div className="flex flex-col gap-1">
-          {cluster.k8sVersion ? (
-            <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-chart-1/10 text-chart-1-text border border-chart-1/20 w-fit">
-              K8S {cluster.k8sVersion}
-            </span>
-          ) : (
-            <span className="text-xs text-muted-foreground italic">K8S 미수집</span>
-          )}
-          <button
-            type="button"
-            onClick={() => onCilium(cluster)}
-            title={cluster.ciliumVersion
-              ? `Cilium ${cluster.ciliumVersion} — 클릭 시 설정 보기`
-              : 'Cilium 버전 미수집 — 클릭 시 cilium-config ConfigMap 으로 조회/설정'}
-            aria-label={`${cluster.name} Cilium 설정 보기`}
-            className={`text-xs font-mono px-1.5 py-0.5 rounded border w-fit transition-colors ${
-              cluster.ciliumVersion
-                ? 'bg-chart-6/10 text-chart-6-text border-chart-6/30 hover:bg-chart-6/20'
-                : 'bg-secondary text-muted-foreground border-border hover:bg-secondary/80 hover:text-foreground'
-            }`}
-          >
-            {cluster.ciliumVersion ? `Cilium ${cluster.ciliumVersion}` : 'Cilium 설정 보기'}
-          </button>
-        </div>
+        {cluster.k8sVersion
+          ? <span className="font-mono text-sm tabular-nums">{cluster.k8sVersion}</span>
+          : <span className="text-sm text-muted-foreground" title="K8S 버전 미수집">—</span>}
+      </td>
+      )}
+      {colVisible('cilium') && (
+      <td className="px-3 py-1.5 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => onCilium(cluster)}
+          title={cluster.ciliumVersion ? 'Cilium 설정 보기' : 'Cilium 버전 미수집 — 설정 보기'}
+          aria-label={`${cluster.name} Cilium 설정 보기`}
+          className="rounded font-mono text-sm tabular-nums text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+        >
+          {cluster.ciliumVersion ?? '설정'}
+        </button>
       </td>
       )}
 
@@ -514,11 +452,10 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               return `${n.master ? '* ' : ''}${n.name}  ${ips}${ext ? ` · ext ${ext}` : ''}`;
             }).join('\n');
             return (
-              <div className="flex items-center gap-2 whitespace-nowrap text-xs" title={detail}>
-                <span className="tabular-nums text-foreground">{arr.length}대</span>
-                {pubCount > 0 && <span className="text-status-warning" title="공인(public) IP 를 가진 NIC 수">공인 IP {pubCount}</span>}
-                {multiCount > 0 && <span className="text-muted-foreground" title="노드당 IP 여러 개 (bond0/bond1 등)">다중 IP {multiCount}</span>}
-                {!hasIfaces && <span className="text-muted-foreground" title="NIC 상세 미수집 — 더보기 → NIC 수집">NIC 미수집</span>}
+              <div className="flex items-center justify-end gap-2 whitespace-nowrap text-sm"
+                title={[detail, multiCount > 0 && `다중 IP ${multiCount}`, !hasIfaces && 'NIC 미수집 — 더보기 → NIC 수집'].filter(Boolean).join('\n')}>
+                {pubCount > 0 && <span className="text-xs text-status-warning" title="공인(public) IP 를 가진 NIC 수">공인 IP {pubCount}</span>}
+                <span className="tabular-nums text-foreground">{arr.length}</span>
               </div>
             );
           } catch {
@@ -529,7 +466,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
       )}
 
       {customFields.map((f) => (
-        <td key={f.id} className="px-3 py-1.5 border-l border-primary/10 align-top overflow-hidden">
+        <td key={f.id} className="px-3 py-1.5 border-l border-border align-middle overflow-hidden">
           <ClusterCustomCell cluster={cluster} field={f} canEdit={editable} />
         </td>
       ))}

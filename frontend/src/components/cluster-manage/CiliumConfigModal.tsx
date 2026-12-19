@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Cluster } from '@/types';
 import { clustersApi } from '@/services/api';
 import { useModalA11y } from '@/components/common/useModalA11y';
-import { StatusDot } from '@/components/common';
+import { SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
@@ -24,11 +24,14 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
   });
 
   const rawText = data?.live ?? data?.stored ?? '';
-  const lines = rawText.split('\n');
-  const filteredLines = search.trim()
-    ? lines.filter((l: string) => l.toLowerCase().includes(search.toLowerCase()))
-    : lines;
-  const displayText = filteredLines.join('\n');
+  // 「키: 값」 한 줄 = 시트 한 행(§12.12.4). 콜론이 없는 줄은 값 없이 키 칸에 그대로 둔다.
+  const rows = rawText.split('\n').filter((l) => l.trim()).map((l) => {
+    const i = l.indexOf(':');
+    return i === -1 ? { key: l.trim(), value: '' } : { key: l.slice(0, i).trim(), value: l.slice(i + 1).trim().replace(/^"(.*)"$/, '$1') };
+  });
+  const q = search.trim().toLowerCase();
+  const shown = q ? rows.filter((r) => r.key.toLowerCase().includes(q) || r.value.toLowerCase().includes(q)) : rows;
+  const SOURCE_LABEL: Record<string, string> = { live: '실시간', stored: '저장본', masked: '숨김' };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -39,16 +42,14 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
           <div>
             <h2 id={titleId} className="text-sm font-semibold">Cilium 설정 — {cluster.name}</h2>
             {data && (
-              <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-1.5 flex-wrap">
-                {/* 이모지(🟢🟡⚪)는 스크린리더/폰트에 따라 의미가 전달되지 않아 StatusDot + 텍스트로 (D-052 준용) */}
-                <span className="inline-flex items-center gap-1">
-                  소스:
-                  <StatusDot variant={data.source === 'live' ? 'healthy' : data.source === 'stored' ? 'warning' : 'neutral'} />
-                  {data.source === 'live' ? 'kubectl 실시간' : data.source === 'stored' ? '저장된 설정' : data.source === 'masked' ? '숨김(viewer 정책)' : '없음'}
+              <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span title={data.source === 'live' ? 'kubectl 로 cilium-config 를 바로 읽음' : data.source === 'stored' ? '마지막으로 저장된 설정' : undefined}>
+                  {SOURCE_LABEL[data.source] ?? '없음'}
                 </span>
+                {rows.length > 0 && <span className="tabular-nums">{rows.length}개</span>}
                 {data.error && (
-                  <span className="text-status-warning inline-flex items-center gap-1">
-                    <AlertTriangle className="w-3 h-3" aria-hidden /> {data.error}
+                  <span className="inline-flex items-center gap-1 text-status-warning">
+                    <AlertTriangle className="h-3 w-3" aria-hidden /> {data.error}
                   </span>
                 )}
               </p>
@@ -66,14 +67,14 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="설정 항목 검색…"
+              placeholder="검색"
+              aria-label="설정 항목 검색"
               className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
           </div>
-          {search && <p className="text-sm text-muted-foreground mt-1">{filteredLines.length}줄 매치</p>}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto">
           {isLoading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -87,22 +88,23 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
             </div>
           ) : !rawText ? (
             <p className="text-sm text-muted-foreground py-4 text-center">Cilium 설정 정보가 없습니다.</p>
-          ) : displayText ? (
-            <pre className="text-sm font-mono text-foreground whitespace-pre-wrap leading-relaxed">
-              {search.trim()
-                ? filteredLines.map((line: string, i: number) => {
-                    const idx = line.toLowerCase().indexOf(search.toLowerCase());
-                    if (idx === -1) return <div key={i}>{line}</div>;
-                    return (
-                      <div key={i}>
-                        {line.slice(0, idx)}
-                        <mark className="bg-status-warning/30 text-foreground rounded px-0.5">{line.slice(idx, idx + search.length)}</mark>
-                        {line.slice(idx + search.length)}
-                      </div>
-                    );
-                  })
-                : displayText}
-            </pre>
+          ) : shown.length ? (
+            <table className="w-full border-collapse text-sm">
+              <thead className="sticky top-0">
+                <tr>
+                  <th scope="col" className={cn(SHEET_TH, 'w-[45%]')}>키</th>
+                  <th scope="col" className={SHEET_TH}>값</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.key} className="hover:bg-secondary/40">
+                    <td className={cn(SHEET_TD, 'font-mono text-muted-foreground')}>{r.key}</td>
+                    <td className={cn(SHEET_TD, 'break-all font-mono text-foreground')}>{r.value || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : (
             <p className="text-sm text-muted-foreground py-4 text-center">검색 결과 없음</p>
           )}

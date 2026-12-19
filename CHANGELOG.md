@@ -8,13 +8,100 @@
 
 ## [Unreleased]
 
-1.163.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.168.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Added
 - **관측 지표 ▸ K8S 7계층** — 「K8S 7계층」 모듈(첫 모듈·기본 보기)과 「계층」 보기를 더했다. L7 애플리케이션 → L1 물리 시트로 계층마다 가장 나쁜 신호의 상태·이상/신호 수·대표 이상 값을 보여 주고, 이상 계층은 펼쳐서 신호별 값·임계를 본다. 신호는 지표 카탈로그 행(카테고리 L1~L7)이라 연필 버튼으로 PromQL·임계값·계층을 화면에서 고친다. 기본 신호 24개(node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)는 모듈을 처음 넣는 부팅에 한 번 시드된다. 목표·완료 기준·금지선은 `docs/OBSERVABILITY_7LAYER_PLAN.md`.
 
 ### Changed
-- **표 규격 통일(D-261)** — 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모았다. DevOps Manager·서비스 구성·노드 파라미터·외부 서비스·DC 인벤토리·관측 지표 등 23개 파일의 표가 같은 머리글 높이·배경·정렬로 보인다. CI 가 `scripts/ui/check_sheets.py` 로 파일별 지역 `TH/TD` 정의를 막는다.
+- **표 규격 통일(D-265)** — 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모았다. DevOps Manager·서비스 구성·노드 파라미터·외부 서비스·DC 인벤토리·관측 지표 등 23개 파일의 표가 같은 머리글 높이·배경·정렬로 보인다. CI 가 `scripts/ui/check_sheets.py` 로 파일별 지역 `TH/TD` 정의를 막는다.
+
+## [1.168.0] - 2026-12-18
+
+### Added
+- **K8S 상세 관리 ▸ Helm 릴리스 서랍** — 릴리스 「보기」가 리비전·values·비교 서랍을 연다. 리비전 시트(실패·진행 중만 상태색), 리비전별 사용자 values, 두 리비전 비교(values 경로별 이전·이후 + 매니페스트 리소스별 unified diff — Secret 값은 해시만), 이전 리비전으로 **롤백**(operator, 위험 확인, 실패 사유는 toast).
+  Backend: `GET /k8s/{id}/helm/releases/{ns}/{name}/history` · `.../values?revision=` · `.../diff?from=&to=` · `POST .../rollback`(operator, 감사 기록 `helm.rollback`). 목록·리비전·values·비교는 helm 바이너리 없이 릴리스 Secret(없으면 ConfigMap)을 K8S API 로 읽는다 — 지금까지 helm 이 이미지에 없어 503 이던 Helm 화면이 동작한다. 롤백만 helm CLI — 백엔드 이미지에 helm 을 넣었다(`HELM_VERSION`·폐쇄망 `HELM_MIRROR_URL`, 받지 못하면 건너뛰고 롤백만 503).
+- **K8S 상세 관리 서랍 ▸ 비교 탭** — 같은 리소스를 다른 클러스터들과 맞댄다. 클러스터마다 같음·다름 N·없음·오류(문제 먼저), 행을 누르면 이 클러스터 기준 diff. 정규화는 변경 이력과 같고(Secret 값은 해시) 클러스터가 정하는 값(clusterIP·nodePort·ipFamilies 등)은 뺀다. 볼 권한이 있고 kubeconfig 가 있는 클러스터만, 앞 20개.
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/compare`(클러스터별 실패는 그 행에만).
+
+### Added — 화면 스크린샷 회귀 보고 CI
+
+- 프론트엔드를 바꾼 PR 마다 `visual.yml` 이 base·head 프론트를 같은 러너·같은 백엔드로 찍어(13 화면 × `manager`·`dark`) 바뀐 화면을 job summary 에 표로, 원본·diff 이미지를 `visual-diff` 아티팩트로 남긴다. 보고만 하고 PR 을 막지 않는다. 로컬에서는 `scripts/visual/screenshot_diff.py` 로 같은 비교를 돌린다. 앱 동작 변경 없음.
+
+## [1.167.0] - 2026-12-18
+
+### Added — 사내 토큰 SSO 로그인 (D-264)
+- 표준(OIDC/SAML)이 아닌 사내 통합로그인을 붙이는 「사내 토큰 SSO 로그인」 설정을 Settings ▸ 접근 제어에 추가했다. SSO 로그인 페이지를 거친 뒤 브라우저에 남은 토큰 쿠키(예: `AMTOKEN`)를 PEP 백엔드가 사내 IAM 검증 API 로 확인하고, 응답의 사번으로 PEP 계정에 로그인한다(없으면 선택적으로 자동 생성).
+- 로그인·검증 주소, 복귀 파라미터, 토큰 쿠키 이름, 요청 본문 JSON 템플릿(`{token}`·`{client_ip}`·`{client_id}`·`{service_key}`·`{cookie:이름}`), 응답 경로·성공 판정, Client ID·service key(암호화 저장·백업 마스킹)·CA 번들을 화면에서 넣는다 — DEV/PROD 는 값만 다르다.
+- 「연결 확인」은 관리자 브라우저의 토큰 쿠키(또는 직접 넣은 토큰)로 검증 API 를 불러 보고, 토큰처럼 보이는 값을 가린 응답 원문을 보여 줘 경로를 정할 수 있게 한다.
+- 「자동 진입」을 켜면 로그인 안 된 사용자를 로그인 폼 없이 SSO 로그인 페이지로 보낸다. 비밀번호 로그인은 `/login?local=1`, SSO 실패로 돌아오면 자동 진입하지 않는다.
+- OIDC·토큰 SSO 가 같은 계정 자동 생성 로직(`services/sso_accounts.py`)을 쓴다.
+
+### Added — 문서 허브 1단계: 문서 색인(`/documents`)
+- `/documents` 가 문서(WorkGuide)·시트·운영 노트·명령어·마인드맵·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트·트렌드를 한 시트로 보여준다. 종류 칩(볼 수 있는 건수), 상태 필터(확인 필요/정상), 문제 행 먼저·「정상 N개」 접기. 문서 행의 Confluence 게시·다시 가져오기·일괄 재게시는 그대로다.
+- `GET /api/v1/docs/index`·`/docs/index/summary` — 종류별 어댑터가 원래 목록 API 와 같은 가시 범위(테넌트·클러스터)를 따른다(`services/doc_index.py`).
+- `/docs`(옛 지식 허브)는 `/documents` 로 redirect 하고 `KnowledgeHubPage` 를 지웠다. 서비스×유형 매트릭스는 설계 §7 결정 뒤에 붙인다.
+- 통합 문서 계획의 `/assistant/docs` 내용을 문서 허브로 옮겼다: 문서 열람 `/documents/:kind/:id`(본문 + 묻기·관련·정보 — 묻기는 어시스턴트 새 대화에 질문과 문서 본문 첨부를 채운다, 관련은 저장된 임베딩 거리순), 「새 문서」 종류 고르기, 어시스턴트 사이드바 문서 관리 옆 「확인 필요」 건수.
+- 어시스턴트 도구 `docs_search`(지식, 읽기) — 가이드·운영 노트·위키·내부 문서는 RAG, 아키텍처 문서·운영 리포트·명령어는 낱말로 찾는다(가시 범위는 문서 허브와 같다). 걸음에 인용 `{kind,id,title,heading,line_range,snippet}` 을 실어 저장하고, 답 아래 「인용 문서」 시트(#·제목·종류·위치)에서 열람 화면 `/documents/:kind/:id` 로 연다. 기본 기능 「파드 장애 분석」「vLLM 튜닝 점검」은 새로 설치할 때 `wiki_search` 대신 쓴다. `wiki_search`·`ops_notes_search` 는 기존 기능 호환을 위해 남긴다.
+
+## [1.166.6] - 2026-12-18
+
+### Fixed — 운영·Helm 배포 Secret 평문 제거
+
+- `deploy/k8s/overlays/prod` 가 `SECRET_KEY`·DB 비밀번호 `CHANGE_ME_IN_PRODUCTION` 을 렌더링해, `cd.yml` 배포 때마다 클러스터의 Secret 을 덮어쓰고 SECRET_KEY 기동 가드에 걸리던 것을 없앴다. prod 는 미리 만든 `k8s-monitor-secret` 을 참조하고, `cd.yml` 이 배포 전에 필수 키와 SECRET_KEY 강도를 확인한다. 예전 `prod-k8s-monitor-secret` 은 이관이 필요하다(`docs/DEPLOY_GUIDE.md` §운영 앱 Secret).
+- Helm `values-prod.yaml`·`values-airgap.yaml` 의 평문 값을 없애고 `secrets.existingSecret`(`k8s-monitor-app-secret`)을 참조하게 했다. `values-airgap.yaml` 은 `DEBUG=false` 로 바꿔 기동 가드를 켰다. 기존 Helm 설치는 업그레이드 전에 Secret 을 복사해야 한다(§Helm 앱 Secret).
+
+## [1.166.5] - 2026-12-18
+
+### Fixed — 폐쇄망 배포 Secret 평문 제거
+
+- `deploy/k8s/overlays/airgap` 이 `SECRET_KEY=airgap-secret-key-change-this`·DB 비밀번호 `postgres` 를 평문으로 렌더링하던 것을 없앴다. 앱 Secret 은 `scripts/deploy/deploy-airgap.sh` 가 배포 직전에 무작위 값으로 만들고, 이미 있으면 재사용한다.
+- airgap overlay 를 `DEBUG=false` 로 바꿔 SECRET_KEY 기동 가드(기본값·32자 미만이면 기동 거부)를 켰다. 예전 overlay 로 만든 약한 키가 남은 설치는 배포가 멈추고 안내가 나온다 — `ROTATE_SECRET_KEY=1` 로 새 키를 만들면 저장한 자격증명(Jira·Isilon·LLM 키 등)은 다시 입력해야 한다.
+- `deploy-airgap.sh` 의 overlay 경로(`k8s/overlays/airgap` → `deploy/k8s/overlays/airgap`)가 깨져 `deploy` 가 동작하지 않던 것을 고쳤다.
+
+## [1.166.4] - 2026-12-18
+
+### Docs — DESIGN.md 명세 요약 제거
+
+- 범용 디자인 스킬용이던 `DESIGN.md` 앞부분 Colors·Typography·Components 명세 요약과 `PRODUCT.md` 의 `impeccable` 스키마 표식을 걷어냈다(D-263). 규격은 `DESIGN_SYSTEM.md`, 불변 규칙은 `frontend/CLAUDE.md` 한 곳에만 둔다. 앱 동작 변경 없음.
+
+## [1.166.3] - 2026-12-18
+
+### Docs — backend/CLAUDE.md 다이어트
+- `backend/CLAUDE.md` 의 도메인별 모델 지도(한 줄 최장 3,600자)를 `docs/BACKEND_REFERENCE.md` §Model Families 로 옮기고, 코드 작성 규칙(DC 인벤토리 쓰기 경로·접근 판정)만 남겼다(24KB → 12KB). 앱 동작 변경 없음.
+
+## [1.166.2] - 2026-12-18
+
+### Docs — 디자인 작업 진입점 결정 등록
+
+- 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`)과 `impeccable-*` 에이전트 아카이브, 화면 작업 진입점 `pep-ui-design` 단일화를 결정 D-263 으로 `docs/DECISIONS.md`·`docs/design/audits/R4-16.md` 에 등록했다. 앱 동작 변경 없음.
+
+## [1.166.1] - 2026-12-18
+
+### Docs — 결정 대장(`docs/DECISIONS.md`)
+
+- 흩어진 D-번호(D-001~D-260)를 한 표로 모으고 현행 여부(유효·대체됨→D-xxx·확인 필요)를 매겼다. 번호가 없던 두 결정을 새로 발급했다 — D-261 실행 로그 패널 제거·오류는 토스트(2026-12-14), D-262 기본 테마 Manager 클래식(2026-12-11).
+- 문서끼리 어긋나던 결정을 D-번호 참조로 맞췄다 — `PRODUCT.md`(실행 로그·글꼴 미결정), `DESIGN.md`(기본 테마·글꼴 스택·실행 버튼), `DESIGN_SYSTEM.md`(기본 테마), `docs/SCREENS.md`(폐기된 「실행 로그 / 로그 보기」 서술 78줄).
+- 보강: D-134·D-164·D-242·D-245 를 「일부 대체」로 바로잡고 D-001~D-010 결정일(1회차 감사 2026-07-19)을 채웠다. `DESIGN_SYSTEM.md` 머리말의 「테마 4종·기본 `light`」, `DESIGN.md` §1.2 `RunLogPanel` 지표, `SCREENS.md` 실행 로그 표시 설정 문구를 D-261·D-262 에 맞췄다.
+
+## [1.166.0] - 2026-12-18
+
+### Changed — K8S MANAGER ▸ NIC 탭 목업 반영
+
+- 열 순서를 Node · Bond · Iface · 제조사 · Ring RX/TX · 채널 · LACP · 변경 · Link 로 바꾸고, 링크 상태를 맨 뒤 Link 열로 뺐다. 노드 안 행은 bond0 부터 정렬.
+- 머리글을 누르면 그 열의 셀렉트가 열린다 — 오름차순·내림차순 정렬과 열 값으로 거르기.
+- 전체/문제만 버튼과 기준일 선택을 없앴다. 「변경」은 가장 최근 일 스냅샷(00:30) 대비.
+- 실시간 버튼이 켜짐(초록)·멈춤(회색 「멈춤」)을 색으로 구분한다.
+
+## [1.165.0] - 2026-12-18
+
+### Changed
+- K8S 화면(`/manager`) 클러스터 시트: 클러스터 이름 옆 개수 배지(구성 문제·AI 이슈)를 뺐다 — 문제는 각 열 칸의 상태 표시로만 보인다.
+
+## [1.164.0] - 2026-12-18
+
+### Added
+- **K8S MANAGER ▸ NIC 탭** — 클러스터를 골라 노드 물리 NIC 를 시트 한 장으로 본다: Node · Iface · Bond · LACP(Rate·해시·miimon·Aggregator) · 제조사 · Ring RX/TX 현재·최대 · 채널 · 전일 대비 변경. 문제 노드가 먼저 오고 정상 노드는 접힌다. 머리글을 누르면 그 열로 정렬된다. 실시간(1분마다 갱신, 멈춤 가능)과 기준일(매일 00:30 일 스냅샷, 90일 보관) 두 보기, 검색·문제만·CSV. 노드 에이전트(Python·Rust)와 SSH 수집이 NIC 의 PCI 제조사 ID 를 함께 읽는다. Backend: `GET /nic-watch/clusters/{id}/inventory` · `services/nic_watch/inventory.py` · `models/node_nic_daily.py` · beat `nic-daily-snapshot`. Frontend: `components/manager/ManagerNicTab.tsx` · `lib/landing.ts`(홈과 같은 뒤 빛 번짐).
 
 ## [1.163.0] - 2026-12-18
 

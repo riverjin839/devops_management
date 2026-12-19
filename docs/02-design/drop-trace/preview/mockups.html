@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>드롭 추적 목업</title>
+<style>
+:root{
+  --background:210 40% 98%;--foreground:222 47% 11%;--card:0 0% 100%;
+  --primary:200 98% 32%;--primary-fg:0 0% 100%;
+  --secondary:210 33% 95%;--muted-foreground:215 16% 43%;--border:214 32% 91%;
+  --sidebar:214 30% 14%;
+  --warn:38 92% 50%;--warn-text:38 92% 30%;
+  --crit:0 84% 50%;--crit-text:0 84% 44%;
+}
+:root[data-theme="dark"]{
+  --background:220 18% 7%;--foreground:220 10% 96%;--card:220 17% 10%;
+  --primary:212 100% 63%;--primary-fg:220 18% 7%;
+  --secondary:220 14% 16%;--muted-foreground:220 8% 68%;--border:220 14% 20%;
+  --sidebar:220 18% 5%;
+  --warn-text:38 92% 55%;--crit-text:0 84% 66%;
+}
+*{box-sizing:border-box;border-radius:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:hsl(var(--background));color:hsl(var(--foreground));font:14px/1.5 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.c{color:hsl(var(--muted-foreground))}
+.num{font-variant-numeric:tabular-nums}
+.app{display:flex;min-height:100vh}
+.nav{width:56px;flex:none;background:hsl(var(--sidebar))}
+.rail{width:52px;flex:none;background:hsl(var(--card));border-right:1px solid hsl(var(--border));display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
+.rail a{width:36px;height:36px;display:grid;place-items:center;border:1px solid hsl(var(--border));background:hsl(var(--secondary));color:hsl(var(--muted-foreground));font-size:11px;font-weight:600;text-decoration:none}
+.rail a[aria-current]{border-color:hsl(var(--primary));color:hsl(var(--primary));background:hsl(var(--card))}
+.main{flex:1;min-width:0}
+.banner{font-size:12px;padding:8px 24px;background:hsl(var(--secondary));color:hsl(var(--muted-foreground));border-bottom:1px solid hsl(var(--border));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.banner b{color:hsl(var(--foreground))}
+.ph{display:flex;align-items:center;gap:6px;padding:14px 24px 0}
+h1{font-size:20px;margin:0;font-weight:600}
+.tabs{display:flex;gap:4px;padding:8px 24px 0;border-bottom:1px solid hsl(var(--border))}
+.tab{border:0;background:none;padding:8px 12px;border-bottom:2px solid transparent;color:hsl(var(--muted-foreground));cursor:pointer}
+.tab[aria-selected="true"]{color:hsl(var(--foreground));border-bottom-color:hsl(var(--primary));font-weight:600}
+.page{padding:16px 24px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.col{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.row>.card{flex:1 1 380px}
+/* MacCard */
+.card{background:hsl(var(--card));border:1px solid hsl(var(--border));min-width:0}
+.card>header{display:flex;gap:6px 8px;align-items:center;padding:8px 14px;border-bottom:1px solid hsl(var(--border));flex-wrap:wrap;min-height:48px}
+.card>header h2{margin:0;font-size:14px;font-weight:600}
+.actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* 좌 제어 §12.6.1 */
+.ctl{flex:0 0 320px;background:hsl(var(--card));border:1px solid hsl(var(--border));display:flex;flex-direction:column}
+.ctl .body{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.ctl .runbar{margin-top:auto;border-top:1px solid hsl(var(--border));padding:10px 14px}
+.lbl{display:flex;align-items:center;gap:2px;font-size:12px;color:hsl(var(--muted-foreground))}
+.sum{display:flex;justify-content:space-between;border:1px solid hsl(var(--border));padding:6px 10px;font-size:12px;background:none;cursor:pointer;width:100%}
+.sum span{color:hsl(var(--muted-foreground))}
+.btn{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid hsl(var(--border));background:hsl(var(--card));padding:0 12px;cursor:pointer;font-size:13px}
+.btn:hover{background:hsl(var(--secondary))}
+.btn.p{background:hsl(var(--primary));color:hsl(var(--primary-fg));border-color:hsl(var(--primary))}
+.btn.w{width:100%}
+.btn.s{height:28px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.in{height:32px;border:1px solid hsl(var(--border));background:hsl(var(--card));padding:0 8px;font-size:13px;min-width:0;width:100%}
+textarea.in{height:auto;padding:6px 8px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.in:focus{outline:2px solid hsl(var(--primary));outline-offset:-1px}
+.seg{display:inline-flex;border:1px solid hsl(var(--border))}
+.seg button{height:30px;border:0;background:hsl(var(--secondary));padding:0 14px;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid hsl(var(--border))}
+.seg button[aria-checked="true"]{background:hsl(var(--card));font-weight:600}
+/* InfoHint (ⓘ) — 설명은 hover(§12.12.1) */
+.ih{all:unset;cursor:help;display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;color:hsl(var(--muted-foreground));position:relative;vertical-align:middle}
+.ih:hover,.ih:focus-visible{color:hsl(var(--foreground))}
+.ih:hover::after,.ih:focus-visible::after{content:attr(aria-label);position:absolute;z-index:30;left:0;top:calc(100% + 4px);width:max-content;max-width:320px;white-space:pre-line;background:hsl(var(--foreground));color:hsl(var(--background));font-size:12px;font-weight:400;line-height:1.45;padding:6px 8px}
+/* LevelIcon — 채운 원, 정상은 회색 */
+.lv{display:inline-block;width:10px;height:10px;border-radius:50%;background:hsl(var(--muted-foreground)/.3);flex:none}
+.lv.crit{background:hsl(var(--crit))}.lv.warn{background:hsl(var(--warn))}
+.t-crit{color:hsl(var(--crit-text));font-weight:500}
+.t-warn{color:hsl(var(--warn-text));font-weight:500}
+/* 시트 §12.12.4 */
+.sx{overflow-x:auto}
+table.sheet{width:100%;border-collapse:collapse;font-size:13px}
+.sheet th{white-space:nowrap;border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary)/.6);padding:6px 10px;text-align:left;font-size:12px;font-weight:500;color:hsl(var(--muted-foreground))}
+.sheet th .h{display:inline-flex;align-items:center;gap:2px}
+.sheet td,.sheet tbody th{border-bottom:1px solid hsl(var(--border));padding:6px 10px;vertical-align:middle;white-space:nowrap;text-align:left;font-size:13px}
+.sheet tbody th{font-weight:400}
+.sheet tbody tr:hover>*{background:hsl(var(--secondary)/.4)}
+.sheet .r{text-align:right;font-variant-numeric:tabular-nums}
+.sheet .wrap{white-space:pre-wrap;word-break:break-all}
+.sheet.tight td,.sheet.tight th{padding:4px 6px;font-size:12px}
+.cell{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.cell:focus-visible{outline:2px solid hsl(var(--primary))}
+.cell.sel{box-shadow:inset 0 -2px 0 hsl(var(--primary))}
+.cell.t-crit{color:hsl(var(--crit-text));font-weight:500}.cell.t-warn{color:hsl(var(--warn-text));font-weight:500}.cell.c{color:hsl(var(--muted-foreground))}
+a.id,.id{color:hsl(var(--primary));text-decoration:none}
+.fold{all:unset;cursor:pointer;display:flex;gap:8px;align-items:center;width:100%;box-sizing:border-box;padding:6px 10px;font-size:12px;color:hsl(var(--muted-foreground));border-bottom:1px solid hsl(var(--border))}
+.fold:hover{background:hsl(var(--secondary)/.6)}
+.verdict{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid hsl(var(--border));flex-wrap:wrap}
+.links{margin-left:auto;display:flex;gap:12px;font-size:13px}
+.links a{color:hsl(var(--primary));text-decoration:none;cursor:pointer}
+.steps{display:flex;font-size:12px;border-bottom:1px solid hsl(var(--border));overflow-x:auto;color:hsl(var(--muted-foreground))}
+.steps span{padding:6px 12px;border-right:1px solid hsl(var(--border));white-space:nowrap}
+.steps span.done{color:hsl(var(--foreground))}
+.steps span.now{color:hsl(var(--primary));font-weight:600;box-shadow:inset 0 -2px 0 hsl(var(--primary))}
+.steps span.off{text-decoration:line-through}
+.detail{display:flex;flex-wrap:wrap}
+.detail dl{flex:0 0 200px;margin:0;padding:10px 14px;border-right:1px solid hsl(var(--border));font-size:12px}
+.detail dt{color:hsl(var(--muted-foreground))}
+.detail dd{margin:0 0 8px}
+pre.out{flex:1 1 400px;min-width:0;margin:0;padding:10px 14px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:auto;background:hsl(var(--secondary)/.4)}
+pre.out .hit{color:hsl(var(--crit-text))}
+pre.out .m{color:hsl(var(--muted-foreground))}
+.empty{padding:32px 14px;text-align:center;color:hsl(var(--muted-foreground));font-size:13px}
+.changed{font-size:12px;color:hsl(var(--warn-text))}
+.err{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid hsl(var(--border));font-size:13px}
+.toast{position:fixed;right:20px;bottom:20px;width:360px;background:hsl(var(--card));border:1px solid hsl(var(--border));box-shadow:0 10px 30px rgb(0 0 0/.18);padding:10px 12px;display:none;z-index:50}
+.toast.on{display:block}
+.toast p{margin:4px 0;font-size:13px}
+.dlg-bg{position:fixed;inset:0;background:rgb(0 0 0/.4);display:none;align-items:flex-start;justify-content:center;padding-top:200px;z-index:40}
+.dlg-bg.on{display:flex}
+.dlg{background:hsl(var(--card));border:1px solid hsl(var(--border));width:420px;box-shadow:0 10px 30px rgb(0 0 0/.18)}
+.dlg h3{margin:0;padding:12px 16px;font-size:15px;font-weight:600;border-bottom:1px solid hsl(var(--border))}
+.dlg p{margin:0;padding:12px 16px;font-size:13px}
+.dlg .f{padding:10px 16px;border-top:1px solid hsl(var(--border));display:flex;justify-content:flex-end;gap:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="nav" aria-hidden="true"></div>
+  <nav class="rail" aria-label="클러스터"><a href="#" aria-current="page" title="prod-east-01">PE</a><a href="#" title="prod-west-02">PW</a><a href="#" title="stg-01">S1</a></nav>
+  <div class="main">
+    <div class="banner">
+      <b>목업 검토용</b>
+      <label>추적 상태 <select class="in" id="mockState" style="width:auto;height:26px">
+        <option value="idle">실행 전</option><option value="running">실행 중</option>
+        <option value="done" selected>완료 — rp_filter</option><option value="cilium">완료 — Cilium 드롭</option>
+      </select></label>
+      <button class="btn s" id="themeBtn">다크</button>
+      <button class="btn s" id="toastBtn">오류 토스트</button>
+      <span>설계 <code>docs/02-design/drop-trace/README.md</code></span>
+    </div>
+    <header class="ph"><h1>드롭 추적</h1><span data-ih="노드·계층별로 패킷이 어디서 버려지는지 한 번에 추적한다. K8S 허브 ▸ 진단"></span><span class="c" style="font-size:12px;margin-left:6px">prod-east-01</span></header>
+    <div class="tabs" role="tablist" aria-label="드롭 추적" id="tabs">
+      <button class="tab" role="tab" data-t="trace" aria-selected="true">추적</button>
+      <button class="tab" role="tab" data-t="tcpdump" aria-selected="false">tcpdump</button>
+      <button class="tab" role="tab" data-t="history" aria-selected="false">이력</button>
+      <button class="tab" role="tab" data-t="settings" aria-selected="false">설정</button>
+    </div>
+
+    <!-- ───────── 추적 ───────── -->
+    <div class="page" id="p-trace" role="tabpanel">
+      <section class="ctl" aria-label="제어">
+        <div class="body">
+          <div><span class="lbl">대상<span data-ih="LB(외부) IP · 포트 · 프로토콜 — 클러스터 밖에서 들어오는 경로를 재현"></span></span>
+            <div style="display:grid;grid-template-columns:1fr 64px 64px;gap:6px">
+              <input class="in mono" id="lbIp" aria-label="LB IP" value="10.30.0.80">
+              <input class="in mono" id="port" aria-label="포트" value="443">
+              <select class="in" aria-label="프로토콜"><option>TCP</option><option>UDP</option></select>
+            </div></div>
+          <div><label class="lbl" for="client">출발지<span data-ih="PEP 등록 SSH 호스트. nc -p 로 출발지 포트를 고정해 같은 ECMP 해시를 만든다. 자격증명은 요청 때만 쓰고 저장하지 않는다"></span></label>
+            <select class="in" id="client"><option value="10.20.5.17">bastion-02 · 10.20.5.17</option><option value="10.20.5.31">ops-vm-07 · 10.20.5.31</option></select></div>
+          <button class="sum" type="button">후보 노드<span>6 · 전부</span></button>
+          <fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px" id="stepChecks">
+            <legend class="lbl" style="padding:0">단계<span data-ih="①은 실패 포트를 찾는다. ②~⑤는 같은 시간 창에서 동시에. ④는 SYN 도착 노드에만, 임시 특권 파드"></span></legend>
+          </fieldset>
+          <button class="sum" type="button" id="condSum">실행 조건<span>40001–40050 · 30s · ×3</span></button>
+        </div>
+        <div class="runbar"><button class="btn p w" id="runBtn" title="읽기 전용 · ④ 임시 특권 파드 1개">실행</button></div>
+      </section>
+      <div class="col">
+        <section class="card">
+          <header><h2>노드 × 계층</h2><span data-ih="칸 = 이번 시간 창에서 그 노드·계층이 본 것. 이상만 색. 칸을 누르면 근거"></span><span class="c" style="font-size:12px" id="metaLine"></span>
+            <div class="actions"><button class="btn" id="copyBtn">근거 복사</button></div></header>
+          <div class="steps" id="steps"></div>
+          <div id="verdictBox"></div>
+          <div id="matrixBox"></div>
+          <div id="detailBox"></div>
+        </section>
+        <div class="row">
+          <section class="card"><header><h2>포트 스윕</h2><span data-ih="출발지 포트를 바꿔 가며 nc -z. 실패 포트는 같은 5-tuple 이라 같은 노드로 간다"></span><span class="c num" style="font-size:12px" id="sweepMeta"></span></header><div id="sweepBox"></div></section>
+          <section class="card"><header><h2>실행 명령</h2><span data-ih="설정 템플릿에서 만들어진 명령. 전부 command_trace 에 기록"></span><div class="actions"><a class="id" href="#" data-go="settings" style="font-size:13px">템플릿</a></div></header><div class="sx" id="cmdBox"></div></section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───────── tcpdump ───────── -->
+    <div class="page" id="p-tcpdump" role="tabpanel" hidden>
+      <section class="ctl" aria-label="제어">
+        <div class="body">
+          <div><label class="lbl" for="preset">프리셋<span data-ih="대상·필터·옵션 묶음. 공용(operator 저장) / 내 것"></span><span class="changed" id="tdDirty" hidden style="margin-left:auto">변경됨</span></label>
+            <div style="display:flex;gap:6px"><select class="in" id="preset" style="flex:1"></select><button class="btn" id="presetSave">저장</button><button class="btn" title="새 프리셋" aria-label="새 프리셋">+</button></div></div>
+          <div><span class="lbl">대상<span data-ih="등록된 K8S 클러스터의 노드를 고른다. 소스·타겟 여러 개, 다른 클러스터 노드도 가능. IP 는 노드 InternalIP"></span><span class="num" style="margin-left:auto" id="epCount"></span></span>
+            <table class="sheet tight" style="border:1px solid hsl(var(--border));border-bottom:0"><thead><tr><th style="width:16%">역할</th><th style="width:38%">클러스터</th><th style="width:36%">노드</th><th style="width:10%"><span class="sr">빼기</span></th></tr></thead><tbody id="epBody"></tbody></table>
+            <div style="display:flex;gap:6px;margin-top:6px"><button class="btn s" id="addSrc">+ 소스</button><button class="btn s" id="addTgt">+ 타겟</button></div></div>
+          <div><span class="lbl">캡처 위치<span data-ih="tcpdump 를 돌릴 쪽. 양쪽이면 보낸 쪽·받은 쪽을 나란히 비교"></span></span>
+            <div class="seg" role="radiogroup" aria-label="캡처 위치" id="whereSeg"><button role="radio" data-v="both">양쪽</button><button role="radio" data-v="src">소스</button><button role="radio" data-v="tgt">타겟</button></div></div>
+          <div style="display:grid;grid-template-columns:80px 72px minmax(0,1fr);gap:6px">
+            <label class="lbl" style="flex-direction:column;align-items:stretch">프로토콜<select class="in" data-td="proto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="icmp">ICMP</option><option value="any">전체</option></select></label>
+            <label class="lbl" style="flex-direction:column;align-items:stretch">포트<input class="in mono" data-td="port"></label>
+            <label class="lbl" style="flex-direction:column;align-items:stretch"><span style="display:flex;align-items:center;height:18px">추가 BPF<span data-ih="자동 필터 뒤에 and 로 붙는다. 예: tcp[tcpflags] &amp; tcp-syn != 0"></span></span><input class="in mono" data-td="extra"></label>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+            <label class="lbl" style="flex-direction:column;align-items:stretch">iface<input class="in mono" data-td="iface"></label>
+            <label class="lbl" style="flex-direction:column;align-items:stretch">시간(초)<input class="in mono" data-td="dur"></label>
+            <label class="lbl" style="flex-direction:column;align-items:stretch">최대<input class="in mono" data-td="count"></label>
+            <label class="lbl" style="flex-direction:column;align-items:stretch">snaplen<input class="in mono" data-td="snap"></label>
+          </div>
+          <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" data-td="mac">MAC(-e)</label>
+        </div>
+        <div class="runbar"><button class="btn p w" id="tdRun" title="노드 동시 실행 · 읽기 전용 · SSH 자격증명 미저장">실행</button></div>
+      </section>
+      <div class="col">
+        <section class="card"><header><h2>명령</h2><span data-ih="대상·프로토콜·포트로 서버가 만든 필터와 노드별 명령. 필터가 비면 실행 불가"></span><span class="c num" style="font-size:12px" id="tdNodeCount"></span></header>
+          <div style="display:flex;gap:8px;align-items:baseline;padding:8px 14px;border-bottom:1px solid hsl(var(--border))"><span class="c" style="font-size:12px;flex:none">필터</span><code id="tdFilter" style="min-width:0;white-space:pre-wrap;word-break:break-all"></code></div>
+          <div class="sx" id="tdCmds"></div></section>
+        <section class="card"><header><h2>노드별 결과</h2><span data-ih="노드별 집계 — 같은 흐름을 보낸 쪽·받은 쪽에서 비교. ingress 는 tc BPF 보다 먼저 잡힌다"></span><span class="c" style="font-size:12px" id="tdMeta"></span><div class="actions"><button class="btn">pcap</button></div></header><div id="tdResults"></div></section>
+        <section class="card" id="tdPkCard"><header><h2>패킷</h2><span class="c num" style="font-size:12px">6</span><div class="actions"><input class="in" aria-label="패킷 검색" placeholder="검색" style="width:200px"></div></header><div class="sx" id="tdPackets"></div></section>
+      </div>
+    </div>
+
+    <!-- ───────── 이력 ───────── -->
+    <div class="page" id="p-history" role="tabpanel" hidden>
+      <section class="card" style="flex:1">
+        <header><h2>추적 이력</h2><span data-ih="추적 1회 = 1행 · 90일 보관. 행을 열면 그때 매트릭스를 다시 본다"></span><span class="c" style="font-size:12px">4</span><div class="actions"><input class="in" aria-label="이력 검색" placeholder="검색" style="width:200px"></div></header>
+        <div class="sx"><table class="sheet">
+          <thead><tr><th><span class="sr">상태</span></th><th>시각</th><th>대상</th><th>출발지</th><th class="r">실패 포트</th><th>판정</th><th>노드</th><th>실행자</th><th class="r">소요</th></tr></thead>
+          <tbody>
+            <tr><td><span class="lv crit" role="img" aria-label="위험"></span></td><td class="num">12-18 14:22</td><td><a class="id mono" href="#">10.30.0.80:443</a></td><td>bastion-02</td><td class="r">3/50</td><td class="t-crit">커널 rp_filter</td><td>worker-03</td><td class="c">jinwoong</td><td class="r c">48s</td></tr>
+            <tr><td><span class="lv crit" role="img" aria-label="위험"></span></td><td class="num">12-17 09:05</td><td><a class="id mono" href="#">10.30.0.80:443</a></td><td>bastion-02</td><td class="r">3/50</td><td class="t-crit">Cilium BPF · Policy denied</td><td>worker-05</td><td class="c">ops01</td><td class="r c">41s</td></tr>
+            <tr><td><span class="lv warn" role="img" aria-label="경고"></span></td><td class="num">12-16 18:40</td><td><a class="id mono" href="#">10.30.0.81:8443</a></td><td>ops-vm-07</td><td class="r">0/50</td><td class="t-warn">재현 안 됨</td><td>—</td><td class="c">ops01</td><td class="r c">12s</td></tr>
+            <tr><td><span class="lv" role="img" aria-label="정상"></span></td><td class="num">12-15 11:12</td><td><a class="id mono" href="#">10.30.0.80:443</a></td><td>bastion-02</td><td class="r">2/50</td><td class="c">판정 불가 · ④ 꺼짐</td><td>worker-03</td><td class="c">jinwoong</td><td class="r c">33s</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <!-- ───────── 설정 ───────── -->
+    <div id="p-settings" role="tabpanel" hidden>
+      <div style="padding:12px 24px 0;display:flex;gap:8px;justify-content:flex-end;align-items:center"><span class="changed" id="setDirty" hidden>변경됨</span><button class="btn" id="resetBtn">기본값</button><button class="btn p" id="saveBtn">저장</button></div>
+      <div class="page" style="padding-top:12px;align-items:flex-start">
+        <section class="card" style="flex:1 1 420px"><header><h2>실행 값</h2><span data-ih="클러스터 기본값 · 편집은 admin. 항목 이름에 마우스를 올리면 설명"></span></header>
+          <table class="sheet"><thead><tr><th style="width:40%">항목</th><th>값</th></tr></thead><tbody id="valBody"></tbody></table></section>
+        <section class="card" style="flex:999 1 640px"><header><h2>명령 템플릿</h2><span data-ih="자리표시자 {client_ip} {lb_ip} {port} {src_port} {iface} {window} {timeout}. 미리보기는 마지막 추적 값으로 채운다"></span></header>
+          <div id="tplErr"></div><div class="sx"><table class="sheet"><thead><tr><th style="width:8%">단계</th><th style="width:12%">위치</th><th style="width:40%">템플릿</th><th style="width:40%">미리보기</th></tr></thead><tbody id="tplBody"></tbody></table></div></section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="alert">
+  <div style="display:flex;gap:8px;align-items:center"><span class="lv crit"></span><b style="font-size:13px;font-weight:600">드롭 추적 실행 실패</b></div>
+  <p>worker-03 임시 파드 생성 거부 — PodSecurity "restricted" 가 privileged 를 막음(kube-system). 설정에서 pwru 방식을 ssh 로 바꾸거나 네임스페이스를 바꾸세요.</p>
+  <div class="c" style="font-size:11px;display:flex;gap:8px;align-items:center"><span class="mono">req 7f3a91c2</span><button class="btn s">요청 ID 복사</button><button class="btn s" style="margin-left:auto" id="toastClose">닫기</button></div>
+</div>
+
+<div class="dlg-bg" id="dlg"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <h3 id="dlgT">임시 특권 파드</h3>
+  <p>worker-03 에 privileged 파드 1개를 최대 <b class="num" id="dlgWin">60</b>초 띄우고 끝나면 지운다. 노드 설정은 바꾸지 않는다.</p>
+  <div class="f"><button class="btn" id="dlgNo">취소</button><button class="btn p" id="dlgYes">실행</button></div>
+</div></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const IH_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
+const ih = (t) => `<button type="button" class="ih" aria-label="${esc(t)}">${IH_SVG}</button>`;
+const lv = (k) => `<span class="lv ${k || ''}" role="img" aria-label="${k === 'crit' ? '위험' : k === 'warn' ? '경고' : '정상'}"></span>`;
+const hydrateIh = (root = document) => $$('[data-ih]', root).forEach((el) => { el.outerHTML = ih(el.dataset.ih); });
+
+/* ═════════ 추적 ═════════ */
+const NODES = ['worker-01', 'worker-02', 'worker-03', 'worker-04', 'worker-05', 'worker-06'];
+const STEPS = ['재현 고정', '와이어', 'Cilium BPF', '커널 경로', '커널 통계'];
+const NUM = '①②③④⑤';
+let mock = 'done';
+let sel = 'pwru';
+let restOpen = false;
+$('#stepChecks').insertAdjacentHTML('beforeend', STEPS.map((s, i) => `<label${i === 3 ? ' title="임시 특권 파드"' : ''}><input type="checkbox" checked data-step="${i + 1}"> ${NUM[i]} ${s}</label>`).join(''));
+const stepOn = (k) => $(`#stepChecks input[data-step="${k}"]`).checked;
+$$('#stepChecks input').forEach((i) => i.addEventListener('change', renderTrace));
+['lbIp', 'port', 'client'].forEach((id) => $('#' + id).addEventListener('input', renderTrace));
+
+const COLS = [
+  { k: 'rp', h: 'rp_filter', tip: 'all / 수신 iface. 실효값 = max(둘). 1 = strict', step: 0 },
+  { k: 'syn', h: 'SYN 도착', tip: '재발사 m번 중 SYN 이 찍힌 수. ingress 에서는 tc BPF 보다 먼저 잡혀 도착까지만 증명', step: 2 },
+  { k: 'ack', h: 'SYN-ACK', tip: '같은 노드에서 응답이 나갔나', step: 2 },
+  { k: 'hub', h: 'Hubble', tip: 'hubble observe + cilium-dbg monitor --type drop. 커널이 버린 건 안 보인다', step: 3 },
+  { k: 'pwru', h: 'pwru', tip: 'skb 가 마지막으로 거친 커널 함수 · drop reason. 5.17 미만은 함수로 판정', step: 4 },
+  { k: 'kfree', h: 'kfree_skb', tip: 'perf skb:kfree_skb reason 별 최다', step: 5 },
+  { k: 'rpd', h: 'RPFilter Δ', tip: 'nstat TcpExtIPReversePathFilter 전/후 차이', step: 5 },
+  { k: 'ct', h: 'CT', tip: 'Cilium conntrack 에 클라이언트 IP 항목', step: 3 },
+];
+function rows() {
+  const cil = mock === 'cilium';
+  const hit = cil ? 'worker-05' : 'worker-03';
+  return { hit, cil, list: NODES.map((n) => {
+    const rp = n === 'worker-03' ? '1 / 1' : n === 'worker-05' ? '0 / 0' : '1 / 0';
+    if (n !== hit) return { n, lv: '', c: { rp, syn: '0/3', ack: '—', hub: '—', pwru: '—', kfree: '—', rpd: '0', ct: '—' } };
+    if (cil) return { n, lv: 'crit', c: { rp, syn: '3/3', ack: { t: '0/3', l: 'crit' }, hub: { t: 'Policy denied ×3', l: 'crit', tip: 'reason 133 · world → 48211' }, pwru: { t: 'cil_from_netdev', l: 'crit', tip: 'tc ingress 에서 끝남 — Cilium BPF 가 버림' }, kfree: { t: 'TC_INGRESS 3', l: 'crit' }, rpd: '0', ct: '없음' } };
+    return { n, lv: 'crit', c: { rp: { t: rp, l: 'warn', tip: 'all=1, bond0=1 → 실효 1(strict)' }, syn: '3/3', ack: { t: '0/3', l: 'crit', tip: 'SYN 도착, SYN-ACK 없음' }, hub: { t: '없음', tip: 'DROPPED 0건 — Cilium 이 버린 것 아님' }, pwru: { t: 'fib_validate_source', l: 'crit', tip: 'SKB_DROP_REASON_IP_RPFILTER' }, kfree: { t: 'IP_RPFILTER 3', l: 'crit' }, rpd: { t: '+3', l: 'crit', tip: '1204 → 1207' }, ct: '없음' } };
+  }) };
+}
+const cv = (v) => (typeof v === 'object' ? v : { t: v });
+
+function renderTrace() {
+  const idle = mock === 'idle';
+  const running = mock === 'running';
+  const d = rows();
+  $('#steps').innerHTML = STEPS.map((s, i) => {
+    const cls = !stepOn(i + 1) ? 'off' : idle ? '' : running ? (i < 2 ? 'done' : i === 2 ? 'now' : '') : 'done';
+    return `<span class="${cls}">${NUM[i]} ${s}</span>`;
+  }).join('') + `<span style="margin-left:auto;border-right:0" class="num" title="완료 단계 / 전체 · 소요">${idle ? '' : running ? '2/5 · 18s' : '5/5 · 48s'}</span>`;
+  $('#metaLine').textContent = idle ? '' : `${$('#lbIp').value}:${$('#port').value} ← ${$('#client').selectedOptions[0].text.split(' · ')[0]}`;
+  const rb = $('#runBtn');
+  rb.textContent = running ? '중지' : '실행';
+  rb.classList.toggle('p', !running);
+
+  if (idle) {
+    $('#verdictBox').innerHTML = '';
+    $('#matrixBox').innerHTML = '<div class="empty">결과 없음</div>';
+    $('#detailBox').innerHTML = '';
+  } else {
+    $('#verdictBox').innerHTML = running
+      ? `<div class="verdict">${lv()}<span class="c">판정 대기</span></div>`
+      : d.cil
+        ? `<div class="verdict">${lv('crit')}<b class="t-crit" style="font-weight:600">Cilium BPF</b><span class="c">·</span><span>${d.hit}</span><span class="mono c">Policy denied · world → 48211</span>${ih('판정 2 — 도착 노드 Hubble DROPPED')}<span class="links"><a>Cilium BPF 추적</a><a>정책</a></span></div>`
+        : `<div class="verdict">${lv('crit')}<b class="t-crit" style="font-weight:600">커널 rp_filter</b><span class="c">·</span><span>${d.hit}</span><span class="mono c">fib_validate_source · IP_RPFILTER</span>${ih('판정 3 — pwru reason IP_RPFILTER + RPFilter Δ +3, Hubble 드롭 0. XDP 가속 꺼짐(bpf-lb-acceleration=disabled)')}<span class="links"><a>rp_filter 설정</a><a>OS 파라미터 감시</a><a>Cilium BPF 추적</a></span></div>`;
+    const th = `<tr><th><span class="sr">상태</span></th><th>노드</th>${COLS.map((c) => `<th><span class="h">${c.h}${ih(c.tip)}</span></th>`).join('')}</tr>`;
+    const tr = (r) => `<tr><td>${lv(r.lv)}</td><th scope="row"${r.lv ? ' style="font-weight:600"' : ' class="c"'}>${r.lv ? `<a class="id" href="#">${r.n}</a>` : r.n}</th>${COLS.map((c) => {
+      if (c.step && !stepOn(c.step)) return '<td class="c">꺼짐</td>';
+      let v = cv(r.c[c.k]);
+      if (!r.lv) return `<td class="c">${esc(v.t)}</td>`;
+      if (running && c.step >= 3) v = { t: c.step === 3 ? '수집 중' : '대기' };
+      const cls = v.l === 'crit' ? 't-crit' : v.l === 'warn' ? 't-warn' : 'c';
+      return `<td><button class="cell ${cls}${sel === c.k ? ' sel' : ''}" data-col="${c.k}"${v.tip ? ` title="${esc(v.tip)}"` : ''}>${v.l ? lv(v.l) : ''}${esc(v.t)}</button></td>`;
+    }).join('')}</tr>`;
+    const bad = d.list.filter((r) => r.lv);
+    const ok = d.list.filter((r) => !r.lv);
+    $('#matrixBox').innerHTML = `<div class="sx"><table class="sheet"><thead>${th}</thead><tbody>${bad.map(tr).join('')}${restOpen ? ok.map(tr).join('') : ''}</tbody></table></div>`
+      + `<button class="fold" id="okFold" aria-expanded="${restOpen}" title="SYN 이 도착하지 않은 노드">${lv()}정상 ${ok.length}개</button>`;
+    $('#okFold').onclick = () => { restOpen = !restOpen; renderTrace(); };
+    $$('#matrixBox .cell').forEach((b) => b.addEventListener('click', () => { sel = b.dataset.col; renderTrace(); }));
+    renderDetail(d, running);
+  }
+  renderSweep(idle, running, d.hit);
+  renderTraceCmds();
+}
+
+function renderDetail(d, running) {
+  const ip = $('#client').value;
+  const H = (s) => `<span class="hit">${s}</span>`;
+  const M = (s) => `<span class="m">${s}</span>`;
+  const OUT = d.cil ? {
+    pwru: `${M('SKB              CPU FUNC')}\n0xffff8f2a1c3e00 7   netif_receive_skb_core   ${ip}:40017->10.30.0.80:443(tcp)\n0xffff8f2a1c3e00 7   tcf_classify\n0xffff8f2a1c3e00 7   ${H('cil_from_netdev')}\n0xffff8f2a1c3e00 7   ${H('kfree_skb_reason(SKB_DROP_REASON_TC_INGRESS)')}`,
+    hub: `14:22:31.104 ${ip}:40017 (world) -> default/web-7c9:443 (ID:48211) ${H('policy-verdict:none DENIED')}\n${H('Policy denied DROPPED')} (TCP Flags: SYN) ×3`,
+  } : {
+    pwru: `${M('SKB              CPU FUNC                         TUPLE')}\n0xffff9b0c4e2f00 12  ip_rcv_core                  ${ip}:40017->10.30.0.80:443(tcp)\n0xffff9b0c4e2f00 12  ip_route_input_noref\n0xffff9b0c4e2f00 12  ip_route_input_slow\n0xffff9b0c4e2f00 12  fib_validate_source\n0xffff9b0c4e2f00 12  ${H('__fib_validate_source')}\n0xffff9b0c4e2f00 12  ${H('kfree_skb_reason(SKB_DROP_REASON_IP_RPFILTER)')}`,
+    hub: `${M('hubble observe --ip ' + ip + ' --since 30s')}\n0 flows (DROPPED 0 · FORWARDED 0)\n${M('cilium-dbg monitor --type drop')}\n0 events`,
+    kfree: `      3 reason: ${H('IP_RPFILTER')}\n      1 reason: NOT_SPECIFIED\n      1 reason: NO_SOCKET`,
+    rpd: `TcpExtIPReversePathFilter   1204 → ${H('1207 (+3)')}\nIpInAddrErrors              0 → 0\nTcpExtListenDrops           12 → 12`,
+    rp: `net.ipv4.conf.all.rp_filter = 1\nnet.ipv4.conf.bond0.rp_filter = 1\nnet.ipv4.conf.cilium_host.rp_filter = 0\n${M('실효(bond0) = max(1,1) =')} ${H('1 strict')}`,
+  };
+  OUT.syn = OUT.ack = `14:22:31.104 bond0 In  ${ip}.40017 &gt; 10.30.0.80.443: Flags [S]\n14:22:34.121 bond0 In  ${ip}.40017 &gt; 10.30.0.80.443: Flags [S]  ${M('재전송')}\n14:22:40.155 bond0 In  ${ip}.40017 &gt; 10.30.0.80.443: Flags [S]  ${M('재전송')}\n${H('Flags [S.] 0건')}`;
+  OUT.ct = `${M('cilium-dbg bpf ct list global | grep ' + ip)}\n0건\n${M('cilium-dbg bpf nat list | grep ' + ip)}\n0건`;
+  const col = COLS.find((c) => c.k === sel);
+  $('#detailBox').innerHTML = `<div class="detail"><dl><dt>노드</dt><dd>${d.hit}</dd><dt>계층</dt><dd>${col.h}</dd><dt>실패 포트</dt><dd class="mono">40017 · 40029 · 40041</dd><dt>시간 창</dt><dd class="num">14:22:29 – 14:22:59</dd></dl><pre class="out">${running ? M('수집 중') : OUT[sel] || M('근거 없음')}</pre></div>`;
+}
+
+function renderSweep(idle, running, hit) {
+  if (idle) { $('#sweepBox').innerHTML = '<div class="empty">결과 없음</div>'; $('#sweepMeta').textContent = ''; return; }
+  const fails = [40017, 40029, 40041];
+  $('#sweepMeta').textContent = `${fails.length}/50`;
+  $('#sweepBox').innerHTML = `<table class="sheet"><thead><tr><th><span class="sr">상태</span></th><th>출발지 포트</th><th>결과</th><th class="r">RTT</th><th>도착 노드</th><th class="r">재발사 실패</th></tr></thead><tbody>${fails.map((p) => `<tr><td>${lv('crit')}</td><td class="mono">${p}</td><td class="t-crit">FAIL</td><td class="r c">—</td><td>${running ? '<span class="c">확인 중</span>' : hit}</td><td class="r">3/3</td></tr>`).join('')}</tbody></table><div style="display:flex;gap:8px;align-items:center;padding:6px 10px;font-size:12px" class="c">${lv()}정상 47개</div>`;
+}
+
+/* ═════════ 설정 (값·템플릿 시트) ═════════ */
+const DEF = {
+  pFrom: '40001', pTo: '40050', gap: '0.2', timeout: '2', reuse: '3', win: '30', refire: '3', iface: 'any', ns: 'kube-system',
+  image: 'nexus.corp.local:5000/cilium/pwru:v1.0.9', bin: '/usr/local/bin/pwru', nstat: 'TcpExtIPReversePathFilter IpInAddrErrors TcpExtListenDrops',
+  tNc: 'nc -z -w{timeout} -p {src_port} {lb_ip} {port}',
+  tTcp: "timeout {window} tcpdump -ni {iface} -e -tttt 'host {client_ip} and tcp port {port}'",
+  tHub: 'hubble observe --ip {client_ip} --port {port} --since {window}s -o jsonpb',
+  tMon: 'timeout {window} cilium-dbg monitor --type drop -v',
+  tPwru: "timeout {window} pwru --output-tuple --output-meta 'host {client_ip} and tcp port {port}'",
+  tPerf: 'perf record -e skb:kfree_skb -a -o /tmp/pep-drop.data -- sleep {window}',
+  router: 'show ip cef exact-route {client_ip} {lb_ip}',
+};
+const VALS = [['pFrom', '포트 시작', '① 출발지 포트 범위 시작. 최대 200개'], ['pTo', '포트 끝', ''], ['gap', '간격(초)', ''], ['timeout', '타임아웃(초)', ''],
+  ['reuse', '재사용 간격(초)', '같은 출발지 포트 재발사 간격 — TIME_WAIT 회피'], ['win', '시간 창(초)', '②~⑤가 함께 도는 시간'], ['refire', '재발사', ''],
+  ['iface', 'tcpdump iface', ''], ['ns', 'Cilium 네임스페이스', ''], ['image', 'pwru 이미지', '폐쇄망은 사내 레지스트리'], ['bin', 'pwru 경로(ssh)', ''], ['nstat', 'nstat 카운터', '']];
+const TPLS = [['tNc', '①', '출발지'], ['tTcp', '②', '후보 노드'], ['tHub', '③', 'cilium 파드'], ['tMon', '③', 'cilium 파드'], ['tPwru', '④', '도착 노드'], ['tPerf', '⑤', '도착 노드'], ['router', '메모', '라우터']];
+const cfg = { ...DEF, mode: 'auto' };
+const fill = (t, extra = {}) => t.replace(/\{(\w+)\}/g, (m, k) => ({ client_ip: $('#client').value, lb_ip: $('#lbIp').value, port: $('#port').value, src_port: 40017, iface: cfg.iface, window: cfg.win, timeout: cfg.timeout, ...extra })[k] ?? m);
+const pwruCmd = (node) => (cfg.mode === 'ssh' ? `ssh ${node} sudo ${fill(cfg.tPwru).replace('pwru', cfg.bin)}` : `pod ${cfg.image.split('/').pop()} · ${fill(cfg.tPwru)}`);
+
+$('#valBody').innerHTML = VALS.map(([k, label, tip]) => `<tr><th scope="row"><label for="v-${k}"${tip ? ` title="${esc(tip)}"` : ''}>${label}</label></th><td style="padding:4px 10px"><input class="in mono" id="v-${k}" data-k="${k}" value="${esc(DEF[k])}"></td></tr>`).join('')
+  + `<tr><th scope="row" title="pod: 노드 고정 임시 특권 파드 · ssh: 노드의 pwru 바이너리 · auto: pod 거부 시 ssh">pwru 방식</th><td style="padding:4px 10px"><div class="seg" role="radiogroup" aria-label="pwru 방식" id="modeSeg">${['auto', 'pod', 'ssh'].map((m) => `<button role="radio" data-v="${m}" aria-checked="${m === 'auto'}">${m}</button>`).join('')}</div></td></tr>`;
+$('#tplBody').innerHTML = TPLS.map(([k, step, where]) => `<tr><td style="vertical-align:top">${step}</td><td class="c" style="vertical-align:top">${where}</td><td style="padding:4px 10px"><textarea class="in" rows="3" aria-label="${step} ${where} 템플릿" data-k="${k}">${esc(DEF[k])}</textarea></td><td class="mono wrap c" style="vertical-align:top" data-pv="${k}"></td></tr>`).join('');
+function renderSettings() {
+  $$('[data-pv]').forEach((td) => { const k = td.dataset.pv; td.textContent = k === 'tPwru' ? pwruCmd('worker-03') : fill(cfg[k]); });
+  const noFilter = !/host|port/.test(cfg.tPwru);
+  $('#tplErr').innerHTML = noFilter ? `<div class="err t-crit">${lv('crit')}pwru 필터 없음 — 저장 불가</div>` : '';
+  $('#saveBtn').disabled = noFilter;
+}
+function markDirty() { $('#setDirty').hidden = false; renderSettings(); renderTraceCmds(); }
+$$('#p-settings [data-k]').forEach((el) => el.addEventListener('input', () => { cfg[el.dataset.k] = el.value; markDirty(); }));
+$$('#modeSeg button').forEach((b) => b.addEventListener('click', () => { $$('#modeSeg button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); cfg.mode = b.dataset.v; markDirty(); }));
+$('#resetBtn').onclick = () => { Object.assign(cfg, DEF, { mode: 'auto' }); $$('#p-settings [data-k]').forEach((el) => { el.value = DEF[el.dataset.k]; }); $$('#modeSeg button').forEach((x) => x.setAttribute('aria-checked', String(x.dataset.v === 'auto'))); $('#setDirty').hidden = true; renderSettings(); renderTraceCmds(); };
+$('#saveBtn').onclick = () => { $('#setDirty').hidden = true; };
+
+function renderTraceCmds() {
+  const list = [
+    [1, '①', 'bastion-02', `for p in $(seq ${cfg.pFrom} ${cfg.pTo}); do ${fill(cfg.tNc, { src_port: '$p' })}; sleep ${cfg.gap}; done`],
+    [2, '②', '노드 6', 'sudo ' + fill(cfg.tTcp)],
+    [3, '③', 'cilium 파드', fill(cfg.tHub) + '\n' + fill(cfg.tMon)],
+    [4, '④', 'worker-03', pwruCmd('worker-03')],
+    [5, '⑤', 'worker-03', `nstat -az ${cfg.nstat}\n${fill(cfg.tPerf)}`],
+  ].filter((x) => stepOn(x[0]));
+  $('#cmdBox').innerHTML = `<table class="sheet"><thead><tr><th style="width:8%">단계</th><th style="width:20%">위치</th><th>명령</th></tr></thead><tbody>${list.map(([, s, w, c]) => `<tr><td>${s}</td><td>${w}</td><td class="mono wrap">${esc(c)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ═════════ tcpdump (소스·타겟 시트 + 프리셋) ═════════ */
+const CL = {
+  'prod-east-01': { 'cp-01': '10.20.8.1', 'worker-01': '10.20.8.11', 'worker-02': '10.20.8.12', 'worker-03': '10.20.8.13', 'worker-04': '10.20.8.14', 'worker-05': '10.20.8.15' },
+  'prod-west-02': { 'cp-01': '10.40.8.1', 'worker-01': '10.40.8.11', 'worker-02': '10.40.8.12', 'worker-03': '10.40.8.13' },
+};
+const PRESETS = [
+  { id: 'p1', name: '노드 간 443', eps: [['src', 'prod-east-01', 'worker-01'], ['tgt', 'prod-east-01', 'worker-03'], ['tgt', 'prod-east-01', 'worker-05']], where: 'both', proto: 'tcp', port: '443', extra: '', iface: 'any', dur: '30', count: '1000', snap: '128', mac: true },
+  { id: 'p2', name: 'DNS 53', eps: [['src', 'prod-east-01', 'worker-02'], ['tgt', 'prod-east-01', 'cp-01']], where: 'tgt', proto: 'udp', port: '53', extra: '', iface: 'any', dur: '20', count: '500', snap: '256', mac: false },
+  { id: 'p3', name: '클러스터 간 API', eps: [['src', 'prod-east-01', 'worker-01'], ['src', 'prod-east-01', 'worker-02'], ['tgt', 'prod-west-02', 'cp-01']], where: 'both', proto: 'tcp', port: '6443', extra: 'tcp[tcpflags] & (tcp-syn|tcp-rst) != 0', iface: 'bond0', dur: '30', count: '2000', snap: '96', mac: false },
+];
+let td;
+let tdRan = true;
+$('#preset').innerHTML = PRESETS.map((p) => `<option value="${p.id}">${p.name}</option>`).join('');
+function loadPreset(id) {
+  const p = PRESETS.find((x) => x.id === id);
+  td = { ...p, eps: p.eps.map((e) => [...e]) };
+  $('#tdDirty').hidden = true;
+  $$('[data-td]').forEach((el) => { if (el.type === 'checkbox') el.checked = td.mac; else el.value = td[el.dataset.td]; });
+  renderTd();
+}
+function tdChange() { $('#tdDirty').hidden = false; tdRan = false; renderTd(); }
+$('#preset').onchange = (e) => { tdRan = false; loadPreset(e.target.value); };
+$('#presetSave').onclick = () => { $('#tdDirty').hidden = true; };
+$$('[data-td]').forEach((el) => el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', () => { td[el.dataset.td] = el.type === 'checkbox' ? el.checked : el.value; tdChange(); }));
+$$('#whereSeg button').forEach((b) => b.addEventListener('click', () => { td.where = b.dataset.v; tdChange(); }));
+$('#addSrc').onclick = () => { td.eps.push(['src', 'prod-east-01', 'worker-01']); tdChange(); };
+$('#addTgt').onclick = () => { td.eps.push(['tgt', 'prod-east-01', 'worker-03']); tdChange(); };
+$('#tdRun').onclick = () => { tdRan = true; renderTd(); };
+
+function renderTd() {
+  const ipOf = (c, n) => CL[c][n];
+  const src = td.eps.filter((e) => e[0] === 'src');
+  const tgt = td.eps.filter((e) => e[0] === 'tgt');
+  $('#epCount').textContent = `소스 ${src.length} · 타겟 ${tgt.length}`;
+  $('#epBody').innerHTML = td.eps.map(([r, c, n], i) => `<tr><td class="${r === 'tgt' ? 'id' : ''}">${r === 'src' ? '소스' : '타겟'}</td>`
+    + `<td><select class="in" style="height:28px;font-size:12px;padding:0 4px" aria-label="클러스터" data-i="${i}" data-f="c">${Object.keys(CL).map((k) => `<option${k === c ? ' selected' : ''}>${k}</option>`).join('')}</select></td>`
+    + `<td><select class="in" style="height:28px;font-size:12px;padding:0 4px" aria-label="노드" title="${ipOf(c, n)}" data-i="${i}" data-f="n">${Object.keys(CL[c]).map((k) => `<option${k === n ? ' selected' : ''}>${k}</option>`).join('')}</select></td>`
+    + `<td style="text-align:center"><button class="cell c" title="빼기" aria-label="빼기" data-rm="${i}">×</button></td></tr>`).join('');
+  $$('#epBody select').forEach((s) => s.addEventListener('change', () => {
+    const e = td.eps[+s.dataset.i];
+    if (s.dataset.f === 'c') { e[1] = s.value; e[2] = Object.keys(CL[s.value])[1]; } else e[2] = s.value;
+    tdChange();
+  }));
+  $$('#epBody [data-rm]').forEach((b) => b.addEventListener('click', () => { td.eps.splice(+b.dataset.rm, 1); tdChange(); }));
+  $$('#whereSeg button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === td.where)));
+
+  const grp = (l) => { const h = l.map(([, c, n]) => 'host ' + ipOf(c, n)); return h.length > 1 ? `(${h.join(' or ')})` : h[0]; };
+  const parts = [];
+  if (src.length) parts.push(grp(src));
+  if (tgt.length) parts.push(grp(tgt));
+  if (td.proto !== 'any') parts.push(td.port ? `${td.proto} port ${td.port}` : td.proto);
+  if (td.extra) parts.push(`(${td.extra})`);
+  const filter = parts.join(' and ');
+  $('#tdFilter').innerHTML = filter ? esc(filter) : '<span class="t-crit">비어 있음 — 실행 불가</span>';
+  $('#tdRun').disabled = !filter;
+  const cmd = `sudo timeout ${td.dur} tcpdump -ni ${td.iface}${td.mac ? ' -e' : ''} -c ${td.count} -s ${td.snap} -tttt '${filter}'`;
+  const tag = (c, n) => (c === 'prod-east-01' ? '' : c + ' / ') + n;
+  const cap = td.eps.filter((e) => td.where === 'both' || e[0] === td.where).map(([r, c, n]) => ({ label: tag(c, n), role: r === 'src' ? '소스' : '타겟', ip: ipOf(c, n) }));
+  $('#tdNodeCount').textContent = cap.length;
+  $('#tdCmds').innerHTML = `<table class="sheet"><thead><tr><th style="width:16%">노드</th><th style="width:8%">역할</th><th style="width:12%">IP</th><th>명령</th></tr></thead><tbody>${cap.map((x) => `<tr><td><a class="id" href="#">${x.label}</a></td><td>${x.role}</td><td class="mono">${x.ip}</td><td class="mono wrap">${esc(cmd)}</td></tr>`).join('')}</tbody></table>`;
+
+  $('#tdPkCard').hidden = !(tdRan && cap.length);
+  if (!(tdRan && cap.length)) { $('#tdResults').innerHTML = '<div class="empty">결과 없음</div>'; $('#tdMeta').textContent = ''; return; }
+  $('#tdMeta').textContent = `${td.dur}s · 14:22:29`;
+  const firstTgt = cap.find((x) => x.role === '타겟');
+  const res = cap.map((x, i) => ({ ...x, bad: x === firstTgt, pk: x === firstTgt ? 9 : 24 + i * 7 })).sort((a, b) => b.bad - a.bad);
+  $('#tdResults').innerHTML = `<div class="sx"><table class="sheet"><thead><tr><th><span class="sr">상태</span></th><th>노드</th><th>역할</th><th class="r">패킷</th><th class="r">SYN</th><th class="r">SYN-ACK</th><th class="r">RST</th><th>마지막</th></tr></thead><tbody>${res.map((x) => `<tr><td>${lv(x.bad ? 'crit' : '')}</td><td><a class="id" href="#">${x.label}</a></td><td>${x.role}</td><td class="r">${x.pk}</td><td class="r">${x.role === '소스' ? 6 : 3}</td><td class="r ${x.bad ? 't-crit' : ''}"${x.bad ? ' title="SYN 도착, SYN-ACK 없음"' : ''}>${x.role === '소스' ? '3/6' : x.bad ? '0/3' : '3/3'}</td><td class="r">0</td><td class="mono c">${x.bad ? '14:22:40.155 [S]' : '14:22:41.002 [.]'}</td></tr>`).join('')}</tbody></table></div>`;
+  const a = src[0] || ['src', 'prod-east-01', 'worker-01'];
+  const b = tgt[0] || ['tgt', 'prod-east-01', 'worker-03'];
+  const sIp = ipOf(a[1], a[2]); const tIp = ipOf(b[1], b[2]); const pt = td.port || '443';
+  const P = [['14:22:31.104', a[2], 'Out', `${sIp}.40017`, `${tIp}.${pt}`, '[S]'], ['14:22:31.105', b[2], 'In', `${sIp}.40017`, `${tIp}.${pt}`, '[S]'],
+    ['14:22:34.121', a[2], 'Out', `${sIp}.40017`, `${tIp}.${pt}`, '[S]'], ['14:22:34.122', b[2], 'In', `${sIp}.40017`, `${tIp}.${pt}`, '[S]'],
+    ['14:22:35.010', a[2], 'Out', `${sIp}.40018`, `${tIp}.${pt}`, '[S]'], ['14:22:35.011', b[2], 'Out', `${tIp}.${pt}`, `${sIp}.40018`, '[S.]']];
+  $('#tdPackets').innerHTML = `<table class="sheet"><thead><tr><th>시각</th><th>노드</th><th>iface</th><th>방향</th><th>출발</th><th>도착</th><th>플래그</th><th class="r">길이</th></tr></thead><tbody>${P.map((p) => `<tr><td class="mono">${p[0]}</td><td>${p[1]}</td><td class="mono">${td.iface}</td><td>${p[2]}</td><td class="mono">${p[3]}</td><td class="mono">${p[4]}</td><td class="mono">${p[5]}</td><td class="r">74</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* ═════════ 탭·실행·검토 배너 ═════════ */
+function go(t) {
+  $$('#tabs .tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  ['trace', 'tcpdump', 'history', 'settings'].forEach((x) => { $('#p-' + x).hidden = x !== t; });
+}
+$$('#tabs .tab').forEach((b) => b.addEventListener('click', () => go(b.dataset.t)));
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-go]'); if (a) { e.preventDefault(); go(a.dataset.go); } });
+let timer;
+function startRun() {
+  mock = 'running'; $('#mockState').value = 'running'; renderTrace();
+  clearTimeout(timer);
+  timer = setTimeout(() => { mock = 'done'; sel = 'pwru'; $('#mockState').value = 'done'; renderTrace(); }, 2500);
+}
+$('#runBtn').onclick = () => {
+  if (mock === 'running') { clearTimeout(timer); mock = 'idle'; $('#mockState').value = 'idle'; renderTrace(); return; }
+  if (stepOn(4)) { $('#dlgWin').textContent = (+cfg.win || 30) + 30; $('#dlg').classList.add('on'); } else startRun();
+};
+$('#dlgNo').onclick = () => $('#dlg').classList.remove('on');
+$('#dlgYes').onclick = () => { $('#dlg').classList.remove('on'); startRun(); };
+$('#mockState').onchange = (e) => { mock = e.target.value; sel = mock === 'cilium' ? 'hub' : 'pwru'; renderTrace(); };
+$('#themeBtn').onclick = () => { const r = document.documentElement; const dk = r.dataset.theme === 'dark'; r.dataset.theme = dk ? 'light' : 'dark'; $('#themeBtn').textContent = dk ? '다크' : '라이트'; };
+$('#toastBtn').onclick = () => $('#toast').classList.add('on');
+$('#toastClose').onclick = () => $('#toast').classList.remove('on');
+$('#copyBtn').onclick = () => navigator.clipboard?.writeText($('#detailBox').innerText);
+
+hydrateIh();
+renderSettings();
+renderTrace();
+loadPreset('p1');
+</script>
+</body>
+</html>

@@ -49,6 +49,7 @@ for d in /sys/class/net/*; do
   echo "@@IF $n"
   for f in operstate carrier speed duplex mtu carrier_changes; do printf '%s=%s\\n' "$f" "$(cat "$d/$f" 2>/dev/null)"; done
   [ -e "$d/device" ] && echo device=1
+  [ -e "$d/device/vendor" ] && echo "pci_vendor=$(cat "$d/device/vendor")" && echo "pci_device=$(cat "$d/device/device" 2>/dev/null)"
   [ -d "$d/bonding" ] && echo bonding=1
   [ -d "$d/bridge" ] && echo bridge=1
   m=$(readlink "$d/master" 2>/dev/null) && echo "master=${{m##*/}}"
@@ -225,6 +226,8 @@ def parse_output(text: str, cfg: dict[str, Any]) -> dict[str, Any]:
         if kind == "vlan":
             m = re.search(r"\.(\d+)$", name)
             it["vlan_id"] = int(m.group(1)) if m else None
+        if kind == "physical" and attrs.get("pci_vendor"):
+            it["pci"] = {"vendor": attrs["pci_vendor"], "device": attrs.get("pci_device") or ""}
         if kind == "bond":
             def first(key: str) -> Optional[str]:
                 v = bond.get(key) or ""

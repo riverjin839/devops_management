@@ -99,12 +99,44 @@ jobs:
       - name: Dialog adapter check
         run: python3 ../scripts/ui/check_dialogs.py
 
-      # D-261 — 표 머리글·칸 클래스는 공용 시트 상수(components/ui/sheet.ts)로만.
+      # D-265 — 표 머리글·칸 클래스는 공용 시트 상수(components/ui/sheet.ts)로만.
       - name: Sheet constants check
         run: python3 ../scripts/ui/check_sheets.py
 
       - name: Build
         run: npm run build
+
+  # 화면 회귀 — 주요 12화면 × light/dark 를 기준 이미지(frontend/e2e/visual/__screenshots__)와 픽셀 단위로 비교한다.
+  # API 는 fixture 로 고정해 백엔드 없이 돈다. 기준 이미지를 만든 것과 같은 Playwright 컨테이너에서 돌려야 글꼴 렌더링이 같다
+  # (이미지 태그 = package.json 의 @playwright/test 버전). 갱신 방법은 frontend/CLAUDE.md.
+  visual:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    defaults:
+      run:
+        working-directory: ./frontend
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check (e2e)
+        run: npx tsc -p e2e --noEmit
+
+      - name: Visual regression
+        run: npm run test:visual
+
+      - name: Upload diff
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+          retention-days: 7
 
   # Rust 노드 에이전트(agents/pep-bpf-agent) — fmt·clippy·테스트. BPF 통합 테스트(실제 맵 생성·고정·순회)는
   # root 가 필요해 sudo 로 한 번 더 돌린다(권한이 없으면 테스트가 스스로 건너뛴다).

@@ -236,7 +236,7 @@ def _items(fn: Any, ns: str, **kw: Any) -> list[dict[str, Any]]:
     return _raw(fn, ns, limit=_LIMIT, **kw).get("items") or []
 
 
-_READ = {
+READ = {
     "pods": ("CoreV1Api", "read_namespaced_pod"),
     "deployments": ("AppsV1Api", "read_namespaced_deployment"),
     "statefulsets": ("AppsV1Api", "read_namespaced_stateful_set"),
@@ -251,11 +251,11 @@ _READ = {
     "persistentvolumeclaims": ("CoreV1Api", "read_namespaced_persistent_volume_claim"),
     "serviceaccounts": ("CoreV1Api", "read_namespaced_service_account"),
 }
-SUPPORTED = frozenset(_READ)
+SUPPORTED = frozenset(READ)
 
 
 def _exists(api_client: Any, kind: str, ns: str, name: str) -> bool:
-    cls, method = _READ[kind]
+    cls, method = READ[kind]
     try:
         getattr(getattr(k8s, cls)(api_client), method)(name, ns, _preload_content=False, _request_timeout=_TIMEOUT)
         return True
@@ -271,7 +271,7 @@ def load(api_client: Any, kind: str, ns: str, name: str) -> list[dict[str, Any]]
         return []
     core, apps, batch = k8s.CoreV1Api(api_client), k8s.AppsV1Api(api_client), k8s.BatchV1Api(api_client)
     net, hpa = k8s.NetworkingV1Api(api_client), k8s.AutoscalingV2Api(api_client)
-    cls, method = _READ[kind]
+    cls, method = READ[kind]
     obj = _raw(getattr(getattr(k8s, cls)(api_client), method), name, ns)
     if kind == "secrets":
         obj.pop("data", None)

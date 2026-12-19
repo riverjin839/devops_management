@@ -1,10 +1,9 @@
 # PEP (Platform Engineering Portal) — Design System
 
 > **Stack**: React 18 + TypeScript + Tailwind CSS + Recharts + shadcn/ui (Radix)
-> **Mode**: 바탕 테마 4종 + `system` — 기본값은 `light`(Databricks-leaning flat, radius 8px), 대안으로
-> `dark`, `comfort`(화이트+딥그린, radius 16px), `high-contrast`(관제실용 고대비). 색 취향은 **강조색**
-> 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
-> 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. (테마 전환: `stores/themeStore.ts`, fallback `'light'`)
+> **Mode**: 기본 바탕 테마·테마 수는 `docs/DECISIONS.md` D-262 를 따른다(전수는 §12.1·`stores/themeStore.ts` `THEMES`).
+> 색 취향은 **강조색** 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
+> 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. §1~§5 는 2026-05 초기 검토 기록이고, 현행 규격은 §12 가 우선한다.
 > **Source of truth**: 규격 근거는 이 문서, 토큰 **실측값**은 `frontend/src/index.css` (테마별 상이).
 > 컴포넌트는 토큰만 참조해야 함. 운영(감사·백로그)은 `DESIGN.md`.
 > **검증**: ui-ux-pro-max v2.5.0 (50+ 스타일 / 161 팔레트 / 57 페어링 / 25 차트) 데이터와 대조 확정.
@@ -52,7 +51,7 @@ ui-ux-pro-max 검색에서 운영 도구에 매칭된 상위 3개 (출처: `styl
 
 ## 2. 컬러 팔레트 (다크 테마 값)
 
-> 2026-10 정합(D-134): 기본 테마는 `light`(슬레이트)이고 바탕 테마는 16종이다. 이 절의 Ops Slate 값은 `html.dark` 의 토큰 값 기록이다 — 실측값 원천은 `frontend/src/index.css`, 테마 매트릭스는 §12.
+> 기본 테마는 `manager`(D-262), 바탕 테마는 17종이다 — 현행 결정은 `docs/DECISIONS.md`. 이 절과 §1·§3~§5 의 "후보 비교"는 2026-05 초기 검토 기록이다. 이 절의 Ops Slate 값은 `html.dark` 의 토큰 값 기록이다 — 실측값 원천은 `frontend/src/index.css`, 테마 매트릭스는 §12.
 
 ### 검증: 161 팔레트 중 모니터링 적합 후보
 
@@ -409,7 +408,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 ## 11. 결정 요약 (한 줄씩)
 
 - **스타일**: Real-Time Monitoring + Data-Dense Dashboard 하이브리드 (ui-ux-pro-max 검증)
-- **팔레트**: 토큰 기반 바탕 테마 16종(기본 `light` 슬레이트) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
+- **팔레트**: 토큰 기반 바탕 테마 17종(기본 `manager` — D-262) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
 - **폰트**: Pretendard 번들(sans, 시스템 스택 대체) · 시스템 mono, 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-260·D-131)
 - **레이아웃**: 전 페이지 `PageShell` 밀도 3종(§12.12-5) — Health Hero Bento 는 제거(D-239)
 - **차트**: Bullet Chart (health) + Sparkline (trend) + Heat Map (cluster × time)
@@ -419,10 +418,10 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 ## 12. 구현 표준 (Implementation Standards)
 
-> 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `CLAUDE.md` 에는 위반 시 리뷰 반려되는
+> 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `frontend/CLAUDE.md` 에는 위반 시 리뷰 반려되는
 > 불변 규칙만 요약돼 있고, props·예시 코드·레이아웃 세부는 여기를 본다.
 
-### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, fallback `'light'` + `'blue'`)
+### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, 기본·fallback `'manager'`(D-262) + `'blue'`)
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`/`accent`, 기기·브라우저를 넘어 따라옴)이고 localStorage 는
 첫 화면을 깜빡임 없이 그리기 위한 캐시다. `hooks/useThemeSync`(로그인 후 `PageStyleProvider` 에서 호출)가
@@ -698,7 +697,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 
 ### 12.6.1 로그 중심 실행 화면 — "명령을 수행하고 결과를 본다" 일반 패턴 (2026-11-05, `/etcdctl` 기준)
 
-> **2026-12-14 변경(CLAUDE.md riverjin839 요청)** — 실행 로그 영역(우 상단 `RunLogPanel fill`)을 두지 않는다. 신규 화면은
+> **2026-12-14 변경(D-261, CLAUDE.md riverjin839 요청)** — 실행 로그 영역(우 상단 `RunLogPanel fill`)을 두지 않는다. 신규 화면은
 > **좌 제어 / 우 결과** 두 영역이고, 결과가 우측 전체를 쓴다. 오류는 아래 동작 규칙 4 대신 **오류 토스트로만** 알린다(구체적 사유 + 요청 ID).
 > 아래 레이아웃 표의 "우 상단 실행 로그" 행과 로그 관련 재사용 부품·체크리스트 항목은 제거 전 설명으로만 남는다(2026-12-14 일괄 제거).
 
@@ -713,8 +712,8 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 | 영역 | 내용 | 규칙 |
 |---|---|---|
 | 좌 (320px, 제어) | 접히는 `대상·인증` 섹션 + 명령/옵션 입력 + **하단 고정 실행 바** | 입력은 이 한 열에 모은다. 자주 안 바꾸는 값(대상·인증·env·경로·시간 제한)은 접고 **요약 한 줄**(`root@10.0.0.1:22 · 비밀번호`)만 보인다. 실행 버튼은 스크롤과 무관하게 항상 보인다. |
-| 우 상단 (flex 3, **중심**) | 실행 로그 — `<RunLogPanel fill />` | 실행 전에도 같은 자리에 "대기" 상태로 존재. 줄이 쌓이면 맨 아래로 따라간다(`follow`). "로그 보기" 토글(`useLogPref`)은 유지(CLAUDE.md). 전역 "실행 로그 표시"가 새 창이어도 화면 안에 둔다(§12.9.1). |
-| 우 하단 (flex 2) | 결과 — 상태 배지 + exit/소요 + 실행된 명령 + `ExecOutputTabs` | 실행 전 플레이스홀더(`EmptyState compact`). 바깥에 `max-h` 를 또 걸지 않는다(스크롤 중첩 금지). |
+| ~~우 상단 (flex 3) — 실행 로그 `<RunLogPanel fill />`~~ | **폐지(2026-12-14, D-261)** | 두지 않는다. 오류는 `useToast` 오류 토스트. |
+| 우 (전체, **중심**) | 결과 — 상태 배지 + exit/소요 + 실행된 명령 + `ExecOutputTabs` | 실행 전 플레이스홀더(`EmptyState compact`). 바깥에 `max-h` 를 또 걸지 않는다(스크롤 중첩 금지). |
 
 **동작 규칙**
 1. **조회(읽기 전용)는 확인 없이 바로 실행, 변경 명령만 `ConfirmDialog danger`.** 판정은 화면별 allowlist
@@ -722,7 +721,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 2. **위험 신호는 입력하는 동안 보인다.** 인자/명령 입력 아래에 `조회 명령` / `변경 명령` 배지(`aria-live="polite"`),
    프리셋은 변경 명령에 `status-critical` 점 + `sr-only` 텍스트. 모달에서야 처음 알게 하지 않는다.
 3. **결과는 탭(모드)별로 보관**한다. 탭을 오가도 다른 탭의 결과를 지우지 않는다(클러스터 전환 시에만 전체 초기화).
-4. **오류 표시는 한 곳으로**: 실행 로그의 error 줄 + 실행 바 위 `role="alert"` 한 개. 토스트는 권한 거절(403) 같은 즉시 알림에만.
+4. ~~오류 표시는 실행 로그 error 줄 + 실행 바 위 `role="alert"`~~ → **오류는 `useToast` 오류 토스트로만**(제목 + 구체적 사유 + 요청 ID, 2026-12-14 D-261). 부분 실패는 결과 행에 상태·사유.
 5. 실행 중에는 실행 버튼이 **중지**로 바뀐다(`useAbortableMutation.abort`). 단축키: 입력 영역 `Ctrl/⌘+Enter` = 실행.
 6. 자격증명 필드에는 **보이는 라벨**을 단다(placeholder/aria-label 만 금지). 도움말은 `text-xs text-muted-foreground`
    (`opacity-60` 으로 더 흐리게 만들지 않는다 — 대비 4.5:1 미달).
@@ -827,9 +826,9 @@ const { canOperate, withHint, ariaWithHint } = useCanOperate();
   `canOperate=false` + "이 클러스터에 실행 권한이 없습니다 (테넌트 바인딩)" 사유가 붙는다. 바인딩 없는
   클러스터·응답 로딩 중에는 막지 않는다(서버가 최종 판정). 인자 없이 부르면 기존처럼 역할만 본다.
 
-### 12.9.1 실행 버튼의 실시간 로그 — `RunLogPanel` + `useRunLog` + `useLogPref` (D-089)
+### 12.9.1 실행 버튼 = 결과 + 오류 토스트 (구 `RunLogPanel` 실시간 로그 — D-089, 2026-12-14 폐지 · D-261)
 
-> **2026-12-14 폐지(CLAUDE.md riverjin839 요청)** — 새 실행 버튼에 실행 로그·「로그 보기」를 붙이지 않는다. 실행은 결과만 보여 주고
+> **2026-12-14 폐지(D-261, CLAUDE.md riverjin839 요청)** — 새 실행 버튼에 실행 로그·「로그 보기」를 붙이지 않는다. 실행은 결과만 보여 주고
 > **오류는 `useToast` 오류 토스트**(제목 + 대상·위치까지 적은 사유 한 줄 + 요청 ID 복사, 빈 「실패했습니다」 금지)로만 알린다.
 > 부분 실패(여러 대상 중 일부)는 결과 표의 해당 행에 상태·사유를 남기고 토스트는 요약 한 번. 진행 중 표시는 버튼 스피너·결과 표 상태 열로.
 > 기존 화면의 `RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`·`useLogPref` 는 2026-12-14 일괄 제거했다. `useRunLog` 는 남아 실행 중 상태(`running`)와
@@ -1175,7 +1174,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 여러 대상을 보여 주는 화면은 **행 = 대상, 열 = 속성인 시트(표)** 로 그린다. 대상마다 카드 1장(카드 그리드·카드 목록·칸반 열에 카드 쌓기)은 쓰지 않는다.
 `MacCard` 는 화면 영역을 나누는 틀(한 영역 1장, 안은 시트)과 상세 화면의 키=값 블록에만 쓴다. 진행률은 막대 대신 `n/m` 열, 비교는 매트릭스 시트(정상 칸 비움).
-**공용 시트 상수(D-261)** — 표 머리글·칸 클래스는 `components/ui/sheet.ts` 하나가 원천이다. 파일마다 `const TH/TD` 를 새로 적지 않는다
+**공용 시트 상수(D-265)** — 표 머리글·칸 클래스는 `components/ui/sheet.ts` 하나가 원천이다. 파일마다 `const TH/TD` 를 새로 적지 않는다
 (`scripts/ui/check_sheets.py` 가 CI 에서 막는다. 예외는 스크립트 `ALLOWED` 에 사유와 함께).
 
 | 상수 | 클래스 | 쓰임 |

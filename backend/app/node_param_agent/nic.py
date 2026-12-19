@@ -139,6 +139,12 @@ def _links(d: Path, prefix: str) -> list[str]:
         return []
 
 
+def read_pci_ids(d: Path) -> Optional[dict[str, str]]:
+    """PCI 제조사·장치 ID(``0x15b3`` 형식) — 이름 해석은 백엔드가 한다(에이전트에 표를 두지 않는다)."""
+    vendor = _read(d / "device" / "vendor")
+    return {"vendor": vendor, "device": _read(d / "device" / "device") or ""} if vendor else None
+
+
 def _master(d: Path) -> Optional[str]:
     try:
         return os.path.basename(os.readlink(d / "master"))
@@ -397,6 +403,8 @@ def collect(cfg: Optional[dict[str, Any]] = None, *, sys_net: Optional[Path] = N
                 if kind == "vlan":
                     m = re.search(r"\.(\d+)$", name)
                     it["vlan_id"] = int(m.group(1)) if m else None
+                if kind == "physical":
+                    it["pci"] = read_pci_ids(d)
                 if kind == "bond":
                     bond = read_bond_sysfs(d)
                     text = _read(proc_bonding / name)

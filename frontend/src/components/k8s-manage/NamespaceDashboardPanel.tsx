@@ -149,7 +149,7 @@ interface NamespaceDashboardPanelProps {
   onRestart: (kind: string, ns: string, name: string) => void;
   onDelete: (kind: string, ns: string, name: string) => void;
   onTerminal: (ns: string, name: string) => void;
-  onHelmValues: (r: HelmRelease) => void;
+  onOpenHelm: (r: HelmRelease) => void;
   onOpenCrdObject: (crd: K8sCrdInfo, row: K8sResourceRow) => void;
 }
 
@@ -168,7 +168,7 @@ interface InvRow {
 const GRID = 'minmax(150px,1.6fr) 120px 70px 60px 60px 60px 1fr';
 
 export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
-  const { clusterId, caps, avail, onOpenDetail, onScale, onRestart, onDelete, onTerminal, onHelmValues, onOpenCrdObject } = p;
+  const { clusterId, caps, avail, onOpenDetail, onScale, onRestart, onDelete, onTerminal, onOpenHelm, onOpenCrdObject } = p;
   // 단일 NS 도 허브 공용 선택(useNsSelection)을 쓴다 — 목록 탭에서 고른 NS 하나가 그대로 이어지고, 여기서 고른 NS 도 기억된다.
   // 여러 개가 선택돼 있으면 비워 둔다(암묵적으로 하나로 좁히지 않는다).
   const nsSel = useNsSelection(clusterId);
@@ -270,7 +270,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
           onOpenDetail={(row) => onOpenDetail('rolebindings', row, !!caps.rolebindings?.editable)} />
       );
     }
-    if (key === HELM_KEY) return <HelmPanel clusterId={clusterId} namespace={ns} onViewValues={onHelmValues} />;
+    if (key === HELM_KEY) return <HelmPanel clusterId={clusterId} namespace={ns} onOpen={onOpenHelm} />;
     if (key.startsWith('cr:')) {
       const crd = crItems.find((c) => crKey(c) === key);
       return crd ? <NsCrdObjectsPanel clusterId={clusterId} ns={ns} crd={crd} onOpenObject={onOpenCrdObject} /> : null;

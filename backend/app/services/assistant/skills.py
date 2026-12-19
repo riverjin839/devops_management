@@ -267,10 +267,10 @@ _GUARD = "규칙\n- 클러스터를 바꾸는 명령은 실행하지 않는다. 
 DEFAULT_SKILLS: tuple[dict[str, Any], ...] = (
     dict(slug="pod-triage", label="파드 장애 분석", category="장애 분석", effort="high", pinned=True,
          description="재시작·CrashLoopBackOff·OOMKilled·Pending 파드의 원인을 찾을 때. describe·이전 로그·지표·변경 이력·위키를 대조한다.",
-         tools=["k8s_list", "k8s_describe", "k8s_logs", "promql", "changes", "wiki_search"],
+         tools=["k8s_list", "k8s_describe", "k8s_logs", "promql", "changes", "docs_search"],
          body="# 파드 장애 분석\n\n대상: {{cluster}} / {{namespace}}\n\n1. k8s_list 로 재시작 수·상태가 나쁜 파드부터 고른다.\n"
               "2. k8s_describe 로 lastState·종료 사유·이벤트를 본다.\n3. 종료 사유가 있으면 k8s_logs previous=true 로 직전 로그를 본다.\n"
-              "4. 시작 시각 전후 promql(메모리·CPU·GPU)과 changes(배포·설정 변경)를 대조한다.\n5. wiki_search 로 같은 증상의 과거 사건·런북을 찾는다.\n\n" + _GUARD,
+              "4. 시작 시각 전후 promql(메모리·CPU·GPU)과 changes(배포·설정 변경)를 대조한다.\n5. docs_search 로 같은 증상의 과거 사건·런북을 찾는다.\n\n" + _GUARD,
          output_template="## 결론\n## 근거\n## 확인 명령\n## 제안 (실행 안 함)",
          examples="파드가 새벽에 계속 재시작됐어\nPending 파드 원인"),
     dict(slug="log-summary", label="로그 요약", category="로그", effort="medium", pinned=True,
@@ -311,7 +311,7 @@ DEFAULT_SKILLS: tuple[dict[str, Any], ...] = (
          output_template="## 모순\n## 실제와 다름\n## 오래됨", examples="gpu-prod 위키 점검"),
     dict(slug="vllm-tuning", label="vLLM 튜닝 점검", category="장애 분석", effort="high",
          description="vLLM 서빙의 KV 캐시·배치·GPU 메모리 설정이 부하에 맞는지 볼 때.",
-         tools=["k8s_describe", "promql", "k8s_logs", "wiki_search"],
+         tools=["k8s_describe", "promql", "k8s_logs", "docs_search"],
          body="# vLLM 튜닝 점검\n\n- 컨테이너 인자(max_num_seqs·gpu_memory_utilization·max_model_len)를 describe 로 읽는다.\n"
               "- KV 캐시 사용률·대기 요청·GPU 메모리를 promql 로 본다.\n- OOM·preemption 로그를 찾는다.\n\n" + _GUARD,
          output_template="## 현재 설정\n## 부하 대비\n## 제안 (실행 안 함)", examples="qwen 서빙 설정 괜찮아?"),

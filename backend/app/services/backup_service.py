@@ -92,6 +92,8 @@ LOG_TABLES: frozenset[str] = frozenset({
     "cilium_bpf_agents",
     # Cilium 데이터패스 「지금 수집」 실행 이력 — 에이전트 로그 포함(로그성, 90일).
     "cilium_datapath_runs",
+    # NIC 일 스냅샷 — 기준일 보기·전일 대비 변경용(로그성, 90일).
+    "node_nic_daily_snapshots",
     # 노드 인스펙터 실행 이력 — 수집 사실·판정·로그(로그성, 365일). 검사 정의(node_inspect_checks)는 설정이라 포함.
     "node_inspect_runs",
     # K8S 인스펙터 실행 이력 — 항목별 결과·단계·로그(로그성, 365일). 항목·그룹·최신 결과는 설정이라 포함.
@@ -140,9 +142,10 @@ SENSITIVE_COLUMNS: dict[str, list[str]] = {
 # JSON 컬럼 안의 민감 키 — 컬럼 전체가 아니라 그 키만 마스킹한다(설정 나머지는 백업돼야 한다).
 # import 시 센티널 키는 기존 행 값을 유지하고, 기존 행이 없으면 비운다.
 SENSITIVE_JSON_KEYS: dict[str, dict[str, list[str]]] = {
-    # 사내 SSO(OIDC) client secret·LDAP bind 비밀번호·기술 동향 GitHub 토큰 암호문
-    # — AppSetting ``auth.oidc`` / ``auth.ldap`` / ``trends.settings``.
-    "app_settings": {"value": ["client_secret_encrypted", "bind_password_encrypted", "github_token_encrypted"]},
+    # 사내 SSO(OIDC) client secret·사내 토큰 SSO service key·LDAP bind 비밀번호·기술 동향 GitHub 토큰 암호문
+    # — AppSetting ``auth.oidc`` / ``auth.token_sso`` / ``auth.ldap`` / ``trends.settings``.
+    "app_settings": {"value": ["client_secret_encrypted", "service_key_encrypted", "bind_password_encrypted",
+                               "github_token_encrypted"]},
 }
 
 

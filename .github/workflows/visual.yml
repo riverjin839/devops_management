@@ -1,0 +1,136 @@
+name: Visual diff
+
+# 화면 스크린샷 회귀 보고(감사 F-6) — 프론트를 바꾼 PR 에서 base·head 프론트를 같은 러너·같은 백엔드로 찍어
+# 바뀐 화면을 job summary 와 `visual-diff` 아티팩트로 보여준다. 기준 이미지는 저장소에 두지 않는다.
+# 보고만 한다 — 바뀐 화면이 있어도 실패하지 않는다(실패는 서비스 기동·로그인 같은 도구 고장뿐).
+# 로컬 실행 방법·옵션은 scripts/visual/screenshot_diff.py docstring.
+on:
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - 'scripts/visual/**'
+      - '.github/workflows/visual.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    # playwright 1.44(a11y.yml 과 같은 버전)는 24.04 이상에서 --with-deps 가 없는 libasound2 를 찾아 실패한다.
+    # 그래서 이 job 은 24.04 의존 목록(libasound2t64)을 아는 1.49.1 을 쓰고, 러너도 그 목록이 맞는 24.04 로 고정한다.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+
+    services:
+      postgres:
+        # pgvector 가 있어야 embedding 컬럼 테이블이 생성된다(ci.yml backend job 과 동일).
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: k8s_monitor_visual
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/k8s_monitor_visual
+      REDIS_URL: redis://localhost:6379/0
+      # 촬영 전용 일회성 값 — 이 job 의 컨테이너 안에서만 쓰인다.
+      SECRET_KEY: visual-regression-only-secret-key-not-for-deploy
+      VISUAL_PASSWORD: visual-check-only
+      ANALYZER_BACKEND: rule_based
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check out base into ../base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git worktree add ../base "$BASE_SHA"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install backend + capture deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install "playwright==1.49.1" pillow
+          python -m playwright install --with-deps chromium
+
+      - name: Install frontend deps (head, base)
+        run: |
+          (cd frontend && npm ci)
+          (cd ../base/frontend && npm ci)
+
+      - name: Start backend (head)
+        working-directory: backend
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > /tmp/backend.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8000/health/ready && break; sleep 2; done
+          curl -sf http://127.0.0.1:8000/health/ready || (cat /tmp/backend.log; exit 1)
+
+      - name: Prepare account
+        run: python scripts/visual/screenshot_diff.py prepare
+
+      - name: Start frontends (head :5173, base :5174 — 둘 다 /api → :8000)
+        env:
+          # 24.04 러너에서 localhost 가 ::1 로 먼저 풀려 vite 가 IPv6 에만 뜨고, /api 프록시(localhost:8000)도
+          # 127.0.0.1 에 뜬 uvicorn 에 닿지 않는다 — IPv4 를 먼저 쓰게 한다.
+          NODE_OPTIONS: --dns-result-order=ipv4first
+        run: |
+          (cd frontend && nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite-head.log 2>&1 &)
+          (cd ../base/frontend && nohup npx vite --host 127.0.0.1 --port 5174 --strictPort > /tmp/vite-base.log 2>&1 &)
+          for port in 5173 5174; do
+            for i in $(seq 1 60); do curl -sf "http://127.0.0.1:$port" >/dev/null && break; sleep 2; done
+            curl -sf "http://127.0.0.1:$port" >/dev/null || (cat /tmp/vite-*.log; exit 1)
+          done
+
+      - name: Capture base
+        run: python scripts/visual/screenshot_diff.py capture --base-url http://127.0.0.1:5174 --out shots/base
+
+      - name: Capture head
+        run: python scripts/visual/screenshot_diff.py capture --base-url http://127.0.0.1:5173 --out shots/head
+
+      - name: Compare
+        run: python scripts/visual/screenshot_diff.py compare --before shots/base --after shots/head --out visual-diff
+
+      - name: Job summary
+        if: always()
+        run: |
+          if [ -f visual-diff/summary.md ]; then cat visual-diff/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-diff
+          path: |
+            visual-diff/
+            shots/*/capture.json
+            /tmp/backend.log
+            /tmp/vite-*.log
+          if-no-files-found: warn
