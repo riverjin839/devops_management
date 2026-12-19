@@ -113,6 +113,13 @@ a.id,.id{color:hsl(var(--primary));text-decoration:none}
 .steps span.done{color:hsl(var(--foreground))}
 .steps span.now{color:hsl(var(--primary));font-weight:600;box-shadow:inset 0 -2px 0 hsl(var(--primary))}
 .steps span.off{text-decoration:line-through}
+/* 실행 단계 — 현재 단계 밑줄이 그 단계 시간만큼 차오른다 */
+#tdSteps span{position:relative}
+#tdSteps span.now{box-shadow:none;animation:stepfade .4s ease-out}
+#tdSteps .bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:hsl(var(--primary));transform-origin:left;animation:stepfill var(--d,600ms) linear forwards}
+@keyframes stepfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes stepfade{from{opacity:.35}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){#tdSteps .bar,#tdSteps span.now{animation:none}}
 .detail{display:flex;flex-wrap:wrap}
 .detail dl{flex:0 0 200px;margin:0;padding:10px 14px;border-right:1px solid hsl(var(--border));font-size:12px}
 .detail dt{font-weight:600}
@@ -238,7 +245,7 @@ pre.out .m{color:hsl(var(--muted-foreground))}
         <div class="runbar"><button class="btn p w" id="tdRun" title="① 전 지점 캡처 시작 ② 준비 확인 ③ 테스트 호출 ④ 2초 뒤 캡처 종료 · 읽기 전용 · 자격증명 미저장">실행</button></div>
       </section>
       <div class="col">
-        <section class="card"><header><h2 title="행 = 테스트 호출 1번, 열 = 캡처 지점. 칸 = 그 지점에서 본 것. 이상 호출이 먼저, 정상은 접힘">호출 × 지점</h2><span class="c" style="font-size:12px" id="tdMeta"></span><div class="actions"><button class="btn">pcap</button></div></header><div id="tdResults"></div></section>
+        <section class="card"><header><h2 title="행 = 테스트 호출 1번, 열 = 캡처 지점. 칸 = 그 지점에서 본 것. 이상 호출이 먼저, 정상은 접힘">호출 × 지점</h2><span class="c" style="font-size:12px" id="tdMeta"></span><div class="actions"><button class="btn">pcap</button></div></header><div class="steps" id="tdSteps" role="list" aria-label="실행 단계" aria-live="polite"></div><div id="tdResults"></div></section>
         <section class="card"><header><h2 title="지점마다 만든 필터와 명령. 경유지·백엔드는 SNAT/DNAT 로 주소가 바뀌어 필터가 다르다. 전부 command_trace 에 기록">명령</h2><span class="c num" style="font-size:12px" id="tdCmdCount"></span></header><div class="sx" id="tdCmds"></div></section>
       </div>
     </div>
@@ -464,6 +471,10 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 let td;
 let tdId = 'p1';
 let tdRan = true;
+let tdStep = 6; // 0 = 안 돌림, 1~5 = 진행, 6 = 끝
+let tdReady = 0, tdSent = 0, tdRunId = 0, tdStepAt = 0; // tdStepAt: 현재 단계 시작 시각 — 다시 그려도 애니메이션이 처음부터 돌지 않게
+const STEP_MS = [700, 900, 2400, 700, 600];
+const STEP_TIP = ['전 지점에 tcpdump 를 띄운다', '각 지점 tcpdump 의 listening on 줄을 기다린다(지점당 5초 상한)', '보내는 곳에서 테스트 호출을 보낸다', '마지막 호출 2초 뒤 전 지점 캡처를 멈춘다', '출발 포트로 호출 × 지점을 묶어 판정한다'];
 let tdOkOpen = false;
 let tdSel = null;
 
@@ -478,9 +489,9 @@ function loadPreset(id) {
   $$('[data-td]').forEach((el) => { el.value = td[el.dataset.td]; });
   renderTd();
 }
-function tdChange() { $('#tdDirty').hidden = false; tdRan = false; tdSel = null; renderTd(); }
+function tdChange() { $('#tdDirty').hidden = false; tdRan = false; tdSel = null; tdStep = 0; renderTd(); }
 function renaming(on) { $('#presetView').hidden = on; $('#presetEdit').hidden = !on; if (on) { $('#presetName').value = saved[tdId].name; $('#presetName').focus(); } }
-$('#preset').onchange = (e) => { tdRan = false; loadPreset(e.target.value); };
+$('#preset').onchange = (e) => { tdRan = false; tdStep = 0; loadPreset(e.target.value); };
 $('#presetSave').onclick = () => { saved[tdId] = { ...clone(td), name: saved[tdId].name }; $('#tdDirty').hidden = true; };
 $('#presetRename').onclick = () => renaming(true);
 $('#presetNew').onclick = () => { const id = 'n' + Object.keys(saved).length; saved[id] = { ...clone(td), name: '새 프리셋' }; loadPreset(id); renaming(true); };
@@ -498,7 +509,25 @@ $('#tdDest').onchange = (e) => {
 $('#addSrc').onclick = () => { td.pts.unshift(srcPt({ name: 'bastion-01', sub: 'SSH 호스트', ip: '10.20.5.16' })); tdChange(); };
 $('#addHop').onclick = () => { const at = td.pts.findIndex((e) => e.role === 'pod'); td.pts.splice(at < 0 ? td.pts.length : at, 0, hopPt(HOPS[1])); tdChange(); };
 $('#addPod').onclick = () => { td.pts.push(...podPts('kube-system/coredns')); tdChange(); };
-$('#tdRun').onclick = () => { tdRan = true; renderTd(); };
+$('#tdRun').onclick = () => {
+  if (tdStep > 0 && tdStep < 6) return;
+  const id = ++tdRunId;
+  const n = tdModel().n, points = td.pts.length;
+  const at = (ms, fn) => setTimeout(() => { if (tdRunId === id) { fn(); renderTd(); } }, ms);
+  tdRan = false; tdSel = null; tdStep = 1; tdStepAt = performance.now(); tdReady = 0; tdSent = 0; renderTd();
+  let t = STEP_MS[0];
+  at(t, () => { tdStep = 2; tdStepAt = performance.now(); });
+  for (let i = 1; i <= points; i++) at(t + (STEP_MS[1] * i) / points, () => { tdReady = i; });
+  t += STEP_MS[1];
+  at(t, () => { tdStep = 3; tdStepAt = performance.now(); });
+  for (let i = 1; i <= n; i++) at(t + (STEP_MS[2] * i) / n, () => { tdSent = i; });
+  t += STEP_MS[2];
+  at(t, () => { tdStep = 4; tdStepAt = performance.now(); });
+  t += STEP_MS[3];
+  at(t, () => { tdStep = 5; tdStepAt = performance.now(); });
+  t += STEP_MS[4];
+  at(t, () => { tdStep = 6; tdRan = true; });
+};
 
 function tdModel() {
   const n = Math.max(1, Math.min(20, parseInt(td.tCount, 10) || 1));
@@ -579,7 +608,18 @@ function renderTd() {
     + td.pts.map((e) => `<tr><td><a class="id" href="#">${esc(e.name)}</a></td><td>${M.viaOf(e)}</td><td class="mono wrap">${esc(M.cmdOf(e))}</td></tr>`).join('')
     + '</tbody></table>';
 
-  if (!tdRan) { $('#tdMeta').textContent = ''; $('#tdResults').innerHTML = '<div class="empty">결과 없음</div>'; return; }
+  const running = tdStep > 0 && tdStep < 6;
+  $('#tdRun').textContent = running ? '실행 중' : '실행';
+  $('#tdRun').setAttribute('aria-busy', String(running));
+  $('#p-tcpdump .ctl .body').inert = running;
+  $('#tdSteps').hidden = tdStep === 0;
+  const stepLabels = ['캡처 시작', `준비 ${tdStep > 2 ? td.pts.length : tdStep === 2 ? tdReady : 0}/${td.pts.length}`, `호출 ${tdStep > 3 ? M.n : tdStep === 3 ? tdSent : 0}/${M.n}`, '캡처 종료', '분석'];
+  const lag = Math.round(performance.now() - tdStepAt);
+  $('#tdSteps').innerHTML = stepLabels.map((label, i) => {
+    const k = i + 1, now = tdStep === k;
+    return `<span role="listitem" class="${now ? 'now' : tdStep > k ? 'done' : ''}"${now ? ` aria-current="step" style="animation-delay:-${lag}ms"` : ''} title="${STEP_TIP[i]}">${label}${now ? `<i class="bar" style="--d:${STEP_MS[i]}ms;animation-delay:-${lag}ms"></i>` : ''}</span>`;
+  }).join('');
+  if (!tdRan) { $('#tdMeta').textContent = ''; $('#tdResults').innerHTML = running ? '' : '<div class="empty">결과 없음</div>'; return; }
   $('#tdMeta').textContent = `${M.n}회 · 지점 ${td.pts.length} · 14:22:31`;
   const bad = calls.filter((c) => c.bad);
   const ok = calls.filter((c) => !c.bad);
