@@ -1,20 +1,15 @@
 // 시트 편집기 — Excel 배치: 도구 모음 → 이름 상자 + fx 수식 입력줄 → 격자 → 시트 탭 + 상태 표시줄.
 // 실행 로그 화면 없음 — 저장·가져오기·내보내기 실패는 오류 토스트(사유 한 줄)로만(CLAUDE.md riverjin839 요청).
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  AlignCenter, AlignLeft, AlignRight, ArrowDownAZ, ArrowUpAZ, BarChart3, Bold, Database, Eraser, Filter, Grid2x2, Highlighter, Italic,
-  ListChecks, Merge, PaintBucket, Pin, Plus, Printer, Redo2, Search, Sigma, Square, BoxSelect, Strikethrough, Table2, Tag, Type,
-  Underline, Undo2, WrapText,
-} from 'lucide-react';
-import type { SheetCell, SheetCellValue, SheetCheck, SheetDoc, SheetName, SheetSource, SheetStyle } from '@/types';
+import type { SheetCell, SheetCheck, SheetDoc, SheetName, SheetSource, SheetStyle } from '@/types';
 import { useToast } from '@/components/common';
 import { sheetsApi } from '@/services/api';
-import { cn, formatApiError } from '@/lib/utils';
+import { formatApiError } from '@/lib/utils';
 import {
   MAX_COLS, MAX_ROWS, a1, cellKey, colIndex, keyCol, keyRow, normRange, parseRangeA1, quoteSheet, rangeA1, shiftFormula, type Range,
 } from './addr';
 import { cellValue } from './engine';
-import { XL_BLACK, XL_GRID, XL_WHITE } from './excelColors';
+import { XL_GRID } from './excelColors';
 import { SheetGrid, type GridSel } from './SheetGrid';
 import { MAX_FREEZE, WorkbookStore } from './store';
 import { SheetCollab, type CollabState, type Peer } from './collab';
@@ -27,24 +22,12 @@ import {
   getInternalClip, parseHtmlTable, parseTsv, sameClip, setInternalClip, toHtml, toTsv, type ClipCell,
 } from './clipboard';
 import { displayOf, editText, filterKey, newUid, parseInput, styleIndex, todaySerial, toWork, type WorkTab } from './model';
-
-const FORMATS: [string, string][] = [
-  ['일반', ''], ['숫자', '#,##0'], ['숫자 (소수 2자리)', '#,##0.00'], ['통화', '₩#,##0'],
-  ['회계', '_-₩* #,##0_-;-₩* #,##0_-;_-₩* "-"_-;_-@_-'], ['백분율', '0%'], ['백분율 (소수 2자리)', '0.00%'],
-  ['날짜', 'yyyy-mm-dd'], ['날짜 시간', 'yyyy-mm-dd hh:mm'], ['시간', 'hh:mm:ss'], ['지수', '0.00E+00'], ['텍스트', '@'],
-];
-const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36];
-const MAX_COPY_CELLS = 200_000;
-
-const TB_BTN = 'inline-flex h-7 w-7 items-center justify-center rounded-xl text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
-const TB_ON = 'bg-secondary text-primary';
-const TB_SELECT = 'h-7 rounded-xl border border-border bg-card px-1.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
-interface EditState { r: number; c: number; text: string; mode: 'enter' | 'edit'; fromBar: boolean }
-interface Menu { x: number; y: number; axis?: 'row' | 'col' }
-type Modal = 'format' | 'note' | 'cond' | 'check' | 'names' | 'pivot' | 'chart' | 'pep' | null;
-type CellVal = SheetCellValue | null;
-interface TabMenu { x: number; y: number; i: number }
+import { FORMATS, MAX_COPY_CELLS, ctrl } from './sheetEditorConstants';
+import type { CellVal, EditState, FindState, Menu, Modal, TabMenu } from './sheetEditorTypes';
+import { SheetToolbar } from './SheetToolbar';
+import { SheetFormulaBar } from './SheetFormulaBar';
+import { SheetTabBar } from './SheetTabBar';
+import { SheetCellMenu, SheetTabMenu } from './SheetContextMenus';
 
 export interface SheetEditorHandle { store: WorkbookStore }
 
@@ -71,8 +54,6 @@ interface Props {
   fetchVersion?: () => Promise<number>;
 }
 
-const ctrl = (e: React.KeyboardEvent | KeyboardEvent) => e.ctrlKey || e.metaKey;
-
 export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, collab: collabCfg, onCollab, fetchVersion }: Props) {
   const toast = useToast();
   const store = useMemo(() => new WorkbookStore(doc.tabs.map(toWork), doc.names ?? []), [doc.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -91,7 +72,7 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, colla
   const [extra, setExtra] = useState({ rows: 0, cols: 0 });
   const [nameBox, setNameBox] = useState<string | null>(null);
   const [modal, setModal] = useState<Modal>(null);
-  const [find, setFind] = useState<{ replace: boolean; opts: FindOpts | null; i: number } | null>(null);
+  const [find, setFind] = useState<FindState | null>(null);
   const [filterOpen, setFilterOpen] = useState<{ c: number; rect: DOMRect } | null>(null);
   const [listOpen, setListOpen] = useState<{ r: number; c: number; rect: DOMRect } | null>(null);
   const [fillPreview, setFillPreview] = useState<Range | null>(null);
@@ -989,7 +970,6 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, colla
     return { count, n, sum };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range, store.rev, ti]);
-  const fmtNum = (x: number) => Number(x.toPrecision(12)).toLocaleString('ko-KR', { maximumFractionDigits: 10 });
 
   const nameBoxText = nameBox ?? (range.r0 === range.r1 && range.c0 === range.c1 ? a1(anchor.r, anchor.c)
     : range.r1 === MAX_ROWS - 1 ? `${rangeA1(range).replace(/\d+/g, '')}` : rangeA1(range));
@@ -1055,92 +1035,14 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, colla
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* 도구 모음 */}
-      <div role="toolbar" aria-label="서식 도구" className="flex flex-wrap items-center gap-0.5 border-b border-border bg-card px-2 py-1">
-        <button type="button" className={TB_BTN} title="실행 취소 (Ctrl+Z)" aria-label="실행 취소" disabled={!store.canUndo}
-          onClick={() => { const p = store.undo(); if (p) select(p.r, p.c); }}><Undo2 className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="다시 실행 (Ctrl+Y)" aria-label="다시 실행" disabled={!store.canRedo}
-          onClick={() => { const p = store.redo(); if (p) select(p.r, p.c); }}><Redo2 className="h-4 w-4" /></button>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-        <select aria-label="글꼴 크기" title="글꼴 크기" className={TB_SELECT} value={activeStyle.size ?? 11}
-          onChange={(e) => style({ size: Number(e.target.value) === 11 ? undefined : Number(e.target.value) })}>
-          {SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
-        </select>
-        <button type="button" className={cn(TB_BTN, activeStyle.bold && TB_ON)} title="굵게 (Ctrl+B)" aria-label="굵게" aria-pressed={!!activeStyle.bold} onClick={() => toggle('bold')}><Bold className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, activeStyle.italic && TB_ON)} title="기울임꼴 (Ctrl+I)" aria-label="기울임꼴" aria-pressed={!!activeStyle.italic} onClick={() => toggle('italic')}><Italic className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, activeStyle.underline && TB_ON)} title="밑줄 (Ctrl+U)" aria-label="밑줄" aria-pressed={!!activeStyle.underline} onClick={() => toggle('underline')}><Underline className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, activeStyle.strike && TB_ON)} title="취소선 (Ctrl+5)" aria-label="취소선" aria-pressed={!!activeStyle.strike} onClick={() => toggle('strike')}><Strikethrough className="h-4 w-4" /></button>
-        <label className={cn(TB_BTN, 'relative cursor-pointer focus-within:ring-2 focus-within:ring-ring')} title="글꼴 색">
-          <Type className="h-4 w-4" aria-hidden />
-          <input type="color" aria-label="글꼴 색" className="absolute inset-0 cursor-pointer opacity-0" value={activeStyle.color ?? XL_BLACK}
-            onChange={(e) => style({ color: e.target.value.toUpperCase() })} />
-        </label>
-        <label className={cn(TB_BTN, 'relative cursor-pointer focus-within:ring-2 focus-within:ring-ring')} title="채우기 색">
-          <PaintBucket className="h-4 w-4" aria-hidden />
-          <input type="color" aria-label="채우기 색" className="absolute inset-0 cursor-pointer opacity-0" value={activeStyle.fill ?? XL_WHITE}
-            onChange={(e) => style({ fill: e.target.value.toUpperCase() })} />
-        </label>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-        <button type="button" className={cn(TB_BTN, activeStyle.h === 'left' && TB_ON)} title="왼쪽 맞춤" aria-label="왼쪽 맞춤" onClick={() => style({ h: activeStyle.h === 'left' ? undefined : 'left' })}><AlignLeft className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, activeStyle.h === 'center' && TB_ON)} title="가운데 맞춤" aria-label="가운데 맞춤" onClick={() => style({ h: activeStyle.h === 'center' ? undefined : 'center' })}><AlignCenter className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, activeStyle.h === 'right' && TB_ON)} title="오른쪽 맞춤" aria-label="오른쪽 맞춤" onClick={() => style({ h: activeStyle.h === 'right' ? undefined : 'right' })}><AlignRight className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, activeStyle.wrap && TB_ON)} title="텍스트 줄 바꿈" aria-label="텍스트 줄 바꿈" aria-pressed={!!activeStyle.wrap} onClick={() => toggle('wrap')}><WrapText className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, tab.merges.some((m) => m.r === anchor.r && m.c === anchor.c) && TB_ON)} title="병합하고 가운데 맞춤" aria-label="병합" onClick={() => { store.toggleMerge(range); }}><Merge className="h-4 w-4" /></button>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-        <select aria-label="표시 형식" title="표시 형식" className={cn(TB_SELECT, 'w-28')} value={fmtValue}
-          onChange={(e) => style({ fmt: e.target.value || undefined })}>
-          {FORMATS.map(([label, f]) => <option key={label} value={f}>{label}</option>)}
-          {!knownFmt && <option value={fmtValue}>사용자 지정 · {fmtValue}</option>}
-        </select>
-        <button type="button" className={cn(TB_BTN, 'w-auto px-1.5 text-xs')} title="소수 자릿수 늘림" aria-label="소수 자릿수 늘림"
-          onClick={() => style({ fmt: /\.0*/.test(fmtValue) ? fmtValue.replace(/\.(0*)/, '.$10') : `${fmtValue && fmtValue !== '@' ? fmtValue.replace(/(0)([^0]*)$/, '$1.0$2') : '0.0'}` })}>.0+</button>
-        <button type="button" className={cn(TB_BTN, 'w-auto px-1.5 text-xs')} title="소수 자릿수 줄임" aria-label="소수 자릿수 줄임"
-          onClick={() => style({ fmt: fmtValue.replace(/\.0(0*)/, (_m, rest: string) => (rest ? `.${rest}` : '')) || undefined })}>.0−</button>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-        <button type="button" className={TB_BTN} title="모든 테두리" aria-label="모든 테두리" onClick={() => store.applyBorder(range, 'all')}><Grid2x2 className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="바깥쪽 테두리" aria-label="바깥쪽 테두리" onClick={() => store.applyBorder(range, 'outer')}><Square className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="테두리 없음" aria-label="테두리 없음" onClick={() => store.applyBorder(range, 'none')}><BoxSelect className="h-4 w-4" /></button>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-        <button type="button" className={TB_BTN} title="오름차순 정렬" aria-label="오름차순 정렬" onClick={() => fmtAndSort(true)}><ArrowDownAZ className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="내림차순 정렬" aria-label="내림차순 정렬" onClick={() => fmtAndSort(false)}><ArrowUpAZ className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, (tab.freeze.rows || tab.freeze.cols) ? TB_ON : '')} title={tab.freeze.rows || tab.freeze.cols ? '틀 고정 취소' : '틀 고정 — 선택한 칸 위·왼쪽을 고정'} aria-label="틀 고정" onClick={toggleFreeze}><Pin className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="자동 합계 (Alt+=)" aria-label="자동 합계" onClick={autoSum}><Sigma className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="서식 지우기" aria-label="서식 지우기" onClick={() => style(null)}><Eraser className="h-4 w-4" /></button>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-        <button type="button" className={cn(TB_BTN, ex.filter && TB_ON)} title={ex.filter ? '필터 해제' : '필터 — 머리글 행에 ▼'} aria-label="필터" aria-pressed={!!ex.filter} onClick={toggleFilter}><Filter className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, (ex.conds?.length ?? 0) > 0 && TB_ON)} title="조건부 서식" aria-label="조건부 서식" onClick={() => setModal('cond')}><Highlighter className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, activeCheck && TB_ON)} title="데이터 유효성(목록)" aria-label="데이터 유효성" onClick={() => setModal('check')}><ListChecks className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="차트 삽입" aria-label="차트 삽입" onClick={() => setModal('chart')}><BarChart3 className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="피벗 테이블 — 새 시트" aria-label="피벗 테이블" onClick={() => setModal('pivot')}><Table2 className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title="PEP 데이터 — 클러스터·노드 목록을 새 시트로" aria-label="PEP 데이터" onClick={() => setModal('pep')}><Database className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, store.names.length > 0 && TB_ON)} title="이름 관리자" aria-label="이름 관리자" onClick={() => setModal('names')}><Tag className="h-4 w-4" /></button>
-        <button type="button" className={cn(TB_BTN, find && TB_ON)} title="찾기 (Ctrl+F) · 바꾸기 (Ctrl+H)" aria-label="찾기" onClick={() => setFind((f) => (f ? null : { replace: false, opts: null, i: -1 }))}><Search className="h-4 w-4" /></button>
-        <button type="button" className={TB_BTN} title={ex.print ? `인쇄 (Ctrl+P) — 인쇄 영역 ${ex.print}` : '인쇄 (Ctrl+P) — PDF 로 저장 가능'} aria-label="인쇄" onClick={printSheet}><Printer className="h-4 w-4" /></button>
-      </div>
+      <SheetToolbar store={store} tab={tab} anchor={anchor} range={range} activeStyle={activeStyle} fmtValue={fmtValue} knownFmt={knownFmt} ex={ex}
+        activeCheck={activeCheck} find={find} select={select} style={style} toggle={toggle} fmtAndSort={fmtAndSort} toggleFreeze={toggleFreeze}
+        autoSum={autoSum} toggleFilter={toggleFilter} printSheet={printSheet} setModal={setModal} setFind={setFind} />
 
       {/* 이름 상자 + 수식 입력줄 */}
-      <div className="flex items-stretch border-b border-border bg-card">
-        <input
-          aria-label="이름 상자"
-          title="이름 상자 — 셀 주소·정의된 이름으로 이동, 새 이름을 치면 선택 범위에 이름 정의"
-          className="w-28 border-r border-border bg-transparent px-2 py-1 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          value={nameBoxText}
-          onChange={(e) => setNameBox(e.target.value)}
-          onFocus={(e) => { setNameBox(nameBoxText); e.currentTarget.select(); }}
-          onBlur={() => setNameBox(null)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); gotoName(); } if (e.key === 'Escape') { setNameBox(null); gridRef.current?.focus(); } }}
-        />
-        <span aria-hidden className="flex items-center px-2 text-xs italic text-muted-foreground">fx</span>
-        <input
-          data-sheet-formula
-          aria-label="수식 입력줄"
-          className="min-w-0 flex-1 bg-transparent px-2 py-1 text-sm text-foreground focus-visible:outline-none"
-          value={edit ? edit.text : editText(activeCell, activeStyle)}
-          onFocus={() => { if (!edit) startEdit(null, 'edit', true); else setEdit({ ...edit, fromBar: true }); }}
-          onChange={(e) => setEdit(edit ? { ...edit, text: e.target.value, fromBar: true } : null)}
-          onKeyDown={onEditorKey}
-          onBlur={() => { if (edit?.fromBar && !pointMode) finishEdit(null); }}
-        />
-      </div>
+      <SheetFormulaBar nameBoxText={nameBoxText} setNameBox={setNameBox} gotoName={gotoName} gridRef={gridRef} edit={edit} setEdit={setEdit}
+        activeCell={activeCell} activeStyle={activeStyle} startEdit={startEdit} onEditorKey={onEditorKey} pointMode={pointMode}
+        finishEdit={finishEdit} />
 
       <SheetGrid
         ref={gridRef}
@@ -1191,114 +1093,16 @@ export function SheetEditor({ doc, onSave, onStatus, bindActions, initial, colla
       />
 
       {/* 시트 탭 + 상태 표시줄 */}
-      <div className="flex items-center gap-2 border-t border-border bg-card px-2 py-1 text-xs">
-        <button type="button" className={TB_BTN} title="새 시트" aria-label="새 시트" onClick={() => store.addTab()}><Plus className="h-4 w-4" /></button>
-        <div role="tablist" aria-label="시트" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto">
-          {visibleTabs.map(({ t, i }) => (renaming?.i === i ? (
-            <input
-              key={`r${i}`}
-              aria-label="시트 이름"
-              className="h-7 w-28 rounded-xl border border-primary bg-background px-2 text-xs text-foreground focus-visible:outline-none"
-              value={renaming.text}
-              autoFocus
-              onChange={(e) => setRenaming({ i, text: e.target.value })}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  const err = store.renameTab(i, renaming.text);
-                  if (err) toast.error('시트 이름을 바꾸지 못했습니다', err); else setRenaming(null);
-                }
-                if (e.key === 'Escape') setRenaming(null);
-              }}
-              onBlur={() => {
-                const err = store.renameTab(i, renaming.text);
-                if (err) toast.error('시트 이름을 바꾸지 못했습니다', err);
-                setRenaming(null);
-              }}
-            />
-          ) : (
-            <button
-              key={`t${i}`}
-              type="button"
-              role="tab"
-              aria-selected={i === ti}
-              title="두 번 눌러 이름 바꾸기 · 오른쪽 클릭 메뉴"
-              className={cn(
-                'h-7 shrink-0 rounded-xl px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                i === ti ? 'bg-background text-primary font-semibold border border-border' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-              )}
-              onClick={() => { if (edit) finishEdit(null); store.setActive(i); }}
-              onDoubleClick={() => setRenaming({ i, text: t.name })}
-              onContextMenu={(e) => { e.preventDefault(); setTabMenu({ x: e.clientX, y: e.clientY, i }); }}
-            >
-              {t.name}
-            </button>
-          )))}
-        </div>
-        <div className="flex shrink-0 items-center gap-3 text-muted-foreground">
-          {calc.circular.length > 0 && (
-            <span className="text-status-critical" title={calc.circular.join(', ')}>순환 참조: {calc.circular[0]}{calc.circular.length > 1 ? ` 외 ${calc.circular.length - 1}` : ''}</span>
-          )}
-          {stats && stats.n > 0 && <span>평균: {fmtNum(stats.sum / stats.n)}</span>}
-          {stats && stats.count > 0 && <span>개수: {stats.count.toLocaleString()}</span>}
-          {stats && stats.n > 0 && <span>합계: {fmtNum(stats.sum)}</span>}
-        </div>
-      </div>
+      <SheetTabBar store={store} visibleTabs={visibleTabs} renaming={renaming} setRenaming={setRenaming} toast={toast} ti={ti} edit={edit}
+        finishEdit={finishEdit} setTabMenu={setTabMenu} calc={calc} stats={stats} />
 
       {menu && (
-        <div
-          data-sheet-menu
-          role="menu"
-          aria-label="셀 메뉴"
-          className="fixed z-50 max-h-[80vh] min-w-[200px] overflow-auto rounded-md border border-border bg-card p-1 shadow-lg"
-          style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.max(8, Math.min(menu.y, window.innerHeight - (menu.axis ? 300 : 560))) }}
-        >
-          {menu.axis !== 'col' && menuItem(range.r1 > range.r0 ? `위에 ${range.r1 - range.r0 + 1}행 삽입` : '위에 행 삽입', () => insertAt('row', false))}
-          {menu.axis !== 'col' && menuItem('행 삭제', () => insertAt('row', true))}
-          {menu.axis !== 'row' && menuItem(range.c1 > range.c0 ? `왼쪽에 ${range.c1 - range.c0 + 1}열 삽입` : '왼쪽에 열 삽입', () => insertAt('col', false))}
-          {menu.axis !== 'row' && menuItem('열 삭제', () => insertAt('col', true))}
-          <div aria-hidden className="my-1 h-px bg-border" />
-          {menuItem('내용 지우기', () => store.clearContents(ranges), 'Delete')}
-          {menuItem('서식 지우기', () => style(null))}
-          {menuItem('아래로 채우기', () => fillRange('down'), 'Ctrl+D')}
-          {menuItem('오른쪽으로 채우기', () => fillRange('right'), 'Ctrl+R')}
-          {menuItem(tab.merges.some((m) => m.r === anchor.r && m.c === anchor.c) ? '병합 해제' : '셀 병합', () => store.toggleMerge(range))}
-          {menu.axis === 'row' && menuItem('행 숨기기', () => store.setHiddenLines('row', linesOf('row'), true))}
-          {menu.axis === 'row' && (ex.hrows?.length ?? 0) > 0 && menuItem('행 숨기기 취소', () => unhideLines('row'))}
-          {menu.axis === 'col' && menuItem('열 숨기기', () => store.setHiddenLines('col', linesOf('col'), true))}
-          {menu.axis === 'col' && (ex.hcols?.length ?? 0) > 0 && menuItem('열 숨기기 취소', () => unhideLines('col'))}
-          {!menu.axis && (
-            <>
-              <div aria-hidden className="my-1 h-px bg-border" />
-              {menuItem('값만 붙여넣기', () => toast.info('값만 붙여넣기', 'Ctrl+Shift+V 를 누르세요 — 브라우저는 메뉴에서 클립보드를 읽지 못합니다'), 'Ctrl+Shift+V')}
-              {menuItem('셀 서식', () => setModal('format'), 'Ctrl+1')}
-              {menuItem(noteText ? '메모 편집' : '메모 삽입', () => setModal('note'), 'Shift+F2')}
-              {noteText && menuItem('메모 삭제', () => saveNote(''))}
-              {menuItem('데이터 유효성', () => setModal('check'))}
-              {menuItem('조건부 서식', () => setModal('cond'))}
-              {menuItem('이름 정의', () => setModal('names'))}
-              {menuItem('인쇄 영역 설정', () => store.setExtras({ print: rangeA1(dataRange()) }))}
-              {ex.print && menuItem(`인쇄 영역 해제 (${ex.print})`, () => store.setExtras({ print: null }))}
-              {menuItem('범위 링크 복사', copyLink)}
-            </>
-          )}
-        </div>
+        <SheetCellMenu menu={menu} menuItem={menuItem} store={store} tab={tab} ex={ex} anchor={anchor} range={range} ranges={ranges}
+          insertAt={insertAt} style={style} fillRange={fillRange} linesOf={linesOf} unhideLines={unhideLines} toast={toast} setModal={setModal}
+          noteText={noteText} saveNote={saveNote} dataRange={dataRange} copyLink={copyLink} />
       )}
       {tabMenu && (
-        <div
-          data-sheet-menu
-          role="menu"
-          aria-label="시트 메뉴"
-          className="fixed z-50 min-w-[180px] rounded-md border border-border bg-card p-1 shadow-lg"
-          style={{ left: Math.min(tabMenu.x, window.innerWidth - 200), top: Math.max(8, tabMenu.y - 260) }}
-        >
-          {menuItem('이름 바꾸기', () => setRenaming({ i: tabMenu.i, text: store.tabs[tabMenu.i].name }))}
-          {menuItem('왼쪽으로 이동', () => store.moveTab(tabMenu.i, -1))}
-          {menuItem('오른쪽으로 이동', () => store.moveTab(tabMenu.i, 1))}
-          {menuItem('숨기기', () => { const err = store.setHidden(tabMenu.i, true); if (err) toast.error('숨기지 못했습니다', err); })}
-          {hiddenTabs.map(({ t, i }) => menuItem(`숨기기 취소 · ${t.name}`, () => { store.setHidden(i, false); }))}
-          <div aria-hidden className="my-1 h-px bg-border" />
-          {menuItem('삭제', () => { const err = store.deleteTab(tabMenu.i); if (err) toast.error('시트를 지우지 못했습니다', err); })}
-        </div>
+        <SheetTabMenu tabMenu={tabMenu} menuItem={menuItem} store={store} setRenaming={setRenaming} hiddenTabs={hiddenTabs} toast={toast} />
       )}
 
       {find && (

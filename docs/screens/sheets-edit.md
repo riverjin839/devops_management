@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「지식 허브」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-- **파일**: `frontend/src/pages/SheetEditorPage.tsx` · `components/sheets/`(`SheetEditor` 도구 모음·이름 상자·수식 입력줄·시트 탭·상태 표시줄·상황 메뉴 / `SheetGrid` 가상 스크롤 격자 / `store.ts` 통합 문서 상태·실행 취소 / `engine.ts` 수식 재계산 / `addr.ts` A1 참조·수식 참조 이동 / `clipboard.ts` Excel ↔ PEP 복사·붙여넣기 / `SheetVersionsDialog`)
+- **파일**: `frontend/src/pages/SheetEditorPage.tsx` · `components/sheets/`(`SheetEditor` 상태 표시줄·편집 로직 — 도구 모음 `SheetToolbar`·이름 상자·수식 입력줄 `SheetFormulaBar`·시트 탭 `SheetTabBar`·상황 메뉴 `SheetContextMenus` / `SheetGrid` 가상 스크롤 격자 / `store.ts` 통합 문서 상태·실행 취소 / `engine.ts` 수식 재계산 / `addr.ts` A1 참조·수식 참조 이동 / `clipboard.ts` Excel ↔ PEP 복사·붙여넣기 / `SheetVersionsDialog`)
 - **목적 / UX**: Excel 배치 그대로 — 도구 모음(실행 취소·글자 크기·굵게·기울임·밑줄·취소선·글자색·채우기·정렬·줄 바꿈·병합·표시 형식·소수 자릿수·테두리·정렬·틀 고정·Σ·지우기) → 이름 상자 + `fx` 수식 입력줄 → 격자(열 A·B·C / 행 1·2·3, 열 너비·행 높이 끌기·두 번 눌러 맞춤) → 시트 탭(추가·이름 바꾸기·숨기기·순서·삭제) + 상태 표시줄(평균·개수·합계, 순환 참조 경고).
 - **편집 동작**: 방향키·Tab·Enter·Shift 범위·Ctrl+방향키 끝 이동·Ctrl+A·F2·Delete·Ctrl+Z/Y·Ctrl+B/I/U·Ctrl+D/R 채우기, 행·열 삽입/삭제 시 수식 참조 자동 조정, 시트 이름 변경 시 다른 시트 수식 참조도 함께 바뀜. 클립보드는 TSV + HTML 표(서식 포함)로 Excel 과 주고받는다.
 - **수식**: `fast-formula-parser`(MIT, 280여 함수) + SUMIFS·COUNTIFS·AVERAGEIFS·MAXIFS·MINIFS·XLOOKUP·SWITCH·TEXTJOIN 보강. 통합 문서 전체 재계산(시트 간 참조·순환 감지). 지원하지 않는 함수는 파일에 저장돼 있던 마지막 값을 보이고 hover 로 사유.

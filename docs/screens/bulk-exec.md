@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-- **파일**: `frontend/src/pages/BulkExecPage.tsx` (+ `components/common/{ConfirmDialog,LogViewer,DebugLogPanel,ResizeGrip,DoubleScrollX}`, `components/bulk-exec/{SavedScriptPanel,SavedScriptEditorModal}`)
+- **파일**: `frontend/src/pages/BulkExecPage.tsx` (+ `components/common/{ConfirmDialog,LogViewer,DebugLogPanel,ResizeGrip,DoubleScrollX}`, `components/bulk-exec/{SavedScriptPanel,SavedScriptEditorModal,TargetAuthSection,ClusterNodeGroup,AdvancedSettings,RemoteFetchPanel,ResultsCard,SummaryResultsTable,RunConfirmSummary}`, `resultExport.ts` CSV·TXT 내보내기)
 - **목적 / UX**: 여러 클러스터의 여러 노드를 한 번에 선택해 SSH 명령 실행 또는 SCP 파일 업로드를 병렬/순차로 수행하고, 결과를 요약/상세 뷰로 확인·필터링·내보내기(CSV/TXT/클립보드)한다. 운영자가 대규모 노드에 동일 작업을 배포할 때 쓰는 실행 콘솔.
 - **UI 구성**: **로그 중심 실행 화면(DESIGN_SYSTEM §12.6.1)**. 상단 `명령 실행 (SSH)` / `파일 업로드 (SCP)` 탭(role=tablist·방향키) 아래 `[320px 제어 | 결과]` 2열을 뷰포트 높이에 고정한다. 결과는 탭별로 보관.
   - `ClusterSidebar` — `multiSelect` + `iconOnly` (다중 선택 패턴, `selectedIds`/`onMultiSelectChange`)

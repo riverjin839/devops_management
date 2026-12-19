@@ -4,7 +4,7 @@
 
 > **허브로 통합(2026-10-23, D-240 3단계)**: 이 화면은 K8s 클러스터 허브 `/manager/clusters/:clusterId/cilium`(진단 카테고리)의 서브뷰로 마운트된다. 옛 URL 은 그 뷰로 redirect. 허브에서 클러스터를 바꾸면 뷰가 다시 마운트돼 열려 있던 스트림·결과가 정리된다.
 
-- **파일**: `frontend/src/pages/CiliumTracePage.tsx`
+- **파일**: `frontend/src/pages/CiliumTracePage.tsx` + `components/cilium-trace/`(`CiliumDbgTab`·`MonitorTab`·`HubbleTab`, `useCiliumStream.ts` SSE 스트림, `api.ts`)
 - **목적 / UX**: Cilium/Hubble 기반 네트워크 디버깅 콘솔. BPF 맵(엔드포인트/LB/NAT/conntrack/tunnel 등)을 조회하고, `cilium monitor`·Hubble flow를 SSE로 실시간 스트리밍해 드롭/트레이스 이벤트를 분석한다.
 - **UI 구성**:
   - `ClusterSidebar`는 `allowAll={false}` + `iconOnly` 단일선택.

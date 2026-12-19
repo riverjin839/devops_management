@@ -4,462 +4,47 @@ import { StatTile, StatTileRow } from '@/components/common/StatTile';
 import {
   AlertTriangle,
   ArrowRight,
-  BookOpen,
   Calculator,
-  Check,
-  Copy,
-  ExternalLink,
-  GitCompare,
-  Globe,
-  Lock,
-  Plus,
-  Repeat,
-  Scissors,
-  Trash2,
-  X,
 } from 'lucide-react';
 import { useClusters, useUpdateCluster } from '@/hooks/useCluster';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import {
   ConfirmDialog,
-  DoubleScrollX,
   EmptyState,
-  ErrorState,
   PageShell,
-  ResizeGrip,
-  useToast,
 } from '@/components/common';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, cn } from '@/lib/utils';
-import type { Cluster, ClusterManageUpdate } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-
-// ── Pure CIDR logic ───────────────────────────────────────────────────────────
-
-function ipToNum(ip: string): number {
-  return ip.split('.').reduce((acc, octet) => (acc << 8) | parseInt(octet, 10), 0) >>> 0;
-}
-
-function numToIp(n: number): string {
-  return [
-    (n >>> 24) & 0xff,
-    (n >>> 16) & 0xff,
-    (n >>> 8) & 0xff,
-    n & 0xff,
-  ].join('.');
-}
-
-function maskFromPrefix(prefix: number): number {
-  return prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
-}
-
-interface CidrInfo {
-  network: string;
-  broadcast: string;
-  mask: string;
-  wildcard: string;
-  firstHost: string;
-  lastHost: string;
-  totalHosts: number;
-  usableHosts: number;
-  prefix: number;
-  ipClass: string;
-}
-
-function parseCidr(cidr: string): CidrInfo | null {
-  const match = cidr.trim().match(/^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\/(\d{1,2})$/);
-  if (!match) return null;
-
-  const [, ipStr, prefixStr] = match;
-  const prefix = parseInt(prefixStr, 10);
-  if (prefix < 0 || prefix > 32) return null;
-
-  const octets = ipStr.split('.').map(Number);
-  if (octets.some((o) => o < 0 || o > 255)) return null;
-
-  const ipNum = ipToNum(ipStr);
-  const mask = maskFromPrefix(prefix);
-  const networkNum = (ipNum & mask) >>> 0;
-  const broadcastNum = (networkNum | (~mask >>> 0)) >>> 0;
-
-  const totalHosts = Math.pow(2, 32 - prefix);
-  const usableHosts = prefix >= 31 ? totalHosts : Math.max(totalHosts - 2, 0);
-  const firstHost = prefix >= 31 ? networkNum : networkNum + 1;
-  const lastHost = prefix >= 31 ? broadcastNum : broadcastNum - 1;
-
-  // IP class
-  const firstOctet = octets[0];
-  let ipClass = 'A';
-  if (firstOctet >= 128 && firstOctet <= 191) ipClass = 'B';
-  else if (firstOctet >= 192 && firstOctet <= 223) ipClass = 'C';
-  else if (firstOctet >= 224 && firstOctet <= 239) ipClass = 'D (멀티캐스트)';
-  else if (firstOctet >= 240) ipClass = 'E (예약)';
-
-  return {
-    network: numToIp(networkNum),
-    broadcast: numToIp(broadcastNum),
-    mask: numToIp(mask),
-    wildcard: numToIp(~mask >>> 0),
-    firstHost: numToIp(firstHost),
-    lastHost: numToIp(lastHost),
-    totalHosts,
-    usableHosts,
-    prefix,
-    ipClass,
-  };
-}
-
-const DIVIDE_MIN = 2;
-const DIVIDE_MAX = 256;
-
-type DivisionPlan =
-  | { ok: true; requested: number; actual: number; newPrefix: number }
-  | { ok: false; reason: string };
-
-/**
- * N개 분할 계획. 서브넷은 2의 거듭제곱으로만 나뉘므로 실제 개수(actual)는 N 이상인 가장 작은 2^k 다.
- * 범위 오류(개수)와 prefix 초과(/32 넘음)는 서로 다른 문구로 알린다.
- */
-function planDivision(info: CidrInfo, count: number): DivisionPlan {
-  if (!Number.isFinite(count)) {
-    return { ok: false, reason: `분할 개수를 입력하세요 (${DIVIDE_MIN}~${DIVIDE_MAX})` };
-  }
-  if (count < DIVIDE_MIN || count > DIVIDE_MAX) {
-    return { ok: false, reason: `분할 개수는 ${DIVIDE_MIN}~${DIVIDE_MAX} 사이여야 합니다 (입력: ${count})` };
-  }
-  const bits = Math.ceil(Math.log2(count));
-  const newPrefix = info.prefix + bits;
-  if (newPrefix > 32) {
-    return {
-      ok: false,
-      reason: `${info.network}/${info.prefix} 블록을 ${count}개로 나누면 /${newPrefix}가 되어 /32를 넘습니다`,
-    };
-  }
-  return { ok: true, requested: count, actual: Math.pow(2, bits), newPrefix };
-}
-
-function divideSubnets(info: CidrInfo, newPrefix: number, actual: number): string[] {
-  const base = ipToNum(info.network);
-  const step = Math.pow(2, 32 - newPrefix);
-  const result: string[] = [];
-  for (let i = 0; i < actual; i++) {
-    result.push(`${numToIp((base + i * step) >>> 0)}/${newPrefix}`);
-  }
-  return result;
-}
-
-interface OverlapRange {
-  start: string;
-  end: string;
-  size: number;
-}
-
-/**
- * 두 CIDR 의 실제 겹치는 IP 구간을 반환. 안 겹치면 null.
- * 가독성 개선용 — "어디까지 겹치는지" 를 사용자에게 명확히 보여주기 위함.
- */
-function computeOverlap(cidr1: string, cidr2: string): OverlapRange | null {
-  const r1 = parseCidr(cidr1);
-  const r2 = parseCidr(cidr2);
-  if (!r1 || !r2) return null;
-  const start1 = ipToNum(r1.network);
-  const end1 = ipToNum(r1.broadcast);
-  const start2 = ipToNum(r2.network);
-  const end2 = ipToNum(r2.broadcast);
-  if (start1 > end2 || start2 > end1) return null;
-  const start = Math.max(start1, start2);
-  const end = Math.min(end1, end2);
-  return { start: numToIp(start), end: numToIp(end), size: end - start + 1 };
-}
-
-function cidrsOverlap(cidr1: string, cidr2: string): boolean {
-  return computeOverlap(cidr1, cidr2) !== null;
-}
-
-// ── 등록 클러스터 대역 (노드·파드·서비스) ─────────────────────────────────────
-
-type ClusterCidrField = 'cidr' | 'podCidr' | 'svcCidr';
-
-const CLUSTER_CIDR_FIELDS: ReadonlyArray<{ key: ClusterCidrField; label: string; band: string }> = [
-  { key: 'cidr', label: '노드 CIDR', band: '노드 대역' },
-  { key: 'podCidr', label: '파드 CIDR', band: '파드 대역' },
-  { key: 'svcCidr', label: '서비스 CIDR', band: '서비스 대역' },
-];
-
-interface ClusterRange {
-  clusterId: string;
-  clusterName: string;
-  field: ClusterCidrField;
-  band: string;
-  cidr: string;
-}
-
-interface UnparsedValue {
-  clusterName: string;
-  band: string;
-  value: string;
-}
-
-/** 쉼표·공백으로 구분된 CIDR 목록을 나눈다(듀얼스택 `10.0.0.0/16,fd00::/108` 등). */
-function splitCidrList(value: string | null | undefined): string[] {
-  if (!value) return [];
-  return value.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
-}
-
-/** 보이는 클러스터의 노드·파드·서비스 CIDR 을 비교 단위로 펼친다. 해석 못 한 값(IPv6 등)은 따로 모은다. */
-function collectClusterRanges(clusters: Cluster[]): { ranges: ClusterRange[]; unparsed: UnparsedValue[] } {
-  const ranges: ClusterRange[] = [];
-  const unparsed: UnparsedValue[] = [];
-  for (const c of clusters) {
-    for (const f of CLUSTER_CIDR_FIELDS) {
-      for (const value of splitCidrList(c[f.key])) {
-        if (parseCidr(value)) {
-          ranges.push({ clusterId: c.id, clusterName: c.name, field: f.key, band: f.band, cidr: value });
-        } else {
-          unparsed.push({ clusterName: c.name, band: f.band, value });
-        }
-      }
-    }
-  }
-  return { ranges, unparsed };
-}
-
-function buildClusterCidrUpdate(field: ClusterCidrField, info: CidrInfo): ClusterManageUpdate {
-  const cidr = `${info.network}/${info.prefix}`;
-  switch (field) {
-    case 'podCidr':
-      return { podCidr: cidr, podFirstHost: info.firstHost, podLastHost: info.lastHost };
-    case 'svcCidr':
-      return { svcCidr: cidr, svcFirstHost: info.firstHost, svcLastHost: info.lastHost };
-    default:
-      return { cidr, firstHost: info.firstHost, lastHost: info.lastHost };
-  }
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-type IpScope = 'private' | 'loopback' | 'public';
-
-function ipScope(ip: string): IpScope {
-  const [a, b] = ip.split('.').map(Number);
-  if (a === 127) return 'loopback';
-  if (a === 10) return 'private';
-  if (a === 172 && b >= 16 && b <= 31) return 'private';
-  if (a === 192 && b === 168) return 'private';
-  return 'public';
-}
-
-const SCOPE_BADGE: Record<IpScope, { label: string; cls: string; icon: typeof Lock }> = {
-  private: { label: '사설', cls: 'bg-chart-1/10 text-chart-1-text border-chart-1/30', icon: Lock },
-  loopback: { label: '루프백', cls: 'bg-secondary text-muted-foreground border-border', icon: Repeat },
-  public: { label: '공인', cls: 'bg-chart-3/10 text-chart-3-text border-chart-3/30', icon: Globe },
-};
-
-function maskBinary(mask: string): string[] {
-  return mask.split('.').map((o) => parseInt(o, 10).toString(2).padStart(8, '0'));
-}
-
-function formatHosts(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString();
-}
-
-// ── UI subatoms ───────────────────────────────────────────────────────────────
-
-const COPY_FAILED = '복사할 수 없습니다(HTTPS 필요)';
-
-function CopyButton({ value, className = '' }: { value: string; className?: string }) {
-  const [copied, setCopied] = useState(false);
-  const toast = useToast();
-  const handleCopy = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    // 비보안 컨텍스트(HTTP 폐쇄망)에서는 navigator.clipboard 자체가 없다 — 무음 TypeError 대신 알린다.
-    const pending = navigator.clipboard?.writeText(value);
-    if (!pending) {
-      toast.error(COPY_FAILED);
-      return;
-    }
-    pending.then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      },
-      () => toast.error(COPY_FAILED),
-    );
-  };
-  return (
-    <button
-      type="button"
-      onClick={handleCopy}
-      className={`inline-flex items-center justify-center p-1 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors ${className}`}
-      title="복사"
-      aria-label={`${value} 복사`}
-    >
-      {copied ? <Check className="w-3 h-3 text-status-healthy" /> : <Copy className="w-3 h-3" />}
-    </button>
-  );
-}
-
-/**
- * 한 쌍의 겹침을 "A ↔ B + 겹치는 IP 구간" 형태로 보여준다.
- * 가독성 개선의 핵심: 좌/우 어느 쪽이 어느 CIDR 인지, 그리고 *어디까지* 겹치는지를
- * 한 줄 카드 안에서 즉시 파악할 수 있게 한다.
- */
-interface OverlapPairProps {
-  leftLabel: string;
-  leftCidr: string;
-  rightLabel: string;
-  rightCidr: string;
-  /** 두 노드의 색상 그룹 (같은 충돌 그룹은 같은 색) */
-  hue?: 'amber' | 'rose' | 'fuchsia' | 'orange' | 'cyan';
-}
-
-const HUE_TOKENS = {
-  amber:   { bg: 'bg-chart-3/10', border: 'border-chart-3/30', dot: 'bg-chart-3', text: 'text-chart-3-text' },
-  rose:    { bg: 'bg-chart-5/10', border: 'border-chart-5/30', dot: 'bg-chart-5', text: 'text-chart-5-text' },
-  fuchsia: { bg: 'bg-chart-4/10', border: 'border-chart-4/30', dot: 'bg-chart-4', text: 'text-chart-4-text' },
-  orange:  { bg: 'bg-chart-7/10', border: 'border-chart-7/30', dot: 'bg-chart-7', text: 'text-chart-7-text' },
-  cyan:    { bg: 'bg-chart-6/10', border: 'border-chart-6/30', dot: 'bg-chart-6', text: 'text-chart-6-text' },
-} as const;
-
-function OverlapPair({ leftLabel, leftCidr, rightLabel, rightCidr, hue = 'amber' }: OverlapPairProps) {
-  const overlap = computeOverlap(leftCidr, rightCidr);
-  const tone = HUE_TOKENS[hue];
-  return (
-    <div className={`px-2.5 py-2 border rounded-md ${tone.bg} ${tone.border}`}>
-      <div className="flex items-center gap-2 text-sm">
-        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${tone.dot}`} />
-        <div className="flex-1 min-w-0 grid grid-cols-[1fr,auto,1fr] items-center gap-1.5">
-          <div className="min-w-0 text-right">
-            <div className="font-medium truncate" title={leftLabel}>{leftLabel}</div>
-            <div className="font-mono tabular-nums text-xs text-muted-foreground truncate">{leftCidr}</div>
-          </div>
-          <span className={`text-xs font-semibold ${tone.text}`}>↔</span>
-          <div className="min-w-0">
-            <div className="font-medium truncate" title={rightLabel}>{rightLabel}</div>
-            <div className="font-mono tabular-nums text-xs text-muted-foreground truncate">{rightCidr}</div>
-          </div>
-        </div>
-      </div>
-      {overlap && (
-        <div className="mt-1.5 pt-1.5 border-t border-border/40 flex items-center gap-1.5 text-xs">
-          <span className="text-muted-foreground">겹침 구간</span>
-          <span className="font-mono tabular-nums text-foreground truncate">
-            {overlap.start} – {overlap.end}
-          </span>
-          <span className="font-mono tabular-nums text-muted-foreground ml-auto flex-shrink-0">
-            {formatHosts(overlap.size)} 주소
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** 클러스터 비교 범위 안내 — "보이는 클러스터 N개 기준" + 해석하지 못한 값 목록(정책 ⑤). */
-function ClusterScopeNote({ visibleCount, unparsed }: { visibleCount: number; unparsed: UnparsedValue[] }) {
-  return (
-    <div className="text-xs text-muted-foreground">
-      <p>보이는 클러스터 {visibleCount}개 기준 · 노드·파드·서비스 CIDR 비교</p>
-      {unparsed.length > 0 && (
-        <details className="mt-1">
-          <summary className="cursor-pointer text-status-warning">
-            검사하지 못한 값 {unparsed.length}개
-          </summary>
-          <p className="mt-1">IPv4 CIDR(예: 10.0.0.0/16)만 비교합니다. IPv6·잘못된 형식은 제외됐습니다.</p>
-          <ul className="mt-1 space-y-0.5">
-            {unparsed.map((u, i) => (
-              <li key={i}>
-                {u.clusterName} · {u.band}: <span className="font-mono tabular-nums">{u.value}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </div>
-  );
-}
-
-interface ClusterPair {
-  key: string;
-  leftLabel: string;
-  leftCidr: string;
-  rightLabel: string;
-  rightCidr: string;
-  hue?: OverlapPairProps['hue'];
-}
-
-interface ClusterOverlapSectionProps {
-  failed: boolean;
-  error: unknown;
-  onRetry: () => void;
-  loaded: boolean;
-  visibleCount: number;
-  unparsed: UnparsedValue[];
-  pairs: ClusterPair[];
-  conflictTitle: string;
-  gridCls: string;
-}
-
-/** 등록 클러스터 대역과의 겹침 영역 — 조회 실패는 빈 결과("겹침 없음")가 아니라 ErrorState 로 보인다. */
-function ClusterOverlapSection({
-  failed, error, onRetry, loaded, visibleCount, unparsed, pairs, conflictTitle, gridCls,
-}: ClusterOverlapSectionProps) {
-  if (failed) {
-    return (
-      <div className="mt-3">
-        <ErrorState
-          compact
-          error={error}
-          title="클러스터 목록을 불러오지 못해 겹침을 검사하지 못했습니다"
-          onRetry={onRetry}
-        />
-      </div>
-    );
-  }
-  if (!loaded || visibleCount === 0) return null;
-  return (
-    <div className="mt-3 space-y-2">
-      {pairs.length > 0 ? (
-        <div>
-          <p className="text-sm font-semibold text-status-warning inline-flex items-center gap-1.5 mb-2">
-            <AlertTriangle className="w-3.5 h-3.5" />
-            {conflictTitle}
-          </p>
-          <div className={gridCls}>
-            {pairs.map((p) => (
-              <OverlapPair
-                key={p.key}
-                leftLabel={p.leftLabel}
-                leftCidr={p.leftCidr}
-                rightLabel={p.rightLabel}
-                rightCidr={p.rightCidr}
-                hue={p.hue ?? 'amber'}
-              />
-            ))}
-          </div>
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground inline-flex items-center gap-1">
-          <Check className="w-3 h-3" />
-          등록 클러스터 대역과 겹침 없음
-        </p>
-      )}
-      <ClusterScopeNote visibleCount={visibleCount} unparsed={unparsed} />
-    </div>
-  );
-}
+import {
+  parseCidr,
+  planDivision,
+  divideSubnets,
+  cidrsOverlap,
+  ipScope,
+  maskBinary,
+  formatHosts,
+  DIVIDE_MIN,
+  DIVIDE_MAX,
+  SCOPE_BADGE,
+  HUE_TOKENS,
+  CLUSTER_CIDR_FIELDS,
+  collectClusterRanges,
+  buildClusterCidrUpdate,
+  CopyButton,
+  ClusterOverlapSection,
+  SubnetDividerCard,
+  CidrCompareCard,
+  ApplyToClusterCard,
+  QuickRefCard,
+  type ClusterCidrField,
+  type ClusterPair,
+  type SubnetEntry,
+} from '@/components/cidr';
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
-
-interface SubnetEntry {
-  id: string;
-  cidr: string;
-  label: string;
-}
 
 function genId() {
   return Math.random().toString(36).slice(2, 8);
@@ -467,21 +52,6 @@ function genId() {
 
 const DEFAULT_CIDR = '192.168.1.0/24';
 const INVALID_CIDR = '잘못된 CIDR 표기입니다. 예: 192.168.1.0/24';
-
-const QUICK_REF: ReadonlyArray<readonly [string, string, string]> = [
-  ['/8', '16.7M', '호스트'],
-  ['/16', '65,534', '호스트'],
-  ['/20', '4,094', '호스트'],
-  ['/22', '1,022', '호스트'],
-  ['/24', '254', '호스트'],
-  ['/25', '126', '호스트'],
-  ['/26', '62', '호스트'],
-  ['/27', '30', '호스트'],
-  ['/28', '14', '호스트'],
-  ['/29', '6', '호스트'],
-  ['/30', '2', '호스트'],
-  ['/32', '단일', '주소'],
-];
 
 export function CidrCalculatorPage() {
   // 입력 CIDR 은 URL(?cidr=)과 동기화 — 새로고침·링크 공유 시 같은 값으로 열린다(§12.13).
@@ -900,457 +470,75 @@ export function CidrCalculatorPage() {
           <div className="space-y-5 min-w-0">
             {/* Subnet divider */}
             {info && plan && (
-              <MacCard title="서브넷 분할">
-                <div className="flex items-end gap-3 flex-wrap">
-                  <div className="flex-shrink-0">
-                    <label
-                      htmlFor="cidr-divide-count"
-                      className="block text-xs font-medium text-muted-foreground mb-1.5"
-                    >
-                      분할 개수
-                    </label>
-                    <input
-                      id="cidr-divide-count"
-                      type="number"
-                      inputMode="numeric"
-                      min={DIVIDE_MIN}
-                      max={DIVIDE_MAX}
-                      value={divideCountText}
-                      onChange={(e) => setDivideCountText(e.target.value)}
-                      onBlur={commitDivideCount}
-                      aria-invalid={!plan.ok}
-                      aria-describedby="cidr-divide-plan"
-                      className={`${inputBaseCls} w-24`}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleDivide}
-                    disabled={!plan.ok}
-                    title={plan.ok ? '분할' : plan.reason}
-                    className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors inline-flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Scissors className="w-3.5 h-3.5" />
-                    분할
-                  </button>
-                  <div id="cidr-divide-plan" className="flex-1 min-w-0 text-xs text-muted-foreground">
-                    {plan.ok ? (
-                      <>
-                        {curCidr} · {plan.requested}개 요청 → {plan.actual}개(/{plan.newPrefix})로 분할 · 각{' '}
-                        {formatHosts(Math.pow(2, 32 - plan.newPrefix))} 주소
-                      </>
-                    ) : (
-                      <span className="text-status-critical inline-flex items-center gap-1.5">
-                        <AlertTriangle className="w-3 h-3" />
-                        {plan.reason}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {subnets.length > 0 && (
-                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-72 overflow-y-auto pr-1">
-                    {subnets.map((s, i) => {
-                      const si = parseCidr(s);
-                      return (
-                        <div
-                          key={i}
-                          className="group flex items-center gap-2 px-3 py-2 bg-secondary/40 hover:bg-secondary border border-border rounded-md text-sm transition-colors"
-                        >
-                          <span className="text-xs text-muted-foreground font-mono tabular-nums w-7 flex-shrink-0">
-                            #{String(i + 1).padStart(2, '0')}
-                          </span>
-                          <span className="font-mono tabular-nums font-medium flex-shrink-0">{s}</span>
-                          {si && (
-                            <span className="text-xs text-muted-foreground font-mono tabular-nums truncate ml-auto">
-                              {si.firstHost}–{si.lastHost}
-                            </span>
-                          )}
-                          <span className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                            <CopyButton value={s} />
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </MacCard>
+              <SubnetDividerCard
+                plan={plan}
+                curCidr={curCidr}
+                subnets={subnets}
+                divideCountText={divideCountText}
+                setDivideCountText={setDivideCountText}
+                commitDivideCount={commitDivideCount}
+                handleDivide={handleDivide}
+                inputBaseCls={inputBaseCls}
+              />
             )}
 
             {/* Multi-CIDR comparator — 같은 충돌 그룹은 같은 색으로 묶어 표시 */}
             {/* D-122: 설명+추가 버튼 수제 행 → 추가 버튼은 헤더 actions, 설명은 본문 첫 줄 */}
-            <MacCard
-              title="멀티 CIDR 겹침 비교"
-              icon={GitCompare}
-              actions={
-                <button
-                  type="button"
-                  onClick={addEntry}
-                  className="px-2.5 text-xs font-medium bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-colors inline-flex h-7 items-center gap-1"
-                >
-                  <Plus className="w-3 h-3" />
-                  추가
-                </button>
-              }
-            >
-              <p className="mb-3 text-xs text-muted-foreground">
-                여러 CIDR 블록의 주소 충돌을 한눈에 확인합니다 — 같은 색은 서로 겹치는 그룹
-              </p>
-
-              <div className="space-y-2 mb-4">
-                {entries.map((entry) => {
-                  const hue = entryHueMap[entry.id];
-                  const dot = hue ? HUE_TOKENS[hue].dot : 'bg-muted-foreground/30';
-                  return (
-                    <div key={entry.id} className="flex items-center gap-2">
-                      <span
-                        className={`w-1.5 h-6 rounded-full flex-shrink-0 ${dot}`}
-                        title={hue ? '겹치는 그룹의 색상' : '충돌 없음'}
-                      />
-                      <input
-                        type="text"
-                        value={entry.label}
-                        onChange={(e) => updateEntry(entry.id, 'label', e.target.value)}
-                        placeholder="이름"
-                        aria-label="이름"
-                        className={cn(fieldClass, 'h-8 px-2 text-sm w-32')}
-                      />
-                      <input
-                        type="text"
-                        value={entry.cidr}
-                        onChange={(e) => updateEntry(entry.id, 'cidr', e.target.value)}
-                        placeholder="10.0.0.0/24"
-                        aria-label="CIDR"
-                        spellCheck={false}
-                        className={`${inputBaseCls} flex-1 text-sm py-1.5`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeEntry(entry.id)}
-                        className="p-1.5 hover:bg-status-critical/10 rounded-xl text-muted-foreground hover:text-status-critical flex-shrink-0 transition-colors"
-                        title="항목 삭제"
-                        aria-label={`${entry.label || entry.cidr} 항목 삭제`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Comparison table */}
-              <DoubleScrollX className="border border-border rounded-md">
-                <table
-                  className="text-sm"
-                  style={{ tableLayout: 'fixed', width: 'max-content', minWidth: '100%' }}
-                >
-                  <colgroup>
-                    {(['label', 'network', 'mask', 'hosts', 'overlap'] as const).map((k) => (
-                      <col key={k} style={{ width: `${compareColW.getWidth(k)}px` }} />
-                    ))}
-                  </colgroup>
-                  <thead>
-                    <tr className="bg-muted/40 border-b border-border">
-                      <th className="relative text-left py-2 px-3 text-muted-foreground font-medium text-xs">
-                        이름
-                        <ResizeGrip onMouseDown={(e) => compareColW.beginResize('label', e)} onDoubleClick={() => compareColW.autoFit('label')} />
-                      </th>
-                      <th className="relative text-left py-2 px-3 text-muted-foreground font-medium text-xs">
-                        네트워크
-                        <ResizeGrip onMouseDown={(e) => compareColW.beginResize('network', e)} onDoubleClick={() => compareColW.autoFit('network')} />
-                      </th>
-                      <th className="relative text-left py-2 px-3 text-muted-foreground font-medium text-xs">
-                        마스크
-                        <ResizeGrip onMouseDown={(e) => compareColW.beginResize('mask', e)} onDoubleClick={() => compareColW.autoFit('mask')} />
-                      </th>
-                      <th className="relative text-right py-2 px-3 text-muted-foreground font-medium text-xs">
-                        사용 가능
-                        <ResizeGrip onMouseDown={(e) => compareColW.beginResize('hosts', e)} onDoubleClick={() => compareColW.autoFit('hosts')} />
-                      </th>
-                      <th className="relative text-left py-2 px-3 text-muted-foreground font-medium text-xs">
-                        겹침 상대
-                        <ResizeGrip onMouseDown={(e) => compareColW.beginResize('overlap', e)} onDoubleClick={() => compareColW.autoFit('overlap')} />
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {entries.map((entry) => {
-                      const ei = parseCidr(entry.cidr);
-                      const overlappingEntries = entries.filter(
-                        (e) => e.id !== entry.id && cidrsOverlap(entry.cidr, e.cidr),
-                      );
-                      const hue = entryHueMap[entry.id];
-                      const hueTone = hue ? HUE_TOKENS[hue] : null;
-                      return (
-                        <tr
-                          key={entry.id}
-                          className={`border-b border-border/60 last:border-b-0 transition-colors ${
-                            hueTone ? `${hueTone.bg} hover:brightness-95` : 'hover:bg-muted/30'
-                          }`}
-                        >
-                          <td className="py-2 px-3 font-medium truncate">
-                            <span className="inline-flex items-center gap-1.5">
-                              {hueTone && (
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${hueTone.dot}`}
-                                  aria-hidden
-                                />
-                              )}
-                              {entry.label || '—'}
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 font-mono tabular-nums text-muted-foreground truncate">
-                            {ei ? `${ei.network}/${ei.prefix}` : <span className="text-status-critical">형식 오류</span>}
-                          </td>
-                          <td className="py-2 px-3 font-mono tabular-nums text-muted-foreground truncate">
-                            {ei ? ei.mask : '—'}
-                          </td>
-                          <td className="py-2 px-3 text-right font-mono tabular-nums text-foreground font-medium">
-                            {ei ? formatHosts(ei.usableHosts) : '—'}
-                          </td>
-                          <td className="py-2 px-3">
-                            {overlappingEntries.length > 0 ? (
-                              <div className="flex flex-wrap gap-1">
-                                {overlappingEntries.map((e) => {
-                                  const ov = computeOverlap(entry.cidr, e.cidr);
-                                  const tone = hueTone ?? HUE_TOKENS.amber;
-                                  return (
-                                    <span
-                                      key={e.id}
-                                      className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-md border ${tone.bg} ${tone.border} ${tone.text}`}
-                                      title={ov ? `겹침 구간: ${ov.start} – ${ov.end} (${formatHosts(ov.size)} 주소)` : undefined}
-                                    >
-                                      <AlertTriangle className="w-2.5 h-2.5" />
-                                      <span className="font-medium">{e.label || e.cidr}</span>
-                                      {ov && (
-                                        <span className="font-mono tabular-nums text-muted-foreground">
-                                          ({formatHosts(ov.size)})
-                                        </span>
-                                      )}
-                                    </span>
-                                  );
-                                })}
-                              </div>
-                            ) : ei ? (
-                              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                                <Check className="w-2.5 h-2.5" />
-                                겹침 없음
-                              </span>
-                            ) : (
-                              <span className="text-faint">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </DoubleScrollX>
-
-              {/* Registered cluster overlap check — entry ↔ 클러스터 · 대역 페어로 표시 */}
-              <ClusterOverlapSection
-                failed={clustersFailed}
-                error={clustersQ.error}
-                onRetry={retryClusters}
-                loaded={clustersLoaded}
-                visibleCount={clusters.length}
-                unparsed={clusterUnparsed}
-                pairs={entryPairs}
-                conflictTitle={`등록 클러스터 대역과 겹침 — ${entryPairs.length}건`}
-                gridCls="grid grid-cols-1 md:grid-cols-2 gap-1.5"
-              />
-            </MacCard>
+            <CidrCompareCard
+              entries={entries}
+              entryHueMap={entryHueMap}
+              addEntry={addEntry}
+              updateEntry={updateEntry}
+              removeEntry={removeEntry}
+              inputBaseCls={inputBaseCls}
+              compareColW={compareColW}
+              clustersFailed={clustersFailed}
+              clustersQ={clustersQ}
+              retryClusters={retryClusters}
+              clustersLoaded={clustersLoaded}
+              clusters={clusters}
+              clusterUnparsed={clusterUnparsed}
+              entryPairs={entryPairs}
+            />
           </div>
 
           {/* RIGHT column */}
           <div className="space-y-5 min-w-0">
             {/* Apply to cluster — DB 메타 저장(폼 저장)이라 §12.9.1 실행 로그 대상이 아니다 */}
             {info && (clusters.length > 0 || clustersFailed) && (
-              <MacCard title="클러스터에 적용">
-                {clustersFailed ? (
-                  <ErrorState
-                    compact
-                    error={clustersQ.error}
-                    title="클러스터 목록을 불러오지 못했습니다"
-                    onRetry={retryClusters}
-                  />
-                ) : (
-                  <>
-                    <p className="text-xs text-muted-foreground mb-3 inline-flex items-center gap-1.5">
-                      <ExternalLink className="w-3 h-3" />
-                      계산된 네트워크 CIDR을 클러스터 메타정보에 저장
-                    </p>
-
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="cidr-apply-cluster-select"
-                        className="block text-xs font-medium text-muted-foreground"
-                      >
-                        대상 클러스터
-                      </label>
-                      {/* 정책 ⑥: 계산 도구의 "적용 대상" 폼 필드 — ClusterSidebar 규칙 예외 */}
-                      <select
-                        id="cidr-apply-cluster-select"
-                        value={applyClusterId}
-                        onChange={(e) => { setApplyClusterId(e.target.value); setApplyDone(null); }}
-                        className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}
-                      >
-                        <option value="">— 클러스터 선택 —</option>
-                        {clusters.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}{c[applyFieldKey] ? ` (현재: ${c[applyFieldKey]})` : ''}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="mt-3 space-y-2">
-                      <span id="cidr-apply-field-label" className="block text-xs font-medium text-muted-foreground">
-                        대상 필드
-                      </span>
-                      <div role="group" aria-labelledby="cidr-apply-field-label" className="grid grid-cols-3 gap-1.5">
-                        {CLUSTER_CIDR_FIELDS.map((f) => {
-                          const active = f.key === applyFieldKey;
-                          return (
-                            <button
-                              key={f.key}
-                              type="button"
-                              aria-pressed={active}
-                              onClick={() => { setApplyFieldKey(f.key); setApplyDone(null); }}
-                              className={`inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border transition-colors ${
-                                active
-                                  ? 'bg-primary/10 border-primary/40 text-foreground'
-                                  : 'bg-secondary border-border text-muted-foreground hover:text-foreground'
-                              }`}
-                            >
-                              {f.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Preview of what will be saved */}
-                    {applyClusterId && (
-                      <div className="mt-3 p-3 bg-secondary/40 border border-border rounded-md">
-                        <div className="text-xs font-medium text-muted-foreground mb-2">
-                          저장될 값
-                        </div>
-                        <dl className="space-y-1 text-sm">
-                          <div className="flex justify-between gap-2">
-                            <dt className="text-muted-foreground">{applyField.label}</dt>
-                            <dd className="font-mono tabular-nums text-foreground truncate">{curCidr}</dd>
-                          </div>
-                          <div className="flex justify-between gap-2">
-                            <dt className="text-muted-foreground">첫 호스트</dt>
-                            <dd className="font-mono tabular-nums text-foreground truncate">{info.firstHost}</dd>
-                          </div>
-                          <div className="flex justify-between gap-2">
-                            <dt className="text-muted-foreground">마지막 호스트</dt>
-                            <dd className="font-mono tabular-nums text-foreground truncate">{info.lastHost}</dd>
-                          </div>
-                          <div className="flex justify-between gap-2 pt-1 border-t border-border/60">
-                            <dt className="text-muted-foreground">현재 값</dt>
-                            <dd className="font-mono tabular-nums text-muted-foreground truncate">
-                              {applyCurrentValue || '없음'}
-                            </dd>
-                          </div>
-                        </dl>
-                      </div>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={handleApplyClick}
-                      disabled={!applyClusterId || updateCluster.isPending || !canOperate}
-                      title={withHint(applyClusterId ? `${applyField.label}에 적용` : '대상 클러스터를 먼저 고르세요')}
-                      aria-label={ariaWithHint('클러스터에 적용')}
-                      className="mt-3 w-full px-4 py-2 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5"
-                    >
-                      {updateCluster.isPending ? '적용 중…' : '클러스터에 적용'}
-                    </button>
-                    {applyClusterId && operateHint && (
-                      <p className="mt-1.5 text-xs text-muted-foreground">{operateHint}</p>
-                    )}
-
-                    {applyDone && (
-                      <p className="mt-2 text-sm text-status-healthy inline-flex items-center gap-1" role="status">
-                        <Check className="w-3 h-3" /> {applyDone}
-                      </p>
-                    )}
-                    {applyError && (
-                      <div
-                        role="alert"
-                        className="mt-2 flex items-start gap-1.5 px-2.5 py-2 text-sm text-status-critical bg-status-critical/10 border border-status-critical/30 rounded-md"
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
-                        <span className="flex-1 min-w-0 whitespace-pre-line break-words">
-                          저장 실패: {applyError}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setApplyError(null)}
-                          className="p-0.5 rounded-xl hover:bg-status-critical/10 flex-shrink-0"
-                          title="닫기"
-                          aria-label="오류 닫기"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-
-                    {applyClusterId && applyConflicts.length > 0 && (
-                      <div className="mt-3">
-                        <p className="text-xs font-semibold text-status-warning inline-flex items-center gap-1.5 mb-1.5">
-                          <AlertTriangle className="w-3 h-3" />
-                          기존 대역과 겹침 — {applyConflicts.length}건
-                        </p>
-                        <div className="space-y-1.5">
-                          {applyConflicts.map((r, i) => (
-                            <OverlapPair
-                              key={`${r.clusterId}-${r.field}-${i}`}
-                              leftLabel="저장 예정"
-                              leftCidr={curCidr}
-                              rightLabel={`${r.clusterName} · ${r.band}`}
-                              rightCidr={r.cidr}
-                              hue="amber"
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="mt-3">
-                      <ClusterScopeNote visibleCount={clusters.length} unparsed={clusterUnparsed} />
-                    </div>
-                  </>
-                )}
-              </MacCard>
+              <ApplyToClusterCard
+                info={info}
+                curCidr={curCidr}
+                clusters={clusters}
+                clustersFailed={clustersFailed}
+                clustersQ={clustersQ}
+                retryClusters={retryClusters}
+                clusterUnparsed={clusterUnparsed}
+                applyClusterId={applyClusterId}
+                setApplyClusterId={setApplyClusterId}
+                applyFieldKey={applyFieldKey}
+                setApplyFieldKey={setApplyFieldKey}
+                applyField={applyField}
+                applyCurrentValue={applyCurrentValue}
+                applyConflicts={applyConflicts}
+                applyDone={applyDone}
+                setApplyDone={setApplyDone}
+                applyError={applyError}
+                setApplyError={setApplyError}
+                handleApplyClick={handleApplyClick}
+                updateCluster={updateCluster}
+                canOperate={canOperate}
+                operateHint={operateHint}
+                withHint={withHint}
+                ariaWithHint={ariaWithHint}
+              />
             )}
 
             {/* Quick reference */}
-            <MacCard title="prefix 빠른 참조">
-              <p className="text-xs text-muted-foreground mb-3 inline-flex items-center gap-1.5">
-                <BookOpen className="w-3 h-3" />
-                자주 쓰이는 prefix별 호스트 수
-              </p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {QUICK_REF.map(([prefix, count, unit]) => (
-                  <button
-                    key={prefix}
-                    type="button"
-                    onClick={() => handleCalculate(`${input.split('/')[0] || '192.168.1.0'}${prefix}`)}
-                    className="group flex items-center justify-between gap-2 px-2.5 py-1.5 bg-secondary/40 hover:bg-secondary hover:border-primary/30 border border-border rounded-xl transition-colors text-left"
-                    title={`${prefix} 적용`}
-                  >
-                    <span className="font-mono tabular-nums text-primary text-sm font-semibold">{prefix}</span>
-                    <span className="text-xs text-muted-foreground font-mono tabular-nums">
-                      <span className="text-foreground">{count}</span> {unit}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </MacCard>
+            <QuickRefCard
+              input={input}
+              handleCalculate={handleCalculate}
+            />
           </div>
         </div>
       </PageShell>

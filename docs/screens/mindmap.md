@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「지식 허브」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-- **파일**: `frontend/src/pages/MindMapPage.tsx` (SVG 캔버스를 자체 구현, 별도 하위 컴포넌트 없이 페이지 내부에 `MindMapCanvas`/`MindMapOutline`/`NodeEditor`/`TextInputDialog` 정의)
+- **파일**: `frontend/src/pages/MindMapPage.tsx` (SVG 캔버스를 자체 구현) + `components/mindmap/`(`MindMapCanvas`/`MindMapOutline`/`NodeEditor`/`TextInputDialog`, `layout.ts` 트리·배치 계산, `palette.ts` 노드 색)
 - **목적 / UX**: 여러 개의 마인드맵을 만들고 각 맵 안에서 루트/자식 노드를 자유롭게 추가·배치해 개념 간 관계를 시각적으로 정리하는 화면. 마인드맵/트리/조직도 3가지 레이아웃, 노드 도형·색상·테두리 커스터마이즈, PNG/SVG 내보내기를 지원한다.
 - **UI 구성**:
   - 좌측 사이드바: 마인드맵 목록(행은 `<button>`, 행 동작은 hover·키보드 포커스(`group-focus-within`)에서 보임 — 생성/이름변경/Confluence 링크(비우면 제거)/삭제). 이름 변경·링크 입력은 `TextInputDialog`, 삭제는 `ConfirmDialog`(native `prompt`/`confirm` 없음). 조회는 `isLoading → ErrorState → 빈 상태` 순서.

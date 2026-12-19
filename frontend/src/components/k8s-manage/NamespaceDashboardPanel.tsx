@@ -15,7 +15,9 @@ import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
 import { useNsSelection } from '@/hooks/useNsPrefs';
 import { EventsStream } from '@/components/k8s/EventsStream';
 import { k8sHelmApi, k8sResourcesApi } from '@/services/api';
-import { ResourceTablePanel, PodsPanel, HelmPanel } from '@/pages/K8sManagePage';
+import { ResourceTablePanel } from './ResourceTablePanel';
+import { PodsPanel } from './PodsPanel';
+import { HelmPanel } from './HelmPanel';
 import { NsBindingsPanel, NsCrdObjectsPanel } from './NsExtraPanels';
 import { NS_BINDING_QUERY } from './nsBindingQueries';
 import type {

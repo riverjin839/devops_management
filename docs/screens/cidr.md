@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「서버·인프라 / 네트워크 / 스토리지」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-- **파일**: `frontend/src/pages/CidrCalculatorPage.tsx`
+- **파일**: `frontend/src/pages/CidrCalculatorPage.tsx` + `components/cidr/`(`cidrMath.ts` 계산, `clusterCidr.ts` 클러스터 CIDR, 서브넷 분할·겹침 비교·클러스터 적용·빠른 참조 카드)
 - **목적 / UX**: CIDR 표기 입력만으로 네트워크/브로드캐스트/호스트 범위/서브넷마스크를 계산하고, 서브넷 균등 분할, 다중 CIDR 충돌 검사, 등록된 클러스터 CIDR과의 겹침 경고, 계산 결과를 클러스터 메타정보에 저장하는 것까지 지원하는 네트워크 유틸리티.
 - **UI 구성**:
   - **`ClusterSidebar` 미사용** — 클러스터 개념이 아닌 순수 계산 도구이므로 페이지 전체가 `max-w` 중앙 정렬 단일 컬럼.
