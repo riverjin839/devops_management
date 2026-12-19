@@ -1,4 +1,4 @@
-// DevOps 홈(`/`) — 로그인 첫 화면. 서비스 바로가기 6개(K8S MANAGER·CICD·NEXUS·KEYCLOAK·OBSERVABILITY·DOCUMENT —
+// DevOps 홈(`/`) — 로그인 첫 화면. 서비스 바로가기 5개(K8S MANAGER·CICD·NEXUS·KEYCLOAK·DOCUMENT —
 // 정의는 메인 레일과 함께 쓰는 `devopsServices.ts`) + 그 아래 롤링 공지 한 줄, 화면 높이 가운데. 클러스터 상태 화면은 `/manager`(K8S MANAGER)로 내려갔다(2026-12-17 사용자 결정 — 목업
 // 「DEVOPS MANAGER 랜딩」). 바로가기 격자는 카드 그리드 금지(§12.12.4)의 예외로 DESIGN.md D-259 에 적었다.
 import { useEffect, useState } from 'react';

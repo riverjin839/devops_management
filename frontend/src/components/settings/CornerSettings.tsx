@@ -7,7 +7,7 @@ const CORNER_META: Record<Corners, { label: string; hint: string; sample: string
   square: { label: '각진 모서리', hint: '카드·버튼·입력·칩 모서리를 직각으로', sample: 'rounded-none' },
 };
 
-/** 모서리 모양 선택(D-263) — 전 화면의 rounded-* 에 적용되고 기기 간 동기화된다(`k8s:corners`). */
+/** 모서리 모양 선택(D-266) — 전 화면의 rounded-* 에 적용되고 기기 간 동기화된다(`k8s:corners`). */
 export function CornerSettings() {
   const corners = useCornerStore((s) => s.corners);
   const setCorners = useCornerStore((s) => s.setCorners);

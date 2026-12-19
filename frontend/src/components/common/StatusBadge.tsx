@@ -15,7 +15,7 @@ export type StatusVariant =
 interface StatusBadgeProps {
   variant: StatusVariant;
   label?: string;
-  /** 아이콘 표시 여부 (기본 true) — 상태 원은 그리지 않는다(D-263). 로딩 스피너·iconOverride 만 */
+  /** 아이콘 표시 여부 (기본 true) — 상태 원은 그리지 않는다(D-266). 로딩 스피너·iconOverride 만 */
   icon?: boolean;
   /** 아이콘 덮어쓰기 */
   iconOverride?: ComponentType<{ className?: string }>;
@@ -29,7 +29,7 @@ const DEFAULT_LABEL: Record<StatusVariant, string> = {
 };
 
 /**
- * 상태 원 색 — 모든 상태가 같은 채운 원, 상태는 색으로만 구분한다. 글자 없는 아이콘 자리 전용(D-263 — 글자가 있는 배지·표는 원 없이 색 글자).
+ * 상태 원 색 — 모든 상태가 같은 채운 원, 상태는 색으로만 구분한다. 글자 없는 아이콘 자리 전용(D-266 — 글자가 있는 배지·표는 원 없이 색 글자).
  * 경고·위험은 면 채우기용 상태색, 정상은 중립(Manager 클래식 테마만 `.status-ok` 로 녹색), 중립·미연결은 회색.
  */
 const CIRCLE: Record<StatusVariant, { svg: string; fill: string; faded?: boolean }> = {

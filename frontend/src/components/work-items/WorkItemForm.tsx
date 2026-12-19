@@ -572,7 +572,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={type === 'issue' ? '이슈 제목 (예: master1 kubelet 재기동 필요)' : '업무 제목 (예: 노드 NIC 점검)'}
-          className={cn(fieldClass, 'w-full h-8 px-2.5 bg-white text-zinc-900 placeholder:text-zinc-400 text-sm font-medium')}
+          className={cn(fieldClass, 'w-full h-8 px-2.5 text-sm font-medium')}
         />
       </div>
 

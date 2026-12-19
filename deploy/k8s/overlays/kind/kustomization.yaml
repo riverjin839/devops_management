@@ -6,6 +6,10 @@ namespace: k8s-monitor
 resources:
   - ../../base
 
+# 컨테이너 권한 축소 + probe 보강 — dev·kind 먼저 (docs/DEPLOY_GUIDE.md §컨테이너 보안 설정)
+components:
+  - ../../components/hardening
+
 # ============================================
 # kind 로컬 개발 환경
 # namePrefix 없음 (서비스 디스커버리 깨짐 방지)

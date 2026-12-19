@@ -1,6 +1,6 @@
 # 문서 색인 (docs)
 
-PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.md) ·
+PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.md)(1.99.0 이전은 [changelog/archive-v1.0-1.99.md](changelog/archive-v1.0-1.99.md)) ·
 [CONTRIBUTING](../CONTRIBUTING.md) · [SECURITY](../SECURITY.md) 도 함께 참고.
 
 ## 운영 / 사용
@@ -8,7 +8,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [WIN_LOCAL_TEST_GUIDE.md](WIN_LOCAL_TEST_GUIDE.md) — Windows 로컬 테스트(VirtualBox + AlmaLinux kubeadm VM **2 클러스터** = 폐쇄망 동일 SSH/서버정보 + 멀티클러스터)
 - [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md) — 로컬(Docker Compose)·3단계 배포(kind / 폐쇄망 / 프로덕션) + 배포·실험 환경 지도(`labs/` · `scripts/deploy|lab`)
 - [ENVIRONMENT.md](ENVIRONMENT.md) — **환경변수 전수 레퍼런스**(`config.py` Settings 기준, 기본값·설명)
-- [BACKEND_REFERENCE.md](BACKEND_REFERENCE.md) — 백엔드 레퍼런스: Celery Beat 표(전수, CI 검사 대상)·헬스 체크 로직·PromQL 카드 (루트 CLAUDE.md 에서 이동)
+- [BACKEND_REFERENCE.md](BACKEND_REFERENCE.md) — 백엔드 레퍼런스: Celery Beat 표(전수, CI 검사 대상)·헬스 체크 로직·PromQL 카드·도메인별 모델 지도 (루트·`backend/CLAUDE.md` 에서 이동)
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — 이 환경 고유의 함정(Compose kubeconfig, PromQL offline) (루트 CLAUDE.md 에서 이동)
 - [AIRGAP_LLM_NEXUS.md](AIRGAP_LLM_NEXUS.md) — 폐쇄망 LLM(Ollama) 모델 수급(Nexus/오프라인)
 - [LLM_CHATBOT_SETUP.md](LLM_CHATBOT_SETUP.md) — Ollama 챗봇 연동 트러블슈팅 + K8s 운영 전용 모델(`pep-k8s-ops`)·챗봇 셋팅 가이드 (구성도 `diagrams/llm-chatbot-flow.drawio`)
@@ -30,9 +30,10 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 
 ## 화면 / 설계 레퍼런스
 - [DECISIONS.md](DECISIONS.md) — **결정 대장**(D-번호별 현행 여부 — 유효·대체됨→D-xxx·확인 필요, 결정일, 원천 문서 위치). 문서끼리 결정이 다르면 이 표가 원천
-- [SCREENS.md](SCREENS.md) — **화면 단위 명세서**(전 라우트의 UX/UI/Frontend/Backend/핵심 기능; 화면별 개선 요청 기록용)
+- [SCREENS.md](SCREENS.md) — **화면 단위 명세서 색인**(전 라우트의 UX/UI/Frontend/Backend/핵심 기능 — 화면 1개 = 파일 1개로 [`screens/`](screens/shell.md) 에, 화면별 개선 요청 기록용)
 - [KNOWLEDGE_BASE_DESIGN.md](KNOWLEDGE_BASE_DESIGN.md) — 지식 베이스 설계
 - [dc-inventory/DESIGN.md](dc-inventory/DESIGN.md) — **DC 인벤토리 설계·결정·2단계 구현 메모**: 랙·장비·케이블·IPAM 데이터 모델, 서버 단일 원본 통합(`dc_devices`), API·화면·단계별 계획·열린 질문
+- [design/](design/ROADMAP.md) — **디자인 운영 아카이브**(루트 `DESIGN.md` 에서 분리): 감사 라운드 원문 [`audits/R4-01~16.md`](design/audits/) · 1회차 [`audits/BASELINE.md`](design/audits/BASELINE.md) · 점검 이력 [`audits/LOG.md`](design/audits/LOG.md) · 고도화 로드맵 [`ROADMAP.md`](design/ROADMAP.md). 열린 백로그·현행 지표는 루트 `DESIGN.md`
 
 ## 릴리스 / 프로세스
 - [branch-tag-strategy.md](branch-tag-strategy.md) — 브랜치·태그·릴리스(SemVer, trunk)
@@ -60,7 +61,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
   - [02-design/nic-apply.md](02-design/nic-apply.md) — **NIC 적용(2차) 설계**: ring buffer·채널·offload·본딩 해시/LACP rate/miimon 을 서비스 구성 9번째 서비스 `nic` 으로 버전 관리·드리프트, **SSH 현재 값 수집(에이전트는 선택)**, SSH 적용(하위 인터페이스 순차·LACP 재집계 확인·데드맨 원복)·NetworkManager 영구 기록, 500노드 동시 상한. 2-a(설정 버전·드리프트·SSH 수집)·2-b(적용) 구현
   - [02-design/nic-bond-filter/README.md](02-design/nic-bond-filter/README.md) — **NIC 상태 본딩(bond0/bond1) 필터** 설계 메모와 정적 목업(`preview/mockups.html`): 인터페이스 표를 본딩 + 하위 + VLAN 단위로 좁히기, 표현 안 A/B, 실제 구현 시 변경 지점(목업만)
   - [02-design/devops-ai-assistant/README.md](02-design/devops-ai-assistant/README.md) — **DEVOPS AI ASSISTANT 설계**(상단 화면 검색 → 어시스턴트 아이콘, `/assistant` 사이드바: 새 대화·채팅·기능 센터·프로젝트, Claude 도구 호출 루프 + 읽기 전용 K8S/PEP 도구, 기능 센터 스킬 목록·생성·편집기(SKILL.md 호환·버전), 업무 관리 → LLM Wiki ingest/query/lint)와 동작하는 목업 `preview/mockups.html` (설계만)
-  - [02-design/unified-docs/README.md](02-design/unified-docs/README.md) — **통합 문서 계획**(상단바 앱 기능 제거 → 우측 챗봇 아이콘 단일 진입점, `/assistant/docs` 문서함: 문서 9종 한 시트·열람·묻기, `docs_search` 도구·근거 문서 인용, 결정 필요 6건)과 목업 `preview/mockups.html` (계획만)
+  - [02-design/unified-docs/README.md](02-design/unified-docs/README.md) — **통합 문서 계획**(상단바 앱 기능 제거 → 우측 챗봇 아이콘 단일 진입점 — 구현. 문서함·열람·묻기는 `/documents` 로 옮겨 구현(documents-hub), `docs_search` 도구·근거 문서 인용은 남음)과 목업 `preview/mockups.html`
   - [02-design/documents-hub/README.md](02-design/documents-hub/README.md) — **DOCUMENTS 고도화 아키텍처·계획**(`/documents` 문서 허브: 서비스×유형 매트릭스·문서 10종 한 시트, 자동 정리(작업 이력·장애 대응·운영 작업·SOP·오래됨) → 변경 제안 승인, LLM 위키 내장 소스 `pep_docs` 한 색인, MCP 서버/클라이언트, Jira 연결·이슈 만들기, Confluence 게시 매핑, 협업 상태 흐름, 결정 필요 8건)과 편집 가능 목업 `preview/mockups.html` (설계만)
   - [02-design/weknora-deerflow/README.md](02-design/weknora-deerflow/README.md) — **WeKnora · DeerFlow 적용 검토**: PEP LLM 위키·RAG·어시스턴트와의 대응, 적용 방식 후보(대체/사이드카/패턴 이식), 영향도·장단점·단계 계획(권고: WeKnora = 선택형 문서 파서 사이드카 PoC, DeerFlow = 심층 조사 패턴만 이식), 결정 필요 5건과 정적 목업 `preview/mockups.html` (계획만)
   - [02-design/spreadsheet/PLAN.md](02-design/spreadsheet/PLAN.md) — **시트(Excel 호환 문서) 계획 초안**: `/sheets` 목록·Excel 배치 편집기·xlsx 가져오기(호환 보고서 · 오류는 토스트, 실행 로그 화면 없음), xlsx 왕복 호환(백엔드 openpyxl I/O · 브라우저 수식 계산 · 미지원 파트 보관/복원), 데이터 모델·API·디자인 규칙 충돌·결정 사항과 정적 목업 `mockup.html` (계획만)

@@ -29,7 +29,7 @@ MAX_VALUE = 500
 _TOKEN = re.compile(r"\[[^\]]*\]|[^.\[]+")
 
 
-def _hash_value(v: Any) -> str:
+def hash_value(v: Any) -> str:
     return "sha256:" + hashlib.sha256(str(v).encode("utf-8", errors="replace")).hexdigest()[:12]
 
 
@@ -46,9 +46,9 @@ def normalize(kind: str, obj: dict[str, Any]) -> dict[str, Any]:
         if k in ("metadata", "status", "apiVersion", "kind"):
             continue
         if kind == "secrets" and k in _SECRET_FIELDS and isinstance(v, dict):
-            out[k] = {sk: _hash_value(sv) for sk, sv in v.items()}
+            out[k] = {sk: hash_value(sv) for sk, sv in v.items()}
         elif kind == "configmaps" and k == "binaryData" and isinstance(v, dict):
-            out[k] = {sk: _hash_value(sv) for sk, sv in v.items()}
+            out[k] = {sk: hash_value(sv) for sk, sv in v.items()}
         else:
             out[k] = v
     tmpl_meta = ((out.get("spec") or {}).get("template") or {}).get("metadata")

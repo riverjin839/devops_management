@@ -1,6 +1,6 @@
 # frontend/CLAUDE.md — 프론트엔드 작업 시 로드
 
-루트 `CLAUDE.md` 의 프론트엔드 세부. 화면별 명세는 `docs/SCREENS.md`, 구현 표준 원천은 `DESIGN_SYSTEM.md` §12.
+루트 `CLAUDE.md` 의 프론트엔드 세부. 화면별 명세는 `docs/screens/<slug>.md`(색인 `docs/SCREENS.md`), 구현 표준 원천은 `DESIGN_SYSTEM.md` §12.
 
 ## Tech Stack (프론트엔드 세부)
 
@@ -11,7 +11,7 @@
 
 ## UI Design System
 
-**화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/SCREENS.md` 섹션.**
+**화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/screens/<slug>.md`.**
 
 바탕 테마 17종(`manager` Manager 클래식 **기본**(D-262) / `light` 슬레이트 / `dark` / `comfort` 화이트+딥그린 / `high-contrast` 고대비 /
 `umber`·`umber-light` 유화 팔레트(움버+오커) / `plaster` 크림+슬레이트 블루 /
@@ -32,8 +32,8 @@
   차트·캔버스는 `--chart-*` 우선. 색과 라운딩은 테마마다 값이 달라지므로 고정값이 곧 버그다.
 - **카드는 `MacCard`(flat).** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
-- **D-263(2026-12-19, 1차 전환됨)**: `InfoHint` 는 아이콘 없이 라벨·머리글 자체 hover(라벨 안·바로 뒤에 둔다) · 상태 원·상태 열 없이 이상만 색 글자(`LEVEL_TEXT`·`LevelSr`, `LevelIcon` 은 없앰) · 라벨·머리글 `font-semibold text-foreground` · 둥근 모서리 기본(아래 모서리).
-- **모서리**: **기본은 둥근 모서리**(D-263 — 버튼·입력 6px, 카드·대화상자 8px) — 모든 `rounded-*` 가 `--corner` 배율(기본 1)을 곱하고, 설정 > 화면 「모서리」에서 각진 모서리(D-258)를 고를 수 있다.
+- **D-266(2026-12-19, 1차 전환됨)**: `InfoHint` 는 아이콘 없이 라벨·머리글 자체 hover(라벨 안·바로 뒤에 둔다) · 상태 원·상태 열 없이 이상만 색 글자(`LEVEL_TEXT`·`LevelSr`, `LevelIcon` 은 없앰) · 라벨·머리글 `font-semibold text-foreground` · 둥근 모서리 기본(아래 모서리).
+- **모서리**: **기본은 둥근 모서리**(D-266 — 버튼·입력 6px, 카드·대화상자 8px) — 모든 `rounded-*` 가 `--corner` 배율(기본 1)을 곱하고, 설정 > 화면 「모서리」에서 각진 모서리(D-258)를 고를 수 있다.
   코드는 토큰 클래스만 쓴다: 카드 `rounded-lg`(MacCard 내장) · 버튼/입력 `rounded-xl` · 글자 칩 `rounded`(알약형 `rounded-full` 은 점·아바타·스위치 전용). `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다.
   전 단계(`rounded`·`sm`·`md`·`lg`·`xl`·`2xl`)가 `--radius` 기준 theme-aware 다(P3).
 - **per-cluster 페이지는 `ClusterSidebar` `iconOnly` 필수.** 페이지 내 `<select>` 클러스터
@@ -57,7 +57,7 @@
   밀도 3종(콘솔/허브/문서, 그 외 `max-w-[NNNNpx]` 금지) · 글꼴은 번들 Pretendard 하나 + 시스템 스택 대체(웹폰트 CDN 금지 — npm 번들만, 새 화면도 화면별 글꼴 지정 금지 — ESLint `FONT_RE`, D-260) ·
   빈 상태는 `common/EmptyState` 만 · 카테고리 색은 `--chart-*` 만 · 이모지·⚠✓✗ 문자 아이콘 금지 ·
   모달 머리 아이콘 타일·측면 강조선(`border-l-4`)·`font-bold`·`text-3xl`+·focus 없는 hover 전용 버튼 금지(`.eslintrc.cjs` `SLOP_RE`) · 용어는 한국어 표준어(K8s·Pod·체크·Settings ✗ — 화면 표기는 K8S) ·
-  **설명은 hover**(§12.12.1 — 화면엔 값·상태·결과·오류만, "무엇/어떻게" 설명 문장·용어 설명은 `common/InfoHint`(아이콘 없이 라벨 hover, D-263)·`Tooltip` 뒤로, 목록 행은 식별자만 보이고 설명은 hover.
+  **설명은 hover**(§12.12.1 — 화면엔 값·상태·결과·오류만, "무엇/어떻게" 설명 문장·용어 설명은 `common/InfoHint`(아이콘 없이 라벨 hover, D-266)·`Tooltip` 뒤로, 목록 행은 식별자만 보이고 설명은 hover.
   휴대폰 앱처럼 **핵심 단어와 버튼만** — 라벨·버튼은 명사 1~2단어/동사 1개, 같은 뜻 중복 표시 금지).
 - **영역 패턴 먼저(`DESIGN_SYSTEM.md` §12.12.3).** 새 화면은 같은 영역 기존 화면 2~3개를 먼저 읽고 그 영역의 공용 컴포넌트·스타일 상수를
   재사용한다(예: DevOps Manager 목록 = 문제 먼저·「정상 N개」 접기·`LEVEL_TEXT`·`BTN`). 목업은 옆 화면과 나란히 스크린샷으로 비교한다.
@@ -100,3 +100,9 @@ All shared interfaces live in `src/types/index.ts`. Keep backend response shapes
 - Server state via TanStack Query hooks in `src/hooks/`.
 - Client/UI state via Zustand stores in `src/stores/`.
 - New UI components go in `src/components/<feature>/` with a barrel `index.ts`.
+
+## 화면 회귀(visual) 기준 이미지 갱신
+
+화면을 의도해서 바꿨으면 CI 와 같은 컨테이너에서 갱신하고 바뀐 PNG 를 같은 PR 에 커밋한다(대상 화면·fixture: `e2e/visual/`):
+`docker run --rm -v "$PWD":/w -v /w/node_modules -w /w mcr.microsoft.com/playwright:v1.63.0-noble sh -c "npm ci && npm run test:visual:update"` (`frontend/` 에서 실행).
+호스트에서 갱신하지 않는다 — 글꼴 렌더링이 달라 CI 가 전부 실패한다. 의도하지 않은 diff 는 CI 아티팩트 `visual-diff` 로 확인한다.

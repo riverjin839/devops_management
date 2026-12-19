@@ -1,9 +1,9 @@
 # TCPDUMP (드롭 추적, Drop Trace) — 계층별 패킷 드롭 위치 확정 설계
 
-> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/SCREENS.md` §TCPDUMP). 드롭 추적·이력·설정 탭은 설계 + 목업만. 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다(설정값·명령 템플릿을 고치면 명령 미리보기가 바로 바뀐다).
+> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/screens/manager-clusters-tcpdump.md`). 드롭 추적·이력·설정 탭은 설계 + 목업만. 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다(설정값·명령 템플릿을 고치면 명령 미리보기가 바로 바뀐다).
 > 같은 내용의 **편집형 Claude 디자인 캔버스**(아트보드 4개: 추적·tcpdump·이력·설정)가 있다 — 문구·표를 캔버스에서 고친 뒤 이 목업에 옮긴다.
 > 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ 새 뷰 `TCPDUMP` (`/manager/clusters/:clusterId/drop-trace` — 경로·코드 이름은 `drop-trace` 유지) — `Cilium BPF 추적`·`Cilium 데이터패스`·`패킷 흐름 분석` 옆.
-> 결정 후보 8(화면 규칙)은 **D-263** 으로 등록됐다(2026-12-19). 나머지 후보는 승인되면 D-264~ 로 올린다.
+> 결정 후보 8(화면 규칙)은 **D-266** 으로 등록됐다(2026-12-19). 나머지 후보는 승인되면 D-264~ 로 올린다.
 
 ## 1. 왜
 
@@ -35,7 +35,7 @@ LB IP 로 들어오는 연결이 **간헐적으로** 실패할 때(ECMP 로 여�
 디자인 규칙 적용(pep-ui-design · DESIGN_SYSTEM §12.12): 영역마다 MacCard 하나 + 시트, 라벨 1~2단어, 문제 먼저 정렬 + 정상은 「정상 N개」(OkFold)로 접힘,
 단일 `<h1>`(허브 머리), KPI 타일·카드 그리드·이모지·`font-bold` 없음, 컨트롤 32px, 카드 머리 41px `surface-container-high`·시트 머리 `SHEET_TH`(px-3 py-1.5).
 
-캔버스 검토에서 사용자가 정한 차이 — **D-263**(D-258 일부·§12.12.1 ⓘ·§12.12.3 상태 원 대체, 앱 코드 1차 전환됨). 목업의 hover 는 `InfoHint` 와 같은 모양(아이콘 없음, 키보드 포커스로도 열림).
+캔버스 검토에서 사용자가 정한 차이 — **D-266**(D-258 일부·§12.12.1 ⓘ·§12.12.3 상태 원 대체, 앱 코드 1차 전환됨). 목업의 hover 는 `InfoHint` 와 같은 모양(아이콘 없음, 키보드 포커스로도 열림).
 
 | 항목 | 현행 규칙 | 이 화면 |
 |---|---|---|
@@ -292,7 +292,7 @@ P0 만으로도 이번 같은 rp_filter 건은 **nstat `TcpExtIPReversePathFilte
 
 6. **tcpdump 지점은 역할(출발지·경유지·백엔드) 시트** — 지점 고르기 대화상자에서 등록 SSH 호스트·클러스터 노드·워크로드를 고른다(행 단위 클러스터는 §12.5 CIDR 계산기와 같은 폼 필드 예외). 페이지 클러스터는 ClusterSidebar 가 정한다.
 7. **`CapturePointSheet`·`PresetBar` 는 공용 부품** — 패킷 흐름 분석 ▸ 원격 tcpdump 도 P1 에서 같은 부품으로 바꾼다. 파드 캡처 기본은 `auto`(veth → debug).
-8. ~~화면 규칙 변경(§2 표)~~ → **D-263 등록(2026-12-19)**. 기존 화면 코드 전환(`InfoHint`·`LevelIcon` 호출부, `cornerStore` 기본값, 머리글 상수)은 별도 PR.
+8. ~~화면 규칙 변경(§2 표)~~ → **D-266 등록(2026-12-19)**. 기존 화면 코드 전환(`InfoHint`·`LevelIcon` 호출부, `cornerStore` 기본값, 머리글 상수)은 별도 PR.
 
 ## 8. 열린 질문
 

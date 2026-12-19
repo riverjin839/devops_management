@@ -136,7 +136,7 @@ function MetricBar({ icon, label, ratio, usage, req, lim }: {
       </div>
       <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
         {/* 폭은 값에 따라 달라지는 유일한 인라인 스타일 */}
-        <div className={`h-full rounded-full transition-[width] ${barCls}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full w-full origin-left transition-transform duration-300 ${barCls}`} style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 // K8S 인스펙터 ▸ 실행 — 좌: 그룹(DAY0~3·사용자)·영역·실행기·SSH 접속 / 우: 진행(실행기 단계 바·진행 막대) + 결과 시트.
 // 실행 중에는 SSE `step`·`item` 이벤트로 단계가 대기 → 진행(회전, 강조색) → 완료(채움)·실패(위험색)로 바뀌고,
-// 행은 대기 → 진행 → 결과(레벨 글자, D-263)로 바뀐다. 오류는 toast 로만 띄운다(실행 로그 영역 없음 — CLAUDE.md).
+// 행은 대기 → 진행 → 결과(레벨 글자, D-266)로 바뀐다. 오류는 toast 로만 띄운다(실행 로그 영역 없음 — CLAUDE.md).
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, ChevronRight, Play, Search, Square, X } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -67,8 +67,8 @@ function Progress({ live }: { live: Live }) {
             </span>
             {i < steps.length - 1 && (
               <span aria-hidden className="mx-2 mt-3 h-0.5 flex-1 overflow-hidden rounded-full bg-border">
-                <span className={cn('block h-full transition-[width] duration-500', s.status === 'failed' ? 'bg-status-critical' : 'bg-primary',
-                  s.status === 'done' || s.status === 'failed' ? 'w-full' : s.status === 'running' ? 'w-1/2' : 'w-0')} />
+                <span className={cn('block h-full w-full origin-left transition-transform duration-300', s.status === 'failed' ? 'bg-status-critical' : 'bg-primary',
+                  s.status === 'done' || s.status === 'failed' ? 'scale-x-100' : s.status === 'running' ? 'scale-x-50' : 'scale-x-0')} />
               </span>
             )}
           </li>
@@ -76,7 +76,7 @@ function Progress({ live }: { live: Live }) {
       </ol>
       <div className="flex items-center gap-3">
         <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="항목 진행">
-          <span className={cn('absolute inset-y-0 left-0 bg-primary transition-[width] duration-500', WIDTH_STEPS[Math.round(pct / 5)])} />
+          <span className={cn('absolute inset-0 origin-left bg-primary transition-transform duration-300', SCALE_STEPS[Math.round(pct / 5)])} />
           {!live.finished && <span className="absolute inset-0 animate-pulse bg-primary/10 motion-reduce:animate-none" />}
         </span>
         <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
@@ -89,9 +89,9 @@ function Progress({ live }: { live: Live }) {
     </div>
   );
 }
-// 진행 막대 너비 — 인라인 스타일 금지라 5% 단위 클래스로.
-const WIDTH_STEPS = ['w-0', 'w-[5%]', 'w-[10%]', 'w-[15%]', 'w-[20%]', 'w-[25%]', 'w-[30%]', 'w-[35%]', 'w-[40%]', 'w-[45%]', 'w-1/2',
-  'w-[55%]', 'w-[60%]', 'w-[65%]', 'w-[70%]', 'w-[75%]', 'w-[80%]', 'w-[85%]', 'w-[90%]', 'w-[95%]', 'w-full'];
+// 진행 막대 — 인라인 스타일 금지라 5% 단위 scaleX 클래스로(width 애니메이션 금지, DESIGN_SYSTEM §7).
+const SCALE_STEPS = ['scale-x-0', 'scale-x-[0.05]', 'scale-x-[0.1]', 'scale-x-[0.15]', 'scale-x-[0.2]', 'scale-x-[0.25]', 'scale-x-[0.3]', 'scale-x-[0.35]', 'scale-x-[0.4]', 'scale-x-[0.45]',
+  'scale-x-[0.5]', 'scale-x-[0.55]', 'scale-x-[0.6]', 'scale-x-[0.65]', 'scale-x-[0.7]', 'scale-x-[0.75]', 'scale-x-[0.8]', 'scale-x-[0.85]', 'scale-x-[0.9]', 'scale-x-[0.95]', 'scale-x-100'];
 
 function NodeHits({ nodes }: { nodes: InspectorNodeHit[] }) {
   return (

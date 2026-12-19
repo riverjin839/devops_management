@@ -6,7 +6,7 @@ type Side = 'top' | 'bottom' | 'left' | 'right';
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 
 /**
- * 설명이 붙을 요소 — InfoHint 를 둔 자리에서 찾는다(D-263: 설명은 라벨·머리글·제목 자체의 hover, ⓘ 아이콘 없음).
+ * 설명이 붙을 요소 — InfoHint 를 둔 자리에서 찾는다(D-266: 설명은 라벨·머리글·제목 자체의 hover, ⓘ 아이콘 없음).
  * 1) 감싼 요소가 글자를 직접 가지면 그 요소(`<label>대상 노드 <InfoHint/></label>`, `<th>이름 <InfoHint/></th>`)
  * 2) 아니면 바로 앞 형제 요소(`<h1>제목</h1>{titleExtra}` — PageHeader·MacCard 의 titleExtra)
  * 3) 둘 다 없으면 한 단계 위로 올라가 다시 본다(titleExtra 를 감싼 빈 span 등).
@@ -28,7 +28,7 @@ function findTarget(anchor: HTMLElement): HTMLElement | null {
 
 /**
  * 상시 설명 문장 대신 쓰는 hover 설명 — 아이콘을 그리지 않고, 놓인 자리의 라벨·머리글·제목(`findTarget`)에
- * 마우스를 올리거나 키보드로 포커스하면 툴팁을 띄운다(D-263). 스크린리더는 대상의 `aria-describedby` 로 읽는다.
+ * 마우스를 올리거나 키보드로 포커스하면 툴팁을 띄운다(D-266). 스크린리더는 대상의 `aria-describedby` 로 읽는다.
  * 화면 본문에는 데이터(값·건수·상태·시각)와 결과·오류 문구만 두고, "이건 무엇이다" 류 설명은 여기로 옮긴다(DESIGN_SYSTEM §12.12.1).
  */
 export function InfoHint({ text, label, side = 'top' }: { text: string; label?: string; side?: Side }) {

@@ -1,4 +1,4 @@
-// 상태 칸 — DevOps Manager 클러스터 목록과 같은 판정·같은 표시(레벨 글자 — 이상만 색, D-263 · 구성 문제, kubeconfig 없으면 「미등록」).
+// 상태 칸 — DevOps Manager 클러스터 목록과 같은 판정·같은 표시(레벨 글자 — 이상만 색, D-266 · 구성 문제, kubeconfig 없으면 「미등록」).
 import { Link } from 'react-router-dom';
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { cn } from '@/lib/utils';

@@ -8,6 +8,10 @@ namePrefix: dev-
 resources:
   - ../../base
 
+# 컨테이너 권한 축소 + probe 보강 — dev·kind 먼저 (docs/DEPLOY_GUIDE.md §컨테이너 보안 설정)
+components:
+  - ../../components/hardening
+
 patches:
   # Reduce replicas for dev environment
   - patch: |-

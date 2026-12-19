@@ -48,3 +48,10 @@ Database URL 생성
 {{- define "k8s-daily-monitor.databaseUrl" -}}
 postgresql://{{ .Values.secrets.databaseUser }}:{{ .Values.secrets.databasePassword }}@postgres:5432/k8s_monitor
 {{- end }}
+
+{{/*
+앱 Secret 이름 — secrets.existingSecret 을 주면 차트는 Secret 을 만들지 않고 그 이름을 참조한다
+*/}}
+{{- define "k8s-daily-monitor.secretName" -}}
+{{- .Values.secrets.existingSecret | default "k8s-monitor-secret" -}}
+{{- end }}

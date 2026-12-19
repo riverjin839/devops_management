@@ -9,6 +9,7 @@
 
 - 새 항목은 항상 `## [Unreleased]` 에 추가한다. 머지 결과에서 그 항목이 릴리스 섹션 안에 들어가
   있다면, 브랜치를 만든 뒤 릴리스가 끼어든 것이다 → main 을 머지하고 항목을 [Unreleased] 로 옮긴다.
+- 오래된 섹션을 `docs/changelog/archive-*.md` 로 원문 그대로 옮기는 것은 변경으로 보지 않는다.
 - 의도적인 위치 정리 PR 은 제목에 `[changelog-fix]` 를 붙인다. `chore(release): …` 도 예외.
 로직은 changelog_sections.py, 단위 테스트는 test_changelog_sections.py.
 """
@@ -25,6 +26,7 @@ from changelog_sections import EXEMPT_MARKER, is_exempt_title, section_changes  
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+ARCHIVE_DIR = REPO_ROOT / "docs/changelog"
 
 
 def read_at(ref: str) -> str | None:
@@ -50,7 +52,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{args.base_ref} 에 CHANGELOG.md 가 없음 — 검사 생략")
         return 0
 
-    problems = section_changes(base_text, CHANGELOG.read_text(encoding="utf-8"))
+    archives = [p.read_text(encoding="utf-8") for p in sorted(ARCHIVE_DIR.glob("archive-*.md"))]
+    problems = section_changes(base_text, CHANGELOG.read_text(encoding="utf-8"), archives)
     if not problems:
         print("[changelog-sections] OK — 이미 릴리스된 섹션은 그대로다")
         return 0

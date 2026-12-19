@@ -55,6 +55,7 @@ from app.routers import (
     reactions_router,
     mindmap_router,
     sheets_router,
+    doc_index_router,
     sheets_collab_router,
     chart_maker_router,
     management_server_router,
@@ -85,6 +86,7 @@ from app.routers import (
     ansible_inventories_router,
     auth_router,
     auth_oidc_router,
+    auth_token_sso_router,
     auth_ldap_router,
     auth_signup_router,
     audit_logs_router,
@@ -2943,7 +2945,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.166.1",
+    version="1.171.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3028,6 +3030,8 @@ app.add_middleware(MemoryWatchMiddleware, delta_mb=settings.mem_watch_delta_mb, 
 app.include_router(auth_router, prefix="/api/v1")
 # 사내 IdP SSO(OIDC) — 로그인 진입점이라 public. 설정 조회·수정·연결 확인은 엔드포인트가 require_admin.
 app.include_router(auth_oidc_router, prefix="/api/v1")
+# 사내 토큰 SSO(쿠키 토큰 + IAM 검증 API, D-264) — 로그인 진입점이라 public. 설정·연결 확인은 엔드포인트가 require_admin.
+app.include_router(auth_token_sso_router, prefix="/api/v1")
 # 사내 디렉터리(LDAP/AD) 설정 — 로그인은 /auth/login 이 처리하고, 이 라우터의 설정·연결 확인은 엔드포인트가 require_admin.
 app.include_router(auth_ldap_router, prefix="/api/v1")
 # 로그인 화면 가입 신청 — 신청 접수·공개 설정만 public, 설정·목록·승인·거절은 엔드포인트가 require_admin.
@@ -3070,6 +3074,7 @@ app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
 # 함께 편집 WebSocket — 전역 _auth 대신 핸들러가 query token 을 직접 검증(k8s_exec 와 같은 방식).
 app.include_router(sheets_collab_router, prefix="/api/v1")
 app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)
@@ -3195,7 +3200,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.166.1",
+        "version": "1.171.0",
         "status": "running"
     }
 

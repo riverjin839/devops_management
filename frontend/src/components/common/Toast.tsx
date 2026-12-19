@@ -15,9 +15,10 @@ export interface Toast {
   description?: string;
   durationMs?: number;      // 0 = 수동 dismiss
   action?: { label: string; onClick: () => void };
+  leaving?: boolean;
 }
 
-interface ToastInput extends Omit<Toast, 'id'> {
+interface ToastInput extends Omit<Toast, 'id' | 'leaving'> {
   id?: string;
 }
 
@@ -51,20 +52,46 @@ const VARIANT_META: Record<ToastVariant, { iconCls: string; icon: typeof CheckCi
 };
 
 const MAX_STACK = 5;
+// index.css .toast-exit 과 같은 값 — 나가는 동작은 들어오는 동작(--motion-base 200ms)보다 짧다.
+const EXIT_MS = 140;
+
+// 남은 시간을 들고 있어야 hover 로 멈췄다가 이어서 셀 수 있다.
+type DismissTimer = { handle?: ReturnType<typeof setTimeout>; deadline: number; remaining: number };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
-  // dismiss timers
-  const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const timers = useRef<Map<string, DismissTimer>>(new Map());
+  // 토스트 위에 마우스·포커스가 있는 동안 자동 닫기를 멈춘다 — 요청 ID 복사 중에 사라지지 않게.
+  const paused = useRef(false);
 
   const dismiss = useCallback((id: string) => {
     const t = timers.current.get(id);
     if (t) {
-      clearTimeout(t);
+      clearTimeout(t.handle);
       timers.current.delete(id);
     }
-    setToasts((xs) => xs.filter((x) => x.id !== id));
+    setToasts((xs) => xs.map((x) => (x.id === id ? { ...x, leaving: true } : x)));
+    setTimeout(() => setToasts((xs) => xs.filter((x) => x.id !== id)), EXIT_MS);
   }, []);
+
+  const pause = useCallback(() => {
+    paused.current = true;
+    timers.current.forEach((t) => {
+      if (!t.handle) return;
+      clearTimeout(t.handle);
+      t.handle = undefined;
+      t.remaining = Math.max(0, t.deadline - Date.now());
+    });
+  }, []);
+
+  const resume = useCallback(() => {
+    paused.current = false;
+    timers.current.forEach((t, id) => {
+      if (t.handle) return;
+      t.deadline = Date.now() + t.remaining;
+      t.handle = setTimeout(() => dismiss(id), t.remaining);
+    });
+  }, [dismiss]);
 
   const show = useCallback((input: ToastInput): string => {
     const id = input.id ?? `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -83,8 +110,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
     if (t.durationMs && t.durationMs > 0) {
-      const handle = setTimeout(() => dismiss(id), t.durationMs);
-      timers.current.set(id, handle);
+      const ms = t.durationMs;
+      timers.current.set(id, {
+        handle: paused.current ? undefined : setTimeout(() => dismiss(id), ms),
+        deadline: Date.now() + ms,
+        remaining: ms,
+      });
     }
     return id;
   }, [dismiss]);
@@ -95,14 +126,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const info    = useCallback((title: string, description?: string) => show({ variant: 'info',    title, description }), [show]);
 
   const dismissAll = useCallback(() => {
-    timers.current.forEach((t) => clearTimeout(t));
+    timers.current.forEach((t) => clearTimeout(t.handle));
     timers.current.clear();
     setToasts([]);
   }, []);
 
   // 언마운트 시 타이머 정리
   useEffect(() => () => {
-    timers.current.forEach((t) => clearTimeout(t));
+    timers.current.forEach((t) => clearTimeout(t.handle));
     timers.current.clear();
   }, []);
 
@@ -114,7 +145,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <ToastViewport toasts={toasts} onDismiss={dismiss} />
+      <ToastViewport toasts={toasts} onDismiss={dismiss} onPause={pause} onResume={resume} />
     </ToastContext.Provider>
   );
 }
@@ -147,13 +178,19 @@ export function useToastSafe(): ToastContextValue {
 }
 
 // ── Viewport (포털로 body 끝에 렌더) ───────────────────────────────────
-function ToastViewport({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: string) => void }) {
+function ToastViewport({ toasts, onDismiss, onPause, onResume }: {
+  toasts: Toast[]; onDismiss: (id: string) => void; onPause: () => void; onResume: () => void;
+}) {
   if (typeof document === 'undefined') return null;
   return createPortal(
     <div
       className="fixed top-4 right-4 z-[70] flex flex-col gap-2 pointer-events-none"
       aria-live="polite"
       aria-atomic="true"
+      onMouseEnter={onPause}
+      onMouseLeave={onResume}
+      onFocus={onPause}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onResume(); }}
     >
       {toasts.map((t) => <ToastCard key={t.id} toast={t} onDismiss={onDismiss} />)}
     </div>,
@@ -167,7 +204,7 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
   const rid = extractRequestId(toast.description);
   return (
     <div
-      className={`toast-enter pointer-events-auto w-[360px] max-w-[calc(100vw-2rem)] shadow-lg rounded-md border border-border overflow-hidden bg-card`}
+      className={`${toast.leaving ? 'toast-exit' : 'toast-enter'} pointer-events-auto w-[360px] max-w-[calc(100vw-2rem)] shadow-lg rounded-md border border-border overflow-hidden bg-card`}
       role="status"
     >
       <div className="flex items-start gap-2 px-3 py-2.5">
