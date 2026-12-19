@@ -11,6 +11,9 @@
 
 1.174.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **백엔드 부팅 경로의 미정의 이름** — `app/main.py` 의 projects 테이블 마이그레이션 실패 분기(`logger`)와 Isilon builtin 명령 시드의 무효 명령 분기(`_startup_log`)가 그 분기를 탈 때 원래 원인 대신 `NameError` 를 내던 것을 고쳤다(`uuid` 타입 주석도 import). `tests/test_main_undefined_names.py` 가 `pyflakes` 로 `main.py` 의 undefined name 을 막는다.
+
 ## [1.174.1] - 2026-12-19
 
 ### Added

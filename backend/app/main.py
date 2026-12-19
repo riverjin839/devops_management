@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+import uuid
 from contextlib import asynccontextmanager
 from typing import Callable
 
@@ -154,6 +155,7 @@ from app.models.user import User
 
 
 _log = logging.getLogger("k8s_monitor.migration")
+_startup_log = logging.getLogger("k8s_monitor.startup")
 
 
 def _ensure_pgvector_extension() -> None:
@@ -1021,7 +1023,7 @@ def _run_migrations():
                 label="projects table",
             )
         except Exception as e:
-            logger.warning(f"migration: projects table skipped ({e})")
+            _log.warning("migration: projects table skipped (%s)", e)
 
     if "work_items" in set(inspect(engine).get_table_names()):
         _safe_add_column("work_items", "project_id", "UUID REFERENCES projects(id) ON DELETE SET NULL")
@@ -2806,7 +2808,6 @@ async def lifespan(app: FastAPI):
     # 단, SECRET_KEY 안전성 검사는 예외 — 운영 배포에서 기본 키로 뜨는 것 자체가
     # 보안 사고이므로 여기서만 fail-fast 로 부팅을 막는다.
     _assert_secret_key_is_safe()
-    _startup_log = logging.getLogger("k8s_monitor.startup")
 
     # sync 라우트(89%) 가 공유하는 anyio 스레드풀을 기본값(40)보다 넉넉하게 —
     # §config.py sync_threadpool_size 주석 참고.
