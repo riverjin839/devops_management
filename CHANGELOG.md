@@ -9,7 +9,21 @@
 
 ## [Unreleased]
 
-1.173.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.174.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.174.0] - 2026-12-19
+
+### Added — TCPDUMP 여러 지점 동시 캡처
+- K8S 클러스터 ▸ 진단 ▸ **TCPDUMP**(`/manager/clusters/:id/tcpdump`) — 출발지·경유지 노드와 백엔드 파드에서 동시에 tcpdump 를 뜨고,
+  출발 포트를 고정한 테스트 호출(nc·curl·직접)로 호출 × 지점 시트를 만들어 유실 구간("lb → api-a 구간 유실")·RST·파드 응답 없음을 판정한다.
+  단계 칩(SSE)·명령 미리보기·클러스터별 프리셋(자격증명 없음). API `POST /topology-trace/tcpdump/multi/{plan,stream}`·`/tcpdump/pods`·`GET|PUT /tcpdump/presets`,
+  서비스 `services/tcpdump_multi.py`, 감사 `tcpdump.multi`·`tcpdump.presets`. 패킷 흐름 분석 ▸ 원격 tcpdump 탭에서 링크.
+- `StepRail` `orientation="horizontal"` — 한 줄 단계 칩 + 화살표(현재 = 강조색 채움, 끝남 = 옅은 강조색, 이후 = 회색 테두리).
+- **ⓘ 아이콘 없앰** — `InfoHint` 가 아이콘을 그리지 않고, 놓인 자리의 라벨·머리글·제목에 hover·키보드 포커스 툴팁을 붙인다(214곳 호출부는 그대로, 스크린리더는 `aria-describedby`).
+- **모서리 기본 둥글게** — 버튼·입력 6px, 카드·대화상자 8px. 저장돼 있던 「각진」은 1회 둥근 모서리로 옮기고, 각진 모양은 설정 > 화면 「모서리」에서 고른다.
+- **라벨·표 머리글 굵게** — 머리글 상수 27·`<th>` 92·필드 라벨 203곳을 `font-semibold text-foreground` 로.
+- **상태 원 대신 색 글자** — `LevelIcon` 을 없애고 DevOps Manager·K8S 인스펙터·Ansible 결과·K8S 변경·관계 표의 상태 열을 걷었다. 이상 행은 이름·사유가 상태색 글자(스크린리더용 레벨 이름 포함). 글자가 있는 `StatusBadge` 도 원을 그리지 않는다.
+- 남은 것: 글자 없이 상태 원만 쓰는 자리(`CIRCLE_ICON`·`StatusDot`·`StatusIcon` 등 약 60개 파일)는 2차에서 자리별로 바꾼다.
 
 ## [1.173.0] - 2026-12-19
 
@@ -23,22 +37,6 @@
 - `docs_search` 필터 `kind`(종류 목록)·`service`(서비스·클러스터 이름 일부 — 서비스 축이 생기기 전까지 분류·제목에서 찾음).
 - 새 도구 `doc_get`(지식, 읽기) — 문서 본문을 절(`heading`, 인용의 절 경로 그대로)·줄 범위(`lines` 12-30)로 읽는다. HTML 문서는 제목을 살린 평문으로 읽고, 가시 범위는 열람 화면과 같다. 읽은 부분도 「인용 문서」 시트에 절·줄 범위로 남는다.
 - 유형 필터는 유형 축(설계 `documents-hub` §7 결정 3) 뒤로 미룬다.
-
-### Added — TCPDUMP 여러 지점 동시 캡처
-
-- K8S 클러스터 ▸ 진단 ▸ **TCPDUMP**(`/manager/clusters/:id/tcpdump`) — 출발지·경유지 노드와 백엔드 파드에서 동시에 tcpdump 를 뜨고,
-  출발 포트를 고정한 테스트 호출(nc·curl·직접)로 호출 × 지점 시트를 만들어 유실 구간("lb → api-a 구간 유실")·RST·파드 응답 없음을 판정한다.
-  단계 칩(SSE)·명령 미리보기·클러스터별 프리셋(자격증명 없음). API `POST /topology-trace/tcpdump/multi/{plan,stream}`·`/tcpdump/pods`·`GET|PUT /tcpdump/presets`,
-  서비스 `services/tcpdump_multi.py`, 감사 `tcpdump.multi`·`tcpdump.presets`. 패킷 흐름 분석 ▸ 원격 tcpdump 탭에서 링크.
-- `StepRail` `orientation="horizontal"` — 한 줄 단계 칩 + 화살표(현재 = 강조색 채움, 끝남 = 옅은 강조색, 이후 = 회색 테두리).
-
-### Changed — 화면 규칙 D-266 전환 1차
-
-- **ⓘ 아이콘 없앰** — `InfoHint` 가 아이콘을 그리지 않고, 놓인 자리의 라벨·머리글·제목에 hover·키보드 포커스 툴팁을 붙인다(214곳 호출부는 그대로, 스크린리더는 `aria-describedby`).
-- **모서리 기본 둥글게** — 버튼·입력 6px, 카드·대화상자 8px. 저장돼 있던 「각진」은 1회 둥근 모서리로 옮기고, 각진 모양은 설정 > 화면 「모서리」에서 고른다.
-- **라벨·표 머리글 굵게** — 머리글 상수 27·`<th>` 92·필드 라벨 203곳을 `font-semibold text-foreground` 로.
-- **상태 원 대신 색 글자** — `LevelIcon` 을 없애고 DevOps Manager·K8S 인스펙터·Ansible 결과·K8S 변경·관계 표의 상태 열을 걷었다. 이상 행은 이름·사유가 상태색 글자(스크린리더용 레벨 이름 포함). 글자가 있는 `StatusBadge` 도 원을 그리지 않는다.
-- 남은 것: 글자 없이 상태 원만 쓰는 자리(`CIRCLE_ICON`·`StatusDot`·`StatusIcon` 등 약 60개 파일)는 2차에서 자리별로 바꾼다.
 
 ## [1.171.1] - 2026-12-19
 
