@@ -11,6 +11,10 @@
 
 1.169.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+
+- **DevOps 홈 ▸ OBSERVABILITY 바로가기 제거** — 관측 지표 화면(`/observability`)을 지운 뒤에도 남아 있던 홈 카드와 메인 레일 아이콘을 뺐다(서비스 5종). `docs/OBSERVABILITY_GUIDE.md` 는 화면 없이 남은 백엔드 API·push 수집기·지표 카탈로그 기준으로 고쳤다.
+
 ## [1.169.1] - 2026-12-19
 
 ### Changed — CHANGELOG 아카이브
