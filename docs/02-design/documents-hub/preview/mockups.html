@@ -646,6 +646,7 @@ const SIDE={
   <a class="it" data-go="home" data-k="home">${svg('grid')}전체<span class="n">318</span></a>
   <a class="it" data-go="home">${svg('file')}내 문서<span class="n">24</span></a>
   <a class="it" data-go="proposals" data-k="proposals">${svg('inbox')}제안함<span class="w" data-pend>4</span></a>
+  <a class="it" data-toast="업무 관리(/tasks-mgmt) 지금 화면으로 이동 — 계획·Jira·스프린트">${svg('circleCheck')}업무 관리</a>
   <a class="it" data-go="work" data-k="work">${svg('history')}작업 관리<span class="n" data-runn>2</span></a>
   <div class="grp">${svg('chevDown')}서비스<span class="n">8</span></div>
   <div class="sub"><a class="it" data-go="home">K8S<span class="n">87</span></a><a class="it" data-go="home">Cilium<span class="n">26</span></a><a class="it" data-go="home">Keycloak<span class="w">1</span></a><a class="it" data-go="home">Jenkins<span class="n">18</span></a><a class="it" data-go="home">ArgoCD<span class="n">13</span></a><a class="it" data-go="home">Nexus<span class="w">1</span></a><a class="it" data-go="home">MinIO<span class="n">9</span></a></div>
@@ -672,7 +673,7 @@ function shell(sec){
     <div class="body">${SIDE[s]?`<aside class="side">${SIDE[s]}</aside>`:''}<div class="main">${inner}</div></div></div></div>`;
 }
 
-const KEY='pep-docs-hub-mock-v8';
+const KEY='pep-docs-hub-mock-v9';
 const store=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return{}}};
 const lsSet=v=>{try{localStorage.setItem(KEY,v)}catch{}};
 document.querySelectorAll('.screen').forEach(shell);
