@@ -61,7 +61,7 @@ LB IP 로 들어오는 연결이 **간헐적으로** 실패할 때(ECMP 로 여�
 |---|---|
 | **프리셋** | select · 저장 · 이름(이름 바꾸기: 입력 + 확인/취소) · `+`(지금 설정으로 새 프리셋, 바로 이름 입력). 프리셋 = 지점 + 테스트 + 옵션(자격증명 없음). 공용(operator) / 내 것. 고치면 「변경됨」 |
 | **지점 시트** | 열 = 역할 · 대상(이름 · ×, 아랫줄에 클러스터/노드) · IP · 포트. 역할은 **출발지**(PEP 등록 SSH 호스트 또는 노드) · **경유지**(LB·ingress·게이트웨이 노드) · **백엔드**(네임스페이스/워크로드를 고르면 파드가 전부 행으로 들어온다). IP 를 비우면 자동(노드 InternalIP · 파드 IP — placeholder 로 보임), 포트를 비우면 테스트 포트. `+ 출발지` / `+ 경유지` / `+ 백엔드` |
-| **테스트 호출** | 세그먼트 `curl` · `nc` · `직접`. curl/nc 는 호출 대상(URL 또는 IP:포트, 보통 서비스 VIP), 직접은 명령 textarea(`{sport}` = 호출마다 바뀌는 출발지 포트). 횟수 · 간격(초) · 출발 포트 — 출발지 포트를 1씩 올려 **호출마다 패킷에서 구분**된다 |
+| **테스트 호출** | 세그먼트 `curl` · `nc` · `직접`. **보내는 곳** = 지점의 출발지 중 하나(그 호스트에 SSH 로 붙어 보낸다). **받는 곳** = `VIP` · 경유지 · 백엔드 파드 · `직접 입력` — VIP 면 경유지 DNAT 를 거치고, 경유지·파드로 바로 보내면 그 앞 구간을 건너뛰어 구간을 좁힌다. 고르면 아래 호출 주소(URL 또는 IP·호스트:포트)가 채워지고, 주소를 고치면 「직접 입력」. 직접은 명령 textarea(`{sport}` = 호출마다 바뀌는 출발지 포트). 횟수 · 간격(초) · 출발 포트 — 출발지 포트를 1씩 올려 **호출마다 패킷에서 구분**된다 |
 | **파드 캡처** | 세그먼트 `auto` · `veth` · `debug`. veth = 파드가 있는 노드에 SSH 로 붙어 그 파드의 `lxc…` 인터페이스에서, debug = `kubectl debug` 임시 컨테이너(netshoot)로 파드 네임스페이스 안 `eth0` 에서, auto = veth 실패 시 debug |
 | **옵션** | 프로토콜 · 필터 추가(지점별 자동 필터 뒤에 `and` 로 붙음, hover 에 예시) · 시간(초, 상한 — 최소 횟수 × (5 + 간격) + 2) · 패킷 수(`-c`) · 저장 길이(`-s`) |
 | **실행** | hover 에 순서: ① 전 지점 캡처 시작 ② 준비 확인 ③ 테스트 호출 ④ 2초 뒤 캡처 종료. 읽기 전용 · 자격증명 미저장 |
@@ -182,7 +182,7 @@ pwru/perf 는 kprobe 를 거는 특권 작업이라 그 약속을 깬다. → �
 
 `DropTracePreset` (프리셋 1개 = 1행) — `id, name, owner_id, shared, points JSONB, test JSONB, options JSONB, updated_at`.
 - `points` = `[{role: src|hop|pod, kind: ssh_host|node|workload, cluster_id, ref, ip?, port?}]` — 백엔드는 워크로드(`ns/name`)로 저장하고 실행 시 파드로 펼친다. `ip`·`port` 는 운영자가 덮어쓴 값만(비면 실행 시 해석).
-- `test` = `{method: curl|nc|custom, target, custom_cmd, count, gap, sport}`, `options` = `{proto, extra_filter, duration, packets, snaplen, pod_capture: auto|veth|debug}`.
+- `test` = `{method: curl|nc|custom, sender, dest: vip|point:<이름>|manual, target, custom_cmd, count, gap, sport}`, `options` = `{proto, extra_filter, duration, packets, snaplen, pod_capture: auto|veth|debug}`.
 - 자격증명은 저장하지 않는다.
 `DropTraceRun` 에 `kind`(`trace` · `tcpdump`) 컬럼을 두어 tcpdump 탭 실행도 이력에 같이 남긴다.
 

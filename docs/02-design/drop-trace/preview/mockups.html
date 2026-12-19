@@ -214,7 +214,9 @@ pre.out .m{color:hsl(var(--muted-foreground))}
             <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn s" id="addSrc" title="PEP 등록 SSH 호스트 또는 노드">+ 출발지</button><button class="btn s" id="addHop" title="LB·ingress·게이트웨이 노드">+ 경유지</button><button class="btn s" id="addPod" title="네임스페이스·워크로드를 고르면 파드 전부">+ 백엔드</button></div></div>
           <div><span class="lbl" title="전 지점 캡처가 준비되면 출발지에서 보낸다. 출발지 포트를 1씩 올려 매 호출이 패킷에서 구분된다">테스트 호출</span>
             <div class="seg" role="radiogroup" aria-label="테스트 방식" id="methodSeg" style="margin:4px 0 6px"></div>
-            <input class="in mono" data-td="tTarget" aria-label="호출 대상" title="URL 또는 IP:포트. 보통 서비스 VIP">
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><label class="lbl" for="tdSender" style="width:64px;flex:none" title="테스트를 보낼 곳 — 지점의 출발지 중 하나. 그 호스트에 SSH 로 붙어 보낸다(자격증명 미저장)">보내는 곳</label><select class="in" id="tdSender" style="flex:1"></select></div>
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px" id="tdDestRow"><label class="lbl" for="tdDest" style="width:64px;flex:none" title="호출이 향할 곳. VIP 로 보내면 경유지(LB·DNAT)를 거치고, 경유지나 백엔드 파드로 바로 보내면 그 앞 구간을 건너뛴다 — 구간을 좁힐 때 쓴다. 고르면 아래 주소가 채워지고, 주소를 직접 고치면 「직접 입력」">받는 곳</label><select class="in" id="tdDest" style="flex:1"></select></div>
+            <input class="in mono" data-td="tTarget" aria-label="호출 주소" title="URL 또는 IP·호스트:포트">
             <textarea class="in" data-td="tCustom" rows="2" aria-label="직접 명령" title="{sport} = 호출마다 바뀌는 출발지 포트" hidden></textarea>
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px">
               <label class="lbl v" title="보낼 횟수. 백엔드가 여러 개면 파드마다 한 번 이상 가도록 넉넉히">횟수<input class="in mono" data-td="tCount"></label>
@@ -465,9 +467,11 @@ let tdRan = true;
 let tdOkOpen = false;
 let tdSel = null;
 
+const hostPort = (t) => { const h = t.replace(/^https?:\/\//, '').split('/')[0]; return h.includes(':') ? h : h + (t.startsWith('http:') ? ':80' : t.startsWith('https:') ? ':443' : ''); };
 function loadPreset(id) {
   tdId = id;
   td = clone(saved[id]);
+  td.vipTarget = hostPort(td.tTarget); td.dest = 'vip'; td.sender = '';
   tdSel = null;
   $('#tdDirty').hidden = true;
   $('#preset').innerHTML = Object.entries(saved).map(([k, p]) => `<option value="${k}"${k === id ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
@@ -482,7 +486,15 @@ $('#presetRename').onclick = () => renaming(true);
 $('#presetNew').onclick = () => { const id = 'n' + Object.keys(saved).length; saved[id] = { ...clone(td), name: '새 프리셋' }; loadPreset(id); renaming(true); };
 $('#presetOk').onclick = () => { const name = $('#presetName').value.trim(); if (!name) return; saved[tdId].name = name; $('#preset').selectedOptions[0].textContent = name; renaming(false); };
 $('#presetCancel').onclick = () => renaming(false);
-$$('[data-td]').forEach((el) => el.addEventListener('input', () => { td[el.dataset.td] = el.value; tdChange(); }));
+$$('[data-td]').forEach((el) => el.addEventListener('input', () => { td[el.dataset.td] = el.value; if (el.dataset.td === 'tTarget') td.dest = 'manual'; tdChange(); }));
+$('#tdSender').onchange = (e) => { td.sender = e.target.value; tdChange(); };
+$('#tdDest').onchange = (e) => {
+  const v = e.target.value; const p = td.pts.find((x) => 'pt:' + x.name === v); const vp = td.vipTarget.split(':')[1];
+  const hp = v === 'vip' ? td.vipTarget : p ? `${p.ip || p.autoIp}:${p.role === 'pod' ? (p.port || vp) : vp}` : null;
+  td.dest = v;
+  if (hp) td.tTarget = td.method === 'curl' ? (hp.endsWith(':443') ? 'https://' + hp.replace(/:443$/, '') : 'http://' + hp) + '/healthz' : hp;
+  $('[data-td="tTarget"]').value = td.tTarget; tdChange();
+};
 $('#addSrc').onclick = () => { td.pts.unshift(srcPt({ name: 'bastion-01', sub: 'SSH 호스트', ip: '10.20.5.16' })); tdChange(); };
 $('#addHop').onclick = () => { const at = td.pts.findIndex((e) => e.role === 'pod'); td.pts.splice(at < 0 ? td.pts.length : at, 0, hopPt(HOPS[1])); tdChange(); };
 $('#addPod').onclick = () => { td.pts.push(...podPts('kube-system/coredns')); tdChange(); };
@@ -498,7 +510,8 @@ function tdModel() {
   const srcs = td.pts.filter((e) => e.role === 'src');
   const hops = td.pts.filter((e) => e.role === 'hop');
   const backs = td.pts.filter((e) => e.role === 'pod');
-  const client = srcs[0] ? addr(srcs[0]) : '10.20.5.17';
+  const sender = srcs.find((e) => e.name === td.sender) || srcs[0];
+  const client = sender ? addr(sender) : '10.20.5.17';
   const bport = (e) => e.port || vport;
   const pr = td.proto === 'any' ? '' : td.proto + ' ';
   // 경유지는 들어온 쪽(클라이언트→VIP)과 나간 쪽(SNAT 후 →파드 IP)을 함께 잡아야 해서 필터가 둘로 갈린다
@@ -526,7 +539,7 @@ function tdModel() {
     const k = backs.length ? ORDER[i % ORDER.length] % backs.length : -1;
     return { i, sport: sp0 + i, k, bad: k === badIdx };
   });
-  return { n, vip, vport, addr, srcs, hops, backs, client, bport, ifaceOf, viaOf, cmdOf, testCmd, badIdx, calls };
+  return { n, vip, vport, addr, srcs, hops, backs, sender, client, bport, ifaceOf, viaOf, cmdOf, testCmd, badIdx, calls };
 }
 
 function renderTd() {
@@ -546,7 +559,11 @@ function renderTd() {
     tdChange();
   }));
   $$('#podSeg button').forEach((b) => b.addEventListener('click', () => { td.podMode = b.dataset.pm; tdChange(); }));
-  $('[data-td="tTarget"]').hidden = td.method === 'custom';
+  $('[data-td="tTarget"]').hidden = $('#tdDestRow').hidden = td.method === 'custom';
+  const vipPort = td.vipTarget.split(':')[1];
+  $('#tdSender').innerHTML = M.srcs.map((e) => `<option value="${esc(e.name)}"${e === M.sender ? ' selected' : ''}>${esc(e.name)} · ${M.addr(e)}</option>`).join('');
+  $('#tdDest').innerHTML = [['vip', 'VIP · ' + td.vipTarget], ...M.hops.map((e) => ['pt:' + e.name, `경유지 ${e.name} · ${M.addr(e)}:${vipPort}`]), ...M.backs.map((e) => ['pt:' + e.name, `백엔드 ${short(e.name)} · ${M.addr(e)}:${M.bport(e)}`]), ['manual', '직접 입력']]
+    .map(([v, t]) => `<option value="${esc(v)}"${v === td.dest ? ' selected' : ''}>${esc(t)}</option>`).join('');
   $('[data-td="tCustom"]').hidden = td.method !== 'custom';
 
   $('#ptBody').innerHTML = td.pts.map((e, i) => `<tr><td>${ROLE[e.role]}</td>`
@@ -558,7 +575,7 @@ function renderTd() {
 
   $('#tdCmdCount').textContent = td.pts.length + 1;
   $('#tdCmds').innerHTML = `<table class="sheet"><thead><tr><th style="width:16%">지점</th><th style="width:9%">방식</th><th>명령</th></tr></thead><tbody>`
-    + `<tr><td style="font-weight:600">테스트</td><td>${M.srcs[0] ? 'SSH ' + esc(M.srcs[0].name) : '—'}</td><td class="mono wrap">${esc(M.testCmd)}</td></tr>`
+    + `<tr><td style="font-weight:600">테스트</td><td>${M.sender ? 'SSH ' + esc(M.sender.name) : '—'}</td><td class="mono wrap">${esc(M.testCmd)}</td></tr>`
     + td.pts.map((e) => `<tr><td><a class="id" href="#">${esc(e.name)}</a></td><td>${M.viaOf(e)}</td><td class="mono wrap">${esc(M.cmdOf(e))}</td></tr>`).join('')
     + '</tbody></table>';
 
