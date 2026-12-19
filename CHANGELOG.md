@@ -11,6 +11,16 @@
 
 1.174.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **K8S 인스펙터 ▸ 모범 사례** — 워크로드(Deployment·StatefulSet·DaemonSet·CronJob) 파드 템플릿을 규칙 9개(root 실행·특권·호스트 네임스페이스·hostPath 쓰기·limits/requests 없음·readiness 없음·latest 태그·PDB 없음)로 판정한다. 문제만 시트로, 정상은 접는다. 규칙 끄기·제외 네임스페이스는 「규칙」(admin, AppSetting `k8s_audit.settings`).
+  Backend: `GET /k8s/{id}/audit/best-practices` · `GET|PUT /k8s-audit/settings`.
+- **K8S 인스펙터 ▸ 업그레이드 영향** — 목표 버전까지 올리면 제거되는 API 를 쓰는 리소스(managedFields·last-applied 기준)와 Helm 릴리스 매니페스트, 단계별 제거 API, kubelet 버전 차이를 보인다.
+  Backend: `GET /k8s/{id}/audit/upgrade?target=1.NN`.
+- **K8S 상세 관리 서랍 ▸ 경로 탭**(Service·Ingress) — Ingress → Service → EndpointSlice → Pod → 컨테이너 포트를 구간별로 판정한다(준비된 엔드포인트 0·라벨 맞는 Pod 없음·targetPort 불일치, 적용 NetworkPolicy 수).
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/path`.
+- **읽기 전용 MCP 서버** — 외부 AI 클라이언트가 `POST /api/v1/mcp`(Streamable HTTP, JSON 응답)로 클러스터 목록·리소스 정의(Secret 값은 해시)·변경 기록·모범 사례·업그레이드 영향·경로 진단을 조회한다. 쓰기 도구는 없다. 설정 ▸ MCP 에서 켜고(기본 꺼짐) 도구를 허용하며, 토큰은 각자 발급(원문은 한 번만, SHA-256 해시만 저장)하고 토큰 소유자의 클러스터 read 범위를 따른다. 호출은 감사 로그 `mcp.tool_call`.
+  Backend: 새 테이블 `mcp_tokens` · `GET|PUT /mcp/settings` · `GET|POST /mcp/tokens` · `DELETE /mcp/tokens/{id}`.
+
 ## [1.174.1] - 2026-12-19
 
 ### Added

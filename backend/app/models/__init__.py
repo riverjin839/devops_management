@@ -79,6 +79,7 @@ from app.models.llm_ops import (
     LlmWikiSource,
 )
 from app.models.k8s_change import K8sResourceChange, K8sResourceState
+from app.models.mcp_token import McpToken
 from app.models.service_config import (
     ServiceConfigApplyRun,
     ServiceConfigChange,
@@ -232,6 +233,7 @@ __all__ = [
     "ServiceConfigChange",
     "K8sResourceState",
     "K8sResourceChange",
+    "McpToken",
     "CommonServiceInstance",
     "CommonServiceCredential",
     "CommonServiceLink",
