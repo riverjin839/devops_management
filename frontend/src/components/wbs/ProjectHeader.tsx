@@ -129,8 +129,8 @@ export function ProjectHeader({ project, onDeleted }: Props) {
           <div className="h-2 rounded-full bg-secondary overflow-hidden" role="progressbar"
             aria-label={`${project.name} 달성률`} aria-valuenow={project.achievementRate} aria-valuemin={0} aria-valuemax={100}>
             <div
-              className={`h-full rounded-full transition-[width] ${dot}`}
-              style={{ width: `${project.achievementRate}%` }}
+              className={`h-full w-full origin-left transition-transform duration-300 ${dot}`}
+              style={{ transform: `scaleX(${project.achievementRate / 100})` }}
             />
           </div>
         </div>

@@ -6,7 +6,7 @@ import type {
   AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
   HomePrefs, K8sPodsSummaryResponse,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
-  MyAssigneeResponse, Notice, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
+  MyAssigneeResponse, Notice, OperationLevelItem, ProjectListResponse, SavedScript, SheetDocSummary,
   UiSettings, WeeklyReport, WeeklyReportSettings, WorkGuideListResponse, WorkItem, WorkItemListResponse,
 } from '../../src/types';
 import type { NodeSummary } from '../../src/services/api';
@@ -86,18 +86,6 @@ const opsSummary: ClusterCheckSummary[] = [
   { clusterId: PROD, status: 'warning', counts: { healthy: 16, warning: 2, critical: 0, none: 0 }, total: 18, problems: [] },
   { clusterId: STG, status: 'healthy', counts: { healthy: 18, warning: 0, critical: 0, none: 0 }, total: 18, problems: [] },
   { clusterId: DEV, status: 'critical', counts: { healthy: 15, warning: 2, critical: 1, none: 0 }, total: 18, problems: [] },
-];
-const catalogItem = (id: string, name: string, category: string, execTech: string, lastStatus: string): OpsCheckCatalogItem => ({
-  source: 'deep_check', itemRefId: id, name, checkType: id, category, execTech, requiresCredentials: false, enabled: true, lastStatus, lastRunAt: T,
-});
-const opsCatalog: OpsCheckCatalogItem[] = [
-  catalogItem('cert_expiry', '인증서 만료', 'k8s', 'kubectl', 'warning'),
-  catalogItem('etcd_health', 'etcd 상태', 'k8s', 'kubectl', 'healthy'),
-  catalogItem('node_ready', '노드 Ready', 'k8s', 'kubectl', 'healthy'),
-  catalogItem('cilium_status', 'Cilium 상태', 'network', 'kubectl', 'warning'),
-  catalogItem('ntp_sync', '시간 동기', 'os', 'ssh', 'healthy'),
-  catalogItem('disk_usage', '디스크 사용률', 'os', 'ssh', 'healthy'),
-  catalogItem('minio_health', 'MinIO 상태', 'storage', 'http', 'healthy'),
 ];
 
 const GiB = 1024 ** 3;
@@ -250,7 +238,6 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/manager/devops': managerDevops,
   'GET /api/v1/manager/charts': managerCharts,
   'GET /api/v1/ops-checks/summary': opsSummary,
-  [`GET /api/v1/ops-checks/catalog/${PROD}`]: opsCatalog,
   [`GET /api/v1/k8s/${PROD}/allocation/nodes`]: allocNodes,
   [`GET /api/v1/k8s/${PROD}/allocation/namespaces`]: allocNamespaces,
   [`GET /api/v1/k8s/${PROD}/allocation/pods-summary`]: podsSummary,

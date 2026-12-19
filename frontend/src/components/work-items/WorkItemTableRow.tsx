@@ -13,7 +13,7 @@ import { WorkItemActionsMenu } from './WorkItemActionsMenu';
 import type { WorkItemColumnKey } from './workItemColumns';
 import { fieldClass } from '@/components/ui/input';
 
-// 업무 단계는 상태가 아니라 종류라 chart 토큰(lib/statusColors.ts 와 같은 매핑), 완료는 무채색(D-119).
+// 업무 단계는 상태가 아니라 종류라 chart 토큰, 완료는 무채색(D-119).
 const KS_DOT: Record<string, string> = {
   backlog: 'bg-chart-8', todo: 'bg-chart-1', in_progress: 'bg-chart-3',
   review_test: 'bg-chart-4', done: 'bg-muted-foreground/40',

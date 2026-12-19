@@ -64,7 +64,7 @@ interface ServiceSidebarProps {
 }
 
 /**
- * 서비스 선택 아이콘 레일 — Settings→서비스 목록(useServiceCatalog)을 메인 사이드바 옆에
+ * 서비스 선택 아이콘 레일 — 서비스 목록을 메인 사이드바 옆에
  * k8s 클러스터 사이드바와 같은 형태(아이콘 전용 56px 레일)로 표시. 지식 허브 등에서 서비스 필터.
  */
 export function ServiceSidebar({ services, selectedKey, onSelect, allLabel = '전체' }: ServiceSidebarProps) {

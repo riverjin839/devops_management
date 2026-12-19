@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { clustersApi, healthApi, historyApi } from '@/services/api';
+import { clustersApi, healthApi } from '@/services/api';
 import { useClusterStore } from '@/stores/clusterStore';
-import { Cluster, Addon, ClusterManageUpdate } from '@/types';
+import { Cluster, ClusterManageUpdate } from '@/types';
 import { parseUTC } from '@/lib/utils';
 
 // Query Keys
@@ -12,7 +12,6 @@ export const queryKeys = {
   summary: ['summary'] as const,
   logs: (clusterId?: string) => ['logs', clusterId] as const,
   kubeconfig: (id: string) => ['kubeconfig', id] as const,
-  statusBreakdown: (id: string) => ['clusterStatusBreakdown', id] as const,
 };
 
 // Clusters
@@ -45,20 +44,6 @@ export function useCluster(id: string) {
       return data.data;
     },
     enabled: !!id,
-  });
-}
-
-/** 클러스터 종합 상태 원인 — 호출할 때마다 서버가 재집계해 최신값을 준다(멱등). */
-export function useClusterStatusBreakdown(id: string | undefined) {
-  return useQuery({
-    queryKey: queryKeys.statusBreakdown(id || ''),
-    queryFn: async () => {
-      const { data } = await clustersApi.getStatusBreakdown(id!);
-      return data;
-    },
-    enabled: !!id,
-    staleTime: 30 * 1000,
-    refetchInterval: 30 * 1000,
   });
 }
 
@@ -167,108 +152,5 @@ export function useAddons(clusterId: string) {
     },
     enabled: !!clusterId,
     refetchInterval: 30000,
-  });
-}
-
-// Create Addon
-export function useCreateAddon() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (data: Partial<Addon>) => healthApi.createAddon(data),
-    onSuccess: (_, variables) => {
-      const clusterId = variables.clusterId;
-      if (clusterId) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.addons(clusterId) });
-      }
-    },
-  });
-}
-
-export function useUpdateAddon() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<Addon> }) =>
-      healthApi.updateAddon(id, data),
-    onSuccess: (_, variables) => {
-      const clusterId = variables.data.clusterId;
-      if (clusterId) {
-        queryClient.invalidateQueries({ queryKey: queryKeys.addons(clusterId) });
-      }
-    },
-  });
-}
-
-export function useDeleteAddon() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ addonId }: { addonId: string; clusterId: string }) =>
-      healthApi.deleteAddon(addonId),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.addons(variables.clusterId) });
-    },
-  });
-}
-
-// Health Check
-export function useHealthCheck() {
-  const queryClient = useQueryClient();
-  const { setIsChecking, setLastCheckTime } = useClusterStore();
-
-  return useMutation({
-    mutationFn: (clusterId: string) => healthApi.runCheck(clusterId),
-    onMutate: () => {
-      setIsChecking(true);
-    },
-    onSuccess: async (_, clusterId) => {
-      setLastCheckTime(new Date().toISOString());
-      // refetchQueries: invalidate + 즉시 refetch 보장
-      await Promise.all([
-        queryClient.refetchQueries({ queryKey: queryKeys.addons(clusterId) }),
-        queryClient.refetchQueries({ queryKey: queryKeys.cluster(clusterId) }),
-        queryClient.refetchQueries({ queryKey: queryKeys.summary }),
-        queryClient.refetchQueries({ queryKey: queryKeys.logs() }),
-      ]);
-    },
-    // 실패 사유는 호출 화면의 실행 로그(RunLogPanel)가 보여준다(D-128).
-    onSettled: () => {
-      setIsChecking(false);
-    },
-  });
-}
-
-export function useAddonHealthCheck() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ clusterId, addonId }: { clusterId: string; addonId: string }) =>
-      healthApi.runAddonCheck(clusterId, addonId),
-    onSuccess: async (_, { clusterId }) => {
-      await Promise.all([
-        queryClient.refetchQueries({ queryKey: queryKeys.addons(clusterId) }),
-        queryClient.refetchQueries({ queryKey: queryKeys.cluster(clusterId) }),
-        queryClient.refetchQueries({ queryKey: queryKeys.summary }),
-        queryClient.refetchQueries({ queryKey: queryKeys.logs() }),
-      ]);
-    },
-  });
-}
-
-// Recent Check History — cluster × time Heat Map (DESIGN_SYSTEM §5③).
-// pageSize 는 백엔드 상한(100, history 라우터 page_size le=100)까지 최대로 잡아 heat map 이
-// "여러 클러스터 × 최근 N일" 을 최대한 커버하게 한다. 날짜 구간 필터는 백엔드에 없어
-// 컴포넌트 쪽에서 클라이언트 필터링한다.
-export function useCheckHistoryHeatmap() {
-  return useQuery({
-    // queryKeys.logs() 와 동일한 키 — Run Check 뮤테이션이 이 키를 invalidate 하므로
-    // 점검 실행 직후 heat map 도 함께 갱신된다.
-    queryKey: queryKeys.logs(),
-    queryFn: async () => {
-      const { data } = await historyApi.getLogs(undefined, 1, 100);
-      return data?.data ?? [];
-    },
-    refetchInterval: 60000,
   });
 }

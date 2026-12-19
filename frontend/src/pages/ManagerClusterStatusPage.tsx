@@ -23,7 +23,7 @@ const COUNT = 'text-xs tabular-nums text-muted-foreground';
 const ROW = 'grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-b-0 hover:bg-secondary/60';
 const MORE = 'flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-/** 지금 문제 — 첫 화면 「모든 문제」 탭과 같은 판정(`collectIssues`)을 이 클러스터만. */
+/** 지금 문제 — 클러스터 문제 판정(`collectIssues`)을 이 클러스터만. */
 function IssuesCard({ c }: { c: ManagerCluster }) {
   const rows = collectIssues([c]);
   return (

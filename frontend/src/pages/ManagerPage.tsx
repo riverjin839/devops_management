@@ -1,5 +1,6 @@
 // K8S(`/manager`, DevOps 홈 `/` 의 첫 바로가기) — 여러 클러스터를 한 화면에서. 클러스터 시트
-// (운영 레벨별·문제 먼저·정상 접기, 열 = K8S·노드 OS·앱·점검), 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 모든 문제 / 구성 / NIC(클러스터별 NIC 인벤토리).
+// (운영 레벨별·문제 먼저·정상 접기, 열 = K8S·노드 OS·앱·점검), 그 아래 「추이」 차트(실시간 갱신·접기). 탭: 상태 / 구성 / NIC(클러스터별 NIC 인벤토리).
+// 「모든 문제」 탭은 뺐다(2026-12-19) — 문제는 상태 탭 클러스터 시트(문제 먼저)와 클러스터 화면 상태 탭에서 본다.
 // AI 운영(K8S LLM OPS)과 DevOps 서비스 목록은 K8S 화면이 아니라 탭에서 뺐다(2026-12-17 목업) — 알림·설정 링크가 쓰는
 // 숨김 주소 `?tab=ai`·`?tab=devops` 로만 열린다.
 import { useState } from 'react';
@@ -11,11 +12,11 @@ import { PageShell } from '@/components/common/PageShell';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
-import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerIssues, ManagerNicTab } from '@/components/manager';
-import { BTN, allIssues } from '@/components/manager/shared';
+import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerNicTab } from '@/components/manager';
+import { BTN } from '@/components/manager/shared';
 
-type Tab = 'status' | 'issues' | 'config' | 'nic' | 'ai' | 'devops';
-const TAB_IDS: readonly Tab[] = ['status', 'issues', 'config', 'nic', 'ai', 'devops'];
+type Tab = 'status' | 'config' | 'nic' | 'ai' | 'devops';
+const TAB_IDS: readonly Tab[] = ['status', 'config', 'nic', 'ai', 'devops'];
 
 export function ManagerPage() {
   const qc = useQueryClient();
@@ -35,12 +36,10 @@ export function ManagerPage() {
     setParams(next, { replace: true });
   };
   const dv = useManagerDevops();
-  const issues = allIssues(clusters, dv.data?.items ?? []);
   const configN = clusters.reduce((a, c) => a + c.k8s.services.concat(c.os.services).filter((s) => s.driftNodes > 0).length, 0);
 
   const TABS: [Tab, string, number, boolean][] = [
     ['status', '상태', 0, false],
-    ['issues', '모든 문제', issues.length, issues.some((i) => i.level === 'critical')],
     ['config', '구성', configN, false],
     ['nic', 'NIC', 0, false],
   ];
@@ -78,8 +77,6 @@ export function ManagerPage() {
         <ManagerAiTab />
       ) : tab === 'devops' ? (
         <ManagerDevopsList data={dv.data} clusters={clusters} isAdmin={isAdmin} />
-      ) : tab === 'issues' ? (
-        <ManagerIssues clusters={clusters} devops={dv.data?.items ?? []} />
       ) : tab === 'config' ? (
         <ManagerConfig clusters={clusters} />
       ) : tab === 'nic' ? (

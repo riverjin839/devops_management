@@ -41,7 +41,6 @@ const HEX_ALLOWED_FILES = [
   'src/lib/exportView.ts', // 이미지 export 흰 배경 폴백
   'src/components/serviceArch/exportDiagram.ts', // 다이어그램 export 흰 배경
   'src/components/editor/RichTextEditor.tsx', // 문서 배경 프리셋(저장 데이터)·컬러 input 기본값
-  'src/stores/homeStore.ts', // 주간 막대 글자색 기본값(<input type=color> 는 hex 만 받는다)
   'src/components/settings/PageStyleManager.tsx', // 컬러 피커 기본값
   'src/components/settings/OperationLevelsManager.tsx', // 컬러 피커 기본값
   'src/components/settings/TerminalAppearanceSettings.tsx', // 터미널 팔레트 피커 기본값
