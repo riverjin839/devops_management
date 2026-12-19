@@ -14,12 +14,13 @@ import {
 import { MacCard } from '@/components/ui/MacCard';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { topologyTraceApi } from '@/services/api';
+import { tcpdumpApi } from '@/services/api';
 import { formatApiError } from '@/lib/utils';
 import type {
   TcpdumpMultiRequest, TcpdumpMultiResult, TcpdumpMultiSpec, TcpdumpPlanCommand, TcpdumpPreset, TcpdumpTestSpec,
 } from '@/types';
 import { CallsSheet, PointsSheet } from '@/components/tcpdump';
+import { TcpdumpPanel } from '@/components/tcpdump/TcpdumpPanel';
 
 const EMPTY_SPEC: TcpdumpMultiSpec = {
   points: [],
@@ -34,6 +35,8 @@ const STEPS: { id: string; label: string }[] = [
   { id: 'capture_stop', label: '캡처 중지' },
   { id: 'analyze', label: '판정' },
 ];
+
+const MODES = [['multi', '여러 지점'], ['single', '노드 한 곳']] as const;
 
 const METHODS = [['nc', 'nc'], ['curl', 'curl'], ['custom', '직접']] as const;
 const TARGET_HINT: Record<TcpdumpTestSpec['method'], string> = {
@@ -67,6 +70,7 @@ export function TcpdumpPage() {
   const runLog = useRunLog();
   const abortRef = useRef<AbortController | null>(null);
 
+  const [mode, setMode] = useState<'multi' | 'single'>('multi');
   const [spec, setSpec] = useState<TcpdumpMultiSpec>(EMPTY_SPEC);
   const [presetId, setPresetId] = useState('');
   const [presetName, setPresetName] = useState('');
@@ -85,12 +89,12 @@ export function TcpdumpPage() {
 
   const presetsQ = useQuery({
     queryKey: ['tcpdump', 'presets', clusterId],
-    queryFn: async () => (await topologyTraceApi.presets(clusterId)).data.presets,
+    queryFn: async () => (await tcpdumpApi.presets(clusterId)).data.presets,
     enabled: !!clusterId,
   });
   const presets = useMemo(() => presetsQ.data ?? [], [presetsQ.data]);
   const savePresets = useMutation({
-    mutationFn: async (list: TcpdumpPreset[]) => (await topologyTraceApi.savePresets(clusterId, list)).data.presets,
+    mutationFn: async (list: TcpdumpPreset[]) => (await tcpdumpApi.savePresets(clusterId, list)).data.presets,
     onSuccess: (list) => qc.setQueryData(['tcpdump', 'presets', clusterId], list),
     onError: (e) => toast.error('프리셋 저장 실패', formatApiError(e)),
   });
@@ -139,7 +143,7 @@ export function TcpdumpPage() {
   });
 
   const showPlan = useMutation({
-    mutationFn: async () => (await topologyTraceApi.multiPlan(request())).data,
+    mutationFn: async () => (await tcpdumpApi.multiPlan(request())).data,
     onSuccess: (d) => setPlan(d.commands),
     onError: (e) => toast.error('명령 미리보기 실패', formatApiError(e)),
   });
@@ -151,7 +155,7 @@ export function TcpdumpPage() {
     setSteps(STEPS.map((s) => ({ ...s, status: 'pending' })));
     const res = await streamLogged<TcpdumpMultiResult>(runLog, {
       title: 'TCPDUMP',
-      url: topologyTraceApi.multiStreamUrl,
+      url: tcpdumpApi.multiStreamUrl,
       body: request(),
       signal: ac.signal,
       onEvent: (evt) => {
@@ -185,7 +189,9 @@ export function TcpdumpPage() {
 
   return (
     <PageShell density="console">
-      <PageHeader title="TCPDUMP" />
+      <PageHeader title="TCPDUMP"
+        actions={<SegTabs label="캡처 방식" value={mode} onChange={setMode} options={MODES} />} />
+      {mode === 'single' ? <TcpdumpPanel clusterId={clusterId} runLog={runLog} /> : (
       <div className="grid grid-cols-1 gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[480px] lg:grid-cols-[320px_minmax(0,1fr)]">
         <MacCard title="설정" rootClassName="flex min-h-0 flex-col" className="flex min-h-0 flex-1 flex-col" bodyPadding="p-0">
             <fieldset disabled={busy} className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto p-3">
@@ -386,6 +392,7 @@ export function TcpdumpPage() {
           )}
         </div>
       </div>
+      )}
     </PageShell>
   );
 }

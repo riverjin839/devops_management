@@ -1,9 +1,8 @@
 # TCPDUMP (드롭 추적, Drop Trace) — 계층별 패킷 드롭 위치 확정 설계
 
-> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/screens/manager-clusters-tcpdump.md`). 드롭 추적·이력·설정 탭은 설계 + 목업만. 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다(설정값·명령 템플릿을 고치면 명령 미리보기가 바로 바뀐다).
-> 같은 내용의 **편집형 Claude 디자인 캔버스**(아트보드 4개: 추적·tcpdump·이력·설정)가 있다 — 문구·표를 캔버스에서 고친 뒤 이 목업에 옮긴다.
-> 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ 새 뷰 `TCPDUMP` (`/manager/clusters/:clusterId/drop-trace` — 경로·코드 이름은 `drop-trace` 유지) — `Cilium BPF 추적`·`Cilium 데이터패스`·`패킷 흐름 분석` 옆.
-> 결정 후보 8(화면 규칙)은 **D-266** 으로 등록됐다(2026-12-19). 나머지 후보는 승인되면 D-264~ 로 올린다.
+> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/screens/manager-clusters-tcpdump.md`). 드롭 추적·이력·설정 탭은 설계만. 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음).
+> 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ `TCPDUMP` (`/manager/clusters/:clusterId/tcpdump`).
+> 결정 후보 8(화면 규칙)은 **D-266** 으로 등록됐다(2026-12-19). 나머지 후보는 승인되면 결정 대장에 올린다.
 
 ## 1. 왜
 
@@ -24,7 +23,7 @@ LB IP 로 들어오는 연결이 **간헐적으로** 실패할 때(ECMP 로 여�
 
 → 새 기능은 **도구를 새로 만드는 게 아니라, 위 조각을 하나의 "추적 1회"로 엮고 결과를 노드 × 계층 시트 하나에 모아 판정**한다.
 
-## 2. 화면 (목업 `preview/mockups.html`)
+## 2. 화면
 
 §12.6.1 실행 화면(D-261 반영: **좌 제어 / 우 결과**, 로그 패널 없음, 오류는 토스트) + 시트 우선(§12.12.4).
 

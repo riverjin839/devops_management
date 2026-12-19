@@ -135,7 +135,7 @@ DEFAULT_ITEMS: list[dict[str, Any]] = [
 
 # 라이프사이클 판정기 → Python 내장 판정기 항목. (lifecycle key, 영역) — 판정 내용·기준 값은 lifecycle 카탈로그에서.
 _LIFECYCLE_BUILTINS: dict[str, str] = {
-    "ipam": "ops", "arch": "ops", "rbac": "k8s", "runbook": "ops",
+    "ipam": "ops", "rbac": "k8s", "runbook": "ops",
     "prejoin": "linux", "svccfg": "core", "rbac_apply": "k8s", "cicd": "core", "app": "ops", "opscheck": "ops",
     "schedule": "ops", "cert": "k8s", "drift": "core",
     "eff": "ops", "ai": "ops", "daily": "ops",

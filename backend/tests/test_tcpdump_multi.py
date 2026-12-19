@@ -166,21 +166,21 @@ def api():
 
 def test_api_plan_previews_commands_and_rejects_bad_input(api):
     op = api("operator")
-    r = op.post("/api/v1/topology-trace/tcpdump/multi/plan", json=SPEC)
+    r = op.post("/api/v1/tcpdump/multi/plan", json=SPEC)
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["filter"] == "tcp and (port 443)"
     assert [c["kind"] for c in body["commands"]] == ["capture", "capture", "test"]
 
     bad = {**SPEC, "test": {**SPEC["test"], "target": "10.0.9.9"}}
-    r = op.post("/api/v1/topology-trace/tcpdump/multi/plan", json=bad)
+    r = op.post("/api/v1/tcpdump/multi/plan", json=bad)
     assert r.status_code == 422 and "nc 대상" in r.json()["detail"]
 
-    assert api("viewer").post("/api/v1/topology-trace/tcpdump/multi/plan", json=SPEC).status_code == 403
+    assert api("viewer").post("/api/v1/tcpdump/multi/plan", json=SPEC).status_code == 403
 
 
 def test_api_stream_requires_credentials(api):
-    r = api("operator").post("/api/v1/topology-trace/tcpdump/multi/stream", json=SPEC)
+    r = api("operator").post("/api/v1/tcpdump/multi/stream", json=SPEC)
     assert r.status_code == 422
 
 
@@ -188,7 +188,7 @@ def test_api_presets_roundtrip_without_credentials(api):
     import uuid
 
     cid = str(uuid.uuid4())
-    url = f"/api/v1/topology-trace/tcpdump/presets?cluster_id={cid}"
+    url = f"/api/v1/tcpdump/presets?cluster_id={cid}"
     preset = {"id": "p1", "name": "API 443", "spec": {**SPEC, "password": "secret"}}
     assert api("viewer").put(url, json={"presets": [preset]}).status_code == 403
     r = api("operator").put(url, json={"presets": [preset]})

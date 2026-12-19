@@ -120,7 +120,7 @@ async def rerank(query: str, candidates: list[dict], k: int, db=None) -> list[di
 
 async def retrieve_for_chat(
     db, query: str, history: list[tuple[str, str]], *, k: int = 3,
-    cluster_scope: Any = None, tenant_scope: Any = None,
+    tenant_scope: Any = None,
 ) -> tuple[list[dict], dict]:
     """챗봇 한 턴의 근거 검색 → (citations, info{search_query, rewritten, mode, reranked, vector, keyword})."""
     from app.services import rag_service
@@ -131,7 +131,7 @@ async def retrieve_for_chat(
         search_query = await rewrite_query(history, query, db=db)
     stats: dict = {}
     pool = k * RERANK_POOL_FACTOR if opts["rerank"] else k
-    cands = await rag_service.retrieve(db, search_query, k=pool, cluster_scope=cluster_scope,
+    cands = await rag_service.retrieve(db, search_query, k=pool,
                                        tenant_scope=tenant_scope, mode=opts["mode"], stats=stats)
     reranked = False
     if opts["rerank"] and len(cands) > 1:

@@ -11,6 +11,27 @@
 
 1.176.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed — 마인드맵 (D-275)
+- 마인드맵 화면(`/mindmap`)과 API 를 지웠다. 「지식·문서」 메뉴와 문서 관리 표·「새 문서」 종류에서도 빠진다.
+- 업그레이드하면 `mindmaps`·`mindmap_nodes` 테이블을 지운다 — 필요하면 업그레이드 전에 백업한다.
+
+### Removed — Cilium 데이터패스 · BPF 노드 에이전트 (D-273)
+- K8S 허브 「진단」의 Cilium 데이터패스 뷰와 Rust 노드 에이전트(`pep-bpf-agent`)를 지웠다. 배포 매니페스트(`deploy/k8s/cilium-bpf-agent/`)·`bpf-agent` 이미지 빌드·`CILIUM_BPF_AGENT_TOKEN` 도 빠진다.
+- 업그레이드하면 `cilium_bpf_agents`·`cilium_datapath_runs` 테이블을 지운다. 클러스터에 깔아 둔 에이전트 DaemonSet 은 직접 지운다(`kubectl delete -k deploy/k8s/cilium-bpf-agent` — 이전 버전 체크아웃에서).
+
+### Removed — 토폴로지 화면 6개 (D-272)
+- 인프라 토폴로지·서비스 토폴로지·서비스 아키텍처·서비스 모듈 관계도·패킷 흐름 분석·Cilium BPF 추적을 지웠다. 사이드바 「토폴로지」 그룹도 없어진다.
+- 업그레이드하면 `service_arch_*`·`service_topology_*` 테이블을 지운다. 문서 관리의 「아키텍처」 문서와 LLM 용도 「아키텍처 문서」도 함께 빠진다.
+- tcpdump 는 남는다 — K8S 허브 「진단」의 **TCPDUMP** 뷰(`/tcpdump`)에서 여러 지점 동시 캡처와 노드 한 곳 캡처를 함께 쓴다. API 는 `/api/v1/tcpdump` 로 옮겼다(옛 `/api/v1/topology-trace/tcpdump*`).
+
+### Removed — 온톨로지 그래프 · 기술 동향 (D-271)
+- 두 화면과 API, 수집 작업(매일 기술 동향 수집)을 지웠다. 업그레이드하면 `ontology_*`·`trend_*` 테이블을 지운다 — 필요하면 업그레이드 전에 백업한다.
+- AI 검색 근거에서 「구성변경 영향분석」이 빠지고, LLM 설정에서 「기술 트렌드 요약」 용도가 빠진다. LLM 위키는 그대로다.
+
+### Removed — 테마 18종 → 2종 (D-269)
+- 바탕 테마를 Manager 클래식(라이트, 기본)과 다크 두 가지로 줄였다. 테마 갤러리·강조색 6종·그림 테마를 뺐다.
+  예전에 고른 테마는 다크 계열이면 다크로, 나머지는 Manager 클래식으로 열린다.
+
 ## [1.176.0] - 2026-12-19
 
 ### Changed — 마이크로 인터랙션 (D-268)

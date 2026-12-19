@@ -54,7 +54,6 @@ from app.routers import (
     voc_router,
     notices_router,
     reactions_router,
-    mindmap_router,
     sheets_router,
     doc_index_router,
     sheets_collab_router,
@@ -63,10 +62,8 @@ from app.routers import (
     isilon_nfs_router,
     infra_nodes_router,
     dc_inventory_router,
-    topology_trace_router,
-    ontology_router,
+    tcpdump_router,
     analyze_router,
-    trends_router,
     versions_router,
     bulk_exec_router,
     saved_scripts_router,
@@ -74,7 +71,6 @@ from app.routers import (
     ssh_favorites_router,
     scripts_router,
     etcdctl_router,
-    cilium_trace_router,
     mc_client_router,
     node_server_specs_router,
     cluster_custom_fields_router,
@@ -115,8 +111,6 @@ from app.routers import (
     llm_ops_router,
     llm_wiki_router,
     node_param_ingest_router,
-    cilium_datapath_router,
-    cilium_datapath_ingest_router,
     service_config_router,
     ns_migration_router,
     daily_report_router,
@@ -133,8 +127,6 @@ from app.routers import (
     k9s_ssh_router,
     node_ssh_router,
     metric_trend_router,
-    service_topology_router,
-    architecture_docs_router,
     cluster_items_router,
     cluster_trends_router,
     terminal_appearance_router,
@@ -500,26 +492,6 @@ def _safe_add_constraint(
     _safe_exec(f"ALTER TABLE {table} ADD CONSTRAINT {name} {definition}", label=lbl)
 
 
-def _backfill_impact_simulation_events() -> None:
-    """구버전 영향 분석(what-if) 기록을 ``impact_simulation``/``info`` 로 재분류한다(A-17 후속).
-
-    ``ontology_events`` 의 유일한 작성 경로는 처음부터 ``POST /ontology/impact`` 였고, 15차 이전에는
-    분류를 클라이언트 값 그대로 저장했다. 온톨로지 화면은 항상
-    ``category='config_change'``, ``severity='warning'``, ``title='<이름> 변경 영향 분석'`` 을 보냈고
-    ``evidence`` 에 ``requested_by`` 를 넣지 않았다(현행 코드는 항상 넣는다). 이 네 가지가 모두
-    맞는 행만 영향 분석으로 확정해 고친다 — 다른 분류로 API 를 직접 부른 행은 표지가 없어 건너뛴다.
-    재분류되면 RAG 검색(``rag_service.EXCLUDED_ONTOLOGY_CATEGORIES``)에서 자동으로 빠진다.
-    WHERE 가 이미 고친 행과 겹치지 않으므로 매 부팅 재실행해도 안전하다(멱등).
-    """
-    _safe_exec(
-        "UPDATE ontology_events SET category = 'impact_simulation', severity = 'info' "
-        "WHERE category = 'config_change' AND severity = 'warning' "
-        "AND right(title, 8) = '변경 영향 분석' "
-        "AND evidence -> 'requested_by' IS NULL",
-        label="ontology_events impact_simulation backfill",
-    )
-
-
 def _run_migrations():
     """기존 테이블에 누락된 컬럼 추가 (경량 마이그레이션)"""
     _reset_schema_cache()  # create_all 직후 스키마 기준으로 존재 확인
@@ -533,6 +505,35 @@ def _run_migrations():
             _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     if _relation_exists("app_settings"):
         _safe_exec("DELETE FROM app_settings WHERE key = 'lifecycle.seeded'", label="drop retired lifecycle.seeded setting")
+    # v2 정리(2026-12-19, D-271) — 온톨로지 그래프·기술 동향 화면 삭제.
+    for _t in ("ontology_events", "ontology_relationships", "ontology_entities",
+               "trend_items", "trend_digests", "trend_sources"):
+        if _relation_exists(_t):
+            _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("app_settings"):
+        _safe_exec("DELETE FROM app_settings WHERE key = 'trends.settings'", label="drop retired trends.settings")
+    # v2 정리(2026-12-19, D-272) — 토폴로지 화면 삭제(tcpdump 는 허브 TCPDUMP 뷰로 남김).
+    for _t in ("service_arch_manual_edges", "service_arch_manual_nodes", "service_arch_docs",
+               "service_topology_links", "service_topology_external_nodes"):
+        if _relation_exists(_t):
+            _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("app_settings"):
+        _safe_exec("DELETE FROM app_settings WHERE key = 'arch_doc.sync_schedule'", label="drop retired arch_doc.sync_schedule")
+    # v2 정리(2026-12-19, D-273) — Cilium 데이터패스 화면·Rust 노드 에이전트 삭제.
+    for _t in ("cilium_datapath_runs", "cilium_bpf_agents"):
+        if _relation_exists(_t):
+            _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("app_settings"):
+        _safe_exec("DELETE FROM app_settings WHERE key = 'cilium_datapath.settings'", label="drop retired cilium_datapath.settings")
+    if _relation_exists("inspector_items"):
+        # 판정기(architecture_docs.exists)가 없어진 기본 항목 — 남겨 두면 실행 때마다 오류로 뜬다.
+        _safe_exec("DELETE FROM inspector_items WHERE key = 'pep.arch' AND origin = 'builtin'",
+                   label="drop retired inspector item pep.arch")
+    # v2 정리(2026-12-19, D-274) — 화면 사용 현황(방문 기록) 삭제.
+    _safe_exec("DROP TABLE IF EXISTS screen_visits CASCADE", label="drop retired screen_visits table")
+    # v2 정리(2026-12-19, D-275) — 마인드맵 삭제. 노드가 맵을 참조하므로 노드부터.
+    for _t in ("mindmap_nodes", "mindmaps"):
+        _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -723,57 +724,6 @@ def _run_migrations():
                             pass
         except Exception:
             pass
-    # trend_sources: 마지막 수집 상태 컬럼 추가
-    if "trend_sources" in inspector.get_table_names():
-        for col_name, col_type in [
-            ("last_status", "VARCHAR(20)"),
-            ("last_message", "TEXT"),
-            ("last_item_count", "INTEGER DEFAULT 0"),
-            ("last_collected_at", "TIMESTAMP WITHOUT TIME ZONE"),
-            # 15차 A-19·A-10: RSS 항목 종류(NULL=알려진 피드 표→blog) · 증분 수집 기준 시각
-            ("item_type", "VARCHAR(20)"),
-            ("last_success_at", "TIMESTAMP WITHOUT TIME ZONE"),
-        ]:
-            _safe_add_column("trend_sources", col_name, col_type)
-    # trend_items: 15차 A-8 요약 상태(ok|failed|pending) + 재시도 횟수, A-10 URL 전역 unique
-    if "trend_items" in inspector.get_table_names():
-        _safe_add_column("trend_items", "summary_status", "VARCHAR(20) NOT NULL DEFAULT 'pending'")
-        _safe_add_column("trend_items", "summary_error", "TEXT")
-        _safe_add_column("trend_items", "summary_attempts", "INTEGER NOT NULL DEFAULT 0")
-        # 구버전이 summary_ko 에 영구 저장한 실패 문구 → failed 로 되돌려 다음 수집 때 재요약(멱등)
-        _safe_exec(
-            "UPDATE trend_items SET summary_ko = NULL, summary_status = 'failed', summary_attempts = 1, "
-            "summary_error = '이전 버전에서 요약 실패 문구로 저장됨 — 다음 수집 때 다시 요약' "
-            "WHERE summary_ko LIKE '%요약을 생성할 수 없습니다.'",
-            label="trend_items 요약 실패 문구 → failed",
-        )
-        _safe_exec(
-            "UPDATE trend_items SET summary_status = 'ok' WHERE summary_status = 'pending' AND summary_ko IS NOT NULL",
-            label="trend_items 기존 요약 → ok",
-        )
-        _safe_create_index("ix_trend_items_summary_status", "trend_items", "(summary_status)")
-        if not _relation_exists("uq_trend_items_url"):
-            # 다이제스트 = 그날 새로 발견된 항목(정책 ④) — 가장 먼저 수집된 행만 남기고 재수집 중복을 지운다
-            _safe_exec(
-                "DELETE FROM trend_items a USING trend_items b WHERE a.url = b.url AND a.url <> '' AND "
-                "(a.digest_date > b.digest_date OR (a.digest_date = b.digest_date AND CAST(a.id AS TEXT) > CAST(b.id AS TEXT)))",
-                label="trend_items URL 중복 정리",
-            )
-            _safe_exec(
-                "CREATE UNIQUE INDEX IF NOT EXISTS uq_trend_items_url ON trend_items (url) WHERE url <> ''",
-                label="index uq_trend_items_url",
-            )
-            _safe_exec(
-                "UPDATE trend_digests d SET item_count = "
-                "(SELECT COUNT(*) FROM trend_items i WHERE i.digest_date = d.digest_date)",
-                label="trend_digests item_count 재계산",
-            )
-    if "trend_digests" in inspector.get_table_names():
-        _safe_exec(
-            "UPDATE trend_digests SET overall_summary_ko = NULL "
-            "WHERE overall_summary_ko = '오늘 수집된 동향의 종합 요약을 생성할 수 없습니다.'",
-            label="trend_digests 종합 요약 실패 문구 정리",
-        )
 
     if "issues" in inspector.get_table_names():
         _safe_add_column("issues", "detail_content", "TEXT")
@@ -1178,11 +1128,6 @@ def _run_migrations():
     if "ops_notes" in inspector.get_table_names():
         _safe_add_column("ops_notes", "embedding", f"VECTOR({settings.embedding_dim})")
 
-    # ontology_events: RAG(근거 인용) 검색용 임베딩 — 구버전 DB 호환 보강.
-    if "ontology_events" in inspector.get_table_names():
-        _safe_add_column("ontology_events", "embedding", f"VECTOR({settings.embedding_dim})")
-        _backfill_impact_simulation_events()
-
     # 지식베이스(KnowledgePage) 기능 제거 — 더 이상 사용하지 않는 테이블 정리(데이터 불필요).
     # 구버전 DB 에 남아있을 수 있는 3개 테이블을 안전하게 DROP.
     for _kb_table in ("knowledge_presence", "knowledge_page_versions", "knowledge_pages"):
@@ -1190,12 +1135,12 @@ def _run_migrations():
             _safe_exec(f"DROP TABLE IF EXISTS {_kb_table} CASCADE", label=f"drop {_kb_table}")
 
     # confluence_url 컬럼 — 모든 작성형 엔티티 (tasks/issues/ops_notes/work_guides/
-    # command_entries/workflows/mindmaps)에 공통으로 Confluence 문서 링크를 저장.
+    # command_entries/workflows)에 공통으로 Confluence 문서 링크를 저장.
     # work_items 는 통합 후 명칭. tasks/issues 는 마이그레이션 이전 환경 호환.
     _current_tables = set(inspect(engine).get_table_names())
     for tbl in (
         "work_items", "tasks", "issues", "ops_notes", "work_guides",
-        "command_entries", "workflows", "mindmaps",
+        "command_entries", "workflows",
     ):
         if tbl in _current_tables:
             _safe_add_column(tbl, "confluence_url", "TEXT")
@@ -1567,9 +1512,6 @@ def _run_migrations():
     # node_param_agents: 노드 파라미터 에이전트 상태 — 테이블은 create_all, 워치독 조회 인덱스 보강.
     if "node_param_agents" in inspector.get_table_names():
         _safe_create_index("ix_node_param_agents_last_seen", "node_param_agents", "(last_seen_at)")
-    # cilium_datapath_runs: 「지금 수집」 실행 — 에이전트 작업 수신(long-poll)이 진행 중 실행을 자주 찾는다.
-    if "cilium_datapath_runs" in inspector.get_table_names():
-        _safe_create_index("ix_cilium_datapath_runs_cluster_status", "cilium_datapath_runs", "(cluster_id, status, created_at)")
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
@@ -1977,30 +1919,6 @@ def _seed_cluster_items():
                 cis.ensure_builtin_items(db, cluster)
             except Exception:  # noqa: BLE001
                 db.rollback()
-    finally:
-        db.close()
-
-
-def _seed_default_trend_sources():
-    """기본 트렌드 수집 소스 등록 (최초 1회)"""
-    from app.models.trend import TrendSource
-
-    db = SessionLocal()
-    try:
-        if db.query(TrendSource).count() > 0:
-            return
-        defaults = [
-            TrendSource(name="Kubernetes", source_type="github_release", url="kubernetes/kubernetes", category="k8s"),
-            TrendSource(name="Cilium",     source_type="github_release", url="cilium/cilium",         category="cilium"),
-            TrendSource(name="Linux Kernel", source_type="github_release", url="torvalds/linux",      category="linux"),
-            TrendSource(name="Kubernetes 블로그", source_type="rss", url="https://kubernetes.io/feed.xml",       category="k8s"),
-            TrendSource(name="Cilium 블로그",     source_type="rss", url="https://cilium.io/blog/rss.xml",      category="cilium"),
-            TrendSource(name="CNCF 블로그",       source_type="rss", url="https://www.cncf.io/blog/feed/",      category="cncf"),
-            TrendSource(name="LWN.net",           source_type="rss", url="https://lwn.net/headlines/rss",       category="linux"),
-            TrendSource(name="kernel.org",        source_type="rss", url="https://www.kernel.org/feeds/all.atom.xml", category="linux"),
-        ]
-        db.add_all(defaults)
-        db.commit()
     finally:
         db.close()
 
@@ -2886,7 +2804,6 @@ async def lifespan(app: FastAPI):
             ("relax_not_null_drift", _relax_not_null_drift),
             ("seed_metric_cards", _seed_default_metric_cards),
             ("seed_cluster_items", _seed_cluster_items),
-            ("seed_trend_sources", _seed_default_trend_sources),
             ("seed_playbooks", _seed_default_playbooks),
             ("seed_deep_check_definitions", _seed_default_deep_check_definitions),
             ("seed_isilon_commands", _seed_default_isilon_commands),
@@ -3075,7 +2992,6 @@ app.include_router(ops_note_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
 # 함께 편집 WebSocket — 전역 _auth 대신 핸들러가 query token 을 직접 검증(k8s_exec 와 같은 방식).
@@ -3084,10 +3000,8 @@ app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(management_server_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(isilon_nfs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(infra_nodes_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(topology_trace_router, prefix="/api/v1", dependencies=_cluster_scoped)  # 본문 cluster_id 는 엔드포인트가 read/operate 판정(D-169)
-app.include_router(ontology_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(tcpdump_router, prefix="/api/v1", dependencies=_cluster_scoped)  # 본문 cluster_id·host 는 엔드포인트가 operate 판정(D-169)
 app.include_router(analyze_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(trends_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(versions_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(bulk_exec_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(saved_scripts_router, prefix="/api/v1", dependencies=_auth)
@@ -3095,7 +3009,6 @@ app.include_router(assistant_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ssh_favorites_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(scripts_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(etcdctl_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(cilium_trace_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(mc_client_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_server_specs_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # DC 인벤토리 — 전역 자산(테넌트·클러스터 범위 아님). 쓰기 권한은 엔드포인트가 require_operator/admin 으로 건다.
@@ -3146,10 +3059,6 @@ app.include_router(inspector_router, prefix="/api/v1", dependencies=_cluster_sco
 app.include_router(llm_ops_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # LLM 위키 — 내부 MD 문서 소스 동기화·위키 페이지·변경 제안(관리 엔드포인트는 require_admin).
 app.include_router(llm_wiki_router, prefix="/api/v1", dependencies=_auth)
-# Cilium 데이터패스(eBPF) — Rust 노드 에이전트 보고·작업 수신·로그(Bearer CILIUM_BPF_AGENT_TOKEN 자체 검증, fail-closed)를
-# 먼저 include 하고, 화면 API(맵 사용률·프로그램·지금 수집 SSE·설정·매니페스트)는 JWT.
-app.include_router(cilium_datapath_ingest_router, prefix="/api/v1")
-app.include_router(cilium_datapath_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # 서비스 구성(etcd·containerd·cilium·OS 설정 목록·현재 값·설정 버전) — K8S 허브 ▸ 구성.
 app.include_router(service_config_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # NS 마이그레이션(개발 → 운영) — 소스 read·타깃 operate 는 body 의 클러스터라 라우터가 직접 검사한다.
@@ -3181,8 +3090,6 @@ app.include_router(node_ssh_router, prefix="/api/v1")
 # metric-trend — 일일점검 리뷰: 리소스 수 추세 체크리스트(자동/수동 스냅샷 + 체크 + 항목 CRUD).
 app.include_router(metric_trend_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # service-topology — 서비스 동작 플로우 가시화(자동 그래프 + 수동 연계 + 실트래픽).
-app.include_router(service_topology_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(architecture_docs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(cluster_items_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # terminal-appearance — 모든 로그 화면(LogViewer) 공유 글꼴/색상 테마(개인화 + admin 공용 배포).
 app.include_router(terminal_appearance_router, prefix="/api/v1", dependencies=_auth)

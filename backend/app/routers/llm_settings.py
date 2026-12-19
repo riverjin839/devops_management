@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_cluster_scope, get_tenant_scope, require_admin
+from app.auth.deps import get_tenant_scope, require_admin
 from app.config import settings
 from app.database import get_db
 from app.models.app_setting import AppSetting
@@ -269,7 +269,7 @@ async def llm_diagnose(
 
 _PURPOSE_LABELS = {
     "chat": "챗봇", "incident_analysis": "장애 분석", "review_summary": "점검 리뷰/요약",
-    "arch_doc": "아키텍처 문서", "trends": "트렌드", "ops_findings": "AI 진단", "ops_daily_report": "운영 점검 리포트",
+    "ops_findings": "AI 진단", "ops_daily_report": "운영 점검 리포트",
     "wiki_compile": "위키 초안", "query_rewrite": "질문 재작성", "rerank": "검색 재순위",
 }
 
@@ -301,13 +301,12 @@ async def rag_search(
     q: str,
     k: int = 5,
     db: Session = Depends(get_db),
-    scope=Depends(get_cluster_scope),
     tscope=Depends(get_tenant_scope),
 ):
     """사내 지식(작업 가이드/업무 이력/운영 노트) 유사 검색 — 정보요청 칩의
     '트러블슈팅 이력 첨부' 모달 + 근거 탐색용. fail-safe (실패 시 빈 목록)."""
     from app.services import rag_service
-    citations = await rag_service.retrieve(db, q, k=min(max(k, 1), 20), cluster_scope=scope, tenant_scope=tscope)
+    citations = await rag_service.retrieve(db, q, k=min(max(k, 1), 20), tenant_scope=tscope)
     return {"data": citations}
 
 

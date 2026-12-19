@@ -20,7 +20,6 @@ import { LakeServiceTypeManager } from '@/components/settings/LakeServiceTypeMan
 import { ServiceCategoryManager } from '@/components/settings/ServiceCategoryManager';
 import { NavMenuManager } from '@/components/settings/NavMenuManager';
 import { PageStyleManager } from '@/components/settings/PageStyleManager';
-import { ThemeGallery } from '@/components/settings/ThemeGallery';
 import { DensitySettings } from '@/components/settings/DensitySettings';
 import { CornerSettings } from '@/components/settings/CornerSettings';
 import { TerminalAppearanceSettings } from '@/components/settings/TerminalAppearanceSettings';
@@ -736,8 +735,6 @@ export function SettingsPage() {
 
         </MacCard>
 
-          {/* 테마 갤러리 — 10종을 한 화면에서 비교·선택 (D-072) */}
-          <ThemeGallery />
 
           {/* 화면 밀도 — 글자 크기·줄간격 (기본은 한글 가독성 기준, 사용자가 조절) */}
           <DensitySettings />

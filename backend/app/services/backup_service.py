@@ -8,7 +8,7 @@ JSON 기반 애플리케이션-레벨 백업. pg_dump 이 아닌 SQLAlchemy 모�
 - 민감 필드 (kubeconfig_content, SSH 비밀번호 없음 — 이미 저장 안 함) 는
   옵션으로 제외 가능.
 - 대용량 로그성 테이블 (check_logs, daily_check_logs, cluster_config_snapshots,
-  trend_*, ontology_events, topology_audit_logs) 은 옵션으로 포함/제외.
+  topology_audit_logs) 은 옵션으로 포함/제외.
 
 ## 부팅/스키마 드리프트 안전성 (Fault tolerance)
 prod DB 가 model 보다 컬럼이 적거나(누락 마이그레이션) 추가 컬럼이 있을 수 있다.
@@ -47,9 +47,6 @@ LOG_TABLES: frozenset[str] = frozenset({
     "daily_check_logs",
     "cluster_config_snapshots",
     "topology_audit_logs",
-    "ontology_events",
-    "trend_items",
-    "trend_digests",
     "audit_logs",
     "ops_check_runs",
     "ops_check_run_items",
@@ -88,10 +85,6 @@ LOG_TABLES: frozenset[str] = frozenset({
     # 노드 OS 파라미터 에이전트 상태(마지막 보고 시각 등) — 다음 보고로 다시 생기는 파생 데이터.
     # 감시 규칙(node_param_watch_rules)은 설정이라 제외하지 않는다.
     "node_param_agents",
-    # Cilium 데이터패스 에이전트 상태(맵·프로그램 요약) — 다음 보고로 다시 생기는 파생 데이터.
-    "cilium_bpf_agents",
-    # Cilium 데이터패스 「지금 수집」 실행 이력 — 에이전트 로그 포함(로그성, 90일).
-    "cilium_datapath_runs",
     # NIC 일 스냅샷 — 기준일 보기·전일 대비 변경용(로그성, 90일).
     "node_nic_daily_snapshots",
     # 노드 인스펙터 실행 이력 — 수집 사실·판정·로그(로그성, 365일). 검사 정의(node_inspect_checks)는 설정이라 포함.
@@ -142,10 +135,9 @@ SENSITIVE_COLUMNS: dict[str, list[str]] = {
 # JSON 컬럼 안의 민감 키 — 컬럼 전체가 아니라 그 키만 마스킹한다(설정 나머지는 백업돼야 한다).
 # import 시 센티널 키는 기존 행 값을 유지하고, 기존 행이 없으면 비운다.
 SENSITIVE_JSON_KEYS: dict[str, dict[str, list[str]]] = {
-    # 사내 SSO(OIDC) client secret·사내 토큰 SSO service key·LDAP bind 비밀번호·기술 동향 GitHub 토큰 암호문
-    # — AppSetting ``auth.oidc`` / ``auth.token_sso`` / ``auth.ldap`` / ``trends.settings``.
-    "app_settings": {"value": ["client_secret_encrypted", "service_key_encrypted", "bind_password_encrypted",
-                               "github_token_encrypted"]},
+    # 사내 SSO(OIDC) client secret·사내 토큰 SSO service key·LDAP bind 비밀번호
+    # — AppSetting ``auth.oidc`` / ``auth.token_sso`` / ``auth.ldap``.
+    "app_settings": {"value": ["client_secret_encrypted", "service_key_encrypted", "bind_password_encrypted"]},
 }
 
 

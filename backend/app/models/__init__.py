@@ -40,7 +40,6 @@ from app.models.dc_inventory import (
     DcVrf, DcPrefix, DcIpAddress, DcAsn, DcChangeLog, DcZoneCluster, DcLink, DcCanvasPosition,
 )
 from app.models.topology_audit_log import TopologyAuditLog
-from app.models.ontology import OntologyEntity, OntologyRelationship, OntologyEvent, OntologyEntityType
 from app.models.config_snapshot import ClusterConfigSnapshot
 from app.models.node_server_spec import NodeServerSpec
 from app.models.cluster_custom_field import ClusterCustomField
@@ -70,7 +69,6 @@ from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, Man
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.node_nic_daily import NodeNicDailySnapshot
-from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
 from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun
@@ -98,12 +96,6 @@ from app.models.common_service import (
 )
 from app.models.sprint import Sprint
 from app.models.project import Project
-from app.models.service_topology import ServiceTopologyLink, ServiceTopologyExternalNode
-from app.models.service_arch_doc import (
-    ServiceArchDoc,
-    ServiceArchManualNode,
-    ServiceArchManualEdge,
-)
 from app.models.work_item_time_block import WorkItemTimeBlock
 from app.models.user_jira_credential import UserJiraCredential
 from app.models.k8s_event import K8sEvent
@@ -180,10 +172,6 @@ __all__ = [
     "DcSite", "DcHall", "DcRackRow", "DcRack", "DcDeviceType", "DcDevice", "DcInterface", "DcCable",
     "DcVrf", "DcPrefix", "DcIpAddress", "DcAsn", "DcChangeLog", "DcZoneCluster", "DcLink", "DcCanvasPosition",
     "TopologyAuditLog",
-    "OntologyEntity",
-    "OntologyRelationship",
-    "OntologyEvent",
-    "OntologyEntityType",
     "ClusterConfigSnapshot",
     "NodeServerSpec",
     "ClusterCustomField",
@@ -216,8 +204,6 @@ __all__ = [
     "MaintenanceWindow",
     "NodeNicState",
     "NodeNicDailySnapshot",
-    "CiliumBpfAgent",
-    "CiliumDatapathRun",
     "NodeInspectCheck",
     "NodeInspectRun",
     "LifecycleClusterState",
@@ -242,11 +228,6 @@ __all__ = [
     "CommonServiceRun",
     "Sprint",
     "Project",
-    "ServiceTopologyLink",
-    "ServiceTopologyExternalNode",
-    "ServiceArchDoc",
-    "ServiceArchManualNode",
-    "ServiceArchManualEdge",
     "WorkItemTimeBlock",
     "UserJiraCredential",
     "K8sEvent",

@@ -9,9 +9,8 @@
   - **마이그레이션은 `main.py` 의 `_run_migrations()` 인라인 방식 — Alembic CLI 없음.**
   - K8s 점검은 `subprocess` 의 `kubectl` + `kubernetes` SDK 두 경로를 함께 쓴다.
   - Ollama(로컬 LLM)와 Ansible(`ansible-core` 의 `ansible-playbook` CLI) 은 **optional 의존** — 없어도 앱이 떠야 한다.
-- **Node agent(Rust)**: `agents/pep-bpf-agent` — Cilium BPF 맵을 읽기 전용으로 세어 보고하는 DaemonSet 바이너리.
-  libbpf/aya 없이 `bpf(2)` 직접 호출(쓰기 명령 없음), HTTP 는 `ureq`+rustls(scratch 이미지). **판정·알람·설정은 백엔드**
-  (`services/cilium_datapath/`)에 두고 에이전트는 읽기·요약·전송만 한다 — 운영 중 바꿔야 할 규칙을 바이너리에 넣지 않는다(UI-First).
+- **Node agent(Rust)**: `agent-rs` — 노드 sysctl·설정 파일·NIC 상태를 보고하는 DaemonSet 바이너리. **판정·알람·설정은 백엔드**에
+  두고 에이전트는 읽기·요약·전송만 한다 — 운영 중 바꿔야 할 규칙을 바이너리에 넣지 않는다(UI-First).
 
 ## Environment Variables
 
@@ -100,7 +99,7 @@ All routers are imported from `app/routers/__init__.py` and mounted under `/api/
 
 대부분의 라우터는 JWT 인증(`_auth` dependency)이 걸려 있고, **비인증 마운트 예외는
 `auth`, `auth_oidc`, `auth_token_sso`, `auth_ldap`, `auth_signup`, `health`, `check_ingest`, `k8s_exec`, `k9s_ssh`, `node_ssh`, `k8s_events_ingest`,
-`observability_ingest`, `node_param_ingest`, `cilium_datapath_ingest`, `daily_report_public`, `external_services_public`, `sheets_collab`, `mcp`** 다
+`observability_ingest`, `node_param_ingest`, `daily_report_public`, `external_services_public`, `sheets_collab`, `mcp`** 다
 (`*_public` 은 로그인 없는 공개 화면 `/daily-report`·`/external-services` 용 읽기 전용 `/public/...` — 테넌트 바인딩 없는 클러스터만 노출, 화면 설정 공개 방식이 `link` 면 만료 기한 있는 공유 링크 토큰 `?t=` 필요(거절은 403), 판정 `services/public_pages.py`)
 (`auth_oidc`·`auth_token_sso` 는 SSO 진입·콜백·교환과 공개 설정만 비인증이고 `/auth/oidc/settings*`·`/auth/token-sso/settings*` 는 엔드포인트에 `require_admin` 을 직접 건다. `auth_ldap` 은 설정 엔드포인트뿐이며 전부 `require_admin` 을 직접 건다. `auth_signup` 은 신청 접수·공개 설정만 비인증이고 설정·목록·승인·거절은 `require_admin` 을 직접 건다)
 (`mcp` 는 `POST /mcp` 가 Bearer MCP 토큰을 직접 확인하고 `/mcp/settings`·`/mcp/tokens` 는 엔드포인트에 `get_current_user`·`require_admin` 을 직접 건다)

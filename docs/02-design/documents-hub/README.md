@@ -1,7 +1,6 @@
 # DOCUMENTS 고도화 — 아키텍처·계획 (검토용)
 
-> 상태: **설계·목업만** — 앱 코드 변경 없음. 목업 `preview/mockups.html`(실제 앱 Manager 클래식 테마 실측값으로 그림 — 아이콘 레일·상단바·PageHeader·MacCard·표 규격이 지금 화면과 같다. 브라우저로 열기, 상단 버튼으로 화면 전환,
-> 우측 상단 「목업 편집」으로 글자·표를 직접 고쳐 브라우저에 저장, 「내보내기」로 고친 목업 HTML 저장).
+> 상태: **설계만** — 앱 코드 변경 없음.
 > 요청(2026-12-18): Documents 안에서 모든 문서를 관리 · LLM·MCP·LLM 위키로 문서 효율화 · Jira·Confluence 연계 협업 ·
 > K8S·주요 서비스별 SOP·작업 이력·장애 대응·운영 작업 자동 정리 · 별도 LLM 채팅.
 > 앞선 계획 `docs/02-design/unified-docs/`(2026-12-14)를 잇는다 — 그 계획의 1단계(상단바 정리)는 반영됐고, 2~4단계(통합 문서함·열람·인용)는
@@ -164,7 +163,7 @@ Celery: beat `doc-autogen-dispatcher`(매분, AppSetting `doc_autogen.schedules`
 
 ---
 
-## 3. 화면 (목업 `preview/mockups.html`)
+## 3. 화면
 
 | # | 경로 | 핵심 |
 |---|---|---|

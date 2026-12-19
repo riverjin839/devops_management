@@ -199,7 +199,7 @@ def fakes(monkeypatch):
 def test_run_stream_all_executors_and_gate(db, cluster, client_for, fakes):
     admin = client_for("admin")
     r = admin.post(f"/api/v1/inspector/clusters/{cluster.id}/runs", json={
-        "item_keys": ["k8s.readyz", "k8s.nodes_ready", "os.swap_off", "pep.arch"],
+        "item_keys": ["k8s.readyz", "k8s.nodes_ready", "os.swap_off", "pep.rbac"],
         "ssh": {"username": "ops", "password": "pw"},
     })
     assert r.status_code == 200
@@ -211,7 +211,7 @@ def test_run_stream_all_executors_and_gate(db, cluster, client_for, fakes):
     assert res["k8s.readyz"]["status"] == "pass"
     assert res["k8s.nodes_ready"]["status"] == "fail" and res["k8s.nodes_ready"]["nodes"][0]["name"] == "wk-01"
     assert res["os.swap_off"]["status"] == "fail" and [n["name"] for n in res["os.swap_off"]["nodes"]] == ["wk-01"]
-    assert res["pep.arch"]["status"] == "fail"  # 내장 판정기 — 아키텍처 문서 없음
+    assert res["pep.rbac"]["status"] == "fail"  # 내장 판정기 — 테넌트 바인딩·권한 지정 없음
     assert [s["name"] for s in run["steps"]] == ["k8s_api", "python", "bash"]
     assert all(s["status"] in ("done", "failed") for s in run["steps"])
     assert any(e["type"] == "item" and e["status"] == "running" for e in evts)

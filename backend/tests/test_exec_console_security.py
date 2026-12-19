@@ -3,7 +3,6 @@
 - 테넌트 판정: etcdctl·mc·tcpdump(+interfaces)·node-ssh test 는 **접속 host 가 속한 클러스터**까지
   operate 를 본다. topology-trace 의 추적·패킷 흐름·Hubble 은 본문 cluster_id 로 read 판정.
 - 감사: 실행 **후** 실제 결과(status/exit_code/host)로 1행, 명령은 마스킹.
-- cilium-dbg 직접 명령: 읽기 전용 allowlist 밖은 admin 만.
 - WS close code: 토큰 문제 4401, 역할 부족 4402, 테넌트 거부 4413.
 
 SSH·kubectl 은 전부 모킹한다(실제 DB 는 사용).
@@ -144,17 +143,17 @@ def test_mc_host_override_into_bound_cluster_is_403(client_as, world, monkeypatc
 
 
 def test_tcpdump_and_interfaces_check_host_cluster(client_as, world, monkeypatch):
-    import app.routers.topology_trace as mod
+    import app.routers.tcpdump as mod
     monkeypatch.setattr(mod, "tcpdump_capture", lambda *a, **k: pytest.fail("must not capture"))
     monkeypatch.setattr(mod, "list_remote_interfaces", lambda *a, **k: pytest.fail("must not ssh"))
     c = client_as(world["op_outsider"])
-    r = c.post("/api/v1/topology-trace/tcpdump", json={"host": BOUND_HOST, "interface": "eth0", **SSH_CRED})
+    r = c.post("/api/v1/tcpdump", json={"host": BOUND_HOST, "interface": "eth0", **SSH_CRED})
     assert r.status_code == 403
     # 화면이 보낸 cluster_id(바인딩 클러스터)도 본다
-    r = c.post("/api/v1/topology-trace/tcpdump",
+    r = c.post("/api/v1/tcpdump",
                json={"host": OUTSIDE_HOST, "interface": "eth0", "cluster_id": str(world["bound"].id), **SSH_CRED})
     assert r.status_code == 403
-    r = c.post("/api/v1/topology-trace/tcpdump/interfaces", json={"host": BOUND_HOST, **SSH_CRED})
+    r = c.post("/api/v1/tcpdump/interfaces", json={"host": BOUND_HOST, **SSH_CRED})
     assert r.status_code == 403
 
 
@@ -178,27 +177,9 @@ def test_node_ssh_test_outside_host_allowed_and_audited(client_as, world, monkey
     assert "ssh-pw" not in json.dumps(rows[0].details)
 
 
-def test_packet_flow_and_hubble_require_read_binding(client_as, world, monkeypatch):
-    import app.routers.topology_trace as mod
-    monkeypatch.setattr(mod, "ensure_kubeconfig_file", lambda c: None)
-    v2 = {"cluster_id": str(world["bound"].id), "direction": "east-west",
-          "source": "ns/a", "destination": "ns/b"}
-    hub = {"cluster_id": str(world["bound"].id)}
-    for path, body in (("/api/v1/topology-trace/packet-flow-v2", v2),
-                       ("/api/v1/topology-trace/hubble-flows", hub),
-                       ("/api/v1/topology-trace/packet-flow", {"cluster_id": str(world["bound"].id), "host": "a.b"}),
-                       ("/api/v1/topology-trace", {"cluster_id": str(world["bound"].id), "namespace": "default",
-                                                   "target_type": "service", "target_name": "x"})):
-        r = client_as(world["viewer_outsider"]).post(path, json=body)
-        assert r.status_code == 403, (path, r.status_code, r.text)
-    # 바인딩 테넌트의 viewer 는 조회 허용(정책 6) — 권한 판정을 통과해 kubeconfig 안내까지 간다
-    r = client_as(world["viewer_member"]).post("/api/v1/topology-trace/hubble-flows", json=hub)
-    assert r.status_code == 200 and "kubeconfig" in (r.json().get("error") or "")
-
-
 def test_tcpdump_is_operator_only(client_as, world):
     r = client_as(world["viewer_member"]).post(
-        "/api/v1/topology-trace/tcpdump", json={"host": OPEN_HOST, "interface": "eth0", **SSH_CRED})
+        "/api/v1/tcpdump", json={"host": OPEN_HOST, "interface": "eth0", **SSH_CRED})
     assert r.status_code == 403
 
 
@@ -286,12 +267,12 @@ def test_bulk_exec_audit_after_run_with_hosts_cap(client_as, world, monkeypatch,
 
 
 def test_tcpdump_capture_audited_as_host_target(client_as, world, monkeypatch, db):
-    import app.routers.topology_trace as mod
+    import app.routers.tcpdump as mod
     from app.services.tcpdump_runner import CaptureResult
     monkeypatch.setattr(mod, "tcpdump_capture", lambda target, **k: CaptureResult(
         host=target.host, status="ok", executed="tcpdump -i eth0 -c 10", exit_code=0, duration_ms=5))
     r = client_as(world["op_outsider"]).post(
-        "/api/v1/topology-trace/tcpdump", json={"host": OUTSIDE_HOST, "interface": "eth0", **SSH_CRED})
+        "/api/v1/tcpdump", json={"host": OUTSIDE_HOST, "interface": "eth0", **SSH_CRED})
     assert r.status_code == 200
     rows = _audits(db, world["op_outsider"], "tcpdump.capture")
     assert len(rows) == 1 and rows[0].status == "success"
@@ -367,7 +348,7 @@ def test_bulk_exec_fetch_file_exception_audited_once(client_as, world, monkeypat
 
 
 def test_tcpdump_exception_mid_run_audited_once(client_as, world, monkeypatch, db):
-    import app.routers.topology_trace as mod
+    import app.routers.tcpdump as mod
 
     def _boom(*a, **k):
         raise RuntimeError("boom --password=leak-pw")
@@ -375,11 +356,11 @@ def test_tcpdump_exception_mid_run_audited_once(client_as, world, monkeypatch, d
     monkeypatch.setattr(mod, "list_remote_interfaces", _boom)
     c = client_as(world["op_outsider"])
     with pytest.raises(RuntimeError):
-        c.post("/api/v1/topology-trace/tcpdump", json={"host": OUTSIDE_HOST, "interface": "eth0", **SSH_CRED})
+        c.post("/api/v1/tcpdump", json={"host": OUTSIDE_HOST, "interface": "eth0", **SSH_CRED})
     row = _assert_one_failure(db, world["op_outsider"], "tcpdump.capture")
     assert row.target_type == "host" and row.target_id == OUTSIDE_HOST
     with pytest.raises(RuntimeError):
-        c.post("/api/v1/topology-trace/tcpdump/interfaces", json={"host": OUTSIDE_HOST, **SSH_CRED})
+        c.post("/api/v1/tcpdump/interfaces", json={"host": OUTSIDE_HOST, **SSH_CRED})
     rows = _audits(db, world["op_outsider"], "tcpdump.interfaces")
     assert len(rows) == 1 and rows[0].status == "failure" and "RuntimeError" in rows[0].details["error"]
     assert "leak-pw" not in json.dumps(rows[0].details)
@@ -554,52 +535,6 @@ async def test_async_host_scope_does_not_block_event_loop(world, db, monkeypatch
 
     _, _, sync_ticks = await _measure(_sync_call)
     assert sync_ticks == 0, sync_ticks
-
-
-# ── 정책 2: cilium-dbg 읽기 전용 allowlist ───────────────────────────────────
-
-@pytest.fixture
-def cilium_stub(monkeypatch):
-    import app.routers.cilium_trace as mod
-    calls = []
-
-    def _exec(kc, **kw):
-        calls.append(kw)
-        return {"raw": "ok", "exit_code": 0, "error": None, "executed": "kubectl exec", "pod_name": "cilium-x",
-                "duration_ms": 1}
-
-    monkeypatch.setattr(mod, "ensure_kubeconfig_file", lambda c: "/tmp/fake-kubeconfig")
-    monkeypatch.setattr(mod, "exec_cilium_command", _exec)
-    return calls
-
-
-def test_cilium_mutating_command_admin_only(client_as, world, cilium_stub, db):
-    url = f"/api/v1/cilium/{world['open'].id}/exec-command"
-    body = {"command_args": "bpf ct flush global"}
-    assert client_as(world["viewer_member"]).post(url, json=body).status_code == 403
-    r = client_as(world["op_member"]).post(url, json=body)
-    assert r.status_code == 403 and "admin" in r.json()["detail"]
-    assert cilium_stub == []
-    denied = _audits(db, world["op_member"], "cilium.exec")
-    assert len(denied) == 1 and denied[0].status == "failure"
-    r = client_as(world["admin"]).post(url, json=body)
-    assert r.status_code == 200
-    assert cilium_stub[-1]["allow_any"] is True
-
-
-def test_cilium_readonly_command_allowed_for_operator(client_as, world, cilium_stub):
-    url = f"/api/v1/cilium/{world['open'].id}/exec-command"
-    r = client_as(world["op_member"]).post(url, json={"command_args": "bpf lb list"})
-    assert r.status_code == 200
-    assert cilium_stub[-1]["allow_any"] is False
-    r = client_as(world["viewer_member"]).get(f"/api/v1/cilium/{world['open'].id}/exec-command/allowlist")
-    assert r.status_code == 200 and "status" in r.json()["commands"]
-
-
-def test_cilium_service_refuses_outside_allowlist_without_flag():
-    from app.services.cilium_trace_service import exec_cilium_command
-    res = exec_cilium_command("/nonexistent", pod_name="p", command_args="endpoint delete 1")
-    assert res.get("forbidden") is True and res["executed"] is None
 
 
 # ── D-172 WS close code ──────────────────────────────────────────────────────

@@ -65,38 +65,38 @@ def _user(role="viewer", username="kim", display_name="김철수"):
 
 
 def test_can_access_no_rule_is_open():
-    assert can_access_feature({}, "/mindmap", _user())
+    assert can_access_feature({}, "/chart-maker", _user())
 
 
 def test_can_access_admin_bypasses_everything():
-    access = {"/mindmap": {"roles": [], "users": [], "enabled": False}}
-    assert can_access_feature(access, "/mindmap", _user(role="admin"))
+    access = {"/chart-maker": {"roles": [], "users": [], "enabled": False}}
+    assert can_access_feature(access, "/chart-maker", _user(role="admin"))
 
 
 def test_can_access_disabled_blocks_non_admin():
-    access = {"/mindmap": {"roles": ["viewer"], "users": ["kim"], "enabled": False}}
-    assert not can_access_feature(access, "/mindmap", _user())
+    access = {"/chart-maker": {"roles": ["viewer"], "users": ["kim"], "enabled": False}}
+    assert not can_access_feature(access, "/chart-maker", _user())
 
 
 def test_can_access_empty_lists_is_open():
-    assert can_access_feature({"/mindmap": {"roles": [], "users": []}}, "/mindmap", _user())
+    assert can_access_feature({"/chart-maker": {"roles": [], "users": []}}, "/chart-maker", _user())
 
 
 def test_can_access_by_role_or_user():
-    access = {"/mindmap": {"roles": ["operator"], "users": ["김철수"]}}
-    assert can_access_feature(access, "/mindmap", _user(role="operator", display_name=None))
-    assert can_access_feature(access, "/mindmap", _user())  # display_name 매칭
-    assert not can_access_feature(access, "/mindmap", _user(username="lee", display_name="이영희"))
+    access = {"/chart-maker": {"roles": ["operator"], "users": ["김철수"]}}
+    assert can_access_feature(access, "/chart-maker", _user(role="operator", display_name=None))
+    assert can_access_feature(access, "/chart-maker", _user())  # display_name 매칭
+    assert not can_access_feature(access, "/chart-maker", _user(username="lee", display_name="이영희"))
 
 
 def test_legacy_user_role_is_viewer():
-    access = {"/mindmap": {"roles": ["viewer"], "users": []}}
-    assert can_access_feature(access, "/mindmap", _user(role="user"))
+    access = {"/chart-maker": {"roles": ["viewer"], "users": []}}
+    assert can_access_feature(access, "/chart-maker", _user(role="user"))
 
 
 def test_feature_for_path_matches_dedicated_apis():
-    assert feature_for_path("/api/v1/mindmaps") == "/mindmap"
-    assert feature_for_path("/api/v1/mindmaps/abc/nodes") == "/mindmap"
+    assert feature_for_path("/api/v1/chart-maker") == "/chart-maker"
+    assert feature_for_path("/api/v1/chart-maker/docs/abc") == "/chart-maker"
     assert feature_for_path("/api/v1/clusters/abc/rbac/roles") == "/k8s-rbac"
     assert feature_for_path("/api/v1/clusters/abc/etcdctl/run") == "/etcdctl"
     assert feature_for_path("/api/v1/k8s/abc/allocation/overview") == "/k8s-allocation"
@@ -109,7 +109,7 @@ def test_feature_for_path_skips_shared_apis():
     assert feature_for_path("/api/v1/clusters/abc/etcdctl/master-candidates") is None
     assert feature_for_path("/api/v1/agent/health") is None
     assert feature_for_path("/api/v1/lake-service-types") is None
-    assert feature_for_path("/api/v1/mindmapsx") is None
+    assert feature_for_path("/api/v1/chart-makerx") is None
     assert feature_for_path("/api/v1/ui-settings/feature-access") is None
 
 

@@ -76,8 +76,6 @@ def console_for(command: str, cluster_id: Any) -> Optional[str]:
         return None
     if c.startswith("etcdctl") or " etcdctl " in c:
         return "/etcdctl"
-    if c.startswith("cilium") or c.startswith("hubble"):
-        return "/cilium-trace"
     if c.startswith("kubectl"):
         return f"/manager/clusters/{cluster_id}/manage"
     return "/bulk-exec"
