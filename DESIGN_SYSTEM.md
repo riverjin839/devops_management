@@ -344,20 +344,24 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
 
 ## 7. 인터랙션 / 모션 토큰
 
-ui-ux-pro-max 룰 §7 기준.
+값의 원천은 `frontend/src/index.css` 다(2026-12-19 코드 값으로 맞춤).
 
 | Token | Value | 용도 |
 |---|---|---|
-| `--motion-fast`   | `120ms` | 호버, focus ring |
-| `--motion-base`   | `200ms` | 카드 진입, 모달 열림 |
-| `--motion-slow`   | `300ms` | 페이지 전환, 드로어 |
-| `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` | 표준 (Material) |
-| `--ease-emphasized` | `cubic-bezier(0.2, 0, 0.2, 1)` | 강조 |
+| `--motion-fast`   | `150ms` | 호버, focus ring, 버튼 눌림 |
+| `--motion-base`   | `200ms` | 토스트·팝오버 진입, 모달 열림 |
+| `--motion-slow`   | `300ms` | 진행 막대, 드로어 |
+| `--motion-ease`   | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 표준 ease-out — 빠르게 시작해 부드럽게 멈춘다 |
 
-규칙
-- 모든 애니메이션은 `prefers-reduced-motion: reduce` 시 즉시 단축/제거
-- exit duration ≈ enter × 0.7 (`exit-faster-than-enter`)
-- transform/opacity만 애니메이션 (width/height 금지 — `transform-performance`)
+규칙 — **움직임은 최소, 반응은 즉시**(스킬 `pep-ui-design` 원칙 4)
+- 모든 애니메이션은 `prefers-reduced-motion: reduce` 시 즉시 단축/제거(`index.css` 전역)
+- 반복 조작(탭 전환·행 클릭·정렬·필터)은 애니메이션하지 않는다 — 색 전환(`transition-colors`)까지만
+- 나가는 동작은 들어오는 동작보다 짧다(exit ≈ enter × 0.7 — 토스트 진입 200ms / 퇴장 140ms)
+- transform/opacity만 애니메이션한다. 진행 막대는 `w-full origin-left` + `scaleX` — width 애니메이션 금지
+- 직접 조작(드래그·슬라이더)을 따라가는 요소에는 transition 을 걸지 않는다(손보다 늦게 따라온다)
+- 버튼은 눌림 반응을 준다 — 색만 한 단계 짙게(`ui/button` 변형·Manager `BTN`/`BTN_PRIMARY` 의 `active:bg-*`). `active:scale` 은 hover-lift 와 같이 금지(§12.12-4, ESLint `FX_RE`)
+- 툴팁은 앱 루트 `TooltipProvider`(`App.tsx`, `delay` 300ms) 한 그룹 — 첫 툴팁만 지연, 이어서 연 툴팁은 즉시
+- 토스트는 마우스·포커스가 올라가 있는 동안 자동 닫기를 멈춘다(`common/Toast.tsx`)
 - Real-time pulse는 status-info 점에만 사용, 그 외 장식 pulse 금지
 
 ---

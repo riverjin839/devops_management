@@ -325,7 +325,7 @@ function SprintCard({
           <span className="font-semibold text-primary">{pct}%</span>
         </div>
         <div className="h-2 rounded-full bg-secondary overflow-hidden">
-          <div className="h-full bg-primary rounded-full transition-[width]" style={{ width: `${pct}%` }} />
+          <div className="h-full w-full origin-left bg-primary transition-transform duration-300" style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
       </div>
 

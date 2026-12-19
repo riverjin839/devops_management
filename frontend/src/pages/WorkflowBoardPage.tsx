@@ -640,7 +640,7 @@ export function WorkflowBoardPage() {
                           <p className="text-sm text-muted-foreground">{total}단계 · {doneCount}/{total} 완료</p>
                           {total > 0 && (
                             <div className="mt-1 h-1 bg-secondary rounded-full overflow-hidden">
-                              <div className="h-full bg-primary rounded-full transition-[width]" style={{ width: `${(doneCount / total) * 100}%` }} />
+                              <div className="h-full w-full origin-left bg-primary transition-transform duration-300" style={{ transform: `scaleX(${doneCount / total})` }} />
                             </div>
                           )}
                         </div>

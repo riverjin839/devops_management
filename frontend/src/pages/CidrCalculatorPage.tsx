@@ -752,7 +752,7 @@ export function CidrCalculatorPage() {
                   </div>
                   <div className="relative h-2 bg-secondary rounded-full overflow-visible">
                     <div
-                      className="absolute inset-y-0 left-0 bg-primary rounded-full transition-[width]"
+                      className="absolute inset-y-0 left-0 bg-primary rounded-full"
                       style={{ width: `${sliderPct}%` }}
                     />
                     <div

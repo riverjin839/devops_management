@@ -1772,7 +1772,7 @@ button[aria-disabled="true"] {
   to   { transform: translateX(110%); opacity: 0; }
 }
 .toast-enter { animation: toast-in  var(--motion-base) var(--motion-ease); }
-.toast-exit  { animation: toast-out var(--motion-base) var(--motion-ease) forwards; }
+.toast-exit  { animation: toast-out 140ms var(--motion-ease) forwards; } /* 나갈 때가 더 짧다 — Toast.tsx EXIT_MS */
 
 /* ── DevOps 홈 롤링 공지 — 다음 공지가 아래에서 올라온다(pages/DevopsHomePage) ── */
 @keyframes notice-roll-in {
