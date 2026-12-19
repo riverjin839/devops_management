@@ -117,7 +117,7 @@ td.st,th.st{width:40px;padding-right:0}
 .bdg.crit{background:var(--crit-bg);border-color:rgba(214,76,69,.35);color:var(--crit-text)}
 .tag{display:inline-block;padding:2px 8px;font-size:13px;font-weight:500;background:var(--secondary);color:var(--muted);line-height:18px}
 .tag.cf{background:var(--info-bg);color:var(--primary-text)}
-.tag.auto{background:var(--accent);color:var(--primary-text)}
+.tag.auto{background:var(--secondary);color:var(--muted)}
 .ract{display:flex;gap:10px;justify-content:flex-end;color:var(--muted)}
 .ract svg{cursor:pointer}
 .fold td{color:var(--muted);font-size:13px;cursor:pointer}
@@ -272,8 +272,8 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
   <div class="body">
     <div class="pg">
       <div class="ph"><h1>문서 관리</h1><span class="info"><i data-i="info"></i><span class="tip">모든 문서를 서비스 × 유형으로. 칸을 누르면 아래 시트가 걸러진다.</span></span><span class="sp"></span>
-        <button class="btn" data-go="editor"><i data-i="filePlus"></i>새 문서</button>
-        <button class="btn p"><i data-i="cloudDown"></i>Confluence 가져오기</button>
+        <button class="btn"><i data-i="cloudDown"></i>Confluence 가져오기</button>
+        <button class="btn p" data-go="editor"><i data-i="filePlus"></i>새 문서</button>
         <button class="btn ic" title="동기화 설정" aria-label="동기화 설정" data-go="settings"><i data-i="sliders"></i></button>
         <button class="btn ic" title="묻기" aria-label="묻기" data-panel="homeRp"><i data-i="bot"></i></button>
       </div>
@@ -302,7 +302,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
           <thead><tr><th class="st" aria-label="상태"></th><th>제목</th><th>유형</th><th>서비스</th><th>상태</th><th>담당</th><th>출처</th><th>동기화</th><th>수정일</th><th></th></tr></thead>
           <tbody>
             <tr data-go="incident"><td class="st"><i data-i="eye" class="lv-warn" title="검토 대기"></i></td><td><a>MinIO 디스크 풀 장애 사후 보고</a></td><td>장애 대응</td><td>MinIO</td><td>검토</td><td>김도윤</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
-            <tr data-go="editor"><td class="st"><i data-i="clock" class="lv-warn"></i></td><td><a>Keycloak 인증서 교체 SOP</a></td><td>SOP</td><td>Keycloak</td><td>오래됨</td><td>이서연</td><td><span class="tag cf">Confluence</span></td><td><span class="bdg warn">재게시 필요 v12</span></td><td>2026-09-02</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
+            <tr data-go="editor"><td class="st"><i data-i="clock" class="lv-warn"></i></td><td><a>Keycloak 인증서 교체 SOP</a></td><td>SOP</td><td>Keycloak</td><td>오래됨</td><td>이서연</td><td><span class="tag">Confluence</span></td><td><span class="bdg warn">재게시 필요 v12</span></td><td>2026-09-02</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
             <tr><td class="st"><i data-i="alert" class="lv-crit"></i></td><td><a>Cilium 1.16 업그레이드 절차</a></td><td>SOP</td><td>Cilium</td><td class="mut">승인</td><td>박지훈</td><td><span class="tag">PEP</span></td><td><span class="bdg crit" title="Confluence 403 — 스페이스 OPS 쓰기 권한 없음">오류</span></td><td>2026-12-17</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
             <tr><td class="st"></td><td><a>K8S 주간 작업 2026-W51</a></td><td>작업 등록</td><td>K8S</td><td class="mut">승인</td><td class="mut">자동</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
             <tr><td class="st"></td><td><a>운영 작업 기록 12-17</a></td><td>운영 작업</td><td>K8S</td><td class="mut">승인</td><td class="mut">자동</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
@@ -434,7 +434,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
 
 <!-- ④ 장애 대응 -->
 <section class="screen" id="s-incident" data-side="docs" data-k="home">
-  <div class="docwrap"><div class="doc" style="max-width:1100px">
+  <div class="docwrap"><div class="doc">
     <div class="dh"><h1>MinIO 디스크 풀 장애 사후 보고</h1><span class="flow"><span class="done">초안</span><span class="on">검토</span><span>승인</span></span></div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-go="proposals">근거 23</button><button class="btn"><i data-i="cloudUp"></i>게시</button><button class="btn p" data-approve>승인</button></div>
     <div class="meta"><span class="tag">장애 대응</span><span class="tag">MinIO</span><span class="tag auto">자동</span><span class="bdg crit">Sev2</span><span>김도윤</span><span>2026-12-18</span></div>
@@ -668,7 +668,7 @@ function shell(sec){
     <div class="body">${SIDE[s]?`<aside class="side">${SIDE[s]}</aside>`:''}<div class="main">${inner}</div></div></div></div>`;
 }
 
-const KEY='pep-docs-hub-mock-v6';
+const KEY='pep-docs-hub-mock-v7';
 const store=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return{}}};
 const lsSet=v=>{try{localStorage.setItem(KEY,v)}catch{}};
 document.querySelectorAll('.screen').forEach(shell);
