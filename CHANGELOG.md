@@ -9,7 +9,9 @@
 
 ## [Unreleased]
 
-1.174.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.175.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.175.0] - 2026-12-19
 
 ### Added
 - **K8S 인스펙터 ▸ 모범 사례** — 워크로드(Deployment·StatefulSet·DaemonSet·CronJob) 파드 템플릿을 규칙 9개(root 실행·특권·호스트 네임스페이스·hostPath 쓰기·limits/requests 없음·readiness 없음·latest 태그·PDB 없음)로 판정한다. 문제만 시트로, 정상은 접는다. 규칙 끄기·제외 네임스페이스는 「규칙」(admin, AppSetting `k8s_audit.settings`).
