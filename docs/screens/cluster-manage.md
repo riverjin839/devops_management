@@ -2,6 +2,8 @@
 
 > 화면 명세 — 그룹 「클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
+> **2026-12-18 (시트·hover 규칙)**: 상태가 첫 열. 행 상태색 배경(`levelRowTint`)·클러스터 아이콘 타일 제거, 운영레벨은 글자만. K8S·Cilium 버전을 두 열로 나눴고 Cilium 버전을 누르면 `CiliumConfigModal`(키 | 값 시트 + 검색, 출처 실시간/저장본은 hover). 내부 IP 는 첫 대역 + `+N`, CIDR 범위·노드 상세는 hover, CIDR 계산기는 행 hover 에서만. 숫자 열(최대 파드·노드)은 오른쪽 정렬. 재수집 미리보기(`ClusterUpdateDiffDialog`)는 필드 | 지금 | → | 수집값 시트 한 장에 바뀐 필드만, 나머지는 「변경 없음 N」으로 접힘(설명은 제목 옆 ⓘ). 아래 2026-12-15 의 「문제 행은 상태색 옅은 배경」은 이력이다.
+
 > **2026-12-15 (목업 개선안 반영)**: **카드 뷰 삭제**(`ClusterCard`·`ViewModeBar`·`?view=` 제거 — 표 하나). 필터 패널을 없애고 **한 줄 툴바**(검색 · 「문제만」 · 운영레벨 · 그룹 · 「초기화」 | 「네트워크 숨김」 · 「등록」(관리자, → Settings 클러스터 탭) · 일괄 재수집 진행 · `⋯` 도구)로 합쳤다. **기본 정렬 = 상태**(문제 먼저), 상태 정렬·검색 없음일 때 그룹마다 정상(Manager 정상 + CIDR 겹침 없음) 클러스터는 「정상 N개」 한 줄로 접힘(누르면 펼침). 그룹 머리글에 위험·경고 수. 머리글 설명 아이콘(ⓘ)을 없애고 **머리글 글자 hover = 설명**, 누르면 정렬. 행 **한 줄**(`py-1.5`) — 이름 = 수정 링크(hostname·갱신 시각은 hover), 수정 버튼은 `⋯` 메뉴 첫 항목, 「노드 IP」 열은 **「노드」 요약**(N대 · 공인 IP · 다중 IP · NIC 미수집, 노드별 IP 는 hover). 문제 행은 상태색 옅은 배경.
 
 > **2026-12-15**: 상태 칸을 DevOps Manager 패턴으로 바꿨다(`components/cluster-manage/ClusterLevelCell` — `LevelIcon` 상태 원 · `ConfigBadge` 구성 문제, kubeconfig 없으면 「미등록」). 판정 원천은 점검 탭 결과(`ClusterCheckIcon`)에서 Manager 집계(`useManagerClusterMap` ← `useManagerOverview`)로 옮겼다. 위험·경고 행은 옅은 상태색(`levelRowTint`), 원 hover = 문제 사유, 원 클릭 = 클러스터 상태. 「문제만」 = Manager 판정 ≠ 정상 또는 CIDR 겹침, 상태 정렬 = 위험 → 알 수 없음 → 경고 → 정상. 아래 2026-11-24 서술은 이력이다.

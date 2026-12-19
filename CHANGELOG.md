@@ -24,6 +24,9 @@
 - 새 컴포넌트 `deploy/k8s/components/hardening` 을 dev·kind overlay 에 켰다. 모든 파드에 seccomp RuntimeDefault, 모든 컨테이너에 권한 상승 금지·capability 전부 제거(nginx·postgres·blackbox 는 필요한 것만 다시 허용), 이미지가 지원하는 redis·grafana·prometheus·exporter·init 컨테이너는 비루트로 돈다. prod·airgap·Helm 은 아직 바뀌지 않았다.
 - celery-worker·celery-worker-llm liveness 가 다른 워커의 응답으로도 통과하던 것을 자기 노드만 ping 하게 고치고 readiness 를 더했다. node-exporter·blackbox-exporter probe, grafana-renderer liveness 를 추가했다. 설정 근거: `docs/DEPLOY_GUIDE.md` §컨테이너 보안 설정.
 
+### Changed
+- 클러스터 관리(`/cluster-manage`)·정보 수정(`/cluster-manage/:id/edit`)을 시트·hover 설명 규칙에 맞췄다 — 상태 첫 열, 행 상태색·아이콘 타일 제거, K8S·Cilium 버전 열 분리, 한 줄 행(상세는 hover). 재수집 미리보기는 바뀐 필드만 시트로(변경 없음은 접힘), Cilium 설정은 키 | 값 시트 + 검색, 수정 화면은 라벨 | 입력 행과 NIC·CIDR 시트 입력.
+
 ## [1.168.0] - 2026-12-18
 
 ### Added
