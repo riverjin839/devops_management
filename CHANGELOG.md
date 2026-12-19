@@ -22,6 +22,10 @@
 - **K8S 상세 관리 서랍 ▸ 비교 탭** — 같은 리소스를 다른 클러스터들과 맞댄다. 클러스터마다 같음·다름 N·없음·오류(문제 먼저), 행을 누르면 이 클러스터 기준 diff. 정규화는 변경 이력과 같고(Secret 값은 해시) 클러스터가 정하는 값(clusterIP·nodePort·ipFamilies 등)은 뺀다. 볼 권한이 있고 kubeconfig 가 있는 클러스터만, 앞 20개.
   Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/compare`(클러스터별 실패는 그 행에만).
 
+### Added — 화면 스크린샷 회귀 보고 CI
+
+- 프론트엔드를 바꾼 PR 마다 `visual.yml` 이 base·head 프론트를 같은 러너·같은 백엔드로 찍어(13 화면 × `manager`·`dark`) 바뀐 화면을 job summary 에 표로, 원본·diff 이미지를 `visual-diff` 아티팩트로 남긴다. 보고만 하고 PR 을 막지 않는다. 로컬에서는 `scripts/visual/screenshot_diff.py` 로 같은 비교를 돌린다. 앱 동작 변경 없음.
+
 ## [1.167.0] - 2026-12-18
 
 ### Added — 사내 토큰 SSO 로그인 (D-264)
@@ -37,10 +41,6 @@
 - `/docs`(옛 지식 허브)는 `/documents` 로 redirect 하고 `KnowledgeHubPage` 를 지웠다. 서비스×유형 매트릭스는 설계 §7 결정 뒤에 붙인다.
 - 통합 문서 계획의 `/assistant/docs` 내용을 문서 허브로 옮겼다: 문서 열람 `/documents/:kind/:id`(본문 + 묻기·관련·정보 — 묻기는 어시스턴트 새 대화에 질문과 문서 본문 첨부를 채운다, 관련은 저장된 임베딩 거리순), 「새 문서」 종류 고르기, 어시스턴트 사이드바 문서 관리 옆 「확인 필요」 건수.
 - 어시스턴트 도구 `docs_search`(지식, 읽기) — 가이드·운영 노트·위키·내부 문서는 RAG, 아키텍처 문서·운영 리포트·명령어는 낱말로 찾는다(가시 범위는 문서 허브와 같다). 걸음에 인용 `{kind,id,title,heading,line_range,snippet}` 을 실어 저장하고, 답 아래 「인용 문서」 시트(#·제목·종류·위치)에서 열람 화면 `/documents/:kind/:id` 로 연다. 기본 기능 「파드 장애 분석」「vLLM 튜닝 점검」은 새로 설치할 때 `wiki_search` 대신 쓴다. `wiki_search`·`ops_notes_search` 는 기존 기능 호환을 위해 남긴다.
-
-### Added — 화면 스크린샷 회귀 보고 CI
-
-- 프론트엔드를 바꾼 PR 마다 `visual.yml` 이 base·head 프론트를 같은 러너·같은 백엔드로 찍어(13 화면 × `manager`·`dark`) 바뀐 화면을 job summary 에 표로, 원본·diff 이미지를 `visual-diff` 아티팩트로 남긴다. 보고만 하고 PR 을 막지 않는다. 로컬에서는 `scripts/visual/screenshot_diff.py` 로 같은 비교를 돌린다. 앱 동작 변경 없음.
 
 ## [1.166.6] - 2026-12-18
 
