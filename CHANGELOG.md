@@ -11,14 +11,14 @@
 
 1.169.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+
+- **DevOps 홈 ▸ OBSERVABILITY 바로가기 제거** — 관측 지표 화면(`/observability`)을 지운 뒤에도 남아 있던 홈 카드와 메인 레일 아이콘을 뺐다(서비스 5종). `docs/OBSERVABILITY_GUIDE.md` 는 화면 없이 남은 백엔드 API·push 수집기·지표 카탈로그 기준으로 고쳤다.
+
 ## [1.169.0] - 2026-12-19
 
 ### Added — Helm 백엔드 추가 볼륨 (`backend.extraVolumes`·`extraVolumeMounts`)
 - Helm 차트 백엔드 Deployment 에 `backend.extraVolumes`·`backend.extraVolumeMounts` 를 추가했다. 폐쇄망에서 사내 IAM 이 사내 CA 를 쓰는 https 일 때 CA Secret 을 마운트해 사내 토큰 SSO 「CA 번들」로 쓴다(D-264). 기본값은 빈 목록이라 기존 배포의 렌더링 결과는 그대로다. 예시는 `values-airgap.yaml` 주석, 설명은 `docs/DEPLOY_GUIDE.md` values-airgap 표.
-
-### Removed
-
-- **DevOps 홈 ▸ OBSERVABILITY 바로가기 제거** — 관측 지표 화면(`/observability`)을 지운 뒤에도 남아 있던 홈 카드와 메인 레일 아이콘을 뺐다(서비스 5종). `docs/OBSERVABILITY_GUIDE.md` 는 화면 없이 남은 백엔드 API·push 수집기·지표 카탈로그 기준으로 고쳤다.
 
 ## [1.168.3] - 2026-12-19
 
