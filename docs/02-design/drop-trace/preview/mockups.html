@@ -219,7 +219,7 @@ pre.out .m{color:hsl(var(--muted-foreground))}
             <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px">
               <label class="lbl v" title="보낼 횟수. 백엔드가 여러 개면 파드마다 한 번 이상 가도록 넉넉히">횟수<input class="in mono" data-td="tCount"></label>
               <label class="lbl v" title="호출 사이 간격">간격(초)<input class="in mono" data-td="tGap"></label>
-              <label class="lbl v" title="첫 호출의 출발지 포트. 이후 +1">출발 포트<input class="in mono" data-td="tSport"></label>
+              <label class="lbl v" title="첫 호출의 출발지 포트. 이후 +1. 같은 포트는 60초(TIME_WAIT) 안에 다시 못 쓰므로 재실행하면 다음 구간으로 자동 이동">출발 포트<input class="in mono" data-td="tSport"></label>
             </div></div>
           <div><span class="lbl" title="파드 안 네트워크에서 잡는 방법. veth: 파드가 있는 노드에 SSH 로 붙어 그 파드의 lxc 인터페이스에서 · debug: kubectl debug 임시 컨테이너(netshoot)로 파드 네임스페이스 안에서 · auto: veth 실패 시 debug">파드 캡처</span>
             <div class="seg" role="radiogroup" aria-label="파드 캡처" id="podSeg" style="margin-top:4px"></div></div>
@@ -228,7 +228,7 @@ pre.out .m{color:hsl(var(--muted-foreground))}
             <label class="lbl v" title="지점마다 만든 자동 필터 뒤에 and 로 붙는 tcpdump 필터식. 예) tcp[tcpflags] &amp; (tcp-syn|tcp-rst) != 0">필터 추가<input class="in mono" data-td="extra"></label>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
-            <label class="lbl v" title="테스트가 끝나도 이 시간이 지나면 캡처를 멈춘다(상한)">시간(초)<input class="in mono" data-td="dur"></label>
+            <label class="lbl v" title="캡처 상한. 최소 = 횟수 × (5 + 간격) + 2 — 응답 없는 호출은 5초씩 걸리므로 모자라면 마지막 호출을 못 잡는다">시간(초)<input class="in mono" data-td="dur"></label>
             <label class="lbl v" title="지점마다 이 개수를 잡으면 멈춘다(-c)">패킷 수<input class="in mono" data-td="pkt"></label>
             <label class="lbl v" title="패킷당 앞부분 몇 바이트만 저장(-s). 헤더만 보면 128">저장 길이<input class="in mono" data-td="snap"></label>
           </div>
@@ -449,12 +449,12 @@ const WORKLOADS = {
 const podPts = (w, port = '') => WORKLOADS[w].map(([name, node, ip, veth]) => ({ role: 'pod', name, ns: w.split('/')[0], sub: w.split('/')[0] + ' · ' + node, autoIp: ip, node, veth, ip: '', port }));
 const srcPt = (c) => ({ role: 'src', name: c.name, sub: c.sub, autoIp: c.ip, ip: '', port: '' });
 const hopPt = (h) => ({ role: 'hop', name: h.name, sub: h.sub, autoIp: h.ip, ip: '', port: '' });
-const TD_OPTS = { tCustom: 'curl -sk --local-port {sport} https://10.30.0.80/healthz', extra: '', dur: '30', pkt: '1000', snap: '128', podMode: 'auto' };
+const TD_OPTS = { tCustom: 'curl -sk --local-port {sport} https://10.30.0.80/healthz', extra: '', dur: '40', pkt: '1000', snap: '128', podMode: 'auto' };
 const saved = {
   p1: { name: '결제 API 443', pts: [srcPt(CLIENT), hopPt(HOPS[0]), ...podPts('shop/api', '8080')], method: 'curl', tTarget: 'https://10.30.0.80/healthz', tCount: '6', tGap: '1', tSport: '40017', proto: 'tcp', ...TD_OPTS },
   p2: { name: 'DNS 53 (TCP)', pts: [srcPt({ name: 'worker-03', sub: '노드', ip: '10.20.8.13' }), ...podPts('kube-system/coredns', '53')], method: 'nc', tTarget: '10.96.0.10:53', tCount: '4', tGap: '1', tSport: '41000', proto: 'tcp', ...TD_OPTS },
 };
-const METHODS = [['curl', 'curl', 'HTTP(S) 요청 · 응답 코드와 시간'], ['nc', 'nc', 'TCP 연결만(-z) · L4 확인'], ['custom', '직접', '명령을 직접 적는다']];
+const METHODS = [['curl', 'curl', 'HTTP(S) 요청 · 응답 코드와 시간'], ['nc', 'nc', 'TCP 연결만(-vz) · 연결 / RST / 응답 없음을 가른다 · UDP 는 판정 불가'], ['custom', '직접', '명령을 직접 적는다']];
 const POD_MODES = [['auto', 'auto'], ['veth', 'veth'], ['debug', 'debug']];
 const ROLE = { src: '출발지', hop: '경유지', pod: '백엔드' };
 const ORDER = [0, 1, 2, 1, 0, 2, 1, 0]; // 호출이 백엔드에 나뉘는 순서(목업). 1번 파드로 간 호출이 유실된다
@@ -491,7 +491,7 @@ $('#tdRun').onclick = () => { tdRan = true; renderTd(); };
 function tdModel() {
   const n = Math.max(1, Math.min(20, parseInt(td.tCount, 10) || 1));
   const sp0 = parseInt(td.tSport, 10) || 40000;
-  const m = /^(?:https?:\/\/)?([\d.]+)(?::(\d+))?/.exec(td.method === 'custom' ? '10.30.0.80:443' : td.tTarget) || [];
+  const m = /^(?:https?:\/\/)?([^/:\s]+)(?::(\d+))?/.exec(td.method === 'custom' ? '10.30.0.80:443' : td.tTarget) || [];
   const vip = m[1] || '10.30.0.80';
   const vport = m[2] || (/^http:/.test(td.tTarget) ? '80' : '443');
   const addr = (e) => e.ip || e.autoIp;
@@ -519,7 +519,7 @@ function tdModel() {
   const testCmd = td.method === 'curl'
     ? `${loop}curl -sS -o /dev/null -m 5 -w '%{http_code} %{time_total}\\n' --local-port $p ${td.tTarget}; sleep ${td.tGap}; done`
     : td.method === 'nc'
-      ? `${loop}nc -z${td.proto === 'udp' ? 'u' : ''} -w5 -p $p ${vip} ${vport}; echo $?; sleep ${td.tGap}; done`
+      ? `${loop}r=$(nc -vz${td.proto === 'udp' ? 'u' : ''} -w5 -p $p ${vip} ${vport} 2>&1); rc=$?; echo "$(date +%T.%3N) $p $rc $r"; sleep ${td.tGap}; done`
       : `${loop}${td.tCustom.split('{sport}').join('$p')}; sleep ${td.tGap}; done`;
   const badIdx = backs.length > 1 ? 1 : -1;
   const calls = Array.from({ length: n }, (_, i) => {
@@ -576,7 +576,7 @@ function renderTd() {
     return { t: '—' };
   };
   const row = (c) => `<tr><td>#${c.i + 1}</td><td class="mono">${c.sport}</td>`
-    + (c.bad ? `<td class="t-crit">${curl ? 'timeout 5s' : '실패'}</td>` : `<td>${curl ? `200 · ${11 + c.i}ms` : '성공'}</td>`)
+    + (c.bad ? `<td class="t-crit">${curl ? 'timeout 5s' : '응답 없음 5s'}</td>` : `<td>${curl ? `200 · ${11 + c.i}ms` : '연결'}</td>`)
     + td.pts.map((e, j) => {
       const x = cellOf(c, e);
       const cls = x.l === 'crit' ? 't-crit' : x.strong ? '' : 'c';
