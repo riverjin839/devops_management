@@ -9,8 +9,7 @@ import { inspectorApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
 import { InfoHint, SegTabs, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { LevelIcon } from '@/components/manager/badges';
-import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
+import { BTN, BTN_PRIMARY, LEVEL_TEXT } from '@/components/manager/shared';
 import type { InspectorExecutor, InspectorGroup, InspectorItem, InspectorItemInput, InspectorSpec, InspectorTestResult } from '@/types';
 import { AREAS, AREA_LABEL, BLANK, EXECUTORS, EX_LABEL, INPUT, LABEL, MONO, STATUS_LABEL, STATUS_LEVEL, toInput } from './inspectorMeta';
 
@@ -174,7 +173,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onDeleted }: {
               <SegTabs label="Python 방식" value={builtin ? 'builtin' : 'source'}
                 onChange={(v) => setSpec(v === 'builtin' ? { builtin: meta?.builtins[0] ?? '', params: {} } : { source: '' })}
                 options={[['builtin', '내장 판정기'], ['source', '사용자 코드']] as const} />
-              <label className="ml-auto flex items-center gap-1 text-xs text-muted-foreground">대상
+              <label className="ml-auto flex items-center gap-1 text-xs text-foreground font-semibold">대상
                 <select className="h-7 rounded-xl border border-border bg-background px-2 text-xs" value={d.target} onChange={(e) => set({ target: e.target.value as 'node' | 'cluster' })}>
                   <option value="cluster">클러스터</option><option value="node">노드</option>
                 </select></label>
@@ -263,7 +262,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onDeleted }: {
 
         {test && (
           <div className="space-y-1 rounded-xl border border-border p-2 text-xs" aria-live="polite">
-            <p className="flex items-center gap-1.5"><LevelIcon level={STATUS_LEVEL[test.status]} />{STATUS_LABEL[test.status]} <span className="truncate text-muted-foreground" title={test.value}>{test.value}</span></p>
+            <p className="flex items-center gap-1.5"><span className={LEVEL_TEXT[STATUS_LEVEL[test.status]]}>{STATUS_LABEL[test.status]}</span> <span className="truncate text-muted-foreground" title={test.value}>{test.value}</span></p>
             {test.samples.map((s) => (
               <p key={s.name} className="flex gap-2"><span className="shrink-0 text-muted-foreground">{s.name}</span>
                 <span className={cn('truncate font-mono', s.error && 'text-status-critical')} title={s.error ?? s.output}>{s.error ?? (s.output || '(빈 출력)')}</span></p>

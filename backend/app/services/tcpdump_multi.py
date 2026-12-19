@@ -1,0 +1,523 @@
+"""TCPDUMP — 여러 지점(출발지·경유지·백엔드 파드) 동시 캡처 + 테스트 호출 + 구간 판정.
+
+흐름: 지점마다 SSH 채널로 tcpdump 를 띄움 → 전부 ``listening on`` 확인 → 보내는 곳에서 테스트 호출
+(출발 포트를 호출마다 고정) → 마지막 호출 2초 뒤 캡처 중지(``kill -INT``) → 호출 × 지점 대조.
+
+- 패킷은 출발 포트(sport)로 호출에 묶는다. 경유지 SNAT 로 포트가 바뀐 지점은 호출 시각 창(+5.5초) 안의
+  SYN 중 그 지점 포트로 가는 것을 묶는다(``by_time``).
+- 파드 지점은 파드가 뜬 노드에서 ``ip route get <파드 IP>`` 의 ``dev``(veth)로 캡처한다.
+- 자격증명은 요청에만 있다 — 이 모듈은 저장하지 않는다. 노드에 나가는 명령은 전부 ``command_trace.record``.
+"""
+from __future__ import annotations
+
+import re
+import shlex
+import threading
+import time
+from dataclasses import dataclass, field
+from typing import Any, Callable, Optional
+
+from app.services import command_trace
+from app.services.ssh_runner import SSHTarget, _exec_ssh, connect_client
+
+_IFACE_RE = re.compile(r"^[A-Za-z0-9_.:@-]{1,40}$")
+# 호스트명·IPv4 — IPv6 는 아직 지원하지 않는다(설계 §3.6).
+_HOST_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$")
+_URL_RE = re.compile(r"^https?://([^/:\s]+)(?::(\d{1,5}))?(/[^\s'\"`$;|&<>]*)?$")
+# tcpdump 필터 추가 칸 — 셸 메타문자는 받지 않는다(shlex 로 감싸지만 이중 방어).
+_FILTER_BAD = re.compile(r"[;`$|&<>\\\n]")
+
+ROLE_ORDER = {"src": 0, "hop": 1, "pod": 2}
+ROLE_LABEL = {"src": "출발지", "hop": "경유지", "pod": "백엔드"}
+READY_TIMEOUT_SEC = 5.0
+STOP_GRACE_SEC = 2.0
+CALL_WINDOW_SEC = 5.5
+
+
+class TcpdumpMultiError(ValueError):
+    """입력이 잘못됐다 — 라우터가 422 로 바꾼다."""
+
+
+# ── 입력 정규화 ───────────────────────────────────────────────────────────────
+
+@dataclass
+class Point:
+    role: str            # src | hop | pod
+    name: str            # 화면 표시 이름
+    host: str            # SSH 로 붙을 노드(파드면 파드가 뜬 노드)
+    ip: str = ""         # 이 지점 주소(노드 IP · VIP · 파드 IP)
+    port: int | None = None  # 이 지점에서 받는 포트(VIP 포트 · 파드 포트)
+    iface: str = "any"
+    pod_ip: str = ""     # role=pod 일 때 veth 결정용
+
+
+@dataclass
+class TestSpec:
+    method: str          # curl | nc | custom
+    sender: str          # 보내는 곳 지점 이름
+    target: str          # curl: URL, nc: "host port", custom: 명령
+    count: int = 5
+    gap: float = 1.0
+    sport: int = 40000
+
+
+@dataclass
+class Options:
+    proto: str = "tcp"   # tcp | udp | any
+    extra_filter: str = ""
+    duration: int = 40
+    packets: int = 2000
+    snaplen: int = 128
+
+
+def validate_host(value: str, what: str) -> str:
+    v = (value or "").strip()
+    if not _HOST_RE.match(v):
+        raise TcpdumpMultiError(f"{what} 주소 형식이 올바르지 않습니다: {value!r}")
+    return v
+
+
+def min_duration(test: TestSpec) -> int:
+    """호출이 다 끝날 때까지 캡처가 살아 있어야 하는 최소 시간 — 호출당 최대 5초 + 간격."""
+    return int(test.count * (5 + test.gap) + 2 + 0.999)
+
+
+def parse_target(test: TestSpec) -> tuple[str, int | None]:
+    """테스트 대상 → (host, port). custom 은 ("", None)."""
+    if test.method == "curl":
+        m = _URL_RE.match(test.target.strip())
+        if not m:
+            raise TcpdumpMultiError("curl 대상은 http(s)://주소[:포트][/경로] 형식이어야 합니다.")
+        host = validate_host(m.group(1), "받는 곳")
+        port = int(m.group(2)) if m.group(2) else (443 if test.target.startswith("https") else 80)
+        return host, port
+    if test.method == "nc":
+        parts = test.target.split()
+        if len(parts) != 2 or not parts[1].isdigit():
+            raise TcpdumpMultiError("nc 대상은 '주소 포트' 형식이어야 합니다 (예: 10.0.0.10 443).")
+        port = int(parts[1])
+        if not 1 <= port <= 65535:
+            raise TcpdumpMultiError(f"포트 범위가 아닙니다: {port}")
+        return validate_host(parts[0], "받는 곳"), port
+    if test.method == "custom":
+        if not test.target.strip():
+            raise TcpdumpMultiError("직접 입력 명령이 비어 있습니다.")
+        return "", None
+    raise TcpdumpMultiError(f"알 수 없는 호출 방식: {test.method}")
+
+
+# ── 명령 만들기 ───────────────────────────────────────────────────────────────
+
+def build_filter(opts: Options, ports: list[int]) -> str:
+    extra = (opts.extra_filter or "").strip()
+    if extra and _FILTER_BAD.search(extra):
+        raise TcpdumpMultiError("필터 추가에 쓸 수 없는 문자가 있습니다 (; ` $ | & < > \\).")
+    parts: list[str] = []
+    if opts.proto in ("tcp", "udp"):
+        parts.append(opts.proto)
+    uniq = sorted({p for p in ports if p})
+    if uniq:
+        parts.append("(" + " or ".join(f"port {p}" for p in uniq) + ")")
+    if extra:
+        parts.append(f"({extra})")
+    return " and ".join(parts)
+
+
+def build_capture_command(iface: str, opts: Options, bpf: str, *, preview: bool = False) -> str:
+    """PID 를 stderr 로 먼저 찍고 exec — 나중에 ``kill -INT <pid>`` 로 멈춘다(sudo 가 신호를 tcpdump 로 넘긴다).
+
+    ``preview`` 는 실행 전 명령 미리보기용 — 파드 veth 처럼 실행 때 정해지는 이름(``<veth>``)을 그대로 둔다.
+    """
+    if not preview and not _IFACE_RE.match(iface):
+        raise TcpdumpMultiError(f"인터페이스 이름이 올바르지 않습니다: {iface!r}")
+    if not 1 <= opts.duration <= 300:
+        raise TcpdumpMultiError("캡처 시간은 1~300초입니다.")
+    if not 1 <= opts.packets <= 20000:
+        raise TcpdumpMultiError("패킷 수는 1~20000 입니다.")
+    if not 64 <= opts.snaplen <= 65535:
+        raise TcpdumpMultiError("저장 길이는 64~65535 입니다.")
+    inner = (f"exec sudo -n timeout {opts.duration} tcpdump -i {iface} -n -tt -l "
+             f"-c {opts.packets} -s {opts.snaplen}")
+    if bpf:
+        inner += " " + shlex.quote(bpf)
+    return "sh -c " + shlex.quote("echo PEP_PID=$$ >&2; " + inner)
+
+
+def build_test_command(test: TestSpec) -> str:
+    """호출마다 출발 포트를 고정하고 한 줄씩 ``시작시각 출발포트 rc 메시지`` 를 찍는 루프."""
+    if not 1 <= test.count <= 50:
+        raise TcpdumpMultiError("호출 횟수는 1~50 입니다.")
+    if not 0 <= test.gap <= 30:
+        raise TcpdumpMultiError("간격은 0~30초입니다.")
+    if not 1024 <= test.sport <= 65535 - test.count:
+        raise TcpdumpMultiError("출발 포트는 1024 이상이어야 하고 횟수만큼 여유가 있어야 합니다.")
+    host, port = parse_target(test)
+    if test.method == "curl":
+        call = (f"r=$(curl -sS -o /dev/null -w '%{{http_code}}' --local-port $p --connect-timeout 5 -m 5 "
+                f"{shlex.quote(test.target.strip())} 2>&1)")
+    elif test.method == "nc":
+        call = f"r=$(nc -vz -w5 -p $p {shlex.quote(host)} {port} 2>&1)"
+    else:
+        call = "r=$( { " + test.target.strip().replace("{sport}", "$p") + " ; } 2>&1)"
+    last = test.sport + test.count - 1
+    gap = f"{test.gap:g}"
+    return (f"for p in $(seq {test.sport} {last}); do t=$(date +%s.%3N); {call}; rc=$?; "
+            f'echo "$t $p $rc $(echo $r)"; sleep {gap}; done')
+
+
+# ── 출력 해석 ─────────────────────────────────────────────────────────────────
+
+_PKT_RE = re.compile(
+    r"^(?P<ts>\d+\.\d+)\s+(?:(?P<dev>\S+)\s+(?P<dir>In|Out|M|P|B)\s+)?IP6?\s+"
+    r"(?P<src>\S+)\s+>\s+(?P<dst>[^\s:]+):\s*(?P<rest>.*)$"
+)
+_FLAGS_RE = re.compile(r"Flags \[([^\]]+)\]")
+
+
+def _split_addr(addr: str) -> tuple[str, int | None]:
+    head, _, tail = addr.rpartition(".")
+    if head and tail.isdigit():
+        return head, int(tail)
+    return addr, None
+
+
+def parse_packets(text: str) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for line in (text or "").splitlines():
+        m = _PKT_RE.match(line.strip())
+        if not m:
+            continue
+        sip, sport = _split_addr(m.group("src"))
+        dip, dport = _split_addr(m.group("dst"))
+        fm = _FLAGS_RE.search(m.group("rest"))
+        out.append({
+            "ts": float(m.group("ts")), "dev": m.group("dev"), "dir": m.group("dir"),
+            "src": sip, "sport": sport, "dst": dip, "dport": dport,
+            "flags": fm.group(1) if fm else "", "line": line.strip(),
+        })
+    return out
+
+
+def classify_call(method: str, rc: int, msg: str) -> str:
+    low = msg.lower()
+    if method == "curl":
+        code = msg[:3]
+        if rc == 0 and code.isdigit():
+            return "ok" if int(code) < 400 else "http_error"
+        if rc == 7 and "refused" in low:
+            return "rst"
+        if rc == 28:
+            return "no_response"
+        return "test_error"
+    if rc == 0:
+        return "ok"
+    if "refused" in low:
+        return "rst"
+    if "timed out" in low or "timeout" in low:
+        return "no_response"
+    return "test_error"
+
+
+def parse_test_output(method: str, text: str) -> list[dict[str, Any]]:
+    calls: list[dict[str, Any]] = []
+    for line in (text or "").splitlines():
+        parts = line.strip().split(" ", 3)
+        if len(parts) < 3:
+            continue
+        try:
+            ts, sport, rc = float(parts[0]), int(parts[1]), int(parts[2])
+        except ValueError:
+            continue
+        msg = parts[3] if len(parts) > 3 else ""
+        calls.append({"ts": ts, "sport": sport, "rc": rc, "message": msg[:300],
+                      "outcome": classify_call(method, rc, msg)})
+    return calls
+
+
+# ── 대조·판정 ─────────────────────────────────────────────────────────────────
+
+def _flag_kind(flags: str) -> str:
+    if "R" in flags:
+        return "RST"
+    if "S" in flags and "." in flags:
+        return "SYN·ACK"
+    if "S" in flags:
+        return "SYN"
+    return "ACK"
+
+
+def cell_text(pkts: list[dict[str, Any]]) -> str:
+    if not pkts:
+        return "—"
+    counts: dict[str, int] = {}
+    for p in pkts:
+        k = _flag_kind(p["flags"])
+        counts[k] = counts.get(k, 0) + 1
+    order = ["SYN", "SYN·ACK", "ACK", "RST"]
+    return " · ".join(f"{k} ×{counts[k]}" if counts[k] > 1 else k for k in order if k in counts)
+
+
+def match_packets(call: dict[str, Any], pt: Point, pkts: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
+    sp = call["sport"]
+    hit = [p for p in pkts if sp in (p["sport"], p["dport"])]
+    if hit or not pt.port:
+        return hit, False
+    t0 = call["ts"]
+    # SNAT 로 출발 포트가 바뀐 지점 — 호출 시각 창 안의, 이 지점 포트로 가는 SYN 과 그 응답.
+    syns = [p for p in pkts if t0 - 0.5 <= p["ts"] <= t0 + CALL_WINDOW_SEC
+            and p["dport"] == pt.port and "S" in p["flags"] and "." not in p["flags"]]
+    if not syns:
+        return [], False
+    peer_ports = {p["sport"] for p in syns}
+    hit = [p for p in pkts if t0 - 0.5 <= p["ts"] <= t0 + CALL_WINDOW_SEC
+           and (p["sport"] in peer_ports or p["dport"] in peer_ports)]
+    return hit, True
+
+
+def _kinds(pkts: list[dict[str, Any]]) -> set[str]:
+    return {_flag_kind(p["flags"]) for p in pkts}
+
+
+def verdict(call: dict[str, Any], points: list[Point], seen: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    """호출 1건의 판정 — ``level``: ok | warn | error, ``text``: 화면 한 줄."""
+    outcome = call["outcome"]
+    if outcome == "ok":
+        return {"level": "ok", "text": "정상"}
+    if outcome == "test_error":
+        return {"level": "warn", "text": f"테스트 오류 — {call['message'][:120] or '사유 없음'}"}
+    if outcome == "http_error":
+        return {"level": "warn", "text": f"HTTP {call['message'][:3]} — 연결은 됐고 응답이 오류"}
+
+    path = [p for p in points if p.role != "pod"]
+    pods = [p for p in points if p.role == "pod"]
+    # 경유지가 DNAT 한 목적지 IP 로 이 호출이 향한 파드를 고른다. 못 고르면 SYN 을 본 파드, 그래도 없으면 첫 파드.
+    target_pod: Point | None = None
+    hop_dst = {pk["dst"] for p in path if p.role == "hop" for pk in seen.get(p.name, [])}
+    for p in pods:
+        if p.pod_ip and p.pod_ip in hop_dst:
+            target_pod = p
+            break
+    if target_pod is None:
+        target_pod = next((p for p in pods if seen.get(p.name)), pods[0] if pods else None)
+    if target_pod is not None:
+        path.append(target_pod)
+
+    if outcome == "rst":
+        rst_at = [p.name for p in path if "RST" in _kinds(seen.get(p.name, []))]
+        where = rst_at[-1] if rst_at else "상대"
+        return {"level": "warn", "text": f"RST — {where} 에서 거부(도달은 함, 유실 아님)"}
+
+    # no_response — SYN 이 어디까지 갔고 SYN·ACK 가 어디까지 돌아왔나.
+    syn_seen = [p for p in path if "SYN" in _kinds(seen.get(p.name, []))]
+    if not syn_seen:
+        return {"level": "error", "text": "출발지에서 SYN 이 보이지 않음 — 보내는 곳 설정 확인"}
+    last = syn_seen[-1]
+    idx = path.index(last)
+    if idx < len(path) - 1:
+        return {"level": "error", "text": f"{last.name} → {path[idx + 1].name} 구간 유실"}
+    if "SYN·ACK" not in _kinds(seen.get(last.name, [])):
+        return {"level": "error", "text": f"{last.name} 응답 없음 — SYN 은 도착, SYN·ACK 없음"}
+    back = [p for p in path if "SYN·ACK" in _kinds(seen.get(p.name, []))]
+    first_back = back[0] if back else last
+    return {"level": "error", "text": f"응답 돌아오는 길 유실 — {first_back.name} 이전 구간"}
+
+
+def analyze(calls: list[dict[str, Any]], points: list[Point],
+            captured: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for c in calls:
+        seen: dict[str, list[dict[str, Any]]] = {}
+        cells: list[dict[str, Any]] = []
+        for pt in points:
+            pk, by_time = match_packets(c, pt, captured.get(pt.name, []))
+            seen[pt.name] = pk
+            cells.append({"point": pt.name, "text": cell_text(pk), "by_time": by_time,
+                          "lines": [p["line"] for p in pk[:40]]})
+        rows.append({**c, "cells": cells, "verdict": verdict(c, points, seen)})
+    return rows
+
+
+# ── 실행 ─────────────────────────────────────────────────────────────────────
+
+@dataclass
+class _Capture:
+    point: Point
+    command: str = ""
+    client: Any = None
+    channel: Any = None
+    out: list[str] = field(default_factory=list)
+    err: str = ""
+    pid: int | None = None
+    ready: threading.Event = field(default_factory=threading.Event)
+    error: str | None = None
+
+    def read_loop(self) -> None:
+        buf = b""
+        ch = self.channel
+        while True:
+            got = False
+            if ch.recv_ready():
+                buf += ch.recv(65536)
+                got = True
+            if ch.recv_stderr_ready():
+                self.err += ch.recv_stderr(65536).decode("utf-8", "replace")
+                got = True
+                if self.pid is None:
+                    m = re.search(r"PEP_PID=(\d+)", self.err)
+                    if m:
+                        self.pid = int(m.group(1))
+                if "listening on" in self.err:
+                    self.ready.set()
+            if not got:
+                if ch.exit_status_ready() and not ch.recv_ready() and not ch.recv_stderr_ready():
+                    break
+                time.sleep(0.05)
+        self.out.append(buf.decode("utf-8", "replace"))
+        self.ready.set()
+
+
+def _exec_short(client: Any, host: str, cmd: str, timeout: int = 10) -> tuple[int, str, str]:
+    command_trace.record("ssh", host, cmd)
+    _in, out, err = client.exec_command(cmd, timeout=timeout)
+    o = out.read().decode("utf-8", "replace")
+    e = err.read().decode("utf-8", "replace")
+    return out.channel.recv_exit_status(), o, e
+
+
+def resolve_pod_iface(client: Any, host: str, pod_ip: str) -> str:
+    validate_host(pod_ip, "파드 IP")
+    rc, out, err = _exec_short(client, host, f"ip route get {pod_ip}")
+    m = re.search(r"\bdev\s+(\S+)", out)
+    if rc != 0 or not m:
+        raise TcpdumpMultiError(f"{host}: 파드 {pod_ip} 의 veth 를 찾지 못했습니다 ({(err or out).strip()[:120]})")
+    return m.group(1)
+
+
+def plan(points: list[Point], test: TestSpec, opts: Options) -> dict[str, Any]:
+    """실행하지 않고 나갈 명령만 만든다 — 화면 「명령」 시트·실행 전 검증용."""
+    if not points:
+        raise TcpdumpMultiError("지점을 하나 이상 추가하세요.")
+    names = [p.name for p in points]
+    if len(set(names)) != len(names):
+        raise TcpdumpMultiError("지점 이름이 겹칩니다.")
+    if test.sender not in names:
+        raise TcpdumpMultiError(f"보내는 곳 '{test.sender}' 이(가) 지점 목록에 없습니다.")
+    if opts.duration < min_duration(test):
+        raise TcpdumpMultiError(f"캡처 시간이 짧습니다 — 호출 {test.count}회에 최소 {min_duration(test)}초가 필요합니다.")
+    _host, tport = parse_target(test)
+    bpf = build_filter(opts, [tport or 0, *[p.port or 0 for p in points]])
+    sender = next(p for p in points if p.name == test.sender)
+    cmds = []
+    for p in points:
+        if p.role == "pod":
+            cmd = build_capture_command("<veth>", opts, bpf, preview=True)
+            note = f"<veth> = ip route get {p.pod_ip} 의 dev"
+        else:
+            cmd, note = build_capture_command(p.iface, opts, bpf), ""
+        cmds.append({"point": p.name, "host": p.host, "kind": "capture", "command": cmd, "note": note})
+    cmds.append({"point": sender.name, "host": sender.host, "kind": "test",
+                 "command": build_test_command(test), "note": ""})
+    return {"filter": bpf, "commands": cmds}
+
+
+Step = Callable[[str, str, str], None]
+
+
+def run(points: list[Point], test: TestSpec, opts: Options,
+        target_for: Callable[[str], SSHTarget], step: Step, connect_timeout: int = 8) -> dict[str, Any]:
+    """동시 캡처 → 테스트 호출 → 중지 → 판정. ``step(name, label, status)`` 로 단계 진행을 알린다.
+
+    지점 하나가 실패해도 나머지는 계속한다 — 그 지점은 ``error`` 로 결과에 남는다.
+    """
+    planned = plan(points, test, opts)
+    bpf = planned["filter"]
+    caps = [_Capture(point=p) for p in points]
+    total = len(caps)
+
+    step("capture_start", f"캡처 시작 0/{total}", "running")
+
+    def start(c: _Capture) -> None:
+        try:
+            tgt = target_for(c.point.host)
+            c.client = connect_client(tgt, connect_timeout)
+            iface = c.point.iface
+            if c.point.role == "pod":
+                iface = resolve_pod_iface(c.client, tgt.host, c.point.pod_ip)
+            c.command = build_capture_command(iface, opts, bpf)
+            command_trace.record("ssh", f"{tgt.username}@{tgt.host}:{tgt.port}", c.command)
+            c.channel = c.client.get_transport().open_session()
+            c.channel.exec_command(c.command)
+            threading.Thread(target=c.read_loop, name=f"tcpdump-{c.point.name}", daemon=True).start()
+        except Exception as e:  # noqa: BLE001 — 지점별 격리
+            c.error = str(e)[:200] or type(e).__name__
+            c.ready.set()
+
+    threads = [threading.Thread(target=start, args=(c,), daemon=True) for c in caps]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=connect_timeout + 15)
+    started = [c for c in caps if c.error is None and c.channel is not None]
+    step("capture_start", f"캡처 시작 {len(started)}/{total}", "done" if started else "failed")
+
+    try:
+        step("ready", f"수신 대기 0/{total}", "running")
+        deadline = time.monotonic() + READY_TIMEOUT_SEC
+        for c in started:
+            c.ready.wait(max(0.0, deadline - time.monotonic()))
+        for c in started:
+            if "listening on" not in c.err:
+                c.error = (c.err.replace(f"PEP_PID={c.pid}", "").strip()[:200]
+                           or "tcpdump 가 수신 대기 상태가 되지 않았습니다")
+        ready = [c for c in caps if c.error is None]
+        step("ready", f"수신 대기 {len(ready)}/{total}", "done" if len(ready) == total else "failed")
+        if not ready:
+            raise TcpdumpMultiError("어느 지점에서도 캡처가 시작되지 않았습니다 — " +
+                                    "; ".join(f"{c.point.name}: {c.error}" for c in caps))
+
+        sender = next(p for p in points if p.name == test.sender)
+        step("calls", f"테스트 호출 {test.count}회", "running")
+        exec_timeout = min_duration(test) + 10
+        res = _exec_ssh(target_for(sender.host), build_test_command(test), connect_timeout, exec_timeout,
+                        max_stdout_chars=20000)
+        calls = parse_test_output(test.method, res.stdout)
+        if not calls:
+            step("calls", "테스트 호출 실패", "failed")
+            raise TcpdumpMultiError(f"테스트 호출 출력이 없습니다 — {res.error or res.stderr.strip()[:200] or res.status}")
+        step("calls", f"테스트 호출 {len(calls)}/{test.count}", "done")
+
+        step("capture_stop", "캡처 중지", "running")
+        time.sleep(STOP_GRACE_SEC)
+    finally:
+        for c in caps:
+            if c.client is None:
+                continue
+            try:
+                if c.pid and c.channel is not None and not c.channel.exit_status_ready():
+                    _exec_short(c.client, c.point.host, f"sudo -n kill -INT {c.pid}", timeout=5)
+                if c.channel is not None:
+                    t_end = time.monotonic() + 3
+                    while not c.channel.exit_status_ready() and time.monotonic() < t_end:
+                        time.sleep(0.1)
+                    time.sleep(0.2)  # read_loop 이 남은 출력을 마저 읽게
+            except Exception:  # noqa: BLE001 — 중지 실패는 timeout 이 끝낸다
+                pass
+            finally:
+                try:
+                    c.client.close()
+                except Exception:  # noqa: BLE001
+                    pass
+    step("capture_stop", "캡처 중지", "done")
+
+    step("analyze", "판정", "running")
+    captured = {c.point.name: parse_packets("".join(c.out)) for c in caps}
+    rows = analyze(calls, points, captured)
+    step("analyze", "판정", "done")
+    return {
+        "filter": bpf,
+        "points": [{"name": c.point.name, "role": c.point.role, "host": c.point.host,
+                    "command": c.command or next(x["command"] for x in planned["commands"] if x["point"] == c.point.name),
+                    "packets": len(captured.get(c.point.name, [])), "error": c.error} for c in caps],
+        "test_command": build_test_command(test),
+        "calls": rows,
+    }

@@ -10,6 +10,8 @@
 """
 from __future__ import annotations
 
+import html as html_mod
+import re
 from datetime import datetime
 from typing import Callable, Optional
 from uuid import UUID
@@ -376,6 +378,13 @@ def detail_row(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id
 RAG_KIND = {"work_guide": "guide", "ops_note": "ops_note", "wiki_page": "wiki_page", "wiki_chunk": "wiki_doc"}
 # 임베딩이 없는 종류 — 이름·설명 낱말로 찾는다.
 KEYWORD_KINDS = ("arch_doc", "ops_report", "command")
+SEARCH_KINDS = tuple(RAG_KIND.values()) + KEYWORD_KINDS
+
+
+def matches_service(row: dict, service: str) -> bool:
+    """서비스 필터 — 문서에 서비스 축이 아직 없어(설계 §7 결정 3) 분류(운영 노트 서비스·리포트 클러스터 등)와 제목에서 찾는다."""
+    s = service.strip().lower()
+    return any(s in (row.get(k) or "").lower() for k in ("category", "title"))
 
 
 def _cite(kind: str, doc_id, title: str, snippet: str, heading: Optional[str] = None,
@@ -408,15 +417,16 @@ def _excerpt(body: str, terms: list[str], width: int = 300) -> str:
     return " ".join(body[start:start + width].split())
 
 
-def keyword_docs(db: Session, ts: TenantScope, cs: ClusterScope, terms: list[str], limit: int = 3) -> list[dict]:
+def keyword_docs(db: Session, ts: TenantScope, cs: ClusterScope, terms: list[str], limit: int = 3,
+                 kinds: tuple[str, ...] = KEYWORD_KINDS) -> list[dict]:
     """임베딩 없는 종류(아키텍처 문서·운영 리포트·명령어)를 낱말로 찾아 인용으로. 실패해도 빈 목록."""
     terms = terms[:4]
-    if not terms:
+    if not terms or not kinds:
         return []
     try:
         hits: dict[tuple[str, str], list] = {}
         for term in terms:
-            for row in collect(db, ts, cs, kinds=KEYWORD_KINDS, q=term):
+            for row in collect(db, ts, cs, kinds=kinds, q=term):
                 hits.setdefault((row["kind"], row["id"]), [row, 0])[1] += 1
         need = 1 if len(terms) <= 2 else 2
         ranked = sorted((v for v in hits.values() if v[1] >= need), key=lambda v: v[1], reverse=True)[:limit]
@@ -428,3 +438,36 @@ def keyword_docs(db: Session, ts: TenantScope, cs: ClusterScope, terms: list[str
     except DBAPIError:
         db.rollback()
         return []
+
+
+_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
+
+
+def body_lines(fmt: str, body: str) -> list[str]:
+    """본문 → 줄 목록. HTML 은 제목을 ``#`` 줄로 살려 평문으로 바꾼다(절 단위로 자를 수 있게)."""
+    if fmt == "html":
+        body = re.sub(r"<h([1-6])[^>]*>(.*?)</h\1>", lambda m: f"\n{'#' * int(m.group(1))} {m.group(2)}\n", body,
+                      flags=re.S | re.I)
+        body = re.sub(r"<br\s*/?>|</(p|li|div|tr|pre|blockquote)>|<hr[^>]*>", "\n", body, flags=re.I)
+        body = html_mod.unescape(re.sub(r"<[^>]+>", "", body))
+        return [ln.rstrip() for ln in body.splitlines() if ln.strip()]
+    return body.splitlines()
+
+
+def section(lines: list[str], heading: str) -> Optional[tuple[int, int]]:
+    """제목(인용의 ``a › ## b`` 경로도 됨)이 들어간 절의 1부터 센 줄 범위 — 다음 같은·상위 수준 제목 앞까지."""
+    want = re.sub(r"^#+\s*", "", heading.split("›")[-1].strip()).lower()
+    if not want:
+        return None
+    for i, ln in enumerate(lines):
+        m = _HEADING_RE.match(ln.strip())
+        if m and want in m.group(2).lower():
+            level = len(m.group(1))
+            end = len(lines)
+            for j in range(i + 1, len(lines)):
+                n = _HEADING_RE.match(lines[j].strip())
+                if n and len(n.group(1)) <= level:
+                    end = j
+                    break
+            return i + 1, end
+    return None

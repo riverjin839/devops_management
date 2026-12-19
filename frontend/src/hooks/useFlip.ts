@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
 
 /**
- * 정렬 이동(D-266): 순서가 바뀌면 `[data-flip-key]` 항목이 옛 자리에서 새 자리로 미끄러진다(FLIP).
+ * 정렬 이동(D-267): 순서가 바뀌면 `[data-flip-key]` 항목이 옛 자리에서 새 자리로 미끄러진다(FLIP).
  * `orderKey` 는 지금 순서의 id 목록(예: `rows.map(r => r.id).join()`) — 이 값이 바뀔 때만 잰다.
  * 위치는 offsetTop/Left 로 재서 스크롤과 무관하다. key 는 index 가 아니라 항목 id 여야 한다.
  */

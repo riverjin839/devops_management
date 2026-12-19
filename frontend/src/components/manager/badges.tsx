@@ -2,22 +2,10 @@ import { Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ManagerLevel } from '@/types';
 import { LEVEL_LABEL } from './shared';
-import { StatusCircle, type StatusVariant } from '@/components/common/StatusBadge';
 
-/** Manager 레벨 → 공용 상태 원 색(`StatusCircle`) — 알 수 없음은 같은 회색을 옅게, 정상과 명도로 갈린다. */
-const LEVEL_VARIANT: Record<ManagerLevel, StatusVariant> = { ok: 'healthy', unknown: 'neutral', warning: 'warning', critical: 'critical' };
-
-/**
- * 상태 아이콘 — 모든 레벨이 같은 채운 원, 레벨은 색으로만 구분한다(2026-12-11 결정, 목업 「원형 + 색상만」 A안).
- * 색을 못 읽는 사용자를 위해 레벨 이름을 접근성 이름과 마우스 툴팁으로 함께 준다. 크기는 `className`.
- */
-export function LevelIcon({ level, className }: { level: ManagerLevel; className?: string }) {
-  const label = LEVEL_LABEL[level];
-  return (
-    <span role="img" aria-label={label} title={label} className="inline-flex shrink-0">
-      <StatusCircle variant={LEVEL_VARIANT[level]} className={className} />
-    </span>
-  );
+/** 색 글자 뒤에 붙이는 레벨 이름(스크린리더 전용, 정상은 생략) — 색을 못 읽는 사용자용. */
+export function LevelSr({ level }: { level: ManagerLevel }) {
+  return level === 'ok' ? null : <span className="sr-only"> ({LEVEL_LABEL[level]})</span>;
 }
 
 /** 개수 배지(탭·시트 칸) — 0 이면 그리지 않는다. 글자 칩이라 `rounded`(알약형 금지). */

@@ -15,12 +15,12 @@ import {
 } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
-import { LevelIcon } from '@/components/manager/badges';
 import { AnsiblePresetDialog, AnsibleRunResult } from '@/components/ansible-console';
 import { judgeModule, shortModule } from '@/lib/ansibleDanger';
 import { fieldClass } from '@/components/ui/input';
 import { cn, formatApiError } from '@/lib/utils';
 import type { AnsibleAdhocRun, AnsibleAdhocRunOptions, AnsiblePreset, ManagerLevel, PlaybookRunOptions } from '@/types';
+import { LEVEL_TEXT } from '@/components/manager/shared';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
@@ -270,8 +270,7 @@ export function AnsibleConsolePage() {
                               p.id === pb?.id && 'bg-secondary/60')}>
                             <input type="radio" name={f('pb')} checked={p.id === pb?.id}
                               onChange={() => { setPickedId(p.id); setPickedRunId(null); }} className="accent-primary" />
-                            <span className="min-w-0 flex-1 truncate">{p.name}</span>
-                            {PB_LEVEL[p.status] && p.status !== 'healthy' && <LevelIcon level={PB_LEVEL[p.status]} />}
+                            <span className={cn('min-w-0 flex-1 truncate', p.status !== 'healthy' && PB_LEVEL[p.status] && LEVEL_TEXT[PB_LEVEL[p.status]])}>{p.name}</span>
                           </label>
                         ))}
                       </div>

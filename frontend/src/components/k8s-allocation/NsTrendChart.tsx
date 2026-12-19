@@ -59,7 +59,7 @@ export function NsTrendChart({ clusterId, range, metric, namespace, onNamespace 
   return (
     <div>
       <div className="flex items-center gap-2 flex-wrap mb-2">
-        <label className="text-xs text-muted-foreground flex items-center gap-1">
+        <label className="text-xs text-foreground flex items-center gap-1 font-semibold">
           NS
           <select value={namespace} onChange={(e) => onNamespace(e.target.value)} aria-label="네임스페이스 선택"
             className={cn(fieldClass, 'h-7 text-sm px-2 max-w-[240px]')}>
@@ -68,7 +68,7 @@ export function NsTrendChart({ clusterId, range, metric, namespace, onNamespace 
           </select>
         </label>
         {hasQuota && (
-          <label className="text-xs text-muted-foreground flex items-center gap-1">
+          <label className="text-xs text-foreground flex items-center gap-1 font-semibold">
             <input type="checkbox" checked={showQuota} onChange={(e) => setShowQuota(e.target.checked)} className="accent-primary" /> Quota 한도 표시
           </label>
         )}

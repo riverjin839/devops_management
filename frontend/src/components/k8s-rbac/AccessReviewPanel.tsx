@@ -81,7 +81,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
     <MacCard
       title="권한 점검"
       actions={<>
-        <label htmlFor="rbac-review-target" className="flex items-center gap-2 text-xs text-muted-foreground font-medium">
+        <label htmlFor="rbac-review-target" className="flex items-center gap-2 text-xs text-foreground font-semibold">
           대상
           <SearchableSelect
             id="rbac-review-target"
@@ -130,7 +130,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
             <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="bg-secondary">
-                  <th className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground">
+                  <th className="text-left px-3 py-2 text-xs font-semibold text-foreground">
                     확인 항목
                   </th>
                   {matrix.namespaces.map((ns) => (

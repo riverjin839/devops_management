@@ -46,7 +46,7 @@ export function ChangesCard({ clusterId }: { clusterId: string }) {
       ) : (
         <div className="overflow-x-auto max-h-96">
           <table className="w-full text-sm">
-            <thead className="border-b border-border text-muted-foreground">
+            <thead className="border-b border-border text-foreground font-semibold">
               <tr>
                 <th className="px-3 py-2 text-left font-medium whitespace-nowrap">감지 시각</th>
                 <th className="px-3 py-2 text-left font-medium">변경</th>

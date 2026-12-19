@@ -56,7 +56,7 @@ export function PageSizeSelect({ value, onChange, options }: {
   value: number; onChange: (n: number) => void; options: number[];
 }) {
   return (
-    <label className="flex items-center gap-1 text-xs text-muted-foreground">
+    <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
       페이지당
       <select
         value={value}

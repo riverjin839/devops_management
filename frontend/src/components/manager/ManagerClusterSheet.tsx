@@ -13,7 +13,6 @@ import { useCheckMatrixGrid } from '@/hooks/useCheckMatrix';
 import { levelColor, levelLabel, levelSectionClasses, levelSectionStyle, useOperationLevels } from '@/hooks/useOperationLevels';
 import { cellState } from '@/components/check-heatmap/heatmapModel';
 import type { CheckMatrixGrid, ManagerCluster, ManagerLevel } from '@/types';
-import { LevelIcon } from './badges';
 import { ManagerAppDialog } from './ManagerAppDialog';
 import { LEVEL_RANK, SERVICE_NAME, SHEET_TD, SHEET_TH, appHref, osHref, serviceHref, sortClusters } from './shared';
 
@@ -68,12 +67,11 @@ function checkCell(c: ManagerCluster, grid: CheckMatrixGrid | undefined): CellVa
 
 function StateCell({ v }: { v: CellVal | null }) {
   if (!v) return <span className="text-xs text-muted-foreground">—</span>;
-  if (v.level === 'ok') return <span role="img" aria-label="정상" title={v.title} className="inline-block h-2 w-2 rounded-full bg-muted-foreground/30" />;
+  if (v.level === 'ok') return <span title={v.title} className="text-xs text-muted-foreground">정상</span>;
   return (
     <Link to={v.to} title={v.title}
       className={cn('flex min-w-0 items-center gap-1.5 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         v.level === 'critical' ? 'text-status-critical' : v.level === 'warning' ? 'text-status-warning' : 'text-muted-foreground')}>
-      <LevelIcon level={v.level} />
       <span className="truncate">{v.text || '확인 필요'}</span>
     </Link>
   );

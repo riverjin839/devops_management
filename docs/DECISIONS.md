@@ -18,6 +18,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | 대체됨→D-xxx | 뒤의 결정이 이 결정을 대신한다. 원천 문서의 서술은 이력으로만 읽는다. |
 | 폐기 | 대신하는 결정 없이 철회됐다(현재 해당 행 없음). |
 | 확인 필요 | 문서·코드만으로 현행 여부를 판단할 수 없다 — 추측하지 않고 사람이 정한다. |
+| 결정 · 전환 전 | 정했지만 기존 코드는 아직 옛 규칙이다 — **새 화면·목업은 이 결정을 따른다**, 기존 화면은 전환 PR 에서 바꾼다. |
 
 - 한 줄 요약: 원천 행의 「문제」 칸 첫 구절이다 — 무엇을 정했는지는 원천 행의 「비고」(조치)를 본다.
 - 결정일: 행 문구의 날짜 → 백로그 상태 칸의 날짜 → 그 행이 속한 R-4 라운드 머리 날짜 순으로 잡았다. §2 초기 표(D-001~D-010)는 `DESIGN.md` §1 의 1회차 감사일(2026-07-19). `(비고)` 는 비고 칸에서 찾은 날짜다.
@@ -27,6 +28,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 
 | 대체한 결정 | 대체된 결정 | 근거 |
 |---|---|---|
+| D-266 설명 hover·상태 점 없음·굵은 라벨·둥근 기본 (2026-12-19) | D-258 의 「각진 기본값」(설정 선택은 유효) · `DESIGN_SYSTEM.md` §12.12.1 ⓘ 배치 · §12.12.3 행 상태 원(2026-12-15) · §12.12 #8 머리글 굵기 | `DESIGN.md` §2 D-266 행 · `docs/design/audits/R4-16.md` · TCPDUMP 목업 캔버스 검토(2026-12-19) · `common/InfoHint.tsx` · `stores/cornerStore.ts` · CHANGELOG Unreleased |
 | D-261 실행 로그 패널 제거, 오류는 토스트 (2026-12-14) | D-089 · D-108 · D-128 · D-135 · D-136 (실행 버튼에 실시간 로그 + 「로그 보기」) | `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 · `frontend/src/hooks/useRunLog.ts` 머리 주석 · CHANGELOG 1.145.0 |
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
@@ -299,7 +301,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-255 | hover 때만 보이는 행 버튼 11곳 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-256 | 둥글고 회색으로 채운 입력 상자 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-257 | 버튼 라운딩 `rounded-xl` | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
-| D-258 | 모서리 기본값을 각진(square) 패턴으로 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
+| D-258 | 모서리 기본값을 각진(square) 패턴으로 | 유효 (일부 →D-266: 기본값이 둥근 모서리로) | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-259 | 첫 화면 DevOps 홈의 예외 | 유효 | 2026-12-17 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-260 | 본문 글꼴 Pretendard 번들 | 유효 | 2026-12-17 | `docs/design/audits/R4-16.md` (R-4 16차) · `DESIGN_SYSTEM.md` §3 |
 | D-261 | 실행 로그 패널·「로그 보기」 제거, 오류는 토스트 | 유효 | 2026-12-14 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 |
@@ -307,4 +309,5 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-263 | 화면·디자인 작업 진입점은 `pep-ui-design` 하나, 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`) 아카이브 | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 화면 작업 진입 순서 · `.claude/skills/README.md` |
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
 | D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |
-| D-266 | 모션을 최소로 두지 않는다 — web-micro-interactions 패턴(마우스 조명·자석 제외, 타일은 네온 테두리) | 유효 | 2026-12-19 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §7 · `.claude/skills/pep-ui-design/SKILL.md` 원칙 4 |
+| D-266 | 설명 hover 는 라벨 자체 · 상태 점 없음 · 굵은 라벨 · 둥근 모서리 기본 | 결정 · 전환 전 (1차 전환: ⓘ·모서리·머리글·`LevelIcon` 끝, 아이콘 전용 상태 원 남음) | 2026-12-19 | `DESIGN.md` §2 D-266 행 · `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.2 · §12.12.1 · §12.12.3 |
+| D-267 | 모션을 최소로 두지 않는다 — web-micro-interactions 패턴(마우스 조명·자석 제외, 타일은 네온 테두리) | 유효 | 2026-12-19 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §7 · `.claude/skills/pep-ui-design/SKILL.md` 원칙 4 |

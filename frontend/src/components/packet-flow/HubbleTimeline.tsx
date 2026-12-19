@@ -116,25 +116,25 @@ export function HubbleTimeline({ clusterId, runLog, initialFromPod, initialToPod
     <div className="space-y-3">
       <MacCard title="흐름 조회 조건" bodyPadding="p-3" className="flex items-end gap-2 flex-wrap">
         <div className="flex-1 min-w-[180px]">
-          <label htmlFor={f('fromPod')} className="block text-xs text-muted-foreground mb-0.5">출발 파드 (ns/이름)</label>
+          <label htmlFor={f('fromPod')} className="block text-xs text-foreground mb-0.5 font-semibold">출발 파드 (ns/이름)</label>
           <input id={f('fromPod')} value={fromPod} onChange={(e) => setFromPod(e.target.value)}
             placeholder="default/client-pod"
             className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
         </div>
         <div className="flex-1 min-w-[180px]">
-          <label htmlFor={f('toPod')} className="block text-xs text-muted-foreground mb-0.5">목적 파드 (ns/이름)</label>
+          <label htmlFor={f('toPod')} className="block text-xs text-foreground mb-0.5 font-semibold">목적 파드 (ns/이름)</label>
           <input id={f('toPod')} value={toPod} onChange={(e) => setToPod(e.target.value)}
             placeholder="default/backend"
             className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
         </div>
         <div className="flex-1 min-w-[180px]">
-          <label htmlFor={f('toSvc')} className="block text-xs text-muted-foreground mb-0.5">목적 서비스 (ns/이름)</label>
+          <label htmlFor={f('toSvc')} className="block text-xs text-foreground mb-0.5 font-semibold">목적 서비스 (ns/이름)</label>
           <input id={f('toSvc')} value={toService} onChange={(e) => setToService(e.target.value)}
             placeholder="default/api"
             className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
         </div>
         <div>
-          <label htmlFor={f('verdict')} className="block text-xs text-muted-foreground mb-0.5">판정</label>
+          <label htmlFor={f('verdict')} className="block text-xs text-foreground mb-0.5 font-semibold">판정</label>
           <select id={f('verdict')} value={verdict} onChange={(e) => setVerdict(e.target.value)}
             className={cn(fieldClass, 'h-7 px-2 text-sm')}>
             <option value="">전체</option>
@@ -144,13 +144,13 @@ export function HubbleTimeline({ clusterId, runLog, initialFromPod, initialToPod
           </select>
         </div>
         <div>
-          <label htmlFor={f('since')} className="block text-xs text-muted-foreground mb-0.5">최근 (초)</label>
+          <label htmlFor={f('since')} className="block text-xs text-foreground mb-0.5 font-semibold">최근 (초)</label>
           <input id={f('since')} type="number" value={sinceSeconds} onChange={(e) => setSinceSeconds(Number(e.target.value) || 60)}
             min={1} max={3600}
             className={cn(fieldClass, 'w-20 h-7 px-2 text-sm')} />
         </div>
         <div>
-          <label htmlFor={f('limit')} className="block text-xs text-muted-foreground mb-0.5">최대 건수</label>
+          <label htmlFor={f('limit')} className="block text-xs text-foreground mb-0.5 font-semibold">최대 건수</label>
           <input id={f('limit')} type="number" value={limit} onChange={(e) => setLimit(Number(e.target.value) || 200)}
             min={1} max={5000}
             className={cn(fieldClass, 'w-20 h-7 px-2 text-sm')} />
@@ -216,13 +216,13 @@ export function HubbleTimeline({ clusterId, runLog, initialFromPod, initialToPod
             <table className="w-full text-sm">
               <thead className="bg-muted/30 text-left">
                 <tr>
-                  <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">시각</th>
-                  <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">판정</th>
-                  <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">출발지</th>
-                  <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">목적지</th>
-                  <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">L4</th>
-                  <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">방향</th>
-                  <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">요약·드롭 사유</th>
+                  <th className="px-2 py-1.5 text-xs font-semibold text-foreground">시각</th>
+                  <th className="px-2 py-1.5 text-xs font-semibold text-foreground">판정</th>
+                  <th className="px-2 py-1.5 text-xs font-semibold text-foreground">출발지</th>
+                  <th className="px-2 py-1.5 text-xs font-semibold text-foreground">목적지</th>
+                  <th className="px-2 py-1.5 text-xs font-semibold text-foreground">L4</th>
+                  <th className="px-2 py-1.5 text-xs font-semibold text-foreground">방향</th>
+                  <th className="px-2 py-1.5 text-xs font-semibold text-foreground">요약·드롭 사유</th>
                 </tr>
               </thead>
               <tbody>

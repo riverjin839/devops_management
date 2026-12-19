@@ -13,10 +13,10 @@
   }
   :root[data-density="compact"]     { --fs-xs: 0.75rem;  --lh-xs: 1rem;     --fs-sm: 0.875rem; --lh-sm: 1.25rem; }
   :root[data-density="comfortable"] { --fs-xs: 0.875rem; --lh-xs: 1.35rem;  --fs-sm: 1rem;     --lh-sm: 1.5rem; }
-  /* 모서리 모양(D-258) — 기본은 각진 모서리. 설정 > 화면 「모서리」에서 둥근 모서리를 고르면 <html data-corners="rounded">.
+  /* 모서리 모양(D-266) — 기본은 둥근 모서리. 설정 > 화면 「모서리」에서 각진 모서리를 고르면 <html data-corners="square">.
      Tailwind rounded-sm~2xl 과 아래 고정 radius 가 이 배율을 곱한다(rounded-full 은 제외). */
-  :root { --corner: 0; }
-  :root[data-corners="rounded"] { --corner: 1; }
+  :root { --corner: 1; }
+  :root[data-corners="square"] { --corner: 0; }
 
   /* ── Databricks-leaning Light theme (default) ─────────────────────────────
      Phase A redesign — flat surfaces, slate palette, sky accent, dark sidebar.
@@ -1766,12 +1766,12 @@ button[aria-disabled="true"] {
 }
 
 /* ── Toast — slide-in/out from right ───────────────────────────────────── */
-/* keyframe 대신 transition — 들어오는 도중 닫으면 그 자리에서 되돌아 나간다(D-266 중간에 되돌리기). */
+/* keyframe 대신 transition — 들어오는 도중 닫으면 그 자리에서 되돌아 나간다(D-267 중간에 되돌리기). */
 .toast-enter, .toast-exit { transition: transform var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
 @starting-style { .toast-enter { transform: translateX(110%); opacity: 0; } }
 .toast-exit { transform: translateX(110%); opacity: 0; transition-duration: 140ms; } /* 나갈 때가 더 짧다 — Toast.tsx EXIT_MS */
 
-/* ── 마이크로 인터랙션 (D-266, DESIGN_SYSTEM §7) ─────────────────────────────
+/* ── 마이크로 인터랙션 (D-267, DESIGN_SYSTEM §7) ─────────────────────────────
    `scale` 속성을 쓴다 — Tailwind translate 유틸(transform)과 겹치지 않는다. */
 /* 버튼 눌림: 누르면 줄고, 놓으면 튕기듯 돌아온다. ui/button·Manager BTN/BTN_PRIMARY·SegTabs 가 쓴다. */
 .mi-press {
@@ -1786,8 +1786,9 @@ button[aria-disabled="true"] {
 .mi-pop[data-ending-style], .mi-fade[data-ending-style] { transition-duration: 140ms; }
 .mi-fade { transition: opacity var(--motion-base) var(--motion-ease); }
 .mi-fade[data-starting-style], .mi-fade[data-ending-style] { opacity: 0; }
-/* 분절 탭 표시자: 탭마다 배경을 그리지 않고 표시자 하나가 미끄러진다(SegTabs). 선택이 바뀔 때만 움직인다(크기 재측정은 즉시). */
-.mi-seg-ind[data-moving] { transition: transform var(--motion-slow) var(--motion-spring), width var(--motion-slow) var(--motion-spring); }
+/* 분절 탭 표시자: 탭마다 배경을 그리지 않고 표시자 하나가 미끄러진다(SegTabs). 선택이 바뀔 때만 움직인다(크기 재측정은 즉시).
+   transform 대신 left 로 둔다 — 서브픽셀 위치가 버튼 배경과 똑같이 그려진다(작은 요소 하나라 레이아웃 비용은 없다). */
+.mi-seg-ind[data-moving] { transition: left var(--motion-slow) var(--motion-spring), width var(--motion-slow) var(--motion-spring); }
 /* 네온 테두리: 타일에 마우스를 올리거나 포커스하면 테두리가 강조색(--primary)으로 은은하게 빛나며 숨 쉰다(홈 런처 타일). */
 .mi-neon { transition: border-color var(--motion-slow) var(--motion-ease), box-shadow var(--motion-slow) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease); }
 .mi-neon:is(:hover, :focus-visible) {

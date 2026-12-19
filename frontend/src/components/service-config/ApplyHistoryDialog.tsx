@@ -9,7 +9,7 @@ import { NodeResultsTable } from './ApplyRunPanel';
 import { RUN_STATUS } from './runStatus';
 import { nameOf } from './versionName';
 
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
+const TH = 'text-left px-2 py-1.5 text-xs font-semibold text-foreground border-b border-border';
 const TD = 'px-2 py-1.5 border-b border-border text-sm';
 
 interface Props {

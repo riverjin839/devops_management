@@ -133,9 +133,9 @@ export function CiliumMapPressureView({ view, clusterId }: { view: CiliumDatapat
           <table className="w-full border-separate border-spacing-1 text-xs">
             <thead>
               <tr>
-                <th scope="col" className="text-left font-medium text-muted-foreground px-1.5 py-1">노드</th>
+                <th scope="col" className="text-left font-semibold text-foreground px-1.5 py-1">노드</th>
                 {columns.map((c) => (
-                  <th key={c.group} scope="col" title={c.group} className="font-medium text-muted-foreground px-1 py-1 whitespace-nowrap">
+                  <th key={c.group} scope="col" title={c.group} className="font-semibold text-foreground px-1 py-1 whitespace-nowrap">
                     {c.label}
                   </th>
                 ))}

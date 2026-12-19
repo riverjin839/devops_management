@@ -15,7 +15,7 @@ export function VersionMatrixTab({ matrix }: { matrix: Record<string, Record<str
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full text-left text-sm">
-        <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+        <thead className="sticky top-0 bg-card text-xs text-foreground font-semibold">
           <tr>
             <th className="py-1.5 pl-3 pr-3 font-medium">구성 요소</th>
             <th className="py-1.5 pr-3 font-medium">버전</th>

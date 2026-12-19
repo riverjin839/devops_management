@@ -67,7 +67,7 @@ function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: Probl
       ) : (
         <div className="rounded-md border border-border bg-card overflow-auto max-h-[60vh]">
           <table className="w-full text-sm">
-            <thead className="bg-muted/20 text-left text-xs text-muted-foreground sticky top-0">
+            <thead className="bg-muted/20 text-left text-xs text-foreground sticky top-0 font-semibold">
               <tr>
                 <th className="px-2 py-1.5 font-medium">파드</th>
                 <th className="px-2 py-1.5 font-medium">네임스페이스</th>

@@ -253,3 +253,79 @@ def test_docs_search_cites_reader_targets_within_scope(db, world, monkeypatch):
     finally:
         db.query(LlmWikiSource).filter(LlmWikiSource.id == src.id).delete(synchronize_session=False)
         db.commit()
+
+
+def _assistant_ctx(db, monkeypatch, *, hidden=frozenset(), tenants=frozenset()):
+    from types import SimpleNamespace as NS
+
+    from app.services import cluster_access, tenant_scope
+    from app.services.assistant import executors
+
+    monkeypatch.setattr(cluster_access, "hidden_cluster_ids", lambda _db, _u: frozenset(hidden))
+    monkeypatch.setattr(tenant_scope, "user_tenant_ids", lambda _db, _u: frozenset(tenants))
+    return executors.Ctx(db, NS(role="viewer"))
+
+
+def test_docs_search_filters_kind_and_service(db, world, monkeypatch):
+    import asyncio
+
+    from app.services import rag_service
+    from app.services.assistant import executors
+
+    tag = world["tag"]
+    calls = []
+
+    async def fake_retrieve(_db, _q, k=4, source_types=None, **_kw):
+        calls.append(sorted(source_types))
+        guide = db.query(WorkGuide).filter(WorkGuide.title == f"공유 {tag}").one()
+        note = db.query(OpsNote).filter(OpsNote.title == f"노트 {tag}").one()
+        return [{"source_type": "work_guide", "ref_id": str(guide.id), "title": guide.title, "snippet": "a"},
+                {"source_type": "ops_note", "ref_id": str(note.id), "title": note.title, "snippet": "b"}]
+
+    monkeypatch.setattr(rag_service, "retrieve", fake_retrieve)
+    ctx = _assistant_ctx(db, monkeypatch, tenants={world["tenant"].id})
+
+    out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": f"svc {tag}", "kind": "arch_doc"}))
+    assert calls == []  # 고른 종류에 RAG 대상이 없으면 retrieve 를 부르지 않는다
+    assert {d["kind"] for d in out.docs} == {"arch_doc"}
+
+    out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": "절차", "kind": "guide,ops_note", "service": "K8S"}))
+    assert calls == [["ops_note", "work_guide"]]
+    assert [d["title"] for d in out.docs] == [f"노트 {tag}"]
+    assert "서비스 K8S" in out.target
+
+    out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": "x", "kind": "trend"}))
+    assert out.status == "error" and "알 수 없는 문서 종류: trend" in out.summary
+
+
+def test_doc_get_reads_section_lines_and_respects_scope(db, world, monkeypatch):
+    import asyncio
+
+    from app.services.assistant import executors
+
+    tag = world["tag"]
+    guide = WorkGuide(title=f"런북 {tag}", status="active", tenant_id=world["tenant"].id,
+                      content="<p>개요 문단</p><h2>복구 순서</h2><ol><li>멤버 중지</li><li>restore 실행</li></ol>"
+                              "<h3>확인</h3><p>endpoint health</p><h2>참고</h2><p>password=hunter2</p>")
+    db.add(guide)
+    db.commit()
+    member = _assistant_ctx(db, monkeypatch, tenants={world["tenant"].id})
+    run = lambda ctx, args: asyncio.run(executors.run_tool(ctx, "doc_get", {"kind": "guide", "id": str(guide.id), **args}))  # noqa: E731
+
+    out = run(member, {"heading": "문서 › ## 복구 순서"})
+    assert out.status == "ok"
+    assert "restore 실행" in out.text and "endpoint health" in out.text and "참고" not in out.text
+    cite = out.docs[0]
+    assert (cite["heading"], cite["line_range"]) == ("## 복구 순서", [2, 6])
+
+    out = run(member, {"lines": "1-2"})
+    assert out.text.endswith("개요 문단\n## 복구 순서") and out.docs[0]["line_range"] == [1, 2]
+
+    whole = run(member, {})
+    assert "hunter2" not in whole.text and whole.docs[0]["line_range"] is None
+
+    missing = run(member, {"heading": "없는 절"})
+    assert missing.status == "error" and "## 복구 순서" in missing.summary
+
+    outsider = _assistant_ctx(db, monkeypatch)
+    assert "찾을 수 없습니다" in run(outsider, {}).summary

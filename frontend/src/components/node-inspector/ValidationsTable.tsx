@@ -45,7 +45,7 @@ function Detail({ f }: { f: InspectFinding }) {
       )}
       {f.evidence.length > 0 && (
         <table className="w-full max-w-2xl text-left">
-          <thead className="text-muted-foreground">
+          <thead className="text-foreground font-semibold">
             <tr><th className="py-0.5 pr-3 font-normal">노드</th><th className="py-0.5 pr-3 font-normal">값</th><th className="py-0.5 font-normal">판정</th></tr>
           </thead>
           <tbody>
@@ -119,7 +119,7 @@ export function ValidationsTable({ findings, problemsOnly }: { findings: Inspect
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <table className="w-full text-left">
-          <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+          <thead className="sticky top-0 bg-card text-xs text-foreground font-semibold">
             <tr><th className="w-14 whitespace-nowrap py-1.5 pl-3 pr-2 font-medium">상태</th><th className="py-1.5 pr-3 font-medium">결과</th></tr>
           </thead>
           <tbody>

@@ -1750,7 +1750,7 @@ export function MindMapPage() {
 
         {showCreateMap && (
           <form onSubmit={handleCreateMap} className="px-3 py-2.5 border-b border-border bg-muted/20 space-y-1.5" aria-label="새 마인드맵 만들기">
-            <label htmlFor={`${formId}-title`} className="block text-xs font-medium text-muted-foreground">제목</label>
+            <label htmlFor={`${formId}-title`} className="block text-xs font-semibold text-foreground">제목</label>
             <input
               id={`${formId}-title`}
               type="text"
@@ -1761,7 +1761,7 @@ export function MindMapPage() {
               required
               autoFocus
             />
-            <label htmlFor={`${formId}-confluence`} className="block text-xs font-medium text-muted-foreground">Confluence URL (선택)</label>
+            <label htmlFor={`${formId}-confluence`} className="block text-xs font-semibold text-foreground">Confluence URL (선택)</label>
             <input
               id={`${formId}-confluence`}
               type="url"

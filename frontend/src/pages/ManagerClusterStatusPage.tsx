@@ -9,10 +9,12 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { ChevronRight, ListChecks, Package, Plus, ShipWheel } from 'lucide-react';
 import { EmptyState, ErrorState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { ChartPanel, LevelIcon, ManagerAppDialog } from '@/components/manager';
+import { ChartPanel, ManagerAppDialog } from '@/components/manager';
+import { LevelSr } from '@/components/manager/badges';
+import { cn } from '@/lib/utils';
 import { AppLine, OkFold, ServiceLine } from '@/components/manager/ManagerLines';
 import { ManagerOsCard } from '@/components/manager/ManagerOsCard';
-import { collectIssues } from '@/components/manager/shared';
+import { collectIssues, LEVEL_TEXT } from '@/components/manager/shared';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useManagerCharts, useManagerOverview } from '@/hooks/useManager';
@@ -29,15 +31,13 @@ function IssuesCard({ c }: { c: ManagerCluster }) {
   return (
     <MacCard title="지금 문제" titleExtra={rows.length ? <span className={COUNT}>{rows.length}</span> : undefined} bodyPadding="p-0">
       {rows.length === 0 ? (
-        <div className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground">
-          <LevelIcon level="ok" />
+        <div className="px-3 py-2.5 text-sm text-muted-foreground">
           {['문제 없음', `K8S 서비스 ${c.k8s.services.length}`, `앱 서비스 ${c.apps.items.length}`, c.nodeCount != null && `노드 ${c.nodeCount}`].filter(Boolean).join(' · ')}
         </div>
       ) : rows.map((r, i) => (
         <div key={i} className={ROW}>
-          <LevelIcon level={r.level} />
           <span className="min-w-0 truncate" title={r.text}>
-            <span className="font-semibold">{r.target}</span> <span className="text-muted-foreground">{r.text}</span>
+            <span className="font-semibold">{r.target}</span> <span className={LEVEL_TEXT[r.level] || 'text-muted-foreground'}>{r.text}</span><LevelSr level={r.level} />
           </span>
           <Link to={r.to} className="whitespace-nowrap text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">열기</Link>
         </div>
@@ -91,11 +91,10 @@ function ChecksCard({ c }: { c: ManagerCluster }) {
   return (
     <MacCard title="점검" titleExtra={c.checks.total ? <span className={COUNT}>{c.checks.total}</span> : undefined} bodyPadding="p-0">
       {probs.length === 0 ? (
-        <div className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground"><LevelIcon level="ok" />{c.checks.total ? '문제 없음' : '점검 결과 없음'}</div>
+        <div className="px-3 py-2.5 text-sm text-muted-foreground">{c.checks.total ? '문제 없음' : '점검 결과 없음'}</div>
       ) : probs.map((p) => (
         <div key={p.name} className={ROW}>
-          <LevelIcon level={p.status === 'critical' ? 'critical' : 'warning'} />
-          <span className="truncate" title={p.message ?? p.name}>{p.name}</span>
+          <span className={cn('truncate', p.status === 'critical' ? 'text-status-critical' : 'text-status-warning')} title={p.message ?? p.name}>{p.name}</span>
           <span className={COUNT}>{p.lastRunAt ? new Date(p.lastRunAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</span>
         </div>
       ))}
