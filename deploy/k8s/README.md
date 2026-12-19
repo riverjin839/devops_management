@@ -119,6 +119,10 @@ pre-baked 되어 있어 볼륨 마운트가 기본적으로 없습니다(재시�
 됩니다. CPU/메모리 여유가 없거나 AI 기능이 필요 없으면 오버레이에 `deploy/k8s/components/no-ollama/`
 컴포넌트를 추가해 Ollama Deployment·Service 를 빼세요(설정 가이드: `docs/LLM_CHATBOT_SETUP.md`).
 
+#### `components/hardening/`
+권한 축소(seccomp RuntimeDefault·capability drop ALL·이미지가 지원하는 컨테이너만 비루트)와 빠진 probe 보강.
+dev·kind overlay 에만 켜져 있다 — 컨테이너별 설정 근거: `docs/DEPLOY_GUIDE.md` "컨테이너 보안 설정".
+
 ---
 
 ### base/backend/ — FastAPI 백엔드
