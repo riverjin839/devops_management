@@ -17,6 +17,11 @@
 - 새 컴포넌트 `deploy/k8s/components/hardening` 을 dev·kind overlay 에 켰다. 모든 파드에 seccomp RuntimeDefault, 모든 컨테이너에 권한 상승 금지·capability 전부 제거(nginx·postgres·blackbox 는 필요한 것만 다시 허용), 이미지가 지원하는 redis·grafana·prometheus·exporter·init 컨테이너는 비루트로 돈다. prod·airgap·Helm 은 아직 바뀌지 않았다.
 - celery-worker·celery-worker-llm liveness 가 다른 워커의 응답으로도 통과하던 것을 자기 노드만 ping 하게 고치고 readiness 를 더했다. node-exporter·blackbox-exporter probe, grafana-renderer liveness 를 추가했다. 설정 근거: `docs/DEPLOY_GUIDE.md` §컨테이너 보안 설정.
 
+### Fixed — white·black 고정색 정리 + lint 잠금 (D-265)
+- 업무 등록·수정의 제목 입력이 다크 테마에서 흰 상자로 뜨던 문제를 고쳤다. 다른 입력칸과 같은 테마 색을 쓴다.
+- 서비스 사이드바 툴팁, 표 스타일 스위치, 표 헤더 기본 배경을 테마 토큰으로 바꿨다. 스위치는 꺼짐 상태가 다크 테마에서도 보인다.
+- ESLint 가 white·black 고정색(`text-white`·`bg-white`·`bg-black` 등)을 막는다. 예외는 모달 스크림 `bg-black/N` 과 유색 배경 위 `text-white` 뿐(`DESIGN.md` §1.3).
+
 ## [1.168.0] - 2026-12-18
 
 ### Added
