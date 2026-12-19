@@ -1,5 +1,5 @@
 import { CLUSTER_BASE } from '@/lib/clusterHref';
-import type { ManagerCluster, ManagerDevopsKind, ManagerDevopsRow, ManagerLevel, OperationLevelItem } from '@/types';
+import type { ManagerCluster, ManagerDevopsKind, ManagerLevel, OperationLevelItem } from '@/types';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
 export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning: '경고', critical: '위험', unknown: '알 수 없음' };
@@ -87,16 +87,3 @@ export const DEVOPS_KINDS: { key: ManagerDevopsKind; label: string; short: strin
 ];
 export const devopsKind = (k: ManagerDevopsKind) => DEVOPS_KINDS.find((x) => x.key === k) ?? DEVOPS_KINDS[0];
 export const devopsHref = (kind: ManagerDevopsKind, id: string) => `/manager/devops/${kind}/${id}`;
-
-export function collectDevopsIssues(items: ManagerDevopsRow[]): IssueRow[] {
-  return items.filter((s) => s.level !== 'ok').map((s) => ({
-    level: s.level, cluster: 'DevOps', target: `${s.name} (${devopsKind(s.kind).short})`,
-    text: s.reasons.join(' · ') || '상태 확인 필요',
-    to: devopsHref(s.kind, s.id),
-  }));
-}
-
-/** 클러스터 문제 + DevOps 관리 서비스 문제(위치 「DevOps」) — 「모든 문제」 탭. */
-export function allIssues(clusters: ManagerCluster[], devops: ManagerDevopsRow[]): IssueRow[] {
-  return [...collectIssues(clusters), ...collectDevopsIssues(devops)].sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
-}
