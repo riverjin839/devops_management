@@ -10,6 +10,10 @@
 
 1.168.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added — Helm 백엔드 추가 볼륨 (`backend.extraVolumes`·`extraVolumeMounts`)
+
+- Helm 차트 백엔드 Deployment 에 `backend.extraVolumes`·`backend.extraVolumeMounts` 를 추가했다. 폐쇄망에서 사내 IAM 이 사내 CA 를 쓰는 https 일 때 CA Secret 을 마운트해 사내 토큰 SSO 「CA 번들」로 쓴다(D-264). 기본값은 빈 목록이라 기존 배포의 렌더링 결과는 그대로다. 예시는 `values-airgap.yaml` 주석, 설명은 `docs/DEPLOY_GUIDE.md` values-airgap 표.
+
 ## [1.168.0] - 2026-12-18
 
 ### Added
