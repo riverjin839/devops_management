@@ -25,11 +25,9 @@ import { ServiceRail } from './ServiceRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
 // Settings 의 "화면 UI 설정" 탭(NavMenuManager / PageStyleManager)과 공유한다.
-// 사용자 메뉴의 테마는 라이트·다크 두 가지만 고른다. 나머지 바탕 테마·강조색은
-// Settings ▸ 화면 UI 설정 ▸ 테마 갤러리에서 고른다.
+// 바탕 테마는 Manager 클래식(라이트)·다크 두 가지뿐이다(v2).
 const MENU_THEMES = [
-  { id: 'manager', Icon: Palette },
-  { id: 'light', Icon: Sun },
+  { id: 'manager', Icon: Sun },
   { id: 'dark', Icon: Moon },
 ] as const;
 // 활성 아이콘 색·효과 — classic 은 배경+막대(버튼 안), 나머지는 레일 표시자(RailIndicator)가 위치를 맡는다.

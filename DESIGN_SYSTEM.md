@@ -2,7 +2,6 @@
 
 > **Stack**: React 18 + TypeScript + Tailwind CSS + Recharts + shadcn/ui (Radix)
 > **Mode**: 기본 바탕 테마·테마 수는 `docs/DECISIONS.md` D-262 를 따른다(전수는 §12.1·`stores/themeStore.ts` `THEMES`).
-> 색 취향은 **강조색** 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
 > 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. §1~§5 는 2026-05 초기 검토 기록이고, 현행 규격은 §12 가 우선한다.
 > **Source of truth**: 규격 근거는 이 문서, 토큰 **실측값**은 `frontend/src/index.css` (테마별 상이).
 > 컴포넌트는 토큰만 참조해야 함. 운영(감사·백로그)은 `DESIGN.md`.
@@ -412,7 +411,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 ## 11. 결정 요약 (한 줄씩)
 
 - **스타일**: Real-Time Monitoring + Data-Dense Dashboard 하이브리드 (ui-ux-pro-max 검증)
-- **팔레트**: 토큰 기반 바탕 테마 17종(기본 `manager` — D-262) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
+- **팔레트**: 토큰 기반 바탕 테마 2종(`manager` 기본·`dark` — D-262·D-266) — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
 - **폰트**: Pretendard 번들(sans, 시스템 스택 대체) · 시스템 mono, 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-260·D-131)
 - **레이아웃**: 전 페이지 `PageShell` 밀도 3종(§12.12-5) — Health Hero Bento 는 제거(D-239)
 - **차트**: Bullet Chart (health) + Sparkline (trend) + Heat Map (cluster × time)
@@ -425,46 +424,18 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 > 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `frontend/CLAUDE.md` 에는 위반 시 리뷰 반려되는
 > 불변 규칙만 요약돼 있고, props·예시 코드·레이아웃 세부는 여기를 본다.
 
-### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, 기본·fallback `'manager'`(D-262) + `'blue'`)
+### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme`, 기본·fallback `'manager'`)
 
-**저장 위치**: 원천은 서버(`home_prefs.theme`/`accent`, 기기·브라우저를 넘어 따라옴)이고 localStorage 는
-첫 화면을 깜빡임 없이 그리기 위한 캐시다. `hooks/useThemeSync`(로그인 후 `PageStyleProvider` 에서 호출)가
-서버 값을 화면에 적용하고, 사용자가 테마를 **바꾼 순간**에만 서버에 저장한다 — 로드 직후 자동 저장은 서버가
-비어 있을 때(이 기능 이전 계정)뿐이라, 더 새 버전이 저장한 모르는 테마 id 를 옛 화면이 덮어쓰지 않는다. 테마를
-추가해도 서버 배포는 필요 없다(서버는 id 모양 `^[a-z0-9-]{1,40}$` 만 검사, 강조색은 6종 고정 목록).
+바탕 테마는 둘이다(D-266, 2026-12-19 — 18종 + 강조색 6종에서 축소).
 
-P2(2026-09)에서 테마 11종을 **바탕 4종 + 시스템**과 **강조색 6종**으로 줄였다. 테마마다 토큰 40여 개를
-다시 정의하던 구조라 대비 검증이 끝나지 않은 조합이 계속 생겼기 때문이다.
+| `<html>` 클래스 | 성격 |
+|---|---|
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 흰 바탕 · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바 · 3px 라운딩 · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 
-| `<html>` 클래스 | 성격 | 비고 |
-|---|---|---|
-| `:root` / `html.light` | 라이트 — flat 표면, slate 팔레트, **다크 네이비 사이드바**, `--radius` 8px, `--card-shadow: none` | 강조색 적용 대상 |
-| `html.dark` | Databricks-leaning 다크 | 위 §2 "Ops Slate" 계열. 강조색 적용 대상 |
-| `html.comfort` | 화이트 계열 배경(`60 15% 98%`) + 딥그린(#22593D) primary + 민트 서페이스, `--radius` 16px, 소프트 카드 섀도(hover lift) | 자체 색 고정(강조색 무시) |
-| `html.high-contrast` | 흰 바탕·검정 글자·회색 45% 경계, 본문 21:1 · 보조 10.4:1 · 경계 4.8:1, 포커스 링 3px, `text-primary` 앵커 밑줄 | 관제실 대형 화면·빔프로젝터용. 자체 색 고정 |
-| `html.umber` | 입체미래주의풍 유화에서 추출 — 움버 바탕(`8 14% 11%`) · 오커 primary(`45 96% 52%`, 움버 글자) · 더스티 핑크 차트. 경고는 오커와 겹치지 않게 주황(hue 24) | 자체 색 고정. 핑크는 차트·장식 전용 |
-| `html.plaster` | 흰 벽 입체주의 풍경화에서 추출 — 크림 석고 바탕(`42 32% 94%`) · 슬레이트 블루 primary(`216 32% 40%`) · 파스텔 차트 · 시에나 입력 테두리 · 액자 브라운 사이드바 | 자체 색 고정. 파스텔은 차트·옅은 배경 전용 |
-| `html.journal` | 입체주의 정물화(〈아침 식사〉)에서 추출 — 검정 바탕(`230 14% 8%`) · 코발트 primary(`219 77% 64%`, 어두운 글자) · 비취 초록(정상) · 오커(경고) · 라일락(정보) · 크림슨 사이드바 | 다크. 자체 색 고정 |
-| `html.relief` | 석재 부조에서 추출 — 스톤 베이지 바탕(`36 16% 91%`) · 슬레이트 primary·사이드바(`228 16% 40%`) · 녹청 초록(정상·활성 표시) | 라이트. 자체 색 고정 |
-| `html.harlequin` | 〈할리퀸과 목걸이를 한 여인〉(서명 "Picasso, Rome 1917")에서 추출 — 은회색 바탕(`30 2% 88%`) · 콘플라워 블루 primary(`211 45% 62%`, 검정 글자) · 검정 사이드바 | 라이트. 자체 색 고정 |
-| `html.ozenfant` | 오장팡 퓨리즘 정물화(서명 "ozenfant") 〈오장팡 자개〉에서 추출 — 자개빛 펄 그레이 바탕(`210 12% 92%`) · 스틸 블루 primary(`210 38% 42%`, 흰 글자) · 진주 블루 사이드바 · 산화철 레드 critical | 라이트. 자체 색 고정 |
-| `html.whanki` | 김환기 〈창〉(서명 "whanki")에서 추출 — 청자빛 회녹색 바탕(`170 10% 90%`) · 프러시안 블루 primary(`203 55% 36%`, 흰 글자) · 먹빛 녹흑 사이드바 · 진홍 critical / 황토 warning / 올리브 healthy | 라이트. 자체 색 고정 |
-| `html.picasso-girl` | 피카소 〈소녀의 머리〉에서 추출 — 석고 회백 바탕(`38 8% 89%`) · 움버 primary(`30 38% 32%`, 흰 글자) · 먹 검정 사이드바 · 경고는 머스터드(hue 45)로 움버와 분리 | 라이트. 자체 색 고정 |
-| `html.picasso-portrait` | 피카소 〈소녀의 초상〉(1914)에서 추출 — 에메랄드 바탕(`155 26% 11%`) · 페리윙클 primary(`228 50% 72%`, 짙은 초록 글자) · 마룬 꽃무늬 사이드바 · 점묘 레드 critical | 다크. 자체 색 고정 |
-| `html.picasso-violin` | 피카소 〈바이올린〉(BASS 라벨)에서 추출 — 분필 흰 바탕(`40 10% 91%`) · 바이올렛 primary(`272 32% 44%`, 흰 글자) · 초콜릿 사이드바 + 연노랑 활성 표시 · 주홍 critical | 라이트. 자체 색 고정 |
-| `html.gris-guitar` | 후안 그리스 〈기타〉에서 추출 — 민트 바탕(`150 16% 91%`) · 데님 블루 primary(`208 42% 38%`, 흰 글자) · 네이비 사이드바 · 마룬 critical / 살몬 warning | 라이트. 자체 색 고정 |
-| `html.manager` | **기본값**(2026-12~) · Manager 클래식 — 흰 바탕 · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바(`0 0% 17%`) · 3px 라운딩 · Helvetica 계열 · 자간 0 · h1/h2 굵기 400 | 라이트. 자체 색 고정. **예외: 정상 상태도 녹색**(`.status-ok` 클래스가 붙은 정상 표시만 — 다른 테마는 중립) · 허브 탭·행 `⋯` 버튼은 링크 블루(`.hub-tab`·`.row-menu-btn`) |
-| `html.umber-light` | 같은 팔레트의 라이트 — 크림 바탕 · 움버 사이드바 · 오커 primary(글자는 짙은 오커 `36 90% 28%`) | 자체 색 고정 |
-| (`system`) | OS 설정 따라 light/dark 자동 | 클래스는 light/dark 중 하나로 해석됨 → 강조색 적용 |
-
-**강조색** — `html.light[data-accent="…"]` / `html.dark[data-accent="…"]` 블록이 `--primary`,
-`--primary-foreground`, `--primary-text`, `--accent`, `--sidebar-primary`(+다크는 `--ring`)만 덮는다.
-`blue` 는 기본값이라 블록이 없다. 6종 모두 버튼 글자·링크가 라이트·다크에서 4.5:1 이상이다.
-미리보기 색은 `lib/themeSwatches.ts` 의 `ACCENT_SWATCH` 가 같은 값을 들고 있다.
-
-**이전 테마 마이그레이션**(첫 로드 1회, `LEGACY_THEME_MAP`): `default`(코랄)·`burnt-sienna`·`tuscan-sunset`·
-`summer-breeze` → light+coral, `wildflower-meadow` → light+amber, `tropical-punch` → light+teal,
-`electropop` → dark+violet, 레거시 `claude` → light.
+**저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
+서버 값을 화면에 적용하고, 사용자가 바꾼 순간에만 저장한다. 예전 테마 값은 `toTheme`(themeStore·index.html 같은 규칙)이
+다크 계열(`dark`·`umber`·`journal`·`picasso-portrait`·`electropop`)은 `dark`, 나머지는 `manager` 로 읽는다.
 
 핵심 원칙: **모든 색·라운딩은 테마별로 값이 달라지므로 고정값 대신 토큰을 쓴다.**
 Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단계

@@ -19,6 +19,7 @@ from app.routers.work_guide import router as work_guide_router
 from app.routers.ops_note import router as ops_note_router
 from app.routers.voc import router as voc_router
 from app.routers.notices import router as notices_router
+from app.routers.usage import router as usage_router
 from app.routers.reactions import router as reactions_router
 from app.routers.mindmap import router as mindmap_router
 from app.routers.sheets import router as sheets_router
@@ -176,6 +177,7 @@ __all__ = [
     "ops_note_router",
     "voc_router",
     "notices_router",
+    "usage_router",
     "reactions_router",
     "mindmap_router",
     "sheets_router",

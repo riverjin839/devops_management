@@ -51,6 +51,7 @@ LOG_TABLES: frozenset[str] = frozenset({
     "trend_items",
     "trend_digests",
     "audit_logs",
+    "screen_visits",  # 화면 방문 기록(사용량 측정)
     "ops_check_runs",
     "ops_check_run_items",
     "os_param_changes",

@@ -117,9 +117,6 @@ export const en: TranslationResource = {
     user: {
       profile: 'Edit My Profile',
       theme: 'Theme',
-      accent: 'Accent Color',
-      accentDisabledHint:
-        'Painting themes (Umber, Plaster, Breakfast, Relief, Harlequin, Ozenfant, Kim Whanki, Picasso, Juan Gris) and the Comfort and High Contrast backgrounds use their own colors, so the accent color cannot be changed',
       settings: 'Settings',
       logout: 'Log Out',
     },
@@ -129,32 +126,8 @@ export const en: TranslationResource = {
       confirm: 'Log Out',
     },
     theme: {
-      light: 'Light',
       dark: 'Dark',
-      comfort: 'Comfort',
-      'high-contrast': 'High Contrast',
-      umber: 'Umber',
-      'umber-light': 'Umber Light',
-      plaster: 'Plaster',
-      journal: 'Breakfast',
-      relief: 'Relief',
-      harlequin: 'Harlequin and Woman with Necklace',
-      ozenfant: 'Ozenfant Mother-of-Pearl',
-      whanki: 'Kim Whanki Window',
-      'picasso-girl': 'Picasso Head of a Girl',
-      'picasso-portrait': 'Picasso Portrait of a Girl',
-      'picasso-violin': 'Picasso Violin',
-      'gris-guitar': 'Juan Gris Guitar',
-      manager: 'Manager Classic (Default)',
-      system: 'System',
-    },
-    accent: {
-      blue: 'Blue',
-      teal: 'Teal',
-      green: 'Green',
-      amber: 'Amber',
-      coral: 'Coral',
-      violet: 'Violet',
+      manager: 'Manager Classic',
     },
     topbar: {
       greeting: '{{name}}',
@@ -284,17 +257,6 @@ export const en: TranslationResource = {
     screenCount: '{{count}} screens',
     move: 'Navigate',
     open: 'Open',
-  },
-  theme: {
-    gallery: {
-      title: 'Theme Gallery',
-      intro: 'Click a preview to apply it right away — it shares the same selection as the theme and accent lists in the sidebar user menu.',
-      background: 'Background',
-      accentIntro:
-        'Used only for buttons, links, selected tabs, and the active menu. Applies to the Light and Dark backgrounds (including System); Comfort, High Contrast, and the painting themes (Umber, Plaster, Breakfast, Relief, Harlequin, Ozenfant, Kim Whanki, Picasso, Juan Gris) use their own colors.',
-    },
-    switchTo: 'Switch to the {{name}} theme',
-    accentOption: 'Accent color {{name}}',
   },
   login: {
     subtitle: 'Platform Engineering Portal',

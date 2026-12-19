@@ -57,19 +57,18 @@ export function chartAxisTick(fontSize = 10) {
   return { fontSize, fill: 'hsl(var(--muted-foreground))' };
 }
 
-// ── 테마 변경 감지: <html> 의 class(바탕 테마)·data-accent(강조색) 변화를 구독한다 ──
+// ── 테마 변경 감지: <html> 의 class(바탕 테마) 변화를 구독한다 ──
 function subscribe(onChange: () => void): () => void {
   const obs = new MutationObserver(onChange);
-  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-accent'] });
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   return () => obs.disconnect();
 }
 
 function snapshot(): string {
-  const el = document.documentElement;
-  return `${el.className}|${el.getAttribute('data-accent') ?? ''}`;
+  return document.documentElement.className;
 }
 
-/** 테마·강조색이 바뀔 때마다 달라지는 키 — 토큰 색 memo 의 의존성으로 쓴다. */
+/** 테마가 바뀔 때마다 달라지는 키 — 토큰 색 memo 의 의존성으로 쓴다. */
 export function useThemeColorKey(): string {
   return useSyncExternalStore(subscribe, snapshot, () => '');
 }

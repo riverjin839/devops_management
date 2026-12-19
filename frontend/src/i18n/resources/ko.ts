@@ -5,7 +5,7 @@
  * 키 규칙(DESIGN_SYSTEM.md §12 i18n):
  *  - 최상위는 영역 접두 — `nav.*`(메뉴·그룹), `shell.*`(사이드바·상단바·flyout), `home.*`(홈), `login.*`(로그인),
  *    `common.*`(공용 확인창·빈/로딩/오류 상태), `apps.*`(앱 추가 카탈로그), `palette.*`(커맨드 팔레트),
- *    `theme.*`(테마 갤러리 — 테마·강조색 이름은 `shell.theme.*`·`shell.accent.*`), `settings.*`(Settings 화면).
+ *    `settings.*`(Settings 화면).
  *  - 그 아래는 화면 요소 단위 camelCase 묶음(`shell.help.releaseNotes`). 문장 그대로를 키로 쓰지 않는다.
  *  - 변수는 `{{name}}` 보간. 문자열을 이어 붙여 문장을 만들지 않는다(어순이 언어마다 다르다).
  */
@@ -124,9 +124,6 @@ export const ko = {
     user: {
       profile: '내 정보 변경',
       theme: '테마',
-      accent: '강조색',
-      accentDisabledHint:
-        '그림 테마(움버·플래스터·아침 식사·릴리프·할리퀸과 목걸이를 한 여인·오장팡 자개·김환기 창·피카소·후안 그리스)와 컴포트·고대비 바탕은 자체 색을 써서 강조색을 바꿀 수 없다',
       settings: '설정',
       logout: '로그아웃',
     },
@@ -135,35 +132,9 @@ export const ko = {
       description: '작성 중인 내용은 저장되지 않습니다. 로그아웃할까요?',
       confirm: '로그아웃',
     },
-    /** stores/themeStore.ts 의 THEMES 와 같은 id. */
     theme: {
-      light: '라이트',
       dark: '다크',
-      comfort: '컴포트',
-      'high-contrast': '고대비',
-      umber: '움버',
-      'umber-light': '움버 라이트',
-      plaster: '플래스터',
-      journal: '아침 식사',
-      relief: '릴리프',
-      harlequin: '할리퀸과 목걸이를 한 여인',
-      ozenfant: '오장팡 자개',
-      whanki: '김환기 창',
-      'picasso-girl': '피카소 소녀의 머리',
-      'picasso-portrait': '피카소 소녀의 초상',
-      'picasso-violin': '피카소 바이올린',
-      'gris-guitar': '후안 그리스 기타',
-      manager: 'Manager 클래식 (기본)',
-      system: '시스템',
-    },
-    /** stores/themeStore.ts 의 ACCENTS 와 같은 id. */
-    accent: {
-      blue: '블루',
-      teal: '틸',
-      green: '그린',
-      amber: '앰버',
-      coral: '코랄',
-      violet: '바이올렛',
+      manager: 'Manager 클래식',
     },
     topbar: {
       greeting: '{{name}}님',
@@ -299,18 +270,6 @@ export const ko = {
     screenCount: '화면 {{count}}개',
     move: '이동',
     open: '열기',
-  },
-  /** Settings ▸ 테마 갤러리 — 테마·강조색 이름 자체는 `shell.theme.*`·`shell.accent.*` 를 쓴다. */
-  theme: {
-    gallery: {
-      title: '테마 갤러리',
-      intro: '미리보기를 클릭하면 바로 적용된다 — 사이드바 사용자 메뉴의 테마·강조색 목록과 같은 선택을 공유한다.',
-      background: '바탕',
-      accentIntro:
-        '버튼·링크·선택 탭·활성 메뉴에만 쓰인다. 라이트·다크(시스템 포함) 바탕에 적용되고, 컴포트·고대비와 그림 테마(움버·플래스터·아침 식사·릴리프·할리퀸과 목걸이를 한 여인·오장팡 자개·김환기 창·피카소·후안 그리스)는 자체 색을 쓴다.',
-    },
-    switchTo: '{{name}} 테마로 변경',
-    accentOption: '강조색 {{name}}',
   },
   /** 로그인 화면 — 키만 먼저 둔다(LoginPage 적용은 R-6 다음 트랜치). */
   login: {

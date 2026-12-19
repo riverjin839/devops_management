@@ -30,6 +30,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-261 실행 로그 패널 제거, 오류는 토스트 (2026-12-14) | D-089 · D-108 · D-128 · D-135 · D-136 (실행 버튼에 실시간 로그 + 「로그 보기」) | `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 · `frontend/src/hooks/useRunLog.ts` 머리 주석 · CHANGELOG 1.145.0 |
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
+| D-266 테마 2종 (2026-12-19) | D-072 테마 갤러리 · P2 강조색 6종 · 그림 테마 | `frontend/src/stores/themeStore.ts` `THEMES` · `DESIGN_SYSTEM.md` §12.1 |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
@@ -113,7 +114,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-069 | 구 제품명 "DEVOPS MANAGEMENT" 가 첫 두 화면에 남아 있다 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-070 | 매 로드마다 다크→라이트 테마 플래시(FOUC) | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-071 | 주 네비게이션 flyout·툴팁이 10개 테마를 전부 무시하는 고정 라이트 팔레트 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
-| D-072 | 테마 11종을 레일 버튼 1개의 순환 클릭으로만 고른다 (`THEME_CYCLE`, `Sidebar.tsx:519`) | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
+| D-072 | 테마 11종을 레일 버튼 1개의 순환 클릭으로만 고른다 (`THEME_CYCLE`, `Sidebar.tsx:519`) | 대체됨→D-266 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-073 | 전역 검색/커맨드 팔레트 부재 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-074 | 라벨 언어 혼용 + i18n 레이어 부재 | 유효 (2026-12-18 완료 판정) | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
 | D-075 | `document.title` 이 전 라우트에서 동일 | 유효 | 2026-09-10 | `docs/design/audits/R4-07.md` (R-4 7차) |
@@ -307,3 +308,5 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-263 | 화면·디자인 작업 진입점은 `pep-ui-design` 하나, 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`) 아카이브 | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 화면 작업 진입 순서 · `.claude/skills/README.md` |
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
 | D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |
+| D-266 | 바탕 테마를 `manager`(라이트)·`dark` 2종으로 — 테마 갤러리·강조색 제거 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` · `DESIGN_SYSTEM.md` §12.1 |
+| D-267 | 화면 방문을 기록해 Settings ▸ 사용 현황에서 화면별 방문·사용자 수를 본다 — v2 정리 범위는 이 데이터로 정한다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` · `docs/screens/settings.md` |

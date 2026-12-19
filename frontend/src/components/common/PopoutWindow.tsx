@@ -46,7 +46,7 @@ function appendStyle(n: Node, dst: Document) {
   }
 }
 
-/** <html> 의 테마 클래스·data-accent 등 속성을 팝업에 그대로 옮긴다. */
+/** <html> 의 테마 클래스 등 속성을 팝업에 그대로 옮긴다. */
 function syncRoot(src: HTMLElement, dst: HTMLElement) {
   for (const a of Array.from(dst.attributes)) if (!src.hasAttribute(a.name)) dst.removeAttribute(a.name);
   for (const a of Array.from(src.attributes)) dst.setAttribute(a.name, a.value);

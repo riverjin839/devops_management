@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus } from 'lucide-react';
+import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, BarChart3, Bot, Ticket, Users, KeyRound, UserPlus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { BackupRestorePanel } from '@/components/settings/BackupRestorePanel';
@@ -20,7 +20,6 @@ import { LakeServiceTypeManager } from '@/components/settings/LakeServiceTypeMan
 import { ServiceCategoryManager } from '@/components/settings/ServiceCategoryManager';
 import { NavMenuManager } from '@/components/settings/NavMenuManager';
 import { PageStyleManager } from '@/components/settings/PageStyleManager';
-import { ThemeGallery } from '@/components/settings/ThemeGallery';
 import { DensitySettings } from '@/components/settings/DensitySettings';
 import { CornerSettings } from '@/components/settings/CornerSettings';
 import { TerminalAppearanceSettings } from '@/components/settings/TerminalAppearanceSettings';
@@ -28,6 +27,7 @@ import { AssigneeManager } from '@/components/settings/AssigneeManager';
 import { SignupRequestsPanel } from '@/components/settings/SignupRequestsPanel';
 import { AuditLogManager } from '@/components/settings/AuditLogManager';
 import { SystemErrorManager } from '@/components/settings/SystemErrorManager';
+import { ScreenUsageManager } from '@/components/settings/ScreenUsageManager';
 import { SystemDiagnosticsPanel } from '@/components/settings/SystemDiagnosticsPanel';
 import { LlmSettingsTab } from '@/components/settings/LlmSettingsTab';
 import { DEBUG_PAGES, useDebugStore } from '@/stores/debugStore';
@@ -407,7 +407,7 @@ function ClusterIconButton({ cluster, onClick }: { cluster: Cluster; onClick: (e
 // 탭 id 는 외부 딥링크(`/settings?tab=…` — App.tsx `/settings/users`→assignee,
 // ClusterManagePage → cluster)가 쓰므로 바꾸지 않는다. 그룹·순서·라벨만 여기서 정한다.
 
-type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm';
+type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'usage' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm';
 
 const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: LucideIcon }[] }[] = [
   {
@@ -442,6 +442,7 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: Lucid
     tabs: [
       { id: 'screen-ui', label: '화면 UI 설정', icon: Palette },
       { id: 'backup', label: '백업 / 복구', icon: HardDrive },
+      { id: 'usage', label: '사용 현황', icon: BarChart3 },
       { id: 'audit-log', label: '감사 로그', icon: FileSearch },
       { id: 'server-errors', label: '서버 오류', icon: ServerCrash },
       { id: 'diagnostics', label: '시스템 진단', icon: Stethoscope },
@@ -734,8 +735,6 @@ export function SettingsPage() {
 
         </MacCard>
 
-          {/* 테마 갤러리 — 10종을 한 화면에서 비교·선택 (D-072) */}
-          <ThemeGallery />
 
           {/* 화면 밀도 — 글자 크기·줄간격 (기본은 한글 가독성 기준, 사용자가 조절) */}
           <DensitySettings />
@@ -1186,6 +1185,7 @@ export function SettingsPage() {
         {activeTab === 'servicenow' && <ServiceNowIntegrationPanel />}
 
         {activeTab === 'audit-log' && <AuditLogManager />}
+        {activeTab === 'usage' && <ScreenUsageManager />}
         {activeTab === 'server-errors' && <SystemErrorManager />}
         {activeTab === 'diagnostics' && <SystemDiagnosticsPanel />}
         </div>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTruncateTitle } from '@/hooks/useTruncateTitle';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation, useNavigate } from 'react-router-dom';
@@ -77,6 +77,7 @@ import { AuthGate } from '@/components/auth/AuthGate';
 import { useAuthStore } from '@/stores/authStore';
 import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { useRecentPathsStore } from '@/stores/recentPathsStore';
+import { usageApi } from '@/services/api';
 import { useClusters } from '@/hooks/useCluster';
 import { NAV_MAP } from '@/components/layout/navConfig';
 import { CLUSTER_BASE, clusterHref } from '@/lib/clusterHref';
@@ -149,6 +150,7 @@ function RouteAccessGate() {
   const { data: featureAccess, isLoading } = useFeatureAccess();
   const user = useAuthStore((s) => s.user);
   const recordVisit = useRecentPathsStore((s) => s.recordVisit);
+  const lastScreenRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (isLoading || !user) return;
@@ -163,6 +165,12 @@ function RouteAccessGate() {
     // 최근 방문 — 즐겨찾기 드롭다운이 소비. 상세 페이지(`/tasks-mgmt/:id`)도 캐노니컬
     // 화면 경로(`/tasks-mgmt`)로 기록돼 목록이 파라미터로 흩어지지 않는다.
     if (match) recordVisit(match);
+    // 사용량 측정 — 같은 화면 안의 이동(탭·상세)은 한 번만 센다. 실패해도 화면엔 영향 없음.
+    const screen = match ?? (path === '/' ? '/' : undefined);
+    if (screen && screen !== lastScreenRef.current) {
+      lastScreenRef.current = screen;
+      usageApi.recordVisit(screen).catch(() => undefined);
+    }
   }, [location.pathname, featureAccess, isLoading, user, navigate, recordVisit]);
 
   return null;

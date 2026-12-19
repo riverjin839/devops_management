@@ -24,7 +24,6 @@ export function useClusterIconSrc(
 ): ResolvedClusterIcon {
   const { data: levels } = useOperationLevels();
   const theme = useThemeStore((s) => s.theme);
-  const accent = useThemeStore((s) => s.accent);
   const monogram = !!options?.monogramFallback;
 
   return useMemo(() => {
@@ -52,7 +51,7 @@ export function useClusterIconSrc(
       shape: config.shape,
     });
     return { kind: 'image', value: svgToDataUrl(svg) };
-    // theme/accent 는 buildClusterIconSvg 가 읽는 CSS 토큰의 변화 신호라 deps 에 둔다.
+    // theme 은 buildClusterIconSvg 가 읽는 CSS 토큰의 변화 신호라 deps 에 둔다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cluster?.icon, cluster?.iconConfig, cluster?.name, cluster?.operationLevel, monogram, levels, theme, accent]);
+  }, [cluster?.icon, cluster?.iconConfig, cluster?.name, cluster?.operationLevel, monogram, levels, theme]);
 }
