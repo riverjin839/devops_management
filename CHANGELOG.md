@@ -11,15 +11,15 @@
 
 1.169.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+
+- **DevOps 홈 ▸ OBSERVABILITY 바로가기 제거** — 관측 지표 화면(`/observability`)을 지운 뒤에도 남아 있던 홈 카드와 메인 레일 아이콘을 뺐다(서비스 5종). `docs/OBSERVABILITY_GUIDE.md` 는 화면 없이 남은 백엔드 API·push 수집기·지표 카탈로그 기준으로 고쳤다.
+
 ## [1.169.1] - 2026-12-19
 
 ### Changed — CHANGELOG 아카이브
 - `CHANGELOG.md` 의 1.99.0 이전 기록(176개 버전)을 `docs/changelog/archive-v1.0-1.99.md` 로 원문 그대로 옮겨 690KB → 160KB 로 줄였다. 릴리즈 노트·버그 픽스 로그 패널은 아카이브도 읽어 이전과 같은 이력을 보여준다(이미지 빌드 시 `backend/changelog/` 로 복사).
 - 릴리스 섹션 보호 검사가 아카이브로 그대로 옮긴 섹션은 변경으로 보지 않는다.
-
-### Removed
-
-- **DevOps 홈 ▸ OBSERVABILITY 바로가기 제거** — 관측 지표 화면(`/observability`)을 지운 뒤에도 남아 있던 홈 카드와 메인 레일 아이콘을 뺐다(서비스 5종). `docs/OBSERVABILITY_GUIDE.md` 는 화면 없이 남은 백엔드 API·push 수집기·지표 카탈로그 기준으로 고쳤다.
 
 ## [1.169.0] - 2026-12-19
 
