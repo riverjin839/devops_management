@@ -22,6 +22,9 @@ export default defineConfig({
     timezoneId: 'Asia/Seoul',
     colorScheme: 'light',
     trace: 'off',
+    // 둥근 모서리(D-266)의 안티앨리어싱이 래스터 스레드 타이밍에 따라 1~4px 씩 흔들려 maxDiffPixels 0 이 간헐 실패한다 —
+    // 단일 스레드·전체 래스터로 고정한다.
+    launchOptions: { args: ['--num-raster-threads=1', '--disable-partial-raster', '--disable-gpu'] },
   },
   webServer: {
     command: 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
