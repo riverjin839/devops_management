@@ -45,7 +45,7 @@ function RailButton({ label, Icon, active, onClick }: RailButtonProps) {
         <span
           role="tooltip"
           style={{ top: pos.top, left: pos.left, transform: 'translateY(-50%)' }}
-          className="fixed px-2 py-1 text-sm font-medium whitespace-nowrap bg-zinc-700 text-white rounded shadow-lg pointer-events-none z-[60]"
+          className="fixed px-2 py-1 text-sm font-medium whitespace-nowrap border border-border bg-popover text-popover-foreground rounded shadow-lg pointer-events-none z-[60]"
         >
           {label}
         </span>,
