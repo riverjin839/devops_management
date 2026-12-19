@@ -338,6 +338,7 @@ bash scripts/deploy/deploy-airgap.sh check    # K8s API 서버 헬스 체크
 | `nodePort.frontend` | `30080` | Frontend NodePort |
 | `nodePort.backend` | `30800` | Backend NodePort |
 | `ollama.model` | `qwen2.5-coder:7b` | 폐쇄망 LLM 모델(사전 적재 커스텀 이미지 기준). AI 점검/요약 사용 시 |
+| `backend.extraVolumes` · `backend.extraVolumeMounts` | `[]` | 백엔드 파드에 덧붙일 볼륨. 사내 IAM 이 사내 CA 를 쓰는 https 면 CA Secret 을 마운트하고 사내 토큰 SSO 설정의 「CA 번들」에 파일 경로를 넣는다(D-264) — 예시는 `values-airgap.yaml` 주석 |
 
 > 폐쇄망에서 **Ollama 모델을 Nexus/오프라인으로 적재**하는 방법(docker-proxy / raw repo / tar.gz)은
 > [AIRGAP_LLM_NEXUS.md](AIRGAP_LLM_NEXUS.md) 참고. LLM 미설정 시 AI 기능만 offline 으로 우아하게 비활성화된다.

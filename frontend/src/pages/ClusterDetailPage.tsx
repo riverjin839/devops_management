@@ -95,7 +95,6 @@ const MENU_ITEM = 'flex items-center gap-2 px-2 py-1.5 text-sm rounded-lg cursor
 /**
  * 클러스터 상세 — 종합 상태(원인 목록) + 애드온 점검 + 현황 아이템 + 점검 카탈로그 + 플레이북 + 점검 이력.
  * 매트릭스 재편 로드맵 3단계(F3): `PlatformStatusMatrix` 의 클러스터명 클릭이 여기로 온다.
- * 카탈로그/실행/로그는 `ClusterOpsCheckPanel`(구 `/ops-checks/:clusterId` 에서 추출) 재사용.
  * 애드온·현황 아이템·대시보드 플레이북·히트맵·일일 리포트는 구 `/cluster-overview` 에서 옮겨 왔다.
  */
 export function ClusterDetailPage() {

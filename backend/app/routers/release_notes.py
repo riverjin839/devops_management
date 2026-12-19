@@ -6,6 +6,9 @@ CHANGELOG.md 를 유일한 원본(single source of truth)으로 삼아, 사용�
 CHANGELOG.md 는 backend 이미지 빌드 시 build context 로 함께 복사되어야 접근 가능하다
 (.github/workflows/release.yml 의 "Copy CHANGELOG for backend image" 스텝 참고). 파일이 없는
 환경(로컬 backend 단독 실행 등)에서는 빈 목록을 반환하고 조용히 넘어간다 — fail-safe.
+
+오래된 섹션은 `docs/changelog/archive-*.md` 로 옮겨 두므로(이미지에서는 `backend/changelog/`) 그 파일들도
+같이 읽어 패널에 이전과 같은 전체 이력을 보여준다.
 """
 from __future__ import annotations
 
@@ -38,6 +41,19 @@ def _find_changelog() -> Path | None:
         if p.exists():
             return p
     return None
+
+
+def _find_archives(changelog: Path) -> list[Path]:
+    # 이미지: backend/changelog/archive-*.md (release.yml 이 복사) · 모노레포: <root>/docs/changelog/archive-*.md
+    for d in (changelog.parent / "changelog", changelog.parent / "docs" / "changelog"):
+        found = sorted(d.glob("archive-*.md"))
+        if found:
+            return found
+    return []
+
+
+def _version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in re.findall(r"\d+", version)[:3])
 
 
 def _parse_bullets(text: str) -> list[dict]:
@@ -110,8 +126,10 @@ def list_release_notes() -> dict:
         logger.warning("release-notes: CHANGELOG.md 를 찾지 못함 (빈 목록 반환)")
         return {"entries": []}
     try:
-        text = path.read_text(encoding="utf-8")
-        entries = _parse_changelog(text)
+        entries = _parse_changelog(path.read_text(encoding="utf-8"))
+        for archive in _find_archives(path):
+            entries.extend(_parse_changelog(archive.read_text(encoding="utf-8")))
+        entries.sort(key=lambda e: _version_key(e["version"]), reverse=True)
     except Exception as e:  # noqa: BLE001 — 파싱 실패해도 500 대신 빈 목록
         logger.warning("release-notes: CHANGELOG.md 파싱 실패 (%s)", e)
         return {"entries": []}

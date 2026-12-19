@@ -70,6 +70,11 @@ backend:
       path: /health
       port: 8000
     periodSeconds: 5
+  # 백엔드 파드에 덧붙일 볼륨 — 예: 사내 IAM 이 사내 CA 인증서를 쓰는 https 일 때 그 CA 를 마운트하고
+  # Settings ▸ 접근 제어 ▸ 사내 토큰 SSO 의 「CA 번들」에 mountPath 아래 파일 경로를 넣는다(D-264).
+  # 예시는 values-airgap.yaml.
+  extraVolumes: []
+  extraVolumeMounts: []
 
 # ============================================
 # Frontend (Nginx + React)

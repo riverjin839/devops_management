@@ -1,24 +1,19 @@
 import type { ComponentType } from 'react';
 import {
-  Boxes, Gauge, TrendingUp, Activity, Bell, ScrollText, Zap, ClipboardCheck,
-  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server, ScanSearch, Sparkles, HeartPulse, History,
+  Boxes, Gauge, Activity, ScrollText, Zap, ClipboardCheck,
+  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Waves, Route, Layers, Binary, Server, ScanSearch, Sparkles, HeartPulse, History,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
 import { K8sChangesPage } from '@/pages/K8sChangesPage';
 import { K8sAllocationPage } from '@/pages/K8sAllocationPage';
-import { ClusterTrendsPage } from '@/pages/ClusterTrendsPage';
-import { ObservabilityPage } from '@/pages/ObservabilityPage';
-import { K8sEventsPage } from '@/pages/K8sEventsPage';
 import { K8sLogsPage } from '@/pages/K8sLogsPage';
 import { IncidentAnalysisPage } from '@/pages/IncidentAnalysisPage';
 import { DailyCheckReviewPage } from '@/pages/DailyCheckReview';
-import { OpsCheckConsolePage } from '@/pages/OpsCheckConsolePage';
 import { K8sRbacPage } from '@/pages/K8sRbacPage';
 import { NodeLabelsPage } from '@/pages/NodeLabelsPage';
 import { NodeImagesPage } from '@/pages/NodeImagesPage';
 import { EtcdCtlPage } from '@/pages/EtcdCtlPage';
-import { NodeParamWatchPage } from '@/pages/NodeParamWatchPage';
 import { K8sInspectorPage } from '@/pages/K8sInspectorPage';
 import { AiDiagnosePage } from '@/pages/AiDiagnosePage';
 import { ServiceConfigPage } from '@/pages/ServiceConfigPage';
@@ -34,10 +29,10 @@ import { AnsibleConsolePage } from '@/pages/AnsibleConsolePage';
 /**
  * 허브 상단 탭. 순서가 곧 탭 순서다. 뷰가 하나뿐인 탭(노드·상세 관리·자원)은 누르면 바로 그 화면,
  * 둘 이상인 탭(점검·구성·콘솔)은 마우스를 올리면 하위 메뉴가 열린다(`HubTabs`).
- * `observe`·`logs`·`diagnose` 는 탭에서 뺀 숨은 뷰의 묶음이다 — `HUB_CATEGORIES` 에 없어 탭·`[ ]` 이동에 나오지 않고,
+ * `logs`·`diagnose` 는 탭에서 뺀 숨은 뷰의 묶음이다 — `HUB_CATEGORIES` 에 없어 탭·`[ ]` 이동에 나오지 않고,
  * 다른 화면의 링크(파드 로그 열기·Cilium 데이터패스 등)로만 열린다(2026-12-04).
  */
-export type HubCategory = 'status' | 'nodes' | 'manage' | 'changes' | 'allocation' | 'checks' | 'config' | 'console' | 'observe' | 'logs' | 'diagnose';
+export type HubCategory = 'status' | 'nodes' | 'manage' | 'changes' | 'allocation' | 'checks' | 'config' | 'console' | 'logs' | 'diagnose';
 
 export const HUB_CATEGORIES: ReadonlyArray<{ id: HubCategory; label: string }> = [
   { id: 'status', label: '상태' },
@@ -84,7 +79,7 @@ export interface HubView {
  * (D-243, 2026-11-23) k9s·노드 SSH 도 허브 뷰로 넣었다 — 터미널은 화면 위에 뜨는 창(`SshTerminalWindow`)이라 탭 안에서도 동작한다.
  * 예전 "터미널" 실행 카드 뷰(`terminals`)는 `k9s` 로 대체됐다. 노드 라벨의 전체 클러스터 모드도 허브 뷰의 `?scope=all` 로 옮겼다.
  * 3단계(2026-10-23)로 진단(파드 병목·Cilium BPF 추적·패킷 흐름)을 더했다. 2026-11-23 개요에 있던 점검 카탈로그를
- * 점검 ▸ 점검 항목(`checks`, 옛 `/ops-checks`)으로 옮겼다(D-242). 2026-12-02 개요 탭(클러스터 상세) 자체를 지웠다 — 옛 `overview` URL 은 노드 뷰로.
+ * 점검 ▸ 점검 항목(`checks`, 옛 `/ops-checks`)으로 옮겼다(D-242, 2026-12-15 점검 항목 뷰 제거). 2026-12-02 개요 탭(클러스터 상세) 자체를 지웠다 — 옛 `overview` URL 은 노드 뷰로.
  * 2026-12-04 리소스 탭을 풀어 노드·상세 관리를 상위 탭으로 올리고, 관측·로그·진단 탭을 뺐다(뷰는 링크로만 — `isTabCategory`). 새 뷰를 넣을 땐 이 목록에 항목을 더하고
  * App.tsx 의 옛 라우트를 `RedirectToHub` 로, `navConfig.ts` `HUB_ABSORBED_PATHS` 에 옛 경로를 더한다(메뉴에서 숨김).
  */
@@ -98,12 +93,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   // 리소스 변경 이력(diff)·경고 이벤트 시간축 — 상세 관리와 같은 접근 권한.
   { id: 'changes', category: 'changes', label: '변경', icon: History, navKey: '/k8s-manage', component: K8sChangesPage },
   { id: 'allocation', category: 'allocation', label: 'K8S 자원 관리', icon: Gauge, navKey: '/k8s-allocation', component: K8sAllocationPage },
-  { id: 'trends', category: 'observe', label: '클러스터 추이', icon: TrendingUp, navKey: '/cluster-trends', component: ClusterTrendsPage },
-  { id: 'metrics', category: 'observe', label: '관측 지표', icon: Activity, navKey: '/observability', component: ObservabilityPage },
-  { id: 'events', category: 'observe', label: '실시간 이벤트', icon: Bell, navKey: '/k8s-events', component: K8sEventsPage },
   { id: 'logs', category: 'logs', label: '파드 로그', icon: ScrollText, navKey: '/k8s-logs', component: K8sLogsPage },
   { id: 'incident', category: 'logs', label: 'AI 장애 분석', icon: Zap, navKey: '/incident-analysis', component: IncidentAnalysisPage },
-  { id: 'checks', category: 'checks', label: '점검 항목', icon: ListChecks, navKey: '/ops-checks', component: OpsCheckConsolePage },
   // K8S 인스펙터 — Day 0~3 생명주기 점검(2026-12-09) + 노드 검사(옛 노드 인스펙터 탭을 `?scope=node` 로 합침, 2026-12-12).
   // 접근 권한 키는 옛 노드 인스펙터의 `/node-inspector` 그대로.
   { id: 'inspector', category: 'checks', label: 'K8S 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: K8sInspectorPage },
@@ -111,7 +102,6 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'ai-diagnose', category: 'checks', label: 'AI 진단', icon: Sparkles, navKey: '/daily-check/review', component: AiDiagnosePage },
   // 옛 하루 점검 AI 리뷰 — 탭에서 빼고 링크로만(옛 `/daily-check/review` 리다이렉트가 여기로 온다).
   { id: 'review', category: 'diagnose', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
-  { id: 'os-param-watch', category: 'checks', label: 'OS 파라미터 감시', icon: ShieldCheck, navKey: '/os-param-watch', component: NodeParamWatchPage },
   { id: 'bottleneck', category: 'diagnose', label: '파드 병목 진단', icon: Activity, navKey: '/pod-bottleneck', component: PodBottleneckPage },
   { id: 'cilium', category: 'diagnose', label: 'Cilium BPF 추적', icon: Waves, navKey: '/cilium-trace', component: CiliumTracePage },
   { id: 'cilium-datapath', category: 'diagnose', label: 'Cilium 데이터패스', icon: Binary, navKey: '/cilium-datapath', component: CiliumDatapathPage },
@@ -142,6 +132,13 @@ export const RETIRED_HUB_VIEWS: Readonly<Record<string, string>> = {
   'kernel-params': 'services', // 커널 파라미터 → 서비스 구성 LINUX(OS)(2026-11-24)
   overview: 'status', // 개요 탭(클러스터 상세) 제거(2026-12-02) → 상태 탭(2026-12-09)
   'node-inspector': 'inspector?scope=node', // 노드 인스펙터 탭 → K8S 인스펙터 노드 보기(2026-12-12)
+  // 상단 메뉴 「차트」(클러스터 추이·관측 지표·실시간 이벤트) 제거(2026-12-15) → 상태 탭
+  // 점검 ▸ 점검 항목·OS 파라미터 감시 화면 제거(2026-12-15)
+  checks: 'inspector',
+  'os-param-watch': 'status',
+  trends: 'status',
+  metrics: 'status',
+  events: 'status',
 };
 
 /** 대체 뷰 주소 — 값에 쿼리(`inspector?scope=node`)가 있으면 옛 주소의 쿼리와 합친다(옛 쿼리가 우선하지 않는다). */
