@@ -33,6 +33,9 @@
 - **읽기 전용 MCP 서버** — 외부 AI 클라이언트가 `POST /api/v1/mcp`(Streamable HTTP, JSON 응답)로 클러스터 목록·리소스 정의(Secret 값은 해시)·변경 기록·모범 사례·업그레이드 영향·경로 진단을 조회한다. 쓰기 도구는 없다. 설정 ▸ MCP 에서 켜고(기본 꺼짐) 도구를 허용하며, 토큰은 각자 발급(원문은 한 번만, SHA-256 해시만 저장)하고 토큰 소유자의 클러스터 read 범위를 따른다. 호출은 감사 로그 `mcp.tool_call`.
   Backend: 새 테이블 `mcp_tokens` · `GET|PUT /mcp/settings` · `GET|POST /mcp/tokens` · `DELETE /mcp/tokens/{id}`.
 
+### Fixed
+- **백엔드 부팅 경로의 미정의 이름** — `app/main.py` 의 projects 테이블 마이그레이션 실패 분기(`logger`)와 Isilon builtin 명령 시드의 무효 명령 분기(`_startup_log`)가 그 분기를 탈 때 원래 원인 대신 `NameError` 를 내던 것을 고쳤다(`uuid` 타입 주석도 import). `tests/test_main_undefined_names.py` 가 `pyflakes` 로 `main.py` 의 undefined name 을 막는다.
+
 ## [1.174.1] - 2026-12-19
 
 ### Added
