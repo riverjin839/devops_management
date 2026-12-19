@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -205,8 +205,6 @@ export const authApi = {
   changeMyPassword: (currentPassword: string, newPassword: string) =>
     api.post<AuthUser>('/auth/me/password', { currentPassword, newPassword }),
   listUsers: () => api.get<AuthUser[]>('/auth/users'),
-  createUser: (payload: { username: string; password: string; role: UserRoleApi; displayName?: string }) =>
-    api.post<AuthUser>('/auth/users', payload),
   deleteUser: (id: string) => api.delete(`/auth/users/${id}`),
   updateUserRole: (id: string, role: UserRoleApi) =>
     api.put<AuthUser>(`/auth/users/${id}/role`, { role }),
@@ -861,12 +859,10 @@ export const assistantApi = {
     api.get<string>(`/assistant/skills/${id}/export`, { responseType: 'text', transformResponse: (r) => r }),
   parseSkill: (text: string) =>
     api.post<Partial<_AsSkillIn> & { droppedTools?: string[] }>('/assistant/skills/parse', { text }),
-  renderSkill: (data: _AsSkillIn) => api.post<{ text: string }>('/assistant/skills/render', data),
   draftSkill: (prompt: string) =>
     api.post<{ status: string; error?: string | null; model?: string; draft: Partial<_AsSkillIn> | null }>(
       '/assistant/skills/draft', { prompt }, { timeout: 120000 }),
   projects: () => api.get<{ data: import('@/types').AssistantProject[] }>('/assistant/projects'),
-  project: (id: string) => api.get<import('@/types').AssistantProject>(`/assistant/projects/${id}`),
   createProject: (data: import('@/types').AssistantProjectInput) =>
     api.post<import('@/types').AssistantProject>('/assistant/projects', data),
   updateProject: (id: string, data: import('@/types').AssistantProjectInput) =>
@@ -1141,11 +1137,6 @@ export interface TodayTasksSummary {
   totalInProgress: number;
   groups: TodayTaskGroup[];
 }
-
-export const todayWorkItemsApi = {
-  getSummary: (date?: string) =>
-    api.get<TodayTasksSummary>('/work-items/today/summary', { params: date ? { date } : {} }),
-};
 
 // 멀티테넌시 1단계 — 테넌트/멤버/클러스터 바인딩 (admin 전용, routers/tenants.py)
 export const tenantsApi = {
@@ -2409,29 +2400,9 @@ export const deepCheckDefinitionsApi = {
 };
 
 export const checkMatrixApi = {
-  listItems: () => api.get<CheckMatrixItem[]>('/check-matrix/items'),
-  createItem: (data: CheckMatrixItemInput) =>
-    api.post<CheckMatrixItem>('/check-matrix/items', data),
-  updateItem: (id: string, data: CheckMatrixItemInput) =>
-    api.put<CheckMatrixItem>(`/check-matrix/items/${id}`, data),
-  removeItem: (id: string) => api.delete(`/check-matrix/items/${id}`),
-  reorderItems: (itemIds: string[]) =>
-    api.post('/check-matrix/items/reorder', { itemIds }),
-  // 등록 마법사 — 실행기술별 점검 종류 카탈로그, 저장 전 테스트
-  getCatalog: () => api.get<CheckMatrixCatalog>('/check-matrix/exec-techs'),
   // 플레이북 테스트는 실제 ansible 실행이라 기본 30s 를 넘길 수 있어 여유를 준다.
   previewItem: (data: CheckMatrixItemPreviewInput) =>
     api.post<CheckMatrixItemPreviewResult>('/check-matrix/items/preview', data, { timeout: 300000 }),
-  // 행(카드) 단위 임계값/파라미터 — 기본 등록 카드도 확인·수정 가능하게 하는 경로
-  getItemSourceConfig: (itemId: string) =>
-    api.get<CheckMatrixItemSourceConfig>(`/check-matrix/items/${itemId}/source-config`),
-  putItemSourceConfig: (
-    itemId: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    data: { thresholds?: Record<string, any>; params?: Record<string, any>; dedicated?: boolean },
-  ) => api.put<{ definitionId: string; dedicated: boolean; created: boolean }>(
-    `/check-matrix/items/${itemId}/source-config`, data,
-  ),
   getGrid: () => api.get<CheckMatrixGrid>('/check-matrix/grid'),
   // 항목 상세(/checks/:itemId) — 이 항목의 클러스터별 cron/최근 결과
   getItemDetail: (itemId: string) =>
@@ -2447,9 +2418,6 @@ export const checkMatrixApi = {
     api.put(`/check-matrix/schedule/${itemId}/${clusterId}`, data),
   putClusterCron: (clusterId: string, checkCronExpr: string | null, checkCronEnabled = true) =>
     api.put(`/check-matrix/clusters/${clusterId}/cron`, { checkCronExpr, checkCronEnabled }),
-  getSettings: () => api.get<CheckMatrixSettings>('/check-matrix/settings'),
-  putSettings: (retentionDays: number) =>
-    api.put<CheckMatrixSettings>('/check-matrix/settings', { retentionDays }),
   // 실행 계획 — 이 셀이 대상 클러스터에서 무슨 명령을 도는지 (실행하지 않음)
   getCellRunbook: (itemId: string, clusterId: string) =>
     api.get<CheckMatrixRunbook>(`/check-matrix/cell/${itemId}/${clusterId}/runbook`),
@@ -2464,8 +2432,6 @@ export const checkMatrixApi = {
   runCell: (itemId: string, clusterId: string) =>
     // 큐잉 후 즉시 queued 수행을 돌려준다 — 진행은 getRun(id) 폴링으로 본다.
     api.post<CheckMatrixRun>(`/check-matrix/cell/${itemId}/${clusterId}/run`),
-  runCluster: (clusterId: string) =>
-    api.post<CheckMatrixBatchResult>(`/check-matrix/clusters/${clusterId}/run`),
   runItem: (itemId: string) =>
     api.post<CheckMatrixBatchResult>(`/check-matrix/items/${itemId}/run`),
   listRuns: (params: {
@@ -2496,7 +2462,6 @@ export const notificationsApi = {
     api.put<NotificationChannel>(`/notifications/channels/${id}`, data),
   remove: (id: string) => api.delete(`/notifications/channels/${id}`),
   test: (id: string) => api.post<NotificationLogEntry>(`/notifications/test/${id}`),
-  log: (limit = 50) => api.get<NotificationLogEntry[]>('/notifications/log', { params: { limit } }),
   // 개인 인앱 알림 (알림 종) — 안 읽은 것만
   listMy: (limit = 30, category?: import('@/types').NotificationCategory) =>
     api.get<import('@/types').MyNotificationsResponse>('/notifications/my', {
@@ -2869,9 +2834,6 @@ export const managerApi = {
   saveGrafanaSettings: (body: { hosts: string[]; token?: string; verifyTls: boolean }) =>
     api.put<import('@/types').ManagerGrafanaSettings>('/manager/grafana/settings', body),
   inspectGrafana: (url: string) => api.post<import('@/types').ManagerGrafanaInspect>('/manager/grafana/inspect', { url }),
-  // 앱 서비스
-  apps: (clusterId?: string) =>
-    api.get<{ items: import('@/types').ManagerApp[] }>('/manager/apps', { params: clusterId ? { cluster_id: clusterId } : {} }),
   app: (id: string) => api.get<import('@/types').ManagerAppDetail>(`/manager/apps/${id}`),
   appCharts: (id: string, range: string) => api.get<import('@/types').ManagerCharts>(`/manager/apps/${id}/charts`, { params: { range } }),
   namespaces: (clusterId: string) => api.get<{ items: string[] }>(`/manager/clusters/${clusterId}/namespaces`),
@@ -2917,8 +2879,6 @@ export const nodeHubApi = {
 // ── Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent) 보고 기반. 맵 사용률·프로그램·지금 수집(SSE)·설정(JWT) ──
 export const ciliumDatapathApi = {
   view: (clusterId: string) => api.get<import('@/types').CiliumDatapathView>(`/cilium-datapath/clusters/${clusterId}`),
-  runs: (clusterId: string, limit = 20) =>
-    api.get<{ items: import('@/types').CiliumDatapathRun[] }>(`/cilium-datapath/clusters/${clusterId}/runs`, { params: { limit } }),
   /** SSE 엔드포인트 경로 — `streamLogged` 로 호출(본문은 camelCase → snake_case 자동 변환). */
   collectStreamUrl: (clusterId: string) => `/api/v1/cilium-datapath/clusters/${clusterId}/collect`,
   setBaseline: (clusterId: string, agentId: string) =>
@@ -3354,7 +3314,6 @@ export const llmOpsApi = {
     api.get<{ items: import('@/types').LlmOpsFinding[] }>('/llm-ops/findings', { params: snakeParams(params) }),
   patchFinding: (id: string, body: { state?: import('@/types').LlmOpsFindingState; feedback?: 'up' | 'down' | 'none' }) =>
     api.patch<import('@/types').LlmOpsFinding>(`/llm-ops/findings/${id}`, body),
-  sources: () => api.get<{ items: { key: import('@/types').LlmOpsSourceKey; label: string }[] }>('/llm-ops/sources'),
   /** SSE — `streamLogged` 로 호출. 결과 `{run, findings}`. */
   analyzeStreamUrl: (clusterId: string) => `/api/v1/llm-ops/analyze/${clusterId}/stream`,
   runs: (params: { clusterId?: string; kind?: string; limit?: number }) =>

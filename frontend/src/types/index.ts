@@ -1490,11 +1490,6 @@ export interface WorkItemTimeBlock {
   updatedAt: string;
 }
 
-export interface MetricSparklinePoint {
-  ts: number;
-  value: number;
-}
-
 export interface UiSettings {
   appTitle: string;
   navLabels: Record<string, string>;
@@ -4953,13 +4948,6 @@ export interface CheckMatrixItem {
   updatedAt: string;
 }
 
-/** 필드명을 값 자리에 둔 설정값 1건 — 응답 키 camelCase 변환에 이름이 깨지지 않게(서버 `named_values`). */
-export interface CheckMatrixNamedValue {
-  name: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  value: any;
-}
-
 /** 등록 마법사에서 그 자리에 만들어 등록하는 Ansible 플레이북 (커스텀 카드). */
 export interface CheckMatrixNewPlaybookInput {
   name: string;
@@ -4977,79 +4965,6 @@ export interface CheckMatrixNewPlaybookInput {
   playbookFileId?: string | null;
   /** 같은 이름의 라이브러리 파일이 있을 때 덮어쓰기(기본 false = 409). */
   overwrite?: boolean;
-}
-
-export type CheckMatrixItemInput = Omit<
-  CheckMatrixItem,
-  'id' | 'isSystem' | 'sortOrder' | 'createdAt' | 'updatedAt' | 'definitionId'
-> & {
-  /** 등록 마법사 전용 — deep_check 항목의 임계값/파라미터 초기값.
-   *  dedicatedDefinition 이 false 면 글로벌 정의가 없을 때만 쓰인다(= 설정 공유). */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  thresholds?: Record<string, any> | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  params?: Record<string, any> | null;
-  /** true = 이 행 전용 정의를 새로 만들어 물린다(같은 종류로 카드 여러 장). */
-  dedicatedDefinition?: boolean;
-  /** 있으면 이 플레이북을 먼저 등록하고 그 이름으로 행을 만든다. */
-  newPlaybook?: CheckMatrixNewPlaybookInput | null;
-};
-
-/** `GET /check-matrix/items/{id}/source-config` — 행 단위 임계값/파라미터 편집 폼. */
-export interface CheckMatrixItemSourceConfig {
-  itemId: string;
-  sourceType: CheckMatrixSourceType;
-  sourceRef?: string | null;
-  /** false 면 이 실행 방식은 행 화면에서 편집할 설정이 없다(애드온/배치잡/플레이북/수동). */
-  editable: boolean;
-  /** true = 이 행 전용 정의를 이미 쓰고 있다. */
-  dedicated: boolean;
-  definitionId?: string | null;
-  definitionName?: string | null;
-  thresholdFields: DeepCheckFieldSpec[];
-  paramFields: DeepCheckFieldSpec[];
-  /** 필드명은 응답 변환에서 camelCase 로 바뀌므로 화면은 아래 `*Values` 리스트를 읽는다. */
-  thresholdValues: CheckMatrixNamedValue[];
-  paramValues: CheckMatrixNamedValue[];
-  /** true = 같은 점검 종류의 다른 항목·전 클러스터와 공유하는 정의(수정 시 전파, admin 만 직접 수정). */
-  shared?: boolean;
-  note?: string | null;
-}
-
-/** 등록 마법사 카탈로그의 점검 종류 1건 — deep_check/addon/manual 을 한 목록으로. */
-export interface CheckMatrixCatalogItem {
-  sourceType: CheckMatrixSourceType;
-  sourceRef?: string | null;
-  displayName: string;
-  description?: string | null;
-  category?: string | null;
-  execTech?: string | null;
-  thresholdFields: DeepCheckFieldSpec[];
-  paramFields: DeepCheckFieldSpec[];
-  defaultThresholdValues?: CheckMatrixNamedValue[];
-  defaultParamValues?: CheckMatrixNamedValue[];
-  seedDefault: boolean;
-  /** true = 행 전용 정의를 붙일 수 있는 종류(deep_check) — 같은 종류로 카드 여러 장 가능. */
-  supportsDedicated?: boolean;
-}
-
-/** 카탈로그의 "새로 만들기" 선택지 — 정해진 종류 목록 밖으로 나가는 길. */
-export interface CheckMatrixCreatableOption {
-  execTech: string;
-  /** 'new_playbook' = 플레이북 작성 후 등록 / 'custom_check' = 템플릿형 점검 인스턴스 추가 */
-  kind: 'new_playbook' | 'custom_check';
-  sourceType?: CheckMatrixSourceType;
-  sourceRef?: string | null;
-  label: string;
-  description?: string | null;
-}
-
-/** `GET /check-matrix/exec-techs` — 실행기술 선택 → 종류 선택 2단계를 그리는 데 필요한 전부. */
-export interface CheckMatrixCatalog {
-  execTechs: string[];
-  items: CheckMatrixCatalogItem[];
-  /** 실행 기술별 "새로 만들기" 선택지 (프론트 하드코딩 없이 서버가 알려준다). */
-  creatable?: CheckMatrixCreatableOption[];
 }
 
 /** 저장 전 미리 실행(등록 마법사의 "테스트" 단계) 요청. */
@@ -5160,10 +5075,6 @@ export interface CheckMatrixHistoryChange {
 export interface CheckMatrixHistory {
   points: CheckMatrixHistoryPoint[];
   changes: CheckMatrixHistoryChange[];
-}
-
-export interface CheckMatrixSettings {
-  retentionDays: number;
 }
 
 /** 런북 명령 1건 — 실제로 대상 클러스터에 나가는 호출. */
@@ -5483,13 +5394,6 @@ export interface ProvisionResult {
 // ─────────────────────────────────────────────────────────────────────────────
 // Observability (관측 스택 지표 대시보드)
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** 라벨 1쌍. 백엔드가 dict 대신 배열로 주는 이유는 axios 인터셉터의
- *  snake_case→camelCase 변환이 Prometheus 라벨명(`job_name` 등)을 훼손하기 때문이다. */
-export interface LabelPair {
-  k: string;
-  v: string;
-}
 
 // ── LLM 게이트웨이 설정 (Settings → AI/LLM) ───────────────────────────
 // 주의: axios 인터셉터가 응답 키를 snake→camel 로 변환하므로 여기 타입은 camelCase.
@@ -7998,15 +7902,6 @@ export interface NodeInspectCheckTestResult {
   check: NodeInspectCheck;
 }
 
-export interface NodeInspectRunRequest {
-  mode: InspectMode;
-  groups?: string[] | null;
-  nodeGlob?: string | null;
-  includeMaintenance?: boolean;
-  /** SSH 묶음 수집 접속 정보 — 저장되지 않는다. 없으면 SSH 검사는 해당 없음. */
-  ssh?: { username: string; port: number; password?: string | null; privateKey?: string | null; useSudo: boolean } | null;
-}
-
 // ── DevOps Manager 홈 (`/manager`) — 클러스터별 K8S 서비스·노드 OS·점검·알람 집계 ──────────────
 export type ManagerLevel = 'ok' | 'warning' | 'critical' | 'unknown';
 export interface ManagerServiceRow {
@@ -8684,7 +8579,6 @@ export interface SheetVersionItem { version: number; title: string; author: stri
 
 // ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
 export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
-export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
 
 export interface LifecycleHistoryEntry {
   from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';

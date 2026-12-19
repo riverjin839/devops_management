@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { checkMatrixApi } from '@/services/api';
 import type {
-  CheckMatrixGrid, CheckMatrixItemInput, CheckMatrixItemPreviewInput, CheckMatrixSourceConfigEntry,
+  CheckMatrixItemPreviewInput, CheckMatrixSourceConfigEntry,
 } from '@/types';
 
 export const checkMatrixKeys = {
@@ -46,57 +46,11 @@ export interface CheckMatrixRunFilter {
   offset?: number;
 }
 
-export function useCheckMatrixItems() {
-  return useQuery({
-    queryKey: checkMatrixKeys.items,
-    queryFn: async () => {
-      const { data } = await checkMatrixApi.listItems();
-      return data;
-    },
-  });
-}
-
-/** 등록 마법사 카탈로그 — 실행기술별 점검 종류 목록. 자주 안 바뀌므로 오래 캐시한다. */
-export function useCheckMatrixCatalog() {
-  return useQuery({
-    queryKey: checkMatrixKeys.catalog,
-    queryFn: async () => {
-      const { data } = await checkMatrixApi.getCatalog();
-      return data;
-    },
-    staleTime: 5 * 60 * 1000,
-  });
-}
-
 /** 등록 마법사의 "테스트" 단계 — 저장 없이 1회 실행. */
 export function usePreviewCheckMatrixItem() {
   return useMutation({
     mutationFn: (body: CheckMatrixItemPreviewInput) =>
       checkMatrixApi.previewItem(body).then((r) => r.data),
-  });
-}
-
-/** 행(카드) 단위 임계값/파라미터 — 기본 등록 카드도 설정을 확인·수정할 수 있게 한다. */
-export function useCheckMatrixItemSourceConfig(itemId: string | null | undefined, enabled = true) {
-  return useQuery({
-    queryKey: checkMatrixKeys.itemSourceConfig(itemId ?? ''),
-    queryFn: async () => {
-      const { data } = await checkMatrixApi.getItemSourceConfig(itemId as string);
-      return data;
-    },
-    enabled: !!itemId && enabled,
-  });
-}
-
-export function useUpdateCheckMatrixItemSourceConfig() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ itemId, body }: {
-      itemId: string;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      body: { thresholds?: Record<string, any>; params?: Record<string, any>; dedicated?: boolean };
-    }) => checkMatrixApi.putItemSourceConfig(itemId, body).then((r) => r.data),
-    onSuccess: () => invalidateAllCheckMatrix(qc),
   });
 }
 
@@ -125,32 +79,6 @@ export function useCheckMatrixItemDetail(itemId: string | undefined) {
   });
 }
 
-/**
- * 홈 KPI 스트립의 "점검 실패" 신호 — critical 상태인 셀 개수만 파생한다.
- * `useCheckMatrixGrid()` 와 같은 쿼리키를 써 캐시를 공유하므로, 홈 탭이 어느 쪽이든
- * (업무/플랫폼) `/check-matrix/grid` 요청은 여전히 최대 60초에 한 번뿐이다.
- */
-export function useCheckMatrixFailureCount() {
-  return useQuery({
-    queryKey: checkMatrixKeys.grid,
-    queryFn: async () => {
-      const { data } = await checkMatrixApi.getGrid();
-      return data;
-    },
-    staleTime: 60 * 1000,
-    refetchInterval: 60 * 1000,
-    select: (grid) => {
-      let count = 0;
-      for (const rowCells of Object.values(grid.cells)) {
-        for (const cell of Object.values(rowCells)) {
-          if (cell.status === 'critical') count += 1;
-        }
-      }
-      return count;
-    },
-  });
-}
-
 export function useCheckMatrixCellHistory(itemId: string | undefined, clusterId: string | undefined, days = 30) {
   return useQuery({
     queryKey: checkMatrixKeys.history(itemId || '', clusterId || '', days),
@@ -159,62 +87,6 @@ export function useCheckMatrixCellHistory(itemId: string | undefined, clusterId:
       return data;
     },
     enabled: !!itemId && !!clusterId,
-  });
-}
-
-function invalidateGridAndItems(qc: ReturnType<typeof useQueryClient>) {
-  return invalidateAllCheckMatrix(qc);
-}
-
-export function useCreateCheckMatrixItem() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: CheckMatrixItemInput) => checkMatrixApi.createItem(body),
-    onSuccess: () => invalidateGridAndItems(qc),
-  });
-}
-
-export function useUpdateCheckMatrixItem() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, body }: { id: string; body: CheckMatrixItemInput }) =>
-      checkMatrixApi.updateItem(id, body),
-    onSuccess: () => invalidateGridAndItems(qc),
-  });
-}
-
-export function useDeleteCheckMatrixItem() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => checkMatrixApi.removeItem(id),
-    onSuccess: () => invalidateGridAndItems(qc),
-  });
-}
-
-/**
- * 행 순서 변경 — 낙관적 갱신. 예전엔 서버 응답 전까지 행이 제자리로 튀었고, 성공 콜백이 재조회를
- * 기다리지 않아 연속으로 ↑↓ 를 누르면 이전 순서 기준으로 계산돼 첫 이동이 되돌려졌다.
- */
-export function useReorderCheckMatrixItems() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (itemIds: string[]) => checkMatrixApi.reorderItems(itemIds),
-    onMutate: async (itemIds) => {
-      await qc.cancelQueries({ queryKey: checkMatrixKeys.grid });
-      const prev = qc.getQueryData<CheckMatrixGrid>(checkMatrixKeys.grid);
-      if (prev) {
-        const byId = new Map(prev.items.map((i) => [i.id, i]));
-        const head = itemIds.map((id) => byId.get(id)).filter((i): i is NonNullable<typeof i> => !!i);
-        const rest = prev.items.filter((i) => !itemIds.includes(i.id));
-        const items = [...head, ...rest].map((i, idx) => ({ ...i, sortOrder: (idx + 1) * 10 }));
-        qc.setQueryData<CheckMatrixGrid>(checkMatrixKeys.grid, { ...prev, items });
-      }
-      return { prev };
-    },
-    onError: (_e, _v, ctx) => {
-      if (ctx?.prev) qc.setQueryData(checkMatrixKeys.grid, ctx.prev);
-    },
-    onSettled: () => invalidateGridAndItems(qc),
   });
 }
 
@@ -262,24 +134,6 @@ export function usePutClusterCron() {
   });
 }
 
-export function useCheckMatrixSettings() {
-  return useQuery({
-    queryKey: checkMatrixKeys.settings,
-    queryFn: async () => {
-      const { data } = await checkMatrixApi.getSettings();
-      return data;
-    },
-  });
-}
-
-export function useUpdateCheckMatrixSettings() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (retentionDays: number) => checkMatrixApi.putSettings(retentionDays),
-    onSuccess: () => qc.invalidateQueries({ queryKey: checkMatrixKeys.settings }),
-  });
-}
-
 // ── 실행 계획(런북) ─────────────────────────────────────────────────────────
 /** 셀이 대상 클러스터에서 실제로 도는 명령·단계. 정의/애드온 등록 상태에 따라 바뀌므로
  *  모달을 열 때마다 새로 받되, 열려 있는 동안은 캐시를 재사용한다. */
@@ -311,8 +165,7 @@ export function useUpdateSourceConfig() {
 }
 
 // ── 수동 실행 ──────────────────────────────────────────────────────────────
-/** 셀 1건 실행 — 큐잉 후 즉시 queued 수행이 돌아온다. 진행은 `useCheckMatrixRun(id)` 가 2초 폴링하고,
- *  끝나면 activeRuns 감시(PlatformStatusMatrix)가 그리드를 갱신한다. */
+/** 셀 1건 실행 — 큐잉 후 즉시 queued 수행이 돌아온다. 진행은 `useCheckMatrixRun(id)` 가 2초 폴링한다. */
 export function useRunCheckMatrixCell() {
   const qc = useQueryClient();
   return useMutation({
@@ -322,15 +175,6 @@ export function useRunCheckMatrixCell() {
       invalidateRunState(qc);
       qc.invalidateQueries({ queryKey: checkMatrixKeys.itemDetail(itemId) });
     },
-  });
-}
-
-/** 클러스터(열) 일괄 실행 — 큐잉만 하므로 결과는 batchId 로 폴링한다. */
-export function useRunCheckMatrixCluster() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (clusterId: string) => checkMatrixApi.runCluster(clusterId).then((r) => r.data),
-    onSuccess: () => invalidateRunState(qc),
   });
 }
 

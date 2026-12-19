@@ -14,6 +14,7 @@
 ### Removed
 
 - **미사용 클러스터 상세 화면 코드 정리** — 2026-12-02 클러스터 화면 「개요」 탭에서 빠진 뒤 어디서도 열리지 않던 `ClusterDetailPage.tsx` 와 그 화면만 쓰던 코드(`components/ops-check/`, `components/dashboard/` 의 애드온·현황 아이템 카드·점검 이력 히트맵, `hooks/useClusterItems.ts`, 관련 hook 15개·API 함수 20개·타입 15개)를 지웠다. 화면 동작 변화는 없다(`/clusters` 는 그대로 노드 탭으로 이동). 백엔드 API 는 그대로다.
+- **미사용 예전 홈 대시보드 코드 정리** — 라우트에 연결되지 않던 `HomeDashboard.tsx` 와 그 화면만 쓰던 코드(점검 매트릭스 표·항목 등록 마법사·설정·도움말·수행 로그 창, 당일 스케줄·주간 진행 현황·월간 달력·담당자별 할일, `homeStore`·`useServiceCatalog`·`Sparkline`·`i18n/format`·`statusColors`, 쓰이지 않던 hook·API 함수·타입)를 지웠다. 설정 ▸ 화면 UI 설정에서 아무 화면에도 영향을 주지 않던 항목(기본 홈 탭·스케줄 배경색·주간 막대 투명도/글자색·실행 로그 표시)을 뺐다. 백엔드 API 는 그대로다.
 
 ## [1.169.2] - 2026-12-19
 
