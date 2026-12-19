@@ -81,4 +81,5 @@ description: 새 버전을 릴리스할 때(마이너 기능 추가/패치) 사�
 클릭하면 섹션별(Added/Fixed/Changed 등) 상세가 펼쳐진다. Backend `GET /api/v1/release-notes`
 (`release_notes` 라우터)가 `CHANGELOG.md` 를 이미지 안에서 직접 파싱해 응답하므로 **별도로
 동기화해야 하는 사본 파일이 없다** — `CHANGELOG.md` 만 정확히 갱신하면 자동으로 반영된다
-(`[Unreleased]` 섹션은 이 API 응답에서 제외).
+(`[Unreleased]` 섹션은 이 API 응답에서 제외). 1.99.0 이전 기록은 `docs/changelog/CHANGELOG-1.0-1.99.md`
+(아카이브 — 고치지 않는다)로 옮겼고, 라우터가 두 파일을 이어 읽어 패널에는 전 버전이 그대로 보인다.
