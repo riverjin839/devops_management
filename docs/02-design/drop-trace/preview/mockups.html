@@ -9,7 +9,7 @@
   --background:210 40% 98%;--foreground:222 47% 11%;--card:0 0% 100%;
   --primary:200 98% 32%;--primary-fg:0 0% 100%;
   --secondary:210 33% 95%;--muted-foreground:215 16% 43%;--border:214 32% 91%;
-  --sidebar:214 30% 14%;
+  --sidebar:214 30% 14%;--surface-high:210 32% 95%;
   --warn:38 92% 50%;--warn-text:38 92% 30%;
   --crit:0 84% 50%;--crit-text:0 84% 44%;
 }
@@ -17,12 +17,12 @@
   --background:220 18% 7%;--foreground:220 10% 96%;--card:220 17% 10%;
   --primary:212 100% 63%;--primary-fg:220 18% 7%;
   --secondary:220 14% 16%;--muted-foreground:220 8% 68%;--border:220 14% 20%;
-  --sidebar:220 18% 5%;
+  --sidebar:220 18% 5%;--surface-high:220 16% 13%;
   --warn-text:38 92% 50%;--crit-text:0 84% 66%;
 }
 *{box-sizing:border-box}
 /* 둥근 모드(--corner=1): 버튼·입력 6px, 섹션·대화상자 8px */
-.btn,.in,.seg,.sum,.rail a{border-radius:6px}
+.btn,.in,.seg,.sum{border-radius:6px}
 .seg{overflow:hidden}
 .card,.ctl,.dlg,.toast{border-radius:8px;overflow:hidden}
 [hidden]{display:none!important}
@@ -34,24 +34,30 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
 .num{font-variant-numeric:tabular-nums}
 .app{display:flex;min-height:100vh}
 .nav{width:56px;flex:none;background:hsl(var(--sidebar))}
-.rail{width:52px;flex:none;background:hsl(var(--card));border-right:1px solid hsl(var(--border));display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
-.rail a{width:36px;height:36px;display:grid;place-items:center;border:1px solid hsl(var(--border));background:hsl(var(--secondary));color:hsl(var(--muted-foreground));font-size:11px;font-weight:600;text-decoration:none}
-.rail a[aria-current]{border-color:hsl(var(--primary));color:hsl(var(--primary));background:hsl(var(--card))}
 .main{flex:1;min-width:0}
 .banner{font-size:12px;padding:8px 24px;background:hsl(var(--secondary));color:hsl(var(--muted-foreground));border-bottom:1px solid hsl(var(--border));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .banner b{color:hsl(var(--foreground))}
-.ph{display:flex;align-items:center;gap:6px;padding:14px 24px 0}
+/* K8S 허브 머리(D-243) — 레일 없음, 클러스터 전환은 h1 옆, 허브 탭이 곧 화면 제목 */
+.shell{padding:16px 24px 24px;display:flex;flex-direction:column;gap:12px}
+.ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.back{font-size:12px;color:hsl(var(--muted-foreground));text-decoration:none;width:100%}
 h1{font-size:20px;margin:0;font-weight:600}
-.tabs{display:flex;gap:4px;padding:8px 24px 0;border-bottom:1px solid hsl(var(--border))}
-.tab{border:0;background:none;padding:8px 12px;border-bottom:2px solid transparent;color:hsl(var(--muted-foreground));cursor:pointer}
-.tab[aria-selected="true"]{color:hsl(var(--foreground));border-bottom-color:hsl(var(--primary));font-weight:600}
-.page{padding:16px 24px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
+.hub{display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 8px;border-bottom:1px solid hsl(var(--border))}
+.hub a{position:relative;display:flex;align-items:center;height:40px;padding:0 12px;border-radius:12px 12px 0 0;font-size:14px;color:hsl(var(--muted-foreground));text-decoration:none;white-space:nowrap}
+.hub a:hover{background:hsl(var(--secondary)/.6);color:hsl(var(--foreground))}
+.hub a[aria-current]{color:hsl(var(--primary));font-weight:600}
+.hub a[aria-current]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;border-radius:999px;background:hsl(var(--primary))}
+.hub .sep{width:1px;height:18px;background:hsl(var(--border));align-self:center}
+.tabs{display:flex;gap:4px;border-bottom:1px solid hsl(var(--border))}
+.tab{border:0;background:none;padding:6px 12px;border-bottom:2px solid transparent;color:hsl(var(--muted-foreground));cursor:pointer;font-size:13px}
+.tab[aria-selected="true"]{color:hsl(var(--primary));border-bottom-color:hsl(var(--primary));font-weight:600}
+.page{padding:0;display:flex;flex-wrap:wrap;gap:16px;align-items:stretch}
 .col{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
 .row{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .row>.card{flex:1 1 380px}
 /* MacCard */
 .card{background:hsl(var(--card));border:1px solid hsl(var(--border));min-width:0}
-.card>header{display:flex;gap:6px 8px;align-items:center;padding:8px 14px;border-bottom:1px solid hsl(var(--border));flex-wrap:wrap;min-height:48px}
+.card>header{display:flex;gap:6px 8px;align-items:center;padding:6px 16px;border-bottom:1px solid hsl(var(--border));flex-wrap:wrap;min-height:41px;background:hsl(var(--surface-high))}
 .card>header h2{margin:0;font-size:14px;font-weight:600}
 .actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 /* 좌 제어 §12.6.1 */
@@ -80,8 +86,8 @@ textarea.in{height:auto;padding:6px 8px;resize:vertical;font-family:ui-monospace
 /* 시트 §12.12.4 */
 .sx{overflow-x:auto}
 table.sheet{width:100%;border-collapse:collapse;font-size:13px}
-.sheet th{white-space:nowrap;border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary)/.6);padding:6px 10px;text-align:left;font-size:12px;font-weight:600;color:hsl(var(--foreground))}
-.sheet td,.sheet tbody th{border-bottom:1px solid hsl(var(--border));padding:6px 10px;vertical-align:middle;white-space:nowrap;text-align:left;font-size:13px}
+.sheet th{white-space:nowrap;border-bottom:1px solid hsl(var(--border));background:hsl(var(--secondary)/.6);padding:6px 12px;text-align:left;font-size:12px;font-weight:600;color:hsl(var(--foreground))}
+.sheet td,.sheet tbody th{border-bottom:1px solid hsl(var(--border));padding:6px 12px;vertical-align:middle;white-space:nowrap;text-align:left;font-size:13px}
 .sheet tbody th{font-weight:400}
 .sheet tbody tr:hover>*{background:hsl(var(--secondary)/.4)}
 .sheet .r{text-align:right;font-variant-numeric:tabular-nums}
@@ -126,13 +132,15 @@ pre.out .m{color:hsl(var(--muted-foreground))}
 .dlg h3{margin:0;padding:12px 16px;font-size:15px;font-weight:600;border-bottom:1px solid hsl(var(--border))}
 .dlg p{margin:0;padding:12px 16px;font-size:13px}
 .dlg .f{padding:10px 16px;border-top:1px solid hsl(var(--border));display:flex;justify-content:flex-end;gap:8px}
+[data-tip]{cursor:help}
+[data-tip]:focus-visible{outline:2px solid hsl(var(--primary));outline-offset:2px}
+.tip{position:fixed;z-index:60;max-width:320px;white-space:pre-line;pointer-events:none;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--foreground));border-radius:8px;padding:6px 10px;font-size:12px;font-weight:400;line-height:1.5;box-shadow:0 6px 18px rgb(0 0 0/.14)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="nav" aria-hidden="true"></div>
-  <nav class="rail" aria-label="클러스터"><a href="#" aria-current="page" title="prod-east-01">PE</a><a href="#" title="prod-west-02">PW</a><a href="#" title="stg-01">S1</a></nav>
   <div class="main">
     <div class="banner">
       <b>목업 검토용</b>
@@ -144,16 +152,22 @@ pre.out .m{color:hsl(var(--muted-foreground))}
       <button class="btn s" id="toastBtn">오류 토스트</button>
       <span>설계 <code>docs/02-design/drop-trace/README.md</code></span>
     </div>
-    <header class="ph"><h1 title="노드·계층별로 패킷이 어디서 버려지는지 한 번에 추적한다. K8S 허브 ▸ 진단">TCPDUMP</h1><span class="c" style="font-size:12px;margin-left:6px">prod-east-01</span></header>
+    <div class="shell">
+    <header class="ph"><a class="back" href="#">← DevOps Manager</a><h1>prod-east-01</h1><button class="btn s" title="다른 클러스터로 — 같은 화면을 유지한다">클러스터 전환</button></header>
+    <nav class="hub" aria-label="K8S 허브">
+      <a href="#">상태</a><a href="#">노드</a><a href="#">상세 관리</a><a href="#">변경</a><a href="#">자원</a><a href="#">점검</a><a href="#">구성</a><a href="#">콘솔</a>
+      <span class="sep" aria-hidden="true"></span>
+      <a href="#" aria-current="page" title="진단 ▸ TCPDUMP — 출발지에서 테스트 호출을 보내며 출발지·경유지·백엔드 파드에서 동시에 tcpdump 를 떠 패킷이 어디서 사라지는지 본다">TCPDUMP</a>
+    </nav>
     <div class="tabs" role="tablist" aria-label="TCPDUMP" id="tabs">
-      <button class="tab" role="tab" data-t="trace" aria-selected="true">추적</button>
-      <button class="tab" role="tab" data-t="tcpdump" aria-selected="false">tcpdump</button>
+      <button class="tab" role="tab" data-t="tcpdump" aria-selected="true">캡처</button>
+      <button class="tab" role="tab" data-t="trace" aria-selected="false">드롭 추적</button>
       <button class="tab" role="tab" data-t="history" aria-selected="false">이력</button>
       <button class="tab" role="tab" data-t="settings" aria-selected="false">설정</button>
     </div>
 
     <!-- ───────── 추적 ───────── -->
-    <div class="page" id="p-trace" role="tabpanel">
+    <div class="page" id="p-trace" role="tabpanel" hidden>
       <section class="ctl" aria-label="제어">
         <div class="body">
           <div><span class="lbl" title="LB(외부) IP · 포트 · 프로토콜 — 클러스터 밖에서 들어오는 경로를 재현">대상</span>
@@ -189,7 +203,7 @@ pre.out .m{color:hsl(var(--muted-foreground))}
     </div>
 
     <!-- ───────── tcpdump — 테스트 호출 + 출발지·경유지·백엔드 동시 캡처 ───────── -->
-    <div class="page" id="p-tcpdump" role="tabpanel" hidden>
+    <div class="page" id="p-tcpdump" role="tabpanel">
       <section class="ctl" aria-label="제어">
         <div class="body" style="gap:14px">
           <div><label class="lbl" for="preset" title="지점·테스트·옵션 묶음. 공용(operator 저장) / 내 것">프리셋<span class="changed" id="tdDirty" hidden style="margin-left:auto;font-weight:400">변경됨</span></label>
@@ -245,13 +259,14 @@ pre.out .m{color:hsl(var(--muted-foreground))}
 
     <!-- ───────── 설정 ───────── -->
     <div id="p-settings" role="tabpanel" hidden>
-      <div style="padding:12px 24px 0;display:flex;gap:8px;justify-content:flex-end;align-items:center"><span class="changed" id="setDirty" hidden>변경됨</span><button class="btn" id="resetBtn">기본값</button><button class="btn p" id="saveBtn">저장</button></div>
-      <div class="page" style="padding-top:12px;align-items:flex-start">
+      <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-bottom:12px"><span class="changed" id="setDirty" hidden>변경됨</span><button class="btn" id="resetBtn">기본값</button><button class="btn p" id="saveBtn">저장</button></div>
+      <div class="page" style="align-items:flex-start">
         <section class="card" style="flex:1 1 420px"><header><h2 title="클러스터 기본값 · 편집은 admin. 항목 이름에 마우스를 올리면 설명">실행 값</h2></header>
           <table class="sheet"><thead><tr><th style="width:40%">항목</th><th>값</th></tr></thead><tbody id="valBody"></tbody></table></section>
         <section class="card" style="flex:999 1 640px"><header><h2 title="자리표시자 {client_ip} {lb_ip} {port} {src_port} {iface} {window} {timeout}. 미리보기는 마지막 추적 값으로 채운다">명령 템플릿</h2></header>
           <div id="tplErr"></div><div class="sx"><table class="sheet"><thead><tr><th style="width:8%">단계</th><th style="width:12%">위치</th><th style="width:40%">템플릿</th><th style="width:40%">미리보기</th></tr></thead><tbody id="tplBody"></tbody></table></div></section>
       </div>
+    </div>
     </div>
   </div>
 </div>
@@ -542,10 +557,9 @@ function renderTd() {
   $$('#ptBody [data-rm]').forEach((b) => b.addEventListener('click', () => { td.pts.splice(+b.dataset.rm, 1); tdChange(); }));
 
   $('#tdCmdCount').textContent = td.pts.length + 1;
-  const state = tdRan ? '완료' : '대기';
-  $('#tdCmds').innerHTML = `<table class="sheet"><thead><tr><th style="width:16%">지점</th><th style="width:9%">방식</th><th style="width:9%">상태</th><th>명령</th></tr></thead><tbody>`
-    + `<tr><td style="font-weight:600">테스트</td><td>${M.srcs[0] ? 'SSH ' + esc(M.srcs[0].name) : '—'}</td><td class="c">${state}</td><td class="mono wrap">${esc(M.testCmd)}</td></tr>`
-    + td.pts.map((e) => `<tr><td><a class="id" href="#">${esc(e.name)}</a></td><td>${M.viaOf(e)}</td><td class="c">${state}</td><td class="mono wrap">${esc(M.cmdOf(e))}</td></tr>`).join('')
+  $('#tdCmds').innerHTML = `<table class="sheet"><thead><tr><th style="width:16%">지점</th><th style="width:9%">방식</th><th>명령</th></tr></thead><tbody>`
+    + `<tr><td style="font-weight:600">테스트</td><td>${M.srcs[0] ? 'SSH ' + esc(M.srcs[0].name) : '—'}</td><td class="mono wrap">${esc(M.testCmd)}</td></tr>`
+    + td.pts.map((e) => `<tr><td><a class="id" href="#">${esc(e.name)}</a></td><td>${M.viaOf(e)}</td><td class="mono wrap">${esc(M.cmdOf(e))}</td></tr>`).join('')
     + '</tbody></table>';
 
   if (!tdRan) { $('#tdMeta').textContent = ''; $('#tdResults').innerHTML = '<div class="empty">결과 없음</div>'; return; }
@@ -635,6 +649,25 @@ $('#copyBtn').onclick = () => navigator.clipboard?.writeText($('#detailBox').inn
 renderSettings();
 renderTrace();
 loadPreset('p1');
+</script>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script>
+// D-263 라벨 hover — title 을 InfoHint 모양 툴팁으로(아이콘 없음, 키보드 포커스로도 열림)
+(function(){
+  const tip=document.getElementById('tip');
+  function arm(el){
+    if(el.dataset.tip||!el.title)return;
+    el.dataset.tip=el.title;el.removeAttribute('title');
+    if(!el.matches('a,button,input,select,textarea'))el.tabIndex=0;
+    const show=()=>{tip.textContent=el.dataset.tip;tip.hidden=false;const r=el.getBoundingClientRect();
+      tip.style.left=Math.min(r.left,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(r.bottom+6)+'px'};
+    const hide=()=>{tip.hidden=true};
+    el.addEventListener('mouseenter',show);el.addEventListener('mouseleave',hide);
+    el.addEventListener('focus',show);el.addEventListener('blur',hide);
+  }
+  const scan=()=>document.querySelectorAll('h1[title],h2[title],.lbl[title],th[title],.hub a[title],legend[title]').forEach(arm);
+  scan();new MutationObserver(scan).observe(document.body,{subtree:true,childList:true});
+})();
 </script>
 </body>
 </html>
