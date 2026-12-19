@@ -9358,3 +9358,60 @@ export interface DocIndexSummary {
   kinds: Array<{ kind: DocKind; total: number; problems: number }>;
   generatedAt: string;
 }
+
+// ── K8S 인스펙터 「모범 사례」「업그레이드 영향」 · 상세 서랍 「경로」 · 읽기 전용 MCP ──
+export type K8sAuditLevel = 'crit' | 'warn';
+export interface K8sAuditRule { key: string; label: string; category: string; help: string }
+export interface K8sAuditTarget { kind: string; kindLabel: string; namespace: string; name: string }
+export interface K8sAuditFinding extends K8sAuditTarget {
+  rule: string; label: string; category: string; level: K8sAuditLevel; evidence: string;
+}
+export interface K8sAuditResponse {
+  findings: K8sAuditFinding[];
+  passed: (K8sAuditTarget & { rules: number })[];
+  rules: K8sAuditRule[];
+  activeRules: number;
+  errors: string[];
+  scannedAt: string;
+}
+export interface K8sAuditSettings {
+  excludedNamespaces: string[];
+  disabledRules: string[];
+  rules: K8sAuditRule[];
+}
+export interface K8sUpgradeFinding {
+  level: K8sAuditLevel; kind: string; namespace: string; name: string; apiVersion: string;
+  replacement: string; removedIn: string; source: 'live' | 'helm'; release: string;
+}
+export interface K8sUpgradeResponse {
+  current: string;
+  gitVersion: string;
+  target: string;
+  choices: string[];
+  path: string[];
+  findings: K8sUpgradeFinding[];
+  steps: { from: string; to: string; removedApis: string[]; found: number }[];
+  nodes: { total: number; allowedSkew: number; incompatible: { name: string; version: string }[] };
+  errors: string[];
+}
+export type K8sPathResult = 'pass' | 'fail' | 'warn' | 'info';
+export interface K8sPathChain {
+  service: string;
+  port: string;
+  route: string;
+  hops: { step: string; result: K8sPathResult; check: string; reason: string }[];
+  nodes: { kind: string; label: string; result: K8sPathResult }[];
+}
+export interface K8sPathResponse { kind: string; namespace: string; name: string; chains: K8sPathChain[]; error: string | null }
+export interface McpTool { name: string; description: string }
+export interface McpSettings {
+  enabled: boolean;
+  tools: Record<string, boolean>;
+  maxTokenDays: number;
+  toolList: McpTool[];
+}
+export interface McpToken {
+  id: string; name: string; owner: string; prefix: string;
+  createdAt: string; expiresAt: string | null; lastUsedAt: string | null;
+  token?: string;
+}

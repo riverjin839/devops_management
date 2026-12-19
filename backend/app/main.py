@@ -126,6 +126,8 @@ from app.routers import (
     common_services_router,
     k8s_helm_router,
     k8s_changes_router,
+    k8s_audit_router,
+    mcp_router,
     k8s_exec_router,
     k9s_ssh_router,
     node_ssh_router,
@@ -3165,6 +3167,9 @@ app.include_router(cluster_trends_router, prefix="/api/v1", dependencies=_cluste
 # helm 릴리스 뷰어(읽기 전용).
 app.include_router(k8s_helm_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(k8s_changes_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(k8s_audit_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# 비인증 마운트 — POST /mcp 는 MCP 토큰을 직접 확인하고, 관리 엔드포인트는 각자 인증 의존성을 건다.
+app.include_router(mcp_router, prefix="/api/v1")
 # pod exec 터미널(WebSocket) — 전역 _auth 미적용, 핸들러 내부에서 토큰 직접 검증.
 app.include_router(k8s_exec_router, prefix="/api/v1")
 # k9s TUI SSH 터미널(WebSocket) — 전역 _auth 미적용, 핸들러 내부에서 토큰 직접 검증.

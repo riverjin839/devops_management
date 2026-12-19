@@ -3576,3 +3576,24 @@ export const llmWikiApi = {
   decide: (id: string, body: { decision: 'approve' | 'reject'; bodyMd?: string }) =>
     api.post<{ proposal: import('@/types').LlmWikiProposal; page: import('@/types').LlmWikiPage | null }>(`/llm-wiki/proposals/${id}/decide`, body),
 };
+
+export const k8sAuditApi = {
+  bestPractices: (clusterId: string) =>
+    api.get<import('@/types').K8sAuditResponse>(`/k8s/${clusterId}/audit/best-practices`, { timeout: 90_000 }),
+  upgrade: (clusterId: string, target?: string) =>
+    api.get<import('@/types').K8sUpgradeResponse>(`/k8s/${clusterId}/audit/upgrade`, { params: { target: target || undefined }, timeout: 90_000 }),
+  path: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sPathResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/path`, { timeout: 60_000 }),
+  settings: () => api.get<import('@/types').K8sAuditSettings>('/k8s-audit/settings'),
+  saveSettings: (body: { excludedNamespaces?: string[]; disabledRules?: string[] }) =>
+    api.put<import('@/types').K8sAuditSettings>('/k8s-audit/settings', body),
+};
+
+export const mcpApi = {
+  settings: () => api.get<import('@/types').McpSettings>('/mcp/settings'),
+  saveSettings: (body: Partial<Omit<import('@/types').McpSettings, 'toolList'>>) =>
+    api.put<import('@/types').McpSettings>('/mcp/settings', body),
+  tokens: () => api.get<import('@/types').McpToken[]>('/mcp/tokens'),
+  createToken: (body: { name: string; days: number }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
+  revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
+};
