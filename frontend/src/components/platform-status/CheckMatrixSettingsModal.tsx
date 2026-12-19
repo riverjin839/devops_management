@@ -64,7 +64,7 @@ export function CheckMatrixSettingsModal({ isOpen, onClose }: Props) {
         </div>
 
         <div className="p-6 space-y-2">
-          <label htmlFor={retentionId} className="text-xs font-medium text-muted-foreground block">이력 보관 주기 (일)</label>
+          <label htmlFor={retentionId} className="text-xs font-semibold text-foreground block">이력 보관 주기 (일)</label>
           <input
             id={retentionId}
             type="number"

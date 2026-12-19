@@ -347,7 +347,7 @@ function AdvancedSection({
       </summary>
       <div className="px-3 pb-3 pt-1 space-y-3 border-t border-border">
         <div>
-          <label htmlFor={categoryId} className="text-xs font-medium text-muted-foreground mb-1 block">
+          <label htmlFor={categoryId} className="text-xs font-semibold text-foreground mb-1 block">
             영역 (선택 — 매트릭스 행 구분)
           </label>
           <input
@@ -364,7 +364,7 @@ function AdvancedSection({
           </datalist>
         </div>
         <div>
-          <label htmlFor={targetKeyId} className="text-xs font-medium text-muted-foreground mb-1 block">
+          <label htmlFor={targetKeyId} className="text-xs font-semibold text-foreground mb-1 block">
             같은 대상을 점검하는 다른 항목과 묶기 (예: etcd)
           </label>
           <input
@@ -651,7 +651,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
       )}
     >
       <div>
-        <label htmlFor={nameId} className="text-xs font-medium text-muted-foreground mb-1 block">이름 (필수)</label>
+        <label htmlFor={nameId} className="text-xs font-semibold text-foreground mb-1 block">이름 (필수)</label>
         <input
           id={nameId}
           type="text"
@@ -664,7 +664,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
       </div>
 
       <div>
-        <label htmlFor={descId} className="text-xs font-medium text-muted-foreground mb-1 block">설명 (선택)</label>
+        <label htmlFor={descId} className="text-xs font-semibold text-foreground mb-1 block">설명 (선택)</label>
         <input
           id={descId}
           type="text"
@@ -675,7 +675,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
       </div>
 
       <div>
-        <label htmlFor={unitId} className="text-xs font-medium text-muted-foreground mb-1 block">단위 (선택, 예: ms, %)</label>
+        <label htmlFor={unitId} className="text-xs font-semibold text-foreground mb-1 block">단위 (선택, 예: ms, %)</label>
         <input
           id={unitId}
           type="text"
@@ -692,7 +692,7 @@ function EditItemForm({ onClose, editingItem }: { onClose: () => void; editingIt
         </p>
       ) : (
         <div>
-          <label htmlFor={sourceId} className="text-xs font-medium text-muted-foreground mb-1 block">실행 소스</label>
+          <label htmlFor={sourceId} className="text-xs font-semibold text-foreground mb-1 block">실행 소스</label>
           <select
             id={sourceId}
             value={selectedSourceKey}
@@ -890,7 +890,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
         (`/playbooks` 화면에서도 관리됩니다).
       </p>
       <div>
-        <label htmlFor={nameId} className="text-xs font-medium text-muted-foreground mb-1 block">
+        <label htmlFor={nameId} className="text-xs font-semibold text-foreground mb-1 block">
           플레이북 이름 (필수 — 실행 대상을 찾는 키)
         </label>
         <input
@@ -904,7 +904,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={libraryId} className="text-xs text-muted-foreground">라이브러리에서 불러오기</label>
+        <label htmlFor={libraryId} className="text-xs text-foreground font-semibold">라이브러리에서 불러오기</label>
         <select
           id={libraryId}
           value={value.fileId}
@@ -942,7 +942,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
       </div>
 
       <div>
-        <label htmlFor={contentId} className="text-xs font-medium text-muted-foreground mb-1 block">
+        <label htmlFor={contentId} className="text-xs font-semibold text-foreground mb-1 block">
           Playbook YAML (필수)
         </label>
         <textarea
@@ -957,7 +957,7 @@ function PlaybookEditor({ value, onChange, clusters, playbookFiles }: {
       </div>
 
       <div>
-        <label htmlFor={tagsId} className="text-xs font-medium text-muted-foreground mb-1 block">태그 (선택 — --tags)</label>
+        <label htmlFor={tagsId} className="text-xs font-semibold text-foreground mb-1 block">태그 (선택 — --tags)</label>
         <input
           id={tagsId}
           type="text"
@@ -1517,7 +1517,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
           </p>
 
           <div>
-            <label htmlFor={nameId} className="text-xs font-medium text-muted-foreground mb-1 block">이름 (필수)</label>
+            <label htmlFor={nameId} className="text-xs font-semibold text-foreground mb-1 block">이름 (필수)</label>
             <input
               id={nameId}
               type="text"
@@ -1541,7 +1541,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label htmlFor={descId} className="text-xs font-medium text-muted-foreground mb-1 block">설명 (선택)</label>
+              <label htmlFor={descId} className="text-xs font-semibold text-foreground mb-1 block">설명 (선택)</label>
               <input
                 id={descId}
                 type="text"
@@ -1551,7 +1551,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
               />
             </div>
             <div>
-              <label htmlFor={unitId} className="text-xs font-medium text-muted-foreground mb-1 block">단위 (선택, 예: ms, %)</label>
+              <label htmlFor={unitId} className="text-xs font-semibold text-foreground mb-1 block">단위 (선택, 예: ms, %)</label>
               <input
                 id={unitId}
                 type="text"
@@ -1662,7 +1662,7 @@ function RegisterItemWizard({ onClose }: { onClose: () => void }) {
               ) : (
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="flex-1 min-w-[12rem]">
-                    <label htmlFor={clusterFieldId} className="text-xs font-medium text-muted-foreground mb-1 block">테스트할 클러스터</label>
+                    <label htmlFor={clusterFieldId} className="text-xs font-semibold text-foreground mb-1 block">테스트할 클러스터</label>
                     <select
                       id={clusterFieldId}
                       value={testClusterId}

@@ -110,7 +110,7 @@ export function SystemErrorManager() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-muted-foreground text-left">
+            <thead className="text-foreground text-left font-semibold">
               <tr className="border-b border-border">
                 <th className="py-1.5 pr-2 w-6" aria-label="펼치기" />
                 <th className="py-1.5 pr-2">시각</th>

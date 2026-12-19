@@ -333,7 +333,7 @@ export function PacketFlowPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor={f('source')} className="text-xs text-muted-foreground mb-1 block">
+                  <label htmlFor={f('source')} className="text-xs text-foreground mb-1 block font-semibold">
                     {direction === 'north-south' ? '출발지 (외부)' : '출발 파드'}
                   </label>
                   <input
@@ -344,7 +344,7 @@ export function PacketFlowPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor={f('destination')} className="text-xs text-muted-foreground mb-1 block">
+                  <label htmlFor={f('destination')} className="text-xs text-foreground mb-1 block font-semibold">
                     목적지 {direction === 'north-south' ? '(Ingress 호스트 / ns/서비스 / ns/파드)' : '(ns/파드 또는 ns/서비스:포트)'}
                   </label>
                   <input
@@ -357,7 +357,7 @@ export function PacketFlowPage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label htmlFor={f('protocol')} className="text-xs text-muted-foreground mb-1 block">프로토콜</label>
+                  <label htmlFor={f('protocol')} className="text-xs text-foreground mb-1 block font-semibold">프로토콜</label>
                   <select id={f('protocol')} value={protocol} onChange={(e) => setProtocol(e.target.value as typeof protocol)}
                     className={cn(fieldClass, 'w-full h-8 px-3 text-sm')}>
                     <option value="http">http</option>
@@ -367,7 +367,7 @@ export function PacketFlowPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor={f('port')} className="text-xs text-muted-foreground mb-1 block">포트 (선택)</label>
+                  <label htmlFor={f('port')} className="text-xs text-foreground mb-1 block font-semibold">포트 (선택)</label>
                   <input
                     id={f('port')}
                     type="number" value={port} onChange={(e) => setPort(e.target.value)}
@@ -377,7 +377,7 @@ export function PacketFlowPage() {
                 </div>
                 {direction === 'north-south' && (
                   <div>
-                    <label htmlFor={f('path')} className="text-xs text-muted-foreground mb-1 block">경로</label>
+                    <label htmlFor={f('path')} className="text-xs text-foreground mb-1 block font-semibold">경로</label>
                     <input
                       id={f('path')}
                       type="text" value={path} onChange={(e) => setPath(e.target.value)}

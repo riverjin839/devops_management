@@ -17,7 +17,7 @@ import type {
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground';
 const TD = 'px-3 py-2 align-top';
 const INPUT = cn(fieldClass, 'w-full h-7 px-2 font-mono text-xs disabled:bg-secondary disabled:cursor-not-allowed');
 

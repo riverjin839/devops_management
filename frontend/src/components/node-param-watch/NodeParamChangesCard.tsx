@@ -8,7 +8,7 @@ import { formatDateTime, cn } from '@/lib/utils';
 import type { NodeParamChange } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground';
 const TD = 'px-3 py-2 align-top';
 const TYPE_LABEL: Record<NodeParamChange['changeType'], string> = { changed: '변경', added: '생김', removed: '사라짐' };
 

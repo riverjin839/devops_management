@@ -148,18 +148,18 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
         <div className="px-5 py-4 max-h-[520px] overflow-y-auto space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
-              <label htmlFor={usernameId} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
+              <label htmlFor={usernameId} className="text-xs text-foreground mb-1 block font-semibold">SSH 사용자</label>
               <input id={usernameId} value={username} onChange={(e) => setUsername(e.target.value)}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={portId} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
+              <label htmlFor={portId} className="text-xs text-foreground mb-1 block font-semibold">SSH 포트</label>
               <input id={portId} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={parallelismId} className="text-xs text-muted-foreground mb-1 block">동시 실행 수</label>
+              <label htmlFor={parallelismId} className="text-xs text-foreground mb-1 block font-semibold">동시 실행 수</label>
               <input id={parallelismId} type="number" value={parallelism}
                 onChange={(e) => setParallelism(Number(e.target.value) || 10)}
                 min={1} max={50}
@@ -203,7 +203,7 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
           </div>
 
           <div>
-            <label htmlFor={fallbacksId} className="text-xs text-muted-foreground mb-1 block flex items-center gap-1">
+            <label htmlFor={fallbacksId} className="text-xs text-foreground mb-1 block flex items-center gap-1 font-semibold">
               <FileText className="w-3 h-3" />
               fallback 경로 (한 줄에 하나, ps 추출 실패시 차례로 시도)
             </label>
@@ -214,7 +214,7 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-muted-foreground">대상 노드 ({selected.size} / {nodes.length})</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({selected.size} / {nodes.length})</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>

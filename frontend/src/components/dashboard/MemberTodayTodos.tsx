@@ -216,7 +216,7 @@ export function MemberTodayTodos({ selectedClusterId }: MemberTodayTodosProps) {
         <div className="text-xs text-muted-foreground">
           멤버별 진행 현황 (task + issue, primary/secondary 담당)
         </div>
-        <label className="flex items-center gap-1 text-xs text-muted-foreground flex-shrink-0">
+        <label className="flex items-center gap-1 text-xs text-foreground flex-shrink-0 font-semibold">
           인당 표시
           <select
             value={itemLimit}

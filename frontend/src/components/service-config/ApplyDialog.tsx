@@ -12,7 +12,7 @@ import { versionName } from './versionName';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
+const TH = 'text-left px-2 py-1.5 text-xs font-semibold text-foreground border-b border-border';
 const TD = 'px-2 py-1.5 border-b border-border align-top';
 
 const IMPACT: Record<string, string> = {

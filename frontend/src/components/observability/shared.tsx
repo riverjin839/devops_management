@@ -415,6 +415,6 @@ export function LabelTable({ title, pairs }: { title: string; pairs: LabelPair[]
   );
 }
 
-export const TH = 'text-left py-2 px-3 font-medium text-xs text-muted-foreground whitespace-nowrap';
+export const TH = 'text-left py-2 px-3 font-semibold text-xs text-foreground whitespace-nowrap';
 export const TD = 'py-2 px-3 align-middle';
 export const ROW = 'border-t border-border hover:bg-muted/20 transition-colors';

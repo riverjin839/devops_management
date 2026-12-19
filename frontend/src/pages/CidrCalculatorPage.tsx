@@ -1051,23 +1051,23 @@ export function CidrCalculatorPage() {
                   </colgroup>
                   <thead>
                     <tr className="bg-muted/40 border-b border-border">
-                      <th className="relative text-left py-2 px-3 text-muted-foreground font-medium text-xs">
+                      <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
                         이름
                         <ResizeGrip onMouseDown={(e) => compareColW.beginResize('label', e)} onDoubleClick={() => compareColW.autoFit('label')} />
                       </th>
-                      <th className="relative text-left py-2 px-3 text-muted-foreground font-medium text-xs">
+                      <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
                         네트워크
                         <ResizeGrip onMouseDown={(e) => compareColW.beginResize('network', e)} onDoubleClick={() => compareColW.autoFit('network')} />
                       </th>
-                      <th className="relative text-left py-2 px-3 text-muted-foreground font-medium text-xs">
+                      <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
                         마스크
                         <ResizeGrip onMouseDown={(e) => compareColW.beginResize('mask', e)} onDoubleClick={() => compareColW.autoFit('mask')} />
                       </th>
-                      <th className="relative text-right py-2 px-3 text-muted-foreground font-medium text-xs">
+                      <th className="relative text-right py-2 px-3 text-foreground font-semibold text-xs">
                         사용 가능
                         <ResizeGrip onMouseDown={(e) => compareColW.beginResize('hosts', e)} onDoubleClick={() => compareColW.autoFit('hosts')} />
                       </th>
-                      <th className="relative text-left py-2 px-3 text-muted-foreground font-medium text-xs">
+                      <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
                         겹침 상대
                         <ResizeGrip onMouseDown={(e) => compareColW.beginResize('overlap', e)} onDoubleClick={() => compareColW.autoFit('overlap')} />
                       </th>

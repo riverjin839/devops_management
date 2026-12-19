@@ -13,10 +13,10 @@
   }
   :root[data-density="compact"]     { --fs-xs: 0.75rem;  --lh-xs: 1rem;     --fs-sm: 0.875rem; --lh-sm: 1.25rem; }
   :root[data-density="comfortable"] { --fs-xs: 0.875rem; --lh-xs: 1.35rem;  --fs-sm: 1rem;     --lh-sm: 1.5rem; }
-  /* 모서리 모양(D-258) — 기본은 각진 모서리. 설정 > 화면 「모서리」에서 둥근 모서리를 고르면 <html data-corners="rounded">.
+  /* 모서리 모양(D-263) — 기본은 둥근 모서리. 설정 > 화면 「모서리」에서 각진 모서리를 고르면 <html data-corners="square">.
      Tailwind rounded-sm~2xl 과 아래 고정 radius 가 이 배율을 곱한다(rounded-full 은 제외). */
-  :root { --corner: 0; }
-  :root[data-corners="rounded"] { --corner: 1; }
+  :root { --corner: 1; }
+  :root[data-corners="square"] { --corner: 0; }
 
   /* ── Databricks-leaning Light theme (default) ─────────────────────────────
      Phase A redesign — flat surfaces, slate palette, sky accent, dark sidebar.

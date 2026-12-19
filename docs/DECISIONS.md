@@ -31,7 +31,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-261 실행 로그 패널 제거, 오류는 토스트 (2026-12-14) | D-089 · D-108 · D-128 · D-135 · D-136 (실행 버튼에 실시간 로그 + 「로그 보기」) | `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 · `frontend/src/hooks/useRunLog.ts` 머리 주석 · CHANGELOG 1.145.0 |
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
-| D-263 설명 hover·상태 점 없음·굵은 라벨·둥근 기본 (2026-12-19) | D-258 의 「각진 기본값」(설정 선택은 유효) · `DESIGN_SYSTEM.md` §12.12.1 ⓘ 배치 · §12.12.3 행 상태 원(2026-12-15) · §12.12 #8 머리글 굵기 | `DESIGN.md` D-263 행 · TCPDUMP 목업 캔버스 검토(2026-12-19). 코드 전환 전 |
+| D-263 설명 hover·상태 점 없음·굵은 라벨·둥근 기본 (2026-12-19) | D-258 의 「각진 기본값」(설정 선택은 유효) · `DESIGN_SYSTEM.md` §12.12.1 ⓘ 배치 · §12.12.3 행 상태 원(2026-12-15) · §12.12 #8 머리글 굵기 | `DESIGN.md` D-263 행 · TCPDUMP 목업 캔버스 검토(2026-12-19) · `common/InfoHint.tsx` · `stores/cornerStore.ts` · CHANGELOG Unreleased |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
@@ -306,4 +306,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-260 | 본문 글꼴 Pretendard 번들 | 유효 | 2026-12-17 | `DESIGN.md:694` (R-4 16차) · `DESIGN_SYSTEM.md` §3 |
 | D-261 | 실행 로그 패널·「로그 보기」 제거, 오류는 토스트 | 유효 | 2026-12-14 | `DESIGN.md:695` (§2 결정 등록) · `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 |
 | D-262 | 기본 바탕 테마 Manager 클래식 | 유효 | 2026-12-11 | `DESIGN.md:696` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
-| D-263 | 설명 hover 는 라벨 자체 · 상태 점 없음 · 굵은 라벨 · 둥근 모서리 기본 | 결정 · 전환 전 | 2026-12-19 | `DESIGN.md` D-263 행 · `DESIGN_SYSTEM.md` §12.2 · §12.12.1 · §12.12.3 |
+| D-263 | 설명 hover 는 라벨 자체 · 상태 점 없음 · 굵은 라벨 · 둥근 모서리 기본 | 결정 · 전환 전 (1차 전환: ⓘ·모서리·머리글·`LevelIcon` 끝, 아이콘 전용 상태 원 남음) | 2026-12-19 | `DESIGN.md` D-263 행 · `DESIGN_SYSTEM.md` §12.2 · §12.12.1 · §12.12.3 |

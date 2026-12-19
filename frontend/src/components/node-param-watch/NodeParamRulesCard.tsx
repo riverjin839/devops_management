@@ -11,7 +11,7 @@ import { useAuthStore } from '@/stores/authStore';
 import type { NodeParamRule } from '@/types';
 import { NodeParamRuleDialog } from './NodeParamRuleDialog';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground';
 const TD = 'px-3 py-2 align-top';
 const OP_LABEL: Record<string, string> = { any: '변경만 추적', eq: '=', ne: '≠', gte: '≥', lte: '≤', in: '다음 중 하나' };
 const SEV_LABEL: Record<string, string> = { info: '정보', warning: '경고', critical: '위험' };

@@ -4,7 +4,7 @@ import type { ExternalServiceEntry } from '@/types';
 import { OwnerLine } from '@/components/public-pages/OwnerLine';
 import { addressOf, domainOf, fwdView, probeView, tlsView } from './format';
 
-const TH = 'px-3 py-2 text-left font-medium text-muted-foreground whitespace-nowrap';
+const TH = 'px-3 py-2 text-left font-semibold text-foreground whitespace-nowrap';
 const TD = 'px-3 py-2 align-top';
 
 function Status({ v }: { v: { text: string; cls: string; title?: string } | null }) {

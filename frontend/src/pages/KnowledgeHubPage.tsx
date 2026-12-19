@@ -536,7 +536,7 @@ export function KnowledgeHubPage() {
                       <SortTh label="카테고리" col="category"  sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                       <SortTh label="상태"     col="status"    sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
                       <SortTh label="업데이트" col="updatedAt" sortKey={sortKey} sortDir={sortDir} onSort={handleSort} />
-                      <th className="px-4 py-3 text-center font-medium text-muted-foreground whitespace-nowrap">열기</th>
+                      <th className="px-4 py-3 text-center font-semibold text-foreground whitespace-nowrap">열기</th>
                     </tr>
                   </thead>
                   <tbody>

@@ -10,7 +10,7 @@ import { formatApiError, formatDateTime } from '@/lib/utils';
 import type { ServiceConfigHistoryRow } from '@/types';
 import { nameOf } from './versionName';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 const CHANGE_ROW: Record<ServiceConfigHistoryRow['change'], string> = {
   changed: 'bg-status-warning/10',

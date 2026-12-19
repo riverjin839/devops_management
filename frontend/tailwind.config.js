@@ -136,14 +136,15 @@ export default {
       // DEFAULT(4)·xl(12)·2xl(16) 은 고정이라 --radius 가 큰 테마(컴포트)에서 타일이 버튼보다
       // 둥글어지는 등 관계가 뒤집혔다. --radius 8px(라이트·다크·고대비)에서는 기존 값과 같다.
       borderRadius: {
-        // 모서리 모양(D-258) — `--corner` 가 0(각진, 기본)이면 전 단계가 0, 1(둥근, 설정 > 화면)이면 예전 값.
+        // 모서리 모양(D-263) — `--corner` 가 1(둥근, 기본)이면 아래 값, 0(각진, 설정 > 화면 「모서리」)이면 전 단계 0.
+        // 버튼·입력(xl) 6px < 카드·섹션·대화상자(lg) 8px — D-257 이 지적한 「컨트롤이 카드보다 둥근」 역전을 막으려고 xl·2xl 을 radius 이하로 둔다.
         // rounded-full(점·아바타·스위치)은 모양 설정과 무관하게 원으로 남는다.
         DEFAULT: "calc((var(--radius) - 4px) * var(--corner))",
         sm: "calc((var(--radius) - 4px) * var(--corner))",
         md: "calc((var(--radius) - 2px) * var(--corner))",
         lg: "calc(var(--radius) * var(--corner))",
-        xl: "calc((var(--radius) + 4px) * var(--corner))",
-        "2xl": "calc((var(--radius) + 8px) * var(--corner))",
+        xl: "calc((var(--radius) - 2px) * var(--corner))",
+        "2xl": "calc(var(--radius) * var(--corner))",
         // 예외: DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트 버튼 — 모서리 설정과 무관하게 늘 둥글다(사용자 결정).
         // 다른 곳에 쓰지 않는다 — 일반 요소는 위 단계를 쓴다(DESIGN_SYSTEM.md §12 모서리).
         composer: "calc(var(--radius) + 8px)",

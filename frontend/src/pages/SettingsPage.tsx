@@ -1258,7 +1258,7 @@ export function SettingsPage() {
                         <p className="text-sm font-medium truncate">
                           {p.label}
                           {p.key === 'global' && (
-                            <InfoHint label="전역" text="모든 API 요청을 기록한다" className="ml-1" />
+                            <InfoHint label="전역" text="모든 API 요청을 기록한다" />
                           )}
                         </p>
                         <p className="text-xs text-muted-foreground font-mono">{p.key}</p>

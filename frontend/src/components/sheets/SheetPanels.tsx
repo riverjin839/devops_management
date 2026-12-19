@@ -32,7 +32,7 @@ export function FindPanel({ replace, count, index, onClose, onFind, onStep, onRe
   useEffect(() => { setShowReplace(replace); input.current?.focus(); input.current?.select(); }, [replace]);
   useEffect(() => { onFind(o); }, [o]); // eslint-disable-line react-hooks/exhaustive-deps
   const opt = (k: 'matchCase' | 'whole' | 'formulas' | 'allTabs', label: string) => (
-    <label className="flex items-center gap-1 text-xs text-muted-foreground">
+    <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
       <input type="checkbox" checked={o[k]} onChange={(e) => setO({ ...o, [k]: e.target.checked })} /> {label}
     </label>
   );

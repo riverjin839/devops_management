@@ -67,7 +67,7 @@ export function ObservabilitySettingsDialog({ open, onClose }: { open: boolean; 
             />
           ) : (
             <div className="space-y-1">
-              <label htmlFor={inputId} className="block text-xs text-muted-foreground">
+              <label htmlFor={inputId} className="block text-xs text-foreground font-semibold">
                 오래됨 기준 (분)
               </label>
               <input

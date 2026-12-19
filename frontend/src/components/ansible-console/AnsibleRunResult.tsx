@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react';
 import { Loader2, RotateCcw, Square } from 'lucide-react';
 import { EmptyState, ErrorState, ExecOutputTabs, SegTabs } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { LevelIcon } from '@/components/manager/badges';
-import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { BTN, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { ManagerLevel, PlaybookRunHistoryEntry } from '@/types';
 
@@ -90,8 +89,7 @@ export function AnsibleRunResult({
     </span>
   ) : run ? (
     <span className="inline-flex min-w-0 flex-wrap items-center gap-2 text-sm">
-      <LevelIcon level={RUN_LEVEL[runLevel ?? ''] ?? 'unknown'} />
-      <span className="font-medium">{RUN_LABEL[runLevel ?? ''] ?? runLevel}</span>
+      <span className={cn('font-medium', LEVEL_TEXT[RUN_LEVEL[runLevel ?? ''] ?? 'unknown'])}>{RUN_LABEL[runLevel ?? ''] ?? runLevel}</span>
       <span className="text-muted-foreground tabular-nums">
         {formatDateTime(run.startedAt)} · {fmtDuration(run.durationMs)}
         {run.triggeredByUsername ? ` · ${run.triggeredByUsername}` : ''}
@@ -128,7 +126,6 @@ export function AnsibleRunResult({
             <table className="w-full border-collapse text-sm">
               <thead className="sticky top-0">
                 <tr>
-                  <th className={SHEET_TH} aria-label="상태" />
                   <th className={SHEET_TH}>시각</th>
                   <th className={SHEET_TH}>실행자</th>
                   {historyCommand && <th className={SHEET_TH}>명령</th>}
@@ -139,7 +136,6 @@ export function AnsibleRunResult({
               <tbody>
                 {runs.map((r) => (
                   <tr key={r.id} className={cn('hover:bg-secondary/40', r.id === run?.id && 'bg-secondary/60')}>
-                    <td className={SHEET_TD}><LevelIcon level={RUN_LEVEL[r.status] ?? 'unknown'} /></td>
                     <td className={cn(SHEET_TD, 'whitespace-nowrap tabular-nums')}>
                       <button type="button" className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         onClick={() => { onPickRun(r.id); setView('hosts'); setHostFilter(null); setOutputHost(null); }}>
@@ -149,7 +145,7 @@ export function AnsibleRunResult({
                     <td className={SHEET_TD}>{r.triggeredByUsername ?? TRIGGER_LABEL[r.trigger ?? ''] ?? r.trigger}</td>
                     {historyCommand && <td className={cn(SHEET_TD, 'max-w-[320px] truncate font-mono text-xs')} title={historyCommand(r)}>{historyCommand(r)}</td>}
                     <td className={NUM}>{fmtDuration(r.durationMs)}</td>
-                    <td className={cn(SHEET_TD, 'max-w-[480px] truncate text-muted-foreground')} title={r.message ?? ''}>{r.message}</td>
+                    <td className={cn(SHEET_TD, 'max-w-[480px] truncate', LEVEL_TEXT[RUN_LEVEL[r.status] ?? 'unknown'] || 'text-muted-foreground')} title={r.message ?? ''}>{r.message || RUN_LABEL[r.status]}</td>
                   </tr>
                 ))}
               </tbody>
@@ -166,7 +162,6 @@ export function AnsibleRunResult({
             <table className="w-full border-collapse text-sm">
               <thead className="sticky top-0">
                 <tr>
-                  <th className={SHEET_TH} aria-label="상태" />
                   <th className={SHEET_TH}>호스트</th>
                   <th className={cn(SHEET_TH, 'text-right')}>ok</th>
                   <th className={cn(SHEET_TH, 'text-right')}>changed</th>
@@ -178,8 +173,7 @@ export function AnsibleRunResult({
               <tbody>
                 {shown.map(({ host, s, level }) => (
                   <tr key={host} className={cn('hover:bg-secondary/40', hostFilter === host && 'bg-secondary/60')}>
-                    <td className={SHEET_TD}><LevelIcon level={level} /></td>
-                    <td className={cn(SHEET_TD, 'font-mono')}>
+                    <td className={cn(SHEET_TD, 'font-mono', LEVEL_TEXT[level])}>
                       {outputs ? (
                         <button type="button" aria-pressed={shownOutput?.host === host}
                           onClick={() => setOutputHost(host)}
@@ -199,10 +193,10 @@ export function AnsibleRunResult({
                 ))}
                 {!showOk && okRows.length > 0 && (
                   <tr>
-                    <td colSpan={7} className="border-b border-border px-1.5">
+                    <td colSpan={6} className="border-b border-border px-1.5">
                       <button type="button" onClick={() => setShowOk(true)} aria-expanded={false}
-                        className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        <LevelIcon level="ok" /><span className="text-xs text-muted-foreground">정상 {okRows.length}개</span>
+                        className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        정상 {okRows.length}개
                       </button>
                     </td>
                   </tr>

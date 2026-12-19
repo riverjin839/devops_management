@@ -49,14 +49,14 @@ export function NodeImagesTable({ nodes, searchQuery, onDistribute }: Props) {
       <table className="w-full text-sm">
         <thead className="bg-muted/20">
           <tr>
-            <th className="text-left px-4 py-3 font-medium text-muted-foreground w-8">
+            <th className="text-left px-4 py-3 font-semibold text-foreground w-8">
               <span className="sr-only">펼치기</span>
             </th>
-            <th className="text-left px-4 py-3 font-medium text-muted-foreground w-64">노드</th>
-            <th className="text-left px-4 py-3 font-medium text-muted-foreground w-32">역할</th>
-            <th className="text-left px-4 py-3 font-medium text-muted-foreground w-24">상태</th>
-            <th className="text-right px-4 py-3 font-medium text-muted-foreground w-24">이미지 수</th>
-            <th className="text-right px-4 py-3 font-medium text-muted-foreground w-32">총 용량</th>
+            <th className="text-left px-4 py-3 font-semibold text-foreground w-64">노드</th>
+            <th className="text-left px-4 py-3 font-semibold text-foreground w-32">역할</th>
+            <th className="text-left px-4 py-3 font-semibold text-foreground w-24">상태</th>
+            <th className="text-right px-4 py-3 font-semibold text-foreground w-24">이미지 수</th>
+            <th className="text-right px-4 py-3 font-semibold text-foreground w-32">총 용량</th>
           </tr>
         </thead>
         <tbody>

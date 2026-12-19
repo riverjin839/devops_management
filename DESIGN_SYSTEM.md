@@ -479,7 +479,7 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 | `rounded-xl` | radius+4px | 12 | 16 |
 | `rounded-2xl` | radius+8px | 16 | 20 |
 
-> **→ D-263 로 대체(2026-12-19, 코드 전환 전)**: 기본값이 둥근 모서리(`--corner` 1 — 버튼·입력 6px, 카드·섹션·대화상자 8px)로 바뀐다. 각진 모양은 설정 「모서리」 선택으로 남는다. 새 화면·목업은 둥근 기본으로 그린다.
+> **→ D-263 로 대체(2026-12-19, 적용됨)**: 기본값이 둥근 모서리(`--corner` 1, `<html data-corners="square">` 이면 0)다. Tailwind `xl`(버튼·입력) = `--radius`−2px(6px), `lg`·`2xl` = `--radius`(8px), MacCard·대화상자는 `rounded-lg`. 아래 표의 xl 12·2xl 16 은 옛 값이다. 각진 모양은 설정 「모서리」 선택으로 남는다.
 
 **모서리 모양 = 기본 각진(D-258, 2026-12-04).** 위 표는 둥근 모서리 설정의 값이다. 모든 단계가 `--corner` 배율을 곱하므로
 기본(`--corner: 0`)에서는 전부 0px(직각)이고, 설정 > 화면 「모서리」에서 둥근 모서리를 고르면(`<html data-corners="rounded">`,
@@ -1126,7 +1126,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 - **오류·검증 실패**(저장을 막는 이유 포함 — 단 한 줄로 축약: "쓰기 명령 포함 — `systemctl restart` · 저장 불가"), 위험 경고, `danger` 확인 대화상자 본문
 - 실행 로그(`RunLogPanel`) 내용 — 로그는 설명이 아니라 기록이다
 
-> **→ D-263 로 대체(2026-12-19, 코드 전환 전)**: ⓘ 아이콘을 쓰지 않는다. 위 표의 「ⓘ」 자리는 **그 라벨·머리글·제목 자체의 hover**(`title`/`Tooltip`, 키보드 포커스로도 열림)다. 설명은 hover 라는 원칙은 그대로다.
+> **→ D-263 로 대체(2026-12-19, 적용됨)**: ⓘ 아이콘을 쓰지 않는다. `InfoHint` 는 그대로 쓰되 아이콘 없이 놓인 자리의 라벨·머리글·제목(감싼 요소가 글자를 가지면 그 요소, 아니면 바로 앞 형제)에 툴팁을 붙인다 — 그래서 **라벨 바로 뒤나 라벨 안에** 둔다. 위 표의 「ⓘ」 자리는 **그 라벨·머리글·제목 자체의 hover**(`title`/`Tooltip`, 키보드 포커스로도 열림)다. 설명은 hover 라는 원칙은 그대로다.
 
 **ⓘ 규격** — `common/InfoHint` 를 쓴다(로컬 재구현 금지).
 
@@ -1167,7 +1167,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 새 영역 패턴이 굳어지면 이 표에 한 줄 추가한다.
 
-> **→ D-263 로 대체(2026-12-19, 코드 전환 전)**: 표·목록·판정 줄에 상태 원·상태 열을 두지 않는다 — 이상만 색 글자(`--status-critical-text`·`--status-warning-text`), 정상은 기본·muted 글자. 글자 없는 아이콘 전용 레일(클러스터 레일 등)의 상태 원만 남는다. 제어 라벨·표 머리글·항목 이름은 `text-xs font-semibold text-foreground`(§12.12 #8 의 머리글 `font-medium text-muted-foreground` 대체).
+> **→ D-263 로 대체(2026-12-19, 1차 적용 — `LevelIcon` 제거, `LEVEL_TEXT`·`LevelSr`(`components/manager`) 사용, 글자 없는 `CIRCLE_ICON`·`StatusDot`·`StatusIcon` 은 2차)**: 표·목록·판정 줄에 상태 원·상태 열을 두지 않는다 — 이상만 색 글자(`--status-critical-text`·`--status-warning-text`), 정상은 기본·muted 글자. 글자 없는 아이콘 전용 레일(클러스터 레일 등)의 상태 원만 남는다. 제어 라벨·표 머리글·항목 이름은 `text-xs font-semibold text-foreground`(§12.12 #8 의 머리글 `font-medium text-muted-foreground` 대체).
 
 **상태 아이콘은 원 하나, 색으로만 구분한다(2026-12-15, 사용자 결정).** 모든 영역의 상태 표시는 같은 채운 원
 (`common/StatusBadge` 의 `StatusCircle` — `StatusIcon`·`StatusBadge`·`ClusterCheckIcon`·Manager `LevelIcon` 이 모두 이것을 쓴다)이고,

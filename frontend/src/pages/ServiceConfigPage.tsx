@@ -482,7 +482,7 @@ export function ServiceConfigPage() {
                     ]} />
                   <div className="ml-auto flex flex-wrap items-center gap-2">
                     {view && view.versions.length > 0 && (
-                      <label className="flex items-center gap-1.5 text-xs text-muted-foreground">버전
+                      <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">버전
                         <select value={view.version?.versionNo ?? ''} aria-label="설정 버전"
                           onChange={(e) => {
                             const no = Number(e.target.value);

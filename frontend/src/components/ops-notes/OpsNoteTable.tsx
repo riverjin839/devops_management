@@ -296,15 +296,15 @@ export function OpsNoteTable({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/30">
-              <th className="px-3 py-3 text-center font-medium text-muted-foreground w-10" title="고정">
+              <th className="px-3 py-3 text-center font-semibold text-foreground w-10" title="고정">
                 <Pin className="w-3 h-3 inline" />
               </th>
               <SortTh label="서비스" col="service" sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="w-36" />
               <SortTh label="질문"    col="title"   sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">답변 미리보기</th>
+              <th className="px-4 py-3 text-left font-semibold text-foreground">답변 미리보기</th>
               <SortTh label="작성자" col="author"    sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="w-28" />
               <SortTh label="업데이트" col="updatedAt" sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="w-28" />
-              <th className="px-4 py-3 text-center font-medium text-muted-foreground w-32">작업</th>
+              <th className="px-4 py-3 text-center font-semibold text-foreground w-32">작업</th>
             </tr>
           </thead>
           <tbody>

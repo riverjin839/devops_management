@@ -209,7 +209,7 @@ export function MetricEditModal({ isOpen, onClose, moduleKey, editing, clusterId
 
           <div>
             <div className="flex items-end justify-between gap-2 mb-1">
-              <label className="block text-xs font-medium text-muted-foreground" htmlFor={`${formId}-promql`}>
+              <label className="block text-xs font-semibold text-foreground" htmlFor={`${formId}-promql`}>
                 PromQL
               </label>
               <button

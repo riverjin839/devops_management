@@ -341,7 +341,7 @@ export function WorkItemForm({ initial, parentItem, defaultStartedAt, onCancel, 
         {/* 업무 분류 — 옵션 */}
         <div>
           <div className="flex items-center justify-between mb-1">
-            <label htmlFor={f('category')} className="text-xs font-medium text-muted-foreground">업무 분류</label>
+            <label htmlFor={f('category')} className="text-xs font-semibold text-foreground">업무 분류</label>
             <button
               type="button"
               onClick={() => setShowCatManage((v) => !v)}

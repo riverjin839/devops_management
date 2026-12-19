@@ -362,7 +362,7 @@ export function WeeklyStatusTimeline({ items, isLoading, selectedClusterId }: We
                   <ListOrdered className="w-3 h-3" /> 업무량순
                 </button>
               </div>
-              <label className="flex items-center gap-1 text-xs text-muted-foreground flex-shrink-0">
+              <label className="flex items-center gap-1 text-xs text-foreground flex-shrink-0 font-semibold">
                 표시 인원
                 <select
                   value={rowsLimit}

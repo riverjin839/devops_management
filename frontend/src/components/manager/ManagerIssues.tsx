@@ -2,10 +2,11 @@
 import { Link } from 'react-router-dom';
 import { EmptyState } from '@/components/common/EmptyState';
 import type { ManagerCluster, ManagerDevopsRow } from '@/types';
-import { LevelIcon } from './badges';
-import { SERVICE_NAME, allIssues, serviceHref } from './shared';
+import { cn } from '@/lib/utils';
+import { LevelSr } from './badges';
+import { SERVICE_NAME, allIssues, serviceHref, LEVEL_TEXT } from './shared';
 
-const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-2 text-left text-xs font-medium text-muted-foreground';
+const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-2 text-left text-xs font-semibold text-foreground';
 const TD = 'border-b border-border px-3 py-2 align-middle';
 const GO = 'inline-flex h-7 items-center whitespace-nowrap rounded-xl border border-border bg-card px-3 text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -15,14 +16,13 @@ export function ManagerIssues({ clusters, devops = [] }: { clusters: ManagerClus
   return (
     <div className="overflow-x-auto rounded-md border border-border bg-card">
       <table className="w-full border-collapse text-sm">
-        <thead><tr><th className={TH} aria-label="상태" /><th className={TH}>위치</th><th className={TH}>대상</th><th className={TH}>문제</th><th className={TH} aria-label="열기" /></tr></thead>
+        <thead><tr><th className={TH}>위치</th><th className={TH}>대상</th><th className={TH}>문제</th><th className={TH} aria-label="열기" /></tr></thead>
         <tbody>
           {rows.map((r, i) => (
             <tr key={i} className="hover:bg-secondary/40">
-              <td className={`${TD} w-8`}><LevelIcon level={r.level} /></td>
               <td className={`${TD} whitespace-nowrap`}>{r.cluster}</td>
               <td className={`${TD} whitespace-nowrap`}>{r.target}</td>
-              <td className={TD}>{r.text}</td>
+              <td className={cn(TD, LEVEL_TEXT[r.level])}>{r.text}<LevelSr level={r.level} /></td>
               <td className={`${TD} w-16 text-right`}><Link to={r.to} className={GO}>열기</Link></td>
             </tr>
           ))}

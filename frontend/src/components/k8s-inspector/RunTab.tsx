@@ -1,6 +1,6 @@
 // K8S 인스펙터 ▸ 실행 — 좌: 그룹(DAY0~3·사용자)·영역·실행기·SSH 접속 / 우: 진행(실행기 단계 바·진행 막대) + 결과 시트.
 // 실행 중에는 SSE `step`·`item` 이벤트로 단계가 대기 → 진행(회전, 강조색) → 완료(채움)·실패(위험색)로 바뀌고,
-// 행은 대기 → 진행 → 결과(LevelIcon)로 바뀐다. 오류는 toast 로만 띄운다(실행 로그 영역 없음 — CLAUDE.md).
+// 행은 대기 → 진행 → 결과(레벨 글자, D-263)로 바뀐다. 오류는 toast 로만 띄운다(실행 로그 영역 없음 — CLAUDE.md).
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, ChevronRight, Play, Search, Square, X } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
@@ -12,8 +12,7 @@ import { cn, formatApiError } from '@/lib/utils';
 import { InfoHint, LoadingState, SegTabs, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
-import { LevelIcon } from '@/components/manager/badges';
-import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
 import type {
   InspectorArea, InspectorExecutor, InspectorItem, InspectorNodeHit, InspectorResult, InspectorRun, InspectorStatus, InspectorStep,
 } from '@/types';
@@ -40,7 +39,7 @@ function StepDot({ st, n }: { st: InspectorStep['status']; n: number }) {
 function RowState({ phase, status }: { phase: RowPhase | undefined; status: InspectorStatus | 'pending' }) {
   if (phase === 'wait') return <span className="block h-4 w-4 p-[3px]" title="대기"><span className="block h-full w-full rounded-full border border-border" /></span>;
   if (phase === 'run') return <span role="img" aria-label="진행 중" className="block h-4 w-4 animate-spin rounded-full border-2 border-primary/25 border-t-primary motion-reduce:animate-none" />;
-  return <LevelIcon level={STATUS_LEVEL[status]} />;
+  return <span className={cn('whitespace-nowrap text-xs', LEVEL_TEXT[STATUS_LEVEL[status]] || 'text-muted-foreground')}>{STATUS_LABEL[status] ?? status}</span>;
 }
 
 /** 실행기 단계 바 + 항목 진행 막대 — 실행 중·직후에만 보인다. */
@@ -384,10 +383,10 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
             <div className="space-y-1 text-sm">
               <p className={LABEL}>{stage.toUpperCase()} 전환 관문</p>
               {cur.blockers.slice(0, 8).map((b) => (
-                <div key={b.key} className="flex items-center gap-1.5"><LevelIcon level={STATUS_LEVEL[b.status as InspectorStatus] ?? 'unknown'} className="h-3.5 w-3.5" /><span className="truncate">{b.title}</span></div>
+                <div key={b.key} className={cn('truncate', LEVEL_TEXT[STATUS_LEVEL[b.status as InspectorStatus] ?? 'unknown'])}>{b.title}</div>
               ))}
               {cur.warns.slice(0, 8).map((w) => (
-                <div key={w.key} className="flex items-center gap-1.5"><LevelIcon level="warning" className="h-3.5 w-3.5" /><span className="truncate">{w.title}</span></div>
+                <div key={w.key} className="truncate text-status-warning">{w.title}</div>
               ))}
               {cur.blockers.length === 0 && cur.warns.length > 0 && (
                 <label className="flex items-center gap-2"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="accent-primary" />경고 {cur.warns.length}건 확인</label>

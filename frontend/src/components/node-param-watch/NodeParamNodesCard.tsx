@@ -10,7 +10,7 @@ import { formatApiError, formatDateTime, formatRelativeTime, cn } from '@/lib/ut
 import type { NodeParamAgentState, NodeParamNode, NodeParamStatus } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground';
 const TD = 'px-3 py-2 align-top';
 
 const AGENT_STATE: Record<NodeParamAgentState, { variant: StatusVariant; label: string }> = {
@@ -147,7 +147,7 @@ export function NodeParamNodesCard({ clusterId, nodes, intervalSec, onShowInstal
               aria-label="노드·IP·파라미터 검색"
               className={cn(fieldClass, 'h-7 pl-8 pr-2.5 text-sm')} />
           </div>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">
             <input type="checkbox" className="accent-primary" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} />
             문제 있는 노드만
           </label>

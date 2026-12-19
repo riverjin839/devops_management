@@ -920,7 +920,7 @@ export function ClusterManagePage() {
                         <ResizeGrip onMouseDown={(e) => colW.beginResize(`custom_${f.id}`, e)} onDoubleClick={() => colW.autoFit(`custom_${f.id}`)} />
                       </th>
                     ))}
-                    <th className="relative px-3 py-1.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))]" aria-label="동작">
+                    <th className="relative px-3 py-1.5 text-left text-xs font-semibold text-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))]" aria-label="동작">
                       <ResizeGrip onMouseDown={(e) => colW.beginResize('actions', e)} onDoubleClick={() => colW.autoFit('actions')} />
                     </th>
                   </tr>
