@@ -10,7 +10,7 @@
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-326CE5.svg)
 
 플랫폼 엔지니어링 포털(PEP)은 다중 K8s 클러스터 운영을 위한 통합 포털이다.
-일일 자동 점검과 운영 점검 콘솔, Cilium 데이터패스 감시, AI 장애 분석,
+일일 자동 점검과 운영 점검 콘솔, 원격 tcpdump, AI 장애 분석,
 자원 사용률·용량 추이 분석, Ansible 자동화, 읽기전용 리소스 탐색·로그 스트리밍,
 그리고 업무/문서 협업(지식 허브)까지 제공한다.
 
@@ -25,7 +25,7 @@
 | **노드 인스펙터** | K8s 허브 ▸ 점검 — 한 번 실행으로 노드 전체의 버전(kubelet·런타임·kube-proxy·PEP 에이전트)·커널·OS 일치와 sysctl 기준을 「상태·결과」 표로(같은 역할 노드끼리 다수결, kubelet skew), 실시간 실행 로그·단계 레일·노드별·버전 표·직전 대비·경고 확인·텍스트/JSON 보고서. 조회형(조치 명령은 보여 주고 복사만) |
 | **클러스터 라이프사이클 · K8S 인스펙터** | DevOps Manager ▸ 라이프사이클 탭에서 클러스터를 Day 0 설계 · Day 1 구축 · Day 2 운영 · Day 3 고도화 단계로 한눈에 보고, K8s 허브 ▸ K8S 인스펙터에서 단계별 체크 항목(클러스터 = PEP 데이터, 노드 = K8S API·에이전트·노드 인스펙터 결과)을 실시간 로그로 판정한다. 수동 항목 확인, 필수 항목 통과 뒤 다음 단계 전환, 사용자 정의 점검 종류 지원. 항목·기준 값은 화면에서 편집 |
 | **자원/용량** | K8s 자원 관리(노드·NS·랭킹, req/lim/use + 사용률 R·L, 카드 열수/페이징/검색, 대형 클러스터 가상 스크롤·Redis 공유 스냅샷), **자원 효율화**(request 축소 추천·드라이런/적용/롤백·NS 자동 적용 opt-in·NS 자원 추이/저효율 랭킹·ResourceQuota 탄력·오퍼레이터 CR 어댑터·실행 로그), **일일 자원 리포트**(로그인 없는 공개 화면 · NS 일 단위 request·limit·사용량 · 비효율 랭킹 TOP 10 · 날짜 이동 · NS/파드 검색), **외부 서비스**(로그인 없는 공개 화면 · 외부 노출 도메인·IP:Port · 노드 nslookup 역조회 · 도메인 정방향 검증 · 응답 확인 · TLS 인증서 만료일 · 노출 변경 이력) · 공개 화면 공통(NS 담당자 · 만료 기한 있는 공유 링크 · 일일 리포트 주간·월간 추이), 클러스터 추이(per-node 메트릭 시계열, Prometheus) |
-| **딥 트러블슈팅** | **Cilium 데이터패스**(Rust 노드 에이전트가 BPF 맵 사용률을 읽기 전용으로 상시 감시 — 히트맵·설정 추천, BPF 프로그램 목록), 원격 tcpdump, Pod 병목 진단, AI 장애 분석(분석 전용 — 조치 실행 없음), **K8S LLM OPS**(점검 결과 AI 진단·조치 가이드 추천 + 일일 운영 점검 리포트, 사내 MD 문서 RAG 「LLM 위키」), **DEVOPS AI ASSISTANT**(상단바 아이콘 · Ctrl/⌘+J — 읽기 전용 운영 어시스턴트, 기능 센터에서 스킬 생성·편집·SKILL.md 가져오기/내보내기, 프로젝트별 지침·지식) |
+| **딥 트러블슈팅** | 원격 tcpdump, Pod 병목 진단, AI 장애 분석(분석 전용 — 조치 실행 없음), **K8S LLM OPS**(점검 결과 AI 진단·조치 가이드 추천 + 일일 운영 점검 리포트, 사내 MD 문서 RAG 「LLM 위키」), **DEVOPS AI ASSISTANT**(상단바 아이콘 · Ctrl/⌘+J — 읽기 전용 운영 어시스턴트, 기능 센터에서 스킬 생성·편집·SKILL.md 가져오기/내보내기, 프로젝트별 지침·지식) |
 | **리소스 탐색(읽기전용)** | K8s 리소스 40여 종 조회 + YAML 보기(Secret 마스킹), 파드 로그 스트리밍, 실시간 이벤트 |
 | **리소스 변경 이력** | 감시 종류의 변경을 필드별 diff·변경 주체로 기록해 경고 이벤트와 한 시간축에, 리소스 서랍의 관계(소유·파드·노출·설정 참조)·변경·클러스터 간 비교·로그 탭, Helm 리비전 비교·롤백 |
 | **NS 마이그레이션** | 개발 → 운영 클러스터로 네임스페이스 리소스 이전(기본: SA·RBAC·ConfigMap·쿼터, 선택: 워크로드·Secret) — 치환 규칙(레지스트리·문자열·replicas·라벨), diff·서버 dry-run 미리보기, server-side apply(실시간 로그) 또는 YAML 번들 다운로드 |
@@ -41,7 +41,7 @@
 
 - **Frontend**: React 18 · TypeScript 5.3 · Vite · Tailwind + shadcn/ui · Zustand · TanStack Query · TipTap
 - **Backend**: FastAPI · SQLAlchemy 2 · Pydantic v2 · Celery · PostgreSQL · Redis · kubernetes SDK · Ansible
-- **Node agent**: Rust(`agents/pep-bpf-agent` — Cilium BPF 맵 읽기 전용 수집, libbpf 없이 `bpf(2)` 직접 호출)
+- **Node agent**: Rust(`agent-rs` — 노드 sysctl·설정 파일·NIC 상태 보고)
 - **Infra**: Docker · Kustomize · Helm · Skaffold · kind · ArgoCD · GitHub Actions CI/CD
 
 ## 빠른 시작 (로컬, Docker Compose)

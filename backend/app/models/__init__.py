@@ -70,7 +70,6 @@ from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, Man
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
 from app.models.node_nic_daily import NodeNicDailySnapshot
-from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
 from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun
@@ -206,8 +205,6 @@ __all__ = [
     "MaintenanceWindow",
     "NodeNicState",
     "NodeNicDailySnapshot",
-    "CiliumBpfAgent",
-    "CiliumDatapathRun",
     "NodeInspectCheck",
     "NodeInspectRun",
     "LifecycleClusterState",

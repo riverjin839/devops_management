@@ -15,6 +15,10 @@
 - 화면을 열 때마다 방문을 기록하고, Settings ▸ 사용 현황에서 기간(7·14·30·90일)별 화면마다 방문 수·사용자 수·마지막 방문을 본다.
   메뉴 화면은 방문이 없어도 0 으로 나와 안 쓰는 화면을 찾을 수 있다. v2 에서 남길 화면과 지울 화면은 이 데이터로 정한다.
 
+### Removed — Cilium 데이터패스 · BPF 노드 에이전트 (D-270)
+- K8S 허브 「진단」의 Cilium 데이터패스 뷰와 Rust 노드 에이전트(`pep-bpf-agent`)를 지웠다. 배포 매니페스트(`deploy/k8s/cilium-bpf-agent/`)·`bpf-agent` 이미지 빌드·`CILIUM_BPF_AGENT_TOKEN` 도 빠진다.
+- 업그레이드하면 `cilium_bpf_agents`·`cilium_datapath_runs` 테이블을 지운다. 클러스터에 깔아 둔 에이전트 DaemonSet 은 직접 지운다(`kubectl delete -k deploy/k8s/cilium-bpf-agent` — 이전 버전 체크아웃에서).
+
 ### Removed — 토폴로지 화면 6개 (D-269)
 - 인프라 토폴로지·서비스 토폴로지·서비스 아키텍처·서비스 모듈 관계도·패킷 흐름 분석·Cilium BPF 추적을 지웠다. 사이드바 「토폴로지」 그룹도 없어진다.
 - 업그레이드하면 `service_arch_*`·`service_topology_*` 테이블을 지운다. 문서 관리의 「아키텍처」 문서와 LLM 용도 「아키텍처 문서」도 함께 빠진다.

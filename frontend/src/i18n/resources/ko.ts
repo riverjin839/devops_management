@@ -45,7 +45,6 @@ export const ko = {
       nodeInspector: 'K8S 인스펙터',
       nodes: '노드',
       tcpdump: 'tcpdump',
-      ciliumDatapath: 'Cilium 데이터패스',
       serviceConfig: '서비스 구성',
       nodeSpecs: '노드 서버스펙',
       dcInventory: 'DC 인벤토리',

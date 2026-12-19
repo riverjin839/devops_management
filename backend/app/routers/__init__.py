@@ -81,10 +81,6 @@ from app.routers.lifecycle import router as lifecycle_router
 from app.routers.inspector import router as inspector_router
 from app.routers.llm_ops import router as llm_ops_router
 from app.routers.llm_wiki import router as llm_wiki_router
-from app.routers.cilium_datapath import (
-    ingest_router as cilium_datapath_ingest_router,
-    router as cilium_datapath_router,
-)
 from app.routers.node_param_watch import (
     ingest_router as node_param_ingest_router,
     router as node_param_watch_router,
@@ -136,8 +132,6 @@ __all__ = [
     "llm_ops_router",
     "llm_wiki_router",
     "node_param_ingest_router",
-    "cilium_datapath_router",
-    "cilium_datapath_ingest_router",
     "service_config_router",
     "k8s_changes_router",
     "ns_migration_router",

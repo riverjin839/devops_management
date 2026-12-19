@@ -40,7 +40,6 @@ export const en: TranslationResource = {
       nodeInspector: 'K8S Inspector',
       nodes: 'Nodes',
       tcpdump: 'tcpdump',
-      ciliumDatapath: 'Cilium Datapath',
       serviceConfig: 'Service Config',
       nodeSpecs: 'Node Server Specs',
       dcInventory: 'DC Inventory',

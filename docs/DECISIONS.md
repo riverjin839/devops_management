@@ -313,3 +313,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-267 | 화면 방문을 기록해 Settings ▸ 사용 현황에서 화면별 방문·사용자 수를 본다 — v2 정리 범위는 이 데이터로 정한다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` · `docs/screens/settings.md` |
 | D-268 | 온톨로지 그래프·기술 동향 화면을 지운다 — 코드·API·테이블(`ontology_*`·`trend_*`) DROP, LLM 위키는 남긴다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-269 | 토폴로지 화면 6개(인프라 토폴로지·서비스 토폴로지·서비스 아키텍처·서비스 모듈 관계도·패킷 흐름 분석·Cilium BPF 추적)를 지운다 — tcpdump 는 K8S 허브 콘솔 뷰로 남기고, `infra_nodes` API·테이블은 다른 화면이 읽어 유지 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 · `docs/screens/tcpdump.md` |
+| D-270 | Cilium 데이터패스 화면과 Rust 노드 에이전트(`agents/pep-bpf-agent`)를 지운다 — 배포 매니페스트·CI·릴리스 이미지·`CILIUM_BPF_AGENT_TOKEN` 포함, 테이블 DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |

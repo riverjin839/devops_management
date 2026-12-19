@@ -160,7 +160,6 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 ### 네트워크 / 스토리지
 | 기능 | 위치 |
 |---|---|
-| **Cilium 데이터패스**(Rust 노드 에이전트 — 고정 BPF 맵 사용률 히트맵·설정 추천·프로그램 목록/기준 대비·「지금 수집」 SSE) | 에이전트 `agents/pep-bpf-agent/`(Rust — `bpf.rs` 읽기 전용 syscall · `collect.rs` 수집·그룹 축약 · `client.rs` 보고·long-poll·로그 · `sysinfo.rs` 커널 기능) · `backend/app/routers/cilium_datapath.py`(`ingest_router` 비인증 `/cilium-datapath/agent/{report,tasks,runs/{id}/log}` + 조회·`collect` SSE·설정·매니페스트) · `models/cilium_datapath.py`(`CiliumBpfAgent`·`CiliumDatapathRun`) · `services/cilium_datapath/`(`settings`·`catalog`·`service`·`runs`·`manifest`) · 배포 `deploy/k8s/cilium-bpf-agent/` → `frontend/src/pages/CiliumDatapathPage.tsx` · `components/cilium-datapath/` · `hooks/useCiliumDatapath.ts` |
 | tcpdump (K8S 허브 콘솔) | `backend/app/routers/tcpdump.py` + `services/tcpdump_runner.py` → `frontend/src/pages/TcpdumpPage.tsx` · `components/tcpdump/TcpdumpPanel.tsx` |
 | 인프라 노드 API (화면 없음 — 2026-12-19 화면 삭제, `infra_nodes` 는 DC 인벤토리·노드 스펙이 읽는다) | `backend/app/routers/infra_nodes.py`(동기화·검증 SSE `…/stream` — `_run_sync`·`_run_verify`·`_stream_job`) |
 | 노드 서버스펙 자산 대장 | `backend/app/routers/node_server_specs.py` → `frontend/src/pages/NodeSpecPage.tsx` |

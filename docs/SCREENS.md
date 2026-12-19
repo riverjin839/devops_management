@@ -112,7 +112,6 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | K8S 인스펙터 | `/manager/clusters/:id/inspector` | [`manager-clusters-inspector.md`](screens/manager-clusters-inspector.md) |
 | 노드 인스펙터 | `/node-inspector` | [`node-inspector.md`](screens/node-inspector.md) |
 | OS 파라미터 감시 | `/os-param-watch` | [`os-param-watch.md`](screens/os-param-watch.md) |
-| Cilium 데이터패스 | `/cilium-datapath` | [`cilium-datapath.md`](screens/cilium-datapath.md) |
 | tcpdump | `/tcpdump` → `/manager/clusters/:id/tcpdump` | [`tcpdump.md`](screens/tcpdump.md) |
 | CIDR Calculator | `/cidr` | [`cidr.md`](screens/cidr.md) |
 | 클러스터 주요 링크 | `/links` | [`links.md`](screens/links.md) |

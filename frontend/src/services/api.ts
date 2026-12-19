@@ -2688,22 +2688,6 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
 };
 
-// ── Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent) 보고 기반. 맵 사용률·프로그램·지금 수집(SSE)·설정(JWT) ──
-export const ciliumDatapathApi = {
-  view: (clusterId: string) => api.get<import('@/types').CiliumDatapathView>(`/cilium-datapath/clusters/${clusterId}`),
-  /** SSE 엔드포인트 경로 — `streamLogged` 로 호출(본문은 camelCase → snake_case 자동 변환). */
-  collectStreamUrl: (clusterId: string) => `/api/v1/cilium-datapath/clusters/${clusterId}/collect`,
-  setBaseline: (clusterId: string, agentId: string) =>
-    api.post<{ ok: boolean; node: string; baselineAt: string }>(`/cilium-datapath/clusters/${clusterId}/agents/${agentId}/baseline`),
-  deleteAgent: (clusterId: string, agentId: string) =>
-    api.delete(`/cilium-datapath/clusters/${clusterId}/agents/${agentId}`),
-  manifest: (clusterId: string) =>
-    api.get<import('@/types').CiliumDatapathManifest>(`/cilium-datapath/clusters/${clusterId}/manifest`),
-  settings: () => api.get<import('@/types').CiliumDatapathSettings>('/cilium-datapath/settings'),
-  updateSettings: (body: Partial<Omit<import('@/types').CiliumDatapathSettings, 'tokenConfigured'>>) =>
-    api.put<import('@/types').CiliumDatapathSettings>('/cilium-datapath/settings', body),
-};
-
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 // ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
 export const inspectorApi = {

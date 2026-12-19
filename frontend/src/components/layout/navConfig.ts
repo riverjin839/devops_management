@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  Archive, ArrowRightLeft, BarChart3, Binary, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
+  Archive, ArrowRightLeft, BarChart3, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Command, Container, Database, Dog, Droplets,
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitFork, HardDrive, Hourglass,
   KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Megaphone, Network,
@@ -73,9 +73,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/node-images':        { labelKey: 'nodeImages', defaultLabel: 'K8S 노드 이미지', icon: Container },
   '/cidr':               { labelKey: 'cidr', defaultLabel: 'CIDR 계산기',    icon: Calculator },
   '/incident-analysis':  { labelKey: 'incidentAnalysis', defaultLabel: 'K8S 로그 (분석·실시간)', icon: Siren },
-  // Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent)가 보고한 BPF 맵 사용률·프로그램 목록(K8S 허브 진단 탭).
   '/tcpdump':            { labelKey: 'tcpdump', defaultLabel: 'tcpdump', icon: Radio },
-  '/cilium-datapath':    { labelKey: 'ciliumDatapath', defaultLabel: 'Cilium 데이터패스', icon: Binary },
   '/work-guides':        { labelKey: 'workGuides', defaultLabel: '표준 작업 가이드', icon: BookMarked },
   '/commands':           { labelKey: 'commands', defaultLabel: '주요 명령어',     icon: Command },
   '/scripts':            { labelKey: 'scripts', defaultLabel: '스크립트 라이브러리', icon: FileCode2 },
@@ -105,7 +103,7 @@ export const HUB_ABSORBED_PATHS: ReadonlySet<string> = new Set([
   '/clusters', '/k8s-manage', '/k8s-allocation', '/cluster-trends', '/observability', '/k8s-events',
   '/k8s-logs', '/incident-analysis', '/daily-check/review', '/k8s-rbac', '/node-images', '/versions',
   '/etcdctl', '/kernel-params', '/pod-bottleneck', '/ops-checks',
-  '/os-param-watch', '/k8s-services', '/cilium-datapath', '/tcpdump', '/node-inspector',
+  '/os-param-watch', '/k8s-services', '/tcpdump', '/node-inspector',
   // D-243 — 노드 라벨(전체 클러스터 모드 포함)·k9s·노드 SSH 도 허브 뷰가 됐다.
   '/node-labels', '/k9s', '/node-ssh',
   // 2026-12-02 — 노드(유지보수 모드 포함)는 처음부터 허브 뷰다.
