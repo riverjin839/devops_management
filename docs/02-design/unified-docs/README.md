@@ -1,6 +1,6 @@
 # 통합 문서 — 설계 계획 (검토용)
 
-> 상태: **1단계(상단바) 구현 · 문서함 이후는 `docs/02-design/documents-hub` 로 대체.** `/assistant/docs`(② 문서함)·`/assistant/docs/:kind/:id`(③ 열람·묻기)는 `/documents`·`/documents/:kind/:id` 로 옮겨 구현했다(2026-12-18) — 아래 `/assistant/docs` 표기는 계획 당시 기록이다. 목업 `preview/mockups.html`(브라우저로 열기, 상단 버튼으로 화면 전환).
+> 상태: **1단계(상단바) 구현 · 문서함 이후는 `docs/02-design/documents-hub` 로 대체.** `/assistant/docs`(② 문서함)·`/assistant/docs/:kind/:id`(③ 열람·묻기)는 `/documents`·`/documents/:kind/:id` 로 옮겨 구현했다(2026-12-18) — 아래 `/assistant/docs` 표기는 계획 당시 기록이다.
 > 요청(2026-12-14): devops_management 안의 모든 문서 관리를 한 페이지로 통합. **우측 상단 챗봇 아이콘이 메인 UI 의 첫 진입점**, **기존 상단바 앱 기능은 모두 제거**.
 > 기반: DEVOPS AI ASSISTANT(`/assistant`, `docs/02-design/devops-ai-assistant/`) · 문서 관리(`/documents`) · 지식 허브(`/docs`).
 
