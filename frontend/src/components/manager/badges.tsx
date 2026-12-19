@@ -1,4 +1,4 @@
-import { Sparkles, Wrench } from 'lucide-react';
+import { Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ManagerLevel } from '@/types';
 import { LEVEL_LABEL } from './shared';
@@ -20,17 +20,13 @@ export function LevelIcon({ level, className }: { level: ManagerLevel; className
   );
 }
 
-/** 알람 개수 배지 — 위험이 하나라도 있으면 빨강. */
-export function AlarmBadge({ critical, warning }: { critical: number; warning: number }) {
-  const n = critical + warning;
+/** 개수 배지(탭·시트 칸) — 0 이면 그리지 않는다. 글자 칩이라 `rounded`(알약형 금지). */
+export function CountBadge({ n, level, title }: { n: number; level: 'critical' | 'warning'; title?: string }) {
   if (!n) return null;
-  const title = [critical ? `위험 알람 ${critical}` : '', warning ? `경고 알람 ${warning}` : ''].filter(Boolean).join(' · ');
   return (
     <span title={title} aria-label={title}
-      className={cn('inline-grid h-[18px] min-w-[18px] place-items-center rounded-full px-1.5 text-xs font-semibold tabular-nums leading-none',
-        critical ? 'bg-status-critical text-primary-foreground' : 'bg-status-warning/15 text-status-warning')}>
-      {n}
-    </span>
+      className={cn('inline-grid h-[18px] min-w-[18px] place-items-center rounded px-1.5 text-xs font-semibold tabular-nums leading-none',
+        level === 'critical' ? 'bg-status-critical/15 text-status-critical' : 'bg-status-warning/15 text-status-warning')}>{n}</span>
   );
 }
 
@@ -41,20 +37,6 @@ export function ConfigBadge({ n }: { n: number }) {
   return (
     <span title={title} aria-label={title} className="inline-flex h-[18px] items-center gap-0.5 rounded-md bg-status-warning/15 px-1 text-xs font-semibold tabular-nums text-status-warning">
       <Wrench className="h-3 w-3" aria-hidden="true" />{n}
-    </span>
-  );
-}
-
-
-/** AI 진단 열린 이슈 배지 — 누르면 허브 ▸ 점검 ▸ AI 진단. */
-export function AiBadge({ critical, open }: { critical: number; open: number }) {
-  if (!open) return null;
-  const title = `AI 이슈 ${open}${critical ? ` (심각 ${critical})` : ''}`;
-  return (
-    <span title={title} aria-label={title}
-      className={cn('inline-flex h-[18px] items-center gap-0.5 rounded-md px-1 text-xs font-semibold tabular-nums',
-        critical ? 'bg-status-critical/15 text-status-critical' : 'bg-status-warning/15 text-status-warning')}>
-      <Sparkles className="h-3 w-3" aria-hidden="true" />{open}
     </span>
   );
 }

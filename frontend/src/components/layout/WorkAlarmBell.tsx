@@ -23,7 +23,7 @@ import type { NotificationCategory, UserNotification, WorkAlarm } from '@/types'
  *
  * - **업무** 탭: 일정 알람(지연 · 오늘 마감 · 내일 마감 — 서버 판정 `GET /work-items/my-alarms`, 마감일 우선)
  *   + 업무 알림(배정·멘션·댓글·상태 변경·마감 알림·VOC 답변).
- * - **운영** 탭: 알람 인박스 알림 규칙·K8S 이벤트 알림.
+ * - **운영** 탭: K8S 이벤트·가입 신청·계정 잠금·운영 점검 리포트 알림.
  * - 라인마다 지우기: 일정 알람은 '오늘 그만 보기'(내일도 미완료면 다시 보임), 알림은 읽음 처리.
  * - 실시간: `GET /notifications/my/stream`(SSE) 으로 새 알림이 오면 토스트 + 배지 갱신.
  * 전체 이력·알림 설정은 `/notifications` 화면.
@@ -221,7 +221,7 @@ export function WorkAlarmBell() {
           )}
           {tab === 'ops' && opsNotifs.length === 0 && (
             <EmptyState compact icon={Bell} title="안 읽은 운영 알림이 없습니다."
-              description="알람 인박스 알림 규칙이 보낸 알람이 여기에 표시됩니다." />
+              description="K8S 이벤트·가입 신청·계정 잠금·운영 점검 리포트 알림이 여기에 표시됩니다." />
           )}
 
           {tab === 'work' && (

@@ -34,7 +34,6 @@ TOOL_ARGS: dict[str, str] = {
     "k8s_logs": "cluster, pod, namespace?, container?, previous?(bool), tail?(≤500), grep?",
     "k8s_top": "cluster, kind(pods|nodes), namespace?",
     "k8s_rollout_history": "cluster, deployment, namespace?",
-    "alarms": "cluster?, state?(firing|resolved|all), since_hours?",
     "check_results": "cluster, item?",
     "node_inspector": "cluster, node?",
     "changes": "cluster, since_hours?",
@@ -43,6 +42,7 @@ TOOL_ARGS: dict[str, str] = {
     "wiki_search": "query",
     "work_items_search": "query",
     "ops_notes_search": "query",
+    "docs_search": "query",
 }
 
 _PLANNER_SYSTEM = (
@@ -51,7 +51,7 @@ _PLANNER_SYSTEM = (
     '도구를 부를 때: {"tool": "<이름>", "args": {...}, "why": "<짧은 이유>"}\n'
     '충분히 모였거나 도구가 필요 없으면: {"done": true}\n'
     "규칙: 쓰기·변경 도구는 없다. 앞선 관찰에 이미 있는 내용은 다시 부르지 않는다. "
-    "클러스터 이름은 [범위] 또는 질문에서 가져오고, 모르면 alarms 처럼 cluster 없이 되는 도구를 먼저 쓴다."
+    "클러스터 이름은 [범위] 또는 질문에서 가져오고, 모르면 docs_search 처럼 cluster 없이 되는 도구를 먼저 쓴다."
 )
 
 
@@ -66,12 +66,15 @@ class Step:
     ms: int = 0
     command: str = ""
     text: str = ""
+    docs: list = field(default_factory=list)
 
     def public(self, *, admin: bool) -> dict:
         out = {"i": self.index, "tool": self.tool, "target": self.target, "status": self.status,
                "summary": self.summary, "ms": self.ms}
         if admin and self.command:
             out["cmd"] = command_trace.mask(self.command)
+        if self.docs:
+            out["docs"] = self.docs
         return out
 
 
@@ -201,7 +204,7 @@ async def investigate(
             out = await executors.run_tool(ctx, name, args)
             step.ms = int((time.monotonic() - t0) * 1000)
             step.status, step.summary, step.text = out.status, out.summary, out.text
-            step.target, step.command = out.target, out.command
+            step.target, step.command, step.docs = out.target, out.command, out.docs
         inv.steps.append(step)
         yield "step", step.public(admin=admin)
     yield "done", inv

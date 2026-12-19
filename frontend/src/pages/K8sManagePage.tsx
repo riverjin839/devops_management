@@ -32,6 +32,9 @@ import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { RoleGate } from '@/components/auth/RoleGate';
 import { useClusters } from '@/hooks/useCluster';
 import { k8sResourcesApi, k8sHelmApi } from '@/services/api';
+import { CompareView, PodLogsView, RelationsView, ResourceChangesView } from '@/components/k8s-changes';
+import { HelmReleaseDrawer } from '@/components/k8s-helm';
+import { useK8sCompare, useK8sRelations, useK8sResourceChanges } from '@/hooks/useK8sChanges';
 import { PodTerminal } from '@/components/k8s/PodTerminal';
 import { EventsStream } from '@/components/k8s/EventsStream';
 import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
@@ -43,7 +46,7 @@ import { useColumnPrefs } from '@/hooks/useColumnPrefs';
 import type {
   K8sResourceRow, K8sResourceCapability, K8sCrdInfo, HelmRelease,
   K8sNodeRichRow, ResourceDetailSection, ResourceDetailKVItem,
-  K8sPodRichRow, K8sCellColor, K8sRelatedEvent, K8sNamespaceQuotaRow,
+  K8sPodRichRow, K8sCellColor, K8sRelatedEvent, K8sNamespaceQuotaRow, K8sRelationItem,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -165,7 +168,7 @@ function RowsSkeleton({ rows = 6 }: { rows?: number }) {
 }
 
 interface DetailTarget {
-  kind: 'k8s' | 'crd' | 'helmValues';
+  kind: 'k8s' | 'crd' | 'helm';
   resourceKind?: string;
   group?: string; version?: string; plural?: string;
   namespace: string;
@@ -496,7 +499,7 @@ export function K8sManagePage() {
               onRestart={doRestart}
               onDelete={doDelete}
               onTerminal={(ns, name) => setTerminalPod({ namespace: ns, name })}
-              onHelmValues={(r) => setDetail({ kind: 'helmValues', namespace: r.namespace, name: r.name })}
+              onOpenHelm={(r) => setDetail({ kind: 'helm', namespace: r.namespace, name: r.name })}
               onOpenCrdObject={(crd, row) => setDetail({
                 kind: 'crd', group: crd.group, version: crd.version, plural: crd.plural,
                 namespace: row.namespace || '-', name: row.name,
@@ -509,7 +512,7 @@ export function K8sManagePage() {
             <EventsStream clusterId={clusterId} selectedNs={selectedNs} onSelectedNsChange={setSelectedNs} />
           )}
           {leaf.mode === 'helm' && (
-            <HelmPanel clusterId={clusterId} onViewValues={(r) => setDetail({ kind: 'helmValues', namespace: r.namespace, name: r.name })} />
+            <HelmPanel clusterId={clusterId} onOpen={(r) => setDetail({ kind: 'helm', namespace: r.namespace, name: r.name })} />
           )}
           {leaf.mode === 'crd' && (
             <CrdPanel
@@ -526,7 +529,10 @@ export function K8sManagePage() {
       </PageShell>
 
       {/* 상세 / YAML 드로어 */}
-      {detail && (
+      {detail?.kind === 'helm' && (
+        <HelmReleaseDrawer clusterId={clusterId} namespace={detail.namespace} name={detail.name} onClose={closeDetail} />
+      )}
+      {detail && detail.kind !== 'helm' && (
         <DetailDrawer
           clusterId={clusterId}
           detail={detail}
@@ -537,6 +543,10 @@ export function K8sManagePage() {
           onCancelEdit={() => setEditing(false)}
           onApply={doApply}
           onClose={closeDetail}
+          onOpenRelated={(it) => {
+            setDetail({ kind: 'k8s', resourceKind: it.kind, namespace: it.namespace || '-', name: it.name, editable: !!caps[it.kind]?.editable });
+            setEditing(false);
+          }}
         />
       )}
 
@@ -868,7 +878,7 @@ function OverviewPanel({ clusterId }: { clusterId: string }) {
 
 // ── Helm 패널 ─────────────────────────────────────────────────────────────────
 /** Helm 릴리스 목록. `namespace` 를 주면 그 NS 의 릴리스만(NS 대시보드 임베드). */
-export function HelmPanel({ clusterId, namespace, onViewValues }: { clusterId: string; namespace?: string; onViewValues: (r: HelmRelease) => void }) {
+export function HelmPanel({ clusterId, namespace, onOpen }: { clusterId: string; namespace?: string; onOpen: (r: HelmRelease) => void }) {
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['k8s-mng-helm', clusterId, namespace ?? 'all'],
     queryFn: async () => (await k8sHelmApi.releases(clusterId, namespace)).data,
@@ -878,7 +888,7 @@ export function HelmPanel({ clusterId, namespace, onViewValues }: { clusterId: s
   return (
     <MacCard title="Helm 릴리스" bodyPadding="p-0">
       <div className="grid grid-cols-[1fr_140px_70px_1fr_90px] gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30">
-        <span>이름</span><span>네임스페이스</span><span>rev</span><span>차트</span><span className="text-right pr-2">values</span>
+        <span>이름</span><span>네임스페이스</span><span>rev</span><span>차트</span><span />
       </div>
       {isLoading ? (
         <RowsSkeleton />
@@ -894,7 +904,7 @@ export function HelmPanel({ clusterId, namespace, onViewValues }: { clusterId: s
             <span className="text-muted-foreground">{r.revision}</span>
             <span className="truncate text-muted-foreground">{r.chart} {r.status ? `· ${r.status}` : ''}</span>
             <div className="text-right">
-              <button onClick={() => onViewValues(r)} className="text-primary hover:underline">보기</button>
+              <button onClick={() => onOpen(r)} className="text-primary hover:underline">보기</button>
             </div>
           </div>
         ))
@@ -1012,12 +1022,17 @@ interface DetailDrawerProps {
   onCancelEdit: () => void;
   onApply: () => void;
   onClose: () => void;
+  onOpenRelated: (item: K8sRelationItem) => void;
 }
-function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit, onCancelEdit, onApply, onClose }: DetailDrawerProps) {
+type DrawerTab = 'summary' | 'yaml' | 'events' | 'relations' | 'changes' | 'compare' | 'logs';
+// 「로그」 탭을 보일 종류 — 파드는 자기 로그, 워크로드·Service 는 관계의 파드에서 고른다.
+const LOG_KINDS = new Set(['pods', 'deployments', 'statefulsets', 'daemonsets', 'replicasets', 'jobs', 'services']);
+// 「비교」 탭을 보일 종류 — 이름이 클러스터마다 같게 선언되는 것만(파드·ReplicaSet·Job 은 이름에 해시가 붙는다).
+const COMPARE_KINDS = new Set(['deployments', 'statefulsets', 'daemonsets', 'cronjobs', 'services', 'ingresses', 'configmaps', 'secrets', 'persistentvolumeclaims', 'serviceaccounts']);
+function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit, onCancelEdit, onApply, onClose, onOpenRelated }: DetailDrawerProps) {
   const yamlQuery = useQuery({
     queryKey: ['k8s-mng-yaml', clusterId, detail.kind, detail.resourceKind, detail.group, detail.plural, detail.namespace, detail.name],
     queryFn: async () => {
-      if (detail.kind === 'helmValues') return (await k8sHelmApi.values(clusterId, detail.namespace, detail.name)).data;
       if (detail.kind === 'crd') return (await k8sResourcesApi.crdObjectYaml(clusterId, detail.group!, detail.version!, detail.plural!, detail.namespace, detail.name)).data;
       return (await k8sResourcesApi.yaml(clusterId, detail.resourceKind!, detail.namespace, detail.name)).data;
     },
@@ -1025,7 +1040,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
   const yamlText = yamlQuery.data?.yaml ?? '';
   const sections = (yamlQuery.data as { sections?: ResourceDetailSection[] } | undefined)?.sections;
   const hasSections = !!(sections && sections.length);
-  const [tab, setTab] = useState<'summary' | 'yaml' | 'events'>('summary');
+  const [tab, setTab] = useState<DrawerTab>('summary');
   // Escape 닫기·포커스 트랩·초점 복원 (D-023)
   const drawerRef = useModalA11y(true, onClose);
 
@@ -1040,6 +1055,17 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
+  const isK8s = detail.kind === 'k8s';
+  const rk = detail.resourceKind ?? '';
+  const hasLogs = isK8s && LOG_KINDS.has(rk);
+  // 관계는 「관계」 탭과 워크로드 「로그」 탭(파드 목록)이 함께 쓴다.
+  const relQuery = useK8sRelations(clusterId, rk, detail.namespace, detail.name,
+    isK8s && (tab === 'relations' || (tab === 'logs' && rk !== 'pods')));
+  const chgQuery = useK8sResourceChanges(clusterId, rk, detail.namespace, detail.name, isK8s && tab === 'changes');
+  const hasCompare = isK8s && COMPARE_KINDS.has(rk);
+  const cmpQuery = useK8sCompare(clusterId, rk, detail.namespace, detail.name, hasCompare && tab === 'compare');
+  const logPods = rk === 'pods' ? [detail.name]
+    : (relQuery.data?.groups.find((g) => g.key === 'pods')?.items ?? []).filter((p) => p.name !== '—').map((p) => p.name);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex justify-end" onClick={onClose}>
@@ -1047,7 +1073,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
         <div className="sticky top-0 bg-card flex items-center gap-2 px-5 py-3 border-b border-border z-10">
           <FileCode className="w-4 h-4 text-primary" />
           <span className="font-semibold text-sm truncate">
-            {detail.kind === 'helmValues' ? 'helm values' : detail.resourceKind || detail.plural}/{detail.namespace !== '-' ? `${detail.namespace}/` : ''}{detail.name}
+            {detail.resourceKind || detail.plural}/{detail.namespace !== '-' ? `${detail.namespace}/` : ''}{detail.name}
           </span>
           {detail.editable && detail.kind === 'k8s' && !editing && (
             <RoleGate allow={['admin', 'operator']}>
@@ -1074,7 +1100,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
           ) : yamlQuery.isError ? (
             <div className="text-sm text-status-critical">조회 실패: {errMsg(yamlQuery.error)}</div>
           ) : (
-            <Tabs.Root value={editing || (!hasSections && tab === 'summary') ? 'yaml' : tab} onValueChange={(v) => setTab(v as 'summary' | 'yaml' | 'events')}>
+            <Tabs.Root value={editing || (!hasSections && tab === 'summary') ? 'yaml' : tab} onValueChange={(v) => setTab(v as DrawerTab)}>
               <Tabs.List className="flex gap-1 mb-3 border-b border-border">
                 {hasSections && (
                   <Tabs.Trigger value="summary" disabled={editing}
@@ -1092,6 +1118,12 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
                     이벤트
                   </Tabs.Trigger>
                 )}
+                {isK8s && ([...(['relations', 'changes'] as const), ...(hasCompare ? ['compare' as const] : []), ...(hasLogs ? ['logs' as const] : [])]).map((t) => (
+                  <Tabs.Trigger key={t} value={t} disabled={editing}
+                    className="px-3 py-1.5 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary text-muted-foreground disabled:opacity-40">
+                    {DRAWER_TAB_LABEL[t]}
+                  </Tabs.Trigger>
+                ))}
               </Tabs.List>
               {hasSections && (
                 <Tabs.Content value="summary">
@@ -1105,6 +1137,30 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
                     error={eventsQuery.isError ? errMsg(eventsQuery.error) : null}
                     items={eventsQuery.data?.items ?? []}
                   />
+                </Tabs.Content>
+              )}
+              {isK8s && (
+                <>
+                  <Tabs.Content value="relations">
+                    <RelationsView groups={relQuery.data?.groups} loading={relQuery.isLoading} error={relQuery.error}
+                      onRetry={() => { void relQuery.refetch(); }} canOpen={(k) => k !== 'helm'} onOpen={onOpenRelated} />
+                  </Tabs.Content>
+                  <Tabs.Content value="changes">
+                    <ResourceChangesView items={chgQuery.data?.items} watched={chgQuery.data?.watched ?? true}
+                      loading={chgQuery.isLoading} error={chgQuery.error} onRetry={() => { void chgQuery.refetch(); }} />
+                  </Tabs.Content>
+                  {hasCompare && (
+                    <Tabs.Content value="compare">
+                      <CompareView data={cmpQuery.data} loading={cmpQuery.isLoading} error={cmpQuery.error}
+                        onRetry={() => { void cmpQuery.refetch(); }} />
+                    </Tabs.Content>
+                  )}
+                </>
+              )}
+              {hasLogs && (
+                <Tabs.Content value="logs">
+                  {rk !== 'pods' && relQuery.isLoading ? <LoadingState compact />
+                    : <PodLogsView clusterId={clusterId} namespace={detail.namespace} pods={logPods} />}
                 </Tabs.Content>
               )}
               <Tabs.Content value="yaml">
@@ -1126,6 +1182,8 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
     </div>
   );
 }
+
+const DRAWER_TAB_LABEL = { relations: '관계', changes: '변경', compare: '비교', logs: '로그' } as const;
 
 // ── 관련 이벤트 탭 (Lens 상세 드로어 파리티) ──────────────────────────────────
 function RelatedEventsView({ loading, error, items }: { loading: boolean; error: string | null; items: K8sRelatedEvent[] }) {

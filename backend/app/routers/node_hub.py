@@ -1,6 +1,6 @@
 """노드 허브 — Manager 클러스터 화면 ▸ 노드(`/manager/clusters/:clusterId/nodes`).
 
-- ``GET  /clusters/{cluster_id}/node-overview``                 노드 한 행 집계(K8S·에이전트·알람·DC 위치·유지보수)
+- ``GET  /clusters/{cluster_id}/node-overview``                 노드 한 행 집계(K8S·에이전트·DC 위치·유지보수)
 - ``GET  /clusters/{cluster_id}/maintenance``                   유지보수 창 목록(진행 중·예정·최근 종료)
 - ``POST /clusters/{cluster_id}/maintenance``                   유지보수 시작(operator)
 - ``POST /clusters/{cluster_id}/maintenance/{window_id}/end``   유지보수 종료(operator)
@@ -95,7 +95,6 @@ class MaintenanceCreate(BaseModel):
     reason: str = Field(min_length=1, max_length=2000)
     starts_at: Optional[datetime] = None
     ends_at: datetime
-    suppress_alerts: bool = True
     exclude_bulk: bool = True
 
 
@@ -112,7 +111,7 @@ def create_maintenance(
         w = M.create_window(
             db, cluster.id, scope=body.scope, target=body.target, reason=body.reason,
             starts_at=_naive_utc(body.starts_at), ends_at=_naive_utc(body.ends_at),
-            suppress_alerts=body.suppress_alerts, exclude_bulk=body.exclude_bulk, actor=user.username,
+            exclude_bulk=body.exclude_bulk, actor=user.username,
         )
     except M.MaintenanceError as e:
         db.rollback()
@@ -120,7 +119,7 @@ def create_maintenance(
     db.commit()
     audit_logger.record(db, action="maintenance.start", actor=user, target_type="cluster", target_id=str(cluster.id),
                         details={"scope": w.scope, "target": w.target, "ends_at": w.ends_at.isoformat(),
-                                 "reason": w.reason[:200], "suppress_alerts": w.suppress_alerts,
+                                 "reason": w.reason[:200],
                                  "exclude_bulk": w.exclude_bulk}, request=request)
     return M.serialize(w)
 

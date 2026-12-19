@@ -1,12 +1,11 @@
-"""Observability — 관측 스택 지표 대시보드 + 인시던트 알람 수신/인박스.
+"""Observability — 관측 스택 지표 대시보드.
 
 두 개의 라우터를 노출한다:
 
 - `ingest_router` : **JWT 없음**. Bearer 토큰(`ALERT_INGEST_TOKEN`)만 자체 검증하는 수신 창구.
-  Alertmanager webhook 과 사내 alert-forwarder, 그리고 push 모드 클러스터의 수집기가 호출한다.
+  push 모드 클러스터의 수집기가 스냅샷을 보낸다.
   토큰 미설정 시 **503 으로 fail-closed** (kubewatch / superpod ingest 와 동일 정책).
-- `router` : JWT 보호. 지표 카탈로그 CRUD, 지표 현재값, Prometheus 규칙/타겟/발화중 알람,
-  알람 인박스 조회·ack, 알림 규칙/설정 CRUD.
+- `router` : JWT 보호. 지표 카탈로그 CRUD, 지표 현재값, Prometheus 규칙/타겟/발화중 알람(조회 전용).
 
 수집 경로는 클러스터의 `observability_mode` 를 따른다:
 - `pull`  : PEP 가 클러스터의 Prometheus/Alertmanager 에 직접 질의 (live)
@@ -17,27 +16,23 @@ PrometheusService/AlertmanagerService 는 fail-safe 계약이라 미도달 시 �
 """
 from __future__ import annotations
 
-import json
 import logging
 import secrets
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Optional
 from uuid import UUID
 
 import asyncio
-from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, Request
-from sqlalchemy import and_, case, desc, func, or_
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_cluster_scope, get_current_user, require_admin, require_operator
+from app.auth.deps import get_current_user, require_admin, require_operator
 from app.services import audit_logger
-from app.services.list_cursor import apply_cursor, page_with_cursor
-from app.services.cluster_access import ClusterScope, require_cluster_access
+from app.services.cluster_access import require_cluster_access
 from app.config import settings
 from app.database import get_db
-from app.models.alert_event import SEVERITY_ORDER, AlertEvent
-from app.models.alert_notify_rule import AlertNotifyRule
 from app.models.cluster import Cluster
 from app.models.observability import (
     ObservabilityMetric,
@@ -47,14 +42,6 @@ from app.models.observability import (
 from app.models.user import User
 from app.schemas.observability import (
     ActiveAlertOut,
-    AlertAckInput,
-    AlertEventListResponse,
-    AlertEventOut,
-    AlertNotifyRuleInput,
-    AlertNotifyRuleOut,
-    AlertSettingsOut,
-    AlertSettingsUpdate,
-    AlertStatsResponse,
     MetricPreviewInput,
     MetricPreviewOut,
     MetricPreviewSample,
@@ -81,12 +68,6 @@ from app.services.observability.view_settings import (
     snapshot_freshness,
 )
 from app.services.alertmanager_service import AlertmanagerService, alertmanager_service
-from app.services.observability.alert_ingest import parse_alert_payload
-from app.services.observability.alert_router import (
-    get_alert_settings,
-    route_and_notify,
-    set_alert_settings,
-)
 from app.services.prometheus_service import PrometheusService, aclose_if_private, prometheus_service
 
 logger = logging.getLogger(__name__)
@@ -1028,429 +1009,13 @@ async def _noop_result() -> dict:
     return {"status": "offline", "data": None, "error": "Alertmanager 가 설정되지 않았습니다."}
 
 
-# ── 알람 인박스 ──────────────────────────────────────────────────────────────
-
-def _alert_out(event: AlertEvent, cluster_names: dict[UUID, str]) -> AlertEventOut:
-    raw_json: Optional[str] = None
-    if event.raw is not None:
-        try:
-            raw_json = json.dumps(event.raw, ensure_ascii=False, indent=2, default=str)
-        except (TypeError, ValueError):
-            raw_json = str(event.raw)
-    return AlertEventOut(
-        id=event.id,
-        cluster_id=event.cluster_id,
-        cluster_name=cluster_names.get(event.cluster_id) if event.cluster_id else None,
-        source=event.source,
-        fingerprint=event.fingerprint,
-        alertname=event.alertname,
-        severity=event.severity,
-        severity_source=event.severity_source,
-        status=event.status,
-        namespace=event.namespace,
-        resource=event.resource,
-        summary=event.summary,
-        description=event.description,
-        starts_at=event.starts_at,
-        ends_at=event.ends_at,
-        generator_url=event.generator_url,
-        occurrences=event.occurrences or 1,
-        notify_count=event.notify_count or 0,
-        suppressed_count=event.suppressed_count or 0,
-        last_notified_at=event.last_notified_at,
-        acked=bool(event.acked),
-        ack_by=event.ack_by,
-        ack_at=event.ack_at,
-        received_at=event.received_at,
-        labels=to_kv(event.labels),
-        annotations=to_kv(event.annotations),
-        raw_json=raw_json,
-        analysis_id=event.analysis_id,
-        analysis_status=event.analysis_status,
-    )
-
-
-def _cluster_names(db: Session) -> dict[UUID, str]:
-    return {c.id: c.name for c in db.query(Cluster.id, Cluster.name).all()}
-
-
-def _filter_alerts(query, *, cluster_id=None, severity=None, status=None, q=None):
-    """목록·일괄 확인이 **같은 조건**으로 알람을 고르게 하는 공용 필터(D-103)."""
-    if cluster_id:
-        query = query.filter(AlertEvent.cluster_id == cluster_id)
-    if severity and severity != "all":
-        query = query.filter(AlertEvent.severity == severity)
-    if status and status != "all":
-        query = query.filter(AlertEvent.status == status)
-    if q:
-        pattern = f"%{q}%"
-        query = query.filter(or_(
-            AlertEvent.alertname.ilike(pattern),
-            AlertEvent.summary.ilike(pattern),
-            AlertEvent.resource.ilike(pattern),
-            AlertEvent.namespace.ilike(pattern),
-        ))
-    return query
-
-
-def _load_visible_alert(db: Session, alert_id: UUID, scope: ClusterScope) -> AlertEvent:
-    """보이지 않는(다른 테넌트 클러스터) 알람은 존재 자체를 숨긴다 — 404(D-103)."""
-    event = db.query(AlertEvent).filter(AlertEvent.id == alert_id).first()
-    if not event or not scope.visible(event.cluster_id):
-        raise HTTPException(status_code=404, detail="알람을 찾을 수 없습니다.")
-    return event
-
-
-class AlertEventPageResponse(AlertEventListResponse):
-    """알람 목록 한 페이지 — ``has_more`` 로 "더 보기" 여부를 알린다(D-111).
-
-    공용 스키마(`schemas/observability.py`)는 건드리지 않고 이 라우터에서만 확장한다.
-    """
-
-    has_more: bool = False
-    # 다음 페이지 키셋 커서 — "더 보기" 는 offset 대신 이 값을 ``cursor`` 로 넘긴다(행 누락 방지).
-    next_cursor: Optional[str] = None
-
-
-@router.get("/alerts", response_model=AlertEventPageResponse)
-def list_alerts(
-    cluster_id: Optional[UUID] = Query(default=None),
-    severity: Optional[str] = Query(default=None),
-    status: Optional[str] = Query(default=None, description="firing | resolved"),
-    alertname: Optional[str] = Query(default=None),
-    q: Optional[str] = Query(default=None, description="alertname/summary/resource 부분 검색"),
-    acked: Optional[bool] = Query(default=None),
-    from_: Optional[datetime] = Query(default=None, alias="from"),
-    to: Optional[datetime] = Query(default=None),
-    limit: int = Query(default=100, le=500),
-    offset: int = Query(default=0, ge=0),
-    cursor: Optional[str] = Query(default=None, description="이전 페이지 next_cursor — 주면 offset 무시"),
-    db: Session = Depends(get_db),
-    scope: ClusterScope = Depends(get_cluster_scope),
-) -> AlertEventPageResponse:
-    query = _filter_alerts(
-        scope.apply(db.query(AlertEvent), AlertEvent.cluster_id, nullable=True),
-        cluster_id=cluster_id, severity=severity, status=status, q=q,
-    )
-    if alertname:
-        query = query.filter(AlertEvent.alertname == alertname)
-    if acked is not None:
-        query = query.filter(AlertEvent.acked.is_(acked))
-    if from_:
-        query = query.filter(AlertEvent.received_at >= from_)
-    if to:
-        query = query.filter(AlertEvent.received_at <= to)
-
-    total = query.count()
-    # id 보조 정렬 — 같은 시각 행의 순서를 고정해 "더 보기" 경계가 흔들리지 않게(D-111).
-    ordered = query.order_by(desc(AlertEvent.received_at), desc(AlertEvent.id))
-    if cursor:
-        rows, has_more, next_cursor = page_with_cursor(
-            apply_cursor(ordered, AlertEvent.received_at, AlertEvent.id, cursor), limit)
-    else:
-        rows, has_more, next_cursor = page_with_cursor(ordered.offset(offset), limit)
-    names = _cluster_names(db)
-    data = [_alert_out(r, names) for r in rows]
-    return AlertEventPageResponse(data=data, total=total, has_more=has_more, next_cursor=next_cursor)
-
-
-@router.get("/alerts/stats", response_model=AlertStatsResponse)
-def alert_stats(
-    cluster_id: Optional[UUID] = Query(default=None),
-    hours: int = Query(default=24, ge=1, le=720),
-    db: Session = Depends(get_db),
-    scope: ClusterScope = Depends(get_cluster_scope),
-) -> AlertStatsResponse:
-    since = datetime.utcnow() - timedelta(hours=hours)
-    query = scope.apply(db.query(AlertEvent), AlertEvent.cluster_id, nullable=True).filter(
-        AlertEvent.received_at >= since)
-    if cluster_id:
-        query = query.filter(AlertEvent.cluster_id == cluster_id)
-    # 행을 올리지 않고 DB 에서 센다 — 예전엔 최대 30일치 AlertEvent 를 raw/labels JSONB 째 읽어 파이썬에서 셌다.
-    def _n(cond):
-        return func.count(case((cond, 1)))
-
-    total, firing, resolved, critical, warning, info, unacked = query.with_entities(
-        func.count(),
-        _n(AlertEvent.status == "firing"),
-        _n(AlertEvent.status == "resolved"),
-        _n(AlertEvent.severity == "critical"),
-        _n(AlertEvent.severity == "warning"),
-        _n(AlertEvent.severity == "info"),
-        _n(and_(AlertEvent.acked.is_(False), AlertEvent.status == "firing")),
-    ).one()
-    return AlertStatsResponse(
-        firing=firing, resolved=resolved, critical=critical, warning=warning, info=info,
-        unacked=unacked, total=total,
-    )
-
-
-@router.get("/alerts/{alert_id}", response_model=AlertEventOut)
-def get_alert(alert_id: UUID, db: Session = Depends(get_db),
-              scope: ClusterScope = Depends(get_cluster_scope)) -> AlertEventOut:
-    return _alert_out(_load_visible_alert(db, alert_id, scope), _cluster_names(db))
-
-
-@router.post("/alerts/{alert_id}/ack", response_model=AlertEventOut)
-def ack_alert(
-    alert_id: UUID,
-    body: AlertAckInput = Body(default=AlertAckInput()),
-    db: Session = Depends(get_db),
-    actor: User = Depends(get_current_user),
-    scope: ClusterScope = Depends(get_cluster_scope),
-) -> AlertEventOut:
-    # 확인(ack)은 역할 제한 없이 알람을 볼 수 있는 사용자면 된다 — 다만 다른 테넌트 알람은 못 본다(D-103).
-    event = _load_visible_alert(db, alert_id, scope)
-    event.acked = bool(body.acked)
-    event.ack_by = (actor.display_name or actor.username) if body.acked else None
-    event.ack_at = datetime.utcnow() if body.acked else None
-    db.commit()
-    db.refresh(event)
-    return _alert_out(event, _cluster_names(db))
-
-
-@router.post("/alerts/ack-all")
-def ack_all_alerts(
-    cluster_id: Optional[UUID] = Query(default=None),
-    severity: Optional[str] = Query(default=None),
-    status: Optional[str] = Query(default=None, description="firing | resolved — 목록 필터와 동일"),
-    q: Optional[str] = Query(default=None, description="목록 검색어와 동일"),
-    db: Session = Depends(get_db),
-    actor: User = Depends(get_current_user),
-    scope: ClusterScope = Depends(get_cluster_scope),
-) -> dict[str, int]:
-    """화면에 보이는 조건(클러스터·심각도·상태·검색어)과 **같은** 미확인 알람만 확인 처리한다.
-
-    D-103: 예전엔 테넌트 범위 없이 전체를 훑고 상태·검색 필터를 무시해, "전체 클러스터"에서 누르면
-    보이지 않는 다른 테넌트 알람까지 확인 처리됐다.
-    """
-    query = _filter_alerts(
-        scope.apply(db.query(AlertEvent), AlertEvent.cluster_id, nullable=True),
-        cluster_id=cluster_id, severity=severity, status=status, q=q,
-    ).filter(AlertEvent.acked.is_(False))
-    who = actor.display_name or actor.username
-    now = datetime.utcnow()
-    # 1000건씩 id 만 골라 묶음 UPDATE 를 반복한다 — 알람 폭주 때도 전체 행(raw JSONB 포함)이나 전체 id 목록을
-    # 메모리에 올리지 않는다. 갱신된 행은 `acked = false` 조건에서 빠지므로 다음 묶음이 자연히 이어진다.
-    count = 0
-    while True:
-        ids = [r[0] for r in query.with_entities(AlertEvent.id).limit(1000).all()]
-        if not ids:
-            break
-        db.query(AlertEvent).filter(AlertEvent.id.in_(ids)).update(
-            {AlertEvent.acked: True, AlertEvent.ack_by: who, AlertEvent.ack_at: now},
-            synchronize_session=False,
-        )
-        count += len(ids)
-    db.commit()
-    return {"acked": count}
-
-
-@router.get("/alerts/{alert_id}/analysis")
-def get_alert_analysis(alert_id: UUID, db: Session = Depends(get_db),
-                       scope: ClusterScope = Depends(get_cluster_scope)):
-    """알람에 연결된 AI 분석 결과 조회 (최신 1건)."""
-    from app.models.incident_analysis import IncidentAnalysis
-    from app.schemas.observability import IncidentAnalysisOut
-
-    _load_visible_alert(db, alert_id, scope)
-
-    row = (
-        db.query(IncidentAnalysis)
-        .filter(IncidentAnalysis.alert_event_id == alert_id)
-        .order_by(IncidentAnalysis.created_at.desc())
-        .first()
-    )
-    if row is None:
-        raise HTTPException(status_code=404, detail="이 알람에 대한 AI 분석이 없습니다.")
-    return {"data": IncidentAnalysisOut(
-        id=row.id,
-        alert_event_id=row.alert_event_id,
-        cluster_id=row.cluster_id,
-        namespace=row.namespace,
-        resource=row.resource,
-        trigger=row.trigger,
-        status=row.status,
-        severity=row.severity,
-        root_cause=row.root_cause,
-        suggested_actions=list(row.suggested_actions or []),
-        related_runbooks=list(row.related_runbooks or []),
-        confidence=row.confidence,
-        degraded=row.degraded,
-        citations=list(row.citations or []),
-        analyzed_by=row.analyzed_by,
-        matched_rule_id=row.matched_rule_id,
-        duration_ms=row.duration_ms,
-        error=row.error,
-        created_at=row.created_at,
-        finished_at=row.finished_at,
-    )}
-
-
-@router.post("/alerts/{alert_id}/analyze")
-def trigger_alert_analysis(
-    alert_id: UUID,
-    db: Session = Depends(get_db),
-    user: User = Depends(require_operator),
-    scope: ClusterScope = Depends(get_cluster_scope),
-):
-    """수동 AI 분석 실행 — scope 규칙과 무관하게 즉시 llm 큐로 보낸다 (operator+, 클러스터 operate)."""
-    event = _load_visible_alert(db, alert_id, scope)
-    require_cluster_access(db, user, event.cluster_id, "operate")
-    if event.analysis_status in ("queued", "running"):
-        return {"ok": True, "status": event.analysis_status, "detail": "이미 분석이 진행 중입니다."}
-    try:
-        from app.celery_app import run_auto_incident_analysis
-        run_auto_incident_analysis.apply_async(args=[str(event.id)], queue="llm")
-    except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=502, detail=f"분석 큐잉 실패: {e}")
-    event.analysis_status = "queued"
-    db.commit()
-    return {"ok": True, "status": "queued"}
-
-
-@router.delete("/alerts/{alert_id}", status_code=204)
-def delete_alert(
-    alert_id: UUID,
-    db: Session = Depends(get_db),
-    user: User = Depends(require_operator),
-    scope: ClusterScope = Depends(get_cluster_scope),
-):
-    """알람 삭제 — operator 이상 + 알람 클러스터 operate 권한(D-103)."""
-    event = _load_visible_alert(db, alert_id, scope)
-    require_cluster_access(db, user, event.cluster_id, "operate")
-    db.delete(event)
-    db.commit()
-
-
-# ── 알림 규칙 / 전역 설정 ────────────────────────────────────────────────────
-
-def _rule_out(rule: AlertNotifyRule) -> AlertNotifyRuleOut:
-    channel_ids: list[UUID] = []
-    for raw in rule.channel_ids or []:
-        try:
-            channel_ids.append(UUID(str(raw)))
-        except (ValueError, AttributeError, TypeError):
-            continue  # 손상된 값이 있어도 규칙 목록 조회는 성공해야 한다
-    return AlertNotifyRuleOut(
-        id=rule.id, name=rule.name, enabled=rule.enabled, priority=rule.priority,
-        cluster_id=rule.cluster_id, module_key=rule.module_key,
-        alertname_pattern=rule.alertname_pattern, namespace_pattern=rule.namespace_pattern,
-        label_matchers=to_kv(rule.label_matchers), severity_min=rule.severity_min,
-        notify_mode=rule.notify_mode, recipients=list(rule.recipients or []),
-        severity_override=rule.severity_override,
-        channel_ids=channel_ids,
-        dedup_window_sec=rule.dedup_window_sec, dedup_mode=rule.dedup_mode,
-    )
-
-
-def _rule_fields(body: AlertNotifyRuleInput) -> dict[str, Any]:
-    if body.notify_mode not in ("all", "users", "none"):
-        raise HTTPException(status_code=422, detail="notify_mode 는 all | users | none 이어야 합니다.")
-    if body.dedup_mode not in ("first_only", "summarize"):
-        raise HTTPException(status_code=422, detail="dedup_mode 는 first_only | summarize 이어야 합니다.")
-    for name, value in (("severity_min", body.severity_min), ("severity_override", body.severity_override)):
-        if value and value not in SEVERITY_ORDER:
-            raise HTTPException(status_code=422, detail=f"{name} 은 info | warning | critical 이어야 합니다.")
-    return {
-        "name": body.name,
-        "enabled": body.enabled,
-        "priority": body.priority,
-        "cluster_id": body.cluster_id,
-        "module_key": body.module_key,
-        "alertname_pattern": body.alertname_pattern,
-        "namespace_pattern": body.namespace_pattern,
-        "label_matchers": {pair.k: pair.v for pair in body.label_matchers},
-        "severity_min": body.severity_min,
-        "notify_mode": body.notify_mode,
-        "recipients": [r for r in body.recipients if str(r).strip()],
-        "severity_override": body.severity_override,
-        "channel_ids": [str(c) for c in body.channel_ids],
-        "dedup_window_sec": max(0, body.dedup_window_sec),
-        "dedup_mode": body.dedup_mode,
-    }
-
-
-@router.get("/alert-rules", response_model=list[AlertNotifyRuleOut])
-def list_alert_rules(db: Session = Depends(get_db)) -> list[AlertNotifyRuleOut]:
-    rules = (
-        db.query(AlertNotifyRule)
-        .order_by(AlertNotifyRule.priority.asc(), AlertNotifyRule.created_at.asc())
-        .all()
-    )
-    return [_rule_out(r) for r in rules]
-
-
-@router.post("/alert-rules", response_model=AlertNotifyRuleOut, status_code=201)
-def create_alert_rule(
-    body: AlertNotifyRuleInput,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_operator),
-) -> AlertNotifyRuleOut:
-    rule = AlertNotifyRule(**_rule_fields(body))
-    db.add(rule)
-    db.commit()
-    db.refresh(rule)
-    return _rule_out(rule)
-
-
-@router.put("/alert-rules/{rule_id}", response_model=AlertNotifyRuleOut)
-def update_alert_rule(
-    rule_id: UUID,
-    body: AlertNotifyRuleInput,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_operator),
-) -> AlertNotifyRuleOut:
-    rule = db.query(AlertNotifyRule).filter(AlertNotifyRule.id == rule_id).first()
-    if not rule:
-        raise HTTPException(status_code=404, detail="알림 규칙을 찾을 수 없습니다.")
-    for field, value in _rule_fields(body).items():
-        setattr(rule, field, value)
-    db.commit()
-    db.refresh(rule)
-    return _rule_out(rule)
-
-
-@router.delete("/alert-rules/{rule_id}", status_code=204)
-def delete_alert_rule(
-    rule_id: UUID,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_operator),
-):
-    rule = db.query(AlertNotifyRule).filter(AlertNotifyRule.id == rule_id).first()
-    if not rule:
-        raise HTTPException(status_code=404, detail="알림 규칙을 찾을 수 없습니다.")
-    db.delete(rule)
-    db.commit()
-
-
-@router.get("/alert-settings", response_model=AlertSettingsOut)
-def read_alert_settings(db: Session = Depends(get_db)) -> AlertSettingsOut:
-    return AlertSettingsOut(**get_alert_settings(db))
-
-
-@router.put("/alert-settings", response_model=AlertSettingsOut)
-def write_alert_settings(
-    body: AlertSettingsUpdate,
-    db: Session = Depends(get_db),
-    _: User = Depends(require_operator),
-) -> AlertSettingsOut:
-    if body.default_notify_mode and body.default_notify_mode not in ("all", "users", "none"):
-        raise HTTPException(status_code=422, detail="default_notify_mode 는 all | users | none 이어야 합니다.")
-    if body.dedup_mode and body.dedup_mode not in ("first_only", "summarize"):
-        raise HTTPException(status_code=422, detail="dedup_mode 는 first_only | summarize 이어야 합니다.")
-    if body.default_severity_min and body.default_severity_min not in SEVERITY_ORDER:
-        raise HTTPException(status_code=422, detail="default_severity_min 은 info | warning | critical 이어야 합니다.")
-    return AlertSettingsOut(**set_alert_settings(db, body.model_dump(exclude_unset=True)))
-
-
 # ── Ingest (JWT 없음 — Bearer 토큰 자체 검증) ────────────────────────────────
 
 def _verify_alert_token(authorization: str = Header(default="")) -> None:
     """Bearer <ALERT_INGEST_TOKEN> 검증.
 
     Fail-closed: 토큰이 설정돼 있지 않으면 무인증 통과가 아니라 **수신 자체를 비활성화**한다
-    (kubewatch / superpod ingest 와 동일 정책). 알람 수신구는 인터넷/사내망에 열리는
+    (kubewatch / superpod ingest 와 동일 정책). 스냅샷 수신구는 인터넷/사내망에 열리는
     엔드포인트라 "설정을 깜빡했다"가 곧 무인증 공개가 되면 안 된다.
     """
     expected = (settings.alert_ingest_token or "").strip()
@@ -1482,43 +1047,6 @@ def _resolve_cluster_id(db: Session, hint: Optional[str]) -> Optional[UUID]:
         pass
     row = db.query(Cluster.id).filter(Cluster.name == text).first()
     return row[0] if row else None
-
-
-@ingest_router.post("/alerts/ingest", status_code=201)
-def ingest_alerts(
-    payload: Any = Body(...),
-    cluster: Optional[str] = Query(default=None, description="클러스터 이름 또는 UUID (라벨보다 우선)"),
-    db: Session = Depends(get_db),
-    _: None = Depends(_verify_alert_token),
-) -> dict[str, Any]:
-    """Alertmanager webhook / 사내 alert-forwarder 알람 수신.
-
-    두 포맷을 모두 받는다(파서가 자동 판별). 개별 알람 처리 실패가 배치 전체를 깨지 않도록
-    건별로 try/except 하고, 결과 요약을 돌려준다.
-    """
-    alerts = parse_alert_payload(payload)
-    if not alerts:
-        raise HTTPException(status_code=422, detail="알람을 추출할 수 없는 페이로드입니다.")
-
-    results: list[dict[str, Any]] = []
-    errors: list[str] = []
-    for alert in alerts:
-        try:
-            cluster_id = _resolve_cluster_id(db, cluster or alert.cluster_hint)
-            results.append(route_and_notify(db, alert, cluster_id))
-        except Exception as exc:  # noqa: BLE001
-            db.rollback()
-            logger.warning("alert ingest: '%s' 처리 실패 — 건너뜀 (%s)", alert.alertname, exc)
-            errors.append(f"{alert.alertname}: {exc}")
-
-    try:
-        db.commit()
-    except Exception as exc:  # noqa: BLE001
-        db.rollback()
-        logger.exception("alert ingest: commit 실패 (%s)", exc)
-        raise HTTPException(status_code=500, detail=f"알람 저장 실패: {exc}") from exc
-
-    return {"received": len(alerts), "processed": len(results), "errors": errors, "results": results}
 
 
 @ingest_router.post("/snapshot/ingest", status_code=201)

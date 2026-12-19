@@ -12,7 +12,7 @@ import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
 import { DEVOPS_ICON, LevelIcon, ManagerDevopsDialog } from '@/components/manager';
-import { BTN, alarmHref, devopsKind } from '@/components/manager/shared';
+import { BTN, devopsKind } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteManagerDevops, useManagerDevopsDetail, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
@@ -120,7 +120,7 @@ export function ManagerDevopsPage() {
     return (
       <PageShell density="hub">
         <EmptyState title="DevOps 서비스를 찾을 수 없음" description={q.isError ? formatApiError(q.error) : undefined}
-          action={{ label: 'DevOps Manager', onClick: () => navigate('/') }} />
+          action={{ label: 'DevOps Manager', onClick: () => navigate('/manager') }} />
       </PageShell>
     );
   }
@@ -166,7 +166,7 @@ export function ManagerDevopsPage() {
     try {
       await del.mutateAsync({ kind, id: s.id });
       toast.success('DevOps 서비스 삭제됨', s.name);
-      navigate('/');
+      navigate('/manager');
     } catch (e) {
       toast.error('삭제 실패', formatApiError(e));
     }
@@ -177,7 +177,7 @@ export function ManagerDevopsPage() {
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
       <nav aria-label="위치" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-        <Link to="/" className="hover:text-foreground hover:underline">DevOps Manager</Link>
+        <Link to="/manager" className="hover:text-foreground hover:underline">DevOps Manager</Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         <span>DevOps 관리 서비스</span>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -194,7 +194,7 @@ export function ManagerDevopsPage() {
         actions={(
           <>
             <button type="button" className={BTN} disabled={!canOperate || busy} onClick={() => void collect()}
-              title={withHint(kind === 'isilon' ? '읽기 전용 isi 명령으로 쿼터·NFS 내보내기 수집' : '설정값 수집 — 바뀐 값은 변경 이력·알람으로')}
+              title={withHint(kind === 'isilon' ? '읽기 전용 isi 명령으로 쿼터·NFS 내보내기 수집' : '설정값 수집 — 바뀐 값은 변경 이력으로')}
               aria-label={ariaWithHint('지금 수집')}>
               <RefreshCw className={cn('h-4 w-4', busy && 'animate-spin')} aria-hidden="true" />지금 수집
             </button>
@@ -212,12 +212,11 @@ export function ManagerDevopsPage() {
           </>
         )} />
 
-      {s.level !== 'ok' && (s.reasons.length > 0 || s.alerts.critical + s.alerts.warning > 0) && (
+      {s.level !== 'ok' && s.reasons.length > 0 && (
         <div role="status" className={cn('flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm',
           s.level === 'critical' ? 'border-status-critical/40 bg-status-critical/10' : s.level === 'warning' ? 'border-status-warning/40 bg-status-warning/10' : 'border-border bg-secondary')}>
           <LevelIcon level={s.level} />
-          <span className="min-w-0 flex-1">{[...s.reasons, s.alerts.critical + s.alerts.warning ? `열린 알람 ${s.alerts.critical + s.alerts.warning}` : ''].filter(Boolean).join(' · ')}</span>
-          {s.alerts.critical + s.alerts.warning > 0 && <Link to={alarmHref(null, s.name)} className="text-xs text-primary hover:underline">알람 인박스</Link>}
+          <span className="min-w-0 flex-1">{s.reasons.join(' · ')}</span>
         </div>
       )}
 

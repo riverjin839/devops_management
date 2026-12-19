@@ -1,71 +1,41 @@
-// 「DevOps 관리 서비스」 — 클러스터 목록 아래. 종류별 묶음(Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus)마다 가장 나쁜 상태·개수·등록(+),
-// 문제 있는 인스턴스만 보이고 정상은 「정상 N개」 한 줄로 접는다. 이름을 누르면 상세(`/manager/devops/:kind/:id`).
+// 「DevOps 서비스」 — 클러스터 시트 옆. Jenkins·ArgoCD·Keycloak·Isilon NAS·Nexus 인스턴스를 한 시트에 — 문제 있는 것이 위,
+// 정상은 「정상 N개」 한 줄로 접는다(종류는 아이콘·hover). 이름을 누르면 상세(`/manager/devops/:kind/:id`).
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Settings2 } from 'lucide-react';
+import { ChevronRight, Plus, Settings2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/common';
+import { EmptyState } from '@/components/common/EmptyState';
+import { MacCard } from '@/components/ui/MacCard';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useSaveManagerDevopsSettings } from '@/hooks/useManager';
-import { formatApiError } from '@/lib/utils';
-import type { ManagerCluster, ManagerDevopsKind, ManagerDevopsList as DevopsList, ManagerDevopsRow, ManagerDevopsSettings } from '@/types';
-import { AlarmBadge, LevelIcon } from './badges';
+import { cn, formatApiError } from '@/lib/utils';
+import type { ManagerCluster, ManagerDevopsList as DevopsList, ManagerDevopsRow, ManagerDevopsSettings } from '@/types';
+import { LevelIcon } from './badges';
 import { ManagerDevopsDialog } from './ManagerDevopsDialog';
 import { DEVOPS_ICON } from './devopsIcons';
-import { BTN, BTN_PRIMARY, DEVOPS_KINDS, LEVEL_RANK, devopsHref } from './shared';
+import { BTN, BTN_PRIMARY, LEVEL_RANK, SHEET_TD, SHEET_TH, devopsHref, devopsKind } from './shared';
 
 const ICON_BTN = 'grid h-6 w-6 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 
-function DevopsLine({ s }: { s: ManagerDevopsRow }) {
+function DevopsRow({ s }: { s: ManagerDevopsRow }) {
   const Icon = DEVOPS_ICON[s.kind];
+  const kind = devopsKind(s.kind).label;
   return (
-    <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
-      <LevelIcon level={s.level} />
-      <Link to={devopsHref(s.kind, s.id)} title={s.reasons.join('\n') || s.endpoint || s.name}
-        className="flex min-w-0 items-center gap-1.5 text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <span className="truncate hover:underline">{s.name}</span>
-        {s.version && <span className="shrink-0 rounded-md border border-border px-1 text-xs text-muted-foreground">{s.version}</span>}
-      </Link>
-      <AlarmBadge critical={s.alerts.critical} warning={s.alerts.warning} />
-    </div>
-  );
-}
-
-function worst(list: ManagerDevopsRow[]) {
-  return list.reduce<ManagerDevopsRow['level']>((w, s) => (LEVEL_RANK[s.level] < LEVEL_RANK[w] ? s.level : w), 'ok');
-}
-
-function KindGroup({ kind, label, items, onAdd, canOperate, hint }: {
-  kind: ManagerDevopsKind; label: string; items: ManagerDevopsRow[]; onAdd: () => void; canOperate: boolean; hint: (s: string) => string;
-}) {
-  const [all, setAll] = useState(false);
-  const Icon = DEVOPS_ICON[kind];
-  const bad = items.filter((s) => s.level !== 'ok');
-  const shown = all ? items : bad;
-  const addLabel = `${label} 등록`;
-  return (
-    <div className="border-b border-border last:border-b-0">
-      <div className="flex items-center gap-2 bg-secondary/40 py-1 pl-1.5 pr-2 text-xs text-muted-foreground">
-        <LevelIcon level={items.length ? worst(items) : 'ok'} className="h-3.5 w-3.5" />
-        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-        <span className="font-semibold text-foreground">{label}</span>
-        <span className="tabular-nums">{items.length}</span>
-        <button type="button" className={`${ICON_BTN} ml-auto`} onClick={onAdd} disabled={!canOperate}
-          title={hint(addLabel)} aria-label={addLabel}>
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
-      {items.length === 0 && <div className="py-1 pl-7 pr-2 text-xs text-muted-foreground">등록 없음</div>}
-      {shown.map((s) => <DevopsLine key={s.id} s={s} />)}
-      {!all && items.length > bad.length && (
-        <button type="button" onClick={() => setAll(true)} aria-expanded={false}
-          className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <LevelIcon level="ok" />
-          <span className="text-xs text-muted-foreground">정상 {items.length - bad.length}개</span>
-        </button>
-      )}
-    </div>
+    <tr className="hover:bg-secondary/40">
+      <td className={SHEET_TD}><LevelIcon level={s.level} /></td>
+      <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
+        <Link to={devopsHref(s.kind, s.id)} title={[kind, s.version, s.endpoint].filter(Boolean).join(' · ')}
+          className="flex min-w-0 items-center gap-1.5 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" role="img" aria-label={kind} />
+          <span className="truncate">{s.name}</span>
+        </Link>
+      </th>
+      <td className={cn(SHEET_TD, 'truncate', s.level === 'critical' ? 'text-status-critical' : s.level === 'warning' ? 'text-status-warning' : 'text-muted-foreground')}
+        title={s.reasons.join('\n') || undefined}>
+        {s.level === 'ok' ? s.version ?? '' : s.reasons[0] ?? '확인 필요'}
+      </td>
+    </tr>
   );
 }
 
@@ -119,36 +89,60 @@ export function ManagerDevopsList({ data, clusters, isAdmin }: {
 }) {
   const navigate = useNavigate();
   const { canOperate, withHint } = useCanOperate();
-  const [reg, setReg] = useState<ManagerDevopsKind | null>(null);
+  const [reg, setReg] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [openOk, setOpenOk] = useState(false);
   const items = data?.items ?? [];
+  const bad = items.filter((s) => s.level !== 'ok').sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
+  const ok = items.filter((s) => s.level === 'ok');
   return (
-    <section aria-label="DevOps 관리 서비스" className="flex flex-col gap-2">
-      <div className="flex items-center gap-1">
-        <h2 className="text-sm font-semibold text-muted-foreground">DevOps 관리 서비스</h2>
-        <span className="ml-auto flex items-center gap-0.5">
+    <MacCard title="DevOps 서비스" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{items.length}</span>}
+      bodyPadding="p-0"
+      actions={(
+        <span className="flex items-center gap-0.5">
           {isAdmin && data && (
             <button type="button" className={ICON_BTN} onClick={() => setSettings(true)} title="임계치" aria-label="DevOps 서비스 임계치">
               <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           )}
-          <button type="button" className={ICON_BTN} onClick={() => setReg('jenkins')} disabled={!canOperate}
+          <button type="button" className={ICON_BTN} onClick={() => setReg(true)} disabled={!canOperate}
             title={withHint('DevOps 서비스 등록')} aria-label="DevOps 서비스 등록">
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </span>
-      </div>
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        {!data ? <div className="h-24 animate-pulse bg-secondary" /> : DEVOPS_KINDS.map((k) => (
-          <KindGroup key={k.key} kind={k.key} label={k.label} items={items.filter((s) => s.kind === k.key)}
-            onAdd={() => setReg(k.key)} canOperate={canOperate} hint={withHint} />
-        ))}
-      </div>
+      )}>
+      {!data ? <div className="h-24 animate-pulse bg-secondary" /> : items.length === 0 ? <EmptyState compact title="등록된 서비스 없음" /> : (
+        <table className="w-full table-fixed border-collapse text-sm">
+          <colgroup><col className="w-9" /><col className="w-[42%]" /><col /></colgroup>
+          <thead>
+            <tr>
+              <th scope="col" className={SHEET_TH}><span className="sr-only">상태</span></th>
+              <th scope="col" className={SHEET_TH}>서비스</th>
+              <th scope="col" className={SHEET_TH}>문제</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...bad, ...(openOk ? ok : [])].map((s) => <DevopsRow key={`${s.kind}:${s.id}`} s={s} />)}
+            {ok.length > 0 && (
+              <tr>
+                <td colSpan={3} className="p-0">
+                  <button type="button" aria-expanded={openOk} onClick={() => setOpenOk(!openOk)}
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                    <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 transition-transform', openOk && 'rotate-90')} aria-hidden="true" />
+                    <span className="shrink-0">정상 {ok.length}개</span>
+                    {!openOk && <span className="truncate">{ok.map((s) => s.name).join(' · ')}</span>}
+                  </button>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
       {reg && (
-        <ManagerDevopsDialog kind={reg} clusters={clusters} onClose={() => setReg(null)}
+        <ManagerDevopsDialog clusters={clusters} onClose={() => setReg(false)}
           onSaved={(kind, id) => navigate(devopsHref(kind, id))} />
       )}
       {settings && data && <SettingsDialog cur={data.settings} onClose={() => setSettings(false)} />}
-    </section>
+    </MacCard>
   );
 }

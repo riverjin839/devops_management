@@ -78,32 +78,10 @@ export function ApplySettingsDialog({ open, isAdmin, service, serviceLabel, onCl
                     <input type="checkbox" disabled={!isAdmin} checked={watch.enabled} onChange={(e) => setW({ enabled: e.target.checked })} />
                     주기 수집 켜기 — 설정 버전이 있는 클러스터의 정적 파드·cilium-config 를 K8S API 로 읽는다(containerd·kubelet 은 노드 파라미터 에이전트가 보고)
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    <Field label="수집 주기(분)">
-                      <input type="number" min={1} max={1440} className={INPUT} disabled={!isAdmin || !watch.enabled} value={watch.intervalMin}
-                        onChange={(e) => setW({ intervalMin: Number(e.target.value) || 5 })} aria-label="변경 감지 수집 주기(분)" />
-                    </Field>
-                    <Field label="변경 알람 심각도">
-                      <select className={INPUT} disabled={!isAdmin || !watch.changeAlert} value={watch.changeSeverity}
-                        onChange={(e) => setW({ changeSeverity: e.target.value as ServiceConfigWatchSettings['changeSeverity'] })} aria-label="변경 알람 심각도">
-                        <option value="info">info</option><option value="warning">warning</option><option value="critical">critical</option>
-                      </select>
-                    </Field>
-                    <Field label="드리프트 알람 심각도">
-                      <select className={INPUT} disabled={!isAdmin || !watch.driftAlert} value={watch.driftSeverity}
-                        onChange={(e) => setW({ driftSeverity: e.target.value as ServiceConfigWatchSettings['driftSeverity'] })} aria-label="드리프트 알람 심각도">
-                        <option value="info">info</option><option value="warning">warning</option><option value="critical">critical</option>
-                      </select>
-                    </Field>
-                  </div>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" disabled={!isAdmin} checked={watch.changeAlert} onChange={(e) => setW({ changeAlert: e.target.checked })} />
-                    변경 알람 — PEP 적용이 아닌 값 변경을 감지하면 알람
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" disabled={!isAdmin} checked={watch.driftAlert} onChange={(e) => setW({ driftAlert: e.target.checked })} />
-                    드리프트 알람 — 노드 값이 기준 버전과 다르면 열고, 맞아지면 닫는다
-                  </label>
+                  <Field label="수집 주기(분)">
+                    <input type="number" min={1} max={1440} className={INPUT} disabled={!isAdmin || !watch.enabled} value={watch.intervalMin}
+                      onChange={(e) => setW({ intervalMin: Number(e.target.value) || 5 })} aria-label="변경 감지 수집 주기(분)" />
+                  </Field>
                 </>
               )}
               <Field label="버전 이름 시간대 · 모든 서비스 공통" help="새 설정 버전의 이름(YYYYMMDD-HH:MM)을 이 시간대 시각으로 만든다. 이미 만든 이름은 바뀌지 않는다. IANA 이름(예: Asia/Seoul, UTC).">

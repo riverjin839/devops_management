@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react';
 import {
   Boxes, Gauge, Activity, ScrollText, Zap, ClipboardCheck,
-  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Waves, Route, Layers, Binary, Server, ScanSearch, Sparkles, HeartPulse,
+  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Waves, Route, Layers, Binary, Server, ScanSearch, Sparkles, HeartPulse, History,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
+import { K8sChangesPage } from '@/pages/K8sChangesPage';
 import { K8sAllocationPage } from '@/pages/K8sAllocationPage';
 import { K8sLogsPage } from '@/pages/K8sLogsPage';
 import { IncidentAnalysisPage } from '@/pages/IncidentAnalysisPage';
@@ -31,12 +32,13 @@ import { AnsibleConsolePage } from '@/pages/AnsibleConsolePage';
  * `logs`·`diagnose` 는 탭에서 뺀 숨은 뷰의 묶음이다 — `HUB_CATEGORIES` 에 없어 탭·`[ ]` 이동에 나오지 않고,
  * 다른 화면의 링크(파드 로그 열기·Cilium 데이터패스 등)로만 열린다(2026-12-04).
  */
-export type HubCategory = 'status' | 'nodes' | 'manage' | 'allocation' | 'checks' | 'config' | 'console' | 'logs' | 'diagnose';
+export type HubCategory = 'status' | 'nodes' | 'manage' | 'changes' | 'allocation' | 'checks' | 'config' | 'console' | 'logs' | 'diagnose';
 
 export const HUB_CATEGORIES: ReadonlyArray<{ id: HubCategory; label: string }> = [
   { id: 'status', label: '상태' },
   { id: 'nodes', label: '노드' },
   { id: 'manage', label: '상세 관리' },
+  { id: 'changes', label: '변경' },
   { id: 'allocation', label: '자원' },
   { id: 'checks', label: '점검' },
   { id: 'config', label: '구성' },
@@ -88,6 +90,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   // 노드 — K8S 상태·알람·에이전트·DC 위치·유지보수를 노드 단위로 모은 화면(2026-12-02, KM 패턴 유지보수 모드).
   { id: 'nodes', category: 'nodes', label: '노드', icon: Server, navKey: '/nodes', component: NodesPage },
   { id: 'manage', category: 'manage', label: 'K8S 상세 관리', icon: Boxes, navKey: '/k8s-manage', component: K8sManagePage },
+  // 리소스 변경 이력(diff)·경고 이벤트 시간축 — 상세 관리와 같은 접근 권한.
+  { id: 'changes', category: 'changes', label: '변경', icon: History, navKey: '/k8s-manage', component: K8sChangesPage },
   { id: 'allocation', category: 'allocation', label: 'K8S 자원 관리', icon: Gauge, navKey: '/k8s-allocation', component: K8sAllocationPage },
   { id: 'logs', category: 'logs', label: '파드 로그', icon: ScrollText, navKey: '/k8s-logs', component: K8sLogsPage },
   { id: 'incident', category: 'logs', label: 'AI 장애 분석', icon: Zap, navKey: '/incident-analysis', component: IncidentAnalysisPage },

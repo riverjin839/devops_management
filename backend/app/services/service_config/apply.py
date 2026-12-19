@@ -555,10 +555,6 @@ def _finish(db: Session, cluster: Cluster, run: ServiceConfigApplyRun, log: RunL
     run.log_lines = list(log.lines)
     run.node_results = list(results)
     db.commit()
-    if run.service != "linux":  # 적용으로 값·기준 버전이 바뀌었으니 드리프트 알람을 다시 맞춘다(LINUX 는 에이전트가 맡음)
-        from app.services.service_config import watch as W
-
-        W.sync_drift(db, cluster, (run.service,))
     return run_out(run)
 
 

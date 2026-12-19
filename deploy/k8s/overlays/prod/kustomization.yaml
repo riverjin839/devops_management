@@ -9,6 +9,18 @@ resources:
   - ../../base
 
 patches:
+  # 앱 Secret(k8s-monitor-secret)은 이 overlay 가 렌더링하지 않는다 — 값이 저장소에 남지 않게, 그리고 apply 가
+  # 클러스터에 미리 만든 Secret 을 덮어쓰지 않게. 만드는 법은 docs/DEPLOY_GUIDE.md §운영 앱 Secret, cd.yml 이 배포 전에 확인한다.
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: k8s-monitor-secret
+    target:
+      kind: Secret
+      name: k8s-monitor-secret
+
   # Increase replicas for production
   - patch: |-
       - op: replace
@@ -123,19 +135,6 @@ configMapGenerator:
     literals:
       - DEBUG=false
       - CHECK_INTERVAL_MINUTES=5
-
-# Production secrets should be managed externally (e.g., External Secrets, Sealed Secrets)
-# This is a placeholder - DO NOT commit real production secrets
-secretGenerator:
-  - name: k8s-monitor-secret
-    behavior: merge
-    literals:
-      - DATABASE_PASSWORD=CHANGE_ME_IN_PRODUCTION
-      - SECRET_KEY=CHANGE_ME_IN_PRODUCTION
-      - DATABASE_URL=postgresql://postgres:CHANGE_ME_IN_PRODUCTION@prod-postgres:5432/k8s_monitor
-      - REDIS_URL=redis://prod-redis:6379/0
-      - CELERY_BROKER_URL=redis://prod-redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://prod-redis:6379/0
 
 generatorOptions:
   disableNameSuffixHash: true

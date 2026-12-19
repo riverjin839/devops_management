@@ -390,7 +390,7 @@ async def _parallel_collect(
 
 
 def _service_config_watch(db: Session, cluster_id: UUID, components: list[str], source: str) -> None:
-    """서비스 구성 변경 감지 — 수집으로 저장된 스냅샷을 직전 것과 비교해 변경 이력·알람, 드리프트 알람 동기화. 실패는 삼킨다."""
+    """서비스 구성 변경 감지 — 수집으로 저장된 스냅샷을 직전 것과 비교해 변경 이력을 남긴다. 실패는 삼킨다."""
     try:
         from app.services.service_config import watch as W
 

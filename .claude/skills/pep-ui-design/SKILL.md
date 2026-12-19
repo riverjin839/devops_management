@@ -1,6 +1,6 @@
 ---
 name: pep-ui-design
-description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리기 전에 반드시 쓰는 디자인 원칙 스킬 — 카드 대신 엑셀 시트형 표, 핵심 단어와 버튼만(용어·설명은 hover), 같은 영역 기존 화면 패턴 재사용. "화면 만들어줘", "목업", "UI 구성", "디자인 맞춰줘", "카드 말고 표로", "심플하게", "AI 스럽지 않게" 요청이 오면 코드를 쓰기 전에 이 스킬부터 읽는다.
+description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리기 전에 반드시 쓰는 디자인 원칙 스킬 — 카드 대신 엑셀 시트형 표, 핵심 단어와 버튼만(용어·설명은 hover), 같은 영역 기존 화면 패턴 재사용. "화면 만들어줘", "목업", "UI 구성", "디자인 맞춰줘", "카드 말고 표로", "심플하게", "AI 스럽지 않게" 요청뿐 아니라 "디자인 개선", "화면 다듬기", "UI 점검", "디자인 리뷰", "보기 좋게", "UX 개선", "레이아웃 정리", "폴리시(polish)"처럼 대상이 모호한 화면·디자인 요청에서도 PEP 디자인 작업의 유일한 진입점으로 이 스킬을 먼저 읽는다(감사·DESIGN.md 운영은 이후 ux-ui-designer). 코드를 쓰기 전에 읽는다.
 ---
 
 # PEP UI 디자인 — 시트 우선 · 핵심 단어만 · 영역 패턴 먼저
@@ -25,7 +25,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - 첫 열은 상태(`LevelIcon`, 머리글은 `aria-label="상태"` 빈 칸), 다음 열은 식별자(링크 색 `text-primary`), 그다음 값 열.
 - 머리글은 길면 `sticky top-0`, 열이 많으면 가로 스크롤(`overflow-x-auto`) — 줄바꿈으로 행을 키우지 않는다.
 - 정렬·필터가 필요하면 머리글 클릭 정렬 + 시트 위 한 줄 필터(검색·상태 토글). 별도 필터 패널 금지.
-- 비교가 목적이면 **매트릭스 시트**(행 = 대상, 열 = 항목, 칸 = 상태, 정상은 회색·상태색은 이상에만, 사유는 칸 hover) — `components/manager/ManagerStatusGrid.tsx`.
+- 비교가 목적이면 **매트릭스 시트**(행 = 대상, 열 = 항목, 칸 = 상태, 정상은 회색·상태색은 이상에만, 사유는 칸 hover) — `components/manager/ManagerClusterSheet.tsx`(칸 = 상태 + 짧은 사유).
   단계·항목 수가 적으면 칸에 `n/m` 을 쓰는 표형 매트릭스 — `components/manager/lifecycle/LifecycleTab.tsx`.
 - 진행률은 막대 대신 `n/m` 숫자 열. 막대는 한 화면의 주 진행(실행 중 1개)에만.
 
@@ -39,13 +39,13 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 ### 3. 영역 패턴 먼저
 - 그리기 전에 **같은 영역 기존 화면 2~3개**를 읽고 공용 컴포넌트·상수를 찾는다(`DESIGN_SYSTEM.md` §12.12.3 표).
-  - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelIcon·AlarmBadge),ManagerClusterList.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
+  - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelIcon·AlarmBadge),ManagerLines.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
   - 클러스터 화면 실행형: §12.6.1 로그 중심 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
 - 같은 클래스를 새로 적지 않는다 — 상수가 있으면 import, 없으면 영역 `shared.ts` 에 올린다.
 
 ## 절차
 
-1. **영역 확인** — 새 화면이 어느 영역인지 정하고 위 원천 파일을 읽는다. `docs/SCREENS.md` 는 해당 섹션만 grep 으로.
+1. **영역 확인** — 새 화면이 어느 영역인지 정하고 위 원천 파일을 읽는다. 화면 명세는 `docs/screens/<slug>.md`(색인 `docs/SCREENS.md`).
 2. **모양 고르기** — 보여 줄 것이 "여러 대상"이면 시트, "대상 × 항목 비교"면 매트릭스 시트, "대상 하나의 속성"이면 키=값 블록, "실행"이면 §12.6.1.
    카드 그리드가 떠오르면 시트로 바꿀 수 없는 이유를 먼저 적는다(대개 없다).
 3. **글자 깎기** — 화면 글자를 전부 적고, 문장(~합니다/~됩니다)·용어 설명·보조 정보를 hover 로 옮긴다. 라벨은 1~2단어.

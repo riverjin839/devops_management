@@ -309,7 +309,7 @@ export function ServiceConfigSections({
                           <td className={`${TD} text-xs text-muted-foreground`}>{RESTART_LABEL[r.restartScope] ?? r.restartScope}</td>
                           <td className={TD}>
                             {st ? <StatusBadge variant={st.variant} label={st.label} /> : <span className="text-xs text-muted-foreground">일치</span>}
-                            <KeySignal paramKey={r.key} signal={signals?.[r.key]} />
+                            <KeySignal signal={signals?.[r.key]} />
                           </td>
                         </tr>
                       );

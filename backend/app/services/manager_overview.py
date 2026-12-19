@@ -2,10 +2,9 @@
 
 새로 수집하지 않는다. 이미 저장된 판정을 클러스터마다 모은다:
 
-- K8S 서비스 = 서비스 구성 상태(``service_config.status.service_status``) — 드리프트·알람·적용 실패·무응답 노드.
+- K8S 서비스 = 서비스 구성 상태(``service_config.status.service_status``) — 드리프트·적용 실패·무응답 노드.
 - 노드 OS = 서비스 구성의 LINUX(OS)·NIC 상태 + 최근 노드 인스펙터 실행 판정.
 - 점검 = 운영 점검 요약(``OpsCheckService.summarize``).
-- 알람 = 열린(firing·미확인) 알람 수.
 
 한 클러스터·한 서비스가 실패해도 나머지는 돌려준다(그 칸은 ``unknown`` + 사유). 결과는 클러스터별로
 잠깐(``_TTL``) 기억해 화면 여러 개가 같은 집계를 반복하지 않게 한다.
@@ -23,7 +22,6 @@ from datetime import datetime
 from typing import Any, Optional
 from uuid import UUID
 
-from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
@@ -78,14 +76,12 @@ def _service_rows(db: Session, cluster: Cluster, keys: tuple[str, ...]) -> list[
             rows.append({
                 "key": key, "label": label, "level": s["level"], "reasons": s["reasons"],
                 "drift_nodes": len(s["drift"]["nodes"]),
-                "alerts": s["alert_counts"]["critical"] + s["alert_counts"]["warning"],
-                "alert_counts": dict(s["alert_counts"]),
                 "offline_nodes": len(s["offline_nodes"]),
             })
         except Exception as exc:  # noqa: BLE001 — 한 서비스 실패가 나머지를 막지 않게
             db.rollback()
             rows.append({"key": key, "label": label, "level": "unknown", "reasons": [f"상태 판정 실패: {str(exc)[:120]}"],
-                         "drift_nodes": 0, "alerts": 0, "alert_counts": {"critical": 0, "warning": 0}, "offline_nodes": 0})
+                         "drift_nodes": 0, "offline_nodes": 0})
     return rows
 
 
@@ -106,57 +102,6 @@ def _inspector(db: Session, cluster: Cluster) -> Optional[dict[str, Any]]:
     return {"run_id": str(run.id), "seq": run.seq, "fail": fail, "warn": warn,
             "level": "critical" if fail else "warning" if warn else "ok",
             "finished_at": run.finished_at.isoformat() if run.finished_at else None}
-
-
-ALARM_ITEMS_LIMIT = 20
-
-
-def _alarm_owner(ev, app_by_alert: dict[str, dict[str, Any]]) -> Optional[dict[str, Any]]:
-    """알람이 어느 서비스·앱에서 났는가 — 서비스 구성 감시(labels.service)·노드 파라미터 에이전트(LINUX)·앱 서비스(리소스 일치)."""
-    from app.services.service_config.status import AGENT_SOURCE, WATCH_SOURCE
-
-    app = app_by_alert.get(str(ev.id))
-    if app:
-        return {"kind": "app", "id": app["id"], "name": app["name"]}
-    key = "linux" if ev.source == AGENT_SOURCE else str((ev.labels or {}).get("service") or "") if ev.source == WATCH_SOURCE else ""
-    if key and key in K8S_SERVICES + OS_SERVICES:
-        return {"kind": "service", "key": key}
-    return None
-
-
-def _alarms(db: Session, cluster: Cluster, app_rows: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
-    """열린 알람(firing·미확인) — 위험·경고 수 + 위험 먼저·최근 순 상위 ``ALARM_ITEMS_LIMIT`` 건(이름·대상·귀속 서비스/앱)."""
-    from app.models.alert_event import AlertEvent
-
-    out: dict[str, Any] = {"critical": 0, "warning": 0, "items": []}
-    base = (db.query(AlertEvent)
-            .filter(AlertEvent.cluster_id == cluster.id, AlertEvent.status == "firing", AlertEvent.acked.is_(False)))
-    try:
-        rows = (base.with_entities(AlertEvent.severity, func.count(AlertEvent.id))
-                .group_by(AlertEvent.severity).all())
-    except Exception:  # noqa: BLE001
-        db.rollback()
-        return out
-    for sev, n in rows:
-        out["critical" if sev == "critical" else "warning"] += int(n)
-    if not out["critical"] + out["warning"]:
-        return out
-    try:
-        evs = (base.order_by(case((AlertEvent.severity == "critical", 0), else_=1),
-                             AlertEvent.starts_at.desc().nullslast())
-               .limit(ALARM_ITEMS_LIMIT).all())
-    except Exception:  # noqa: BLE001 — 목록 실패는 개수만 남긴다
-        db.rollback()
-        return out
-    app_by_alert = {aid: a for a in (app_rows or []) for aid in a.get("alert_ids") or []}
-    out["items"] = [{
-        "id": str(ev.id), "alertname": ev.alertname,
-        "severity": "critical" if ev.severity == "critical" else "warning",
-        "summary": ev.summary, "namespace": ev.namespace, "resource": ev.resource,
-        "starts_at": ev.starts_at.isoformat() if ev.starts_at else None,
-        "owner": _alarm_owner(ev, app_by_alert),
-    } for ev in evs]
-    return out
 
 
 def _checks(db: Session, cluster: Cluster) -> dict[str, Any]:
@@ -196,9 +141,7 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
     app_rows = apps or []
     apps_level = worst([a["level"] for a in app_rows])
     checks = _checks(db, cluster)
-    alarms = _alarms(db, cluster, app_rows)
-    alarm_level = "critical" if alarms["critical"] else "warning" if alarms["warning"] else "ok"
-    level = worst([r["level"] for r in k8s] + [os_level, checks["level"], alarm_level, apps_level])
+    level = worst([r["level"] for r in k8s] + [os_level, checks["level"], apps_level])
     problems: list[str] = []
     if not has_kubeconfig:
         level = worst([level, "unknown"])
@@ -214,7 +157,7 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
         "os": {"level": os_level, "reasons": os_reasons, "services": os_rows, "inspector": insp,
                "os_label": os_extra["os_label"], "registered": os_extra["registered"]},
         "apps": {"level": apps_level, "items": app_rows},
-        "checks": checks, "alarms": alarms,
+        "checks": checks,
         "config_issues": sum(r["drift_nodes"] for r in k8s + os_rows),
     }
 
@@ -250,7 +193,7 @@ def overview(db: Session, visible) -> dict[str, Any]:
                           "os_label": None, "registered": False},
                    "apps": {"level": "ok", "items": []},
                    "checks": {"level": "ok", "status": "none", "critical": 0, "warning": 0, "total": 0, "problems": []},
-                   "alarms": {"critical": 0, "warning": 0, "items": []}, "config_issues": 0}
+                   "config_issues": 0}
         with _cache_lock:
             _cache[key] = (now + _TTL, row)
         out.append(row)

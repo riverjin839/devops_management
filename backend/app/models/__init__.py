@@ -11,6 +11,7 @@ from app.models.addon import Addon
 from app.models.check_log import CheckLog
 from app.models.core_bundle_snapshot import DailyCheckLog, CheckScheduleType
 from app.models.playbook import Playbook, PlaybookRun
+from app.models.ansible_adhoc import AnsibleAdhocRun
 from app.models.ansible_assets import AnsiblePlaybookFile, AnsibleInventory
 from app.models.metric_card import MetricCard
 from app.models.work_item import WorkItem
@@ -29,7 +30,7 @@ from app.models.workflow import Workflow, WorkflowStep, WorkflowEdge
 from app.models.work_guide import WorkGuide
 from app.models.ops_note import OpsNote
 from app.models.voc_post import VocPost
-from app.models.alarm_request import AlarmCatalogItem, AlarmRequest
+from app.models.notice import Notice
 from app.models.reaction import Reaction
 from app.models.management_server import ManagementServer
 from app.models.isilon_server import IsilonServer, IsilonCommand
@@ -68,6 +69,7 @@ from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
 from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, ManagerOsService
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
+from app.models.node_nic_daily import NodeNicDailySnapshot
 from app.models.cilium_datapath import CiliumBpfAgent, CiliumDatapathRun
 from app.models.node_inspector import NodeInspectCheck, NodeInspectRun
 from app.models.lifecycle import LifecycleClusterState
@@ -76,6 +78,7 @@ from app.models.llm_ops import (
     LlmOpsFinding, LlmOpsReport, LlmOpsRun, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal,
     LlmWikiSource,
 )
+from app.models.k8s_change import K8sResourceChange, K8sResourceState
 from app.models.service_config import (
     ServiceConfigApplyRun,
     ServiceConfigChange,
@@ -103,8 +106,6 @@ from app.models.service_arch_doc import (
 from app.models.work_item_time_block import WorkItemTimeBlock
 from app.models.user_jira_credential import UserJiraCredential
 from app.models.k8s_event import K8sEvent
-from app.models.alert_event import AlertEvent, SEVERITY_ORDER
-from app.models.alert_notify_rule import AlertNotifyRule
 from app.models.observability import (
     ObservabilityModule,
     ObservabilityMetric,
@@ -145,6 +146,7 @@ __all__ = [
     "DailyCheckLog",
     "CheckScheduleType",
     "Playbook",
+    "AnsibleAdhocRun",
     "PlaybookRun",
     "AnsiblePlaybookFile",
     "AnsibleInventory",
@@ -169,8 +171,7 @@ __all__ = [
     "WorkGuide",
     "OpsNote",
     "VocPost",
-    "AlarmCatalogItem",
-    "AlarmRequest",
+    "Notice",
     "ManagementServer",
     "IsilonServer",
     "IsilonCommand",
@@ -213,6 +214,7 @@ __all__ = [
     "ManagerDevopsMeta",
     "MaintenanceWindow",
     "NodeNicState",
+    "NodeNicDailySnapshot",
     "CiliumBpfAgent",
     "CiliumDatapathRun",
     "NodeInspectCheck",
@@ -228,6 +230,8 @@ __all__ = [
     "ServiceConfigGroup",
     "ServiceConfigApplyRun",
     "ServiceConfigChange",
+    "K8sResourceState",
+    "K8sResourceChange",
     "CommonServiceInstance",
     "CommonServiceCredential",
     "CommonServiceLink",
@@ -244,9 +248,6 @@ __all__ = [
     "WorkItemTimeBlock",
     "UserJiraCredential",
     "K8sEvent",
-    "AlertEvent",
-    "AlertNotifyRule",
-    "SEVERITY_ORDER",
     "ObservabilityModule",
     "ObservabilityMetric",
     "ObservabilitySnapshot",

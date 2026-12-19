@@ -1106,7 +1106,7 @@ def test_apply_api_requires_ssh_for_etcd_containerd(db, ctd_v2):
         app.dependency_overrides.pop(get_current_user, None)
 
 
-# ── 5단계: 서비스 상태(드리프트·알람·최근 변경) ──────────────────────────────
+# ── 5단계: 서비스 상태(드리프트·최근 변경) ──────────────────────────────
 
 def test_drift_rows_pure():
     from app.services.service_config import status as S
@@ -1118,18 +1118,17 @@ def test_drift_rows_pure():
                "expected": {"vm.swappiness": "10"}}]
     rows = S.drift_rows(values, scopes)
     assert [(r["node"], r["current"], r["expected"]) for r in rows] == [("w2", "60", "1")]
-    level, reasons = S.judge(1, [{"severity": "critical"}, {"severity": "warning"}], {"status": "failed", "version_no": 3}, [])
-    assert level == "critical" and len(reasons) == 4
-    assert S.judge(0, [], {"status": "succeeded", "version_no": 1}, [])[0] == "ok"
-    assert S.judge(0, [], None, ["w9"])[0] == "warning"
+    level, reasons = S.judge(1, {"status": "failed", "version_no": 3}, [])
+    assert level == "warning" and len(reasons) == 2
+    assert S.judge(0, {"status": "succeeded", "version_no": 1}, [])[0] == "ok"
+    assert S.judge(0, None, ["w9"])[0] == "warning"
 
 
-def test_service_status_drift_alerts_changes_and_api(db, linux_v1):
+def test_service_status_drift_changes_and_api(db, linux_v1):
     from fastapi.testclient import TestClient
 
     from app.auth.deps import get_current_user
     from app.main import app
-    from app.models.alert_event import AlertEvent
     from app.models.os_param_change import OsParamChange
     from app.models.service_config import ServiceConfigGroup
     from app.services.service_config import status as S
@@ -1154,24 +1153,18 @@ def test_service_status_drift_alerts_changes_and_api(db, linux_v1):
         db.commit()
         st = S.service_status(db, c, "linux")
         assert st["drift"]["nodes"] == []
-        # 노드에서 ip_forward 를 0 으로 — 에이전트 알람·변경 이력이 키 신호로
+        # 노드에서 ip_forward 를 0 으로 — 변경 이력이 키 신호로
         _add_snap(db, c, "node_params:w1", {"runtime": {"vm.swappiness": "1", "net.core.somaxconn": "4096",
                                                          "net.ipv4.tcp_max_syn_backlog": "4096", "net.ipv4.ip_forward": "0"}})
-        db.add(AlertEvent(cluster_id=c.id, source="node-param-agent", fingerprint=uuid.uuid4().hex[:32],
-                          alertname="NodeParamBaselineViolation", severity="critical", status="firing", resource="w1",
-                          labels={"param": "net.ipv4.ip_forward"}, starts_at=datetime.utcnow()))
-        db.add(AlertEvent(cluster_id=c.id, source="node-param-agent", fingerprint=uuid.uuid4().hex[:32],
-                          alertname="NodeParamChanged", severity="critical", status="firing", resource="w1",
-                          labels={"params": "net.ipv4.ip_forward"}, acked=True, starts_at=datetime.utcnow()))
         db.add(OsParamChange(cluster_id=c.id, node="w1", param="net.ipv4.ip_forward", old_value="1", new_value="0",
                              change_type="changed", detected_at=datetime.utcnow()))
         db.commit()
         st = S.service_status(db, c, "linux")
-        assert st["level"] == "critical" and st["drift"]["nodes"] == ["w1"]
+        assert st["level"] == "warning" and st["drift"]["nodes"] == ["w1"]
         sig = next(s for s in st["key_signals"] if s["key"] == "net.ipv4.ip_forward")
-        assert sig["alerts"] == {"critical": 1, "warning": 0}  # 확인된 알람은 빠진다
+        assert "alerts" not in sig
         assert sig["last_change"]["new_value"] == "0" and st["recent_changes"][0]["node"] == "w1"
-        assert S.all_status(db, c)["services"]["linux"]["level"] == "critical"
+        assert S.all_status(db, c)["services"]["linux"]["level"] == "warning"
 
         viewer = SimpleNamespace(id=uuid.uuid4(), username="v", role="viewer", is_active=True, tenant_ids=[])
         app.dependency_overrides[get_current_user] = lambda: viewer
@@ -1185,7 +1178,6 @@ def test_service_status_drift_alerts_changes_and_api(db, linux_v1):
         from app.auth.deps import get_current_user as _g
         app.dependency_overrides.pop(_g, None)
         db.rollback()
-        db.query(AlertEvent).filter(AlertEvent.cluster_id == c.id).delete(synchronize_session=False)
         db.query(OsParamChange).filter(OsParamChange.cluster_id == c.id).delete(synchronize_session=False)
         db.query(ServiceConfigGroup).filter(ServiceConfigGroup.cluster_id == c.id).delete(synchronize_session=False)
         db.commit()
@@ -1468,7 +1460,7 @@ def test_settings_backup_dir_inside_manifest_dir_rejected(db):
         A.set_settings(db, {"kubelet_restart_cmd": "systemctl restart kubelet\nreboot"})
 
 
-# ── 7단계: 변경 감지·알람(비 LINUX) ──────────────────────────────────────────
+# ── 7단계: 변경 감지(비 LINUX) ──────────────────────────────────────────
 
 def test_watch_diff_snapshots_pure():
     from app.services.service_config import watch as W
@@ -1486,32 +1478,21 @@ def test_watch_diff_snapshots_pure():
     assert W.services_of("static_pod:etcd:cp-1") == ["etcd"]
 
 
-def _alerts(db, c, name=None, status="firing"):
-    from app.models.alert_event import AlertEvent
-
-    q = db.query(AlertEvent).filter(AlertEvent.cluster_id == c.id, AlertEvent.source == "service-config",
-                                    AlertEvent.status == status)
-    if name:
-        q = q.filter(AlertEvent.alertname == name)
-    return q.all()
-
-
 @pytest.fixture
 def watch_cleanup(db, cluster):
     yield cluster
-    from app.models.alert_event import AlertEvent
     from app.models.app_setting import AppSetting
     from app.models.service_config import ServiceConfigChange
 
     db.rollback()
-    db.query(AlertEvent).filter(AlertEvent.cluster_id == cluster.id).delete(synchronize_session=False)
     db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == cluster.id).delete(synchronize_session=False)
     db.query(AppSetting).filter(AppSetting.key.in_(["service_config.watch", "service_config.watch_state"])).delete(synchronize_session=False)
     db.commit()
 
 
-def test_watch_change_history_alerts_and_drift(db, watch_cleanup):
+def test_watch_change_history_and_drift(db, watch_cleanup):
     from app.models.service_config import ServiceConfigChange
+    from app.services.service_config import status as S
     from app.services.service_config import view as V
     from app.services.service_config import watch as W
 
@@ -1522,8 +1503,8 @@ def test_watch_change_history_alerts_and_drift(db, watch_cleanup):
         W.store_and_watch(db, c, f"containerd_config:{h}", "runtime", "2", {"flat": flat}, now, "ssh")
     db.commit()
     V.import_v1(db, c, "containerd", "tester")
-    assert W.sync_drift(db, c, ["containerd"]) == {"opened": 0, "resolved": 0}
-    # 노드에서 직접 바뀜(에이전트 보고) → 변경 이력 + 변경 알람 + 드리프트 알람
+    assert S.drift(db, c, "containerd")["nodes"] == []
+    # 노드에서 직접 바뀜(에이전트 보고) → 변경 이력 + 드리프트
     changed = dict(flat)
     changed['plugins."io.containerd.grpc.v1.cri".max_concurrent_downloads'] = "9"
     assert W.store_and_watch(db, c, "containerd_config:10.0.1.1", "runtime", "2", {"flat": changed},
@@ -1532,32 +1513,19 @@ def test_watch_change_history_alerts_and_drift(db, watch_cleanup):
     rows = db.query(ServiceConfigChange).filter(ServiceConfigChange.cluster_id == c.id).all()
     assert [(r.node, r.key, r.old_value, r.new_value, r.source) for r in rows] == [
         ("10.0.1.1", "max_concurrent_downloads", "3", "9", "agent")]
-    assert len(_alerts(db, c, "ServiceConfigChanged")) == 1
-    assert W.sync_drift(db, c, ["containerd"])["opened"] == 1
-    drift = _alerts(db, c, "ServiceConfigDrift")
-    assert len(drift) == 1 and drift[0].labels["param"] == "max_concurrent_downloads" and drift[0].resource == "10.0.1.1"
-    assert W.sync_drift(db, c, ["containerd"])["opened"] == 0  # 상태 그대로면 다시 열지 않음
+    assert S.drift(db, c, "containerd")["nodes"] == ["10.0.1.1"]
     # 같은 스냅샷은 두 번 기록하지 않음
     assert W.after_store(db, c, "containerd_config:10.0.1.1", "agent") == []
-    # 적용으로 되돌림 → 변경 이력은 남되 변경 알람 없음, 드리프트 닫힘
+    # 적용으로 되돌림 → 변경 이력은 남고 드리프트 해소
     assert W.store_and_watch(db, c, "containerd_config:10.0.1.1", "runtime", "2", {"flat": flat},
                              now + timedelta(seconds=2), "apply")
     db.commit()
-    assert len(_alerts(db, c, "ServiceConfigChanged")) == 1
-    assert W.sync_drift(db, c, ["containerd"])["resolved"] == 1
-    assert not _alerts(db, c, "ServiceConfigDrift")
+    assert S.drift(db, c, "containerd")["nodes"] == []
     # 상태 신호(행 배지·요약)도 비 LINUX 서비스에서 동작
-    from app.services.service_config import status as S
     st = S.service_status(db, c, "containerd")
-    assert st["alert_counts"]["warning"] == 1 and st["recent_changes"][0]["source"] == "apply"
+    assert st["recent_changes"][0]["source"] == "apply"
     sig = {s["key"]: s for s in st["key_signals"]}
     assert sig["max_concurrent_downloads"]["last_change"]["new_value"] == "3"
-    # 알람 끄면 변경 알람·드리프트 알람 없음
-    W.set_settings(db, {"change_alert": False, "drift_alert": False})
-    assert W.store_and_watch(db, c, "containerd_config:10.0.1.2", "runtime", "2", {"flat": changed},
-                             now + timedelta(seconds=3), "agent")
-    db.commit()
-    assert len(_alerts(db, c, "ServiceConfigChanged")) == 1 and W.sync_drift(db, c, ["containerd"])["opened"] == 0
 
 
 def test_watch_agent_files_ingest(db, watch_cleanup):
@@ -1615,8 +1583,8 @@ def test_watch_dispatch_due_and_collect_cluster(db, watch_cleanup, monkeypatch):
     monkeypatch.setattr(A, "k8s_apis", lambda cl: (core, core))
     out = W.collect_cluster(db, c)
     assert out["static_pods_changed"] == 4 and not out["errors"]
-    assert out["drift"]["opened"] >= 1  # routing-mode tunnel → native 드리프트
-    assert any(a.labels.get("service") == "cilium" for a in _alerts(db, c, "ServiceConfigChanged"))
+    rows = W.recent_changes(db, c, "cilium", now - timedelta(minutes=1))
+    assert any(r.key == "routing-mode" and r.new_value == "native" for r in rows)
     # kubeconfig 없음 → fail-safe
     monkeypatch.setattr(A, "k8s_apis", lambda cl: (_ for _ in ()).throw(RuntimeError("no kubeconfig")))
     out = W.collect_cluster(db, c)

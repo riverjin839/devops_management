@@ -8,12 +8,161 @@
 
 ## [Unreleased]
 
-1.155.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.168.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
 ### Removed
 
 - **DevOps Manager 상단 메뉴 「차트」 제거** — 클러스터 추이·관측 지표·실시간 이벤트 화면과 그 화면 전용 프런트엔드 코드(PromQL 메트릭 카드 패널 포함)를 지웠다. 옛 주소(`/cluster-trends`·`/observability`·`/k8s-events`, 클러스터 화면 `trends`·`metrics`·`events` 뷰)는 클러스터 상태 탭으로 이동한다.
-- **클러스터 화면 점검 ▸ 점검 항목·OS 파라미터 감시 화면 제거** — 옛 주소 `checks` 는 K8S 인스펙터로, `os-param-watch` 는 상태 탭으로 이동한다. 상단 노드 메뉴의 「OS 파라미터 감시」, 서비스 구성의 변경 이력 링크·NIC 상태의 「에이전트 설치 화면으로」 버튼도 뺐다. 백엔드 수집·알람·API 는 그대로다.
+- **클러스터 화면 점검 ▸ 점검 항목·OS 파라미터 감시 화면 제거** — 옛 주소 `checks` 는 K8S 인스펙터로, `os-param-watch` 는 상태 탭으로 이동한다. 상단 노드 메뉴의 「OS 파라미터 감시」, 서비스 구성의 변경 이력 링크·NIC 상태의 「에이전트 설치 화면으로」 버튼도 뺐다. 백엔드 수집·API 는 그대로다.
+
+## [1.168.0] - 2026-12-18
+
+### Added
+- **K8S 상세 관리 ▸ Helm 릴리스 서랍** — 릴리스 「보기」가 리비전·values·비교 서랍을 연다. 리비전 시트(실패·진행 중만 상태색), 리비전별 사용자 values, 두 리비전 비교(values 경로별 이전·이후 + 매니페스트 리소스별 unified diff — Secret 값은 해시만), 이전 리비전으로 **롤백**(operator, 위험 확인, 실패 사유는 toast).
+  Backend: `GET /k8s/{id}/helm/releases/{ns}/{name}/history` · `.../values?revision=` · `.../diff?from=&to=` · `POST .../rollback`(operator, 감사 기록 `helm.rollback`). 목록·리비전·values·비교는 helm 바이너리 없이 릴리스 Secret(없으면 ConfigMap)을 K8S API 로 읽는다 — 지금까지 helm 이 이미지에 없어 503 이던 Helm 화면이 동작한다. 롤백만 helm CLI — 백엔드 이미지에 helm 을 넣었다(`HELM_VERSION`·폐쇄망 `HELM_MIRROR_URL`, 받지 못하면 건너뛰고 롤백만 503).
+- **K8S 상세 관리 서랍 ▸ 비교 탭** — 같은 리소스를 다른 클러스터들과 맞댄다. 클러스터마다 같음·다름 N·없음·오류(문제 먼저), 행을 누르면 이 클러스터 기준 diff. 정규화는 변경 이력과 같고(Secret 값은 해시) 클러스터가 정하는 값(clusterIP·nodePort·ipFamilies 등)은 뺀다. 볼 권한이 있고 kubeconfig 가 있는 클러스터만, 앞 20개.
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/compare`(클러스터별 실패는 그 행에만).
+
+## [1.167.0] - 2026-12-18
+
+### Added — 사내 토큰 SSO 로그인 (D-264)
+- 표준(OIDC/SAML)이 아닌 사내 통합로그인을 붙이는 「사내 토큰 SSO 로그인」 설정을 Settings ▸ 접근 제어에 추가했다. SSO 로그인 페이지를 거친 뒤 브라우저에 남은 토큰 쿠키(예: `AMTOKEN`)를 PEP 백엔드가 사내 IAM 검증 API 로 확인하고, 응답의 사번으로 PEP 계정에 로그인한다(없으면 선택적으로 자동 생성).
+- 로그인·검증 주소, 복귀 파라미터, 토큰 쿠키 이름, 요청 본문 JSON 템플릿(`{token}`·`{client_ip}`·`{client_id}`·`{service_key}`·`{cookie:이름}`), 응답 경로·성공 판정, Client ID·service key(암호화 저장·백업 마스킹)·CA 번들을 화면에서 넣는다 — DEV/PROD 는 값만 다르다.
+- 「연결 확인」은 관리자 브라우저의 토큰 쿠키(또는 직접 넣은 토큰)로 검증 API 를 불러 보고, 토큰처럼 보이는 값을 가린 응답 원문을 보여 줘 경로를 정할 수 있게 한다.
+- 「자동 진입」을 켜면 로그인 안 된 사용자를 로그인 폼 없이 SSO 로그인 페이지로 보낸다. 비밀번호 로그인은 `/login?local=1`, SSO 실패로 돌아오면 자동 진입하지 않는다.
+- OIDC·토큰 SSO 가 같은 계정 자동 생성 로직(`services/sso_accounts.py`)을 쓴다.
+
+### Added — 문서 허브 1단계: 문서 색인(`/documents`)
+- `/documents` 가 문서(WorkGuide)·시트·운영 노트·명령어·마인드맵·위키 페이지·위키 원본·서비스 아키텍처·운영 리포트·트렌드를 한 시트로 보여준다. 종류 칩(볼 수 있는 건수), 상태 필터(확인 필요/정상), 문제 행 먼저·「정상 N개」 접기. 문서 행의 Confluence 게시·다시 가져오기·일괄 재게시는 그대로다.
+- `GET /api/v1/docs/index`·`/docs/index/summary` — 종류별 어댑터가 원래 목록 API 와 같은 가시 범위(테넌트·클러스터)를 따른다(`services/doc_index.py`).
+- `/docs`(옛 지식 허브)는 `/documents` 로 redirect 하고 `KnowledgeHubPage` 를 지웠다. 서비스×유형 매트릭스는 설계 §7 결정 뒤에 붙인다.
+- 통합 문서 계획의 `/assistant/docs` 내용을 문서 허브로 옮겼다: 문서 열람 `/documents/:kind/:id`(본문 + 묻기·관련·정보 — 묻기는 어시스턴트 새 대화에 질문과 문서 본문 첨부를 채운다, 관련은 저장된 임베딩 거리순), 「새 문서」 종류 고르기, 어시스턴트 사이드바 문서 관리 옆 「확인 필요」 건수.
+- 어시스턴트 도구 `docs_search`(지식, 읽기) — 가이드·운영 노트·위키·내부 문서는 RAG, 아키텍처 문서·운영 리포트·명령어는 낱말로 찾는다(가시 범위는 문서 허브와 같다). 걸음에 인용 `{kind,id,title,heading,line_range,snippet}` 을 실어 저장하고, 답 아래 「인용 문서」 시트(#·제목·종류·위치)에서 열람 화면 `/documents/:kind/:id` 로 연다. 기본 기능 「파드 장애 분석」「vLLM 튜닝 점검」은 새로 설치할 때 `wiki_search` 대신 쓴다. `wiki_search`·`ops_notes_search` 는 기존 기능 호환을 위해 남긴다.
+
+### Added — 화면 스크린샷 회귀 보고 CI
+
+- 프론트엔드를 바꾼 PR 마다 `visual.yml` 이 base·head 프론트를 같은 러너·같은 백엔드로 찍어(13 화면 × `manager`·`dark`) 바뀐 화면을 job summary 에 표로, 원본·diff 이미지를 `visual-diff` 아티팩트로 남긴다. 보고만 하고 PR 을 막지 않는다. 로컬에서는 `scripts/visual/screenshot_diff.py` 로 같은 비교를 돌린다. 앱 동작 변경 없음.
+
+## [1.166.6] - 2026-12-18
+
+### Fixed — 운영·Helm 배포 Secret 평문 제거
+
+- `deploy/k8s/overlays/prod` 가 `SECRET_KEY`·DB 비밀번호 `CHANGE_ME_IN_PRODUCTION` 을 렌더링해, `cd.yml` 배포 때마다 클러스터의 Secret 을 덮어쓰고 SECRET_KEY 기동 가드에 걸리던 것을 없앴다. prod 는 미리 만든 `k8s-monitor-secret` 을 참조하고, `cd.yml` 이 배포 전에 필수 키와 SECRET_KEY 강도를 확인한다. 예전 `prod-k8s-monitor-secret` 은 이관이 필요하다(`docs/DEPLOY_GUIDE.md` §운영 앱 Secret).
+- Helm `values-prod.yaml`·`values-airgap.yaml` 의 평문 값을 없애고 `secrets.existingSecret`(`k8s-monitor-app-secret`)을 참조하게 했다. `values-airgap.yaml` 은 `DEBUG=false` 로 바꿔 기동 가드를 켰다. 기존 Helm 설치는 업그레이드 전에 Secret 을 복사해야 한다(§Helm 앱 Secret).
+
+## [1.166.5] - 2026-12-18
+
+### Fixed — 폐쇄망 배포 Secret 평문 제거
+
+- `deploy/k8s/overlays/airgap` 이 `SECRET_KEY=airgap-secret-key-change-this`·DB 비밀번호 `postgres` 를 평문으로 렌더링하던 것을 없앴다. 앱 Secret 은 `scripts/deploy/deploy-airgap.sh` 가 배포 직전에 무작위 값으로 만들고, 이미 있으면 재사용한다.
+- airgap overlay 를 `DEBUG=false` 로 바꿔 SECRET_KEY 기동 가드(기본값·32자 미만이면 기동 거부)를 켰다. 예전 overlay 로 만든 약한 키가 남은 설치는 배포가 멈추고 안내가 나온다 — `ROTATE_SECRET_KEY=1` 로 새 키를 만들면 저장한 자격증명(Jira·Isilon·LLM 키 등)은 다시 입력해야 한다.
+- `deploy-airgap.sh` 의 overlay 경로(`k8s/overlays/airgap` → `deploy/k8s/overlays/airgap`)가 깨져 `deploy` 가 동작하지 않던 것을 고쳤다.
+
+## [1.166.4] - 2026-12-18
+
+### Docs — DESIGN.md 명세 요약 제거
+
+- 범용 디자인 스킬용이던 `DESIGN.md` 앞부분 Colors·Typography·Components 명세 요약과 `PRODUCT.md` 의 `impeccable` 스키마 표식을 걷어냈다(D-263). 규격은 `DESIGN_SYSTEM.md`, 불변 규칙은 `frontend/CLAUDE.md` 한 곳에만 둔다. 앱 동작 변경 없음.
+
+## [1.166.3] - 2026-12-18
+
+### Docs — backend/CLAUDE.md 다이어트
+- `backend/CLAUDE.md` 의 도메인별 모델 지도(한 줄 최장 3,600자)를 `docs/BACKEND_REFERENCE.md` §Model Families 로 옮기고, 코드 작성 규칙(DC 인벤토리 쓰기 경로·접근 판정)만 남겼다(24KB → 12KB). 앱 동작 변경 없음.
+
+## [1.166.2] - 2026-12-18
+
+### Docs — 디자인 작업 진입점 결정 등록
+
+- 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`)과 `impeccable-*` 에이전트 아카이브, 화면 작업 진입점 `pep-ui-design` 단일화를 결정 D-263 으로 `docs/DECISIONS.md`·`docs/design/audits/R4-16.md` 에 등록했다. 앱 동작 변경 없음.
+
+## [1.166.1] - 2026-12-18
+
+### Docs — 결정 대장(`docs/DECISIONS.md`)
+
+- 흩어진 D-번호(D-001~D-260)를 한 표로 모으고 현행 여부(유효·대체됨→D-xxx·확인 필요)를 매겼다. 번호가 없던 두 결정을 새로 발급했다 — D-261 실행 로그 패널 제거·오류는 토스트(2026-12-14), D-262 기본 테마 Manager 클래식(2026-12-11).
+- 문서끼리 어긋나던 결정을 D-번호 참조로 맞췄다 — `PRODUCT.md`(실행 로그·글꼴 미결정), `DESIGN.md`(기본 테마·글꼴 스택·실행 버튼), `DESIGN_SYSTEM.md`(기본 테마), `docs/SCREENS.md`(폐기된 「실행 로그 / 로그 보기」 서술 78줄).
+- 보강: D-134·D-164·D-242·D-245 를 「일부 대체」로 바로잡고 D-001~D-010 결정일(1회차 감사 2026-07-19)을 채웠다. `DESIGN_SYSTEM.md` 머리말의 「테마 4종·기본 `light`」, `DESIGN.md` §1.2 `RunLogPanel` 지표, `SCREENS.md` 실행 로그 표시 설정 문구를 D-261·D-262 에 맞췄다.
+
+## [1.166.0] - 2026-12-18
+
+### Changed — K8S MANAGER ▸ NIC 탭 목업 반영
+
+- 열 순서를 Node · Bond · Iface · 제조사 · Ring RX/TX · 채널 · LACP · 변경 · Link 로 바꾸고, 링크 상태를 맨 뒤 Link 열로 뺐다. 노드 안 행은 bond0 부터 정렬.
+- 머리글을 누르면 그 열의 셀렉트가 열린다 — 오름차순·내림차순 정렬과 열 값으로 거르기.
+- 전체/문제만 버튼과 기준일 선택을 없앴다. 「변경」은 가장 최근 일 스냅샷(00:30) 대비.
+- 실시간 버튼이 켜짐(초록)·멈춤(회색 「멈춤」)을 색으로 구분한다.
+
+## [1.165.0] - 2026-12-18
+
+### Changed
+- K8S 화면(`/manager`) 클러스터 시트: 클러스터 이름 옆 개수 배지(구성 문제·AI 이슈)를 뺐다 — 문제는 각 열 칸의 상태 표시로만 보인다.
+
+## [1.164.0] - 2026-12-18
+
+### Added
+- **K8S MANAGER ▸ NIC 탭** — 클러스터를 골라 노드 물리 NIC 를 시트 한 장으로 본다: Node · Iface · Bond · LACP(Rate·해시·miimon·Aggregator) · 제조사 · Ring RX/TX 현재·최대 · 채널 · 전일 대비 변경. 문제 노드가 먼저 오고 정상 노드는 접힌다. 머리글을 누르면 그 열로 정렬된다. 실시간(1분마다 갱신, 멈춤 가능)과 기준일(매일 00:30 일 스냅샷, 90일 보관) 두 보기, 검색·문제만·CSV. 노드 에이전트(Python·Rust)와 SSH 수집이 NIC 의 PCI 제조사 ID 를 함께 읽는다. Backend: `GET /nic-watch/clusters/{id}/inventory` · `services/nic_watch/inventory.py` · `models/node_nic_daily.py` · beat `nic-daily-snapshot`. Frontend: `components/manager/ManagerNicTab.tsx` · `lib/landing.ts`(홈과 같은 뒤 빛 번짐).
+
+## [1.163.0] - 2026-12-18
+
+### Changed
+- 글꼴: 전 화면·새 화면 Pretendard 고정 — 설정 > 화면 UI 설정 > 페이지 스타일의 폰트 선택(Outfit·Geist·명조 등)을 없애고 예전에 저장된 페이지 글꼴은 무시한다. Outfit·Geist 번들 삭제, 시트 인쇄도 Pretendard, ESLint 가 다른 글꼴 지정(`font-serif`·`font-[..]`·`font-family`)을 막는다(고정폭·시트 셀 글꼴만 예외).
+- K8S 화면(`/manager`): 「AI 운영」 탭과 「DevOps 서비스」 카드를 화면에서 뺐다 — 클러스터 시트가 전체 폭을 쓴다. AI 운영·DevOps 서비스 목록은 알림·설정 링크가 쓰는 주소(`?tab=ai`·`?tab=devops`)로만 열린다. 클러스터 시트의 상태 열과 카드 머리 상태별 개수도 지웠다.
+- 상단바 클러스터 셀렉트: 목록은 클러스터 이름만(상태·버전·노드 수는 hover), 맨 위 요약 줄 삭제, 글자 폭에 맞춘 반투명 상자(모서리는 모서리 설정과 무관하게 둥글게).
+- 메인 레일: 펼친 레일의 홈은 큰 아이콘 + 「DEVOPS / MANAGER」 두 줄, K8S(등록 클러스터)·CICD(Jenkins·ArgoCD) 하위는 기본 접힘(▸ 로 펼침, 그 화면 안에서는 펼침), 「공지사항」은 레일에서 뺐다(DevOps 홈 롤링 공지에서 들어간다). 홈 카드 제목 「K8S MANAGER」→「K8S」.
+
+## [1.162.0] - 2026-12-17
+
+### Changed
+- **DevOps 홈 ▸ 카드 배치 정리** — 큰 제목과 회색 히어로 판을 없애고 서비스 카드 6개를 화면 높이 가운데에 두었다. 공지 한 줄은 카드 아래로 옮겼다. 카드 아이콘은 색 칩 대신 사이드바처럼 선 아이콘(46px)으로 바꾸고, 오른쪽 아래에 대표 기능 미니 배지(점검·배포 실행·받기·계정·지표·검색)를 걸쳤다. 카드는 더 투명하게(50%), 그림자는 절반으로 줄였다.
+- **K8S MANAGER ▸ 클러스터 셀렉트** — 상단바 왼쪽 「K8S MANAGER」 제목과 클러스터·노드·진단·감사·차트·관리 메뉴를 「K8S | <클러스터> ▾」 셀렉트 하나로 바꿨다. 펼치면 「전체 N · 위험 · 경고」 요약 아래 등록 클러스터가 운영 레벨별로 상태 점·버전·노드 수와 함께 나오고, 맨 아래 「전체 클러스터」·「클러스터 관리」가 있다. 메인 레일의 등록 클러스터 배지는 이 셀렉트로 옮겨 없앴다. 노드·진단·차트 화면은 클러스터 화면의 탭, 감사·설정은 사용자 메뉴, 서버 사양·공통 서비스는 ⌘K 화면 검색으로 간다. Frontend: `components/manager/ManagerClusterSelect.tsx`(새로) · `AppTopBar`·`Sidebar` — `ManagerMenuBar`·`ClusterRail` 삭제.
+- **메인 레일 ▸ 펼친 메뉴 트리** — 레일을 펼치면(») K8S 아래에 등록 클러스터 이름이(문제 먼저, 상태·버전은 마우스를 올리면), CICD 아래에 Jenkins·ArgoCD 가 나온다. CICD 하위는 기본 접힘(오른쪽 ▸ 로 펼침, CICD 화면 안에서는 펼쳐짐). 레일 이름은 「K8S」로 줄였고(홈 카드 제목은 그대로) 맨 아래 「공지사항」이 생겼다. Frontend: `components/layout/{ServiceRail,devopsServices}.tsx`.
+
+## [1.161.0] - 2026-12-17
+
+### Changed
+- **본문 글꼴 Pretendard(전체 화면)** — 모든 화면의 기본 글꼴을 Pretendard 로 바꿨다. CDN 이 아니라 앱 번들(프론트엔드 이미지 안)에 들어가 폐쇄망에서도 인터넷 없이 나오고, 화면에 쓰인 글자 범위의 파일만 받는다. Pretendard 를 못 읽으면 예전 시스템 글꼴로 나온다.
+
+## [1.160.1] - 2026-12-17
+
+### Fixed
+- **공지사항 ▸ 구분 칩·탭 순서 / DevOps 홈 색 번짐** — 공지 시트의 구분 칩(점검·장애·안내)이 좁은 칸에서 한 글자씩 줄바꿈되던 것을 고쳤다. 구분 탭 순서를 목업대로 전체·점검·장애·안내로 바꿨다. 홈 서비스 카드 뒤 색 번짐이 바탕에 가려 안 보이던 것을 보이게 했다.
+- **DevOps 홈 ▸ 목업대로 다시 맞춤** — 기본 테마(manager)가 모든 `h1` 을 보통 굵기로 고정해 「DEVOPS MANAGER」 제목이 가늘게 보이던 것을 목업대로 굵게(52px·800) 했다. 제목·공지 줄 뒤에 위에서 아래로 옅어지는 히어로 판을 깔고, 서비스 카드는 높이를 같게(설명이 두 줄인 CICD 만 길어지던 것), 아이콘 칩은 54px, 뒤 색 번짐은 목업의 방사형 3색으로 바꿨다. 공지 줄 제목은 왼쪽 정렬.
+
+## [1.160.0] - 2026-12-17
+
+### Added
+- **첫 화면 DevOps 홈 · 공지사항** — 로그인 첫 화면(`/`)을 서비스 런처로 바꿨다: 「DEVOPS MANAGER」 제목, 그 아래 한 줄 롤링 공지(약 4초마다 바뀌고 마우스를 올리면 멈춤, 「전체」 → 공지사항), 서비스 카드 3×2(K8S MANAGER·CICD·NEXUS·KEYCLOAK·OBSERVABILITY·DOCUMENT). 공지사항 화면(`/notices`)은 구분(안내·점검·장애) 탭·제목 검색·시트(고정 공지 먼저)와 글쓰기·편집·삭제(operator 이상)를 둔다.
+  Backend: `/api/v1/notices` CRUD, 새 테이블 `notices`.
+
+### Changed
+- **DevOps 랜딩 → DevOps 홈, DevOps Manager → K8S MANAGER** — 1.158.0 의 3D 카드 랜딩을 DevOps 홈(위)으로 바꿨다(서비스 정의는 메인 레일과 그대로 공유). `/manager` 의 클러스터 집계 화면은 「K8S MANAGER」로 이름을 바꿨다(상단 메뉴 제목·레일·홈 카드). 라이프사이클 탭은 지웠다(단계 전환은 K8S 인스펙터에서 그대로).
+- **K8S MANAGER ▸ 클러스터 시트** — 상태 탭의 클러스터 목록(펼침 트리)과 상태 그리드를 시트 하나로 합쳤다. 행 = 클러스터(운영 레벨별·문제 먼저), 열 = K8S·노드 OS·앱·점검·버전·노드, 이상 칸에만 상태색과 짧은 사유(전문은 hover)를 적고 정상 클러스터는 묶음마다 「정상 N개」로 접는다. 점검 칸은 운영 점검과 점검 매트릭스 문제를 함께 보여 주고, 점검 매트릭스에서만 문제가 난 클러스터도 위로 올라온다. DevOps 서비스는 오른쪽 시트(문제 먼저·정상 접기)로 옮겨 처음 화면에서 보이고, 추이 차트는 아래 전체 폭을 쓴다.
+
+## [1.159.0] - 2026-12-17
+
+### Added
+- **DevOps 랜딩(첫 화면)** — 로그인하면 서비스 6종(K8S MANAGEMENT · CICD · NEXUS · KEYCLOAK · OBSERVABILITY · DOCUMENT)을 가운데 정렬 3D 카드 아이콘 · 이름 · 한 줄 설명으로 보여 주고, 누르면 각 화면으로 들어간다. 메인 레일에도 홈 아래 같은 6종 아이콘이 생겼고, 레일을 펼치면 아이콘 옆에 이름(홈 버튼은 「DevOps 홈」)이 보인다. DevOps Manager 는 `/manager`(K8S MANAGEMENT)로 옮겼다.
+- **DevOps Manager 첫 화면 정리** — 상태 그리드 열을 왼쪽 클러스터 목록과 같은 순서(운영 레벨별·문제 먼저)로 맞추고 카드 왼쪽에 붙였다. 목록 묶음 머리 개수는 K8S·앱 서비스·점검 모두 「문제/전체」로 통일했다. 추이 차트는 위험·경고 클러스터 선을 먼저 색칠한다(정상 클러스터 값이 크다고 문제 클러스터가 회색으로 묻히지 않게). DevOps 관리 서비스의 미등록 종류는 종류마다 「등록 없음」 두 줄 대신 「미등록」 한 줄로 모은다. 탭·라이프사이클 개수 배지는 공용 `CountBadge` 로 합쳤다.
+
+## [1.158.0] - 2026-12-17
+
+### Added
+- **클러스터 화면 ▸ 변경** — 「무엇이 언제 어떻게 바뀌었나」를 보는 새 탭(`/manager/clusters/:id/changes`). 감시 종류(기본 Deployment·StatefulSet·DaemonSet·CronJob·Service·Ingress·ConfigMap·Secret·HPA·Node)의 변경을 필드 경로별 이전·이후 값(diff)과 변경 주체(managedFields — helm·kubectl·argocd…)로 기록하고, 경고 이벤트와 한 시간축에 보여 준다. 좌 거르기(기간·네임스페이스·종류·이름) / 가운데 시트 / 우 diff. 「수집」으로 바로 수집, 관리자는 「설정」에서 켜기·주기·감시 종류·제외 네임스페이스·대상 클러스터·종류당 상한·보관 일수를 고친다.
+  Backend: `GET /k8s/{id}/changes`(`events=true` 면 경고 이벤트 라이브 조회, 실패해도 변경은 그대로) · `GET /k8s/{id}/changes/{kind}/{ns}/{name}` · `POST /k8s/{id}/changes/collect`(operator) · `GET|PUT /k8s-changes/settings`(저장 admin). 모델 `K8sResourceState`·`K8sResourceChange`, Celery Beat `k8s-changes-dispatcher`(매분, 설정 주기 기본 5분). 잡음(resourceVersion·managedFields·status·last-applied 등) 제거, Secret 값은 해시만 저장해 값 없이 「바뀌었다」만 보인다. 첫 수집은 기준점만 만들고, 목록이 상한을 넘으면 삭제를 판정하지 않는다.
+- **K8S 상세 관리 서랍 ▸ 관계·변경·로그 탭** — 리소스 서랍에 「관계」(소유 체인·파드 상태·ReplicaSet·노출 Service/Ingress·설정 참조(없는 ConfigMap/Secret 은 경고)·사용처·HPA·Helm 릴리스, 이름을 누르면 그 리소스 서랍), 「변경」(이 리소스의 변경 이력·diff), 「로그」(파드 최근 200줄 현재·이전 — 워크로드·Service 는 관계의 파드 중 선택)를 더했다.
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/relations`(같은 네임스페이스 LIST 몇 번으로 계산, `services/k8s_changes/relations.py`).
+
+## [1.157.0] - 2026-12-16
+
+### Added
+- **클러스터 콘솔 ▸ Ansible 모듈 실행·프리셋** — 「실행 조건」에 **플레이북 | 모듈** 전환을 더했다. 모듈은 ansible 모듈 1개(ad-hoc)를 대상·인자·sudo 로 실행하고, 결과를 호스트 시트 + 호스트별 출력(rc·stdout·stderr)·원문·이력으로 본다. 조회(ping·setup·stat… 와 조회 명령의 command·shell)는 바로, 변경 모듈·명령은 사유와 함께 확인하고, **보호 등급 클러스터는 클러스터 이름을 입력해야** 실행된다(플레이북 변경 실행도 같다). 프리셋(가동 시간·디스크·kubelet 상태·kubelet 재시작 등)은 화면에서 추가·편집(operator)하고, 조회 모듈 목록·제한 시간은 관리자가 고친다.
+  Backend: `/api/v1/ansible-console`(모듈 실행 시작·진행·취소·기록, 설정·프리셋). 새 실행기 없이 모듈 1개짜리 플레이북을 기존 실행기로 돌린다. 기록 `ansible_adhoc_runs`(로그성 365일, 인자 비밀값은 가려 저장), 설정 AppSetting `ansible_console.settings`.
+
+## [1.156.0] - 2026-12-16
+
+### Removed
+- **알람 기능 제거** — 알람 인박스(`/alerts`)·알림 규칙·알람 등록 요청(`/alarm-requests`, PrometheusRule 적용 포함)과 기능별 알람 발생(서비스 구성 변경·드리프트, 공통 서비스 변경·수집 실패, 노드 파라미터 위반·변경·에이전트 무응답(`node-param-agent-watchdog` Beat 포함), Cilium BPF 맵 사용률, 유지보수 알람 억제)을 걷어냈다. DevOps Manager·클러스터 관리·노드 허브의 열린 알람 줄·배지, 어시스턴트 `alarms` 도구, 운영 점검 리포트의 알람 소스, Lifecycle 점검 `pep.alarm`·`pep.routing`·`pep.critical` 도 함께 뺐다. 상태 판정은 드리프트·적용 결과·에이전트 무응답·점검 결과만으로 한다.
+  Backend: `/observability/alerts*`·`/alarm-requests*` 엔드포인트와 모델·서비스 삭제. DB 테이블(`alert_events`·`alert_notify_rules`·`alarm_requests`·`alarm_catalog_items`)은 DROP 하지 않고 남긴다. 어시스턴트 스킬의 `alarms` 도구와 인스펙터 결과의 제거된 항목은 부팅 마이그레이션이 정리한다. `ALERT_INGEST_TOKEN` 은 관측 스냅샷 수신용으로 유지. 상단 벨 「운영」 탭은 K8S 이벤트·가입 신청·계정 잠금·운영 점검 리포트 알림이 쓰므로 남겼다.
 
 ## [1.155.0] - 2026-12-15
 

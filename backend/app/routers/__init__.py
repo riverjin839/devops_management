@@ -3,6 +3,7 @@ from app.routers.health import router as health_router
 from app.routers.history import router as history_router
 from app.routers.core_bundle_router import router as core_bundle_router
 from app.routers.playbooks import router as playbooks_router
+from app.routers.ansible_console import router as ansible_console_router
 from app.routers.agent import router as agent_router
 from app.routers.promql import router as promql_router
 from app.routers.work_items import router as work_items_router
@@ -17,10 +18,11 @@ from app.routers.workflows import router as workflows_router
 from app.routers.work_guide import router as work_guide_router
 from app.routers.ops_note import router as ops_note_router
 from app.routers.voc import router as voc_router
-from app.routers.alarm_requests import router as alarm_requests_router
+from app.routers.notices import router as notices_router
 from app.routers.reactions import router as reactions_router
 from app.routers.mindmap import router as mindmap_router
 from app.routers.sheets import router as sheets_router
+from app.routers.doc_index import router as doc_index_router
 from app.routers.sheets_collab import router as sheets_collab_router
 from app.routers.chart_maker import router as chart_maker_router
 from app.routers.management_servers import router as management_server_router
@@ -53,6 +55,7 @@ from app.routers.ansible_assets import (
 )
 from app.routers.auth import router as auth_router
 from app.routers.auth_oidc import router as auth_oidc_router
+from app.routers.auth_token_sso import router as auth_token_sso_router
 from app.routers.auth_ldap import router as auth_ldap_router
 from app.routers.auth_signup import router as auth_signup_router
 from app.routers.audit_logs import router as audit_logs_router
@@ -96,6 +99,7 @@ from app.routers.external_services import public_router as external_services_pub
 from app.routers.public_share import router as public_share_router
 from app.routers.common_services import router as common_services_router
 from app.routers.k8s_helm import router as k8s_helm_router
+from app.routers.k8s_changes import router as k8s_changes_router
 from app.routers.k8s_exec import router as k8s_exec_router
 from app.routers.k9s_ssh import router as k9s_ssh_router
 from app.routers.node_ssh import router as node_ssh_router
@@ -139,6 +143,7 @@ __all__ = [
     "cilium_datapath_router",
     "cilium_datapath_ingest_router",
     "service_config_router",
+    "k8s_changes_router",
     "ns_migration_router",
     "daily_report_router",
     "daily_report_public_router",
@@ -155,6 +160,7 @@ __all__ = [
     "history_router",
     "core_bundle_router",
     "playbooks_router",
+    "ansible_console_router",
     "agent_router",
     "promql_router",
     "work_items_router",
@@ -169,10 +175,11 @@ __all__ = [
     "work_guide_router",
     "ops_note_router",
     "voc_router",
-    "alarm_requests_router",
+    "notices_router",
     "reactions_router",
     "mindmap_router",
     "sheets_router",
+    "doc_index_router",
     "sheets_collab_router",
     "chart_maker_router",
     "management_server_router",
@@ -203,6 +210,7 @@ __all__ = [
     "ansible_inventories_router",
     "auth_router",
     "auth_oidc_router",
+    "auth_token_sso_router",
     "auth_ldap_router",
     "auth_signup_router",
     "audit_logs_router",

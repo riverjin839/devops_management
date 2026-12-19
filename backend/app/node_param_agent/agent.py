@@ -9,7 +9,7 @@
    (``/etc`` > ``/run`` > ``/usr/local/lib`` > ``/usr/lib`` > ``/lib`` 의 ``sysctl.d/*.conf``, 파일 이름 순, 뒤에 적힌 값이 이김)
    + 마지막에 ``/etc/sysctl.conf``.
 3. 서비스 구성 설정 파일(응답의 ``files`` — containerd ``config.toml``·kubelet ``config.yaml`` 경로, PEP 적용 설정에서 바꿈)을
-   ``HOST_ROOT`` 아래에서 읽어 해시가 바뀐 것만 내용을 함께 보낸다(변경 감지·알람용, 256 KB 상한).
+   ``HOST_ROOT`` 아래에서 읽어 해시가 바뀐 것만 내용을 함께 보낸다(변경 감지용, 256 KB 상한).
 4. NIC 상태(응답의 ``nic`` 설정이 켜져 있을 때 — 본딩/LACP·링크·MTU·ring buffer·offload·드롭 카운터, ``nic.py``)를 읽는다.
 5. ``POST {PEP_API_URL}/node-params/agent/report`` — 응답의 ``params``·``files``·``nic``·``interval_sec`` 로 다음 주기를 정한다.
    감시 대상은 PEP 화면에서 편집한다(첫 보고는 빈 목록 → 응답으로 목록을 받고 바로 다시 보고).
@@ -275,7 +275,6 @@ def run(once: bool = False) -> int:
             log("INFO", (
                 f"보고 완료 파라미터 {len(runtime)}개 · 영구 설정 {len(persistent)}개 · 변경 {resp.get('changes', 0)}건 · "
                 f"기준 위반 {resp.get('violations', 0)} · 영구 설정 불일치 {resp.get('mismatches', 0)} · "
-                f"알람 열림 {resp.get('alerts_opened', 0)}/닫힘 {resp.get('alerts_resolved', 0)} · "
                 f"설정 파일 {len(files)}개(저장 {len(resp.get('files_stored') or [])}) · "
                 f"NIC {len(nic_report['interfaces']) if nic_report else '-'}개 · 다음 {interval}초 뒤"
             ))

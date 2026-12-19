@@ -555,8 +555,7 @@ export function ServiceConfigPage() {
                   statusQ.isLoading && !status ? <LoadingState /> : statusQ.isError ? (
                     <ErrorState error={statusQ.error} title="서비스 상태를 불러오지 못했습니다" onRetry={() => { void statusQ.refetch(); }} />
                   ) : status ? (
-                    <ServiceSummary status={status} clusterId={clusterId}
-                      hasAgentData={(view?.sources ?? []).some((src) => src.component.startsWith('node_params:'))}
+                    <ServiceSummary status={status}
                       canApply={canOperate && APPLY_SUPPORTED.has(service) && !applyStreaming && !dirty}
                       applyHint={dirty ? '저장하지 않은 편집이 있습니다 — 먼저 저장하세요' : withHint('기준 버전 다시 적용')}
                       onReapply={reapply} onOpenHistory={() => setHistoryOpen(true)}

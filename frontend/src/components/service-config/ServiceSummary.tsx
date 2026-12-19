@@ -1,6 +1,5 @@
 // 요약 탭 — 서비스 상태를 한 화면에: 상태(사유 문장) / 기준 버전과 다른 노드 값(그룹별 다시 적용) /
 // 열린 알람·최근 변경(LINUX, 노드 파라미터 에이전트) / 최근 적용. KPI 타일 대신 문장·표로(DESIGN_SYSTEM §12.12).
-import { Link } from 'react-router-dom';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, InfoHint, StatusBadge } from '@/components/common';
@@ -27,8 +26,6 @@ const WATCH_SOURCE_HINT: Record<string, string> = {
 
 interface Props {
   status: ServiceConfigStatus;
-  clusterId: string;
-  hasAgentData: boolean;
   canApply: boolean;
   applyHint?: string;
   onReapply: (groupId: string | null, nodes: string[]) => void;
@@ -47,7 +44,7 @@ function groupRows(rows: ServiceConfigDriftRow[]) {
   return [...out.values()];
 }
 
-export function ServiceSummary({ status, clusterId, hasAgentData, canApply, applyHint, onReapply, onOpenHistory, versionLine }: Props) {
+export function ServiceSummary({ status, canApply, applyHint, onReapply, onOpenHistory, versionLine }: Props) {
   const d = status.drift;
   const lastRun = status.lastRun;
   const runSt = lastRun ? RUN_STATUS[lastRun.status] : null;
@@ -142,39 +139,11 @@ export function ServiceSummary({ status, clusterId, hasAgentData, canApply, appl
       )}
 
       {(
-        <MacCard title="열린 알람" titleExtra={(
-          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">{status.alerts.length}건
-            <InfoHint label="열린 알람" text={!isLinux ? `${WATCH_SOURCE_HINT[status.service] ?? ''} 바뀐 값은 변경 알람, 기준 버전과 다른 값은 드리프트 알람으로 열리고, 값이 기준으로 돌아오면 드리프트 알람은 닫힌다. 확인(ack)한 알람은 빠진다.`
-              : hasAgentData ? '노드 파라미터 에이전트가 만든 알람 중 확인(ack)하지 않은 것. 값이 기준으로 돌아오면 위반 알람은 다음 보고 때 닫힌다.' : '노드 파라미터 에이전트를 배포하면 변경·위반 알람이 여기에 모인다.'} />
+        <MacCard title="최근 변경" titleExtra={(
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">24시간 · {status.recentChanges.length}건
+            {WATCH_SOURCE_HINT[status.service] && <InfoHint label="변경 감지" text={WATCH_SOURCE_HINT[status.service]} />}
           </span>
-        )}
-          actions={<Link to={`/alerts?cluster=${clusterId}`} className="text-xs text-primary hover:underline">알람 인박스</Link>} bodyPadding="p-0">
-          {status.alerts.length === 0 ? (
-            <EmptyState compact title={!isLinux || hasAgentData ? '열린 알람 없음' : '노드 파라미터 에이전트 보고 없음'} />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px]">
-                <thead><tr><th className={TH}>심각도</th><th className={TH}>노드</th><th className={TH}>내용</th><th className={TH}>시작</th></tr></thead>
-                <tbody>
-                  {status.alerts.map((a) => (
-                    <tr key={a.id}>
-                      <td className={TD}><StatusBadge variant={a.severity === 'critical' ? 'critical' : 'warning'} label={a.severity} /></td>
-                      <td className={`${TD} text-xs`}>{a.node ?? '—'}</td>
-                      <td className={`${TD} text-xs break-all`}>
-                        <Link to={`/alerts?cluster=${clusterId}&q=${encodeURIComponent(a.keys[0] ?? a.alertname)}`} className="text-primary hover:underline">{a.summary ?? a.alertname}</Link>
-                      </td>
-                      <td className={`${TD} text-xs text-muted-foreground whitespace-nowrap`}>{a.startsAt ? formatRelativeTime(a.startsAt) : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </MacCard>
-      )}
-
-      {(
-        <MacCard title="최근 변경" titleExtra={<span className="text-xs text-muted-foreground">24시간 · {status.recentChanges.length}건</span>} bodyPadding="p-0">
+        )} bodyPadding="p-0">
           {status.recentChanges.length === 0 ? <EmptyState compact title="24시간 안 변경 없음" /> : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px]">

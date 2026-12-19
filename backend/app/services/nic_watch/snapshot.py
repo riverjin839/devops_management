@@ -2,7 +2,7 @@
 
 에이전트 보고·SSH 수집이 ``NodeNicState`` 를 쓸 때마다 대상 인터페이스의 **설정 값만** 평탄화해
 ``cluster_config_snapshots`` 에 저장한다(해시가 같으면 저장 안 함). 저장되면 서비스 구성 변경 감지
-(``service_config_changes``·변경 알람)와 드리프트 알람이 기존 경로(``watch.store_and_watch``·``sync_drift``)로 돈다.
+(``service_config_changes``)가 기존 경로(``watch.store_and_watch``)로 돈다.
 카운터·링크 상태 같은 상태값은 넣지 않는다(판정은 ``analyze``).
 
 평탄화 키(``catalog_seed`` 의 nic 항목과 같은 이름):
@@ -129,7 +129,7 @@ def carry_over(prev_flat: dict[str, Any], new_flat: dict[str, Any], measured: li
 
 def store(db: Session, cluster: Cluster, node: str, ifaces: list[dict[str, Any]], source: str,
           now: Optional[datetime] = None) -> bool:
-    """``nic:{node}`` 스냅샷 저장 + 변경 감지 + (저장됐으면) nic 드리프트 알람 동기화. 실패는 삼키고 False."""
+    """``nic:{node}`` 스냅샷 저장 + 변경 감지. 실패는 삼키고 False."""
     from app.services.nic_watch.settings import get_effective
     from app.services.service_config import watch as W
 
@@ -150,7 +150,6 @@ def store(db: Session, cluster: Cluster, node: str, ifaces: list[dict[str, Any]]
         stored = W.store_and_watch(db, cluster, comp, "nic", None, data, now, source)
         if stored:
             db.commit()
-            W.sync_drift(db, cluster, ["nic"])
         return stored
     except Exception as exc:  # noqa: BLE001 — 스냅샷 실패가 NIC 보고·수집을 막지 않는다
         db.rollback()

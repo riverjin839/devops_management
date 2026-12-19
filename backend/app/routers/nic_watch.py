@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import date
 from typing import Any, Optional
 from uuid import UUID
 
@@ -21,7 +22,7 @@ from app.models.user import User
 from app.services import audit_logger
 from app.services.nic_watch import service as svc
 from app.services.nic_watch.analyze import FEATURE_LABELS
-from app.services.nic_watch import learn
+from app.services.nic_watch import inventory, learn
 from app.services.nic_watch.settings import (
     BOND_MODES,
     DEFAULTS,
@@ -120,6 +121,22 @@ def _cluster(db: Session, cluster_id: UUID) -> Cluster:
     if cluster is None:
         raise HTTPException(status_code=404, detail="클러스터를 찾을 수 없습니다.")
     return cluster
+
+
+@router.get("/clusters/{cluster_id}/inventory")
+def cluster_nic_inventory(
+    cluster_id: UUID,
+    day: Optional[date] = Query(default=None, description="KST 기준일(YYYY-MM-DD) — 없으면 실시간(마지막 보고)"),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> dict[str, Any]:
+    """K8S MANAGER ▸ NIC 탭 — 물리 NIC 인벤토리 시트(본딩/LACP·제조사·ring·채널·전일 대비 변경)."""
+    cluster = _cluster(db, cluster_id)
+    try:
+        return inventory.cluster_inventory(db, cluster, day)
+    except Exception as e:  # noqa: BLE001
+        logger.exception("nic inventory failed: %s", e)
+        raise HTTPException(status_code=500, detail=f"NIC 인벤토리 조회 실패: {type(e).__name__}: {str(e)[:200]}") from e
 
 
 @router.get("/clusters/{cluster_id}")

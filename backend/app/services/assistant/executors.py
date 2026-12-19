@@ -17,7 +17,7 @@ import json
 import logging
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Callable, Optional
 
@@ -45,6 +45,7 @@ class ToolOutcome:
     text: str = ""
     target: str = ""
     command: str = ""
+    docs: list[dict] = field(default_factory=list)   # 문서 인용 {kind,id,title,heading,line_range,snippet} — docs_search
 
 
 class ToolError(Exception):
@@ -427,29 +428,6 @@ def _since(args: dict, default_hours: int = 24) -> datetime:
     return datetime.utcnow() - timedelta(hours=hours)
 
 
-def alarms(ctx: Ctx, args: dict) -> ToolOutcome:
-    from app.models.alert_event import AlertEvent
-
-    q = ctx.db.query(AlertEvent)
-    target = "전체"
-    if args.get("cluster") or ctx.default_cluster_id:
-        c = ctx.cluster(args.get("cluster"))
-        q = q.filter(AlertEvent.cluster_id == c.id)
-        target = c.name
-    else:
-        q = q.filter(AlertEvent.cluster_id.in_(list(ctx.visible_cluster_ids()) or [uuid.uuid4()]))
-    state = (args.get("state") or "firing").lower()
-    if state in ("firing", "resolved"):
-        q = q.filter(AlertEvent.status == state)
-    q = q.filter(AlertEvent.starts_at >= _since(args, 72))
-    rows = q.order_by(AlertEvent.starts_at.desc()).limit(MAX_ROWS).all()
-    lines = [f"{r.starts_at:%m-%d %H:%M}  {r.severity}  {r.status}  {r.alertname}  ns={r.namespace or '-'}  res={r.resource or '-'}"
-             f"  {(r.summary or r.description or '')[:160]}" for r in rows]
-    crit = sum(1 for r in rows if r.severity == "critical")
-    return ToolOutcome("ok" if rows else "empty", f"{len(rows)}건 · critical {crit}", _clip("\n".join(lines)) or "(없음)",
-                       f"{target} 알람 {state}", "")
-
-
 def check_results(ctx: Ctx, args: dict) -> ToolOutcome:
     from app.models.check_matrix import CheckMatrixItem, CheckMatrixResult
 
@@ -542,21 +520,57 @@ async def promql(ctx: Ctx, args: dict) -> ToolOutcome:
                        f"{c.name if c else '전역'} {query[:60]}", f"promql {query}")
 
 
-async def _rag(ctx: Ctx, args: dict, types: list[str], label: str) -> ToolOutcome:
-    from app.services import rag_service
+def _scopes(ctx: Ctx):
     from app.services.cluster_access import ClusterScope, hidden_cluster_ids
     from app.services.tenant_scope import TenantScope, user_tenant_ids
 
+    return (TenantScope(is_admin=ctx.user.role == "admin", tenant_ids=user_tenant_ids(ctx.db, ctx.user)),
+            ClusterScope(frozenset(hidden_cluster_ids(ctx.db, ctx.user))))
+
+
+def _query(args: dict) -> str:
     q = (args.get("query") or "").strip()
     if not q:
         raise ToolError("query 인자가 필요합니다")
-    hits = await rag_service.retrieve(
-        ctx.db, q, k=5, source_types=types,
-        cluster_scope=ClusterScope(frozenset(hidden_cluster_ids(ctx.db, ctx.user))),
-        tenant_scope=TenantScope(is_admin=ctx.user.role == "admin", tenant_ids=user_tenant_ids(ctx.db, ctx.user)),
-    )
+    return q
+
+
+async def _rag(ctx: Ctx, args: dict, types: list[str], label: str) -> ToolOutcome:
+    from app.services import rag_service
+
+    q = _query(args)
+    ts, cs = _scopes(ctx)
+    hits = await rag_service.retrieve(ctx.db, q, k=5, source_types=types, cluster_scope=cs, tenant_scope=ts)
     lines = [f"[{h.get('source_type')}] {h.get('title')}  ({h.get('route')})\n{(h.get('snippet') or '')[:600]}" for h in hits]
     return ToolOutcome("ok" if hits else "empty", f"{label} {len(hits)}건", _clip("\n\n".join(lines)) or "(검색 결과 없음)", q[:60], "")
+
+
+async def docs_search(ctx: Ctx, args: dict) -> ToolOutcome:
+    """문서 허브 전체 — 임베딩 종류(가이드·운영 노트·위키·내부 문서)는 RAG, 나머지(아키텍처·리포트·명령어)는 낱말 검색."""
+    from app.services import doc_index, rag_service
+
+    q = _query(args)
+    ts, cs = _scopes(ctx)
+    hits = await rag_service.retrieve(ctx.db, q, k=6, source_types=list(doc_index.RAG_KIND),
+                                      cluster_scope=cs, tenant_scope=ts)
+    cited = [doc_index.cite_rag_hit(ctx.db, h) for h in hits]
+    cited += doc_index.keyword_docs(ctx.db, ts, cs, rag_service.search_terms(q))
+    docs, seen = [], set()
+    for d in filter(None, cited):
+        key = (d["kind"], d["id"], d["heading"])
+        if key in seen:
+            continue
+        seen.add(key)
+        d["snippet"] = mask_secrets(d["snippet"])[:600]
+        docs.append(d)
+    lines = []
+    for d in docs:
+        where = f" › {d['heading']}" if d["heading"] else ""
+        if d["line_range"]:
+            where += f" (L{d['line_range'][0]}–{d['line_range'][1]})"
+        lines.append(f"[{d['kind']}] {d['title']}{where}  (/documents/{d['kind']}/{d['id']})\n{d['snippet']}")
+    return ToolOutcome("ok" if docs else "empty", f"문서 {len(docs)}건", _clip("\n\n".join(lines)) or "(검색 결과 없음)",
+                       q[:60], "", docs)
 
 
 async def wiki_search(ctx: Ctx, args: dict) -> ToolOutcome:
@@ -577,11 +591,11 @@ def cilium_flows(ctx: Ctx, args: dict) -> ToolOutcome:  # noqa: ARG001
 
 SYNC: dict[str, Callable[[Ctx, dict], ToolOutcome]] = {
     "k8s_list": k8s_list, "k8s_describe": k8s_describe, "k8s_logs": k8s_logs, "k8s_top": k8s_top,
-    "k8s_rollout_history": k8s_rollout_history, "alarms": alarms, "check_results": check_results,
+    "k8s_rollout_history": k8s_rollout_history, "check_results": check_results,
     "node_inspector": node_inspector, "changes": changes, "cilium_flows": cilium_flows,
 }
 ASYNC = {"promql": promql, "wiki_search": wiki_search, "work_items_search": work_items_search,
-         "ops_notes_search": ops_notes_search}
+         "ops_notes_search": ops_notes_search, "docs_search": docs_search}
 # K8S 는 네트워크 I/O 라 스레드로, DB 도구는 세션 스레드 안전을 위해 이벤트 루프 스레드에서 바로 돈다.
 _THREADED = {"k8s_list", "k8s_describe", "k8s_logs", "k8s_top", "k8s_rollout_history"}
 

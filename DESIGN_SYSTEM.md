@@ -1,10 +1,9 @@
 # PEP (Platform Engineering Portal) — Design System
 
 > **Stack**: React 18 + TypeScript + Tailwind CSS + Recharts + shadcn/ui (Radix)
-> **Mode**: 바탕 테마 4종 + `system` — 기본값은 `light`(Databricks-leaning flat, radius 8px), 대안으로
-> `dark`, `comfort`(화이트+딥그린, radius 16px), `high-contrast`(관제실용 고대비). 색 취향은 **강조색**
-> 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
-> 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. (테마 전환: `stores/themeStore.ts`, fallback `'light'`)
+> **Mode**: 기본 바탕 테마·테마 수는 `docs/DECISIONS.md` D-262 를 따른다(전수는 §12.1·`stores/themeStore.ts` `THEMES`).
+> 색 취향은 **강조색** 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
+> 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. §1~§5 는 2026-05 초기 검토 기록이고, 현행 규격은 §12 가 우선한다.
 > **Source of truth**: 규격 근거는 이 문서, 토큰 **실측값**은 `frontend/src/index.css` (테마별 상이).
 > 컴포넌트는 토큰만 참조해야 함. 운영(감사·백로그)은 `DESIGN.md`.
 > **검증**: ui-ux-pro-max v2.5.0 (50+ 스타일 / 161 팔레트 / 57 페어링 / 25 차트) 데이터와 대조 확정.
@@ -52,7 +51,7 @@ ui-ux-pro-max 검색에서 운영 도구에 매칭된 상위 3개 (출처: `styl
 
 ## 2. 컬러 팔레트 (다크 테마 값)
 
-> 2026-10 정합(D-134): 기본 테마는 `light`(슬레이트)이고 바탕 테마는 16종이다. 이 절의 Ops Slate 값은 `html.dark` 의 토큰 값 기록이다 — 실측값 원천은 `frontend/src/index.css`, 테마 매트릭스는 §12.
+> 기본 테마는 `manager`(D-262), 바탕 테마는 17종이다 — 현행 결정은 `docs/DECISIONS.md`. 이 절과 §1·§3~§5 의 "후보 비교"는 2026-05 초기 검토 기록이다. 이 절의 Ops Slate 값은 `html.dark` 의 토큰 값 기록이다 — 실측값 원천은 `frontend/src/index.css`, 테마 매트릭스는 §12.
 
 ### 검증: 161 팔레트 중 모니터링 적합 후보
 
@@ -184,7 +183,15 @@ status: {
 | 2 | Developer Mono | JetBrains Mono | IBM Plex Sans | "Developer-focused, CLI apps" — 우리 도구도 부합 |
 | 3 | Science/Tech | Exo | Roboto Mono | 데이터 사이트, 다소 마케팅 톤 |
 
-### ✅ 최종 채택(2026-10 개정, D-131): **시스템 폰트 스택** — 웹폰트 다운로드 없음
+### ✅ 최종 채택(2026-12-17 개정, D-260): **Pretendard 번들 + 시스템 폰트 대체** — CDN 없음
+
+> **[2026-12-17] D-260** — 본문 글꼴을 Pretendard Variable 로 바꿨다(사용자 결정). npm `pretendard` 의 dynamic subset
+> (`pretendardvariable-dynamic-subset.css` + woff2 조각 92개, 3.1MB)를 `main.tsx` 에서 import 해 Vite 가 `dist/assets` 로 묶는다 —
+> 프론트엔드 이미지(nginx) 안에 들어가므로 폐쇄망에서도 외부 요청 없이 나오고, 브라우저는 화면에 쓰인 글자 범위의 조각만 받는다.
+> CSP `font-src 'self'` 그대로. 폐쇄망 안에서 이미지를 직접 빌드하면 Nexus npm 프록시에 `pretendard` 패키지가 있어야 한다.
+> 아래 2026-10 표의 sans 스택은 Pretendard 다음 대체 글꼴로 남는다.
+
+#### (이전) 2026-10 개정, D-131: 시스템 폰트 스택
 
 > **근거**: 2026-05 에 채택했던 "Ops Stack"(Inter + JetBrains Mono + Pretendard, Google Fonts·jsDelivr CDN)은 실제로는
 > body 가 시스템 스택으로 덮어써 Inter 가 본문에 쓰이지 않았고, CDN 은 폐쇄망 배포에서 실패해 `font-mono` 가 generic
@@ -192,11 +199,11 @@ status: {
 
 | 역할 | 스택 | 정의 위치 |
 |---|---|---|
-| **UI(sans)** | `-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif` | `tailwind.config.js` `fontFamily.sans` = `index.css` body |
+| **UI(sans)** | `"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Helvetica, Arial, sans-serif` | `tailwind.config.js` `fontFamily.sans` = `index.css` body |
 | **Mono** | `ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace` | `tailwind.config.js` `fontFamily.mono` (터미널 기본 `XTERM_DEFAULT_FONT` 와 같은 계열) |
-| **선택 폰트** | Geist·Outfit(`@fontsource`, 번들 포함 — 폐쇄망 안전) | 설정 > 화면 UI 설정 > 페이지 스타일 (`lib/pageStyles.ts`) |
+| **선택 폰트** | 없음(2026-12-18) — 전 화면·새 화면 Pretendard 고정. 페이지 스타일의 폰트 선택과 Geist·Outfit 번들은 삭제, 예전에 저장된 페이지 글꼴은 무시. ESLint `FONT_RE` 가 `font-serif`·`font-[..]`·`font-family` 지정을 막는다(고정폭·시트 셀 글꼴만 예외) | `.eslintrc.cjs` |
 
-- 외부 폰트 CDN(`fonts.googleapis.com`·jsDelivr)을 `index.html`·CSS 에 넣지 않는다. 새 폰트가 필요하면 `@fontsource` 로 번들한다.
+- 외부 폰트 CDN(`fonts.googleapis.com`·jsDelivr)을 `index.html`·CSS 에 넣지 않는다. 새 폰트가 필요하면 npm 패키지(`@fontsource`·`pretendard`)로 번들한다.
 - 숫자는 `font-mono` 가 아니라 `tabular-nums` 로 자리를 맞춘다(코드·로그·PromQL 만 mono).
 
 #### 3.1 타입 스케일 (§12.12-10)
@@ -401,8 +408,8 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 ## 11. 결정 요약 (한 줄씩)
 
 - **스타일**: Real-Time Monitoring + Data-Dense Dashboard 하이브리드 (ui-ux-pro-max 검증)
-- **팔레트**: 토큰 기반 바탕 테마 16종(기본 `light` 슬레이트) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
-- **폰트**: 시스템 폰트 스택(sans·mono), 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-131)
+- **팔레트**: 토큰 기반 바탕 테마 17종(기본 `manager` — D-262) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
+- **폰트**: Pretendard 번들(sans, 시스템 스택 대체) · 시스템 mono, 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-260·D-131)
 - **레이아웃**: 전 페이지 `PageShell` 밀도 3종(§12.12-5) — Health Hero Bento 는 제거(D-239)
 - **차트**: Bullet Chart (health) + Sparkline (trend) + Heat Map (cluster × time)
 - **컴포넌트**: shadcn/ui Card·Button·Badge·Tooltip·Dialog·Sonner 표준 사용
@@ -411,10 +418,10 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 ## 12. 구현 표준 (Implementation Standards)
 
-> 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `CLAUDE.md` 에는 위반 시 리뷰 반려되는
+> 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `frontend/CLAUDE.md` 에는 위반 시 리뷰 반려되는
 > 불변 규칙만 요약돼 있고, props·예시 코드·레이아웃 세부는 여기를 본다.
 
-### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, fallback `'light'` + `'blue'`)
+### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, 기본·fallback `'manager'`(D-262) + `'blue'`)
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`/`accent`, 기기·브라우저를 넘어 따라옴)이고 localStorage 는
 첫 화면을 깜빡임 없이 그리기 위한 캐시다. `hooks/useThemeSync`(로그인 후 `PageStyleProvider` 에서 호출)가
@@ -690,7 +697,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 
 ### 12.6.1 로그 중심 실행 화면 — "명령을 수행하고 결과를 본다" 일반 패턴 (2026-11-05, `/etcdctl` 기준)
 
-> **2026-12-14 변경(CLAUDE.md riverjin839 요청)** — 실행 로그 영역(우 상단 `RunLogPanel fill`)을 두지 않는다. 신규 화면은
+> **2026-12-14 변경(D-261, CLAUDE.md riverjin839 요청)** — 실행 로그 영역(우 상단 `RunLogPanel fill`)을 두지 않는다. 신규 화면은
 > **좌 제어 / 우 결과** 두 영역이고, 결과가 우측 전체를 쓴다. 오류는 아래 동작 규칙 4 대신 **오류 토스트로만** 알린다(구체적 사유 + 요청 ID).
 > 아래 레이아웃 표의 "우 상단 실행 로그" 행과 로그 관련 재사용 부품·체크리스트 항목은 제거 전 설명으로만 남는다(2026-12-14 일괄 제거).
 
@@ -705,8 +712,8 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 | 영역 | 내용 | 규칙 |
 |---|---|---|
 | 좌 (320px, 제어) | 접히는 `대상·인증` 섹션 + 명령/옵션 입력 + **하단 고정 실행 바** | 입력은 이 한 열에 모은다. 자주 안 바꾸는 값(대상·인증·env·경로·시간 제한)은 접고 **요약 한 줄**(`root@10.0.0.1:22 · 비밀번호`)만 보인다. 실행 버튼은 스크롤과 무관하게 항상 보인다. |
-| 우 상단 (flex 3, **중심**) | 실행 로그 — `<RunLogPanel fill />` | 실행 전에도 같은 자리에 "대기" 상태로 존재. 줄이 쌓이면 맨 아래로 따라간다(`follow`). "로그 보기" 토글(`useLogPref`)은 유지(CLAUDE.md). 전역 "실행 로그 표시"가 새 창이어도 화면 안에 둔다(§12.9.1). |
-| 우 하단 (flex 2) | 결과 — 상태 배지 + exit/소요 + 실행된 명령 + `ExecOutputTabs` | 실행 전 플레이스홀더(`EmptyState compact`). 바깥에 `max-h` 를 또 걸지 않는다(스크롤 중첩 금지). |
+| ~~우 상단 (flex 3) — 실행 로그 `<RunLogPanel fill />`~~ | **폐지(2026-12-14, D-261)** | 두지 않는다. 오류는 `useToast` 오류 토스트. |
+| 우 (전체, **중심**) | 결과 — 상태 배지 + exit/소요 + 실행된 명령 + `ExecOutputTabs` | 실행 전 플레이스홀더(`EmptyState compact`). 바깥에 `max-h` 를 또 걸지 않는다(스크롤 중첩 금지). |
 
 **동작 규칙**
 1. **조회(읽기 전용)는 확인 없이 바로 실행, 변경 명령만 `ConfirmDialog danger`.** 판정은 화면별 allowlist
@@ -714,7 +721,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 2. **위험 신호는 입력하는 동안 보인다.** 인자/명령 입력 아래에 `조회 명령` / `변경 명령` 배지(`aria-live="polite"`),
    프리셋은 변경 명령에 `status-critical` 점 + `sr-only` 텍스트. 모달에서야 처음 알게 하지 않는다.
 3. **결과는 탭(모드)별로 보관**한다. 탭을 오가도 다른 탭의 결과를 지우지 않는다(클러스터 전환 시에만 전체 초기화).
-4. **오류 표시는 한 곳으로**: 실행 로그의 error 줄 + 실행 바 위 `role="alert"` 한 개. 토스트는 권한 거절(403) 같은 즉시 알림에만.
+4. ~~오류 표시는 실행 로그 error 줄 + 실행 바 위 `role="alert"`~~ → **오류는 `useToast` 오류 토스트로만**(제목 + 구체적 사유 + 요청 ID, 2026-12-14 D-261). 부분 실패는 결과 행에 상태·사유.
 5. 실행 중에는 실행 버튼이 **중지**로 바뀐다(`useAbortableMutation.abort`). 단축키: 입력 영역 `Ctrl/⌘+Enter` = 실행.
 6. 자격증명 필드에는 **보이는 라벨**을 단다(placeholder/aria-label 만 금지). 도움말은 `text-xs text-muted-foreground`
    (`opacity-60` 으로 더 흐리게 만들지 않는다 — 대비 4.5:1 미달).
@@ -819,9 +826,9 @@ const { canOperate, withHint, ariaWithHint } = useCanOperate();
   `canOperate=false` + "이 클러스터에 실행 권한이 없습니다 (테넌트 바인딩)" 사유가 붙는다. 바인딩 없는
   클러스터·응답 로딩 중에는 막지 않는다(서버가 최종 판정). 인자 없이 부르면 기존처럼 역할만 본다.
 
-### 12.9.1 실행 버튼의 실시간 로그 — `RunLogPanel` + `useRunLog` + `useLogPref` (D-089)
+### 12.9.1 실행 버튼 = 결과 + 오류 토스트 (구 `RunLogPanel` 실시간 로그 — D-089, 2026-12-14 폐지 · D-261)
 
-> **2026-12-14 폐지(CLAUDE.md riverjin839 요청)** — 새 실행 버튼에 실행 로그·「로그 보기」를 붙이지 않는다. 실행은 결과만 보여 주고
+> **2026-12-14 폐지(D-261, CLAUDE.md riverjin839 요청)** — 새 실행 버튼에 실행 로그·「로그 보기」를 붙이지 않는다. 실행은 결과만 보여 주고
 > **오류는 `useToast` 오류 토스트**(제목 + 대상·위치까지 적은 사유 한 줄 + 요청 ID 복사, 빈 「실패했습니다」 금지)로만 알린다.
 > 부분 실패(여러 대상 중 일부)는 결과 표의 해당 행에 상태·사유를 남기고 토스트는 요약 한 번. 진행 중 표시는 버튼 스피너·결과 표 상태 열로.
 > 기존 화면의 `RunLogPanel`·「로그 보기」 토글·`ExecLogPanel`·`useLogPref` 는 2026-12-14 일괄 제거했다. `useRunLog` 는 남아 실행 중 상태(`running`)와
@@ -930,6 +937,11 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 
 ### 12.11 leaf 단위 opt-in 앱 카탈로그 — 사이드바 + 상단바 (Main UI 간소화, 2026-09-17 + 후속 개편)
 
+> **[2026-12-17 Page 2]** 펼친 레일: 홈 = 큰 아이콘 + 「DEVOPS / MANAGER」 두 줄, 서비스 하위(K8S 클러스터·CICD Jenkins/ArgoCD)는 기본 접힘 + 이름 옆 ▸ 토글
+> (`ServiceRail` `SUB_LINKS`), 공지사항은 레일에 두지 않는다.
+>
+> **[2026-12-17]** 레일의 등록 클러스터(`ClusterRail`)는 삭제 — K8S MANAGER 상단바 「K8S | <클러스터> ▾」 셀렉트(`components/manager/ManagerClusterSelect.tsx`)로 옮겼다. 아래 2026-12-14 설명은 이력이다.
+>
 > **[2026-12-14] 메인 레일 = 등록 클러스터** — 레일에서 설치 앱·「+」(앱 추가)·설정 아이콘·로고 hover 클러스터 flyout 을 걷어냈다.
 > 레일은 로고(홈) 아래 **등록 클러스터**(`components/layout/ClusterRail.tsx`, 원천 `useManagerOverview` — 서버가 접근 권한으로 거른 목록)를
 > 문제 먼저(`sortClusters`) 보이고 정상은 「정상 N」 아래로 접는다(지금 보는 클러스터는 늘 보임). 아이콘 = 클러스터 아이콘(`resolveClusterIcon`)
@@ -1145,8 +1157,8 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 영역 | 따라야 할 패턴 | 원천 |
 |---|---|---|
-| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon` — 모든 레벨이 같은 채운 원, 색으로만 구분(정상 중립·알 수 없음 옅은 회색·경고·위험 상태색), 레벨 이름은 툴팁) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerClusterList.tsx}` |
-| 공통(모든 영역) | 여러 대상 = 시트(§12.12.4), 대상 × 항목 비교 = 매트릭스 시트 | `components/manager/ManagerStatusGrid.tsx`(상태 그리드), `components/manager/lifecycle/LifecycleTab.tsx`(시트), `pages/ManagerDevopsPage.tsx` |
+| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon` — 모든 레벨이 같은 채운 원, 색으로만 구분(정상 중립·알 수 없음 옅은 회색·경고·위험 상태색), 레벨 이름은 툴팁) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerLines.tsx}` |
+| 공통(모든 영역) | 여러 대상 = 시트(§12.12.4), 대상 × 항목 비교 = 매트릭스 시트 | `components/manager/ManagerClusterSheet.tsx`(클러스터 × 영역 시트), `components/manager/lifecycle/LifecycleTab.tsx`(시트), `pages/ManagerDevopsPage.tsx` |
 | 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 로그 중심 패턴, 탭 허브 규칙 §12.12.2 | `components/k8s-inspector/NodeInspectorView.tsx`, `pages/EtcdCtlPage.tsx` |
 
 새 영역 패턴이 굳어지면 이 표에 한 줄 추가한다.

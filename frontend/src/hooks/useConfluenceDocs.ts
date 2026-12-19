@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { confluenceDocsApi, workGuidesApi } from '@/services/api';
 import { workGuideKeys } from '@/hooks/useWorkGuide';
 import type {
@@ -22,6 +22,12 @@ export function useConfluenceDocSearch() {
   });
 }
 
+// 문서 허브 색인(/documents 표)도 문서 동기화 상태를 담으므로 같이 새로 읽는다.
+function invalidateGuides(qc: QueryClient) {
+  qc.invalidateQueries({ queryKey: workGuideKeys.all });
+  qc.invalidateQueries({ queryKey: ['doc-index'] });
+}
+
 /** 가져오기 — dryRun 프리뷰와 커밋 모두 이 훅으로 호출한다 */
 export function useConfluenceDocImport() {
   const qc = useQueryClient();
@@ -29,7 +35,7 @@ export function useConfluenceDocImport() {
     mutationFn: async (data: ConfluenceDocImportRequest) =>
       (await confluenceDocsApi.import(data)).data,
     onSuccess: (result) => {
-      if (!result.dryRun) qc.invalidateQueries({ queryKey: workGuideKeys.all });
+      if (!result.dryRun) invalidateGuides(qc);
     },
   });
 }
@@ -40,7 +46,7 @@ export function useConfluenceDocExport() {
   return useMutation({
     mutationFn: async ({ guideId, data }: { guideId: string; data?: ConfluenceDocExportRequest }) =>
       (await confluenceDocsApi.export(guideId, data)).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: workGuideKeys.all }),
+    onSuccess: () => invalidateGuides(qc),
   });
 }
 
@@ -51,7 +57,7 @@ export function useConfluenceDocPull() {
   return useMutation({
     mutationFn: async ({ guideId, force = false }: { guideId: string; force?: boolean }) =>
       (await confluenceDocsApi.pull(guideId, force)).data,
-    onSuccess: () => qc.invalidateQueries({ queryKey: workGuideKeys.all }),
+    onSuccess: () => invalidateGuides(qc),
   });
 }
 

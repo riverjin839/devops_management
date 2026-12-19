@@ -398,6 +398,58 @@ export interface PlaybookRunOptions extends PlaybookSshCreds {
   check_mode?: boolean;
 }
 
+/** 클러스터 콘솔 ▸ Ansible ▸ 모듈 실행 요청. 접속 정보는 저장되지 않는다. */
+export interface AnsibleAdhocRunOptions extends PlaybookSshCreds {
+  module: string;
+  args?: string;
+  limit?: string;
+  check_mode?: boolean;
+}
+
+/** 모듈 실행 1건(`/ansible-console/...`). `stats` 는 플레이북 실행과 같은 모양 + 호스트별 `outputs`. */
+export interface AnsibleAdhocRun {
+  id: string;
+  clusterId: string;
+  module: string;
+  args?: string | null;
+  target?: string | null;
+  become: boolean;
+  checkMode: boolean;
+  inventoryName?: string | null;
+  status: string;
+  triggeredByUsername?: string | null;
+  message?: string | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  stats?: Record<string, any> | null;
+  rawOutput?: string | null;
+  durationMs: number;
+  startedAt: string;
+  finishedAt?: string | null;
+}
+
+export interface AnsibleAdhocRunProgress extends AnsibleAdhocRun {
+  finished: boolean;
+  cancelRequested: boolean;
+  cancelledBy?: string | null;
+  logLines: [string, string, string][];
+  next: number;
+}
+
+export interface AnsiblePreset {
+  id: string;
+  name: string;
+  module: string;
+  args: string;
+  become: boolean;
+}
+
+/** AppSetting `ansible_console.settings` — 프리셋(operator 편집)·조회 모듈·제한 시간(관리자 편집). */
+export interface AnsibleConsoleSettings {
+  readModules: string[];
+  presets: AnsiblePreset[];
+  timeoutSeconds: number;
+}
+
 // AI Agent
 export interface AgentChatRequest {
   query: string;
@@ -615,6 +667,18 @@ export interface AssistantStep {
   summary: string;
   ms: number;
   cmd?: string;
+  /** 문서 인용(docs_search) — 열람 화면 `/documents/:kind/:id` 로 연다 */
+  docs?: AssistantDocCitation[];
+}
+
+export interface AssistantDocCitation {
+  kind: DocKind;
+  id: string;
+  title: string;
+  heading: string | null;
+  /** 내부 MD 문서 절의 줄 범위 [시작, 끝] */
+  lineRange: [number, number] | null;
+  snippet: string;
 }
 
 export interface AgentHealthResponse {
@@ -1529,8 +1593,6 @@ export interface UiSettings {
 
 /** 페이지별 화면 스타일 오버라이드 — 모든 필드 optional. */
 export interface PageStyle {
-  /** CSS font-family 값 (예: 'Georgia, serif'). 미지정이면 테마 기본 폰트. */
-  fontFamily?: string;
   /** 본문 영역 확대 배율 (0.8~1.5). 1/미지정이면 기본 크기. */
   fontScale?: number;
   /** 글자색 hex (#RRGGBB). */
@@ -1969,6 +2031,27 @@ export interface VocReply {
 export interface VocListResponse {
   data: VocPost[];
   total: number;
+}
+
+// 공지사항 — DevOps 홈 롤링 공지·`/notices`
+export type NoticeKind = '안내' | '점검' | '장애';
+export interface Notice {
+  id: string;
+  kind: NoticeKind;
+  title: string;
+  content?: string | null;
+  target?: string | null;
+  pinned: boolean;
+  author?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface NoticeInput {
+  kind: NoticeKind;
+  title: string;
+  content?: string | null;
+  target?: string | null;
+  pinned: boolean;
 }
 
 // Mind Map
@@ -4401,11 +4484,43 @@ export interface K8sNsCustomResourcesResponse {
 export interface HelmRelease {
   name: string;
   namespace: string;
-  revision: string | number;
+  revision: number;
   status: string;
   chart: string;
   appVersion?: string;
   updated?: string;
+  description?: string;
+}
+export interface HelmManifestDiff {
+  key: string;
+  action: 'created' | 'updated' | 'deleted';
+  diff: string;
+  truncated: boolean;
+}
+export interface HelmReleaseDiff {
+  from: HelmRelease;
+  to: HelmRelease;
+  values: K8sChangeDiff[];
+  manifests: HelmManifestDiff[];
+}
+export interface HelmRollbackResult {
+  ok: boolean;
+  from: number;
+  to: number;
+  output: string;
+}
+export interface K8sCompareItem {
+  clusterId: string;
+  clusterName: string;
+  state: 'same' | 'different' | 'missing' | 'error';
+  diff: K8sChangeDiff[];
+  error?: string;
+}
+export interface K8sCompareResponse {
+  supported: boolean;
+  items: K8sCompareItem[];
+  truncated?: boolean;
+  ignored: string;
 }
 export interface HelmReleaseListResponse {
   count: number;
@@ -4531,6 +4646,61 @@ export interface K8sRelatedEventsResponse {
   items: K8sRelatedEvent[];
   cache?: K8sListCacheState | null;
   cacheAgeSeconds?: number | null;
+}
+
+// ── K8S 리소스 변경 이력 · 관계 (routers/k8s_changes.py) ─────────────────────
+export interface K8sChangeDiff { path: string; old: unknown; new: unknown }
+export type K8sChangeAction = 'created' | 'updated' | 'deleted';
+export interface K8sChange {
+  id: string;
+  kind: string;
+  namespace: string;
+  name: string;
+  action: K8sChangeAction;
+  summary: string | null;
+  manager: string | null;
+  detectedAt: string;
+  diffCount: number;
+  diff: K8sChangeDiff[];
+}
+export interface K8sWarningEvent {
+  kind: string;
+  namespace: string;
+  name: string;
+  reason: string;
+  message: string;
+  count: number;
+  at: string;
+}
+export interface K8sChangesResponse {
+  items: K8sChange[];
+  truncated: boolean;
+  lastCollectedAt: string | null;
+  watching: boolean;
+  events?: K8sWarningEvent[];
+  eventsError?: string | null;
+}
+export interface K8sResourceChangesResponse { items: K8sChange[]; watched: boolean }
+export type K8sRelationLevel = 'ok' | 'warn' | 'crit';
+export interface K8sRelationItem {
+  kind: string;
+  namespace: string;
+  name: string;
+  status: string;
+  level: K8sRelationLevel;
+  note: string;
+}
+export interface K8sRelationGroup { key: string; label: string; items: K8sRelationItem[] }
+export interface K8sRelationsResponse { groups: K8sRelationGroup[]; supported: boolean }
+export interface K8sChangeSettings {
+  enabled: boolean;
+  intervalMin: number;
+  kinds: string[];
+  excludeNamespaces: string[];
+  clusterIds: string[];
+  maxObjectsPerKind: number;
+  retentionDays: number;
+  availableKinds: string[];
 }
 
 // ── K8s 자원 관리 (allocation: request vs 사용량 slack) ───────────────────────
@@ -5479,7 +5649,7 @@ export interface ProvisionResult {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Observability (관측 스택 지표 대시보드) + 인시던트 알람 인박스
+// Observability (관측 스택 지표 대시보드)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 라벨 1쌍. 백엔드가 dict 대신 배열로 주는 이유는 axios 인터셉터의
@@ -5489,92 +5659,6 @@ export interface LabelPair {
   v: string;
 }
 
-export type AlertSeverity = 'info' | 'warning' | 'critical';
-export type AlertStatus = 'firing' | 'resolved';
-
-export interface AlertEvent {
-  id: string;
-  clusterId?: string | null;
-  clusterName?: string | null;
-  source: string;
-  fingerprint: string;
-  alertname: string;
-  severity: AlertSeverity;
-  severitySource: string;
-  status: AlertStatus;
-  namespace?: string | null;
-  resource?: string | null;
-  summary?: string | null;
-  description?: string | null;
-  startsAt?: string | null;
-  endsAt?: string | null;
-  generatorUrl?: string | null;
-  occurrences: number;
-  notifyCount: number;
-  suppressedCount: number;
-  lastNotifiedAt?: string | null;
-  acked: boolean;
-  ackBy?: string | null;
-  ackAt?: string | null;
-  receivedAt: string;
-  labels: LabelPair[];
-  annotations: LabelPair[];
-  rawJson?: string | null;
-  analysisId?: string | null;
-  analysisStatus?: 'queued' | 'running' | 'done' | 'failed' | 'skipped' | null;
-}
-
-export interface AlertEventListResponse {
-  data: AlertEvent[];
-  total: number;
-  /** 이 페이지 뒤에 더 있는지(offset 페이지네이션, D-111). */
-  hasMore?: boolean;
-  /** 다음 페이지 키셋 커서 — 페이지 사이 행이 빠져도 누락 없이 이어 읽는다. */
-  nextCursor?: string | null;
-}
-
-export interface AlertStats {
-  firing: number;
-  resolved: number;
-  critical: number;
-  warning: number;
-  info: number;
-  unacked: number;
-  total: number;
-}
-
-export type AlertNotifyMode = 'all' | 'users' | 'none';
-export type AlertDedupMode = 'first_only' | 'summarize';
-
-export interface AlertNotifyRule {
-  id: string;
-  name: string;
-  enabled: boolean;
-  priority: number;
-  clusterId?: string | null;
-  moduleKey?: string | null;
-  alertnamePattern?: string | null;
-  namespacePattern?: string | null;
-  labelMatchers: LabelPair[];
-  severityMin?: AlertSeverity | null;
-  notifyMode: AlertNotifyMode;
-  recipients: string[];
-  severityOverride?: AlertSeverity | null;
-  channelIds: string[];
-  dedupWindowSec: number;
-  dedupMode: AlertDedupMode;
-}
-
-export type AlertNotifyRuleInput = Omit<AlertNotifyRule, 'id'>;
-
-export interface AlertSettings {
-  defaultNotifyMode: AlertNotifyMode;
-  defaultRecipients: string[];
-  defaultSeverityMin: AlertSeverity;
-  dedupWindowSec: number;
-  dedupMode: AlertDedupMode;
-  retentionDays: number;
-}
 
 // ── LLM 게이트웨이 설정 (Settings → AI/LLM) ───────────────────────────
 // 주의: axios 인터셉터가 응답 키를 snake→camel 로 변환하므로 여기 타입은 camelCase.
@@ -5710,13 +5794,13 @@ export interface LlmUsageBucket {
   completionTokens: number;
 }
 
-// ── 알람 AI 자동 분석 (Phase 2) ───────────────────────────────────────
+// ── K8S 이벤트 AI 자동 분석 (Phase 2) ───────────────────────────────────────
 
 export interface LlmAnalysisScopeRule {
   id: string;
   priority: number;
   enabled: boolean;
-  sources: Array<'alert' | 'k8s_event'>;
+  sources: Array<'k8s_event'>;
   clusterId: string | null;
   namespacePattern: string;
   alertnamePattern: string;
@@ -7065,7 +7149,6 @@ export interface ServiceConfigDriftRow {
 }
 export interface ServiceConfigKeySignal {
   key: string;
-  alerts: { critical: number; warning: number };
   lastChange: ServiceConfigParamChange | null;
 }
 export interface ServiceConfigParamChange {
@@ -7098,10 +7181,8 @@ export interface ServiceConfigStatus {
   };
   pending: ServiceConfigView['pending'];
   lastRun: { id: string; versionNo: number; versionLabel?: string | null; status: ServiceConfigApplyRun['status']; startedBy: string | null; startedAt: string | null; finishedAt: string | null } | null;
-  alertCounts: { critical: number; warning: number };
   offlineNodes: string[];
   errors: string[];
-  alerts: { id: string; alertname: string; severity: string; node: string | null; keys: string[]; summary: string | null; startsAt: string | null }[];
   /** 키별 신호 — 목록(응답 키 camelCase 변환이 설정 키를 망가뜨리지 않게). */
   keySignals: ServiceConfigKeySignal[];
   recentChanges: ServiceConfigParamChange[];
@@ -7156,10 +7237,6 @@ export interface ServiceComponentVersionsAll {
 export interface ServiceConfigWatchSettings {
   enabled: boolean;
   intervalMin: number;
-  changeAlert: boolean;
-  changeSeverity: 'info' | 'warning' | 'critical';
-  driftAlert: boolean;
-  driftSeverity: 'info' | 'warning' | 'critical';
 }
 export interface ServiceConfigApplySettings {
   sysctlFile: string;
@@ -7271,6 +7348,49 @@ export interface NicInterfaceDetail extends Omit<NicInterfaceRow, 'bond' | 'find
   features: { name: string; label: string; on: boolean; fixed: boolean }[];
   counters: { name: string; value: number }[];
   findings: NicFinding[];
+}
+/** K8S MANAGER ▸ NIC 탭 — 물리 NIC 인벤토리 행(본딩/LACP·제조사·ring·채널·전일 대비 변경). */
+export interface NicInventoryRow {
+  node: string;
+  iface: string;
+  operstate: string | null;
+  speed: number | null;
+  bond: string | null;
+  mode: string | null;
+  lacpRate: string | null;
+  hashPolicy: string | null;
+  miimon: number | null;
+  aggregatorId: number | null;
+  activeAggregatorId: number | null;
+  partnerMac: string | null;
+  vendor: string | null;
+  pciVendor: string | null;
+  pciDevice: string | null;
+  driver: string | null;
+  driverVersion: string | null;
+  firmware: string | null;
+  bus: string | null;
+  ringRx: number | null;
+  ringRxMax: number | null;
+  ringTx: number | null;
+  ringTxMax: number | null;
+  channels: number | null;
+  channelsMax: number | null;
+  level: NicLevel;
+  flags: { level: NicLevel; code: string; title: string }[];
+  changes: { field: string; label: string; from: string | number | null; to: string | number | null }[];
+}
+export interface NicInventory {
+  clusterId: string;
+  /** null = 실시간(마지막 보고). */
+  day: string | null;
+  baseDay: string | null;
+  /** 고를 수 있는 일 스냅샷 날짜(최근 30일, 새것부터). */
+  days: string[];
+  reportedAt: string | null;
+  expected: { bondMode: string | null; hashPolicy: string | null; lacpRate: string | null };
+  summary: { nodes: number; nics: number; critical: number; warning: number; info: number; vendors: string[] };
+  rows: NicInventoryRow[];
 }
 export interface NicViewQuery {
   q?: string;
@@ -7463,11 +7583,6 @@ export interface CommonServiceRunResult extends CommonServiceRunSummary {
 export interface CommonServiceWatchSettings {
   enabled: boolean;
   intervalMin: number;
-  changeAlert: boolean;
-  changeSeverity: 'info' | 'warning' | 'critical';
-  unreachableAlert: boolean;
-  unreachableAfter: number;
-  unreachableSeverity: 'info' | 'warning' | 'critical';
 }
 export interface CommonServiceStatusMap {
   services: Record<string, { count: number; level: 'ok' | 'warning' | 'critical'; reasons: string[] }>;
@@ -7530,6 +7645,34 @@ export interface SignupSettings {
   notice: string;
   ldapEnabled: boolean;
   oidcEnabled: boolean;
+}
+
+/** 사내 토큰 SSO 설정(관리자) — backend routers/auth_token_sso.py TokenSsoSettingsOut. */
+export interface TokenSsoSettings {
+  enabled: boolean;
+  autoRedirect: boolean;
+  displayName: string;
+  loginUrl: string;
+  returnParam: string;
+  tokenCookie: string;
+  verifyUrl: string;
+  bodyFormat: 'json' | 'form';
+  /** JSON 객체 문자열 — {token}·{client_ip}·{client_id}·{service_key}·{cookie:이름} 자리표시자. */
+  requestTemplate: string;
+  clientId: string;
+  hasServiceKey: boolean;
+  serviceKeyHeader: string;
+  successPath: string;
+  successValues: string;
+  usernamePath: string;
+  displayNamePath: string;
+  emailPath: string;
+  autoProvision: boolean;
+  defaultRole: 'viewer' | 'operator';
+  publicBaseUrl: string;
+  caBundle: string;
+  timeoutSeconds: number;
+  callbackUrl: string;
 }
 
 export interface SignupRequestItem {
@@ -7667,7 +7810,6 @@ export interface CiliumDatapathView {
     critPct: number;
     intervalSec: number;
     sysAdmin: boolean;
-    alertsEnabled: boolean;
     mapBudgetMs: number;
     totalBudgetMs: number;
     offlineMinutes: number;
@@ -7685,7 +7827,6 @@ export interface CiliumDatapathSettings {
   totalBudgetMs: number;
   warnPct: number;
   critPct: number;
-  alertsEnabled: boolean;
   pinDirs: string[];
   mapPrefixes: string[];
   programPrefixes: string[];
@@ -7705,138 +7846,6 @@ export interface CiliumDatapathManifest {
   apiBaseUrlFromSettings: boolean;
   tokenConfigured: boolean;
   sysAdmin: boolean;
-}
-
-// ── 알람 등록 요청 (/alarm-requests) ─────────────────────────────────────────
-/** 승인 절차 없이 처리 담당이 바꾸는 상태 항목 하나 — 진행 / 완료 / 반려. */
-export type AlarmRequestStatus = 'in_progress' | 'done' | 'rejected';
-export type AlarmSeverity = 'critical' | 'warning' | 'info';
-
-/** 카탈로그 기본 임계치 한 행 — JSON 키 `for` 는 그대로 쓴다. */
-export interface AlarmCatalogThreshold {
-  severity: AlarmSeverity;
-  expr: string;
-  for: string;
-}
-
-export interface AlarmCatalogItem {
-  id: number;
-  service: string;
-  metricName: string;
-  meaning?: string | null;
-  thresholds: AlarmCatalogThreshold[];
-  enabled: boolean;
-  updatedBy?: string | null;
-  updatedAt?: string | null;
-}
-
-export interface AlarmCatalogItemInput {
-  service: string;
-  metricName: string;
-  meaning?: string | null;
-  thresholds: AlarmCatalogThreshold[];
-  enabled: boolean;
-}
-
-/** 요청 임계치 한 행 — 기본(카탈로그 값) / 수정(요청 값). */
-export interface AlarmRequestThreshold {
-  severity: AlarmSeverity;
-  baseExpr: string;
-  baseFor: string;
-  newExpr: string;
-  newFor: string;
-}
-
-export interface AlarmRequestHistoryEntry {
-  at: string;
-  by: string;
-  action: 'created' | 'updated' | 'rule_applied' | 'rule_apply_failed' | AlarmRequestStatus;
-  comment?: string | null;
-}
-
-export interface AlarmRequest {
-  id: number;
-  code: string;
-  status: AlarmRequestStatus;
-  service: string;
-  metricName: string;
-  meaning?: string | null;
-  catalogItemId?: number | null;
-  thresholds: AlarmRequestThreshold[];
-  clusters: { id: string; name: string; hidden: boolean }[];
-  note?: string | null;
-  requestedBy: string;
-  requesterName?: string | null;
-  reviewComment?: string | null;
-  reviewedBy?: string | null;
-  reviewedAt?: string | null;
-  appliedAt?: string | null;
-  history: AlarmRequestHistoryEntry[];
-  /** PrometheusRule 자동 적용 실행 기록(최신이 앞). */
-  applyRuns: AlarmApplyRun[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AlarmApplyClusterResult {
-  clusterId: string;
-  clusterName: string;
-  namespace?: string;
-  name?: string;
-  status: 'created' | 'updated' | 'failed';
-  message: string;
-}
-
-/** 저장된 실행 1건 — log 는 [ts, level, message] (cmd 줄은 관리자에게만 온다). */
-export interface AlarmApplyRun {
-  at: string;
-  by: string;
-  ok: boolean;
-  results: AlarmApplyClusterResult[];
-  log: [string, string, string][];
-}
-
-export interface AlarmApplyResult {
-  ok: boolean;
-  summary: string;
-  results: AlarmApplyClusterResult[];
-  status: AlarmRequestStatus;
-}
-
-/** 라벨 한 쌍 — 키가 객체 키가 아니라 값이라 camelCase 변환을 타지 않는다. */
-export interface AlarmLabelPair { key: string; value: string }
-
-export interface AlarmApplySettings {
-  namespace: string;
-  ruleLabels: AlarmLabelPair[];
-  namePrefix: string;
-  alertLabels: AlarmLabelPair[];
-  markAppliedOnSuccess: boolean;
-  clusterOverrides: { clusterId: string; namespace?: string | null; ruleLabels: AlarmLabelPair[] }[];
-}
-
-export interface AlarmRulePreview {
-  clusterId: string;
-  clusterName: string;
-  namespace: string;
-  name: string;
-  yaml: string;
-}
-
-export interface AlarmRequestInput {
-  service: string;
-  metricName: string;
-  meaning: string;
-  catalogItemId?: number | null;
-  thresholds: AlarmRequestThreshold[];
-  clusterIds: string[];
-  note?: string | null;
-}
-
-export interface AlarmRequestMeta {
-  services: string[];
-  statuses: { key: AlarmRequestStatus; label: string }[];
-  severities: { key: AlarmSeverity; label: string }[];
 }
 
 // 계정 잠금 정책 — AppSetting `auth.lockout` (Settings ▸ 접근 제어 ▸ 계정 잠금 정책)
@@ -7880,7 +7889,6 @@ export interface MaintenanceWindow {
   reason: string;
   startsAt: string;
   endsAt: string;
-  suppressAlerts: boolean;
   excludeBulk: boolean;
   createdBy: string | null;
   createdAt: string | null;
@@ -7895,7 +7903,6 @@ export interface MaintenanceCreateInput {
   reason: string;
   startsAt: string | null;
   endsAt: string;
-  suppressAlerts: boolean;
   excludeBulk: boolean;
 }
 
@@ -7939,7 +7946,6 @@ export interface NodeHubRow {
   ageSeconds: number | null;
   ip: string | null;
   agent: NodeHubAgent | null;
-  alerts: { critical: number; warning: number; info: number };
   location: NodeHubLocation | null;
   maintenance: MaintenanceWindow[];
   inMaintenance: boolean;
@@ -8176,21 +8182,7 @@ export interface ManagerServiceRow {
   level: ManagerLevel;
   reasons: string[];
   driftNodes: number;
-  alerts: number;
-  /** 열린 알람 위험·경고 수 — 배지 색은 서비스 상태가 아니라 알람 심각도로 */
-  alertCounts?: { critical: number; warning: number };
   offlineNodes: number;
-}
-/** 열린 알람 한 건(개요) — 귀속은 서비스 구성 감시·노드 파라미터 에이전트(서비스) 또는 앱 서비스(리소스 일치), 없으면 null. */
-export interface ManagerAlarmItem {
-  id: string;
-  alertname: string;
-  severity: 'critical' | 'warning';
-  summary: string | null;
-  namespace: string | null;
-  resource: string | null;
-  startsAt: string | null;
-  owner: { kind: 'service'; key: string } | { kind: 'app'; id: string; name: string } | null;
 }
 export interface ManagerCluster {
   id: string;
@@ -8224,7 +8216,6 @@ export interface ManagerCluster {
     problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
   };
   /** items = 위험 먼저·최근 순 상위 20건(전체 수는 critical + warning) */
-  alarms: { critical: number; warning: number; items?: ManagerAlarmItem[] };
   configIssues: number;
 }
 /** 앱 서비스 판정(개요) — 네임스페이스 단위 주요 앱. */
@@ -8236,7 +8227,6 @@ export interface ManagerAppRow {
   healthPolicy: ManagerHealthPolicy;
   level: ManagerLevel;
   reasons: string[];
-  alerts: { critical: number; warning: number };
   workloads: number;
   ready: number;
   total: number;
@@ -8299,7 +8289,6 @@ export interface ManagerAppDetail {
   status: ManagerAppRow;
   resources: ManagerAppResource[];
   events: { type: string; reason: string | null; message: string; object: string; kind: string; count: number; ts: string | null }[];
-  alerts: { id: string; alertname: string; severity: string; resource: string | null; summary: string | null; startsAt: string | null }[];
 }
 export interface ManagerOsSettings {
   baselineOs: string | null;
@@ -8349,7 +8338,6 @@ export interface ManagerDevopsRow {
   endpoint: string | null;
   hosting: string;
   clusters: { id: string; name: string }[];
-  alerts: { critical: number; warning: number };
   changes24h: number;
   owner: string | null;
   watch: boolean;
@@ -8529,7 +8517,7 @@ export interface ManagerGrafanaInspect {
 // ── K8S LLM OPS / LLM 위키 ──────────────────────────────────────────────────
 export type LlmOpsSeverity = 'critical' | 'warning' | 'info';
 export type LlmOpsFindingState = 'open' | 'acked' | 'resolved' | 'dismissed';
-export type LlmOpsSourceKey = 'matrix' | 'deep' | 'alert' | 'node';
+export type LlmOpsSourceKey = 'matrix' | 'deep' | 'node';
 
 export interface LlmOpsGuideStep {
   /** 서버가 명령 문자열로 다시 정한 값 — check(읽기 전용) | change(변경, 실행 버튼 없음·콘솔 이동만). */
@@ -8613,8 +8601,7 @@ export interface LlmOpsReport {
     clusters: number;
     issues: LlmOpsIssueCounts;
     matrix: Record<string, number>;
-    alerts: { received: number; firing: number };
-    perCluster: { clusterId: string; clusterName: string; status: string; issues: LlmOpsIssueCounts; alerts: { received: number; firing: number } }[];
+    perCluster: { clusterId: string; clusterName: string; status: string; issues: LlmOpsIssueCounts }[];
   };
   narrative?: { summary?: string; recommendations?: string[] };
   markdown?: string;
@@ -8866,8 +8853,6 @@ export interface SheetVersionItem { version: number; title: string; author: stri
 export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
 export type LifecycleStatus = 'pass' | 'warn' | 'fail' | 'pending' | 'na';
 
-export interface LifecycleGateItem { key: string; title: string; status: LifecycleStatus }
-
 export interface LifecycleHistoryEntry {
   from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';
 }
@@ -8879,23 +8864,6 @@ export interface LifecycleState {
   since: string | null;
   owner: string | null;
   history: LifecycleHistoryEntry[];
-}
-
-/** 단계별 수·문제는 K8S 인스펙터 DAY 그룹 결과로 센다. */
-export interface LifecycleOverviewCluster extends LifecycleState {
-  id: string;
-  name: string;
-  operationLevel: string | null;
-  stages: Record<LifecycleStage, { total: number; counts: Record<LifecycleStatus, number>; blockers: number; warns: number }>;
-  problems: LifecycleGateItem[];
-  lastRunAt: string | null;
-}
-
-export interface LifecycleOverview {
-  clusters: LifecycleOverviewCluster[];
-  /** 인스펙터 항목 키 → 이름. */
-  checks: { key: string; title: string }[];
-  stages: LifecycleStage[];
 }
 
 /* K8S 인스펙터 (/manager/clusters/:id/inspector) — 실행기(Bash·Ansible·Python·K8S API) 점검 항목·그룹(DAY0~3)·실행 */
@@ -9027,3 +8995,36 @@ export interface ChartMakerChartSummary {
 export interface ChartMakerVersionItem { version: number; message: string | null; author: string | null; createdAt: string | null }
 export interface ChartMakerChart extends ChartMakerChartSummary { spec: unknown; versions: ChartMakerVersionItem[] }
 export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown }
+
+// ── 문서 허브 색인 (/documents — GET /docs/index) ──
+export type DocKind =
+  | 'guide' | 'sheet' | 'ops_note' | 'command' | 'mindmap'
+  | 'wiki_page' | 'wiki_doc' | 'arch_doc' | 'ops_report' | 'trend';
+export interface DocIndexRow {
+  kind: DocKind;
+  id: string;
+  title: string;
+  category: string | null;
+  status: string | null;
+  author: string | null;
+  source: string | null;
+  /** 정상이면 null — 값이 있으면 문제 행(사유) */
+  problem: string | null;
+  updatedAt: string | null;
+  /** 여는 곳 — 본문이 있는 종류는 열람 화면(`/documents/:kind/:id`), 나머지는 원래 화면·외부 URL(트렌드) */
+  openUrl: string;
+  /** 원래 화면(편집·전용 기능) */
+  originUrl: string;
+}
+export interface DocDetail extends DocIndexRow {
+  /** html = 에디터 본문(정화해 그린다), markdown */
+  bodyFormat: 'html' | 'markdown';
+  body: string;
+  info: Array<{ label: string; value: string }>;
+}
+export interface DocRelatedItem extends DocIndexRow { similarity: number | null }
+export interface DocIndexResponse { items: DocIndexRow[]; total: number; problems: number }
+export interface DocIndexSummary {
+  kinds: Array<{ kind: DocKind; total: number; problems: number }>;
+  generatedAt: string;
+}

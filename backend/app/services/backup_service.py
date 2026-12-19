@@ -43,6 +43,7 @@ BACKUP_VERSION = "1.0"
 LOG_TABLES: frozenset[str] = frozenset({
     "dc_change_logs",  # DC 인벤토리 변경 이력(append-only, 무기한 보존 — 백업에서는 로그 옵션으로 제외 가능)
     "check_logs",
+    "ansible_adhoc_runs",  # 클러스터 콘솔 ▸ Ansible 모듈 실행 기록
     "daily_check_logs",
     "cluster_config_snapshots",
     "topology_audit_logs",
@@ -58,12 +59,14 @@ LOG_TABLES: frozenset[str] = frozenset({
     "deep_check_results",
     "check_matrix_result_logs",
     "check_matrix_runs",
-    # 알람 인박스 / 관측 스냅샷 — 대용량 로그성. 설정(observability_modules /
-    # observability_metrics / alert_notify_rules)은 로그가 아니므로 제외하지 않는다.
-    "alert_events",
+    # 관측 스냅샷 — 대용량 로그성. 설정(observability_modules /
+    # observability_metrics)은 로그가 아니므로 제외하지 않는다.
     "observability_snapshots",
     "k8s_events",
-    # AI 자동 분석 이력 — 알람과 함께 무한 증가하는 로그성 테이블.
+    # K8S 리소스 변경 이력·비교 기준점(정규화 본문 캐시 — 다음 수집이 다시 만든다).
+    "k8s_resource_changes",
+    "k8s_resource_states",
+    # AI 자동 분석 이력 — 무한 증가하는 로그성 테이블.
     "incident_analyses",
     # AI 챗봇 대화 이력 — 로그성.
     "agent_conversations",
@@ -89,6 +92,8 @@ LOG_TABLES: frozenset[str] = frozenset({
     "cilium_bpf_agents",
     # Cilium 데이터패스 「지금 수집」 실행 이력 — 에이전트 로그 포함(로그성, 90일).
     "cilium_datapath_runs",
+    # NIC 일 스냅샷 — 기준일 보기·전일 대비 변경용(로그성, 90일).
+    "node_nic_daily_snapshots",
     # 노드 인스펙터 실행 이력 — 수집 사실·판정·로그(로그성, 365일). 검사 정의(node_inspect_checks)는 설정이라 포함.
     "node_inspect_runs",
     # K8S 인스펙터 실행 이력 — 항목별 결과·단계·로그(로그성, 365일). 항목·그룹·최신 결과는 설정이라 포함.
@@ -137,9 +142,10 @@ SENSITIVE_COLUMNS: dict[str, list[str]] = {
 # JSON 컬럼 안의 민감 키 — 컬럼 전체가 아니라 그 키만 마스킹한다(설정 나머지는 백업돼야 한다).
 # import 시 센티널 키는 기존 행 값을 유지하고, 기존 행이 없으면 비운다.
 SENSITIVE_JSON_KEYS: dict[str, dict[str, list[str]]] = {
-    # 사내 SSO(OIDC) client secret·LDAP bind 비밀번호·기술 동향 GitHub 토큰 암호문
-    # — AppSetting ``auth.oidc`` / ``auth.ldap`` / ``trends.settings``.
-    "app_settings": {"value": ["client_secret_encrypted", "bind_password_encrypted", "github_token_encrypted"]},
+    # 사내 SSO(OIDC) client secret·사내 토큰 SSO service key·LDAP bind 비밀번호·기술 동향 GitHub 토큰 암호문
+    # — AppSetting ``auth.oidc`` / ``auth.token_sso`` / ``auth.ldap`` / ``trends.settings``.
+    "app_settings": {"value": ["client_secret_encrypted", "service_key_encrypted", "bind_password_encrypted",
+                               "github_token_encrypted"]},
 }
 
 

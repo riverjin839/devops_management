@@ -1,4 +1,4 @@
-// 선택한 노드 요약 — 상태 근거 · 알람 · 에이전트 · 위치 · 유지보수. 조작은 기존 화면(SSH·라벨·K8s 상세 관리)으로 보낸다.
+// 선택한 노드 요약 — 상태 근거 · 에이전트 · 위치 · 유지보수. 조작은 기존 화면(SSH·라벨·K8s 상세 관리)으로 보낸다.
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import { Link } from 'react-router-dom';
 import { MacCard } from '@/components/ui/MacCard';
@@ -33,7 +33,6 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
     );
   }
   const agent = agentLabel(node);
-  const alertTotal = node.alerts.critical + node.alerts.warning + node.alerts.info;
   return (
     <MacCard title="선택한 노드" titleExtra={<NodeStatusBadge row={node} />}>
       <div className="space-y-4">
@@ -58,13 +57,6 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
               <span className="ml-1 text-xs text-status-warning">· OS 파라미터 위반 {node.agent.violationCount} · 불일치 {node.agent.mismatchCount}</span>
             )}
           </Row>
-          <Row label="열린 알람">
-            {alertTotal === 0 ? <span className="text-muted-foreground">없음</span> : (
-              <Link to={`/alerts?cluster=${clusterId}&q=${encodeURIComponent(node.name)}`} className="text-primary hover:underline">
-                critical {node.alerts.critical} · warning {node.alerts.warning}{node.alerts.info ? ` · info ${node.alerts.info}` : ''}
-              </Link>
-            )}
-          </Row>
         </dl>
 
         {node.maintenance.length > 0 && (
@@ -76,7 +68,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
                   <div className="break-words text-foreground">{w.reason}</div>
                   <div className="text-xs text-muted-foreground">
                     {w.scope === 'cluster' ? '클러스터 전체' : w.target} · ~{shortTime(w.endsAt)} · {w.createdBy ?? '—'}
-                    {w.suppressAlerts ? ' · 알림 억제' : ''}{w.excludeBulk ? ' · 일괄 작업 제외' : ''}
+                    {w.excludeBulk ? ' · 일괄 작업 제외' : ''}
                   </div>
                 </div>
                 <Button size="sm" variant="outline" className="rounded-xl" disabled={!canOperate || ending}

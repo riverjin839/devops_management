@@ -21,7 +21,7 @@ import { UserFeedbackPanel, USER_FEEDBACK_TAB_TITLE, type UserFeedbackTab } from
 import { FlyoutShell, FlyoutAction } from './NavFlyout';
 import { TOPBAR_ACCOUNT_SLOT_ID } from './AppTopBar';
 import { cn } from '@/lib/utils';
-import { ClusterRail } from './ClusterRail';
+import { ServiceRail } from './ServiceRail';
 
 // 정적 네비게이션 정의(NAV_MAP / GROUPS / GroupId / DEFAULT_TITLE)는 navConfig 로 분리 —
 // Settings 의 "화면 UI 설정" 탭(NavMenuManager / PageStyleManager)과 공유한다.
@@ -299,23 +299,29 @@ export function Sidebar() {
         }`}
       >
         <RailIndicator navStyle={navStyle} width={navWidth} />
-        {/* 로고 — 클릭 시 홈으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). */}
-        <div className="flex items-center justify-center py-3 border-b border-border flex-shrink-0">
+        {/* 로고 — 클릭 시 홈(DevOps 랜딩)으로 이동만 한다(D-055 — 예전엔 모드 토글도 겸했다). 펼친 레일은 아이콘을 키우고 옆에 「DEVOPS / MANAGER」 두 줄. */}
+        <div className={cn('flex items-center py-3 border-b border-border flex-shrink-0', railExpanded ? 'px-2' : 'justify-center')}>
           <button
             type="button"
             onClick={handleHomeClick}
             title={t('shell.homeButton')}
             aria-label={t('shell.homeButton')}
-            className={`w-9 h-9 bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90 ${
-              location.pathname === '/' ? 'ring-2 ring-primary/50' : ''
-            }`}
+            className={cn('flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              railExpanded && 'w-full px-0.5 hover:bg-secondary')}
           >
-            {renderHomeButtonIcon()}
+            <span className={cn('flex-none bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90',
+              railExpanded ? 'h-11 w-11' : 'h-9 w-9', location.pathname === '/' && 'ring-2 ring-primary/50')}>
+              {renderHomeButtonIcon()}
+            </span>
+            {railExpanded && (
+              <span className="flex min-w-0 flex-col text-left text-sm font-semibold leading-tight text-foreground" aria-hidden="true">
+                <span className="truncate">DEVOPS</span><span className="truncate">MANAGER</span>
+              </span>
+            )}
           </button>
         </div>
 
-        {/* 등록 클러스터 — 문제 먼저, 정상은 「정상 N」 아래로 접는다(ClusterRail). 2026-12-14 레일의 설치 앱·「앱 추가(+)」·
-            설정 아이콘과 로고 hover 클러스터 flyout 을 걷어내고 이 목록으로 바꿨다(설정은 사용자 메뉴 — 관리자만). */}
+        {/* 서비스 레일. 등록 클러스터는 2026-12-17 레일에서 K8S MANAGER 상단바 셀렉트(ManagerClusterSelect)로 옮겼다. */}
         <nav
           ref={navRef}
           className="flex-1 py-2 overflow-y-auto"
@@ -325,7 +331,7 @@ export function Sidebar() {
           onFocus={railIndicator.onFocus}
           onBlur={railIndicator.onBlur}
         >
-          <ClusterRail expanded={railExpanded} />
+          <ServiceRail expanded={railExpanded} />
         </nav>
 
         <div className={cn('flex flex-shrink-0 border-t border-border py-1.5', railExpanded ? 'justify-end px-2' : 'justify-center')}>

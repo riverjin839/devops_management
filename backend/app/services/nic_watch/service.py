@@ -76,6 +76,8 @@ def _clean_iface(raw: dict[str, Any]) -> Optional[dict[str, Any]]:
                           if isinstance(ch, dict) else None)
     drv = raw.get("driver")
     it["driver"] = {k: _s(drv.get(k), 64) for k in ("driver", "version", "firmware", "bus")} if isinstance(drv, dict) else None
+    pci = raw.get("pci")
+    it["pci"] = {k: _s(pci.get(k), 16) for k in ("vendor", "device")} if isinstance(pci, dict) else None
     feats = raw.get("features")
     it["features"] = ({str(k)[:64]: {"on": bool((v or {}).get("on")), "fixed": bool((v or {}).get("fixed"))}
                        for k, v in list(feats.items())[:40] if isinstance(v, dict)} if isinstance(feats, dict) else None)
@@ -158,7 +160,7 @@ def ingest(db: Session, cluster: Cluster, node: str, host_ip: Optional[str], age
     db.commit()
     from app.services.nic_watch import snapshot as SN
 
-    SN.store(db, cluster, node, ifaces, snapshot_source or source, now)  # apply = PEP 적용 — 변경 알람 없음
+    SN.store(db, cluster, node, ifaces, snapshot_source or source, now)  # apply = PEP 적용
     return len(ifaces)
 
 
