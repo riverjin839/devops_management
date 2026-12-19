@@ -9,7 +9,9 @@
 
 ## [Unreleased]
 
-1.174.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.174.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.174.1] - 2026-12-19
 
 ### Added
 - **관측 카탈로그 ▸ K8S 7계층 신호 시드** — 관측 카탈로그에 「K8S 7계층」 모듈과 기본 신호 24개(카테고리 L1~L7 — node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)를 모듈을 처음 넣는 부팅에 한 번 시드한다(운영자가 지운 신호는 되살리지 않음). 관측 지표 화면이 제거돼(1.168.1) 계층 화면은 이 PR 에서 뺐고, 목표·완료 기준·금지선과 화면 목업은 `docs/OBSERVABILITY_7LAYER_PLAN.md` 에 남겼다.
