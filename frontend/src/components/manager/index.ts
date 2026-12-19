@@ -4,7 +4,7 @@ export { ManagerCharts } from './ManagerCharts';
 export { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
 export { ManagerAppDialog } from './ManagerAppDialog';
 export { ChartPanel } from './ManagerCharts';
-export { ManagerIssues, ManagerConfig } from './ManagerIssues';
+export { ManagerConfig } from './ManagerIssues';
 export { LevelIcon, ConfigBadge, CountBadge } from './badges';
 export { LevelFigure } from './LevelFigure';
 export type { LevelFigureKind } from './LevelFigure';
