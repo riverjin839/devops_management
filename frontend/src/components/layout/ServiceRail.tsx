@@ -1,4 +1,4 @@
-// 메인 레일의 DevOps 서비스 6종(홈 바로 아래) — 접힌 레일은 아이콘 + hover 이름, 펼친 레일은 아이콘 + 이름 + 하위 항목
+// 메인 레일의 DevOps 서비스 5종(홈 바로 아래) — 접힌 레일은 아이콘 + hover 이름, 펼친 레일은 아이콘 + 이름 + 하위 항목
 // (K8S 아래 등록 클러스터 이름, CICD 아래 Jenkins·ArgoCD — 기본 접힘, 이름 옆 ▸ 로 펼침 — 2026-12-17 목업 Page 2).
 // 정의는 DevOps 홈과 함께 쓴다(`devopsServices.ts`). 공지사항은 레일에 두지 않는다 — DevOps 홈 롤링 공지에서 들어간다.
 import { useState, type ReactNode } from 'react';
