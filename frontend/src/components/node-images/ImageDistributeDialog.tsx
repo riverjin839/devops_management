@@ -237,7 +237,7 @@ export function ImageDistributeDialog({
           {/* 대상 클러스터 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <label htmlFor={f('target-cluster')} className="text-xs text-muted-foreground mb-1 block">
+              <label htmlFor={f('target-cluster')} className="text-xs text-foreground mb-1 block font-semibold">
                 대상 클러스터
               </label>
               <select
@@ -259,7 +259,7 @@ export function ImageDistributeDialog({
               </p>
             </div>
             <div>
-              <label htmlFor={f('runtime')} className="text-xs text-muted-foreground mb-1 block">런타임</label>
+              <label htmlFor={f('runtime')} className="text-xs text-foreground mb-1 block font-semibold">런타임</label>
               <div className="flex gap-2">
                 <select
                   id={f('runtime')}
@@ -298,24 +298,24 @@ export function ImageDistributeDialog({
           {/* SSH 자격증명 */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
-              <label htmlFor={f('user')} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
+              <label htmlFor={f('user')} className="text-xs text-foreground mb-1 block font-semibold">SSH 사용자</label>
               <input id={f('user')} value={username} onChange={(e) => setUsername(e.target.value)}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={f('port')} className="text-xs text-muted-foreground mb-1 block">포트</label>
+              <label htmlFor={f('port')} className="text-xs text-foreground mb-1 block font-semibold">포트</label>
               <input id={f('port')} type="number" min={1} max={65535} value={port}
                 onChange={(e) => setPort(Number(e.target.value) || 22)}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={f('par')} className="text-xs text-muted-foreground mb-1 block" title="동시 pull 세션 수">동시 실행 수</label>
+              <label htmlFor={f('par')} className="text-xs text-foreground mb-1 block font-semibold" title="동시 pull 세션 수">동시 실행 수</label>
               <input id={f('par')} type="number" min={1} max={50} value={parallelism}
                 onChange={(e) => setParallelism(Number(e.target.value) || 5)}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={f('exec')} className="text-xs text-muted-foreground mb-1 block" title="노드당 pull 최대 시간(초)">제한 시간(초)</label>
+              <label htmlFor={f('exec')} className="text-xs text-foreground mb-1 block font-semibold" title="노드당 pull 최대 시간(초)">제한 시간(초)</label>
               <input id={f('exec')} type="number" min={10} max={3600} value={execTimeout}
                 onChange={(e) => setExecTimeout(Number(e.target.value) || 600)}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
@@ -344,7 +344,7 @@ export function ImageDistributeDialog({
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             ) : (
               <div>
-                <label htmlFor={f('pkey')} className="text-xs text-muted-foreground mb-1 flex items-center gap-1"><Key className="w-3 h-3" aria-hidden /> 개인키(PEM)</label>
+                <label htmlFor={f('pkey')} className="text-xs text-foreground mb-1 flex items-center gap-1 font-semibold"><Key className="w-3 h-3" aria-hidden /> 개인키(PEM)</label>
                 <textarea id={f('pkey')} value={privateKey} onChange={(e) => setPrivateKey(e.target.value)}
                   placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                   rows={3}
@@ -356,7 +356,7 @@ export function ImageDistributeDialog({
           {/* 노드 선택 */}
           <div>
             <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
-              <label className="text-xs text-muted-foreground">
+              <label className="text-xs text-foreground font-semibold">
                 대상 노드 ({selected.size} / {nodes.length} 선택)
                 {!coverageComputing && (
                   <span className="ml-1 text-muted-foreground">· 보유 {havingNodes.size} · 미보유 {Math.max(0, nodes.length - havingNodes.size)}</span>

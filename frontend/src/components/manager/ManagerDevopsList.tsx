@@ -11,7 +11,6 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useSaveManagerDevopsSettings } from '@/hooks/useManager';
 import { cn, formatApiError } from '@/lib/utils';
 import type { ManagerCluster, ManagerDevopsList as DevopsList, ManagerDevopsRow, ManagerDevopsSettings } from '@/types';
-import { LevelIcon } from './badges';
 import { ManagerDevopsDialog } from './ManagerDevopsDialog';
 import { DEVOPS_ICON } from './devopsIcons';
 import { BTN, BTN_PRIMARY, LEVEL_RANK, SHEET_TD, SHEET_TH, devopsHref, devopsKind } from './shared';
@@ -23,7 +22,6 @@ function DevopsRow({ s }: { s: ManagerDevopsRow }) {
   const kind = devopsKind(s.kind).label;
   return (
     <tr className="hover:bg-secondary/40">
-      <td className={SHEET_TD}><LevelIcon level={s.level} /></td>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
         <Link to={devopsHref(s.kind, s.id)} title={[kind, s.version, s.endpoint].filter(Boolean).join(' · ')}
           className="flex min-w-0 items-center gap-1.5 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -116,7 +114,6 @@ export function ManagerDevopsList({ data, clusters, isAdmin }: {
           <colgroup><col className="w-9" /><col className="w-[42%]" /><col /></colgroup>
           <thead>
             <tr>
-              <th scope="col" className={SHEET_TH}><span className="sr-only">상태</span></th>
               <th scope="col" className={SHEET_TH}>서비스</th>
               <th scope="col" className={SHEET_TH}>문제</th>
             </tr>

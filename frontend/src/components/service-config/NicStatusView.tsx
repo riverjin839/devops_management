@@ -14,7 +14,7 @@ import type { NicFinding, NicInterfaceDetail, NicInterfaceRow, NicLevel } from '
 import { NicSettingsDialog } from './NicSettingsDialog';
 import { fieldClass } from '@/components/ui/input';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 const INPUT = cn(fieldClass, 'h-7 px-2 text-sm');
 const PAGE = 100;
@@ -233,7 +233,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
               </span>
             )}
             actions={(
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">
                 <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} /> 참고 포함
               </label>
             )}>
@@ -252,7 +252,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                   <option value="">전체 종류</option>
                   {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">
                   <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> 경고만
                 </label>
               </div>

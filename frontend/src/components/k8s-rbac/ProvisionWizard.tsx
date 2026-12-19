@@ -220,7 +220,7 @@ export function ProvisionWizard({
           </div>
         ) : null}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
             ServiceAccount 이름
             <input
               id="rbac-sa-name"
@@ -231,7 +231,7 @@ export function ProvisionWizard({
               className={`${inputCls} font-mono`}
             />
           </label>
-          <label htmlFor="rbac-primary-ns" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label htmlFor="rbac-primary-ns" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
             주 네임스페이스 (배포 대상)
             <SearchableSelect
               id="rbac-primary-ns"
@@ -412,7 +412,7 @@ export function ProvisionWizard({
 
       <section aria-labelledby="rbac-token-h" className="space-y-2">
         <h3 id="rbac-token-h" className="text-xs font-semibold text-foreground">토큰·검증</h3>
-        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium sm:max-w-xs">
+        <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold sm:max-w-xs">
           토큰 유효기간
           <select
             id="rbac-token-ttl"

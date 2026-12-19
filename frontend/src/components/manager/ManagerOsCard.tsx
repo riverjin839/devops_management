@@ -17,10 +17,10 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useManagerOs, useSaveManagerOs } from '@/hooks/useManager';
 import { cn, formatApiError } from '@/lib/utils';
 import type { ManagerOsDetail, ManagerOsSettings } from '@/types';
-import { ConfigBadge, LevelIcon } from './badges';
-import { BTN, BTN_PRIMARY, SERVICE_NAME, serviceHref, shortKernel, shortOs, shortRuntime } from './shared';
+import { ConfigBadge, LevelSr } from './badges';
+import { BTN, BTN_PRIMARY, SERVICE_NAME, serviceHref, shortKernel, shortOs, shortRuntime, LEVEL_TEXT } from './shared';
 
-const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground';
+const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground';
 const TD = 'border-b border-border px-3 py-1.5 align-middle';
 const INPUT = cn(fieldClass, 'h-8 w-full px-2.5 text-sm');
 const fmtTs = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
@@ -96,7 +96,7 @@ function NodeTable({ d, nodes }: { d: ManagerOsDetail; nodes: ManagerOsDetail['n
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
-            <th className={TH} aria-label="상태" /><th className={TH}>노드</th><th className={TH}>OS</th><th className={TH}>커널</th>
+            <th className={TH}>노드</th><th className={TH}>OS</th><th className={TH}>커널</th>
             <th className={TH}>containerd</th><th className={TH}>파라미터</th><th className={TH}>인스펙터</th><th className={TH}>에이전트</th>
           </tr>
         </thead>
@@ -105,9 +105,8 @@ function NodeTable({ d, nodes }: { d: ManagerOsDetail; nodes: ManagerOsDetail['n
             const off = (k: 'osImage' | 'kernel' | 'runtime') => !!b[k] && !!n[k] && !String(n[k]).startsWith(String(b[k]));
             return (
               <tr key={n.name} className="hover:bg-secondary/40">
-                <td className={`${TD} w-8`} title={n.reasons.join('\n') || '정상'}><LevelIcon level={n.level} /></td>
-                <td className={`${TD} whitespace-nowrap`}>
-                  {n.name}
+                <td className={cn(TD, 'whitespace-nowrap')} title={n.reasons.join('\n') || '정상'}>
+                  <span className={LEVEL_TEXT[n.level]}>{n.name}<LevelSr level={n.level} /></span>
                   {n.roles.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{n.roles.join(',')}</span>}
                   {!n.ready && <span className="ml-1.5 text-xs text-status-critical">NotReady</span>}
                 </td>
@@ -166,7 +165,6 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
     <MacCard title="노드 OS" bodyPadding="p-0" actions={actions}
       titleExtra={(
         <span className="flex min-w-0 items-center gap-1.5">
-          <LevelIcon level={d.level} />
           <span className="truncate text-xs text-muted-foreground" title={d.settings.description ?? undefined}>
             {[baseText || '기준 없음', d.settings.owner && `담당 ${d.settings.owner}`].filter(Boolean).join(' · ')}
           </span>
@@ -174,7 +172,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
         </span>
       )}>
       {d.level !== 'ok' && d.reasons.length > 0 && (
-        <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-sm"><LevelIcon level={d.level} />{d.reasons.join(' · ')}</div>
+        <div className={cn('border-b border-border px-3 py-1.5 text-sm', LEVEL_TEXT[d.level])}>{d.reasons.join(' · ')}</div>
       )}
       {d.nodes.length === 0 ? <EmptyState compact title={d.error ?? '노드 없음'} /> : (
         <>
@@ -193,9 +191,8 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
           <tbody>
             {badServices.map((s) => (
               <tr key={s.key} className="hover:bg-secondary/40">
-                <td className={`${TD} w-8`}><LevelIcon level={s.level} /></td>
                 <td className={`${TD} whitespace-nowrap`}>
-                  <Link to={serviceHref(clusterId, s.key)} className="text-foreground hover:text-primary hover:underline">{SERVICE_NAME[s.key] ?? s.key}</Link>
+                  <Link to={serviceHref(clusterId, s.key)} className={cn('hover:text-primary hover:underline', LEVEL_TEXT[s.level] || 'text-foreground')}>{SERVICE_NAME[s.key] ?? s.key}<LevelSr level={s.level} /></Link>
                 </td>
                 <td className={`${TD} text-muted-foreground`}>{s.reasons.join(' · ')}</td>
                 <td className={`${TD} w-12 text-right`}><ConfigBadge n={s.driftNodes} /></td>

@@ -46,12 +46,12 @@ export function PodScheduleCalc({ clusterId }: { clusterId: string }) {
       <span className="flex items-center gap-1.5 text-muted-foreground">
         <Cpu className="w-4 h-4 text-muted-foreground" aria-hidden="true" /> 파드 스케줄 가능 수:
       </span>
-      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+      <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
         CPU
         <input type="number" min="0" step="0.1" value={cpu} onChange={(e) => setCpu(e.target.value)}
           className={cn(fieldClass, 'w-16 px-1.5 py-0.5 tabular-nums')} /> 코어
       </label>
-      <label className="flex items-center gap-1 text-xs text-muted-foreground">
+      <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
         MEM
         <input type="number" min="0" step="0.5" value={mem} onChange={(e) => setMem(e.target.value)}
           className={cn(fieldClass, 'w-16 px-1.5 py-0.5 tabular-nums')} /> Gi

@@ -100,7 +100,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
 
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div>
-            <label htmlFor={keyId} className="block text-xs text-muted-foreground mb-1">키</label>
+            <label htmlFor={keyId} className="block text-xs text-foreground mb-1 font-semibold">키</label>
             <input
               id={keyId}
               className={`${inputCls} font-mono`}
@@ -111,7 +111,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
             />
           </div>
           <div>
-            <label htmlFor={valueId} className="block text-xs text-muted-foreground mb-1">값</label>
+            <label htmlFor={valueId} className="block text-xs text-foreground mb-1 font-semibold">값</label>
             <div className="flex gap-2">
               <input
                 id={valueId}

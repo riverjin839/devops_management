@@ -14,7 +14,7 @@ function nowName(): string {
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
+const TH = 'text-left px-2 py-1.5 text-xs font-semibold text-foreground border-b border-border';
 const TD = 'px-2 py-1.5 border-b border-border align-top text-sm';
 
 export interface DraftChange {

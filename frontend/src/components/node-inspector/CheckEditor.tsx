@@ -34,7 +34,7 @@ function Field({ id, label, hint, error, children, className = '' }: {
   return (
     <div className={className}>
       <div className="mb-1 flex items-center gap-1">
-        <label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>
+        <label htmlFor={id} className="text-xs text-foreground font-semibold">{label}</label>
         {hint && <InfoHint text={hint} />}
       </div>
       {children}

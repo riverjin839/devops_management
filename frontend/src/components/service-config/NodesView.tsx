@@ -11,7 +11,7 @@ import { formatRelativeTime } from '@/lib/utils';
 import type { ServiceConfigNodeRow } from '@/types';
 import { versionName } from './versionName';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 
 function NodeState({ r }: { r: ServiceConfigNodeRow }) {

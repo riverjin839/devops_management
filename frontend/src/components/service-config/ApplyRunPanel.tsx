@@ -13,7 +13,7 @@ const NODE_STATUS: Record<string, { label: string; variant: StatusVariant }> = {
   failed: { label: '실패', variant: 'critical' },
   skipped: { label: '건너뜀', variant: 'pending' },
 };
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground border-b border-border';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 
 export function NodeResultsTable({ run }: { run: ServiceConfigApplyRun }) {

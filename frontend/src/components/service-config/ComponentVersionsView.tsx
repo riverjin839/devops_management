@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/c
 import { formatDateTime, formatRelativeTime } from '@/lib/utils';
 import type { ServiceComponentVersion, ServiceComponentVersions } from '@/types';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border';
+const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground border-b border-border';
 const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 
 interface Props {

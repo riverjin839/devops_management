@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import type { ManagerCluster } from '@/types';
 import { SERVICE_NAME, serviceHref } from './shared';
 
-const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-2 text-left text-xs font-medium text-muted-foreground';
+const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-2 text-left text-xs font-semibold text-foreground';
 const TD = 'border-b border-border px-3 py-2 align-middle';
 const GO = 'inline-flex h-7 items-center whitespace-nowrap rounded-xl border border-border bg-card px-3 text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
