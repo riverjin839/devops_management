@@ -1,8 +1,8 @@
-// DevOps 홈(`/`)과 메인 레일이 함께 쓰는 서비스 6종 — 이름·한 줄 설명·진입 경로·아이콘·구분색(--chart-N).
+// DevOps 홈(`/`)과 메인 레일이 함께 쓰는 서비스 5종 — 이름·한 줄 설명·진입 경로·아이콘·구분색(--chart-N).
 // 진입 화면은 이미 있는 화면이다: K8S = `/manager`, CI/CD·Nexus·Keycloak = 공통 서비스(`?service=`),
-// 관측 = Observability, 문서 = 문서함.
+// 문서 = 문서함. 관측(OBSERVABILITY)은 관측 지표 화면을 지우며 뺐다(2026-12-19).
 import {
-  Activity, BarChart, Check, Download, FileText, GitBranch, KeyRound, Package, Play, Search, ShipWheel, User, type LucideIcon,
+  Check, Download, FileText, GitBranch, KeyRound, Package, Play, Search, ShipWheel, User, type LucideIcon,
 } from 'lucide-react';
 
 export interface DevopsService {
@@ -32,8 +32,6 @@ export const DEVOPS_SERVICES: DevopsService[] = [
     tone: 'bg-chart-3/55', Badge: Download, badgeLabel: '받기', match: commonService('nexus') },
   { key: 'keycloak', title: 'KEYCLOAK', desc: '인증·SSO 계정 관리', to: '/common-services?service=keycloak', Icon: KeyRound,
     tone: 'bg-chart-4/55', Badge: User, badgeLabel: '계정', match: commonService('keycloak') },
-  { key: 'observability', title: 'OBSERVABILITY', desc: '메트릭·로그 대시보드', to: '/observability', Icon: Activity,
-    tone: 'bg-chart-5/55', Badge: BarChart, badgeLabel: '지표', match: (p) => p === '/observability' || p.startsWith('/observability/') },
   { key: 'document', title: 'DOCUMENT', desc: '운영 문서·가이드', to: '/documents', Icon: FileText,
     tone: 'bg-chart-6/55', Badge: Search, badgeLabel: '검색', match: (p) => p === '/documents' || p.startsWith('/documents/') },
 ];

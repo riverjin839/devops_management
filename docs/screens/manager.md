@@ -3,11 +3,14 @@
 > 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
 > **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
-> 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만) · 「노드 N · NIC N · MM/DD HH:MM:SS 보고」 ·
-> 검색 · 실시간(1분 다시 읽기, 켜짐 = 초록 / 끄면 「멈춤」) · 수집(서비스 구성 ▸ NIC 의 SSH 수집으로) · CSV. 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
+> 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만) · 「전체 | DIFF N」 탭 ·
+> 검색(전체 탭만) · 실시간(1분 다시 읽기, 켜짐 = 초록 / 끄면 「멈춤」) · 수집(서비스 구성 ▸ NIC 의 SSH 수집으로) · CSV. 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
 > 열 = Node · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
-> 머리글을 누르면 그 열의 셀렉트 — 오름차순·내림차순 정렬과 값으로 거르기(고른 값은 머리글 옆에 표시). 기본은 문제 노드 먼저·노드 묶음(노드 안은 bond0 부터 → Iface),
+> 머리글을 누르면 그 열의 셀렉트 — 오름차순·내림차순 정렬과 값으로 거르기(정렬·필터가 걸린 열은 머리글 색으로만 표시). 기본은 문제 노드 먼저·노드 묶음(노드 안은 bond0 부터 → Iface),
 > 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
+> **DIFF 탭** — Bond·제조사·Ring(현재·최대)·채널·LACP(Rate·해시·miimon) 값이 모두 같은 NIC 를 한 줄로 묶은 시트(N = 묶음 수, NIC 많은 묶음 먼저).
+> 열은 전체 탭과 같고, Node 칸은 이어지는 번호를 한 줄로(`prod-w01~03`) 접어 보이며 ⌄ 로 노드 이름을 전부 펼친다. Iface·Agg 는 묶음 안의 값들, 변경·Link 는 바뀐/down NIC 수.
+> 줄을 누르면 전체 탭으로 돌아가 그 묶음만 보이고(정상 노드도 펼침), 시트 위 띠에 묶음 설정값과 × 해제가 나온다. 묶음은 화면에서 계산한다(API 변경 없음).
 > 판정은 행 단위(`services/nic_watch/inventory.py`): ring·채널이 최대보다 작음, 본딩 모드·LACP rate·해시가 NIC 감시 실효 기준과 다름, miimon 0,
 > Aggregator 불일치·상대 MAC 0(위험), 제조사가 클러스터 다수와 다름. API `GET /nic-watch/clusters/{id}/inventory?day=`(`useNicInventory`).
 

@@ -28,7 +28,7 @@ _최근 감사일: **2026-12-04** (R-4 16차 — AI 템플릿 티 재감사). �
 - **테마**: Manager 클래식 `manager` 기본(D-262, `themeStore.ts` `DEFAULT_THEME`) — 강조색 `blue` 는 라이트·다크 전용 기본값. 바탕 17종 + `system`, 강조색 6종 — 전수는 `frontend/CLAUDE.md` §UI Design System. (구 "다크 Ops Slate 기본" 서술은 폐기 — D-134)
 - **레이아웃**: MacCard 섹션 카드(헤더 슬롯 `icon`·`description`·`titleExtra`·`actions`, D-122) + ClusterSidebar(iconOnly, 56px 레일) + 페이지 밀도 `PageShell` 3종(콘솔/허브/문서, D-123). Health Hero(`/cluster-overview`)는 화면 통합으로 제거(D-239) — KPI 타일 행은 예외 없이 금지.
 - **타이포**: Pretendard 번들(D-260) 다음 시스템 폰트 스택(D-131) — sans 는 `tailwind.config.js` `fontFamily.sans` = `index.css` body(한글 Apple SD Gothic Neo·맑은 고딕), mono 는 `ui-monospace` 계열(터미널 기본과 동일). 웹폰트 CDN 없음(폐쇄망 동일 렌더). 위계 4단: h1 `text-xl` · 카드 제목(MacCard) · 본문 `text-sm` · 보조 `text-xs`, 숫자 `tabular-nums`.
-- **차트**: Bullet Chart(SVG) · Sparkline · CheckHistoryHeatmap — Gauge/Pie 비추천.
+- **차트**: Bullet Chart(SVG) · Sparkline — Gauge/Pie 비추천.
 - **DESIGN_SYSTEM.md 적용 로드맵 상태**: W3(Health Hero)·W4(접근성 패스)·W5(차트 교체) 완료,
   W1(raw hex 전수 치환)·W2(shadcn 5종 도입 + 어댑터) 모두 2026-10-20 완료(R-1·R-2).
 
@@ -38,7 +38,7 @@ _최근 감사일: **2026-12-04** (R-4 16차 — AI 템플릿 티 재감사). �
 |---|---|---|---|
 | JSX 내 raw hex 색상 | 130건 / 22파일 → Recharts/SVG 계열 이관 완료 | 화이트리스트 외 0 | D-005 처리: `--chart-1~8` 신설 + 4파일 이관. **2026-10-20 R-1 완료**: 3D 토폴로지·패킷 흐름·서비스 아키텍처·마인드맵·ErrorBoundary 71건 토큰화 → `grep -rEo "#[0-9a-fA-F]{3,8}\b"` 232건 중 화이트리스트 13파일 231 + HTML entity 오탐 1 = **화이트리스트 외 0**. `.eslintrc.cjs` 가 hex Literal 을 막는다(§1.3 화이트리스트만 override) |
 | 인라인 `style={{...}}` | ~~220건 / 71파일~~ → **180건** (2026-12-18 재측정) | 동적 계산 외 0 | 상위 파일은 그래프/캔버스 좌표 계산으로 정당. 색·배경 하드코딩성 인라인 혼재 (D-008) |
-| 고정 팔레트(`text/bg-white·black·gray-*`) | ~~338건~~ **오탐 정정** → 실측 110건 (스크림 62 · 유색 배경 위 text-white 등 43 · gray-* 5) | gray-* 0 | D-003 처리: gray-* 5건 토큰 치환 완료. 스크림·유색 배경 위 text-white 는 허용 예외 |
+| 고정 팔레트(`text/bg-white·black·gray-*`) | ~~338건~~ **오탐 정정** → 실측 110건 (스크림 62 · 유색 배경 위 text-white 등 43 · gray-* 5) | gray-* 0 | D-003 처리: gray-* 5건 토큰 치환 완료. 스크림·유색 배경 위 text-white 는 허용 예외. **2026-12-18 재측정: white·black 84건 = 스크림 77 · 유색 배경 위 text-white 2 · 비-Tailwind 클래스명(`schedule-bg-white`) 2 · 위반 4 → 위반 0**, D-265 `BW_RE` lint 로 잠금 |
 | 카드/버튼의 컨벤션 외 라운딩 | 해소 | 토큰 기준 준수 | D-002 판정: `rounded-md`=radius 토큰이 정본, 문서를 현행화. D-006: button `sm` 라운딩 base 통일 |
 | ClusterSidebar 비-iconOnly | **0건** (26개 사용처 전부 준수) | 0 | ✅ 완전 준수 |
 | 페이지 내 `<select>` 클러스터 선택기 | ~~0건~~ → ~~3건~~ (2026-10-08 재집계) → **0건** (2026-10-15 D-113 완료) | 0 | D-113: `IncidentAnalysisPage`·`OntologyPage`·`VersionGraphPage` → `ClusterSidebar iconOnly` + `useClusterRouteParam`. `CheckItemDetailPage` 3건은 실행 대상 폼 필드라 제외 |
@@ -71,7 +71,7 @@ _최근 감사일: **2026-12-04** (R-4 16차 — AI 템플릿 티 재감사). �
 | 유색 배경(status/primary) 위 `text-white` | 대비가 배경색으로 보장됨 |
 | ~~WebGL(ForceGraph3D) 엣지 alpha-hex~~ → **폐지(R-1)** | ForceGraph3D 는 `cssVarColor(token, {alpha})` 의 hsla 문자열을 파싱한다(VersionGraph·FlowGraph3D 실사용) |
 | 폼 필드 클러스터 `<select>` (R-4 15차, `/cidr` "클러스터에 적용" 대상) | 화면 스코프 선택기가 아니라 저장 대상을 고르는 입력 — `DESIGN_SYSTEM.md` §12.5 예외 |
-| raw hex 화이트리스트 (R-1, `.eslintrc.cjs` `HEX_ALLOWED_FILES`) | `lib/terminalThemes.ts`(ANSI·xterm 리터럴) · `lib/clusterIconBuilder.ts`(저장되는 data URL SVG) · `lib/colorPatterns.ts`·컬러 input 기본값(`PageStyleManager`·`OperationLevelsManager`·`TerminalAppearanceSettings`·`WorkItemForm` `defaultBg`)·`stores/homeStore.ts`·`RichTextEditor` 배경 프리셋(사용자가 골라 저장하는 색) · `MindMapPage` `NODE_COLORS`(사용자 노드 색)·export 흰 배경 · `lib/brandIcons.ts`(로고 path) · `lib/exportView.ts`·`serviceArch/exportDiagram.ts`(내보낸 파일의 흰 배경) — 색 값 자체가 데이터이거나 CSS 변수가 해석되지 않는 출력 |
+| raw hex 화이트리스트 (R-1, `.eslintrc.cjs` `HEX_ALLOWED_FILES`) | `lib/terminalThemes.ts`(ANSI·xterm 리터럴) · `lib/clusterIconBuilder.ts`(저장되는 data URL SVG) · `lib/colorPatterns.ts`·컬러 input 기본값(`PageStyleManager`·`OperationLevelsManager`·`TerminalAppearanceSettings`·`WorkItemForm` `defaultBg`)·`RichTextEditor` 배경 프리셋(사용자가 골라 저장하는 색) · `MindMapPage` `NODE_COLORS`(사용자 노드 색)·export 흰 배경 · `lib/brandIcons.ts`(로고 path) · `lib/exportView.ts`·`serviceArch/exportDiagram.ts`(내보낸 파일의 흰 배경) — 색 값 자체가 데이터이거나 CSS 변수가 해석되지 않는 출력 |
 
 ---
 

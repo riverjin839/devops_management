@@ -33,7 +33,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
-- **D-261 의 예외(유효)**: 저장된 실행 이력 보기 — 점검 매트릭스 수행 로그(`CheckMatrixRunLogPanel`), 적용 이력, K8S 효율화 실행 기록
+- **D-261 의 예외(유효)**: 저장된 실행 이력 보기 — 점검 매트릭스 수행 로그(`CheckMatrixRunLog`), 적용 이력, K8S 효율화 실행 기록
   (`EfficiencyRunLog` — 저장된 run 을 읽어 단계·결과·롤백을 보인다), 플레이북 실행 기록. 노드·클러스터로 나간 명령은
   `services/command_trace.py` 가 계속 기록한다.
 
@@ -306,3 +306,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-262 | 기본 바탕 테마 Manager 클래식 | 유효 | 2026-12-11 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
 | D-263 | 화면·디자인 작업 진입점은 `pep-ui-design` 하나, 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`) 아카이브 | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 화면 작업 진입 순서 · `.claude/skills/README.md` |
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
+| D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |

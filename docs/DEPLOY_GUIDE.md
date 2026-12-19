@@ -338,6 +338,7 @@ bash scripts/deploy/deploy-airgap.sh check    # K8s API 서버 헬스 체크
 | `nodePort.frontend` | `30080` | Frontend NodePort |
 | `nodePort.backend` | `30800` | Backend NodePort |
 | `ollama.model` | `qwen2.5-coder:7b` | 폐쇄망 LLM 모델(사전 적재 커스텀 이미지 기준). AI 점검/요약 사용 시 |
+| `backend.extraVolumes` · `backend.extraVolumeMounts` | `[]` | 백엔드 파드에 덧붙일 볼륨. 사내 IAM 이 사내 CA 를 쓰는 https 면 CA Secret 을 마운트하고 사내 토큰 SSO 설정의 「CA 번들」에 파일 경로를 넣는다(D-264) — 예시는 `values-airgap.yaml` 주석 |
 
 > 폐쇄망에서 **Ollama 모델을 Nexus/오프라인으로 적재**하는 방법(docker-proxy / raw repo / tar.gz)은
 > [AIRGAP_LLM_NEXUS.md](AIRGAP_LLM_NEXUS.md) 참고. LLM 미설정 시 AI 기능만 offline 으로 우아하게 비활성화된다.
@@ -685,6 +686,32 @@ curl -s  -H 'Host: k8s-monitor.company.internal' http://$GW_IP/health      # {"s
 | 503 `no healthy upstream` | frontend/backend 파드 미Ready (부팅 마이그레이션 중 등) | `kubectl get endpointslices -n <ns>`, backend startupProbe 진행 확인 |
 
 ---
+
+## 컨테이너 보안 설정 (hardening 컴포넌트)
+
+`deploy/k8s/components/hardening/` 은 권한 축소와 빠진 probe 를 채우는 opt-in 컴포넌트다. 지금은 **dev·kind overlay 만** 켠다 —
+dev 에서 문제없으면 prod·airgap(`components:` 에 한 줄)과 Helm 으로 넓힌다. 앱 이미지는 바꾸지 않는다.
+
+- 공통: 파드 `seccompProfile: RuntimeDefault`, 모든 컨테이너(init 포함) `allowPrivilegeEscalation: false` + `capabilities.drop: [ALL]`.
+- init `wait-for-db`·`wait-for-redis` 는 65534 로 돈다.
+
+| 컨테이너 | 실행 사용자 | 남긴 capability | 쓰기 경로 | probe 보강 |
+|---|---|---|---|---|
+| backend · celery-* · ollama | root (이미지) | 없음 | 이미지 안 root 소유 경로 | celery-worker·llm: 자기 노드만 ping(`-d celery@$HOSTNAME`) liveness + 같은 readiness |
+| frontend (nginx) | root → nginx(101) | CHOWN · SETUID · SETGID · NET_BIND_SERVICE | `/var/cache/nginx` | — |
+| postgres | root → postgres(70) | CHOWN · DAC_OVERRIDE · FOWNER · SETUID · SETGID | PVC | — |
+| redis | 999 | 없음 | `/data`(fsGroup 999) | — |
+| grafana | 472, 읽기 전용 루트 | 없음 | `/var/lib/grafana`(fsGroup 472) · `/tmp` | — |
+| grafana-renderer | 472, 읽기 전용 루트 | 없음 | `/tmp` | liveness `/` |
+| prometheus | 65534, 읽기 전용 루트 | 없음 | `/prometheus`(fsGroup 65534) | — |
+| node-exporter | 65534, 읽기 전용 루트 | 없음 | 없음 | liveness·readiness `/` |
+| blackbox-exporter | root (이미지), 읽기 전용 루트 | NET_RAW (ICMP probe) | 없음 | liveness·readiness `/-/healthy` |
+| kube-state-metrics | 65534, 읽기 전용 루트 | 없음 | 없음 | — |
+| kubewatch | 1001 | 없음 | 없음 | 없음 (HTTP 엔드포인트 없음) |
+
+- celery-beat 는 확인할 엔드포인트가 없어 probe 를 두지 않는다. 예전 celery-worker liveness(`inspect ping`, `-d` 없음)는 다른 워커가 대신 답해 멈춘 워커도 통과했다.
+- 파드가 `CreateContainerConfigError`(runAsNonRoot) 나 권한 오류로 뜨지 않으면 해당 컨테이너 행의 capability·사용자부터 확인한다. 이미지를 바꿔 실행 사용자가 달라졌으면 이 표와 `components/hardening/*.yaml` 을 같이 고친다.
+- backend·celery 의 비루트 전환은 이미지 변경과 함께 후속으로 한다.
 
 ## 데이터 백업 / 복구
 

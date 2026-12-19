@@ -6,8 +6,7 @@ import type {
   AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
   HomePrefs, K8sPodsSummaryResponse,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
-  MetricQueryResult, MyAssigneeResponse, Notice, ObservabilityMetric, ObservabilityMetricValuesResponse,
-  ObservabilityModule, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
+  MyAssigneeResponse, Notice, OperationLevelItem, ProjectListResponse, SavedScript, SheetDocSummary,
   UiSettings, WeeklyReport, WeeklyReportSettings, WorkGuideListResponse, WorkItem, WorkItemListResponse,
 } from '../../src/types';
 import type { NodeSummary } from '../../src/services/api';
@@ -88,18 +87,6 @@ const opsSummary: ClusterCheckSummary[] = [
   { clusterId: STG, status: 'healthy', counts: { healthy: 18, warning: 0, critical: 0, none: 0 }, total: 18, problems: [] },
   { clusterId: DEV, status: 'critical', counts: { healthy: 15, warning: 2, critical: 1, none: 0 }, total: 18, problems: [] },
 ];
-const catalogItem = (id: string, name: string, category: string, execTech: string, lastStatus: string): OpsCheckCatalogItem => ({
-  source: 'deep_check', itemRefId: id, name, checkType: id, category, execTech, requiresCredentials: false, enabled: true, lastStatus, lastRunAt: T,
-});
-const opsCatalog: OpsCheckCatalogItem[] = [
-  catalogItem('cert_expiry', '인증서 만료', 'k8s', 'kubectl', 'warning'),
-  catalogItem('etcd_health', 'etcd 상태', 'k8s', 'kubectl', 'healthy'),
-  catalogItem('node_ready', '노드 Ready', 'k8s', 'kubectl', 'healthy'),
-  catalogItem('cilium_status', 'Cilium 상태', 'network', 'kubectl', 'warning'),
-  catalogItem('ntp_sync', '시간 동기', 'os', 'ssh', 'healthy'),
-  catalogItem('disk_usage', '디스크 사용률', 'os', 'ssh', 'healthy'),
-  catalogItem('minio_health', 'MinIO 상태', 'storage', 'http', 'healthy'),
-];
 
 const GiB = 1024 ** 3;
 const node = (name: string, roles: string[], cpuReq: number, memReq: number, pods: number) => ({
@@ -141,27 +128,7 @@ const podsSummary: K8sPodsSummaryResponse = {
   capacity: { allocatablePods: 550, schedulableAllocatablePods: 550, schedulableFreeSlots: 323, nodesTotal: 5, nodesSchedulable: 5 },
 };
 
-const obsModules: ObservabilityModule[] = [
-  { id: 'm1', key: 'kube-prometheus-stack', label: 'K8S 기본', status: 'active', enabled: true, sortOrder: 1, metricCount: 4 },
-];
-const metric = (key: string, label: string, category: string, unit: string, sortOrder: number): ObservabilityMetric => ({
-  id: `mt-${key}`, moduleKey: 'kube-prometheus-stack', key, label, category, promql: `${key}_metric`, unit, displayType: 'value',
-  thresholds: 'warning:70,critical:90', invert: false, sortOrder, enabled: true,
-});
-const obsMetrics: ObservabilityMetric[] = [
-  metric('cpu', 'CPU 사용률', '노드', '%', 1), metric('mem', '메모리 사용률', '노드', '%', 2),
-  metric('pods', '실행 중 파드', '워크로드', '', 3), metric('restarts', '재시작(1h)', '워크로드', '', 4),
-];
-const obsValues: ObservabilityMetricValuesResponse = {
-  module: 'kube-prometheus-stack', clusterId: PROD, source: 'live', collectedAt: T,
-  data: obsMetrics.map((m, i) => ({
-    metricId: m.id, key: m.key, label: m.label, category: m.category, unit: m.unit, displayType: m.displayType,
-    thresholds: m.thresholds, invert: false, promql: m.promql, state: i === 1 ? 'warning' : 'ok',
-    value: [42.5, 76.1, 219, 3][i], labels: [], seriesCount: 1, status: 'ok',
-  })) as ObservabilityMetricValuesResponse['data'],
-};
 const promqlCards: { data: MetricCard[] } = { data: [] };
-const promqlAll: MetricQueryResult[] = [];
 
 const work = (id: string, title: string, kanbanStatus: WorkItem['kanbanStatus'], priority: WorkItem['priority'], assignee: string, dueDate: string): WorkItem => ({
   id, type: 'task', assignee, primaryAssignee: assignee, title, category: '운영', content: title, startedAt: '2026-12-10',
@@ -271,15 +238,10 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/manager/devops': managerDevops,
   'GET /api/v1/manager/charts': managerCharts,
   'GET /api/v1/ops-checks/summary': opsSummary,
-  [`GET /api/v1/ops-checks/catalog/${PROD}`]: opsCatalog,
   [`GET /api/v1/k8s/${PROD}/allocation/nodes`]: allocNodes,
   [`GET /api/v1/k8s/${PROD}/allocation/namespaces`]: allocNamespaces,
   [`GET /api/v1/k8s/${PROD}/allocation/pods-summary`]: podsSummary,
-  'GET /api/v1/observability/modules': obsModules,
-  'GET /api/v1/observability/metrics': obsMetrics,
-  'GET /api/v1/observability/metrics/values': obsValues,
   'GET /api/v1/promql/cards': promqlCards,
-  'GET /api/v1/promql/query/all': promqlAll,
   'GET /api/v1/work-items': workItems,
   'GET /api/v1/projects': projects,
   'GET /api/v1/sprints': { data: [], total: 0 },

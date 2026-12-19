@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, CheckLog, SummaryStats, ApiResponse, PaginatedResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, MetricQueryResult, MetricSparklineResult, ClusterItem, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ClusterTrendsResponse, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, ClusterStatusBreakdown, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, HealthCheckRunResult, AddonCheckRunResult, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -205,8 +205,6 @@ export const authApi = {
   changeMyPassword: (currentPassword: string, newPassword: string) =>
     api.post<AuthUser>('/auth/me/password', { currentPassword, newPassword }),
   listUsers: () => api.get<AuthUser[]>('/auth/users'),
-  createUser: (payload: { username: string; password: string; role: UserRoleApi; displayName?: string }) =>
-    api.post<AuthUser>('/auth/users', payload),
   deleteUser: (id: string) => api.delete(`/auth/users/${id}`),
   updateUserRole: (id: string, role: UserRoleApi) =>
     api.put<AuthUser>(`/auth/users/${id}/role`, { role }),
@@ -396,8 +394,6 @@ export const clustersApi = {
   delete: (id: string) => api.delete(`/clusters/${id}`),
   reorder: (clusterIds: string[]) =>
     api.post<{ updated: number }>('/clusters/reorder', { clusterIds }),
-  getStatusBreakdown: (id: string) =>
-    api.get<ClusterStatusBreakdown>(`/clusters/${id}/status-breakdown`),
   getKubeconfig: (id: string) =>
     api.get<{ content: string; path: string }>(`/clusters/${id}/kubeconfig`),
   updateKubeconfig: (id: string, content: string) =>
@@ -740,30 +736,8 @@ export const etcdctlApi = {
 
 // Health API
 export const healthApi = {
-  runCheck: (clusterId: string) =>
-    api.post<HealthCheckRunResult>(`/health/check/${clusterId}`, undefined, { timeout: SYNC_RUN_TIMEOUT }),
-  runAddonCheck: (clusterId: string, addonId: string) =>
-    api.post<AddonCheckRunResult>(`/health/check/${clusterId}/addons/${addonId}`, undefined, { timeout: 2 * 60_000 }),
   getAddons: (clusterId: string) => api.get<ApiResponse<Addon[]>>(`/health/addons/${clusterId}`),
   getSummary: () => api.get<ApiResponse<SummaryStats>>('/health/summary'),
-  exportReport: (clusterId?: string, fmt: 'md' | 'csv' = 'md') =>
-    api.get('/health/report', {
-      params: { ...(clusterId ? { cluster_id: clusterId } : {}), fmt },
-      responseType: 'blob',
-    }),
-  createAddon: (data: Partial<Addon>) => api.post<ApiResponse<Addon>>('/health/addons', data),
-  updateAddon: (addonId: string, data: Partial<Addon>) => api.put<ApiResponse<Addon>>(`/health/addons/${addonId}`, data),
-  deleteAddon: (addonId: string) => api.delete(`/health/addons/${addonId}`),
-};
-
-// History API
-export const historyApi = {
-  getLogs: (clusterId?: string, page = 1, pageSize = 20) =>
-    // GET 쿼리 파라미터는 요청 인터셉터의 camelCase→snake_case 변환이 적용되지 않아
-    // (params 가 아니라 body 만 변환) 백엔드 파라미터명(cluster_id/page_size)을 직접 맞춘다.
-    api.get<PaginatedResponse<CheckLog>>('/history', {
-      params: { cluster_id: clusterId, page, page_size: pageSize },
-    }),
 };
 
 // 클러스터 콘솔 ▸ Ansible ▸ 모듈(ad-hoc) 실행·프리셋 설정
@@ -808,7 +782,6 @@ export const playbooksApi = {
       params: { limit },
     }),
   toggleDashboard: (id: string) => api.patch<ApiResponse<Playbook>>(`/playbooks/${id}/dashboard`),
-  getDashboard: (clusterId: string) => api.get<ApiResponse<Playbook[]>>(`/playbooks/dashboard/${clusterId}`),
   exportReport: (clusterId?: string) =>
     api.get('/playbooks/report', {
       params: clusterId ? { cluster_id: clusterId } : {},
@@ -886,12 +859,10 @@ export const assistantApi = {
     api.get<string>(`/assistant/skills/${id}/export`, { responseType: 'text', transformResponse: (r) => r }),
   parseSkill: (text: string) =>
     api.post<Partial<_AsSkillIn> & { droppedTools?: string[] }>('/assistant/skills/parse', { text }),
-  renderSkill: (data: _AsSkillIn) => api.post<{ text: string }>('/assistant/skills/render', data),
   draftSkill: (prompt: string) =>
     api.post<{ status: string; error?: string | null; model?: string; draft: Partial<_AsSkillIn> | null }>(
       '/assistant/skills/draft', { prompt }, { timeout: 120000 }),
   projects: () => api.get<{ data: import('@/types').AssistantProject[] }>('/assistant/projects'),
-  project: (id: string) => api.get<import('@/types').AssistantProject>(`/assistant/projects/${id}`),
   createProject: (data: import('@/types').AssistantProjectInput) =>
     api.post<import('@/types').AssistantProject>('/assistant/projects', data),
   updateProject: (id: string, data: import('@/types').AssistantProjectInput) =>
@@ -939,35 +910,8 @@ export const promqlApi = {
     api.get<{ data: MetricCard[] }>('/promql/cards', {
       params: category ? { category } : {},
     }),
-  createCard: (data: Partial<MetricCard>) =>
-    api.post<MetricCard>('/promql/cards', data),
-  updateCard: (id: string, data: Partial<MetricCard>) =>
-    api.put<MetricCard>(`/promql/cards/${id}`, data),
-  deleteCard: (id: string) => api.delete(`/promql/cards/${id}`),
-  querySparkline: (id: string) =>
-    api.get<MetricSparklineResult>(`/promql/query/${id}/sparkline`),
-  queryAll: () =>
-    api.get<MetricQueryResult[]>('/promql/query/all'),
-  testQuery: (promql: string) =>
-    api.post<MetricQueryResult>('/promql/query/test', { promql }),
   health: () =>
     api.get<{ status: string; detail?: string }>('/promql/health', { timeout: 5000 }),
-};
-
-// Cluster Items — 현황 관리 대시보드의 '아이템' 카드 (클러스터별)
-export const clusterItemsApi = {
-  types: () =>
-    api.get<{ data: import('@/types').ClusterItemType[] }>('/cluster-item-types'),
-  list: (clusterId: string) =>
-    api.get<{ data: ClusterItem[] }>(`/clusters/${clusterId}/items`),
-  create: (clusterId: string, data: Partial<ClusterItem>) =>
-    api.post<ClusterItem>(`/clusters/${clusterId}/items`, data),
-  update: (itemId: string, data: Partial<ClusterItem>) =>
-    api.put<ClusterItem>(`/cluster-items/${itemId}`, data),
-  remove: (itemId: string) => api.delete(`/cluster-items/${itemId}`),
-  run: (itemId: string) =>
-    // AI(LLM) 아이템은 응답이 길 수 있어 넉넉히 잡는다.
-    api.post<ClusterItem>(`/cluster-items/${itemId}/run`, undefined, { timeout: 130000 }),
 };
 
 // Work Items API — 이슈와 작업 통합. type 필터로 둘을 구분.
@@ -1193,11 +1137,6 @@ export interface TodayTasksSummary {
   totalInProgress: number;
   groups: TodayTaskGroup[];
 }
-
-export const todayWorkItemsApi = {
-  getSummary: (date?: string) =>
-    api.get<TodayTasksSummary>('/work-items/today/summary', { params: date ? { date } : {} }),
-};
 
 // 멀티테넌시 1단계 — 테넌트/멤버/클러스터 바인딩 (admin 전용, routers/tenants.py)
 export const tenantsApi = {
@@ -1434,23 +1373,6 @@ export const nodeImagesApi = {
       { signal, timeout },
     );
   },
-};
-
-export const clusterTrendsApi = {
-  // per-node 메트릭 추이. metrics/nodes 는 콤마 구분 문자열로 전달.
-  get: (
-    clusterId: string,
-    params: { range: string; metrics: string[]; nodes: string[] }
-  ) =>
-    api.get<ClusterTrendsResponse>(`/k8s/${clusterId}/trends`, {
-      params: {
-        range: params.range,
-        metrics: params.metrics.join(','),
-        nodes: params.nodes.join(','),
-      },
-      // 서버가 지표를 병렬 질의해 25초 안에 끝낸다(D-184) — 여유 10초.
-      timeout: 35_000,
-    }),
 };
 
 
@@ -2046,29 +1968,6 @@ export const architectureDocsApi = {
     api.put<import('@/types').ArchDocSchedule>('/architecture-docs/schedule', data),
 };
 
-// K8s Events API (kubewatch 웹훅 수신 이벤트 조회)
-export const k8sEventsApi = {
-  list: (params?: {
-    clusterId?: string;
-    severity?: string;
-    resourceKind?: string;
-    limit?: number;
-    offset?: number;
-    /** 이전 페이지 nextCursor — 주면 offset 은 무시된다(키셋 "더 보기"). */
-    cursor?: string;
-  }) => api.get<import('@/types').K8sEventListResponse>('/events/', { params }),
-  /** 심각도별 건수 — 목록의 심각도 필터·limit 과 무관한 서버 집계(D-111). */
-  stats: (clusterId?: string | null) =>
-    api.get<import('@/types').K8sEventStats>('/events/stats', {
-      params: clusterId ? { cluster_id: clusterId } : {},
-    }),
-  delete: (id: string) => api.delete(`/events/${id}`),
-  getAnalysis: (id: string) =>
-    api.get<{ data: import('@/types').AlertIncidentAnalysis }>(`/events/${id}/analysis`),
-  triggerAnalysis: (id: string) =>
-    api.post<{ ok: boolean; status: string; detail?: string }>(`/events/${id}/analyze`),
-};
-
 // Trend Digest API
 export const trendsApi = {
   /** 단건 수집(구 서버 폴백) — 전 소스를 다 모은 뒤 한 번에 응답한다. 화면은 `collectStreamUrl` 을 먼저 쓴다. */
@@ -2424,10 +2323,6 @@ import type {
   NotificationChannel,
   NotificationChannelInput,
   NotificationLogEntry,
-  OpsCheckCatalogItem,
-  OpsCheckRun,
-  OpsCheckRunItem,
-  OpsCheckRunRequestItem,
 } from '@/types';
 
 // Daily check (DailyChecker) — Deep check 와 다른 파이프라인. 회차 picker / 최신 로그 조회 /
@@ -2505,29 +2400,9 @@ export const deepCheckDefinitionsApi = {
 };
 
 export const checkMatrixApi = {
-  listItems: () => api.get<CheckMatrixItem[]>('/check-matrix/items'),
-  createItem: (data: CheckMatrixItemInput) =>
-    api.post<CheckMatrixItem>('/check-matrix/items', data),
-  updateItem: (id: string, data: CheckMatrixItemInput) =>
-    api.put<CheckMatrixItem>(`/check-matrix/items/${id}`, data),
-  removeItem: (id: string) => api.delete(`/check-matrix/items/${id}`),
-  reorderItems: (itemIds: string[]) =>
-    api.post('/check-matrix/items/reorder', { itemIds }),
-  // 등록 마법사 — 실행기술별 점검 종류 카탈로그, 저장 전 테스트
-  getCatalog: () => api.get<CheckMatrixCatalog>('/check-matrix/exec-techs'),
   // 플레이북 테스트는 실제 ansible 실행이라 기본 30s 를 넘길 수 있어 여유를 준다.
   previewItem: (data: CheckMatrixItemPreviewInput) =>
     api.post<CheckMatrixItemPreviewResult>('/check-matrix/items/preview', data, { timeout: 300000 }),
-  // 행(카드) 단위 임계값/파라미터 — 기본 등록 카드도 확인·수정 가능하게 하는 경로
-  getItemSourceConfig: (itemId: string) =>
-    api.get<CheckMatrixItemSourceConfig>(`/check-matrix/items/${itemId}/source-config`),
-  putItemSourceConfig: (
-    itemId: string,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    data: { thresholds?: Record<string, any>; params?: Record<string, any>; dedicated?: boolean },
-  ) => api.put<{ definitionId: string; dedicated: boolean; created: boolean }>(
-    `/check-matrix/items/${itemId}/source-config`, data,
-  ),
   getGrid: () => api.get<CheckMatrixGrid>('/check-matrix/grid'),
   // 항목 상세(/checks/:itemId) — 이 항목의 클러스터별 cron/최근 결과
   getItemDetail: (itemId: string) =>
@@ -2543,9 +2418,6 @@ export const checkMatrixApi = {
     api.put(`/check-matrix/schedule/${itemId}/${clusterId}`, data),
   putClusterCron: (clusterId: string, checkCronExpr: string | null, checkCronEnabled = true) =>
     api.put(`/check-matrix/clusters/${clusterId}/cron`, { checkCronExpr, checkCronEnabled }),
-  getSettings: () => api.get<CheckMatrixSettings>('/check-matrix/settings'),
-  putSettings: (retentionDays: number) =>
-    api.put<CheckMatrixSettings>('/check-matrix/settings', { retentionDays }),
   // 실행 계획 — 이 셀이 대상 클러스터에서 무슨 명령을 도는지 (실행하지 않음)
   getCellRunbook: (itemId: string, clusterId: string) =>
     api.get<CheckMatrixRunbook>(`/check-matrix/cell/${itemId}/${clusterId}/runbook`),
@@ -2560,8 +2432,6 @@ export const checkMatrixApi = {
   runCell: (itemId: string, clusterId: string) =>
     // 큐잉 후 즉시 queued 수행을 돌려준다 — 진행은 getRun(id) 폴링으로 본다.
     api.post<CheckMatrixRun>(`/check-matrix/cell/${itemId}/${clusterId}/run`),
-  runCluster: (clusterId: string) =>
-    api.post<CheckMatrixBatchResult>(`/check-matrix/clusters/${clusterId}/run`),
   runItem: (itemId: string) =>
     api.post<CheckMatrixBatchResult>(`/check-matrix/items/${itemId}/run`),
   listRuns: (params: {
@@ -2592,7 +2462,6 @@ export const notificationsApi = {
     api.put<NotificationChannel>(`/notifications/channels/${id}`, data),
   remove: (id: string) => api.delete(`/notifications/channels/${id}`),
   test: (id: string) => api.post<NotificationLogEntry>(`/notifications/test/${id}`),
-  log: (limit = 50) => api.get<NotificationLogEntry[]>('/notifications/log', { params: { limit } }),
   // 개인 인앱 알림 (알림 종) — 안 읽은 것만
   listMy: (limit = 30, category?: import('@/types').NotificationCategory) =>
     api.get<import('@/types').MyNotificationsResponse>('/notifications/my', {
@@ -2614,70 +2483,9 @@ export const notificationsApi = {
     api.put<import('@/types').NotificationDeliverySettings>('/notifications/delivery-settings', data),
 };
 
-// ── Observability (관측 스택 지표) ──────────────────────────────
-// 주의: 요청 인터셉터는 **body 만** camelCase→snake_case 로 바꾼다(쿼리 파라미터는 그대로
-// 나간다). 그래서 아래 params 는 처음부터 snake_case 로 적는다.
-export const observabilityApi = {
-  modules: () => api.get<import('@/types').ObservabilityModule[]>('/observability/modules'),
-
-  // include_disabled=true — "사용 안 함" 지표도 받아 화면에서 다시 켤 수 있게 한다(D-186).
-  metrics: (module?: string, includeDisabled = true) =>
-    api.get<import('@/types').ObservabilityMetric[]>('/observability/metrics', {
-      params: { ...(module ? { module } : {}), include_disabled: includeDisabled },
-    }),
-  // 저장 전 PromQL 시험 조회(D-186) — 조회일 뿐 실행이 아니라 실행 로그 없이 인라인 결과만.
-  previewMetric: (clusterId: string, query: string) =>
-    api.post<import('@/types').ObservabilityPreviewResult>('/observability/metrics/preview', {
-      clusterId, query,
-    }),
-  // push 스냅샷 "오래됨" 기준(D-183). PUT 은 admin.
-  settings: () => api.get<import('@/types').ObservabilitySettings>('/observability/settings'),
-  updateSettings: (data: import('@/types').ObservabilitySettings) =>
-    api.put<import('@/types').ObservabilitySettings>('/observability/settings', data),
-  createMetric: (data: import('@/types').ObservabilityMetricInput) =>
-    api.post<import('@/types').ObservabilityMetric>('/observability/metrics', data),
-  updateMetric: (id: string, data: Partial<import('@/types').ObservabilityMetricInput>) =>
-    api.put<import('@/types').ObservabilityMetric>(`/observability/metrics/${id}`, data),
-  deleteMetric: (id: string) => api.delete(`/observability/metrics/${id}`),
-
-  metricValues: (module: string, clusterId?: string | null) =>
-    api.get<import('@/types').ObservabilityMetricValuesResponse>('/observability/metrics/values', {
-      params: { module, ...(clusterId ? { cluster_id: clusterId } : {}) },
-    }),
-
-  promRules: (clusterId?: string | null, state?: string, q?: string) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/rules', {
-      params: {
-        ...(clusterId ? { cluster_id: clusterId } : {}),
-        ...(state && state !== 'all' ? { state } : {}),
-        ...(q ? { q } : {}),
-      },
-    }),
-  promTargets: (clusterId?: string | null, health?: string) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/targets', {
-      params: {
-        ...(clusterId ? { cluster_id: clusterId } : {}),
-        ...(health && health !== 'all' ? { health } : {}),
-      },
-    }),
-  promActiveAlerts: (clusterId?: string | null) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/active-alerts', {
-      params: clusterId ? { cluster_id: clusterId } : undefined,
-    }),
-};
-
 export const opsCheckApi = {
-  catalog: (clusterId: string) =>
-    api.get<OpsCheckCatalogItem[]>(`/ops-checks/catalog/${clusterId}`),
   /** 볼 수 있는 클러스터별 점검 탭 상태 요약 — 클러스터 상태 아이콘의 원천. */
   summary: () => api.get<ClusterCheckSummary[]>('/ops-checks/summary'),
-  run: (clusterId: string, items: OpsCheckRunRequestItem[]) =>
-    api.post<OpsCheckRun>('/ops-checks/run', { clusterId, items }),
-  getRun: (runId: string) => api.get<OpsCheckRun>(`/ops-checks/runs/${runId}`),
-  // 아직 안 돈 항목은 건너뛰고, 실행 중인 항목이 끝나면 멈춘다.
-  cancelRun: (runId: string) => api.post<OpsCheckRun>(`/ops-checks/runs/${runId}/cancel`),
-  getRunItems: (runId: string) =>
-    api.get<OpsCheckRunItem[]>(`/ops-checks/runs/${runId}/items`),
 };
 
 export const k8sResourcesApi = {
@@ -3026,9 +2834,6 @@ export const managerApi = {
   saveGrafanaSettings: (body: { hosts: string[]; token?: string; verifyTls: boolean }) =>
     api.put<import('@/types').ManagerGrafanaSettings>('/manager/grafana/settings', body),
   inspectGrafana: (url: string) => api.post<import('@/types').ManagerGrafanaInspect>('/manager/grafana/inspect', { url }),
-  // 앱 서비스
-  apps: (clusterId?: string) =>
-    api.get<{ items: import('@/types').ManagerApp[] }>('/manager/apps', { params: clusterId ? { cluster_id: clusterId } : {} }),
   app: (id: string) => api.get<import('@/types').ManagerAppDetail>(`/manager/apps/${id}`),
   appCharts: (id: string, range: string) => api.get<import('@/types').ManagerCharts>(`/manager/apps/${id}/charts`, { params: { range } }),
   namespaces: (clusterId: string) => api.get<{ items: string[] }>(`/manager/clusters/${clusterId}/namespaces`),
@@ -3071,32 +2876,9 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
 };
 
-export const nodeParamWatchApi = {
-  rules: (clusterId?: string) =>
-    api.get<import('@/types').NodeParamRuleList>('/node-params/rules', { params: clusterId ? { cluster_id: clusterId } : {} }),
-  createRule: (body: import('@/types').NodeParamRuleInput) =>
-    api.post<import('@/types').NodeParamRule>('/node-params/rules', body),
-  updateRule: (id: string, body: import('@/types').NodeParamRuleInput) =>
-    api.put<import('@/types').NodeParamRule>(`/node-params/rules/${id}`, body),
-  deleteRule: (id: string) => api.delete(`/node-params/rules/${id}`),
-  nodes: (clusterId: string) =>
-    api.get<import('@/types').NodeParamClusterState>(`/node-params/clusters/${clusterId}/nodes`),
-  changes: (clusterId: string, params: { node?: string; param?: string; limit?: number } = {}) =>
-    api.get<{ items: import('@/types').NodeParamChange[] }>(`/node-params/clusters/${clusterId}/changes`, { params }),
-  deleteAgent: (clusterId: string, agentId: string) =>
-    api.delete(`/node-params/clusters/${clusterId}/agents/${agentId}`),
-  manifest: (clusterId: string) =>
-    api.get<import('@/types').NodeParamManifest>(`/node-params/clusters/${clusterId}/manifest`),
-  settings: () => api.get<import('@/types').NodeParamSettings>('/node-params/settings'),
-  updateSettings: (body: Partial<Omit<import('@/types').NodeParamSettings, 'tokenConfigured'>>) =>
-    api.put<import('@/types').NodeParamSettings>('/node-params/settings', body),
-};
-
 // ── Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent) 보고 기반. 맵 사용률·프로그램·지금 수집(SSE)·설정(JWT) ──
 export const ciliumDatapathApi = {
   view: (clusterId: string) => api.get<import('@/types').CiliumDatapathView>(`/cilium-datapath/clusters/${clusterId}`),
-  runs: (clusterId: string, limit = 20) =>
-    api.get<{ items: import('@/types').CiliumDatapathRun[] }>(`/cilium-datapath/clusters/${clusterId}/runs`, { params: { limit } }),
   /** SSE 엔드포인트 경로 — `streamLogged` 로 호출(본문은 camelCase → snake_case 자동 변환). */
   collectStreamUrl: (clusterId: string) => `/api/v1/cilium-datapath/clusters/${clusterId}/collect`,
   setBaseline: (clusterId: string, agentId: string) =>
@@ -3532,7 +3314,6 @@ export const llmOpsApi = {
     api.get<{ items: import('@/types').LlmOpsFinding[] }>('/llm-ops/findings', { params: snakeParams(params) }),
   patchFinding: (id: string, body: { state?: import('@/types').LlmOpsFindingState; feedback?: 'up' | 'down' | 'none' }) =>
     api.patch<import('@/types').LlmOpsFinding>(`/llm-ops/findings/${id}`, body),
-  sources: () => api.get<{ items: { key: import('@/types').LlmOpsSourceKey; label: string }[] }>('/llm-ops/sources'),
   /** SSE — `streamLogged` 로 호출. 결과 `{run, findings}`. */
   analyzeStreamUrl: (clusterId: string) => `/api/v1/llm-ops/analyze/${clusterId}/stream`,
   runs: (params: { clusterId?: string; kind?: string; limit?: number }) =>

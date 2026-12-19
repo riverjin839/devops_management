@@ -2218,32 +2218,6 @@ html.picasso-portrait input[type="date"]::-webkit-calendar-picker-indicator:hove
 .week-slider:active::-webkit-slider-thumb { transform: scale(1.15); cursor: grabbing; }
 .week-slider:focus-visible::-webkit-slider-thumb { outline: 2px solid hsl(var(--primary) / 0.4); outline-offset: 2px; }
 
-/* 주간 타임라인 "색 반전" 토글 — 업무 현황 홈 "담당자별 진행 현황" 타임라인의 상태
-   막대(박스)에만 적용된다. 카드 전체가 아니라 각 막대 버튼에 Tailwind `invert`
-   유틸(filter: invert(100%))을 조건부로 붙이는 방식이라 별도 CSS 클래스가 필요 없다
-   — WeeklyStatusTimeline.tsx 의 `invert ? 'invert' : ''` 참고. */
-
-/* ── 업무 현황 스케줄 배경 — 흰색(기본) / 크림(옵션) ──────────────────────────
-   업무 현황 홈의 "당일 스케줄 · 담당자별 진행현황" 패널 surface 에만 적용.
-   --card/--secondary/--muted/--border 등 표면 토큰만 subtree 에서 덮어쓴다.
-   어두운 배경 테마(dark, electropop)에는 적용하지 않아 다크 화면이 깨지지 않는다. */
-html:not(.dark):not(.electropop) .schedule-bg-white {
-  --card: 0 0% 100%;
-  --popover: 0 0% 100%;
-  --secondary: 0 0% 96%;
-  --muted: 0 0% 96%;
-  --border: 0 0% 90%;
-  --input: 0 0% 58%;
-}
-html:not(.dark):not(.electropop) .schedule-bg-cream {
-  --card: 38 50% 99%;
-  --popover: 38 50% 99%;
-  --secondary: 35 30% 92%;
-  --muted: 35 30% 94%;
-  --border: 32 22% 86%;
-  --input: 32 16% 56%;
-}
-
 /* 입력 테두리(D-256) — 입력·선택·여러 줄 입력의 테두리는 카드 테두리(--border)가 아니라 --input(배경 대비 3:1 이상, WCAG 1.4.11).
    기존 화면이 `border border-border` 를 그대로 쓰므로 여기서 한 번에 바꾼다. 특이도는 (0,1,1) 이라
    focus:border-primary(0,2,0) 가 이 규칙을 이기고, 오류색(border-status-*)처럼 다른 테두리 색 클래스가 붙은 입력은 아예 고르지 않는다. 새 코드는 components/ui/input 을 쓴다. */

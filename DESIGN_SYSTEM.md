@@ -891,18 +891,15 @@ runLog.begin('K8s 동기화', '요청 전송'); … runLog.log('info', '생성 3
 - **적용 범위(D-135)** — 필수: 클러스터·노드·외부 시스템에 명령을 보내거나 수 초 이상 걸리는 실행·수집·점검·배포·적용·복구·분석·
   내보내기 버튼(단건 ▶·일괄·"테스트 실행"·"미리 실행" 포함). **예외**(실행 로그 대신 인라인 결과로 충분): ① 설정 폼의 즉시 응답
   "연결 테스트"(LLM 프로필·PromQL·알림 채널·Isilon 서버·노드 SSH 접속·Jira·Confluence·ServiceNow·`JiraConnectCard`) — 단 실패 사유는 인라인으로 반드시 보인다 ② 실행 이력을 자체 진행
-  패널로 이미 보여주는 도메인 패널(`EfficiencyRunLog`·`ProvisionConsole`·`CheckMatrixRunLogPanel`·`ClusterOpsCheckPanel` 진행 카드)
+  패널로 이미 보여주는 도메인 패널(`EfficiencyRunLog`·`ProvisionConsole`·`CheckMatrixRunLog`·`ClusterOpsCheckPanel` 진행 카드)
   ③ 라이브 스트림 뷰(Cilium Monitor/Hubble, K8s 이벤트·파드 로그) ④ 화면을 열 때 자동으로 도는 조회(주간보고 미리보기 마운트 로딩 등 — 사용자가 버튼을 누른 경우만 로그).
 - **연동 작업(Jira·Confluence·ServiceNow, D-136)**: 응답이 HTTP 200 + `status`/`ok` 로 실패를 알리므로 `summarize` 에서 `status !== 'ok'` 를 error
   (conflict·partial·missing 은 warn)로 판정하고, status 가 ok 가 아니면 성공 토스트를 띄우지 않는다. 응답 배열(`items[]`·`changes[]`·`errors[]`·
   `warnings[]`·`missing[]`·`steps[]`·`entries[]`·`fieldErrors[]`)은 절삭하지 않고 한 건당 한 줄(수백 건이면 앞 200건 + "외 N건").
   성공 시 자동으로 닫히는 대화상자는 부분 실패(warn/error)면 닫지 않고 로그를 보여준다. 자격증명·쿠키·토큰은 로그 금지(계정 이름까지만).
-- **표시 위치(2026-11-23)** — 전역 설정 `useLogWindowStore().mode`(localStorage `pep.runlog.displayMode`, 기본 `window`). `window` 면
-  `RunLogPanel`·`EfficiencyRunLog`·`CheckMatrixRunLogPanel` 이 로그 본문을 새 창(`common/PopoutWindow` — 기본 크기·위치는 앱 화면을 4등분한 1사분면(우측 상단 1/4, 최소 480×320), 작업 화면을 가리지 않게 크기를 넘기지 않는다(D-245) — 같은 React 트리 portal,
-  `<head>` 스타일·`<html>` 테마 속성 복사·동기화)에 띄우고 화면 안에는 상태 줄과 "새 창" 버튼만 남긴다. 팝업 차단 시 화면 안으로 폴백(경고 줄),
-  사용자가 창을 닫으면 다음 실행 시작 때 다시 연다. `LogViewer` 는 툴바 "새 창으로 열기"(`allowPopout`, 기본 true). 새 로그 패널도
-  표시 위치를 직접 정하지 말고 이 설정을 따른다. **예외: 로그 중심 화면(`RunLogPanel fill`, §12.6.1)은 설정과 무관하게 항상 화면 안**
-  (창 전환 버튼 숨김, 툴바 "새 창으로 열기" 는 유지). 설정 화면: Settings → 화면 UI 설정 → 실행 로그 표시(`components/settings/LogDisplaySetting.tsx`).
+- **표시 위치(2026-11-23 → 2026-12-19 제거)** — 실행 로그 패널이 걷힌 뒤(D-261) 이 설정을 따르던 마지막 화면(점검 매트릭스 수행 로그 창
+  `CheckMatrixRunLogPanel`)도 쓰이지 않아 지웠고, 전역 설정(`stores/logWindowStore.ts`·Settings 「실행 로그 표시」)도 함께 없앴다.
+  `LogViewer` 툴바 "새 창으로 열기"(`allowPopout`)는 남는다.
 - **실행 명령 줄(관리자, 2026-11-24)** — 관리자에게는 서버가 노드·클러스터에 실제로 날린 명령이 `cmd` 레벨 줄
   (`CMD   $ [ssh root@host:22] …`, `LogViewer` 보라색)로 실행 로그에 함께 쌓인다. 화면이 따로 할 일은 없다: 단건 요청은 axios
   인터셉터가 응답 헤더 `X-PEP-Commands` 를 진행 중인 `useRunLog` 에 붙이고(`lib/commandTrace.ts`), SSE 는 서버가 `log{level:"cmd"}`
@@ -1075,7 +1072,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 - **3 정상 무채색**: 정상(healthy·ok·synced·succeeded·done·연결됨)은 `text-muted-foreground` + 회색 `CheckCircle2`, 점은 `bg-muted-foreground/40`.
   녹색(`status-healthy`)이 남는 곳은 세 가지뿐이다. ① **방금 한 행동의 결과**(성공 토스트 아이콘, 실행 직후 성공 배너, 연결 테스트 성공 메시지)
   ② **diff·변경량의 "추가(+)"** ③ **범례가 있는 차트 시리즈**(정상 비율 막대·불릿 차트 구간). 공용 `StatusBadge`·`StatusDot`·`ClusterSidebar` 가 이 기준을 이미 따른다.
-  업무 칸반 단계(backlog·todo·진행중·검토)는 상태가 아니라 종류라 `chart-*`, 완료는 무채색(`lib/statusColors.ts`). 목록은 비정상 우선 정렬.
+  업무 칸반 단계(backlog·todo·진행중·검토)는 상태가 아니라 종류라 `chart-*`, 완료는 무채색(`work-items/WorkItemTableRow.tsx`). 목록은 비정상 우선 정렬.
 - **4 장식**: `bg-card` 와 같이 쓰는 라운딩은 `rounded-md` 하나(입력·버튼의 `rounded-xl` 은 그대로). `shadow-lg+` 는 떠 있는 레이어(대화상자·팝오버·
   드롭다운·토스트·명령 팔레트)에만. `backdrop-blur` 는 모달 스크림(`bg-black/..`)에만 — sticky 헤더는 불투명 `bg-background`. hover-lift(`hover:-translate-y`·
   `hover:scale`)·그라데이션(`bg-gradient-to`)·비로딩 `animate-ping` 금지. `transition-all` 대신 `transition-colors`(크기 애니메이션은 `transition-[width]` 처럼 대상 지정).
@@ -1198,7 +1195,7 @@ Manager 영역은 상수 `SHEET_TH`·`SHEET_TD`(`components/manager/shared.ts`)�
   - 실행 중이라 닫기를 무시하는 모달(`onClose` 에서 return)은 기록을 다시 push 한다. 그래서 다음 뒤로가기가 화면을 떠나지 않는다.
   - 닫자마자 다른 화면으로 이동해 남은 모달 기록은 뒤로·앞으로 이동할 때 자동으로 건너뛴다.
   - **`historyClose: false` 로 끄는 경우**: 팝오버·메뉴(`useModalA11y` 를 트랩용으로만 쓰는 것)와, 고르면 닫고 곧바로 `navigate()` 하는 UI(커맨드 팔레트).
-    - 현재 해당: `CommandPalette`, `ClusterManagePage` 도구 메뉴, `NodeSpecPage`·`PlatformStatusMatrix` 팝오버.
+    - 현재 해당: `CommandPalette`, `ClusterManagePage` 도구 메뉴, `NodeSpecPage` 팝오버.
   - shadcn `ui/dialog` 의 `Dialog` 도 래퍼라서, `open` 을 넘기는 controlled 다이얼로그는 뒤로가기로 자동으로 닫힌다(`useModalHistory` → `actionsRef.close()` → `onOpenChange(false, …)`). 호출부의 `onOpenChange` 가드(`!busy` 등)가 Escape·X 와 똑같이 적용되고, 닫기를 거부하면 기록을 다시 push 한다. 호출부는 아무것도 추가하지 않는다(uncontrolled 는 대상 아님).
   - **Escape 는 맨 위 모달만 닫는다.** 열린 순서는 `components/common/modalStack.ts` 가 쌓는다. `useModalA11y` 는 맨 위일 때만 Escape·Tab 을 처리하고, `ui/dialog` 래퍼도 열린 동안 층을 차지해 맨 위가 아니면 Base UI 의 Escape 닫기를 취소한다. 그래서 모달 안 `ConfirmDialog` 에서 Escape 1회 = 확인 창만, 2회 = 부모. 닫기를 거부하는(busy) 맨 위 모달도 Escape 를 부모로 흘리지 않는다. 자체 keydown 리스너로 Escape 를 처리하는 새 모달은 만들지 않는다(층에 안 잡혀 순서가 깨진다).
   - 포커스 트랩이 따로 있거나 자체 Escape 를 가진 포털 팝오버(예: `ClusterIconPicker`)는 `useModalA11y` 대신 `useModalHistory(open, onClose)` 만 쓴다(조건부 마운트면 `useModalHistory(true, onClose)`).

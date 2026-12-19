@@ -44,7 +44,7 @@ export function cellState(item: CheckMatrixItem, cell: CheckMatrixCell | undefin
   return isMetricItem(item, cell) ? 'crit' : 'fail';
 }
 
-/** 표시 값보다 새로운 최근 실행이 실패/건너뜀이면 그 상태 — 점검 매트릭스(`PlatformStatusMatrix`)와 같은 판정. */
+/** 표시 값보다 새로운 최근 실행이 실패/건너뜀이면 그 상태. */
 export function lastRunProblem(cell: CheckMatrixCell | undefined): 'failed' | 'skipped' | null {
   if (cell?.lastRunState !== 'failed' && cell?.lastRunState !== 'skipped') return null;
   const checked = cell.hasResult && cell.checkedAt ? parseUTC(cell.checkedAt).getTime() : null;
