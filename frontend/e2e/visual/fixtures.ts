@@ -3,7 +3,8 @@
  * 여기 없는 엔드포인트는 mock.ts 가 404 로 답한다(화면은 그 영역만 오류/빈 상태로 그린다).
  */
 import type {
-  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, HomePrefs, K8sPodsSummaryResponse,
+  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
+  HomePrefs, K8sPodsSummaryResponse,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MetricQueryResult, MyAssigneeResponse, Notice, ObservabilityMetric, ObservabilityMetricValuesResponse,
   ObservabilityModule, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
@@ -218,6 +219,29 @@ const workGuides: WorkGuideListResponse = {
     guide('g4', '장애 대응', '장애', 2), guide('g5', '노드 NotReady 대응', '장애', 1, 'g4'),
   ],
 };
+const doc = (kind: DocIndexRow['kind'], id: string, title: string, category: string | null, status: string | null,
+  author: string, openUrl: string): DocIndexRow => ({
+  kind, id, title, category, status, author, source: 'pep', problem: null, updatedAt: T, openUrl, originUrl: openUrl,
+});
+// 문제 행이 있으면 정상 행이 접혀 ready 문구(시트 제목)가 안 보이므로 전부 정상으로 둔다.
+const docIndex: DocIndexResponse = {
+  items: [
+    doc('guide', 'g2', '인증서 교체 절차', '운영', 'active', '김운영', '/documents/guide/g2'),
+    doc('guide', 'g3', 'etcd 백업·복구', '운영', 'active', '김운영', '/documents/guide/g3'),
+    doc('guide', 'g5', '노드 NotReady 대응', '장애', 'draft', '이플랫폼', '/documents/guide/g5'),
+    doc('sheet', 's1', '노드 자산 대장', null, null, 'admin', '/sheets/s1'),
+    doc('ops_note', 'n1', '12월 정기 점검 결과', '점검', null, '박관측', '/documents/ops_note/n1'),
+    doc('command', 'c1', 'kubelet 재시작', 'K8S', null, '최자원', '/documents/command/c1'),
+  ],
+  total: 6, problems: 0,
+};
+const docIndexSummary: DocIndexSummary = {
+  kinds: [
+    { kind: 'guide', total: 3, problems: 0 }, { kind: 'sheet', total: 1, problems: 0 },
+    { kind: 'ops_note', total: 1, problems: 0 }, { kind: 'command', total: 1, problems: 0 },
+  ],
+  generatedAt: T,
+};
 const savedScripts: SavedScript[] = [
   { id: 'sc1', name: '디스크 사용률', language: 'bash', content: 'df -h', createdAt: T, updatedAt: T },
   { id: 'sc2', name: '커널 버전', language: 'bash', content: 'uname -r', createdAt: T, updatedAt: T },
@@ -262,6 +286,8 @@ export const FIXTURES: Record<string, unknown> = {
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
   'GET /api/v1/work-guides': workGuides,
+  'GET /api/v1/docs/index': docIndex,
+  'GET /api/v1/docs/index/summary': docIndexSummary,
   'GET /api/v1/saved-scripts': savedScripts,
   'GET /api/v1/management-servers': mgmtServers,
   [`GET /api/v1/clusters/${PROD}/node-list`]: nodeList,
