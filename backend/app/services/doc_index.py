@@ -20,11 +20,9 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.command_entry import CommandEntry
-from app.models.lake_service import LakeService
 from app.models.llm_ops import LlmOpsReport, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal, LlmWikiSource
 from app.models.mindmap import MindMap
 from app.models.ops_note import OpsNote
-from app.models.service_arch_doc import ServiceArchDoc
 from app.models.sheet import SheetDoc
 from app.models.work_guide import WorkGuide
 from app.services.cluster_access import ClusterScope
@@ -33,10 +31,10 @@ from app.services.tenant_scope import TenantScope
 # 종류별 상한 — 색인은 목록용이라 종류마다 최근 것부터 이만큼만 읽는다.
 PER_KIND_LIMIT = 2000
 
-DEFAULT_KINDS = ("guide", "sheet", "ops_note", "command", "mindmap", "wiki_page", "wiki_doc", "arch_doc", "ops_report")
+DEFAULT_KINDS = ("guide", "sheet", "ops_note", "command", "mindmap", "wiki_page", "wiki_doc", "ops_report")
 ALL_KINDS = DEFAULT_KINDS
 # 시트·마인드맵은 전용 편집기라 열람 화면 없이 원래 화면으로 연다.
-READABLE_KINDS = ("guide", "ops_note", "command", "wiki_page", "wiki_doc", "arch_doc", "ops_report")
+READABLE_KINDS = ("guide", "ops_note", "command", "wiki_page", "wiki_doc", "ops_report")
 
 
 def _iso(v) -> Optional[str]:
@@ -169,31 +167,6 @@ def _wiki_docs(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[st
             for d in query.order_by(LlmWikiDocument.updated_at.desc()).limit(PER_KIND_LIMIT)]
 
 
-def _arch_docs(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
-            only: Optional[UUID] = None) -> list[dict]:
-    query = cs.apply(
-        db.query(ServiceArchDoc.id, ServiceArchDoc.lake_service_id, ServiceArchDoc.cluster_id, ServiceArchDoc.namespace,
-                 ServiceArchDoc.last_sync_status, ServiceArchDoc.sync_error, ServiceArchDoc.updated_at, LakeService.name)
-        .join(LakeService, LakeService.id == ServiceArchDoc.lake_service_id),
-        ServiceArchDoc.cluster_id,
-    )
-    if only:
-        query = query.filter(ServiceArchDoc.id == only)
-    if like:
-        query = query.filter(LakeService.name.ilike(like) | ServiceArchDoc.namespace.ilike(like))
-    out = []
-    for a in query.order_by(ServiceArchDoc.updated_at.desc()).limit(PER_KIND_LIMIT):
-        problem = None
-        if a.last_sync_status == "failed":
-            problem = f"현행화 실패 — {a.sync_error}" if a.sync_error else "현행화 실패"
-        elif a.last_sync_status == "partial":
-            problem = "일부만 현행화"
-        out.append(_row("arch_doc", a.id, a.name, a.updated_at,
-                        f"/service-architecture/{a.cluster_id}?module={a.lake_service_id}",
-                        category=a.namespace, status=a.last_sync_status, problem=problem))
-    return out
-
-
 def _ops_reports(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
             only: Optional[UUID] = None) -> list[dict]:
     # 운영 리포트는 매일 쌓이므로 범위(전체·클러스터)마다 최신 1건만 문서로 본다.
@@ -223,7 +196,7 @@ def _ops_reports(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[
 
 ADAPTERS: dict[str, Callable[..., list[dict]]] = {
     "guide": _guides, "sheet": _sheets, "ops_note": _ops_notes, "command": _commands, "mindmap": _mindmaps,
-    "wiki_page": _wiki_pages, "wiki_doc": _wiki_docs, "arch_doc": _arch_docs, "ops_report": _ops_reports,
+    "wiki_page": _wiki_pages, "wiki_doc": _wiki_docs, "ops_report": _ops_reports,
 }
 
 
@@ -271,10 +244,6 @@ def _body(db: Session, kind: str, only: UUID) -> tuple[str, str, list[tuple[str,
     if kind == "wiki_doc":
         d = db.get(LlmWikiDocument, only)
         return "markdown", d.content or "", [("경로", d.path), ("원문", d.source_url or "")]
-    if kind == "arch_doc":
-        a = db.get(ServiceArchDoc, only)
-        summary = a.summary_override or (a.llm_content or {}).get("summary") or ""
-        return "markdown", summary, [("네임스페이스", a.namespace), ("AI 요약", a.llm_status)]
     r = db.get(LlmOpsReport, only)  # ops_report
     return "markdown", r.markdown or "", [("날짜", r.report_date.isoformat())]
 
@@ -358,7 +327,7 @@ def detail_row(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id
 # RAG 근거(source_type) → 문서 허브 종류. wiki_chunk 는 내부 MD 문서(wiki_doc)의 한 절이다.
 RAG_KIND = {"work_guide": "guide", "ops_note": "ops_note", "wiki_page": "wiki_page", "wiki_chunk": "wiki_doc"}
 # 임베딩이 없는 종류 — 이름·설명 낱말로 찾는다.
-KEYWORD_KINDS = ("arch_doc", "ops_report", "command")
+KEYWORD_KINDS = ("ops_report", "command")
 
 
 def _cite(kind: str, doc_id, title: str, snippet: str, heading: Optional[str] = None,

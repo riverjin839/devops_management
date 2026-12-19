@@ -1,7 +1,6 @@
 """13차 보안 리뷰 후속 수정 회귀.
 
-1. cilium-dbg 읽기 전용 allowlist 우회 차단 — 하위 명령 앞 플래그·``--config``/``-H``/``--host``·목록 밖
-   명령 + ``-h``·허용 목록 밖 플래그·``debuginfo`` 파일 쓰기.
+(1. cilium-dbg allowlist 는 Cilium BPF 추적 화면과 함께 삭제 — D-269)
 2. k9s: 보호(guarded) 운영레벨 클러스터는 admin 이 아니면 서버가 ``--readonly`` 강제.
 3. 클러스터 수정: 보호 레벨로/에서 바꾸는 operation_level 변경은 admin 만.
 4. k8s pod exec 감사 details 의 command·error 마스킹.
@@ -28,74 +27,8 @@ from app.models.app_setting import AppSetting  # noqa: E402
 from app.models.audit_log import AuditLog  # noqa: E402
 from app.models.cluster import Cluster  # noqa: E402
 from app.models.user import User  # noqa: E402
-from app.services.cilium_trace_service import is_cilium_readonly_command  # noqa: E402
 
 HOST = "10.9.73.1"
-
-
-# ── 1. cilium-dbg allowlist ──────────────────────────────────────────────────
-
-@pytest.mark.parametrize("cmd", [
-    # 보고된 우회 2건
-    "--config status endpoint delete 123",
-    "endpoint delete 123 --config -h",
-    # agent 전환·설정 파일 플래그는 어디에 있든 거부
-    "--host=x status",
-    "--host x status",
-    "-H unix:///var/run/x.sock status",
-    "-Hunix:///x status",
-    "status --config /etc/x",
-    "status --config=/etc/x",
-    "status --host=tcp://1.2.3.4:1234",
-    "endpoint list -H x",
-    "status -o --config",
-    # 하위 명령 앞 플래그 불가
-    "-o json service list",
-    "-v endpoint delete 1",
-    "--debug status",
-    # 목록 밖 명령 + 도움말
-    "endpoint delete 12 --help",
-    "bpf ct flush global -h",
-    "-h",
-    "--help",
-    # 허용 목록 밖 플래그
-    "status --brief",
-    "endpoint list --unknown",
-    "status -- endpoint delete 1",
-    "endpoint list -o",
-    "endpoint list -n",
-    "bpf -o ct list",
-    # debuginfo 파일 쓰기
-    "debuginfo -f /x",
-    "debuginfo --file=/x",
-    "debuginfo --file /x",
-    "debuginfo --file-per-command",
-    "debuginfo --file-per-command=true",
-    "debuginfo -f/x",
-    # config 쓰기·기존 차단 유지
-    "config Debug=true",
-    "config -o json Debug=true",
-    "bpf ct flush global",
-    "endpoint delete 123",
-    "cleanup --all-state",
-    "",
-    "'unterminated",
-])
-def test_cilium_bypass_rejected(cmd):
-    assert not is_cilium_readonly_command(cmd)
-
-
-@pytest.mark.parametrize("cmd", [
-    "status", "cilium-dbg status", "status --verbose", "status -v", "status -h", "status --help",
-    "status --all-controllers --all-health", "version",
-    "endpoint list -o json", "endpoint list --output json", "endpoint list --output=json",
-    "endpoint get 1234 -o yaml", "bpf ct list global", "bpf policy get 1234", "bpf fs show",
-    "bpf lb list -o json", "service list", "identity get 1234", "config", "config -o json",
-    "fqdn cache list", "help", "help endpoint", "debuginfo", "debuginfo -o json",
-    "kvstore get foo -n kube-system", "endpoint list -h",
-])
-def test_cilium_legit_reads_pass(cmd):
-    assert is_cilium_readonly_command(cmd)
 
 
 # ── 공용 픽스처 ──────────────────────────────────────────────────────────────

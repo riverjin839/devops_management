@@ -17,10 +17,8 @@ os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://localhost:6379/0"
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import _ensure_pgvector_extension, _run_migrations  # noqa: E402
 from app.models.cluster import Cluster  # noqa: E402
-from app.models.lake_service import LakeService  # noqa: E402
 from app.models.llm_ops import LlmOpsReport  # noqa: E402
 from app.models.ops_note import OpsNote  # noqa: E402
-from app.models.service_arch_doc import ServiceArchDoc  # noqa: E402
 from app.models.tenant import Tenant  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.models.work_guide import WorkGuide  # noqa: E402
@@ -59,11 +57,6 @@ def world(db):
         OpsNote(title=f"노트 {tag}", service="k8s", tenant_id=tenant.id),
     ])
     for i, c in enumerate(clusters):
-        svc = LakeService(cluster_id=c.id, service_type="custom", name=f"svc {tag} {i}", endpoint_url="http://x")
-        db.add(svc)
-        db.flush()
-        db.add(ServiceArchDoc(lake_service_id=svc.id, cluster_id=c.id, namespace="ns",
-                              last_sync_status="failed" if i == 0 else "ok", sync_error="연결 거부"))
         db.add(LlmOpsReport(scope_key=str(c.id), cluster_id=c.id, report_date=date.today(), degraded=False))
     db.commit()
     yield {"tag": tag, "tenant": tenant, "clusters": clusters}
@@ -105,20 +98,13 @@ def test_problem_rows_come_first_with_reason(db, world):
 
 
 def test_cluster_scoped_kinds_hide_hidden_clusters(db, world):
-    tag = world["tag"]
     hidden, shown = world["clusters"]
     ts = TenantScope(is_admin=False, tenant_ids=frozenset())
     cs = ClusterScope(frozenset({hidden.id}))
 
-    arch = doc_index.collect(db, ts, cs, kinds=("arch_doc",), q=f"svc {tag}")
-    assert _titles(arch) == [f"svc {tag} 1"]
-
     reports = [r for r in doc_index.collect(db, ts, cs, kinds=("ops_report",), q=None)
                if r["category"] in (hidden.name, shown.name)]
     assert [r["category"] for r in reports] == [shown.name]
-
-    arch_all = doc_index.collect(db, ts, ClusterScope(frozenset()), kinds=("arch_doc",), q=f"svc {tag}")
-    assert arch_all[0]["problem"] == "현행화 실패 — 연결 거부"
 
 
 def test_api_filters_and_rejects_unknown_kind(db, world):
@@ -165,10 +151,6 @@ def test_detail_respects_scope_and_returns_body(db, world):
 
     doc = doc_index.detail(db, member, open_cs, "guide", str(secret.id))
     assert doc["body_format"] == "html" and doc["body"] == "<p>비밀 절차</p>"
-
-    hidden = world["clusters"][0]
-    arch = db.query(ServiceArchDoc).filter(ServiceArchDoc.cluster_id == hidden.id).one()
-    assert doc_index.detail(db, outsider, ClusterScope(frozenset({hidden.id})), "arch_doc", str(arch.id)) is None
 
 
 def test_related_falls_back_to_title_words_without_embedding(db, world):
@@ -243,8 +225,6 @@ def test_docs_search_cites_reader_targets_within_scope(db, world, monkeypatch):
         wiki = by_kind["wiki_doc"]
         assert (wiki["id"], wiki["title"], wiki["heading"], wiki["line_range"]) == (
             str(doc.id), "etcd 런북", "etcd 런북 › ## 조각 모음", [12, 30])
-        arch_titles = [d["title"] for d in out.docs if d["kind"] == "arch_doc"]
-        assert arch_titles == [f"svc {tag} 1"]
         assert f"/documents/wiki_doc/{doc.id}" in out.text
 
         step = runner.Step(index=1, tool="docs_search", args={}, docs=out.docs)

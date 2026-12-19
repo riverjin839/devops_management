@@ -48,9 +48,8 @@ FEATURE_API_PATTERNS: dict[str, tuple[str, ...]] = {
     "/lake-services": (r"^/lake-services(/|$)",),
     "/common-services": (r"^/common-services(/|$)",),
     "/mindmap": (r"^/mindmaps(/|$)",),
-    "/service-topology": (r"^/service-topology(/|$)",),
-    "/service-architecture": (r"^/architecture-docs(/|$)",),
-    # /agent/health 는 아키텍처 화면도 쓰므로 대화 API 만 묶는다.
+    "/tcpdump": (r"^/tcpdump(/|$)",),
+    # /agent/health 는 상태 확인용이라 대화 API 만 묶는다.
     "/agent-chat": (r"^/agent/(chat|conversations)(/|$)",),
     "/chart-maker": (r"^/chart-maker(/|$)",),
 }

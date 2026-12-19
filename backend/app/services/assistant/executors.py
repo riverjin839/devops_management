@@ -586,7 +586,7 @@ async def ops_notes_search(ctx: Ctx, args: dict) -> ToolOutcome:
 
 
 def cilium_flows(ctx: Ctx, args: dict) -> ToolOutcome:  # noqa: ARG001
-    raise ToolError("cilium_flows 는 아직 어시스턴트에서 쓸 수 없습니다 — Cilium 트레이스 화면(/cilium-trace)을 안내하세요")
+    raise ToolError("cilium_flows 는 어시스턴트에서 쓸 수 없습니다 — K8S 허브 콘솔(SSH·tcpdump)을 안내하세요")
 
 
 SYNC: dict[str, Callable[[Ctx, dict], ToolOutcome]] = {

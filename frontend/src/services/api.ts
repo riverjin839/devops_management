@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -1700,16 +1700,6 @@ export const isilonNfsApi = {
     api.post<import('@/types').IsilonRunResponse>(`/isilon-nfs/servers/${serverId}/run`, { keys }, { timeout: SYNC_RUN_TIMEOUT }),
 };
 
-// Infra Nodes API (물리 서버 노드)
-export const infraNodesApi = {
-  getAll: (params?: { clusterId?: string; rackName?: string }) =>
-    api.get<import('@/types').InfraNodeListResponse>('/infra-nodes', { params, headers: { 'X-API-Scopes': 'infra_topology.read' } }),
-  create: (data: import('@/types').InfraNodeCreate) =>
-    api.post<import('@/types').InfraNode>('/infra-nodes', data, { headers: { 'X-API-Scopes': 'infra_topology.edit' } }),
-  update: (id: string, data: import('@/types').InfraNodeUpdate) =>
-    api.put<import('@/types').InfraNode>(`/infra-nodes/${id}`, data, { headers: { 'X-API-Scopes': 'infra_topology.edit' } }),
-  delete: (id: string) => api.delete(`/infra-nodes/${id}`, { headers: { 'X-API-Scopes': 'infra_topology.force_fix' } }),
-};
 
 // Node Server Spec (자산 관리 대장)
 export const nodeSpecsApi = {
@@ -1756,22 +1746,16 @@ export const nodeSpecsApi = {
 };
 
 
-// Topology Trace API
-export const topologyTraceApi = {
-  trace: (payload: TopologyTraceRequest) =>
-    api.post<TopologyTraceResponse>('/topology-trace', payload),
-  packetFlowV2: (payload: import('@/types').PacketFlowRequestV2, signal?: AbortSignal) =>
-    api.post<import('@/types').PacketFlowResponseV2>('/topology-trace/packet-flow-v2', payload, { signal }),
-  hubbleFlows: (payload: import('@/types').HubbleFlowsRequest, signal?: AbortSignal) =>
-    api.post<import('@/types').HubbleFlowsResponse>('/topology-trace/hubble-flows', payload, { signal }),
+// tcpdump API
+export const tcpdumpApi = {
   tcpdumpRun: (payload: import('@/types').TcpdumpCaptureRequest, signal?: AbortSignal) =>
     // 캡처 시간(최대 120초) + 접속 timeout 동안 응답이 없다 — 그보다 길게.
-    api.post<import('@/types').TcpdumpCaptureResponse>('/topology-trace/tcpdump', payload, {
+    api.post<import('@/types').TcpdumpCaptureResponse>('/tcpdump', payload, {
       signal, timeout: runTimeout((payload.durationSec ?? 10) + (payload.connectTimeout ?? 10)),
     }),
   // clusterId: 화면이 선택한 클러스터 — 서버가 host 소속 클러스터와 함께 테넌트 operate 판정에 쓴다(쿼리 파라미터).
   tcpdumpInterfaces: (payload: import('@/types').TcpdumpInterfacesRequest, signal?: AbortSignal, clusterId?: string) =>
-    api.post<import('@/types').TcpdumpInterfacesResponse>('/topology-trace/tcpdump/interfaces', payload, {
+    api.post<import('@/types').TcpdumpInterfacesResponse>('/tcpdump/interfaces', payload, {
       signal,
       params: clusterId ? { cluster_id: clusterId } : undefined,
     }),
@@ -1841,122 +1825,7 @@ export const analyzeApi = {
     ),
 };
 
-// Service Topology API — 자동 그래프 + 수동 연계 + 실트래픽
-export const serviceTopologyApi = {
-  getClusterGraph: (
-    clusterId: string,
-    opts?: { mode?: 'summary' | 'detail'; includePods?: boolean; withMetrics?: boolean },
-  ) =>
-    api.get<import('@/types').ClusterTopologyResponse>(
-      `/service-topology/${clusterId}/cluster-graph`,
-      {
-        params: {
-          mode: opts?.mode ?? 'summary',
-          include_pods: opts?.includePods ?? false,
-          with_metrics: opts?.withMetrics ?? false,
-        },
-        timeout: 120_000,
-      },
-    ),
-  getGraph: (
-    clusterId: string,
-    namespace: string,
-    opts?: { includePods?: boolean; includeOrphans?: boolean; withMetrics?: boolean },
-  ) =>
-    api.get<import('@/types').TopologyGraphResponse>(
-      `/service-topology/${clusterId}/graph`,
-      {
-        params: {
-          namespace,
-          include_pods: opts?.includePods ?? false,
-          include_orphans: opts?.includeOrphans ?? false,
-          with_metrics: opts?.withMetrics ?? true,
-        },
-        timeout: 60_000,
-      },
-    ),
-  getTraffic: (
-    clusterId: string,
-    namespace: string,
-    opts?: { sinceSeconds?: number; limit?: number },
-  ) =>
-    api.get<import('@/types').TopologyTrafficResponse>(
-      `/service-topology/${clusterId}/traffic`,
-      {
-        params: {
-          namespace,
-          since_seconds: opts?.sinceSeconds ?? 60,
-          limit: opts?.limit ?? 2000,
-        },
-        timeout: 60_000,
-      },
-    ),
-  createLink: (clusterId: string, data: {
-    namespace: string; sourceKind: string; sourceName: string;
-    targetKind: string; targetName: string; linkType: string;
-    label?: string | null; note?: string | null;
-  }) => api.post<import('@/types').ServiceTopologyLink>(`/service-topology/${clusterId}/links`, data),
-  deleteLink: (linkId: string) => api.delete(`/service-topology/links/${linkId}`),
-  createExternalNode: (clusterId: string, data: {
-    namespace: string; name: string; nodeType: string; note?: string | null;
-  }) => api.post<import('@/types').ServiceTopologyExternalNode>(`/service-topology/${clusterId}/external-nodes`, data),
-  deleteExternalNode: (nodeId: string) => api.delete(`/service-topology/external-nodes/${nodeId}`),
-};
 
-// Architecture Docs API — 서비스 모듈별 아키텍처/플로우 문서 (자동 생성 + 현행화 + 수동 편집)
-export const architectureDocsApi = {
-  list: (clusterId?: string) =>
-    api.get<import('@/types').ArchDocSummary[]>('/architecture-docs', {
-      params: clusterId ? { cluster_id: clusterId } : {},
-    }),
-  get: (serviceId: string) =>
-    api.get<import('@/types').ArchDoc>(`/architecture-docs/${serviceId}`),
-  sync: (serviceId: string, opts?: { prune?: boolean }) =>
-    api.post<import('@/types').ArchDoc>(
-      `/architecture-docs/${serviceId}/sync`,
-      undefined,
-      { params: { prune: opts?.prune ?? false }, timeout: 120_000 },
-    ),
-  llmRegenerate: (serviceId: string) =>
-    api.post<import('@/types').ArchDoc>(
-      `/architecture-docs/${serviceId}/llm-regenerate`, undefined, { timeout: 180_000 },
-    ),
-  patch: (serviceId: string, data: {
-    summaryOverride?: string | null;
-    // node_id 는 값으로 전달 — 키로 쓰면 axios 키 변환에 깨진다
-    annotations?: { id: string; text: string | null }[];
-    autoSyncEnabled?: boolean;
-  }) => api.patch<import('@/types').ArchDoc>(`/architecture-docs/${serviceId}`, data),
-  patchLayout: (serviceId: string, view: import('@/types').ArchViewType,
-                positions: { id: string; x: number; y: number }[]) =>
-    api.patch<import('@/types').ArchDoc>(
-      `/architecture-docs/${serviceId}/layout`, { view, positions },
-    ),
-  createManualNode: (serviceId: string, data: {
-    label: string; kind: string; description?: string | null;
-    style?: Record<string, unknown> | null;
-  }) => api.post<import('@/types').ArchManualNode>(
-    `/architecture-docs/${serviceId}/manual-nodes`, data),
-  updateManualNode: (serviceId: string, nodePk: string, data: {
-    label?: string; kind?: string; description?: string | null;
-    style?: Record<string, unknown> | null;
-  }) => api.patch<import('@/types').ArchManualNode>(
-    `/architecture-docs/${serviceId}/manual-nodes/${nodePk}`, data),
-  deleteManualNode: (serviceId: string, nodePk: string) =>
-    api.delete(`/architecture-docs/${serviceId}/manual-nodes/${nodePk}`),
-  createManualEdge: (serviceId: string, data: {
-    sourceId: string; targetId: string; edgeType?: string;
-    label?: string | null; description?: string | null;
-    view?: import('@/types').ArchViewType | 'both'; sortOrder?: number;
-  }) => api.post<import('@/types').ArchManualEdge>(
-    `/architecture-docs/${serviceId}/manual-edges`, data),
-  deleteManualEdge: (serviceId: string, edgePk: string) =>
-    api.delete(`/architecture-docs/${serviceId}/manual-edges/${edgePk}`),
-  getSchedule: () =>
-    api.get<import('@/types').ArchDocSchedule>('/architecture-docs/schedule'),
-  setSchedule: (data: { enabled: boolean; cron: string }) =>
-    api.put<import('@/types').ArchDocSchedule>('/architecture-docs/schedule', data),
-};
 
 // LAKE Service Monitoring — lake-service-monitoring PDCA
 import type {
@@ -2041,11 +1910,6 @@ export const versionsCollectStreamUrl = (clusterId: string, kind: VersionsCollec
   `/api/v1/clusters/${clusterId}/collect-${kind}/stream`;
 
 /** 인프라 K8s 동기화·노드 검증(SSE, D-089) — fetch+reader 로 소비. result 이벤트의 `result` 는 snake_case. */
-export const infraNodeStream = {
-  syncUrl: (clusterId: string) => `/api/v1/infra-nodes/sync/${clusterId}/stream`,
-  verifyUrl: (nodeId: string) => `/api/v1/infra-nodes/${nodeId}/verify/stream`,
-  headers: { 'X-API-Scopes': 'infra_topology.sync' } as Record<string, string>,
-};
 
 export const podBottleneckApi = {
   listProbes: () => api.get<_BottleneckProbeCatalogEntry[]>('/pod-bottleneck/probes'),

@@ -30,7 +30,7 @@ from app.routers.management_servers import router as management_server_router
 from app.routers.isilon_nfs import router as isilon_nfs_router
 from app.routers.infra_nodes import router as infra_nodes_router
 from app.routers.dc_inventory import router as dc_inventory_router
-from app.routers.topology_trace import router as topology_trace_router
+from app.routers.tcpdump import router as tcpdump_router
 from app.routers.analyze import router as analyze_router
 from app.routers.versions import router as versions_router
 from app.routers.bulk_exec import router as bulk_exec_router
@@ -39,7 +39,6 @@ from app.routers.assistant import router as assistant_router
 from app.routers.ssh_favorites import router as ssh_favorites_router
 from app.routers.scripts import router as scripts_router
 from app.routers.etcdctl import router as etcdctl_router
-from app.routers.cilium_trace import router as cilium_trace_router
 from app.routers.mc_client import router as mc_client_router
 from app.routers.node_server_specs import router as node_server_specs_router
 from app.routers.cluster_custom_fields import router as cluster_custom_fields_router
@@ -103,8 +102,6 @@ from app.routers.k8s_exec import router as k8s_exec_router
 from app.routers.k9s_ssh import router as k9s_ssh_router
 from app.routers.node_ssh import router as node_ssh_router
 from app.routers.metric_trend import router as metric_trend_router
-from app.routers.service_topology import router as service_topology_router
-from app.routers.architecture_docs import router as architecture_docs_router
 from app.routers.cluster_items import router as cluster_items_router
 from app.routers.cluster_trends import router as cluster_trends_router
 from app.routers.terminal_appearance import router as terminal_appearance_router
@@ -150,8 +147,6 @@ __all__ = [
     "external_services_public_router",
     "public_share_router",
     "common_services_router",
-    "service_topology_router",
-    "architecture_docs_router",
     "projects_router",
     "sprints_router",
     "clusters_router",
@@ -186,7 +181,7 @@ __all__ = [
     "isilon_nfs_router",
     "infra_nodes_router",
     "dc_inventory_router",
-    "topology_trace_router",
+    "tcpdump_router",
     "analyze_router",
     "versions_router",
     "bulk_exec_router",
@@ -195,7 +190,6 @@ __all__ = [
     "ssh_favorites_router",
     "scripts_router",
     "etcdctl_router",
-    "cilium_trace_router",
     "mc_client_router",
     "node_server_specs_router",
     "cluster_custom_fields_router",

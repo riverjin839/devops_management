@@ -25,7 +25,6 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [LONGHORN_V2_VSAN_TROUBLESHOOTING.md](LONGHORN_V2_VSAN_TROUBLESHOOTING.md) — **Longhorn V2(SPDK) on vSAN VM `nvme` I/O 에러·행 걸림 원인 분석/해결 가이드**(I/O 경로·장애 전파·판별 플로우 Mermaid 다이어그램, 진단 명령, 복구·재발 방지·아키텍처 대안)
 - [K8S_APISERVER_PROTECTION.md](K8S_APISERVER_PROTECTION.md) — **대상 K8s apiserver 보호**(PEP 쪽 클라이언트 풀·동시 호출 상한·목록 캐시·RV=0·페이지 조회·지터 + 대상 클러스터 APF FlowSchema 적용법)
 - [PROJECT_FLOW_GUIDE.md](PROJECT_FLOW_GUIDE.md) — 요청/작업 흐름
-- [SERVICE_TOPOLOGY_GUIDE.md](SERVICE_TOPOLOGY_GUIDE.md) — 서비스 토폴로지(서비스 디스커버리) 사용 가이드
 - [JIRA_기능정리.md](JIRA_기능정리.md) — Jira 연동 기능 정리(Excel 가져오기, 양방향 반영)
 
 ## 화면 / 설계 레퍼런스

@@ -159,7 +159,7 @@ def test_put_on_unversioned_row_does_not_stamp_latest(db, cleanup):
     _migrate_home_prefs_layout()
 
     value = _prefs(db, u.id)
-    assert "/cilium-trace" in value["installed_apps"]
+    assert "/cidr" in value["installed_apps"]
     assert value["locale"] == "en"
 
 

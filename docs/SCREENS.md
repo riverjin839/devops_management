@@ -30,7 +30,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 아래 장(章)은 작성 당시 `frontend/src/components/layout/navConfig.ts` 의 그룹 분류(클러스터/서버·인프라/
 네트워크/스토리지/DevOps/업무 관리(구 협업)/문서 관리/시스템)를 기준으로 나눴습니다.
 > **사이드바 그룹 재편(2026-10-14, D-133)**: 현재 사이드바 그룹은 작업 유형 한 축이다 — 관측 / 점검·진단 / 운영 조작 /
-> 구성·자산 / 토폴로지 / 자동화·도구(이상 platform 레일) · 업무 / 지식·문서(어시스턴트 사이드바 — 2026-12-14 전엔 상단바) · 시스템. 화면 경로는 그대로라
+> 구성·자산 / 자동화·도구(이상 platform 레일) · 업무 / 지식·문서(어시스턴트 사이드바 — 2026-12-14 전엔 상단바) · 시스템. 화면 경로는 그대로라
 > 이 문서의 장 구분은 바꾸지 않았다. 그룹별 소속은 `navConfig.ts` `GROUPS` 가 원천이다. 과거 있던
 "PEP 서비스"/"APP 서비스" 그룹과 그 화면들(`/services`, `/pep-services`, `/app-services`)은
 문서 관리 그룹과 기능이 중복되어 완전히 삭제되었다 — 아래 「관리 서비스」 참고.
@@ -112,13 +112,8 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | K8S 인스펙터 | `/manager/clusters/:id/inspector` | [`manager-clusters-inspector.md`](screens/manager-clusters-inspector.md) |
 | 노드 인스펙터 | `/node-inspector` | [`node-inspector.md`](screens/node-inspector.md) |
 | OS 파라미터 감시 | `/os-param-watch` | [`os-param-watch.md`](screens/os-param-watch.md) |
-| 인프라 토폴로지 | `/infra-topology` | [`infra-topology.md`](screens/infra-topology.md) |
-| Cilium BPF Trace | `/cilium-trace` | [`cilium-trace.md`](screens/cilium-trace.md) |
 | Cilium 데이터패스 | `/cilium-datapath` | [`cilium-datapath.md`](screens/cilium-datapath.md) |
-| 서비스 토폴로지 | `/service-topology` | [`service-topology.md`](screens/service-topology.md) |
-| 서비스 아키텍처 | `/service-architecture` · `/service-architecture/:clusterId` | [`service-architecture.md`](screens/service-architecture.md) |
-| 서비스 모듈 관계도 | `/architecture` | [`architecture.md`](screens/architecture.md) |
-| 패킷 흐름 분석 | `/packet-flow` | [`packet-flow.md`](screens/packet-flow.md) |
+| tcpdump | `/tcpdump` → `/manager/clusters/:id/tcpdump` | [`tcpdump.md`](screens/tcpdump.md) |
 | CIDR Calculator | `/cidr` | [`cidr.md`](screens/cidr.md) |
 | 클러스터 주요 링크 | `/links` | [`links.md`](screens/links.md) |
 | mc 클라이언트 콘솔 | `/mc` | [`mc.md`](screens/mc.md) |

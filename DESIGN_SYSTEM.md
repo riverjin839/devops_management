@@ -633,7 +633,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 **예외 — SSH 웹 터미널 창(`SshTerminalWindow`, `/k9s`·`/node-ssh`)**: 터미널 크롬은 테마와 무관한 고정 다크(`bg-zinc-*`·`text-zinc-*`, `rounded-2xl`)다. 터미널 화면은 테마가 바뀌어도 같은 대비여야 하고 xterm 팔레트가 별도(Settings ▸ 터미널 Appearance)이기 때문이다. 드래그 창 좌표(`left`/`top`)만 인라인 `style` 을 쓴다. 이 창 안에서 상태·경고 색(`status-*`)은 토큰을 그대로 쓴다.
 
 **적용 화면**: 노드 일괄 실행 `/bulk-exec` · mc 클라이언트 `/mc` · etcdctl `/etcdctl` ·
-Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · 클러스터 콘솔 ▸ Ansible `/manager/clusters/:id/ansible`
+tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs` · 클러스터 콘솔 ▸ Ansible `/manager/clusters/:id/ansible`
 (+ 신규 SSH/exec 콘솔은 전부 이 패턴으로 시작. Ansible 은 결과가 호스트별 표라 `ExecOutputTabs` 는 「원문」 보기에만 쓴다)
 
 > `/isilon-nfs` 는 명령 1건이 stdout/stderr 두 스트림이 아니라 단일 출력(+선택적 error)만 갖는
@@ -714,7 +714,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 - [ ] 결과가 모드별로 보존되는가, 스크롤이 카드 내부 한 겹뿐인가
 - [ ] 오류가 로그 + alert 한 곳인가
 
-적용 현황: §12.6 적용 화면 5개(`/etcdctl` `/bulk-exec` `/mc` `/cilium-trace` `/isilon-nfs`) 전부 적용 완료.
+적용 현황: §12.6 적용 화면 5개(`/etcdctl` `/bulk-exec` `/mc` `/tcpdump` `/isilon-nfs`) 전부 적용 완료.
 화면 특성에 따른 차이 — `/isilon-nfs` 는 등록된 읽기 전용 명령만 실행하므로 위험 배지·확인 모달이 없고 좌측에 서버 레일이 따로 있다,
 `/mc`·`/isilon-nfs` 는 모드 탭이 없어 결과 보관 단위가 프리셋·화면 하나다.
 신규 실행형 화면은 위 체크리스트로 시작한다.
@@ -887,7 +887,7 @@ runLog.begin('K8s 동기화', '요청 전송'); … runLog.log('info', '생성 3
   `pollIntoRunLog` ③ 대상(호스트·클러스터·항목)별 한 줄 + 합계 줄 ④ 실패 사유가 error 줄로 남는가(훅에 `onError` 가 없어도)
   ⑤ 자격증명·비밀값을 로그에 싣지 않는가 ⑥ 기존 결과 뷰(표·출력·타임라인)는 그대로인가.
 - 패널은 실행 전에는 렌더되지 않고(null), 로그를 접어 두면 마지막 한 줄만 보인다. 레퍼런스:
-  `/pod-bottleneck`(SSE), `/infra-topology`(동기화·검증 SSE, Trace 응답 단위), `/service-topology`(실트래픽).
+  `/pod-bottleneck`(SSE).
 
 ### 12.10 지원 뷰포트 (D-076)
 

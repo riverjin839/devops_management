@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   Play, Square, Server, Terminal, RefreshCw, Download, AlertTriangle, Info,
 } from 'lucide-react';
-import { bulkExecApi, topologyTraceApi } from '@/services/api';
+import { bulkExecApi, tcpdumpApi } from '@/services/api';
 import type { NodeSummary } from '@/services/api';
 import type { TcpdumpCaptureResponse, TcpdumpPacketRow } from '@/types';
 import { ConfirmDialog, LogViewer, DoubleScrollX, EmptyState, ErrorState } from '@/components/common';
@@ -17,7 +17,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 interface Props {
   clusterId: string;
-  /** 화면(패킷 흐름 분석) 공용 실행 로그 — 패널은 페이지가 탭 위에 렌더한다. */
+  /** 실행 중 오류를 끝에 토스트 한 번으로 모은다(D-261). */
   runLog: RunLog;
 }
 
@@ -158,7 +158,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
   // ── 인터페이스 조회 ──────────────────────────────────────────────────────
   const ifaceMut = useMutation({
     mutationFn: async () => {
-      const r = await topologyTraceApi.tcpdumpInterfaces({
+      const r = await tcpdumpApi.tcpdumpInterfaces({
         host, port, username, ...authPayload,
       }, undefined, clusterId || undefined);
       return r.data.interfaces;
@@ -183,7 +183,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
 
   const runMut = useAbortableMutation({
     mutationFn: async (_: void, signal) => {
-      const r = await topologyTraceApi.tcpdumpRun({
+      const r = await tcpdumpApi.tcpdumpRun({
         clusterId,
         host, port, username, ...authPayload,
         interface: iface,

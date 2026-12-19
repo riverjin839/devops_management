@@ -63,7 +63,7 @@ from app.routers import (
     isilon_nfs_router,
     infra_nodes_router,
     dc_inventory_router,
-    topology_trace_router,
+    tcpdump_router,
     analyze_router,
     versions_router,
     bulk_exec_router,
@@ -72,7 +72,6 @@ from app.routers import (
     ssh_favorites_router,
     scripts_router,
     etcdctl_router,
-    cilium_trace_router,
     mc_client_router,
     node_server_specs_router,
     cluster_custom_fields_router,
@@ -129,8 +128,6 @@ from app.routers import (
     k9s_ssh_router,
     node_ssh_router,
     metric_trend_router,
-    service_topology_router,
-    architecture_docs_router,
     cluster_items_router,
     cluster_trends_router,
     terminal_appearance_router,
@@ -515,6 +512,17 @@ def _run_migrations():
             _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     if _relation_exists("app_settings"):
         _safe_exec("DELETE FROM app_settings WHERE key = 'trends.settings'", label="drop retired trends.settings")
+    # v2 정리(2026-12-19, D-269) — 토폴로지 화면 삭제(tcpdump 는 허브 콘솔로 남김).
+    for _t in ("service_arch_manual_edges", "service_arch_manual_nodes", "service_arch_docs",
+               "service_topology_links", "service_topology_external_nodes"):
+        if _relation_exists(_t):
+            _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("app_settings"):
+        _safe_exec("DELETE FROM app_settings WHERE key = 'arch_doc.sync_schedule'", label="drop retired arch_doc.sync_schedule")
+    if _relation_exists("inspector_items"):
+        # 판정기(architecture_docs.exists)가 없어진 기본 항목 — 남겨 두면 실행 때마다 오류로 뜬다.
+        _safe_exec("DELETE FROM inspector_items WHERE key = 'pep.arch' AND origin = 'builtin'",
+                   label="drop retired inspector item pep.arch")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -2987,7 +2995,7 @@ app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(management_server_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(isilon_nfs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(infra_nodes_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(topology_trace_router, prefix="/api/v1", dependencies=_cluster_scoped)  # 본문 cluster_id 는 엔드포인트가 read/operate 판정(D-169)
+app.include_router(tcpdump_router, prefix="/api/v1", dependencies=_cluster_scoped)  # 본문 cluster_id·host 는 엔드포인트가 operate 판정(D-169)
 app.include_router(analyze_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(versions_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(bulk_exec_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -2996,7 +3004,6 @@ app.include_router(assistant_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ssh_favorites_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(scripts_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(etcdctl_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(cilium_trace_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(mc_client_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_server_specs_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # DC 인벤토리 — 전역 자산(테넌트·클러스터 범위 아님). 쓰기 권한은 엔드포인트가 require_operator/admin 으로 건다.
@@ -3079,8 +3086,6 @@ app.include_router(node_ssh_router, prefix="/api/v1")
 # metric-trend — 일일점검 리뷰: 리소스 수 추세 체크리스트(자동/수동 스냅샷 + 체크 + 항목 CRUD).
 app.include_router(metric_trend_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # service-topology — 서비스 동작 플로우 가시화(자동 그래프 + 수동 연계 + 실트래픽).
-app.include_router(service_topology_router, prefix="/api/v1", dependencies=_cluster_scoped)
-app.include_router(architecture_docs_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(cluster_items_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # terminal-appearance — 모든 로그 화면(LogViewer) 공유 글꼴/색상 테마(개인화 + admin 공용 배포).
 app.include_router(terminal_appearance_router, prefix="/api/v1", dependencies=_auth)
