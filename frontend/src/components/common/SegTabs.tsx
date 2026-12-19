@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
  * - `mode="tabs"`: 아래 내용을 통째로 바꾸는 탭(`role="tablist"`/`tab` + `aria-selected`, ←/→ 로 이동).
  * - `mode="toggle"`(기본): 같은 내용의 기준값만 바꾸는 토글(`role="group"` + `aria-pressed`).
  * - 옵션의 3번째 요소(선택)는 그 탭의 설명 — 마우스오버·포커스 툴팁으로 보여 준다.
- * - 선택 배경은 버튼마다 그리지 않고 표시자 하나가 선택된 탭으로 미끄러진다(D-267).
+ * - 선택 배경은 버튼마다 그리지 않고 표시자 하나가 선택된 탭으로 미끄러진다(D-268).
  */
 export function SegTabs<T extends string>({ value, onChange, options, label, mode = 'toggle', size = 'sm', className = '', idPrefix }: {
   value: T; onChange: (v: T) => void; options: readonly (readonly [T, ReactNode] | readonly [T, ReactNode, string])[];

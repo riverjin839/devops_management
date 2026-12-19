@@ -354,7 +354,7 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
 | `--motion-ease`   | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 표준 ease-out — 빠르게 시작해 부드럽게 멈춘다 |
 | `--motion-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | 살짝 튕기는 복귀 — 버튼 눌림 복귀·탭 표시자 |
 
-규칙 — **상태가 바뀌는 순간은 움직임으로 보여 준다**(D-267 — 「움직임은 최소」를 대체). 디자인(색·글꼴·간격·레이아웃)은 움직임 때문에 바꾸지 않는다.
+규칙 — **상태가 바뀌는 순간은 움직임으로 보여 준다**(D-268 — 「움직임은 최소」를 대체). 디자인(색·글꼴·간격·레이아웃)은 움직임 때문에 바꾸지 않는다.
 - 모든 애니메이션은 `prefers-reduced-motion: reduce` 시 즉시 단축/제거(`index.css` 전역, D-096)
 - 공용 클래스(`index.css` 「마이크로 인터랙션」)를 쓴다 — 화면에서 transition 을 새로 적지 않는다
   - `.mi-press` 버튼 눌림: 누르면 `scale .96`, 놓으면 `--motion-spring` 으로 튕기듯 복귀. `ui/button`·Manager `BTN`/`BTN_PRIMARY`·`SegTabs` 에 들어 있다.
@@ -1197,9 +1197,23 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 여러 대상을 보여 주는 화면은 **행 = 대상, 열 = 속성인 시트(표)** 로 그린다. 대상마다 카드 1장(카드 그리드·카드 목록·칸반 열에 카드 쌓기)은 쓰지 않는다.
 `MacCard` 는 화면 영역을 나누는 틀(한 영역 1장, 안은 시트)과 상세 화면의 키=값 블록에만 쓴다. 진행률은 막대 대신 `n/m` 열, 비교는 매트릭스 시트(정상 칸 비움).
-시트 규격(Manager 기준) — 머리글 `whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground`,
-칸 `border-b border-border px-3 py-1.5 align-middle`, `table.w-full.border-collapse.text-sm`, 행 `hover:bg-secondary/40`, 숫자 열 `tabular-nums text-right`, 첫 열 `LevelIcon`.
-Manager 영역은 상수 `SHEET_TH`·`SHEET_TD`(`components/manager/shared.ts`)를 import 한다. 절차·자가 점검은 스킬 `.claude/skills/pep-ui-design/`.
+**공용 시트 상수(D-267)** — 표 머리글·칸 클래스는 `components/ui/sheet.ts` 하나가 원천이다. 파일마다 `const TH/TD` 를 새로 적지 않는다
+(`scripts/ui/check_sheets.py` 가 CI 에서 막는다. 예외는 스크립트 `ALLOWED` 에 사유와 함께).
+
+| 상수 | 클래스 | 쓰임 |
+|---|---|---|
+| `SHEET_TH` | `whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground` | 모든 머리글(D-266 굵은 라벨) |
+| `SHEET_TD` | `border-b border-border px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
+| `SHEET_TD_TOP` | `border-b border-border px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
+
+공통: `PageShell` > `PageHeader` > 영역 `MacCard` 1장(검색·필터·「새 글」 버튼은 `actions` 슬롯) > `table.w-full.border-collapse`, 행 `hover:bg-secondary/40`.
+
+- **엑셀형**(대상 목록 — 클러스터·노드·서비스): 첫 열 식별자(`text-primary` 링크) → 값 열. 상태 열·상태 원은 두지 않고 이상 값만 `LEVEL_TEXT` 색 글자(D-266).
+  머리글 `sticky top-0`, 열 설명은 머리글 자체 hover(`InfoHint`, 아이콘 없음 — D-266). 숫자 열 `tabular-nums text-right`, 진행은 `n/m` 열. 문제 먼저 정렬(`LEVEL_RANK`), 정상은 「정상 N개」(`OkFold`)로 접는다.
+- **게시판형**(글 목록 — 공지·이력·변경 기록): 번호·제목·작성자·일시 열, 제목은 `text-primary` 링크 + 아래 한 줄 요약(`text-muted-foreground`), 상태 칩은 진행 중·예정에만 색.
+  일시는 `tabular-nums`, 페이지 이동은 표 아래 `BTN`(h-8). 본문 미리보기·카드형 글 목록은 쓰지 않는다.
+
+목업(편집 캔버스): `https://claude.ai/artifact/MobZTvnYTwW3rNot1LJ29G`. 절차·자가 점검은 스킬 `.claude/skills/pep-ui-design/`.
 
 ### 12.13 뒤로가기와 화면 상태 — 모달 기록 · URL 쿼리 (D-029)
 

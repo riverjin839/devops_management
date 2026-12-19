@@ -4,7 +4,7 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 const DURATION_MS = 600;
 
 /**
- * 값이 바뀌면 이전 값에서 새 값까지 ease-out 으로 굴러간다(D-267). 처음 그릴 때는 굴리지 않는다 —
+ * 값이 바뀌면 이전 값에서 새 값까지 ease-out 으로 굴러간다(D-268). 처음 그릴 때는 굴리지 않는다 —
  * 화면을 열 때마다 0 부터 세면 값을 읽기까지 기다리게 된다. 소수 자릿수는 새 값을 따른다.
  */
 export function CountUp({ value }: { value: number }) {

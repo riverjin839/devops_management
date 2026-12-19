@@ -262,7 +262,7 @@ export function OpsNotesPage() {
   const toast = useToast();
   const navigate = useNavigate();
 
-  // 삭제는 확인 창 대신 「되돌리기」 토스트 — 토스트가 닫힐 때 서버에서 지운다(D-267, useUndoableDelete).
+  // 삭제는 확인 창 대신 「되돌리기」 토스트 — 토스트가 닫힐 때 서버에서 지운다(D-268, useUndoableDelete).
   const { hidden, remove, restoredClass } = useUndoableDelete<string>(async (id) => {
     try {
       await opsNotesApi.delete(id);

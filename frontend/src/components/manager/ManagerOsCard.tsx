@@ -19,9 +19,8 @@ import { cn, formatApiError } from '@/lib/utils';
 import type { ManagerOsDetail, ManagerOsSettings } from '@/types';
 import { ConfigBadge, LevelSr } from './badges';
 import { BTN, BTN_PRIMARY, SERVICE_NAME, serviceHref, shortKernel, shortOs, shortRuntime, LEVEL_TEXT } from './shared';
+import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
 
-const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground';
-const TD = 'border-b border-border px-3 py-1.5 align-middle';
 const INPUT = cn(fieldClass, 'h-8 w-full px-2.5 text-sm');
 const fmtTs = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 

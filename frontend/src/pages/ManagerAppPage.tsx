@@ -23,9 +23,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ManagerAppResource } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
 
-const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground';
-const TD = 'border-b border-border px-3 py-1.5 align-middle';
 const fmtTs = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 function ScaleDialog({ targets, onClose, onRun }: {

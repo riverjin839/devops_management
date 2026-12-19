@@ -10,7 +10,7 @@
   - 서비스 chip 필터 + 검색창
   - 테이블 뷰: `OpsNoteTable`(정렬·인라인 셀 편집)
   - 카드 뷰: 고정 Q&A 섹션 + 최근 Q&A 그리드, 각 카드는 답변/히스토리 탭과 Confluence 링크 chip 포함
-- **Frontend**: `useQuery(['ops-notes'], opsNotesApi.getAll)`. 서비스 필터/검색/정렬/뷰모드는 URL 쿼리. `opsNotesApi.update`(고정 토글, 인라인 수정). 삭제는 확인 창 없이 `useUndoableDelete` — 목록에서 바로 숨기고 「되돌리기」 토스트(6초), 토스트가 닫힐 때 `opsNotesApi.delete` → `invalidateQueries(['ops-notes'])`(D-267). 정렬하면 표 행이 새 자리로 미끄러진다(`useFlip`).
+- **Frontend**: `useQuery(['ops-notes'], opsNotesApi.getAll)`. 서비스 필터/검색/정렬/뷰모드는 URL 쿼리. `opsNotesApi.update`(고정 토글, 인라인 수정). 삭제는 확인 창 없이 `useUndoableDelete` — 목록에서 바로 숨기고 「되돌리기」 토스트(6초), 토스트가 닫힐 때 `opsNotesApi.delete` → `invalidateQueries(['ops-notes'])`(D-268). 정렬하면 표 행이 새 자리로 미끄러진다(`useFlip`).
 - **Backend**: `GET/POST /api/v1/ops-notes`, `PUT/DELETE /api/v1/ops-notes/{id}` — `backend/app/routers/ops_note.py`. 모델은 `backend/app/models/ops_note.py`의 `OpsNote`(`service`, `title`, `content`, `back_content`, `color`, `author`, `pinned`, `confluence_url`). 쓰기(create/update/delete)는 `require_operator` 인증 필요.
 - **핵심 기능**:
   - 서비스별 필터 + 전문(질문/답변/작성자) 검색

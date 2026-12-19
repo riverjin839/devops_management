@@ -1766,12 +1766,12 @@ button[aria-disabled="true"] {
 }
 
 /* ── Toast — slide-in/out from right ───────────────────────────────────── */
-/* keyframe 대신 transition — 들어오는 도중 닫으면 그 자리에서 되돌아 나간다(D-267 중간에 되돌리기). */
+/* keyframe 대신 transition — 들어오는 도중 닫으면 그 자리에서 되돌아 나간다(D-268 중간에 되돌리기). */
 .toast-enter, .toast-exit { transition: transform var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
 @starting-style { .toast-enter { transform: translateX(110%); opacity: 0; } }
 .toast-exit { transform: translateX(110%); opacity: 0; transition-duration: 140ms; } /* 나갈 때가 더 짧다 — Toast.tsx EXIT_MS */
 
-/* ── 마이크로 인터랙션 (D-267, DESIGN_SYSTEM §7) ─────────────────────────────
+/* ── 마이크로 인터랙션 (D-268, DESIGN_SYSTEM §7) ─────────────────────────────
    `scale` 속성을 쓴다 — Tailwind translate 유틸(transform)과 겹치지 않는다. */
 /* 버튼 눌림: 누르면 줄고, 놓으면 튕기듯 돌아온다. ui/button·Manager BTN/BTN_PRIMARY·SegTabs 가 쓴다. */
 .mi-press {
