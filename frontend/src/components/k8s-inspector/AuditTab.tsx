@@ -2,8 +2,7 @@
 import { useMemo, useState } from 'react';
 import { RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { EmptyState, ErrorState, InfoHint, LoadingState } from '@/components/common';
-import { LevelIcon } from '@/components/manager/badges';
-import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { BTN, LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { useK8sBestPractices, usePartialErrorsToast } from '@/hooks/useK8sAudit';
 import { cn, formatRelativeTime } from '@/lib/utils';
@@ -114,7 +113,7 @@ function FindingsTable({ rows, help }: { rows: K8sAuditFinding[]; help: Record<s
           {rows.map((f) => (
             <tr key={`${f.kind}/${f.namespace}/${f.name}/${f.rule}`} className={ROW}>
               <td className={SHEET_TD}>
-                <span className="inline-flex items-center gap-1.5"><LevelIcon level={AUDIT_LEVEL[f.level].level} />{AUDIT_LEVEL[f.level].label}</span>
+                <span className={LEVEL_TEXT[AUDIT_LEVEL[f.level].level]}>{AUDIT_LEVEL[f.level].label}</span>
               </td>
               <td className={SHEET_TD}>{f.kindLabel}/{f.name}</td>
               <td className={SHEET_TD}>{f.namespace}</td>

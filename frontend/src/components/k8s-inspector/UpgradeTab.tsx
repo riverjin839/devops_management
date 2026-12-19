@@ -1,8 +1,7 @@
 // K8S 인스펙터 「업그레이드 영향」 — 목표 버전까지 올리면 제거되는 API 를 쓰는 리소스·Helm 릴리스, kubelet 버전 차이(조회 전용).
 import { useState } from 'react';
 import { EmptyState, ErrorState, InfoHint, LoadingState } from '@/components/common';
-import { LevelIcon } from '@/components/manager/badges';
-import { SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { useK8sUpgradeImpact, usePartialErrorsToast } from '@/hooks/useK8sAudit';
 import { cn } from '@/lib/utils';
@@ -47,7 +46,7 @@ export function UpgradeTab({ clusterId }: { clusterId: string }) {
               <tbody>
                 {data.findings.map((f, i) => (
                   <tr key={`${f.source}/${f.release}/${f.kind}/${f.namespace}/${f.name}/${i}`} className={ROW}>
-                    <td className={SHEET_TD}><span className="inline-flex items-center gap-1.5"><LevelIcon level="critical" />위험</span></td>
+                    <td className={cn(SHEET_TD, LEVEL_TEXT.critical)}>위험</td>
                     <td className={SHEET_TD}>{f.kind}/{f.namespace ? `${f.namespace}/` : ''}{f.name}</td>
                     <td className={cn(SHEET_TD, MONO)}>{f.apiVersion}</td>
                     <td className={cn(SHEET_TD, MONO)}>{f.replacement || '없음'}</td>
@@ -63,8 +62,7 @@ export function UpgradeTab({ clusterId }: { clusterId: string }) {
 
       <MacCard title="단계" bodyPadding="p-0"
         titleExtra={(
-          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            {bad.length > 0 && <LevelIcon level="warning" />}
+          <span className={cn('inline-flex items-center gap-1.5 text-xs', bad.length > 0 ? LEVEL_TEXT.warning : 'text-muted-foreground')}>
             kubelet {data.nodes.total - bad.length} / {data.nodes.total} 호환
             <InfoHint text={`kubelet 은 API 서버보다 최대 ${data.nodes.allowedSkew} minor 낮을 수 있습니다.${bad.length ? ` 먼저 올릴 노드: ${bad.map((n) => `${n.name}(${n.version})`).join(', ')}` : ''}`} />
           </span>
@@ -80,7 +78,7 @@ export function UpgradeTab({ clusterId }: { clusterId: string }) {
                     {s.removedApis.length ? `${s.removedApis.length}종` : '없음'}
                   </td>
                   <td className={cn(SHEET_TD, 'tabular-nums')}>
-                    {s.found ? <span className="inline-flex items-center gap-1.5"><LevelIcon level="critical" />{s.found}</span>
+                    {s.found ? <span className={LEVEL_TEXT.critical}>{s.found}</span>
                       : <span className="text-muted-foreground">0</span>}
                   </td>
                 </tr>

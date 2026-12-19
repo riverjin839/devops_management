@@ -1,8 +1,8 @@
 import { Fragment } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { EmptyState, ErrorState, InfoHint, LoadingState } from '@/components/common';
-import { LevelIcon } from '@/components/manager/badges';
-import { SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { LevelSr } from '@/components/manager/badges';
+import { LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { cn } from '@/lib/utils';
 import type { K8sPathResponse, K8sPathResult } from '@/types';
 
@@ -33,7 +33,7 @@ export function PathView({ data, loading, error, onRetry }: {
                   {i > 0 && <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />}
                   <li className={cn('min-w-0 rounded-md border px-2 py-1', n.result === 'fail' ? 'border-destructive' : 'border-border')}>
                     <span className="block text-xs text-muted-foreground">{n.kind}</span>
-                    <span className="inline-flex items-center gap-1 font-mono text-xs">{lv && <LevelIcon level={lv} />}{n.label}</span>
+                    <span className={cn('font-mono text-xs', lv && LEVEL_TEXT[lv])}>{n.label}{lv && <LevelSr level={lv} />}</span>
                   </li>
                 </Fragment>
               );
@@ -57,7 +57,7 @@ export function PathView({ data, loading, error, onRetry }: {
                   <tr key={h.step}>
                     <td className={cn(SHEET_TD, 'whitespace-nowrap')}>{h.step}</td>
                     <td className={cn(SHEET_TD, 'whitespace-nowrap')}>
-                      <span className={cn('inline-flex items-center gap-1.5', !r.level && 'text-muted-foreground')}>{r.level && <LevelIcon level={r.level} />}{r.label}</span>
+                      <span className={r.level ? LEVEL_TEXT[r.level] : 'text-muted-foreground'}>{r.label}</span>
                     </td>
                     <td className={cn(SHEET_TD, 'font-mono text-xs')}>{h.check}</td>
                     <td className={SHEET_TD}>{h.reason}</td>

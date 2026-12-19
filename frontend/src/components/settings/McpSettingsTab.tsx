@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Copy, Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ConfirmDialog, EmptyState, ErrorState, InfoHint, LoadingState, useToast } from '@/components/common';
-import { LevelIcon } from '@/components/manager/badges';
-import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { LevelSr } from '@/components/manager/badges';
+import { BTN, BTN_PRIMARY, LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { useCreateMcpToken, useMcpSettings, useMcpTokens, useRevokeMcpToken, useSaveMcpSettings } from '@/hooks/useK8sAudit';
@@ -138,9 +138,9 @@ function TokensCard({ maxDays }: { maxDays: number }) {
                       <td className={cn(SHEET_TD, 'font-mono text-xs')}>{t.prefix}…</td>
                       <td className={cn(SHEET_TD, 'text-muted-foreground')}>{t.lastUsedAt ? formatRelativeTime(t.lastUsedAt) : '없음'}</td>
                       <td className={SHEET_TD}>
-                        <span className="inline-flex items-center gap-1.5 tabular-nums">
-                          {left < SOON_MS && <LevelIcon level={left < 0 ? 'critical' : 'warning'} />}
+                        <span className={cn('tabular-nums', left < SOON_MS && LEVEL_TEXT[left < 0 ? 'critical' : 'warning'])}>
                           {t.expiresAt ? t.expiresAt.slice(0, 10) : '없음'}
+                          {left < SOON_MS && <LevelSr level={left < 0 ? 'critical' : 'warning'} />}
                         </span>
                       </td>
                       <td className={SHEET_TD}>
