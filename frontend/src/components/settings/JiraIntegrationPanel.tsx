@@ -334,7 +334,7 @@ export function JiraIntegrationPanel() {
               {ssoLogin.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
               {ssoLogin.isPending ? 'SSO 로그인 중…' : 'SSO 로그인'}
             </button>
-            <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+            <label className="inline-flex items-center gap-1.5 text-xs text-foreground cursor-pointer select-none font-semibold">
               <input type="checkbox" checked={ssoSave} onChange={(e) => setSsoSave(e.target.checked)}
                 className="rounded border-border" />
               로그인 정보 저장 (세션 만료 시 원클릭 재로그인)
@@ -360,7 +360,7 @@ export function JiraIntegrationPanel() {
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border border-border rounded-lg">
-                    <thead className="bg-secondary/60 text-muted-foreground">
+                    <thead className="bg-secondary/60 text-foreground font-semibold">
                       <tr>
                         <th className="text-left px-2 py-1 font-medium">진입 경로</th>
                         <th className="text-left px-2 py-1 font-medium">최종 URL</th>
@@ -413,7 +413,7 @@ export function JiraIntegrationPanel() {
                 {(diagResult.podSourceIp || diagResult.podHostname) && (
                   <p className="text-xs text-muted-foreground font-mono break-all">
                     이 파드: {diagResult.podHostname || '—'} · 출발지 IP {diagResult.podSourceIp || '—'}
-                    <InfoHint label="출발지 IP" text="SSO 가 클라이언트 IP 를 검사하는 구성이면 이 IP(보통 노드·게이트웨이 IP 로 NAT 됨)를 허용해야 한다" className="ml-1" />
+                    <InfoHint label="출발지 IP" text="SSO 가 클라이언트 IP 를 검사하는 구성이면 이 IP(보통 노드·게이트웨이 IP 로 NAT 됨)를 허용해야 한다" />
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground inline-flex items-center gap-1">

@@ -195,7 +195,7 @@ function AppShell() {
               {/* K8S 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8S 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
                   /k8s-logs·/incident-analysis·/daily-check/review, 2단계: /k8s-rbac·/node-images·/etcdctl)은
-                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/ops-checks. /tcpdump 도 허브 콘솔 뷰.
+                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
                   D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
               {/* K8S MANAGER — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.

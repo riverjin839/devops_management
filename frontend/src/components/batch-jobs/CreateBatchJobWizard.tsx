@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import type { BatchJob } from '@/services/api';
 import { useClusters } from '@/hooks/useCluster';
 import { useBatchJobTypes, useCreateBatchJob } from '@/hooks/useBatchJobs';
-import { useModalA11y } from '@/components/common';
+import { StepSlide, useModalA11y } from '@/components/common';
 import { formatApiError } from '@/lib/utils';
 import {
   EMPTY_WIZARD,
@@ -179,6 +179,7 @@ export function CreateBatchJobWizard({
         </div>
 
         <div className="p-5 overflow-y-auto flex-1">
+          <StepSlide step={step}>
           {step === 0 && (
             <StepType
               clusters={clusters}
@@ -190,6 +191,7 @@ export function CreateBatchJobWizard({
           )}
           {step === 1 && <StepHost types={types} state={state} onChange={update} requiresSsh={isSshType} />}
           {step === 2 && <StepSchedule state={state} onChange={update} requiresSsh={isSshType} />}
+          </StepSlide>
 
           {error && <div role="alert" className="mt-3 text-sm text-status-critical">{error}</div>}
         </div>

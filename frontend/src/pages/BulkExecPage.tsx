@@ -362,16 +362,16 @@ function SummaryResultsTable({
         </colgroup>
         <thead className="bg-muted/30 sticky top-0">
           <tr className="text-left border-b border-border">
-            <th className="relative px-3 py-2 text-xs font-semibold text-muted-foreground">실행 노드
+            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">실행 노드
               <ResizeGrip onMouseDown={(e) => colW.beginResize('node', e)} onDoubleClick={() => colW.autoFit('node')} />
             </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-muted-foreground">수행 결과
+            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">수행 결과
               <ResizeGrip onMouseDown={(e) => colW.beginResize('status', e)} onDoubleClick={() => colW.autoFit('status')} />
             </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-muted-foreground">exit · 소요
+            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">exit · 소요
               <ResizeGrip onMouseDown={(e) => colW.beginResize('exit', e)} onDoubleClick={() => colW.autoFit('exit')} />
             </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-muted-foreground">
+            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">
               결과 {globalFilter.trim() ? `(필터: "${globalFilter.length > 20 ? globalFilter.slice(0, 20) + '…' : globalFilter}")` : ''}
               <ResizeGrip onMouseDown={(e) => colW.beginResize('output', e)} onDoubleClick={() => colW.autoFit('output')} />
             </th>
@@ -1092,7 +1092,7 @@ export function BulkExecPage() {
                         className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-y')}
                       />
                       <div className="mt-1 flex items-center gap-3 flex-wrap">
-                        <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer hover:text-foreground">
+                        <label className="flex items-center gap-1 text-xs text-foreground cursor-pointer hover:text-foreground font-semibold">
                           <Upload className="w-3 h-3" aria-hidden /> 파일에서 불러오기
                           <input
                             type="file"
@@ -1132,7 +1132,7 @@ export function BulkExecPage() {
                       {remoteFetchOpen && (
                         <div className="mt-2 p-2.5 bg-secondary/30 border border-border rounded-md space-y-2">
                           <div>
-                            <label htmlFor={f('fetchSrc')} className="block text-xs text-muted-foreground mb-1">원본 노드</label>
+                            <label htmlFor={f('fetchSrc')} className="block text-xs text-foreground mb-1 font-semibold">원본 노드</label>
                             <select
                               id={f('fetchSrc')}
                               value={fetchSourceKey}
@@ -1146,7 +1146,7 @@ export function BulkExecPage() {
                             </select>
                           </div>
                           <div>
-                            <label htmlFor={f('fetchPath')} className="block text-xs text-muted-foreground mb-1">원격 파일 경로</label>
+                            <label htmlFor={f('fetchPath')} className="block text-xs text-foreground mb-1 font-semibold">원격 파일 경로</label>
                             <input
                               id={f('fetchPath')}
                               type="text"
@@ -1422,19 +1422,19 @@ export function BulkExecPage() {
                         <thead>
                           <tr className="border-b border-border bg-muted/30 text-left">
                             <th><span className="sr-only">펼치기</span></th>
-                            <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">호스트
+                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">호스트
                               <ResizeGrip onMouseDown={(e) => detailColW.beginResize('host', e)} onDoubleClick={() => detailColW.autoFit('host')} />
                             </th>
-                            <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">상태
+                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">상태
                               <ResizeGrip onMouseDown={(e) => detailColW.beginResize('status', e)} onDoubleClick={() => detailColW.autoFit('status')} />
                             </th>
-                            <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">exit
+                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">exit
                               <ResizeGrip onMouseDown={(e) => detailColW.beginResize('exit', e)} onDoubleClick={() => detailColW.autoFit('exit')} />
                             </th>
-                            <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">소요
+                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">소요
                               <ResizeGrip onMouseDown={(e) => detailColW.beginResize('dur', e)} onDoubleClick={() => detailColW.autoFit('dur')} />
                             </th>
-                            <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">요약
+                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">요약
                               <ResizeGrip onMouseDown={(e) => detailColW.beginResize('summary', e)} onDoubleClick={() => detailColW.autoFit('summary')} />
                             </th>
                           </tr>

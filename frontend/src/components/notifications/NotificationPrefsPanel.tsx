@@ -104,7 +104,7 @@ export function NotificationPrefsPanel() {
           </thead>
           {groups.map(([cat, catLabel]) => (
             <tbody key={cat}>
-              <tr><th colSpan={4} scope="colgroup" className="text-left text-xs font-semibold text-muted-foreground bg-secondary/40 px-4 py-1.5">{catLabel}</th></tr>
+              <tr><th colSpan={4} scope="colgroup" className="text-left text-xs font-semibold text-foreground bg-secondary/40 px-4 py-1.5">{catLabel}</th></tr>
               {data.catalog.filter((c) => c.category === cat).map((c) => (
                 <tr key={c.type} className="border-b border-border/60 last:border-b-0">
                   <th scope="row" className="text-left font-normal px-4 py-2">

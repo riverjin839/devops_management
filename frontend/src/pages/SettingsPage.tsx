@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus } from 'lucide-react';
+import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, Plug } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { BackupRestorePanel } from '@/components/settings/BackupRestorePanel';
@@ -29,6 +29,7 @@ import { AuditLogManager } from '@/components/settings/AuditLogManager';
 import { SystemErrorManager } from '@/components/settings/SystemErrorManager';
 import { SystemDiagnosticsPanel } from '@/components/settings/SystemDiagnosticsPanel';
 import { LlmSettingsTab } from '@/components/settings/LlmSettingsTab';
+import { McpSettingsTab } from '@/components/settings/McpSettingsTab';
 import { DEBUG_PAGES, useDebugStore } from '@/stores/debugStore';
 import { useClusters, useUpdateCluster, useDeleteCluster } from '@/hooks/useCluster';
 import { useAssignees } from '@/hooks/useAssignees';
@@ -406,7 +407,7 @@ function ClusterIconButton({ cluster, onClick }: { cluster: Cluster; onClick: (e
 // 탭 id 는 외부 딥링크(`/settings?tab=…` — App.tsx `/settings/users`→assignee,
 // ClusterManagePage → cluster)가 쓰므로 바꾸지 않는다. 그룹·순서·라벨만 여기서 정한다.
 
-type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm';
+type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm' | 'mcp';
 
 const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: LucideIcon }[] }[] = [
   {
@@ -434,6 +435,7 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: Lucid
       { id: 'jira', label: 'Jira 연동', icon: Globe },
       { id: 'servicenow', label: 'ServiceNow 연동', icon: Ticket },
       { id: 'ai-llm', label: 'AI·LLM', icon: Bot },
+      { id: 'mcp', label: 'MCP', icon: Plug },
     ],
   },
   {
@@ -1139,7 +1141,7 @@ export function SettingsPage() {
                         <p className="text-sm font-medium truncate">
                           {p.label}
                           {p.key === 'global' && (
-                            <InfoHint label="전역" text="모든 API 요청을 기록한다" className="ml-1" />
+                            <InfoHint label="전역" text="모든 API 요청을 기록한다" />
                           )}
                         </p>
                         <p className="text-xs text-muted-foreground font-mono">{p.key}</p>
@@ -1178,6 +1180,7 @@ export function SettingsPage() {
         {activeTab === 'backup' && <BackupRestorePanel />}
         {activeTab === 'schema' && <SchemaHealthPanel />}
         {activeTab === 'ai-llm' && <LlmSettingsTab />}
+        {activeTab === 'mcp' && <McpSettingsTab />}
 
         {activeTab === 'jira' && <JiraIntegrationPanel />}
         {activeTab === 'servicenow' && <ServiceNowIntegrationPanel />}

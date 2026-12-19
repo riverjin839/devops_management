@@ -111,7 +111,7 @@ export function SshFavoritesMenu({ favorites, loading, onPick, onEdit, broadcast
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> 추가·편집…
               </button>
-              <label className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground">
+              <label className="flex items-center gap-2 px-2 py-1.5 text-xs text-foreground font-semibold">
                 <input type="checkbox" checked={broadcast} onChange={(e) => onBroadcastChange(e.target.checked)} />
                 지금 보이는 모든 분할 창에 동시에 보내기
               </label>

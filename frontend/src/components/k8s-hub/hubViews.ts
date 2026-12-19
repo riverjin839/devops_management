@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Boxes, Gauge, Activity, ScrollText, Zap, ClipboardCheck,
-  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radio, Layers, Server, ScanSearch, Sparkles, HeartPulse, History,
+  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radar, Layers, Server, ScanSearch, Sparkles, HeartPulse, History,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
@@ -101,6 +101,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   // 옛 하루 점검 AI 리뷰 — 탭에서 빼고 링크로만(옛 `/daily-check/review` 리다이렉트가 여기로 온다).
   { id: 'review', category: 'diagnose', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
   { id: 'bottleneck', category: 'diagnose', label: '파드 병목 진단', icon: Activity, navKey: '/pod-bottleneck', component: PodBottleneckPage },
+  // TCPDUMP — 출발지·경유지·백엔드 파드 동시 캡처 + 테스트 호출로 유실 구간 판정. 노드 한 곳 캡처도 같은 화면.
+  { id: 'tcpdump', category: 'diagnose', label: 'TCPDUMP', icon: Radar, navKey: '/tcpdump', component: TcpdumpPage },
   { id: 'services', category: 'config', label: '서비스 구성', icon: Layers, navKey: '/k8s-services', component: ServiceConfigPage },
   { id: 'rbac', category: 'config', label: '접근 권한', icon: KeyRound, navKey: '/k8s-rbac', component: K8sRbacPage },
   { id: 'node-labels', category: 'config', label: '노드 라벨', icon: Tags, navKey: '/node-labels', component: NodeLabelsPage },
@@ -109,7 +111,6 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'k9s', category: 'console', label: 'k9s', icon: Dog, navKey: '/k9s', component: K9sPage },
   { id: 'node-ssh', category: 'console', label: 'SSH', icon: TerminalSquare, navKey: '/node-ssh', component: NodeSshPage, keepAcrossClusters: true },
   // Ansible — 이 클러스터 플레이북을 limit·태그·점검 모드로 실행(2026-12-15). 등록·편집은 /playbooks 그대로, 접근 권한도 그 키.
-  { id: 'tcpdump', category: 'console', label: 'tcpdump', icon: Radio, navKey: '/tcpdump', component: TcpdumpPage },
   { id: 'ansible', category: 'console', label: 'Ansible', icon: BookOpen, navKey: '/playbooks', component: AnsibleConsolePage },
 ];
 

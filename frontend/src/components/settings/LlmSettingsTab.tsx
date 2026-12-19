@@ -434,7 +434,7 @@ export function LlmSettingsTab() {
                     <td className="px-4 py-2">
                       {PURPOSE_LABELS[purpose] ?? purpose}
                       {purpose === 'embedding' && (
-                        <InfoHint label="임베딩" text="모델은 아래 임베딩 모델 설정을 따른다" className="ml-1" />
+                        <InfoHint label="임베딩" text="모델은 아래 임베딩 모델 설정을 따른다" />
                       )}
                     </td>
                     <td className="px-4 py-2 align-top">
@@ -706,7 +706,7 @@ export function LlmSettingsTab() {
           <div className="bg-card border border-border rounded-md shadow-lg w-full max-w-md p-5 space-y-4">
             <h3 className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4" /> API 키 등록</h3>
             <div className="space-y-3">
-              <label className="block text-xs text-muted-foreground">
+              <label className="block text-xs text-foreground font-semibold">
                 이름 (프로필에서 credential:이름 으로 참조)
                 <input
                   value={credName}
@@ -715,7 +715,7 @@ export function LlmSettingsTab() {
                   className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
                 />
               </label>
-              <label className="block text-xs text-muted-foreground">
+              <label className="block text-xs text-foreground font-semibold">
                 API 키
                 <input
                   value={credKey}
@@ -841,7 +841,7 @@ function AnalysisScopePanel() {
     >
 
       <div className="px-4 py-3 flex flex-wrap items-center gap-4 border-b border-border text-sm">
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2 text-xs text-foreground font-semibold">
           디바운스(초)
           <input
             type="number" min={0} max={86400}
@@ -850,7 +850,7 @@ function AnalysisScopePanel() {
             className={cn(fieldClass, 'w-24 h-8 px-2 text-sm')}
           />
         </label>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2 text-xs text-foreground font-semibold">
           전역 시간당 최대 분석
           <input
             type="number" min={1} max={1000}
@@ -1065,7 +1065,7 @@ function GatewayOptionsFields({
   return (
     <div className="mt-3 grid grid-cols-2 gap-3">
       {isOpenAi && (
-        <label className="block text-xs text-muted-foreground col-span-2">
+        <label className="block text-xs text-foreground col-span-2 font-semibold">
           API 경로
           <input
             value={form.apiPath ?? '/v1'}
@@ -1079,7 +1079,7 @@ function GatewayOptionsFields({
           </span>
         </label>
       )}
-      <label className="block text-xs text-muted-foreground col-span-2">
+      <label className="block text-xs text-foreground col-span-2 font-semibold">
         Host 헤더
         <input
           value={form.hostHeader ?? ''}
@@ -1113,7 +1113,7 @@ function GatewayOptionsFields({
         검증을 끄는 것은 임시 조치다 — 사내 CA 는 아래 CA 번들 경로로 지정한다. 프록시는 파드의 HTTP(S)_PROXY·NO_PROXY 를
         따른다. 내부 GPU 게이트웨이가 프록시 밖이면 끈다.
       </span>
-      <label className="block text-xs text-muted-foreground col-span-2">
+      <label className="block text-xs text-foreground col-span-2 font-semibold">
         CA 번들 경로
         <input
           value={form.caBundle ?? ''}
@@ -1124,7 +1124,7 @@ function GatewayOptionsFields({
         />
         <span className={helpCls}>backend·celery 파드 안 경로(Secret/ConfigMap 마운트). 비우면 기본 CA 를 쓴다.</span>
       </label>
-      <label className="block text-xs text-muted-foreground col-span-1">
+      <label className="block text-xs text-foreground col-span-1 font-semibold">
         인증 헤더 이름
         <input
           value={form.authHeader ?? 'Authorization'}
@@ -1133,7 +1133,7 @@ function GatewayOptionsFields({
           className={inputCls}
         />
       </label>
-      <label className="block text-xs text-muted-foreground col-span-1">
+      <label className="block text-xs text-foreground col-span-1 font-semibold">
         인증 스킴
         <input
           value={form.authScheme ?? 'Bearer'}
@@ -1239,7 +1239,7 @@ function ProfileEditModal({
         </h3>
 
         <div className="grid grid-cols-2 gap-3">
-          <label className="block text-xs text-muted-foreground col-span-1">
+          <label className="block text-xs text-foreground col-span-1 font-semibold">
             이름
             <input
               value={form.name}
@@ -1248,7 +1248,7 @@ function ProfileEditModal({
               className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
-          <label className="block text-xs text-muted-foreground col-span-1">
+          <label className="block text-xs text-foreground col-span-1 font-semibold">
             Provider
             <select
               value={form.provider}
@@ -1259,7 +1259,7 @@ function ProfileEditModal({
               <option value="ollama">Ollama (인클러스터 자체 LLM)</option>
             </select>
           </label>
-          <label className="block text-xs text-muted-foreground col-span-2">
+          <label className="block text-xs text-foreground col-span-2 font-semibold">
             엔드포인트 URL
             <input
               value={form.baseUrl}
@@ -1269,7 +1269,7 @@ function ProfileEditModal({
             />
           </label>
           <div className="col-span-2">
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-xs text-foreground font-semibold">
               {form.provider === 'ollama' ? '모델' : '기본 모델 (선택)'}
               <div className="mt-1 flex gap-2">
                 <input
@@ -1361,7 +1361,7 @@ function ProfileEditModal({
             </div>
           </div>
 
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-xs text-foreground font-semibold">
             타임아웃 (초)
             <input
               type="number" min={5} max={600}
@@ -1370,7 +1370,7 @@ function ProfileEditModal({
               className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-xs text-foreground font-semibold">
             최대 동시 호출
             <input
               type="number" min={1} max={32}

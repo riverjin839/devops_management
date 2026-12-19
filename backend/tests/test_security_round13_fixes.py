@@ -1,6 +1,6 @@
 """13차 보안 리뷰 후속 수정 회귀.
 
-(1. cilium-dbg allowlist 는 Cilium BPF 추적 화면과 함께 삭제 — D-269)
+(1. cilium-dbg allowlist 는 Cilium BPF 추적 화면과 함께 삭제 — D-272)
 2. k9s: 보호(guarded) 운영레벨 클러스터는 admin 이 아니면 서버가 ``--readonly`` 강제.
 3. 클러스터 수정: 보호 레벨로/에서 바꾸는 operation_level 변경은 admin 만.
 4. k8s pod exec 감사 details 의 command·error 마스킹.

@@ -2838,6 +2838,182 @@ export interface TcpdumpInterfacesResponse {
   interfaces: string[];
 }
 
+// TCPDUMP 다지점 캡처 — 출발지·경유지·백엔드 파드 동시 캡처 + 테스트 호출(/tcpdump/multi/*)
+export type TcpdumpRole = 'src' | 'hop' | 'pod';
+
+export interface TcpdumpPoint {
+  role: TcpdumpRole;
+  name: string;
+  /** SSH 로 붙을 노드 — 파드면 파드가 뜬 노드 */
+  host: string;
+  ip: string;
+  port?: number | null;
+  iface: string;
+  podIp?: string;
+  podNamespace?: string;
+  podName?: string;
+}
+
+export interface TcpdumpTestSpec {
+  method: 'curl' | 'nc' | 'custom';
+  sender: string;
+  target: string;
+  count: number;
+  gap: number;
+  sport: number;
+}
+
+export interface TcpdumpOptions {
+  proto: 'tcp' | 'udp' | 'any';
+  extraFilter: string;
+  duration: number;
+  packets: number;
+  snaplen: number;
+}
+
+export interface TcpdumpMultiSpec {
+  points: TcpdumpPoint[];
+  test: TcpdumpTestSpec;
+  options: TcpdumpOptions;
+}
+
+export interface TcpdumpMultiRequest extends TcpdumpMultiSpec {
+  clusterId: string;
+  port: number;
+  username: string;
+  password?: string;
+  privateKey?: string;
+}
+
+export interface TcpdumpPlanCommand {
+  point: string;
+  host: string;
+  kind: 'capture' | 'test';
+  command: string;
+  note: string;
+}
+
+export interface TcpdumpPlan {
+  filter: string;
+  commands: TcpdumpPlanCommand[];
+}
+
+export interface TcpdumpCallCell {
+  point: string;
+  text: string;
+  byTime: boolean;
+  lines: string[];
+}
+
+export interface TcpdumpCallRow {
+  ts: number;
+  sport: number;
+  rc: number;
+  message: string;
+  outcome: 'ok' | 'rst' | 'no_response' | 'http_error' | 'test_error';
+  cells: TcpdumpCallCell[];
+  verdict: { level: 'ok' | 'warn' | 'error'; text: string };
+}
+
+export interface TcpdumpMultiResult {
+  filter: string;
+  points: { name: string; role: TcpdumpRole; host: string; command: string; packets: number; error: string | null }[];
+  testCommand: string;
+  calls: TcpdumpCallRow[];
+}
+
+export interface TcpdumpPodItem {
+  namespace: string;
+  name: string;
+  node: string;
+  nodeIp: string;
+  podIp: string;
+  ports: number[];
+}
+
+export interface TcpdumpPreset {
+  id: string;
+  name: string;
+  spec: TcpdumpMultiSpec;
+}
+
+// Ontology Graph
+export type OntologyEntityType =
+  | 'node' | 'hardware' | 'os' | 'kernel_param' | 'network'
+  | 'k8s_component' | 'cilium_component' | 'workload' | 'service' | 'config_item';
+
+export interface OntologyEntity {
+  id: string;
+  clusterId: string;
+  entityType: OntologyEntityType;
+  name: string;
+  externalId?: string;
+  version?: string;
+  properties: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OntologyRelationship {
+  id: string;
+  clusterId: string;
+  sourceEntityId: string;
+  relationType: string;
+  targetEntityId: string;
+  weight: number;
+  relationMetadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface OntologyEntityCreate {
+  clusterId: string;
+  entityType: OntologyEntityType;
+  name: string;
+  externalId?: string;
+  version?: string;
+  properties?: Record<string, unknown>;
+}
+
+export interface OntologyRelationshipCreate {
+  clusterId: string;
+  sourceEntityId: string;
+  relationType: string;
+  targetEntityId: string;
+  weight?: number;
+  relationMetadata?: Record<string, unknown>;
+}
+
+export interface OntologyGraph {
+  clusterId: string;
+  entities: OntologyEntity[];
+  relationships: OntologyRelationship[];
+}
+
+export interface ImpactPath {
+  path: string[];
+  pathNames: string[];
+  pathRelations: string[];
+  score: number;
+}
+
+export interface OntologyImpactRequest {
+  clusterId: string;
+  configEntityId: string;
+  category: string;
+  severity: 'info' | 'warning' | 'critical';
+  title: string;
+  description?: string;
+  evidence?: Record<string, unknown>;
+  maxDepth?: number;
+}
+
+export interface OntologyImpactResponse {
+  eventId: string;
+  blastRadiusScore: number;
+  impactedEntities: OntologyEntity[];
+  impactPaths: ImpactPath[];
+}
+
 // Incident Analysis
 export interface KubeEvent {
   reason: string;
@@ -7947,3 +8123,58 @@ export interface DocIndexSummary {
   generatedAt: string;
 }
 
+// ── K8S 인스펙터 「모범 사례」「업그레이드 영향」 · 상세 서랍 「경로」 · 읽기 전용 MCP ──
+export type K8sAuditLevel = 'crit' | 'warn';
+export interface K8sAuditRule { key: string; label: string; category: string; help: string }
+export interface K8sAuditTarget { kind: string; kindLabel: string; namespace: string; name: string }
+export interface K8sAuditFinding extends K8sAuditTarget {
+  rule: string; label: string; category: string; level: K8sAuditLevel; evidence: string;
+}
+export interface K8sAuditResponse {
+  findings: K8sAuditFinding[];
+  passed: (K8sAuditTarget & { rules: number })[];
+  rules: K8sAuditRule[];
+  activeRules: number;
+  errors: string[];
+  scannedAt: string;
+}
+export interface K8sAuditSettings {
+  excludedNamespaces: string[];
+  disabledRules: string[];
+  rules: K8sAuditRule[];
+}
+export interface K8sUpgradeFinding {
+  level: K8sAuditLevel; kind: string; namespace: string; name: string; apiVersion: string;
+  replacement: string; removedIn: string; source: 'live' | 'helm'; release: string;
+}
+export interface K8sUpgradeResponse {
+  current: string;
+  gitVersion: string;
+  target: string;
+  choices: string[];
+  path: string[];
+  findings: K8sUpgradeFinding[];
+  steps: { from: string; to: string; removedApis: string[]; found: number }[];
+  nodes: { total: number; allowedSkew: number; incompatible: { name: string; version: string }[] };
+  errors: string[];
+}
+export type K8sPathResult = 'pass' | 'fail' | 'warn' | 'info';
+export interface K8sPathChain {
+  service: string;
+  port: string;
+  route: string;
+  hops: { step: string; result: K8sPathResult; check: string; reason: string }[];
+  nodes: { kind: string; label: string; result: K8sPathResult }[];
+}
+export interface K8sPathResponse { kind: string; namespace: string; name: string; chains: K8sPathChain[]; error: string | null }
+export interface McpTool { name: string; description: string; allowed: boolean }
+export interface McpSettings {
+  enabled: boolean;
+  maxTokenDays: number;
+  toolList: McpTool[];
+}
+export interface McpToken {
+  id: string; name: string; owner: string; prefix: string;
+  createdAt: string; expiresAt: string | null; lastUsedAt: string | null;
+  token?: string;
+}

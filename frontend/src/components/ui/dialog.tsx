@@ -47,7 +47,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <BaseDialog.Backdrop
     ref={ref}
-    className={cn('fixed inset-0 z-50 bg-black/50 backdrop-blur-sm', className)}
+    className={cn('mi-fade fixed inset-0 z-50 bg-black/50 backdrop-blur-sm', className)}
     {...props}
   />
 ));
@@ -62,8 +62,8 @@ const DialogContent = React.forwardRef<
     <BaseDialog.Popup
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2',
-        'bg-card border border-border rounded-md shadow-card max-h-[92vh] overflow-y-auto',
+        'mi-pop fixed left-1/2 top-1/2 z-50 w-full max-w-md -translate-x-1/2 -translate-y-1/2',
+        'bg-card border border-border rounded-lg shadow-card max-h-[92vh] overflow-y-auto',
         className
       )}
       {...props}

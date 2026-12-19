@@ -351,14 +351,29 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
 | `--motion-base`   | `200ms` | 토스트·팝오버 진입, 모달 열림 |
 | `--motion-slow`   | `300ms` | 진행 막대, 드로어 |
 | `--motion-ease`   | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 표준 ease-out — 빠르게 시작해 부드럽게 멈춘다 |
+| `--motion-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | 살짝 튕기는 복귀 — 버튼 눌림 복귀·탭 표시자 |
 
-규칙 — **움직임은 최소, 반응은 즉시**(스킬 `pep-ui-design` 원칙 4)
-- 모든 애니메이션은 `prefers-reduced-motion: reduce` 시 즉시 단축/제거(`index.css` 전역)
-- 반복 조작(탭 전환·행 클릭·정렬·필터)은 애니메이션하지 않는다 — 색 전환(`transition-colors`)까지만
+규칙 — **상태가 바뀌는 순간은 움직임으로 보여 준다**(D-268 — 「움직임은 최소」를 대체). 디자인(색·글꼴·간격·레이아웃)은 움직임 때문에 바꾸지 않는다.
+- 모든 애니메이션은 `prefers-reduced-motion: reduce` 시 즉시 단축/제거(`index.css` 전역, D-096)
+- 공용 클래스(`index.css` 「마이크로 인터랙션」)를 쓴다 — 화면에서 transition 을 새로 적지 않는다
+  - `.mi-press` 버튼 눌림: 누르면 `scale .96`, 놓으면 `--motion-spring` 으로 튕기듯 복귀. `ui/button`·Manager `BTN`/`BTN_PRIMARY`·`SegTabs` 에 들어 있다.
+    Tailwind `active:scale-*` 는 계속 금지(ESLint `FX_RE`) — 눌림은 이 클래스 하나로 맞춘다
+  - `.mi-pop` 팝업(팝오버·툴팁·다이얼로그·Select): Base UI `--transform-origin`(트리거 쪽)에서 `scale .96 → 1` + 페이드. `.mi-fade` 는 배경막
+  - `SegTabs` 선택 배경은 표시자 하나가 선택된 탭으로 미끄러진다(`.mi-seg-ind`)
+  - 숫자 요약(`StatTile` 숫자 값)은 값이 바뀌면 이전 값에서 굴러간다(`common/CountUp`, 600ms, 처음 그릴 땐 굴리지 않음)
+  - `.mi-neon` 네온 테두리: 타일에 hover·포커스하면 테두리가 `--primary` 로 은은하게 빛나며 숨 쉰다(홈 런처 타일, 고대비 테마는 테두리만)
+  - `.mi-morph` 아이콘 변신: 아이콘을 바꿔 끼우지 않고 하나를 돌린다(레일 접기 ≫ ↔ ≪)
+  - `common/ExpandButton` 펼쳐지는 버튼: 「+」가 hover·포커스 때 라벨을 옆으로 펼친다(라벨은 aria-label·title 로도 붙는다)
+  - `common/StepSlide` 넘김 방향: 마법사 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서
+  - `hooks/useFlip` 정렬 이동: 순서가 바뀌면 행이 옛 자리에서 새 자리로 미끄러진다(`[data-flip-key]` = 항목 id, index key 금지)
+  - `.mi-expand` 제자리 펼침: 「정상 N개」 같은 접힘을 누르면 그 자리에서 높이가 열린다(grid-rows 0fr→1fr)
+  - `hooks/useUndoableDelete` 삭제 되돌리기: 확인 창 대신 목록에서 바로 숨기고 「되돌리기」 토스트, 토스트가 닫힐 때 서버 삭제. 되돌린 행은 원래 자리에 `.mi-row-enter` 로 스며든다
+  - 드래그 정렬은 dnd-kit `useSortable` 의 `transform`+`transition` 을 그대로 쓴다(다른 항목이 비켜준다)
+- 모든 전환은 중단 가능해야 한다 — keyframe `animation` 대신 `transition`(여는 도중 닫으면 그 자리에서 되돌아간다). 토스트도 transition 이다
 - 나가는 동작은 들어오는 동작보다 짧다(exit ≈ enter × 0.7 — 토스트 진입 200ms / 퇴장 140ms)
-- transform/opacity만 애니메이션한다. 진행 막대는 `w-full origin-left` + `scaleX` — width 애니메이션 금지
+- transform/opacity(`scale`·`translate` 속성 포함)만 애니메이션한다. 진행 막대는 `w-full origin-left` + `scaleX` — width 애니메이션 금지(탭 표시자 폭은 예외)
 - 직접 조작(드래그·슬라이더)을 따라가는 요소에는 transition 을 걸지 않는다(손보다 늦게 따라온다)
-- 버튼은 눌림 반응을 준다 — 색만 한 단계 짙게(`ui/button` 변형·Manager `BTN`/`BTN_PRIMARY` 의 `active:bg-*`). `active:scale` 은 hover-lift 와 같이 금지(§12.12-4, ESLint `FX_RE`)
+- 장식 효과는 여전히 금지 — hover-lift·그라데이션·자석·마우스 조명(§12.12-4, D-121·D-132). 강조는 네온 테두리(`.mi-neon`) 하나로 한다
 - 툴팁은 앱 루트 `TooltipProvider`(`App.tsx`, `delay` 300ms) 한 그룹 — 첫 툴팁만 지연, 이어서 연 툴팁은 즉시
 - 토스트는 마우스·포커스가 올라가 있는 동안 자동 닫기를 멈춘다(`common/Toast.tsx`)
 - Real-time pulse는 status-info 점에만 사용, 그 외 장식 pulse 금지
@@ -411,7 +426,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 ## 11. 결정 요약 (한 줄씩)
 
 - **스타일**: Real-Time Monitoring + Data-Dense Dashboard 하이브리드 (ui-ux-pro-max 검증)
-- **팔레트**: 토큰 기반 바탕 테마 2종(`manager` 기본·`dark` — D-262·D-266) — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
+- **팔레트**: 토큰 기반 바탕 테마 2종(`manager` 기본·`dark` — D-262·D-269) — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
 - **폰트**: Pretendard 번들(sans, 시스템 스택 대체) · 시스템 mono, 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-260·D-131)
 - **레이아웃**: 전 페이지 `PageShell` 밀도 3종(§12.12-5) — Health Hero Bento 는 제거(D-239)
 - **차트**: Bullet Chart (health) + Sparkline (trend) + Heat Map (cluster × time)
@@ -426,7 +441,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 ### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme`, 기본·fallback `'manager'`)
 
-바탕 테마는 둘이다(D-266, 2026-12-19 — 18종 + 강조색 6종에서 축소).
+바탕 테마는 둘이다(D-269, 2026-12-19 — 18종 + 강조색 6종에서 축소).
 
 | `<html>` 클래스 | 성격 |
 |---|---|
@@ -453,6 +468,8 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 | `rounded-lg` | radius | 8 | 12 |
 | `rounded-xl` | radius+4px | 12 | 16 |
 | `rounded-2xl` | radius+8px | 16 | 20 |
+
+> **→ D-266 로 대체(2026-12-19, 적용됨)**: 기본값이 둥근 모서리(`--corner` 1, `<html data-corners="square">` 이면 0)다. Tailwind `xl`(버튼·입력) = `--radius`−2px(6px), `lg`·`2xl` = `--radius`(8px), MacCard·대화상자는 `rounded-lg`. 아래 표의 xl 12·2xl 16 은 옛 값이다. 각진 모양은 설정 「모서리」 선택으로 남는다.
 
 **모서리 모양 = 기본 각진(D-258, 2026-12-04).** 위 표는 둥근 모서리 설정의 값이다. 모든 단계가 `--corner` 배율을 곱하므로
 기본(`--corner: 0`)에서는 전부 0px(직각)이고, 설정 > 화면 「모서리」에서 둥근 모서리를 고르면(`<html data-corners="rounded">`,
@@ -731,6 +748,7 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 - **단계 상태는 서버의 단계 이벤트(SSE `step` — `{name, label, status, detail}`)만 보고 정한다.** 로그 문자열을 파싱하지 않는다.
   `streamLogged` 의 `onEvent` 로 이벤트를 받아 화면 상태를 갱신하고, 끝난 실행은 저장된 `steps` 로 그린다.
 - 배치: 로그 중심 화면(§12.6.1)에서는 우 하단 결과 카드 왼쪽에 좁은 `MacCard`(≈240px)로 둔다 — 실행 로그는 위 전체 폭.
+- `orientation="horizontal"`(2026-12-19, `/manager/clusters/:id/tcpdump`) — 결과 위 한 줄 칩 + 화살표. 현재 = 강조색 채움 + 회전 아이콘, 끝남 = 옅은 강조색 + 체크, 이후 = 회색 테두리, 실패 = `status-critical` 글자·테두리. 단계가 5개 안팎이고 결과 시트가 넓을 때 쓴다(값 줄 `sub` 는 hover).
 
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
 
@@ -1096,6 +1114,8 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 - **오류·검증 실패**(저장을 막는 이유 포함 — 단 한 줄로 축약: "쓰기 명령 포함 — `systemctl restart` · 저장 불가"), 위험 경고, `danger` 확인 대화상자 본문
 - 실행 로그(`RunLogPanel`) 내용 — 로그는 설명이 아니라 기록이다
 
+> **→ D-266 로 대체(2026-12-19, 적용됨)**: ⓘ 아이콘을 쓰지 않는다. `InfoHint` 는 그대로 쓰되 아이콘 없이 놓인 자리의 라벨·머리글·제목(감싼 요소가 글자를 가지면 그 요소, 아니면 바로 앞 형제)에 툴팁을 붙인다 — 그래서 **라벨 바로 뒤나 라벨 안에** 둔다. 위 표의 「ⓘ」 자리는 **그 라벨·머리글·제목 자체의 hover**(`title`/`Tooltip`, 키보드 포커스로도 열림)다. 설명은 hover 라는 원칙은 그대로다.
+
 **ⓘ 규격** — `common/InfoHint` 를 쓴다(로컬 재구현 금지).
 
 - 아이콘 lucide `Info` `w-3.5 h-3.5`, `text-muted-foreground` → hover·focus 시 `text-foreground`. 라벨 바로 뒤(간격 4px), 같은 줄 세로 중앙.
@@ -1135,6 +1155,8 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 새 영역 패턴이 굳어지면 이 표에 한 줄 추가한다.
 
+> **→ D-266 로 대체(2026-12-19, 1차 적용 — `LevelIcon` 제거, `LEVEL_TEXT`·`LevelSr`(`components/manager`) 사용, 글자 없는 `CIRCLE_ICON`·`StatusDot`·`StatusIcon` 은 2차)**: 표·목록·판정 줄에 상태 원·상태 열을 두지 않는다 — 이상만 색 글자(`--status-critical-text`·`--status-warning-text`), 정상은 기본·muted 글자. 글자 없는 아이콘 전용 레일(클러스터 레일 등)의 상태 원만 남는다. 제어 라벨·표 머리글·항목 이름은 `text-xs font-semibold text-foreground`(§12.12 #8 의 머리글 `font-medium text-muted-foreground` 대체).
+
 **상태 아이콘은 원 하나, 색으로만 구분한다(2026-12-15, 사용자 결정).** 모든 영역의 상태 표시는 같은 채운 원
 (`common/StatusBadge` 의 `StatusCircle` — `StatusIcon`·`StatusBadge`·`ClusterCheckIcon`·Manager `LevelIcon` 이 모두 이것을 쓴다)이고,
 체크·삼각형·X 같은 모양으로 상태를 나누지 않는다. 정상 = 중립(Manager 클래식 테마만 녹색), 경고·위험·미연결·정보 = 상태색, 없음·알 수 없음 = 옅은 회색.
@@ -1146,9 +1168,23 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 여러 대상을 보여 주는 화면은 **행 = 대상, 열 = 속성인 시트(표)** 로 그린다. 대상마다 카드 1장(카드 그리드·카드 목록·칸반 열에 카드 쌓기)은 쓰지 않는다.
 `MacCard` 는 화면 영역을 나누는 틀(한 영역 1장, 안은 시트)과 상세 화면의 키=값 블록에만 쓴다. 진행률은 막대 대신 `n/m` 열, 비교는 매트릭스 시트(정상 칸 비움).
-시트 규격(Manager 기준) — 머리글 `whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground`,
-칸 `border-b border-border px-3 py-1.5 align-middle`, `table.w-full.border-collapse.text-sm`, 행 `hover:bg-secondary/40`, 숫자 열 `tabular-nums text-right`, 첫 열 `LevelIcon`.
-Manager 영역은 상수 `SHEET_TH`·`SHEET_TD`(`components/manager/shared.ts`)를 import 한다. 절차·자가 점검은 스킬 `.claude/skills/pep-ui-design/`.
+**공용 시트 상수(D-267)** — 표 머리글·칸 클래스는 `components/ui/sheet.ts` 하나가 원천이다. 파일마다 `const TH/TD` 를 새로 적지 않는다
+(`scripts/ui/check_sheets.py` 가 CI 에서 막는다. 예외는 스크립트 `ALLOWED` 에 사유와 함께).
+
+| 상수 | 클래스 | 쓰임 |
+|---|---|---|
+| `SHEET_TH` | `whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground` | 모든 머리글(D-266 굵은 라벨) |
+| `SHEET_TD` | `border-b border-border px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
+| `SHEET_TD_TOP` | `border-b border-border px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
+
+공통: `PageShell` > `PageHeader` > 영역 `MacCard` 1장(검색·필터·「새 글」 버튼은 `actions` 슬롯) > `table.w-full.border-collapse`, 행 `hover:bg-secondary/40`.
+
+- **엑셀형**(대상 목록 — 클러스터·노드·서비스): 첫 열 식별자(`text-primary` 링크) → 값 열. 상태 열·상태 원은 두지 않고 이상 값만 `LEVEL_TEXT` 색 글자(D-266).
+  머리글 `sticky top-0`, 열 설명은 머리글 자체 hover(`InfoHint`, 아이콘 없음 — D-266). 숫자 열 `tabular-nums text-right`, 진행은 `n/m` 열. 문제 먼저 정렬(`LEVEL_RANK`), 정상은 「정상 N개」(`OkFold`)로 접는다.
+- **게시판형**(글 목록 — 공지·이력·변경 기록): 번호·제목·작성자·일시 열, 제목은 `text-primary` 링크 + 아래 한 줄 요약(`text-muted-foreground`), 상태 칩은 진행 중·예정에만 색.
+  일시는 `tabular-nums`, 페이지 이동은 표 아래 `BTN`(h-8). 본문 미리보기·카드형 글 목록은 쓰지 않는다.
+
+목업(편집 캔버스): `https://claude.ai/artifact/MobZTvnYTwW3rNot1LJ29G`. 절차·자가 점검은 스킬 `.claude/skills/pep-ui-design/`.
 
 ### 12.13 뒤로가기와 화면 상태 — 모달 기록 · URL 쿼리 (D-029)
 

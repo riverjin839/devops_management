@@ -146,7 +146,7 @@ Celery: beat `doc-autogen-dispatcher`(매분, AppSetting `doc_autogen.schedules`
 | 구성 | 내용 |
 |---|---|
 | 색인 | `pep_docs` 소스 — 문서 저장 시 그 문서만 헤딩 청크·임베딩(llm 큐). 임베딩 없으면 키워드 폴백(`knowledge_search.py` 패턴). |
-| 어시스턴트 도구 | `docs_search`(종류·서비스·유형 필터, 결과 `{kind,id,title,heading,snippet}`) · `doc_get`(본문 일부) — 읽기 그룹 「지식」. 기존 `wiki_search`·`ops_notes_search` 는 스킬 호환 위해 유지 |
+| 어시스턴트 도구 | `docs_search`(종류·서비스·유형 필터, 결과 `{kind,id,title,heading,snippet}`) · `doc_get`(본문 일부) — 읽기 그룹 「지식」. 기존 `wiki_search`·`ops_notes_search` 는 스킬 호환 위해 유지 — **구현됨(2026-12-19): 종류·서비스 필터, `doc_get` 절·줄 범위. 서비스는 축이 생기기 전까지 분류·제목 일치, 유형 필터는 결정 3 뒤** |
 | 문서 범위 대화 | `POST /agent/chat/stream` `context.doc={kind,id}` 또는 `context.service=` — 앞에 본문/서비스 문서 목록을 붙이고 근거를 그 범위로 제한 |
 | AI 편집 동작 | 에디터 선택 영역 「요약·다듬기·단계로·표로」 → **제안 diff**(바로 덮어쓰지 않음) |
 | **MCP 서버** | `/api/v1/mcp`(Streamable HTTP). 도구: `docs_search` · `doc_get` · `sop_for_service` · `work_history` · `incident_history` · `doc_propose`(→ `doc_proposals`, operator 이상). 인증은 개인 액세스 토큰(만료·폐기·사용 이력, 화면 「연동」 탭). 감사 로그 + 호출 상한 |

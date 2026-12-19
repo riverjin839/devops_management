@@ -4,6 +4,7 @@ import type { NodeImagesInfo } from '@/hooks/useNodeImages';
 import { formatBytes, pickPrimaryName } from './utils';
 import { DoubleScrollX, EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
+import { useFlip } from '@/hooks/useFlip';
 
 interface Props {
   nodes: NodeImagesInfo[];
@@ -80,6 +81,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
     });
     return sorted;
   }, [nodes, searchQuery, sortKey, sortDesc]);
+  const tbodyRef = useFlip<HTMLTableSectionElement>(rows.map((r) => r.primary).join());
 
   const setSort = (key: SortKey) => {
     if (key === sortKey) {
@@ -114,23 +116,23 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
         <table className="w-full text-sm">
           <thead className="bg-muted/20">
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-muted-foreground">
+              <th className="text-left px-4 py-3 font-semibold text-foreground">
                 <SortHeader label="Image" active={sortKey === 'name'} onClick={() => setSort('name')} icon={sortIcon('name')} />
               </th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground w-40">
+              <th className="text-right px-4 py-3 font-semibold text-foreground w-40">
                 <SortHeader label="노드 수" align="right" active={sortKey === 'nodes'} onClick={() => setSort('nodes')} icon={sortIcon('nodes')} />
               </th>
-              <th className="text-right px-4 py-3 font-medium text-muted-foreground w-32">
+              <th className="text-right px-4 py-3 font-semibold text-foreground w-32">
                 <SortHeader label="Size" align="right" active={sortKey === 'size'} onClick={() => setSort('size')} icon={sortIcon('size')} />
               </th>
-              {onDistribute && <th className="text-right px-4 py-3 font-medium text-muted-foreground w-24">배포</th>}
+              {onDistribute && <th className="text-right px-4 py-3 font-semibold text-foreground w-24">배포</th>}
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={tbodyRef}>
             {rows.map((r) => {
               const coverage = totalNodes > 0 ? (r.nodes.length / totalNodes) * 100 : 0;
               return (
-                <tr key={r.primary} className="border-t border-border hover:bg-muted/10 align-top">
+                <tr key={r.primary} data-flip-key={r.primary} className="border-t border-border hover:bg-muted/10 align-top">
                   <td className="px-4 py-3 font-mono break-all">
                     <div className="flex items-start gap-2">
                       <Layers className="w-3.5 h-3.5 mt-0.5 text-muted-foreground flex-shrink-0" />

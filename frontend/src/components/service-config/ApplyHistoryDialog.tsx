@@ -8,9 +8,7 @@ import { formatDateTime } from '@/lib/utils';
 import { NodeResultsTable } from './ApplyRunPanel';
 import { RUN_STATUS } from './runStatus';
 import { nameOf } from './versionName';
-
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
-const TD = 'px-2 py-1.5 border-b border-border text-sm';
+import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
 
 interface Props {
   open: boolean;

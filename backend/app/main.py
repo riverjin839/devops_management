@@ -120,6 +120,8 @@ from app.routers import (
     common_services_router,
     k8s_helm_router,
     k8s_changes_router,
+    k8s_audit_router,
+    mcp_router,
     k8s_exec_router,
     k9s_ssh_router,
     node_ssh_router,
@@ -501,21 +503,21 @@ def _run_migrations():
             _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     if _relation_exists("app_settings"):
         _safe_exec("DELETE FROM app_settings WHERE key = 'lifecycle.seeded'", label="drop retired lifecycle.seeded setting")
-    # v2 정리(2026-12-19, D-268) — 온톨로지 그래프·기술 동향 화면 삭제.
+    # v2 정리(2026-12-19, D-271) — 온톨로지 그래프·기술 동향 화면 삭제.
     for _t in ("ontology_events", "ontology_relationships", "ontology_entities",
                "trend_items", "trend_digests", "trend_sources"):
         if _relation_exists(_t):
             _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     if _relation_exists("app_settings"):
         _safe_exec("DELETE FROM app_settings WHERE key = 'trends.settings'", label="drop retired trends.settings")
-    # v2 정리(2026-12-19, D-269) — 토폴로지 화면 삭제(tcpdump 는 허브 콘솔로 남김).
+    # v2 정리(2026-12-19, D-272) — 토폴로지 화면 삭제(tcpdump 는 허브 TCPDUMP 뷰로 남김).
     for _t in ("service_arch_manual_edges", "service_arch_manual_nodes", "service_arch_docs",
                "service_topology_links", "service_topology_external_nodes"):
         if _relation_exists(_t):
             _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     if _relation_exists("app_settings"):
         _safe_exec("DELETE FROM app_settings WHERE key = 'arch_doc.sync_schedule'", label="drop retired arch_doc.sync_schedule")
-    # v2 정리(2026-12-19, D-270) — Cilium 데이터패스 화면·Rust 노드 에이전트 삭제.
+    # v2 정리(2026-12-19, D-273) — Cilium 데이터패스 화면·Rust 노드 에이전트 삭제.
     for _t in ("cilium_datapath_runs", "cilium_bpf_agents"):
         if _relation_exists(_t):
             _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
@@ -525,9 +527,9 @@ def _run_migrations():
         # 판정기(architecture_docs.exists)가 없어진 기본 항목 — 남겨 두면 실행 때마다 오류로 뜬다.
         _safe_exec("DELETE FROM inspector_items WHERE key = 'pep.arch' AND origin = 'builtin'",
                    label="drop retired inspector item pep.arch")
-    # v2 정리(2026-12-19, D-271) — 화면 사용 현황(방문 기록) 삭제.
+    # v2 정리(2026-12-19, D-274) — 화면 사용 현황(방문 기록) 삭제.
     _safe_exec("DROP TABLE IF EXISTS screen_visits CASCADE", label="drop retired screen_visits table")
-    # v2 정리(2026-12-19, D-272) — 마인드맵 삭제. 노드가 맵을 참조하므로 노드부터.
+    # v2 정리(2026-12-19, D-275) — 마인드맵 삭제. 노드가 맵을 참조하므로 노드부터.
     for _t in ("mindmap_nodes", "mindmaps"):
         _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     inspector = inspect(engine)
@@ -2862,7 +2864,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="1.171.1",
+    version="1.176.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3074,6 +3076,9 @@ app.include_router(cluster_trends_router, prefix="/api/v1", dependencies=_cluste
 # helm 릴리스 뷰어(읽기 전용).
 app.include_router(k8s_helm_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(k8s_changes_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(k8s_audit_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# 비인증 마운트 — POST /mcp 는 MCP 토큰을 직접 확인하고, 관리 엔드포인트는 각자 인증 의존성을 건다.
+app.include_router(mcp_router, prefix="/api/v1")
 # pod exec 터미널(WebSocket) — 전역 _auth 미적용, 핸들러 내부에서 토큰 직접 검증.
 app.include_router(k8s_exec_router, prefix="/api/v1")
 # k9s TUI SSH 터미널(WebSocket) — 전역 _auth 미적용, 핸들러 내부에서 토큰 직접 검증.
@@ -3107,7 +3112,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "1.171.1",
+        "version": "1.176.0",
         "status": "running"
     }
 

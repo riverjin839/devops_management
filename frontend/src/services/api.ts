@@ -1735,6 +1735,16 @@ export const tcpdumpApi = {
       signal,
       params: clusterId ? { cluster_id: clusterId } : undefined,
     }),
+  // TCPDUMP 다지점 — 실행은 SSE(`multiStreamUrl`, streamLogged), 미리보기·파드·프리셋은 REST.
+  multiStreamUrl: '/api/v1/tcpdump/multi/stream',
+  multiPlan: (payload: import('@/types').TcpdumpMultiRequest) =>
+    api.post<import('@/types').TcpdumpPlan>('/tcpdump/multi/plan', payload),
+  pods: (clusterId: string, namespace: string, nameFilter: string) =>
+    api.post<import('@/types').TcpdumpPodItem[]>('/tcpdump/pods', { clusterId, namespace, nameFilter }),
+  presets: (clusterId: string) =>
+    api.get<{ presets: import('@/types').TcpdumpPreset[] }>('/tcpdump/presets', { params: { cluster_id: clusterId } }),
+  savePresets: (clusterId: string, presets: import('@/types').TcpdumpPreset[]) =>
+    api.put<{ presets: import('@/types').TcpdumpPreset[] }>('/tcpdump/presets', { presets }, { params: { cluster_id: clusterId } }),
 };
 
 // Assignees API (담당자 관리)
@@ -3128,4 +3138,25 @@ export const llmWikiApi = {
     api.get<{ items: import('@/types').LlmWikiProposal[] }>('/llm-wiki/proposals', { params: snakeParams(params) }),
   decide: (id: string, body: { decision: 'approve' | 'reject'; bodyMd?: string }) =>
     api.post<{ proposal: import('@/types').LlmWikiProposal; page: import('@/types').LlmWikiPage | null }>(`/llm-wiki/proposals/${id}/decide`, body),
+};
+
+export const k8sAuditApi = {
+  bestPractices: (clusterId: string) =>
+    api.get<import('@/types').K8sAuditResponse>(`/k8s/${clusterId}/audit/best-practices`, { timeout: 90_000 }),
+  upgrade: (clusterId: string, target?: string) =>
+    api.get<import('@/types').K8sUpgradeResponse>(`/k8s/${clusterId}/audit/upgrade`, { params: { target: target || undefined }, timeout: 90_000 }),
+  path: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sPathResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/path`, { timeout: 60_000 }),
+  settings: () => api.get<import('@/types').K8sAuditSettings>('/k8s-audit/settings'),
+  saveSettings: (body: { excludedNamespaces?: string[]; disabledRules?: string[] }) =>
+    api.put<import('@/types').K8sAuditSettings>('/k8s-audit/settings', body),
+};
+
+export const mcpApi = {
+  settings: () => api.get<import('@/types').McpSettings>('/mcp/settings'),
+  saveSettings: (body: { enabled?: boolean; maxTokenDays?: number; tools?: Record<string, boolean> }) =>
+    api.put<import('@/types').McpSettings>('/mcp/settings', body),
+  tokens: () => api.get<import('@/types').McpToken[]>('/mcp/tokens'),
+  createToken: (body: { name: string; days: number }) => api.post<import('@/types').McpToken>('/mcp/tokens', body),
+  revokeToken: (id: string) => api.delete<{ ok: boolean }>(`/mcp/tokens/${id}`),
 };

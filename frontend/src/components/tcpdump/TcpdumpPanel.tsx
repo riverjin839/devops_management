@@ -66,13 +66,13 @@ function PacketTable({ rows }: { rows: TcpdumpPacketRow[] }) {
       <table className="w-full text-sm">
         <thead className="bg-muted/30 text-left sticky top-0">
           <tr>
-            <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">시각</th>
-            <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">프로토콜</th>
-            <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">출발지</th>
-            <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">목적지</th>
-            <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">플래그</th>
-            <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">길이</th>
-            <th className="px-2 py-1.5 text-xs font-medium text-muted-foreground">요약</th>
+            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">시각</th>
+            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">프로토콜</th>
+            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">출발지</th>
+            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">목적지</th>
+            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">플래그</th>
+            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">길이</th>
+            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">요약</th>
           </tr>
         </thead>
         <tbody>
@@ -223,7 +223,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
         {/* SSH 자격증명 + 노드 선택 */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
-            <label htmlFor={f('node')} className="text-xs text-muted-foreground mb-1 flex items-center gap-1">
+            <label htmlFor={f('node')} className="text-xs text-foreground mb-1 flex items-center gap-1 font-semibold">
               <Server className="w-3 h-3" aria-hidden /> 대상 노드
             </label>
             <div className="flex gap-2">
@@ -260,12 +260,12 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor={f('user')} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
+              <label htmlFor={f('user')} className="text-xs text-foreground mb-1 block font-semibold">SSH 사용자</label>
               <input id={f('user')} value={username} onChange={(e) => setUsername(e.target.value)}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={f('port')} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
+              <label htmlFor={f('port')} className="text-xs text-foreground mb-1 block font-semibold">SSH 포트</label>
               <input id={f('port')} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
@@ -307,7 +307,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
         {/* 인터페이스 + 캡처 옵션 */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
-            <label htmlFor={f('iface')} className="text-xs text-muted-foreground mb-1 block">인터페이스</label>
+            <label htmlFor={f('iface')} className="text-xs text-foreground mb-1 block font-semibold">인터페이스</label>
             <div className="flex gap-1">
               {ifaceOptions.length > 0 ? (
                 <select id={f('iface')} value={iface} onChange={(e) => setIface(e.target.value)}
@@ -328,13 +328,13 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
             </div>
           </div>
           <div>
-            <label htmlFor={f('duration')} className="text-xs text-muted-foreground mb-1 block">캡처 시간(초)</label>
+            <label htmlFor={f('duration')} className="text-xs text-foreground mb-1 block font-semibold">캡처 시간(초)</label>
             <input id={f('duration')} type="number" value={duration} min={1} max={120}
               onChange={(e) => setDuration(Number(e.target.value) || 10)}
               className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
           </div>
           <div>
-            <label htmlFor={f('count')} className="text-xs text-muted-foreground mb-1 block">최대 패킷 수</label>
+            <label htmlFor={f('count')} className="text-xs text-foreground mb-1 block font-semibold">최대 패킷 수</label>
             <input id={f('count')} type="number" value={count} min={1} max={5000}
               onChange={(e) => setCount(Number(e.target.value) || 200)}
               className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />

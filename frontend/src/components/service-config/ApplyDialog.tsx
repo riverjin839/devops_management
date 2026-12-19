@@ -11,9 +11,8 @@ import { versionName } from './versionName';
 
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border';
-const TD = 'px-2 py-1.5 border-b border-border align-top';
 
 const IMPACT: Record<string, string> = {
   linux: '재시작 없음 — sysctl 로 즉시 반영. 관리 파일에 기록하면 재부팅 뒤에도 유지된다.',

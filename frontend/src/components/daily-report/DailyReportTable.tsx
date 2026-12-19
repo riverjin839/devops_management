@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import type { DailyReportItem, DailyReportRankBy, DailyReportResource, DailyReportSearchItem } from '@/types';
 import { DASH, cores, gi, pct, rateCls } from './format';
 
-const TH = 'px-2 py-1.5 font-medium text-muted-foreground whitespace-nowrap';
+const TH = 'px-2 py-1.5 font-semibold text-foreground whitespace-nowrap';
 const TD = 'px-2 py-1.5 whitespace-nowrap tabular-nums text-right';
 const GROUP_BORDER = 'border-l border-border';
 

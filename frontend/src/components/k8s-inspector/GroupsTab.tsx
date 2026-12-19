@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils';
 import { InfoHint, LoadingState } from '@/components/common';
 import { ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
-import { LevelIcon } from '@/components/manager/badges';
-import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { LevelSr } from '@/components/manager/badges';
+import { BTN, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
 import type { InspectorGroup } from '@/types';
 import { GroupDialog } from './GroupDialog';
 import { EXECUTORS, EX_LABEL, LAYOUT, ROW, TABLE } from './inspectorMeta';
@@ -51,9 +51,8 @@ export function GroupsTab({ clusterId, onRun }: { clusterId: string; onRun: (gro
               const level = !s || !s.total ? 'unknown' : fail ? 'critical' : s.counts.warn ? 'warning' : s.passed === s.total ? 'ok' : 'unknown';
               return (
                 <tr key={g.key} className={ROW}>
-                  <td className={SHEET_TD}><LevelIcon level={level} /></td>
                   <td className={SHEET_TD} title={g.hint}>
-                    <span className="font-medium">{g.name}</span>
+                    <span className={cn('font-medium', LEVEL_TEXT[level])}>{g.name}<LevelSr level={level} /></span>
                     {g.key === stage && <span className="ml-1.5 text-xs text-primary">현재</span>}
                   </td>
                   <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{mine.length}</td>

@@ -545,32 +545,98 @@ async def _rag(ctx: Ctx, args: dict, types: list[str], label: str) -> ToolOutcom
     return ToolOutcome("ok" if hits else "empty", f"{label} {len(hits)}건", _clip("\n\n".join(lines)) or "(검색 결과 없음)", q[:60], "")
 
 
+def _doc_kinds(args: dict) -> tuple[str, ...]:
+    from app.services import doc_index
+
+    raw = args.get("kind")
+    if not raw:
+        return doc_index.SEARCH_KINDS
+    kinds = [str(k).strip() for k in (raw if isinstance(raw, list) else str(raw).split(",")) if str(k).strip()]
+    bad = [k for k in kinds if k not in doc_index.SEARCH_KINDS]
+    if bad:
+        raise ToolError(f"알 수 없는 문서 종류: {', '.join(bad)} — 가능: {', '.join(doc_index.SEARCH_KINDS)}")
+    return tuple(kinds)
+
+
+def _cite_line(d: dict) -> str:
+    where = f" › {d['heading']}" if d["heading"] else ""
+    if d["line_range"]:
+        where += f" (L{d['line_range'][0]}–{d['line_range'][1]})"
+    return f"[{d['kind']}] {d['title']}{where}  (/documents/{d['kind']}/{d['id']})"
+
+
 async def docs_search(ctx: Ctx, args: dict) -> ToolOutcome:
-    """문서 허브 전체 — 임베딩 종류(가이드·운영 노트·위키·내부 문서)는 RAG, 나머지(아키텍처·리포트·명령어)는 낱말 검색."""
+    """문서 허브 전체 — 임베딩 종류(가이드·운영 노트·위키·내부 문서)는 RAG, 나머지(아키텍처·리포트·명령어)는 낱말 검색.
+
+    ``kind`` 는 종류 목록, ``service`` 는 서비스·클러스터 이름 일부(분류·제목에서 찾는다).
+    """
     from app.services import doc_index, rag_service
 
     q = _query(args)
+    kinds = _doc_kinds(args)
+    service = str(args.get("service") or "").strip()
     ts, cs = _scopes(ctx)
-    hits = await rag_service.retrieve(ctx.db, q, k=6, source_types=list(doc_index.RAG_KIND),
-                                      tenant_scope=ts)
+    types = [t for t, k in doc_index.RAG_KIND.items() if k in kinds]
+    # 빈 source_types 는 retrieve 가 기본 종류 전체로 읽는다 — 고른 종류에 RAG 대상이 없으면 부르지 않는다.
+    hits = await rag_service.retrieve(ctx.db, q, k=12 if service else 6, source_types=types,
+                                      tenant_scope=ts) if types else []
     cited = [doc_index.cite_rag_hit(ctx.db, h) for h in hits]
-    cited += doc_index.keyword_docs(ctx.db, ts, cs, rag_service.search_terms(q))
+    cited += doc_index.keyword_docs(ctx.db, ts, cs, rag_service.search_terms(q),
+                                    limit=6 if service else 3, kinds=tuple(k for k in doc_index.KEYWORD_KINDS if k in kinds))
     docs, seen = [], set()
     for d in filter(None, cited):
         key = (d["kind"], d["id"], d["heading"])
         if key in seen:
             continue
         seen.add(key)
+        if service:
+            row = doc_index.detail_row(ctx.db, ts, cs, d["kind"], d["id"])
+            if row is None or not doc_index.matches_service(row, service):
+                continue
         d["snippet"] = mask_secrets(d["snippet"])[:600]
         docs.append(d)
-    lines = []
-    for d in docs:
-        where = f" › {d['heading']}" if d["heading"] else ""
-        if d["line_range"]:
-            where += f" (L{d['line_range'][0]}–{d['line_range'][1]})"
-        lines.append(f"[{d['kind']}] {d['title']}{where}  (/documents/{d['kind']}/{d['id']})\n{d['snippet']}")
-    return ToolOutcome("ok" if docs else "empty", f"문서 {len(docs)}건", _clip("\n\n".join(lines)) or "(검색 결과 없음)",
-                       q[:60], "", docs)
+    docs = docs[:9]
+    target = " · ".join(filter(None, [q[:60], args.get("kind") and f"종류 {','.join(kinds)}",
+                                      service and f"서비스 {service}"]))
+    text = "\n\n".join(f"{_cite_line(d)}\n{d['snippet']}" for d in docs)
+    return ToolOutcome("ok" if docs else "empty", f"문서 {len(docs)}건", _clip(text) or "(검색 결과 없음)", target, "", docs)
+
+
+def doc_get(ctx: Ctx, args: dict) -> ToolOutcome:
+    """문서 본문 일부 — ``heading`` 이면 그 절, ``lines`` 면 그 줄 범위, 둘 다 없으면 앞에서부터(길이 제한)."""
+    from app.services import doc_index
+
+    kind = str(args.get("kind") or "").strip()
+    doc_id = str(args.get("id") or "").strip()
+    if kind not in doc_index.READABLE_KINDS or not doc_id:
+        raise ToolError(f"kind·id 인자가 필요합니다 — kind: {', '.join(doc_index.READABLE_KINDS)}, id 는 docs_search 결과의 /documents/kind/id")
+    ts, cs = _scopes(ctx)
+    doc = doc_index.detail(ctx.db, ts, cs, kind, doc_id)
+    if doc is None:
+        raise ToolError(f"문서를 찾을 수 없습니다(없거나 볼 수 없음): {kind}/{doc_id}")
+    lines = doc_index.body_lines(doc["body_format"], doc["body"])
+    heading = str(args.get("heading") or "").strip()
+    raw_lines = args.get("lines")
+    start, end = 1, len(lines)
+    if heading:
+        found = doc_index.section(lines, heading)
+        if found is None:
+            heads = [ln.strip() for ln in lines if ln.lstrip().startswith("#")][:30]
+            raise ToolError(f"'{heading}' 절이 없습니다. 있는 제목: {' / '.join(heads) or '없음'}")
+        start, end = found
+    elif raw_lines:
+        m = re.fullmatch(r"\s*(\d+)\s*[-–~,]\s*(\d+)\s*", "-".join(map(str, raw_lines)) if isinstance(raw_lines, list) else str(raw_lines))
+        if not m or int(m.group(1)) < 1 or int(m.group(1)) > int(m.group(2)):
+            raise ToolError("lines 는 '12-30' 처럼 시작-끝 줄 번호입니다")
+        start, end = int(m.group(1)), min(int(m.group(2)), len(lines))
+        if start > end:
+            raise ToolError(f"본문은 {len(lines)}줄입니다")
+    part = "\n".join(lines[start - 1:end])
+    cite = {"kind": kind, "id": doc["id"], "title": doc["title"],
+            "heading": lines[start - 1].strip() if heading else None,
+            "line_range": [start, end] if (heading or raw_lines) else None, "snippet": mask_secrets(part)[:300]}
+    return ToolOutcome("ok" if part.strip() else "empty", f"{end - start + 1}줄 / 전체 {len(lines)}줄",
+                       _clip(f"{_cite_line(cite)}\n{part}") if part.strip() else "(본문 없음)", doc["title"][:60], "", [cite])
 
 
 async def wiki_search(ctx: Ctx, args: dict) -> ToolOutcome:
@@ -586,13 +652,13 @@ async def ops_notes_search(ctx: Ctx, args: dict) -> ToolOutcome:
 
 
 def cilium_flows(ctx: Ctx, args: dict) -> ToolOutcome:  # noqa: ARG001
-    raise ToolError("cilium_flows 는 어시스턴트에서 쓸 수 없습니다 — K8S 허브 콘솔(SSH·tcpdump)을 안내하세요")
+    raise ToolError("cilium_flows 는 어시스턴트에서 쓸 수 없습니다 — K8S 허브 SSH·TCPDUMP 화면을 안내하세요")
 
 
 SYNC: dict[str, Callable[[Ctx, dict], ToolOutcome]] = {
     "k8s_list": k8s_list, "k8s_describe": k8s_describe, "k8s_logs": k8s_logs, "k8s_top": k8s_top,
     "k8s_rollout_history": k8s_rollout_history, "check_results": check_results,
-    "node_inspector": node_inspector, "changes": changes, "cilium_flows": cilium_flows,
+    "node_inspector": node_inspector, "changes": changes, "cilium_flows": cilium_flows, "doc_get": doc_get,
 }
 ASYNC = {"promql": promql, "wiki_search": wiki_search, "work_items_search": work_items_search,
          "ops_notes_search": ops_notes_search, "docs_search": docs_search}

@@ -50,7 +50,7 @@ export function MacCard({
   const hasHeader = Boolean(title || actions);
 
   return (
-    <Card className={cn('rounded-md', rootClassName)}>
+    <Card className={cn('rounded-lg', rootClassName)}>
       {hasHeader && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 border-b border-border bg-surface-container-high min-h-[41px]">
           {title && (

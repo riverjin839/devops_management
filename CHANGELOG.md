@@ -9,28 +9,85 @@
 
 ## [Unreleased]
 
-1.171.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.176.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
-### Removed — 마인드맵 (D-272)
+### Removed — 마인드맵 (D-275)
 - 마인드맵 화면(`/mindmap`)과 API 를 지웠다. 「지식·문서」 메뉴와 문서 관리 표·「새 문서」 종류에서도 빠진다.
 - 업그레이드하면 `mindmaps`·`mindmap_nodes` 테이블을 지운다 — 필요하면 업그레이드 전에 백업한다.
 
-### Removed — Cilium 데이터패스 · BPF 노드 에이전트 (D-270)
+### Removed — Cilium 데이터패스 · BPF 노드 에이전트 (D-273)
 - K8S 허브 「진단」의 Cilium 데이터패스 뷰와 Rust 노드 에이전트(`pep-bpf-agent`)를 지웠다. 배포 매니페스트(`deploy/k8s/cilium-bpf-agent/`)·`bpf-agent` 이미지 빌드·`CILIUM_BPF_AGENT_TOKEN` 도 빠진다.
 - 업그레이드하면 `cilium_bpf_agents`·`cilium_datapath_runs` 테이블을 지운다. 클러스터에 깔아 둔 에이전트 DaemonSet 은 직접 지운다(`kubectl delete -k deploy/k8s/cilium-bpf-agent` — 이전 버전 체크아웃에서).
 
-### Removed — 토폴로지 화면 6개 (D-269)
+### Removed — 토폴로지 화면 6개 (D-272)
 - 인프라 토폴로지·서비스 토폴로지·서비스 아키텍처·서비스 모듈 관계도·패킷 흐름 분석·Cilium BPF 추적을 지웠다. 사이드바 「토폴로지」 그룹도 없어진다.
 - 업그레이드하면 `service_arch_*`·`service_topology_*` 테이블을 지운다. 문서 관리의 「아키텍처」 문서와 LLM 용도 「아키텍처 문서」도 함께 빠진다.
-- tcpdump 는 남는다 — K8S 허브 「콘솔」 탭의 **tcpdump** 뷰(`/tcpdump`). API 는 `/api/v1/tcpdump` 로 옮겼다.
+- tcpdump 는 남는다 — K8S 허브 「진단」의 **TCPDUMP** 뷰(`/tcpdump`)에서 여러 지점 동시 캡처와 노드 한 곳 캡처를 함께 쓴다. API 는 `/api/v1/tcpdump` 로 옮겼다(옛 `/api/v1/topology-trace/tcpdump*`).
 
-### Removed — 온톨로지 그래프 · 기술 동향 (D-268)
+### Removed — 온톨로지 그래프 · 기술 동향 (D-271)
 - 두 화면과 API, 수집 작업(매일 기술 동향 수집)을 지웠다. 업그레이드하면 `ontology_*`·`trend_*` 테이블을 지운다 — 필요하면 업그레이드 전에 백업한다.
 - AI 검색 근거에서 「구성변경 영향분석」이 빠지고, LLM 설정에서 「기술 트렌드 요약」 용도가 빠진다. LLM 위키는 그대로다.
 
-### Removed — 테마 18종 → 2종 (D-266)
+### Removed — 테마 18종 → 2종 (D-269)
 - 바탕 테마를 Manager 클래식(라이트, 기본)과 다크 두 가지로 줄였다. 테마 갤러리·강조색 6종·그림 테마를 뺐다.
   예전에 고른 테마는 다크 계열이면 다크로, 나머지는 Manager 클래식으로 열린다.
+
+## [1.176.0] - 2026-12-19
+
+### Changed — 마이크로 인터랙션 (D-268)
+- 모션을 최소로 두지 않는다. 디자인은 그대로 두고 움직임만 더했다 — 버튼을 누르면 살짝 줄었다 튕기듯 돌아오고, 분절 탭은 선택 표시자가 미끄러지며,
+  요약 숫자는 값이 바뀌면 굴러간다. 팝오버·툴팁·다이얼로그는 누른 쪽에서 자라나고, 팝업·토스트는 여는 도중 닫으면 그 자리에서 바로 되돌아간다.
+  홈 런처 타일은 마우스를 올리면 테두리가 강조색 네온처럼 은은하게 빛나고, 레일 접기 아이콘은 돌며 바뀐다. 「+」 버튼은 라벨을 펼치고,
+  마법사는 진행 방향으로 넘어가며, 정렬한 표는 행이 새 자리로 미끄러진다. 「정상 N개」는 그 자리에서 펼쳐진다.
+  운영 노트(Q&A) 삭제는 확인 창 대신 「되돌리기」 토스트 — 되돌리면 원래 자리로 돌아오고, 토스트가 닫힐 때(시간 만료·닫기·새 토스트에 밀려남) 실제로 지운다 — 토스트가 보이는 동안은 언제든 되돌릴 수 있다(`Toast` `onClose`).
+  OS 「동작 줄이기」 설정은 그대로 따른다.
+
+## [1.175.0] - 2026-12-19
+
+### Added
+- **K8S 인스펙터 ▸ 모범 사례** — 워크로드(Deployment·StatefulSet·DaemonSet·CronJob) 파드 템플릿을 규칙 9개(root 실행·특권·호스트 네임스페이스·hostPath 쓰기·limits/requests 없음·readiness 없음·latest 태그·PDB 없음)로 판정한다. 문제만 시트로, 정상은 접는다. 규칙 끄기·제외 네임스페이스는 「규칙」(admin, AppSetting `k8s_audit.settings`).
+  Backend: `GET /k8s/{id}/audit/best-practices` · `GET|PUT /k8s-audit/settings`.
+- **K8S 인스펙터 ▸ 업그레이드 영향** — 목표 버전까지 올리면 제거되는 API 를 쓰는 리소스(managedFields·last-applied 기준)와 Helm 릴리스 매니페스트, 단계별 제거 API, kubelet 버전 차이를 보인다.
+  Backend: `GET /k8s/{id}/audit/upgrade?target=1.NN`.
+- **K8S 상세 관리 서랍 ▸ 경로 탭**(Service·Ingress) — Ingress → Service → EndpointSlice → Pod → 컨테이너 포트를 구간별로 판정한다(준비된 엔드포인트 0·라벨 맞는 Pod 없음·targetPort 불일치, 적용 NetworkPolicy 수).
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/path`.
+- **읽기 전용 MCP 서버** — 외부 AI 클라이언트가 `POST /api/v1/mcp`(Streamable HTTP, JSON 응답)로 클러스터 목록·리소스 정의(Secret 값은 해시)·변경 기록·모범 사례·업그레이드 영향·경로 진단을 조회한다. 쓰기 도구는 없다. 설정 ▸ MCP 에서 켜고(기본 꺼짐) 도구를 허용하며, 토큰은 각자 발급(원문은 한 번만, SHA-256 해시만 저장)하고 토큰 소유자의 클러스터 read 범위를 따른다. 호출은 감사 로그 `mcp.tool_call`.
+  Backend: 새 테이블 `mcp_tokens` · `GET|PUT /mcp/settings` · `GET|POST /mcp/tokens` · `DELETE /mcp/tokens/{id}`.
+
+## [1.174.1] - 2026-12-19
+
+### Added
+- **관측 카탈로그 ▸ K8S 7계층 신호 시드** — 관측 카탈로그에 「K8S 7계층」 모듈과 기본 신호 24개(카테고리 L1~L7 — node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)를 모듈을 처음 넣는 부팅에 한 번 시드한다(운영자가 지운 신호는 되살리지 않음). 관측 지표 화면이 제거돼(1.168.1) 계층 화면은 이 PR 에서 뺐고, 목표·완료 기준·금지선과 화면 목업은 `docs/OBSERVABILITY_7LAYER_PLAN.md` 에 남겼다.
+
+### Changed
+- **표 규격 통일(D-267)** — 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모았다. DevOps Manager·서비스 구성·외부 서비스·DC 인벤토리·공통 서비스·TCPDUMP 등 20개 파일의 표가 같은 머리글 높이·배경·정렬로 보인다. CI 가 `scripts/ui/check_sheets.py` 로 파일별 지역 `TH/TD` 정의를 막는다.
+
+## [1.174.0] - 2026-12-19
+
+### Added — TCPDUMP 여러 지점 동시 캡처
+- K8S 클러스터 ▸ 진단 ▸ **TCPDUMP**(`/manager/clusters/:id/tcpdump`) — 출발지·경유지 노드와 백엔드 파드에서 동시에 tcpdump 를 뜨고,
+  출발 포트를 고정한 테스트 호출(nc·curl·직접)로 호출 × 지점 시트를 만들어 유실 구간("lb → api-a 구간 유실")·RST·파드 응답 없음을 판정한다.
+  단계 칩(SSE)·명령 미리보기·클러스터별 프리셋(자격증명 없음). API `POST /topology-trace/tcpdump/multi/{plan,stream}`·`/tcpdump/pods`·`GET|PUT /tcpdump/presets`,
+  서비스 `services/tcpdump_multi.py`, 감사 `tcpdump.multi`·`tcpdump.presets`. 패킷 흐름 분석 ▸ 원격 tcpdump 탭에서 링크.
+- `StepRail` `orientation="horizontal"` — 한 줄 단계 칩 + 화살표(현재 = 강조색 채움, 끝남 = 옅은 강조색, 이후 = 회색 테두리).
+- **ⓘ 아이콘 없앰** — `InfoHint` 가 아이콘을 그리지 않고, 놓인 자리의 라벨·머리글·제목에 hover·키보드 포커스 툴팁을 붙인다(214곳 호출부는 그대로, 스크린리더는 `aria-describedby`).
+- **모서리 기본 둥글게** — 버튼·입력 6px, 카드·대화상자 8px. 저장돼 있던 「각진」은 1회 둥근 모서리로 옮기고, 각진 모양은 설정 > 화면 「모서리」에서 고른다.
+- **라벨·표 머리글 굵게** — 머리글 상수 27·`<th>` 92·필드 라벨 203곳을 `font-semibold text-foreground` 로.
+- **상태 원 대신 색 글자** — `LevelIcon` 을 없애고 DevOps Manager·K8S 인스펙터·Ansible 결과·K8S 변경·관계 표의 상태 열을 걷었다. 이상 행은 이름·사유가 상태색 글자(스크린리더용 레벨 이름 포함). 글자가 있는 `StatusBadge` 도 원을 그리지 않는다.
+- 남은 것: 글자 없이 상태 원만 쓰는 자리(`CIRCLE_ICON`·`StatusDot`·`StatusIcon` 등 약 60개 파일)는 2차에서 자리별로 바꾼다.
+
+## [1.173.0] - 2026-12-19
+
+### Changed — K8S MANAGER ▸ NIC 탭 캔버스 반영
+- NIC 탭 빛 번짐에서 바이올렛을 뺐다(파랑·청록 두 겹, `NIC_GLOW_BG`). 랜딩 배경은 그대로.
+- 클러스터 선택 메뉴를 반투명(카드 40% + 배경 흐림)으로 바꾸고, 폭은 고정 240px 대신 트리거 폭에 맞춘다.
+
+## [1.172.0] - 2026-12-19
+
+### Added — 어시스턴트 `doc_get` 도구·`docs_search` 필터
+- `docs_search` 필터 `kind`(종류 목록)·`service`(서비스·클러스터 이름 일부 — 서비스 축이 생기기 전까지 분류·제목에서 찾음).
+- 새 도구 `doc_get`(지식, 읽기) — 문서 본문을 절(`heading`, 인용의 절 경로 그대로)·줄 범위(`lines` 12-30)로 읽는다. HTML 문서는 제목을 살린 평문으로 읽고, 가시 범위는 열람 화면과 같다. 읽은 부분도 「인용 문서」 시트에 절·줄 범위로 남는다.
+- 유형 필터는 유형 축(설계 `documents-hub` §7 결정 3) 뒤로 미룬다.
 
 ## [1.171.1] - 2026-12-19
 

@@ -92,6 +92,8 @@ from app.routers.public_share import router as public_share_router
 from app.routers.common_services import router as common_services_router
 from app.routers.k8s_helm import router as k8s_helm_router
 from app.routers.k8s_changes import router as k8s_changes_router
+from app.routers.k8s_audit import router as k8s_audit_router
+from app.routers.mcp import router as mcp_router
 from app.routers.k8s_exec import router as k8s_exec_router
 from app.routers.k9s_ssh import router as k9s_ssh_router
 from app.routers.node_ssh import router as node_ssh_router
@@ -132,6 +134,8 @@ __all__ = [
     "node_param_ingest_router",
     "service_config_router",
     "k8s_changes_router",
+    "k8s_audit_router",
+    "mcp_router",
     "ns_migration_router",
     "daily_report_router",
     "daily_report_public_router",

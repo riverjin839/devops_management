@@ -11,7 +11,7 @@ import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Search, X } from 'luc
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { buildCsv, downloadCsv } from '@/lib/csv';
-import { LANDING_GLOW_BG } from '@/lib/landing';
+import { NIC_GLOW_BG } from '@/lib/landing';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useNicInventory } from '@/hooks/useNicWatch';
@@ -143,7 +143,7 @@ function ClusterPicker({ clusters, value, onChange }: { clusters: ManagerCluster
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" sideOffset={4} className={cn(MENU, 'w-60')}>
+        <DropdownMenu.Content align="start" sideOffset={4} className={cn(MENU, 'min-w-[var(--radix-dropdown-menu-trigger-width)] bg-card/40 backdrop-blur-md')}>
           {clusters.map((c) => (
             <DropdownMenu.Item key={c.id} className={cn(ITEM, c.id === value?.id && 'bg-primary/10')} onSelect={() => onChange(c.id)}>
               <span className="min-w-0 truncate">{c.name}</span>
@@ -398,7 +398,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
 
   return (
     <div className="relative isolate">
-      <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[6%] -top-4 bottom-0 -z-10 blur-[10px]', LANDING_GLOW_BG)} />
+      <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[6%] -top-4 bottom-0 -z-10 blur-[10px]', NIC_GLOW_BG)} />
       <MacCard rootClassName="border-card/80 bg-card/70 backdrop-blur-lg backdrop-saturate-150" bodyPadding="p-0"
         actions={(
           <div className="flex w-full flex-wrap items-center gap-2">

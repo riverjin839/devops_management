@@ -569,7 +569,7 @@ export function IncidentAnalysisPage() {
             bodyPadding="p-5"
             className="space-y-4"
             actions={
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer"
+              <label className="flex items-center gap-1.5 text-xs text-foreground cursor-pointer font-semibold"
                 title="OFF: namespace 이름만 빠르게 조회 (큰 클러스터 권장). ON: 클러스터 전체 pod 를 스캔해 비정상 ns/pod 만 추림 (느림 — 큰 클러스터에서 1분 이상 소요 가능). 켜 두면 namespace 를 자동으로 고르지 않습니다. ns 가 이미 선택돼 있으면 그 ns 만 스캔.">
                 <input
                   type="checkbox"
