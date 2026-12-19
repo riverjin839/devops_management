@@ -20,7 +20,7 @@ This file provides essential context for AI assistants (Claude and others) worki
 - K8s cluster monitoring and operations (original core)
 - Infrastructure management (servers, network, storage, GPU roadmap)
 - Team collaboration (work items, workflows, members)
-- Knowledge sharing (documentation, AI analysis, ontology)
+- Knowledge sharing (documentation, AI analysis, LLM wiki)
 
 Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engineering Portal in May 2026.
 

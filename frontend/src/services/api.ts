@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -1794,21 +1794,6 @@ export const assigneesApi = {
     ),
 };
 
-// Ontology API
-export const ontologyApi = {
-  getGraph: (clusterId: string) =>
-    api.get<import('@/types').OntologyGraph>(`/ontology/graph/${clusterId}`),
-  /** operator + 클러스터 operate 필요(아니면 403). */
-  createEntity: (data: import('@/types').OntologyEntityCreate) =>
-    api.post<import('@/types').OntologyEntity>('/ontology/entities', data),
-  /** operator + 클러스터 operate 필요(아니면 403). */
-  createRelationship: (data: import('@/types').OntologyRelationshipCreate) =>
-    api.post<import('@/types').OntologyRelationship>('/ontology/relationships', data),
-  /** 클러스터 read 필요 — viewer 도 실행할 수 있다. */
-  analyzeImpact: (data: import('@/types').OntologyImpactRequest) =>
-    api.post<import('@/types').OntologyImpactResponse>('/ontology/impact', data),
-};
-
 // Incident Analysis API
 export const analyzeApi = {
   /** LLM 타임아웃(120초)보다 길게 — axios 기본 30초면 분석이 끝나기 전에 끊긴다(D-109). */
@@ -1971,48 +1956,6 @@ export const architectureDocsApi = {
     api.get<import('@/types').ArchDocSchedule>('/architecture-docs/schedule'),
   setSchedule: (data: { enabled: boolean; cron: string }) =>
     api.put<import('@/types').ArchDocSchedule>('/architecture-docs/schedule', data),
-};
-
-// Trend Digest API
-export const trendsApi = {
-  /** 단건 수집(구 서버 폴백) — 전 소스를 다 모은 뒤 한 번에 응답한다. 화면은 `collectStreamUrl` 을 먼저 쓴다. */
-  triggerCollect: (targetDate?: string, lookbackDays?: number) =>
-    api.post<TrendDigest>('/trends/collect', undefined, {
-      timeout: 10 * 60_000, // 전 소스(GitHub/RSS)를 다 모은 뒤 응답한다
-      params: {
-        ...(targetDate ? { target_date: targetDate } : {}),
-        ...(lookbackDays ? { lookback_days: lookbackDays } : {}),
-      },
-    }),
-  /** 지금 수집(SSE: log·step·result) — `streamLogged` 로 소비. 본문 `{ targetDate?, lookbackDays }`
-   *  (streamLogged 가 snake_case 로 바꾼다). 같은 값을 쿼리로도 붙여 서버가 어느 쪽으로 받든 맞게 한다.
-   *  이미 수집 중이면 409 "이미 수집 중입니다". */
-  collectStreamUrl: (targetDate?: string, lookbackDays?: number) => {
-    const p = new URLSearchParams();
-    if (targetDate) p.set('target_date', targetDate);
-    if (lookbackDays) p.set('lookback_days', String(lookbackDays));
-    const qs = p.toString();
-    return `/api/v1/trends/collect/stream${qs ? `?${qs}` : ''}`;
-  },
-  listDigests: (limit = 30) =>
-    api.get<TrendDigest[]>('/trends/digests', { params: { limit } }),
-  listItems: (date: string, category?: string, itemType?: string) =>
-    api.get<TrendItem[]>(`/trends/items/${date}`, {
-      params: { ...(category && { category }), ...(itemType && { item_type: itemType }) },
-    }),
-  listSources: () => api.get<TrendSource[]>('/trends/sources'),
-  toggleSource: (id: string, enabled: boolean) =>
-    api.patch<TrendSource>(`/trends/sources/${id}`, { enabled }),
-  createSource: (data: import('@/types').TrendSourceCreate) => api.post<TrendSource>('/trends/sources', data),
-  updateSource: (id: string, data: Partial<import('@/types').TrendSourceCreate>) =>
-    api.put<TrendSource>(`/trends/sources/${id}`, data),
-  /** 기본은 비활성화(과거 다이제스트 보존). `hard` 는 admin 전용 완전 삭제. */
-  deleteSource: (id: string, hard = false) =>
-    api.delete(`/trends/sources/${id}`, hard ? { params: { hard: true } } : undefined),
-  /** GitHub API 주소·허용 호스트·토큰 설정 여부(토큰 값은 돌려주지 않는다). */
-  getSettings: () => api.get<import('@/types').TrendSettings>('/trends/settings'),
-  /** admin 전용. `githubToken` 은 쓰기 전용 — 비우면(undefined) 기존 토큰을 유지한다. */
-  updateSettings: (data: import('@/types').TrendSettingsUpdate) => api.put<import('@/types').TrendSettings>('/trends/settings', data),
 };
 
 // LAKE Service Monitoring — lake-service-monitoring PDCA

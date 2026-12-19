@@ -52,6 +52,5 @@ export function useClusterIconSrc(
     });
     return { kind: 'image', value: svgToDataUrl(svg) };
     // theme 은 buildClusterIconSvg 가 읽는 CSS 토큰의 변화 신호라 deps 에 둔다.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cluster?.icon, cluster?.iconConfig, cluster?.name, cluster?.operationLevel, monogram, levels, theme]);
 }

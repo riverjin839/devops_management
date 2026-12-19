@@ -93,11 +93,6 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(minute="*"),
         "options": {"expires": 55},
     },
-    # 기술 트렌드 수집 (07:00 KST)
-    "daily-trend-collect": {
-        "task": "app.celery_app.run_trend_collect",
-        "schedule": crontab(hour=7, minute=0),
-    },
     # 리소스 수 스냅샷 — 주기는 운영자가 설정(AppSetting cron). 매분 디스패처가 cron 매치 시 수집.
     "resource-count-snapshot-dispatcher": {
         "task": "app.celery_app.dispatch_resource_count_snapshot",
@@ -672,47 +667,6 @@ def generate_arch_doc_llm(self, doc_id: str):
             log.warning("generate_arch_doc_llm: 실패 상태 기록 실패 doc=%s", doc_id, exc_info=True)
         return {"error": str(e)[:200], "doc_id": doc_id}
     finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.run_trend_collect", ignore_result=True)
-def run_trend_collect(self):
-    """매일 07:00 KST 기술 트렌드 수집 — 증분(소스별 마지막 성공 수집 이후분만, A-10).
-
-    화면의 수동 수집과 같은 다이제스트 락을 쓴다 — 이미 수집 중이면 건너뛴다(중복 삽입 방지, A-9).
-    """
-    import logging
-    from datetime import date as _date
-
-    from app.database import SessionLocal
-    from app.services.trends.collect_lock import collect_lock
-    from app.services.trends.trend_service import TrendService
-
-    today = _date.today()
-    token = collect_lock.acquire(today)
-    if token is None:
-        logging.getLogger(__name__).info("run_trend_collect: %s 다이제스트를 이미 수집 중 — 건너뜀", today)
-        return {"digest_date": str(today), "status": "skipped", "reason": "이미 수집 중입니다"}
-
-    db = SessionLocal()
-    loop = asyncio.new_event_loop()
-    try:
-        asyncio.set_event_loop(loop)
-        svc = TrendService(db)
-        digest = loop.run_until_complete(
-            svc.run_daily_collect(today, lookback_days=None, lock_token=token)
-        )
-        token = None  # run_daily_collect 가 해제했다
-        return {
-            "digest_date": str(digest.digest_date),
-            "status": digest.status,
-            "item_count": digest.item_count,
-            "error_message": digest.error_message,
-        }
-    finally:
-        if token is not None:
-            collect_lock.release(today, token)
-        loop.close()
         db.close()
 
 
@@ -1823,48 +1777,6 @@ def compute_ops_note_embedding(self, ops_note_id: str):
         db.close()
 
 
-@celery_app.task(bind=True, name="app.celery_app.compute_ontology_event_embedding")
-def compute_ontology_event_embedding(self, ontology_event_id: str):
-    """OntologyEvent(구성변경 영향분석 이벤트) 제목+설명 임베딩을 비동기로 계산·저장.
-
-    ontology 라우터의 `analyze_config_change_impact` 가 이벤트 커밋 직후 .delay() 로
-    큐잉한다(best-effort — compute_ops_note_embedding 과 동일 패턴). RAG 근거 인용에서
-    "과거 이런 구성 변경이 이런 영향을 미쳤다"는 사내 이력으로 검색된다.
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.models.ontology import OntologyEvent
-    from app.services.embedding_service import build_embedding_text, embedding_service
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        event = db.query(OntologyEvent).filter(OntologyEvent.id == ontology_event_id).first()
-        if event is None:
-            return {"ontology_event_id": ontology_event_id, "skipped": True, "reason": "not found"}
-
-        text = build_embedding_text(event.title, event.description)
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            vector = loop.run_until_complete(embedding_service.embed(text))
-        finally:
-            loop.close()
-
-        if vector is None:
-            return {"ontology_event_id": ontology_event_id, "skipped": True, "reason": "embedding unavailable"}
-
-        event.embedding = vector
-        db.commit()
-        return {"ontology_event_id": ontology_event_id, "dim": len(vector)}
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        log.exception("compute_ontology_event_embedding failed (%s): %s", ontology_event_id, e)
-        return {"ontology_event_id": ontology_event_id, "error": str(e)[:200]}
-    finally:
-        db.close()
-
-
 @celery_app.task(bind=True, name="app.celery_app.backfill_embeddings", ignore_result=True,
                  time_limit=3600, soft_time_limit=3500)
 def backfill_embeddings(self):
@@ -1879,7 +1791,7 @@ def backfill_embeddings(self):
 
     log = logging.getLogger(__name__)
     db = SessionLocal()
-    stats = {"work_items": 0, "work_guides": 0, "ops_notes": 0, "ontology_events": 0, "errors": 0}
+    stats = {"work_items": 0, "work_guides": 0, "ops_notes": 0, "errors": 0}
 
     def _embed_sync(text: str):
         loop = asyncio.new_event_loop()
@@ -1893,14 +1805,12 @@ def backfill_embeddings(self):
         from app.models.work_item import WorkItem
         from app.models.work_guide import WorkGuide
         from app.models.ops_note import OpsNote
-        from app.models.ontology import OntologyEvent
 
         targets = [
             ("work_items", WorkItem, lambda r: build_embedding_text(r.title, r.content)),
             ("work_guides", WorkGuide, lambda r: build_embedding_text(r.title, r.content)),
             ("ops_notes", OpsNote, lambda r: build_embedding_text(
                 r.title, "\n\n".join(p for p in (r.content, r.back_content) if p))),
-            ("ontology_events", OntologyEvent, lambda r: build_embedding_text(r.title, r.description)),
         ]
         for key, model, text_fn in targets:
             try:

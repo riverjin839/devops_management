@@ -280,7 +280,6 @@ kubewatch → /events/kubewatch (severity=critical: OOMKilling, CrashLoopBackOff
 | 작업 가이드 (지식 허브) | `work_guides` | 임베딩 O, 검색 API O | `GET /llm/rag-search?q=` 공용 검색 엔드포인트로 해소 |
 | DevOps Q&A / 업무 메모 | `ops_notes` | 임베딩 O | `embedding` 컬럼(pgvector) + `compute_ops_note_embedding` Celery 재계산 태스크 |
 | 업무 이력 | `work_items` | 임베딩 O, `/similar` O | 그대로 활용 |
-| 구성변경 영향분석 이력 | `ontology_events` | 임베딩 O | `embedding` 컬럼(pgvector) + `compute_ontology_event_embedding` — `POST /ontology/impact` 커밋 직후 큐잉 |
 | LAKE 서비스 지식 | `service_entries` 등 | 임베딩 X | 2차 확장 대상 |
 
 색인은 기존 패턴 그대로: 저장/수정 커밋 후 `compute_*_embedding` Celery 태스크로

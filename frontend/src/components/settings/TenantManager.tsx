@@ -425,7 +425,6 @@ const TENANT_LLM_PURPOSES: { key: string; label: string }[] = [
   { key: 'incidentAnalysis', label: '장애 분석' },
   { key: 'reviewSummary', label: '점검 리뷰/요약' },
   { key: 'archDoc', label: '아키텍처 문서' },
-  { key: 'trends', label: '기술 트렌드 요약' },
 ];
 
 /**

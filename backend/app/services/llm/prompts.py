@@ -1,7 +1,7 @@
 """용도(purpose)별 시스템 프롬프트 — 한국어 우선.
 
 ``llm_settings.language`` (기본 ``"ko"``) 에 따라 한국어/영어 시스템 프롬프트를
-선택한다. 개별 호출부가 자체 프롬프트를 조립하더라도(예: trends summarizer,
+선택한다. 개별 호출부가 자체 프롬프트를 조립하더라도(예:
 arch_doc 의 한국어 프롬프트) 시스템 프롬프트는 이 모듈이 원천이다.
 """
 from __future__ import annotations
@@ -62,10 +62,6 @@ SYSTEM_PROMPTS_KO: dict[str, str] = {
     "arch_doc": (
         "당신은 서비스 아키텍처 문서를 요약하는 플랫폼 엔지니어다. "
         "요청된 JSON 스키마를 정확히 지키고, 내용은 한국어로 작성하라."
-    ),
-    "trends": (
-        "당신은 Kubernetes/클라우드 네이티브 기술 동향을 한국어로 요약하는 어시스턴트다. "
-        "간결하고 정확하게, 요청된 형식대로만 답하라."
     ),
     "ops_findings": (
         "당신은 Kubernetes SRE 다. 자동 점검 결과(signal)들을 같은 원인끼리 이슈로 묶고, 이슈마다 원인과 단계별 "
@@ -134,10 +130,6 @@ SYSTEM_PROMPTS_EN: dict[str, str] = {
     "arch_doc": (
         "You are a platform engineer summarizing service architecture documents. "
         "Follow the requested JSON schema exactly."
-    ),
-    "trends": (
-        "You are an assistant that summarizes Kubernetes/cloud-native technology trends. "
-        "Be concise and follow the requested format."
     ),
     "ops_findings": (
         "You are a Kubernetes SRE. Group automated check signals with the same cause into findings and give the "

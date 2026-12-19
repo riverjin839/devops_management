@@ -29,7 +29,6 @@ const PURPOSE_LABELS: Record<string, string> = {
   incidentAnalysis: '장애 분석',
   reviewSummary: '점검 리뷰/요약',
   archDoc: '아키텍처 문서',
-  trends: '기술 트렌드 요약',
   opsFindings: 'AI 진단 (이슈·조치 가이드)',
   opsDailyReport: '운영 점검 리포트',
   wikiCompile: 'LLM 위키 페이지 작성',

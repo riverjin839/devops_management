@@ -2,7 +2,7 @@ import type { DocKind } from '@/types';
 
 export const KIND_LABEL: Record<DocKind, string> = {
   guide: '문서', sheet: '시트', ops_note: '운영 노트', command: '명령어', mindmap: '마인드맵',
-  wiki_page: '위키', wiki_doc: '위키 원본', arch_doc: '아키텍처', ops_report: '운영 리포트', trend: '트렌드',
+  wiki_page: '위키', wiki_doc: '위키 원본', arch_doc: '아키텍처', ops_report: '운영 리포트',
 };
 export const KINDS = Object.keys(KIND_LABEL) as DocKind[];
 

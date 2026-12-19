@@ -42,8 +42,6 @@ import { WbsFlowPage } from '@/pages/WbsFlowPage';
 import { InfraTopologyPage } from '@/pages/InfraTopologyPage';
 import { NodeSpecPage } from '@/pages/NodeSpecPage';
 import { DcInventoryPage } from '@/pages/DcInventoryPage';
-import { OntologyPage } from '@/pages/OntologyPage';
-import { TrendDigestPage } from '@/pages/TrendDigestPage';
 import { ServiceTopologyPage } from '@/pages/ServiceTopologyPage';
 import { ServiceArchitecturePage } from '@/pages/ServiceArchitecturePage';
 import { ArchitecturePage } from '@/pages/ArchitecturePage';
@@ -310,9 +308,6 @@ function AppShell() {
               <Route path="/incident-analysis" element={<RedirectToHub view="incident" />} />
               <Route path="/incident-analysis/:clusterId" element={<RedirectToHub view="incident" />} />
               <Route path="/packet-flow" element={<RedirectToHub view="packet-flow" />} />
-              <Route path="/ontology" element={<OntologyPage />} />
-              <Route path="/ontology/:clusterId" element={<OntologyPage />} />
-              <Route path="/trends" element={<TrendDigestPage />} />
               <Route path="/cilium-trace" element={<RedirectToHub view="cilium" />} />
               <Route path="/service-topology" element={<ServiceTopologyPage />} />
               <Route path="/service-architecture" element={<ServiceArchitecturePage />} />

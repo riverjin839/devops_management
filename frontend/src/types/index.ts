@@ -441,7 +441,7 @@ export interface AgentChatResponse {
 /** RAG 근거 인용 — 백엔드 rag_service.Citation */
 export interface RagCitation {
   title: string;
-  sourceType: 'work_guide' | 'work_item' | 'ops_note' | 'ontology_event' | 'wiki_page' | 'wiki_chunk';
+  sourceType: 'work_guide' | 'work_item' | 'ops_note' | 'wiki_page' | 'wiki_chunk';
   refId: string;
   route: string;
   snippet: string;
@@ -3118,83 +3118,6 @@ export interface TcpdumpInterfacesResponse {
   interfaces: string[];
 }
 
-// Ontology Graph
-export type OntologyEntityType =
-  | 'node' | 'hardware' | 'os' | 'kernel_param' | 'network'
-  | 'k8s_component' | 'cilium_component' | 'workload' | 'service' | 'config_item';
-
-export interface OntologyEntity {
-  id: string;
-  clusterId: string;
-  entityType: OntologyEntityType;
-  name: string;
-  externalId?: string;
-  version?: string;
-  properties: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface OntologyRelationship {
-  id: string;
-  clusterId: string;
-  sourceEntityId: string;
-  relationType: string;
-  targetEntityId: string;
-  weight: number;
-  relationMetadata: Record<string, unknown>;
-  createdAt: string;
-}
-
-export interface OntologyEntityCreate {
-  clusterId: string;
-  entityType: OntologyEntityType;
-  name: string;
-  externalId?: string;
-  version?: string;
-  properties?: Record<string, unknown>;
-}
-
-export interface OntologyRelationshipCreate {
-  clusterId: string;
-  sourceEntityId: string;
-  relationType: string;
-  targetEntityId: string;
-  weight?: number;
-  relationMetadata?: Record<string, unknown>;
-}
-
-export interface OntologyGraph {
-  clusterId: string;
-  entities: OntologyEntity[];
-  relationships: OntologyRelationship[];
-}
-
-export interface ImpactPath {
-  path: string[];
-  pathNames: string[];
-  pathRelations: string[];
-  score: number;
-}
-
-export interface OntologyImpactRequest {
-  clusterId: string;
-  configEntityId: string;
-  category: string;
-  severity: 'info' | 'warning' | 'critical';
-  title: string;
-  description?: string;
-  evidence?: Record<string, unknown>;
-  maxDepth?: number;
-}
-
-export interface OntologyImpactResponse {
-  eventId: string;
-  blastRadiusScore: number;
-  impactedEntities: OntologyEntity[];
-  impactPaths: ImpactPath[];
-}
-
 // Incident Analysis
 export interface KubeEvent {
   reason: string;
@@ -3536,77 +3459,6 @@ export interface AnalyzeIncidentContext {
   describeOutput: string;
   /** 서버가 실제로 로그를 읽은 컨테이너(쿼리 미지정 시 서버 추천, D-115). */
   container?: string | null;
-}
-
-// Trend Digest
-export type TrendCategory = 'k8s' | 'cilium' | 'linux' | 'cncf' | string;
-export type TrendItemType = 'release' | 'blog' | 'news';
-
-export interface TrendSource {
-  id: string;
-  name: string;
-  sourceType: 'github_release' | 'rss';
-  url: string;
-  category: TrendCategory;
-  enabled: boolean;
-  /** RSS 항목의 종류(기본 `blog`). 구 서버 응답에는 없다. */
-  itemType?: TrendItemType | null;
-  /** `error` 면 `lastMessage` 가 실패 사유다. */
-  lastStatus?: 'ok' | 'error' | 'empty' | null;
-  lastMessage?: string | null;
-  lastItemCount?: number;
-  lastCollectedAt?: string | null;
-}
-
-export interface TrendSourceCreate {
-  name: string;
-  sourceType: 'github_release' | 'rss';
-  url: string;
-  category: string;
-  itemType?: TrendItemType;
-  enabled?: boolean;
-}
-
-/** 항목 요약 상태 — 실패면 `summaryKo` 는 비고 `summaryError` 에 사유가 있다(다음 수집 때 재시도). */
-export type TrendSummaryStatus = 'ok' | 'failed' | 'pending';
-
-export interface TrendItem {
-  id: string;
-  title: string;
-  url: string;
-  publishedAt: string;
-  summaryKo?: string | null;
-  /** 구 서버 응답에는 없다 — 그때는 `summaryKo` 유무로 판단한다. */
-  summaryStatus?: TrendSummaryStatus | null;
-  summaryError?: string | null;
-  version?: string;
-  itemType: TrendItemType;
-  sourceName: string;
-  category: TrendCategory;
-}
-
-export interface TrendDigest {
-  id: string;
-  digestDate: string;
-  overallSummaryKo?: string | null;
-  itemCount: number;
-  /** `partial` = 일부 소스 수집 또는 항목 요약이 실패했다. */
-  status: 'pending' | 'collecting' | 'summarizing' | 'done' | 'partial' | 'failed';
-  errorMessage?: string | null;
-}
-
-/** `GET /trends/settings` — 토큰 값은 돌려주지 않고 설정 여부만 준다. */
-export interface TrendSettings {
-  githubApiUrl: string;
-  allowedHosts: string[];
-  tokenSet: boolean;
-}
-
-/** `PUT /trends/settings`(admin). `githubToken` 은 쓰기 전용 — 생략하면 기존 토큰 유지. */
-export interface TrendSettingsUpdate {
-  githubApiUrl: string;
-  allowedHosts: string[];
-  githubToken?: string;
 }
 
 export interface MindMapNodeUpdate {
@@ -8725,7 +8577,7 @@ export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown
 // ── 문서 허브 색인 (/documents — GET /docs/index) ──
 export type DocKind =
   | 'guide' | 'sheet' | 'ops_note' | 'command' | 'mindmap'
-  | 'wiki_page' | 'wiki_doc' | 'arch_doc' | 'ops_report' | 'trend';
+  | 'wiki_page' | 'wiki_doc' | 'arch_doc' | 'ops_report';
 export interface DocIndexRow {
   kind: DocKind;
   id: string;

@@ -56,8 +56,6 @@ export const en: TranslationResource = {
       serviceTopology: 'Service Topology',
       serviceArchitecture: 'Service Architecture',
       architecture: 'Service Module Map',
-      ontology: 'Ontology Graph',
-      trends: 'Tech Trends',
       workGuides: 'Standard Work Guides',
       commands: 'Key Commands',
       scripts: 'Script Library',

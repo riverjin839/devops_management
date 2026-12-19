@@ -26,7 +26,6 @@ from app.models.mindmap import MindMap
 from app.models.ops_note import OpsNote
 from app.models.service_arch_doc import ServiceArchDoc
 from app.models.sheet import SheetDoc
-from app.models.trend import TrendItem, TrendSource
 from app.models.work_guide import WorkGuide
 from app.services.cluster_access import ClusterScope
 from app.services.tenant_scope import TenantScope
@@ -34,10 +33,9 @@ from app.services.tenant_scope import TenantScope
 # 종류별 상한 — 색인은 목록용이라 종류마다 최근 것부터 이만큼만 읽는다.
 PER_KIND_LIMIT = 2000
 
-# 트렌드는 외부 기사 모음이라 「전체」에 섞지 않고 종류를 골랐을 때만 보인다.
 DEFAULT_KINDS = ("guide", "sheet", "ops_note", "command", "mindmap", "wiki_page", "wiki_doc", "arch_doc", "ops_report")
-ALL_KINDS = DEFAULT_KINDS + ("trend",)
-# 시트·마인드맵은 전용 편집기, 트렌드는 외부 기사라 열람 화면 없이 원래 화면으로 연다.
+ALL_KINDS = DEFAULT_KINDS
+# 시트·마인드맵은 전용 편집기라 열람 화면 없이 원래 화면으로 연다.
 READABLE_KINDS = ("guide", "ops_note", "command", "wiki_page", "wiki_doc", "arch_doc", "ops_report")
 
 
@@ -223,24 +221,9 @@ def _ops_reports(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[
     return out
 
 
-def _trends(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
-            only: Optional[UUID] = None) -> list[dict]:
-    query = (db.query(TrendItem.id, TrendItem.title, TrendItem.url, TrendItem.published_at, TrendItem.summary_status,
-                      TrendSource.name)
-             .join(TrendSource, TrendSource.id == TrendItem.source_id))
-    if only:
-        query = query.filter(TrendItem.id == only)
-    if like:
-        query = query.filter(TrendItem.title.ilike(like))
-    return [_row("trend", t.id, t.title, t.published_at, t.url, category=t.name, source="external",
-                 problem="요약 실패" if t.summary_status == "failed" else None)
-            for t in query.order_by(TrendItem.published_at.desc()).limit(PER_KIND_LIMIT)]
-
-
 ADAPTERS: dict[str, Callable[..., list[dict]]] = {
     "guide": _guides, "sheet": _sheets, "ops_note": _ops_notes, "command": _commands, "mindmap": _mindmaps,
     "wiki_page": _wiki_pages, "wiki_doc": _wiki_docs, "arch_doc": _arch_docs, "ops_report": _ops_reports,
-    "trend": _trends,
 }
 
 

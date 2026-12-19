@@ -12,8 +12,7 @@ const NAV_ACTIVE = 'bg-secondary text-foreground';
 /** 문서 관리 링크 옆 「확인 필요」 건수 — 문제가 있을 때만(정상이면 숫자 없음). */
 function DocProblemCount() {
   const { data } = useDocIndexSummary();
-  // 「전체」 목록과 같게 트렌드(외부 기사)는 세지 않는다.
-  const n = data?.kinds.reduce((sum, k) => sum + (k.kind === 'trend' ? 0 : k.problems), 0) ?? 0;
+  const n = data?.kinds.reduce((sum, k) => sum + k.problems, 0) ?? 0;
   if (!n) return null;
   return <span className="ml-auto tabular-nums text-xs text-status-warning" title={`확인 필요 ${n}건`}>{n}</span>;
 }

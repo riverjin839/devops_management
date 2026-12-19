@@ -61,8 +61,6 @@ export const ko = {
       serviceTopology: '서비스 토폴로지',
       serviceArchitecture: '서비스 아키텍처',
       architecture: '서비스 모듈 관계도',
-      ontology: '온톨로지 그래프',
-      trends: '기술 동향',
       workGuides: '표준 작업 가이드',
       commands: '주요 명령어',
       scripts: '스크립트 라이브러리',

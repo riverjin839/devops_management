@@ -347,7 +347,7 @@ def test_route_models_for_profile():
     cfg = {"routing": {
         "chat": {"primary": "litellm", "primary_model": "glm", "fallback": "litellm", "fallback_model": "oss"},
         "incident_analysis": {"primary": "other", "primary_model": "x", "fallback": None},
-        "trends": {"primary": "litellm", "primary_model": "", "fallback": None},
+        "arch_doc": {"primary": "litellm", "primary_model": "", "fallback": None},
         "embedding": {"primary": "litellm", "primary_model": "emb"},
     }}
     assert _route_models_for("litellm", cfg) == [("챗봇", "glm"), ("챗봇 fallback", "oss")]

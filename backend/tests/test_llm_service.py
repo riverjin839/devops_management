@@ -59,14 +59,14 @@ def test_merge_keeps_stored_profiles_and_repairs_routing():
         ],
         "routing": {
             "chat": {"primary": "corp", "fallback": "ghost"},   # fallback 은 없는 프로필
-            "trends": {"primary": "ghost"},                       # primary 도 없는 프로필
+            "arch_doc": {"primary": "ghost"},                     # primary 도 없는 프로필
         },
     }
     m = merge_llm_settings(stored)
     assert [p["name"] for p in m["profiles"]] == ["corp"]
     assert m["routing"]["chat"] == {"primary": "corp", "fallback": None, "primary_model": "", "fallback_model": ""}
     # 존재하지 않는 primary 는 첫 프로필로 복구
-    assert m["routing"]["trends"]["primary"] == "corp"
+    assert m["routing"]["arch_doc"]["primary"] == "corp"
     # 저장에 없던 purpose 도 기본 라우팅으로 채워진다
     assert m["routing"]["embedding"]["primary"] == "corp"
 

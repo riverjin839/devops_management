@@ -41,7 +41,6 @@ from app.models.dc_inventory import (
     DcVrf, DcPrefix, DcIpAddress, DcAsn, DcChangeLog, DcZoneCluster, DcLink, DcCanvasPosition,
 )
 from app.models.topology_audit_log import TopologyAuditLog
-from app.models.ontology import OntologyEntity, OntologyRelationship, OntologyEvent, OntologyEntityType
 from app.models.config_snapshot import ClusterConfigSnapshot
 from app.models.node_server_spec import NodeServerSpec
 from app.models.cluster_custom_field import ClusterCustomField
@@ -181,10 +180,6 @@ __all__ = [
     "DcSite", "DcHall", "DcRackRow", "DcRack", "DcDeviceType", "DcDevice", "DcInterface", "DcCable",
     "DcVrf", "DcPrefix", "DcIpAddress", "DcAsn", "DcChangeLog", "DcZoneCluster", "DcLink", "DcCanvasPosition",
     "TopologyAuditLog",
-    "OntologyEntity",
-    "OntologyRelationship",
-    "OntologyEvent",
-    "OntologyEntityType",
     "ClusterConfigSnapshot",
     "NodeServerSpec",
     "ClusterCustomField",

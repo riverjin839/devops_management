@@ -159,7 +159,7 @@ def test_retrieve_for_chat_rewrites_with_history(monkeypatch):
         return LLMResult(status="ok", text='{"order": [2, 1]}')
     seen = {}
 
-    async def fake_retrieve(db, q, k=4, source_types=None, *, cluster_scope=None, tenant_scope=None, mode=None,
+    async def fake_retrieve(db, q, k=4, source_types=None, *, tenant_scope=None, mode=None,
                             stats=None):
         seen["q"], seen["k"] = q, k
         if stats is not None:

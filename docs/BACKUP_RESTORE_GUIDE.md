@@ -15,7 +15,7 @@ DB 덤프(`pg_dump`)가 아니라 **애플리케이션 레벨 백업**이라, �
 - **기본 제외 — 로그성 테이블**: 용량이 큰 이력성 테이블은 `include_logs=false`(기본)면 빠진다.
   ```
   check_logs, daily_check_logs, cluster_config_snapshots, topology_audit_logs,
-  ontology_events, trend_items, trend_digests, audit_logs,
+  audit_logs,
   ops_check_runs, ops_check_run_items, os_param_changes,
   resource_count_snapshots, metric_check_states,
   deep_check_results, check_matrix_result_logs

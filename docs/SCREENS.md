@@ -167,7 +167,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 ## 지식 허브
 
 > 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`·
-> `/mindmap`·`/ontology`·`/trends`, `navConfig.ts`)의 진입점으로 노출된다.
+> `/mindmap`, `navConfig.ts`)의 진입점으로 노출된다.
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
@@ -182,8 +182,6 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 시트 편집 | `/sheets/:id` | [`sheets-edit.md`](screens/sheets-edit.md) |
 | 차트메이커 목록 | `/chart-maker` | [`chart-maker.md`](screens/chart-maker.md) |
 | 차트메이커 편집 | `/chart-maker/new` · `/chart-maker/:id` | [`chart-maker-edit.md`](screens/chart-maker-edit.md) |
-| 온톨로지 그래프 | `/ontology` · `/ontology/:clusterId` | [`ontology.md`](screens/ontology.md) |
-| 기술 동향 다이제스트 | `/trends` | [`trends.md`](screens/trends.md) |
 | 문서 관리 | `/documents` | [`documents.md`](screens/documents.md) |
 | 문서 열람 | `/documents/:kind/:id` | [`documents-view.md`](screens/documents-view.md) |
 | 작업 가이드 | `/work-guides` · `/work-guides/new` · `/work-guides/:id` · `/work-guides/:id/edit` | [`work-guides.md`](screens/work-guides.md) |

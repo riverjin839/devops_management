@@ -134,12 +134,6 @@ class Settings(BaseSettings):
     # 한 번에 추이 조회 가능한 최대 노드 수 (300+ 노드 과수집 방지 상한).
     trends_max_nodes: int = 30
 
-    # Trend Digest
-    # 폐쇄망: github_api_url을 내부 GitHub Enterprise 주소로 변경
-    trends_github_api_url: str = "https://api.github.com"
-    trends_github_token: str = ""          # optional: rate limit 향상
-    trends_collect_hour: int = 7           # 매일 07:00 KST 자동 수집
-
     # Batch Jobs
     # Design Ref: §2.3.1 — croniter 가 cron 식을 해석할 timezone (IANA name).
     # 변경 시 기존 등록된 cron 잡들의 다음 발화 시각이 이동한다.

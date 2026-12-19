@@ -539,8 +539,8 @@ async def _rag(ctx: Ctx, args: dict, types: list[str], label: str) -> ToolOutcom
     from app.services import rag_service
 
     q = _query(args)
-    ts, cs = _scopes(ctx)
-    hits = await rag_service.retrieve(ctx.db, q, k=5, source_types=types, cluster_scope=cs, tenant_scope=ts)
+    ts, _ = _scopes(ctx)
+    hits = await rag_service.retrieve(ctx.db, q, k=5, source_types=types, tenant_scope=ts)
     lines = [f"[{h.get('source_type')}] {h.get('title')}  ({h.get('route')})\n{(h.get('snippet') or '')[:600]}" for h in hits]
     return ToolOutcome("ok" if hits else "empty", f"{label} {len(hits)}건", _clip("\n\n".join(lines)) or "(검색 결과 없음)", q[:60], "")
 
@@ -552,7 +552,7 @@ async def docs_search(ctx: Ctx, args: dict) -> ToolOutcome:
     q = _query(args)
     ts, cs = _scopes(ctx)
     hits = await rag_service.retrieve(ctx.db, q, k=6, source_types=list(doc_index.RAG_KIND),
-                                      cluster_scope=cs, tenant_scope=ts)
+                                      tenant_scope=ts)
     cited = [doc_index.cite_rag_hit(ctx.db, h) for h in hits]
     cited += doc_index.keyword_docs(ctx.db, ts, cs, rag_service.search_terms(q))
     docs, seen = [], set()
