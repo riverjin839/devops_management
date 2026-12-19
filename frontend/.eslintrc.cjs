@@ -60,6 +60,14 @@ const SLOP_MSG = 'AI 템플릿 티 금지 — 아이콘 타일(제목 옆 InfoHi
 const FONT_RE = String.raw`/(^|\s)font-(serif|\[)|font-family:\s*(?!ui-monospace|monospace|"Pretendard Variable"|"?$)/`;
 const FONT_MSG = '글꼴은 Pretendard 하나 — font-serif·font-[..]·font-family 지정 금지, 기본 font-sans(고정폭은 font-mono) (DESIGN_SYSTEM §12.12, D-260)';
 
+/* 흑백 고정색 금지 (AUDIT-2026-12 F-5 · DESIGN.md §1.3) — white·black 은 테마마다 대비가 뒤집힌다(다크 테마의 흰 입력창 등).
+   배경·글자·선은 토큰(bg-background·bg-popover·text-foreground·bg-muted …)을 쓴다. DESIGN.md §1.3 의 허용 예외 2개만 통과시킨다:
+   ① 모달 스크림 bg-black/N(투명도 붙은 것만 — 양 테마 공통) ② 같은 문자열에 유색 배경(bg-status-*·bg-primary·bg-destructive·bg-brand-*)이
+   있는 text-white(대비가 배경색으로 보장됨). esquery 정규식은 '/' 를 못 쓰므로 bg-black 뒤 슬래시 자리는 '.' 로 매칭. */
+const BW_UTIL = '(text|bg|border|ring|fill|stroke|divide|outline|decoration|placeholder|accent|caret|shadow|from|to|via)(-[a-z]+)?';
+const BW_RE = String.raw`/^(?!.*(^|[^\w-])bg-(status|primary|destructive|brand)-?).*(^|[^\w-])text-white(?![\w-])|(^|[^\w-])(?!text-white)(?!bg-black.[\d\[])${BW_UTIL}-(white|black)(?![\w-])/`;
+const BW_MSG = 'white·black 고정색 금지 — 테마 토큰(bg-background·bg-popover·text-foreground·bg-muted 등)을 쓴다. 예외는 모달 스크림 bg-black/N 과 유색 배경(bg-status-*·bg-primary·bg-brand-*) 위 text-white 뿐 (DESIGN.md §1.3)';
+
 const STATUS_PALETTE_MSG = '상태색은 status 토큰을 쓴다 — text-status-healthy|warning|critical|info, bg-status-*/10, border-status-*/30 (DESIGN_SYSTEM §2.4)';
 
 const BASE_RESTRICTED = [
@@ -69,6 +77,8 @@ const BASE_RESTRICTED = [
   { selector: `TemplateElement[value.raw=${TYPO_RE}]`, message: TYPO_MSG },
   { selector: `Literal[value=${FONT_RE}]`, message: FONT_MSG },
   { selector: `TemplateElement[value.raw=${FONT_RE}]`, message: FONT_MSG },
+  { selector: `Literal[value=${BW_RE}]`, message: BW_MSG },
+  { selector: `TemplateElement[value.raw=${BW_RE}]`, message: BW_MSG },
   { selector: `Property[key.name="fontFamily"] > Literal[value=/^(?!.*monospace)./]`, message: FONT_MSG },
 ];
 const FX_RESTRICTED = [
