@@ -235,40 +235,6 @@ export interface ApiResponse<T> {
   message?: string;
 }
 
-/** POST /health/check/{id} 응답 — 애드온별 요약은 실행 로그 줄의 원천(D-128). */
-export interface HealthCheckAddonSummary {
-  id: string;
-  name: string;
-  type: string;
-  status: string;
-  responseTime: number | null;
-  message: string | null;
-  lastCheck: string | null;
-}
-/** POST /health/check/{id}/addons/{addonId} 응답 — 애드온 단건 점검(D-135 실행 로그 원천). */
-export interface AddonCheckRunResult {
-  message: string;
-  clusterId: string;
-  addonId: string;
-  status: string;
-  responseTime: number | null;
-  log: string | null;
-  details: Record<string, unknown>;
-}
-export interface HealthCheckRunResult {
-  message: string;
-  clusterId: string;
-  addonsUpdated: number;
-  addons: HealthCheckAddonSummary[];
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
 // Addon Config (for easy add/remove)
 // Playbook
 export interface Playbook {
@@ -1527,57 +1493,6 @@ export interface WorkItemTimeBlock {
 export interface MetricSparklinePoint {
   ts: number;
   value: number;
-}
-
-// ── Cluster Items (현황 관리 대시보드 '아이템' 카드) ─────────────────────
-export type ClusterItemSource = 'manual' | 'auto' | 'ai';
-export type ClusterItemCardSize = 'sm' | 'md' | 'lg';
-
-export interface ClusterItem {
-  id: string;
-  clusterId: string;
-  itemType: string;            // 'node_count' | (확장)
-  title: string;
-  icon?: string | null;
-  description?: string | null;
-  tier: 'basic' | 'advanced';
-  isBuiltin: boolean;
-  sourceMode: ClusterItemSource;
-  autoEnabled: boolean;
-  scheduleHour: number;
-  scheduleMinute: number;
-  cardSize: ClusterItemCardSize;
-  unit?: string | null;
-  sortOrder: number;
-  enabled: boolean;
-  currentValue?: number | null;
-  currentText?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  resultDetail?: Record<string, any> | null;
-  resultStatus?: 'healthy' | 'warning' | 'critical' | 'info' | null;
-  lastStatus?: 'ok' | 'error' | 'pending' | null;
-  lastError?: string | null;
-  lastCheckedAt?: string | null;
-  lastSource?: ClusterItemSource | null;
-  previousValue?: number | null;
-  previousText?: string | null;
-  lastChangedAt?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// '아이템 추가' 선택지 메타데이터 (GET /cluster-item-types)
-export interface ClusterItemType {
-  itemType: string;
-  label: string;
-  icon: string;
-  unit: string;
-  description: string;
-  valueKind: 'number' | 'text';
-  defaultSource: ClusterItemSource;
-  defaultScheduleHour: number;
-  builtin: boolean;
-  supportedSources: ClusterItemSource[];
 }
 
 export interface UiSettings {
@@ -4286,69 +4201,6 @@ export interface BottleneckProbeCatalogEntry {
   description?: string | null;
 }
 
-// ── 운영 점검(Ops Checks) 통합 콘솔 ──────────────────────────────────────────
-/** 점검 소스 — deep_check / addon / batch_job / playbook */
-export type OpsCheckSource = 'deep_check' | 'addon' | 'batch_job' | 'playbook';
-/** 도메인 카테고리 — 콘솔 그룹핑/필터용 */
-export type OpsCheckCategory = 'os' | 'k8s' | 'storage' | 'network' | 'app';
-
-export interface OpsCheckCatalogItem {
-  source: OpsCheckSource;
-  itemRefId: string;
-  name?: string | null;
-  checkType?: string | null;
-  category: OpsCheckCategory | string;
-  /** 매트릭스의 ExecTechBadge 와 같은 배지를 쓰기 위한 실행 기술(D-062). */
-  execTech?: string | null;
-  requiresCredentials: boolean;
-  /** false = 등록만 되고 비활성(cron 미실행) — 콘솔에서 수동 실행은 가능 */
-  enabled?: boolean;
-  lastStatus?: string | null;
-  lastRunAt?: string | null;
-  /** 자세한 결과를 보는 허브 보기 id(예 'inspector?scope=node') — 있으면 행에 「결과 보기」 링크 */
-  view?: string | null;
-}
-
-export interface OpsCheckRunItem {
-  id: string;
-  source: OpsCheckSource;
-  itemRefId: string;
-  checkType?: string | null;
-  name?: string | null;
-  /** 실행 진행 상태 */
-  status: 'queued' | 'running' | 'done' | 'error' | 'cancelled';
-  /** 점검 판정 결과 */
-  resultStatus?: 'healthy' | 'warning' | 'critical' | 'pending' | null;
-  message?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  details?: Record<string, any> | null;
-  durationMs: number;
-  startedAt?: string | null;
-  finishedAt?: string | null;
-}
-
-export interface OpsCheckRun {
-  id: string;
-  clusterId: string;
-  status: 'pending' | 'running' | 'done' | 'cancelled';
-  trigger: string;
-  triggeredBy?: string | null;
-  total: number;
-  okCount: number;
-  warnCount: number;
-  critCount: number;
-  errorCount: number;
-  createdAt: string;
-  finishedAt?: string | null;
-}
-
-export interface OpsCheckRunRequestItem {
-  source: OpsCheckSource;
-  itemRefId: string;
-  checkType?: string | null;
-  name?: string | null;
-}
-
 // ── K8s 읽기전용 리소스 탐색기 (OpenLens P1) ────────────────────────────────
 export interface K8sResourceRow {
   name: string;
@@ -5284,26 +5136,6 @@ export interface CheckMatrixItemDetail {
   cells: CheckMatrixItemDetailCell[];
 }
 
-/** 클러스터 종합 상태 원인 1건 — `cluster_status_service.recompute()` 의 contributor. */
-export interface ClusterStatusContributor {
-  /** check_matrix = 클러스터 상태 반영을 켠 배치잡·플레이북·수동 입력 행(editId = 항목 id) */
-  sourceType: 'core_bundle' | 'addon' | 'deep_check' | 'check_matrix';
-  sourceRef?: string | null;
-  name: string;
-  status: Status;
-  message?: string | null;
-  checkedAt?: string | null;
-  /** addon → Addon.id, deep_check → DeepCheckDefinition.id, core_bundle → null */
-  editId?: string | null;
-}
-
-/** `GET /clusters/{id}/status-breakdown` 응답. */
-export interface ClusterStatusBreakdown {
-  clusterId: string;
-  status: Status | null;
-  contributors: ClusterStatusContributor[];
-}
-
 export interface CheckMatrixGrid {
   items: CheckMatrixItem[];
   clusters: CheckMatrixGridCluster[];
@@ -5658,7 +5490,6 @@ export interface LabelPair {
   k: string;
   v: string;
 }
-
 
 // ── LLM 게이트웨이 설정 (Settings → AI/LLM) ───────────────────────────
 // 주의: axios 인터셉터가 응답 키를 snake→camel 로 변환하므로 여기 타입은 camelCase.
@@ -7700,6 +7531,8 @@ export interface SignupRequestList {
 }
 
 // ── 클러스터 점검 상태 요약 (/ops-checks/summary) — K8s 허브 점검 탭 결과가 원천 ──
+/** 점검 소스 — deep_check / addon / batch_job / playbook */
+export type OpsCheckSource = 'deep_check' | 'addon' | 'batch_job' | 'playbook';
 export type ClusterCheckLevel = 'healthy' | 'warning' | 'critical' | 'none';
 
 export interface ClusterCheckProblem {

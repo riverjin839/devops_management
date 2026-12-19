@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, CheckLog, SummaryStats, ApiResponse, PaginatedResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, ClusterItem, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, ClusterStatusBreakdown, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, HealthCheckRunResult, AddonCheckRunResult, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -396,8 +396,6 @@ export const clustersApi = {
   delete: (id: string) => api.delete(`/clusters/${id}`),
   reorder: (clusterIds: string[]) =>
     api.post<{ updated: number }>('/clusters/reorder', { clusterIds }),
-  getStatusBreakdown: (id: string) =>
-    api.get<ClusterStatusBreakdown>(`/clusters/${id}/status-breakdown`),
   getKubeconfig: (id: string) =>
     api.get<{ content: string; path: string }>(`/clusters/${id}/kubeconfig`),
   updateKubeconfig: (id: string, content: string) =>
@@ -740,30 +738,8 @@ export const etcdctlApi = {
 
 // Health API
 export const healthApi = {
-  runCheck: (clusterId: string) =>
-    api.post<HealthCheckRunResult>(`/health/check/${clusterId}`, undefined, { timeout: SYNC_RUN_TIMEOUT }),
-  runAddonCheck: (clusterId: string, addonId: string) =>
-    api.post<AddonCheckRunResult>(`/health/check/${clusterId}/addons/${addonId}`, undefined, { timeout: 2 * 60_000 }),
   getAddons: (clusterId: string) => api.get<ApiResponse<Addon[]>>(`/health/addons/${clusterId}`),
   getSummary: () => api.get<ApiResponse<SummaryStats>>('/health/summary'),
-  exportReport: (clusterId?: string, fmt: 'md' | 'csv' = 'md') =>
-    api.get('/health/report', {
-      params: { ...(clusterId ? { cluster_id: clusterId } : {}), fmt },
-      responseType: 'blob',
-    }),
-  createAddon: (data: Partial<Addon>) => api.post<ApiResponse<Addon>>('/health/addons', data),
-  updateAddon: (addonId: string, data: Partial<Addon>) => api.put<ApiResponse<Addon>>(`/health/addons/${addonId}`, data),
-  deleteAddon: (addonId: string) => api.delete(`/health/addons/${addonId}`),
-};
-
-// History API
-export const historyApi = {
-  getLogs: (clusterId?: string, page = 1, pageSize = 20) =>
-    // GET 쿼리 파라미터는 요청 인터셉터의 camelCase→snake_case 변환이 적용되지 않아
-    // (params 가 아니라 body 만 변환) 백엔드 파라미터명(cluster_id/page_size)을 직접 맞춘다.
-    api.get<PaginatedResponse<CheckLog>>('/history', {
-      params: { cluster_id: clusterId, page, page_size: pageSize },
-    }),
 };
 
 // 클러스터 콘솔 ▸ Ansible ▸ 모듈(ad-hoc) 실행·프리셋 설정
@@ -808,7 +784,6 @@ export const playbooksApi = {
       params: { limit },
     }),
   toggleDashboard: (id: string) => api.patch<ApiResponse<Playbook>>(`/playbooks/${id}/dashboard`),
-  getDashboard: (clusterId: string) => api.get<ApiResponse<Playbook[]>>(`/playbooks/dashboard/${clusterId}`),
   exportReport: (clusterId?: string) =>
     api.get('/playbooks/report', {
       params: clusterId ? { cluster_id: clusterId } : {},
@@ -941,22 +916,6 @@ export const promqlApi = {
     }),
   health: () =>
     api.get<{ status: string; detail?: string }>('/promql/health', { timeout: 5000 }),
-};
-
-// Cluster Items — 현황 관리 대시보드의 '아이템' 카드 (클러스터별)
-export const clusterItemsApi = {
-  types: () =>
-    api.get<{ data: import('@/types').ClusterItemType[] }>('/cluster-item-types'),
-  list: (clusterId: string) =>
-    api.get<{ data: ClusterItem[] }>(`/clusters/${clusterId}/items`),
-  create: (clusterId: string, data: Partial<ClusterItem>) =>
-    api.post<ClusterItem>(`/clusters/${clusterId}/items`, data),
-  update: (itemId: string, data: Partial<ClusterItem>) =>
-    api.put<ClusterItem>(`/cluster-items/${itemId}`, data),
-  remove: (itemId: string) => api.delete(`/cluster-items/${itemId}`),
-  run: (itemId: string) =>
-    // AI(LLM) 아이템은 응답이 길 수 있어 넉넉히 잡는다.
-    api.post<ClusterItem>(`/cluster-items/${itemId}/run`, undefined, { timeout: 130000 }),
 };
 
 // Work Items API — 이슈와 작업 통합. type 필터로 둘을 구분.
@@ -2373,10 +2332,6 @@ import type {
   NotificationChannel,
   NotificationChannelInput,
   NotificationLogEntry,
-  OpsCheckCatalogItem,
-  OpsCheckRun,
-  OpsCheckRunItem,
-  OpsCheckRunRequestItem,
 } from '@/types';
 
 // Daily check (DailyChecker) — Deep check 와 다른 파이프라인. 회차 picker / 최신 로그 조회 /
@@ -2564,17 +2519,8 @@ export const notificationsApi = {
 };
 
 export const opsCheckApi = {
-  catalog: (clusterId: string) =>
-    api.get<OpsCheckCatalogItem[]>(`/ops-checks/catalog/${clusterId}`),
   /** 볼 수 있는 클러스터별 점검 탭 상태 요약 — 클러스터 상태 아이콘의 원천. */
   summary: () => api.get<ClusterCheckSummary[]>('/ops-checks/summary'),
-  run: (clusterId: string, items: OpsCheckRunRequestItem[]) =>
-    api.post<OpsCheckRun>('/ops-checks/run', { clusterId, items }),
-  getRun: (runId: string) => api.get<OpsCheckRun>(`/ops-checks/runs/${runId}`),
-  // 아직 안 돈 항목은 건너뛰고, 실행 중인 항목이 끝나면 멈춘다.
-  cancelRun: (runId: string) => api.post<OpsCheckRun>(`/ops-checks/runs/${runId}/cancel`),
-  getRunItems: (runId: string) =>
-    api.get<OpsCheckRunItem[]>(`/ops-checks/runs/${runId}/items`),
 };
 
 export const k8sResourcesApi = {

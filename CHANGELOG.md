@@ -11,6 +11,10 @@
 
 1.169.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+
+- **미사용 클러스터 상세 화면 코드 정리** — 2026-12-02 클러스터 화면 「개요」 탭에서 빠진 뒤 어디서도 열리지 않던 `ClusterDetailPage.tsx` 와 그 화면만 쓰던 코드(`components/ops-check/`, `components/dashboard/` 의 애드온·현황 아이템 카드·점검 이력 히트맵, `hooks/useClusterItems.ts`, 관련 hook 15개·API 함수 20개·타입 15개)를 지웠다. 화면 동작 변화는 없다(`/clusters` 는 그대로 노드 탭으로 이동). 백엔드 API 는 그대로다.
+
 ## [1.169.2] - 2026-12-19
 
 ### Removed
