@@ -90,6 +90,8 @@ select.sel{appearance:none;-webkit-appearance:none;font-size:14.5px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .search{flex:1;height:32px;border:1px solid var(--input);display:flex;align-items:center;gap:8px;padding:0 12px;color:var(--muted);min-width:240px}
 .sel{height:32px;border:1px solid var(--input);padding:0 30px 0 12px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;display:inline-flex;align-items:center;min-width:104px}
+.sel.sm{height:28px;font-size:13px;font-weight:400;padding:0 26px 0 10px;display:inline-flex;align-items:center}
+.card>.hd .seg{align-self:center}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:2px 8px;border:1px solid var(--border);color:var(--muted);cursor:pointer;background:none;white-space:nowrap}
 .chip.on{border-color:var(--primary);background:rgba(18,113,186,.1);color:var(--primary-text)}
 .chip b{font-weight:500}
@@ -195,6 +197,7 @@ tr.detail>td{padding:0;background:var(--secondary);white-space:normal}
 /* 제안함 나란히 */
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:0}
 .two .card>.bd{line-height:1.7;font-size:14px}
+.two.cmp{gap:0}.two.cmp>div{padding:4px 16px 16px;min-width:0}.two.cmp>div+div{border-left:1px solid var(--border)}.two.cmp [contenteditable]{line-height:1.7;font-size:14px;outline:none}
 .two h3{font-size:15px;font-weight:500;margin:12px 0 4px}
 .two table th,.two table td{padding:6px 10px;font-size:13px}
 /* 채팅 — /assistant 패턴 */
@@ -219,7 +222,8 @@ tr.detail>td{padding:0;background:var(--secondary);white-space:normal}
 .sw{display:inline-block;vertical-align:middle;width:32px;height:18px;border-radius:999px;background:#c9c9c9;position:relative;cursor:pointer}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:999px;background:#fff;transition:left .15s}
 .sw.on{background:var(--primary)}.sw.on::after{left:16px}
-td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
+body.editing td[contenteditable="true"],body.editing dd[contenteditable="true"]{background:#fffbea}
+td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[contenteditable="true"]:focus{outline:1px solid var(--primary);outline-offset:-1px}
 .toast{position:fixed;bottom:24px;right:24px;background:var(--fg);color:#fff;padding:10px 14px;font-size:13.5px;display:none;z-index:99;max-width:440px;border-left:0}
 .toast.err{background:var(--crit-text)}
 .toast small{display:block;opacity:.8;font-size:12px;margin-top:2px}
@@ -273,13 +277,13 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
         <button class="btn ic" title="동기화 설정" aria-label="동기화 설정" data-go="settings"><i data-i="sliders"></i></button>
         <button class="btn ic" title="묻기" aria-label="묻기" data-panel="homeRp"><i data-i="bot"></i></button>
       </div>
-      <div class="alert" data-ed><i data-i="alert"></i>검토 대기 4건 · 오래됨 6건 · 재게시 필요 3건<span class="info"><i data-i="info"></i><span class="tip">오래됨 = 서비스 구성 변경 뒤로 검토 안 됨 또는 검토 주기 지남.</span></span><span class="sp"></span><button class="btn sm" data-go="proposals">제안 7</button><button class="btn sm">보기</button></div>
+      <div class="alert" data-ed><i data-i="alert"></i>검토 대기 4건 · 오래됨 6건 · 재게시 필요 3건<span class="info"><i data-i="info"></i><span class="tip">오래됨 = 서비스 구성 변경 뒤로 검토 안 됨 또는 검토 주기 지남.</span></span><span class="sp"></span><button class="btn sm" data-go="proposals">제안 <span data-pend>4</span></button><button class="btn sm">보기</button></div>
       <div class="row">
         <div class="search"><i data-i="search"></i>제목·내용·태그 검색</div>
         <button class="btn" style="background:var(--card)"><i data-i="scan"></i>AI 검색</button>
         <span class="sel">유형: 전체</span><span class="sel">서비스: 전체</span><span class="sel">상태: 전체</span><span class="sel">출처: 전체</span>
       </div>
-      <div class="card"><div class="hd">서비스 × 유형<span class="sp"></span><span class="mut">자동 문서 포함</span><span class="sw on" data-sw></span></div>
+      <div class="card"><div class="hd">서비스 × 유형<span class="info"><i data-i="info"></i><span class="tip">칸 = 문서 수. 옆 주황 숫자 = 검토 대기·오래됨. 「작업 등록」 칸 = 완료한 등록 작업 수. 칸을 누르면 아래 표가 걸러진다.</span></span><span class="sp"></span><span class="mut">자동 문서 포함</span><span class="sw on" data-sw></span></div>
         <table class="mx" data-ed>
           <thead><tr><th>서비스</th><th>SOP</th><th>작업 등록</th><th>장애 대응</th><th>운영 작업</th><th>설계</th><th>회의·기타</th></tr></thead>
           <tbody>
@@ -297,11 +301,11 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
         <table data-ed>
           <thead><tr><th class="st" aria-label="상태"></th><th>제목</th><th>유형</th><th>서비스</th><th>상태</th><th>담당</th><th>출처</th><th>동기화</th><th>수정일</th><th></th></tr></thead>
           <tbody>
-            <tr data-go="incident"><td class="st"><i data-i="alert" class="lv-crit"></i></td><td><a>MinIO 디스크 풀 장애 사후 보고</a></td><td>장애 대응</td><td>MinIO</td><td><span class="bdg warn"><i data-i="eye"></i>검토</span></td><td>김도윤</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
-            <tr data-go="editor"><td class="st"><i data-i="clock" class="lv-warn"></i></td><td><a>Keycloak 인증서 교체 SOP</a></td><td>SOP</td><td>Keycloak</td><td><span class="bdg warn"><i data-i="clock"></i>오래됨</span></td><td>이서연</td><td><span class="tag cf">Confluence</span></td><td><span class="bdg warn">재게시 필요 v12</span></td><td>2026-09-02</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
-            <tr><td class="st"><i data-i="alert" class="lv-crit"></i></td><td><a>Cilium 1.16 업그레이드 절차</a></td><td>SOP</td><td>Cilium</td><td><span class="bdg"><i data-i="circleCheck"></i>승인</span></td><td>박지훈</td><td><span class="tag">PEP</span></td><td><span class="bdg crit" title="Confluence 403 — 스페이스 OPS 쓰기 권한 없음">오류</span></td><td>2026-12-17</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
-            <tr><td class="st"></td><td><a>K8S 주간 작업 2026-W51</a></td><td>작업 등록</td><td>K8S</td><td><span class="bdg"><i data-i="circleCheck"></i>승인</span></td><td class="mut">자동</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
-            <tr><td class="st"></td><td><a>운영 작업 기록 12-17</a></td><td>운영 작업</td><td>K8S</td><td><span class="bdg"><i data-i="circleCheck"></i>승인</span></td><td class="mut">자동</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
+            <tr data-go="incident"><td class="st"><i data-i="eye" class="lv-warn" title="검토 대기"></i></td><td><a>MinIO 디스크 풀 장애 사후 보고</a></td><td>장애 대응</td><td>MinIO</td><td>검토</td><td>김도윤</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
+            <tr data-go="editor"><td class="st"><i data-i="clock" class="lv-warn"></i></td><td><a>Keycloak 인증서 교체 SOP</a></td><td>SOP</td><td>Keycloak</td><td>오래됨</td><td>이서연</td><td><span class="tag cf">Confluence</span></td><td><span class="bdg warn">재게시 필요 v12</span></td><td>2026-09-02</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
+            <tr><td class="st"><i data-i="alert" class="lv-crit"></i></td><td><a>Cilium 1.16 업그레이드 절차</a></td><td>SOP</td><td>Cilium</td><td class="mut">승인</td><td>박지훈</td><td><span class="tag">PEP</span></td><td><span class="bdg crit" title="Confluence 403 — 스페이스 OPS 쓰기 권한 없음">오류</span></td><td>2026-12-17</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
+            <tr><td class="st"></td><td><a>K8S 주간 작업 2026-W51</a></td><td>작업 등록</td><td>K8S</td><td class="mut">승인</td><td class="mut">자동</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
+            <tr><td class="st"></td><td><a>운영 작업 기록 12-17</a></td><td>운영 작업</td><td>K8S</td><td class="mut">승인</td><td class="mut">자동</td><td><span class="tag auto">자동</span></td><td class="mut">—</td><td>2026-12-18</td><td><div class="ract"><i data-i="cloudUp"></i><i data-i="pencil"></i></div></td></tr>
             <tr class="fold"><td class="st"></td><td colspan="9">정상 210개 — 펼치기</td></tr>
           </tbody>
         </table>
@@ -326,7 +330,7 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
         </div>
         <div class="row" style="justify-content:flex-end;margin-top:10px">
           <button class="btn" data-toast-err="Confluence 게시 실패|원격 페이지가 v14 로 앞서 있습니다 (로컬 기준 v12) — 「덮어쓰고 게시」 확인 필요"><i data-i="cloudUp"></i>게시</button>
-          <button class="btn" data-go="work"><i data-i="play"></i>이 절차로 작업 시작</button>
+          <button class="btn" data-go="work"><i data-i="play"></i>작업 시작</button>
           <button class="btn" data-toast="Jira 이슈 OPS-913 을 만들고 문서에 연결했습니다"><i data-i="link"></i>이슈 만들기</button>
           <button class="btn ic" title="하위 문서" aria-label="하위 문서"><i data-i="plus"></i></button>
           <button class="btn danger"><i data-i="trash"></i>삭제</button>
@@ -393,9 +397,9 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
     <div class="ph"><h1>제안함</h1><span class="info"><i data-i="info"></i><span class="tip">자동 정리·AI 편집·채팅·MCP 「문서로 저장」이 모두 여기로 온다. 승인해야 문서가 된다.</span></span><span class="sp"></span>
       <button class="btn" data-toast="생성 요청 — 끝나면 이 목록에 들어옵니다"><i data-i="play"></i>지금 생성</button></div>
     <div class="row">
-      <span class="chip on" data-chip>대기 <b id="pendN">4</b></span><span class="chip" data-chip>승인</span><span class="chip" data-chip>거절</span><span class="chip" data-chip>실패 <b>1</b></span>
-      <span style="width:8px"></span>
-      <span class="chip" data-chip>작업 요약</span><span class="chip" data-chip>장애 대응</span><span class="chip" data-chip>운영 작업</span><span class="chip" data-chip>SOP</span><span class="chip" data-chip>AI 편집</span><span class="chip" data-chip>채팅·MCP</span>
+      <div class="seg"><a class="on" data-filt-p>대기 <b id="pendN">4</b></a><a data-filt-p>승인</a><a data-filt-p>거절</a><a data-filt-p>실패 <b>1</b></a></div>
+      <select class="sel" aria-label="생성기"><option>생성기: 전체</option><option>작업 요약</option><option>장애 대응</option><option>운영 작업</option><option>SOP</option><option>AI 편집</option><option>채팅·MCP</option></select>
+      <select class="sel" aria-label="서비스"><option>서비스: 전체</option><option>K8S</option><option>Cilium</option><option>Keycloak</option><option>MinIO</option><option>Nexus</option></select>
     </div>
     <div class="card"><div class="hd">제안</div>
       <table id="propTable" data-ed>
@@ -409,11 +413,11 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
         </tbody>
       </table>
     </div>
-    <div class="row"><span id="propTitle" style="font-weight:500">Cilium 주간 작업 2026-W51</span><span class="tag">근거 14</span><span class="tag unk">확인 필요 1</span><span style="flex:1"></span>
-      <button class="btn" data-reject>거절</button><button class="btn" data-go="editor">고쳐서 승인</button><button class="btn p" data-accept>승인</button></div>
-    <div class="two">
-      <div class="card"><div class="hd">현재</div><div class="bd mut">새 문서 — 게시 위치 OPS / Cilium / 작업 등록</div></div>
-      <div class="card"><div class="hd">제안<span class="sp"></span><span class="mut">고칠 수 있음</span></div>
+    <div class="card"><div class="hd"><span id="propTitle">Cilium 주간 작업 2026-W51</span><span class="tag">근거 14</span><span class="tag unk">확인 필요 1</span><span class="sp"></span>
+      <button class="btn sm" data-reject>거절</button><button class="btn sm" data-go="editor">고쳐서 승인</button><button class="btn sm p" data-accept>승인</button></div>
+    <div class="two cmp">
+      <div><div class="dsub">현재</div><div class="mut">새 문서 — 게시 위치 OPS / Cilium / 작업 등록</div></div>
+      <div><div class="dsub">제안<span class="sp"></span><span class="mut" style="font-weight:400">고칠 수 있음</span></div>
         <div class="bd" contenteditable="true" spellcheck="false">
           <h3>요약</h3>
           <p>이번 주 Cilium 은 prod-a 1.15→1.16 업그레이드 사전 점검과 BPF 맵 압박 대응이 중심이었다<span class="ref">OPS-871</span><span class="ref">점검 #2231</span>. conntrack 맵 사용률 92% 경보 2회 뒤 <code>bpf-ct-global-tcp-max</code> 를 상향했다<span class="ref">변경 #4930</span>. <span class="unk">업그레이드 일정은 다음 주 화요일로 보인다</span><span class="ref">?</span></p>
@@ -424,7 +428,7 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
           <h3>이월</h3><ul style="padding-left:20px"><li>prod-b 업그레이드 (OPS-880)</li></ul>
         </div>
       </div>
-    </div>
+    </div></div>
   </div>
 </section>
 
@@ -457,7 +461,7 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
 <section class="screen" id="s-work" data-side="docs" data-k="work">
   <div class="pg">
     <div class="ph"><h1>작업 관리</h1><span class="info"><i data-i="info"></i><span class="tip">한 게시판에 모든 작업 — 시작하면 맨 위에 「진행」으로 올라오고, 완료하면 같은 줄이 결과와 함께 이력이 된다. 같은 시간 같은 서비스·클러스터의 변경·실행·알림은 근거 후보로 자동으로 붙는다. 업무 관리·Jira·주간보고와 같은 데이터.</span></span><span class="sp"></span>
-      <div class="seg" id="wFilt"><a class="on" data-filt="all">전체</a><a data-filt="run">진행 <b id="runN">2</b></a><a data-filt="done">완료</a></div></div>
+      <button class="btn" data-toast="이번 주 작업 요약 생성 요청 — 제안함으로 들어갑니다"><i data-i="sparkles"></i>주간 요약</button></div>
     <div class="row" id="startBar">
       <input id="startTitle" class="search" style="color:var(--fg);outline:none" placeholder="지금 하는 작업" aria-label="작업 제목">
       <select class="sel" id="startSvc" aria-label="서비스"><option>Keycloak</option><option>K8S</option><option>Cilium</option><option>Jenkins</option><option>ArgoCD</option><option>Nexus</option><option>MinIO</option></select>
@@ -467,8 +471,7 @@ td[contenteditable="true"],dd[contenteditable="true"]{background:#fffbea}
       <input class="sel" id="startJira" style="min-width:110px;width:110px;outline:none" placeholder="Jira 키" aria-label="Jira 키">
       <button class="btn p" data-start><i data-i="play"></i>시작</button>
     </div>
-    <div class="row"><span class="sel">서비스: 전체</span><span class="sel">클러스터: 전체</span><span class="sel">담당: 나</span><span class="sel">기간: 90일</span><span class="sp" style="flex:1"></span><button class="btn" data-toast="이번 주 작업 요약 생성 요청 — 제안함으로 들어갑니다"><i data-i="sparkles"></i>주간 요약</button></div>
-    <div class="card"><div class="hd">작업<span class="mut" id="boardN">7</span></div>
+    <div class="card"><div class="hd">작업<span class="mut" id="boardN">7</span><span class="sp"></span><div class="seg" id="wFilt"><a class="on" data-filt="all">전체</a><a data-filt="run">진행 <b id="runN">2</b></a><a data-filt="done">완료</a></div><span class="sel sm">서비스: 전체</span><span class="sel sm">클러스터: 전체</span><span class="sel sm">담당: 나</span><span class="sel sm">기간: 90일</span></div>
       <table id="board"><thead><tr><th class="st" aria-label="상태"></th><th>작업</th><th>대상</th><th>종류</th><th>담당</th><th>기간</th><th class="num">기록</th><th class="num">근거</th><th>결과</th><th>SOP</th></tr></thead><tbody>
         <tr class="selr" data-run data-state="run"><td class="st"><span class="bdg">진행</span></td><td><a>인증서 교체</a> <span class="tag cf">OPS-913</span></td><td>Keycloak <span class="mut">· prod-a</span></td><td>변경</td><td>나</td><td class="mut">10:12 ~</td><td class="num">4</td><td class="num">2</td><td class="mut">—</td><td><a data-go="editor">인증서 교체 SOP</a></td></tr>
         <tr id="wDetail" class="detail"><td colspan="10">
@@ -665,7 +668,7 @@ function shell(sec){
     <div class="body">${SIDE[s]?`<aside class="side">${SIDE[s]}</aside>`:''}<div class="main">${inner}</div></div></div></div>`;
 }
 
-const KEY='pep-docs-hub-mock-v5';
+const KEY='pep-docs-hub-mock-v6';
 const store=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return{}}};
 const lsSet=v=>{try{localStorage.setItem(KEY,v)}catch{}};
 document.querySelectorAll('.screen').forEach(shell);
@@ -702,7 +705,7 @@ document.getElementById('exportBtn').onclick=async()=>{save();const html='<!DOCT
 document.addEventListener('input',e=>{if(e.target.id==='note')saved['note-'+cur]=e.target.innerHTML;clearTimeout(window._sv);window._sv=setTimeout(()=>{save();const s=document.querySelector('#s-editor #saved');if(s)s.textContent='저장됨 · 방금'},600)});
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-chip],[data-sw],[data-panel],[data-tab],[data-send],[data-toast],[data-toast-err],[data-approve],[data-prop],[data-accept],[data-reject],[data-sugg],[data-ai],[data-mkissue],[data-save-doc],[data-addrow],[data-cmd],[data-send-cmt],[data-run],[data-start],[data-log],[data-finish],[data-filt],#outcome a,.mx td.c,.flow span,.fold');
+  const t=e.target.closest('[data-go],[data-chip],[data-sw],[data-panel],[data-tab],[data-send],[data-toast],[data-toast-err],[data-approve],[data-prop],[data-accept],[data-reject],[data-sugg],[data-ai],[data-mkissue],[data-save-doc],[data-addrow],[data-cmd],[data-send-cmt],[data-run],[data-start],[data-log],[data-finish],[data-filt],[data-filt-p],#outcome a,.mx td.c,.flow span,.fold');
   if(!t||(editing&&!t.matches('[data-go],[data-tab],[data-sw]')))return;
   if(t.matches('.mx td.c')){document.querySelectorAll('.mx td.c').forEach(c=>c.classList.remove('on'));t.classList.add('on');document.getElementById('mxFilter').textContent=t.parentElement.cells[0].textContent+' · '+t.closest('table').tHead.rows[0].cells[t.cellIndex].textContent;return;}
   if(t.matches('.flow span')){const sp=[...t.parentElement.children],i=sp.indexOf(t);sp.forEach((s,j)=>{s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});toast('상태 → '+t.textContent);return;}
@@ -710,6 +713,7 @@ document.addEventListener('click',e=>{
   const d=t.dataset;
   if(d.go){go(d.go);return;}
   if('chip' in d){t.classList.toggle('on');return;}
+  if('filtP' in d){[...t.parentElement.children].forEach(a=>a.classList.toggle('on',a===t));return;}
   if('sw' in d){t.classList.toggle('on');save();return;}
   if(d.panel){document.getElementById(d.panel).classList.toggle('off');return;}
   if(d.tab){const box=t.closest('[data-tabs]');box.querySelectorAll('[data-tab]').forEach(a=>a.classList.toggle('on',a===t));box.querySelectorAll('[data-tp]').forEach(p=>p.classList.toggle('on',p.dataset.tp===d.tab));return;}
