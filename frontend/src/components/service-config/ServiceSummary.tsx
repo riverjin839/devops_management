@@ -7,9 +7,8 @@ import { formatDateTime, formatRelativeTime } from '@/lib/utils';
 import type { ServiceConfigDriftRow, ServiceConfigStatus } from '@/types';
 import { RUN_STATUS } from './runStatus';
 import { nameOf, versionName } from './versionName';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border';
-const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 const BASELINE_LABEL: Record<string, string> = { imported: '가져옴', applied: '적용됨' };
 const SOURCE_LABEL: Record<string, string> = { agent: '노드 에이전트', k8s_api: 'K8S API 수집', ssh: 'SSH 수집', apply: 'PEP 적용' };
 /** 서비스별 자동 감시 경로(툴팁). */

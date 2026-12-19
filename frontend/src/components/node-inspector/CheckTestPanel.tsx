@@ -59,7 +59,7 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
       {!isCross && (
         <div>
           <div className="mb-1 flex items-center gap-1">
-            <label htmlFor="ni-test-node" className="text-xs text-muted-foreground">노드</label>
+            <label htmlFor="ni-test-node" className="text-xs text-foreground font-semibold">노드</label>
             <InfoHint label="노드" text="비우면 대상 패턴에 맞는 첫 노드에서 돌린다." />
           </div>
           <input id="ni-test-node" list="ni-test-nodes" value={node} onChange={(e) => setNode(e.target.value)}

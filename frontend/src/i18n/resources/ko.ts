@@ -5,7 +5,7 @@
  * 키 규칙(DESIGN_SYSTEM.md §12 i18n):
  *  - 최상위는 영역 접두 — `nav.*`(메뉴·그룹), `shell.*`(사이드바·상단바·flyout), `home.*`(홈), `login.*`(로그인),
  *    `common.*`(공용 확인창·빈/로딩/오류 상태), `apps.*`(앱 추가 카탈로그), `palette.*`(커맨드 팔레트),
- *    `theme.*`(테마 갤러리 — 테마·강조색 이름은 `shell.theme.*`·`shell.accent.*`), `settings.*`(Settings 화면).
+ *    `settings.*`(Settings 화면).
  *  - 그 아래는 화면 요소 단위 camelCase 묶음(`shell.help.releaseNotes`). 문장 그대로를 키로 쓰지 않는다.
  *  - 변수는 `{{name}}` 보간. 문자열을 이어 붙여 문장을 만들지 않는다(어순이 언어마다 다르다).
  */
@@ -44,9 +44,8 @@ export const ko = {
       isilonNfs: 'NFS 모니터링',
       nodeInspector: 'K8S 인스펙터',
       nodes: '노드',
-      ciliumDatapath: 'Cilium 데이터패스',
+      tcpdump: 'tcpdump',
       serviceConfig: '서비스 구성',
-      infraTopology: '인프라 토폴로지',
       nodeSpecs: '노드 서버스펙',
       dcInventory: 'DC 인벤토리',
       links: '클러스터 링크',
@@ -56,13 +55,6 @@ export const ko = {
       nodeImages: 'K8S 노드 이미지',
       cidr: 'CIDR 계산기',
       incidentAnalysis: 'K8S 로그 (분석·실시간)',
-      packetFlow: '패킷 흐름 분석',
-      ciliumTrace: 'Cilium BPF 추적',
-      serviceTopology: '서비스 토폴로지',
-      serviceArchitecture: '서비스 아키텍처',
-      architecture: '서비스 모듈 관계도',
-      ontology: '온톨로지 그래프',
-      trends: '기술 동향',
       workGuides: '표준 작업 가이드',
       commands: '주요 명령어',
       scripts: '스크립트 라이브러리',
@@ -70,7 +62,6 @@ export const ko = {
       llmWiki: 'LLM 위키',
       assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS 작업흐름',
-      mindmap: '마인드맵',
       sheets: '시트',
       chartMaker: '차트메이커',
       workflow: '워크플로',
@@ -86,7 +77,6 @@ export const ko = {
       inspect: '점검·진단',
       operate: '운영 조작',
       configure: '구성·자산',
-      topology: '토폴로지',
       automate: '자동화·도구',
       collab: '업무',
       documents: '지식·문서',
@@ -99,7 +89,6 @@ export const ko = {
       inspect: '상태를 확인·기록하고 원인을 추적한다',
       operate: '클러스터·노드·스토리지에 명령을 보낸다 — 실행 전 대상을 확인할 것',
       configure: '클러스터 등록·자원·권한·노드 자산을 관리한다',
-      topology: '인프라·서비스 구조를 지도로 본다',
       automate: '플레이북·스크립트·명령어·계산기',
     },
   },
@@ -124,9 +113,6 @@ export const ko = {
     user: {
       profile: '내 정보 변경',
       theme: '테마',
-      accent: '강조색',
-      accentDisabledHint:
-        '그림 테마(움버·플래스터·아침 식사·릴리프·할리퀸과 목걸이를 한 여인·오장팡 자개·김환기 창·피카소·후안 그리스)와 컴포트·고대비 바탕은 자체 색을 써서 강조색을 바꿀 수 없다',
       settings: '설정',
       logout: '로그아웃',
     },
@@ -135,35 +121,9 @@ export const ko = {
       description: '작성 중인 내용은 저장되지 않습니다. 로그아웃할까요?',
       confirm: '로그아웃',
     },
-    /** stores/themeStore.ts 의 THEMES 와 같은 id. */
     theme: {
-      light: '라이트',
       dark: '다크',
-      comfort: '컴포트',
-      'high-contrast': '고대비',
-      umber: '움버',
-      'umber-light': '움버 라이트',
-      plaster: '플래스터',
-      journal: '아침 식사',
-      relief: '릴리프',
-      harlequin: '할리퀸과 목걸이를 한 여인',
-      ozenfant: '오장팡 자개',
-      whanki: '김환기 창',
-      'picasso-girl': '피카소 소녀의 머리',
-      'picasso-portrait': '피카소 소녀의 초상',
-      'picasso-violin': '피카소 바이올린',
-      'gris-guitar': '후안 그리스 기타',
-      manager: 'Manager 클래식 (기본)',
-      system: '시스템',
-    },
-    /** stores/themeStore.ts 의 ACCENTS 와 같은 id. */
-    accent: {
-      blue: '블루',
-      teal: '틸',
-      green: '그린',
-      amber: '앰버',
-      coral: '코랄',
-      violet: '바이올렛',
+      manager: 'Manager 클래식',
     },
     topbar: {
       greeting: '{{name}}님',
@@ -299,18 +259,6 @@ export const ko = {
     screenCount: '화면 {{count}}개',
     move: '이동',
     open: '열기',
-  },
-  /** Settings ▸ 테마 갤러리 — 테마·강조색 이름 자체는 `shell.theme.*`·`shell.accent.*` 를 쓴다. */
-  theme: {
-    gallery: {
-      title: '테마 갤러리',
-      intro: '미리보기를 클릭하면 바로 적용된다 — 사이드바 사용자 메뉴의 테마·강조색 목록과 같은 선택을 공유한다.',
-      background: '바탕',
-      accentIntro:
-        '버튼·링크·선택 탭·활성 메뉴에만 쓰인다. 라이트·다크(시스템 포함) 바탕에 적용되고, 컴포트·고대비와 그림 테마(움버·플래스터·아침 식사·릴리프·할리퀸과 목걸이를 한 여인·오장팡 자개·김환기 창·피카소·후안 그리스)는 자체 색을 쓴다.',
-    },
-    switchTo: '{{name}} 테마로 변경',
-    accentOption: '강조색 {{name}}',
   },
   /** 로그인 화면 — 키만 먼저 둔다(LoginPage 적용은 R-6 다음 트랜치). */
   login: {

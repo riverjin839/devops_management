@@ -24,7 +24,7 @@ export function RemoteFetchPanel({
   return (
     <div className="mt-2 p-2.5 bg-secondary/30 border border-border rounded-md space-y-2">
       <div>
-        <label htmlFor={f('fetchSrc')} className="block text-xs text-muted-foreground mb-1">원본 노드</label>
+        <label htmlFor={f('fetchSrc')} className="block text-xs text-foreground mb-1 font-semibold">원본 노드</label>
         <select
           id={f('fetchSrc')}
           value={fetchSourceKey}
@@ -38,7 +38,7 @@ export function RemoteFetchPanel({
         </select>
       </div>
       <div>
-        <label htmlFor={f('fetchPath')} className="block text-xs text-muted-foreground mb-1">원격 파일 경로</label>
+        <label htmlFor={f('fetchPath')} className="block text-xs text-foreground mb-1 font-semibold">원격 파일 경로</label>
         <input
           id={f('fetchPath')}
           type="text"

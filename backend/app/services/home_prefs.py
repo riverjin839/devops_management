@@ -31,12 +31,15 @@ DEFAULTS_KEY = "home_prefs_defaults"
 _HUB_ABSORBED_PATHS = (
     "/clusters", "/k8s-manage", "/k8s-allocation", "/cluster-trends", "/observability", "/k8s-events",
     "/k8s-logs", "/incident-analysis", "/daily-check/review", "/k8s-rbac", "/node-images", "/versions",
-    "/etcdctl", "/kernel-params", "/pod-bottleneck", "/cilium-trace", "/packet-flow", "/ops-checks",
-    "/os-param-watch", "/k8s-services", "/cilium-datapath",
+    "/etcdctl", "/kernel-params", "/pod-bottleneck", "/ops-checks",
+    "/os-param-watch", "/k8s-services", "/tcpdump",
     "/node-labels", "/k9s", "/node-ssh", "/nodes", "/node-inspector",
 )
 RETIRED_PATHS: frozenset[str] = frozenset({
     "/cluster-overview", "/k8s", "/manager", "/island", "island", *_HUB_ABSORBED_PATHS,
+    # v2 정리(D-271·D-272·D-273·D-275)로 지운 화면.
+    "/ontology", "/trends", "/infra-topology", "/service-topology", "/service-architecture", "/architecture",
+    "/cilium-trace", "/packet-flow", "/cilium-datapath", "/mindmap",
 })
 
 

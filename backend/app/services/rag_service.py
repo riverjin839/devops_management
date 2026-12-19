@@ -5,7 +5,7 @@ AI 분석·챗봇 응답의 **근거·출처(citations)** 를 공급한다. 원�
 내부 문서다 — 외부 지식 의존 최소화, 모델 일반 지식 + 내부 문서 검색 조합.
 
 Citation 형태 (JSONB 저장·API 응답·프론트 딥링크 공용):
-    {"title", "source_type": "work_guide"|"work_item"|"ops_note"|"ontology_event"|"wiki_page"|"wiki_chunk",
+    {"title", "source_type": "work_guide"|"work_item"|"ops_note"|"wiki_page"|"wiki_chunk",
      "ref_id", "route", "snippet", "similarity"}
 
 검색 방식(``llm_settings.rag.mode``, Settings ▸ AI·LLM): ``hybrid``(기본) = 벡터 + 키워드 결과를 순위 합성(RRF),
@@ -34,7 +34,7 @@ SNIPPET_CHARS = 300
 
 # LLM 위키(내부 MD 문서 원문 청크 + 승인된 위키 페이지)는 테넌트 구분이 없는 전사 공유 지식이다.
 DEFAULT_SOURCE_TYPES: tuple[str, ...] = (
-    "work_guide", "work_item", "ops_note", "ontology_event", "wiki_page", "wiki_chunk",
+    "work_guide", "work_item", "ops_note", "wiki_page", "wiki_chunk",
 )
 
 
@@ -103,16 +103,11 @@ async def retrieve(
     k: int = 4,
     source_types: Optional[list[str]] = None,
     *,
-    cluster_scope: Any = None,
     tenant_scope: Any = None,
     mode: Optional[str] = None,
     stats: Optional[dict] = None,
 ) -> list[dict[str, Any]]:
     """query_text 와 유사한 내부 문서 상위 k 건을 Citation 목록으로 반환.
-
-    ``cluster_scope`` (``services.cluster_access.ClusterScope`` — ``.hidden`` 집합)를 주면 온톨로지 이벤트를
-    그 사용자의 클러스터 가시 범위로 거른다. 없으면 fail-closed 기본 범위를 쓴다
-    (:func:`_search_ontology_events` 참고).
 
     ``tenant_scope`` (``services.tenant_scope.TenantScope``)를 주면 작업 가이드·업무 이력·운영 노트를 그
     사용자의 테넌트 가시 범위(업무 항목은 소속 프로젝트 테넌트 포함)로 거른다. 없으면 fail-closed —
@@ -141,7 +136,7 @@ async def retrieve(
             vector = None
         st["embed_ok"] = vector is not None
         if vector is not None:
-            vector_hits = _vector_candidates(db, vector, per, wanted, tscope, cluster_scope)
+            vector_hits = _vector_candidates(db, vector, per, wanted, tscope)
     keyword_hits: list[dict[str, Any]] = []
     if mode in ("hybrid", "keyword"):
         terms = search_terms(query_text)
@@ -179,8 +174,7 @@ def _keyword_candidates(db: Session, terms: list[str], k: int, wanted: set[str],
     return out
 
 
-def _vector_candidates(db: Session, vector: list[float], k: int, wanted: set[str], tscope: Any,
-                       cluster_scope: Any) -> list[dict[str, Any]]:
+def _vector_candidates(db: Session, vector: list[float], k: int, wanted: set[str], tscope: Any) -> list[dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
 
     if "work_guide" in wanted:
@@ -189,8 +183,6 @@ def _vector_candidates(db: Session, vector: list[float], k: int, wanted: set[str
         candidates += _search_work_items(db, vector, k, tscope)
     if "ops_note" in wanted:
         candidates += _search_ops_notes(db, vector, k, tscope)
-    if "ontology_event" in wanted:
-        candidates += _search_ontology_events(db, vector, k, cluster_scope=cluster_scope)
     if "wiki_page" in wanted:
         candidates += _search_wiki_pages(db, vector, k)
     if "wiki_chunk" in wanted:
@@ -442,76 +434,6 @@ def fuse(vector_hits: list[dict], keyword_hits: list[dict], k: int) -> list[dict
     return out[:k]
 
 
-# 영향 분석(what-if) 기록 — 실제 구성 변경 이력이 아니므로 근거 인용 대상이 아니다(A-17).
-EXCLUDED_ONTOLOGY_CATEGORIES: frozenset[str] = frozenset({"impact_simulation"})
-
-
-def _ontology_visibility_filter(query, cluster_scope: Any):
-    """온톨로지 이벤트 쿼리에 클러스터 가시 범위를 건다.
-
-    - ``cluster_scope`` 가 있으면 그 ``hidden`` 집합(바인딩 멤버가 아닌 클러스터)을 뺀다.
-    - 없으면(사용자 맥락을 모르는 호출 — Agent 채팅·자동 분석 등) fail-closed:
-      테넌트 바인딩이 없는 클러스터 + 현재 LLM 테넌트 컨텍스트(``llm_tenant_context``)에 바인딩된
-      클러스터만 남긴다. 컨텍스트도 없으면 바인딩 없는 클러스터만.
-    """
-    from app.models.ontology import OntologyEvent
-    from app.models.tenant import ClusterBinding
-
-    if cluster_scope is not None:
-        hidden = getattr(cluster_scope, "hidden", None) or frozenset()
-        if hidden:
-            query = query.filter(OntologyEvent.cluster_id.notin_(list(hidden)))
-        return query
-
-    from app.services.cluster_access import restricted_clusters_query
-
-    # 제한된 클러스터(바인딩 또는 사용자 직접 지정)는 사용자 맥락 없이 노출하지 않는다.
-    cond = ~OntologyEvent.cluster_id.in_(restricted_clusters_query(query.session))
-    try:
-        from app.services.llm.service import current_llm_tenant
-        tenant = current_llm_tenant()
-    except Exception:  # noqa: BLE001
-        tenant = None
-    tenant_id = tenant.get("id") if isinstance(tenant, dict) else None
-    if tenant_id:
-        from uuid import UUID
-        try:
-            tid = UUID(str(tenant_id))
-        except (TypeError, ValueError):
-            tid = None
-        if tid is not None:
-            mine = query.session.query(ClusterBinding.cluster_id).filter(ClusterBinding.tenant_id == tid)
-            cond = cond | OntologyEvent.cluster_id.in_(mine)
-    return query.filter(cond)
-
-
-def _search_ontology_events(
-    db: Session, vector: list[float], k: int, *, cluster_scope: Any = None,
-) -> list[dict]:
-    try:
-        from app.models.ontology import OntologyEvent
-        dist = OntologyEvent.embedding.cosine_distance(vector)
-        q = (
-            db.query(OntologyEvent, dist.label("dist"))
-            .filter(OntologyEvent.embedding.isnot(None))
-            .filter(OntologyEvent.category.notin_(list(EXCLUDED_ONTOLOGY_CATEGORIES)))
-        )
-        q = _ontology_visibility_filter(q, cluster_scope)
-        rows = q.order_by(dist).limit(k).all()
-        return [{
-            "title": e.title,
-            "source_type": "ontology_event",
-            "ref_id": str(e.id),
-            "route": "/ontology",
-            "snippet": _snippet(e.description, f"영향 리소스 {e.impacted_count}건"),
-            "similarity": round(1.0 - float(d), 3),
-        } for e, d in rows]
-    except Exception as exc:  # noqa: BLE001
-        db.rollback()
-        logger.debug("ontology_event RAG 검색 실패: %s", exc)
-        return []
-
-
 def build_reference_block(citations: list[dict]) -> str:
     """프롬프트에 주입할 번호 매긴 '사내 참고자료' 블록."""
     if not citations:
@@ -519,7 +441,7 @@ def build_reference_block(citations: list[dict]) -> str:
     lines = ["### 사내 참고자료 (근거로 인용할 것 — [번호] 형식)"]
     type_labels = {
         "work_guide": "작업 가이드", "work_item": "업무 이력", "ops_note": "운영 노트",
-        "ontology_event": "구성변경 영향분석 이력", "wiki_page": "LLM 위키", "wiki_chunk": "내부 문서",
+        "wiki_page": "LLM 위키", "wiki_chunk": "내부 문서",
     }
     items = []
     for i, c in enumerate(citations, 1):

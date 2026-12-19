@@ -57,7 +57,7 @@ export function ProfileEditModal({
         </h3>
 
         <div className="grid grid-cols-2 gap-3">
-          <label className="block text-xs text-muted-foreground col-span-1">
+          <label className="block text-xs text-foreground col-span-1 font-semibold">
             이름
             <input
               value={form.name}
@@ -66,7 +66,7 @@ export function ProfileEditModal({
               className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
-          <label className="block text-xs text-muted-foreground col-span-1">
+          <label className="block text-xs text-foreground col-span-1 font-semibold">
             Provider
             <select
               value={form.provider}
@@ -77,7 +77,7 @@ export function ProfileEditModal({
               <option value="ollama">Ollama (인클러스터 자체 LLM)</option>
             </select>
           </label>
-          <label className="block text-xs text-muted-foreground col-span-2">
+          <label className="block text-xs text-foreground col-span-2 font-semibold">
             엔드포인트 URL
             <input
               value={form.baseUrl}
@@ -87,7 +87,7 @@ export function ProfileEditModal({
             />
           </label>
           <div className="col-span-2">
-            <label className="block text-xs text-muted-foreground">
+            <label className="block text-xs text-foreground font-semibold">
               {form.provider === 'ollama' ? '모델' : '기본 모델 (선택)'}
               <div className="mt-1 flex gap-2">
                 <input
@@ -179,7 +179,7 @@ export function ProfileEditModal({
             </div>
           </div>
 
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-xs text-foreground font-semibold">
             타임아웃 (초)
             <input
               type="number" min={5} max={600}
@@ -188,7 +188,7 @@ export function ProfileEditModal({
               className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
             />
           </label>
-          <label className="block text-xs text-muted-foreground">
+          <label className="block text-xs text-foreground font-semibold">
             최대 동시 호출
             <input
               type="number" min={1} max={32}

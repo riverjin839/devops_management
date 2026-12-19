@@ -1,12 +1,12 @@
 import type { ComponentType } from 'react';
 import {
-  Archive, ArrowRightLeft, BarChart3, Binary, Blocks, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
+  Archive, ArrowRightLeft, BarChart3, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Command, Container, Database, Dog, Droplets,
-  Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitBranch, GitFork, HardDrive, Hourglass,
-  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Map, Megaphone, Network,
-  NotebookText, Rocket, Route, Rss, ScanSearch, ScrollText, Server, Settings, Share2, ShieldCheck,
-  ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse, Waves, Waypoints,
-  Workflow,
+  Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitFork, HardDrive, Hourglass,
+  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Megaphone, Network,
+  NotebookText, Rocket, ScanSearch, ScrollText, Server, Settings, ShieldCheck,
+  ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse,
+  Radio,
   CandlestickChart,
 } from 'lucide-react';
 import type { NavGroupDescKey, NavGroupKey, NavPageKey } from '@/i18n/resources/ko';
@@ -63,7 +63,6 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/node-inspector':     { labelKey: 'nodeInspector', defaultLabel: 'K8S 인스펙터', icon: ScanSearch },
   // 서비스 구성 — etcd·containerd·cilium·OS 설정 목록·현재 값·설정 버전(K8S 허브 구성 탭).
   '/k8s-services':       { labelKey: 'serviceConfig', defaultLabel: '서비스 구성', icon: Layers },
-  '/infra-topology':     { labelKey: 'infraTopology', defaultLabel: '인프라 토폴로지', icon: Network },
   '/node-specs':         { labelKey: 'nodeSpecs', defaultLabel: '노드 서버스펙',  icon: ClipboardList },
   // DC 인벤토리 — 랙·장비·케이블·IPAM 물리 구간 대장. 서버 신원·위치의 단일 원본(노드 서버스펙·인프라 토폴로지가 연결된다).
   '/dc-inventory':       { labelKey: 'dcInventory', defaultLabel: 'DC 인벤토리',  icon: Warehouse },
@@ -74,15 +73,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/node-images':        { labelKey: 'nodeImages', defaultLabel: 'K8S 노드 이미지', icon: Container },
   '/cidr':               { labelKey: 'cidr', defaultLabel: 'CIDR 계산기',    icon: Calculator },
   '/incident-analysis':  { labelKey: 'incidentAnalysis', defaultLabel: 'K8S 로그 (분석·실시간)', icon: Siren },
-  '/packet-flow':        { labelKey: 'packetFlow', defaultLabel: '패킷 흐름 분석', icon: Route },
-  '/cilium-trace':       { labelKey: 'ciliumTrace', defaultLabel: 'Cilium BPF 추적', icon: Waves },
-  // Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent)가 보고한 BPF 맵 사용률·프로그램 목록(K8S 허브 진단 탭).
-  '/cilium-datapath':    { labelKey: 'ciliumDatapath', defaultLabel: 'Cilium 데이터패스', icon: Binary },
-  '/service-topology':   { labelKey: 'serviceTopology', defaultLabel: '서비스 토폴로지', icon: Workflow },
-  '/service-architecture': { labelKey: 'serviceArchitecture', defaultLabel: '서비스 아키텍처', icon: Blocks },
-  '/architecture':       { labelKey: 'architecture', defaultLabel: '서비스 모듈 관계도', icon: GitBranch },
-  '/ontology':           { labelKey: 'ontology', defaultLabel: '온톨로지 그래프', icon: Share2 },
-  '/trends':             { labelKey: 'trends', defaultLabel: '기술 동향',      icon: Rss },
+  '/tcpdump':            { labelKey: 'tcpdump', defaultLabel: 'tcpdump', icon: Radio },
   '/work-guides':        { labelKey: 'workGuides', defaultLabel: '표준 작업 가이드', icon: BookMarked },
   '/commands':           { labelKey: 'commands', defaultLabel: '주요 명령어',     icon: Command },
   '/scripts':            { labelKey: 'scripts', defaultLabel: '스크립트 라이브러리', icon: FileCode2 },
@@ -90,7 +81,6 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/llm-wiki':           { labelKey: 'llmWiki', defaultLabel: 'LLM 위키',       icon: BookOpenCheck },
   '/assistant':          { labelKey: 'assistant', defaultLabel: 'DEVOPS AI ASSISTANT', icon: Bot },
   '/wbs':                { labelKey: 'wbs', defaultLabel: 'WBS 작업흐름',   icon: BarChart3 },
-  '/mindmap':            { labelKey: 'mindmap', defaultLabel: '마인드맵',       icon: Waypoints },
   '/sheets':             { labelKey: 'sheets', defaultLabel: '시트',           icon: Table2 },
   '/chart-maker':        { labelKey: 'chartMaker', defaultLabel: '차트메이커',   icon: CandlestickChart },
   '/workflow':           { labelKey: 'workflow', defaultLabel: '워크플로',       icon: GitFork },
@@ -111,8 +101,8 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
 export const HUB_ABSORBED_PATHS: ReadonlySet<string> = new Set([
   '/clusters', '/k8s-manage', '/k8s-allocation', '/cluster-trends', '/observability', '/k8s-events',
   '/k8s-logs', '/incident-analysis', '/daily-check/review', '/k8s-rbac', '/node-images', '/versions',
-  '/etcdctl', '/kernel-params', '/pod-bottleneck', '/cilium-trace', '/packet-flow', '/ops-checks',
-  '/os-param-watch', '/k8s-services', '/cilium-datapath', '/node-inspector',
+  '/etcdctl', '/kernel-params', '/pod-bottleneck', '/ops-checks',
+  '/os-param-watch', '/k8s-services', '/tcpdump', '/node-inspector',
   // D-243 — 노드 라벨(전체 클러스터 모드 포함)·k9s·노드 SSH 도 허브 뷰가 됐다.
   '/node-labels', '/k9s', '/node-ssh',
   // 2026-12-02 — 노드(유지보수 모드 포함)는 처음부터 허브 뷰다.
@@ -127,7 +117,7 @@ export function isHubAbsorbed(path: string): boolean {
 // 사이드바 레일에 표시되는 그룹들
 export type GroupId =
   | 'k8s' | 'observe' | 'inspect' | 'operate' | 'configure'
-  | 'topology' | 'automate' | 'collab' | 'documents' | 'system';
+  | 'automate' | 'collab' | 'documents' | 'system';
 /**
  * `domain` — 예전엔 홈 모드(work/platform)가 이 값으로 사이드바 그룹 자체를 게이팅했다
  * (D-054). 지금은 게이팅에 쓰지 않고 **배치 위치 결정**에만 쓴다: `platform` → 좌측
@@ -172,17 +162,14 @@ export const GROUPS: NavGroup[] = [
     paths: ['/ns-migration', '/bulk-exec', '/mc'] },
   { id: 'configure', label: '구성·자산', labelKey: 'configure', descriptionKey: 'configure', icon: Layers,      description: '클러스터 등록·자원·권한·노드 자산을 관리한다', domain: 'platform',
     paths: ['/cluster-manage', '/common-services', '/node-specs', '/dc-inventory', '/links'] },
-  { id: 'topology',  label: '토폴로지', labelKey: 'topology', descriptionKey: 'topology', icon: Map,     description: '인프라·서비스 구조를 지도로 본다', domain: 'platform',
-    paths: ['/infra-topology', '/service-topology', '/service-architecture', '/architecture'] },
   // '/batch-jobs' 는 사이드바 진입점에서 뺐다 — 홈 화면 "플랫폼 현황" 탭의 서브탭으로
   // 병합됐다(NAV_MAP 항목은 접근 제어/라벨 커스터마이징/Island 패널을 위해 유지).
   { id: 'automate',  label: '자동화·도구', labelKey: 'automate', descriptionKey: 'automate', icon: Cog,  description: '플레이북·스크립트·명령어·계산기', domain: 'platform',
     paths: ['/playbooks', '/scripts', '/commands', '/cidr'] },
   { id: 'collab',    label: '업무', labelKey: 'collab', icon: Users,     paths: ['/tasks-mgmt', '/todo-today', '/sprints', '/members', '/workflow', '/wbs', '/weekly-report', '/jira-import'], domain: 'work' },
   // "지식·문서" — /documents(Confluence 가져오기/내보내기 대시보드)가 진입점. 2026-07 사이드바
-  // 개편 때 그룹을 잃고 URL 전용으로 남았던 지식 화면들(/work-guides, /docs, /ops-notes,
-  // /mindmap, /ontology, /trends)을 이 그룹으로 복귀시킨다.
-  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/chart-maker', '/work-guides', '/ops-notes', '/llm-wiki', '/mindmap', '/ontology', '/trends'], domain: 'work' },
+  // 개편 때 그룹을 잃고 URL 전용으로 남았던 지식 화면들(/work-guides, /docs, /ops-notes)을 이 그룹으로 복귀시킨다.
+  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/chart-maker', '/work-guides', '/ops-notes', '/llm-wiki'], domain: 'work' },
   { id: 'system',    label: '시스템', labelKey: 'system', icon: Settings,  paths: ['/settings'], domain: 'system' },
 ];
 

@@ -3,7 +3,7 @@
 > 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
 > **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
-> 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만) · 「전체 | DIFF N」 탭 ·
+> 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` `NIC_GLOW_BG` — 바이올렛 없는 파랑·청록 + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만, 메뉴는 반투명·트리거 폭) · 「전체 | DIFF N」 탭 ·
 > 검색(전체 탭만) · 실시간(1분 다시 읽기, 켜짐 = 초록 / 끄면 「멈춤」) · 수집(서비스 구성 ▸ NIC 의 SSH 수집으로) · CSV. 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
 > 열 = Node · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
 > 머리글을 누르면 그 열의 셀렉트 — 오름차순·내림차순 정렬과 값으로 거르기(정렬·필터가 걸린 열은 머리글 색으로만 표시). 기본은 문제 노드 먼저·노드 묶음(노드 안은 bond0 부터 → Iface),

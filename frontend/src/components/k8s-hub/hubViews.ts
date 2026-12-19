@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Boxes, Gauge, Activity, ScrollText, Zap, ClipboardCheck,
-  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Waves, Route, Layers, Binary, Server, ScanSearch, Sparkles, HeartPulse, History,
+  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radar, Layers, Server, ScanSearch, Sparkles, HeartPulse, History,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
@@ -18,9 +18,7 @@ import { K8sInspectorPage } from '@/pages/K8sInspectorPage';
 import { AiDiagnosePage } from '@/pages/AiDiagnosePage';
 import { ServiceConfigPage } from '@/pages/ServiceConfigPage';
 import { PodBottleneckPage } from '@/pages/PodBottleneckPage';
-import { CiliumTracePage } from '@/pages/CiliumTracePage';
-import { CiliumDatapathPage } from '@/pages/CiliumDatapathPage';
-import { PacketFlowPage } from '@/pages/PacketFlowPage';
+import { TcpdumpPage } from '@/pages/TcpdumpPage';
 import { K9sPage } from '@/pages/K9sPage';
 import { NodeSshPage } from '@/pages/NodeSshPage';
 import { NodesPage } from '@/pages/NodesPage';
@@ -103,9 +101,6 @@ export const HUB_VIEWS: readonly HubView[] = [
   // 옛 하루 점검 AI 리뷰 — 탭에서 빼고 링크로만(옛 `/daily-check/review` 리다이렉트가 여기로 온다).
   { id: 'review', category: 'diagnose', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
   { id: 'bottleneck', category: 'diagnose', label: '파드 병목 진단', icon: Activity, navKey: '/pod-bottleneck', component: PodBottleneckPage },
-  { id: 'cilium', category: 'diagnose', label: 'Cilium BPF 추적', icon: Waves, navKey: '/cilium-trace', component: CiliumTracePage },
-  { id: 'cilium-datapath', category: 'diagnose', label: 'Cilium 데이터패스', icon: Binary, navKey: '/cilium-datapath', component: CiliumDatapathPage },
-  { id: 'packet-flow', category: 'diagnose', label: '패킷 흐름 분석', icon: Route, navKey: '/packet-flow', component: PacketFlowPage },
   { id: 'services', category: 'config', label: '서비스 구성', icon: Layers, navKey: '/k8s-services', component: ServiceConfigPage },
   { id: 'rbac', category: 'config', label: '접근 권한', icon: KeyRound, navKey: '/k8s-rbac', component: K8sRbacPage },
   { id: 'node-labels', category: 'config', label: '노드 라벨', icon: Tags, navKey: '/node-labels', component: NodeLabelsPage },
@@ -113,6 +108,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'etcdctl', category: 'console', label: 'etcdctl', icon: Database, navKey: '/etcdctl', component: EtcdCtlPage },
   { id: 'k9s', category: 'console', label: 'k9s', icon: Dog, navKey: '/k9s', component: K9sPage },
   { id: 'node-ssh', category: 'console', label: 'SSH', icon: TerminalSquare, navKey: '/node-ssh', component: NodeSshPage, keepAcrossClusters: true },
+  // TCPDUMP — 출발지·경유지·백엔드 파드 동시 캡처 + 테스트 호출로 유실 구간 판정. 노드 한 곳 캡처도 같은 화면.
+  { id: 'tcpdump', category: 'console', label: 'TCPDUMP', icon: Radar, navKey: '/tcpdump', component: TcpdumpPage },
   // Ansible — 이 클러스터 플레이북을 limit·태그·점검 모드로 실행(2026-12-15). 등록·편집은 /playbooks 그대로, 접근 권한도 그 키.
   { id: 'ansible', category: 'console', label: 'Ansible', icon: BookOpen, navKey: '/playbooks', component: AnsibleConsolePage },
 ];

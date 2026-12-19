@@ -16,13 +16,13 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 - **금지**: 대상 하나당 카드 1장(카드 그리드·카드 목록), 카드 안 카드, 대상별 진행 막대·큰 숫자 타일, Day/상태별 칸반 열에 카드 쌓기.
 - **허용되는 카드**: 화면 영역을 나누는 틀(`MacCard`) — 한 영역에 1장, 그 안은 시트. 상세 화면의 "키 = 값" 정보 블록.
-- **시트 규격**(Manager 화면 기준 — Manager 영역은 `components/manager/shared.ts` 의 `SHEET_TH`·`SHEET_TD` 를 import):
+- **시트 규격**(D-267 — `components/ui/sheet.ts` 를 import, 지역 `const TH/TD` 금지·`scripts/ui/check_sheets.py` 가 검사):
   ```ts
-  const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground';
-  const TD = 'border-b border-border px-3 py-1.5 align-middle';
-  // <table className="w-full border-collapse text-sm"> · 행 hover:bg-secondary/40 · 숫자 열 tabular-nums text-right
+  import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet'; // 게시판형(여러 줄 칸)은 SHEET_TD_TOP
+  // <table className="w-full border-collapse"> · 행 hover:bg-secondary/40 · 숫자 열 tabular-nums text-right
   ```
-- 첫 열은 상태(`LevelIcon`, 머리글은 `aria-label="상태"` 빈 칸), 다음 열은 식별자(링크 색 `text-primary`), 그다음 값 열.
+  엑셀형·게시판형 구분은 `DESIGN_SYSTEM.md` §12.12.4.
+- **D-266(2026-12-19)**: 상태 열·상태 원을 두지 않는다 — 첫 열은 식별자(링크 색 `text-primary`), 이상 값만 상태색 글자. 머리글·라벨은 `font-semibold text-foreground`, 모서리는 둥근 기본(버튼·입력 6px, 섹션 8px).
 - 머리글은 길면 `sticky top-0`, 열이 많으면 가로 스크롤(`overflow-x-auto`) — 줄바꿈으로 행을 키우지 않는다.
 - 정렬·필터가 필요하면 머리글 클릭 정렬 + 시트 위 한 줄 필터(검색·상태 토글). 별도 필터 패널 금지.
 - 비교가 목적이면 **매트릭스 시트**(행 = 대상, 열 = 항목, 칸 = 상태, 정상은 회색·상태색은 이상에만, 사유는 칸 hover) — `components/manager/ManagerClusterSheet.tsx`(칸 = 상태 + 짧은 사유).
@@ -31,26 +31,29 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 ### 2. 핵심 단어와 버튼만 (휴대폰 앱처럼)
 - 라벨·머리글·탭·버튼 = **명사 1~2단어 또는 동사 1개**. 문장형 라벨·버튼 금지.
-- 용어 설명·판정 기준·단계 의미·"무엇/어떻게" 문장은 **전부 hover** — 머리글·라벨 옆 `common/InfoHint`(ⓘ, 한 줄에 하나) 또는 값 자체 `Tooltip`.
-  행마다 ⓘ 가 반복되면 머리글 ⓘ 하나로 모은다.
+- 용어 설명·판정 기준·단계 의미·"무엇/어떻게" 문장은 **전부 hover** — **머리글·라벨·제목 자체의 hover**(`title`/`Tooltip`, D-266 — ⓘ 아이콘 금지) 또는 값 자체 `Tooltip`.
+  행마다 같은 설명이 반복되면 머리글 hover 하나로 모은다.
 - 보조 정보(담당·시작일·출처·설명)는 열로 만들 가치가 없으면 행 hover(`title`/`Tooltip`)나 상세로 내린다.
 - 같은 뜻 중복 표시 금지(아이콘 + 같은 뜻 글자, 배지 + 같은 숫자 문장).
 - **숨기지 않는 것**: 값·상태·결과, 오류·검증 실패(한 줄), 위험 경고, 빈 상태(`EmptyState`), 실행 로그.
 
 ### 3. 영역 패턴 먼저
 - 그리기 전에 **같은 영역 기존 화면 2~3개**를 읽고 공용 컴포넌트·상수를 찾는다(`DESIGN_SYSTEM.md` §12.12.3 표).
-  - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelIcon·AlarmBadge),ManagerLines.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
+  - DevOps Manager: `components/manager/{shared.ts(BTN·BTN_PRIMARY·SHEET_TH·SHEET_TD·LEVEL_RANK),badges.tsx(LevelSr·CountBadge)·shared.ts(LEVEL_TEXT),ManagerLines.tsx(OkFold)}` — 문제 먼저 정렬, 정상은 「정상 N개」로 접기.
   - 클러스터 화면 실행형: §12.6.1 로그 중심 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
 - 같은 클래스를 새로 적지 않는다 — 상수가 있으면 import, 없으면 영역 `shared.ts` 에 올린다.
 
-### 4. 움직임은 최소, 반응은 즉시
-운영자는 같은 화면을 하루 수십 번 조작한다 — 모션은 장식이 아니라 "눌렸다·열렸다·끝났다"를 알려 주는 반응이다. 토큰·규칙 원천은 `DESIGN_SYSTEM.md` §7.
+### 4. 바뀌는 순간은 움직여서 보여 준다 (D-268)
+모션은 장식이 아니라 "눌렸다·바뀌었다·열렸다"를 알려 주는 반응이다. 디자인은 그대로 두고 움직임만 더한다. 토큰·규칙 원천은 `DESIGN_SYSTEM.md` §7.
 
-- **반복 조작은 움직이지 않는다** — 탭 전환·행 클릭·정렬·필터는 즉시 바뀐다(`transition-colors` 까지만).
-- **빠르게 들어오고 더 빨리 나간다** — ease-out(`--motion-ease`), 진입 200ms 이하, 퇴장은 진입보다 짧게.
+- **공용 클래스를 쓴다** — 버튼은 `ui/button` 또는 Manager `BTN`/`BTN_PRIMARY`(눌림 스프링 `.mi-press` 포함), 분절 탭은 `SegTabs`(표시자 슬라이드),
+  요약 숫자는 `StatTile`(카운트), 팝업은 `ui/popover`·`ui/tooltip`·`ui/dialog`(트리거 쪽에서 자라남), 타일 강조는 `.mi-neon`(네온 테두리),
+  「+」는 `ExpandButton`, 마법사는 `StepSlide`, 정렬 표는 `useFlip`, 삭제는 `useUndoableDelete`. transition 을 화면에서 새로 적지 않는다.
+- **중단 가능** — keyframe 대신 transition. 여는 도중 닫으면 바로 되돌아가야 한다.
+- **빠르게 들어오고 더 빨리 나간다** — 진입 200ms 안팎, 퇴장은 진입보다 짧게, 숫자 카운트만 600ms.
 - **transform/opacity 만** — 진행 막대는 `w-full origin-left` + `scaleX`, width·height 애니메이션 금지.
 - **손을 따라가는 것엔 transition 금지** — 드래그·슬라이더 채움은 즉시.
-- **누르면 반응** — 버튼은 `ui/button` 또는 Manager `BTN`/`BTN_PRIMARY` 를 쓴다(눌림 반응 = 색 한 단계, `active:scale` 은 금지). 버튼 클래스를 새로 적지 않는다.
+- **장식은 여전히 금지** — hover-lift·그라데이션·자석·마우스 조명(타일 강조는 네온 테두리만).
 - **hover 는 기다리게 하지 않는다** — 툴팁은 앱 루트 `TooltipProvider` 한 그룹(첫 툴팁만 지연, 이어지는 툴팁은 즉시). 화면에서 `TooltipProvider` 를 새로 감싸지 않는다.
 - **읽는 중엔 사라지지 않는다** — 토스트는 hover·포커스 동안 멈춘다(`useToast` 를 쓰면 자동).
 
@@ -70,7 +73,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - [ ] 마우스를 올리지 않아도 읽히는 설명 문장이 있다(오류·경고·빈 상태 제외)
 - [ ] 버튼·라벨이 3단어 이상이거나 문장이다
 - [ ] 정상 대상이 문제 대상과 같은 무게로 섞여 있다(문제 먼저·정상 접기 안 함)
-- [ ] 같은 영역 공용 상수(`BTN`·`TH`·`TD`·`LevelIcon`)를 두고 클래스를 새로 적었다
+- [ ] 같은 영역 공용 상수(`BTN`·`TH`·`TD`·`LEVEL_TEXT`)를 두고 클래스를 새로 적었다
 - [ ] 행 높이·머리글 색이 옆 화면과 다르다
 - [ ] 반복 조작(탭·행·정렬)에 애니메이션이 붙어 있다 / width·height 를 애니메이션한다
 - [ ] hover·클릭 뒤 무언가 손보다 늦게 따라온다(툴팁 지연 반복, 느린 전환, 드래그 지연)

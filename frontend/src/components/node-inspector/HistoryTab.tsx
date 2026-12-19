@@ -18,7 +18,7 @@ export function HistoryTab({ runs, selectedId, onOpen }: {
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full text-left text-sm">
-        <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+        <thead className="sticky top-0 bg-card text-xs text-foreground font-semibold">
           <tr>
             <th className="py-1.5 pl-3 pr-3 font-medium">실행</th>
             <th className="py-1.5 pr-3 font-medium">모드</th>

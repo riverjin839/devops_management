@@ -75,7 +75,7 @@ function ProfileEditor({
         <ThemePreview palette={palette} fontSize={fontSize} fontFamily={fontFamily} />
 
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs text-muted-foreground">
+          <label className="text-xs text-foreground font-semibold">
             색상 템플릿
             <select
               value={profile.templateId}
@@ -91,7 +91,7 @@ function ProfileEditor({
               ))}
             </select>
           </label>
-          <label className="text-xs text-muted-foreground">
+          <label className="text-xs text-foreground font-semibold">
             글꼴
             <select
               value={profile.fontFamily}
@@ -103,7 +103,7 @@ function ProfileEditor({
           </label>
         </div>
 
-        <label className="block text-xs text-muted-foreground">
+        <label className="block text-xs text-foreground font-semibold">
           글꼴 크기: <span className="text-foreground font-mono">{fontSize}px</span>
           <input
             type="range" min={FONT_SIZE_MIN} max={FONT_SIZE_MAX} value={fontSize}

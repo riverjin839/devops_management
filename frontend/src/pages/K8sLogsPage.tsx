@@ -89,7 +89,7 @@ export function K8sLogsPage() {
             actions={
               <>
                 <div className="flex items-center gap-1.5">
-                  <label htmlFor={`${fid}-ns`} className="text-xs text-muted-foreground">네임스페이스</label>
+                  <label htmlFor={`${fid}-ns`} className="text-xs text-foreground font-semibold">네임스페이스</label>
                   <div className="min-w-[200px] text-sm">
                     <NamespaceSingleSelect
                       id={`${fid}-ns`}
@@ -101,7 +101,7 @@ export function K8sLogsPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <label htmlFor={`${fid}-pod`} className="text-xs text-muted-foreground">파드</label>
+                  <label htmlFor={`${fid}-pod`} className="text-xs text-foreground font-semibold">파드</label>
                   <div className="min-w-[240px] text-sm">
                     <PodSingleSelect
                       id={`${fid}-pod`}

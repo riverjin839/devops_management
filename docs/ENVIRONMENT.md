@@ -51,7 +51,6 @@
 | `KUBEWATCH_TOKEN` | *(empty)* | kubewatch 웹훅 Bearer 토큰. **fail-closed** — 미설정 시 웹훅 수신 자체를 503 으로 거부(deep_check ingest 의 `SUPERPOD_INGEST_TOKEN` 과 동일 정책) |
 | `ALERT_INGEST_TOKEN` | *(empty)* | push 모드 관측 스냅샷 수신 Bearer 토큰(이름은 2026-12 에 없앤 알람 수신구에서 이어받음). **fail-closed** — 미설정 시 `POST /observability/snapshot/ingest` 를 503 으로 거부 |
 | `NODE_PARAM_INGEST_TOKEN` | *(empty)* | 노드 OS 파라미터 에이전트(DaemonSet) 보고 수신 Bearer 토큰. **fail-closed** — 미설정 시 `POST /node-params/agent/report` 를 503 으로 거부. 에이전트 Secret(`deploy/k8s/node-param-agent/`)에 같은 값을 넣는다. 보고 주기·무응답 기준·에이전트 이미지는 환경변수가 아니라 화면 설정(AppSetting `node_param_watch.settings`) |
-| `CILIUM_BPF_AGENT_TOKEN` | *(empty)* | Cilium 데이터패스 Rust 노드 에이전트(pep-bpf-agent, `agents/pep-bpf-agent/`) 보고·작업 수신·로그 Bearer 토큰. **fail-closed** — 미설정 시 `/cilium-datapath/agent/*` 를 503 으로 거부. 에이전트 Secret(`deploy/k8s/cilium-bpf-agent/`)에 같은 값을 넣는다. 임계치·주기·시간 예산·권한(CAP_SYS_ADMIN)·에이전트 이미지는 화면 설정(AppSetting `cilium_datapath.settings`) |
 | `MGMT_NAMESPACE` | `k8s-monitor` | 관리 네임스페이스 (K8sEvent 채널) |
 | `SUPERPOD_MODE` | `centralized` | `in_cluster` \| `centralized` — deep check 실행 모드 |
 | `SUPERPOD_INGEST_URL` / `SUPERPOD_INGEST_TOKEN` | *(empty)* | in-cluster CronJob 결과 push 대상. 토큰은 fail-closed |
@@ -87,11 +86,7 @@
 | `GRAFANA_RENDERER_URL` | `http://grafana-renderer:8081` | 패널 이미지 렌더러 |
 | `PROMETHEUS_NODE_LABEL` | `instance` | node-exporter 노드 식별 라벨의 **배포 전역 fallback**. 클러스터별 `clusters.trend_node_label`(클러스터 정보 수정 화면 "추이 노드 라벨 (선택)")이 우선하고, 그 값이 비었거나 `auto` 면 `node` → `kubernetes_node` → `instance` 순으로 자동 탐지한다 — 이 값이 표준 후보 밖의 이름이면 자동 탐지에서 가장 먼저 시도 (D-185) |
 | `TRENDS_MAX_NODES` | `30` | 추이 조회 최대 노드 수 |
-| `TRENDS_GITHUB_API_URL` | `https://api.github.com` | 트렌드 수집 GitHub API (폐쇄망: 내부 GHE) — **배포 전역 fallback**. 기술 동향 화면 "수집 설정"(AppSetting `trends.settings.github_api_url`, admin 저장)이 우선하고, 비어 있을 때만 이 값을 쓴다. 설정한 API 주소의 호스트는 SSRF 가드의 허용 호스트로 본다(연결은 검사한 IP 로 고정) |
-| `TRENDS_GITHUB_TOKEN` | *(empty)* | optional — rate limit 향상. **fallback** — 화면 "수집 설정"에 저장한 토큰(AppSetting `trends.settings`, `secret_box` 암호문·응답 미노출·백업 마스킹)이 우선한다 |
-| `TRENDS_COLLECT_HOUR` | `7` | 매일 자동 수집 시각 (KST) |
 
-> 기술 동향 RSS 수집은 매 hop 을 해석·검사한 IP 로 직접 연결해 DNS rebinding 을 막는다. 단 `HTTP(S)_PROXY`/`ALL_PROXY` 가 적용되면 접속 대상을 프록시가 해석하므로 주소 고정이 불가능하다 — **프록시를 쓰는 배포에서는 egress 프록시가 내부 주소(사설·루프백·링크로컬·메타데이터 대역) 차단을 강제해야 한다.**
 
 ## 알림 / 기타
 

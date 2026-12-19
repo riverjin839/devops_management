@@ -4,7 +4,7 @@
  */
 import type {
   AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
-  HomePrefs, K8sPodsResponse, K8sPodsSummaryResponse, K8sResourceListResponse, LlmCredentialSummary, LlmHealthEntry, LlmSettings, MindMap, MindMapListItem, SheetDoc, Workflow,
+  HomePrefs, K8sPodsResponse, K8sPodsSummaryResponse, K8sResourceListResponse, LlmCredentialSummary, LlmHealthEntry, LlmSettings, SheetDoc, Workflow,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MyAssigneeResponse, Notice, OperationLevelItem, ProjectListResponse, SavedScript, SheetDocSummary,
   UiSettings, WeeklyReport, WeeklyReportSettings, WorkGuideListResponse, WorkItem, WorkItemListResponse,
@@ -24,7 +24,7 @@ export const USER: AuthUser = {
 };
 
 export const homePrefs = (theme: string): HomePrefs => ({
-  defaultHomeTab: 'platform', pinnedPaths: [], locale: 'ko', theme, accent: 'blue', installedApps: [],
+  defaultHomeTab: 'platform', pinnedPaths: [], locale: 'ko', theme, installedApps: [],
 });
 
 const uiSettings: UiSettings = { appTitle: 'PEP', navLabels: {} };
@@ -177,20 +177,6 @@ const sheets: SheetDocSummary[] = [
   { id: 's1', title: '노드 자산 대장', tenantId: null, source: 'pep', sourceFilename: null, owner: 'admin', updatedBy: 'admin', version: 3, compatWarnings: [], createdAt: T, updatedAt: T, tabCount: 2, cellCount: 480 },
 ];
 // ── audit 11 분할 대상 화면(분할 전후 diff 0 확인용) ──
-const mindmaps: MindMapListItem[] = [
-  { id: 'm1', title: '장애 대응 흐름', description: '노드 NotReady 부터 복구까지', nodeCount: 14, createdAt: T, updatedAt: T },
-  { id: 'm2', title: 'Cilium 업그레이드 체크', description: null, nodeCount: 9, createdAt: T, updatedAt: T },
-];
-const mmNode = (id: string, label: string, parentId: string | null, sortOrder: number) => ({
-  id, mindmapId: 'm1', parentId, label, collapsed: false, sortOrder, createdAt: T, updatedAt: T,
-});
-const mindmap: MindMap = {
-  id: 'm1', title: '장애 대응 흐름', description: '노드 NotReady 부터 복구까지', createdAt: T, updatedAt: T,
-  nodes: [
-    mmNode('n0', '노드 NotReady', null, 0), mmNode('n1', 'kubelet 상태', 'n0', 0), mmNode('n2', '디스크 압박', 'n0', 1),
-    mmNode('n3', '네트워크 단절', 'n0', 2), mmNode('n4', 'journalctl 확인', 'n1', 0), mmNode('n5', 'cordon·drain', 'n2', 0),
-  ],
-};
 const step = (id: string, title: string, stepType: Workflow['steps'][number]['stepType'], status: Workflow['steps'][number]['status'], orderIndex: number) => ({
   id, workflowId: 'w1', title, completed: status === 'done', stepType, status, posX: 80 + orderIndex * 220, posY: 120, orderIndex, createdAt: T, updatedAt: T,
 });
@@ -243,12 +229,6 @@ const pods: K8sPodsResponse = {
 const namespaces: K8sResourceListResponse = {
   kind: 'namespaces', count: 3, truncated: false,
   items: ['app', 'batch', 'kube-system'].map((name) => ({ name, summary: 'Active', ageSeconds: 86400 * 90 })),
-};
-const ciliumStatus = { clusterId: PROD, ciliumInstalled: true, hubbleRelayInstalled: true, agentCount: 3, ciliumVersion: '1.16.3', namespace: 'kube-system' };
-const ciliumAgents = {
-  clusterId: PROD,
-  agents: [['cilium-4xk2p', 'prod-a-m1', '10.0.0.11'], ['cilium-9qz7d', 'prod-a-w1', '10.0.0.21'], ['cilium-b3m8n', 'prod-a-w2', '10.0.0.22']]
-    .map(([podName, nodeName, nodeIp]) => ({ podName, namespace: 'kube-system', nodeName, nodeIp, ready: true })),
 };
 const guide = (id: string, title: string, category: string, sortOrder: number, parentId: string | null = null) => ({
   id, parentId, title, category, priority: 'medium', status: 'published', author: '김운영', sortOrder,
@@ -322,8 +302,6 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/jira/weekly-report/settings': weeklySettings,
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
-  'GET /api/v1/mindmaps/': mindmaps,
-  'GET /api/v1/mindmaps/m1': mindmap,
   'GET /api/v1/me/ns-prefs': { recentLimit: 5, clusters: [] },
   [`GET /api/v1/k8s/${PROD}/resources-capabilities`]: { capabilities: {} },
   [`GET /api/v1/k8s/${PROD}/kind-availability`]: { kinds: {} },
@@ -335,8 +313,6 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/llm/credentials': llmCredentials,
   [`GET /api/v1/k8s/${PROD}/pods`]: pods,
   [`GET /api/v1/k8s/${PROD}/resources/namespaces`]: namespaces,
-  [`GET /api/v1/cilium/${PROD}/status`]: ciliumStatus,
-  [`GET /api/v1/cilium/${PROD}/agents`]: ciliumAgents,
   'GET /api/v1/commands': { data: [], total: 0 },
   'GET /api/v1/work-guides': workGuides,
   'GET /api/v1/docs/index': docIndex,

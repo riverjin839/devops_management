@@ -217,11 +217,11 @@ function TenantDetail({ tenant, users, clusters, runSlots }: DetailProps) {
     <div className="space-y-4">
       <MacCard title="테넌트 정보">
         <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr_140px_auto] gap-2 items-end">
-          <label className="text-xs text-muted-foreground">
+          <label className="text-xs text-foreground font-semibold">
             이름
             <input className={`${INPUT} mt-1`} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <label className="text-xs text-muted-foreground">
+          <label className="text-xs text-foreground font-semibold">
             설명
             <input className={`${INPUT} mt-1`} value={description} onChange={(e) => setDescription(e.target.value)} />
           </label>
@@ -424,8 +424,6 @@ const TENANT_LLM_PURPOSES: { key: string; label: string }[] = [
   { key: 'chat', label: 'AI 챗봇' },
   { key: 'incidentAnalysis', label: '장애 분석' },
   { key: 'reviewSummary', label: '점검 리뷰/요약' },
-  { key: 'archDoc', label: '아키텍처 문서' },
-  { key: 'trends', label: '기술 트렌드 요약' },
 ];
 
 /**

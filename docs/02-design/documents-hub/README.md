@@ -1,7 +1,6 @@
 # DOCUMENTS 고도화 — 아키텍처·계획 (검토용)
 
-> 상태: **설계·목업만** — 앱 코드 변경 없음. 목업 `preview/mockups.html`(실제 앱 Manager 클래식 테마 실측값으로 그림 — 아이콘 레일·상단바·PageHeader·MacCard·표 규격이 지금 화면과 같다. 브라우저로 열기, 상단 버튼으로 화면 전환,
-> 우측 상단 「목업 편집」으로 글자·표를 직접 고쳐 브라우저에 저장, 「내보내기」로 고친 목업 HTML 저장).
+> 상태: **설계만** — 앱 코드 변경 없음.
 > 요청(2026-12-18): Documents 안에서 모든 문서를 관리 · LLM·MCP·LLM 위키로 문서 효율화 · Jira·Confluence 연계 협업 ·
 > K8S·주요 서비스별 SOP·작업 이력·장애 대응·운영 작업 자동 정리 · 별도 LLM 채팅.
 > 앞선 계획 `docs/02-design/unified-docs/`(2026-12-14)를 잇는다 — 그 계획의 1단계(상단바 정리)는 반영됐고, 2~4단계(통합 문서함·열람·인용)는
@@ -147,7 +146,7 @@ Celery: beat `doc-autogen-dispatcher`(매분, AppSetting `doc_autogen.schedules`
 | 구성 | 내용 |
 |---|---|
 | 색인 | `pep_docs` 소스 — 문서 저장 시 그 문서만 헤딩 청크·임베딩(llm 큐). 임베딩 없으면 키워드 폴백(`knowledge_search.py` 패턴). |
-| 어시스턴트 도구 | `docs_search`(종류·서비스·유형 필터, 결과 `{kind,id,title,heading,snippet}`) · `doc_get`(본문 일부) — 읽기 그룹 「지식」. 기존 `wiki_search`·`ops_notes_search` 는 스킬 호환 위해 유지 |
+| 어시스턴트 도구 | `docs_search`(종류·서비스·유형 필터, 결과 `{kind,id,title,heading,snippet}`) · `doc_get`(본문 일부) — 읽기 그룹 「지식」. 기존 `wiki_search`·`ops_notes_search` 는 스킬 호환 위해 유지 — **구현됨(2026-12-19): 종류·서비스 필터, `doc_get` 절·줄 범위. 서비스는 축이 생기기 전까지 분류·제목 일치, 유형 필터는 결정 3 뒤** |
 | 문서 범위 대화 | `POST /agent/chat/stream` `context.doc={kind,id}` 또는 `context.service=` — 앞에 본문/서비스 문서 목록을 붙이고 근거를 그 범위로 제한 |
 | AI 편집 동작 | 에디터 선택 영역 「요약·다듬기·단계로·표로」 → **제안 diff**(바로 덮어쓰지 않음) |
 | **MCP 서버** | `/api/v1/mcp`(Streamable HTTP). 도구: `docs_search` · `doc_get` · `sop_for_service` · `work_history` · `incident_history` · `doc_propose`(→ `doc_proposals`, operator 이상). 인증은 개인 액세스 토큰(만료·폐기·사용 이력, 화면 「연동」 탭). 감사 로그 + 호출 상한 |
@@ -164,7 +163,7 @@ Celery: beat `doc-autogen-dispatcher`(매분, AppSetting `doc_autogen.schedules`
 
 ---
 
-## 3. 화면 (목업 `preview/mockups.html`)
+## 3. 화면
 
 | # | 경로 | 핵심 |
 |---|---|---|

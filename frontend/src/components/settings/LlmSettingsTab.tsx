@@ -392,7 +392,7 @@ export function LlmSettingsTab() {
                     <td className="px-4 py-2">
                       {PURPOSE_LABELS[purpose] ?? purpose}
                       {purpose === 'embedding' && (
-                        <InfoHint label="임베딩" text="모델은 아래 임베딩 모델 설정을 따른다" className="ml-1" />
+                        <InfoHint label="임베딩" text="모델은 아래 임베딩 모델 설정을 따른다" />
                       )}
                     </td>
                     <td className="px-4 py-2 align-top">
@@ -664,7 +664,7 @@ export function LlmSettingsTab() {
           <div className="bg-card border border-border rounded-md shadow-lg w-full max-w-md p-5 space-y-4">
             <h3 className="text-sm font-semibold flex items-center gap-2"><KeyRound className="w-4 h-4" /> API 키 등록</h3>
             <div className="space-y-3">
-              <label className="block text-xs text-muted-foreground">
+              <label className="block text-xs text-foreground font-semibold">
                 이름 (프로필에서 credential:이름 으로 참조)
                 <input
                   value={credName}
@@ -673,7 +673,7 @@ export function LlmSettingsTab() {
                   className={cn(fieldClass, 'h-8 mt-1 w-full px-3 text-sm')}
                 />
               </label>
-              <label className="block text-xs text-muted-foreground">
+              <label className="block text-xs text-foreground font-semibold">
                 API 키
                 <input
                   value={credKey}

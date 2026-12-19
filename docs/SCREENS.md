@@ -25,12 +25,12 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 6. [DevOps — Playbook / Batch Job / 명령어](#devops--playbook--batch-job--명령어) — 5화면
 7. [업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우](#업무-관리-그룹--업무-관리-게시판--스프린트--워크플로우) — 10화면
 8. [관리 서비스 (서비스 타입/카테고리 관리)](#관리-서비스-서비스-타입카테고리-관리) — 1화면
-9. [지식 허브](#지식-허브) — 16화면
+9. [지식 허브](#지식-허브) — 15화면
 
 아래 장(章)은 작성 당시 `frontend/src/components/layout/navConfig.ts` 의 그룹 분류(클러스터/서버·인프라/
 네트워크/스토리지/DevOps/업무 관리(구 협업)/문서 관리/시스템)를 기준으로 나눴습니다.
 > **사이드바 그룹 재편(2026-10-14, D-133)**: 현재 사이드바 그룹은 작업 유형 한 축이다 — 관측 / 점검·진단 / 운영 조작 /
-> 구성·자산 / 토폴로지 / 자동화·도구(이상 platform 레일) · 업무 / 지식·문서(어시스턴트 사이드바 — 2026-12-14 전엔 상단바) · 시스템. 화면 경로는 그대로라
+> 구성·자산 / 자동화·도구(이상 platform 레일) · 업무 / 지식·문서(어시스턴트 사이드바 — 2026-12-14 전엔 상단바) · 시스템. 화면 경로는 그대로라
 > 이 문서의 장 구분은 바꾸지 않았다. 그룹별 소속은 `navConfig.ts` `GROUPS` 가 원천이다. 과거 있던
 "PEP 서비스"/"APP 서비스" 그룹과 그 화면들(`/services`, `/pep-services`, `/app-services`)은
 문서 관리 그룹과 기능이 중복되어 완전히 삭제되었다 — 아래 「관리 서비스」 참고.
@@ -112,13 +112,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | K8S 인스펙터 | `/manager/clusters/:id/inspector` | [`manager-clusters-inspector.md`](screens/manager-clusters-inspector.md) |
 | 노드 인스펙터 | `/node-inspector` | [`node-inspector.md`](screens/node-inspector.md) |
 | OS 파라미터 감시 | `/os-param-watch` | [`os-param-watch.md`](screens/os-param-watch.md) |
-| 인프라 토폴로지 | `/infra-topology` | [`infra-topology.md`](screens/infra-topology.md) |
-| Cilium BPF Trace | `/cilium-trace` | [`cilium-trace.md`](screens/cilium-trace.md) |
-| Cilium 데이터패스 | `/cilium-datapath` | [`cilium-datapath.md`](screens/cilium-datapath.md) |
-| 서비스 토폴로지 | `/service-topology` | [`service-topology.md`](screens/service-topology.md) |
-| 서비스 아키텍처 | `/service-architecture` · `/service-architecture/:clusterId` | [`service-architecture.md`](screens/service-architecture.md) |
-| 서비스 모듈 관계도 | `/architecture` | [`architecture.md`](screens/architecture.md) |
-| 패킷 흐름 분석 | `/packet-flow` | [`packet-flow.md`](screens/packet-flow.md) |
+| TCPDUMP | `/tcpdump` → `/manager/clusters/:clusterId/tcpdump` | [`manager-clusters-tcpdump.md`](screens/manager-clusters-tcpdump.md) |
 | CIDR Calculator | `/cidr` | [`cidr.md`](screens/cidr.md) |
 | 클러스터 주요 링크 | `/links` | [`links.md`](screens/links.md) |
 | mc 클라이언트 콘솔 | `/mc` | [`mc.md`](screens/mc.md) |
@@ -166,8 +160,8 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 
 ## 지식 허브
 
-> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`·
-> `/mindmap`·`/ontology`·`/trends`, `navConfig.ts`)의 진입점으로 노출된다.
+> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`,
+> `navConfig.ts`)의 진입점으로 노출된다.
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
@@ -177,13 +171,10 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | DevOps Q&A / 업무 메모 | `/ops-notes` | [`ops-notes.md`](screens/ops-notes.md) |
 | Q&A 상세 / 수정 | `/ops-notes/:id` · `/ops-notes/:id/edit` | [`ops-notes-detail.md`](screens/ops-notes-detail.md) |
 | Q&A 새로 만들기 | `/ops-notes/new` | [`ops-notes-new.md`](screens/ops-notes-new.md) |
-| 마인드맵 | `/mindmap` | [`mindmap.md`](screens/mindmap.md) |
 | 시트 목록 | `/sheets` | [`sheets.md`](screens/sheets.md) |
 | 시트 편집 | `/sheets/:id` | [`sheets-edit.md`](screens/sheets-edit.md) |
 | 차트메이커 목록 | `/chart-maker` | [`chart-maker.md`](screens/chart-maker.md) |
 | 차트메이커 편집 | `/chart-maker/new` · `/chart-maker/:id` | [`chart-maker-edit.md`](screens/chart-maker-edit.md) |
-| 온톨로지 그래프 | `/ontology` · `/ontology/:clusterId` | [`ontology.md`](screens/ontology.md) |
-| 기술 동향 다이제스트 | `/trends` | [`trends.md`](screens/trends.md) |
 | 문서 관리 | `/documents` | [`documents.md`](screens/documents.md) |
 | 문서 열람 | `/documents/:kind/:id` | [`documents-view.md`](screens/documents-view.md) |
 | 작업 가이드 | `/work-guides` · `/work-guides/new` · `/work-guides/:id` · `/work-guides/:id/edit` | [`work-guides.md`](screens/work-guides.md) |

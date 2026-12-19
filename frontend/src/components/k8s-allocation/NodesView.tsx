@@ -364,7 +364,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
     >
       <div className="flex items-center gap-2 flex-wrap px-3 py-2 border-b border-border">
         <SearchInput value={q} onChange={setQ} placeholder="노드 찾기" />
-        <label className="flex items-center gap-1 text-xs text-muted-foreground">
+        <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
           정렬
           <select value={presetOf(sort)} onChange={(e) => { const p = SORT_PRESETS.find((x) => x.id === e.target.value); if (p) setSort(p.sort); }}
             className={cn(fieldClass, 'text-sm px-1.5 py-0.5')}
@@ -390,7 +390,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
         )}
         {viewStyle === 'card' && (
           <>
-            <label className="flex items-center gap-1 text-xs text-muted-foreground">
+            <label className="flex items-center gap-1 text-xs text-foreground font-semibold">
               열 수
               <select
                 value={String(colMode)}

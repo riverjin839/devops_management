@@ -16,9 +16,8 @@ import type {
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground';
-const TD = 'px-3 py-2 align-top';
 const INPUT = cn(fieldClass, 'w-full h-7 px-2 font-mono text-xs disabled:bg-secondary disabled:cursor-not-allowed');
 
 const RESTART_LABEL: Record<ServiceConfigRestartScope, string> = {

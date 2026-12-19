@@ -576,7 +576,7 @@ export function BulkExecPage() {
                         className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-y')}
                       />
                       <div className="mt-1 flex items-center gap-3 flex-wrap">
-                        <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer hover:text-foreground">
+                        <label className="flex items-center gap-1 text-xs text-foreground cursor-pointer hover:text-foreground font-semibold">
                           <Upload className="w-3 h-3" aria-hidden /> 파일에서 불러오기
                           <input
                             type="file"

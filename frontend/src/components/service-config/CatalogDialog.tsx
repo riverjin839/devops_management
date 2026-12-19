@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { EmptyState, LoadingState, useToast } from '@/components/common';
+import { EmptyState, ExpandButton, LoadingState, useToast } from '@/components/common';
 import { useSaveServiceConfigCatalogItem, useServiceConfigCatalog } from '@/hooks/useServiceConfig';
 import { formatApiError, cn } from '@/lib/utils';
 import type { ServiceConfigCatalogItem, ServiceConfigVersionRule } from '@/types';
@@ -182,8 +182,8 @@ export function CatalogDialog({ open, isAdmin, service, serviceLabel, detectedVe
             <div className="w-64 shrink-0 flex flex-col gap-2 min-h-0">
               <div className="flex gap-1.5">
                 <input className={INPUT} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="키 검색" aria-label="항목 검색" />
-                <Button size="sm" variant="outline" disabled={readOnly} onClick={() => setSelected('new')}
-                  title={readOnly ? '관리자만 항목을 추가할 수 있습니다' : '새 항목 추가'} aria-label="새 항목 추가"><Plus /></Button>
+                <ExpandButton variant="outline" icon={<Plus />} label="새 항목" disabled={readOnly} onClick={() => setSelected('new')}
+                  title={readOnly ? '관리자만 항목을 추가할 수 있습니다' : '새 항목'} />
               </div>
               <ul className="flex-1 overflow-y-auto border border-border rounded-md divide-y divide-border">
                 {shown.map((i) => (

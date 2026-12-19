@@ -23,7 +23,7 @@ export function GatewayOptionsFields({
   return (
     <div className="mt-3 grid grid-cols-2 gap-3">
       {isOpenAi && (
-        <label className="block text-xs text-muted-foreground col-span-2">
+        <label className="block text-xs text-foreground col-span-2 font-semibold">
           API 경로
           <input
             value={form.apiPath ?? '/v1'}
@@ -37,7 +37,7 @@ export function GatewayOptionsFields({
           </span>
         </label>
       )}
-      <label className="block text-xs text-muted-foreground col-span-2">
+      <label className="block text-xs text-foreground col-span-2 font-semibold">
         Host 헤더
         <input
           value={form.hostHeader ?? ''}
@@ -71,7 +71,7 @@ export function GatewayOptionsFields({
         검증을 끄는 것은 임시 조치다 — 사내 CA 는 아래 CA 번들 경로로 지정한다. 프록시는 파드의 HTTP(S)_PROXY·NO_PROXY 를
         따른다. 내부 GPU 게이트웨이가 프록시 밖이면 끈다.
       </span>
-      <label className="block text-xs text-muted-foreground col-span-2">
+      <label className="block text-xs text-foreground col-span-2 font-semibold">
         CA 번들 경로
         <input
           value={form.caBundle ?? ''}
@@ -82,7 +82,7 @@ export function GatewayOptionsFields({
         />
         <span className={helpCls}>backend·celery 파드 안 경로(Secret/ConfigMap 마운트). 비우면 기본 CA 를 쓴다.</span>
       </label>
-      <label className="block text-xs text-muted-foreground col-span-1">
+      <label className="block text-xs text-foreground col-span-1 font-semibold">
         인증 헤더 이름
         <input
           value={form.authHeader ?? 'Authorization'}
@@ -91,7 +91,7 @@ export function GatewayOptionsFields({
           className={inputCls}
         />
       </label>
-      <label className="block text-xs text-muted-foreground col-span-1">
+      <label className="block text-xs text-foreground col-span-1 font-semibold">
         인증 스킴
         <input
           value={form.authScheme ?? 'Bearer'}

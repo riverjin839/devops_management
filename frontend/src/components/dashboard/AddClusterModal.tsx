@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useCreateCluster } from '@/hooks/useCluster';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { StepSlide } from '@/components/common/StepSlide';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 
@@ -251,6 +252,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
 
         {/* ── Content ── */}
         <div className="px-6 py-5 overflow-y-auto max-h-[calc(90vh-200px)]">
+          <StepSlide step={step}>
 
           {/* Step 0: Provider selection */}
           {step === 0 && (
@@ -495,6 +497,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
               />
             </div>
           )}
+          </StepSlide>
 
           {/* Error */}
           {error && (

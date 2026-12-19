@@ -78,7 +78,7 @@ export function AnalysisScopePanel() {
     >
 
       <div className="px-4 py-3 flex flex-wrap items-center gap-4 border-b border-border text-sm">
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2 text-xs text-foreground font-semibold">
           디바운스(초)
           <input
             type="number" min={0} max={86400}
@@ -87,7 +87,7 @@ export function AnalysisScopePanel() {
             className={cn(fieldClass, 'w-24 h-8 px-2 text-sm')}
           />
         </label>
-        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+        <label className="flex items-center gap-2 text-xs text-foreground font-semibold">
           전역 시간당 최대 분석
           <input
             type="number" min={1} max={1000}

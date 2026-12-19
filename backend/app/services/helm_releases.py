@@ -64,14 +64,19 @@ def summary(r: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def list_releases(api_client: Any, namespace: str | None = None) -> list[dict[str, Any]]:
-    """릴리스마다 최신 리비전 하나. superseded 는 최신일 수 없으니 라벨로 걸러 읽는 양을 줄인다."""
+def latest_records(api_client: Any, namespace: str | None = None) -> list[dict[str, Any]]:
+    """릴리스마다 최신 리비전 원본 하나. superseded 는 최신일 수 없으니 라벨로 걸러 읽는 양을 줄인다."""
     latest: dict[tuple[str, str], dict[str, Any]] = {}
     for r in _list(api_client, namespace, "owner=helm,status!=superseded"):
         key = (r.get("namespace"), r.get("name"))
         if key not in latest or r.get("version", 0) > latest[key].get("version", 0):
             latest[key] = r
-    return sorted((summary(r) for r in latest.values()), key=lambda s: (s["namespace"] or "", s["name"] or ""))
+    return list(latest.values())
+
+
+def list_releases(api_client: Any, namespace: str | None = None) -> list[dict[str, Any]]:
+    return sorted((summary(r) for r in latest_records(api_client, namespace)),
+                  key=lambda s: (s["namespace"] or "", s["name"] or ""))
 
 
 def history(api_client: Any, namespace: str, name: str) -> list[dict[str, Any]]:

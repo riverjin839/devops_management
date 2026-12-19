@@ -29,7 +29,7 @@ import { fieldClass } from '@/components/ui/input';
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
-const th = 'text-left px-2 py-1.5 font-medium text-muted-foreground whitespace-nowrap select-none';
+const th = 'text-left px-2 py-1.5 font-semibold text-foreground whitespace-nowrap select-none';
 const td = 'px-2 py-1.5 align-top';
 
 type TabId = 'summary' | 'detail' | 'owner' | 'publish';
@@ -362,28 +362,28 @@ export function WeeklyReportPage() {
       <MacCard title="보고서 필터">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           <div>
-            <label htmlFor={`${filterId}-component`} className="block text-xs font-medium text-muted-foreground mb-1">구분(component)</label>
+            <label htmlFor={`${filterId}-component`} className="block text-xs font-semibold text-foreground mb-1">구분(component)</label>
             <select id={`${filterId}-component`} className={inputCls} value={fComponent} onChange={(e) => setFComponent(e.target.value)}>
               <option value="">전체</option>
               {componentOptions.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor={`${filterId}-assignee`} className="block text-xs font-medium text-muted-foreground mb-1">담당자</label>
+            <label htmlFor={`${filterId}-assignee`} className="block text-xs font-semibold text-foreground mb-1">담당자</label>
             <select id={`${filterId}-assignee`} className={inputCls} value={fAssignee} onChange={(e) => setFAssignee(e.target.value)}>
               <option value="">전체</option>
               {assigneeOptions.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor={`${filterId}-status`} className="block text-xs font-medium text-muted-foreground mb-1">상태</label>
+            <label htmlFor={`${filterId}-status`} className="block text-xs font-semibold text-foreground mb-1">상태</label>
             <select id={`${filterId}-status`} className={inputCls} value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
               <option value="">전체</option>
               {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor={`${filterId}-search`} className="block text-xs font-medium text-muted-foreground mb-1">검색</label>
+            <label htmlFor={`${filterId}-search`} className="block text-xs font-semibold text-foreground mb-1">검색</label>
             <div className="relative">
               <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
               <input id={`${filterId}-search`} className={`${inputCls} pl-8`} placeholder="task · 이슈 · 비고 · Jira 키"

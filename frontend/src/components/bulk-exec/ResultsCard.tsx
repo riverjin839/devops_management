@@ -144,19 +144,19 @@ export function ResultsCard({
               <thead>
                 <tr className="border-b border-border bg-muted/30 text-left">
                   <th><span className="sr-only">펼치기</span></th>
-                  <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">호스트
+                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">호스트
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('host', e)} onDoubleClick={() => detailColW.autoFit('host')} />
                   </th>
-                  <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">상태
+                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">상태
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('status', e)} onDoubleClick={() => detailColW.autoFit('status')} />
                   </th>
-                  <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">exit
+                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">exit
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('exit', e)} onDoubleClick={() => detailColW.autoFit('exit')} />
                   </th>
-                  <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">소요
+                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">소요
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('dur', e)} onDoubleClick={() => detailColW.autoFit('dur')} />
                   </th>
-                  <th className="relative px-3 py-2 text-sm font-medium text-muted-foreground">요약
+                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">요약
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('summary', e)} onDoubleClick={() => detailColW.autoFit('summary')} />
                   </th>
                 </tr>

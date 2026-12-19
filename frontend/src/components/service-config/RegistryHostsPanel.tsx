@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
-import { EmptyState, InfoHint } from '@/components/common';
+import { EmptyState, ExpandButton, InfoHint } from '@/components/common';
 import type { RegistryFileRow, RegistryHostEntry, RegistryHostForm, RegistryHostsEntry, RegistryHostsView, ServiceConfigLevel } from '@/types';
 import { emptyForm, emptyHost, lineDiff, renderHostsToml } from './registryToml';
 import { entryText, type RegistryDraft } from './useRegistryDraft';
@@ -12,7 +12,7 @@ import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 const INPUT = cn(fieldClass, 'w-full h-7 px-2.5 text-sm font-mono disabled:bg-secondary disabled:cursor-not-allowed');
-const TH = 'text-left px-2 py-1.5 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
+const TH = 'text-left px-2 py-1.5 text-xs font-semibold text-foreground border-b border-border whitespace-nowrap';
 const TD = 'px-2 py-1.5 border-b border-border align-top text-xs';
 const CAPS = ['pull', 'resolve', 'push'] as const;
 const KIND_LABEL: Record<RegistryFileRow['kind'], string> = {
@@ -113,8 +113,8 @@ export function RegistryHostsPanel({ registry, draft, groupMode, editable, lockR
           <input value={newNs} onChange={(e) => setNewNs(e.target.value)} disabled={!editable} placeholder="레지스트리 (예 harbor.local:5000)"
             aria-label="새 레지스트리 이름" className={INPUT}
             onKeyDown={(e) => { if (e.key === 'Enter') addRegistry(); }} />
-          <Button size="sm" variant="outline" disabled={!editable || !NS_RE.test(newNs.trim()) || names.includes(newNs.trim())}
-            onClick={addRegistry} title={lockReason ?? '레지스트리 추가'} aria-label="레지스트리 추가"><Plus /></Button>
+          <ExpandButton variant="outline" icon={<Plus />} label="레지스트리 추가" disabled={!editable || !NS_RE.test(newNs.trim()) || names.includes(newNs.trim())}
+            onClick={addRegistry} title={lockReason ?? '레지스트리 추가'} />
         </div>
         {registry.dirs.length > 0 && <p className="px-3 pb-2 text-xs text-muted-foreground font-mono break-all">{registry.dirs.join(' · ')}</p>}
       </MacCard>
@@ -176,7 +176,7 @@ function RegistryDetail({ ns, reg, draft, groupMode, editable, lockReason, versi
           {!entry && !inherited && !removed && reg && !reg.inVersion && (
             <p className="mb-2 text-xs text-muted-foreground">노드에만 있고 {versionLabel} 에는 없는 레지스트리 — 고치면 버전에 추가됩니다(인증서 파일은 담기지 않음).</p>
           )}
-          <label className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 mb-2 text-xs text-muted-foreground">
+          <label className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 mb-2 text-xs text-foreground font-semibold">
             server
             <input className={INPUT} value={form.server ?? ''} disabled={!canEdit || removed} placeholder="비우면 레지스트리 이름에서 유도"
               onChange={(e) => update({ ...form, server: e.target.value || null })} aria-label="server" />
@@ -203,7 +203,7 @@ function RegistryDetail({ ns, reg, draft, groupMode, editable, lockReason, versi
                   </label>
                 ))}
               </div>
-              <label className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 text-xs text-muted-foreground">
+              <label className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 text-xs text-foreground font-semibold">
                 CA 경로
                 <input className={INPUT} disabled={!canEdit || removed} placeholder="비우면 시스템 CA"
                   value={Array.isArray(h.ca) ? h.ca.join(', ') : h.ca ?? ''}

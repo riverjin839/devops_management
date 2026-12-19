@@ -349,7 +349,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
             </div>
             {script.kind === 'ansible_playbook' && (
               <div className="pt-2 border-t border-border">
-                <label className="text-xs text-muted-foreground block mb-1 space-y-1">
+                <label className="text-xs text-foreground block mb-1 space-y-1 font-semibold">
                   <span className="block">인벤토리 (선택 — 비워두면 테스트 실행 시 대상 호스트 1개로 자동 생성)</span>
                   <textarea
                     value={inventoryContent}

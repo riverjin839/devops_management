@@ -52,7 +52,7 @@ function rowStatus(row: DocIndexRow): ReactNode {
 }
 
 /**
- * 문서 허브 (`/documents`) — 흩어진 문서 종류(문서·시트·운영 노트·명령어·마인드맵·위키·아키텍처·운영 리포트·트렌드)를
+ * 문서 허브 (`/documents`) — 흩어진 문서 종류(문서·시트·운영 노트·명령어·위키·운영 리포트)를
  * 한 시트로 모은다(`GET /docs/index`, 설계 `docs/02-design/documents-hub`). 문제 행이 먼저, 정상은 접는다.
  * 문서(WorkGuide) 행만 Confluence 가져오기/게시/재동기화 동작을 가진다.
  */
@@ -172,7 +172,7 @@ export function DocumentsPage() {
     <PageShell density="hub" className="space-y-4">
       <PageHeader
         title="문서 관리"
-        titleExtra={<InfoHint label="문서 관리" text={'흩어진 문서(문서·시트·운영 노트·명령어·마인드맵·위키·아키텍처·운영 리포트)를 한 표로 봅니다.\n문서는 Confluence 와 동기화하고, 가져온 문서는 AI 검색·LLM 학습 소스로 편입됩니다.\n트렌드는 종류에서 골랐을 때만 보입니다.'} />}
+        titleExtra={<InfoHint label="문서 관리" text={'흩어진 문서(문서·시트·운영 노트·명령어·위키·운영 리포트)를 한 표로 봅니다.\n문서는 Confluence 와 동기화하고, 가져온 문서는 AI 검색·LLM 학습 소스로 편입됩니다.\n트렌드는 종류에서 골랐을 때만 보입니다.'} />}
         actions={
           <>
           <Popover open={newOpen} onOpenChange={setNewOpen}>

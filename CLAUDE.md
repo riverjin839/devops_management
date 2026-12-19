@@ -20,7 +20,7 @@ This file provides essential context for AI assistants (Claude and others) worki
 - K8s cluster monitoring and operations (original core)
 - Infrastructure management (servers, network, storage, GPU roadmap)
 - Team collaboration (work items, workflows, members)
-- Knowledge sharing (documentation, AI analysis, ontology)
+- Knowledge sharing (documentation, AI analysis, LLM wiki)
 
 Originally "K8s Daily Monitor" (DevOps Management), redefined as Platform Engineering Portal in May 2026.
 
@@ -80,6 +80,7 @@ cd frontend && npm run lint && npx tsc --noEmit && npm run build   # lint 는 --
 cd backend  && pytest -v                                           # 실행 중인 PostgreSQL 필요
 python3 scripts/docs/check_docs_sync.py                            # 문서 동기화 검사
 python3 scripts/ui/check_dialogs.py                                # 모달 어댑터 검사(R-2)
+python3 scripts/ui/check_sheets.py                                 # 표 공용 시트 상수 검사(D-267)
 ```
 
 - 로컬 DB 를 따로 쓰려면 `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/k8s_monitor_test pytest -v`.

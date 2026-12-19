@@ -72,7 +72,7 @@ export function SelfAssigneePanel({ onSaved, onChangePassword }: { onSaved?: () 
 
   const field = (key: keyof Assignee, label: string, placeholder: string, required = false) => (
     <div>
-      <label htmlFor={f(key)} className="block text-xs font-medium text-muted-foreground mb-1">
+      <label htmlFor={f(key)} className="block text-xs font-semibold text-foreground mb-1">
         {label}{required && <span className="text-status-critical ml-0.5" aria-hidden>*</span>}
       </label>
       <input

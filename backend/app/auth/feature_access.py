@@ -1,6 +1,6 @@
 """화면별 접근 제어(feature access) — 서버 측 강제.
 
-Settings "접근 제어" 가 저장하는 ``app_settings['feature_access']`` 는 라우트 경로(예: ``/mindmap``)를
+Settings "접근 제어" 가 저장하는 ``app_settings['feature_access']`` 는 라우트 경로(예: ``/chart-maker``)를
 키로 쓰는 규칙 맵이다. 이전에는 프론트(``canAccessFeature``)만 이 맵을 평가해 화면을 숨겼고,
 같은 데이터를 주는 API 는 인증만 통과하면 누구에게나 응답했다 — UI 가드일 뿐 격리가 아니었다.
 
@@ -47,12 +47,8 @@ FEATURE_API_PATTERNS: dict[str, tuple[str, ...]] = {
     # lake-service-types 는 Settings 에서도 편집하므로 제외.
     "/lake-services": (r"^/lake-services(/|$)",),
     "/common-services": (r"^/common-services(/|$)",),
-    "/mindmap": (r"^/mindmaps(/|$)",),
-    "/ontology": (r"^/ontology(/|$)",),
-    "/trends": (r"^/trends(/|$)",),
-    "/service-topology": (r"^/service-topology(/|$)",),
-    "/service-architecture": (r"^/architecture-docs(/|$)",),
-    # /agent/health 는 아키텍처 화면도 쓰므로 대화 API 만 묶는다.
+    "/tcpdump": (r"^/tcpdump(/|$)",),
+    # /agent/health 는 상태 확인용이라 대화 API 만 묶는다.
     "/agent-chat": (r"^/agent/(chat|conversations)(/|$)",),
     "/chart-maker": (r"^/chart-maker(/|$)",),
 }

@@ -179,7 +179,7 @@ export function LdapSettingsPanel() {
             <legend className="mb-1 text-xs font-medium">서버</legend>
             <div>
               <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('urls')} className="block text-xs text-muted-foreground">서버 주소</label>
+                <label htmlFor={f('urls')} className="block text-xs text-foreground font-semibold">서버 주소</label>
                 <InfoHint label="서버 주소" text={'한 줄에 하나. 앞 서버에 연결되지 않을 때만 다음 서버를 시도한다'} />
               </div>
               <textarea id={f('urls')} rows={2} value={draft.serverUrls}
@@ -199,7 +199,7 @@ export function LdapSettingsPanel() {
                 <InfoHint label="TLS 인증서 검증" text="끄면 중간자 공격에 노출된다" />
               </label>
               <div>
-                <label htmlFor={f('timeout')} className="block text-xs text-muted-foreground mb-1">타임아웃(초, 서버당)</label>
+                <label htmlFor={f('timeout')} className="block text-xs text-foreground mb-1 font-semibold">타임아웃(초, 서버당)</label>
                 <input id={f('timeout')} type="number" min={1} max={60} value={draft.timeoutSeconds}
                   onChange={(e) => set('timeoutSeconds', e.target.value)} className={`${inputCls} w-24`} />
               </div>
@@ -211,7 +211,7 @@ export function LdapSettingsPanel() {
             </div>
             <div className="sm:col-span-2">
               <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('ca')} className="block text-xs text-muted-foreground">사설 CA 인증서 PEM (선택)</label>
+                <label htmlFor={f('ca')} className="block text-xs text-foreground font-semibold">사설 CA 인증서 PEM (선택)</label>
                 <InfoHint label="사설 CA 인증서 PEM (선택)" text={'사내 CA 가 서명한 디렉터리 인증서를 검증할 때. 비우면 시스템 신뢰 저장소를 쓴다'} />
               </div>
               <textarea id={f('ca')} rows={2} value={draft.caCertPem}
@@ -238,7 +238,7 @@ export function LdapSettingsPanel() {
               {draft.bindMode === 'direct' ? (
                 <div className="sm:col-span-2">
                   <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('tpl')} className="block text-xs text-muted-foreground">바인드 DN 템플릿</label>
+                <label htmlFor={f('tpl')} className="block text-xs text-foreground font-semibold">바인드 DN 템플릿</label>
                 <InfoHint label="바인드 DN 템플릿" text={'{username} 자리에 로그인 아이디가 들어간다. DN 형식이면 특수 문자를 escape 하고, UPN 형식이면 @·\\ 등이 든 아이디를 거절한다'} />
               </div>
                   <input id={f('tpl')} className={`${inputCls} font-mono`} value={draft.bindDnTemplate}
@@ -249,7 +249,7 @@ export function LdapSettingsPanel() {
                 <>
                   <div>
                     <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('svc')} className="block text-xs text-muted-foreground">서비스 계정 DN</label>
+                <label htmlFor={f('svc')} className="block text-xs text-foreground font-semibold">서비스 계정 DN</label>
                 <InfoHint label="서비스 계정 DN" text={'비우면 익명 바인드로 검색한다(디렉터리가 허용할 때만)'} />
               </div>
                     <input id={f('svc')} className={`${inputCls} font-mono`} value={draft.serviceBindDn}
@@ -257,13 +257,13 @@ export function LdapSettingsPanel() {
                       placeholder="cn=svc-pep,ou=service,dc=corp,dc=example" />
                   </div>
                   <div>
-                    <label htmlFor={f('svcpw')} className="block text-xs text-muted-foreground mb-1">서비스 계정 비밀번호</label>
+                    <label htmlFor={f('svcpw')} className="block text-xs text-foreground mb-1 font-semibold">서비스 계정 비밀번호</label>
                     <input id={f('svcpw')} type="password" autoComplete="new-password" className={`${inputCls} font-mono`}
                       value={draft.bindPassword} disabled={draft.clearBindPassword}
                       onChange={(e) => set('bindPassword', e.target.value)}
                       placeholder={data?.hasBindPassword ? '저장됨 — 바꿀 때만 입력' : '입력'} />
                     {data?.hasBindPassword && (
-                      <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                      <label className="mt-1 flex items-center gap-2 text-xs text-foreground font-semibold">
                         <input type="checkbox" checked={draft.clearBindPassword}
                           onChange={(e) => set('clearBindPassword', e.target.checked)} />
                         저장된 비밀번호 삭제
@@ -273,13 +273,13 @@ export function LdapSettingsPanel() {
                 </>
               )}
               <div>
-                <label htmlFor={f('base')} className="block text-xs text-muted-foreground mb-1">사용자 검색 base</label>
+                <label htmlFor={f('base')} className="block text-xs text-foreground mb-1 font-semibold">사용자 검색 base</label>
                 <input id={f('base')} className={`${inputCls} font-mono`} value={draft.userSearchBase}
                   onChange={(e) => set('userSearchBase', e.target.value)} placeholder="ou=people,dc=corp,dc=example" />
               </div>
               <div>
                 <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('filter')} className="block text-xs text-muted-foreground">사용자 검색 필터</label>
+                <label htmlFor={f('filter')} className="block text-xs text-foreground font-semibold">사용자 검색 필터</label>
                 <InfoHint label="사용자 검색 필터" text={`아이디는 escape 해서 넣는다.${draft.bindMode === 'direct' ? ' 직접 바인드에서는 UPN 템플릿일 때 속성·그룹을 읽는 데만 쓴다' : ''}`} />
               </div>
                 <input id={f('filter')} className={`${inputCls} font-mono`} value={draft.userSearchFilter}
@@ -291,23 +291,23 @@ export function LdapSettingsPanel() {
           <fieldset className="grid gap-3 sm:grid-cols-3">
             <legend className="mb-1 text-xs font-medium">속성 매핑</legend>
             <div>
-              <label htmlFor={f('dname')} className="block text-xs text-muted-foreground mb-1">표시 이름</label>
+              <label htmlFor={f('dname')} className="block text-xs text-foreground mb-1 font-semibold">표시 이름</label>
               <input id={f('dname')} className={`${inputCls} font-mono`} value={draft.displayNameAttribute}
                 onChange={(e) => set('displayNameAttribute', e.target.value)} placeholder="displayName" />
             </div>
             <div>
-              <label htmlFor={f('mail')} className="block text-xs text-muted-foreground mb-1">이메일</label>
+              <label htmlFor={f('mail')} className="block text-xs text-foreground mb-1 font-semibold">이메일</label>
               <input id={f('mail')} className={`${inputCls} font-mono`} value={draft.emailAttribute}
                 onChange={(e) => set('emailAttribute', e.target.value)} placeholder="mail" />
             </div>
             <div>
-              <label htmlFor={f('gattr')} className="block text-xs text-muted-foreground mb-1">그룹 속성</label>
+              <label htmlFor={f('gattr')} className="block text-xs text-foreground mb-1 font-semibold">그룹 속성</label>
               <input id={f('gattr')} className={`${inputCls} font-mono`} value={draft.groupAttribute}
                 onChange={(e) => set('groupAttribute', e.target.value)} placeholder="memberOf" />
             </div>
             <div className="sm:col-span-3">
               <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('groups')} className="block text-xs text-muted-foreground">허용 그룹 DN (선택)</label>
+                <label htmlFor={f('groups')} className="block text-xs text-foreground font-semibold">허용 그룹 DN (선택)</label>
                 <InfoHint label="허용 그룹 DN (선택)" text={'한 줄에 하나. 비우면 제한 없음. 사용자 항목의 그룹 속성(직접 소속)과 대소문자 무시로 비교한다'} />
               </div>
               <textarea id={f('groups')} rows={2} value={draft.allowedGroups}
@@ -358,7 +358,7 @@ export function LdapSettingsPanel() {
 
           <div className="flex flex-wrap items-end justify-end gap-2">
             <div className="mr-auto">
-              <label htmlFor={f('tuser')} className="block text-xs text-muted-foreground mb-1">테스트 사용자명 (선택)</label>
+              <label htmlFor={f('tuser')} className="block text-xs text-foreground mb-1 font-semibold">테스트 사용자명 (선택)</label>
               <input id={f('tuser')} className={`${inputCls} w-48 font-mono`} value={testUsername}
                 onChange={(e) => setTestUsername(e.target.value)} placeholder="비밀번호 없이 검색만" />
             </div>

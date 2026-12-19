@@ -93,11 +93,6 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(minute="*"),
         "options": {"expires": 55},
     },
-    # 기술 트렌드 수집 (07:00 KST)
-    "daily-trend-collect": {
-        "task": "app.celery_app.run_trend_collect",
-        "schedule": crontab(hour=7, minute=0),
-    },
     # 리소스 수 스냅샷 — 주기는 운영자가 설정(AppSetting cron). 매분 디스패처가 cron 매치 시 수집.
     "resource-count-snapshot-dispatcher": {
         "task": "app.celery_app.dispatch_resource_count_snapshot",
@@ -114,11 +109,6 @@ celery_app.conf.beat_schedule = {
     "cluster-item-dispatcher": {
         "task": "app.celery_app.run_cluster_item_dispatcher",
         "schedule": crontab(minute=0),
-    },
-    # 서비스 아키텍처 문서 현행화 — 주기는 운영자 설정(AppSetting cron). 매분 디스패처 평가.
-    "arch-doc-sync-dispatcher": {
-        "task": "app.celery_app.dispatch_architecture_doc_sync",
-        "schedule": crontab(minute="*"),
     },
     # 주간보고 자동 생성 — 설정 cron(기본 금 17:00) 평가 후 Confluence 게시.
     "weekly-report-dispatcher": {
@@ -524,195 +514,6 @@ def dispatch_resource_count_snapshot(self):
         rcs.set_schedule(db, sch["enabled"], cron_expr, last_run_at=datetime.now(_tz.utc).isoformat())
         return {"dispatched": True, "fired_at": now_aware.isoformat()}
     finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.sync_all_architecture_docs", ignore_result=True)
-def sync_all_architecture_docs(self):
-    """auto_sync_enabled 문서 전체 현행화 — 문서 하나의 실패가 배치를 막지 않는다."""
-    import logging
-    from app.database import SessionLocal
-    from app.models import LakeService
-    from app.models.service_arch_doc import ServiceArchDoc
-    from app.services import architecture_doc_service as ads
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    synced, failed = 0, 0
-    try:
-        docs = (
-            db.query(ServiceArchDoc)
-            .filter(ServiceArchDoc.auto_sync_enabled.is_(True))
-            .all()
-        )
-        for doc in docs:
-            service = db.query(LakeService).filter(
-                LakeService.id == doc.lake_service_id, LakeService.enabled.is_(True)
-            ).first()
-            if service is None:
-                continue
-            try:
-                res = ads.sync_doc(db, service, triggered_by="scheduled")
-                if res.last_sync_status == "failed":
-                    failed += 1
-                else:
-                    synced += 1
-            except Exception as e:  # noqa: BLE001
-                db.rollback()
-                failed += 1
-                log.exception("arch doc scheduled sync 실패 service=%s: %s", doc.lake_service_id, e)
-        return {"synced": synced, "failed": failed}
-    finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.dispatch_architecture_doc_sync", ignore_result=True)
-def dispatch_architecture_doc_sync(self):
-    """운영자 설정 cron 에 맞춰 아키텍처 문서 현행화 트리거(매분 평가).
-
-    리소스 스냅샷 디스패처와 동일 — croniter + tz + last_run 앵커로 cron 틱당 최대 1회.
-    """
-    import logging
-    from datetime import datetime, timedelta, timezone as _tz
-    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
-
-    from app.config import settings
-    from app.database import SessionLocal
-    from app.services import architecture_doc_service as ads
-
-    log = logging.getLogger(__name__)
-    try:
-        from croniter import croniter
-    except ImportError:
-        return {"dispatched": False, "reason": "croniter_missing"}
-
-    try:
-        tz = ZoneInfo(settings.batch_jobs_timezone)
-    except (ZoneInfoNotFoundError, ValueError, OSError):
-        tz = ZoneInfo("Asia/Seoul")
-
-    db = SessionLocal()
-    try:
-        sch = ads.get_schedule(db)
-        if not sch.get("enabled"):
-            return {"dispatched": False, "reason": "disabled"}
-        cron_expr = (sch.get("cron") or "").strip()
-        if not croniter.is_valid(cron_expr):
-            return {"dispatched": False, "reason": "invalid_cron"}
-
-        now_aware = datetime.now(_tz.utc).astimezone(tz)
-        now_naive = now_aware.replace(tzinfo=None)
-        last = sch.get("last_run_at")
-        if last:
-            try:
-                anchor = datetime.fromisoformat(last).astimezone(tz).replace(tzinfo=None)
-            except Exception:  # noqa: BLE001
-                anchor = now_naive - timedelta(days=1)
-        else:
-            anchor = now_naive - timedelta(days=1)
-
-        try:
-            next_fire = croniter(cron_expr, anchor).get_next(datetime)
-        except Exception:  # noqa: BLE001
-            return {"dispatched": False, "reason": "cron_eval_error"}
-
-        if next_fire > now_naive:
-            return {"dispatched": False, "reason": "not_due", "next_fire": next_fire.isoformat()}
-
-        sync_all_architecture_docs.delay()
-        ads.set_schedule(db, sch["enabled"], cron_expr, last_run_at=datetime.now(_tz.utc).isoformat())
-        return {"dispatched": True, "fired_at": now_aware.isoformat()}
-    finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.generate_arch_doc_llm", ignore_result=True)
-def generate_arch_doc_llm(self, doc_id: str):
-    """아키텍처 문서 LLM enrichment — 최초 sync 시 백그라운드 1회 (fail-safe).
-
-    LLM 호출은 ``generate_llm_content`` 안에서 클러스터 소유 테넌트의 라우팅 컨텍스트로 감싼다
-    (수동 재생성과 같은 경로, 정책 ⑨). 예기치 않은 예외로 끝나면 pending 에 고착되지 않게
-    llm_status=error + 사유를 남긴다(남기지 못해도 조회 시 10분 후 error 로 복구된다).
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.models import LakeService
-    from app.models.service_arch_doc import ServiceArchDoc
-    from app.services import architecture_doc_service as ads
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        doc = db.query(ServiceArchDoc).filter(ServiceArchDoc.id == doc_id).first()
-        if doc is None:
-            return {"error": "doc not found", "doc_id": doc_id}
-        service = db.query(LakeService).filter(LakeService.id == doc.lake_service_id).first()
-        if service is None:
-            return {"error": "service not found", "doc_id": doc_id}
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            doc = loop.run_until_complete(ads.generate_llm_content(db, doc, service))
-        finally:
-            loop.close()
-        return {"doc_id": doc_id, "llm_status": doc.llm_status}
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        log.exception("generate_arch_doc_llm 실패 doc=%s: %s", doc_id, e)
-        try:
-            stuck = db.query(ServiceArchDoc).filter(ServiceArchDoc.id == doc_id).first()
-            if stuck is not None and stuck.llm_status == "pending":
-                ads.record_llm_failure(
-                    db, stuck, status="error",
-                    message=f"AI 분석 작업이 예외로 중단됐습니다: {str(e)[:200]}", code="task_exception",
-                )
-                db.commit()
-        except Exception:  # noqa: BLE001
-            db.rollback()
-            log.warning("generate_arch_doc_llm: 실패 상태 기록 실패 doc=%s", doc_id, exc_info=True)
-        return {"error": str(e)[:200], "doc_id": doc_id}
-    finally:
-        db.close()
-
-
-@celery_app.task(bind=True, name="app.celery_app.run_trend_collect", ignore_result=True)
-def run_trend_collect(self):
-    """매일 07:00 KST 기술 트렌드 수집 — 증분(소스별 마지막 성공 수집 이후분만, A-10).
-
-    화면의 수동 수집과 같은 다이제스트 락을 쓴다 — 이미 수집 중이면 건너뛴다(중복 삽입 방지, A-9).
-    """
-    import logging
-    from datetime import date as _date
-
-    from app.database import SessionLocal
-    from app.services.trends.collect_lock import collect_lock
-    from app.services.trends.trend_service import TrendService
-
-    today = _date.today()
-    token = collect_lock.acquire(today)
-    if token is None:
-        logging.getLogger(__name__).info("run_trend_collect: %s 다이제스트를 이미 수집 중 — 건너뜀", today)
-        return {"digest_date": str(today), "status": "skipped", "reason": "이미 수집 중입니다"}
-
-    db = SessionLocal()
-    loop = asyncio.new_event_loop()
-    try:
-        asyncio.set_event_loop(loop)
-        svc = TrendService(db)
-        digest = loop.run_until_complete(
-            svc.run_daily_collect(today, lookback_days=None, lock_token=token)
-        )
-        token = None  # run_daily_collect 가 해제했다
-        return {
-            "digest_date": str(digest.digest_date),
-            "status": digest.status,
-            "item_count": digest.item_count,
-            "error_message": digest.error_message,
-        }
-    finally:
-        if token is not None:
-            collect_lock.release(today, token)
-        loop.close()
         db.close()
 
 
@@ -1823,48 +1624,6 @@ def compute_ops_note_embedding(self, ops_note_id: str):
         db.close()
 
 
-@celery_app.task(bind=True, name="app.celery_app.compute_ontology_event_embedding")
-def compute_ontology_event_embedding(self, ontology_event_id: str):
-    """OntologyEvent(구성변경 영향분석 이벤트) 제목+설명 임베딩을 비동기로 계산·저장.
-
-    ontology 라우터의 `analyze_config_change_impact` 가 이벤트 커밋 직후 .delay() 로
-    큐잉한다(best-effort — compute_ops_note_embedding 과 동일 패턴). RAG 근거 인용에서
-    "과거 이런 구성 변경이 이런 영향을 미쳤다"는 사내 이력으로 검색된다.
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.models.ontology import OntologyEvent
-    from app.services.embedding_service import build_embedding_text, embedding_service
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        event = db.query(OntologyEvent).filter(OntologyEvent.id == ontology_event_id).first()
-        if event is None:
-            return {"ontology_event_id": ontology_event_id, "skipped": True, "reason": "not found"}
-
-        text = build_embedding_text(event.title, event.description)
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            vector = loop.run_until_complete(embedding_service.embed(text))
-        finally:
-            loop.close()
-
-        if vector is None:
-            return {"ontology_event_id": ontology_event_id, "skipped": True, "reason": "embedding unavailable"}
-
-        event.embedding = vector
-        db.commit()
-        return {"ontology_event_id": ontology_event_id, "dim": len(vector)}
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        log.exception("compute_ontology_event_embedding failed (%s): %s", ontology_event_id, e)
-        return {"ontology_event_id": ontology_event_id, "error": str(e)[:200]}
-    finally:
-        db.close()
-
-
 @celery_app.task(bind=True, name="app.celery_app.backfill_embeddings", ignore_result=True,
                  time_limit=3600, soft_time_limit=3500)
 def backfill_embeddings(self):
@@ -1879,7 +1638,7 @@ def backfill_embeddings(self):
 
     log = logging.getLogger(__name__)
     db = SessionLocal()
-    stats = {"work_items": 0, "work_guides": 0, "ops_notes": 0, "ontology_events": 0, "errors": 0}
+    stats = {"work_items": 0, "work_guides": 0, "ops_notes": 0, "errors": 0}
 
     def _embed_sync(text: str):
         loop = asyncio.new_event_loop()
@@ -1893,14 +1652,12 @@ def backfill_embeddings(self):
         from app.models.work_item import WorkItem
         from app.models.work_guide import WorkGuide
         from app.models.ops_note import OpsNote
-        from app.models.ontology import OntologyEvent
 
         targets = [
             ("work_items", WorkItem, lambda r: build_embedding_text(r.title, r.content)),
             ("work_guides", WorkGuide, lambda r: build_embedding_text(r.title, r.content)),
             ("ops_notes", OpsNote, lambda r: build_embedding_text(
                 r.title, "\n\n".join(p for p in (r.content, r.back_content) if p))),
-            ("ontology_events", OntologyEvent, lambda r: build_embedding_text(r.title, r.description)),
         ]
         for key, model, text_fn in targets:
             try:

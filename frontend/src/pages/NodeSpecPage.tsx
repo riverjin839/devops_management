@@ -658,7 +658,7 @@ export function NodeSpecPage() {
                         <ResizeGrip onMouseDown={(e) => colW.beginResize(k, e)} onDoubleClick={() => colW.autoFit(k)} />
                       </th>
                     ))}
-                    <th className="relative px-2 py-2 text-xs font-semibold text-muted-foreground">
+                    <th className="relative px-2 py-2 text-xs font-semibold text-foreground">
                       <ResizeGrip onMouseDown={(e) => colW.beginResize('actions', e)} onDoubleClick={() => colW.autoFit('actions')} />
                     </th>
                   </tr>

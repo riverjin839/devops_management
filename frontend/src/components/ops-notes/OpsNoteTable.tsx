@@ -4,6 +4,7 @@ import type { OpsNote, OpsNoteUpdate } from '@/types';
 import { formatRelativeTime, stripHtml, cn } from '@/lib/utils';
 import { DoubleScrollX } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { useFlip } from '@/hooks/useFlip';
 import { fieldClass } from '@/components/ui/input';
 
 export type OpsNoteSortKey = 'title' | 'service' | 'author' | 'updatedAt';
@@ -27,7 +28,8 @@ interface OpsNoteTableProps {
   onDelete: (n: OpsNote) => void;
   onTogglePin: (n: OpsNote) => void;
   onUpdate: (id: string, data: OpsNoteUpdate) => void;
-  deletingId: string | null;
+  /** 행에 더할 클래스 — 삭제를 되돌린 행의 등장 전환(`useUndoableDelete`). */
+  rowClass?: (id: string) => string;
 }
 
 function InlineText({
@@ -69,7 +71,7 @@ function InlineText({
 type CellKey = 'title' | 'service' | 'author';
 
 function OpsNoteRow({
-  note, services, serviceMap, onOpen, onEdit, onDelete, onTogglePin, onUpdate, deleting,
+  note, services, serviceMap, onOpen, onEdit, onDelete, onTogglePin, onUpdate, className,
 }: {
   note: OpsNote;
   services: OpsNoteServiceMeta[];
@@ -79,7 +81,7 @@ function OpsNoteRow({
   onDelete: (n: OpsNote) => void;
   onTogglePin: (n: OpsNote) => void;
   onUpdate: (id: string, data: OpsNoteUpdate) => void;
-  deleting: boolean;
+  className: string;
 }) {
   const [editing, setEditingRaw] = useState<CellKey | null>(null);
   // 쓰기는 operator 이상(서버 require_operator) — viewer 는 인라인 편집에 들어가지 않고 사유를 본다(D-145).
@@ -92,9 +94,8 @@ function OpsNoteRow({
 
   return (
     <tr
-      className={`border-b border-border last:border-b-0 hover:bg-muted/20 transition-colors ${
-        deleting ? 'opacity-40 pointer-events-none' : ''
-      }`}
+      data-flip-key={note.id}
+      className={`border-b border-border last:border-b-0 hover:bg-muted/20 transition-colors ${className}`}
     >
       <td className="px-3 py-3 text-center cursor-pointer" onClick={() => onOpen(note)}>
         {note.pinned ? (
@@ -285,9 +286,10 @@ function SortTh({
 
 export function OpsNoteTable({
   notes, services, sortKey, sortDir, onSort,
-  onOpen, onEdit, onDelete, onTogglePin, onUpdate, deletingId,
+  onOpen, onEdit, onDelete, onTogglePin, onUpdate, rowClass,
 }: OpsNoteTableProps) {
   const serviceMap = Object.fromEntries(services.map((s) => [s.value, s])) as Record<string, OpsNoteServiceMeta>;
+  const tbodyRef = useFlip<HTMLTableSectionElement>(notes.map((n) => n.id).join());
 
   return (
     // D-122: 부모(OpsNotesPage)의 MacCard 안에서 렌더되므로 자체 카드 면·테두리를 두지 않는다(카드 안 카드 금지).
@@ -296,18 +298,18 @@ export function OpsNoteTable({
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border bg-muted/30">
-              <th className="px-3 py-3 text-center font-medium text-muted-foreground w-10" title="고정">
+              <th className="px-3 py-3 text-center font-semibold text-foreground w-10" title="고정">
                 <Pin className="w-3 h-3 inline" />
               </th>
               <SortTh label="서비스" col="service" sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="w-36" />
               <SortTh label="질문"    col="title"   sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
-              <th className="px-4 py-3 text-left font-medium text-muted-foreground">답변 미리보기</th>
+              <th className="px-4 py-3 text-left font-semibold text-foreground">답변 미리보기</th>
               <SortTh label="작성자" col="author"    sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="w-28" />
               <SortTh label="업데이트" col="updatedAt" sortKey={sortKey} sortDir={sortDir} onSort={onSort} className="w-28" />
-              <th className="px-4 py-3 text-center font-medium text-muted-foreground w-32">작업</th>
+              <th className="px-4 py-3 text-center font-semibold text-foreground w-32">작업</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody ref={tbodyRef}>
             {notes.map((note) => (
               <OpsNoteRow
                 key={note.id}
@@ -319,7 +321,7 @@ export function OpsNoteTable({
                 onDelete={onDelete}
                 onTogglePin={onTogglePin}
                 onUpdate={onUpdate}
-                deleting={deletingId === note.id}
+                className={rowClass?.(note.id) ?? ''}
               />
             ))}
           </tbody>
