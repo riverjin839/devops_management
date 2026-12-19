@@ -9,9 +9,8 @@ import { useRestoreServiceConfigDay, useServiceConfigHistory, useServiceConfigHi
 import { formatApiError, formatDateTime } from '@/lib/utils';
 import type { ServiceConfigHistoryRow } from '@/types';
 import { nameOf } from './versionName';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-3 py-2 text-xs font-semibold text-foreground border-b border-border whitespace-nowrap';
-const TD = 'px-3 py-2 border-b border-border align-top text-sm';
 const CHANGE_ROW: Record<ServiceConfigHistoryRow['change'], string> = {
   changed: 'bg-status-warning/10',
   added: 'bg-status-healthy/10',

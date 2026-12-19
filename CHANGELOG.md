@@ -11,6 +11,12 @@
 
 1.174.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **관측 카탈로그 ▸ K8S 7계층 신호 시드** — 관측 카탈로그에 「K8S 7계층」 모듈과 기본 신호 24개(카테고리 L1~L7 — node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)를 모듈을 처음 넣는 부팅에 한 번 시드한다(운영자가 지운 신호는 되살리지 않음). 관측 지표 화면이 제거돼(1.168.1) 계층 화면은 이 PR 에서 뺐고, 목표·완료 기준·금지선과 화면 목업은 `docs/OBSERVABILITY_7LAYER_PLAN.md` 에 남겼다.
+
+### Changed
+- **표 규격 통일(D-267)** — 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모았다. DevOps Manager·서비스 구성·외부 서비스·DC 인벤토리·공통 서비스·TCPDUMP 등 20개 파일의 표가 같은 머리글 높이·배경·정렬로 보인다. CI 가 `scripts/ui/check_sheets.py` 로 파일별 지역 `TH/TD` 정의를 막는다.
+
 ## [1.174.0] - 2026-12-19
 
 ### Added — TCPDUMP 여러 지점 동시 캡처

@@ -16,12 +16,12 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 - **금지**: 대상 하나당 카드 1장(카드 그리드·카드 목록), 카드 안 카드, 대상별 진행 막대·큰 숫자 타일, Day/상태별 칸반 열에 카드 쌓기.
 - **허용되는 카드**: 화면 영역을 나누는 틀(`MacCard`) — 한 영역에 1장, 그 안은 시트. 상세 화면의 "키 = 값" 정보 블록.
-- **시트 규격**(Manager 화면 기준 — Manager 영역은 `components/manager/shared.ts` 의 `SHEET_TH`·`SHEET_TD` 를 import):
+- **시트 규격**(D-267 — `components/ui/sheet.ts` 를 import, 지역 `const TH/TD` 금지·`scripts/ui/check_sheets.py` 가 검사):
   ```ts
-  const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground'; // D-266
-  const TD = 'border-b border-border px-3 py-1.5 align-middle';
-  // <table className="w-full border-collapse text-sm"> · 행 hover:bg-secondary/40 · 숫자 열 tabular-nums text-right
+  import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet'; // 게시판형(여러 줄 칸)은 SHEET_TD_TOP
+  // <table className="w-full border-collapse"> · 행 hover:bg-secondary/40 · 숫자 열 tabular-nums text-right
   ```
+  엑셀형·게시판형 구분은 `DESIGN_SYSTEM.md` §12.12.4.
 - **D-266(2026-12-19)**: 상태 열·상태 원을 두지 않는다 — 첫 열은 식별자(링크 색 `text-primary`), 이상 값만 상태색 글자. 머리글·라벨은 `font-semibold text-foreground`, 모서리는 둥근 기본(버튼·입력 6px, 섹션 8px).
 - 머리글은 길면 `sticky top-0`, 열이 많으면 가로 스크롤(`overflow-x-auto`) — 줄바꿈으로 행을 키우지 않는다.
 - 정렬·필터가 필요하면 머리글 클릭 정렬 + 시트 위 한 줄 필터(검색·상태 토글). 별도 필터 패널 금지.

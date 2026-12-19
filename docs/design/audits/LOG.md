@@ -588,6 +588,14 @@
 - 사용자 요청(AUDIT-2026-12 §6.5 #4 — 명세 요약은 impeccable 을 남길 때만 유지). Q-1 답이 아카이브라 Colors·Typography·Components
   요약과 `PRODUCT.md` 의 `impeccable` 스키마 표식을 걷어냈다. 규격은 `DESIGN_SYSTEM.md` 한 곳.
 
+## 2026-12-18 · 공용 시트 규격 — 게시판형·엑셀형 (D-267)
+
+- 신규 1 · 해결 1 · 수행 claude-code
+- 사용자 결정(목업 캔버스 「운영 공지」·「클러스터」). 지역 `const TH/TD` 26쌍이 6변형(머리글 배경 6/20, py-2·py-1.5, top·middle)으로 갈려
+  있던 것을 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모아 20파일 이관(OS 파라미터 감시·관측 지표 화면은 그사이 제거). CI `scripts/ui/check_sheets.py` 가 지역 정의를 막고
+  예외 3(`SummaryStrip`·`DailyReportTable`·`RegistryHostsPanel`)은 스크립트에 사유. 상수 없이 `<table>` 을 직접 쓰는 파일은 다음 감사에서 재산정.
+  규격 `DESIGN_SYSTEM.md` §12.12.4
+
 ## 부록 — 회차별 정량 재집계 (DESIGN.md §1 에서 이동)
 
 > **4회차 정량 재집계 (2026-10-13, R-4 10차 AI 개발티 감사와 함께)**: 기존 지표는 3회차와 동일 범위(앱 코드 변경 없음). **조합 수준 신규 지표**를 1.2 표에 추가 — h1 class 문자열 **22종**/h1 없는 페이지 **11** · 동일 아이콘 타일 헤더 **15** · KPI 타일 로컬 구현 **10+**(14페이지) · `bg-card`+`rounded-xl/2xl/lg` **195/75/80**(규칙값 `rounded-md` 는 34) · `shadow-lg+` **89** · 비모달 `backdrop-blur` **24** · hover-lift **9** · 장식 고정 팔레트 7계열 **329**(lint 가 의도적으로 제외) ·
