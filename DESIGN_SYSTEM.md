@@ -758,6 +758,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 - **단계 상태는 서버의 단계 이벤트(SSE `step` — `{name, label, status, detail}`)만 보고 정한다.** 로그 문자열을 파싱하지 않는다.
   `streamLogged` 의 `onEvent` 로 이벤트를 받아 화면 상태를 갱신하고, 끝난 실행은 저장된 `steps` 로 그린다.
 - 배치: 로그 중심 화면(§12.6.1)에서는 우 하단 결과 카드 왼쪽에 좁은 `MacCard`(≈240px)로 둔다 — 실행 로그는 위 전체 폭.
+- `orientation="horizontal"`(2026-12-19, `/manager/clusters/:id/tcpdump`) — 결과 위 한 줄 칩 + 화살표. 현재 = 강조색 채움 + 회전 아이콘, 끝남 = 옅은 강조색 + 체크, 이후 = 회색 테두리, 실패 = `status-critical` 글자·테두리. 단계가 5개 안팎이고 결과 시트가 넓을 때 쓴다(값 줄 `sub` 는 hover).
 
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
 

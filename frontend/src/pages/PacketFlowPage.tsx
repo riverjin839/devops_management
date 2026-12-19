@@ -1,6 +1,6 @@
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { CLUSTER_BASE, clusterHref } from '@/lib/clusterHref';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Route, Play, ArrowRight, Globe, Network, Share2, Server, Box,
   AlertTriangle, Info, Square, Activity, 
@@ -487,7 +487,13 @@ export function PacketFlowPage() {
 
             {tab === 'tcpdump' && (
               clusterId ? (
-                <TcpdumpPanel clusterId={clusterId} runLog={runLog} />
+                <div className="space-y-2">
+                  <Link to={clusterHref(clusterId, 'tcpdump')} className="text-xs text-primary hover:underline"
+                    title="출발지·경유지·백엔드 파드를 동시에 캡처하고 테스트 호출로 유실 구간을 판정">
+                    여러 지점 동시 캡처 — TCPDUMP
+                  </Link>
+                  <TcpdumpPanel clusterId={clusterId} runLog={runLog} />
+                </div>
               ) : (
                 <SelectClusterEmptyState />
               )

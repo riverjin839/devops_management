@@ -1,6 +1,6 @@
 # TCPDUMP (드롭 추적, Drop Trace) — 계층별 패킷 드롭 위치 확정 설계
 
-> 상태: **설계 + 목업만** (앱 코드 변경 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다(설정값·명령 템플릿을 고치면 명령 미리보기가 바로 바뀐다).
+> 상태: **캡처(TCPDUMP) 탭 구현됨**(2026-12-19 — 화면 `/manager/clusters/:id/tcpdump`, 서비스 `backend/app/services/tcpdump_multi.py`, 명세 `docs/SCREENS.md` §TCPDUMP). 드롭 추적·이력·설정 탭은 설계 + 목업만. 파드 캡처는 veth 만 구현(kubectl debug 폴백은 아직 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다(설정값·명령 템플릿을 고치면 명령 미리보기가 바로 바뀐다).
 > 같은 내용의 **편집형 Claude 디자인 캔버스**(아트보드 4개: 추적·tcpdump·이력·설정)가 있다 — 문구·표를 캔버스에서 고친 뒤 이 목업에 옮긴다.
 > 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ 새 뷰 `TCPDUMP` (`/manager/clusters/:clusterId/drop-trace` — 경로·코드 이름은 `drop-trace` 유지) — `Cilium BPF 추적`·`Cilium 데이터패스`·`패킷 흐름 분석` 옆.
 > 결정 후보 8(화면 규칙)은 **D-263** 으로 등록됐다(2026-12-19). 나머지 후보는 승인되면 D-264~ 로 올린다.

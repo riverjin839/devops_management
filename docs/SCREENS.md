@@ -481,7 +481,7 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - **상태 분기**: 클러스터 목록 조회 실패(`useClusters` 오류) → 본문 `ErrorState`(서버 사유 + 다시 시도, 탭 숨김). 목록 로딩이 끝났는데 URL 의 클러스터가 없으면(삭제·권한 없음) 「클러스터를 찾을 수 없습니다」 `EmptyState`(탭 숨김). 로딩 중에는 서브뷰를 막지 않는다. 「클러스터 전환」 버튼은 높이 30px, `[` `]` 단축키 안내는 모든 폭에서 보이고(좁은 폭은 `이동`) `aria-keyshortcuts` + 숨은 설명을 갖는다.
   - `HubTabs` — 1행 카테고리(리소스 / 자원 / 관측 / 로그 / 점검 / 진단 / 구성 / 콘솔, `SegTabs mode="tabs"`), 2행은 그 카테고리에 뷰가 둘 이상일 때만(관측: 추이·지표·이벤트, 로그: 파드 로그·AI 분석, 점검: 점검 항목·결과 리뷰·OS 파라미터 감시, 진단: 파드 병목·Cilium·Cilium 데이터패스·패킷 흐름, 구성: 접근 권한·노드 라벨·노드 이미지·서비스 구성, 콘솔: etcdctl·k9s·SSH). 뷰 전환은 **path** 이동(`/manager/clusters/:clusterId/<view>`)이라 뒤로가기가 이전 뷰로 돌아온다. 쿼리는 넘기지 않는다(뷰마다 `?tab=`·`?view=` 같은 자기 키를 쓴다). 허브 헤더·탭바는 sticky 가 아니다(K8s 상세 관리의 2차 사이드바·자원 관리의 sticky 탭바와 겹치지 않게).
   - 서브뷰는 **기존 페이지 컴포넌트를 그대로 마운트**한다(`.island-embed` 래퍼 + `K8sHubContext.Provider`). 컨텍스트가 있으면 페이지 쪽 `ClusterSidebar` 는 null, `PageShell` 은 `div`·패딩 없음, `PageHeader` 는 h2·`back` 숨김, `useClusterRouteParam` 은 허브의 clusterId/selectCluster 를 돌려준다 — 그래서 흡수된 화면의 코드는 거의 그대로다(지식 허브 `/docs`·홈 배치잡 서브탭과 같은 "페이지를 탭 안에 마운트" 패턴). 옛 `LogViewTabs`(파드 로그 ↔ AI 분석 전환)는 2행 탭이 대체해 3단계에서 지웠다.
-  - 뷰 id: `nodes`(기본) · `checks`(점검 항목 — 2026-11-23 개요에서 이동, D-242) · `manage` · `allocation` · `trends` · `metrics` · `events` · `logs` · `incident` · `review` · `rbac` · `node-labels` · `node-images` · `etcdctl` · `k9s` · `node-ssh`(D-243, 옛 `terminals` → `k9s`) · `bottleneck` · `cilium` · `packet-flow`. 모르는 view → 기본 뷰(`nodes`)로 replace. 클러스터 미지정(`/k8s`) → 첫 클러스터로 replace, 클러스터가 없으면 `SelectClusterEmptyState`.
+  - 뷰 id: `nodes`(기본) · `checks`(점검 항목 — 2026-11-23 개요에서 이동, D-242) · `manage` · `allocation` · `trends` · `metrics` · `events` · `logs` · `incident` · `review` · `rbac` · `node-labels` · `node-images` · `etcdctl` · `k9s` · `node-ssh`(D-243, 옛 `terminals` → `k9s`) · `bottleneck` · `cilium` · `packet-flow` · `tcpdump`. 모르는 view → 기본 뷰(`nodes`)로 replace. 클러스터 미지정(`/k8s`) → 첫 클러스터로 replace, 클러스터가 없으면 `SelectClusterEmptyState`.
   - **콘솔 ▸ k9s · SSH**(D-243) — 단독 화면이던 `K9sPage`·`NodeSshPage` 를 그대로 마운트한다(클러스터는 `useClusterRouteParam` 으로 허브 값). k9s 터미널은 화면 위 창(`SshTerminalWindow`), SSH 는 화면 안 분할 칸(`embedded`, 2026-11-24). 접근 제어는 뷰별 navKey(`/k9s`·`/node-ssh`). **허브 툴바 자리**: `HubTabs` 2행 세그먼트 옆 `slotRef` → `K8sHubEmbed.toolbarSlot` — 뷰가 포털로 컨트롤을 꽂는다(SSH 대상 노드 선택). **`HubView.keepAcrossClusters`**: 참이면 클러스터를 바꿔도 뷰를 다시 마운트하지 않는다(SSH).
   - **노드 라벨 범위 토글**(D-243) — 허브 노드 라벨 뷰 툴바의 「이 클러스터 / 전체 클러스터 N」(`SegTabs`, `?scope=all`). 옛 단독 화면 `/node-labels` 는 이 뷰로 redirect.
   - **접근 제어**: 허브 URL 은 `RouteAccessGate` 의 longest-prefix 가 `/k8s` 만 보므로, 뷰마다 흡수한 옛 경로(`HubView.navKey`, 예 `/k8s-manage`)로 `featureAllowed` 를 직접 판정한다 — 꺼진 뷰는 탭에서 빠지고 직접 URL 은 Lock `EmptyState`(아일랜드 패널 호스트와 같은 안내).
@@ -1665,6 +1665,26 @@ hover 시 flyout 자체가 라벨을 보여주므로 이름만 뜨는 중복 툴
   - source/destination 패턴에서 Hubble 필터를 자동 프리필.
   - pod-bottleneck-analyzer 페이지로의 컨텍스트 전달(cross-link, query param prefill).
 - **13차 감사(2026-10-20)**: 경로 추적·Hubble 조회는 viewer 허용(서버 본문 `cluster_id` read 판정), tcpdump 캡처·인터페이스 조회는 operator + host 소속 클러스터 operate(`?cluster_id=`). 최상단 `useTerminalEnvSync`, 조회 실패 `ErrorState`, 탭 키보드 조작·라벨 한국어.
+- **요청사항 (수정 요청)**:
+  - _(여기에 개선/수정 요청을 직접 적어주세요)_
+
+### TCPDUMP (`/manager/clusters/:clusterId/tcpdump`)
+
+> 허브 진단 카테고리 서브뷰(2026-12-19) — 탭이 아니라 링크로 들어온다(패킷 흐름 분석 ▸ 원격 tcpdump 탭의 「여러 지점 동시 캡처」). 접근 권한 키는 `/packet-flow`. 설계 `docs/02-design/drop-trace/README.md`.
+
+- **파일**: `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/{PointsSheet,CallsSheet}.tsx`), 단계 칩은 `common/StepRail` `orientation="horizontal"`.
+- **목적 / UX**: 출발지·경유지(노드)·백엔드(파드)에서 동시에 tcpdump 를 뜨고, 보내는 곳에서 출발 포트를 고정한 테스트 호출(nc·curl·직접)을 보내 호출마다 어느 지점까지 패킷이 갔는지 본다 — "lb → api-a 구간 유실" 처럼 구간으로 판정.
+- **UI 구성** (실행 → 결과, §12.6.1):
+  - 좌 「설정」(320px): 프리셋(고르기·이름·저장/새로/삭제) · 지점 시트(구분·이름·주소·포트·캡처 IF, 노드 추가·파드 찾기) · 테스트 호출(방식, 보내는 곳, 받는 곳 = 지점 고르기|직접 입력, 횟수·간격·출발 포트) · 캡처(프로토콜·필터 추가·시간·패킷 수·저장 길이) · 접힌 「접속」(SSH 사용자·포트·비밀번호|개인키). 하단 실행 바 「명령」(미리보기)·「실행」/「중지」.
+  - 우: 「실행 단계」 칩(캡처 시작 → 수신 대기 → 테스트 호출 → 캡처 중지 → 판정, SSE `step`) · 「호출 × 지점」 시트(행 = 출발 포트, 문제 먼저·「정상 N개」 접기, 칸을 누르면 그 지점 패킷 줄) · 「명령」 시트(지점별 캡처 명령 + 호출 명령, 필터).
+- **Frontend**: `topologyTraceApi.multiStreamUrl`(`streamLogged` + `onEvent` 로 단계 갱신) · `multiPlan` · `pods` · `presets`/`savePresets`, 노드 목록 `bulkExecApi.nodeList`. 오류는 토스트(D-261).
+- **Backend**: `POST /api/v1/topology-trace/tcpdump/multi/stream`(SSE) · `/tcpdump/multi/plan` · `/tcpdump/pods` · `GET|PUT /tcpdump/presets?cluster_id=` — 서비스 `services/tcpdump_multi.py`. 프리셋은 AppSetting `tcpdump.presets`(클러스터별, 자격증명 없음). 감사 `tcpdump.multi`·`tcpdump.presets`.
+- **핵심 기능**:
+  - 지점마다 `sh -c 'echo PEP_PID=$$ >&2; exec sudo -n timeout D tcpdump -i IF -n -tt -l …'` 를 SSH 채널로 띄우고 `listening on` 을 확인한 뒤 호출, 마지막 호출 2초 뒤 `kill -INT` 로 멈춘다.
+  - 파드 지점은 파드가 뜬 노드에서 `ip route get <파드 IP>` 의 dev(veth)로 캡처. 출발 포트가 바뀐(SNAT) 지점은 호출 시각 창으로 묶는다(칸에 `*`).
+  - 판정: 연결 · RST(도달, 유실 아님) · 응답 없음(마지막으로 SYN 을 본 지점 → 다음 지점 구간 유실 / 파드 응답 없음 / 응답 돌아오는 길 유실) · 테스트 오류(bind 실패 등).
+  - 실행 뒤 출발 포트를 횟수만큼 넘긴다(TIME_WAIT). 캡처 시간은 최소 `횟수 × (5 + 간격) + 2` 초.
+- **권한**: 실행·미리보기·프리셋 저장은 operator + 지점 노드 전부의 operate(`require_hosts_scope`). 파드 목록·프리셋 조회는 read. 자격증명은 요청에만.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_
 

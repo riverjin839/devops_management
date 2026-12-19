@@ -10,6 +10,14 @@
 
 1.166.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added — TCPDUMP 여러 지점 동시 캡처
+
+- K8S 클러스터 ▸ 진단 ▸ **TCPDUMP**(`/manager/clusters/:id/tcpdump`) — 출발지·경유지 노드와 백엔드 파드에서 동시에 tcpdump 를 뜨고,
+  출발 포트를 고정한 테스트 호출(nc·curl·직접)로 호출 × 지점 시트를 만들어 유실 구간("lb → api-a 구간 유실")·RST·파드 응답 없음을 판정한다.
+  단계 칩(SSE)·명령 미리보기·클러스터별 프리셋(자격증명 없음). API `POST /topology-trace/tcpdump/multi/{plan,stream}`·`/tcpdump/pods`·`GET|PUT /tcpdump/presets`,
+  서비스 `services/tcpdump_multi.py`, 감사 `tcpdump.multi`·`tcpdump.presets`. 패킷 흐름 분석 ▸ 원격 tcpdump 탭에서 링크.
+- `StepRail` `orientation="horizontal"` — 한 줄 단계 칩 + 화살표(현재 = 강조색 채움, 끝남 = 옅은 강조색, 이후 = 회색 테두리).
+
 ### Changed — 화면 규칙 D-263 전환 1차
 
 - **ⓘ 아이콘 없앰** — `InfoHint` 가 아이콘을 그리지 않고, 놓인 자리의 라벨·머리글·제목에 hover·키보드 포커스 툴팁을 붙인다(214곳 호출부는 그대로, 스크린리더는 `aria-describedby`).

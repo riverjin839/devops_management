@@ -3257,6 +3257,105 @@ export interface TcpdumpInterfacesResponse {
   interfaces: string[];
 }
 
+// TCPDUMP 다지점 캡처 — 출발지·경유지·백엔드 파드 동시 캡처 + 테스트 호출(/topology-trace/tcpdump/multi/*)
+export type TcpdumpRole = 'src' | 'hop' | 'pod';
+
+export interface TcpdumpPoint {
+  role: TcpdumpRole;
+  name: string;
+  /** SSH 로 붙을 노드 — 파드면 파드가 뜬 노드 */
+  host: string;
+  ip: string;
+  port?: number | null;
+  iface: string;
+  podIp?: string;
+  podNamespace?: string;
+  podName?: string;
+}
+
+export interface TcpdumpTestSpec {
+  method: 'curl' | 'nc' | 'custom';
+  sender: string;
+  target: string;
+  count: number;
+  gap: number;
+  sport: number;
+}
+
+export interface TcpdumpOptions {
+  proto: 'tcp' | 'udp' | 'any';
+  extraFilter: string;
+  duration: number;
+  packets: number;
+  snaplen: number;
+}
+
+export interface TcpdumpMultiSpec {
+  points: TcpdumpPoint[];
+  test: TcpdumpTestSpec;
+  options: TcpdumpOptions;
+}
+
+export interface TcpdumpMultiRequest extends TcpdumpMultiSpec {
+  clusterId: string;
+  port: number;
+  username: string;
+  password?: string;
+  privateKey?: string;
+}
+
+export interface TcpdumpPlanCommand {
+  point: string;
+  host: string;
+  kind: 'capture' | 'test';
+  command: string;
+  note: string;
+}
+
+export interface TcpdumpPlan {
+  filter: string;
+  commands: TcpdumpPlanCommand[];
+}
+
+export interface TcpdumpCallCell {
+  point: string;
+  text: string;
+  byTime: boolean;
+  lines: string[];
+}
+
+export interface TcpdumpCallRow {
+  ts: number;
+  sport: number;
+  rc: number;
+  message: string;
+  outcome: 'ok' | 'rst' | 'no_response' | 'http_error' | 'test_error';
+  cells: TcpdumpCallCell[];
+  verdict: { level: 'ok' | 'warn' | 'error'; text: string };
+}
+
+export interface TcpdumpMultiResult {
+  filter: string;
+  points: { name: string; role: TcpdumpRole; host: string; command: string; packets: number; error: string | null }[];
+  testCommand: string;
+  calls: TcpdumpCallRow[];
+}
+
+export interface TcpdumpPodItem {
+  namespace: string;
+  name: string;
+  node: string;
+  nodeIp: string;
+  podIp: string;
+  ports: number[];
+}
+
+export interface TcpdumpPreset {
+  id: string;
+  name: string;
+  spec: TcpdumpMultiSpec;
+}
+
 // Ontology Graph
 export type OntologyEntityType =
   | 'node' | 'hardware' | 'os' | 'kernel_param' | 'network'

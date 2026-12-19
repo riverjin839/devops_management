@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import {
   Boxes, Gauge, TrendingUp, Activity, Bell, ScrollText, Zap, ClipboardCheck,
-  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server, ScanSearch, Sparkles, HeartPulse, History,
+  KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Waves, Route, ShieldCheck, Layers, ListChecks, Binary, Server, ScanSearch, Sparkles, HeartPulse, History, Radar,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
 import { K8sManagePage } from '@/pages/K8sManagePage';
@@ -26,6 +26,7 @@ import { PodBottleneckPage } from '@/pages/PodBottleneckPage';
 import { CiliumTracePage } from '@/pages/CiliumTracePage';
 import { CiliumDatapathPage } from '@/pages/CiliumDatapathPage';
 import { PacketFlowPage } from '@/pages/PacketFlowPage';
+import { TcpdumpPage } from '@/pages/TcpdumpPage';
 import { K9sPage } from '@/pages/K9sPage';
 import { NodeSshPage } from '@/pages/NodeSshPage';
 import { NodesPage } from '@/pages/NodesPage';
@@ -116,6 +117,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'cilium', category: 'diagnose', label: 'Cilium BPF 추적', icon: Waves, navKey: '/cilium-trace', component: CiliumTracePage },
   { id: 'cilium-datapath', category: 'diagnose', label: 'Cilium 데이터패스', icon: Binary, navKey: '/cilium-datapath', component: CiliumDatapathPage },
   { id: 'packet-flow', category: 'diagnose', label: '패킷 흐름 분석', icon: Route, navKey: '/packet-flow', component: PacketFlowPage },
+  // TCPDUMP — 출발지·경유지·백엔드 파드 동시 캡처 + 테스트 호출로 유실 구간 판정(2026-12-19). 접근 권한은 패킷 흐름 분석 키.
+  { id: 'tcpdump', category: 'diagnose', label: 'TCPDUMP', icon: Radar, navKey: '/packet-flow', component: TcpdumpPage },
   { id: 'services', category: 'config', label: '서비스 구성', icon: Layers, navKey: '/k8s-services', component: ServiceConfigPage },
   { id: 'rbac', category: 'config', label: '접근 권한', icon: KeyRound, navKey: '/k8s-rbac', component: K8sRbacPage },
   { id: 'node-labels', category: 'config', label: '노드 라벨', icon: Tags, navKey: '/node-labels', component: NodeLabelsPage },
