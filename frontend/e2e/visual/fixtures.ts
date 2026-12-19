@@ -4,7 +4,7 @@
  */
 import type {
   AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, HomePrefs, K8sPodsSummaryResponse,
-  ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
+  DocIndexResponse, DocIndexRow, DocIndexSummary, ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MetricQueryResult, MyAssigneeResponse, Notice, ObservabilityMetric, ObservabilityMetricValuesResponse,
   ObservabilityModule, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
   UiSettings, WeeklyReport, WeeklyReportSettings, WorkGuideListResponse, WorkItem, WorkItemListResponse,
@@ -218,6 +218,26 @@ const workGuides: WorkGuideListResponse = {
     guide('g4', '장애 대응', '장애', 2), guide('g5', '노드 NotReady 대응', '장애', 1, 'g4'),
   ],
 };
+// 문서 허브(/documents) — 종류가 섞인 색인 시트. 문제 행이 있으면 정상 행이 접히므로 전부 정상으로 둔다.
+const docRow = (kind: DocIndexRow['kind'], id: string, title: string, originUrl: string, extra: Partial<DocIndexRow> = {}): DocIndexRow => ({
+  kind, id, title, category: null, status: null, author: '김운영', source: 'pep', problem: null, updatedAt: T,
+  openUrl: kind === 'sheet' ? originUrl : `/documents/${kind}/${id}`, originUrl, ...extra,
+});
+const docIndexRows: DocIndexRow[] = [
+  docRow('guide', 'g2', '인증서 교체 절차', '/work-guides/g2', { category: '운영', status: 'published' }),
+  docRow('guide', 'g5', '노드 NotReady 대응', '/work-guides/g5', { category: '장애', status: 'published' }),
+  docRow('sheet', 's1', '노드 자산 대장', '/sheets/s1', { author: 'admin' }),
+  docRow('ops_note', 'on1', 'etcd 디프래그 후 지연 증가', '/ops-notes/on1', { category: 'etcd' }),
+  docRow('command', 'c1', 'kubectl get nodes -o wide', '/commands/c1/edit'),
+];
+const docIndex: DocIndexResponse = { items: docIndexRows, total: docIndexRows.length, problems: 0 };
+const docIndexSummary: DocIndexSummary = {
+  kinds: [
+    { kind: 'guide', total: 2, problems: 0 }, { kind: 'sheet', total: 1, problems: 0 },
+    { kind: 'ops_note', total: 1, problems: 0 }, { kind: 'command', total: 1, problems: 0 },
+  ],
+  generatedAt: T,
+};
 const savedScripts: SavedScript[] = [
   { id: 'sc1', name: '디스크 사용률', language: 'bash', content: 'df -h', createdAt: T, updatedAt: T },
   { id: 'sc2', name: '커널 버전', language: 'bash', content: 'uname -r', createdAt: T, updatedAt: T },
@@ -262,6 +282,8 @@ export const FIXTURES: Record<string, unknown> = {
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
   'GET /api/v1/work-guides': workGuides,
+  'GET /api/v1/docs/index': docIndex,
+  'GET /api/v1/docs/index/summary': docIndexSummary,
   'GET /api/v1/saved-scripts': savedScripts,
   'GET /api/v1/management-servers': mgmtServers,
   [`GET /api/v1/clusters/${PROD}/node-list`]: nodeList,
