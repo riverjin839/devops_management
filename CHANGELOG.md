@@ -29,6 +29,11 @@
 - 새 컴포넌트 `deploy/k8s/components/hardening` 을 dev·kind overlay 에 켰다. 모든 파드에 seccomp RuntimeDefault, 모든 컨테이너에 권한 상승 금지·capability 전부 제거(nginx·postgres·blackbox 는 필요한 것만 다시 허용), 이미지가 지원하는 redis·grafana·prometheus·exporter·init 컨테이너는 비루트로 돈다. prod·airgap·Helm 은 아직 바뀌지 않았다.
 - celery-worker·celery-worker-llm liveness 가 다른 워커의 응답으로도 통과하던 것을 자기 노드만 ping 하게 고치고 readiness 를 더했다. node-exporter·blackbox-exporter probe, grafana-renderer liveness 를 추가했다. 설정 근거: `docs/DEPLOY_GUIDE.md` §컨테이너 보안 설정.
 
+### Removed
+
+- **DevOps Manager 상단 메뉴 「차트」 제거** — 클러스터 추이·관측 지표·실시간 이벤트 화면과 그 화면 전용 프런트엔드 코드(PromQL 메트릭 카드 패널 포함)를 지웠다. 옛 주소(`/cluster-trends`·`/observability`·`/k8s-events`, 클러스터 화면 `trends`·`metrics`·`events` 뷰)는 클러스터 상태 탭으로 이동한다.
+- **클러스터 화면 점검 ▸ 점검 항목·OS 파라미터 감시 화면 제거** — 옛 주소 `checks` 는 K8S 인스펙터로, `os-param-watch` 는 상태 탭으로 이동한다. 상단 노드 메뉴의 「OS 파라미터 감시」, 서비스 구성의 변경 이력 링크·NIC 상태의 「에이전트 설치 화면으로」 버튼도 뺐다. 백엔드 수집·API 는 그대로다.
+
 ## [1.168.0] - 2026-12-18
 
 ### Added

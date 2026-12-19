@@ -21,7 +21,7 @@ interface Props {
 
 /**
  * 운영 점검 실행 묶음(ops-check run) 1건의 진행 카드 — 총계·항목별 상태·실시간 로그(「로그 보기」)·취소·항목 상세.
- * 허브 개요의 「전체 점검」과 점검 ▸ 점검 항목(`ClusterOpsCheckPanel`)이 공유한다. 같은 run 을 두 곳에서 열어도
+ * 허브 개요의 「전체 점검」이 쓴다. 같은 run 을 두 곳에서 열어도
  * TanStack Query 키가 같아 폴링은 한 번만 나간다.
  */
 export function OpsRunProgressCard({ runId, clusterId, title = '실행 진행', onClose, extraActions }: Props) {
