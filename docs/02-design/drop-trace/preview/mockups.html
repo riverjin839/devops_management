@@ -114,9 +114,13 @@ a.id,.id{color:hsl(var(--primary));text-decoration:none}
 .steps span.now{color:hsl(var(--primary));font-weight:600;box-shadow:inset 0 -2px 0 hsl(var(--primary))}
 .steps span.off{text-decoration:line-through}
 /* 실행 단계 — 현재 단계 밑줄이 그 단계 시간만큼 차오른다 */
-#tdSteps span{position:relative}
-#tdSteps span.now{box-shadow:none;animation:stepfade .4s ease-out}
-#tdSteps .bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:hsl(var(--primary));transform-origin:left;animation:stepfill var(--d,600ms) linear forwards}
+#tdSteps{align-items:center;gap:6px;padding:6px 12px}
+#tdSteps span{position:relative;overflow:hidden;padding:2px 10px;border:1px solid hsl(var(--border));border-radius:6px;font-weight:500}
+#tdSteps span.done{color:hsl(var(--primary));background:hsl(var(--primary)/.1);border-color:hsl(var(--primary)/.35)}
+#tdSteps span.now{color:hsl(var(--primary-fg));background:hsl(var(--primary));border-color:hsl(var(--primary));font-weight:600;box-shadow:none;animation:stepfade .4s ease-out}
+#tdSteps b{color:hsl(var(--border));font-weight:600}
+#tdSteps b.on{color:hsl(var(--primary))}
+#tdSteps .bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:hsl(var(--primary-fg)/.7);transform-origin:left;animation:stepfill var(--d,600ms) linear forwards}
 @keyframes stepfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes stepfade{from{opacity:.35}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){#tdSteps .bar,#tdSteps span.now{animation:none}}
@@ -617,7 +621,7 @@ function renderTd() {
   const lag = Math.round(performance.now() - tdStepAt);
   $('#tdSteps').innerHTML = stepLabels.map((label, i) => {
     const k = i + 1, now = tdStep === k;
-    return `<span role="listitem" class="${now ? 'now' : tdStep > k ? 'done' : ''}"${now ? ` aria-current="step" style="animation-delay:-${lag}ms"` : ''} title="${STEP_TIP[i]}">${label}${now ? `<i class="bar" style="--d:${STEP_MS[i]}ms;animation-delay:-${lag}ms"></i>` : ''}</span>`;
+    return (i ? `<b aria-hidden="true" class="${tdStep > i ? 'on' : ''}">→</b>` : '') + `<span role="listitem" class="${now ? 'now' : tdStep > k ? 'done' : ''}"${now ? ` aria-current="step" style="animation-delay:-${lag}ms"` : ''} title="${STEP_TIP[i]}">${label}${now ? `<i class="bar" style="--d:${STEP_MS[i]}ms;animation-delay:-${lag}ms"></i>` : ''}</span>`;
   }).join('');
   if (!tdRan) { $('#tdMeta').textContent = ''; $('#tdResults').innerHTML = running ? '' : '<div class="empty">결과 없음</div>'; return; }
   $('#tdMeta').textContent = `${M.n}회 · 지점 ${td.pts.length} · 14:22:31`;
