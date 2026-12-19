@@ -43,14 +43,17 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
   - 클러스터 화면 실행형: §12.6.1 로그 중심 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
 - 같은 클래스를 새로 적지 않는다 — 상수가 있으면 import, 없으면 영역 `shared.ts` 에 올린다.
 
-### 4. 움직임은 최소, 반응은 즉시
-운영자는 같은 화면을 하루 수십 번 조작한다 — 모션은 장식이 아니라 "눌렸다·열렸다·끝났다"를 알려 주는 반응이다. 토큰·규칙 원천은 `DESIGN_SYSTEM.md` §7.
+### 4. 바뀌는 순간은 움직여서 보여 준다 (D-268)
+모션은 장식이 아니라 "눌렸다·바뀌었다·열렸다"를 알려 주는 반응이다. 디자인은 그대로 두고 움직임만 더한다. 토큰·규칙 원천은 `DESIGN_SYSTEM.md` §7.
 
-- **반복 조작은 움직이지 않는다** — 탭 전환·행 클릭·정렬·필터는 즉시 바뀐다(`transition-colors` 까지만).
-- **빠르게 들어오고 더 빨리 나간다** — ease-out(`--motion-ease`), 진입 200ms 이하, 퇴장은 진입보다 짧게.
+- **공용 클래스를 쓴다** — 버튼은 `ui/button` 또는 Manager `BTN`/`BTN_PRIMARY`(눌림 스프링 `.mi-press` 포함), 분절 탭은 `SegTabs`(표시자 슬라이드),
+  요약 숫자는 `StatTile`(카운트), 팝업은 `ui/popover`·`ui/tooltip`·`ui/dialog`(트리거 쪽에서 자라남), 타일 강조는 `.mi-neon`(네온 테두리),
+  「+」는 `ExpandButton`, 마법사는 `StepSlide`, 정렬 표는 `useFlip`, 삭제는 `useUndoableDelete`. transition 을 화면에서 새로 적지 않는다.
+- **중단 가능** — keyframe 대신 transition. 여는 도중 닫으면 바로 되돌아가야 한다.
+- **빠르게 들어오고 더 빨리 나간다** — 진입 200ms 안팎, 퇴장은 진입보다 짧게, 숫자 카운트만 600ms.
 - **transform/opacity 만** — 진행 막대는 `w-full origin-left` + `scaleX`, width·height 애니메이션 금지.
 - **손을 따라가는 것엔 transition 금지** — 드래그·슬라이더 채움은 즉시.
-- **누르면 반응** — 버튼은 `ui/button` 또는 Manager `BTN`/`BTN_PRIMARY` 를 쓴다(눌림 반응 = 색 한 단계, `active:scale` 은 금지). 버튼 클래스를 새로 적지 않는다.
+- **장식은 여전히 금지** — hover-lift·그라데이션·자석·마우스 조명(타일 강조는 네온 테두리만).
 - **hover 는 기다리게 하지 않는다** — 툴팁은 앱 루트 `TooltipProvider` 한 그룹(첫 툴팁만 지연, 이어지는 툴팁은 즉시). 화면에서 `TooltipProvider` 를 새로 감싸지 않는다.
 - **읽는 중엔 사라지지 않는다** — 토스트는 hover·포커스 동안 멈춘다(`useToast` 를 쓰면 자동).
 
