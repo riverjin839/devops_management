@@ -49,6 +49,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [03-analysis/ai-look-audit-2026-12.html](03-analysis/ai-look-audit-2026-12.html) — **AI 템플릿 티 재감사(2026-12)**: §12.12 이후 남은 7개 패턴(모달 아이콘 타일·측면 강조선·큰 숫자 카드·템플릿 이모지·AI 반짝이·굵은 제목·hover 전용 버튼) file:line 과 변경 전후 목업, UI/UX 스킬 코드 결함(S1~S5), 백로그 등재안 D-248~D-255
 - [03-analysis/audit-2026-12.md](03-analysis/audit-2026-12.md) — **바이브코딩 구조 진단(2026-12)**: AI 작업용 문서 비대·원천 충돌(C-1~C-5)·디자인 스킬 중복·디자인 준수 지표·k8s 배포 위생 진단과 main 기준 검증 결과(§6 — 보정·누락 발견, airgap 배포 경로·DEBUG 가드 우회), 확정 실행 계획·사용자 확인 질문
 - [03-analysis/backend-language-migration-review.md](03-analysis/backend-language-migration-review.md) — **백엔드 언어 변경(Python→TypeScript) 검토**: 무응답 원인(스레드풀 고갈)·타입 게이트 부재 실측, 권고 = 변경하지 않음
+- [03-analysis/v2-reset-2026-12.md](03-analysis/v2-reset-2026-12.md) — **v2 전환 전 전체 진단(2026-12)**: 의도·실측 규모(라우트 127·엔드포인트 982·점검 모델 15)·의심할 사안 순위·선택지·단순화 목표·기본 점검 결과
 - [03-analysis/personalization-review.md](03-analysis/personalization-review.md) — **개인화 설정 상용화 검토**: 배포 후 사이드바 설치 목록 초기화 버그 원인(전역 sentinel + 운영 DB pytest)·수정, 남은 P1/P2 과제
 - [03-analysis/k8s-allocation-audit-2026-07.md](03-analysis/k8s-allocation-audit-2026-07.md) — K8S 자원 관리 화면 감사(2026-07)
 - [03-analysis/knowledge-services-coherence.analysis.md](03-analysis/knowledge-services-coherence.analysis.md) — 지식 서비스(가이드·노트·온톨로지) 일관성 분석
