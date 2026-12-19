@@ -310,3 +310,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
 | D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |
 | D-266 | 설명 hover 는 라벨 자체 · 상태 점 없음 · 굵은 라벨 · 둥근 모서리 기본 | 결정 · 전환 전 (1차 전환: ⓘ·모서리·머리글·`LevelIcon` 끝, 아이콘 전용 상태 원 남음) | 2026-12-19 | `DESIGN.md` §2 D-266 행 · `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.2 · §12.12.1 · §12.12.3 |
+| D-267 | 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts` 로 통일 | 유효 | 2026-12-18 | `docs/design/audits/LOG.md` (2026-12-18 공용 시트 규격) · `DESIGN_SYSTEM.md` §12.12.4 · `scripts/ui/check_sheets.py` |

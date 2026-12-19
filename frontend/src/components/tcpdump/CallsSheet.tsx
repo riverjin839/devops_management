@@ -7,15 +7,13 @@ import { LEVEL_TEXT } from '@/components/manager/shared';
 import { LevelSr } from '@/components/manager/badges';
 import { InfoHint, LogViewer } from '@/components/common';
 import { cn } from '@/lib/utils';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 const LEVEL: Record<TcpdumpCallRow['verdict']['level'], ManagerLevel> = { ok: 'ok', warn: 'warning', error: 'critical' };
 
 const OUTCOME: Record<TcpdumpCallRow['outcome'], string> = {
   ok: '연결', rst: 'RST', no_response: '응답 없음', http_error: 'HTTP 오류', test_error: '테스트 오류',
 };
-
-const TH = 'border-b border-border px-2 py-1.5 text-left text-xs font-semibold text-foreground whitespace-nowrap';
-const TD = 'border-b border-border px-2 py-1.5 align-top';
 
 export function CallsSheet({ result }: { result: TcpdumpMultiResult }) {
   const [openOk, setOpenOk] = useState(false);

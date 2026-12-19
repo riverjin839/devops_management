@@ -21,9 +21,8 @@ import { postSse } from '@/lib/sse';
 import { cn, formatApiError } from '@/lib/utils';
 import { camelizeKeys, managerApi } from '@/services/api';
 import type { ManagerDevopsKind, ManagerLevel } from '@/types';
+import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
 
-const TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground';
-const TD = 'border-b border-border px-3 py-1.5 align-middle';
 const KINDS: ManagerDevopsKind[] = ['jenkins', 'argocd', 'keycloak', 'isilon', 'nexus'];
 const fmtTs = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 const RUN_STATUS: Record<string, [ManagerLevel, string]> = {

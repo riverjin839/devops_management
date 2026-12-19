@@ -6,9 +6,8 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { useServiceConfigCompare } from '@/hooks/useServiceConfig';
 import type { ServiceConfigVersionInfo } from '@/types';
 import { nameOf, versionName } from './versionName';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
-const TH = 'text-left px-2 py-1.5 text-xs font-semibold text-foreground border-b border-border';
-const TD = 'px-2 py-1.5 border-b border-border align-top';
 const SELECT = 'px-2 py-1 text-sm rounded-xl border border-border bg-card text-foreground';
 const CHANGE: Record<string, string> = { changed: '변경', added: '추가', removed: '삭제' };
 const STATUS: Record<string, string> = { imported: '가져옴', saved: '저장됨·미적용', applied: '적용됨', superseded: '대체됨' };
