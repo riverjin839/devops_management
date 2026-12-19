@@ -106,7 +106,7 @@ jobs:
       - name: Build
         run: npm run build
 
-  # 화면 회귀 — 주요 12화면 × light/dark 를 기준 이미지(frontend/e2e/visual/__screenshots__)와 픽셀 단위로 비교한다.
+  # 화면 회귀 — 주요 12화면 × manager/dark 를 기준 이미지(frontend/e2e/visual/__screenshots__)와 픽셀 단위로 비교한다.
   # API 는 fixture 로 고정해 백엔드 없이 돈다. 기준 이미지를 만든 것과 같은 Playwright 컨테이너에서 돌려야 글꼴 렌더링이 같다
   # (이미지 태그 = package.json 의 @playwright/test 버전). 갱신 방법은 frontend/CLAUDE.md.
   visual:
