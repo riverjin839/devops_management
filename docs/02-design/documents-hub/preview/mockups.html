@@ -79,6 +79,10 @@ select.sel{appearance:none;-webkit-appearance:none;font-size:14.5px}
 .info svg{width:15px;height:15px}
 .info .tip{display:none;position:absolute;top:22px;left:-8px;width:280px;background:var(--fg);color:#fff;font-size:12px;line-height:1.5;padding:6px 8px;z-index:9;font-weight:400}
 .info:hover .tip{display:block}
+.hint{position:relative;cursor:help}
+.hint>.tip{display:none;position:absolute;top:calc(100% + 4px);left:0;width:300px;background:var(--fg);color:#fff;font-size:12px;line-height:1.5;padding:6px 8px;z-index:9;font-weight:400;white-space:normal;text-align:left}
+.hint:hover>.tip{display:block}
+.hint:hover{text-decoration:underline dotted;text-underline-offset:4px}
 .btn{height:32px;padding:0 12px;border:1px solid var(--border);background:var(--secondary);display:inline-flex;align-items:center;gap:6px;font-size:14.5px;cursor:pointer;white-space:nowrap}
 .btn:hover,.btn:focus-visible{background:#ececec;outline:none}
 .btn.p{background:var(--primary);border-color:var(--primary);color:#fff}
@@ -250,7 +254,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
 <!-- ⓐ 아키텍처 -->
 <section class="screen" id="s-arch" data-side="none">
   <div class="pg">
-    <div class="ph"><h1>문서 허브 아키텍처</h1><span class="info"><i data-i="info"></i><span class="tip">README §2. 파란 칸 = 새로 만듦, 회색 = 있음, 점선 = 외부.</span></span></div>
+    <div class="ph"><h1 class="hint">문서 허브 아키텍처<span class="tip">README §2. 파란 칸 = 새로 만듦, 회색 = 있음, 점선 = 외부.</span></h1></div>
     <div class="card"><div class="hd">구성<span class="sp"></span><span class="bx new">새로 만듦</span><span class="bx">있음</span><span class="bx ext">외부</span></div>
     <div class="lay" data-ed>
       <div class="h">입력 · 외부</div><div class="boxes"><span class="bx ext">Jira (SSO)</span><span class="bx ext">Confluence</span><span class="bx ext">Git · 서버 경로 MD</span><span class="bx ext">Claude Code / IDE (MCP)</span></div>
@@ -271,19 +275,19 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
 <section class="screen on" id="s-home" data-side="docs" data-k="home">
   <div class="body">
     <div class="pg">
-      <div class="ph"><h1>문서 관리</h1><span class="info"><i data-i="info"></i><span class="tip">모든 문서를 서비스 × 유형으로. 칸을 누르면 아래 시트가 걸러진다.</span></span><span class="sp"></span>
+      <div class="ph"><h1 class="hint">문서 관리<span class="tip">모든 문서를 서비스 × 유형으로. 칸을 누르면 아래 시트가 걸러진다.</span></h1><span class="sp"></span>
         <button class="btn"><i data-i="cloudDown"></i>Confluence 가져오기</button>
         <button class="btn p" data-go="editor"><i data-i="filePlus"></i>새 문서</button>
         <button class="btn ic" title="동기화 설정" aria-label="동기화 설정" data-go="settings"><i data-i="sliders"></i></button>
         <button class="btn ic" title="묻기" aria-label="묻기" data-panel="homeRp"><i data-i="bot"></i></button>
       </div>
-      <div class="alert" data-ed><i data-i="alert"></i>검토 대기 4건 · 오래됨 6건 · 재게시 필요 3건<span class="info"><i data-i="info"></i><span class="tip">오래됨 = 서비스 구성 변경 뒤로 검토 안 됨 또는 검토 주기 지남.</span></span><span class="sp"></span><button class="btn sm" data-go="proposals">제안 <span data-pend>4</span></button><button class="btn sm">보기</button></div>
+      <div class="alert" data-ed><i data-i="alert"></i><span class="hint">검토 대기 4건 · 오래됨 6건 · 재게시 필요 3건<span class="tip">오래됨 = 서비스 구성 변경 뒤로 검토 안 됨 또는 검토 주기 지남.</span></span><span class="sp"></span><button class="btn sm" data-go="proposals">제안 <span data-pend>4</span></button><button class="btn sm">보기</button></div>
       <div class="row">
         <div class="search"><i data-i="search"></i>제목·내용·태그 검색</div>
         <button class="btn" style="background:var(--card)"><i data-i="scan"></i>AI 검색</button>
         <span class="sel">유형: 전체</span><span class="sel">서비스: 전체</span><span class="sel">상태: 전체</span><span class="sel">출처: 전체</span>
       </div>
-      <div class="card"><div class="hd">서비스 × 유형<span class="info"><i data-i="info"></i><span class="tip">칸 = 문서 수. 옆 주황 숫자 = 검토 대기·오래됨. 「작업 등록」 칸 = 완료한 등록 작업 수. 칸을 누르면 아래 표가 걸러진다.</span></span><span class="sp"></span><span class="mut">자동 문서 포함</span><span class="sw on" data-sw></span></div>
+      <div class="card"><div class="hd"><span class="hint">서비스 × 유형<span class="tip">칸 = 문서 수. 옆 주황 숫자 = 검토 대기·오래됨. 「작업 등록」 칸 = 완료한 등록 작업 수. 칸을 누르면 아래 표가 걸러진다.</span></span><span class="sp"></span><span class="mut">자동 문서 포함</span><span class="sw on" data-sw></span></div>
         <table class="mx" data-ed>
           <thead><tr><th>서비스</th><th>SOP</th><th>작업 등록</th><th>장애 대응</th><th>운영 작업</th><th>설계</th><th>회의·기타</th></tr></thead>
           <tbody>
@@ -394,7 +398,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
 <!-- ③ 제안함 -->
 <section class="screen" id="s-proposals" data-side="docs" data-k="proposals">
   <div class="pg">
-    <div class="ph"><h1>제안함</h1><span class="info"><i data-i="info"></i><span class="tip">자동 정리·AI 편집·채팅·MCP 「문서로 저장」이 모두 여기로 온다. 승인해야 문서가 된다.</span></span><span class="sp"></span>
+    <div class="ph"><h1 class="hint">제안함<span class="tip">자동 정리·AI 편집·채팅·MCP 「문서로 저장」이 모두 여기로 온다. 승인해야 문서가 된다.</span></h1><span class="sp"></span>
       <button class="btn" data-toast="생성 요청 — 끝나면 이 목록에 들어옵니다"><i data-i="play"></i>지금 생성</button></div>
     <div class="row">
       <div class="seg"><a class="on" data-filt-p>대기 <b id="pendN">4</b></a><a data-filt-p>승인</a><a data-filt-p>거절</a><a data-filt-p>실패 <b>1</b></a></div>
@@ -440,7 +444,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
     <div class="meta"><span class="tag">장애 대응</span><span class="tag">MinIO</span><span class="tag auto">자동</span><span class="bdg crit">Sev2</span><span>김도윤</span><span>2026-12-18</span></div>
     <div class="card"><div class="hd">요약</div>
       <dl class="kv kv4" data-ed><dt>영향</dt><dd>prod-a 로그 수집 47분 지연</dd><dt>분석</dt><dd><a>장애 분석 #ia-5512</a> · 신뢰도 0.82</dd><dt>시작</dt><dd>12-17 13:58</dd><dt>복구</dt><dd>12-17 14:45</dd><dt>원인</dt><dd>minio-3 디스크 100% — 수명 주기 정책 누락 버킷</dd><dt>담당</dt><dd>김도윤</dd></dl></div>
-    <div class="card" style="margin-top:16px"><div class="hd">타임라인<span class="info"><i data-i="info"></i><span class="tip">알림·K8S 이벤트·변경·업무·실행 이력에서 자동으로 모음. 행을 고치거나 추가할 수 있다.</span></span></div>
+    <div class="card" style="margin-top:16px"><div class="hd"><span class="hint">타임라인<span class="tip">알림·K8S 이벤트·변경·업무·실행 이력에서 자동으로 모음. 행을 고치거나 추가할 수 있다.</span></span></div>
       <table data-ed><thead><tr><th>시각</th><th>출처</th><th>내용</th><th>근거</th></tr></thead><tbody>
         <tr><td class="mut">13:41</td><td>변경</td><td>logs-archive 버킷 생성 (수명 주기 없음)</td><td><span class="ref">변경 #4941</span></td></tr>
         <tr><td class="mut">13:58</td><td>알림</td><td>MinioDiskFull minio-3 critical</td><td><span class="ref">알림 a-90213</span></td></tr>
@@ -460,7 +464,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
 <!-- ⑤ 작업 관리 -->
 <section class="screen" id="s-work" data-side="docs" data-k="work">
   <div class="pg">
-    <div class="ph"><h1>작업 관리</h1><span class="info"><i data-i="info"></i><span class="tip">한 게시판에 모든 작업 — 시작하면 맨 위에 「진행」으로 올라오고, 완료하면 같은 줄이 결과와 함께 이력이 된다. 같은 시간 같은 서비스·클러스터의 변경·실행·알림은 근거 후보로 자동으로 붙는다. 업무 관리·Jira·주간보고와 같은 데이터.</span></span><span class="sp"></span>
+    <div class="ph"><h1 class="hint">작업 관리<span class="tip">한 게시판에 모든 작업 — 시작하면 맨 위에 「진행」으로 올라오고, 완료하면 같은 줄이 결과와 함께 이력이 된다. 같은 시간 같은 서비스·클러스터의 변경·실행·알림은 근거 후보로 자동으로 붙는다. 업무 관리·Jira·주간보고와 같은 데이터.</span></h1><span class="sp"></span>
       <button class="btn" data-toast="이번 주 작업 요약 생성 요청 — 제안함으로 들어갑니다"><i data-i="sparkles"></i>주간 요약</button></div>
     <div class="row" id="startBar">
       <input id="startTitle" class="search" style="color:var(--fg);outline:none" placeholder="지금 하는 작업" aria-label="작업 제목">
@@ -494,7 +498,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
               <div class="mini"><input id="logIn" placeholder="한 줄 기록 · Enter" aria-label="기록"><button class="btn" data-log>기록</button></div>
             </div>
             <div>
-              <div class="dsub">근거 후보<span class="info"><i data-i="info"></i><span class="tip">작업 시간(시작 10분 전 ~ 지금) × 같은 서비스·클러스터의 변경·실행·알림. 내가 한 것은 기본 체크. 체크한 것만 작업에 연결된다.</span></span><span class="sp"></span><span class="mut" id="evN">2/4 채택</span></div>
+              <div class="dsub"><span class="hint">근거 후보<span class="tip">작업 시간(시작 10분 전 ~ 지금) × 같은 서비스·클러스터의 변경·실행·알림. 내가 한 것은 기본 체크. 체크한 것만 작업에 연결된다.</span></span><span class="sp"></span><span class="mut" id="evN">2/4 채택</span></div>
               <table id="evRows"><tbody>
                 <tr><td class="st"><input type="checkbox" checked aria-label="채택"></td><td class="mut">10:31</td><td>K8S 변경</td><td>Secret sso/keycloak-tls 수정</td><td>나</td></tr>
                 <tr><td class="st"><input type="checkbox" checked aria-label="채택"></td><td class="mut">10:38</td><td>K8S 변경</td><td>Deployment sso/keycloak 재시작</td><td>나</td></tr>
@@ -550,7 +554,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
 <!-- ⑦ 연동 설정 -->
 <section class="screen" id="s-settings" data-side="docs" data-k="settings">
   <div class="pg" data-tabs>
-    <div class="ph"><h1>문서 연동</h1><span class="info"><i data-i="info"></i><span class="tip">노란 칸은 바로 고칠 수 있다. 저장은 칸을 벗어나면 자동.</span></span></div>
+    <div class="ph"><h1 class="hint">문서 연동<span class="tip">노란 칸은 바로 고칠 수 있다. 저장은 칸을 벗어나면 자동.</span></h1></div>
     <div class="seg"><a class="on" data-tab="gen">자동 정리</a><a data-tab="pub">Confluence 게시</a><a data-tab="jira">Jira</a><a data-tab="mcp">MCP</a></div>
     <div class="tp on" data-tp="gen"><div class="card"><div class="hd">생성기</div>
       <table data-ed><thead><tr><th>생성기</th><th>주기</th><th>대상 서비스</th><th>모델</th><th>바로 게시</th><th>켜짐</th><th>마지막</th></tr></thead><tbody>
@@ -561,7 +565,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
         <tr><td>오래됨 감지</td><td contenteditable="true">매일 06:00</td><td contenteditable="true">전체</td><td class="mut">—</td><td class="mut">—</td><td><span class="sw on" data-sw></span></td><td class="mut">오늘 · 6건</td></tr>
         <tr><td>미등록 변경 알림</td><td contenteditable="true">매일 18:00</td><td contenteditable="true">전체</td><td class="mut">—</td><td class="mut">—</td><td><span class="sw on" data-sw></span></td><td class="mut">어제 · 3명</td></tr>
       </tbody></table></div></div>
-    <div class="tp" data-tp="pub"><div class="card"><div class="hd">게시 매핑<span class="info"><i data-i="info"></i><span class="tip">서비스 × 유형 → 스페이스·상위 페이지. 승인 시 게시를 켠 칸만 자동 게시(충돌 시 「재게시 필요」).</span></span></div>
+    <div class="tp" data-tp="pub"><div class="card"><div class="hd"><span class="hint">게시 매핑<span class="tip">서비스 × 유형 → 스페이스·상위 페이지. 승인 시 게시를 켠 칸만 자동 게시(충돌 시 「재게시 필요」).</span></span></div>
       <table data-ed><thead><tr><th>서비스</th><th>유형</th><th>스페이스</th><th>상위 페이지</th><th>라벨</th><th>승인 시 게시</th></tr></thead><tbody id="pubRows">
         <tr><td contenteditable="true">K8S</td><td contenteditable="true">SOP</td><td contenteditable="true">OPS</td><td contenteditable="true">K8S / SOP (182733)</td><td contenteditable="true">pep,sop</td><td><span class="sw on" data-sw></span></td></tr>
         <tr><td contenteditable="true">전체</td><td contenteditable="true">장애 대응</td><td contenteditable="true">INCIDENT</td><td contenteditable="true">사후 보고 (190021)</td><td contenteditable="true">postmortem</td><td><span class="sw" data-sw></span></td></tr>
@@ -576,7 +580,7 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
       <div class="card" style="margin-top:16px"><div class="hd">도구</div>
         <table><thead><tr><th>도구</th><th>접근</th><th>켜짐</th></tr></thead><tbody>
           <tr><td>docs_search</td><td class="mut">읽기</td><td><span class="sw on" data-sw></span></td></tr><tr><td>doc_get</td><td class="mut">읽기</td><td><span class="sw on" data-sw></span></td></tr><tr><td>sop_for_service</td><td class="mut">읽기</td><td><span class="sw on" data-sw></span></td></tr><tr><td>work_history</td><td class="mut">읽기</td><td><span class="sw on" data-sw></span></td></tr><tr><td>incident_history</td><td class="mut">읽기</td><td><span class="sw on" data-sw></span></td></tr><tr><td>doc_propose</td><td class="mut">제안 · operator</td><td><span class="sw on" data-sw></span></td></tr></tbody></table></div>
-      <div class="card" style="margin-top:16px"><div class="hd">외부 MCP 서버<span class="info"><i data-i="info"></i><span class="tip">어시스턴트에 붙일 외부 서버. 읽기 도구만 허용 — 쓰기 도구는 등록되지 않는다. 폐쇄망 기본 끔.</span></span></div>
+      <div class="card" style="margin-top:16px"><div class="hd"><span class="hint">외부 MCP 서버<span class="tip">어시스턴트에 붙일 외부 서버. 읽기 도구만 허용 — 쓰기 도구는 등록되지 않는다. 폐쇄망 기본 끔.</span></span></div>
         <table data-ed><thead><tr><th>이름</th><th>주소</th><th>허용 도구</th><th>켜짐</th></tr></thead><tbody id="mcpRows">
           <tr><td contenteditable="true">gitlab-internal</td><td contenteditable="true">https://mcp.gitlab.internal</td><td contenteditable="true">search_code, get_file</td><td><span class="sw" data-sw></span></td></tr></tbody></table><span class="addrow" data-addrow="mcpRows">+ 서버</span></div>
     </div>
@@ -668,7 +672,7 @@ function shell(sec){
     <div class="body">${SIDE[s]?`<aside class="side">${SIDE[s]}</aside>`:''}<div class="main">${inner}</div></div></div></div>`;
 }
 
-const KEY='pep-docs-hub-mock-v7';
+const KEY='pep-docs-hub-mock-v8';
 const store=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return{}}};
 const lsSet=v=>{try{localStorage.setItem(KEY,v)}catch{}};
 document.querySelectorAll('.screen').forEach(shell);
