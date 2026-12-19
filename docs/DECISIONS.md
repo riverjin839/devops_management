@@ -31,6 +31,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
 | D-266 테마 2종 (2026-12-19) | D-072 테마 갤러리 · P2 강조색 6종 · 그림 테마 | `frontend/src/stores/themeStore.ts` `THEMES` · `DESIGN_SYSTEM.md` §12.1 |
+| D-271 사용 현황 삭제 (2026-12-19) | D-267 (화면 방문 기록) | `backend/app/main.py` `_run_migrations` 의 `screen_visits` DROP |
 | D-268 온톨로지·기술 동향 삭제 (2026-12-19) | D-192 · D-193 · D-208 · D-212 (온톨로지 화면 보강) | `backend/app/main.py` `_run_migrations` 의 retired 테이블 DROP · CHANGELOG [Unreleased] |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
@@ -310,7 +311,8 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
 | D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |
 | D-266 | 바탕 테마를 `manager`(라이트)·`dark` 2종으로 — 테마 갤러리·강조색 제거 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` · `DESIGN_SYSTEM.md` §12.1 |
-| D-267 | 화면 방문을 기록해 Settings ▸ 사용 현황에서 화면별 방문·사용자 수를 본다 — v2 정리 범위는 이 데이터로 정한다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` · `docs/screens/settings.md` |
+| D-267 | 화면 방문을 기록해 Settings ▸ 사용 현황에서 화면별 방문·사용자 수를 본다 — v2 정리 범위는 이 데이터로 정한다 | 대체됨→D-271 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` · `docs/screens/settings.md` |
 | D-268 | 온톨로지 그래프·기술 동향 화면을 지운다 — 코드·API·테이블(`ontology_*`·`trend_*`) DROP, LLM 위키는 남긴다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-269 | 토폴로지 화면 6개(인프라 토폴로지·서비스 토폴로지·서비스 아키텍처·서비스 모듈 관계도·패킷 흐름 분석·Cilium BPF 추적)를 지운다 — tcpdump 는 K8S 허브 콘솔 뷰로 남기고, `infra_nodes` API·테이블은 다른 화면이 읽어 유지 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 · `docs/screens/tcpdump.md` |
 | D-270 | Cilium 데이터패스 화면과 Rust 노드 에이전트(`agents/pep-bpf-agent`)를 지운다 — 배포 매니페스트·CI·릴리스 이미지·`CILIUM_BPF_AGENT_TOKEN` 포함, 테이블 DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
+| D-271 | 화면 사용 현황(방문 기록)을 지운다 — 남길 화면은 사용자가 화면 목록을 보고 직접 정한다, `screen_visits` DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |

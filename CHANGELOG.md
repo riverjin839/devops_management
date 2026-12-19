@@ -11,11 +11,6 @@
 
 1.171.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
-### Added — Settings ▸ 사용 현황 (D-267)
-- 화면을 열 때마다 방문을 기록하고, Settings ▸ 사용 현황에서 기간(7·14·30·90일)별 화면마다 방문 수·사용자 수·마지막 방문을 본다.
-- 「판정」 열 — 기록이 기간 전체를 덮은 뒤에도 방문 0 이면 「삭제 후보」, 아직이면 「측정 중」. 「후보만」 버튼으로 후보만 본다. K8S 클러스터 화면의 탭(tcpdump·etcdctl 등)도 탭별로 센다.
-  메뉴 화면은 방문이 없어도 0 으로 나와 안 쓰는 화면을 찾을 수 있다. v2 에서 남길 화면과 지울 화면은 이 데이터로 정한다.
-
 ### Removed — Cilium 데이터패스 · BPF 노드 에이전트 (D-270)
 - K8S 허브 「진단」의 Cilium 데이터패스 뷰와 Rust 노드 에이전트(`pep-bpf-agent`)를 지웠다. 배포 매니페스트(`deploy/k8s/cilium-bpf-agent/`)·`bpf-agent` 이미지 빌드·`CILIUM_BPF_AGENT_TOKEN` 도 빠진다.
 - 업그레이드하면 `cilium_bpf_agents`·`cilium_datapath_runs` 테이블을 지운다. 클러스터에 깔아 둔 에이전트 DaemonSet 은 직접 지운다(`kubectl delete -k deploy/k8s/cilium-bpf-agent` — 이전 버전 체크아웃에서).

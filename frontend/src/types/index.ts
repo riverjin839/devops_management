@@ -8032,16 +8032,3 @@ export interface DocIndexSummary {
   generatedAt: string;
 }
 
-/** 화면별 방문 집계 — Settings ▸ 사용 현황 (`GET /usage/screens`). */
-export interface ScreenUsage {
-  screen: string;
-  visits: number;
-  users: number;
-  lastVisitedAt: string;
-}
-
-export interface UsageReport {
-  /** 첫 기록 시각 — 없으면 아직 기록이 없다. */
-  since: string | null;
-  screens: ScreenUsage[];
-}

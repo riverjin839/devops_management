@@ -1533,11 +1533,6 @@ export const noticesApi = {
   delete: (id: string) => api.delete(`/notices/${id}`),
 };
 
-export const usageApi = {
-  recordVisit: (screen: string) => api.post('/usage/visits', { screen }),
-  screens: (days: number) => api.get<import('@/types').UsageReport>('/usage/screens', { params: { days } }),
-};
-
 // Mind Map API
 export const docIndexApi = {
   list: (params: { q?: string; kind?: string; state?: 'problem' | 'ok'; offset?: number; limit?: number }) =>

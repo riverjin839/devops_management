@@ -52,7 +52,6 @@ from app.routers import (
     ops_note_router,
     voc_router,
     notices_router,
-    usage_router,
     reactions_router,
     mindmap_router,
     sheets_router,
@@ -527,6 +526,8 @@ def _run_migrations():
         # 판정기(architecture_docs.exists)가 없어진 기본 항목 — 남겨 두면 실행 때마다 오류로 뜬다.
         _safe_exec("DELETE FROM inspector_items WHERE key = 'pep.arch' AND origin = 'builtin'",
                    label="drop retired inspector item pep.arch")
+    # v2 정리(2026-12-19, D-271) — 화면 사용 현황(방문 기록) 삭제.
+    _safe_exec("DROP TABLE IF EXISTS screen_visits CASCADE", label="drop retired screen_visits table")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -2985,7 +2986,6 @@ app.include_router(work_guide_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ops_note_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(usage_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
