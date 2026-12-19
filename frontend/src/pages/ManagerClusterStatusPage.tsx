@@ -53,8 +53,10 @@ function K8sCard({ c }: { c: ManagerCluster }) {
   return (
     <MacCard title="K8S 서비스" titleExtra={<span className={COUNT}>{c.k8s.services.length}</span>} bodyPadding="p-1">
       {c.k8s.services.length === 0 && <EmptyState compact title="K8S 서비스 정보 없음" />}
-      {(all ? c.k8s.services : bad).map((s) => <ServiceLine key={s.key} clusterId={c.id} row={s} />)}
-      {!all && okN > 0 && <OkFold n={okN} label="K8S" icon={ShipWheel} showLabel={false} onOpen={() => setAll(true)} />}
+      {bad.map((s) => <ServiceLine key={s.key} clusterId={c.id} row={s} />)}
+      {okN > 0 && (all
+        ? <div className="mi-expand"><div>{c.k8s.services.filter((s) => s.level === 'ok').map((s) => <ServiceLine key={s.key} clusterId={c.id} row={s} />)}</div></div>
+        : <OkFold n={okN} label="K8S" icon={ShipWheel} showLabel={false} onOpen={() => setAll(true)} />)}
     </MacCard>
   );
 }
@@ -75,8 +77,10 @@ function AppsCard({ c, clusters }: { c: ManagerCluster; clusters: ManagerCluster
         </button>
       )}>
       {apps.length === 0 && <div className="px-1.5 py-1 text-xs text-muted-foreground">등록된 앱 서비스 없음</div>}
-      {(all ? apps : bad).map((a) => <AppLine key={a.id} row={a} />)}
-      {!all && apps.length > bad.length && <OkFold n={apps.length - bad.length} label="앱" icon={Package} showLabel={false} onOpen={() => setAll(true)} />}
+      {bad.map((a) => <AppLine key={a.id} row={a} />)}
+      {apps.length > bad.length && (all
+        ? <div className="mi-expand"><div>{apps.filter((a) => a.level === 'ok').map((a) => <AppLine key={a.id} row={a} />)}</div></div>
+        : <OkFold n={apps.length - bad.length} label="앱" icon={Package} showLabel={false} onOpen={() => setAll(true)} />)}
       {reg && <ManagerAppDialog open clusters={clusters} clusterId={c.id} onClose={() => setReg(false)} />}
     </MacCard>
   );

@@ -202,7 +202,7 @@ function BackupRestorePanelBody() {
             <input type="checkbox" checked={exportIncludeLogs}
               onChange={(e) => setExportIncludeLogs(e.target.checked)} />
             <span>로그성 테이블 포함</span>
-            <InfoHint label="로그성 테이블" text="check_logs·daily_check_logs·cluster_config_snapshots·trend_*·ontology_events 등 — 파일 크기 증가, 대부분 재생성 가능" />
+            <InfoHint label="로그성 테이블" text="check_logs·daily_check_logs·cluster_config_snapshots 등 — 파일 크기 증가, 대부분 재생성 가능" />
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={exportIncludeSensitive}

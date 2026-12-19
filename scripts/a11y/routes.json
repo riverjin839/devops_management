@@ -13,7 +13,6 @@
     { "id": "documents", "path": "/documents", "auth": true, "page": "frontend/src/pages/DocumentsPage.tsx", "label": "문서" },
     { "id": "playbooks", "path": "/playbooks", "auth": true, "page": "frontend/src/pages/PlaybooksPage.tsx", "label": "플레이북" },
     { "id": "scripts", "path": "/scripts", "auth": true, "page": "frontend/src/pages/ScriptsPage.tsx", "label": "스크립트" },
-    { "id": "mindmap", "path": "/mindmap", "auth": true, "page": "frontend/src/pages/MindMapPage.tsx", "label": "마인드맵" },
     { "id": "weekly-report", "path": "/weekly-report", "auth": true, "page": "frontend/src/pages/WeeklyReportPage.tsx", "label": "주간보고" },
     { "id": "k8s-rbac", "path": "/k8s-rbac", "auth": true, "page": "frontend/src/pages/K8sRbacPage.tsx", "label": "K8s RBAC" },
     { "id": "node-specs", "path": "/node-specs", "auth": true, "page": "frontend/src/pages/NodeSpecPage.tsx", "label": "노드 사양" },

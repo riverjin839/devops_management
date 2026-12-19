@@ -32,9 +32,10 @@ import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { RoleGate } from '@/components/auth/RoleGate';
 import { useClusters } from '@/hooks/useCluster';
 import { k8sResourcesApi, k8sHelmApi } from '@/services/api';
-import { CompareView, PodLogsView, RelationsView, ResourceChangesView } from '@/components/k8s-changes';
+import { CompareView, PathView, PodLogsView, RelationsView, ResourceChangesView } from '@/components/k8s-changes';
 import { HelmReleaseDrawer } from '@/components/k8s-helm';
 import { useK8sCompare, useK8sRelations, useK8sResourceChanges } from '@/hooks/useK8sChanges';
+import { useK8sServicePath } from '@/hooks/useK8sAudit';
 import { PodTerminal } from '@/components/k8s/PodTerminal';
 import { EventsStream } from '@/components/k8s/EventsStream';
 import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
@@ -1024,10 +1025,11 @@ interface DetailDrawerProps {
   onClose: () => void;
   onOpenRelated: (item: K8sRelationItem) => void;
 }
-type DrawerTab = 'summary' | 'yaml' | 'events' | 'relations' | 'changes' | 'compare' | 'logs';
+type DrawerTab = 'summary' | 'yaml' | 'events' | 'relations' | 'path' | 'changes' | 'compare' | 'logs';
 // 「로그」 탭을 보일 종류 — 파드는 자기 로그, 워크로드·Service 는 관계의 파드에서 고른다.
 const LOG_KINDS = new Set(['pods', 'deployments', 'statefulsets', 'daemonsets', 'replicasets', 'jobs', 'services']);
 // 「비교」 탭을 보일 종류 — 이름이 클러스터마다 같게 선언되는 것만(파드·ReplicaSet·Job 은 이름에 해시가 붙는다).
+const PATH_KINDS = new Set(['services', 'ingresses']);
 const COMPARE_KINDS = new Set(['deployments', 'statefulsets', 'daemonsets', 'cronjobs', 'services', 'ingresses', 'configmaps', 'secrets', 'persistentvolumeclaims', 'serviceaccounts']);
 function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit, onCancelEdit, onApply, onClose, onOpenRelated }: DetailDrawerProps) {
   const yamlQuery = useQuery({
@@ -1064,6 +1066,8 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
   const chgQuery = useK8sResourceChanges(clusterId, rk, detail.namespace, detail.name, isK8s && tab === 'changes');
   const hasCompare = isK8s && COMPARE_KINDS.has(rk);
   const cmpQuery = useK8sCompare(clusterId, rk, detail.namespace, detail.name, hasCompare && tab === 'compare');
+  const hasPath = isK8s && PATH_KINDS.has(rk);
+  const pathQuery = useK8sServicePath(clusterId, rk, detail.namespace, detail.name, hasPath && tab === 'path');
   const logPods = rk === 'pods' ? [detail.name]
     : (relQuery.data?.groups.find((g) => g.key === 'pods')?.items ?? []).filter((p) => p.name !== '—').map((p) => p.name);
 
@@ -1118,7 +1122,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
                     이벤트
                   </Tabs.Trigger>
                 )}
-                {isK8s && ([...(['relations', 'changes'] as const), ...(hasCompare ? ['compare' as const] : []), ...(hasLogs ? ['logs' as const] : [])]).map((t) => (
+                {isK8s && ([...(['relations'] as const), ...(hasPath ? ['path' as const] : []), ...(['changes'] as const), ...(hasCompare ? ['compare' as const] : []), ...(hasLogs ? ['logs' as const] : [])]).map((t) => (
                   <Tabs.Trigger key={t} value={t} disabled={editing}
                     className="px-3 py-1.5 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary text-muted-foreground disabled:opacity-40">
                     {DRAWER_TAB_LABEL[t]}
@@ -1149,6 +1153,12 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
                     <ResourceChangesView items={chgQuery.data?.items} watched={chgQuery.data?.watched ?? true}
                       loading={chgQuery.isLoading} error={chgQuery.error} onRetry={() => { void chgQuery.refetch(); }} />
                   </Tabs.Content>
+                  {hasPath && (
+                    <Tabs.Content value="path">
+                      <PathView data={pathQuery.data} loading={pathQuery.isLoading} error={pathQuery.error}
+                        onRetry={() => { void pathQuery.refetch(); }} />
+                    </Tabs.Content>
+                  )}
                   {hasCompare && (
                     <Tabs.Content value="compare">
                       <CompareView data={cmpQuery.data} loading={cmpQuery.isLoading} error={cmpQuery.error}
@@ -1183,7 +1193,7 @@ function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit
   );
 }
 
-const DRAWER_TAB_LABEL = { relations: '관계', changes: '변경', compare: '비교', logs: '로그' } as const;
+const DRAWER_TAB_LABEL = { relations: '관계', path: '경로', changes: '변경', compare: '비교', logs: '로그' } as const;
 
 // ── 관련 이벤트 탭 (Lens 상세 드로어 파리티) ──────────────────────────────────
 function RelatedEventsView({ loading, error, items }: { loading: boolean; error: string | null; items: K8sRelatedEvent[] }) {

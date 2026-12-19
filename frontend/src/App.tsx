@@ -33,20 +33,13 @@ import { LlmWikiPage } from '@/pages/LlmWikiPage';
 import AssistantPage from '@/pages/AssistantPage';
 import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
 import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
-import { MindMapPage } from '@/pages/MindMapPage';
 import { SheetsPage } from '@/pages/SheetsPage';
 import { SheetEditorPage } from '@/pages/SheetEditorPage';
 import { ChartMakerPage } from '@/pages/ChartMakerPage';
 import { ChartMakerEditorPage } from '@/pages/ChartMakerEditorPage';
 import { WbsFlowPage } from '@/pages/WbsFlowPage';
-import { InfraTopologyPage } from '@/pages/InfraTopologyPage';
 import { NodeSpecPage } from '@/pages/NodeSpecPage';
 import { DcInventoryPage } from '@/pages/DcInventoryPage';
-import { OntologyPage } from '@/pages/OntologyPage';
-import { TrendDigestPage } from '@/pages/TrendDigestPage';
-import { ServiceTopologyPage } from '@/pages/ServiceTopologyPage';
-import { ServiceArchitecturePage } from '@/pages/ServiceArchitecturePage';
-import { ArchitecturePage } from '@/pages/ArchitecturePage';
 import { DeepCheckSettingsPage } from '@/pages/DeepCheckSettings';
 import { CheckItemDetailPage } from '@/pages/CheckItemDetailPage';
 import { CheckHeatmapPage } from '@/pages/CheckHeatmapPage';
@@ -202,7 +195,7 @@ function AppShell() {
               {/* K8S 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8S 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
                   /k8s-logs·/incident-analysis·/daily-check/review, 2단계: /k8s-rbac·/node-images·/etcdctl)은
-                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/cilium-trace·/packet-flow·/ops-checks.
+                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
                   D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
               {/* K8S MANAGER — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.
@@ -265,11 +258,9 @@ function AppShell() {
               <Route path="/os-param-watch" element={<RedirectToHub view="status" />} />
               <Route path="/node-inspector" element={<RedirectToHub view="node-inspector" />} />
               <Route path="/nodes" element={<RedirectToHub view="nodes" />} />
-              <Route path="/cilium-datapath" element={<RedirectToHub view="cilium-datapath" />} />
               <Route path="/k8s-services" element={<RedirectToHub view="services" />} />
               <Route path="/mc" element={<McClientPage />} />
               <Route path="/isilon-nfs" element={<IsilonNfsPage />} />
-              <Route path="/infra-topology" element={<InfraTopologyPage />} />
               <Route path="/node-specs" element={<NodeSpecPage />} />
               <Route path="/dc-inventory" element={<DcInventoryPage />} />
               <Route path="/settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
@@ -290,7 +281,6 @@ function AppShell() {
               <Route path="/ops-notes/new" element={<OpsNoteFormPage />} />
               <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
               <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />
-              <Route path="/mindmap" element={<MindMapPage />} />
               <Route path="/sheets" element={<SheetsPage />} />
               <Route path="/sheets/:id" element={<SheetEditorPage />} />
               <Route path="/chart-maker" element={<ChartMakerPage />} />
@@ -301,15 +291,7 @@ function AppShell() {
               <Route path="/wbs" element={<WbsFlowPage />} />
               <Route path="/incident-analysis" element={<RedirectToHub view="incident" />} />
               <Route path="/incident-analysis/:clusterId" element={<RedirectToHub view="incident" />} />
-              <Route path="/packet-flow" element={<RedirectToHub view="packet-flow" />} />
-              <Route path="/ontology" element={<OntologyPage />} />
-              <Route path="/ontology/:clusterId" element={<OntologyPage />} />
-              <Route path="/trends" element={<TrendDigestPage />} />
-              <Route path="/cilium-trace" element={<RedirectToHub view="cilium" />} />
-              <Route path="/service-topology" element={<ServiceTopologyPage />} />
-              <Route path="/service-architecture" element={<ServiceArchitecturePage />} />
-              <Route path="/service-architecture/:clusterId" element={<ServiceArchitecturePage />} />
-              <Route path="/architecture" element={<ArchitecturePage />} />
+              <Route path="/tcpdump" element={<RedirectToHub view="tcpdump" />} />
               <Route path="/k8s-events" element={<RedirectToHub view="status" />} />
               {/* 실시간 이벤트·관측 지표·클러스터 추이 화면은 지웠다(2026-12-15) — 옛 주소는 상태 탭으로 */}
               <Route path="/observability/:clusterId" element={<RedirectToHub view="status" />} />

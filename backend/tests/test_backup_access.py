@@ -82,13 +82,13 @@ def test_admin_export_is_audited(as_user, db):
 
 
 @pytest.fixture
-def mindmap_restricted(db):
+def chart_maker_restricted(db):
     row = db.query(AppSetting).filter(AppSetting.key == "feature_access").first()
     before = None if row is None else row.value
     if row is None:
         row = AppSetting(key="feature_access", value={})
         db.add(row)
-    row.value = {"/mindmap": {"roles": ["operator"], "users": []}}
+    row.value = {"/chart-maker": {"roles": ["operator"], "users": []}}
     db.commit()
     yield
     row = db.query(AppSetting).filter(AppSetting.key == "feature_access").first()
@@ -99,15 +99,15 @@ def mindmap_restricted(db):
     db.commit()
 
 
-def test_feature_access_enforced_on_dedicated_api(as_user, mindmap_restricted):
+def test_feature_access_enforced_on_dedicated_api(as_user, chart_maker_restricted):
     c, _ = as_user("viewer")
-    r = c.get("/api/v1/mindmaps")
+    r = c.get("/api/v1/chart-maker/docs")
     assert r.status_code == 403
-    assert "/mindmap" in r.json()["detail"]
+    assert "/chart-maker" in r.json()["detail"]
     # 공유 API 는 영향 없음
     assert c.get("/api/v1/ui-settings/feature-access").status_code == 200
 
 
-def test_feature_access_allows_listed_role(as_user, mindmap_restricted):
+def test_feature_access_allows_listed_role(as_user, chart_maker_restricted):
     c, _ = as_user("operator")
-    assert c.get("/api/v1/mindmaps").status_code != 403
+    assert c.get("/api/v1/chart-maker/docs").status_code != 403

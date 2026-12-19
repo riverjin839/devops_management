@@ -22,7 +22,6 @@ os.environ["REDIS_URL"] = os.environ.get("REDIS_URL", "redis://localhost:6379/0"
 from app.database import SessionLocal, Base, engine
 from app.main import _ensure_pgvector_extension, _run_migrations
 from app.models.audit_log import AuditLog
-from app.models.mindmap import MindMap, MindMapNode
 from app.models.ops_note import OpsNote
 from app.models.project import Project
 from app.models.tenant import Tenant, TenantMember
@@ -72,7 +71,6 @@ def world(db):
         "note_shared": OpsNote(id=str(uuid.uuid4()), service="k8s", title=f"n-shared-{tag}"),
         "guide_private": WorkGuide(title=f"guide-private-{tag}", content="secret runbook", tenant_id=tenant.id),
         "guide_shared": WorkGuide(title=f"guide-shared-{tag}", content="public runbook"),
-        "map_private": MindMap(title=f"map-private-{tag}", tenant_id=tenant.id),
         "item_private": _item(f"item-private-{tag}", tenant_id=tenant.id),
         # 항목 자체는 공유지만 비공개 프로젝트 소속 → 프로젝트 멤버만 보인다
         "item_in_private_project": _item(f"item-proj-{tag}", project_id=private_project.id),
@@ -87,8 +85,6 @@ def world(db):
     item_ids = [rows[k].id for k in ("item_private", "item_in_private_project", "item_shared")]
     db.query(WorkItemComment).filter(WorkItemComment.work_item_id.in_(item_ids)).delete(synchronize_session=False)
     db.query(WorkItem).filter(WorkItem.title.like(f"%{tag}%")).delete(synchronize_session=False)
-    db.query(MindMapNode).filter(MindMapNode.mindmap_id == rows["map_private"].id).delete(synchronize_session=False)
-    db.query(MindMap).filter(MindMap.title.like(f"%{tag}%")).delete(synchronize_session=False)
     db.query(WorkGuide).filter(WorkGuide.title.like(f"%{tag}%")).delete(synchronize_session=False)
     db.query(OpsNote).filter(OpsNote.title.like(f"%{tag}%")).delete(synchronize_session=False)
     db.query(Project).filter(Project.name.like(f"%{tag}%")).delete(synchronize_session=False)
@@ -164,18 +160,6 @@ def test_guides_list_detail_and_search(client_as, world):
     r = client_as(world["outsider"]).get("/api/v1/work-guides/search", params={"q": f"guide-private-{tag}"})
     assert r.status_code == 200
     assert all(it["title"] != f"guide-private-{tag}" for it in r.json()["items"])
-
-
-# ── 마인드맵 (노드는 부모 맵 기준) ─────────────────────────────────────────────
-
-def test_mindmap_and_nodes(client_as, world):
-    mid = world["map_private"].id
-    r = client_as(world["outsider"]).get("/api/v1/mindmaps/")
-    assert str(mid) not in {m["id"] for m in r.json()}
-    assert client_as(world["outsider"]).get(f"/api/v1/mindmaps/{mid}").status_code == 404
-    node = {"label": "x", "mindmap_id": str(mid)}
-    assert client_as(world["outsider"]).post(f"/api/v1/mindmaps/{mid}/nodes", json=node).status_code == 404
-    assert client_as(world["member"]).post(f"/api/v1/mindmaps/{mid}/nodes", json=node).status_code == 201
 
 
 # ── 업무 항목 · 프로젝트 ─────────────────────────────────────────────────────

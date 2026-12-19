@@ -42,7 +42,7 @@ web
 - 로그인: 로컬 계정 + OIDC SSO + LDAP. SSO·LDAP 설정은 admin 전용(`auth_oidc`, `auth_ldap`).
 - 테넌트 격리(opt-in): 클러스터를 테넌트에 바인딩하면 그 테넌트 멤버에게만 보이고, 실행·변경은 operate
   멤버만 할 수 있다(`services/cluster_access.py`). 업무·지식 데이터(`projects`/`work_items`/`work_guides`/
-  `ops_notes`/`mindmaps`)와 `metric_cards` 는 nullable `tenant_id` 로 공유 범위를 정한다 — NULL = 전체 공유
+  `ops_notes`)와 `metric_cards` 는 nullable `tenant_id` 로 공유 범위를 정한다 — NULL = 전체 공유
   (`services/tenant_scope.py`). 테넌트별 LLM 라우팅 오버라이드와 백그라운드 실행 동시성 상한을 가진다.
 - 실행 표시: 실행 버튼은 결과만 보이고 오류는 구체적 사유가 있는 토스트로 알린다 — `docs/DECISIONS.md` D-261.
   노드·클러스터로 나간 명령은 감사·추적용으로 서버에 기록한다.

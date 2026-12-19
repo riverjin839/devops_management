@@ -24,7 +24,7 @@ export const USER: AuthUser = {
 };
 
 export const homePrefs = (theme: string): HomePrefs => ({
-  defaultHomeTab: 'platform', pinnedPaths: [], locale: 'ko', theme, accent: 'blue', installedApps: [],
+  defaultHomeTab: 'platform', pinnedPaths: [], locale: 'ko', theme, installedApps: [],
 });
 
 const uiSettings: UiSettings = { appTitle: 'PEP', navLabels: {} };

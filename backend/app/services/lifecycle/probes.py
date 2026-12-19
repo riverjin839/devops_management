@@ -138,13 +138,6 @@ def p_dc_prefix(ctx: Ctx, params: dict) -> Result:
     return R("pass", f"Prefix {len(pfx)}건 ({shown})")
 
 
-def p_arch_docs(ctx: Ctx, params: dict) -> Result:
-    from app.models.service_arch_doc import ServiceArchDoc
-
-    n = ctx.db.query(ServiceArchDoc).filter(ServiceArchDoc.cluster_id == ctx.cluster.id).count()
-    return R("pass", f"문서 {n}건") if n else R("fail", "이 클러스터 대상 아키텍처 문서 없음")
-
-
 def p_tenant_binding(ctx: Ctx, params: dict) -> Result:
     from app.models.tenant import ClusterBinding, ClusterRoleGrant, ClusterUserGrant
 
@@ -521,7 +514,6 @@ def p_node_sysctl_min(ctx: Ctx, params: dict) -> Result:
 
 PROBES: dict[str, Callable[..., Result]] = {
     "dc_inventory.prefix": p_dc_prefix,
-    "architecture_docs.exists": p_arch_docs,
     "tenants.binding": p_tenant_binding,
     "work_guide.tagged": p_work_guide,
     "node_inspector.prejoin": p_prejoin,

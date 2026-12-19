@@ -42,7 +42,7 @@ TOOL_ARGS: dict[str, str] = {
     "wiki_search": "query",
     "work_items_search": "query",
     "ops_notes_search": "query",
-    "docs_search": "query, kind?(guide|ops_note|wiki_page|wiki_doc|arch_doc|ops_report|command — 쉼표로 여러 개), service?(서비스·클러스터 이름 일부)",
+    "docs_search": "query, kind?(guide|ops_note|wiki_page|wiki_doc|ops_report|command — 쉼표로 여러 개), service?(서비스·클러스터 이름 일부)",
     "doc_get": "kind, id(docs_search 결과 /documents/kind/id), heading?(절 제목), lines?(12-30)",
 }
 

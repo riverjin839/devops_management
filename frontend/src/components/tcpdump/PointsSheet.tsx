@@ -2,7 +2,7 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Plus, Search, X } from 'lucide-react';
-import { bulkExecApi, topologyTraceApi } from '@/services/api';
+import { bulkExecApi, tcpdumpApi } from '@/services/api';
 import type { TcpdumpPoint, TcpdumpPodItem, TcpdumpRole } from '@/types';
 import { ErrorState, InfoHint } from '@/components/common';
 import { Input, Select } from '@/components/ui/input';
@@ -47,7 +47,7 @@ export function PointsSheet({ clusterId, points, onChange, disabled }: Props) {
   });
   const podsQ = useQuery({
     queryKey: ['tcpdump', 'pods', clusterId, podQuery],
-    queryFn: async () => (await topologyTraceApi.pods(clusterId, podQuery?.ns ?? '', podQuery?.q ?? '')).data,
+    queryFn: async () => (await tcpdumpApi.pods(clusterId, podQuery?.ns ?? '', podQuery?.q ?? '')).data,
     enabled: !!clusterId && podQuery !== null,
   });
 

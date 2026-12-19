@@ -539,8 +539,8 @@ async def _rag(ctx: Ctx, args: dict, types: list[str], label: str) -> ToolOutcom
     from app.services import rag_service
 
     q = _query(args)
-    ts, cs = _scopes(ctx)
-    hits = await rag_service.retrieve(ctx.db, q, k=5, source_types=types, cluster_scope=cs, tenant_scope=ts)
+    ts, _ = _scopes(ctx)
+    hits = await rag_service.retrieve(ctx.db, q, k=5, source_types=types, tenant_scope=ts)
     lines = [f"[{h.get('source_type')}] {h.get('title')}  ({h.get('route')})\n{(h.get('snippet') or '')[:600]}" for h in hits]
     return ToolOutcome("ok" if hits else "empty", f"{label} {len(hits)}건", _clip("\n\n".join(lines)) or "(검색 결과 없음)", q[:60], "")
 
@@ -579,7 +579,7 @@ async def docs_search(ctx: Ctx, args: dict) -> ToolOutcome:
     types = [t for t, k in doc_index.RAG_KIND.items() if k in kinds]
     # 빈 source_types 는 retrieve 가 기본 종류 전체로 읽는다 — 고른 종류에 RAG 대상이 없으면 부르지 않는다.
     hits = await rag_service.retrieve(ctx.db, q, k=12 if service else 6, source_types=types,
-                                      cluster_scope=cs, tenant_scope=ts) if types else []
+                                      tenant_scope=ts) if types else []
     cited = [doc_index.cite_rag_hit(ctx.db, h) for h in hits]
     cited += doc_index.keyword_docs(ctx.db, ts, cs, rag_service.search_terms(q),
                                     limit=6 if service else 3, kinds=tuple(k for k in doc_index.KEYWORD_KINDS if k in kinds))
@@ -652,7 +652,7 @@ async def ops_notes_search(ctx: Ctx, args: dict) -> ToolOutcome:
 
 
 def cilium_flows(ctx: Ctx, args: dict) -> ToolOutcome:  # noqa: ARG001
-    raise ToolError("cilium_flows 는 아직 어시스턴트에서 쓸 수 없습니다 — Cilium 트레이스 화면(/cilium-trace)을 안내하세요")
+    raise ToolError("cilium_flows 는 어시스턴트에서 쓸 수 없습니다 — K8S 허브 SSH·TCPDUMP 화면을 안내하세요")
 
 
 SYNC: dict[str, Callable[[Ctx, dict], ToolOutcome]] = {

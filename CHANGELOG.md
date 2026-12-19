@@ -9,7 +9,55 @@
 
 ## [Unreleased]
 
-1.174.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.176.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.176.1] - 2026-12-19
+
+### Removed — 마인드맵 (D-275)
+- 마인드맵 화면(`/mindmap`)과 API 를 지웠다. 「지식·문서」 메뉴와 문서 관리 표·「새 문서」 종류에서도 빠진다.
+- 업그레이드하면 `mindmaps`·`mindmap_nodes` 테이블을 지운다 — 필요하면 업그레이드 전에 백업한다.
+
+### Removed — Cilium 데이터패스 · BPF 노드 에이전트 (D-273)
+- K8S 허브 「진단」의 Cilium 데이터패스 뷰와 Rust 노드 에이전트(`pep-bpf-agent`)를 지웠다. 배포 매니페스트(`deploy/k8s/cilium-bpf-agent/`)·`bpf-agent` 이미지 빌드·`CILIUM_BPF_AGENT_TOKEN` 도 빠진다.
+- 업그레이드하면 `cilium_bpf_agents`·`cilium_datapath_runs` 테이블을 지운다. 클러스터에 깔아 둔 에이전트 DaemonSet 은 직접 지운다(`kubectl delete -k deploy/k8s/cilium-bpf-agent` — 이전 버전 체크아웃에서).
+
+### Removed — 토폴로지 화면 6개 (D-272)
+- 인프라 토폴로지·서비스 토폴로지·서비스 아키텍처·서비스 모듈 관계도·패킷 흐름 분석·Cilium BPF 추적을 지웠다. 사이드바 「토폴로지」 그룹도 없어진다.
+- 업그레이드하면 `service_arch_*`·`service_topology_*` 테이블을 지운다. 문서 관리의 「아키텍처」 문서와 LLM 용도 「아키텍처 문서」도 함께 빠진다.
+- tcpdump 는 남는다 — K8S 허브 「진단」의 **TCPDUMP** 뷰(`/tcpdump`)에서 여러 지점 동시 캡처와 노드 한 곳 캡처를 함께 쓴다. API 는 `/api/v1/tcpdump` 로 옮겼다(옛 `/api/v1/topology-trace/tcpdump*`).
+
+### Removed — 온톨로지 그래프 · 기술 동향 (D-271)
+- 두 화면과 API, 수집 작업(매일 기술 동향 수집)을 지웠다. 업그레이드하면 `ontology_*`·`trend_*` 테이블을 지운다 — 필요하면 업그레이드 전에 백업한다.
+- AI 검색 근거에서 「구성변경 영향분석」이 빠지고, LLM 설정에서 「기술 트렌드 요약」 용도가 빠진다. LLM 위키는 그대로다.
+
+### Removed — 테마 18종 → 2종 (D-269)
+- 바탕 테마를 Manager 클래식(라이트, 기본)과 다크 두 가지로 줄였다. 테마 갤러리·강조색 6종·그림 테마를 뺐다.
+  예전에 고른 테마는 다크 계열이면 다크로, 나머지는 Manager 클래식으로 열린다.
+
+### Fixed
+- **백엔드 부팅 경로의 미정의 이름** — `app/main.py` 의 projects 테이블 마이그레이션 실패 분기(`logger`)와 Isilon builtin 명령 시드의 무효 명령 분기(`_startup_log`)가 그 분기를 탈 때 원래 원인 대신 `NameError` 를 내던 것을 고쳤다(`uuid` 타입 주석도 import). `tests/test_main_undefined_names.py` 가 `pyflakes` 로 `main.py` 의 undefined name 을 막는다.
+
+## [1.176.0] - 2026-12-19
+
+### Changed — 마이크로 인터랙션 (D-268)
+- 모션을 최소로 두지 않는다. 디자인은 그대로 두고 움직임만 더했다 — 버튼을 누르면 살짝 줄었다 튕기듯 돌아오고, 분절 탭은 선택 표시자가 미끄러지며,
+  요약 숫자는 값이 바뀌면 굴러간다. 팝오버·툴팁·다이얼로그는 누른 쪽에서 자라나고, 팝업·토스트는 여는 도중 닫으면 그 자리에서 바로 되돌아간다.
+  홈 런처 타일은 마우스를 올리면 테두리가 강조색 네온처럼 은은하게 빛나고, 레일 접기 아이콘은 돌며 바뀐다. 「+」 버튼은 라벨을 펼치고,
+  마법사는 진행 방향으로 넘어가며, 정렬한 표는 행이 새 자리로 미끄러진다. 「정상 N개」는 그 자리에서 펼쳐진다.
+  운영 노트(Q&A) 삭제는 확인 창 대신 「되돌리기」 토스트 — 되돌리면 원래 자리로 돌아오고, 토스트가 닫힐 때(시간 만료·닫기·새 토스트에 밀려남) 실제로 지운다 — 토스트가 보이는 동안은 언제든 되돌릴 수 있다(`Toast` `onClose`).
+  OS 「동작 줄이기」 설정은 그대로 따른다.
+
+## [1.175.0] - 2026-12-19
+
+### Added
+- **K8S 인스펙터 ▸ 모범 사례** — 워크로드(Deployment·StatefulSet·DaemonSet·CronJob) 파드 템플릿을 규칙 9개(root 실행·특권·호스트 네임스페이스·hostPath 쓰기·limits/requests 없음·readiness 없음·latest 태그·PDB 없음)로 판정한다. 문제만 시트로, 정상은 접는다. 규칙 끄기·제외 네임스페이스는 「규칙」(admin, AppSetting `k8s_audit.settings`).
+  Backend: `GET /k8s/{id}/audit/best-practices` · `GET|PUT /k8s-audit/settings`.
+- **K8S 인스펙터 ▸ 업그레이드 영향** — 목표 버전까지 올리면 제거되는 API 를 쓰는 리소스(managedFields·last-applied 기준)와 Helm 릴리스 매니페스트, 단계별 제거 API, kubelet 버전 차이를 보인다.
+  Backend: `GET /k8s/{id}/audit/upgrade?target=1.NN`.
+- **K8S 상세 관리 서랍 ▸ 경로 탭**(Service·Ingress) — Ingress → Service → EndpointSlice → Pod → 컨테이너 포트를 구간별로 판정한다(준비된 엔드포인트 0·라벨 맞는 Pod 없음·targetPort 불일치, 적용 NetworkPolicy 수).
+  Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/path`.
+- **읽기 전용 MCP 서버** — 외부 AI 클라이언트가 `POST /api/v1/mcp`(Streamable HTTP, JSON 응답)로 클러스터 목록·리소스 정의(Secret 값은 해시)·변경 기록·모범 사례·업그레이드 영향·경로 진단을 조회한다. 쓰기 도구는 없다. 설정 ▸ MCP 에서 켜고(기본 꺼짐) 도구를 허용하며, 토큰은 각자 발급(원문은 한 번만, SHA-256 해시만 저장)하고 토큰 소유자의 클러스터 read 범위를 따른다. 호출은 감사 로그 `mcp.tool_call`.
+  Backend: 새 테이블 `mcp_tokens` · `GET|PUT /mcp/settings` · `GET|POST /mcp/tokens` · `DELETE /mcp/tokens/{id}`.
 
 ### Fixed
 - K8S 클러스터 ▸ 상태의 「지금 문제」·「점검」 행이 「클.」·「C..」처럼 잘려 보이던 문제 — 상태 원을 없앤(D-266) 뒤에도 18px 첫 열이 남아 글자가 그 열에 들어갔다.

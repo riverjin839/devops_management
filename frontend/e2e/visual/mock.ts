@@ -3,7 +3,7 @@ import { FIXTURES, NOW, USER, homePrefs } from './fixtures';
 
 export const BASE_URL = 'http://127.0.0.1:4173';
 
-export type VisualTheme = 'light' | 'dark';
+export type VisualTheme = 'manager' | 'dark';
 
 /**
  * 백엔드 없이 화면을 그린다. /api 는 FIXTURES 로 답하고(없으면 404), 앱 바깥 호스트 요청은 끊는다
@@ -15,11 +15,7 @@ export async function setupPage(page: Page, theme: VisualTheme, { authed = true 
     if (sessionStorage.getItem('visual:init')) return; // 화면 안에서 새로 고쳐도 다시 깔지 않는다
     sessionStorage.setItem('visual:init', '1');
     localStorage.clear();
-    // themeStore 의 1회 기본값 이전(light → manager)을 건너뛰게 이전 완료 표식을 먼저 둔다.
-    localStorage.setItem('k8s:theme-migrated-light-default', '1');
-    localStorage.setItem('k8s:theme-migrated-manager-default', '1');
     localStorage.setItem('k8s:theme', theme);
-    localStorage.setItem('k8s:accent', 'blue');
     if (authed) {
       // exp = 2100-01-01 — 만료 검사만 통과하면 되는 가짜 토큰.
       localStorage.setItem('k8s:auth:token', 'visual.eyJleHAiOjQxMDI0NDQ4MDB9.visual');

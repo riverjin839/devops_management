@@ -106,7 +106,7 @@ jobs:
       - name: Build
         run: npm run build
 
-  # 화면 회귀 — 주요 12화면 × light/dark 를 기준 이미지(frontend/e2e/visual/__screenshots__)와 픽셀 단위로 비교한다.
+  # 화면 회귀 — 주요 12화면 × manager/dark 를 기준 이미지(frontend/e2e/visual/__screenshots__)와 픽셀 단위로 비교한다.
   # API 는 fixture 로 고정해 백엔드 없이 돈다. 기준 이미지를 만든 것과 같은 Playwright 컨테이너에서 돌려야 글꼴 렌더링이 같다
   # (이미지 태그 = package.json 의 @playwright/test 버전). 갱신 방법은 frontend/CLAUDE.md.
   visual:
@@ -137,33 +137,6 @@ jobs:
             frontend/test-results/
             frontend/playwright-report/
           retention-days: 7
-
-  # Rust 노드 에이전트(agents/pep-bpf-agent) — fmt·clippy·테스트. BPF 통합 테스트(실제 맵 생성·고정·순회)는
-  # root 가 필요해 sudo 로 한 번 더 돌린다(권한이 없으면 테스트가 스스로 건너뛴다).
-  bpf-agent:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: agents/pep-bpf-agent
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: agents/pep-bpf-agent
-      - name: Format
-        run: cargo fmt --check
-      - name: Clippy
-        run: cargo clippy --all-targets --locked -- -D warnings
-      - name: Test (unprivileged)
-        run: cargo test --locked
-      - name: Test (root — real BPF maps)
-        run: |
-          mountpoint -q /sys/fs/bpf || sudo mount -t bpf bpf /sys/fs/bpf
-          sudo env "PATH=$PATH" "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}" \
-            cargo test --locked -- --nocapture
 
   # 노드 에이전트(Rust) — 포맷·린트·테스트 + 이미지 빌드 검증(푸시 없음, musl 정적 빌드가 깨지지 않는지)
   agent-rs:
@@ -230,7 +203,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest pytest-asyncio httpx
+          pip install pytest pytest-asyncio httpx pyflakes
 
       - name: Run tests
         env:

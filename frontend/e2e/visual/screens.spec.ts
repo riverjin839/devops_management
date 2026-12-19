@@ -15,7 +15,7 @@ const SCREENS: { name: string; path: string; ready: string; authed?: boolean }[]
   { name: 'documents', path: '/documents', ready: '노드 자산 대장' },
   { name: 'settings', path: '/settings', ready: 'stage-a' },
 ];
-const THEMES: VisualTheme[] = ['light', 'dark'];
+const THEMES: VisualTheme[] = ['manager', 'dark'];
 
 for (const theme of THEMES) {
   for (const s of SCREENS) {

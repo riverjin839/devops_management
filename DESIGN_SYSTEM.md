@@ -2,7 +2,6 @@
 
 > **Stack**: React 18 + TypeScript + Tailwind CSS + Recharts + shadcn/ui (Radix)
 > **Mode**: 기본 바탕 테마·테마 수는 `docs/DECISIONS.md` D-262 를 따른다(전수는 §12.1·`stores/themeStore.ts` `THEMES`).
-> 색 취향은 **강조색** 6종(blue·teal·green·amber·coral·violet, `<html data-accent>`)으로 고르며 라이트·다크에만 적용된다.
 > 이 문서의 "Ops Slate" 다크 규격은 `html.dark` 테마에 해당한다. §1~§5 는 2026-05 초기 검토 기록이고, 현행 규격은 §12 가 우선한다.
 > **Source of truth**: 규격 근거는 이 문서, 토큰 **실측값**은 `frontend/src/index.css` (테마별 상이).
 > 컴포넌트는 토큰만 참조해야 함. 운영(감사·백로그)은 `DESIGN.md`.
@@ -352,14 +351,29 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
 | `--motion-base`   | `200ms` | 토스트·팝오버 진입, 모달 열림 |
 | `--motion-slow`   | `300ms` | 진행 막대, 드로어 |
 | `--motion-ease`   | `cubic-bezier(0.2, 0.8, 0.2, 1)` | 표준 ease-out — 빠르게 시작해 부드럽게 멈춘다 |
+| `--motion-spring` | `cubic-bezier(0.34, 1.56, 0.64, 1)` | 살짝 튕기는 복귀 — 버튼 눌림 복귀·탭 표시자 |
 
-규칙 — **움직임은 최소, 반응은 즉시**(스킬 `pep-ui-design` 원칙 4)
-- 모든 애니메이션은 `prefers-reduced-motion: reduce` 시 즉시 단축/제거(`index.css` 전역)
-- 반복 조작(탭 전환·행 클릭·정렬·필터)은 애니메이션하지 않는다 — 색 전환(`transition-colors`)까지만
+규칙 — **상태가 바뀌는 순간은 움직임으로 보여 준다**(D-268 — 「움직임은 최소」를 대체). 디자인(색·글꼴·간격·레이아웃)은 움직임 때문에 바꾸지 않는다.
+- 모든 애니메이션은 `prefers-reduced-motion: reduce` 시 즉시 단축/제거(`index.css` 전역, D-096)
+- 공용 클래스(`index.css` 「마이크로 인터랙션」)를 쓴다 — 화면에서 transition 을 새로 적지 않는다
+  - `.mi-press` 버튼 눌림: 누르면 `scale .96`, 놓으면 `--motion-spring` 으로 튕기듯 복귀. `ui/button`·Manager `BTN`/`BTN_PRIMARY`·`SegTabs` 에 들어 있다.
+    Tailwind `active:scale-*` 는 계속 금지(ESLint `FX_RE`) — 눌림은 이 클래스 하나로 맞춘다
+  - `.mi-pop` 팝업(팝오버·툴팁·다이얼로그·Select): Base UI `--transform-origin`(트리거 쪽)에서 `scale .96 → 1` + 페이드. `.mi-fade` 는 배경막
+  - `SegTabs` 선택 배경은 표시자 하나가 선택된 탭으로 미끄러진다(`.mi-seg-ind`)
+  - 숫자 요약(`StatTile` 숫자 값)은 값이 바뀌면 이전 값에서 굴러간다(`common/CountUp`, 600ms, 처음 그릴 땐 굴리지 않음)
+  - `.mi-neon` 네온 테두리: 타일에 hover·포커스하면 테두리가 `--primary` 로 은은하게 빛나며 숨 쉰다(홈 런처 타일, 고대비 테마는 테두리만)
+  - `.mi-morph` 아이콘 변신: 아이콘을 바꿔 끼우지 않고 하나를 돌린다(레일 접기 ≫ ↔ ≪)
+  - `common/ExpandButton` 펼쳐지는 버튼: 「+」가 hover·포커스 때 라벨을 옆으로 펼친다(라벨은 aria-label·title 로도 붙는다)
+  - `common/StepSlide` 넘김 방향: 마법사 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서
+  - `hooks/useFlip` 정렬 이동: 순서가 바뀌면 행이 옛 자리에서 새 자리로 미끄러진다(`[data-flip-key]` = 항목 id, index key 금지)
+  - `.mi-expand` 제자리 펼침: 「정상 N개」 같은 접힘을 누르면 그 자리에서 높이가 열린다(grid-rows 0fr→1fr)
+  - `hooks/useUndoableDelete` 삭제 되돌리기: 확인 창 대신 목록에서 바로 숨기고 「되돌리기」 토스트, 토스트가 닫힐 때 서버 삭제. 되돌린 행은 원래 자리에 `.mi-row-enter` 로 스며든다
+  - 드래그 정렬은 dnd-kit `useSortable` 의 `transform`+`transition` 을 그대로 쓴다(다른 항목이 비켜준다)
+- 모든 전환은 중단 가능해야 한다 — keyframe `animation` 대신 `transition`(여는 도중 닫으면 그 자리에서 되돌아간다). 토스트도 transition 이다
 - 나가는 동작은 들어오는 동작보다 짧다(exit ≈ enter × 0.7 — 토스트 진입 200ms / 퇴장 140ms)
-- transform/opacity만 애니메이션한다. 진행 막대는 `w-full origin-left` + `scaleX` — width 애니메이션 금지
+- transform/opacity(`scale`·`translate` 속성 포함)만 애니메이션한다. 진행 막대는 `w-full origin-left` + `scaleX` — width 애니메이션 금지(탭 표시자 폭은 예외)
 - 직접 조작(드래그·슬라이더)을 따라가는 요소에는 transition 을 걸지 않는다(손보다 늦게 따라온다)
-- 버튼은 눌림 반응을 준다 — 색만 한 단계 짙게(`ui/button` 변형·Manager `BTN`/`BTN_PRIMARY` 의 `active:bg-*`). `active:scale` 은 hover-lift 와 같이 금지(§12.12-4, ESLint `FX_RE`)
+- 장식 효과는 여전히 금지 — hover-lift·그라데이션·자석·마우스 조명(§12.12-4, D-121·D-132). 강조는 네온 테두리(`.mi-neon`) 하나로 한다
 - 툴팁은 앱 루트 `TooltipProvider`(`App.tsx`, `delay` 300ms) 한 그룹 — 첫 툴팁만 지연, 이어서 연 툴팁은 즉시
 - 토스트는 마우스·포커스가 올라가 있는 동안 자동 닫기를 멈춘다(`common/Toast.tsx`)
 - Real-time pulse는 status-info 점에만 사용, 그 외 장식 pulse 금지
@@ -412,7 +426,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 ## 11. 결정 요약 (한 줄씩)
 
 - **스타일**: Real-Time Monitoring + Data-Dense Dashboard 하이브리드 (ui-ux-pro-max 검증)
-- **팔레트**: 토큰 기반 바탕 테마 17종(기본 `manager` — D-262) + 강조색 6종 — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
+- **팔레트**: 토큰 기반 바탕 테마 2종(`manager` 기본·`dark` — D-262·D-269) — 다크 값은 Ops Slate(§2). 정상은 무채색, 상태색은 비정상에만(§12.12-3)
 - **폰트**: Pretendard 번들(sans, 시스템 스택 대체) · 시스템 mono, 웹폰트 CDN 없음, 숫자 `tabular-nums`(§3, D-260·D-131)
 - **레이아웃**: 전 페이지 `PageShell` 밀도 3종(§12.12-5) — Health Hero Bento 는 제거(D-239)
 - **차트**: Bullet Chart (health) + Sparkline (trend) + Heat Map (cluster × time)
@@ -425,46 +439,18 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 > 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `frontend/CLAUDE.md` 에는 위반 시 리뷰 반려되는
 > 불변 규칙만 요약돼 있고, props·예시 코드·레이아웃 세부는 여기를 본다.
 
-### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme` + `k8s:accent`, 기본·fallback `'manager'`(D-262) + `'blue'`)
+### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme`, 기본·fallback `'manager'`)
 
-**저장 위치**: 원천은 서버(`home_prefs.theme`/`accent`, 기기·브라우저를 넘어 따라옴)이고 localStorage 는
-첫 화면을 깜빡임 없이 그리기 위한 캐시다. `hooks/useThemeSync`(로그인 후 `PageStyleProvider` 에서 호출)가
-서버 값을 화면에 적용하고, 사용자가 테마를 **바꾼 순간**에만 서버에 저장한다 — 로드 직후 자동 저장은 서버가
-비어 있을 때(이 기능 이전 계정)뿐이라, 더 새 버전이 저장한 모르는 테마 id 를 옛 화면이 덮어쓰지 않는다. 테마를
-추가해도 서버 배포는 필요 없다(서버는 id 모양 `^[a-z0-9-]{1,40}$` 만 검사, 강조색은 6종 고정 목록).
+바탕 테마는 둘이다(D-269, 2026-12-19 — 18종 + 강조색 6종에서 축소).
 
-P2(2026-09)에서 테마 11종을 **바탕 4종 + 시스템**과 **강조색 6종**으로 줄였다. 테마마다 토큰 40여 개를
-다시 정의하던 구조라 대비 검증이 끝나지 않은 조합이 계속 생겼기 때문이다.
+| `<html>` 클래스 | 성격 |
+|---|---|
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 흰 바탕 · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바 · 3px 라운딩 · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 
-| `<html>` 클래스 | 성격 | 비고 |
-|---|---|---|
-| `:root` / `html.light` | 라이트 — flat 표면, slate 팔레트, **다크 네이비 사이드바**, `--radius` 8px, `--card-shadow: none` | 강조색 적용 대상 |
-| `html.dark` | Databricks-leaning 다크 | 위 §2 "Ops Slate" 계열. 강조색 적용 대상 |
-| `html.comfort` | 화이트 계열 배경(`60 15% 98%`) + 딥그린(#22593D) primary + 민트 서페이스, `--radius` 16px, 소프트 카드 섀도(hover lift) | 자체 색 고정(강조색 무시) |
-| `html.high-contrast` | 흰 바탕·검정 글자·회색 45% 경계, 본문 21:1 · 보조 10.4:1 · 경계 4.8:1, 포커스 링 3px, `text-primary` 앵커 밑줄 | 관제실 대형 화면·빔프로젝터용. 자체 색 고정 |
-| `html.umber` | 입체미래주의풍 유화에서 추출 — 움버 바탕(`8 14% 11%`) · 오커 primary(`45 96% 52%`, 움버 글자) · 더스티 핑크 차트. 경고는 오커와 겹치지 않게 주황(hue 24) | 자체 색 고정. 핑크는 차트·장식 전용 |
-| `html.plaster` | 흰 벽 입체주의 풍경화에서 추출 — 크림 석고 바탕(`42 32% 94%`) · 슬레이트 블루 primary(`216 32% 40%`) · 파스텔 차트 · 시에나 입력 테두리 · 액자 브라운 사이드바 | 자체 색 고정. 파스텔은 차트·옅은 배경 전용 |
-| `html.journal` | 입체주의 정물화(〈아침 식사〉)에서 추출 — 검정 바탕(`230 14% 8%`) · 코발트 primary(`219 77% 64%`, 어두운 글자) · 비취 초록(정상) · 오커(경고) · 라일락(정보) · 크림슨 사이드바 | 다크. 자체 색 고정 |
-| `html.relief` | 석재 부조에서 추출 — 스톤 베이지 바탕(`36 16% 91%`) · 슬레이트 primary·사이드바(`228 16% 40%`) · 녹청 초록(정상·활성 표시) | 라이트. 자체 색 고정 |
-| `html.harlequin` | 〈할리퀸과 목걸이를 한 여인〉(서명 "Picasso, Rome 1917")에서 추출 — 은회색 바탕(`30 2% 88%`) · 콘플라워 블루 primary(`211 45% 62%`, 검정 글자) · 검정 사이드바 | 라이트. 자체 색 고정 |
-| `html.ozenfant` | 오장팡 퓨리즘 정물화(서명 "ozenfant") 〈오장팡 자개〉에서 추출 — 자개빛 펄 그레이 바탕(`210 12% 92%`) · 스틸 블루 primary(`210 38% 42%`, 흰 글자) · 진주 블루 사이드바 · 산화철 레드 critical | 라이트. 자체 색 고정 |
-| `html.whanki` | 김환기 〈창〉(서명 "whanki")에서 추출 — 청자빛 회녹색 바탕(`170 10% 90%`) · 프러시안 블루 primary(`203 55% 36%`, 흰 글자) · 먹빛 녹흑 사이드바 · 진홍 critical / 황토 warning / 올리브 healthy | 라이트. 자체 색 고정 |
-| `html.picasso-girl` | 피카소 〈소녀의 머리〉에서 추출 — 석고 회백 바탕(`38 8% 89%`) · 움버 primary(`30 38% 32%`, 흰 글자) · 먹 검정 사이드바 · 경고는 머스터드(hue 45)로 움버와 분리 | 라이트. 자체 색 고정 |
-| `html.picasso-portrait` | 피카소 〈소녀의 초상〉(1914)에서 추출 — 에메랄드 바탕(`155 26% 11%`) · 페리윙클 primary(`228 50% 72%`, 짙은 초록 글자) · 마룬 꽃무늬 사이드바 · 점묘 레드 critical | 다크. 자체 색 고정 |
-| `html.picasso-violin` | 피카소 〈바이올린〉(BASS 라벨)에서 추출 — 분필 흰 바탕(`40 10% 91%`) · 바이올렛 primary(`272 32% 44%`, 흰 글자) · 초콜릿 사이드바 + 연노랑 활성 표시 · 주홍 critical | 라이트. 자체 색 고정 |
-| `html.gris-guitar` | 후안 그리스 〈기타〉에서 추출 — 민트 바탕(`150 16% 91%`) · 데님 블루 primary(`208 42% 38%`, 흰 글자) · 네이비 사이드바 · 마룬 critical / 살몬 warning | 라이트. 자체 색 고정 |
-| `html.manager` | **기본값**(2026-12~) · Manager 클래식 — 흰 바탕 · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바(`0 0% 17%`) · 3px 라운딩 · Helvetica 계열 · 자간 0 · h1/h2 굵기 400 | 라이트. 자체 색 고정. **예외: 정상 상태도 녹색**(`.status-ok` 클래스가 붙은 정상 표시만 — 다른 테마는 중립) · 허브 탭·행 `⋯` 버튼은 링크 블루(`.hub-tab`·`.row-menu-btn`) |
-| `html.umber-light` | 같은 팔레트의 라이트 — 크림 바탕 · 움버 사이드바 · 오커 primary(글자는 짙은 오커 `36 90% 28%`) | 자체 색 고정 |
-| (`system`) | OS 설정 따라 light/dark 자동 | 클래스는 light/dark 중 하나로 해석됨 → 강조색 적용 |
-
-**강조색** — `html.light[data-accent="…"]` / `html.dark[data-accent="…"]` 블록이 `--primary`,
-`--primary-foreground`, `--primary-text`, `--accent`, `--sidebar-primary`(+다크는 `--ring`)만 덮는다.
-`blue` 는 기본값이라 블록이 없다. 6종 모두 버튼 글자·링크가 라이트·다크에서 4.5:1 이상이다.
-미리보기 색은 `lib/themeSwatches.ts` 의 `ACCENT_SWATCH` 가 같은 값을 들고 있다.
-
-**이전 테마 마이그레이션**(첫 로드 1회, `LEGACY_THEME_MAP`): `default`(코랄)·`burnt-sienna`·`tuscan-sunset`·
-`summer-breeze` → light+coral, `wildflower-meadow` → light+amber, `tropical-punch` → light+teal,
-`electropop` → dark+violet, 레거시 `claude` → light.
+**저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
+서버 값을 화면에 적용하고, 사용자가 바꾼 순간에만 저장한다. 예전 테마 값은 `toTheme`(themeStore·index.html 같은 규칙)이
+다크 계열(`dark`·`umber`·`journal`·`picasso-portrait`·`electropop`)은 `dark`, 나머지는 `manager` 로 읽는다.
 
 핵심 원칙: **모든 색·라운딩은 테마별로 값이 달라지므로 고정값 대신 토큰을 쓴다.**
 Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단계
@@ -664,7 +650,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 **예외 — SSH 웹 터미널 창(`SshTerminalWindow`, `/k9s`·`/node-ssh`)**: 터미널 크롬은 테마와 무관한 고정 다크(`bg-zinc-*`·`text-zinc-*`, `rounded-2xl`)다. 터미널 화면은 테마가 바뀌어도 같은 대비여야 하고 xterm 팔레트가 별도(Settings ▸ 터미널 Appearance)이기 때문이다. 드래그 창 좌표(`left`/`top`)만 인라인 `style` 을 쓴다. 이 창 안에서 상태·경고 색(`status-*`)은 토큰을 그대로 쓴다.
 
 **적용 화면**: 노드 일괄 실행 `/bulk-exec` · mc 클라이언트 `/mc` · etcdctl `/etcdctl` ·
-Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · 클러스터 콘솔 ▸ Ansible `/manager/clusters/:id/ansible`
+tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs` · 클러스터 콘솔 ▸ Ansible `/manager/clusters/:id/ansible`
 (+ 신규 SSH/exec 콘솔은 전부 이 패턴으로 시작. Ansible 은 결과가 호스트별 표라 `ExecOutputTabs` 는 「원문」 보기에만 쓴다)
 
 > `/isilon-nfs` 는 명령 1건이 stdout/stderr 두 스트림이 아니라 단일 출력(+선택적 error)만 갖는
@@ -745,7 +731,7 @@ Cilium BPF Trace `/cilium-trace` · NFS 모니터링(Isilon) `/isilon-nfs` · �
 - [ ] 결과가 모드별로 보존되는가, 스크롤이 카드 내부 한 겹뿐인가
 - [ ] 오류가 로그 + alert 한 곳인가
 
-적용 현황: §12.6 적용 화면 5개(`/etcdctl` `/bulk-exec` `/mc` `/cilium-trace` `/isilon-nfs`) 전부 적용 완료.
+적용 현황: §12.6 적용 화면 5개(`/etcdctl` `/bulk-exec` `/mc` `/tcpdump` `/isilon-nfs`) 전부 적용 완료.
 화면 특성에 따른 차이 — `/isilon-nfs` 는 등록된 읽기 전용 명령만 실행하므로 위험 배지·확인 모달이 없고 좌측에 서버 레일이 따로 있다,
 `/mc`·`/isilon-nfs` 는 모드 탭이 없어 결과 보관 단위가 프리셋·화면 하나다.
 신규 실행형 화면은 위 체크리스트로 시작한다.
@@ -919,7 +905,7 @@ runLog.begin('K8s 동기화', '요청 전송'); … runLog.log('info', '생성 3
   `pollIntoRunLog` ③ 대상(호스트·클러스터·항목)별 한 줄 + 합계 줄 ④ 실패 사유가 error 줄로 남는가(훅에 `onError` 가 없어도)
   ⑤ 자격증명·비밀값을 로그에 싣지 않는가 ⑥ 기존 결과 뷰(표·출력·타임라인)는 그대로인가.
 - 패널은 실행 전에는 렌더되지 않고(null), 로그를 접어 두면 마지막 한 줄만 보인다. 레퍼런스:
-  `/pod-bottleneck`(SSE), `/infra-topology`(동기화·검증 SSE, Trace 응답 단위), `/service-topology`(실트래픽).
+  `/pod-bottleneck`(SSE).
 
 ### 12.10 지원 뷰포트 (D-076)
 
@@ -1054,11 +1040,11 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | # | 규칙 | 금지 | 대신 |
 |---|---|---|---|
-| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·MindMap·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
+| 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만) 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
 | 4 | **카드는 섹션 1단, `rounded-md` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, `bg-card` + `rounded-xl/2xl/lg`, hover-lift(`hover:-translate-y`·`hover:scale`), **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250), `shadow-lg/xl/2xl`, 비모달 `backdrop-blur`, `bg-gradient-*`, `transition-all`, 비로딩 `animate-pulse/ping` | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-md` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외). 그림자는 `shadow-card` 만. 로고는 단색 |
-| 5 | **페이지 루트는 밀도 클래스 3종 중 하나** | 그 외 `max-w-*`, 콘솔 페이지의 `mx-auto`, 루트 패딩 임의값 | 공용 **`PageShell density="console"｜"hub"｜"doc"`**(`components/common/PageShell.tsx`, D-123)로 본문 컨테이너를 감싼다. **콘솔**(exec·표·매트릭스, ClusterSidebar 가 있는 per-cluster 화면 전부): `py-3 pr-3`, 폭 제한 없음(사이드바 없으면 `sidebar={false}` → `pl-3`), 표 `text-xs`, 빈 상태 `py-10` · **허브/목록**: `px-6 py-5`, `max-w-[1600px]` 좌정렬 · **문서**(단일 칼럼 폼·읽기): `max-w-4xl mx-auto px-8 py-8`, 빈 상태 `py-16`. **예외**(셸 미사용): 전체 높이 캔버스(Home·Ontology·VersionGraph·WorkflowBoard·MindMap·Island), Login·ChangePassword·K9sPopup·NodeSshPopup. `max-w-[NNNNpx]` 는 `.eslintrc.cjs` `WIDTH_RE` 가 PageShell 밖에서 막는다 |
+| 5 | **페이지 루트는 밀도 클래스 3종 중 하나** | 그 외 `max-w-*`, 콘솔 페이지의 `mx-auto`, 루트 패딩 임의값 | 공용 **`PageShell density="console"｜"hub"｜"doc"`**(`components/common/PageShell.tsx`, D-123)로 본문 컨테이너를 감싼다. **콘솔**(exec·표·매트릭스, ClusterSidebar 가 있는 per-cluster 화면 전부): `py-3 pr-3`, 폭 제한 없음(사이드바 없으면 `sidebar={false}` → `pl-3`), 표 `text-xs`, 빈 상태 `py-10` · **허브/목록**: `px-6 py-5`, `max-w-[1600px]` 좌정렬 · **문서**(단일 칼럼 폼·읽기): `max-w-4xl mx-auto px-8 py-8`, 빈 상태 `py-16`. **예외**(셸 미사용): 전체 높이 캔버스(Home·Ontology·VersionGraph·WorkflowBoard·Island), Login·ChangePassword·K9sPopup·NodeSshPopup. `max-w-[NNNNpx]` 는 `.eslintrc.cjs` `WIDTH_RE` 가 PageShell 밖에서 막는다 |
 | 6 | **빈·로딩·에러 상태는 공용만** | 인라인 빈 상태 div/p, 로컬 `EmptyState` 재정의, 이모지·영어 문구, "~가 없습니다" 만 있는 문구, 로딩 문구 변형("로딩", "불러오는 중...") , 에러에 `text-destructive` | `common/EmptyState` 단일 — "클러스터를 선택하세요" 는 프리셋 `SelectClusterEmptyState`, 로딩은 `LoadingState`(둘 다 `components/common/EmptyState.tsx`). 권한 게이트 버튼은 `children` 으로. 문구 = 왜 비었나 + 다음 행동(`ClusterManagePage:866` 참고). 로딩 "불러오는 중…"(`…` 1글자) 또는 `Skeleton`. 에러 `text-status-critical`(`text-destructive` 는 파괴 액션 버튼 전용) |
 | 7 | **카테고리·종류 구분 색은 `--chart-1..8` 토큰만** | Tailwind 색상명(blue·orange·purple·violet·indigo·cyan·pink·fuchsia·teal) — 장식 용도 포함, hex 기본색, 유색 배경 위 `text-white` 칩 | `--chart-*` 토큰(`text-[hsl(var(--chart-3))]` 아닌 유틸 클래스). slate/zinc 는 콘솔(터미널) 배경에만. `.eslintrc.cjs` 의 `DECO_PALETTE_RE` 가 **예외 없이** 막는다(D-120, 2026-10-15 allowlist 0). 클래스를 못 쓰는 렌더러(three.js·canvas·SVG 문자열)는 `lib/chartTokens.ts` `cssVarColor(token, {alpha, lighten})` 로 CSS 변수를 읽고, 색 memo 의존성에 `useThemeColorKey()` 를 넣어 테마 전환 시 다시 칠한다(hex 금지 — `.eslintrc.cjs` 가 hex Literal 을 막고, 허용은 DESIGN.md §1.3 화이트리스트 파일만). DOM 에 그리는 SVG(`ArchDocCanvas`·`TopologyCanvas`)는 `hsl(var(--x))` 를 그대로 써도 된다(export 의 `resolveCssVars` 가 해석). 토큰보다 종류가 많으면 같은 계열의 `lighten` 변형으로 구분한다. 브랜드 글자는 `text-brand-jira`(= `--brand-jira-text`, 다크 계열 테마에서 밝은 값) — `dark:` 우회를 붙이지 않는다. **예외**: 사용자가 골라 저장한 색(MindMap 노드 색 등)은 데이터라 토큰 대상이 아니다 |
 | 8 | **uppercase 아이브로우 금지(예외 없음)** | 페이지 본문·h1·버튼·탭·폼 라벨의 `uppercase tracking-wider`, 전부 대문자 제목("CIDR INPUT") | 라벨은 `text-xs text-muted-foreground`(대소문자 그대로). 상태 배지는 `common/StatusBadge` 한국어 1종 |

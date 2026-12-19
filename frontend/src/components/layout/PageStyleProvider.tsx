@@ -24,7 +24,7 @@ export function PageStyleProvider({ children }: { children: ReactNode }) {
   const { data: settings } = useUiSettings();
   usePageTitle(); // D-075 — 라우트별 document.title ("화면명 · 앱 제목")
   useSessionExpiryWatch(); // D-079 — 만료 5분 전 경고 + 만료 시 선제 로그아웃(사유·복귀 경로 기록)
-  useThemeSync(); // 테마·강조색 서버 저장 — 다른 PC·브라우저에서도 같은 테마
+  useThemeSync(); // 테마 서버 저장 — 다른 PC·브라우저에서도 같은 테마
   const { offset: navOffset } = useNavMetrics();
   const eff = resolvePageStyle(settings?.pageStyles, location.pathname);
 

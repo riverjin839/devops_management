@@ -57,7 +57,6 @@ const CITATION_KIND: Record<string, string> = {
   work_guide:     '업무 가이드',
   work_item:      '업무 항목',
   ops_note:       '운영 노트',
-  ontology_event: '온톨로지 이벤트',
 };
 
 function isCanceled(err: unknown): boolean {
