@@ -1,8 +1,8 @@
-# 드롭 추적 (Drop Trace) — 계층별 패킷 드롭 위치 확정 설계
+# TCPDUMP (드롭 추적, Drop Trace) — 계층별 패킷 드롭 위치 확정 설계
 
 > 상태: **설계 + 목업만** (앱 코드 변경 없음). 미리보기 `preview/mockups.html` — 브라우저로 바로 연다(설정값·명령 템플릿을 고치면 명령 미리보기가 바로 바뀐다).
 > 같은 내용의 **편집형 Claude 디자인 캔버스**(아트보드 4개: 추적·tcpdump·이력·설정)가 있다 — 문구·표를 캔버스에서 고친 뒤 이 목업에 옮긴다.
-> 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ 새 뷰 `드롭 추적` (`/manager/clusters/:clusterId/drop-trace`) — `Cilium BPF 추적`·`Cilium 데이터패스`·`패킷 흐름 분석` 옆.
+> 대상 위치: K8s 클러스터 허브 ▸ **진단** ▸ 새 뷰 `TCPDUMP` (`/manager/clusters/:clusterId/drop-trace` — 경로·코드 이름은 `drop-trace` 유지) — `Cilium BPF 추적`·`Cilium 데이터패스`·`패킷 흐름 분석` 옆.
 > 결정 번호는 아직 없다. 승인되면 아래 「결정 후보」를 `docs/DECISIONS.md` 에 D-263~ 로 올린다.
 
 ## 1. 왜
@@ -30,41 +30,66 @@ LB IP 로 들어오는 연결이 **간헐적으로** 실패할 때(ECMP 로 여�
 
 탭 4개 — `?tab=trace|tcpdump|history|settings`
 
-디자인 규칙 적용(pep-ui-design · DESIGN_SYSTEM §12.12): 영역마다 MacCard 하나 + 시트, 라벨 1~2단어, 설명 문장은 전부 ⓘ hover(InfoHint),
-상태색은 이상만(`LevelIcon` 채운 원 + 색 글자, 2중 신호 금지), 문제 먼저 정렬 + 정상은 「정상 N개」(OkFold)로 접힘, 단일 `<h1>`(PageHeader),
-KPI 타일·카드 그리드·이모지·`font-bold` 없음, 각진 모서리(D-258)·컨트롤 32px, ClusterSidebar iconOnly.
+디자인 규칙 적용(pep-ui-design · DESIGN_SYSTEM §12.12): 영역마다 MacCard 하나 + 시트, 라벨 1~2단어, 문제 먼저 정렬 + 정상은 「정상 N개」(OkFold)로 접힘,
+단일 `<h1>`(PageHeader), KPI 타일·카드 그리드·이모지·`font-bold` 없음, 컨트롤 32px, ClusterSidebar iconOnly.
+
+캔버스 검토에서 사용자가 정한 차이 — 현행 §12.12 / D-258 과 다르므로 결정 후보 8 로 올린다.
+
+| 항목 | 현행 규칙 | 이 화면 |
+|---|---|---|
+| 설명 | ⓘ 아이콘(InfoHint) hover | **ⓘ 아이콘 없음** — 라벨·머리글 자체의 hover(`title`) |
+| 상태 표시 | `LevelIcon` 채운 원 + 색 글자 | **점·상태 열 없음** — 이상만 색 글자(`--status-critical-text` · `--status-warning-text`) |
+| 라벨·머리글 | 12px muted 500 | 12px **foreground 600**(제어 라벨·표 머리글·항목 이름) |
+| 모서리 | 각진 기본(D-258), 둥근 모드는 설정 | **둥근 모드 값**(`--corner`=1): 버튼·입력 6px, 섹션·대화상자 8px |
+| 색 | — | `index.css` 토큰 그대로(`hsl(var(--x))`) + 다크 값 |
 
 | 탭 | 내용 |
 |---|---|
 | **추적** | 좌 320px: 대상(LB IP·포트·프로토콜) · 출발지(등록 호스트) · 후보 노드(기본 = 전 워커, 접힘 요약 한 줄) · 단계 체크(1~5) · 하단 실행 바(실행 ↔ 중지). 우: ① 판정 한 줄 ② **노드 × 계층 매트릭스 시트**(중심) ③ 포트 스윕 시트(실패 먼저, 성공은 「정상 N개」로 접힘) ④ 칸 상세(pwru 함수 경로·tcpdump 줄·Hubble 이벤트 — 결과이지 로그가 아니다) ⑤ 실행된 명령(가시화) |
 | **tcpdump** | 여러 노드 동시 캡처 편집기 — 아래 §2.1 |
-| **이력** | 추적 1회 = 1행 시트(시각·대상·실패 포트·판정·노드·실행자). 행을 열면 그때 매트릭스를 그대로 다시 본다 — 기록 화면(D-261 예외) |
+| **이력** | 추적 1회 = 1행 시트(시각·출발지·도착지·실패 포트·판정·노드·실행자, 상태 열 없음 — 판정 글자색만). 행을 열면 그때 매트릭스를 그대로 다시 본다 — 기록 화면(D-261 예외) |
 | **설정** | 포트 범위·간격·타임아웃, tcpdump 인터페이스·필터 템플릿, Hubble/monitor 사용 여부, pwru 실행 방식(`auto|pod|ssh`)·이미지·네임스페이스·최대 시간, nstat 카운터 목록, perf 시간 — **명령 템플릿을 화면에서 고친다(UI-First)**. 오른쪽에 자리표시자를 채운 미리보기 |
 
-### 2.1 tcpdump 탭 — 소스·타겟 선택 + 프리셋 (공용 부품)
+### 2.1 tcpdump 탭 — 테스트 호출 + 출발지·경유지·백엔드 동시 캡처
 
-드롭 추적 ② 단계를 단독으로 돌리는 화면. 같은 좌 제어 / 우 결과 구조.
+목표 상황: **출발지에서 테스트 호출을 보내면서, 출발지 · 경유지(LB·ingress 노드) · 백엔드 파드 3개에서 동시에 tcpdump** 를 떠서
+"어느 구간에서 사라졌나"를 한 화면에서 본다. 같은 좌 제어 / 우 결과 구조.
 
 | 영역 | 내용 |
 |---|---|
-| **프리셋** | 맨 위 한 줄: 프리셋 select · 저장 · 다른 이름 저장 · 삭제. 프리셋 = 대상 목록 + 캡처 위치 + 필터 + 옵션(자격증명 없음). 개인/공유 구분 |
-| **대상 시트** | 행 = 역할(소스/타겟) · 클러스터 · 노드 · ×. 클러스터·노드는 **PEP 에 등록된 K8s 와 그 노드**에서 고른다(자유 입력 없음). `+ 소스` / `+ 타겟` 으로 여러 개 — 소스 N × 타겟 M |
-| **캡처 위치** | 세그먼트: 소스만 · 타겟만 · 양쪽 |
-| **필터** | 자동(대상 노드 IP·포트로 `host … and port …` 조립) ↔ 직접 입력. 최종 BPF 식은 명령 시트에 그대로 보인다 |
-| **옵션** | 인터페이스 · 시간(초) · 패킷 수 · 스냅 길이 |
-| **결과** | ① 실행된 명령 시트(노드별 한 줄) ② 노드별 결과 시트(캡처 수·SYN/SYN-ACK·RST, 이상 먼저) ③ 패킷 시트(행을 누르면 그 노드 줄). 오류는 토스트만(D-261) |
+| **프리셋** | select · 저장 · 이름(이름 바꾸기: 입력 + 확인/취소) · `+`(지금 설정으로 새 프리셋, 바로 이름 입력). 프리셋 = 지점 + 테스트 + 옵션(자격증명 없음). 공용(operator) / 내 것. 고치면 「변경됨」 |
+| **지점 시트** | 열 = 역할 · 대상(이름 · ×, 아랫줄에 클러스터/노드) · IP · 포트. 역할은 **출발지**(PEP 등록 SSH 호스트 또는 노드) · **경유지**(LB·ingress·게이트웨이 노드) · **백엔드**(네임스페이스/워크로드를 고르면 파드가 전부 행으로 들어온다). IP 를 비우면 자동(노드 InternalIP · 파드 IP — placeholder 로 보임), 포트를 비우면 테스트 포트. `+ 출발지` / `+ 경유지` / `+ 백엔드` |
+| **테스트 호출** | 세그먼트 `curl` · `nc` · `직접`. curl/nc 는 호출 대상(URL 또는 IP:포트, 보통 서비스 VIP), 직접은 명령 textarea(`{sport}` = 호출마다 바뀌는 출발지 포트). 횟수 · 간격(초) · 출발 포트 — 출발지 포트를 1씩 올려 **호출마다 패킷에서 구분**된다 |
+| **파드 캡처** | 세그먼트 `auto` · `veth` · `debug`. veth = 파드가 있는 노드에 SSH 로 붙어 그 파드의 `lxc…` 인터페이스에서, debug = `kubectl debug` 임시 컨테이너(netshoot)로 파드 네임스페이스 안 `eth0` 에서, auto = veth 실패 시 debug |
+| **옵션** | 프로토콜 · 필터 추가(지점별 자동 필터 뒤에 `and` 로 붙음, hover 에 예시) · 시간(초, 상한) · 패킷 수(`-c`) · 저장 길이(`-s`) |
+| **실행** | hover 에 순서: ① 전 지점 캡처 시작 ② 준비 확인 ③ 테스트 호출 ④ 2초 뒤 캡처 종료. 읽기 전용 · 자격증명 미저장 |
+| **호출 × 지점 시트** | 판정 한 줄(예: `worker-01 → api-7d9-p9q 구간 유실` · `2/6 호출 · 10.0.3.41:8080 · worker-05` · 「worker-05 추적」 → 추적 탭). 행 = 호출 1번(#, 출발 포트, 응답), 열 = 지점. 칸: 출발지 `SYN ×3`/`SYN·ACK`, 경유지 `→ p9q`(hover 에 DNAT·SNAT), 백엔드 `없음`/`SYN·ACK`/`—`. **이상 호출 먼저, 정상은 「정상 N개」로 접힘**. 칸을 누르면 아래에 호출·지점·인터페이스 + 그 지점의 tcpdump 줄 |
+| **명령 시트** | 첫 행 = 테스트(SSH 출발지), 이후 지점마다 방식(SSH · SSH·veth · debug) · 상태 · 명령. 오류는 토스트만(D-261) |
 
-클러스터 고르기: 페이지 안 클러스터 `<select>` 는 원래 금지지만(§12.12) 여기서는 **행 단위 폼 필드**(한 캡처가 여러 클러스터에 걸침)라
-CIDR 계산기(§12.5)와 같은 폼 필드 예외로 본다 — 결정 후보 6. 페이지 자체의 클러스터는 여전히 ClusterSidebar 가 정한다(기본값).
+지점별 필터 — 경유지·백엔드는 DNAT/SNAT 로 주소가 바뀌어 같은 필터로는 못 잡는다.
+
+| 지점 | 필터(서버가 조립) |
+|---|---|
+| 출발지 | `host <VIP> and tcp port <VIP포트>` |
+| 경유지 | `(host <출발지IP> and port <VIP포트>) or (port <백엔드포트> and (host <파드IP1> or …))` — 들어온 쪽 + SNAT 후 나간 쪽 |
+| 백엔드 파드 | `tcp port <백엔드포트>` (파드 netns · veth 라 주소 조건 불필요) |
+
+명령 예(프리셋 「결제 API 443」):
+
+```
+테스트   for p in $(seq 40017 40022); do curl -sS -o /dev/null -m 5 -w '%{http_code} %{time_total}\n' --local-port $p https://10.30.0.80/healthz; sleep 1; done
+veth     [worker-03] sudo timeout 30 tcpdump -ni lxc3f2a1b -c 1000 -s 128 -tttt 'tcp port 8080'
+debug    kubectl debug -n shop api-7d9-x2k --image=nicolaka/netshoot -- timeout 30 tcpdump -ni eth0 -c 1000 -s 128 -tttt 'tcp port 8080'
+```
 
 ### 매트릭스 시트 — 이 기능의 본체
 
 행 = 후보 노드, 열 = 계층. 칸 = 짧은 상태(정상 회색, 이상만 상태색), 사유는 hover, 누르면 상세.
 
-| 상태 | 노드 | rp_filter | SYN 도착 | SYN-ACK 나감 | Hubble | pwru 마지막 | kfree_skb 최다 | RPFilter Δ | CT |
-|---|---|---|---|---|---|---|---|---|---|
-| 위험 | worker-03 | 1 / 1 | 3/3 | 0/3 | 없음 | `fib_validate_source` · IP_RPFILTER | IP_RPFILTER 3 | +3 | 없음 |
-| — | worker-01 | 1 / 0 | — | — | — | — | — | 0 | — |
+| 노드 | rp_filter | SYN 도착 | SYN-ACK 나감 | Hubble | pwru 마지막 | kfree_skb 최다 | RPFilter Δ | CT |
+|---|---|---|---|---|---|---|---|---|
+| **worker-03** | 1 / 1 | 3/3 | 0/3 | 없음 | `fib_validate_source` · IP_RPFILTER | IP_RPFILTER 3 | +3 | 없음 |
+| worker-01 | 1 / 0 | — | — | — | — | — | 0 | — |
 
 - **SYN 도착 n/m** = 프로브 m 번 중 tcpdump 에 SYN 이 찍힌 수 → ECMP 가 고른 노드가 자동으로 드러난다.
 - 도착 안 한 노드는 행을 흐리게 하고 「정상 N개」로 접는다(문제 먼저).
@@ -153,7 +178,10 @@ pwru/perf 는 kprobe 를 거는 특권 작업이라 그 약속을 깬다. → �
 | steps | JSONB | 단계별 `{state, started, ended, error, result}` — 포트 스윕 행, 노드별 칸 |
 | verdict | JSONB | `{rule, layer, node, reason, evidence[], next[]}` |
 
-`DropTracePreset` (프리셋 1개 = 1행) — `id, name, owner_id, shared, endpoints JSONB [{role, cluster_id, node}], where, filter, options JSONB, updated_at`. 자격증명·IP 원문은 저장하지 않는다(노드 이름으로 실행 시 해석).
+`DropTracePreset` (프리셋 1개 = 1행) — `id, name, owner_id, shared, points JSONB, test JSONB, options JSONB, updated_at`.
+- `points` = `[{role: src|hop|pod, kind: ssh_host|node|workload, cluster_id, ref, ip?, port?}]` — 백엔드는 워크로드(`ns/name`)로 저장하고 실행 시 파드로 펼친다. `ip`·`port` 는 운영자가 덮어쓴 값만(비면 실행 시 해석).
+- `test` = `{method: curl|nc|custom, target, custom_cmd, count, gap, sport}`, `options` = `{proto, extra_filter, duration, packets, snaplen, pod_capture: auto|veth|debug}`.
+- 자격증명은 저장하지 않는다.
 `DropTraceRun` 에 `kind`(`trace` · `tcpdump`) 컬럼을 두어 tcpdump 탭 실행도 이력에 같이 남긴다.
 
 설정은 `AppSetting` `drop_trace.settings`(클러스터별 덮어쓰기 가능) — `cilium_datapath/settings.py` 패턴 그대로.
@@ -171,9 +199,26 @@ pwru/perf 는 kprobe 를 거는 특권 작업이라 그 약속을 깬다. → �
 | GET/PUT | `/drop-trace/settings` | read / admin | 템플릿·이미지·한도 |
 | GET/POST | `/drop-trace/presets` | read / operator | 캡처 프리셋 목록·저장(개인 · 공유) |
 | PUT/DELETE | `/drop-trace/presets/{id}` | 작성자 · admin | 수정·삭제 |
-| POST | `/drop-trace/tcpdump` | operator + operate | 대상 `[{role, cluster_id, node}]` N개 동시 캡처 — `tcpdump_runner.capture` 를 노드별 병렬, 결과는 `DropTraceRun`(kind=`tcpdump`)으로 저장 |
+| POST | `/drop-trace/tcpdump` | operator + operate | 지점 `points[]` + 테스트 `test` + `options` — §3.6 순서로 동시 캡처, 결과(호출 × 지점)는 `DropTraceRun`(kind=`tcpdump`)으로 저장 · 비동기(Celery) + 폴링 |
 
 감사: `drop_trace.run` · `.stop` · `.settings.update`. 원격 명령은 전부 `command_trace.record()`(관리자만 보는 실행 명령 열람).
+
+### 3.6 tcpdump 동시 캡처 — 기존 러너와의 차이
+
+현재 `services/tcpdump_runner.py` + `routers/topology_trace.py` `POST /tcpdump`(패킷 흐름 분석 ▸ 원격 tcpdump)는 이 시나리오를 못 한다.
+
+| 필요 | 현재 러너 | 바꿀 것 |
+|---|---|---|
+| 여러 지점 동시 | 요청 1번 = SSH 호스트 1개 | `capture.py` 가 지점 N 개를 스레드 풀로 동시에(지점 ≤ 20) |
+| 백엔드 파드 안 | 노드 인터페이스만 | 파드 → 노드 + veth 해석(노드에서 `ip route get <podIP>` 의 dev, 또는 `cilium-dbg endpoint list` 의 lxc) · `debug` 방식은 `kubectl debug --image=<netshoot, 설정>` |
+| 테스트 호출 | 없음 | 출발지 SSH 로 curl/nc/직접 명령, 출발지 포트 고정(`--local-port` / `nc -p`) |
+| 시간 맞추기 | 단발 | **준비 동기화**: 각 지점 tcpdump 의 `listening on` 줄을 받으면 준비, 전부 준비(또는 준비 타임아웃 5s → 그 지점 「준비 안 됨」 표시 후 진행)되면 테스트, 마지막 호출 + 2초 뒤 전부 종료 |
+| 지점별 필터 | 필터 1개 | §2.1 표대로 역할별 조립 + `extra_filter` and. 빈 필터 거부 |
+| 시간 상한 | exec 타임아웃 ≤ 150s | 그대로(시간 ≤ 120s) |
+
+- 결과 파싱: 지점별 `-tttt` 줄을 출발지 포트로 묶어 호출 × 지점 칸을 만든다(경유지는 SNAT 된 포트를 conntrack 없이 출발지 포트 그대로라고 가정하지 않는다 — 들어온 SYN 시각과 나간 SYN 시각을 묶어 짝짓는다).
+- 판정: 출발지 실패 호출에 대해 지점 순서대로 마지막으로 보인 지점 → 다음 지점 사이를 「구간 유실」로. 다음 행동 링크는 그 노드로 추적 탭.
+- 모든 SSH · `kubectl debug` 명령은 `command_trace.record()`.
 
 ## 4. 안전·권한
 
@@ -181,7 +226,8 @@ pwru/perf 는 kprobe 를 거는 특권 작업이라 그 약속을 깬다. → �
 - 임시 특권 파드: 생성 전 확인 창(`ConfirmDialog danger` — "worker-03 에 특권 파드 1개, 최대 60초"), guarded 운영 등급은 항상 확인.
   `activeDeadlineSeconds` + 라벨 `pep.drop-trace/run=<id>` 로 남은 파드를 Celery beat 정리 작업이 지운다(실패 대비).
 - 자격증명: SSH 는 기존 흐름(요청 시만 사용, 미저장). params·이력에 남지 않는다.
-- 한도(설정, 서버 강제): 포트 수 ≤ 200, 창 ≤ 120s, 노드 ≤ 20, pwru 출력 줄 ≤ 5000, 클러스터당 동시 1회.
+- `debug` 파드 캡처는 대상 파드에 임시 컨테이너를 붙인다(파드 재시작 없음, 지울 수 없음 — 확인 창에 그렇게 적는다). 이미지는 설정(폐쇄망 = 사내 레지스트리).
+- 한도(설정, 서버 강제): 포트 수 ≤ 200, 창 ≤ 120s, 노드·지점 ≤ 20, 테스트 호출 ≤ 20, pwru 출력 줄 ≤ 5000, 클러스터당 동시 1회.
 - viewer 클러스터 네트워크 숨김(`cluster_network_mask`)이 켜진 경우 이력의 IP 를 같은 규칙으로 가린다.
 
 ## 5. UI-First 체크 (CLAUDE.md §Key Conventions)
@@ -189,17 +235,18 @@ pwru/perf 는 kprobe 를 거는 특권 작업이라 그 약속을 깬다. → �
 | 값 | 어디서 고치나 |
 |---|---|
 | 포트 범위·간격·타임아웃·재사용 간격·재발사 횟수 | 설정 탭 |
+| tcpdump 지점·지점별 IP/포트·테스트 명령·파드 캡처 방식 | tcpdump 탭(프리셋으로 저장) · debug 이미지는 설정 탭 |
 | 명령 템플릿(`nc`·`tcpdump`·`hubble`·`cilium-dbg monitor`·`pwru`·`nstat`·`perf`) — 자리표시자 `{client_ip} {lb_ip} {port} {src_port} {iface} {window}` | 설정 탭 + 미리보기 |
 | tcpdump 인터페이스(`any` 기본), Cilium 네임스페이스·라벨 셀렉터 | 설정 탭 |
 | pwru 방식·이미지·네임스페이스·tolerations·바이너리 경로·대상(`arrived|all`) | 설정 탭 |
 | nstat 카운터 목록(기본 `TcpExtIPReversePathFilter`, `IpInAddrErrors`, `TcpExtListenDrops`) | 설정 탭 |
-| 판정 규칙 | 코드(규칙 표는 화면 머리글 ⓘ 로 노출). 규칙 순서는 바꿀 일이 없다고 보고 파라미터화하지 않는다 — 이견 있으면 결정 후보 4 |
+| 판정 규칙 | 코드(규칙 표는 화면 머리글 hover 로 노출). 규칙 순서는 바꿀 일이 없다고 보고 파라미터화하지 않는다 — 이견 있으면 결정 후보 4 |
 
 ## 6. 계획
 
 | 단계 | 범위 | 새 특권 | 크기 |
 |---|---|---|---|
-| **P0 — 특권 없이 80%** | 모델·설정·라우터·Celery 러너 · ① 포트 스윕 · ② 동시 tcpdump · ③ Hubble/monitor · ⑤ nstat Δ · CT/NAT · rp_filter 값 · 판정 1·2·3(nstat)·5·6 · 추적/tcpdump/설정 탭 · 프리셋 | 없음 | 백 L · 프론트 M |
+| **P0 — 특권 없이 80%** | 모델·설정·라우터·Celery 러너 · ① 포트 스윕 · ② 동시 tcpdump(테스트 호출 + 출발지·경유지·백엔드 파드, veth/debug) · ③ Hubble/monitor · ⑤ nstat Δ · CT/NAT · rp_filter 값 · 판정 1·2·3(nstat)·5·6 · 추적/tcpdump/설정 탭 · 프리셋 | 없음 | 백 L · 프론트 M |
 | **P1 — 커널 경로** | ④ pwru(`pod|ssh|auto`) · 2-패스 · 판정 3(pwru)·4 · perf kfree_skb 집계 · 정리 beat · 이력 탭 | 임시 특권 파드 | 백 M · 프론트 S |
 | **P2 — 연결** | 판정 → `서비스 구성 ▸ OS rp_filter` 수정 제안 링크 · `OS 파라미터 감시` rp_filter 드리프트 알람 연계 · 지식베이스로 내보내기 · `retis` · 에이전트 경량 kfree_skb 카운터 검토 | — | S~M |
 
@@ -208,8 +255,8 @@ P0 만으로도 이번 같은 rp_filter 건은 **nstat `TcpExtIPReversePathFilte
 ### P0 작업 목록
 
 1. Backend: `models/drop_trace.py`(`DropTraceRun`·`DropTracePreset`) · `schemas/drop_trace.py` · `services/drop_trace/{settings,probe,capture,cilium_obs,state,verdict,runner}.py` · `routers/drop_trace.py`(main.py 등록) · Celery `drop_trace.run` · 백업 목록 · 테스트(판정 규칙 표 전 행, 포트 스윕 파서, 템플릿 렌더·필터 필수, 동시 1회 409, 권한).
-2. 재사용: `tcpdump_runner.capture` 를 노드 N 개 동시로 돌리는 얇은 래퍼(스레드 풀) · `cilium_trace_service` 의 hubble/monitor 를 "시간 창 한정 + 필터" 단발 수집 함수로 추출.
-3. Frontend: `pages/DropTracePage.tsx` · `components/drop-trace/{TcpdumpEditor,EndpointPicker,PresetBar,DropTraceControl,DropMatrixSheet,PortSweepSheet,CellDetail,DropTraceSettings,DropTraceHistory}.tsx` · `hooks/useDropTrace.ts` · `api.ts` `dropTraceApi` · `hubViews.ts` 진단 카테고리 추가(navKey `/drop-trace`).
+2. 재사용: `tcpdump_runner` 의 SSH·명령 조립을 지점 N 개 동시 + 준비 동기화 + 테스트 호출로 확장(§3.6) · `cilium_trace_service` 의 hubble/monitor 를 "시간 창 한정 + 필터" 단발 수집 함수로 추출.
+3. Frontend: `pages/DropTracePage.tsx` · `components/drop-trace/{TcpdumpEditor,CapturePointSheet,TestCallFields,CallPointSheet,PresetBar,DropTraceControl,DropMatrixSheet,PortSweepSheet,CellDetail,DropTraceSettings,DropTraceHistory}.tsx` · `hooks/useDropTrace.ts` · `api.ts` `dropTraceApi` · `hubViews.ts` 진단 카테고리 추가(navKey `/drop-trace`).
 4. 문서: `docs/SCREENS.md` 새 섹션 · `CODE_MAP.md` 행 · `docs/BACKEND_REFERENCE.md` Celery 표(정리 beat 는 P1) · `CHANGELOG.md` · `check_matrix_runbook` 은 해당 없음(점검 체커가 아님).
 5. 게이트: lint · tsc · build · pytest · `check_docs_sync.py` · `check_dialogs.py`.
 
@@ -218,11 +265,12 @@ P0 만으로도 이번 같은 rp_filter 건은 **nstat `TcpExtIPReversePathFilte
 1. **새 허브 뷰 `드롭 추적`** — 대안: `패킷 흐름 분석` 의 4번째 탭. 권장은 새 뷰(추적 1회가 여러 노드·여러 단계에 걸친 실행형이고 이력·설정 탭이 따로 필요). 패킷 흐름 분석 ▸ 원격 tcpdump 탭에는 「드롭 추적으로」 링크만 둔다.
 2. **pwru 는 임시 특권 파드(요청 시)**, 상시 에이전트에 넣지 않는다(§3.3).
 3. **결과 표현 = 노드 × 계층 매트릭스 시트 하나** — 단계별 카드·타임라인 그래프를 두지 않는다.
-4. 판정 규칙은 코드 고정 + 머리글 ⓘ 노출(파라미터화하지 않음).
+4. 판정 규칙은 코드 고정 + 머리글 hover 노출(파라미터화하지 않음).
 5. 출발지는 **PEP 에 등록된 SSH 호스트**(클러스터 밖에서 LB IP 로 들어오는 경로를 재현해야 하므로). PEP 백엔드 파드 출발은 옵션(경로가 다르다는 경고 hover).
 
-6. **tcpdump 대상 시트의 행 단위 클러스터 select 는 폼 필드 예외**(§12.5 CIDR 계산기와 같은 근거) — 페이지 클러스터는 ClusterSidebar 가 정한다.
-7. **`EndpointPicker`(등록 클러스터·노드 고르기)·`PresetBar` 는 공용 부품** — 패킷 흐름 분석 ▸ 원격 tcpdump 도 P1 에서 같은 부품으로 바꾼다.
+6. **tcpdump 지점은 역할(출발지·경유지·백엔드) 시트** — 지점 고르기 대화상자에서 등록 SSH 호스트·클러스터 노드·워크로드를 고른다(행 단위 클러스터는 §12.5 CIDR 계산기와 같은 폼 필드 예외). 페이지 클러스터는 ClusterSidebar 가 정한다.
+7. **`CapturePointSheet`·`PresetBar` 는 공용 부품** — 패킷 흐름 분석 ▸ 원격 tcpdump 도 P1 에서 같은 부품으로 바꾼다. 파드 캡처 기본은 `auto`(veth → debug).
+8. **화면 규칙 변경(§2 표)** — ⓘ 아이콘 폐지(라벨 hover), 상태 점·상태 열 폐지(이상만 색 글자), 라벨·머리글 foreground 600, 둥근 모서리 기본. 이 화면만이 아니라 앱 전체 규칙이므로 승인 시 D-번호 + `DESIGN_SYSTEM.md` §12.12 · D-258 갱신이 먼저다.
 
 ## 8. 열린 질문
 
