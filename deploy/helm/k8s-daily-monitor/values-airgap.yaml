@@ -21,6 +21,17 @@ backend:
   replicaCount: 1
   image:
     repository: k8s-monitor/backend
+  # 사내 CA 마운트 — 먼저 Secret 을 만든다:
+  #   kubectl -n <ns> create secret generic corp-ca --from-file=corp-ca.pem=<사내 CA 파일>
+  # 그다음 아래 주석을 풀고, 사내 토큰 SSO 설정의 「CA 번들」에 /etc/pep/ca/corp-ca.pem 을 넣는다.
+  # extraVolumes:
+  #   - name: corp-ca
+  #     secret:
+  #       secretName: corp-ca
+  # extraVolumeMounts:
+  #   - name: corp-ca
+  #     mountPath: /etc/pep/ca
+  #     readOnly: true
 
 frontend:
   replicaCount: 1

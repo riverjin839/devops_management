@@ -93,7 +93,11 @@ jobs:
       - name: Copy CHANGELOG for backend image
         # backend/app/routers/release_notes.py 가 이미지 안에서 CHANGELOG.md 를 읽어
         # 릴리즈 노트 API 를 서빙한다 — backend 이미지를 빌드하는 유일한 워크플로라 여기서 복사한다.
-        run: cp CHANGELOG.md backend/CHANGELOG.md
+        # 옮겨 둔 옛 섹션(docs/changelog/archive-*.md)도 같이 읽으므로 backend/changelog/ 로 복사한다.
+        run: |
+          cp CHANGELOG.md backend/CHANGELOG.md
+          mkdir -p backend/changelog
+          cp docs/changelog/archive-*.md backend/changelog/
 
       - name: Build and push Backend image
         uses: docker/build-push-action@v5
