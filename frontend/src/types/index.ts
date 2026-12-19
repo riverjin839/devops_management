@@ -8039,3 +8039,9 @@ export interface ScreenUsage {
   users: number;
   lastVisitedAt: string;
 }
+
+export interface UsageReport {
+  /** 첫 기록 시각 — 없으면 아직 기록이 없다. */
+  since: string | null;
+  screens: ScreenUsage[];
+}

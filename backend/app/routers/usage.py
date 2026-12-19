@@ -1,5 +1,6 @@
 """화면 사용량 — 방문 기록(누구나)과 화면별 집계(admin)."""
 from datetime import datetime, timedelta
+from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
@@ -25,13 +26,19 @@ class ScreenUsage(BaseModel):
     last_visited_at: datetime
 
 
+class UsageReport(BaseModel):
+    # 첫 기록 시각 — 기간보다 늦게 시작했으면 「방문 0」 이 아직 판정 근거가 못 된다(화면이 「측정 중」 으로 보인다).
+    since: Optional[datetime]
+    screens: list[ScreenUsage]
+
+
 @router.post("/visits", status_code=204)
 def record_visit(payload: VisitIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     db.add(ScreenVisit(user_id=user.id, screen=payload.screen))
     db.commit()
 
 
-@router.get("/screens", response_model=list[ScreenUsage])
+@router.get("/screens", response_model=UsageReport)
 def screen_usage(
     days: int = Query(14, ge=1, le=365),
     db: Session = Depends(get_db),
@@ -50,4 +57,7 @@ def screen_usage(
         .order_by(func.count(ScreenVisit.id).desc())
         .all()
     )
-    return [ScreenUsage(screen=s, visits=v, users=u, last_visited_at=t) for s, v, u, t in rows]
+    return UsageReport(
+        since=db.query(func.min(ScreenVisit.visited_at)).scalar(),
+        screens=[ScreenUsage(screen=s, visits=v, users=u, last_visited_at=t) for s, v, u, t in rows],
+    )

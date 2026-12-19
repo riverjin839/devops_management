@@ -1535,7 +1535,7 @@ export const noticesApi = {
 
 export const usageApi = {
   recordVisit: (screen: string) => api.post('/usage/visits', { screen }),
-  screens: (days: number) => api.get<import('@/types').ScreenUsage[]>('/usage/screens', { params: { days } }),
+  screens: (days: number) => api.get<import('@/types').UsageReport>('/usage/screens', { params: { days } }),
 };
 
 // Mind Map API

@@ -47,9 +47,11 @@ def test_counts_visits_and_distinct_users_within_window(db):
     db.add(ScreenVisit(user_id=b.id, screen=screen, visited_at=datetime.utcnow() - timedelta(days=30)))
     db.commit()
 
-    row = next(r for r in screen_usage(days=14, db=db, _=None) if r.screen == screen)
+    report = screen_usage(days=14, db=db, _=None)
+    assert report.since <= datetime.utcnow() - timedelta(days=30)
+    row = next(r for r in report.screens if r.screen == screen)
     assert (row.visits, row.users) == (3, 2)
-    row = next(r for r in screen_usage(days=60, db=db, _=None) if r.screen == screen)
+    row = next(r for r in screen_usage(days=60, db=db, _=None).screens if r.screen == screen)
     assert row.visits == 4
 
     db.query(ScreenVisit).filter(ScreenVisit.screen == screen).delete()

@@ -75,6 +75,7 @@ import { usageApi } from '@/services/api';
 import { useClusters } from '@/hooks/useCluster';
 import { NAV_MAP } from '@/components/layout/navConfig';
 import { CLUSTER_BASE, clusterHref } from '@/lib/clusterHref';
+import { DEFAULT_HUB_VIEW, findHubView } from '@/components/k8s-hub';
 
 function RedirectWithId({ to, suffix = '' }: { to: string; suffix?: string }) {
   const { id } = useParams<{ id: string }>();
@@ -138,6 +139,16 @@ function RequireAdmin({ children }: { children: React.ReactNode }) {
  * (`/settings`, `/daily-check/settings`)는 feature_access 규칙이 없으면 그대로 통과되므로
  * 서로 간섭하지 않는다.
  */
+/** 클러스터 화면의 뷰(`/manager/clusters/:id/tcpdump`)는 그 뷰가 흡수한 메뉴 경로(`/tcpdump`)로 센다 —
+ *  `/manager` 로 세면 허브 안 화면이 전부 방문 0 으로 보여 삭제 후보로 잘못 잡힌다. */
+function usageScreen(path: string): string | undefined {
+  if (!path.startsWith(`${CLUSTER_BASE}/`)) return undefined;
+  const view = path.slice(CLUSTER_BASE.length + 1).split('/')[1] || DEFAULT_HUB_VIEW;
+  const key = findHubView(view)?.navKey;
+  // 상태 뷰의 키는 `/`(DevOps Manager 첫 화면)라 클러스터 화면 자체(`/manager`)로 센다.
+  return key && key !== '/' ? key : '/manager';
+}
+
 function RouteAccessGate() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -160,7 +171,7 @@ function RouteAccessGate() {
     // 화면 경로(`/tasks-mgmt`)로 기록돼 목록이 파라미터로 흩어지지 않는다.
     if (match) recordVisit(match);
     // 사용량 측정 — 같은 화면 안의 이동(탭·상세)은 한 번만 센다. 실패해도 화면엔 영향 없음.
-    const screen = match ?? (path === '/' ? '/' : undefined);
+    const screen = usageScreen(path) ?? match ?? (path === '/' ? '/' : undefined);
     if (screen && screen !== lastScreenRef.current) {
       lastScreenRef.current = screen;
       usageApi.recordVisit(screen).catch(() => undefined);
