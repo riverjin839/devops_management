@@ -10,8 +10,9 @@ import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MacCard } from '@/components/ui/MacCard';
-import { ChartPanel, LevelFigure, LevelIcon, ManagerAppDialog } from '@/components/manager';
-import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
+import { ChartPanel, LevelFigure, ManagerAppDialog } from '@/components/manager';
+import { LevelSr } from '@/components/manager/badges';
+import { BTN, BTN_PRIMARY, LEVEL_LABEL, LEVEL_TEXT } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteManagerApp, useManagerApp, useManagerAppCharts, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
@@ -158,7 +159,7 @@ export function ManagerAppPage() {
       <PageHeader title={app.name} icon={Package}
         titleExtra={(
           <span className="flex flex-wrap items-center gap-2">
-            <LevelIcon level={status.level} />
+            {status.level !== 'ok' && <span className={cn('text-xs font-medium', LEVEL_TEXT[status.level])}>{LEVEL_LABEL[status.level]}</span>}
             <span className="rounded-md border border-border px-1.5 text-xs text-muted-foreground">{app.namespace}</span>
             <span className="text-xs text-muted-foreground">
               {[app.owner && `담당 ${app.owner}`, app.createdAt && `등록 ${app.createdAt.slice(0, 10)}`].filter(Boolean).join(' · ')}
@@ -193,7 +194,6 @@ export function ManagerAppPage() {
       {status.level !== 'ok' && status.reasons.length > 0 && (
         <div role="status" className={cn('flex items-center gap-2 rounded-md border px-3 py-2 text-sm',
           status.level === 'critical' ? 'border-status-critical/40 bg-status-critical/10' : status.level === 'warning' ? 'border-status-warning/40 bg-status-warning/10' : 'border-border bg-secondary')}>
-          <LevelIcon level={status.level} />
           <span>{status.reasons.join(' · ')}</span>
         </div>
       )}
@@ -213,13 +213,12 @@ export function ManagerAppPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-sm">
-                  <thead><tr><th className={TH} aria-label="상태" /><th className={TH}>종류</th><th className={TH}>이름</th><th className={TH}>상태</th><th className={TH}>재시작</th><th className={TH}>이미지</th></tr></thead>
+                  <thead><tr><th className={TH}>종류</th><th className={TH}>이름</th><th className={TH}>상태</th><th className={TH}>재시작</th><th className={TH}>이미지</th></tr></thead>
                   <tbody>
                     {d.resources.map((r) => (
                       <tr key={`${r.kind}/${r.name}`} className="hover:bg-secondary/40">
-                        <td className={`${TD} w-8`}><LevelIcon level={r.level} /></td>
                         <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{r.kindLabel}</td>
-                        <td className={TD} title={r.reason ?? undefined}>{r.name}</td>
+                        <td className={cn(TD, LEVEL_TEXT[r.level])} title={r.reason ?? undefined}>{r.name}<LevelSr level={r.level} /></td>
                         <td className={`${TD} whitespace-nowrap tabular-nums`}>{r.status}</td>
                         <td className={`${TD} tabular-nums`} title={r.lastReason ? `마지막 종료 사유 ${r.lastReason}` : undefined}>
                           {r.restarts == null ? '' : r.restarts}
@@ -240,8 +239,7 @@ export function ManagerAppPage() {
                 <tbody>
                   {d.events.map((e, i) => (
                     <tr key={i} className="hover:bg-secondary/40">
-                      <td className={`${TD} w-8`}><LevelIcon level={e.type === 'Warning' ? 'warning' : 'ok'} /></td>
-                      <td className={`${TD} whitespace-nowrap`}>{e.reason}</td>
+                      <td className={cn(TD, 'whitespace-nowrap', e.type === 'Warning' && 'text-status-warning')}>{e.reason}</td>
                       <td className={TD}><span className="text-muted-foreground">{e.object}</span> {e.message}{e.count > 1 ? ` (×${e.count})` : ''}</td>
                       <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{fmtTs(e.ts)}</td>
                     </tr>

@@ -222,7 +222,7 @@ export function BindingPanel({
       {creating && (
         <div className="mb-3 p-3 rounded-xl border border-border bg-secondary space-y-3">
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               종류
               <select
                 id="rbac-new-binding-kind"
@@ -243,7 +243,7 @@ export function BindingPanel({
               </select>
             </label>
             {kind === 'RoleBinding' && (
-              <label htmlFor="rbac-new-binding-namespace" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+              <label htmlFor="rbac-new-binding-namespace" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
                 네임스페이스
                 <SearchableSelect
                   id="rbac-new-binding-namespace"
@@ -262,7 +262,7 @@ export function BindingPanel({
                 />
               </label>
             )}
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               바인딩 이름
               <input
                 id="rbac-new-binding-name"
@@ -277,7 +277,7 @@ export function BindingPanel({
 
           <div className="flex flex-wrap items-end gap-2">
             {kind === 'RoleBinding' && (
-              <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+              <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
                 참조 롤 종류
                 <select
                   id="rbac-new-binding-rolekind"
@@ -293,7 +293,7 @@ export function BindingPanel({
                 </select>
               </label>
             )}
-            <label htmlFor="rbac-new-binding-rolename" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-binding-rolename" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               {effectiveRoleKind} 선택
               <SearchableSelect
                 id="rbac-new-binding-rolename"
@@ -309,7 +309,7 @@ export function BindingPanel({
                 className="min-w-[220px]"
               />
             </label>
-            <label htmlFor="rbac-new-binding-subject" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-binding-subject" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               대상 ServiceAccount
               <SearchableSelect
                 id="rbac-new-binding-subject"

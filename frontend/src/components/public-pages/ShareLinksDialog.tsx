@@ -136,7 +136,7 @@ export function ShareLinksDialog({ open, onClose, defaultPage }: {
           <section aria-label="발급한 공유 링크" className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">발급한 링크 {links.length}개</span>
-              <label className="text-xs text-muted-foreground inline-flex items-center gap-1">
+              <label className="text-xs text-foreground inline-flex items-center gap-1 font-semibold">
                 <input type="checkbox" className="accent-primary" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
                 만료·폐기 포함
               </label>
@@ -148,7 +148,7 @@ export function ShareLinksDialog({ open, onClose, defaultPage }: {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
-                  <thead className="border-b border-border text-muted-foreground">
+                  <thead className="border-b border-border text-foreground font-semibold">
                     <tr>
                       <th className="text-left px-2 py-1 font-medium">이름</th>
                       <th className="text-left px-2 py-1 font-medium">화면</th>

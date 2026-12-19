@@ -307,9 +307,9 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
         <div className="p-4 space-y-3 overflow-auto">
           {err && <div className="text-sm text-status-critical">{err}</div>}
           <div className="flex items-end gap-2 flex-wrap">
-            <label className="text-xs text-muted-foreground">키<input value={form.itemKey} onChange={(e) => setForm({ ...form, itemKey: e.target.value })} placeholder="예: pods" className={cn(fieldClass, 'h-7 block px-2 text-sm w-28')} /></label>
-            <label className="text-xs text-muted-foreground">라벨<input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="예: Pods" className={cn(fieldClass, 'h-7 block px-2 text-sm w-32')} /></label>
-            <label className="text-xs text-muted-foreground">종류
+            <label className="text-xs text-foreground font-semibold">키<input value={form.itemKey} onChange={(e) => setForm({ ...form, itemKey: e.target.value })} placeholder="예: pods" className={cn(fieldClass, 'h-7 block px-2 text-sm w-28')} /></label>
+            <label className="text-xs text-foreground font-semibold">라벨<input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder="예: Pods" className={cn(fieldClass, 'h-7 block px-2 text-sm w-32')} /></label>
+            <label className="text-xs text-foreground font-semibold">종류
               <select value={form.resourceKind} onChange={(e) => setForm({ ...form, resourceKind: e.target.value })} className={cn(fieldClass, 'h-7 block px-2 text-sm')}>
                 {KIND_OPTIONS.map((k) => <option key={k} value={k}>{k}</option>)}
               </select>

@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { EmptyState, ErrorState, InfoHint, LoadingState } from '@/components/common';
-import { LevelIcon } from '@/components/manager/badges';
-import { SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { LevelSr } from '@/components/manager/badges';
+import { LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import type { K8sCompareItem, K8sCompareResponse } from '@/types';
 import { ChangeDiff } from './ChangeDiff';
 
@@ -46,7 +46,7 @@ export function CompareView({ data, loading, error, onRetry }: {
                   className={expandable ? 'cursor-pointer hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : undefined}>
                   <td className={SHEET_TD}>{it.clusterName}</td>
                   <td className={SHEET_TD}>
-                    <span className="inline-flex items-center gap-1.5">{r.level && <LevelIcon level={r.level} />}<span className="truncate">{r.label(it)}</span></span>
+                    <span className={`truncate ${r.level ? LEVEL_TEXT[r.level] : ''}`}>{r.label(it)}{r.level && <LevelSr level={r.level} />}</span>
                   </td>
                 </tr>
                 {open === it.clusterId && (

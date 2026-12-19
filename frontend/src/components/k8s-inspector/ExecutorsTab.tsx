@@ -8,7 +8,6 @@ import { cn, formatApiError } from '@/lib/utils';
 import { InfoHint, LoadingState, useToast } from '@/components/common';
 import { ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
-import { LevelIcon } from '@/components/manager/badges';
 import { BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import type { InspectorExecutor, InspectorExecutorInfo } from '@/types';
 import { EX_LABEL, INPUT, LAYOUT, ROW, TABLE } from './inspectorMeta';
@@ -96,7 +95,6 @@ export function ExecutorsTab() {
         <table className={TABLE}>
           <thead>
             <tr>
-              <th className={cn(SHEET_TH, 'w-8')} aria-label="상태" />
               <th className={SHEET_TH}>실행기</th><th className={SHEET_TH}>실행 위치</th><th className={SHEET_TH}>연결</th>
               <th className={cn(SHEET_TH, 'text-right')}>항목</th><th className={SHEET_TH}>켜짐</th>
             </tr>
@@ -104,7 +102,6 @@ export function ExecutorsTab() {
           <tbody>
             {q.data.map((e) => (
               <tr key={e.key} className={cn(ROW, 'cursor-pointer', e.key === sel.key && 'bg-primary/5')} onClick={() => setCur(e.key)}>
-                <td className={SHEET_TD}><LevelIcon level={e.settings.enabled ? 'ok' : 'unknown'} /></td>
                 <td className={cn(SHEET_TD, 'font-medium')}>{EX_LABEL[e.key]}</td>
                 <td className={SHEET_TD}>{WHERE[e.key][0]}</td>
                 <td className={cn(SHEET_TD, 'text-muted-foreground')}>{WHERE[e.key][1]}</td>

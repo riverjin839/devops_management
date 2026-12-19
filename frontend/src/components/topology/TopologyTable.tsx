@@ -63,7 +63,7 @@ export function TopologyTable({
     </button>
   );
 
-  const th = 'px-2 py-1.5 text-left font-medium text-muted-foreground whitespace-nowrap';
+  const th = 'px-2 py-1.5 text-left font-semibold text-foreground whitespace-nowrap';
   const td = 'px-2 py-1.5 align-top';
 
   return (

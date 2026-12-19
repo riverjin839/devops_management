@@ -35,7 +35,7 @@ function Row({ id, label, help, errors, children, extra }: { id?: string; label:
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-1">
-        {id ? <label htmlFor={id} className="text-xs text-muted-foreground">{label}</label> : <span className="text-xs text-muted-foreground">{label}</span>}
+        {id ? <label htmlFor={id} className="text-xs text-foreground font-semibold">{label}</label> : <span className="text-xs text-muted-foreground">{label}</span>}
         {help && <InfoHint text={help} label={label} />}
       </div>
       {children}

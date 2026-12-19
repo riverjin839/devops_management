@@ -88,7 +88,7 @@ export function GrantRiskDialog({
           </dl>
         )}
         {children}
-        <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+        <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
           <span>
             확인을 위해 {clusterName ? '클러스터/' : ''}{confirmNameLabel} <span className="font-mono text-foreground">{expected}</span> 을(를) 입력하세요
           </span>

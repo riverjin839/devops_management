@@ -27,12 +27,12 @@ export function SshAccessFields({ value, onChange, sshCheckCount }: {
         <div className="space-y-2">
           <div className="grid grid-cols-[minmax(0,1fr)_5.5rem] gap-2">
             <div>
-              <label htmlFor={`${id}-user`} className="mb-1 block text-xs text-muted-foreground">계정</label>
+              <label htmlFor={`${id}-user`} className="mb-1 block text-xs text-foreground font-semibold">계정</label>
               <input id={`${id}-user`} value={value.username} onChange={(e) => set({ username: e.target.value })}
                 autoComplete="off" spellCheck={false} className={`${INPUT} font-mono`} />
             </div>
             <div>
-              <label htmlFor={`${id}-port`} className="mb-1 block text-xs text-muted-foreground">포트</label>
+              <label htmlFor={`${id}-port`} className="mb-1 block text-xs text-foreground font-semibold">포트</label>
               <input id={`${id}-port`} type="number" min={1} max={65535} value={value.port}
                 onChange={(e) => set({ port: Number(e.target.value) || 22 })} className={`${INPUT} font-mono`} />
             </div>
@@ -41,13 +41,13 @@ export function SshAccessFields({ value, onChange, sshCheckCount }: {
             options={[['password', '비밀번호'], ['key', '개인 키']] as const} />
           {value.auth === 'password' ? (
             <div>
-              <label htmlFor={`${id}-pw`} className="mb-1 block text-xs text-muted-foreground">비밀번호</label>
+              <label htmlFor={`${id}-pw`} className="mb-1 block text-xs text-foreground font-semibold">비밀번호</label>
               <input id={`${id}-pw`} type="password" value={value.password} onChange={(e) => set({ password: e.target.value })}
                 autoComplete="new-password" className={INPUT} />
             </div>
           ) : (
             <div>
-              <label htmlFor={`${id}-key`} className="mb-1 block text-xs text-muted-foreground">개인 키 (PEM)</label>
+              <label htmlFor={`${id}-key`} className="mb-1 block text-xs text-foreground font-semibold">개인 키 (PEM)</label>
               <textarea id={`${id}-key`} value={value.privateKey} onChange={(e) => set({ privateKey: e.target.value })}
                 rows={3} spellCheck={false} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
                 className={cn(INPUT, 'h-auto py-2', 'font-mono text-xs resize-none')} />

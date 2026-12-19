@@ -588,11 +588,11 @@
 - 사용자 요청(AUDIT-2026-12 §6.5 #4 — 명세 요약은 impeccable 을 남길 때만 유지). Q-1 답이 아카이브라 Colors·Typography·Components
   요약과 `PRODUCT.md` 의 `impeccable` 스키마 표식을 걷어냈다. 규격은 `DESIGN_SYSTEM.md` 한 곳.
 
-## 2026-12-18 · 공용 시트 규격 — 게시판형·엑셀형 (D-266)
+## 2026-12-18 · 공용 시트 규격 — 게시판형·엑셀형 (D-267)
 
 - 신규 1 · 해결 1 · 수행 claude-code
 - 사용자 결정(목업 캔버스 「운영 공지」·「클러스터」). 지역 `const TH/TD` 26쌍이 6변형(머리글 배경 6/20, py-2·py-1.5, top·middle)으로 갈려
-  있던 것을 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모아 19파일 이관(OS 파라미터 감시·관측 지표 화면은 그사이 제거). CI `scripts/ui/check_sheets.py` 가 지역 정의를 막고
+  있던 것을 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모아 20파일 이관(OS 파라미터 감시·관측 지표 화면은 그사이 제거). CI `scripts/ui/check_sheets.py` 가 지역 정의를 막고
   예외 3(`SummaryStrip`·`DailyReportTable`·`RegistryHostsPanel`)은 스크립트에 사유. 상수 없이 `<table>` 을 직접 쓰는 파일은 다음 감사에서 재산정.
   규격 `DESIGN_SYSTEM.md` §12.12.4
 

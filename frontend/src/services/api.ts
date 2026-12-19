@@ -1770,6 +1770,16 @@ export const topologyTraceApi = {
       signal,
       params: clusterId ? { cluster_id: clusterId } : undefined,
     }),
+  // TCPDUMP 다지점 — 실행은 SSE(`multiStreamUrl`, streamLogged), 미리보기·파드·프리셋은 REST.
+  multiStreamUrl: '/api/v1/topology-trace/tcpdump/multi/stream',
+  multiPlan: (payload: import('@/types').TcpdumpMultiRequest) =>
+    api.post<import('@/types').TcpdumpPlan>('/topology-trace/tcpdump/multi/plan', payload),
+  pods: (clusterId: string, namespace: string, nameFilter: string) =>
+    api.post<import('@/types').TcpdumpPodItem[]>('/topology-trace/tcpdump/pods', { clusterId, namespace, nameFilter }),
+  presets: (clusterId: string) =>
+    api.get<{ presets: import('@/types').TcpdumpPreset[] }>('/topology-trace/tcpdump/presets', { params: { cluster_id: clusterId } }),
+  savePresets: (clusterId: string, presets: import('@/types').TcpdumpPreset[]) =>
+    api.put<{ presets: import('@/types').TcpdumpPreset[] }>('/topology-trace/tcpdump/presets', { presets }, { params: { cluster_id: clusterId } }),
 };
 
 // Assignees API (담당자 관리)

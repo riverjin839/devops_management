@@ -196,7 +196,7 @@ export function OidcSettingsPanel() {
                 onChange={(e) => set('clientSecret', e.target.value)}
                 placeholder={data?.hasSecret ? '저장됨 — 바꿀 때만 입력' : '공개 클라이언트면 비워 둠'} />
               {data?.hasSecret && (
-                <label className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                <label className="mt-1 flex items-center gap-2 text-xs text-foreground font-semibold">
                   <input type="checkbox" checked={draft.clearClientSecret}
                     onChange={(e) => set('clearClientSecret', e.target.checked)} />
                   저장된 secret 삭제
@@ -222,19 +222,19 @@ export function OidcSettingsPanel() {
             <legend className="mb-1 text-xs font-medium">ID 토큰 claim 매핑</legend>
             <div>
               <div className="flex items-center gap-1 mb-1">
-                <label htmlFor={f('uclaim')} className="block text-xs text-muted-foreground">사용자명 → PEP username</label>
+                <label htmlFor={f('uclaim')} className="block text-xs text-foreground font-semibold">사용자명 → PEP username</label>
                 <InfoHint label="사용자명 → PEP username" text="같은 이름의 기존 PEP 계정(관리자 포함)으로 로그인된다. IdP 에서 사용자가 직접 바꿀 수 없는 값(사번 등)을 고른다" />
               </div>
               <input id={f('uclaim')} className={`${inputCls} font-mono`} value={draft.usernameClaim}
                 onChange={(e) => set('usernameClaim', e.target.value)} placeholder="preferred_username" />
             </div>
             <div>
-              <label htmlFor={f('nclaim')} className="block text-xs text-muted-foreground mb-1">표시 이름</label>
+              <label htmlFor={f('nclaim')} className="block text-xs text-foreground mb-1 font-semibold">표시 이름</label>
               <input id={f('nclaim')} className={`${inputCls} font-mono`} value={draft.displayNameClaim}
                 onChange={(e) => set('displayNameClaim', e.target.value)} placeholder="name" />
             </div>
             <div>
-              <label htmlFor={f('eclaim')} className="block text-xs text-muted-foreground mb-1">이메일</label>
+              <label htmlFor={f('eclaim')} className="block text-xs text-foreground mb-1 font-semibold">이메일</label>
               <input id={f('eclaim')} className={`${inputCls} font-mono`} value={draft.emailClaim}
                 onChange={(e) => set('emailClaim', e.target.value)} placeholder="email" />
             </div>

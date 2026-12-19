@@ -140,7 +140,7 @@ export function RunForm({ job }: RunFormProps) {
 
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor={f('port')} className="block text-xs text-muted-foreground mb-1">포트</label>
+              <label htmlFor={f('port')} className="block text-xs text-foreground mb-1 font-semibold">포트</label>
               <input
                 id={f('port')}
                 type="number"
@@ -150,7 +150,7 @@ export function RunForm({ job }: RunFormProps) {
               />
             </div>
             <div>
-              <label htmlFor={f('user')} className="block text-xs text-muted-foreground mb-1">사용자</label>
+              <label htmlFor={f('user')} className="block text-xs text-foreground mb-1 font-semibold">사용자</label>
               <input
                 id={f('user')}
                 value={username}
@@ -168,7 +168,7 @@ export function RunForm({ job }: RunFormProps) {
           )}
 
           <div>
-            <label htmlFor={f('pw')} className="block text-xs text-muted-foreground mb-1">
+            <label htmlFor={f('pw')} className="block text-xs text-foreground mb-1 font-semibold">
               비밀번호 {hasSavedCreds && '(비워두면 저장된 자격증명 사용)'}
             </label>
             <input
@@ -190,7 +190,7 @@ export function RunForm({ job }: RunFormProps) {
         <div className="mt-2 space-y-2">
           {isSsh && (
             <div>
-              <label htmlFor={f('pem')} className="block text-xs text-muted-foreground mb-1">개인키 (PEM)</label>
+              <label htmlFor={f('pem')} className="block text-xs text-foreground mb-1 font-semibold">개인키 (PEM)</label>
               <textarea
                 id={f('pem')}
                 value={privateKey}
@@ -202,7 +202,7 @@ export function RunForm({ job }: RunFormProps) {
             </div>
           )}
           <div>
-            <label htmlFor={f('override')} className="block text-xs text-muted-foreground mb-1">paramOverride (JSON)</label>
+            <label htmlFor={f('override')} className="block text-xs text-foreground mb-1 font-semibold">paramOverride (JSON)</label>
             <textarea
               id={f('override')}
               value={paramOverrideJson}
@@ -213,7 +213,7 @@ export function RunForm({ job }: RunFormProps) {
             />
           </div>
           <div>
-            <label htmlFor={f('to')} className="block text-xs text-muted-foreground mb-1">타임아웃 (초)</label>
+            <label htmlFor={f('to')} className="block text-xs text-foreground mb-1 font-semibold">타임아웃 (초)</label>
             <input
               id={f('to')}
               type="number"

@@ -4,6 +4,8 @@ export { SHEET_TH, SHEET_TD } from '@/components/ui/sheet';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
 export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning: '경고', critical: '위험', unknown: '알 수 없음' };
+/** 레벨 글자색(D-266) — 상태 원 대신 이상만 색 글자. 정상은 색 없음, 알 수 없음은 흐림. */
+export const LEVEL_TEXT: Record<ManagerLevel, string> = { ok: '', unknown: 'text-muted-foreground', warning: 'text-status-warning', critical: 'text-status-critical' };
 
 export const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors disabled:opacity-50';
 export const BTN_PRIMARY = 'inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors disabled:opacity-50';

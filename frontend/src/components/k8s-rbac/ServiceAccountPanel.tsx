@@ -318,7 +318,7 @@ export function ServiceAccountPanel({
       >
         {creating && (
           <div className="flex flex-wrap items-end gap-2 mb-3 p-3 rounded-xl border border-border bg-secondary">
-            <label htmlFor="rbac-new-sa-ns" className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label htmlFor="rbac-new-sa-ns" className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               네임스페이스
               <SearchableSelect
                 id="rbac-new-sa-ns"
@@ -333,7 +333,7 @@ export function ServiceAccountPanel({
                 className="min-w-[220px]"
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+            <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
               이름
               <input
                 id="rbac-new-sa-name"
@@ -515,7 +515,7 @@ export function ServiceAccountPanel({
         onCancel={() => setPendingIssue(null)}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
             토큰 방식
             <select
               value={longLived ? 'long' : 'short'}
@@ -526,7 +526,7 @@ export function ServiceAccountPanel({
               <option value="long">만료 없는 Secret 토큰</option>
             </select>
           </label>
-          <label className="flex flex-col gap-1.5 text-xs text-muted-foreground font-medium">
+          <label className="flex flex-col gap-1.5 text-xs text-foreground font-semibold">
             유효기간
             <select
               value={ttl}

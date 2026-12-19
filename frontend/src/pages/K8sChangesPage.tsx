@@ -5,7 +5,6 @@ import { RefreshCw, Settings2 } from 'lucide-react';
 import { EmptyState, ErrorState, InfoHint, LoadingState, SegTabs, SwitchToggle, useToast } from '@/components/common';
 import { NamespaceMultiSelect } from '@/components/k8s/NamespaceMultiSelect';
 import { ACTION_LABEL, ChangeDiff, ChangeSettingsPanel, kindLabel, shortTime } from '@/components/k8s-changes';
-import { LevelIcon } from '@/components/manager/badges';
 import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
@@ -121,7 +120,6 @@ export function K8sChangesPage() {
                 <table className="w-full border-collapse text-sm">
                   <thead className="sticky top-0 z-[1]">
                     <tr>
-                      <th className={SHEET_TH} aria-label="상태" />
                       <th className={SHEET_TH}>시각</th>
                       <th className={SHEET_TH}>대상</th>
                       <th className={SHEET_TH}>변경</th>
@@ -136,9 +134,6 @@ export function K8sChangesPage() {
                           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }}
                           className={cn('cursor-pointer hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
                             on && 'bg-primary/10')}>
-                          <td className={`${SHEET_TD} w-6`}>
-                            {r.type === 'event' && <LevelIcon level="warning" className="h-2.5 w-2.5" />}
-                          </td>
                           <td className={`${SHEET_TD} whitespace-nowrap tabular-nums`} title={formatRelativeTime(r.at)}>{shortTime(r.at)}</td>
                           {r.type === 'change' ? (
                             <>
@@ -154,7 +149,7 @@ export function K8sChangesPage() {
                               <td className={SHEET_TD} title={r.e.namespace || undefined}>
                                 <span className="mr-1.5 text-xs text-muted-foreground">{r.e.kind}</span>{r.e.name}
                               </td>
-                              <td className={SHEET_TD} title={r.e.message}>{r.e.reason}{r.e.count > 1 ? ` ×${r.e.count}` : ''}</td>
+                              <td className={cn(SHEET_TD, 'text-status-warning')} title={r.e.message}>{r.e.reason}{r.e.count > 1 ? ` ×${r.e.count}` : ''}</td>
                             </>
                           )}
                         </tr>

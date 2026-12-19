@@ -80,7 +80,7 @@ export function DebugLogPanel({ pageKey, extra }: Props) {
               </div>
             ) : (
               <table className="w-full text-xs font-mono">
-                <thead className="bg-muted/30 text-left text-xs text-muted-foreground sticky top-0">
+                <thead className="bg-muted/30 text-left text-xs text-foreground sticky top-0 font-semibold">
                   <tr>
                     <th className="px-2 py-1">time</th>
                     <th className="px-2 py-1">kind</th>

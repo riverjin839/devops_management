@@ -354,7 +354,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
       return (
         <div>
           <div className="flex items-center justify-end px-3 py-2">
-            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <label className="flex items-center gap-2 text-xs text-foreground font-semibold">
               <input type="checkbox" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} className="accent-primary" />
               문제만 보기
             </label>

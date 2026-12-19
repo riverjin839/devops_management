@@ -11,8 +11,9 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
 import { PageHeader } from '@/components/common/PageHeader';
 import { MacCard } from '@/components/ui/MacCard';
-import { DEVOPS_ICON, LevelIcon, ManagerDevopsDialog } from '@/components/manager';
-import { BTN, devopsKind } from '@/components/manager/shared';
+import { DEVOPS_ICON, ManagerDevopsDialog } from '@/components/manager';
+import { LevelSr } from '@/components/manager/badges';
+import { BTN, LEVEL_LABEL, devopsKind, LEVEL_TEXT } from '@/components/manager/shared';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteManagerDevops, useManagerDevopsDetail, useManagerOverview } from '@/hooks/useManager';
 import { applyRunEvent, useRunLog } from '@/hooks/useRunLog';
@@ -185,7 +186,7 @@ export function ManagerDevopsPage() {
       <PageHeader title={s.name} icon={Icon}
         titleExtra={(
           <span className="flex flex-wrap items-center gap-2">
-            <LevelIcon level={s.level} />
+            {s.level !== 'ok' && <span className={cn('text-xs font-medium', LEVEL_TEXT[s.level])}>{LEVEL_LABEL[s.level]}</span>}
             <span className="rounded-md border border-border px-1.5 text-xs text-muted-foreground">{meta.label}{s.version ? ` ${s.version}` : ''}</span>
             <span className="text-xs text-muted-foreground">{[s.hosting, s.owner && `담당 ${s.owner}`].filter(Boolean).join(' · ')}</span>
           </span>
@@ -214,7 +215,6 @@ export function ManagerDevopsPage() {
       {s.level !== 'ok' && s.reasons.length > 0 && (
         <div role="status" className={cn('flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm',
           s.level === 'critical' ? 'border-status-critical/40 bg-status-critical/10' : s.level === 'warning' ? 'border-status-warning/40 bg-status-warning/10' : 'border-border bg-secondary')}>
-          <LevelIcon level={s.level} />
           <span className="min-w-0 flex-1">{s.reasons.join(' · ')}</span>
         </div>
       )}
@@ -227,19 +227,18 @@ export function ManagerDevopsPage() {
             <>
               {iso.connectionError && (
                 <div role="alert" className="flex items-center gap-2 rounded-md border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm">
-                  <LevelIcon level="critical" />{iso.connectionError}
+                  {iso.connectionError}
                 </div>
               )}
               <MacCard title="쿼터" titleExtra={<span className="text-xs text-muted-foreground">경고 {d.settings.quotaWarn}% · 위험 {d.settings.quotaCrit}% · {fmtTs(iso.collectedAt)}</span>} bodyPadding="p-0">
                 {iso.quotas.length === 0 ? <EmptyState compact title={iso.collectedAt ? '쿼터 없음' : '아직 수집 안 됨'} description={iso.collectedAt ? undefined : '「지금 수집」으로 가져온다.'} /> : (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-sm">
-                      <thead><tr><th className={TH} aria-label="상태" /><th className={TH}>경로</th><th className={TH}>한도</th><th className={TH}>사용</th><th className={TH}>사용률</th></tr></thead>
+                      <thead><tr><th className={TH}>경로</th><th className={TH}>한도</th><th className={TH}>사용</th><th className={TH}>사용률</th></tr></thead>
                       <tbody>
                         {iso.quotas.map((r) => (
                           <tr key={r.path} className="hover:bg-secondary/40">
-                            <td className={`${TD} w-8`}><LevelIcon level={r.level} /></td>
-                            <td className={`${TD} font-mono text-xs`}>{r.path}</td>
+                            <td className={cn(TD, 'font-mono text-xs', LEVEL_TEXT[r.level])}>{r.path}<LevelSr level={r.level} /></td>
                             <td className={`${TD} whitespace-nowrap tabular-nums`}>{fmtBytes(r.limit)}</td>
                             <td className={`${TD} whitespace-nowrap tabular-nums`}>{fmtBytes(r.used)}</td>
                             <td className={`${TD} w-40`}>
@@ -332,8 +331,7 @@ export function ManagerDevopsPage() {
                 <tbody>
                   {iso.commands.map((c) => (
                     <tr key={c.label} className="hover:bg-secondary/40">
-                      <td className={`${TD} w-8`}><LevelIcon level={c.ok ? 'ok' : 'critical'} /></td>
-                      <td className={TD} title={c.error ?? undefined}>{c.label}{c.error && <span className="block truncate text-xs text-status-critical">{c.error}</span>}</td>
+                      <td className={cn(TD, !c.ok && 'text-status-critical')} title={c.error ?? undefined}>{c.label}{c.error && <span className="block truncate text-xs text-status-critical">{c.error}</span>}</td>
                       <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{c.durationMs}ms</td>
                     </tr>
                   ))}
@@ -350,8 +348,7 @@ export function ManagerDevopsPage() {
                       const [lv, label] = RUN_STATUS[r.status] ?? ['unknown', r.status];
                       return (
                         <tr key={r.id} className="hover:bg-secondary/40">
-                          <td className={`${TD} w-8`}><LevelIcon level={lv} /></td>
-                          <td className={TD}>{label}<span className="ml-2 text-xs text-muted-foreground">{r.trigger === 'schedule' ? '주기' : r.startedBy ?? '수동'}</span></td>
+                          <td className={TD}><span className={LEVEL_TEXT[lv]}>{label}</span><span className="ml-2 text-xs text-muted-foreground">{r.trigger === 'schedule' ? '주기' : r.startedBy ?? '수동'}</span></td>
                           <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{fmtTs(r.startedAt)}</td>
                         </tr>
                       );

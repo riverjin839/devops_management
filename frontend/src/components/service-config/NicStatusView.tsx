@@ -232,7 +232,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
               </span>
             )}
             actions={(
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">
                 <input type="checkbox" checked={showInfo} onChange={(e) => setShowInfo(e.target.checked)} /> 참고 포함
               </label>
             )}>
@@ -251,7 +251,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                   <option value="">전체 종류</option>
                   {Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <label className="flex items-center gap-1.5 text-xs text-foreground font-semibold">
                   <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> 경고만
                 </label>
               </div>

@@ -99,7 +99,7 @@ export function ServiceCategoryManager({ domain }: { domain: ServiceDomain }) {
       {!isLoading && rows.length > 0 && (
         <div className="border border-border rounded-md overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="text-sm text-muted-foreground bg-muted/40">
+            <thead className="text-sm text-foreground bg-muted/40 font-semibold">
               <tr>
                 <th className="px-3 py-2 text-left font-medium">아이콘</th>
                 <th className="px-3 py-2 text-left font-medium">key</th>

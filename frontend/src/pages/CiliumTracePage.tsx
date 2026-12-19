@@ -1087,7 +1087,7 @@ function BpfJsonTable({ rows }: { rows: Record<string, unknown>[] }) {
       <thead className="sticky top-0 bg-card">
         <tr>
           {cols.map((c) => (
-            <th key={c} className="text-left px-3 py-2 border-b border-border font-medium text-xs text-muted-foreground whitespace-nowrap">
+            <th key={c} className="text-left px-3 py-2 border-b border-border font-semibold text-xs text-foreground whitespace-nowrap">
               {c}
             </th>
           ))}
