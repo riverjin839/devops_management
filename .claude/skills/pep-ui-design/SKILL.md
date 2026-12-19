@@ -22,7 +22,8 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
   const TD = 'border-b border-border px-3 py-1.5 align-middle';
   // <table className="w-full border-collapse text-sm"> · 행 hover:bg-secondary/40 · 숫자 열 tabular-nums text-right
   ```
-- 첫 열은 상태(`LevelIcon`, 머리글은 `aria-label="상태"` 빈 칸), 다음 열은 식별자(링크 색 `text-primary`), 그다음 값 열.
+- **D-263(2026-12-19)**: 상태 열·상태 원을 두지 않는다 — 첫 열은 식별자(링크 색 `text-primary`), 이상 값만 상태색 글자. 머리글·라벨은 `font-semibold text-foreground`, 모서리는 둥근 기본(버튼·입력 6px, 섹션 8px).
+  (기존 화면의 `LevelIcon` 첫 열은 전환 전 코드다 — 새 화면에 따라 그리지 않는다.)
 - 머리글은 길면 `sticky top-0`, 열이 많으면 가로 스크롤(`overflow-x-auto`) — 줄바꿈으로 행을 키우지 않는다.
 - 정렬·필터가 필요하면 머리글 클릭 정렬 + 시트 위 한 줄 필터(검색·상태 토글). 별도 필터 패널 금지.
 - 비교가 목적이면 **매트릭스 시트**(행 = 대상, 열 = 항목, 칸 = 상태, 정상은 회색·상태색은 이상에만, 사유는 칸 hover) — `components/manager/ManagerClusterSheet.tsx`(칸 = 상태 + 짧은 사유).
@@ -31,8 +32,8 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 
 ### 2. 핵심 단어와 버튼만 (휴대폰 앱처럼)
 - 라벨·머리글·탭·버튼 = **명사 1~2단어 또는 동사 1개**. 문장형 라벨·버튼 금지.
-- 용어 설명·판정 기준·단계 의미·"무엇/어떻게" 문장은 **전부 hover** — 머리글·라벨 옆 `common/InfoHint`(ⓘ, 한 줄에 하나) 또는 값 자체 `Tooltip`.
-  행마다 ⓘ 가 반복되면 머리글 ⓘ 하나로 모은다.
+- 용어 설명·판정 기준·단계 의미·"무엇/어떻게" 문장은 **전부 hover** — **머리글·라벨·제목 자체의 hover**(`title`/`Tooltip`, D-263 — ⓘ 아이콘 금지) 또는 값 자체 `Tooltip`.
+  행마다 같은 설명이 반복되면 머리글 hover 하나로 모은다.
 - 보조 정보(담당·시작일·출처·설명)는 열로 만들 가치가 없으면 행 hover(`title`/`Tooltip`)나 상세로 내린다.
 - 같은 뜻 중복 표시 금지(아이콘 + 같은 뜻 글자, 배지 + 같은 숫자 문장).
 - **숨기지 않는 것**: 값·상태·결과, 오류·검증 실패(한 줄), 위험 경고, 빈 상태(`EmptyState`), 실행 로그.

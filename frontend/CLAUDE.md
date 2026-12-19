@@ -32,6 +32,7 @@
   차트·캔버스는 `--chart-*` 우선. 색과 라운딩은 테마마다 값이 달라지므로 고정값이 곧 버그다.
 - **카드는 `MacCard`(flat).** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
+- **D-263(2026-12-19, 코드 전환 전 — 새 화면·목업은 이쪽)**: ⓘ 아이콘 없이 라벨·머리글 자체 hover · 상태 원·상태 열 없이 이상만 색 글자 · 라벨·머리글 `font-semibold text-foreground` · 둥근 모서리 기본. 아래 D-258·InfoHint·`LevelIcon` 서술은 전환 전 현행 코드 설명이다.
 - **모서리**: **기본은 각진(square) 패턴**(D-258) — 모든 `rounded-*` 가 `--corner` 배율(기본 0)을 곱하고, 설정 > 화면 「모서리」에서 둥근 모서리를 고를 수 있다.
   코드는 토큰 클래스만 쓴다: 카드 `rounded-md` · 버튼/입력 `rounded-xl` · 글자 칩 `rounded`(알약형 `rounded-full` 은 점·아바타·스위치 전용). `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다.
   전 단계(`rounded`·`sm`·`md`·`lg`·`xl`·`2xl`)가 `--radius` 기준 theme-aware 다(P3).
