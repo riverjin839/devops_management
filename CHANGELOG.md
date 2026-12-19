@@ -11,9 +11,6 @@
 
 2.0.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
-### Fixed
-- **백엔드 부팅 경로의 미정의 이름** — `app/main.py` 의 projects 테이블 마이그레이션 실패 분기(`logger`)와 Isilon builtin 명령 시드의 무효 명령 분기(`_startup_log`)가 그 분기를 탈 때 원래 원인 대신 `NameError` 를 내던 것을 고쳤다(`uuid` 타입 주석도 import). `tests/test_main_undefined_names.py` 가 `pyflakes` 로 `main.py` 의 undefined name 을 막는다.
-
 ## [2.0.1] - 2026-12-19
 
 ### Fixed
@@ -50,6 +47,9 @@
 ### Removed — 테마 18종 → 2종 (D-269)
 - 바탕 테마를 Manager 클래식(라이트, 기본)과 다크 두 가지로 줄였다. 테마 갤러리·강조색 6종·그림 테마를 뺐다.
   예전에 고른 테마는 다크 계열이면 다크로, 나머지는 Manager 클래식으로 열린다.
+
+### Fixed
+- **백엔드 부팅 경로의 미정의 이름** — `app/main.py` 의 projects 테이블 마이그레이션 실패 분기(`logger`)와 Isilon builtin 명령 시드의 무효 명령 분기(`_startup_log`)가 그 분기를 탈 때 원래 원인 대신 `NameError` 를 내던 것을 고쳤다(`uuid` 타입 주석도 import). `tests/test_main_undefined_names.py` 가 `pyflakes` 로 `main.py` 의 undefined name 을 막는다.
 
 ## [1.176.0] - 2026-12-19
 
