@@ -8,7 +8,31 @@
 
 ## [Unreleased]
 
-1.168.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.168.3 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.168.3] - 2026-12-19
+
+### Changed
+- 클러스터 관리(`/cluster-manage`)·정보 수정(`/cluster-manage/:id/edit`)을 시트·hover 설명 규칙에 맞췄다 — 상태 첫 열, 행 상태색·아이콘 타일 제거, K8S·Cilium 버전 열 분리, 한 줄 행(상세는 hover). 재수집 미리보기는 바뀐 필드만 시트로(변경 없음은 접힘), Cilium 설정은 키 | 값 시트 + 검색, 수정 화면은 라벨 | 입력 행과 NIC·CIDR 시트 입력.
+
+## [1.168.2] - 2026-12-19
+
+### Fixed — white·black 고정색 정리 + lint 잠금 (D-265)
+- 업무 등록·수정의 제목 입력이 다크 테마에서 흰 상자로 뜨던 문제를 고쳤다. 다른 입력칸과 같은 테마 색을 쓴다.
+- 서비스 사이드바 툴팁, 표 스타일 스위치, 표 헤더 기본 배경을 테마 토큰으로 바꿨다. 스위치는 꺼짐 상태가 다크 테마에서도 보인다.
+- ESLint 가 white·black 고정색(`text-white`·`bg-white`·`bg-black` 등)을 막는다. 예외는 모달 스크림 `bg-black/N` 과 유색 배경 위 `text-white` 뿐(`DESIGN.md` §1.3).
+
+## [1.168.1] - 2026-12-19
+
+### Fixed — 컨테이너 권한 축소·probe 보강 (dev·kind 먼저)
+
+- 새 컴포넌트 `deploy/k8s/components/hardening` 을 dev·kind overlay 에 켰다. 모든 파드에 seccomp RuntimeDefault, 모든 컨테이너에 권한 상승 금지·capability 전부 제거(nginx·postgres·blackbox 는 필요한 것만 다시 허용), 이미지가 지원하는 redis·grafana·prometheus·exporter·init 컨테이너는 비루트로 돈다. prod·airgap·Helm 은 아직 바뀌지 않았다.
+- celery-worker·celery-worker-llm liveness 가 다른 워커의 응답으로도 통과하던 것을 자기 노드만 ping 하게 고치고 readiness 를 더했다. node-exporter·blackbox-exporter probe, grafana-renderer liveness 를 추가했다. 설정 근거: `docs/DEPLOY_GUIDE.md` §컨테이너 보안 설정.
+
+### Removed
+
+- **DevOps Manager 상단 메뉴 「차트」 제거** — 클러스터 추이·관측 지표·실시간 이벤트 화면과 그 화면 전용 프런트엔드 코드(PromQL 메트릭 카드 패널 포함)를 지웠다. 옛 주소(`/cluster-trends`·`/observability`·`/k8s-events`, 클러스터 화면 `trends`·`metrics`·`events` 뷰)는 클러스터 상태 탭으로 이동한다.
+- **클러스터 화면 점검 ▸ 점검 항목·OS 파라미터 감시 화면 제거** — 옛 주소 `checks` 는 K8S 인스펙터로, `os-param-watch` 는 상태 탭으로 이동한다. 상단 노드 메뉴의 「OS 파라미터 감시」, 서비스 구성의 변경 이력 링크·NIC 상태의 「에이전트 설치 화면으로」 버튼도 뺐다. 백엔드 수집·API 는 그대로다.
 
 ### Added — 어시스턴트 `doc_get` 도구·`docs_search` 필터
 
@@ -23,6 +47,10 @@
   Backend: `GET /k8s/{id}/helm/releases/{ns}/{name}/history` · `.../values?revision=` · `.../diff?from=&to=` · `POST .../rollback`(operator, 감사 기록 `helm.rollback`). 목록·리비전·values·비교는 helm 바이너리 없이 릴리스 Secret(없으면 ConfigMap)을 K8S API 로 읽는다 — 지금까지 helm 이 이미지에 없어 503 이던 Helm 화면이 동작한다. 롤백만 helm CLI — 백엔드 이미지에 helm 을 넣었다(`HELM_VERSION`·폐쇄망 `HELM_MIRROR_URL`, 받지 못하면 건너뛰고 롤백만 503).
 - **K8S 상세 관리 서랍 ▸ 비교 탭** — 같은 리소스를 다른 클러스터들과 맞댄다. 클러스터마다 같음·다름 N·없음·오류(문제 먼저), 행을 누르면 이 클러스터 기준 diff. 정규화는 변경 이력과 같고(Secret 값은 해시) 클러스터가 정하는 값(clusterIP·nodePort·ipFamilies 등)은 뺀다. 볼 권한이 있고 kubeconfig 가 있는 클러스터만, 앞 20개.
   Backend: `GET /k8s/{id}/resources/{kind}/{ns}/{name}/compare`(클러스터별 실패는 그 행에만).
+
+### Added — 화면 스크린샷 회귀 보고 CI
+
+- 프론트엔드를 바꾼 PR 마다 `visual.yml` 이 base·head 프론트를 같은 러너·같은 백엔드로 찍어(13 화면 × `manager`·`dark`) 바뀐 화면을 job summary 에 표로, 원본·diff 이미지를 `visual-diff` 아티팩트로 남긴다. 보고만 하고 PR 을 막지 않는다. 로컬에서는 `scripts/visual/screenshot_diff.py` 로 같은 비교를 돌린다. 앱 동작 변경 없음.
 
 ## [1.167.0] - 2026-12-18
 
@@ -39,10 +67,6 @@
 - `/docs`(옛 지식 허브)는 `/documents` 로 redirect 하고 `KnowledgeHubPage` 를 지웠다. 서비스×유형 매트릭스는 설계 §7 결정 뒤에 붙인다.
 - 통합 문서 계획의 `/assistant/docs` 내용을 문서 허브로 옮겼다: 문서 열람 `/documents/:kind/:id`(본문 + 묻기·관련·정보 — 묻기는 어시스턴트 새 대화에 질문과 문서 본문 첨부를 채운다, 관련은 저장된 임베딩 거리순), 「새 문서」 종류 고르기, 어시스턴트 사이드바 문서 관리 옆 「확인 필요」 건수.
 - 어시스턴트 도구 `docs_search`(지식, 읽기) — 가이드·운영 노트·위키·내부 문서는 RAG, 아키텍처 문서·운영 리포트·명령어는 낱말로 찾는다(가시 범위는 문서 허브와 같다). 걸음에 인용 `{kind,id,title,heading,line_range,snippet}` 을 실어 저장하고, 답 아래 「인용 문서」 시트(#·제목·종류·위치)에서 열람 화면 `/documents/:kind/:id` 로 연다. 기본 기능 「파드 장애 분석」「vLLM 튜닝 점검」은 새로 설치할 때 `wiki_search` 대신 쓴다. `wiki_search`·`ops_notes_search` 는 기존 기능 호환을 위해 남긴다.
-
-### Added — 화면 스크린샷 회귀 보고 CI
-
-- 프론트엔드를 바꾼 PR 마다 `visual.yml` 이 base·head 프론트를 같은 러너·같은 백엔드로 찍어(13 화면 × `manager`·`dark`) 바뀐 화면을 job summary 에 표로, 원본·diff 이미지를 `visual-diff` 아티팩트로 남긴다. 보고만 하고 PR 을 막지 않는다. 로컬에서는 `scripts/visual/screenshot_diff.py` 로 같은 비교를 돌린다. 앱 동작 변경 없음.
 
 ## [1.166.6] - 2026-12-18
 
@@ -1359,7 +1383,6 @@
   SSH 명령 출력(일괄 실행·Isilon)을 전부 읽고 나서 자르던 것 → 읽으면서 필요한 끝/앞부분만 유지.
   점검 추세 조회 기간 상한(90일), 관측 스냅샷 정리를 id 로 삭제(최근 5건 유지가 6건이던 것도 수정), Isilon 캐시 만료 항목 정리.
 
-
 ## [1.59.0] - 2026-10-20
 
 ### Added
@@ -1520,7 +1543,6 @@
 - **표기 통일**: 성공 알림 제목을 "~됨" 으로(87곳), 빈 값을 "—" 로(140곳), 생성 버튼을 "업무 추가"·"명령어 추가"·"노드 추가" 로,
   문장 속 "Pod" 를 "파드" 로 맞췄다. (D-127)
 
-
 ## [1.53.1] - 2026-10-13
 
 ### Changed
@@ -1645,7 +1667,6 @@
 - **사용자 삭제 후 개인 설정이 남던 문제**: 계정 삭제 시 `user_settings` 행도 함께 지운다(같은 id 재사용 시 설정 상속 방지).
   부팅 이관이 개인 설치 목록을 바꾸면 감사 로그(`home_prefs.layout_migrate`)에 추가/제거 항목을 남긴다.
   Jenkins 백엔드 테스트는 `TEST_DATABASE_URL`(테스트 전용 DB)이 있어야만 돌고 실패하면 파이프라인을 멈춘다.
-
 
 ## [1.48.0] - 2026-10-12
 

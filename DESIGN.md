@@ -38,7 +38,7 @@ _최근 감사일: **2026-12-04** (R-4 16차 — AI 템플릿 티 재감사). �
 |---|---|---|---|
 | JSX 내 raw hex 색상 | 130건 / 22파일 → Recharts/SVG 계열 이관 완료 | 화이트리스트 외 0 | D-005 처리: `--chart-1~8` 신설 + 4파일 이관. **2026-10-20 R-1 완료**: 3D 토폴로지·패킷 흐름·서비스 아키텍처·마인드맵·ErrorBoundary 71건 토큰화 → `grep -rEo "#[0-9a-fA-F]{3,8}\b"` 232건 중 화이트리스트 13파일 231 + HTML entity 오탐 1 = **화이트리스트 외 0**. `.eslintrc.cjs` 가 hex Literal 을 막는다(§1.3 화이트리스트만 override) |
 | 인라인 `style={{...}}` | ~~220건 / 71파일~~ → **180건** (2026-12-18 재측정) | 동적 계산 외 0 | 상위 파일은 그래프/캔버스 좌표 계산으로 정당. 색·배경 하드코딩성 인라인 혼재 (D-008) |
-| 고정 팔레트(`text/bg-white·black·gray-*`) | ~~338건~~ **오탐 정정** → 실측 110건 (스크림 62 · 유색 배경 위 text-white 등 43 · gray-* 5) | gray-* 0 | D-003 처리: gray-* 5건 토큰 치환 완료. 스크림·유색 배경 위 text-white 는 허용 예외 |
+| 고정 팔레트(`text/bg-white·black·gray-*`) | ~~338건~~ **오탐 정정** → 실측 110건 (스크림 62 · 유색 배경 위 text-white 등 43 · gray-* 5) | gray-* 0 | D-003 처리: gray-* 5건 토큰 치환 완료. 스크림·유색 배경 위 text-white 는 허용 예외. **2026-12-18 재측정: white·black 84건 = 스크림 77 · 유색 배경 위 text-white 2 · 비-Tailwind 클래스명(`schedule-bg-white`) 2 · 위반 4 → 위반 0**, D-265 `BW_RE` lint 로 잠금 |
 | 카드/버튼의 컨벤션 외 라운딩 | 해소 | 토큰 기준 준수 | D-002 판정: `rounded-md`=radius 토큰이 정본, 문서를 현행화. D-006: button `sm` 라운딩 base 통일 |
 | ClusterSidebar 비-iconOnly | **0건** (26개 사용처 전부 준수) | 0 | ✅ 완전 준수 |
 | 페이지 내 `<select>` 클러스터 선택기 | ~~0건~~ → ~~3건~~ (2026-10-08 재집계) → **0건** (2026-10-15 D-113 완료) | 0 | D-113: `IncidentAnalysisPage`·`OntologyPage`·`VersionGraphPage` → `ClusterSidebar iconOnly` + `useClusterRouteParam`. `CheckItemDetailPage` 3건은 실행 대상 폼 필드라 제외 |

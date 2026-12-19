@@ -3,10 +3,10 @@
  * 여기 없는 엔드포인트는 mock.ts 가 404 로 답한다(화면은 그 영역만 오류/빈 상태로 그린다).
  */
 import type {
-  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary, HomePrefs, K8sPodsSummaryResponse,
+  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
+  HomePrefs, K8sPodsSummaryResponse,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
-  MetricQueryResult, MyAssigneeResponse, Notice, ObservabilityMetric, ObservabilityMetricValuesResponse,
-  ObservabilityModule, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
+  MyAssigneeResponse, Notice, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
   UiSettings, WeeklyReport, WeeklyReportSettings, WorkGuideListResponse, WorkItem, WorkItemListResponse,
 } from '../../src/types';
 import type { NodeSummary } from '../../src/services/api';
@@ -140,27 +140,7 @@ const podsSummary: K8sPodsSummaryResponse = {
   capacity: { allocatablePods: 550, schedulableAllocatablePods: 550, schedulableFreeSlots: 323, nodesTotal: 5, nodesSchedulable: 5 },
 };
 
-const obsModules: ObservabilityModule[] = [
-  { id: 'm1', key: 'kube-prometheus-stack', label: 'K8S 기본', status: 'active', enabled: true, sortOrder: 1, metricCount: 4 },
-];
-const metric = (key: string, label: string, category: string, unit: string, sortOrder: number): ObservabilityMetric => ({
-  id: `mt-${key}`, moduleKey: 'kube-prometheus-stack', key, label, category, promql: `${key}_metric`, unit, displayType: 'value',
-  thresholds: 'warning:70,critical:90', invert: false, sortOrder, enabled: true,
-});
-const obsMetrics: ObservabilityMetric[] = [
-  metric('cpu', 'CPU 사용률', '노드', '%', 1), metric('mem', '메모리 사용률', '노드', '%', 2),
-  metric('pods', '실행 중 파드', '워크로드', '', 3), metric('restarts', '재시작(1h)', '워크로드', '', 4),
-];
-const obsValues: ObservabilityMetricValuesResponse = {
-  module: 'kube-prometheus-stack', clusterId: PROD, source: 'live', collectedAt: T,
-  data: obsMetrics.map((m, i) => ({
-    metricId: m.id, key: m.key, label: m.label, category: m.category, unit: m.unit, displayType: m.displayType,
-    thresholds: m.thresholds, invert: false, promql: m.promql, state: i === 1 ? 'warning' : 'ok',
-    value: [42.5, 76.1, 219, 3][i], labels: [], seriesCount: 1, status: 'ok',
-  })) as ObservabilityMetricValuesResponse['data'],
-};
 const promqlCards: { data: MetricCard[] } = { data: [] };
-const promqlAll: MetricQueryResult[] = [];
 
 const work = (id: string, title: string, kanbanStatus: WorkItem['kanbanStatus'], priority: WorkItem['priority'], assignee: string, dueDate: string): WorkItem => ({
   id, type: 'task', assignee, primaryAssignee: assignee, title, category: '운영', content: title, startedAt: '2026-12-10',
@@ -218,24 +198,27 @@ const workGuides: WorkGuideListResponse = {
     guide('g4', '장애 대응', '장애', 2), guide('g5', '노드 NotReady 대응', '장애', 1, 'g4'),
   ],
 };
-// 문서 허브(`/documents`) — 문제 행 1건(재게시 필요)과 접힌 정상 행.
-const docRow = (kind: DocIndexRow['kind'], id: string, title: string, extra: Partial<DocIndexRow> = {}): DocIndexRow => ({
-  kind, id, title, category: null, status: null, author: '김운영', source: null, problem: null, updatedAt: T,
-  openUrl: `/documents/${kind}/${id}`, originUrl: `/documents/${kind}/${id}`, ...extra,
+// 문서 허브 색인(/documents) — 문제 행이 먼저 보이고 정상 행은 「정상 N개」로 접힌다.
+const docRow = (kind: DocIndexRow['kind'], id: string, title: string, category: string | null, problem: string | null = null): DocIndexRow => ({
+  kind, id, title, category, status: null, author: '김운영', source: 'pep', problem, updatedAt: T,
+  openUrl: `/documents/${kind}/${id}`, originUrl: '/documents',
 });
 const docIndex: DocIndexResponse = {
   items: [
-    docRow('guide', 'g2', '인증서 교체 절차', { category: '운영', status: 'published', source: 'confluence', problem: '재게시 필요' }),
-    docRow('guide', 'g3', 'etcd 백업·복구', { category: '운영', status: 'published', source: 'pep' }),
-    docRow('sheet', 's1', '노드 자산 대장', { author: 'admin', source: 'pep' }),
-    docRow('ops_note', 'on1', 'prod-a 인증서 만료 대응', { category: 'k8s' }),
+    docRow('sheet', 's1', '노드 자산 대장', null, '호환 경고 2건'),
+    docRow('guide', 'g2', '인증서 교체 절차', '운영', 'Confluence 재게시 필요'),
+    docRow('guide', 'g3', 'etcd 백업·복구', '운영'),
+    docRow('guide', 'g5', '노드 NotReady 대응', '장애'),
+    docRow('ops_note', 'on1', 'prod-a 디스크 증설 메모', null),
+    docRow('command', 'cm1', 'etcd 상태 확인', null),
   ],
-  total: 4,
-  problems: 1,
+  total: 6,
+  problems: 2,
 };
-const docSummary: DocIndexSummary = {
+const docIndexSummary: DocIndexSummary = {
   kinds: [
-    { kind: 'guide', total: 2, problems: 1 }, { kind: 'sheet', total: 1, problems: 0 }, { kind: 'ops_note', total: 1, problems: 0 },
+    { kind: 'guide', total: 3, problems: 1 }, { kind: 'sheet', total: 1, problems: 1 },
+    { kind: 'ops_note', total: 1, problems: 0 }, { kind: 'command', total: 1, problems: 0 },
   ],
   generatedAt: T,
 };
@@ -271,11 +254,7 @@ export const FIXTURES: Record<string, unknown> = {
   [`GET /api/v1/k8s/${PROD}/allocation/nodes`]: allocNodes,
   [`GET /api/v1/k8s/${PROD}/allocation/namespaces`]: allocNamespaces,
   [`GET /api/v1/k8s/${PROD}/allocation/pods-summary`]: podsSummary,
-  'GET /api/v1/observability/modules': obsModules,
-  'GET /api/v1/observability/metrics': obsMetrics,
-  'GET /api/v1/observability/metrics/values': obsValues,
   'GET /api/v1/promql/cards': promqlCards,
-  'GET /api/v1/promql/query/all': promqlAll,
   'GET /api/v1/work-items': workItems,
   'GET /api/v1/projects': projects,
   'GET /api/v1/sprints': { data: [], total: 0 },
@@ -284,7 +263,7 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/sheets': sheets,
   'GET /api/v1/work-guides': workGuides,
   'GET /api/v1/docs/index': docIndex,
-  'GET /api/v1/docs/index/summary': docSummary,
+  'GET /api/v1/docs/index/summary': docIndexSummary,
   'GET /api/v1/saved-scripts': savedScripts,
   'GET /api/v1/management-servers': mgmtServers,
   [`GET /api/v1/clusters/${PROD}/node-list`]: nodeList,
