@@ -47,6 +47,8 @@ description: 새 버전을 릴리스할 때(마이너 기능 추가/패치) 사�
 - 이미 릴리스된 CHANGELOG 섹션을 고치는 정리 PR 은 제목에 `[changelog-fix]` 를 붙인다(CI 가드·
   auto-release 구제 우회). 수동 bump 에서 끼어든 항목을 되돌리려면
   `bump_version.py <kind> --rescue-from <직전 main ref>` (`docs/branch-tag-strategy.md` 참고).
+- 오래된 릴리스 섹션은 `docs/changelog/archive-*.md` 로 **원문 그대로** 옮긴다(현재 `archive-v1.0-1.99.md`). 섹션 보호 검사는
+  아카이브에 같은 본문이 있으면 통과시키고, 릴리즈 노트 API 는 아카이브도 읽는다 — 옮기면서 본문을 고치지 않는다.
 
 ## CHANGELOG · 버전 관리 상세 (루트 CLAUDE.md 에서 이동)
 
