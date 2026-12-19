@@ -11,6 +11,12 @@
 
 1.171.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **관측 카탈로그 ▸ K8S 7계층 신호 시드** — 관측 카탈로그에 「K8S 7계층」 모듈과 기본 신호 24개(카테고리 L1~L7 — node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)를 모듈을 처음 넣는 부팅에 한 번 시드한다(운영자가 지운 신호는 되살리지 않음). 관측 지표 화면이 제거돼(1.168.1) 계층 화면은 이 PR 에서 뺐고, 목표·완료 기준·금지선과 화면 목업은 `docs/OBSERVABILITY_7LAYER_PLAN.md` 에 남겼다.
+
+### Changed
+- **표 규격 통일(D-266)** — 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모았다. DevOps Manager·서비스 구성·외부 서비스·DC 인벤토리·공통 서비스 등 19개 파일의 표가 같은 머리글 높이·배경·정렬로 보인다. CI 가 `scripts/ui/check_sheets.py` 로 파일별 지역 `TH/TD` 정의를 막는다.
+
 ## [1.171.1] - 2026-12-19
 
 ### Removed — K8S MANAGER 「모든 문제」 탭
@@ -37,12 +43,6 @@
 - 시트 머리 행에 「전체 | DIFF」 탭. DIFF 는 Ring·채널·LACP 설정이 같은 NIC 를 한 줄로 묶어(전체 탭과 같은 열) 설정이 몇 갈래인지 보여 주고,
   노드 이름은 이어지는 번호를 한 줄로 접었다가 ⌄ 로 펼친다. 줄을 누르면 전체 탭이 그 묶음만 보인다(띠의 × 로 해제).
 - 머리 행의 「노드 N · NIC N · 보고 시각」 글자와 머리글 옆 필터 값·정렬 화살표를 뺐다 — 정렬·필터가 걸린 열은 머리글 색으로 표시.
-
-### Added
-- **관측 카탈로그 ▸ K8S 7계층 신호 시드** — 관측 카탈로그에 「K8S 7계층」 모듈과 기본 신호 24개(카테고리 L1~L7 — node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)를 모듈을 처음 넣는 부팅에 한 번 시드한다(운영자가 지운 신호는 되살리지 않음). 관측 지표 화면이 제거돼(1.168.1) 계층 화면은 이 PR 에서 뺐고, 목표·완료 기준·금지선과 화면 목업은 `docs/OBSERVABILITY_7LAYER_PLAN.md` 에 남겼다.
-
-### Changed
-- **표 규격 통일(D-266)** — 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모았다. DevOps Manager·서비스 구성·외부 서비스·DC 인벤토리·공통 서비스 등 19개 파일의 표가 같은 머리글 높이·배경·정렬로 보인다. CI 가 `scripts/ui/check_sheets.py` 로 파일별 지역 `TH/TD` 정의를 막는다.
 
 ## [1.169.2] - 2026-12-19
 
