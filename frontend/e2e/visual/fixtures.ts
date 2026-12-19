@@ -3,7 +3,7 @@
  * 여기 없는 엔드포인트는 mock.ts 가 404 로 답한다(화면은 그 영역만 오류/빈 상태로 그린다).
  */
 import type {
-  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, HomePrefs, K8sPodsSummaryResponse,
+  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary, HomePrefs, K8sPodsSummaryResponse,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MetricQueryResult, MyAssigneeResponse, Notice, ObservabilityMetric, ObservabilityMetricValuesResponse,
   ObservabilityModule, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
@@ -218,6 +218,27 @@ const workGuides: WorkGuideListResponse = {
     guide('g4', '장애 대응', '장애', 2), guide('g5', '노드 NotReady 대응', '장애', 1, 'g4'),
   ],
 };
+// 문서 허브(`/documents`) — 문제 행 1건(재게시 필요)과 접힌 정상 행.
+const docRow = (kind: DocIndexRow['kind'], id: string, title: string, extra: Partial<DocIndexRow> = {}): DocIndexRow => ({
+  kind, id, title, category: null, status: null, author: '김운영', source: null, problem: null, updatedAt: T,
+  openUrl: `/documents/${kind}/${id}`, originUrl: `/documents/${kind}/${id}`, ...extra,
+});
+const docIndex: DocIndexResponse = {
+  items: [
+    docRow('guide', 'g2', '인증서 교체 절차', { category: '운영', status: 'published', source: 'confluence', problem: '재게시 필요' }),
+    docRow('guide', 'g3', 'etcd 백업·복구', { category: '운영', status: 'published', source: 'pep' }),
+    docRow('sheet', 's1', '노드 자산 대장', { author: 'admin', source: 'pep' }),
+    docRow('ops_note', 'on1', 'prod-a 인증서 만료 대응', { category: 'k8s' }),
+  ],
+  total: 4,
+  problems: 1,
+};
+const docSummary: DocIndexSummary = {
+  kinds: [
+    { kind: 'guide', total: 2, problems: 1 }, { kind: 'sheet', total: 1, problems: 0 }, { kind: 'ops_note', total: 1, problems: 0 },
+  ],
+  generatedAt: T,
+};
 const savedScripts: SavedScript[] = [
   { id: 'sc1', name: '디스크 사용률', language: 'bash', content: 'df -h', createdAt: T, updatedAt: T },
   { id: 'sc2', name: '커널 버전', language: 'bash', content: 'uname -r', createdAt: T, updatedAt: T },
@@ -262,6 +283,8 @@ export const FIXTURES: Record<string, unknown> = {
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
   'GET /api/v1/work-guides': workGuides,
+  'GET /api/v1/docs/index': docIndex,
+  'GET /api/v1/docs/index/summary': docSummary,
   'GET /api/v1/saved-scripts': savedScripts,
   'GET /api/v1/management-servers': mgmtServers,
   [`GET /api/v1/clusters/${PROD}/node-list`]: nodeList,
