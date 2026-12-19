@@ -20,6 +20,7 @@ permissions:
 
 jobs:
   axe:
+    # visual.yml 과 같은 이유 — playwright 1.44 는 24.04 이상에서 --with-deps 가 없는 libasound2 를 찾아 실패한다.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
 
@@ -68,8 +69,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
-          # 캡처 전용 버전 — 1.44 는 최신 Ubuntu 러너의 패키지 이름(libasound2t64)을 몰라 --with-deps 설치가 실패한다.
-          pip install "playwright==1.66.1"
+          pip install "playwright==1.49.1"
           python -m playwright install --with-deps chromium
 
       - name: Install frontend deps
@@ -85,8 +85,11 @@ jobs:
 
       - name: Start frontend (vite dev, /api → :8000 proxy)
         working-directory: frontend
+        env:
+          # 러너에서 localhost 가 ::1 로 먼저 풀려 vite·/api 프록시가 127.0.0.1 에 닿지 않는다(visual.yml 과 동일).
+          NODE_OPTIONS: --dns-result-order=ipv4first
         run: |
-          nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          nohup npx vite --port 5173 --strictPort > /tmp/vite.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:5173 >/dev/null && break; sleep 2; done
           curl -sf http://127.0.0.1:5173 >/dev/null || (cat /tmp/vite.log; exit 1)
 

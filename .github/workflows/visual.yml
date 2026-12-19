@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   screenshots:
+    # playwright 1.44(a11y.yml 과 같은 버전)는 24.04 이상에서 --with-deps 가 없는 libasound2 를 찾아 실패한다.
+    # 그래서 이 job 은 24.04 의존 목록(libasound2t64)을 아는 1.49.1 을 쓰고, 러너도 그 목록이 맞는 24.04 로 고정한다.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 
@@ -76,9 +78,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
-          # 캡처 전용 버전 — 앱의 requirements-sso.txt(1.44)와 별개. 1.44 는 Ubuntu 24.04 의 패키지 이름
-          # (libasound2 → libasound2t64)을 몰라 --with-deps 설치가 실패한다.
-          pip install "playwright==1.66.1" pillow
+          pip install "playwright==1.49.1" pillow
           python -m playwright install --with-deps chromium
 
       - name: Install frontend deps (head, base)
@@ -97,7 +97,10 @@ jobs:
         run: python scripts/visual/screenshot_diff.py prepare
 
       - name: Start frontends (head :5173, base :5174 — 둘 다 /api → :8000)
-        # --host 127.0.0.1: 지정하지 않으면 vite 는 localhost 에 붙는데, 러너에서는 그게 ::1 로 풀려 127.0.0.1 로 닿지 않는다.
+        env:
+          # 24.04 러너에서 localhost 가 ::1 로 먼저 풀려 vite 가 IPv6 에만 뜨고, /api 프록시(localhost:8000)도
+          # 127.0.0.1 에 뜬 uvicorn 에 닿지 않는다 — IPv4 를 먼저 쓰게 한다.
+          NODE_OPTIONS: --dns-result-order=ipv4first
         run: |
           (cd frontend && nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite-head.log 2>&1 &)
           (cd ../base/frontend && nohup npx vite --host 127.0.0.1 --port 5174 --strictPort > /tmp/vite-base.log 2>&1 &)
