@@ -1,0 +1,79 @@
+# K8S MANAGER — 클러스터 현황 (`/manager`)
+
+> 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+
+> **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
+> 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만) · 「노드 N · NIC N · MM/DD HH:MM:SS 보고」 ·
+> 검색 · 실시간(1분 다시 읽기, 켜짐 = 초록 / 끄면 「멈춤」) · 수집(서비스 구성 ▸ NIC 의 SSH 수집으로) · CSV. 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
+> 열 = Node · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
+> 머리글을 누르면 그 열의 셀렉트 — 오름차순·내림차순 정렬과 값으로 거르기(고른 값은 머리글 옆에 표시). 기본은 문제 노드 먼저·노드 묶음(노드 안은 bond0 부터 → Iface),
+> 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
+> 판정은 행 단위(`services/nic_watch/inventory.py`): ring·채널이 최대보다 작음, 본딩 모드·LACP rate·해시가 NIC 감시 실효 기준과 다름, miimon 0,
+> Aggregator 불일치·상대 MAC 0(위험), 제조사가 클러스터 다수와 다름. API `GET /nic-watch/clusters/{id}/inventory?day=`(`useNicInventory`).
+
+> **[2026-12-17] 첫 화면에서 하위 화면으로** — 첫 화면은 「DevOps 홈」(`/`, 아래 홈 섹션)이 되고 이 화면은 `/manager` 로 내려갔다
+> (`App.tsx` — 옛 `RedirectManagerHome` 제거, 쿼리 `?tab=ai&report=` 는 그대로 읽는다). 상단 메뉴 제목·「전체 클러스터」·클러스터 flyout 「허브」가
+> `/manager` 로 간다. **라이프사이클 탭은 지웠다**(`components/manager/lifecycle/`·`useLifecycle`·`lifecycleApi.overview` 제거 —
+> 백엔드 `GET /lifecycle/overview` 와 인스펙터 DAY 전환은 그대로). 아래 2026-12-09 설명의 `/` 는 이제 `/manager` 로 읽는다.
+
+> **[2026-12-09] 로그인 첫 화면 · 레일 앱 제거** — DevOps Manager 가 `/` 가 됐다(로그인하면 여기로 온다, 레일 로고 = 이 화면).
+> 옛 `/manager` 는 쿼리(`?tab=ai&report=`)를 지닌 채 `/` 로 넘긴다(`App.tsx` `RedirectManagerHome`). 사이드 레일의 앱
+> 「DevOps Manager」(`/manager`)·「K8s 클러스터」(`/k8s`)는 지웠다 — 클러스터 목록 flyout(`K8sClusterFlyoutBody`)은 레일 로고에
+> 마우스를 올리면 열린다. 저장된 설치 목록·즐겨찾기의 두 경로는 서버가 읽을 때 버린다(`services/home_prefs.py` `RETIRED_PATHS`,
+> 신규 계정 기본 레일은 빈 목록). 클러스터 화면은 아래 「Manager 클러스터 화면」 섹션.
+> 상단 메뉴의 노드·진단·차트 항목은 클러스터 화면 뷰다 — 첫 화면에서는 문제 먼저 정렬한 첫 클러스터, 클러스터 화면에서는 그 클러스터로
+> 가고 메뉴 머리에 「<클러스터> 기준」이 보인다(관리 ▸ 서비스 구성도 같다).
+
+> **[2026-12-17] 클러스터 시트 하나로** — 상태 탭의 왼쪽 클러스터 목록(펼침 트리, `ManagerClusterList`)과 오른쪽 상태 그리드(`ManagerStatusGrid`)를
+> **클러스터 시트**(`ManagerClusterSheet`) 하나로 합쳤다 — 같은 문제를 두 번 그리던 것을 없앴다. 행 = 클러스터(운영 레벨 묶음, 위험·경고 먼저),
+> 열 = 상태 · 클러스터(→ 클러스터 화면 — 이름만, 구성 문제·AI 이슈 개수 배지는 2026-12-18 뺐다) · **K8S**(문제 서비스 이름) · **노드 OS**(첫 사유) · **앱**(`이름 ready/total`, 등록 없으면 —) ·
+> **점검**(운영 점검 + 점검 매트릭스 문제 항목 — 「이름 외 N」) · 버전 · 노드. 이상 칸만 상태색 + 짧은 사유(전문은 칸 hover, 누르면 해당 화면), 정상 칸은 회색 점.
+> 행 상태·접기는 점검 매트릭스까지 합친 레벨로 판정한다(개요 `level` 에 없는 매트릭스 문제도 위로). 정상 클러스터는 묶음마다 「정상 N개 · 이름들」 한 줄로 접힌다(누르면 펼침).
+> 카드 머리 = 상태별 개수 + 「+」 앱 서비스 등록(`ManagerAppDialog`, 클러스터는 대화상자에서). 오른쪽은 **DevOps 서비스** 시트(`ManagerDevopsList` — 상태 · 서비스(종류 아이콘) · 문제,
+> 문제 먼저·정상 접기, 종류별 묶음은 없앴다), 추이 차트는 그 아래 전체 폭(1280px 미만은 DevOps 서비스가 시트 아래로). 그리드의 영역별 펼침(`mgr:status-grid:expanded`)은 없어졌다 — 점검 항목별은 `/checks`.
+> 공용 줄(`ServiceLine`·`AppLine`·`OkFold`)은 `components/manager/ManagerLines.tsx` 로 옮겼다.
+
+> **[2026-12-09] 상태 그리드 고정 · 실시간 추이 · Grafana 공유 패널** — 상태 탭 오른쪽 위에 **상태 그리드**(`ManagerStatusGrid`)가 늘 보인다
+> (「서비스 매트릭스」 토글·`ManagerMatrix` 삭제). 열 = 클러스터(왼쪽 목록과 같은 순서 — 운영 레벨별·문제 먼저, 2026-12-16) + 「이상」 수, 행 = **서비스**(K8S 서비스 7개·노드 OS·앱 서비스(정상/전체))
+> + **점검**(운영 점검 + 점검 매트릭스 영역 K8S·네트워크·스토리지·OS·앱 — 영역은 가장 나쁜 상태, ▸ 로 항목별 펼침, 펼침 상태는 localStorage `mgr:status-grid:expanded`).
+> 정상 칸은 회색, 경고·위험만 상태색 · 상태형 실패 빗금 · 판정 보류 점선 · 결과 없음 테두리 · 최근 실행 실패 점(`heatmapModel` 재사용). 칸 hover = 사유 툴팁 + 왼쪽 목록 행과 열 강조(서로),
+> 칸 클릭 = 서비스·노드 OS·앱·점검 화면. 범례는 카드 ⓘ. 왼쪽 목록의 걸러 보기·검색 줄은 지웠다.
+> 그 아래 **추이**(`ManagerCharts`) — 접기(localStorage `mgr:charts:open`) · 고른 범위 안에서 **실시간 갱신**(30분 10초·1시간 15초·6시간 30초·1일 1분·7일 5분마다,
+> 서버 점 간격 15초·15초·1분·5분·30분) · 「실시간 · N초마다 · M초 뒤 갱신」 · 일시정지 · 탭이 숨겨지면 멈춤. 관리자 「+ 차트 추가」(`ManagerChartAddPane`, 오른쪽 패널) —
+> **PromQL** 또는 **Grafana 공유**(패널 공유 「링크」/「임베드」 코드 붙여넣기 → 「읽기」: 호스트(허용 목록)·대시보드·패널·조직·변수·시간 + 패널 분석(종류·데이터소스·쿼리·단위·직접 그리기 가능 여부)
+> → 변수 매핑(클러스터마다 `$cluster` | 고정) · 제목·단위·최대 · 화면 시간 범위 따르기 · 표시 방식 **실시간 — PEP 가 그림(기본)** | **Grafana 임베드(예비, 히트맵·표·변환·수식 패널은 자동 전환)**).
+> 같은 패널에 「Grafana 연결」(허용 호스트·서비스 계정 토큰(암호화 저장, 화면엔 있음/없음만)·TLS 검증). Grafana 차트 카드에 「Grafana 에서 열기」.
+> 임베드는 Grafana `allow_embedding`·사용자 로그인(또는 익명)과 PEP nginx CSP `frame-src` 에 Grafana 주소가 필요하다(실시간 모드는 필요 없음).
+
+> **[2026-12-16] 첫 화면 정리** — 상태 그리드 열 순서를 왼쪽 목록과 같게(운영 레벨별·문제 먼저, `shared.ts` `groupClusters`), 그리드를 카드 왼쪽에 붙임.
+> 목록 묶음 머리 개수는 K8S·앱 서비스·점검 모두 「문제/전체」(문제 없으면 전체 수). 추이 차트는 위험·경고 클러스터 선을 먼저 색칠.
+> DevOps 관리 서비스의 미등록 종류는 「미등록」 한 줄. 탭·라이프사이클 개수 배지는 공용 `CountBadge`(`badges.tsx`, 글자 칩 `rounded`).
+
+> **[2026-12-14] 색 정리** — 색은 상태(어디가 문제인가)와 운영 레벨(어느 환경인가) 두 가지만. 목록 그룹 머리 = 운영 레벨 색(`levelSectionClasses`),
+> 그리드 열 아래 운영 레벨 띠, 위험·경고 클러스터 머리 줄 옅은 상태색, 그리드 이상 수 글자색 = 행의 가장 나쁜 칸, 이상 없는 행 이름은 흐리게.
+
+> **[2026-12-16] 알람 기능 제거** — 「열린 알람」 줄(`ManagerAlarmList`)·상태 그리드 「알람」 묶음·서비스 줄 알람 배지·인박스 링크를 걷어냈다. 문제는 서비스·앱·점검 판정만으로 모은다.
+> Backend: 개요 `alarms.items`(`_alarms` — `ALARM_ITEMS_LIMIT` 20, 귀속 `owner` = 서비스 구성 감시 `labels.service`·노드 파라미터 에이전트(LINUX)·앱 리소스 일치) · 서비스 행 `alert_counts`.
+
+> **[2026-12-11] 브라우저 탭 이름 고정** — `/` 와 `/manager/*` 하위 화면 전부 탭 이름이 「DevOps Manager」(`hooks/usePageTitle.ts` `DEVOPS_MANAGER_TITLE` — 라벨 오버라이드·로케일·앱 제목과 무관).
+
+- **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterSheet,ManagerDevopsList,ManagerLines,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
+- **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
+- **UI 구성**:
+  - 헤더 actions: 다시 읽기. 탭: **상태 / 모든 문제(개수) / 구성(개수)**.
+  - 상태 탭 — 클러스터 시트(`ManagerClusterSheet`, 위 2026-12-17 참고). 아래는 옛 목록(`ManagerClusterList`, 지움) 설명: **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.
+  - 상태 탭 아래 — 추이 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
+  - 관리자 — 차트 편집 대화상자(제목·단위·최대값·PromQL, `$cluster`·`$w` 치환, 기본값 되돌리기).
+- **Backend**: `GET /api/v1/manager/overview`(클러스터별 K8S 서비스 7개 = `service_config.status.service_status`, 노드 OS = LINUX·NIC + 최근 `NodeInspectRun`, 점검 = `OpsCheckService.summarize`. 볼 수 있는 클러스터만, 클러스터별 20초 캐시, 한 서비스 실패는 그 칸만 `unknown`) · `GET /manager/charts?range=`(클러스터별 Prometheus 범위 질의 병렬, 20초 예산, 범위·클러스터 집합별 8초 캐시 — 여러 화면의 실시간 조회가 겹쳐도 한 번만 질의. Grafana live 차트는 `/api/ds/query` 로 클러스터마다) · `GET|PUT /manager/settings`(AppSetting `manager.charts`, PUT 은 admin + 감사, Grafana 차트는 홈 범위·허용 호스트만) · `GET|PUT /manager/grafana/settings`(admin, AppSetting `manager.grafana` — 허용 호스트·토큰 `secret_box` 암호화, 감사 `manager.grafana.update`) · `POST /manager/grafana/inspect`(admin — 공유 주소 읽기 + `/api/dashboards/uid/{uid}` 패널 분석(접힌 행 포함, `${ds}` 변수 해석) + 임베드 허용(X-Frame-Options) 확인, 실패는 `error` 로).
+- **세 묶음(2026-12-04)**: 클러스터를 펼치면 같은 단계에 **K8S · 앱 서비스 · 노드 OS**. 앱 서비스 묶음 머리의 「+」(operator·클러스터 편집 권한, 아니면 비활성 + 사유)로 `ManagerAppDialog` 등록 — 클러스터 · 네임스페이스(K8S 목록) · 서비스 이름 · 대상 리소스(**라벨 셀렉터**: 입력하는 동안 네임스페이스 리소스의 일치 여부 표시, 워크로드 라벨에서 추천 셀렉터 칩 / **직접 고르기**: 체크) · 정상 기준(모든 레플리카 Ready | 최소 50%) · 담당자 · 설명. 앱 줄 = 상태 · 이름 · 네임스페이스 칩, 정상 앱은 「정상 N개」로 접힘. 노드 OS 줄 = 상태 · OS·커널 요약(→ `/manager/os/:clusterId`). 클러스터 행에 앱 서비스 수, 상태 그리드에 「앱 서비스」 행(정상/전체), 「모든 문제」 탭에 앱·노드 OS 문제 포함.
+- **Backend 추가**: 개요가 앱 서비스(`manager_apps.apps_status_bulk` — (클러스터, 네임스페이스)마다 K8S 목록 한 번, 병렬, 12초 예산)와 노드 목록(`os_nodes_bulk` — 기준·다수결 불일치·NotReady·에이전트 무응답)을 캐시에 없는 클러스터만 먼저 읽는다. 차트 정의는 범위 3개(cluster·app·os) — AppSetting `manager.charts` 의 `charts`·`app_charts`·`os_charts`, 차트 편집 대화상자에 범위 탭.
+- **[2026-12-17 목업 Page 2] 탭 = 상태 / 모든 문제 / 구성** — 「AI 운영」 탭과 상태 탭 오른쪽 「DevOps 서비스」 시트는 K8S 화면이 아니라 화면에서 뺐다.
+  클러스터 시트가 전체 폭이고 상태 열·카드 머리 상태별 개수도 지웠다. AI 운영·DevOps 서비스는 숨김 주소 `?tab=ai`(리포트 알림·설정 링크)·`?tab=devops` 로만 열린다(탭 버튼 없음).
+  상단바 셀렉트 목록은 이름만(상태·버전·노드 수는 hover), 요약 줄 없음, 글자 폭 반투명 상자(`rounded-home` — 모서리 설정과 무관하게 둥글게).
+- **AI 운영 탭(2026-12-07, K8S LLM OPS)**: 탭 **상태 / 모든 문제 / 구성 / AI 운영(열린 AI 이슈 수)**, `?tab=ai`(`&report=<id>`)로 URL 동기화. 왼쪽 「클러스터별 AI 이슈」(`components/manager/ManagerAiTab.tsx` — 심각·경고 수·상위 이슈 제목, 누르면 허브 `/manager/clusters/:id/ai-diagnose`, 아래 줄에 자동 분석·리포트 cron 설정 요약) · 오른쪽 「운영 점검 리포트」(날짜 목록 + `ReportView` — 요약·권장 조치는 LLM, 집계 표는 코드 집계, LLM 장애 시 「집계만」 표시, MD 내보내기) · 「지금 생성」(admin, `POST /llm-ops/reports/generate/stream` SSE, 오류·경고는 토스트(D-261), 중지는 따라가기만 멈춤). 상태 탭 클러스터 행의 `AiBadge`(열린 AI 이슈)는 2026-12-18 뺐다. Backend `routers/llm_ops.py` `/overview` · `/reports*`, `services/llm_ops/report.py`.
+- **(2026-12-17 지움) 라이프사이클 탭(2026-12-09 목업 · 12-10 시트 · 12-11 실제 데이터)**: `?tab=lifecycle` — `GET /api/v1/lifecycle/overview`(저장된 최신 판정만 읽음, 판정 없음). 「라이프사이클」 시트(행 = 클러스터, 문제 먼저·정상은 「정상 N개」로 접기 / 열 = 상태 · 클러스터 · 운영 레벨 · 단계(미지정이면 「Day 2 운영 미지정」) · Day 0~3 · 문제(필수 미통과·경고 수)). Day 칸 = 지난 단계 「완료」 · 현재 단계 `통과/전체`(문제면 상태 아이콘) · 다음 단계 「–」, 개수 사유는 칸 hover. 아래 「<클러스터>」 시트(행 = Day — 상태 · 진행 · 통과 · 현재 단계 문제 항목 · 「점검」 → K8S 인스펙터 `?groups=dayN`). 단계별 수·문제는 K8S 인스펙터 DAY 그룹 결과로 센다. `components/manager/lifecycle/{LifecycleTab.tsx,meta.ts}` · `useLifecycleOverview`. 백엔드 `routers/lifecycle.py` 는 이 개요 하나만 둔다.
+
+- **클러스터 셀렉트(2026-12-17)**: 전역 상단바 왼쪽 「K8S | <클러스터> ▾」(`ManagerClusterSelect`, Manager 화면에서만 — 첫 화면은 「전체」). 펼치면 「전체 N · 위험 x · 경고 y」 + 운영 레벨별 등록 클러스터(`LevelIcon`·이름·버전 · 노드 수, 지금 클러스터 강조) + 「전체 클러스터」·「클러스터 관리」. 고르면 클러스터 화면(클러스터 화면 안에서는 같은 뷰, 전환 가드 D-244). 옛 상단 메뉴(클러스터·노드·진단·감사·차트·관리)는 지웠다 — 뷰는 클러스터 화면 탭, 감사·설정은 사용자 메뉴, 서버 사양·공통 서비스는 ⌘K.
+- _(이력)_ **상단 메뉴(2026-12-04 · 12-14 상단바로 이동)**: 전역 상단바 왼쪽 「DevOps Manager」 + `ManagerMenuBar`(Manager 화면에서만, 본문 제목줄은 화면 읽기용 `h1` 만 남기고 다시 읽기 버튼은 탭 행 오른쪽, 감사·설정은 관리자만) — **클러스터**(상태 순 목록 → 허브 노드, 클러스터 관리) · **노드**(전체 노드·노드 인스펙터·OS 파라미터 감시·노드 라벨·서버 사양) · **진단**(파드 병목·Cilium BPF 추적·Cilium 데이터패스·패킷 흐름·AI 장애 분석) · **감사**(→ Settings 감사 로그 탭) · **차트**(클러스터 추이·관측 지표·실시간 이벤트) · **관리**(클러스터 관리·공통 서비스·버전·설정). Radix DropdownMenu, 이미 있는 화면으로 바로 간다.
+- **DevOps 관리 서비스(2026-12-04)**: 클러스터 목록 아래 `ManagerDevopsList` — 종류별 묶음 **Jenkins · ArgoCD · Keycloak · Isilon NAS · Nexus Private Registry**(머리 = 가장 나쁜 상태·개수·「+」 등록), 문제 인스턴스만 보이고 정상은 「정상 N개」. 등록이 없는 종류는 묶음을 그리지 않고 맨 아래 「미등록」 한 줄에 종류 이름(누르면 등록)으로 모은다(2026-12-16). 줄 = 상태 · 이름 · 버전 칩. 섹션 머리 「+」 등록 · 관리자 임계치(Isilon 쿼터 경고·위험 %, AppSetting `manager.devops`). 등록 대화상자 `ManagerDevopsDialog` — 종류 · 이름 · 호스팅(K8S: 클러스터·네임스페이스·워크로드 | Podman: SSH 호스트·컨테이너·SSH 계정 | 외부) · 주소 · 접속 정보(쓰기 전용, 암호화 저장) · 사용 클러스터 · 변경 감지 · 담당자 · 설명. Jenkins·ArgoCD·Keycloak·Nexus 는 공통 서비스 인스턴스, Isilon 은 Isilon 서버로 저장된다. 「모든 문제」 탭에 위치 「DevOps」 로 함께 모인다.
+- **Backend 추가**: `GET /manager/devops`(공통 서비스 상태·버전(앱 API meta.version → 이미지 태그)·24시간 변경 수, Isilon 은 연결 상태 + 마지막 수집 캐시의 쿼터 판정) · `POST|PUT|DELETE /manager/devops/{kind}[/{id}]`(operator, 호스팅 클러스터 operate, 감사 `manager.devops.*`) · `PUT /manager/devops/settings`(admin) — `services/manager_devops.py`, 메타(담당자·Isilon 사용 클러스터) `manager_devops_meta`.

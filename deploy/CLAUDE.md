@@ -29,6 +29,9 @@ Makefile 타깃(`make k8s-dev`, `make docker-rebuild` 등)은 `make help` 로 �
   backend `pytest`(PostgreSQL·Redis 서비스 컨테이너 필요), 그리고 `docs-sync` job.
   머지 전 로컬 게이트는 루트 `CLAUDE.md` §Development & Tests 와 동일하다 — **CI 에서 처음 확인하지 말 것.**
 - **A11y scan (`a11y.yml`, 수동 실행)**: Postgres·Redis·백엔드·vite 를 띄워 `scripts/a11y/axe_scan.py` 로 20 라우트 × 선택 테마를 axe(WCAG 2.1 A/AA) 검사하고 `--fail-on`(기본 serious) 이상이면 실패한다. 결과는 job summary + `a11y-report` 아티팩트. PR 게이트가 아니다.
+- **Visual diff (`visual.yml`, `frontend/**` 를 바꾼 PR)**: 백엔드 하나에 base(`:5174`)·head(`:5173`) vite 를 붙여 `scripts/visual/screenshot_diff.py` 로
+  13 라우트 × `manager`·`dark` 를 찍고 비교한다. 바뀐 화면은 job summary, 원본·diff 이미지는 `visual-diff` 아티팩트. **보고만 하고 막지 않는다**
+  — 기준 이미지를 저장소에 두지 않으므로 갱신 절차도 없다. 대상 화면은 `scripts/visual/routes.json`.
 - **이미지 빌드 = `release.yml` 한 곳**: 릴리스 태그가 push 되면 GHCR 에 `:X.Y.Z`·`:X.Y`·`:latest` 를 만든다
   (main push 마다 `:<sha>`/`:main` 을 만들던 빌드는 없앴다).
 - **CD (`cd.yml`, 배포 전용)**: 이미지를 빌드하지 않는다. `release.yml` 이 dev 배포를 호출하고, prod 배포·롤백은

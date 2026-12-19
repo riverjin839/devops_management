@@ -5,7 +5,7 @@
 CI 를 실패시켜 "기능은 추가됐는데 문서는 안 고친" 드리프트를 조기에 잡는다.
 
 검사 항목:
-  1. frontend/src/App.tsx 의 모든 라우트가 docs/SCREENS.md 에 섹션으로 존재하는가
+  1. frontend/src/App.tsx 의 모든 라우트가 docs/screens/*.md 화면 파일에 있고, 모든 화면 파일이 docs/SCREENS.md 색인에 링크됐는가
   2. backend/app/routers/*.py 가 CODE_MAP.md 에 언급되는가
   3. frontend/src/pages/*.tsx 가 CODE_MAP.md 에 언급되는가
   4. docs/ 최상위 *.md 가 docs/README.md 인덱스에 링크되어 있는가
@@ -38,6 +38,7 @@ EXEMPT_ROUTES = {
     "/tasks-mgmt/:id/edit",  # 상세 페이지 ?edit=1 로 redirect (독립 화면 아님)
     "/cluster-overview",  # 구 "클러스터 현황" → /clusters(클러스터 상세)·/observability(PromQL 카드)로 통합, /clusters 로 redirect
     "/settings/users",  # 구 독립 페이지 → Settings "시스템 담당자" ▸ 로그인 계정 서브탭으로 통합, /settings?tab=assignee 로 redirect
+    "/docs",  # 옛 지식 허브 → 문서 허브 /documents 로 redirect(2026-12-18, documents-hub 1단계)
     "/k8s", "/k8s/:clusterId/:view?",  # 옛 레일 앱 K8s 클러스터 허브 → Manager 클러스터 화면(/manager/clusters/...)으로 redirect(2026-12-09)
 }
 EXEMPT_ROUTERS = {"__init__.py"}
@@ -52,14 +53,19 @@ def fail(msgs: list[str]) -> None:
 
 def check_screens(errors: list[str]) -> None:
     app_tsx = (ROOT / "frontend/src/App.tsx").read_text(encoding="utf-8")
-    screens = (ROOT / "docs/SCREENS.md").read_text(encoding="utf-8")
+    index = (ROOT / "docs/SCREENS.md").read_text(encoding="utf-8")
+    files = sorted((ROOT / "docs/screens").glob("*.md"))
+    screens = "\n".join(f.read_text(encoding="utf-8") for f in files)
     routes = sorted(set(re.findall(r'path="([^"]+)"', app_tsx)) - EXEMPT_ROUTES)
-    missing = [r for r in routes if f"`{r}`" not in screens]
-    for r in missing:
-        errors.append(
-            f"docs/SCREENS.md: 라우트 `{r}` 섹션 없음 (App.tsx 에 존재). "
-            "화면 명세 섹션을 추가하거나 EXEMPT_ROUTES 에 사유와 함께 등록."
-        )
+    for r in routes:
+        if f"`{r}`" not in screens:
+            errors.append(
+                f"docs/screens/: 라우트 `{r}` 화면 파일 없음 (App.tsx 에 존재). "
+                "docs/screens/<slug>.md 를 추가(헤딩에 `/route` 백틱)하거나 EXEMPT_ROUTES 에 사유와 함께 등록."
+            )
+    for f in files:
+        if f"(screens/{f.name})" not in index:
+            errors.append(f"docs/SCREENS.md: 화면 파일 docs/screens/{f.name} 이 색인에 링크되지 않음.")
 
 
 def check_code_map(errors: list[str]) -> None:

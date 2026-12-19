@@ -1,6 +1,6 @@
 # frontend/CLAUDE.md — 프론트엔드 작업 시 로드
 
-루트 `CLAUDE.md` 의 프론트엔드 세부. 화면별 명세는 `docs/SCREENS.md`, 구현 표준 원천은 `DESIGN_SYSTEM.md` §12.
+루트 `CLAUDE.md` 의 프론트엔드 세부. 화면별 명세는 `docs/screens/<slug>.md`(색인 `docs/SCREENS.md`), 구현 표준 원천은 `DESIGN_SYSTEM.md` §12.
 
 ## Tech Stack (프론트엔드 세부)
 
@@ -11,7 +11,7 @@
 
 ## UI Design System
 
-**화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/SCREENS.md` 섹션.**
+**화면 작업 진입 순서: 스킬 `pep-ui-design` → `DESIGN_SYSTEM.md` §12 → 해당 화면의 `docs/screens/<slug>.md`.**
 
 바탕 테마 17종(`manager` Manager 클래식 **기본**(D-262) / `light` 슬레이트 / `dark` / `comfort` 화이트+딥그린 / `high-contrast` 고대비 /
 `umber`·`umber-light` 유화 팔레트(움버+오커) / `plaster` 크림+슬레이트 블루 /

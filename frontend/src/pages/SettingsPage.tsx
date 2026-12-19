@@ -11,6 +11,7 @@ import { FeatureAccessManager } from '@/components/settings/FeatureAccessManager
 import { ClusterViewerMaskSetting } from '@/components/settings/ClusterViewerMaskSetting';
 import { ClusterEndpointAllowlistSetting } from '@/components/settings/ClusterEndpointAllowlistSetting';
 import { OidcSettingsPanel } from '@/components/settings/OidcSettingsPanel';
+import { TokenSsoSettingsPanel } from '@/components/settings/TokenSsoSettingsPanel';
 import { AccountLockoutSettings } from '@/components/settings/AccountLockoutSettings';
 import { LdapSettingsPanel } from '@/components/settings/LdapSettingsPanel';
 import { JiraIntegrationPanel } from '@/components/settings/JiraIntegrationPanel';
@@ -1287,6 +1288,7 @@ export function SettingsPage() {
             <ClusterEndpointAllowlistSetting />
             <AccountLockoutSettings />
             <OidcSettingsPanel />
+            <TokenSsoSettingsPanel />
             <LdapSettingsPanel />
           </div>
         )}

@@ -332,6 +332,7 @@ export const ko = {
     or: '또는',
     sso: '{{name}}(으)로 로그인',
     ssoAria: '{{name}}(으)로 로그인 — 사내 인증 화면으로 이동',
+    ssoRedirecting: '{{name}}(으)로 이동 중…',
     unlock: {
       title: '계정이 잠겼습니다',
       mailHint: '등록된 메일 {{email}} 로 6자리 인증번호를 보내 잠금을 풀 수 있습니다. 메일이 없거나 바뀌었다면 관리자에게 잠금 해제를 요청하세요.',
@@ -393,6 +394,9 @@ export const ko = {
       userInactive: '비활성화된 계정입니다. 관리자에게 문의하세요.',
       provisionFailed: '계정을 자동으로 만들지 못했습니다. 관리자에게 문의하세요.',
       exchangeFailed: '로그인 확인 시간이 지났습니다. 다시 시도하세요.',
+      tokenMissing: '사내 SSO 토큰 쿠키를 받지 못했습니다. PEP 주소가 SSO 와 같은 도메인인지 관리자에게 확인하세요.',
+      verifyFailed: '사내 인증(IAM) 서버에 연결하지 못했습니다. 잠시 후 다시 시도하거나 관리자에게 문의하세요.',
+      verifyRejected: '사내 인증(IAM) 서버가 로그인을 확인해 주지 않았습니다. 다시 로그인하세요.',
     },
   },
 };
