@@ -20,7 +20,6 @@ concurrency:
 
 jobs:
   screenshots:
-    # ubuntu-latest(26.04)에는 playwright 1.44 --with-deps 가 찾는 libasound2 가 없어 설치가 실패한다.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 
@@ -77,7 +76,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
-          pip install "playwright==1.44.0" pillow
+          # 캡처 전용 버전 — 앱의 requirements-sso.txt(1.44)와 별개. 1.44 는 Ubuntu 24.04 의 패키지 이름
+          # (libasound2 → libasound2t64)을 몰라 --with-deps 설치가 실패한다.
+          pip install "playwright==1.66.1" pillow
           python -m playwright install --with-deps chromium
 
       - name: Install frontend deps (head, base)
