@@ -1,37 +1,24 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  GitFork, Plus, Trash2, Check, X, ChevronRight,
-  Pencil, Zap, Play, GitBranch, Clock, Bell,
-  ZoomIn, ZoomOut, Maximize2, LayoutGrid, Link2, ExternalLink,
-} from 'lucide-react';
+import { GitFork, Plus, Trash2, Check, X, Zap, Play, GitBranch, Clock, Bell, Link2 } from 'lucide-react';
 import { workflowsApi } from '@/services/api';
-import {
-  useToast, PageHeader, EmptyState, LoadingState, ErrorState, ConfirmDialog,
-} from '@/components/common';
+import { useToast, PageHeader, EmptyState, ConfirmDialog } from '@/components/common';
 import { formatApiError, cn } from '@/lib/utils';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useClusters } from '@/hooks/useCluster';
-import { useWorkItems } from '@/hooks/useWorkItems';
-import { usePlaybooks } from '@/hooks/usePlaybook';
-import { useWorkGuides } from '@/hooks/useWorkGuide';
-import { useMetricCards } from '@/hooks/useMetricCards';
 import type {
-  Workflow, WorkflowStep, WorkflowEdge,
-  WorkflowStepType, WorkflowStepStatus,
-  WorkflowStepUpdate, WorkflowUpdate,
+  Workflow,
+  WorkflowStep,
+  WorkflowStepType,
+  WorkflowStepStatus,
+  WorkflowStepUpdate,
+  WorkflowUpdate,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
-
-// ─── constants ────────────────────────────────────────────────────────────────
-const CARD_W = 260;
-const CARD_H = 160;
-const CANVAS_W = 3200;
-const CANVAS_H = 2000;
-const ZOOM_MIN = 0.25;
-const ZOOM_MAX = 2.0;
-const PORT_R = 6;
-const PORT_HIT = PORT_R + 8; // drop target detection radius
+import {
+  CARD_W, CARD_H, CANVAS_W, CANVAS_H, ZOOM_MIN, ZOOM_MAX, PORT_R, PORT_HIT,
+  STEP_STATUS, STEP_STATUS_KEYS, normalizeStatus, TYPE_SVG_COLOR, REFERENCE_TYPE_LABELS,
+  bezierPath, computeAutoLayout, ReferenceSelect, WorkflowSidebar, WorkflowToolbar,
+} from '@/components/workflow-board';
 
 // ─── step type config ─────────────────────────────────────────────────────────
 type StepTypeCfg = { label: string; border: string; header: string; dot: string; icon: React.ReactNode };
@@ -43,101 +30,6 @@ const STEP_TYPE: Record<WorkflowStepType, StepTypeCfg> = {
   notification: { label: 'Notification', border: 'border-chart-2/60',    header: 'bg-chart-2/10',     dot: 'bg-chart-2',     icon: <Bell      className="w-3.5 h-3.5" /> },
 };
 const STEP_TYPE_KEYS = Object.keys(STEP_TYPE) as WorkflowStepType[];
-
-// ─── step status config ───────────────────────────────────────────────────────
-// 기획 게시판용 상태. 실행 색채 제거: pulse 애니메이션 없음, "실패" 빨간색 → "막힘" amber.
-type StepStatusCfg = { label: string; cls: string; barCls: string };
-const STEP_STATUS: Record<WorkflowStepStatus, StepStatusCfg> = {
-  'todo':        { label: '할일',     cls: 'bg-status-unknown/15 text-status-unknown',     barCls: 'bg-muted-foreground/40' },
-  'in-progress': { label: '진행 중',  cls: 'bg-chart-3/15 text-chart-3-text', barCls: 'bg-chart-3' },
-  'blocked':     { label: '막힘',     cls: 'bg-status-warning/15 text-status-warning',   barCls: 'bg-status-warning' },
-  'done':        { label: '완료',     cls: 'bg-secondary text-muted-foreground', barCls: 'bg-muted-foreground/60' },
-  'skipped':     { label: '제외',     cls: 'bg-status-unknown/10 text-status-unknown opacity-60', barCls: 'bg-muted-foreground/20' },
-};
-const STEP_STATUS_KEYS = Object.keys(STEP_STATUS) as WorkflowStepStatus[];
-
-/**
- * 레거시 상태값(idle/running/success/failed) 을 새 어휘로 normalise.
- * DB 마이그레이션이 돌기 전 / 외부에서 들어온 데이터에도 안전하게 동작하도록.
- */
-function normalizeStatus(raw: string | null | undefined): WorkflowStepStatus {
-  switch (raw) {
-    case 'idle':    return 'todo';
-    case 'running': return 'in-progress';
-    case 'success': return 'done';
-    case 'failed':  return 'blocked';
-    case 'todo': case 'in-progress': case 'blocked': case 'done': case 'skipped':
-      return raw;
-    default: return 'todo';
-  }
-}
-
-// ─── port SVG colors ──────────────────────────────────────────────────────────
-const TYPE_SVG_COLOR: Record<string, { fill: string; stroke: string }> = {
-  trigger:      { fill: 'hsl(var(--chart-4) / 0.6)', stroke: 'hsl(var(--chart-4))' },
-  action:       { fill: 'hsl(var(--chart-1) / 0.6)', stroke: 'hsl(var(--chart-1))' },
-  condition:    { fill: 'hsl(var(--chart-3) / 0.6)', stroke: 'hsl(var(--chart-3))' },
-  wait:         { fill: 'hsl(var(--chart-6) / 0.6)', stroke: 'hsl(var(--chart-6))' },
-  notification: { fill: 'hsl(var(--chart-2) / 0.6)', stroke: 'hsl(var(--chart-2))' },
-};
-
-// ─── reference type labels ────────────────────────────────────────────────────
-const REFERENCE_TYPE_LABELS: Record<string, string> = {
-  cluster:     '클러스터',
-  playbook:    '플레이북',
-  issue:       '이슈',
-  task:        '작업',
-  work_guide:  '작업 가이드',
-  metric_card: '메트릭 카드',
-};
-
-// ─── helpers ──────────────────────────────────────────────────────────────────
-function bezierPath(sx: number, sy: number, tx: number, ty: number): string {
-  const dx = Math.abs(tx - sx);
-  const cx1 = sx + dx * 0.6;
-  const cy1 = sy;
-  const cx2 = tx - dx * 0.6;
-  const cy2 = ty;
-  return `M ${sx} ${sy} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${tx} ${ty}`;
-}
-
-function computeAutoLayout(
-  steps: WorkflowStep[],
-  edges: WorkflowEdge[],
-): Record<string, { x: number; y: number }> {
-  const adj: Record<string, string[]> = {};
-  const inDeg: Record<string, number> = {};
-  steps.forEach((s) => { adj[s.id] = []; inDeg[s.id] = 0; });
-  edges.forEach((e) => {
-    adj[e.sourceStepId]?.push(e.targetStepId);
-    if (e.targetStepId in inDeg) inDeg[e.targetStepId]++;
-  });
-  const queue = steps.map((s) => s.id).filter((id) => inDeg[id] === 0);
-  const depth: Record<string, number> = {};
-  queue.forEach((id) => { depth[id] = 0; });
-  const visited = new Set(queue);
-  let head = 0;
-  while (head < queue.length) {
-    const cur = queue[head++];
-    for (const next of adj[cur]) {
-      if (!visited.has(next)) { visited.add(next); queue.push(next); }
-      depth[next] = Math.max(depth[next] ?? 0, (depth[cur] ?? 0) + 1);
-    }
-  }
-  const byDepth: Record<number, string[]> = {};
-  steps.forEach((s) => {
-    const d = depth[s.id] ?? 0;
-    (byDepth[d] = byDepth[d] ?? []).push(s.id);
-  });
-  const out: Record<string, { x: number; y: number }> = {};
-  Object.entries(byDepth).forEach(([colStr, ids]) => {
-    const col = Number(colStr);
-    ids.forEach((id, row) => {
-      out[id] = { x: 80 + col * (CARD_W + 90), y: 80 + row * (CARD_H + 60) };
-    });
-  });
-  return out;
-}
 
 // ─── component ────────────────────────────────────────────────────────────────
 export function WorkflowBoardPage() {
@@ -521,158 +413,32 @@ export function WorkflowBoardPage() {
       />
       <div className="flex flex-1 min-h-0 overflow-hidden">
       {/* ── Left sidebar ── */}
-      <aside className="w-64 flex-shrink-0 border-r border-border flex flex-col bg-card">
-
-        {showCreateWf && canOperate && (
-          <div className="px-3 py-3 border-b border-border bg-secondary/30 space-y-2">
-            <input
-              type="text"
-              value={newWfTitle}
-              onChange={(e) => setNewWfTitle(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && newWfTitle.trim()) {
-                  createWorkflow.mutate({
-                    title: newWfTitle.trim(),
-                    confluenceUrl: newWfConfluence.trim() || undefined,
-                  });
-                }
-                if (e.key === 'Escape') { setShowCreateWf(false); setNewWfTitle(''); setNewWfConfluence(''); }
-              }}
-              placeholder="워크플로 이름"
-              aria-label="워크플로 이름"
-              className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
-              autoFocus
-            />
-            <input
-              type="url"
-              value={newWfConfluence}
-              onChange={(e) => setNewWfConfluence(e.target.value)}
-              placeholder="Confluence URL (선택)"
-              aria-label="Confluence URL (선택)"
-              className={cn(fieldClass, 'w-full h-8 px-2 text-sm')}
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={() => newWfTitle.trim() && createWorkflow.mutate({
-                  title: newWfTitle.trim(),
-                  confluenceUrl: newWfConfluence.trim() || undefined,
-                })}
-                disabled={!newWfTitle.trim() || createWorkflow.isPending}
-                className="flex-1 px-2 py-1 text-sm bg-primary text-primary-foreground rounded hover:bg-primary/90 disabled:opacity-50"
-              >
-                생성
-              </button>
-              <button
-                onClick={() => { setShowCreateWf(false); setNewWfTitle(''); setNewWfConfluence(''); }}
-                className="flex-1 px-2 py-1 text-sm bg-secondary text-foreground rounded hover:bg-secondary/80"
-              >
-                취소
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="flex-1 overflow-y-auto py-2">
-          {isLoading ? (
-            <LoadingState compact label="워크플로를 불러오는 중…" />
-          ) : isError ? (
-            <ErrorState compact error={error} title="워크플로 목록을 불러오지 못했습니다." onRetry={() => { void refetch(); }} />
-          ) : workflows.length === 0 ? (
-            <EmptyState
-              compact
-              icon={GitFork}
-              title="워크플로가 없습니다."
-              description={canOperate ? '첫 워크플로를 만들어 단계를 구성해 보세요.' : `워크플로를 만들려면 ${operateHint}.`}
-              action={canOperate ? { label: '새로 만들기', onClick: () => setShowCreateWf(true) } : undefined}
-            />
-          ) : (
-            <ul aria-label="워크플로 목록">{
-            workflows.map((wf) => {
-              const doneCount = wf.steps.filter((s) => s.completed).length;
-              const total = wf.steps.length;
-              const isSelected = selectedId === wf.id;
-              const isRenamingThis = editingWfId === wf.id;
-
-              return (
-                <li key={wf.id} className={`group relative ${isSelected ? 'bg-primary/10' : 'hover:bg-secondary'}`}>
-                  {isRenamingThis ? (
-                    <div className="px-3 py-2 flex items-center gap-1.5">
-                      <input
-                        value={wfEditTitle}
-                        onChange={(e) => setWfEditTitle(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' && wfEditTitle.trim())
-                            updateWorkflow.mutate({ id: wf.id, d: { title: wfEditTitle.trim() } });
-                          if (e.key === 'Escape') setEditingWfId(null);
-                        }}
-                        className="flex-1 min-w-0 px-2 py-1 text-sm bg-background border border-primary rounded focus:outline-none"
-                        aria-label="워크플로 이름"
-                        autoFocus
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                      <button
-                        onClick={() => wfEditTitle.trim() && updateWorkflow.mutate({ id: wf.id, d: { title: wfEditTitle.trim() } })}
-                        disabled={updateWorkflow.isPending}
-                        aria-label="제목 저장"
-                        className="p-1 rounded text-primary hover:bg-primary/10 disabled:opacity-50"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                      </button>
-                      <button onClick={() => setEditingWfId(null)} aria-label="편집 취소" className="p-1 rounded text-muted-foreground hover:bg-secondary">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 px-3 py-2.5">
-                      {/* D-165 — 항목 본문을 <button> 으로: 키보드로 워크플로를 열 수 있다. */}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(wf.id)}
-                        aria-current={isSelected ? 'true' : undefined}
-                        className="flex-1 min-w-0 flex items-start gap-2 text-left rounded"
-                      >
-                        <ChevronRight
-                          aria-hidden
-                          className={`w-3 h-3 mt-1 flex-shrink-0 transition-transform ${isSelected ? 'rotate-90 text-primary' : 'text-muted-foreground'}`}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className={`text-sm font-medium truncate ${isSelected ? 'text-primary' : ''}`}>{wf.title}</p>
-                          <p className="text-sm text-muted-foreground">{total}단계 · {doneCount}/{total} 완료</p>
-                          {total > 0 && (
-                            <div className="mt-1 h-1 bg-secondary rounded-full overflow-hidden">
-                              <div className="h-full w-full origin-left bg-primary transition-transform duration-300" style={{ transform: `scaleX(${doneCount / total})` }} />
-                            </div>
-                          )}
-                        </div>
-                      </button>
-                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setEditingWfId(wf.id); setWfEditTitle(wf.title); }}
-                          disabled={!canOperate}
-                          title={withHint('이름 변경')}
-                          aria-label={ariaWithHint(`${wf.title} 이름 변경`)}
-                          className="p-1 rounded hover:bg-secondary hover:text-foreground text-muted-foreground disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <Pencil className="w-3 h-3" />
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setWfDeleteTarget(wf); }}
-                          disabled={!canOperate}
-                          title={withHint('워크플로 삭제')}
-                          aria-label={ariaWithHint(`${wf.title} 워크플로 삭제`)}
-                          className="p-1 rounded hover:bg-status-critical/20 hover:text-status-critical text-muted-foreground disabled:opacity-40 disabled:cursor-not-allowed"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </li>
-              );
-            })}</ul>
-          )}
-        </div>
-      </aside>
+      <WorkflowSidebar
+        showCreateWf={showCreateWf}
+        canOperate={canOperate}
+        newWfTitle={newWfTitle}
+        setNewWfTitle={setNewWfTitle}
+        createWorkflow={createWorkflow}
+        newWfConfluence={newWfConfluence}
+        setNewWfConfluence={setNewWfConfluence}
+        setShowCreateWf={setShowCreateWf}
+        isLoading={isLoading}
+        isError={isError}
+        error={error}
+        refetch={refetch}
+        workflows={workflows}
+        operateHint={operateHint}
+        selectedId={selectedId}
+        setSelectedId={setSelectedId}
+        editingWfId={editingWfId}
+        setEditingWfId={setEditingWfId}
+        wfEditTitle={wfEditTitle}
+        setWfEditTitle={setWfEditTitle}
+        updateWorkflow={updateWorkflow}
+        withHint={withHint}
+        ariaWithHint={ariaWithHint}
+        setWfDeleteTarget={setWfDeleteTarget}
+      />
 
       {/* ── Main canvas ── */}
       <main className="flex-1 min-w-0 flex flex-col overflow-hidden">
@@ -692,200 +458,28 @@ export function WorkflowBoardPage() {
         ) : (
           <>
             {/* ── Toolbar ── */}
-            <div className="flex items-center justify-between px-5 py-2.5 border-b border-border bg-card flex-shrink-0">
-              <div className="flex items-center gap-2 min-w-0">
-                {editingHeaderTitle ? (
-                  <>
-                    <input
-                      value={headerTitleDraft}
-                      onChange={(e) => setHeaderTitleDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && headerTitleDraft.trim())
-                          updateWorkflow.mutate({ id: selectedWf.id, d: { title: headerTitleDraft.trim() } });
-                        if (e.key === 'Escape') setEditingHeaderTitle(false);
-                      }}
-                      className="text-base font-semibold bg-background border border-primary rounded px-2 py-0.5 focus:outline-none min-w-0 w-56"
-                      aria-label="워크플로 이름"
-                      autoFocus
-                    />
-                    <button
-                      onClick={() => headerTitleDraft.trim() && updateWorkflow.mutate({ id: selectedWf.id, d: { title: headerTitleDraft.trim() } })}
-                      aria-label="제목 저장"
-                      className="p-1 rounded text-primary hover:bg-primary/10"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => setEditingHeaderTitle(false)} aria-label="편집 취소" className="p-1 rounded text-muted-foreground hover:bg-secondary">
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </>
-                ) : canOperate ? (
-                  <button
-                    className="flex items-center gap-1.5 group/title min-w-0"
-                    onClick={() => { setHeaderTitleDraft(selectedWf.title); setEditingHeaderTitle(true); }}
-                    title="이름 변경"
-                  >
-                    <h2 className="text-base font-semibold truncate group-hover/title:text-primary transition-colors">
-                      {selectedWf.title}
-                    </h2>
-                    <Pencil className="w-3 h-3 text-faint group-hover/title:text-primary transition-colors flex-shrink-0" aria-hidden />
-                  </button>
-                ) : (
-                  <h2 className="text-base font-semibold truncate min-w-0">{selectedWf.title}</h2>
-                )}
-
-                {/* Confluence 링크 — 설정되어 있으면 열기 + 연필 아이콘으로 인라인 편집, 없으면 + Confluence */}
-                {editingHeaderConfluence ? (
-                  <div className="flex items-center gap-1">
-                    <input
-                      type="url"
-                      value={headerConfluenceDraft}
-                      onChange={(e) => setHeaderConfluenceDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          // 비우면 null — 링크 해제(D-162). 저장 성공 시 onSuccess 가 편집기를 닫는다.
-                          updateWorkflow.mutate({
-                            id: selectedWf.id,
-                            d: { confluenceUrl: headerConfluenceDraft.trim() || null },
-                          });
-                        }
-                        if (e.key === 'Escape') setEditingHeaderConfluence(false);
-                      }}
-                      placeholder="Confluence URL"
-                      aria-label="Confluence URL"
-                      className="text-xs bg-background border border-primary rounded px-2 py-0.5 focus:outline-none w-64"
-                      autoFocus
-                    />
-                    <button
-                      onClick={() => {
-                        updateWorkflow.mutate({
-                          id: selectedWf.id,
-                          d: { confluenceUrl: headerConfluenceDraft.trim() || null },
-                        });
-                      }}
-                      disabled={updateWorkflow.isPending}
-                      aria-label="Confluence 링크 저장"
-                      className="p-1 rounded text-primary hover:bg-primary/10 disabled:opacity-50"
-                    >
-                      <Check className="w-3 h-3" />
-                    </button>
-                    <button onClick={() => setEditingHeaderConfluence(false)} aria-label="편집 취소" className="p-1 rounded text-muted-foreground hover:bg-secondary">
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ) : selectedWf.confluenceUrl ? (
-                  <div className="inline-flex items-center gap-0.5">
-                    <a
-                      href={selectedWf.confluenceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                      title={selectedWf.confluenceUrl}
-                    >
-                      <ExternalLink className="w-3 h-3" /> Confluence
-                    </a>
-                    <button
-                      onClick={() => { setHeaderConfluenceDraft(selectedWf.confluenceUrl ?? ''); setEditingHeaderConfluence(true); }}
-                      disabled={!canOperate}
-                      className="p-0.5 rounded text-muted-foreground hover:text-primary hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed"
-                      title={withHint('Confluence 링크 수정')}
-                      aria-label={ariaWithHint('Confluence 링크 수정')}
-                    >
-                      <Pencil className="w-3 h-3" />
-                    </button>
-                  </div>
-                ) : canOperate ? (
-                  <button
-                    onClick={() => { setHeaderConfluenceDraft(''); setEditingHeaderConfluence(true); }}
-                    className="text-xs px-1.5 py-0.5 rounded border border-dashed border-border text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors inline-flex items-center gap-1"
-                    title="Confluence 링크 추가"
-                    aria-label="Confluence 링크 추가"
-                  >
-                    <Link2 className="w-3 h-3" aria-hidden /> Confluence
-                  </button>
-                ) : null}
-                {/* 진행률 바 + 상태별 카운트 — 기획 게시판이라 진행 추적이 핵심 */}
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-1.5 w-32 rounded-full overflow-hidden bg-secondary/60">
-                    {(STEP_STATUS_KEYS as WorkflowStepStatus[]).map((st) => {
-                      const n = statusCounts[st];
-                      const total = selectedWf.steps.length || 1;
-                      if (n === 0) return null;
-                      return (
-                        <div
-                          key={st}
-                          className={`h-full ${STEP_STATUS[st].barCls}`}
-                          style={{ width: `${(n / total) * 100}%` }}
-                          title={`${STEP_STATUS[st].label}: ${n}`}
-                        />
-                      );
-                    })}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-xs whitespace-nowrap">
-                    <span className="text-muted-foreground">{selectedWf.steps.length}단계</span>
-                    {(STEP_STATUS_KEYS as WorkflowStepStatus[]).filter((st) => statusCounts[st] > 0).map((st) => (
-                      <span key={st} className={`px-1.5 py-0.5 rounded ${STEP_STATUS[st].cls}`}>
-                        {STEP_STATUS[st].label} {statusCounts[st]}
-                      </span>
-                    ))}
-                    <span className="text-muted-foreground">· 연결 {selectedWf.edges.length}</span>
-                  </div>
-                </div>
-                {!canOperate && (
-                  <span className="text-xs text-muted-foreground whitespace-nowrap" title={operateHint}>
-                    읽기 전용 — 편집 권한 필요({operateHint})
-                  </span>
-                )}
-                {pendingEdge && (
-                  <span className="text-sm px-2.5 py-1 bg-primary/10 text-primary border border-primary/30 rounded animate-pulse">
-                    연결할 대상 포트에 드롭하세요 · Esc 취소
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                {/* zoom */}
-                <div className="flex items-center gap-0.5 border border-border rounded-lg overflow-hidden">
-                  <button onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - 0.1).toFixed(2)))}
-                    aria-label="축소"
-                    className="px-2 py-1.5 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
-                    <ZoomOut className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={() => setZoom(1)}
-                    className="px-2 py-1.5 text-sm hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors min-w-[42px]">
-                    {Math.round(zoom * 100)}%
-                  </button>
-                  <button onClick={() => setZoom((z) => Math.min(ZOOM_MAX, +(z + 0.1).toFixed(2)))}
-                    aria-label="확대"
-                    className="px-2 py-1.5 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
-                    <ZoomIn className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={() => setZoom(1)}
-                    aria-label="배율 초기화"
-                    className="px-2 py-1.5 hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors border-l border-border">
-                    <Maximize2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                <button onClick={handleAutoLayout}
-                  disabled={!canOperate}
-                  title={withHint('자동 배치')}
-                  aria-label={ariaWithHint('자동 배치')}
-                  className="h-8 px-2.5 text-sm font-medium rounded-lg border border-border bg-background hover:bg-secondary text-foreground flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  자동 배치
-                </button>
-                <button
-                  onClick={() => addStep.mutate({ wfId: selectedWf.id, count: selectedWf.steps.length })}
-                  disabled={!canOperate || addStep.isPending}
-                  title={withHint('단계 추가')}
-                  aria-label={ariaWithHint('단계 추가')}
-                  className="px-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  단계 추가
-                </button>
-              </div>
-            </div>
+            <WorkflowToolbar
+              selectedWf={selectedWf}
+              canOperate={canOperate}
+              operateHint={operateHint}
+              withHint={withHint}
+              ariaWithHint={ariaWithHint}
+              editingHeaderTitle={editingHeaderTitle}
+              setEditingHeaderTitle={setEditingHeaderTitle}
+              headerTitleDraft={headerTitleDraft}
+              setHeaderTitleDraft={setHeaderTitleDraft}
+              editingHeaderConfluence={editingHeaderConfluence}
+              setEditingHeaderConfluence={setEditingHeaderConfluence}
+              headerConfluenceDraft={headerConfluenceDraft}
+              setHeaderConfluenceDraft={setHeaderConfluenceDraft}
+              updateWorkflow={updateWorkflow}
+              statusCounts={statusCounts}
+              pendingEdge={pendingEdge !== null}
+              zoom={zoom}
+              setZoom={setZoom}
+              handleAutoLayout={handleAutoLayout}
+              addStep={addStep}
+            />
 
             {/* ── Canvas ── */}
             <div
@@ -1290,63 +884,5 @@ export function WorkflowBoardPage() {
         onCancel={() => setStepDeleteTarget(null)}
       />
     </div>
-  );
-}
-
-// ─── Reference 항목 드롭다운 ───────────────────────────────────────────────────
-// type 별로 적합한 hook 을 호출해 실제 항목 목록을 보여준다. 사용자가 UUID 를
-// 직접 외워서 입력하지 않아도 되게 함.
-interface ReferenceSelectProps {
-  type: string;
-  value: string;
-  onChange: (id: string) => void;
-}
-
-function ReferenceSelect({ type, value, onChange }: ReferenceSelectProps) {
-  const { data: clusters } = useClusters();
-  const { data: workItemsData } = useWorkItems();
-  const { data: playbooksData } = usePlaybooks();
-  const { data: workGuidesData } = useWorkGuides();
-  const { data: metricCardsData } = useMetricCards();
-
-  // 각 hook 의 반환 형태가 제각각이라 분기로 정규화한다.
-  // - useClusters / usePlaybooks / useMetricCards 는 배열 자체를 돌려줌
-  // - useWorkItems / useWorkGuides 는 { data: [...] } 형태. WorkItem 은 type 으로 issue/task 구분.
-  const options = useMemo<{ id: string; label: string }[]>(() => {
-    const allWorkItems = workItemsData?.data ?? [];
-    switch (type) {
-      case 'cluster':
-        return (clusters ?? []).map((c) => ({ id: c.id, label: c.name }));
-      case 'issue':
-        return allWorkItems.filter((w) => w.type === 'issue').map((i) => ({ id: i.id, label: i.content }));
-      case 'task':
-        return allWorkItems.filter((w) => w.type === 'task').map((t) => ({ id: t.id, label: t.content }));
-      case 'playbook':
-        return (playbooksData ?? []).map((p) => ({ id: p.id, label: p.name }));
-      case 'work_guide':
-        return (workGuidesData?.data ?? []).map((w) => ({ id: w.id, label: w.title }));
-      case 'metric_card':
-        return (metricCardsData ?? []).map((m) => ({ id: m.id, label: m.title }));
-      default:
-        return [];
-    }
-  }, [type, clusters, workItemsData, playbooksData, workGuidesData, metricCardsData]);
-
-  return (
-    <select
-      value={value}
-      aria-label="연계 항목"
-      onChange={(e) => onChange(e.target.value)}
-      className={cn(fieldClass, 'w-full h-7 text-xs px-2')}
-    >
-      <option value="">— 항목 선택 —</option>
-      {options.map((o) => (
-        <option key={o.id} value={o.id}>{o.label}</option>
-      ))}
-      {/* 현재 ID 가 목록에 없으면(삭제됐거나 아직 로드 안 됨) 그대로 보여줘 잃지 않도록 */}
-      {value && !options.some((o) => o.id === value) && (
-        <option value={value}>(존재 확인 안됨) {value}</option>
-      )}
-    </select>
   );
 }

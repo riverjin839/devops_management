@@ -2,8 +2,10 @@ import { expect, test } from '@playwright/test';
 import { PROD } from './fixtures';
 import { setupPage, type VisualTheme } from './mock';
 
-// 대상 10화면 — 사용 빈도와 디자인 패턴(셸·시트·ClusterSidebar·콘솔·실행→결과·차트·문서 밀도·폼) 대표.
-const SCREENS: { name: string; path: string; ready: string; authed?: boolean }[] = [
+// 대상 화면 — 사용 빈도와 디자인 패턴(셸·시트·ClusterSidebar·콘솔·실행→결과·차트·문서 밀도·폼) 대표 10개 +
+// 1,300줄 이상이던 화면 5개(audit-2026-12 11번 — 파일을 나눠도 화면이 그대로인지 지킨다).
+// click: 찍기 전에 누를 글자(목록에서 항목을 골라야 본문이 그려지는 화면).
+const SCREENS: { name: string; path: string; ready: string; click?: string; authed?: boolean }[] = [
   { name: 'login', path: '/', ready: '로그인', authed: false },
   { name: 'home', path: '/', ready: 'prod-a 인증서 교체' },
   { name: 'manager', path: '/manager', ready: 'dev-a-w3 NotReady' },
@@ -14,6 +16,11 @@ const SCREENS: { name: string; path: string; ready: string; authed?: boolean }[]
   { name: 'weekly-report', path: '/weekly-report', ready: 'Cilium 업그레이드' },
   { name: 'documents', path: '/documents', ready: '노드 자산 대장' },
   { name: 'settings', path: '/settings', ready: 'stage-a' },
+  { name: 'cidr', path: '/cidr', ready: '255.255.255.0' },
+  { name: 'workflow', path: '/workflow', click: '인증서 교체 절차', ready: '교체 승인' },
+  { name: 'sheet-editor', path: '/sheets/s1', ready: 'prod-a-w1' },
+  { name: 'settings-llm', path: '/settings?tab=ai-llm', ready: 'corp-key' },
+  { name: 'k8s-manage', path: `/manager/clusters/${PROD}/manage`, ready: 'batch-5c6d-p0w2r' },
 ];
 const THEMES: VisualTheme[] = ['manager', 'dark'];
 
@@ -22,6 +29,7 @@ for (const theme of THEMES) {
     test(`${s.name} · ${theme}`, async ({ page }) => {
       const waitForApiQuiet = await setupPage(page, theme, { authed: s.authed ?? true });
       await page.goto(s.path);
+      if (s.click) await page.getByText(s.click).first().click();
       // 고정 데이터가 그려진 뒤에 찍는다 — networkidle 만으로는 늦게 시작하는 조회를 놓칠 수 있다.
       await expect(page.getByText(s.ready).first()).toBeVisible();
       await waitForApiQuiet();

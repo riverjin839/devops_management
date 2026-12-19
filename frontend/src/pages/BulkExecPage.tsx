@@ -2,483 +2,49 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
 import {
-  Terminal, RefreshCw, Play, Square, AlertTriangle, Key, Upload, ChevronDown, ChevronRight,
-  FileText, Zap, Clock, Download, LayoutList, Rows, Server, FolderInput, X,
+  Terminal, RefreshCw, Play, Square, Upload,
+  FileText, Clock, Download, FolderInput,
 } from 'lucide-react';
 import { useClusters } from '@/hooks/useCluster';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import {
   ConfirmDialog,
-  ExecOutputTabs,
   ClusterSidebar,
-  CommandTraceList,
   DebugLogPanel,
-  Skeleton,
   EmptyState,
-  ErrorState,
-  SelectClusterEmptyState,
-  ResizeGrip,
-  DoubleScrollX,
   PageShell,
   useToast,
 } from '@/components/common';
 import { CLUSTER_OPERATE_REQUIRED_HINT, useCanOperate, useMyClusterAccess } from '@/hooks/useCanOperate';
 import { MacCard } from '@/components/ui/MacCard';
 import { PageHeader } from '@/components/common/PageHeader';
-import { ExecutionStepsTimeline } from '@/components/daily-check';
-import { SavedScriptPanel } from '@/components/bulk-exec';
+import {
+  SavedScriptPanel,
+  TargetAuthSection,
+  RemoteFetchPanel,
+  AdvancedSettings,
+  ResultsCard,
+  RunConfirmSummary,
+  INPUT,
+  LABEL,
+  downloadBlob,
+  basenameOf,
+  makeKey,
+  splitKey,
+  type Action,
+} from '@/components/bulk-exec';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
-import { bulkExecApi, type NodeSummary, type BulkExecResponse, type BulkExecResultItem, type FetchFileResponse } from '@/services/api';
+import { bulkExecApi, type BulkExecResponse, type FetchFileResponse } from '@/services/api';
 import { formatApiError, cn } from '@/lib/utils';
 import { judgeCommand, type CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
-import { fieldClass } from '@/components/ui/input';
-import { CIRCLE_ICON } from '@/components/common/StatusBadge';
-
-// ── 상태 색상 ───────────────────────────────────────────────────────────────
-
-const STATUS_META: Record<BulkExecResultItem['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
-  ok:            { label: '정상',     cls: 'bg-secondary text-muted-foreground border-border',  icon: CIRCLE_ICON.healthy },
-  error:         { label: '에러',     cls: 'bg-status-critical/10 text-status-critical border-status-critical/30',              icon: CIRCLE_ICON.critical },
-  timeout:       { label: '타임아웃', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',        icon: CIRCLE_ICON.warning },
-  auth_error:    { label: '인증 실패', cls: 'bg-status-warning/10 text-status-warning border-status-warning/30',    icon: CIRCLE_ICON.warning },
-  connect_error: { label: '연결 실패', cls: 'bg-status-unknown/10 text-status-unknown border-status-unknown/30',       icon: CIRCLE_ICON.pending },
-};
-
-// ── Node row ────────────────────────────────────────────────────────────────
-
-/** 필터가 있으면 필터에 매칭되는 라인만 join (대소문자 무시). 빈 필터면 원본 그대로.
- *  요약 테이블 / CSV 내보내기에서 공통으로 쓰는 유틸. */
-function filteredText(text: string, filter: string): string {
-  if (!filter.trim()) return text;
-  const q = filter.toLowerCase();
-  return text
-    .split('\n')
-    .filter((l) => l.toLowerCase().includes(q))
-    .join('\n');
-}
-
-/** CSV 셀 이스케이프 */
-function csvCell(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  const s = String(v);
-  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
-}
-
-/** 결과 → CSV 변환.
- *  열: host, status, exit_code, duration_ms, error, stdout_lines, stderr_lines,
- *       stdout (필터 적용 시 매칭 라인만), stderr.
- */
-function resultsToCsv(
-  results: BulkExecResultItem[],
-  filter: string,
-  command: string,
-): string {
-  const cols = [
-    'cluster', 'node', 'host', 'status', 'exit_code', 'duration_ms',
-    'error', 'stdout_lines', 'stderr_lines', 'stdout', 'stderr',
-  ];
-  const lines: string[] = [];
-  lines.push(`# command: ${command || '—'}`);
-  if (filter.trim()) lines.push(`# filter: ${filter}`);
-  lines.push(`# exported_at: ${new Date().toISOString()}`);
-  lines.push(cols.join(','));
-  for (const r of results) {
-    const stdout = filteredText(r.stdout, filter);
-    const stderr = filteredText(r.stderr, filter);
-    lines.push([
-      r.clusterName ?? '',
-      r.name ?? '',
-      r.host,
-      r.status,
-      r.exitCode ?? '',
-      r.durationMs,
-      r.error ?? '',
-      stdout.split('\n').filter(Boolean).length,
-      stderr.split('\n').filter(Boolean).length,
-      stdout,
-      stderr,
-    ].map(csvCell).join(','));
-  }
-  return lines.join('\n') + '\n';
-}
-
-/** 결과 → 텍스트 (host 마다 섹션). admin 한눈에 보기 좋음. */
-function resultsToTxt(
-  results: BulkExecResultItem[],
-  filter: string,
-  command: string,
-): string {
-  const lines: string[] = [];
-  lines.push(`# command : ${command || '—'}`);
-  if (filter.trim()) lines.push(`# filter  : ${filter}`);
-  lines.push(`# exported: ${new Date().toISOString()}`);
-  lines.push(`# total   : ${results.length} (ok=${results.filter((r) => r.status === 'ok').length})`);
-  lines.push('');
-  for (const r of results) {
-    const label = r.name ? `${r.name}${r.clusterName ? `@${r.clusterName}` : ''} (${r.host})` : r.host;
-    lines.push(`========== ${label}  [${r.status}]  exit=${r.exitCode ?? '—'}  ${r.durationMs}ms ==========`);
-    if (r.error) lines.push(`!! error: ${r.error}`);
-    const stdout = filteredText(r.stdout, filter);
-    if (stdout.trim()) {
-      lines.push('--- stdout ---');
-      lines.push(stdout);
-    }
-    const stderr = filteredText(r.stderr, filter);
-    if (stderr.trim()) {
-      lines.push('--- stderr ---');
-      lines.push(stderr);
-    }
-    lines.push('');
-  }
-  return lines.join('\n');
-}
-
-function downloadBlob(text: string, filename: string, mime: string, withBom: boolean = true) {
-  // BOM 은 CSV/TXT 를 엑셀에서 열 때 UTF-8 로 정확히 인식시키는 용도 — 스크립트/설정
-  // 파일(예: bash 셔뱅 #!/bin/bash)에 붙이면 실행이 깨지므로 그런 용도는 withBom=false.
-  const blob = new Blob(withBom ? ['﻿', text] : [text], { type: `${mime};charset=utf-8` });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-/** 경로 문자열의 마지막 세그먼트 — scpRemotePath 를 로컬 저장 파일명 제안에 재사용 */
-function basenameOf(path: string, fallback: string): string {
-  const name = path.split('/').filter(Boolean).pop();
-  return name || fallback;
-}
-
-function copyToClipboard(text: string): Promise<boolean> {
-  return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
-}
-
-/** 클러스터 단위로 묶어 노드를 보여주는 collapsible 섹션.
- *  여러 클러스터를 한 화면에서 다룰 때 시각적 구분을 준다. */
-function ClusterNodeGroup({
-  clusterName, nodes, isLoading, isError, error, onRefetch,
-  selectedCount, isNodeChecked, onToggleNode, onToggleAll,
-}: {
-  clusterName: string;
-  nodes: NodeSummary[];
-  isLoading: boolean;
-  isError: boolean;
-  /** 조회 실패 원인 — ErrorState 가 서버 사유(formatApiError)·403 권한 안내로 바꿔 보여 준다. */
-  error?: unknown;
-  onRefetch: () => void;
-  selectedCount: number;
-  isNodeChecked: (name: string) => boolean;
-  onToggleNode: (name: string) => void;
-  onToggleAll: () => void;
-}) {
-  const [open, setOpen] = useState(true);
-  const total = nodes.length;
-  const allSelected = total > 0 && selectedCount === total;
-  return (
-    <div className="border-b border-border last:border-b-0">
-      <header className="flex items-center gap-2 px-3 py-2 bg-muted/20 sticky top-0 z-[1]">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="p-0.5 rounded-md text-muted-foreground hover:text-foreground"
-          aria-expanded={open}
-          aria-label={`${clusterName} 노드 ${open ? '접기' : '펼치기'}`}
-        >
-          {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-        </button>
-        <Server className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-        <span className="text-sm font-semibold truncate flex-1">{clusterName}</span>
-        <span className="text-xs font-mono text-muted-foreground whitespace-nowrap">
-          {selectedCount}/{total}
-        </span>
-        <button
-          type="button"
-          onClick={onToggleAll}
-          disabled={total === 0}
-          aria-label={`${clusterName} 노드 ${allSelected ? '모두 해제' : '모두 선택'}`}
-          className="text-xs text-primary hover:text-primary/80 disabled:opacity-40"
-        >
-          {allSelected ? '해제' : '모두'}
-        </button>
-      </header>
-      {open && (
-        <div>
-          {isLoading ? (
-            <div className="p-3 space-y-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3 py-1.5">
-                  <Skeleton width={14} height={14} />
-                  <Skeleton width={140} height={12} />
-                  <Skeleton width={90} height={10} />
-                </div>
-              ))}
-            </div>
-          ) : isError ? (
-            <ErrorState compact error={error} title={`${clusterName} 노드를 불러오지 못했습니다`} onRetry={onRefetch} />
-          ) : total === 0 ? (
-            <EmptyState compact title="노드가 없습니다." description="이 클러스터에서 조회된 노드가 없습니다. 새로고침해 보세요." />
-          ) : (
-            nodes.map((n) => (
-              <NodeRow
-                key={n.name}
-                node={n}
-                checked={isNodeChecked(n.name)}
-                onToggle={() => onToggleNode(n.name)}
-              />
-            ))
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function NodeRow({ node, checked, onToggle }: { node: NodeSummary; checked: boolean; onToggle: () => void }) {
-  const host = node.internalIp || node.name;
-  return (
-    <label className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-border/40 last:border-b-0 hover:bg-muted/30 transition-colors ${
-      checked ? 'bg-primary/5' : ''
-    }`}>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={onToggle}
-        className="w-4 h-4 accent-primary flex-shrink-0"
-      />
-      {/* 좌측 제어 열(320px)에 맞춰 두 줄 — 이름 / IP·역할·kubelet 버전 */}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${node.ready ? 'bg-muted-foreground/40' : 'bg-status-critical'}`} aria-hidden />
-          <span className="font-mono text-sm text-foreground truncate">{node.name}</span>
-          {!node.ready && <span className="sr-only">(NotReady)</span>}
-        </div>
-        <div className="flex items-center gap-1.5 flex-wrap pl-4 mt-0.5">
-          <span className="text-xs font-mono text-muted-foreground">{host}</span>
-          {node.roles.map((r) => (
-            <span key={r} className="text-xs px-1.5 rounded bg-secondary text-muted-foreground">{r}</span>
-          ))}
-          {node.kubeletVersion && (
-            <span className="text-xs font-mono text-muted-foreground">{node.kubeletVersion}</span>
-          )}
-        </div>
-      </div>
-    </label>
-  );
-}
-
-// ── Result row ──────────────────────────────────────────────────────────────
-
-function ResultRow({ result, globalFilter }: { result: BulkExecResultItem; globalFilter: string }) {
-  const [expanded, setExpanded] = useState(result.status !== 'ok');
-  const meta = STATUS_META[result.status];
-  const Icon = meta.icon;
-  // 노드 이름이 있으면 그것을 주 식별자로, 호스트(IP)는 서브로 표기.
-  // 사용자가 선택한 노드를 그대로 보여주는 것이 핵심 — 더 이상 IP 만 노출되지 않음.
-  const primary = result.name || result.host;
-  const subHost = result.name && result.name !== result.host ? result.host : null;
-
-  return (
-    <>
-      <tr className="border-b border-border hover:bg-muted/20 transition-colors">
-        <td className="px-3 py-2 w-7">
-          <button
-            type="button"
-            onClick={() => setExpanded((v) => !v)}
-            className="p-0.5 rounded-md text-muted-foreground hover:text-foreground"
-            aria-expanded={expanded}
-            aria-label={`${primary} 출력 ${expanded ? '접기' : '펼치기'}`}
-          >
-            {expanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-          </button>
-        </td>
-        <td className="px-3 py-2 font-mono text-sm">
-          <div className="flex flex-col">
-            <span>{primary}</span>
-            {subHost && <span className="text-xs text-muted-foreground">{subHost}</span>}
-            {result.clusterName && (
-              <span className="text-xs text-muted-foreground">{result.clusterName}</span>
-            )}
-          </div>
-        </td>
-        <td className="px-3 py-2">
-          <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
-            <Icon className="w-3 h-3" />
-            {meta.label}
-          </span>
-        </td>
-        <td className="px-3 py-2 text-sm font-mono text-muted-foreground">
-          {result.exitCode === null || result.exitCode === undefined ? '—' : result.exitCode}
-        </td>
-        <td className="px-3 py-2 text-sm font-mono text-muted-foreground">{result.durationMs}ms</td>
-        <td className="px-3 py-2 text-sm text-muted-foreground max-w-[320px] truncate" title={result.error ?? ''}>
-          {result.error ?? (result.stdout.split('\n')[0].slice(0, 80) || '—')}
-        </td>
-      </tr>
-      {expanded && (
-        <tr className="border-b border-border bg-muted/10">
-          <td colSpan={6} className="px-5 py-3">
-            <ExecOutputTabs
-              stdout={result.stdout}
-              stderr={result.stderr}
-              maxHeight="max-h-none"
-              filterOverride={globalFilter || undefined}
-              hideToolbar={!!globalFilter.trim()}
-            />
-            {result.error && (
-              <p className="text-sm text-status-critical mt-2 flex items-start gap-1"><AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />{result.error}</p>
-            )}
-          </td>
-        </tr>
-      )}
-    </>
-  );
-}
-
-// ── 메인 페이지 ───────────────────────────────────────────────────────────────
-
-/** Admin 요약 뷰 — 모든 노드를 한 행씩, 필터 적용된 결과만 압축해서 표시.
- *  상태 별 색 · 매칭 라인 수 badge · 대표 출력 1~3줄. */
-function SummaryResultsTable({
-  results, globalFilter,
-}: { results: BulkExecResultItem[]; globalFilter: string }) {
-  const maxPreviewLines = 3;
-  const colW = useColumnWidths('bulk-exec-summary-table', {
-    defaults: { node: 200, status: 130, exit: 130, output: 600 },
-    min: 60, max: 1600,
-  });
-
-  return (
-    <DoubleScrollX>
-      <table className="text-sm" style={{ tableLayout: 'fixed', width: 'max-content', minWidth: '100%' }}>
-        <colgroup>
-          {(['node', 'status', 'exit', 'output'] as const).map((k) => (
-            <col key={k} style={{ width: `${colW.getWidth(k)}px` }} />
-          ))}
-        </colgroup>
-        <thead className="bg-muted/30 sticky top-0">
-          <tr className="text-left border-b border-border">
-            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">실행 노드
-              <ResizeGrip onMouseDown={(e) => colW.beginResize('node', e)} onDoubleClick={() => colW.autoFit('node')} />
-            </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">수행 결과
-              <ResizeGrip onMouseDown={(e) => colW.beginResize('status', e)} onDoubleClick={() => colW.autoFit('status')} />
-            </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">exit · 소요
-              <ResizeGrip onMouseDown={(e) => colW.beginResize('exit', e)} onDoubleClick={() => colW.autoFit('exit')} />
-            </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">
-              결과 {globalFilter.trim() ? `(필터: "${globalFilter.length > 20 ? globalFilter.slice(0, 20) + '…' : globalFilter}")` : ''}
-              <ResizeGrip onMouseDown={(e) => colW.beginResize('output', e)} onDoubleClick={() => colW.autoFit('output')} />
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {results.map((r, idx) => {
-            const meta = STATUS_META[r.status];
-            const Icon = meta.icon;
-            const filteredOut = filteredText(r.stdout, globalFilter);
-            const filteredErr = filteredText(r.stderr, globalFilter);
-            const outLines = filteredOut.split('\n').filter((l) => l.trim());
-            const errLines = filteredErr.split('\n').filter((l) => l.trim());
-            const preview = (outLines.length > 0 ? outLines : errLines).slice(0, maxPreviewLines);
-            const moreCount = Math.max(0, outLines.length + errLines.length - preview.length);
-            const matchBadge = globalFilter.trim()
-              ? (outLines.length + errLines.length)
-              : null;
-            // 다중 클러스터에서 같은 host(IP) 가 중복 가능 — 안전한 키 = clusterId + host + idx
-            const rowKey = `${r.clusterId ?? ''}|${r.host}|${idx}`;
-            const primary = r.name || r.host;
-            const subHost = r.name && r.name !== r.host ? r.host : null;
-
-            return (
-              <tr key={rowKey}
-                className={`border-b border-border hover:bg-muted/20 align-top ${
-                  r.status !== 'ok' ? 'bg-status-critical/[0.02]' : ''
-                }`}>
-                <td className="px-3 py-2 align-top whitespace-nowrap">
-                  <p className="font-mono text-sm font-medium">{primary}</p>
-                  {subHost && <p className="font-mono text-xs text-muted-foreground">{subHost}</p>}
-                  {r.clusterName && (
-                    <p className="text-xs text-muted-foreground">{r.clusterName}</p>
-                  )}
-                </td>
-                <td className="px-3 py-2 align-top whitespace-nowrap">
-                  <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded border font-medium ${meta.cls}`}>
-                    <Icon className="w-3 h-3" />
-                    {meta.label}
-                  </span>
-                  {matchBadge !== null && (
-                    <span className={`ml-1 text-xs px-1.5 py-0.5 rounded border ${
-                      matchBadge > 0
-                        ? 'bg-status-info/10 text-status-info border-status-info/30'
-                        : 'bg-status-unknown/10 text-status-unknown border-status-unknown/30'
-                    }`}>
-                      매칭 {matchBadge}
-                    </span>
-                  )}
-                </td>
-                <td className="px-3 py-2 align-top whitespace-nowrap font-mono text-xs text-muted-foreground">
-                  {r.exitCode ?? '—'} · {r.durationMs}ms
-                </td>
-                <td className="px-3 py-2 align-top">
-                  {r.error && (
-                    <p className="text-xs text-status-critical font-medium mb-0.5 flex items-start gap-1"><AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />{r.error}</p>
-                  )}
-                  {preview.length > 0 ? (
-                    <div className="font-mono text-xs space-y-0.5">
-                      {preview.map((line, i) => (
-                        <p key={i} className={errLines.includes(line) ? 'text-status-critical/90' : 'text-foreground/90'}
-                          title={line}>
-                          {line.length > 160 ? line.slice(0, 160) + '…' : line}
-                        </p>
-                      ))}
-                      {moreCount > 0 && (
-                        <p className="text-xs text-muted-foreground">+{moreCount} 라인 더</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">
-                      {globalFilter.trim() ? '(필터 매칭 없음)' : '(출력 없음)'}
-                    </p>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </DoubleScrollX>
-  );
-}
-
-// 다중 클러스터 모드에서 같은 노드명이 여러 클러스터에 존재할 수 있어
-// (예: 모든 클러스터에 master-1 이 있음) 클러스터로 한정한 키로 식별한다.
-const SEP = '::';
-const makeKey = (clusterId: string, nodeName: string) => `${clusterId}${SEP}${nodeName}`;
-const splitKey = (k: string): { clusterId: string; nodeName: string } => {
-  const i = k.indexOf(SEP);
-  return i < 0 ? { clusterId: '', nodeName: k } : { clusterId: k.slice(0, i), nodeName: k.slice(i + SEP.length) };
-};
-
-type Action = 'ssh' | 'scp';
 
 /** 권한 부족(403)만 토스트로 알린다 — 그 밖의 실패는 실행 로그의 error 줄과 실행 바의 알림 한 곳으로 모은다(§12.6.1). */
 function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error: unknown) {
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
   if (status === 403) toast.error(`${title} — 권한이 없습니다`, formatApiError(error));
 }
-
-const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
-const SMALL_INPUT = cn(fieldClass, 'w-full h-8 px-2 text-sm');
-const LABEL = 'block text-sm text-muted-foreground mb-1';
-const SEG_BTN = (on: boolean) => `px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
-  on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-}`;
 
 export function BulkExecPage() {
   const {
@@ -817,7 +383,6 @@ export function BulkExecPage() {
     : '노드 미선택';
   const advancedSummary = `${mode === 'parallel' ? `병렬 ${parallelism}` : '순차'} · 연결 ${connectTimeout}s · 실행 ${execTimeout}s · 묶음 ${chunkSize}`;
   const runLabel = action === 'ssh' ? `실행 (${selectedHosts.length} 노드)` : `업로드 (${selectedHosts.length} 노드)`;
-  const exportTs = () => new Date().toISOString().slice(0, 19).replace(/[:]/g, '-');
 
   return (
     <div className="app-min-h-screen bg-background">
@@ -894,113 +459,32 @@ export function BulkExecPage() {
           <MacCard title="제어" rootClassName="min-w-0 flex flex-col lg:min-h-0" bodyPadding="p-0" className="flex flex-col flex-1 min-h-0">
             <div className="flex-1 min-h-0 overflow-y-auto">
               {/* 대상·인증 — 자주 바꾸지 않으므로 접으면 요약 한 줄만 남는다. */}
-              <section className="border-b border-border">
-                <button
-                  type="button"
-                  onClick={() => setTargetOpen((v) => !v)}
-                  aria-expanded={targetOpen}
-                  aria-controls={f('target')}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-secondary/50"
-                >
-                  {targetOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
-                  대상·인증
-                  <span className="ml-auto text-xs font-mono font-normal text-muted-foreground truncate">{targetSummary}</span>
-                </button>
-                {targetOpen && (
-                  <div id={f('target')} className="px-4 pb-4 space-y-3">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <p className="text-sm text-muted-foreground">대상 노드 <span className="font-mono">{selected.size}/{totalNodesShown}</span></p>
-                        <button
-                          type="button"
-                          onClick={toggleAllAcrossClusters}
-                          disabled={totalNodesShown === 0}
-                          className="text-xs text-primary hover:text-primary/80 disabled:opacity-40"
-                        >
-                          {selected.size === totalNodesShown && totalNodesShown > 0 ? '전체 해제' : '전체 선택'}
-                        </button>
-                      </div>
-                      {/* 노드가 수백 개여도 명령 입력이 밀려나지 않게 목록만 제한 높이로 스크롤한다. */}
-                      <div className="max-h-64 overflow-y-auto rounded-md border border-border">
-                        {clustersError ? (
-                          <ErrorState compact error={clustersErrorObj} title="클러스터 목록을 불러오지 못했습니다" onRetry={() => { void refetchClusters(); }} />
-                        ) : clusterIds.length === 0 ? (
-                          <SelectClusterEmptyState compact description="왼쪽 사이드바에서 한 개 이상의 클러스터를 체크하세요." />
-                        ) : (
-                          clusterSections.map((sec) => {
-                            const allHere = sec.nodes.map((n) => n.name);
-                            const selectedHere = allHere.filter((n) => selected.has(makeKey(sec.clusterId, n))).length;
-                            return (
-                              <ClusterNodeGroup
-                                key={sec.clusterId}
-                                clusterName={sec.clusterName}
-                                nodes={sec.nodes}
-                                isLoading={sec.query?.isLoading ?? false}
-                                isError={sec.query?.isError ?? false}
-                                error={sec.query?.error}
-                                onRefetch={() => sec.query?.refetch()}
-                                selectedCount={selectedHere}
-                                isNodeChecked={(name) => selected.has(makeKey(sec.clusterId, name))}
-                                onToggleNode={(name) => toggleNode(sec.clusterId, name)}
-                                onToggleAll={() => toggleClusterAll(sec.clusterId, allHere)}
-                              />
-                            );
-                          })
-                        )}
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label htmlFor={f('user')} className={LABEL}>사용자</label>
-                        <input id={f('user')} type="text" value={username} onChange={(e) => setUsername(e.target.value)} className={INPUT} />
-                      </div>
-                      <div>
-                        <label htmlFor={f('port')} className={LABEL}>포트</label>
-                        <input id={f('port')} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)} className={INPUT} />
-                      </div>
-                    </div>
-                    <div>
-                      <p id={f('authMode')} className={LABEL}>인증 방식</p>
-                      <div className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px" role="group" aria-labelledby={f('authMode')}>
-                        {(['password', 'key'] as const).map((m) => (
-                          <button key={m} type="button" onClick={() => setAuthMode(m)} aria-pressed={authMode === m} className={`flex-1 ${SEG_BTN(authMode === m)}`}>
-                            {m === 'password' ? '비밀번호' : '개인키'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    {authMode === 'password' ? (
-                      <div>
-                        <label htmlFor={f('pw')} className={LABEL}>SSH 비밀번호</label>
-                        <input
-                          id={f('pw')}
-                          type="password"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          autoComplete="off"
-                          className={INPUT}
-                        />
-                        <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
-                      </div>
-                    ) : (
-                      <div>
-                        <label htmlFor={f('pkey')} className={`${LABEL} flex items-center gap-1`}>
-                          <Key className="w-3 h-3" aria-hidden /> 개인키(PEM)
-                        </label>
-                        <textarea
-                          id={f('pkey')}
-                          value={privateKey}
-                          onChange={(e) => setPrivateKey(e.target.value)}
-                          placeholder="-----BEGIN OPENSSH PRIVATE KEY----- …"
-                          rows={4}
-                          className={cn(INPUT, 'h-auto py-2', 'text-xs font-mono resize-none')}
-                        />
-                        <p className="mt-1 text-xs text-muted-foreground">RSA / Ed25519 / ECDSA / DSS 지원. 비밀번호 보호된 키는 지원하지 않습니다. 이 실행에만 쓰이며 저장되지 않습니다.</p>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </section>
+              <TargetAuthSection
+                f={f}
+                targetOpen={targetOpen}
+                setTargetOpen={setTargetOpen}
+                targetSummary={targetSummary}
+                selected={selected}
+                totalNodesShown={totalNodesShown}
+                toggleAllAcrossClusters={toggleAllAcrossClusters}
+                clustersError={clustersError}
+                clustersErrorObj={clustersErrorObj}
+                refetchClusters={refetchClusters}
+                clusterIds={clusterIds}
+                clusterSections={clusterSections}
+                toggleNode={toggleNode}
+                toggleClusterAll={toggleClusterAll}
+                username={username}
+                setUsername={setUsername}
+                port={port}
+                setPort={setPort}
+                authMode={authMode}
+                setAuthMode={setAuthMode}
+                password={password}
+                setPassword={setPassword}
+                privateKey={privateKey}
+                setPrivateKey={setPrivateKey}
+              />
 
               <div className="px-4 py-3 space-y-3">
                 {/* 명령/파일 */}
@@ -1130,115 +614,40 @@ export function BulkExecPage() {
                       </div>
 
                       {remoteFetchOpen && (
-                        <div className="mt-2 p-2.5 bg-secondary/30 border border-border rounded-md space-y-2">
-                          <div>
-                            <label htmlFor={f('fetchSrc')} className="block text-xs text-foreground mb-1 font-semibold">원본 노드</label>
-                            <select
-                              id={f('fetchSrc')}
-                              value={fetchSourceKey}
-                              onChange={(e) => setFetchSourceKey(e.target.value)}
-                              className={SMALL_INPUT}
-                            >
-                              <option value="">노드를 선택하세요</option>
-                              {knownNodes.map((n) => (
-                                <option key={n.key} value={n.key}>{n.label}</option>
-                              ))}
-                            </select>
-                          </div>
-                          <div>
-                            <label htmlFor={f('fetchPath')} className="block text-xs text-foreground mb-1 font-semibold">원격 파일 경로</label>
-                            <input
-                              id={f('fetchPath')}
-                              type="text"
-                              value={fetchRemotePath}
-                              onChange={(e) => setFetchRemotePath(e.target.value)}
-                              placeholder="/etc/hosts"
-                              className={`${SMALL_INPUT} font-mono`}
-                            />
-                          </div>
-                          <p className="text-xs text-muted-foreground">
-                            위 인증 정보(사용자/포트/비밀번호|키)를 그대로 사용해 텍스트 파일을 읽어옵니다. 조회 전용이라 확인 없이 실행됩니다.
-                          </p>
-                          {fetchFileMutation.isPending ? (
-                            <button
-                              type="button"
-                              onClick={fetchFileMutation.abort}
-                              className="w-full flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-xl bg-secondary hover:bg-secondary/80 text-foreground border border-border"
-                            >
-                              <Square className="w-3 h-3 fill-current" aria-hidden /> 중지
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => void doFetchFile()}
-                              disabled={!!fetchDeniedHint || !fetchSourceKey || !fetchRemotePath.trim()}
-                              title={fetchDeniedHint ?? '원본 노드의 텍스트 파일을 업로드 내용으로 불러오기'}
-                              aria-label={fetchDeniedHint ? `불러오기 — ${fetchDeniedHint}` : '불러오기'}
-                              className="w-full flex items-center justify-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
-                            >
-                              <FolderInput className="w-3 h-3" aria-hidden />
-                              불러오기
-                            </button>
-                          )}
-                          {fetchTrace && (fetchTrace.steps?.length || fetchTrace.commands?.length) ? (
-                            <div className="pt-1 border-t border-border space-y-2">
-                              <ExecutionStepsTimeline steps={fetchTrace.steps} />
-                              <CommandTraceList commands={fetchTrace.commands ?? []} />
-                            </div>
-                          ) : null}
-                        </div>
+                        <RemoteFetchPanel
+                          f={f}
+                          knownNodes={knownNodes}
+                          fetchSourceKey={fetchSourceKey}
+                          setFetchSourceKey={setFetchSourceKey}
+                          fetchRemotePath={fetchRemotePath}
+                          setFetchRemotePath={setFetchRemotePath}
+                          fetchFileMutation={fetchFileMutation}
+                          doFetchFile={doFetchFile}
+                          fetchDeniedHint={fetchDeniedHint}
+                          fetchTrace={fetchTrace}
+                        />
                       )}
                     </div>
                   </>
                 )}
 
                 {/* 고급 설정 — 실행 방식·제한 시간·묶음 */}
-                <details className="group">
-                  <summary className="cursor-pointer text-sm font-semibold list-none flex items-center gap-1.5">
-                    <ChevronRight className="w-3.5 h-3.5 group-open:rotate-90 transition-transform" aria-hidden />
-                    고급 설정
-                    <span className="text-xs font-normal text-muted-foreground truncate">{advancedSummary}</span>
-                  </summary>
-                  <div className="mt-2 space-y-3">
-                    <div>
-                      <p id={f('modeLabel')} className={LABEL}>실행 방식</p>
-                      <div className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px" role="group" aria-labelledby={f('modeLabel')}>
-                        {(['parallel', 'sequential'] as const).map((m) => (
-                          <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} className={`flex-1 ${SEG_BTN(mode === m)}`}>
-                            {m === 'parallel' ? <><Zap className="w-3 h-3 inline mr-1" aria-hidden />병렬</> : '순차'}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      {mode === 'parallel' && (
-                        <div>
-                          <label htmlFor={f('par')} className={LABEL}>동시성</label>
-                          <input id={f('par')} type="number" min={1} max={50} value={parallelism} onChange={(e) => setParallelism(Number(e.target.value) || 1)} className={SMALL_INPUT} />
-                        </div>
-                      )}
-                      <div>
-                        <label htmlFor={f('cto')} className={LABEL}>연결 제한 시간(초)</label>
-                        <input id={f('cto')} type="number" min={1} max={60} value={connectTimeout} onChange={(e) => setConnectTimeout(Number(e.target.value) || 8)} className={SMALL_INPUT} />
-                      </div>
-                      <div>
-                        <label htmlFor={f('eto')} className={LABEL}>실행 제한 시간(초)</label>
-                        <input id={f('eto')} type="number" min={1} max={600} value={execTimeout} onChange={(e) => setExecTimeout(Number(e.target.value) || 60)} className={SMALL_INPUT} />
-                      </div>
-                      <div>
-                        <label htmlFor={f('chunk')} className={LABEL}>묶음 크기(개)</label>
-                        <input id={f('chunk')} type="number" min={1} max={200} value={chunkSize} onChange={(e) => setChunkSize(Number(e.target.value) || 30)} className={SMALL_INPUT} />
-                      </div>
-                      <div>
-                        <label htmlFor={f('pause')} className={LABEL}>묶음 간 대기(ms)</label>
-                        <input id={f('pause')} type="number" min={0} max={5000} step={50} value={chunkPauseMs} onChange={(e) => setChunkPauseMs(Number(e.target.value) || 0)} className={SMALL_INPUT} />
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      노드별 SSH 접속·명령 실행 최대 시간입니다. 묶음 크기만큼 병렬 실행한 뒤 대기 시간만큼 쉬고 다음 묶음으로 넘어갑니다(베스천·게이트웨이 순간 부하 완화).
-                    </p>
-                  </div>
-                </details>
+                <AdvancedSettings
+                  f={f}
+                  advancedSummary={advancedSummary}
+                  mode={mode}
+                  setMode={setMode}
+                  parallelism={parallelism}
+                  setParallelism={setParallelism}
+                  connectTimeout={connectTimeout}
+                  setConnectTimeout={setConnectTimeout}
+                  execTimeout={execTimeout}
+                  setExecTimeout={setExecTimeout}
+                  chunkSize={chunkSize}
+                  setChunkSize={setChunkSize}
+                  chunkPauseMs={chunkPauseMs}
+                  setChunkPauseMs={setChunkPauseMs}
+                />
 
                 {/* 대규모 실행 예상 시간 힌트 */}
                 {selected.size >= 50 && (
@@ -1305,154 +714,18 @@ export function BulkExecPage() {
                   />
                 </div>
               ) : (
-              <MacCard
-                title={action === 'ssh' ? '실행 결과' : '업로드 결과'}
-                rootClassName="min-w-0 flex flex-col flex-1 min-h-0"
-                bodyPadding="p-0"
-                className="flex-1 min-h-0 flex flex-col"
-                titleExtra={
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">
-                      성공 {runResponse.okCount}
-                    </span>
-                    {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
-                    <span className={`text-xs px-2 py-0.5 rounded border ${
-                      runResponse.errorCount > 0
-                        ? 'bg-status-critical/10 text-status-critical border-status-critical/30'
-                        : 'bg-secondary text-muted-foreground border-border'
-                    }`}>
-                      실패 {runResponse.errorCount}
-                    </span>
-                    <span className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">
-                      {runResponse.totalDurationMs}ms · {runResponse.mode}
-                    </span>
-                  </span>
-                }
-                actions={<>
-                    {/* 뷰 모드 토글 */}
-                    <div className="flex items-center bg-secondary/60 rounded-xl p-[2px] gap-px" role="group" aria-label="결과 보기 방식">
-                      <button type="button" onClick={() => setResultView('summary')}
-                        aria-pressed={resultView === 'summary'}
-                        className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors ${
-                          resultView === 'summary' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                        title="모든 노드 한 줄 요약">
-                        <LayoutList className="w-3 h-3" aria-hidden /> 요약
-                      </button>
-                      <button type="button" onClick={() => setResultView('detail')}
-                        aria-pressed={resultView === 'detail'}
-                        className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors ${
-                          resultView === 'detail' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                        }`}
-                        title="호스트별 stdout/stderr 전체">
-                        <Rows className="w-3 h-3" aria-hidden /> 상세
-                      </button>
-                    </div>
-
-                    {/* 공통 필터 */}
-                    <div className="relative">
-                      <input
-                        value={globalFilter}
-                        onChange={(e) => setGlobalFilter(e.target.value)}
-                        placeholder="공통 필터…"
-                        aria-label="실행 결과 공통 필터"
-                        className={cn(fieldClass, 'h-7 pl-2 pr-6 text-sm w-36')}
-                      />
-                      {globalFilter && (
-                        <button
-                          type="button"
-                          onClick={() => setGlobalFilter('')}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                          title="필터 지우기"
-                          aria-label="필터 지우기"
-                        ><X className="w-3.5 h-3.5" aria-hidden /></button>
-                      )}
-                    </div>
-
-                    {/* 내보내기 */}
-                    <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => downloadBlob(
-                          resultsToCsv(runResponse.results, globalFilter, current?.label ?? ''),
-                          `bulk-exec-${exportTs()}.csv`,
-                          'text/csv',
-                        )}
-                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
-                        title="필터 반영 CSV 내보내기">
-                        <Download className="w-3 h-3" aria-hidden /> CSV
-                      </button>
-                      <button type="button" onClick={() => downloadBlob(
-                          resultsToTxt(runResponse.results, globalFilter, current?.label ?? ''),
-                          `bulk-exec-${exportTs()}.txt`,
-                          'text/plain',
-                        )}
-                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
-                        title="필터 반영 텍스트 내보내기">
-                        <Download className="w-3 h-3" aria-hidden /> TXT
-                      </button>
-                      <button type="button" onClick={async () => {
-                          const ok = await copyToClipboard(resultsToTxt(runResponse.results, globalFilter, current?.label ?? ''));
-                          setCopyToast(ok ? '클립보드에 복사됨' : '복사 실패');
-                          setTimeout(() => setCopyToast(null), 1500);
-                        }}
-                        className="h-7 flex items-center gap-1 px-2 text-xs font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-xl"
-                        title="필터 반영 결과 클립보드 복사">
-                        <FileText className="w-3 h-3" aria-hidden /> 복사
-                      </button>
-                    </div>
-                </>}
-              >
-                {copyToast && (
-                  <div role="status" className="px-3 py-1.5 text-xs bg-primary/5 text-primary border-b border-primary/20">
-                    {copyToast}
-                  </div>
-                )}
-
-                {/* 스크롤은 여기 한 겹뿐 — 행 안의 ExecOutputTabs 는 max-h-none. */}
-                <div className="flex-1 overflow-auto min-h-0">
-                  {resultView === 'summary' ? (
-                    <SummaryResultsTable results={runResponse.results} globalFilter={globalFilter} />
-                  ) : (
-                    <DoubleScrollX>
-                      <table className="text-sm" style={{ tableLayout: 'fixed', width: 'max-content', minWidth: '100%' }}>
-                        <colgroup>
-                          {(['expand', 'host', 'status', 'exit', 'dur', 'summary'] as const).map((k) => (
-                            <col key={k} style={{ width: `${detailColW.getWidth(k)}px` }} />
-                          ))}
-                        </colgroup>
-                        <thead>
-                          <tr className="border-b border-border bg-muted/30 text-left">
-                            <th><span className="sr-only">펼치기</span></th>
-                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">호스트
-                              <ResizeGrip onMouseDown={(e) => detailColW.beginResize('host', e)} onDoubleClick={() => detailColW.autoFit('host')} />
-                            </th>
-                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">상태
-                              <ResizeGrip onMouseDown={(e) => detailColW.beginResize('status', e)} onDoubleClick={() => detailColW.autoFit('status')} />
-                            </th>
-                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">exit
-                              <ResizeGrip onMouseDown={(e) => detailColW.beginResize('exit', e)} onDoubleClick={() => detailColW.autoFit('exit')} />
-                            </th>
-                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">소요
-                              <ResizeGrip onMouseDown={(e) => detailColW.beginResize('dur', e)} onDoubleClick={() => detailColW.autoFit('dur')} />
-                            </th>
-                            <th className="relative px-3 py-2 text-sm font-semibold text-foreground">요약
-                              <ResizeGrip onMouseDown={(e) => detailColW.beginResize('summary', e)} onDoubleClick={() => detailColW.autoFit('summary')} />
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {runResponse.results.map((r, idx) => (
-                            <ResultRow
-                              key={`${r.clusterId ?? ''}|${r.host}|${idx}`}
-                              result={r}
-                              globalFilter={globalFilter}
-                            />
-                          ))}
-                        </tbody>
-                      </table>
-                    </DoubleScrollX>
-                  )}
-                </div>
-              </MacCard>
+              <ResultsCard
+                action={action}
+                runResponse={runResponse}
+                current={current}
+                resultView={resultView}
+                setResultView={setResultView}
+                globalFilter={globalFilter}
+                setGlobalFilter={setGlobalFilter}
+                copyToast={copyToast}
+                setCopyToast={setCopyToast}
+                detailColW={detailColW}
+              />
               )}
             </div>
           </div>
@@ -1472,72 +745,19 @@ export function BulkExecPage() {
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => { setConfirmOpen(false); void doRun(); }}
       >
-        <div className="space-y-3">
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">접속 정보</p>
-            <p className="font-mono">
-              <span className="text-primary">{username}</span>
-              <span className="text-muted-foreground">@</span>
-              <span className="text-foreground">(선택된 {selectedHosts.length}개 host, {clusterIds.length}개 클러스터)</span>
-              <span className="text-muted-foreground">:{port}</span>
-              <span className="ml-2 text-xs px-1.5 py-0.5 rounded border border-border bg-secondary">
-                {authLabel}
-              </span>
-            </p>
-          </div>
-          {action === 'ssh' ? (
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1.5">
-                실행할 명령
-                <span className="text-xs px-1.5 py-0.5 rounded border border-border bg-secondary">{language}</span>
-              </p>
-              <pre className="text-xs font-mono bg-background border border-border rounded p-2 max-h-28 overflow-auto whitespace-pre-wrap break-all">
-                {command}
-              </pre>
-              {verdict.reason && (
-                <p className="mt-2 text-sm text-status-critical flex items-start gap-1.5">
-                  <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
-                  {verdict.reason}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">업로드 대상(덮어쓰기)</p>
-              <p className="font-mono font-semibold text-status-critical break-all">{scpRemotePath}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                크기: {new Blob([scpContent]).size} bytes · 기존 파일은 백업 없이 교체됩니다.
-              </p>
-            </div>
-          )}
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">대상 호스트 (클러스터별)</p>
-            <div className="text-xs font-mono max-h-40 overflow-auto bg-background border border-border rounded p-2 space-y-1.5">
-              {Object.entries(
-                selectedHosts.reduce<Record<string, typeof selectedHosts>>((acc, t) => {
-                  const k = t.clusterName || t.clusterId || '-';
-                  (acc[k] = acc[k] || []).push(t);
-                  return acc;
-                }, {})
-              ).map(([cname, items]) => (
-                <div key={cname}>
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {cname} <span className="text-muted-foreground">({items.length})</span>
-                  </p>
-                  {items.slice(0, 8).map((t) => (
-                    <div key={`${t.clusterId}::${t.name}`} className="pl-2">
-                      <span className="text-foreground">{t.name}</span>
-                      {t.host !== t.name && <span className="text-muted-foreground"> ({t.host})</span>}
-                    </div>
-                  ))}
-                  {items.length > 8 && (
-                    <div className="pl-2 text-muted-foreground">외 {items.length - 8}개</div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <RunConfirmSummary
+          action={action}
+          username={username}
+          port={port}
+          authLabel={authLabel}
+          selectedHosts={selectedHosts}
+          clusterIds={clusterIds}
+          language={language}
+          command={command}
+          verdict={verdict}
+          scpRemotePath={scpRemotePath}
+          scpContent={scpContent}
+        />
       </ConfirmDialog>
     </div>
   );

@@ -4,7 +4,7 @@
  */
 import type {
   AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
-  HomePrefs, K8sPodsSummaryResponse,
+  HomePrefs, K8sPodsResponse, K8sPodsSummaryResponse, K8sResourceListResponse, LlmCredentialSummary, LlmHealthEntry, LlmSettings, SheetDoc, Workflow,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MyAssigneeResponse, Notice, OperationLevelItem, ProjectListResponse, SavedScript, SheetDocSummary,
   UiSettings, WeeklyReport, WeeklyReportSettings, WorkGuideListResponse, WorkItem, WorkItemListResponse,
@@ -176,6 +176,60 @@ const notices: Notice[] = [
 const sheets: SheetDocSummary[] = [
   { id: 's1', title: '노드 자산 대장', tenantId: null, source: 'pep', sourceFilename: null, owner: 'admin', updatedBy: 'admin', version: 3, compatWarnings: [], createdAt: T, updatedAt: T, tabCount: 2, cellCount: 480 },
 ];
+// ── audit 11 분할 대상 화면(분할 전후 diff 0 확인용) ──
+const step = (id: string, title: string, stepType: Workflow['steps'][number]['stepType'], status: Workflow['steps'][number]['status'], orderIndex: number) => ({
+  id, workflowId: 'w1', title, completed: status === 'done', stepType, status, posX: 80 + orderIndex * 220, posY: 120, orderIndex, createdAt: T, updatedAt: T,
+});
+const workflows: Workflow[] = [
+  {
+    id: 'w1', title: '인증서 교체 절차', description: 'prod-a 인증서 만료 대응', createdAt: T, updatedAt: T,
+    steps: [step('s1', '만료 알림', 'trigger', 'done', 0), step('s2', '사전 점검', 'action', 'in-progress', 1), step('s3', '교체 승인', 'condition', 'todo', 2)],
+    edges: [{ id: 'e1', workflowId: 'w1', sourceStepId: 's1', targetStepId: 's2', createdAt: T }, { id: 'e2', workflowId: 'w1', sourceStepId: 's2', targetStepId: 's3', createdAt: T }],
+  },
+  { id: 'w2', title: 'etcd 백업 확인', createdAt: T, updatedAt: T, steps: [], edges: [] },
+];
+const sheetDoc: SheetDoc = {
+  ...sheets[0],
+  tabs: [{
+    id: 't1', name: '서버', hidden: false, styles: [{ bold: true }], colWidths: {}, rowHeights: {}, merges: [], freeze: { rows: 1, cols: 0 },
+    cells: [
+      ['호스트', 'IP', '역할', 'CPU'], ['prod-a-m1', '10.0.0.11', 'control-plane', 16], ['prod-a-w1', '10.0.0.21', 'worker', 32], ['prod-a-w2', '10.0.0.22', 'worker', 32],
+    ].flatMap((row, r) => row.map((v, c) => ({ r, c, v, ...(r === 0 ? { s: 0 } : {}) }))),
+  }, { id: 't2', name: '스토리지', hidden: false, styles: [], colWidths: {}, rowHeights: {}, merges: [], freeze: { rows: 0, cols: 0 }, cells: [] }],
+};
+const llmSettings: { data: LlmSettings; purposes: string[] } = {
+  data: {
+    language: 'ko', analyzerBackend: 'local_llm', embeddingModel: 'bge-m3',
+    profiles: [
+      { name: 'local', provider: 'ollama', baseUrl: 'http://ollama:11434', model: 'qwen2.5-coder:7b', apiKeyRef: '', timeoutSeconds: 60, maxConcurrency: 2, enabled: true },
+      { name: 'corp', provider: 'openai_compat', baseUrl: 'https://llm.corp.local', model: 'corp-70b', apiKeyRef: 'corp-key', timeoutSeconds: 120, maxConcurrency: 4, enabled: true },
+    ],
+    routing: { chat: { primary: 'corp', fallback: 'local' }, analysis: { primary: 'local', fallback: null } },
+  },
+  purposes: ['chat', 'analysis'],
+};
+const llmHealth: { data: LlmHealthEntry[] } = {
+  data: [
+    { profile: 'local', provider: 'ollama', enabled: true, baseUrl: 'http://ollama:11434', status: 'online', model: 'qwen2.5-coder:7b', detail: '', latencyMs: 42, modelReady: true },
+    { profile: 'corp', provider: 'openai_compat', enabled: true, baseUrl: 'https://llm.corp.local', status: 'offline', model: 'corp-70b', detail: 'connect timeout', latencyMs: 0 },
+  ],
+};
+const llmCredentials: { data: LlmCredentialSummary[] } = { data: [{ name: 'corp-key', hint: 'sk-…9f2a', createdAt: T }] };
+const pod = (name: string, ns: string, node: string, phase: string, color: 'green' | 'amber' | 'red', restarts = 0) => ({
+  name, namespace: ns, node, phase, statusColor: color, restarts, ready: color === 'green' ? '1/1' : '0/1', qos: 'Burstable',
+  controlledBy: 'ReplicaSet', ageSeconds: 86400 * 3, containers: [{ name: name.split('-')[0], color, state: phase }],
+});
+const pods: K8sPodsResponse = {
+  count: 4, truncated: false, metricsAvailable: false,
+  items: [
+    pod('api-7d9f-x2k4l', 'app', 'prod-a-w1', 'Running', 'green'), pod('api-7d9f-q8z1m', 'app', 'prod-a-w2', 'Running', 'green'),
+    pod('batch-5c6d-p0w2r', 'batch', 'prod-a-w2', 'CrashLoopBackOff', 'red', 12), pod('coredns-6f4b-ab12c', 'kube-system', 'prod-a-m1', 'Running', 'green'),
+  ],
+};
+const namespaces: K8sResourceListResponse = {
+  kind: 'namespaces', count: 3, truncated: false,
+  items: ['app', 'batch', 'kube-system'].map((name) => ({ name, summary: 'Active', ageSeconds: 86400 * 90 })),
+};
 const guide = (id: string, title: string, category: string, sortOrder: number, parentId: string | null = null) => ({
   id, parentId, title, category, priority: 'medium', status: 'published', author: '김운영', sortOrder,
   content: `<h2>${title}</h2><p>절차와 확인 항목을 정리한다.</p>`, createdAt: T, updatedAt: T,
@@ -248,6 +302,18 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/jira/weekly-report/settings': weeklySettings,
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
+  'GET /api/v1/me/ns-prefs': { recentLimit: 5, clusters: [] },
+  [`GET /api/v1/k8s/${PROD}/resources-capabilities`]: { capabilities: {} },
+  [`GET /api/v1/k8s/${PROD}/kind-availability`]: { kinds: {} },
+  'GET /api/v1/workflows': { data: workflows },
+  'GET /api/v1/sheets/s1': sheetDoc,
+  'GET /api/v1/llm/settings': llmSettings,
+  'GET /api/v1/llm/health': llmHealth,
+  'GET /api/v1/llm/usage': { data: [] },
+  'GET /api/v1/llm/credentials': llmCredentials,
+  [`GET /api/v1/k8s/${PROD}/pods`]: pods,
+  [`GET /api/v1/k8s/${PROD}/resources/namespaces`]: namespaces,
+  'GET /api/v1/commands': { data: [], total: 0 },
   'GET /api/v1/work-guides': workGuides,
   'GET /api/v1/docs/index': docIndex,
   'GET /api/v1/docs/index/summary': docIndexSummary,
