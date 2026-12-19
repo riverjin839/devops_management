@@ -97,9 +97,10 @@ jobs:
         run: python scripts/visual/screenshot_diff.py prepare
 
       - name: Start frontends (head :5173, base :5174 — 둘 다 /api → :8000)
+        # --host 127.0.0.1: 지정하지 않으면 vite 는 localhost 에 붙는데, 러너에서는 그게 ::1 로 풀려 127.0.0.1 로 닿지 않는다.
         run: |
-          (cd frontend && nohup npx vite --port 5173 --strictPort > /tmp/vite-head.log 2>&1 &)
-          (cd ../base/frontend && nohup npx vite --port 5174 --strictPort > /tmp/vite-base.log 2>&1 &)
+          (cd frontend && nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite-head.log 2>&1 &)
+          (cd ../base/frontend && nohup npx vite --host 127.0.0.1 --port 5174 --strictPort > /tmp/vite-base.log 2>&1 &)
           for port in 5173 5174; do
             for i in $(seq 1 60); do curl -sf "http://127.0.0.1:$port" >/dev/null && break; sleep 2; done
             curl -sf "http://127.0.0.1:$port" >/dev/null || (cat /tmp/vite-*.log; exit 1)

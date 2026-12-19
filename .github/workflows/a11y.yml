@@ -86,7 +86,7 @@ jobs:
       - name: Start frontend (vite dev, /api → :8000 proxy)
         working-directory: frontend
         run: |
-          nohup npx vite --port 5173 --strictPort > /tmp/vite.log 2>&1 &
+          nohup npx vite --host 127.0.0.1 --port 5173 --strictPort > /tmp/vite.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:5173 >/dev/null && break; sleep 2; done
           curl -sf http://127.0.0.1:5173 >/dev/null || (cat /tmp/vite.log; exit 1)
 
