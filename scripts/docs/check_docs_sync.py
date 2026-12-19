@@ -5,7 +5,7 @@
 CI 를 실패시켜 "기능은 추가됐는데 문서는 안 고친" 드리프트를 조기에 잡는다.
 
 검사 항목:
-  1. frontend/src/App.tsx 의 모든 라우트가 docs/SCREENS.md 에 섹션으로 존재하는가
+  1. frontend/src/App.tsx 의 모든 라우트가 docs/screens/*.md 화면 파일에 있고, 모든 화면 파일이 docs/SCREENS.md 색인에 링크됐는가
   2. backend/app/routers/*.py 가 CODE_MAP.md 에 언급되는가
   3. frontend/src/pages/*.tsx 가 CODE_MAP.md 에 언급되는가
   4. docs/ 최상위 *.md 가 docs/README.md 인덱스에 링크되어 있는가
@@ -53,14 +53,19 @@ def fail(msgs: list[str]) -> None:
 
 def check_screens(errors: list[str]) -> None:
     app_tsx = (ROOT / "frontend/src/App.tsx").read_text(encoding="utf-8")
-    screens = (ROOT / "docs/SCREENS.md").read_text(encoding="utf-8")
+    index = (ROOT / "docs/SCREENS.md").read_text(encoding="utf-8")
+    files = sorted((ROOT / "docs/screens").glob("*.md"))
+    screens = "\n".join(f.read_text(encoding="utf-8") for f in files)
     routes = sorted(set(re.findall(r'path="([^"]+)"', app_tsx)) - EXEMPT_ROUTES)
-    missing = [r for r in routes if f"`{r}`" not in screens]
-    for r in missing:
-        errors.append(
-            f"docs/SCREENS.md: 라우트 `{r}` 섹션 없음 (App.tsx 에 존재). "
-            "화면 명세 섹션을 추가하거나 EXEMPT_ROUTES 에 사유와 함께 등록."
-        )
+    for r in routes:
+        if f"`{r}`" not in screens:
+            errors.append(
+                f"docs/screens/: 라우트 `{r}` 화면 파일 없음 (App.tsx 에 존재). "
+                "docs/screens/<slug>.md 를 추가(헤딩에 `/route` 백틱)하거나 EXEMPT_ROUTES 에 사유와 함께 등록."
+            )
+    for f in files:
+        if f"(screens/{f.name})" not in index:
+            errors.append(f"docs/SCREENS.md: 화면 파일 docs/screens/{f.name} 이 색인에 링크되지 않음.")
 
 
 def check_code_map(errors: list[str]) -> None:
