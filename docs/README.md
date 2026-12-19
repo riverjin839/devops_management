@@ -1,6 +1,6 @@
 # 문서 색인 (docs)
 
-PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.md) ·
+PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.md)(1.99.0 이전은 [changelog/archive-v1.0-1.99.md](changelog/archive-v1.0-1.99.md)) ·
 [CONTRIBUTING](../CONTRIBUTING.md) · [SECURITY](../SECURITY.md) 도 함께 참고.
 
 ## 운영 / 사용

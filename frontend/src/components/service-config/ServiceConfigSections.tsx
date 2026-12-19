@@ -210,11 +210,10 @@ interface Props {
   hints: Record<string, ServiceConfigRuleResult[]>;
   /** 키별 열린 알람·최근 변경(LINUX — 노드 파라미터 에이전트). */
   signals?: Record<string, ServiceConfigKeySignal>;
-  signalHref?: (key: string) => string;
 }
 
 export function ServiceConfigSections({
-  sections, groupMode, versionLabel, editable, lockReason, initial, draft, onChange, hints, signals, signalHref,
+  sections, groupMode, versionLabel, editable, lockReason, initial, draft, onChange, hints, signals,
 }: Props) {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const toggle = (name: string) => setCollapsed((s) => {
@@ -309,7 +308,7 @@ export function ServiceConfigSections({
                           <td className={`${TD} text-xs text-muted-foreground`}>{RESTART_LABEL[r.restartScope] ?? r.restartScope}</td>
                           <td className={TD}>
                             {st ? <StatusBadge variant={st.variant} label={st.label} /> : <span className="text-xs text-muted-foreground">일치</span>}
-                            <KeySignal paramKey={r.key} signal={signals?.[r.key]} href={signalHref?.(r.key)} />
+                            <KeySignal signal={signals?.[r.key]} />
                           </td>
                         </tr>
                       );

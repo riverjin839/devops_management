@@ -65,8 +65,14 @@ spec:
             - name: kubeconfig
               mountPath: /root/.kube
               readOnly: true
+            {{- with .Values.backend.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
       volumes:
         - name: kubeconfig
           secret:
             secretName: kubeconfig-secret
             optional: true
+        {{- with .Values.backend.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}

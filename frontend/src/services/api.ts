@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, CheckLog, SummaryStats, ApiResponse, PaginatedResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, MetricQueryResult, MetricSparklineResult, ClusterItem, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ClusterTrendsResponse, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, ClusterStatusBreakdown, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, HealthCheckRunResult, AddonCheckRunResult, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, CheckLog, SummaryStats, ApiResponse, PaginatedResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, ClusterItem, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, TopologyTraceRequest, TopologyTraceResponse, TrendDigest, TrendItem, TrendSource, ReleaseNotesResponse, CheckMatrixItem, CheckMatrixItemInput, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixSettings, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixCatalog, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemSourceConfig, CheckMatrixItemDetail, ClusterStatusBreakdown, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, HealthCheckRunResult, AddonCheckRunResult, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -939,17 +939,6 @@ export const promqlApi = {
     api.get<{ data: MetricCard[] }>('/promql/cards', {
       params: category ? { category } : {},
     }),
-  createCard: (data: Partial<MetricCard>) =>
-    api.post<MetricCard>('/promql/cards', data),
-  updateCard: (id: string, data: Partial<MetricCard>) =>
-    api.put<MetricCard>(`/promql/cards/${id}`, data),
-  deleteCard: (id: string) => api.delete(`/promql/cards/${id}`),
-  querySparkline: (id: string) =>
-    api.get<MetricSparklineResult>(`/promql/query/${id}/sparkline`),
-  queryAll: () =>
-    api.get<MetricQueryResult[]>('/promql/query/all'),
-  testQuery: (promql: string) =>
-    api.post<MetricQueryResult>('/promql/query/test', { promql }),
   health: () =>
     api.get<{ status: string; detail?: string }>('/promql/health', { timeout: 5000 }),
 };
@@ -1434,23 +1423,6 @@ export const nodeImagesApi = {
       { signal, timeout },
     );
   },
-};
-
-export const clusterTrendsApi = {
-  // per-node 메트릭 추이. metrics/nodes 는 콤마 구분 문자열로 전달.
-  get: (
-    clusterId: string,
-    params: { range: string; metrics: string[]; nodes: string[] }
-  ) =>
-    api.get<ClusterTrendsResponse>(`/k8s/${clusterId}/trends`, {
-      params: {
-        range: params.range,
-        metrics: params.metrics.join(','),
-        nodes: params.nodes.join(','),
-      },
-      // 서버가 지표를 병렬 질의해 25초 안에 끝낸다(D-184) — 여유 10초.
-      timeout: 35_000,
-    }),
 };
 
 
@@ -2046,29 +2018,6 @@ export const architectureDocsApi = {
     api.put<import('@/types').ArchDocSchedule>('/architecture-docs/schedule', data),
 };
 
-// K8s Events API (kubewatch 웹훅 수신 이벤트 조회)
-export const k8sEventsApi = {
-  list: (params?: {
-    clusterId?: string;
-    severity?: string;
-    resourceKind?: string;
-    limit?: number;
-    offset?: number;
-    /** 이전 페이지 nextCursor — 주면 offset 은 무시된다(키셋 "더 보기"). */
-    cursor?: string;
-  }) => api.get<import('@/types').K8sEventListResponse>('/events/', { params }),
-  /** 심각도별 건수 — 목록의 심각도 필터·limit 과 무관한 서버 집계(D-111). */
-  stats: (clusterId?: string | null) =>
-    api.get<import('@/types').K8sEventStats>('/events/stats', {
-      params: clusterId ? { cluster_id: clusterId } : {},
-    }),
-  delete: (id: string) => api.delete(`/events/${id}`),
-  getAnalysis: (id: string) =>
-    api.get<{ data: import('@/types').AlertIncidentAnalysis }>(`/events/${id}/analysis`),
-  triggerAnalysis: (id: string) =>
-    api.post<{ ok: boolean; status: string; detail?: string }>(`/events/${id}/analyze`),
-};
-
 // Trend Digest API
 export const trendsApi = {
   /** 단건 수집(구 서버 폴백) — 전 소스를 다 모은 뒤 한 번에 응답한다. 화면은 `collectStreamUrl` 을 먼저 쓴다. */
@@ -2614,58 +2563,6 @@ export const notificationsApi = {
     api.put<import('@/types').NotificationDeliverySettings>('/notifications/delivery-settings', data),
 };
 
-// ── Observability (관측 스택 지표) ──────────────────────────────
-// 주의: 요청 인터셉터는 **body 만** camelCase→snake_case 로 바꾼다(쿼리 파라미터는 그대로
-// 나간다). 그래서 아래 params 는 처음부터 snake_case 로 적는다.
-export const observabilityApi = {
-  modules: () => api.get<import('@/types').ObservabilityModule[]>('/observability/modules'),
-
-  // include_disabled=true — "사용 안 함" 지표도 받아 화면에서 다시 켤 수 있게 한다(D-186).
-  metrics: (module?: string, includeDisabled = true) =>
-    api.get<import('@/types').ObservabilityMetric[]>('/observability/metrics', {
-      params: { ...(module ? { module } : {}), include_disabled: includeDisabled },
-    }),
-  // 저장 전 PromQL 시험 조회(D-186) — 조회일 뿐 실행이 아니라 실행 로그 없이 인라인 결과만.
-  previewMetric: (clusterId: string, query: string) =>
-    api.post<import('@/types').ObservabilityPreviewResult>('/observability/metrics/preview', {
-      clusterId, query,
-    }),
-  // push 스냅샷 "오래됨" 기준(D-183). PUT 은 admin.
-  settings: () => api.get<import('@/types').ObservabilitySettings>('/observability/settings'),
-  updateSettings: (data: import('@/types').ObservabilitySettings) =>
-    api.put<import('@/types').ObservabilitySettings>('/observability/settings', data),
-  createMetric: (data: import('@/types').ObservabilityMetricInput) =>
-    api.post<import('@/types').ObservabilityMetric>('/observability/metrics', data),
-  updateMetric: (id: string, data: Partial<import('@/types').ObservabilityMetricInput>) =>
-    api.put<import('@/types').ObservabilityMetric>(`/observability/metrics/${id}`, data),
-  deleteMetric: (id: string) => api.delete(`/observability/metrics/${id}`),
-
-  metricValues: (module: string, clusterId?: string | null) =>
-    api.get<import('@/types').ObservabilityMetricValuesResponse>('/observability/metrics/values', {
-      params: { module, ...(clusterId ? { cluster_id: clusterId } : {}) },
-    }),
-
-  promRules: (clusterId?: string | null, state?: string, q?: string) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/rules', {
-      params: {
-        ...(clusterId ? { cluster_id: clusterId } : {}),
-        ...(state && state !== 'all' ? { state } : {}),
-        ...(q ? { q } : {}),
-      },
-    }),
-  promTargets: (clusterId?: string | null, health?: string) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/targets', {
-      params: {
-        ...(clusterId ? { cluster_id: clusterId } : {}),
-        ...(health && health !== 'all' ? { health } : {}),
-      },
-    }),
-  promActiveAlerts: (clusterId?: string | null) =>
-    api.get<import('@/types').PromViewResponse>('/observability/prometheus/active-alerts', {
-      params: clusterId ? { cluster_id: clusterId } : undefined,
-    }),
-};
-
 export const opsCheckApi = {
   catalog: (clusterId: string) =>
     api.get<OpsCheckCatalogItem[]>(`/ops-checks/catalog/${clusterId}`),
@@ -3069,27 +2966,6 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance`, body),
   endMaintenance: (clusterId: string, windowId: string) =>
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
-};
-
-export const nodeParamWatchApi = {
-  rules: (clusterId?: string) =>
-    api.get<import('@/types').NodeParamRuleList>('/node-params/rules', { params: clusterId ? { cluster_id: clusterId } : {} }),
-  createRule: (body: import('@/types').NodeParamRuleInput) =>
-    api.post<import('@/types').NodeParamRule>('/node-params/rules', body),
-  updateRule: (id: string, body: import('@/types').NodeParamRuleInput) =>
-    api.put<import('@/types').NodeParamRule>(`/node-params/rules/${id}`, body),
-  deleteRule: (id: string) => api.delete(`/node-params/rules/${id}`),
-  nodes: (clusterId: string) =>
-    api.get<import('@/types').NodeParamClusterState>(`/node-params/clusters/${clusterId}/nodes`),
-  changes: (clusterId: string, params: { node?: string; param?: string; limit?: number } = {}) =>
-    api.get<{ items: import('@/types').NodeParamChange[] }>(`/node-params/clusters/${clusterId}/changes`, { params }),
-  deleteAgent: (clusterId: string, agentId: string) =>
-    api.delete(`/node-params/clusters/${clusterId}/agents/${agentId}`),
-  manifest: (clusterId: string) =>
-    api.get<import('@/types').NodeParamManifest>(`/node-params/clusters/${clusterId}/manifest`),
-  settings: () => api.get<import('@/types').NodeParamSettings>('/node-params/settings'),
-  updateSettings: (body: Partial<Omit<import('@/types').NodeParamSettings, 'tokenConfigured'>>) =>
-    api.put<import('@/types').NodeParamSettings>('/node-params/settings', body),
 };
 
 // ── Cilium 데이터패스 — Rust 노드 에이전트(pep-bpf-agent) 보고 기반. 맵 사용률·프로그램·지금 수집(SSE)·설정(JWT) ──

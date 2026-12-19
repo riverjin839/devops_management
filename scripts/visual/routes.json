@@ -5,13 +5,10 @@
     { "id": "home", "path": "/", "auth": true, "label": "홈" },
     { "id": "clusters", "path": "/clusters", "auth": true, "label": "클러스터 상세" },
     { "id": "cluster-manage", "path": "/cluster-manage", "auth": true, "label": "클러스터 관리" },
-    { "id": "k8s-events", "path": "/k8s-events", "auth": true, "label": "K8s 이벤트" },
-    { "id": "observability", "path": "/observability", "auth": true, "label": "관측 지표" },
     { "id": "node-specs", "path": "/node-specs", "auth": true, "label": "노드 스펙" },
     { "id": "playbooks", "path": "/playbooks", "auth": true, "label": "플레이북" },
     { "id": "tasks-mgmt", "path": "/tasks-mgmt", "auth": true, "label": "업무 보드" },
     { "id": "weekly-report", "path": "/weekly-report", "auth": true, "label": "주간보고" },
-    { "id": "ops-checks", "path": "/ops-checks", "auth": true, "label": "운영 점검" },
     { "id": "documents", "path": "/documents", "auth": true, "label": "문서" },
     { "id": "settings", "path": "/settings", "auth": true, "label": "설정" }
   ]
