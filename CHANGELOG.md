@@ -9,7 +9,69 @@
 
 ## [Unreleased]
 
-1.169.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+1.174.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [1.174.1] - 2026-12-19
+
+### Added
+- **관측 카탈로그 ▸ K8S 7계층 신호 시드** — 관측 카탈로그에 「K8S 7계층」 모듈과 기본 신호 24개(카테고리 L1~L7 — node-exporter·kube-state-metrics·cilium·ingress-nginx·coredns·blackbox·cert-manager)를 모듈을 처음 넣는 부팅에 한 번 시드한다(운영자가 지운 신호는 되살리지 않음). 관측 지표 화면이 제거돼(1.168.1) 계층 화면은 이 PR 에서 뺐고, 목표·완료 기준·금지선과 화면 목업은 `docs/OBSERVABILITY_7LAYER_PLAN.md` 에 남겼다.
+
+### Changed
+- **표 규격 통일(D-267)** — 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts`(`SHEET_TH`·`SHEET_TD`·`SHEET_TD_TOP`)로 모았다. DevOps Manager·서비스 구성·외부 서비스·DC 인벤토리·공통 서비스·TCPDUMP 등 20개 파일의 표가 같은 머리글 높이·배경·정렬로 보인다. CI 가 `scripts/ui/check_sheets.py` 로 파일별 지역 `TH/TD` 정의를 막는다.
+
+## [1.174.0] - 2026-12-19
+
+### Added — TCPDUMP 여러 지점 동시 캡처
+- K8S 클러스터 ▸ 진단 ▸ **TCPDUMP**(`/manager/clusters/:id/tcpdump`) — 출발지·경유지 노드와 백엔드 파드에서 동시에 tcpdump 를 뜨고,
+  출발 포트를 고정한 테스트 호출(nc·curl·직접)로 호출 × 지점 시트를 만들어 유실 구간("lb → api-a 구간 유실")·RST·파드 응답 없음을 판정한다.
+  단계 칩(SSE)·명령 미리보기·클러스터별 프리셋(자격증명 없음). API `POST /topology-trace/tcpdump/multi/{plan,stream}`·`/tcpdump/pods`·`GET|PUT /tcpdump/presets`,
+  서비스 `services/tcpdump_multi.py`, 감사 `tcpdump.multi`·`tcpdump.presets`. 패킷 흐름 분석 ▸ 원격 tcpdump 탭에서 링크.
+- `StepRail` `orientation="horizontal"` — 한 줄 단계 칩 + 화살표(현재 = 강조색 채움, 끝남 = 옅은 강조색, 이후 = 회색 테두리).
+- **ⓘ 아이콘 없앰** — `InfoHint` 가 아이콘을 그리지 않고, 놓인 자리의 라벨·머리글·제목에 hover·키보드 포커스 툴팁을 붙인다(214곳 호출부는 그대로, 스크린리더는 `aria-describedby`).
+- **모서리 기본 둥글게** — 버튼·입력 6px, 카드·대화상자 8px. 저장돼 있던 「각진」은 1회 둥근 모서리로 옮기고, 각진 모양은 설정 > 화면 「모서리」에서 고른다.
+- **라벨·표 머리글 굵게** — 머리글 상수 27·`<th>` 92·필드 라벨 203곳을 `font-semibold text-foreground` 로.
+- **상태 원 대신 색 글자** — `LevelIcon` 을 없애고 DevOps Manager·K8S 인스펙터·Ansible 결과·K8S 변경·관계 표의 상태 열을 걷었다. 이상 행은 이름·사유가 상태색 글자(스크린리더용 레벨 이름 포함). 글자가 있는 `StatusBadge` 도 원을 그리지 않는다.
+- 남은 것: 글자 없이 상태 원만 쓰는 자리(`CIRCLE_ICON`·`StatusDot`·`StatusIcon` 등 약 60개 파일)는 2차에서 자리별로 바꾼다.
+
+## [1.173.0] - 2026-12-19
+
+### Changed — K8S MANAGER ▸ NIC 탭 캔버스 반영
+- NIC 탭 빛 번짐에서 바이올렛을 뺐다(파랑·청록 두 겹, `NIC_GLOW_BG`). 랜딩 배경은 그대로.
+- 클러스터 선택 메뉴를 반투명(카드 40% + 배경 흐림)으로 바꾸고, 폭은 고정 240px 대신 트리거 폭에 맞춘다.
+
+## [1.172.0] - 2026-12-19
+
+### Added — 어시스턴트 `doc_get` 도구·`docs_search` 필터
+- `docs_search` 필터 `kind`(종류 목록)·`service`(서비스·클러스터 이름 일부 — 서비스 축이 생기기 전까지 분류·제목에서 찾음).
+- 새 도구 `doc_get`(지식, 읽기) — 문서 본문을 절(`heading`, 인용의 절 경로 그대로)·줄 범위(`lines` 12-30)로 읽는다. HTML 문서는 제목을 살린 평문으로 읽고, 가시 범위는 열람 화면과 같다. 읽은 부분도 「인용 문서」 시트에 절·줄 범위로 남는다.
+- 유형 필터는 유형 축(설계 `documents-hub` §7 결정 3) 뒤로 미룬다.
+
+## [1.171.1] - 2026-12-19
+
+### Removed — K8S MANAGER 「모든 문제」 탭
+- K8S MANAGER 탭줄에서 「모든 문제」를 뺐다(탭 = 상태 · 구성 · NIC). 문제는 상태 탭 클러스터 시트(문제 먼저)와 클러스터 화면 상태 탭에서 본다.
+  옛 주소 `/manager?tab=issues` 는 상태 탭으로 열린다.
+
+## [1.171.0] - 2026-12-19
+
+### Changed
+- **움직임은 최소, 반응은 즉시** — 툴팁은 앱 전체가 한 그룹이라 머리글 ⓘ 를 훑을 때 첫 툴팁만 기다리고 이후는 바로 열린다. 버튼(`ui/button`·Manager `BTN`)은 누르는 동안 색이 한 단계 짙어진다. 진행 막대는 width 대신 transform 으로 움직이고 0.5초에서 0.3초로 짧아졌다. CIDR 계산기 슬라이더 채움은 손을 바로 따라온다. 디자인 스킬 `pep-ui-design` 원칙 4·`DESIGN_SYSTEM.md` §7(코드 토큰 값으로 정정).
+
+### Fixed
+- **토스트가 읽는 중에 사라짐** — 마우스·포커스가 토스트 위에 있는 동안 자동 닫기를 멈춘다(오류 토스트의 요청 ID 복사 중 사라지던 문제). 닫힐 때는 들어올 때보다 짧은 퇴장 애니메이션이 붙는다.
+
+## [1.170.1] - 2026-12-19
+
+### Removed
+- **미사용 클러스터 상세 화면 코드 정리** — 2026-12-02 클러스터 화면 「개요」 탭에서 빠진 뒤 어디서도 열리지 않던 `ClusterDetailPage.tsx` 와 그 화면만 쓰던 코드(`components/ops-check/`, `components/dashboard/` 의 애드온·현황 아이템 카드·점검 이력 히트맵, `hooks/useClusterItems.ts`, 관련 hook 15개·API 함수 20개·타입 15개)를 지웠다. 화면 동작 변화는 없다(`/clusters` 는 그대로 노드 탭으로 이동). 백엔드 API 는 그대로다.
+- **미사용 예전 홈 대시보드 코드 정리** — 라우트에 연결되지 않던 `HomeDashboard.tsx` 와 그 화면만 쓰던 코드(점검 매트릭스 표·항목 등록 마법사·설정·도움말·수행 로그 창, 당일 스케줄·주간 진행 현황·월간 달력·담당자별 할일, `homeStore`·`useServiceCatalog`·`Sparkline`·`i18n/format`·`statusColors`, 쓰이지 않던 hook·API 함수·타입)를 지웠다. 설정 ▸ 화면 UI 설정에서 아무 화면에도 영향을 주지 않던 항목(기본 홈 탭·스케줄 배경색·주간 막대 투명도/글자색·실행 로그 표시)을 뺐다. 백엔드 API 는 그대로다.
+
+## [1.170.0] - 2026-12-19
+
+### Added — K8S MANAGER ▸ NIC 탭 DIFF(설정 묶음)
+- 시트 머리 행에 「전체 | DIFF」 탭. DIFF 는 Ring·채널·LACP 설정이 같은 NIC 를 한 줄로 묶어(전체 탭과 같은 열) 설정이 몇 갈래인지 보여 주고,
+  노드 이름은 이어지는 번호를 한 줄로 접었다가 ⌄ 로 펼친다. 줄을 누르면 전체 탭이 그 묶음만 보인다(띠의 × 로 해제).
+- 머리 행의 「노드 N · NIC N · 보고 시각」 글자와 머리글 옆 필터 값·정렬 화살표를 뺐다 — 정렬·필터가 걸린 열은 머리글 색으로 표시.
 
 ### Added
 - **K8S 인스펙터 ▸ 모범 사례** — 워크로드(Deployment·StatefulSet·DaemonSet·CronJob) 파드 템플릿을 규칙 9개(root 실행·특권·호스트 네임스페이스·hostPath 쓰기·limits/requests 없음·readiness 없음·latest 태그·PDB 없음)로 판정한다. 문제만 시트로, 정상은 접는다. 규칙 끄기·제외 네임스페이스는 「규칙」(admin, AppSetting `k8s_audit.settings`).

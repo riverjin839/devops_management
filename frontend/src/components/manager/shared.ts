@@ -1,14 +1,14 @@
 import { CLUSTER_BASE } from '@/lib/clusterHref';
-import type { ManagerCluster, ManagerDevopsKind, ManagerDevopsRow, ManagerLevel, OperationLevelItem } from '@/types';
+import type { ManagerCluster, ManagerDevopsKind, ManagerLevel, OperationLevelItem } from '@/types';
+export { SHEET_TH, SHEET_TD } from '@/components/ui/sheet';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
 export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning: '경고', critical: '위험', unknown: '알 수 없음' };
+/** 레벨 글자색(D-266) — 상태 원 대신 이상만 색 글자. 정상은 색 없음, 알 수 없음은 흐림. */
+export const LEVEL_TEXT: Record<ManagerLevel, string> = { ok: '', unknown: 'text-muted-foreground', warning: 'text-status-warning', critical: 'text-status-critical' };
 
-export const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-export const BTN_PRIMARY = 'inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
-/** 시트(엑셀형 표) 머리글·칸 — DESIGN_SYSTEM §12.12.4. Manager 화면 표와 같은 밀도. */
-export const SHEET_TH = 'whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-medium text-muted-foreground';
-export const SHEET_TD = 'border-b border-border px-3 py-1.5 align-middle';
+export const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors disabled:opacity-50';
+export const BTN_PRIMARY = 'inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors disabled:opacity-50';
 
 export function sortClusters(list: ManagerCluster[]): ManagerCluster[] {
   return [...list].sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || a.name.localeCompare(b.name));
@@ -85,16 +85,3 @@ export const DEVOPS_KINDS: { key: ManagerDevopsKind; label: string; short: strin
 ];
 export const devopsKind = (k: ManagerDevopsKind) => DEVOPS_KINDS.find((x) => x.key === k) ?? DEVOPS_KINDS[0];
 export const devopsHref = (kind: ManagerDevopsKind, id: string) => `/manager/devops/${kind}/${id}`;
-
-export function collectDevopsIssues(items: ManagerDevopsRow[]): IssueRow[] {
-  return items.filter((s) => s.level !== 'ok').map((s) => ({
-    level: s.level, cluster: 'DevOps', target: `${s.name} (${devopsKind(s.kind).short})`,
-    text: s.reasons.join(' · ') || '상태 확인 필요',
-    to: devopsHref(s.kind, s.id),
-  }));
-}
-
-/** 클러스터 문제 + DevOps 관리 서비스 문제(위치 「DevOps」) — 「모든 문제」 탭. */
-export function allIssues(clusters: ManagerCluster[], devops: ManagerDevopsRow[]): IssueRow[] {
-  return [...collectIssues(clusters), ...collectDevopsIssues(devops)].sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
-}

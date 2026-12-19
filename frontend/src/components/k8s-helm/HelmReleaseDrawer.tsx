@@ -5,8 +5,8 @@ import { GitCompare, RotateCcw, X } from 'lucide-react';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, useModalA11y, useToast } from '@/components/common';
 import { LogViewer } from '@/components/common/LogViewer';
 import { ACTION_LABEL, ChangeDiff, shortTime } from '@/components/k8s-changes';
-import { LevelIcon } from '@/components/manager/badges';
-import { BTN, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { LevelSr } from '@/components/manager/badges';
+import { BTN, LEVEL_TEXT, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { fieldClass } from '@/components/ui/input';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useHelmDiff, useHelmHistory, useHelmRollback, useHelmValues } from '@/hooks/useHelmRelease';
@@ -95,7 +95,7 @@ export function HelmReleaseDrawer({ clusterId, namespace, name, onClose }: {
                             <tr key={r.revision}>
                               <td className={`${SHEET_TD} tabular-nums`}>v{r.revision}{isCurrent && <span className="ml-1 text-xs text-muted-foreground">현재</span>}</td>
                               <td className={SHEET_TD} title={r.description}>
-                                <span className="inline-flex items-center gap-1.5">{lv && <LevelIcon level={lv} />}{r.status}</span>
+                                <span className={lv ? LEVEL_TEXT[lv] : ''}>{r.status}{lv && <LevelSr level={lv} />}</span>
                               </td>
                               <td className={`${SHEET_TD} text-muted-foreground`}>{r.chart}</td>
                               <td className={`${SHEET_TD} text-muted-foreground`}>{r.appVersion}</td>

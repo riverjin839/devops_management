@@ -898,7 +898,7 @@ export function InfraTopologyPage() {
                     onSubmit={(e) => { e.preventDefault(); void handleTrace(); }}
                     className="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3 items-end"
                   >
-                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                    <label className="flex flex-col gap-1 text-xs text-foreground font-semibold">
                       Namespace
                       <input
                         value={traceNamespace}
@@ -907,7 +907,7 @@ export function InfraTopologyPage() {
                         className={cn(fieldClass, 'h-8 px-3 text-sm')}
                       />
                     </label>
-                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                    <label className="flex flex-col gap-1 text-xs text-foreground font-semibold">
                       대상 종류
                       <select
                         value={traceTargetType}
@@ -918,7 +918,7 @@ export function InfraTopologyPage() {
                         <option value="pod">pod</option>
                       </select>
                     </label>
-                    <label className="flex flex-col gap-1 text-xs text-muted-foreground">
+                    <label className="flex flex-col gap-1 text-xs text-foreground font-semibold">
                       대상 이름
                       <input
                         value={traceTargetName}

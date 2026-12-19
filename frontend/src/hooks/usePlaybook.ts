@@ -73,18 +73,6 @@ export function useDeletePlaybook() {
   });
 }
 
-export function useDashboardPlaybooks(clusterId: string) {
-  return useQuery({
-    queryKey: playbookKeys.dashboard(clusterId),
-    queryFn: async () => {
-      const { data } = await playbooksApi.getDashboard(clusterId);
-      return data?.data ?? [];
-    },
-    enabled: !!clusterId,
-    refetchInterval: 15000,
-  });
-}
-
 export function useToggleDashboard() {
   const queryClient = useQueryClient();
   const toast = useToastSafe();

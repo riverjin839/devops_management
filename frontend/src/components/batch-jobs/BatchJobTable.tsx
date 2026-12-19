@@ -121,18 +121,18 @@ export function BatchJobTable({
               <SortHeader label="상태" sortKey="status" current={sort} onChange={onSortChange} widthClass="w-[100px]" />
               <SortHeader label="잡" sortKey="name" current={sort} onChange={onSortChange} />
               {clusterMap && (
-                <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 w-[110px]">
+                <th className="px-3 py-2 text-left text-xs font-semibold text-foreground bg-secondary/40 w-[110px]">
                   클러스터
                 </th>
               )}
-              <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 w-[120px]">
+              <th className="px-3 py-2 text-left text-xs font-semibold text-foreground bg-secondary/40 w-[120px]">
                 타입
               </th>
-              <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 w-[110px]">
+              <th className="px-3 py-2 text-left text-xs font-semibold text-foreground bg-secondary/40 w-[110px]">
                 cron
               </th>
               <SortHeader label="최근 실행" sortKey="lastRunAt" current={sort} onChange={onSortChange} widthClass="w-[120px]" />
-              <th className="px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 w-[60px]">
+              <th className="px-3 py-2 text-left text-xs font-semibold text-foreground bg-secondary/40 w-[60px]">
                 실행
               </th>
             </tr>

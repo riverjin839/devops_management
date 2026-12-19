@@ -145,7 +145,7 @@ export function ProfileSetupDialog() {
     const msg = touched ? errors[key] : undefined;
     return (
       <div>
-        <label htmlFor={id} className="block text-xs font-medium text-muted-foreground mb-1">
+        <label htmlFor={id} className="block text-xs font-semibold text-foreground mb-1">
           {label}{required && <span className="text-status-critical ml-0.5" aria-hidden>*</span>}
         </label>
         <input

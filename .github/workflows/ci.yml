@@ -99,6 +99,10 @@ jobs:
       - name: Dialog adapter check
         run: python3 ../scripts/ui/check_dialogs.py
 
+      # D-267 — 표 머리글·칸 클래스는 공용 시트 상수(components/ui/sheet.ts)로만.
+      - name: Sheet constants check
+        run: python3 ../scripts/ui/check_sheets.py
+
       - name: Build
         run: npm run build
 

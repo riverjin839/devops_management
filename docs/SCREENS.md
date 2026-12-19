@@ -119,6 +119,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 서비스 아키텍처 | `/service-architecture` · `/service-architecture/:clusterId` | [`service-architecture.md`](screens/service-architecture.md) |
 | 서비스 모듈 관계도 | `/architecture` | [`architecture.md`](screens/architecture.md) |
 | 패킷 흐름 분석 | `/packet-flow` | [`packet-flow.md`](screens/packet-flow.md) |
+| TCPDUMP | `/manager/clusters/:clusterId/tcpdump` | [`manager-clusters-tcpdump.md`](screens/manager-clusters-tcpdump.md) |
 | CIDR Calculator | `/cidr` | [`cidr.md`](screens/cidr.md) |
 | 클러스터 주요 링크 | `/links` | [`links.md`](screens/links.md) |
 | mc 클라이언트 콘솔 | `/mc` | [`mc.md`](screens/mc.md) |

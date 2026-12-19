@@ -93,7 +93,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
 
   const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div>
-      <label className="block text-xs text-muted-foreground mb-1">{label}</label>
+      <label className="block text-xs text-foreground mb-1 font-semibold">{label}</label>
       {children}
     </div>
   );

@@ -2,17 +2,17 @@
 import { Link } from 'react-router-dom';
 import type { Server } from 'lucide-react';
 import type { ManagerAppRow, ManagerServiceRow } from '@/types';
-import { ConfigBadge, LevelIcon } from './badges';
-import { SERVICE_NAME, appHref, serviceHref } from './shared';
+import { cn } from '@/lib/utils';
+import { ConfigBadge, LevelSr } from './badges';
+import { SERVICE_NAME, appHref, serviceHref, LEVEL_TEXT } from './shared';
 
 export function ServiceLine({ clusterId, row }: { clusterId: string; row: ManagerServiceRow }) {
   const title = row.reasons.length ? row.reasons.join('\n') : row.key;
   return (
-    <div className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
-      <LevelIcon level={row.level} />
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
       <Link to={serviceHref(clusterId, row.key)} title={title}
-        className="truncate text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        {SERVICE_NAME[row.key] ?? row.key}
+        className={cn('truncate hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', LEVEL_TEXT[row.level] || 'text-foreground')}>
+        {SERVICE_NAME[row.key] ?? row.key}<LevelSr level={row.level} />
       </Link>
       <span className="flex items-center gap-1">
         <ConfigBadge n={row.driftNodes} />
@@ -24,11 +24,10 @@ export function ServiceLine({ clusterId, row }: { clusterId: string; row: Manage
 export function AppLine({ row }: { row: ManagerAppRow }) {
   const title = row.reasons.length ? row.reasons.join('\n') : `${row.name} (${row.namespace})`;
   return (
-    <div className="grid grid-cols-[18px_minmax(0,1fr)] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
-      <LevelIcon level={row.level} />
+    <div className="py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
       <Link to={appHref(row.id)} title={title}
-        className="flex min-w-0 items-center gap-1.5 text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="truncate hover:underline">{row.name}</span>
+        className={cn('flex min-w-0 items-center gap-1.5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', LEVEL_TEXT[row.level] || 'text-foreground')}>
+        <span className="truncate hover:underline">{row.name}<LevelSr level={row.level} /></span>
         <span className="shrink-0 rounded-md border border-border px-1 text-xs text-muted-foreground">{row.namespace}</span>
       </Link>
     </div>
@@ -39,7 +38,6 @@ export function OkFold({ n, label, icon: Icon, showLabel, onOpen }: { n: number;
   return (
     <button type="button" onClick={onOpen} aria-expanded={false}
       className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <LevelIcon level="ok" />
       {showLabel && <span className="inline-flex items-center gap-1.5 text-foreground"><Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />{label}</span>}
       <span className="text-xs text-muted-foreground">정상 {n}개</span>
     </button>

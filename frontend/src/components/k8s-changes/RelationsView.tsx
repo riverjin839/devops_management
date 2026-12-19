@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
-import { LevelIcon } from '@/components/manager/badges';
-import { SHEET_TD, SHEET_TH } from '@/components/manager/shared';
+import { SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
 import type { K8sRelationGroup, K8sRelationItem } from '@/types';
 import { kindLabel, RELATION_LEVEL } from './shared';
 
@@ -23,7 +22,6 @@ export function RelationsView({ groups, loading, error, onRetry, canOpen, onOpen
         <thead className="sticky top-0">
           <tr>
             <th className={SHEET_TH}>관계</th>
-            <th className={SHEET_TH} aria-label="상태" />
             <th className={SHEET_TH}>대상</th>
             <th className={SHEET_TH}>상태</th>
           </tr>
@@ -34,7 +32,6 @@ export function RelationsView({ groups, loading, error, onRetry, canOpen, onOpen
               {g.items.map((it, i) => (
                 <tr key={`${it.kind}/${it.name}/${i}`} className="hover:bg-secondary/40">
                   <td className={`${SHEET_TD} whitespace-nowrap text-muted-foreground`}>{i === 0 ? g.label : ''}</td>
-                  <td className={`${SHEET_TD} w-6`}><LevelIcon level={RELATION_LEVEL[it.level]} className="h-2.5 w-2.5" /></td>
                   <td className={SHEET_TD}>
                     <span className="mr-1.5 text-xs text-muted-foreground">{kindLabel(it.kind)}</span>
                     {canOpen(it.kind) && it.name !== '—' ? (
@@ -45,7 +42,7 @@ export function RelationsView({ groups, loading, error, onRetry, canOpen, onOpen
                     ) : <span>{it.name}</span>}
                   </td>
                   <td className={`${SHEET_TD} whitespace-nowrap`} title={it.note || undefined}>
-                    <span className={it.level === 'ok' ? 'text-muted-foreground' : 'text-foreground'}>{it.status}</span>
+                    <span className={it.level === 'ok' ? 'text-muted-foreground' : LEVEL_TEXT[RELATION_LEVEL[it.level]]}>{it.status}</span>
                     {it.note && <span className="ml-2 text-xs text-muted-foreground">{it.note}</span>}
                   </td>
                 </tr>

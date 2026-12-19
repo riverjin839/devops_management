@@ -13,7 +13,7 @@ export function NodesTab({ rows }: { rows: InspectNodeRow[] }) {
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full text-left text-sm">
-        <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+        <thead className="sticky top-0 bg-card text-xs text-foreground font-semibold">
           <tr>
             <th className="py-1.5 pl-3 pr-3 font-medium">노드</th>
             <th className="py-1.5 pr-3 font-medium">비교 묶음</th>

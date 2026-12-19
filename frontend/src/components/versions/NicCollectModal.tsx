@@ -128,18 +128,18 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
           {/* SSH 자격증명 */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div>
-              <label htmlFor={usernameId} className="text-xs text-muted-foreground mb-1 block">SSH 사용자</label>
+              <label htmlFor={usernameId} className="text-xs text-foreground mb-1 block font-semibold">SSH 사용자</label>
               <input id={usernameId} value={username} onChange={(e) => setUsername(e.target.value)}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={portId} className="text-xs text-muted-foreground mb-1 block">SSH 포트</label>
+              <label htmlFor={portId} className="text-xs text-foreground mb-1 block font-semibold">SSH 포트</label>
               <input id={portId} type="number" value={port} onChange={(e) => setPort(Number(e.target.value) || 22)}
                 min={1} max={65535}
                 className={cn(fieldClass, 'w-full h-7 px-2 text-sm font-mono')} />
             </div>
             <div>
-              <label htmlFor={parallelismId} className="text-xs text-muted-foreground mb-1 block"
+              <label htmlFor={parallelismId} className="text-xs text-foreground mb-1 block font-semibold"
                 title="동시에 여는 SSH 세션 수 상한(1~50). 노드 500대·동시 20이면 약 1분.">
                 동시 실행 수
               </label>
@@ -187,7 +187,7 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
           {/* 노드 선택 */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="text-xs text-muted-foreground">대상 노드 ({selected.size} / {nodes.length})</label>
+              <label className="text-xs text-foreground font-semibold">대상 노드 ({selected.size} / {nodes.length})</label>
               <div className="flex gap-1">
                 <button onClick={() => setSelected(new Set(nodes.map((n) => n.internalIp || n.name).filter(Boolean) as string[]))}
                   className="text-xs text-primary hover:underline">모두</button>

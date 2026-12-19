@@ -8,7 +8,7 @@
 - **목적 / UX**: North-South(외부→Ingress→Service→Pod) 또는 East-West(Pod↔Pod) 패킷 경로를 hop 단위로 추적해 각 hop의 정책/Identity/latency/error를 진단한다. Hubble flow 타임라인과 원격 tcpdump 캡처도 같은 화면에서 이어서 확인.
 - **UI 구성**:
   - `ClusterSidebar`는 `iconOnly` 단일선택.
-  - Target 구성 바(N-S/E-W 방향 토글, source/destination, protocol, port, path), 3-tab(경로 그래프/Hubble 플로우/원격 tcpdump).
+  - Target 구성 바(N-S/E-W 방향 토글, source/destination, protocol, port, path), 3-tab(경로 그래프/Hubble 플로우/원격 tcpdump). 원격 tcpdump 탭 위 「여러 지점 동시 캡처 — TCPDUMP」 링크 → [`manager-clusters-tcpdump.md`](manager-clusters-tcpdump.md).
   - `HopBreadcrumb`(hop 아이콘+verdict 색상) → `FlowGraph3D` + 선택 hop `HopDetailPanel`.
   - E-W 방향에서 pod-pair 패턴 인식 시 `/pod-bottleneck` 페이지로 prefill 이동하는 "병목 진단" 버튼(cross-link).
 - **Frontend**: `useClusters`; `useAbortableMutation` → `topologyTraceApi.packetFlowV2`; 하위 탭은 각각 자체 훅으로 `topologyTraceApi.hubbleFlows`/`tcpdumpRun`/`tcpdumpInterfaces` 호출(컴포넌트 내부, 페이지에서는 직접 호출 안 함).

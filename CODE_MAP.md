@@ -62,7 +62,6 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 | 기타 체커 (etcd/control_plane/system_pod/nexus/jenkins/keycloak/argocd) | `backend/app/services/checkers/*_checker.py` |
 | 체커 디스패처 + 상태 집계 | `backend/app/services/health_checker.py` |
 | Addon CRUD + 수동 트리거 | `backend/app/routers/health.py` |
-| Addon 카드 (dashboard) | `frontend/src/components/dashboard/AddonCard.tsx` |
 | 새 체커 추가 레시피 | 아래 "Recipes" 섹션 참고 |
 
 ### 업무 관리 게시판 (이슈·작업 통합)
@@ -114,15 +113,15 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 ### 모니터링 / 점검
 | 기능 | 위치 |
 |---|---|
-| 홈(플랫폼 현황) + check-matrix | `backend/app/routers/check_matrix.py` + `services/check_matrix_service.py`(그리드/항목상세/실행/수행로그, source_type: core_bundle/deep_check/addon/**batch_job/playbook**(D-066)/manual, `target_key` 대상 중복 판정 D-062) · `services/check_matrix_runbook.py`(셀별 실행 계획 — 실제 나가는 명령) + `models/check_matrix.py`(`CheckMatrixRun` 수행 로그 포함) → `frontend/src/pages/HomeDashboard.tsx`(예전 홈 — 지금 `/` 는 빈 상태 `HomePage.tsx`, 이 화면은 라우트 미연결) + `components/platform-status/`(`ExecTechBadge`/`TargetDuplicateBadge`, 주기 입력 `CronInput` + `lib/cron.ts`(검증·설명·다음 실행), 실행 피드백 `useRunFeedback` + 실행 로그 패널 `CheckMatrixRunLogPanel` ↔ `stores/checkMatrixLogStore.ts`(자동 열기 설정·대상)) (매뉴얼: `docs/CHECK_MATRIX_GUIDE.md`, 상용화 재검토: `docs/03-analysis/check-matrix-commercial-review.md`) |
-| 커스텀 점검 카드 (마법사에서 직접 만들기) | `check_matrix.py`(`POST /items` 의 `new_playbook`·`dedicated_definition`, `GET\|PUT /items/{id}/source-config`, `POST /items/preview` 의 플레이북 본문 + `check_mode`) + `check_matrix_service.py`(`create_playbook_card_targets` → `AnsiblePlaybookFile`+클러스터별 `Playbook`, `create_dedicated_definition`/`resolve_definition_for_item` → 행 전용 `DeepCheckDefinition`) + `services/playbook_executor.py`(`check_mode` = `ansible --check`) → `components/platform-status/CheckMatrixItemFormModal.tsx` |
-| 클러스터 상세(애드온 점검·현황 아이템·플레이북·점검 이력 — 구 `/cluster-overview` 통합) | `backend/app/routers/health.py` · `clusters.py` · `cluster_items.py` · `history.py` → `frontend/src/pages/ClusterDetailPage.tsx` (`/clusters/:clusterId`) |
+| check-matrix (점검 결과 — `/check-heatmap`) | `backend/app/routers/check_matrix.py` + `services/check_matrix_service.py`(그리드/항목상세/실행/수행로그, source_type: core_bundle/deep_check/addon/**batch_job/playbook**(D-066)/manual, `target_key` 대상 중복 판정 D-062) · `services/check_matrix_runbook.py`(셀별 실행 계획 — 실제 나가는 명령) + `models/check_matrix.py`(`CheckMatrixRun` 수행 로그 포함) → `components/platform-status/`(`ExecTechBadge`/`TargetDuplicateBadge`, 주기 입력 `CronInput` + `lib/cron.ts`(검증·설명·다음 실행), 실행 피드백 `useRunFeedback` ↔ `stores/checkMatrixLogStore.ts`) · 화면 `pages/CheckHeatmapPage.tsx`(`check-heatmap/CheckHeatmapGrid`)·`pages/CheckItemDetailPage.tsx` (매뉴얼: `docs/CHECK_MATRIX_GUIDE.md`, 상용화 재검토: `docs/03-analysis/check-matrix-commercial-review.md`) |
+| 커스텀 점검 카드 (마법사에서 직접 만들기) | `check_matrix.py`(`POST /items` 의 `new_playbook`·`dedicated_definition`, `GET\|PUT /items/{id}/source-config`, `POST /items/preview` 의 플레이북 본문 + `check_mode`) + `check_matrix_service.py`(`create_playbook_card_targets` → `AnsiblePlaybookFile`+클러스터별 `Playbook`, `create_dedicated_definition`/`resolve_definition_for_item` → 행 전용 `DeepCheckDefinition`) + `services/playbook_executor.py`(`check_mode` = `ansible --check`) → 화면 없음(등록 마법사 `CheckMatrixItemFormModal` 은 2026-12-19 제거 — API 만 남음) |
+| 클러스터 상세(애드온 점검·현황 아이템·플레이북·점검 이력 — 구 `/cluster-overview` 통합) | `backend/app/routers/health.py` · `clusters.py` · `cluster_items.py` · `history.py` → 화면 제거(2026-12-19 — `/clusters` 는 클러스터 화면 노드 탭으로 redirect) |
 | 일일 점검 리뷰 | `core_bundle_router.py` → `frontend/src/pages/DailyCheckReview.tsx` |
 | 항목 상세 (`/checks/:itemId`, R-4 6차 라운드 4단계) | `backend/app/routers/check_matrix.py`(`GET /items/{id}/detail`) + `check_definitions_router.py`(`GET /definitions?check_type=` — cluster_id 없이 글로벌+전 클러스터 오버라이드 조회) → `frontend/src/pages/CheckItemDetailPage.tsx`(정의·테스트·적용·실행방식·로그·히스토리 탭, `components/daily-check/DeepCheckDefinitionForm.tsx` 재사용(`hideScheduleCron`) + `components/platform-status/{CheckMatrixRunbookPanel,CheckMatrixRunLog,CheckMatrixHistoryPanel}.tsx` 재사용) |
 | 점검 히트맵 (`/check-heatmap`) | `GET /check-matrix/grid` 재사용 → `frontend/src/pages/CheckHeatmapPage.tsx` + `components/check-heatmap/`(`CheckHeatmapGrid` — 정사각형 셀·화면 맞춤·드래그 확대·Ctrl+휠, `CheckHeatmapSettingsPane` — 상태 색·임계치 바로가기, `heatmapModel.ts` — 셀 판정·영역 그룹) + `stores/checkHeatmapStore.ts`(개인 상태 색) |
 | Deep Check 정의/실행/수집 | `backend/app/routers/check_results_router.py` · `check_definitions_router.py`(정의별 이력/run/duplicate/preview) + `backend/app/services/registered_checks/`(UI 정의형 `custom_http`·`custom_kubectl`·`custom_promql` 포함) → `frontend/src/pages/DeepCheckSettings.tsx`(전 항목 검색/일괄 관리 — 단일 항목 편집은 `/checks/:itemId` 가 우선) (+ `components/daily-check/DeepCheckRunHistory.tsx`) |
-| 운영 점검 콘솔(레거시) | `backend/app/routers/ops_check.py` + `services/ops_check_service.py`(카탈로그·실행 소스 4종: deep_check/addon/batch_job/playbook — D-066 · `GET /ops-checks/summary` = `summarize` 클러스터 상태 아이콘 원천 → `hooks/useOpsCheck.ts` `useClusterCheckSummaries` · `components/common/ClusterCheckIcon.tsx`) → 화면 제거(2026-12-15 — `components/ops-check/` 의 `OpsRunProgressCard`·`OpsRunItemDetailModal` 만 남음) |
-| 클러스터 상세(종합 상태+원인) | `backend/app/routers/clusters.py`(`/status-breakdown`) + `services/cluster_status_service.py`(`recompute()` 단일 롤업) → `frontend/src/pages/ClusterDetailPage.tsx` |
+| 운영 점검 콘솔(레거시) | `backend/app/routers/ops_check.py` + `services/ops_check_service.py`(카탈로그·실행 소스 4종: deep_check/addon/batch_job/playbook — D-066 · `GET /ops-checks/summary` = `summarize` 클러스터 상태 아이콘 원천 → `hooks/useOpsCheck.ts` `useClusterCheckSummaries` · `components/common/ClusterCheckIcon.tsx`) → 화면 제거(2026-12-15, 남아 있던 `components/ops-check/` 도 2026-12-19 삭제) |
+| 클러스터 상세(종합 상태+원인) | `backend/app/routers/clusters.py`(`/status-breakdown`) + `services/cluster_status_service.py`(`recompute()` 단일 롤업) → 화면 제거(2026-12-19) |
 | K8s 실시간 이벤트 (kubewatch) | `backend/app/routers/k8s_events.py`(수신 직후 `analysis_hook.maybe_enqueue_analysis_for_k8s_event` 훅 + `/{id}/analysis`,`/analyze`, 심각도별 건수 `/stats`, 목록 `has_more`·키셋 `cursor` — `services/list_cursor.py`, 알람 목록 `/observability/alerts` 도 같은 커서) + `services/k8s_event_classifier.py` → 화면 제거(2026-12-15) |
 | Observability 지표 대시보드 (kube-prometheus-stack) | `backend/app/routers/observability.py`(조회 4종 `_visible_cluster` 테넌트 판정 — `cluster_id` 없으면 admin 만·그 외 422, 응답 `errors[]`·`stale`·`snapshot_age_sec`; 카탈로그 `POST`·`PUT`·`DELETE /modules`·`/metrics`(+`?include_disabled`, 감사 `observability.module.*`·`observability.metric.*`), `GET /metrics/{id}`, `POST /metrics/preview`(PromQL 미리 조회), `GET`·`PUT /settings`) + `services/observability/catalog_seed.py` · `services/observability/view_settings.py`(AppSetting `observability.settings.stale_minutes`) · `services/alertmanager_service.py` · `services/prometheus_service.py`(rules/targets/status) + `models/observability.py` → 화면 제거(2026-12-15) |
 | Pod 병목 진단 | `backend/app/routers/bottleneck.py`(`POST /run` · SSE `POST /run/stream`) + `services/bottleneck_probes/` → `frontend/src/pages/PodBottleneckPage.tsx` · `PodBottleneckDetailPage.tsx` |
@@ -166,6 +165,7 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 | Cilium BPF Trace | `backend/app/routers/cilium_trace.py` + `services/cilium_trace_service.py` · `hubble_client.py` → `frontend/src/pages/CiliumTracePage.tsx` |
 | **Cilium 데이터패스**(Rust 노드 에이전트 — 고정 BPF 맵 사용률 히트맵·설정 추천·프로그램 목록/기준 대비·「지금 수집」 SSE) | 에이전트 `agents/pep-bpf-agent/`(Rust — `bpf.rs` 읽기 전용 syscall · `collect.rs` 수집·그룹 축약 · `client.rs` 보고·long-poll·로그 · `sysinfo.rs` 커널 기능) · `backend/app/routers/cilium_datapath.py`(`ingest_router` 비인증 `/cilium-datapath/agent/{report,tasks,runs/{id}/log}` + 조회·`collect` SSE·설정·매니페스트) · `models/cilium_datapath.py`(`CiliumBpfAgent`·`CiliumDatapathRun`) · `services/cilium_datapath/`(`settings`·`catalog`·`service`·`runs`·`manifest`) · 배포 `deploy/k8s/cilium-bpf-agent/` → `frontend/src/pages/CiliumDatapathPage.tsx` · `components/cilium-datapath/` · `hooks/useCiliumDatapath.ts` |
 | 패킷 흐름 분석 | `backend/app/routers/topology_trace.py` + `services/tcpdump_runner.py` → `frontend/src/pages/PacketFlowPage.tsx` |
+| TCPDUMP(여러 지점 동시 캡처·테스트 호출·유실 구간 판정) | `backend/app/routers/topology_trace.py` `/tcpdump/multi/*`·`/tcpdump/pods`·`/tcpdump/presets` + `services/tcpdump_multi.py` → `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/`) |
 | 서비스 토폴로지 | `backend/app/routers/service_topology.py` → `frontend/src/pages/ServiceTopologyPage.tsx` |
 | 서비스 아키텍처 문서 (자동생성·현행화) | `backend/app/routers/architecture_docs.py`(`_visible_service` — 조회 read·쓰기 operator+operate, `cluster_id` 없는 목록 admin 전용, schedule PUT admin) + `services/architecture_doc_service.py`(`llm_status` error·`llm_error`, 10분 pending 복구, 소유 테넌트 LLM 라우팅) + `models/service_arch_doc.py` → `frontend/src/pages/ServiceArchitecturePage.tsx`(라우트 `/service-architecture/:clusterId`, `?module=`·`?view=`) + `components/serviceArch/`(`ArchDocListView` 목록 보기 · `ArchScheduleDialog` 현행화 주기) + `hooks/useArchDoc.ts` |
 | 서비스 모듈 관계도 | — → `frontend/src/pages/ArchitecturePage.tsx` |
@@ -188,13 +188,13 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 |---|---|
 | 공통 서비스 (LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS — 등록·설정 수집·변경 감지·실행 로그) | `backend/app/routers/common_services.py` + `services/common_services/{catalog,flatten,collectors,service}.py` + `models/common_service.py` → `frontend/src/pages/CommonServicesPage.tsx` · `components/common-services/` · `hooks/useCommonServices.ts` |
 | LAKE 서비스 + 타입 | `backend/app/routers/lake_services.py` · `lake_service_types.py` + `services/lake_checkers/` → `frontend/src/pages/LakeServicesPage.tsx` · `LakeServiceDetailPage.tsx` |
-| 관리 서비스 설정 (admin) | `backend/app/routers/service_categories.py` → Settings `?tab=mgmt-service` → `frontend/src/components/settings/ServiceCategoryManager.tsx`(카테고리) · `LakeServiceTypeManager.tsx`(서비스 타입), 둘 다 `domain` prop. 아이콘/색상 출처는 `hooks/useServiceCatalog.ts` |
+| 관리 서비스 설정 (admin) | `backend/app/routers/service_categories.py` → Settings `?tab=mgmt-service` → `frontend/src/components/settings/ServiceCategoryManager.tsx`(카테고리) · `LakeServiceTypeManager.tsx`(서비스 타입), 둘 다 `domain` prop. |
 | 클러스터 아이템/커스텀 필드 | `backend/app/routers/cluster_items.py` · `cluster_custom_fields.py` |
 
 ### 지식 / 소통
 | 기능 | 위치 |
 |---|---|
-| 문서 허브 색인 | `backend/app/routers/doc_index.py` (`/docs/index`·`/docs/index/summary`) · `services/doc_index.py`(종류별 어댑터 — 가시 범위는 원래 목록 API 와 같게) → `frontend/src/pages/DocumentsPage.tsx` (`/documents`, `/docs` 는 redirect) · `DocumentReaderPage.tsx` (`/documents/:kind/:id` — 본문·묻기·관련·정보, `/docs/index/{kind}/{id}[/related]`) · `components/documents/docKinds.ts` · `hooks/useDocIndex.ts` · 어시스턴트 도구 `docs_search`(`services/assistant/executors.py` → 인용 시트 `components/assistant/DocCitations.tsx`) |
+| 문서 허브 색인 | `backend/app/routers/doc_index.py` (`/docs/index`·`/docs/index/summary`) · `services/doc_index.py`(종류별 어댑터 — 가시 범위는 원래 목록 API 와 같게) → `frontend/src/pages/DocumentsPage.tsx` (`/documents`, `/docs` 는 redirect) · `DocumentReaderPage.tsx` (`/documents/:kind/:id` — 본문·묻기·관련·정보, `/docs/index/{kind}/{id}[/related]`) · `components/documents/docKinds.ts` · `hooks/useDocIndex.ts` · 어시스턴트 도구 `docs_search`·`doc_get`(`services/assistant/executors.py` → 인용 시트 `components/assistant/DocCitations.tsx`) |
 | 문서(파트 가이드) | `backend/app/routers/work_guide.py` → `frontend/src/pages/WorkGuidePage.tsx` |
 | DevOps Q&A / 업무 메모 | `backend/app/routers/ops_note.py` → `frontend/src/pages/OpsNotesPage.tsx` · `OpsNoteDetailPage.tsx` · `OpsNoteFormPage.tsx` |
 | 마인드맵 / 온톨로지 | `backend/app/routers/mindmap.py`(`_validate_parent` 같은 맵·순환 422, 명시적 null 해제, 삭제 감사) · `ontology.py`(쓰기 operator+operate·영향 분석 read, 분석은 `impact_simulation` 기록) + `services/rag_service.py`(영향 시뮬레이션 제외·클러스터 범위 필터) → `frontend/src/pages/MindMapPage.tsx`(개요 트리) · `OntologyPage.tsx`(엔티티 표·엔티티/관계 추가) |
@@ -302,8 +302,7 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 ### 새 Health Checker 추가
 1. `backend/app/services/checkers/my_checker.py` — `BaseChecker` 상속, `check()` 구현
 2. `backend/app/services/checkers/__init__.py`의 `CHECKER_REGISTRY`에 타입 문자열 매핑
-3. 프론트 `frontend/src/components/dashboard/AddonCard.tsx`에서 `AddonDetails`에 `case 'my-type':` 추가
-4. 결과 필드가 있으면 `details` JSONB에 추가 (camelCase 변환 자동)
+3. 결과 필드가 있으면 `details` JSONB에 추가 (camelCase 변환 자동)
 
 ### 모달 대신 페이지 변환 (Issue/Task/Cluster 스타일)
 - 기존 모달을 `FooFormPage.tsx`로 이관, `useParams<{ id: string }>()` + `useNavigate()` 사용

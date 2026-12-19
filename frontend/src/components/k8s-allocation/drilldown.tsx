@@ -46,7 +46,7 @@ export function PodAllocTable({ pods, showNamespace = false }: {
   return (
     <div className="rounded-md border border-border bg-card overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-muted/20 text-left text-xs text-muted-foreground">
+        <thead className="bg-muted/20 text-left text-xs text-foreground font-semibold">
           <tr>
             <th className="px-2 py-1.5 font-medium">파드 / 컨테이너</th>
             {showNamespace && <th className="px-2 py-1.5 font-medium">Namespace</th>}
@@ -133,7 +133,7 @@ export function WorkloadTable({ rows, renderDetail, showNamespace = false }: {
   return (
     <div className="rounded-md border border-border bg-card overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-muted/20 text-left text-xs text-muted-foreground">
+        <thead className="bg-muted/20 text-left text-xs text-foreground font-semibold">
           <tr>
             <th className="px-2 py-1.5 font-medium w-7"><span className="sr-only">펼치기</span></th>
             <th className="px-2 py-1.5 font-medium">워크로드</th>

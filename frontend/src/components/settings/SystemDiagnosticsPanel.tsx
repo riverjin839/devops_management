@@ -157,7 +157,7 @@ function PodsCard({ data }: { data: SystemDiagnostics }) {
       {pods.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-muted-foreground text-left">
+            <thead className="text-foreground text-left font-semibold">
               <tr className="border-b border-border">
                 <th className="py-1 pr-2">파드</th><th className="py-1 pr-2">버전</th><th className="py-1 pr-2">기동</th>
                 <th className="py-1 pr-2">부팅 소요</th><th className="py-1 pr-2">메모리</th><th className="py-1 pr-2">부팅 문제</th>

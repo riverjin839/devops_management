@@ -10,9 +10,7 @@ import { useServiceConfigNodes } from '@/hooks/useServiceConfig';
 import { formatRelativeTime } from '@/lib/utils';
 import type { ServiceConfigNodeRow } from '@/types';
 import { versionName } from './versionName';
-
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border whitespace-nowrap';
-const TD = 'px-3 py-2 border-b border-border align-top text-sm';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 function NodeState({ r }: { r: ServiceConfigNodeRow }) {
   const out = [];

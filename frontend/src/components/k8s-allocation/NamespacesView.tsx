@@ -91,7 +91,7 @@ export function NamespacesView({ clusterId, clusterName, onOpenDetail }: {
       <>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-muted/20 text-left text-xs text-muted-foreground">
+            <thead className="bg-muted/20 text-left text-xs text-foreground font-semibold">
               <tr>
                 <th className="px-1.5 py-0.5 border border-border font-medium w-7"><span className="sr-only">펼치기</span></th>
                 <SortableTh label="네임스페이스" k="namespace" sort={sort} onSort={onSort} />

@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from 'react';
 import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, Plug } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { LogDisplaySetting } from '@/components/settings/LogDisplaySetting';
 import { BackupRestorePanel } from '@/components/settings/BackupRestorePanel';
 import { TenantManager } from '@/components/settings/TenantManager';
 import { ClusterAccessManager } from '@/components/settings/ClusterAccessManager';
@@ -42,8 +41,6 @@ import { AddClusterModal, KubeconfigEditModal } from '@/components/dashboard';
 import { Cluster, ManagementServer, ManagementServerCreate, ServiceDomain } from '@/types';
 import { formatDateTime, formatApiError, cn } from '@/lib/utils';
 import { StatusDot, statusToVariant } from '@/components/common/StatusBadge';
-import { useHomeStore, DEFAULT_WEEKLY_BAR_TEXT_COLOR } from '@/stores/homeStore';
-import { useHomePrefs, useUpdateHomePrefs } from '@/hooks/useHomePrefs';
 import {
   useToast,
   ClusterIconPicker,
@@ -475,16 +472,6 @@ function resolveTab(raw: string | null): TabId {
 
 export function SettingsPage() {
   const toast = useToast();
-  // 업무 현황 스케줄 배경 (흰색/크림) — 사용자별 설정.
-  const scheduleBg = useHomeStore((s) => s.scheduleBg);
-  const setScheduleBg = useHomeStore((s) => s.setScheduleBg);
-  const weeklyBarOpacity = useHomeStore((s) => s.weeklyBarOpacity);
-  const setWeeklyBarOpacity = useHomeStore((s) => s.setWeeklyBarOpacity);
-  const weeklyBarTextColor = useHomeStore((s) => s.weeklyBarTextColor);
-  const setWeeklyBarTextColor = useHomeStore((s) => s.setWeeklyBarTextColor);
-  // 기본 홈 탭 — 서버 저장(user_settings.home_prefs), 기기/브라우저를 넘어 따라온다.
-  const { data: homePrefs } = useHomePrefs();
-  const updateHomePrefs = useUpdateHomePrefs();
   // Cluster state
   const [showAddModal, setShowAddModal] = useState(false);
   const [editCluster, setEditCluster] = useState<Cluster | null>(null);
@@ -723,9 +710,6 @@ export function SettingsPage() {
         {/* ── 화면 UI 설정 탭 ── */}
         {activeTab === 'screen-ui' && (
         <div className="space-y-6 mb-6">
-        {/* 홈 화면 설정 */}
-        <LogDisplaySetting />
-
         <MacCard title="홈 화면 설정" titleExtra={<InfoHint label="홈 화면 설정" text="PEP 홈 페이지 표시 옵션" />} bodyPadding="p-0">
           {/* 홈 버튼 아이콘 커스터마이즈 — 좌측 상단 홈 버튼(홈으로 이동 전용, 모드 폐지) */}
           <div className="px-4 py-3 flex items-center justify-between">
@@ -750,107 +734,6 @@ export function SettingsPage() {
             </button>
           </div>
 
-          {/* 기본 홈 탭 — 로그인 시 홈(/) 에서 처음 보여줄 탭. user_settings.home_prefs 에 저장돼
-              기기/브라우저를 넘어 따라온다(D-056 연장). */}
-          <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div className="flex items-center gap-1">
-              <p className="text-sm">기본 홈 탭</p>
-              <InfoHint label="기본 홈 탭" text="로그인 시 홈 화면에서 먼저 보여줄 탭" />
-            </div>
-            <div className="flex items-center rounded-lg border border-border overflow-hidden text-sm">
-              {([
-                { key: 'work' as const, label: '업무 현황' },
-                { key: 'platform' as const, label: '플랫폼 현황' },
-              ]).map(({ key, label }, idx) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => updateHomePrefs.mutate({ defaultHomeTab: key })}
-                  aria-pressed={homePrefs?.defaultHomeTab === key}
-                  className={cn(
-                    'px-2.5 py-1.5 transition-colors',
-                    idx > 0 && 'border-l border-border',
-                    homePrefs?.defaultHomeTab === key
-                      ? 'bg-primary text-primary-foreground'
-                      : 'hover:bg-secondary text-muted-foreground',
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 스케줄 배경 — 당일 스케줄 · 담당자별 진행현황 패널 배경 (흰색/크림) */}
-          <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div className="flex items-center gap-1">
-              <p className="text-sm">스케줄 배경색</p>
-              <InfoHint label="스케줄 배경색" text="업무 현황의 당일 스케줄 · 담당자별 진행현황 패널 배경 (다크 모드 제외)" />
-            </div>
-            <div className="flex items-center rounded-lg border border-border overflow-hidden text-sm">
-              {([
-                // 견본도 실제 패널과 같은 클래스로 칠한다 — 그 클래스가 subtree 의 --card 를 덮어쓴다(index.css).
-                { key: 'white' as const, label: '흰색', swatch: 'schedule-bg-white' },
-                { key: 'cream' as const, label: '크림', swatch: 'schedule-bg-cream' },
-              ]).map(({ key, label, swatch }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setScheduleBg(key)}
-                  aria-pressed={scheduleBg === key}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 transition-colors ${key === 'cream' ? 'border-l border-border' : ''} ${
-                    scheduleBg === key ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary text-muted-foreground'
-                  }`}
-                >
-                  <span className={`w-3 h-3 rounded-full border border-border/70 bg-card ${swatch}`} />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 담당자별 진행 현황(주간) 스윔레인 상태 막대 — 배경 투명도 + 글자색 */}
-          <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div className="flex items-center gap-1">
-              <p className="text-sm">담당자별 진행 현황(주간) 막대 투명도</p>
-              <InfoHint label="담당자별 진행 현황(주간) 막대 투명도" text="스윔레인 상태 막대(완료/진행중/검토/Todo/Backlog)의 배경 색 투명도" />
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={weeklyBarOpacity}
-                onChange={(e) => setWeeklyBarOpacity(Number(e.target.value))}
-                aria-label="주간 스윔레인 막대 투명도"
-                className="w-32 accent-primary"
-              />
-              <span className="w-10 text-xs text-muted-foreground text-right font-mono">{weeklyBarOpacity}%</span>
-            </div>
-          </div>
-          <div className="px-4 py-3 flex items-center justify-between border-t border-border">
-            <div className="flex items-center gap-1">
-              <p className="text-sm">위 막대 안 글자색</p>
-              <InfoHint label="위 막대 안 글자색" text="막대 배경이 연해지면 기본 흰 글씨가 묻힐 수 있어 직접 지정 가능" />
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={weeklyBarTextColor}
-                onChange={(e) => setWeeklyBarTextColor(e.target.value)}
-                aria-label="주간 스윔레인 막대 글자색"
-                className="w-9 h-7 rounded-md border border-border cursor-pointer bg-transparent p-0.5"
-              />
-              <span className="text-xs text-muted-foreground font-mono">{weeklyBarTextColor}</span>
-              <button
-                type="button"
-                onClick={() => setWeeklyBarTextColor(DEFAULT_WEEKLY_BAR_TEXT_COLOR)}
-                className="text-xs text-primary hover:underline"
-              >
-                기본값
-              </button>
-            </div>
-          </div>
         </MacCard>
 
           {/* 테마 갤러리 — 10종을 한 화면에서 비교·선택 (D-072) */}
@@ -1261,7 +1144,7 @@ export function SettingsPage() {
                         <p className="text-sm font-medium truncate">
                           {p.label}
                           {p.key === 'global' && (
-                            <InfoHint label="전역" text="모든 API 요청을 기록한다" className="ml-1" />
+                            <InfoHint label="전역" text="모든 API 요청을 기록한다" />
                           )}
                         </p>
                         <p className="text-xs text-muted-foreground font-mono">{p.key}</p>

@@ -62,7 +62,7 @@ function ClusterSelect({ clusters, value, onChange, label = '클러스터' }: {
   const id = useId();
   return (
     <div className="flex items-center gap-2">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">{label}</label>
+      <label htmlFor={id} className="text-xs font-semibold text-foreground">{label}</label>
       <select
         id={id}
         value={value}

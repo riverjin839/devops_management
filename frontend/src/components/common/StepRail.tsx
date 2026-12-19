@@ -2,7 +2,8 @@
 // 끝난 단계 = 강조색 체크 원 + 강조색 연결선, 현재 단계 = 번호 + 회전 링, 이후 단계 = 중립색.
 // 단계 아래 값 1줄(`sub`) — 상태색은 실패한 단계의 값 줄에만 쓴다(정상은 중립색, §12.12).
 // 단계 상태는 서버의 단계 이벤트(SSE `step`)만 보고 정한다 — 로그 문자열을 파싱하지 않는다.
-import { Check, X } from 'lucide-react';
+// `orientation="horizontal"` — 결과 위 한 줄 칩 + 화살표(TCPDUMP). 현재 = 강조색 채움, 끝남 = 옅은 강조색, 이후 = 회색 테두리.
+import { Check, ChevronRight, Loader2, X } from 'lucide-react';
 
 export type StepRailStatus = 'pending' | 'running' | 'done' | 'failed';
 
@@ -21,6 +22,7 @@ interface Props {
   selected?: string | null;
   label?: string;
   className?: string;
+  orientation?: 'vertical' | 'horizontal';
 }
 
 function Marker({ status, index }: { status: StepRailStatus; index: number }) {
@@ -57,7 +59,34 @@ const STATUS_TEXT: Record<StepRailStatus, string> = {
   pending: '대기', running: '진행 중', done: '완료', failed: '실패',
 };
 
-export function StepRail({ steps, onSelect, selected, label = '실행 단계', className = '' }: Props) {
+const CHIP_CLS: Record<StepRailStatus, string> = {
+  pending: 'border-border text-muted-foreground',
+  running: 'border-primary bg-primary text-primary-foreground font-semibold',
+  done: 'border-primary/30 bg-primary/10 text-primary',
+  failed: 'border-status-critical/40 text-status-critical',
+};
+
+function StepChips({ steps, label, className }: { steps: readonly StepRailItem[]; label: string; className: string }) {
+  return (
+    <ol aria-label={label} className={`flex flex-wrap items-center gap-1 ${className}`}>
+      {steps.map((s, i) => (
+        <li key={s.id} aria-current={s.status === 'running' ? 'step' : undefined} className="flex items-center gap-1">
+          <span className={`inline-flex h-7 items-center gap-1.5 rounded-xl border px-2.5 text-xs ${CHIP_CLS[s.status]}`} title={s.sub}>
+            {s.status === 'done' && <Check className="h-3 w-3" aria-hidden />}
+            {s.status === 'failed' && <X className="h-3 w-3" aria-hidden />}
+            {s.status === 'running' && <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden />}
+            {s.label}
+            <span className="sr-only">{STATUS_TEXT[s.status]}</span>
+          </span>
+          {i < steps.length - 1 && <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function StepRail({ steps, onSelect, selected, label = '실행 단계', className = '', orientation = 'vertical' }: Props) {
+  if (orientation === 'horizontal') return <StepChips steps={steps} label={label} className={className} />;
   return (
     <ol aria-label={label} className={`flex flex-col ${className}`}>
       {steps.map((s, i) => {

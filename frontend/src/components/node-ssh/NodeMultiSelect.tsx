@@ -217,7 +217,7 @@ export function NodeMultiSelect({ clusters, currentClusterId, selected, onChange
             </div>
 
             <div className="border-t border-border mt-1 pt-2 px-1 flex items-center gap-2">
-              <label htmlFor="ssh-manual-host" className="text-xs text-muted-foreground shrink-0">호스트 직접 입력</label>
+              <label htmlFor="ssh-manual-host" className="text-xs text-foreground shrink-0 font-semibold">호스트 직접 입력</label>
               <input
                 id="ssh-manual-host"
                 type="text"

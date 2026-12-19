@@ -6,9 +6,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, InfoHint, LoadingState, StatusBadge } from '@/components/common';
 import { formatDateTime, formatRelativeTime } from '@/lib/utils';
 import type { ServiceComponentVersion, ServiceComponentVersions } from '@/types';
-
-const TH = 'text-left px-3 py-2 text-xs font-medium text-muted-foreground border-b border-border';
-const TD = 'px-3 py-2 border-b border-border align-top text-sm';
+import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
 
 interface Props {
   data: ServiceComponentVersions | undefined;

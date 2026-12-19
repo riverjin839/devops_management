@@ -127,7 +127,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
       {/* 비밀번호 */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label htmlFor={f('pw')} className="block text-xs text-muted-foreground">
+          <label htmlFor={f('pw')} className="block text-xs text-foreground font-semibold">
             새 비밀번호
           </label>
           {job.hasSavedPassword && (
@@ -155,7 +155,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
       {/* 개인키 */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label htmlFor={f('pem')} className="block text-xs text-muted-foreground">
+          <label htmlFor={f('pem')} className="block text-xs text-foreground font-semibold">
             새 개인키 (PEM)
           </label>
           {job.hasSavedPrivateKey && (
