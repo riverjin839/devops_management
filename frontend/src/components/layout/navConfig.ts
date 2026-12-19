@@ -5,7 +5,7 @@ import {
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitFork, HardDrive, Hourglass,
   KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Megaphone, Network,
   NotebookText, Rocket, ScanSearch, ScrollText, Server, Settings, ShieldCheck,
-  ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse, Waypoints,
+  ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse,
   Radio,
   CandlestickChart,
 } from 'lucide-react';
@@ -81,7 +81,6 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/llm-wiki':           { labelKey: 'llmWiki', defaultLabel: 'LLM 위키',       icon: BookOpenCheck },
   '/assistant':          { labelKey: 'assistant', defaultLabel: 'DEVOPS AI ASSISTANT', icon: Bot },
   '/wbs':                { labelKey: 'wbs', defaultLabel: 'WBS 작업흐름',   icon: BarChart3 },
-  '/mindmap':            { labelKey: 'mindmap', defaultLabel: '마인드맵',       icon: Waypoints },
   '/sheets':             { labelKey: 'sheets', defaultLabel: '시트',           icon: Table2 },
   '/chart-maker':        { labelKey: 'chartMaker', defaultLabel: '차트메이커',   icon: CandlestickChart },
   '/workflow':           { labelKey: 'workflow', defaultLabel: '워크플로',       icon: GitFork },
@@ -169,9 +168,8 @@ export const GROUPS: NavGroup[] = [
     paths: ['/playbooks', '/scripts', '/commands', '/cidr'] },
   { id: 'collab',    label: '업무', labelKey: 'collab', icon: Users,     paths: ['/tasks-mgmt', '/todo-today', '/sprints', '/members', '/workflow', '/wbs', '/weekly-report', '/jira-import'], domain: 'work' },
   // "지식·문서" — /documents(Confluence 가져오기/내보내기 대시보드)가 진입점. 2026-07 사이드바
-  // 개편 때 그룹을 잃고 URL 전용으로 남았던 지식 화면들(/work-guides, /docs, /ops-notes,
-  // /mindmap)을 이 그룹으로 복귀시킨다.
-  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/chart-maker', '/work-guides', '/ops-notes', '/llm-wiki', '/mindmap'], domain: 'work' },
+  // 개편 때 그룹을 잃고 URL 전용으로 남았던 지식 화면들(/work-guides, /docs, /ops-notes)을 이 그룹으로 복귀시킨다.
+  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/chart-maker', '/work-guides', '/ops-notes', '/llm-wiki'], domain: 'work' },
   { id: 'system',    label: '시스템', labelKey: 'system', icon: Settings,  paths: ['/settings'], domain: 'system' },
 ];
 

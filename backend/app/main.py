@@ -53,7 +53,6 @@ from app.routers import (
     voc_router,
     notices_router,
     reactions_router,
-    mindmap_router,
     sheets_router,
     doc_index_router,
     sheets_collab_router,
@@ -528,6 +527,9 @@ def _run_migrations():
                    label="drop retired inspector item pep.arch")
     # v2 정리(2026-12-19, D-271) — 화면 사용 현황(방문 기록) 삭제.
     _safe_exec("DROP TABLE IF EXISTS screen_visits CASCADE", label="drop retired screen_visits table")
+    # v2 정리(2026-12-19, D-272) — 마인드맵 삭제. 노드가 맵을 참조하므로 노드부터.
+    for _t in ("mindmap_nodes", "mindmaps"):
+        _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -1129,12 +1131,12 @@ def _run_migrations():
             _safe_exec(f"DROP TABLE IF EXISTS {_kb_table} CASCADE", label=f"drop {_kb_table}")
 
     # confluence_url 컬럼 — 모든 작성형 엔티티 (tasks/issues/ops_notes/work_guides/
-    # command_entries/workflows/mindmaps)에 공통으로 Confluence 문서 링크를 저장.
+    # command_entries/workflows)에 공통으로 Confluence 문서 링크를 저장.
     # work_items 는 통합 후 명칭. tasks/issues 는 마이그레이션 이전 환경 호환.
     _current_tables = set(inspect(engine).get_table_names())
     for tbl in (
         "work_items", "tasks", "issues", "ops_notes", "work_guides",
-        "command_entries", "workflows", "mindmaps",
+        "command_entries", "workflows",
     ):
         if tbl in _current_tables:
             _safe_add_column(tbl, "confluence_url", "TEXT")
@@ -2987,7 +2989,6 @@ app.include_router(ops_note_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(mindmap_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
 # 함께 편집 WebSocket — 전역 _auth 대신 핸들러가 query token 을 직접 검증(k8s_exec 와 같은 방식).

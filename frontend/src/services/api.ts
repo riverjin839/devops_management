@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, MindMap, MindMapListItem, MindMapCreate, MindMapUpdate, MindMapNode, MindMapNodeCreate, MindMapNodeUpdate, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -1630,25 +1630,6 @@ export const chartMakerApi = {
 function withSpec(d: { spec: unknown }): import('@/types').ChartMakerChart {
   return { ...camelizeKeys<Omit<import('@/types').ChartMakerChart, 'spec'>>({ ...d, spec: undefined }), spec: d.spec } as import('@/types').ChartMakerChart;
 }
-
-export const mindmapApi = {
-  list: () => api.get<MindMapListItem[]>('/mindmaps/'),
-  get: (id: string) => api.get<MindMap>(`/mindmaps/${id}`),
-  create: (data: MindMapCreate) => api.post<MindMap>('/mindmaps/', data),
-  // 값 해제(메모·색·Confluence 링크 비우기)는 `null` 로 보낸다 — `undefined` 는 "기존 값 유지"(clustersApi.update 주석 참고).
-  update: (id: string, data: MindMapUpdate) => api.put<MindMap>(`/mindmaps/${id}`, data),
-  delete: (id: string) => api.delete(`/mindmaps/${id}`),
-  // nodes
-  createNode: (mapId: string, data: MindMapNodeCreate) =>
-    api.post<MindMapNode>(`/mindmaps/${mapId}/nodes`, data),
-  updateNode: (mapId: string, nodeId: string, data: MindMapNodeUpdate) =>
-    api.put<MindMapNode>(`/mindmaps/${mapId}/nodes/${nodeId}`, data),
-  deleteNode: (mapId: string, nodeId: string) =>
-    api.delete(`/mindmaps/${mapId}/nodes/${nodeId}`),
-  // 움직인 노드만 보낸다 — 서버는 부분 갱신을 받고, 보내지 않은 노드 좌표는 그대로 둔다(동시 편집자 보호).
-  bulkUpdatePositions: (mapId: string, updates: { id: string; x: number; y: number }[]) =>
-    api.patch<MindMapNode[]>(`/mindmaps/${mapId}/nodes/positions`, updates),
-};
 
 // Management Servers API
 export const managementServersApi = {

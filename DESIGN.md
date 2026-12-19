@@ -71,7 +71,7 @@ _최근 감사일: **2026-12-04** (R-4 16차 — AI 템플릿 티 재감사). �
 | 유색 배경(status/primary) 위 `text-white` | 대비가 배경색으로 보장됨 |
 | ~~WebGL(ForceGraph3D) 엣지 alpha-hex~~ → **폐지(R-1)** | ForceGraph3D 는 `cssVarColor(token, {alpha})` 의 hsla 문자열을 파싱한다(VersionGraph·FlowGraph3D 실사용) |
 | 폼 필드 클러스터 `<select>` (R-4 15차, `/cidr` "클러스터에 적용" 대상) | 화면 스코프 선택기가 아니라 저장 대상을 고르는 입력 — `DESIGN_SYSTEM.md` §12.5 예외 |
-| raw hex 화이트리스트 (R-1, `.eslintrc.cjs` `HEX_ALLOWED_FILES`) | `lib/terminalThemes.ts`(ANSI·xterm 리터럴) · `lib/clusterIconBuilder.ts`(저장되는 data URL SVG) · `lib/colorPatterns.ts`·컬러 input 기본값(`PageStyleManager`·`OperationLevelsManager`·`TerminalAppearanceSettings`·`WorkItemForm` `defaultBg`)·`RichTextEditor` 배경 프리셋(사용자가 골라 저장하는 색) · `MindMapPage` `NODE_COLORS`(사용자 노드 색)·export 흰 배경 · `lib/brandIcons.ts`(로고 path) · `lib/exportView.ts`·`serviceArch/exportDiagram.ts`(내보낸 파일의 흰 배경) — 색 값 자체가 데이터이거나 CSS 변수가 해석되지 않는 출력 |
+| raw hex 화이트리스트 (R-1, `.eslintrc.cjs` `HEX_ALLOWED_FILES`) | `lib/terminalThemes.ts`(ANSI·xterm 리터럴) · `lib/clusterIconBuilder.ts`(저장되는 data URL SVG) · `lib/colorPatterns.ts`·컬러 input 기본값(`PageStyleManager`·`OperationLevelsManager`·`TerminalAppearanceSettings`·`WorkItemForm` `defaultBg`)·`RichTextEditor` 배경 프리셋(사용자가 골라 저장하는 색) · `lib/brandIcons.ts`(로고 path) · `lib/exportView.ts`·`serviceArch/exportDiagram.ts`(내보낸 파일의 흰 배경) — 색 값 자체가 데이터이거나 CSS 변수가 해석되지 않는 출력 |
 
 ---
 

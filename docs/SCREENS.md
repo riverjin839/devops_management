@@ -25,7 +25,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 6. [DevOps — Playbook / Batch Job / 명령어](#devops--playbook--batch-job--명령어) — 5화면
 7. [업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우](#업무-관리-그룹--업무-관리-게시판--스프린트--워크플로우) — 10화면
 8. [관리 서비스 (서비스 타입/카테고리 관리)](#관리-서비스-서비스-타입카테고리-관리) — 1화면
-9. [지식 허브](#지식-허브) — 16화면
+9. [지식 허브](#지식-허브) — 15화면
 
 아래 장(章)은 작성 당시 `frontend/src/components/layout/navConfig.ts` 의 그룹 분류(클러스터/서버·인프라/
 네트워크/스토리지/DevOps/업무 관리(구 협업)/문서 관리/시스템)를 기준으로 나눴습니다.
@@ -160,8 +160,8 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 
 ## 지식 허브
 
-> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`·
-> `/mindmap`, `navConfig.ts`)의 진입점으로 노출된다.
+> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`,
+> `navConfig.ts`)의 진입점으로 노출된다.
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
@@ -171,7 +171,6 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | DevOps Q&A / 업무 메모 | `/ops-notes` | [`ops-notes.md`](screens/ops-notes.md) |
 | Q&A 상세 / 수정 | `/ops-notes/:id` · `/ops-notes/:id/edit` | [`ops-notes-detail.md`](screens/ops-notes-detail.md) |
 | Q&A 새로 만들기 | `/ops-notes/new` | [`ops-notes-new.md`](screens/ops-notes-new.md) |
-| 마인드맵 | `/mindmap` | [`mindmap.md`](screens/mindmap.md) |
 | 시트 목록 | `/sheets` | [`sheets.md`](screens/sheets.md) |
 | 시트 편집 | `/sheets/:id` | [`sheets-edit.md`](screens/sheets-edit.md) |
 | 차트메이커 목록 | `/chart-maker` | [`chart-maker.md`](screens/chart-maker.md) |

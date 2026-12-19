@@ -62,7 +62,6 @@ export const ko = {
       llmWiki: 'LLM 위키',
       assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS 작업흐름',
-      mindmap: '마인드맵',
       sheets: '시트',
       chartMaker: '차트메이커',
       workflow: '워크플로',

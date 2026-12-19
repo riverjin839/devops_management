@@ -1,7 +1,7 @@
 import type { DocKind } from '@/types';
 
 export const KIND_LABEL: Record<DocKind, string> = {
-  guide: '문서', sheet: '시트', ops_note: '운영 노트', command: '명령어', mindmap: '마인드맵',
+  guide: '문서', sheet: '시트', ops_note: '운영 노트', command: '명령어',
   wiki_page: '위키', wiki_doc: '위키 원본', ops_report: '운영 리포트',
 };
 export const KINDS = Object.keys(KIND_LABEL) as DocKind[];
@@ -12,5 +12,4 @@ export const NEW_DOC_TARGETS: ReadonlyArray<{ kind: DocKind; to: string }> = [
   { kind: 'ops_note', to: '/ops-notes/new' },
   { kind: 'command', to: '/commands/new' },
   { kind: 'sheet', to: '/sheets' },
-  { kind: 'mindmap', to: '/mindmap' },
 ];

@@ -113,7 +113,6 @@ LLM 기반(로컬 Ollama / Claude) 운영 데이터 분석/요약 페이지군.
 | 운영 노트보드 (Ops Notes) | 마크다운 기반 운영 메모/일지 (카테고리·태그·검색) | `/ops-notes`, `/ops-notes/new`, `/ops-notes/:id` | `/ops-notes` | P1 |
 | 표준 작업 가이드 (Work Guides) | 팀 SOP 버전 관리, 단계별 체크리스트 | `/work-guides`, `/work-guides/new`, `/work-guides/:id` | `/work-guides` | P1 |
 | 주요 명령어 사전 (Commands) | 카테고리별 자주 쓰는 CLI 명령어 (kubectl / cilium / etcdctl …) | `/commands` | `/commands` | P1 |
-| 마인드맵 | 자유형 노드/엣지 마인드맵 (자동 저장) | `/mindmap` | `/mindmaps` | P2 |
 | WBS 작업흐름 | Work Breakdown Structure 시각화 (간트형) | `/wbs` | `/tasks?wbs=` | P2 |
 | 워크플로우 게시판 | 단계별 진행 상태(todo/in-progress/blocked/done/skipped) 추적용 기획 보드 | `/workflow` | `/workflows` | P2 |
 | Services Catalog / Hub | 통합 서비스(SOP+링크+담당자) 허브 | `/services`, `/services/:service` | `/service-entries` | P2 |
@@ -172,7 +171,7 @@ Jira 에서 "Component" 로 등록할 수 있는 주요 엔티티.
 ```
 Cluster · ClusterCustomField · Addon · CheckLog · DailyCheck · MetricCard
 Issue · Task · Playbook · Workflow · WorkGuide · OpsNote · CommandEntry
-MindMap · ServiceEntry · TopologyAuditLog · Ontology · Trend
+ServiceEntry · TopologyAuditLog · Ontology · Trend
 InfraNode · NodeServerSpec · BatchJob · ManagementServer · AnsibleAssets
 ConfigSnapshot · AppSetting · User
 ```

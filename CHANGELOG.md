@@ -11,6 +11,10 @@
 
 1.171.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed — 마인드맵 (D-272)
+- 마인드맵 화면(`/mindmap`)과 API 를 지웠다. 「지식·문서」 메뉴와 문서 관리 표·「새 문서」 종류에서도 빠진다.
+- 업그레이드하면 `mindmaps`·`mindmap_nodes` 테이블을 지운다 — 필요하면 업그레이드 전에 백업한다.
+
 ### Removed — Cilium 데이터패스 · BPF 노드 에이전트 (D-270)
 - K8S 허브 「진단」의 Cilium 데이터패스 뷰와 Rust 노드 에이전트(`pep-bpf-agent`)를 지웠다. 배포 매니페스트(`deploy/k8s/cilium-bpf-agent/`)·`bpf-agent` 이미지 빌드·`CILIUM_BPF_AGENT_TOKEN` 도 빠진다.
 - 업그레이드하면 `cilium_bpf_agents`·`cilium_datapath_runs` 테이블을 지운다. 클러스터에 깔아 둔 에이전트 DaemonSet 은 직접 지운다(`kubectl delete -k deploy/k8s/cilium-bpf-agent` — 이전 버전 체크아웃에서).

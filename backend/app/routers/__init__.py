@@ -20,7 +20,6 @@ from app.routers.ops_note import router as ops_note_router
 from app.routers.voc import router as voc_router
 from app.routers.notices import router as notices_router
 from app.routers.reactions import router as reactions_router
-from app.routers.mindmap import router as mindmap_router
 from app.routers.sheets import router as sheets_router
 from app.routers.doc_index import router as doc_index_router
 from app.routers.sheets_collab import router as sheets_collab_router
@@ -164,7 +163,6 @@ __all__ = [
     "voc_router",
     "notices_router",
     "reactions_router",
-    "mindmap_router",
     "sheets_router",
     "doc_index_router",
     "sheets_collab_router",

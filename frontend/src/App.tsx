@@ -33,7 +33,6 @@ import { LlmWikiPage } from '@/pages/LlmWikiPage';
 import AssistantPage from '@/pages/AssistantPage';
 import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
 import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
-import { MindMapPage } from '@/pages/MindMapPage';
 import { SheetsPage } from '@/pages/SheetsPage';
 import { SheetEditorPage } from '@/pages/SheetEditorPage';
 import { ChartMakerPage } from '@/pages/ChartMakerPage';
@@ -282,7 +281,6 @@ function AppShell() {
               <Route path="/ops-notes/new" element={<OpsNoteFormPage />} />
               <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
               <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />
-              <Route path="/mindmap" element={<MindMapPage />} />
               <Route path="/sheets" element={<SheetsPage />} />
               <Route path="/sheets/:id" element={<SheetEditorPage />} />
               <Route path="/chart-maker" element={<ChartMakerPage />} />

@@ -1964,81 +1964,11 @@ export interface NoticeInput {
   pinned: boolean;
 }
 
-// Mind Map
-export interface MindMapNode {
-  id: string;
-  mindmapId: string;
-  parentId?: string | null;
-  label: string;
-  note?: string | null;
-  color?: string | null;
-  x?: number;
-  y?: number;
-  collapsed: boolean;
-  sortOrder: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  extra?: Record<string, any>;
-  createdAt: string;
-  updatedAt: string;
-}
 
-export interface MindMap {
-  /** 멀티테넌시 3단계 — null/미지정 = 전체 공유, 값이 있으면 그 테넌트 멤버·admin 만 본다. */
-  tenantId?: string | null;
-  id: string;
-  title: string;
-  description?: string | null;
-  /** 관련 Confluence 문서 링크 (선택) */
-  confluenceUrl?: string | null;
-  nodes: MindMapNode[];
-  createdAt: string;
-  updatedAt: string;
-}
 
-export interface MindMapListItem {
-  /** 멀티테넌시 3단계 — null/미지정 = 전체 공유, 값이 있으면 그 테넌트 멤버·admin 만 본다. */
-  tenantId?: string | null;
-  id: string;
-  title: string;
-  description?: string | null;
-  confluenceUrl?: string | null;
-  nodeCount: number;
-  createdAt: string;
-  updatedAt: string;
-}
 
-export interface MindMapCreate {
-  /** 멀티테넌시 3단계 — null/미지정 = 전체 공유, 값이 있으면 그 테넌트 멤버·admin 만 본다. */
-  tenantId?: string | null;
-  title: string;
-  description?: string;
-  confluenceUrl?: string;
-}
 
-export interface MindMapUpdate {
-  /** 멀티테넌시 3단계 — null/미지정 = 전체 공유, 값이 있으면 그 테넌트 멤버·admin 만 본다. */
-  tenantId?: string | null;
-  /** 빈 제목은 서버가 422 로 거절한다. */
-  title?: string;
-  /** `null` = 값 해제, 미전송(undefined) = 기존 값 유지. */
-  description?: string | null;
-  /** `null` = 링크 제거, 미전송(undefined) = 기존 값 유지. */
-  confluenceUrl?: string | null;
-}
 
-export interface MindMapNodeCreate {
-  mindmapId: string;
-  parentId?: string | null;
-  label: string;
-  note?: string;
-  color?: string;
-  x?: number;
-  y?: number;
-  collapsed?: boolean;
-  sortOrder?: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  extra?: Record<string, any>;
-}
 
 // 기능별 접근 제어 — { "<라우트 경로>": { roles, users, enabled? } }
 export interface FeatureAccessRule {
@@ -3014,21 +2944,6 @@ export interface AnalyzeIncidentContext {
   container?: string | null;
 }
 
-export interface MindMapNodeUpdate {
-  label?: string;
-  /** `null` = 메모 해제, 미전송(undefined) = 기존 값 유지. */
-  note?: string | null;
-  /** `null` = 기본 색으로 되돌림, 미전송(undefined) = 기존 값 유지. */
-  color?: string | null;
-  x?: number;
-  y?: number;
-  collapsed?: boolean;
-  sortOrder?: number;
-  /** 같은 맵의 노드가 아니거나 자기 자신·자손이면 서버가 422 로 거절한다. */
-  parentId?: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  extra?: Record<string, any>;
-}
 
 // ─── Deep Check / Super Pod / 알림 ─────────────────────────────────────
 
@@ -8001,7 +7916,7 @@ export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown
 
 // ── 문서 허브 색인 (/documents — GET /docs/index) ──
 export type DocKind =
-  | 'guide' | 'sheet' | 'ops_note' | 'command' | 'mindmap'
+  | 'guide' | 'sheet' | 'ops_note' | 'command'
   | 'wiki_page' | 'wiki_doc' | 'ops_report';
 export interface DocIndexRow {
   kind: DocKind;

@@ -31,6 +31,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
 | D-266 테마 2종 (2026-12-19) | D-072 테마 갤러리 · P2 강조색 6종 · 그림 테마 | `frontend/src/stores/themeStore.ts` `THEMES` · `DESIGN_SYSTEM.md` §12.1 |
+| D-272 마인드맵 삭제 (2026-12-19) | D-197 · D-202 · D-207 · D-213 (마인드맵·캔버스 화면 보강) | `backend/app/main.py` `_run_migrations` 의 `mindmaps`·`mindmap_nodes` DROP |
 | D-271 사용 현황 삭제 (2026-12-19) | D-267 (화면 방문 기록) | `backend/app/main.py` `_run_migrations` 의 `screen_visits` DROP |
 | D-268 온톨로지·기술 동향 삭제 (2026-12-19) | D-192 · D-193 · D-208 · D-212 (온톨로지 화면 보강) | `backend/app/main.py` `_run_migrations` 의 retired 테이블 DROP · CHANGELOG [Unreleased] |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
@@ -241,23 +242,23 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-194 | 아키텍처 문서 라우터 전체에 테넌트·역할 판정이 없다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-195 | 링크 편집이 서버는 admin 전용인데 화면은 모두에게 열려 있었다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-196 | 링크 조회 실패·로딩 중에 저장하면 전체 링크가 지워지고, 동시 편집은 마지막 저장이 이긴다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
-| D-197 | 마인드맵 전역 단축키가 모달·버튼까지 가로챘다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
+| D-197 | 마인드맵 전역 단축키가 모달·버튼까지 가로챘다 | 대체됨→D-272 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-198 | 동향 소스 CRUD·"지금 수집"에 역할 판정이 없고, 사용자 URL 을 서버가 그대로 가져왔다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-199 | 수집 실패·LLM 요약 실패가 "없음"이나 정상 요약으로 보였다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-200 | "지금 수집"이 HTTP 요청 안에서 최대 10분 동기로 돌고, 로그는 마지막 한 줄뿐이었다 | 유효 (일부 →D-261: 로그 줄 표시) | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-201 | 날짜별 다이제스트가 매일 지난 90일치를 다시 담고 다시 요약했다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
-| D-202 | 마인드맵 쓰기 실패가 무음이고 지운 값을 저장할 수 없었다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
+| D-202 | 마인드맵 쓰기 실패가 무음이고 지운 값을 저장할 수 없었다 | 대체됨→D-272 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-203 | 지식 5화면 조회 실패가 빈 상태로 보였다(`ErrorState` 0/5) | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-204 | 드래그 배치가 이탈·모듈 전환 직후 사라지거나 다른 모듈에 기록됐다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-205 | 아키텍처 수동 노드·연결·주석 삭제가 확인 없이 실행되고, 쓰던 주석이 노드 전환으로 사라졌다. "정리 동기화"도 확인이 없었다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-206 | LLM 실패 사유가 "Ollama 오프라인"으로 뭉개지고, `pending` 이 영구히 남을 수 있었다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
-| D-207 | 캔버스 3화면(마인드맵·온톨로지·아키텍처)에 키보드·스크린리더 대안이 없었다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
+| D-207 | 캔버스 3화면(마인드맵·온톨로지·아키텍처)에 키보드·스크린리더 대안이 없었다 | 대체됨→D-272 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-208 | 온톨로지 데이터를 넣을 경로가 화면에 없고, 가정 분석인 영향 분석이 `config_change`/`warning` 이벤트로… | 대체됨→D-268 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-209 | 다른 테넌트 클러스터 링크가 "삭제된 클러스터의 링크"로 보이고, 드래그 순서는 저장되지 않았다. 키보드 정렬이 불가했고, … | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-210 | GitHub API 주소·토큰이 env 전용이고, 카테고리 필터는 4종 고정, 사용자 RSS 종류는 "뉴스" 고정이었다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-211 | API 로 순환·교차 `parent_id` 를 넣으면 그 맵을 여는 브라우저가 멈췄다 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-212 | 온톨로지 분석 결과가 다른 클러스터에 붙고, 분석할 때마다 그래프가 재배치됐다 | 대체됨→D-268 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
-| D-213 | 마인드맵·아키텍처 휠 줌 중 페이지가 함께 스크롤됐다(passive wheel) | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
+| D-213 | 마인드맵·아키텍처 휠 줌 중 페이지가 함께 스크롤됐다(passive wheel) | 대체됨→D-272 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-214 | 서비스 아키텍처의 클러스터·모듈·뷰가 URL 에 남지 않았다(§12.5·§12.13) | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-215 | §12.12 잔여 — 영어 UI(온톨로지 타입·"Blast Radius Score", 마인드맵 모양·색·테두리·크기, "(st… | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-216 | 폼·토글 a11y — 동향 소스 토글 bg-white 손잡이·role="switch" 없음·같은 이름, 항목 펼침 a… | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
@@ -315,4 +316,5 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-268 | 온톨로지 그래프·기술 동향 화면을 지운다 — 코드·API·테이블(`ontology_*`·`trend_*`) DROP, LLM 위키는 남긴다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-269 | 토폴로지 화면 6개(인프라 토폴로지·서비스 토폴로지·서비스 아키텍처·서비스 모듈 관계도·패킷 흐름 분석·Cilium BPF 추적)를 지운다 — tcpdump 는 K8S 허브 콘솔 뷰로 남기고, `infra_nodes` API·테이블은 다른 화면이 읽어 유지 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 · `docs/screens/tcpdump.md` |
 | D-270 | Cilium 데이터패스 화면과 Rust 노드 에이전트(`agents/pep-bpf-agent`)를 지운다 — 배포 매니페스트·CI·릴리스 이미지·`CILIUM_BPF_AGENT_TOKEN` 포함, 테이블 DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
+| D-272 | 마인드맵을 지운다 — 화면·API·`mindmaps`·`mindmap_nodes` 테이블 DROP, 문서 관리 색인·테넌트 공유 범위에서도 뺀다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-271 | 화면 사용 현황(방문 기록)을 지운다 — 남길 화면은 사용자가 화면 목록을 보고 직접 정한다, `screen_visits` DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |

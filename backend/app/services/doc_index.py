@@ -1,7 +1,7 @@
 """문서 허브 색인 — 흩어진 문서 종류를 한 목록 모양으로 모은다(`docs/02-design/documents-hub` §4).
 
 본문은 읽지 않는다. 종류마다 원래 목록 API 와 같은 가시 범위를 적용한다:
-- 문서·시트·운영 노트·마인드맵: 테넌트 범위(``TenantScope``)
+- 문서·시트·운영 노트: 테넌트 범위(``TenantScope``)
 - 아키텍처 문서·운영 리포트: 클러스터 범위(``ClusterScope``)
 - 명령어·위키·트렌드: 로그인 사용자 전체(원래 목록 API 와 같다)
 
@@ -21,7 +21,6 @@ from sqlalchemy.orm import Session
 from app.models.cluster import Cluster
 from app.models.command_entry import CommandEntry
 from app.models.llm_ops import LlmOpsReport, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal, LlmWikiSource
-from app.models.mindmap import MindMap
 from app.models.ops_note import OpsNote
 from app.models.sheet import SheetDoc
 from app.models.work_guide import WorkGuide
@@ -31,9 +30,9 @@ from app.services.tenant_scope import TenantScope
 # 종류별 상한 — 색인은 목록용이라 종류마다 최근 것부터 이만큼만 읽는다.
 PER_KIND_LIMIT = 2000
 
-DEFAULT_KINDS = ("guide", "sheet", "ops_note", "command", "mindmap", "wiki_page", "wiki_doc", "ops_report")
+DEFAULT_KINDS = ("guide", "sheet", "ops_note", "command", "wiki_page", "wiki_doc", "ops_report")
 ALL_KINDS = DEFAULT_KINDS
-# 시트·마인드맵은 전용 편집기라 열람 화면 없이 원래 화면으로 연다.
+# 시트는 전용 편집기라 열람 화면 없이 원래 화면으로 연다.
 READABLE_KINDS = ("guide", "ops_note", "command", "wiki_page", "wiki_doc", "ops_report")
 
 
@@ -122,17 +121,6 @@ def _commands(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str
     return out
 
 
-def _mindmaps(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
-            only: Optional[UUID] = None) -> list[dict]:
-    query = ts.apply(db.query(MindMap.id, MindMap.title, MindMap.updated_at), MindMap.tenant_id)
-    if only:
-        query = query.filter(MindMap.id == only)
-    if like:
-        query = query.filter(MindMap.title.ilike(like))
-    return [_row("mindmap", m.id, m.title, m.updated_at, "/mindmap")
-            for m in query.order_by(MindMap.updated_at.desc()).limit(PER_KIND_LIMIT)]
-
-
 def _wiki_pages(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
             only: Optional[UUID] = None) -> list[dict]:
     open_counts = dict(db.query(LlmWikiProposal.page_id, func.count(LlmWikiProposal.id))
@@ -195,7 +183,7 @@ def _ops_reports(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[
 
 
 ADAPTERS: dict[str, Callable[..., list[dict]]] = {
-    "guide": _guides, "sheet": _sheets, "ops_note": _ops_notes, "command": _commands, "mindmap": _mindmaps,
+    "guide": _guides, "sheet": _sheets, "ops_note": _ops_notes, "command": _commands,
     "wiki_page": _wiki_pages, "wiki_doc": _wiki_docs, "ops_report": _ops_reports,
 }
 

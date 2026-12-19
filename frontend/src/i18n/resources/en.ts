@@ -57,7 +57,6 @@ export const en: TranslationResource = {
       llmWiki: 'LLM Wiki',
       assistant: 'DEVOPS AI ASSISTANT',
       wbs: 'WBS Workflow',
-      mindmap: 'Mind Map',
       sheets: 'Sheets',
       chartMaker: 'Chart Maker',
       workflow: 'Workflows',
