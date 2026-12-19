@@ -14,7 +14,7 @@ const SCREENS: { name: string; path: string; ready: string; authed?: boolean }[]
   { name: 'observability', path: `/observability/${PROD}`, ready: 'restarts_metric' },
   { name: 'tasks-mgmt', path: '/tasks-mgmt', ready: '배치 NS 쿼터 조정' },
   { name: 'weekly-report', path: '/weekly-report', ready: 'Cilium 업그레이드' },
-  { name: 'documents', path: '/documents', ready: '노드 자산 대장' },
+  { name: 'documents', path: '/documents', ready: 'Ingress 아키텍처' },
   { name: 'settings', path: '/settings', ready: 'stage-a' },
 ];
 const THEMES: VisualTheme[] = ['light', 'dark'];

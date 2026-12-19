@@ -10,6 +10,9 @@
 
 1.168.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **CI ▸ 화면 회귀 2종이 프론트 PR 마다 실패하던 문제** — `visual.yml` 촬영 job 의 Python playwright 를 1.44 → 1.63(`@playwright/test` 와 같은 버전)으로 올려 ubuntu-24.04 에서 `--with-deps` 가 `libasound2t64` 를 설치한다. `ci.yml` visual job 의 `/documents` 는 문서 허브로 바뀐 화면에 맞춰 `GET /docs/index`·`/docs/index/summary` fixture 를 더하고 `documents-light/dark` 기준 이미지를 다시 만들었다.
+
 ## [1.168.0] - 2026-12-18
 
 ### Added

@@ -3,7 +3,8 @@
  * 여기 없는 엔드포인트는 mock.ts 가 404 로 답한다(화면은 그 영역만 오류/빈 상태로 그린다).
  */
 import type {
-  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, HomePrefs, K8sPodsSummaryResponse,
+  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow,
+  DocIndexSummary, HomePrefs, K8sPodsSummaryResponse,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MetricQueryResult, MyAssigneeResponse, Notice, ObservabilityMetric, ObservabilityMetricValuesResponse,
   ObservabilityModule, OperationLevelItem, OpsCheckCatalogItem, ProjectListResponse, SavedScript, SheetDocSummary,
@@ -218,6 +219,25 @@ const workGuides: WorkGuideListResponse = {
     guide('g4', '장애 대응', '장애', 2), guide('g5', '노드 NotReady 대응', '장애', 1, 'g4'),
   ],
 };
+// 문서 허브(`/documents`) — 문제 행이 먼저 오고 정상 행은 접힌다(서버 `services/doc_index.py` 정렬과 같다).
+const docRow = (kind: DocIndexRow['kind'], id: string, title: string, rest: Partial<DocIndexRow> = {}): DocIndexRow => ({
+  kind, id, title, category: null, status: null, author: '김운영', source: 'pep', problem: null, updatedAt: T,
+  openUrl: `/documents/${kind}/${id}`, originUrl: `/documents/${kind}/${id}`, ...rest,
+});
+const docRows: DocIndexRow[] = [
+  docRow('wiki_page', 'w1', 'etcd 운영 위키', { category: '운영', status: 'v2', author: null, problem: '승인 대기 1건' }),
+  docRow('arch_doc', 'a1', 'Ingress 아키텍처', { category: 'ingress-nginx', status: 'failed', author: null, problem: '현행화 실패 — 레지스트리 응답 없음' }),
+  ...workGuides.data.map((g) => docRow('guide', g.id, g.title, { category: g.category, status: g.status, author: g.author })),
+  docRow('sheet', 's1', '노드 자산 대장', { author: 'admin', openUrl: '/sheets/s1', originUrl: '/sheets/s1' }),
+];
+const docIndex: DocIndexResponse = { items: docRows, total: docRows.length, problems: 2 };
+const docIndexSummary: DocIndexSummary = {
+  kinds: [
+    { kind: 'guide', total: 5, problems: 0 }, { kind: 'sheet', total: 1, problems: 0 },
+    { kind: 'wiki_page', total: 1, problems: 1 }, { kind: 'arch_doc', total: 1, problems: 1 },
+  ],
+  generatedAt: T,
+};
 const savedScripts: SavedScript[] = [
   { id: 'sc1', name: '디스크 사용률', language: 'bash', content: 'df -h', createdAt: T, updatedAt: T },
   { id: 'sc2', name: '커널 버전', language: 'bash', content: 'uname -r', createdAt: T, updatedAt: T },
@@ -262,6 +282,8 @@ export const FIXTURES: Record<string, unknown> = {
   'POST /api/v1/jira/weekly-report/preview': weeklyReport,
   'GET /api/v1/sheets': sheets,
   'GET /api/v1/work-guides': workGuides,
+  'GET /api/v1/docs/index': docIndex,
+  'GET /api/v1/docs/index/summary': docIndexSummary,
   'GET /api/v1/saved-scripts': savedScripts,
   'GET /api/v1/management-servers': mgmtServers,
   [`GET /api/v1/clusters/${PROD}/node-list`]: nodeList,
