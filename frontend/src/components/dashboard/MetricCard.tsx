@@ -85,10 +85,10 @@ function GaugeDisplay({ value, thresholds, unit }: { value: number | null | unde
           {formatValue(value, unit)}
         </span>
       </div>
-      <div className="w-full bg-secondary rounded-full h-2">
+      <div className="w-full bg-secondary rounded-full h-2 overflow-hidden">
         <div
-          className={`h-2 rounded-full transition-[width] duration-500 ${color}`}
-          style={{ width: `${pct}%` }}
+          className={`h-2 w-full origin-left transition-transform duration-300 ${color}`}
+          style={{ transform: `scaleX(${pct / 100})` }}
         />
       </div>
     </div>

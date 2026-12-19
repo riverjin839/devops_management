@@ -303,8 +303,8 @@ export function MemberTodayTodos({ selectedClusterId }: MemberTodayTodosProps) {
 
                 <div className="h-1 rounded-full bg-secondary overflow-hidden mb-1.5">
                   <div
-                    className="h-full bg-primary rounded-full transition-[width] duration-300"
-                    style={{ width: `${pct}%` }}
+                    className="h-full w-full origin-left bg-primary transition-transform duration-300"
+                    style={{ transform: `scaleX(${pct / 100})` }}
                   />
                 </div>
 

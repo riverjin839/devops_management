@@ -142,10 +142,10 @@ function NodeDetails({ details }: { details: Details }) {
           </span>
         )}
       </div>
-      <div className="w-full bg-secondary rounded-full h-1.5">
+      <div className="w-full bg-secondary rounded-full h-1.5 overflow-hidden">
         <div
-          className={`h-1.5 rounded-full transition-[width] ${pct === 100 ? 'bg-muted-foreground/40' : pct > 80 ? 'bg-status-warning' : 'bg-status-critical'}`}
-          style={{ width: `${pct}%` }}
+          className={`h-1.5 w-full origin-left transition-transform duration-300 ${pct === 100 ? 'bg-muted-foreground/40' : pct > 80 ? 'bg-status-warning' : 'bg-status-critical'}`}
+          style={{ transform: `scaleX(${pct / 100})` }}
         />
       </div>
       {pattern && (
@@ -214,10 +214,10 @@ function SystemPodDetails({ details }: { details: Details }) {
         </span>
         <span className="text-sm text-muted-foreground font-mono">{displayPct}%</span>
       </div>
-      <div className="w-full bg-secondary rounded-full h-1.5">
+      <div className="w-full bg-secondary rounded-full h-1.5 overflow-hidden">
         <div
-          className={`h-1.5 rounded-full transition-[width] ${displayPct >= 100 ? 'bg-muted-foreground/40' : displayPct > 80 ? 'bg-status-warning' : 'bg-status-critical'}`}
-          style={{ width: `${Math.min(displayPct, 100)}%` }}
+          className={`h-1.5 w-full origin-left transition-transform duration-300 ${displayPct >= 100 ? 'bg-muted-foreground/40' : displayPct > 80 ? 'bg-status-warning' : 'bg-status-critical'}`}
+          style={{ transform: `scaleX(${Math.min(displayPct, 100) / 100})` }}
         />
       </div>
     </div>

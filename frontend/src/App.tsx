@@ -72,6 +72,7 @@ import { ExternalServicesPage } from '@/pages/ExternalServicesPage';
 import { AgentChat } from '@/components/agent';
 import { Sidebar, PageStyleProvider } from '@/components/layout';
 import { ToastProvider, LoadingState } from '@/components/common';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthGate } from '@/components/auth/AuthGate';
 import { useAuthStore } from '@/stores/authStore';
 import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
@@ -404,9 +405,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <BrowserRouter>
-          <PublicOrAuthed />
-        </BrowserRouter>
+        {/* 툴팁 그룹 — 첫 툴팁만 지연하고, 하나가 열린 직후 옆 툴팁은 바로 연다(머리글 ⓘ 를 훑을 때 매번 기다리지 않게). */}
+        <TooltipProvider delay={300}>
+          <BrowserRouter>
+            <PublicOrAuthed />
+          </BrowserRouter>
+        </TooltipProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

@@ -43,6 +43,17 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
   - 클러스터 화면 실행형: §12.6.1 로그 중심 패턴(`components/k8s-inspector/NodeInspectorView.tsx`).
 - 같은 클래스를 새로 적지 않는다 — 상수가 있으면 import, 없으면 영역 `shared.ts` 에 올린다.
 
+### 4. 움직임은 최소, 반응은 즉시
+운영자는 같은 화면을 하루 수십 번 조작한다 — 모션은 장식이 아니라 "눌렸다·열렸다·끝났다"를 알려 주는 반응이다. 토큰·규칙 원천은 `DESIGN_SYSTEM.md` §7.
+
+- **반복 조작은 움직이지 않는다** — 탭 전환·행 클릭·정렬·필터는 즉시 바뀐다(`transition-colors` 까지만).
+- **빠르게 들어오고 더 빨리 나간다** — ease-out(`--motion-ease`), 진입 200ms 이하, 퇴장은 진입보다 짧게.
+- **transform/opacity 만** — 진행 막대는 `w-full origin-left` + `scaleX`, width·height 애니메이션 금지.
+- **손을 따라가는 것엔 transition 금지** — 드래그·슬라이더 채움은 즉시.
+- **누르면 반응** — 버튼은 `ui/button` 또는 Manager `BTN`/`BTN_PRIMARY` 를 쓴다(눌림 반응 = 색 한 단계, `active:scale` 은 금지). 버튼 클래스를 새로 적지 않는다.
+- **hover 는 기다리게 하지 않는다** — 툴팁은 앱 루트 `TooltipProvider` 한 그룹(첫 툴팁만 지연, 이어지는 툴팁은 즉시). 화면에서 `TooltipProvider` 를 새로 감싸지 않는다.
+- **읽는 중엔 사라지지 않는다** — 토스트는 hover·포커스 동안 멈춘다(`useToast` 를 쓰면 자동).
+
 ## 절차
 
 1. **영역 확인** — 새 화면이 어느 영역인지 정하고 위 원천 파일을 읽는다. 화면 명세는 `docs/screens/<slug>.md`(색인 `docs/SCREENS.md`).
@@ -50,7 +61,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
    카드 그리드가 떠오르면 시트로 바꿀 수 없는 이유를 먼저 적는다(대개 없다).
 3. **글자 깎기** — 화면 글자를 전부 적고, 문장(~합니다/~됩니다)·용어 설명·보조 정보를 hover 로 옮긴다. 라벨은 1~2단어.
 4. **비교 스크린샷** — Playwright 로 새 화면과 같은 영역 기존 화면을 나란히 찍어(`deviceScaleFactor: 2`) 행 높이·머리글·버튼·아이콘이 같은지 본다.
-   다르게 간 곳이 있으면 사용자에게 먼저 말한다.
+   다르게 간 곳이 있으면 사용자에게 먼저 말한다. 스크린샷은 정지 화면만 보여 주므로, 버튼 누르기·툴팁 훑기·토스트·진행 막대는 직접 조작해 원칙 4 를 확인한다.
 5. **게이트** — `npm run lint`(SLOP_RE 포함) · `npx tsc --noEmit` · `npm run build` · `python3 scripts/ui/check_dialogs.py` · `python3 scripts/docs/check_docs_sync.py`.
 
 ## 자가 점검 (하나라도 예면 고친다)
@@ -61,3 +72,5 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - [ ] 정상 대상이 문제 대상과 같은 무게로 섞여 있다(문제 먼저·정상 접기 안 함)
 - [ ] 같은 영역 공용 상수(`BTN`·`TH`·`TD`·`LevelIcon`)를 두고 클래스를 새로 적었다
 - [ ] 행 높이·머리글 색이 옆 화면과 다르다
+- [ ] 반복 조작(탭·행·정렬)에 애니메이션이 붙어 있다 / width·height 를 애니메이션한다
+- [ ] hover·클릭 뒤 무언가 손보다 늦게 따라온다(툴팁 지연 반복, 느린 전환, 드래그 지연)
