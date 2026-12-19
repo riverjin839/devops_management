@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「서버·인프라 / 네트워크 / 스토리지」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> 허브 진단 카테고리 뷰(2026-12-19). `/tcpdump` 는 이 뷰로 redirect, 접근 권한 키는 `/tcpdump`. 옛 「패킷 흐름 분석」의 노드 한 곳 캡처도 여기로 옮겼다(D-272). 설계 `docs/02-design/drop-trace/README.md`.
+> 허브 콘솔 탭 뷰(2026-12-19). `/tcpdump` 는 이 뷰로 redirect, 접근 권한 키는 `/tcpdump`. 옛 「패킷 흐름 분석」의 노드 한 곳 캡처도 여기로 옮겼다(D-272). 설계 `docs/02-design/drop-trace/README.md`.
 
 - **파일**: `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/{PointsSheet,CallsSheet,TcpdumpPanel}.tsx`), 단계 칩은 `common/StepRail` `orientation="horizontal"`.
 - **목적 / UX**: 출발지·경유지(노드)·백엔드(파드)에서 동시에 tcpdump 를 뜨고, 보내는 곳에서 출발 포트를 고정한 테스트 호출(nc·curl·직접)을 보내 호출마다 어느 지점까지 패킷이 갔는지 본다 — "lb → api-a 구간 유실" 처럼 구간으로 판정.
