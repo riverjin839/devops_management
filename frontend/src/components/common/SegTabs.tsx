@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
  * - `mode="tabs"`: 아래 내용을 통째로 바꾸는 탭(`role="tablist"`/`tab` + `aria-selected`, ←/→ 로 이동).
  * - `mode="toggle"`(기본): 같은 내용의 기준값만 바꾸는 토글(`role="group"` + `aria-pressed`).
  * - 옵션의 3번째 요소(선택)는 그 탭의 설명 — 마우스오버·포커스 툴팁으로 보여 준다.
+ * - 선택 배경은 버튼마다 그리지 않고 표시자 하나가 선택된 탭으로 미끄러진다(D-266).
  */
 export function SegTabs<T extends string>({ value, onChange, options, label, mode = 'toggle', size = 'sm', className = '', idPrefix }: {
   value: T; onChange: (v: T) => void; options: readonly (readonly [T, ReactNode] | readonly [T, ReactNode, string])[];
@@ -15,6 +16,19 @@ export function SegTabs<T extends string>({ value, onChange, options, label, mod
   idPrefix?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const groupRef = useRef<HTMLDivElement>(null);
+  const [ind, setInd] = useState<{ x: number; w: number } | null>(null);
+  const activeIndex = options.findIndex((o) => o[0] === value);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = refs.current[activeIndex];
+      setInd(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (groupRef.current) ro.observe(groupRef.current);
+    return () => ro.disconnect();
+  }, [activeIndex, options.length]);
   const isTabs = mode === 'tabs';
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     if (!isTabs || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End')) return;
@@ -26,8 +40,13 @@ export function SegTabs<T extends string>({ value, onChange, options, label, mod
   };
   const pad = size === 'md' ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-xs';
   return (
-    <div role={isTabs ? 'tablist' : 'group'} aria-label={label}
-      className={`inline-flex rounded-xl border border-border bg-muted/20 p-0.5 ${className}`}>
+    <div ref={groupRef} role={isTabs ? 'tablist' : 'group'} aria-label={label}
+      className={`relative inline-flex rounded-xl border border-border bg-muted/20 p-0.5 ${className}`}>
+      {ind && (
+        <span aria-hidden
+          className="mi-seg-ind absolute left-0 top-0.5 bottom-0.5 rounded-lg bg-primary"
+          style={{ transform: `translateX(${ind.x}px)`, width: ind.w }} />
+      )}
       {options.map((opt, i) => {
         const [k, l] = opt;
         const hint = opt.length > 2 ? opt[2] : undefined;
@@ -43,7 +62,7 @@ export function SegTabs<T extends string>({ value, onChange, options, label, mod
           tabIndex: isTabs && !on ? -1 : undefined,
           onClick: () => onChange(k),
           onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => onKey(e, i),
-          className: `inline-flex items-center gap-1 rounded-lg ${pad} ${on ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`,
+          className: `mi-press relative inline-flex items-center gap-1 rounded-lg ${pad} ${on ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`,
         };
         if (!hint) return <button key={k} {...props}>{l}</button>;
         return (

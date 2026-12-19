@@ -1,5 +1,6 @@
 import { type ComponentType, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { CountUp } from './CountUp';
 
 type StatTone = 'neutral' | 'info' | 'warning' | 'critical';
 
@@ -51,7 +52,7 @@ export function StatTile({ label, value, hint, icon: Icon, tone, onClick, active
         {Icon && <Icon className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />}
       </div>
       <p className={cn('text-xl font-semibold tabular-nums leading-tight mt-0.5', toned ? TONE_TEXT[tone] : 'text-foreground')}>
-        {value}
+        {typeof value === 'number' ? <CountUp value={value} /> : value}
         {hint != null && <span className="ml-1 text-xs font-normal text-muted-foreground">{hint}</span>}
       </p>
       {children}

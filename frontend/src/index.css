@@ -126,6 +126,7 @@
     --motion-base: 200ms;
     --motion-slow: 300ms;
     --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   /* ── Dark theme ──────────────────────────────────────────────────────────── */
@@ -215,6 +216,7 @@
     --motion-base: 200ms;
     --motion-slow: 300ms;
     --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   /* ── Light class — keeps :root tokens (kept explicit for class-based switch) ── */
@@ -350,6 +352,7 @@
     --motion-base: 200ms;
     --motion-slow: 300ms;
     --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
 
@@ -1763,16 +1766,28 @@ button[aria-disabled="true"] {
 }
 
 /* ── Toast — slide-in/out from right ───────────────────────────────────── */
-@keyframes toast-in {
-  from { transform: translateX(110%); opacity: 0; }
-  to   { transform: translateX(0);     opacity: 1; }
+/* keyframe 대신 transition — 들어오는 도중 닫으면 그 자리에서 되돌아 나간다(D-266 중간에 되돌리기). */
+.toast-enter, .toast-exit { transition: transform var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
+@starting-style { .toast-enter { transform: translateX(110%); opacity: 0; } }
+.toast-exit { transform: translateX(110%); opacity: 0; transition-duration: 140ms; } /* 나갈 때가 더 짧다 — Toast.tsx EXIT_MS */
+
+/* ── 마이크로 인터랙션 (D-266, DESIGN_SYSTEM §7) ─────────────────────────────
+   `scale` 속성을 쓴다 — Tailwind translate 유틸(transform)과 겹치지 않는다. */
+/* 버튼 눌림: 누르면 줄고, 놓으면 튕기듯 돌아온다. ui/button·Manager BTN/BTN_PRIMARY·SegTabs 가 쓴다. */
+.mi-press {
+  transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease),
+    opacity var(--motion-fast) var(--motion-ease), scale var(--motion-slow) var(--motion-spring);
 }
-@keyframes toast-out {
-  from { transform: translateX(0);     opacity: 1; }
-  to   { transform: translateX(110%); opacity: 0; }
-}
-.toast-enter { animation: toast-in  var(--motion-base) var(--motion-ease); }
-.toast-exit  { animation: toast-out 140ms var(--motion-ease) forwards; } /* 나갈 때가 더 짧다 — Toast.tsx EXIT_MS */
+.mi-press:active:not(:disabled):not([aria-disabled="true"]) { scale: 0.96; transition-duration: var(--motion-fast); transition-timing-function: var(--motion-ease); }
+/* 팝업: 트리거 쪽(Base UI --transform-origin)에서 자라난다. transition 이라 여는 도중 닫으면 바로 되돌아간다. */
+.mi-pop { transform-origin: var(--transform-origin, center); transition: scale var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
+.mi-pop[data-starting-style], .mi-pop[data-ending-style] { scale: 0.96; opacity: 0; }
+.mi-pop[data-ending-style], .mi-fade[data-ending-style] { transition-duration: 140ms; }
+.mi-fade { transition: opacity var(--motion-base) var(--motion-ease); }
+.mi-fade[data-starting-style], .mi-fade[data-ending-style] { opacity: 0; }
+/* 분절 탭 표시자: 탭마다 배경을 그리지 않고 표시자 하나가 미끄러진다(SegTabs). 처음 나타날 땐 제자리라 움직이지 않는다. */
+.mi-seg-ind { transition: transform var(--motion-slow) var(--motion-spring), width var(--motion-slow) var(--motion-spring); }
 
 /* ── DevOps 홈 롤링 공지 — 다음 공지가 아래에서 올라온다(pages/DevopsHomePage) ── */
 @keyframes notice-roll-in {
