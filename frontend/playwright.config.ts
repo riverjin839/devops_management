@@ -22,8 +22,9 @@ export default defineConfig({
     timezoneId: 'Asia/Seoul',
     colorScheme: 'light',
     trace: 'off',
-    // 부분 래스터가 켜지면 스크롤 박스(overflow-auto + rounded) 모서리 픽셀이 실행마다 1씩 달라진다(bulk-exec 15회 중 8회).
-    launchOptions: { args: ['--disable-partial-raster'] },
+    // 부분 래스터·래스터 스레드 타이밍에 따라 둥근 모서리·스크롤 박스 모서리 픽셀이 실행마다 1~4px 흔들린다 —
+    // 단일 스레드·전체 래스터로 고정한다.
+    launchOptions: { args: ['--num-raster-threads=1', '--disable-partial-raster', '--disable-gpu'] },
   },
   webServer: {
     command: 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
