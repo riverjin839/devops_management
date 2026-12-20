@@ -9,7 +9,9 @@
 
 ## [Unreleased]
 
-2.1.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.1.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.1.1] - 2026-12-20
 
 ### Removed
 - 표준 작업 가이드 화면(`/work-guides`)을 지웠다 — 문서 작성·수정·삭제는 문서 관리의 `/documents/guide/new`·`/documents/guide/:id/edit` 에서 한다(열람 화면에 「편집」「하위 문서」). 옛 주소는 redirect, 문서 데이터는 그대로다 (D-278).
