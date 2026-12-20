@@ -89,7 +89,7 @@ export function CheckHeatmapSettingsPane({ open, onClose, items }: Props) {
               <li key={item.id}>
                 <Link
                   to={`/checks/${item.id}`}
-                  className="flex items-center gap-2 py-2 text-sm hover:bg-secondary rounded-sm px-1"
+                  className="flex items-center gap-2 py-2 text-sm hover:bg-secondary rounded px-1"
                 >
                   <span className="min-w-0 flex-1 truncate">{item.name}</span>
                   <span className="text-xs text-muted-foreground shrink-0">{item.unit}</span>

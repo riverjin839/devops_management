@@ -266,7 +266,7 @@ function DocsTab({ docId, line, onPick }: { docId: string; line: number; onPick:
                       {doc.chunks.map((c) => <li key={c.id}>#{c.ordinal} · {c.lineFrom}–{c.lineTo}행 · {c.chars}자 · {c.headingPath}</li>)}
                     </ul>
                   </details>
-                  <pre className="max-h-[640px] overflow-auto rounded-md bg-muted p-3 font-mono text-xs leading-relaxed text-foreground">
+                  <pre className="max-h-[640px] overflow-auto rounded-xl bg-muted p-3 font-mono text-xs leading-relaxed text-foreground">
                     {lines.map((l, i) => (
                       <div key={i} ref={i + 1 === line ? (el) => { el?.scrollIntoView({ block: 'center' }); } : undefined}
                         className={cn(i + 1 === line && 'bg-primary/15')}>
@@ -336,7 +336,7 @@ function SourcesTab({ isAdmin, runStream, running }: { isAdmin: boolean; runStre
                   <div className="min-w-0 flex-1 text-sm">
                     <p className="flex items-center gap-2">
                       <span className="font-medium text-foreground">{s.name}</span>
-                      <span className="rounded-md bg-secondary px-1.5 text-xs text-muted-foreground">{KIND_LABEL[s.kind]}</span>
+                      <span className="rounded-xl bg-secondary px-1.5 text-xs text-muted-foreground">{KIND_LABEL[s.kind]}</span>
                       {!s.enabled && <span className="text-xs text-muted-foreground">꺼짐</span>}
                     </p>
                     <p className="truncate font-mono text-xs text-muted-foreground" title={s.config.url ?? s.config.root ?? confluenceScope(s.config)}>
@@ -536,14 +536,14 @@ function ProposalsTab({ isAdmin }: { isAdmin: boolean }) {
               <li key={p.id} className="space-y-2 border-b border-border px-3 py-3 last:border-b-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-medium text-foreground">{p.pageTitle ?? '페이지'}</span>
-                  <span className="rounded-md bg-secondary px-1.5 text-xs text-muted-foreground">{ORIGIN_LABEL[p.origin]}</span>
+                  <span className="rounded-xl bg-secondary px-1.5 text-xs text-muted-foreground">{ORIGIN_LABEL[p.origin]}</span>
                   <span className="text-xs text-muted-foreground">{p.reason}{p.createdAt ? ` · ${formatRelativeTime(p.createdAt)}` : ''}</span>
                   {p.state !== 'open' && <span className="text-xs text-muted-foreground">· {p.state === 'approved' ? '승인' : '거절'} {p.decidedBy ?? ''}</span>}
                 </p>
                 <div className="grid gap-3 lg:grid-cols-2">
                   <div>
                     <p className="mb-1 text-xs text-muted-foreground">현재 본문</p>
-                    <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono text-xs text-foreground">{p.currentBodyMd || '(없음)'}</pre>
+                    <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-muted p-2 font-mono text-xs text-foreground">{p.currentBodyMd || '(없음)'}</pre>
                   </div>
                   <div>
                     <p className="mb-1 text-xs text-muted-foreground">{p.state === 'open' && isAdmin ? '제안 본문(고쳐서 승인할 수 있다)' : '제안 본문'}</p>
@@ -551,7 +551,7 @@ function ProposalsTab({ isAdmin }: { isAdmin: boolean }) {
                       <textarea aria-label="제안 본문" value={edits[p.id] ?? p.bodyMd} onChange={(e) => setEdits((v) => ({ ...v, [p.id]: e.target.value }))}
                         className={cn(INPUT, 'h-80 font-mono text-xs')} />
                     ) : (
-                      <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-md bg-muted p-2 font-mono text-xs text-foreground">{p.bodyMd}</pre>
+                      <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-muted p-2 font-mono text-xs text-foreground">{p.bodyMd}</pre>
                     )}
                   </div>
                 </div>

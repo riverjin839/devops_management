@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/common';
 import { useCanEditScripts } from '@/hooks/useScripts';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const KIND_META: Record<ScriptKind, { label: string; icon: typeof FileCode; cls: string }> = {
   python: { label: 'Python', icon: FileCode, cls: 'text-chart-2-text border-chart-2/40 bg-chart-2/10' },
@@ -56,7 +57,7 @@ export function ScriptListPanel({
           disabled={!canEdit}
           title={withHint('새 스크립트 만들기')}
           aria-label={ariaWithHint('새 스크립트')}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={cn(buttonVariants({ size: 'sm' }), 'w-full')}
         >
           <Plus className="w-3.5 h-3.5" /> 새 스크립트
         </button>

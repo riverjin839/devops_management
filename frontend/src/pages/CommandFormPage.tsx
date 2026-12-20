@@ -11,6 +11,7 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import type { CommandEntry, CommandEntryCreate, CommandEntryUpdate, CommandImportance } from '@/types';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const IMPORTANCE_OPTIONS: CommandImportance[] = ['info', 'low', 'medium', 'high', 'critical'];
 const IMPORTANCE_LABEL: Record<CommandImportance, string> = {
@@ -252,7 +253,7 @@ function CommandForm({ initial, onCancel, onSaved }: CommandFormProps) {
           disabled={pending || !canOperate}
           title={withHint(initial ? '수정' : '등록')}
           aria-label={canOperate ? undefined : ariaWithHint(initial ? '수정' : '등록')}
-          className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground disabled:opacity-60 disabled:cursor-not-allowed"
+          className={buttonVariants()}
         >
           {pending ? '저장 중…' : (initial ? '수정' : '등록')}
         </button>

@@ -65,7 +65,7 @@ function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: Probl
         <EmptyState title={q.trim() ? '검색 결과 없음' : '해당 파드 없음'}
           description={q.trim() ? `'${q}' 와 일치하는 파드가 없습니다.` : '지금은 해당하는 파드가 없습니다(요약은 직전 집계 기준).'} />
       ) : (
-        <div className="rounded-md border border-border bg-card overflow-auto max-h-[60vh]">
+        <div className="rounded-xl border border-border bg-card overflow-auto max-h-[60vh]">
           <table className="w-full text-sm">
             <thead className="bg-muted/20 text-left text-xs text-foreground sticky top-0 font-semibold">
               <tr>

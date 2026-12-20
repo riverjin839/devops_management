@@ -193,7 +193,7 @@ function Loaded({ initial }: { initial: SheetDoc }) {
           </>
         )}
       />
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-border">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border">
         <SheetEditor doc={doc} onSave={onSave} onStatus={onStatus} bindActions={bindActions}
           initial={linkTarget} collab={collab} onCollab={setLive} fetchVersion={fetchVersion} />
       </div>

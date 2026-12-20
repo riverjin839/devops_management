@@ -2,6 +2,7 @@ import { AlertTriangle, Scissors } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { DIVIDE_MAX, DIVIDE_MIN, formatHosts, parseCidr, type DivisionPlan } from './cidrMath';
 import { CopyButton } from './CopyButton';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 서브넷 분할 — N개 요청 → 2의 거듭제곱 개로 나눈 결과 목록. */
 export function SubnetDividerCard({
@@ -45,7 +46,7 @@ export function SubnetDividerCard({
           onClick={handleDivide}
           disabled={!plan.ok}
           title={plan.ok ? '분할' : plan.reason}
-          className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors inline-flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={buttonVariants()}
         >
           <Scissors className="w-3.5 h-3.5" />
           분할
@@ -72,7 +73,7 @@ export function SubnetDividerCard({
             return (
               <div
                 key={i}
-                className="group flex items-center gap-2 px-3 py-2 bg-secondary/40 hover:bg-secondary border border-border rounded-md text-sm transition-colors"
+                className="group flex items-center gap-2 px-3 py-2 bg-secondary/40 hover:bg-secondary border border-border rounded-xl text-sm transition-colors"
               >
                 <span className="text-xs text-muted-foreground font-mono tabular-nums w-7 flex-shrink-0">
                   #{String(i + 1).padStart(2, '0')}

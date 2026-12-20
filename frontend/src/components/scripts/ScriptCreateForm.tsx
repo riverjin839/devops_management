@@ -4,6 +4,7 @@ import { useCreateScript } from '@/hooks/useScripts';
 import { useToast } from '@/components/common';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const KIND_OPTIONS: { value: ScriptKind; label: string; placeholder: string }[] = [
   { value: 'shell', label: 'Shell', placeholder: '#!/usr/bin/env bash\necho hello' },
@@ -106,7 +107,7 @@ export function ScriptCreateForm({ onCreated, onCancel }: Props) {
         <button
           onClick={handleSubmit}
           disabled={createMut.isPending}
-          className="inline-flex items-center h-7 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+          className={cn(buttonVariants({ size: 'sm' }), 'h-7')}
         >
           {createMut.isPending ? '생성 중…' : '생성'}
         </button>

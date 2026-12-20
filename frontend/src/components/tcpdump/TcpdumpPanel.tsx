@@ -14,6 +14,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import { runLogged, type RunLog } from '@/hooks/useRunLog';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   clusterId: string;
@@ -369,14 +370,14 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
 
         <div className="flex items-center justify-end gap-2">
           {runError && (
-            <div role="alert" className="flex-1 px-3 py-1.5 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
+            <div role="alert" className="flex-1 px-3 py-1.5 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">
               {formatApiError(runError)}
             </div>
           )}
           {runMut.isPending ? (
             <button
               onClick={runMut.abort}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-destructive text-destructive-foreground rounded-xl hover:bg-destructive/90"
+              className={cn(buttonVariants({ variant: 'destructive' }), 'flex')}
             >
               <Square className="w-4 h-4 fill-current" aria-hidden />
               중지

@@ -123,7 +123,7 @@ function OpsNoteRow({
           </select>
         ) : svc ? (
           <span
-            className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md cursor-pointer ${svc.soft}`}
+            className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-xl cursor-pointer ${svc.soft}`}
             title={canOperate ? '클릭하여 서비스 변경' : '클릭하여 상세 보기'}
           >
             <svc.Icon className="w-3 h-3" />{svc.label}
@@ -204,7 +204,7 @@ function OpsNoteRow({
               href={note.confluenceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-1.5 hover:bg-primary/10 rounded-md text-muted-foreground hover:text-primary transition-colors"
+              className="p-1.5 hover:bg-primary/10 rounded-xl text-muted-foreground hover:text-primary transition-colors"
               title={`Confluence: ${note.confluenceUrl}`}
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -215,7 +215,7 @@ function OpsNoteRow({
               href={note.dlUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-1.5 hover:bg-primary/10 rounded-md text-muted-foreground hover:text-primary transition-colors"
+              className="p-1.5 hover:bg-primary/10 rounded-xl text-muted-foreground hover:text-primary transition-colors"
               title={`DL: ${note.dlUrl}`}
             >
               <ExternalLink className="w-3.5 h-3.5" />
@@ -224,7 +224,7 @@ function OpsNoteRow({
           <button
             onClick={() => onTogglePin(note)}
             disabled={!canOperate}
-            className="p-1.5 hover:bg-secondary rounded-md text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint(note.pinned ? '고정 해제' : '상단 고정')}
             aria-label={ariaWithHint(note.pinned ? '고정 해제' : '상단 고정')}
           >
@@ -233,7 +233,7 @@ function OpsNoteRow({
           <button
             onClick={() => onEdit(note)}
             disabled={!canOperate}
-            className="p-1.5 hover:bg-secondary rounded-md text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1.5 hover:bg-secondary rounded-xl text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('전체 폼으로 수정')}
             aria-label={ariaWithHint('전체 폼으로 수정')}
           >
@@ -242,7 +242,7 @@ function OpsNoteRow({
           <button
             onClick={() => onDelete(note)}
             disabled={!canOperate}
-            className="p-1.5 hover:bg-status-critical/10 rounded-md text-muted-foreground hover:text-status-critical transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1.5 hover:bg-status-critical/10 rounded-xl text-muted-foreground hover:text-status-critical transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('삭제')}
             aria-label={ariaWithHint(`${note.title} 삭제`)}
           >

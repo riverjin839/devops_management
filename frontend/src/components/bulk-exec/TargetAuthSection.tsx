@@ -69,7 +69,7 @@ export function TargetAuthSection({
               </button>
             </div>
             {/* 노드가 수백 개여도 명령 입력이 밀려나지 않게 목록만 제한 높이로 스크롤한다. */}
-            <div className="max-h-64 overflow-y-auto rounded-md border border-border">
+            <div className="max-h-64 overflow-y-auto rounded-xl border border-border">
               {clustersError ? (
                 <ErrorState compact error={clustersErrorObj} title="클러스터 목록을 불러오지 못했습니다" onRetry={() => { void refetchClusters(); }} />
               ) : clusterIds.length === 0 ? (

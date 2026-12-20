@@ -228,14 +228,14 @@ export function LogViewer({
 
   if (isEmpty) {
     return (
-      <div className={`rounded-md border border-border bg-background p-3 text-sm text-muted-foreground ${className}`}>
+      <div className={`rounded-xl border border-border bg-background p-3 text-sm text-muted-foreground ${className}`}>
         (empty)
       </div>
     );
   }
 
   return (
-    <div className={`rounded-md border border-border bg-background overflow-hidden ${className}`}>
+    <div className={`rounded-xl border border-border bg-background overflow-hidden ${className}`}>
       {/* 툴바 */}
       {!hideToolbar && (
       <div className="flex items-center gap-2 px-2 py-1.5 border-b border-border bg-muted/30 text-xs">

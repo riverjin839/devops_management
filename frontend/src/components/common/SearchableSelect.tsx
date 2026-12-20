@@ -225,7 +225,7 @@ export function SearchableSelect<T>({
         const posStyle = menuPortal && menuPos
           ? { position: 'fixed' as const, top: menuPos.top, left: menuPos.left, width: menuPos.width }
           : undefined;
-        const posClass = `${menuPortal ? 'z-50' : 'absolute z-30 mt-1 w-full'} rounded-md border border-border bg-card shadow-lg`;
+        const posClass = `${menuPortal ? 'z-50' : 'absolute z-30 mt-1 w-full'} rounded-xl border border-border bg-card shadow-lg`;
         if (hasError) {
           // 조회 실패 — 목록 대신 사유 + 다시 시도(D-188). listbox 는 그리지 않는다.
           const errBox = (

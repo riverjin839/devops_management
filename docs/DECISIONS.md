@@ -326,3 +326,8 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-275 | 마인드맵을 지운다 — 화면·API·`mindmaps`·`mindmap_nodes` 테이블 DROP, 문서 관리 색인·테넌트 공유 범위에서도 뺀다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-276 | 피츠의 법칙을 전 화면 공통 규칙으로 — 최소 클릭 영역 24px(기본 32px), 자주 누르는 대상은 크게, 대상 옆에 가깝게, 가장자리·모서리 활용, 관련 버튼은 붙이고 위험한 버튼은 떼기 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.16 |
 | D-277 | 전 화면 공통 규칙 중 「장식 금지(그라디언트·hover-lift·큰 그림자·비모달 blur·`transition-all`)」와 「토큰만 쓰기(raw hex·고정 팔레트·흑백 고정색 금지)」를 문서와 ESLint 에서 걷는다 — 색·장식은 자유, 토큰은 기본값으로 남는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-16.md` · `frontend/.eslintrc.cjs` |
+| D-278 | 모서리 이름은 값마다 하나 — `rounded-sm`·`md`·`2xl` 별칭을 `rounded`·`rounded-xl`·`rounded-lg` 로 접고 ESLint `RADIUS_RE` 로 막는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` · `frontend/.eslintrc.cjs` |
+| D-279 | 동작 버튼은 `ui/button`(`Button`·`buttonVariants`) 모양으로 — 수제 주·위험·아웃라인 버튼 1차 전환(141곳), ghost·아이콘·조건부 버튼은 2차 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-280 | 모달 스크림은 `bg-black/50` 하나(공용 `ui/dialog` 값) | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-281 | 입력 상자는 `fieldClass`, Recharts 축·툴팁·범례는 `lib/chartTokens` 공용 상수, 글자 크기 임의 px(`text-[12px]` 등) 대신 `text-xs`/`text-sm` | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-282 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |

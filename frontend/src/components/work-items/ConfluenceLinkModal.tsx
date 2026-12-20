@@ -7,6 +7,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { ConfluenceSearchItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ConfluenceLinkModalProps {
   open: boolean;
@@ -122,7 +123,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="confluence-link-modal-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-lg mx-4 max-h-[92vh] overflow-y-auto">
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-lg mx-4 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
@@ -157,7 +158,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
                   <RotateCcw className="w-4 h-4" /> 다시 검색
                 </button>
                 <button type="button" onClick={onClose}
-                  className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+                  className={cn(buttonVariants(), 'ml-auto')}>
                   닫기
                 </button>
               </div>
@@ -174,7 +175,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
                   disabled={busy}
                 />
                 <button type="button" onClick={runSearch} disabled={busy || !query.trim()}
-                  className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 whitespace-nowrap">
+                  className={buttonVariants()}>
                   {searchMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                   검색
                 </button>
@@ -215,7 +216,7 @@ export function ConfluenceLinkModal({ open, onClose }: ConfluenceLinkModalProps)
                   취소
                 </button>
                 <button type="button" onClick={runImport} disabled={busy || picked.size === 0}
-                  className="ml-auto inline-flex h-8 items-center gap-1.5 px-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                  className={cn(buttonVariants(), 'ml-auto')}>
                   {linkMut.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                   선택한 {picked.size}건 가져오기
                 </button>

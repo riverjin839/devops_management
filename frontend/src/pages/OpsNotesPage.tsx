@@ -104,7 +104,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
       tabIndex={0}
       onClick={onOpen}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); } }}
-      className="group relative rounded-md border border-border overflow-hidden bg-card hover:border-muted-foreground/30 transition-colors flex flex-col cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 min-h-[230px]"
+      className="group relative rounded-xl border border-border overflow-hidden bg-card hover:border-muted-foreground/30 transition-colors flex flex-col cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40 min-h-[230px]"
     >
       {/* 색상 띠 (좌측) */}
       <span className={`absolute left-0 top-0 bottom-0 w-1 ${tint.stripe}`} aria-hidden />
@@ -112,12 +112,12 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
       {/* 헤더 */}
       <header className="flex items-center justify-between gap-2 pl-4 pr-2 pt-3">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className={`inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md ${svc?.soft ?? 'bg-secondary text-muted-foreground'}`}>
+          <span className={`inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-xl ${svc?.soft ?? 'bg-secondary text-muted-foreground'}`}>
             {SvcIcon && <SvcIcon className="w-3 h-3" />}
             {svc?.label ?? note.service}
           </span>
           {note.pinned && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md bg-primary/15 text-primary">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-xl bg-primary/15 text-primary">
               <Pin className="w-2.5 h-2.5" /> 고정
             </span>
           )}
@@ -126,7 +126,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
           <button
             onClick={(e) => { stop(e); onTogglePin(); }}
             disabled={!canOperate}
-            className="p-1 rounded-md hover:bg-secondary text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1 rounded-xl hover:bg-secondary text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint(note.pinned ? '고정 해제' : '상단 고정')}
             aria-label={ariaWithHint(note.pinned ? '고정 해제' : '상단 고정')}
           >
@@ -135,7 +135,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
           <button
             onClick={(e) => { stop(e); onEdit(); }}
             disabled={!canOperate}
-            className="p-1 rounded-md hover:bg-secondary text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1 rounded-xl hover:bg-secondary text-muted-foreground hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('수정')}
             aria-label={ariaWithHint('수정')}
           >
@@ -144,7 +144,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
           <button
             onClick={(e) => { stop(e); onDelete(); }}
             disabled={!canOperate}
-            className="p-1 rounded-md hover:bg-secondary text-muted-foreground hover:text-status-critical transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="p-1 rounded-xl hover:bg-secondary text-muted-foreground hover:text-status-critical transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('삭제')}
             aria-label={ariaWithHint('삭제')}
           >
@@ -156,7 +156,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
       {/* 질문 */}
       <div className="px-4 pt-2 pb-2">
         <div className="flex items-start gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-md bg-primary text-primary-foreground text-xs font-semibold flex-shrink-0 mt-0.5">
+          <span className="inline-flex items-center justify-center w-5 h-5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold flex-shrink-0 mt-0.5">
             Q
           </span>
           <h3 className="text-sm font-semibold leading-snug line-clamp-2 text-foreground">
@@ -172,7 +172,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
             <button
               key={t}
               onClick={(e) => { stop(e); setTab(t); }}
-              className={`text-xs px-2 py-0.5 rounded-md transition-colors ${
+              className={`text-xs px-2 py-0.5 rounded-xl transition-colors ${
                 activeTab === t
                   ? 'bg-foreground/10 text-foreground font-semibold'
                   : 'text-muted-foreground hover:bg-secondary'
@@ -188,7 +188,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
       <div className="px-4 pb-3 flex-1 min-h-0">
         <div className="flex items-start gap-1.5">
           <span
-            className={`inline-flex items-center justify-center w-5 h-5 rounded-md text-xs font-semibold flex-shrink-0 mt-0.5 ${
+            className={`inline-flex items-center justify-center w-5 h-5 rounded-xl text-xs font-semibold flex-shrink-0 mt-0.5 ${
               activeTab === 'answer'
                 ? 'bg-secondary text-foreground'
                 : 'bg-secondary text-muted-foreground'
@@ -224,7 +224,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
               target="_blank"
               rel="noopener noreferrer"
               onClick={stop}
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-semibold"
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-semibold"
               title={note.confluenceUrl}
             >
               <ExternalLink className="w-2.5 h-2.5" /> Confluence
@@ -236,7 +236,7 @@ function QnaCard({ note, onOpen, onEdit, onDelete, onTogglePin }: QnaCardProps) 
               target="_blank"
               rel="noopener noreferrer"
               onClick={stop}
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-semibold"
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-semibold"
               title={note.dlUrl}
             >
               <ExternalLink className="w-2.5 h-2.5" /> DL
@@ -556,7 +556,7 @@ export function OpsNotesPage() {
               {isLoading ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                   {[...Array(8)].map((_, i) => (
-                    <Skeleton key={i} className="block w-full h-56 rounded-md" />
+                    <Skeleton key={i} className="block w-full h-56 rounded-xl" />
                   ))}
                 </div>
               ) : isError ? (

@@ -32,7 +32,7 @@ export function Palette({ disabled, hint, onAdd, onDragKind }: Props) {
     onDragKind(kind);
   };
   return (
-    <nav aria-label="도형" className="w-full lg:w-40 shrink-0 rounded-md border border-border bg-card p-2 space-y-1">
+    <nav aria-label="도형" className="w-full lg:w-40 shrink-0 rounded-xl border border-border bg-card p-2 space-y-1">
       <p className="px-1 pb-1 text-xs font-semibold text-muted-foreground">도형 — 끌어다 놓기</p>
       {SHAPES.map((s) => {
         const role = s.kind as DcDeviceRole;

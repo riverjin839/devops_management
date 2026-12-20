@@ -148,14 +148,14 @@ export function IncidentAnalysisPanel({
 
   // D-116 — 이 패널은 알람·이벤트 목록 MacCard 의 펼침 행 안에 놓인다. 카드 안 카드가 되지 않게 비카드 면을 쓴다.
   return (
-    <div className="rounded-md bg-secondary/40 p-3 space-y-2">
+    <div className="rounded-xl bg-secondary/40 p-3 space-y-2">
       <div className="flex items-center gap-2">
         <Search className="w-3.5 h-3.5 text-muted-foreground" aria-hidden />
         <span className="text-xs font-medium">원인 분석</span>
         {meta && <span className={`px-2 py-0.5 text-xs rounded ${meta.cls}`}>{meta.label}</span>}
         {analysis?.analyzedBy && (
           <span
-            className="px-1.5 py-0.5 text-xs rounded-md bg-secondary text-muted-foreground"
+            className="px-1.5 py-0.5 text-xs rounded-xl bg-secondary text-muted-foreground"
             title="분석을 수행한 백엔드/프로필"
           >
             {isRuleBased

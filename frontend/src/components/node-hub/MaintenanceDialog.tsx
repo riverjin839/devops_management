@@ -110,7 +110,7 @@ export function MaintenanceDialog({ open, onClose, clusterId, clusterName, nodes
             <textarea className={cn(INPUT, 'h-auto py-1.5', 'min-h-[64px]')} value={reason} onChange={(e) => setReason(e.target.value)}
               placeholder="GPU 보드 교체 · 벤더 작업" aria-label="사유" maxLength={2000} />
           </Field>
-          <fieldset className="space-y-2 rounded-md border border-border p-3 text-sm">
+          <fieldset className="space-y-2 rounded-xl border border-border p-3 text-sm">
             <legend className="px-1 text-xs text-muted-foreground">적용할 효과</legend>
             <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-0.5" checked={excludeBulk} onChange={(e) => setExcludeBulk(e.target.checked)} />

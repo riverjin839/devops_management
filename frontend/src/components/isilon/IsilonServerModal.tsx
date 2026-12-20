@@ -13,6 +13,7 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   server?: IsilonServer | null; // null/undefined = 신규
@@ -127,13 +128,13 @@ export function IsilonServerModal({ server, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card rounded-md border border-border shadow-card w-full max-w-lg max-h-[90vh] overflow-y-auto"
+        className="bg-card rounded-xl border border-border shadow-card w-full max-w-lg max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
@@ -224,7 +225,7 @@ export function IsilonServerModal({ server, onClose }: Props) {
               disabled={!canOperate || saving}
               title={withHint('저장')}
               aria-label={ariaWithHint('저장')}
-              className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={buttonVariants()}
             >
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               저장

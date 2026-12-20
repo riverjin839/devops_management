@@ -24,6 +24,7 @@ import { GrantRiskDialog } from './GrantRiskDialog';
 import { PresetList } from './PresetList';
 import { RuleEditor } from './RuleEditor';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ProvisionWizardProps {
   /** 테넌트 바인딩까지 반영한 실행 권한 판정용(§12.9). */
@@ -202,7 +203,7 @@ export function ProvisionWizard({
       {/* 2. 대상 */}
       <MacCard title="대상">
         {namespacesError ? (
-          <div role="alert" className="mb-3 flex items-start gap-2 rounded-md border border-status-critical/30 bg-status-critical/10 px-3 py-2 text-xs text-status-critical">
+          <div role="alert" className="mb-3 flex items-start gap-2 rounded-xl border border-status-critical/30 bg-status-critical/10 px-3 py-2 text-xs text-status-critical">
             <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
             <div className="min-w-0 flex-1">
               <p className="font-medium">네임스페이스 목록을 불러오지 못했습니다 — 발급을 막아 두었습니다</p>
@@ -212,7 +213,7 @@ export function ProvisionWizard({
               <button
                 type="button"
                 onClick={onRetryNamespaces}
-                className="inline-flex items-center h-7 shrink-0 px-2 rounded-xl border border-border bg-card text-foreground hover:bg-secondary"
+                className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-7 shrink-0')}
               >
                 다시 시도
               </button>
@@ -277,7 +278,7 @@ export function ProvisionWizard({
                     onClick={() => setExtraNs(extraNs.filter((x) => x !== n))}
                     title={`${n} 제외`}
                     aria-label={`${n} 제외`}
-                    className="p-0.5 rounded-md hover:text-destructive"
+                    className="p-0.5 rounded-xl hover:text-destructive"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -430,7 +431,7 @@ export function ProvisionWizard({
         {longLived && (
           <p
             role="note"
-            className="mt-3 flex items-start gap-2 text-xs leading-relaxed rounded-md border border-status-warning/40 bg-status-warning/10 text-foreground px-3 py-2"
+            className="mt-3 flex items-start gap-2 text-xs leading-relaxed rounded-xl border border-status-warning/40 bg-status-warning/10 text-foreground px-3 py-2"
           >
             <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-status-warning" aria-hidden="true" />
             만료 없는 토큰은 Secret 을 지우기 전까지 계속 유효합니다 — 노트북·채팅에 한 번 흘러나가면 회수할 때까지
@@ -448,7 +449,7 @@ export function ProvisionWizard({
       </MacCard>
 
       {/* 실행 — 이 발급이 여는 범위를 고르는 동안 실시간으로 보여준다 */}
-      <div className="sticky bottom-3 z-10 space-y-2 p-3 rounded-md bg-card border border-border shadow-sm">
+      <div className="sticky bottom-3 z-10 space-y-2 p-3 rounded-xl bg-card border border-border shadow-sm">
         <div aria-live="polite" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {clusterName && <span>클러스터 <span className="font-mono font-semibold text-foreground">{clusterName}</span></span>}
           <span>범위 <span className="font-medium text-foreground">{scopeLabel}</span></span>

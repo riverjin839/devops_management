@@ -393,7 +393,7 @@ export function DcTopologyBoard() {
     <div className="flex flex-col lg:flex-row gap-3 items-stretch">
       <Palette disabled={!canOperate} hint={hint} onAdd={(k) => addShape(k)} onDragKind={setDragKind} />
 
-      <section aria-label="패브릭 토폴로지 캔버스" className="flex-1 min-w-0 rounded-md border border-border bg-card flex flex-col">
+      <section aria-label="패브릭 토폴로지 캔버스" className="flex-1 min-w-0 rounded-xl border border-border bg-card flex flex-col">
         <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 border-b border-border">
           <div role="group" aria-label="편집 모드" className="inline-flex rounded-xl border border-border overflow-hidden">
             <button type="button" aria-pressed={!connectMode} title="선택 · 이동 (Esc)"
@@ -462,7 +462,7 @@ export function DcTopologyBoard() {
 
           {/* 미니맵 — 누르면 그 자리로 이동 */}
           <svg width={layout.width * mmScale} height={layout.height * mmScale}
-            className="absolute right-3 bottom-3 rounded-md border border-border bg-card cursor-pointer"
+            className="absolute right-3 bottom-3 rounded-xl border border-border bg-card cursor-pointer"
             aria-label="미니맵 — 누르면 그 위치로 이동" role="img"
             onPointerDown={(e) => {
               e.stopPropagation();
@@ -510,7 +510,7 @@ export function DcTopologyBoard() {
       {menu && (
         // 우클릭 위치에 띄우는 메뉴 — 좌표가 매번 달라 인라인 위치만 예외로 쓴다(워크플로 보드와 같은 방식).
         <div role="menu" tabIndex={-1} aria-label={`${menu.title} 메뉴`}
-          className="fixed z-50 min-w-[200px] rounded-md border border-border bg-popover text-popover-foreground shadow-card py-1"
+          className="fixed z-50 min-w-[200px] rounded-xl border border-border bg-popover text-popover-foreground shadow-card py-1"
           style={{ left: Math.min(menu.x, window.innerWidth - 240), top: Math.min(menu.y, window.innerHeight - 40 - menu.items.length * 34) }}
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => { if (e.key === 'Escape') setMenu(null); }}>

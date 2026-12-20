@@ -125,7 +125,7 @@ export function CommonServicesPage() {
         )}
       />
       {catalogLoading ? <LoadingState /> : (
-        <div className="flex gap-0 border border-border rounded-md bg-card min-h-[480px]">
+        <div className="flex gap-0 border border-border rounded-xl bg-card min-h-[480px]">
           <ServiceConfigRail services={catalog} selected={service} levels={levels} ariaLabel="공통 서비스"
             onSelect={(key) => setParams({ service: key, instance: '', tab: 'config' })} />
           <div className="flex-1 min-w-0 p-4 space-y-3">

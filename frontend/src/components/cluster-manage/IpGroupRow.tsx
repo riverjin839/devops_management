@@ -57,7 +57,7 @@ export function IpGroupRow({
   const labelCls = overlapColor ? overlapColor.text : ACCENT[accent].label;
 
   return (
-    <div className={`rounded-md pl-3 pr-2 py-1.5 ${surface}`}>
+    <div className={`rounded-xl pl-3 pr-2 py-1.5 ${surface}`}>
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <p className={`text-xs font-semibold ${labelCls}`}>
           {label}

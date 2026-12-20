@@ -30,11 +30,11 @@ export function OpsNoteReadView({ note }: OpsNoteReadViewProps) {
     <div className="space-y-5">
       {/* 메타 정보 */}
       <div className="flex items-center gap-2 flex-wrap text-sm">
-        <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md ${svc?.soft ?? 'bg-secondary text-muted-foreground'}`}>
+        <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-xl ${svc?.soft ?? 'bg-secondary text-muted-foreground'}`}>
           {svc && <svc.Icon className="w-3 h-3" />} {svc?.label ?? note.service}
         </span>
         {note.pinned && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/15 text-primary font-semibold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl bg-primary/15 text-primary font-semibold">
             <Pin className="w-3 h-3" /> 고정
           </span>
         )}
@@ -44,7 +44,7 @@ export function OpsNoteReadView({ note }: OpsNoteReadViewProps) {
             href={note.confluenceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-semibold"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-semibold"
             title={note.confluenceUrl}
           >
             <ExternalLink className="w-3 h-3" /> Confluence
@@ -55,7 +55,7 @@ export function OpsNoteReadView({ note }: OpsNoteReadViewProps) {
             href={note.dlUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-semibold"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors font-semibold"
             title={note.dlUrl}
           >
             <ExternalLink className="w-3 h-3" /> DL
@@ -69,7 +69,7 @@ export function OpsNoteReadView({ note }: OpsNoteReadViewProps) {
       {/* 질문 */}
       <div>
         <div className="flex items-start gap-2">
-          <span className="inline-flex items-center justify-center w-7 h-7 rounded-md bg-primary text-primary-foreground text-sm font-semibold flex-shrink-0">
+          <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-primary text-primary-foreground text-sm font-semibold flex-shrink-0">
             Q
           </span>
           <h1 className="text-xl font-semibold leading-snug">{note.title}</h1>
@@ -79,7 +79,7 @@ export function OpsNoteReadView({ note }: OpsNoteReadViewProps) {
       {/* 답변 */}
       <div>
         <div className="flex items-center gap-2 mb-2">
-          <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-secondary text-foreground text-sm font-semibold flex-shrink-0">
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded-xl bg-secondary text-foreground text-sm font-semibold flex-shrink-0">
             A
           </span>
           <span className="text-sm font-semibold text-foreground">답변 / 핵심 요약</span>

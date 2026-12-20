@@ -764,13 +764,13 @@ export function ClusterManagePage() {
                     ref={toolsRef}
                     role="dialog"
                     aria-label="테이블 도구"
-                    className="absolute z-50 top-full mt-1 right-0 w-64 bg-card border border-border rounded-md shadow-xl p-2 space-y-1"
+                    className="absolute z-50 top-full mt-1 right-0 w-64 bg-card border border-border rounded-xl shadow-xl p-2 space-y-1"
                   >
                     {canEdit && !bulkCollecting && (
                       <button
                         onClick={() => { setToolsOpen(false); handleBulkCollectNodeIps(); }}
                         disabled={clusters.length === 0}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
                         title="여러 클러스터를 미리보기 없이 재수집합니다 — 실행 전 대상 범위(노드 IP 빈 클러스터 / 화면 목록)를 고릅니다"
                       >
                         <Network className="w-3.5 h-3.5 text-muted-foreground" /> 일괄 재수집
@@ -780,7 +780,7 @@ export function ClusterManagePage() {
                       <button
                         onClick={() => { setStandardizeOpen(true); setToolsOpen(false); }}
                         disabled={clusters.length === 0}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2 disabled:opacity-50"
                         title="기존 클러스터 이름을 [업무명]-[운영타입]-[속성] 표준으로 정리"
                       >
                         <Wand2 className="w-3.5 h-3.5 text-muted-foreground" /> 이름 표준화
@@ -789,7 +789,7 @@ export function ClusterManagePage() {
                     {canEdit && (
                       <button
                         onClick={() => { setCustomFieldsOpen(true); setToolsOpen(false); }}
-                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2"
+                        className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2"
                         title="테이블에 커스텀 컬럼 추가/수정/삭제"
                       >
                         <Settings2 className="w-3.5 h-3.5 text-muted-foreground" />
@@ -798,7 +798,7 @@ export function ClusterManagePage() {
                     )}
                     <button
                       onClick={() => { colW.reset(); setToolsOpen(false); }}
-                      className="w-full text-left px-2.5 py-1.5 text-sm rounded-md hover:bg-secondary flex items-center gap-2"
+                      className="w-full text-left px-2.5 py-1.5 text-sm rounded-xl hover:bg-secondary flex items-center gap-2"
                       title="저장된 컬럼 너비를 기본값으로 되돌립니다"
                     >
                       너비 리셋

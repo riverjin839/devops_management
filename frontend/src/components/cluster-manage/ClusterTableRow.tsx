@@ -519,7 +519,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
                 <DropdownMenu.Content align="end" sideOffset={4}
-                  className="z-[60] min-w-[200px] rounded-md border border-border bg-card p-1 shadow-lg">
+                  className="z-[60] min-w-[200px] rounded-xl border border-border bg-card p-1 shadow-lg">
                   <DropdownMenu.Item
                     disabled={!canOperate}
                     onSelect={() => onEdit(cluster)}

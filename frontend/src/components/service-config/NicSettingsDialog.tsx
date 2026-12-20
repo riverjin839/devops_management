@@ -113,7 +113,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
         <span>공통 값: {fmt(globalCfg[k])}</span>
         {on ? (
           <>
-            <span className="rounded-md bg-secondary px-1.5 py-0.5 font-medium text-foreground">재정의</span>
+            <span className="rounded-xl bg-secondary px-1.5 py-0.5 font-medium text-foreground">재정의</span>
             {!dis && <button type="button" className="text-primary underline" onClick={(e) => { e.preventDefault(); revert(k); }}>공통으로 되돌리기</button>}
           </>
         ) : <span>공통 따름</span>}
@@ -196,7 +196,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
             {!form || !opts ? <LoadingState /> : (
               <>
                 {scoped && (
-                  <div className="rounded-md border border-border bg-secondary/40 p-3 text-xs">
+                  <div className="rounded-xl border border-border bg-secondary/40 p-3 text-xs">
                     {!ob || ob.nodeCount === 0 ? (
                       <p className="text-muted-foreground">아직 NIC 를 보고한 노드가 없습니다. 에이전트가 보고하면 구성을 자동으로 확인해 기준을 제안합니다.</p>
                     ) : (
@@ -324,7 +324,7 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
                 {note('offloadExpect')}
 
                 {!scoped && (
-                  <div className="rounded-md border border-border p-3 text-xs">
+                  <div className="rounded-xl border border-border p-3 text-xs">
                     <p className="font-medium text-foreground">공통 기준을 재정의한 클러스터</p>
                     {ovq.isLoading ? <p className="mt-1 text-muted-foreground">불러오는 중…</p> : (ovq.data ?? []).length === 0 ? (
                       <p className="mt-1 text-muted-foreground">없음 — 모든 클러스터가 공통 기준을 따릅니다.</p>

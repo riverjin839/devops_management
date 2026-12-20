@@ -35,6 +35,8 @@ import {
   type FilterKey,
   type SortState,
 } from '@/components/batch-jobs';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 // 배치 잡 run 상태 → 실행 로그 표기(StatusPill 과 같은 라벨)
 const BULK_STATUS_KO: Record<string, string> = {
@@ -301,7 +303,7 @@ export function BatchJobsPage({ headingLevel = 1 }: BatchJobsPageProps = {}) {
             type="button"
             onClick={openCreateFromHeader}
             disabled={!canCreate || !canOperate}
-            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card flex h-8 items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+            className={cn(buttonVariants(), 'flex')}
             title={withHint(
               clusters.length === 0
                 ? '먼저 클러스터를 등록하세요'

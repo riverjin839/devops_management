@@ -8,6 +8,7 @@ import { DoubleScrollX } from '@/components/common';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 function ImportanceBadge({ value, onClick, title }: { value: CommandImportance; onClick?: () => void; title?: string }) {
   const meta = IMPORTANCE_META[value] ?? IMPORTANCE_META.medium;
@@ -38,7 +39,7 @@ function CopyButton({ value }: { value: string }) {
           window.setTimeout(() => setCopied(false), 1500);
         } catch { /* ignore */ }
       }}
-      className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs rounded-md bg-secondary text-muted-foreground hover:text-foreground flex-shrink-0 self-start"
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs rounded-xl bg-secondary text-muted-foreground hover:text-foreground flex-shrink-0 self-start"
       title="복사"
     >
       {copied ? <Check className="w-3 h-3 text-status-healthy" /> : <Copy className="w-3 h-3" />}
@@ -226,7 +227,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
           ) : (
             <div className="flex items-start gap-2">
               <pre
-                className={`flex-1 text-[12px] font-mono bg-background border border-border rounded-lg px-2 py-1.5 whitespace-pre-wrap break-all transition-colors ${canOperate ? 'cursor-pointer hover:border-primary/40' : ''}`}
+                className={`flex-1 text-xs font-mono bg-background border border-border rounded-lg px-2 py-1.5 whitespace-pre-wrap break-all transition-colors ${canOperate ? 'cursor-pointer hover:border-primary/40' : ''}`}
                 onClick={() => setEditing('command')}
                 title={editHint}
               >
@@ -249,7 +250,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
             'description',
             () => null,
             e.description ? (
-              <p className="text-[12px] text-foreground/90">
+              <p className="text-xs text-foreground/90">
                 <span className="text-xs text-muted-foreground mr-1.5">의미</span>
                 {e.description}
               </p>
@@ -271,7 +272,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
             'caution',
             () => null,
             e.caution ? (
-              <div className={`text-[12px] rounded-md px-2 py-1.5 border ${meta.badge}`}>
+              <div className={`text-xs rounded-xl px-2 py-1.5 border ${meta.badge}`}>
                 <span className="text-xs mr-1.5">주의</span>
                 {e.caution}
               </div>
@@ -351,7 +352,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
                 href={e.confluenceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
                 title={e.confluenceUrl}
               >
                 <ExternalLink className="w-2.5 h-2.5" /> Confluence
@@ -383,7 +384,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
           <button
             onClick={onOpenForm}
             disabled={!canOperate}
-            className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-md bg-secondary hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="h-7 inline-flex items-center gap-1 px-2 text-xs rounded-xl bg-secondary hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('전체 폼으로 수정')}
             aria-label={ariaWithHint('전체 폼으로 수정')}
           >
@@ -392,7 +393,7 @@ function CommandRow({ entry: e, onUpdate, onDelete, onTogglePin, onOpenForm }: C
           <button
             onClick={onDelete}
             disabled={!canOperate}
-            className="inline-flex items-center justify-center px-1.5 py-1 text-xs rounded-md text-muted-foreground hover:bg-status-critical/10 hover:text-status-critical disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center px-1.5 py-1 text-xs rounded-xl text-muted-foreground hover:bg-status-critical/10 hover:text-status-critical disabled:opacity-50 disabled:cursor-not-allowed"
             title={withHint('삭제')}
             aria-label={ariaWithHint('삭제')}
           >
@@ -509,7 +510,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             onClick={submit}
             disabled={!command.trim()}
             aria-label="저장"
-            className="px-2 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex h-7 items-center gap-1"
+            className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}
           >
             <Check className="w-3 h-3" /> 저장
           </button>
@@ -517,7 +518,7 @@ function AddCommandRow({ onCreate }: { onCreate: (data: CommandEntryCreate) => v
             type="button"
             onClick={() => { reset(); setOpen(false); }}
             aria-label="취소"
-            className="px-2 py-1 text-xs rounded-md text-muted-foreground hover:bg-secondary inline-flex items-center gap-1"
+            className="px-2 py-1 text-xs rounded-xl text-muted-foreground hover:bg-secondary inline-flex items-center gap-1"
           >
             <X className="w-3 h-3" /> 취소
           </button>

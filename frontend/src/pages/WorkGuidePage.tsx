@@ -16,6 +16,7 @@ import { formatApiError, stripHtml, cn } from '@/lib/utils';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { GuideForm, GuidePageView, guideStatusCfg } from '@/components/work-guides';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const REF_TYPE = 'work_guide';
@@ -311,7 +312,7 @@ function AddToWorkflowModal({ guide, onClose }: AddToWorkflowModalProps) {
             <button onClick={handleAdd} disabled={adding || workflows.length === 0 || !canOperate}
               title={withHint('워크플로에 추가')}
               aria-label={ariaWithHint('워크플로에 추가')}
-              className="px-3 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed flex h-8 items-center gap-1.5">
+              className={cn(buttonVariants(), 'flex')}>
               <GitFork className="w-3.5 h-3.5" aria-hidden />
               {adding ? '추가 중…' : '워크플로에 추가'}
             </button>
@@ -536,7 +537,7 @@ export function WorkGuidePage() {
           </div>
           <button
             onClick={() => navigate('/work-guides/new')}
-            className="p-1 rounded-md hover:bg-secondary text-muted-foreground hover:text-primary transition-colors"
+            className="p-1 rounded-xl hover:bg-secondary text-muted-foreground hover:text-primary transition-colors"
             title="새 페이지"
             aria-label="새 페이지"
           >

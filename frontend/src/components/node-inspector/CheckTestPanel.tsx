@@ -121,7 +121,7 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
               <p className="mb-1 text-xs text-muted-foreground">
                 {r.node} 원래 출력 · 종료 코드 {r.rc ?? '없음(끝나지 않음)'}
               </p>
-              <code className="block max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-md bg-secondary px-2 py-1.5 font-mono text-xs text-foreground">
+              <code className="block max-h-40 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-secondary px-2 py-1.5 font-mono text-xs text-foreground">
                 {r.out || '(출력 없음)'}{r.stderr ? `\n— stderr —\n${r.stderr}` : ''}
               </code>
             </div>

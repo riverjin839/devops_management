@@ -13,6 +13,7 @@ import { formatApiError } from '@/lib/utils';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import type { RbacAccessReviewEntry, RbacServiceAccount } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   clusterId: string;
@@ -102,7 +103,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
           disabled={!target || review.isPending}
           title={!target ? '점검할 ServiceAccount 를 고르세요' : '권한 점검 실행'}
           aria-label="권한 점검 실행"
-          className="inline-flex h-8 items-center gap-1.5 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+          className={buttonVariants({ size: 'sm' })}
         >
           <Play className="w-3.5 h-3.5" /> {review.isPending ? '점검 중…' : '점검 실행'}
         </button>
@@ -126,7 +127,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
         />
       ) : (
         <div className="space-y-3">
-          <div className="overflow-x-auto border border-border rounded-md">
+          <div className="overflow-x-auto border border-border rounded-xl">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="bg-secondary">
@@ -181,7 +182,7 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
           </div>
 
           {denied.length > 0 && (
-            <p className="flex items-start gap-2 text-xs leading-relaxed rounded-md border border-status-critical/30 bg-status-critical/10 text-foreground px-3 py-2">
+            <p className="flex items-start gap-2 text-xs leading-relaxed rounded-xl border border-status-critical/30 bg-status-critical/10 text-foreground px-3 py-2">
               <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-status-critical" aria-hidden="true" />
               <span>
                 {denied.length}건이 거부됐습니다. 의도한 것이 아니라면 바인딩 탭에서 그 네임스페이스에 다른

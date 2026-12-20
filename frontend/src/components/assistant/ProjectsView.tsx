@@ -11,8 +11,9 @@ import {
 import type { AssistantProject, AssistantProjectInput } from '@/types';
 import { cn } from '@/lib/utils';
 import { ASSISTANT_BASE, BTN, BTN_PRIMARY, REF_KINDS, REF_KIND_LABEL, SHEET_TD, SHEET_TH, errorText, shortTime } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
-const FIELD = 'h-8 w-full rounded-xl border border-border bg-background px-2 text-sm text-foreground';
+const FIELD = cn(fieldClass, 'h-8 w-full px-2.5');
 const AREA = 'w-full rounded-xl border border-border bg-background px-2 py-1.5 text-sm text-foreground';
 const LABEL = 'mb-1 flex items-center gap-1 text-xs text-muted-foreground';
 const PROJECTS_HINT = '프로젝트 = 지침 + 지식 + 기본 범위. 프로젝트에서 시작한 대화는 이 지침과 지식을 먼저 봅니다.';

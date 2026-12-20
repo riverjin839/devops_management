@@ -35,7 +35,7 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
             열린 이슈 {st.issues.open} (심각 {st.issues.critical} · 경고 {st.issues.warning}) · 신규 {st.issues.new} · 해결 {st.issues.resolved} · 이월 {st.issues.carryover}
           </span>
         )}
-        {report.degraded && <span className="rounded-md bg-secondary px-1.5 text-xs text-muted-foreground" title="LLM 을 쓸 수 없어 집계만 실었다">집계만</span>}
+        {report.degraded && <span className="rounded-xl bg-secondary px-1.5 text-xs text-muted-foreground" title="LLM 을 쓸 수 없어 집계만 실었다">집계만</span>}
         <button type="button" onClick={() => { void exportMd(); }}
           className="h-7 ml-auto inline-flex items-center gap-1 rounded-xl border border-border px-2 text-xs hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Download className="h-3.5 w-3.5" aria-hidden /> MD 내보내기

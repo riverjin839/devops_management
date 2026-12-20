@@ -8,6 +8,7 @@ import { RichTextEditor } from '@/components/editor';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 빈 문단(`<p></p>`·`<p><br></p>`·`&nbsp;`)만으로 된 리치 텍스트. */
 const EMPTY_RICH_RE = /^\s*(<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>\s*)*$/i;
@@ -262,7 +263,7 @@ export function OpsNoteForm({ initial, defaultService, onCancel, onSaved }: OpsN
             disabled={saving || !canOperate}
             title={withHint(isEdit ? '저장' : '등록')}
             aria-label={canOperate ? undefined : ariaWithHint(isEdit ? '저장' : '등록')}
-            className="inline-flex items-center h-8 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className={buttonVariants()}
           >
             {saving ? '저장 중…' : isEdit ? '저장' : '등록'}
           </button>

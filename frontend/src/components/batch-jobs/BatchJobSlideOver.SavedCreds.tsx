@@ -7,6 +7,7 @@ import { useUpdateBatchJob, useTestBatchJobConnection } from '@/hooks/useBatchJo
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import { TestConnectionResult } from './BatchJobSlideOver.RunForm';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface SavedCredsProps {
   job: BatchJob;
@@ -212,7 +213,7 @@ export function SavedCreds({ job }: SavedCredsProps) {
           type="button"
           onClick={save}
           disabled={update.isPending || testConn.isPending || (!password && !privateKey)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl shadow-card disabled:opacity-60"
+          className={cn(buttonVariants(), 'flex-1')}
         >
           <Save className="w-3.5 h-3.5" />
           {update.isPending ? '저장 중…' : '자격증명 저장'}

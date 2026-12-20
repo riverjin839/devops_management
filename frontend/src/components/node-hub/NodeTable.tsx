@@ -17,12 +17,12 @@ export function NodeFlags({ row }: { row: NodeHubRow }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
       {row.inMaintenance && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-xs text-foreground" title="유지보수 중 — 알림·일괄 작업 대상에서 빠진다">
+        <span className="inline-flex items-center gap-1 rounded-xl bg-secondary px-1.5 py-0.5 text-xs text-foreground" title="유지보수 중 — 알림·일괄 작업 대상에서 빠진다">
           <Wrench className="h-3 w-3" aria-hidden="true" />유지보수
         </span>
       )}
       {row.unschedulable && (
-        <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-xs text-foreground" title="cordon — 새 파드가 스케줄되지 않는다">
+        <span className="inline-flex items-center gap-1 rounded-xl bg-secondary px-1.5 py-0.5 text-xs text-foreground" title="cordon — 새 파드가 스케줄되지 않는다">
           <Ban className="h-3 w-3" aria-hidden="true" />cordon
         </span>
       )}

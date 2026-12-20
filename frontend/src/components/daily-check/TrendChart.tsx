@@ -13,6 +13,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import type { DailyCheckTrend } from '@/types';
 import { parseUTC } from '@/lib/utils';
+import { chartAxisTick, CHART_LEGEND_PROPS } from '@/lib/chartTokens';
 
 interface Props {
   trend: DailyCheckTrend | undefined;
@@ -84,10 +85,10 @@ export function TrendChart({ trend, days = 7, isError, error }: Props) {
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis dataKey="time" tick={{ fontSize: 12 }} />
+            <XAxis dataKey="time" tick={chartAxisTick()} />
             <YAxis
               yAxisId="left"
-              tick={{ fontSize: 12 }}
+              tick={chartAxisTick()}
               label={{
                 value: '이벤트 수',
                 angle: -90,
@@ -99,7 +100,7 @@ export function TrendChart({ trend, days = 7, isError, error }: Props) {
             <YAxis
               yAxisId="right"
               orientation="right"
-              tick={{ fontSize: 12 }}
+              tick={chartAxisTick()}
               label={{
                 value: '노드 수',
                 angle: 90,
@@ -109,7 +110,7 @@ export function TrendChart({ trend, days = 7, isError, error }: Props) {
               allowDecimals={false}
             />
             <Tooltip />
-            <Legend wrapperStyle={{ fontSize: 12 }} />
+            <Legend {...CHART_LEGEND_PROPS} />
             {/* 색 토큰 + 라인 패턴 차등(색 단독 의존 보완, D-020):
                 에러=실선 · 경고=파선 · Ready 노드=점선 */}
             <Line

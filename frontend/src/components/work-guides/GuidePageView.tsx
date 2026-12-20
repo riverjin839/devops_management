@@ -100,7 +100,7 @@ export function GuidePageView({ guide, allGuides, onSelect, onEdit, onAddChild, 
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
-                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 text-xs font-semibold transition-colors"
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-xl bg-primary/10 text-primary hover:bg-primary/20 text-xs font-semibold transition-colors"
                   title={guide.confluenceUrl}
                 >
                   <ExternalLink className="w-2.5 h-2.5" /> Confluence

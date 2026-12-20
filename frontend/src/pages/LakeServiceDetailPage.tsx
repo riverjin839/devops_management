@@ -16,6 +16,7 @@ import {
   useDeleteLakeService,
 } from '@/hooks/useLakeServices';
 import { parseUTC } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface TimelineItem {
   source: 'check';
@@ -71,7 +72,7 @@ export function LakeServiceDetailPage() {
       <div className="app-min-h-screen bg-background">
         <PageShell density="hub" className="space-y-3">
           <Skeleton className="block h-8 w-48 rounded" />
-          <Skeleton className="block h-48 w-full rounded-md" />
+          <Skeleton className="block h-48 w-full rounded-xl" />
         </PageShell>
       </div>
     );
@@ -81,7 +82,7 @@ export function LakeServiceDetailPage() {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="hub">
-          <div className="rounded-md border border-status-critical/40 bg-status-critical/5 p-4 flex items-start gap-2 text-sm text-status-critical">
+          <div className="rounded-xl border border-status-critical/40 bg-status-critical/5 p-4 flex items-start gap-2 text-sm text-status-critical">
             <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
             <div>
               <div className="font-medium">LAKE 서비스 조회 실패</div>
@@ -116,7 +117,7 @@ export function LakeServiceDetailPage() {
             onClick={handleRunCheck}
             disabled={runCheck.isPending}
             aria-label="지금 점검"
-            className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
+            className={buttonVariants({ variant: 'outline' })}
           >
             <Play className="w-3.5 h-3.5" />
             {runCheck.isPending ? '실행 중…' : '지금 점검'}

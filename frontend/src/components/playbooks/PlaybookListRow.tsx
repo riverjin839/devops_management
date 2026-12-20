@@ -60,7 +60,7 @@ export function PlaybookListRow({
       <button
         {...attributes}
         {...listeners}
-        className="cursor-grab active:cursor-grabbing p-1 rounded-md text-faint hover:text-muted-foreground opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
+        className="cursor-grab active:cursor-grabbing p-1 rounded-xl text-faint hover:text-muted-foreground opacity-40 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity"
         title="드래그하여 순서 변경"
         aria-label="드래그하여 순서 변경"
       >
@@ -123,7 +123,7 @@ export function PlaybookListRow({
         <button
           onClick={onViewLog}
           disabled={!playbook.lastResult}
-          className="p-1.5 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          className="p-1.5 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           title={playbook.lastResult ? '실행 로그 보기' : '실행 기록 없음'}
           aria-label={`${playbook.name} 실행 로그 보기`}
         >
@@ -133,7 +133,7 @@ export function PlaybookListRow({
           <button
             onClick={onToggleDashboard}
             disabled={!canOperate}
-            className={`p-1.5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`p-1.5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
               playbook.showOnDashboard
                 ? 'bg-primary/15 text-primary'
                 : 'hover:bg-primary/10 text-muted-foreground'
@@ -148,7 +148,7 @@ export function PlaybookListRow({
         <button
           onClick={onRun}
           disabled={isRunning || !canOperate}
-          className="p-1.5 rounded-md hover:bg-primary/10 text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="p-1.5 rounded-xl hover:bg-primary/10 text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title={withHint('플레이북 실행')}
           aria-label={ariaWithHint(`${playbook.name} 실행`)}
         >
@@ -157,7 +157,7 @@ export function PlaybookListRow({
         <button
           onClick={onEdit}
           disabled={isRunning || !onEdit || !canOperate}
-          className="p-1.5 rounded-md hover:bg-primary/10 text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="p-1.5 rounded-xl hover:bg-primary/10 text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title={withHint('플레이북 수정')}
           aria-label={ariaWithHint(`${playbook.name} 수정`)}
         >
@@ -166,7 +166,7 @@ export function PlaybookListRow({
         <button
           onClick={onDelete}
           disabled={isRunning || !canOperate}
-          className="p-1.5 rounded-md hover:bg-status-critical/10 text-status-critical transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="p-1.5 rounded-xl hover:bg-status-critical/10 text-status-critical transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title={withHint('플레이북 삭제')}
           aria-label={ariaWithHint(`${playbook.name} 삭제`)}
         >
