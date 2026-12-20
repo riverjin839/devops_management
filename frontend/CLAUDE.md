@@ -22,9 +22,7 @@
 아래는 **위반 시 리뷰 반려되는 불변 규칙**이다. props·예시 코드·세부 레이아웃이 필요하면
 `DESIGN_SYSTEM.md` §12 를 읽는다.
 
-- **토큰만 쓴다.** JSX 내 raw hex 금지, 고정 팔레트(`text-white`, `bg-gray-*`) 금지 —
-  `text-foreground` / `text-muted-foreground` / `bg-card` / `bg-secondary` 등 테마 토큰을 쓴다.
-  차트·캔버스는 `--chart-*` 우선. 색과 라운딩은 테마마다 값이 달라지므로 고정값이 곧 버그다.
+- **색·장식은 자유(D-277, 2026-12-20).** raw hex·고정 팔레트·그라디언트·hover-lift 금지를 걷었다. 테마 토큰(`text-foreground`·`bg-card`·`--chart-*`)은 다크/라이트에서 함께 바뀌는 기본값이라 그대로 쓰면 편하다.
 - **카드는 `MacCard`(flat).** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
 - **D-266(2026-12-19, 1차 전환됨)**: `InfoHint` 는 아이콘 없이 라벨·머리글 자체 hover(라벨 안·바로 뒤에 둔다) · 상태 원·상태 열 없이 이상만 색 글자(`LEVEL_TEXT`·`LevelSr`, `LevelIcon` 은 없앰) · 라벨·머리글 `font-semibold text-foreground` · 둥근 모서리 기본(아래 모서리).
@@ -52,7 +50,7 @@
   KPI 타일 행 금지 · 정상 상태는 중립색(상태색은 비정상에만) · 카드는 1단
   `rounded-lg`(단일 요소 래핑·카드 안 카드·수제 헤더 금지 — 헤더는 MacCard `actions` 등 슬롯) · 본문 컨테이너는 `PageShell`
   밀도 3종(콘솔/허브/문서, 그 외 `max-w-[NNNNpx]` 금지) · 글꼴은 번들 Pretendard 하나 + 시스템 스택 대체(웹폰트 CDN 금지 — npm 번들만, 새 화면도 화면별 글꼴 지정 금지 — ESLint `FONT_RE`, D-260) ·
-  빈 상태는 `common/EmptyState` 만 · 카테고리 색은 `--chart-*` 만 · 이모지·⚠✓✗ 문자 아이콘 금지 ·
+  빈 상태는 `common/EmptyState` 만 · 이모지·⚠✓✗ 문자 아이콘 금지 ·
   모달 머리 아이콘 타일·측면 강조선(`border-l-4`)·`font-bold`·`text-3xl`+·focus 없는 hover 전용 버튼 금지(`.eslintrc.cjs` `SLOP_RE`) · 용어는 한국어 표준어(K8s·Pod·체크·Settings ✗ — 화면 표기는 K8S) ·
   **설명은 hover**(§12.12.1 — 화면엔 값·상태·결과·오류만, "무엇/어떻게" 설명 문장·용어 설명은 `common/InfoHint`(아이콘 없이 라벨 hover, D-266)·`Tooltip` 뒤로, 목록 행은 식별자만 보이고 설명은 hover.
   휴대폰 앱처럼 **핵심 단어와 버튼만** — 라벨·버튼은 명사 1~2단어/동사 1개, 같은 뜻 중복 표시 금지).

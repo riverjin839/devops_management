@@ -53,7 +53,6 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - **빠르게 들어오고 더 빨리 나간다** — 진입 200ms 안팎, 퇴장은 진입보다 짧게, 숫자 카운트만 600ms.
 - **transform/opacity 만** — 진행 막대는 `w-full origin-left` + `scaleX`, width·height 애니메이션 금지.
 - **손을 따라가는 것엔 transition 금지** — 드래그·슬라이더 채움은 즉시.
-- **장식은 여전히 금지** — hover-lift·그라데이션·자석·마우스 조명(타일 강조는 네온 테두리만).
 - **hover 는 기다리게 하지 않는다** — 툴팁은 앱 루트 `TooltipProvider` 한 그룹(첫 툴팁만 지연, 이어지는 툴팁은 즉시). 화면에서 `TooltipProvider` 를 새로 감싸지 않는다.
 - **읽는 중엔 사라지지 않는다** — 토스트는 hover·포커스 동안 멈춘다(`useToast` 를 쓰면 자동).
 

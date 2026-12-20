@@ -25,8 +25,8 @@ tools: Read, Glob, Grep, Edit, Write, Bash
 
 - 모서리는 **기본 각진**(D-258, `--corner` 배율 0 — 설정에서 둥근 모서리 선택 가능). 코드는 토큰 클래스만: 카드 `rounded-md`, 버튼·입력 `rounded-xl`,
   글자 칩 `rounded`. 알약형 `rounded-full` 칩·`rounded-none`/`rounded-[Npx]` 직접 지정은 위반. 그림자는 `shadow-card` 만.
-  카드 안 카드·단일 요소 래핑·hover-lift·그라데이션·`transition-all`·비모달 `backdrop-blur` 금지.
-- 토큰만: raw hex·고정 팔레트(`text-white`·`bg-gray-*`·Tailwind 색상명) 금지, 종류 구분은 `--chart-*`, 상태는 `status-*`.
+  카드 안 카드·단일 요소 래핑 금지(장식 효과 제한은 D-277 로 걷었다).
+- 색은 자유(D-277) — 토큰(`--chart-*`·`status-*`)은 테마를 따라가는 기본값.
 - **정상은 무채색**, 상태색은 비정상에만, 상태당 시각 신호 1개 — 측면 강조선(`border-l-4`) + 점 + 배지 같은 중복 금지.
 - 페이지 `<h1>` 은 공용 `PageHeader` 하나(`text-xl font-semibold`). 페이지·**모달** 머리에 아이콘 타일(`w-10 h-10 rounded-* bg-*/10`) 금지,
   설명 문장은 제목 옆 `InfoHint`(ⓘ).

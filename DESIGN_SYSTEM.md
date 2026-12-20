@@ -40,9 +40,7 @@ ui-ux-pro-max 검색에서 운영 도구에 매칭된 상위 3개 (출처: `styl
   테마별로 4.5:1 을 보장하는 글자 토큰(`--status-*-text`)을 탄다 (`tailwind.config.js` `extend.textColor`).
 - 배지 표준 조합: `bg-status-X/10 text-status-X border-status-X/30` (X = healthy·warning·critical·info·unknown).
   옅은 카드 tint 는 `bg-status-X/5`. `dark:` 변형을 따로 달지 않는다 — 토큰이 테마를 따라간다.
-- **상태 의미의 고정 팔레트(`emerald`·`green`·`red`·`rose`·`amber`·`yellow`·`sky`)는 ESLint
-  `no-restricted-syntax` 가 error 로 막는다** (`frontend/.eslintrc.cjs` `STATUS_PALETTE_RE`; 장식 계열은 `DECO_PALETTE_RE` + 래칫 allowlist, §12.12-7).
-  장식용 계열(`blue`·`violet`·`purple`·`orange`·`cyan` 등)은 대상이 아니다.
+- 고정 팔레트(`emerald`·`red`·`blue` 등)·raw hex 를 막던 ESLint 규칙은 D-277(2026-12-20)로 걷었다 — 색은 자유다. status 토큰은 테마를 따라가는 기본값으로 남는다.
 
 > **이전 제안과의 델타**: "Linear-inspired Dense Pro"는 검증 데이터엔 직접 매칭 없음 → **Real-Time Monitoring + Data-Dense Dashboard** 공식 패턴으로 교체. 시각 인상은 비슷하지만 출처가 명확해짐.
 
@@ -357,7 +355,7 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
 - 모든 애니메이션은 `prefers-reduced-motion: reduce` 시 즉시 단축/제거(`index.css` 전역, D-096)
 - 공용 클래스(`index.css` 「마이크로 인터랙션」)를 쓴다 — 화면에서 transition 을 새로 적지 않는다
   - `.mi-press` 버튼 눌림: 누르면 `scale .96`, 놓으면 `--motion-spring` 으로 튕기듯 복귀. `ui/button`·Manager `BTN`/`BTN_PRIMARY`·`SegTabs` 에 들어 있다.
-    Tailwind `active:scale-*` 는 계속 금지(ESLint `FX_RE`) — 눌림은 이 클래스 하나로 맞춘다
+    눌림은 이 클래스 하나로 맞춘다(Tailwind `active:scale-*` lint 금지는 D-277 로 걷었다)
   - `.mi-pop` 팝업(팝오버·툴팁·다이얼로그·Select): Base UI `--transform-origin`(트리거 쪽)에서 `scale .96 → 1` + 페이드. `.mi-fade` 는 배경막
   - `SegTabs` 선택 배경은 표시자 하나가 선택된 탭으로 미끄러진다(`.mi-seg-ind`)
   - 숫자 요약(`StatTile` 숫자 값)은 값이 바뀌면 이전 값에서 굴러간다(`common/CountUp`, 600ms, 처음 그릴 땐 굴리지 않음)
@@ -373,7 +371,6 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
 - 나가는 동작은 들어오는 동작보다 짧다(exit ≈ enter × 0.7 — 토스트 진입 200ms / 퇴장 140ms)
 - transform/opacity(`scale`·`translate` 속성 포함)만 애니메이션한다. 진행 막대는 `w-full origin-left` + `scaleX` — width 애니메이션 금지(탭 표시자 폭은 예외)
 - 직접 조작(드래그·슬라이더)을 따라가는 요소에는 transition 을 걸지 않는다(손보다 늦게 따라온다)
-- 장식 효과는 여전히 금지 — hover-lift·그라데이션·자석·마우스 조명(§12.12-4, D-121·D-132). 강조는 네온 테두리(`.mi-neon`) 하나로 한다
 - 툴팁은 앱 루트 `TooltipProvider`(`App.tsx`, `delay` 300ms) 한 그룹 — 첫 툴팁만 지연, 이어서 연 툴팁은 즉시
 - 토스트는 마우스·포커스가 올라가 있는 동안 자동 닫기를 멈춘다(`common/Toast.tsx`)
 - Real-time pulse는 status-info 점에만 사용, 그 외 장식 pulse 금지
@@ -401,7 +398,6 @@ ui-ux-pro-max Quick Reference §1 기준 — PR마다 확인.
 ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 - ❌ 이모지를 아이콘으로 사용 (Lucide 등 SVG 아이콘만)
-- ❌ 컴포넌트에 raw HEX 직접 작성 (반드시 토큰 경유)
 - ❌ 색상만으로 status 전달 (텍스트/아이콘 병기)
 - ❌ placeholder를 라벨 대용으로 사용
 - ❌ 차트 hover에만 의존하는 데이터 표시 (키보드 접근 불가)
@@ -1043,10 +1039,10 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만) 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
-| 4 | **카드는 섹션 1단, `rounded-md` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, `bg-card` + `rounded-xl/2xl/lg`, hover-lift(`hover:-translate-y`·`hover:scale`), **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250), `shadow-lg/xl/2xl`, 비모달 `backdrop-blur`, `bg-gradient-*`, `transition-all`, 비로딩 `animate-pulse/ping` | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-md` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외). 그림자는 `shadow-card` 만. 로고는 단색 |
+| 4 | **카드는 섹션 1단, `rounded-md` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, `bg-card` + `rounded-xl/2xl/lg`, **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250) (hover-lift·큰 그림자·blur·그라디언트·`transition-all` 금지는 D-277 로 걷었다) | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-md` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외) |
 | 5 | **페이지 루트는 밀도 클래스 3종 중 하나** | 그 외 `max-w-*`, 콘솔 페이지의 `mx-auto`, 루트 패딩 임의값 | 공용 **`PageShell density="console"｜"hub"｜"doc"`**(`components/common/PageShell.tsx`, D-123)로 본문 컨테이너를 감싼다. **콘솔**(exec·표·매트릭스, ClusterSidebar 가 있는 per-cluster 화면 전부): `py-3 pr-3`, 폭 제한 없음(사이드바 없으면 `sidebar={false}` → `pl-3`), 표 `text-xs`, 빈 상태 `py-10` · **허브/목록**: `px-6 py-5`, `max-w-[1600px]` 좌정렬 · **문서**(단일 칼럼 폼·읽기): `max-w-4xl mx-auto px-8 py-8`, 빈 상태 `py-16`. **예외**(셸 미사용): 전체 높이 캔버스(Home·Ontology·VersionGraph·WorkflowBoard·Island), Login·ChangePassword·K9sPopup·NodeSshPopup. `max-w-[NNNNpx]` 는 `.eslintrc.cjs` `WIDTH_RE` 가 PageShell 밖에서 막는다 |
 | 6 | **빈·로딩·에러 상태는 공용만** | 인라인 빈 상태 div/p, 로컬 `EmptyState` 재정의, 이모지·영어 문구, "~가 없습니다" 만 있는 문구, 로딩 문구 변형("로딩", "불러오는 중...") , 에러에 `text-destructive` | `common/EmptyState` 단일 — "클러스터를 선택하세요" 는 프리셋 `SelectClusterEmptyState`, 로딩은 `LoadingState`(둘 다 `components/common/EmptyState.tsx`). 권한 게이트 버튼은 `children` 으로. 문구 = 왜 비었나 + 다음 행동(`ClusterManagePage:866` 참고). 로딩 "불러오는 중…"(`…` 1글자) 또는 `Skeleton`. 에러 `text-status-critical`(`text-destructive` 는 파괴 액션 버튼 전용) |
-| 7 | **카테고리·종류 구분 색은 `--chart-1..8` 토큰만** | Tailwind 색상명(blue·orange·purple·violet·indigo·cyan·pink·fuchsia·teal) — 장식 용도 포함, hex 기본색, 유색 배경 위 `text-white` 칩 | `--chart-*` 토큰(`text-[hsl(var(--chart-3))]` 아닌 유틸 클래스). slate/zinc 는 콘솔(터미널) 배경에만. `.eslintrc.cjs` 의 `DECO_PALETTE_RE` 가 **예외 없이** 막는다(D-120, 2026-10-15 allowlist 0). 클래스를 못 쓰는 렌더러(three.js·canvas·SVG 문자열)는 `lib/chartTokens.ts` `cssVarColor(token, {alpha, lighten})` 로 CSS 변수를 읽고, 색 memo 의존성에 `useThemeColorKey()` 를 넣어 테마 전환 시 다시 칠한다(hex 금지 — `.eslintrc.cjs` 가 hex Literal 을 막고, 허용은 DESIGN.md §1.3 화이트리스트 파일만). DOM 에 그리는 SVG(`ArchDocCanvas`·`TopologyCanvas`)는 `hsl(var(--x))` 를 그대로 써도 된다(export 의 `resolveCssVars` 가 해석). 토큰보다 종류가 많으면 같은 계열의 `lighten` 변형으로 구분한다. 브랜드 글자는 `text-brand-jira`(= `--brand-jira-text`, 다크 계열 테마에서 밝은 값) — `dark:` 우회를 붙이지 않는다. **예외**: 사용자가 골라 저장한 색(MindMap 노드 색 등)은 데이터라 토큰 대상이 아니다 |
+| 7 | ~~카테고리·종류 구분 색은 `--chart-1..8` 토큰만~~ — **폐지(D-277, 2026-12-20)**: 색은 자유. `--chart-*`·status 토큰은 다크/라이트에서 함께 바뀌는 기본값으로 남는다 | — | — |
 | 8 | **uppercase 아이브로우 금지(예외 없음)** | 페이지 본문·h1·버튼·탭·폼 라벨의 `uppercase tracking-wider`, 전부 대문자 제목("CIDR INPUT") | 라벨은 `text-xs text-muted-foreground`(대소문자 그대로). 상태 배지는 `common/StatusBadge` 한국어 1종 |
 | 9 | **아이콘은 lucide 만** | 이모지를 상태(🟢🟡🔴)·카테고리·아이콘·장식(🎉💡☸)으로, ⚠/✓/✗ 문자 접두, 모든 아이콘 `text-primary` 틴트 | lucide + 상태 토큰. `text-primary` 틴트는 클릭 가능한 액션에만. 사용자 데이터로 저장된 클러스터 아이콘(`clusterIcons`)의 예외 여부는 D-126 에서 판정 |
 | 10 | **타이포 위계 4단** | 페이지 내 `text-2xl` 이상(지표 카드 숫자 포함), `font-bold`, h1 크기 변형, 숫자 `font-mono`, `text-[11px]` 를 표 밖에 | h1 `text-xl font-semibold` · 카드 제목 MacCard 내장 · 본문 `text-sm` · 보조 `text-xs`. 굵기는 `font-semibold`·`font-medium` 만(`font-bold` 금지, D-254), 지표 숫자도 `text-xl font-semibold` 이하(D-251). 숫자는 `tabular-nums`(`font-mono` 는 식별자·코드·로그만). 크기는 밀도 설정을 따르는 `text-xs`/`text-sm` 만(임의 px 금지). 글꼴은 시스템 스택만 — 웹폰트 CDN 금지(§3, D-131) |
@@ -1062,9 +1058,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
   녹색(`status-healthy`)이 남는 곳은 세 가지뿐이다. ① **방금 한 행동의 결과**(성공 토스트 아이콘, 실행 직후 성공 배너, 연결 테스트 성공 메시지)
   ② **diff·변경량의 "추가(+)"** ③ **범례가 있는 차트 시리즈**(정상 비율 막대·불릿 차트 구간). 공용 `StatusBadge`·`StatusDot`·`ClusterSidebar` 가 이 기준을 이미 따른다.
   업무 칸반 단계(backlog·todo·진행중·검토)는 상태가 아니라 종류라 `chart-*`, 완료는 무채색(`work-items/WorkItemTableRow.tsx`). 목록은 비정상 우선 정렬.
-- **4 장식**: `bg-card` 와 같이 쓰는 라운딩은 `rounded-md` 하나(입력·버튼의 `rounded-xl` 은 그대로). `shadow-lg+` 는 떠 있는 레이어(대화상자·팝오버·
-  드롭다운·토스트·명령 팔레트)에만. `backdrop-blur` 는 모달 스크림(`bg-black/..`)에만 — sticky 헤더는 불투명 `bg-background`. hover-lift(`hover:-translate-y`·
-  `hover:scale`)·그라데이션(`bg-gradient-to`)·비로딩 `animate-ping` 금지. `transition-all` 대신 `transition-colors`(크기 애니메이션은 `transition-[width]` 처럼 대상 지정).
+- **4 라운딩**: `bg-card` 와 같이 쓰는 라운딩은 `rounded-md` 하나(입력·버튼의 `rounded-xl` 은 그대로). 그림자·blur·hover-lift·그라디언트·`transition-all` 제한은 D-277(2026-12-20)로 걷었다.
 - **8 아이브로우**: `uppercase tracking-wide*` 는 쓰지 않는다(MacCard·Card 헤더 내장도 Phase 3 에서 제거 — 제목 슬롯에 데이터가 들어온다). 표 헤더(`th`)는 `text-xs font-medium text-muted-foreground`(대소문자 그대로).
 - **9 이모지 예외**: 사용자가 고르고 DB 에 저장하는 값은 데이터다 — `lib/clusterIcons.ts` 피커, `hooks/useOperationLevels.ts` 운영레벨 아이콘, 문서 템플릿·사용자 콘텐츠.
   UI 크롬·상태·카테고리 표시에 쓰인 이모지와 ⚠/✓/✗ 문자 접두는 lucide 아이콘 + 상태 토큰.
@@ -1072,10 +1066,9 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 - **10·14 설명 문장은 툴팁**: "이 항목은 무엇이다·이렇게 동작한다" 같은 상시 설명 문장은 본문에 깔지 않고 `common/InfoHint`(ⓘ 아이콘 — 마우스오버·키보드 포커스 툴팁, `aria-label` 에 문장)로 둔다. 상세 배치 규칙은 §12.12.1.
   본문에는 데이터(값·건수·상태·시각)와 결과·오류 문구만. 탭 설명은 `SegTabs` 옵션 3번째 요소(툴팁). 확인 대화상자 설명은 결정에 필요한 문장이라 본문 유지.
   레퍼런스: 서비스 구성(`pages/ServiceConfigPage.tsx`).
-- **상태 글자색**: `text-[hsl(var(--status-*))]` 금지 — `text-status-*` 가 4.5:1 대비 토큰(`--status-*-text`)을 쓴다. 면은 `bg-status-*/N`·`border-status-*/N`.
 
 **자가 점검(PR 전)** — 변경한 화면에서 ① h1 이 하나이고 PageHeader 인가 ② KPI 행이 있는가 ③ 정상에 색이 있는가
-④ class 에 Tailwind 색상명이 있는가 ⑤ `bg-card` 가 `rounded-md` 인가 ⑥ 카드가 한 요소만 감싸는가 ⑦ 루트가 3종 중 하나인가
+④ (D-277 로 폐지) ⑤ `bg-card` 가 `rounded-md` 인가 ⑥ 카드가 한 요소만 감싸는가 ⑦ 루트가 3종 중 하나인가
 ⑧ 빈 상태가 `EmptyState` 인가 ⑨ 본문에 uppercase 가 있는가 ⑩ 이모지·⚠✓✗ 가 있는가 ⑪ K8s·Pod·체크·Settings 가 보이는가
 ⑫ 실행 버튼에 로그 패널이 뜨는가 ⑬ 마우스를 올리지 않아도 읽히는 설명 문장이 남아 있는가(§12.12.1) ⑭ 모달 머리에 아이콘 타일·카드나 행에 측면 강조선·`font-bold` 가 있는가 ⑮ hover 로만 나타나는 버튼이 키보드 포커스에도 보이는가. 정량 재집계 명령은 보고서 §정량 지표와 `.claude/skills/ux-ui-designer/SKILL.md` 절차 A-1. ①·④·⑩·⑭·⑮ 의 대부분은 `.eslintrc.cjs` 가 막는다(`SLOP_RE` — 2026-12 재감사 `docs/03-analysis/ai-look-audit-2026-12.html`).
 
