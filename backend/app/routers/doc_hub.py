@@ -243,20 +243,29 @@ def work_to_guide(item_id: UUID, payload: WorkToGuideIn, db: Session = Depends(g
 
 # ── AI 정리 제안(D-287) ───────────────────────────────────────
 
-def _proposal(db: Session, pid: UUID) -> DocProposal:
+def _visible_proposals(db: Session, scope: TenantScope, rows: list[DocProposal]) -> list[DocProposal]:
+    """초안에는 원본 본문이 들어 있다 — 원본을 하나라도 못 보는 사람(나만 보기·다른 테넌트)에게는 숨긴다."""
+    if scope.is_admin:
+        return rows
+    wanted = {UUID(i) for p in rows for i in p.source_ids}
+    seen = {g.id for g in filter_visible(scope, db.query(WorkGuide.id)).filter(WorkGuide.id.in_(wanted))} if wanted else set()
+    return [p for p in rows if all(UUID(i) in seen for i in p.source_ids)]
+
+
+def _proposal(db: Session, scope: TenantScope, pid: UUID) -> DocProposal:
     p = db.query(DocProposal).filter(DocProposal.id == pid).first()
-    if p is None:
+    if p is None or not _visible_proposals(db, scope, [p]):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "제안을 찾을 수 없습니다.")
     return p
 
 
 @router.get("/proposals", response_model=List[ProposalOut])
 def list_proposals(status_: Optional[str] = Query(None, alias="status"), db: Session = Depends(get_db),
-                   _: User = Depends(get_current_user)):
+                   scope: TenantScope = Depends(get_tenant_scope)):
     q = db.query(DocProposal)
     if status_:
         q = q.filter(DocProposal.status == status_)
-    return q.order_by(DocProposal.created_at.desc()).limit(200).all()
+    return _visible_proposals(db, scope, q.order_by(DocProposal.created_at.desc()).limit(200).all())
 
 
 @router.post("/proposals", response_model=ProposalOut, status_code=status.HTTP_201_CREATED)
@@ -268,7 +277,7 @@ async def create_proposal(payload: ProposalIn, db: Session = Depends(get_db),
 @router.post("/proposals/{pid}/approve", response_model=ProposalOut)
 def approve_proposal(pid: UUID, payload: ProposalApproveIn, db: Session = Depends(get_db),
                      scope: TenantScope = Depends(get_tenant_scope), _: User = Depends(require_operator)):
-    p = _proposal(db, pid)
+    p = _proposal(db, scope, pid)
     if p.status != "pending":
         raise HTTPException(status.HTTP_409_CONFLICT, f"이미 처리된 제안입니다 ({p.status}).")
     g = WorkGuide(title=(payload.title or p.title)[:200], content=payload.content or p.content or "",
@@ -288,7 +297,7 @@ def approve_proposal(pid: UUID, payload: ProposalApproveIn, db: Session = Depend
 @router.post("/proposals/{pid}/reject", response_model=ProposalOut)
 def reject_proposal(pid: UUID, db: Session = Depends(get_db), scope: TenantScope = Depends(get_tenant_scope),
                     _: User = Depends(require_operator)):
-    p = _proposal(db, pid)
+    p = _proposal(db, scope, pid)
     if p.status not in ("pending", "failed"):
         raise HTTPException(status.HTTP_409_CONFLICT, f"이미 처리된 제안입니다 ({p.status}).")
     p.status, p.reviewed_by, p.reviewed_at = "rejected", scope.username, datetime.utcnow()

@@ -201,3 +201,18 @@ def test_import_markdown_folders(db, tag):
     assert "<ol>" in page.content and "<pre><code>kubectl get no</code></pre>" in page.content
     with pytest.raises(ValueError):
         svc.import_zip(db, me, b"not zip", None)
+
+
+def test_proposal_hidden_when_source_private(db, tag):
+    owner, other = _scope("pv-owner"), _scope("pv-other")
+    src = guide_router.create_guide(WorkGuideCreate(title=f"비밀 원본 {tag}", content="<p>secret</p>",
+                                                    visibility="private"), db, owner)
+    p = DocProposal(kind="summary", title=f"요약 {tag}", content="<p>secret</p>", source_ids=[str(src.id)],
+                    status="pending", created_by="pv-owner")
+    db.add(p)
+    db.commit()
+    assert p.id in {x.id for x in doc_hub.list_proposals(None, db, owner)}
+    assert p.id not in {x.id for x in doc_hub.list_proposals(None, db, other)}
+    with pytest.raises(HTTPException) as e:
+        doc_hub.approve_proposal(p.id, ProposalApproveIn(), db, other, None)
+    assert e.value.status_code == 404

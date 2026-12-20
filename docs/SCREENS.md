@@ -172,3 +172,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 문서 관리 | `/documents` | [`documents.md`](screens/documents.md) |
 | 문서 열람 | `/documents/:kind/:id` | [`documents-view.md`](screens/documents-view.md) |
 | 문서 작성 / 수정 | `/documents/guide/new` · `/documents/guide/:id/edit` | [`documents-edit.md`](screens/documents-edit.md) |
+| 문서 템플릿 | `/documents/templates` | [`documents-templates.md`](screens/documents-templates.md) |
+| 작업·장애 기록 | `/documents/work` | [`documents-work.md`](screens/documents-work.md) |
+| AI 정리 제안 | `/documents/proposals` | [`documents-proposals.md`](screens/documents-proposals.md) |
+| 문서 연동 | `/documents/settings` | [`documents-settings.md`](screens/documents-settings.md) |
