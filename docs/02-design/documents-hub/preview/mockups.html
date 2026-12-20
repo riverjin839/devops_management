@@ -125,6 +125,9 @@ td.st,th.st{width:40px;padding-right:0}
 .ract{display:flex;gap:10px;justify-content:flex-end;color:var(--muted)}
 .ract svg{cursor:pointer}
 .fold td{color:var(--muted);font-size:13px;cursor:pointer}
+.lfold td{color:var(--muted);font-size:13px;cursor:pointer}
+.lgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+#lAsk .search{height:40px;font-size:15px}#lAsk .btn{height:40px}#lAsk .seg{align-self:center}
 /* 매트릭스 */
 .mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}
 .mx td.c{cursor:pointer;font-variant-numeric:tabular-nums}
@@ -237,7 +240,8 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
 <div class="mock-nav" aria-label="목업 화면">
   <b>DOCUMENTS 고도화 목업 · Manager 클래식</b>
   <button data-go="arch">ⓐ 아키텍처</button>
-  <button data-go="home" class="on">① 문서 홈</button>
+  <button data-go="landing" class="on">⓪ 랜딩</button>
+  <button data-go="home">① 문서 홈</button>
   <button data-go="editor">② 문서 편집</button>
   <button data-go="proposals">③ 제안함</button>
   <button data-go="incident">④ 장애 대응</button>
@@ -268,6 +272,47 @@ td[contenteditable="true"]:hover{box-shadow:inset 0 -1px 0 var(--input)}td[conte
       <div class="h">질의</div><div class="boxes"><span class="bx new">docs_search · doc_get 도구</span><span class="bx">/assistant 채팅</span><span class="bx new">/documents 묻기 패널</span><span class="bx new">MCP 서버 /api/v1/mcp</span><span class="bx new">MCP 클라이언트 (선택)</span></div>
       <div class="h">내보내기 · 협업</div><div class="boxes"><span class="bx">Confluence 게시 (충돌 보호)</span><span class="arr">←</span><span class="bx new">게시 매핑 서비스×유형</span><span class="bx new">Jira 이슈 만들기</span><span class="bx">user_notifications</span><span class="bx">Yjs (시트 함께 편집 재사용)</span></div>
     </div></div>
+  </div>
+</section>
+
+<!-- ⓪ 랜딩 -->
+<section class="screen" id="s-landing" data-side="docs" data-k="landing">
+  <div class="pg">
+    <div class="ph"><h1 class="hint">DOCUMENTS<span class="tip">지식·문서 첫 화면. 내가 지금 처리할 것(검토·진행 중 작업·제안 승인·오래된 문서)을 먼저, 그다음 서비스별 바로가기와 팀 활동. 숫자 타일 없이 시트만.</span></h1><span class="sp"></span>
+      <button class="btn" data-go="work"><i data-i="play"></i>작업 시작</button><button class="btn p" data-go="editor"><i data-i="filePlus"></i>새 문서</button></div>
+    <div class="row" id="lAsk">
+      <div class="seg" id="lMode"><a class="on" data-lmode="find">검색</a><a data-lmode="ask">묻기</a></div>
+      <input id="lq" class="search" style="color:var(--fg);outline:none" placeholder="문서·작업·변경 검색" aria-label="검색">
+      <button class="btn p" data-lgo>찾기</button>
+    </div>
+    <div class="lgrid">
+      <div class="card"><div class="hd"><span class="hint">내 차례<span class="tip">나에게 온 일 — 검토 요청·진행 중인 내 작업·내가 승인할 제안·담당 문서의 오래됨·재게시 필요·작업에 안 붙은 내 변경. 급한 것 먼저.</span></span><span class="mut">6</span></div>
+        <table id="myTurn"><thead><tr><th class="st" aria-label="상태"></th><th>항목</th><th>할 일</th><th>서비스</th><th>언제</th></tr></thead><tbody>
+          <tr data-go="incident"><td class="st"><i data-i="eye" class="lv-warn"></i></td><td><a>MinIO 디스크 풀 장애 사후 보고</a></td><td>검토</td><td>MinIO</td><td class="mut">오늘까지</td></tr>
+          <tr data-go="work"><td class="st"><span class="bdg">진행</span></td><td><a>인증서 교체</a> <span class="tag cf">OPS-913</span></td><td>작업</td><td>Keycloak</td><td class="mut">10:12 ~</td></tr>
+          <tr data-go="proposals"><td class="st"><i data-i="dot" class="lv-info"></i></td><td><a>Cilium 주간 작업 2026-W51</a></td><td>제안 승인</td><td>Cilium</td><td class="mut">오늘 06:31</td></tr>
+          <tr data-go="editor"><td class="st"><i data-i="clock" class="lv-warn"></i></td><td><a>Keycloak 인증서 교체 SOP</a></td><td>다시 검토</td><td>Keycloak</td><td class="mut" title="9월 이후 Keycloak 구성 변경 3건">변경 3건</td></tr>
+          <tr data-go="home"><td class="st"><i data-i="alert" class="lv-crit"></i></td><td><a>Cilium 1.16 업그레이드 절차</a></td><td>게시 오류</td><td>Cilium</td><td class="mut" title="Confluence 403 — 스페이스 OPS 쓰기 권한 없음">어제</td></tr>
+          <tr data-go="work"><td class="st"><i data-i="link" class="lv-info"></i></td><td><a>ingress-nginx ConfigMap 변경</a></td><td>작업에 붙이기</td><td>K8S</td><td class="mut">어제 18:04</td></tr>
+        </tbody></table></div>
+      <div class="card"><div class="hd"><span class="hint">서비스<span class="tip">서비스를 누르면 그 서비스로 걸러진 문서 관리로. 문제 = 검토 대기·오래됨·게시 오류.</span></span></div>
+        <table id="lSvc"><thead><tr><th>서비스</th><th class="num">문서</th><th class="num">진행</th><th class="num">문제</th></tr></thead><tbody>
+          <tr data-go="home"><td><a>Keycloak</a></td><td class="num">21</td><td class="num">1</td><td class="num"><span class="bdg warn">2</span></td></tr>
+          <tr data-go="home"><td><a>Cilium</a></td><td class="num">26</td><td class="num">0</td><td class="num"><span class="bdg warn">2</span></td></tr>
+          <tr data-go="home"><td><a>MinIO</a></td><td class="num">9</td><td class="num">0</td><td class="num"><span class="bdg warn">1</span></td></tr>
+          <tr data-go="home"><td><a>K8S</a></td><td class="num">87</td><td class="num">0</td><td class="num"><span class="bdg warn">2</span></td></tr>
+          <tr class="lfold" data-lfold><td colspan="4" class="mut">정상 4개 — Jenkins · ArgoCD · Nexus · LDAP AD</td></tr>
+        </tbody></table></div>
+    </div>
+    <div class="card"><div class="hd"><span class="hint">팀 활동<span class="tip">문서·작업·제안의 최근 변화. 사람이 한 것과 AI·자동 정리가 한 것을 같은 시트에.</span></span><span class="sp"></span><span class="sel sm">서비스: 전체</span><span class="sel sm">7일</span></div>
+      <table><thead><tr><th>시각</th><th>누가</th><th>무엇</th><th>대상</th><th>서비스</th></tr></thead><tbody>
+        <tr><td class="mut">10:41</td><td>정하늘</td><td>작업 시작</td><td><a data-go="work">ArgoCD 동기화 정책 변경</a></td><td>ArgoCD</td></tr>
+        <tr><td class="mut">10:02</td><td class="mut">AI</td><td>편집 제안</td><td><a data-go="proposals">Keycloak 인증서 교체 SOP — 절차 2</a></td><td>Keycloak</td></tr>
+        <tr><td class="mut">09:15</td><td>박지훈</td><td>댓글 @나</td><td><a data-go="editor">Keycloak 인증서 교체 SOP</a></td><td>Keycloak</td></tr>
+        <tr><td class="mut">06:31</td><td class="mut">자동 정리</td><td>작업 요약</td><td><a data-go="proposals">Cilium 주간 작업 2026-W51</a></td><td>Cilium</td></tr>
+        <tr><td class="mut">어제 18:20</td><td>이서연</td><td>승인 · 게시 v12</td><td><a data-go="editor">Keycloak 21→22 업그레이드 SOP</a></td><td>Keycloak</td></tr>
+        <tr><td class="mut">어제 15:50</td><td>정하늘</td><td>작업 완료 · 성공</td><td><a data-go="work">CT 맵 상향</a></td><td>Cilium</td></tr>
+      </tbody></table></div>
   </div>
 </section>
 
@@ -632,7 +677,8 @@ const paint=r=>r.querySelectorAll('i[data-i]').forEach(i=>{if(!i.firstChild)i.in
 
 const NOTES={
  arch:'<b>ⓐ 아키텍처</b> — README §2. 원본 테이블은 그대로 두고 <code>doc_index</code>(투영)·<code>doc_proposals</code>(승인)·<code>pep_docs</code>(한 색인)를 얹는다.',
- home:'<b>① 문서 관리 <code>/documents</code></b> — 지금 화면(머리 버튼·동기화 알림 줄·검색+AI 검색+선택 상자·「문서」 카드 표)을 그대로 두고, 왼쪽 보조 사이드바와 <b>서비스 × 유형</b> 카드를 더한다. 칸을 누르면 아래 표가 걸러진다. 로봇 버튼 = 묻기 패널.',
+ landing:'<b>⓪ 랜딩 <code>/documents</code></b> — 지식·문서에 들어오면 처음 보는 화면. 위에 검색/묻기 한 줄(묻기는 채팅으로). 왼쪽 <b>내 차례</b> = 나에게 온 일(검토·진행 중 작업·제안 승인·오래됨·게시 오류·작업에 안 붙은 내 변경)을 급한 것 먼저, 오른쪽 <b>서비스</b> = 문제 있는 서비스 먼저·정상은 접기, 아래 <b>팀 활동</b> = 사람·AI·자동 정리의 최근 변화. 숫자 타일 없음. 문서 시트는 「전체」(<code>/documents/list</code>).',
+ home:'<b>① 문서 관리 <code>/documents/list</code></b> — 지금 화면(머리 버튼·동기화 알림 줄·검색+AI 검색+선택 상자·「문서」 카드 표)을 그대로 두고, 왼쪽 보조 사이드바와 <b>서비스 × 유형</b> 카드를 더한다. 칸을 누르면 아래 표가 걸러진다. 로봇 버튼 = 묻기 패널.',
  editor:'<b>② 문서 보기·편집 <code>/documents/d/:id</code></b> — 지금 <code>/work-guides/:id</code> 읽기 화면 모양(제목·배지 줄·게시/수정/삭제) + 상태 흐름 + 서식 줄. 본문은 직접 고칠 수 있고, 글자를 선택하면 AI 동작 → 결과는 <b>제안</b>. 「게시」는 충돌 오류 토스트 예시.',
  proposals:'<b>③ 제안함 <code>/documents/proposals</code></b> — LLM 위키 「변경 제안」과 같은 현재/제안 나란히 카드. 근거 칩 없는 문장은 「확인 필요」(노란 배경). 승인하면 대기 수가 줄어든다.',
  incident:'<b>④ 장애 대응</b> — 장애 분석 완료 시 생성. 타임라인은 알림·이벤트·변경·실행에서 결정적으로 모은 표, LLM 은 원인 서술만. 조치를 골라 Jira 이슈로.',
@@ -643,6 +689,7 @@ const NOTES={
 
 const SIDE={
  docs:`<div class="sh">${svg('library')}지식·문서<span class="sp"></span><span class="ib" title="접기">${svg('panel')}</span></div>
+  <a class="it" data-go="landing" data-k="landing">${svg('home')}홈</a>
   <a class="it" data-go="home" data-k="home">${svg('grid')}전체<span class="n">318</span></a>
   <a class="it" data-go="home">${svg('file')}내 문서<span class="n">24</span></a>
   <a class="it" data-go="proposals" data-k="proposals">${svg('inbox')}제안함<span class="w" data-pend>4</span></a>
@@ -673,7 +720,7 @@ function shell(sec){
     <div class="body">${SIDE[s]?`<aside class="side">${SIDE[s]}</aside>`:''}<div class="main">${inner}</div></div></div></div>`;
 }
 
-const KEY='pep-docs-hub-mock-v9';
+const KEY='pep-docs-hub-mock-v10';
 const store=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return{}}};
 const lsSet=v=>{try{localStorage.setItem(KEY,v)}catch{}};
 document.querySelectorAll('.screen').forEach(shell);
@@ -710,7 +757,7 @@ document.getElementById('exportBtn').onclick=async()=>{save();const html='<!DOCT
 document.addEventListener('input',e=>{if(e.target.id==='note')saved['note-'+cur]=e.target.innerHTML;clearTimeout(window._sv);window._sv=setTimeout(()=>{save();const s=document.querySelector('#s-editor #saved');if(s)s.textContent='저장됨 · 방금'},600)});
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-go],[data-chip],[data-sw],[data-panel],[data-tab],[data-send],[data-toast],[data-toast-err],[data-approve],[data-prop],[data-accept],[data-reject],[data-sugg],[data-ai],[data-mkissue],[data-save-doc],[data-addrow],[data-cmd],[data-send-cmt],[data-run],[data-start],[data-log],[data-finish],[data-filt],[data-filt-p],#outcome a,.mx td.c,.flow span,.fold');
+  const t=e.target.closest('[data-go],[data-chip],[data-sw],[data-panel],[data-tab],[data-send],[data-toast],[data-toast-err],[data-approve],[data-prop],[data-accept],[data-reject],[data-sugg],[data-ai],[data-mkissue],[data-save-doc],[data-addrow],[data-cmd],[data-send-cmt],[data-run],[data-start],[data-log],[data-finish],[data-filt],[data-filt-p],[data-lmode],[data-lgo],[data-lfold],#outcome a,.mx td.c,.flow span,.fold');
   if(!t||(editing&&!t.matches('[data-go],[data-tab],[data-sw]')))return;
   if(t.matches('.mx td.c')){document.querySelectorAll('.mx td.c').forEach(c=>c.classList.remove('on'));t.classList.add('on');document.getElementById('mxFilter').textContent=t.parentElement.cells[0].textContent+' · '+t.closest('table').tHead.rows[0].cells[t.cellIndex].textContent;return;}
   if(t.matches('.flow span')){const sp=[...t.parentElement.children],i=sp.indexOf(t);sp.forEach((s,j)=>{s.classList.toggle('on',j===i);s.classList.toggle('done',j<i)});toast('상태 → '+t.textContent);return;}
@@ -718,6 +765,9 @@ document.addEventListener('click',e=>{
   const d=t.dataset;
   if(d.go){go(d.go);return;}
   if('chip' in d){t.classList.toggle('on');return;}
+  if('lmode' in d){[...t.parentElement.children].forEach(a=>a.classList.toggle('on',a===t));const q=document.getElementById('lq');q.placeholder=d.lmode==='ask'?'문서·작업 근거로 묻기':'문서·작업·변경 검색';document.querySelector('[data-lgo]').textContent=d.lmode==='ask'?'묻기':'찾기';q.focus();return;}
+  if('lgo' in d){const q=document.getElementById('lq'),v=q.value.trim();if(!v){q.focus();return;}if(document.querySelector('#lMode a.on').dataset.lmode==='ask'){go('chat');return;}go('home');const h=document.querySelector('#s-home input.search');if(h)h.value=v;toast('「'+v+'」 — 문서·작업·변경 한 번에 검색');return;}
+  if('lfold' in d){const tb=t.parentElement;[['Jenkins',18],['ArgoCD',13],['Nexus',9],['LDAP AD',6]].forEach(([n,c])=>{const r=document.createElement('tr');r.dataset.go='home';r.innerHTML='<td><a></a></td><td class="num"></td><td class="num">0</td><td class="num mut">—</td>';r.cells[0].firstChild.textContent=n;r.cells[1].textContent=c;tb.appendChild(r)});t.remove();return;}
   if('filtP' in d){[...t.parentElement.children].forEach(a=>a.classList.toggle('on',a===t));return;}
   if('sw' in d){t.classList.toggle('on');save();return;}
   if(d.panel){document.getElementById(d.panel).classList.toggle('off');return;}
@@ -752,13 +802,13 @@ document.addEventListener('click',e=>{
     const a=document.createElement('div');a.className='ma';a.innerHTML='문서 3건에서 찾았습니다 — 가장 가까운 근거는 <a>Keycloak 인증서 교체 SOP</a> §2 절차입니다<sup>1</sup>.<div class="cite"><table><thead><tr><th>#</th><th>근거</th><th>위치</th></tr></thead><tbody><tr><td>1</td><td><a>Keycloak 인증서 교체 SOP</a></td><td class="mut">2. 절차</td></tr></tbody></table></div>';
     setTimeout(()=>{m.appendChild(a);m.scrollTop=m.scrollHeight},400);return;}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='logIn'){addLog();return;}if(e.key==='Enter'&&e.target.id==='startTitle'){document.querySelector('[data-start]').click();return;}if(e.key==='Enter'&&e.target.matches('[data-chatpanel] input')){e.target.closest('[data-chatpanel]').querySelector('[data-send]').click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='lq'){document.querySelector('[data-lgo]').click();return;}if(e.key==='Enter'&&e.target.id==='logIn'){addLog();return;}if(e.key==='Enter'&&e.target.id==='startTitle'){document.querySelector('[data-start]').click();return;}if(e.key==='Enter'&&e.target.matches('[data-chatpanel] input')){e.target.closest('[data-chatpanel]').querySelector('[data-send]').click()}});
 document.addEventListener('mouseup',e=>{const pop=document.getElementById('aipop');if(!e.target.closest('#docBody')){if(!e.target.closest('#aipop'))pop.style.display='none';return;}
   const s=window.getSelection();if(s.toString().trim().length<4){pop.style.display='none';return;}
   const r=s.getRangeAt(0).getBoundingClientRect(),host=pop.parentElement.getBoundingClientRect();pop.style.left=(r.left-host.left)+'px';pop.style.top=(r.top-host.top+pop.parentElement.scrollTop-34)+'px';pop.style.display='flex';});
 document.addEventListener('change',e=>{if(e.target.closest('#evRows'))document.getElementById('evN').textContent=document.querySelectorAll('#evRows input:checked').length+'/'+document.querySelectorAll('#evRows input').length+' 채택';
   if(e.target.closest('#steps'))e.target.closest('tr').cells[2].textContent=e.target.checked?hhmm():'';save();});
-syncPend();syncRun();go('home');
+syncPend();syncRun();go('landing');
 
 }
 </script>
