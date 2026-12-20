@@ -1130,6 +1130,9 @@ def _run_migrations():
         _safe_create_index("ix_work_guides_doc_type", "work_guides", "(doc_type)")
         _safe_create_index("ix_work_guides_service_key", "work_guides", "(service_key)")
         _safe_create_index("ix_work_guides_created_by", "work_guides", "(created_by)")
+        # 작업·장애 기록 → 문서(D-286)
+        _safe_add_column("work_guides", "work_item_id", "UUID REFERENCES work_items(id) ON DELETE SET NULL")
+        _safe_create_index("ix_work_guides_work_item_id", "work_guides", "(work_item_id)")
         # 시맨틱 검색용 HNSW 인덱스 — pgvector 미설치 환경이면 로깅만 하고 계속 (fail-open).
         _safe_exec(
             "CREATE INDEX IF NOT EXISTS ix_work_guides_embedding_hnsw "

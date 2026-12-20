@@ -29,6 +29,8 @@ import { compressImageFile } from '@/lib/imageCompress';
 import { DOC_TEMPLATES, normalizeTemplateHtml, type DocTemplate } from './docTemplates';
 import { Callout, ToggleBlock } from './blocks';
 import { DrawioBlock, HtmlEmbed, MermaidBlock, ResizableImage } from './embedBlocks';
+import { useDocTemplates } from '@/hooks/useDocHub';
+import { docHubApi } from '@/services/api';
 
 /** 삽입 블록(D-283) — 툴바 「블록」 메뉴와 슬래시 메뉴가 같이 쓴다. */
 const INSERT_BLOCKS = [
@@ -122,6 +124,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates }: {
   extraTemplates?: DocTemplate[];
 }) {
   const [tplOpen, setTplOpen] = useState(false);
+  // 파트 템플릿(D-284) — 메뉴를 열 때만 받아 온다.
+  const partTemplates = useDocTemplates(tplOpen).data ?? [];
   const [tblOpen, setTblOpen] = useState(false);
   const inTable = editor.isActive('table');
   const setLink = () => {
@@ -397,7 +401,27 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates }: {
         {tplOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setTplOpen(false)} aria-hidden />
-            <div className="absolute left-0 top-full mt-1 z-50 w-64 rounded-md border border-border bg-card shadow-lg py-1">
+            <div className="absolute left-0 top-full mt-1 z-50 w-64 max-h-[420px] overflow-y-auto rounded-md border border-border bg-card shadow-lg py-1">
+              {partTemplates.length > 0 && (
+                <>
+                  <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">파트 템플릿</div>
+                  {partTemplates.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => {
+                        editor.chain().focus().insertContent(normalizeTemplateHtml(tpl.html)).run();
+                        setTplOpen(false);
+                        void docHubApi.useTemplate(tpl.id).catch(() => undefined);  // 사용 횟수 — 실패해도 삽입은 끝났다
+                      }}
+                      className="w-full text-left px-3 py-1.5 hover:bg-secondary transition-colors"
+                    >
+                      <div className="text-sm font-medium">{tpl.name}</div>
+                      {tpl.description && <div className="text-xs text-muted-foreground truncate">{tpl.description}</div>}
+                    </button>
+                  ))}
+                </>
+              )}
               <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">실무 템플릿</div>
               {[...(extraTemplates ?? []), ...DOC_TEMPLATES].map((tpl) => (
                 <button

@@ -1655,6 +1655,8 @@ export interface WorkGuide {
   /** false 면 소유자·admin 이 아닌 사람에게 작성자를 가린다 */
   showAuthor: boolean;
   createdBy?: string | null;
+  /** 작업·장애 기록에서 정리한 문서면 그 업무 id(D-286) */
+  workItemId?: string | null;
   /** 작성자를 가려서 author·createdBy 가 비어 왔다 */
   authorHidden?: boolean;
   createdAt: string;
@@ -8029,6 +8031,80 @@ export interface DocHubSettings {
   notifyChannelId: string | null;
   notifyOnApprove: boolean;
   notifyOnIncident: boolean;
+}
+
+export interface DocTemplateInput {
+  name: string;
+  description?: string | null;
+  docType?: DocType | null;
+  html: string;
+}
+
+export interface DocTemplateRow extends DocTemplateInput {
+  id: string;
+  useCount: number;
+  createdBy: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface GuideVersionRow {
+  id: string;
+  version: number;
+  title: string;
+  editedBy: string | null;
+  createdAt: string;
+}
+
+export interface GuideVersion extends GuideVersionRow {
+  content: string | null;
+}
+
+export interface GuideComment {
+  id: string;
+  author: string | null;
+  body: string;
+  createdAt: string;
+}
+
+export type WorkRecordType = 'task' | 'issue';
+
+export interface WorkRecordRow {
+  id: string;
+  type: WorkRecordType;
+  title: string;
+  service: string | null;
+  assignee: string;
+  status: string;
+  startedAt: string;
+  closedAt: string | null;
+  commentCount: number;
+  guideId: string | null;
+}
+
+export type ProposalKind = 'summary' | 'sop' | 'faq' | 'incident';
+export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'failed';
+
+export interface DocProposal {
+  id: string;
+  kind: ProposalKind;
+  title: string;
+  content: string | null;
+  sourceIds: string[];
+  status: ProposalStatus;
+  error: string | null;
+  createdBy: string | null;
+  reviewedBy: string | null;
+  guideId: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export interface DocProposalApprove {
+  title?: string;
+  content?: string;
+  parentId?: string | null;
+  serviceKey?: string | null;
 }
 
 export interface DocIndexRow {

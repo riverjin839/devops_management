@@ -28,6 +28,7 @@ from app.models.ssh_favorite import SshFavoriteCommand
 from app.models.executable_script import ExecutableScript, ExecutableScriptVersion
 from app.models.workflow import Workflow, WorkflowStep, WorkflowEdge
 from app.models.work_guide import WorkGuide
+from app.models.doc_hub import DocTemplate, WorkGuideVersion, WorkGuideComment, DocProposal
 from app.models.voc_post import VocPost
 from app.models.notice import Notice
 from app.models.reaction import Reaction
@@ -160,6 +161,7 @@ __all__ = [
     "WorkflowStep",
     "WorkflowEdge",
     "WorkGuide",
+    "DocTemplate", "WorkGuideVersion", "WorkGuideComment", "DocProposal",
     "VocPost",
     "Notice",
     "ManagementServer",

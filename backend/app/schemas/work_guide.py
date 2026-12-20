@@ -83,6 +83,7 @@ class WorkGuideResponse(BaseModel):
     visibility: str = 'shared'
     show_author: bool = True
     created_by: Optional[str] = None
+    work_item_id: Optional[UUID] = None
     # 작성자를 가렸으면 True — author·created_by 는 비워서 돌려준다(D-282)
     author_hidden: bool = False
     created_at: datetime

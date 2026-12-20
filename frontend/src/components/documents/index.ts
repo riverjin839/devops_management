@@ -7,3 +7,5 @@ export { KIND_LABEL, KINDS, NEW_DOC_TARGETS } from './docKinds';
 export { DOC_TYPE_LABEL, DOC_TYPES, DOC_SERVICES, serviceLabel } from './docAxes';
 export { DocTree } from './DocTree';
 export { DocMatrix } from './DocMatrix';
+export { DocsNav } from './DocsNav';
+export { BTN, BTN_PRIMARY, ICON_BTN, ROW_ACTIVE } from './styles';

@@ -24,6 +24,10 @@ import { IsilonNfsPage } from '@/pages/IsilonNfsPage';
 import { WorkflowBoardPage } from '@/pages/WorkflowBoardPage';
 import { GuideEditPage } from '@/pages/GuideEditPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
+import { DocTemplatesPage } from '@/pages/DocTemplatesPage';
+import { DocWorkPage } from '@/pages/DocWorkPage';
+import { DocProposalsPage } from '@/pages/DocProposalsPage';
+import { DocHubSettingsPage } from '@/pages/DocHubSettingsPage';
 import { DocumentReaderPage } from '@/pages/DocumentReaderPage';
 import { ScriptsPage } from '@/pages/ScriptsPage';
 import { LlmWikiPage } from '@/pages/LlmWikiPage';
@@ -261,6 +265,10 @@ function AppShell() {
               <Route path="/settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
               <Route path="/workflow" element={<WorkflowBoardPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/documents/templates" element={<DocTemplatesPage />} />
+              <Route path="/documents/work" element={<DocWorkPage />} />
+              <Route path="/documents/proposals" element={<DocProposalsPage />} />
+              <Route path="/documents/settings" element={<DocHubSettingsPage />} />
               <Route path="/documents/guide/new" element={<GuideEditPage />} />
               <Route path="/documents/guide/:id/edit" element={<GuideEditPage />} />
               <Route path="/documents/:kind/:id" element={<DocumentReaderPage />} />

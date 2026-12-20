@@ -31,6 +31,8 @@ class WorkGuide(Base):
     visibility = Column(String(20), nullable=False, default="shared", server_default="shared")
     show_author = Column(Boolean, nullable=False, default=True, server_default="true")
     created_by = Column(String(100), nullable=True, index=True)  # 만든 사용자 username(소유자)
+    # 작업·장애 기록에서 정리한 문서(D-286) — 같은 업무를 두 번 문서로 만들지 않게 한다.
+    work_item_id = Column(UUID(as_uuid=True), ForeignKey("work_items.id", ondelete="SET NULL"), nullable=True, index=True)
     # ── Confluence 동기화 메타 (routers/confluence.py — import/export 공용) ──
     source = Column(String(20), default='pep')       # pep / confluence — 최초 생성 출처
     confluence_page_id = Column(String(50), nullable=True, index=True)  # 연결 페이지 ID (매칭 키)

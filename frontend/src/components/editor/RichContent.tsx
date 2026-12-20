@@ -26,13 +26,34 @@ const ALLOWED_ATTR = [
 
 const px = (v: string | null) => (v && /^\d+$/.test(v) ? `${v}px` : '');
 
+/**
+ * 블록 원본(Mermaid 코드·HTML)을 정화 전에 빼 둔다 — DOMPurify 는 `-->`·`</style` 이 든 속성을 통째로 지워
+ * (SAFE_FOR_XML) 화살표 있는 Mermaid·주석 있는 HTML 이 빈 블록이 된다. 빼 둔 값은 HTML 로 넣지 않고
+ * Mermaid strict 렌더·sandbox iframe srcdoc 으로만 쓴다. 속성에는 순번만 남긴다.
+ */
+const STASHED = ['data-code', 'data-html'] as const;
+function stashPayloads(content: string): { html: string; payloads: string[] } {
+  const doc = new DOMParser().parseFromString(content, 'text/html');
+  const payloads: string[] = [];
+  doc.body.querySelectorAll<HTMLElement>('div[data-mermaid], div[data-html-embed]').forEach((el) => {
+    for (const attr of STASHED) {
+      const v = el.getAttribute(attr);
+      if (v == null) continue;
+      el.setAttribute(attr, String(payloads.length));
+      payloads.push(v);
+    }
+  });
+  return { html: payloads.length ? doc.body.innerHTML : content, payloads };
+}
+
 /** 삽입 블록 그리기 — HTML 은 sandbox iframe(같은 출처 아님), Mermaid 는 strict 렌더 SVG, draw.io 는 SVG data URL 이미지. */
-function hydrateEmbeds(root: HTMLElement) {
+function hydrateEmbeds(root: HTMLElement, payloads: string[]) {
+  const payload = (el: HTMLElement, attr: (typeof STASHED)[number]) => payloads[Number(el.getAttribute(attr))] ?? '';
   root.querySelectorAll<HTMLElement>('div[data-html-embed]').forEach((el) => {
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', HTML_EMBED_SANDBOX);
     frame.title = 'HTML 임베드';
-    frame.srcdoc = el.getAttribute('data-html') ?? '';
+    frame.srcdoc = payload(el, 'data-html');
     frame.className = 'block max-w-full rounded-lg border border-border bg-card';
     frame.style.width = px(el.getAttribute('data-width')) || '100%';
     frame.style.height = px(el.getAttribute('data-height')) || '240px';
@@ -51,7 +72,7 @@ function hydrateEmbeds(root: HTMLElement) {
   });
   root.querySelectorAll<HTMLElement>('div[data-mermaid]').forEach((el) => {
     el.style.width = px(el.getAttribute('data-width'));
-    void renderMermaid(el.getAttribute('data-code') ?? '').then((res) => {
+    void renderMermaid(payload(el, 'data-code')).then((res) => {
       if (res.ok) el.innerHTML = res.svg;
       else el.textContent = `Mermaid 오류 — ${res.error}`;
     });
@@ -103,19 +124,20 @@ function ensureHooks() {
 export function RichContent({ content, className = '' }: RichContentProps) {
   const ref = useRef<HTMLDivElement>(null);
   const isHtml = /<[a-z][\s\S]*>/i.test(content ?? '');
-  const sanitized = useMemo(() => {
-    if (!content || !isHtml) return '';
+  const { sanitized, payloads } = useMemo(() => {
+    if (!content || !isHtml) return { sanitized: '', payloads: [] };
     ensureHooks();
-    return DOMPurify.sanitize(content, {
+    const { html, payloads } = stashPayloads(content);
+    return { payloads, sanitized: DOMPurify.sanitize(html, {
       ALLOWED_TAGS,
       ALLOWED_ATTR,
       FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input'],
       FORBID_ATTR: ['onerror', 'onclick', 'onload', 'onmouseover'],
-    });
+    }) };
   }, [content, isHtml]);
   useEffect(() => {
-    if (ref.current && sanitized) hydrateEmbeds(ref.current);
-  }, [sanitized]);
+    if (ref.current && sanitized) hydrateEmbeds(ref.current, payloads);
+  }, [sanitized, payloads]);
 
   if (!content) return null;
 

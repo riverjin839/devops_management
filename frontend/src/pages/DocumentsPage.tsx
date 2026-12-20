@@ -18,7 +18,7 @@ import { guideStatusCfg } from '@/components/work-guides/guideStatus';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
   ConfluenceDocsSettingsDialog, ConfluenceExportDialog, ConfluenceImportModal, ConfluencePullConfirm,
-  DOC_TYPE_LABEL, DocMatrix, DocTree, KIND_LABEL, KINDS, NEW_DOC_TARGETS, serviceLabel,
+  DOC_TYPE_LABEL, DocMatrix, DocsNav, DocTree, KIND_LABEL, KINDS, NEW_DOC_TARGETS, serviceLabel,
 } from '@/components/documents';
 import { MATRIX_NO_SERVICE } from '@/components/documents/DocMatrix';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -232,6 +232,7 @@ export function DocumentsPage() {
           </>
         }
       />
+      <DocsNav />
 
       <div className="flex items-start gap-4">
       <MacCard title="문서 트리" rootClassName="w-64 flex-none sticky top-2" bodyPadding="p-1.5"

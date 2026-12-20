@@ -17,6 +17,7 @@ from app.schemas.work_guide import (
 )
 from app.schemas.confluence_docs import GuideSearchResult
 from app.services import knowledge_search
+from app.services.doc_hub import snapshot_version
 from app.services.guide_access import can_see, filter_visible, is_owner, shown_author
 
 router = APIRouter(prefix="/work-guides", tags=["work-guides"])
@@ -151,6 +152,8 @@ def update_guide(guide_id: UUID, payload: WorkGuideUpdate, db: Session = Depends
                 )
             seen.add(cur)
             cur = db.query(WorkGuide.parent_id).filter(WorkGuide.id == cur).scalar()
+    if any(k in update_data and update_data[k] != getattr(guide, k) for k in ("title", "content")):
+        snapshot_version(db, guide, scope.username)
     for k, v in update_data.items():
         setattr(guide, k, v)
     # Confluence 연결 문서의 제목/본문이 바뀌면 "재게시 필요" 상태로 전이

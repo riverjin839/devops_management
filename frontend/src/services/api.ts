@@ -1510,6 +1510,42 @@ export const noticesApi = {
 export const docHubApi = {
   settings: () => api.get<import('@/types').DocHubSettings>('/doc-hub/settings'),
   saveSettings: (data: import('@/types').DocHubSettings) => api.put<import('@/types').DocHubSettings>('/doc-hub/settings', data),
+  templates: () => api.get<import('@/types').DocTemplateRow[]>('/doc-hub/templates'),
+  createTemplate: (data: import('@/types').DocTemplateInput) => api.post<import('@/types').DocTemplateRow>('/doc-hub/templates', data),
+  updateTemplate: (id: string, data: import('@/types').DocTemplateInput) =>
+    api.put<import('@/types').DocTemplateRow>(`/doc-hub/templates/${id}`, data),
+  deleteTemplate: (id: string) => api.delete(`/doc-hub/templates/${id}`),
+  useTemplate: (id: string) => api.post(`/doc-hub/templates/${id}/use`),
+  versions: (guideId: string) => api.get<import('@/types').GuideVersionRow[]>(`/doc-hub/guides/${guideId}/versions`),
+  version: (guideId: string, versionId: string) =>
+    api.get<import('@/types').GuideVersion>(`/doc-hub/guides/${guideId}/versions/${versionId}`),
+  restoreVersion: (guideId: string, versionId: string) =>
+    api.post(`/doc-hub/guides/${guideId}/versions/${versionId}/restore`),
+  comments: (guideId: string) => api.get<import('@/types').GuideComment[]>(`/doc-hub/guides/${guideId}/comments`),
+  addComment: (guideId: string, body: string) =>
+    api.post<import('@/types').GuideComment>(`/doc-hub/guides/${guideId}/comments`, { body }),
+  deleteComment: (commentId: string) => api.delete(`/doc-hub/comments/${commentId}`),
+  work: (params: { type: import('@/types').WorkRecordType; service?: string; days?: number }) =>
+    api.get<import('@/types').WorkRecordRow[]>('/doc-hub/work', { params }),
+  workToGuide: (itemId: string, parentId?: string | null) =>
+    api.post<{ id: string; created: boolean; notify: string | null }>(`/doc-hub/work/${itemId}/to-guide`, { parentId: parentId ?? null }),
+  proposals: (status?: import('@/types').ProposalStatus) =>
+    api.get<import('@/types').DocProposal[]>('/doc-hub/proposals', { params: status ? { status } : {} }),
+  createProposal: (data: { kind: import('@/types').ProposalKind; title: string; sourceIds: string[] }) =>
+    // LLM 이 여러 문서를 읽고 쓰는 동안 기다린다 — 기본 30초로는 모자라다.
+    api.post<import('@/types').DocProposal>('/doc-hub/proposals', data, { timeout: 5 * 60_000 }),
+  approveProposal: (id: string, data: import('@/types').DocProposalApprove) =>
+    api.post<import('@/types').DocProposal>(`/doc-hub/proposals/${id}/approve`, data),
+  rejectProposal: (id: string) => api.post<import('@/types').DocProposal>(`/doc-hub/proposals/${id}/reject`),
+  exportZip: (rootId?: string) =>
+    api.get<Blob>('/doc-hub/export', { params: rootId ? { root_id: rootId } : {}, responseType: 'blob', timeout: 5 * 60_000 }),
+  importZip: (file: File, parentId?: string | null) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (parentId) fd.append('parent_id', parentId);
+    return api.post<{ created: number }>('/doc-hub/import', fd, { timeout: 5 * 60_000 });
+  },
+  share: (guideId: string) => api.post<{ sent: boolean; reason: string | null }>(`/doc-hub/guides/${guideId}/share`),
 };
 
 export const docIndexApi = {
