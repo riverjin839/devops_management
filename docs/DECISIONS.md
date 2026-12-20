@@ -28,6 +28,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 
 | 대체한 결정 | 대체된 결정 | 근거 |
 |---|---|---|
+| D-277 장식·토큰 규칙 걷어냄 (2026-12-20, 사용자 결정) | D-005 · D-097 · D-120 · D-132 · D-265, D-121·D-149 의 일부 | `frontend/.eslintrc.cjs`(STATUS/DECO_PALETTE·FX·HEX·BW 규칙 삭제) · `DESIGN_SYSTEM.md` §2.4·§7·§9·§12.12-4·7 |
 | D-266 설명 hover·상태 점 없음·굵은 라벨·둥근 기본 (2026-12-19) | D-258 의 「각진 기본값」(설정 선택은 유효) · `DESIGN_SYSTEM.md` §12.12.1 ⓘ 배치 · §12.12.3 행 상태 원(2026-12-15) · §12.12 #8 머리글 굵기 | `DESIGN.md` §2 D-266 행 · `docs/design/audits/R4-16.md` · TCPDUMP 목업 캔버스 검토(2026-12-19) · `common/InfoHint.tsx` · `stores/cornerStore.ts` · CHANGELOG Unreleased |
 | D-261 실행 로그 패널 제거, 오류는 토스트 (2026-12-14) | D-089 · D-108 · D-128 · D-135 · D-136 (실행 버튼에 실시간 로그 + 「로그 보기」) | `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 · `frontend/src/hooks/useRunLog.ts` 머리 주석 · CHANGELOG 1.145.0 |
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
@@ -51,7 +52,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-002 | `MacCard` 기본 'flat' variant 가 `rounded-md` 렌더 (`MacCard.tsx:66`) | 유효 | 2026-07-19 | `docs/design/audits/BASELINE.md` (§2 초기 표) |
 | D-003 | 고정 팔레트(`text/bg-white·black·gray-*`) 338건/106파일 | 유효 | 2026-07-19 | `docs/design/audits/BASELINE.md` (§2 초기 표) |
 | D-004 | 약 20개 페이지가 MacCard 없이 수제 카드 div(`bg-card border rounded-*`) 사용 | 유효 | 2026-07-19 | `docs/design/audits/BASELINE.md` (§2 초기 표) |
-| D-005 | 차트·다이어그램 raw hex 130건/22파일 (MindMapPage 33 · OntologyPage 15 · Ka… | 유효 | 2026-07-19 | `docs/design/audits/BASELINE.md` (§2 초기 표) |
+| D-005 | 차트·다이어그램 raw hex 130건/22파일 (MindMapPage 33 · OntologyPage 15 · Ka… | 대체됨→D-277 | 2026-07-19 | `docs/design/audits/BASELINE.md` (§2 초기 표) |
 | D-006 | `button.tsx:22` `sm` variant 가 `rounded-lg` (base 는 `rounded-xl`) | 유효 | 2026-07-19 | `docs/design/audits/BASELINE.md` (§2 초기 표) |
 | D-007 | 아이콘 전용 버튼이 `title` 위주(718/1084) | 유효 | 2026-07-19 | `docs/design/audits/BASELINE.md` (§2 초기 표) |
 | D-009 | D-004 잔여 — MacCard 미사용 페이지 2차 트랜치: NodeLabels·KernelParams·McClient·Tr… | 유효 | 2026-07-19 | `docs/design/audits/BASELINE.md` (§2 초기 표) |
@@ -144,7 +145,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-094 | 화면 상태가 클러스터/조건 변경·재조회에 맞게 리셋·갱신되지 않는다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-095 | 입력·토글의 접근성 이름/상태가 빠져 있다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-096 | 상태를 색으로만 전달하고 모션 설정을 무시한다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
-| D-097 | 고정 팔레트·raw hex·인라인 style 이 남아 있다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
+| D-097 | 고정 팔레트·raw hex·인라인 style 이 남아 있다 | 대체됨→D-277 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-098 | 라운딩이 컨벤션과 어긋나고 raw `<pre>`·복사 피드백 없음 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-099 | 핵심 콘텐츠가 부가 UI 에 밀리고 상태 표시가 부정확하다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-100 | 인프라 노드 편집에서 값을 지울 수 없고, 추가 시 중복 hostname 을 만든다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
@@ -167,8 +168,8 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-117 | 페이지 헤더 공용 컴포넌트가 없다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-118 | KPI 타일 행이 14페이지에 로컬 구현 10종 이상으로 복붙 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-119 | "정상"이 "위험"만큼 채색된다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
-| D-120 | 장식 고정 팔레트 329건(7계열)이 lint 사각지대 | 유효 | 2026-10-15 | `docs/design/audits/R4-10.md` (R-4 10차) |
-| D-121 | 카드 라운딩이 규칙과 역전 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
+| D-120 | 장식 고정 팔레트 329건(7계열)이 lint 사각지대 | 대체됨→D-277 | 2026-10-15 | `docs/design/audits/R4-10.md` (R-4 10차) |
+| D-121 | 카드 라운딩이 규칙과 역전 | 유효 (일부 →D-277: 그림자·blur·hover-lift·그라디언트·transition-all 제한) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-122 | 카드가 단일 요소와 카드를 감싼다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-123 | 콘솔과 문서의 밀도가 루트 패딩 한 겹에서만 갈린다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-124 | 공용 `EmptyState` 를 10/72 페이지만 쓴다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
@@ -179,7 +180,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-129 | 깨진 CTA 와 낡은 안내 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-130 | Settings 가 템플릿처럼 보인다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-131 | Inter 를 로드하지만 본문에 쓰지 않는다 | 대체됨→D-260 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) · `DESIGN_SYSTEM.md` §3(이전 기록) |
-| D-132 | 대비 토큰 우회와 상태 스타일 복붙(D-116 의 AlertInbox 외 나머지) | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
+| D-132 | 대비 토큰 우회와 상태 스타일 복붙(D-116 의 AlertInbox 외 나머지) | 대체됨→D-277 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-133 | nav 분류 기준이 섞였다 | 유효 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-134 | 디자인 문서가 코드와 다르다 | 유효 (일부 →D-262: 그 안의 「기본 = `light`」 서술) | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
 | D-135 | D-128 12개 밖 실행 버튼에도 실시간 로그가 없다 | 대체됨→D-261 | 2026-10-13 | `docs/design/audits/R4-10.md` (R-4 10차) |
@@ -196,7 +197,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-146 | 스크립트 저장·롤백이 운영 배치잡에 즉시 반영되는데 화면이 알리지 않는다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-147 | Isilon 서버를 화면에서 지울 수도, 저장 자격증명을 해제할 수도 없다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-148 | 명령어 모음의 카테고리 필터가 스스로 좁아지고, 검색이 키 입력마다 표를 비운다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
-| D-149 | §12.12 조합 규칙·토큰 잔여(작고 확실) | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
+| D-149 | §12.12 조합 규칙·토큰 잔여(작고 확실) | 유효 (일부 →D-277: 토큰·팔레트 부분) | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-150 | D-127 용어 sweep 잔여 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-151 | 소형 접근성 누락 — 스크립트 상세 탭(`ScriptDetailPanel:235-245`)에 `role=tablist/tab`… | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-152 | axe 대비 잔여(R-3 기준선 후) | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
@@ -312,7 +313,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-262 | 기본 바탕 테마 Manager 클래식 | 유효 | 2026-12-11 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
 | D-263 | 화면·디자인 작업 진입점은 `pep-ui-design` 하나, 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`) 아카이브 | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 화면 작업 진입 순서 · `.claude/skills/README.md` |
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
-| D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |
+| D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 대체됨→D-277 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |
 | D-266 | 설명 hover 는 라벨 자체 · 상태 점 없음 · 굵은 라벨 · 둥근 모서리 기본 | 결정 · 전환 전 (1차 전환: ⓘ·모서리·머리글·`LevelIcon` 끝, 아이콘 전용 상태 원 남음) | 2026-12-19 | `DESIGN.md` §2 D-266 행 · `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.2 · §12.12.1 · §12.12.3 |
 | D-267 | 게시판형·엑셀형 표의 머리글·칸 클래스를 공용 `components/ui/sheet.ts` 로 통일 | 유효 | 2026-12-18 | `docs/design/audits/LOG.md` (2026-12-18 공용 시트 규격) · `DESIGN_SYSTEM.md` §12.12.4 · `scripts/ui/check_sheets.py` |
 | D-268 | 모션을 최소로 두지 않는다 — web-micro-interactions 패턴(마우스 조명·자석 제외, 타일은 네온 테두리) | 유효 | 2026-12-19 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §7 · `.claude/skills/pep-ui-design/SKILL.md` 원칙 4 |
@@ -323,3 +324,5 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-273 | Cilium 데이터패스 화면과 Rust 노드 에이전트(`agents/pep-bpf-agent`)를 지운다 — 배포 매니페스트·CI·릴리스 이미지·`CILIUM_BPF_AGENT_TOKEN` 포함, 테이블 DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-274 | 화면 사용 현황(방문 기록)을 지운다 — 남길 화면은 사용자가 화면 목록을 보고 직접 정한다, `screen_visits` DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-275 | 마인드맵을 지운다 — 화면·API·`mindmaps`·`mindmap_nodes` 테이블 DROP, 문서 관리 색인·테넌트 공유 범위에서도 뺀다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
+| D-276 | 피츠의 법칙을 전 화면 공통 규칙으로 — 최소 클릭 영역 24px(기본 32px), 자주 누르는 대상은 크게, 대상 옆에 가깝게, 가장자리·모서리 활용, 관련 버튼은 붙이고 위험한 버튼은 떼기 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.16 |
+| D-277 | 전 화면 공통 규칙 중 「장식 금지(그라디언트·hover-lift·큰 그림자·비모달 blur·`transition-all`)」와 「토큰만 쓰기(raw hex·고정 팔레트·흑백 고정색 금지)」를 문서와 ESLint 에서 걷는다 — 색·장식은 자유, 토큰은 기본값으로 남는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-16.md` · `frontend/.eslintrc.cjs` |

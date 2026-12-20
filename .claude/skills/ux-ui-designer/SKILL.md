@@ -28,14 +28,9 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
 1. 정량 스캔 (`frontend/src` 대상, 결과 건수를 현행화 섹션 지표 테이블에 기록):
    ```bash
    cd frontend/src
-   # raw hex 색상 (JSX/상수)
-   grep -rEn '#[0-9A-Fa-f]{6}' --include='*.tsx' pages components | grep -v '// *allowed' | wc -l
+   # (raw hex·고정 팔레트 집계는 D-277 로 규칙을 걷어 뺐다)
    # 인라인 스타일
    grep -rn 'style={{' --include='*.tsx' pages components | wc -l
-   # 고정 팔레트 (테마 토큰 미사용)
-   grep -rEn 'text-white|bg-white|text-black|text-gray-|bg-gray-' --include='*.tsx' pages components | wc -l
-   # zinc-* 고정 팔레트 (D-071 — 1회차 패턴이 gray-* 만 잡아 셸 flyout/툴팁을 놓쳤다)
-   grep -rEn 'zinc-[0-9]' --include='*.tsx' pages components | wc -l
    # 카드 라운딩 위반 — bg-card 와 함께 쓴 rounded-lg/2xl (규격은 rounded-md, §12.12-4).
    # (2026-12 이전엔 rounded-(md|sm) 을 셌다 — 규격을 지킬수록 지표가 나빠지는 반대 판정이었다, D-248)
    # rounded-xl 은 입력·버튼 규격이라 세지 않는다 — 결과 행은 눈으로 카드/패널인지 확인

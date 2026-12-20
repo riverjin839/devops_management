@@ -531,6 +531,37 @@ button[aria-disabled="true"] {
   animation: neon-breathe 2.4s var(--motion-ease) 300ms infinite alternate;
 }
 .mi-neon:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+/* 레일 홈 버튼 클레이(2026-12-20 사용자 결정 — 목업 「main 기준 + 히어로」, 홈 런처 장식 예외 D-259 와 같은 자리).
+   왼쪽 위에서 빛이 드는 말랑한 3D 덩어리: 밝은 윗면·그늘진 아랫면(inset) + 강조색 그림자. 색은 --primary 에서 섞어 테마를 따른다.
+   hover 에 들어 올리지 않는다(D-268 hover-lift 금지) — 누를 때만 눌린다. */
+.home-clay {
+  background: radial-gradient(120% 120% at 28% 20%,
+    color-mix(in srgb, hsl(var(--primary)) 45%, white) 0%,
+    color-mix(in srgb, hsl(var(--primary)) 80%, white) 45%,
+    color-mix(in srgb, hsl(var(--primary)) 85%, black) 100%);
+  color: #fff;
+  box-shadow: inset 0 4px 6px rgb(255 255 255 / 0.5), inset 3px 0 8px rgb(255 255 255 / 0.18),
+    inset 0 -6px 10px rgb(0 0 0 / 0.22), 0 10px 16px -8px hsl(var(--primary) / 0.55), 0 3px 5px -2px hsl(var(--primary) / 0.35);
+  transition: scale var(--motion-slow) var(--motion-spring), box-shadow var(--motion-fast) var(--motion-ease);
+}
+.home-clay > svg { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)); }
+:active > .home-clay {
+  scale: 0.94; transition-duration: var(--motion-fast); transition-timing-function: var(--motion-ease);
+  box-shadow: inset 0 3px 5px rgb(255 255 255 / 0.4), inset 0 -3px 6px rgb(0 0 0 / 0.28), 0 4px 8px -4px hsl(var(--primary) / 0.5);
+}
+/* 홈 히어로 제목의 흐르는 그라디언트 글자(2026-12-20 사용자 결정 — D-259 홈 예외에 더함). 강조색 → 보라 → 장미가 8초에 한 바퀴.
+   양 끝을 같은 색으로 두고 300% 폭을 두 칸 밀어 이음매 없이 돈다. 움직임 줄이기면 멈춘다. */
+.home-flow-text {
+  --flow-b: 262 65% 55%; --flow-c: 338 70% 52%;
+  background-image: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--flow-b)), hsl(var(--flow-c)), hsl(var(--flow-b)), hsl(var(--primary)));
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: home-flow 8s linear infinite;
+}
+html.dark .home-flow-text { --flow-b: 262 80% 72%; --flow-c: 338 85% 70%; }
+@keyframes home-flow { to { background-position: 300% 0; } }
+@media (prefers-reduced-motion: reduce) { .home-flow-text { animation: none; } }
 @keyframes neon-breathe {
   to { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.45), 0 0 14px hsl(var(--primary) / 0.42), 0 0 34px -4px hsl(var(--primary) / 0.34), inset 0 0 12px hsl(var(--primary) / 0.1); }
 }
@@ -545,9 +576,13 @@ html.high-contrast .mi-neon:is(:hover, :focus-visible) { box-shadow: none; anima
 /* 넘김 방향: 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서(common/StepSlide). */
 .mi-step-next, .mi-step-prev { transition: translate var(--motion-slow) var(--motion-ease), opacity var(--motion-slow) var(--motion-ease); }
 @starting-style { .mi-step-next { translate: 24px 0; opacity: 0; } .mi-step-prev { translate: -24px 0; opacity: 0; } }
-/* 아이콘 변신: 아이콘을 바꾸지 않고 하나를 돌린다(레일 접기 ≫ ↔ ≪). */
-.mi-morph { transition: rotate var(--motion-base) var(--motion-spring); }
-.mi-morph[data-flipped] { rotate: 180deg; }
+/* 아이콘 변신: 아이콘을 바꿔 끼우지 않고 선 모양(SVG d)이 바뀐다(common/MorphChevron — 레일 접기 ≫ ↔ ≪, 하위 메뉴 › ↔ ⌄).
+   경로는 명령 수가 같아야 이어서 움직인다. */
+.mi-dpath { transition: d var(--motion-base) var(--motion-ease); }
+.mi-d-chevrons { d: path("M6 17L11 12L6 7M13 17L18 12L13 7"); }
+[data-on] > .mi-d-chevrons { d: path("M18 17L13 12L18 7M11 17L6 12L11 7"); }
+.mi-d-chevron { d: path("M9 18L15 12L9 6"); }
+[data-on] > .mi-d-chevron { d: path("M6 9L12 15L18 9"); }
 /* 펼쳐지는 버튼: (+) 가 hover·포커스 때 라벨을 펼친다(common/ExpandButton). */
 .mi-expand-btn .mi-expand-label { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
 .mi-expand-btn .mi-expand-label > span { min-width: 0; overflow: hidden; white-space: nowrap; }

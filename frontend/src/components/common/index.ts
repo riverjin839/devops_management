@@ -29,6 +29,7 @@ export { StatTile, StatTileRow } from './StatTile';
 export { CountUp } from './CountUp';
 export { StepSlide } from './StepSlide';
 export { ExpandButton } from './ExpandButton';
+export { MorphChevron } from './MorphChevron';
 export { SegTabs } from './SegTabs';
 export { InfoHint } from './InfoHint';
 export { SwitchToggle } from './SwitchToggle';

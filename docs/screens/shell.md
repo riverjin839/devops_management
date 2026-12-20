@@ -54,7 +54,7 @@ Jira Excel 가져오기)·문서 관리 그룹 전체·즐겨찾기는 전부 �
 "접근 제어"(`feature_access`)·역할·테넌트 바인딩이 정한다. 접근 제어로 막힌 화면은 카탈로그
 (`filterSectionsByAccess`)와 레일·상단바(`featureAllowed`)에서 모두 빠지며, `AddAppDialog` 하단에
 이 안내 문구가 있다(상세 `DESIGN_SYSTEM.md` "접근 제어가 아니다").
-로고(홈 버튼)는 유일한 예외로 opt-in 대상이 아니다 — 사용자가 전부 제거해도 "/"(DevOps Manager) 로 돌아올
+로고(홈 버튼 — 2026-12-20 부터 클레이 모양 `.home-clay`, [`home.md`](home.md))는 유일한 예외로 opt-in 대상이 아니다 — 사용자가 전부 제거해도 "/"(DevOps Manager) 로 돌아올
 방법이 하나는 남아 있어야 하므로 항상 클릭 가능하다. 로고에 마우스를 올리면 클러스터 목록 flyout(`K8sClusterFlyoutBody`)이
 열린다(2026-12-09 — 지운 레일 앱 「K8s 클러스터」에 있던 것). 앱을 직접 고른 적 없는 계정은 **조직 기본
 앱 구성**(admin, Settings → 화면 UI 설정 → "기본 앱 구성", 내장 기본값은 빈 레일 — 2026-12-09 전엔 사이드바 `/k8s` 하나)을
