@@ -14,7 +14,7 @@ const SCREENS: { name: string; path: string; ready: string; click?: string; auth
   { name: 'bulk-exec', path: '/bulk-exec', ready: 'prod-a-m1' },
   { name: 'tasks-mgmt', path: '/tasks-mgmt', ready: '배치 NS 쿼터 조정' },
   { name: 'weekly-report', path: '/weekly-report', ready: 'Cilium 업그레이드' },
-  { name: 'documents', path: '/documents', ready: '노드 자산 대장' },
+  { name: 'documents', path: '/documents', ready: '노드 자산 대장', themes: ['dark'] },
   { name: 'settings', path: '/settings', ready: 'stage-a' },
   { name: 'cidr', path: '/cidr', ready: '255.255.255.0' },
   { name: 'workflow', path: '/workflow', click: '인증서 교체 절차', ready: '교체 승인', themes: ['dark'] },
