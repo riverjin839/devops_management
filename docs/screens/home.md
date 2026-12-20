@@ -6,7 +6,7 @@
 >
 > **[2026-12-17] 서비스 런처 + 롤링 공지** — 로그인 첫 화면(레일 로고 = 이 화면). 목업 캔버스(「DEVOPS MANAGER 랜딩」)를 옮겼다.
 
-- **UX**: (2026-12-20 개정 — 목업 「main 기준 + 히어로」) 화면 높이 가운데에 **히어로**(제목 「DEVOPS MANAGER」 `h1` · 키워드 한 줄 · 「찾기」 칸 44px — 누르면 Ctrl/⌘+K 화면 검색 `CommandPalette` 가 열린다) → 서비스 카드 5장(3열, K8S MANAGER → `/manager` · CICD · NEXUS · KEYCLOAK
+- **UX**: (2026-12-20 개정 — 목업 「main 기준 + 히어로」) 화면 높이 가운데에 **히어로**(제목 「DEVOPS MANAGER」 `h1` — 흐르는 그라디언트 글자 `index.css` `.home-flow-text`, 강조색→보라→장미 8초, 움직임 줄이기면 멈춤 · 키워드 한 줄 · 「찾기」 칸 44px — 누르면 Ctrl/⌘+K 화면 검색 `CommandPalette` 가 열린다) → 서비스 카드 5장(3열, K8S MANAGER → `/manager` · CICD · NEXUS · KEYCLOAK
   → 공통 서비스 `/common-services?service=` · DOCUMENT → `/documents`) → 그 아래 한 줄 **롤링 공지**(카드 격자 폭, 약 4초마다 다음 공지가 아래에서
   올라온다, hover·focus·`prefers-reduced-motion` 이면 멈춤, 「전체」 → `/notices`). 카드 = 반투명 유리(`bg-card/50` + blur, 그림자 약하게) · 왼쪽 위 선 아이콘(46px, 문구와 왼쪽 맞춤) +
   오른쪽 아래에 걸친 기능 미니 배지(`--chart-*` 55%, 기호 `devopsServices.ts` `Badge`) · 이름 · 한 줄 설명. 뒤에 흐린 색 번짐.

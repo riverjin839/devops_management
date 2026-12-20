@@ -549,6 +549,19 @@ button[aria-disabled="true"] {
   scale: 0.94; transition-duration: var(--motion-fast); transition-timing-function: var(--motion-ease);
   box-shadow: inset 0 3px 5px rgb(255 255 255 / 0.4), inset 0 -3px 6px rgb(0 0 0 / 0.28), 0 4px 8px -4px hsl(var(--primary) / 0.5);
 }
+/* 홈 히어로 제목의 흐르는 그라디언트 글자(2026-12-20 사용자 결정 — D-259 홈 예외에 더함). 강조색 → 보라 → 장미가 8초에 한 바퀴.
+   양 끝을 같은 색으로 두고 300% 폭을 두 칸 밀어 이음매 없이 돈다. 움직임 줄이기면 멈춘다. */
+.home-flow-text {
+  --flow-b: 262 65% 55%; --flow-c: 338 70% 52%;
+  background-image: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--flow-b)), hsl(var(--flow-c)), hsl(var(--flow-b)), hsl(var(--primary)));
+  background-size: 300% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: home-flow 8s linear infinite;
+}
+html.dark .home-flow-text { --flow-b: 262 80% 72%; --flow-c: 338 85% 70%; }
+@keyframes home-flow { to { background-position: 300% 0; } }
+@media (prefers-reduced-motion: reduce) { .home-flow-text { animation: none; } }
 @keyframes neon-breathe {
   to { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.45), 0 0 14px hsl(var(--primary) / 0.42), 0 0 34px -4px hsl(var(--primary) / 0.34), inset 0 0 12px hsl(var(--primary) / 0.1); }
 }

@@ -58,7 +58,7 @@ export function DevopsHomePage() {
   return (
     <PageShell density="hub" className="app-min-h-screen flex flex-col items-center justify-center">
       <section aria-labelledby="home-title" className="mb-7 flex w-full max-w-[34rem] flex-col items-center gap-2.5 px-6 text-center sm:px-0">
-        <h1 id="home-title" className="text-2xl font-semibold tracking-tight text-foreground">DEVOPS MANAGER</h1>
+        <h1 id="home-title" className="text-2xl font-semibold tracking-tight text-foreground"><span className="home-flow-text">DEVOPS MANAGER</span></h1>
         <p className="text-sm text-muted-foreground">클러스터 · 배포 · 저장소 · 인증 · 문서</p>
         <button type="button" onClick={() => openPalette(true)}
           aria-keyshortcuts="Control+K Meta+K" title="클러스터·서비스·문서를 이름으로 찾아 바로 이동"
