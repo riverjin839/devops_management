@@ -118,15 +118,13 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | mc 클라이언트 콘솔 | `/mc` | [`mc.md`](screens/mc.md) |
 | NFS 모니터링 | `/isilon-nfs` | [`isilon-nfs.md`](screens/isilon-nfs.md) |
 
-## DevOps — Playbook / Batch Job / 명령어
+## DevOps — Playbook / Batch Job / 스크립트
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | Ansible Playbooks | `/playbooks` | [`playbooks.md`](screens/playbooks.md) |
 | Batch Jobs | `/` · `/batch-jobs` | [`batch-jobs.md`](screens/batch-jobs.md) |
-| 주요 명령어 모음 목록 | `/commands` | [`commands.md`](screens/commands.md) |
 | 스크립트 라이브러리 | `/scripts` | [`scripts.md`](screens/scripts.md) |
-| 명령어 등록 / 수정 | `/commands/new` · `/commands/:id/edit` | [`commands-edit.md`](screens/commands-edit.md) |
 
 ## 업무 관리 그룹 — 업무 관리 게시판 / 스프린트 / 워크플로우
 
@@ -146,8 +144,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 ## 관리 서비스 (서비스 타입/카테고리 관리)
 
 > 과거 사이드바 "PEP 서비스"/"APP 서비스" 그룹과 이들이 가리키던 `/services`(서비스 카탈로그·
-> 허브)·`/pep-services`·`/app-services` 화면은 문서 관리 그룹(`/docs`·`/work-guides`·
-> `/ops-notes`)과 기능이 중복되어 완전히 삭제되었다. 아래 Settings 관리 화면은 LAKE 서비스
+> 허브)·`/pep-services`·`/app-services` 화면은 문서 관리 그룹(`/documents`)과 기능이 중복되어 완전히 삭제되었다. 아래 Settings 관리 화면은 LAKE 서비스
 > (`/lake-services`)와 업무 관리 화면의 서비스 아이콘/색상이 참조하는 타입·카테고리 레지스트리로
 > 계속 쓰이므로 남아 있다.
 
@@ -160,21 +157,18 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 
 ## 지식 허브
 
-> 아래 화면들은 사이드바 "문서 관리" 그룹(`/documents`·`/work-guides`·`/ops-notes`,
-> `navConfig.ts`)의 진입점으로 노출된다.
+> 아래 화면들은 사이드바 "지식·문서" 그룹(`navConfig.ts`)의 진입점으로 노출된다.
+> 표준 작업 가이드(`/work-guides`)·DevOps Q&A(`/ops-notes`)·주요 명령어(`/commands`)는 v2 정리에서 지웠다(D-278·D-279·D-280).
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
 | 지식 허브 | `/docs` · `/documents` | [`docs.md`](screens/docs.md) |
 | LLM 위키 | `/llm-wiki` | [`llm-wiki.md`](screens/llm-wiki.md) |
 | DEVOPS AI ASSISTANT | `/assistant/*` | [`assistant.md`](screens/assistant.md) |
-| DevOps Q&A / 업무 메모 | `/ops-notes` | [`ops-notes.md`](screens/ops-notes.md) |
-| Q&A 상세 / 수정 | `/ops-notes/:id` · `/ops-notes/:id/edit` | [`ops-notes-detail.md`](screens/ops-notes-detail.md) |
-| Q&A 새로 만들기 | `/ops-notes/new` | [`ops-notes-new.md`](screens/ops-notes-new.md) |
 | 시트 목록 | `/sheets` | [`sheets.md`](screens/sheets.md) |
 | 시트 편집 | `/sheets/:id` | [`sheets-edit.md`](screens/sheets-edit.md) |
 | 차트메이커 목록 | `/chart-maker` | [`chart-maker.md`](screens/chart-maker.md) |
 | 차트메이커 편집 | `/chart-maker/new` · `/chart-maker/:id` | [`chart-maker-edit.md`](screens/chart-maker-edit.md) |
 | 문서 관리 | `/documents` | [`documents.md`](screens/documents.md) |
 | 문서 열람 | `/documents/:kind/:id` | [`documents-view.md`](screens/documents-view.md) |
-| 작업 가이드 | `/work-guides` · `/work-guides/new` · `/work-guides/:id` · `/work-guides/:id/edit` | [`work-guides.md`](screens/work-guides.md) |
+| 문서 작성 / 수정 | `/documents/guide/new` · `/documents/guide/:id/edit` | [`documents-edit.md`](screens/documents-edit.md) |

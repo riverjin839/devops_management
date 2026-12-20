@@ -1582,48 +1582,6 @@ def run_auto_incident_analysis_k8s_event(self, k8s_event_id: str, rule_id: str |
         db.close()
 
 
-@celery_app.task(bind=True, name="app.celery_app.compute_ops_note_embedding")
-def compute_ops_note_embedding(self, ops_note_id: str):
-    """OpsNote 제목+앞뒤면 임베딩을 비동기로 계산·저장 (RAG 근거 인용용).
-
-    ops_note 라우터의 create/update 가 커밋 직후 .delay() 로 큐잉한다(best-effort —
-    compute_work_item_embedding 과 동일 패턴).
-    """
-    import logging
-    from app.database import SessionLocal
-    from app.models.ops_note import OpsNote
-    from app.services.embedding_service import build_embedding_text, embedding_service
-
-    log = logging.getLogger(__name__)
-    db = SessionLocal()
-    try:
-        note = db.query(OpsNote).filter(OpsNote.id == ops_note_id).first()
-        if note is None:
-            return {"ops_note_id": ops_note_id, "skipped": True, "reason": "not found"}
-
-        body = "\n\n".join(p for p in (note.content, note.back_content) if p)
-        text = build_embedding_text(note.title, body)
-        loop = asyncio.new_event_loop()
-        asyncio.set_event_loop(loop)
-        try:
-            vector = loop.run_until_complete(embedding_service.embed(text))
-        finally:
-            loop.close()
-
-        if vector is None:
-            return {"ops_note_id": ops_note_id, "skipped": True, "reason": "embedding unavailable"}
-
-        note.embedding = vector
-        db.commit()
-        return {"ops_note_id": ops_note_id, "dim": len(vector)}
-    except Exception as e:  # noqa: BLE001
-        db.rollback()
-        log.exception("compute_ops_note_embedding failed (%s): %s", ops_note_id, e)
-        return {"ops_note_id": ops_note_id, "error": str(e)[:200]}
-    finally:
-        db.close()
-
-
 @celery_app.task(bind=True, name="app.celery_app.backfill_embeddings", ignore_result=True,
                  time_limit=3600, soft_time_limit=3500)
 def backfill_embeddings(self):
@@ -1638,7 +1596,7 @@ def backfill_embeddings(self):
 
     log = logging.getLogger(__name__)
     db = SessionLocal()
-    stats = {"work_items": 0, "work_guides": 0, "ops_notes": 0, "errors": 0}
+    stats = {"work_items": 0, "work_guides": 0, "errors": 0}
 
     def _embed_sync(text: str):
         loop = asyncio.new_event_loop()
@@ -1651,13 +1609,10 @@ def backfill_embeddings(self):
     try:
         from app.models.work_item import WorkItem
         from app.models.work_guide import WorkGuide
-        from app.models.ops_note import OpsNote
 
         targets = [
             ("work_items", WorkItem, lambda r: build_embedding_text(r.title, r.content)),
             ("work_guides", WorkGuide, lambda r: build_embedding_text(r.title, r.content)),
-            ("ops_notes", OpsNote, lambda r: build_embedding_text(
-                r.title, "\n\n".join(p for p in (r.content, r.back_content) if p))),
         ]
         for key, model, text_fn in targets:
             try:

@@ -214,7 +214,7 @@ def upsert(db: Session, cluster_id: Any, drafts: list[dict[str, Any]], signals: 
     return stats
 
 
-_CITE_LABEL = {"wiki_page": "위키 페이지", "wiki_chunk": "원문 청크", "work_guide": "작업 가이드", "ops_note": "운영 노트"}
+_CITE_LABEL = {"wiki_page": "위키 페이지", "wiki_chunk": "원문 청크", "work_guide": "작업 가이드"}
 _MODE_LABEL = {"hybrid": "하이브리드", "vector": "벡터", "keyword": "키워드"}
 
 
@@ -256,7 +256,7 @@ async def analyze_cluster(db: Session, cluster, rl: RunLog, *, opts: Optional[di
             query = " ".join(dict.fromkeys(s["title"] for s in snap.signals[:12]))[:500]
             rstats: dict[str, Any] = {}
             citations = await rag_service.retrieve(db, query, k=int(cfg["rag_k"]),
-                                                   source_types=["wiki_page", "wiki_chunk", "work_guide", "ops_note"],
+                                                   source_types=["wiki_page", "wiki_chunk", "work_guide"],
                                                    stats=rstats)
             rl.info(retrieval_line(citations, rstats))
             if citations:

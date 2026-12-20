@@ -27,7 +27,7 @@
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
 - **D-266(2026-12-19, 1차 전환됨)**: `InfoHint` 는 아이콘 없이 라벨·머리글 자체 hover(라벨 안·바로 뒤에 둔다) · 상태 원·상태 열 없이 이상만 색 글자(`LEVEL_TEXT`·`LevelSr`, `LevelIcon` 은 없앰) · 라벨·머리글 `font-semibold text-foreground` · 둥근 모서리 기본(아래 모서리).
 - **모서리**: **기본은 둥근 모서리**(D-266 — 버튼·입력 6px, 카드·대화상자 8px) — 모든 `rounded-*` 가 `--corner` 배율(기본 1)을 곱하고, 설정 > 화면 「모서리」에서 각진 모서리(D-258)를 고를 수 있다.
-  코드는 토큰 클래스만 쓴다: 카드 `rounded-lg`(MacCard 내장) · 버튼/입력 `rounded-xl` · 글자 칩 `rounded`(알약형 `rounded-full` 은 점·아바타·스위치 전용). `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다. `rounded-sm`·`md`·`2xl` 은 같은 값의 별칭이라 쓰지 않는다(D-278, ESLint `RADIUS_RE`). 동작 버튼은 `Button`/`buttonVariants`, 입력은 `fieldClass`, 차트 축·툴팁은 `lib/chartTokens` 공용 상수(D-279·D-281).
+  코드는 토큰 클래스만 쓴다: 카드 `rounded-lg`(MacCard 내장) · 버튼/입력 `rounded-xl` · 글자 칩 `rounded`(알약형 `rounded-full` 은 점·아바타·스위치 전용). `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다. `rounded-sm`·`md`·`2xl` 은 같은 값의 별칭이라 쓰지 않는다(D-281, ESLint `RADIUS_RE`). 동작 버튼은 `Button`/`buttonVariants`, 입력은 `fieldClass`, 차트 축·툴팁은 `lib/chartTokens` 공용 상수(D-282·D-284).
   전 단계(`rounded`·`sm`·`md`·`lg`·`xl`·`2xl`)가 `--radius` 기준 theme-aware 다(P3).
 - **per-cluster 페이지는 `ClusterSidebar` `iconOnly` 필수.** 페이지 내 `<select>` 클러스터
   선택기 금지, `seq` 노출 금지, `onReorder` 금지. 보조 사이드바는 메인 사이드바에 flush

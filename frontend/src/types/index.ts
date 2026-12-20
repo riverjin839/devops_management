@@ -441,7 +441,7 @@ export interface AgentChatResponse {
 /** RAG 근거 인용 — 백엔드 rag_service.Citation */
 export interface RagCitation {
   title: string;
-  sourceType: 'work_guide' | 'work_item' | 'ops_note' | 'wiki_page' | 'wiki_chunk';
+  sourceType: 'work_guide' | 'work_item' | 'wiki_page' | 'wiki_chunk';
   refId: string;
   route: string;
   snippet: string;
@@ -1851,57 +1851,6 @@ export interface ClusterLinksPayload {
   version?: string | null;
 }
 
-// Ops Notes (업무 게시판)
-export type OpsNoteColor = 'yellow' | 'green' | 'blue' | 'pink' | 'purple';
-
-export interface OpsNote {
-  /** 멀티테넌시 3단계 — null/미지정 = 전체 공유, 값이 있으면 그 테넌트 멤버·admin 만 본다. */
-  tenantId?: string | null;
-  id: string;
-  service: string;
-  title: string;
-  content?: string;
-  backContent?: string;
-  color: OpsNoteColor;
-  author?: string;
-  pinned: boolean;
-  /** Confluence 문서 링크 */
-  confluenceUrl?: string;
-  /** DL(Data Lake 등) 참고 링크 */
-  dlUrl?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface OpsNoteCreate {
-  /** 멀티테넌시 3단계 — null/미지정 = 전체 공유, 값이 있으면 그 테넌트 멤버·admin 만 본다. */
-  tenantId?: string | null;
-  service: string;
-  title: string;
-  content?: string;
-  backContent?: string;
-  color: OpsNoteColor;
-  author?: string;
-  pinned?: boolean;
-  confluenceUrl?: string;
-  dlUrl?: string;
-}
-
-/** 수정 payload — 비운 선택 필드는 `null` 로 보내야 서버(`exclude_unset`)가 컬럼을 비운다(D-144). */
-export interface OpsNoteUpdate
-  extends Partial<Omit<OpsNoteCreate, 'content' | 'backContent' | 'author' | 'confluenceUrl' | 'dlUrl'>> {
-  content?: string | null;
-  backContent?: string | null;
-  author?: string | null;
-  confluenceUrl?: string | null;
-  dlUrl?: string | null;
-}
-
-export interface OpsNoteListResponse {
-  data: OpsNote[];
-  total: number;
-}
-
 // ── 사용자 VOC 게시판 ────────────────────────────────────────────────────────
 export type VocCategory = '문의' | '개선' | '불만' | '제안';
 export type VocStatus = '접수' | '검토중' | '완료';
@@ -2426,56 +2375,6 @@ export interface NodeNicsCollectResponse {
   changed: number;
   hosts: NodeNicsPerHost[];
   errors: string[];
-}
-
-// ── 주요 명령어 / 파라미터 모음 (지식 허브 작업 기준) ───────────────────────
-export type CommandImportance = 'info' | 'low' | 'medium' | 'high' | 'critical';
-
-export interface CommandEntry {
-  id: string;
-  category?: string | null;
-  command: string;
-  description?: string | null;
-  caution?: string | null;
-  importance: CommandImportance;
-  examples?: string | null;
-  tags?: string | null;
-  pinned: boolean;
-  sortOrder: number;
-  author?: string | null;
-  /** 관련 Confluence 문서 링크 (선택) */
-  confluenceUrl?: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CommandEntryCreate {
-  category?: string;
-  command: string;
-  description?: string;
-  caution?: string;
-  importance?: CommandImportance;
-  examples?: string;
-  tags?: string;
-  pinned?: boolean;
-  sortOrder?: number;
-  author?: string;
-  confluenceUrl?: string;
-}
-
-/** 수정 payload — 비운 선택 필드는 `null` 로 보내야 서버(`exclude_unset`)가 컬럼을 비운다(D-144). */
-export interface CommandEntryUpdate {
-  category?: string | null;
-  command?: string;
-  description?: string | null;
-  caution?: string | null;
-  importance?: CommandImportance;
-  examples?: string | null;
-  tags?: string | null;
-  pinned?: boolean;
-  sortOrder?: number;
-  author?: string | null;
-  confluenceUrl?: string | null;
 }
 
 // ── 노드 일괄 실행(bulk-exec) 재사용 — 사용자별 저장 스크립트 ──────────────
@@ -4327,8 +4226,8 @@ export interface MetricChecklistItemT {
   params: Record<string, unknown>;
 }
 
-// ── 이모지 공감(리액션) — ops_note / work_item_comment / work_guide 공통 ──────────
-export type ReactionTargetType = 'ops_note' | 'work_item_comment' | 'work_guide' | 'work_item' | 'voc_post';
+// ── 이모지 공감(리액션) — work_item_comment / work_guide 공통 ──────────
+export type ReactionTargetType = 'work_item_comment' | 'work_guide' | 'work_item' | 'voc_post';
 
 // 백엔드 REACTION_EMOJIS 와 동일 순서로 유지.
 export const REACTION_EMOJIS = ['👍', '❤️', '🎉', '✅', '👀', '🙏', '🔥', '😄'] as const;
@@ -8092,7 +7991,7 @@ export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown
 
 // ── 문서 허브 색인 (/documents — GET /docs/index) ──
 export type DocKind =
-  | 'guide' | 'sheet' | 'ops_note' | 'command'
+  | 'guide' | 'sheet'
   | 'wiki_page' | 'wiki_doc' | 'ops_report';
 export interface DocIndexRow {
   kind: DocKind;

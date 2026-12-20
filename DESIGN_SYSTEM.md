@@ -478,9 +478,9 @@ SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상�
 예전엔 `rounded`·`rounded-xl`·`rounded-2xl` 이 4/12/16px 고정이라 `--radius` 가 큰 테마에서 타일이 버튼보다
 둥글어지는 등 관계가 뒤집혔다. 8px 테마에서는 예전 고정값과 같아 화면 변화가 없다.
 
-- **이름은 값마다 하나(D-278)**: 칩·작은 표시 `rounded`(4px) · 버튼·입력 `rounded-xl`(6px) · 카드·대화상자·팝오버 `rounded-lg`(8px) · 점·아바타·스위치 `rounded-full`. `rounded-sm`·`rounded-md`·`rounded-2xl` 은 각각 같은 값의 별칭이라 쓰지 않는다 — ESLint `RADIUS_RE`.
+- **이름은 값마다 하나(D-281)**: 칩·작은 표시 `rounded`(4px) · 버튼·입력 `rounded-xl`(6px) · 카드·대화상자·팝오버 `rounded-lg`(8px) · 점·아바타·스위치 `rounded-full`. `rounded-sm`·`rounded-md`·`rounded-2xl` 은 각각 같은 값의 별칭이라 쓰지 않는다 — ESLint `RADIUS_RE`.
 - **카드**: `MacCard`(flat 기본, `rounded-lg` 토큰) 사용 — 페이지에서 카드 div 를 직접 만들지 않는다.
-- **버튼/입력**: `rounded-xl` (`ui/button.tsx` 기준) — 둥근 기본에서 6px, 각진 설정에서 0px. 동작 버튼은 `Button` 또는 `buttonVariants({ variant, size })`(배치 클래스는 `cn(buttonVariants(..), 'w-full')`) — 주·위험·아웃라인 버튼을 클래스로 다시 조립하지 않는다(D-279). 모달 스크림은 `bg-black/50` 하나(D-280). 글자 칩은 `rounded`(알약형 `rounded-full` 금지, D-258).
+- **버튼/입력**: `rounded-xl` (`ui/button.tsx` 기준) — 둥근 기본에서 6px, 각진 설정에서 0px. 동작 버튼은 `Button` 또는 `buttonVariants({ variant, size })`(배치 클래스는 `cn(buttonVariants(..), 'w-full')`) — 주·위험·아웃라인 버튼을 클래스로 다시 조립하지 않는다(D-282). 모달 스크림은 `bg-black/50` 하나(D-283). 글자 칩은 `rounded`(알약형 `rounded-full` 금지, D-258).
 - **높이**(D-257): 한 줄 컨트롤은 32px(`h-8`) 하나 — `ui/button` 기본·sm·icon, `ui/input` `Input`·`Select`, 화면의 버튼 상수·직접 쓴 동작 버튼. 예외(크기를 따로 가짐): 탭(`border-b-2`), 하단 실행 바(`w-full`, §12.6.1), 구간 선택 토글, 목록 메뉴 항목. 표 안 촘촘한 칸만 28px(`h-7`). 한 줄 입력에 `py-*` 로 높이를 만들지 않는다(글자 크기·밀도에 따라 34~40px 로 흩어진다). 여러 줄 입력은 높이를 정하지 않는다.
 - **입력 상자**(D-256): `components/ui/input` 의 `Input`·`Textarea`·`Select`, 직접 만든 요소는 `cn(fieldClass, 'w-full px-3 py-2')` — 테두리 `border-input`(배경 대비 3:1 이상, WCAG 1.4.11), 바탕 `bg-card`(회색 채움 `bg-secondary`/`bg-background` 금지), 포커스는 `border-primary`+`ring-1` 한 가지(반투명 `ring-2 ring-primary/40` 후광 금지). 새 테마는 `--input` 을 `--card`·`--background` 대비 3:1 이상으로 정한다. index.css 끝의 전역 규칙이 `border-border` 를 단 옛 입력의 테두리도 `--input` 으로 바꾼다.
 - 직접 `rounded-2xl` 카드는 레거시(다이얼로그 제외) — 신규 코드에서 사용하지 않는다.

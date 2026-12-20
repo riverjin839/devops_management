@@ -343,7 +343,6 @@ API_URL=http://localhost:8000 PEP_USER=admin PEP_PASS=admin bash scripts/lab/see
 | 작업/이슈 | `POST /work-items` | task 2 + issue 1 (위 프로젝트·클러스터 연결) |
 | 인프라 노드 | `POST /infra-nodes` | master/worker/storage 4대 (클러스터 등록 시에만) |
 | 지식 문서 | `POST /knowledge/pages` | "노드 NotReady 대응 런북" 1건 |
-| 운영 메모 | `POST /ops-notes` | 스티키 노트 2건 |
 
 > ⚠️ **멱등하지 않다** — 같은 이름이 있어도 API 가 중복 생성한다. 한 번만 실행하길
 > 권장하고, 재실행하면 샘플이 중복으로 쌓인다(로컬 테스트라 무방).
@@ -362,12 +361,12 @@ TOKEN=$(curl -s -X POST http://localhost:8000/api/v1/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"admin"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
 
-curl -X POST http://localhost:8000/api/v1/ops-notes \
+curl -X POST http://localhost:8000/api/v1/projects \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"service":"k8s","title":"메모","content":"내용","color":"yellow"}'
+  -d '{"name":"샘플 프로젝트"}'
 ```
 
-> 쓰기 API(`/work-items`, `/projects`, `/infra-nodes`, `/knowledge`, `/ops-notes` 등)는
+> 쓰기 API(`/work-items`, `/projects`, `/infra-nodes`, `/knowledge` 등)는
 > operator/admin 인증이 필요하다. 토큰 없이 호출하면 401 이 난다.
 
 ---

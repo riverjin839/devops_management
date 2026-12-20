@@ -39,7 +39,7 @@ DEFAULT_CHECKS: list[dict[str, Any]] = [
        "tenants.binding", link="/manager/clusters/{cid}/rbac"),
     _c("runbook", "day0", "운영 가이드(런북)",
        "클러스터 이름이 태그로 달린 업무 가이드가 있으면 통과.",
-       "work_guide.tagged", required=False, link="/work-guides"),
+       "work_guide.tagged", required=False, link="/documents"),
     _c("dr", "day0", "DR·백업 정책 수립",
        "자동 판정할 기능이 아직 없다. 담당자가 정책 문서를 확인하고 확인 표시한다.", None),
     # ── Day 1 구축 ──

@@ -22,17 +22,12 @@ import { BulkExecPage } from '@/pages/BulkExecPage';
 import { McClientPage } from '@/pages/McClientPage';
 import { IsilonNfsPage } from '@/pages/IsilonNfsPage';
 import { WorkflowBoardPage } from '@/pages/WorkflowBoardPage';
-import { WorkGuidePage } from '@/pages/WorkGuidePage';
+import { GuideEditPage } from '@/pages/GuideEditPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
 import { DocumentReaderPage } from '@/pages/DocumentReaderPage';
-import { CommandsPage } from '@/pages/CommandsPage';
 import { ScriptsPage } from '@/pages/ScriptsPage';
-import { CommandFormPage } from '@/pages/CommandFormPage';
-import { OpsNotesPage } from '@/pages/OpsNotesPage';
 import { LlmWikiPage } from '@/pages/LlmWikiPage';
 import AssistantPage from '@/pages/AssistantPage';
-import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
-import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
 import { SheetsPage } from '@/pages/SheetsPage';
 import { SheetEditorPage } from '@/pages/SheetEditorPage';
 import { ChartMakerPage } from '@/pages/ChartMakerPage';
@@ -266,21 +261,12 @@ function AppShell() {
               <Route path="/settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
               <Route path="/workflow" element={<WorkflowBoardPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/documents/guide/new" element={<GuideEditPage />} />
+              <Route path="/documents/guide/:id/edit" element={<GuideEditPage />} />
               <Route path="/documents/:kind/:id" element={<DocumentReaderPage />} />
-              <Route path="/work-guides" element={<WorkGuidePage />} />
-              <Route path="/work-guides/new" element={<WorkGuidePage />} />
-              <Route path="/work-guides/:id" element={<WorkGuidePage />} />
-              <Route path="/work-guides/:id/edit" element={<WorkGuidePage />} />
-              <Route path="/commands" element={<CommandsPage />} />
-              <Route path="/commands/new" element={<CommandFormPage />} />
-              <Route path="/commands/:id/edit" element={<CommandFormPage />} />
               <Route path="/scripts" element={<ScriptsPage />} />
-              <Route path="/ops-notes" element={<OpsNotesPage />} />
               <Route path="/llm-wiki" element={<LlmWikiPage />} />
               <Route path="/assistant/*" element={<AssistantPage />} />
-              <Route path="/ops-notes/new" element={<OpsNoteFormPage />} />
-              <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
-              <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />
               <Route path="/sheets" element={<SheetsPage />} />
               <Route path="/sheets/:id" element={<SheetEditorPage />} />
               <Route path="/chart-maker" element={<ChartMakerPage />} />
@@ -332,6 +318,11 @@ function AppShell() {
               <Route path="/cluster-trends/:clusterId" element={<RedirectToHub view="status" />} />
               <Route path="/cluster-trends" element={<RedirectToHub view="status" />} />
               <Route path="/docs" element={<Navigate to="/documents" replace />} />
+              {/* 표준 작업 가이드 화면을 지웠다 — 본문 안 옛 링크(`/work-guides/<id>`)는 문서 열람·편집으로 보낸다. */}
+              <Route path="/work-guides" element={<Navigate to="/documents" replace />} />
+              <Route path="/work-guides/new" element={<Navigate to="/documents/guide/new" replace />} />
+              <Route path="/work-guides/:id" element={<RedirectWithId to="/documents/guide" />} />
+              <Route path="/work-guides/:id/edit" element={<RedirectWithId to="/documents/guide" suffix="/edit" />} />
               {/* 사용자 관리(로그인 계정)는 Settings ▸ 시스템 담당자 ▸ 로그인 계정 서브탭으로 통합됨 */}
               <Route path="/settings/users" element={<Navigate to="/settings?tab=assignee" replace />} />
               <Route path="/me/change-password" element={<ChangePasswordPage />} />

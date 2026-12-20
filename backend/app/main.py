@@ -50,7 +50,6 @@ from app.routers import (
     ui_settings_router,
     workflows_router,
     work_guide_router,
-    ops_note_router,
     voc_router,
     notices_router,
     reactions_router,
@@ -78,7 +77,6 @@ from app.routers import (
     backup_router,
     schema_health_router,
     batch_jobs_router,
-    commands_router,
     ansible_files_router,
     ansible_inventories_router,
     auth_router,
@@ -534,6 +532,11 @@ def _run_migrations():
     # v2 정리(2026-12-19, D-275) — 마인드맵 삭제. 노드가 맵을 참조하므로 노드부터.
     for _t in ("mindmap_nodes", "mindmaps"):
         _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    # v2 정리(2026-12-20, D-279·D-280) — DevOps Q&A(운영 노트)·주요 명령어 삭제. 공감(리액션)도 함께 지운다.
+    for _t in ("ops_notes", "command_entries"):
+        _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
+    if _relation_exists("reactions"):
+        _safe_exec("DELETE FROM reactions WHERE target_type = 'ops_note'", label="drop retired ops_note reactions")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -1124,30 +1127,21 @@ def _run_migrations():
             label="work_guides embedding hnsw index",
         )
 
-    # ops_notes: RAG(근거 인용) 검색용 임베딩 — 구버전 DB 호환 보강.
-    if "ops_notes" in inspector.get_table_names():
-        _safe_add_column("ops_notes", "embedding", f"VECTOR({settings.embedding_dim})")
-
     # 지식베이스(KnowledgePage) 기능 제거 — 더 이상 사용하지 않는 테이블 정리(데이터 불필요).
     # 구버전 DB 에 남아있을 수 있는 3개 테이블을 안전하게 DROP.
     for _kb_table in ("knowledge_presence", "knowledge_page_versions", "knowledge_pages"):
         if _kb_table in inspector.get_table_names():
             _safe_exec(f"DROP TABLE IF EXISTS {_kb_table} CASCADE", label=f"drop {_kb_table}")
 
-    # confluence_url 컬럼 — 모든 작성형 엔티티 (tasks/issues/ops_notes/work_guides/
-    # command_entries/workflows)에 공통으로 Confluence 문서 링크를 저장.
+    # confluence_url 컬럼 — 모든 작성형 엔티티 (tasks/issues/work_guides/workflows)에
+    # 공통으로 Confluence 문서 링크를 저장.
     # work_items 는 통합 후 명칭. tasks/issues 는 마이그레이션 이전 환경 호환.
     _current_tables = set(inspect(engine).get_table_names())
     for tbl in (
-        "work_items", "tasks", "issues", "ops_notes", "work_guides",
-        "command_entries", "workflows",
+        "work_items", "tasks", "issues", "work_guides", "workflows",
     ):
         if tbl in _current_tables:
             _safe_add_column(tbl, "confluence_url", "TEXT")
-
-    # dl_url 컬럼 — 운영 노트(ops_notes) 전용 DL(Data Lake 등) 참고 링크.
-    if "ops_notes" in _current_tables:
-        _safe_add_column("ops_notes", "dl_url", "TEXT")
 
     # node_server_specs: 자산 대장 신규 필드
     if "node_server_specs" in inspector.get_table_names():
@@ -2865,7 +2859,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.1.0",
+    version="2.1.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2988,7 +2982,6 @@ app.include_router(k8s_rbac_router, prefix="/api/v1", dependencies=_cluster_scop
 app.include_router(node_images_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(workflows_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(work_guide_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(ops_note_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(voc_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
@@ -3018,7 +3011,6 @@ app.include_router(work_item_custom_fields_router, prefix="/api/v1", dependencie
 app.include_router(backup_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(schema_health_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(batch_jobs_router, prefix="/api/v1", dependencies=_auth)
-app.include_router(commands_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ansible_files_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(ansible_inventories_router, prefix="/api/v1", dependencies=_auth)
 # Deep check 결과 조회/관리/이력 — JWT 보호.
@@ -3113,7 +3105,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.1.0",
+        "version": "2.1.1",
         "status": "running"
     }
 

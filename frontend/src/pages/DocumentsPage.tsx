@@ -368,7 +368,7 @@ export function DocumentsPage() {
                             </button>
                           )}
                           <button
-                            type="button" onClick={() => navigate(`/work-guides/${guide.id}/edit`)}
+                            type="button" onClick={() => navigate(`/documents/guide/${guide.id}/edit`)}
                             className="p-1.5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary"
                             aria-label="편집" title="편집"
                           >

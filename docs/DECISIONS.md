@@ -34,6 +34,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
 | D-269 테마 2종 (2026-12-19) | D-072 테마 갤러리 · P2 강조색 6종 · 그림 테마 | `frontend/src/stores/themeStore.ts` `THEMES` · `DESIGN_SYSTEM.md` §12.1 |
+| D-280 주요 명령어 삭제 (2026-12-20) | D-148 (명령어 모음 필터·검색) | `backend/app/main.py` `_run_migrations` 의 `command_entries` DROP |
 | D-275 마인드맵 삭제 (2026-12-19) | D-197 · D-202 · D-207 · D-213 (마인드맵·캔버스 화면 보강) | `backend/app/main.py` `_run_migrations` 의 `mindmaps`·`mindmap_nodes` DROP |
 | D-274 사용 현황 삭제 (2026-12-19) | D-270 (화면 방문 기록) | `backend/app/main.py` `_run_migrations` 의 `screen_visits` DROP |
 | D-271 온톨로지·기술 동향 삭제 (2026-12-19) | D-192 · D-193 · D-208 · D-212 (온톨로지 화면 보강) | `backend/app/main.py` `_run_migrations` 의 retired 테이블 DROP · CHANGELOG [Unreleased] |
@@ -196,7 +197,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-145 | 서버는 operator 를 요구하는데 화면은 누구에게나 쓰기·실행 버튼을 활성으로 준다(§12.9 미적용) | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-146 | 스크립트 저장·롤백이 운영 배치잡에 즉시 반영되는데 화면이 알리지 않는다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-147 | Isilon 서버를 화면에서 지울 수도, 저장 자격증명을 해제할 수도 없다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
-| D-148 | 명령어 모음의 카테고리 필터가 스스로 좁아지고, 검색이 키 입력마다 표를 비운다 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
+| D-148 | 명령어 모음의 카테고리 필터가 스스로 좁아지고, 검색이 키 입력마다 표를 비운다 | 대체됨→D-280 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-149 | §12.12 조합 규칙·토큰 잔여(작고 확실) | 유효 (일부 →D-277: 토큰·팔레트 부분) | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-150 | D-127 용어 sweep 잔여 | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
 | D-151 | 소형 접근성 누락 — 스크립트 상세 탭(`ScriptDetailPanel:235-245`)에 `role=tablist/tab`… | 유효 | 2026-10-20 | `docs/design/audits/R4-11.md` (R-4 11차) |
@@ -326,8 +327,11 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-275 | 마인드맵을 지운다 — 화면·API·`mindmaps`·`mindmap_nodes` 테이블 DROP, 문서 관리 색인·테넌트 공유 범위에서도 뺀다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-276 | 피츠의 법칙을 전 화면 공통 규칙으로 — 최소 클릭 영역 24px(기본 32px), 자주 누르는 대상은 크게, 대상 옆에 가깝게, 가장자리·모서리 활용, 관련 버튼은 붙이고 위험한 버튼은 떼기 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.16 |
 | D-277 | 전 화면 공통 규칙 중 「장식 금지(그라디언트·hover-lift·큰 그림자·비모달 blur·`transition-all`)」와 「토큰만 쓰기(raw hex·고정 팔레트·흑백 고정색 금지)」를 문서와 ESLint 에서 걷는다 — 색·장식은 자유, 토큰은 기본값으로 남는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-16.md` · `frontend/.eslintrc.cjs` |
-| D-278 | 모서리 이름은 값마다 하나 — `rounded-sm`·`md`·`2xl` 별칭을 `rounded`·`rounded-xl`·`rounded-lg` 로 접고 ESLint `RADIUS_RE` 로 막는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` · `frontend/.eslintrc.cjs` |
-| D-279 | 동작 버튼은 `ui/button`(`Button`·`buttonVariants`) 모양으로 — 수제 주·위험·아웃라인 버튼 1차 전환(141곳), ghost·아이콘·조건부 버튼은 2차 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |
-| D-280 | 모달 스크림은 `bg-black/50` 하나(공용 `ui/dialog` 값) | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
-| D-281 | 입력 상자는 `fieldClass`, Recharts 축·툴팁·범례는 `lib/chartTokens` 공용 상수, 글자 크기 임의 px(`text-[12px]` 등) 대신 `text-xs`/`text-sm` | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
-| D-282 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-278 | 표준 작업 가이드 화면(`/work-guides` — 트리+본문)을 지운다 — 문서 작성·수정·삭제는 문서 관리 아래 `/documents/guide/new`·`/documents/guide/:id/edit` 로 옮기고 열람은 `/documents/guide/:id`, 옛 주소는 redirect. `work_guides` 테이블·API 는 그대로 | 유효 | 2026-12-20 | `docs/screens/documents-edit.md` · CHANGELOG |
+| D-279 | DevOps Q&A(운영 노트보드 `/ops-notes`)를 지운다 — 화면·API·RAG·어시스턴트 도구·문서 색인에서 빼고 `ops_notes` 테이블과 그 공감(리액션) DROP | 유효 | 2026-12-20 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
+| D-280 | 주요 명령어(`/commands`)를 지운다 — 화면·API·문서 색인에서 빼고 `command_entries` 테이블 DROP | 유효 | 2026-12-20 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
+| D-281 | 모서리 이름은 값마다 하나 — `rounded-sm`·`md`·`2xl` 별칭을 `rounded`·`rounded-xl`·`rounded-lg` 로 접고 ESLint `RADIUS_RE` 로 막는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` · `frontend/.eslintrc.cjs` |
+| D-282 | 동작 버튼은 `ui/button`(`Button`·`buttonVariants`) 모양으로 — 수제 주·위험·아웃라인 버튼 1차 전환(137곳), ghost·아이콘·조건부 버튼은 2차 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-283 | 모달 스크림은 `bg-black/50` 하나(공용 `ui/dialog` 값) | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-284 | 입력 상자는 `fieldClass`, Recharts 축·툴팁·범례는 `lib/chartTokens` 공용 상수, 글자 크기 임의 px(`text-[12px]` 등) 대신 `text-xs`/`text-sm` | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-285 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |

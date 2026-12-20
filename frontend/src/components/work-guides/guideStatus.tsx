@@ -1,7 +1,7 @@
 import { FileText, CheckCircle, Archive } from 'lucide-react';
 
 /**
- * 작업 가이드 상태 배지 — 트리(WorkGuidePage)와 읽기 화면(GuidePageView)이 같은 정의를 쓴다.
+ * 문서(작업 가이드) 상태 배지 — 문서 관리 표가 쓴다.
  * 상태 토큰(status-*)은 장애·이상에만 쓰므로(§12.12) 문서 상태는 중립·chart 계열로 구분한다:
  * 활성 = 중립, 초안 = chart-3 배지, 보관 = 점선 테두리(색 외 신호). 아이콘만 보이는 자리에선
  * `label` 을 title·sr-only 로 함께 붙인다(D-166).

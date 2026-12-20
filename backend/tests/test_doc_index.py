@@ -18,7 +18,6 @@ from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import _ensure_pgvector_extension, _run_migrations  # noqa: E402
 from app.models.cluster import Cluster  # noqa: E402
 from app.models.llm_ops import LlmOpsReport  # noqa: E402
-from app.models.ops_note import OpsNote  # noqa: E402
 from app.models.tenant import Tenant  # noqa: E402
 from app.models.user import User  # noqa: E402
 from app.models.work_guide import WorkGuide  # noqa: E402
@@ -50,11 +49,10 @@ def world(db):
     db.flush()
     old = datetime.utcnow() - timedelta(days=3)
     db.add_all([
-        WorkGuide(title=f"공유 {tag}", status="active", updated_at=datetime.utcnow()),
+        WorkGuide(title=f"공유 {tag}", status="active", category="k8s", updated_at=datetime.utcnow()),
         WorkGuide(title=f"재게시 {tag}", status="active", confluence_page_id="1",
                   confluence_sync_status="modified", updated_at=old),
         WorkGuide(title=f"비공개 {tag}", status="active", tenant_id=tenant.id, content="<p>비밀 절차</p>"),
-        OpsNote(title=f"노트 {tag}", service="k8s", tenant_id=tenant.id),
     ])
     for i, c in enumerate(clusters):
         db.add(LlmOpsReport(scope_key=str(c.id), cluster_id=c.id, report_date=date.today(), degraded=False))
@@ -62,7 +60,6 @@ def world(db):
     yield {"tag": tag, "tenant": tenant, "clusters": clusters}
     db.rollback()
     db.query(WorkGuide).filter(WorkGuide.title.like(f"%{tag}%")).delete(synchronize_session=False)
-    db.query(OpsNote).filter(OpsNote.title.like(f"%{tag}%")).delete(synchronize_session=False)
     for c in clusters:
         db.query(Cluster).filter(Cluster.id == c.id).delete(synchronize_session=False)
     db.query(Tenant).filter(Tenant.id == tenant.id).delete(synchronize_session=False)
@@ -79,11 +76,11 @@ def test_tenant_scoped_kinds_hide_other_tenants(db, world):
     member = TenantScope(is_admin=False, tenant_ids=frozenset({world["tenant"].id}))
     open_cs = ClusterScope(frozenset())
 
-    rows = doc_index.collect(db, outsider, open_cs, kinds=("guide", "ops_note"), q=tag)
+    rows = doc_index.collect(db, outsider, open_cs, kinds=("guide",), q=tag)
     assert sorted(_titles(rows)) == sorted([f"공유 {tag}", f"재게시 {tag}"])
 
-    rows = doc_index.collect(db, member, open_cs, kinds=("guide", "ops_note"), q=tag)
-    assert {f"비공개 {tag}", f"노트 {tag}"} <= set(_titles(rows))
+    rows = doc_index.collect(db, member, open_cs, kinds=("guide",), q=tag)
+    assert f"비공개 {tag}" in _titles(rows)
 
 
 def test_problem_rows_come_first_with_reason(db, world):
@@ -94,7 +91,7 @@ def test_problem_rows_come_first_with_reason(db, world):
     assert rows[0]["problem"] == "재게시 필요"
     assert rows[0]["source"] == "confluence"
     assert rows[0]["open_url"] == f"/documents/guide/{rows[0]['id']}"
-    assert rows[0]["origin_url"] == f"/work-guides/{rows[0]['id']}"
+    assert rows[0]["origin_url"] == f"/documents/guide/{rows[0]['id']}"
 
 
 def test_cluster_scoped_kinds_hide_hidden_clusters(db, world):
@@ -257,21 +254,21 @@ def test_docs_search_filters_kind_and_service(db, world, monkeypatch):
 
     async def fake_retrieve(_db, _q, k=4, source_types=None, **_kw):
         calls.append(sorted(source_types))
-        guide = db.query(WorkGuide).filter(WorkGuide.title == f"공유 {tag}").one()
-        note = db.query(OpsNote).filter(OpsNote.title == f"노트 {tag}").one()
-        return [{"source_type": "work_guide", "ref_id": str(guide.id), "title": guide.title, "snippet": "a"},
-                {"source_type": "ops_note", "ref_id": str(note.id), "title": note.title, "snippet": "b"}]
+        shared = db.query(WorkGuide).filter(WorkGuide.title == f"공유 {tag}").one()
+        other = db.query(WorkGuide).filter(WorkGuide.title == f"재게시 {tag}").one()
+        return [{"source_type": "work_guide", "ref_id": str(other.id), "title": other.title, "snippet": "a"},
+                {"source_type": "work_guide", "ref_id": str(shared.id), "title": shared.title, "snippet": "b"}]
 
     monkeypatch.setattr(rag_service, "retrieve", fake_retrieve)
     ctx = _assistant_ctx(db, monkeypatch, tenants={world["tenant"].id})
 
-    out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": f"svc {tag}", "kind": "command"}))
+    out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": f"svc {tag}", "kind": "ops_report"}))
     assert calls == []  # 고른 종류에 RAG 대상이 없으면 retrieve 를 부르지 않는다
-    assert {d["kind"] for d in out.docs} <= {"command"}
+    assert {d["kind"] for d in out.docs} <= {"ops_report"}
 
-    out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": "절차", "kind": "guide,ops_note", "service": "K8S"}))
-    assert calls == [["ops_note", "work_guide"]]
-    assert [d["title"] for d in out.docs] == [f"노트 {tag}"]
+    out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": "절차", "kind": "guide", "service": "K8S"}))
+    assert calls == [["work_guide"]]
+    assert [d["title"] for d in out.docs] == [f"공유 {tag}"]
     assert "서비스 K8S" in out.target
 
     out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": "x", "kind": "trend"}))
