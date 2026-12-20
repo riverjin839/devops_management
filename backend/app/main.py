@@ -55,6 +55,7 @@ from app.routers import (
     reactions_router,
     sheets_router,
     doc_index_router,
+    doc_hub_router,
     sheets_collab_router,
     chart_maker_router,
     management_server_router,
@@ -2996,6 +2997,7 @@ app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(doc_hub_router, prefix="/api/v1", dependencies=_auth)
 # 함께 편집 WebSocket — 전역 _auth 대신 핸들러가 query token 을 직접 검증(k8s_exec 와 같은 방식).
 app.include_router(sheets_collab_router, prefix="/api/v1")
 app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)

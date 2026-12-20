@@ -8023,6 +8023,14 @@ export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown
 export type DocKind =
   | 'guide' | 'sheet'
   | 'wiki_page' | 'wiki_doc' | 'ops_report';
+/** 문서 허브 설정(`/doc-hub/settings`) — draw.io 편집기 주소·메신저 알림 채널 */
+export interface DocHubSettings {
+  drawioUrl: string;
+  notifyChannelId: string | null;
+  notifyOnApprove: boolean;
+  notifyOnIncident: boolean;
+}
+
 export interface DocIndexRow {
   kind: DocKind;
   id: string;

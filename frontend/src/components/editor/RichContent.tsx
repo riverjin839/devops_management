@@ -1,4 +1,7 @@
+import { useEffect, useMemo, useRef } from 'react';
 import DOMPurify from 'dompurify';
+import { HTML_EMBED_SANDBOX } from './embedBlocks';
+import { renderMermaid } from './blockUtils';
 
 interface RichContentProps {
   content: string;
@@ -15,7 +18,45 @@ const ALLOWED_TAGS = [
   'table', 'thead', 'tbody', 'tr', 'th', 'td', 'colgroup', 'col',
   'div', 'span', 'details', 'summary',
 ];
-const ALLOWED_ATTR = ['href', 'title', 'alt', 'src', 'target', 'rel', 'class', 'style', 'data-checked', 'colwidth', 'colspan', 'rowspan', 'data-callout', 'open'];
+const ALLOWED_ATTR = [
+  'href', 'title', 'alt', 'src', 'target', 'rel', 'class', 'style', 'data-checked', 'colwidth', 'colspan', 'rowspan', 'data-callout', 'open',
+  // 삽입 블록(D-283) — 값은 그대로 두고 아래 hydrateEmbeds 가 안전한 방식으로 그린다
+  'data-html-embed', 'data-html', 'data-mermaid', 'data-code', 'data-drawio', 'data-xml', 'data-svg', 'data-width', 'data-height',
+];
+
+const px = (v: string | null) => (v && /^\d+$/.test(v) ? `${v}px` : '');
+
+/** 삽입 블록 그리기 — HTML 은 sandbox iframe(같은 출처 아님), Mermaid 는 strict 렌더 SVG, draw.io 는 SVG data URL 이미지. */
+function hydrateEmbeds(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>('div[data-html-embed]').forEach((el) => {
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', HTML_EMBED_SANDBOX);
+    frame.title = 'HTML 임베드';
+    frame.srcdoc = el.getAttribute('data-html') ?? '';
+    frame.className = 'block max-w-full rounded-lg border border-border bg-card';
+    frame.style.width = px(el.getAttribute('data-width')) || '100%';
+    frame.style.height = px(el.getAttribute('data-height')) || '240px';
+    el.replaceChildren(frame);
+  });
+  root.querySelectorAll<HTMLElement>('div[data-drawio]').forEach((el) => {
+    const svg = el.getAttribute('data-svg') ?? '';
+    if (!svg.startsWith('data:image/svg+xml')) return;
+    const img = document.createElement('img');
+    img.src = svg;
+    img.alt = 'draw.io 다이어그램';
+    img.className = 'block max-w-full object-contain';
+    img.style.width = px(el.getAttribute('data-width')) || '100%';
+    if (px(el.getAttribute('data-height'))) img.style.height = px(el.getAttribute('data-height'));
+    el.replaceChildren(img);
+  });
+  root.querySelectorAll<HTMLElement>('div[data-mermaid]').forEach((el) => {
+    el.style.width = px(el.getAttribute('data-width'));
+    void renderMermaid(el.getAttribute('data-code') ?? '').then((res) => {
+      if (res.ok) el.innerHTML = res.svg;
+      else el.textContent = `Mermaid 오류 — ${res.error}`;
+    });
+  });
+}
 
 // style/target 값은 API 로 직접 주입 가능(다른 사용자가 저장)해서 "에디터가 안전한
 // 값만 emit 한다"는 전제가 항상 성립하진 않는다. DOMPurify 훅으로 후처리해 방어를
@@ -60,20 +101,28 @@ function ensureHooks() {
  * Falls back gracefully for plain-text legacy content.
  */
 export function RichContent({ content, className = '' }: RichContentProps) {
-  if (!content) return null;
-
-  const isHtml = /<[a-z][\s\S]*>/i.test(content);
-
-  if (isHtml) {
+  const ref = useRef<HTMLDivElement>(null);
+  const isHtml = /<[a-z][\s\S]*>/i.test(content ?? '');
+  const sanitized = useMemo(() => {
+    if (!content || !isHtml) return '';
     ensureHooks();
-    const sanitized = DOMPurify.sanitize(content, {
+    return DOMPurify.sanitize(content, {
       ALLOWED_TAGS,
       ALLOWED_ATTR,
       FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'input'],
       FORBID_ATTR: ['onerror', 'onclick', 'onload', 'onmouseover'],
     });
+  }, [content, isHtml]);
+  useEffect(() => {
+    if (ref.current && sanitized) hydrateEmbeds(ref.current);
+  }, [sanitized]);
+
+  if (!content) return null;
+
+  if (isHtml) {
     return (
       <div
+        ref={ref}
         className={`rich-content text-sm leading-relaxed ${className}`}
         dangerouslySetInnerHTML={{ __html: sanitized }}
       />

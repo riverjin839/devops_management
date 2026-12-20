@@ -1507,6 +1507,11 @@ export const noticesApi = {
 };
 
 // Mind Map API
+export const docHubApi = {
+  settings: () => api.get<import('@/types').DocHubSettings>('/doc-hub/settings'),
+  saveSettings: (data: import('@/types').DocHubSettings) => api.put<import('@/types').DocHubSettings>('/doc-hub/settings', data),
+};
+
 export const docIndexApi = {
   list: (params: { q?: string; kind?: string; state?: 'problem' | 'ok'; offset?: number; limit?: number }) =>
     api.get<import('@/types').DocIndexResponse>('/docs/index', { params }),

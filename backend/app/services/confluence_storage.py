@@ -227,7 +227,31 @@ def storage_to_editor_html(
 _DATA_IMG_RE = re.compile(
     r'<img[^>]*?src="data:(image/[a-z+.-]+);base64,([A-Za-z0-9+/=\s]+)"[^>]*?>', re.IGNORECASE
 )
-_MIME_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif"}
+_MIME_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg"}
+
+# 편집기 삽입 블록(D-283) — 빈 div 에 data 속성으로 담긴다. Confluence 에는 그림/코드 블록으로 내보낸다.
+_EMBED_DIV_RE = re.compile(r'<div\b([^>]*\bdata-(drawio|mermaid|html-embed)\b[^>]*)>\s*</div>', re.IGNORECASE)
+
+
+def _attr(attrs: str, name: str) -> str:
+    m = re.search(rf'\b{name}="([^"]*)"', attrs)
+    return m.group(1) if m else ""
+
+
+def _embeds_to_plain(html: str, warnings: list[str]) -> str:
+    def repl(m: re.Match) -> str:
+        attrs, kind = m.group(1), m.group(2).lower()
+        if kind == "drawio":
+            svg = html_mod.unescape(_attr(attrs, "data-svg"))
+            if svg.startswith("data:image/svg+xml;base64,"):
+                return f'<p><img src="{svg}"></p>'
+            warnings.append("draw.io 블록에 그림이 없어 뺐습니다 — PEP 에서 편집·저장 후 다시 게시하세요")
+            return ""
+        code = _attr(attrs, "data-code" if kind == "mermaid" else "data-html")
+        if kind == "html-embed":
+            warnings.append("HTML 임베드는 코드 블록으로 게시했습니다")
+        return f"<pre><code>{code}</code></pre>"
+    return _EMBED_DIV_RE.sub(repl, html)
 
 
 def editor_html_to_storage(editor_html: str) -> dict:
@@ -241,7 +265,7 @@ def editor_html_to_storage(editor_html: str) -> dict:
     data_images: list[dict] = []
     if not (editor_html or "").strip():
         return {"storage": "", "warnings": warnings, "data_images": data_images}
-    out = editor_html
+    out = _embeds_to_plain(editor_html, warnings)
 
     try:
         # 1) base64 인라인 이미지 → 첨부 참조 (파일명은 순번 기반 결정적 이름)
