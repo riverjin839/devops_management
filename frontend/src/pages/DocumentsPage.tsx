@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ChevronRight, DownloadCloud, FilePlus2, Loader2, Pencil, Search, Settings2,
+  AlertTriangle, ChevronRight, DownloadCloud, FilePlus2, Loader2, Lock, Pencil, Search, Settings2,
   ScanSearch, UploadCloud,
 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
@@ -18,10 +18,11 @@ import { guideStatusCfg } from '@/components/work-guides/guideStatus';
 import { PageHeader } from '@/components/common/PageHeader';
 import {
   ConfluenceDocsSettingsDialog, ConfluenceExportDialog, ConfluenceImportModal, ConfluencePullConfirm,
-  KIND_LABEL, KINDS, NEW_DOC_TARGETS,
+  DOC_TYPE_LABEL, DocMatrix, DocTree, KIND_LABEL, KINDS, NEW_DOC_TARGETS, serviceLabel,
 } from '@/components/documents';
+import { MATRIX_NO_SERVICE } from '@/components/documents/DocMatrix';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useWorkGuides } from '@/hooks/useWorkGuide';
+import { useGuideTree, useMoveGuide, useWorkGuides } from '@/hooks/useWorkGuide';
 import { useDocIndex, useDocIndexSummary } from '@/hooks/useDocIndex';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useConfluenceDocExport, useGuideSearch } from '@/hooks/useConfluenceDocs';
@@ -30,7 +31,7 @@ import { useGuardedPull } from '@/hooks/useGuardedPull';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { useRunLog } from '@/hooks/useRunLog';
 import { useAuthStore } from '@/stores/authStore';
-import { cn } from '@/lib/utils';
+import { cn, formatApiError } from '@/lib/utils';
 import type { DocIndexRow, WorkGuide } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -68,10 +69,29 @@ export function DocumentsPage() {
 
   // 검색어·종류·상태는 URL 쿼리에 둔다(D-029). AI 검색 토글은 서버 시맨틱 검색을
   // 호출하므로 링크로 열 때 자동 실행되지 않게 로컬 state 로 둔다.
-  const [urlParams, setUrlParams] = useUrlParams({ q: '', kind: '', state: '' });
+  const [urlParams, setUrlParams] = useUrlParams({ q: '', kind: '', state: '', svc: '', type: '' });
   const kind = pickParam(urlParams.kind, ['', ...KINDS], '');
   const state = pickParam(urlParams.state, ['', 'problem', 'ok'], '');
   const query = urlParams.q;
+  // 매트릭스 칸(서비스 × 유형) 필터 — 문서(guide) 행에만 걸린다(D-281)
+  const svc = urlParams.svc;
+  const docType = urlParams.type;
+  const tree = useGuideTree();
+  const moveGuide = useMoveGuide();
+  const treeNodes = useMemo(() => tree.data ?? [], [tree.data]);
+  const pathOf = useMemo(() => {
+    const byId = new Map(treeNodes.map((n) => [n.id, n]));
+    return (id: string | null) => {
+      const parts: string[] = [];
+      const seen = new Set<string>();
+      let cur = id ? byId.get(id) : undefined;
+      while (cur && !seen.has(cur.id)) { seen.add(cur.id); parts.unshift(cur.title); cur = cur.parentId ? byId.get(cur.parentId) : undefined; }
+      return parts.join(' › ');
+    };
+  }, [treeNodes]);
+  const onMove = (id: string, parentId: string | null) => moveGuide.mutate({ id, parentId }, {
+    onError: (e) => toast.error('문서를 옮기지 못했습니다', formatApiError(e)),
+  });
   const debouncedQuery = useDebouncedValue(query, 250);
   const [aiMode, setAiMode] = useState(false);
   const [showOk, setShowOk] = useState(false);
@@ -102,7 +122,12 @@ export function DocumentsPage() {
   const indexData = index.data;
   const aiData = aiSearch.data;
   const rows: Array<{ row: DocIndexRow; similarity?: number | null }> = useMemo(() => {
-    const items = indexData?.items ?? [];
+    const items = (indexData?.items ?? []).filter((r) => {
+      if (!svc && !docType) return true;
+      if (r.kind !== 'guide') return false;
+      if (svc && (svc === MATRIX_NO_SERVICE ? Boolean(r.serviceKey) : r.serviceKey !== svc)) return false;
+      return !docType || r.docType === docType;
+    });
     if (!aiActive) return items.map((row) => ({ row }));
     if (!aiData) return [];
     const byId = new Map(items.map((r) => [r.id, r]));
@@ -110,7 +135,7 @@ export function DocumentsPage() {
       const row = byId.get(item.id);
       return row ? [{ row, similarity: item.similarity }] : [];
     });
-  }, [indexData, aiActive, aiData]);
+  }, [indexData, aiActive, aiData, svc, docType]);
 
   const problemRows = rows.filter((r) => r.row.problem);
   const okRows = rows.filter((r) => !r.row.problem);
@@ -208,6 +233,20 @@ export function DocumentsPage() {
         }
       />
 
+      <div className="flex items-start gap-4">
+      <MacCard title="문서 트리" rootClassName="w-64 flex-none sticky top-2" bodyPadding="p-1.5"
+        titleExtra={<InfoHint label="문서 트리" text={'문서(가이드)의 상위·하위 위계입니다.\n끌어 놓으면 상위 문서가 바뀌고, 빈 곳에 놓으면 최상위로 올라갑니다.'} />}>
+        <div className="max-h-[calc(100vh-12rem)] overflow-y-auto">
+          {tree.isLoading ? <LoadingState /> : tree.isError ? (
+            <ErrorState error={tree.error} title="트리를 불러오지 못했습니다" onRetry={() => { void tree.refetch(); }} />
+          ) : treeNodes.length === 0 ? (
+            <EmptyState title="문서 없음" />
+          ) : (
+            <DocTree nodes={treeNodes} onMove={canOperate ? onMove : undefined} />
+          )}
+        </div>
+      </MacCard>
+      <div className="min-w-0 flex-1 space-y-4">
       {/* 문제 행이 있을 때만 — 정상이면 아무것도 그리지 않는다 */}
       {problemCount > 0 && !aiActive && (
         <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm">
@@ -236,6 +275,19 @@ export function DocumentsPage() {
             )}
           </div>
         </div>
+      )}
+
+      {treeNodes.length > 0 && (
+        <MacCard title="서비스 × 유형" bodyPadding="p-0"
+          titleExtra={<InfoHint label="서비스 × 유형" text={'칸 = 문서 수. 칸을 누르면 아래 표를 그 서비스·유형으로 거릅니다.'} />}
+          actions={(svc || docType) ? (
+            <button type="button" onClick={() => setUrlParams({ svc: '', type: '' })}
+              className="inline-flex h-7 items-center px-2.5 rounded-xl border border-border bg-card text-xs font-medium hover:bg-secondary">
+              해제
+            </button>
+          ) : undefined}>
+          <DocMatrix nodes={treeNodes} service={svc} docType={docType} onPick={(s, t) => setUrlParams({ svc: s, type: t })} />
+        </MacCard>
       )}
 
       {/* 검색 + 상태 */}
@@ -294,12 +346,14 @@ export function DocumentsPage() {
       <MacCard title="문서" bodyPadding="p-0"
         actions={truncated && indexData ? <span className="text-xs text-muted-foreground tabular-nums">{indexData.total}건 중 {indexData.items.length}건</span> : undefined}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[820px] text-sm">
+          <table className="w-full min-w-[980px] text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground border-b border-border">
                 <th className="px-4 py-2.5 font-medium">제목</th>
                 <th className="px-3 py-2.5 font-medium">종류</th>
-                <th className="px-3 py-2.5 font-medium">분류</th>
+                <th className="px-3 py-2.5 font-medium">위치</th>
+                <th className="px-3 py-2.5 font-medium" title="문서는 유형, 그 밖의 종류는 분류">유형</th>
+                <th className="px-3 py-2.5 font-medium">서비스</th>
                 <th className="px-3 py-2.5 font-medium">상태</th>
                 <th className="px-3 py-2.5 font-medium">작성자</th>
                 <th className="px-3 py-2.5 font-medium">출처</th>
@@ -330,14 +384,25 @@ export function DocumentsPage() {
                           {row.title}
                         </Link>
                       )}
+                      {row.visibility === 'private' && (
+                        <Lock className="ml-1 inline h-3.5 w-3.5 text-muted-foreground" aria-label="비공개" />
+                      )}
                       {similarity != null && (
                         <div className="text-xs text-primary">유사도 {(similarity * 100).toFixed(0)}%</div>
                       )}
                     </td>
                     <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{KIND_LABEL[row.kind]}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{row.category || '—'}</td>
+                    <td className="px-3 py-2.5 max-w-[220px] truncate text-muted-foreground" title={pathOf(row.parentId) || undefined}>
+                      {pathOf(row.parentId) || '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">
+                      {row.docType ? DOC_TYPE_LABEL[row.docType] : row.category || '—'}
+                    </td>
+                    <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">{serviceLabel(row.serviceKey) || '—'}</td>
                     <td className="px-3 py-2.5 max-w-[280px] truncate" title={row.problem ?? undefined}>{rowStatus(row)}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">{row.author || '—'}</td>
+                    <td className="px-3 py-2.5 text-muted-foreground" title={row.kind === 'guide' && !row.author ? '작성자 비공개' : undefined}>
+                      {row.author || '—'}
+                    </td>
                     <td className="px-3 py-2.5 text-muted-foreground">
                       {SOURCE_LABEL[row.source ?? ''] ?? row.source ?? '—'}
                     </td>
@@ -382,7 +447,7 @@ export function DocumentsPage() {
               })}
               {foldOk && okRows.length > 0 && (
                 <tr>
-                  <td colSpan={8} className="p-0">
+                  <td colSpan={10} className="p-0">
                     <button type="button" onClick={() => setShowOk(true)}
                       className="flex w-full items-center gap-1.5 px-4 py-2 text-left text-xs text-muted-foreground hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary">
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden /> 정상 {okRows.length}개
@@ -403,13 +468,15 @@ export function DocumentsPage() {
           ) : rows.length === 0 && (
             <div className="py-10">
               <EmptyState
-                title={query.trim() || kind || state ? '검색 결과가 없습니다' : '문서가 없습니다'}
-                description={query.trim() || kind || state ? '다른 검색어나 종류를 골라 보세요.' : '새 문서를 작성하거나 Confluence 에서 가져오세요.'}
+                title={query.trim() || kind || state || svc || docType ? '검색 결과가 없습니다' : '문서가 없습니다'}
+                description={query.trim() || kind || state || svc || docType ? '다른 검색어나 종류를 골라 보세요.' : '새 문서를 작성하거나 Confluence 에서 가져오세요.'}
               />
             </div>
           )}
         </div>
       </MacCard>
+      </div>
+      </div>
 
       <ConfluenceImportModal open={importOpen} onClose={() => setImportOpen(false)} />
       <ConfirmDialog

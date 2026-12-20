@@ -24,6 +24,9 @@ from app.schemas.confluence_docs import (  # noqa: E402
     ConfluenceDocImportRequest,
     ConfluenceDocPullRequest,
 )
+from app.services.tenant_scope import TenantScope  # noqa: E402
+
+_SCOPE = TenantScope(is_admin=True, tenant_ids=frozenset())
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -151,7 +154,7 @@ async def test_export_linked_guide_publishes_new_version(db, monkeypatch):
     db.commit()
     db.refresh(guide)
 
-    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor())
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor(), _SCOPE)
     assert res.status == "ok" and res.action == "updated"
     assert fake.updated == [(pid, 6)]        # 원격 v5 위에 v6 로 게시
     db.refresh(guide)
@@ -172,7 +175,7 @@ async def test_export_unlinked_guide_creates_page(db, monkeypatch):
     db.commit()
     db.refresh(guide)
 
-    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor())
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor(), _SCOPE)
     assert res.status == "ok" and res.action == "created"
     db.refresh(guide)
     assert guide.confluence_page_id == "9001"
@@ -200,7 +203,7 @@ async def test_export_conflict_when_remote_ahead_without_force(db, monkeypatch):
     _patch_service(monkeypatch, fake)
     guide = _linked_guide(db, pid, version=5, status="modified")
 
-    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor())
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(), db, _Actor(), _SCOPE)
     assert res.status == "conflict"
     assert res.remote_version == 7 and res.remote_updated_by == "dev.lee"
     assert fake.updated == []                       # 게시하지 않음
@@ -208,7 +211,7 @@ async def test_export_conflict_when_remote_ahead_without_force(db, monkeypatch):
     assert guide.confluence_version == 5 and guide.confluence_sync_status == "modified"
 
     # 확인 후 force — 원격 v7 위에 v8 로 게시 + 경고
-    res = await export_doc(guide.id, ConfluenceDocExportRequest(force=True), db, _Actor())
+    res = await export_doc(guide.id, ConfluenceDocExportRequest(force=True), db, _Actor(), _SCOPE)
     assert res.status == "ok" and fake.updated == [(pid, 8)]
     assert any("덮어써" in w for w in res.warnings)
     db.refresh(guide)
@@ -224,13 +227,13 @@ async def test_pull_conflict_when_local_modified_without_force(db, monkeypatch):
     _patch_service(monkeypatch, fake)
     guide = _linked_guide(db, pid, version=5, status="modified")
 
-    res = await pull_doc(guide.id, None, db, _Actor())
+    res = await pull_doc(guide.id, None, db, _Actor(), _SCOPE)
     assert res.status == "conflict"
     db.refresh(guide)
     assert "로컬 수정본" in (guide.content or "")    # 덮어쓰지 않음
     assert guide.confluence_sync_status == "modified"
 
-    res = await pull_doc(guide.id, ConfluenceDocPullRequest(force=True), db, _Actor())
+    res = await pull_doc(guide.id, ConfluenceDocPullRequest(force=True), db, _Actor(), _SCOPE)
     assert res.status == "ok" and res.version == 6
     db.refresh(guide)
     assert "원격 본문" in (guide.content or "")
@@ -246,7 +249,7 @@ async def test_pull_synced_guide_needs_no_force(db, monkeypatch):
     _patch_service(monkeypatch, fake)
     guide = _linked_guide(db, pid, version=5, status="synced")
 
-    res = await pull_doc(guide.id, None, db, _Actor())
+    res = await pull_doc(guide.id, None, db, _Actor(), _SCOPE)
     assert res.status == "ok"
 
 
@@ -259,7 +262,7 @@ async def test_remote_info_reports_remote_ahead_and_local_modified(db, monkeypat
     _patch_service(monkeypatch, fake)
     guide = _linked_guide(db, pid, version=5, status="modified")
 
-    info = await remote_doc_info(guide.id, db, _Actor())
+    info = await remote_doc_info(guide.id, db, _Actor(), _SCOPE)
     assert info.status == "ok"
     assert info.base_version == 5 and info.version == 7
     assert info.remote_ahead is True and info.local_modified is True

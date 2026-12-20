@@ -1647,7 +1647,33 @@ export interface WorkGuide {
   /** synced(동일) / modified(PEP 수정 후 미게시) / error(동기화 실패) — 미연결이면 null */
   confluenceSyncStatus?: 'synced' | 'modified' | 'error' | null;
   confluenceSyncError?: string | null;
+  /** 문서 허브 축(D-281) — 유형·서비스 카탈로그 key */
+  docType?: DocType | null;
+  serviceKey?: string | null;
+  /** 공개 범위(D-282) — private 은 소유자·admin 만 본다 */
+  visibility: DocVisibility;
+  /** false 면 소유자·admin 이 아닌 사람에게 작성자를 가린다 */
+  showAuthor: boolean;
+  createdBy?: string | null;
+  /** 작성자를 가려서 author·createdBy 가 비어 왔다 */
+  authorHidden?: boolean;
   createdAt: string;
+  updatedAt: string;
+}
+
+export type DocType = 'sop' | 'history' | 'incident' | 'ops' | 'design' | 'meeting' | 'etc';
+export type DocVisibility = 'shared' | 'private';
+
+/** 문서 트리·매트릭스용 가벼운 행(`GET /work-guides/tree`) */
+export interface WorkGuideTreeNode {
+  id: string;
+  parentId: string | null;
+  title: string;
+  docType: DocType | null;
+  serviceKey: string | null;
+  status: string;
+  visibility: DocVisibility;
+  sortOrder: number;
   updatedAt: string;
 }
 
@@ -1664,6 +1690,10 @@ export interface WorkGuideCreate {
   parentId?: string | null;
   sortOrder?: number;
   confluenceUrl?: string;
+  docType?: DocType | null;
+  serviceKey?: string | null;
+  visibility?: DocVisibility;
+  showAuthor?: boolean;
 }
 
 /** 수정에서 null = 비우기(D-162) — undefined 는 JSON 에서 빠져 기존 값이 유지된다. */
@@ -8008,6 +8038,11 @@ export interface DocIndexRow {
   openUrl: string;
   /** 원래 화면(편집·전용 기능) */
   originUrl: string;
+  /** 문서 허브 축(D-281) — 문서(guide)만 값이 있다 */
+  docType: DocType | null;
+  serviceKey: string | null;
+  parentId: string | null;
+  visibility: DocVisibility | null;
 }
 export interface DocDetail extends DocIndexRow {
   /** html = 에디터 본문(정화해 그린다), markdown */

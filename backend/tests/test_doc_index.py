@@ -212,7 +212,7 @@ def test_docs_search_cites_reader_targets_within_scope(db, world, monkeypatch):
     monkeypatch.setattr(rag_service, "retrieve", fake_retrieve)
     monkeypatch.setattr(cluster_access, "hidden_cluster_ids", lambda _db, _u: frozenset({hidden.id}))
     monkeypatch.setattr(tenant_scope, "user_tenant_ids", lambda _db, _u: frozenset())
-    ctx = executors.Ctx(db, NS(role="viewer"))
+    ctx = executors.Ctx(db, NS(role="viewer", username="viewer"))
     try:
         out = asyncio.run(executors.run_tool(ctx, "docs_search", {"query": f"svc {tag}"}))
         assert out.status == "ok"
@@ -240,7 +240,7 @@ def _assistant_ctx(db, monkeypatch, *, hidden=frozenset(), tenants=frozenset()):
 
     monkeypatch.setattr(cluster_access, "hidden_cluster_ids", lambda _db, _u: frozenset(hidden))
     monkeypatch.setattr(tenant_scope, "user_tenant_ids", lambda _db, _u: frozenset(tenants))
-    return executors.Ctx(db, NS(role="viewer"))
+    return executors.Ctx(db, NS(role="viewer", username="viewer"))
 
 
 def test_docs_search_filters_kind_and_service(db, world, monkeypatch):

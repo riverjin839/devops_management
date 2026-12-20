@@ -524,7 +524,8 @@ def _scopes(ctx: Ctx):
     from app.services.cluster_access import ClusterScope, hidden_cluster_ids
     from app.services.tenant_scope import TenantScope, user_tenant_ids
 
-    return (TenantScope(is_admin=ctx.user.role == "admin", tenant_ids=user_tenant_ids(ctx.db, ctx.user)),
+    return (TenantScope(is_admin=ctx.user.role == "admin", tenant_ids=user_tenant_ids(ctx.db, ctx.user),
+                        username=ctx.user.username),
             ClusterScope(frozenset(hidden_cluster_ids(ctx.db, ctx.user))))
 
 

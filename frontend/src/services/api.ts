@@ -1406,6 +1406,7 @@ export const workGuidesApi = {
           )
         : undefined,
     }),
+  tree: () => api.get<{ data: import('@/types').WorkGuideTreeNode[] }>('/work-guides/tree'),
   create: (data: WorkGuideCreate) => api.post<WorkGuide>('/work-guides', data),
   update: (id: string, data: WorkGuideUpdate) => api.put<WorkGuide>(`/work-guides/${id}`, data),
   delete: (id: string) => api.delete(`/work-guides/${id}`),

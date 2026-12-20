@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Text, DateTime, Integer, ForeignKey
+from sqlalchemy import Boolean, Column, String, Text, DateTime, Integer, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import deferred
 from pgvector.sqlalchemy import Vector
@@ -24,6 +24,13 @@ class WorkGuide(Base):
     author = Column(String(100), nullable=True)
     sort_order = Column(Integer, default=0)          # 동일 레벨 내 정렬 순서
     confluence_url = Column(Text, nullable=True)     # Confluence 문서 링크
+    # ── 문서 허브 축(D-281) — 유형·서비스로 서비스 × 유형 매트릭스를 만든다 ──
+    doc_type = Column(String(20), nullable=True, index=True)     # services/guide_access.DOC_TYPES
+    service_key = Column(String(64), nullable=True, index=True)  # 서비스 카탈로그 key (k8s·keycloak…)
+    # ── 공개 범위(D-282) — private 은 소유자(created_by)·admin 만, show_author=False 면 남에게 작성자를 가린다 ──
+    visibility = Column(String(20), nullable=False, default="shared", server_default="shared")
+    show_author = Column(Boolean, nullable=False, default=True, server_default="true")
+    created_by = Column(String(100), nullable=True, index=True)  # 만든 사용자 username(소유자)
     # ── Confluence 동기화 메타 (routers/confluence.py — import/export 공용) ──
     source = Column(String(20), default='pep')       # pep / confluence — 최초 생성 출처
     confluence_page_id = Column(String(50), nullable=True, index=True)  # 연결 페이지 ID (매칭 키)

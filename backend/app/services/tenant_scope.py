@@ -33,9 +33,11 @@ def user_tenant_ids(db: Session, user: User) -> frozenset[UUID]:
 class TenantScope:
     """사용자별 데이터 가시 범위. ``auth.deps.get_tenant_scope`` 로 주입한다."""
 
-    def __init__(self, *, is_admin: bool, tenant_ids: frozenset[UUID]):
+    def __init__(self, *, is_admin: bool, tenant_ids: frozenset[UUID], username: Optional[str] = None):
         self.is_admin = is_admin
         self.tenant_ids = tenant_ids
+        # 비공개 문서(work_guides.visibility='private')의 소유자 판정용 — 없으면 비공개 문서는 안 보인다.
+        self.username = username
 
     def visible(self, tenant_id: Optional[UUID]) -> bool:
         return self.is_admin or tenant_id is None or tenant_id in self.tenant_ids

@@ -1120,6 +1120,15 @@ def _run_migrations():
         _safe_add_column("work_guides", "confluence_sync_status", "VARCHAR(20)")
         _safe_add_column("work_guides", "confluence_sync_error", "TEXT")
         _safe_create_index("ix_work_guides_confluence_page_id", "work_guides", "(confluence_page_id)")
+        # 문서 허브 축(D-281)·공개 범위(D-282)
+        _safe_add_column("work_guides", "doc_type", "VARCHAR(20)")
+        _safe_add_column("work_guides", "service_key", "VARCHAR(64)")
+        _safe_add_column("work_guides", "visibility", "VARCHAR(20) NOT NULL DEFAULT 'shared'")
+        _safe_add_column("work_guides", "show_author", "BOOLEAN NOT NULL DEFAULT TRUE")
+        _safe_add_column("work_guides", "created_by", "VARCHAR(100)")
+        _safe_create_index("ix_work_guides_doc_type", "work_guides", "(doc_type)")
+        _safe_create_index("ix_work_guides_service_key", "work_guides", "(service_key)")
+        _safe_create_index("ix_work_guides_created_by", "work_guides", "(created_by)")
         # 시맨틱 검색용 HNSW 인덱스 — pgvector 미설치 환경이면 로깅만 하고 계속 (fail-open).
         _safe_exec(
             "CREATE INDEX IF NOT EXISTS ix_work_guides_embedding_hnsw "
