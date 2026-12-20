@@ -531,6 +531,24 @@ button[aria-disabled="true"] {
   animation: neon-breathe 2.4s var(--motion-ease) 300ms infinite alternate;
 }
 .mi-neon:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+/* 레일 홈 버튼 클레이(2026-12-20 사용자 결정 — 목업 「main 기준 + 히어로」, 홈 런처 장식 예외 D-259 와 같은 자리).
+   왼쪽 위에서 빛이 드는 말랑한 3D 덩어리: 밝은 윗면·그늘진 아랫면(inset) + 강조색 그림자. 색은 --primary 에서 섞어 테마를 따른다.
+   hover 에 들어 올리지 않는다(D-268 hover-lift 금지) — 누를 때만 눌린다. */
+.home-clay {
+  background: radial-gradient(120% 120% at 28% 20%,
+    color-mix(in srgb, hsl(var(--primary)) 45%, white) 0%,
+    color-mix(in srgb, hsl(var(--primary)) 80%, white) 45%,
+    color-mix(in srgb, hsl(var(--primary)) 85%, black) 100%);
+  color: #fff;
+  box-shadow: inset 0 4px 6px rgb(255 255 255 / 0.5), inset 3px 0 8px rgb(255 255 255 / 0.18),
+    inset 0 -6px 10px rgb(0 0 0 / 0.22), 0 10px 16px -8px hsl(var(--primary) / 0.55), 0 3px 5px -2px hsl(var(--primary) / 0.35);
+  transition: scale var(--motion-slow) var(--motion-spring), box-shadow var(--motion-fast) var(--motion-ease);
+}
+.home-clay > svg { filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.3)); }
+:active > .home-clay {
+  scale: 0.94; transition-duration: var(--motion-fast); transition-timing-function: var(--motion-ease);
+  box-shadow: inset 0 3px 5px rgb(255 255 255 / 0.4), inset 0 -3px 6px rgb(0 0 0 / 0.28), 0 4px 8px -4px hsl(var(--primary) / 0.5);
+}
 @keyframes neon-breathe {
   to { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.45), 0 0 14px hsl(var(--primary) / 0.42), 0 0 34px -4px hsl(var(--primary) / 0.34), inset 0 0 12px hsl(var(--primary) / 0.1); }
 }

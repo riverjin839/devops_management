@@ -307,8 +307,8 @@ export function Sidebar() {
             className={cn('flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               railExpanded && 'w-full px-0.5 hover:bg-secondary')}
           >
-            <span className={cn('flex-none bg-primary rounded-home flex items-center justify-center text-primary-foreground transition-colors hover:bg-primary/90',
-              railExpanded ? 'h-11 w-11' : 'h-9 w-9', location.pathname === '/' && 'ring-2 ring-primary/50')}>
+            <span className={cn('home-clay flex-none rounded-home flex items-center justify-center',
+              railExpanded ? 'h-11 w-11' : 'h-9 w-9')}>
               {renderHomeButtonIcon()}
             </span>
             {railExpanded && (

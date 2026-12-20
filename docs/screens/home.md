@@ -11,6 +11,7 @@
   올라온다, hover·focus·`prefers-reduced-motion` 이면 멈춤, 「전체」 → `/notices`). 카드 = 반투명 유리(`bg-card/50` + blur, 그림자 약하게) · 왼쪽 위 선 아이콘(46px, 문구와 왼쪽 맞춤) +
   오른쪽 아래에 걸친 기능 미니 배지(`--chart-*` 55%, 기호 `devopsServices.ts` `Badge`) · 이름 · 한 줄 설명. 뒤에 흐린 색 번짐.
 - **상단바**: 홈에서만 밑줄(`border-b`)을 투명하게 — `components/layout/AppTopBar.tsx` `onHome`.
+- **레일 홈 버튼(2026-12-20)**: 클레이 모양 — `index.css` `.home-clay`(--primary 에서 섞은 방사형 그라디언트 + 안쪽 명암, 누를 때만 `scale`, hover 들어 올림 없음). `components/layout/Sidebar.tsx` 로고 버튼.
 - **파일**: `frontend/src/pages/DevopsHomePage.tsx`(`NoticeTicker` 포함, 찾기 칸은 `stores/commandPaletteStore.ts`), 애니메이션 `index.css` `.notice-roll-in`, 훅 `hooks/useNotices.ts`.
 - **Backend**: `GET /api/v1/notices?limit=10`(고정 먼저·최신순).
 - **메인 레일(2026-12-16)**: 홈 버튼 아래 같은 서비스 5종 아이콘(`components/layout/ServiceRail.tsx`) — 접힌 레일은 아이콘 + hover 이름, 펼친 레일은 아이콘 + 이름. 서비스 정의(이름·설명·진입 경로·색)는 홈 카드와 함께 `components/layout/devopsServices.ts` 하나 — CICD·NEXUS·KEYCLOAK 은 공통 서비스 `?service=`, DOCUMENT 는 `/documents`. 2026-12-16 의 「DevOps 랜딩」(`DevopsLandingPage`, 3D 카드)은 이 화면으로 대체해 지웠다.
