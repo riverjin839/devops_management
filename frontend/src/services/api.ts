@@ -3119,6 +3119,8 @@ export const k8sAuditApi = {
     api.get<import('@/types').K8sUpgradeResponse>(`/k8s/${clusterId}/audit/upgrade`, { params: { target: target || undefined }, timeout: 90_000 }),
   path: (clusterId: string, kind: string, namespace: string, name: string) =>
     api.get<import('@/types').K8sPathResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/path`, { timeout: 60_000 }),
+  investigate: (clusterId: string, kind: string, namespace: string, name: string) =>
+    api.get<import('@/types').K8sInvestigateResponse>(`/k8s/${clusterId}/resources/${kind}/${namespace}/${name}/investigate`, { timeout: 180_000 }),
   settings: () => api.get<import('@/types').K8sAuditSettings>('/k8s-audit/settings'),
   saveSettings: (body: { excludedNamespaces?: string[]; disabledRules?: string[] }) =>
     api.put<import('@/types').K8sAuditSettings>('/k8s-audit/settings', body),

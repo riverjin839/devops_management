@@ -6,10 +6,10 @@ import { LogViewer } from '@/components/common/LogViewer';
 import { useModalA11y, EmptyState, LoadingState } from '@/components/common';
 import { RoleGate } from '@/components/auth/RoleGate';
 import { k8sResourcesApi } from '@/services/api';
-import { CompareView, PathView, PodLogsView, RelationsView, ResourceChangesView } from '@/components/k8s-changes';
+import { CompareView, InvestigateView, PathView, PodLogsView, RelationsView, ResourceChangesView } from '@/components/k8s-changes';
 import { useK8sCompare, useK8sRelations, useK8sResourceChanges } from '@/hooks/useK8sChanges';
 import { useK8sServicePath } from '@/hooks/useK8sAudit';
-import type { ResourceDetailSection, ResourceDetailKVItem, K8sRelatedEvent, K8sRelationItem } from '@/types';
+import type { ResourceDetailSection, ResourceDetailKVItem, K8sRelatedEvent, K8sRelationItem, K8sInvestigateSource } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -29,10 +29,11 @@ interface DetailDrawerProps {
   onClose: () => void;
   onOpenRelated: (item: K8sRelationItem) => void;
 }
-type DrawerTab = 'summary' | 'yaml' | 'events' | 'relations' | 'path' | 'changes' | 'compare' | 'logs';
+type DrawerTab = 'summary' | 'yaml' | 'events' | 'relations' | 'path' | 'changes' | 'compare' | 'logs' | 'investigate';
 // 「로그」 탭을 보일 종류 — 파드는 자기 로그, 워크로드·Service 는 관계의 파드에서 고른다.
 const LOG_KINDS = new Set(['pods', 'deployments', 'statefulsets', 'daemonsets', 'replicasets', 'jobs', 'services']);
 const PATH_KINDS = new Set(['services', 'ingresses']);
+const INVESTIGATE_KINDS = new Set(['deployments', 'statefulsets', 'daemonsets', 'pods', 'services']);
 // 「비교」 탭을 보일 종류 — 이름이 클러스터마다 같게 선언되는 것만(파드·ReplicaSet·Job 은 이름에 해시가 붙는다).
 const COMPARE_KINDS = new Set(['deployments', 'statefulsets', 'daemonsets', 'cronjobs', 'services', 'ingresses', 'configmaps', 'secrets', 'persistentvolumeclaims', 'serviceaccounts']);
 export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onStartEdit, onCancelEdit, onApply, onClose, onOpenRelated }: DetailDrawerProps) {
@@ -72,6 +73,10 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
   const cmpQuery = useK8sCompare(clusterId, rk, detail.namespace, detail.name, hasCompare && tab === 'compare');
   const hasPath = isK8s && PATH_KINDS.has(rk);
   const pathQuery = useK8sServicePath(clusterId, rk, detail.namespace, detail.name, hasPath && tab === 'path');
+  const hasInvestigate = isK8s && INVESTIGATE_KINDS.has(rk);
+  // 발견의 출처 → 근거를 보여 주는 탭. 경로 탭은 Service 에만 있으니 다른 종류는 관계로 보낸다.
+  const openSource = (s: K8sInvestigateSource) =>
+    setTab(s === 'path' ? (hasPath ? 'path' : 'relations') : s === 'logs' && !hasLogs ? 'relations' : s);
   const logPods = rk === 'pods' ? [detail.name]
     : (relQuery.data?.groups.find((g) => g.key === 'pods')?.items ?? []).filter((p) => p.name !== '—').map((p) => p.name);
 
@@ -126,7 +131,7 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
                     이벤트
                   </Tabs.Trigger>
                 )}
-                {isK8s && ([...(['relations'] as const), ...(hasPath ? ['path' as const] : []), ...(['changes'] as const), ...(hasCompare ? ['compare' as const] : []), ...(hasLogs ? ['logs' as const] : [])]).map((t) => (
+                {isK8s && ([...(['relations'] as const), ...(hasPath ? ['path' as const] : []), ...(['changes'] as const), ...(hasCompare ? ['compare' as const] : []), ...(hasLogs ? ['logs' as const] : []), ...(hasInvestigate ? ['investigate' as const] : [])]).map((t) => (
                   <Tabs.Trigger key={t} value={t} disabled={editing}
                     className="px-3 py-1.5 text-sm font-medium border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary text-muted-foreground disabled:opacity-40">
                     {DRAWER_TAB_LABEL[t]}
@@ -171,6 +176,12 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
                   )}
                 </>
               )}
+              {hasInvestigate && (
+                <Tabs.Content value="investigate" forceMount className="data-[state=inactive]:hidden">
+                  <InvestigateView clusterId={clusterId} kind={rk} namespace={detail.namespace} name={detail.name}
+                    onOpenSource={openSource} />
+                </Tabs.Content>
+              )}
               {hasLogs && (
                 <Tabs.Content value="logs">
                   {rk !== 'pods' && relQuery.isLoading ? <LoadingState compact />
@@ -197,7 +208,7 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
   );
 }
 
-const DRAWER_TAB_LABEL = { relations: '관계', path: '경로', changes: '변경', compare: '비교', logs: '로그' } as const;
+const DRAWER_TAB_LABEL = { relations: '관계', path: '경로', changes: '변경', compare: '비교', logs: '로그', investigate: '조사' } as const;
 
 // ── 관련 이벤트 탭 (Lens 상세 드로어 파리티) ──────────────────────────────────
 function RelatedEventsView({ loading, error, items }: { loading: boolean; error: string | null; items: K8sRelatedEvent[] }) {
