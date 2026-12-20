@@ -647,10 +647,6 @@ async def work_items_search(ctx: Ctx, args: dict) -> ToolOutcome:
     return await _rag(ctx, args, ["work_item"], "업무")
 
 
-async def ops_notes_search(ctx: Ctx, args: dict) -> ToolOutcome:
-    return await _rag(ctx, args, ["ops_note"], "운영 노트")
-
-
 def cilium_flows(ctx: Ctx, args: dict) -> ToolOutcome:  # noqa: ARG001
     raise ToolError("cilium_flows 는 어시스턴트에서 쓸 수 없습니다 — K8S 허브 SSH·TCPDUMP 화면을 안내하세요")
 
@@ -660,8 +656,7 @@ SYNC: dict[str, Callable[[Ctx, dict], ToolOutcome]] = {
     "k8s_rollout_history": k8s_rollout_history, "check_results": check_results,
     "node_inspector": node_inspector, "changes": changes, "cilium_flows": cilium_flows, "doc_get": doc_get,
 }
-ASYNC = {"promql": promql, "wiki_search": wiki_search, "work_items_search": work_items_search,
-         "ops_notes_search": ops_notes_search, "docs_search": docs_search}
+ASYNC = {"promql": promql, "wiki_search": wiki_search, "work_items_search": work_items_search, "docs_search": docs_search}
 # K8S 는 네트워크 I/O 라 스레드로, DB 도구는 세션 스레드 안전을 위해 이벤트 루프 스레드에서 바로 돈다.
 _THREADED = {"k8s_list", "k8s_describe", "k8s_logs", "k8s_top", "k8s_rollout_history"}
 

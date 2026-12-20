@@ -25,14 +25,9 @@ import { WorkflowBoardPage } from '@/pages/WorkflowBoardPage';
 import { GuideEditPage } from '@/pages/GuideEditPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
 import { DocumentReaderPage } from '@/pages/DocumentReaderPage';
-import { CommandsPage } from '@/pages/CommandsPage';
 import { ScriptsPage } from '@/pages/ScriptsPage';
-import { CommandFormPage } from '@/pages/CommandFormPage';
-import { OpsNotesPage } from '@/pages/OpsNotesPage';
 import { LlmWikiPage } from '@/pages/LlmWikiPage';
 import AssistantPage from '@/pages/AssistantPage';
-import { OpsNoteDetailPage } from '@/pages/OpsNoteDetailPage';
-import { OpsNoteFormPage } from '@/pages/OpsNoteFormPage';
 import { SheetsPage } from '@/pages/SheetsPage';
 import { SheetEditorPage } from '@/pages/SheetEditorPage';
 import { ChartMakerPage } from '@/pages/ChartMakerPage';
@@ -269,16 +264,9 @@ function AppShell() {
               <Route path="/documents/guide/new" element={<GuideEditPage />} />
               <Route path="/documents/guide/:id/edit" element={<GuideEditPage />} />
               <Route path="/documents/:kind/:id" element={<DocumentReaderPage />} />
-              <Route path="/commands" element={<CommandsPage />} />
-              <Route path="/commands/new" element={<CommandFormPage />} />
-              <Route path="/commands/:id/edit" element={<CommandFormPage />} />
               <Route path="/scripts" element={<ScriptsPage />} />
-              <Route path="/ops-notes" element={<OpsNotesPage />} />
               <Route path="/llm-wiki" element={<LlmWikiPage />} />
               <Route path="/assistant/*" element={<AssistantPage />} />
-              <Route path="/ops-notes/new" element={<OpsNoteFormPage />} />
-              <Route path="/ops-notes/:id" element={<OpsNoteDetailPage />} />
-              <Route path="/ops-notes/:id/edit" element={<OpsNoteDetailPage />} />
               <Route path="/sheets" element={<SheetsPage />} />
               <Route path="/sheets/:id" element={<SheetEditorPage />} />
               <Route path="/chart-maker" element={<ChartMakerPage />} />

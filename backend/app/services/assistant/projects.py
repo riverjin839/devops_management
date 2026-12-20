@@ -15,7 +15,7 @@ from app.models.assistant import AssistantProject
 from app.models.user import User
 from app.services.tenant_scope import user_tenant_ids
 
-SOURCE_KINDS = ("wiki_page", "wiki_source", "work_project", "ops_note", "work_guide", "url")
+SOURCE_KINDS = ("wiki_page", "wiki_source", "work_project", "work_guide", "url")
 
 
 def visible_query(db: Session, user: User):

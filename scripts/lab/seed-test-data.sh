@@ -25,7 +25,7 @@ TODAY="$(date +%Y-%m-%d)"
 NOW="$(date +%Y-%m-%dT%H:%M:%S)"
 
 # ── 1. 로그인 → Bearer 토큰 (쓰기 API 는 operator/admin 인증 필요) ──
-echo "[1/6] 로그인 (${PEP_USER}@${API_URL}) ..."
+echo "[1/5] 로그인 (${PEP_USER}@${API_URL}) ..."
 # `|| true`: 백엔드 미기동 시 curl 이 비0 으로 죽어도 set -e/pipefail 로 조용히
 # 종료되지 않게 한다. 토큰이 비면 아래에서 명확한 사유를 출력한다.
 TOKEN="$(curl -s --max-time 20 -X POST "${API_URL}/api/v1/auth/login" \
@@ -64,7 +64,7 @@ try: print(json.load(sys.stdin).get("id",""))
 except Exception: print("")'; }
 
 # ── 2. 프로젝트 ──
-echo "[2/6] 프로젝트 생성 ..."
+echo "[2/5] 프로젝트 생성 ..."
 PROJECT_ID="$(post /projects "{
   \"name\": \"플랫폼 안정화 2026-Q3\",
   \"description\": \"클러스터 헬스 개선과 운영 자동화를 위한 분기 프로젝트\",
@@ -76,7 +76,7 @@ PROJECT_ID="$(post /projects "{
 echo "      project_id=${PROJECT_ID:-<none>}"
 
 # ── 3. 작업/이슈 (work-items) ──
-echo "[3/6] 작업/이슈 생성 ..."
+echo "[3/5] 작업/이슈 생성 ..."
 CL_FIELDS=""
 [ -n "${CLUSTER_ID}" ] && CL_FIELDS=", \"cluster_id\": \"${CLUSTER_ID}\", \"cluster_name\": \"${CLUSTER_NAME}\""
 PROJ_FIELD=""
@@ -118,7 +118,7 @@ post /work-items "{
 
 # ── 4. 인프라 노드 (클러스터가 있을 때만) ──
 if [ -n "${CLUSTER_ID}" ]; then
-  echo "[4/6] 인프라 노드 생성 ..."
+  echo "[4/5] 인프라 노드 생성 ..."
   for spec in \
     "control-plane-1|master|10.10.0.11|8|32|500" \
     "worker-1|worker|10.10.0.21|16|64|1000" \
@@ -134,11 +134,11 @@ if [ -n "${CLUSTER_ID}" ]; then
     }" >/dev/null && echo "      + node: ${HOST} (${ROLE})"
   done
 else
-  echo "[4/6] 인프라 노드 — 클러스터 미등록으로 건너뜀"
+  echo "[4/5] 인프라 노드 — 클러스터 미등록으로 건너뜀"
 fi
 
 # ── 5. 지식 문서 (knowledge) ──
-echo "[5/6] 지식 문서 생성 ..."
+echo "[5/5] 지식 문서 생성 ..."
 post /knowledge/pages "{
   \"kind\": \"doc\", \"category\": \"runbook\",
   \"title\": \"노드 NotReady 대응 런북\",
@@ -148,21 +148,6 @@ post /knowledge/pages "{
   \"tags\": [\"runbook\", \"node\", \"k8s\"],
   \"service\": \"k8s\", \"pinned\": true
 }" >/dev/null && echo "      + page: 노드 NotReady 대응 런북"
-
-# ── 6. 운영 메모 (ops-notes) ──
-echo "[6/6] 운영 메모(스티키 노트) 생성 ..."
-post /ops-notes "{
-  \"service\": \"k8s\",
-  \"title\": \"점검 시간\",
-  \"content\": \"매일 09:00 / 13:00 / 18:00 (KST) 자동 헬스체크\",
-  \"color\": \"yellow\", \"author\": \"admin\", \"pinned\": true
-}" >/dev/null && echo "      + note: 점검 시간"
-post /ops-notes "{
-  \"service\": \"monitoring\",
-  \"title\": \"Prometheus 주소\",
-  \"content\": \"PROMETHEUS_URL 미설정 시 PromQL 카드는 offline 으로 표시됨\",
-  \"color\": \"blue\", \"author\": \"admin\"
-}" >/dev/null && echo "      + note: Prometheus 주소"
 
 echo ""
 echo "완료! 대시보드에서 확인: ${API_URL%/}  →  http://localhost:5173"

@@ -22,8 +22,6 @@ type PanelTab = 'ask' | 'related' | 'info';
 /** 편집 화면이 따로 있는 종류 — 나머지(위키·아키텍처·리포트)는 원래 화면에서만 바꾼다. */
 const EDIT_URL: Partial<Record<DocKind, (id: string) => string>> = {
   guide: (id) => `/documents/guide/${id}/edit`,
-  ops_note: (id) => `/ops-notes/${id}/edit`,
-  command: (id) => `/commands/${id}/edit`,
 };
 
 /** 어시스턴트 첨부 한도(60,000자) 안에 들어가게 본문을 자른다. */

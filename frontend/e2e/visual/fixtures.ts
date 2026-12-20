@@ -313,7 +313,6 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/llm/credentials': llmCredentials,
   [`GET /api/v1/k8s/${PROD}/pods`]: pods,
   [`GET /api/v1/k8s/${PROD}/resources/namespaces`]: namespaces,
-  'GET /api/v1/commands': { data: [], total: 0 },
   'GET /api/v1/work-guides': workGuides,
   'GET /api/v1/docs/index': docIndex,
   'GET /api/v1/docs/index/summary': docIndexSummary,

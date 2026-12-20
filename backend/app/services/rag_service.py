@@ -5,7 +5,7 @@ AI 분석·챗봇 응답의 **근거·출처(citations)** 를 공급한다. 원�
 내부 문서다 — 외부 지식 의존 최소화, 모델 일반 지식 + 내부 문서 검색 조합.
 
 Citation 형태 (JSONB 저장·API 응답·프론트 딥링크 공용):
-    {"title", "source_type": "work_guide"|"work_item"|"ops_note"|"wiki_page"|"wiki_chunk",
+    {"title", "source_type": "work_guide"|"work_item"|"wiki_page"|"wiki_chunk",
      "ref_id", "route", "snippet", "similarity"}
 
 검색 방식(``llm_settings.rag.mode``, Settings ▸ AI·LLM): ``hybrid``(기본) = 벡터 + 키워드 결과를 순위 합성(RRF),
@@ -34,7 +34,7 @@ SNIPPET_CHARS = 300
 
 # LLM 위키(내부 MD 문서 원문 청크 + 승인된 위키 페이지)는 테넌트 구분이 없는 전사 공유 지식이다.
 DEFAULT_SOURCE_TYPES: tuple[str, ...] = (
-    "work_guide", "work_item", "ops_note", "wiki_page", "wiki_chunk",
+    "work_guide", "work_item", "wiki_page", "wiki_chunk",
 )
 
 
@@ -165,8 +165,6 @@ def _keyword_candidates(db: Session, terms: list[str], k: int, wanted: set[str],
         out += _kw_work_guides(db, terms, k, tscope)
     if "work_item" in wanted:
         out += _kw_work_items(db, terms, k, tscope)
-    if "ops_note" in wanted:
-        out += _kw_ops_notes(db, terms, k, tscope)
     if "wiki_page" in wanted:
         out += _kw_wiki_pages(db, terms, k)
     if "wiki_chunk" in wanted:
@@ -181,8 +179,6 @@ def _vector_candidates(db: Session, vector: list[float], k: int, wanted: set[str
         candidates += _search_work_guides(db, vector, k, tscope)
     if "work_item" in wanted:
         candidates += _search_work_items(db, vector, k, tscope)
-    if "ops_note" in wanted:
-        candidates += _search_ops_notes(db, vector, k, tscope)
     if "wiki_page" in wanted:
         candidates += _search_wiki_pages(db, vector, k)
     if "wiki_chunk" in wanted:
@@ -247,31 +243,6 @@ def _search_work_items(db: Session, vector: list[float], k: int, tscope: Any) ->
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         logger.debug("work_item RAG 검색 실패: %s", exc)
-        return []
-
-
-def _search_ops_notes(db: Session, vector: list[float], k: int, tscope: Any) -> list[dict]:
-    try:
-        from app.models.ops_note import OpsNote
-        dist = OpsNote.embedding.cosine_distance(vector)
-        q = db.query(OpsNote, dist.label("dist")).filter(OpsNote.embedding.isnot(None))
-        rows = (
-            tscope.apply(q, OpsNote.tenant_id)
-            .order_by(dist)
-            .limit(k)
-            .all()
-        )
-        return [{
-            "title": n.title,
-            "source_type": "ops_note",
-            "ref_id": str(n.id),
-            "route": f"/ops-notes/{n.id}",
-            "snippet": _snippet(n.content, n.back_content),
-            "similarity": round(1.0 - float(d), 3),
-        } for n, d in rows]
-    except Exception as exc:  # noqa: BLE001
-        db.rollback()
-        logger.debug("ops_note RAG 검색 실패: %s", exc)
         return []
 
 
@@ -365,19 +336,6 @@ def _kw_work_items(db: Session, terms: list[str], k: int, tscope: Any) -> list[d
         return []
 
 
-def _kw_ops_notes(db: Session, terms: list[str], k: int, tscope: Any) -> list[dict]:
-    try:
-        from app.models.ops_note import OpsNote
-        q = tscope.apply(db.query(OpsNote), OpsNote.tenant_id)
-        rows = _kw_rows(db, q, [OpsNote.title, OpsNote.content, OpsNote.back_content], terms, k)
-        return [{"title": n.title, "source_type": "ops_note", "ref_id": str(n.id), "route": f"/ops-notes/{n.id}",
-                 "snippet": _snippet(n.content, n.back_content), "similarity": _kw_sim(h, terms)} for n, h in rows]
-    except Exception as exc:  # noqa: BLE001
-        db.rollback()
-        logger.debug("ops_note 키워드 검색 실패: %s", exc)
-        return []
-
-
 def _kw_wiki_pages(db: Session, terms: list[str], k: int) -> list[dict]:
     try:
         from app.models.llm_ops import LlmWikiPage
@@ -440,7 +398,7 @@ def build_reference_block(citations: list[dict]) -> str:
         return ""
     lines = ["### 사내 참고자료 (근거로 인용할 것 — [번호] 형식)"]
     type_labels = {
-        "work_guide": "작업 가이드", "work_item": "업무 이력", "ops_note": "운영 노트",
+        "work_guide": "작업 가이드", "work_item": "업무 이력",
         "wiki_page": "LLM 위키", "wiki_chunk": "내부 문서",
     }
     items = []
