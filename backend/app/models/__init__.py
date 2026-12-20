@@ -28,7 +28,6 @@ from app.models.ssh_favorite import SshFavoriteCommand
 from app.models.executable_script import ExecutableScript, ExecutableScriptVersion
 from app.models.workflow import Workflow, WorkflowStep, WorkflowEdge
 from app.models.work_guide import WorkGuide
-from app.models.ops_note import OpsNote
 from app.models.voc_post import VocPost
 from app.models.notice import Notice
 from app.models.reaction import Reaction
@@ -45,7 +44,6 @@ from app.models.node_server_spec import NodeServerSpec
 from app.models.cluster_custom_field import ClusterCustomField
 from app.models.cluster_item import ClusterItem
 from app.models.batch_job import BatchJob, BatchJobRun
-from app.models.command_entry import CommandEntry
 from app.models.user import User
 from app.models.signup_request import SignupRequest
 from app.models.user_setting import UserSetting
@@ -162,7 +160,6 @@ __all__ = [
     "WorkflowStep",
     "WorkflowEdge",
     "WorkGuide",
-    "OpsNote",
     "VocPost",
     "Notice",
     "ManagementServer",
@@ -178,7 +175,6 @@ __all__ = [
     "ClusterItem",
     "BatchJob",
     "BatchJobRun",
-    "CommandEntry",
     "User",
     "UserSetting",
     "AuditLog",

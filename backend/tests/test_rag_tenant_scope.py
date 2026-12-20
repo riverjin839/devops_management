@@ -18,7 +18,6 @@ os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 from app.config import settings  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import _ensure_pgvector_extension, _run_migrations  # noqa: E402
-from app.models.ops_note import OpsNote  # noqa: E402
 from app.models.project import Project  # noqa: E402
 from app.models.tenant import Tenant, TenantMember  # noqa: E402
 from app.models.user import User  # noqa: E402
@@ -28,8 +27,8 @@ from app.services import rag_service  # noqa: E402
 from app.services.llm import service as llm_service_module  # noqa: E402
 from app.services.tenant_scope import TenantScope, user_tenant_ids  # noqa: E402
 
-PRIVATE = {"guide-private", "note-private", "item-private", "item-proj"}
-SHARED = {"guide-shared", "note-shared", "item-shared"}
+PRIVATE = {"guide-private", "item-private", "item-proj"}
+SHARED = {"guide-shared", "item-shared"}
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -75,9 +74,6 @@ def world(db, monkeypatch):
     db.add_all([
         WorkGuide(title=f"guide-private-{tag}", content="x", tenant_id=tenant.id, embedding=vec),
         WorkGuide(title=f"guide-shared-{tag}", content="x", embedding=vec),
-        OpsNote(id=str(uuid.uuid4()), service="k8s", title=f"note-private-{tag}", tenant_id=tenant.id,
-                embedding=vec),
-        OpsNote(id=str(uuid.uuid4()), service="k8s", title=f"note-shared-{tag}", embedding=vec),
         _item("item-private", tenant_id=tenant.id),
         _item("item-proj", project_id=project.id),  # 항목은 공유지만 비공개 프로젝트 소속
         _item("item-shared"),
@@ -88,7 +84,6 @@ def world(db, monkeypatch):
     db.rollback()
     db.query(WorkItem).filter(WorkItem.title.like(f"%-{tag}")).delete(synchronize_session=False)
     db.query(WorkGuide).filter(WorkGuide.title.like(f"%-{tag}")).delete(synchronize_session=False)
-    db.query(OpsNote).filter(OpsNote.title.like(f"%-{tag}")).delete(synchronize_session=False)
     db.query(Project).filter(Project.id == project.id).delete(synchronize_session=False)
     uids = [u.id for u in users.values()]
     db.query(TenantMember).filter(TenantMember.user_id.in_(uids)).delete(synchronize_session=False)

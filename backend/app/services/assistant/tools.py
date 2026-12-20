@@ -31,8 +31,7 @@ TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec("cilium_flows", "PEP", "Hubble 흐름", "Cilium 흐름·정책 판정"),
     ToolSpec("wiki_search", "지식", "LLM 위키", "위키 페이지·문서 검색"),
     ToolSpec("work_items_search", "지식", "업무 관리", "작업 항목 검색"),
-    ToolSpec("ops_notes_search", "지식", "운영 노트", "운영 노트 검색"),
-    ToolSpec("docs_search", "지식", "문서 허브", "가이드·운영 노트·위키·아키텍처·리포트·명령어 통합 검색 — 종류·서비스 필터"),
+    ToolSpec("docs_search", "지식", "문서 허브", "가이드·위키·리포트 통합 검색 — 종류·서비스 필터"),
     ToolSpec("doc_get", "지식", "문서 허브", "문서 본문 일부(절·줄 범위) 읽기"),
 )
 

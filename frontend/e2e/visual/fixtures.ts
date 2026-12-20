@@ -251,16 +251,13 @@ const docIndex: DocIndexResponse = {
     docRow('guide', 'g2', '인증서 교체 절차', '운영', 'Confluence 재게시 필요'),
     docRow('guide', 'g3', 'etcd 백업·복구', '운영'),
     docRow('guide', 'g5', '노드 NotReady 대응', '장애'),
-    docRow('ops_note', 'on1', 'prod-a 디스크 증설 메모', null),
-    docRow('command', 'cm1', 'etcd 상태 확인', null),
   ],
-  total: 6,
+  total: 4,
   problems: 2,
 };
 const docIndexSummary: DocIndexSummary = {
   kinds: [
     { kind: 'guide', total: 3, problems: 1 }, { kind: 'sheet', total: 1, problems: 1 },
-    { kind: 'ops_note', total: 1, problems: 0 }, { kind: 'command', total: 1, problems: 0 },
   ],
   generatedAt: T,
 };
@@ -313,7 +310,6 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/llm/credentials': llmCredentials,
   [`GET /api/v1/k8s/${PROD}/pods`]: pods,
   [`GET /api/v1/k8s/${PROD}/resources/namespaces`]: namespaces,
-  'GET /api/v1/commands': { data: [], total: 0 },
   'GET /api/v1/work-guides': workGuides,
   'GET /api/v1/docs/index': docIndex,
   'GET /api/v1/docs/index/summary': docIndexSummary,

@@ -11,6 +11,12 @@
 
 2.1.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Removed
+- 표준 작업 가이드 화면(`/work-guides`)을 지웠다 — 문서 작성·수정·삭제는 문서 관리의 `/documents/guide/new`·`/documents/guide/:id/edit` 에서 한다(열람 화면에 「편집」「하위 문서」). 옛 주소는 redirect, 문서 데이터는 그대로다 (D-278).
+- DevOps Q&A(운영 노트보드 `/ops-notes`)를 지웠다 — 화면·API·AI 검색 출처·어시스턴트 도구(`ops_notes_search`)·문서 관리 색인에서 빠진다 (D-279).
+- 주요 명령어(`/commands`)를 지웠다 — 화면·API·문서 관리 색인에서 빠진다 (D-280).
+- **업그레이드 주의**: 새 버전이 처음 뜰 때 `ops_notes`·`command_entries` 테이블과 운영 노트 공감(reactions)을 DROP 한다. 남길 데이터가 있으면 업그레이드 전에 백업한다.
+
 ## [2.1.0] - 2026-12-20
 
 ### Changed

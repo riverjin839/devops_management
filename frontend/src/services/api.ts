@@ -1,5 +1,5 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
-import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, OpsNote, OpsNoteCreate, OpsNoteUpdate, OpsNoteListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
+import { Cluster, Addon, SummaryStats, ApiResponse, Playbook, PlaybookRunOptions, AgentChatRequest, AgentChatResponse, AgentHealthResponse, MetricCard, WorkItem, WorkItemType, WorkItemListResponse, WorkItemCreate, WorkItemUpdate, WorkItemStatusResponse, KanbanStatus, UiSettings, ClusterLinksPayload, WorkGuide, WorkGuideCreate, WorkGuideUpdate, WorkGuideListResponse, ManagementServer, ManagementServerCreate, ManagementServerUpdate, ManagementServerListResponse, ReleaseNotesResponse, CheckMatrixGrid, CheckMatrixHistory, CheckMatrixRunbook, CheckMatrixRun, CheckMatrixRunDetail, CheckMatrixRunList, CheckMatrixBatchResult, SystemErrorListResponse, SystemDiagnostics, CheckMatrixCancelResult, CheckMatrixSourceConfigEntry, CheckMatrixItemPreviewInput, CheckMatrixItemPreviewResult, CheckMatrixItemDetail, SchemaHealthReport, SchemaRepairResult, LlmSettings, LlmProfile, LlmProfileModels, LlmHealthEntry, LlmTestResult, LlmCredentialSummary, LlmUsageBucket, Tenant, TenantBrief, ClusterAccessLevel, SignupPublicConfig, SignupSubmitPayload, SignupSettings, SignupRequestList, SignupRequestItem, SignupStatus, ClusterCheckSummary, LockoutSettings, UnlockCodeResponse, TokenSsoSettings } from '@/types';
 import { currentRequestOwner, OWNER_FIELD, publishFromResponse } from '@/lib/commandTrace';
 import { newRequestId, REQUEST_ID_HEADER } from '@/lib/requestId';
 import { isDebugEnabled, useDebugStore } from '@/stores/debugStore';
@@ -1484,34 +1484,6 @@ export const scriptsApi = {
   getAccessSettings: () => api.get<{ adminOnly: boolean }>('/scripts/access-settings'),
 };
 
-// Commands API (지식 허브 - 주요 명령어/파라미터 모음)
-export const commandsApi = {
-  list: (params?: { category?: string; importance?: string; q?: string }) =>
-    api.get<{ data: import('@/types').CommandEntry[]; total: number }>('/commands', {
-      params: params
-        ? Object.fromEntries(
-            Object.entries(params).filter(([, v]) => v !== undefined && v !== ''),
-          )
-        : undefined,
-    }),
-  create: (data: import('@/types').CommandEntryCreate) =>
-    api.post<import('@/types').CommandEntry>('/commands', data),
-  update: (id: string, data: import('@/types').CommandEntryUpdate) =>
-    api.put<import('@/types').CommandEntry>(`/commands/${id}`, data),
-  delete: (id: string) => api.delete(`/commands/${id}`),
-};
-
-// Ops Notes API (업무 게시판)
-export const opsNotesApi = {
-  getAll: (service?: string) =>
-    api.get<OpsNoteListResponse>('/ops-notes', {
-      params: service ? { service } : undefined,
-    }),
-  create: (data: OpsNoteCreate) => api.post<OpsNote>('/ops-notes', data),
-  update: (id: string, data: OpsNoteUpdate) => api.put<OpsNote>(`/ops-notes/${id}`, data),
-  delete: (id: string) => api.delete(`/ops-notes/${id}`),
-};
-
 // VOC 게시판 API
 export const vocApi = {
   getAll: (params?: { category?: string; status?: string }) =>
@@ -2971,7 +2943,7 @@ export const metricTrendApi = {
     api.put<{ enabled: boolean; cron: string; nextRun: string | null }>(`/metric-trend/schedule`, { enabled, cron }),
 };
 
-// ── Reactions API (이모지 공감 — ops_note / work_item_comment / work_guide 공통) ──
+// ── Reactions API (이모지 공감 — work_item_comment / work_guide 공통) ──
 export const reactionsApi = {
   get: (targetType: string, targetId: string) =>
     api.get<import('@/types').ReactionSummary>('/reactions', {

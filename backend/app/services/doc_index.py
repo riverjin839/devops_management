@@ -21,9 +21,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
-from app.models.command_entry import CommandEntry
 from app.models.llm_ops import LlmOpsReport, LlmWikiChunk, LlmWikiDocument, LlmWikiPage, LlmWikiProposal, LlmWikiSource
-from app.models.ops_note import OpsNote
 from app.models.sheet import SheetDoc
 from app.models.work_guide import WorkGuide
 from app.services.cluster_access import ClusterScope
@@ -32,10 +30,10 @@ from app.services.tenant_scope import TenantScope
 # 종류별 상한 — 색인은 목록용이라 종류마다 최근 것부터 이만큼만 읽는다.
 PER_KIND_LIMIT = 2000
 
-DEFAULT_KINDS = ("guide", "sheet", "ops_note", "command", "wiki_page", "wiki_doc", "ops_report")
+DEFAULT_KINDS = ("guide", "sheet", "wiki_page", "wiki_doc", "ops_report")
 ALL_KINDS = DEFAULT_KINDS
 # 시트는 전용 편집기라 열람 화면 없이 원래 화면으로 연다.
-READABLE_KINDS = ("guide", "ops_note", "command", "wiki_page", "wiki_doc", "ops_report")
+READABLE_KINDS = ("guide", "wiki_page", "wiki_doc", "ops_report")
 
 
 def _iso(v) -> Optional[str]:
@@ -77,7 +75,7 @@ def _guides(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
         elif g.confluence_sync_status == "error":
             problem = f"동기화 오류 — {g.confluence_sync_error}" if g.confluence_sync_error else "동기화 오류"
         source = "confluence" if g.confluence_page_id or g.source == "confluence" else "pep"
-        out.append(_row("guide", g.id, g.title, g.updated_at, f"/work-guides/{g.id}", category=g.category,
+        out.append(_row("guide", g.id, g.title, g.updated_at, f"/documents/guide/{g.id}", category=g.category,
                         status=g.status, author=g.author, source=source, problem=problem))
     return out
 
@@ -92,35 +90,6 @@ def _sheets(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
         query = query.filter(SheetDoc.title.ilike(like) | SheetDoc.source_filename.ilike(like))
     return [_row("sheet", d.id, d.title, d.updated_at, f"/sheets/{d.id}", author=d.owner, source=d.source)
             for d in query.order_by(SheetDoc.updated_at.desc()).limit(PER_KIND_LIMIT)]
-
-
-def _ops_notes(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
-            only: Optional[UUID] = None) -> list[dict]:
-    query = ts.apply(db.query(OpsNote.id, OpsNote.title, OpsNote.service, OpsNote.author, OpsNote.updated_at),
-                     OpsNote.tenant_id)
-    if only:
-        query = query.filter(OpsNote.id == str(only))
-    if like:
-        query = query.filter(OpsNote.title.ilike(like) | OpsNote.content.ilike(like))
-    return [_row("ops_note", n.id, n.title, n.updated_at, f"/ops-notes/{n.id}", category=n.service, author=n.author)
-            for n in query.order_by(OpsNote.updated_at.desc()).limit(PER_KIND_LIMIT)]
-
-
-def _commands(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
-            only: Optional[UUID] = None) -> list[dict]:
-    query = db.query(CommandEntry.id, CommandEntry.command, CommandEntry.description, CommandEntry.category,
-                     CommandEntry.author, CommandEntry.updated_at)
-    if only:
-        query = query.filter(CommandEntry.id == str(only))
-    if like:
-        query = query.filter(CommandEntry.command.ilike(like) | CommandEntry.description.ilike(like))
-    out = []
-    for c in query.order_by(CommandEntry.updated_at.desc()).limit(PER_KIND_LIMIT):
-        # 명령어는 제목이 없다 — 설명 첫 줄, 없으면 명령 첫 줄
-        text = (c.description or "").strip() or (c.command or "").strip()
-        out.append(_row("command", c.id, text.splitlines()[0][:200] if text else "", c.updated_at, f"/commands/{c.id}/edit",
-                        category=c.category, author=c.author))
-    return out
 
 
 def _wiki_pages(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
@@ -185,7 +154,7 @@ def _ops_reports(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[
 
 
 ADAPTERS: dict[str, Callable[..., list[dict]]] = {
-    "guide": _guides, "sheet": _sheets, "ops_note": _ops_notes, "command": _commands,
+    "guide": _guides, "sheet": _sheets,
     "wiki_page": _wiki_pages, "wiki_doc": _wiki_docs, "ops_report": _ops_reports,
 }
 
@@ -202,7 +171,7 @@ def collect(db: Session, ts: TenantScope, cs: ClusterScope, *, kinds: tuple[str,
 
 
 def summary(db: Session, ts: TenantScope, cs: ClusterScope) -> dict:
-    # 종류는 키가 아니라 값으로 둔다 — 프론트가 응답 키를 camelCase 로 바꾸므로 `ops_note` 키가 어긋난다.
+    # 종류는 키가 아니라 값으로 둔다 — 프론트가 응답 키를 camelCase 로 바꾸므로 `wiki_page` 같은 키가 어긋난다.
     kinds = []
     for kind in ALL_KINDS:
         rows = ADAPTERS[kind](db, ts, cs, None)
@@ -216,18 +185,6 @@ def _body(db: Session, kind: str, only: UUID) -> tuple[str, str, list[tuple[str,
     if kind == "guide":
         g = db.get(WorkGuide, only)
         return "html", g.content or "", [("태그", g.tags or ""), ("Confluence", g.confluence_url or "")]
-    if kind == "ops_note":
-        n = db.get(OpsNote, str(only))
-        body = n.content or ""
-        if n.back_content:
-            body += f"<hr><h3>답변</h3>{n.back_content}"
-        return "html", body, [("서비스", n.service)]
-    if kind == "command":
-        c = db.get(CommandEntry, str(only))
-        md = f"```bash\n{c.command}\n```"
-        if c.description:
-            md += f"\n\n{c.description}"
-        return "markdown", md, [("중요도", c.importance), ("태그", c.tags or "")]
     if kind == "wiki_page":
         p = db.get(LlmWikiPage, only)
         return "markdown", p.body_md or "", [("주제", p.topic), ("버전", f"v{p.version}")]
@@ -256,7 +213,7 @@ def detail(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id: st
 
 
 # 임베딩을 가진 종류 — 문서 자신의 벡터로 이웃을 찾으므로 임베딩 서버(Ollama)가 없어도 된다.
-_EMBEDDED = {"guide": WorkGuide, "ops_note": OpsNote, "wiki_page": LlmWikiPage}
+_EMBEDDED = {"guide": WorkGuide, "wiki_page": LlmWikiPage}
 
 
 def related(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id: str, limit: int = 8) -> list[dict]:
@@ -268,7 +225,7 @@ def related(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id: s
     vector = None
     if model is not None:
         try:
-            key = me["id"] if model is OpsNote else UUID(me["id"])
+            key = UUID(me["id"])
             vector = db.query(model.embedding).filter(model.id == key).scalar()
         except DBAPIError:
             db.rollback()
@@ -279,7 +236,7 @@ def related(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id: s
             try:
                 dist = other.embedding.cosine_distance(vector).label("d")
                 q = db.query(other.id, dist).filter(other.embedding.isnot(None))
-                if other is WorkGuide or other is OpsNote:
+                if other is WorkGuide:
                     q = ts.apply(q, other.tenant_id)
                 hits = q.order_by(dist.asc()).limit(limit + 1).all()
             except DBAPIError:
@@ -315,14 +272,14 @@ def detail_row(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id
 
 # ── 어시스턴트 docs_search 인용 ──────────────────────────────────────────────
 # RAG 근거(source_type) → 문서 허브 종류. wiki_chunk 는 내부 MD 문서(wiki_doc)의 한 절이다.
-RAG_KIND = {"work_guide": "guide", "ops_note": "ops_note", "wiki_page": "wiki_page", "wiki_chunk": "wiki_doc"}
+RAG_KIND = {"work_guide": "guide", "wiki_page": "wiki_page", "wiki_chunk": "wiki_doc"}
 # 임베딩이 없는 종류 — 이름·설명 낱말로 찾는다.
-KEYWORD_KINDS = ("ops_report", "command")
+KEYWORD_KINDS = ("ops_report",)
 SEARCH_KINDS = tuple(RAG_KIND.values()) + KEYWORD_KINDS
 
 
 def matches_service(row: dict, service: str) -> bool:
-    """서비스 필터 — 문서에 서비스 축이 아직 없어(설계 §7 결정 3) 분류(운영 노트 서비스·리포트 클러스터 등)와 제목에서 찾는다."""
+    """서비스 필터 — 문서에 서비스 축이 아직 없어(설계 §7 결정 3) 분류(리포트 클러스터 등)와 제목에서 찾는다."""
     s = service.strip().lower()
     return any(s in (row.get(k) or "").lower() for k in ("category", "title"))
 

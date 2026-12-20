@@ -16,7 +16,6 @@ from app.routers.k8s_rbac import router as k8s_rbac_router
 from app.routers.node_images import router as node_images_router
 from app.routers.workflows import router as workflows_router
 from app.routers.work_guide import router as work_guide_router
-from app.routers.ops_note import router as ops_note_router
 from app.routers.voc import router as voc_router
 from app.routers.notices import router as notices_router
 from app.routers.reactions import router as reactions_router
@@ -44,7 +43,6 @@ from app.routers.work_item_custom_fields import router as work_item_custom_field
 from app.routers.backup import router as backup_router
 from app.routers.schema_health import router as schema_health_router
 from app.routers.batch_jobs import router as batch_jobs_router
-from app.routers.commands import router as commands_router
 from app.routers.ansible_assets import (
     files_router as ansible_files_router,
     inv_router as ansible_inventories_router,
@@ -163,7 +161,6 @@ __all__ = [
     "node_images_router",
     "workflows_router",
     "work_guide_router",
-    "ops_note_router",
     "voc_router",
     "notices_router",
     "reactions_router",
@@ -191,7 +188,6 @@ __all__ = [
     "backup_router",
     "schema_health_router",
     "batch_jobs_router",
-    "commands_router",
     "ansible_files_router",
     "ansible_inventories_router",
     "auth_router",
