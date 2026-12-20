@@ -17,7 +17,7 @@ import { ManagerClusterSelect } from '@/components/manager/ManagerClusterSelect'
  * - `home_prefs.installedApps` 의 업무 도메인 항목은 데이터만 남고 그려지지 않는다.
  *
  * 왼쪽 — K8S MANAGER 화면(`/manager`·`/manager/...`)에서만 「K8S | <클러스터> ▾」 셀렉트(`ManagerClusterSelect`, 2026-12-17).
- * 다른 화면에서는 비워 둔다.
+ * 다른 화면에서는 비워 둔다. 홈(`/`)에서는 밑줄을 뺀다(2026-12-20).
  */
 /** Sidebar 가 도움말·사용자 버튼을 portal 로 넣는 자리. */
 export const TOPBAR_ACCOUNT_SLOT_ID = 'topbar-account-slot';
@@ -27,9 +27,14 @@ export function AppTopBar() {
   const { t } = useTranslation();
   const onAssistant = location.pathname.startsWith('/assistant');
   const onManager = location.pathname === '/manager' || location.pathname.startsWith('/manager/');
+  const onHome = location.pathname === '/';
 
   return (
-    <header className="sticky top-0 z-30 flex-none h-[var(--topbar-h)] flex items-center gap-3 pl-3 lg:pl-4 pr-3 lg:pr-4 border-b border-border bg-background">
+    <header className={cn(
+      'sticky top-0 z-30 flex-none h-[var(--topbar-h)] flex items-center gap-3 pl-3 lg:pl-4 pr-3 lg:pr-4 border-b bg-background',
+      // 홈은 히어로가 상단바 바로 아래에서 시작해 밑줄 없이 이어 보이게 한다(목업 「main 기준 + 히어로」).
+      onHome ? 'border-transparent' : 'border-border',
+    )}>
       {onManager && <ManagerClusterSelect />}
       <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
         {/* DEVOPS AI ASSISTANT — 메인 UI 첫 진입점(Ctrl/⌘+J). 화면 검색은 Ctrl/⌘+K 단축키로 남는다. */}
