@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Moon, Sun, LogOut, User, Settings, ChevronsRight,
+  Moon, Sun, LogOut, User, Settings,
   Home, MessageSquare, HelpCircle, ScrollText, Bug, UserCog, Palette,
 } from 'lucide-react';
 import { useNavStyleStore, type NavStyle } from '@/stores/navStyleStore';
@@ -15,7 +15,7 @@ import { useLocaleSync } from '@/i18n/useLocale';
 import { NAV_GAP, useNavMetrics, useSidebarStore } from '@/stores/sidebarStore';
 import { useAuthStore } from '@/stores/authStore';
 import { resolveClusterIcon } from '@/lib/clusterIcons';
-import { SidePane, ConfirmDialog } from '@/components/common';
+import { SidePane, ConfirmDialog, MorphChevron } from '@/components/common';
 import { SelfAssigneePanel } from './SelfAssigneePanel';
 import { UserFeedbackPanel, USER_FEEDBACK_TAB_TITLE, type UserFeedbackTab } from './UserFeedbackPanel';
 import { FlyoutShell, FlyoutAction } from './NavFlyout';
@@ -341,7 +341,7 @@ export function Sidebar() {
             aria-label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
             className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ChevronsRight className="mi-morph h-4 w-4" data-flipped={railExpanded || undefined} aria-hidden />
+            <MorphChevron kind="chevrons" on={railExpanded} className="h-4 w-4" />
           </button>
         </div>
       </aside>

@@ -362,7 +362,7 @@ AI(Claude Code)로 컴포넌트를 추가할 땐 `frontend/.mcp.json` 의 shadcn
   - `SegTabs` 선택 배경은 표시자 하나가 선택된 탭으로 미끄러진다(`.mi-seg-ind`)
   - 숫자 요약(`StatTile` 숫자 값)은 값이 바뀌면 이전 값에서 굴러간다(`common/CountUp`, 600ms, 처음 그릴 땐 굴리지 않음)
   - `.mi-neon` 네온 테두리: 타일에 hover·포커스하면 테두리가 `--primary` 로 은은하게 빛나며 숨 쉰다(홈 런처 타일, 고대비 테마는 테두리만)
-  - `.mi-morph` 아이콘 변신: 아이콘을 바꿔 끼우지 않고 하나를 돌린다(레일 접기 ≫ ↔ ≪)
+  - 아이콘 변신(`common/MorphChevron`, `.mi-dpath`·`.mi-d-*`): 아이콘을 바꿔 끼우거나 돌리지 않고 선 모양(SVG `d`)이 바뀐다 — 레일 접기 ≫ ↔ ≪, 하위 메뉴 › ↔ ⌄(2026-12-20). CSS `d` 를 모르는 브라우저는 바로 바뀐다
   - `common/ExpandButton` 펼쳐지는 버튼: 「+」가 hover·포커스 때 라벨을 옆으로 펼친다(라벨은 aria-label·title 로도 붙는다)
   - `common/StepSlide` 넘김 방향: 마법사 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서
   - `hooks/useFlip` 정렬 이동: 순서가 바뀌면 행이 옛 자리에서 새 자리로 미끄러진다(`[data-flip-key]` = 항목 id, index key 금지)

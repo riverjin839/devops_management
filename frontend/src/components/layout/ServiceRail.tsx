@@ -3,13 +3,13 @@
 // 정의는 DevOps 홈과 함께 쓴다(`devopsServices.ts`). 공지사항은 레일에 두지 않는다 — DevOps 홈 롤링 공지에서 들어간다.
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { clusterHref } from '@/lib/clusterHref';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useManagerOverview } from '@/hooks/useManager';
 import { LEVEL_LABEL, sortClusters } from '@/components/manager/shared';
 import { useClusterSwitchGuardStore } from '@/stores/clusterSwitchGuardStore';
+import { MorphChevron } from '@/components/common';
 import { DEVOPS_SERVICES } from './devopsServices';
 
 const SUB = 'flex h-8 items-center rounded-md pl-10 pr-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -60,7 +60,6 @@ export function ServiceRail({ expanded }: { expanded: boolean }) {
         const Sub = SUB_LINKS[s.key];
         const subOpen = toggled[s.key] ?? active;
         const subLabel = `${s.title} 하위 ${subOpen ? '접기' : '펼치기'}`;
-        const Chevron = subOpen ? ChevronDown : ChevronRight;
         const cls = cn('flex h-10 items-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           active ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-secondary');
         if (expanded) {
@@ -76,7 +75,7 @@ export function ServiceRail({ expanded }: { expanded: boolean }) {
                   <button type="button" onClick={() => setToggled((t) => ({ ...t, [s.key]: !subOpen }))} aria-expanded={subOpen}
                     title={subLabel} aria-label={subLabel}
                     className="flex h-10 w-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                    <Chevron className="h-3.5 w-3.5" aria-hidden="true" />
+                    <MorphChevron kind="chevron" on={subOpen} className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>

@@ -576,9 +576,13 @@ html.high-contrast .mi-neon:is(:hover, :focus-visible) { box-shadow: none; anima
 /* 넘김 방향: 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서(common/StepSlide). */
 .mi-step-next, .mi-step-prev { transition: translate var(--motion-slow) var(--motion-ease), opacity var(--motion-slow) var(--motion-ease); }
 @starting-style { .mi-step-next { translate: 24px 0; opacity: 0; } .mi-step-prev { translate: -24px 0; opacity: 0; } }
-/* 아이콘 변신: 아이콘을 바꾸지 않고 하나를 돌린다(레일 접기 ≫ ↔ ≪). */
-.mi-morph { transition: rotate var(--motion-base) var(--motion-spring); }
-.mi-morph[data-flipped] { rotate: 180deg; }
+/* 아이콘 변신: 아이콘을 바꿔 끼우지 않고 선 모양(SVG d)이 바뀐다(common/MorphChevron — 레일 접기 ≫ ↔ ≪, 하위 메뉴 › ↔ ⌄).
+   경로는 명령 수가 같아야 이어서 움직인다. */
+.mi-dpath { transition: d var(--motion-base) var(--motion-ease); }
+.mi-d-chevrons { d: path("M6 17L11 12L6 7M13 17L18 12L13 7"); }
+[data-on] > .mi-d-chevrons { d: path("M18 17L13 12L18 7M11 17L6 12L11 7"); }
+.mi-d-chevron { d: path("M9 18L15 12L9 6"); }
+[data-on] > .mi-d-chevron { d: path("M6 9L12 15L18 9"); }
 /* 펼쳐지는 버튼: (+) 가 hover·포커스 때 라벨을 펼친다(common/ExpandButton). */
 .mi-expand-btn .mi-expand-label { display: grid; grid-template-columns: 0fr; opacity: 0; transition: grid-template-columns var(--motion-base) var(--motion-ease), opacity var(--motion-base) var(--motion-ease); }
 .mi-expand-btn .mi-expand-label > span { min-width: 0; overflow: hidden; white-space: nowrap; }
