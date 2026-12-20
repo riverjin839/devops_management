@@ -290,7 +290,8 @@ def prom_call(base_url: str, path: str, params: dict[str, str], *, client: Optio
 
 _TAG_RE = re.compile(r"<[^>]+>")
 _HREF_RE = re.compile(r"""href\s*=\s*["']([^"']+)["']""", re.I)
-_GUIDE_ID_RE = re.compile(r"/work-guides/([0-9a-f-]{36})", re.I)
+# 옛 표준 작업 가이드 링크(`/work-guides/<id>`)도 본문에 남아 있어 함께 읽는다.
+_GUIDE_ID_RE = re.compile(r"/(?:work-guides|documents/guide)/([0-9a-f-]{36})", re.I)
 
 
 def plain_text(content: str) -> str:
@@ -302,7 +303,7 @@ def plain_text(content: str) -> str:
 
 
 def guide_links(content: str, known: set[str], self_id: str) -> list[str]:
-    """본문의 다른 가이드 링크(``/work-guides/<id>``) — 같은 대상 반복은 참조 횟수로 남긴다."""
+    """본문의 다른 가이드 링크(``/documents/guide/<id>``·옛 ``/work-guides/<id>``) — 같은 대상 반복은 참조 횟수로 남긴다."""
     out: list[str] = []
     hrefs = _HREF_RE.findall(content or "") + re.findall(r"\]\(([^)\s]+)", content or "")
     for href in hrefs:
@@ -324,7 +325,7 @@ def guides_to_docs(guides: Iterable[Any]) -> list[dict]:
             "id": gid,
             "title": title,
             "category": g.category or "기타",
-            "url": f"/work-guides/{gid}",
+            "url": f"/documents/guide/{gid}",
             # 제목을 두 번 넣어 가중 — Git 원천(parseMarkdownDocs)과 같은 규칙
             "text": f"{title} {title} {plain_text(g.content or '')}",
             "links": guide_links(g.content or "", known, gid),

@@ -94,7 +94,7 @@ def test_problem_rows_come_first_with_reason(db, world):
     assert rows[0]["problem"] == "재게시 필요"
     assert rows[0]["source"] == "confluence"
     assert rows[0]["open_url"] == f"/documents/guide/{rows[0]['id']}"
-    assert rows[0]["origin_url"] == f"/work-guides/{rows[0]['id']}"
+    assert rows[0]["origin_url"] == f"/documents/guide/{rows[0]['id']}"
 
 
 def test_cluster_scoped_kinds_hide_hidden_clusters(db, world):

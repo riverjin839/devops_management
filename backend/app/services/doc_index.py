@@ -77,7 +77,7 @@ def _guides(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
         elif g.confluence_sync_status == "error":
             problem = f"동기화 오류 — {g.confluence_sync_error}" if g.confluence_sync_error else "동기화 오류"
         source = "confluence" if g.confluence_page_id or g.source == "confluence" else "pep"
-        out.append(_row("guide", g.id, g.title, g.updated_at, f"/work-guides/{g.id}", category=g.category,
+        out.append(_row("guide", g.id, g.title, g.updated_at, f"/documents/guide/{g.id}", category=g.category,
                         status=g.status, author=g.author, source=source, problem=problem))
     return out
 

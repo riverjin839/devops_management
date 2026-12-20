@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, DownloadCloud, ExternalLink, Loader2, Pencil, Send, UploadCloud } from 'lucide-react';
+import { AlertTriangle, DownloadCloud, ExternalLink, FilePlus2, Loader2, Pencil, Send, UploadCloud } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState, ErrorState, InfoHint, LoadingState, PageShell, SegTabs } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -21,7 +21,7 @@ type PanelTab = 'ask' | 'related' | 'info';
 
 /** 편집 화면이 따로 있는 종류 — 나머지(위키·아키텍처·리포트)는 원래 화면에서만 바꾼다. */
 const EDIT_URL: Partial<Record<DocKind, (id: string) => string>> = {
-  guide: (id) => `/work-guides/${id}/edit`,
+  guide: (id) => `/documents/guide/${id}/edit`,
   ops_note: (id) => `/ops-notes/${id}/edit`,
   command: (id) => `/commands/${id}/edit`,
 };
@@ -151,14 +151,22 @@ export function DocumentReaderPage() {
                 )}
               </>
             )}
+            {guide && (
+              <button type="button" onClick={() => navigate(`/documents/guide/new?parentId=${guide.id}`)} disabled={!canOperate}
+                title={withHint('이 문서 아래에 새 문서')} aria-label={ariaWithHint('하위 문서 추가')} className={BTN}>
+                <FilePlus2 className="h-4 w-4" /> 하위 문서
+              </button>
+            )}
             {editUrl && (
               <button type="button" onClick={() => navigate(editUrl)} className={BTN}>
                 <Pencil className="h-4 w-4" /> 편집
               </button>
             )}
-            <Link to={doc.originUrl} className={BTN} title="원래 화면에서 열기">
-              <ExternalLink className="h-4 w-4" /> 원래 화면
-            </Link>
+            {doc.kind !== 'guide' && (
+              <Link to={doc.originUrl} className={BTN} title="원래 화면에서 열기">
+                <ExternalLink className="h-4 w-4" /> 원래 화면
+              </Link>
+            )}
           </>
         }
       />

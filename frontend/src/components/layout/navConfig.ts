@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  Archive, ArrowRightLeft, BarChart3, BookMarked, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
+  Archive, ArrowRightLeft, BarChart3, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Command, Container, Database, Dog, Droplets,
   Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitFork, HardDrive, Hourglass,
   KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Megaphone, Network,
@@ -74,7 +74,6 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/cidr':               { labelKey: 'cidr', defaultLabel: 'CIDR 계산기',    icon: Calculator },
   '/incident-analysis':  { labelKey: 'incidentAnalysis', defaultLabel: 'K8S 로그 (분석·실시간)', icon: Siren },
   '/tcpdump':            { labelKey: 'tcpdump', defaultLabel: 'tcpdump', icon: Radio },
-  '/work-guides':        { labelKey: 'workGuides', defaultLabel: '표준 작업 가이드', icon: BookMarked },
   '/commands':           { labelKey: 'commands', defaultLabel: '주요 명령어',     icon: Command },
   '/scripts':            { labelKey: 'scripts', defaultLabel: '스크립트 라이브러리', icon: FileCode2 },
   '/ops-notes':          { labelKey: 'opsNotes', defaultLabel: '운영 노트보드',   icon: NotebookText },
@@ -169,7 +168,7 @@ export const GROUPS: NavGroup[] = [
   { id: 'collab',    label: '업무', labelKey: 'collab', icon: Users,     paths: ['/tasks-mgmt', '/todo-today', '/sprints', '/members', '/workflow', '/wbs', '/weekly-report', '/jira-import'], domain: 'work' },
   // "지식·문서" — /documents(Confluence 가져오기/내보내기 대시보드)가 진입점. 2026-07 사이드바
   // 개편 때 그룹을 잃고 URL 전용으로 남았던 지식 화면들(/work-guides, /docs, /ops-notes)을 이 그룹으로 복귀시킨다.
-  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/chart-maker', '/work-guides', '/ops-notes', '/llm-wiki'], domain: 'work' },
+  { id: 'documents', label: '지식·문서', labelKey: 'documents', icon: Library,   paths: ['/documents', '/sheets', '/chart-maker', '/ops-notes', '/llm-wiki'], domain: 'work' },
   { id: 'system',    label: '시스템', labelKey: 'system', icon: Settings,  paths: ['/settings'], domain: 'system' },
 ];
 

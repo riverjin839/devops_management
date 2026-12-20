@@ -214,7 +214,7 @@ def _search_work_guides(db: Session, vector: list[float], k: int, tscope: Any) -
             "title": g.title,
             "source_type": "work_guide",
             "ref_id": str(g.id),
-            "route": f"/work-guides/{g.id}",
+            "route": f"/documents/guide/{g.id}",
             "snippet": _snippet(g.content),
             "similarity": round(1.0 - float(d), 3),
         } for g, d in rows]
@@ -342,7 +342,7 @@ def _kw_work_guides(db: Session, terms: list[str], k: int, tscope: Any) -> list[
         from app.models.work_guide import WorkGuide
         q = tscope.apply(db.query(WorkGuide), WorkGuide.tenant_id)
         rows = _kw_rows(db, q, [WorkGuide.title, WorkGuide.content], terms, k)
-        return [{"title": g.title, "source_type": "work_guide", "ref_id": str(g.id), "route": f"/work-guides/{g.id}",
+        return [{"title": g.title, "source_type": "work_guide", "ref_id": str(g.id), "route": f"/documents/guide/{g.id}",
                  "snippet": _snippet(_plain(g.content)), "similarity": _kw_sim(h, terms)} for g, h in rows]
     except Exception as exc:  # noqa: BLE001
         db.rollback()

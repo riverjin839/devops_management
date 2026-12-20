@@ -50,7 +50,6 @@ export const en: TranslationResource = {
       nodeImages: 'K8S Node Images',
       cidr: 'CIDR Calculator',
       incidentAnalysis: 'K8S Logs (Analysis · Live)',
-      workGuides: 'Standard Work Guides',
       commands: 'Key Commands',
       scripts: 'Script Library',
       opsNotes: 'Ops Notes Board',

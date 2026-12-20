@@ -8,7 +8,7 @@ export const KINDS = Object.keys(KIND_LABEL) as DocKind[];
 
 /** 「새 문서」 — 종류마다 원래 작성 화면으로 보낸다. 위키·리포트는 자동 생성이라 없다. */
 export const NEW_DOC_TARGETS: ReadonlyArray<{ kind: DocKind; to: string }> = [
-  { kind: 'guide', to: '/work-guides/new' },
+  { kind: 'guide', to: '/documents/guide/new' },
   { kind: 'ops_note', to: '/ops-notes/new' },
   { kind: 'command', to: '/commands/new' },
   { kind: 'sheet', to: '/sheets' },

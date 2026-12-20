@@ -55,7 +55,6 @@ export const ko = {
       nodeImages: 'K8S 노드 이미지',
       cidr: 'CIDR 계산기',
       incidentAnalysis: 'K8S 로그 (분석·실시간)',
-      workGuides: '표준 작업 가이드',
       commands: '주요 명령어',
       scripts: '스크립트 라이브러리',
       opsNotes: '운영 노트보드',
