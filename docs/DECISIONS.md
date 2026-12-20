@@ -323,3 +323,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-273 | Cilium 데이터패스 화면과 Rust 노드 에이전트(`agents/pep-bpf-agent`)를 지운다 — 배포 매니페스트·CI·릴리스 이미지·`CILIUM_BPF_AGENT_TOKEN` 포함, 테이블 DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-274 | 화면 사용 현황(방문 기록)을 지운다 — 남길 화면은 사용자가 화면 목록을 보고 직접 정한다, `screen_visits` DROP | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
 | D-275 | 마인드맵을 지운다 — 화면·API·`mindmaps`·`mindmap_nodes` 테이블 DROP, 문서 관리 색인·테넌트 공유 범위에서도 뺀다 | 유효 | 2026-12-19 | `docs/03-analysis/v2-reset-2026-12.md` §7 |
+| D-276 | 피츠의 법칙을 전 화면 공통 규칙으로 — 최소 클릭 영역 24px(기본 32px), 자주 누르는 대상은 크게, 대상 옆에 가깝게, 가장자리·모서리 활용, 관련 버튼은 붙이고 위험한 버튼은 떼기 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.16 |

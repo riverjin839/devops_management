@@ -43,6 +43,8 @@
   신규 실행형 화면은 이 패턴으로 시작하고 기존 화면은 재구성할 때 이 패턴으로 옮긴다.
 - **접근성**: 아이콘 전용 버튼은 `title` + `aria-label` 병행. 셸 flyout 안의 항목은 `FlyoutLink`/`FlyoutAction`
   만 쓴다(`DESIGN_SYSTEM.md` §12.8 — plain 버튼은 키보드 내비에서 빠진다).
+- **누르기 쉬운 배치(D-276, 피츠의 법칙)**: 누를 수 있는 대상은 24px 이상(기본 32px, 시트 행 안 아이콘 버튼 28px) · 행이 대상이면 행 전체가 눌림 ·
+  동작은 대상 옆 · 가장자리 대상은 가장자리까지 눌림 · 관련 버튼은 붙이고 파괴 동작은 뗀다. 상세 `DESIGN_SYSTEM.md` §12.16.
 - **권한 UX**: 서버가 operator 이상을 요구하는 실행/추가/수정/삭제/저장 버튼은 viewer 에게 숨기지 않고
   `useCanOperate()` 로 `disabled` + 사유(`withHint`)를 붙인다 (`DESIGN_SYSTEM.md` §12.9).
 - **Tailwind 만.** 인라인 스타일·CSS modules·styled-components 금지.
