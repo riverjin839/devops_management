@@ -21,7 +21,7 @@ function DevopsRow({ s }: { s: ManagerDevopsRow }) {
   const Icon = DEVOPS_ICON[s.kind];
   const kind = devopsKind(s.kind).label;
   return (
-    <tr className="hover:bg-secondary/40">
+    <tr>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
         <Link to={devopsHref(s.kind, s.id)} title={[kind, s.version, s.endpoint].filter(Boolean).join(' · ')}
           className="flex min-w-0 items-center gap-1.5 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
