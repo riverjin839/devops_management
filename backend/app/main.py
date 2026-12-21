@@ -2860,7 +2860,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.2.1",
+    version="2.2.2",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3104,7 +3104,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.2.1",
+        "version": "2.2.2",
         "status": "running"
     }
 
