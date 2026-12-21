@@ -9,6 +9,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 export interface PlaybookFormSubmit {
   name: string;
@@ -83,7 +84,7 @@ function NewPlaybookFileForm({ onCreated, onCancel }: { onCreated: (id: string) 
         <button
           onClick={submit}
           disabled={create.isPending}
-          className="flex h-7 items-center gap-1 px-3 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50"
+          className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}
         >
           {create.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
           등록
@@ -143,7 +144,7 @@ function NewInventoryForm({
         <button
           onClick={submit}
           disabled={create.isPending}
-          className="flex h-7 items-center gap-1 px-3 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50"
+          className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}
         >
           {create.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
           등록
@@ -212,7 +213,7 @@ function EditPlaybookFileForm({
         <div className="flex gap-2">
           <button onClick={onClose} className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded">취소</button>
           <button onClick={submit} disabled={update.isPending}
-            className="flex h-7 items-center gap-1 px-3 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50">
+            className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}>
             {update.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} 저장
           </button>
         </div>
@@ -294,7 +295,7 @@ function EditInventoryForm({
         <div className="flex gap-2">
           <button onClick={onClose} className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded">취소</button>
           <button onClick={submit} disabled={update.isPending}
-            className="flex h-7 items-center gap-1 px-3 text-sm bg-primary text-primary-foreground rounded disabled:opacity-50">
+            className={cn(buttonVariants({ size: 'sm' }), 'flex h-7 gap-1')}>
             {update.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />} 저장
           </button>
         </div>
@@ -431,11 +432,11 @@ export function AddPlaybookModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6"
+        className="relative bg-card border border-border rounded-xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6"
       >
         <div className="flex items-center justify-between mb-4">
           <h2 id={titleId} className="text-lg font-semibold">{initialData ? '플레이북 수정' : '플레이북 등록'}</h2>
-          <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 hover:bg-secondary rounded-md">
+          <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 hover:bg-secondary rounded-xl">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -689,7 +690,7 @@ export function AddPlaybookModal({
             <button
               type="submit"
               disabled={!canSubmit || submitting}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50"
+              className={cn(buttonVariants(), 'flex')}
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               {initialData ? '저장' : '등록'}

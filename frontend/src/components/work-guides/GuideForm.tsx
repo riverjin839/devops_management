@@ -9,6 +9,7 @@ import { ConfluenceUrlInput, TenantScopeSelect } from '@/components/common';
 import { RichTextEditor } from '@/components/editor';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 리치 에디터는 비워도 `<p></p>` 를 남긴다 — 빈 문단뿐이면 빈 본문으로 본다. */
 const EMPTY_RICH_RE = /^\s*(<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>\s*)*$/i;
@@ -44,7 +45,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, onCancel, onSav
   const [error, setError]   = useState('');
 
   const me = useAuthStore((st) => st.user);
-  // 공개 범위·작성자 표시는 소유자·admin 만(서버 403, D-282). 소유자 없는 옛 문서는 처음 정하는 사람이 소유자가 된다.
+  // 공개 범위·작성자 표시는 소유자·admin 만(서버 403, D-287). 소유자 없는 옛 문서는 처음 정하는 사람이 소유자가 된다.
   const ownerOnlyLocked = isEdit && Boolean(initial?.createdBy) && me?.role !== 'admin' && initial?.createdBy !== me?.username;
   const ownerHint = ownerOnlyLocked ? `소유자(${initial?.createdBy})나 관리자만 바꿀 수 있습니다` : undefined;
 
@@ -237,7 +238,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, onCancel, onSav
             취소
           </button>
           <button type="submit" disabled={saving}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60">
+            className={buttonVariants()}>
             {saving ? '저장 중…' : isEdit ? '저장' : '등록'}
           </button>
         </div>

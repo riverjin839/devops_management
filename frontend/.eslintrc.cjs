@@ -18,6 +18,11 @@ const TYPO_MSG = '글자를 투명도로 흐리게 하거나 12px 미만으로 �
 const SLOP_RE = String.raw`/(^|\s)w-1[01] h-1[01](\s.*)?\srounded-(lg|xl|2xl)(\s.*)?\sbg-[a-z-]+.1[05](\s|$)|(^|\s)border-l-(4|\[\dpx\])(\s|$)|(^|\s)border-l-(status|chart|primary)-|(^|\s)text-[3-9]xl(\s|$)|(^|[\s'"])font-bold(\s|$)|^(?!.*focus).*opacity-0 group-hover:opacity-100/`;
 const SLOP_MSG = 'AI 템플릿 티 금지 — 아이콘 타일(제목 옆 InfoHint 로)·측면 강조선(상태는 신호 1개)·text-3xl 이상·font-bold(→ font-semibold)·focus 없이 hover 로만 나타나는 버튼 (DESIGN_SYSTEM §12.12-1·4·10·15, D-249~D-255)';
 
+/* 모서리 이름은 값마다 하나(D-281) — md=xl(6px)·sm=기본(4px)·2xl=lg(8px) 은 같은 값의 별칭이라 섞이면 같은 버튼이 두 이름으로 갈린다.
+   버튼·입력 rounded-xl · 카드·대화상자 rounded-lg · 칩 rounded · 점·아바타 rounded-full 만 쓴다. */
+const RADIUS_RE = String.raw`/(?<![\w-])rounded(-(t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?-(md|sm|2xl)(?![\w-])/`;
+const RADIUS_MSG = '모서리는 rounded(칩)·rounded-xl(버튼·입력)·rounded-lg(카드·대화상자)·rounded-full 만 — rounded-sm·md·2xl 은 같은 값의 별칭이라 쓰지 않는다 (DESIGN_SYSTEM §12 모서리, D-281)';
+
 // 글꼴은 Pretendard 하나(D-260) — 새 화면도 기본 font-sans 를 쓴다. 고정폭(로그·터미널)과 시트 셀 글꼴(문서 내용)만 예외.
 const FONT_RE = String.raw`/(^|\s)font-(serif|\[)|font-family:\s*(?!ui-monospace|monospace|"Pretendard Variable"|"?$)/`;
 const FONT_MSG = '글꼴은 Pretendard 하나 — font-serif·font-[..]·font-family 지정 금지, 기본 font-sans(고정폭은 font-mono) (DESIGN_SYSTEM §12.12, D-260)';
@@ -28,6 +33,8 @@ const BASE_RESTRICTED = [
   { selector: `Literal[value=${FONT_RE}]`, message: FONT_MSG },
   { selector: `TemplateElement[value.raw=${FONT_RE}]`, message: FONT_MSG },
   { selector: `Property[key.name="fontFamily"] > Literal[value=/^(?!.*monospace)./]`, message: FONT_MSG },
+  { selector: `Literal[value=${RADIUS_RE}]`, message: RADIUS_MSG },
+  { selector: `TemplateElement[value.raw=${RADIUS_RE}]`, message: RADIUS_MSG },
 ];
 const SLOP_RESTRICTED = [
   { selector: `Literal[value=${EYEBROW_RE}]`, message: EYEBROW_MSG },

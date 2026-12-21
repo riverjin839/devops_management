@@ -50,7 +50,7 @@ def _row(kind: str, id_, title: str, updated_at, origin_url: str, **extra) -> di
         "author": extra.get("author"), "source": extra.get("source"),
         "problem": extra.get("problem"), "updated_at": _iso(updated_at), "open_url": open_url,
         "origin_url": origin_url,
-        # 문서 허브 축(D-281) — 문서(guide)만 값이 있다
+        # 문서 허브 축(D-286) — 문서(guide)만 값이 있다
         "doc_type": extra.get("doc_type"), "service_key": extra.get("service_key"),
         "parent_id": extra.get("parent_id"), "visibility": extra.get("visibility"),
     }
@@ -286,7 +286,7 @@ SEARCH_KINDS = tuple(RAG_KIND.values()) + KEYWORD_KINDS
 
 
 def matches_service(row: dict, service: str) -> bool:
-    """서비스 필터 — 문서는 서비스 축(D-281)이 우선, 축이 없는 행은 분류(리포트 클러스터 등)와 제목에서 찾는다."""
+    """서비스 필터 — 문서는 서비스 축(D-286)이 우선, 축이 없는 행은 분류(리포트 클러스터 등)와 제목에서 찾는다."""
     s = service.strip().lower()
     if row.get("service_key"):
         return row["service_key"].lower() == s

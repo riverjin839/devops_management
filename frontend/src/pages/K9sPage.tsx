@@ -24,6 +24,7 @@ import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOpera
 import { etcdctlApi, type EtcdMasterCandidate } from '@/services/api';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const POPUP_BLOCKED_MSG = '팝업이 차단되었습니다. 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 시도하세요.';
 /** 클러스터별로 기억하는 접속 입력값 — 비밀번호·개인키는 절대 넣지 않는다(비저장 원칙). */
@@ -617,7 +618,7 @@ export function K9sPage() {
                       title={withHint('이 화면 위의 창으로 k9s 연결')}
                       aria-describedby={!canConnect ? `${f}-need` : undefined}
                       aria-label={ariaWithHint('연결')}
-                      className="flex-1 px-3 py-2 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center gap-1.5"
+                      className={cn(buttonVariants(), 'flex-1 flex')}
                     >
                       <Play className="w-4 h-4" aria-hidden="true" /> 연결
                     </button>

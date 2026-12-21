@@ -627,7 +627,7 @@ export function WorkflowBoardPage() {
                           position: 'absolute', left: pos.x, top: pos.y, width: CARD_W,
                           zIndex: isDraggingThis ? 20 : isEditing ? 15 : 1,
                         }}
-                        className={`rounded-md border-2 shadow-sm select-none bg-card transition-shadow ${typeCfg.border} ${
+                        className={`rounded-xl border-2 shadow-sm select-none bg-card transition-shadow ${typeCfg.border} ${
                           step.completed ? 'opacity-70' : ''
                         } ${isSourceOfPending ? 'ring-1 ring-primary' : ''} ${
                           isDraggingThis ? 'shadow-xl opacity-90' : ''
@@ -637,7 +637,7 @@ export function WorkflowBoardPage() {
                         onPointerUp={() => handleCardPointerUp(step)}
                       >
                         {/* Header */}
-                        <div className={`flex items-center justify-between px-3 py-2 rounded-t-sm border-b border-border ${typeCfg.header} cursor-grab active:cursor-grabbing`}>
+                        <div className={`flex items-center justify-between px-3 py-2 rounded-t border-b border-border ${typeCfg.header} cursor-grab active:cursor-grabbing`}>
                           <div className="flex items-center gap-1.5" data-no-drag>
                             {/* type selector */}
                             <div className="relative" onClick={(e) => e.stopPropagation()}>
@@ -654,7 +654,7 @@ export function WorkflowBoardPage() {
                                 <span className="text-foreground/70">{typeCfg.label}</span>
                               </button>
                               {typeMenuStep === step.id && (
-                                <div className="absolute top-full left-0 mt-1 bg-card border border-border rounded-md shadow-xl z-50 py-1 min-w-[150px]">
+                                <div className="absolute top-full left-0 mt-1 bg-card border border-border rounded-xl shadow-xl z-50 py-1 min-w-[150px]">
                                   {STEP_TYPE_KEYS.map((t) => (
                                     <button key={t}
                                       onClick={() => { if (selectedWf) updateStep.mutate({ wfId: selectedWf.id, stepId: step.id, stepData: { stepType: t } }); setTypeMenuStep(null); }}
@@ -682,7 +682,7 @@ export function WorkflowBoardPage() {
                                 {statusCfg.label}
                               </button>
                               {statusMenuStep === step.id && (
-                                <div className="absolute top-full left-0 mt-1 bg-card border border-border rounded-md shadow-xl z-50 py-1 min-w-[120px]">
+                                <div className="absolute top-full left-0 mt-1 bg-card border border-border rounded-xl shadow-xl z-50 py-1 min-w-[120px]">
                                   {STEP_STATUS_KEYS.map((st) => (
                                     <button key={st}
                                       onClick={() => { if (selectedWf) updateStep.mutate({ wfId: selectedWf.id, stepId: step.id, stepData: { status: st } }); setStatusMenuStep(null); }}

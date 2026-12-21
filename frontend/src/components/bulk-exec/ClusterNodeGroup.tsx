@@ -30,7 +30,7 @@ export function ClusterNodeGroup({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="p-0.5 rounded-md text-muted-foreground hover:text-foreground"
+          className="p-0.5 rounded-xl text-muted-foreground hover:text-foreground"
           aria-expanded={open}
           aria-label={`${clusterName} 노드 ${open ? '접기' : '펼치기'}`}
         >

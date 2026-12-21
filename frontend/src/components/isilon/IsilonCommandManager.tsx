@@ -12,6 +12,7 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 
@@ -97,13 +98,13 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card rounded-md border border-border shadow-card w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col"
+        className="bg-card rounded-xl border border-border shadow-card w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
@@ -214,7 +215,7 @@ export function IsilonCommandManager({ serverId, onClose }: Props) {
               ) : <span className="text-xs text-muted-foreground">{editing?.isBuiltin ? '기본 명령은 삭제 불가(비활성만)' : ''}</span>}
               <button onClick={save} disabled={!canOperate || createMut.isPending || updateMut.isPending}
                 title={withHint(editing ? '수정 저장' : '추가')} aria-label={ariaWithHint(editing ? '수정 저장' : '추가')}
-                className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
+                className={buttonVariants()}>
                 {(createMut.isPending || updateMut.isPending) && <Loader2 className="w-4 h-4 animate-spin" />}
                 {editing ? '수정 저장' : '추가'}
               </button>

@@ -169,7 +169,7 @@ function ProposalDetail({ p, titles }: { p: DocProposal; titles: Map<string, str
 }
 
 /**
- * AI 정리 제안함 (`/documents/proposals`, D-287) — LLM 이 고른 문서를 묶어 요약·SOP·FAQ·장애 회고 초안을 만든다.
+ * AI 정리 제안함 (`/documents/proposals`, D-292) — LLM 이 고른 문서를 묶어 요약·SOP·FAQ·장애 회고 초안을 만든다.
  * 초안은 사람이 고쳐 승인해야 문서가 되고, 승인하면 메신저 알림 설정을 따른다. LLM 이 죽어도 실패 행으로 남는다.
  */
 export function DocProposalsPage() {

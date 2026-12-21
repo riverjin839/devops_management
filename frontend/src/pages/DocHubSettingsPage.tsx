@@ -21,7 +21,7 @@ import type { DocHubSettings } from '@/types';
 const LABEL = cn(SHEET_TD, 'w-40 whitespace-nowrap font-semibold text-foreground');
 
 /**
- * 문서 연동 (`/documents/settings`, D-288) — 묶음 내보내기·가져오기(폴더 = 문서 위계), 사내 메신저 알림 채널,
+ * 문서 연동 (`/documents/settings`, D-293) — 묶음 내보내기·가져오기(폴더 = 문서 위계), 사내 메신저 알림 채널,
  * draw.io 편집기 주소, Confluence 동기화 설정. 설정 저장은 관리자, 가져오기는 operator 이상.
  */
 export function DocHubSettingsPage() {

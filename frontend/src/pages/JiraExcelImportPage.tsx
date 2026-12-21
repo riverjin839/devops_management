@@ -23,6 +23,7 @@ import { useMyTenants } from '@/hooks/useTenants';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 type ImportMode = 'file' | 'paste';
 
@@ -278,7 +279,7 @@ export function JiraExcelImportPage() {
                 disabled={!canOperate || tenantMissing || planning || saving}
                 title={saveTitle}
                 aria-label={saveAria}
-                className="flex h-8 items-center gap-1.5 px-3 text-sm font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className={cn(buttonVariants(), 'flex')}
               >
                 {planning ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
                 업무 관리에 저장
@@ -498,7 +499,7 @@ export function JiraExcelImportPage() {
           )}
 
           {error && (
-            <div role="alert" className="mt-3 px-3 py-2 rounded-md bg-status-critical/10 border border-status-critical/30 text-sm text-status-critical flex items-start gap-1.5">
+            <div role="alert" className="mt-3 px-3 py-2 rounded-xl bg-status-critical/10 border border-status-critical/30 text-sm text-status-critical flex items-start gap-1.5">
               <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               {error}
             </div>

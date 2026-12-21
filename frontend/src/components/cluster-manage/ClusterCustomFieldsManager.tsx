@@ -153,9 +153,9 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-muted/30">
           <Settings2 className="w-5 h-5 text-primary" />
           <h2 id={titleId} className="text-sm font-semibold">클러스터 커스텀 컬럼 관리</h2>
@@ -332,7 +332,7 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
           </div>
 
           {err && (
-            <div className="px-3 py-2 rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30 text-sm">
+            <div className="px-3 py-2 rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 text-sm">
               {err}
             </div>
           )}

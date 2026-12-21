@@ -31,6 +31,7 @@ import { CheckMatrixHistoryPanel } from '@/components/platform-status/CheckMatri
 import { CronInput } from '@/components/platform-status/CronInput';
 import { useRunFeedback } from '@/components/platform-status/useRunFeedback';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const CATEGORY_LABEL: Record<string, string> = {
   k8s: 'K8S', network: '네트워크', storage: '스토리지', os: 'OS', app: '애플리케이션',
@@ -449,7 +450,7 @@ function TestTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cluster[
               onClick={handlePreview}
               disabled={!canOperate || !clusterId || preview.isPending}
               title={withHint('미리 실행')}
-              className="inline-flex h-8 items-center gap-1.5 px-3 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={buttonVariants()}
             >
               {preview.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
               {preview.isPending ? '실행 중…' : '미리 실행'}
@@ -506,7 +507,7 @@ function ApplyTab({ item, cells }: { item: CheckMatrixItem; cells: CheckMatrixIt
           onClick={runAll}
           disabled={!canOperate || runItem.isPending || cells.length === 0}
           title={withHint('모든 클러스터에서 지금 실행')}
-          className="flex-shrink-0 inline-flex h-7 items-center gap-1.5 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={cn(buttonVariants({ size: 'sm' }), 'flex-shrink-0 h-7')}
         >
           {runItem.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
           전체 실행
@@ -675,7 +676,7 @@ function ApplyRow({ item, cell, timezone, runnable, isCoreBundle }: {
               disabled={!canOperate || runCell.isPending}
               title={withHint(`${cell.clusterName}에서 지금 실행 (실시간 로그)`)}
               aria-label={`${cell.clusterName}에서 지금 실행`}
-              className="inline-flex h-7 items-center gap-1 px-2 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}
             >
               {runCell.isPending ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : <Play className="w-3 h-3" aria-hidden="true" />}
             </button>

@@ -41,7 +41,7 @@ export function ChartVersionsDialog({ open, chartId, currentVersion, versions, o
           <DialogDescription>현재 v{currentVersion}</DialogDescription>
         </DialogHeader>
         {versions.length === 0 ? <EmptyState title="저장된 버전 없음" /> : (
-          <div className="max-h-[50vh] overflow-auto rounded-md border border-border">
+          <div className="max-h-[50vh] overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">

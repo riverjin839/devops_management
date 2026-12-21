@@ -7,6 +7,7 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 from app.services.k8s_audit import best_practice as B
+from app.services.k8s_audit import investigate as I
 from app.services.k8s_audit import service_path as P
 from app.services.k8s_audit import settings as S
 from app.services.k8s_audit import upgrade as U
@@ -55,3 +56,17 @@ def service_path(cluster: Any, kind: str, namespace: str, name: str) -> dict[str
         return P.load(api, kind, namespace, name)
     except Exception as exc:  # noqa: BLE001
         raise AuditError(f"경로 진단 조회 실패: {str(exc)[:300]}") from exc
+
+
+def investigate(db: Session, cluster: Any, kind: str, namespace: str, name: str) -> dict[str, Any]:
+    """근거 수집 + 규칙 발견. 분석기 호출은 비동기라 라우터가 이어서 한다."""
+    if kind not in I.KINDS:
+        raise AuditError("조사는 Deployment·StatefulSet·DaemonSet·Pod·Service 만 지원합니다")
+    api = _client(cluster)
+    try:
+        obj, material = I.load(db, cluster.id, api, kind, namespace, name)
+    except Exception as exc:  # noqa: BLE001
+        raise AuditError(f"조사 대상 조회 실패: {str(exc)[:300]}") from exc
+    findings = I.build_findings(kind, obj, material)
+    return {"material": material, "findings": findings,
+            "context": I.build_context(kind, namespace, name, material, findings)}

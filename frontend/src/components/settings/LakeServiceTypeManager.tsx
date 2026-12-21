@@ -16,6 +16,7 @@ import type {
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const CATEGORIES = ['catalog', 'runtime', 'analytics', 'other'] as const;
 const COLOR_OPTIONS = [
@@ -85,7 +86,7 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
 
       {/* Error/loading/empty */}
       {error && (
-        <div className="rounded-md border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
+        <div className="rounded-xl border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
           <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <div>
             <div className="font-medium">서비스 타입 조회 실패</div>
@@ -96,7 +97,7 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-md border border-status-warning/40 bg-status-warning/5 p-3 flex items-start gap-2 text-sm text-status-warning">
+        <div className="rounded-xl border border-status-warning/40 bg-status-warning/5 p-3 flex items-start gap-2 text-sm text-status-warning">
           <AlertCircle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
           <div className="flex-1">{errorMsg}</div>
           <button type="button" onClick={() => setErrorMsg(null)} aria-label="알림 닫기">
@@ -107,14 +108,14 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
       {isLoading && (
         <div className="space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-12 rounded-md bg-muted/30 animate-pulse" />
+            <div key={i} className="h-12 rounded-xl bg-muted/30 animate-pulse" />
           ))}
         </div>
       )}
 
       {/* Table */}
       {!isLoading && rows.length > 0 && (
-        <div className="border border-border rounded-md overflow-hidden">
+        <div className="border border-border rounded-xl overflow-hidden">
           <table className="w-full text-sm">
             <thead className="text-sm text-foreground bg-muted/40 font-semibold">
               <tr>
@@ -320,8 +321,8 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="서비스 타입 폼">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden />
-      <div className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
+      <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-muted/30">
           <h2 className="text-sm font-semibold">
             {mode === 'create'
@@ -454,7 +455,7 @@ function TypeFormModal({ mode, domain, row, onClose, onError }: TypeFormModalPro
           </button>
           <button
             type="button" onClick={handleSubmit} disabled={pending} autoFocus
-            className="px-4 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 inline-flex h-8 items-center gap-1.5"
+            className={buttonVariants()}
           >
             {pending && <Loader2 className="w-3 h-3 animate-spin" />}
             {mode === 'create' ? '추가' : '저장'}

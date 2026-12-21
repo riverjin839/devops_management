@@ -5,6 +5,8 @@ import { useWorkItemBoardSettings, useUpdateWorkItemBoardSettings } from '@/hook
 import { formatApiError } from '@/lib/utils';
 import type { WorkItemBoardBadgeKey, WorkItemBoardSettings, WorkItemBoardViewKey } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface WorkItemBoardSettingsModalProps {
   open: boolean;
@@ -86,7 +88,7 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
         role="dialog"
         aria-modal="true"
         aria-labelledby="work-item-board-settings-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-md mx-4 max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
@@ -180,7 +182,7 @@ export function WorkItemBoardSettingsModal({ open, onClose }: WorkItemBoardSetti
               취소
             </button>
             <button type="button" onClick={handleSave} disabled={busy}
-              className="ml-auto inline-flex h-8 items-center gap-1.5 px-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className={cn(buttonVariants(), 'ml-auto')}>
               {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
               저장
             </button>

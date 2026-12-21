@@ -42,7 +42,7 @@ export function DebugLogPanel({ pageKey, extra }: Props) {
   const globalOn = !!enabledMap.global;
 
   return (
-    <div className="bg-card border border-status-warning/30 rounded-md overflow-hidden mb-3">
+    <div className="bg-card border border-status-warning/30 rounded-xl overflow-hidden mb-3">
       <div className="flex items-center gap-2 px-3 py-1.5 bg-status-warning/5 border-b border-status-warning/20">
         <Bug className="w-3.5 h-3.5 text-status-warning" />
         <span className="text-xs font-semibold text-status-warning">Debug — {pageKey}</span>

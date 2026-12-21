@@ -73,7 +73,7 @@ export function DocumentsPage() {
   const kind = pickParam(urlParams.kind, ['', ...KINDS], '');
   const state = pickParam(urlParams.state, ['', 'problem', 'ok'], '');
   const query = urlParams.q;
-  // 매트릭스 칸(서비스 × 유형) 필터 — 문서(guide) 행에만 걸린다(D-281)
+  // 매트릭스 칸(서비스 × 유형) 필터 — 문서(guide) 행에만 걸린다(D-286)
   const svc = urlParams.svc;
   const docType = urlParams.type;
   const tree = useGuideTree();

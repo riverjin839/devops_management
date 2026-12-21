@@ -189,7 +189,7 @@ function IssueDialog({ maxDays, onClose }: { maxDays: number; onClose: () => voi
                 지금만 보입니다<InfoHint text="PEP 는 해시만 저장합니다. 잃어버리면 폐기하고 새로 발급하세요." />
               </p>
               <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 break-all rounded-md border border-border bg-secondary/40 px-2 py-1.5 font-mono text-xs">{raw}</code>
+                <code className="min-w-0 flex-1 break-all rounded-xl border border-border bg-secondary/40 px-2 py-1.5 font-mono text-xs">{raw}</code>
                 <button type="button" className={BTN} onClick={() => void copy(raw)}><Copy className="h-4 w-4" aria-hidden />복사</button>
               </div>
             </>

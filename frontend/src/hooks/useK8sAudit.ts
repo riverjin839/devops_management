@@ -50,6 +50,13 @@ export function useK8sServicePath(clusterId: string, kind: string, ns: string, n
   });
 }
 
+/** 상세 서랍 「조사」 — 운영자가 누를 때만 돈다(LLM 호출). 결과는 서랍이 닫힐 때까지 mutation 상태로 든다. */
+export function useK8sInvestigate(clusterId: string, kind: string, ns: string, name: string) {
+  return useMutation({
+    mutationFn: async () => (await k8sAuditApi.investigate(clusterId, kind, ns, name)).data,
+  });
+}
+
 export function useK8sAuditSettings() {
   return useQuery({ queryKey: keys.settings, queryFn: async () => (await k8sAuditApi.settings()).data });
 }

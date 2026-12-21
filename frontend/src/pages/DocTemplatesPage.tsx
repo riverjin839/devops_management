@@ -22,7 +22,7 @@ type Draft = DocTemplateInput & { id?: string };
 const EMPTY: Draft = { name: '', description: '', docType: null, html: '' };
 
 /**
- * 문서 템플릿 (`/documents/templates`, D-284) — 파트가 함께 고쳐 쓰는 템플릿(DB)과 코드에 든 기본 템플릿.
+ * 문서 템플릿 (`/documents/templates`, D-289) — 파트가 함께 고쳐 쓰는 템플릿(DB)과 코드에 든 기본 템플릿.
  * 기본 템플릿은 읽기 전용이라 「복사」로 파트 템플릿을 만들어 고친다. 편집기 「템플릿」 메뉴에 파트 템플릿이 먼저 뜬다.
  */
 export function DocTemplatesPage() {

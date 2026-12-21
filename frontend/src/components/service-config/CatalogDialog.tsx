@@ -185,7 +185,7 @@ export function CatalogDialog({ open, isAdmin, service, serviceLabel, detectedVe
                 <ExpandButton variant="outline" icon={<Plus />} label="새 항목" disabled={readOnly} onClick={() => setSelected('new')}
                   title={readOnly ? '관리자만 항목을 추가할 수 있습니다' : '새 항목'} />
               </div>
-              <ul className="flex-1 overflow-y-auto border border-border rounded-md divide-y divide-border">
+              <ul className="flex-1 overflow-y-auto border border-border rounded-xl divide-y divide-border">
                 {shown.map((i) => (
                   <li key={i.id}>
                     <button type="button" onClick={() => setSelected(i.id)} aria-current={selected === i.id}

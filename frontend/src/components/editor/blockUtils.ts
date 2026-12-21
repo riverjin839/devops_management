@@ -1,4 +1,4 @@
-/** 편집기 블록 보조(D-283) — Mermaid 렌더(번들이 커서 처음 쓸 때만 불러온다, securityLevel strict)·draw.io 파일 읽기. */
+/** 편집기 블록 보조(D-288) — Mermaid 렌더(번들이 커서 처음 쓸 때만 불러온다, securityLevel strict)·draw.io 파일 읽기. */
 let seq = 0;
 let ready: Promise<typeof import('mermaid').default> | null = null;
 

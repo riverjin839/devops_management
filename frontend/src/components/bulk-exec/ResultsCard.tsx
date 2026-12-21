@@ -55,7 +55,7 @@ export function ResultsCard({
           <div className="flex items-center bg-secondary/60 rounded-xl p-[2px] gap-px" role="group" aria-label="결과 보기 방식">
             <button type="button" onClick={() => setResultView('summary')}
               aria-pressed={resultView === 'summary'}
-              className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors ${
+              className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-xl transition-colors ${
                 resultView === 'summary' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}
               title="모든 노드 한 줄 요약">
@@ -63,7 +63,7 @@ export function ResultsCard({
             </button>
             <button type="button" onClick={() => setResultView('detail')}
               aria-pressed={resultView === 'detail'}
-              className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md transition-colors ${
+              className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-xl transition-colors ${
                 resultView === 'detail' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}
               title="호스트별 stdout/stderr 전체">

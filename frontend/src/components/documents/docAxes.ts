@@ -1,7 +1,7 @@
 import { SERVICE_BY_KEY, SERVICE_CATALOG } from '@/components/services/serviceCatalog';
 import type { DocType } from '@/types';
 
-/** 문서 유형(D-281) — 값 원천은 backend services/guide_access.DOC_TYPES */
+/** 문서 유형(D-286) — 값 원천은 backend services/guide_access.DOC_TYPES */
 export const DOC_TYPE_LABEL: Record<DocType, string> = {
   sop: 'SOP', history: '작업 이력', incident: '장애 대응', ops: '운영 작업',
   design: '설계', meeting: '회의', etc: '기타',

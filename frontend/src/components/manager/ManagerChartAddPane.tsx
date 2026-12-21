@@ -40,7 +40,7 @@ function Seg<T extends string>({ value, onChange, options, label }: { value: T; 
 
 function Kv({ rows }: { rows: [string, React.ReactNode][] }) {
   return (
-    <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-md border border-border px-3 py-2 text-xs">
+    <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-xl border border-border px-3 py-2 text-xs">
       {rows.map(([k, v]) => [
         <dt key={`k-${k}`} className="text-muted-foreground">{k}</dt>,
         <dd key={`v-${k}`} className="min-w-0 break-all">{v}</dd>,
@@ -74,7 +74,7 @@ function GrafanaConnection() {
     }
   };
   return (
-    <div className="rounded-md border border-border">
+    <div className="rounded-xl border border-border">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <span className="font-semibold">Grafana 연결</span>
@@ -230,7 +230,7 @@ export function ManagerChartAddPane({ open, onClose }: { open: boolean; onClose:
 
             {info && (
               <>
-                {info.error && <div role="alert" className="rounded-md border border-status-critical/40 px-3 py-2 text-sm text-status-critical">{info.error}</div>}
+                {info.error && <div role="alert" className="rounded-xl border border-status-critical/40 px-3 py-2 text-sm text-status-critical">{info.error}</div>}
                 <div className="flex flex-col gap-1">
                   <span className={LABEL}>읽은 정보</span>
                   <Kv rows={[
@@ -274,13 +274,13 @@ export function ManagerChartAddPane({ open, onClose }: { open: boolean; onClose:
 
                 <fieldset className="flex flex-col gap-1.5">
                   <legend className={cn(LABEL, 'mb-1')}>표시 방식</legend>
-                  <label className={cn('flex items-start gap-2 rounded-md border border-border px-3 py-2', !liveOk && 'opacity-60')}>
+                  <label className={cn('flex items-start gap-2 rounded-xl border border-border px-3 py-2', !liveOk && 'opacity-60')}>
                     <input type="radio" name="gf-mode" className="mt-1" checked={mode === 'live'} disabled={!liveOk} onChange={() => setMode('live')} />
                     <span className="flex flex-1 items-center gap-1 text-sm">실시간 — PEP 가 그림 (기본)
                       <InfoHint text="Grafana 에서 이 패널의 쿼리만 가져오고, 백엔드가 주기마다 Grafana 조회 API 로 질의해 다른 차트와 같은 모양으로 그립니다. 사용자 Grafana 로그인이 필요 없습니다." />
                     </span>
                   </label>
-                  <label className="flex items-start gap-2 rounded-md border border-border px-3 py-2">
+                  <label className="flex items-start gap-2 rounded-xl border border-border px-3 py-2">
                     <input type="radio" name="gf-mode" className="mt-1" checked={mode === 'embed'} onChange={() => setMode('embed')} />
                     <span className="flex flex-1 flex-wrap items-center gap-1 text-sm">Grafana 임베드 (예비)
                       <InfoHint text="직접 그릴 수 없는 패널(히트맵·표·변환·수식)을 Grafana 화면 그대로 띄우고 refresh 로 갱신합니다. Grafana 의 allow_embedding, 사용자 로그인(또는 익명 보기), PEP 웹 서버 CSP frame-src 에 Grafana 주소가 필요합니다." />

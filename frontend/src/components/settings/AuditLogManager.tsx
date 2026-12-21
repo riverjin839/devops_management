@@ -70,7 +70,7 @@ function StatusBadge({ status }: { status: string }) {
       ? 'bg-secondary text-muted-foreground border-border'
       : 'bg-status-critical/15 text-status-critical border-status-critical/30';
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-sm font-medium border rounded-md ${cls}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 text-sm font-medium border rounded-xl ${cls}`}>
       {status}
     </span>
   );
@@ -308,7 +308,7 @@ export function AuditLogManager() {
           type="button"
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page <= 1 || isFetching}
-          className="px-3 py-1 text-sm bg-secondary border border-border rounded-md hover:bg-muted disabled:opacity-50"
+          className="px-3 py-1 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50"
         >
           이전
         </button>
@@ -317,7 +317,7 @@ export function AuditLogManager() {
           type="button"
           onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           disabled={page >= totalPages || isFetching}
-          className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-md hover:bg-muted disabled:opacity-50"
+          className="inline-flex items-center h-7 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted disabled:opacity-50"
         >
           다음
         </button>

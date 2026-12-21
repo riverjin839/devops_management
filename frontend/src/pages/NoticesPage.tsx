@@ -13,6 +13,7 @@ import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/share
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useDeleteNotice, useNotices, useSaveNotice } from '@/hooks/useNotices';
 import type { Notice, NoticeInput, NoticeKind } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 const KINDS: NoticeKind[] = ['점검', '장애', '안내'];
 const KIND_CLS: Record<NoticeKind, string> = {
@@ -20,7 +21,7 @@ const KIND_CLS: Record<NoticeKind, string> = {
   점검: 'border-status-warning/40 text-status-warning',
   장애: 'border-status-critical/40 text-status-critical',
 };
-const INPUT = 'h-8 w-full rounded-xl border border-border bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const INPUT = cn(fieldClass, 'h-8 w-full px-2.5');
 const ymd = (iso: string) => iso.slice(0, 10);
 
 function KindChip({ kind }: { kind: NoticeKind }) {

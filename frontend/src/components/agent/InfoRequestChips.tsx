@@ -71,8 +71,8 @@ function PasteModal({
   const meta = KIND_META[request.kind];
   const label = request.kind === 'github_code' ? '관련 코드' : request.kind === 'logs' ? '로그' : '설정 값';
   return (
-    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label={meta.label}>
-      <div className="bg-card border border-border rounded-md shadow-lg w-full max-w-lg p-5 space-y-3">
+    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-label={meta.label}>
+      <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-lg p-5 space-y-3">
         <h3 className="text-sm font-semibold">{meta.label}</h3>
         <p className="text-xs text-muted-foreground whitespace-pre-wrap">요청 사유: {request.detail || '(설명 없음)'}</p>
         <textarea
@@ -127,8 +127,8 @@ function HistorySearchModal({
   };
 
   return (
-    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-label="트러블슈팅 이력 첨부">
-      <div className="bg-card border border-border rounded-md shadow-lg w-full max-w-lg p-5 space-y-3 max-h-[80vh] overflow-y-auto">
+    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-label="트러블슈팅 이력 첨부">
+      <div className="bg-card border border-border rounded-xl shadow-lg w-full max-w-lg p-5 space-y-3 max-h-[80vh] overflow-y-auto">
         <h3 className="text-sm font-semibold">트러블슈팅 이력 첨부</h3>
         <p className="text-xs text-muted-foreground whitespace-pre-wrap">요청 사유: {request.detail || '(설명 없음)'}</p>
         <div className="flex gap-2">

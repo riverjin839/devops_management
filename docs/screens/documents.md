@@ -8,7 +8,7 @@
 
 > **2026-12-18 — 문서 허브 1단계**(설계 `docs/02-design/documents-hub` §5): 문서(WorkGuide)·시트 표를 **문서 종류 전체를 한 표로 보는 색인**으로 바꿨다(`GET /docs/index`). 서비스×유형 매트릭스·`work_guides` 축 컬럼은 §7 결정(서비스 축 출처·유형 목록·본문 모델) 뒤로 미룬다. `/docs` 는 여기로 redirect.
 
-> **2026-12-20 — 문서 허브 고도화(D-281~D-288)**: 머리 아래 하위 화면 탭(`DocsNav` — 문서·템플릿·작업·장애·AI 정리·연동). 왼쪽 「문서 트리」(끌어 놓아 상위 변경, 나만 보기 문서는 자물쇠)와 「서비스 × 유형」 매트릭스(칸 = 표 필터 `?svc=&type=`)를 넣고, 표 열을 제목·종류·위치(트리 경로)·유형·서비스·상태·작성자·출처·수정일로 바꿨다. 작성자를 가린 문서는 작성자 칸이 비고 hover 에 「작성자 비공개」.
+> **2026-12-20 — 문서 허브 고도화(D-286~D-293)**: 머리 아래 하위 화면 탭(`DocsNav` — 문서·템플릿·작업·장애·AI 정리·연동). 왼쪽 「문서 트리」(끌어 놓아 상위 변경, 나만 보기 문서는 자물쇠)와 「서비스 × 유형」 매트릭스(칸 = 표 필터 `?svc=&type=`)를 넣고, 표 열을 제목·종류·위치(트리 경로)·유형·서비스·상태·작성자·출처·수정일로 바꿨다. 작성자를 가린 문서는 작성자 칸이 비고 hover 에 「작성자 비공개」.
 
 - **파일**: `frontend/src/pages/DocumentsPage.tsx` (+ `frontend/src/components/documents/` 의 `ConfluenceImportModal`, `ConfluenceExportDialog`, `ConfluenceDocsSettingsDialog`, `ConfluencePullConfirm`, `SyncStatusBadge` · 다시 가져오기 흐름 `hooks/useGuardedPull.ts`) · 색인 `hooks/useDocIndex.ts`(`useDocIndex`·`useDocIndexSummary`)
 - **목적 / UX**: 흩어진 문서 종류 — 문서(WorkGuide)·시트·위키 페이지·위키 원본·운영 리포트(범위별 최신 1건) — 를 한 시트로 모아 찾고, 문서는 Confluence 가져오기/게시/재동기화를 실행한다. 종류마다 원래 목록 화면과 같은 가시 범위(테넌트·클러스터)를 따른다. 문서 작성·수정은 `/documents/guide/new`·`/documents/guide/:id/edit`(D-278), 그 밖의 종류는 원래 화면에서 한다.

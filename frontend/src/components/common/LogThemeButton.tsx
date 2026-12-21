@@ -81,12 +81,12 @@ export function LogThemeButton() {
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
             style={{ position: 'fixed', top: pos.top, right: pos.right }}
-            className="z-50 w-64 max-h-[80vh] overflow-y-auto rounded-md border border-border bg-card shadow-lg p-3 space-y-3 text-xs"
+            className="z-50 w-64 max-h-[80vh] overflow-y-auto rounded-xl border border-border bg-card shadow-lg p-3 space-y-3 text-xs"
           >
             {/* mode */}
             <div>
               <p className="text-muted-foreground mb-1">적용 기준</p>
-              <div className="flex items-center bg-secondary/60 rounded-md p-[2px] gap-px">
+              <div className="flex items-center bg-secondary/60 rounded-xl p-[2px] gap-px">
                 {(['auto', 'dev', 'ops'] as TerminalMode[]).map((m) => (
                   <button
                     key={m}

@@ -74,7 +74,7 @@ export function BatchJobClusterGroup({
   const health = aggregateCronHealth(allClusterJobs);
 
   return (
-    <div className={`border rounded-md overflow-hidden transition-colors ${GROUP_BORDER[health]}`}>
+    <div className={`border rounded-xl overflow-hidden transition-colors ${GROUP_BORDER[health]}`}>
       <button
         type="button"
         onClick={onToggleCollapsed}

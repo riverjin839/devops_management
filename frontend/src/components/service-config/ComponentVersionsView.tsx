@@ -28,7 +28,7 @@ export function VersionChip({ data }: { data: ServiceComponentVersions | undefin
   const text = data.distinct > 1 ? `${data.primary} · ${data.distinct}가지 버전` : data.primary;
   return (
     <span title={warn ? data.skew.map((s) => s.message).join('\n') : `대표 버전 ${data.primary}`}
-      className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-mono ${warn
+      className={`inline-flex items-center px-2 py-0.5 rounded-xl border text-xs font-mono ${warn
         ? 'border-status-warning text-status-warning' : 'border-border text-muted-foreground'}`}>
       {text}
     </span>

@@ -142,7 +142,7 @@ export function SchemaHealthPanel() {
             {data.bootRepair?.ran && (
               <div className="mb-3 text-xs">
                 {(data.bootRepair.failures?.length ?? 0) > 0 ? (
-                  <div className="rounded-md border border-status-critical/40 bg-status-critical-soft p-2.5 space-y-1">
+                  <div className="rounded-xl border border-status-critical/40 bg-status-critical-soft p-2.5 space-y-1">
                     <p className="font-medium text-status-critical">
                       부팅 시 자동 복구가 일부 실패했습니다 — 아래 &quot;복구&quot; 버튼으로 다시 시도하세요.
                     </p>

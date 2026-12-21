@@ -76,7 +76,7 @@ export function SheetVersionsDialog({ open, docId, currentVersion, onClose, befo
         ) : items.length === 0 ? (
           <EmptyState title="저장된 이전 버전 없음" />
         ) : (
-          <div className="max-h-[50vh] overflow-auto rounded-md border border-border">
+          <div className="max-h-[50vh] overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -143,7 +143,7 @@ function DiffTable({ diff, onBack }: { diff: SheetDiff; onBack: () => void }) {
         </p>
       )}
       {diff.changes.length === 0 ? <EmptyState title="셀 변경 없음" /> : (
-        <div className="max-h-[55vh] overflow-auto rounded-md border border-border">
+        <div className="max-h-[55vh] overflow-auto rounded-xl border border-border">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-card">
               <tr className="border-b border-border text-left text-xs text-muted-foreground">

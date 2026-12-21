@@ -28,7 +28,7 @@ const STATUS_META: Record<DiagStatus, { label: string; cls: string }> = {
 
 function StatusChip({ status }: { status: DiagStatus }) {
   const m = STATUS_META[status] ?? STATUS_META.offline;
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-medium ${m.cls}`}>{m.label}</span>;
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-xl border text-xs font-medium ${m.cls}`}>{m.label}</span>;
 }
 
 function SectionCard({

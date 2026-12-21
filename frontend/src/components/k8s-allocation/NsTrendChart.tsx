@@ -10,6 +10,7 @@ import type { EffRange } from './effUtils';
 import { SegTabs } from './primitives';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { CHART_TOOLTIP_PROPS, chartAxisTick, CHART_LEGEND_PROPS } from '@/lib/chartTokens';
 
 const fmtT = (t: number, range: EffRange) => {
   const d = new Date(t * 1000);
@@ -82,13 +83,13 @@ export function NsTrendChart({ clusterId, range, metric, namespace, onNamespace 
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={data} margin={{ left: 4, right: 12, top: 8, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} minTickGap={24} />
-                <YAxis tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} unit={` ${unit}`} width={64} />
+                <XAxis dataKey="label" tick={chartAxisTick()} minTickGap={24} />
+                <YAxis tick={chartAxisTick()} unit={` ${unit}`} width={64} />
                 <RechartsTooltip
                   formatter={(v: number, name) => [`${v} ${unit}`, name === 'req' ? 'request' : name === 'use' ? '실사용' : name === 'quota' ? 'Quota 한도' : 'Quota 사용']}
-                  contentStyle={{ fontSize: 12, borderRadius: 8, background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', border: '1px solid hsl(var(--border))' }}
+                  {...CHART_TOOLTIP_PROPS}
                 />
-                <Legend wrapperStyle={{ fontSize: 12 }} formatter={(v) => (v === 'req' ? 'request' : v === 'use' ? '실사용' : v === 'quota' ? 'Quota 한도' : 'Quota 사용')} />
+                <Legend {...CHART_LEGEND_PROPS} formatter={(v) => (v === 'req' ? 'request' : v === 'use' ? '실사용' : v === 'quota' ? 'Quota 한도' : 'Quota 사용')} />
                 <Line type="monotone" dataKey="req" stroke="hsl(var(--chart-1))" dot={false} strokeWidth={2} connectNulls />
                 <Line type="monotone" dataKey="use" stroke="hsl(var(--chart-2))" dot={false} strokeWidth={2} connectNulls />
                 {showQuota && hasQuota && <Line type="stepAfter" dataKey="quota" stroke="hsl(var(--chart-3))" dot={false} strokeDasharray="6 3" connectNulls />}

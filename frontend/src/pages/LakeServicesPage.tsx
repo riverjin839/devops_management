@@ -127,7 +127,7 @@ export function LakeServicesPage() {
 
           {/* Error state */}
           {error && (
-            <div className="rounded-md border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
+            <div className="rounded-xl border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="font-medium">LAKE 서비스 조회 실패</div>
@@ -142,7 +142,7 @@ export function LakeServicesPage() {
           {isLoading && (
             <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
               {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="block w-full h-32 rounded-md" />
+                <Skeleton key={i} className="block w-full h-32 rounded-xl" />
               ))}
             </div>
           )}

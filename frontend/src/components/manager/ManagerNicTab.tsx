@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useNicInventory } from '@/hooks/useNicWatch';
 import { BTN, SHEET_TD, SHEET_TH, serviceHref, sortClusters } from './shared';
 import type { ManagerCluster, NicInventoryRow, NicLevel } from '@/types';
+import { fieldClass } from '@/components/ui/input';
 
 type ColKey = 'node' | 'bond' | 'iface' | 'vendor' | 'ringCur' | 'ringMax' | 'ch' | 'rate' | 'hash' | 'miimon' | 'agg' | 'chg' | 'link';
 interface Sort { key: ColKey | null; dir: 1 | -1 }
@@ -131,8 +132,8 @@ function nodeRuns(nodes: string[]): string[] {
 }
 
 const ITEM = 'flex cursor-pointer select-none items-center gap-2 rounded-lg px-2.5 py-1.5 text-foreground outline-none data-[highlighted]:bg-secondary';
-const MENU = 'z-50 max-h-[60vh] min-w-40 overflow-y-auto rounded-md border border-border bg-card p-1 text-sm shadow-md';
-const INPUT = 'h-8 rounded-xl border border-border bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const MENU = 'z-50 max-h-[60vh] min-w-40 overflow-y-auto rounded-xl border border-border bg-card p-1 text-sm shadow-md';
+const INPUT = cn(fieldClass, 'h-8 px-2.5');
 
 function ClusterPicker({ clusters, value, onChange }: { clusters: ManagerCluster[]; value: ManagerCluster | undefined; onChange: (id: string) => void }) {
   return (
@@ -428,7 +429,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
         {inv.isError ? (
           <EmptyState title="NIC 인벤토리를 읽지 못했습니다" action={{ label: '다시 시도', onClick: () => void inv.refetch() }} />
         ) : inv.isLoading ? (
-          <div className="m-4 h-48 animate-pulse rounded-md bg-secondary" />
+          <div className="m-4 h-48 animate-pulse rounded-xl bg-secondary" />
         ) : !all.length ? (
           <EmptyState title="NIC 보고 없음" action={{ label: 'SSH 로 수집', onClick: () => navigate(serviceHref(cluster.id, 'nic')) }} />
         ) : view === 'diff' ? (

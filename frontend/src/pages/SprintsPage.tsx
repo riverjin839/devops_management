@@ -12,6 +12,7 @@ import {
 } from '@/hooks/useSprints';
 import type { Sprint, SprintStatus, SprintCreate, SprintUpdate } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 /**
  * 모달 제출 값 — 수정 payload(`SprintUpdate`, 비운 선택 필드는 `null` — D-144)에 생성 필수 필드를 확정한 모양.
@@ -90,8 +91,8 @@ function SprintModal({
   const setWeeks = (n: number) => setForm((f) => ({ ...f, endDate: addDaysStr(f.startDate, n * 7 - 1) }));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="bg-card border border-border rounded-md w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="bg-card border border-border rounded-xl w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
           <h2 id={titleId} className="font-semibold flex items-center gap-2"><Rocket className="w-4 h-4 text-primary" />{initial ? '스프린트 수정' : '새 스프린트'}</h2>
           <button onClick={onClose} aria-label="닫기" className="p-1 rounded-lg hover:bg-secondary text-muted-foreground"><X className="w-4 h-4" /></button>
@@ -200,7 +201,7 @@ function SprintModal({
             onClick={submit}
             disabled={!canSubmit}
             title={withHint(initial ? '저장' : '생성')}
-            className="px-4 text-sm rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground inline-flex h-8 items-center gap-1.5 disabled:opacity-50"
+            className={buttonVariants()}
           >
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
             {initial ? '저장' : '생성'}
@@ -227,8 +228,8 @@ function CarryOverModal({
   const remaining = source.totalItems - source.doneItems;
   const { canOperate, withHint } = useCanOperate();
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="bg-card border border-border rounded-md w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="bg-card border border-border rounded-xl w-full max-w-md shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
           <h2 id={titleId} className="font-semibold flex items-center gap-2"><ArrowRightLeft className="w-4 h-4 text-primary" />미완료 이월</h2>
           <button onClick={onClose} aria-label="닫기" className="p-1 rounded-lg hover:bg-secondary text-muted-foreground"><X className="w-4 h-4" /></button>
@@ -291,7 +292,7 @@ function SprintCard({
   // 쓰기는 operator 이상(서버 require_operator, 업무 항목과 같은 기준) — 숨기지 않고 비활성 + 사유(D-145).
   const { canOperate, withHint, ariaWithHint } = useCanOperate();
   return (
-    <div className="bg-card border border-border rounded-md p-3 flex flex-col gap-2">
+    <div className="bg-card border border-border rounded-xl p-3 flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-0.5">

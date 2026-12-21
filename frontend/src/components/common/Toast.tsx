@@ -220,7 +220,7 @@ function ToastCard({ toast, onDismiss }: { toast: Toast; onDismiss: (id: string)
   const rid = extractRequestId(toast.description);
   return (
     <div
-      className={`${toast.leaving ? 'toast-exit' : 'toast-enter'} pointer-events-auto w-[360px] max-w-[calc(100vw-2rem)] shadow-lg rounded-md border border-border overflow-hidden bg-card`}
+      className={`${toast.leaving ? 'toast-exit' : 'toast-enter'} pointer-events-auto w-[360px] max-w-[calc(100vw-2rem)] shadow-lg rounded-xl border border-border overflow-hidden bg-card`}
       role="status"
     >
       <div className="flex items-start gap-2 px-3 py-2.5">

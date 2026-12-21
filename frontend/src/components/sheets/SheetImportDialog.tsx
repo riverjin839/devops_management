@@ -123,7 +123,7 @@ export function SheetImportDialog({ open, onClose, target, onImported, beforeImp
           )}
 
           {report && (
-            <div className="overflow-hidden rounded-md border border-border">
+            <div className="overflow-hidden rounded-xl border border-border">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-xs text-muted-foreground">

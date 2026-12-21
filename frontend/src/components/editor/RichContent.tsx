@@ -20,7 +20,7 @@ const ALLOWED_TAGS = [
 ];
 const ALLOWED_ATTR = [
   'href', 'title', 'alt', 'src', 'target', 'rel', 'class', 'style', 'data-checked', 'colwidth', 'colspan', 'rowspan', 'data-callout', 'open',
-  // 삽입 블록(D-283) — 값은 그대로 두고 아래 hydrateEmbeds 가 안전한 방식으로 그린다
+  // 삽입 블록(D-288) — 값은 그대로 두고 아래 hydrateEmbeds 가 안전한 방식으로 그린다
   'data-html-embed', 'data-html', 'data-mermaid', 'data-code', 'data-drawio', 'data-xml', 'data-svg', 'data-width', 'data-height',
 ];
 

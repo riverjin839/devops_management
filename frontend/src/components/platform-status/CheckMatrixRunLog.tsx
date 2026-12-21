@@ -20,7 +20,7 @@ function RunRow({
     <li>
       <button
         onClick={onClick}
-        className={`w-full text-left px-2.5 py-2 rounded-md border transition-colors ${
+        className={`w-full text-left px-2.5 py-2 rounded-xl border transition-colors ${
           selected ? 'border-primary bg-secondary' : 'border-transparent hover:bg-muted/50'
         }`}
       >
@@ -114,7 +114,7 @@ function CommandTrace({
         const failed = c.exitCode != null && c.exitCode !== 0;
         const expanded = open === i;
         return (
-          <li key={i} className="rounded-md border border-border overflow-hidden">
+          <li key={i} className="rounded-xl border border-border overflow-hidden">
             <button
               onClick={() => setOpen(expanded ? null : i)}
               className="w-full text-left px-2.5 py-2 bg-secondary/30 hover:bg-secondary/60 transition-colors"
@@ -191,7 +191,7 @@ export function CheckMatrixRunDetailView({ runId }: { runId: string }) {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-md border border-border bg-secondary/30 p-3 space-y-2">
+      <section className="rounded-xl border border-border bg-secondary/30 p-3 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <RunStateBadge state={run.runState} />
           {run.status && <StatusBadge variant={run.status} size="sm" />}
@@ -213,7 +213,7 @@ export function CheckMatrixRunDetailView({ runId }: { runId: string }) {
           {run.durationMs != null && <span className="tabular-nums">소요 {run.durationMs}ms</span>}
         </div>
         {needsExplanation ? (
-          <div className="flex items-start gap-2 rounded-md border border-status-warning/40 bg-status-warning-soft px-2.5 py-2">
+          <div className="flex items-start gap-2 rounded-xl border border-status-warning/40 bg-status-warning-soft px-2.5 py-2">
             <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0 text-status-warning" />
             <div className="min-w-0 space-y-0.5">
               {run.message && <p className="text-sm break-all">{run.message}</p>}

@@ -1647,15 +1647,15 @@ export interface WorkGuide {
   /** synced(동일) / modified(PEP 수정 후 미게시) / error(동기화 실패) — 미연결이면 null */
   confluenceSyncStatus?: 'synced' | 'modified' | 'error' | null;
   confluenceSyncError?: string | null;
-  /** 문서 허브 축(D-281) — 유형·서비스 카탈로그 key */
+  /** 문서 허브 축(D-286) — 유형·서비스 카탈로그 key */
   docType?: DocType | null;
   serviceKey?: string | null;
-  /** 공개 범위(D-282) — private 은 소유자·admin 만 본다 */
+  /** 공개 범위(D-287) — private 은 소유자·admin 만 본다 */
   visibility: DocVisibility;
   /** false 면 소유자·admin 이 아닌 사람에게 작성자를 가린다 */
   showAuthor: boolean;
   createdBy?: string | null;
-  /** 작업·장애 기록에서 정리한 문서면 그 업무 id(D-286) */
+  /** 작업·장애 기록에서 정리한 문서면 그 업무 id(D-291) */
   workItemId?: string | null;
   /** 작성자를 가려서 author·createdBy 가 비어 왔다 */
   authorHidden?: boolean;
@@ -8122,7 +8122,7 @@ export interface DocIndexRow {
   openUrl: string;
   /** 원래 화면(편집·전용 기능) */
   originUrl: string;
-  /** 문서 허브 축(D-281) — 문서(guide)만 값이 있다 */
+  /** 문서 허브 축(D-286) — 문서(guide)만 값이 있다 */
   docType: DocType | null;
   serviceKey: string | null;
   parentId: string | null;
@@ -8185,6 +8185,21 @@ export interface K8sPathChain {
   nodes: { kind: string; label: string; result: K8sPathResult }[];
 }
 export interface K8sPathResponse { kind: string; namespace: string; name: string; chains: K8sPathChain[]; error: string | null }
+export type K8sInvestigateSource = 'relations' | 'events' | 'logs' | 'changes' | 'path';
+export interface K8sInvestigateFinding { title: string; evidence: string; source: K8sInvestigateSource; level: 'crit' | 'warn' | 'info' }
+export interface K8sInvestigateResponse {
+  target: { kind: string; namespace: string; name: string };
+  conclusion: string;
+  severity: 'critical' | 'warning' | 'info' | null;
+  confidence: number | null;
+  analyzedBy: string | null;
+  degraded: boolean;
+  degradedReason: string | null;
+  actions: string[];
+  findings: K8sInvestigateFinding[];
+  errors: string[];
+  investigatedAt: string;
+}
 export interface McpTool { name: string; description: string; allowed: boolean }
 export interface McpSettings {
   enabled: boolean;

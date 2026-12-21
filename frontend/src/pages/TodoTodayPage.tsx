@@ -19,6 +19,8 @@ import { MacCard } from '@/components/ui/MacCard';
 import { stripHtml, formatApiError } from '@/lib/utils';
 import { isAssignedTo, isMyDueTodo, itemDateKey } from '@/lib/workItems';
 import type { WorkItem, KanbanStatus } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 function todayStr(): string {
@@ -144,14 +146,14 @@ function ItemCard({ item, busy, onToggleDone, onOpen }: ItemProps) {
   const done = item.kanbanStatus === 'done';
   return (
     // D-165: 카드 전체 <div onClick> 대신 제목 버튼이 카드 면적을 덮는다(stretched button) — 키보드로 열 수 있다.
-    <div className="group relative rounded-md border border-border bg-card hover:border-primary/30 focus-within:border-primary/40 p-2 transition-colors">
+    <div className="group relative rounded-xl border border-border bg-card hover:border-primary/30 focus-within:border-primary/40 p-2 transition-colors">
       <div className="flex items-start gap-2">
         <CompleteBtn item={item} busy={busy} onToggleDone={onToggleDone} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 mb-1">
             <PriorityDot priority={item.priority} />
             <button type="button" onClick={() => onOpen(item)} title={`${displayTitle(item)} 상세 열기`}
-              className={`min-w-0 text-left text-sm font-medium truncate focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-primary/50 ${done ? 'line-through text-muted-foreground' : ''}`}>
+              className={`min-w-0 text-left text-sm font-medium truncate focus-visible:outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-primary/50 ${done ? 'line-through text-muted-foreground' : ''}`}>
               {displayTitle(item)}
             </button>
           </div>
@@ -217,7 +219,7 @@ function Section({
           aria-expanded={open}
           aria-label={open ? `${title} 접기` : `${title} 펼치기`}
           title={open ? '접기' : '펼치기'}
-          className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+          className="p-1 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
         >
           <ChevronRight className={`w-4 h-4 transition-transform ${open ? 'rotate-90' : ''}`} />
         </button>
@@ -460,7 +462,7 @@ export function TodoTodayPage() {
                 disabled={createSprint.isPending || !canOperate}
                 title={withHint('2주 스프린트 시작')}
                 aria-label={ariaWithHint('2주 스프린트 시작')}
-                className="flex h-8 items-center gap-1.5 px-4 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className={cn(buttonVariants(), 'flex')}
               >
                 {createSprint.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                 2주 스프린트 시작
