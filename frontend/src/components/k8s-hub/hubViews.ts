@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  Boxes, Gauge, Activity, ScrollText, Zap, ClipboardCheck,
+  Boxes, Gauge, ScrollText, Zap, ClipboardCheck,
   KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radar, Layers, Server, ScanSearch, Sparkles, HeartPulse, History,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
@@ -17,7 +17,6 @@ import { EtcdCtlPage } from '@/pages/EtcdCtlPage';
 import { K8sInspectorPage } from '@/pages/K8sInspectorPage';
 import { AiDiagnosePage } from '@/pages/AiDiagnosePage';
 import { ServiceConfigPage } from '@/pages/ServiceConfigPage';
-import { PodBottleneckPage } from '@/pages/PodBottleneckPage';
 import { TcpdumpPage } from '@/pages/TcpdumpPage';
 import { K9sPage } from '@/pages/K9sPage';
 import { NodeSshPage } from '@/pages/NodeSshPage';
@@ -100,7 +99,6 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'ai-diagnose', category: 'checks', label: 'AI 진단', icon: Sparkles, navKey: '/daily-check/review', component: AiDiagnosePage },
   // 옛 하루 점검 AI 리뷰 — 탭에서 빼고 링크로만(옛 `/daily-check/review` 리다이렉트가 여기로 온다).
   { id: 'review', category: 'diagnose', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
-  { id: 'bottleneck', category: 'diagnose', label: '파드 병목 진단', icon: Activity, navKey: '/pod-bottleneck', component: PodBottleneckPage },
   { id: 'services', category: 'config', label: '서비스 구성', icon: Layers, navKey: '/k8s-services', component: ServiceConfigPage },
   { id: 'rbac', category: 'config', label: '접근 권한', icon: KeyRound, navKey: '/k8s-rbac', component: K8sRbacPage },
   { id: 'node-labels', category: 'config', label: '노드 라벨', icon: Tags, navKey: '/node-labels', component: NodeLabelsPage },

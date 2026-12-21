@@ -59,7 +59,6 @@ from app.models.check_definitions import (
 from app.models.lake_service import LakeService, LakeServiceCheck
 from app.models.lake_service_type import LakeServiceType
 from app.models.service_category import ServiceCategory
-from app.models.bottleneck_run import BottleneckRun
 from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
@@ -188,7 +187,6 @@ __all__ = [
     "LakeServiceCheck",
     "LakeServiceType",
     "ServiceCategory",
-    "BottleneckRun",
     "OpsCheckRun",
     "OpsCheckRunItem",
     "OsParamChange",

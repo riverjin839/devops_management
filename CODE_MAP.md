@@ -124,7 +124,6 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 | 클러스터 상세(종합 상태+원인) | `backend/app/routers/clusters.py`(`/status-breakdown`) + `services/cluster_status_service.py`(`recompute()` 단일 롤업) → 화면 제거(2026-12-19) |
 | K8s 실시간 이벤트 (kubewatch) | `backend/app/routers/k8s_events.py`(수신 직후 `analysis_hook.maybe_enqueue_analysis_for_k8s_event` 훅 + `/{id}/analysis`,`/analyze`, 심각도별 건수 `/stats`, 목록 `has_more`·키셋 `cursor` — `services/list_cursor.py`, 알람 목록 `/observability/alerts` 도 같은 커서) + `services/k8s_event_classifier.py` → 화면 제거(2026-12-15) |
 | Observability 지표 대시보드 (kube-prometheus-stack) | `backend/app/routers/observability.py`(조회 4종 `_visible_cluster` 테넌트 판정 — `cluster_id` 없으면 admin 만·그 외 422, 응답 `errors[]`·`stale`·`snapshot_age_sec`; 카탈로그 `POST`·`PUT`·`DELETE /modules`·`/metrics`(+`?include_disabled`, 감사 `observability.module.*`·`observability.metric.*`), `GET /metrics/{id}`, `POST /metrics/preview`(PromQL 미리 조회), `GET`·`PUT /settings`) + `services/observability/catalog_seed.py` · `services/observability/view_settings.py`(AppSetting `observability.settings.stale_minutes`) · `services/alertmanager_service.py` · `services/prometheus_service.py`(rules/targets/status) + `models/observability.py` → 화면 제거(2026-12-15) |
-| Pod 병목 진단 | `backend/app/routers/bottleneck.py`(`POST /run` · SSE `POST /run/stream`) + `services/bottleneck_probes/` → `frontend/src/pages/PodBottleneckPage.tsx` · `PodBottleneckDetailPage.tsx` |
 
 ### K8s 운영 / 리소스
 | 기능 | 위치 |
