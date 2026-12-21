@@ -9,6 +9,7 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { StepSlide } from '@/components/common/StepSlide';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // ── Provider / Environment Types ────────────────────────────────────────────
 interface ProviderOption {
@@ -202,10 +203,10 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={handleClose} />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={handleClose} />
 
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-           className="relative bg-card border border-border rounded-md shadow-card w-full max-w-3xl mx-4 overflow-hidden max-h-[90vh]">
+           className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-3xl mx-4 overflow-hidden max-h-[90vh]">
 
         {/* ── Top bar ── */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-secondary/30">
@@ -538,7 +539,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
             <button
               type="button"
               onClick={goNext}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors"
+              className={cn(buttonVariants(), 'flex')}
             >
               다음
               <ChevronRight className="w-4 h-4" />

@@ -374,7 +374,7 @@ export function BindingPanel({
           compact
         />
       ) : (
-        <div className="overflow-x-auto border border-border rounded-md">
+        <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="bg-secondary">

@@ -136,7 +136,7 @@ export function PodTerminal({ clusterId, namespace, pod, container: initialConta
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex justify-center items-center p-4" onClick={onClose}>
       <div
-        className="bg-zinc-900 text-zinc-100 w-full max-w-4xl h-[70vh] rounded-2xl border border-zinc-700 flex flex-col overflow-hidden shadow-2xl"
+        className="bg-zinc-900 text-zinc-100 w-full max-w-4xl h-[70vh] rounded-lg border border-zinc-700 flex flex-col overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-zinc-700 bg-zinc-800">

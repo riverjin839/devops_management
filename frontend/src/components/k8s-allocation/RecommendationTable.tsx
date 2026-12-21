@@ -7,6 +7,8 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import type { EffRecommendation } from '@/types';
 import { fmtN } from './format';
 import { SearchInput, StatTooltip } from './primitives';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 const VIRTUALIZE_AT = 60;
 const GRID = 'grid grid-cols-[28px_minmax(140px,1.3fr)_minmax(160px,1.6fr)_70px_120px_120px_90px_minmax(120px,1fr)_70px] gap-2 items-center px-3';
@@ -116,12 +118,12 @@ export function RecommendationTable({
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={onDismissSelected} disabled={selected.size === 0 || !canOperate}
             title={withHint('선택한 추천을 모두 무시')} aria-label={ariaWithHint(`선택 무시 ${selected.size}건`)}
-            className="h-7 text-sm inline-flex items-center gap-1 px-3 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-7 gap-1')}>
             <X className="w-3.5 h-3.5" aria-hidden="true" /> 선택 무시
           </button>
           <button type="button" onClick={onApply} disabled={selected.size === 0 || !canOperate}
             title={withHint('선택한 추천을 적용(드라이런 기본)')} aria-label={ariaWithHint(`선택 적용 ${selected.size}건`)}
-            className="text-sm inline-flex h-7 items-center gap-1 px-3 rounded-xl bg-primary text-primary-foreground disabled:opacity-50">
+            className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}>
             <Check className="w-3.5 h-3.5" aria-hidden="true" /> 선택 적용 ({selected.size})
           </button>
         </div>

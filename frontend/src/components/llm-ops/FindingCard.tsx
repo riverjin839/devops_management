@@ -12,7 +12,7 @@ const SOURCE_LABEL: Record<string, string> = { matrix: '점검 매트릭스', de
 
 export function SeverityBadge({ severity }: { severity: string }) {
   return (
-    <span className={cn('inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-xs font-semibold',
+    <span className={cn('inline-flex h-5 shrink-0 items-center rounded-xl px-1.5 text-xs font-semibold',
       severity === 'critical' ? 'bg-status-critical/15 text-status-critical'
         : severity === 'warning' ? 'bg-status-warning/15 text-status-warning' : 'bg-secondary text-muted-foreground')}>
       {SEV_LABEL[severity] ?? severity}
@@ -80,7 +80,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
                   <li key={i} className="space-y-1">
                     <div className="flex items-start gap-2">
                       <span className="w-4 shrink-0 text-xs tabular-nums text-muted-foreground">{i + 1}.</span>
-                      <span className={cn('inline-flex h-5 shrink-0 items-center rounded-md px-1.5 text-xs',
+                      <span className={cn('inline-flex h-5 shrink-0 items-center rounded-xl px-1.5 text-xs',
                         s.kind === 'change' ? 'bg-status-warning/15 text-status-warning' : 'bg-secondary text-muted-foreground')}>
                         {s.kind === 'change' ? '변경' : '확인'}
                       </span>
@@ -88,7 +88,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
                     </div>
                     {s.command && (
                       <div className="ml-6 flex items-start gap-1">
-                        <pre className="min-w-0 flex-1 overflow-x-auto rounded-md bg-muted px-2 py-1 font-mono text-xs text-foreground">{s.command}</pre>
+                        <pre className="min-w-0 flex-1 overflow-x-auto rounded-xl bg-muted px-2 py-1 font-mono text-xs text-foreground">{s.command}</pre>
                         <button type="button" onClick={() => copy(s.command)} title="명령 복사" aria-label="명령 복사"
                           className="rounded-xl p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                           <Copy className="h-3.5 w-3.5" aria-hidden />

@@ -153,7 +153,7 @@ export function PodsPanel(p: PodsPanelProps) {
                         key={j}
                         role="img"
                         aria-label={`${c.name}: ${CELL_LABEL[c.color]}${c.reason ? ` (${c.reason})` : ''}`}
-                        className={`w-2.5 h-2.5 rounded-sm ${CELL_BG[c.color]}`}
+                        className={`w-2.5 h-2.5 rounded ${CELL_BG[c.color]}`}
                       />
                     ))}
                     <span className="ml-1 text-xs text-muted-foreground tabular-nums">{r.ready}</span>

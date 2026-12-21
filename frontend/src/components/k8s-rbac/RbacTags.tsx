@@ -23,7 +23,7 @@ export function Tag({
       : tone === 'muted'
         ? 'bg-secondary border-border text-muted-foreground italic'
         : 'bg-secondary border-border text-foreground';
-  const base = `inline-block font-mono text-xs px-1.5 py-px rounded-md border mr-1 mb-1 ${cls}`;
+  const base = `inline-block font-mono text-xs px-1.5 py-px rounded-xl border mr-1 mb-1 ${cls}`;
 
   if (onClick) {
     return (

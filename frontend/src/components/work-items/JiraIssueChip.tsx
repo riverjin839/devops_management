@@ -26,7 +26,7 @@ function statusClass(status: string) {
 export function JiraIssueChip({ issueKey, title, status, url, className = '' }: JiraIssueChipProps) {
   if (!issueKey && !title) return <span className="text-muted-foreground">—</span>;
   return (
-    <span className={`inline-flex items-center gap-1.5 max-w-full px-1.5 py-0.5 rounded-md border border-border bg-secondary/60 ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 max-w-full px-1.5 py-0.5 rounded-xl border border-border bg-secondary/60 ${className}`}>
       {issueKey && (
         url ? (
           <a href={url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}

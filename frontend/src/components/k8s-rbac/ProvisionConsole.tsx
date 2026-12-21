@@ -133,7 +133,7 @@ export function ProvisionConsole({ clusterId, stream, onReview, onRevoke }: Prov
                   {result.created.map((c, i) => (
                     <span
                       key={`${c.kind}-${c.namespace}-${c.name}-${i}`}
-                      className="font-mono text-xs px-1.5 py-0.5 rounded-md border border-border bg-secondary"
+                      className="font-mono text-xs px-1.5 py-0.5 rounded-xl border border-border bg-secondary"
                     >
                       {c.kind} {c.namespace ? `${c.namespace}/` : ''}
                       {c.name}

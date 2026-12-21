@@ -10,6 +10,7 @@ import type { ConfluenceDocImportResult, ConfluenceDocSearchItem } from '@/types
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
 import { cn, formatApiError } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
@@ -187,7 +188,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div
         ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="confluence-import-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
@@ -240,7 +241,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                 </button>
                 <button
                   type="button" onClick={onClose}
-                  className="inline-flex items-center h-8 ml-auto px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
+                  className={cn(buttonVariants(), 'ml-auto')}
                 >
                   닫기
                 </button>
@@ -277,13 +278,13 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                         </button>
                         {item.overwritesLocal && (
                           <span
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-status-warning/10 text-status-warning"
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-xs font-semibold bg-status-warning/10 text-status-warning"
                             title="PEP 에서 고치고 아직 게시하지 않은 문서 — 가져오면 그 수정이 덮입니다"
                           >
                             <AlertTriangle className="w-3 h-3" aria-hidden /> 로컬 수정 덮어씀
                           </span>
                         )}
-                        <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${meta.cls}`}>{meta.label}</span>
+                        <span className={`px-2 py-0.5 rounded-xl text-xs font-semibold ${meta.cls}`}>{meta.label}</span>
                         {(item.changes.length > 0 || item.warnings.length > 0) && (
                           <button
                             type="button" onClick={() => toggleSet(expanded, item.pageId, setExpanded)}
@@ -480,7 +481,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                   : (contributorMode === 'user' && !contributorUser.trim())
                     || !(contributorMode !== 'any' || spaceKey.trim() || ancestorId.trim() || labelsInput.trim()
                       || period || title.trim() || text.trim()))}
-                className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                className={buttonVariants()}
               >
                 {searchMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
                 검색

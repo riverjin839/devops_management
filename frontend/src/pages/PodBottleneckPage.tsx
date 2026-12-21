@@ -24,6 +24,7 @@ import { podBottleneckStreamUrl } from '@/services/api';
 import type { BottleneckRun, BottleneckStatus } from '@/types';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // 좌측 보더만 상태색(비정상), 면 채색 없음 — 정상은 무채색 (§12.12-3, D-119).
 const STATUS_TEXT: Record<BottleneckStatus, string> = {
@@ -197,7 +198,7 @@ export function PodBottleneckPage() {
                   disabled={!selectedClusterId || running || !canOperate}
                   title={withHint('병목 진단 실행')}
                   aria-label={ariaWithHint('병목 진단 실행')}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 py-2 text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+                  className={cn(buttonVariants(), 'w-full')}
                 >
                   <Play className="w-4 h-4" />
                   {running ? '진단 중…' : '지금 진단'}
@@ -205,7 +206,7 @@ export function PodBottleneckPage() {
               </div>
             </form>
             {submitError && (
-              <div className="mt-3 text-sm text-status-critical bg-status-critical/10 border border-status-critical/30 rounded-md p-2">
+              <div className="mt-3 text-sm text-status-critical bg-status-critical/10 border border-status-critical/30 rounded-xl p-2">
                 {submitError}
               </div>
             )}
@@ -232,7 +233,7 @@ export function PodBottleneckPage() {
             ) : runsLoading ? (
               <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} className="block w-full h-12 rounded-md" />
+                  <Skeleton key={i} className="block w-full h-12 rounded-xl" />
                 ))}
               </div>
             ) : runs.length === 0 ? (
@@ -318,7 +319,7 @@ function RunRow({ run, clusterLabel, onClick }: { run: BottleneckRun; clusterLab
           {STATUS_KR[run.overallStatus]}
         </span>
         {clusterLabel && (
-          <span className="text-xs px-1.5 py-0.5 rounded-md bg-secondary text-muted-foreground flex-shrink-0 max-w-[10rem] truncate" title={clusterLabel}>
+          <span className="text-xs px-1.5 py-0.5 rounded-xl bg-secondary text-muted-foreground flex-shrink-0 max-w-[10rem] truncate" title={clusterLabel}>
             {clusterLabel}
           </span>
         )}

@@ -48,7 +48,7 @@ export function CredentialResult({ kubeconfig, fileName, maxHeight = 'max-h-56' 
     <div className="space-y-3">
       <pre
         aria-label={reveal ? 'kubeconfig 원문' : 'kubeconfig (토큰 가림)'}
-        className={`bg-secondary border border-border rounded-md p-3 text-xs font-mono overflow-x-auto ${maxHeight} text-foreground`}
+        className={`bg-secondary border border-border rounded-xl p-3 text-xs font-mono overflow-x-auto ${maxHeight} text-foreground`}
       >
         {reveal ? kubeconfig : masked}
       </pre>

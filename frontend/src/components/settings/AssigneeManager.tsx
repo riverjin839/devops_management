@@ -22,6 +22,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { formatApiError, cn } from '@/lib/utils';
 import { Assignee } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const ASSIGNEE_COLUMNS: { key: keyof Assignee; label: string }[] = [
   { key: 'employeeId', label: '사번' },
@@ -143,9 +144,9 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')}
-        className="w-full max-w-md bg-card border border-border rounded-md p-5 shadow-card">
+        className="w-full max-w-md bg-card border border-border rounded-xl p-5 shadow-card">
       <form onSubmit={submit}>
         <h3 id={f('title')} className="text-base font-semibold mb-4">계정 추가</h3>
         <div className="grid grid-cols-2 gap-3">
@@ -174,7 +175,7 @@ function AddAccountModal({ open, busy, onClose, onSubmit }: {
           <button type="button" onClick={close} disabled={busy}
             className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
           <button type="submit" disabled={busy || !form.name.trim()}
-            className="px-3 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 flex h-8 items-center gap-1">
+            className={cn(buttonVariants(), 'flex gap-1')}>
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserPlus className="w-3.5 h-3.5" />}
             추가
           </button>
@@ -215,8 +216,8 @@ function ResetPasswordModal({ target, onClose }: { target: Assignee | null; onCl
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-sm bg-card border border-border rounded-md p-5 shadow-card">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-sm bg-card border border-border rounded-xl p-5 shadow-card">
         <h3 id={titleId} className="text-base font-semibold mb-2">{target.username} 비밀번호 재설정</h3>
         <div className="flex items-center gap-1 mb-3">
           <label htmlFor={inputId} className="block text-sm text-muted-foreground">새 비밀번호</label>
@@ -229,7 +230,7 @@ function ResetPasswordModal({ target, onClose }: { target: Assignee | null; onCl
           <button type="button" onClick={onClose} disabled={submitting}
             className="inline-flex items-center h-8 px-3 text-sm bg-secondary border border-border rounded-xl hover:bg-muted">취소</button>
           <button type="button" onClick={submit} disabled={submitting || newPassword.length < 4}
-            className="px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1">
+            className={cn(buttonVariants(), 'flex gap-1')}>
             {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
             재설정
           </button>

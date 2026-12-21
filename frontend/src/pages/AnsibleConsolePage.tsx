@@ -263,7 +263,7 @@ export function AnsibleConsolePage() {
                     ) : playbooks.length === 0 ? (
                       <EmptyState compact icon={BookOpen} title="등록된 플레이북 없음" />
                     ) : (
-                      <div role="radiogroup" aria-labelledby={f('pbl')} className="rounded-md border border-border">
+                      <div role="radiogroup" aria-labelledby={f('pbl')} className="rounded-xl border border-border">
                         {playbooks.map((p) => (
                           <label key={p.id} title={p.description ?? undefined}
                             className={cn('flex cursor-pointer items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-b-0 hover:bg-secondary/40',
@@ -444,7 +444,7 @@ export function AnsibleConsolePage() {
           <dt className="text-muted-foreground">클러스터</dt><dd>{clusterName}{guarded && <span className="ml-2 text-xs text-status-critical">보호 등급</span>}</dd>
           <dt className="text-muted-foreground">대상</dt><dd className="font-mono">{confirm?.limit || '전체'}</dd>
           <dt className="text-muted-foreground">명령</dt>
-          <dd><pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all rounded-md border border-border bg-background p-2 text-xs font-mono">{preview}</pre></dd>
+          <dd><pre className="max-h-32 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border bg-background p-2 text-xs font-mono">{preview}</pre></dd>
         </dl>
         {guarded && (
           <label className="mt-3 block text-sm">

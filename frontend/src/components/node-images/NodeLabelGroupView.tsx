@@ -93,7 +93,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
         <button
           type="button"
           onClick={() => setGroupKey('role')}
-          className={`inline-flex items-center h-7 px-2 text-xs font-medium rounded-md border transition-colors ${
+          className={`inline-flex items-center h-7 px-2 text-xs font-medium rounded-xl border transition-colors ${
             groupKey === 'role'
               ? 'bg-primary/10 text-primary border-primary/30'
               : 'bg-secondary/40 text-muted-foreground border-border hover:bg-secondary'
@@ -106,7 +106,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
             key={k}
             type="button"
             onClick={() => setGroupKey(k)}
-            className={`inline-flex items-center h-7 px-2 text-xs font-mono rounded-md border transition-colors ${
+            className={`inline-flex items-center h-7 px-2 text-xs font-mono rounded-xl border transition-colors ${
               groupKey === k
                 ? 'bg-primary/10 text-primary border-primary/30'
                 : 'bg-secondary/40 text-muted-foreground border-border hover:bg-secondary'
@@ -126,7 +126,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
       {/* 그룹 카드 그리드 */}
       <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
         {groups.map((g) => (
-          <div key={g.value} className="bg-card border border-border rounded-md overflow-hidden flex flex-col">
+          <div key={g.value} className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
             {/* 카드 헤더 */}
             <div className="px-4 py-3 bg-muted/20 border-b border-border">
               <div className="flex items-baseline justify-between gap-2 flex-wrap">

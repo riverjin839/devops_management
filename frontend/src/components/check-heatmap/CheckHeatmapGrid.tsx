@@ -304,7 +304,7 @@ export function CheckHeatmapGrid({ grid }: Props) {
                     data-c={c}
                     aria-label={`${cl.name} · ${item.name}: ${STATE_LABEL[state]}${runProblem ? ` · 최근 실행 ${runProblem === 'failed' ? '실패' : '건너뜀'}` : ''}`}
                     className={cn(
-                      'rounded-sm cursor-crosshair outline-none transition-shadow',
+                      'rounded cursor-crosshair outline-none transition-shadow',
                       STATE_CLS[state],
                       runProblem && RUN_PROBLEM_CLS,
                       'hover:ring-2 hover:ring-foreground focus-visible:ring-2 focus-visible:ring-ring',
@@ -349,7 +349,7 @@ export function CheckHeatmapGrid({ grid }: Props) {
         ref={tipRef}
         role="tooltip"
         hidden={!hoverCell?.item}
-        className="fixed z-50 pointer-events-none left-[var(--tx)] top-[var(--ty)] max-w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md px-3 py-2 text-xs leading-relaxed"
+        className="fixed z-50 pointer-events-none left-[var(--tx)] top-[var(--ty)] max-w-64 rounded-xl border border-border bg-popover text-popover-foreground shadow-md px-3 py-2 text-xs leading-relaxed"
       >
         {hoverCell?.item && hoverCell.cluster && (
           <>
@@ -362,7 +362,7 @@ export function CheckHeatmapGrid({ grid }: Props) {
             </div>
             {hoverData?.message && <div className="text-muted-foreground line-clamp-2">{hoverData.message}</div>}
             <div className="mt-1 flex items-center gap-1.5 font-semibold">
-              <span className={cn('inline-block w-2.5 h-2.5 rounded-sm', STATE_CLS[cellState(hoverCell.item, hoverData)])} aria-hidden />
+              <span className={cn('inline-block w-2.5 h-2.5 rounded', STATE_CLS[cellState(hoverCell.item, hoverData)])} aria-hidden />
               {STATE_LABEL[cellState(hoverCell.item, hoverData)]}
               {hoverData?.hasResult && hoverData.checkedAt && <span className="font-normal text-muted-foreground">· {formatRelativeTime(hoverData.checkedAt)}</span>}
             </div>

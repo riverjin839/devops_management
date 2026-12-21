@@ -1,5 +1,7 @@
 // K8S 인스펙터 공용 — 라벨·상태 레벨·시트 스타일·빈 항목.
 import type { InspectorArea, InspectorExecutor, InspectorItem, InspectorItemInput, InspectorStatus, ManagerLevel } from '@/types';
+import { cn } from '@/lib/utils';
+import { fieldClass } from '@/components/ui/input';
 
 export const EXECUTORS: InspectorExecutor[] = ['bash', 'ansible', 'python', 'k8s_api'];
 export const EX_LABEL: Record<InspectorExecutor, string> = { bash: 'Bash', ansible: 'Ansible', python: 'Python', k8s_api: 'K8S API' };
@@ -17,7 +19,7 @@ export const STATUS_RANK: Record<InspectorStatus | 'pending', number> = { fail: 
 
 export const TABLE = 'w-full border-collapse whitespace-nowrap text-sm';
 export const ROW = 'hover:bg-secondary/40';
-export const INPUT = 'h-8 w-full rounded-xl border border-border bg-background px-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60';
+export const INPUT = cn(fieldClass, 'h-8 w-full px-2.5');
 export const MONO = 'w-full rounded-xl border border-border bg-background p-2 font-mono text-xs leading-5 focus:outline-none focus:ring-1 focus:ring-primary';
 export const LABEL = 'flex items-center gap-1 text-xs text-muted-foreground';
 export const CHIP = 'inline-flex items-center rounded border border-border px-1.5 text-xs text-muted-foreground';

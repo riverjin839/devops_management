@@ -7,6 +7,7 @@ import { favoriteIsDanger } from './favoriteDanger';
 import { formatApiError, cn } from '@/lib/utils';
 import type { SshFavorite, SshFavoriteRunMode } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   open: boolean;
@@ -115,13 +116,13 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-4xl mx-4 h-[min(720px,calc(100vh_-_48px))] flex flex-col overflow-hidden"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-4xl mx-4 h-[min(720px,calc(100vh_-_48px))] flex flex-col overflow-hidden"
       >
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border">
           <h2 id={titleId} className="text-sm font-semibold">즐겨찾기 명령</h2>
@@ -148,13 +149,13 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
             </div>
             <ul className="flex-1 overflow-y-auto px-2 pb-2 flex flex-col gap-0.5" aria-label="즐겨찾기 목록">
               {isNew && (
-                <li className="px-2 py-1.5 rounded-md bg-accent text-sm font-medium">새 명령 (저장 전)</li>
+                <li className="px-2 py-1.5 rounded-xl bg-accent text-sm font-medium">새 명령 (저장 전)</li>
               )}
               {favorites.map((f, i) => {
                 const danger = favoriteIsDanger(f);
                 const active = f.id === selectedId;
                 return (
-                  <li key={f.id} className={`group flex items-center gap-1 rounded-md ${active ? 'bg-accent' : 'hover:bg-secondary'}`}>
+                  <li key={f.id} className={`group flex items-center gap-1 rounded-xl ${active ? 'bg-accent' : 'hover:bg-secondary'}`}>
                     <button type="button" onClick={() => select(f.id)} aria-current={active ? 'true' : undefined}
                       className={`flex-1 min-w-0 text-left px-2 py-1.5 text-sm flex items-center gap-1.5 ${active ? 'font-medium' : ''}`}>
                       <span className="truncate">{f.name}</span>
@@ -208,7 +209,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
                 </p>
               )}
             </div>
-            <fieldset className="border border-border rounded-md px-4 py-3 flex flex-col gap-2">
+            <fieldset className="border border-border rounded-xl px-4 py-3 flex flex-col gap-2">
               <legend className="px-1 text-sm text-muted-foreground">누르면</legend>
               {(['insert', 'run'] as const).map((mode) => (
                 <label key={mode} className="flex items-center gap-2 text-sm">
@@ -235,7 +236,7 @@ export function SshFavoritesDialog({ open, favorites, onClose }: Props) {
                 변경 취소
               </button>
               <button type="button" onClick={save} disabled={!canSave || busy}
-                className="inline-flex items-center h-8 px-4 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                className={buttonVariants()}>
                 {isNew ? '추가' : '저장'}
               </button>
             </div>

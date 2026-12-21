@@ -13,6 +13,7 @@ import {
 import type { PageStyle } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 빈 문자열 / scale 1 / undefined 제거 → 실제 지정된 필드만 남긴다. */
 function cleanStyle(s: PageStyle): PageStyle {
@@ -166,7 +167,7 @@ export function PageStyleManager() {
             type="button"
             onClick={save}
             disabled={!dirty || updateSettings.isPending}
-            className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className={buttonVariants()}
           >
             <Save className="w-3.5 h-3.5" /> 저장
           </button>
@@ -203,7 +204,7 @@ function ColorField({ value, fallback, onChange }: { value?: string; fallback: s
         type="color"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-9 h-9 rounded-md border border-border bg-transparent cursor-pointer p-0.5"
+        className="w-9 h-9 rounded-xl border border-border bg-transparent cursor-pointer p-0.5"
         aria-label="색 선택"
       />
       <input

@@ -5,6 +5,7 @@ import type { Project, ProjectCreate, ProjectUpdate } from '@/types';
 import { useCreateProject, useUpdateProject } from '@/hooks/useProjects';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const COLOR_OPTIONS = [
   { value: 'blue',   label: '파랑',  cls: 'bg-chart-1' },
@@ -90,7 +91,7 @@ export function ProjectFormModal({ initial, onClose }: Props) {
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !isPending && onClose()} />
       <form
         onSubmit={handleSubmit}
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-md mx-4 max-h-[90vh] overflow-y-auto"
       >
         <div className="flex items-center gap-2 px-5 pt-5 pb-3">
           {/* §12.12: 대화상자 헤더 아이콘 타일 대신 제목 앞 작은 아이콘 */}
@@ -169,7 +170,7 @@ export function ProjectFormModal({ initial, onClose }: Props) {
             취소
           </button>
           <button type="submit" disabled={!name.trim() || isPending}
-            className="px-3.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl disabled:opacity-50 inline-flex h-8 items-center gap-1.5 shadow-card">
+            className={buttonVariants()}>
             {isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
             {isEdit ? '저장' : '만들기'}
           </button>

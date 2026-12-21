@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { age, errMsg } from './k8sManageHelpers';
 import type { DetailTarget } from './types';
+import { buttonVariants } from '@/components/ui/button';
 
 // ── 상세 / YAML 드로어 ────────────────────────────────────────────────────────
 interface DetailDrawerProps {
@@ -81,7 +82,7 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
     : (relQuery.data?.groups.find((g) => g.key === 'pods')?.items ?? []).filter((p) => p.name !== '—').map((p) => p.name);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex justify-end" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/50 flex justify-end" onClick={onClose}>
       <div ref={drawerRef} role="dialog" aria-modal="true" aria-label="리소스 상세" className="bg-card w-full max-w-2xl h-full overflow-auto border-l border-border" onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 bg-card flex items-center gap-2 px-5 py-3 border-b border-border z-10">
           <FileCode className="w-4 h-4 text-primary" />
@@ -97,7 +98,7 @@ export function DetailDrawer({ clusterId, detail, editing, draft, setDraft, onSt
           )}
           {editing && (
             <div className="ml-auto flex items-center gap-1.5">
-              <button onClick={onApply} className="inline-flex h-7 items-center gap-1 rounded-lg bg-primary text-primary-foreground px-2.5 text-xs">
+              <button onClick={onApply} className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}>
                 <Save className="w-3 h-3" /> 적용
               </button>
               <button onClick={onCancelEdit} className="inline-flex items-center h-7 rounded-lg border border-border px-2 text-xs hover:bg-secondary">취소</button>

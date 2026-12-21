@@ -5,6 +5,7 @@ import { authApi } from '@/services/api';
 import type { AccountLockedDetail } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const DIGITS = 6;
 
@@ -89,7 +90,7 @@ export function AccountUnlockPanel({ username, detail, onDone }: {
 
   return (
     <div className="space-y-4">
-      <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground">
+      <div role="alert" className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-foreground">
         <Lock className="w-4 h-4 mt-0.5 flex-shrink-0 text-status-critical" aria-hidden="true" />
         <div>
           <p className="font-semibold">{t('login.unlock.title')}</p>
@@ -108,7 +109,7 @@ export function AccountUnlockPanel({ username, detail, onDone }: {
           type="button"
           onClick={send}
           disabled={sending || wait > 0}
-          className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-secondary text-foreground border border-border rounded-md hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-secondary text-foreground border border-border rounded-xl hover:bg-secondary/80 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {sending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Mail className="w-4 h-4" aria-hidden="true" />}
           {wait > 0 ? t('login.unlock.resendWait', { seconds: wait }) : sentTo ? t('login.unlock.resend') : t('login.unlock.send')}
@@ -141,7 +142,7 @@ export function AccountUnlockPanel({ username, detail, onDone }: {
           <button
             type="submit"
             disabled={verifying || code.length !== DIGITS}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className={cn(buttonVariants(), 'w-full flex gap-2')}
           >
             {verifying ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Unlock className="w-4 h-4" aria-hidden="true" />}
             {verifying ? t('login.unlock.verifying') : t('login.unlock.verify')}
@@ -155,7 +156,7 @@ export function AccountUnlockPanel({ username, detail, onDone }: {
         <button
           type="button"
           onClick={() => onDone(false)}
-          className="text-xs font-medium text-primary hover:underline rounded-sm focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+          className="text-xs font-medium text-primary hover:underline rounded focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
         >
           {t('login.unlock.back')}
         </button>

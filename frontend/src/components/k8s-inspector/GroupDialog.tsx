@@ -8,8 +8,9 @@ import { useDeleteInspectorGroup, useSaveInspectorGroup } from '@/hooks/useInspe
 import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
 import type { InspectorGroup, InspectorItem } from '@/types';
 import { AREAS, AREA_LABEL, EX_LABEL } from './inspectorMeta';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary';
+const INPUT = cn(fieldClass, 'w-full h-8 px-2.5');
 
 export function GroupDialog({ initial, items, onClose }: { initial: InspectorGroup | null; items: InspectorItem[]; onClose: () => void }) {
   const [name, setName] = useState(initial?.name ?? '');
@@ -63,7 +64,7 @@ export function GroupDialog({ initial, items, onClose }: { initial: InspectorGro
               <input className={cn(INPUT, 'py-1.5 pl-8')} value={q} onChange={(e) => setQ(e.target.value)} placeholder="항목 검색" aria-label="항목 검색" />
             </label>
           </div>
-          <div className="max-h-[46vh] overflow-y-auto rounded-md border border-border">
+          <div className="max-h-[46vh] overflow-y-auto rounded-xl border border-border">
             {AREAS.map((a) => {
               const list = filtered.filter((it) => it.area === a);
               if (!list.length) return null;

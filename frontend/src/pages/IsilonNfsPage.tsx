@@ -294,7 +294,7 @@ export function IsilonNfsPage() {
                   {/* 실행 바 — 스크롤과 무관하게 항상 보인다. 실행 중에는 중지로 바뀐다. */}
                   <div className="border-t border-border p-3 space-y-2">
                     {alertText && (
-                      <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30 break-words">
+                      <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30 break-words">
                         {alertText}
                       </div>
                     )}
@@ -454,7 +454,7 @@ function K8sNfsTable({ runResult }: { runResult: IsilonRunResponse }) {
 function RunResultPanel({ runResult, running }: { runResult: IsilonRunResponse | null; running: boolean }) {
   if (!runResult && !running) {
     return (
-      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-md border border-border">
+      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border">
         <EmptyState
           compact
           icon={Terminal}

@@ -6,6 +6,7 @@ import { useRegenerateReview } from '@/hooks/useDeepCheck';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import type { DeepCheckReview } from '@/types';
 import { parseUTC } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 // Ollama 응답을 Markdown 으로 렌더 — react-markdown 이 기본적으로 HTML 을 escape 하므로
 // XSS 위험 없음. remark-gfm 으로 GitHub 스타일 (table/strike/task list) 까지 지원.
@@ -78,7 +79,7 @@ export function AiSummaryCard({ review }: Props) {
           type="button"
           onClick={handleRegenerate}
           disabled={regenerating}
-          className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-50"
+          className={buttonVariants({ variant: 'outline' })}
         >
           <RefreshCw className={`w-3.5 h-3.5 ${regenerating ? 'animate-spin' : ''}`} />
           재생성

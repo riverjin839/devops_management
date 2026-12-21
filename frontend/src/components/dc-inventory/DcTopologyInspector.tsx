@@ -101,7 +101,7 @@ export function DcTopologyInspector({
   const title = device ? ROLE_LABEL[device.role] : rack ? '랙' : zone ? '구간' : edge ? '연결' : '';
 
   return (
-    <aside aria-label="속성" className="w-full xl:w-72 shrink-0 rounded-md border border-border bg-card p-4 space-y-3 self-stretch">
+    <aside aria-label="속성" className="w-full xl:w-72 shrink-0 rounded-xl border border-border bg-card p-4 space-y-3 self-stretch">
       <p className="text-sm font-semibold">속성{title && <span className="font-normal text-muted-foreground"> · {title}</span>}</p>
 
       {!selection && (

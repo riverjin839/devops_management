@@ -20,7 +20,7 @@ export function ResultRow({ result, globalFilter }: { result: BulkExecResultItem
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="p-0.5 rounded-md text-muted-foreground hover:text-foreground"
+            className="p-0.5 rounded-xl text-muted-foreground hover:text-foreground"
             aria-expanded={expanded}
             aria-label={`${primary} 출력 ${expanded ? '접기' : '펼치기'}`}
           >

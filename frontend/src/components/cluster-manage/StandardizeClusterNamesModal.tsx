@@ -110,10 +110,10 @@ export function StandardizeClusterNamesModal({ open, clusters, onClose, onRename
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div
         ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative w-full max-w-3xl max-h-[85vh] flex flex-col rounded-md border border-border bg-card shadow-2xl"
+        className="relative w-full max-w-3xl max-h-[85vh] flex flex-col rounded-xl border border-border bg-card shadow-2xl"
       >
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-5 py-3 border-b border-border">
           <Wand2 className="w-4 h-4 text-muted-foreground" aria-hidden />

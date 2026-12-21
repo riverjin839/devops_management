@@ -121,7 +121,7 @@ function RailIconButton({ label, Icon, active, highlighted, onClick, suppressToo
         className={topbar ? cn(
           'flex items-center justify-center w-8 h-8 rounded-lg border border-border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           highlighted ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
-        ) : `relative flex items-center justify-center w-10 h-10 rounded-md transition-colors ${
+        ) : `relative flex items-center justify-center w-10 h-10 rounded-xl transition-colors ${
           active
             ? ACTIVE_CLASS[navStyle]
             : highlighted
@@ -199,7 +199,7 @@ export function Sidebar() {
       return <IconC className="w-5 h-5" />;
     }
     if (resolved?.kind === 'image') {
-      return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded-sm" />;
+      return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded" />;
     }
     if (resolved?.kind === 'text') {
       return <span className="text-base leading-none">{resolved.value}</span>;
@@ -291,7 +291,7 @@ export function Sidebar() {
       <aside
         style={{ width: navWidth, top: NAV_GAP, left: NAV_GAP, bottom: NAV_GAP }}
         ref={railRef}
-        className={`fixed bg-background text-foreground border rounded-md shadow-rail overflow-hidden flex flex-col z-40 ${
+        className={`fixed bg-background text-foreground border rounded-xl shadow-rail overflow-hidden flex flex-col z-40 ${
           // 글로우 노치는 오른쪽 테두리를 빛나는 선(RailIndicator)이 대신한다.
           navStyle === 'notch' ? 'border-border border-r-transparent' : 'border-border'
         }`}
@@ -304,7 +304,7 @@ export function Sidebar() {
             onClick={handleHomeClick}
             title={t('shell.homeButton')}
             aria-label={t('shell.homeButton')}
-            className={cn('flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            className={cn('flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               railExpanded && 'w-full px-0.5 hover:bg-secondary')}
           >
             <span className={cn('home-clay flex-none rounded-home flex items-center justify-center',
@@ -339,7 +339,7 @@ export function Sidebar() {
             aria-expanded={railExpanded}
             title={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
             aria-label={railExpanded ? t('shell.rail.collapse') : t('shell.rail.expand')}
-            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <MorphChevron kind="chevrons" on={railExpanded} className="h-4 w-4" />
           </button>

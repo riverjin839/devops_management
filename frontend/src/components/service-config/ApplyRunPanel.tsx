@@ -2,12 +2,13 @@
 // 노드별 결과는 실행 이력 행을 2초마다 다시 읽어 채운다(배치마다 서버가 커밋).
 import { X } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { StatusBadge } from '@/components/common';
 import type { StatusVariant } from '@/components/common';
 import type { ServiceConfigApplyRun } from '@/types';
 import { RUN_STATUS } from './runStatus';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 
 const NODE_STATUS: Record<string, { label: string; variant: StatusVariant }> = {
   ok: { label: '성공', variant: 'healthy' },
@@ -69,7 +70,7 @@ export function ApplyRunPanel({ title, run, streaming, canStop, stopHint, stoppi
       <MacCard title="적용 실행" rootClassName="flex-[1_1_260px] max-w-[320px]"
         actions={!active ? (
           <button type="button" onClick={onClose} title="닫기" aria-label="적용 실행 닫기"
-            className="inline-flex items-center justify-center w-7 h-7 rounded-xl border border-border bg-card hover:bg-secondary">
+            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-7 h-7')}>
             <X className="w-3.5 h-3.5" />
           </button>
         ) : undefined}>

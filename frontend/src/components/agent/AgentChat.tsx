@@ -15,6 +15,7 @@ import { InfoRequestChips } from '@/components/agent/InfoRequestChips';
 import type { AgentInfoRequest, RagCitation } from '@/types';
 import { generateUUID, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ChatMessage {
   id: string;
@@ -283,7 +284,7 @@ export function AgentChat() {
       {isOpen && (
         <div
           style={{ left: navOffset + 4 }}
-          className="fixed bottom-4 z-50 w-[420px] h-[560px] bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
+          className="fixed bottom-4 z-50 w-[420px] h-[560px] bg-card border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
         >
           {/* Header */}
           <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-card">
@@ -378,10 +379,10 @@ export function AgentChat() {
                 <div
                   className={`max-w-[90%] px-3 py-2 rounded-xl text-sm leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-primary text-primary-foreground rounded-br-sm whitespace-pre-wrap'
+                      ? 'bg-primary text-primary-foreground rounded-br whitespace-pre-wrap'
                       : msg.role === 'system'
-                        ? 'bg-status-warning/15 text-status-warning border border-status-warning/20 rounded-bl-sm whitespace-pre-wrap'
-                        : 'bg-secondary text-foreground rounded-bl-sm'
+                        ? 'bg-status-warning/15 text-status-warning border border-status-warning/20 rounded-bl whitespace-pre-wrap'
+                        : 'bg-secondary text-foreground rounded-bl'
                   }`}
                 >
                   {msg.role === 'assistant' ? (
@@ -417,7 +418,7 @@ export function AgentChat() {
 
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-secondary text-muted-foreground px-3 py-2 rounded-xl rounded-bl-sm text-sm flex items-center gap-2">
+                <div className="bg-secondary text-muted-foreground px-3 py-2 rounded-xl rounded-bl text-sm flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin" />
                   생각 중…
                 </div>
@@ -445,7 +446,7 @@ export function AgentChat() {
                 disabled={isLoading || !input.trim()}
                 title="보내기"
                 aria-label="질문 보내기"
-                className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className={cn(buttonVariants({ size: 'icon' }), 'flex')}
               >
                 <Send className="w-4 h-4" />
               </button>

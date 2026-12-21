@@ -39,6 +39,7 @@ import { bulkExecApi, type BulkExecResponse, type FetchFileResponse } from '@/se
 import { formatApiError, cn } from '@/lib/utils';
 import { judgeCommand, type CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 권한 부족(403)만 토스트로 알린다 — 그 밖의 실패는 실행 로그의 error 줄과 실행 바의 알림 한 곳으로 모은다(§12.6.1). */
 function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error: unknown) {
@@ -501,7 +502,7 @@ export function BulkExecPage() {
                             type="button"
                             onClick={() => setLanguage(l)}
                             aria-pressed={language === l}
-                            className={`px-2 py-0.5 text-xs font-medium rounded-md transition-colors ${
+                            className={`px-2 py-0.5 text-xs font-medium rounded-xl transition-colors ${
                               language === l ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                             }`}
                             title={l === 'python' ? '원격 python3 인터프리터로 실행됩니다' : '원격 기본 셸로 그대로 실행됩니다'}
@@ -651,7 +652,7 @@ export function BulkExecPage() {
 
                 {/* 대규모 실행 예상 시간 힌트 */}
                 {selected.size >= 50 && (
-                  <div className="px-3 py-2 text-xs rounded-md bg-status-warning/10 border border-status-warning/30 text-status-warning flex items-start gap-2">
+                  <div className="px-3 py-2 text-xs rounded-xl bg-status-warning/10 border border-status-warning/30 text-status-warning flex items-start gap-2">
                     <Clock className="w-3 h-3 mt-0.5 flex-shrink-0" aria-hidden />
                     <div>
                       선택 {selected.size}개 호스트 · 동시성 {parallelism} / 묶음 {chunkSize}개 ·
@@ -666,7 +667,7 @@ export function BulkExecPage() {
             {/* 실행 바 — 스크롤과 무관하게 항상 보인다. */}
             <div className="border-t border-border p-3 space-y-2">
               {alertMessage && (
-                <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">
+                <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">
                   {alertMessage}
                 </div>
               )}
@@ -688,7 +689,7 @@ export function BulkExecPage() {
                     ? (verdict.readOnly ? '선택한 노드에 바로 실행(조회 명령)' : '확인 후 선택한 노드에 실행')
                     : '노드·인증 정보·명령(또는 원격 경로)을 입력하세요')}
                   aria-label={runDeniedHint ? `${runLabel} — ${runDeniedHint}` : runLabel}
-                  className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={cn(buttonVariants(), 'w-full flex gap-2')}
                 >
                   {action === 'ssh' ? <Play className="w-4 h-4" aria-hidden /> : <Upload className="w-4 h-4" aria-hidden />}
                   {runLabel}
@@ -705,7 +706,7 @@ export function BulkExecPage() {
 
             <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
               {!runResponse ? (
-                <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-md border border-border">
+                <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border">
                   <EmptyState
                     compact
                     icon={action === 'ssh' ? Terminal : Upload}

@@ -293,11 +293,11 @@ export function CidrCalculatorPage() {
                 />
                 {info && scope && ScopeIcon && (
                   <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                    <span className="px-2 py-0.5 text-xs font-semibold rounded-md bg-primary/10 text-primary border border-primary/20">
+                    <span className="px-2 py-0.5 text-xs font-semibold rounded-xl bg-primary/10 text-primary border border-primary/20">
                       클래스 {info.ipClass.split(' ')[0]}
                     </span>
                     <span
-                      className={`px-2 py-0.5 text-xs font-semibold rounded-md border inline-flex items-center gap-1 ${scope.cls}`}
+                      className={`px-2 py-0.5 text-xs font-semibold rounded-xl border inline-flex items-center gap-1 ${scope.cls}`}
                     >
                       <ScopeIcon className="w-2.5 h-2.5" />
                       {scope.label}
@@ -406,18 +406,18 @@ export function CidrCalculatorPage() {
             </StatTileRow>
 
             {/* Binary mask visualization */}
-            <div className="mt-4 p-3.5 bg-secondary/40 border border-border rounded-md">
+            <div className="mt-4 p-3.5 bg-secondary/40 border border-border rounded-xl">
               <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   이진 마스크
                 </span>
                 <div className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-sm bg-primary" />
+                    <span className="w-2 h-2 rounded bg-primary" />
                     네트워크 비트 ({info.prefix})
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-sm bg-muted-foreground/30" />
+                    <span className="w-2 h-2 rounded bg-muted-foreground/30" />
                     호스트 비트 ({32 - info.prefix})
                   </span>
                 </div>

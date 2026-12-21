@@ -31,7 +31,7 @@ export function PathView({ data, loading, error, onRetry }: {
               return (
                 <Fragment key={`${n.kind}-${i}`}>
                   {i > 0 && <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />}
-                  <li className={cn('min-w-0 rounded-md border px-2 py-1', n.result === 'fail' ? 'border-destructive' : 'border-border')}>
+                  <li className={cn('min-w-0 rounded-xl border px-2 py-1', n.result === 'fail' ? 'border-destructive' : 'border-border')}>
                     <span className="block text-xs text-muted-foreground">{n.kind}</span>
                     <span className={cn('font-mono text-xs', lv && LEVEL_TEXT[lv])}>{n.label}{lv && <LevelSr level={lv} />}</span>
                   </li>

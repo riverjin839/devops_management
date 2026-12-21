@@ -248,7 +248,7 @@ export function DcImportPanel() {
 
 
       {preview && !applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">
             {preview.ok ? (
               changeCount === 0
@@ -268,7 +268,7 @@ export function DcImportPanel() {
         </div>
       )}
       {applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">반영했습니다. 변경 이력에 한 묶음으로 기록됐습니다.</p>
           <button type="button" className={BTN} onClick={reset}>다른 파일 올리기</button>
         </div>

@@ -8,6 +8,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import { authApi } from '@/services/api';
 import { useAuthStore, type AuthUser } from '@/stores/authStore';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // 첫 로그인 "내 정보 등록" 팝업 — 두 가지를 한 번에 받는다.
 //  1) 비밀번호 변경: GET /auth/me 의 mustChangePassword 가 true 면(사번으로 자동 발급된 초기 비밀번호,
@@ -190,7 +191,7 @@ export function ProfileSetupDialog() {
               <span className="ml-2 text-xs font-normal text-muted-foreground">{currentUser.username}</span>
             </div>
             {needPassword && (
-              <fieldset className="space-y-3 rounded-md border border-border p-3">
+              <fieldset className="space-y-3 rounded-xl border border-border p-3">
                 <legend className="px-1 text-xs font-semibold flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-primary" /> 비밀번호 변경
                 </legend>
@@ -215,7 +216,7 @@ export function ProfileSetupDialog() {
             <button
               type="submit"
               disabled={busy || (touched && hasErrors)}
-              className="flex h-8 items-center gap-2 px-4 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className={cn(buttonVariants(), 'flex gap-2')}
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />}
               등록

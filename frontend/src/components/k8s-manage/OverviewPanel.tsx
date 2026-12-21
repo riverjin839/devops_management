@@ -35,7 +35,7 @@ export function OverviewPanel({ clusterId }: { clusterId: string }) {
   if (nodes.isLoading || namespaces.isLoading) {
     return (
       <StatTileRow>
-        {[...Array(3)].map((_, i) => <SkeletonCard key={i} className="rounded-md" />)}
+        {[...Array(3)].map((_, i) => <SkeletonCard key={i} className="rounded-xl" />)}
       </StatTileRow>
     );
   }

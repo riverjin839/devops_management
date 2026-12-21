@@ -181,7 +181,7 @@ function IconRailButton({
           else onRailKeyDown(e, railId);
         }}
         style={{ width: size.btn, height: size.btn }}
-        className={`relative flex items-center justify-center rounded-md transition-colors ${
+        className={`relative flex items-center justify-center rounded-xl transition-colors ${
           active
             // 타일 이미지가 버튼의 82% 를 덮어 배경만으로는 띠처럼만 보인다 — 바깥 링으로 확실히 보이게.
             ? 'bg-primary/15 text-primary ring-2 ring-primary'
@@ -196,7 +196,7 @@ function IconRailButton({
           />
         )}
         {imageSrc
-          ? <img src={imageSrc} alt="" style={{ width: size.image, height: size.image }} className="rounded-md object-cover" />
+          ? <img src={imageSrc} alt="" style={{ width: size.image, height: size.image }} className="rounded-xl object-cover" />
           : emojiText
             ? <span style={{ fontSize: size.emojiFont }} className="leading-none select-none" aria-hidden>{emojiText}</span>
             : Icon
@@ -369,7 +369,7 @@ function ClusterSidebarIconRail({
     <aside
       aria-label="클러스터 선택"
       style={{ width: size.rail }}
-      className="relative flex flex-col flex-shrink-0 self-start bg-card border border-border rounded-md sticky top-4 max-h-[calc(100vh-var(--topbar-h)-2rem)]"
+      className="relative flex flex-col flex-shrink-0 self-start bg-card border border-border rounded-xl sticky top-4 max-h-[calc(100vh-var(--topbar-h)-2rem)]"
     >
       {abnormal.length > 0 && (
         <button

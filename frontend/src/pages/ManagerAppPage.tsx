@@ -94,7 +94,7 @@ export function ManagerAppPage() {
       </PageShell>
     );
   }
-  if (!d) return <PageShell density="hub"><div className="h-64 animate-pulse rounded-md bg-secondary" /></PageShell>;
+  if (!d) return <PageShell density="hub"><div className="h-64 animate-pulse rounded-xl bg-secondary" /></PageShell>;
 
   const { app, cluster, status } = d;
   const restartable = d.resources.filter((r) => r.restartable);
@@ -160,7 +160,7 @@ export function ManagerAppPage() {
         titleExtra={(
           <span className="flex flex-wrap items-center gap-2">
             {status.level !== 'ok' && <span className={cn('text-xs font-medium', LEVEL_TEXT[status.level])}>{LEVEL_LABEL[status.level]}</span>}
-            <span className="rounded-md border border-border px-1.5 text-xs text-muted-foreground">{app.namespace}</span>
+            <span className="rounded-xl border border-border px-1.5 text-xs text-muted-foreground">{app.namespace}</span>
             <span className="text-xs text-muted-foreground">
               {[app.owner && `담당 ${app.owner}`, app.createdAt && `등록 ${app.createdAt.slice(0, 10)}`].filter(Boolean).join(' · ')}
             </span>
@@ -192,7 +192,7 @@ export function ManagerAppPage() {
         )} />
 
       {status.level !== 'ok' && status.reasons.length > 0 && (
-        <div role="status" className={cn('flex items-center gap-2 rounded-md border px-3 py-2 text-sm',
+        <div role="status" className={cn('flex items-center gap-2 rounded-xl border px-3 py-2 text-sm',
           status.level === 'critical' ? 'border-status-critical/40 bg-status-critical/10' : status.level === 'warning' ? 'border-status-warning/40 bg-status-warning/10' : 'border-border bg-secondary')}>
           <span>{status.reasons.join(' · ')}</span>
         </div>
