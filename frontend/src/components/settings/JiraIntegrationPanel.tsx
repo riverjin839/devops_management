@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useState } from 'react';
 import { Loader2, Wifi, Trash2, Save, KeyRound, Globe, LogIn, ShieldCheck, Download, Copy, Stethoscope, AlertTriangle } from 'lucide-react';
 import {
@@ -361,15 +362,15 @@ export function JiraIntegrationPanel() {
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border border-border rounded-lg">
-                    <thead className="bg-secondary/60 text-foreground font-semibold">
+                    <thead>
                       <tr>
-                        <th className="text-left px-2 py-1 font-medium">진입 경로</th>
-                        <th className="text-left px-2 py-1 font-medium">최종 URL</th>
-                        <th className="text-left px-2 py-1 font-medium">HTTP</th>
-                        <th className="text-left px-2 py-1 font-medium">폼/PW</th>
-                        <th className="text-left px-2 py-1 font-medium">계정 필드</th>
-                        <th className="text-left px-2 py-1 font-medium">hidden 필드</th>
-                        <th className="text-left px-2 py-1 font-medium">비고</th>
+                        <th className={cn(SHEET_TH, 'px-2')}>진입 경로</th>
+                        <th className={cn(SHEET_TH, 'px-2')}>최종 URL</th>
+                        <th className={cn(SHEET_TH, 'px-2')}>HTTP</th>
+                        <th className={cn(SHEET_TH, 'px-2')}>폼/PW</th>
+                        <th className={cn(SHEET_TH, 'px-2')}>계정 필드</th>
+                        <th className={cn(SHEET_TH, 'px-2')}>hidden 필드</th>
+                        <th className={cn(SHEET_TH, 'px-2')}>비고</th>
                       </tr>
                     </thead>
                     <tbody className="font-mono">

@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -469,14 +470,14 @@ export function AssigneeManager() {
             <col className="w-[13%]" />
           </colgroup>
           <thead>
-            <tr className="bg-secondary/40 border-b border-border text-sm text-muted-foreground">
-              <th className="text-left px-3 py-2 font-medium">사번 / 아이디</th>
-              <th className="text-left px-3 py-2 font-medium">이름 · 좌석</th>
-              <th className="text-left px-3 py-2 font-medium">이메일</th>
-              <th className="text-left px-3 py-2 font-medium">IP 주소</th>
-              <th className="text-left px-3 py-2 font-medium">담당 업무</th>
-              <th className="text-left px-3 py-2 font-medium">역할</th>
-              <th className="text-left px-3 py-2 font-medium">동작</th>
+            <tr>
+              <th className={SHEET_TH}>사번 / 아이디</th>
+              <th className={SHEET_TH}>이름 · 좌석</th>
+              <th className={SHEET_TH}>이메일</th>
+              <th className={SHEET_TH}>IP 주소</th>
+              <th className={SHEET_TH}>담당 업무</th>
+              <th className={SHEET_TH}>역할</th>
+              <th className={SHEET_TH}>동작</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">

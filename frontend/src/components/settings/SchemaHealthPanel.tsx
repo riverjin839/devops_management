@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,7 +7,7 @@ import {
 import { MacCard } from '@/components/ui/MacCard';
 import { useToast, ConfirmDialog, InfoHint, Skeleton, LogViewer } from '@/components/common';
 import { schemaHealthApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import type { SchemaDriftIssue, SchemaRepairResult } from '@/types';
 
@@ -167,10 +168,10 @@ export function SchemaHealthPanel() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm border-collapse">
                   <thead>
-                    <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                      <th className="py-1.5 pr-3 font-medium">유형</th>
-                      <th className="py-1.5 pr-3 font-medium">테이블 · 컬럼</th>
-                      <th className="py-1.5 pr-3 font-medium">설명</th>
+                    <tr>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-3')}>유형</th>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-3')}>테이블 · 컬럼</th>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-3')}>설명</th>
                     </tr>
                   </thead>
                   <tbody>

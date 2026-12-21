@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -646,12 +647,12 @@ export function NodeSpecPage() {
                   {GRID_COLS.map((k) => <col key={k} style={{ width: `${colW.getWidth(k)}px` }} />)}
                   <col style={{ width: `${colW.getWidth('actions')}px` }} />
                 </colgroup>
-                <thead className="bg-muted/30 text-left sticky top-0">
-                  <tr className="border-b border-border">
+                <thead className="sticky top-0 bg-card">
+                  <tr>
                     {GRID_COLS.map((k) => (
                       <th key={k}
                         title={COL_TIPS[k] ?? COL_LABELS[k]}
-                        className={`relative px-2 py-2 text-xs font-semibold text-muted-foreground ${k === 'ssd' || k === 'vm' ? 'text-center' : ''}`}>
+                        className={cn(SHEET_TH, 'relative px-2', (k === 'ssd' || k === 'vm') && 'text-center')}>
                         <span className="truncate inline-flex items-center gap-1 max-w-full align-middle cursor-help">
                           {COL_LABELS[k]}
                           <span className="text-xs text-muted-foreground">ⓘ</span>
@@ -659,7 +660,7 @@ export function NodeSpecPage() {
                         <ResizeGrip onMouseDown={(e) => colW.beginResize(k, e)} onDoubleClick={() => colW.autoFit(k)} />
                       </th>
                     ))}
-                    <th className="relative px-2 py-2 text-xs font-semibold text-foreground">
+                    <th className={cn(SHEET_TH, 'relative px-2')}>
                       <ResizeGrip onMouseDown={(e) => colW.beginResize('actions', e)} onDoubleClick={() => colW.autoFit('actions')} />
                     </th>
                   </tr>

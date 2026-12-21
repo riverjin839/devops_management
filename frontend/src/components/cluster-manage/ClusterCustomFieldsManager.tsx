@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useState } from 'react';
 import { X, Plus, Trash2, Save, Loader2, GripVertical, Settings2, ChevronUp, ChevronDown } from 'lucide-react';
 import type {
@@ -174,14 +175,14 @@ export function ClusterCustomFieldsManager({ open, onClose }: Props) {
           {/* 기존 필드 목록 */}
           <div className="border border-border rounded-xl overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="bg-muted/30 text-left">
-                <tr className="text-xs text-muted-foreground">
-                  <th className="px-2 py-1.5 w-6"><span className="sr-only">순서</span></th>
-                  <th className="px-2 py-1.5">라벨</th>
-                  <th className="px-2 py-1.5">키</th>
-                  <th className="px-2 py-1.5">타입</th>
-                  <th className="px-2 py-1.5">옵션</th>
-                  <th className="px-2 py-1.5 w-20"><span className="sr-only">작업</span></th>
+              <thead>
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-2 w-6')}><span className="sr-only">순서</span></th>
+                  <th className={cn(SHEET_TH, 'px-2')}>라벨</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>키</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>타입</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>옵션</th>
+                  <th className={cn(SHEET_TH, 'px-2 w-20')}><span className="sr-only">작업</span></th>
                 </tr>
               </thead>
               <tbody>

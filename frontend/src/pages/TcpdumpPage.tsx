@@ -1,6 +1,7 @@
 // TCPDUMP — 출발지·경유지·백엔드 파드를 동시에 캡처하면서 테스트 호출을 보내 패킷이 어느 구간에서 사라지는지 본다.
 // 실행 → 결과 화면(DESIGN_SYSTEM §12.6.1): 좌 제어(320px, 하단 실행 바) / 우 단계 칩·호출 × 지점 시트·명령.
 // 오류는 토스트로만(D-261). 자격증명은 요청에만 쓰고 저장하지 않는다 — 프리셋에도 들어가지 않는다.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Play, Square } from 'lucide-react';
@@ -15,7 +16,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { Input, Select, Textarea } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { tcpdumpApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type {
   TcpdumpMultiRequest, TcpdumpMultiResult, TcpdumpMultiSpec, TcpdumpPlanCommand, TcpdumpPreset, TcpdumpTestSpec,
 } from '@/types';
@@ -373,8 +374,8 @@ export function TcpdumpPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr>
-                    <th className="border-b border-border px-2 py-1.5 text-left text-xs font-semibold text-foreground">지점</th>
-                    <th className="border-b border-border px-2 py-1.5 text-left text-xs font-semibold text-foreground">명령</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>지점</th>
+                    <th className={cn(SHEET_TH, 'px-2')}>명령</th>
                   </tr>
                 </thead>
                 <tbody>

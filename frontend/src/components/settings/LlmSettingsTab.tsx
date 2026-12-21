@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Bot, Plus, Trash2, Pencil, Loader2, PlugZap, KeyRound, RefreshCw,
@@ -378,10 +379,10 @@ export function LlmSettingsTab() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-xs text-muted-foreground border-b border-border">
-                <th className="text-left px-4 py-2 font-medium">용도</th>
-                <th className="text-left px-4 py-2 font-medium">Primary</th>
-                <th className="text-left px-4 py-2 font-medium">Fallback</th>
+              <tr>
+                <th className={cn(SHEET_TH, 'px-4')}>용도</th>
+                <th className={cn(SHEET_TH, 'px-4')}>Primary</th>
+                <th className={cn(SHEET_TH, 'px-4')}>Fallback</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -619,13 +620,13 @@ export function LlmSettingsTab() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-muted-foreground border-b border-border">
-                  <th className="text-left px-4 py-2 font-medium">프로필</th>
-                  <th className="text-left px-4 py-2 font-medium">용도</th>
-                  <th className="text-right px-4 py-2 font-medium">호출</th>
-                  <th className="text-right px-4 py-2 font-medium">오류</th>
-                  <th className="text-right px-4 py-2 font-medium">평균 지연</th>
-                  <th className="text-right px-4 py-2 font-medium">토큰</th>
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-4')}>프로필</th>
+                  <th className={cn(SHEET_TH, 'px-4')}>용도</th>
+                  <th className={cn(SHEET_TH, 'text-right px-4')}>호출</th>
+                  <th className={cn(SHEET_TH, 'text-right px-4')}>오류</th>
+                  <th className={cn(SHEET_TH, 'text-right px-4')}>평균 지연</th>
+                  <th className={cn(SHEET_TH, 'text-right px-4')}>토큰</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">

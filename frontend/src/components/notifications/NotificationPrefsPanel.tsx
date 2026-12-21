@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
@@ -92,10 +93,10 @@ export function NotificationPrefsPanel() {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-xs text-muted-foreground">
-              <th scope="col" className="text-left font-medium px-4 py-2">알림 종류</th>
+            <tr>
+              <th scope="col" className={cn(SHEET_TH, 'px-4')}>알림 종류</th>
               {CHANNELS.map(([ch, label]) => (
-                <th key={ch} scope="col" className="font-medium px-3 py-2 w-24 text-center"
+                <th key={ch} scope="col" className={cn(SHEET_TH, 'w-24 text-center')}
                   title={ch !== 'inapp' ? unavailableHint(ch) : undefined}>
                   {label}
                   {ch !== 'inapp' && unavailable(ch) && <span className="block text-faint font-normal">미설정</span>}

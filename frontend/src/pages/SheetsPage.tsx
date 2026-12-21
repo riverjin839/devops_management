@@ -1,4 +1,5 @@
 // 시트 목록 — 시트형 표(행 = 문서). 새 시트·가져오기·xlsx 내보내기·삭제.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Download, FileUp, Plus, Search, Table2, Trash2 } from 'lucide-react';
@@ -124,15 +125,15 @@ export function SheetsPage() {
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[860px] text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="px-4 py-2.5 font-medium">제목</th>
-                  <th className="px-3 py-2.5 text-right font-medium">시트</th>
-                  <th className="px-3 py-2.5 text-right font-medium">셀</th>
-                  <th className="px-3 py-2.5 font-medium">호환</th>
-                  <th className="px-3 py-2.5 font-medium">출처</th>
-                  <th className="px-3 py-2.5 font-medium">수정자</th>
-                  <th className="px-3 py-2.5 font-medium">수정일</th>
-                  <th className="px-3 py-2.5" aria-label="행 동작" />
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-4')}>제목</th>
+                  <th className={cn(SHEET_TH, 'text-right')}>시트</th>
+                  <th className={cn(SHEET_TH, 'text-right')}>셀</th>
+                  <th className={SHEET_TH}>호환</th>
+                  <th className={SHEET_TH}>출처</th>
+                  <th className={SHEET_TH}>수정자</th>
+                  <th className={SHEET_TH}>수정일</th>
+                  <th className={SHEET_TH} aria-label="행 동작" />
                 </tr>
               </thead>
               <tbody>

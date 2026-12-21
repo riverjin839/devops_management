@@ -1,6 +1,7 @@
 // 노드 추가 전 마법사(D9) — 노드 지정 → 접속 정보 → 검사 → 노드 그룹. 같은 단계 레일·로그 중심 배치(§12.6.1).
 // 게이트(D10): 실패가 있으면 계속할 수 없고, 경고·수집 실패만 있으면 「N건 확인」(확인자 기록) 뒤 계속한다.
 // 노드를 바꾸지 않는 조회형 — 접속 정보는 검사 요청에만 싣고 저장하지 않는다(클러스터를 바꾸면 화면이 지운다).
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Play, Search, Square } from 'lucide-react';
 import { EmptyState, InfoHint, StepRail, useToast } from '@/components/common';
@@ -315,12 +316,12 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th scope="col" className="w-9 px-3 py-2"><span className="sr-only">선택</span></th>
-                <th scope="col" className="px-2 py-2 font-normal">호스트</th>
-                <th scope="col" className="px-2 py-2 font-normal">주소</th>
-                <th scope="col" className="px-2 py-2 font-normal">{port} 응답</th>
-                <th scope="col" className="px-2 py-2 font-normal">상태</th>
+              <tr>
+                <th scope="col" className={cn(SHEET_TH, 'w-9')}><span className="sr-only">선택</span></th>
+                <th scope="col" className={cn(SHEET_TH, 'px-2')}>호스트</th>
+                <th scope="col" className={cn(SHEET_TH, 'px-2')}>주소</th>
+                <th scope="col" className={cn(SHEET_TH, 'px-2')}>{port} 응답</th>
+                <th scope="col" className={cn(SHEET_TH, 'px-2')}>상태</th>
               </tr>
             </thead>
             <tbody>
@@ -372,12 +373,12 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs text-muted-foreground">
-              <th scope="col" className="w-9 px-3 py-2"><span className="sr-only">선택</span></th>
-              <th scope="col" className="px-2 py-2 font-normal">서비스</th>
-              <th scope="col" className="px-2 py-2 font-normal">그룹</th>
-              <th scope="col" className="px-2 py-2 font-normal">패턴</th>
-              <th scope="col" className="px-2 py-2 font-normal">드는 새 호스트</th>
+            <tr>
+              <th scope="col" className={cn(SHEET_TH, 'w-9')}><span className="sr-only">선택</span></th>
+              <th scope="col" className={cn(SHEET_TH, 'px-2')}>서비스</th>
+              <th scope="col" className={cn(SHEET_TH, 'px-2')}>그룹</th>
+              <th scope="col" className={cn(SHEET_TH, 'px-2')}>패턴</th>
+              <th scope="col" className={cn(SHEET_TH, 'px-2')}>드는 새 호스트</th>
             </tr>
           </thead>
           <tbody>

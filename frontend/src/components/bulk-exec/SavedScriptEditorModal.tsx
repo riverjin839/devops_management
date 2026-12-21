@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useState } from 'react';
 import { X } from 'lucide-react';
 import { useModalA11y } from '@/components/common/useModalA11y';
@@ -101,23 +102,7 @@ export function SavedScriptEditorModal({
             </div>
             <div>
               <p id={`${nameId}-lang`} className="block text-sm text-muted-foreground mb-1">언어</p>
-              <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px" role="group" aria-labelledby={`${nameId}-lang`}>
-                {(['bash', 'python'] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setLanguage(l)}
-                    aria-pressed={language === l}
-                    className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-xl transition-colors ${
-                      language === l
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {l === 'bash' ? 'bash' : 'python'}
-                  </button>
-                ))}
-              </div>
+              <SegTabs value={language} onChange={setLanguage} options={[['bash', 'bash'], ['python', 'python']] as const} labelledBy={`${nameId}-lang`} size="md" fill />
             </div>
           </div>
 

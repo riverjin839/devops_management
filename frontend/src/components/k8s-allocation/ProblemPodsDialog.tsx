@@ -1,5 +1,7 @@
 // 요약 칩(파드 오류 · 파드 대기 · request 미설정) 상세 팝업 — 해당 파드 목록과 사유.
 // 칩의 숫자만으로는 "어느 파드가 왜" 인지 알 수 없어, 눌렀을 때 목록을 바로 보여 준다.
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
@@ -67,16 +69,16 @@ function Body({ clusterId, kind, clusterName }: { clusterId: string; kind: Probl
       ) : (
         <div className="rounded-xl border border-border bg-card overflow-auto max-h-[60vh]">
           <table className="w-full text-sm">
-            <thead className="bg-muted/20 text-left text-xs text-foreground sticky top-0 font-semibold">
+            <thead className="sticky top-0 bg-card">
               <tr>
-                <th className="px-2 py-1.5 font-medium">파드</th>
-                <th className="px-2 py-1.5 font-medium">네임스페이스</th>
-                <th className="px-2 py-1.5 font-medium">워크로드</th>
-                <th className="px-2 py-1.5 font-medium">노드</th>
-                <th className="px-2 py-1.5 font-medium">상태</th>
-                {showReason && <th className="px-2 py-1.5 font-medium">사유</th>}
-                <th className="px-2 py-1.5 font-medium text-right">재시작</th>
-                <th className="px-2 py-1.5 font-medium">생성</th>
+                <th className={cn(SHEET_TH, 'px-2')}>파드</th>
+                <th className={cn(SHEET_TH, 'px-2')}>네임스페이스</th>
+                <th className={cn(SHEET_TH, 'px-2')}>워크로드</th>
+                <th className={cn(SHEET_TH, 'px-2')}>노드</th>
+                <th className={cn(SHEET_TH, 'px-2')}>상태</th>
+                {showReason && <th className={cn(SHEET_TH, 'px-2')}>사유</th>}
+                <th className={cn(SHEET_TH, 'px-2 text-right')}>재시작</th>
+                <th className={cn(SHEET_TH, 'px-2')}>생성</th>
               </tr>
             </thead>
             <tbody>

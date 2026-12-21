@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useState } from 'react';
 import { Save, Play, Loader2, RotateCcw, Trash2, Pencil, FileQuestion } from 'lucide-react';
 import type { ExecutableScriptVersion, ScriptTestRunResponse, ScriptUsageRef } from '@/types';
@@ -488,11 +489,11 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
               {usedBy.length > 0 && (
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-left text-muted-foreground border-b border-border">
-                      <th className="py-1.5 pr-2 font-medium">배치잡</th>
-                      <th className="py-1.5 pr-2 font-medium">클러스터</th>
-                      <th className="py-1.5 pr-2 font-medium">참조 버전</th>
-                      <th className="py-1.5 pr-2 font-medium">스케줄</th>
+                    <tr>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-2')}>배치잡</th>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-2')}>클러스터</th>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-2')}>참조 버전</th>
+                      <th className={cn(SHEET_TH, 'pl-0 pr-2')}>스케줄</th>
                     </tr>
                   </thead>
                   <tbody>
