@@ -335,5 +335,5 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-283 | 모달 스크림은 `bg-black/50` 하나(공용 `ui/dialog` 값) | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
 | D-284 | 입력 상자는 `fieldClass`, Recharts 축·툴팁·범례는 `lib/chartTokens` 공용 상수, 글자 크기 임의 px(`text-[12px]` 등) 대신 `text-xs`/`text-sm` | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
 | D-285 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 일부 전환(D-286·D-287) | 2026-12-20 | `docs/design/audits/R4-17.md` |
-| D-286 | 표 머리글 칸은 `SHEET_TH` 하나 — 열마다 다른 폭·정렬·가로 여백만 `cn(SHEET_TH, …)` 로 덧붙이고 `thead`·`tr` 에 바탕·글자색을 주지 않는다. `check_sheets.py` 가 인라인 `<th className>` 도 막는다(예외: 간트 타임라인·할당 칸막이 격자·본문 행 머리글) | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `scripts/ui/check_sheets.py` |
+| D-286 | 표 머리글 칸은 `SHEET_TH` 하나 — 열마다 다른 폭·정렬·가로 여백만 `cn(SHEET_TH, …)` 로 덧붙이고 `thead`·`tr` 에 바탕·글자색을 주지 않는다. `check_sheets.py` 가 인라인 `<th className>` 도 막는다(`{…}` 식 포함, 예외: 간트 타임라인·할당 칸막이 격자·본문 행 머리글·영역 묶음 행) | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `scripts/ui/check_sheets.py` |
 | D-287 | 분절 토글은 `SegTabs` 하나 — 폼 칸 선택(인증 방식 등)도 `labelledBy`·`fill`·`disabled` 로 같은 컴포넌트를 쓰고, 수제 선택 칸(`bg-background … shadow-sm`)은 ESLint `SEG_RE` 로 막는다 | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `frontend/.eslintrc.cjs` |

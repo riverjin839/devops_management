@@ -17,7 +17,9 @@ REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "frontend" / "src"
 
 # 표 머리글 칸을 화면에서 직접 조립한 경우(`<th className="…">`·`` className={`…`} `` 에 공용 상수가 없음) — R-4 17차 D-285.
-INLINE_TH = re.compile(r"<th\b(?:[^>{]|\{(?:[^{}]|\{[^{}]*\})*\})*?\bclassName=(\"[^\"]*\"|\{`[^`]*`\})")
+INLINE_TH = re.compile(r"<th\b(?:[^>{]|\{(?:[^{}]|\{[^{}]*\})*\})*?\bclassName=(\"[^\"]*\"|\{(?:[^{}]|\{[^{}]*\})*\})")
+# 식(`{…}`)은 공용 시트 상수(`SHEET_TH`·`TH` 별칭, 행 머리글은 `SHEET_TD*`)에서 출발해야 한다.
+SHARED_REF = re.compile(r"\b(?:SHEET_T[HD]\w*|TH)\b")
 LOCAL_CELL = re.compile(r"^(?:export )?const (?:TH|TD|SHEET_TH|SHEET_TD\w*|TH_CLS|TD_CLS|thCls|tdCls)\s*=\s*['`]", re.M)
 
 # 경로(SRC 기준) → 사유.
@@ -35,7 +37,16 @@ ALLOWED_TH: dict[str, str] = {
     "components/k8s-allocation/primitives.tsx": "할당 화면 촘촘한 칸막이 격자(border·px-1.5·py-0.5) 머리글",
     "components/k8s-allocation/NamespacesView.tsx": "같은 칸막이 격자의 펼치기 칸",
     "components/notifications/NotificationPrefsPanel.tsx": "본문 안 묶음 제목 행·행 머리글(scope=row) — 열 머리글이 아니다",
+    "components/manager/ManagerClusterSheet.tsx": "영역 묶음 제목 행 — 영역마다 색(`sec.header`)을 입힌다",
 }
+
+
+def _uses_shared(expr: str, text: str) -> bool:
+    """`cn(SHEET_TH, …)`·`` `${TH} w-8` `` 처럼 공용 상수에서 출발하거나, 그런 값을 담은 지역 상수(`th`)면 통과."""
+    if SHARED_REF.search(expr):
+        return True
+    return bool(re.fullmatch(r"\w+", expr)) and bool(
+        re.search(rf"\b(?:const|let)\s+{expr}\s*=[^;\n]*{SHARED_REF.pattern}", text))
 
 
 def main() -> int:
@@ -49,7 +60,7 @@ def main() -> int:
         if rel not in ALLOWED_TH:
             for m in INLINE_TH.finditer(text):
                 cls = m.group(1)
-                if cls.startswith("{`") and ("${TH}" in cls or "SHEET_TH" in cls):
+                if cls.startswith("{") and _uses_shared(cls[1:-1].strip(), text):
                     continue
                 bad.append(f"frontend/src/{rel}:{text.count(chr(10), 0, m.start()) + 1} (인라인 <th>)")
     if bad:
