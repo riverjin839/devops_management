@@ -6,6 +6,7 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/common';
 import { useEffRanking } from '@/hooks/useK8sEfficiency';
 import { fmtCores, fmtGi } from './format';
 import type { EffRange } from './effUtils';
+import { CHART_TOOLTIP_PROPS, chartAxisTick, CHART_LEGEND_PROPS } from '@/lib/chartTokens';
 
 // 시리즈 구분은 카테고리 토큰(--chart-1~8)만 — 상태색을 섞으면 "이 NS 는 장애" 로 읽힌다.
 const COLORS = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5', '--chart-6', '--chart-7', '--chart-8'];
@@ -46,11 +47,11 @@ export function LowEfficiencyRankingChart({ clusterId, range, metric, onPick }: 
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={data} margin={{ left: 4, right: 12, top: 8, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="label" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} minTickGap={24} />
-                <YAxis tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} unit="%" width={48} domain={[0, 'auto']} />
+                <XAxis dataKey="label" tick={chartAxisTick()} minTickGap={24} />
+                <YAxis tick={chartAxisTick()} unit="%" width={48} domain={[0, 'auto']} />
                 <RechartsTooltip formatter={(v: number) => [`${v}%`, '사용효율(실사용 ÷ request)']}
-                  contentStyle={{ fontSize: 12, borderRadius: 8, background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', border: '1px solid hsl(var(--border))' }} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                  {...CHART_TOOLTIP_PROPS} />
+                <Legend {...CHART_LEGEND_PROPS} />
                 {keys.map((k, i) => (
                   <Line key={k} type="monotone" dataKey={k} stroke={`hsl(var(${COLORS[i % COLORS.length]}))`} dot={false} strokeWidth={1.5} connectNulls />
                 ))}

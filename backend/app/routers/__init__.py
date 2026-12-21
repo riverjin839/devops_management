@@ -21,6 +21,7 @@ from app.routers.notices import router as notices_router
 from app.routers.reactions import router as reactions_router
 from app.routers.sheets import router as sheets_router
 from app.routers.doc_index import router as doc_index_router
+from app.routers.doc_hub import router as doc_hub_router
 from app.routers.sheets_collab import router as sheets_collab_router
 from app.routers.chart_maker import router as chart_maker_router
 from app.routers.management_servers import router as management_server_router
@@ -59,7 +60,6 @@ from app.routers.check_results_router import router as check_results_router, ing
 from app.routers.check_definitions_router import router as check_definitions_router
 from app.routers.notifications import router as notifications_router
 from app.routers.lake_services import router as lake_services_router
-from app.routers.bottleneck import router as bottleneck_router
 from app.routers.lake_service_types import router as lake_service_types_router
 from app.routers.service_categories import router as service_categories_router
 from app.routers.projects import router as projects_router
@@ -166,6 +166,7 @@ __all__ = [
     "reactions_router",
     "sheets_router",
     "doc_index_router",
+    "doc_hub_router",
     "sheets_collab_router",
     "chart_maker_router",
     "management_server_router",
@@ -203,7 +204,6 @@ __all__ = [
     "check_definitions_router",
     "notifications_router",
     "lake_services_router",
-    "bottleneck_router",
     "lake_service_types_router",
     "service_categories_router",
     "cluster_items_router",

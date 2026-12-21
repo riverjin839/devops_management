@@ -9,6 +9,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
 import type { ClusterAccessLevel, Tenant, TenantLlmRouting, TenantRunSlotEntry, TenantRunSlots } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 type BindingChoice = 'none' | ClusterAccessLevel;
 
@@ -489,7 +490,7 @@ function TenantLlmRoutingCard({ tenant }: { tenant: Tenant }) {
       <div className="flex justify-end mt-3">
         <button
           type="button"
-          className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-sm font-medium bg-primary text-primary-foreground disabled:opacity-50"
+          className={buttonVariants()}
           onClick={save}
           disabled={m.putLlmRouting.isPending}
         >

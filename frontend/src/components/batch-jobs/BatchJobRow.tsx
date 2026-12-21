@@ -167,7 +167,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
                 onClick={() => setConfirmStop(true)}
                 disabled={stopMut.isPending || !canOperate}
                 aria-label={ariaWithHint(`${job.name} 중지`)}
-                className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-status-critical/30 bg-status-critical/10 text-status-critical hover:bg-status-critical/20 disabled:opacity-50"
+                className="inline-flex items-center justify-center w-6 h-6 rounded-xl border border-status-critical/30 bg-status-critical/10 text-status-critical hover:bg-status-critical/20 disabled:opacity-50"
               >
                 <Square className="w-3 h-3" fill="currentColor" />
               </TooltipTrigger>
@@ -182,7 +182,7 @@ export function BatchJobRow({ job, cluster, selected, onClick, checkbox, checked
                 onClick={canQuickRun && canOperate ? () => setConfirmRun(true) : undefined}
                 disabled={!canQuickRun || !canOperate || runMut.isPending}
                 aria-label={ariaWithHint(`${job.name} 즉시 실행`)}
-                className="inline-flex items-center justify-center w-6 h-6 rounded-md border border-border bg-secondary hover:bg-primary/10 hover:text-primary hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex items-center justify-center w-6 h-6 rounded-xl border border-border bg-secondary hover:bg-primary/10 hover:text-primary hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 <Play className="w-3 h-3" />
               </TooltipTrigger>

@@ -33,7 +33,7 @@ export function SheetCellMenu({
       data-sheet-menu
       role="menu"
       aria-label="셀 메뉴"
-      className="fixed z-50 max-h-[80vh] min-w-[200px] overflow-auto rounded-md border border-border bg-card p-1 shadow-lg"
+      className="fixed z-50 max-h-[80vh] min-w-[200px] overflow-auto rounded-xl border border-border bg-card p-1 shadow-lg"
       style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.max(8, Math.min(menu.y, window.innerHeight - (menu.axis ? 300 : 560))) }}
     >
       {menu.axis !== 'col' && menuItem(range.r1 > range.r0 ? `위에 ${range.r1 - range.r0 + 1}행 삽입` : '위에 행 삽입', () => insertAt('row', false))}
@@ -84,7 +84,7 @@ export function SheetTabMenu({
       data-sheet-menu
       role="menu"
       aria-label="시트 메뉴"
-      className="fixed z-50 min-w-[180px] rounded-md border border-border bg-card p-1 shadow-lg"
+      className="fixed z-50 min-w-[180px] rounded-xl border border-border bg-card p-1 shadow-lg"
       style={{ left: Math.min(tabMenu.x, window.innerWidth - 200), top: Math.max(8, tabMenu.y - 260) }}
     >
       {menuItem('이름 바꾸기', () => setRenaming({ i: tabMenu.i, text: store.tabs[tabMenu.i].name }))}

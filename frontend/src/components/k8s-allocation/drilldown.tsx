@@ -44,7 +44,7 @@ export function PodAllocTable({ pods, showNamespace = false }: {
 }) {
   const span = showNamespace ? 7 : 6;
   return (
-    <div className="rounded-md border border-border bg-card overflow-x-auto">
+    <div className="rounded-xl border border-border bg-card overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-muted/20 text-left text-xs text-foreground font-semibold">
           <tr>
@@ -131,7 +131,7 @@ export function WorkloadTable({ rows, renderDetail, showNamespace = false }: {
   });
 
   return (
-    <div className="rounded-md border border-border bg-card overflow-x-auto">
+    <div className="rounded-xl border border-border bg-card overflow-x-auto">
       <table className="w-full text-sm">
         <thead className="bg-muted/20 text-left text-xs text-foreground font-semibold">
           <tr>

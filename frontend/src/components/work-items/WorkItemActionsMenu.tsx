@@ -88,7 +88,7 @@ export function WorkItemActionsMenu({
 
   const isPartial = item.provisionStatus === 'partial';
   const menuItem = (className: string) =>
-    `w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm text-left hover:bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${className}`;
+    `w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-sm text-left hover:bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${className}`;
 
   return (
     <div className="relative flex justify-center">
@@ -101,7 +101,7 @@ export function WorkItemActionsMenu({
         // mouseenter 가 이미 켠 것을 곧바로 꺼버려 마우스 사용자에게 무반응처럼
         // 보였다(닫기는 바깥 클릭/마우스아웃 지연으로 충분히 처리됨).
         onClick={(e) => { e.stopPropagation(); openMenu(); }}
-        className={`p-1.5 rounded-md transition-colors inline-flex items-center gap-1 ${
+        className={`p-1.5 rounded-xl transition-colors inline-flex items-center gap-1 ${
           isPartial ? 'text-status-warning hover:bg-status-warning/10' : 'text-primary hover:bg-primary/10'
         }`}
         title="변경 작업 목록"
@@ -118,7 +118,7 @@ export function WorkItemActionsMenu({
             onMouseEnter={openMenu}
             onMouseLeave={scheduleClose}
             style={{ position: 'fixed', top: menuPos.top, right: menuPos.right }}
-            className="z-40 w-60 bg-card border border-border rounded-md shadow-card p-1"
+            className="z-40 w-60 bg-card border border-border rounded-xl shadow-card p-1"
           >
             <button
               onClick={(e) => { e.stopPropagation(); setOpen(false); onEdit(item); }}

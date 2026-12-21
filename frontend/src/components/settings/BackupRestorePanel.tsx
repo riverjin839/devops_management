@@ -12,6 +12,8 @@ import { StatTile, StatTileRow } from '@/components/common/StatTile';
 import { formatApiError, parseUTC } from '@/lib/utils';
 import { useRunLog, runLogged, summarizeLines } from '@/hooks/useRunLog';
 import { useAuthStore, hasRole } from '@/stores/authStore';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type Mode = 'merge' | 'replace';
 
@@ -212,7 +214,7 @@ function BackupRestorePanelBody() {
         </div>
 
         <button onClick={handleExport} disabled={exporting}
-          className="flex h-8 items-center gap-2 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+          className={cn(buttonVariants(), 'flex gap-2')}>
           {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
           {exporting ? '내보내는 중…' : '백업 파일 다운로드'}
         </button>
@@ -255,7 +257,7 @@ function BackupRestorePanelBody() {
             <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
               {(['merge', 'replace'] as Mode[]).map((m) => (
                 <button key={m} onClick={() => { setMode(m); setPreview(null); }}
-                  className={`px-3 py-1 text-sm font-medium rounded-md ${
+                  className={`px-3 py-1 text-sm font-medium rounded-xl ${
                     mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                   }`}>
                   {m === 'merge' ? '병합 (merge)' : '덮어쓰기 (replace)'}

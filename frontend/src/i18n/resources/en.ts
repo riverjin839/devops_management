@@ -23,7 +23,6 @@ export const en: TranslationResource = {
       checkHeatmap: 'Check Heatmap',
       lakeServices: 'LAKE Services',
       commonServices: 'Common Services',
-      podBottleneck: 'Pod Bottleneck Diagnosis',
       docs: 'Knowledge Hub',
       playbooks: 'Playbooks',
       tasksMgmt: 'Work Management',

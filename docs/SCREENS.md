@@ -19,7 +19,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 
 1. [홈 / 인증 / 시스템](#홈--인증--시스템) — 9화면
 2. [클러스터 — 모니터링 / 리소스 관리](#클러스터--모니터링--리소스-관리) — 16화면
-3. [클러스터 — 운영 점검 / 로그·분석 / 파드 병목](#클러스터--운영-점검--로그분석--파드-병목) — 9화면
+3. [클러스터 — 운영 점검 / 로그·분석](#클러스터--운영-점검--로그분석) — 7화면
 4. [클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM](#클러스터--관리--버전--실행-콘솔--lake--apm) — 13화면
 5. [서버·인프라 / 네트워크 / 스토리지](#서버인프라--네트워크--스토리지) — 17화면
 6. [DevOps — Playbook / Batch Job / 명령어](#devops--playbook--batch-job--명령어) — 5화면
@@ -70,7 +70,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | Observability 지표 대시보드 | `/observability` · `/observability/:clusterId` | [`observability.md`](screens/observability.md) |
 | 파드 로그 | `/k8s-logs` · `/k8s-logs/:clusterId` | [`k8s-logs.md`](screens/k8s-logs.md) |
 
-## 클러스터 — 운영 점검 / 로그·분석 / 파드 병목
+## 클러스터 — 운영 점검 / 로그·분석
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
@@ -81,8 +81,6 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 일일 점검 리뷰 | `/daily-check/review` · `/daily-check/review/:clusterId` | [`daily-check-review.md`](screens/daily-check-review.md) |
 | 점검 히트맵 | `/check-heatmap` | [`check-heatmap.md`](screens/check-heatmap.md) |
 | Deep Check 정의 관리 | `/daily-check/settings` | [`daily-check-settings.md`](screens/daily-check-settings.md) |
-| 파드 병목 진단 | `/pod-bottleneck` | [`pod-bottleneck.md`](screens/pod-bottleneck.md) |
-| 파드 병목 진단 상세 | `/pod-bottleneck/:id` | [`pod-bottleneck-detail.md`](screens/pod-bottleneck-detail.md) |
 
 ## 클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM
 
@@ -172,3 +170,7 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 문서 관리 | `/documents` | [`documents.md`](screens/documents.md) |
 | 문서 열람 | `/documents/:kind/:id` | [`documents-view.md`](screens/documents-view.md) |
 | 문서 작성 / 수정 | `/documents/guide/new` · `/documents/guide/:id/edit` | [`documents-edit.md`](screens/documents-edit.md) |
+| 문서 템플릿 | `/documents/templates` | [`documents-templates.md`](screens/documents-templates.md) |
+| 작업·장애 기록 | `/documents/work` | [`documents-work.md`](screens/documents-work.md) |
+| AI 정리 제안 | `/documents/proposals` | [`documents-proposals.md`](screens/documents-proposals.md) |
+| 문서 연동 | `/documents/settings` | [`documents-settings.md`](screens/documents-settings.md) |

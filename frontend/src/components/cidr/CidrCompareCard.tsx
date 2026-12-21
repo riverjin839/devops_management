@@ -97,7 +97,7 @@ export function CidrCompareCard({
       </div>
 
       {/* Comparison table */}
-      <DoubleScrollX className="border border-border rounded-md">
+      <DoubleScrollX className="border border-border rounded-xl">
         <table
           className="text-sm"
           style={{ tableLayout: 'fixed', width: 'max-content', minWidth: '100%' }}
@@ -175,7 +175,7 @@ export function CidrCompareCard({
                           return (
                             <span
                               key={e.id}
-                              className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-md border ${tone.bg} ${tone.border} ${tone.text}`}
+                              className={`inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-xl border ${tone.bg} ${tone.border} ${tone.text}`}
                               title={ov ? `겹침 구간: ${ov.start} – ${ov.end} (${formatHosts(ov.size)} 주소)` : undefined}
                             >
                               <AlertTriangle className="w-2.5 h-2.5" />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useModalA11y } from './useModalA11y';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -80,14 +81,14 @@ export function ConfirmDialog({
     // 클릭 전파를 여기서 끊는다 — 다른 모달 안에 중첩될 때 확인창 안의 클릭(취소·확인·배경)이
     // 바깥 모달의 "배경 클릭 = 닫기" 핸들러까지 올라가 바깥 모달까지 함께 닫히던 문제(D-029 실측).
     <div className="fixed inset-0 z-[60] flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
-      <div className="absolute inset-0 bg-black/60" onClick={dismiss} />
+      <div className="absolute inset-0 bg-black/50" onClick={dismiss} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-lg mx-4 overflow-hidden"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-lg mx-4 overflow-hidden"
       >
         <div className={`flex items-start gap-3 px-5 py-4 border-b border-border ${
           danger ? 'bg-status-critical/5' : 'bg-muted/30'
@@ -122,7 +123,7 @@ export function ConfirmDialog({
               onClick={onSecondary}
               autoFocus
               disabled={busy}
-              className="inline-flex items-center h-8 px-4 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+              className={buttonVariants()}
             >
               {secondaryLabel}
             </button>

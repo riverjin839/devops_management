@@ -16,6 +16,7 @@ import { InfoHint, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 큐레이션 배색 프리셋(Burnt Sienna 등)에서 커스텀 hex 를 고르는 팝오버. */
 function PatternColorPicker({ onPick }: { onPick: (hex: string) => void }) {
@@ -43,7 +44,7 @@ function PatternColorPicker({ onPick }: { onPick: (hex: string) => void }) {
         <Palette className="w-3 h-3" />
       </button>
       {open && (
-        <div className="absolute z-20 mt-1 left-0 w-64 p-2 bg-card border border-border rounded-md shadow-lg space-y-2">
+        <div className="absolute z-20 mt-1 left-0 w-64 p-2 bg-card border border-border rounded-xl shadow-lg space-y-2">
           {COLOR_PATTERNS.map((pattern) => (
             <div key={pattern.key}>
               <p className="text-xs text-muted-foreground mb-1">{pattern.label}</p>
@@ -105,7 +106,7 @@ function EmojiPicker({
         <ChevronDown className="w-3 h-3 text-muted-foreground" />
       </button>
       {open && (
-        <div className="absolute z-20 mt-1 left-0 w-56 p-2 bg-card border border-border rounded-md shadow-lg">
+        <div className="absolute z-20 mt-1 left-0 w-56 p-2 bg-card border border-border rounded-xl shadow-lg">
           <div className="grid grid-cols-5 gap-1">
             {EMOJI_OPTIONS.map((opt) => (
               <button
@@ -393,7 +394,7 @@ export function OperationLevelsManager() {
           )}
           <button onClick={handleSave}
             disabled={!dirty || updateMut.isPending}
-            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+            className={cn(buttonVariants(), 'flex')}>
             {updateMut.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
             저장
           </button>

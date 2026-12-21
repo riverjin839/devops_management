@@ -1,14 +1,15 @@
 // DevOps 홈(`/`) — 로그인 첫 화면. 히어로(제목 + 화면 검색 칸) 아래 서비스 바로가기 5개(K8S MANAGER·CICD·NEXUS·KEYCLOAK·DOCUMENT —
 // 정의는 메인 레일과 함께 쓰는 `devopsServices.ts`) + 그 아래 롤링 공지 한 줄, 화면 높이 가운데. 클러스터 상태 화면은 `/manager`(K8S MANAGER)로 내려갔다(2026-12-17 사용자 결정 — 목업
-// 「DEVOPS MANAGER 랜딩」). 바로가기 격자는 카드 그리드 금지(§12.12.4)의 예외로 DESIGN.md D-259 에 적었다.
+// 「DEVOPS MANAGER 랜딩」). NEXUS 카드는 공통 서비스에 등록된 Nexus 웹 주소가 있으면 새 탭으로 연다(없으면 공통 서비스 화면). 바로가기 격자는 카드 그리드 금지(§12.12.4)의 예외로 DESIGN.md D-259 에 적었다.
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Megaphone, Search } from 'lucide-react';
+import { ExternalLink, Megaphone, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { LANDING_GLOW_BG } from '@/lib/landing';
 import { PageShell } from '@/components/common/PageShell';
 import { useNotices } from '@/hooks/useNotices';
-import { DEVOPS_SERVICES } from '@/components/layout/devopsServices';
+import { DEVOPS_SERVICES, type DevopsService } from '@/components/layout/devopsServices';
+import { useCommonServiceInstances } from '@/hooks/useCommonServices';
 import { useCommandPaletteStore } from '@/stores/commandPaletteStore';
 
 const ROLL_MS = 4000;
@@ -50,6 +51,49 @@ function NoticeTicker() {
   );
 }
 
+const IN_CLUSTER_HOST = /^https?:\/\/[^/:]+\.svc(\.cluster\.local)?(?=[:/]|$)/i;
+
+const CARD_CLASS = cn(
+  'flex h-full min-h-[138px] flex-col items-start gap-[3px] rounded-xl border border-card/80 bg-card/50 p-3.5 pb-5 text-left backdrop-blur-lg backdrop-saturate-150',
+  'shadow-[inset_0_1px_0_hsl(var(--card)/0.9),inset_0_-4px_0_hsl(var(--foreground)/0.03),0_7px_14px_-7px_hsl(var(--foreground)/0.14)]',
+  'mi-neon hover:bg-card/75 focus-visible:outline-none',
+);
+
+/** `webService` 가 있으면 등록된 인스턴스 중 웹 주소(http/https)가 있는 첫 인스턴스를 새 탭으로 연다 — 없으면 PEP 화면(`to`).
+ *  클러스터 내부 주소(`*.svc`)는 백엔드만 닿고 브라우저는 못 여므로 건너뛴다. */
+function ServiceCard({ svc }: { svc: DevopsService }) {
+  const { title, desc, Icon, tone, Badge, badgeLabel } = svc;
+  const { data: instances } = useCommonServiceInstances(svc.webService ?? '');
+  const web = instances?.find((i) => /^https?:\/\//i.test(i.endpointUrl ?? '') && !IN_CLUSTER_HOST.test(i.endpointUrl ?? ''));
+  const body = (
+    <>
+      <span className="relative mb-[9px] grid h-[58px] w-[52px] items-center justify-items-start">
+        <Icon className="-ml-1.5 h-[46px] w-[46px] text-foreground" strokeWidth={1.6} aria-hidden="true" />
+        {/* 배지 밑에 card 바탕을 깔아 대표 아이콘 선이 비쳐 보이지 않게 한다 — 색은 그 위 반투명 층 */}
+        <span title={badgeLabel} className="absolute bottom-1 right-3.5 h-6 w-6 rounded-full bg-card ring-2 ring-card/85">
+          <span className={cn('grid h-full w-full place-items-center rounded-full text-background', tone)}>
+            <Badge className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
+          </span>
+        </span>
+      </span>
+      <span className="flex items-center gap-1 text-sm font-semibold tracking-[0.01em] text-foreground">
+        {title}
+        {web && <ExternalLink className="h-3 w-3 text-muted-foreground" aria-hidden="true" />}
+      </span>
+      <span className="text-xs text-muted-foreground">{desc}</span>
+    </>
+  );
+  if (web?.endpointUrl) {
+    return (
+      <a href={web.endpointUrl} target="_blank" rel="noopener noreferrer" title={`${web.name} 웹 화면 — 새 탭 (${web.endpointUrl})`}
+        aria-label={`${title} — 새 탭에서 열기`} className={CARD_CLASS}>
+        {body}
+      </a>
+    );
+  }
+  return <Link to={svc.to} className={CARD_CLASS}>{body}</Link>;
+}
+
 // 목업 「main 기준 + 히어로」(2026-12-20) — 히어로 = 제목 · 키워드 한 줄 · 화면 검색 칸(Ctrl/⌘+K 팔레트를 연다).
 // 목업 「DevOps 홈 (main 현재 · 편집용)」 값: 카드 묶음과 공지 줄 544px · 카드 흰 50% ·
 // 그림자 절반 · 대표 아이콘 46px(사이드바처럼 선 아이콘) + 오른쪽 아래에 걸친 기능 배지 24px · 뒤 색 번짐(방사형 3개, `lib/landing.ts`).
@@ -71,28 +115,7 @@ export function DevopsHomePage() {
       <nav aria-label="DevOps 서비스" className="relative isolate flex w-full justify-center px-6 pb-9">
         <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[10%] bottom-5 top-0 -z-10 blur-[10px]', LANDING_GLOW_BG)} />
         <ul className="grid w-full max-w-[34rem] auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3">
-          {DEVOPS_SERVICES.map(({ key, to, title, desc, Icon, tone, Badge, badgeLabel }) => (
-            <li key={key}>
-              <Link to={to}
-                className={cn(
-                  'flex h-full min-h-[138px] flex-col items-start gap-[3px] rounded-md border border-card/80 bg-card/50 p-3.5 pb-5 text-left backdrop-blur-lg backdrop-saturate-150',
-                  'shadow-[inset_0_1px_0_hsl(var(--card)/0.9),inset_0_-4px_0_hsl(var(--foreground)/0.03),0_7px_14px_-7px_hsl(var(--foreground)/0.14)]',
-                  'mi-neon hover:bg-card/75 focus-visible:outline-none',
-                )}>
-                <span className="relative mb-[9px] grid h-[58px] w-[52px] items-center justify-items-start">
-                  <Icon className="-ml-1.5 h-[46px] w-[46px] text-foreground" strokeWidth={1.6} aria-hidden="true" />
-                  {/* 배지 밑에 card 바탕을 깔아 대표 아이콘 선이 비쳐 보이지 않게 한다 — 색은 그 위 반투명 층 */}
-                  <span title={badgeLabel} className="absolute bottom-1 right-3.5 h-6 w-6 rounded-full bg-card ring-2 ring-card/85">
-                    <span className={cn('grid h-full w-full place-items-center rounded-full text-background', tone)}>
-                      <Badge className="h-3 w-3" strokeWidth={2.6} aria-hidden="true" />
-                    </span>
-                  </span>
-                </span>
-                <span className="text-sm font-semibold tracking-[0.01em] text-foreground">{title}</span>
-                <span className="text-xs text-muted-foreground">{desc}</span>
-              </Link>
-            </li>
-          ))}
+          {DEVOPS_SERVICES.map((svc) => <li key={svc.key}><ServiceCard svc={svc} /></li>)}
         </ul>
       </nav>
       <div className="w-full max-w-[34rem] px-6 sm:px-0"><NoticeTicker /></div>

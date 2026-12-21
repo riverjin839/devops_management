@@ -37,6 +37,7 @@ import { useSshFavorites } from '@/hooks/useSshFavorites';
 import { nodeSshApi } from '@/services/api';
 import type { SshFavorite } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface SshSession {
   id: string;
@@ -316,7 +317,7 @@ export function NodeSshPage() {
             <div className="fixed inset-0 z-30" onClick={() => setOptionsOpen(false)} aria-hidden />
             <div role="dialog" aria-label="접속 옵션"
               onKeyDown={(e) => { if (e.key === 'Escape') setOptionsOpen(false); }}
-              className="absolute left-0 top-full mt-1 z-40 w-[360px] max-w-[calc(100vw_-_32px)] bg-popover text-popover-foreground border border-border rounded-md shadow-lg p-3 flex flex-col gap-3">
+              className="absolute left-0 top-full mt-1 z-40 w-[360px] max-w-[calc(100vw_-_32px)] bg-popover text-popover-foreground border border-border rounded-xl shadow-lg p-3 flex flex-col gap-3">
               <div>
                 <p id={`${fid}-auth`} className="text-sm text-muted-foreground mb-1">인증 방식</p>
                 <SegTabs<'password' | 'key'>
@@ -373,7 +374,7 @@ export function NodeSshPage() {
         disabled={!canConnect}
         title={connectHint ?? '고른 노드 중 아직 열리지 않은 노드마다 분할 칸을 엽니다'}
         aria-label={connectHint ? `연결 — ${connectHint}` : '연결'}
-        className="px-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex h-8 items-center gap-1.5"
+        className={buttonVariants()}
       >
         <Play className="w-3.5 h-3.5" aria-hidden="true" />
         연결{newTargets.length > 0 ? ` (${Math.min(newTargets.length, Math.max(capacity, 0))}개 새로)` : ''}
@@ -480,7 +481,7 @@ export function NodeSshPage() {
             })}
 
             {sessions.length === 0 && (
-              <div className="col-span-2 row-span-2 rounded-md border border-dashed border-border flex items-center justify-center">
+              <div className="col-span-2 row-span-2 rounded-xl border border-dashed border-border flex items-center justify-center">
                 <EmptyState
                   icon={TerminalSquare}
                   title="열린 SSH 세션이 없습니다"
@@ -491,7 +492,7 @@ export function NodeSshPage() {
 
             {sessions.length > 1 && !maximizedId && [0, 1, 2, 3].map((cell) => (
               used.has(slotForCell(page, cell)) ? null : (
-                <div key={`empty-${cell}`} className={`${CELL_CLASS[cell]} min-h-0 rounded-md border border-dashed border-border flex items-center justify-center`}>
+                <div key={`empty-${cell}`} className={`${CELL_CLASS[cell]} min-h-0 rounded-xl border border-dashed border-border flex items-center justify-center`}>
                   <EmptyState compact icon={TerminalSquare} title={`${quadrantOfCell(cell)} 비어 있음`} description="다음 연결이 이 칸에 열립니다." />
                 </div>
               )
@@ -562,7 +563,7 @@ export function NodeSshPage() {
           if (p) deliver(p.fav, p.data, p.sessionIds);
         }}
       >
-        {pendingFav && <pre className="text-xs font-mono whitespace-pre-wrap break-all bg-secondary rounded-md p-2">{pendingFav.fav.command}</pre>}
+        {pendingFav && <pre className="text-xs font-mono whitespace-pre-wrap break-all bg-secondary rounded-xl p-2">{pendingFav.fav.command}</pre>}
       </ConfirmDialog>
 
     </div>

@@ -23,7 +23,7 @@ export function ConfigBadge({ n }: { n: number }) {
   if (!n) return null;
   const title = `구성 문제 — 기준과 다른 노드 ${n}`;
   return (
-    <span title={title} aria-label={title} className="inline-flex h-[18px] items-center gap-0.5 rounded-md bg-status-warning/15 px-1 text-xs font-semibold tabular-nums text-status-warning">
+    <span title={title} aria-label={title} className="inline-flex h-[18px] items-center gap-0.5 rounded-xl bg-status-warning/15 px-1 text-xs font-semibold tabular-nums text-status-warning">
       <Wrench className="h-3 w-3" aria-hidden="true" />{n}
     </span>
   );

@@ -223,7 +223,7 @@ function renderHighlighted(body: string, re: RegExp): React.ReactNode[] {
   while ((m = re.exec(body)) !== null) {
     if (m.index > last) out.push(body.slice(last, m.index));
     out.push(
-      <mark key={m.index} className="bg-status-warning/50 text-inherit rounded-sm px-px">
+      <mark key={m.index} className="bg-status-warning/50 text-inherit rounded px-px">
         {m[0]}
       </mark>,
     );
@@ -842,7 +842,7 @@ export function PodLogStream({
       {status?.kind === 'error' && (
         <div
           role="alert"
-          className="mb-2 flex items-center gap-2 flex-wrap rounded-md border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm"
+          className="mb-2 flex items-center gap-2 flex-wrap rounded-xl border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm"
         >
           <AlertTriangle className="w-4 h-4 text-status-critical shrink-0" aria-hidden="true" />
           <span className="font-medium text-status-critical">스트림 오류</span>
@@ -859,7 +859,7 @@ export function PodLogStream({
       {status?.kind === 'end' && (
         <div
           role="status"
-          className="mb-2 flex items-center gap-2 flex-wrap rounded-md border border-border bg-secondary/40 px-3 py-2 text-sm"
+          className="mb-2 flex items-center gap-2 flex-wrap rounded-xl border border-border bg-secondary/40 px-3 py-2 text-sm"
         >
           <Info className="w-4 h-4 text-muted-foreground shrink-0" aria-hidden="true" />
           <span className="font-medium text-foreground">
@@ -929,7 +929,7 @@ export function PodLogStream({
         role="log"
         aria-live="off"
         aria-label="파드 로그 출력"
-        className={`${heightClass} rounded-md border border-border bg-background text-foreground text-xs leading-relaxed font-mono overflow-hidden`}
+        className={`${heightClass} rounded-xl border border-border bg-background text-foreground text-xs leading-relaxed font-mono overflow-hidden`}
       >
         {view.count === 0 ? (
           <div className="p-3 text-muted-foreground">

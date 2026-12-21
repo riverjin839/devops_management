@@ -34,6 +34,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
 | D-269 테마 2종 (2026-12-19) | D-072 테마 갤러리 · P2 강조색 6종 · 그림 테마 | `frontend/src/stores/themeStore.ts` `THEMES` · `DESIGN_SYSTEM.md` §12.1 |
+| D-286 파드 병목 진단 삭제 (2026-12-21) | D-093 (병목 진단 권한 UX) | `backend/app/main.py` `_run_migrations` 의 `bottleneck_runs` DROP |
 | D-280 주요 명령어 삭제 (2026-12-20) | D-148 (명령어 모음 필터·검색) | `backend/app/main.py` `_run_migrations` 의 `command_entries` DROP |
 | D-275 마인드맵 삭제 (2026-12-19) | D-197 · D-202 · D-207 · D-213 (마인드맵·캔버스 화면 보강) | `backend/app/main.py` `_run_migrations` 의 `mindmaps`·`mindmap_nodes` DROP |
 | D-274 사용 현황 삭제 (2026-12-19) | D-270 (화면 방문 기록) | `backend/app/main.py` `_run_migrations` 의 `screen_visits` DROP |
@@ -142,7 +143,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-090 | 서비스 토폴로지가 viewer·타 테넌트의 링크/외부 노드 변경을 막지 못한다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-091 | 서비스 토폴로지: 삭제 확인이 없고, 드래그가 클릭으로 처리된다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-092 | 그래프/카드 조작이 키보드·스크린리더로 불가능하다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
-| D-093 | Pod 병목 진단 실행·삭제에 권한 UX 가 없고 삭제 실패가 무반응이다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
+| D-093 | Pod 병목 진단 실행·삭제에 권한 UX 가 없고 삭제 실패가 무반응이다 | 대체됨→D-286 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-094 | 화면 상태가 클러스터/조건 변경·재조회에 맞게 리셋·갱신되지 않는다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-095 | 입력·토글의 접근성 이름/상태가 빠져 있다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-096 | 상태를 색으로만 전달하고 모션 설정을 무시한다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
@@ -330,4 +331,18 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-278 | 표준 작업 가이드 화면(`/work-guides` — 트리+본문)을 지운다 — 문서 작성·수정·삭제는 문서 관리 아래 `/documents/guide/new`·`/documents/guide/:id/edit` 로 옮기고 열람은 `/documents/guide/:id`, 옛 주소는 redirect. `work_guides` 테이블·API 는 그대로 | 유효 | 2026-12-20 | `docs/screens/documents-edit.md` · CHANGELOG |
 | D-279 | DevOps Q&A(운영 노트보드 `/ops-notes`)를 지운다 — 화면·API·RAG·어시스턴트 도구·문서 색인에서 빼고 `ops_notes` 테이블과 그 공감(리액션) DROP | 유효 | 2026-12-20 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
 | D-280 | 주요 명령어(`/commands`)를 지운다 — 화면·API·문서 색인에서 빼고 `command_entries` 테이블 DROP | 유효 | 2026-12-20 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
-| D-281 | 시트 행 사이 3px 공백 — 행마다 옅은 바탕(`secondary/60`), 행 구분선 없음, 공용 시트 칸을 쓰는 표 전부에 `index.css` 가 한 번에 입힌다 | 유효 | 2026-12-21 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.12.4 · `frontend/src/components/ui/sheet.ts` |
+| D-281 | 모서리 이름은 값마다 하나 — `rounded-sm`·`md`·`2xl` 별칭을 `rounded`·`rounded-xl`·`rounded-lg` 로 접고 ESLint `RADIUS_RE` 로 막는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` · `frontend/.eslintrc.cjs` |
+| D-282 | 동작 버튼은 `ui/button`(`Button`·`buttonVariants`) 모양으로 — 수제 주·위험·아웃라인 버튼 1차 전환(137곳), ghost·아이콘·조건부 버튼은 2차 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-283 | 모달 스크림은 `bg-black/50` 하나(공용 `ui/dialog` 값) | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-284 | 입력 상자는 `fieldClass`, Recharts 축·툴팁·범례는 `lib/chartTokens` 공용 상수, 글자 크기 임의 px(`text-[12px]` 등) 대신 `text-xs`/`text-sm` | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-285 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-286 | 파드 병목 진단(`/pod-bottleneck`, 클러스터 허브 진단 ▸ 파드 병목)을 지운다 — 화면·실행 상세·API·프로브, `bottleneck_runs` 테이블 DROP | 유효 | 2026-12-21 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
+| D-287 | 문서(WorkGuide)에 유형(`doc_type` — SOP·작업 이력·장애 대응·운영 작업·설계·회의·기타)과 서비스(`service_key` — 서비스 카탈로그)를 두고, 문서 관리 첫 화면을 문서 트리(끌어 놓아 상위 변경) + 서비스 × 유형 매트릭스(칸 = 표 필터)로 그린다 | 유효 | 2026-12-20 | `backend/app/services/guide_access.py` · `frontend/src/components/documents/DocTree.tsx`·`DocMatrix.tsx` |
+| D-288 | 문서 공개 범위 — `visibility`(파트 공유·나만 보기)와 `show_author`(작성자 표시). 나만 보기는 소유자(`created_by`)·admin 만 목록·트리·색인·RAG·Confluence 에서 보고, 둘 다 소유자·admin 만 바꾼다 | 유효 | 2026-12-20 | `backend/app/services/guide_access.py` `filter_visible`·`shown_author` |
+| D-289 | 편집기 삽입 블록 — draw.io(XML + SVG 그림, 편집은 자체 호스팅 draw.io embed), Mermaid(UML), HTML 임베드(sandbox iframe, `allow-same-origin` 없음), 이미지·블록 크기는 수치 입력과 끌기 둘 다. 열람 화면은 블록 원본을 정화 전에 빼 두고 strict 렌더·srcdoc 으로만 그린다. Confluence 게시는 그림 첨부·코드 매크로로 바꾼다 | 유효 | 2026-12-20 | `frontend/src/components/editor/embedBlocks.tsx`·`RichContent.tsx` · `services/confluence_storage.py` `_embeds_to_plain` |
+| D-290 | 파트 템플릿을 DB(`doc_templates`)에 두고 operator 이상이 고친다 — 코드의 기본 템플릿은 읽기 전용, 「복사」로 가져와 고친다. 편집기 메뉴는 파트 템플릿을 먼저, 넣을 때마다 사용 횟수 +1 | 유효 | 2026-12-20 | `backend/app/routers/doc_hub.py` · `frontend/src/pages/DocTemplatesPage.tsx` |
+| D-291 | 문서 제목·본문이 바뀌는 저장마다 직전 상태를 `work_guide_versions` 에 남기고(문서당 50개), 되돌리기도 지금 상태를 먼저 남긴다. 문서 댓글(`work_guide_comments`)은 쓴 사람·admin 만 지운다 | 유효 | 2026-12-20 | `backend/app/services/doc_hub.py` `snapshot_version` |
+| D-292 | 작업·장애 기록의 원본은 업무 관리(work_items)다 — 문서 허브는 작업(task)·이슈(issue)를 서비스별로 보여 주고 한 건을 문서 한 장(본문·조치·댓글 경과)으로 정리한다. `work_guides.work_item_id` 로 같은 업무는 한 번만 문서가 된다 | 유효 | 2026-12-20 | `backend/app/routers/doc_hub.py` `work_to_guide` |
+| D-293 | AI 정리는 제안으로만 — LLM 이 고른 문서(최대 12건, 볼 수 있는 것만)로 요약·SOP·FAQ·장애 회고 초안을 `doc_proposals` 에 남기고, 사람이 고쳐 승인해야 문서가 된다. LLM 장애는 실패 행으로 남는다(fail-safe) | 유효 | 2026-12-20 | `backend/app/services/doc_hub.py` `generate_proposal` |
+| D-294 | 폐쇄망 문서 이동·알림 — 위계를 폴더로 담은 zip 내보내기·가져오기(.html·.md·.txt, `manifest.json` 으로 축 복원, 외부 패키지 없이), 사내 메신저(CUBE 등)는 기존 알림 채널(Webhook)을 골라 승인·장애 문서·「공유」를 보낸다. 설정은 AppSetting `doc_hub` | 유효 | 2026-12-20 | `backend/app/services/doc_hub.py` `export_zip`·`import_zip`·`notify` · `frontend/src/pages/DocHubSettingsPage.tsx` |
+| D-295 | 시트 행 사이 3px 공백 — 행마다 옅은 바탕(`secondary/60`), 행 구분선 없음, 공용 시트 칸을 쓰는 표 전부에 `index.css` 가 한 번에 입힌다 | 유효 | 2026-12-21 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.12.4 · `frontend/src/components/ui/sheet.ts` |

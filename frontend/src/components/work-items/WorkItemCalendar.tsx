@@ -391,7 +391,7 @@ function CalendarRegisterPanel({ date, onClose, onSaved }: CalendarRegisterPanel
 
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/20" onClick={onClose} aria-hidden />
+      <div className="fixed inset-0 z-40 bg-black/50" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"

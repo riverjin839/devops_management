@@ -156,7 +156,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
                   <tr>
                     <th scope="colgroup" colSpan={COLS} className={cn('px-3 py-1 text-left text-xs font-semibold', sec.header)} style={custom?.header}>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className={cn('h-2 w-2 rounded-sm', sec.dot)} aria-hidden="true" />
+                        <span className={cn('h-2 w-2 rounded', sec.dot)} aria-hidden="true" />
                         {lv ? levelLabel(levels, lv).replace(/\s*\(.*\)\s*$/, '') : '운영 레벨 미지정'}
                         <span className="font-normal tabular-nums">{list.length}</span>
                       </span>

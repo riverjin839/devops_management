@@ -70,7 +70,7 @@ export function ManagerPage() {
       {q.isError ? (
         <EmptyState title="클러스터 상태를 읽지 못했습니다" action={{ label: '다시 시도', onClick: () => void q.refetch() }} />
       ) : q.isLoading ? (
-        <div className="h-64 animate-pulse rounded-md bg-secondary" />
+        <div className="h-64 animate-pulse rounded-xl bg-secondary" />
       ) : clusters.length === 0 ? (
         <EmptyState title="등록된 클러스터 없음" action={{ label: '클러스터 등록', onClick: () => navigate('/cluster-manage') }} />
       ) : tab === 'ai' ? (

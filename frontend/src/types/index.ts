@@ -1647,7 +1647,35 @@ export interface WorkGuide {
   /** synced(동일) / modified(PEP 수정 후 미게시) / error(동기화 실패) — 미연결이면 null */
   confluenceSyncStatus?: 'synced' | 'modified' | 'error' | null;
   confluenceSyncError?: string | null;
+  /** 문서 허브 축(D-287) — 유형·서비스 카탈로그 key */
+  docType?: DocType | null;
+  serviceKey?: string | null;
+  /** 공개 범위(D-288) — private 은 소유자·admin 만 본다 */
+  visibility: DocVisibility;
+  /** false 면 소유자·admin 이 아닌 사람에게 작성자를 가린다 */
+  showAuthor: boolean;
+  createdBy?: string | null;
+  /** 작업·장애 기록에서 정리한 문서면 그 업무 id(D-292) */
+  workItemId?: string | null;
+  /** 작성자를 가려서 author·createdBy 가 비어 왔다 */
+  authorHidden?: boolean;
   createdAt: string;
+  updatedAt: string;
+}
+
+export type DocType = 'sop' | 'history' | 'incident' | 'ops' | 'design' | 'meeting' | 'etc';
+export type DocVisibility = 'shared' | 'private';
+
+/** 문서 트리·매트릭스용 가벼운 행(`GET /work-guides/tree`) */
+export interface WorkGuideTreeNode {
+  id: string;
+  parentId: string | null;
+  title: string;
+  docType: DocType | null;
+  serviceKey: string | null;
+  status: string;
+  visibility: DocVisibility;
+  sortOrder: number;
   updatedAt: string;
 }
 
@@ -1664,6 +1692,10 @@ export interface WorkGuideCreate {
   parentId?: string | null;
   sortOrder?: number;
   confluenceUrl?: string;
+  docType?: DocType | null;
+  serviceKey?: string | null;
+  visibility?: DocVisibility;
+  showAuthor?: boolean;
 }
 
 /** 수정에서 null = 비우기(D-162) — undefined 는 JSON 에서 빠져 기존 값이 유지된다. */
@@ -3539,56 +3571,6 @@ export interface LakeServiceCheckListResponse {
   offset: number;
   limit: number;
   hasMore: boolean;
-}
-
-// ─── Pod-to-Pod Bottleneck Analyzer (pod-bottleneck-analyzer PDCA) ──
-export type BottleneckProbeKey = 'tcp_state' | 'tcp_perf' | 'dns_latency' | 'endpoints';
-export type BottleneckStatus = 'healthy' | 'warning' | 'critical' | 'pending';
-
-export interface ProbeManualFallback {
-  command: string;
-  reason: string;
-}
-
-export interface ProbeResultOut {
-  status: BottleneckStatus;
-  message: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  details: Record<string, any>;
-  manualFallback?: ProbeManualFallback | null;
-  recommendation?: string | null;
-}
-
-export interface BottleneckRun {
-  id: string;
-  clusterId: string;
-  namespace: string;
-  sourcePod: string;
-  destPod: string;
-  destService?: string | null;
-  overallStatus: BottleneckStatus;
-  // 4 Probe 결과 통합 dict. probes[probeKey] = ProbeResultOut
-  probes: Partial<Record<BottleneckProbeKey, ProbeResultOut>>;
-  triggeredByUser?: string | null;
-  durationMs?: number | null;
-  createdAt: string;
-}
-
-export interface BottleneckRunListResponse {
-  data: BottleneckRun[];
-  total: number;
-  offset: number;
-  limit: number;
-  hasMore: boolean;
-}
-
-export interface BottleneckProbeCatalogEntry {
-  probeKey: string;
-  label: string;
-  axis: string;
-  needsExec: boolean;
-  fallbackCmd?: string | null;
-  description?: string | null;
 }
 
 // ── K8s 읽기전용 리소스 탐색기 (OpenLens P1) ────────────────────────────────
@@ -7993,6 +7975,88 @@ export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown
 export type DocKind =
   | 'guide' | 'sheet'
   | 'wiki_page' | 'wiki_doc' | 'ops_report';
+/** 문서 허브 설정(`/doc-hub/settings`) — draw.io 편집기 주소·메신저 알림 채널 */
+export interface DocHubSettings {
+  drawioUrl: string;
+  notifyChannelId: string | null;
+  notifyOnApprove: boolean;
+  notifyOnIncident: boolean;
+}
+
+export interface DocTemplateInput {
+  name: string;
+  description?: string | null;
+  docType?: DocType | null;
+  html: string;
+}
+
+export interface DocTemplateRow extends DocTemplateInput {
+  id: string;
+  useCount: number;
+  createdBy: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface GuideVersionRow {
+  id: string;
+  version: number;
+  title: string;
+  editedBy: string | null;
+  createdAt: string;
+}
+
+export interface GuideVersion extends GuideVersionRow {
+  content: string | null;
+}
+
+export interface GuideComment {
+  id: string;
+  author: string | null;
+  body: string;
+  createdAt: string;
+}
+
+export type WorkRecordType = 'task' | 'issue';
+
+export interface WorkRecordRow {
+  id: string;
+  type: WorkRecordType;
+  title: string;
+  service: string | null;
+  assignee: string;
+  status: string;
+  startedAt: string;
+  closedAt: string | null;
+  commentCount: number;
+  guideId: string | null;
+}
+
+export type ProposalKind = 'summary' | 'sop' | 'faq' | 'incident';
+export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'failed';
+
+export interface DocProposal {
+  id: string;
+  kind: ProposalKind;
+  title: string;
+  content: string | null;
+  sourceIds: string[];
+  status: ProposalStatus;
+  error: string | null;
+  createdBy: string | null;
+  reviewedBy: string | null;
+  guideId: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export interface DocProposalApprove {
+  title?: string;
+  content?: string;
+  parentId?: string | null;
+  serviceKey?: string | null;
+}
+
 export interface DocIndexRow {
   kind: DocKind;
   id: string;
@@ -8008,6 +8072,11 @@ export interface DocIndexRow {
   openUrl: string;
   /** 원래 화면(편집·전용 기능) */
   originUrl: string;
+  /** 문서 허브 축(D-287) — 문서(guide)만 값이 있다 */
+  docType: DocType | null;
+  serviceKey: string | null;
+  parentId: string | null;
+  visibility: DocVisibility | null;
 }
 export interface DocDetail extends DocIndexRow {
   /** html = 에디터 본문(정화해 그린다), markdown */

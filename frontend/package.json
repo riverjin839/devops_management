@@ -1,7 +1,7 @@
 {
   "name": "devops-management-frontend",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -52,6 +52,7 @@
     "lib0": "^0.2.121",
     "lucide-react": "^0.312.0",
     "marked": "^18.0.4",
+    "mermaid": "^11.17.2",
     "pptxgenjs": "^4.0.1",
     "pretendard": "^1.3.9",
     "react": "^18.2.0",

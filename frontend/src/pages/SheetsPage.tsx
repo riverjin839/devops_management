@@ -121,7 +121,7 @@ export function SheetsPage() {
             secondaryAction={list.data?.length ? undefined : { label: 'Excel 가져오기', onClick: () => setImportOpen(true) }}
           />
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border bg-card">
+          <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[860px] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">

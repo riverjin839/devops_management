@@ -28,6 +28,7 @@ from app.models.ssh_favorite import SshFavoriteCommand
 from app.models.executable_script import ExecutableScript, ExecutableScriptVersion
 from app.models.workflow import Workflow, WorkflowStep, WorkflowEdge
 from app.models.work_guide import WorkGuide
+from app.models.doc_hub import DocTemplate, WorkGuideVersion, WorkGuideComment, DocProposal
 from app.models.voc_post import VocPost
 from app.models.notice import Notice
 from app.models.reaction import Reaction
@@ -59,7 +60,6 @@ from app.models.check_definitions import (
 from app.models.lake_service import LakeService, LakeServiceCheck
 from app.models.lake_service_type import LakeServiceType
 from app.models.service_category import ServiceCategory
-from app.models.bottleneck_run import BottleneckRun
 from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
@@ -160,6 +160,7 @@ __all__ = [
     "WorkflowStep",
     "WorkflowEdge",
     "WorkGuide",
+    "DocTemplate", "WorkGuideVersion", "WorkGuideComment", "DocProposal",
     "VocPost",
     "Notice",
     "ManagementServer",
@@ -188,7 +189,6 @@ __all__ = [
     "LakeServiceCheck",
     "LakeServiceType",
     "ServiceCategory",
-    "BottleneckRun",
     "OpsCheckRun",
     "OpsCheckRunItem",
     "OsParamChange",

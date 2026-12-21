@@ -4,6 +4,7 @@ import type { PlaybookSshCreds } from '@/types';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const SESSION_KEY = 'k8s:playbook-ssh-creds';
 
@@ -81,14 +82,14 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card border border-border rounded-md w-full max-w-md shadow-card"
+        className="bg-card border border-border rounded-xl w-full max-w-md shadow-card"
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
           <div className="flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-primary" />
             <h2 id={titleId} className="font-semibold text-sm">SSH 자격증명</h2>
           </div>
-          <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground">
+          <button onClick={onClose} title="닫기" aria-label="닫기" className="p-1 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -167,7 +168,7 @@ export function RunCredsModal({ open, playbookName, onClose, onRun }: RunCredsMo
             취소
           </button>
           <button onClick={handleSubmit}
-            className="px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl flex h-8 items-center gap-1.5">
+            className={cn(buttonVariants(), 'flex')}>
             <Play className="w-3.5 h-3.5" /> 실행
           </button>
         </div>

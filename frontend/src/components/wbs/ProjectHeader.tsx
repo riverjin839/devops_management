@@ -69,7 +69,7 @@ export function ProjectHeader({ project, onDeleted }: Props) {
 
   return (
     <>
-      <div className={`rounded-md border ${surface} p-4`}>
+      <div className={`rounded-xl border ${surface} p-4`}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <span className={`w-3 h-3 rounded-full flex-shrink-0 ${dot}`} aria-hidden />

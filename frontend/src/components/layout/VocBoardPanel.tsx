@@ -12,6 +12,7 @@ import {
 import type { VocPost, VocCategory, VocStatus } from '@/types';
 import { parseUTC, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const INP = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const CATEGORIES: VocCategory[] = ['문의', '개선', '불만', '제안'];
@@ -234,7 +235,7 @@ function VocDetail({
             <textarea className={cn(INP, 'h-auto py-2', 'h-24')} value={replyText} onChange={(e) => setReplyText(e.target.value)} placeholder="답변을 입력하세요" />
             <div className="flex justify-end">
               <button onClick={saveReply} disabled={replyMut.isPending}
-                className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                className={buttonVariants()}>
                 {replyMut.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 답변 저장
               </button>
@@ -298,7 +299,7 @@ function VocForm({ post, onDone, onBack }: { post?: VocPost; onDone: () => void;
       <div className="p-3 border-t border-border flex justify-end gap-2">
         <button onClick={onBack} className="inline-flex items-center h-8 text-sm px-3 rounded-xl border border-border hover:bg-muted">취소</button>
         <button onClick={save} disabled={saving}
-          className="inline-flex h-8 items-center gap-1.5 text-sm px-4 rounded-xl bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
+          className={buttonVariants()}>
           {saving && <Loader2 className="w-4 h-4 animate-spin" />} 저장
         </button>
       </div>

@@ -32,6 +32,7 @@ import type {
 import { buildRevokePlan, grantRiskReasons, isWriteVerb, shortDate } from './rbacShared';
 import { Tag } from './RbacTags';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   clusterId: string;
@@ -350,7 +351,7 @@ export function ServiceAccountPanel({
               disabled={!canOperate || !newNs || !newName.trim() || createSa.isPending}
               title={withHint('ServiceAccount 생성')}
               aria-label={ariaWithHint('ServiceAccount 생성')}
-              className="inline-flex items-center h-8 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50"
+              className={buttonVariants({ size: 'sm' })}
             >
               {createSa.isPending ? '생성 중…' : '생성'}
             </button>
@@ -371,7 +372,7 @@ export function ServiceAccountPanel({
             compact
           />
         ) : (
-          <div className="overflow-x-auto border border-border rounded-md">
+          <div className="overflow-x-auto border border-border rounded-xl">
             <table className="w-full min-w-[880px] text-sm">
               <thead>
                 <tr className="bg-secondary">
@@ -404,7 +405,7 @@ export function ServiceAccountPanel({
                           aria-controls={`rbac-sa-detail-${sa.namespace}-${sa.name}`}
                           aria-label={`${sa.name} 권한 상세 ${open ? '접기' : '펼치기'}`}
                           title="연결된 바인딩과 롤 규칙을 이 자리에서 펼쳐 봅니다"
-                          className="mr-1 inline-flex align-middle p-0.5 rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
+                          className="mr-1 inline-flex align-middle p-0.5 rounded-xl text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary"
                         >
                           <ChevronRight className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
                         </button>
@@ -670,7 +671,7 @@ function SaGrantDetail({
             ? clusterRoles.find((r) => r.name === b.roleName)
             : roles.find((r) => r.name === b.roleName && r.namespace === b.namespace);
           return (
-            <li key={`${b.kind}-${b.namespace}-${b.name}-${i}`} className="rounded-md border border-border bg-card px-3 py-2">
+            <li key={`${b.kind}-${b.namespace}-${b.name}-${i}`} className="rounded-xl border border-border bg-card px-3 py-2">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="font-mono">{b.kind} {b.name}</span>
                 <span className="text-muted-foreground">
@@ -680,7 +681,7 @@ function SaGrantDetail({
                   type="button"
                   onClick={() => onSelectRole(b)}
                   title="롤 탭에서 이 롤을 열어 규칙을 편집합니다"
-                  className="font-mono underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+                  className="font-mono underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-primary rounded-xl"
                 >
                   {b.roleKind} {b.roleName}
                 </button>

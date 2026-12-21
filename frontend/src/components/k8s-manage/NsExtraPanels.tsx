@@ -130,7 +130,7 @@ function RoleRulesView({ row, scope }: { row: K8sBindingRow; scope: NsBindingSco
       ) : (
         <>
           <p className="text-xs text-muted-foreground">{scopeNote}</p>
-          <div className="rounded-md border border-border overflow-hidden">
+          <div className="rounded-xl border border-border overflow-hidden">
             <div className="grid gap-2 px-3 py-1 text-xs font-semibold text-muted-foreground bg-secondary/40 border-b border-border" style={RULE_GRID}>
               <span>동작(verbs)</span><span>API 그룹</span><span>리소스 / URL</span><span>리소스 이름</span>
             </div>

@@ -386,7 +386,7 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 .bg-status-unknown-soft  { background-color: hsl(var(--status-unknown-bg)); }
 .bg-status-info-soft     { background-color: hsl(var(--status-info-bg)); }
 
-/* ── 시트 행 간격 (D-281, DESIGN_SYSTEM §12.12.4) ────────────────────────────
+/* ── 시트 행 간격 (D-295, DESIGN_SYSTEM §12.12.4) ────────────────────────────
    공용 시트 칸(`components/ui/sheet.ts` 의 `sheet-cell`)이 든 표는 행 사이 3px 공백 + 옅은 행 바탕, 행 구분선 없음.
    표마다 클래스를 고치지 않도록 칸 표식으로 표를 찾는다(`.border-collapse` 보다 특이도가 높다).
    행 바탕은 :where 로 특이도 0 — 선택 행 등 화면이 tr 에 준 배경이 이긴다. hover 는 화면의 옅은 hover 클래스보다 진하게 이긴다. */

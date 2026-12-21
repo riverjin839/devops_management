@@ -5,6 +5,7 @@ import {
 import { StatusBadge } from '@/components/common';
 import { useCheckMatrixCellHistory } from '@/hooks/useCheckMatrix';
 import { parseUTC } from '@/lib/utils';
+import { chartAxisTick } from '@/lib/chartTokens';
 
 interface Props {
   itemId: string;
@@ -42,7 +43,7 @@ export function CheckMatrixHistoryPanel({ itemId, clusterId, unit, seriesName }:
       <section>
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-xs font-semibold text-muted-foreground">추이</h3>
-          <div className="flex items-center rounded-md border border-border overflow-hidden text-xs">
+          <div className="flex items-center rounded-xl border border-border overflow-hidden text-xs">
             {DAY_OPTIONS.map((d) => (
               <button
                 key={d}
@@ -62,8 +63,8 @@ export function CheckMatrixHistoryPanel({ itemId, clusterId, unit, seriesName }:
           <ResponsiveContainer width="100%" height={180}>
             <LineChart data={chartData}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="time" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} unit={unit ?? ''} />
+              <XAxis dataKey="time" tick={chartAxisTick(10)} />
+              <YAxis tick={chartAxisTick(10)} unit={unit ?? ''} />
               <Tooltip />
               <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} name={seriesName} />
             </LineChart>

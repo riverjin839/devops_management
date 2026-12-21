@@ -17,6 +17,7 @@ import { systemErrorsApi } from '@/services/api';
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { SystemErrorLog } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const PAGE_SIZE = 50;
 
@@ -91,7 +92,7 @@ export function SystemErrorManager() {
         </div>
         <button
           type="submit"
-          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm"
+          className={buttonVariants()}
         >
           <Search className="w-4 h-4" aria-hidden="true" />찾기
         </button>

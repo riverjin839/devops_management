@@ -80,7 +80,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="bg-card border border-border rounded-md w-full max-w-3xl p-5"
+        className="bg-card border border-border rounded-xl w-full max-w-3xl p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
@@ -135,7 +135,7 @@ export function NodeLabelEditorModal({ node, isOpen, onClose, onApply, canApply 
 
         <fieldset className="mb-4">
           <legend className="text-sm font-medium mb-2">현재 라벨(선택하면 삭제)</legend>
-          <div className="max-h-40 overflow-y-auto border border-border rounded-md p-2 space-y-1">
+          <div className="max-h-40 overflow-y-auto border border-border rounded-xl p-2 space-y-1">
             {removableKeys.length === 0 && (
               <p className="text-sm text-muted-foreground">라벨이 없습니다.</p>
             )}

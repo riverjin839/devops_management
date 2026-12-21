@@ -197,7 +197,7 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
                   candidates.length === 0
                     ? <p className="text-xs text-muted-foreground">이미지·이름이 {def.label} 와(과) 맞는 워크로드가 없습니다.</p>
                     : (
-                      <ul className="rounded-md border border-border divide-y divide-border" aria-label="가져올 워크로드 후보">
+                      <ul className="rounded-xl border border-border divide-y divide-border" aria-label="가져올 워크로드 후보">
                         {candidates.map((c) => (
                           <li key={`${c.namespace}/${c.workloadKind}/${c.workloadName}`}>
                             <button type="button" onClick={() => pick(c)} className="w-full text-left px-3 py-2 text-xs hover:bg-secondary">
@@ -256,7 +256,7 @@ export function InstanceDialog({ open, def, instance, busy, onClose, onSave }: P
             const c = creds[d.purpose];
             if (!c) return null;
             return (
-              <fieldset key={d.purpose} className="rounded-md border border-border p-3 space-y-2">
+              <fieldset key={d.purpose} className="rounded-xl border border-border p-3 space-y-2">
                 <legend className="px-1 text-xs text-muted-foreground inline-flex items-center gap-1">{d.label}<InfoHint text={`${d.help} 암호화해 저장하며 화면·API 에는 다시 보이지 않습니다.`} /></legend>
                 <div className="grid grid-cols-3 gap-3">
                   <Field label="방식">

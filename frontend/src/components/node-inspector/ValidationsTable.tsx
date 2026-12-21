@@ -26,7 +26,7 @@ function copy(text: string) {
 function CommandLine({ cmd }: { cmd: string }) {
   return (
     <span className="flex items-center gap-1 min-w-0">
-      <code className="min-w-0 truncate rounded-md bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground" title={cmd}>{cmd}</code>
+      <code className="min-w-0 truncate rounded-xl bg-secondary px-1.5 py-0.5 font-mono text-xs text-foreground" title={cmd}>{cmd}</code>
       <button type="button" onClick={() => copy(cmd)} title="명령 복사" aria-label="명령 복사"
         className="shrink-0 rounded-xl p-1 text-muted-foreground hover:bg-secondary hover:text-foreground">
         <Copy className="h-3.5 w-3.5" aria-hidden />

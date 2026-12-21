@@ -185,7 +185,7 @@ export function DcServerImportPanel() {
               <p role="alert" className="text-sm text-status-critical">머리글 줄에 &lsquo;호스트명&rsquo; 열이 없습니다 — 머리글까지 함께 복사해 주세요.</p>
             )}
             {headerAt >= 0 && (
-              <div className="rounded-md border border-border overflow-auto max-h-80">
+              <div className="rounded-xl border border-border overflow-auto max-h-80">
                 <table className="w-full border-collapse min-w-[900px]">
                   <thead className="sticky top-0 bg-card">
                     <tr>
@@ -303,7 +303,7 @@ export function DcServerImportPanel() {
 
 
       {preview && !applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">
             {preview.ok
               ? (total === 0 ? <span className="text-muted-foreground">바뀌는 행이 없습니다.</span>
@@ -318,7 +318,7 @@ export function DcServerImportPanel() {
         </div>
       )}
       {applied && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
           <p className="text-sm">반영했습니다. 장비 탭과 노드 서버스펙 화면에서 같은 값으로 보입니다.</p>
           <button type="button" className={BTN} onClick={() => reset()}>새로 등록</button>
         </div>

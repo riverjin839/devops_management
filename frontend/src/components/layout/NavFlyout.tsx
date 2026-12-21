@@ -128,7 +128,7 @@ export function FlyoutShell({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onKeyDown={handleKeyDown}
-      className={`fixed z-50 bg-popover text-popover-foreground border border-border rounded-md shadow-xl flex flex-col overflow-hidden outline-none ${wide ? 'w-[320px]' : 'min-w-[180px] max-w-[260px]'}`}
+      className={`fixed z-50 bg-popover text-popover-foreground border border-border rounded-xl shadow-xl flex flex-col overflow-hidden outline-none ${wide ? 'w-[320px]' : 'min-w-[180px] max-w-[260px]'}`}
       role="menu"
       aria-label={title}
     >
@@ -151,7 +151,7 @@ export function FlyoutShell({
 }
 
 // flyout 내부에서 항목 한 줄을 그릴 때 쓰는 공통 스타일.
-const FLYOUT_LINK_BASE = 'flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] transition-colors';
+const FLYOUT_LINK_BASE = 'flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-xs transition-colors';
 const FLYOUT_LINK_INACTIVE = 'text-foreground hover:bg-secondary';
 const FLYOUT_LINK_ACTIVE = 'bg-primary/10 text-primary font-semibold';
 

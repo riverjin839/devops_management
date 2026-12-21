@@ -1406,6 +1406,7 @@ export const workGuidesApi = {
           )
         : undefined,
     }),
+  tree: () => api.get<{ data: import('@/types').WorkGuideTreeNode[] }>('/work-guides/tree'),
   create: (data: WorkGuideCreate) => api.post<WorkGuide>('/work-guides', data),
   update: (id: string, data: WorkGuideUpdate) => api.put<WorkGuide>(`/work-guides/${id}`, data),
   delete: (id: string) => api.delete(`/work-guides/${id}`),
@@ -1506,6 +1507,47 @@ export const noticesApi = {
 };
 
 // Mind Map API
+export const docHubApi = {
+  settings: () => api.get<import('@/types').DocHubSettings>('/doc-hub/settings'),
+  saveSettings: (data: import('@/types').DocHubSettings) => api.put<import('@/types').DocHubSettings>('/doc-hub/settings', data),
+  templates: () => api.get<import('@/types').DocTemplateRow[]>('/doc-hub/templates'),
+  createTemplate: (data: import('@/types').DocTemplateInput) => api.post<import('@/types').DocTemplateRow>('/doc-hub/templates', data),
+  updateTemplate: (id: string, data: import('@/types').DocTemplateInput) =>
+    api.put<import('@/types').DocTemplateRow>(`/doc-hub/templates/${id}`, data),
+  deleteTemplate: (id: string) => api.delete(`/doc-hub/templates/${id}`),
+  useTemplate: (id: string) => api.post(`/doc-hub/templates/${id}/use`),
+  versions: (guideId: string) => api.get<import('@/types').GuideVersionRow[]>(`/doc-hub/guides/${guideId}/versions`),
+  version: (guideId: string, versionId: string) =>
+    api.get<import('@/types').GuideVersion>(`/doc-hub/guides/${guideId}/versions/${versionId}`),
+  restoreVersion: (guideId: string, versionId: string) =>
+    api.post(`/doc-hub/guides/${guideId}/versions/${versionId}/restore`),
+  comments: (guideId: string) => api.get<import('@/types').GuideComment[]>(`/doc-hub/guides/${guideId}/comments`),
+  addComment: (guideId: string, body: string) =>
+    api.post<import('@/types').GuideComment>(`/doc-hub/guides/${guideId}/comments`, { body }),
+  deleteComment: (commentId: string) => api.delete(`/doc-hub/comments/${commentId}`),
+  work: (params: { type: import('@/types').WorkRecordType; service?: string; days?: number }) =>
+    api.get<import('@/types').WorkRecordRow[]>('/doc-hub/work', { params }),
+  workToGuide: (itemId: string, parentId?: string | null) =>
+    api.post<{ id: string; created: boolean; notify: string | null }>(`/doc-hub/work/${itemId}/to-guide`, { parentId: parentId ?? null }),
+  proposals: (status?: import('@/types').ProposalStatus) =>
+    api.get<import('@/types').DocProposal[]>('/doc-hub/proposals', { params: status ? { status } : {} }),
+  createProposal: (data: { kind: import('@/types').ProposalKind; title: string; sourceIds: string[] }) =>
+    // LLM 이 여러 문서를 읽고 쓰는 동안 기다린다 — 기본 30초로는 모자라다.
+    api.post<import('@/types').DocProposal>('/doc-hub/proposals', data, { timeout: 5 * 60_000 }),
+  approveProposal: (id: string, data: import('@/types').DocProposalApprove) =>
+    api.post<import('@/types').DocProposal>(`/doc-hub/proposals/${id}/approve`, data),
+  rejectProposal: (id: string) => api.post<import('@/types').DocProposal>(`/doc-hub/proposals/${id}/reject`),
+  exportZip: (rootId?: string) =>
+    api.get<Blob>('/doc-hub/export', { params: rootId ? { root_id: rootId } : {}, responseType: 'blob', timeout: 5 * 60_000 }),
+  importZip: (file: File, parentId?: string | null) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (parentId) fd.append('parent_id', parentId);
+    return api.post<{ created: number }>('/doc-hub/import', fd, { timeout: 5 * 60_000 });
+  },
+  share: (guideId: string) => api.post<{ sent: boolean; reason: string | null }>(`/doc-hub/guides/${guideId}/share`),
+};
+
 export const docIndexApi = {
   list: (params: { q?: string; kind?: string; state?: 'problem' | 'ok'; offset?: number; limit?: number }) =>
     api.get<import('@/types').DocIndexResponse>('/docs/index', { params }),
@@ -1853,35 +1895,12 @@ export const serviceCategoriesApi = {
   remove: (id: string) => api.delete(`/service-categories/${id}`),
 };
 
-// Pod-to-pod bottleneck analyzer — pod-bottleneck-analyzer PDCA
-import type {
-  BottleneckRun as _BottleneckRun,
-  BottleneckRunListResponse as _BottleneckRunListResponse,
-  BottleneckProbeCatalogEntry as _BottleneckProbeCatalogEntry,
-} from '@/types';
-
-/** 병목 진단 실행(SSE) — fetch+reader 로 소비(`lib/sse.ts` postSse). 본문은 snake_case. */
-export const podBottleneckStreamUrl = '/api/v1/pod-bottleneck/run/stream';
 /** versions SSH 수집의 SSE 버전(D-135) — 호스트가 끝날 때마다 log·step, 마지막에 동기 응답과 같은 result. */
 export type VersionsCollectKind = 'etcd-systemd' | 'kernel-params' | 'kubelet-config' | 'kubeadm-certs' | 'node-nics' | 'containerd-config' | 'nic';
 export const versionsCollectStreamUrl = (clusterId: string, kind: VersionsCollectKind) =>
   `/api/v1/clusters/${clusterId}/collect-${kind}/stream`;
 
 /** 인프라 K8s 동기화·노드 검증(SSE, D-089) — fetch+reader 로 소비. result 이벤트의 `result` 는 snake_case. */
-
-export const podBottleneckApi = {
-  listProbes: () => api.get<_BottleneckProbeCatalogEntry[]>('/pod-bottleneck/probes'),
-  listRuns: (params?: {
-    clusterId?: string;
-    namespace?: string;
-    sourcePod?: string;
-    destPod?: string;
-    offset?: number;
-    limit?: number;
-  }) => api.get<_BottleneckRunListResponse>('/pod-bottleneck/runs', { params }),
-  getRun: (id: string) => api.get<_BottleneckRun>(`/pod-bottleneck/runs/${id}`),
-  deleteRun: (id: string) => api.delete(`/pod-bottleneck/runs/${id}`),
-};
 
 // Batch Jobs API
 export interface BatchJobTypeDescriptor {

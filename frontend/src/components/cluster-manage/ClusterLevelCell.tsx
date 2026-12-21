@@ -12,11 +12,11 @@ export function ClusterLevelCell({ clusterId, mc, className }: { clusterId: stri
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
       <Link to={`${CLUSTER_BASE}/${clusterId}/status`} title={reasons}
-        className={cn('whitespace-nowrap rounded-md px-1 text-xs hover:bg-secondary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', LEVEL_TEXT[level] || 'text-muted-foreground')}>
+        className={cn('whitespace-nowrap rounded-xl px-1 text-xs hover:bg-secondary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', LEVEL_TEXT[level] || 'text-muted-foreground')}>
         {LEVEL_LABEL[level]}
       </Link>
       {mc && !mc.hasKubeconfig ? (
-        <span className="whitespace-nowrap rounded-md border border-border px-1.5 text-xs text-muted-foreground">미등록</span>
+        <span className="whitespace-nowrap rounded-xl border border-border px-1.5 text-xs text-muted-foreground">미등록</span>
       ) : mc && <ConfigBadge n={mc.configIssues} />}
     </span>
   );

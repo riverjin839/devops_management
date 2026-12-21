@@ -10,6 +10,8 @@ import {
   HEADER_TO_FIELD, NODE_SPEC_COLUMNS, normalizeHeader, parseCellValue,
 } from './columns';
 import { ActionCountPills, ACTION_LABEL, DiffRow } from './DiffRow';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 // 대용량 붙여넣기/CSV 가 UI 를 그대로 얼릴 수 있어 임계치 이상이면 경고만 하고 계속 진행
 // (거부하지 않음 — 서버 처리량은 별개 문제이므로 프론트는 "느릴 수 있다"만 알려준다).
@@ -201,8 +203,8 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={() => !applying && onClose()} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-csv-upload-modal-title" className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="absolute inset-0 bg-black/50" onClick={() => !applying && onClose()} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-csv-upload-modal-title" className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-muted/30">
           <FileSpreadsheet className="w-5 h-5 text-primary" />
           <h2 id="node-spec-csv-upload-modal-title" className="text-sm font-semibold">CSV 업로드 — 노드 서버스펙</h2>
@@ -265,7 +267,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
                 cluster_id 까지 매칭
               </label>
               <button onClick={handlePreview} disabled={previewLoading}
-                className="ml-auto flex h-7 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+                className={cn(buttonVariants({ size: 'sm' }), 'ml-auto flex h-7')}>
                 {previewLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                 미리보기 (diff 확인)
               </button>
@@ -280,7 +282,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
                 <div className="ml-auto flex items-center gap-1">
                   {(['all', 'insert', 'update', 'skip', 'error'] as const).map((f) => (
                     <button key={f} onClick={() => setFilter(f)}
-                      className={`px-2 py-0.5 text-xs rounded-md border ${
+                      className={`px-2 py-0.5 text-xs rounded-xl border ${
                         filter === f ? 'bg-primary/10 text-primary border-primary/30' : 'bg-card border-border text-muted-foreground hover:text-foreground'
                       }`}>
                       {f === 'all' ? '전체' : ACTION_LABEL[f]}
@@ -360,7 +362,7 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
             </button>
             <button onClick={handleApply}
               disabled={!preview || preview.insertCount + preview.updateCount === 0 || applying}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+              className={cn(buttonVariants(), 'flex')}>
               {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
               {preview ? `적용 (${preview.insertCount + preview.updateCount}건)` : '적용'}
             </button>

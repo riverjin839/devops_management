@@ -27,6 +27,7 @@ import { pickPrimaryName } from './utils';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ClusterOption {
   id: string;
@@ -211,8 +212,8 @@ export function ImageDistributeDialog({
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby={f('title')}>
-      <div className="absolute inset-0 bg-black/60" onClick={() => !runMut.isPending && onClose()} />
-      <div className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 max-h-[92vh] overflow-hidden flex flex-col">
+      <div className="absolute inset-0 bg-black/50" onClick={() => !runMut.isPending && onClose()} />
+      <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[92vh] overflow-hidden flex flex-col">
         {/* 헤더 */}
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-muted/30">
           <div className="flex-1 min-w-0">
@@ -328,7 +329,7 @@ export function ImageDistributeDialog({
                 {(['password', 'key'] as const).map((m) => (
                   <button key={m} type="button" onClick={() => setAuthMode(m)}
                     aria-pressed={authMode === m}
-                    className={`px-2 py-0.5 text-xs font-medium rounded-md ${
+                    className={`px-2 py-0.5 text-xs font-medium rounded-xl ${
                       authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                     }`}>
                     {m === 'password' ? '비밀번호' : '개인키'}
@@ -478,7 +479,7 @@ export function ImageDistributeDialog({
             </button>
             {runMut.isPending ? (
               <button type="button" onClick={runMut.abort}
-                className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-xl hover:bg-status-critical/90">
+                className={cn(buttonVariants({ variant: 'destructive' }), 'flex')}>
                 <Loader2 className="w-3 h-3 animate-spin" /> 중지
               </button>
             ) : (
@@ -528,7 +529,7 @@ function ResultRow({ r }: { r: BulkExecResultItem }) {
     <>
       <tr className="border-t border-border align-top hover:bg-muted/10">
         <td className="px-2 py-1.5">
-          <button type="button" onClick={() => setOpen((v) => !v)} className="p-0.5 rounded-md text-muted-foreground hover:text-foreground"
+          <button type="button" onClick={() => setOpen((v) => !v)} className="p-0.5 rounded-xl text-muted-foreground hover:text-foreground"
             aria-expanded={open} aria-label={`${r.name || r.host} 출력 ${open ? '접기' : '펼치기'}`}>
             {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
           </button>

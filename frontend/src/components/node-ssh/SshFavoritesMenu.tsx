@@ -69,7 +69,7 @@ export function SshFavoritesMenu({ favorites, loading, onPick, onEdit, broadcast
             aria-label="즐겨찾기 명령"
             tabIndex={-1}
             onKeyDown={(e) => { if (e.key === 'Escape') { setPos(null); btnRef.current?.focus(); } }}
-            className="fixed z-50 w-80 overflow-y-auto bg-popover text-popover-foreground border border-border rounded-md shadow-lg p-1.5 flex flex-col gap-0.5"
+            className="fixed z-50 w-80 overflow-y-auto bg-popover text-popover-foreground border border-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5"
             style={{ top: pos.top, left: pos.left, maxHeight: pos.maxHeight }}
           >
             <p className="px-2 py-1 text-xs text-muted-foreground">
@@ -91,7 +91,7 @@ export function SshFavoritesMenu({ favorites, loading, onPick, onEdit, broadcast
                   disabled={disabled}
                   onClick={(e) => pick(f, e)}
                   title={f.command}
-                  className="w-full text-left px-2 py-1.5 rounded-md hover:bg-secondary focus:bg-secondary focus:outline-none disabled:opacity-50 flex flex-col"
+                  className="w-full text-left px-2 py-1.5 rounded-xl hover:bg-secondary focus:bg-secondary focus:outline-none disabled:opacity-50 flex flex-col"
                 >
                   <span className="flex items-center gap-1.5 text-sm text-foreground">
                     <span className="truncate">{f.name}</span>
@@ -107,7 +107,7 @@ export function SshFavoritesMenu({ favorites, loading, onPick, onEdit, broadcast
                 type="button"
                 role="menuitem"
                 onClick={() => { setPos(null); onEdit(); }}
-                className="w-full text-left px-2 py-1.5 rounded-md hover:bg-secondary focus:bg-secondary focus:outline-none text-sm font-medium text-primary flex items-center gap-1.5"
+                className="w-full text-left px-2 py-1.5 rounded-xl hover:bg-secondary focus:bg-secondary focus:outline-none text-sm font-medium text-primary flex items-center gap-1.5"
               >
                 <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> 추가·편집…
               </button>
