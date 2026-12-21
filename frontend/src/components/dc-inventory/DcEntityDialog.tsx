@@ -213,7 +213,7 @@ export function DcEntityDialog({ draft, topology, clusters, onClose, onSaved }: 
             </>
           )}
           {error && (
-            <p role="alert" className="col-span-2 text-sm text-status-critical rounded-md border border-status-critical/30 bg-status-critical/5 px-3 py-2">
+            <p role="alert" className="col-span-2 text-sm text-status-critical rounded-xl border border-status-critical/30 bg-status-critical/5 px-3 py-2">
               {error}
             </p>
           )}

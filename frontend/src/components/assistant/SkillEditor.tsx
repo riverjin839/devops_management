@@ -15,8 +15,9 @@ import {
   ASSISTANT_BASE, BTN, BTN_PRIMARY, EFFORT_HINT, REF_KINDS, REF_KIND_LABEL, SCOPE_HINT, SCOPE_LABEL, SHEET_TD, SHEET_TH, VARS,
   emptySkill, errorText, renderSkillMd, toInput, validateSkill, writeVerbs,
 } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
-const FIELD = 'h-8 w-full rounded-xl border border-border bg-background px-2 text-sm text-foreground disabled:opacity-60';
+const FIELD = cn(fieldClass, 'h-8 w-full px-2.5');
 const AREA = 'w-full rounded-xl border border-border bg-background px-2 py-1.5 font-mono text-xs text-foreground disabled:opacity-60';
 const LABEL = 'mb-1 flex items-center gap-1 text-xs text-muted-foreground';
 
@@ -152,7 +153,7 @@ export function SkillEditor() {
       />
 
       {(tried && errors.length > 0) || serverError ? (
-        <div role="alert" className="rounded-md border border-status-critical/40 px-3 py-2 text-sm text-status-critical">
+        <div role="alert" className="rounded-xl border border-status-critical/40 px-3 py-2 text-sm text-status-critical">
           {serverError ?? errors.join(' · ')}
         </div>
       ) : null}

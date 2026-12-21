@@ -113,7 +113,7 @@ export function ReleaseNotesPanel({ open }: Props) {
                           <div className="text-xs font-medium text-muted-foreground mb-1">
                             {section.name}
                           </div>
-                          <table className="w-full text-xs border border-border/60 rounded-md overflow-hidden">
+                          <table className="w-full text-xs border border-border/60 rounded-xl overflow-hidden">
                             <thead className="bg-muted/40">
                               <tr>
                                 <th className="py-1.5 px-2 font-medium text-left w-9">#</th>

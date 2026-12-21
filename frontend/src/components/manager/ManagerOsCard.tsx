@@ -152,7 +152,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
   if (q.isError) {
     return <MacCard title="노드 OS" actions={actions}><EmptyState compact title="노드 OS 를 읽지 못했습니다" description={formatApiError(q.error)} /></MacCard>;
   }
-  if (!d) return <MacCard title="노드 OS" actions={actions}><div className="h-24 animate-pulse rounded-md bg-secondary" /></MacCard>;
+  if (!d) return <MacCard title="노드 OS" actions={actions}><div className="h-24 animate-pulse rounded-xl bg-secondary" /></MacCard>;
 
   const b = d.baseline;
   const baseText = [shortOs(b.osImage), b.kernel && `커널 ${shortKernel(b.kernel)}`, b.runtime && `containerd ${shortRuntime(b.runtime)}`].filter(Boolean).join(' · ');

@@ -9,6 +9,7 @@ import { useNotificationPrefs, useSaveNotificationPrefs } from '@/hooks/useNotif
 import { formatApiError, cn } from '@/lib/utils';
 import type { NotificationEventChannels, NotificationPrefsInput } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const CHANNELS = [
   ['inapp', '앱(알림 종)'],
@@ -81,7 +82,7 @@ export function NotificationPrefsPanel() {
           type="button"
           disabled={!dirty || save.isPending}
           onClick={onSave}
-          className="inline-flex items-center h-8 px-3 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
+          className={buttonVariants()}
         >
           {save.isPending ? '저장 중…' : '저장'}
         </button>

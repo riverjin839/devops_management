@@ -13,7 +13,7 @@ export function ManagerConfig({ clusters }: { clusters: ManagerCluster[] }) {
     .map((s) => ({ c, s })));
   if (!rows.length) return <EmptyState title="기준과 다른 구성 없음" />;
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-card">
+    <div className="overflow-x-auto rounded-xl border border-border bg-card">
       <table className="w-full border-collapse text-sm">
         <thead><tr><th className={TH}>클러스터</th><th className={TH}>서비스</th><th className={TH}>기준과 다른 노드</th><th className={TH}>사유</th><th className={TH} aria-label="열기" /></tr></thead>
         <tbody>

@@ -9,8 +9,9 @@ import { cn } from '@/lib/utils';
 import { colName, parseRangeA1, rangeA1, type Range } from './addr';
 import { AGGS, CHART_KINDS, COND_KIND, OPS, condLabel, type PivotAgg, type PivotSpec } from './tools';
 import { XL_BAR, XL_BLACK, XL_CF_PRESETS, XL_SCALE_HI, XL_SCALE_LO, XL_SCALE_MID, XL_WHITE } from './excelColors';
+import { fieldClass } from '@/components/ui/input';
 
-export const FIELD = 'h-8 w-full rounded-xl border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+export const FIELD = cn(fieldClass, 'h-8 w-full px-2.5');
 export const BTN = 'inline-flex h-8 items-center justify-center gap-1 rounded-xl border border-border px-3 text-sm text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 export const BTN_PRIMARY = 'inline-flex h-8 items-center justify-center gap-1 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 const LABEL = 'flex flex-col gap-1 text-xs text-muted-foreground';
@@ -142,7 +143,7 @@ export function CondDialog({ open, range, conds, onClose, onApply }: {
       <DialogContent className="max-w-2xl">
         <DialogHeader><DialogTitle>조건부 서식</DialogTitle><DialogDescription>위 규칙이 먼저 적용</DialogDescription></DialogHeader>
         {list.length === 0 ? <EmptyState title="규칙 없음" /> : (
-          <div className="max-h-48 overflow-auto rounded-md border border-border">
+          <div className="max-h-48 overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
                 <th className="px-2 py-1 font-medium">범위</th><th className="px-2 py-1 font-medium">규칙</th><th className="px-2 py-1 font-medium">서식</th><th aria-label="동작" />
@@ -253,7 +254,7 @@ export function NamesDialog({ open, names, suggestRef, onClose, onApply }: {
       <DialogContent className="max-w-lg">
         <DialogHeader><DialogTitle>이름 관리자</DialogTitle></DialogHeader>
         {list.length === 0 ? <EmptyState title="정의된 이름 없음" /> : (
-          <div className="max-h-56 overflow-auto rounded-md border border-border">
+          <div className="max-h-56 overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
                 <th className="px-2 py-1 font-medium">이름</th><th className="px-2 py-1 font-medium">참조 대상</th><th aria-label="동작" />
@@ -389,7 +390,7 @@ export function PepDataDialog({ open, onClose, load, onApply }: {
           : error ? <p className="text-sm text-status-critical">{error}</p>
             : preview && preview.rows.length === 0 ? <EmptyState title="볼 수 있는 행 없음" />
               : preview && (
-                <div className="max-h-64 overflow-auto rounded-md border border-border">
+                <div className="max-h-64 overflow-auto rounded-xl border border-border">
                   <table className="w-full text-xs">
                     <thead><tr className="border-b border-border text-left text-muted-foreground">{preview.columns.map((c) => <th key={c} className="px-2 py-1 font-medium">{c}</th>)}</tr></thead>
                     <tbody>

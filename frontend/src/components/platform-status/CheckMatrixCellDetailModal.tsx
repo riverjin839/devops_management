@@ -15,6 +15,7 @@ import { CheckMatrixRunList, CheckMatrixRunDetailView } from './CheckMatrixRunLo
 import { CheckMatrixHistoryPanel } from './CheckMatrixHistoryPanel';
 import { CronInput } from './CronInput';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   item: CheckMatrixItem;
@@ -155,12 +156,12 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`bg-card border border-border rounded-md shadow-card w-full mx-4 max-h-[88vh] overflow-y-auto transition-[max-width] ${
+        className={`bg-card border border-border rounded-xl shadow-card w-full mx-4 max-h-[88vh] overflow-y-auto transition-[max-width] ${
           tab === 'runbook' || tab === 'runs' ? 'max-w-4xl' : 'max-w-2xl'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-border sticky top-0 bg-card rounded-t-2xl z-10 space-y-2">
+        <div className="px-6 py-4 border-b border-border sticky top-0 bg-card rounded-t-lg z-10 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <h2 id={titleId} className="text-base font-semibold truncate">{item.name}</h2>
@@ -173,7 +174,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   disabled={!canOperate || runCell.isPending || !!activeRun}
                   title={activeRun ? '이미 실행 중입니다 — 실행 기록 탭에서 진행을 확인하세요.' : withHint('이 셀만 지금 실행 (실행 로그가 바로 열립니다)')}
                   aria-label={ariaWithHint('이 셀만 지금 실행')}
-                  className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}
                 >
                   {runCell.isPending || activeRun
                     ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
@@ -282,7 +283,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                   onClick={handleSaveManualEntry}
                   disabled={!canOperate || postManual.isPending || manualValueInvalid}
                   title={withHint('이 값을 기록')}
-                  className="inline-flex h-8 items-center gap-1 px-3 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={cn(buttonVariants(), 'gap-1')}
                 >
                   <Save className="w-3.5 h-3.5" aria-hidden="true" /> {postManual.isPending ? '저장 중…' : '기록'}
                 </button>
@@ -298,7 +299,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
 
           {tab === 'schedule' && (
             isCore ? (
-              <div className="flex items-start gap-2 rounded-md border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
+              <div className="flex items-start gap-2 rounded-xl border border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
                 <Info className="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <p>
                   이 항목은 클러스터 상태를 결정하는 핵심 점검이라 주기를 셀마다 두지 않고 <b className="text-foreground">클러스터 열 머리글의 주기 배지</b>에서
@@ -321,7 +322,7 @@ export function CheckMatrixCellDetailModal({ item, cluster, cell, timezone = DEF
                     onClick={handleSaveSchedule}
                     disabled={!canOperate || putSchedule.isPending || !cronCheck.ok}
                     title={!cronCheck.ok ? cronCheck.error : withHint('실행 주기 저장')}
-                    className="px-3 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed flex h-8 items-center gap-1"
+                    className={cn(buttonVariants(), 'flex gap-1')}
                   >
                     <Save className="w-3.5 h-3.5" aria-hidden="true" /> {putSchedule.isPending ? '저장 중…' : '저장'}
                   </button>

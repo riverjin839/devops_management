@@ -36,8 +36,8 @@ export function ClusterUpdateDiffDialog({
 
   return (
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label={`재수집 미리보기 — ${clusterName}`}>
-      <div className="absolute inset-0 bg-black/60" onClick={() => !applying && onCancel()} />
-      <div className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 overflow-hidden">
+      <div className="absolute inset-0 bg-black/50" onClick={() => !applying && onCancel()} />
+      <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-3 border-b border-border">
           <h2 className="text-sm font-semibold">재수집 미리보기 — {clusterName}</h2>
           <span className="text-xs tabular-nums text-muted-foreground">변경 {changed.length}</span>

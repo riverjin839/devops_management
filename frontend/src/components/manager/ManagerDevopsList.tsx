@@ -14,6 +14,7 @@ import type { ManagerCluster, ManagerDevopsList as DevopsList, ManagerDevopsRow,
 import { ManagerDevopsDialog } from './ManagerDevopsDialog';
 import { DEVOPS_ICON } from './devopsIcons';
 import { BTN, BTN_PRIMARY, LEVEL_RANK, SHEET_TD, SHEET_TH, devopsHref, devopsKind } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
 const ICON_BTN = 'grid h-6 w-6 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 
@@ -54,7 +55,7 @@ function SettingsDialog({ cur, onClose }: { cur: ManagerDevopsSettings; onClose:
       toast.error('저장 실패', formatApiError(e));
     }
   };
-  const INPUT = 'h-8 w-24 rounded-xl border border-border bg-card px-2.5 text-sm tabular-nums';
+  const INPUT = cn(fieldClass, 'h-8 w-24 px-2.5 tabular-nums');
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-w-sm">

@@ -14,6 +14,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { JiraImportResult, JiraExcelImportResult, JiraVerifyLinksResult } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface JiraImportModalProps {
   open: boolean;
@@ -267,7 +268,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="jira-import-modal-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
@@ -310,7 +311,7 @@ export function JiraImportModal({ open, onClose, defaultProjectKey }: JiraImport
                   <RotateCcw className="w-4 h-4" /> 다시 가져오기
                 </button>
                 <button type="button" onClick={onClose}
-                  className="ml-auto inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+                  className={cn(buttonVariants(), 'ml-auto')}>
                   닫기
                 </button>
               </div>

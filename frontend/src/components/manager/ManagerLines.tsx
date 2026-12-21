@@ -28,7 +28,7 @@ export function AppLine({ row }: { row: ManagerAppRow }) {
       <Link to={appHref(row.id)} title={title}
         className={cn('flex min-w-0 items-center gap-1.5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', LEVEL_TEXT[row.level] || 'text-foreground')}>
         <span className="truncate hover:underline">{row.name}<LevelSr level={row.level} /></span>
-        <span className="shrink-0 rounded-md border border-border px-1 text-xs text-muted-foreground">{row.namespace}</span>
+        <span className="shrink-0 rounded-xl border border-border px-1 text-xs text-muted-foreground">{row.namespace}</span>
       </Link>
     </div>
   );

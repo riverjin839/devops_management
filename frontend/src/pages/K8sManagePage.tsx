@@ -428,7 +428,7 @@ export function K8sManagePage() {
           onCancel={() => setPending(null)}
           onConfirm={executePending}
         >
-          <div className="mt-1 rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm font-mono break-all">
+          <div className="mt-1 rounded-xl border border-border bg-secondary/30 px-3 py-2 text-sm font-mono break-all">
             {pending.type === 'drain' ? pending.name : `${pending.kind}/${pending.ns}/${pending.name}`}
           </div>
           {pending.type === 'scale' && (

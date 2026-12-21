@@ -16,6 +16,7 @@ import {
 import { StepType } from './CreateBatchJobWizard.StepType';
 import { StepHost } from './CreateBatchJobWizard.StepHost';
 import { StepSchedule } from './CreateBatchJobWizard.StepSchedule';
+import { buttonVariants } from '@/components/ui/button';
 
 interface CreateBatchJobWizardProps {
   open: boolean;
@@ -124,7 +125,7 @@ export function CreateBatchJobWizard({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       role="button"
       tabIndex={0}
       aria-label="wizard 닫기"
@@ -136,7 +137,7 @@ export function CreateBatchJobWizard({
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
-        className="bg-card border border-border rounded-md shadow-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col"
+        className="bg-card border border-border rounded-xl shadow-xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="px-5 py-3 border-b border-border flex items-center justify-between">
@@ -210,7 +211,7 @@ export function CreateBatchJobWizard({
           {step < 2 ? (
             <button
               onClick={goNext}
-              className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shadow-card"
+              className={buttonVariants()}
             >
               다음
             </button>
@@ -234,7 +235,7 @@ export function CreateBatchJobWizard({
                       ? 'cron 을 사용하려면 2단계에서 기본 호스트를 지정하세요'
                       : undefined
                 }
-                className="inline-flex items-center h-8 px-3 text-sm rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shadow-card disabled:opacity-60"
+                className={buttonVariants()}
               >
                 {create.isPending ? '등록 중…' : '등록'}
               </button>

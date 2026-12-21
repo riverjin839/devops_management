@@ -18,6 +18,7 @@ import type { ClusterIconConfig } from '@/types';
 import { useModalHistory } from './useModalHistory';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 /** 빌더 탭에 프리필할 클러스터 속성 — 전달되면 "빌더" 탭이 노출된다. */
 export interface IconBuilderContext {
@@ -203,14 +204,14 @@ export function ClusterIconPicker({
   return createPortal(
     <>
       {!anchorRect && (
-        <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm" aria-hidden />
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" aria-hidden />
       )}
       <div
         ref={containerRef}
         role="dialog"
         aria-label={title ?? '아이콘 선택'}
         style={{ width: POPOVER_WIDTH, maxHeight: POPOVER_MAX_HEIGHT, ...positionStyle }}
-        className="fixed z-[60] bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
+        className="fixed z-[60] bg-card border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-3 py-2 border-b border-border">
@@ -281,7 +282,7 @@ export function ClusterIconPicker({
                         onClick={() => handleSelectLucide(name)}
                         title={name}
                         aria-label={name}
-                        className={`flex items-center justify-center aspect-square rounded-md transition-colors ${
+                        className={`flex items-center justify-center aspect-square rounded-xl transition-colors ${
                           isActive
                             ? 'bg-primary/15 text-primary ring-1 ring-primary/40'
                             : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
@@ -310,7 +311,7 @@ export function ClusterIconPicker({
                 <button
                   onClick={handleEmojiSubmit}
                   disabled={!emojiInput.trim()}
-                  className="inline-flex items-center h-8 px-3 text-sm bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-40"
+                  className={buttonVariants()}
                 >
                   적용
                 </button>
@@ -333,7 +334,7 @@ export function ClusterIconPicker({
                           key={e}
                           onClick={() => handleSelectEmoji(e)}
                           title={e}
-                          className={`flex items-center justify-center aspect-square rounded-md text-lg leading-none transition-colors ${
+                          className={`flex items-center justify-center aspect-square rounded-xl text-lg leading-none transition-colors ${
                             isActive
                               ? 'bg-primary/15 ring-1 ring-primary/40'
                               : 'hover:bg-secondary'
@@ -357,7 +358,7 @@ export function ClusterIconPicker({
 
               {currentImage && (
                 <div className="rounded-lg border border-border bg-muted/20 p-2 flex items-center gap-2">
-                  <img src={currentImage} alt="현재 아이콘" className="w-10 h-10 rounded-md object-cover border border-border" />
+                  <img src={currentImage} alt="현재 아이콘" className="w-10 h-10 rounded-xl object-cover border border-border" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium">현재 업로드된 이미지</p>
                     <p className="text-xs text-muted-foreground truncate">
@@ -446,7 +447,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
         현재 화면 테마를 그대로 따르고, 운영타입은 하단의 얇은 색 바로만 구분합니다.
       </p>
 
-      <p className="text-xs px-2 py-1.5 rounded-md bg-secondary/50 text-muted-foreground">
+      <p className="text-xs px-2 py-1.5 rounded-xl bg-secondary/50 text-muted-foreground">
         {colorMode === 'custom'
           ? '커스텀 색상 적용됨 — 앞으로 UI 테마가 바뀌어도 이 색을 계속 사용합니다.'
           : themeSeedHex
@@ -558,7 +559,7 @@ function BuilderTab({ context, onApply }: { context: IconBuilderContext; onApply
       </div>
 
       <div className="flex items-center gap-4 text-xs">
-        <div className="inline-flex rounded-md border border-border overflow-hidden">
+        <div className="inline-flex rounded-xl border border-border overflow-hidden">
           <button
             type="button"
             onClick={() => setShape('square')}

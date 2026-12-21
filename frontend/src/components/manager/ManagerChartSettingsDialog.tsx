@@ -68,7 +68,7 @@ export function ManagerChartSettingsDialog({ open, onClose, scope: initial = 'cl
         </div>
         <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto px-5 py-1">
           {(rows ?? []).map((r, i) => (
-            <div key={i} className="grid grid-cols-[minmax(0,1fr)_72px_72px_32px] gap-2 rounded-md border border-border p-2">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_72px_72px_32px] gap-2 rounded-xl border border-border p-2">
               <input className={INPUT} value={r.title} onChange={(e) => patch(i, { title: e.target.value })} placeholder="제목" aria-label={`차트 ${i + 1} 제목`} />
               <input className={INPUT} value={r.unit} onChange={(e) => patch(i, { unit: e.target.value })} placeholder="단위" aria-label={`차트 ${i + 1} 단위`} />
               <input className={INPUT} value={r.max ?? ''} inputMode="decimal" placeholder="최대"

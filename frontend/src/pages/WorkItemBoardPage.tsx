@@ -31,6 +31,8 @@ import { useCanOperate } from '@/hooks/useCanOperate';
 import { useWorkItemBoardSettings } from '@/hooks/useUiSettings';
 import { useUrlParams, pickParam } from '@/hooks/useUrlParams';
 import { WorkItem, WorkItemModule, WorkItemType, JiraFieldChange, KanbanStatus } from '@/types';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type ViewMode = 'table' | 'calendar' | 'kanban' | 'epic';
 
@@ -785,7 +787,7 @@ export function WorkItemBoardPage() {
                 disabled={!canOperate}
                 title={withHint('업무 추가')}
                 aria-label={ariaWithHint('업무 추가')}
-                className="h-8 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className={cn(buttonVariants(), 'flex gap-2')}
               >
                 <Plus className="w-4 h-4" />
                 업무 추가
@@ -849,7 +851,7 @@ export function WorkItemBoardPage() {
 
           {/* G-U2: error state 분기 — 이전엔 isLoading 만 있고 error 는 empty 로 흡수됐음 */}
           {error && (
-            <div className="mb-4 rounded-md border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
+            <div className="mb-4 rounded-xl border border-status-critical/40 bg-status-critical/5 p-3 flex items-start gap-2 text-sm text-status-critical">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="font-medium">업무 목록 조회 실패</div>
@@ -867,12 +869,12 @@ export function WorkItemBoardPage() {
               <div className="flex gap-3 overflow-x-auto pb-2" aria-busy="true" aria-label="칸반 보드 불러오는 중">
                 {KANBAN_COLUMNS.map((col) => (
                   <div key={col.key} className="flex-1 min-w-[240px] flex flex-col gap-2">
-                    <div className={`flex items-center gap-2 px-3 py-2 rounded-md border ${col.headerCls}`}>
+                    <div className={`flex items-center gap-2 px-3 py-2 rounded-xl border ${col.headerCls}`}>
                       <span className={`w-2.5 h-2.5 rounded-full ${col.dotCls}`} />
                       <span className="text-sm font-semibold">{col.label}</span>
                     </div>
                     {[...Array(3)].map((_, i) => (
-                      <Skeleton key={i} className="block h-24 w-full rounded-md" />
+                      <Skeleton key={i} className="block h-24 w-full rounded-xl" />
                     ))}
                   </div>
                 ))}

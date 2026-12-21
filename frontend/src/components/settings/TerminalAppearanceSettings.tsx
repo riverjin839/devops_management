@@ -34,7 +34,7 @@ function ThemePreview({ palette, fontSize, fontFamily }: { palette: TerminalPale
   const fg = palette.fg || 'hsl(var(--foreground))';
   return (
     <pre
-      className="rounded-md border border-border p-2.5 overflow-auto leading-relaxed"
+      className="rounded-xl border border-border p-2.5 overflow-auto leading-relaxed"
       style={{ backgroundColor: bg, color: fg, fontSize: `${fontSize}px`, fontFamily: fontFamily || 'ui-monospace, monospace' }}
     >
       <div><span style={{ color: palette.muted }}>2026-06-17 09:00:01</span> <span style={{ color: palette.sky }}>INFO</span> server <span style={{ color: palette.cyan }}>/var/log/app</span> started</div>
@@ -66,7 +66,7 @@ function ProfileEditor({
   };
 
   return (
-    <div className="rounded-md bg-secondary/40 overflow-hidden">
+    <div className="rounded-xl bg-secondary/40 overflow-hidden">
       <div className="px-3 py-2 border-b border-border flex items-center gap-2">
         <span className={`w-2 h-2 rounded-full ${env === 'ops' ? 'bg-status-critical' : 'bg-chart-1'}`} />
         <h4 className="text-sm font-semibold">{env === 'ops' ? '운영 (Production)' : '개발 (Dev)'} 프로파일</h4>
@@ -189,7 +189,7 @@ export function TerminalAppearanceSettings() {
         {/* 적용 기준 */}
         <div>
           <p className="text-xs text-muted-foreground mb-1">적용 기준</p>
-          <div className="inline-flex items-center bg-secondary/60 rounded-md p-[2px] gap-px text-sm">
+          <div className="inline-flex items-center bg-secondary/60 rounded-xl p-[2px] gap-px text-sm">
             {(['auto', 'dev', 'ops'] as TerminalMode[]).map((m) => (
               <button
                 key={m}
@@ -211,13 +211,13 @@ export function TerminalAppearanceSettings() {
         </div>
 
         {/* 커스텀 템플릿 */}
-        <div className="rounded-md bg-secondary/40 p-3 space-y-2">
+        <div className="rounded-xl bg-secondary/40 p-3 space-y-2">
           <p className="text-xs font-semibold">내 커스텀 템플릿</p>
           <div className="flex flex-wrap items-center gap-1.5">
             {draft.customTemplates.length === 0 && <span className="text-xs text-muted-foreground">아직 없습니다. 현재 프로파일 색상을 저장해 보세요.</span>}
             {draft.customTemplates.map((t) => (
               <span key={t.id} className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border bg-secondary">
-                <span className="w-3 h-3 rounded-sm border border-border" style={{ backgroundColor: t.palette.bg || '#888' }} />
+                <span className="w-3 h-3 rounded border border-border" style={{ backgroundColor: t.palette.bg || '#888' }} />
                 {t.name}
                 {isAdmin && (
                   <button
@@ -253,7 +253,7 @@ export function TerminalAppearanceSettings() {
               <div className="flex flex-wrap gap-1.5">
                 {shared.map((t) => (
                   <span key={t.id} className="inline-flex items-center gap-1 px-2 py-1 text-xs rounded border border-border bg-secondary">
-                    <span className="w-3 h-3 rounded-sm border border-border" style={{ backgroundColor: t.palette.bg || '#888' }} />
+                    <span className="w-3 h-3 rounded border border-border" style={{ backgroundColor: t.palette.bg || '#888' }} />
                     {t.name}
                     <button onClick={() => sharedMut.mutate(shared.filter((s) => s.id !== t.id))} className="p-0.5 rounded hover:bg-background text-muted-foreground"><Trash2 className="w-3 h-3" /></button>
                   </span>

@@ -16,6 +16,7 @@ import { ASSISTANT_BASE, ASSISTANT_NAME } from './shared';
 import { DocCitations } from './DocCitations';
 import { InvestigationSteps } from './InvestigationSteps';
 import { AnswerMarkdown, FeedbackButtons, GapNotice } from './AnswerQuality';
+import { buttonVariants } from '@/components/ui/button';
 
 interface ChatMsg {
   id: string;
@@ -333,7 +334,7 @@ export function AssistantChat() {
   const composer = (
     <div className="relative">
       {slashMatches.length > 0 && (
-        <ul role="listbox" aria-label="기능" className="absolute bottom-full left-0 z-10 mb-1 w-80 overflow-hidden rounded-md border border-border bg-card shadow-md">
+        <ul role="listbox" aria-label="기능" className="absolute bottom-full left-0 z-10 mb-1 w-80 overflow-hidden rounded-xl border border-border bg-card shadow-md">
           {slashMatches.map((s) => (
             <li key={s.id}>
               <button type="button" role="option" aria-selected={false} onClick={() => pickSkill(s)} title={s.description}
@@ -441,7 +442,7 @@ export function AssistantChat() {
             </span>
             {busy ? (
               <button type="button" onClick={stop} title="중지" aria-label="중지"
-                className="ml-1 flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                className={cn(buttonVariants({ size: 'icon' }), 'ml-1 flex')}>
                 <Square className="h-3.5 w-3.5 fill-current" />
               </button>
             ) : (

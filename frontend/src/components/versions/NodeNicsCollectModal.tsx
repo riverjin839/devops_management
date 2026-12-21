@@ -13,6 +13,7 @@ import { streamCollect } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 interface Props {
   open: boolean;
@@ -140,9 +141,9 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={() => !collectMut.isPending && onClose()} />
+      <div className="absolute inset-0 bg-black/50" onClick={() => !collectMut.isPending && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+        className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-muted/30">
           <Network className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
@@ -195,7 +196,7 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
               <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
                 {(['password', 'key'] as const).map((m) => (
                   <button key={m} onClick={() => setAuthMode(m)} aria-pressed={authMode === m}
-                    className={`px-2 py-0.5 text-xs font-medium rounded-md ${
+                    className={`px-2 py-0.5 text-xs font-medium rounded-xl ${
                       authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                     }`}>
                     {m === 'password' ? '비밀번호' : '개인키'}
@@ -395,13 +396,13 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
           </button>
           {collectMut.isPending ? (
             <button onClick={collectMut.abort}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-status-critical text-primary-foreground rounded-lg hover:bg-status-critical/90">
+              className={cn(buttonVariants({ variant: 'destructive' }), 'flex')}>
               <Loader2 className="w-3 h-3 animate-spin" /> 중지
             </button>
           ) : (
             <button onClick={handleRun}
               disabled={!canRun}
-              className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50">
+              className={cn(buttonVariants(), 'flex')}>
               <Play className="w-3 h-3" /> 수집 실행
             </button>
           )}

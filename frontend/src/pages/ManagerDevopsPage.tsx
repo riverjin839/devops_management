@@ -87,7 +87,7 @@ function ConfigCard({ config }: { config: NonNullable<import('@/types').ManagerD
                     <td className={`${TD} w-[40%] break-all font-mono text-xs text-muted-foreground`}>{i.key}</td>
                     <td className={`${TD} break-all font-mono text-xs`}>
                       {i.value ?? ''}
-                      {i.changed && <span className="ml-2 rounded-md bg-status-warning/15 px-1 text-status-warning" title={`${i.changed.old ?? '없음'} → ${i.changed.new ?? '없음'}`}>24시간 안 변경</span>}
+                      {i.changed && <span className="ml-2 rounded-xl bg-status-warning/15 px-1 text-status-warning" title={`${i.changed.old ?? '없음'} → ${i.changed.new ?? '없음'}`}>24시간 안 변경</span>}
                     </td>
                   </tr>
                 ))}
@@ -125,7 +125,7 @@ export function ManagerDevopsPage() {
     );
   }
   const d = q.data;
-  if (!d) return <PageShell density="hub"><div className="h-64 animate-pulse rounded-md bg-secondary" /></PageShell>;
+  if (!d) return <PageShell density="hub"><div className="h-64 animate-pulse rounded-xl bg-secondary" /></PageShell>;
 
   const s = d.service;
   const meta = devopsKind(kind);
@@ -187,7 +187,7 @@ export function ManagerDevopsPage() {
         titleExtra={(
           <span className="flex flex-wrap items-center gap-2">
             {s.level !== 'ok' && <span className={cn('text-xs font-medium', LEVEL_TEXT[s.level])}>{LEVEL_LABEL[s.level]}</span>}
-            <span className="rounded-md border border-border px-1.5 text-xs text-muted-foreground">{meta.label}{s.version ? ` ${s.version}` : ''}</span>
+            <span className="rounded-xl border border-border px-1.5 text-xs text-muted-foreground">{meta.label}{s.version ? ` ${s.version}` : ''}</span>
             <span className="text-xs text-muted-foreground">{[s.hosting, s.owner && `담당 ${s.owner}`].filter(Boolean).join(' · ')}</span>
           </span>
         )}
@@ -213,7 +213,7 @@ export function ManagerDevopsPage() {
         )} />
 
       {s.level !== 'ok' && s.reasons.length > 0 && (
-        <div role="status" className={cn('flex flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm',
+        <div role="status" className={cn('flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm',
           s.level === 'critical' ? 'border-status-critical/40 bg-status-critical/10' : s.level === 'warning' ? 'border-status-warning/40 bg-status-warning/10' : 'border-border bg-secondary')}>
           <span className="min-w-0 flex-1">{s.reasons.join(' · ')}</span>
         </div>
@@ -226,7 +226,7 @@ export function ManagerDevopsPage() {
           {iso && (
             <>
               {iso.connectionError && (
-                <div role="alert" className="flex items-center gap-2 rounded-md border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm">
+                <div role="alert" className="flex items-center gap-2 rounded-xl border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm">
                   {iso.connectionError}
                 </div>
               )}

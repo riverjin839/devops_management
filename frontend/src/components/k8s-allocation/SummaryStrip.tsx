@@ -22,7 +22,7 @@ function TodoButton({ label, value, tone, title, onClick }: {
   const tc = tone === 'critical' ? 'text-status-critical' : 'text-status-warning';
   return (
     <button type="button" onClick={onClick} title={title} aria-label={`${label} ${value} — ${title}`}
-      className="inline-flex items-center gap-1.5 px-1.5 py-px text-xs rounded-md border border-border bg-card hover:bg-secondary">
+      className="inline-flex items-center gap-1.5 px-1.5 py-px text-xs rounded-xl border border-border bg-card hover:bg-secondary">
       {tone === 'critical' ? <CIRCLE_ICON.critical className="w-3 h-3" /> : <CIRCLE_ICON.warning className="w-3 h-3" />}
       {label}
       <b className={`tabular-nums ${tc}`}>{value}</b>

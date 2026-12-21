@@ -28,6 +28,7 @@ import type {
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 // 심각도 신호는 아이콘 + 라벨 글자색 하나만 — 카드 면·보더·배지는 중립 (§12.12-3, D-119).
 const SEVERITY_STYLE: Record<string, { icon: React.ComponentType<{ className?: string }>; text: string; label: string }> = {
@@ -211,7 +212,7 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
       </p>
 
       {degraded && (
-        <div className="flex items-start gap-2 rounded-md bg-status-warning/10 px-4 py-3 text-sm text-status-warning">
+        <div className="flex items-start gap-2 rounded-xl bg-status-warning/10 px-4 py-3 text-sm text-status-warning">
           <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
           <span>
             {degradedHeadline(result.degradedReason)} — {result.degradedReason || '사유 미상'}
@@ -219,7 +220,7 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
         </div>
       )}
 
-      <div className="rounded-md bg-secondary/40 px-4 py-3">
+      <div className="rounded-xl bg-secondary/40 px-4 py-3">
         <p className="text-xs font-semibold text-muted-foreground mb-1">근본 원인</p>
         <p className="text-sm text-foreground">{result.rootCause}</p>
       </div>
@@ -583,7 +584,7 @@ export function IncidentAnalysisPage() {
 
             {/* 이슈만 + ns 미선택일 때 — glob 패턴으로 스캔 범위 좁히기 */}
             {onlyIssues && !namespace && (
-              <div className="rounded-md bg-secondary/40 p-3 space-y-2">
+              <div className="rounded-xl bg-secondary/40 p-3 space-y-2">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div>
                     <label htmlFor={f('nsPattern')} className={lc}>
@@ -804,7 +805,7 @@ export function IncidentAnalysisPage() {
               className="space-y-4"
             >
               {events.length > 0 ? (
-                <div className="rounded-md bg-secondary/40 overflow-hidden">
+                <div className="rounded-xl bg-secondary/40 overflow-hidden">
                   <div className="grid grid-cols-[80px_140px_50px_1fr] gap-2 px-3 py-1.5 border-b border-border text-xs font-semibold text-muted-foreground">
                     <span>Type</span><span>Reason</span><span className="text-center">Count</span><span>Message</span>
                   </div>
@@ -939,7 +940,7 @@ export function IncidentAnalysisPage() {
                 onClick={handleSubmit}
                 disabled={analyzing || !!submitDisabledReason}
                 title={submitDisabledReason}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-sm font-semibold transition-colors disabled:opacity-60"
+                className={cn(buttonVariants(), 'flex-1 flex gap-2')}
               >
                 {analyzing
                   ? <><Loader2 className="w-4 h-4 animate-spin" />분석 중…</>
@@ -979,7 +980,7 @@ export function IncidentAnalysisPage() {
                     isCanceled(analyzeMut.error) ? (
                       <p className="text-sm text-muted-foreground">분석을 중지했습니다. 다시 시작하려면 "장애 분석 시작"을 누르세요.</p>
                     ) : (
-                      <div className="flex items-start gap-2 rounded-md bg-status-critical/10 px-4 py-3 text-sm text-status-critical">
+                      <div className="flex items-start gap-2 rounded-xl bg-status-critical/10 px-4 py-3 text-sm text-status-critical">
                         <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                         <span>분석 실패 — {formatApiError(analyzeMut.error)}</span>
                       </div>

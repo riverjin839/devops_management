@@ -53,7 +53,7 @@ function SortableCardCell({ playbook, isRunning, clusterName, onRun, onEdit, onD
         dragHandle={
           <button
             {...attributes} {...listeners}
-            className="cursor-grab active:cursor-grabbing p-1 rounded-md text-faint hover:text-muted-foreground hover:bg-secondary transition"
+            className="cursor-grab active:cursor-grabbing p-1 rounded-xl text-faint hover:text-muted-foreground hover:bg-secondary transition"
             title="드래그하여 순서 변경"
             aria-label={`${playbook.name} 드래그하여 순서 변경`}
           >
@@ -497,7 +497,7 @@ export function PlaybooksPage() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                 {[...Array(4)].map((_, i) => (
-                  <Skeleton key={i} className="block w-full h-48 rounded-md" />
+                  <Skeleton key={i} className="block w-full h-48 rounded-xl" />
                 ))}
               </div>
             )

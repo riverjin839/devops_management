@@ -148,7 +148,7 @@ export function ManagerAppDialog({ open, onClose, clusters, clusterId, app, onSa
                     <div className="flex flex-wrap gap-1" aria-label="추천 셀렉터">
                       {cand.suggestions.map((s) => (
                         <button key={s} type="button" onClick={() => { setSelector(s); setSelTouched(true); }}
-                          className={cn('rounded-md border px-1.5 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                          className={cn('rounded-xl border px-1.5 font-mono text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                             s === selector.trim() ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border text-muted-foreground hover:text-foreground')}>
                           {s}
                         </button>
@@ -157,7 +157,7 @@ export function ManagerAppDialog({ open, onClose, clusters, clusterId, app, onSa
                   )}
                 </>
               )}
-              <div className="max-h-52 overflow-y-auto rounded-md border border-border">
+              <div className="max-h-52 overflow-y-auto rounded-xl border border-border">
                 {!ns ? (
                   <div className="px-3 py-3 text-xs text-muted-foreground">네임스페이스를 고르면 리소스가 보인다.</div>
                 ) : candQ.isError ? (

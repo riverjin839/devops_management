@@ -109,7 +109,7 @@ function RowGroup({
             aria-expanded={isOpen}
             aria-label={`${node.node} 이미지 ${isOpen ? '접기' : '펼치기'}`}
             title={isOpen ? '이미지 목록 접기' : '이미지 목록 펼치기'}
-            className="p-0.5 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+            className="p-0.5 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground"
           >
             {isOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           </button>
@@ -192,7 +192,7 @@ function ImageList({ images, onDistribute }: { images: NodeImagesInfo['images'];
                       onClick={() => onDistribute(primary)}
                       title={`${primary} 를 다른 노드로 배포`}
                       aria-label={`${primary} 를 다른 노드로 배포`}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-xl bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground transition-colors"
                     >
                       <Send className="w-3 h-3" /> 배포
                     </button>
@@ -211,7 +211,7 @@ function RoleBadge({ role }: { role: string }) {
   const isControl = role === 'control-plane';
   return (
     <span
-      className={`inline-block px-2 py-0.5 rounded-md text-xs font-medium ${
+      className={`inline-block px-2 py-0.5 rounded-xl text-xs font-medium ${
         isControl
           ? 'bg-primary/10 text-primary'
           : 'bg-secondary text-foreground'
@@ -230,7 +230,7 @@ function StatusBadge({ status }: { status: string }) {
       ? 'bg-status-critical/15 text-status-critical'
       : 'bg-muted text-muted-foreground';
   return (
-    <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-medium ${cls}`}>
+    <span className={`inline-block px-2 py-0.5 rounded-xl text-xs font-medium ${cls}`}>
       {status}
     </span>
   );

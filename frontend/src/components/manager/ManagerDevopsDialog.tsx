@@ -8,8 +8,9 @@ import { cn, formatApiError } from '@/lib/utils';
 import { useSaveManagerDevops } from '@/hooks/useManager';
 import type { ManagerCluster, ManagerDevopsEdit, ManagerDevopsInput, ManagerDevopsKind, ManagerDevopsRow } from '@/types';
 import { BTN, BTN_PRIMARY, DEVOPS_KINDS, devopsKind } from './shared';
+import { fieldClass } from '@/components/ui/input';
 
-const INPUT = 'h-8 w-full rounded-xl border border-border bg-card px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60';
+const INPUT = cn(fieldClass, 'h-8 w-full px-2.5');
 const LABEL = 'pt-1.5 text-sm text-muted-foreground';
 const ROW = 'grid grid-cols-[96px_minmax(0,1fr)] items-start gap-3';
 type HostKind = 'k8s' | 'podman' | 'external';

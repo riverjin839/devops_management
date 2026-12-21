@@ -24,6 +24,7 @@ import { MacCard } from '@/components/ui/MacCard';
 import { formatApiError, cn } from '@/lib/utils';
 import { ClusterLink, ClusterLinkGroup } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 type LayoutMode = 'table' | 'vertical' | 'horizontal';
 const LAYOUT_KEY   = 'cluster-links-layout';
@@ -112,7 +113,7 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
   const cls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
   const lbl = 'block text-xs font-medium text-muted-foreground mb-1';
   return (
-    <form onSubmit={submit} className="bg-secondary/40 border border-border/60 rounded-md p-3 space-y-2">
+    <form onSubmit={submit} className="bg-secondary/40 border border-border/60 rounded-xl p-3 space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <div>
           <label htmlFor={`${uid}-label`} className={lbl}>링크 이름 *</label>
@@ -136,7 +137,7 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
           <X className="w-3.5 h-3.5" /> 취소
         </button>
         <button type="submit" disabled={busy}
-          className="px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl transition-colors flex h-8 items-center gap-1 disabled:opacity-50">
+          className={cn(buttonVariants(), 'flex gap-1')}>
           <Check className="w-3.5 h-3.5" /> {busy ? '저장 중…' : '저장'}
         </button>
       </div>
@@ -147,8 +148,8 @@ function LinkForm({ initial, onSave, onCancel }: LinkFormProps) {
 // ── Link card (vertical/horizontal modes) ─────────────────────────────────────
 function LinkCard({ link, onEdit, onDelete, gate }: { link: ClusterLink; onEdit: () => void; onDelete: () => void; gate: EditGate }) {
   return (
-    <div className="group relative flex items-start gap-3 px-3.5 py-3 bg-background hover:bg-secondary/60 border border-border/60 hover:border-primary/30 rounded-md transition-colors">
-      <div className="w-8 h-8 bg-secondary rounded-md flex items-center justify-center flex-shrink-0 mt-0.5">
+    <div className="group relative flex items-start gap-3 px-3.5 py-3 bg-background hover:bg-secondary/60 border border-border/60 hover:border-primary/30 rounded-xl transition-colors">
+      <div className="w-8 h-8 bg-secondary rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5">
         <Link2 className="w-4 h-4 text-muted-foreground" />
       </div>
       <div className="flex-1 min-w-0">
@@ -178,7 +179,7 @@ function CompactLinkCell({ link, onEdit, onDelete, fontClass, fsClass, gate }: {
   fontClass: string; fsClass: string; gate: EditGate;
 }) {
   return (
-    <div className={`group flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-muted/50 transition-colors ${fontClass} ${fsClass}`}>
+    <div className={`group flex items-center gap-2 px-2 py-1.5 rounded-xl hover:bg-muted/50 transition-colors ${fontClass} ${fsClass}`}>
       <div className="flex-1 min-w-0">
         <a href={link.url} target="_blank" rel="noopener noreferrer"
           className="font-medium text-foreground hover:text-primary transition-colors flex items-center gap-1 truncate">
@@ -711,7 +712,7 @@ export function ClusterLinksPage() {
 
         {/* 저장 충돌(409) — 새로고침 전까지 편집이 잠긴다 */}
         {conflict && (
-          <div role="alert" className="flex items-center gap-3 rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm">
+          <div role="alert" className="flex items-center gap-3 rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm">
             <AlertTriangle className="w-4 h-4 text-status-warning flex-shrink-0" aria-hidden="true" />
             <p className="flex-1 min-w-0 text-foreground">{conflict}</p>
             <button type="button" onClick={refreshLinks}

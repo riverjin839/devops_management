@@ -37,6 +37,7 @@ import { NodeSpecCsvUploadModal } from '@/components/node-specs/NodeSpecCsvUploa
 import { NodeSpecPasteModal } from '@/components/node-specs/NodeSpecPasteModal';
 import { EXPORT_COLUMNS, NODE_SPEC_COLUMNS, serializeCellValue } from '@/components/node-specs/columns';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 // 토큰 기반 — 테마 7종에서 깨지지 않도록 emerald/sky/amber/slate 고정 팔레트 대신
 // --status-* 토큰을 쓴다. dot 색을 배지 클래스 문자열에서 split(' ')[0] 으로 뽑아내던
@@ -97,7 +98,7 @@ function HeaderMenu({ label, icon: Icon, items }: { label: string; icon: typeof 
             ref={popRef}
             role="menu"
             aria-label={label}
-            className="absolute z-50 top-full mt-1 left-0 min-w-[200px] bg-card border border-border rounded-md shadow-xl py-1"
+            className="absolute z-50 top-full mt-1 left-0 min-w-[200px] bg-card border border-border rounded-xl shadow-xl py-1"
           >
             {items.map((it, i) => (
               <button
@@ -536,7 +537,7 @@ export function NodeSpecPage() {
               ]} />
               {clusterId && importMut.isPending && (
                 <button onClick={importMut.abort}
-                  className="px-2.5 text-sm font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-lg flex h-7 items-center gap-1">
+                  className={cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'flex h-7 gap-1')}>
                   <Square className="w-3 h-3 fill-current" /> 중지
                 </button>
               )}
@@ -942,7 +943,7 @@ export function NodeSpecPage() {
       {hostFactsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => !collectingFacts && closeHostFacts()} />
-          <div ref={hostFactsRef} role="dialog" aria-modal="true" aria-label="Host Facts 수집" className="relative w-full max-w-2xl bg-card border border-border rounded-md p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div ref={hostFactsRef} role="dialog" aria-modal="true" aria-label="Host Facts 수집" className="relative w-full max-w-2xl bg-card border border-border rounded-xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-base font-semibold mb-3">Host Facts 수집 (bond/disk/vm)</h3>
             <div className="grid grid-cols-2 gap-3">
               <input value={sshUser} onChange={(e) => setSshUser(e.target.value)} placeholder="SSH user (root)"

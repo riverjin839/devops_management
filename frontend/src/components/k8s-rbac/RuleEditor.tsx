@@ -89,15 +89,15 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
       </div>
 
       {view === 'yaml' ? (
-        <pre className="bg-secondary border border-border rounded-md p-3 text-xs font-mono overflow-x-auto text-foreground">
+        <pre className="bg-secondary border border-border rounded-xl p-3 text-xs font-mono overflow-x-auto text-foreground">
           {toYaml(rules) || 'rules: []'}
         </pre>
       ) : rules.length === 0 ? (
-        <div className="border border-dashed border-border rounded-md">
+        <div className="border border-dashed border-border rounded-xl">
           <EmptyState compact title="규칙이 없습니다." description="최소 한 줄은 있어야 발급할 수 있습니다. 위의 규칙 추가로 시작하세요." />
         </div>
       ) : (
-        <div className="overflow-x-auto border border-border rounded-md">
+        <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="bg-secondary">
@@ -152,7 +152,7 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
                             onClick={() => toggleVerb(idx, verb)}
                             title={disabled ? disabledHint : `${verb}${write ? ' (쓰기 동작)' : ''} ${on ? '해제' : '추가'}`}
                             aria-pressed={on}
-                            className={`font-mono text-xs px-1.5 py-0.5 rounded-md border disabled:opacity-60 ${
+                            className={`font-mono text-xs px-1.5 py-0.5 rounded-xl border disabled:opacity-60 ${
  on
  ? write
  ? 'bg-primary border-primary text-primary-foreground font-semibold'

@@ -81,7 +81,7 @@ export function ChartMakerPage() {
             action={list.data?.length ? undefined : { label: '새 차트', onClick: () => navigate('/chart-maker/new') }}
           />
         ) : (
-          <div className="overflow-x-auto rounded-md border border-border bg-card">
+          <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[820px] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">

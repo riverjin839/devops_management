@@ -37,7 +37,7 @@ function PillGroup({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="flex items-center rounded-md bg-secondary/70 p-0.5 gap-px">
+    <div className="flex items-center rounded-xl bg-secondary/70 p-0.5 gap-px">
       {options.map((o) => (
         <button
           key={o.value}
@@ -195,7 +195,7 @@ export function ViewModeBar({
             key={mode.id}
             onClick={() => onChange(mode.id)}
             title={mode.label}
-            className={`flex items-center gap-1.5 px-2.5 py-[5px] text-sm font-medium rounded-md transition-colors duration-150 whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-2.5 py-[5px] text-sm font-medium rounded-xl transition-colors duration-150 whitespace-nowrap ${
               active === mode.id
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
@@ -228,7 +228,7 @@ export function ViewModeBar({
           {open && (
             <div
               ref={panelRef}
-              className="absolute right-0 top-full mt-1.5 z-50 w-56 bg-card border border-border/50 rounded-md shadow-2xl overflow-hidden"
+              className="absolute right-0 top-full mt-1.5 z-50 w-56 bg-card border border-border/50 rounded-xl shadow-2xl overflow-hidden"
             >
               {/* header */}
               <div className="px-3 py-2 border-b border-border/25 flex items-center justify-between">

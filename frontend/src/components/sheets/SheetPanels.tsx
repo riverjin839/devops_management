@@ -15,8 +15,9 @@ import type { GridGeo } from './SheetGrid';
 import { BTN, BTN_PRIMARY, FIELD } from './SheetDialogs';
 import { PEER_BG, chartData } from './tools';
 import type { WorkTab } from './model';
+import { CHART_TOOLTIP_PROPS, CHART_LEGEND_PROPS } from '@/lib/chartTokens';
 
-const PANEL = 'fixed z-40 rounded-md border border-border bg-card p-2 shadow-lg';
+const PANEL = 'fixed z-40 rounded-xl border border-border bg-card p-2 shadow-lg';
 const ICON = 'inline-flex h-7 w-7 items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 
 // ── 찾기/바꾸기 ────────────────────────────────────────────────────────────────
@@ -147,8 +148,8 @@ function ChartBody({ chart, tab, computed }: { chart: SheetChart; tab: WorkTab; 
   if (!rows.length || !series.length) return <p className="p-3 text-xs text-muted-foreground">데이터 없음 · {chart.range}</p>;
   const axis = { stroke: 'hsl(var(--muted-foreground))', fontSize: 11 };
   const grid = <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" />;
-  const tip = <RechartsTooltip contentStyle={{ background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', border: '1px solid hsl(var(--border))', fontSize: 12 }} />;
-  const legend = series.length > 1 ? <Legend wrapperStyle={{ fontSize: 11 }} /> : null;
+  const tip = <RechartsTooltip {...CHART_TOOLTIP_PROPS} />;
+  const legend = series.length > 1 ? <Legend {...CHART_LEGEND_PROPS} /> : null;
   switch (chart.kind) {
     case 'pie':
       return (
@@ -157,7 +158,7 @@ function ChartBody({ chart, tab, computed }: { chart: SheetChart; tab: WorkTab; 
             <Pie data={rows} dataKey={series[0]} nameKey={cat} outerRadius="75%" isAnimationActive={false}>
               {rows.map((row, i) => <Cell key={String(row[cat] ?? i)} fill={SERIES[i % SERIES.length]} />)}
             </Pie>
-            {tip}<Legend wrapperStyle={{ fontSize: 11 }} />
+            {tip}<Legend {...CHART_LEGEND_PROPS} />
           </PieChart>
         </ResponsiveContainer>
       );
@@ -207,7 +208,7 @@ export function ChartLayer({ geo, tab, computed, charts, readOnly, onChange, onD
         const left = geo.x(ch.c) + (live?.mode === 'move' ? live.dx : 0);
         const top = geo.y(ch.r) + (live?.mode === 'move' ? live.dy : 0);
         return (
-          <figure key={ch.id} aria-label={`차트 ${ch.title || ch.range}`} className="group absolute z-[6] m-0 flex flex-col rounded-md border border-border bg-card shadow-sm" style={{ left, top, width: w, height: h }}>
+          <figure key={ch.id} aria-label={`차트 ${ch.title || ch.range}`} className="group absolute z-[6] m-0 flex flex-col rounded-xl border border-border bg-card shadow-sm" style={{ left, top, width: w, height: h }}>
             <figcaption
               className={cn('flex h-7 shrink-0 items-center gap-1 border-b border-border px-2 text-xs text-foreground', !readOnly && 'cursor-move')}
               onMouseDown={(e) => { if (readOnly || e.button !== 0) return; e.preventDefault(); e.stopPropagation(); setDrag({ id: ch.id, mode: 'move', x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); }}

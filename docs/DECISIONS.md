@@ -330,3 +330,8 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-278 | 표준 작업 가이드 화면(`/work-guides` — 트리+본문)을 지운다 — 문서 작성·수정·삭제는 문서 관리 아래 `/documents/guide/new`·`/documents/guide/:id/edit` 로 옮기고 열람은 `/documents/guide/:id`, 옛 주소는 redirect. `work_guides` 테이블·API 는 그대로 | 유효 | 2026-12-20 | `docs/screens/documents-edit.md` · CHANGELOG |
 | D-279 | DevOps Q&A(운영 노트보드 `/ops-notes`)를 지운다 — 화면·API·RAG·어시스턴트 도구·문서 색인에서 빼고 `ops_notes` 테이블과 그 공감(리액션) DROP | 유효 | 2026-12-20 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
 | D-280 | 주요 명령어(`/commands`)를 지운다 — 화면·API·문서 색인에서 빼고 `command_entries` 테이블 DROP | 유효 | 2026-12-20 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
+| D-281 | 모서리 이름은 값마다 하나 — `rounded-sm`·`md`·`2xl` 별칭을 `rounded`·`rounded-xl`·`rounded-lg` 로 접고 ESLint `RADIUS_RE` 로 막는다 | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` · `frontend/.eslintrc.cjs` |
+| D-282 | 동작 버튼은 `ui/button`(`Button`·`buttonVariants`) 모양으로 — 수제 주·위험·아웃라인 버튼 1차 전환(137곳), ghost·아이콘·조건부 버튼은 2차 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-283 | 모달 스크림은 `bg-black/50` 하나(공용 `ui/dialog` 값) | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-284 | 입력 상자는 `fieldClass`, Recharts 축·툴팁·범례는 `lib/chartTokens` 공용 상수, 글자 크기 임의 px(`text-[12px]` 등) 대신 `text-xs`/`text-sm` | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-285 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |

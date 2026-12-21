@@ -38,7 +38,7 @@ export function DeepCheckGrid({ results }: Props) {
           return (
             <div
               key={r.id}
-              className="rounded-md bg-secondary/40 p-3.5 space-y-2"
+              className="rounded-xl bg-secondary/40 p-3.5 space-y-2"
             >
               <div className="flex items-start gap-2">
                 <Icon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${meta.color}`} />

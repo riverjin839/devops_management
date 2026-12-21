@@ -50,8 +50,8 @@ export function PodBottleneckDetailPage() {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="hub" className="space-y-3">
-          <Skeleton className="block h-8 w-64 rounded-md" />
-          <Skeleton className="block h-32 w-full rounded-md" />
+          <Skeleton className="block h-8 w-64 rounded-xl" />
+          <Skeleton className="block h-32 w-full rounded-xl" />
         </PageShell>
       </div>
     );
@@ -61,7 +61,7 @@ export function PodBottleneckDetailPage() {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="hub">
-          <div className="rounded-md border border-status-critical/40 bg-status-critical/5 p-4 text-sm text-status-critical flex items-start gap-2">
+          <div className="rounded-xl border border-status-critical/40 bg-status-critical/5 p-4 text-sm text-status-critical flex items-start gap-2">
             <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
             <div>
               <div className="font-medium">진단 결과 조회 실패</div>
@@ -127,7 +127,7 @@ export function PodBottleneckDetailPage() {
         />
 
         {del.isError && (
-          <div role="alert" className="flex items-start gap-2 rounded-md border border-status-critical/40 bg-status-critical/5 p-3 text-sm text-status-critical">
+          <div role="alert" className="flex items-start gap-2 rounded-xl border border-status-critical/40 bg-status-critical/5 p-3 text-sm text-status-critical">
             <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
             <span>삭제하지 못했습니다 — {formatApiError(del.error, '알 수 없는 오류')}</span>
           </div>

@@ -4,6 +4,7 @@ import { useKubeconfig, useUpdateKubeconfig } from '@/hooks/useCluster';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface KubeconfigEditModalProps {
   clusterId: string;
@@ -90,10 +91,10 @@ export function KubeconfigEditModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={headingId} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 p-6">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={headingId} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <div>
@@ -166,7 +167,7 @@ export function KubeconfigEditModal({
               <button
                 onClick={handleSave}
                 disabled={updateKubeconfig.isPending}
-                className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2 disabled:opacity-50"
+                className={cn(buttonVariants(), 'flex gap-2')}
               >
                 {updateKubeconfig.isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 저장
@@ -216,7 +217,7 @@ export function KubeconfigEditModal({
               <button
                 onClick={handleSave}
                 disabled={updateKubeconfig.isPending}
-                className="px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex h-8 items-center gap-2 disabled:opacity-50"
+                className={cn(buttonVariants(), 'flex gap-2')}
               >
                 {updateKubeconfig.isPending ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
