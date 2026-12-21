@@ -3,6 +3,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { NsMigRule, NsMigRuleType } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 const RULE_META: Record<NsMigRuleType, { label: string; from: string; to: string; help: string }> = {
   image_registry: { label: '이미지 레지스트리', from: 'dev-registry.local/', to: 'prod-registry.local/',
@@ -37,7 +38,7 @@ export function RuleEditor({ rules, onChange, kinds, disabled }: {
       {rules.map((r, i) => {
         const meta = RULE_META[r.type];
         return (
-          <div key={i} className="rounded-md border border-border p-2 space-y-1.5">
+          <div key={i} className="rounded-xl border border-border p-2 space-y-1.5">
             <div className="flex items-center gap-2">
               <select value={r.type} disabled={disabled} aria-label={`규칙 ${i + 1} 종류`}
                 onChange={(e) => update(i, { type: e.target.value as NsMigRuleType })}
@@ -79,7 +80,7 @@ export function RuleEditor({ rules, onChange, kinds, disabled }: {
         );
       })}
       <button type="button" onClick={add} disabled={disabled}
-        className="h-7 text-xs inline-flex items-center gap-1 px-2 rounded-xl border border-border bg-card hover:bg-secondary disabled:opacity-50">
+        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-7 gap-1')}>
         <Plus className="w-3.5 h-3.5" /> 규칙 추가
       </button>
     </div>

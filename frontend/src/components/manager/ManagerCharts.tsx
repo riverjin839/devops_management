@@ -15,6 +15,7 @@ import type { ManagerChart, ManagerChartScope, ManagerCharts as ManagerChartsDat
 import { ManagerChartSettingsDialog } from './ManagerChartSettingsDialog';
 import { ManagerChartAddPane } from './ManagerChartAddPane';
 import { BTN, BTN_PRIMARY } from './shared';
+import { CHART_TOOLTIP_PROPS, chartAxisTick } from '@/lib/chartTokens';
 
 const RANGES = [['30m', '30분'], ['1h', '1시간'], ['6h', '6시간'], ['24h', '1일'], ['7d', '7일']] as const;
 const TOP_N = 3;
@@ -45,7 +46,7 @@ function grafanaEmbedUrl(g: ManagerGrafanaPanelRef, range: string, followRange: 
 function GrafanaLink({ g }: { g: ManagerGrafanaPanelRef }) {
   return (
     <a href={grafanaPanelUrl(g)} target="_blank" rel="noreferrer noopener" title="Grafana 에서 열기" aria-label="Grafana 에서 열기"
-      className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      className="grid h-6 w-6 place-items-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
     </a>
   );
@@ -114,14 +115,14 @@ function SeriesCard({ chart, range, levels }: { chart: ManagerChart; range: stri
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-              <XAxis dataKey="t" tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} stroke="hsl(var(--border))"
+              <XAxis dataKey="t" tick={chartAxisTick(10)} stroke="hsl(var(--border))"
                 tickFormatter={(t: number) => fmtTime(t, range)} minTickGap={28} />
-              <YAxis tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }} stroke="hsl(var(--border))" width={34}
+              <YAxis tick={chartAxisTick(10)} stroke="hsl(var(--border))" width={34}
                 domain={chart.max != null ? [0, chart.max] : [0, 'auto']} />
               <RechartsTooltip
                 labelFormatter={(t) => fmtTime(Number(t), range)}
                 formatter={(v: number, id) => [fmtVal(v, chart.unit), ranked.find((s) => s.clusterId === id)?.name ?? String(id)]}
-                contentStyle={{ fontSize: 12, borderRadius: 8, background: 'hsl(var(--card))', color: 'hsl(var(--foreground))', border: '1px solid hsl(var(--border))' }}
+                {...CHART_TOOLTIP_PROPS}
               />
               {/* 회색 선을 먼저 그려 색 선이 위에 오게 */}
               {[...rest, ...top].map((s) => (
@@ -225,7 +226,7 @@ export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, 
         <h2 className="flex-1 text-sm font-semibold">
           {onCollapse ? (
             <button type="button" onClick={() => onCollapse(open)} aria-expanded={open}
-              className="inline-flex items-center gap-1 rounded-md hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              className="inline-flex items-center gap-1 rounded-xl hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <ChevronRight className={cn('h-4 w-4 text-muted-foreground transition-transform', open && 'rotate-90')} aria-hidden="true" />{title}
             </button>
           ) : title}
@@ -271,7 +272,7 @@ export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, 
         {isError && <div className="text-xs text-status-warning">새로 읽지 못했습니다 — 마지막으로 받은 값을 보여 줍니다.</div>}
         <div className={cn('grid gap-3', narrow ? 'grid-cols-[repeat(auto-fit,minmax(220px,1fr))]' : 'grid-cols-[repeat(auto-fit,minmax(260px,1fr))]')}>
           {(data?.charts ?? []).map((c) => <ChartCard key={c.key} chart={c} range={range} levels={levels} />)}
-          {isLoading && <div className="h-40 animate-pulse rounded-md bg-secondary" />}
+          {isLoading && <div className="h-40 animate-pulse rounded-xl bg-secondary" />}
         </div>
         </>
       )}

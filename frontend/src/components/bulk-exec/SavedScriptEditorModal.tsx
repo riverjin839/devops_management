@@ -4,6 +4,7 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import type { SavedScript, ScriptLanguage } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface SavedScriptEditorModalProps {
   open: boolean;
@@ -57,13 +58,13 @@ export function SavedScriptEditorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onCancel} />
+      <div className="absolute inset-0 bg-black/50" onClick={onCancel} />
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-xl mx-4 overflow-hidden"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-xl mx-4 overflow-hidden"
       >
         <div className="flex items-start gap-3 px-5 py-4 border-b border-border bg-muted/30">
           <div className="flex-1 min-w-0">
@@ -107,7 +108,7 @@ export function SavedScriptEditorModal({
                     type="button"
                     onClick={() => setLanguage(l)}
                     aria-pressed={language === l}
-                    className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-xl transition-colors ${
                       language === l
                         ? 'bg-background text-foreground shadow-sm'
                         : 'text-muted-foreground hover:text-foreground'
@@ -156,7 +157,7 @@ export function SavedScriptEditorModal({
           <button
             onClick={submit}
             disabled={!canSave || saving}
-            className="inline-flex items-center h-8 px-4 text-sm font-semibold rounded-xl text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-40 disabled:cursor-not-allowed"
+            className={buttonVariants()}
           >
             {saving ? '저장 중…' : '저장'}
           </button>

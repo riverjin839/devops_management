@@ -182,7 +182,7 @@ export function JiraConnectCard({ compact = false }: { compact?: boolean }) {
           </div>
 
           {showGuide && (
-            <div className="rounded-md bg-card border border-border px-3 py-2 text-xs text-muted-foreground leading-relaxed space-y-1.5">
+            <div className="rounded-xl bg-card border border-border px-3 py-2 text-xs text-muted-foreground leading-relaxed space-y-1.5">
               {authType === 'cookie' ? (
                 <>
                   <p className="font-medium text-foreground">세션 쿠키 얻는 법</p>

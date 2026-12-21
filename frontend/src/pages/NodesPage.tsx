@@ -132,7 +132,7 @@ export function NodesPage() {
               </p>
               {/* 허브 안에서는 헤더의 클러스터 문제 배지(⚠)가 같은 내용을 보여 준다 — 화면 가운데 띠를 두지 않는다. */}
               {data.k8sError && !hub && (
-                <div role="status" className="rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-status-warning">
+                <div role="status" className="rounded-xl border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-status-warning">
                   {data.k8sError} — DB 가 아는 노드(에이전트 · DC 장비)만 상태 &ldquo;알 수 없음&rdquo; 으로 보여준다.
                 </div>
               )}

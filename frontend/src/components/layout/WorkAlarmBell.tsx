@@ -180,7 +180,7 @@ export function WorkAlarmBell() {
         aria-label={tooltip}
         title={tooltip}
         className={cn(
-          'relative flex items-center justify-center w-7 h-7 rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'relative flex items-center justify-center w-7 h-7 rounded-xl transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
           open ? 'bg-primary/15 text-primary' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
         )}
       >
@@ -260,7 +260,7 @@ export function WorkAlarmBell() {
           <button
             type="button"
             onClick={() => { close(); navigate('/notifications'); }}
-            className="px-2 py-1 rounded-md text-primary hover:bg-primary/5"
+            className="px-2 py-1 rounded-xl text-primary hover:bg-primary/5"
           >
             알림 전체 보기
           </button>
@@ -268,7 +268,7 @@ export function WorkAlarmBell() {
             <button
               type="button"
               onClick={() => restore.mutate()}
-              className="px-2 py-1 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="px-2 py-1 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               숨긴 {alarms?.dismissed}건 다시 보기
             </button>
@@ -277,7 +277,7 @@ export function WorkAlarmBell() {
             <button
               type="button"
               onClick={readAll}
-              className="ml-auto px-2 py-1 rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+              className="ml-auto px-2 py-1 rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground"
             >
               모두 읽음
             </button>

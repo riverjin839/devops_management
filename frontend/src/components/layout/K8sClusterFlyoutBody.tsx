@@ -105,7 +105,7 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
                   key={level || '_'}
                   aria-label={fullName}
                   style={custom?.section}
-                  className={`rounded-md border overflow-hidden ${grouped ? cls.section : 'border-transparent'}`}
+                  className={`rounded-xl border overflow-hidden ${grouped ? cls.section : 'border-transparent'}`}
                 >
                   {grouped && (
                     <p
@@ -171,7 +171,7 @@ export function K8sClusterFlyoutBody({ onNavigate }: { onNavigate: () => void })
           to="/manager"
           role="menuitem"
           onClick={onNavigate}
-          className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-[13px] text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-xs text-foreground hover:bg-secondary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
         >
           <LayoutGrid className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
           <span className="flex-1 min-w-0">{t('shell.k8sClusters.openHub')}</span>

@@ -5,7 +5,7 @@ import { ChevronDown, ListTree, MoreHorizontal, Settings2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ServiceConfigCollectKind } from '@/types';
 
-const MENU = 'z-[60] min-w-[240px] rounded-md border border-border bg-card p-1 shadow-card';
+const MENU = 'z-[60] min-w-[240px] rounded-xl border border-border bg-card p-1 shadow-card';
 const ITEM = 'flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg text-sm cursor-pointer outline-none data-[highlighted]:bg-secondary data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed';
 
 interface CollectMenuProps {

@@ -123,7 +123,7 @@ export function ManagerClusterStatusPage() {
   }, [c, location.hash]);
 
   if (overview.isError && !c) return <ErrorState error={overview.error} onRetry={() => { void overview.refetch(); }} />;
-  if (!c) return <div className="h-64 animate-pulse rounded-md bg-secondary" />;
+  if (!c) return <div className="h-64 animate-pulse rounded-xl bg-secondary" />;
 
   return (
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(320px,440px)]">

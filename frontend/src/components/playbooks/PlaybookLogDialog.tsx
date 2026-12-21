@@ -54,7 +54,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
   return (
     <>
       <div
-        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+        className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden
       />
@@ -63,7 +63,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
         role="dialog"
         aria-modal="true"
         aria-label={`${playbook.name} 실행 로그`}
-        className="fixed inset-4 sm:inset-10 z-50 bg-card border border-border rounded-md shadow-2xl flex flex-col overflow-hidden"
+        className="fixed inset-4 sm:inset-10 z-50 bg-card border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-border flex-shrink-0">
@@ -80,7 +80,7 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground"
+            className="p-1.5 rounded-xl hover:bg-secondary text-muted-foreground hover:text-foreground"
             title="닫기"
             aria-label="닫기"
           >

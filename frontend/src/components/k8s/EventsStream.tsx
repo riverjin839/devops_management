@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 interface K8sEvent {
   watchType?: string;
@@ -185,7 +186,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
             <Square className="w-3.5 h-3.5" /> 중지
           </button>
         ) : (
-          <button onClick={start} className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium">
+          <button onClick={start} className={buttonVariants()}>
             <Play className="w-3.5 h-3.5" /> 재시작
           </button>
         )}

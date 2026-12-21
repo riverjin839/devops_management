@@ -5,6 +5,7 @@ import { useConfluenceDocsSettings, useUpdateConfluenceDocsSettings } from '@/ho
 import { formatApiError, cn } from '@/lib/utils';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
@@ -57,7 +58,7 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div
         ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="confluence-docs-settings-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-md mx-4"
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-md mx-4"
       >
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
@@ -110,7 +111,7 @@ export function ConfluenceDocsSettingsDialog({ open, onClose }: { open: boolean;
             </button>
             <button
               type="button" onClick={save} disabled={busy}
-              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+              className={buttonVariants()}
             >
               {busy && <Loader2 className="w-4 h-4 animate-spin" />} 저장
             </button>

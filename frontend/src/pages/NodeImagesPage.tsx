@@ -130,7 +130,7 @@ export function NodeImagesPage() {
                     onClick={() => setView(t.id)}
                     title={t.tip}
                     aria-pressed={active}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
                       active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground'
                     }`}
                   >

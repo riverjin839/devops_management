@@ -57,6 +57,7 @@ import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 // ── Edit Cluster Modal ──────────────────────────────────────────────────────
 
@@ -119,8 +120,8 @@ function EditClusterModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-2xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center gap-1 mb-6">
           <h2 id={f('title')} className="text-base font-semibold">클러스터 수정</h2>
           <InfoHint label="클러스터 수정" text="이름·API Endpoint·kubeconfig 경로만 바뀐다. 자세한 설정은 클러스터 관리 화면에서 한다." />
@@ -183,7 +184,7 @@ function EditClusterModal({
             <button
               type="submit"
               disabled={updateCluster.isPending}
-              className="px-5 py-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50"
+              className={cn(buttonVariants(), 'flex gap-2')}
             >
               {updateCluster.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
               저장
@@ -289,8 +290,8 @@ function ManagementServerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-3xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={f('title')} className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 p-8 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center gap-1 mb-6">
           <h2 id={f('title')} className="text-base font-semibold">{server ? '관리서버 수정' : '관리서버 추가'}</h2>
           <InfoHint label="관리서버" text="SSH 접속 정보와 라벨·카테고리만 등록한다. 비밀번호·키는 DB 에 저장하지 않는다." />
@@ -345,7 +346,7 @@ function ManagementServerModal({
           )}
           <div className="flex justify-end gap-3 pt-2">
             <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2.5 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors disabled:opacity-40">취소</button>
-            <button type="submit" disabled={saving} className="px-5 py-2.5 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors flex items-center gap-2 disabled:opacity-50">
+            <button type="submit" disabled={saving} className={cn(buttonVariants(), 'flex gap-2')}>
               {saving && <Loader2 className="w-4 h-4 animate-spin" />}
               저장
             </button>
@@ -506,7 +507,7 @@ export function SettingsPage() {
   const renderHomeIconPreview = (iconStr?: string | null) => {
     const resolved = resolveClusterIcon(iconStr);
     if (resolved?.kind === 'lucide') { const IconC = resolved.Component; return <IconC className="w-5 h-5" />; }
-    if (resolved?.kind === 'image') return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded-sm" />;
+    if (resolved?.kind === 'image') return <img src={resolved.value} alt="" className="w-6 h-6 object-contain rounded" />;
     if (resolved?.kind === 'text') return <span className="text-base leading-none">{resolved.value}</span>;
     return <Home className="w-5 h-5" />;
   };
@@ -725,7 +726,7 @@ export function SettingsPage() {
               className="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-lg border border-border bg-secondary hover:bg-secondary/70 transition-colors"
               title="클릭하여 아이콘 변경"
             >
-              <span className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0">
+              <span className="w-7 h-7 rounded-xl bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0">
                 {renderHomeIconPreview(uiSettings?.homeIcons?.work)}
               </span>
               <span className="text-sm text-muted-foreground">변경</span>
@@ -924,7 +925,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleVerify(cluster)}
                       disabled={verifyingId === cluster.id}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
                       title="연결 확인"
                       aria-label="연결 확인"
                     >
@@ -936,7 +937,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => setKubeconfigCluster(cluster)}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="Kubeconfig 확인/수정"
                       aria-label="Kubeconfig 확인/수정"
                     >
@@ -944,7 +945,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => setEditCluster(cluster)}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="수정"
                       aria-label="수정"
                     >
@@ -953,7 +954,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleDelete(cluster)}
                       disabled={deletingId === cluster.id}
-                      className="p-2 hover:bg-status-critical/10 rounded-md transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
+                      className="p-2 hover:bg-status-critical/10 rounded-xl transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
                       title="삭제"
                       aria-label="삭제"
                     >
@@ -1077,7 +1078,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handlePing(server)}
                       disabled={pingingId === server.id}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-primary disabled:opacity-40"
                       title="연결 확인 (Ping)"
                       aria-label="연결 확인 (Ping)"
                     >
@@ -1085,7 +1086,7 @@ export function SettingsPage() {
                     </button>
                     <button
                       onClick={() => { setEditServer(server); setShowServerModal(true); }}
-                      className="p-2 hover:bg-secondary rounded-md transition-colors text-muted-foreground hover:text-foreground"
+                      className="p-2 hover:bg-secondary rounded-xl transition-colors text-muted-foreground hover:text-foreground"
                       title="수정"
                       aria-label="수정"
                     >
@@ -1094,7 +1095,7 @@ export function SettingsPage() {
                     <button
                       onClick={() => handleDeleteServer(server)}
                       disabled={deleteServerMutation.isPending}
-                      className="p-2 hover:bg-status-critical/10 rounded-md transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
+                      className="p-2 hover:bg-status-critical/10 rounded-xl transition-colors text-muted-foreground hover:text-status-critical disabled:opacity-40"
                       title="삭제"
                       aria-label="삭제"
                     >

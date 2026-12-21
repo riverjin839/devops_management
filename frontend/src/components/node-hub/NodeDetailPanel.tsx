@@ -60,7 +60,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
         </dl>
 
         {node.maintenance.length > 0 && (
-          <div className="space-y-2 rounded-md border border-border p-3">
+          <div className="space-y-2 rounded-xl border border-border p-3">
             <div className="text-xs font-semibold text-muted-foreground">진행 중인 유지보수</div>
             {node.maintenance.map((w) => (
               <div key={w.id} className="flex flex-wrap items-start justify-between gap-2 text-sm">

@@ -290,7 +290,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
     if (cat.id === 'events') return <EventsStream clusterId={clusterId} fixedNamespace={ns} />;
     if (cat.id === 'custom' && crQ.isLoading) return <MacCard title="Custom Resources"><Skeleton className="h-4 w-48" /></MacCard>;
     if (cat.id === 'custom' && crQ.isError) {
-      return <div className="rounded-md border border-border px-4 py-3 text-sm text-status-critical">커스텀 리소스 조회 실패 — 새로고침하거나 CRD 화면에서 확인하세요.</div>;
+      return <div className="rounded-xl border border-border px-4 py-3 text-sm text-status-critical">커스텀 리소스 조회 실패 — 새로고침하거나 CRD 화면에서 확인하세요.</div>;
     }
     if (keys.length === 0) {
       return <EmptyState compact icon={cat.icon} title={`이 네임스페이스에는 ${cat.label} 리소스가 없습니다`} description={cat.id === 'custom' ? crNote : undefined} />;

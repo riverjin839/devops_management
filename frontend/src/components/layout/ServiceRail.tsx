@@ -12,7 +12,7 @@ import { useClusterSwitchGuardStore } from '@/stores/clusterSwitchGuardStore';
 import { MorphChevron } from '@/components/common';
 import { DEVOPS_SERVICES } from './devopsServices';
 
-const SUB = 'flex h-8 items-center rounded-md pl-10 pr-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const SUB = 'flex h-8 items-center rounded-xl pl-10 pr-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const subCls = (active: boolean) => cn(SUB, active ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary hover:text-foreground');
 
 /** 펼친 레일의 K8S 하위 — 등록 클러스터 이름만(문제 먼저). 상태·버전은 hover. 클러스터 화면 안에서 고르면 같은 뷰, 전환 가드(D-244). */
@@ -60,7 +60,7 @@ export function ServiceRail({ expanded }: { expanded: boolean }) {
         const Sub = SUB_LINKS[s.key];
         const subOpen = toggled[s.key] ?? active;
         const subLabel = `${s.title} 하위 ${subOpen ? '접기' : '펼치기'}`;
-        const cls = cn('flex h-10 items-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        const cls = cn('flex h-10 items-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           active ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-secondary');
         if (expanded) {
           return (
@@ -74,7 +74,7 @@ export function ServiceRail({ expanded }: { expanded: boolean }) {
                 {Sub && (
                   <button type="button" onClick={() => setToggled((t) => ({ ...t, [s.key]: !subOpen }))} aria-expanded={subOpen}
                     title={subLabel} aria-label={subLabel}
-                    className="flex h-10 w-8 flex-none items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    className="flex h-10 w-8 flex-none items-center justify-center rounded-xl text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <MorphChevron kind="chevron" on={subOpen} className="h-3.5 w-3.5" />
                   </button>
                 )}

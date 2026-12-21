@@ -12,6 +12,7 @@ import {
 } from '@/hooks/useScripts';
 import { ScriptKindBadge } from './ScriptListPanel';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 type Tab = 'edit' | 'versions' | 'test-run' | 'usage';
 const TABS: { value: Tab; label: string }[] = [
@@ -242,7 +243,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                   disabled={!canEdit || updateScript.isPending || !nameDraft.trim()}
                   title={withHint(nameDraft.trim() ? '이름/설명/태그 저장' : '이름은 비울 수 없습니다')}
                   aria-label={ariaWithHint('저장')}
-                  className="inline-flex items-center h-7 px-2 text-xs font-medium bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={cn(buttonVariants({ size: 'sm' }), 'h-7')}
                 >
                   저장
                 </button>
@@ -456,7 +457,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
               disabled={!canEdit || isPython || testRun.isPending}
               title={withHint(isPython ? PYTHON_TEST_RUN_HINT : '현재 편집 중인 내용으로 테스트 실행')}
               aria-label={ariaWithHint(isPython ? `테스트 실행 — ${PYTHON_TEST_RUN_HINT}` : '테스트 실행')}
-              className="inline-flex h-7 items-center gap-1.5 px-3 text-xs font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={cn(buttonVariants({ size: 'sm' }), 'h-7')}
             >
               {testRun.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
               테스트 실행 (현재 편집 중인 내용 기준)

@@ -14,6 +14,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { ConfluenceChildPage, JiraIssueLookupItem, ProvisionResult, WorkItem } from '@/types';
 import { InfoHint } from '@/components/common/InfoHint';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const ISSUE_TYPES = ['Epic', 'Task', 'Sub-task'] as const;
 type IssueTypeOption = (typeof ISSUE_TYPES)[number];
@@ -42,7 +43,7 @@ function IssueLookupPicker({
 
   if (!open) return null;
   return (
-    <div className="mt-1 border border-border rounded-md bg-card max-h-48 overflow-y-auto shadow-card">
+    <div className="mt-1 border border-border rounded-xl bg-card max-h-48 overflow-y-auto shadow-card">
       {!loading && (status === undefined || status === 'ok') && items.length > 0 && (
         <div className="sticky top-0 bg-card border-b border-border p-1.5">
           <div className="relative">
@@ -99,7 +100,7 @@ function ChildPagePicker({
 }) {
   if (!open) return null;
   return (
-    <div className="mt-1 border border-border rounded-md bg-card max-h-36 overflow-y-auto shadow-card">
+    <div className="mt-1 border border-border rounded-xl bg-card max-h-36 overflow-y-auto shadow-card">
       {loading && (
         <div className="p-2 text-xs text-muted-foreground flex items-center gap-1.5">
           <Loader2 className="w-3 h-3 animate-spin" /> 불러오는 중…
@@ -324,7 +325,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="jira-provision-title"
-        className="relative bg-card border border-border rounded-md shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
+        className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-2xl mx-4 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
@@ -460,7 +461,7 @@ export function JiraProvisionModal({ open, onClose, item }: JiraProvisionModalPr
                     다시 설정
                   </button>
                   <button type="button" onClick={onClose}
-                    className="inline-flex items-center h-8 ml-auto px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
+                    className={cn(buttonVariants(), 'ml-auto')}>
                     닫기
                   </button>
                 </div>

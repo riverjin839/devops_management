@@ -61,7 +61,7 @@ export function HelmReleaseDrawer({ clusterId, namespace, name, onClose }: {
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex justify-end" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/50 flex justify-end" onClick={onClose}>
       <div ref={drawerRef} role="dialog" aria-modal="true" aria-label="Helm 릴리스" className="bg-card w-full max-w-3xl h-full overflow-auto border-l border-border" onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 bg-card flex items-center gap-2 px-5 py-3 border-b border-border z-10">
           <span className="font-semibold text-sm truncate">helm/{namespace}/{name}</span>
@@ -156,7 +156,7 @@ export function HelmReleaseDrawer({ clusterId, namespace, name, onClose }: {
         <ConfirmDialog open danger title="Helm 롤백" busy={rollback.isPending}
           description={`리비전 v${rollbackTo} 의 차트·values 로 새 리비전을 만듭니다. 클러스터에 바로 반영됩니다.`}
           confirmLabel="롤백" onCancel={() => setRollbackTo(null)} onConfirm={doRollback}>
-          <div className="mt-1 rounded-md border border-border bg-secondary/30 px-3 py-2 text-sm font-mono break-all">
+          <div className="mt-1 rounded-xl border border-border bg-secondary/30 px-3 py-2 text-sm font-mono break-all">
             {namespace}/{name} v{current} → v{rollbackTo}
           </div>
         </ConfirmDialog>

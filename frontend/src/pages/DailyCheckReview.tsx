@@ -33,6 +33,7 @@ import { deepCheckApi, type DailyCheckLogLite } from '@/services/api';
 import type { DeepCheckResult } from '@/types';
 import { parseUTC, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 function errMsg(e: unknown): string {
   const ax = e as AxiosError<{ detail?: string }>;
@@ -208,7 +209,7 @@ export function DailyCheckReviewPage() {
               onClick={handleRunDaily}
               disabled={!clusterId || runDaily.isPending}
               title="기본 헬스 점검(API·컴포넌트·노드·파드) — 새 점검 회차를 생성합니다"
-              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
+              className={buttonVariants({ variant: 'outline' })}
             >
               <RefreshCw className={`w-3.5 h-3.5 ${runDaily.isPending ? 'animate-spin' : ''}`} />
               {runDaily.isPending ? '실행 중…' : '기본 점검 실행'}
@@ -218,7 +219,7 @@ export function DailyCheckReviewPage() {
               onClick={handleRunDeep}
               disabled={!clusterId || runDeep.isPending || deepLog.running}
               title="등록된 심층 점검 정의 (cert/PVC/CNI 등) 실행 — 최신 회차에 결과를 묶습니다"
-              className="h-8 inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm hover:bg-muted disabled:opacity-50"
+              className={buttonVariants({ variant: 'outline' })}
             >
               <Play className="w-3.5 h-3.5" />
               {runDeep.isPending || deepLog.running ? '실행 중…' : '심층 점검 실행'}
@@ -265,7 +266,7 @@ export function DailyCheckReviewPage() {
               )}
               {!reviewLoading && reviewIsError && (
                 <MacCard title="AI 자동 리뷰">
-                  <div className="rounded-md border border-status-critical/40 bg-status-critical-soft p-3 text-sm">
+                  <div className="rounded-xl border border-status-critical/40 bg-status-critical-soft p-3 text-sm">
                     <p className="font-medium text-status-critical">리뷰를 불러오지 못했습니다</p>
                     <p className="mt-1 text-muted-foreground break-words">{errMsg(reviewError)}</p>
                     <button

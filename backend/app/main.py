@@ -536,7 +536,7 @@ def _run_migrations():
         _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     if _relation_exists("reactions"):
         _safe_exec("DELETE FROM reactions WHERE target_type = 'ops_note'", label="drop retired ops_note reactions")
-    # v2 정리(2026-12-21, D-281) — 파드 병목 진단 삭제.
+    # v2 정리(2026-12-21, D-286) — 파드 병목 진단 삭제.
     _safe_exec("DROP TABLE IF EXISTS bottleneck_runs CASCADE", label="drop retired bottleneck_runs table")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
@@ -2860,7 +2860,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.2.0",
+    version="2.2.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3104,7 +3104,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.2.0",
+        "version": "2.2.1",
         "status": "running"
     }
 

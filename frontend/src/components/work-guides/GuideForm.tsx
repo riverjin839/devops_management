@@ -7,6 +7,7 @@ import { ConfluenceUrlInput, TenantScopeSelect } from '@/components/common';
 import { RichTextEditor } from '@/components/editor';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 const CATEGORIES = ['배포', '트러블슈팅', '모니터링', '보안', '기타'];
 /** 리치 에디터는 비워도 `<p></p>` 를 남긴다 — 빈 문단뿐이면 빈 본문으로 본다. */
@@ -197,7 +198,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, onCancel, onSav
             취소
           </button>
           <button type="submit" disabled={saving}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg transition-colors disabled:opacity-60">
+            className={buttonVariants()}>
             {saving ? '저장 중…' : isEdit ? '저장' : '등록'}
           </button>
         </div>

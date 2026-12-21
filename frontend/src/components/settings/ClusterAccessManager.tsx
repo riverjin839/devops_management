@@ -528,7 +528,7 @@ function RoleGrantEditor() {
                         <TooltipTrigger
                           type="button"
                           aria-label="제한 — 테넌트 바인딩 또는 사용자 읽기·편집 지정이 있어 「기본」이면 지정 없는 사용자에게 숨겨진다"
-                          className="ml-2 rounded-md border border-border px-1.5 py-0.5 text-xs text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                          className="ml-2 rounded-xl border border-border px-1.5 py-0.5 text-xs text-muted-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
                         >
                           제한
                         </TooltipTrigger>

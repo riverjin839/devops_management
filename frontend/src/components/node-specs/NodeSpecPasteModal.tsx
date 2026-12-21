@@ -12,6 +12,7 @@ import type { NodeServerSpec } from '@/types';
 import { ActionCountPills, DiffRow } from './DiffRow';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
 
 // 대용량 붙여넣기가 UI 를 그대로 얼릴 수 있어 임계치 이상이면 경고만 하고 계속 진행.
 const LARGE_ROW_WARN_THRESHOLD = 2000;
@@ -206,8 +207,8 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60" onClick={() => !applying && onClose()} />
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-paste-modal-title" className="relative bg-card border border-border rounded-md shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+      <div className="absolute inset-0 bg-black/50" onClick={() => !applying && onClose()} />
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-paste-modal-title" className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
         <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-muted/30">
           <ClipboardPaste className="w-5 h-5 text-primary" />
           <h2 id="node-spec-paste-modal-title" className="text-sm font-semibold">엑셀 블록 붙여넣기 — 노드 서버스펙</h2>
@@ -268,7 +269,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
           {interpretation && interpretation.rows.length > 0 && !preview && (
             <div className="flex justify-end">
               <button onClick={handlePreview} disabled={previewLoading}
-                className="flex h-7 items-center gap-1.5 px-3 text-sm font-medium bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+                className={cn(buttonVariants({ size: 'sm' }), 'flex h-7')}>
                 {previewLoading && <Loader2 className="w-3 h-3 animate-spin" />}
                 미리보기 (diff 확인)
               </button>
@@ -322,7 +323,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
           </button>
           <button onClick={handleApply}
             disabled={!preview || preview.insertCount + preview.updateCount === 0 || applying}
-            className="flex h-8 items-center gap-1.5 px-4 text-sm font-semibold bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg disabled:opacity-50">
+            className={cn(buttonVariants(), 'flex')}>
             {applying ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
             {preview ? `적용 (${preview.insertCount + preview.updateCount}건)` : '적용'}
           </button>

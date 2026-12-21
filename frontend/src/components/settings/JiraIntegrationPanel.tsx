@@ -15,6 +15,7 @@ import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import type { JiraSsoLoginRequest, SsoDiagnoseResult } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { buttonVariants } from '@/components/ui/button';
 
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
@@ -269,7 +270,7 @@ export function JiraIntegrationPanel() {
         {isAdmin && (
           <div className="mt-4">
             <button onClick={handleSaveConfig} disabled={updateConfig.isPending}
-              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+              className={buttonVariants()}>
               {updateConfig.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               설정 저장
             </button>
@@ -330,7 +331,7 @@ export function JiraIntegrationPanel() {
           </div>
           <div className="flex items-center gap-3 flex-wrap">
             <button onClick={handleSsoFormLogin} disabled={ssoLogin.isPending}
-              className="inline-flex h-8 items-center gap-1.5 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+              className={buttonVariants()}>
               {ssoLogin.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogIn className="w-4 h-4" />}
               {ssoLogin.isPending ? 'SSO 로그인 중…' : 'SSO 로그인'}
             </button>

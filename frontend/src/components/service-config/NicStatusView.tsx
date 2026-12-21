@@ -92,7 +92,7 @@ function RowDetailLoader({ clusterId, row }: { clusterId: string; row: NicInterf
   return (
     <>
       {d.findings.length > 0 && (
-        <ul className="mb-3 rounded-md border border-border bg-card">{d.findings.map((f, i) => <FindingItem key={`${f.code}|${i}`} f={f} />)}</ul>
+        <ul className="mb-3 rounded-xl border border-border bg-card">{d.findings.map((f, i) => <FindingItem key={`${f.code}|${i}`} f={f} />)}</ul>
       )}
       <RowDetail r={d} />
     </>

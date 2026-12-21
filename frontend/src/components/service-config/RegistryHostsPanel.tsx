@@ -100,7 +100,7 @@ export function RegistryHostsPanel({ registry, draft, groupMode, editable, lockR
                 <button type="button" role="option" aria-selected={ns === current} onClick={() => setSelected(ns)}
                   className={`w-full text-left px-3 py-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-0.5 hover:bg-secondary focus:outline-none focus-visible:ring-1 focus-visible:ring-primary ${ns === current ? 'bg-accent shadow-[inset_3px_0_0_hsl(var(--primary))]' : ''}`}>
                   <span className="text-sm font-semibold text-foreground break-all">{ns}</span>
-                  {st.label && <span className={`self-start text-xs px-1.5 rounded-md whitespace-nowrap ${levelChip(st.level)}`}>{st.label}</span>}
+                  {st.label && <span className={`self-start text-xs px-1.5 rounded-xl whitespace-nowrap ${levelChip(st.level)}`}>{st.label}</span>}
                   <span className="col-span-2 text-xs text-muted-foreground break-all">
                     {ns === '_default' ? '모든 레지스트리 기본값' : (draft.entries[ns]?.form.server ?? r?.form.server ?? '서버 주소 없음')} · 노드 {nodesWith}/{registry.collectedNodes.length}
                   </span>
@@ -182,7 +182,7 @@ function RegistryDetail({ ns, reg, draft, groupMode, editable, lockReason, versi
               onChange={(e) => update({ ...form, server: e.target.value || null })} aria-label="server" />
           </label>
           {form.hosts.map((h, i) => (
-            <fieldset key={i} className="border border-border rounded-md p-2.5 mb-2 space-y-2">
+            <fieldset key={i} className="border border-border rounded-xl p-2.5 mb-2 space-y-2">
               <legend className="sr-only">호스트 {i + 1}</legend>
               <div className="flex items-center gap-1.5">
                 <input className={INPUT} value={h.url} disabled={!canEdit || removed} onChange={(e) => setHost(i, { url: e.target.value })}
@@ -219,9 +219,9 @@ function RegistryDetail({ ns, reg, draft, groupMode, editable, lockReason, versi
                 <label className="inline-flex items-center gap-1 text-foreground">
                   <input type="checkbox" disabled={!canEdit || removed} checked={!!h.skipVerify} onChange={(e) => setHost(i, { skipVerify: e.target.checked || null })} /> skip_verify
                 </label>
-                {h.skipVerify && <span className="px-1.5 rounded-md bg-status-critical/15 text-status-critical">TLS 검증 끔</span>}
-                {h.client != null && <span className="px-1.5 rounded-md bg-secondary text-muted-foreground">클라이언트 인증서 사용</span>}
-                {h.header.length > 0 && <span className="px-1.5 rounded-md bg-secondary text-muted-foreground">헤더 {h.header.length}</span>}
+                {h.skipVerify && <span className="px-1.5 rounded-xl bg-status-critical/15 text-status-critical">TLS 검증 끔</span>}
+                {h.client != null && <span className="px-1.5 rounded-xl bg-secondary text-muted-foreground">클라이언트 인증서 사용</span>}
+                {h.header.length > 0 && <span className="px-1.5 rounded-xl bg-secondary text-muted-foreground">헤더 {h.header.length}</span>}
               </div>
             </fieldset>
           ))}
@@ -230,7 +230,7 @@ function RegistryDetail({ ns, reg, draft, groupMode, editable, lockReason, versi
         </MacCard>
 
         <MacCard title="hosts.toml 미리보기" titleExtra={<span className="text-xs text-muted-foreground">저장될 내용</span>}>
-          <pre className="text-xs font-mono bg-secondary rounded-md p-2.5 overflow-x-auto whitespace-pre">{removed ? '(버전에서 빠짐)' : preview}</pre>
+          <pre className="text-xs font-mono bg-secondary rounded-xl p-2.5 overflow-x-auto whitespace-pre">{removed ? '(버전에서 빠짐)' : preview}</pre>
           {entry?.edited && entry.originalText && (
             <p className="mt-2 text-xs text-muted-foreground">폼으로 고친 레지스트리는 다시 만들어 저장하므로 원문 주석은 빠집니다.</p>
           )}
@@ -248,7 +248,7 @@ function RegistryDetail({ ns, reg, draft, groupMode, editable, lockReason, versi
             ))}
             {reg && reg.missingNodes.length > 0 && (
               <div className="py-2 text-xs flex flex-wrap gap-2 items-center">
-                <span className={`px-1.5 rounded-md ${versionText != null ? levelChip('warning') : levelChip('ok')}`}>없음</span>
+                <span className={`px-1.5 rounded-xl ${versionText != null ? levelChip('warning') : levelChip('ok')}`}>없음</span>
                 <span className="font-semibold text-foreground">{reg.missingNodes.length}대</span>
                 <span className="text-muted-foreground break-all">{reg.missingNodes.join(', ')}</span>
               </div>
@@ -312,7 +312,7 @@ function NodeGroupRow({ nodes, text, same, versionText }: { nodes: string[]; tex
   return (
     <div className="py-2 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`px-1.5 rounded-md ${differs ? levelChip('warning') : levelChip('ok')}`}>{versionText == null ? '수집 값' : differs ? '다름' : '같음'}</span>
+        <span className={`px-1.5 rounded-xl ${differs ? levelChip('warning') : levelChip('ok')}`}>{versionText == null ? '수집 값' : differs ? '다름' : '같음'}</span>
         <span className="font-semibold text-foreground">{nodes.length}대</span>
         <span className="text-muted-foreground break-all">{nodes.join(', ')}</span>
         {text == null && <span className="text-status-warning">hosts.toml 없음(인증서만)</span>}
@@ -323,7 +323,7 @@ function NodeGroupRow({ nodes, text, same, versionText }: { nodes: string[]; tex
         )}
       </div>
       {differs && open && text != null && (
-        <div className="mt-1.5 rounded-md border border-border overflow-x-auto font-mono">
+        <div className="mt-1.5 rounded-xl border border-border overflow-x-auto font-mono">
           {diff.map((l, i) => (
             <div key={i} className={`px-2.5 whitespace-pre ${l.kind === 'add' ? 'bg-status-healthy/15' : l.kind === 'del' ? 'bg-status-critical/15' : ''}`}>
               {l.kind === 'add' ? '+ ' : l.kind === 'del' ? '- ' : '  '}{l.text}

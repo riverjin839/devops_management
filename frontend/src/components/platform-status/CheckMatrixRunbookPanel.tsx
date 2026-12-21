@@ -15,6 +15,7 @@ import type {
   CheckMatrixRunDetail, CheckMatrixSourceConfigEntry,
 } from '@/types';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 interface SshCollectModalProps { open: boolean; clusterId: string; onClose: () => void }
 
@@ -67,7 +68,7 @@ function CommandRow({ cmd, index }: { cmd: CheckMatrixRunbookCommand; index: num
   const meta = KIND_META[cmd.kind] ?? KIND_META.kubectl;
   const Icon = meta.icon;
   return (
-    <li className="rounded-md border border-border bg-secondary/30 p-2.5">
+    <li className="rounded-xl border border-border bg-secondary/30 p-2.5">
       <div className="flex items-center gap-2 mb-1.5">
         <span className="text-xs tabular-nums text-muted-foreground w-4 text-right">{index + 1}</span>
         <span
@@ -201,7 +202,7 @@ function SourceConfigEditor({
   };
 
   return (
-    <div className="rounded-md border border-primary/40 bg-secondary/20 p-3 space-y-3">
+    <div className="rounded-xl border border-primary/40 bg-secondary/20 p-3 space-y-3">
       {runbook.definitionScope === 'global' && (
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
@@ -290,7 +291,7 @@ function SourceConfigEditor({
         <button
           onClick={handleSave}
           disabled={saveMut.isPending}
-          className="inline-flex h-7 items-center gap-1 px-2.5 text-xs font-semibold bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50"
+          className={cn(buttonVariants({ size: 'sm' }), 'h-7 gap-1')}
         >
           <Save className="w-3 h-3" /> 저장
         </button>
@@ -326,7 +327,7 @@ export function CheckMatrixRunbookPanel({ runbook, isLoading, editTarget, latest
     // 명령/설정을 좌우 2열로 배치해 같은 정보를 훨씬 낮은 높이에 담는다(좁은 화면은 1열로 접힘).
     <div className="space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <section className="rounded-md border border-border bg-secondary/30 p-3 space-y-1.5">
+        <section className="rounded-xl border border-border bg-secondary/30 p-3 space-y-1.5">
           <div className="flex items-start gap-2 text-sm">
             <Target className="w-4 h-4 mt-0.5 flex-shrink-0 text-muted-foreground" />
             <div className="min-w-0">
@@ -349,7 +350,7 @@ export function CheckMatrixRunbookPanel({ runbook, isLoading, editTarget, latest
 
         {/* 가장 최근 수행 상태 — 실행 중이면 잠시 후 자동으로 결과가 반영된다(폴링). */}
         {latestRun ? (
-          <section className="rounded-md border border-border bg-secondary/30 p-3 space-y-1.5">
+          <section className="rounded-xl border border-border bg-secondary/30 p-3 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">최근 수행</span>
               <RunStateBadge state={latestRun.runState} />
@@ -367,7 +368,7 @@ export function CheckMatrixRunbookPanel({ runbook, isLoading, editTarget, latest
             )}
           </section>
         ) : (
-          <section className="rounded-md border border-dashed border-border flex items-center justify-center">
+          <section className="rounded-xl border border-dashed border-border flex items-center justify-center">
             <EmptyState compact title="아직 실행 기록이 없습니다." description="위의 '지금 실행'으로 돌려보세요." />
           </section>
         )}
@@ -376,7 +377,7 @@ export function CheckMatrixRunbookPanel({ runbook, isLoading, editTarget, latest
       {/* pod exec 로는 구조적으로 실패하기 쉬운 점검용 — 실패 사유를 보고 있는 이 화면에서
           바로 SSH 수집을 트리거한다(다른 화면을 찾아가지 않아도 되게). */}
       {runbook.sourceRef && SSH_COLLECT_ACTIONS[runbook.sourceRef] && (
-        <section className="rounded-md border border-status-warning/40 bg-status-warning-soft p-3 space-y-1.5">
+        <section className="rounded-xl border border-status-warning/40 bg-status-warning-soft p-3 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <ShieldCheck className="w-4 h-4 flex-shrink-0 text-status-warning" />
             <span className="text-xs text-foreground/90 flex-1 min-w-[200px]">

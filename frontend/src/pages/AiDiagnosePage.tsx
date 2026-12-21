@@ -159,7 +159,7 @@ export function AiDiagnosePage() {
                 </div>
                 <div className="border-t border-border p-3 space-y-2">
                   {runError && (
-                    <div role="alert" className="px-3 py-2 text-sm rounded-md bg-status-critical/10 text-status-critical border border-status-critical/30">{runError}</div>
+                    <div role="alert" className="px-3 py-2 text-sm rounded-xl bg-status-critical/10 text-status-critical border border-status-critical/30">{runError}</div>
                   )}
                   {running ? (
                     <button type="button" onClick={() => abortRef.current?.abort()} title="로그 따라가기 중지 — 서버 쪽 분석은 끝까지 진행된다"

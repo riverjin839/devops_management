@@ -22,7 +22,7 @@ export function RemoteFetchPanel({
   fetchTrace: FetchFileResponse | null;
 }) {
   return (
-    <div className="mt-2 p-2.5 bg-secondary/30 border border-border rounded-md space-y-2">
+    <div className="mt-2 p-2.5 bg-secondary/30 border border-border rounded-xl space-y-2">
       <div>
         <label htmlFor={f('fetchSrc')} className="block text-xs text-foreground mb-1 font-semibold">원본 노드</label>
         <select

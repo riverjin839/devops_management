@@ -121,7 +121,7 @@ function ItemCard({ item, onClick }: { item: DayItem; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className={`w-full rounded-md px-2 py-1 cursor-pointer hover:bg-secondary/40 transition-colors text-left ${item.isSubTask ? 'ml-2 opacity-90' : ''}`}
+      className={`w-full rounded-xl px-2 py-1 cursor-pointer hover:bg-secondary/40 transition-colors text-left ${item.isSubTask ? 'ml-2 opacity-90' : ''}`}
     >
       <div className="flex items-center gap-1 min-w-0">
         <StatusIcon status={isIssue ? (item.resolved ? 'resolved' : 'open') : item.status} type={item.type} />
@@ -132,17 +132,17 @@ function ItemCard({ item, onClick }: { item: DayItem; onClick: () => void }) {
       )}
       <div className="flex items-center gap-1 mt-0.5 pl-4 flex-wrap">
         {item.module && (
-          <span className={`text-xs px-1 rounded-md ${MODULE_COLOR[item.module] ?? 'bg-secondary text-muted-foreground'}`}>
+          <span className={`text-xs px-1 rounded-xl ${MODULE_COLOR[item.module] ?? 'bg-secondary text-muted-foreground'}`}>
             {item.module}
           </span>
         )}
         {item.priority && (
-          <span className={`text-xs px-1 rounded-md border ${PRIORITY_COLOR[item.priority] ?? ''}`}>
+          <span className={`text-xs px-1 rounded-xl border ${PRIORITY_COLOR[item.priority] ?? ''}`}>
             {PRIORITY_LABEL[item.priority] ?? item.priority}
           </span>
         )}
         {isIssue && (
-          <span className={`text-xs px-1 rounded-md ${item.resolved ? 'bg-secondary text-muted-foreground' : 'bg-status-warning/15 text-status-warning'}`}>
+          <span className={`text-xs px-1 rounded-xl ${item.resolved ? 'bg-secondary text-muted-foreground' : 'bg-status-warning/15 text-status-warning'}`}>
             {item.resolved ? '해결' : '미해결'}
           </span>
         )}
@@ -263,7 +263,7 @@ const CHIP_COLOR: Record<string, string> = {
 
 function Chip({ color, children }: { color: keyof typeof CHIP_COLOR | string; children: React.ReactNode }) {
   return (
-    <span className={`text-xs font-medium px-1.5 py-0.5 rounded-md ${CHIP_COLOR[color] ?? CHIP_COLOR.slate}`}>
+    <span className={`text-xs font-medium px-1.5 py-0.5 rounded-xl ${CHIP_COLOR[color] ?? CHIP_COLOR.slate}`}>
       {children}
     </span>
   );
@@ -1007,8 +1007,8 @@ export function WbsFlowPage() {
         {/* ── Legend ──────────────────────────────────────────────────── */}
         <div className="flex items-center gap-3 text-sm text-muted-foreground flex-wrap px-1">
           <span className="font-medium">범례:</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-1/30 inline-block" /> 작업</span>
-          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm bg-chart-7/30 inline-block" /> 이슈</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-chart-1/30 inline-block" /> 작업</span>
+          <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-chart-7/30 inline-block" /> 이슈</span>
           <span className="flex items-center gap-1"><CIRCLE_ICON.healthy className="w-3 h-3" /> 완료/해결</span>
           <span className="flex items-center gap-1"><Clock className="w-3 h-3 text-chart-3-text" /> 진행중</span>
           <span className="flex items-center gap-1"><CIRCLE_ICON.critical className="w-3 h-3" /> 미해결</span>

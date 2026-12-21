@@ -11,6 +11,7 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { EmptyState, LoadingState } from '@/components/common';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { fieldClass } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button';
 
 function errMsg(e: unknown): string {
   const ax = e as AxiosError<{ detail?: string }>;
@@ -120,7 +121,7 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
         <>
           <RoleGate allow={['admin', 'operator']}>
             <button onClick={doSnapshot} disabled={snapshotBusy}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium disabled:opacity-50">
+              className={buttonVariants()}>
               <Camera className="w-3.5 h-3.5" /> {snapshotBusy ? '수집 중…' : '지금 스냅샷'}
             </button>
           </RoleGate>
@@ -226,8 +227,8 @@ function ScheduleModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-schedule-title" className="bg-card w-full max-w-md rounded-md border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-schedule-title" className="bg-card w-full max-w-md rounded-xl border border-border overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div id="trend-schedule-title" className="px-5 py-3 border-b border-border font-semibold text-sm">자동 스냅샷 동작 주기</div>
         <div className="p-4 space-y-4 text-sm">
           <label className="flex items-center gap-2">
@@ -257,7 +258,7 @@ function ScheduleModal({ onClose }: { onClose: () => void }) {
         </div>
         <div className="px-5 py-3 border-t border-border flex justify-end gap-2">
           <button onClick={onClose} className="inline-flex items-center h-8 rounded-xl border border-border px-3 text-sm hover:bg-secondary">닫기</button>
-          <button onClick={save} className="inline-flex items-center h-8 rounded-xl bg-primary text-primary-foreground px-3 text-sm">저장</button>
+          <button onClick={save} className={buttonVariants()}>저장</button>
         </div>
       </div>
     </div>
@@ -301,8 +302,8 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-items-title" className="bg-card w-full max-w-2xl max-h-[80vh] rounded-md border border-border flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="trend-items-title" className="bg-card w-full max-w-2xl max-h-[80vh] rounded-xl border border-border flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div id="trend-items-title" className="px-5 py-3 border-b border-border font-semibold text-sm">추적 항목 관리</div>
         <div className="p-4 space-y-3 overflow-auto">
           {err && <div className="text-sm text-status-critical">{err}</div>}
@@ -314,7 +315,7 @@ function ItemsModal({ clusterId, onClose }: { clusterId: string; onClose: () => 
                 {KIND_OPTIONS.map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
             </label>
-            <button onClick={add} className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary text-primary-foreground px-3 text-sm"><Plus className="w-3.5 h-3.5" />추가</button>
+            <button onClick={add} className={cn(buttonVariants(), 'gap-1')}><Plus className="w-3.5 h-3.5" />추가</button>
           </div>
           <div className="rounded-xl border border-border divide-y divide-border/50">
             {(data?.items ?? []).map((it) => (

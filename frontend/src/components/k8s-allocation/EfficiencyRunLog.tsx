@@ -142,7 +142,7 @@ export function EfficiencyRunLog({ runId, onClose, onRollback, rollbackPending, 
 
   if (embedded) {
     return (
-      <div className="rounded-md border border-border bg-secondary/40">
+      <div className="rounded-xl border border-border bg-secondary/40">
         <div className="flex items-center gap-2 px-3 py-2 border-b border-border flex-wrap">
           <RunStatePill state={run.runState} />
           <span className="text-sm font-medium">{title}</span>

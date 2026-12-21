@@ -401,9 +401,9 @@ export function PolicyDialog({ clusterId, open, onClose, initialTab = 'namespace
   const ref = useModalA11y(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4" data-export-ignore>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" data-export-ignore>
       <div ref={ref} role="dialog" aria-modal="true" aria-label="자원 효율화 정책 설정"
-        className="w-full max-w-5xl max-h-[90vh] overflow-auto rounded-md border border-border bg-card shadow-xl">
+        className="w-full max-w-5xl max-h-[90vh] overflow-auto rounded-xl border border-border bg-card shadow-xl">
         <div className="flex items-center gap-2 px-4 py-2 border-b border-border sticky top-0 bg-card z-10">
           <span className="font-semibold">자원 효율화 정책</span>
           <SegTabs<Tab> mode="tabs" className="ml-2" label="정책 구분" value={tab} onChange={setTab}
