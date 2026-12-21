@@ -255,6 +255,7 @@ async def import_docs(
     payload: ConfluenceDocImportRequest,
     db: Session = Depends(get_db),
     actor: User = Depends(require_operator),
+    scope: TenantScope = Depends(get_tenant_scope),
 ):
     """Confluence 페이지들을 WorkGuide 로 가져온다 — `/jira/import` 와 동일한 2단계.
 
@@ -310,6 +311,13 @@ async def import_docs(
             existing = (
                 db.query(WorkGuide).filter(WorkGuide.confluence_page_id == pid).first()
             )
+            if existing is not None and not can_see(scope, existing):
+                # 볼 수 없는 문서(나만 보기·다른 테넌트)를 가져오기로 덮어쓰지 않는다.
+                errors.append(f"{pid}: 볼 수 없는 문서와 연결된 페이지입니다")
+                previews.append(ConfluenceDocImportPreview(
+                    page_id=pid, title=title, action="error",
+                    detail="볼 수 없는 문서와 연결된 페이지입니다"))
+                continue
             overwrites_local = False
             if existing is None:
                 action = "create"

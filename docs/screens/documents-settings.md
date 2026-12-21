@@ -10,7 +10,7 @@
   - 머리: 「문서 관리」 + 하위 화면 탭 · 「Confluence 동기화」(admin — 기존 설정 대화상자).
   - 「내보내기 · 가져오기」 키=값 시트: 내보내기(범위 — 전체 또는 문서 하나와 그 하위 · 「zip 받기」) · 가져오기(위치 · 「zip 가져오기」, operator 이상).
   - 「메신저 · 편집기」 키=값 시트(admin 만 바꿈, 그 외 비활성 + 사유): 알림 채널 · 알림(AI 정리 승인·장애 문서 스위치) · draw.io 주소 · 「저장」.
-  - zip 구조: 하위가 있는 문서는 `제목.html` + `제목/` 폴더, `manifest.json` 에 유형·서비스·상태·태그. 가져오기는 .html·.md·.txt(최대 500개·30MB), 폴더만 있으면 빈 상위 문서를 만든다.
+  - zip 구조: 하위가 있는 문서는 `제목.html` + `제목/` 폴더, `manifest.json` 에 유형·서비스·상태·태그. 가져오기는 .html·.md·.txt(최대 500개·업로드 30MB·압축을 푼 크기 파일당 10MB·합계 100MB), 폴더만 있으면 빈 상위 문서를 만든다.
 - **Backend**: `GET/PUT /api/v1/doc-hub/settings`(PUT admin, AppSetting `doc_hub`) · `GET /api/v1/doc-hub/export?root_id=` · `POST /api/v1/doc-hub/import`(multipart `file`·`parent_id`) · `POST /api/v1/doc-hub/guides/{id}/share` — `services/doc_hub.py` `export_zip`·`import_zip`·`notify`(`services/notifier.send_via_channel`).
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_

@@ -216,3 +216,50 @@ def test_proposal_hidden_when_source_private(db, tag):
     with pytest.raises(HTTPException) as e:
         doc_hub.approve_proposal(p.id, ProposalApproveIn(), db, other, None)
     assert e.value.status_code == 404
+
+
+def test_work_to_guide_takes_project_tenant(db, tag):
+    from app.models.project import Project
+    from app.models.tenant import Tenant
+    t = Tenant(name=f"tn {tag}")
+    db.add(t)
+    db.flush()
+    proj = Project(name=f"prj {tag}", tenant_id=t.id)
+    db.add(proj)
+    db.flush()
+    item = WorkItem(type="task", title=f"작업 {tag}", assignee="kim", primary_assignee="kim", category="운영",
+                    content="c", project_id=proj.id, started_at=datetime.utcnow())
+    db.add(item)
+    db.commit()
+    res = doc_hub.work_to_guide(item.id, WorkToGuideIn(), db, _scope("tn-admin", admin=True))
+    g = db.query(WorkGuide).filter(WorkGuide.id == res["id"]).one()
+    assert g.tenant_id == t.id
+    for row in (g, item, proj, t):
+        db.delete(row)
+        db.commit()
+
+
+def test_approved_proposal_keeps_private_source_scope(db, tag):
+    owner = _scope("ap-owner")
+    src = guide_router.create_guide(WorkGuideCreate(title=f"비밀 {tag}", content="<p>s</p>",
+                                                    visibility="private"), db, owner)
+    p = DocProposal(kind="summary", title=f"요약 {tag}", content="<p>s</p>", source_ids=[str(src.id)],
+                    status="pending", created_by="ap-owner")
+    db.add(p)
+    db.commit()
+    done = doc_hub.approve_proposal(p.id, ProposalApproveIn(), db, owner, None)
+    g = db.query(WorkGuide).filter(WorkGuide.id == done.guide_id).one()
+    assert (g.visibility, g.created_by) == ("private", "ap-owner")
+
+
+def test_import_rejects_zip_bomb(db, monkeypatch):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("big.md", "a" * 2048)
+    monkeypatch.setattr(svc, "MAX_IMPORT_FILE_BYTES", 1024)
+    with pytest.raises(ValueError, match="너무 큽니다"):
+        svc.import_zip(db, _scope("bomb"), buf.getvalue(), None)
+    monkeypatch.setattr(svc, "MAX_IMPORT_FILE_BYTES", 10 << 20)
+    monkeypatch.setattr(svc, "MAX_IMPORT_TOTAL_BYTES", 1024)
+    with pytest.raises(ValueError, match="압축을 푼 크기"):
+        svc.import_zip(db, _scope("bomb"), buf.getvalue(), None)

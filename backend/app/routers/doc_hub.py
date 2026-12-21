@@ -15,6 +15,7 @@ from app.auth.deps import get_current_user, get_tenant_scope, require_admin, req
 from app.database import get_db
 from app.models.app_setting import AppSetting
 from app.models.doc_hub import DocProposal, DocTemplate, WorkGuideComment, WorkGuideVersion
+from app.models.project import Project
 from app.models.user import User
 from app.models.work_guide import WorkGuide
 from app.models.work_item import WorkItem
@@ -226,11 +227,15 @@ def work_to_guide(item_id: UUID, payload: WorkToGuideIn, db: Session = Depends(g
         return {"id": str(existing.id), "created": False, "notify": None}
     comments = (db.query(WorkItemComment).filter(WorkItemComment.work_item_id == item_id)
                 .order_by(WorkItemComment.created_at).all())
+    tenant_id = item.tenant_id
+    if tenant_id is None and item.project_id is not None:
+        # 항목이 공유(NULL)여도 테넌트 프로젝트 소속이면 문서도 그 테넌트로 묶는다 — 아니면 문서가 전체 공개된다.
+        tenant_id = db.query(Project.tenant_id).filter(Project.id == item.project_id).scalar()
     g = WorkGuide(title=(item.title or item.content[:80] or "업무 기록")[:200],
                   content=svc.work_item_html(item, comments),
                   doc_type="incident" if item.type == "issue" else "history",
                   service_key=item.service, parent_id=payload.parent_id, work_item_id=item.id,
-                  created_by=scope.username, author=item.assignee, status="active", tenant_id=item.tenant_id)
+                  created_by=scope.username, author=item.assignee, status="active", tenant_id=tenant_id)
     db.add(g)
     db.commit()
     db.refresh(g)
@@ -280,11 +285,17 @@ def approve_proposal(pid: UUID, payload: ProposalApproveIn, db: Session = Depend
     p = _proposal(db, scope, pid)
     if p.status != "pending":
         raise HTTPException(status.HTTP_409_CONFLICT, f"이미 처리된 제안입니다 ({p.status}).")
+    # 초안에는 원본 본문이 들어 있다 — 원본보다 넓게 공개되지 않게 원본의 범위를 물려받는다.
+    sources = db.query(WorkGuide.tenant_id, WorkGuide.visibility).filter(
+        WorkGuide.id.in_([UUID(i) for i in p.source_ids])).all() if p.source_ids else []
+    tenants = {t for t, _ in sources}
+    narrow = len(tenants) > 1 or any(v == "private" for _, v in sources)
     g = WorkGuide(title=(payload.title or p.title)[:200], content=payload.content or p.content or "",
                   doc_type={"incident": "incident", "sop": "sop"}.get(p.kind, "etc"),
                   service_key=payload.service_key, parent_id=payload.parent_id,
                   created_by=scope.username, author=scope.username, status="active",
-                  tags="AI 정리")
+                  tags="AI 정리", tenant_id=next(iter(tenants)) if len(tenants) == 1 else None,
+                  visibility="private" if narrow else "shared")
     db.add(g)
     db.flush()
     p.status, p.guide_id, p.reviewed_by, p.reviewed_at = "approved", g.id, scope.username, datetime.utcnow()
