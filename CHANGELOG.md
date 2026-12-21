@@ -9,7 +9,12 @@
 
 ## [Unreleased]
 
-2.1.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.2.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.2.0] - 2026-12-21
+
+### Added
+- K8S 상세 관리 리소스 서랍에 「조사」 탭을 더했다(Deployment·StatefulSet·DaemonSet·Pod·Service). 「조사」를 누르면 파드 상태·Warning 이벤트·문제 파드 로그(재시작했으면 이전 로그)·최근 7일 변경 기록·Service 경로 판정을 읽어 발견 시트(발견·근거·출처)를 만들고, 설정된 분석기(규칙·로컬 LLM·Claude)가 결론·제안을 쓴다. 출처를 누르면 근거가 있는 탭으로 간다. 클러스터는 바꾸지 않고 제안은 복사만 한다. 분석기가 실패해도 발견은 보이고 결론은 「대체 결과」로 표시된다. 감사 로그 `k8s.investigate`. API `GET /k8s/{id}/resources/{kind}/{ns}/{name}/investigate`.
 
 ### Changed — 디자인 일관성 정리 1차 (R-4 17차)
 - 모서리 클래스를 값마다 이름 하나로 맞췄다 — `rounded-md`→`rounded-xl`, `rounded-sm`→`rounded`, `rounded-2xl`→`rounded-lg`(같은 값이라 화면은 그대로). 별칭은 ESLint 가 막는다(D-281).
