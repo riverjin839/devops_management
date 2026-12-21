@@ -19,7 +19,8 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - **시트 규격**(D-267 — `components/ui/sheet.ts` 를 import, 지역 `const TH/TD` 금지·`scripts/ui/check_sheets.py` 가 검사):
   ```ts
   import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet'; // 게시판형(여러 줄 칸)은 SHEET_TD_TOP
-  // <table className="w-full border-collapse"> · 행 hover:bg-secondary/40 · 숫자 열 tabular-nums text-right
+  // <table className="w-full"> · 숫자 열 tabular-nums text-right
+  // 행 사이 3px 공백·행 바탕·hover 는 index.css 가 sheet-cell 표식으로 입힌다(D-281) — 표·행에 border-collapse·hover 클래스를 적지 않는다
   ```
   엑셀형·게시판형 구분은 `DESIGN_SYSTEM.md` §12.12.4.
 - **D-266(2026-12-19)**: 상태 열·상태 원을 두지 않는다 — 첫 열은 식별자(링크 색 `text-primary`), 이상 값만 상태색 글자. 머리글·라벨은 `font-semibold text-foreground`, 모서리는 둥근 기본(버튼·입력 6px, 섹션 8px).

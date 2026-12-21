@@ -1166,11 +1166,14 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 상수 | 클래스 | 쓰임 |
 |---|---|---|
-| `SHEET_TH` | `whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground` | 모든 머리글(D-266 굵은 라벨) |
-| `SHEET_TD` | `border-b border-border px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
-| `SHEET_TD_TOP` | `border-b border-border px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
+| `SHEET_TH` | `sheet-cell whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground` | 모든 머리글(D-266 굵은 라벨) |
+| `SHEET_TD` | `sheet-cell px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
+| `SHEET_TD_TOP` | `sheet-cell px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
 
-공통: `PageShell` > `PageHeader` > 영역 `MacCard` 1장(검색·필터·「새 글」 버튼은 `actions` 슬롯) > `table.w-full.border-collapse`, 행 `hover:bg-secondary/40`.
+공통: `PageShell` > `PageHeader` > 영역 `MacCard` 1장(검색·필터·「새 글」 버튼은 `actions` 슬롯) > `table.w-full`.
+
+**행 간격(D-281, 2026-12-21)** — 시트 칸(`sheet-cell`)이 든 표는 행 사이 3px 공백(`border-spacing: 0 3px`) · 행 바탕 `secondary/60` · hover `secondary` · 행 구분선 없음.
+`index.css` 「시트 행 간격」이 칸 표식으로 표를 찾아 한 번에 입히므로 표마다 `border-separate`·행 hover 클래스를 적지 않는다. 선택 행처럼 화면이 `tr` 에 준 배경은 그대로 이긴다.
 
 - **엑셀형**(대상 목록 — 클러스터·노드·서비스): 첫 열 식별자(`text-primary` 링크) → 값 열. 상태 열·상태 원은 두지 않고 이상 값만 `LEVEL_TEXT` 색 글자(D-266).
   머리글 `sticky top-0`, 열 설명은 머리글 자체 hover(`InfoHint`, 아이콘 없음 — D-266). 숫자 열 `tabular-nums text-right`, 진행은 `n/m` 열. 문제 먼저 정렬(`LEVEL_RANK`), 정상은 「정상 N개」(`OkFold`)로 접는다.

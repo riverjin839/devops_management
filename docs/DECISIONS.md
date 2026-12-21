@@ -330,3 +330,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-278 | 표준 작업 가이드 화면(`/work-guides` — 트리+본문)을 지운다 — 문서 작성·수정·삭제는 문서 관리 아래 `/documents/guide/new`·`/documents/guide/:id/edit` 로 옮기고 열람은 `/documents/guide/:id`, 옛 주소는 redirect. `work_guides` 테이블·API 는 그대로 | 유효 | 2026-12-20 | `docs/screens/documents-edit.md` · CHANGELOG |
 | D-279 | DevOps Q&A(운영 노트보드 `/ops-notes`)를 지운다 — 화면·API·RAG·어시스턴트 도구·문서 색인에서 빼고 `ops_notes` 테이블과 그 공감(리액션) DROP | 유효 | 2026-12-20 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
 | D-280 | 주요 명령어(`/commands`)를 지운다 — 화면·API·문서 색인에서 빼고 `command_entries` 테이블 DROP | 유효 | 2026-12-20 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
+| D-281 | 시트 행 사이 3px 공백 — 행마다 옅은 바탕(`secondary/60`), 행 구분선 없음, 공용 시트 칸을 쓰는 표 전부에 `index.css` 가 한 번에 입힌다 | 유효 | 2026-12-21 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.12.4 · `frontend/src/components/ui/sheet.ts` |
