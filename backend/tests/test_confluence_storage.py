@@ -195,7 +195,7 @@ def test_roundtrip_callout_and_toggle():
     assert "<p>메모</p>" in back and "<p>b</p>" in back
 
 
-# ── 편집기 삽입 블록(D-288) → 그림·코드 블록 ────────────────────────────────────
+# ── 편집기 삽입 블록(D-289) → 그림·코드 블록 ────────────────────────────────────
 def test_embed_blocks_export_as_image_and_code():
     import base64 as b64
     svg = "data:image/svg+xml;base64," + b64.b64encode(b"<svg xmlns='http://www.w3.org/2000/svg'/>").decode()

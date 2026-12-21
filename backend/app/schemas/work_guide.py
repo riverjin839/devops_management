@@ -20,7 +20,7 @@ class WorkGuideCreate(BaseModel):
     parent_id: Optional[UUID] = None
     sort_order: int = 0
     confluence_url: Optional[str] = Field(None, max_length=2048)
-    # 문서 허브 축(D-286)·공개 범위(D-287)
+    # 문서 허브 축(D-287)·공개 범위(D-288)
     doc_type: Optional[DocType] = None
     service_key: Optional[str] = Field(None, max_length=64)
     visibility: Visibility = 'shared'
@@ -40,7 +40,7 @@ class WorkGuideUpdate(BaseModel):
     parent_id: Optional[UUID] = None
     sort_order: Optional[int] = None
     confluence_url: Optional[str] = Field(None, max_length=2048)
-    # 문서 허브 축(D-286)·공개 범위(D-287)
+    # 문서 허브 축(D-287)·공개 범위(D-288)
     doc_type: Optional[DocType] = None
     service_key: Optional[str] = Field(None, max_length=64)
     visibility: Optional[Visibility] = None
@@ -84,7 +84,7 @@ class WorkGuideResponse(BaseModel):
     show_author: bool = True
     created_by: Optional[str] = None
     work_item_id: Optional[UUID] = None
-    # 작성자를 가렸으면 True — author·created_by 는 비워서 돌려준다(D-287)
+    # 작성자를 가렸으면 True — author·created_by 는 비워서 돌려준다(D-288)
     author_hidden: bool = False
     created_at: datetime
     updated_at: datetime

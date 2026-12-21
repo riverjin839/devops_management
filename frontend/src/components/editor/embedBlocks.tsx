@@ -7,7 +7,7 @@ import { DrawioEditorDialog } from './DrawioEditorDialog';
 import { readDrawioFile, renderMermaid } from './blockUtils';
 
 /**
- * 편집기 삽입 블록(D-288) — 크기 조절 이미지·HTML 임베드·Mermaid(UML)·draw.io.
+ * 편집기 삽입 블록(D-289) — 크기 조절 이미지·HTML 임베드·Mermaid(UML)·draw.io.
  * 크기는 드래그(오른쪽·오른쪽 아래 손잡이) 또는 W·H 숫자 입력으로 바꾸고 `data-width`·`data-height` 로 저장한다.
  * 읽기 화면은 `RichContent` 가 같은 data 속성을 보고 그린다(HTML 은 sandbox iframe, draw.io 는 SVG 이미지).
  */

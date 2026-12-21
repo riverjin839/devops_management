@@ -15,7 +15,7 @@ interface DocTreeProps {
   onMove?: (id: string, parentId: string | null) => void;
 }
 
-/** 문서 위계 트리(D-286) — `parent_id` 로 그린다. 상위가 안 보이는(비공개·다른 테넌트) 문서는 최상위로 올린다. */
+/** 문서 위계 트리(D-287) — `parent_id` 로 그린다. 상위가 안 보이는(비공개·다른 테넌트) 문서는 최상위로 올린다. */
 export function DocTree({ nodes, activeId, onMove }: DocTreeProps) {
   const { roots, children, parentOf } = useMemo(() => {
     const ids = new Set(nodes.map((n) => n.id));

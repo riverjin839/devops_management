@@ -30,7 +30,7 @@ export function useSaveDocHubSettings() {
   });
 }
 
-// ── 템플릿(D-289) ─────────────────────────────────────────────
+// ── 템플릿(D-290) ─────────────────────────────────────────────
 export function useDocTemplates(enabled = true) {
   return useQuery({
     queryKey: docHubKeys.templates,
@@ -57,7 +57,7 @@ export function useDeleteDocTemplate() {
   });
 }
 
-// ── 버전·댓글(D-290) ──────────────────────────────────────────
+// ── 버전·댓글(D-291) ──────────────────────────────────────────
 export function useGuideVersions(guideId: string | undefined) {
   return useQuery({
     queryKey: docHubKeys.versions(guideId ?? ''),
@@ -110,7 +110,7 @@ export function useDeleteComment(guideId: string) {
   });
 }
 
-// ── 작업·장애 기록(D-291) ─────────────────────────────────────
+// ── 작업·장애 기록(D-292) ─────────────────────────────────────
 export function useWorkRecords(type: WorkRecordType, service?: string) {
   return useQuery({
     queryKey: docHubKeys.work(type, service),
@@ -130,7 +130,7 @@ export function useWorkToGuide() {
   });
 }
 
-// ── AI 정리 제안(D-292) ───────────────────────────────────────
+// ── AI 정리 제안(D-293) ───────────────────────────────────────
 export function useDocProposals(status?: ProposalStatus) {
   return useQuery({
     queryKey: docHubKeys.proposals(status),
@@ -160,7 +160,7 @@ export function useReviewProposal() {
   });
 }
 
-// ── 연동(D-293) ───────────────────────────────────────────────
+// ── 연동(D-294) ───────────────────────────────────────────────
 export function useImportDocs() {
   const qc = useQueryClient();
   return useMutation({

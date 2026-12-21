@@ -1647,15 +1647,15 @@ export interface WorkGuide {
   /** synced(동일) / modified(PEP 수정 후 미게시) / error(동기화 실패) — 미연결이면 null */
   confluenceSyncStatus?: 'synced' | 'modified' | 'error' | null;
   confluenceSyncError?: string | null;
-  /** 문서 허브 축(D-286) — 유형·서비스 카탈로그 key */
+  /** 문서 허브 축(D-287) — 유형·서비스 카탈로그 key */
   docType?: DocType | null;
   serviceKey?: string | null;
-  /** 공개 범위(D-287) — private 은 소유자·admin 만 본다 */
+  /** 공개 범위(D-288) — private 은 소유자·admin 만 본다 */
   visibility: DocVisibility;
   /** false 면 소유자·admin 이 아닌 사람에게 작성자를 가린다 */
   showAuthor: boolean;
   createdBy?: string | null;
-  /** 작업·장애 기록에서 정리한 문서면 그 업무 id(D-291) */
+  /** 작업·장애 기록에서 정리한 문서면 그 업무 id(D-292) */
   workItemId?: string | null;
   /** 작성자를 가려서 author·createdBy 가 비어 왔다 */
   authorHidden?: boolean;
@@ -3571,56 +3571,6 @@ export interface LakeServiceCheckListResponse {
   offset: number;
   limit: number;
   hasMore: boolean;
-}
-
-// ─── Pod-to-Pod Bottleneck Analyzer (pod-bottleneck-analyzer PDCA) ──
-export type BottleneckProbeKey = 'tcp_state' | 'tcp_perf' | 'dns_latency' | 'endpoints';
-export type BottleneckStatus = 'healthy' | 'warning' | 'critical' | 'pending';
-
-export interface ProbeManualFallback {
-  command: string;
-  reason: string;
-}
-
-export interface ProbeResultOut {
-  status: BottleneckStatus;
-  message: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  details: Record<string, any>;
-  manualFallback?: ProbeManualFallback | null;
-  recommendation?: string | null;
-}
-
-export interface BottleneckRun {
-  id: string;
-  clusterId: string;
-  namespace: string;
-  sourcePod: string;
-  destPod: string;
-  destService?: string | null;
-  overallStatus: BottleneckStatus;
-  // 4 Probe 결과 통합 dict. probes[probeKey] = ProbeResultOut
-  probes: Partial<Record<BottleneckProbeKey, ProbeResultOut>>;
-  triggeredByUser?: string | null;
-  durationMs?: number | null;
-  createdAt: string;
-}
-
-export interface BottleneckRunListResponse {
-  data: BottleneckRun[];
-  total: number;
-  offset: number;
-  limit: number;
-  hasMore: boolean;
-}
-
-export interface BottleneckProbeCatalogEntry {
-  probeKey: string;
-  label: string;
-  axis: string;
-  needsExec: boolean;
-  fallbackCmd?: string | null;
-  description?: string | null;
 }
 
 // ── K8s 읽기전용 리소스 탐색기 (OpenLens P1) ────────────────────────────────
@@ -8122,7 +8072,7 @@ export interface DocIndexRow {
   openUrl: string;
   /** 원래 화면(편집·전용 기능) */
   originUrl: string;
-  /** 문서 허브 축(D-286) — 문서(guide)만 값이 있다 */
+  /** 문서 허브 축(D-287) — 문서(guide)만 값이 있다 */
   docType: DocType | null;
   serviceKey: string | null;
   parentId: string | null;

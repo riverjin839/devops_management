@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「지식 허브」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **2026-12-20 (D-291)**: 새 화면 — 업무 관리의 작업·이슈를 문서로 정리한다.
+> **2026-12-20 (D-292)**: 새 화면 — 업무 관리의 작업·이슈를 문서로 정리한다.
 
 - **파일**: `frontend/src/pages/DocWorkPage.tsx` · 훅 `hooks/useDocHub.ts`(`useWorkRecords`·`useWorkToGuide`)
 - **목적 / UX**: 작업 이력·장애 대응 기록의 원본은 업무 관리(`/tasks-mgmt`)다. 여기서는 최근 90일 작업(task)·이슈(issue)를 서비스별로 보고, 한 건을 문서 한 장(정보 표·현상/작업 내용·조치/결과·댓글 경과)으로 정리한다. 같은 업무는 한 번만 문서가 된다.

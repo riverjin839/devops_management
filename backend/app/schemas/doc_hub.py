@@ -1,4 +1,4 @@
-"""문서 허브 고도화(D-288~D-293) 스키마 — 설정·템플릿·버전·댓글·AI 정리·작업."""
+"""문서 허브 고도화(D-289~D-294) 스키마 — 설정·템플릿·버전·댓글·AI 정리·작업."""
 from datetime import datetime
 from typing import List, Literal, Optional
 from uuid import UUID
@@ -19,7 +19,7 @@ class DocHubSettings(BaseModel):
 _ORM = {"from_attributes": True}
 
 
-# ── 템플릿(D-289) ─────────────────────────────────────────────
+# ── 템플릿(D-290) ─────────────────────────────────────────────
 class DocTemplateIn(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     description: Optional[str] = Field(None, max_length=300)
@@ -36,7 +36,7 @@ class DocTemplateOut(DocTemplateIn):
     updated_at: Optional[datetime] = None
 
 
-# ── 버전·댓글(D-290) ──────────────────────────────────────────
+# ── 버전·댓글(D-291) ──────────────────────────────────────────
 class GuideVersionRow(BaseModel):
     model_config = _ORM
     id: UUID
@@ -62,7 +62,7 @@ class GuideCommentOut(BaseModel):
     created_at: datetime
 
 
-# ── 작업·장애 → 문서(D-291) ───────────────────────────────────
+# ── 작업·장애 → 문서(D-292) ───────────────────────────────────
 class WorkRecordRow(BaseModel):
     id: UUID
     type: str
@@ -80,7 +80,7 @@ class WorkToGuideIn(BaseModel):
     parent_id: Optional[UUID] = None
 
 
-# ── AI 정리 제안(D-292) ───────────────────────────────────────
+# ── AI 정리 제안(D-293) ───────────────────────────────────────
 ProposalKind = Literal["summary", "sop", "faq", "incident"]
 
 
@@ -113,7 +113,7 @@ class ProposalApproveIn(BaseModel):
     service_key: Optional[str] = Field(None, max_length=64)
 
 
-# ── 연동(D-293) ───────────────────────────────────────────────
+# ── 연동(D-294) ───────────────────────────────────────────────
 class ImportResult(BaseModel):
     created: int
 

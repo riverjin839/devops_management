@@ -13,7 +13,7 @@ interface DocMatrixProps {
 
 const NONE = '_none';
 
-/** 서비스 × 유형 매트릭스(D-286) — 칸 = 문서 수, 누르면 아래 시트를 그 칸으로 거른다. 같은 칸을 다시 누르면 해제. */
+/** 서비스 × 유형 매트릭스(D-287) — 칸 = 문서 수, 누르면 아래 시트를 그 칸으로 거른다. 같은 칸을 다시 누르면 해제. */
 export function DocMatrix({ nodes, service, docType, onPick }: DocMatrixProps) {
   const { services, counts, untyped } = useMemo(() => {
     const c = new Map<string, number>();

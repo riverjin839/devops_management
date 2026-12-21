@@ -32,7 +32,7 @@ import { DrawioBlock, HtmlEmbed, MermaidBlock, ResizableImage } from './embedBlo
 import { useDocTemplates } from '@/hooks/useDocHub';
 import { docHubApi } from '@/services/api';
 
-/** 삽입 블록(D-288) — 툴바 「블록」 메뉴와 슬래시 메뉴가 같이 쓴다. */
+/** 삽입 블록(D-289) — 툴바 「블록」 메뉴와 슬래시 메뉴가 같이 쓴다. */
 const INSERT_BLOCKS = [
   { type: 'drawioBlock', title: 'draw.io', keywords: ['drawio', 'diagram', '다이어그램', '구성도', '아키텍처'], icon: Shapes },
   { type: 'mermaidBlock', title: 'Mermaid (UML)', keywords: ['mermaid', 'uml', 'sequence', '시퀀스', '다이어그램'], icon: Workflow },
@@ -124,7 +124,7 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates }: {
   extraTemplates?: DocTemplate[];
 }) {
   const [tplOpen, setTplOpen] = useState(false);
-  // 파트 템플릿(D-289) — 메뉴를 열 때만 받아 온다.
+  // 파트 템플릿(D-290) — 메뉴를 열 때만 받아 온다.
   const partTemplates = useDocTemplates(tplOpen).data ?? [];
   const [tblOpen, setTblOpen] = useState(false);
   const inTable = editor.isActive('table');

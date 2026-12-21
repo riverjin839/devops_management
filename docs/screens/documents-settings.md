@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「지식 허브」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **2026-12-20 (D-293)**: 새 화면 — 폐쇄망 문서 이동(zip)·사내 메신저 알림·draw.io 주소.
+> **2026-12-20 (D-294)**: 새 화면 — 폐쇄망 문서 이동(zip)·사내 메신저 알림·draw.io 주소.
 
 - **파일**: `frontend/src/pages/DocHubSettingsPage.tsx` · 훅 `hooks/useDocHub.ts`(`useDocHubSettings`·`useSaveDocHubSettings`·`useImportDocs`) · Confluence 동기화 설정 `components/documents/ConfluenceDocsSettingsDialog.tsx`
 - **목적 / UX**: 문서를 위계 그대로 zip 으로 내보내고 가져온다(다른 PEP·사내 위키 이관). 사내 메신저(CUBE 등)는 설정 › 알림 채널에 등록한 Webhook 채널을 골라 AI 정리 승인·장애 문서·열람 화면 「공유」를 보낸다. draw.io 편집기는 사내에 띄운 draw.io 주소를 넣으면 열린다.

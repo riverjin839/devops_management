@@ -15,7 +15,7 @@ import { BTN, BTN_PRIMARY, ICON_BTN } from './styles';
 
 const when = (iso: string) => iso.slice(0, 16).replace('T', ' ');
 
-/** 문서 이력(D-290) — 저장마다 직전 상태가 한 줄. 누르면 그 버전 본문을 보고 되돌린다. */
+/** 문서 이력(D-291) — 저장마다 직전 상태가 한 줄. 누르면 그 버전 본문을 보고 되돌린다. */
 export function GuideHistoryPanel({ guideId }: { guideId: string }) {
   const list = useGuideVersions(guideId);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -80,7 +80,7 @@ export function GuideHistoryPanel({ guideId }: { guideId: string }) {
   );
 }
 
-/** 문서 댓글(D-290) — 쓴 사람·관리자만 지운다. */
+/** 문서 댓글(D-291) — 쓴 사람·관리자만 지운다. */
 export function GuideCommentsPanel({ guideId }: { guideId: string }) {
   const list = useGuideComments(guideId);
   const add = useAddComment(guideId);

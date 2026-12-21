@@ -1,4 +1,4 @@
-"""문서(WorkGuide) 가시 범위 — 테넌트 범위(``tenant_scope``) 위에 공개 범위(D-287)를 더한다.
+"""문서(WorkGuide) 가시 범위 — 테넌트 범위(``tenant_scope``) 위에 공개 범위(D-288)를 더한다.
 
 문서를 읽는 모든 길목(목록·검색·RAG·문서 색인·차트메이커·내보내기)은 ``filter_visible`` 을 거친다.
 ``visibility='private'`` 은 소유자(``created_by``)와 admin 만 보고, ``show_author=False`` 면 소유자·admin 이 아닌
@@ -11,7 +11,7 @@ from typing import Optional
 from app.models.work_guide import WorkGuide
 from app.services.tenant_scope import TenantScope
 
-# 문서 유형(D-286) — 화면 라벨은 frontend components/documents/docAxes.ts
+# 문서 유형(D-287) — 화면 라벨은 frontend components/documents/docAxes.ts
 DOC_TYPES = ("sop", "history", "incident", "ops", "design", "meeting", "etc")
 VISIBILITIES = ("shared", "private")
 

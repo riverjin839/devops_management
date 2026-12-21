@@ -1,4 +1,4 @@
-"""문서 허브 고도화 — 설정·템플릿(D-289)·버전·댓글(D-290)·작업 기록(D-291)·AI 정리(D-292)·연동(D-293)."""
+"""문서 허브 고도화 — 설정·템플릿(D-290)·버전·댓글(D-291)·작업 기록(D-292)·AI 정리(D-293)·연동(D-294)."""
 from __future__ import annotations
 
 import logging
@@ -72,7 +72,7 @@ def put_settings(payload: DocHubSettings, db: Session = Depends(get_db), _: User
     return payload
 
 
-# ── 템플릿(D-289) ─────────────────────────────────────────────
+# ── 템플릿(D-290) ─────────────────────────────────────────────
 
 def _template(db: Session, tpl_id: UUID) -> DocTemplate:
     t = db.query(DocTemplate).filter(DocTemplate.id == tpl_id).first()
@@ -120,7 +120,7 @@ def use_template(tpl_id: UUID, db: Session = Depends(get_db), _: User = Depends(
     db.commit()
 
 
-# ── 버전·댓글(D-290) ──────────────────────────────────────────
+# ── 버전·댓글(D-291) ──────────────────────────────────────────
 
 @router.get("/guides/{guide_id}/versions", response_model=List[GuideVersionRow])
 def list_versions(guide_id: UUID, db: Session = Depends(get_db), scope: TenantScope = Depends(get_tenant_scope)):
@@ -188,7 +188,7 @@ def delete_comment(comment_id: UUID, db: Session = Depends(get_db), scope: Tenan
     db.commit()
 
 
-# ── 작업·장애 기록 → 문서(D-291) ──────────────────────────────
+# ── 작업·장애 기록 → 문서(D-292) ──────────────────────────────
 
 WORK_TYPES = ("task", "issue")
 
@@ -246,7 +246,7 @@ def work_to_guide(item_id: UUID, payload: WorkToGuideIn, db: Session = Depends(g
     return {"id": str(g.id), "created": True, "notify": reason}
 
 
-# ── AI 정리 제안(D-292) ───────────────────────────────────────
+# ── AI 정리 제안(D-293) ───────────────────────────────────────
 
 def _visible_proposals(db: Session, scope: TenantScope, rows: list[DocProposal]) -> list[DocProposal]:
     """초안에는 원본 본문이 들어 있다 — 원본을 하나라도 못 보는 사람(나만 보기·다른 테넌트)에게는 숨긴다."""
@@ -317,7 +317,7 @@ def reject_proposal(pid: UUID, db: Session = Depends(get_db), scope: TenantScope
     return p
 
 
-# ── 연동(D-293) ───────────────────────────────────────────────
+# ── 연동(D-294) ───────────────────────────────────────────────
 
 @router.get("/export")
 def export_docs(root_id: Optional[UUID] = None, db: Session = Depends(get_db),

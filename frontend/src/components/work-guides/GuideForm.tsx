@@ -45,7 +45,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, onCancel, onSav
   const [error, setError]   = useState('');
 
   const me = useAuthStore((st) => st.user);
-  // 공개 범위·작성자 표시는 소유자·admin 만(서버 403, D-287). 소유자 없는 옛 문서는 처음 정하는 사람이 소유자가 된다.
+  // 공개 범위·작성자 표시는 소유자·admin 만(서버 403, D-288). 소유자 없는 옛 문서는 처음 정하는 사람이 소유자가 된다.
   const ownerOnlyLocked = isEdit && Boolean(initial?.createdBy) && me?.role !== 'admin' && initial?.createdBy !== me?.username;
   const ownerHint = ownerOnlyLocked ? `소유자(${initial?.createdBy})나 관리자만 바꿀 수 있습니다` : undefined;
 

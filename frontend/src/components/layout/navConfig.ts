@@ -2,7 +2,7 @@ import type { ComponentType } from 'react';
 import {
   Archive, ArrowRightLeft, BarChart3, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Container, Database, Dog, Droplets,
-  Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitFork, HardDrive, Hourglass,
+  Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitFork, HardDrive,
   KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Megaphone, Network,
   Rocket, ScanSearch, ScrollText, Server, Settings, ShieldCheck,
   ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse,
@@ -44,7 +44,6 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/check-heatmap':      { labelKey: 'checkHeatmap', defaultLabel: '점검 히트맵',     icon: Grid3x3 },
   '/lake-services':      { labelKey: 'lakeServices', defaultLabel: 'LAKE 서비스',     icon: Droplets },
   '/common-services':    { labelKey: 'commonServices', defaultLabel: '공통 서비스',     icon: Network },
-  '/pod-bottleneck':     { labelKey: 'podBottleneck', defaultLabel: '파드 병목 진단',   icon: Hourglass },
   '/playbooks':          { labelKey: 'playbooks', defaultLabel: '플레이북',        icon: BookOpen },
   '/tasks-mgmt':         { labelKey: 'tasksMgmt', defaultLabel: '업무 관리',      icon: ListTodo },
   '/todo-today':         { labelKey: 'todoToday', defaultLabel: '오늘 할 일',     icon: CalendarCheck2 },
@@ -98,7 +97,7 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
 export const HUB_ABSORBED_PATHS: ReadonlySet<string> = new Set([
   '/clusters', '/k8s-manage', '/k8s-allocation', '/cluster-trends', '/observability', '/k8s-events',
   '/k8s-logs', '/incident-analysis', '/daily-check/review', '/k8s-rbac', '/node-images', '/versions',
-  '/etcdctl', '/kernel-params', '/pod-bottleneck', '/ops-checks',
+  '/etcdctl', '/kernel-params', '/ops-checks',
   '/os-param-watch', '/k8s-services', '/tcpdump', '/node-inspector',
   // D-243 — 노드 라벨(전체 클러스터 모드 포함)·k9s·노드 SSH 도 허브 뷰가 됐다.
   '/node-labels', '/k9s', '/node-ssh',

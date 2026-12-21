@@ -93,7 +93,6 @@ from app.routers import (
     check_definitions_router,
     notifications_router,
     lake_services_router,
-    bottleneck_router,
     lake_service_types_router,
     service_categories_router,
     ops_check_router,
@@ -538,6 +537,8 @@ def _run_migrations():
         _safe_exec(f"DROP TABLE IF EXISTS {_t} CASCADE", label=f"drop retired {_t} table")
     if _relation_exists("reactions"):
         _safe_exec("DELETE FROM reactions WHERE target_type = 'ops_note'", label="drop retired ops_note reactions")
+    # v2 정리(2026-12-21, D-286) — 파드 병목 진단 삭제.
+    _safe_exec("DROP TABLE IF EXISTS bottleneck_runs CASCADE", label="drop retired bottleneck_runs table")
     inspector = inspect(engine)
     # 멀티테넌시 3단계 — 업무·지식 데이터 tenant_id (NULL = 전체 공유). tenants 테이블은 create_all 이
     # 먼저 만든다. ON DELETE RESTRICT: 데이터가 남은 테넌트를 지우면 그 데이터가 전체 공개로
@@ -1121,7 +1122,7 @@ def _run_migrations():
         _safe_add_column("work_guides", "confluence_sync_status", "VARCHAR(20)")
         _safe_add_column("work_guides", "confluence_sync_error", "TEXT")
         _safe_create_index("ix_work_guides_confluence_page_id", "work_guides", "(confluence_page_id)")
-        # 문서 허브 축(D-286)·공개 범위(D-287)
+        # 문서 허브 축(D-287)·공개 범위(D-288)
         _safe_add_column("work_guides", "doc_type", "VARCHAR(20)")
         _safe_add_column("work_guides", "service_key", "VARCHAR(64)")
         _safe_add_column("work_guides", "visibility", "VARCHAR(20) NOT NULL DEFAULT 'shared'")
@@ -1130,7 +1131,7 @@ def _run_migrations():
         _safe_create_index("ix_work_guides_doc_type", "work_guides", "(doc_type)")
         _safe_create_index("ix_work_guides_service_key", "work_guides", "(service_key)")
         _safe_create_index("ix_work_guides_created_by", "work_guides", "(created_by)")
-        # 작업·장애 기록 → 문서(D-291)
+        # 작업·장애 기록 → 문서(D-292)
         _safe_add_column("work_guides", "work_item_id", "UUID REFERENCES work_items(id) ON DELETE SET NULL")
         _safe_create_index("ix_work_guides_work_item_id", "work_guides", "(work_item_id)")
         # 시맨틱 검색용 HNSW 인덱스 — pgvector 미설치 환경이면 로깅만 하고 계속 (fail-open).
@@ -2872,7 +2873,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.2.1",
+    version="2.2.2",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3036,8 +3037,6 @@ app.include_router(system_errors_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(system_diagnostics_router, prefix="/api/v1", dependencies=_auth)
 # lake-service-monitoring (신규 PDCA) — LAKE OSS 서비스 모니터링.
 app.include_router(lake_services_router, prefix="/api/v1", dependencies=_auth)
-# pod-bottleneck-analyzer (신규 PDCA) — pod-to-pod 병목 진단 (4-Probe Strategy).
-app.include_router(bottleneck_router, prefix="/api/v1", dependencies=_auth)
 # lake-service-type-management (신규 PDCA) — DB-driven service_type 카탈로그.
 app.include_router(lake_service_types_router, prefix="/api/v1", dependencies=_auth)
 # PEP/APP 서비스 상위 카테고리 카탈로그 (Runtime/Catalog/Workflow/JupyterLab 등, Settings 관리).
@@ -3119,7 +3118,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.2.1",
+        "version": "2.2.2",
         "status": "running"
     }
 

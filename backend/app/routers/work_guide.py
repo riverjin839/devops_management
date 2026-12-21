@@ -22,7 +22,7 @@ from app.services.guide_access import can_see, filter_visible, is_owner, shown_a
 
 router = APIRouter(prefix="/work-guides", tags=["work-guides"])
 
-# 공개 범위·작성자 표시는 소유자(created_by)·admin 만 바꾼다(D-287).
+# 공개 범위·작성자 표시는 소유자(created_by)·admin 만 바꾼다(D-288).
 _OWNER_FIELDS = ("visibility", "show_author")
 
 
@@ -73,7 +73,7 @@ def list_guides(
 
 @router.get("/tree", response_model=WorkGuideTreeResponse)
 def guide_tree(db: Session = Depends(get_db), scope: TenantScope = Depends(get_tenant_scope)):
-    """문서 트리·서비스 × 유형 매트릭스 — 본문 없이 보이는 문서 전부(D-286)."""
+    """문서 트리·서비스 × 유형 매트릭스 — 본문 없이 보이는 문서 전부(D-287)."""
     rows = filter_visible(scope, db.query(
         WorkGuide.id, WorkGuide.parent_id, WorkGuide.title, WorkGuide.doc_type, WorkGuide.service_key,
         WorkGuide.status, WorkGuide.visibility, WorkGuide.sort_order, WorkGuide.updated_at,

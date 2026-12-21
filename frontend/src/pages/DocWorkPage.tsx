@@ -22,7 +22,7 @@ const TYPES = [
 const day = (iso: string | null) => (iso ? iso.slice(0, 16).replace('T', ' ') : '—');
 
 /**
- * 작업·장애 기록 (`/documents/work`, D-291) — 업무 관리의 작업·이슈를 서비스별로 보고, 한 건을 문서 한 장으로 정리한다.
+ * 작업·장애 기록 (`/documents/work`, D-292) — 업무 관리의 작업·이슈를 서비스별로 보고, 한 건을 문서 한 장으로 정리한다.
  * 기록(시작·경과·종료)은 업무 관리 화면이 원본이고, 여기서는 「문서로 정리」만 한다 — 같은 업무는 한 번만 문서가 된다.
  */
 export function DocWorkPage() {

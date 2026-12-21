@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「지식 허브」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **2026-12-20 (D-289)**: 새 화면 — 파트 템플릿을 DB 에 두고 함께 고친다.
+> **2026-12-20 (D-290)**: 새 화면 — 파트 템플릿을 DB 에 두고 함께 고친다.
 
 - **파일**: `frontend/src/pages/DocTemplatesPage.tsx` · 하위 화면 탭 `components/documents/DocsNav.tsx` · 훅 `hooks/useDocHub.ts`(`useDocTemplates`·`useSaveDocTemplate`·`useDeleteDocTemplate`) · 기본 템플릿 `components/editor/docTemplates.ts` `DOC_TEMPLATES`
 - **목적 / UX**: 자주 쓰는 문서 틀을 파트가 함께 고친다. 코드에 든 기본 템플릿은 읽기 전용이라 「복사」로 파트 템플릿을 만들어 고친다. 편집기 「템플릿」 메뉴에 파트 템플릿이 먼저 뜨고, 넣을 때마다 사용 횟수가 오른다.

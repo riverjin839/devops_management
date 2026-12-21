@@ -229,7 +229,7 @@ _DATA_IMG_RE = re.compile(
 )
 _MIME_EXT = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/svg+xml": "svg"}
 
-# 편집기 삽입 블록(D-288) — 빈 div 에 data 속성으로 담긴다. Confluence 에는 그림/코드 블록으로 내보낸다.
+# 편집기 삽입 블록(D-289) — 빈 div 에 data 속성으로 담긴다. Confluence 에는 그림/코드 블록으로 내보낸다.
 _EMBED_DIV_RE = re.compile(r'<div\b([^>]*\bdata-(drawio|mermaid|html-embed)\b[^>]*)>\s*</div>', re.IGNORECASE)
 
 

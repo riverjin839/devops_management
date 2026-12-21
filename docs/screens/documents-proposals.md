@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「지식 허브」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **2026-12-20 (D-292)**: 새 화면 — LLM 이 여러 문서를 묶어 새 페이지 초안을 만들고 사람이 승인한다.
+> **2026-12-20 (D-293)**: 새 화면 — LLM 이 여러 문서를 묶어 새 페이지 초안을 만들고 사람이 승인한다.
 
 - **파일**: `frontend/src/pages/DocProposalsPage.tsx` · 훅 `hooks/useDocHub.ts`(`useDocProposals`·`useCreateProposal`·`useReviewProposal`)
 - **목적 / UX**: 고른 문서(최대 12건)만 근거로 요약·SOP·FAQ·장애 회고 초안을 만든다. 초안은 고쳐서 승인해야 문서가 되고(태그 「AI 정리」), 승인하면 메신저 알림 설정을 따른다. 승인한 문서는 원본의 범위를 물려받는다 — 원본이 한 테넌트면 그 테넌트, 원본에 나만 보기가 있거나 테넌트가 섞이면 승인자만 보는 「나만 보기」. LLM 이 없거나 실패하면 「실패」 행과 사유가 남는다.
