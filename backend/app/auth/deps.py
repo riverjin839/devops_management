@@ -96,4 +96,4 @@ def get_tenant_scope(
     """업무·지식 데이터용 — 사용자별 테넌트 가시 범위(``services.tenant_scope.TenantScope``)."""
     from app.services.tenant_scope import TenantScope, user_tenant_ids
 
-    return TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user))
+    return TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user), username=user.username)

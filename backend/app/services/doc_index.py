@@ -25,6 +25,7 @@ from app.models.llm_ops import LlmOpsReport, LlmWikiChunk, LlmWikiDocument, LlmW
 from app.models.sheet import SheetDoc
 from app.models.work_guide import WorkGuide
 from app.services.cluster_access import ClusterScope
+from app.services.guide_access import filter_visible, shown_author
 from app.services.tenant_scope import TenantScope
 
 # 종류별 상한 — 색인은 목록용이라 종류마다 최근 것부터 이만큼만 읽는다.
@@ -49,6 +50,9 @@ def _row(kind: str, id_, title: str, updated_at, origin_url: str, **extra) -> di
         "author": extra.get("author"), "source": extra.get("source"),
         "problem": extra.get("problem"), "updated_at": _iso(updated_at), "open_url": open_url,
         "origin_url": origin_url,
+        # 문서 허브 축(D-287) — 문서(guide)만 값이 있다
+        "doc_type": extra.get("doc_type"), "service_key": extra.get("service_key"),
+        "parent_id": extra.get("parent_id"), "visibility": extra.get("visibility"),
     }
 
 
@@ -58,11 +62,12 @@ def _like(q: Optional[str]) -> Optional[str]:
 
 def _guides(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
             only: Optional[UUID] = None) -> list[dict]:
-    query = ts.apply(db.query(
+    query = filter_visible(ts, db.query(
         WorkGuide.id, WorkGuide.title, WorkGuide.category, WorkGuide.status, WorkGuide.author, WorkGuide.source,
         WorkGuide.confluence_page_id, WorkGuide.confluence_sync_status, WorkGuide.confluence_sync_error,
-        WorkGuide.updated_at,
-    ), WorkGuide.tenant_id)
+        WorkGuide.updated_at, WorkGuide.doc_type, WorkGuide.service_key, WorkGuide.parent_id, WorkGuide.visibility,
+        WorkGuide.show_author, WorkGuide.created_by, WorkGuide.tenant_id,
+    ))
     if only:
         query = query.filter(WorkGuide.id == only)
     if like:
@@ -76,7 +81,9 @@ def _guides(db: Session, ts: TenantScope, cs: ClusterScope, like: Optional[str],
             problem = f"동기화 오류 — {g.confluence_sync_error}" if g.confluence_sync_error else "동기화 오류"
         source = "confluence" if g.confluence_page_id or g.source == "confluence" else "pep"
         out.append(_row("guide", g.id, g.title, g.updated_at, f"/documents/guide/{g.id}", category=g.category,
-                        status=g.status, author=g.author, source=source, problem=problem))
+                        status=g.status, author=shown_author(ts, g), source=source, problem=problem,
+                        doc_type=g.doc_type, service_key=g.service_key,
+                        parent_id=str(g.parent_id) if g.parent_id else None, visibility=g.visibility))
     return out
 
 
@@ -237,7 +244,7 @@ def related(db: Session, ts: TenantScope, cs: ClusterScope, kind: str, raw_id: s
                 dist = other.embedding.cosine_distance(vector).label("d")
                 q = db.query(other.id, dist).filter(other.embedding.isnot(None))
                 if other is WorkGuide:
-                    q = ts.apply(q, other.tenant_id)
+                    q = filter_visible(ts, q)
                 hits = q.order_by(dist.asc()).limit(limit + 1).all()
             except DBAPIError:
                 db.rollback()
@@ -279,8 +286,10 @@ SEARCH_KINDS = tuple(RAG_KIND.values()) + KEYWORD_KINDS
 
 
 def matches_service(row: dict, service: str) -> bool:
-    """서비스 필터 — 문서에 서비스 축이 아직 없어(설계 §7 결정 3) 분류(리포트 클러스터 등)와 제목에서 찾는다."""
+    """서비스 필터 — 문서는 서비스 축(D-287)이 우선, 축이 없는 행은 분류(리포트 클러스터 등)와 제목에서 찾는다."""
     s = service.strip().lower()
+    if row.get("service_key"):
+        return row["service_key"].lower() == s
     return any(s in (row.get(k) or "").lower() for k in ("category", "title"))
 
 

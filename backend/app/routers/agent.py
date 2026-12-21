@@ -169,7 +169,7 @@ async def _retrieve_citations(db: Session, query: str, user: Optional[User] = No
         if user is not None:
             # 가이드·업무 이력·운영 노트는 테넌트 가시 범위로 — auth.deps.get_tenant_scope 와 같은 판정.
             from app.services.tenant_scope import TenantScope, user_tenant_ids
-            tscope = TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user))
+            tscope = TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user), username=user.username)
         return await retrieve_for_chat(db, query, history or [], k=3, tenant_scope=tscope)
     except Exception:  # noqa: BLE001  (RAG 실패가 챗을 막지 않게)
         return [], {}

@@ -3,7 +3,7 @@
  * 여기 없는 엔드포인트는 mock.ts 가 404 로 답한다(화면은 그 영역만 오류/빈 상태로 그린다).
  */
 import type {
-  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary,
+  AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary, DocType,
   HomePrefs, K8sPodsResponse, K8sPodsSummaryResponse, K8sResourceListResponse, LlmCredentialSummary, LlmHealthEntry, LlmSettings, SheetDoc, Workflow,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
   MyAssigneeResponse, Notice, OperationLevelItem, ProjectListResponse, SavedScript, SheetDocSummary,
@@ -233,6 +233,7 @@ const namespaces: K8sResourceListResponse = {
 const guide = (id: string, title: string, category: string, sortOrder: number, parentId: string | null = null) => ({
   id, parentId, title, category, priority: 'medium', status: 'published', author: '김운영', sortOrder,
   content: `<h2>${title}</h2><p>절차와 확인 항목을 정리한다.</p>`, createdAt: T, updatedAt: T,
+  docType: (category === '장애' ? 'incident' : 'sop') as DocType, serviceKey: 'k8s', visibility: 'shared' as const, showAuthor: true,
 });
 const workGuides: WorkGuideListResponse = {
   data: [
@@ -244,6 +245,8 @@ const workGuides: WorkGuideListResponse = {
 const docRow = (kind: DocIndexRow['kind'], id: string, title: string, category: string | null, problem: string | null = null): DocIndexRow => ({
   kind, id, title, category, status: null, author: '김운영', source: 'pep', problem, updatedAt: T,
   openUrl: `/documents/${kind}/${id}`, originUrl: '/documents',
+  docType: kind === 'guide' ? 'sop' : null, serviceKey: kind === 'guide' ? 'k8s' : null,
+  parentId: kind === 'guide' ? 'g1' : null, visibility: kind === 'guide' ? 'shared' : null,
 });
 const docIndex: DocIndexResponse = {
   items: [
@@ -254,6 +257,12 @@ const docIndex: DocIndexResponse = {
   ],
   total: 4,
   problems: 2,
+};
+const guideTree = {
+  data: workGuides.data.map((g) => ({
+    id: g.id, parentId: g.parentId ?? null, title: g.title, docType: g.docType ?? null, serviceKey: g.serviceKey ?? null,
+    status: g.status, visibility: g.visibility, sortOrder: g.sortOrder, updatedAt: g.updatedAt,
+  })),
 };
 const docIndexSummary: DocIndexSummary = {
   kinds: [
@@ -311,6 +320,7 @@ export const FIXTURES: Record<string, unknown> = {
   [`GET /api/v1/k8s/${PROD}/pods`]: pods,
   [`GET /api/v1/k8s/${PROD}/resources/namespaces`]: namespaces,
   'GET /api/v1/work-guides': workGuides,
+  'GET /api/v1/work-guides/tree': guideTree,
   'GET /api/v1/docs/index': docIndex,
   'GET /api/v1/docs/index/summary': docIndexSummary,
   'GET /api/v1/saved-scripts': savedScripts,

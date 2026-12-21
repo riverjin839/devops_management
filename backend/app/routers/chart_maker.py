@@ -29,6 +29,7 @@ from app.models.chart_maker import ChartMakerChart, ChartMakerVersion
 from app.models.cluster import Cluster
 from app.models.user import User
 from app.models.work_guide import WorkGuide
+from app.services.guide_access import filter_visible
 from app.services import audit_logger
 from app.services.chart_maker import (
     KINDS, MAX_DOCS, ChartSourceError, guides_to_docs, list_k8s, prom_call, prometheus_url_for,
@@ -223,7 +224,7 @@ def docs(source: str = Query("pep"), scope_filter: Optional[str] = Query(None, a
     """지식 허브 운영 가이드 → 문서 차트 입력(``ParsedDoc``). scope = 분류(category). 보관(archived) 문서는 뺀다."""
     if source != "pep":
         raise HTTPException(status_code=400, detail=f"PEP 화면에서는 문서 원천 'pep'(지식 허브)만 씁니다: {source}")
-    q = scope.apply(db.query(WorkGuide), WorkGuide.tenant_id).filter(
+    q = filter_visible(scope, db.query(WorkGuide)).filter(
         (WorkGuide.status.is_(None)) | (WorkGuide.status != "archived"))
     if scope_filter:
         q = q.filter(WorkGuide.category == scope_filter)

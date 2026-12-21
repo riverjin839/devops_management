@@ -3,7 +3,6 @@ import { useEditor, EditorContent, Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
-import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
@@ -23,12 +22,27 @@ import {
   Quote, Minus, Link as LinkIcon, Image as ImageIcon,
   Table as TableIcon, AlignLeft, AlignCenter, AlignRight,
   Highlighter, Undo, Redo, Type, LayoutTemplate, FileUp, Palette, Eraser,
-  Info, ChevronRightSquare,
+  Info, ChevronRightSquare, Shapes, Workflow, Code2,
 } from 'lucide-react';
 import { marked } from 'marked';
 import { compressImageFile } from '@/lib/imageCompress';
 import { DOC_TEMPLATES, normalizeTemplateHtml, type DocTemplate } from './docTemplates';
 import { Callout, ToggleBlock } from './blocks';
+import { DrawioBlock, HtmlEmbed, MermaidBlock, ResizableImage } from './embedBlocks';
+import { useDocTemplates } from '@/hooks/useDocHub';
+import { docHubApi } from '@/services/api';
+
+/** 삽입 블록(D-289) — 툴바 「블록」 메뉴와 슬래시 메뉴가 같이 쓴다. */
+const INSERT_BLOCKS = [
+  { type: 'drawioBlock', title: 'draw.io', keywords: ['drawio', 'diagram', '다이어그램', '구성도', '아키텍처'], icon: Shapes },
+  { type: 'mermaidBlock', title: 'Mermaid (UML)', keywords: ['mermaid', 'uml', 'sequence', '시퀀스', '다이어그램'], icon: Workflow },
+  { type: 'htmlEmbed', title: 'HTML', keywords: ['html', 'embed', '임베드', '코드'], icon: Code2 },
+] as const;
+
+/** 블록을 선택(블록 선택이면 그 뒤)에 넣는다 — insertContent 는 선택된 블록을 덮어쓴다. */
+function insertBlock(editor: Editor, type: string) {
+  editor.chain().focus().insertContentAt(editor.state.selection.to, { type }).run();
+}
 
 const EDITOR_BG_KEY = 'k8s:editor-bg';
 const BG_PRESETS = ['#ffffff', '#faf7f0', '#f4f4f5', '#eef2ff', '#ecfdf5', '#1f2937'];
@@ -110,6 +124,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates }: {
   extraTemplates?: DocTemplate[];
 }) {
   const [tplOpen, setTplOpen] = useState(false);
+  // 파트 템플릿(D-290) — 메뉴를 열 때만 받아 온다.
+  const partTemplates = useDocTemplates(tplOpen).data ?? [];
   const [tblOpen, setTblOpen] = useState(false);
   const inTable = editor.isActive('table');
   const setLink = () => {
@@ -348,6 +364,13 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates }: {
       </ToolbarButton>
 
       <Divider />
+      {INSERT_BLOCKS.map((b) => (
+        <ToolbarButton key={b.type} onClick={() => insertBlock(editor, b.type)} title={b.title}>
+          <b.icon className="w-3.5 h-3.5" />
+        </ToolbarButton>
+      ))}
+
+      <Divider />
       {/* 마크다운(.md) 가져오기 — 파일을 읽어 HTML 로 변환 후 커서 위치에 삽입 */}
       <ToolbarButton
         onClick={() => {
@@ -378,7 +401,27 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates }: {
         {tplOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setTplOpen(false)} aria-hidden />
-            <div className="absolute left-0 top-full mt-1 z-50 w-64 rounded-xl border border-border bg-card shadow-lg py-1">
+            <div className="absolute left-0 top-full mt-1 z-50 w-64 max-h-[420px] overflow-y-auto rounded-xl border border-border bg-card shadow-lg py-1">
+              {partTemplates.length > 0 && (
+                <>
+                  <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">파트 템플릿</div>
+                  {partTemplates.map((tpl) => (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => {
+                        editor.chain().focus().insertContent(normalizeTemplateHtml(tpl.html)).run();
+                        setTplOpen(false);
+                        void docHubApi.useTemplate(tpl.id).catch(() => undefined);  // 사용 횟수 — 실패해도 삽입은 끝났다
+                      }}
+                      className="w-full text-left px-3 py-1.5 hover:bg-secondary transition-colors"
+                    >
+                      <div className="text-sm font-medium">{tpl.name}</div>
+                      {tpl.description && <div className="text-xs text-muted-foreground truncate">{tpl.description}</div>}
+                    </button>
+                  ))}
+                </>
+              )}
               <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground">실무 템플릿</div>
               {[...(extraTemplates ?? []), ...DOC_TEMPLATES].map((tpl) => (
                 <button
@@ -458,6 +501,7 @@ const SLASH_ITEMS: SlashItem[] = [
   { title: '콜아웃', keywords: ['callout', 'note', '강조', '콜아웃', '박스'], icon: Info, action: (e) => (e.chain().focus() as any).toggleCallout('info').run() },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   { title: '토글', keywords: ['toggle', 'details', '접기', '토글', '펼치기'], icon: ChevronRightSquare, action: (e) => (e.chain().focus() as any).insertToggle('토글').run() },
+  ...INSERT_BLOCKS.map((b) => ({ title: b.title, keywords: [...b.keywords], icon: b.icon, action: (e: Editor) => insertBlock(e, b.type) })),
 ];
 
 interface SlashState { from: number; query: string; left: number; top: number; }
@@ -540,9 +584,12 @@ export function RichTextEditor({
         openOnClick: false,
         HTMLAttributes: { class: 'text-primary underline cursor-pointer hover:text-primary/80' },
       }),
-      Image.configure({
+      ResizableImage.configure({
         HTMLAttributes: { class: 'max-w-full rounded-lg my-2' },
       }),
+      HtmlEmbed,
+      MermaidBlock,
+      DrawioBlock,
       Placeholder.configure({ placeholder }),
       TaskList,
       TaskItem.configure({ nested: true }),

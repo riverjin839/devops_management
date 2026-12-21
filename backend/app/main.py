@@ -55,6 +55,7 @@ from app.routers import (
     reactions_router,
     sheets_router,
     doc_index_router,
+    doc_hub_router,
     sheets_collab_router,
     chart_maker_router,
     management_server_router,
@@ -1121,6 +1122,18 @@ def _run_migrations():
         _safe_add_column("work_guides", "confluence_sync_status", "VARCHAR(20)")
         _safe_add_column("work_guides", "confluence_sync_error", "TEXT")
         _safe_create_index("ix_work_guides_confluence_page_id", "work_guides", "(confluence_page_id)")
+        # 문서 허브 축(D-287)·공개 범위(D-288)
+        _safe_add_column("work_guides", "doc_type", "VARCHAR(20)")
+        _safe_add_column("work_guides", "service_key", "VARCHAR(64)")
+        _safe_add_column("work_guides", "visibility", "VARCHAR(20) NOT NULL DEFAULT 'shared'")
+        _safe_add_column("work_guides", "show_author", "BOOLEAN NOT NULL DEFAULT TRUE")
+        _safe_add_column("work_guides", "created_by", "VARCHAR(100)")
+        _safe_create_index("ix_work_guides_doc_type", "work_guides", "(doc_type)")
+        _safe_create_index("ix_work_guides_service_key", "work_guides", "(service_key)")
+        _safe_create_index("ix_work_guides_created_by", "work_guides", "(created_by)")
+        # 작업·장애 기록 → 문서(D-292)
+        _safe_add_column("work_guides", "work_item_id", "UUID REFERENCES work_items(id) ON DELETE SET NULL")
+        _safe_create_index("ix_work_guides_work_item_id", "work_guides", "(work_item_id)")
         # 시맨틱 검색용 HNSW 인덱스 — pgvector 미설치 환경이면 로깅만 하고 계속 (fail-open).
         _safe_exec(
             "CREATE INDEX IF NOT EXISTS ix_work_guides_embedding_hnsw "
@@ -2988,6 +3001,7 @@ app.include_router(notices_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(reactions_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(sheets_router, prefix="/api/v1", dependencies=_auth)
 app.include_router(doc_index_router, prefix="/api/v1", dependencies=_auth)
+app.include_router(doc_hub_router, prefix="/api/v1", dependencies=_auth)
 # 함께 편집 WebSocket — 전역 _auth 대신 핸들러가 query token 을 직접 검증(k8s_exec 와 같은 방식).
 app.include_router(sheets_collab_router, prefix="/api/v1")
 app.include_router(chart_maker_router, prefix="/api/v1", dependencies=_auth)
