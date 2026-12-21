@@ -59,7 +59,6 @@ from app.routers.check_results_router import router as check_results_router, ing
 from app.routers.check_definitions_router import router as check_definitions_router
 from app.routers.notifications import router as notifications_router
 from app.routers.lake_services import router as lake_services_router
-from app.routers.bottleneck import router as bottleneck_router
 from app.routers.lake_service_types import router as lake_service_types_router
 from app.routers.service_categories import router as service_categories_router
 from app.routers.projects import router as projects_router
@@ -203,7 +202,6 @@ __all__ = [
     "check_definitions_router",
     "notifications_router",
     "lake_services_router",
-    "bottleneck_router",
     "lake_service_types_router",
     "service_categories_router",
     "cluster_items_router",

@@ -1853,35 +1853,12 @@ export const serviceCategoriesApi = {
   remove: (id: string) => api.delete(`/service-categories/${id}`),
 };
 
-// Pod-to-pod bottleneck analyzer — pod-bottleneck-analyzer PDCA
-import type {
-  BottleneckRun as _BottleneckRun,
-  BottleneckRunListResponse as _BottleneckRunListResponse,
-  BottleneckProbeCatalogEntry as _BottleneckProbeCatalogEntry,
-} from '@/types';
-
-/** 병목 진단 실행(SSE) — fetch+reader 로 소비(`lib/sse.ts` postSse). 본문은 snake_case. */
-export const podBottleneckStreamUrl = '/api/v1/pod-bottleneck/run/stream';
 /** versions SSH 수집의 SSE 버전(D-135) — 호스트가 끝날 때마다 log·step, 마지막에 동기 응답과 같은 result. */
 export type VersionsCollectKind = 'etcd-systemd' | 'kernel-params' | 'kubelet-config' | 'kubeadm-certs' | 'node-nics' | 'containerd-config' | 'nic';
 export const versionsCollectStreamUrl = (clusterId: string, kind: VersionsCollectKind) =>
   `/api/v1/clusters/${clusterId}/collect-${kind}/stream`;
 
 /** 인프라 K8s 동기화·노드 검증(SSE, D-089) — fetch+reader 로 소비. result 이벤트의 `result` 는 snake_case. */
-
-export const podBottleneckApi = {
-  listProbes: () => api.get<_BottleneckProbeCatalogEntry[]>('/pod-bottleneck/probes'),
-  listRuns: (params?: {
-    clusterId?: string;
-    namespace?: string;
-    sourcePod?: string;
-    destPod?: string;
-    offset?: number;
-    limit?: number;
-  }) => api.get<_BottleneckRunListResponse>('/pod-bottleneck/runs', { params }),
-  getRun: (id: string) => api.get<_BottleneckRun>(`/pod-bottleneck/runs/${id}`),
-  deleteRun: (id: string) => api.delete(`/pod-bottleneck/runs/${id}`),
-};
 
 // Batch Jobs API
 export interface BatchJobTypeDescriptor {

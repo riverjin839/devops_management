@@ -43,7 +43,6 @@ import { NodeSshPopupPage } from '@/pages/NodeSshPopupPage';
 import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
-import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
@@ -190,8 +189,8 @@ function AppShell() {
               {/* K8S 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8S 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
                   /k8s-logs·/incident-analysis·/daily-check/review, 2단계: /k8s-rbac·/node-images·/etcdctl)은
-                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
-                  D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
+                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
+                  D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. 터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
               {/* K8S MANAGER — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.
                   클러스터 화면(옛 K8S 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
@@ -211,9 +210,6 @@ function AppShell() {
               {/* 공통 서비스 — 여러 클러스터가 함께 쓰는 LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS 설정·변경 감지 */}
               <Route path="/common-services" element={<CommonServicesPage />} />
 
-              {/* Pod-to-pod bottleneck analyzer (pod-bottleneck-analyzer PDCA) */}
-              <Route path="/pod-bottleneck" element={<RedirectToHub view="bottleneck" />} />
-              <Route path="/pod-bottleneck/:id" element={<PodBottleneckDetailPage />} />
 
               <Route path="/tasks-mgmt" element={<WorkItemBoardPage />} />
               <Route path="/tasks-mgmt/new" element={<WorkItemFormPage />} />
