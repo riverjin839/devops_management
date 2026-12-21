@@ -8066,6 +8066,21 @@ export interface K8sPathChain {
   nodes: { kind: string; label: string; result: K8sPathResult }[];
 }
 export interface K8sPathResponse { kind: string; namespace: string; name: string; chains: K8sPathChain[]; error: string | null }
+export type K8sInvestigateSource = 'relations' | 'events' | 'logs' | 'changes' | 'path';
+export interface K8sInvestigateFinding { title: string; evidence: string; source: K8sInvestigateSource; level: 'crit' | 'warn' | 'info' }
+export interface K8sInvestigateResponse {
+  target: { kind: string; namespace: string; name: string };
+  conclusion: string;
+  severity: 'critical' | 'warning' | 'info' | null;
+  confidence: number | null;
+  analyzedBy: string | null;
+  degraded: boolean;
+  degradedReason: string | null;
+  actions: string[];
+  findings: K8sInvestigateFinding[];
+  errors: string[];
+  investigatedAt: string;
+}
 export interface McpTool { name: string; description: string; allowed: boolean }
 export interface McpSettings {
   enabled: boolean;
