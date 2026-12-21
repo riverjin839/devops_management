@@ -461,9 +461,9 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
                     {th('bond', { rowSpan: 2 })}
                     {th('iface', { rowSpan: 2 })}
                     {th('vendor', { rowSpan: 2 })}
-                    <th colSpan={2} scope="colgroup" className={cn(SHEET_TH, 'border-l border-border text-center')} title="ethtool -g ring 크기 RX / TX">Ring RX/TX</th>
+                    <th colSpan={2} scope="colgroup" className={cn(SHEET_TH, 'border-l text-center')} title="ethtool -g ring 크기 RX / TX">Ring RX/TX</th>
                     {th('ch', { rowSpan: 2, className: 'border-l border-border' })}
-                    <th colSpan={4} scope="colgroup" className={cn(SHEET_TH, 'border-l border-border text-center')}
+                    <th colSpan={4} scope="colgroup" className={cn(SHEET_TH, 'border-l text-center')}
                       title={`본딩 LACP 설정 — 기준 ${data?.expected.lacpRate ?? '—'} · ${data?.expected.hashPolicy ?? '—'}`}>LACP</th>
                     {th('chg', { rowSpan: 2, className: 'border-l border-border' })}
                     {th('link', { rowSpan: 2 })}

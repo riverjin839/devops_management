@@ -1,5 +1,6 @@
 // 시트 편집기의 모달 — 셀 서식(Ctrl+1)·메모·조건부 서식·데이터 유효성·이름 관리자·피벗·차트·PEP 데이터.
 // 각 대화상자는 값만 모아 onApply 로 넘기고, 시트 변경은 편집기(store)가 한다 — 실행 취소 한 번에 되돌아간다.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Trash2 } from 'lucide-react';
 import type { SheetChart, SheetCheck, SheetCond, SheetName, SheetSource, SheetStyle } from '@/types';
@@ -145,8 +146,8 @@ export function CondDialog({ open, range, conds, onClose, onApply }: {
         {list.length === 0 ? <EmptyState title="규칙 없음" /> : (
           <div className="max-h-48 overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
-              <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="px-2 py-1 font-medium">범위</th><th className="px-2 py-1 font-medium">규칙</th><th className="px-2 py-1 font-medium">서식</th><th aria-label="동작" />
+              <thead><tr>
+                <th className={cn(SHEET_TH, 'px-2')}>범위</th><th className={cn(SHEET_TH, 'px-2')}>규칙</th><th className={cn(SHEET_TH, 'px-2')}>서식</th><th className={cn(SHEET_TH, 'px-0')} aria-label="동작" />
               </tr></thead>
               <tbody>
                 {list.map((c, i) => (
@@ -256,8 +257,8 @@ export function NamesDialog({ open, names, suggestRef, onClose, onApply }: {
         {list.length === 0 ? <EmptyState title="정의된 이름 없음" /> : (
           <div className="max-h-56 overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
-              <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
-                <th className="px-2 py-1 font-medium">이름</th><th className="px-2 py-1 font-medium">참조 대상</th><th aria-label="동작" />
+              <thead><tr>
+                <th className={cn(SHEET_TH, 'px-2')}>이름</th><th className={cn(SHEET_TH, 'px-2')}>참조 대상</th><th className={cn(SHEET_TH, 'px-0')} aria-label="동작" />
               </tr></thead>
               <tbody>
                 {list.map((n) => (
@@ -392,7 +393,7 @@ export function PepDataDialog({ open, onClose, load, onApply }: {
               : preview && (
                 <div className="max-h-64 overflow-auto rounded-xl border border-border">
                   <table className="w-full text-xs">
-                    <thead><tr className="border-b border-border text-left text-muted-foreground">{preview.columns.map((c) => <th key={c} className="px-2 py-1 font-medium">{c}</th>)}</tr></thead>
+                    <thead><tr>{preview.columns.map((c) => <th key={c} className={cn(SHEET_TH, 'px-2')}>{c}</th>)}</tr></thead>
                     <tbody>
                       {shown.map((row, i) => (
                               <tr key={i} className="border-b border-border last:border-b-0">{row.map((v, j) => <td key={preview.columns[j]} className="px-2 py-1">{v === null ? '' : String(v)}</td>)}</tr>

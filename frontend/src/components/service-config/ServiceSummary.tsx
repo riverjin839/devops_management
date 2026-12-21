@@ -3,7 +3,7 @@
 import { MacCard } from '@/components/ui/MacCard';
 import { Button } from '@/components/ui/button';
 import { EmptyState, InfoHint, StatusBadge } from '@/components/common';
-import { formatDateTime, formatRelativeTime } from '@/lib/utils';
+import { formatDateTime, formatRelativeTime, cn } from '@/lib/utils';
 import type { ServiceConfigDriftRow, ServiceConfigStatus } from '@/types';
 import { RUN_STATUS } from './runStatus';
 import { nameOf, versionName } from './versionName';
@@ -119,7 +119,7 @@ export function ServiceSummary({ status, canApply, applyHint, onReapply, onOpenH
           titleExtra={<span className="text-xs text-muted-foreground">{status.certExpiry?.length}개 · certs.d</span>}>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead><tr className="text-left text-xs text-muted-foreground"><th className="px-3 py-1.5 font-medium">파일</th><th className="px-3 py-1.5 font-medium">주체</th><th className="px-3 py-1.5 font-medium">노드</th><th className="px-3 py-1.5 font-medium text-right">남은 일</th></tr></thead>
+              <thead><tr><th className={cn(TH, 'px-3')}>파일</th><th className={cn(TH, 'px-3')}>주체</th><th className={cn(TH, 'px-3')}>노드</th><th className={cn(TH, 'px-3 text-right')}>남은 일</th></tr></thead>
               <tbody>
                 {status.certExpiry?.map((r) => (
                   <tr key={`${r.key}|${r.notAfter}`} className="border-t border-border align-top">

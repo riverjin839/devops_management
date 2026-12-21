@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -883,7 +884,7 @@ export function ClusterManagePage() {
                 </colgroup>
                 {/* sticky 헤더 — border-collapse 에서는 sticky 셀의 border 가 사라지므로
                     구분선은 inset box-shadow 로 그린다. 배경은 반투명이면 행이 비쳐 보여 solid. */}
-                <thead className="sticky top-0 z-10 bg-secondary">
+                <thead className="sticky top-0 z-10 bg-card">
                   <tr>
                     {visibleColumns.map((c) => {
                       // 이름·상태·운영레벨은 머리글 클릭으로 정렬 — 다시 누르면 수동(드래그) 순서로 돌아간다.
@@ -892,7 +893,7 @@ export function ClusterManagePage() {
                       return (
                       <th key={c.key}
                         aria-sort={sortKey ? (sorted ? 'ascending' : 'none') : undefined}
-                        className={`relative px-3 py-1.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))] ${c.right ? 'text-right' : ''}`}>
+                        className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))]', c.right && 'text-right')}>
                         {/* 설명은 머리글 글자 hover·포커스(Tooltip) — 열마다 ⓘ 아이콘을 두지 않는다(§12.12.1) */}
                         <Tooltip>
                           <TooltipTrigger
@@ -915,14 +916,14 @@ export function ClusterManagePage() {
                     })}
                     {customFields.map((f) => (
                       <th key={f.id}
-                        className="relative px-3 py-1.5 text-left text-xs font-medium text-muted-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))] border-l border-border"
+                        className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))] border-l')}
                         // 설명이 없으면 빈 title 대신 필드명을 안내 (빈 title 은 툴팁만 깜빡임)
                         title={f.description?.trim() || `커스텀 컬럼: ${f.label}`}>
                         <span className="truncate inline-block max-w-full align-middle">{f.label}</span>
                         <ResizeGrip onMouseDown={(e) => colW.beginResize(`custom_${f.id}`, e)} onDoubleClick={() => colW.autoFit(`custom_${f.id}`)} />
                       </th>
                     ))}
-                    <th className="relative px-3 py-1.5 text-left text-xs font-semibold text-foreground whitespace-nowrap shadow-[inset_0_-1px_0_hsl(var(--border))]" aria-label="동작">
+                    <th className={cn(SHEET_TH, 'relative shadow-[inset_0_-1px_0_hsl(var(--border))]')} aria-label="동작">
                       <ResizeGrip onMouseDown={(e) => colW.beginResize('actions', e)} onDoubleClick={() => colW.autoFit('actions')} />
                     </th>
                   </tr>

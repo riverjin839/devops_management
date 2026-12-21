@@ -1,3 +1,5 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ShipWheel, Key, Play, ShieldAlert, ExternalLink, RotateCw } from 'lucide-react';
@@ -546,21 +548,7 @@ export function K9sPage() {
                 <MacCard title="인증 · 실행" className="space-y-4">
                   <div>
                     <p id={`${f}-auth`} className="block text-sm text-muted-foreground mb-1">인증 방식</p>
-                    <div className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px" role="group" aria-labelledby={`${f}-auth`}>
-                      {(['password', 'key'] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          onClick={() => setAuthMode(m)}
-                          aria-pressed={authMode === m}
-                          className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-xl transition-colors ${
-                            authMode === m ? 'bg-background text-foreground ring-1 ring-border' : 'text-muted-foreground hover:text-foreground'
-                          }`}
-                        >
-                          {m === 'password' ? '비밀번호' : '개인키'}
-                        </button>
-                      ))}
-                    </div>
+                    <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} labelledBy={`${f}-auth`} size="md" fill />
                   </div>
 
                   {authMode === 'password' ? (

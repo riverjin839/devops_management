@@ -1,9 +1,11 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
 import type React from 'react';
 import { ChevronDown, ChevronRight, Key } from 'lucide-react';
 import { ErrorState, SelectClusterEmptyState } from '@/components/common';
 import { cn } from '@/lib/utils';
 import { ClusterNodeGroup } from './ClusterNodeGroup';
-import { INPUT, LABEL, SEG_BTN } from './bulkExecStyles';
+import { INPUT, LABEL } from './bulkExecStyles';
 import { makeKey } from './nodeKey';
 import type { ClusterSection } from './types';
 
@@ -109,13 +111,7 @@ export function TargetAuthSection({
           </div>
           <div>
             <p id={f('authMode')} className={LABEL}>인증 방식</p>
-            <div className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px" role="group" aria-labelledby={f('authMode')}>
-              {(['password', 'key'] as const).map((m) => (
-                <button key={m} type="button" onClick={() => setAuthMode(m)} aria-pressed={authMode === m} className={`flex-1 ${SEG_BTN(authMode === m)}`}>
-                  {m === 'password' ? '비밀번호' : '개인키'}
-                </button>
-              ))}
-            </div>
+            <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} labelledBy={f('authMode')} size="md" fill />
           </div>
           {authMode === 'password' ? (
             <div>

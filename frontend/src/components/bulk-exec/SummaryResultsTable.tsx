@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { AlertTriangle } from 'lucide-react';
 import { DoubleScrollX, ResizeGrip } from '@/components/common';
 import { useColumnWidths } from '@/hooks/useColumnWidths';
@@ -24,18 +26,18 @@ export function SummaryResultsTable({
             <col key={k} style={{ width: `${colW.getWidth(k)}px` }} />
           ))}
         </colgroup>
-        <thead className="bg-muted/30 sticky top-0">
-          <tr className="text-left border-b border-border">
-            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">실행 노드
+        <thead className="sticky top-0 bg-card">
+          <tr>
+            <th className={cn(SHEET_TH, 'relative')}>실행 노드
               <ResizeGrip onMouseDown={(e) => colW.beginResize('node', e)} onDoubleClick={() => colW.autoFit('node')} />
             </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">수행 결과
+            <th className={cn(SHEET_TH, 'relative')}>수행 결과
               <ResizeGrip onMouseDown={(e) => colW.beginResize('status', e)} onDoubleClick={() => colW.autoFit('status')} />
             </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">exit · 소요
+            <th className={cn(SHEET_TH, 'relative')}>exit · 소요
               <ResizeGrip onMouseDown={(e) => colW.beginResize('exit', e)} onDoubleClick={() => colW.autoFit('exit')} />
             </th>
-            <th className="relative px-3 py-2 text-xs font-semibold text-foreground">
+            <th className={cn(SHEET_TH, 'relative')}>
               결과 {globalFilter.trim() ? `(필터: "${globalFilter.length > 20 ? globalFilter.slice(0, 20) + '…' : globalFilter}")` : ''}
               <ResizeGrip onMouseDown={(e) => colW.beginResize('output', e)} onDoubleClick={() => colW.autoFit('output')} />
             </th>

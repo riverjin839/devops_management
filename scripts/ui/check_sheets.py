@@ -16,6 +16,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / "frontend" / "src"
 
+# 표 머리글 칸을 화면에서 직접 조립한 경우(`<th className="…">`·`` className={`…`} `` 에 공용 상수가 없음) — R-4 17차 D-285.
+INLINE_TH = re.compile(r"<th\b(?:[^>{]|\{(?:[^{}]|\{[^{}]*\})*\})*?\bclassName=(\"[^\"]*\"|\{`[^`]*`\})")
 LOCAL_CELL = re.compile(r"^(?:export )?const (?:TH|TD|SHEET_TH|SHEET_TD\w*|TH_CLS|TD_CLS|thCls|tdCls)\s*=\s*['`]", re.M)
 
 # 경로(SRC 기준) → 사유.
@@ -26,23 +28,37 @@ ALLOWED: dict[str, str] = {
     "components/service-config/RegistryHostsPanel.tsx": "좁은 패널 안 text-xs 표 — 촘촘한 변형이 생기면 옮긴다",
 }
 
+# 인라인 `<th className>` 예외(INLINE_TH 만) — 경로 → 사유.
+ALLOWED_TH: dict[str, str] = {
+    **ALLOWED,
+    "pages/WbsFlowPage.tsx": "간트 타임라인 — 날짜 칸마다 오늘·주말 색을 입히는 격자 머리글이지 시트가 아니다",
+    "components/k8s-allocation/primitives.tsx": "할당 화면 촘촘한 칸막이 격자(border·px-1.5·py-0.5) 머리글",
+    "components/k8s-allocation/NamespacesView.tsx": "같은 칸막이 격자의 펼치기 칸",
+    "components/notifications/NotificationPrefsPanel.tsx": "본문 안 묶음 제목 행·행 머리글(scope=row) — 열 머리글이 아니다",
+}
+
 
 def main() -> int:
     bad: list[str] = []
     for p in sorted(list(SRC.rglob("*.ts")) + list(SRC.rglob("*.tsx"))):
         rel = p.relative_to(SRC).as_posix()
-        if rel in ALLOWED:
-            continue
         text = p.read_text(encoding="utf-8")
-        for m in LOCAL_CELL.finditer(text):
-            line = text.count("\n", 0, m.start()) + 1
-            bad.append(f"frontend/src/{rel}:{line}")
+        if rel not in ALLOWED:
+            for m in LOCAL_CELL.finditer(text):
+                bad.append(f"frontend/src/{rel}:{text.count(chr(10), 0, m.start()) + 1}")
+        if rel not in ALLOWED_TH:
+            for m in INLINE_TH.finditer(text):
+                cls = m.group(1)
+                if cls.startswith("{`") and ("${TH}" in cls or "SHEET_TH" in cls):
+                    continue
+                bad.append(f"frontend/src/{rel}:{text.count(chr(10), 0, m.start()) + 1} (인라인 <th>)")
     if bad:
         print("[check-sheets] 실패 — 화면에서 따로 정의한 표 머리글·칸 클래스:")
         for b in bad:
             print(f"  - {b}")
         print("해결: `import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet'` "
-              "(게시판형은 SHEET_TD_TOP) — DESIGN_SYSTEM §12.12.4·D-267.")
+              "(게시판형은 SHEET_TD_TOP), 머리글 칸은 `className={SHEET_TH}`·`cn(SHEET_TH, '배치 클래스')` "
+              "— DESIGN_SYSTEM §12.12.4·D-267·D-285.")
         return 1
     print("[check-sheets] OK — 표 머리글·칸이 공용 시트 상수를 쓴다")
     return 0

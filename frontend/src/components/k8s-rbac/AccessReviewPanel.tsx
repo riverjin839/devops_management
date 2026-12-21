@@ -4,12 +4,13 @@
  * 규칙을 눈으로 읽어 추측하는 것과 다른 값이 나오는 경우가 실제로 있다(다른 바인딩이
  * 겹치거나, 네임스페이스에 별도 정책이 걸려 있을 때). 그래서 SubjectAccessReview 를 쓴다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { AlertTriangle, Check, Play, ShieldCheck, X } from 'lucide-react';
 import { EmptyState, SearchableSelect, useToastSafe } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { useAccessReview } from '@/hooks/useK8sRbac';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import { useRunLog, runLogged } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import type { RbacAccessReviewEntry, RbacServiceAccount } from '@/types';
@@ -130,14 +131,14 @@ export function AccessReviewPanel({ clusterId, serviceAccounts }: Props) {
           <div className="overflow-x-auto border border-border rounded-xl">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="bg-secondary">
-                  <th className="text-left px-3 py-2 text-xs font-semibold text-foreground">
+                <tr>
+                  <th className={SHEET_TH}>
                     확인 항목
                   </th>
                   {matrix.namespaces.map((ns) => (
                     <th
                       key={ns}
-                      className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground font-mono whitespace-nowrap"
+                      className={cn(SHEET_TH, 'font-mono')}
                     >
                       {ns}
                     </th>

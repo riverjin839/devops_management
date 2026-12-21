@@ -1,5 +1,6 @@
 // 실행 결과 패널 — run 을 폴링해 단계 타임라인 + 실시간 로그(로그 보기 토글) + 리소스별 계획/diff 를 보여준다.
 // CLAUDE.md "실행 버튼 = 상세·실시간 로그 + 로그 보기 옵션" 규칙.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight, X } from 'lucide-react';
 import { LogViewer } from '@/components/common';
@@ -29,11 +30,11 @@ function ResultTable({ items }: { items: NsMigItem[] }) {
   return (
     <table className="w-full text-sm">
       <thead>
-        <tr className="text-xs text-muted-foreground border-b border-border">
-          <th className="text-left font-normal px-3 py-1.5">종류</th>
-          <th className="text-left font-normal px-3 py-1.5">이름</th>
-          <th className="text-left font-normal px-3 py-1.5">계획</th>
-          <th className="text-left font-normal px-3 py-1.5">결과</th>
+        <tr>
+          <th className={SHEET_TH}>종류</th>
+          <th className={SHEET_TH}>이름</th>
+          <th className={SHEET_TH}>계획</th>
+          <th className={SHEET_TH}>결과</th>
         </tr>
       </thead>
       <tbody>

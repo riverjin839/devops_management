@@ -1,4 +1,5 @@
 // xlsx·csv 가져오기 — 파일 → 미리보기(호환 보고서) → 가져오기. 실행 로그 없음, 실패는 오류 토스트.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useRef, useState } from 'react';
 import { FileSpreadsheet, Loader2 } from 'lucide-react';
 import type { SheetDoc, SheetImportReport } from '@/types';
@@ -126,11 +127,11 @@ export function SheetImportDialog({ open, onClose, target, onImported, beforeImp
             <div className="overflow-hidden rounded-xl border border-border">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                    <th className="px-3 py-1.5 font-medium">시트</th>
-                    <th className="px-3 py-1.5 text-right font-medium">셀</th>
-                    <th className="px-3 py-1.5 text-right font-medium">수식</th>
-                    <th className="px-3 py-1.5 text-right font-medium">병합</th>
+                  <tr>
+                    <th className={SHEET_TH}>시트</th>
+                    <th className={cn(SHEET_TH, 'text-right')}>셀</th>
+                    <th className={cn(SHEET_TH, 'text-right')}>수식</th>
+                    <th className={cn(SHEET_TH, 'text-right')}>병합</th>
                   </tr>
                 </thead>
                 <tbody>

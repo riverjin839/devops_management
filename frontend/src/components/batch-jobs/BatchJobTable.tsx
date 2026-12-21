@@ -1,4 +1,6 @@
 // frontend/src/components/batch-jobs/BatchJobTable.tsx
+import { SHEET_TH } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import type { BatchJob } from '@/services/api';
 import type { Cluster } from '@/types';
@@ -64,7 +66,7 @@ function SortHeader({
   const Icon = !active ? ArrowUpDown : current.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
     <th
-      className={`px-3 py-2 text-left text-xs font-semibold text-muted-foreground bg-secondary/40 ${widthClass}`}
+      className={cn(SHEET_TH, widthClass)}
       aria-sort={active ? (current.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
     >
       <button
@@ -108,9 +110,9 @@ export function BatchJobTable({
       <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
           <thead>
-            <tr className="border-b border-border">
+            <tr>
               {selectable && (
-                <th className="w-9 px-3 py-2 bg-secondary/40">
+                <th className={cn(SHEET_TH, 'w-9')}>
                   <input
                     type="checkbox"
                     checked={allSelected}
@@ -123,18 +125,18 @@ export function BatchJobTable({
               <SortHeader label="상태" sortKey="status" current={sort} onChange={onSortChange} widthClass="w-[100px]" />
               <SortHeader label="잡" sortKey="name" current={sort} onChange={onSortChange} />
               {clusterMap && (
-                <th className="px-3 py-2 text-left text-xs font-semibold text-foreground bg-secondary/40 w-[110px]">
+                <th className={cn(SHEET_TH, 'w-[110px]')}>
                   클러스터
                 </th>
               )}
-              <th className="px-3 py-2 text-left text-xs font-semibold text-foreground bg-secondary/40 w-[120px]">
+              <th className={cn(SHEET_TH, 'w-[120px]')}>
                 타입
               </th>
-              <th className="px-3 py-2 text-left text-xs font-semibold text-foreground bg-secondary/40 w-[110px]">
+              <th className={cn(SHEET_TH, 'w-[110px]')}>
                 cron
               </th>
               <SortHeader label="최근 실행" sortKey="lastRunAt" current={sort} onChange={onSortChange} widthClass="w-[120px]" />
-              <th className="px-3 py-2 text-left text-xs font-semibold text-foreground bg-secondary/40 w-[60px]">
+              <th className={cn(SHEET_TH, 'w-[60px]')}>
                 실행
               </th>
             </tr>

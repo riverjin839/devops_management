@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { AlertTriangle, Check, GitCompare, Plus, Trash2 } from 'lucide-react';
 import { DoubleScrollX, ResizeGrip } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
@@ -108,24 +109,24 @@ export function CidrCompareCard({
             ))}
           </colgroup>
           <thead>
-            <tr className="bg-muted/40 border-b border-border">
-              <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
+            <tr>
+              <th className={cn(SHEET_TH, 'relative')}>
                 이름
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('label', e)} onDoubleClick={() => compareColW.autoFit('label')} />
               </th>
-              <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
+              <th className={cn(SHEET_TH, 'relative')}>
                 네트워크
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('network', e)} onDoubleClick={() => compareColW.autoFit('network')} />
               </th>
-              <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
+              <th className={cn(SHEET_TH, 'relative')}>
                 마스크
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('mask', e)} onDoubleClick={() => compareColW.autoFit('mask')} />
               </th>
-              <th className="relative text-right py-2 px-3 text-foreground font-semibold text-xs">
+              <th className={cn(SHEET_TH, 'relative text-right')}>
                 사용 가능
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('hosts', e)} onDoubleClick={() => compareColW.autoFit('hosts')} />
               </th>
-              <th className="relative text-left py-2 px-3 text-foreground font-semibold text-xs">
+              <th className={cn(SHEET_TH, 'relative')}>
                 겹침 상대
                 <ResizeGrip onMouseDown={(e) => compareColW.beginResize('overlap', e)} onDoubleClick={() => compareColW.autoFit('overlap')} />
               </th>

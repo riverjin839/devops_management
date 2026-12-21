@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useState } from 'react';
 import { Loader2, Plus, Radar, RefreshCw, Trash2 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
@@ -117,17 +118,17 @@ export function AnalysisScopePanel() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-xs text-muted-foreground border-b border-border">
-                <th className="text-left px-3 py-2 font-medium">on</th>
-                <th className="text-left px-3 py-2 font-medium">우선순위</th>
-                <th className="text-left px-3 py-2 font-medium">클러스터</th>
-                <th className="text-left px-3 py-2 font-medium">네임스페이스</th>
-                <th className="text-left px-3 py-2 font-medium">Reason 패턴</th>
-                <th className="text-left px-3 py-2 font-medium">심각도≥</th>
-                <th className="text-left px-3 py-2 font-medium">시간당</th>
-                <th className="text-left px-3 py-2 font-medium">로그</th>
-                <th className="text-left px-3 py-2 font-medium">알림</th>
-                <th className="px-3 py-2">
+              <tr>
+                <th className={SHEET_TH}>on</th>
+                <th className={SHEET_TH}>우선순위</th>
+                <th className={SHEET_TH}>클러스터</th>
+                <th className={SHEET_TH}>네임스페이스</th>
+                <th className={SHEET_TH}>Reason 패턴</th>
+                <th className={SHEET_TH}>심각도≥</th>
+                <th className={SHEET_TH}>시간당</th>
+                <th className={SHEET_TH}>로그</th>
+                <th className={SHEET_TH}>알림</th>
+                <th className={SHEET_TH}>
                   <span className="sr-only">삭제</span>
                 </th>
               </tr>

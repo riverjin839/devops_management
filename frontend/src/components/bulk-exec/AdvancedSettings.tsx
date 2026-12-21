@@ -1,5 +1,6 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { ChevronRight, Zap } from 'lucide-react';
-import { LABEL, SMALL_INPUT, SEG_BTN } from './bulkExecStyles';
+import { LABEL, SMALL_INPUT } from './bulkExecStyles';
 
 /** 고급 설정 — 실행 방식·제한 시간·묶음 */
 export function AdvancedSettings({
@@ -32,13 +33,8 @@ export function AdvancedSettings({
       <div className="mt-2 space-y-3">
         <div>
           <p id={f('modeLabel')} className={LABEL}>실행 방식</p>
-          <div className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px" role="group" aria-labelledby={f('modeLabel')}>
-            {(['parallel', 'sequential'] as const).map((m) => (
-              <button key={m} type="button" onClick={() => setMode(m)} aria-pressed={mode === m} className={`flex-1 ${SEG_BTN(mode === m)}`}>
-                {m === 'parallel' ? <><Zap className="w-3 h-3 inline mr-1" aria-hidden />병렬</> : '순차'}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={mode} onChange={setMode} labelledBy={f('modeLabel')} size="md" fill
+            options={[['parallel', <><Zap className="w-3 h-3" aria-hidden />병렬</>], ['sequential', '순차']] as const} />
         </div>
         <div className="grid grid-cols-2 gap-2">
           {mode === 'parallel' && (

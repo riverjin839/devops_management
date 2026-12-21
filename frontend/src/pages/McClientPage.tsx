@@ -1,3 +1,5 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -283,16 +285,7 @@ export function McClientPage() {
                       </div>
                       <div>
                         <p id={f('authLabel')} className={LABEL}>인증 방식</p>
-                        <div role="group" aria-labelledby={f('authLabel')} className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px">
-                          {(['password', 'key'] as const).map((m) => (
-                            <button key={m} type="button" aria-pressed={authMode === m} onClick={() => setAuthMode(m)}
-                              className={`flex-1 px-2 py-1.5 text-sm font-medium rounded-xl transition-colors ${
-                                authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                              }`}>
-                              {m === 'password' ? '비밀번호' : '개인키'}
-                            </button>
-                          ))}
-                        </div>
+                        <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} labelledBy={f('authLabel')} size="md" fill />
                       </div>
                       {authMode === 'password' ? (
                         <div>

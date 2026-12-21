@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo } from 'react';
 import { Pencil, Server, Tag } from 'lucide-react';
 import { EmptyState } from '@/components/common';
@@ -53,14 +55,14 @@ function NodeView({
   return (
     <MacCard bodyPadding="p-0" className="overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-muted/20">
+        <thead>
           <tr>
-            {showCluster && <th className="text-left px-4 py-3 font-semibold text-foreground w-40">클러스터</th>}
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-48">노드</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-32">역할</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-24">상태</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground">라벨</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-20">작업</th>
+            {showCluster && <th className={cn(SHEET_TH, 'px-4 w-40')}>클러스터</th>}
+            <th className={cn(SHEET_TH, 'px-4 w-48')}>노드</th>
+            <th className={cn(SHEET_TH, 'px-4 w-32')}>역할</th>
+            <th className={cn(SHEET_TH, 'px-4 w-24')}>상태</th>
+            <th className={cn(SHEET_TH, 'px-4')}>라벨</th>
+            <th className={cn(SHEET_TH, 'px-4 w-20')}>작업</th>
           </tr>
         </thead>
         <tbody>
@@ -163,12 +165,12 @@ function LabelView({
   return (
     <MacCard bodyPadding="p-0" className="overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-muted/20">
+        <thead>
           <tr>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-12">#</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground">라벨(키=값)</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-16">노드 수</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground">적용된 노드</th>
+            <th className={cn(SHEET_TH, 'px-4 w-12')}>#</th>
+            <th className={cn(SHEET_TH, 'px-4')}>라벨(키=값)</th>
+            <th className={cn(SHEET_TH, 'px-4 w-16')}>노드 수</th>
+            <th className={cn(SHEET_TH, 'px-4')}>적용된 노드</th>
           </tr>
         </thead>
         <tbody>

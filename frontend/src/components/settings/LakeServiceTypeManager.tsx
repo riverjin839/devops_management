@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { Plus, Pencil, Trash2, Lock, AlertCircle, X, Loader2 } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
@@ -117,17 +118,17 @@ export function LakeServiceTypeManager({ domain }: { domain: ServiceDomain }) {
       {!isLoading && rows.length > 0 && (
         <div className="border border-border rounded-xl overflow-hidden">
           <table className="w-full text-sm">
-            <thead className="text-sm text-foreground bg-muted/40 font-semibold">
+            <thead>
               <tr>
-                <th className="px-3 py-2 text-left font-medium">아이콘</th>
-                <th className="px-3 py-2 text-left font-medium">slug</th>
-                <th className="px-3 py-2 text-left font-medium">label</th>
-                <th className="px-3 py-2 text-left font-medium">카테고리</th>
-                <th className="px-3 py-2 text-left font-medium">default_path</th>
-                <th className="px-3 py-2 text-center font-medium">유형</th>
-                <th className="px-3 py-2 text-center font-medium">활성</th>
-                <th className="px-3 py-2 text-center font-medium">정렬</th>
-                <th className="px-3 py-2 text-center font-medium">액션</th>
+                <th className={SHEET_TH}>아이콘</th>
+                <th className={SHEET_TH}>slug</th>
+                <th className={SHEET_TH}>label</th>
+                <th className={SHEET_TH}>카테고리</th>
+                <th className={SHEET_TH}>default_path</th>
+                <th className={cn(SHEET_TH, 'text-center')}>유형</th>
+                <th className={cn(SHEET_TH, 'text-center')}>활성</th>
+                <th className={cn(SHEET_TH, 'text-center')}>정렬</th>
+                <th className={cn(SHEET_TH, 'text-center')}>액션</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">

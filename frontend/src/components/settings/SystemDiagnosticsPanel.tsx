@@ -6,6 +6,7 @@
  * 섹션마다 따로 수집되고 실패한 섹션은 "수집 실패" 로만 보인다(나머지는 계속 보인다).
  * 판정 근거(임계값)는 서버 응답의 `thresholds` 를 그대로 보여 준다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -14,7 +15,7 @@ import { RefreshCw } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { systemDiagnosticsApi } from '@/services/api';
-import { formatApiError, parseUTC } from '@/lib/utils';
+import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { serverErrorsPath } from '@/lib/requestId';
 import type { DiagStatus, SystemDiagnostics } from '@/types';
 
@@ -157,11 +158,11 @@ function PodsCard({ data }: { data: SystemDiagnostics }) {
       {pods.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-foreground text-left font-semibold">
-              <tr className="border-b border-border">
-                <th className="py-1 pr-2">파드</th><th className="py-1 pr-2">버전</th><th className="py-1 pr-2">기동</th>
-                <th className="py-1 pr-2">부팅 소요</th><th className="py-1 pr-2">메모리</th><th className="py-1 pr-2">부팅 문제</th>
-                <th className="py-1 pr-2">마지막 신호</th>
+            <thead>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>파드</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>버전</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>기동</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>부팅 소요</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>메모리</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>부팅 문제</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>마지막 신호</th>
               </tr>
             </thead>
             <tbody>

@@ -1,4 +1,5 @@
 // 차트메이커 목록 — 시트형 표(행 = 저장한 차트). 새 차트·삭제.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CandlestickChart, Plus, Search, Trash2 } from 'lucide-react';
@@ -84,14 +85,14 @@ export function ChartMakerPage() {
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full min-w-[820px] text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="px-4 py-2.5 font-medium">제목</th>
-                  <th className="px-3 py-2.5 font-medium">유형</th>
-                  <th className="px-3 py-2.5 font-medium">클러스터</th>
-                  <th className="px-3 py-2.5 text-right font-medium">버전</th>
-                  <th className="px-3 py-2.5 font-medium">수정자</th>
-                  <th className="px-3 py-2.5 font-medium">수정일</th>
-                  <th className="px-3 py-2.5" aria-label="행 동작" />
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-4')}>제목</th>
+                  <th className={SHEET_TH}>유형</th>
+                  <th className={SHEET_TH}>클러스터</th>
+                  <th className={cn(SHEET_TH, 'text-right')}>버전</th>
+                  <th className={SHEET_TH}>수정자</th>
+                  <th className={SHEET_TH}>수정일</th>
+                  <th className={SHEET_TH} aria-label="행 동작" />
                 </tr>
               </thead>
               <tbody>

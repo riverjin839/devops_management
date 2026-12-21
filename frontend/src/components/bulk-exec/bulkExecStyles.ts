@@ -17,6 +17,3 @@ export const STATUS_META: Record<BulkExecResultItem['status'], { label: string; 
 export const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 export const SMALL_INPUT = cn(fieldClass, 'w-full h-8 px-2 text-sm');
 export const LABEL = 'block text-sm text-muted-foreground mb-1';
-export const SEG_BTN = (on: boolean) => `px-2 py-1.5 text-sm font-medium rounded-xl transition-colors ${
-  on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-}`;

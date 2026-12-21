@@ -1,8 +1,9 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { X, Terminal, AlertTriangle, XCircle, CheckCircle, History } from 'lucide-react';
 import type { Playbook } from '@/types';
 import { DoubleScrollX, LogViewer, useModalA11y } from '@/components/common';
 import { StatusBadge, statusToVariant } from '@/components/common';
-import { parseUTC } from '@/lib/utils';
+import { parseUTC, cn } from '@/lib/utils';
 import { usePlaybookRuns } from '@/hooks/usePlaybook';
 
 interface PlaybookLogDialogProps {
@@ -114,14 +115,14 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
               <SectionTitle title="호스트별 결과" />
               <DoubleScrollX className="rounded-lg border border-border">
                 <table className="w-full text-sm">
-                  <thead className="bg-secondary/50">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-1.5 text-left font-medium">호스트</th>
-                      <th className="px-3 py-1.5 text-right font-medium">정상</th>
-                      <th className="px-3 py-1.5 text-right font-medium">변경</th>
-                      <th className="px-3 py-1.5 text-right font-medium">실패</th>
-                      <th className="px-3 py-1.5 text-right font-medium">접속 불가</th>
-                      <th className="px-3 py-1.5 text-right font-medium">건너뜀</th>
+                      <th className={SHEET_TH}>호스트</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>정상</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>변경</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>실패</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>접속 불가</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>건너뜀</th>
                     </tr>
                   </thead>
                   <tbody className="font-mono">
@@ -172,14 +173,14 @@ export function PlaybookLogDialog({ playbook, onClose }: PlaybookLogDialogProps)
               <SectionTitle icon={History} title={`이전 실행 이력 (${runHistory.length}건)`} />
               <DoubleScrollX className="rounded-lg border border-border">
                 <table className="w-full text-sm">
-                  <thead className="bg-secondary/50">
+                  <thead>
                     <tr>
-                      <th className="px-3 py-1.5 text-left font-medium">시각</th>
-                      <th className="px-3 py-1.5 text-left font-medium">상태</th>
-                      <th className="px-3 py-1.5 text-left font-medium">트리거</th>
-                      <th className="px-3 py-1.5 text-left font-medium">실행자</th>
-                      <th className="px-3 py-1.5 text-right font-medium">소요시간</th>
-                      <th className="px-3 py-1.5 text-left font-medium">메시지</th>
+                      <th className={SHEET_TH}>시각</th>
+                      <th className={SHEET_TH}>상태</th>
+                      <th className={SHEET_TH}>트리거</th>
+                      <th className={SHEET_TH}>실행자</th>
+                      <th className={cn(SHEET_TH, 'text-right')}>소요시간</th>
+                      <th className={SHEET_TH}>메시지</th>
                     </tr>
                   </thead>
                   <tbody>

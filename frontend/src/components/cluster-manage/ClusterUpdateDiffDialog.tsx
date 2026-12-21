@@ -75,7 +75,7 @@ export function ClusterUpdateDiffDialog({
                   <th scope="col" className={cn(SHEET_TH, 'pl-5')}>필드</th>
                   <th scope="col" className={SHEET_TH}>지금</th>
                   <th scope="col" className={SHEET_TH}><span className="sr-only">변경 방향</span></th>
-                  <th scope="col" className={cn(SHEET_TH, 'pr-5')}>수집값</th>
+                  <th scope="col" className={cn(SHEET_TH, 'pl-0 pr-5')}>수집값</th>
                 </tr>
               </thead>
               <tbody>
