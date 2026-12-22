@@ -2715,6 +2715,8 @@ export const nodeMetricsApi = {
     api.get<import('@/types').NodeHealthEvents>(`/node-metrics/clusters/${clusterId}/health/events`, { params: { node: node || undefined, before } }),
   alerts: () => api.get<import('@/types').NodeAlertSettings>('/node-metrics/alerts'),
   saveAlerts: (body: import('@/types').NodeAlertSettings) => api.put<import('@/types').NodeAlertSettings>('/node-metrics/alerts', body),
+  agentDefaults: () => api.get<import('@/types').NodeAgentDefaults>('/node-params/settings'),
+  saveAgentDefaults: (body: import('@/types').NodeAgentDefaults) => api.put<import('@/types').NodeAgentDefaults>('/node-params/settings', body),
   manifest: (clusterId: string) => api.get<{ yaml: string }>(`/node-params/clusters/${clusterId}/manifest`),
 };
 

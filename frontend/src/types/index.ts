@@ -7114,6 +7114,7 @@ export interface NodeMetricDef extends NodeMetricInput, NodeMetricOwned {}
 export interface NodeMetricSourceInput { name: string; command: string; description: string }
 export interface NodeMetricSource extends NodeMetricSourceInput, NodeMetricOwned { /** 이 읽기를 쓰는 메트릭 수. */ used: number }
 export interface NodeMetricSettings { enabled: boolean; historyHours: number; intervalSec: number }
+export interface NodeAgentDefaults { agentImage: string; agentNamespace: string; ingestBaseUrl: string; tlsVerify: boolean }
 export interface NodeMetricDefinitions {
   areas: { key: string; label: string }[];
   metrics: NodeMetricDef[];
