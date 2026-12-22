@@ -94,6 +94,11 @@ def test_range_average_hold_and_gap(db, cluster):
     assert ranged(db, cluster, 'node_metric{metric="cpu_percent",node="w1"}', end=59, step=15)["cpu_percent", "w1", ""] == {0: 0, 15: 0, 30: 0, 45: 0}
 
 
+def test_range_ignores_samples_after_end(db, cluster):
+    # 300초 칸의 보고는 305초에 왔다 — 기간 밖이라 쓰지 않고 직전 칸을 잇는다
+    assert ranged(db, cluster, 'node_metric{metric="cpu_percent",node="w1"}', end=300)["cpu_percent", "w1", ""] == {0: 0, 60: 10, 120: 20, 180: 30, 240: 40, 300: 40}
+
+
 def test_aggregate_and_matchers(db, cluster):
     assert ranged(db, cluster, 'avg(node_metric{metric="cpu_percent"})')[()][60] == 30
     assert ranged(db, cluster, 'max by (node) (node_metric{metric="utilization"})') == {("w1",): {t: 3 for t in range(0, 601, 60)}}

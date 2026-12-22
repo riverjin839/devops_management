@@ -141,10 +141,10 @@ def query_range(db: Session, cluster_id: UUID, expr: str, start: float, end: flo
     rows = db.execute(text("""
         SELECT s.node, i.key, floor(extract(epoch FROM s.at - :start) / :step)::int AS slot, avg(i.value::float8)
         FROM node_metric_samples s, jsonb_each_text(s.values -> :metric) i
-        WHERE s.cluster_id = :cluster AND s.at >= :since AND s.at < :until
+        WHERE s.cluster_id = :cluster AND s.at >= :since AND s.at <= :until
         GROUP BY 1, 2, 3 ORDER BY 1, 2, 3
     """), {"metric": q.metric, "cluster": cluster_id, "start": _utc(start), "step": step,
-           "since": _utc(start - stale), "until": _utc(start + n * step)}, execution_options={"stream_results": True})
+           "since": _utc(start - stale), "until": _utc(end)}, execution_options={"stream_results": True})
     hold = max(1, int(-(-stale // step)))
     series = (({"metric": q.metric, "node": node, "instance": instance}, _hold([(r[2], r[3]) for r in group], hold, n))
               for (node, instance), group in groupby(rows, key=lambda r: (r[0], r[1])))
