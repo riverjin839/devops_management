@@ -241,6 +241,7 @@ airgap overlay 는 앱 Secret(`k8s-monitor-secret`)을 렌더링하지 않는다
 | 기존 Secret 의 SECRET_KEY 가 약함 (예전 overlay 의 `airgap-secret-key-change-this`) | 배포를 멈춘다. `ROTATE_SECRET_KEY=1` 로 다시 실행하면 SECRET_KEY 만 새로 만들고 파드를 재시작한다 |
 
 - **SECRET_KEY 를 바꾸면** 로그인이 풀리고, 화면에 저장한 자격증명(Jira·Isilon·LLM 키 등 — SECRET_KEY 로 암호화)은 다시 입력해야 한다.
+- **노드 에이전트 토큰**(`NODE_PARAM_INGEST_TOKEN`)도 `deploy`·`all` 이 없을 때만 만들어 넣는다(예전에 만든 Secret 포함). 값 확인은 [`NODE_AGENT_GUIDE.md`](NODE_AGENT_GUIDE.md).
 - 값은 클러스터에만 있다. 재설치·이관에 대비해 `kubectl get secret k8s-monitor-secret -n k8s-monitor -o yaml` 로 백업해 둔다.
 - `kubectl apply -k deploy/k8s/overlays/airgap` 를 직접 쓸 때는 위 Secret 을 먼저 만들어야 한다(없으면 파드가 `CreateContainerConfigError`).
   이때 `kustomization.yaml` 의 예시 레지스트리 주소(`registry.company.internal:5000`)도 실제 주소로 바꾼다. `deploy-airgap.sh` 는 적용할 때 `REGISTRY` 값으로 바꿔 준다.
@@ -288,7 +289,7 @@ bash scripts/deploy/deploy-airgap.sh save      # images/node-agent.tar.gz 포함
 ```
 
 - 예전 Python 에이전트(backend 이미지)만 쓰면 `SKIP_NODE_AGENT=1` 로 건너뛸 수 있습니다. 이미지가 없거나 pull 이 실패해도 나머지 흐름은 계속 진행합니다(경고만).
-- 반입 뒤 PEP 화면(K8s 허브 ▸ 점검 ▸ OS 파라미터 감시 ▸ 에이전트 설치)의 **에이전트 이미지** 를 `${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG}` 로 바꿔 매니페스트를 받습니다.
+- 반입 뒤 매니페스트의 `image` 를 `${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG}` 로 바꿔 설치합니다([`NODE_AGENT_GUIDE.md`](NODE_AGENT_GUIDE.md)).
   이미지를 backend 이미지로 두면 Python 에이전트 방식으로 렌더됩니다. 전환 절차는 `deploy/k8s/node-param-agent/README.md` 의 "Python → Rust 전환(canary)".
 
 폐쇄망에서:
@@ -371,6 +372,7 @@ DATABASE_URL=postgresql://postgres:<DATABASE_PASSWORD>@prod-postgres:5432/k8s_mo
 REDIS_URL=redis://prod-redis:6379/0
 CELERY_BROKER_URL=redis://prod-redis:6379/0
 CELERY_RESULT_BACKEND=redis://prod-redis:6379/0
+NODE_PARAM_INGEST_TOKEN=<openssl rand -hex 32 — 노드 에이전트를 쓸 때만>
 ```
 
 ```bash
@@ -526,6 +528,7 @@ Secret 에 넣을 키 — 차트 `templates/secret.yaml` 이 만드는 키와 �
 | `DATABASE_URL` | `postgresql://<user>:<password>@postgres:5432/k8s_monitor` |
 | `REDIS_URL` · `CELERY_BROKER_URL` · `CELERY_RESULT_BACKEND` | `redis://redis:6379/0` |
 | `SUPERPOD_INGEST_TOKEN` · `SLACK_WEBHOOK_URL` · `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASSWORD` · `SMTP_FROM` · `SMTP_USE_TLS` | 쓰지 않으면 빈 값 |
+| `NODE_PARAM_INGEST_TOKEN` | 노드 에이전트를 쓸 때만 ([`NODE_AGENT_GUIDE.md`](NODE_AGENT_GUIDE.md)) |
 | `LLM_API_KEY` | `llm.apiKey` 를 쓰던 경우만 |
 
 ```bash

@@ -26,7 +26,7 @@ SKIP_OLLAMA="${SKIP_OLLAMA:-}"
 #   NODE_AGENT_SOURCE_IMAGE=ghcr.io/riverjin839/devops_management/node-agent:<릴리스 버전>
 # 처럼 공개 이미지를 지정해 pull+retag 하는 것이 기본 경로다(릴리스 1.106.0 이상에서 제공).
 # 지정하지 않으면 agent-rs/ 를 직접 빌드한다(인터넷 필요). SKIP_NODE_AGENT=1 이면 건너뛴다(예전 Python 에이전트만 쓰는 경우).
-# 반입 후 PEP 화면(OS 파라미터 감시 ▸ 에이전트 설치)의 에이전트 이미지를 ${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG} 로 바꾼다.
+# 반입 후 PEP 화면(노드 ▸ 메트릭 ▸ 설정)의 매니페스트에서 image 를 ${REGISTRY}/k8s-monitor/node-agent:${IMAGE_TAG} 로 바꾼다.
 NODE_AGENT_SOURCE_IMAGE="${NODE_AGENT_SOURCE_IMAGE:-}"
 SKIP_NODE_AGENT="${SKIP_NODE_AGENT:-}"
 
@@ -448,7 +448,9 @@ update_kustomization() {
 # 6. 앱 Secret — 저장소에 값을 두지 않고 설치 시 만든다
 # ============================================
 APP_SECRET_NAME="k8s-monitor-secret"
+INGEST_TOKEN_KEY="NODE_PARAM_INGEST_TOKEN"
 _secret_key_rotated=""
+_ingest_token_added=""
 
 # backend main.py _assert_secret_key_is_safe 와 같은 기준(DEBUG=false 면 이 키로는 기동하지 않는다)
 is_weak_secret_key() {
@@ -528,6 +530,20 @@ ensure_app_secret() {
     echo -e "  ${GREEN}✓ Secret ${APP_SECRET_NAME} 생성 — 값은 클러스터에만 있다(백업: kubectl get secret ${APP_SECRET_NAME} -n ${NAMESPACE} -o yaml)${NC}"
 }
 
+# 노드 에이전트 보고 수신 토큰. 이 키가 생기기 전에 만든 Secret 에도 채워 준다. 이미 있으면 에이전트들이 쓰는 값이므로 바꾸지 않는다.
+ensure_ingest_token() {
+    local current
+    current="$(kubectl get secret "${APP_SECRET_NAME}" -n "${NAMESPACE}" -o jsonpath="{.data.${INGEST_TOKEN_KEY}}")"
+    if [ -n "${current}" ]; then
+        return
+    fi
+    kubectl patch secret "${APP_SECRET_NAME}" -n "${NAMESPACE}" --type merge \
+        -p "{\"stringData\":{\"${INGEST_TOKEN_KEY}\":\"$(random_alnum 48)\"}}" >/dev/null
+    _ingest_token_added=1
+    echo -e "  ${GREEN}✓ ${INGEST_TOKEN_KEY} 생성 — 노드 에이전트 Secret 에 같은 값을 넣는다. 확인:${NC}"
+    echo "    kubectl get secret ${APP_SECRET_NAME} -n ${NAMESPACE} -o jsonpath='{.data.${INGEST_TOKEN_KEY}}' | base64 -d"
+}
+
 # ============================================
 # 7. K8s 배포
 # ============================================
@@ -538,6 +554,7 @@ deploy() {
     kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
 
     ensure_app_secret
+    ensure_ingest_token
 
     # 배포
     # overlay 의 postgres·redis·모니터링 이미지는 예시 레지스트리 주소로 적혀 있다 — 적용할 때만 실제 주소로 바꾼다.
@@ -545,9 +562,11 @@ deploy() {
         | sed "s#registry\.company\.internal:5000/#${REGISTRY}/#g" \
         | kubectl apply -f -
 
-    # 바뀐 SECRET_KEY 는 파드가 다시 떠야 읽힌다(스펙이 같으면 apply 만으로는 재시작되지 않는다)
+    # 바뀐 Secret 값은 파드가 다시 떠야 읽힌다(스펙이 같으면 apply 만으로는 재시작되지 않는다)
     if [ -n "${_secret_key_rotated}" ]; then
         kubectl rollout restart deployment -n "${NAMESPACE}"
+    elif [ -n "${_ingest_token_added}" ]; then
+        kubectl rollout restart deployment/backend -n "${NAMESPACE}"
     fi
 
     echo ""
