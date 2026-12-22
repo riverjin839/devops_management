@@ -1306,7 +1306,7 @@ async def run_kubelet(db: Session, cluster: Cluster, run: ServiceConfigApplyRun,
                     .filter(ClusterConfigSnapshot.cluster_id == cluster.id, ClusterConfigSnapshot.component == comp)
                     .order_by(ClusterConfigSnapshot.collected_at.desc()).first())
             data = {**((last.data or {}) if last else {"source": "ssh", "host": r["host"], "config_file": cfg["kubelet_config"]}),
-                    "config_content": content, "collected_at": now.isoformat()}
+                    "source": "apply", "config_content": content, "collected_at": now.isoformat()}
             changed |= W.store_and_watch(db, cluster, comp, "kubelet", None, data, now, "apply")
         if changed:
             db.commit()

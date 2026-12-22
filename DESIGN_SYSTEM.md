@@ -441,7 +441,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 | `<html>` 클래스 | 성격 |
 |---|---|
-| `html.manager` | **기본**(D-262) · Manager 클래식 — 연회색 바탕(`0 0% 97%`) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-308) · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바 · 3px 라운딩 · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 연회색 바탕(`0 0% 97%`) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-309) · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바 · 3px 라운딩 · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
@@ -517,7 +517,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 ### 12.4 컴포넌트 컨벤션
 
 - **카드**: `MacCard` 사용, 직접 `bg-card border` div 조합 금지 (DESIGN.md D-004).
-- **Shadows**: 라이트(`html.manager`)는 `--card-shadow` 1~2px(D-308), 다크는 없음(보더가 그림자 대체), comfort 만 은은한
+- **Shadows**: 라이트(`html.manager`)는 `--card-shadow` 1~2px(D-309), 다크는 없음(보더가 그림자 대체), comfort 만 은은한
   depth(멀티레이어 섀도+hover lift) — Tailwind `shadow-card` / `hover:shadow-card-hover`(토큰
   `--card-shadow(-hover)`)만 쓴다. `Card` 기본 컴포넌트가 이미 달고 있으니 개별 shadow 클래스를 만들지 않는다.
   CSS 에서 `[class*="…"]` 처럼 클래스 이름 부분 문자열로 요소를 고르는 선택자는 쓰지 않는다(P3 에서 제거).
@@ -776,7 +776,7 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 - **도움말·사용자 메뉴는 오른쪽 끝**: 우측 그룹 마지막의 slot(`TOPBAR_ACCOUNT_SLOT_ID`)에 `Sidebar` 가 포털로
   도움말(?)·사용자(아바타) 버튼을 그린다(32px 테두리 버튼, 툴팁·flyout 은 버튼 아래 `placement="bottom"`). flyout 상태가
   `Sidebar` 에 남아 있어 키보드·hover 규약(§12.8)이 그대로다. 상단바에는 인사말·날짜를 두지 않는다.
-- **상단바 바탕**: `bg-topbar`(`--topbar`) — 라이트는 바탕보다 조금 진한 회색, 다크는 바탕과 같다(D-308).
+- **상단바 바탕**: `bg-topbar`(`--topbar`) — 라이트는 바탕보다 조금 진한 회색, 다크는 바탕과 같다(D-309).
 - **메인 레일은 떠 있는 바**: `bg-background`(라이트는 흰 면) + `border` + `shadow-rail`(`--rail-shadow`, 어두운 테마는
   `index.css` 에서 더 짙게) + `rounded-md`. 화면 왼쪽·위·아래 `NAV_GAP`(8px) 여백, 본문은 `NAV_OFFSET`(여백 2개 + 레일 폭)에서
   시작한다 — 레일 기준 위치(본문 여백·flyout·AI 패널)는 이 두 상수로만 계산한다. 레일에 어두운 `--sidebar-*` 토큰을 덮어쓰지 않는다.
@@ -1175,13 +1175,13 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 상수 | 클래스 | 쓰임 |
 |---|---|---|
 | `SHEET_TH` | `sheet-cell whitespace-nowrap px-3 py-1.5` + `SHEET_HEAD` | 모든 표 머리글 |
-| `SHEET_HEAD` | `sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground` | 머리글 면·글자·가운데 정렬(D-308, `.sheet-head` 가 열의 `text-right` 를 이긴다) — 격자(div) 목록의 머리글 줄 |
+| `SHEET_HEAD` | `sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground` | 머리글 면·글자·가운데 정렬(D-309, `.sheet-head` 가 열의 `text-right` 를 이긴다) — 격자(div) 목록의 머리글 줄 |
 | `SHEET_TD` | `sheet-cell px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
 | `SHEET_TD_TOP` | `sheet-cell px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
 
 공통: `PageShell` > `PageHeader` > 영역 `MacCard` 1장(검색·필터·「새 글」 버튼은 `actions` 슬롯) > `table.w-full`.
 
-**행 간격(D-295, 2026-12-21)** — 시트 칸(`sheet-cell`)이 든 표는 행 사이 3px 공백(`border-spacing: 0 3px`) · 행 바탕 `--sheet-row`(라이트 흰색·다크 `secondary/60`) · hover `--sheet-row-hover`(라이트 연한 바이올렛·다크 `secondary`) · 행 구분선 없음. 라이트는 공백이 바탕 회색(`--sheet-gap`)으로 보인다(D-308).
+**행 간격(D-295, 2026-12-21)** — 시트 칸(`sheet-cell`)이 든 표는 행 사이 3px 공백(`border-spacing: 0 3px`) · 행 바탕 `--sheet-row`(라이트 흰색·다크 `secondary/60`) · hover `--sheet-row-hover`(라이트 연한 바이올렛·다크 `secondary`) · 행 구분선 없음. 라이트는 공백이 바탕 회색(`--sheet-gap`)으로 보인다(D-309).
 `index.css` 「시트 행 간격」이 칸 표식으로 표를 찾아 한 번에 입히므로 표마다 `border-separate`·행 hover 클래스를 적지 않는다. 선택 행처럼 화면이 `tr` 에 준 배경은 그대로 이긴다.
 
 - **엑셀형**(대상 목록 — 클러스터·노드·서비스): 첫 열 식별자(`text-primary` 링크) → 값 열. 상태 열·상태 원은 두지 않고 이상 값만 `LEVEL_TEXT` 색 글자(D-266).

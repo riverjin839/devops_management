@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ast
 import math
+from functools import lru_cache
 from typing import Mapping, Optional
 
 FUNCTIONS = {
@@ -25,6 +26,7 @@ class FormulaError(ValueError):
     """식을 계산할 수 없다 — 메시지를 그대로 화면에 보인다."""
 
 
+@lru_cache(maxsize=512)
 def parse(text: str) -> ast.expr:
     src = (text or "").strip()
     if not src:

@@ -55,7 +55,7 @@
        테마 블록에서 재정의하지 않는다. 소비는 아래 .app-min-h-screen/.app-h-screen
        유틸리티를 통한다. */
     --topbar-h: 3rem;
-    /* 상단바·시트 면 — 기본은 바탕·secondary 에서 나온다. 라이트(html.manager)만 따로 정한다(D-308). */
+    /* 상단바·시트 면 — 기본은 바탕·secondary 에서 나온다. 라이트(html.manager)만 따로 정한다(D-309). */
     --topbar: var(--background);
     --sheet-head: var(--secondary) / 0.6;
     --sheet-row: var(--secondary) / 0.6;
@@ -225,7 +225,7 @@
     --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연회색 바탕 위 흰 행·카드(D-308) · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
+  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연회색 바탕 위 흰 행·카드(D-309) · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
      링크 블루 #1270b8 · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
      - 모서리 3px(--radius 0.1875rem — 전 단계 rounded-* 가 이 값을 따른다), 카드 그림자 1~2px.
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
@@ -255,7 +255,7 @@
     --radius: 0.1875rem;
     --card-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 1px 4px rgb(0 0 0 / 0.06);
 
-    /* 회색 바탕 위 흰 행(D-308) */
+    /* 회색 바탕 위 흰 행(D-309) */
     --topbar: 0 0% 94%;
     --sheet-head: 0 0% 93%;
     --sheet-row: 0 0% 100%;

@@ -4,7 +4,10 @@
 export const SESSION_SSH_PASSWORD = '__pep_session_ssh__';
 
 /** SSH 비밀번호 입력 옆 안내 문구. */
-export const SSH_KEEP_NOTE = '접속에 성공한 비밀번호는 로그아웃할 때까지 암호화해 보관합니다. 개인키는 저장하지 않습니다.';
+export const SSH_KEEP_NOTE = '비밀번호만 로그아웃까지 암호화해 보관';
+
+/** 앞뒤로 이만큼 표식과 같으면 표식에 덧붙여 쓴 것으로 본다. 짧게 겹치면(`_`로 시작하는 비밀번호) 통째로 바꾼 값이다. */
+const MARKER_OVERLAP = 8;
 
 /** 자동 입력된 칸(점으로 보이는 표식)을 고친 값에서 사용자가 새로 넣은 글자만 남긴다. */
 export function typedOverSession(value: string): string {
@@ -13,5 +16,5 @@ export function typedOverSession(value: string): string {
   while (head < value.length && head < s.length && value[head] === s[head]) head += 1;
   let tail = 0;
   while (tail < value.length - head && tail < s.length - head && value[value.length - 1 - tail] === s[s.length - 1 - tail]) tail += 1;
-  return value.slice(head, value.length - tail);
+  return head + tail >= MARKER_OVERLAP ? value.slice(head, value.length - tail) : value;
 }

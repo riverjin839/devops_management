@@ -290,7 +290,7 @@ export function Sidebar() {
 
   return (
     <>
-      {/* 메인 레일 — 떠 있는 바(라이트는 회색 바탕 위 흰 면, D-308). 화면 왼쪽·위·아래에서 NAV_GAP 만큼 떨어지고
+      {/* 메인 레일 — 떠 있는 바(라이트는 회색 바탕 위 흰 면, D-309). 화면 왼쪽·위·아래에서 NAV_GAP 만큼 떨어지고
           그림자(--rail-shadow)로 입체감을 준다. 위치 숫자는 본문 여백(NAV_OFFSET)과 맞물려 인라인으로 둔다. */}
       <aside
         style={{ width: navWidth, top: NAV_GAP, left: NAV_GAP, bottom: NAV_GAP }}

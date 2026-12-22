@@ -9,6 +9,8 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models.node_health import NodeHealthCluster, NodeHealthEvent, NodeHealthSpan, NodeHealthState
+from app.models.node_param_watch import NodeParamAgent
+from app.services.node_health.settings import get_settings
 
 STATES = ("good", "concerning", "bad", "unknown", "disabled")
 _RANK = {"bad": 0, "concerning": 1, "unknown": 2, "disabled": 3, "good": 4}
@@ -43,6 +45,15 @@ def raw_text(db: Session, cluster_id: Any, node: str, hours: int, now: datetime)
     return "\n".join(lines) + "\n"
 
 
+def _unread_configs(db: Session, cluster_id: Any) -> list[dict[str, str]]:
+    """설정 파일을 읽지 못해 변경을 알 수 없는 노드."""
+    if not get_settings(db)["rules"]["config"]["enabled"]:
+        return []
+    rows = db.query(NodeParamAgent.node, NodeParamAgent.file_errors).filter(
+        NodeParamAgent.cluster_id == cluster_id, NodeParamAgent.file_errors.isnot(None)).order_by(NodeParamAgent.node)
+    return [{"node": node, "detail": " · ".join(f"{k}: {v}" for k, v in sorted(errors.items()))} for node, errors in rows]
+
+
 def overview(db: Session, cluster_id: Any, hours: int) -> dict[str, Any]:
     now = datetime.utcnow()
     since = now - timedelta(hours=hours)
@@ -65,7 +76,7 @@ def overview(db: Session, cluster_id: Any, hours: int) -> dict[str, Any]:
         })
     nodes.sort(key=lambda n: (_RANK[n["state"]], n["node"]))
     return {"start": since.isoformat(), "end": now.isoformat(), "checked_at": row.checked_at.isoformat() if row and row.checked_at else None,
-            "k8s_error": row.k8s_error if row else None, "nodes": nodes}
+            "k8s_error": row.k8s_error if row else None, "unread_configs": _unread_configs(db, cluster_id), "nodes": nodes}
 
 
 def events(db: Session, cluster_id: Any, node: Optional[str], before: Optional[int], limit: int) -> dict[str, Any]:

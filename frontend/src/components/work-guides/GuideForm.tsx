@@ -55,8 +55,8 @@ interface GuideFormProps {
   initial?: WorkGuide | null;
   allGuides: WorkGuide[];
   defaultParentId?: string | null;
-  /** 취소·뒤로 가기의 목적지. */
-  backTo: { to: string; label: string };
+  /** 취소의 목적지(수정이면 열람 화면, 새 문서면 문서 관리). */
+  backTo: string;
   onSaved: (savedId?: string) => void;
   /** 위 막대에서 저장 버튼과 떨어뜨려 둘 파괴 동작(수정 화면의 「삭제」). */
   dangerAction?: ReactNode;
@@ -149,7 +149,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
     const a = (e.target as Element).closest('a');
     if (!a || !dirty) return;
     e.preventDefault();
-    setLeaveTo(a.getAttribute('href') ?? backTo.to);
+    setLeaveTo(a.getAttribute('href') ?? backTo);
   };
 
   // 공개 범위·작성자 표시는 소유자·admin 만(서버 403, D-288). 소유자 없는 옛 문서는 처음 정하는 사람이 소유자가 된다.
@@ -265,21 +265,29 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
   const selCls = cn(fieldClass, 'h-8 w-full px-2.5 text-sm');
   const lblCls = 'mb-1 block text-xs font-semibold text-foreground';
 
-  const parentPath = parentOptions.find((o) => o.id === v.parentId)?.path;
+  // 위 막대의 위치 경로 — 문서 관리 › 상위 문서들(열람 화면 링크). 상위를 바꾸면 바로 따라 바뀐다.
+  const crumbs = useMemo(() => {
+    const byId = new Map(allGuides.map((g) => [g.id, g]));
+    const chain: { to: string; label: string }[] = [];
+    const seen = new Set<string>();
+    for (let p = byId.get(v.parentId); p && !seen.has(p.id); p = p.parentId ? byId.get(p.parentId) : undefined) {
+      seen.add(p.id);
+      chain.unshift({ to: `/documents/guide/${p.id}`, label: p.title });
+    }
+    return [{ to: '/documents', label: '문서 관리' }, ...chain];
+  }, [allGuides, v.parentId]);
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <div
         onClickCapture={onBarClickCapture}
-        className={cn(DOC_BAR_TOP, DOC_BAR_H, 'z-20 -mx-6 flex items-center border-b border-border bg-background px-6')}
+        className={cn(DOC_BAR_TOP, DOC_BAR_H, 'z-20 -mx-8 flex items-center border-b border-border bg-background px-8')}
       >
         <PageHeader
           className="w-full flex-nowrap items-center"
-          back={backTo}
-          title={isEdit ? '문서 수정' : '새 문서'}
-          titleExtra={parentPath && (
-            <span className="truncate text-sm text-muted-foreground" title="상위 문서">{parentPath} ›</span>
-          )}
+          crumbs={crumbs}
+          title={<span className="block max-w-sm truncate">{v.title.trim() || (isEdit ? '제목 없음' : '새 문서')}</span>}
+          titleExtra={isEdit && <span className="shrink-0 rounded bg-secondary px-1.5 py-0.5 text-xs text-muted-foreground">수정 중</span>}
           actions={(
             <>
               {pendingDraft ? (
@@ -294,7 +302,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
                 </span>
               )}
               {dangerAction && <span className="mr-3 border-r border-border pr-3">{dangerAction}</span>}
-              <Button type="button" variant="outline" onClick={() => requestLeave(backTo.to)}>취소</Button>
+              <Button type="button" variant="outline" onClick={() => requestLeave(backTo)}>취소</Button>
               <Button type="submit" disabled={saving} title="Ctrl+S">{saving ? '저장 중…' : '저장'}</Button>
               {!panelOpen && (
                 <Button type="button" size="icon" variant="ghost" onClick={() => togglePanel(true)} title="속성 열기" aria-label="속성 열기">
@@ -306,9 +314,9 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
         />
       </div>
 
-      <div className="flex flex-col gap-8 lg:flex-row">
+      <div className="flex flex-col gap-6 lg:flex-row">
         <div className="min-w-0 flex-1">
-          <div className="mx-auto max-w-3xl pb-24 pt-8">
+          <div className="mx-auto max-w-5xl pb-24 pt-8">
             <input
               ref={titleRef}
               id={f('title')}
@@ -333,7 +341,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
           <aside
             aria-label="속성"
             className={cn(
-              'shrink-0 space-y-3 border-border pb-6 pt-4 lg:w-72 lg:self-start lg:overflow-y-auto lg:border-l lg:pl-5',
+              'shrink-0 space-y-3 border-border pb-6 pt-4 lg:w-60 lg:self-start lg:overflow-y-auto lg:border-l lg:pl-4',
               DOC_PANEL_STICKY,
             )}
           >
@@ -421,7 +429,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
         title="저장하지 않고 나가기"
         confirmLabel="나가기"
         description="저장하지 않은 변경을 버립니다."
-        onConfirm={() => { const to = leaveTo ?? backTo.to; clearDraft(); setLeaveTo(null); navigate(to); }}
+        onConfirm={() => { const to = leaveTo ?? backTo; clearDraft(); setLeaveTo(null); navigate(to); }}
         onCancel={() => setLeaveTo(null)}
       />
     </form>
