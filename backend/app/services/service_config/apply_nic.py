@@ -286,7 +286,8 @@ class _Ssh:
 def _collect(ssh: _Ssh, cfg: dict[str, Any], nic_cfg: dict[str, Any], label: str) -> list[dict[str, Any]]:
     from app.services.nic_watch import ssh_collect as NS
 
-    out = ssh.run(NS.build_script(nic_cfg["exclude_names"], cfg.get("nic_ethtool") or "ethtool"), label,
+    out = ssh.run(NS.build_script(nic_cfg["exclude_names"], cfg.get("nic_ethtool") or "ethtool",
+                                  teamdctl=nic_cfg["teamdctl_path"], ovs_appctl=nic_cfg["ovs_appctl_path"]), label,
                   exec_timeout=60, big=True)
     parsed = NS.parse_output(out.stdout or "", nic_cfg)
     for w in parsed["errors"]:

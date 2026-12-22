@@ -834,7 +834,7 @@ async def collect_nic(
 
     cluster = _require_collect_target(db, cluster_id, payload)
     cfg = nic_effective(db, cluster_id)  # 공통 기준 + 이 클러스터 재정의(제외 이름·수집 종류)
-    script = NS.build_script(cfg["exclude_names"])
+    script = NS.build_script(cfg["exclude_names"], teamdctl=cfg["teamdctl_path"], ovs_appctl=cfg["ovs_appctl_path"])
     sudo = "sudo -n " if payload.use_sudo else ""
     cmd = f"{sudo}sh -c {shlex_quote(script)}"
     now = datetime.utcnow()

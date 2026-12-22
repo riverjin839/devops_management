@@ -22,6 +22,7 @@ type Scope = 'cluster' | 'global';
 type FieldKey = keyof NicWatchSettings;
 const FIELD_LABEL: Record<FieldKey, string> = {
   enabled: '수집', includeKinds: '수집 종류', includeNames: '포함 이름', excludeNames: '제외 이름',
+  teamdctlPath: 'teamdctl 경로', ovsAppctlPath: 'ovs-appctl 경로',
   expectedBondMode: '본딩 모드', expectedHashPolicy: '해시 정책', expectedLacpRate: 'LACP rate', minSpeedMbps: '최소 링크 속도',
   crossNodeCheck: '노드 간 비교', rateWindowMinutes: '증가율 창', dropWarnPerMin: '드롭 경고', crcWarnCount: 'CRC 경고',
   flapWarnCount: '링크 끊김 경고', offloadExpect: 'offload 기대 값', staleMinutes: '보고 끊김',
@@ -247,6 +248,14 @@ export function NicSettingsDialog({ open, isAdmin, clusterId, onClose }: { open:
                   <input className={INPUT} disabled={dis} value={excText} aria-label="제외할 인터페이스 이름"
                     onChange={(e) => { setExcText(e.target.value); mark(['excludeNames']); }} />
                 </Field>
+                <div className="grid grid-cols-2 gap-2" title="team·OVS 본딩의 LACP 는 SSH 수집이 이 명령으로 읽는다(root 또는 sudo 필요)">
+                  <Field label="teamdctl 명령·경로" note={note('teamdctlPath')}>
+                    <input className={INPUT} disabled={dis} value={form.teamdctlPath} onChange={(e) => set({ teamdctlPath: e.target.value })} aria-label="teamdctl 경로" />
+                  </Field>
+                  <Field label="ovs-appctl 명령·경로" note={note('ovsAppctlPath')}>
+                    <input className={INPUT} disabled={dis} value={form.ovsAppctlPath} onChange={(e) => set({ ovsAppctlPath: e.target.value })} aria-label="ovs-appctl 경로" />
+                  </Field>
+                </div>
 
                 <p className="pt-2 text-xs font-semibold text-foreground">설정 값 대상 <span className="font-normal text-muted-foreground">· 서비스 구성 NIC 설정 탭(ring·채널·offload·본딩)이 값을 읽는 인터페이스</span></p>
                 <div className="grid grid-cols-3 gap-2">
