@@ -81,7 +81,7 @@ interface Row { c: ManagerCluster; level: ManagerLevel; check: CellVal }
 
 function ClusterRow({ row: { c, check } }: { row: Row }) {
   return (
-    <tr className="hover:bg-secondary/40">
+    <tr>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
         <Link to={`${CLUSTER_BASE}/${c.id}/status`} className="block truncate font-semibold text-primary hover:underline">{c.name}</Link>
       </th>
@@ -154,7 +154,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
               return (
                 <tbody key={key}>
                   <tr>
-                    <th scope="colgroup" colSpan={COLS} className={cn('border-b px-3 py-1 text-left text-xs font-semibold', sec.header)} style={custom?.header}>
+                    <th scope="colgroup" colSpan={COLS} className={cn('px-3 py-1 text-left text-xs font-semibold', sec.header)} style={custom?.header}>
                       <span className="inline-flex items-center gap-1.5">
                         <span className={cn('h-2 w-2 rounded', sec.dot)} aria-hidden="true" />
                         {lv ? levelLabel(levels, lv).replace(/\s*\(.*\)\s*$/, '') : '운영 레벨 미지정'}
@@ -167,7 +167,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
                   ))}
                   {ok.length > 0 && (
                     <tr>
-                      <td colSpan={COLS} className="border-b border-border p-0">
+                      <td colSpan={COLS} className="p-0">
                         <button type="button" aria-expanded={open} onClick={() => setOpenOk((s) => ({ ...s, [key]: !open }))}
                           className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                           <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-90')} aria-hidden="true" />
