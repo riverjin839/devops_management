@@ -59,6 +59,7 @@ kubectl -n k8s-monitor set env deployment/backend --from=secret/k8s-monitor-secr
 ## 3. 에이전트 설치
 
 1. PEP ▸ K8S 허브 ▸ 노드 ▸ 메트릭 ▸ **설정** ▸ 에이전트 매니페스트를 연다. 클러스터 UUID 와 PEP 주소는 채워져 있다.
+   늘 같은 이미지·네임스페이스·PEP 주소를 쓰면 왼쪽 「에이전트 기본값」에 저장해 둔다.
 2. 화면에서 아래를 고친 뒤 **복사** 또는 **받기**. 고친 내용은 PEP 에 저장되지 않는다.
 
    | 항목 | 값 |
