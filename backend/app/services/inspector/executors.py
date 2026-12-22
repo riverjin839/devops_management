@@ -465,7 +465,14 @@ def run_k8s_api(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
     return out
 
 
-def _k8s_get(api: Any, name: str, path: str, timeout: int) -> Obs:
+class K8sGetError(Exception):
+    def __init__(self, status: Optional[int], message: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def k8s_fetch(api: Any, name: str, path: str, timeout: int) -> Any:
+    """GET 1번 — JSON 이면 해석한 값, 아니면 문자열. 실패는 K8sGetError."""
     resource, _, query = path.partition("?")
     params = [tuple(kv.split("=", 1)) if "=" in kv else (kv, "") for kv in query.split("&") if kv]
     command_trace.record("k8s-api", name, f"GET {path}")
@@ -479,11 +486,18 @@ def _k8s_get(api: Any, name: str, path: str, timeout: int) -> Obs:
     except Exception as e:  # noqa: BLE001
         status = getattr(e, "status", None)
         reason = getattr(e, "reason", None) or str(e)
-        return {"name": name, "error": f"GET {resource} 실패{f' {status}' if status else ''}: {str(reason)[:200]}"}
+        raise K8sGetError(status, f"GET {resource} 실패{f' {status}' if status else ''}: {str(reason)[:200]}") from e
     try:
-        return {"name": name, "raw": json.loads(body), "rc": 0}
+        return json.loads(body)
     except ValueError:
-        return {"name": name, "raw": body, "rc": 0}
+        return body
+
+
+def _k8s_get(api: Any, name: str, path: str, timeout: int) -> Obs:
+    try:
+        return {"name": name, "raw": k8s_fetch(api, name, path, timeout), "rc": 0}
+    except K8sGetError as e:
+        return {"name": name, "error": str(e)}
 
 
 RUNNERS: dict[str, Callable[[RunCtx, list[Any]], dict[str, Any]]] = {

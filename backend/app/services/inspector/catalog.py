@@ -16,15 +16,18 @@ TARGETS = ("node", "cluster")
 SEVERITIES = ("fail", "warn")
 STATUSES = ("pass", "warn", "fail", "error", "na")
 SEEDED_KEY = "inspector.seeded"
+# 기본 그룹 설명의 옛 문구 — 운영자가 고치지 않은 행만 새 문구로 바꾼다.
+_OLD_HINTS = {"day3": "고도화 — 튜닝·자동화"}
 
 STAGE_GROUPS = ("day0", "day1", "day2", "day3")
 DEFAULT_GROUPS: list[dict[str, Any]] = [
     {"key": "day0", "name": "DAY0", "stage": "day0", "hint": "설계 — 대역·문서·권한·HW 기준"},
     {"key": "day1", "name": "DAY1", "stage": "day1", "hint": "구축 — OS 설정·컴포넌트 기동·구성 적용"},
     {"key": "day2", "name": "DAY2", "stage": "day2", "hint": "운영 — 정기 상태·드리프트"},
-    {"key": "day3", "name": "DAY3", "stage": "day3", "hint": "고도화 — 튜닝·자동화"},
+    {"key": "day3", "name": "DAY3", "stage": "day3", "hint": "운영 작업 — 데일리 점검·클러스터 변경 작업 전후"},
     {"key": "prejoin", "name": "노드 추가 전", "stage": None, "hint": "새 노드를 붙이기 전 OS·HW 확인"},
     {"key": "regular", "name": "정기 점검", "stage": None, "hint": "운영 중 주기적으로 보는 항목"},
+    {"key": "cilium", "name": "Cilium", "stage": None, "hint": "CNI — 에이전트·노드 간 연결·IP·정책"},
 ]
 
 
@@ -157,6 +160,82 @@ _LIFECYCLE_BUILTINS: dict[str, str] = {
 }
 
 
+def _cilium(key: str, title: str, probe: str, hint: str, *, severity: str = "fail", area: str = "core",
+            remediation: Optional[str] = None, **params: Any) -> dict[str, Any]:
+    return {"key": "cilium." + key, "title": title, "area": area, "executor": "python",
+            "spec": {"builtin": "cilium." + probe, "params": {"namespace": "kube-system", "daemonset": "cilium", **params}},
+            "target": "cluster", "parse": "text", "parse_arg": None, "op": "not_empty", "expected": None,
+            "severity": severity, "groups": CILIUM_GROUPS, "hint": hint, "remediation": remediation}
+
+
+CILIUM_GROUPS = ["day3", "cilium"]
+
+# Cilium 운영 점검 — 매일·변경 작업 전후에 돌린다. Cilium 이 없는 클러스터는 「해당 없음」(Bash 3개는 통과).
+CILIUM_ITEMS: list[dict[str, Any]] = [
+    # ── 구성 요소 ──
+    _cilium("agent", "Cilium 에이전트 준비", "workload", "에이전트 DaemonSet 이 모든 노드에서 준비되고 최신 리비전이면 통과.",
+            kind="DaemonSet", name="cilium", remediation="kubectl -n kube-system describe pod -l k8s-app=cilium"),
+    _cilium("operator", "Cilium 오퍼레이터 준비", "workload", "IP 대역 할당·CRD 정리를 맡는 cilium-operator 준비 복제본 수.",
+            kind="Deployment", name="cilium-operator"),
+    _cilium("envoy", "Cilium Envoy 준비", "workload", "L7 정책·Ingress·Gateway 를 처리하는 Envoy DaemonSet. 따로 배포하지 않았으면 해당 없음.",
+            kind="DaemonSet", name="cilium-envoy", optional=True),
+    _cilium("hubble_relay", "Hubble Relay 준비", "workload", "클러스터 전체 흐름 조회용 Relay. 배포하지 않았으면 해당 없음.",
+            severity="warn", kind="Deployment", name="hubble-relay", optional=True),
+    _cilium("restarts", "Cilium 파드 최근 재시작", "restarts", "기준 시간 안에 재시작한 컨테이너와 이유(OOMKilled 등).",
+            severity="warn", hours=24, label_selector="app.kubernetes.io/part-of=cilium",
+            remediation="kubectl -n kube-system logs <파드> -c <컨테이너> --previous"),
+    _cilium("version", "Cilium 버전 일치", "version", "모든 에이전트와 오퍼레이터의 이미지 버전이 같으면 통과 — 끝나지 않은 업그레이드를 찾는다.",
+            severity="warn", operator="cilium-operator"),
+    _cilium("config_applied", "cilium-config 반영", "config_applied",
+            "cilium-config 를 바꾼 뒤 재시작하지 않은 에이전트를 찾는다. 설정은 에이전트가 시작할 때만 읽는다.",
+            severity="warn", remediation="kubectl -n kube-system rollout restart ds/cilium"),
+    _cilium("kube_proxy", "kube-proxy 대체 설정", "kube_proxy", "kube-proxy-replacement 설정과 kube-proxy DaemonSet 유무가 서로 맞는지 본다.",
+            severity="warn", kube_proxy="kube-proxy"),
+    # ── 에이전트 내부 ──
+    _cilium("agent_status", "에이전트 내부 상태", "agent_status",
+            "cilium-dbg status — 에이전트·K8S 연결·런타임·kvstore·Hubble 상태와 멈춘 내부 점검.", timeout=20, parallel=8,
+            remediation="kubectl -n kube-system exec ds/cilium -- cilium-dbg status --verbose"),
+    _cilium("controllers", "에이전트 컨트롤러 실패", "controllers",
+            "cilium-dbg status 의 컨트롤러 중 연속 실패 횟수가 기준 이상인 것 — 정책·엔드포인트 동기화가 밀리는 신호.",
+            severity="warn", consecutive_failures=3),
+    _cilium("connectivity", "노드 간 연결", "connectivity",
+            "cilium-health status — 에이전트끼리 주고받는 상태 확인. HTTP 실패는 실패, ICMP 만 실패는 경고."),
+    _cilium("bpf_maps", "BPF 맵 사용률", "bpf_maps",
+            "cilium-dbg metrics list 의 bpf_map_pressure — 맵이 차면 새 연결·정책이 들어가지 않는다.", warn_pct=70, fail_pct=90,
+            remediation="cilium-config 의 bpf-*-max 값(또는 bpf-map-dynamic-size-ratio)을 올리고 에이전트를 롤링 재시작"),
+    _cilium("drops", "패킷 드롭 비율", "drops",
+            "에이전트 시작 뒤 누적 드롭 ÷ (드롭 + 전달). 정책 차단처럼 정상인 이유는 ignore_reasons 로 뺀다.",
+            severity="warn", warn_pct=1, fail_pct=5, ignore_reasons="Policy denied,Unsupported L3 protocol",
+            remediation="kubectl -n kube-system exec <cilium 파드> -- cilium-dbg monitor --type drop"),
+    _cilium("bgp", "BGP 세션", "bgp", "cilium-dbg bgp peers — 모든 피어 세션이 established 면 통과. BGP 를 안 쓰면 해당 없음."),
+    # ── 노드·IP·정책 ──
+    _cilium("node_network", "노드 네트워크 준비", "node_network", "NetworkUnavailable 조건이나 agent-not-ready taint 가 남은 노드를 찾는다."),
+    _cilium("nodes", "CiliumNode 등록", "nodes", "K8S 노드마다 CiliumNode 가 있고, 제거한 노드의 CiliumNode 가 남지 않았으면 통과."),
+    _cilium("ipam", "노드별 파드 IP 사용률", "ipam", "노드에 할당된 파드 대역 중 쓰는 비율과 오퍼레이터의 대역 할당 오류.",
+            warn_pct=80, fail_pct=90),
+    _cilium("endpoints", "엔드포인트 상태", "endpoints", "CiliumEndpoint 가 준비(또는 갱신 중) 상태가 아니면 그 파드의 통신·정책이 불완전하다.",
+            severity="warn", ok_states="ready,regenerating,waiting-to-regenerate"),
+    _cilium("unmanaged", "Cilium 이 관리하지 않는 파드", "unmanaged",
+            "CiliumEndpoint 가 없는 파드 — Cilium 설치 전에 떠서 네트워크 정책이 적용되지 않는다. 재시작하면 관리된다.",
+            severity="warn", grace_minutes=5),
+    _cilium("policies", "네트워크 정책 유효성", "policies", "Cilium 이 잘못됐다고 표시한(적용되지 않는) CiliumNetworkPolicy·Clusterwide 정책."),
+    # ── 노드 OS ──
+    _bash("cilium.rp_filter", "파드 인터페이스 rp_filter", "linux",
+          "a=$(cat /proc/sys/net/ipv4/conf/all/rp_filter); for f in /proc/sys/net/ipv4/conf/lxc*/rp_filter; do "
+          "v=$(cat \"$f\" 2>/dev/null || echo 0); [ \"$a\" -gt \"$v\" ] && v=$a; [ \"$v\" = 1 ] && echo \"$f\"; done | wc -l",
+          "first_number", "eq", "0", CILIUM_GROUPS,
+          "역방향 경로 검사(엄격, 1)가 켜진 파드 인터페이스 수 — systemd 가 값을 되돌리면 파드 통신이 끊긴다.",
+          remediation="/etc/sysctl.d/99-zzz-override_cilium.conf 에 net.ipv4.conf.lxc*.rp_filter = 0 을 두고 systemctl restart systemd-sysctl"),
+    _bash("cilium.bpffs", "BPF 파일시스템", "linux", "stat -f -c %T /sys/fs/bpf", "first_line", "eq", "bpf_fs", CILIUM_GROUPS,
+          "/sys/fs/bpf 가 BPF 파일시스템이어야 에이전트를 재시작해도 연결 정보가 유지된다."),
+    _bash("cilium.cni_conf", "CNI 설정 우선순위", "linux",
+          "ls /etc/cni/net.d 2>/dev/null | grep -E '\\.(conf|conflist|json)$' | sort | awk '/cilium/{print NR-1; f=1; exit} END{if(!f) print 0}'",
+          "first_number", "eq", "0", CILIUM_GROUPS,
+          "Cilium 보다 이름이 앞선 CNI 설정 파일 수 — 런타임은 첫 파일을 쓰므로 새 파드가 다른 CNI 로 붙는다. Multus 를 쓰면 기준값을 올린다.",
+          severity="warn"),
+]
+
+
 def lifecycle_items() -> list[dict[str, Any]]:
     from app.services.lifecycle.catalog import DEFAULT_CHECKS
 
@@ -177,7 +256,7 @@ def lifecycle_items() -> list[dict[str, Any]]:
 
 
 def all_default_items() -> list[dict[str, Any]]:
-    return DEFAULT_ITEMS + lifecycle_items()
+    return DEFAULT_ITEMS + lifecycle_items() + CILIUM_ITEMS
 
 
 def _seeded(db: Session) -> tuple[Any, set[str]]:
@@ -213,6 +292,9 @@ def seed_defaults(db: Session) -> int:
         gk = "group:" + g["key"]
         if g["key"] not in have_groups and gk not in seeded:
             db.add(InspectorGroup(**g, builtin=True, sort_order=(i + 1) * 10))
+        elif gk in seeded and g["key"] in _OLD_HINTS:
+            db.query(InspectorGroup).filter(InspectorGroup.key == g["key"], InspectorGroup.hint == _OLD_HINTS[g["key"]]) \
+                .update({"hint": g["hint"]}, synchronize_session=False)
         seeded.add(gk)
     have = {k for (k,) in db.query(InspectorItem.key).all()}
     added = 0
