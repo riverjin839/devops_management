@@ -119,7 +119,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   const toast = useToast();
   const { canOperate, withHint } = useCanOperate(clusterId || null);
   const invalidate = useInvalidateInspector();
-  const runsQ = useInspectorRuns(clusterId, view === 'history');
+  const runsQ = useInspectorRuns(clusterId, { enabled: view === 'history' });
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => { setLive(null); setOpen(null); }, [clusterId]);

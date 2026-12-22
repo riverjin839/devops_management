@@ -8,7 +8,7 @@ import { CitationList, InfoHint } from '@/components/common';
 import type { LlmOpsFinding, LlmOpsFindingState } from '@/types';
 import { SEV_LABEL, STATE_LABEL } from './labels';
 
-const SOURCE_LABEL: Record<string, string> = { matrix: '점검 매트릭스', deep: '심층 점검', alert: '알람', node: '노드 인스펙터' };
+const SOURCE_LABEL: Record<string, string> = { matrix: '점검 매트릭스', deep: '심층 점검', alert: '알람', inspector: 'K8S 인스펙터', node: '노드 인스펙터' };
 
 export function SeverityBadge({ severity }: { severity: string }) {
   return (

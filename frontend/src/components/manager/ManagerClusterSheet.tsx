@@ -9,7 +9,6 @@ import { clusterHref } from '@/lib/clusterHref';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useCanOperate } from '@/hooks/useCanOperate';
-import { useCheckMatrixGrid } from '@/hooks/useCheckMatrix';
 import { useOperationLevels } from '@/hooks/useOperationLevels';
 import type { ManagerCluster, ManagerLevel } from '@/types';
 import { LevelHeadRow } from './LevelHeadRow';
@@ -80,7 +79,6 @@ function ClusterRow({ row: { c, check } }: { row: Row }) {
 
 export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }) {
   const { data: levels } = useOperationLevels();
-  const { data: grid } = useCheckMatrixGrid();
   const { canOperate, withHint } = useCanOperate();
   const [openOk, setOpenOk] = useState<Record<string, boolean>>({});
   const [reg, setReg] = useState(false);
@@ -90,13 +88,13 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
     const map = new Map<string, Row[]>();
     // 점검 매트릭스 문제는 c.level 에 들어 있지 않다 — 행 상태·접기는 점검 칸까지 합친 레벨로.
     for (const c of sortClusters(clusters)) {
-      const check = checkCell(c, grid);
+      const check = checkCell(c);
       const row = { c, check, level: worse(c.level, check.level) };
       map.set(c.operationLevel ?? '', [...(map.get(c.operationLevel ?? '') ?? []), row]);
     }
     const rank = (k: string) => (k === '' ? 999 : order.indexOf(k) === -1 ? 500 : order.indexOf(k));
     return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
-  }, [clusters, levels, grid]);
+  }, [clusters, levels]);
 
   const regLabel = '앱 서비스 등록';
 
@@ -121,7 +119,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
                 <th scope="col" className={SHEET_TH}>K8S</th>
                 <th scope="col" className={SHEET_TH}>노드 OS</th>
                 <th scope="col" className={SHEET_TH}>앱</th>
-                <th scope="col" className={SHEET_TH}><Link to="/checks" title="자동 점검 주기·기준" className="text-primary hover:underline">점검</Link></th>
+                <th scope="col" className={SHEET_TH}>점검</th>
                 <th scope="col" className={SHEET_TH}>버전</th>
                 <th scope="col" className={cn(SHEET_TH, 'text-right')}>노드</th>
               </tr>

@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.models.cluster import Cluster
 from app.models.inspector import InspectorItem, InspectorResult, InspectorRun
 from app.services import command_trace
+from app.services.cluster_status_service import recompute
 from app.services.inspector import catalog as CAT
 from app.services.inspector import evaluate as EV
 from app.services.inspector import executors as EX
@@ -90,8 +91,12 @@ def group_stats(group_key: str, items: list[InspectorItem], results: dict[str, I
             "blockers": blockers, "warns": warns}
 
 
+def _items_for(db: Session, cluster: Cluster) -> list[InspectorItem]:
+    return [it for it in CAT.load_items(db) if CAT.applies_to(it, cluster.id)]
+
+
 def cluster_detail(db: Session, cluster: Cluster) -> dict[str, Any]:
-    items = CAT.load_items(db)
+    items = _items_for(db, cluster)
     groups = CAT.load_groups(db)
     res = results_of(db, cluster.id)
     state = LS.state_out(LS.state_of(db, cluster.id))
@@ -114,7 +119,7 @@ def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note:
     if st.stage not in CAT.STAGE_GROUPS[:-1]:
         raise InspectorError(409, "마지막 단계입니다.")
     nxt = CAT.STAGE_GROUPS[CAT.STAGE_GROUPS.index(st.stage) + 1]
-    g = group_stats(st.stage, CAT.load_items(db), results_of(db, cluster.id))
+    g = group_stats(st.stage, _items_for(db, cluster), results_of(db, cluster.id))
     if g["total"] == 0:
         raise InspectorError(409, f"{st.stage.upper()} 그룹에 항목이 없습니다 — 항목 탭에서 그룹을 지정하세요.")
     if g["blockers"]:
@@ -129,8 +134,8 @@ def advance(db: Session, cluster: Cluster, actor: str, *, ack_warns: bool, note:
 
 # ── 선택·실행 ─────────────────────────────────────────────────────────────────
 
-def resolve(db: Session, group_keys: list[str], item_keys: Optional[list[str]]) -> list[InspectorItem]:
-    items = [it for it in CAT.load_items(db) if it.enabled]
+def resolve(db: Session, cluster: Cluster, group_keys: list[str], item_keys: Optional[list[str]]) -> list[InspectorItem]:
+    items = [it for it in _items_for(db, cluster) if it.enabled]
     known = {g.key for g in CAT.load_groups(db)}
     bad = [g for g in group_keys if g not in known]
     if bad:
@@ -160,9 +165,10 @@ def _next_seq(db: Session, cluster_id: Any) -> int:
 
 
 def create_run(db: Session, cluster: Cluster, group_keys: list[str], pool: list[InspectorItem],
-               requested_by: Optional[str], options: dict[str, Any]) -> InspectorRun:
+               requested_by: Optional[str], options: dict[str, Any], *, trigger: str = "manual",
+               status: str = "running") -> InspectorRun:
     run = InspectorRun(cluster_id=cluster.id, seq=_next_seq(db, cluster.id), group_keys=list(group_keys),
-                       item_keys=[it.key for it in pool], options=options, status="running", summary={},
+                       item_keys=[it.key for it in pool], options=options, trigger=trigger, status=status, summary={},
                        results=[], steps=[], log_lines=[], requested_by=requested_by)
     db.add(run)
     db.commit()
@@ -261,16 +267,17 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Inspec
     run.status = "done"
     run.finished_at = datetime.utcnow()
     db.commit()
+    recompute(db, cluster.id)
 
 
-async def run_inspector(db: Session, run_id: Any, creds: Any, emit: Emit) -> InspectorRun:
-    """실행 — 실패해도 run 행은 ``failed`` 로 남긴다. SSH·K8S 조회가 있어 스레드에서 돈다."""
+def run_sync(db: Session, run_id: Any, creds: Any, emit: Emit) -> InspectorRun:
+    """실행 — 실패해도 run 행은 ``failed`` 로 남긴다."""
     run = db.get(InspectorRun, run_id)
     cluster = db.get(Cluster, run.cluster_id)
     by_key = {it.key: it for it in CAT.load_items(db)}
     pool = [by_key[k] for k in run.item_keys or [] if k in by_key]
     try:
-        await asyncio.to_thread(_execute, db, run, cluster, pool, creds, emit)
+        _execute(db, run, cluster, pool, creds, emit)
     except Exception as e:  # noqa: BLE001
         db.rollback()
         run = db.get(InspectorRun, run_id)
@@ -282,6 +289,11 @@ async def run_inspector(db: Session, run_id: Any, creds: Any, emit: Emit) -> Ins
         run.finished_at = datetime.utcnow()
         db.commit()
     return run
+
+
+async def run_inspector(db: Session, run_id: Any, creds: Any, emit: Emit) -> InspectorRun:
+    """화면 실행(SSE) — SSH·K8S 조회가 있어 스레드에서 돈다."""
+    return await asyncio.to_thread(run_sync, db, run_id, creds, emit)
 
 
 def test_item(db: Session, cluster: Cluster, draft: dict[str, Any], creds: Any) -> dict[str, Any]:
@@ -308,8 +320,21 @@ def test_item(db: Session, cluster: Cluster, draft: dict[str, Any], creds: Any) 
     return {**res, "samples": samples}
 
 
+def job_status(run: InspectorRun) -> str:
+    """JOB 이 제대로 돌았는가 — 점검 판정(통과·실패)과 별개다. 결과를 못 모은 항목이 있으면 partial, 하나도 못 모으면 failed."""
+    if run.status != "done":
+        return run.status
+    counts = run.summary or {}
+    errors = counts.get("error") or 0
+    if not errors:
+        return "done"
+    return "partial" if sum(counts.values()) > errors else "failed"
+
+
 def run_out(run: InspectorRun, *, is_admin: bool, detail: bool = True) -> dict[str, Any]:
     out = {"id": str(run.id), "seq": run.seq, "group_keys": list(run.group_keys or []), "status": run.status,
+           "trigger": run.trigger, "job_status": job_status(run),
+           "skipped_ssh": (run.options or {}).get("skipped_ssh", 0),
            "summary": dict(run.summary or {}),
            "requested_by": run.requested_by, "started_at": _iso(run.started_at),
            "finished_at": _iso(run.finished_at), "item_count": len(run.item_keys or []), "error": run.error}

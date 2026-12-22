@@ -134,6 +134,8 @@ SENSITIVE_COLUMNS: dict[str, list[str]] = {
     "user_jira_credentials": ["token_encrypted", "sso_login_encrypted", "confluence_cookie_encrypted", "servicenow_cookie_encrypted"],
     # Isilon SSH 자격증명 — 암호문이지만 export 기본 마스킹.
     "isilon_servers": ["encrypted_password", "encrypted_private_key"],
+    # 인스펙터 정기 실행 SSH 접속 정보 — 암호문이지만 export 기본 마스킹.
+    "inspector_schedules": ["encrypted_password", "encrypted_private_key"],
     # 사내 LLM 서비스 API 키 — 암호문이지만 export 기본 마스킹 (SECRET_KEY 유출 대비).
     "llm_credentials": ["api_key"],
     # 공통 서비스 접속 정보(앱 API 토큰·SSH·LDAP 바인드) — EncryptedText 라 export 시 평문이 되므로 기본 마스킹.

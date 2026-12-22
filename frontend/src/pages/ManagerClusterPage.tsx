@@ -5,7 +5,7 @@ import { PageHeader, PageShell, SegTabs, EmptyState, ErrorState, LoadingState, S
 import { HubTabs, HubClusterProblems, useHubBadges, HUB_VIEWS, retiredHubTarget, findHubView, hubViewAllowed, isTabCategory } from '@/components/k8s-hub';
 import { useClusters } from '@/hooks/useCluster';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
-import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
+import { useClusterCheckSummaries } from '@/hooks/useInspector';
 import { K8sHubContext, type K8sHubEmbed } from '@/lib/k8sHub';
 import { MODE_DEFAULT_VIEW, MODE_LABEL, MODE_LIST, clusterHref, pathMode, viewMode, type ClusterMode } from '@/lib/clusterHref';
 import { zoneHref, zoneOf } from '@/lib/zones';

@@ -10,7 +10,7 @@ from app.services.llm_wiki import chunker, sources
 
 
 def _sig(group, severity="warning", title="t", **kw):
-    return {"source": "matrix", "group": group, "severity": severity, "title": title, "message": "m",
+    return {"source": "inspector", "group": group, "severity": severity, "title": title, "message": "m",
             "ref": "1", "at": None, "evidence": "", "checks": [], **kw}
 
 
@@ -106,16 +106,16 @@ def test_extract_json_fenced_and_garbage():
 # ── LLM 결과 검증 ────────────────────────────────────────────────────────────
 
 def test_llm_findings_drops_unknown_groups_and_keeps_signal_severity():
-    signals = [_sig("matrix:etcd", "critical", "etcd db"), _sig("node:disk", "warning", "disk")]
+    signals = [_sig("inspector:etcd", "critical", "etcd db"), _sig("node:disk", "warning", "disk")]
     obj = {"findings": [
-        {"key": "matrix:etcd", "severity": "info", "title": "etcd 용량", "citations": [1, 9],
+        {"key": "inspector:etcd", "severity": "info", "title": "etcd 용량", "citations": [1, 9],
          "steps": [{"text": "삭제", "command": "etcdctl defrag"}, {"text": "확인", "command": "etcdctl endpoint status"}],
          "confidence": 3},
         {"key": "made:up", "severity": "critical", "title": "환각", "steps": []},
     ]}
     cites = [{"title": "가이드"}]
     drafts, covered = A.llm_findings(obj, signals, cites, "cid")
-    assert covered == {"matrix:etcd"}
+    assert covered == {"inspector:etcd"}
     assert len(drafts) == 1
     d = drafts[0]
     assert d["severity"] == "critical"          # LLM 이 info 라 해도 신호의 심각도 아래로 내리지 않는다
@@ -141,7 +141,7 @@ def test_fingerprint_stable_per_cluster_and_group():
 
 def _stats(name, status, crit=0, warn=0):
     return {"cluster_id": name, "cluster_name": name, "status": status,
-            "matrix": {"healthy": 1, "warning": warn, "critical": crit},
+            "checks": {"healthy": 1, "warning": warn, "critical": crit},
             "issues": {"open": crit + warn, "critical": crit, "warning": warn, "new": 1, "resolved": 0, "carryover": 0},
             "top": []}
 

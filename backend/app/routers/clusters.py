@@ -30,7 +30,6 @@ from app.auth.deps import get_cluster_scope, get_current_user, require_operator
 from app.services.cluster_access import ClusterScope
 from app.services.cluster_endpoint_policy import check_endpoint, endpoint_denied_reason, get_allowlist
 from app.services.cluster_network_mask import mask_cluster, should_mask
-from app.services.health_checker import HealthChecker
 from app.services.k8s_diagnose import diagnose_connect_error
 from app.services.cluster_purge import purge_cluster_references
 from app.services.config_snapshot import record_cluster_meta_snapshots
@@ -504,16 +503,19 @@ def create_cluster(
     except Exception:
         db.rollback()
 
-    # 점검 매트릭스 기본 주기 — 새 클러스터도 다음 재시작을 기다리지 않고 기본 점검이 돈다.
+    # 기본 정기 실행 — 새 클러스터도 다음 재시작을 기다리지 않고 「정기 점검」 그룹이 돈다. 연결됐으면 첫 점검도 바로 큐에.
     try:
-        from app.services import check_matrix_service as cms
-        cms.seed_default_schedules(db, cluster_ids=[cluster.id])
+        from app.models.inspector import InspectorSchedule
+        from app.services.inspector import schedule as inspector_schedule
+        inspector_schedule.seed(db)
+        sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster.id).first()
+        if sch and not connectivity_failed:
+            inspector_schedule.enqueue(db, sch, trigger="job", requested_by="클러스터 등록")
     except Exception:
         db.rollback()
 
-    # pending 상태가 아닌 경우에만 초기 점검 + 노드 IP 자동 수집 수행
+    # pending 상태가 아닌 경우에만 노드 IP 자동 수집 수행
     if not connectivity_failed:
-        HealthChecker(db).run_check(cluster.id)
         # kubeconfig 가 등록돼 있으면 노드 IP/노드 수/마스터 hostname 을 best-effort 로 채움.
         # 실패해도 클러스터 등록 자체는 성공시킴 — 사용자가 이후 "IP 수집" 버튼으로 재시도 가능.
         try:

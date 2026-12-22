@@ -56,7 +56,7 @@ def cluster(db):
 
 def _signals():
     return [
-        {"source": "matrix", "group": "deep:etcd_defrag", "severity": "critical", "title": "etcd DB 크기",
+        {"source": "inspector", "group": "inspector:check.etcd_defrag", "severity": "critical", "title": "etcd DB 크기",
          "message": "db 95%", "ref": "1", "at": None, "evidence": "", "checks": [
              {"description": "상태 확인", "command": "etcdctl endpoint status -w table"}]},
         {"source": "node", "group": "node:disk_usage", "severity": "warning", "title": "DiskPressure",
@@ -83,7 +83,7 @@ def _analyze(db, cluster):
     return asyncio.run(A.execute_analysis(db, cluster.id, run.id, opts={"use_wiki": False}))
 
 
-GOOD = ('{"findings": [{"key": "deep:etcd_defrag", "severity": "critical", "title": "etcd 조각 모음 필요",'
+GOOD = ('{"findings": [{"key": "inspector:check.etcd_defrag", "severity": "critical", "title": "etcd 조각 모음 필요",'
         ' "summary": "db 가 quota 95%", "root_cause": "compaction 후 defrag 안 함", "confidence": 0.8,'
         ' "steps": [{"text": "조각 모음", "command": "etcdctl defrag --cluster"},'
         ' {"text": "확인", "command": "etcdctl endpoint status"}]}]}')

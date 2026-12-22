@@ -29,7 +29,7 @@ import { FindingCard } from '@/components/llm-ops';
 import type { LlmOpsFinding, LlmOpsFindingState, LlmOpsRun, LlmOpsSeverity, LlmOpsSourceKey } from '@/types';
 
 const SOURCES: ReadonlyArray<readonly [LlmOpsSourceKey, string]> = [
-  ['matrix', '점검 매트릭스'], ['deep', '심층 점검'], ['node', '노드 인스펙터'],
+  ['inspector', 'K8S 인스펙터'], ['node', '노드 인스펙터'],
 ];
 const WINDOWS: ReadonlyArray<readonly [string, string]> = [['6', '6시간'], ['24', '24시간'], ['72', '3일'], ['168', '7일']];
 const SEVERITIES: ReadonlyArray<readonly [LlmOpsSeverity, string]> = [['critical', '심각만'], ['warning', '경고 이상'], ['info', '전부']];

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.services import command_trace
+from app.services.inspector.checks import probes as registered_probes
 
 _log = logging.getLogger(__name__)
 
@@ -233,53 +234,26 @@ def p_manager_apps(ctx: Ctx, params: dict) -> Result:
     return R("pass", f"앱 서비스 {n}개") if n else R("warn", "등록된 앱 서비스 없음")
 
 
-def p_ops_check(ctx: Ctx, params: dict) -> Result:
-    from app.services.ops_check_service import OpsCheckService
+def p_inspector_summary(ctx: Ctx, params: dict) -> Result:
+    from app.services.inspector.health import check_summary
 
-    s = OpsCheckService(ctx.db).summarize(ctx.cluster.id)
-    c = s.get("counts") or {}
-    ev = f"위험 {c.get('critical', 0)} · 경고 {c.get('warning', 0)} · 정상 {c.get('healthy', 0)}"
-    top = ", ".join(p["name"] for p in (s.get("problems") or [])[:3])
-    if top:
-        ev += f" ({top})"
-    return R({"healthy": "pass", "warning": "warn", "critical": "fail"}.get(s.get("status"), "pending"),
-             ev if s.get("status") != "none" else "운영 점검 결과 없음")
-
-
-def p_check_cron(ctx: Ctx, params: dict) -> Result:
-    from app.models.check_matrix import CheckMatrixSchedule
-
-    core = (ctx.cluster.check_cron_expr or "").strip()
-    n = ctx.db.query(CheckMatrixSchedule).filter(
-        CheckMatrixSchedule.cluster_id == ctx.cluster.id, CheckMatrixSchedule.enabled.is_(True),
-        CheckMatrixSchedule.cron_expr.isnot(None), CheckMatrixSchedule.cron_expr != "").count()
-    if not core and not n:
-        return R("fail", "코어 점검 cron·매트릭스 스케줄 없음")
-    return R("pass", " · ".join(p for p in (f"코어 {core}" if core else "", f"매트릭스 스케줄 {n}개" if n else "") if p))
+    s = check_summary(ctx.db, ctx.cluster.id, skip_builtin="inspector.summary")
+    if s["status"] == "none":
+        return R("pending", "정기 실행 결과 없음")
+    c = s["counts"]
+    ev = f"실패 {c['critical']} · 경고 {c['warning']} · 정상 {c['healthy']}"
+    top = ", ".join(p["name"] for p in s["problems"][:3])
+    return R({"healthy": "pass", "warning": "warn", "critical": "fail"}[s["status"]], ev + (f" ({top})" if top else ""))
 
 
-def p_cert_expiry(ctx: Ctx, params: dict) -> Result:
-    from app.models.check_definitions import DeepCheckResult
+def p_inspector_schedule(ctx: Ctx, params: dict) -> Result:
+    from app.models.inspector import InspectorSchedule
 
-    row = (ctx.db.query(DeepCheckResult)
-           .filter(DeepCheckResult.cluster_id == ctx.cluster.id, DeepCheckResult.check_type == "cert_expiry")
-           .order_by(DeepCheckResult.checked_at.desc()).first())
-    if row is None:
-        return R("pending", "인증서 만료 점검 결과 없음 — 운영 점검에서 실행")
-    d = row.details or {}
-    days = d.get("min_residual_days")
-    try:
-        days = float(days) if days is not None else None
-    except (TypeError, ValueError):
-        days = None
-    when = row.checked_at.strftime("%m-%d %H:%M") if row.checked_at else ""
-    if days is None:
-        st = getattr(row.status, "value", row.status)
-        return R({"healthy": "pass", "warning": "warn", "critical": "fail"}.get(st, "pending"),
-                 f"{row.message or '결과'} ({when})")
-    warn_d, fail_d = float(params.get("warn_days") or 30), float(params.get("fail_days") or 7)
-    ev = f"최소 {int(days)}일 남음 ({when})"
-    return R("fail" if days < fail_d else "warn" if days < warn_d else "pass", ev)
+    rows = ctx.db.query(InspectorSchedule).filter(
+        InspectorSchedule.cluster_id == ctx.cluster.id, InspectorSchedule.enabled.is_(True)).all()
+    if not rows:
+        return R("fail", "켜진 정기 실행 없음")
+    return R("pass", " · ".join(f"{r.group_key} {r.cron}" for r in rows))
 
 
 def p_config_drift(ctx: Ctx, params: dict) -> Result:
@@ -521,9 +495,8 @@ PROBES: dict[str, Callable[..., Result]] = {
     "k8s_rbac.applied": p_rbac_applied,
     "common_services.link": p_common_link,
     "manager.apps": p_manager_apps,
-    "ops_check.summary": p_ops_check,
-    "check_matrix.cron": p_check_cron,
-    "checker.cert_expiry": p_cert_expiry,
+    "inspector.summary": p_inspector_summary,
+    "inspector.schedule": p_inspector_schedule,
     "service_config.drift": p_config_drift,
     "k8s_efficiency.policy": p_efficiency_policy,
     "llm_ops.settings": p_llm_ops,
@@ -533,6 +506,7 @@ PROBES: dict[str, Callable[..., Result]] = {
     "node.dc": p_node_dc,
     "node.inspector": p_node_inspector,
     "node.sysctl_min": p_node_sysctl_min,
+    **registered_probes(),
 }
 
 

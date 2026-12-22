@@ -441,62 +441,12 @@ def test_masked_secret_roundtrip_keeps_original(db, world):
 
 # ── P2 후속 ───────────────────────────────────────────────────────────────────
 
-def test_manual_item_opt_in_affects_cluster_status(db, world):
-    from app.models import StatusEnum
-    from app.services import cluster_status_service
-
-    world["manual"].affects_cluster_status = True
-    db.commit()
-    svc.record_manual_entry(db, world["manual"].id, world["open"].id, StatusEnum.critical, None, "NAS full")
-    out = cluster_status_service.recompute(db, world["open"].id)
-    assert out["status"] == "critical"
-    assert any(c["source_type"] == "check_matrix" and c["edit_id"] == str(world["manual"].id) for c in out["contributors"])
-    # 끄면 반영되지 않는다
-    world["manual"].affects_cluster_status = False
-    db.commit()
-    out = cluster_status_service.recompute(db, world["open"].id)
-    assert not any(c["source_type"] == "check_matrix" for c in out["contributors"])
-
-
 def test_opt_in_rejected_for_deep_check(client_as, world):
     r = client_as(world["admin"]).put(f"/api/v1/check-matrix/items/{world['deep'].id}", json={
         "name": world["deep"].name, "source_type": "deep_check", "source_ref": "pvc_health",
         "affects_cluster_status": True,
     })
     assert r.status_code == 400
-
-
-def test_deep_check_status_uses_each_lineage(db, world):
-    """같은 종류 커스텀 카드 둘 — A 위험·B 정상이어도 클러스터는 위험(예전엔 최신 1건만 봤다)."""
-    from app.models import DeepCheckResult, StatusEnum
-    from app.services import cluster_status_service
-
-    a = svc.create_dedicated_definition(db, "pvc_health", name="cr-a")
-    b = svc.create_dedicated_definition(db, "pvc_health", name="cr-b")
-    a.affects_cluster_status = b.affects_cluster_status = True
-    world["deep"].definition_id = a.id
-    other = CheckMatrixItem(name="cr-deep-b", source_type=CheckMatrixSourceType.deep_check,
-                            source_ref="pvc_health", definition_id=b.id, sort_order=9030)
-    db.add(other)
-    db.commit()
-    now = datetime.utcnow()
-    db.add_all([
-        DeepCheckResult(cluster_id=world["open"].id, definition_id=a.id, check_type="pvc_health",
-                        status=StatusEnum.critical, checked_at=now - timedelta(minutes=1)),
-        DeepCheckResult(cluster_id=world["open"].id, definition_id=b.id, check_type="pvc_health",
-                        status=StatusEnum.healthy, checked_at=now),
-    ])
-    db.commit()
-    try:
-        out = cluster_status_service.recompute(db, world["open"].id)
-        assert out["status"] == "critical"
-    finally:
-        db.query(DeepCheckResult).filter(DeepCheckResult.definition_id.in_([a.id, b.id])).delete(synchronize_session=False)
-        db.delete(other)
-        world["deep"].definition_id = None
-        db.commit()
-        db.query(DeepCheckDefinition).filter(DeepCheckDefinition.id.in_([a.id, b.id])).delete(synchronize_session=False)
-        db.commit()
 
 
 def test_purge_reports_remaining_when_budget_exhausted(db):
@@ -628,27 +578,6 @@ def test_returned_kubectl_tls_failure_is_collection_error(db, world, deep_def, m
     svc.execute_run(db, run.id)
     assert svc.get_run(db, run.id)["run_state"] == "failed"
     assert _cell(db, world).value == 7.0
-
-
-def test_collection_error_does_not_drive_cluster_status(db, world, deep_def, monkeypatch):
-    """affects_cluster_status 정의라도 수집 실패 결과는 클러스터 롤업에서 빠지고 직전 판정이 쓰인다."""
-    from app.models import DeepCheckResult, StatusEnum
-    from app.services.cluster_status_service import recompute
-    from app.services.k8s_client_pool import K8sClientError
-
-    deep_def.affects_cluster_status = True
-    db.add(DeepCheckResult(cluster_id=world["open"].id, definition_id=deep_def.id, check_type="pvc_health",
-                           status=StatusEnum.healthy, message="이전 정상", details={},
-                           checked_at=datetime.utcnow() - timedelta(hours=1)))
-    db.commit()
-    _use_fake(monkeypatch, _fake_checker(K8sClientError("kubeconfig 로드 실패: x")))
-    run = svc.create_run(db, world["deep"], world["open"], trigger=CheckMatrixTrigger.manual_cell,
-                         triggered_by="tester")
-    svc.execute_run(db, run.id)
-    out = recompute(db, world["open"].id)
-    mine = [c for c in out["contributors"] if c.get("message") == "이전 정상"]
-    assert mine and mine[0]["status"] == "healthy"
-    assert out["status"] != "critical"
 
 
 # ── CR-11 실행 취소 · 응답 뒤 큐잉 (1.59 후속: "전체 실행 후 응답없음·취소 불가") ─────────────

@@ -1,8 +1,8 @@
 """인스펙터 카탈로그 — 영역·실행기·기본 그룹(DAY0~3)·기본 점검 항목 시드·로드.
 
 기본 항목·그룹은 부팅 시 **없는 key 만** 넣는다. 넣은 key 는 AppSetting ``inspector.seeded`` 에 기록해 관리자가
-지운 항목을 되살리지 않는다. 라이프사이클 판정기(``services/lifecycle/probes.py``)는 Python 실행기의
-내장 판정기로 옮겨 온다(같은 함수를 부른다 — 기준 값은 항목 ``spec.params``).
+지운 항목을 되살리지 않는다. 라이프사이클 판정기(``services/lifecycle/probes.py``)와 등록 점검
+(``checks.py`` — 인증서·etcd·PVC·OOM …)은 Python 실행기의 내장 판정기로 옮겨 온다(기준 값은 항목 ``spec.params``).
 """
 from __future__ import annotations
 
@@ -137,7 +137,7 @@ DEFAULT_ITEMS: list[dict[str, Any]] = [
 _LIFECYCLE_BUILTINS: dict[str, str] = {
     "ipam": "ops", "rbac": "k8s", "runbook": "ops",
     "prejoin": "linux", "svccfg": "core", "rbac_apply": "k8s", "cicd": "core", "app": "ops", "opscheck": "ops",
-    "schedule": "ops", "cert": "k8s", "drift": "core",
+    "schedule": "ops", "drift": "core",
     "eff": "ops", "ai": "ops", "daily": "ops",
     "n.spec": "hw", "n.ip": "hw", "n.dc": "hw",
 }
@@ -163,7 +163,9 @@ def lifecycle_items() -> list[dict[str, Any]]:
 
 
 def all_default_items() -> list[dict[str, Any]]:
-    return DEFAULT_ITEMS + lifecycle_items()
+    from app.services.inspector.checks import default_items
+
+    return DEFAULT_ITEMS + lifecycle_items() + default_items()
 
 
 def _seeded(db: Session) -> tuple[Any, set[str]]:
@@ -189,7 +191,7 @@ def seed_defaults(db: Session) -> int:
     added = 0
     for i, spec in enumerate(all_default_items()):
         if spec["key"] not in have and spec["key"] not in seeded:
-            db.add(InspectorItem(**spec, origin="builtin", enabled=True, sort_order=(i + 1) * 10))
+            db.add(InspectorItem(**{"enabled": True, **spec}, origin="builtin", sort_order=(i + 1) * 10))
             added += 1
         seeded.add(spec["key"])
     if row:
@@ -218,6 +220,11 @@ def load_items(db: Session, *, include_disabled: bool = True) -> list[Any]:
     return sorted(q.all(), key=lambda it: (it.sort_order, it.key))
 
 
+def applies_to(it: Any, cluster_id: Any) -> bool:
+    """대상 클러스터를 정해 둔 항목은 그 클러스터에서만 돈다."""
+    return not it.cluster_ids or str(cluster_id) in it.cluster_ids
+
+
 def load_groups(db: Session) -> list[Any]:
     from app.models.inspector import InspectorGroup
 
@@ -235,7 +242,7 @@ def item_out(it: Any, *, is_admin: bool = True) -> dict[str, Any]:
         "parse": it.parse, "parse_arg": it.parse_arg, "op": it.op, "expected": it.expected,
         "condition": "판정기 결과" if is_builtin(it) else condition_text(it.parse, it.parse_arg, it.op, it.expected),
         "severity": it.severity, "groups": list(it.groups or []), "hint": it.hint, "remediation": it.remediation,
-        "enabled": bool(it.enabled), "origin": it.origin, "sort_order": it.sort_order, "updated_by": it.updated_by,
+        "cluster_ids": list(it.cluster_ids or []), "enabled": bool(it.enabled), "origin": it.origin, "sort_order": it.sort_order, "updated_by": it.updated_by,
         "updated_at": it.updated_at.isoformat() if it.updated_at else None,
     }
 

@@ -187,18 +187,17 @@ def database_section(db: Session) -> dict[str, Any]:
 
 
 def runs_section(db: Session) -> dict[str, Any]:
-    from app.models.check_matrix import CheckMatrixRun, CheckMatrixRunState
+    from app.models.inspector import InspectorRun
 
     now = datetime.utcnow()
-    q_cut = now - timedelta(minutes=THRESHOLDS["stale_queued_minutes"])
-    r_cut = now - timedelta(minutes=THRESHOLDS["stale_running_minutes"])
-    base = db.query(func.count(CheckMatrixRun.id))
-    queued = base.filter(CheckMatrixRun.run_state == CheckMatrixRunState.queued).scalar() or 0
-    running = base.filter(CheckMatrixRun.run_state == CheckMatrixRunState.running).scalar() or 0
-    stale_q = base.filter(CheckMatrixRun.run_state == CheckMatrixRunState.queued,
-                          CheckMatrixRun.queued_at < q_cut).scalar() or 0
-    stale_r = base.filter(CheckMatrixRun.run_state == CheckMatrixRunState.running,
-                          CheckMatrixRun.started_at < r_cut).scalar() or 0
+
+    def count(state: str, minutes: int = 0) -> int:
+        return db.query(func.count(InspectorRun.id)).filter(
+            InspectorRun.status == state, InspectorRun.started_at <= now - timedelta(minutes=minutes)).scalar() or 0
+
+    queued, running = count("queued"), count("running")
+    stale_q = count("queued", THRESHOLDS["stale_queued_minutes"])
+    stale_r = count("running", THRESHOLDS["stale_running_minutes"])
     problems = []
     if stale_q:
         problems.append(f"{THRESHOLDS['stale_queued_minutes']}분 넘게 대기 중인 점검 수행 {stale_q}건 — 워커가 집지 않는다")

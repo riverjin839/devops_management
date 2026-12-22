@@ -2277,11 +2277,6 @@ export const notificationsApi = {
     api.put<import('@/types').NotificationDeliverySettings>('/notifications/delivery-settings', data),
 };
 
-export const opsCheckApi = {
-  /** 볼 수 있는 클러스터별 점검 탭 상태 요약 — 클러스터 상태 아이콘의 원천. */
-  summary: () => api.get<ClusterCheckSummary[]>('/ops-checks/summary'),
-};
-
 export const k8sResourcesApi = {
   // refresh=true: 서버 목록 캐시(SWR)를 건너뛰고 새로 조회 — 수동 "새로고침" 버튼 전용
   list: (clusterId: string, kind: string, namespace?: string, refresh?: boolean) =>
@@ -2735,8 +2730,16 @@ export const inspectorApi = {
   saveExecutors: (body: Partial<Record<import('@/types').InspectorExecutor, Record<string, string | number | boolean>>>) =>
     api.put<{ executors: import('@/types').InspectorExecutorInfo[] }>('/inspector/executors', body),
   cluster: (clusterId: string) => api.get<import('@/types').InspectorClusterDetail>(`/inspector/clusters/${clusterId}`),
-  runs: (clusterId: string, limit = 30) =>
-    api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params: { limit } }),
+  runs: (clusterId: string, params: { limit?: number; group_key?: string; jobs?: boolean } = {}) =>
+    api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params }),
+  summary: () => api.get<ClusterCheckSummary[]>('/inspector/summary'),
+  schedules: () => api.get<{ timezone: string; items: import('@/types').InspectorSchedule[] }>('/inspector/schedules'),
+  saveSchedule: (clusterId: string, groupKey: string, body: import('@/types').InspectorScheduleInput) =>
+    api.put<{ schedule: import('@/types').InspectorSchedule }>(`/inspector/clusters/${clusterId}/schedules/${encodeURIComponent(groupKey)}`, body),
+  deleteSchedule: (clusterId: string, groupKey: string) =>
+    api.delete<{ ok: boolean }>(`/inspector/clusters/${clusterId}/schedules/${encodeURIComponent(groupKey)}`),
+  runSchedule: (clusterId: string, groupKey: string) =>
+    api.post<{ run: import('@/types').InspectorRun }>(`/inspector/clusters/${clusterId}/schedules/${encodeURIComponent(groupKey)}/run`),
   run: (clusterId: string, runId: string) => api.get<{ run: import('@/types').InspectorRun }>(`/inspector/clusters/${clusterId}/runs/${runId}`),
   /** 실행 SSE — `streamLogged` 로 호출(log·step·item·result). */
   runStreamUrl: (clusterId: string) => `/api/v1/inspector/clusters/${clusterId}/runs`,

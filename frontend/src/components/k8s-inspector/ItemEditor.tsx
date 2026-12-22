@@ -5,6 +5,7 @@ import { useState, type DragEvent, type ReactNode } from 'react';
 import { Check, FileText, FlaskConical, Pencil, Save, Trash2, Upload, X } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useCanOperate } from '@/hooks/useCanOperate';
+import { useClusters } from '@/hooks/useCluster';
 import { useDeleteInspectorItem, useInspectorMeta, useSaveInspectorItem } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
@@ -15,6 +16,7 @@ import { BTN, BTN_PRIMARY, LEVEL_TEXT } from '@/components/manager/shared';
 import { afterModalClose } from '@/components/service-config/afterModalClose';
 import type { InspectorExecutor, InspectorGroup, InspectorItem, InspectorItemInput, InspectorSpec, InspectorTestResult } from '@/types';
 import { useSshLogin } from '@/hooks/useSshLogin';
+import { BuiltinParams } from './BuiltinParams';
 import { AREAS, AREA_LABEL, BLANK, EXECUTORS, EX_LABEL, INPUT, STATUS_LABEL, STATUS_LEVEL, SUBTITLE, toInput } from './inspectorMeta';
 
 const ACCEPT: Record<InspectorExecutor, string> = { bash: '.sh,.bash,.txt', ansible: '.yml,.yaml', python: '.py', k8s_api: '.json,.yaml,.yml,.txt' };
@@ -38,6 +40,9 @@ const FIELD = cn(INPUT, VIEW);
 // 분절 탭은 고른 것만 또렷하게.
 const SEG_VIEW = '[&_button[aria-pressed=true]]:!opacity-100';
 const CODE = cn(fieldClass, VIEW, 'w-full p-2 font-mono text-xs leading-5');
+
+const chipClass = (on: boolean) => cn('h-6 rounded-xl border px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
+  on ? 'border-primary text-primary' : 'border-border text-muted-foreground enabled:hover:bg-secondary disabled:border-dashed disabled:opacity-50');
 
 function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
@@ -78,6 +83,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
   const { canOperate, withHint } = useCanOperate(null);
   const toast = useToast();
+  const { data: clusters = [] } = useClusters();
   const saveM = useSaveInspectorItem();
   const delM = useDeleteInspectorItem();
   const [deleting, setDeleting] = useState(false);
@@ -99,6 +105,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
   const parseLabel = meta?.parses.find((p) => p.value === d.parse)?.label ?? d.parse;
   const opLabel = meta?.ops.find((o) => o.value === d.op)?.label ?? d.op;
   const condition = builtin ? '판정기 결과' : `${parseLabel}${needArg && d.parseArg ? `(${d.parseArg})` : ''} ${opLabel}${noExpected ? '' : ` ${d.expected ?? ''}`}`;
+  const builtinLabel = (b: string) => { const label = meta?.builtinFields.find((x) => x.key === b)?.label; return label ? `${label} (${b})` : b; };
   const set = (patch: Partial<InspectorItemInput>) => { setD((p) => ({ ...p, ...patch })); setErrors(null); };
   const setSpec = (s: InspectorSpec) => set({ spec: s });
   const setExecutor = (next: InspectorExecutor) => {
@@ -209,6 +216,17 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
             </div>
           </Field>
         </div>
+        <Field label="클러스터" hint="고른 클러스터에서만 실행합니다.">
+          <div className="flex flex-wrap items-center gap-1">
+            <SegTabs label="적용 클러스터" className={SEG_VIEW} value={d.clusterIds.length ? 'some' : 'all'} onChange={(v) => set({ clusterIds: v === 'all' ? [] : [clusterId || clusters[0]?.id].filter(Boolean) })}
+              options={[['all', '모두'], ['some', '지정']] as const} />
+            {d.clusterIds.length > 0 && clusters.map((c) => {
+              const on = d.clusterIds.includes(c.id);
+              return <button key={c.id} type="button" aria-pressed={on} className={chipClass(on)}
+                onClick={() => set({ clusterIds: on ? d.clusterIds.filter((x) => x !== c.id) : [...d.clusterIds, c.id] })}>{c.name}</button>;
+            })}
+          </div>
+        </Field>
         <Field label="그룹">
           <div className="flex flex-wrap gap-1">
             {groups.map((g) => {
@@ -216,8 +234,7 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
               return (
                 <button key={g.key} type="button" aria-pressed={on} title={g.hint}
                   onClick={() => set({ groups: on ? d.groups.filter((x) => x !== g.key) : [...d.groups, g.key] })}
-                  className={cn('h-6 rounded-xl border px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default',
-                    on ? 'border-primary text-primary' : 'border-border text-muted-foreground enabled:hover:bg-secondary disabled:border-dashed disabled:opacity-50')}>{g.name}</button>
+                  className={chipClass(on)}>{g.name}</button>
               );
             })}
           </div>
@@ -235,12 +252,11 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
           </div>
           {builtin ? (
             <div className="space-y-1.5">
-              <select className={FIELD} value={d.spec.builtin} onChange={(e) => setSpec({ ...d.spec, builtin: e.target.value })} aria-label="내장 판정기">
-                {(meta?.builtins ?? []).map((b) => <option key={b} value={b}>{b}</option>)}
+              <select className={FIELD} value={d.spec.builtin} onChange={(e) => setSpec({ builtin: e.target.value, params: {} })} aria-label="내장 판정기">
+                {(meta?.builtins ?? []).map((b) => <option key={b} value={b}>{builtinLabel(b)}</option>)}
               </select>
-              <Field label="기준 값(JSON)">
-                <ParamsInput key={String(editing)} value={d.spec.params ?? {}} onChange={(params) => setSpec({ ...d.spec, params })} />
-              </Field>
+              <BuiltinParams key={`${String(editing)}:${d.spec.builtin}`} spec={d.spec} clusterId={clusterId} onChange={setSpec}
+                fields={meta?.builtinFields.find((b) => b.key === d.spec.builtin)?.fields ?? []} inputClass={VIEW} codeClass={CODE} segClass={SEG_VIEW} />
             </div>
           ) : (
             <>
@@ -349,17 +365,5 @@ export function ItemEditor({ item, groups, clusterId, onSaved, onClose }: {
         </div>
       </div>
     </MacCard>
-  );
-}
-
-function ParamsInput({ value, onChange }: { value: Record<string, unknown>; onChange: (v: Record<string, unknown>) => void }) {
-  const [text, setText] = useState(JSON.stringify(value, null, 2));
-  const [bad, setBad] = useState(false);
-  return (
-    <textarea className={cn(CODE, bad && 'border-status-critical')} rows={3} value={text} spellCheck={false} aria-invalid={bad} aria-label="기준 값 JSON"
-      onChange={(e) => {
-        setText(e.target.value);
-        try { onChange(JSON.parse(e.target.value || '{}') as Record<string, unknown>); setBad(false); } catch { setBad(true); }
-      }} />
   );
 }

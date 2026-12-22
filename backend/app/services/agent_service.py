@@ -12,7 +12,7 @@ card, see ``cluster_item_service.py``) breaks the former single
 request→response call into five independently testable nodes, mirroring the
 Strategy-pattern already used by ``app.services.checkers.base.BaseChecker``:
 
-1. ``ContextCollectorNode`` — gathers cluster/DailyCheckLog context.
+1. ``ContextCollectorNode`` — gathers cluster/inspector check context.
 2. ``PromptBuilderNode``    — assembles the final LLM prompt.
 3. ``LLMCallerNode``        — calls the LLM endpoint (Ollama today; swapping
                               to another OpenAI-compatible endpoint later —
@@ -124,7 +124,7 @@ class AIAgentService:
 
         Used by the ``ai_cluster_summary`` dashboard card
         (``cluster_item_service._collect_ai_summary``). Pass ``db`` + ``cluster`` to have
-        ``ContextCollectorNode`` pull the latest ``DailyCheckLog`` automatically, or pass a
+        ``ContextCollectorNode`` pull the latest inspector check summary automatically, or pass a
         pre-built ``context`` dict (e.g. from ``/agent/chat``) to skip DB lookup entirely.
         """
         state = AgentState(query=query, context=dict(context or {}))
@@ -276,9 +276,9 @@ class AgentNode(ABC):
 
 
 class ContextCollectorNode(AgentNode):
-    """DailyCheckLog 등 컨텍스트 수집.
+    """정기 점검 등 컨텍스트 수집.
 
-    ``db``/``cluster`` 가 주어지면 최신 DailyCheckLog 를 조회해 컨텍스트를 채운다.
+    ``db``/``cluster`` 가 주어지면 인스펙터 정기 점검 요약으로 컨텍스트를 채운다.
     둘 중 하나라도 없으면 아무것도 하지 않고 호출자가 미리 채운 ``state.context`` 를
     그대로 사용한다 (예: ``/agent/chat`` 은 프론트에서 context 를 실어 보낸다).
     """
@@ -293,30 +293,20 @@ class ContextCollectorNode(AgentNode):
         if self.db is None or self.cluster is None:
             return
 
-        from app.models import DailyCheckLog  # 지연 import — agent_service 가 모델에 항상 의존하지 않도록
+        from app.services.inspector.health import check_summary  # 지연 import — agent_service 가 모델에 항상 의존하지 않도록
 
-        log = (
-            self.db.query(DailyCheckLog)
-            .filter(DailyCheckLog.cluster_id == self.cluster.id)
-            .order_by(DailyCheckLog.checked_at.desc())
-            .first()
-        )
-
+        checks = check_summary(self.db, self.cluster.id)
         ctx: dict[str, Any] = {
             "cluster_name": self.cluster.name,
             "cluster_status": getattr(self.cluster.status, "value", str(self.cluster.status)),
         }
-        if log is not None:
-            ctx["node_status"] = f"{log.ready_nodes}/{log.total_nodes} Ready"
-            if log.error_messages:
-                ctx["error_messages"] = log.error_messages
-            ctx["extra"] = (
-                f"overall={getattr(log.overall_status, 'value', log.overall_status)}, "
-                f"api_server={getattr(log.api_server_status, 'value', log.api_server_status)}, "
-                f"checked_at={log.checked_at}"
-            )
+        if checks["status"] == "none":
+            ctx["extra"] = "정기 점검 기록 없음 (K8S 인스펙터를 먼저 실행하세요)"
         else:
-            ctx["extra"] = "최근 일일점검 기록 없음 (수동 점검을 먼저 실행하세요)"
+            counts = checks["counts"]
+            ctx["extra"] = f"정기 점검: 정상 {counts['healthy']}, 경고 {counts['warning']}, 실패 {counts['critical']}"
+            if checks["problems"]:
+                ctx["error_messages"] = [f"{p['name']}: {p['message']}" for p in checks["problems"][:10]]
 
         state.context.update(ctx)
 

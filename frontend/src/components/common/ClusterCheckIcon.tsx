@@ -5,9 +5,9 @@ import type { ClusterCheckLevel, ClusterCheckSummary } from '@/types';
 import { StatusCircle, type StatusVariant } from './StatusBadge';
 
 /**
- * 클러스터 상태 아이콘 — K8s 허브 「점검」 탭(점검 항목 카탈로그)의 마지막 결과가 원천이다
- * (`GET /ops-checks/summary`, `useClusterCheckSummaries`). 글자 라벨 없이 같은 원을 색으로만 구분하고
- * (정상만 무채색 — DESIGN_SYSTEM §12.12), 누르면 그 클러스터의 점검 탭으로 가서 문제 항목만 보여 준다.
+ * 클러스터 상태 아이콘 — K8S 인스펙터 정기 실행 그룹의 최근 결과가 원천이다
+ * (`GET /inspector/summary`, `useClusterCheckSummaries`). 글자 라벨 없이 같은 원을 색으로만 구분하고
+ * (정상만 무채색 — DESIGN_SYSTEM §12.12), 누르면 그 클러스터의 정기 실행으로 간다.
  * 어떤 항목이 문제인지는 툴팁·스크린리더 이름에 담는다.
  */
 const VARIANT: Record<ClusterCheckLevel, StatusVariant> = {
@@ -26,10 +26,8 @@ export function clusterCheckDescription(summary: ClusterCheckSummary | undefined
   return `점검 문제 ${problems.length}건(${parts}): ${names}${more} — 누르면 점검 탭에서 확인`;
 }
 
-/** 문제 항목이 있으면 점검 탭을 문제만 보기로 연다. */
-export function clusterCheckHref(clusterId: string, summary: ClusterCheckSummary | undefined): string {
-  const problem = summary && (summary.status === 'warning' || summary.status === 'critical');
-  return clusterHref(clusterId, 'inspector', problem ? '?filter=problem' : '');
+export function clusterCheckHref(clusterId: string): string {
+  return clusterHref(clusterId, 'inspector', '?scope=schedule');
 }
 
 export function ClusterCheckIcon({
@@ -49,7 +47,7 @@ export function ClusterCheckIcon({
   const box = size === 'md' ? 'w-7 h-7' : 'w-6 h-6';
   return (
     <Link
-      to={clusterCheckHref(clusterId, summary)}
+      to={clusterCheckHref(clusterId)}
       onClick={(e) => { e.stopPropagation(); onNavigate?.(); }}
       title={label}
       aria-label={label}
