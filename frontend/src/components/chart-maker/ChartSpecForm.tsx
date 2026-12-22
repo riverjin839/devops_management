@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Loader2, Plus, X } from 'lucide-react';
 import type { ChartMakerClusterRef, NodeMetricDefinitions } from '@/types';
-import { InfoHint, SwitchToggle } from '@/components/common';
+import { InfoHint, SegTabs, SwitchToggle } from '@/components/common';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { NodeMetricPicker } from './NodeMetricPicker';
@@ -209,11 +209,9 @@ export function ChartSpecForm({ spec, clusters, docSources, nodeMetrics, issues,
         return (
           <Row id={id} label={fromNodes ? f.label.replace('PromQL', '조회식') : f.label} help={f.help} errors={err(f.path)} extra={probeStatus(f.path)}>
             {pickable && first && (
-              <div className="flex gap-1.5" role="radiogroup" aria-label={`${f.label} 원천`}>
-                <button type="button" role="radio" aria-checked={!fromNodes} className={chip(!fromNodes, 'sm')} onClick={() => { if (fromNodes) setNodeMetric(f.path, null); }}>PromQL</button>
-                <button type="button" role="radio" aria-checked={fromNodes} className={chip(fromNodes, 'sm')} title={`노드 에이전트가 보고한 값 — Prometheus 없이 그립니다. 최근 ${nodeMetrics.settings.historyHours}시간 보관`}
-                  onClick={() => { if (!fromNodes) setNodeMetric(f.path, first.key); }}>노드 메트릭</button>
-              </div>
+              <SegTabs label={`${f.label} 원천`} value={fromNodes ? 'node' : 'promql'}
+                onChange={(k) => { if ((k === 'node') !== fromNodes) setNodeMetric(f.path, k === 'node' ? first.key : null); }}
+                options={[['promql', 'PromQL'], ['node', '노드 메트릭', `노드 에이전트가 보고한 값 — Prometheus 없이 그립니다. 최근 ${nodeMetrics.settings.historyHours}시간 보관`]] as const} />
             )}
             {pickable && fromNodes && (
               <NodeMetricPicker expr={v} label={f.label} clusterId={clusters.find((c) => c.name === spec.cluster)?.id ?? ''} defs={nodeMetrics}

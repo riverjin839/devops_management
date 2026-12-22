@@ -1,6 +1,7 @@
 // 이력 — 이 클러스터의 실행 목록(최근 순). 행을 고르면 그 실행의 결과를 연다(`?run=<id>`).
+import { SHEET_TH } from '@/components/ui/sheet';
 import { EmptyState } from '@/components/common';
-import { formatRelativeTime } from '@/lib/utils';
+import { formatRelativeTime, cn } from '@/lib/utils';
 import type { NodeInspectRun } from '@/types';
 
 const MODE: Record<string, string> = { regular: '정기 점검', preupgrade: '업그레이드 전' };
@@ -18,14 +19,14 @@ export function HistoryTab({ runs, selectedId, onOpen }: {
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full text-left text-sm">
-        <thead className="sticky top-0 bg-card text-xs text-foreground font-semibold">
+        <thead className="sticky top-0 bg-card">
           <tr>
-            <th className="py-1.5 pl-3 pr-3 font-medium">실행</th>
-            <th className="py-1.5 pr-3 font-medium">모드</th>
-            <th className="py-1.5 pr-3 font-medium">시작</th>
-            <th className="py-1.5 pr-3 font-medium">결과</th>
-            <th className="py-1.5 pr-3 font-medium">직전 대비</th>
-            <th className="py-1.5 pr-3 font-medium">요청</th>
+            <th className={SHEET_TH}>실행</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>모드</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>시작</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>결과</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>직전 대비</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>요청</th>
           </tr>
         </thead>
         <tbody>

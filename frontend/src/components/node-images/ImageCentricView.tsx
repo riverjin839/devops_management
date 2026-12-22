@@ -1,3 +1,5 @@
+import { SHEET_TH } from '@/components/ui/sheet';
+import { cn } from '@/lib/utils';
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Layers, Server, Send } from 'lucide-react';
 import type { NodeImagesInfo } from '@/hooks/useNodeImages';
@@ -114,18 +116,18 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
     >
       <DoubleScrollX>
         <table className="w-full text-sm">
-          <thead className="bg-muted/20">
+          <thead>
             <tr>
-              <th className="text-left px-4 py-3 font-semibold text-foreground">
+              <th className={cn(SHEET_TH, 'px-4')}>
                 <SortHeader label="Image" active={sortKey === 'name'} onClick={() => setSort('name')} icon={sortIcon('name')} />
               </th>
-              <th className="text-right px-4 py-3 font-semibold text-foreground w-40">
+              <th className={cn(SHEET_TH, 'px-4 text-right w-40')}>
                 <SortHeader label="노드 수" align="right" active={sortKey === 'nodes'} onClick={() => setSort('nodes')} icon={sortIcon('nodes')} />
               </th>
-              <th className="text-right px-4 py-3 font-semibold text-foreground w-32">
+              <th className={cn(SHEET_TH, 'px-4 text-right w-32')}>
                 <SortHeader label="Size" align="right" active={sortKey === 'size'} onClick={() => setSort('size')} icon={sortIcon('size')} />
               </th>
-              {onDistribute && <th className="text-right px-4 py-3 font-semibold text-foreground w-24">배포</th>}
+              {onDistribute && <th className={cn(SHEET_TH, 'px-4 text-right w-24')}>배포</th>}
             </tr>
           </thead>
           <tbody ref={tbodyRef}>

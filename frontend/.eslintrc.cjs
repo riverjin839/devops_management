@@ -21,6 +21,9 @@ const SLOP_MSG = 'AI 템플릿 티 금지 — 아이콘 타일(제목 옆 InfoHi
 /* 모서리 이름은 값마다 하나(D-281) — md=xl(6px)·sm=기본(4px)·2xl=lg(8px) 은 같은 값의 별칭이라 섞이면 같은 버튼이 두 이름으로 갈린다.
    버튼·입력 rounded-xl · 카드·대화상자 rounded-lg · 칩 rounded · 점·아바타 rounded-full 만 쓴다. */
 const RADIUS_RE = String.raw`/(?<![\w-])rounded(-(t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?-(md|sm|2xl)(?![\w-])/`;
+// 수제 분절 토글의 선택 칸 모양(흰 바탕 + 그림자) — 분절 선택은 공용 SegTabs 하나(D-285).
+const SEG_RE = String.raw`/bg-background text-foreground (shadow-sm|ring-1)/`;
+const SEG_MSG = '분절 토글(탭·보기 전환·인증 방식 등)은 components/common/SegTabs 를 쓴다 — 선택 칸을 직접 그리지 않는다 (DESIGN_SYSTEM §12, D-285)';
 const RADIUS_MSG = '모서리는 rounded(칩)·rounded-xl(버튼·입력)·rounded-lg(카드·대화상자)·rounded-full 만 — rounded-sm·md·2xl 은 같은 값의 별칭이라 쓰지 않는다 (DESIGN_SYSTEM §12 모서리, D-281)';
 
 // 글꼴은 Pretendard 하나(D-260) — 새 화면도 기본 font-sans 를 쓴다. 고정폭(로그·터미널)과 시트 셀 글꼴(문서 내용)만 예외.
@@ -35,6 +38,8 @@ const BASE_RESTRICTED = [
   { selector: `Property[key.name="fontFamily"] > Literal[value=/^(?!.*monospace)./]`, message: FONT_MSG },
   { selector: `Literal[value=${RADIUS_RE}]`, message: RADIUS_MSG },
   { selector: `TemplateElement[value.raw=${RADIUS_RE}]`, message: RADIUS_MSG },
+  { selector: `Literal[value=${SEG_RE}]`, message: SEG_MSG },
+  { selector: `TemplateElement[value.raw=${SEG_RE}]`, message: SEG_MSG },
 ];
 const SLOP_RESTRICTED = [
   { selector: `Literal[value=${EYEBROW_RE}]`, message: EYEBROW_MSG },

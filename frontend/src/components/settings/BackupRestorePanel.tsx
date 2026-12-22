@@ -1,3 +1,5 @@
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -165,11 +167,11 @@ function BackupRestorePanelBody() {
           </summary>
           <div className="mt-2 max-h-60 overflow-y-auto border border-border rounded-lg">
             <table className="w-full text-sm">
-              <thead className="bg-muted/30 sticky top-0">
-                <tr className="text-left text-xs font-medium text-muted-foreground">
-                  <th className="px-2 py-1">테이블</th>
-                  <th className="px-2 py-1 text-right">Rows</th>
-                  <th className="px-2 py-1">유형</th>
+              <thead className="sticky top-0 bg-card">
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-2')}>테이블</th>
+                  <th className={cn(SHEET_TH, 'px-2 text-right')}>Rows</th>
+                  <th className={cn(SHEET_TH, 'px-2')}>유형</th>
                 </tr>
               </thead>
               <tbody>
@@ -254,16 +256,8 @@ function BackupRestorePanelBody() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-              {(['merge', 'replace'] as Mode[]).map((m) => (
-                <button key={m} onClick={() => { setMode(m); setPreview(null); }}
-                  className={`px-3 py-1 text-sm font-medium rounded-xl ${
-                    mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}>
-                  {m === 'merge' ? '병합 (merge)' : '덮어쓰기 (replace)'}
-                </button>
-              ))}
-            </div>
+            <SegTabs value={mode} onChange={(m) => { setMode(m); setPreview(null); }} label="복원 방식" size="md"
+              options={[['merge', '병합 (merge)'], ['replace', '덮어쓰기 (replace)']] as const} />
             {mode === 'replace' && (
               <span className="text-xs text-status-warning">현재 데이터가 백업에 없으면 사라짐</span>
             )}
@@ -309,14 +303,14 @@ function BackupRestorePanelBody() {
               </div>
               <div className="max-h-64 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30 sticky top-0">
-                    <tr className="text-xs font-medium text-muted-foreground text-left">
-                      <th className="px-2 py-1">테이블</th>
-                      <th className="px-2 py-1 text-right">현재</th>
-                      <th className="px-2 py-1 text-right">백업</th>
-                      <th className="px-2 py-1 text-right">추가</th>
-                      <th className="px-2 py-1 text-right text-status-warning">갱신</th>
-                      <th className="px-2 py-1 text-right text-status-critical">{mode === 'replace' ? '삭제 예정' : '유지'}</th>
+                  <thead className="sticky top-0 bg-card">
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>테이블</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>현재</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>백업</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right')}>추가</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right text-status-warning')}>갱신</th>
+                      <th className={cn(SHEET_TH, 'px-2 text-right text-status-critical')}>{mode === 'replace' ? '삭제 예정' : '유지'}</th>
                     </tr>
                   </thead>
                   <tbody>

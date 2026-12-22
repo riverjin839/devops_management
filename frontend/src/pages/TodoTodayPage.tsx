@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { StatTile, StatTileRow } from '@/components/common/StatTile';
 import { Link, useNavigate } from 'react-router-dom';
@@ -589,13 +590,13 @@ export function TodoTodayPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-muted/40 border-b border-border text-xs font-medium text-muted-foreground">
-                    <th className="text-left px-3 py-2 w-16">시간</th>
-                    <th className="text-left px-3 py-2">업무</th>
-                    <th className="text-left px-3 py-2 w-20">상태</th>
-                    <th className="text-center px-2 py-2 w-12">우선</th>
-                    <th className="text-left px-3 py-2 w-32">클러스터</th>
-                    <th className="w-10"><span className="sr-only">작업</span></th>
+                  <tr>
+                    <th className={cn(SHEET_TH, 'w-16')}>시간</th>
+                    <th className={SHEET_TH}>업무</th>
+                    <th className={cn(SHEET_TH, 'w-20')}>상태</th>
+                    <th className={cn(SHEET_TH, 'text-center px-2 w-12')}>우선</th>
+                    <th className={cn(SHEET_TH, 'w-32')}>클러스터</th>
+                    <th className={cn(SHEET_TH, 'px-0 w-10')}><span className="sr-only">작업</span></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">

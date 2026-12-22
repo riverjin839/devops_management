@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Palette, Minus, Plus } from 'lucide-react';
@@ -13,7 +14,7 @@ import {
   FONT_SIZE_MIN,
   resolveActiveEnv,
 } from '@/lib/terminalThemes';
-import type { TerminalAppearance, TerminalEnv, TerminalMode, TerminalTemplate } from '@/types';
+import type { TerminalAppearance, TerminalEnv, TerminalTemplate } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -86,19 +87,8 @@ export function LogThemeButton() {
             {/* mode */}
             <div>
               <p className="text-muted-foreground mb-1">적용 기준</p>
-              <div className="flex items-center bg-secondary/60 rounded-xl p-[2px] gap-px">
-                {(['auto', 'dev', 'ops'] as TerminalMode[]).map((m) => (
-                  <button
-                    key={m}
-                    onClick={() => patch({ mode: m })}
-                    className={`flex-1 px-2 py-1 rounded font-medium transition-colors ${
-                      appearance.mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {m === 'auto' ? '자동' : m === 'dev' ? '개발' : '운영'}
-                  </button>
-                ))}
-              </div>
+              <SegTabs value={appearance.mode} onChange={(m) => patch({ mode: m })} label="적용 기준" fill
+                options={[['auto', '자동'], ['dev', '개발'], ['ops', '운영']] as const} />
               <p className="text-xs text-muted-foreground mt-1">
                 현재 적용 프로파일: <span className="text-foreground font-medium">{env === 'ops' ? '운영' : '개발'}</span>
                 {appearance.mode === 'auto' && ' (클러스터 운영등급 기준)'}

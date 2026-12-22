@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { KeyRound, RotateCcw, Save, Search, ShieldCheck, Users as UsersIcon } from 'lucide-react';
@@ -202,25 +203,8 @@ function ChoiceSeg({ value, onChange, label, disabled, kind }: {
   value: Choice; onChange: (c: Choice) => void; label: string; disabled?: boolean; kind: 'user' | 'role';
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex items-center bg-secondary rounded-xl p-[3px] gap-px">
-      {CHOICES.map((c) => (
-        <Tooltip key={c.id}>
-          <TooltipTrigger
-            type="button"
-            role="radio"
-            aria-checked={value === c.id}
-            disabled={disabled}
-            onClick={() => onChange(c.id)}
-            className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap disabled:opacity-50 ${
-              value === c.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {c.label}
-          </TooltipTrigger>
-          <TooltipContent className="max-w-[320px]">{CHOICE_HELP[kind][c.id]}</TooltipContent>
-        </Tooltip>
-      ))}
-    </div>
+    <SegTabs value={value} onChange={onChange} label={label} disabled={disabled}
+      options={CHOICES.map((c) => [c.id, c.label, CHOICE_HELP[kind][c.id]] as const)} />
   );
 }
 
@@ -367,12 +351,12 @@ function UserGrantEditor({ userId }: { userId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3 font-medium">클러스터</th>
-                <th className="py-2 pr-3 font-medium">직접 지정</th>
-                <th className="py-2 pr-3 font-medium">역할 지정</th>
-                <th className="py-2 pr-3 font-medium">실제 적용</th>
-                <th className="py-2 font-medium">근거</th>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>클러스터</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>직접 지정</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>역할 지정</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>실제 적용</th>
+                <th className={cn(SHEET_TH, 'px-0')}>근거</th>
               </tr>
             </thead>
             <tbody>
@@ -508,10 +492,10 @@ function RoleGrantEditor() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="py-2 pr-3 font-medium">클러스터</th>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-3')}>클러스터</th>
                 {GRANT_ROLES.map((role) => (
-                  <th key={role} className="py-2 pr-3 font-medium">
+                  <th key={role} className={cn(SHEET_TH, 'pl-0 pr-3')}>
                     {role}
                     <span className="ml-1 tabular-nums">{data.roles.find((r) => r.role === role)?.users ?? 0}명</span>
                   </th>

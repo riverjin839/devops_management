@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { X, Upload, Loader2, AlertTriangle, CheckCircle2, FileSpreadsheet, Info } from 'lucide-react';
 import { nodeSpecsApi } from '@/services/api';
@@ -293,12 +294,12 @@ export function NodeSpecCsvUploadModal({ open, onClose, onApplied }: Props) {
 
               <div className="border border-border rounded-xl overflow-hidden max-h-[400px] overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30 sticky top-0">
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="px-2 py-1.5">#</th>
-                      <th className="px-2 py-1.5">동작</th>
-                      <th className="px-2 py-1.5">hostname</th>
-                      <th className="px-2 py-1.5">변경</th>
+                  <thead className="sticky top-0 bg-card">
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>#</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>동작</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>hostname</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>변경</th>
                     </tr>
                   </thead>
                   <tbody>

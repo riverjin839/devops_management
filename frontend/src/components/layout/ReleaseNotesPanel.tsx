@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useState } from 'react';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { useReleaseNotes } from '@/hooks/useReleaseNotes';
@@ -49,11 +51,11 @@ export function ReleaseNotesPanel({ open }: Props) {
 
   return (
     <table className="w-full text-sm">
-      <thead className="sticky top-0 bg-card border-b border-border text-left">
+      <thead className="sticky top-0 bg-card">
         <tr>
-          <th className="py-2 px-3 font-medium w-[84px]">버전</th>
-          <th className="py-2 px-3 font-medium w-[100px]">날짜</th>
-          <th className="py-2 px-3 font-medium">요약</th>
+          <th className={cn(SHEET_TH, 'w-[84px]')}>버전</th>
+          <th className={cn(SHEET_TH, 'w-[100px]')}>날짜</th>
+          <th className={SHEET_TH}>요약</th>
         </tr>
       </thead>
       <tbody>
@@ -114,10 +116,10 @@ export function ReleaseNotesPanel({ open }: Props) {
                             {section.name}
                           </div>
                           <table className="w-full text-xs border border-border/60 rounded-xl overflow-hidden">
-                            <thead className="bg-muted/40">
+                            <thead>
                               <tr>
-                                <th className="py-1.5 px-2 font-medium text-left w-9">#</th>
-                                <th className="py-1.5 px-2 font-medium text-left">내용</th>
+                                <th className={cn(SHEET_TH, 'px-2 w-9')}>#</th>
+                                <th className={cn(SHEET_TH, 'px-2')}>내용</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-border/60">

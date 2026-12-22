@@ -1,3 +1,6 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { X, Network, Play, Loader2, Globe, Lock } from 'lucide-react';
 import { bulkExecApi } from '@/services/api';
@@ -179,16 +182,7 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-                {(['password', 'key'] as const).map((m) => (
-                  <button key={m} onClick={() => setAuthMode(m)} aria-pressed={authMode === m}
-                    className={`px-2 py-0.5 text-xs font-medium rounded-xl ${
-                      authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}>
-                    {m === 'password' ? '비밀번호' : '개인키'}
-                  </button>
-                ))}
-              </div>
+              <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
               <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
             </div>
             {authMode === 'password' ? (
@@ -293,11 +287,11 @@ export function NodeNicsCollectModal({ open, clusterId, onClose }: Props) {
               </div>
               <DoubleScrollX>
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/30">
-                    <tr className="text-left text-xs text-muted-foreground">
-                      <th className="px-2 py-1">Host</th>
-                      <th className="px-2 py-1">상태</th>
-                      <th className="px-2 py-1">인터페이스 / IP</th>
+                  <thead>
+                    <tr>
+                      <th className={cn(SHEET_TH, 'px-2')}>Host</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>상태</th>
+                      <th className={cn(SHEET_TH, 'px-2')}>인터페이스 / IP</th>
                     </tr>
                   </thead>
                   <tbody>

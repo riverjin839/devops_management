@@ -1,5 +1,6 @@
 // 외부 노출 변경 이력 — 수집마다 직전 수집과 비교해 새로 열리거나 사라진 엔드포인트(공개 화면).
 // 새로 열림은 의도하지 않은 외부 노출일 수 있어 warning 색, 사라짐은 중립색.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { History } from 'lucide-react';
 import { EmptyState, ErrorState, LoadingState } from '@/components/common';
@@ -46,14 +47,14 @@ export function ChangesCard({ clusterId }: { clusterId: string }) {
       ) : (
         <div className="overflow-x-auto max-h-96">
           <table className="w-full text-sm">
-            <thead className="border-b border-border text-foreground font-semibold">
+            <thead>
               <tr>
-                <th className="px-3 py-2 text-left font-medium whitespace-nowrap">감지 시각</th>
-                <th className="px-3 py-2 text-left font-medium">변경</th>
-                <th className="px-3 py-2 text-left font-medium">주소</th>
-                <th className="px-3 py-2 text-left font-medium">유형</th>
-                <th className="px-3 py-2 text-left font-medium">네임스페이스 / 이름</th>
-                <th className="px-3 py-2 text-left font-medium">수집</th>
+                <th className={SHEET_TH}>감지 시각</th>
+                <th className={SHEET_TH}>변경</th>
+                <th className={SHEET_TH}>주소</th>
+                <th className={SHEET_TH}>유형</th>
+                <th className={SHEET_TH}>네임스페이스 / 이름</th>
+                <th className={SHEET_TH}>수집</th>
               </tr>
             </thead>
             <tbody>

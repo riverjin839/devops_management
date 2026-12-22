@@ -4,6 +4,7 @@
  * 프리셋은 시작 템플릿일 뿐이고 **실행 전에 여기서 그대로 고친다** — 현장마다 쓰는 CRD 와
  * 정책이 달라서 규칙을 코드에 박아두면 운영자가 손댈 수 없다(CLAUDE.md UI-First 원칙).
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { Plus, Trash2, Code2, Table2 } from 'lucide-react';
 import type { RbacPolicyRule } from '@/types';
@@ -100,17 +101,17 @@ export function RuleEditor({ rules, onChange, disabled, disabledHint }: RuleEdit
         <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full min-w-[720px] text-sm">
             <thead>
-              <tr className="bg-secondary">
-                <th className="text-left px-3 py-2 text-xs font-semibold text-foreground w-[180px]">
+              <tr>
+                <th className={cn(SHEET_TH, 'w-[180px]')}>
                   API 그룹
                 </th>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-foreground">
+                <th className={SHEET_TH}>
                   리소스
                 </th>
-                <th className="text-left px-3 py-2 text-xs font-semibold text-foreground w-[330px]">
+                <th className={cn(SHEET_TH, 'w-[330px]')}>
                   동작(verb)
                 </th>
-                <th className="w-10"><span className="sr-only">규칙 삭제</span></th>
+                <th className={cn(SHEET_TH, 'px-0 w-10')}><span className="sr-only">규칙 삭제</span></th>
               </tr>
             </thead>
             <tbody>

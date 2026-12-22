@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
 import {
   HardDrive, Plus, Pencil, ServerCog, AlertTriangle, Settings2, Inbox, Play, Square, ListChecks, Terminal,
@@ -22,7 +23,7 @@ import { useIsilonServers, useIsilonCommands } from '@/hooks/useIsilonNfs';
 import { useClusters } from '@/hooks/useCluster';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { isilonNfsApi } from '@/services/api';
-import { formatApiError } from '@/lib/utils';
+import { formatApiError, cn } from '@/lib/utils';
 import type {
   IsilonServer, IsilonCommand, IsilonCommandResult, IsilonRunResponse, IsilonK8sNfsPv,
 } from '@/types';
@@ -416,12 +417,12 @@ function K8sNfsTable({ runResult }: { runResult: IsilonRunResponse }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs text-muted-foreground border-b border-border">
-            <th className="text-left font-medium py-1.5 pr-3">PV</th>
-            <th className="text-left font-medium py-1.5 pr-3">PVC</th>
-            <th className="text-left font-medium py-1.5 pr-3">NFS 경로</th>
-            <th className="text-left font-medium py-1.5 pr-3">서버</th>
-            <th className="text-left font-medium py-1.5 pr-3">Isilon export</th>
+          <tr>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>PV</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>PVC</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>NFS 경로</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>서버</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>Isilon export</th>
           </tr>
         </thead>
         <tbody>

@@ -1,4 +1,6 @@
 // 버전 표 — 컴포넌트 × 버전 → 노드. 한 컴포넌트에 버전이 여럿이면 다수가 아닌 값만 경고색(정상은 중립색).
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { EmptyState } from '@/components/common';
 
 const COMPONENTS: ReadonlyArray<readonly [string, string]> = [
@@ -15,12 +17,12 @@ export function VersionMatrixTab({ matrix }: { matrix: Record<string, Record<str
   return (
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full text-left text-sm">
-        <thead className="sticky top-0 bg-card text-xs text-foreground font-semibold">
+        <thead className="sticky top-0 bg-card">
           <tr>
-            <th className="py-1.5 pl-3 pr-3 font-medium">구성 요소</th>
-            <th className="py-1.5 pr-3 font-medium">버전</th>
-            <th className="py-1.5 pr-3 font-medium text-right">노드 수</th>
-            <th className="py-1.5 pr-3 font-medium">노드</th>
+            <th className={SHEET_TH}>구성 요소</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>버전</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3 text-right')}>노드 수</th>
+            <th className={cn(SHEET_TH, 'pl-0 pr-3')}>노드</th>
           </tr>
         </thead>
         <tbody>

@@ -1,4 +1,5 @@
 /** Role / ClusterRole 목록 + 규칙 편집. 빌트인(system:*, cluster-admin …)은 읽기 전용이다. */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Save, Search, Shield, Trash2, Undo2 } from 'lucide-react';
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, useToastSafe } from '@/components/common';
@@ -273,12 +274,12 @@ export function RolePanel({
           ) : (
             <div className="overflow-x-auto border border-border rounded-xl max-h-[520px] overflow-y-auto">
               <table className="w-full min-w-[460px] text-sm">
-                <thead className="sticky top-0">
-                  <tr className="bg-secondary">
+                <thead className="sticky top-0 bg-card">
+                  <tr>
                     {['범위', '이름', '규칙', ''].map((h, i) => (
                       <th
                         key={h || i}
-                        className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                        className={SHEET_TH}
                       >
                         {h}
                       </th>

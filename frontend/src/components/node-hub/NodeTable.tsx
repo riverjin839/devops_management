@@ -1,4 +1,6 @@
 // 노드 표(A안) — 노드 한 행 = K8S 상태 · 에이전트 보고 · DC 위치 · 유지보수. 행을 누르면 오른쪽 상세 패널.
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import type { ReactNode } from 'react';
 import { Wrench, Ban } from 'lucide-react';
 import { StatusBadge } from '@/components/common';
@@ -44,16 +46,16 @@ export function NodeTable({ rows, metricColumns, selected, onSelect, rowActions 
     <div className="overflow-x-auto">
       <table className="w-full min-w-[960px] text-sm">
         <thead>
-          <tr className="border-b border-border bg-secondary/60 text-left text-xs text-muted-foreground">
-            <th scope="col" className="px-3 py-2 font-medium">노드</th>
-            <th scope="col" className="px-3 py-2 font-medium">역할</th>
-            <th scope="col" className="px-3 py-2 font-medium">상태</th>
-            <th scope="col" className="px-3 py-2 font-medium">판정 근거</th>
-            {metricColumns.map((c) => <th key={c.key} scope="col" className="px-3 py-2 text-right font-medium" title={c.description || undefined}>{c.name}</th>)}
-            <th scope="col" className="px-3 py-2 font-medium">에이전트 보고</th>
-            <th scope="col" className="px-3 py-2 font-medium">kubelet</th>
-            <th scope="col" className="px-3 py-2 font-medium">위치</th>
-            {rowActions && <th scope="col" className="w-10 px-2 py-2"><span className="sr-only">동작</span></th>}
+          <tr>
+            <th scope="col" className={SHEET_TH}>노드</th>
+            <th scope="col" className={SHEET_TH}>역할</th>
+            <th scope="col" className={SHEET_TH}>상태</th>
+            <th scope="col" className={SHEET_TH}>판정 근거</th>
+            {metricColumns.map((c) => <th key={c.key} scope="col" className={cn(SHEET_TH, 'text-right')} title={c.description || undefined}>{c.name}</th>)}
+            <th scope="col" className={SHEET_TH}>에이전트 보고</th>
+            <th scope="col" className={SHEET_TH}>kubelet</th>
+            <th scope="col" className={SHEET_TH}>위치</th>
+            {rowActions && <th scope="col" className={cn(SHEET_TH, 'w-10 px-2')}><span className="sr-only">동작</span></th>}
           </tr>
         </thead>
         <tbody>

@@ -1,3 +1,6 @@
+import { SSH_AUTH_OPTIONS } from '@/components/common/sshAuthOptions';
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
@@ -65,15 +68,15 @@ function PacketTable({ rows }: { rows: TcpdumpPacketRow[] }) {
   return (
     <DoubleScrollX>
       <table className="w-full text-sm">
-        <thead className="bg-muted/30 text-left sticky top-0">
+        <thead className="sticky top-0 bg-card">
           <tr>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">시각</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">프로토콜</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">출발지</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">목적지</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">플래그</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">길이</th>
-            <th className="px-2 py-1.5 text-xs font-semibold text-foreground">요약</th>
+            <th className={cn(SHEET_TH, 'px-2')}>시각</th>
+            <th className={cn(SHEET_TH, 'px-2')}>프로토콜</th>
+            <th className={cn(SHEET_TH, 'px-2')}>출발지</th>
+            <th className={cn(SHEET_TH, 'px-2')}>목적지</th>
+            <th className={cn(SHEET_TH, 'px-2')}>플래그</th>
+            <th className={cn(SHEET_TH, 'px-2')}>길이</th>
+            <th className={cn(SHEET_TH, 'px-2')}>요약</th>
           </tr>
         </thead>
         <tbody>
@@ -276,17 +279,7 @@ export function TcpdumpPanel({ clusterId, runLog }: Props) {
 
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <div role="group" aria-label="SSH 인증 방식" className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px">
-              {(['password', 'key'] as const).map((m) => (
-                <button key={m} type="button" onClick={() => setAuthMode(m)}
-                  aria-pressed={authMode === m}
-                  className={`px-2 py-0.5 text-xs font-medium rounded-xl ${
-                    authMode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}>
-                  {m === 'password' ? '비밀번호' : '개인키'}
-                </button>
-              ))}
-            </div>
+            <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
             <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
           </div>
           {authMode === 'password' ? (

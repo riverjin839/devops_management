@@ -1,3 +1,5 @@
+import { SegTabs } from '@/components/common/SegTabs';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Download, FileText, LayoutList, Rows, X } from 'lucide-react';
 import { DoubleScrollX, ResizeGrip } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
@@ -52,24 +54,11 @@ export function ResultsCard({
       }
       actions={<>
           {/* 뷰 모드 토글 */}
-          <div className="flex items-center bg-secondary/60 rounded-xl p-[2px] gap-px" role="group" aria-label="결과 보기 방식">
-            <button type="button" onClick={() => setResultView('summary')}
-              aria-pressed={resultView === 'summary'}
-              className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-xl transition-colors ${
-                resultView === 'summary' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-              }`}
-              title="모든 노드 한 줄 요약">
-              <LayoutList className="w-3 h-3" aria-hidden /> 요약
-            </button>
-            <button type="button" onClick={() => setResultView('detail')}
-              aria-pressed={resultView === 'detail'}
-              className={`flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-xl transition-colors ${
-                resultView === 'detail' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-              }`}
-              title="호스트별 stdout/stderr 전체">
-              <Rows className="w-3 h-3" aria-hidden /> 상세
-            </button>
-          </div>
+          <SegTabs value={resultView} onChange={setResultView} label="결과 보기 방식"
+            options={[
+              ['summary', <><LayoutList className="w-3 h-3" aria-hidden /> 요약</>, '모든 노드 한 줄 요약'],
+              ['detail', <><Rows className="w-3 h-3" aria-hidden /> 상세</>, '호스트별 stdout/stderr 전체'],
+            ] as const} />
 
           {/* 공통 필터 */}
           <div className="relative">
@@ -142,21 +131,21 @@ export function ResultsCard({
                 ))}
               </colgroup>
               <thead>
-                <tr className="border-b border-border bg-muted/30 text-left">
-                  <th><span className="sr-only">펼치기</span></th>
-                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">호스트
+                <tr>
+                  <th className={cn(SHEET_TH, 'px-0')}><span className="sr-only">펼치기</span></th>
+                  <th className={cn(SHEET_TH, 'relative')}>호스트
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('host', e)} onDoubleClick={() => detailColW.autoFit('host')} />
                   </th>
-                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">상태
+                  <th className={cn(SHEET_TH, 'relative')}>상태
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('status', e)} onDoubleClick={() => detailColW.autoFit('status')} />
                   </th>
-                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">exit
+                  <th className={cn(SHEET_TH, 'relative')}>exit
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('exit', e)} onDoubleClick={() => detailColW.autoFit('exit')} />
                   </th>
-                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">소요
+                  <th className={cn(SHEET_TH, 'relative')}>소요
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('dur', e)} onDoubleClick={() => detailColW.autoFit('dur')} />
                   </th>
-                  <th className="relative px-3 py-2 text-sm font-semibold text-foreground">요약
+                  <th className={cn(SHEET_TH, 'relative')}>요약
                     <ResizeGrip onMouseDown={(e) => detailColW.beginResize('summary', e)} onDoubleClick={() => detailColW.autoFit('summary')} />
                   </th>
                 </tr>

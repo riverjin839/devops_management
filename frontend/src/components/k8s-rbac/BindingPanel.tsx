@@ -7,6 +7,7 @@
  * 없는 리소스엔 적용되지 않는다) — Role/ClusterRole 탭에서 규칙만 추가해선 끝나지 않는
  * 케이스라 이 폼이 그 마지막 조각을 메운다.
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { Link2, Plus, Search, Trash2 } from 'lucide-react';
 import {
@@ -377,11 +378,11 @@ export function BindingPanel({
         <div className="overflow-x-auto border border-border rounded-xl">
           <table className="w-full min-w-[900px] text-sm">
             <thead>
-              <tr className="bg-secondary">
+              <tr>
                 {['종류', '이름', '적용 범위', '대상(subject)', '참조 롤', ''].map((h, i) => (
                   <th
                     key={h || i}
-                    className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                    className={SHEET_TH}
                   >
                     {h || <span className="sr-only">작업</span>}
                   </th>

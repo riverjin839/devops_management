@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -375,8 +376,8 @@ export function JiraExcelImportPage() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[760px] table-fixed text-sm">
                   <thead>
-                    <tr className="bg-secondary/40 border-b border-border text-xs text-muted-foreground">
-                      <th className="w-10 px-3 py-2 text-left font-medium">
+                    <tr>
+                      <th className={cn(SHEET_TH, 'w-10')}>
                         <input
                           type="checkbox"
                           className="w-4 h-4 accent-primary"
@@ -387,10 +388,10 @@ export function JiraExcelImportPage() {
                           title="표시된 행 전체 선택"
                         />
                       </th>
-                      <th className="w-[130px] px-3 py-2 text-left font-medium">키</th>
-                      <th className="w-[90px] px-3 py-2 text-left font-medium">작업</th>
-                      <th className="px-3 py-2 text-left font-medium">변경 필드 (이전 → 이후)</th>
-                      <th className="w-[220px] px-3 py-2 text-left font-medium">사유</th>
+                      <th className={cn(SHEET_TH, 'w-[130px]')}>키</th>
+                      <th className={cn(SHEET_TH, 'w-[90px]')}>작업</th>
+                      <th className={SHEET_TH}>변경 필드 (이전 → 이후)</th>
+                      <th className={cn(SHEET_TH, 'w-[220px]')}>사유</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -543,17 +544,17 @@ export function JiraExcelImportPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1360px] table-fixed text-sm">
                 <thead>
-                  <tr className="bg-secondary/40 border-b border-border text-xs text-muted-foreground">
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Key">키</th>
-                    <th className="w-[260px] text-left px-3 py-2 font-medium" title="Summary">요약</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Issue Type">유형</th>
-                    <th className="w-[100px] text-left px-3 py-2 font-medium" title="Status">상태</th>
-                    <th className="w-[140px] text-left px-3 py-2 font-medium" title="Assignee">담당자</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Created">생성일</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Resolved">해결일</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Due Date">마감일</th>
-                    <th className="w-[110px] text-left px-3 py-2 font-medium" title="Environment">환경</th>
-                    <th className="text-left px-3 py-2 font-medium" title="Description">설명</th>
+                  <tr>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Key">키</th>
+                    <th className={cn(SHEET_TH, 'w-[260px]')} title="Summary">요약</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Issue Type">유형</th>
+                    <th className={cn(SHEET_TH, 'w-[100px]')} title="Status">상태</th>
+                    <th className={cn(SHEET_TH, 'w-[140px]')} title="Assignee">담당자</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Created">생성일</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Resolved">해결일</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Due Date">마감일</th>
+                    <th className={cn(SHEET_TH, 'w-[110px]')} title="Environment">환경</th>
+                    <th className={SHEET_TH} title="Description">설명</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
