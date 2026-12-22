@@ -19,11 +19,13 @@ const RISK_TITLE: Record<NicTuneConfirmation['level'], string> = {
   link: '링크가 잠깐 끊깁니다', danger: '노드 통신이 끊길 수 있습니다', stop: '자동 원복을 끕니다', change: '설정이 바뀔 수 있는 명령입니다',
 };
 
-interface Hint { id: string; label: string; cmd: string; title: string; risky?: boolean }
-interface Goal { ring: number; channels: number; rollbackSec: number }
+interface Hint { id: string; label: string; cmd: string; title: string; risky?: boolean; goal?: Partial<Goal> }
+/** 0(빈칸) = 그 항목은 바꾸지 않는다. */
+interface Goal { ringRx: number; ringTx: number; channels: number; rollbackSec: number }
 
 const ringArgs = (rx: number | null, tx: number | null) => [rx && `rx ${rx}`, tx && `tx ${tx}`].filter(Boolean).join(' ');
 const capped = (goal: number, max: number | null) => (max ? Math.min(goal, max) : null);
+const ringPair = (s: NicTuneState | null) => `${s?.ringRx ?? '—'}/${s?.ringTx ?? '—'}`;
 const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
 export function NicTunePopupPage() {
@@ -37,7 +39,7 @@ export function NicTunePopupPage() {
   const [useKey, setUseKey] = useState(false);
   const [base, setBase] = useState<NicTuneState | null>(null);
   const [state, setState] = useState<NicTuneState | null>(null);
-  const [goal, setGoal] = useState<Goal>({ ring: 0, channels: 0, rollbackSec: 300 });
+  const [goal, setGoal] = useState<Goal>({ ringRx: 0, ringTx: 0, channels: 0, rollbackSec: 300 });
   const [ran, setRan] = useState<Set<string>>(new Set());
   const [seen, setSeen] = useState(false);
   const [output, setOutput] = useState('');
@@ -88,26 +90,29 @@ export function NicTunePopupPage() {
   const plan = useMemo(() => {
     if (!state || !base) return null;
     const eth = state.ethtool;
-    const rx = capped(goal.ring, state.ringRxMax);
-    const tx = capped(goal.ring, state.ringTxMax);
+    const rx = capped(goal.ringRx, state.ringRxMax);
+    const tx = capped(goal.ringTx, state.ringTxMax);
     const ch = capped(goal.channels, state.channelsMax);
+    const setRx = rx !== state.ringRx ? rx : null;
+    const setTx = tx !== state.ringTx ? tx : null;
     const view: Hint[] = [
       ...(rx || tx ? [{ id: 'ring', label: 'Ring 보기', cmd: `${eth} -g ${iface}`, title: '최대값과 현재값' }] : []),
       ...(ch ? [{ id: 'ch', label: '채널 보기', cmd: `${eth} -l ${iface}`, title: '최대값과 현재값' }] : []),
       ...(state.bond ? [{ id: 'bond', label: '본딩 상태', cmd: `cat /proc/net/bonding/${state.bond}`, title: '짝 인터페이스가 살아 있는지' }] : []),
     ];
+    // 비운 항목도 「최대」 힌트나 직접 입력으로 바꿀 수 있다 — 원복은 늘 전 항목
     const back = [
-      rx || tx ? `${eth} -G ${iface} ${ringArgs(base.ringRx, base.ringTx)}` : null,
-      ch && base.channels ? `${eth} -L ${iface} combined ${base.channels}` : null,
+      base.ringRx || base.ringTx ? `${eth} -G ${iface} ${ringArgs(base.ringRx, base.ringTx)}` : null,
+      base.channels ? `${eth} -L ${iface} combined ${base.channels}` : null,
     ].filter(Boolean).join('; ');
     const props: [string, number | null][] = [['ethtool.ring-rx', rx], ['ethtool.ring-tx', tx], ['ethtool.channels-combined', ch]];
     const save = props.filter(([p, v]) => v && state.nmProps.some((x) => x.name === p && x.value !== String(v)));
     // 드라이버가 값을 반올림하기도 한다 — 명령이 성공했고 처음 값에서 바뀌었으면 적용된 것으로 본다
-    const ringOk = ((!rx || state.ringRx === rx) && (!tx || state.ringTx === tx))
-      || (ran.has('setRing') && (state.ringRx !== base.ringRx || state.ringTx !== base.ringTx));
+    const ringOk = (!setRx || (ran.has('setRing') && state.ringRx !== base.ringRx))
+      && (!setTx || (ran.has('setRing') && state.ringTx !== base.ringTx));
     const chOk = !ch || state.channels === ch || (ran.has('setCh') && state.channels !== base.channels);
     const unsupported = props.some(([p, v]) => v && !state.nmProps.some((x) => x.name === p));
-    return { eth, rx, tx, ch, view, back, save, unsupported, ringOk, chOk };
+    return { eth, setRx, setTx, ch, view, back, save, unsupported, ringOk, chOk };
   }, [state, base, goal, iface, ran]);
 
   const viewed = !!plan && plan.view.every((h) => ran.has(h.id));
@@ -122,16 +127,32 @@ export function NicTunePopupPage() {
   const firstOpen = finished.indexOf(false);
   const step = firstOpen < 0 ? STEPS.length : firstOpen;
 
+  const setHint = (id: 'setRing' | 'setCh', what: string, args: string, goalPatch?: Partial<Goal>): Hint => ({
+    id, label: what, risky: true, goal: goalPatch, title: '큐를 다시 만드는 동안 링크가 잠깐 내려간다',
+    cmd: `${plan?.eth} -${id === 'setRing' ? 'G' : 'L'} ${iface} ${args}`,
+  });
+  /** 목표 값 명령 + 항목별 최대 명령(누르면 목표도 최대로 맞춘다). 같은 명령은 한 번만. */
+  const tuneHints = (): Hint[] => {
+    if (!plan || !state) return [];
+    const { setRx, setTx, ch } = plan;
+    const { ringRxMax, ringTxMax, channelsMax } = state;
+    const below = (cur: number | null, max: number | null): max is number => !!max && cur !== max;
+    const all = [
+      ...(!plan.ringOk ? [setHint('setRing', `Ring ${[setRx && 'RX', setTx && 'TX'].filter(Boolean).join('·')} 목표`, ringArgs(setRx, setTx))] : []),
+      ...(ch && !plan.chOk ? [setHint('setCh', '채널 목표', `combined ${ch}`)] : []),
+      ...(below(state.ringRx, ringRxMax) ? [setHint('setRing', 'Ring RX 최대', `rx ${ringRxMax}`, { ringRx: ringRxMax })] : []),
+      ...(below(state.ringTx, ringTxMax) ? [setHint('setRing', 'Ring TX 최대', `tx ${ringTxMax}`, { ringTx: ringTxMax })] : []),
+      ...(below(state.channels, channelsMax) ? [setHint('setCh', '채널 최대', `combined ${channelsMax}`, { channels: channelsMax })] : []),
+    ];
+    // 목표가 곧 최대면 한 줄로 — 자리는 목표, 이름은 최대
+    return all.filter((h, i) => all.findIndex((x) => x.cmd === h.cmd) === i)
+      .map((h) => all.filter((x) => x.cmd === h.cmd).at(-1) ?? h);
+  };
   const hints: Hint[] = !plan ? [] : [
     [], plan.view,
     [{ id: 'arm', label: '원복 타이머', title: '접속이 끊겨도 이 시간 뒤 노드가 스스로 이전 값으로 되돌린다',
       cmd: `systemd-run --collect --unit=${state?.rollbackUnit} --on-active=${goal.rollbackSec}s /bin/sh -c '${plan.back}'` }],
-    [
-      ...(plan.rx || plan.tx ? [{ id: 'setRing', label: 'Ring 변경', risky: true, title: '큐를 다시 만드는 동안 링크가 잠깐 내려간다',
-        cmd: `${plan.eth} -G ${iface} ${ringArgs(plan.rx, plan.tx)}` }] : []),
-      ...(plan.ch ? [{ id: 'setCh', label: '채널 변경', risky: true, title: '큐를 다시 만드는 동안 링크가 잠깐 내려간다',
-        cmd: `${plan.eth} -L ${iface} combined ${plan.ch}` }] : []),
-    ].filter((h) => (h.id === 'setRing' ? !plan.ringOk : !plan.chOk)),
+    tuneHints(),
     plan.view,
     [
       ...(armed ? [{ id: 'stop', label: '타이머 해제', risky: true, title: '해제하면 자동으로 되돌아가지 않는다', cmd: `systemctl stop ${state?.rollbackUnit}.timer` }] : []),
@@ -145,8 +166,8 @@ export function NicTunePopupPage() {
     id: label, label,
     status: i < step ? 'done' : i === step ? 'running' : 'pending',
     sub: i > step || !base ? undefined
-      : [`${cred.username}@${base.host}`, `Ring ${base.ringRx ?? '—'} · 채널 ${base.channels ?? '—'}`, armed ? '타이머 켜짐' : undefined,
-        touched ? `Ring ${state?.ringRx ?? '—'} · 채널 ${state?.channels ?? '—'}` : undefined,
+      : [`${cred.username}@${base.host}`, `Ring ${ringPair(base)} · 채널 ${base.channels ?? '—'}`, armed ? '타이머 켜짐' : undefined,
+        touched ? `Ring ${ringPair(state)} · 채널 ${state?.channels ?? '—'}` : undefined,
         i < step ? (state?.bond ? `${state.bond} 정상` : '값 확인') : undefined,
         i < step ? (volatile ? '재부팅하면 원래 값' : 'NetworkManager') : undefined][i],
   }));
@@ -162,7 +183,7 @@ export function NicTunePopupPage() {
       }
       setBase(st);
       setState(st);
-      setGoal((g) => ({ ...g, ring: Math.max(st.ringRxMax ?? 0, st.ringTxMax ?? 0), channels: st.channelsMax ?? 0 }));
+      setGoal((g) => ({ ...g, ringRx: st.ringRxMax ?? 0, ringTx: st.ringTxMax ?? 0, channels: st.channelsMax ?? 0 }));
     } catch (err) {
       toast.error('접속 실패', formatApiError(err));
     } finally {
@@ -215,12 +236,12 @@ export function NicTunePopupPage() {
   };
 
   const locked = step > 3;
-  const goalRow = (label: string, cur: number | null, max: number | null, key: 'ring' | 'channels') => max != null && (
+  const goalRow = (label: string, cur: number | null, max: number | null, key: 'ringRx' | 'ringTx' | 'channels') => max != null && (
     <tr>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>{label}</th>
       <td className={cn(SHEET_TD, 'text-right font-semibold tabular-nums', cur != null && cur < max && 'text-status-warning')}>{cur ?? '—'}</td>
       <td className={cn(SHEET_TD, 'text-right')}>
-        <Input type="number" min={1} max={max} value={goal[key] || ''} disabled={locked} aria-label={`${label} 목표`}
+        <Input type="number" min={1} max={max} value={goal[key] || ''} placeholder={String(cur ?? '')} title="비우면 바꾸지 않음" disabled={locked} aria-label={`${label} 목표`}
           onChange={(e) => {
             setGoal((g) => ({ ...g, [key]: Number(e.target.value) }));
             setRan((r) => new Set([...r].filter((x) => x !== 'setRing' && x !== 'setCh')));
@@ -230,9 +251,11 @@ export function NicTunePopupPage() {
     </tr>
   );
   const need = pending?.need;
-  const pendingHint = hints.find((h) => h.cmd === pending?.command)?.id;
-  const change = pendingHint === 'setRing' ? `Ring ${state?.ringRx ?? state?.ringTx} → ${plan?.rx ?? plan?.tx}`
-    : pendingHint === 'setCh' ? `채널 ${state?.channels} → ${plan?.ch}` : null;
+  const pendingCmd = pending?.command ?? '';
+  const pendingId = hints.find((h) => h.cmd === pendingCmd)?.id;
+  const to = (key: string) => pendingCmd.match(new RegExp(` ${key} (\\d+)`))?.[1];
+  const change = pendingId === 'setRing' ? [to('rx') && `RX ${state?.ringRx ?? '—'} → ${to('rx')}`, to('tx') && `TX ${state?.ringTx ?? '—'} → ${to('tx')}`].filter(Boolean).join(' · ')
+    : pendingId === 'setCh' ? `채널 ${state?.channels ?? '—'} → ${to('combined')}` : null;
   const facts: [string, string, string?][] = !need ? [] : [
     ['대상', `${node} · ${need.target}`],
     ...(change ? [['변경', change] as [string, string]] : []),
@@ -264,7 +287,7 @@ export function NicTunePopupPage() {
         )}
       </header>
       <div className="flex min-h-0 flex-1">
-        <aside className="w-48 shrink-0 overflow-y-auto border-r border-border bg-card p-4"><StepRail steps={steps} label="튜닝 단계" /></aside>
+        <aside className="w-56 shrink-0 overflow-y-auto border-r border-border bg-card p-4"><StepRail steps={steps} label="튜닝 단계" /></aside>
         <main className="flex min-w-0 flex-1 flex-col gap-2.5 p-4">
           {!state ? (
             <form onSubmit={(e) => void connect(e)} className="flex max-w-md flex-col gap-3 rounded-xl border border-border bg-card p-5">
@@ -319,7 +342,8 @@ export function NicTunePopupPage() {
                   {['현재', '목표', '최대'].map((h) => <th key={h} scope="col" className={cn(SHEET_TH, 'text-right')}>{h}</th>)}
                 </tr></thead>
                 <tbody>
-                  {goalRow('Ring', state.ringRx ?? state.ringTx, Math.max(state.ringRxMax ?? 0, state.ringTxMax ?? 0) || null, 'ring')}
+                  {goalRow('Ring RX', state.ringRx, state.ringRxMax, 'ringRx')}
+                  {goalRow('Ring TX', state.ringTx, state.ringTxMax, 'ringTx')}
                   {goalRow('채널', state.channels, state.channelsMax, 'channels')}
                   <tr>
                     <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')} title="확인하지 않으면 이 시간 뒤 이전 값으로 되돌린다">원복(초)</th>
@@ -341,12 +365,12 @@ export function NicTunePopupPage() {
               <section className="flex flex-col gap-2">
                 <h2 className="text-sm font-semibold">힌트</h2>
                 {hints.map((h) => (
-                  <button key={h.id} type="button" title={h.title} disabled={busy}
-                    onClick={() => { setCommand(h.cmd); inputRef.current?.focus(); }}
+                  <button key={h.cmd} type="button" title={h.title} disabled={busy}
+                    onClick={() => { setCommand(h.cmd); if (h.goal) setGoal((g) => ({ ...g, ...h.goal })); inputRef.current?.focus(); }}
                     className="rounded-xl border border-border bg-card px-3 py-2 text-left hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60">
                     <span className="flex justify-between text-sm font-semibold">
                       {h.label}
-                      {ran.has(h.id) ? <span className="text-status-healthy">완료</span> : h.risky && <span className="text-status-warning">주의</span>}
+                      {ran.has(h.id) && !h.risky ? <span className="text-status-healthy">완료</span> : h.risky && <span className="text-status-warning">주의</span>}
                     </span>
                     <span className="mt-1 block break-all font-mono text-xs text-muted-foreground">{h.cmd}</span>
                   </button>
