@@ -121,7 +121,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
                 <th scope="col" className={SHEET_TH}>K8S</th>
                 <th scope="col" className={SHEET_TH}>노드 OS</th>
                 <th scope="col" className={SHEET_TH}>앱</th>
-                <th scope="col" className={SHEET_TH}>점검</th>
+                <th scope="col" className={SHEET_TH}><Link to="/checks" title="자동 점검 주기·기준" className="text-primary hover:underline">점검</Link></th>
                 <th scope="col" className={SHEET_TH}>버전</th>
                 <th scope="col" className={cn(SHEET_TH, 'text-right')}>노드</th>
               </tr>

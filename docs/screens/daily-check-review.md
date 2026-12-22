@@ -11,7 +11,7 @@
 - **목적 / UX**: 클러스터별 daily check 회차(점검 회차 선택 드롭다운)를 고르면, 그 회차의 AI 요약/원격조치 제안, deep-check 항목별 결과 그리드, 이전 회차와의 diff, 최근 7일 트렌드 차트를 한 화면에서 확인한다. 상단 버튼으로 기본 헬스체크와 등록된 심층 점검 정의 실행을 각각 트리거할 수 있다.
 - **UI 구성**:
   - `ClusterSidebar` — `iconOnly` + 단일 선택(`allowAll` 없음), URL 파라미터로 클러스터 지정, 없으면 첫 클러스터로 자동 리다이렉트.
-  - 헤더 — "기본 점검 실행"/"심층 점검 실행" 버튼(**[2026-09-15, D-062]** 이전엔 "Daily Check 실행"/"Deep Check 실행"으로 구현 용어가 그대로 버튼 문구였다), "체크 정의"(→`/daily-check/settings`) 링크.
+  - 헤더 — "기본 점검 실행"/"심층 점검 실행" 버튼(**[2026-09-15, D-062]** 이전엔 "Daily Check 실행"/"Deep Check 실행"으로 구현 용어가 그대로 버튼 문구였다), "체크 정의"(→`/checks`) 링크.
   - MacCard "점검 회차 선택" — 최근 20개 로그 드롭다운(상태 이모지 마커 + 스케줄 타입 한글 라벨).
   - `ResourceTrendChecklist` — 리소스 추세 체크리스트(클러스터 단위, 별도 hook).
   - 로그 미선택 시 안내 카드, 선택 시 `AiSummaryCard` / `DeepCheckGrid` / `DiffPanel` / `TrendChart` / `NotificationSettingsPanel` 순서로 렌더.

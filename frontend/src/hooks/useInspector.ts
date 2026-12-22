@@ -10,7 +10,8 @@ const inspectorKeys = {
   items: ['inspector', 'items'] as const,
   executors: ['inspector', 'executors'] as const,
   cluster: (clusterId: string) => ['inspector', 'cluster', clusterId] as const,
-  runs: (clusterId: string) => ['inspector', 'runs', clusterId] as const,
+  runs: (clusterId: string, limit: number) => ['inspector', 'runs', clusterId, limit] as const,
+  run: (clusterId: string, runId: string) => ['inspector', 'run', clusterId, runId] as const,
 };
 
 export function useInspectorMeta() {
@@ -34,11 +35,19 @@ export function useInspectorCluster(clusterId: string) {
   });
 }
 
-export function useInspectorRuns(clusterId: string, enabled = true) {
+export function useInspectorRuns(clusterId: string, enabled = true, limit = 30) {
   return useQuery({
-    queryKey: inspectorKeys.runs(clusterId),
-    queryFn: async () => (await inspectorApi.runs(clusterId)).data.items,
+    queryKey: inspectorKeys.runs(clusterId, limit),
+    queryFn: async () => (await inspectorApi.runs(clusterId, limit)).data.items,
     enabled: !!clusterId && enabled,
+  });
+}
+
+/** 실행 한 번의 항목별 결과. */
+export function useInspectorRun(clusterId: string, runId: string) {
+  return useQuery({
+    queryKey: inspectorKeys.run(clusterId, runId),
+    queryFn: async () => (await inspectorApi.run(clusterId, runId)).data.run,
   });
 }
 

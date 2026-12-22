@@ -64,7 +64,7 @@ DEFAULT_CHECKS: list[dict[str, Any]] = [
     # ── Day 2 운영 ──
     _c("schedule", "day2", "정기 점검 스케줄",
        "코어 점검 cron 또는 점검 매트릭스 스케줄이 설정돼 있으면 통과.",
-       "check_matrix.cron", link="/inspect?tab=items"),
+       "check_matrix.cron", link="/checks"),
     _c("cert", "day2", "인증서 만료 여유",
        "인증서 만료 체커 마지막 결과 — 경고 기준일 미만이면 경고, 실패 기준일 미만이면 실패.",
        "checker.cert_expiry", link="/inspect/clusters/{cid}/inspector", params={"warn_days": 30, "fail_days": 7}),
