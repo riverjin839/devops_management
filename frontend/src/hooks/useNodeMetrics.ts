@@ -80,6 +80,10 @@ export function useNodeAlertSettings() {
   return useQuery({ queryKey: [...ROOT, 'alerts'], queryFn: async () => (await nodeMetricsApi.alerts()).data });
 }
 
+export function useNodeAgentManifest(clusterId: string) {
+  return useQuery({ queryKey: [...ROOT, 'manifest', clusterId], queryFn: async () => (await nodeMetricsApi.manifest(clusterId)).data.yaml });
+}
+
 type SaveVars =
   | { kind: 'metrics'; key: string; body: NodeMetricInput; create: boolean }
   | { kind: 'sources'; key: string; body: NodeMetricSourceInput; create: boolean };
