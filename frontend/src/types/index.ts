@@ -6519,6 +6519,8 @@ export interface NicTuneState {
   channels: number | null;
   channelsMax: number | null;
   ethtool: string;
+  /** 이 인터페이스 전용 원복 타이머 유닛. */
+  rollbackUnit: string;
   rollbackActive: boolean;
   nmConnection: string | null;
   /** NetworkManager 가 지원하는 속성만. */

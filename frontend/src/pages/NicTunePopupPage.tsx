@@ -14,7 +14,6 @@ import { Input, Textarea } from '@/components/ui/input';
 import { BTN, BTN_ICON, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import type { NicTuneConfirmation, NicTuneState } from '@/types';
 
-const ROLLBACK_UNIT = 'pep-nic-rollback';
 const STEPS = ['접속', '현재 값', '원복 준비', '튜닝', '확인', '저장'];
 const RISK_TITLE: Record<NicTuneConfirmation['level'], string> = {
   link: '링크가 잠깐 끊깁니다', danger: '노드 통신이 끊길 수 있습니다', stop: '자동 원복을 끕니다', change: '설정이 바뀔 수 있는 명령입니다',
@@ -126,7 +125,7 @@ export function NicTunePopupPage() {
   const hints: Hint[] = !plan ? [] : [
     [], plan.view,
     [{ id: 'arm', label: '원복 타이머', title: '접속이 끊겨도 이 시간 뒤 노드가 스스로 이전 값으로 되돌린다',
-      cmd: `systemd-run --collect --unit=${ROLLBACK_UNIT} --on-active=${goal.rollbackSec}s /bin/sh -c '${plan.back}'` }],
+      cmd: `systemd-run --collect --unit=${state?.rollbackUnit} --on-active=${goal.rollbackSec}s /bin/sh -c '${plan.back}'` }],
     [
       ...(plan.rx || plan.tx ? [{ id: 'setRing', label: 'Ring 변경', risky: true, title: '큐를 다시 만드는 동안 링크가 잠깐 내려간다',
         cmd: `${plan.eth} -G ${iface} ${ringArgs(plan.rx, plan.tx)}` }] : []),
@@ -135,7 +134,7 @@ export function NicTunePopupPage() {
     ].filter((h) => (h.id === 'setRing' ? !plan.ringOk : !plan.chOk)),
     plan.view,
     [
-      ...(armed ? [{ id: 'stop', label: '타이머 해제', risky: true, title: '해제하면 자동으로 되돌아가지 않는다', cmd: `systemctl stop ${ROLLBACK_UNIT}.timer` }] : []),
+      ...(armed ? [{ id: 'stop', label: '타이머 해제', risky: true, title: '해제하면 자동으로 되돌아가지 않는다', cmd: `systemctl stop ${state?.rollbackUnit}.timer` }] : []),
       ...(plan.save.length && state?.nmConnection ? [{ id: 'save', label: '영구 기록', risky: true, title: '재부팅 후에도 유지 — 연결을 다시 올리지 않는다',
         cmd: `nmcli connection modify '${state.nmConnection.replace(/'/g, "'\\''")}' ${plan.save.map(([p, v]) => `${p} ${v}`).join(' ')}` }] : []),
     ],

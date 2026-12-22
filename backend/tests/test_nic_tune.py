@@ -23,7 +23,7 @@ from app.services.nic_watch import ssh_collect as NS  # noqa: E402
 from app.services.nic_watch.settings import normalize  # noqa: E402
 from app.services.ssh_runner import SSHResult  # noqa: E402
 
-ARM = ("systemd-run --collect --unit=pep-nic-rollback --on-active=300s /bin/sh -c "
+ARM = ("systemd-run --collect --unit=pep-nic-rollback-ens1f0 --on-active=300s /bin/sh -c "
        "'ethtool -G ens1f0 rx 1024 tx 1024; ethtool -L ens1f0 combined 32'")
 
 
@@ -37,7 +37,7 @@ ARM = ("systemd-run --collect --unit=pep-nic-rollback --on-active=300s /bin/sh -
     ("ip link set ens1f0 down", "danger"), ("reboot", "danger"), ("nmcli connection up bond0", "danger"),
     ("echo 0 > /sys/class/net/bond0/bonding/miimon", "danger"), ("$(echo reboot)", "danger"),
     (ARM.replace("combined 32", "combined 32; reboot"), "danger"),
-    ("systemctl stop pep-nic-rollback.timer", "stop"),
+    ("systemctl stop pep-nic-rollback-ens1f0.timer", "stop"), ("systemctl stop pep-nic-rollback-ens9.timer", "change"),
     ("nmcli connection modify ens1f0 ethtool.ring-rx 8192", "change"), ("cat $(foo)", "change"), ("rm -rf /tmp/x", "change"),
 ])
 def test_classify(cmd, level):
@@ -168,6 +168,9 @@ def test_non_redundant_needs_timer_and_typed_name(world):
     assert call("run", command=cmd, confirm=True, confirm_iface="ens1f0").status_code == 409
     node.timer = True
     assert call("run", command=cmd, confirm=True).status_code == 422
+    # 이 창의 타이머는 ens1f0 만 되돌린다 — 다른 인터페이스는 보호되지 않은 것으로 본다
+    other = call("run", command="ethtool -G ens9 rx 8192").json()["confirmation"]
+    assert other["blocked"] and not other["rollback_active"]
     assert node.ran == []
     assert call("run", command=cmd, confirm=True, confirm_iface="ens1f0").json()["state"]["ring_rx"] == 8192
 
