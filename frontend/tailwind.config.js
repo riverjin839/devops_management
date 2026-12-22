@@ -151,11 +151,12 @@ export default {
         // 예외: 메인 레일 홈(로고) 버튼 — 모서리 설정과 무관하게 늘 둥글다(사용자 결정). 다른 곳에 쓰지 않는다.
         home: "var(--radius)",
         // 예외: DevOps 홈 서비스 바로가기 카드 — 다른 카드보다 둥글다(사용자 결정, D-308). 모서리 설정은 따른다. 다른 곳에 쓰지 않는다.
-        launcher: "calc((var(--radius) + 13px) * var(--corner))",
+        launcher: "calc((var(--radius) + 8px) * var(--corner))",
       },
-      // 카드 깊이 — 테마 토큰(--card-shadow). 라이트·다크·고대비는 none, 컴포트만 소프트 섀도.
+      // 박스 입체감(D-309) — card = 2단계(카드·시트), control = 1단계(버튼·입력). 값은 index.css 토큰.
       boxShadow: {
         card: "var(--card-shadow)",
+        control: "var(--control-shadow)",
         "card-hover": "var(--card-shadow-hover)",
         // 메인 레일(떠 있는 바) 깊이 — index.css --rail-shadow.
         rail: "var(--rail-shadow)",

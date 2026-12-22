@@ -1,5 +1,5 @@
 /**
- * Section card — flat surface, 1px border, text-sm 반굵은 제목(foreground) in a compact left-aligned header.
+ * Section card — 1px border, 그림자 2단계(D-309), text-sm 반굵은 제목(foreground) in a compact left-aligned header.
  * Internally a thin adapter over the shadcn `Card` primitive (see `ui/card.tsx`).
  *
  * P3(2026-09): macOS 신호등 점(빨강·노랑·초록) 장식을 쓰던 `variant="mac"` 을 없앴다 — 누를 수

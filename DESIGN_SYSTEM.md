@@ -74,7 +74,7 @@ ui-ux-pro-max `colors.csv` 검색 결과:
 | `border-subtle`     | `#1E293B` | `217 33% 17%` | 표 행 구분선 (slate-800) |
 
 **Surface Container 5단계** (W3, Material Theme Builder 벤치마킹 — `index.css`/`tailwind.config.js` 실제 구현):
-그림자 대신 톤 차이로 깊이감을 준다(`--card-shadow: none` 철학과 일치). 중첩된 패널(카드 안 카드,
+톤 차이로 깊이감을 준다(상자 그림자는 §12.17). 중첩된 패널(카드 안 카드,
 사이드바 안 서브패널 등)에서 표면 단계를 구분할 때 사용 — `bg-surface-container-lowest` ~
 `bg-surface-container-highest` (라이트: lowest=가장 밝음(바탕) → highest=가장 진함/도드라짐,
 다크: 반대로 lowest=배경과 동일(sunken) → highest=가장 밝음(elevated)). 테마별 실제 HSL 값은
@@ -465,7 +465,7 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 | `rounded-xl` | radius+4px | 12 | 16 |
 | `rounded-2xl` | radius+8px | 16 | 20 |
 
-> **→ D-266 로 대체(2026-12-19, 적용됨)**: 기본값이 둥근 모서리(`--corner` 1, `<html data-corners="square">` 이면 0)다. Tailwind `xl`(버튼·입력) = `--radius`−2px(6px), `lg`·`2xl` = `--radius`(8px), MacCard·대화상자는 `rounded-lg`. 아래 표의 xl 12·2xl 16 은 옛 값이다. 각진 모양은 설정 「모서리」 선택으로 남는다.
+> **→ D-266 로 대체(2026-12-19, 적용됨)**: 기본값이 둥근 모서리(`--corner` 1, `<html data-corners="square">` 이면 0)다. Tailwind `xl`(버튼·입력) = `--radius`−2px(6px), `lg`·`2xl` = `--radius`(8px), MacCard·대화상자는 `rounded-lg`. 아래 표의 xl 12·2xl 16 은 옛 값이다. 각진 모양은 설정 「모서리」 선택으로 남는다. `manager` 테마의 3px 예외는 없앴다 — 두 테마 모두 8px(D-309).
 
 **모서리 모양 = 기본 각진(D-258, 2026-12-04).** 위 표는 둥근 모서리 설정의 값이다. 모든 단계가 `--corner` 배율을 곱하므로
 기본(`--corner: 0`)에서는 전부 0px(직각)이고, 설정 > 화면 「모서리」에서 둥근 모서리를 고르면(`<html data-corners="rounded">`,
@@ -473,7 +473,7 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 그대로 쓰고**, 모양은 설정이 정한다 — `rounded-none`·`rounded-[Npx]` 로 직접 각지게/둥글게 만들지 않는다(설정 미리보기 예외).
 `rounded-full` 은 배율 밖이라 점·아바타·스위치·숫자 배지(`h-*` 고정 원형)에만 쓴다 — 글자가 든 칩·필터 버튼은 `rounded`(각진 기본).
 SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상이 아니다.
-`rounded-composer`(= `--radius`+8px, 배율 밖)는 DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트(기능) 버튼 전용 예외다 — 사용자 결정으로 모서리 설정과 무관하게 늘 둥글고, 입력 중에는 입력창 테두리가, 마우스를 올리면 힌트 버튼 테두리·글자가 강조색(`primary`)으로 바뀐다(입력창은 2px). 다른 곳에 쓰지 않는다. `rounded-home`(= `--radius`, 배율 밖)은 메인 레일 홈(로고) 버튼 전용 예외다 — 사용자 결정으로 각진 기본에서도 둥근 모서리다. `rounded-launcher`(= `--radius`+13px, 배율 안)는 DevOps 홈 서비스 바로가기 카드 전용 예외다(D-308).
+`rounded-composer`(= `--radius`+8px, 배율 밖)는 DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트(기능) 버튼 전용 예외다 — 사용자 결정으로 모서리 설정과 무관하게 늘 둥글고, 입력 중에는 입력창 테두리가, 마우스를 올리면 힌트 버튼 테두리·글자가 강조색(`primary`)으로 바뀐다(입력창은 2px). 다른 곳에 쓰지 않는다. `rounded-home`(= `--radius`, 배율 밖)은 메인 레일 홈(로고) 버튼 전용 예외다 — 사용자 결정으로 각진 기본에서도 둥근 모서리다. `rounded-launcher`(= `--radius`+8px, 배율 안)는 DevOps 홈 서비스 바로가기 카드 전용 예외다(D-308).
 
 예전엔 `rounded`·`rounded-xl`·`rounded-2xl` 이 4/12/16px 고정이라 `--radius` 가 큰 테마에서 타일이 버튼보다
 둥글어지는 등 관계가 뒤집혔다. 8px 테마에서는 예전 고정값과 같아 화면 변화가 없다.
@@ -517,9 +517,8 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 ### 12.4 컴포넌트 컨벤션
 
 - **카드**: `MacCard` 사용, 직접 `bg-card border` div 조합 금지 (DESIGN.md D-004).
-- **Shadows**: light/dark/high-contrast 는 `--card-shadow: none`(보더가 그림자 대체), comfort 만 은은한
-  depth(멀티레이어 섀도+hover lift) — Tailwind `shadow-card` / `hover:shadow-card-hover`(토큰
-  `--card-shadow(-hover)`)만 쓴다. `Card` 기본 컴포넌트가 이미 달고 있으니 개별 shadow 클래스를 만들지 않는다.
+- **Shadows**: 테두리가 있는 상자는 `index.css` 「박스 입체감」이 1~2단계 그림자를 자동으로 입힌다(§12.17, D-309) — 화면에서 `shadow-*` 를 새로 적지 않는다.
+  떠 있는 팝업·메뉴만 더 깊은 그림자(`shadow-lg` 이상)를 쓴다.
   CSS 에서 `[class*="…"]` 처럼 클래스 이름 부분 문자열로 요소를 고르는 선택자는 쓰지 않는다(P3 에서 제거).
 - **기호 버튼(D-296)**: 글자 없는 버튼은 Manager `BTN_ICON`(`components/manager/shared.ts`, 32px) — 그림자 1단계 3D(`index.css` `.btn-raised`: 밝은 윗면·그늘진 아랫면
   + 얕은 그림자). hover 는 떠오르지 않고 색만, 누르면 1px 내려가며 안쪽 그림자, 비활성은 그림자 없음. `title`·`aria-label` 필수.
@@ -1277,6 +1276,20 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 - **세는 법**: 누를 수 있는 영역은 요소의 `getBoundingClientRect()` 크기다(테두리 포함, 바깥 여백 제외). 목업·스크린샷 비교(pep-ui-design 절차 4)에서 함께 본다.
 - **움직임과의 관계**: 누를 대상이 hover 때만 나타나면 거리를 가늠할 수 없다 — hover 전용 버튼 금지(§12.12)와 같은 이유다.
+
+### 12.17 박스 입체감 — 약간 둥글고 살짝 뜬 상자 (D-309, 전 화면 공통)
+
+**모든 상자(글 상자·시트·버튼·입력)는 모서리가 약간 둥글고 그림자 1~2단계로 살짝 떠 보인다.** 새 화면의 기본 모양이다.
+
+| 단계 | 토큰 / 클래스 | 대상 | 모서리 |
+|---|---|---|---|
+| 1 | `--control-shadow` / `shadow-control` | 버튼(테두리형·주요·위험·보조)·입력·선택 | `rounded-xl` 6px |
+| 2 | `--card-shadow` / `shadow-card` | `MacCard`·테두리 있는 글 상자·시트 | `rounded-lg` 8px |
+
+- **자동이다** — `index.css` 「박스 입체감」이 `border` + `rounded-lg`·`rounded-xl`·`bg-card` 요소, 시트를 감싼 스크롤 상자, 버튼·입력에 입힌다. 화면은 공용 부품과 모서리 클래스만 쓰면 된다.
+- **시트**는 `overflow-x-auto`(또는 `overflow-auto`)로 감싼다 — 감싼 상자가 둥글어지고 그림자를 받는다. `MacCard bodyPadding="p-0"` 안에서는 카드가 상자라 시트에 따로 입히지 않는다.
+- **받지 않는 것**: 고스트·링크 버튼, 비활성 버튼, 칩(`rounded`), 점선 빈 자리(`border-dashed`), 표 칸. 꼭 빼야 하면 `shadow-none`.
+- 어두운 테마는 그림자가 바탕에 묻혀 윗변에 옅은 빛 한 줄을 더한다. 모서리 설정 「각진」은 모서리만 바꾸고 그림자는 남긴다.
 
 ## 부록 A — 검증 출처
 
