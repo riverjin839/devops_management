@@ -6469,8 +6469,13 @@ export interface NicInventoryRow {
   operstate: string | null;
   speed: number | null;
   bond: string | null;
-  /** bonding 드라이버로 읽지 못한 상위 인터페이스(team·OVS·브리지 등) — 이때 LACP 값이 없다. */
+  /** LACP 를 읽지 못한 상위 인터페이스(브리지, 수집 제외된 본딩, 조회 실패한 team·OVS). */
   upper: string | null;
+  /** team·OVS 데몬이 답하지 않은 이유. */
+  upperError: string | null;
+  /** 커널 bonding 이 아니면 team | ovs — SSH 수집 때(lagAt, UTC)의 값이다. */
+  lagDriver: 'team' | 'ovs' | null;
+  lagAt: string | null;
   mode: string | null;
   lacpRate: string | null;
   hashPolicy: string | null;
@@ -6568,6 +6573,8 @@ export interface NicWatchSettings {
   includeKinds: string[];
   includeNames: string[];
   excludeNames: string[];
+  teamdctlPath: string;
+  ovsAppctlPath: string;
   expectedBondMode: string;
   expectedHashPolicy: string;
   expectedLacpRate: string;
