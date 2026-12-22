@@ -290,8 +290,10 @@ git merge -s ours --no-edit --allow-unrelated-histories upstream/v$OLD     # 파
 
 # 복사하면서 사라진 실행 권한과 .gitignore 에 걸려 빠진 파일을 되살린다
 git checkout upstream/v$OLD -- .claude
-git ls-tree -r upstream/v$OLD | sed -n &#x27;s/^100755 .*\t//p&#x27; | git update-index --chmod=+x --stdin
-git commit -m &quot;chore: 외부 v$OLD 기준으로 맞춤&quot; &amp;&amp; git reset --hard
+EXE=$(git ls-tree -r upstream/v$OLD | sed -n &#x27;s/^100755 .*\t//p&#x27;)
+echo &quot;$EXE&quot; | xargs -d &#x27;\n&#x27; chmod +x
+echo &quot;$EXE&quot; | git update-index --chmod=+x --stdin
+git commit -m &quot;chore: 외부 v$OLD 기준으로 맞춤&quot;
 
 git diff --stat upstream/v$OLD HEAD      # 여기 나오는 것이 사내에서 바꾼 전부다</pre></figure>
 <p>마지막 목록에 코어 파일이 있으면 3장의 네 경로로 옮긴다. 옮길 수 없는 것만 <code>core-patches.txt</code> 에 적는다. 정리해서 커밋했으면 새 버전을 병합하고, <code>VER=$NEW</code> 로 두고 4.2 의 「사내 경로 추가」부터 이어서 한다.</p>
