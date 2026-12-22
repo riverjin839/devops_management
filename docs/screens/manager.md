@@ -17,6 +17,8 @@
 > 읽지 못한 상위(브리지, 수집 제외된 본딩, 조회 실패)는 Bond 칸에 이름을 흐리게, LACP 칸에 `—` 를 보이고 이유는 hover. 상위가 없는 NIC 은 빈칸. 명령 경로는 NIC 설정(`NicSettingsDialog`).
 > **튜닝 창**(`/nic-tune/popup`, `pages/NicTunePopupPage.tsx`, D-298) — Iface 의 튜닝 아이콘(operator 이상)이 여는 별도 창. SSH 접속(자격증명은 창 메모리에만) →
 > 단계 레일(접속 → 현재 값 → 원복 준비 → 튜닝 → 확인 → 저장) · 명령 결과 · 입력줄 · 현재/목표/최대 표 · 단계별 명령 힌트(누르면 입력줄에 채움).
+> Ring 목표는 RX·TX 따로 — 현재 값과 다른 쪽만 명령(`ethtool -G <if> rx N`)에 넣고, 비우면 그 항목은 바꾸지도 저장하지도 않는다.
+> 튜닝 단계 힌트에는 목표 명령과 함께 Ring RX 최대·Ring TX 최대·채널 최대가 따로 나온다(이미 최대인 항목은 빠짐, 누르면 목표도 최대로 맞춘다).
 > 명령은 입력줄로만 보내고 서버(`services/nic_tune.py` `classify`)가 조회로 확인된 것만 바로 실행한다 — 나머지는 확인 팝업(대상·이중화·원복 상태). 이중화가 없는 NIC 은 자동 원복 타이머가
 > 걸려 있어야 하고 이름을 입력해야 실행된다. 단계는 서버가 다시 읽은 값으로 정한다. API `POST /nic-tune/clusters/{id}/state`·`/run`(감사 `nic.tune.run`, `PEP_NODE_SSH_ENABLED` 를 따름).
 > 판정은 행 단위(`services/nic_watch/inventory.py`): ring·채널이 최대보다 작음, 본딩 모드·LACP rate·해시가 NIC 감시 실효 기준과 다름, miimon 0,
