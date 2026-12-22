@@ -169,7 +169,7 @@ export function NodesPage() {
                     ) : rows.length === 0 ? (
                       <EmptyState compact title="조건에 맞는 노드가 없습니다" description="검색어나 필터를 바꿔 보세요." />
                     ) : view === 'table' ? (
-                      <NodeTable rows={rows} selected={params.node} onSelect={(n) => setParams({ node: n })}
+                      <NodeTable rows={rows} metricColumns={data?.metricColumns ?? []} selected={params.node} onSelect={(n) => setParams({ node: n })}
                         rowActions={(r) => (
                           <NodeRowMenu clusterId={clusterId} row={r} canOperate={canOperate} operateHint={withHint}
                             onStartMaintenance={(t) => setDialogTarget(t)} />

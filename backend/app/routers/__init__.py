@@ -77,6 +77,7 @@ from app.routers.lifecycle import router as lifecycle_router
 from app.routers.inspector import router as inspector_router
 from app.routers.llm_ops import router as llm_ops_router
 from app.routers.llm_wiki import router as llm_wiki_router
+from app.routers.node_metrics import router as node_metrics_router
 from app.routers.node_param_watch import (
     ingest_router as node_param_ingest_router,
     router as node_param_watch_router,
@@ -120,6 +121,7 @@ __all__ = [
     "node_ssh_router",
     "k8s_allocation_router",
     "k8s_efficiency_router",
+    "node_metrics_router",
     "node_param_watch_router",
     "nic_watch_router",
     "node_hub_router",

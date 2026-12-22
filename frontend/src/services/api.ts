@@ -2665,6 +2665,29 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
 };
 
+// ── 노드 메트릭 — K8S 허브 ▸ 노드 ▸ 메트릭 ─────────────────────────────────────────────────
+const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
+export const nodeMetricsApi = {
+  definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),
+  overview: (clusterId: string) => api.get<import('@/types').NodeMetricOverview>(`/node-metrics/clusters/${clusterId}/nodes`),
+  node: (clusterId: string, node: string) => api.get<import('@/types').NodeMetricDetail>(nodeMetricPath(clusterId, node)),
+  history: (clusterId: string, node: string, metric: string, minutes: number) =>
+    api.get<import('@/types').NodeMetricHistory>(`${nodeMetricPath(clusterId, node)}/history`, { params: { metric, minutes } }),
+  raw: (clusterId: string, node: string, source: string) =>
+    api.get<import('@/types').NodeMetricRaw>(`${nodeMetricPath(clusterId, node)}/raw`, { params: { source } }),
+  process: (clusterId: string, node: string, metric: string) =>
+    api.get<import('@/types').NodeMetricProcess>(`${nodeMetricPath(clusterId, node)}/process`, { params: { metric } }),
+  tryProcess: (clusterId: string, node: string, body: import('@/types').NodeMetricInput) =>
+    api.post<import('@/types').NodeMetricProcess>(`${nodeMetricPath(clusterId, node)}/process`, body),
+  save: (kind: 'metrics' | 'sources', key: string, body: import('@/types').NodeMetricInput | import('@/types').NodeMetricSourceInput, create: boolean) =>
+    api[create ? 'post' : 'put'](`/node-metrics/${kind}/${encodeURIComponent(key)}`, body),
+  reset: (kind: 'metrics' | 'sources', key: string) => api.post(`/node-metrics/${kind}/${encodeURIComponent(key)}/reset`),
+  remove: (kind: 'metrics' | 'sources', key: string) => api.delete(`/node-metrics/${kind}/${encodeURIComponent(key)}`),
+  saveSettings: (body: Partial<import('@/types').NodeMetricSettings>) =>
+    api.put<import('@/types').NodeMetricSettings>('/node-metrics/settings', body),
+  manifest: (clusterId: string) => api.get<{ yaml: string }>(`/node-params/clusters/${clusterId}/manifest`),
+};
+
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 // ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
 export const inspectorApi = {

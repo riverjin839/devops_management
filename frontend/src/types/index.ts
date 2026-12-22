@@ -6934,6 +6934,7 @@ export interface NodeHubRow {
   location: NodeHubLocation | null;
   maintenance: MaintenanceWindow[];
   inMaintenance: boolean;
+  metrics: NodeMetricCell[];
 }
 
 export interface NodeHubOverview {
@@ -6954,11 +6955,76 @@ export interface NodeHubOverview {
     located: number;
   };
   items: NodeHubRow[];
+  metricColumns: NodeMetricColumn[];
   maintenance: MaintenanceWindow[];
   cache?: string | null;
   cacheAgeSeconds?: number | null;
   metricsAvailable?: boolean;
 }
+
+// ── 노드 메트릭 (K8S 허브 ▸ 노드 ▸ 메트릭) ──────────────────────────────────────
+export type NodeMetricLevel = 'ok' | 'warning' | 'critical';
+export interface NodeMetricColumn { key: string; name: string; unit: string; description: string }
+/** 대상(마운트 경로·NIC …) 하나의 값. 대상이 하나뿐이면 `instance` 는 빈 문자열. */
+export interface NodeMetricValue { instance: string; value: number | null; error: string | null; level: NodeMetricLevel | null }
+export interface NodeMetricCell extends NodeMetricValue { key: string }
+export interface NodeMetricIssue extends NodeMetricValue { key: string; name: string; unit: string }
+export interface NodeMetricNode {
+  node: string;
+  agentVersion: string | null;
+  lastSeenAt: string | null;
+  /** 마지막 메트릭 보고(UTC). 한 번도 없으면 null — 에이전트 2.2.0 미만. */
+  receivedAt: string | null;
+  stale: boolean;
+  cells: NodeMetricCell[];
+  issues: NodeMetricIssue[];
+}
+export interface NodeMetricOverview { enabled: boolean; columns: NodeMetricColumn[]; nodes: NodeMetricNode[] }
+export interface NodeMetricDetail {
+  node: string;
+  receivedAt: string;
+  items: (NodeMetricColumn & { area: string; values: NodeMetricValue[] })[];
+}
+export interface NodeMetricField { name: string; line: string; word: number; sep: string }
+export interface NodeMetricInput {
+  name: string;
+  area: string;
+  sourceKey: string;
+  fields: NodeMetricField[];
+  formula: string;
+  unit: string;
+  direction: 'gte' | 'lte';
+  warn: number | null;
+  crit: number | null;
+  inTable: boolean;
+  enabled: boolean;
+  description: string;
+}
+interface NodeMetricOwned { key: string; builtin: boolean; /** 기본값에서 고쳤다. */ changed: boolean; updatedBy: string | null; updatedAt: string | null }
+export interface NodeMetricDef extends NodeMetricInput, NodeMetricOwned {}
+export interface NodeMetricSourceInput { name: string; command: string; description: string }
+export interface NodeMetricSource extends NodeMetricSourceInput, NodeMetricOwned { /** 이 읽기를 쓰는 메트릭 수. */ used: number }
+export interface NodeMetricSettings { enabled: boolean; historyHours: number; intervalSec: number }
+export interface NodeMetricDefinitions {
+  areas: { key: string; label: string }[];
+  metrics: NodeMetricDef[];
+  sources: NodeMetricSource[];
+  commands: { command: string; label: string }[];
+  functions: { name: string; label: string }[];
+  settings: NodeMetricSettings;
+}
+export interface NodeMetricRawItem { instance: string; target: string; raw: string | null; error: string | null }
+export interface NodeMetricRaw { command: string; receivedAt: string; waiting: string | null; items: NodeMetricRawItem[] }
+export interface NodeMetricProcess {
+  command: string;
+  receivedAt: string;
+  /** 직전 보고와의 간격(초) — rate·delta 를 쓰지 않는 식이면 null. */
+  seconds: number | null;
+  waiting: string | null;
+  checks: { name: string; command: string }[];
+  results: (NodeMetricRawItem & NodeMetricValue & { fields: { name: string; value: number | null; previous: number | null }[] })[];
+}
+export interface NodeMetricHistory { points: { at: string; values: { instance: string; value: number }[] }[] }
 
 // ── 노드 인스펙터 (K8S 허브 ▸ 점검 ▸ 노드 인스펙터) ──────────────────────────────
 export type InspectStatus = 'pass' | 'warn' | 'fail' | 'error' | 'skip';

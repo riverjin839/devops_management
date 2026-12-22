@@ -63,6 +63,7 @@ from app.models.service_category import ServiceCategory
 from app.models.ops_check import OpsCheckRun, OpsCheckRunItem
 from app.models.os_param_change import OsParamChange
 from app.models.node_param_watch import NodeParamAgent, NodeParamWatchRule
+from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.manager_service import ManagerAppService, ManagerDevopsMeta, ManagerOsService
 from app.models.maintenance_window import MaintenanceWindow
 from app.models.node_nic import NodeNicState
@@ -193,6 +194,10 @@ __all__ = [
     "OpsCheckRunItem",
     "OsParamChange",
     "NodeParamWatchRule",
+    "NodeMetricDef",
+    "NodeMetricSample",
+    "NodeMetricSource",
+    "NodeMetricState",
     "NodeParamAgent",
     "ManagerAppService",
     "ManagerOsService",

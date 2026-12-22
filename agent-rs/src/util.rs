@@ -17,6 +17,15 @@ pub fn norm(value: &str) -> String {
     value.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// 커널 메시지만 남긴 I/O 오류 사유(Python 의 `exc.strerror` 와 같은 "No such device" 류 문구).
+pub fn io_reason(e: &std::io::Error) -> String {
+    let s = e.to_string();
+    match s.find(" (os error") {
+        Some(i) => s[..i].to_string(),
+        None => s,
+    }
+}
+
 static RNG: AtomicU64 = AtomicU64::new(0);
 
 /// 0 이상 `max` 미만 난수(지터용 — 암호학적 품질 불필요, 노드 500대의 보고 시각을 흩뜨리는 용도).

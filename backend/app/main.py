@@ -99,6 +99,7 @@ from app.routers import (
     k8s_resources_router,
     k8s_allocation_router,
     k8s_efficiency_router,
+    node_metrics_router,
     node_param_watch_router,
     nic_watch_router,
     node_hub_router,
@@ -2192,6 +2193,17 @@ def _seed_node_param_watch_rules():
         db.close()
 
 
+def _seed_node_metrics():
+    """노드 메트릭 기본 읽기 명령·메트릭 — 없는 것만(화면에서 고친 정의는 건드리지 않는다)."""
+    from app.services.node_metrics.service import seed
+
+    db = SessionLocal()
+    try:
+        seed(db)
+    finally:
+        db.close()
+
+
 def _seed_node_inspector_checks():
     """노드 인스펙터 기본 검사 정의 — 없는 check_id 만(운영자가 고치거나 지운 검사는 건드리지 않는다)."""
     from app.services.node_inspector.seed import seed_default_checks
@@ -2819,6 +2831,7 @@ async def lifespan(app: FastAPI):
             ("seed_check_matrix_schedules", _seed_check_matrix_schedules),
             ("seed_metric_checklist_items", _seed_default_metric_checklist_items),
             ("seed_node_param_watch_rules", _seed_node_param_watch_rules),
+            ("seed_node_metrics", _seed_node_metrics),
             ("seed_node_inspector_checks", _seed_node_inspector_checks),
             ("seed_inspector_items", _seed_inspector_items),
             ("seed_service_config_catalog", _seed_service_config_catalog),
@@ -3052,6 +3065,7 @@ app.include_router(k8s_efficiency_router, prefix="/api/v1", dependencies=_cluste
 # 먼저 include 해 같은 prefix 의 무인증 경로가 우선 매칭되게 하고, 나머지(규칙·상태·매니페스트)는 JWT.
 app.include_router(node_param_ingest_router, prefix="/api/v1")
 app.include_router(node_param_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(node_metrics_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # NIC 상태(본딩/LACP·링크·MTU·ring buffer·드롭·offload) — 에이전트 보고의 nic 필드를 저장, 서비스 구성 ▸ NIC 화면(읽기 전용).
 app.include_router(nic_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scoped)

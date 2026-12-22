@@ -1,5 +1,5 @@
 //! sysctl — 런타임 값(`/proc/sys`)과 영구 설정 값(sysctl.d 우선순위 계산).
-use crate::util::norm;
+use crate::util::{io_reason, norm};
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 use std::fs;
@@ -45,15 +45,6 @@ pub fn read_runtime(params: &[String], proc_sys: &Path) -> (Map<String, Value>, 
         }
     }
     (values, errors)
-}
-
-fn io_reason(e: &std::io::Error) -> String {
-    // Python 의 exc.strerror 와 같은 "No such device" 류 문구 — 커널 메시지만 남긴다.
-    let s = e.to_string();
-    match s.find(" (os error") {
-        Some(i) => s[..i].to_string(),
-        None => s,
-    }
 }
 
 /// `(키, 값, 줄번호)` 목록. `-key = v`(적용 실패 무시 표시)는 값이 같으니 `-` 만 뗀다.
