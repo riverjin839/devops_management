@@ -31,6 +31,8 @@ export { StepSlide } from './StepSlide';
 export { ExpandButton } from './ExpandButton';
 export { MorphChevron } from './MorphChevron';
 export { SegTabs } from './SegTabs';
+export { PageTabs } from './PageTabs';
+export { RegionSelect } from './RegionSelect';
 export { InfoHint } from './InfoHint';
 export { SwitchToggle } from './SwitchToggle';
 export { StatusBadge, StatusDot, StatusIcon, StatusCircle, CIRCLE_ICON, statusToVariant } from './StatusBadge';

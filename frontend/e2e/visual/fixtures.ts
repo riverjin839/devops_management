@@ -3,6 +3,7 @@
  * 여기 없는 엔드포인트는 mock.ts 가 404 로 답한다(화면은 그 영역만 오류/빈 상태로 그린다).
  */
 import type {
+  InspectClusterRow,
   AllocNamespacesResponse, AllocNodesResponse, Cluster, ClusterCheckSummary, DocIndexResponse, DocIndexRow, DocIndexSummary, DocType,
   HomePrefs, K8sPodsResponse, K8sPodsSummaryResponse, K8sResourceListResponse, LlmCredentialSummary, LlmHealthEntry, LlmSettings, SheetDoc, Workflow,
   ManagementServerListResponse, ManagerCharts, ManagerCluster, ManagerDevopsList, ManagerOverview, MetricCard,
@@ -40,20 +41,20 @@ const myAssignee: MyAssigneeResponse = {
   profileComplete: true, requiredFields: [],
 };
 
-const cluster = (id: string, name: string, seq: number, status: Cluster['status'], level: string, nodes: number): Cluster => ({
-  id, name, seq, status, operationLevel: level, nodeCount: nodes, apiEndpoint: `https://${name}.example.local:6443`,
+const cluster = (id: string, name: string, seq: number, status: Cluster['status'], level: string, nodes: number, region: string): Cluster => ({
+  id, name, seq, status, region, operationLevel: level, nodeCount: nodes, apiEndpoint: `https://${name}.example.local:6443`,
   kubeconfigPath: '', k8sVersion: 'v1.30.4', ciliumVersion: '1.16.3', prometheusEnabled: true, createdAt: T, updatedAt: T,
 });
 const clusters: Cluster[] = [
-  cluster(PROD, 'prod-a', 1, 'warning', 'prod', 24),
-  cluster(STG, 'stage-a', 2, 'healthy', 'stage', 8),
-  cluster(DEV, 'dev-a', 3, 'critical', 'dev', 5),
+  cluster(PROD, 'prod-a', 1, 'warning', 'prod', 24, '판교'),
+  cluster(STG, 'stage-a', 2, 'healthy', 'stage', 8, '판교'),
+  cluster(DEV, 'dev-a', 3, 'critical', 'dev', 5, '청주'),
 ];
 
 const svc = (key: string, label: string, level: ManagerCluster['level'] = 'ok', reasons: string[] = []) =>
   ({ key, label, level, reasons, driftNodes: 0, offlineNodes: level === 'ok' ? 0 : 1 });
 const mgrCluster = (c: Cluster, level: ManagerCluster['level'], problems: string[]): ManagerCluster => ({
-  id: c.id, name: c.name, operationLevel: c.operationLevel ?? null, k8sVersion: c.k8sVersion ?? null,
+  id: c.id, name: c.name, operationLevel: c.operationLevel ?? null, region: c.region ?? null, k8sVersion: c.k8sVersion ?? null,
   ciliumVersion: c.ciliumVersion ?? null, nodeCount: c.nodeCount ?? null, hasKubeconfig: true, prometheusEnabled: true,
   level, problems,
   k8s: { level, services: [svc('apiserver', 'API 서버'), svc('etcd', 'etcd'), svc('cilium', 'Cilium', level, problems.slice(0, 1))] },
@@ -282,12 +283,20 @@ const nodeList: { clusterId: string; clusterName: string; nodes: NodeSummary[] }
 };
 const mgmtServers: ManagementServerListResponse = { data: [] };
 
+const stageCount = (total = 0, fail = 0, warn = 0) => ({ total, counts: { pass: total - fail - warn, warn, fail, pending: 0, na: 0 } });
+const inspectRow = (c: Cluster, fail: number, warn: number, openFindings: number): InspectClusterRow => ({
+  id: c.id, name: c.name, operationLevel: c.operationLevel ?? null, region: c.region ?? null, stage: 'day2', openFindings, lastRunAt: T,
+  stages: { day0: stageCount(), day1: stageCount(), day2: stageCount(68, fail, warn), day3: stageCount() },
+});
+const inspectOverview = { clusters: [inspectRow(clusters[0], 0, 2, 1), inspectRow(clusters[1], 0, 0, 0), inspectRow(clusters[2], 3, 4, 2)] };
+
 /** `METHOD 경로`(쿼리 제외) → 응답. 경로의 `:id` 같은 변수 없이 실제 경로를 적는다. */
 export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/auth/me': USER,
   'GET /api/v1/ui-settings': uiSettings,
   'GET /api/v1/ui-settings/feature-access': { data: {} },
   'GET /api/v1/ui-settings/operation-levels': operationLevels,
+  'GET /api/v1/ui-settings/cluster-regions': { regions: ['판교', '청주'] },
   'GET /api/v1/ui-settings/assignees': { data: [myAssignee.data, { name: '김운영' }, { name: '이플랫폼' }, { name: '박관측' }, { name: '최자원' }] },
   'GET /api/v1/ui-settings/assignees/me': myAssignee,
   'GET /api/v1/notifications/my': { data: [], unread: 0, unreadWork: 0, unreadOps: 0 },
@@ -295,6 +304,7 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/notices': notices,
   'GET /api/v1/clusters': { data: clusters },
   'GET /api/v1/manager/overview': managerOverview,
+  'GET /api/v1/lifecycle/overview': inspectOverview,
   'GET /api/v1/manager/devops': managerDevops,
   'GET /api/v1/manager/charts': managerCharts,
   'GET /api/v1/ops-checks/summary': opsSummary,

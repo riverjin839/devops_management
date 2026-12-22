@@ -51,6 +51,7 @@ def move(st: LifecycleClusterState, to: str, actor: str, note: Optional[str], *,
 def overview(db: Session, clusters: list[Cluster]) -> dict[str, Any]:
     """전체 클러스터 — 단계·단계별 집계·현재 단계 문제. 판정은 K8S 인스펙터 DAY 그룹 결과(저장된 것만 읽는다)."""
     from app.models.inspector import InspectorRun
+    from app.models.llm_ops import LlmOpsFinding
     from app.services.inspector import catalog as ICAT
     from app.services.inspector import service as ISVC
 
@@ -61,6 +62,9 @@ def overview(db: Session, clusters: list[Cluster]) -> dict[str, Any]:
     res = ISVC.results_map(db, ids)
     last_runs = dict(db.query(InspectorRun.cluster_id, func.max(InspectorRun.started_at))
                      .filter(InspectorRun.cluster_id.in_(ids)).group_by(InspectorRun.cluster_id).all()) if clusters else {}
+    findings = dict(db.query(LlmOpsFinding.cluster_id, func.count(LlmOpsFinding.id))
+                    .filter(LlmOpsFinding.cluster_id.in_(ids), LlmOpsFinding.state.in_(("open", "acked")))
+                    .group_by(LlmOpsFinding.cluster_id).all()) if clusters else {}
 
     def stage_of(g: dict[str, Any]) -> dict[str, Any]:
         c = g["counts"]
@@ -76,8 +80,10 @@ def overview(db: Session, clusters: list[Cluster]) -> dict[str, Any]:
         problems = [{**p, "status": "pending" if p["status"] == "error" else p["status"]}
                     for p in cur["blockers"] + cur["warns"]]
         out.append({
-            "id": str(c.id), "name": c.name, "operation_level": getattr(c, "operation_level", None), **st,
+            "id": str(c.id), "name": c.name, "operation_level": getattr(c, "operation_level", None),
+            "region": (c.region or "").strip() or None, **st,
             "stages": {s: stage_of(g) for s, g in groups.items()},
             "problems": problems[:20], "last_run_at": _iso(last_runs.get(c.id)),
+            "open_findings": findings.get(c.id, 0),
         })
     return {"clusters": out, "checks": [{"key": it.key, "title": it.title} for it in items], "stages": list(CAT.STAGES)}

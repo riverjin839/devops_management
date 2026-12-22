@@ -1,6 +1,11 @@
-# Manager 클러스터 화면 (`/manager/clusters/:clusterId/:view?`, 옛 `/k8s`)
+# K8S 클러스터 화면 (`/manager/clusters/:clusterId/:view?` · `/inspect/clusters/:clusterId/:view?`, 옛 `/k8s`)
 
 > 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+
+> **[2026-12-22] 운영 | 점검으로 나눔(D-303)** — 같은 화면을 두 주소가 쓴다: 운영 `/manager/clusters/:clusterId/:view?`(상태 · 노드 · 상세 관리 · 변경 · 자원 · 구성 · 콘솔),
+> 점검 `/inspect/clusters/:clusterId/:view?`(인스펙터 · AI 진단 · 장애 분석 · TCPDUMP). 뷰가 어느 쪽인지는 `lib/clusterHref.ts` `viewMode` 가 정하고, 어긋난 주소(옛 점검 링크)는 쿼리를 지킨 채 맞는 쪽으로 넘어간다.
+> 머리의 「운영 | 점검」으로 같은 클러스터의 반대쪽으로 간다. 「클러스터 전환」 버튼은 없앴다 — 상단바 셀렉트 「K8S 운영 | 지역 / 클러스터 ▾」(지역별 묶음)가 맡는다. 뒤로가기는 보던 지역의 클러스터 목록.
+> 열린 SSH·k9s 세션이 있을 때 묻는 확인은 이 전환·레일·상단바 셀렉트에서도 뜬다(`hooks/useGuardedNavigate.ts`).
 
 > **[2026-12-09] DevOps Manager 로 이관** — 사이드 레일 앱 「K8s 클러스터」(옛 K8s 클러스터 허브 `/manager/clusters/:clusterId/:view`)를
 > DevOps Manager 안으로 옮겼다. 페이지는 `pages/ManagerClusterPage.tsx`(옛 `K8sHubPage`), 주소는 `lib/clusterHref.ts`

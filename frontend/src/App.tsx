@@ -39,9 +39,7 @@ import { ChartMakerEditorPage } from '@/pages/ChartMakerEditorPage';
 import { WbsFlowPage } from '@/pages/WbsFlowPage';
 import { NodeSpecPage } from '@/pages/NodeSpecPage';
 import { DcInventoryPage } from '@/pages/DcInventoryPage';
-import { DeepCheckSettingsPage } from '@/pages/DeepCheckSettings';
 import { CheckItemDetailPage } from '@/pages/CheckItemDetailPage';
-import { CheckHeatmapPage } from '@/pages/CheckHeatmapPage';
 import { K9sPopupPage } from '@/pages/K9sPopupPage';
 import { NodeSshPopupPage } from '@/pages/NodeSshPopupPage';
 import { NicTunePopupPage } from '@/pages/NicTunePopupPage';
@@ -49,6 +47,7 @@ import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
+import { InspectPage } from '@/pages/InspectPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
 import { NoticesPage } from '@/pages/NoticesPage';
@@ -71,7 +70,7 @@ import { useFeatureAccess, canAccessFeature } from '@/hooks/useFeatureAccess';
 import { useRecentPathsStore } from '@/stores/recentPathsStore';
 import { useClusters } from '@/hooks/useCluster';
 import { NAV_MAP } from '@/components/layout/navConfig';
-import { CLUSTER_BASE, clusterHref } from '@/lib/clusterHref';
+import { CLUSTER_BASE, INSPECT_BASE, MODE_HOME, clusterHref, viewMode } from '@/lib/clusterHref';
 
 function RedirectWithId({ to, suffix = '' }: { to: string; suffix?: string }) {
   const { id } = useParams<{ id: string }>();
@@ -98,7 +97,7 @@ function RedirectToHub({ view }: { view: string }) {
   if (clusterId) return <Navigate to={clusterHref(clusterId, view, rest)} replace />;
   if (isLoading && !clusters) return <LoadingState />;
   const first = clusters?.[0]?.id;
-  return <Navigate to={first ? clusterHref(first, view, rest) : '/manager'} replace />;
+  return <Navigate to={first ? clusterHref(first, view, rest) : MODE_HOME[viewMode(view)]} replace />;
 }
 
 /**
@@ -197,7 +196,7 @@ function AppShell() {
                   해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
                   D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. 터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
-              {/* K8S MANAGER — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.
+              {/* K8S 운영 — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.
                   클러스터 화면(옛 K8S 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
               <Route path="/manager" element={<ManagerPage />} />
               <Route path="/manager/apps/:appId" element={<ManagerAppPage />} />
@@ -205,6 +204,10 @@ function AppShell() {
               <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
               <Route path={CLUSTER_BASE} element={<Navigate to="/manager" replace />} />
               <Route path={`${CLUSTER_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
+              {/* K8S 점검 — 점검 현황·히트맵·점검 항목. 클러스터 화면은 운영과 같은 컴포넌트이고 뷰가 다르다(D-303). */}
+              <Route path="/inspect" element={<InspectPage />} />
+              <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
+              <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
               <Route path="/k8s" element={<RedirectLegacyK8s />} />
               <Route path="/k8s/:clusterId/:view?" element={<RedirectLegacyK8s />} />
               <Route path="/playbooks" element={<PlaybooksPage />} />
@@ -289,15 +292,15 @@ function AppShell() {
               <Route path="/observability" element={<RedirectToHub view="status" />} />
               <Route path="/daily-check/review/:clusterId" element={<RedirectToHub view="review" />} />
               <Route path="/daily-check/review" element={<RedirectToHub view="review" />} />
-              <Route path="/daily-check/settings" element={<RequireAdmin><DeepCheckSettingsPage /></RequireAdmin>} />
+              <Route path="/daily-check/settings" element={<Navigate to="/inspect?tab=items" replace />} />
               {/* 옛 클러스터 상세 — 허브 개요 탭은 2026-12-02 에 지웠다. 옛 링크는 허브 기본 뷰(리소스 ▸ 노드)로. */}
               <Route path="/clusters/:clusterId" element={<RedirectToHub view="nodes" />} />
               <Route path="/clusters" element={<RedirectToHub view="nodes" />} />
               {/* 항목 상세(R-4 6차 라운드 4단계) — 정의·테스트·적용·실행방식·로그·히스토리.
-                  매트릭스 항목명 클릭이 여기로. /daily-check/settings 는 전 항목 검색/일괄 관리용으로 별도 유지. */}
+                  매트릭스 항목명 클릭이 여기로. 전 항목 검색/일괄 관리는 `/inspect?tab=items`. */}
               <Route path="/checks/:itemId" element={<CheckItemDetailPage />} />
               {/* 점검 히트맵 — 점검 매트릭스 결과를 클러스터 × 항목 정사각형 셀로(데스크톱 전용). */}
-              <Route path="/check-heatmap" element={<CheckHeatmapPage />} />
+              <Route path="/check-heatmap" element={<Navigate to="/inspect?tab=heatmap" replace />} />
               {/* 운영 점검 통합 콘솔(레거시) — 같은 패널을 종합 상태까지 보여 주는 허브 개요 뷰로 redirect(D-240 3단계).
                   페이지 컴포넌트는 아일랜드 패널 호환으로 남는다. */}
               <Route path="/ops-checks/:clusterId" element={<RedirectToHub view="inspector" />} />

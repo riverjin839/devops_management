@@ -27,12 +27,13 @@ export interface NavMapEntry {
   iconSize?: string;
 }
 export const NAV_MAP: Record<string, NavMapEntry> = {
-  // 첫 화면 = DevOps 홈(2026-12-17) — 서비스 런처 + 롤링 공지. 클러스터 현황은 K8S MANAGER(`/manager`)로 내려갔고,
-  // 클러스터 화면은 그 안의 `/manager/clusters/:clusterId/:view` 다. 예전 레일 앱 "K8s 클러스터"(`/k8s`)와
+  // 첫 화면 = DevOps 홈(2026-12-17) — 서비스 런처 + 롤링 공지. 클러스터 현황은 K8S 운영(`/manager`)·점검(`/inspect`)으로 내려갔고,
+  // 클러스터 화면은 그 안의 `/manager/clusters/:clusterId/:view`·`/inspect/clusters/:clusterId/:view` 다. 예전 레일 앱 "K8s 클러스터"(`/k8s`)와
   // 나의 아일랜드(`/island`)는 지웠다 — 옛 주소는 App.tsx 가 넘긴다.
   // 아래 흡수된 leaf 경로들은 클러스터 화면 뷰로 redirect 되지만 NAV_MAP 에 남겨 접근 제어·라벨 오버라이드를 유지한다.
   '/':                   { labelKey: 'devopsManager', defaultLabel: 'DevOps Manager', icon: LayoutDashboard },
-  '/manager':            { labelKey: 'k8sManager', defaultLabel: 'K8S MANAGER', icon: Boxes },
+  '/manager':            { labelKey: 'k8sManager', defaultLabel: 'K8S 운영', icon: Boxes },
+  '/inspect':            { labelKey: 'k8sInspect', defaultLabel: 'K8S 점검', icon: ClipboardCheck },
   '/notices':            { labelKey: 'notices', defaultLabel: '공지사항', icon: Megaphone },
   '/k8s-manage':         { labelKey: 'k8sManage', defaultLabel: 'K8S 상세 관리',  icon: Boxes, iconSize: 'w-5 h-5' },
   '/k8s-allocation':     { labelKey: 'k8sAllocation', defaultLabel: 'K8S 자원 관리',  icon: Gauge, iconSize: 'w-5 h-5' },

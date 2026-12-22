@@ -62,12 +62,28 @@ def test_overview_collects_groups(db, clusters):
     assert set(rows) == {str(a.id), str(b.id)}
     ra, rb = rows[str(a.id)], rows[str(b.id)]
     assert ra["operation_level"] == "production"
+    assert ra["region"] is None
     assert [s["key"] for s in ra["k8s"]["services"]] == list(M.K8S_SERVICES)
     assert [s["key"] for s in ra["os"]["services"]] == list(M.OS_SERVICES)
     # kubeconfig 없는 클러스터는 문제로 드러난다
     assert rb["has_kubeconfig"] is False
     assert rb["level"] in ("unknown", "critical")
     assert any("kubeconfig" in p for p in rb["problems"])
+
+
+def test_overview_region_and_fallback_row(db, clusters, monkeypatch):
+    a, _ = clusters
+    a.region = " 판교 "
+    db.commit()
+    assert M.overview(db, lambda cid: cid == a.id)["clusters"][0]["region"] == "판교"
+
+    def boom(*_a, **_k):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(M, "cluster_overview", boom)
+    M.invalidate()
+    row = M.overview(db, lambda cid: cid == a.id)["clusters"][0]
+    assert row["level"] == "unknown" and row["region"] == "판교"
 
 
 def test_overview_survives_service_failure(db, clusters, monkeypatch):
