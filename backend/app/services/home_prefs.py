@@ -41,6 +41,8 @@ RETIRED_PATHS: frozenset[str] = frozenset({
     "/ontology", "/trends", "/infra-topology", "/service-topology", "/service-architecture", "/architecture",
     "/cilium-trace", "/packet-flow", "/cilium-datapath", "/mindmap",
     "/work-guides", "/ops-notes", "/commands", "/pod-bottleneck",
+    # K8S 점검을 인스펙터 하나로 모으며 지운 화면(D-313).
+    "/check-heatmap", "/daily-check/settings",
 })
 
 

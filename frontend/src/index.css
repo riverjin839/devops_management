@@ -49,7 +49,10 @@
     --input: 214 20% 58%;
     --ring: 222 47% 11%;              /* slate-900 focus ring */
     --radius: 0.5rem;                 /* 8px — flatter than macOS 14px */
-    --card-shadow: 0 0 #0000;               /* flat — border replaces shadow. none 이 아닌 투명 그림자: Tailwind shadow 목록 안에 none 이 들어가면 box-shadow 전체(ring 포함)가 무효가 된다 */
+    /* 입체감 2단계(D-312): 1단계 = 버튼·입력, 2단계 = 카드·시트·글 상자. 규칙은 아래 「박스 입체감」.
+       없앨 때는 none 이 아니라 투명 그림자(0 0 #0000)로 둔다 — Tailwind shadow 목록 안에 none 이 들어가면 box-shadow 전체(ring 포함)가 무효가 된다. */
+    --control-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 1px 4px rgb(0 0 0 / 0.06);
     --card-shadow-hover: 0 0 #0000;
     /* 전역 상단바(AppTopBar) 높이 — 테마 무관 레이아웃 상수라 :root 에서 1회만 정의하고
        테마 블록에서 재정의하지 않는다. 소비는 아래 .app-min-h-screen/.app-h-screen
@@ -113,7 +116,7 @@
     --chart-8-text: 215 15% 39%;
 
     /* ── Surface Container 5단계 (DESIGN_SYSTEM §2.1 확장, M3 개념 차용) ──
-       그림자 대신 톤 차이로 깊이감을 준다(--card-shadow: none 철학과 일치).
+       톤 차이로 깊이감을 준다(그림자는 상자 한 겹만 — D-312).
        lowest(가장 밝음/바탕에 가까움) → highest(가장 진함/가장 도드라짐). */
     --surface-container-lowest:  210 40% 100%;
     --surface-container-low:     210 35% 98%;
@@ -165,7 +168,8 @@
     --input: 220 12% 42%;
     --ring: 212 100% 63%;
     --radius: 0.5rem;
-    --card-shadow: 0 0 #0000;
+    --control-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.05), 0 1px 2px rgb(0 0 0 / 0.5);
+    --card-shadow: inset 0 1px 0 hsl(var(--foreground) / 0.05), 0 1px 2px rgb(0 0 0 / 0.45), 0 3px 8px -1px rgb(0 0 0 / 0.55);
 
     /* Dark theme: sidebar matches body so the dark navy doesn't double-up */
     --sidebar:                  220 18% 5%;
@@ -227,7 +231,7 @@
 
   /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연회색 바탕 위 흰 행·카드(D-309) · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
      링크 블루 #1270b8 · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
-     - 모서리 3px(--radius 0.1875rem — 전 단계 rounded-* 가 이 값을 따른다), 카드 그림자 1~2px.
+     - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-312 — 예전의 3px·그림자 없음을 대체).
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
      - 기본 라이트 테마(D-262). 다른 테마는 다크 하나다. */
@@ -252,8 +256,7 @@
     --border: 0 0% 87%;
     --input: 0 0% 58%;
     --ring: 206 82% 40%;
-    --radius: 0.1875rem;
-    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 1px 4px rgb(0 0 0 / 0.06);
+    --radius: 0.5rem;
 
     /* 회색 바탕 위 흰 행(D-309) */
     --topbar: 0 0% 94%;
@@ -383,6 +386,24 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
   strong, b { font-weight: 600; }
 }
 
+/* ── 박스 입체감 (D-312, DESIGN_SYSTEM §12.17) ──
+   테두리가 있는 상자는 화면이 따로 적지 않아도 얕은 그림자를 받는다. :where 로 특이도 0 이라 화면의 shadow-* 가 이기고,
+   --tw-shadow 도 함께 채워 포커스 ring 과 함께 그려진다. 빼려면 `shadow-none`. 점선(빈 자리)·칩(`rounded`)은 상자가 아니다.
+   카드에 여백 없이 붙은 시트(`p-0`)는 카드가 곧 상자라 겹쳐 입히지 않는다.
+   2단계(카드·글 상자·시트)를 먼저, 1단계(버튼·입력)를 나중에 둬 겹치는 요소는 1단계가 된다.
+   `@layer base` 에 넣지 않는다 — Tailwind 가 안의 클래스마다 hover:·after: 변형 규칙을 파일 끝에 만들어 순서가 뒤집힌다. */
+:where(.border:is(.rounded-lg, .rounded-xl, .bg-card):not(.border-dashed, .border-transparent)),
+:where(:is(.overflow-x-auto, .overflow-auto, .overflow-hidden):has(> table > * > tr > .sheet-cell):not(.p-0 *)) {
+  --tw-shadow: var(--card-shadow);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+:where(:is(.overflow-x-auto, .overflow-auto, .overflow-hidden):has(> table > * > tr > .sheet-cell):not(.p-0 *)) { border-radius: calc(var(--radius) * var(--corner)); }
+:where(:is(button, a, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"])):is(.border, .bg-primary, .bg-destructive):not(.border-dashed, .border-transparent)) {
+  --tw-shadow: var(--control-shadow);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+:where(button:disabled) { --tw-shadow: 0 0 #0000; box-shadow: none; }
+
 /* ── 최소 글자 크기 (P2) ──────────────────────────────────────────────────
    예전엔 text-[9px]/text-[10px] 를 여기서 !important 로 11px 로 끌어올렸다. P2 에서 소스의
    8~10px 를 전부 text-[11px] 로 명시해 보정 규칙을 없앴다. 이후 11px 도 text-xs(밀도 변수)로 합쳤다 — 12px 미만은 쓰지 않는다. */
@@ -405,14 +426,7 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 .bg-status-unknown-soft  { background-color: hsl(var(--status-unknown-bg)); }
 .bg-status-info-soft     { background-color: hsl(var(--status-info-bg)); }
 
-/* ── 카드 그림자 (D-311, DESIGN_SYSTEM §12.0) — 직접 그린 카드도 MacCard 와 같은 그림자를 받는다.
-   :where 로 특이도 0 이라 화면의 shadow-* 가 이긴다. --tw-shadow 도 채워 ring 과 함께 그려진다. */
-:where(div, section, aside, nav, ul, form, article):where(.border.bg-card:is(.rounded-lg, .rounded-xl):not(.border-dashed)) {
-  --tw-shadow: var(--card-shadow);
-  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
-}
-
-/* 라이트에서 바탕을 정하지 않은 테두리 상자는 흰 면 — 회색 바탕이 비쳐 카드와 갈리지 않게 한다. 화면의 bg-* 가 이긴다. */
+/* 라이트에서 바탕을 정하지 않은 테두리 상자(D-311)는 흰 면 — 회색 바탕이 비쳐 카드와 갈리지 않게 한다. 화면의 bg-* 가 이긴다. */
 :where(html.manager) :where(div, section, ul, li, dl, form):where(.border.border-border:is(.rounded-lg, .rounded-xl):not(.border-dashed)) {
   background-color: hsl(var(--card));
 }

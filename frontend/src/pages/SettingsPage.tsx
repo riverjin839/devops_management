@@ -1,8 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, Plug } from 'lucide-react';
+import { Settings as SettingsIcon, Server, Pencil, Trash2, Plus, Globe, ShieldCheck, AlertTriangle, Loader2, Eye, MonitorDot, Wifi, WifiOff, HelpCircle, UserCheck, Bug, HardDrive, DatabaseZap, Boxes, Layers, Lock, Home, Palette, FileSearch, ServerCrash, Stethoscope, Bot, Ticket, Users, KeyRound, UserPlus, Plug, Bell } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { BackupRestorePanel } from '@/components/settings/BackupRestorePanel';
+import { NotificationSettingsPanel } from '@/components/daily-check';
 import { TenantManager } from '@/components/settings/TenantManager';
 import { ClusterAccessManager } from '@/components/settings/ClusterAccessManager';
 import { SchemaHealthPanel } from '@/components/settings/SchemaHealthPanel';
@@ -409,7 +410,7 @@ function ClusterIconButton({ cluster, onClick }: { cluster: Cluster; onClick: (e
 // 탭 id 는 외부 딥링크(`/settings?tab=…` — App.tsx `/settings/users`→assignee,
 // ClusterManagePage → cluster)가 쓰므로 바꾸지 않는다. 그룹·순서·라벨만 여기서 정한다.
 
-type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm' | 'mcp';
+type TabId = 'cluster' | 'server' | 'assignee' | 'signup' | 'operations' | 'mgmt-service' | 'access' | 'tenant' | 'cluster-access' | 'debug' | 'backup' | 'jira' | 'servicenow' | 'screen-ui' | 'audit-log' | 'server-errors' | 'diagnostics' | 'schema' | 'ai-llm' | 'mcp' | 'notify';
 
 const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: LucideIcon }[] }[] = [
   {
@@ -438,6 +439,7 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: Lucid
       { id: 'servicenow', label: 'ServiceNow 연동', icon: Ticket },
       { id: 'ai-llm', label: 'AI·LLM', icon: Bot },
       { id: 'mcp', label: 'MCP', icon: Plug },
+      { id: 'notify', label: '알림 채널', icon: Bell },
     ],
   },
   {
@@ -1190,6 +1192,7 @@ export function SettingsPage() {
 
         {activeTab === 'audit-log' && <AuditLogManager />}
         {activeTab === 'server-errors' && <SystemErrorManager />}
+        {activeTab === 'notify' && <NotificationSettingsPanel />}
         {activeTab === 'diagnostics' && <SystemDiagnosticsPanel />}
         </div>
         </div>

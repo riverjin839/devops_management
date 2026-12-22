@@ -38,7 +38,7 @@ export function ManagerPage() {
       bad: list.filter((c) => level(c) === 'critical').length,
       warn: list.filter((c) => level(c) === 'warning').length,
       problems: list.filter((c) => level(c) !== 'ok').map((c) => c.name),
-      last: String(list.reduce((n, c) => n + (c.nodeCount ?? 0), 0)),
+      nodes: list.reduce((n, c) => n + (c.nodeCount ?? 0), 0),
     };
   };
   const [params, setParams] = useSearchParams();
@@ -88,7 +88,7 @@ export function ManagerPage() {
       ) : tab === 'nic' ? (
         <ManagerNicTab clusters={scoped} />
       ) : step ? (
-        <ZoneSheet mode="ops" groups={groups} stat={zoneStat} />
+        <ZoneSheet groups={groups} stat={zoneStat} />
       ) : (
         <div className="flex flex-col gap-4">
           <ManagerClusterSheet clusters={scoped} />

@@ -104,7 +104,7 @@ Celery Beat 가 **매분** 아래 두 스케줄 단위를 평가해 due 한 점�
 - **core 번들**: 클러스터별 `Cluster.check_cron_expr` (일일 API/노드/시스템파드 점검)
 - **개별 항목**: `CheckMatrixSchedule` (점검 항목 × 클러스터, 항목별 cron_expr + enabled)
 
-점검 항목 자체의 추가/활성화는 **"점검 항목 관리"(`/daily-check/settings`)** 에서,
+점검 항목의 기준·주기·활성화는 **"자동 점검 항목"(`/checks`, K8S 운영 표의 「점검」)** 에서,
 일괄/개별 수동 실행은 **"운영 점검 콘솔"(`/ops-checks`)** 에서 한다.
 
 운영자는 월 1회 이상 아래를 확인합니다.
@@ -281,7 +281,8 @@ kubectl get pods -n k8s-monitor
 |---|---|---|
 | 사용자 관리 | Settings → 시스템 담당자 → 로그인 계정 서브탭 (admin) | 계정 생성/삭제/역할변경/비밀번호 초기화 |
 | 감사 로그 | Settings → 감사 로그 탭 | 로그인 성공/실패, 사용자 변경, 백업 import 등 이력 |
-| 점검 항목 관리 | `/daily-check/settings` | Deep Check 정의 CRUD(클러스터별) + 알림 설정 |
+| 자동 점검 항목 | `/checks` (K8S 운영 표 「점검」) | 항목별 기준값·클러스터별 전용 값·실행 주기 |
+| 알림 채널 | Settings → 연동 → 알림 채널 | 점검·계정 잠금·사용자 알림 발송 채널 |
 | 운영 점검 콘솔 | `/ops-checks` | 점검 항목 선택 일괄/개별 실행, 진행률/로그 |
 | Batch Jobs | `/batch-jobs` | cron 기반 원격 명령 실행(무인, 저장 자격증명 필요) |
 | 관리서버(Bastion) | Settings → 관리서버 탭 | Jump host 등록 및 핑 체크 |

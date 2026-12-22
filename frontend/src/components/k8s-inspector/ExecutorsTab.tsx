@@ -91,11 +91,11 @@ export function ExecutorsTab() {
   const sel = q.data.find((e) => e.key === cur) ?? q.data[0];
   return (
     <div className={cn(LAYOUT, 'lg:grid-rows-[auto_minmax(0,1fr)]')}>
-      <MacCard title="실행기" titleExtra={<InfoHint text="항목이 명령을 보내는 길. 실행기마다 한 번 설정하면 그 실행기를 쓰는 모든 항목이 따릅니다. 모든 실행기는 조회 전용입니다." />} bodyPadding="p-0">
+      <MacCard title="EXECUTOR" titleExtra={<InfoHint text="항목이 명령을 보내는 길. EXECUTOR 마다 한 번 설정하면 그것을 쓰는 모든 항목이 따릅니다. 전부 조회 전용입니다." />} bodyPadding="p-0">
         <table className={TABLE}>
           <thead>
             <tr>
-              <th className={SHEET_TH}>실행기</th><th className={SHEET_TH}>실행 위치</th><th className={SHEET_TH}>연결</th>
+              <th className={SHEET_TH}>EXECUTOR</th><th className={SHEET_TH}>실행 위치</th><th className={SHEET_TH}>연결</th>
               <th className={cn(SHEET_TH, 'text-right')}>항목</th><th className={SHEET_TH}>켜짐</th>
             </tr>
           </thead>
