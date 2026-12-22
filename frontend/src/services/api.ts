@@ -2693,6 +2693,12 @@ export const nodeMetricsApi = {
   remove: (kind: 'metrics' | 'sources', key: string) => api.delete(`/node-metrics/${kind}/${encodeURIComponent(key)}`),
   saveSettings: (body: Partial<import('@/types').NodeMetricSettings>) =>
     api.put<import('@/types').NodeMetricSettings>('/node-metrics/settings', body),
+  health: (clusterId: string, hours: number) =>
+    api.get<import('@/types').NodeHealthOverview>(`/node-metrics/clusters/${clusterId}/health`, { params: { hours } }),
+  healthEvents: (clusterId: string, node: string, before?: number) =>
+    api.get<import('@/types').NodeHealthEvents>(`/node-metrics/clusters/${clusterId}/health/events`, { params: { node: node || undefined, before } }),
+  alerts: () => api.get<import('@/types').NodeAlertSettings>('/node-metrics/alerts'),
+  saveAlerts: (body: import('@/types').NodeAlertSettings) => api.put<import('@/types').NodeAlertSettings>('/node-metrics/alerts', body),
   manifest: (clusterId: string) => api.get<{ yaml: string }>(`/node-params/clusters/${clusterId}/manifest`),
 };
 

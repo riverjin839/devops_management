@@ -1,4 +1,4 @@
-"""노드 메트릭 — 읽기 명령·메트릭 정의(관리자가 고친다)와 노드별 값·이력·계산 과정.
+"""노드 메트릭 — 읽기 명령·메트릭 정의(관리자가 고친다)와 노드별 값·이력·계산 과정, 상태 판정 기록과 알림 규칙.
 
 보고 수신은 ``node_param_watch.agent_report`` 가 받아 ``services/node_metrics`` 로 넘긴다.
 """
@@ -17,6 +17,8 @@ from app.database import get_db
 from app.models.node_metric import NodeMetricDef, NodeMetricSource
 from app.models.user import User
 from app.services import audit_logger
+from app.services.node_health import settings as health_settings
+from app.services.node_health import view as health_view
 from app.services.node_metrics import catalog as K
 from app.services.node_metrics import commands as C
 from app.services.node_metrics import formula as F
@@ -55,6 +57,7 @@ class MetricInput(BaseModel):
     direction: Literal["gte", "lte"] = "gte"
     warn: Optional[float] = Field(default=None, allow_inf_nan=False)
     crit: Optional[float] = Field(default=None, allow_inf_nan=False)
+    alert: bool = True
     in_table: bool = False
     enabled: bool = True
     description: str = Field(default="", max_length=1000)
@@ -71,6 +74,21 @@ class SettingsInput(BaseModel):
     history_hours: Optional[int] = Field(default=None, ge=HISTORY_LIMITS[0], le=HISTORY_LIMITS[1])
     # 노드 에이전트 보고 주기 — OS 파라미터·NIC 보고와 같은 값이다
     interval_sec: Optional[int] = Field(default=None, ge=15, le=3600)
+
+
+class AlertRule(BaseModel):
+    key: str
+    enabled: bool
+    warn: Optional[int] = Field(default=None, ge=health_settings.VALUE_LIMITS[0], le=health_settings.VALUE_LIMITS[1])
+    crit: Optional[int] = Field(default=None, ge=health_settings.VALUE_LIMITS[0], le=health_settings.VALUE_LIMITS[1])
+
+
+class AlertSettings(BaseModel):
+    alerts_enabled: bool
+    roles: list[Literal["admin", "operator", "viewer"]] = Field(..., min_length=1)
+    repeat: int = Field(..., ge=health_settings.REPEAT_LIMITS[0], le=health_settings.REPEAT_LIMITS[1])
+    group_min: int = Field(..., ge=health_settings.GROUP_LIMITS[0], le=health_settings.GROUP_LIMITS[1])
+    rules: list[AlertRule]
 
 
 def _settings_out(db: Session) -> dict[str, Any]:
@@ -105,6 +123,22 @@ def update_settings(body: SettingsInput, request: Request, db: Session = Depends
     audit_logger.record(db, action="node_metrics.settings.update", actor=user, target_type="app_setting",
                         target_id="node_metrics.settings", details=patch, request=request)
     return _settings_out(db)
+
+
+@router.get("/alerts")
+def alert_settings(db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
+    return health_settings.describe(health_settings.get_settings(db))
+
+
+@router.put("/alerts")
+def update_alert_settings(body: AlertSettings, request: Request, db: Session = Depends(get_db),
+                          user: User = Depends(require_admin)) -> dict[str, Any]:
+    before = health_settings.get_settings(db)
+    value = {**body.model_dump(exclude={"rules"}), "rules": {r.key: r.model_dump(exclude={"key"}) for r in body.rules}}
+    after = _run(lambda: health_settings.set_settings(db, value))
+    audit_logger.record(db, action="node_metrics.alerts.update", actor=user, target_type="app_setting", target_id=health_settings.SETTINGS_KEY,
+                        details={"changes": {k: [before[k], v] for k, v in after.items() if before[k] != v}}, request=request)
+    return health_settings.describe(after)
 
 
 def _audit(db: Session, request: Request, user: User, kind: str, action: str, key: str, details: dict[str, Any] | None = None) -> None:
@@ -181,6 +215,19 @@ def delete_source(key: str, request: Request, db: Session = Depends(get_db), use
 @router.get("/clusters/{cluster_id}/nodes")
 def cluster_nodes(cluster_id: UUID, db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
     return svc.overview(db, cluster_id)
+
+
+@router.get("/clusters/{cluster_id}/health")
+def cluster_health(cluster_id: UUID, hours: int = Query(default=24, ge=1, le=C.HEALTH_HOURS_MAX), db: Session = Depends(get_db),
+                   _: User = Depends(get_current_user)) -> dict[str, Any]:
+    return health_view.overview(db, cluster_id, hours)
+
+
+@router.get("/clusters/{cluster_id}/health/events")
+def health_events(cluster_id: UUID, node: Optional[str] = Query(default=None, max_length=253), before: Optional[int] = None,
+                  limit: int = Query(default=50, ge=1, le=200), db: Session = Depends(get_db),
+                  _: User = Depends(get_current_user)) -> dict[str, Any]:
+    return health_view.events(db, cluster_id, node, before, limit)
 
 
 @router.get("/clusters/{cluster_id}/nodes/{node}")

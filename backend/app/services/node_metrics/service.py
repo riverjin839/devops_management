@@ -11,6 +11,8 @@ from sqlalchemy.orm import Session
 
 from app.models.node_metric import NodeMetricDef, NodeMetricSample, NodeMetricSource, NodeMetricState
 from app.models.node_param_watch import NodeParamAgent
+from app.services.node_health import view as health_view
+from app.services.node_health.settings import get_settings as health_settings
 from app.services.node_metrics import catalog as K
 from app.services.node_metrics import commands as C
 from app.services.node_metrics import engine as E
@@ -25,7 +27,7 @@ _FIELD_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 RAW_MAX = 32 * 1024
 # 초당 값은 이만큼 떨어진 두 보고로 계산한다 — 설정 파일 변경으로 앞당긴 보고끼리 비교하면 값이 튄다.
 MIN_RATE_SECONDS = 10.0
-METRIC_COLUMNS = ("name", "area", "source_key", "per_line", "fields", "formula", "unit", "direction", "warn", "crit", "in_table", "enabled",
+METRIC_COLUMNS = ("name", "area", "source_key", "per_line", "fields", "formula", "unit", "direction", "warn", "crit", "alert", "in_table", "enabled",
                   "description")
 SOURCE_COLUMNS = ("name", "command", "description")
 
@@ -182,13 +184,27 @@ def _reads(db: Session) -> dict[str, C.Read]:
     return out
 
 
-def agent_sources(db: Session) -> list[dict[str, Any]]:
-    """에이전트가 읽을 목록 — 켜진 메트릭이 쓰는 읽기와, 새로 만들어 원문을 확인하려는 사용자 읽기."""
+def _active_reads(db: Session) -> dict[str, C.Read]:
+    """켜진 메트릭이 쓰는 읽기와, 새로 만들어 원문을 확인하려는 사용자 읽기."""
     if not get_settings(db)["enabled"]:
-        return []
+        return {}
     used = {m.source_key for m in load_metrics(db, enabled_only=True)}
     used |= {k for (k,) in db.query(NodeMetricSource.key).filter(NodeMetricSource.builtin.is_(False))}
-    return [r.as_agent(k) for k, r in sorted(_reads(db).items()) if k in used]
+    return {k: r for k, r in sorted(_reads(db).items()) if k in used}
+
+
+def agent_sources(db: Session) -> list[dict[str, Any]]:
+    return [r.as_agent(k) for k, r in _active_reads(db).items() if r.kind != C.SERVER_KIND]
+
+
+def _server_raw(db: Session, cluster_id: UUID, node: str, now: datetime) -> dict[str, Any]:
+    """PEP 서버가 읽는 원문 — 에이전트가 보낸 것과 같은 모양으로 넣어 이후 계산이 같다."""
+    out = {}
+    for key, read in _active_reads(db).items():
+        if read.kind == C.SERVER_KIND:
+            text = health_view.raw_text(db, cluster_id, node, int(read.targets[0]), now)
+            out[key] = {"rev": read.rev, "items": [{"target": "", **({"raw": text} if text else {"error": "상태 판정 기록이 아직 없습니다"})}]}
+    return out
 
 
 def filesystem_mounts(db: Session) -> list[str]:
@@ -222,9 +238,10 @@ def ingest(db: Session, cluster_id: UUID, node: str, report: Mapping[str, Any]) 
     raw = _clean_raw(report.get("sources"))
     boot = float(report.get("boot_sec") or 0)
     now = datetime.utcnow()
+    raw.update(_server_raw(db, cluster_id, node, now))
     state = db.query(NodeMetricState).filter(NodeMetricState.cluster_id == cluster_id, NodeMetricState.node == node).first()
     if state is None:
-        state = NodeMetricState(cluster_id=cluster_id, node=node)
+        state = NodeMetricState(cluster_id=cluster_id, node=node, issues=[])
         db.add(state)
     elif boot < state.boot_sec:
         state.prev_raw, state.prev_boot_sec = None, None  # 재부팅 — 누적값이 0 부터 다시 시작한다
@@ -236,20 +253,47 @@ def ingest(db: Session, cluster_id: UUID, node: str, report: Mapping[str, Any]) 
     reads = _reads(db)
     values: dict[str, list[dict[str, Any]]] = {}
     sample: dict[str, dict[str, float]] = {}
+    judged = []
     for m in load_metrics(db, enabled_only=True):
         if m.source_key not in reads:
             continue
         rows = E.compute(metric_dict(m), reads[m.source_key], raw, state.prev_raw, seconds)
+        # 상태 집계 메트릭은 노드 상태를 정하지 않는다 — 넣으면 제 판정이 저를 다시 나쁘게 만든다
+        if m.alert and (m.warn is not None or m.crit is not None) and reads[m.source_key].kind != C.SERVER_KIND:
+            judged.append(m)
         if rows:
             values[m.key] = [{k: r[k] for k in ("instance", "value", "error")} for r in rows]
             sample[m.key] = {r["instance"]: r["value"] for r in rows if r["value"] is not None}
     state.values = values
+    repeat = health_settings(db)["repeat"]
+    state.issues = _issues(db, state, judged, sample, repeat)
     db.add(NodeMetricSample(cluster_id=cluster_id, node=node, at=now, values={k: v for k, v in sample.items() if v}))
-    keep = now - timedelta(hours=get_settings(db)["history_hours"])
+    # 주기를 길게 잡아도 연속 판정에 쓸 보고는 남긴다
+    keep = now - max(timedelta(hours=get_settings(db)["history_hours"]), timedelta(seconds=agent_settings(db)["interval_sec"] * (repeat + 1)))
     db.query(NodeMetricSample).filter(NodeMetricSample.cluster_id == cluster_id, NodeMetricSample.node == node,
                                       NodeMetricSample.at < keep).delete(synchronize_session=False)
     db.commit()
     return len(values)
+
+
+def _issues(db: Session, state: NodeMetricState, metrics: list[NodeMetricDef], sample: Mapping[str, Mapping[str, float]],
+            repeat: int) -> list[dict[str, Any]]:
+    """기준을 연속으로 넘은 것. 지금 값(``sample``)과 앞선 보고 ``repeat - 1`` 번을 지금 기준으로 다시 본다."""
+    past = [v for (v,) in db.query(NodeMetricSample.values).filter(NodeMetricSample.cluster_id == state.cluster_id, NodeMetricSample.node == state.node)
+            .order_by(NodeMetricSample.at.desc()).limit(repeat - 1)]
+    before = {(i["key"], i["instance"]): i for i in state.issues}
+    out = []
+    for m in metrics:
+        d = {"direction": m.direction, "warn": m.warn, "crit": m.crit}
+        seen = [s.get(m.key) or {} for s in (sample, *past)]
+        for instance in sorted(set().union(*seen)):
+            values = [s.get(instance) for s in seen]
+            old = before.get((m.key, instance))
+            level = E.confirm(old and old["level"], [None if v is None else E.level(v, d) for v in values], repeat)
+            if level:
+                value = next(v for v in values if v is not None)
+                out.append({"key": m.key, "name": m.name, "unit": m.unit, "instance": instance, "value": value, "level": level})
+    return out
 
 
 def _seconds(state: NodeMetricState) -> Optional[float]:
@@ -345,7 +389,7 @@ def _waiting(db: Session, key: str, raw: Mapping[str, Any], read: C.Read) -> Opt
     """이 읽기의 원문이 아직 없는 까닭. 있으면 None."""
     if E.items_of(raw, key, read.rev):
         return None
-    if key not in {s["key"] for s in agent_sources(db)}:
+    if key not in _active_reads(db):
         return "쓰는 메트릭이 꺼져 있어 읽지 않습니다" if get_settings(db)["enabled"] else "수집이 꺼져 있습니다"
     return "다음 보고부터 읽습니다"
 

@@ -44,6 +44,7 @@ class NodeMetricDef(Base):
     direction = Column(String(4), nullable=False, default="gte")   # gte | lte — 기준값을 넘는 방향
     warn = Column(Float, nullable=True)
     crit = Column(Float, nullable=True)
+    alert = Column(Boolean, nullable=False, default=True)          # 기준을 연속으로 넘으면 노드 상태에 넣고 알린다
     in_table = Column(Boolean, nullable=False, default=False)      # 노드 표의 열로 보인다
     enabled = Column(Boolean, nullable=False, default=True)
     description = Column(Text, nullable=True)
@@ -67,6 +68,8 @@ class NodeMetricState(Base):
     boot_sec = Column(Float, nullable=False)
     prev_boot_sec = Column(Float, nullable=True)
     values = Column(JSONB, nullable=False, default=dict)           # {metric_key: [{instance, value | error}]}
+    # 기준을 연속으로 넘은 것 [{key, name, unit, instance, value, level}] — 노드 상태 판정(node_health)이 읽는다
+    issues = Column(JSONB, nullable=False, default=list)
     received_at = Column(DateTime, nullable=False)
 
 

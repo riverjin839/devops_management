@@ -16,6 +16,7 @@ AREAS = {
     "system": "시스템",
     "agent": "에이전트",
     "report": "보고 전송",
+    "health": "상태·알림",
     "custom": "사용자",
 }
 
@@ -56,6 +57,8 @@ SOURCES: list[dict[str, Any]] = [
     {"key": "dns", "name": "이름 해석", "command": "getent hosts {node}",
      "description": "클러스터 DNS 를 거쳐 노드 이름을 해석합니다. 사내 DNS 가 노드 이름을 모르면 늘 찾는 이름으로 바꾸세요."},
     {"key": "agent_self", "name": "에이전트", "command": "pep-agent self", "description": "에이전트 프로세스와 보고 기록"},
+    {"key": "health", "name": "상태 판정", "command": "pep health 24h",
+     "description": "PEP 서버가 판정 기록에서 읽는 값입니다. 시간을 바꾸면 집계 구간이 바뀝니다. 유지보수 중이면 disabled 로 셉니다."},
 ]
 
 
@@ -73,7 +76,7 @@ _FS = {n: _f(n, f"{n} ", 2) for n in ("block_size", "blocks", "blocks_free", "bl
 def _m(key: str, name: str, area: str, source: str, fields: list[dict[str, Any]], formula: str, unit: str = "",
        description: str = "", **extra: Any) -> dict[str, Any]:
     return {"key": key, "name": name, "area": area, "source_key": source, "fields": fields, "formula": formula, "unit": unit,
-            "description": description, "per_line": None, "direction": "gte", "warn": None, "crit": None, "in_table": False, "enabled": True, **extra}
+            "description": description, "per_line": None, "direction": "gte", "warn": None, "crit": None, "alert": True, "in_table": False, "enabled": True, **extra}
 
 
 def _cpu_time(key: str, name: str, field: str, description: str) -> dict[str, Any]:
@@ -102,6 +105,15 @@ def _nic(key: str, name: str, word: int, unit: str, description: str = "", **ext
 
 def _tcp(key: str, name: str, state: str, description: str = "") -> dict[str, Any]:
     return _m(f"tcp_connection_count_{key}", name, "tcp", "tcp_states", [_f("sockets", f"{state} ", 2)], "sockets", "개", description)
+
+
+def _health(key: str, name: str, field: str, description: str = "") -> dict[str, Any]:
+    return _m(key, name, "health", "health", [_f("seconds", f"{field}_seconds ", 2), _f("observed", "observed_seconds ", 2)],
+              "100 * seconds / observed", "%", description)
+
+
+def _count(key: str, name: str, field: str, description: str) -> dict[str, Any]:
+    return _m(key, name, "health", "health", [_f("value", f"{field} ", 2)], "value", "건", description)
 
 
 METRICS: list[dict[str, Any]] = [
@@ -230,6 +242,16 @@ METRICS: list[dict[str, Any]] = [
     _agent("hmon_message_transmit_duration", "전송 시간", "report", "last_send_ms", "value", "ms", "마지막 보고 1건에 걸린 시간."),
     _agent("hmon_message_transmit_failed_rate", "전송 실패", "report", "sent_failed", "rate(value)", "건/초"),
     _agent("hmon_message_transmit_succeeded_rate", "전송 성공", "report", "sent_ok", "rate(value)", "건/초"),
+    # ── 상태·알림 ──
+    _health("health_good_rate", "정상 비율", "good", "명령에 적은 시간 동안 정상이었던 비율."),
+    _health("health_concerning_rate", "경고 비율", "concerning"),
+    _health("health_bad_rate", "위험 비율", "bad"),
+    _health("health_unknown_rate", "미확인 비율", "unknown", "보고를 받지 못했거나 PEP 판정이 멈춘 시간."),
+    _health("health_disabled_rate", "유지보수 비율", "disabled", "유지보수 창이 열려 있던 시간."),
+    _count("alerts_rate", "알림", "alerts", "보낸 노드 알림 수."),
+    _count("events_critical_rate", "위험 발생", "events_critical", "위험 문제가 생기거나 위험으로 심해진 횟수."),
+    _count("events_important_rate", "경고 발생", "events_warning", "경고 문제가 생긴 횟수."),
+    _count("events_informational_rate", "복구", "events_info", "문제가 풀리거나 누그러진 횟수."),
 ]
 
 METRIC_DEFAULTS = {m["key"]: {**m, "seq": (i + 1) * 10} for i, m in enumerate(METRICS)}

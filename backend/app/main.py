@@ -1522,6 +1522,12 @@ def _run_migrations():
     # node_param_agents: 노드 파라미터 에이전트 상태 — 테이블은 create_all, 워치독 조회 인덱스 보강.
     if "node_param_agents" in inspector.get_table_names():
         _safe_create_index("ix_node_param_agents_last_seen", "node_param_agents", "(last_seen_at)")
+        _safe_add_column("node_param_agents", "critical_count", "INTEGER NOT NULL DEFAULT 0")
+    # 노드 메트릭 3차 — 메트릭별 알림 여부와 연속으로 기준을 넘은 목록(노드 상태 판정 입력).
+    if "node_metric_defs" in inspector.get_table_names():
+        _safe_add_column("node_metric_defs", "alert", "BOOLEAN NOT NULL DEFAULT TRUE")
+    if "node_metric_states" in inspector.get_table_names():
+        _safe_add_column("node_metric_states", "issues", "JSONB NOT NULL DEFAULT '[]'::jsonb")
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")

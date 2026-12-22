@@ -16,6 +16,8 @@ from app.services.node_param_watch.rules import valid_param_name
 
 MAX_TARGETS = 32
 COMMAND_MAX = 2000
+HEALTH_HOURS_MAX = 2160  # 판정 기록 보관 기간(90일)
+SERVER_KIND = "health"   # 에이전트가 아니라 PEP 서버가 읽는다
 
 HELP = [
     {"command": "cat /proc/meminfo", "label": "파일 읽기 — /proc·/sys 안. 경로에 * 를 쓰면 파일마다 값이 하나씩 나옵니다."},
@@ -27,6 +29,7 @@ HELP = [
     {"command": "pep-agent clock", "label": "PEP 서버와의 시각 차이·커널 시각 동기화 상태 (에이전트 내장)"},
     {"command": "pep-agent tcp", "label": "TCP 연결 상태별 개수 — ss 와 같은 커널 조회, 노드 네트워크만 (에이전트 내장)"},
     {"command": "pep-agent self", "label": "에이전트 자신의 CPU·메모리·보고 기록 (에이전트 내장)"},
+    {"command": "pep health 24h", "label": "이 노드의 최근 상태별 시간과 문제·알림 수 — 노드가 아니라 PEP 서버가 판정 기록에서 읽습니다. 1h~2160h."},
 ]
 
 _DENY_PREFIX = ("/proc/kmsg", "/proc/kcore", "/proc/key", "/proc/sysrq-trigger", "/sys/kernel/debug", "/sys/kernel/tracing")
@@ -122,7 +125,12 @@ def parse(command: str) -> Read:
         return Read("nproc")
     if name == "pep-agent" and args in (["clock"], ["tcp"], ["self"]):
         return Read(args[0])
-    raise CommandError(f"쓸 수 없는 명령입니다: {name} — cat · grep · sysctl · stat -f · getent hosts · nproc · pep-agent 만 됩니다")
+    if name == "pep":
+        hours = re.fullmatch(r"([1-9]\d{0,3})h", args[1]) if len(args) == 2 and args[0] == "health" else None
+        if not hours or int(hours[1]) > HEALTH_HOURS_MAX:
+            raise CommandError(f"pep 은 pep health <시간>h 만 쓸 수 있습니다 (1h~{HEALTH_HOURS_MAX}h)")
+        return Read(SERVER_KIND, [hours[1]])
+    raise CommandError(f"쓸 수 없는 명령입니다: {name} — cat · grep · sysctl · stat -f · getent hosts · nproc · pep-agent · pep health 만 됩니다")
 
 
 def _parse_grep(args: list[str]) -> Read:

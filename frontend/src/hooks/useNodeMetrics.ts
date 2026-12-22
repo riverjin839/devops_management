@@ -1,7 +1,7 @@
 // 노드 메트릭 — 정의(읽기 명령·메트릭·설정)와 노드별 값·원문·계산 과정(TanStack Query).
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nodeMetricsApi } from '@/services/api';
-import type { NodeMetricInput, NodeMetricSettings, NodeMetricSourceInput } from '@/types';
+import type { NodeAlertSettings, NodeMetricInput, NodeMetricSettings, NodeMetricSourceInput } from '@/types';
 
 const ROOT = ['node-metrics'] as const;
 const LIVE_MS = 15_000; // 에이전트 보고 주기(최소 15초)에 맞춘다
@@ -57,6 +57,29 @@ export function useNodeMetricProcess(clusterId: string, node: string, key: strin
   });
 }
 
+export function useNodeHealth(clusterId: string, hours: number) {
+  return useQuery({
+    queryKey: [...ROOT, 'health', clusterId, hours],
+    queryFn: async () => (await nodeMetricsApi.health(clusterId, hours)).data,
+    placeholderData: keepPreviousData,
+    refetchInterval: LIVE_MS,
+  });
+}
+
+export function useNodeHealthEvents(clusterId: string, node: string) {
+  return useInfiniteQuery({
+    queryKey: [...ROOT, 'health-events', clusterId, node],
+    queryFn: async ({ pageParam }) => (await nodeMetricsApi.healthEvents(clusterId, node, pageParam)).data,
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (last) => (last.more ? last.items[last.items.length - 1].id : undefined),
+    refetchInterval: LIVE_MS,
+  });
+}
+
+export function useNodeAlertSettings() {
+  return useQuery({ queryKey: [...ROOT, 'alerts'], queryFn: async () => (await nodeMetricsApi.alerts()).data });
+}
+
 type SaveVars =
   | { kind: 'metrics'; key: string; body: NodeMetricInput; create: boolean }
   | { kind: 'sources'; key: string; body: NodeMetricSourceInput; create: boolean };
@@ -69,4 +92,5 @@ function useWrite<V>(mutationFn: (v: V) => Promise<unknown>) {
 export const useSaveNodeMetric = () => useWrite((v: SaveVars) => nodeMetricsApi.save(v.kind, v.key, v.body, v.create));
 export const useResetNodeMetric = () => useWrite((v: Pick<SaveVars, 'kind' | 'key'>) => nodeMetricsApi.reset(v.kind, v.key));
 export const useDeleteNodeMetric = () => useWrite((v: Pick<SaveVars, 'kind' | 'key'>) => nodeMetricsApi.remove(v.kind, v.key));
+export const useSaveNodeAlertSettings = () => useWrite((body: NodeAlertSettings) => nodeMetricsApi.saveAlerts(body));
 export const useSaveNodeMetricSettings = () => useWrite((body: Partial<NodeMetricSettings>) => nodeMetricsApi.saveSettings(body));
