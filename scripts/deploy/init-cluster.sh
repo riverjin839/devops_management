@@ -5,7 +5,7 @@
 
 API_URL="${API_URL:-http://localhost:8000}"
 CLUSTER_NAME="${CLUSTER_NAME:-dev-cluster}"
-CLUSTER_IP="${CLUSTER_IP:-10.61.162.101}"
+CLUSTER_IP="${CLUSTER_IP:?클러스터 API 서버 IP 를 지정한다 (예: CLUSTER_IP=10.0.0.1 $0)}"
 API_PORT="${API_PORT:-6443}"
 
 echo "=========================================="
