@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.models.cluster import Cluster
 from app.services import command_trace
 from app.services.inspector.checks import probes as registered_probes
+from app.services.inspector.cilium import PROBES as CILIUM_PROBES
 
 _log = logging.getLogger(__name__)
 
@@ -37,6 +38,7 @@ class Ctx:
         self.db = db
         self.cluster = cluster
         self.log: Log = log or (lambda _lvl, _msg: None)
+        self.cache: dict[Any, Any] = {}  # 판정기 묶음이 한 실행 동안 나눠 쓰는 조회 결과
         self._facts: Optional[tuple[dict[str, dict], Optional[str], Optional[str]]] = None
 
     def node_facts(self) -> tuple[dict[str, dict], Optional[str], Optional[str]]:
@@ -507,6 +509,7 @@ PROBES: dict[str, Callable[..., Result]] = {
     "node.inspector": p_node_inspector,
     "node.sysctl_min": p_node_sysctl_min,
     **registered_probes(),
+    **CILIUM_PROBES,
 }
 
 
