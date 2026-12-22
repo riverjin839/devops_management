@@ -20,7 +20,7 @@ from app.models.node_metric import NodeMetricState
 from app.models.node_param_watch import NodeParamAgent
 from app.services import maintenance as M
 from app.services.node_health.observe import cluster_row
-from app.services.node_health.settings import RULES, get_settings
+from app.services.node_health.settings import RULES, get_settings, level_of
 from app.services.node_metrics.settings import get_settings as metric_settings
 from app.services.node_param_watch.settings import get_settings as agent_settings
 from app.services.work_alarms import service_tz
@@ -33,13 +33,6 @@ K8S_FRESH = timedelta(minutes=5)
 _RANK = {None: 0, "warning": 1, "critical": 2}
 LEVEL_LABEL = {"critical": "위험", "warning": "경고", "info": "복구"}
 _NAMES_SHOWN = 10
-
-
-def _level(rule: dict[str, Any], warn_value: float, crit_value: Optional[float] = None) -> Optional[str]:
-    crit_value = warn_value if crit_value is None else crit_value
-    if rule["crit"] is not None and crit_value >= rule["crit"]:
-        return "critical"
-    return "warning" if rule["warn"] is not None and warn_value >= rule["warn"] else None
 
 
 def _minutes(since: Optional[str], now: datetime) -> float:
@@ -106,17 +99,17 @@ class _Judge:
         agent, k8s = self.agents.get(node), self.k8s.get(node)
         if agent and self.rules["heartbeat"]["enabled"]:
             seen = f"마지막 보고 {_clock(agent.last_seen_at)}" if agent.last_seen_at else "보고한 적 없음"
-            add("heartbeat", _level(self.rules["heartbeat"], self.missed(agent)), seen)
+            add("heartbeat", level_of(self.rules["heartbeat"], self.missed(agent)), seen)
         if self.rules["k8s"]["enabled"]:
             if not self.k8s_fresh:
                 held.add("k8s")
             elif k8s and not k8s["ready"]:
-                add("k8s", _level(self.rules["k8s"], _minutes(k8s["since"], self.now)), k8s["reason"])
+                add("k8s", level_of(self.rules["k8s"], _minutes(k8s["since"], self.now)), k8s["reason"])
         if self.rules["agent"]["enabled"] and agent is None and k8s:
             waited = min(_minutes(k8s["created"], self.now), (self.now - self.row.watch_from).total_seconds() / 60)
-            add("agent", _level(self.rules["agent"], waited), "DaemonSet 의 toleration·이미지 받기를 확인하세요")
+            add("agent", level_of(self.rules["agent"], waited), "DaemonSet 의 toleration·이미지 받기를 확인하세요")
         if agent and self.rules["param"]["enabled"]:
-            add("param", _level(self.rules["param"], agent.violation_count, agent.critical_count), f"{agent.violation_count}건")
+            add("param", level_of(self.rules["param"], agent.violation_count, agent.critical_count), f"{agent.violation_count}건")
         if node in self.metrics:
             at, issues = self.metrics[node]
             if self.now - at > timedelta(seconds=self.interval * RULES["heartbeat"]["warn"]):
@@ -208,11 +201,20 @@ class _Judge:
         self.close_spans(gone + [n for n, _ in changed], self.now)
         for node, state in changed:
             self.span(node, state, self.now)
+        self.config_changes()
         self.db.flush()
         self.alert()
         return len(names)
 
     # ── 알림 ────────────────────────────────────────────────────────────────
+
+    def config_changes(self) -> None:
+        """보고를 받을 때 남긴 설정 변경 중 아직 처리하지 않은 것 — 상태를 바꾸지 않으므로 여기서 보내기만 한다."""
+        for e in self.db.query(NodeHealthEvent).filter(NodeHealthEvent.cluster_id == self.cluster.id, NodeHealthEvent.pending.is_(True)):
+            if not self.cfg["alerts_enabled"] or e.rule in self.off or M.windows_for_node(self.windows, e.node):
+                e.pending = False
+            else:
+                self.sent[e.level, e.rule, e.name].append((e.node, {"event_id": e.id, "name": e.name, "instance": "", "detail": e.detail}))
 
     def alert(self) -> None:
         for (level, _rule, name), rows in self.sent.items():
@@ -224,7 +226,7 @@ class _Judge:
     def mark(self, level: str, rows: list[tuple[str, dict[str, Any]]]) -> None:
         """보냈다고 남긴다 — 같은 문제를 다시 보내지 않는다."""
         ids = {p["event_id"] for _, p in rows}
-        self.db.query(NodeHealthEvent).filter(NodeHealthEvent.id.in_(ids)).update({"alerted_at": self.now}, synchronize_session=False)
+        self.db.query(NodeHealthEvent).filter(NodeHealthEvent.id.in_(ids)).update({"alerted_at": self.now, "pending": False}, synchronize_session=False)
         for s in self.db.query(NodeHealthState).filter(NodeHealthState.cluster_id == self.cluster.id,
                                                        NodeHealthState.node.in_({n for n, _ in rows})):
             s.problems = [{**p, "alerted": level} if p["event_id"] in ids else p for p in s.problems]

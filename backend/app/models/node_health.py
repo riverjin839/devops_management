@@ -3,14 +3,14 @@
 - ``NodeHealthCluster`` : 클러스터별 판정 시각과 마지막으로 읽은 K8S 노드 목록(판정 입력).
 - ``NodeHealthState``   : 노드의 지금 상태와 풀리지 않은 문제. 바뀔 때만 쓴다.
 - ``NodeHealthSpan``    : 같은 상태가 이어진 구간. ``ended_at`` 이 비면 지금 상태다.
-- ``NodeHealthEvent``   : 문제가 생기고·심해지고·풀린 기록. 알림을 보냈으면 ``alerted_at``.
+- ``NodeHealthEvent``   : 문제가 생기고·심해지고·풀린 기록과 설정 변경. 알림을 보냈으면 ``alerted_at``.
 """
 from __future__ import annotations
 
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, text
+from sqlalchemy import BigInteger, Boolean, Column, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
@@ -59,13 +59,16 @@ class NodeHealthSpan(Base):
 
 class NodeHealthEvent(Base):
     __tablename__ = "node_health_events"
-    __table_args__ = (Index("ix_node_health_events_node", "cluster_id", "node", "at"),)
+    __table_args__ = (
+        Index("ix_node_health_events_node", "cluster_id", "node", "at"),
+        Index("ix_node_health_events_pending", "cluster_id", postgresql_where=text("pending")),
+    )
 
     id = Column(BigInteger, primary_key=True, autoincrement=True)
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False)
     node = Column(String(253), nullable=False)
     at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    kind = Column(String(12), nullable=False)       # opened | raised | eased | closed
+    kind = Column(String(12), nullable=False)       # opened | raised | eased | closed | changed
     level = Column(String(12), nullable=False)      # critical | warning | info
     rule = Column(String(16), nullable=False)
     metric = Column(String(64), nullable=True)
@@ -73,3 +76,5 @@ class NodeHealthEvent(Base):
     name = Column(String(200), nullable=False)
     detail = Column(Text, nullable=False, default="")
     alerted_at = Column(DateTime, nullable=True)
+    # 설정 변경을 알릴지 판정이 아직 정하지 않았다
+    pending = Column(Boolean, nullable=False, default=False, server_default=text("false"))

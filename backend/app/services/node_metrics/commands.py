@@ -11,6 +11,7 @@ import json
 import re
 import shlex
 from dataclasses import dataclass, field
+from functools import cached_property, lru_cache
 
 from app.services.node_param_watch.rules import valid_param_name
 
@@ -48,7 +49,7 @@ class Read:
     targets: list[str] = field(default_factory=list)
     lines: list[str] = field(default_factory=list)
 
-    @property
+    @cached_property
     def rev(self) -> str:
         body = json.dumps([self.kind, self.targets, self.lines], ensure_ascii=False)
         return hashlib.sha256(body.encode()).hexdigest()[:12]
@@ -80,6 +81,7 @@ def _targets(args: list[str], what: str) -> list[str]:
     return list(dict.fromkeys(args))
 
 
+@lru_cache(maxsize=256)
 def parse(command: str) -> Read:
     text = (command or "").strip()
     if not text:

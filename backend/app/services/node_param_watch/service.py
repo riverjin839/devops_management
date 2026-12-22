@@ -181,9 +181,7 @@ def handle_report(db: Session, cluster: Cluster, report: dict[str, Any]) -> dict
     agent.violation_count = sum(1 for s in statuses if not s.ok)
     agent.critical_count = sum(1 for s in statuses if not s.ok and s.severity == "critical")
     agent.mismatch_count = sum(1 for s in statuses if not s.persisted_ok)
-    db.commit()
-
-    return {
+    out = {
         "ok": True,
         "node": node,
         "interval_sec": cfg["interval_sec"],
@@ -192,6 +190,8 @@ def handle_report(db: Session, cluster: Cluster, report: dict[str, Any]) -> dict
         "violations": agent.violation_count,
         "mismatches": agent.mismatch_count,
     }
+    db.commit()
+    return out
 
 
 # ── 조회 ─────────────────────────────────────────────────────────────────────
