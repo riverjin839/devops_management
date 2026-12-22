@@ -3,11 +3,11 @@
 권한(D-169 ②, 정책 5·6): operator + **operate** — 화면이 보낸 ``cluster_id`` 와 host 가 실제로 속한 클러스터 전부.
 어느 클러스터에도 속하지 않는 host 는 허용하고 감사 ``target_type=host``. 캡처(`tcpdump.capture`)·인터페이스
 조회(`tcpdump.interfaces`)는 실행 후 결과로 감사(D-170).
-다지점 캡처(`/multi/*`)는 지점 노드 전부의 operate 를 본다. 실행은 `tcpdump.multi`, 프리셋 저장은
-`tcpdump.presets` 로 감사. 프리셋은 AppSetting `tcpdump.presets`(클러스터별, 자격증명 없음).
+다지점 캡처는 WebSocket `routers/tcpdump_session.py` 가 실행하고, 여기는 미리보기(`/multi/plan`)·대상 추천
+(`/probe/stream`, 감사 `tcpdump.probe`)·프리셋 저장(`tcpdump.presets`)을 맡는다. 프리셋은 AppSetting `tcpdump.presets`(클러스터별, 자격증명 없음).
 """
 import asyncio
-from typing import Any
+from typing import Any, Callable
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -24,17 +24,22 @@ from app.schemas.tcpdump import (
     TcpdumpInterfacesRequest,
     TcpdumpInterfacesResponse,
     TcpdumpMultiRequest,
+    TcpdumpOptionsIn,
     TcpdumpPlanResponse,
     TcpdumpPodItem,
     TcpdumpPodsRequest,
     TcpdumpPresetsBody,
+    TcpdumpProbeRequest,
+    TcpdumpSshAuth,
+    TcpdumpTestIn,
 )
 from app.services import audit_logger
 from app.services import tcpdump_multi as TM
-from app.services.cluster_access import require_cluster_access, require_hosts_scope
-from app.services.command_mask import audit_command, audit_error
+from app.services import tcpdump_probe as TP
+from app.services.cluster_access import HostScope, arequire_hosts_scope, require_cluster_access, require_hosts_scope
+from app.services.command_mask import audit_command, audit_error, audit_hosts
 from app.services.k8s_client_pool import K8sClientError, get_api_client
-from app.services.sse import Emit, step_evt, stream_async_job
+from app.services.sse import Emit, log_evt, step_evt, stream_async_job
 from app.services.ssh_runner import SSHTarget
 from app.services.tcpdump_runner import (
     capture as tcpdump_capture,
@@ -186,60 +191,93 @@ def tcpdump_interfaces(
 PRESETS_KEY = "tcpdump.presets"
 
 
-def _multi_inputs(payload: TcpdumpMultiRequest) -> tuple[list[TM.Point], TM.TestSpec, TM.Options]:
-    points = [TM.Point(role=p.role, name=p.name.strip(), host=p.host.strip(), ip=p.ip.strip(), port=p.port,
-                       iface=p.iface.strip() or "any", pod_ip=p.pod_ip.strip()) for p in payload.points]
-    t = payload.test
-    test = TM.TestSpec(method=t.method, sender=t.sender.strip(), target=t.target.strip(),
+def _test_spec(t: TcpdumpTestIn) -> TM.TestSpec:
+    return TM.TestSpec(method=t.method, sender=t.sender.strip(), target=t.target.strip(),
                        count=t.count, gap=t.gap, sport=t.sport)
-    o = payload.options
-    opts = TM.Options(proto=o.proto, extra_filter=o.extra_filter, duration=o.duration,
+
+
+def _options(o: TcpdumpOptionsIn) -> TM.Options:
+    return TM.Options(proto=o.proto, extra_filter=o.extra_filter, duration=o.duration,
                       packets=o.packets, snaplen=o.snaplen)
-    return points, test, opts
 
 
-def _plan_or_422(points, test, opts) -> dict[str, Any]:
-    try:
-        return TM.plan(points, test, opts)
-    except TM.TcpdumpMultiError as e:
-        raise HTTPException(status_code=422, detail=str(e)) from e
+def multi_inputs(payload: TcpdumpMultiRequest) -> tuple[list[TM.Point], TM.TestSpec, TM.Options]:
+    points = [TM.Point(role=p.role, name=p.name.strip(), host=p.host.strip(), ip=p.ip.strip(), port=p.port,
+                       iface=p.iface.strip() or "any", pod_ip=p.pod_ip.strip(), backend=p.backend)
+              for p in payload.points]
+    return points, _test_spec(payload.test), _options(payload.options)
+
+
+def ssh_target_factory(auth: TcpdumpSshAuth, scope: HostScope) -> Callable[[str], SSHTarget]:
+    """host → 판정한 IP 로 고정한 접속 정보(DNS rebinding 차단)."""
+    def target_for(host: str) -> SSHTarget:
+        return SSHTarget(host=host, port=auth.port, username=auth.username, password=auth.password,
+                         private_key=auth.private_key, connect_ip=scope.connect_ip(host))
+    return target_for
 
 
 @router.post("/multi/plan", response_model=TcpdumpPlanResponse)
 def tcpdump_multi_plan(payload: TcpdumpMultiRequest, _actor: User = Depends(require_operator)):
     """실행 전 명령 미리보기 — 노드에 접속하지 않는다."""
-    return _plan_or_422(*_multi_inputs(payload))
+    try:
+        return TM.plan(*multi_inputs(payload))
+    except TM.TcpdumpMultiError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
 
-@router.post("/multi/stream")
-async def tcpdump_multi_stream(
-    payload: TcpdumpMultiRequest,
+@router.post("/probe/stream")
+async def tcpdump_probe_stream(
+    payload: TcpdumpProbeRequest,
     request: Request,
     db: Session = Depends(get_db),
     actor: User = Depends(require_operator),
 ):
-    """지점 동시 캡처 → 테스트 호출 → 중지 → 호출 × 지점 판정. 단계는 SSE ``step``, 마지막은 ``result``."""
+    """대상 노드 추천 — K8S 노드에서 짧게 캡처하면서 테스트 호출을 보낸다. SSE ``step`` + 마지막 ``result``."""
     if not payload.password and not payload.private_key:
         raise HTTPException(status_code=422, detail="password 또는 private_key 중 하나는 필수입니다.")
-    points, test, opts = _multi_inputs(payload)
-    _plan_or_422(points, test, opts)
-    hosts = sorted({p.host for p in points})
-    scope = require_hosts_scope(db, actor, hosts, also=[payload.cluster_id])
-    target_type, target_id = ("cluster", str(payload.cluster_id)) if payload.cluster_id else ("host", ",".join(hosts))
-
-    def target_for(host: str) -> SSHTarget:
-        return SSHTarget(host=host, port=payload.port, username=payload.username, password=payload.password,
-                         private_key=payload.private_key, connect_ip=scope.connect_ip(host))
+    require_cluster_access(db, actor, payload.cluster_id, "operate")
+    test, opts = _test_spec(payload.test), _options(payload.options)
+    sender_host = payload.sender_host.strip()
+    try:
+        TM.validate_host(sender_host, "테스트 위치")
+        TM.build_test_command(test)
+        host, port = TP.guess_target(test)
+    except TM.TcpdumpMultiError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
 
     async def job(sdb: Session, emit: Emit) -> dict[str, Any]:
         def step(name: str, label: str, status_: str) -> None:
             step_evt(emit, name, label, status_)
 
+        loop = asyncio.get_running_loop()
         result: dict[str, Any] | None = None
         err: str | None = None
+        hosts: list[str] = [sender_host]
         try:
-            result = await asyncio.get_running_loop().run_in_executor(
-                None, lambda: TM.run(points, test, opts, target_for, step, payload.connect_timeout))
+            step("nodes", "노드 확인", "running")
+            cluster = sdb.query(Cluster).filter(Cluster.id == payload.cluster_id).first()
+            if cluster is None:
+                raise HTTPException(status_code=404, detail="Cluster not found")
+            try:
+                api_client = get_api_client(cluster)
+                nodes = await loop.run_in_executor(None, TP.load_nodes, api_client)
+            except Exception as e:  # noqa: BLE001
+                step("nodes", "노드 확인 실패", "failed")
+                raise HTTPException(status_code=502, detail=f"노드 조회 실패: {str(e)[:200]}") from e
+            try:
+                target = await loop.run_in_executor(None, TP.resolve_target, api_client, host, port, nodes)
+            except Exception as e:  # noqa: BLE001 — 서비스를 못 풀어도 주소·포트만으로 찾는다
+                log_evt(emit, "warn", f"서비스 조회 실패 — 백엔드 파드 추천 없이 진행: {str(e)[:200]}")
+                target = TP.Target(host=host, port=port)
+            picked = TP.pick_nodes(nodes, sender_host, target, payload.max_nodes)
+            sender = next((n for n in nodes if sender_host in (n.ip, n.name)),
+                          TP.Node(name=payload.test.sender.strip(), ip=sender_host))
+            step("nodes", f"노드 {len(picked)}/{len(nodes)}", "done")
+            hosts = sorted({sender.ip, *(n.ip for n in picked)})
+            scope = await arequire_hosts_scope(sdb, actor, hosts, also=[payload.cluster_id])
+            target_for = ssh_target_factory(payload, scope)
+            result = await loop.run_in_executor(None, lambda: TP.run_probe(
+                picked, nodes, target, sender, test, opts, target_for, step, payload.connect_timeout))
             return result
         except TM.TcpdumpMultiError as e:
             err = str(e)
@@ -248,22 +286,19 @@ async def tcpdump_multi_stream(
             err = audit_error(e)
             raise
         finally:
-            calls = (result or {}).get("calls", [])
             audit_logger.record(
-                sdb, action="tcpdump.multi", actor=actor,
-                status="success" if result is not None else "failure",
-                target_type=target_type, target_id=target_id,
+                sdb, action="tcpdump.probe", actor=actor, status="success" if result is not None else "failure",
+                target_type="cluster", target_id=str(payload.cluster_id),
                 details={
-                    "points": [{"role": p.role, "name": p.name, "host": p.host} for p in points],
-                    "method": test.method, "sender": test.sender, "count": test.count,
+                    "sender": sender_host, "hosts": audit_hosts(hosts),
                     "test_command": audit_command(TM.build_test_command(test)),
-                    "problems": sum(1 for c in calls if c["verdict"]["level"] != "ok"),
+                    "recommended": [c["name"] for c in (result or {}).get("candidates", []) if c["recommended"]],
                     "error": audit_command(err, 200) or None,
                 },
                 request=request,
             )
 
-    return stream_async_job(job, name="tcpdump-multi")
+    return stream_async_job(job, name="tcpdump-probe")
 
 
 @router.post("/pods", response_model=list[TcpdumpPodItem])

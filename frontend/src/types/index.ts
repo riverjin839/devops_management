@@ -2783,6 +2783,8 @@ export interface TcpdumpPoint {
   podIp?: string;
   podNamespace?: string;
   podName?: string;
+  /** 백엔드 파드가 뜬 노드 — 호출마다 그중 하나만 지난다(판정용). */
+  backend?: boolean;
 }
 
 export interface TcpdumpTestSpec {
@@ -2808,12 +2810,43 @@ export interface TcpdumpMultiSpec {
   options: TcpdumpOptions;
 }
 
-export interface TcpdumpMultiRequest extends TcpdumpMultiSpec {
-  clusterId: string;
+export interface TcpdumpSshAuth {
   port: number;
   username: string;
   password?: string;
   privateKey?: string;
+}
+
+export interface TcpdumpMultiRequest extends TcpdumpMultiSpec, TcpdumpSshAuth {
+  clusterId: string;
+}
+
+export interface TcpdumpProbeRequest extends TcpdumpSshAuth {
+  clusterId: string;
+  test: TcpdumpTestSpec;
+  senderHost: string;
+  options: TcpdumpOptions;
+  maxNodes: number;
+}
+
+/** 추천 결과 한 줄 — 그대로 캡처 지점이 된다. */
+export interface TcpdumpCandidate extends TcpdumpPoint {
+  recommended: boolean;
+  reason: string;
+  packets: number;
+  error?: string | null;
+  k8s: boolean;
+}
+
+export interface TcpdumpProbeResult {
+  filter: string;
+  /** 목적지가 K8S 서비스면 `네임스페이스/이름` */
+  service: string;
+  candidates: TcpdumpCandidate[];
+  callsUsed: number;
+  probed: number;
+  total: number;
+  calls: { outcome: TcpdumpCallRow['outcome']; message: string }[];
 }
 
 export interface TcpdumpPlanCommand {
@@ -2852,6 +2885,18 @@ export interface TcpdumpMultiResult {
   testCommand: string;
   calls: TcpdumpCallRow[];
 }
+
+export type TcpdumpCaptureState = 'connecting' | 'running' | 'stopped' | 'failed';
+
+/** 캡처 세션 WebSocket 이벤트(`services/tcpdump_session.py`). */
+export type TcpdumpSessionEvent =
+  | { type: 'step'; name: string; label: string; status: 'running' | 'done' | 'failed' }
+  | { type: 'state'; point: string; state: TcpdumpCaptureState; error: string | null; command: string }
+  | { type: 'lines'; point: string; lines: string[]; packets?: number }
+  | { type: 'exec'; point: string; command: string }
+  | { type: 'exec_end'; point: string; exitCode: number | null; error: string | null }
+  | { type: 'result'; result: TcpdumpMultiResult }
+  | { type: 'error'; message: string };
 
 export interface TcpdumpPodItem {
   namespace: string;

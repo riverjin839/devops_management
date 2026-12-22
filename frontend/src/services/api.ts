@@ -1760,8 +1760,13 @@ export const tcpdumpApi = {
       signal,
       params: clusterId ? { cluster_id: clusterId } : undefined,
     }),
-  // TCPDUMP 다지점 — 실행은 SSE(`multiStreamUrl`, streamLogged), 미리보기·파드·프리셋은 REST.
-  multiStreamUrl: '/api/v1/tcpdump/multi/stream',
+  // TCPDUMP 다지점 — 추천은 SSE(`probeStreamUrl`, streamLogged), 캡처는 WebSocket(`sessionUrl`), 나머지는 REST.
+  probeStreamUrl: '/api/v1/tcpdump/probe/stream',
+  /** 캡처 세션 WebSocket — 자격증명은 URL 이 아니라 init 프레임으로 보낸다. */
+  sessionUrl: (token: string | null) => {
+    const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${proto}://${window.location.host}/api/v1/tcpdump/session?token=${encodeURIComponent(token ?? '')}`;
+  },
   multiPlan: (payload: import('@/types').TcpdumpMultiRequest) =>
     api.post<import('@/types').TcpdumpPlan>('/tcpdump/multi/plan', payload),
   pods: (clusterId: string, namespace: string, nameFilter: string) =>
