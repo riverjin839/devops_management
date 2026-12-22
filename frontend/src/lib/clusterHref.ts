@@ -7,7 +7,7 @@ export const INSPECT_BASE = '/inspect/clusters';
 
 export type ClusterMode = 'ops' | 'check';
 export const MODE_HOME: Record<ClusterMode, string> = { ops: '/manager', check: '/inspect' };
-/** 클러스터 목록 — `/inspect` 는 바로 인스펙터를 열어서(D-310) 목록은 `?zone=` 로 연다. */
+/** 클러스터 목록 — `/inspect` 는 바로 인스펙터를 열어서(D-313) 목록은 `?zone=` 로 연다. */
 export const MODE_LIST: Record<ClusterMode, string> = { ops: '/manager', check: '/inspect?zone=all' };
 export const MODE_LABEL: Record<ClusterMode, string> = { ops: 'K8S 운영', check: 'K8S 점검' };
 export const MODE_DEFAULT_VIEW: Record<ClusterMode, string> = { ops: 'status', check: 'inspector' };
