@@ -9,7 +9,9 @@
 
 ## [Unreleased]
 
-2.24.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
+2.24.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
+
+## [2.24.2] - 2026-12-22
 
 ### Fixed
 - **폐쇄망 배포에서 뜨지 않던 파드** — `kubewatch`·`grafana-image-renderer`·`blackbox-exporter` 가 공개 레지스트리를 가리켜 `ImagePullBackOff` 가 났다. 사내 레지스트리로 바꾸고,
