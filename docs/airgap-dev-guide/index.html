@@ -138,7 +138,7 @@ registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics
 # ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder:7b pep/ollama-qwen2.5-coder:7b</pre></details>
 
 <h3 id="setup-repo">4.2 사내 저장소 만들기</h3>
-<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=2.20.0                                  # 복사해 온 버전
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=X.Y.Z                                   # 복사해 온 버전
 SRC=/data/import/devops_management-$VER     # 복사해 온 소스 폴더
 
 git init -b main pep &amp;&amp; cd pep
@@ -281,7 +281,7 @@ frontend:
 
 <h3 id="setup-adopt">4.5 이미 소스를 복사해 개발하고 있었다면</h3>
 <p>저장소를 새로 만들지 않아도 된다. <b>처음 복사했던 버전</b>의 소스를 한 번 더 구해 기준으로 기록하면, 그 뒤로는 9장대로 병합할 수 있다. 버전은 <code>frontend/package.json</code> 에 있다.</p>
-<figure class="code"><figcaption>사내 개발 PC — 쓰던 저장소 안에서<button type="button">복사</button></figcaption><pre>OLD=2.11.1; NEW=2.20.0       # 처음 복사했던 버전, 스크립트가 들어 있는 새 버전
+<figure class="code"><figcaption>사내 개발 PC — 쓰던 저장소 안에서<button type="button">복사</button></figcaption><pre>OLD=2.11.1; NEW=X.Y.Z       # 처음 복사했던 버전, 스크립트가 들어 있는 새 버전
 SRC=/data/import/devops_management
 REG=$SRC-$NEW/docs/airgap-dev-guide/kit/internal/scripts/import-source.sh
 git switch -c adopt/upstream
@@ -858,7 +858,7 @@ git switch --detach deploy/&lt;이전 태그&gt; &amp;&amp; SKIP_BUILD=1 interna
 <p class="warn"><b>새 소스를 사내 저장소 폴더에 덮어쓰지 않는다.</b> 덮어쓰면 코어 접점 두 줄과 사내에서 고친 코어가 말없이 사라지고, 외부에서 지운 파일은 그대로 남는다. 항상 다른 폴더에 복사해 두고 아래 순서로 병합한다.</p>
 <p>외부에서 새 릴리스의 소스와 이미지를 4.1 과 같은 방법으로 복사해 온다.</p>
 <p>병합하기 전에 새 소스의 <code>CHANGELOG.md</code> 에서 두 버전 사이의 삭제·변경 항목을 읽는다.</p>
-<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=2.21.0
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=X.Y.Z      # 새로 복사해 온 버전
 git switch main &amp;&amp; git pull &amp;&amp; git fetch --tags &amp;&amp; git switch -c sync/v$VER
 internal/scripts/import-source.sh /data/import/devops_management-$VER      # 파일 수와 바뀐 양을 보여 준다
 internal/scripts/import-images.sh $VER /data/import/pep-images-$VER
