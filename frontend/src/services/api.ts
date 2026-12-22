@@ -2730,6 +2730,7 @@ export const inspectorApi = {
   cluster: (clusterId: string) => api.get<import('@/types').InspectorClusterDetail>(`/inspector/clusters/${clusterId}`),
   runs: (clusterId: string, limit = 30) =>
     api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params: { limit } }),
+  run: (clusterId: string, runId: string) => api.get<{ run: import('@/types').InspectorRun }>(`/inspector/clusters/${clusterId}/runs/${runId}`),
   /** 실행 SSE — `streamLogged` 로 호출(log·step·item·result). */
   runStreamUrl: (clusterId: string) => `/api/v1/inspector/clusters/${clusterId}/runs`,
   test: (clusterId: string, body: { item: import('@/types').InspectorItemInput; ssh?: import('@/types').InspectorSshAuth | null }) =>

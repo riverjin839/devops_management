@@ -1,27 +1,27 @@
-// K8S 인스펙터 ▸ 실행 — 좌: 그룹(DAY0~3·사용자)·영역·실행기·SSH 접속 / 우: 진행(실행기 단계 바·진행 막대) + 결과 시트.
+// K8S 인스펙터 ▸ 실행 — 좌: 내가 만든 그룹(그룹명·설명·실행 개수) / 우: 진행(실행기 단계 바·진행 막대) + 결과 시트.
 // 실행 중에는 SSE `step`·`item` 이벤트로 단계가 대기 → 진행(회전, 강조색) → 완료(채움)·실패(위험색)로 바뀌고,
 // 행은 대기 → 진행 → 결과(레벨 글자, D-266)로 바뀐다. 오류는 toast 로만 띄운다(실행 로그 영역 없음 — CLAUDE.md).
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, ChevronRight, Play, Search, Square, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Play, Search, Square, X } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import { useUrlParams } from '@/hooks/useUrlParams';
-import { useAdvanceInspector, useInspectorCluster, useInspectorItems, useInspectorRuns, useInvalidateInspector } from '@/hooks/useInspector';
+import { useInspectorCluster, useInspectorItems, useInspectorRuns, useInvalidateInspector } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
-import { InfoHint, LoadingState, SegTabs, useToast } from '@/components/common';
+import { LoadingState, SegTabs, useToast } from '@/components/common';
 import { EmptyState, ErrorState } from '@/components/common/EmptyState';
 import { MacCard } from '@/components/ui/MacCard';
-import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
+import { BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/manager/shared';
 import type {
-  InspectorArea, InspectorExecutor, InspectorItem, InspectorNodeHit, InspectorResult, InspectorRun, InspectorStatus, InspectorStep,
+  InspectorExecutor, InspectorItem, InspectorNodeHit, InspectorResult, InspectorRun, InspectorStatus, InspectorStep,
 } from '@/types';
-import { useSshLogin } from '@/hooks/useSshLogin';
-import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 import {
-  AREAS, AREA_LABEL, EXECUTORS, EX_LABEL, INPUT, LABEL, LAYOUT, ROW, STATUS_LABEL, STATUS_LEVEL, STATUS_RANK, TABLE, fmtTime, targetLabel,
+  AREA_LABEL, EX_LABEL, LAYOUT, ROW, STATUS_LABEL, STATUS_LEVEL, STATUS_RANK, TABLE, fmtTime, targetLabel,
 } from './inspectorMeta';
-import { GroupChips, PassCell } from './InspectorCells';
+import { GroupChips, PassCell, ResultDetail } from './InspectorCells';
+import { RunHistory } from './RunHistory';
+import { needsSsh, type RunOptions } from './runOptions';
 
 const ORDER: InspectorExecutor[] = ['k8s_api', 'python', 'bash', 'ansible'];
 type RowPhase = 'wait' | 'run' | 'done';
@@ -95,96 +95,41 @@ function Progress({ live }: { live: Live }) {
 const SCALE_STEPS = ['scale-x-0', 'scale-x-[0.05]', 'scale-x-[0.1]', 'scale-x-[0.15]', 'scale-x-[0.2]', 'scale-x-[0.25]', 'scale-x-[0.3]', 'scale-x-[0.35]', 'scale-x-[0.4]', 'scale-x-[0.45]',
   'scale-x-[0.5]', 'scale-x-[0.55]', 'scale-x-[0.6]', 'scale-x-[0.65]', 'scale-x-[0.7]', 'scale-x-[0.75]', 'scale-x-[0.8]', 'scale-x-[0.85]', 'scale-x-[0.9]', 'scale-x-[0.95]', 'scale-x-100'];
 
-function NodeHits({ nodes }: { nodes: InspectorNodeHit[] }) {
-  return (
-    <ul className="flex flex-wrap gap-1" aria-label="해당 노드">
-      {nodes.slice(0, 60).map((n) => (
-        <li key={n.name} title={`${STATUS_LABEL[n.status] ?? n.status} — ${n.value}`} className="rounded border border-border px-1.5 text-xs text-foreground">
-          {n.name} <span className="text-muted-foreground">{n.value}</span>
-        </li>
-      ))}
-      {nodes.length > 60 && <li className="text-xs text-muted-foreground">외 {nodes.length - 60}</li>}
-    </ul>
-  );
-}
-
-function HistoryTable({ runs, names }: { runs: InspectorRun[]; names: Record<string, string> }) {
-  return (
-    <table className={TABLE}>
-      <thead>
-        <tr>
-          <th className={cn(SHEET_TH, 'text-right')}>#</th><th className={SHEET_TH}>시각</th><th className={SHEET_TH}>그룹</th>
-          <th className={cn(SHEET_TH, 'text-right')}>항목</th><th className={cn(SHEET_TH, 'text-right')}>통과</th>
-          <th className={cn(SHEET_TH, 'text-right')}>경고</th><th className={cn(SHEET_TH, 'text-right')}>실패</th>
-          <th className={cn(SHEET_TH, 'text-right')}>수집 실패</th><th className={SHEET_TH}>실행</th>
-        </tr>
-      </thead>
-      <tbody>
-        {runs.map((h) => (
-          <tr key={h.id} className={ROW}>
-            <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{h.seq}</td>
-            <td className={cn(SHEET_TD, 'tabular-nums')}>{fmtTime(h.startedAt)}</td>
-            <td className={SHEET_TD}>
-              {h.groupKeys.length ? <GroupChips keys={h.groupKeys} names={names} /> : <span className="text-muted-foreground">선택 항목</span>}
-              {h.status === 'failed' && <span className="ml-1 text-xs text-status-critical" title={h.error ?? ''}>실패</span>}
-            </td>
-            <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{h.itemCount}</td>
-            <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{(h.summary.pass ?? 0) + (h.summary.na ?? 0)}</td>
-            <td className={cn(SHEET_TD, 'text-right tabular-nums', h.summary.warn ? 'text-status-warning' : 'text-muted-foreground')}>{h.summary.warn ?? 0}</td>
-            <td className={cn(SHEET_TD, 'text-right tabular-nums', h.summary.fail ? 'text-status-critical' : 'text-muted-foreground')}>{h.summary.fail ?? 0}</td>
-            <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{h.summary.error ?? 0}</td>
-            <td className={SHEET_TD}>{h.requestedBy}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterName: string }) {
+export function RunTab({ clusterId, clusterName, opts, onGroups }: {
+  clusterId: string; clusterName: string; opts: RunOptions; /** 그룹 탭 열기 — 키를 주면 그 그룹의 실행 설정. */ onGroups: (groupKey?: string) => void;
+}) {
   const detailQ = useInspectorCluster(clusterId);
   const detail = detailQ.data && detailQ.data.cluster.id === clusterId ? detailQ.data : undefined;
   const itemsQ = useInspectorItems();
   const items = useMemo(() => (itemsQ.data?.items ?? []).filter((it) => it.enabled), [itemsQ.data]);
-  const groupNames = useMemo(() => Object.fromEntries((itemsQ.data?.groups ?? []).map((g) => [g.key, g.name])), [itemsQ.data]);
+  const groups = useMemo(() => itemsQ.data?.groups ?? [], [itemsQ.data]);
+  const groupNames = useMemo(() => Object.fromEntries(groups.map((g) => [g.key, g.name])), [groups]);
   const [params, setParams] = useUrlParams({ view: 'results', groups: '' });
   const view = params.view === 'history' ? 'history' : 'results';
-  const stage = detail?.state.stage ?? 'day2';
-  const selGroups = params.groups ? params.groups.split(',').filter(Boolean) : [stage];
-  const setGroups = (g: string[]) => setParams({ groups: g.join(',') || null });
-  const [areaOff, setAreaOff] = useState<Set<InspectorArea>>(new Set());
-  const [exOff, setExOff] = useState<Set<InspectorExecutor>>(new Set());
-  const [ssh, setSsh] = useState({ port: 22, privateKey: '', keyMode: false, useSudo: true });
-  const { username, setUsername, password, setPassword } = useSshLogin();
+  const mine = groups.filter((g) => !g.builtin);
+  // `-` = 모두 해제(빈 값은 첫 그룹). 기본 그룹(DAY0~3 등)은 그룹 탭의 「실행」으로 들어왔을 때만 고른 상태가 된다.
+  const selGroups = params.groups ? params.groups.split(',').filter((k) => k in groupNames) : mine.slice(0, 1).map((g) => g.key);
+  const setGroups = (g: string[]) => setParams({ groups: g.join(',') || '-' });
+  const listed = groups.filter((g) => !g.builtin || selGroups.includes(g.key));
   const [q, setQ] = useState('');
   const [showOk, setShowOk] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const [ack, setAck] = useState(false);
   const [live, setLive] = useState<Live | null>(null);
   const runLog = useRunLog();
   const toast = useToast();
   const { canOperate, withHint } = useCanOperate(clusterId || null);
   const invalidate = useInvalidateInspector();
-  const advanceM = useAdvanceInspector(clusterId);
   const runsQ = useInspectorRuns(clusterId, view === 'history');
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
-  useEffect(() => { setLive(null); setAck(false); setOpen(null); }, [clusterId]);
+  useEffect(() => { setLive(null); setOpen(null); }, [clusterId]);
 
   const running = !!live && !live.finished;
   const saved = useMemo(() => Object.fromEntries((detail?.results ?? []).map((r) => [r.key, r])), [detail]);
   const liveRes = live && live.clusterId === clusterId ? live.results : {};
   const resultOf = (k: string): InspectorResult => liveRes[k] ?? saved[k] ?? { key: k, status: 'pending', value: '', nodes: [], checkedAt: null };
-  const groupHit = (it: InspectorItem) => it.groups.some((g) => selGroups.includes(g));
-  const pool = items.filter((it) => groupHit(it) && !areaOff.has(it.area) && !exOff.has(it.executor));
-  const needsSsh = pool.some((it) => it.executor === 'bash' || it.executor === 'ansible');
-  const stats = detail?.groups ?? [];
-  const cur = stats.find((g) => g.key === stage);
-  const next = detail?.nextStage ?? null;
-  const blocked = !cur || cur.total === 0 || cur.blockers.length > 0;
-  const needAck = !!cur && cur.warns.length > 0 && !ack;
-
-  const toggleIn = <T,>(set: Set<T>, v: T) => { const n = new Set(set); if (n.has(v)) n.delete(v); else n.add(v); return n; };
+  const pool = items.filter((it) => selGroups.some((g) => opts.itemsOf(g, [it]).length > 0));
+  const sshNeeded = needsSsh(pool);
 
   const execute = async () => {
     if (running) { abortRef.current?.abort(); return; }
@@ -199,13 +144,10 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
     setShowOk(false);
     const ac = new AbortController();
     abortRef.current = ac;
-    const sshBody = needsSsh && (ssh.keyMode ? ssh.privateKey : password)
-      ? { username, port: ssh.port, useSudo: ssh.useSudo, ...(ssh.keyMode ? { privateKey: ssh.privateKey } : { password }) }
-      : null;
     const title = `${clusterName} 인스펙터 실행`;
     const res = await streamLogged<{ run: InspectorRun }>(runLog, {
       title, url: inspectorApi.runStreamUrl(clusterId), signal: ac.signal,
-      body: { groupKeys: selGroups, itemKeys: pool.map((it) => it.key), ssh: sshBody },
+      body: { groupKeys: selGroups, itemKeys: pool.map((it) => it.key), ssh: sshNeeded ? opts.auth : null },
       onEvent: (evt) => {
         if (evt.type === 'step') {
           const s = evt as unknown as InspectorStep;
@@ -237,16 +179,10 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
     await invalidate();
   };
 
-  const advance = () => {
-    if (!next) return;
-    advanceM.mutate({ ackWarns: ack }, {
-      onSuccess: (st) => { setAck(false); setGroups([st.stage]); toast.success(`${st.stage.toUpperCase()} 로 전환했습니다`); },
-      onError: (e) => toast.error(`${next.toUpperCase()} 전환 실패`, formatApiError(e)),
-    });
-  };
-
-  // 결과 시트 — 문제 먼저, 진행·대기 다음, 정상은 접기.
-  const shown = live && live.clusterId === clusterId ? items.filter((it) => live.order.includes(it.key)) : pool;
+  // 결과 시트 — 문제 먼저, 진행·대기 다음, 정상은 접기. 만든 그룹이 없으면 현재 DAY 그룹의 저장된 결과를 보여 준다.
+  const viewGroups = selGroups.length || mine.length ? selGroups : [detail?.state.stage ?? 'day2'];
+  const shown = live && live.clusterId === clusterId ? items.filter((it) => live.order.includes(it.key))
+    : selGroups.length ? pool : items.filter((it) => it.groups.some((g) => viewGroups.includes(g)));
   const needle = q.trim().toLowerCase();
   const matches = (it: InspectorItem) => !needle || it.title.toLowerCase().includes(needle) || it.key.includes(needle)
     || resultOf(it.key).nodes.some((n) => n.name.toLowerCase().includes(needle));
@@ -289,13 +225,7 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
           <tr>
             <td className={SHEET_TD} aria-hidden />
             <td className={cn(SHEET_TD, 'whitespace-normal')} colSpan={7}>
-              <div className="space-y-1.5 py-1 text-xs">
-                <p className="text-muted-foreground">{STATUS_LABEL[r.status]}{r.checkedAt ? ` · ${fmtTime(r.checkedAt)}` : ''} · <span className="font-mono">{it.command}</span></p>
-                {r.nodes.length > 0 && <NodeHits nodes={r.nodes} />}
-                {it.remediation && (r.status === 'fail' || r.status === 'warn') && (
-                  <p><span className="text-muted-foreground">조치 </span><code className="select-all rounded bg-secondary px-1 font-mono">{it.remediation}</code></p>
-                )}
-              </div>
+              <ResultDetail item={it} result={r} />
             </td>
           </tr>
         )}
@@ -308,114 +238,53 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
   }
 
   return (
-    <div className={cn(LAYOUT, 'lg:grid-cols-[320px_minmax(0,1fr)]')}>
+    <div className={cn(LAYOUT, 'lg:grid-cols-[360px_minmax(0,1fr)]')}>
       <MacCard title="실행 조건" rootClassName="flex min-w-0 flex-col lg:min-h-0" bodyPadding="p-0" className="flex min-h-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-          <div>
-            <p className={LABEL}>그룹 <InfoHint text="DAY0~3 은 기본 그룹 — 현재 DAY 그룹의 실패 심각도 항목이 모두 통과해야 다음 DAY 로 전환합니다. 여러 그룹을 고르면 합집합을 한 번에 실행합니다." /></p>
-            <table className={cn(TABLE, 'mt-1')}>
+        <div className="min-h-0 flex-1 overflow-auto">
+          {mine.length === 0 && <EmptyState compact title="만든 그룹 없음" action={{ label: '그룹 만들기', onClick: () => onGroups() }} />}
+          {listed.length > 0 && (
+            <table className={cn(TABLE, 'table-fixed')}>
+              <colgroup><col className="w-9" /><col className="w-28" /><col /><col className="w-20" /></colgroup>
+              <thead>
+                <tr>
+                  <th className={SHEET_TH} aria-label="선택" /><th className={SHEET_TH}>그룹명</th><th className={SHEET_TH}>설명</th><th className={cn(SHEET_TH, 'text-right')}>실행 개수</th>
+                </tr>
+              </thead>
               <tbody>
-                {stats.map((g) => {
+                {listed.map((g) => {
                   const on = selGroups.includes(g.key);
-                  const fail = (g.counts.fail ?? 0) + (g.counts.error ?? 0);
+                  const toggle = () => { if (!running) setGroups(on ? selGroups.filter((x) => x !== g.key) : [...selGroups, g.key]); };
                   return (
-                    <tr key={g.key} className={cn(ROW, on && 'bg-primary/5')}>
-                      <td className="w-6 border-b border-border py-1.5">
-                        <input type="checkbox" checked={on} disabled={running} aria-label={`${g.name} 그룹`} className="h-4 w-4 accent-primary"
-                          onChange={() => setGroups(on ? selGroups.filter((x) => x !== g.key) : [...selGroups, g.key])} />
+                    <tr key={g.key} className={cn(ROW, 'cursor-pointer', on && 'bg-primary/5')} onClick={toggle}>
+                      <td className={SHEET_TD} onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" checked={on} disabled={running} aria-label={`${g.name} 그룹`} className="h-4 w-4 accent-primary" onChange={toggle} />
                       </td>
-                      <td className="border-b border-border py-1.5" title={g.hint}>
-                        <span className="font-medium">{g.name}</span>
-                        {g.key === stage && <span className="ml-1.5 text-xs text-primary">현재</span>}
-                      </td>
-                      <td className="border-b border-border py-1.5 text-right tabular-nums text-muted-foreground">
-                        {fail > 0 && <span className="mr-1.5 font-semibold text-status-critical" title={`실패 ${fail}`}>{fail}</span>}
-                        {g.passed}/{g.total}
-                      </td>
+                      <td className={cn(SHEET_TD, 'truncate font-medium')} title={g.name}>{g.name}</td>
+                      <td className={cn(SHEET_TD, 'whitespace-normal break-keep text-muted-foreground')}>{g.hint}</td>
+                      <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{opts.itemsOf(g.key, items).length}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
-          </div>
-          <div>
-            <p className={LABEL}>영역</p>
-            <div className="mt-1 flex flex-wrap gap-1.5">
-              {AREAS.map((a) => (
-                <label key={a} className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-0.5 text-sm">
-                  <input type="checkbox" checked={!areaOff.has(a)} disabled={running} onChange={() => setAreaOff((s) => toggleIn(s, a))} className="accent-primary" />{AREA_LABEL[a]}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className={LABEL}>실행기 <InfoHint text="이번 실행에 쓸 실행기. 실행기 설정은 「실행기」 탭." /></p>
-            <table className={cn(TABLE, 'mt-1')}>
-              <tbody>
-                {EXECUTORS.map((e) => {
-                  const n = items.filter((it) => groupHit(it) && !areaOff.has(it.area) && it.executor === e).length;
-                  return (
-                    <tr key={e}>
-                      <td className="w-6 border-b border-border py-1.5">
-                        <input type="checkbox" checked={!exOff.has(e)} disabled={running} onChange={() => setExOff((s) => toggleIn(s, e))} className="h-4 w-4 accent-primary" aria-label={EX_LABEL[e]} />
-                      </td>
-                      <td className="border-b border-border py-1.5">{EX_LABEL[e]}</td>
-                      <td className="border-b border-border py-1.5 text-right text-xs tabular-nums text-muted-foreground">{n}개</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {needsSsh && (
-            <fieldset className="space-y-1.5" disabled={running}>
-              <legend className={LABEL}>SSH 접속 <InfoHint text={`Bash·Ansible 실행기용. ${SSH_KEEP_NOTE} 비우면 해당 항목은 「수집 실패」.`} /></legend>
-              <div className="grid grid-cols-[1fr_72px] gap-1.5">
-                <input className={INPUT} value={username} onChange={(e) => setUsername(e.target.value)} aria-label="SSH 계정" autoComplete="username" />
-                <input className={INPUT} type="number" min={1} max={65535} value={ssh.port} onChange={(e) => setSsh({ ...ssh, port: Number(e.target.value) || 22 })} aria-label="SSH 포트" />
-              </div>
-              <SegTabs label="인증" value={ssh.keyMode ? 'key' : 'pw'} onChange={(v) => setSsh({ ...ssh, keyMode: v === 'key' })}
-                options={[['pw', '비밀번호'], ['key', '개인 키']] as const} />
-              {ssh.keyMode
-                ? <textarea className="w-full rounded-xl border border-border bg-background p-2 font-mono text-xs" rows={3} value={ssh.privateKey} onChange={(e) => setSsh({ ...ssh, privateKey: e.target.value })} aria-label="개인 키" spellCheck={false} />
-                : <input className={INPUT} type="password" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="SSH 비밀번호" autoComplete="current-password" />}
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ssh.useSudo} onChange={(e) => setSsh({ ...ssh, useSudo: e.target.checked })} className="accent-primary" />sudo</label>
-            </fieldset>
-          )}
-          {next && cur && (cur.blockers.length > 0 || cur.warns.length > 0) && (
-            <div className="space-y-1 text-sm">
-              <p className={LABEL}>{stage.toUpperCase()} 전환 관문</p>
-              {cur.blockers.slice(0, 8).map((b) => (
-                <div key={b.key} className={cn('truncate', LEVEL_TEXT[STATUS_LEVEL[b.status as InspectorStatus] ?? 'unknown'])}>{b.title}</div>
-              ))}
-              {cur.warns.slice(0, 8).map((w) => (
-                <div key={w.key} className="truncate text-status-warning">{w.title}</div>
-              ))}
-              {cur.blockers.length === 0 && cur.warns.length > 0 && (
-                <label className="flex items-center gap-2"><input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} className="accent-primary" />경고 {cur.warns.length}건 확인</label>
-              )}
-            </div>
           )}
         </div>
         <div className="space-y-1.5 border-t border-border px-4 py-3">
+          {sshNeeded && !opts.auth && (
+            <p className="flex items-center gap-2 text-xs text-status-warning">SSH 접속 정보 없음
+              <button type="button" className="h-6 text-primary hover:underline" onClick={() => onGroups(selGroups[0])}>그룹 탭에서 입력</button>
+            </p>
+          )}
           <button type="button" className={cn(BTN_PRIMARY, 'h-9 w-full justify-center')} onClick={() => void execute()}
             disabled={!running && (!pool.length || !canOperate)}
             title={!canOperate ? withHint('실행') : !pool.length ? '실행할 항목이 없습니다' : running ? '실행 중지' : '조회 전용 명령만 보냅니다'}>
             {running ? <><Square className="h-4 w-4" aria-hidden />중지</> : <><Play className="h-4 w-4" aria-hidden />실행 · {pool.length}개</>}
           </button>
-          {next && (
-            <button type="button" className={cn(BTN, 'h-9 w-full justify-center')} onClick={advance}
-              disabled={!canOperate || blocked || needAck || running || advanceM.isPending}
-              title={!canOperate ? withHint(`${next.toUpperCase()} 전환`) : !cur?.total ? `${stage.toUpperCase()} 그룹에 항목 없음`
-                : cur.blockers.length ? `실패 ${cur.blockers.length}건` : needAck ? `경고 ${cur.warns.length}건 확인 필요` : `${stage.toUpperCase()} → ${next.toUpperCase()}`}>
-              <ArrowRight className="h-4 w-4" aria-hidden />{next.toUpperCase()} 전환
-            </button>
-          )}
         </div>
       </MacCard>
 
       <MacCard
-        title={selGroups.map((g) => groupNames[g] ?? g).join(' + ') || '선택 항목'}
+        title={viewGroups.map((g) => groupNames[g] ?? g).join(' + ') || '결과'}
         titleExtra={<span className="text-xs tabular-nums text-muted-foreground">
           {running ? '진행 중' : live?.seq ? `#${live.seq} 완료` : detail.lastRun ? `#${detail.lastRun.seq} · ${fmtTime(detail.lastRun.startedAt)}` : '실행 기록 없음'}
         </span>}
@@ -426,7 +295,7 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
           runsQ.isLoading ? <LoadingState compact />
             : runsQ.isError ? <ErrorState compact error={runsQ.error} onRetry={() => void runsQ.refetch()} />
             : !runsQ.data?.length ? <EmptyState compact title="실행 기록 없음" />
-            : <HistoryTable runs={runsQ.data} names={groupNames} />
+            : <RunHistory clusterId={clusterId} runs={runsQ.data} items={itemsQ.data?.items ?? []} names={groupNames} />
         ) : (
           <>
             {live && live.clusterId === clusterId && <Progress live={live} />}
@@ -441,12 +310,12 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
                 <input className="h-6 w-40 bg-transparent outline-none" placeholder="항목·노드" value={q} onChange={(e) => setQ(e.target.value)} aria-label="결과 검색" />
               </label>
             </div>
-            {shown.length === 0 ? <EmptyState compact title="실행할 항목 없음" description="그룹·영역·실행기 조건을 바꾸세요." /> : (
+            {shown.length === 0 ? <EmptyState compact title="실행할 항목 없음" description="그룹을 고르거나 그룹 탭의 실행 설정을 바꾸세요." /> : (
               <table className={TABLE}>
                 <thead>
                   <tr>
                     <th className={cn(SHEET_TH, 'w-8')} aria-label="상태" />
-                    <th className={SHEET_TH}>항목</th><th className={SHEET_TH}>영역</th><th className={SHEET_TH}>실행기</th>
+                    <th className={SHEET_TH}>항목</th><th className={SHEET_TH}>영역</th><th className={SHEET_TH}>EXECUTOR</th>
                     <th className={SHEET_TH}>대상</th><th className={SHEET_TH}>결과</th><th className={SHEET_TH}>통과 조건</th><th className={SHEET_TH}>그룹</th>
                   </tr>
                 </thead>
