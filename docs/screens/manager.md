@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **[2026-12-22] 지역(ZONE) 단계 — K8S 운영(D-303)** — 처음 열면 **지역 표**(`components/manager/ZoneSheet.tsx` — 지역 · 클러스터 · 위험 · 경고 · 문제 클러스터 · 노드, 맨 아래 「전체」)이고,
+> **[2026-12-22] 지역(ZONE) 단계 — K8S 운영(D-305)** — 처음 열면 **지역 표**(`components/manager/ZoneSheet.tsx` — 지역 · 클러스터 · 위험 · 경고 · 문제 클러스터 · 노드, 맨 아래 「전체」)이고,
 > 지역을 누르면 `?zone=<지역>` 의 클러스터 시트와 추이가 나온다(「전체」 = `?zone=all`). 지역이 하나뿐이면 지역 표를 건너뛴다. 구성·NIC 탭과 추이 차트도 고른 지역만 본다.
 > 지역은 클러스터의 `region`, 값이 없으면 「미지정」, 순서는 설정 ▸ 운영레벨·지역. 판단은 `hooks/useZones.ts`·`lib/zones.ts` 한 곳.
 > 점검 전용 화면은 [`inspect.md`](inspect.md) 로 나뉘었다. 이 화면의 이름은 「K8S 운영」 — 아래 「K8S MANAGER」는 이력이다.
