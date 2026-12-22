@@ -70,7 +70,7 @@ class NodeHealthEvent(Base):
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False)
     node = Column(String(253), nullable=False)
     at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    kind = Column(String(12), nullable=False)       # opened | raised | eased | closed | changed
+    kind = Column(String(12), nullable=False)       # opened | raised | eased | closed | removed | changed
     level = Column(String(12), nullable=False)      # critical | warning | info
     rule = Column(String(16), nullable=False)
     metric = Column(String(64), nullable=True)

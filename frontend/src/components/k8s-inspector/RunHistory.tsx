@@ -72,6 +72,7 @@ export function RunHistory({ clusterId, runs, items, names }: {
               <td className={SHEET_TD}>
                 {h.groupKeys.length ? <GroupChips keys={h.groupKeys} names={names} /> : <span className="text-muted-foreground">선택 항목</span>}
                 {h.status === 'failed' && <span className="ml-1 text-xs text-status-critical" title={h.error ?? ''}>실패</span>}
+                {(h.status === 'running' || h.status === 'cancelled') && <span className="ml-1 text-xs text-muted-foreground">{h.status === 'running' ? '실행 중' : '중지'}</span>}
               </td>
               <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{h.itemCount}</td>
               <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{(h.summary.pass ?? 0) + (h.summary.na ?? 0)}</td>

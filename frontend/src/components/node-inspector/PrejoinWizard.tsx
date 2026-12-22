@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, Play, Search, Square } from
 import { EmptyState, InfoHint, StepRail, useToast } from '@/components/common';
 import type { StepRailItem } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
+import { useRunCancel } from '@/hooks/useRunCancel';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useNodeInspectGate, usePrejoinComplete, usePrejoinGroups,
@@ -45,6 +46,8 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const runLog = useRunLog();
   const abortRef = useRef<AbortController | null>(null);
   const running = runLog.running;
+  const [runId, setRunId] = useState<string | null>(null);
+  const { stop, stopping } = useRunCancel(running ? runId : null, (id) => nodeInspectorApi.cancelRun(clusterId, id));
   const invalidate = useInvalidateNodeInspector();
 
   const [step, setStep] = useState<Step>('hosts');
@@ -119,17 +122,18 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const inspect = async () => {
     const ac = new AbortController();
     abortRef.current = ac;
-    setRun(null); setDone(null);
+    setRun(null); setDone(null); setRunId(null);
     const res = await streamLogged<{ run: NodeInspectRun; gate: NodeInspectGate }>(runLog, {
       title: `${clusterName} 노드 추가 전 검사`,
       url: nodeInspectorApi.prejoinStreamUrl(clusterId),
       body: { hosts: hosts.map((h) => ({ name: h.host, address: h.address })), ssh: sshRequest(ssh) },
-      signal: ac.signal
+      signal: ac.signal,
+      onEvent: (evt) => { if (evt.type === 'run') setRunId(String(evt.id)); },
     });
     abortRef.current = null;
     void invalidate();
-    if (res.ok) setRun(res.data.run);
-    else if (!res.aborted) toast.error('노드 추가 전 검사 실패', errText(res.error));
+    if (res.ok && res.data.run.status !== 'cancelled') setRun(res.data.run);
+    else if (!res.ok && !res.aborted) toast.error('노드 추가 전 검사 실패', errText(res.error));
   };
 
   const doAck = async () => {
@@ -190,9 +194,9 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const actionBar = () => {
     if (running) {
       return (
-        <button type="button" onClick={() => abortRef.current?.abort()} className={`${SECONDARY} w-full`}
-          title="로그 따라가기 중지 — 서버 쪽 작업은 끝까지 진행된다">
-          <Square className="h-4 w-4 fill-current" aria-hidden /> 중지
+        <button type="button" onClick={() => (step === 'hosts' ? abortRef.current?.abort() : void stop())}
+          disabled={step !== 'hosts' && (stopping || !runId)} className={`${SECONDARY} w-full`}>
+          <Square className="h-4 w-4 fill-current" aria-hidden /> {stopping ? '중지 중' : '중지'}
         </button>
       );
     }

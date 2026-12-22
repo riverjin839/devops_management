@@ -602,3 +602,37 @@ def test_config_detail_is_short():
     assert n == 9 and text.endswith(" 외 4건") and text.startswith("k0 1 → (없음)")
     assert describe({}, {"url": "http://u:p@proxy:3128"})[1] == "url (없음) → http://***@proxy:3128"
     assert len(describe({}, {"long": "x" * 200})[1]) < 80
+
+
+@pytest.mark.parametrize("by_hand", [False, True])
+def test_removed_node_closes_its_problems(db, cluster, people, by_hand):
+    alerts_on(db)
+    k8s(db, cluster, at(0), w1=True, w2=True)
+    agents(db, cluster, "w1", "w2")
+    run(db, cluster, 0, 420, report=["w2"])
+    assert state(db, cluster, "w1") == "bad"
+    if by_hand:                                          # 에이전트 목록에서 지움
+        from app.models.node_param_watch import NodeParamAgent
+        db.query(NodeParamAgent).filter_by(cluster_id=cluster.id, node="w1").delete()
+        V.remove_node(db, cluster.id, "w1")
+    k8s(db, cluster, at(450), w2=True)
+    run(db, cluster, 450, 510, report=["w2"])
+    assert state(db, cluster, "w1") is None
+    assert log(db, cluster, "w1")[-1] == ("w1", "removed", "info", "heartbeat", False)
+    assert len(log(db, cluster, "w1")) == 3
+    assert inbox(db, people["admin"])[-1] == f"[제거] {cluster.name} w1 에이전트 무응답"
+    assert len(inbox(db, people["admin"])) == 3          # 경고·위험·제거 — 복구로 알리지 않는다
+
+
+def test_removing_node_under_maintenance_is_quiet(db, cluster, people):
+    from app.models.maintenance_window import MaintenanceWindow
+
+    alerts_on(db)
+    k8s(db, cluster, at(0), w1=True, w2=True)
+    agents(db, cluster, "w1", "w2")
+    run(db, cluster, 0, 420, report=["w2"])
+    before = inbox(db, people["admin"])
+    db.add(MaintenanceWindow(cluster_id=cluster.id, scope="node", target="w1", reason="철거", starts_at=at(430), ends_at=at(9000)))
+    k8s(db, cluster, at(450), w2=True)
+    run(db, cluster, 450, 510, report=["w2"])
+    assert log(db, cluster, "w1")[-1][1] == "removed" and inbox(db, people["admin"]) == before

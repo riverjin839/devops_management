@@ -33,6 +33,10 @@ NUMERIC_OPS = {"lt", "le", "gt", "ge"}
 NO_EXPECTED_OPS = {"empty", "not_empty", "same"}
 ARG_PARSES = {"key_value", "regex", "json_path", "count"}
 
+# K8S 는 0 인 개수를 응답에서 뺀다(omitempty) — 준비된 복제본이 0개면 readyReplicas 자체가 없다.
+_ZERO_OMITTED = {"replicas", "readyReplicas", "availableReplicas", "updatedReplicas", "unavailableReplicas",
+                 "updatedNumberScheduled", "numberAvailable", "numberUnavailable", "active", "ready", "succeeded", "failed"}
+
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 
 
@@ -76,20 +80,27 @@ def _dig(obj: Any, dotted: str) -> Any:
     return obj
 
 
-def json_path(data: Any, path: str) -> tuple[list[Any], bool]:
-    """(값 목록, 여러 값 경로 여부). 없는 키는 건너뛴다."""
-    return _walk(data, _tokens(path))
+def json_path(data: Any, path: str, *, zero: bool = False) -> tuple[list[Any], bool]:
+    """(값 목록, 여러 값 경로 여부). 없는 키는 건너뛴다. ``zero`` 면 K8S 가 뺀 0 개수를 0 으로 읽는다."""
+    tokens = _tokens(path)
+    return _walk(data, tokens, zero and _is_status_count(tokens))
 
 
-def _walk(data: Any, tokens: list[tuple[str, Any]]) -> tuple[list[Any], bool]:
+def _is_status_count(tokens: list[tuple[str, Any]]) -> bool:
+    return tokens[-2:-1] == [("key", "status")] and tokens[-1][0] == "key" and tokens[-1][1] in _ZERO_OMITTED
+
+
+def _walk(data: Any, tokens: list[tuple[str, Any]], zero: bool = False) -> tuple[list[Any], bool]:
     cur = [data]
     multi = False
-    for kind, arg in tokens:
+    for i, (kind, arg) in enumerate(tokens, 1):
         nxt: list[Any] = []
         for v in cur:
             if kind == "key":
                 if isinstance(v, dict) and arg in v:
                     nxt.append(v[arg])
+                elif zero and i == len(tokens) and isinstance(v, dict):
+                    nxt.append(0)
             elif kind == "index":
                 if isinstance(v, list) and -len(v) <= arg < len(v):
                     nxt.append(v[arg])
@@ -128,7 +139,7 @@ def named_values(data: Any, path: str, name_path: str) -> Optional[list[tuple[st
     missing = True
     for el in _walk(data, value_t[:split])[0]:
         name = next((_scalar(n) for n in _walk(el, name_t[split:])[0]), "")
-        vals = _walk(el, value_t[split:])[0]
+        vals = _walk(el, value_t[split:], _is_status_count(value_t))[0]
         missing = missing and not vals
         out.extend((name, _scalar(v)) for v in vals or [None])
     if missing:
@@ -166,7 +177,7 @@ def parse(raw: Any, kind: str, arg: Optional[str] = None, rc: Optional[int] = No
     if kind in ("json_path", "count"):
         if not arg:
             raise EvalError("JSON 경로가 비어 있음")
-        vals, multi = json_path(_as_json(raw), arg)
+        vals, multi = json_path(_as_json(raw), arg, zero=kind == "json_path")
         if kind == "count":
             if len(vals) == 1 and isinstance(vals[0], list) and not multi:
                 return [str(len(vals[0]))]

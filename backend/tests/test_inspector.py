@@ -424,3 +424,134 @@ def test_groups_and_executors(db, client_for):
         from app.models.app_setting import AppSetting
         db.query(AppSetting).filter(AppSetting.key == "inspector.executors").delete(synchronize_session=False)
         db.commit()
+
+
+# ── 중지·동시 실행·재시작 ────────────────────────────────────────────────────
+
+def _run_row(db, cluster, **over):
+    from app.models.inspector import InspectorRun
+
+    row = InspectorRun(**{"cluster_id": cluster.id, "seq": 1, "item_keys": ["os.swap_off"], "status": "running", **over})
+    db.add(row)
+    db.commit()
+    return row
+
+
+def test_cancel_stops_server_side_run_and_keeps_old_results(db, cluster, client_for, fakes, monkeypatch):
+    import threading
+    import time
+
+    from app.models.inspector import InspectorResult, InspectorRun
+    from app.services.node_inspector import ssh_collect as SSH
+
+    db.add(InspectorResult(cluster_id=cluster.id, item_key="os.swap_off", status="pass", value="직전"))
+    db.commit()
+    started, closed = threading.Event(), threading.Event()
+
+    class Conn:
+        close = staticmethod(closed.set)
+
+    def hang(node, host, creds, script_text, watch=None, **kw):
+        watch.attach(Conn)
+        started.set()
+        assert closed.wait(20), "중지해도 접속이 끊기지 않음"
+        return {"node": node, "ok": False, "error": "연결 끊김"}
+
+    monkeypatch.setattr(SSH, "collect_node", hang)
+    op = client_for("operator")
+    base = f"/api/v1/inspector/clusters/{cluster.id}"
+    codes = []
+
+    def stop():
+        started.wait(20)
+        run_id = db.query(InspectorRun.id).filter(InspectorRun.cluster_id == cluster.id).scalar()
+        codes.append(op.post(f"{base}/runs", json={"item_keys": ["k8s.readyz"]}).status_code)
+        codes.append(op.post(f"{base}/runs/{run_id}/cancel").status_code)
+
+    t = threading.Thread(target=stop)
+    t.start()
+    t0 = time.monotonic()
+    evts = _sse(op.post(f"{base}/runs", json={"item_keys": ["k8s.readyz", "os.swap_off"], "ssh": {"username": "ops", "password": "pw"}}))
+    t.join()
+    assert codes == [409, 200] and time.monotonic() - t0 < 10
+    assert evts[0]["type"] == "run" and evts[0]["seq"] == 1
+    run = evts[-1]["result"]["run"]
+    assert evts[0]["id"] == run["id"] and run["status"] == "cancelled" and run["error"] is None
+    assert [r["key"] for r in run["results"]] == ["k8s.readyz"]       # 끝난 실행기 결과만
+    assert not [e for e in evts if e["type"] == "log" and e["level"] in ("warn", "error")]
+    db.expire_all()
+    assert db.query(InspectorResult).filter_by(cluster_id=cluster.id, item_key="os.swap_off").one().value == "직전"
+    assert op.post(f"{base}/runs/{run['id']}/cancel").json() == {"status": "cancelled"}
+
+
+def test_concurrent_create_gives_one_run_per_cluster(db, cluster):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.database import SessionLocal
+    from app.models import Cluster
+    from app.services.inspector import service as SVC
+
+    cid = cluster.id
+
+    def create(_):
+        with SessionLocal() as s:
+            try:
+                return SVC.create_run(s, s.get(Cluster, cid), [], [], "t", {}).seq
+            except SVC.InspectorError as e:
+                return e.status
+
+    with ThreadPoolExecutor(8) as pool:
+        assert sorted(pool.map(create, range(8))) == [1] + [409] * 7
+
+
+def test_run_left_by_dead_process_is_closed(db, cluster, client_for):
+    from datetime import datetime, timedelta
+
+    now = datetime.utcnow()
+    dead = _run_row(db, cluster, started_at=now - timedelta(minutes=5), heartbeat_at=now - timedelta(minutes=3))
+    alive = _run_row(db, cluster, seq=2, started_at=now - timedelta(hours=2), heartbeat_at=now)
+    items = client_for("operator").get(f"/api/v1/inspector/clusters/{cluster.id}/runs").json()["items"]
+    got = {i["seq"]: (i["status"], bool(i["error"]), bool(i["finished_at"])) for i in items}
+    assert got == {dead.seq: ("failed", True, True), alive.seq: ("running", False, False)}
+
+
+def test_ansible_stops_with_its_children(tmp_path):
+    import os
+    import time
+
+    from app.services.run_control import RunCancelled, RunWatch
+
+    class WhenStarted(RunWatch):
+        """자식 프로세스가 뜨면 중지 요청이 온 것으로 본다."""
+        cancelled = property(lambda self: pid.exists() and bool(pid.read_text()), lambda self, v: None)
+
+    pid = tmp_path / "pid"
+    fake = tmp_path / "ansible-playbook"
+    fake.write_text(f"#!/bin/bash\nsleep 60 &\necho $! > {pid}\nwait\n")
+    fake.chmod(0o755)
+    creds = NS(username="root", port=22, password=None, private_key="k", use_sudo=False)
+    ctx = EX.RunCtx(None, NS(name="c"), {}, lambda *_: None, creds, WhenStarted(None, None))
+    t0 = time.monotonic()
+    with pytest.raises(RunCancelled):
+        EX._ansible_once(ctx, {"forks": 1, "timeout": 50}, str(fake), NS(key="x"), [{"command": "true"}], {"n1": {}}, "T")
+    assert time.monotonic() - t0 < 20
+    stat = f"/proc/{int(pid.read_text())}/stat"
+    assert not os.path.exists(stat) or open(stat).read().split(")")[1].split()[0] == "Z"
+
+
+@pytest.mark.parametrize("status,verdict,value", [({}, "fail", "0"), ({"readyReplicas": 1}, "fail", "1"), ({"readyReplicas": 2}, "pass", "2")])
+def test_zero_ready_replicas_is_a_failure(status, verdict, value):
+    d = next(i for i in CAT.DEFAULT_ITEMS if i["key"] == "core.coredns")
+    r = EV.judge([{"name": "c", "raw": {"status": status}, "rc": 0}], parse_kind=d["parse"], parse_arg=d["parse_arg"], op=d["op"],
+                 expected=d["expected"], severity=d["severity"])
+    assert r["status"] == verdict and value in r["value"]
+
+
+def test_missing_path_is_still_a_collection_error():
+    for raw, arg in (({"status": {}}, "status.phase"), ({"spec": {}}, "spec.replicas"), ({}, "status.readyReplicas")):
+        assert EV.judge([{"name": "c", "raw": raw, "rc": 0}], parse_kind="json_path", parse_arg=arg, op="ge", expected="1",
+                        severity="fail")["status"] == "error"
+    listed = {"items": [{"metadata": {"name": "a"}, "status": {}}, {"metadata": {"name": "b"}, "status": {"readyReplicas": 3}}]}
+    r = EV.judge([{"name": "c", "raw": listed, "rc": 0, "name_path": "items[*].metadata.name"}], parse_kind="json_path",
+                 parse_arg="items[*].status.readyReplicas", op="ge", expected="1", severity="fail")
+    assert [(n["name"], n["value"]) for n in r["nodes"]] == [("a", "0")]

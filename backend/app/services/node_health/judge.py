@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 GAP = timedelta(minutes=5)
 K8S_FRESH = timedelta(minutes=5)
 _RANK = {None: 0, "warning": 1, "critical": 2}
-LEVEL_LABEL = {"critical": "위험", "warning": "경고", "info": "복구"}
+LEVEL_LABEL = {"critical": "위험", "warning": "경고", "info": "복구", "removed": "제거"}
 _NAMES_SHOWN = 10
 DEAF_KEY = "node_health.deaf"
 
@@ -103,7 +103,7 @@ class _Judge:
         self.k8s_fresh = bool(row.k8s_at and now - row.k8s_at < K8S_FRESH)
         self.windows = M.active_windows(db, cluster.id, now)
         self.sent: dict[tuple[str, str, str], list[tuple[str, dict[str, Any]]]] = defaultdict(list)
-        self.recovered: dict[tuple[str, str], list[tuple[str, dict[str, Any]]]] = defaultdict(list)
+        self.recovered: dict[tuple[str, str, str], list[tuple[str, dict[str, Any]]]] = defaultdict(list)
 
     # ── 규칙 ────────────────────────────────────────────────────────────────
 
@@ -172,6 +172,9 @@ class _Judge:
         self.db.flush()
         return ev.id
 
+    def muted(self, node: str) -> bool:
+        return not self.cfg["alerts_enabled"] or bool(M.windows_for_node(self.windows, node))
+
     def problems(self, node: str, old: list[dict[str, Any]], muted: bool) -> list[dict[str, Any]]:
         found, held = self.candidates(node)
         before = {(p["rule"], p["metric"], p["instance"]): p for p in old}
@@ -198,8 +201,11 @@ class _Judge:
                 out.append(p)
                 continue
             # 규칙을 꺼서 닫힌 것은 고쳐진 것이 아니다 — 「복구」로 알리지 않는다
-            self.event(node, "closed", "info", p, pending=bool(p["alerted"]) and not muted and p["rule"] not in self.off)
+            self.close(node, "closed", p, muted)
         return sorted(out, key=lambda p: (-_RANK[p["level"]], p["since"]))
+
+    def close(self, node: str, kind: str, p: dict[str, Any], muted: bool) -> None:
+        self.event(node, kind, "info", p, pending=bool(p["alerted"]) and not muted and p["rule"] not in self.off)
 
     def state(self, node: str, problems: list[dict[str, Any]], maintenance: bool) -> str:
         if maintenance:
@@ -226,13 +232,16 @@ class _Judge:
                 self.span(node, "unknown", gap, self.now)
         gone = [n for n in states if n not in names]
         for node in gone:
+            # 고쳐진 것이 아니라 노드가 없어진 것 — 「복구」 대신 「제거」로 닫는다
+            for p in states[node].problems:
+                self.close(node, "removed", p, self.muted(node))
             self.db.delete(states[node])
 
         changed: list[tuple[str, str]] = []
         for node in sorted(names):
             s = states.get(node)
             maintenance = bool(M.windows_for_node(self.windows, node))
-            problems = self.problems(node, s.problems if s else [], maintenance or not self.cfg["alerts_enabled"])
+            problems = self.problems(node, s.problems if s else [], self.muted(node))
             state = self.state(node, problems, maintenance)
             if s is None:
                 s = NodeHealthState(cluster_id=self.cluster.id, node=node, state="", since=self.now, problems=[])
@@ -255,10 +264,10 @@ class _Judge:
     def pending(self) -> None:
         """아직 보내지 않은 설정 변경과 복구 — 못 보낸 것은 다음 판정에서 다시 집는다."""
         for e in self.db.query(NodeHealthEvent).filter(NodeHealthEvent.cluster_id == self.cluster.id, NodeHealthEvent.pending.is_(True)):
-            if not self.cfg["alerts_enabled"] or e.rule in self.off or M.windows_for_node(self.windows, e.node):
+            if self.muted(e.node) or e.rule in self.off:
                 e.pending = False
-            elif e.kind == "closed":
-                self.recovered[e.rule, e.name].append((e.node, {"event_id": e.id, "instance": e.instance, "since": self.opened_at(e)}))
+            elif e.kind in ("closed", "removed"):
+                self.recovered[e.kind, e.rule, e.name].append((e.node, {"event_id": e.id, "instance": e.instance, "since": self.opened_at(e)}))
             else:
                 self.sent[e.level, e.rule, e.name].append((e.node, {"event_id": e.id, "name": e.name, "instance": "", "detail": e.detail}))
 
@@ -272,8 +281,8 @@ class _Judge:
         for (level, _rule, name), rows in self.sent.items():
             if self.notify(level, name, rows):
                 self.mark(level, rows)
-        for (_rule, name), rows in self.recovered.items():
-            if self.notify("info", name, rows):
+        for (kind, _rule, name), rows in self.recovered.items():
+            if self.notify("removed" if kind == "removed" else "info", name, rows):
                 self.db.query(NodeHealthEvent).filter(NodeHealthEvent.id.in_([p["event_id"] for _, p in rows])).update(
                     {"pending": False}, synchronize_session=False)
 
@@ -294,8 +303,10 @@ class _Judge:
             more = f" 외 {len(nodes) - _NAMES_SHOWN}대" if len(nodes) > _NAMES_SHOWN else ""
             messages = [(f"{head} 노드 {len(nodes)}대 {name}", ", ".join(nodes[:_NAMES_SHOWN]) + more, "")]
         else:
-            messages = [(f"{head} {n} {name}" + (f" {p['instance']}" if p["instance"] else ""),
-                         f"{_clock(p['since'])}부터" if level == "info" else p["detail"], n) for n, p in rows]
+            messages = [(f"{head} {n} {name}" + (f" {p['instance']}" if p["instance"] else ""), {
+                "info": lambda p: f"{_clock(p['since'])}부터",
+                "removed": lambda p: f"클러스터에서 빠진 노드 · {_clock(p['since'])}부터",
+            }.get(level, lambda p: p["detail"])(p), n) for n, p in rows]
         from urllib.parse import quote
 
         from app.services.user_notify import notify_broadcast

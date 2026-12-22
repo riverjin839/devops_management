@@ -36,6 +36,7 @@ export function useLatestNodeInspectRun(clusterId: string) {
     queryKey: nodeInspectorKeys.latest(clusterId),
     queryFn: async () => (await nodeInspectorApi.latest(clusterId)).data.run,
     enabled: !!clusterId,
+    refetchInterval: (q) => (q.state.data?.status === 'running' ? 3000 : false),
   });
 }
 

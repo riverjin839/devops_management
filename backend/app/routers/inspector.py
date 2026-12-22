@@ -21,7 +21,7 @@ from app.models.cluster import Cluster
 from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun
 from app.models.user import User
 from app.routers.node_inspector import SshAuth, _creds
-from app.services import audit_logger, command_trace
+from app.services import audit_logger, command_trace, run_control
 from app.services.inspector import catalog as CAT
 from app.services.inspector import evaluate as EV
 from app.services.inspector import executors as EX
@@ -39,6 +39,13 @@ def _cluster(db: Session, cluster_id: UUID) -> Cluster:
     if c is None:
         raise HTTPException(status_code=404, detail="클러스터를 찾을 수 없습니다.")
     return c
+
+
+def _run(db: Session, cluster_id: UUID, run_id: UUID) -> InspectorRun:
+    r = db.query(InspectorRun).filter(InspectorRun.id == run_id, InspectorRun.cluster_id == cluster_id).first()
+    if r is None:
+        raise HTTPException(status_code=404, detail="실행 기록을 찾을 수 없습니다.")
+    return r
 
 
 def _http(e: svc.InspectorError) -> HTTPException:
@@ -369,7 +376,10 @@ def put_executors(body: ExecutorsUpdate, request: Request, db: Session = Depends
 @router.get("/clusters/{cluster_id}")
 def cluster_detail(cluster_id: UUID, db: Session = Depends(get_db),
                    _: User = Depends(get_current_user)) -> dict[str, Any]:
-    return svc.cluster_detail(db, _cluster(db, cluster_id))
+    cluster = _cluster(db, cluster_id)
+    run_control.close_stale(db, InspectorRun, cluster_id)
+    db.commit()
+    return svc.cluster_detail(db, cluster)
 
 
 class RunRequest(BaseModel):
@@ -388,8 +398,11 @@ async def start_run(cluster_id: UUID, body: RunRequest, request: Request, db: Se
     except svc.InspectorError as e:
         raise _http(e) from None
     creds = _creds(body.ssh)
-    run = svc.create_run(db, cluster, body.group_keys, pool, user.username,
-                         {"ssh": bool(creds), "ssh_user": creds.username if creds else None})
+    try:
+        run = svc.create_run(db, cluster, body.group_keys, pool, user.username,
+                             {"ssh": bool(creds), "ssh_user": creds.username if creds else None})
+    except svc.InspectorError as e:
+        raise _http(e) from None
     audit_logger.record(db, action="inspector.run", actor=user, target_type="cluster", target_id=str(cluster_id),
                         details={"run_id": str(run.id), "seq": run.seq, "groups": body.group_keys,
                                  "items": len(pool)}, request=request)
@@ -429,6 +442,8 @@ async def test_item(cluster_id: UUID, body: TestRequest, db: Session = Depends(g
 def list_runs(cluster_id: UUID, limit: int = Query(default=30, ge=1, le=200), db: Session = Depends(get_db),
               _: User = Depends(get_current_user)) -> dict[str, Any]:
     _cluster(db, cluster_id)
+    run_control.close_stale(db, InspectorRun, cluster_id)
+    db.commit()
     rows = (db.query(InspectorRun).filter(InspectorRun.cluster_id == cluster_id)
             .order_by(InspectorRun.started_at.desc()).limit(limit).all())
     return {"items": [svc.run_out(r, is_admin=False, detail=False) for r in rows]}
@@ -437,10 +452,18 @@ def list_runs(cluster_id: UUID, limit: int = Query(default=30, ge=1, le=200), db
 @router.get("/clusters/{cluster_id}/runs/{run_id}")
 def get_run(cluster_id: UUID, run_id: UUID, db: Session = Depends(get_db),
             user: User = Depends(get_current_user)) -> dict[str, Any]:
-    r = db.query(InspectorRun).filter(InspectorRun.id == run_id, InspectorRun.cluster_id == cluster_id).first()
-    if r is None:
-        raise HTTPException(status_code=404, detail="실행 기록을 찾을 수 없습니다.")
-    return {"run": svc.run_out(r, is_admin=command_trace.is_admin_user(user))}
+    return {"run": svc.run_out(_run(db, cluster_id, run_id), is_admin=command_trace.is_admin_user(user))}
+
+
+@router.post("/clusters/{cluster_id}/runs/{run_id}/cancel")
+def cancel_run(cluster_id: UUID, run_id: UUID, request: Request, db: Session = Depends(get_db),
+               user: User = Depends(require_operator)) -> dict[str, Any]:
+    """중지 요청 — 실행하는 쪽이 1초 안에 읽고 접속·프로세스를 끊는다. 이미 끝난 실행이면 그 상태를 돌려준다."""
+    run = _run(db, cluster_id, run_id)
+    run_control.request_cancel(db, InspectorRun, run)
+    audit_logger.record(db, action="inspector.cancel", actor=user, target_type="cluster", target_id=str(cluster_id),
+                        details={"run_id": str(run_id), "seq": run.seq}, request=request)
+    return {"status": run.status}
 
 
 class AdvanceRequest(BaseModel):

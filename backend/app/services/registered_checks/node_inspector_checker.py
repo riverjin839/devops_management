@@ -83,6 +83,9 @@ class NodeInspectorChecker(DeepCheckerBase):
             with self._step("inspect", "노드 인스펙터 실행 (K8S API·에이전트 사실)") as st:
                 run = _in_fresh_loop(lambda: SVC.run_inspection(db, run_id, lambda _evt: None))
                 st.detail = f"#{run.seq} · {run.status}"
+            if run.status == "cancelled":
+                return DeepCheckOutcome(status=StatusEnum.pending, message=f"노드 인스펙터를 중지함 (#{run.seq})",
+                                        details={"run_id": str(run.id), "seq": run.seq, "problem_count": None})
             if run.status != "done":
                 return DeepCheckOutcome(status=StatusEnum.critical,
                                         message=f"노드 인스펙터 실행 실패 (#{run.seq}): {run.error or '사유 없음'}",

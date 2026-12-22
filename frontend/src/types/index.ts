@@ -7149,7 +7149,7 @@ export interface NodeHealthOverview {
   nodes: NodeHealthNode[];
 }
 export interface NodeHealthEvent extends NodeHealthSubject {
-  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed' | 'changed'; level: NodeHealthLevel | 'info';
+  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed' | 'removed' | 'changed'; level: NodeHealthLevel | 'info';
   /** 알림을 보낸 시각. 기록만 했으면 null. */
   alertedAt: string | null;
 }
@@ -8143,7 +8143,7 @@ export interface InspectorRun {
   id: string;
   seq: number;
   groupKeys: string[];
-  status: 'running' | 'done' | 'failed';
+  status: 'running' | 'done' | 'failed' | 'cancelled';
   summary: Partial<Record<InspectorStatus, number>>;
   requestedBy: string | null;
   startedAt: string | null;
