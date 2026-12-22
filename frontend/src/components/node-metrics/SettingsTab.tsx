@@ -1,43 +1,27 @@
-// 노드 메트릭 ▸ 설정 — 수집 여부·보고 주기·이력 보관과 에이전트 설치 매니페스트.
+// 노드 메트릭 ▸ 설정 — 좌 수집 여부·보고 주기·이력 보관 / 우 에이전트 설치 매니페스트.
 import { useState } from 'react';
-import { Download, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import type { NodeMetricSettings } from '@/types';
-import { nodeMetricsApi } from '@/services/api';
 import { useSaveNodeMetricSettings } from '@/hooks/useNodeMetrics';
 import { cn, formatApiError } from '@/lib/utils';
 import { InfoHint, SwitchToggle, useToast } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
-import { BTN, BTN_PRIMARY } from '@/components/manager/shared';
+import { BTN_PRIMARY } from '@/components/manager/shared';
 import { INPUT, LABEL } from '@/components/k8s-inspector/inspectorMeta';
 import { ADMIN_HINT } from './EditorBar';
+import { ManifestCard } from './ManifestCard';
 
 export function SettingsTab({ clusterId, clusterName, settings, isAdmin }: { clusterId: string; clusterName: string; settings: NodeMetricSettings; isAdmin: boolean }) {
   const toast = useToast();
   const saveM = useSaveNodeMetricSettings();
   const [d, setD] = useState(settings);
-  const [loading, setLoading] = useState(false);
   const ok = d.intervalSec >= 15 && d.intervalSec <= 3600 && d.historyHours >= 1 && d.historyHours <= 72;
   const save = () => saveM.mutate(d, {
     onSuccess: () => toast.success('설정 저장', '다음 보고부터 적용됩니다'),
     onError: (e) => toast.error('설정 저장 실패', formatApiError(e)),
   });
-  const download = async () => {
-    setLoading(true);
-    try {
-      const { yaml } = (await nodeMetricsApi.manifest(clusterId)).data;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([yaml], { type: 'application/yaml' }));
-      a.download = `pep-node-agent-${clusterName || clusterId}.yaml`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    } catch (e) {
-      toast.error('매니페스트 받기 실패', formatApiError(e));
-    } finally {
-      setLoading(false);
-    }
-  };
   return (
-    <div className="max-w-xl space-y-3">
+    <div className="grid items-start gap-3 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <MacCard title="수집">
         <fieldset disabled={!isAdmin} className="space-y-3">
           <SwitchToggle checked={d.enabled} onChange={(v) => setD({ ...d, enabled: v })} label="메트릭 수집" disabled={!isAdmin} hint={ADMIN_HINT} />
@@ -51,11 +35,7 @@ export function SettingsTab({ clusterId, clusterName, settings, isAdmin }: { clu
             <Save className="h-4 w-4" aria-hidden />저장</button></div>
         </fieldset>
       </MacCard>
-      {clusterId && (
-        <MacCard title="에이전트" titleExtra={<InfoHint text={'kubectl apply 로 설치·갱신합니다. 메트릭은 에이전트 2.2.0 이상이 보냅니다.\nstat -f 명령에 새 경로를 더했으면 다시 받아 적용해야 그 경로를 읽습니다.'} />}>
-          <button type="button" className={BTN} onClick={() => void download()} disabled={loading}><Download className="h-4 w-4" aria-hidden />매니페스트</button>
-        </MacCard>
-      )}
+      {clusterId && <ManifestCard key={clusterId} clusterId={clusterId} clusterName={clusterName} />}
     </div>
   );
 }

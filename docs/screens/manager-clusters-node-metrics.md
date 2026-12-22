@@ -9,7 +9,7 @@
 >
 > **[2026-12-22] containerd·kubelet 설정 변경 알림(D-308).** 「알림」의 규칙 「설정 변경」과 「상태」 기록의 「변경」을 더했다.
 
-- **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,HealthTab,MetricsTab,SourcesTab,AlertsTab,SettingsTab,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)
+- **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,HealthTab,MetricsTab,SourcesTab,AlertsTab,SettingsTab,ManifestCard,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)
 - **목적 / UX**: 노드 값을 보고, 그 값이 **어떤 명령의 어느 숫자에서 어떤 식으로** 나왔는지 따라가고, 관리자는 그 자리에서 고치거나 새로 만든다. 정의는 모든 클러스터가 함께 쓴다.
 - **UI 구성** (`SegTabs` 6개, `?scope=`):
   - **현황**: 좌 노드 시트(표에 보이는 메트릭 · 문제 · 보고 — 기준을 넘은 노드 먼저, 메트릭 없는 노드 뒤) / 우 고른 노드의 메트릭 전부(영역별). 디스크·NIC 처럼 대상이 5개 이상이면 접힌 행에는 나쁜 순으로 3개만 보인다. 메트릭을 누르면 대상 전부와 추이(Recharts, 기준선, 값이 큰 8개, 「차트」 = 같은 메트릭의 노드별 차트를 차트메이커에서 열기)와 과정(명령 → 원문 → 꺼낸 값(지금·직전) → 계산 → 결과 → 노드 셸 확인 명령)이 펼쳐진다.
@@ -17,7 +17,7 @@
   - **메트릭**: 좌 정의 시트(명령 · 계산 · 단위 · 기준, 검색·영역) / 우 편집기. 원문의 숫자를 누르면 꺼낼 값에 들어가고, 「줄마다」를 켜면 원문의 줄마다 값이 하나씩 나온다(NIC마다 한 줄). 고치는 동안 고른 노드의 마지막 원문으로 계산한 결과가 버튼 위에 보인다. 추가 · 복제 · 기본값 · 삭제(추가한 것만) · 수집 끄기 · 노드 표 열 · 알림(기준을 넘으면 노드 상태에 넣을지).
   - **명령**: 에이전트가 읽는 명령 시트 / 편집기(쓸 수 있는 명령 예시, 마지막 원문, 쓰는 메트릭). 새 명령은 메트릭을 만들기 전에도 다음 보고부터 읽는다.
   - **알림**: 보내기(처음에는 꺼짐 — 기록만) · 받는 역할 · 연속(회) · 묶기(대) · 규칙 시트(켜기·경고·위험). 「내 채널」은 알림 화면의 메일·메신저 선택으로 간다.
-  - **설정**: 수집 켜기 · 보고 주기(노드 에이전트 공통) · 이력 보관 시간 · 에이전트 설치 매니페스트 받기.
+  - **설정**: 좌 수집 켜기 · 보고 주기(노드 에이전트 공통) · 이력 보관 시간 / 우 에이전트 설치 매니페스트 — 화면에서 보고 고쳐 복사하거나 파일로 받는다(되돌리기 = 처음 내용). 토큰을 붙여 넣을 수 있어 고친 내용은 PEP·브라우저에 저장하지 않으며, 클러스터·탭을 바꾸면 사라진다.
   - 권한: 조회는 누구나, 고치기·시험은 관리자(그 밖에는 비활성 + 사유).
 - **URL 상태**: `?scope=`(status|health|metrics|sources|alerts|settings) · `hours`(24|168|720) · `node` · `metric` · `source`(`__new__` = 새로 만들기).
 - **Backend**: `routers/node_metrics.py` → `services/node_metrics/`. `GET /node-metrics/definitions` · `POST|PUT|DELETE /node-metrics/{metrics|sources}/{key}` · `POST …/{key}/reset` · `PUT /node-metrics/settings`(감사 `node_metrics.*`) ·

@@ -369,7 +369,7 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
           </div>
           {needsSsh && (
             <fieldset className="space-y-1.5" disabled={running}>
-              <legend className={LABEL}>SSH 접속 <InfoHint text={`Bash·Ansible 실행기용. ${SSH_KEEP_NOTE} 비우면 해당 항목은 「수집 실패」.`} /></legend>
+              <legend className={LABEL}>SSH 접속 <InfoHint text={`Bash·Ansible 실행기용. ${SSH_KEEP_NOTE}. 비우면 해당 항목은 「수집 실패」.`} /></legend>
               <div className="grid grid-cols-[1fr_72px] gap-1.5">
                 <input className={INPUT} value={username} onChange={(e) => setUsername(e.target.value)} aria-label="SSH 계정" autoComplete="username" />
                 <input className={INPUT} type="number" min={1} max={65535} value={ssh.port} onChange={(e) => setSsh({ ...ssh, port: Number(e.target.value) || 22 })} aria-label="SSH 포트" />
