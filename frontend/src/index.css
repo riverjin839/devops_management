@@ -232,7 +232,7 @@
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
      - 기본 라이트 테마(D-262). 다른 테마는 다크 하나다. */
   html.manager {
-    --background: 0 0% 95.5%;
+    --background: 0 0% 97%;
     --foreground: 0 0% 20%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 20%;
@@ -241,9 +241,9 @@
     --primary: 206 82% 40%;
     --primary-foreground: 0 0% 100%;
     --primary-text: 206 82% 38%;
-    --secondary: 0 0% 91%;
+    --secondary: 0 0% 93%;
     --secondary-foreground: 0 0% 20%;
-    --muted: 0 0% 91%;
+    --muted: 0 0% 93%;
     --muted-foreground: 0 0% 40%;
     --accent: 206 60% 94%;
     --accent-foreground: 0 0% 20%;
@@ -256,11 +256,11 @@
     --card-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 1px 4px rgb(0 0 0 / 0.06);
 
     /* 회색 바탕 위 흰 행(D-308) */
-    --topbar: 0 0% 91%;
-    --sheet-head: 0 0% 90%;
+    --topbar: 0 0% 94%;
+    --sheet-head: 0 0% 93%;
     --sheet-row: 0 0% 100%;
-    --sheet-row-hover: 206 60% 95%;
-    --sheet-gap: 0 0% 95.5%;
+    --sheet-row-hover: 262 75% 96%;
+    --sheet-gap: 0 0% 96%;
 
     --sidebar: 0 0% 17%;
     --sidebar-foreground: 0 0% 92%;
@@ -311,8 +311,8 @@
     --surface-container-lowest: 0 0% 100%;
     --surface-container-low: 0 0% 98%;
     --surface-container: 0 0% 96%;
-    --surface-container-high: 0 0% 92%;
-    --surface-container-highest: 0 0% 90%;
+    --surface-container-high: 0 0% 94.5%;
+    --surface-container-highest: 0 0% 92%;
   }
 
 }
@@ -412,6 +412,8 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 table:has(> * > tr > .sheet-cell) { border-collapse: separate; border-spacing: 0 3px; background-color: hsl(var(--sheet-gap)); }
 :where(table:has(> * > tr > .sheet-cell) > tbody > tr) { background-color: hsl(var(--sheet-row)); }
 table:has(> * > tr > .sheet-cell) > tbody > tr:hover { background-color: hsl(var(--sheet-row-hover)); }
+/* 항목명은 가운데 — 열마다 준 text-right 보다 이긴다. 격자 머리글은 칸이 span 이다. */
+.sheet-head, .sheet-head > span { text-align: center; }
 html.manager table:has(> * > tr > .sheet-cell) > thead { background-color: hsl(var(--sheet-gap)); }
 
 /* ── Focus ring — 키보드 접근성 (마우스 클릭 시는 안 보이게) ────────────── */

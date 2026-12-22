@@ -10,7 +10,7 @@
  */
 /** 머리글 면·글자 — `<table>` 대신 격자(div)로 그린 표의 머리글 줄도 이걸 쓴다. */
 // eslint-disable-next-line no-restricted-syntax -- 항목명만 굵기 700(D-308 사용자 결정), 그 외 화면 글자는 semibold 까지
-export const SHEET_HEAD = 'border-b border-border bg-sheet-head text-sm font-bold text-foreground';
-export const SHEET_TH = `sheet-cell whitespace-nowrap px-3 py-1.5 text-left ${SHEET_HEAD}`;
+export const SHEET_HEAD = 'sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground';
+export const SHEET_TH = `sheet-cell whitespace-nowrap px-3 py-1.5 ${SHEET_HEAD}`;
 export const SHEET_TD = 'sheet-cell px-3 py-1.5 align-middle text-sm';
 export const SHEET_TD_TOP = 'sheet-cell px-3 py-1.5 align-top text-sm';

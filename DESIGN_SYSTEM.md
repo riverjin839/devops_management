@@ -441,7 +441,7 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 
 | `<html>` 클래스 | 성격 |
 |---|---|
-| `html.manager` | **기본**(D-262) · Manager 클래식 — 연회색 바탕(`0 0% 95.5%`) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-308) · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바 · 3px 라운딩 · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
+| `html.manager` | **기본**(D-262) · Manager 클래식 — 연회색 바탕(`0 0% 97%`) 위 흰 행·카드, 한 단계 진한 회색 헤더, 카드 그림자 1~2px(D-308) · 링크 블루 primary(`206 82% 40%`) · 차콜 사이드바 · 3px 라운딩 · Helvetica 계열 · 정상 = 초록(`.status-ok`, 이 테마만의 예외) |
 | `html.dark` | 다크 — §2 "Ops Slate" 계열 |
 
 **저장 위치**: 원천은 서버(`home_prefs.theme`), localStorage 는 첫 화면을 깜빡임 없이 그리는 캐시다. `hooks/useThemeSync` 가
@@ -1174,14 +1174,14 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 상수 | 클래스 | 쓰임 |
 |---|---|---|
-| `SHEET_TH` | `sheet-cell whitespace-nowrap px-3 py-1.5 text-left` + `SHEET_HEAD` | 모든 표 머리글 |
-| `SHEET_HEAD` | `border-b border-border bg-sheet-head text-sm font-bold text-foreground` | 머리글 면·글자(D-308) — 격자(div) 목록의 머리글 줄 |
+| `SHEET_TH` | `sheet-cell whitespace-nowrap px-3 py-1.5` + `SHEET_HEAD` | 모든 표 머리글 |
+| `SHEET_HEAD` | `sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground` | 머리글 면·글자·가운데 정렬(D-308, `.sheet-head` 가 열의 `text-right` 를 이긴다) — 격자(div) 목록의 머리글 줄 |
 | `SHEET_TD` | `sheet-cell px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
 | `SHEET_TD_TOP` | `sheet-cell px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
 
 공통: `PageShell` > `PageHeader` > 영역 `MacCard` 1장(검색·필터·「새 글」 버튼은 `actions` 슬롯) > `table.w-full`.
 
-**행 간격(D-295, 2026-12-21)** — 시트 칸(`sheet-cell`)이 든 표는 행 사이 3px 공백(`border-spacing: 0 3px`) · 행 바탕 `--sheet-row`(라이트 흰색·다크 `secondary/60`) · hover `--sheet-row-hover` · 행 구분선 없음. 라이트는 공백이 바탕 회색(`--sheet-gap`)으로 보인다(D-308).
+**행 간격(D-295, 2026-12-21)** — 시트 칸(`sheet-cell`)이 든 표는 행 사이 3px 공백(`border-spacing: 0 3px`) · 행 바탕 `--sheet-row`(라이트 흰색·다크 `secondary/60`) · hover `--sheet-row-hover`(라이트 연한 바이올렛·다크 `secondary`) · 행 구분선 없음. 라이트는 공백이 바탕 회색(`--sheet-gap`)으로 보인다(D-308).
 `index.css` 「시트 행 간격」이 칸 표식으로 표를 찾아 한 번에 입히므로 표마다 `border-separate`·행 hover 클래스를 적지 않는다. 선택 행처럼 화면이 `tr` 에 준 배경은 그대로 이긴다.
 
 - **엑셀형**(대상 목록 — 클러스터·노드·서비스): 첫 열 식별자(`text-primary` 링크) → 값 열. 상태 열·상태 원은 두지 않고 이상 값만 `LEVEL_TEXT` 색 글자(D-266).
