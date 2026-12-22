@@ -290,7 +290,7 @@ def test_metric_issue_reaches_state_and_health_metrics_do_not(db, cluster):
         svc.save_metric(db, "load_1", {**svc.metric_dict(db.get(NodeMetricDef, "load_1")), "warn": 5, "crit": 10}, "t", create=False)
 
         def report(n, load):
-            svc.ingest(db, cluster.id, "w1", {"boot_sec": 100 + n * 60, "sources": {
+            svc.ingest(db, svc.definitions(db), cluster.id, "w1", {"boot_sec": 100 + n * 60, "sources": {
                 "loadavg": {"rev": rev, "items": [{"target": "", "raw": f"{load} 1 1 1/2 3\n"}]}}})
             return [(i["key"], i["level"]) for i in db.query(NodeMetricState).filter_by(cluster_id=cluster.id).one().issues]
 
@@ -304,7 +304,7 @@ def test_metric_issue_reaches_state_and_health_metrics_do_not(db, cluster):
         p = V.overview(db, cluster.id, 1)["nodes"][0]["problems"][0]
         assert (p["rule"], p["metric"], p["detail"]) == ("metric", "load_1", "7")
         # 판정 기록이 생긴 뒤 보고에는 PEP 가 읽은 원문이 들어간다 — 에이전트에는 시키지 않는다
-        assert "health" not in {s["key"] for s in svc.agent_sources(db)}
+        assert "health" not in {s["key"] for s in svc.agent_sources(svc.definitions(db))}
         db.execute(__import__("sqlalchemy").text("UPDATE node_health_spans SET started_at = started_at - interval '1 hour'"))
         report(9, 7)
         values = {i["key"]: i["values"] for i in svc.node_detail(db, cluster.id, "w1")["items"]}

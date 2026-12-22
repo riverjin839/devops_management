@@ -213,24 +213,24 @@ def values(db, cluster, node="w1"):
 def test_ingest_rates_reboot_and_revision(db, cluster):
     from app.services.node_metrics import service as svc
 
-    svc.ingest(db, cluster.id, "w1", report(100.0))
+    svc.ingest(db, svc.definitions(db), cluster.id, "w1", report(100.0))
     v = values(db, cluster)
     assert v["cpu_percent"][0]["value"] is None and "직전 보고" in v["cpu_percent"][0]["error"]
     assert v["conntrack_used_percent"][0]["level"] == "critical"
     assert [r["instance"] for r in v["capacity"]] == ["/", "/var/lib/kubelet"] and v["capacity"][1]["error"]
 
-    svc.ingest(db, cluster.id, "w1", report(160.0, **LATER))
+    svc.ingest(db, svc.definitions(db), cluster.id, "w1", report(160.0, **LATER))
     assert values(db, cluster)["cpu_percent"][0]["value"] == pytest.approx(60)
     # 3초 뒤 앞당긴 보고 — 직전 기준점을 옮기지 않는다
-    svc.ingest(db, cluster.id, "w1", report(163.0, **LATER))
+    svc.ingest(db, svc.definitions(db), cluster.id, "w1", report(163.0, **LATER))
     assert values(db, cluster)["oom_kills"][0]["value"] == 1
     # 재부팅 — 옛 누적값과 비교하지 않는다
-    svc.ingest(db, cluster.id, "w1", report(20.0))
+    svc.ingest(db, svc.definitions(db), cluster.id, "w1", report(20.0))
     assert "직전 보고" in values(db, cluster)["cpu_percent"][0]["error"]
     # 옛 명령으로 읽은 원문은 쓰지 않는다
     stale = report(80.0)
     stale["sources"]["meminfo"]["rev"] = "old"
-    svc.ingest(db, cluster.id, "w1", stale)
+    svc.ingest(db, svc.definitions(db), cluster.id, "w1", stale)
     assert values(db, cluster)["swap_total"] == []
 
     table = svc.overview(db, cluster.id)
@@ -239,11 +239,43 @@ def test_ingest_rates_reboot_and_revision(db, cluster):
     assert len(points) == 5 and [v["instance"] for v in points[0]["values"]] == ["/"]
 
 
+def test_report_reads_definitions_once_and_edits_apply_next(db, cluster):
+    from sqlalchemy import event
+
+    from app.database import SessionLocal
+    from app.models.node_metric import NodeMetricDef
+    from app.routers.node_param_watch import AgentReport, agent_report
+    from app.services.node_metrics import service as svc
+
+    seen: list[str] = []
+
+    def record(conn, cursor, statement, *_):
+        seen.extend(t for t in ("FROM node_metric_defs", "FROM node_metric_sources") if t in statement)
+
+    def send(boot: float) -> dict:
+        return agent_report(AgentReport(cluster=str(cluster.id), node="w1", metrics=report(boot)), db, None)
+
+    event.listen(db.get_bind(), "before_cursor_execute", record)
+    try:
+        assert "kernel" in {s["key"] for s in send(100.0)["metric_sources"]}
+    finally:
+        event.remove(db.get_bind(), "before_cursor_execute", record)
+    assert sorted(seen) == ["FROM node_metric_defs", "FROM node_metric_sources"]
+    before = values(db, cluster)["conntrack_used_percent"][0]["value"]
+
+    # 다른 파드·워커가 저장한 수정도 다음 보고에 쓴다
+    with SessionLocal() as other:
+        m = svc.metric_dict(other.get(NodeMetricDef, "conntrack_used_percent"))
+        svc.save_metric(other, "conntrack_used_percent", {**m, "formula": f"({m['formula']}) * 2"}, "admin", create=False)
+    send(160.0)
+    assert values(db, cluster)["conntrack_used_percent"][0]["value"] == pytest.approx(before * 2)
+
+
 def test_broken_report_does_not_raise(db, cluster):
     from app.services.node_metrics import service as svc
 
-    assert svc.ingest(db, cluster.id, "w9", {"boot_sec": None, "sources": {"x": 1, "meminfo": {"items": [3, {"raw": 5}]}}}) == SERVER_METRICS
-    assert svc.ingest(db, cluster.id, "w9", {"sources": "nope"}) == SERVER_METRICS
+    assert svc.ingest(db, svc.definitions(db), cluster.id, "w9", {"boot_sec": None, "sources": {"x": 1, "meminfo": {"items": [3, {"raw": 5}]}}}) == SERVER_METRICS
+    assert svc.ingest(db, svc.definitions(db), cluster.id, "w9", {"sources": "nope"}) == SERVER_METRICS
     assert "아직 없습니다" in values(db, cluster, "w9")["health_good_rate"][0]["error"]
 
 
@@ -254,16 +286,16 @@ def test_new_metric_reaches_agent_and_can_be_tested(db, cluster):
     m = {"name": "TCP 사용", "area": "custom", "source_key": "tcp", "per_line": None, "fields": [{"name": "inuse", "line": "TCP: ", "word": 3, "sep": ""}],
          "formula": "inuse", "unit": "개", "direction": "gte", "warn": 5.0, "crit": None, "alert": True, "in_table": True, "enabled": True, "description": ""}
     # 메트릭을 만들기 전에도 읽는다 — 원문을 보고 값을 고른다
-    assert "tcp" in {s["key"] for s in svc.agent_sources(db)}
+    assert "tcp" in {s["key"] for s in svc.agent_sources(svc.definitions(db))}
     svc.save_metric(db, "tcp_inuse", m, "admin", create=True)
-    sent = next(s for s in svc.agent_sources(db) if s["key"] == "tcp")
+    sent = next(s for s in svc.agent_sources(svc.definitions(db)) if s["key"] == "tcp")
     assert sent["targets"] == ["/proc/net/sockstat"] and sent["lines"] == ["TCP: "]
 
     rep = report(100.0)
-    svc.ingest(db, cluster.id, "w1", rep)
+    svc.ingest(db, svc.definitions(db), cluster.id, "w1", rep)
     assert svc.process(db, cluster.id, "w1", m)["waiting"] == "다음 보고부터 읽습니다"
     rep["sources"]["tcp"] = {"rev": sent["rev"], "items": [{"target": "/proc/net/sockstat", "raw": "TCP: inuse 7 orphan 0\n"}]}
-    svc.ingest(db, cluster.id, "w1", rep)
+    svc.ingest(db, svc.definitions(db), cluster.id, "w1", rep)
     p = svc.process(db, cluster.id, "w1", {**m, "formula": "inuse * 2"})  # 저장하지 않고 시험
     assert svc.source_raw(db, cluster.id, "w1", "tcp")["items"][0]["raw"].startswith("TCP: inuse 7")
     assert p["waiting"] is None and p["results"][0]["value"] == 14 and p["results"][0]["level"] == "warning"

@@ -86,10 +86,17 @@ def confirm(before: Optional[str], levels: list[Optional[str]], repeat: int) -> 
 
 
 def compute(metric: Mapping[str, Any], read: C.Read, raw: Mapping[str, Any], prev_raw: Optional[Mapping[str, Any]],
-            seconds: Optional[float]) -> list[dict[str, Any]]:
-    """대상(또는 줄)마다 ``{instance, target, raw, fields, value | error}``. 원문이 없으면 빈 목록."""
+            seconds: Optional[float], splits: Optional[dict] = None) -> list[dict[str, Any]]:
+    """대상(또는 줄)마다 ``{instance, target, raw, fields, value | error}``. 원문이 없으면 빈 목록.
+
+    같은 두 원문으로 여러 메트릭을 계산할 때 ``splits`` 에 빈 dict 하나를 함께 넘기면 원문을 한 번만 나눈다.
+    """
     node = F.parse(metric["formula"])
-    cur_items, prev_items = (_split(items_of(r, metric["source_key"], read.rev), read, metric["per_line"]) for r in (raw, prev_raw))
+    splits = {} if splits is None else splits
+    key = metric["source_key"], metric["per_line"]
+    if key not in splits:
+        splits[key] = [_split(items_of(r, metric["source_key"], read.rev), read, metric["per_line"]) for r in (raw, prev_raw)]
+    cur_items, prev_items = splits[key]
     out: list[dict[str, Any]] = []
     for (target, instance), item in cur_items.items():
         row: dict[str, Any] = {"instance": instance, "target": target,
