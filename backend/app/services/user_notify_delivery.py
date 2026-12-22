@@ -7,7 +7,9 @@
   메일 = email 형 `NotificationChannel`(SMTP 설정 재사용, 받는 사람만 사용자 메일로 바꿈),
   메신저 = webhook 형 채널(사내 메신저 게이트웨이 — 본문에 받는 사람 username·사번·메일을 함께 보냄).
 - 방해 금지 시간에는 보류했다가 끝나면 보낸다. 하루 요약은 지정 시각 이후 하루 한 번 묶어 보낸다.
-- 실패는 `external_status=failed` + 사유로 남기고 다시 시도하지 않는다(발송 이력은 `notification_logs`).
+- 위험 알림(`urgent`)은 방해 금지·하루 요약을 기다리지 않고 바로 보낸다(사용자가 끌 수 있다).
+- 실패한 채널만 `RETRY_AFTER` 간격으로 다시 보내고, 끝까지 실패하면 `external_status=failed` + 사유로 남긴다
+  (발송 이력은 `notification_logs`).
 - fail-safe — 어떤 예외도 Beat 태스크 밖으로 올리지 않는다.
 
 중복 발송 방지 · 보류 처리
@@ -25,6 +27,8 @@ import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from sqlalchemy import func
+
 from app.services.user_notify import EVENT_CATALOG, effective_prefs
 from app.services.work_alarms import service_tz
 
@@ -41,6 +45,8 @@ DEFAULT_DELIVERY = {
 BATCH_LIMIT = 500
 # 점유 기한 — 이 시간 안에 끝나지 않은 `sending` 은 워커가 죽은 것으로 보고 다시 집는다.
 CLAIM_LEASE = timedelta(minutes=10)
+# 실패한 뒤 다시 보내기까지 — 다 쓰면 실패로 끝낸다.
+RETRY_AFTER = tuple(timedelta(minutes=m) for m in (1, 5, 15, 60))
 # 보류 건을 다시 판정하는 최대 간격(사용자가 방해 금지·요약 설정을 바꿨을 때 반영되도록).
 HOLD_RECHECK = timedelta(minutes=30)
 # 하루 요약 본문에 넣는 최대 줄 수 — 넘치면 '외 N건'.
@@ -180,9 +186,9 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
     """대기 중인 외부 발송을 처리한다. 반환: 처리 결과별 건수."""
     from app.models.check_definitions import NotificationChannel
     from app.models.user import User
-    from app.models.user_notification import UserNotificationPref
+    from app.models.user_notification import UserNotification, UserNotificationPref
 
-    counts = {"sent": 0, "failed": 0, "skipped": 0, "held": 0}
+    counts = {"sent": 0, "failed": 0, "skipped": 0, "held": 0, "retry": 0}
     now = now_utc or datetime.utcnow()
     local_now = now.replace(tzinfo=timezone.utc).astimezone(service_tz())
     cfg = get_delivery_settings(db)
@@ -191,11 +197,52 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
         return counts
 
     def _finish(n, status: str, error: str | None = None):
+        if n.external_sent_at:  # 한 채널로라도 나갔으면 보낸 알림이다 — 못 보낸 채널은 사유로 남는다
+            status = "sent"
         n.external_status = status
         n.external_error = error
-        n.external_sent_at = now if status == "sent" else None
         n.external_next_at = None
         counts[status] += 1
+
+    def _settle(rows, results: dict[str, tuple[str, str | None]]) -> bool:
+        """채널별 결과를 알림에 적는다. 다시 보낼 것이 남았으면 True."""
+        again = False
+        for n in rows:
+            mine = {k: results[k] for k in (n.external_channels or []) if k in results}
+            failed = [k for k, (s, _) in mine.items() if s == "failed"]
+            if any(s == "sent" for s, _ in mine.values()):
+                n.external_sent_at = now
+            error = "; ".join(e for s, e in mine.values() if e and (s == "failed" or not failed))[:500] or None
+            if failed and n.external_attempts < len(RETRY_AFTER):
+                n.external_status, n.external_error = "pending", error
+                n.external_next_at = now + RETRY_AFTER[n.external_attempts]
+                n.external_channels = failed
+                n.external_attempts += 1
+                counts["retry"] += 1
+                again = True
+            else:
+                no_channel = None if n.external_sent_at else "이 알림의 채널이 지정되지 않음"
+                _finish(n, "failed" if failed else "skipped", error or no_channel)
+        return again
+
+    def _deliver(user, kinds, compose, link: str) -> dict[str, tuple[str, str | None]]:
+        results: dict[str, tuple[str, str | None]] = {}
+        for kind in kinds:
+            ch = channels.get(kind)
+            if ch is None:
+                continue
+            try:
+                results[kind] = _send(db, ch, kind, user, *compose(kind), link)
+            except Exception as e:  # noqa: BLE001
+                results[kind] = ("failed", str(e)[:300])
+        return results
+
+    def _deliver_each(user, rows) -> None:
+        for n in rows:
+            link = _link(base, n.link)
+            message = f"[PEP] {n.title}", (n.body or "") + (f"\n{link}" if link else "")
+            _settle([n], _deliver(user, n.external_channels or [], lambda _kind: message, link))
+            db.commit()  # 한 건씩 확정 — 도중에 죽어도 이미 보낸 건은 다시 보내지 않는다
 
     def _hold(rows, until: datetime):
         for n in rows:
@@ -237,12 +284,24 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
             continue
         pref_row = db.query(UserNotificationPref).filter(UserNotificationPref.user_id == uid).first()
         prefs = effective_prefs(pref_row)
+        if prefs["urgent_now"]:
+            _deliver_each(user, [n for n in rows if n.urgent])
+            rows = [n for n in rows if not n.urgent]
+            if not rows:
+                continue
         until = hold_until(prefs, pref_row.last_digest_at if pref_row else None, local_now)
         if until is not None:
             _hold(rows, until)
             db.commit()
             continue
         if prefs["digest_mode"] == "daily":
+            retry_at = db.query(func.min(UserNotification.external_next_at)).filter(
+                UserNotification.recipient_user_id == uid, UserNotification.external_status == "pending",
+                UserNotification.external_attempts > 0, UserNotification.external_next_at > now).scalar()
+            if retry_at:  # 못 보낸 요약이 다시 나갈 때 함께 묶는다
+                _hold(rows, retry_at)
+                db.commit()
+                continue
             # 배치에서 잘렸거나 보류 중인 이 사용자의 나머지 건도 함께 묶는다.
             seen = {n.id for n in rows}
             for n in _claim(db, now, user_id=uid):
@@ -253,57 +312,25 @@ def deliver_pending(db, now_utc: datetime | None = None) -> dict[str, int]:
                 else:
                     rows.append(n)
             kinds = sorted({k for n in rows for k in (n.external_channels or [])})
-            lines = [f"- [{EVENT_CATALOG.get(n.type, {}).get('label', n.type)}] {n.title}"
-                     + (f" — {n.body}" if n.body else "")
-                     + (f"\n  {_link(base, n.link)}" if n.link else "") for n in rows[:DIGEST_MAX_LINES]]
-            if len(rows) > DIGEST_MAX_LINES:
-                lines.append(f"- 외 {len(rows) - DIGEST_MAX_LINES}건 — 알림 화면에서 확인")
-            subject = f"[PEP] 알림 요약 {len(rows)}건"
-            body = "\n".join(lines)
-            results = []
-            for kind in kinds:
-                ch = channels.get(kind)
-                if ch is None:
-                    continue
-                try:
-                    results.append(_send(db, ch, kind, user, subject, body, _link(base, "/notifications")))
-                except Exception as e:  # noqa: BLE001
-                    results.append(("failed", str(e)[:300]))
-            _apply_results(rows, results, _finish)
+
+            def _digest(kind: str) -> tuple[str, str]:
+                mine = [n for n in rows if kind in (n.external_channels or [])]
+                lines = [f"- [{EVENT_CATALOG.get(n.type, {}).get('label', n.type)}] {n.title}"
+                         + (f" — {n.body}" if n.body else "")
+                         + (f"\n  {_link(base, n.link)}" if n.link else "") for n in mine[:DIGEST_MAX_LINES]]
+                if len(mine) > DIGEST_MAX_LINES:
+                    lines.append(f"- 외 {len(mine) - DIGEST_MAX_LINES}건 — 알림 화면에서 확인")
+                return f"[PEP] 알림 요약 {len(mine)}건", "\n".join(lines)
+
+            if _settle(rows, _deliver(user, kinds, _digest, _link(base, "/notifications"))):
+                db.commit()  # 오늘 요약을 보낸 것으로 치지 않는다 — 그러면 다시 보내기가 내일로 밀린다
+                continue
             if pref_row is None:
                 pref_row = UserNotificationPref(user_id=uid, prefs={})
                 db.add(pref_row)
             pref_row.last_digest_at = now
             db.commit()
             continue
-        for n in rows:
-            results = []
-            for kind in (n.external_channels or []):
-                ch = channels.get(kind)
-                if ch is None:
-                    continue
-                link = _link(base, n.link)
-                body = (n.body or "") + (f"\n{link}" if link else "")
-                try:
-                    results.append(_send(db, ch, kind, user, f"[PEP] {n.title}", body, link))
-                except Exception as e:  # noqa: BLE001
-                    results.append(("failed", str(e)[:300]))
-            _apply_results([n], results, _finish)
-            db.commit()  # 한 건씩 확정 — 도중에 죽어도 이미 보낸 건은 다시 보내지 않는다
+        _deliver_each(user, rows)
     db.commit()
     return counts
-
-
-def _apply_results(rows, results: list[tuple[str, str | None]], finish) -> None:
-    if not results:
-        for n in rows:
-            finish(n, "skipped", "이 알림의 채널이 지정되지 않음")
-        return
-    if any(s == "sent" for s, _ in results):
-        status, err = "sent", None
-    elif any(s == "failed" for s, _ in results):
-        status, err = "failed", "; ".join(e or "" for s, e in results if s == "failed")[:500]
-    else:
-        status, err = "skipped", "; ".join(e or "" for _, e in results)[:500]
-    for n in rows:
-        finish(n, status, err)

@@ -33,6 +33,10 @@ NUMERIC_OPS = {"lt", "le", "gt", "ge"}
 NO_EXPECTED_OPS = {"empty", "not_empty", "same"}
 ARG_PARSES = {"key_value", "regex", "json_path", "count"}
 
+# K8S 는 0 인 개수를 응답에서 뺀다(omitempty) — 준비된 복제본이 0개면 readyReplicas 자체가 없다.
+_ZERO_OMITTED = {"replicas", "readyReplicas", "availableReplicas", "updatedReplicas", "unavailableReplicas",
+                 "updatedNumberScheduled", "numberAvailable", "numberUnavailable", "active", "ready", "succeeded", "failed"}
+
 _NUM = re.compile(r"-?\d+(?:\.\d+)?")
 
 
@@ -76,16 +80,27 @@ def _dig(obj: Any, dotted: str) -> Any:
     return obj
 
 
-def json_path(data: Any, path: str) -> tuple[list[Any], bool]:
-    """(값 목록, 여러 값 경로 여부). 없는 키는 건너뛴다."""
+def json_path(data: Any, path: str, *, zero: bool = False) -> tuple[list[Any], bool]:
+    """(값 목록, 여러 값 경로 여부). 없는 키는 건너뛴다. ``zero`` 면 K8S 가 뺀 0 개수를 0 으로 읽는다."""
+    tokens = _tokens(path)
+    return _walk(data, tokens, zero and _is_status_count(tokens))
+
+
+def _is_status_count(tokens: list[tuple[str, Any]]) -> bool:
+    return tokens[-2:-1] == [("key", "status")] and tokens[-1][0] == "key" and tokens[-1][1] in _ZERO_OMITTED
+
+
+def _walk(data: Any, tokens: list[tuple[str, Any]], zero: bool = False) -> tuple[list[Any], bool]:
     cur = [data]
     multi = False
-    for kind, arg in _tokens(path):
+    for i, (kind, arg) in enumerate(tokens, 1):
         nxt: list[Any] = []
         for v in cur:
             if kind == "key":
                 if isinstance(v, dict) and arg in v:
                     nxt.append(v[arg])
+                elif zero and i == len(tokens) and isinstance(v, dict):
+                    nxt.append(0)
             elif kind == "index":
                 if isinstance(v, list) and -len(v) <= arg < len(v):
                     nxt.append(v[arg])
@@ -106,6 +121,30 @@ def json_path(data: Any, path: str) -> tuple[list[Any], bool]:
                             nxt.append(e)
         cur = nxt
     return cur, multi
+
+
+def named_values(data: Any, path: str, name_path: str) -> Optional[list[tuple[str, str]]]:
+    """목록 원소마다 이름과 값을 함께 뽑는다 — 값이 없는 원소는 빈 값. 두 경로가 같은 목록을 돌지 않으면 None."""
+    value_t, name_t = _tokens(path), _tokens(name_path)
+    split = 0
+    for i, (v, n) in enumerate(zip(value_t, name_t), start=1):
+        # 이름 경로가 ``[*]`` 면 값 경로의 필터로 고른 원소에서 이름을 읽는다
+        if v != n and not (v[0] == "filter" and n[0] == "all"):
+            break
+        if v[0] in ("all", "filter"):
+            split = i
+    if not split:
+        return None
+    out: list[tuple[str, str]] = []
+    missing = True
+    for el in _walk(data, value_t[:split])[0]:
+        name = next((_scalar(n) for n in _walk(el, name_t[split:])[0]), "")
+        vals = _walk(el, value_t[split:], _is_status_count(value_t))[0]
+        missing = missing and not vals
+        out.extend((name, _scalar(v)) for v in vals or [None])
+    if missing:
+        raise EvalError(f"경로에 값 없음: {path}")
+    return out
 
 
 def _as_json(raw: Any) -> Any:
@@ -138,7 +177,7 @@ def parse(raw: Any, kind: str, arg: Optional[str] = None, rc: Optional[int] = No
     if kind in ("json_path", "count"):
         if not arg:
             raise EvalError("JSON 경로가 비어 있음")
-        vals, multi = json_path(_as_json(raw), arg)
+        vals, multi = json_path(_as_json(raw), arg, zero=kind == "json_path")
         if kind == "count":
             if len(vals) == 1 and isinstance(vals[0], list) and not multi:
                 return [str(len(vals[0]))]
@@ -237,9 +276,18 @@ def condition_text(parse_kind: str, parse_arg: Optional[str], op: str, expected:
     return f"{p} {OPS.get(op, op)} {expected or ''}".strip()
 
 
+def _named(ob: dict[str, Any], kind: str, arg: Optional[str]) -> list[tuple[str, str]]:
+    if kind == "json_path" and arg and ob.get("name_path"):
+        pairs = named_values(_as_json(ob.get("raw")), arg, ob["name_path"])
+        if pairs is not None:
+            return [(n or ob["name"], v) for n, v in pairs]
+    return [(ob["name"] if i == 0 else f"{ob['name']}[{i}]", v)
+            for i, v in enumerate(parse(ob.get("raw"), kind, arg, ob.get("rc")))]
+
+
 def judge(observations: list[dict[str, Any]], *, parse_kind: str, parse_arg: Optional[str], op: str,
           expected: Optional[str], severity: str) -> dict[str, Any]:
-    """관찰 목록 [{name, raw, rc, names?, error?}] — ``names`` 는 여러 값 경로의 값별 이름(K8S 목록의 metadata.name) → {status, value, nodes}.
+    """관찰 목록 [{name, raw, rc, name_path?, error?}] — ``name_path`` 는 K8S 목록에서 값마다 붙일 이름 경로 → {status, value, nodes}.
 
     수집 오류가 있는 관찰은 ``error`` 로 모은다. 어긋남이 있으면 심각도(fail|warn), 전부 통과면 pass,
     통과 없이 오류만 있으면 error.
@@ -252,31 +300,34 @@ def judge(observations: list[dict[str, Any]], *, parse_kind: str, parse_arg: Opt
             errors.append({"name": ob["name"], "value": str(ob["error"])[:200], "status": "error"})
             continue
         try:
-            names = ob.get("names") or []
-            for i, v in enumerate(parse(ob.get("raw"), parse_kind, parse_arg, ob.get("rc"))):
-                values.append((names[i] if i < len(names) else (ob["name"] if i == 0 else f"{ob['name']}[{i}]"), v))
+            values.extend(_named(ob, parse_kind, parse_arg))
         except EvalError as e:
             errors.append({"name": ob["name"], "value": str(e)[:200], "status": "error"})
-    if not values:
-        if not errors:
-            return {"status": "na", "value": "대상 없음", "nodes": []}
-        return {"status": "error", "value": errors[0]["value"], "nodes": errors[:200]}
+    if not values and not errors:
+        return {"status": "na", "value": "대상 없음", "nodes": []}
 
     bad: list[dict[str, str]] = []
+    if op != "same":
+        judged: list[tuple[str, str]] = []
+        for n, v in values:
+            try:
+                if not compare(v, op, expected):
+                    bad.append({"name": n, "value": v[:200] or "(빈 값)", "status": bad_status})
+                judged.append((n, v))
+            except EvalError as e:
+                errors.append({"name": n, "value": str(e)[:200], "status": "error"})
+        values = judged
+    if not values:
+        return {"status": "error", "value": errors[0]["value"], "nodes": errors[:200]}
+
     if op == "same":
         counts: dict[str, int] = {}
         for _n, v in values:
             counts[v] = counts.get(v, 0) + 1
         major = max(counts.items(), key=lambda kv: kv[1])[0]
-        bad = [{"name": n, "value": v, "status": bad_status} for n, v in values if v != major]
+        bad = [{"name": n, "value": v or "(빈 값)", "status": bad_status} for n, v in values if v != major]
         summary = f"{len(counts)}종 — 다수 {major[:80]}" if bad else f"모두 {major[:120]}"
     else:
-        try:
-            for n, v in values:
-                if not compare(v, op, expected):
-                    bad.append({"name": n, "value": v[:200], "status": bad_status})
-        except EvalError as e:
-            return {"status": "error", "value": str(e)[:300], "nodes": errors[:200]}
         uniq = sorted({v for _n, v in values})
         shown = ", ".join(u[:60] or "(빈 값)" for u in uniq[:3]) + (" …" if len(uniq) > 3 else "")
         summary = (f"{len(bad)}/{len(values)} 기준 밖 — {shown}" if bad

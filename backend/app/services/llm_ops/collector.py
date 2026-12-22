@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shlex
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Optional
@@ -17,8 +18,8 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 SEV_RANK = {"info": 1, "warning": 2, "critical": 3}
-SOURCES = ("matrix", "deep", "node")
-SOURCE_LABELS = {"matrix": "점검 매트릭스", "deep": "심층 점검", "node": "노드 인스펙터"}
+SOURCES = ("matrix", "deep", "node", "inspector")
+SOURCE_LABELS = {"matrix": "점검 매트릭스", "deep": "심층 점검", "node": "노드 인스펙터", "inspector": "K8S 인스펙터"}
 MAX_EVIDENCE = 600
 
 
@@ -127,7 +128,7 @@ def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
 
     run = (db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == cluster_id,
                                            NodeInspectRun.started_at >= since,
-                                           NodeInspectRun.status.in_(("succeeded", "partial")))
+                                           NodeInspectRun.status == "done")
            .order_by(NodeInspectRun.started_at.desc()).first())
     snap.counts["node"] = len(run.findings or []) if run else 0
     if run is None:
@@ -149,12 +150,37 @@ def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
         })
 
 
+def _inspector(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
+    from app.models.inspector import InspectorItem, InspectorResult
+
+    rows = (db.query(InspectorResult, InspectorItem).join(InspectorItem, InspectorItem.key == InspectorResult.item_key)
+            .filter(InspectorResult.cluster_id == cluster_id, InspectorResult.checked_at >= since,
+                    InspectorItem.enabled.is_(True)).all())
+    snap.counts["inspector"] = len(rows)
+    for res, item in rows:
+        # error 는 어긋난 것이 아니라 값을 못 읽은 것이다(SSH 미입력 등)
+        sev = "warning" if res.status == "error" else _sev(res.status)
+        if not sev:
+            continue
+        spec = item.spec or {}
+        command = {"bash": spec.get("command"), "k8s_api": f"kubectl get --raw {shlex.quote(str(spec.get('path') or ''))}"}.get(item.executor)
+        checks = [{"kind": "ssh" if item.executor == "bash" else "kubectl", "command": command, "description": item.hint,
+                   "readonly": True}] if command else []
+        nodes = res.nodes or []
+        snap.signals.append({
+            "source": "inspector", "group": f"inspector:{item.key}", "severity": sev, "title": item.title,
+            "message": (res.value or "")[:400], "ref": str(res.id), "at": _iso(res.checked_at),
+            "evidence": _evidence({"nodes": nodes[:20], "node_count": len(nodes)}), "checks": checks,
+            "hint": item.remediation,
+        })
+
+
 def collect(db: Session, cluster, *, window_hours: int = 24, min_severity: str = "warning",
             max_signals: int = 80, sources: Optional[list[str]] = None, log=None) -> Snapshot:
     since = datetime.utcnow() - timedelta(hours=window_hours)
     snap = Snapshot(cluster_id=cluster.id, cluster_name=cluster.name, window_hours=window_hours)
     wanted = [s for s in (sources or SOURCES) if s in SOURCES]
-    fns = {"matrix": _matrix, "deep": _deep, "node": _nodes}
+    fns = {"matrix": _matrix, "deep": _deep, "node": _nodes, "inspector": _inspector}
     for name in wanted:
         try:
             fns[name](db, cluster.id, since, snap)

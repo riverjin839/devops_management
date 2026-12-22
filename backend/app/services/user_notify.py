@@ -114,6 +114,7 @@ def effective_prefs(row: UserNotificationPref | None) -> dict[str, Any]:
         "digest_hour": (row.digest_hour if row is not None and row.digest_hour else "09:00"),
         "quiet_start": row.quiet_start if row is not None else None,
         "quiet_end": row.quiet_end if row is not None else None,
+        "urgent_now": row.urgent_now if row is not None and row.urgent_now is not None else True,
     }
 
 
@@ -141,7 +142,7 @@ class PrefCache:
 def create_notification(
     db, *, type: str, title: str, body: str = "", link: str | None = None,
     user=None, recipient: str | None = None, work_item_id=None,
-    dedupe_key: str | None = None, prefs: PrefCache | None = None,
+    dedupe_key: str | None = None, prefs: PrefCache | None = None, urgent: bool = False,
 ) -> UserNotification | None:
     """알림 한 건을 만든다(커밋은 호출자가). 설정상 아무 채널도 없으면 None.
 
@@ -178,6 +179,7 @@ def create_notification(
         read_at=None if inapp else now,
         external_status="pending" if external else None,
         external_channels=external or None,
+        urgent=urgent,
     )
     if dedupe_key and user_id is not None:
         # 겹친 실행이 같은 키를 먼저 넣었으면 DB 유일 인덱스가 막는다 — 이 한 건만 되돌리고 건너뛴다.
@@ -258,12 +260,13 @@ def restrict_to_cluster_viewers(db, query, cluster_id):
 
 
 def notify_broadcast(db, *, type: str, title: str, body: str = "", link: str | None = None,
-                     roles: tuple[str, ...] | None = None, cluster_id=None) -> list[UserNotification]:
+                     roles: tuple[str, ...] | None = None, cluster_id=None,
+                     urgent: bool = False) -> list[UserNotification]:
     """전체(또는 특정 role) 사용자에게 개인 알림을 **사용자별 행으로 팬아웃**한다.
 
     공유 `recipient="all"` 행은 조회에서 매칭되지 않았고 읽음 처리도 개인별로 안 됐다 — 생성
     시점에 나눈다. `roles` 를 주면 해당 role 사용자에게만, `cluster_id` 를 주면 그 클러스터를 볼 수
-    있는 사용자에게만(테넌트 바인딩) 보낸다.
+    있는 사용자에게만(테넌트 바인딩) 보낸다. `urgent` 는 방해 금지·하루 요약을 기다리지 않을 위험 알림.
     """
     from app.models.user import User
 
@@ -275,7 +278,7 @@ def notify_broadcast(db, *, type: str, title: str, body: str = "", link: str | N
     pc = PrefCache(db)
     created: list[UserNotification] = []
     for user in query.all():
-        n = create_notification(db, user=user, type=type, title=title, body=body, link=link, prefs=pc)
+        n = create_notification(db, user=user, type=type, title=title, body=body, link=link, prefs=pc, urgent=urgent)
         if n is not None:
             created.append(n)
     return created

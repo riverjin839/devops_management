@@ -6,7 +6,7 @@ import type { NodeInspectRun } from '@/types';
 
 const MODE: Record<string, string> = { regular: '정기 점검', preupgrade: '업그레이드 전' };
 const STATUS: Record<NodeInspectRun['status'], string> = {
-  running: '실행 중', done: '완료', failed: '실패', cancelled: '취소',
+  running: '실행 중', done: '완료', failed: '실패', cancelled: '중지',
 };
 
 export function HistoryTab({ runs, selectedId, onOpen }: {

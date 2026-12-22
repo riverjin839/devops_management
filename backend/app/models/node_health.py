@@ -23,6 +23,8 @@ class NodeHealthCluster(Base):
     checked_at = Column(DateTime, nullable=True)
     # 판정을 시작했거나 PEP 가 멈췄다 다시 시작한 시각 — 이 시각 전의 무응답은 세지 않는다
     watch_from = Column(DateTime, nullable=True)
+    # PEP 가 어떤 에이전트의 보고도 받지 못한 마지막 판정 시각 — 이 시각 전의 무응답은 노드 탓으로 세지 않는다
+    deaf_until = Column(DateTime, nullable=True)
     # {이름: {ready, since, reason, created}} — 한 번도 못 읽었으면 NULL
     k8s_nodes = Column(JSONB(none_as_null=True), nullable=True)
     k8s_at = Column(DateTime, nullable=True)
@@ -68,7 +70,7 @@ class NodeHealthEvent(Base):
     cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False)
     node = Column(String(253), nullable=False)
     at = Column(DateTime, nullable=False, default=datetime.utcnow)
-    kind = Column(String(12), nullable=False)       # opened | raised | eased | closed | changed
+    kind = Column(String(12), nullable=False)       # opened | raised | eased | closed | removed | changed
     level = Column(String(12), nullable=False)      # critical | warning | info
     rule = Column(String(16), nullable=False)
     metric = Column(String(64), nullable=True)
@@ -76,5 +78,5 @@ class NodeHealthEvent(Base):
     name = Column(String(200), nullable=False)
     detail = Column(Text, nullable=False, default="")
     alerted_at = Column(DateTime, nullable=True)
-    # 설정 변경을 알릴지 판정이 아직 정하지 않았다
+    # 아직 보내지 않은 설정 변경·복구 알림 — 보낼 때까지 판정마다 다시 시도한다
     pending = Column(Boolean, nullable=False, default=False, server_default=text("false"))

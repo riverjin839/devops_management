@@ -156,6 +156,7 @@ def _run_streaming(
     timeout: int,
     on_event: Optional[EventSink],
     should_cancel: Optional[Callable[[], bool]],
+    cwd: Optional[str] = None,
 ) -> tuple[subprocess.CompletedProcess, str]:
     """ansible-playbook 을 띄우고 stdout(사람이 읽는 출력)·stderr(진행 이벤트+경고)를 동시에 비운다.
 
@@ -165,7 +166,7 @@ def _run_streaming(
     """
     proc = subprocess.Popen(
         cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
-        bufsize=1, start_new_session=True,
+        bufsize=1, start_new_session=True, cwd=cwd,
     )
     out_chunks: list[str] = []
     err_lines: list[str] = []
