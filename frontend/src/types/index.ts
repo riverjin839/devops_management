@@ -1387,12 +1387,14 @@ export interface NotificationPrefs {
   digestHour: string;
   quietStart?: string | null;
   quietEnd?: string | null;
+  /** 위험 알림은 방해 금지·하루 요약을 기다리지 않는다. */
+  urgentNow: boolean;
   catalog: NotificationCatalogEntry[];
   available: { email: boolean; webhook: boolean };
   myEmail?: string | null;
 }
 
-export type NotificationPrefsInput = Pick<NotificationPrefs, 'events' | 'digestMode' | 'digestHour' | 'quietStart' | 'quietEnd'>;
+export type NotificationPrefsInput = Pick<NotificationPrefs, 'events' | 'digestMode' | 'digestHour' | 'quietStart' | 'quietEnd' | 'urgentNow'>;
 
 export interface NotificationDeliverySettings {
   enabled: boolean;
@@ -7147,7 +7149,7 @@ export interface NodeHealthOverview {
   nodes: NodeHealthNode[];
 }
 export interface NodeHealthEvent extends NodeHealthSubject {
-  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed' | 'changed'; level: NodeHealthLevel | 'info';
+  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed' | 'removed' | 'changed'; level: NodeHealthLevel | 'info';
   /** 알림을 보낸 시각. 기록만 했으면 null. */
   alertedAt: string | null;
 }
@@ -7696,7 +7698,7 @@ export interface ManagerGrafanaInspect {
 // ── K8S LLM OPS / LLM 위키 ──────────────────────────────────────────────────
 export type LlmOpsSeverity = 'critical' | 'warning' | 'info';
 export type LlmOpsFindingState = 'open' | 'acked' | 'resolved' | 'dismissed';
-export type LlmOpsSourceKey = 'matrix' | 'deep' | 'node';
+export type LlmOpsSourceKey = 'matrix' | 'deep' | 'node' | 'inspector';
 
 export interface LlmOpsGuideStep {
   /** 서버가 명령 문자열로 다시 정한 값 — check(읽기 전용) | change(변경, 실행 버튼 없음·콘솔 이동만). */
@@ -8141,7 +8143,7 @@ export interface InspectorRun {
   id: string;
   seq: number;
   groupKeys: string[];
-  status: 'running' | 'done' | 'failed';
+  status: 'running' | 'done' | 'failed' | 'cancelled';
   summary: Partial<Record<InspectorStatus, number>>;
   requestedBy: string | null;
   startedAt: string | null;

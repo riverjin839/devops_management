@@ -109,7 +109,7 @@ function Timeline({ n, range }: { n: NodeHealthNode; range: NodeHealthOverview }
   );
 }
 
-const KIND_LABEL: Record<NodeHealthEvent['kind'], string> = { opened: '발생', raised: '악화', eased: '완화', closed: '복구', changed: '변경' };
+const KIND_LABEL: Record<NodeHealthEvent['kind'], string> = { opened: '발생', raised: '악화', eased: '완화', closed: '복구', removed: '노드 제거', changed: '변경' };
 
 function EventPanel({ clusterId, node, onAll, onMetric }: {
   clusterId: string; node: NodeHealthNode | undefined; onAll: () => void; onMetric: (node: string, metric: string) => void;
@@ -149,7 +149,7 @@ function EventPanel({ clusterId, node, onAll, onMetric }: {
                   <td className={cn(SHEET_TD_TOP, 'whitespace-nowrap text-xs tabular-nums text-muted-foreground')}>{stamp(e.at)}</td>
                   {!node && <td className={cn(SHEET_TD_TOP, 'whitespace-nowrap')}>{e.node}</td>}
                   <td className={cn(SHEET_TD_TOP, 'whitespace-nowrap', e.level !== 'info' && levelText(e.level))}>{KIND_LABEL[e.kind]}{e.level !== 'info' && <LevelSr level={e.level} />}</td>
-                  <td className={SHEET_TD_TOP}>{problemName(e)}{e.kind !== 'closed' && <div className="text-xs text-muted-foreground">{e.detail}</div>}</td>
+                  <td className={SHEET_TD_TOP}>{problemName(e)}{e.kind !== 'closed' && e.kind !== 'removed' && <div className="text-xs text-muted-foreground">{e.detail}</div>}</td>
                   <td className={cn(SHEET_TD_TOP, 'text-right')}>
                     {e.alertedAt && <Bell className="inline h-3.5 w-3.5 text-muted-foreground" role="img" aria-label={`알림 보냄 ${stamp(e.alertedAt)}`}><title>{`알림 보냄 ${stamp(e.alertedAt)}`}</title></Bell>}
                   </td>

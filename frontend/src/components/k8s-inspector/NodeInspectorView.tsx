@@ -8,6 +8,7 @@ import { FileJson, FileText, Play, RotateCcw, ScanSearch, ShieldCheck, Square } 
 import { pickParam, useUrlParams } from '@/hooks/useUrlParams';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useAuthStore } from '@/stores/authStore';
+import { useRunCancel } from '@/hooks/useRunCancel';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
 import {
   useAckNodeInspectRun, useInvalidateNodeInspector, useLatestNodeInspectRun, useNodeInspectChecks,
@@ -81,11 +82,13 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   // 실행
   const runLog = useRunLog();
   const abortRef = useRef<AbortController | null>(null);
+  const [runId, setRunId] = useState<string | null>(null);
   const [liveSteps, setLiveSteps] = useState<InspectStep[] | null>(null);
   const [streamed, setStreamed] = useState<NodeInspectRun | null>(null);
 
   // 클러스터를 바꾸면 이전 클러스터의 실행 결과·단계를 지운다.
   useEffect(() => {
+    abortRef.current?.abort();
     setStreamed(null); setLiveSteps(null); setGroups([]); resetSsh();
   }, [clusterId, resetSsh]);
 
@@ -106,12 +109,16 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   // 업그레이드 전 게이트 — 보고 있는 실행이 업그레이드 전일 때만(실패 0 · 경고 확인 · 제한 시간 안).
   const gateQ = useNodeInspectGate(clusterId, 'preupgrade', shown?.id ?? null,
     !!shown && shown.mode === 'preupgrade' && shown.status === 'done');
-  const running = runLog.running;
-  const rail = railSteps(running ? liveSteps : shown?.steps);
+  const latest = latestQ.data;
+  const running = runLog.running || latest?.status === 'running';
+  const { stop, stopping } = useRunCancel(runLog.running ? runId : latest?.status === 'running' ? latest.id : null,
+    (id) => nodeInspectorApi.cancelRun(clusterId, id));
+  const rail = railSteps(runLog.running ? liveSteps : shown?.steps);
 
   const start = async () => {
     const ac = new AbortController();
     abortRef.current = ac;
+    setRunId(null);
     setLiveSteps(STEP_DEFS.map(([name, label]) => ({ name, label, status: 'pending' })));
     setParams({ run: null });
     const res = await streamLogged<{ run: NodeInspectRun }>(runLog, {
@@ -126,6 +133,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
       },
       signal: ac.signal,
       onEvent: (evt) => {
+        if (evt.type === 'run') setRunId(String(evt.id));
         if (evt.type !== 'step') return;
         const name = String(evt.name ?? '') as InspectStep['name'];
         setLiveSteps((prev) => (prev ?? []).map((s) => (s.name === name
@@ -138,7 +146,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
     if (res.ok) {
       setStreamed(res.data.run);
       setLiveSteps(null);
-      if (res.data.run.status !== 'done') toast.error('노드 인스펙터 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
+      if (res.data.run.status === 'failed') toast.error('노드 인스펙터 실행 실패', res.data.run.error || '서버가 사유 없이 실행을 끝냈습니다');
     } else if (!res.aborted) {
       const msg = res.error instanceof Error && !('response' in res.error) ? res.error.message : formatApiError(res.error);
       toast.error('노드 인스펙터 실행 실패', msg);
@@ -202,7 +210,7 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
         description="왼쪽 실행 조건을 정하고 「인스펙터 실행」을 누르세요." />;
     }
     if (shown.status !== 'done') {
-      return <EmptyState compact icon={ScanSearch} title={shown.status === 'running' ? '실행 중' : '실행 실패'}
+      return <EmptyState compact icon={ScanSearch} title={{ running: '실행 중', cancelled: '중지됨', failed: '실행 실패' }[shown.status]}
         description={shown.error ?? undefined} />;
     }
     if (tab === 'nodes') return <NodesTab rows={shown.nodes ?? []} />;
@@ -270,10 +278,10 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
         {/* 실행 바 — 스크롤과 무관하게 항상 보인다. 조회형이라 확인 없이 실행. */}
         <div className="border-t border-border p-3 space-y-2">
           {running ? (
-            <button type="button" onClick={() => abortRef.current?.abort()}
-              title="진행 따라가기 중지 — 서버 쪽 검사는 끝까지 진행된다"
-              className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-xl">
-              <Square className="w-4 h-4 fill-current" aria-hidden /> 중지
+            <button type="button" onClick={() => void stop()} disabled={!canOperate || stopping || (runLog.running && !runId)}
+              title={withHint('서버 실행 중지')}
+              className="w-full flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold bg-secondary hover:bg-secondary/80 text-foreground border border-border rounded-xl disabled:opacity-50">
+              <Square className="w-4 h-4 fill-current" aria-hidden /> {stopping ? '중지 중' : '중지'}
             </button>
           ) : (
             <button type="button" onClick={() => { void start(); }}

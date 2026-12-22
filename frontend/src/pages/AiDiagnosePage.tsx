@@ -1,4 +1,4 @@
-// AI 진단 — 클러스터 하나의 최신 점검 결과(매트릭스·심층 점검·노드 인스펙터)를 등록된 LLM 이 이슈로 묶고
+// AI 진단 — 클러스터 하나의 최신 점검 결과(매트릭스·심층 점검·노드·K8S 인스펙터)를 등록된 LLM 이 이슈로 묶고
 // 원인·조치 가이드를 추천한다. K8s 클러스터 허브 ▸ 점검 ▸ AI 진단(`/inspect/clusters/:clusterId/ai-diagnose`).
 // 분석 전용 — 가이드의 변경 단계는 실행하지 않고 복사·콘솔 이동만 준다.
 // 배치(DESIGN_SYSTEM §12.6.1): 좌 분석 범위(≤320px, 하단 고정 실행 바) / 우 상단 실행 로그 / 우 하단 이슈.
@@ -29,7 +29,7 @@ import { FindingCard } from '@/components/llm-ops';
 import type { LlmOpsFinding, LlmOpsFindingState, LlmOpsRun, LlmOpsSeverity, LlmOpsSourceKey } from '@/types';
 
 const SOURCES: ReadonlyArray<readonly [LlmOpsSourceKey, string]> = [
-  ['matrix', '점검 매트릭스'], ['deep', '심층 점검'], ['node', '노드 인스펙터'],
+  ['matrix', '점검 매트릭스'], ['deep', '심층 점검'], ['node', '노드 인스펙터'], ['inspector', 'K8S 인스펙터'],
 ];
 const WINDOWS: ReadonlyArray<readonly [string, string]> = [['6', '6시간'], ['24', '24시간'], ['72', '3일'], ['168', '7일']];
 const SEVERITIES: ReadonlyArray<readonly [LlmOpsSeverity, string]> = [['critical', '심각만'], ['warning', '경고 이상'], ['info', '전부']];

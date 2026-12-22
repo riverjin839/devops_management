@@ -15,7 +15,7 @@ VALUE_LIMITS = (1, 10000)
 
 RULES: dict[str, dict[str, Any]] = {
     "heartbeat": {"name": "에이전트 무응답", "unit": "회", "warn": 3, "crit": 5,
-                  "help": "보고 주기를 연달아 몇 번 놓쳤는지. 주기가 15초면 3회는 45초입니다."},
+                  "help": "보고 주기를 연달아 몇 번 놓쳤는지. 주기가 15초면 3회는 45초입니다. 모든 노드가 한꺼번에 끊기면 PEP 수신 문제로 보고 한 건만 알립니다."},
     "k8s": {"name": "K8S NotReady", "unit": "분", "warn": None, "crit": 1,
             "help": "K8S 가 노드를 Ready 로 보지 않은 시간."},
     "agent": {"name": "에이전트 없음", "unit": "분", "warn": 10, "crit": None,

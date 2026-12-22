@@ -53,11 +53,48 @@ def test_judge_statuses_and_names():
     same = EV.judge([{"name": "x", "raw": "5.14"}, {"name": "y", "raw": "5.14"}, {"name": "z", "raw": "6.1"}],
                     parse_kind="first_line", parse_arg=None, op="same", expected=None, severity="warn")
     assert same["status"] == "warn" and [n["name"] for n in same["nodes"]] == ["z"]
-    named = EV.judge([{"name": "c", "raw": {"items": [{"p": "Running"}, {"p": "Failed"}]}, "names": ["a", "b"]}],
+    named = EV.judge([{"name": "c", "raw": {"items": [{"n": "a", "p": "Running"}, {"n": "b", "p": "Failed"}]}, "name_path": "items[*].n"}],
                      parse_kind="json_path", parse_arg="items[*].p", op="in", expected="Running,Succeeded",
                      severity="fail")
     assert named["status"] == "fail" and named["nodes"][0]["name"] == "b"
     assert EV.condition_text("first_number", None, "le", "85") == "첫 숫자 ≤ 85"
+
+
+def _nodes(*ready):
+    """(이름, Ready 값 또는 None=조건 없음)"""
+    return {"items": [{"metadata": {"name": n}, "status": {"conditions": [{"type": "Ready", "status": r}] if r else []}} for n, r in ready]}
+
+
+READY = "items[*].status.conditions[?(@.type=='Ready')].status"
+NAMES = "items[*].metadata.name"
+
+
+def _ready(raw, **kw):
+    return EV.judge([{"name": "c", "raw": raw, "name_path": NAMES}],
+                    **{"parse_kind": "json_path", "parse_arg": READY, "op": "eq", "expected": "True", "severity": "fail", **kw})
+
+
+def test_missing_value_belongs_to_its_own_item():
+    r = _ready(_nodes(("a", None), ("b", "True"), ("c", "False")))
+    assert r["status"] == "fail" and [(n["name"], n["value"]) for n in r["nodes"]] == [("a", "(빈 값)"), ("c", "False")]
+    assert _ready(_nodes(("a", None)))["status"] == "error"        # 아무도 값이 없으면 경로가 틀린 것이다
+    assert _ready({"items": []})["status"] == "error"
+
+
+def test_names_follow_a_filtered_value_path():
+    raw = {"items": [{"k": "x", "metadata": {"name": "a"}, "v": 1}, {"k": "y", "metadata": {"name": "b"}, "v": 9}]}
+    r = _ready(raw, parse_arg="items[?(@.k=='y')].v", op="le", expected="5")
+    assert [n["name"] for n in r["nodes"]] == ["b"]
+
+
+def test_one_unreadable_value_does_not_hide_other_failures():
+    obs = [{"name": "a", "raw": "N/A"}, {"name": "b", "raw": "97%"}, {"name": "c", "raw": "10%"}]
+    kw = {"parse_kind": "first_line", "parse_arg": None, "op": "le", "expected": "85", "severity": "fail"}
+    r = EV.judge(obs, **kw)
+    assert r["status"] == "fail" and {(n["name"], n["status"]) for n in r["nodes"]} == {("a", "error"), ("b", "fail")}
+    assert EV.judge([obs[0], obs[2]], **kw)["status"] == "warn"
+    assert EV.judge(obs[:1], **kw)["status"] == "error"
+    assert EV.judge(obs, **{**kw, "expected": "없음"})["status"] == "error"
 
 
 # ── 실행기 검사 ──────────────────────────────────────────────────────────────
@@ -100,6 +137,40 @@ def test_default_items_are_valid():
             assert i["parse"] in EV.PARSES and i["op"] in EV.OPS, i["key"]
     for stage in CAT.STAGE_GROUPS:
         assert any(stage in i["groups"] for i in items), stage
+
+
+def _default(key):
+    return next(i for i in CAT.DEFAULT_ITEMS if i["key"] == key)
+
+
+def _judge_default(key, observation):
+    it = _default(key)
+    return EV.judge([observation], parse_kind=it["parse"], parse_arg=it["parse_arg"], op=it["op"], expected=it["expected"],
+                    severity=it["severity"])
+
+
+def test_crashloop_pod_fails_kube_system_item():
+    def pod(name, ready):
+        return {"metadata": {"name": name}, "status": {"phase": "Running", "conditions": [
+            {"type": "PodScheduled", "status": "True"}, {"type": "Ready", "status": ready}]}}
+
+    spec = _default("core.kube_system")["spec"]
+    r = _judge_default("core.kube_system", {"name": "c", "raw": {"items": [pod("dns", "True"), pod("proxy", "False")]},
+                                            "name_path": spec["name_path"]})
+    assert r["status"] == "fail" and [n["name"] for n in r["nodes"]] == ["proxy"]
+
+
+@pytest.mark.parametrize("dmesg,expected", [
+    ("echo 'sda: I/O error'; echo 'ok 5'", "warn"),
+    ("echo 'ok 5'", "pass"),
+    ("echo 'dmesg: read kernel buffer failed 1' >&2; return 1", "error"),
+])
+def test_unreadable_kernel_log_is_not_a_pass(dmesg, expected):
+    import subprocess
+
+    cmd = _default("hw.disk_io_error")["spec"]["command"]
+    out = subprocess.run(["bash", "-c", f"dmesg() {{ {dmesg}; }}; {cmd}"], capture_output=True, text=True, timeout=10)
+    assert _judge_default("hw.disk_io_error", {"name": "n", "raw": out.stdout + out.stderr, "rc": out.returncode})["status"] == expected
 
 
 def test_k8s_get_reads_body_from_real_client(monkeypatch):
@@ -306,6 +377,44 @@ def test_day3_hint_updated_only_when_untouched(db):
         db.commit()
 
 
+def test_wrong_old_defaults_are_replaced_once(db):
+    from app.models.app_setting import AppSetting
+    from app.models.inspector import InspectorItem
+
+    CAT.seed_defaults(db)
+    keys = list(CAT._REPLACED)
+    rows = {k: db.query(InspectorItem).filter(InspectorItem.key == k).one() for k in keys}
+
+    def forget():
+        row = db.query(AppSetting).filter(AppSetting.key == CAT.SEEDED_KEY).one()
+        row.value = [v for v in row.value if not v.startswith("replaced:")]
+
+    def back_to_old():
+        for k, old in CAT._REPLACED.items():
+            for f, v in old.items():
+                setattr(rows[k], f, v)
+        db.commit()
+
+    try:
+        forget()
+        back_to_old()
+        CAT.seed_defaults(db)
+        for k in keys:
+            assert (rows[k].spec, rows[k].parse_arg, rows[k].hint) == tuple(_default(k)[f] for f in ("spec", "parse_arg", "hint"))
+        back_to_old()                                       # 일부러 되돌린 값은 다시 바꾸지 않는다
+        CAT.seed_defaults(db)
+        assert rows["core.kube_system"].op == "in"
+        forget()
+        rows["core.kube_system"].expected = "Running"       # 운영자가 고친 항목
+        db.commit()
+        CAT.seed_defaults(db)
+        assert (rows["core.kube_system"].op, rows["core.kube_system"].expected) == ("in", "Running")
+    finally:
+        forget()
+        back_to_old()
+        CAT.seed_defaults(db)
+
+
 def test_groups_and_executors(db, client_for):
     from app.models.inspector import InspectorGroup, InspectorItem
 
@@ -332,3 +441,134 @@ def test_groups_and_executors(db, client_for):
         from app.models.app_setting import AppSetting
         db.query(AppSetting).filter(AppSetting.key == "inspector.executors").delete(synchronize_session=False)
         db.commit()
+
+
+# ── 중지·동시 실행·재시작 ────────────────────────────────────────────────────
+
+def _run_row(db, cluster, **over):
+    from app.models.inspector import InspectorRun
+
+    row = InspectorRun(**{"cluster_id": cluster.id, "seq": 1, "item_keys": ["os.swap_off"], "status": "running", **over})
+    db.add(row)
+    db.commit()
+    return row
+
+
+def test_cancel_stops_server_side_run_and_keeps_old_results(db, cluster, client_for, fakes, monkeypatch):
+    import threading
+    import time
+
+    from app.models.inspector import InspectorResult, InspectorRun
+    from app.services.node_inspector import ssh_collect as SSH
+
+    db.add(InspectorResult(cluster_id=cluster.id, item_key="os.swap_off", status="pass", value="직전"))
+    db.commit()
+    started, closed = threading.Event(), threading.Event()
+
+    class Conn:
+        close = staticmethod(closed.set)
+
+    def hang(node, host, creds, script_text, watch=None, **kw):
+        watch.attach(Conn)
+        started.set()
+        assert closed.wait(20), "중지해도 접속이 끊기지 않음"
+        return {"node": node, "ok": False, "error": "연결 끊김"}
+
+    monkeypatch.setattr(SSH, "collect_node", hang)
+    op = client_for("operator")
+    base = f"/api/v1/inspector/clusters/{cluster.id}"
+    codes = []
+
+    def stop():
+        started.wait(20)
+        run_id = db.query(InspectorRun.id).filter(InspectorRun.cluster_id == cluster.id).scalar()
+        codes.append(op.post(f"{base}/runs", json={"item_keys": ["k8s.readyz"]}).status_code)
+        codes.append(op.post(f"{base}/runs/{run_id}/cancel").status_code)
+
+    t = threading.Thread(target=stop)
+    t.start()
+    t0 = time.monotonic()
+    evts = _sse(op.post(f"{base}/runs", json={"item_keys": ["k8s.readyz", "os.swap_off"], "ssh": {"username": "ops", "password": "pw"}}))
+    t.join()
+    assert codes == [409, 200] and time.monotonic() - t0 < 10
+    assert evts[0]["type"] == "run" and evts[0]["seq"] == 1
+    run = evts[-1]["result"]["run"]
+    assert evts[0]["id"] == run["id"] and run["status"] == "cancelled" and run["error"] is None
+    assert [r["key"] for r in run["results"]] == ["k8s.readyz"]       # 끝난 실행기 결과만
+    assert not [e for e in evts if e["type"] == "log" and e["level"] in ("warn", "error")]
+    db.expire_all()
+    assert db.query(InspectorResult).filter_by(cluster_id=cluster.id, item_key="os.swap_off").one().value == "직전"
+    assert op.post(f"{base}/runs/{run['id']}/cancel").json() == {"status": "cancelled"}
+
+
+def test_concurrent_create_gives_one_run_per_cluster(db, cluster):
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.database import SessionLocal
+    from app.models import Cluster
+    from app.services.inspector import service as SVC
+
+    cid = cluster.id
+
+    def create(_):
+        with SessionLocal() as s:
+            try:
+                return SVC.create_run(s, s.get(Cluster, cid), [], [], "t", {}).seq
+            except SVC.InspectorError as e:
+                return e.status
+
+    with ThreadPoolExecutor(8) as pool:
+        assert sorted(pool.map(create, range(8))) == [1] + [409] * 7
+
+
+def test_run_left_by_dead_process_is_closed(db, cluster, client_for):
+    from datetime import datetime, timedelta
+
+    now = datetime.utcnow()
+    dead = _run_row(db, cluster, started_at=now - timedelta(minutes=5), heartbeat_at=now - timedelta(minutes=3))
+    alive = _run_row(db, cluster, seq=2, started_at=now - timedelta(hours=2), heartbeat_at=now)
+    items = client_for("operator").get(f"/api/v1/inspector/clusters/{cluster.id}/runs").json()["items"]
+    got = {i["seq"]: (i["status"], bool(i["error"]), bool(i["finished_at"])) for i in items}
+    assert got == {dead.seq: ("failed", True, True), alive.seq: ("running", False, False)}
+
+
+def test_ansible_stops_with_its_children(tmp_path):
+    import os
+    import time
+
+    from app.services.run_control import RunCancelled, RunWatch
+
+    class WhenStarted(RunWatch):
+        """자식 프로세스가 뜨면 중지 요청이 온 것으로 본다."""
+        cancelled = property(lambda self: pid.exists() and bool(pid.read_text()), lambda self, v: None)
+
+    pid = tmp_path / "pid"
+    fake = tmp_path / "ansible-playbook"
+    fake.write_text(f"#!/bin/bash\nsleep 60 &\necho $! > {pid}\nwait\n")
+    fake.chmod(0o755)
+    creds = NS(username="root", port=22, password=None, private_key="k", use_sudo=False)
+    ctx = EX.RunCtx(None, NS(name="c"), {}, lambda *_: None, creds, WhenStarted(None, None))
+    t0 = time.monotonic()
+    with pytest.raises(RunCancelled):
+        EX._ansible_once(ctx, {"forks": 1, "timeout": 50}, str(fake), NS(key="x"), [{"command": "true"}], {"n1": {}}, "T")
+    assert time.monotonic() - t0 < 20
+    stat = f"/proc/{int(pid.read_text())}/stat"
+    assert not os.path.exists(stat) or open(stat).read().split(")")[1].split()[0] == "Z"
+
+
+@pytest.mark.parametrize("status,verdict,value", [({}, "fail", "0"), ({"readyReplicas": 1}, "fail", "1"), ({"readyReplicas": 2}, "pass", "2")])
+def test_zero_ready_replicas_is_a_failure(status, verdict, value):
+    d = next(i for i in CAT.DEFAULT_ITEMS if i["key"] == "core.coredns")
+    r = EV.judge([{"name": "c", "raw": {"status": status}, "rc": 0}], parse_kind=d["parse"], parse_arg=d["parse_arg"], op=d["op"],
+                 expected=d["expected"], severity=d["severity"])
+    assert r["status"] == verdict and value in r["value"]
+
+
+def test_missing_path_is_still_a_collection_error():
+    for raw, arg in (({"status": {}}, "status.phase"), ({"spec": {}}, "spec.replicas"), ({}, "status.readyReplicas")):
+        assert EV.judge([{"name": "c", "raw": raw, "rc": 0}], parse_kind="json_path", parse_arg=arg, op="ge", expected="1",
+                        severity="fail")["status"] == "error"
+    listed = {"items": [{"metadata": {"name": "a"}, "status": {}}, {"metadata": {"name": "b"}, "status": {"readyReplicas": 3}}]}
+    r = EV.judge([{"name": "c", "raw": listed, "rc": 0, "name_path": "items[*].metadata.name"}], parse_kind="json_path",
+                 parse_arg="items[*].status.readyReplicas", op="ge", expected="1", severity="fail")
+    assert [(n["name"], n["value"]) for n in r["nodes"]] == [("a", "0")]

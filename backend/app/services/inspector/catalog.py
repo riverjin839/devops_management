@@ -100,8 +100,10 @@ DEFAULT_ITEMS: list[dict[str, Any]] = [
     _bash("hw.mem", "메모리(GiB)", "hw", "awk '/MemTotal/{printf \"%d\", $2/1048576}' /proc/meminfo",
           "first_number", "ge", "8", ["day0", "prejoin"], "설계 최소 메모리 이상이면 통과."),
     _bash("hw.disk_io_error", "디스크 I/O 오류", "hw",
-          "dmesg 2>/dev/null | grep -ciE 'I/O error|medium error' || true", "first_number", "eq", "0",
-          ["day2", "regular"], "커널 로그의 디스크 I/O 오류 줄 수.", severity="warn"),
+          "if log=$(dmesg 2>/dev/null); then printf '%s\\n' \"$log\" | grep -ciE 'I/O error|medium error'; "
+          "else echo 'dmesg 를 읽지 못함 — root 권한 필요'; fi", "first_number", "eq", "0",
+          ["day2", "regular"], "커널 로그의 디스크 I/O 오류 줄 수. 커널 로그를 읽을 권한이 없으면 수집 실패로 남는다.",
+          severity="warn"),
     # ── Ansible · 노드 ──
     _ansible("os.kernel_same", "커널 버전 일치", "linux",
              "- name: kernel\n  ansible.builtin.command: uname -r\n  changed_when: false\n",
@@ -126,15 +128,27 @@ DEFAULT_ITEMS: list[dict[str, Any]] = [
     _api("k8s.pending_pods", "Pending Pod", "k8s", "/api/v1/pods?fieldSelector=status.phase%3DPending",
          "count", "items", "eq", "0", ["day2", "regular"], "스케줄되지 못한 Pod 가 없으면 통과.", severity="warn"),
     # ── 코어 서비스 (K8S API) ──
-    _api("core.kube_system", "kube-system Pod 정상", "core", "/api/v1/namespaces/kube-system/pods", "json_path",
-         "items[*].status.phase", "in", "Running,Succeeded", ["day1", "day2", "regular"],
-         "kube-system Pod 가 모두 Running·Succeeded 면 통과.", name_path=_NODE_NAMES),
+    # phase 는 CrashLoopBackOff 여도 Running 이다 — 컨테이너까지 보는 Ready 조건으로 판정한다.
+    _api("core.kube_system", "kube-system Pod 정상", "core",
+         "/api/v1/namespaces/kube-system/pods?fieldSelector=status.phase%21%3DSucceeded", "json_path",
+         "items[*].status.conditions[?(@.type=='Ready')].status", "eq", "True", ["day1", "day2", "regular"],
+         "kube-system Pod 의 Ready 조건이 모두 True 면 통과. 끝난 Job Pod 는 빼고 본다.", name_path=_NODE_NAMES),
     _api("core.coredns", "CoreDNS 준비", "core", "/apis/apps/v1/namespaces/kube-system/deployments/coredns",
          "json_path", "status.readyReplicas", "ge", "2", ["day1", "day2"], "CoreDNS 준비 복제본 수."),
     _api("core.metrics_server", "metrics-server 준비", "core",
          "/apis/apps/v1/namespaces/kube-system/deployments/metrics-server", "json_path", "status.readyReplicas",
          "ge", "1", ["day1", "day2"], "kubectl top·HPA 가 쓰는 metrics-server 준비 복제본 수.", severity="warn"),
 ]
+
+# 판정이 틀렸던 옛 기본값 — 이미 설치된 곳에서 이 값 그대로인 항목만 지금 기본값으로 한 번 바꾼다(고친 항목은 둔다).
+_REPLACED: dict[str, dict[str, Any]] = {
+    "hw.disk_io_error": {
+        "spec": {"command": "dmesg 2>/dev/null | grep -ciE 'I/O error|medium error' || true"},
+        "parse": "first_number", "parse_arg": None, "op": "eq", "expected": "0"},
+    "core.kube_system": {
+        "spec": {"path": "/api/v1/namespaces/kube-system/pods", "name_path": _NODE_NAMES},
+        "parse": "json_path", "parse_arg": "items[*].status.phase", "op": "in", "expected": "Running,Succeeded"},
+}
 
 # 라이프사이클 판정기 → Python 내장 판정기 항목. (lifecycle key, 영역) — 판정 내용·기준 값은 lifecycle 카탈로그에서.
 _LIFECYCLE_BUILTINS: dict[str, str] = {
@@ -252,6 +266,21 @@ def _seeded(db: Session) -> tuple[Any, set[str]]:
     return row, set(row.value or []) if row and isinstance(row.value, list) else set()
 
 
+def _replace_old_defaults(db: Session, seeded: set[str]) -> None:
+    from app.models.inspector import InspectorItem
+
+    current = {s["key"]: s for s in DEFAULT_ITEMS}
+    for key, old in _REPLACED.items():
+        mark = "replaced:" + key
+        if mark in seeded:
+            continue
+        seeded.add(mark)
+        it = db.query(InspectorItem).filter(InspectorItem.key == key).first()
+        if it is not None and all(getattr(it, f) == v for f, v in old.items()):
+            for f in (*old, "hint"):
+                setattr(it, f, current[key][f])
+
+
 def seed_defaults(db: Session) -> int:
     """없는 기본 그룹·항목만 넣는다(지운 기본 항목은 되살리지 않음)."""
     from app.models.app_setting import AppSetting
@@ -274,6 +303,7 @@ def seed_defaults(db: Session) -> int:
             db.add(InspectorItem(**spec, origin="builtin", enabled=True, sort_order=(i + 1) * 10))
             added += 1
         seeded.add(spec["key"])
+    _replace_old_defaults(db, seeded)
     if row:
         row.value = sorted(seeded)
     else:
