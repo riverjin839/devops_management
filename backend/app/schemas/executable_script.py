@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.services.ssh_session import SshPassword
+
 ScriptKind = Literal["python", "ansible_playbook", "shell"]
 
 
@@ -97,7 +99,7 @@ class ScriptTestRunTarget(BaseModel):
     port: int = 22
     username: str = "root"
     # 절대 저장되지 않음 — 요청 처리 중에만 사용(기존 SSH 수집 모달들과 동일 원칙).
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
     cluster_id: Optional[UUID] = None
 

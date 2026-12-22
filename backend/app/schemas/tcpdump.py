@@ -2,6 +2,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
+from app.services.ssh_session import SshPassword
+
 
 class TcpdumpCaptureRequest(BaseModel):
     cluster_id: UUID | None = None
@@ -10,7 +12,7 @@ class TcpdumpCaptureRequest(BaseModel):
     host: str = Field(..., min_length=1, max_length=253)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
 
     interface: str = Field(..., min_length=1, max_length=40,
@@ -48,7 +50,7 @@ class TcpdumpInterfacesRequest(BaseModel):
     host: str = Field(..., min_length=1, max_length=253)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     connect_timeout: int = Field(default=6, ge=1, le=30)
 
@@ -102,7 +104,7 @@ class TcpdumpSshAuth(BaseModel):
     """자격증명 — 요청에만, 모든 노드에 같은 계정으로 붙는다. 저장하지 않는다."""
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     connect_timeout: int = Field(default=8, ge=1, le=60)
 

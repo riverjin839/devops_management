@@ -2,9 +2,10 @@
 import { useId } from 'react';
 import { InfoHint, SegTabs } from '@/components/common';
 import { Input, Select, Textarea } from '@/components/ui/input';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 import type { NodeSummary } from '@/services/api';
 import type { TcpdumpOptions, TcpdumpTestSpec } from '@/types';
-import { LABEL, minDuration, nodeIp, type TcpdumpSetup } from './setup';
+import { LABEL, minDuration, nodeIp, type SshLogin, type TcpdumpSetup } from './setup';
 
 const METHODS = [['nc', 'nc'], ['curl', 'curl'], ['custom', '직접']] as const;
 const TARGET: Record<TcpdumpTestSpec['method'], { label: string; placeholder: string; hint: string }> = {
@@ -19,12 +20,13 @@ const DIRECT = '__direct';
 
 interface Props {
   setup: TcpdumpSetup;
+  login: SshLogin;
   nodes: NodeSummary[];
   nodesLoading: boolean;
   onChange: (patch: Partial<TcpdumpSetup>) => void;
 }
 
-export function StepCall({ setup, nodes, nodesLoading, onChange }: Props) {
+export function StepCall({ setup, login, nodes, nodesLoading, onChange }: Props) {
   const fid = useId();
   const f = (k: string) => `${fid}-${k}`;
   const { spec, senderHost } = setup;
@@ -100,8 +102,8 @@ export function StepCall({ setup, nodes, nodesLoading, onChange }: Props) {
       <div className="grid gap-3 sm:grid-cols-[1fr_80px_auto_1.5fr] sm:items-start">
         <div className="space-y-1">
           <label htmlFor={f('user')} className={LABEL}>SSH 사용자<InfoHint text="모든 노드에 같은 계정으로 붙는다 — tcpdump 를 비밀번호 없는 sudo 로 실행할 수 있어야 한다" /></label>
-          <Input id={f('user')} value={setup.username} className="h-8 w-full font-mono text-sm"
-            onChange={(e) => onChange({ username: e.target.value })} />
+          <Input id={f('user')} value={login.username} className="h-8 w-full font-mono text-sm"
+            onChange={(e) => login.setUsername(e.target.value)} />
         </div>
         <div className="space-y-1">
           <label htmlFor={f('port')} className={LABEL}>포트</label>
@@ -114,10 +116,10 @@ export function StepCall({ setup, nodes, nodesLoading, onChange }: Props) {
             options={[['password', '비밀번호'], ['key', '개인키']]} />
         </div>
         <div className="space-y-1">
-          <label htmlFor={f('cred')} className={LABEL}>{setup.authMode === 'password' ? '비밀번호' : '개인키'}</label>
+          <label htmlFor={f('cred')} className={LABEL}>{setup.authMode === 'password' ? '비밀번호' : '개인키'}<InfoHint text={SSH_KEEP_NOTE} /></label>
           {setup.authMode === 'password' ? (
-            <Input id={f('cred')} type="password" autoComplete="off" value={setup.password} className="h-8 w-full font-mono text-sm"
-              onChange={(e) => onChange({ password: e.target.value })} />
+            <Input id={f('cred')} type="password" autoComplete="off" value={login.password} className="h-8 w-full font-mono text-sm"
+              onChange={(e) => login.setPassword(e.target.value)} />
           ) : (
             <Textarea id={f('cred')} rows={2} spellCheck={false} value={setup.privateKey} className="w-full font-mono text-xs"
               placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" onChange={(e) => onChange({ privateKey: e.target.value })} />

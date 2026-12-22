@@ -1,4 +1,5 @@
-// TCPDUMP 설정 — 마법사가 채우고 화면이 「다시 실행」에 다시 쓴다. 자격증명은 메모리에만 있고 프리셋에 들어가지 않는다.
+// TCPDUMP 설정 — 마법사가 채우고 화면이 「다시 실행」에 다시 쓴다. 개인키는 메모리에만 있고 프리셋에 들어가지 않는다.
+import type { useSshLogin } from '@/hooks/useSshLogin';
 import type { NodeSummary } from '@/services/api';
 import type { TcpdumpCandidate, TcpdumpMultiSpec, TcpdumpPoint, TcpdumpRole, TcpdumpSshAuth, TcpdumpTestSpec } from '@/types';
 
@@ -11,12 +12,12 @@ export interface TcpdumpSetup {
   /** 테스트를 보내는 노드 — 이름은 `spec.test.sender` */
   senderHost: string;
   maxNodes: number;
-  username: string;
   sshPort: number;
   authMode: 'password' | 'key';
-  password: string;
   privateKey: string;
 }
+
+export type SshLogin = ReturnType<typeof useSshLogin>;
 
 export const EMPTY_SETUP: TcpdumpSetup = {
   spec: {
@@ -24,12 +25,12 @@ export const EMPTY_SETUP: TcpdumpSetup = {
     test: { method: 'nc', sender: '', target: '', count: 5, gap: 1, sport: 40000 },
     options: { proto: 'tcp', extraFilter: '', duration: 120, packets: 2000, snaplen: 128 },
   },
-  senderHost: '', maxNodes: 50, username: 'root', sshPort: 22, authMode: 'password', password: '', privateKey: '',
+  senderHost: '', maxNodes: 50, sshPort: 22, authMode: 'password', privateKey: '',
 };
 
-export const authOf = (s: TcpdumpSetup): TcpdumpSshAuth => ({
-  port: s.sshPort, username: s.username,
-  ...(s.authMode === 'password' ? { password: s.password } : { privateKey: s.privateKey }),
+export const authOf = (s: TcpdumpSetup, login: SshLogin): TcpdumpSshAuth => ({
+  port: s.sshPort, username: login.username,
+  ...(s.authMode === 'password' ? { password: login.password } : { privateKey: s.privateKey }),
 });
 
 /** 호출마다 최대 5초 + 간격 — 캡처가 호출보다 먼저 끝나지 않게(서버 검사와 같은 식). */

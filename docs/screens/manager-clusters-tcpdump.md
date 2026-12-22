@@ -1,11 +1,11 @@
-# TCPDUMP (`/manager/clusters/:clusterId/tcpdump` · `/tcpdump`)
+# TCPDUMP (`/inspect/clusters/:clusterId/tcpdump` · `/tcpdump`)
 
 > 화면 명세 — 그룹 「서버·인프라 / 네트워크 / 스토리지」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> 허브 콘솔 탭 뷰(2026-12-19). `/tcpdump` 는 이 뷰로 redirect, 접근 권한 키는 `/tcpdump`. 옛 「패킷 흐름 분석」의 노드 한 곳 캡처도 여기로 옮겼다(D-272). 설계 `docs/02-design/drop-trace/README.md`.
+> K8S 점검의 탭(2026-12-22, D-303 — 그 전엔 콘솔 탭). `/tcpdump` 는 이 뷰로 redirect, 접근 권한 키는 `/tcpdump`. 옛 「패킷 흐름 분석」의 노드 한 곳 캡처도 여기로 옮겼다(D-272). 설계 `docs/02-design/drop-trace/README.md`.
 
 - **파일**: `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/{SetupWizard,StepCall,StepTargets,StepExtra,CaptureConsole,CaptureGrid,CallsSheet,CommandsSheet,TcpdumpPanel}.tsx`·`setup.ts`, `hooks/useTcpdumpSession.ts`).
-- **목적 / UX**: 테스트 호출을 정하면 패킷이 지난 노드를 찾아 추천하고, 고른 대상마다 창을 띄워 동시에 캡처하면서 호출마다 어느 지점까지 갔는지 판정한다 — "node-b → api-b 구간 유실"(D-303).
+- **목적 / UX**: 테스트 호출을 정하면 패킷이 지난 노드를 찾아 추천하고, 고른 대상마다 창을 띄워 동시에 캡처하면서 호출마다 어느 지점까지 갔는지 판정한다 — "node-b → api-b 구간 유실"(D-305).
 - **UI 구성**: 머리 오른쪽 「캡처 방식」 = **여러 지점**(아래) | **노드 한 곳**(`TcpdumpPanel` — 노드 하나에 붙어 인터페이스 고르기·BPF 필터 프리셋·시간·패킷 수로 1회 캡처, 패킷 표).
   - **캡처 설정**(팝업 마법사 4단계)
     1. **호출** — 위치(K8S 노드 | 직접 입력) · 명령(nc·curl·직접) · 횟수·간격·출발 포트 · SSH 접속 · 접힌 캡처 옵션 · 프리셋. 「테스트」 또는 탐색 없이 「직접 고르기」.
@@ -24,6 +24,6 @@
   - 판정: 연결 · RST(도달, 유실 아님) · 응답 없음(마지막으로 SYN 을 본 지점 → 다음 지점 구간 유실 / 파드 응답 없음 / 응답 돌아오는 길 유실) · 테스트 오류(bind 실패 등).
   - 묶음 명령은 창의 노드에서 실행하고 출력을 그 창에 잇는다. 조회로 확인되지 않은 명령은 확인 팝업을 거친다(`lib/dangerCommand.ts`).
   - 실행·탐색 뒤 출발 포트를 횟수만큼 넘긴다(TIME_WAIT). 캡처 시간은 최소 `횟수 × (5 + 간격) + 2` 초. 화면을 떠나면 서버가 캡처를 멈춘다.
-- **권한**: 탐색·실행·묶음 명령·미리보기·프리셋 저장은 operator + 지점 노드 전부의 operate. 파드 목록·프리셋 조회는 read. 자격증명은 요청에만 쓰고 「다시 실행」용으로 브라우저 메모리에만 둔다.
+- **권한**: 탐색·실행·묶음 명령·미리보기·프리셋 저장은 operator + 지점 노드 전부의 operate. 파드 목록·프리셋 조회는 read. SSH 계정은 로그인 세션에 보관된 것을 자동으로 채우고(D-304, `useSshLogin`) 프리셋에는 넣지 않는다. 개인키는 「다시 실행」용으로 브라우저 메모리에만 둔다.
 - **요청사항 (수정 요청)**:
   - _(여기에 개선/수정 요청을 직접 적어주세요)_

@@ -23,7 +23,7 @@ from app.database import SessionLocal
 from app.models import AnsibleAdhocRun, AnsibleInventory, AppSetting, Cluster
 from app.services import command_trace
 from app.services.playbook_executor import PlaybookResult, run_playbook
-from app.services.playbook_service import RunLogBuffer, STALE_GRACE_SECONDS, cluster_node_hosts, merged_extra_vars, progress_pump
+from app.services.playbook_service import RunLogBuffer, STALE_GRACE_SECONDS, cluster_node_hosts, keep_ssh_login, merged_extra_vars, progress_pump
 
 logger = logging.getLogger(__name__)
 
@@ -189,6 +189,8 @@ def perform_run(
             on_event=buf.add,
             should_cancel=should_cancel,
         )
+    if result.status == "healthy":
+        keep_ssh_login(inv_hosts, creds)
     buf.add(
         "warn" if result.status in ("warning", "cancelled") else "error" if result.status == "critical" else "info",
         f"종료 · {result.status} · {result.message}",

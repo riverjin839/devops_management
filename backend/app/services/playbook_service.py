@@ -17,12 +17,13 @@ from typing import Any, Callable, Optional
 from kubernetes import client as k8s_client
 from sqlalchemy.orm import Session
 
-from app.services import command_trace
+from app.services import command_trace, ssh_session
 from app.config import settings
 from app.models import Cluster, Playbook, PlaybookRun
 from app.services.kubeconfig import ensure_kubeconfig_file
 from app.services.playbook_executor import PlaybookResult, run_playbook
 from app.services.k8s_client_pool import get_api_client_for_path
+from app.services.ssh_runner import SSHTarget, test_connection
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +147,7 @@ def merged_extra_vars(
     if ssh_username:
         merged_vars["ansible_user"] = ssh_username
     if ssh_password:
-        merged_vars["ansible_ssh_pass"] = ssh_password
+        merged_vars["ansible_ssh_pass"] = ssh_session.reveal(ssh_password, ssh_username, None)
     if ssh_port:
         merged_vars["ansible_port"] = ssh_port
     if become is not None:
@@ -154,6 +155,16 @@ def merged_extra_vars(
     if become_password:
         merged_vars["ansible_become_pass"] = become_password
     return merged_vars
+
+
+def keep_ssh_login(hosts: Optional[list[str]], creds: dict[str, Any]) -> None:
+    """성공한 Ansible 실행의 직접 입력 비밀번호를 세션에 보관한다. 플레이북 성공만으로는 비밀번호가 맞는지 알 수 없어
+    (``connection: local`` 등) 노드 한 대에 접속해 확인한다 — 보관은 접속 성공 시 ``ssh_runner`` 가 한다."""
+    password = creds.get("ssh_password")
+    if not hosts or not creds.get("ssh_username") or not isinstance(password, ssh_session.EnteredPassword):
+        return
+    test_connection(SSHTarget(host=hosts[0], port=creds.get("ssh_port") or 22,
+                              username=creds["ssh_username"], password=password))
 
 
 def begin_playbook_run(
@@ -244,6 +255,8 @@ def perform_playbook_run(
             on_event=buf.add,
             should_cancel=should_cancel,
         )
+    if result.status == "healthy":
+        keep_ssh_login(inventory_hosts, creds)
     finished_at = datetime.utcnow()
     buf.add(
         "warn" if result.status in ("warning", "cancelled") else "error" if result.status == "critical" else "info",

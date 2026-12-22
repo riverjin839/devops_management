@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.services.ssh_session import SshPassword
+
 
 class NodeServerSpecBase(BaseModel):
     cluster_id: Optional[UUID] = None
@@ -265,7 +267,7 @@ class NodeSpecHostFactsCollectRequest(BaseModel):
     """SSH로 bond/디스크/VM 정보를 수집해 node_server_specs에 반영."""
     hosts: list[str] = Field(..., min_length=1, max_length=500)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
     port: int = Field(default=22, ge=1, le=65535)
     use_sudo: bool = False

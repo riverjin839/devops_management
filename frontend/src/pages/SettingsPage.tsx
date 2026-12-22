@@ -15,6 +15,7 @@ import { AccountLockoutSettings } from '@/components/settings/AccountLockoutSett
 import { LdapSettingsPanel } from '@/components/settings/LdapSettingsPanel';
 import { JiraIntegrationPanel } from '@/components/settings/JiraIntegrationPanel';
 import { ServiceNowIntegrationPanel } from '@/components/settings/ServiceNowIntegrationPanel';
+import { ClusterRegionsManager } from '@/components/settings/ClusterRegionsManager';
 import { OperationLevelsManager } from '@/components/settings/OperationLevelsManager';
 import { LakeServiceTypeManager } from '@/components/settings/LakeServiceTypeManager';
 import { ServiceCategoryManager } from '@/components/settings/ServiceCategoryManager';
@@ -416,7 +417,7 @@ const TAB_GROUPS: { label: string; tabs: { id: TabId; label: string; icon: Lucid
     tabs: [
       { id: 'cluster', label: '클러스터', icon: Server },
       { id: 'server', label: '관리서버', icon: MonitorDot },
-      { id: 'operations', label: '운영레벨', icon: Layers },
+      { id: 'operations', label: '운영레벨·지역', icon: Layers },
       { id: 'mgmt-service', label: '관리 서비스', icon: Boxes },
     ],
   },
@@ -766,9 +767,10 @@ export function SettingsPage() {
           />
         )}
 
-        {/* 운영레벨 관리 — 별도 탭 */}
+        {/* 운영레벨·지역 관리 — 별도 탭 */}
         {activeTab === 'operations' && (
-          <div className="mb-8">
+          <div className="mb-8 space-y-4">
+            <ClusterRegionsManager />
             <OperationLevelsManager />
           </div>
         )}

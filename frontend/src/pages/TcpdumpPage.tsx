@@ -1,11 +1,12 @@
 // TCPDUMP — 마법사(호출 → 탐색 → 대상 → 추가)로 지점을 정하고, 지점마다 창을 띄워 동시에 캡처하면서 테스트 호출을 보낸다.
-// 오류는 토스트로만(D-261). 자격증명은 이 화면의 메모리에만 있다 — 「다시 실행」용이고 저장하지 않는다.
+// 오류는 토스트로만(D-261). 비밀번호는 세션에 보관된 계정을 자동으로 채운다(D-304). 개인키는 이 화면의 메모리에만 있다.
 import { useEffect, useMemo, useState } from 'react';
 import { Radar, RotateCw } from 'lucide-react';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useClusters } from '@/hooks/useCluster';
 import { useRunLog } from '@/hooks/useRunLog';
+import { useSshLogin } from '@/hooks/useSshLogin';
 import { useTcpdumpSession } from '@/hooks/useTcpdumpSession';
 import { useTerminalEnvSync } from '@/hooks/useTerminalEnvSync';
 import { EmptyState, PageHeader, PageShell, SegTabs, SelectClusterEmptyState, useToast } from '@/components/common';
@@ -32,6 +33,7 @@ export function TcpdumpPage() {
   const [active, setActive] = useState<{ id: number; setup: TcpdumpSetup } | null>(null);
   const session = useTcpdumpSession((message) => toast.error('TCPDUMP 실행 실패', message));
   const { close, start } = session;
+  const login = useSshLogin({ open: wizard });
 
   useEffect(() => { setSetup(EMPTY_SETUP); setActive(null); setWizard(false); close(); }, [clusterId, close]);
 
@@ -39,7 +41,7 @@ export function TcpdumpPage() {
     setWizard(false);
     setMode('multi');
     setActive({ id: Date.now(), setup: s });
-    start({ ...s.spec, clusterId, ...authOf(s) });
+    start({ ...s.spec, clusterId, ...authOf(s, login) });
     const { test } = s.spec;
     setSetup({ ...s, spec: { ...s.spec, test: { ...test, sport: nextSport(test, test.count) } } });
   };
@@ -74,7 +76,7 @@ export function TcpdumpPage() {
           {setupButton}
         </EmptyState>
       ))}
-      {wizard && <SetupWizard clusterId={clusterId} initial={setup} onClose={() => setWizard(false)} onRun={run} />}
+      {wizard && <SetupWizard clusterId={clusterId} initial={setup} login={login} onClose={() => setWizard(false)} onRun={run} />}
     </PageShell>
   );
 }

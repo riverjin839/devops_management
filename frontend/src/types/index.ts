@@ -347,7 +347,7 @@ export interface PlaybookRunProgress {
   next: number;
 }
 
-/** Playbook 실행 시 휘발성으로 전달되는 SSH 자격증명 — 서버에 저장되지 않음. */
+/** Playbook 실행 시 요청에 싣는 SSH 자격증명 — DB 에 저장되지 않음. */
 export interface PlaybookSshCreds {
   ssh_username?: string;
   ssh_password?: string;
@@ -7365,6 +7365,7 @@ export interface ManagerCluster {
   id: string;
   name: string;
   operationLevel: string | null;
+  region: string | null;
   k8sVersion: string | null;
   ciliumVersion: string | null;
   nodeCount: number | null;
@@ -8028,6 +8029,18 @@ export interface SheetVersionItem { version: number; title: string; author: stri
 
 // ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
 export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
+/** `GET /lifecycle/overview` 한 행 — K8S 점검 첫 화면. 단계별 수는 인스펙터 DAY 그룹의 저장된 결과. */
+export interface InspectClusterRow {
+  id: string;
+  name: string;
+  operationLevel: string | null;
+  region: string | null;
+  stage: LifecycleStage;
+  stages: Record<LifecycleStage, { total: number; counts: { pass: number; warn: number; fail: number; pending: number; na: number } }>;
+  lastRunAt: string | null;
+  /** 닫히지 않은 AI 진단 이슈 수 */
+  openFindings: number;
+}
 
 export interface LifecycleHistoryEntry {
   from: LifecycleStage; to: LifecycleStage; at: string; by: string; note: string; warns: string[]; kind: 'advance' | 'set';
@@ -8042,7 +8055,7 @@ export interface LifecycleState {
   history: LifecycleHistoryEntry[];
 }
 
-/* K8S 인스펙터 (/manager/clusters/:id/inspector) — 실행기(Bash·Ansible·Python·K8S API) 점검 항목·그룹(DAY0~3)·실행 */
+/* K8S 인스펙터 (/inspect/clusters/:id/inspector) — 실행기(Bash·Ansible·Python·K8S API) 점검 항목·그룹(DAY0~3)·실행 */
 export type InspectorExecutor = 'bash' | 'ansible' | 'python' | 'k8s_api';
 export type InspectorArea = 'linux' | 'k8s' | 'hw' | 'core' | 'ops';
 export type InspectorStatus = 'pass' | 'warn' | 'fail' | 'error' | 'na';

@@ -1,5 +1,5 @@
 // K8S 인스펙터 — 클러스터의 LINUX OS·K8S·OS HW·코어 서비스를 실행기(Bash·Ansible·Python·K8S API)로 점검하는 검사기.
-// K8s 클러스터 허브 ▸ 점검 ▸ K8S 인스펙터 (`/manager/clusters/:clusterId/inspector?scope=run|items|groups|exec|node|audit|upgrade`).
+// K8s 클러스터 허브 ▸ 점검 ▸ K8S 인스펙터 (`/inspect/clusters/:clusterId/inspector?scope=run|items|groups|exec|node|audit|upgrade`).
 // - 실행: 그룹(DAY0~3 기본 + 사용자 그룹) 단위 실행 · 실행기 단계 바 · DAY 전환 관문(`components/k8s-inspector/RunTab.tsx`)
 // - 항목: 점검 항목 시트 + 편집기(실행기별 명령·파일 가져오기·통과 조건·시험) · 그룹: 항목 묶음 · 실행기: 실행기별 설정
 // - 노드: 노드 추가 전 검사·노드 검사 관리(옛 노드 인스펙터 — `NodeInspectorView`). 옛 `?scope=node` 링크도 여기로 온다.

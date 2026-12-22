@@ -31,6 +31,8 @@ import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 interface ClusterOption {
   id: string;
@@ -118,10 +120,9 @@ export function ImageDistributeDialog({
   const [runtime, setRuntime] = useState<'auto' | 'crictl' | 'nerdctl' | 'ctr'>('crictl');
   const [namespace, setNamespace] = useState('k8s.io');
   const [useSudo, setUseSudo] = useState(false);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [parallelism, setParallelism] = useState(5);
   const [execTimeout, setExecTimeout] = useState(600);
@@ -329,7 +330,7 @@ export function ImageDistributeDialog({
           <div>
             <div className="flex items-center gap-2 mb-1">
               <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
-              <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
+              <span className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</span>
             </div>
             {authMode === 'password' ? (
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}

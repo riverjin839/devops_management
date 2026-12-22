@@ -202,6 +202,9 @@ export const authApi = {
   me: () => api.get<AuthUser>('/auth/me'),
   /** 슬라이딩 재발급 — 만료 전 토큰을 새 토큰으로(로그인 시각 유지, SESSION_MAX_HOURS 넘으면 401). */
   refresh: () => api.post<LoginResponse>('/auth/refresh'),
+  /** 이 세션에 보관된 SSH 계정 이름 — 비밀번호는 오지 않는다. 보관용 키 쿠키도 여기서 받는다. */
+  openSshSession: () => api.post<{ username: string | null }>('/auth/ssh-session'),
+  forgetSshSession: () => api.delete('/auth/ssh-session'),
   changeMyPassword: (currentPassword: string, newPassword: string) =>
     api.post<AuthUser>('/auth/me/password', { currentPassword, newPassword }),
   listUsers: () => api.get<AuthUser[]>('/auth/users'),
@@ -1183,6 +1186,8 @@ export const uiSettingsApi = {
     api.get<{ levels: import('@/types').OperationLevelItem[] }>('/ui-settings/operation-levels'),
   updateOperationLevels: (levels: import('@/types').OperationLevelItem[]) =>
     api.put<{ levels: import('@/types').OperationLevelItem[] }>('/ui-settings/operation-levels', { levels }),
+  getClusterRegions: () => api.get<{ regions: string[] }>('/ui-settings/cluster-regions'),
+  updateClusterRegions: (regions: string[]) => api.put<{ regions: string[] }>('/ui-settings/cluster-regions', { regions }),
   getFeatureAccess: () =>
     api.get<{ data: import('@/types').FeatureAccessMap }>('/ui-settings/feature-access'),
   updateFeatureAccess: (access: import('@/types').FeatureAccessMap) =>
@@ -2713,8 +2718,12 @@ export const nodeMetricsApi = {
   manifest: (clusterId: string) => api.get<{ yaml: string }>(`/node-params/clusters/${clusterId}/manifest`),
 };
 
-// ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 // ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
+export const lifecycleApi = {
+  overview: () => api.get<{ clusters: import('@/types').InspectClusterRow[] }>('/lifecycle/overview'),
+};
+
+// ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
   items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),

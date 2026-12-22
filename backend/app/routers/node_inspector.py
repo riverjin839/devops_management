@@ -20,7 +20,7 @@ from app.database import get_db
 from app.models.cluster import Cluster
 from app.models.node_inspector import NodeInspectRun
 from app.models.user import User
-from app.services import audit_logger, command_trace
+from app.services import audit_logger, command_trace, ssh_session
 from app.services.node_inspector import checks as C
 from app.services.node_inspector import prejoin as PREJOIN
 from app.services.node_inspector import report as REPORT
@@ -291,7 +291,7 @@ def _creds(ssh: Optional[SshAuth]) -> Optional[SshCreds]:
     """요청의 SSH 접속 정보 → 실행 함수에만 넘기는 객체(저장 안 함)."""
     if ssh is None:
         return None
-    pw = ssh.password.get_secret_value() if ssh.password else None
+    pw = ssh_session.mark(ssh.password.get_secret_value()) if ssh.password else None
     key = ssh.private_key.get_secret_value() if ssh.private_key else None
     if not (pw or key):
         raise HTTPException(status_code=422, detail="SSH 비밀번호 또는 개인 키를 넣으세요.")

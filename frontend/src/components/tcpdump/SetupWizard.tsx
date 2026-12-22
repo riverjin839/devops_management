@@ -17,7 +17,7 @@ import { CommandsSheet } from './CommandsSheet';
 import { StepCall } from './StepCall';
 import { StepExtra } from './StepExtra';
 import { StepTargets } from './StepTargets';
-import { authOf, EMPTY_SETUP, LABEL, manualCandidates, minDuration, nextSport, nodeIp, pointOf, type TcpdumpSetup } from './setup';
+import { authOf, EMPTY_SETUP, LABEL, manualCandidates, minDuration, nextSport, nodeIp, pointOf, type SshLogin, type TcpdumpSetup } from './setup';
 
 const STEPS = ['호출', '탐색', '대상', '추가'];
 const PROBE_STEPS: StepRailItem[] = [
@@ -30,12 +30,13 @@ const PROBE_STEPS: StepRailItem[] = [
 interface Props {
   clusterId: string;
   initial: TcpdumpSetup;
+  login: SshLogin;
   onClose: () => void;
   onRun: (setup: TcpdumpSetup) => void;
 }
 
 /** 열 때마다 새로 마운트한다 — `initial` 은 지난 설정(처음이면 EMPTY_SETUP). */
-export function SetupWizard({ clusterId, initial, onClose, onRun }: Props) {
+export function SetupWizard({ clusterId, initial, login, onClose, onRun }: Props) {
   const toast = useToast();
   const qc = useQueryClient();
   const runLog = useRunLog();
@@ -100,7 +101,7 @@ export function SetupWizard({ clusterId, initial, onClose, onRun }: Props) {
   // ── 탐색 ──
   const missing = !senderHost ? '위치를 고르세요'
     : !test.target.trim() ? '명령을 입력하세요'
-    : !(setup.authMode === 'password' ? setup.password : setup.privateKey.trim()) ? 'SSH 자격증명을 입력하세요'
+    : !(setup.authMode === 'password' ? login.password : setup.privateKey.trim()) ? 'SSH 자격증명을 입력하세요'
     : options.duration < minDuration(test) ? `캡처 시간은 최소 ${minDuration(test)}초` : '';
 
   const runProbe = async () => {
@@ -109,7 +110,7 @@ export function SetupWizard({ clusterId, initial, onClose, onRun }: Props) {
     setStep(1);
     setProbe(null);
     setProbeSteps(PROBE_STEPS);
-    const body: TcpdumpProbeRequest = { clusterId, test, senderHost, options, maxNodes: setup.maxNodes, ...authOf(setup) };
+    const body: TcpdumpProbeRequest = { clusterId, test, senderHost, options, maxNodes: setup.maxNodes, ...authOf(setup, login) };
     const res = await streamLogged<TcpdumpProbeResult>(runLog, {
       title: '대상 탐색', url: tcpdumpApi.probeStreamUrl, body, signal: ac.signal,
       onEvent: (e) => {
@@ -158,7 +159,7 @@ export function SetupWizard({ clusterId, initial, onClose, onRun }: Props) {
     points.some((p) => p.name === c.name) ? points.filter((p) => p.name !== c.name) : [...points, pointOf(c)]);
 
   const showPlan = useMutation({
-    mutationFn: async () => (await tcpdumpApi.multiPlan({ ...spec, clusterId, ...authOf(setup) })).data.commands,
+    mutationFn: async () => (await tcpdumpApi.multiPlan({ ...spec, clusterId, ...authOf(setup, login) })).data.commands,
     onSuccess: setPlan,
     onError: (e) => toast.error('명령 미리보기 실패', formatApiError(e)),
   });
@@ -204,7 +205,7 @@ export function SetupWizard({ clusterId, initial, onClose, onRun }: Props) {
                 {nodesQ.isError && (
                   <ErrorState compact error={nodesQ.error} title="노드 목록을 불러오지 못했습니다" onRetry={() => { void nodesQ.refetch(); }} />
                 )}
-                <StepCall setup={setup} nodes={nodes} nodesLoading={nodesQ.isLoading} onChange={patch} />
+                <StepCall setup={setup} login={login} nodes={nodes} nodesLoading={nodesQ.isLoading} onChange={patch} />
               </div>
             )}
             {step === 1 && (

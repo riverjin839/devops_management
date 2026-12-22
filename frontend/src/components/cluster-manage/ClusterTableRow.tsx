@@ -6,7 +6,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Cluster, ClusterCustomField, ClusterManageUpdate } from '@/types';
 import { useUpdateCluster } from '@/hooks/useCluster';
-import { InlineEdit, useToast } from '@/components/common';
+import { InlineEdit, RegionSelect, useToast } from '@/components/common';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { formatApiError, formatRelativeTime, cn } from '@/lib/utils';
@@ -183,13 +183,8 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
         className="text-sm text-muted-foreground"
       >
         {editingField === 'region' ? (
-          <InlineEdit
-            value={cluster.region ?? ''}
-            onSave={(v) => quickUpdate({ region: v.trim() || null })}
-            onCancel={() => setEditingField(null)}
-            placeholder="예: 서울"
-            inputClassName="text-sm"
-          />
+          <RegionSelect autoFocus value={cluster.region ?? ''} onChange={(v) => quickUpdate({ region: v || null })}
+            onBlur={() => setEditingField(null)} className={cn(fieldClass, 'text-sm px-1.5 py-0.5')} />
         ) : (cluster.region || <span className="text-muted-foreground">—</span>)}
       </EditableCell>
       )}
