@@ -84,7 +84,7 @@ export function NodesPanel({ clusterId, onOpenDetail, onCordon, onDrain }: Nodes
           const ready = n.conditions.includes('Ready');
           const warn = n.conditions.filter((c) => c !== 'Ready');
           return (
-            <div key={n.name} className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-secondary/30 items-center" style={gridStyle}>
+            <div key={n.name} className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-row-hover items-center" style={gridStyle}>
               <button onClick={() => onOpenDetail(n.name)} className="truncate font-medium text-left hover:text-primary flex items-center gap-1.5">
                 {ready
                   ? <span role="img" aria-label="Ready" title="Ready"><CIRCLE_ICON.healthy className="w-3.5 h-3.5" /></span>

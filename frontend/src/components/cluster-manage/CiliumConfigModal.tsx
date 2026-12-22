@@ -98,7 +98,7 @@ export function CiliumConfigModal({ cluster, onClose }: CiliumConfigModalProps) 
               </thead>
               <tbody>
                 {shown.map((r) => (
-                  <tr key={r.key} className="hover:bg-secondary/40">
+                  <tr key={r.key} className="hover:bg-row-hover">
                     <td className={cn(SHEET_TD, 'font-mono text-muted-foreground')}>{r.key}</td>
                     <td className={cn(SHEET_TD, 'break-all font-mono text-foreground')}>{r.value || '—'}</td>
                   </tr>

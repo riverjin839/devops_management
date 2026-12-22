@@ -65,7 +65,7 @@ export function StatTile({ label, value, hint, icon: Icon, tone, onClick, active
         type="button"
         onClick={onClick}
         aria-pressed={active}
-        className={cn(base, 'w-full hover:bg-secondary/50 transition-colors', active && 'ring-1 ring-primary/40')}
+        className={cn(base, 'w-full hover:bg-row-hover transition-colors', active && 'ring-1 ring-primary/40')}
       >
         {body}
       </button>

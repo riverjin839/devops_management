@@ -144,7 +144,7 @@ export function PodsPanel(p: PodsPanelProps) {
           itemContent={(_i, r) => {
             const ns = r.namespace || '-';
             return (
-              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-secondary/30 items-center" style={gridStyle}>
+              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-row-hover items-center" style={gridStyle}>
                 <button onClick={() => p.onOpenDetail(r)} className="truncate font-medium text-left hover:text-primary">{r.name}</button>
                 {!isHidden('namespace') && <span className="truncate text-muted-foreground">{r.namespace ?? '—'}</span>}
                 {!isHidden('containers') && (

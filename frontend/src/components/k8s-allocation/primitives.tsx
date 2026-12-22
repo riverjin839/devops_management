@@ -11,6 +11,7 @@ import { fmtAmount, fmtMetric, useMetricMode } from './metricMode';
 import type { MetricUnit } from './metricMode';
 import type { SortState } from './tableSort';
 import { fieldClass } from '@/components/ui/input';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
@@ -26,7 +27,7 @@ export function SortableTh({ label, k, sort, onSort, align = 'left', title }: {
   const active = sort.key === k;
   const Icon = !active ? ChevronsUpDown : sort.dir === 'asc' ? ArrowUp : ArrowDown;
   return (
-    <th className={`border border-border bg-secondary px-1.5 py-0.5 text-xs font-semibold ${align === 'right' ? 'text-right' : ''}`} title={title}
+    <th className={`border px-1.5 py-0.5 ${SHEET_HEAD}`} title={title}
       aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button
         type="button"

@@ -18,7 +18,7 @@ export function ManagerConfig({ clusters }: { clusters: ManagerCluster[] }) {
         <thead><tr><th className={TH}>클러스터</th><th className={TH}>서비스</th><th className={TH}>기준과 다른 노드</th><th className={TH}>사유</th><th className={TH} aria-label="열기" /></tr></thead>
         <tbody>
           {rows.map(({ c, s }) => (
-            <tr key={`${c.id}-${s.key}`} className="hover:bg-secondary/40">
+            <tr key={`${c.id}-${s.key}`} className="hover:bg-row-hover">
               <td className={`${TD} whitespace-nowrap`}>{c.name}</td>
               <td className={`${TD} whitespace-nowrap`}>{SERVICE_NAME[s.key] ?? s.key}</td>
               <td className={`${TD} tabular-nums text-status-warning`}>{s.driftNodes}</td>

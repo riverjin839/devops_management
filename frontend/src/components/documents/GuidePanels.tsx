@@ -42,7 +42,7 @@ export function GuideHistoryPanel({ guideId }: { guideId: string }) {
       <table className="w-full text-sm">
         <tbody>
           {list.data.map((v) => (
-            <tr key={v.id} className="cursor-pointer hover:bg-secondary/50" onClick={() => setOpenId(v.id)}>
+            <tr key={v.id} className="cursor-pointer hover:bg-row-hover" onClick={() => setOpenId(v.id)}>
               <td className={cn(SHEET_TD, 'w-12 tabular-nums text-muted-foreground')}>v{v.version}</td>
               <td className={SHEET_TD}>
                 <button type="button" onClick={(e) => { e.stopPropagation(); setOpenId(v.id); }}

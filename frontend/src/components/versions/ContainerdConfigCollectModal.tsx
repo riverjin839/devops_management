@@ -126,7 +126,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
       <div className="absolute inset-0 bg-black/50" onClick={() => !collectMut.isPending && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
         className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-muted/30">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <Box className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
           <div className="flex-1">
             <h2 id={titleId} className="text-sm font-semibold">containerd 설정 수집</h2>
@@ -264,7 +264,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
 
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border">
+              <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border">
                 {result.changed > 0
                   ? <CIRCLE_ICON.healthy className="w-3.5 h-3.5" />
                   : <CIRCLE_ICON.neutral className="w-3.5 h-3.5" />}

@@ -14,6 +14,7 @@ export default {
         background: "hsl(var(--background))",
         topbar: "hsl(var(--topbar))",
         "sheet-head": "hsl(var(--sheet-head))",
+        "row-hover": "hsl(var(--sheet-row-hover))",
         foreground: "hsl(var(--foreground))",
         primary: {
           DEFAULT: "hsl(var(--primary))",

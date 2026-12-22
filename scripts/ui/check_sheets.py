@@ -25,7 +25,7 @@ LOCAL_CELL = re.compile(r"^(?:export )?const (?:TH|TD|SHEET_TH|SHEET_TD\w*|TH_CL
 # 경로(SRC 기준) → 사유.
 ALLOWED: dict[str, str] = {
     "components/ui/sheet.ts": "공용 상수 자체",
-    "components/k8s-allocation/SummaryStrip.tsx": "칸마다 테두리를 두른 한 줄 요약 띠(py-px) — 시트가 아니다",
+    "components/k8s-allocation/SummaryStrip.tsx": "칸마다 테두리를 두른 한 줄 요약 띠(py-px) — 머리글 면만 SHEET_HEAD",
     "components/daily-report/DailyReportTable.tsx": "공개 일일 리포트 — 인쇄·외부 공유용 촘촘한 숫자 표(px-2)",
     "components/service-config/RegistryHostsPanel.tsx": "좁은 패널 안 text-xs 표 — 촘촘한 변형이 생기면 옮긴다",
 }

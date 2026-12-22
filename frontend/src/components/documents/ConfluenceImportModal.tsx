@@ -493,7 +493,7 @@ export function ConfluenceImportModal({ open, onClose }: Props) {
                     {found.map((item) => (
                       <label
                         key={item.id}
-                        className={`flex items-center gap-2.5 px-3 py-2 text-sm border-b border-border last:border-b-0 cursor-pointer hover:bg-secondary/60 ${item.linked ? 'opacity-60' : ''}`}
+                        className={`flex items-center gap-2.5 px-3 py-2 text-sm border-b border-border last:border-b-0 cursor-pointer hover:bg-row-hover ${item.linked ? 'opacity-60' : ''}`}
                       >
                         <input
                           type="checkbox" checked={picked.has(item.id)}

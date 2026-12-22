@@ -247,7 +247,7 @@ function NamespaceTab({ clusterId, initialNamespace }: { clusterId: string; init
           {(policiesQ.data?.items ?? []).map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => setNs(p.namespace)}
-                className={`w-full text-left px-2 py-1 hover:bg-muted/10 ${p.namespace === ns ? 'bg-primary/5' : ''}`}>
+                className={`w-full text-left px-2 py-1 hover:bg-row-hover ${p.namespace === ns ? 'bg-primary/5' : ''}`}>
                 <span className="truncate block">{p.namespace}</span>
                 <span className="text-xs text-muted-foreground">
                   {[p.autoRightsize ? '자동 right-size' : '', p.quotaElastic ? 'Quota 탄력' : '', p.customTargets.length ? `CR ${p.customTargets.length}개` : '']

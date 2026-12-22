@@ -9,7 +9,7 @@ import { SERVICE_NAME, appHref, serviceHref, LEVEL_TEXT } from './shared';
 export function ServiceLine({ clusterId, row }: { clusterId: string; row: ManagerServiceRow }) {
   const title = row.reasons.length ? row.reasons.join('\n') : row.key;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-secondary/60">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1 pl-1.5 pr-2 text-sm hover:bg-row-hover">
       <Link to={serviceHref(clusterId, row.key)} title={title}
         className={cn('truncate hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', LEVEL_TEXT[row.level] || 'text-foreground')}>
         {SERVICE_NAME[row.key] ?? row.key}<LevelSr level={row.level} />
@@ -37,7 +37,7 @@ export function AppLine({ row }: { row: ManagerAppRow }) {
 export function OkFold({ n, label, icon: Icon, showLabel, onOpen }: { n: number; label: string; icon: typeof Server; showLabel: boolean; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} aria-expanded={false}
-      className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-sm hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       {showLabel && <span className="inline-flex items-center gap-1.5 text-foreground"><Icon className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />{label}</span>}
       <span className="text-xs text-muted-foreground">정상 {n}개</span>
     </button>

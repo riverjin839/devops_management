@@ -130,7 +130,7 @@ function PagesTab({ isAdmin, pageId, onPick, runStream, running }: {
               {pages.map((p) => (
                 <li key={p.id}>
                   <button type="button" onClick={() => onPick(p.id)} aria-current={p.id === current ? 'true' : undefined}
-                    className={cn('flex w-full items-center justify-between gap-2 border-b border-border px-3 py-2 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    className={cn('flex w-full items-center justify-between gap-2 border-b border-border px-3 py-2 text-left text-sm hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       p.id === current && 'bg-secondary')}>
                     <span className="min-w-0 truncate text-foreground" title={p.topic}>{p.title}</span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
@@ -243,7 +243,7 @@ function DocsTab({ docId, line, onPick }: { docId: string; line: number; onPick:
               {(docsQ.data ?? []).map((d) => (
                 <li key={d.id}>
                   <button type="button" onClick={() => onPick(d.id)} aria-current={d.id === docId ? 'true' : undefined} title={d.title}
-                    className={cn('block w-full truncate border-b border-border px-3 py-1.5 text-left font-mono text-xs hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    className={cn('block w-full truncate border-b border-border px-3 py-1.5 text-left font-mono text-xs hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                       d.id === docId ? 'bg-secondary text-foreground' : 'text-muted-foreground')}>
                     {d.path}
                   </button>

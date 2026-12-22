@@ -216,7 +216,7 @@ export function ManagerAppPage() {
                   <thead><tr><th className={TH}>종류</th><th className={TH}>이름</th><th className={TH}>상태</th><th className={TH}>재시작</th><th className={TH}>이미지</th></tr></thead>
                   <tbody>
                     {d.resources.map((r) => (
-                      <tr key={`${r.kind}/${r.name}`} className="hover:bg-secondary/40">
+                      <tr key={`${r.kind}/${r.name}`} className="hover:bg-row-hover">
                         <td className={`${TD} whitespace-nowrap text-muted-foreground`}>{r.kindLabel}</td>
                         <td className={cn(TD, LEVEL_TEXT[r.level])} title={r.reason ?? undefined}>{r.name}<LevelSr level={r.level} /></td>
                         <td className={`${TD} whitespace-nowrap tabular-nums`}>{r.status}</td>
@@ -238,7 +238,7 @@ export function ManagerAppPage() {
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   {d.events.map((e, i) => (
-                    <tr key={i} className="hover:bg-secondary/40">
+                    <tr key={i} className="hover:bg-row-hover">
                       <td className={cn(TD, 'whitespace-nowrap', e.type === 'Warning' && 'text-status-warning')}>{e.reason}</td>
                       <td className={TD}><span className="text-muted-foreground">{e.object}</span> {e.message}{e.count > 1 ? ` (×${e.count})` : ''}</td>
                       <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{fmtTs(e.ts)}</td>

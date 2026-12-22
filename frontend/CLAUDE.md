@@ -22,6 +22,8 @@
 아래는 **위반 시 리뷰 반려되는 불변 규칙**이다. props·예시 코드·세부 레이아웃이 필요하면
 `DESIGN_SYSTEM.md` §12 를 읽는다.
 
+- **기본 화면 패턴(D-311, `DESIGN_SYSTEM.md` §12.0)**: 회색 바탕 위 흰 카드(얕은 그림자) · 머리 줄 `bg-surface-container-high` · 표 머리글 `SHEET_TH`/`SHEET_HEAD` ·
+  행 hover `hover:bg-row-hover`(시트 표는 자동). 새 화면도 같다 — `scripts/ui/check_page_pattern.py` 가 CI 에서 막는다.
 - **색·장식은 자유(D-277, 2026-12-20).** raw hex·고정 팔레트·그라디언트·hover-lift 금지를 걷었다. 테마 토큰(`text-foreground`·`bg-card`·`--chart-*`)은 다크/라이트에서 함께 바뀌는 기본값이라 그대로 쓰면 편하다.
 - **카드는 `MacCard`(flat).** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.

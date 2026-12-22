@@ -105,7 +105,7 @@ export function NotificationHistoryList({
               <button
                 type="button"
                 onClick={() => open(n)}
-                className="flex-1 min-w-0 text-left px-4 py-2.5 hover:bg-muted/40 focus-visible:bg-muted/40 outline-none"
+                className="flex-1 min-w-0 text-left px-4 py-2.5 hover:bg-row-hover focus-visible:bg-muted/40 outline-none"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span className={cn('w-1.5 h-1.5 rounded-full flex-shrink-0', n.isRead ? 'bg-transparent' : 'bg-primary')} aria-hidden />

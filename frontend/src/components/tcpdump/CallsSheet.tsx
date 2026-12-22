@@ -82,7 +82,7 @@ export function CallsSheet({ result }: { result: TcpdumpMultiResult }) {
             <tr>
               <td colSpan={cols} className="border-b border-border p-0">
                 <button type="button" aria-expanded={openOk} onClick={() => setOpenOk((v) => !v)}
-                  className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                   <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', openOk && 'rotate-90')} aria-hidden="true" />
                   <span>정상 {ok.length}개</span>
                 </button>

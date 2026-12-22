@@ -103,7 +103,7 @@ function NodeTable({ d, nodes }: { d: ManagerOsDetail; nodes: ManagerOsDetail['n
           {nodes.map((n) => {
             const off = (k: 'osImage' | 'kernel' | 'runtime') => !!b[k] && !!n[k] && !String(n[k]).startsWith(String(b[k]));
             return (
-              <tr key={n.name} className="hover:bg-secondary/40">
+              <tr key={n.name} className="hover:bg-row-hover">
                 <td className={cn(TD, 'whitespace-nowrap')} title={n.reasons.join('\n') || '정상'}>
                   <span className={LEVEL_TEXT[n.level]}>{n.name}<LevelSr level={n.level} /></span>
                   {n.roles.length > 0 && <span className="ml-1.5 text-xs text-muted-foreground">{n.roles.join(',')}</span>}
@@ -178,7 +178,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
           {offNodes.length > 0 && !allNodes && <NodeTable d={d} nodes={offNodes} />}
           {allNodes && <NodeTable d={d} nodes={d.nodes} />}
           <button type="button" onClick={() => setAllNodes((v) => !v)} aria-expanded={allNodes}
-            className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {allNodes ? <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
             전체 노드 <span className="tabular-nums">{d.nodes.length}</span>
             {d.inspector && <span className="ml-auto">인스펙터 #{d.inspector.seq} · {fmtTs(d.inspector.finishedAt)}</span>}
@@ -189,7 +189,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
         <table className="w-full border-collapse text-sm">
           <tbody>
             {badServices.map((s) => (
-              <tr key={s.key} className="hover:bg-secondary/40">
+              <tr key={s.key} className="hover:bg-row-hover">
                 <td className={`${TD} whitespace-nowrap`}>
                   <Link to={serviceHref(clusterId, s.key)} className={cn('hover:text-primary hover:underline', LEVEL_TEXT[s.level] || 'text-foreground')}>{SERVICE_NAME[s.key] ?? s.key}<LevelSr level={s.level} /></Link>
                 </td>
@@ -205,7 +205,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
           <caption className="border-b border-border px-3 py-1.5 text-left text-xs text-muted-foreground">최근 OS 파라미터 변경</caption>
           <tbody>
             {d.changes.slice(0, 5).map((c, i) => (
-              <tr key={i} className="hover:bg-secondary/40">
+              <tr key={i} className="hover:bg-row-hover">
                 <td className={`${TD} whitespace-nowrap`}>{c.node}</td>
                 <td className={`${TD} font-mono text-xs`}>{c.param}</td>
                 <td className={`${TD} tabular-nums`}>{c.old ?? '—'} → {c.new ?? '—'}</td>

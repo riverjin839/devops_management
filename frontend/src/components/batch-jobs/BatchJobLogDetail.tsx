@@ -44,7 +44,7 @@ export function BatchJobLogDetail({ run, stepPlan, maxHeight = 'max-h-[320px]', 
   const commands = run.commands ?? [];
   return (
     <div className={`border border-border rounded-xl overflow-hidden ${className}`}>
-      <header className="px-3 py-2 border-b border-border bg-secondary/40 flex items-center gap-2 flex-wrap">
+      <header className="px-3 py-2 border-b border-border bg-surface-container-high flex items-center gap-2 flex-wrap">
         <StatusPill status={run.status} />
         <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">
           {TRIGGER_LABEL[run.trigger] ?? run.trigger}
