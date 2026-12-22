@@ -16,6 +16,7 @@
 > 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
 > **DIFF 탭** — Bond·제조사·Ring(현재·최대)·채널·LACP(Rate·해시·miimon) 값이 모두 같은 NIC 를 한 줄로 묶은 시트(N = 묶음 수, NIC 많은 묶음 먼저).
 > 열은 전체 탭과 같고(IP 자리는 노드 수), Node·Iface 칸은 묶음이 아무리 커도 한 줄로 줄인다(`prod-w01~03 외 4` — 전부는 hover). 변경·Link 는 바뀐/down NIC 수.
+> 머리글 셀렉트(정렬·값으로 거르기)와 검색은 전체 탭과 함께 쓴다 — 걸러진 NIC 만으로 묶고, 기본 순서는 NIC 많은 묶음부터.
 > 줄을 누르면 탭은 그대로 두고 그 자리에서 소속 NIC(노드·IP·튜닝 아이콘 포함)를 펼친다 — 20개씩, 「나머지 N ▸」 로 더 보기. 묶음은 화면에서 계산한다(API 변경 없음).
 > **LACP 칸** — 커널 `bonding`(`/sys/class/net/<bond>/bonding/*` + `/proc/net/bonding/<bond>`)과 team·OVS 본딩을 읽는다. team·OVS 는 데몬에게 물어야 해(`teamdctl … state dump`·`ovs-appctl bond/show`·`lacp/show`, 보통 root·sudo)
 > **SSH 수집만** 채우고(`services/nic_watch/lag.py`), 에이전트 보고가 와도 상위가 그대로면 그 값을 유지한다 — 읽은 때는 Bond 칸 hover. 해시는 team `tx_hash`·OVS `bond_mode` 그대로라 기준과 비교하지 않고, miimon 과 OVS 의 Agg 는 없어 `—`.
@@ -23,7 +24,10 @@
 > **튜닝 창**(`/nic-tune/popup`, `pages/NicTunePopupPage.tsx`, D-298) — Iface 의 튜닝 아이콘(operator 이상)이 여는 별도 창. SSH 접속(자격증명은 창 메모리에만) →
 > 단계 레일(접속 → 현재 값 → 원복 준비 → 튜닝 → 확인 → 저장) · 명령 결과 · 입력줄 · 현재/목표/최대 표 · 단계별 명령 힌트(누르면 입력줄에 채움).
 > Ring 목표는 RX·TX 따로 — 현재 값과 다른 쪽만 명령(`ethtool -G <if> rx N`)에 넣고, 비우면 그 항목은 바꾸지도 저장하지도 않는다.
-> 튜닝 단계 힌트에는 목표 명령과 함께 Ring RX 최대·Ring TX 최대·채널 최대가 따로 나온다(이미 최대인 항목은 빠짐, 누르면 목표도 최대로 맞춘다).
+> Ring RX 최대·Ring TX 최대·채널 최대 명령 힌트는 접속 직후부터 단계와 상관없이 늘 보인다(이미 최대면 「이미 최대」로 비활성, 누르면 목표도 최대로 맞춘다). 목표 명령은 튜닝 단계에서 그 위에 나온다.
+> **묶음 튜닝 창**(`/nic-tune/group`, `pages/NicTuneGroupPage.tsx`, D-304) — DIFF 묶음 줄의 튜닝 아이콘이 묶음의 NIC 전부를 대상으로 연다(펼친 NIC 줄의 아이콘은 개별 창). 접속 정보·목표를 한 번 정하고 NIC 수를 입력해 확인하면
+> NIC 마다 원복 타이머 → 변경 → 본딩 재합류 확인 → 타이머 해제 → 저장을 돌린다(`lib/nicTune.ts` `tuneNic`, API 는 개별 창과 같음). 첫 노드가 끝나야 나머지를 「동시 노드」 수만큼 시작하고, 같은 노드의 NIC 은 하나씩, 하나라도 실패하면 새 NIC 을 시작하지 않는다.
+> 이중화가 없거나 원복 타이머가 이미 켜진 NIC 은 건너뛴다. 순서는 창이 쥐고 있어 창을 닫으면 거기서 멈추고, 진행 중이던 NIC 은 원복 타이머가 되돌린다.
 > 명령은 입력줄로만 보내고 서버(`services/nic_tune.py` `classify`)가 조회로 확인된 것만 바로 실행한다 — 나머지는 확인 팝업(대상·이중화·원복 상태). 이중화가 없는 NIC 은 자동 원복 타이머가
 > 걸려 있어야 하고 이름을 입력해야 실행된다. 단계는 서버가 다시 읽은 값으로 정한다. API `POST /nic-tune/clusters/{id}/state`·`/run`(감사 `nic.tune.run`, `PEP_NODE_SSH_ENABLED` 를 따름).
 > 판정은 행 단위(`services/nic_watch/inventory.py`): ring·채널이 최대보다 작음, 본딩 모드·LACP rate·해시가 NIC 감시 실효 기준과 다름, miimon 0,

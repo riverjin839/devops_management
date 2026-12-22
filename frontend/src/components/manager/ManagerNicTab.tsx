@@ -4,14 +4,16 @@
 // 정상 노드는 접는다. 머리글을 누르면 그 열의 셀렉트 — 정렬과 값으로 거르기. 늘 마지막 보고를 보이고(1분마다 조용히 갱신),
 // 「변경」은 가장 최근 일 스냅샷(매일 00:30 KST) 대비.
 // 시트 안 「전체 | DIFF」 탭 — DIFF 는 Ring·채널·LACP 설정이 같은 NIC 를 한 줄로 묶어 설정이 몇 갈래인지 보인다.
+// 머리글 셀렉트(정렬·거르기)와 검색은 두 탭이 함께 쓴다 — DIFF 는 걸러진 NIC 만으로 묶는다. 묶음 줄의 튜닝 아이콘은 묶음 전체(`/nic-tune/group`).
 // 줄을 누르면 그 자리에서 소속 NIC 를 펼친다. 노드·Iface 가 많아도 칸은 한 줄(「외 N」)로 줄여 폭이 늘지 않는다(전체는 hover·펼침).
 // 튜닝 아이콘은 Iface 줄마다 — 새 창(`/nic-tune/popup`)에서 SSH 로 Ring·채널을 바꾼다.
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Radar, Search, SlidersHorizontal } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { buildCsv, downloadCsv } from '@/lib/csv';
+import { handOverGroup } from '@/lib/nicTune';
 import { NIC_GLOW_BG } from '@/lib/landing';
 import { MacCard } from '@/components/ui/MacCard';
 import { useToast } from '@/components/common/Toast';
@@ -111,7 +113,13 @@ const groupKey = (r: NicInventoryRow) => [r.bond, r.upper, r.lagDriver, r.vendor
 
 interface NicGroup { key: string; first: NicInventoryRow; rows: NicInventoryRow[]; nodes: string[] }
 
-function groupRows(rows: NicInventoryRow[]): NicGroup[] {
+/** 묶음을 정렬할 때 대표 줄 — 변경·Link 는 묶음 안에서 갈리므로 가장 눈에 띄는 줄. */
+function groupFace(g: NicGroup, key: ColKey): NicInventoryRow {
+  if (key === 'chg') return g.rows.reduce((m, r) => (r.changes.length > m.changes.length ? r : m), g.first);
+  return (key === 'link' && g.rows.find(isDown)) || g.first;
+}
+
+function groupRows(rows: NicInventoryRow[], sort: Sort): NicGroup[] {
   const map = new Map<string, NicGroup>();
   for (const r of [...rows].sort(byPlace)) {
     const key = groupKey(r);
@@ -120,7 +128,11 @@ function groupRows(rows: NicInventoryRow[]): NicGroup[] {
     if (!g.nodes.includes(r.node)) g.nodes.push(r.node);
     map.set(key, g);
   }
-  return [...map.values()].sort((a, b) => b.rows.length - a.rows.length || byPlace(a.first, b.first));
+  const groups = [...map.values()].sort((a, b) => b.rows.length - a.rows.length || byPlace(a.first, b.first));
+  const { key } = sort;
+  if (!key) return groups;
+  const owner = new Map(groups.map((g) => [groupFace(g, key), g]));
+  return sortRows([...owner.keys()], sort).map((r) => owner.get(r)!);
 }
 
 /** prod-w-01, 02, 03, 05 → [prod-w-01~03, prod-w-05] — 이름 끝 숫자가 이어지는 구간을 한 줄로. */
@@ -220,14 +232,17 @@ function ColTh({ k, rows, sort, setSort, filter, setFilter, className, colSpan, 
   );
 }
 
-interface TuneProps { canOperate: boolean; withHint: (t: string) => string; ariaWithHint: (l: string) => string; onTune: (r: NicInventoryRow) => void }
+interface TuneProps { canOperate: boolean; withHint: (t: string) => string; ariaWithHint: (l: string) => string; onTune: (r: NicInventoryRow) => void; onTuneGroup: (g: NicGroup) => void }
 
-function TuneCell({ r, className, tune }: { r: NicInventoryRow; className: string; tune: TuneProps }) {
+/** `group` 이 있으면 묶음 전체 튜닝. */
+function TuneCell({ r, className, tune, group }: { r: NicInventoryRow; className: string; tune: TuneProps; group?: NicGroup }) {
   const room = !!flagLevel(r, 'ring_below_max', 'channel_below_max');
+  const what = group ? `묶음 튜닝(NIC ${group.rows.length})` : '튜닝';
   return (
     <td className={cn(className, 'text-center')}>
-      <button type="button" disabled={!tune.canOperate} onClick={() => tune.onTune(r)}
-        title={tune.withHint(room ? '튜닝 — 최대보다 작음' : '튜닝')} aria-label={tune.ariaWithHint(`${r.node} ${r.iface} 튜닝`)}
+      <button type="button" disabled={!tune.canOperate}
+        onClick={(e) => { e.stopPropagation(); if (group) tune.onTuneGroup(group); else tune.onTune(r); }}
+        title={tune.withHint(room ? `${what} — 최대보다 작음` : what)} aria-label={tune.ariaWithHint(group ? `${r.node} ${r.iface} ${what}` : `${r.node} ${r.iface} 튜닝`)}
         className={cn('inline-flex h-7 w-7 items-center justify-center rounded-lg border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
           room ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90' : 'border-border bg-card text-muted-foreground hover:bg-secondary')}>
         <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -286,38 +301,37 @@ function NicRow({ r, showNode, groupEnd, tune, inGroup = false }: {
 const BORDER_L = 'border-l border-border';
 
 const GROUP_PAGE = 20;
+type HeadCell = (k: ColKey, extra?: { className?: string; colSpan?: number; rowSpan?: number }) => ReactNode;
 
 /** DIFF 탭 — 한 줄 = 설정 묶음 하나. 누르면 소속 NIC 가 아래로 펼쳐진다(큰 묶음은 20개씩). */
-function DiffTable({ groups, tune }: { groups: NicGroup[]; tune: TuneProps }) {
+function DiffTable({ groups, tune, th }: { groups: NicGroup[]; tune: TuneProps; th: HeadCell }) {
   /** 펼친 묶음 → 보이는 NIC 수. */
   const [open, setOpen] = useState<Record<string, number>>({});
   const show = (key: string, n: number) => setOpen((o) => ({ ...o, [key]: n }));
-  const th = (label: string, title?: string, extra?: string, rowSpan?: number) => (
-    <th scope="col" rowSpan={rowSpan} title={title} className={cn(SHEET_TH, 'px-2', extra)}>{label}</th>
-  );
+  const head = (k: ColKey, className?: string, rowSpan?: number) => th(k, { className: cn('px-2', className), rowSpan });
   return (
     <table className="w-full border-collapse text-sm">
       <thead>
         <tr>
-          {th('Node', '묶음에 든 노드 — 이어지는 번호는 줄여서', undefined, 2)}
-          {th('노드', '묶음에 든 노드 수 — 펼친 줄은 IP', undefined, 2)}
-          {th('Bond', COLS.bond.title, undefined, 2)}
-          {th('Iface', '묶음에 든 인터페이스', undefined, 2)}
-          {th('제조사', COLS.vendor.title, undefined, 2)}
+          {head('node', undefined, 2)}
+          <th scope="col" rowSpan={2} title="묶음에 든 노드 수 — 펼친 줄은 IP" className={cn(SHEET_TH, 'px-2')}>노드</th>
+          {head('bond', undefined, 2)}
+          {head('iface', undefined, 2)}
+          {head('vendor', undefined, 2)}
           <th colSpan={2} scope="colgroup" className={cn(SHEET_TH, BORDER_L, 'text-center')}>Ring RX/TX</th>
-          {th('채널', COLS.ch.title, cn(BORDER_L, 'text-right'), 2)}
-          {th('튜닝', 'Ring·채널 튜닝 — 펼친 NIC 마다', 'text-center', 2)}
+          {head('ch', BORDER_L, 2)}
+          <th scope="col" rowSpan={2} title="Ring·채널 튜닝 — 묶음 전체 또는 펼친 NIC 하나, 새 창" className={cn(SHEET_TH, 'px-2 text-center')}>튜닝</th>
           <th colSpan={4} scope="colgroup" className={cn(SHEET_TH, BORDER_L, 'text-center')}>LACP</th>
-          {th('변경', '가장 최근 일 스냅샷 대비 바뀐 NIC 수', BORDER_L, 2)}
-          {th('Link', '링크 down 인 NIC 수', undefined, 2)}
+          {head('chg', BORDER_L, 2)}
+          {head('link', undefined, 2)}
         </tr>
         <tr>
-          {th('현재', COLS.ringCur.title, cn(BORDER_L, 'text-right'))}
-          {th('최대', COLS.ringMax.title, 'text-right')}
-          {th('Rate', COLS.rate.title, BORDER_L)}
-          {th('해시', COLS.hash.title)}
-          {th('miimon', COLS.miimon.title, 'text-right')}
-          {th('Agg', COLS.agg.title)}
+          {head('ringCur', BORDER_L)}
+          {head('ringMax')}
+          {head('rate', BORDER_L)}
+          {head('hash')}
+          {head('miimon')}
+          {head('agg')}
         </tr>
       </thead>
       <tbody>
@@ -353,7 +367,7 @@ function DiffTable({ groups, tune }: { groups: NicGroup[]; tune: TuneProps }) {
               <td className={cn(td, BORDER_L, 'text-right tabular-nums', tone('channel_below_max'))}>
                 {r.channels ?? '—'}<span className="text-muted-foreground"> / {r.channelsMax ?? '—'}</span>
               </td>
-              <td className={td}>{'\u00a0'}</td>
+              <TuneCell r={r} className={td} tune={tune} group={g} />
               <td className={cn(td, BORDER_L, tone('lacp_rate'))} title={lacpBlank(r)}>{r.bond || r.upper ? r.lacpRate ?? '—' : ''}</td>
               <td className={cn(td, tone('hash_policy'))}>{r.bond || r.upper ? r.hashPolicy ?? '—' : ''}</td>
               <td className={cn(td, 'text-right tabular-nums', tone('miimon_off'))}>{r.bond || r.upper ? r.miimon ?? '—' : ''}</td>
@@ -377,6 +391,7 @@ function DiffTable({ groups, tune }: { groups: NicGroup[]; tune: TuneProps }) {
             </Fragment>
           );
         })}
+        {!groups.length && <tr><td colSpan={15} className={cn(SHEET_TD, 'py-6 text-center text-muted-foreground')}>검색 결과 없음</td></tr>}
       </tbody>
     </table>
   );
@@ -407,7 +422,6 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
   };
   const setFilter = (k: ColKey, v: string | undefined) => setFilters((f) => ({ ...f, [k]: v }));
 
-  const groups = useMemo(() => groupRows(all), [all]);
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     const active = (Object.entries(filters) as [ColKey, string | undefined][]).filter(([, v]) => v != null);
@@ -415,6 +429,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
       && active.every(([k, v]) => COLS[k].text(r) === v));
     return sortRows(list, sort);
   }, [all, q, filters, sort]);
+  const groups = useMemo(() => groupRows(rows, sort), [rows, sort]);
   const badNodes = useMemo(() => new Set(rows.filter(isProblem).map((r) => r.node)), [rows]);
   const shown = unfold ? rows : rows.filter((r) => badNodes.has(r.node));
   const folded = rows.length - shown.length;
@@ -434,10 +449,18 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
   if (!cluster) return <EmptyState title="등록된 클러스터 없음" />;
   const openTune = (r: NicInventoryRow) => {
     const query = new URLSearchParams({ cluster: cluster.id, node: r.node, iface: r.iface, ip: r.hostIp ?? '' });
-    const win = window.open(`/nic-tune/popup?${query}`, `nic_tune_${r.node}_${r.iface}`, 'width=1180,height=760');
-    if (!win) toast.error('튜닝 창을 열지 못함', '브라우저가 팝업을 막았습니다 — 주소창에서 이 사이트의 팝업을 허용하세요');
+    openWindow(`/nic-tune/popup?${query}`, `nic_tune_${r.node}_${r.iface}`);
   };
-  const tune: TuneProps = { canOperate, withHint, ariaWithHint, onTune: openTune };
+  const openTuneGroup = (g: NicGroup) => {
+    const { ringRxMax, ringTxMax, channelsMax } = g.first;
+    const key = handOverGroup({ ringRxMax, ringTxMax, channelsMax,
+      targets: g.rows.map((r) => ({ node: r.node, iface: r.iface, ip: r.hostIp, bond: r.bond ?? r.upper, ringRx: r.ringRx, ringTx: r.ringTx, channels: r.channels })) });
+    openWindow(`/nic-tune/group?${new URLSearchParams({ cluster: cluster.id, key })}`, `nic_tune_group_${key}`);
+  };
+  const openWindow = (url: string, name: string) => {
+    if (!window.open(url, name, 'width=1180,height=760')) toast.error('튜닝 창을 열지 못함', '브라우저가 팝업을 막았습니다 — 주소창에서 이 사이트의 팝업을 허용하세요');
+  };
+  const tune: TuneProps = { canOperate, withHint, ariaWithHint, onTune: openTune, onTuneGroup: openTuneGroup };
   const tab = (v: 'all' | 'diff', label: string, title?: string, extra?: number) => (
     <button type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)} title={title}
       className={cn('-mb-px h-8 border-b-2 px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -446,7 +469,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
     </button>
   );
   const count = (code: string) => all.filter((r) => r.flags.some((f) => f.code === code)).length;
-  const th = (k: ColKey, extra?: { className?: string; colSpan?: number; rowSpan?: number }) => (
+  const th: HeadCell = (k, extra) => (
     <ColTh k={k} rows={all} sort={sort} setSort={setSort} filter={filters[k]} setFilter={setFilter} {...extra} />
   );
 
@@ -463,7 +486,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
               {tab('diff', 'DIFF', 'Ring·채널·LACP 설정이 같은 NIC 묶음', all.length ? groups.length : undefined)}
             </div>
             <span className="flex-1" />
-            <label className={cn('relative', view === 'diff' && 'hidden')}>
+            <label className="relative">
               <span className="sr-only">노드·IP·인터페이스 검색</span>
               <Search className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="노드·IP·Iface" className={cn(INPUT, 'w-44 pl-7')} />
@@ -490,7 +513,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
           <EmptyState title="NIC 보고 없음" action={canOperate ? { label: 'SSH 로 수집', onClick: () => setCollectOpen(true) } : undefined} />
         ) : view === 'diff' ? (
           <div className="overflow-x-auto">
-            <DiffTable groups={groups} tune={tune} />
+            <DiffTable groups={groups} tune={tune} th={th} />
           </div>
         ) : (
           <>

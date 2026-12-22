@@ -42,6 +42,7 @@ import { DcInventoryPage } from '@/pages/DcInventoryPage';
 import { CheckItemDetailPage } from '@/pages/CheckItemDetailPage';
 import { K9sPopupPage } from '@/pages/K9sPopupPage';
 import { NodeSshPopupPage } from '@/pages/NodeSshPopupPage';
+import { NicTuneGroupPage } from '@/pages/NicTuneGroupPage';
 import { NicTunePopupPage } from '@/pages/NicTunePopupPage';
 import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
@@ -354,6 +355,7 @@ function AuthedRoot() {
   if (location.pathname === '/k9s/popup') return <K9sPopupPage />;
   if (location.pathname === '/node-ssh/popup') return <NodeSshPopupPage />;
   if (location.pathname === '/nic-tune/popup') return <NicTunePopupPage />;
+  if (location.pathname === '/nic-tune/group') return <NicTuneGroupPage />;
   return (
     <>
       <AppShell />
