@@ -1,21 +1,23 @@
 // K8S MANAGER ▸ NIC 탭(`/manager?tab=nic&cluster=<id>`) — 클러스터 하나의 물리 NIC 인벤토리 시트.
 // 2026-12-18 목업 「K8S MANAGER · NIC 점검」: 랜딩 패턴(뒤 빛 번짐 + 유리판) 위 시트 1장, 클러스터는 이름만 고르는 셀렉트,
 // 열 = Node·Bond·Iface·제조사·Ring RX/TX(현재·최대)·채널·LACP(Rate·해시·miimon·Agg)·변경·Link. 문제 노드 먼저(노드 안은 bond0 부터),
-// 정상 노드는 접는다. 머리글을 누르면 그 열의 셀렉트 — 정렬과 값으로 거르기. 늘 실시간(마지막 보고) 보기이고,
+// 정상 노드는 접는다. 머리글을 누르면 그 열의 셀렉트 — 정렬과 값으로 거르기. 늘 마지막 보고를 보이고(자동 갱신 없음),
 // 「변경」은 가장 최근 일 스냅샷(매일 00:30 KST) 대비.
 // 시트 안 「전체 | DIFF」 탭 — DIFF 는 Ring·채널·LACP 설정이 같은 NIC 를 한 줄로 묶어 설정이 몇 갈래인지 보인다.
 // 줄을 누르면 전체 탭이 그 묶음만 보인다.
 import { useMemo, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Search, X } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { cn } from '@/lib/utils';
+import { useSearchParams } from 'react-router-dom';
+import { cn, formatRelativeTime } from '@/lib/utils';
 import { buildCsv, downloadCsv } from '@/lib/csv';
 import { NIC_GLOW_BG } from '@/lib/landing';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
+import { NicCollectModal } from '@/components/versions';
+import { useCanOperate } from '@/hooks/useCanOperate';
 import { useNicInventory } from '@/hooks/useNicWatch';
-import { BTN, SHEET_TD, SHEET_TH, serviceHref, sortClusters } from './shared';
+import { BTN, SHEET_TD, SHEET_TH, sortClusters } from './shared';
 import type { ManagerCluster, NicInventoryRow, NicLevel } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -333,18 +335,18 @@ function DiffTable({ groups, picked, onPick }: { groups: NicGroup[]; picked: str
 }
 
 export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const sorted = useMemo(() => sortClusters(clusters), [clusters]);
   const cluster = sorted.find((c) => c.id === params.get('cluster')) ?? sorted[0];
-  const [live, setLive] = useState(true);
+  const [collectOpen, setCollectOpen] = useState(false);
+  const { canOperate, withHint, ariaWithHint } = useCanOperate(cluster?.id);
   const [q, setQ] = useState('');
   const [unfold, setUnfold] = useState(false);
   const [sort, setSort] = useState<Sort>({ key: null, dir: 1 });
   const [filters, setFilters] = useState<Partial<Record<ColKey, string>>>({});
   const [view, setView] = useState<'all' | 'diff'>('all');
   const [group, setGroup] = useState<string | null>(null);
-  const inv = useNicInventory(cluster?.id ?? '', live);
+  const inv = useNicInventory(cluster?.id ?? '');
   const data = inv.data;
   const all = useMemo(() => data?.rows ?? [], [data]);
 
@@ -398,6 +400,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
   );
 
   return (
+    <>
     <div className="relative isolate">
       <div aria-hidden="true" className={cn('pointer-events-none absolute inset-x-[6%] -top-4 bottom-0 -z-10 blur-[10px]', NIC_GLOW_BG)} />
       <MacCard rootClassName="border-card/80 bg-card/70 backdrop-blur-lg backdrop-saturate-150" bodyPadding="p-0"
@@ -414,13 +417,8 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
               <Search className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="노드·Iface·제조사" className={cn(INPUT, 'w-44 pl-7')} />
             </label>
-            <button type="button" aria-pressed={live} onClick={() => setLive((v) => !v)}
-              title={live ? '1분마다 다시 읽는 중 — 누르면 멈춤' : '갱신 멈춤 — 누르면 다시 실시간'}
-              className={cn(BTN, live ? 'border-status-healthy bg-status-healthy/10 text-status-healthy hover:bg-status-healthy/15' : 'bg-secondary text-muted-foreground')}>
-              <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', live ? 'animate-pulse bg-status-healthy motion-reduce:animate-none' : 'bg-muted-foreground')} />
-              {live ? '실시간' : '멈춤'}
-            </button>
-            <Link to={serviceHref(cluster.id, 'nic')} className={BTN} title="서비스 구성 ▸ NIC 에서 SSH 로 지금 수집">수집</Link>
+            <button type="button" className={BTN} disabled={!canOperate} onClick={() => setCollectOpen(true)} aria-label={ariaWithHint('수집')}
+              title={withHint(`SSH 로 지금 수집 — 마지막 보고 ${data?.reportedAt ? formatRelativeTime(data.reportedAt) : '없음'}`)}>수집</button>
             <button type="button" className={BTN} onClick={exportCsv} disabled={!rows.length} title="보이는 행(검색·필터 적용) CSV" aria-label="CSV 내려받기">
               <Download className="h-3.5 w-3.5" aria-hidden="true" />CSV
             </button>
@@ -431,7 +429,7 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
         ) : inv.isLoading ? (
           <div className="m-4 h-48 animate-pulse rounded-xl bg-secondary" />
         ) : !all.length ? (
-          <EmptyState title="NIC 보고 없음" action={{ label: 'SSH 로 수집', onClick: () => navigate(serviceHref(cluster.id, 'nic')) }} />
+          <EmptyState title="NIC 보고 없음" action={canOperate ? { label: 'SSH 로 수집', onClick: () => setCollectOpen(true) } : undefined} />
         ) : view === 'diff' ? (
           <div className="overflow-x-auto">
             <DiffTable groups={groups} picked={picked?.key ?? null} onPick={pickGroup} />
@@ -509,5 +507,8 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
         )}
       </MacCard>
     </div>
+    {/* 유리판(backdrop-filter) 안에 두면 fixed 가 카드 기준이 되므로 밖에 둔다. */}
+    <NicCollectModal key={cluster.id} open={collectOpen} clusterId={cluster.id} onClose={() => setCollectOpen(false)} />
+    </>
   );
 }

@@ -62,7 +62,10 @@ export function ManagerPage() {
           ))}
         </div>
         <button type="button" className={cn(BTN, 'mb-1 shrink-0')} title="다시 읽기" aria-label="다시 읽기" disabled={q.isFetching}
-          onClick={() => void qc.invalidateQueries({ queryKey: ['manager'] })}>
+          onClick={() => {
+            void qc.invalidateQueries({ queryKey: ['manager'] });
+            if (tab === 'nic') void qc.invalidateQueries({ queryKey: ['nic-watch', 'inventory'] });
+          }}>
           <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden="true" />
         </button>
       </div>
