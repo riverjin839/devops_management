@@ -420,7 +420,7 @@ export const SheetGrid = forwardRef<HTMLDivElement, Props>(function SheetGrid(p,
       aria-label={`${tab.name} 시트`}
       aria-rowcount={p.rows}
       aria-colcount={p.cols}
-      className={cn('relative min-h-0 flex-1 overflow-auto bg-background outline-none', scope, drag && (drag.axis === 'col' ? 'cursor-col-resize' : 'cursor-row-resize'))}
+      className={cn('relative min-h-0 flex-1 overflow-auto bg-background paper outline-none', scope, drag && (drag.axis === 'col' ? 'cursor-col-resize' : 'cursor-row-resize'))}
       onScroll={onScroll}
       onKeyDown={p.onKeyDown}
       onCopy={p.onCopy}

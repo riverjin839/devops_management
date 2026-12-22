@@ -6,7 +6,7 @@
 > **[2026-12-22] 레일 = K8S 운영 · K8S 점검 · CICD · NEXUS · KEYCLOAK · DOCUMENT(D-305)** — 펼친 레일은 K8S 두 줄 아래에 **지역** 이름(지역이 하나면 클러스터 이름)을 둔다.
 > 접힌 레일은 아이콘에 마우스·포커스를 올리면 **이름 상자**(진한 회색 불투명 `bg-zinc-700` · 흰 글자 · 둥근 모서리, `RailTooltip`)가, 누르면 **하위 목록**(`ServiceRail` `RailMenu`)이 옆에 열린다 —
 > 전체 지역 + 지역(→ 옆에 클러스터, 이상이면 「위험」「경고」), CICD 는 Jenkins·ArgoCD. 하위가 없는 NEXUS·KEYCLOAK·DOCUMENT 는 바로 이동. 키보드는 Enter 로 열고 방향키로 고르며, 터치는 지역을 누르면 그 지역 목록 화면으로 간다.
-> K8S 점검의 「전체 지역」은 클러스터 목록(`/inspect?zone=all`)으로 간다 — `/inspect` 는 인스펙터를 바로 연다(D-309).
+> K8S 점검의 「전체 지역」은 클러스터 목록(`/inspect?zone=all`)으로 간다 — `/inspect` 는 인스펙터를 바로 연다(D-310).
 > 상단바 셀렉트는 「K8S 운영 | 지역 / 클러스터 ▾」·「K8S 점검 | …」 이고 목록은 지역별 묶음. 아래 K8S 하위 클러스터·로고 flyout(`K8sClusterFlyoutBody`, 삭제) 설명은 이력이다.
 
 > **상단바 앱 제거(2026-12-14, 통합 문서 계획 1단계 — `docs/02-design/unified-docs/`)**: 전역 상단바(`AppTopBar`)에는 오른쪽 끝

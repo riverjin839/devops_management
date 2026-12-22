@@ -6,6 +6,8 @@ import { k8sHelmApi } from '@/services/api';
 import type { HelmRelease } from '@/types';
 import { errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
+import { cn } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 // ── Helm 패널 ─────────────────────────────────────────────────────────────────
 /** Helm 릴리스 목록. `namespace` 를 주면 그 NS 의 릴리스만(NS 대시보드 임베드). */
@@ -18,7 +20,7 @@ export function HelmPanel({ clusterId, namespace, onOpen }: { clusterId: string;
   });
   return (
     <MacCard title="Helm 릴리스" bodyPadding="p-0">
-      <div className="grid grid-cols-[1fr_140px_70px_1fr_90px] gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30">
+      <div className={cn('grid grid-cols-[1fr_140px_70px_1fr_90px] gap-2 px-4 py-1.5', SHEET_HEAD)}>
         <span>이름</span><span>네임스페이스</span><span>rev</span><span>차트</span><span />
       </div>
       {isLoading ? (

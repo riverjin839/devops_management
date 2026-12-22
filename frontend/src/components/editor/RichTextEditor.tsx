@@ -777,7 +777,7 @@ export function RichTextEditor({
       className={cn(
         'w-full',
         layout === 'box' && 'border border-border rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-primary',
-        !surfaceBg && 'bg-background',
+        !surfaceBg && 'bg-background paper',
       )}
       style={surfaceBg ? { backgroundColor: surfaceBg } : undefined}
     >

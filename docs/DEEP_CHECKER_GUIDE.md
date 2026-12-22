@@ -207,7 +207,7 @@ Base: `/api/v1`
 > 카탈로그에는 비활성도 노출(수동 실행 가능)되지만, cron 은 `enabled=True` 만 실행한다.
 >
 > `custom_*` 3종은 추가로 **`seed_default=False`(템플릿형)** — 부팅 시 글로벌 정의 자동
-> 시드와 체크매트릭스 항목 시드에서 제외되고, admin 이 `POST /deep-check/definitions` 로(화면은 2026-12-22 삭제, D-309) 같은
+> 시드와 체크매트릭스 항목 시드에서 제외되고, admin 이 `POST /deep-check/definitions` 로(화면은 2026-12-22 삭제, D-310) 같은
 > check_type 으로 **인스턴스(정의)를 여러 개 직접 생성**한다. 자동 실행은 정의별
 > `schedule_cron`(check-matrix 디스패처가 매분 due 평가, 최소 5분 간격)으로 건다.
 >

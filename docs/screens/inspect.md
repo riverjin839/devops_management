@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「클러스터 — 운영 점검 / 로그·분석 / 파드 병목」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **[2026-12-22] 인스펙터가 첫 화면(D-309)** — 「점검 현황 | 히트맵 | 점검 항목」 탭과 지역 표를 없앴다. `/inspect` 는 **실패가 가장 많은 클러스터의 K8S 인스펙터**로 바로 간다.
+> **[2026-12-22] 인스펙터가 첫 화면(D-310)** — 「점검 현황 | 히트맵 | 점검 항목」 탭과 지역 표를 없앴다. `/inspect` 는 **실패가 가장 많은 클러스터의 K8S 인스펙터**로 바로 간다.
 > 히트맵(`/check-heatmap`)은 지웠고 옛 주소는 여기로 온다. 자동 점검의 주기·기준은 [`checks.md`](checks.md), 알림 채널은 설정 ▸ 연동 ▸ 알림 채널.
 
 - **파일**: `frontend/src/pages/InspectPage.tsx`(+ `components/manager/LevelHeadRow.tsx`). 본문은 [`manager-clusters-inspector.md`](manager-clusters-inspector.md), 틀은 운영과 같은 `pages/ManagerClusterPage.tsx`([`manager-clusters.md`](manager-clusters.md)).
