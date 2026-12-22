@@ -132,7 +132,7 @@ export function FlyoutShell({
       role="menu"
       aria-label={title}
     >
-      <div className="px-3 py-1.5 border-b border-border flex items-center justify-between bg-muted/40">
+      <div className="px-3 py-1.5 border-b border-border flex items-center justify-between bg-surface-container-high">
         <span className="text-xs font-medium text-muted-foreground truncate">{title}</span>
         <button
           type="button"

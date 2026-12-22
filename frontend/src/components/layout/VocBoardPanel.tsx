@@ -114,7 +114,7 @@ export function VocBoardPanel({ open }: Props) {
           <ul className="divide-y divide-border">
             {posts.map((p) => (
               <li key={p.id}>
-                <button onClick={() => setView({ name: 'detail', id: p.id })} className="w-full text-left px-4 py-3 hover:bg-secondary/50 transition">
+                <button onClick={() => setView({ name: 'detail', id: p.id })} className="w-full text-left px-4 py-3 hover:bg-row-hover transition">
                   <div className="flex items-center gap-2">
                     <CategoryBadge category={p.category} />
                     <StatusBadge variant={STATUS_VARIANT[p.status]} label={p.status} />

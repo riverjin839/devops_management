@@ -172,7 +172,7 @@ export function NoticesPage() {
             </thead>
             <tbody>
               {rows.map((n) => (
-                <tr key={n.id} className={cn('hover:bg-secondary/40', n.pinned && 'bg-primary/5')}>
+                <tr key={n.id} className={cn('hover:bg-row-hover', n.pinned && 'bg-primary/5')}>
                   <td className={SHEET_TD}><KindChip kind={n.kind} /></td>
                   <td className={SHEET_TD}>
                     <button type="button" onClick={() => setOpen(n)}

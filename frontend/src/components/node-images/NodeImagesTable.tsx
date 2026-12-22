@@ -101,7 +101,7 @@ function RowGroup({
     <>
       {/* 행 클릭은 마우스 편의 — 키보드·스크린리더는 첫 칸의 펼침 버튼(aria-expanded)으로 연다(D-165). */}
       <tr
-        className="border-t border-border hover:bg-muted/10 cursor-pointer"
+        className="border-t border-border hover:bg-row-hover cursor-pointer"
         onClick={onToggle}
       >
         <td className="px-4 py-3 align-middle">

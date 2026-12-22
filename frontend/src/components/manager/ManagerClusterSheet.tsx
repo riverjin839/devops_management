@@ -141,7 +141,7 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
                     <tr>
                       <td colSpan={COLS} className="p-0">
                         <button type="button" aria-expanded={open} onClick={() => setOpenOk((s) => ({ ...s, [key]: !open }))}
-                          className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                          className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                           <ChevronRight className={cn('h-3.5 w-3.5 transition-transform', open && 'rotate-90')} aria-hidden="true" />
                           <span>정상 {ok.length}개</span>
                           {!open && <span className="truncate">{ok.map((r) => r.c.name).join(' · ')}</span>}

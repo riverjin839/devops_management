@@ -179,7 +179,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
           itemContent={(_i, r) => {
             const ns = r.namespace || '-';
             return (
-              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-secondary/30 items-center" style={{ gridTemplateColumns: gridTemplate }}>
+              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-row-hover items-center" style={{ gridTemplateColumns: gridTemplate }}>
                 <button onClick={() => p.onOpenDetail(r, !!caps?.editable)} className="min-w-0 font-medium text-left hover:text-primary"><MiddleTruncate text={r.name} /></button>
                 {isNamespaced && <span className="truncate text-muted-foreground">{r.namespace ?? '—'}</span>}
                 {useSummary ? (

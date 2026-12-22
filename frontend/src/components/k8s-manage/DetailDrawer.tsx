@@ -252,7 +252,7 @@ function SectionsView({ sections }: { sections: ResourceDetailSection[] }) {
     <div className="space-y-4 max-h-[80vh] overflow-auto pr-1">
       {sections.map((s, i) => (
         <div key={i} className="rounded-xl border border-border overflow-hidden">
-          <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground bg-secondary/40 border-b border-border">
+          <div className="px-3 py-1.5 text-xs font-medium text-muted-foreground bg-surface-container-high border-b border-border">
             {s.title}
           </div>
           <div className="p-3 text-sm">

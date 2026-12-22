@@ -57,7 +57,7 @@ type Tab = 'run' | 'logs';
 function ResultPanel({ result, tab }: { result: EtcdCtlRunResponse | null; tab: Tab }) {
   if (!result) {
     return (
-      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border">
+      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border bg-card">
         <EmptyState
           compact
           icon={tab === 'run' ? Terminal : ScrollText}
@@ -334,7 +334,7 @@ export function EtcdCtlPage() {
                   onClick={() => setTargetOpen((v) => !v)}
                   aria-expanded={targetOpen}
                   aria-controls={f('target')}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-secondary/50"
+                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-row-hover"
                 >
                   {targetOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
                   대상·인증

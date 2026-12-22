@@ -238,7 +238,7 @@ export function LogViewer({
     <div className={`rounded-xl border border-border bg-background paper overflow-hidden ${className}`}>
       {/* 툴바 */}
       {!hideToolbar && (
-      <div className="flex items-center gap-2 px-2 py-1.5 border-b border-border bg-muted/30 text-xs">
+      <div className="flex items-center gap-2 px-2 py-1.5 border-b border-border bg-surface-container-high text-xs">
         <span className="px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">
           {formatLabel}
         </span>

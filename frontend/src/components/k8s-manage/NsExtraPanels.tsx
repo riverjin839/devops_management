@@ -76,7 +76,7 @@ export function NsCrdObjectsPanel({ clusterId, ns, crd, onOpenObject }: {
       ) : (
         q.data!.items.map((r) => (
           <button key={r.name} type="button" onClick={() => onOpenObject(crd, r)}
-            className="w-full grid gap-2 px-4 py-1.5 text-sm text-left border-b border-border/40 hover:bg-secondary/30 items-center" style={grid}>
+            className="w-full grid gap-2 px-4 py-1.5 text-sm text-left border-b border-border/40 hover:bg-row-hover items-center" style={grid}>
             <span className="truncate font-medium">{r.name}</span>
             {dynCols.length > 0
               ? dynCols.map((c) => <span key={c.key} className="truncate text-muted-foreground" title={r.cols?.[c.key] ?? ''}>{r.cols?.[c.key] ?? '—'}</span>)
@@ -208,7 +208,7 @@ export function NsBindingsPanel({ clusterId, ns, scope, onOpenDetail }: {
           const open = allOpen || expanded.has(key);
           return (
             <div key={key}>
-              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-secondary/30 items-center" style={grid}>
+              <div className="grid gap-2 px-4 py-1.5 text-sm border-b border-border/40 hover:bg-row-hover items-center" style={grid}>
                 <button type="button" onClick={() => toggle(key)} aria-expanded={open}
                   title={open ? '권한 접기' : '권한 펼치기'} aria-label={`${r.name} 권한 ${open ? '접기' : '펼치기'}`}
                   className="flex items-center justify-center w-5 h-5 rounded-xl text-muted-foreground hover:text-foreground hover:bg-secondary/60">

@@ -127,7 +127,7 @@ export function ItemsTab({ clusterId }: { clusterId: string }) {
           </>
         )}>
         {pending && (
-          <div className="flex items-center gap-2 border-b border-border bg-secondary/40 px-3 py-1.5 text-sm" role={pending.errors.length ? 'alert' : 'status'}>
+          <div className="flex items-center gap-2 border-b border-border bg-surface-container-high px-3 py-1.5 text-sm" role={pending.errors.length ? 'alert' : 'status'}>
             {pending.errors.length ? (
               <span className="min-w-0 truncate text-status-critical" title={pending.errors.join('\n')}>가져오기 불가 — 오류 {pending.errors.length}건 · {pending.errors[0]}</span>
             ) : (

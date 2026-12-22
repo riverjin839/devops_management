@@ -43,7 +43,7 @@ export function ZoneSheet<T>({ groups, stat }: { groups: [string, T[]][]; stat: 
               const to = zoneHref('ops', r.key);
               const problems = r === total ? '' : r.problems.join(' · ');
               return (
-                <tr key={r.key} className="cursor-pointer hover:bg-secondary/60" onClick={() => navigate(to)}>
+                <tr key={r.key} className="cursor-pointer hover:bg-row-hover" onClick={() => navigate(to)}>
                   <td className={cn(SHEET_TD, 'truncate')}>
                     <Link to={to} className="font-semibold text-primary hover:underline" onClick={(e) => e.stopPropagation()}>{r.label}</Link>
                   </td>

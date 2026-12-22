@@ -21,7 +21,7 @@ export function EfficiencyRunPanel({ clusterId, onRollback, rollbackPending }: {
             {items.map((r) => (
               <div key={r.id}>
                 <button type="button" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}
-                  className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted/10 text-left">
+                  className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-row-hover text-left">
                   <RunStatePill state={r.runState} />
                   <span className="font-medium">{RUN_TYPE_LABEL[r.runType] ?? r.runType}</span>
                   {r.dryRun && <span className="text-xs px-1.5 py-0.5 rounded bg-status-info/10 text-status-info">드라이런</span>}

@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { buttonVariants } from '@/components/ui/button';
 
 interface K8sEvent {
@@ -215,7 +216,7 @@ export function EventsStream({ clusterId, selectedNs = EMPTY_NS, onSelectedNsCha
       </>}
     >
       <div>
-        <div className={`grid ${COLS} gap-2 px-3 py-1.5 text-xs font-semibold text-muted-foreground bg-secondary/30 border-b border-border`}>
+        <div className={`grid ${COLS} gap-2 px-3 py-1.5 ${SHEET_HEAD}`}>
           <span>유형</span><span>네임스페이스</span><span>Reason</span><span>메시지</span><span>대상</span><span>Source</span><span className="text-right">횟수</span><span className="text-right">Last Seen</span>
         </div>
         {filtered.length === 0 ? (

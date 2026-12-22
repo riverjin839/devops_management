@@ -114,7 +114,7 @@ export function ServiceCategoryManager({ domain }: { domain: ServiceDomain }) {
             </thead>
             <tbody className="divide-y divide-border">
               {rows.map((r) => (
-                <tr key={r.id} className="text-sm hover:bg-secondary/40">
+                <tr key={r.id} className="text-sm hover:bg-row-hover">
                   <td className="px-3 py-2"><CategoryIcon icon={r.icon} /></td>
                   <td className="px-3 py-2 font-mono">{r.key}</td>
                   <td className="px-3 py-2 font-medium">{r.label}</td>
@@ -231,7 +231,7 @@ function CategoryFormModal({ mode, domain, row, onClose, onError }: CategoryForm
     <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-label="카테고리 폼">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
       <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-xl mx-4 overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-muted/30">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-container-high">
           <h2 className="text-sm font-semibold">
             {mode === 'create' ? `카테고리 추가 (${domain === 'pep' ? 'PEP' : 'APP'} 서비스)` : `카테고리 편집 — ${row?.key}`}
             {isBuiltin && <span className="ml-2 text-xs text-primary">builtin (key readonly)</span>}

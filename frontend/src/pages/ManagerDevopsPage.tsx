@@ -83,7 +83,7 @@ function ConfigCard({ config }: { config: NonNullable<import('@/types').ManagerD
             <table className="w-full border-collapse text-sm">
               <tbody>
                 {rows.slice(0, 500).map((i) => (
-                  <tr key={i.key} className="hover:bg-secondary/40">
+                  <tr key={i.key} className="hover:bg-row-hover">
                     <td className={`${TD} w-[40%] break-all font-mono text-xs text-muted-foreground`}>{i.key}</td>
                     <td className={`${TD} break-all font-mono text-xs`}>
                       {i.value ?? ''}
@@ -237,7 +237,7 @@ export function ManagerDevopsPage() {
                       <thead><tr><th className={TH}>경로</th><th className={TH}>한도</th><th className={TH}>사용</th><th className={TH}>사용률</th></tr></thead>
                       <tbody>
                         {iso.quotas.map((r) => (
-                          <tr key={r.path} className="hover:bg-secondary/40">
+                          <tr key={r.path} className="hover:bg-row-hover">
                             <td className={cn(TD, 'font-mono text-xs', LEVEL_TEXT[r.level])}>{r.path}<LevelSr level={r.level} /></td>
                             <td className={`${TD} whitespace-nowrap tabular-nums`}>{fmtBytes(r.limit)}</td>
                             <td className={`${TD} whitespace-nowrap tabular-nums`}>{fmtBytes(r.used)}</td>
@@ -265,7 +265,7 @@ export function ManagerDevopsPage() {
                     <thead><tr><th className={TH}>경로</th><th className={TH}>클라이언트</th><th className={TH}>읽기 전용</th></tr></thead>
                     <tbody>
                       {iso.exports.map((e, i) => (
-                        <tr key={String(e.id ?? i)} className="hover:bg-secondary/40">
+                        <tr key={String(e.id ?? i)} className="hover:bg-row-hover">
                           <td className={`${TD} font-mono text-xs`}>{e.paths.join(', ')}</td>
                           <td className={`${TD} text-xs`} title={e.clients.join('\n')}>{e.clients.slice(0, 3).join(', ')}{e.clientsTotal > 3 ? ` 외 ${e.clientsTotal - 3}` : ''}</td>
                           <td className={`${TD} text-xs`}>{e.readOnly ? '예' : ''}</td>
@@ -287,7 +287,7 @@ export function ManagerDevopsPage() {
                       <thead><tr><th className={TH}>컴포넌트</th><th className={TH}>키</th><th className={TH}>변경</th><th className={TH}>시각</th></tr></thead>
                       <tbody>
                         {common.changes.map((c) => (
-                          <tr key={c.id} className="hover:bg-secondary/40">
+                          <tr key={c.id} className="hover:bg-row-hover">
                             <td className={`${TD} whitespace-nowrap text-xs text-muted-foreground`}>{compLabel(c.component)}</td>
                             <td className={`${TD} break-all font-mono text-xs`}>{c.key}</td>
                             <td className={`${TD} break-all font-mono text-xs`}>{c.oldValue ?? '없음'} → {c.newValue ?? '없음'}</td>
@@ -330,7 +330,7 @@ export function ManagerDevopsPage() {
               <table className="w-full border-collapse text-sm">
                 <tbody>
                   {iso.commands.map((c) => (
-                    <tr key={c.label} className="hover:bg-secondary/40">
+                    <tr key={c.label} className="hover:bg-row-hover">
                       <td className={cn(TD, !c.ok && 'text-status-critical')} title={c.error ?? undefined}>{c.label}{c.error && <span className="block truncate text-xs text-status-critical">{c.error}</span>}</td>
                       <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{c.durationMs}ms</td>
                     </tr>
@@ -347,7 +347,7 @@ export function ManagerDevopsPage() {
                     {common.runs.map((r) => {
                       const [lv, label] = RUN_STATUS[r.status] ?? ['unknown', r.status];
                       return (
-                        <tr key={r.id} className="hover:bg-secondary/40">
+                        <tr key={r.id} className="hover:bg-row-hover">
                           <td className={TD}><span className={LEVEL_TEXT[lv]}>{label}</span><span className="ml-2 text-xs text-muted-foreground">{r.trigger === 'schedule' ? '주기' : r.startedBy ?? '수동'}</span></td>
                           <td className={`${TD} whitespace-nowrap text-right text-xs tabular-nums text-muted-foreground`}>{fmtTs(r.startedAt)}</td>
                         </tr>

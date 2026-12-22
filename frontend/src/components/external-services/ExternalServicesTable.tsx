@@ -36,7 +36,7 @@ export function ExternalServicesTable({ rows, nodeHint }: { rows: ExternalServic
             const url = e.kind === 'Ingress' && e.host && e.scheme ? `${e.scheme}://${e.host}` : null;
             return (
               <tr key={`${e.kind}-${e.namespace}-${e.name}-${e.ip ?? e.hostname ?? ''}-${e.host ?? ''}-${e.port}-${i}`}
-                className="border-b border-border last:border-0 hover:bg-secondary/50">
+                className="border-b border-border last:border-0 hover:bg-row-hover">
                 <td className={TD}>
                   {d.primary ? (
                     <span className="inline-flex items-center gap-1 font-mono text-foreground break-all">

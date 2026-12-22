@@ -86,7 +86,7 @@ export function ClusterNodeGroup({
 function NodeRow({ node, checked, onToggle }: { node: NodeSummary; checked: boolean; onToggle: () => void }) {
   const host = node.internalIp || node.name;
   return (
-    <label className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-border/40 last:border-b-0 hover:bg-muted/30 transition-colors ${
+    <label className={`flex items-center gap-3 px-3 py-2 cursor-pointer border-b border-border/40 last:border-b-0 hover:bg-row-hover transition-colors ${
       checked ? 'bg-primary/5' : ''
     }`}>
       <input

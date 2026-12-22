@@ -49,7 +49,7 @@ function AlarmRow({ a, onOpen, onDismiss }: { a: WorkAlarm; onOpen: () => void; 
       <button
         type="button"
         onClick={onOpen}
-        className="flex-1 min-w-0 text-left px-3 py-2 hover:bg-muted/40 focus-visible:bg-muted/40 outline-none transition-colors flex flex-col gap-0.5"
+        className="flex-1 min-w-0 text-left px-3 py-2 hover:bg-row-hover focus-visible:bg-muted/40 outline-none transition-colors flex flex-col gap-0.5"
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-sm text-foreground line-clamp-1 flex-1 min-w-0">{label}</span>
@@ -87,7 +87,7 @@ function NotifRow({ n, onOpen, onRead }: { n: UserNotification; onOpen: () => vo
       <button
         type="button"
         onClick={onOpen}
-        className="flex-1 min-w-0 text-left px-3 py-2 hover:bg-muted/40 focus-visible:bg-muted/40 outline-none transition-colors"
+        className="flex-1 min-w-0 text-left px-3 py-2 hover:bg-row-hover focus-visible:bg-muted/40 outline-none transition-colors"
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0" aria-hidden />
