@@ -25,8 +25,6 @@ export const ko = {
       clusters: '클러스터 상세',
       k8sLogs: '파드 로그',
       dailyCheckReview: '점검 결과 리뷰',
-      dailyCheckSettings: '점검 항목 관리',
-      checkHeatmap: '점검 히트맵',
       lakeServices: 'LAKE 서비스',
       commonServices: '공통 서비스',
       docs: '지식 허브 홈',
@@ -71,7 +69,6 @@ export const ko = {
     group: {
       k8s: '클러스터 화면',
       observe: '관측',
-      inspect: '점검·진단',
       operate: '운영 조작',
       configure: '구성·자산',
       automate: '자동화·도구',
@@ -83,7 +80,6 @@ export const ko = {
     groupDesc: {
       k8s: 'DevOps Manager 에서 클러스터를 골라 노드·상세 관리·자원·점검·구성·콘솔을 한 화면에서',
       observe: '상태를 본다 — 읽기 전용',
-      inspect: '상태를 확인·기록하고 원인을 추적한다',
       operate: '클러스터·노드·스토리지에 명령을 보낸다 — 실행 전 대상을 확인할 것',
       configure: '클러스터 등록·자원·권한·노드 자산을 관리한다',
       automate: '플레이북·스크립트·명령어·계산기',

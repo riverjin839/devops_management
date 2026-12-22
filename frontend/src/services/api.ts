@@ -2118,7 +2118,6 @@ export const batchJobsApi = {
 import type {
   DeepCheckDefinition,
   DeepCheckDefinitionInput,
-  DeepCheckDefinitionResults,
   DeepCheckPreviewInput,
   DeepCheckResult,
   DeepCheckReview,
@@ -2184,24 +2183,14 @@ export const deepCheckDefinitionsApi = {
   update: (id: string, data: DeepCheckDefinitionInput) =>
     api.put<DeepCheckDefinition>(`/deep-check/definitions/${id}`, data),
   remove: (id: string) => api.delete(`/deep-check/definitions/${id}`),
-  duplicate: (id: string) =>
-    api.post<DeepCheckDefinition>(`/deep-check/definitions/${id}/duplicate`),
   test: (id: string, clusterId?: string) =>
     api.post<DeepCheckTestResult>(
       `/deep-check/definitions/${id}/test`,
       undefined,
       { params: clusterId ? { cluster_id: clusterId } : undefined, timeout: SYNC_RUN_TIMEOUT },
     ),
-  run: (id: string, clusterId?: string) =>
-    api.post<DeepCheckTestResult>(
-      `/deep-check/definitions/${id}/run`,
-      undefined,
-      { params: clusterId ? { cluster_id: clusterId } : undefined, timeout: SYNC_RUN_TIMEOUT },
-    ),
   preview: (data: DeepCheckPreviewInput) =>
     api.post<DeepCheckTestResult>('/deep-check/definitions/preview', data, { timeout: SYNC_RUN_TIMEOUT }),
-  results: (id: string, params?: { limit?: number; offset?: number; status?: string }) =>
-    api.get<DeepCheckDefinitionResults>(`/deep-check/definitions/${id}/results`, { params }),
 };
 
 export const checkMatrixApi = {
@@ -2748,6 +2737,7 @@ export const inspectorApi = {
   cluster: (clusterId: string) => api.get<import('@/types').InspectorClusterDetail>(`/inspector/clusters/${clusterId}`),
   runs: (clusterId: string, limit = 30) =>
     api.get<{ items: import('@/types').InspectorRun[] }>(`/inspector/clusters/${clusterId}/runs`, { params: { limit } }),
+  run: (clusterId: string, runId: string) => api.get<{ run: import('@/types').InspectorRun }>(`/inspector/clusters/${clusterId}/runs/${runId}`),
   /** 실행 SSE — `streamLogged` 로 호출(log·step·item·result). */
   runStreamUrl: (clusterId: string) => `/api/v1/inspector/clusters/${clusterId}/runs`,
   test: (clusterId: string, body: { item: import('@/types').InspectorItemInput; ssh?: import('@/types').InspectorSshAuth | null }) =>

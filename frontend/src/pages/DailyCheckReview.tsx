@@ -225,7 +225,7 @@ export function DailyCheckReviewPage() {
               {runDeep.isPending || deepLog.running ? '실행 중…' : '심층 점검 실행'}
             </button>
             <Link
-              to="/inspect?tab=items"
+              to="/checks"
               className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-sm hover:bg-muted"
             >
               <Settings className="w-3.5 h-3.5" />

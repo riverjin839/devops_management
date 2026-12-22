@@ -979,7 +979,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   `platform`/`system` 도메인 + `back` 을, `topbarAppSections()` 는 `work` 도메인 + `favorites`
   를 그룹별 섹션으로 묶어 반환한다. 그룹의 `description` 은 섹션 설명으로, `tone: 'danger'`
   (현재 '클러스터 · 운영 조작' — 명령을 보내는 화면)는 경고 톤 테두리로 `AddAppDialog` 에 표시된다.
-  2026-09 P1 재편으로 옛 '클러스터'(23개)는 관측(`observe`)/점검(`inspect`)/운영 조작(`operate`)/
+  2026-09 P1 재편으로 옛 '클러스터'(23개)는 관측(`observe`)/점검(`inspect`, 2026-12-22 D-313 로 없앰)/운영 조작(`operate`)/
   구성(`configure`) 4그룹, 서버/인프라·스토리지·서비스/앱은 `infra` 하나로 바뀌었다. 새 그룹/leaf 를 추가하면 `GROUPS`/`NAV_MAP` 에만
   등록하면 자동으로 카탈로그에 반영된다(그룹 단위이던 예전과 달리 카탈로그 쪽에 별도 목록을
   중복 유지하지 않는다).

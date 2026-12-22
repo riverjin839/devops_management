@@ -1,8 +1,8 @@
 # 점검 매트릭스 운영 매뉴얼 (홈 ▸ 플랫폼 현황)
 
 > **(2026-12-19) 화면 제거** — 아래가 설명하는 홈 「플랫폼 현황」 매트릭스 표·항목 추가/수정 마법사·설정·도움말(**?**)
-> 화면은 라우트에서 빠진 지 오래라 코드를 지웠다(`docs/screens/home-dashboard-legacy.md`). 점검 결과는 점검 히트맵(`/inspect?tab=heatmap`)과
-> 점검 항목 상세(`/checks/:itemId`)가 보여주고, 항목 추가·수정은 아래 `/check-matrix/*` API 로만 할 수 있다. 판정·실행 방식 설명은 그대로 유효하다.
+> 화면은 라우트에서 빠진 지 오래라 코드를 지웠다(`docs/screens/home-dashboard-legacy.md`). 점검 결과는 K8S 운영 표의 「점검」 칸과
+> 자동 점검 항목(`/checks/:itemId`)이 보여주고(히트맵은 2026-12-22 삭제, D-313), 항목 추가는 아래 `/check-matrix/*` API 로만 할 수 있다. 판정·실행 방식 설명은 그대로 유효하다.
 
 홈 화면(`/`)의 **플랫폼 현황** 모드에 있는 점검 매트릭스 — 행(점검 항목) × 열(클러스터) —
 를 실제로 운영하기 위한 문서다. 화면 안에서도 카드 헤더의 **?** 아이콘으로 같은 내용을
@@ -380,8 +380,7 @@ NAS 콘솔, 네트워크 스위치, 외주 점검 결과처럼 PEP 가 직접 �
 배지, `DeepCheckDefinitionForm` 의 "스케줄 cron" 필드 세 곳에 흩어져 있던 실행 주기 편집이
 `/checks/:itemId` ▸ **적용** 탭 하나로 모였다(cron 은 여전히 `CheckMatrixSchedule`/
 `Cluster.check_cron_expr` 두 저장소를 쓰지만, 편집 진입점은 한 곳이다). `DeepCheckDefinitionForm`
-의 스케줄 cron 필드 자체는 `/inspect?tab=items`(전 항목 브라우징용, 그대로 유지)에는 남아
-있고, `/checks/:itemId` 의 정의 탭에서는 `hideScheduleCron` 로 숨겨 이중 편집 창구를 막는다 — 기존
+의 스케줄 cron 필드는 `/checks/:itemId` 의 정의 탭에서 `hideScheduleCron` 로 숨겨 이중 편집 창구를 막는다 — 기존
 값이 있어도 변경 없이 그대로 저장되므로 예전에 설정한 정의별 단독 cron 은 계속 동작한다.
 
 값을 비우면 그 항목의 오버라이드가 지워져 **기본값으로 복귀**한다.

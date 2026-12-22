@@ -7,7 +7,7 @@ import { useClusters } from '@/hooks/useCluster';
 import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
 import { K8sHubContext, type K8sHubEmbed } from '@/lib/k8sHub';
-import { MODE_DEFAULT_VIEW, MODE_HOME, MODE_LABEL, clusterHref, pathMode, viewMode, type ClusterMode } from '@/lib/clusterHref';
+import { MODE_DEFAULT_VIEW, MODE_LABEL, MODE_LIST, clusterHref, pathMode, viewMode, type ClusterMode } from '@/lib/clusterHref';
 import { zoneHref, zoneOf } from '@/lib/zones';
 import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
 
@@ -82,7 +82,7 @@ export function ManagerClusterPage() {
   const viewsOf = (m: ClusterMode) => allowedViews.filter((v) => viewMode(v.id) === m);
   const other: ClusterMode = mode === 'ops' ? 'check' : 'ops';
   const otherView = viewsOf(other).find((v) => v.id === MODE_DEFAULT_VIEW[other]) ?? viewsOf(other).find((v) => isTabCategory(v.category));
-  // 돌아가는 곳 = 보던 지역의 클러스터 목록. 지역이 하나뿐이면 첫 화면.
+  // 돌아가는 곳 = 보던 지역의 클러스터 목록. 지역이 하나뿐이면 전체 목록.
   const multiZone = new Set(clusters.map(zoneOf)).size > 1;
   const ViewComponent = activeView.component;
   // 목록 조회 실패 / 목록은 왔는데 URL 의 클러스터가 없음(삭제·권한 없음). 로딩 중에는 막지 않는다.
@@ -95,7 +95,7 @@ export function ManagerClusterPage() {
       <PageShell density="console">
         <div className="flex-1 min-w-0 space-y-3">
           <PageHeader
-            back={{ to: cluster && multiZone ? zoneHref(mode, zoneOf(cluster)) : MODE_HOME[mode], label: MODE_LABEL[mode] }}
+            back={{ to: cluster && multiZone ? zoneHref(mode, zoneOf(cluster)) : MODE_LIST[mode], label: MODE_LABEL[mode] }}
             title={cluster ? cluster.name : '클러스터'}
             titleExtra={
               <span className="inline-flex flex-wrap items-center gap-2">

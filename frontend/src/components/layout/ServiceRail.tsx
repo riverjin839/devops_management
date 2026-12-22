@@ -6,7 +6,7 @@ import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ChevronRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { MODE_DEFAULT_VIEW, MODE_HOME, clusterHref, parseClusterPath, type ClusterMode } from '@/lib/clusterHref';
+import { MODE_DEFAULT_VIEW, MODE_HOME, MODE_LIST, clusterHref, parseClusterPath, type ClusterMode } from '@/lib/clusterHref';
 import { zoneHref, zoneOf } from '@/lib/zones';
 import { useManagerOverview } from '@/hooks/useManager';
 import { useZones } from '@/hooks/useZones';
@@ -82,7 +82,7 @@ function ZoneMenu({ mode, go }: MenuProps & { mode: ClusterMode }) {
   ));
   return (
     <>
-      <Menu.Item className={ITEM} onSelect={() => go(MODE_HOME[mode])}>
+      <Menu.Item className={ITEM} onSelect={() => go(MODE_LIST[mode])}>
         {multi ? '전체 지역' : '전체 클러스터'}<span className={COUNT}>{clusters.length}</span>
       </Menu.Item>
       <Menu.Separator className="my-1 h-px bg-border" />

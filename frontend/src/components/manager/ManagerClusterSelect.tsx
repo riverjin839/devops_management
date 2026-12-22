@@ -62,7 +62,7 @@ export function ManagerClusterSelect() {
             </DropdownMenu.Group>
           ))}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
-          {multi && <DropdownMenu.Item className={ITEM} onSelect={() => go(MODE_HOME[mode])}>지역 목록</DropdownMenu.Item>}
+          {multi && mode === 'ops' && <DropdownMenu.Item className={ITEM} onSelect={() => go(MODE_HOME[mode])}>지역 목록</DropdownMenu.Item>}
           <DropdownMenu.Item className={cn(ITEM, !currentId && (all || !multi) && 'bg-primary/10')} onSelect={() => go(zoneHref(mode, ALL_ZONES))}>전체 클러스터</DropdownMenu.Item>
           <DropdownMenu.Item className={ITEM} onSelect={() => go('/cluster-manage')}>클러스터 관리</DropdownMenu.Item>
         </DropdownMenu.Content>
