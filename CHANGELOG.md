@@ -11,6 +11,13 @@
 
 2.24.2 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- **K8S 인스펙터에 Cilium 운영 점검 23개** — 에이전트·오퍼레이터 상태, 노드 간 연결, BPF 맵·파드 IP 사용률, 패킷 드롭, BGP 세션, 설정 미반영, 정책이 적용되지 않는 파드 등을 본다.
+  DAY3 와 새 「Cilium」 그룹에 들어 있고, 20개는 SSH 없이 돈다. Cilium 을 안 쓰는 클러스터는 「해당 없음」으로 나온다 (D-318).
+
+### Changed
+- K8S 인스펙터의 DAY3 그룹은 데일리 점검·클러스터 변경 작업 전후에 돌리는 운영 그룹으로 설명을 바꿨다 (D-318).
+
 ## [2.24.2] - 2026-12-22
 
 ### Fixed
@@ -18,13 +25,6 @@
   `deploy-airgap.sh push` 가 DB·모니터링까지 필요한 공개 이미지 9개 중 없는 것을 올린다. 공개가 중단된 `bitnami/kubewatch` 는 후속 공식 이미지 `robustadev/kubewatch` 로 바꿨다(폐쇄망 overlay 만).
 - **폐쇄망 이미지 빌드에 kubectl·hubble·helm 사내 미러를 줄 수 있다** — `KUBECTL_MIRROR_URL`·`HUBBLE_MIRROR_URL`·`HELM_MIRROR_URL`.
 - `deploy-airgap.sh` 가 `kustomize` 없이도 `IMAGE_TAG` 대로 배포한다. 전에는 경고만 남기고 `latest` 로 배포했다. 저장소 파일도 고치지 않아 다음 버전 checkout 과 충돌하지 않는다.
-
-### Added
-- **K8S 인스펙터에 Cilium 운영 점검 23개** — 에이전트·오퍼레이터 상태, 노드 간 연결, BPF 맵·파드 IP 사용률, 패킷 드롭, BGP 세션, 설정 미반영, 정책이 적용되지 않는 파드 등을 본다.
-  DAY3 와 새 「Cilium」 그룹에 들어 있고, 20개는 SSH 없이 돈다. Cilium 을 안 쓰는 클러스터는 「해당 없음」으로 나온다 (D-318).
-
-### Changed
-- K8S 인스펙터의 DAY3 그룹은 데일리 점검·클러스터 변경 작업 전후에 돌리는 운영 그룹으로 설명을 바꿨다 (D-318).
 
 ## [2.24.1] - 2026-12-22
 
