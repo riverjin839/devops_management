@@ -38,6 +38,8 @@ import { nodeSshApi } from '@/services/api';
 import type { SshFavorite } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 interface SshSession {
   id: string;
@@ -67,7 +69,7 @@ function targetLabel(t: SshTarget): string {
  *   다른 쪽 세션도 연결은 유지된다(마운트한 채 숨김). 허브에서 클러스터를 바꿔도 다시 마운트하지 않는다(`keepAcrossClusters`).
  * - 터미널 창 ★ 메뉴·칩 바 = 서버에 저장되는 즐겨찾기 명령(`/ssh-favorites`, 기본 = 옛 커널 파라미터 프리셋).
  * - 연결·재연결·즐겨찾기 보내기는 실행 로그(`RunLogPanel`, 「로그 보기」 토글)에 노드별로 쌓인다.
- * SSH 인증정보는 저장하지 않는다(세션 메모리에만 — 재연결용). 보호 레벨 클러스터는 연결 전에 대상·계정을 확인한다.
+ * SSH 계정은 `useSshLogin` 이 자동 입력한다. 보호 레벨 클러스터는 연결 전에 대상·계정을 확인한다.
  */
 export function NodeSshPage() {
   const clustersQ = useClusters();
@@ -84,12 +86,11 @@ export function NodeSshPage() {
 
   useTerminalEnvSync(clusters, clusterId || null);
 
-  // ── 접속 정보(새 연결 전부에 같이 쓴다 — 저장하지 않음) ──
+  // ── 접속 정보(새 연결 전부에 같이 쓴다) ──
   const [selected, setSelected] = useState<SshTarget[]>([]);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [initialCommand, setInitialCommand] = useState('');
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -363,7 +364,7 @@ export function NodeSshPage() {
                 )}
                 {testM.isError && <span className="text-xs text-status-critical">테스트 실패: {formatApiError(testM.error)}</span>}
               </div>
-              <p className="text-xs text-muted-foreground">SSH 인증정보는 이 화면의 세션에만 쓰고 저장하지 않습니다.</p>
+              <p className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
             </div>
           </>
         )}

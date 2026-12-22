@@ -28,6 +28,7 @@ from app.services.nic_watch import service as nic_svc
 from app.services.nic_watch.settings import get_effective
 from app.services.service_config import apply as SCA, apply_nic as AN
 from app.services.ssh_pty import env_flag_enabled
+from app.services.ssh_session import SshPassword
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ class TuneTarget(BaseModel):
     iface: str = Field(..., pattern=r"^[A-Za-z0-9_.:@-]{1,32}$")
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
     use_sudo: bool = False
 

@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { useServiceConfigSettings } from '@/hooks/useServiceConfig';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 
@@ -51,14 +53,14 @@ export function RestartDialog({ open, service, serviceLabel, nodes, totalNodes, 
   const [drainTimeout, setDrainTimeout] = useState(300);
   const [readyTimeout, setReadyTimeout] = useState(300);
   const [rollout, setRollout] = useState(600);
-  const [user, setUser] = useState('root');
+  const { username: user, setUsername: setUser, password, setPassword, resetPassword, account } = useSshLogin();
   const [port, setPort] = useState(22);
-  const [auth, setAuth] = useState<'password' | 'key'>('key');
-  const [password, setPassword] = useState('');
+  const [authChoice, setAuth] = useState<'password' | 'key' | null>(null);
+  const auth = authChoice ?? (account ? 'password' : 'key');
   const [key, setKey] = useState('');
   const [sudo, setSudo] = useState(false);
 
-  useEffect(() => { if (open) { setPassword(''); setKey(''); } }, [open]);
+  useEffect(() => { if (open) { resetPassword(); setKey(''); } }, [open, resetPassword]);
   useEffect(() => {
     const st = settingsQ.data;
     if (!open || !st) return;
@@ -131,7 +133,7 @@ export function RestartDialog({ open, service, serviceLabel, nodes, totalNodes, 
               ) : (
                 <textarea value={key} onChange={(e) => setKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" aria-label="SSH 개인 키" rows={3} className={cn(INPUT, 'h-auto py-1.5', 'w-full font-mono text-xs')} />
               )}
-              <p className="text-xs text-muted-foreground">자격증명은 이번 재시작에만 쓰고 저장하지 않습니다.</p>
+              <p className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
             </Row>
           )}
         </div>

@@ -22,10 +22,9 @@ import {
 import type { StepRailItem } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import {
-  ChecksManager, EMPTY_SSH_ACCESS, GROUP_LABEL, HistoryTab, NodesTab, PrejoinWizard, SshAccessFields, ValidationsTable,
-  VersionMatrixTab, sshReady, sshRequest,
+  ChecksManager, GROUP_LABEL, HistoryTab, NodesTab, PrejoinWizard, SshAccessFields, ValidationsTable,
+  VersionMatrixTab, sshReady, sshRequest, useSshAccess,
 } from '@/components/node-inspector';
-import type { SshAccess } from '@/components/node-inspector';
 import type { InspectMode, InspectStep, NodeInspectRun } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 import { nodeInspectorPanelOf } from './nodePanel';
@@ -76,8 +75,8 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
   const [groups, setGroups] = useState<string[]>([]);
   const [nodeGlob, setNodeGlob] = useState('');
   const [includeMaintenance, setIncludeMaintenance] = useState(false);
-  // SSH 접속 정보 — 실행 요청에만 싣고 저장하지 않는다(클러스터를 바꾸면 지운다).
-  const [ssh, setSsh] = useState<SshAccess>(EMPTY_SSH_ACCESS);
+  // SSH 접속 정보 — 클러스터를 바꾸면 직접 입력한 값을 지운다.
+  const { ssh, setSsh, resetSsh } = useSshAccess();
 
   // 실행
   const runLog = useRunLog();
@@ -87,8 +86,8 @@ export function NodeInspectorView({ clusterId, clusterName }: { clusterId: strin
 
   // 클러스터를 바꾸면 이전 클러스터의 실행 결과·단계를 지운다.
   useEffect(() => {
-    setStreamed(null); setLiveSteps(null); setGroups([]); setSsh(EMPTY_SSH_ACCESS);
-  }, [clusterId]);
+    setStreamed(null); setLiveSteps(null); setGroups([]); resetSsh();
+  }, [clusterId, resetSsh]);
 
   const allGroups = useMemo(() => {
     const seen: string[] = [];

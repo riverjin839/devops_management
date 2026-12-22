@@ -39,6 +39,7 @@ from app.services.config_snapshot import (
 )
 from app.services.k8s_client_pool import get_api_client_for_path
 from app.services.sse import Emit, log_evt, noop_emit, step_evt, stream_async_job
+from app.services.ssh_session import SshPassword
 
 router = APIRouter(prefix="/clusters", tags=["versions"])
 
@@ -407,7 +408,7 @@ class EtcdSystemdCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -682,7 +683,7 @@ class KernelParamsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -811,7 +812,7 @@ class NicCollectRequest(BaseModel):
     host_names: dict[str, str] = Field(default_factory=dict)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -904,7 +905,7 @@ class KubeletConfigCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1109,7 +1110,7 @@ class ContainerdConfigCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1253,7 +1254,7 @@ class EtcdctlConfigCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1376,7 +1377,7 @@ class KubeadmCertsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = True
     connect_timeout: int = Field(default=8, ge=1, le=60)
@@ -1815,7 +1816,7 @@ class NodeNicsCollectRequest(BaseModel):
     hosts: list[str] = Field(..., min_length=1, max_length=2000)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: str | None = None
+    password: SshPassword | None = None
     private_key: str | None = None
     use_sudo: bool = False
     connect_timeout: int = Field(default=8, ge=1, le=60)

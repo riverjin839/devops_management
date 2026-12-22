@@ -103,6 +103,10 @@ export const en: TranslationResource = {
       profile: 'Edit My Profile',
       theme: 'Theme',
       settings: 'Settings',
+      forgetSsh: 'Forget SSH Account ({{account}})',
+      forgetSshHint: 'Removes the SSH account kept until you log out. The next account that connects is kept instead.',
+      forgetSshDone: 'SSH account forgotten',
+      forgetSshFailed: 'Could not forget the SSH account',
       logout: 'Log Out',
     },
     logout: {

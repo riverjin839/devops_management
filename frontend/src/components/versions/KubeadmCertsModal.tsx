@@ -17,6 +17,8 @@ import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 interface Props {
   open: boolean;
@@ -30,10 +32,9 @@ interface Props {
  *  source=snapshot(또는 auto 폴백)일 때 여기서 수집한 스냅샷을 읽는다.
  *  SSH 자격증명은 요청에만 사용되고 DB 에 저장되지 않는다. */
 export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin({ open });
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [useSudo, setUseSudo] = useState(true);
@@ -142,7 +143,7 @@ export function KubeadmCertsModal({ open, clusterId, onClose }: Props) {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <SegTabs value={authMode} onChange={setAuthMode} options={SSH_AUTH_OPTIONS} label="SSH 인증 방식" />
-              <span className="text-xs text-muted-foreground">자격증명은 요청에만 사용되고 저장되지 않습니다.</span>
+              <span className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</span>
             </div>
             {authMode === 'password' ? (
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}

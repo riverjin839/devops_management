@@ -1,6 +1,6 @@
 // TCPDUMP — 출발지·경유지·백엔드 파드를 동시에 캡처하면서 테스트 호출을 보내 패킷이 어느 구간에서 사라지는지 본다.
 // 실행 → 결과 화면(DESIGN_SYSTEM §12.6.1): 좌 제어(320px, 하단 실행 바) / 우 단계 칩·호출 × 지점 시트·명령.
-// 오류는 토스트로만(D-261). 자격증명은 요청에만 쓰고 저장하지 않는다 — 프리셋에도 들어가지 않는다.
+// 오류는 토스트로만(D-261). 자격증명은 프리셋에 들어가지 않는다.
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,6 +22,7 @@ import type {
 } from '@/types';
 import { CallsSheet, PointsSheet } from '@/components/tcpdump';
 import { TcpdumpPanel } from '@/components/tcpdump/TcpdumpPanel';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 const EMPTY_SPEC: TcpdumpMultiSpec = {
   points: [],
@@ -75,10 +76,9 @@ export function TcpdumpPage() {
   const [spec, setSpec] = useState<TcpdumpMultiSpec>(EMPTY_SPEC);
   const [presetId, setPresetId] = useState('');
   const [presetName, setPresetName] = useState('');
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [sshPort, setSshPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [steps, setSteps] = useState<StepRailItem[] | null>(null);
   const [result, setResult] = useState<TcpdumpMultiResult | null>(null);
