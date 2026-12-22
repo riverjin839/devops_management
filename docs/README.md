@@ -40,7 +40,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [branch-tag-strategy.md](branch-tag-strategy.md) — 브랜치·태그·릴리스(SemVer, trunk)
 - [reports/ai-dev-report.html](reports/ai-dev-report.html) — **AI 개발 리포트**(HTML, 매월 자동 갱신 — `scripts/report/`, `.github/workflows/ai-dev-report.yml`). 2026-10 PPT 판은 git 에 두지 않는다 — `node docs/reports/build_ai_dev_report.js` 로 생성(pptxgenjs)
 - [reports/ai-dev-report-script.md](reports/ai-dev-report-script.md) — AI 개발 리포트 **팀 발표 구두 스크립트**(발표 모드 43장 순서, 슬라이드별 멘트·시간 배분·예상 Q&A)
-- [reports/node-metrics-report.pptx](reports/node-metrics-report.pptx) — **노드 메트릭 보고서**(PPT 16장, v2.11.0 기준): 수집 항목·동작 방식·CM 비교·상태 판정과 알림, 메트릭 사용법(보기·추가·기준·알림·차트). 화면은 시험용 데이터
+- [reports/node-metrics-report.pptx](reports/node-metrics-report.pptx) — **노드 메트릭 보고서**(PPT 18장, v2.11.0 기준·부하 시험 v2.14.1): 수집 항목·동작 방식·CM 비교·상태 판정과 알림, 노드 수별 부하(100~1,000대), 메트릭 사용법(보기·추가·기준·알림·차트). 화면은 시험용 데이터
 
 ## 아키텍처 / 로드맵
 - [REFERENCE_PROJECTS.md](REFERENCE_PROJECTS.md) — 문서·에디터·협업 기능 벤치마킹 기준 오픈소스(AppFlowy·AFFiNE) (루트 CLAUDE.md 에서 이동)
