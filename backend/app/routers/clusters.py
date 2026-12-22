@@ -35,7 +35,7 @@ from app.services.k8s_diagnose import diagnose_connect_error
 from app.services.cluster_purge import purge_cluster_references
 from app.services.config_snapshot import record_cluster_meta_snapshots
 from app.services.operation_levels import is_operation_level_guarded
-from app.services import audit_logger
+from app.services import audit_logger, manager_overview
 from app.schemas import (
     ClusterCreate,
     ClusterUpdate,
@@ -594,6 +594,7 @@ def update_cluster(
 
     db.commit()
     db.refresh(cluster)
+    manager_overview.invalidate(cluster_id)
 
     details: dict[str, object] = {"name": cluster.name, "fields": sorted(update_data.keys())}
     if renaming:

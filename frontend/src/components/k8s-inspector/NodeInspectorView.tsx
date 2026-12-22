@@ -1,5 +1,5 @@
 // K8S 인스펙터 ▸ 노드 — 클러스터 노드들의 OS 기준 준수·노드 간 일관성(버전·커널·OS·sysctl)을 한 번에 검사한다.
-// (옛 노드 인스펙터 화면을 K8S 인스펙터로 옮겼다 — `/manager/clusters/:clusterId/inspector?scope=node`). 조회형(노드를 바꾸지 않음).
+// (옛 노드 인스펙터 화면을 K8S 인스펙터로 옮겼다 — `/inspect/clusters/:clusterId/inspector?scope=node`). 조회형(노드를 바꾸지 않음).
 // 배치(D7, DESIGN_SYSTEM §12.6.1): 좌 실행 조건(≤320px, 하단 고정 실행 바) / 우 상단 실행 로그(중심) /
 // 우 하단 실행 단계 레일 + 검사 결과(결과·노드별·버전·이력). 단계 레일은 서버의 단계 이벤트만 본다.
 // 모드 전환(노드 추가 전 `?mode=prejoin` · 검사 관리 `?panel=checks`)과 그 머리 버튼은 `K8sInspectorPage` 가 든다.

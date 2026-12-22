@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { Link } from 'react-router-dom';
 import type { ClusterCheckLevel, ClusterCheckSummary } from '@/types';
 import { StatusCircle, type StatusVariant } from './StatusBadge';
@@ -29,7 +29,7 @@ export function clusterCheckDescription(summary: ClusterCheckSummary | undefined
 /** 문제 항목이 있으면 점검 탭을 문제만 보기로 연다. */
 export function clusterCheckHref(clusterId: string, summary: ClusterCheckSummary | undefined): string {
   const problem = summary && (summary.status === 'warning' || summary.status === 'critical');
-  return `${CLUSTER_BASE}/${clusterId}/checks${problem ? '?filter=problem' : ''}`;
+  return clusterHref(clusterId, 'inspector', problem ? '?filter=problem' : '');
 }
 
 export function ClusterCheckIcon({

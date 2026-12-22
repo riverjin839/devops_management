@@ -138,7 +138,7 @@ cmd_images() {
   done
   echo ""
   info "Example for airgap push:"
-  echo "  REGISTRY=10.61.162.101:5000"
+  echo "  REGISTRY=registry.company.internal:5000"
   for img in "${MONITORING_IMAGES[@]}"; do
     local name="${img%%:*}"
     local tag="${img##*:}"

@@ -31,6 +31,8 @@ import { Callout, ToggleBlock } from './blocks';
 import { DrawioBlock, HtmlEmbed, MermaidBlock, ResizableImage } from './embedBlocks';
 import { useDocTemplates } from '@/hooks/useDocHub';
 import { docHubApi } from '@/services/api';
+import { cn } from '@/lib/utils';
+import { DOC_BAR_STICKY } from './layout';
 
 /** 삽입 블록(D-289) — 툴바 「블록」 메뉴와 슬래시 메뉴가 같이 쓴다. */
 const INSERT_BLOCKS = [
@@ -81,6 +83,8 @@ interface RichTextEditorProps {
   defaultBg?: string | null;
   /** 기본 실무 템플릿 외에 추가로 노출할 동적 템플릿(예: 등록된 담당자로 만든 업무 분담표). 메뉴 상단에 표시. */
   extraTemplates?: DocTemplate[];
+  /** `page` — 문서 작성 화면처럼 편집기가 화면 본문 자체일 때. 바깥 틀을 없애고 툴바를 화면 위 막대(`DOC_BAR_H`) 아래에 붙인다. */
+  layout?: 'box' | 'page';
 }
 
 interface ToolbarButtonProps {
@@ -116,12 +120,13 @@ function Divider() {
   return <div className="w-px h-5 bg-border mx-0.5 flex-shrink-0" />;
 }
 
-function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates }: {
+function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky }: {
   editor: Editor;
   surfaceBg?: string | null;
   bgColor?: string | null;
   onPickBg?: (color: string | null) => void;
   extraTemplates?: DocTemplate[];
+  sticky?: boolean;
 }) {
   const [tplOpen, setTplOpen] = useState(false);
   // 파트 템플릿(D-290) — 메뉴를 열 때만 받아 온다.
@@ -145,7 +150,10 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates }: {
 
   return (
     <div
-      className={`flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-border ${surfaceBg ? '' : 'bg-muted/30'}`}
+      className={cn(
+        'flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-border',
+        sticky ? cn(DOC_BAR_STICKY, 'z-10', !surfaceBg && 'bg-background') : !surfaceBg && 'bg-muted/30',
+      )}
       style={surfaceBg ? { backgroundColor: surfaceBg } : undefined}
     >
       {/* Undo / Redo */}
@@ -555,6 +563,7 @@ export function RichTextEditor({
   linkSearch,
   defaultBg,
   extraTemplates,
+  layout = 'box',
 }: RichTextEditorProps) {
   const isUpdatingFromProp = useRef(false);
 
@@ -764,10 +773,16 @@ export function RichTextEditor({
 
   return (
     <div
-      className={`w-full border border-border rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-primary ${surfaceBg ? '' : 'bg-background'}`}
+      // page 는 sticky 툴바 때문에 overflow-hidden 을 쓰지 않는다(조상의 overflow 가 sticky 를 끊는다).
+      className={cn(
+        'w-full',
+        layout === 'box' && 'border border-border rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-primary',
+        !surfaceBg && 'bg-background',
+      )}
       style={surfaceBg ? { backgroundColor: surfaceBg } : undefined}
     >
-      <Toolbar editor={editor} surfaceBg={surfaceBg} bgColor={bgColor} onPickBg={applyBg} extraTemplates={extraTemplates} />
+      <Toolbar editor={editor} surfaceBg={surfaceBg} bgColor={bgColor} onPickBg={applyBg} extraTemplates={extraTemplates}
+        sticky={layout === 'page'} />
       <div
         onPaste={handlePaste}
         style={surfaceBg ? { backgroundColor: surfaceBg, color: surfaceText } : undefined}

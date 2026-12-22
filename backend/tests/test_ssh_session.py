@@ -1,4 +1,4 @@
-"""세션 SSH 계정 보관(D-303) — 실제 Redis·Postgres + TestClient, SSH 접속만 가짜."""
+"""세션 SSH 계정 보관(D-304) — 실제 Redis·Postgres + TestClient, SSH 접속만 가짜."""
 import json
 import time
 import uuid

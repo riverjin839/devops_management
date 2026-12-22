@@ -8,7 +8,9 @@ import { setupPage, type VisualTheme } from './mock';
 const SCREENS: { name: string; path: string; ready: string; click?: string; authed?: boolean; themes?: VisualTheme[] }[] = [
   { name: 'login', path: '/', ready: '로그인', authed: false },
   { name: 'home', path: '/', ready: 'prod-a 인증서 교체' },
-  { name: 'manager', path: '/manager', ready: 'dev-a-w3 NotReady' },
+  { name: 'manager-zones', path: '/manager', ready: '청주' },
+  { name: 'manager', path: '/manager?zone=all', ready: 'dev-a-w3 NotReady' },
+  { name: 'inspect', path: '/inspect?zone=all', ready: '66/68' },
   { name: 'manager-cluster', path: `/k8s/${PROD}`, ready: '인증서 만료 21일 전' },
   { name: 'k8s-allocation', path: `/k8s-allocation/${PROD}`, ready: 'prod-a-m2' },
   { name: 'bulk-exec', path: '/bulk-exec', ready: 'prod-a-m1' },

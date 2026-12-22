@@ -1,4 +1,4 @@
-/** 세션에 보관된 SSH 계정(D-303) — 서버 `services/ssh_session.py` 와 짝. */
+/** 세션에 보관된 SSH 계정(D-304) — 서버 `services/ssh_session.py` 와 짝. */
 
 /** 비밀번호 대신 보내는 표식. 실제 비밀번호는 브라우저로 돌아오지 않고 서버가 접속 직전에 푼다. */
 export const SESSION_SSH_PASSWORD = '__pep_session_ssh__';

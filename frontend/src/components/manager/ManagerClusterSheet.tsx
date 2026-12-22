@@ -5,22 +5,20 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useCheckMatrixGrid } from '@/hooks/useCheckMatrix';
-import { levelColor, levelLabel, levelSectionClasses, levelSectionStyle, useOperationLevels } from '@/hooks/useOperationLevels';
-import { cellState } from '@/components/check-heatmap/heatmapModel';
-import type { CheckMatrixGrid, ManagerCluster, ManagerLevel } from '@/types';
+import { useOperationLevels } from '@/hooks/useOperationLevels';
+import type { ManagerCluster, ManagerLevel } from '@/types';
+import { LevelHeadRow } from './LevelHeadRow';
 import { ManagerAppDialog } from './ManagerAppDialog';
+import { checkCell, more, worse, type CellVal } from './checkCell';
 import { LEVEL_RANK, SERVICE_NAME, SHEET_TD, SHEET_TH, appHref, osHref, serviceHref, sortClusters } from './shared';
 
-interface CellVal { level: ManagerLevel; text: string; title: string; to: string }
 const COLS = 7;
 
-const worse = (a: ManagerLevel, b: ManagerLevel) => (LEVEL_RANK[a] <= LEVEL_RANK[b] ? a : b);
-const more = (names: string[]) => (names.length > 1 ? `${names[0]} 외 ${names.length - 1}` : names[0] ?? '');
 
 function k8sCell(c: ManagerCluster): CellVal {
   if (!c.hasKubeconfig) return { level: 'unknown', text: '미등록', title: c.problems.join('\n') || 'kubeconfig 미등록', to: '/cluster-manage' };
@@ -50,21 +48,6 @@ function appCell(c: ManagerCluster): CellVal | null {
   };
 }
 
-/** 운영 점검 + 점검 매트릭스 — 둘 다 이 클러스터의 점검이라 한 칸에 모은다. */
-function checkCell(c: ManagerCluster, grid: CheckMatrixGrid | undefined): CellVal {
-  const names = c.checks.problems.map((p) => p.name);
-  const lines = c.checks.problems.map((p) => (p.message ? `${p.name}: ${p.message}` : p.name));
-  let level = c.checks.level;
-  for (const item of grid?.items ?? []) {
-    if (!item.enabled) continue;
-    const st = cellState(item, grid?.cells[item.id]?.[c.id]);
-    if (st === 'ok' || st === 'none' || st === 'hold') continue;
-    level = worse(level, st === 'warn' ? 'warning' : 'critical');
-    if (!names.includes(item.name)) { names.push(item.name); lines.push(item.name); }
-  }
-  return { level, text: more(names), title: lines.join('\n') || '점검 정상', to: `${CLUSTER_BASE}/${c.id}/checks` };
-}
-
 function StateCell({ v }: { v: CellVal | null }) {
   if (!v) return <span className="text-xs text-muted-foreground">—</span>;
   if (v.level === 'ok') return <span title={v.title} className="text-xs text-muted-foreground">정상</span>;
@@ -83,7 +66,7 @@ function ClusterRow({ row: { c, check } }: { row: Row }) {
   return (
     <tr>
       <th scope="row" className={cn(SHEET_TD, 'text-left font-normal')}>
-        <Link to={`${CLUSTER_BASE}/${c.id}/status`} className="block truncate font-semibold text-primary hover:underline">{c.name}</Link>
+        <Link to={clusterHref(c.id, 'status')} className="block truncate font-semibold text-primary hover:underline">{c.name}</Link>
       </th>
       <td className={SHEET_TD}><StateCell v={k8sCell(c)} /></td>
       <td className={SHEET_TD}><StateCell v={c.hasKubeconfig ? osCell(c) : null} /></td>
@@ -148,20 +131,9 @@ export function ManagerClusterSheet({ clusters }: { clusters: ManagerCluster[] }
               const bad = list.filter((r) => r.level !== 'ok').sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);
               const ok = list.filter((r) => r.level === 'ok');
               const open = openOk[key] ?? false;
-              // 운영 레벨 색 — 관리자가 고른 색(클러스터 flyout 과 같은 chart-N 매핑·customHex).
-              const sec = levelSectionClasses(lv ? levelColor(levels, lv) : 'muted');
-              const custom = lv ? levelSectionStyle(levels, lv) : undefined;
               return (
                 <tbody key={key}>
-                  <tr>
-                    <th scope="colgroup" colSpan={COLS} className={cn('px-3 py-1 text-left text-xs font-semibold', sec.header)} style={custom?.header}>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className={cn('h-2 w-2 rounded', sec.dot)} aria-hidden="true" />
-                        {lv ? levelLabel(levels, lv).replace(/\s*\(.*\)\s*$/, '') : '운영 레벨 미지정'}
-                        <span className="font-normal tabular-nums">{list.length}</span>
-                      </span>
-                    </th>
-                  </tr>
+                  <LevelHeadRow level={lv} count={list.length} cols={COLS} />
                   {[...bad, ...(open ? ok : [])].map((r) => (
                     <ClusterRow key={r.c.id} row={r} />
                   ))}

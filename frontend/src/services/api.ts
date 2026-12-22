@@ -1186,6 +1186,8 @@ export const uiSettingsApi = {
     api.get<{ levels: import('@/types').OperationLevelItem[] }>('/ui-settings/operation-levels'),
   updateOperationLevels: (levels: import('@/types').OperationLevelItem[]) =>
     api.put<{ levels: import('@/types').OperationLevelItem[] }>('/ui-settings/operation-levels', { levels }),
+  getClusterRegions: () => api.get<{ regions: string[] }>('/ui-settings/cluster-regions'),
+  updateClusterRegions: (regions: string[]) => api.put<{ regions: string[] }>('/ui-settings/cluster-regions', { regions }),
   getFeatureAccess: () =>
     api.get<{ data: import('@/types').FeatureAccessMap }>('/ui-settings/feature-access'),
   updateFeatureAccess: (access: import('@/types').FeatureAccessMap) =>
@@ -2711,8 +2713,12 @@ export const nodeMetricsApi = {
   manifest: (clusterId: string) => api.get<{ yaml: string }>(`/node-params/clusters/${clusterId}/manifest`),
 };
 
-// ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 // ── 클러스터 라이프사이클(Day 0~3) 개요 ─────────────────────────────────────────────────────
+export const lifecycleApi = {
+  overview: () => api.get<{ clusters: import('@/types').InspectClusterRow[] }>('/lifecycle/overview'),
+};
+
+// ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────
 export const inspectorApi = {
   meta: () => api.get<import('@/types').InspectorMeta>('/inspector/meta'),
   items: () => api.get<{ items: import('@/types').InspectorItem[]; groups: import('@/types').InspectorGroup[] }>('/inspector/items'),
