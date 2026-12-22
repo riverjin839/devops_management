@@ -3,7 +3,7 @@
 > 화면 명세 — 그룹 「클러스터 — 운영 점검 / 로그·분석 / 파드 병목」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
 > **[2026-12-22] K8S 운영 소속(D-310)** — K8S 점검의 히트맵·점검 항목 탭을 지우면서 자동 점검(check-matrix)을 고치는 유일한 화면이 됐다. K8S 운영 표의 「점검」 머리글과 문제 칸에서 들어오고,
-> 항목은 머리의 셀렉트로 바꾼다. `/checks` 만 열면 첫 항목으로 간다. 정의 추가·삭제·복제와 정의별 실행 이력 목록은 화면에서 빠졌다(API 는 유지) — 새 점검은 K8S 인스펙터의 「항목」에서 만든다.
+> 항목은 머리의 셀렉트로 바꾼다. 문제 칸에서 오면 `?cluster=` 로 그 클러스터가 골라진 채 열린다. `/checks` 만 열면 첫 항목으로 간다. 정의 추가·삭제·복제와 정의별 실행 이력 목록은 화면에서 빠졌다(API 는 유지) — 새 점검은 K8S 인스펙터의 「항목」에서 만든다.
 > 아래 「셀 상세 모달」·`DeepCheckSettings` 언급은 이력이다.
 
 - **파일**: `frontend/src/pages/CheckItemDetailPage.tsx` (+ `components/daily-check/DeepCheckDefinitionForm`, `components/platform-status/{ExecTechBadge,CheckMatrixRunbookPanel,CheckMatrixRunLog,CheckMatrixHistoryPanel}`)
@@ -11,7 +11,7 @@
 - **UI 구성**:
   - 헤더 — 「K8S 운영」으로 돌아가기, 항목 셀렉트, 항목명 + `ExecTechBadge` + 카테고리 칩 + 설명 + 소스 정보(`sourceType`/`sourceRef`).
   - 탭 6개(`role="tablist"`, 화살표 키 이동): **정의** / **테스트** / **실행 주기**(구 적용) / **실행 계획**(구 실행방식) / **실행 기록**(구 로그) / **추이·이력**(구 히스토리) — 셀 상세 모달과 같은 어휘. 페이지에 `CheckMatrixRunLogPanel` 이 함께 마운트돼 ▶·「전체 실행」 이 실시간 실행 로그로 이어진다(`useRunFeedback`).
-  - **정의** 탭 — `deep_check` 항목만: "기본값(모든 클러스터)" 카드(`DeepCheckDefinitionForm`, `hideScheduleCron` — cron 은 "적용" 탭이 단일 창구) + "클러스터별 오버라이드" 목록(클러스터마다 "글로벌 상속" 또는 "전용" 배지, 전용이면 편집/글로벌로 복귀, 상속이면 "전용으로 분리"). 그 외 소스 타입은 안내 카드만(addon → 실행방식 탭 설정 편집, batch_job/playbook → 해당 화면 링크, core_bundle/manual → 안내).
+  - **정의** 탭 — `deep_check` 항목만: "기본값(모든 클러스터)" 카드(`DeepCheckDefinitionForm`, `hideScheduleCron` — cron 은 "적용" 탭이 단일 창구) + "클러스터별 오버라이드" 목록(클러스터마다 "글로벌 상속" 또는 "전용" 배지, 전용이면 편집/글로벌로 복귀, 상속이면 "전용으로 분리"). 수동 항목은 「값 입력」(클러스터·상태·값·메모 → `POST /check-matrix/cell/{itemId}/{clusterId}/manual-entry`, 운영자 이상). 그 외 소스 타입은 안내 카드만(addon → 실행방식 탭 설정 편집, batch_job/playbook → 해당 화면 링크, core_bundle/manual → 안내).
   - **테스트** 탭 — 클러스터 선택(라벨 있는 공용 `ClusterSelect`) + "미리 실행"(`POST /check-matrix/items/preview` 에 `itemId` 를 실어 그 행의 실효 정의 값으로, 저장 없음) → 상태/소요시간/메시지 + 미리 실행 로그(`LogViewer`). core_bundle·수동·기존 배치잡/플레이북은 안내문으로 대체.
   - **적용** 탭 — 전 클러스터 표(클러스터/최근 상태/cron 입력/활성화 체크박스/마지막 확인/저장+지금 실행 버튼) + 상단 "전체 실행". core_bundle 은 `Cluster.check_cron_expr`, 그 외는 `CheckMatrixSchedule` 에 저장 — 이전에 셀 상세·클러스터 열 배지 두 곳에 나뉘어 있던 cron 편집이 여기 한 표로 모였다(D-065).
   - **실행방식** 탭 — 클러스터 선택 + `CheckMatrixRunbookPanel`(셀 상세 모달과 동일 컴포넌트 재사용 — 설정 편집 딥링크 포함).

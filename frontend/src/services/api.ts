@@ -2203,6 +2203,11 @@ export const checkMatrixApi = {
     api.get<CheckMatrixItemDetail>(`/check-matrix/items/${itemId}/detail`),
   getCellHistory: (itemId: string, clusterId: string, days = 30) =>
     api.get<CheckMatrixHistory>(`/check-matrix/cell/${itemId}/${clusterId}/history`, { params: { days } }),
+  postManualEntry: (
+    itemId: string,
+    clusterId: string,
+    data: { status: string; value?: number | null; message?: string | null },
+  ) => api.post(`/check-matrix/cell/${itemId}/${clusterId}/manual-entry`, data),
   putSchedule: (itemId: string, clusterId: string, data: { cronExpr: string | null; enabled: boolean }) =>
     api.put(`/check-matrix/schedule/${itemId}/${clusterId}`, data),
   putClusterCron: (clusterId: string, checkCronExpr: string | null, checkCronEnabled = true) =>

@@ -88,6 +88,22 @@ export function useCheckMatrixCellHistory(itemId: string | undefined, clusterId:
   });
 }
 
+export function usePostManualEntry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      itemId, clusterId, status, value, message,
+    }: { itemId: string; clusterId: string; status: string; value?: number | null; message?: string | null }) =>
+      checkMatrixApi.postManualEntry(itemId, clusterId, { status, value, message }),
+    onSuccess: (_, { itemId, clusterId }) => {
+      qc.invalidateQueries({ queryKey: checkMatrixKeys.grid });
+      qc.invalidateQueries({ queryKey: ['checkMatrixHistory', itemId, clusterId] });
+      qc.invalidateQueries({ queryKey: checkMatrixKeys.itemDetail(itemId) });
+      qc.invalidateQueries({ queryKey: ['checkMatrixRuns'] });
+    },
+  });
+}
+
 export function usePutSchedule() {
   const qc = useQueryClient();
   return useMutation({

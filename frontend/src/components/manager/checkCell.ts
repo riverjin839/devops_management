@@ -27,5 +27,5 @@ export function checkCell(c: ManagerCluster, grid: CheckMatrixGrid | undefined):
     level = worse(level, lv);
     if (!names.includes(item.name)) { names.push(item.name); lines.push(item.name); }
   }
-  return { level, text: more(names), title: lines.join('\n') || '점검 정상', to: problem ? `/checks/${problem.id}` : clusterHref(c.id, 'inspector') };
+  return { level, text: more(names), title: lines.join('\n') || '점검 정상', to: problem ? `/checks/${problem.id}?cluster=${c.id}` : clusterHref(c.id, 'inspector') };
 }
