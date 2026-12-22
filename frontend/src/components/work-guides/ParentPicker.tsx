@@ -92,7 +92,7 @@ export function ParentPicker({ id, guides, exclude, value, onChange }: {
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
               else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
-              else if (e.key === 'Enter') { e.preventDefault(); if (shown.length) pick(shown[cursor] ?? null); }
+              else if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (shown.length) pick(shown[cursor] ?? null); }
             }}
             placeholder="문서 찾기"
             aria-label="상위 문서 찾기"

@@ -144,17 +144,18 @@ function promptImage(editor: Editor) {
 
 interface MenuItem { label: string; icon: typeof Bold; active?: boolean; run: () => void }
 
-/** 툴바 펼침 메뉴 — 편집기 선택이 풀리지 않게 mousedown 에서 실행한다. */
+/** 툴바 펼침 메뉴 — mousedown 기본 동작만 막아 편집기 선택을 지키고, 실행은 click 이라 키보드로도 된다. */
 function ToolbarMenu({ trigger, title, items, wide }: { trigger: React.ReactNode; title: string; items: MenuItem[]; wide?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="relative">
+    <div className="relative" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}>
       <button
         type="button"
         title={title}
         aria-label={title}
         aria-expanded={open}
-        onMouseDown={(e) => { e.preventDefault(); setOpen((v) => !v); }}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setOpen((v) => !v)}
         className={cn(
           'flex h-7 items-center gap-1 rounded px-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary',
           open ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
@@ -171,7 +172,8 @@ function ToolbarMenu({ trigger, title, items, wide }: { trigger: React.ReactNode
                 key={it.label}
                 type="button"
                 role="menuitem"
-                onMouseDown={(e) => { e.preventDefault(); it.run(); setOpen(false); }}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { it.run(); setOpen(false); }}
                 className={cn('flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-secondary', it.active && 'text-primary')}
               >
                 <it.icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -873,7 +875,8 @@ export function RichTextEditor({
   if (!editor) return null;
 
   // 에디터 표면 배경 — 사용자가 고른 bgColor 가 있으면 사용, 없으면 테마 배경.
-  const surfaceBg = bgColor;
+  // page 는 색을 고르고 지우는 버튼이 없어, 다른 편집기에서 저장한 색을 따르지 않는다.
+  const surfaceBg = layout === 'page' ? null : bgColor;
   const surfaceText = surfaceBg ? (isDarkColor(surfaceBg) ? '#f4f4f5' : '#18181b') : undefined;
 
   return (
