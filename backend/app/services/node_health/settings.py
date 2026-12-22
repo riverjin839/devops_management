@@ -1,7 +1,7 @@
 """노드 상태 판정 규칙·알림 설정 — AppSetting ``node_health.settings`` (UI-First)."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 from sqlalchemy.orm import Session
 
@@ -24,6 +24,8 @@ RULES: dict[str, dict[str, Any]] = {
               "help": "OS 파라미터 감시 규칙을 어긴 수. 위험은 심각도가 「심각」인 규칙만 셉니다."},
     "metric": {"name": "메트릭 기준", "unit": "", "warn": None, "crit": None,
                "help": "메트릭마다 정한 경고·위험 기준을 연속으로 넘을 때. 기준과 알림 여부는 메트릭 탭에서 고칩니다."},
+    "config": {"name": "설정 변경", "unit": "건", "warn": 1, "crit": None,
+               "help": "containerd·kubelet 설정 파일에서 한 번에 바뀐 항목 수. 노드 상태는 바꾸지 않고 기록과 알림만 남기며, PEP 에서 적용한 변경은 알리지 않습니다."},
 }
 DEFAULTS: dict[str, Any] = {
     # 처음에는 기록만 한다 — 며칠 보고 기준을 맞춘 뒤 화면에서 켠다
@@ -32,6 +34,13 @@ DEFAULTS: dict[str, Any] = {
     "repeat": 3,
     "group_min": 3,
 }
+
+
+def level_of(rule: dict[str, Any], warn_value: float, crit_value: Optional[float] = None) -> Optional[str]:
+    crit_value = warn_value if crit_value is None else crit_value
+    if rule["crit"] is not None and crit_value >= rule["crit"]:
+        return "critical"
+    return "warning" if rule["warn"] is not None and warn_value >= rule["warn"] else None
 
 
 def _int(value: Any, limits: tuple[int, int], default: Any) -> Any:

@@ -7099,9 +7099,14 @@ export interface NodeHealthNode {
   alerts: number;
   spans: { state: NodeHealthState; start: string; end: string }[];
 }
-export interface NodeHealthOverview { start: string; end: string; checkedAt: string | null; k8sError: string | null; nodes: NodeHealthNode[] }
+export interface NodeHealthOverview {
+  start: string; end: string; checkedAt: string | null; k8sError: string | null;
+  /** 설정 파일을 읽지 못해 변경을 알 수 없는 노드 */
+  unreadConfigs: { node: string; detail: string }[];
+  nodes: NodeHealthNode[];
+}
 export interface NodeHealthEvent extends NodeHealthSubject {
-  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed'; level: NodeHealthLevel | 'info';
+  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed' | 'changed'; level: NodeHealthLevel | 'info';
   /** 알림을 보낸 시각. 기록만 했으면 null. */
   alertedAt: string | null;
 }

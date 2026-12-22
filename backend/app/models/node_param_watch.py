@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
 
@@ -57,4 +57,5 @@ class NodeParamAgent(Base):
     mismatch_count = Column(Integer, nullable=False, default=0)
     last_change_at = Column(DateTime, nullable=True)      # 마지막으로 값 변경을 감지한 시각
     last_error = Column(Text, nullable=True)              # 에이전트가 보고한 읽기 오류 요약
+    file_errors = Column(JSONB(none_as_null=True), nullable=True)   # {containerd|kubelet: 설정 파일을 읽거나 해석하지 못한 사유}
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

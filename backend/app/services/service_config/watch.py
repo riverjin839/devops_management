@@ -231,41 +231,69 @@ def agent_file_targets(db: Session) -> list[dict[str, str]]:
     return [{"id": fid, "path": cfg[key]} for fid, key in AGENT_FILE_IDS.items()]
 
 
+def _agent_snapshot(db: Session, cluster_id: Any, fid: str, node: str, host: str, path: Optional[str], content: str,
+                    now: datetime) -> tuple[str, Optional[str], dict[str, Any]]:
+    """파일 내용 → (카테고리, 버전, 스냅샷 데이터). 해석할 수 없으면 ValueError — 쓰다 만 파일을 변경으로 남기지 않는다."""
+    base = {"source": "agent", "host": host, "node": node, "config_file": path,
+            "sha256": hashlib.sha256(content.encode("utf-8", errors="replace")).hexdigest()}
+    if fid == "containerd":
+        flat = C.parse_containerd_toml(content)
+        if not flat:
+            raise ValueError("내용이 비어 있습니다")
+        data = {**base, "source_label": f"노드 에이전트 · {path or 'config.toml'}", "flat": flat}
+        return "runtime", str(flat.get("version") or "") or None, carry_registry(db, cluster_id, f"containerd_config:{host}", data)
+    if not C.parse_kubelet_yaml(content):
+        raise ValueError("KubeletConfiguration YAML 이 아닙니다")
+    return "kubelet", None, {**base, "config_content": content, "collected_at": now.isoformat()}
+
+
+def _save_file_errors(db: Session, cluster_id: Any, node: str, seen: dict[str, Optional[str]]) -> None:
+    """파일마다 읽지 못한 사유를 남긴다 — 못 읽는 동안에는 변경을 알 수 없어 화면에 보여야 한다."""
+    from app.models.node_param_watch import NodeParamAgent
+
+    agent = db.query(NodeParamAgent).filter(NodeParamAgent.cluster_id == cluster_id, NodeParamAgent.node == node).first()
+    if agent is None:
+        return
+    errors = {k: v for k, v in {**(agent.file_errors or {}), **seen}.items() if v} or None
+    if errors != agent.file_errors:
+        agent.file_errors = errors
+
+
 def ingest_agent_files(db: Session, cluster: Cluster, node: str, host_ip: Optional[str], files: Any) -> dict[str, Any]:
     """에이전트 보고의 ``files`` — {id: {sha256, content?, path?, error?}}. 내용이 온 파일만 스냅샷·변경 비교. fail-safe."""
+    from app.services.node_health import config_change
+
     out: dict[str, Any] = {"stored": [], "errors": []}
     if not isinstance(files, dict) or not files:
         return out
     host = host_ip or node
     now = datetime.utcnow()
+    seen: dict[str, Optional[str]] = {}
     for fid, f in files.items():
         if fid not in AGENT_FILE_IDS or not isinstance(f, dict):
             continue
         if f.get("error"):
-            out["errors"].append(f"{fid}: {str(f['error'])[:200]}")
+            seen[fid] = str(f["error"])[:200]
             continue
         content = f.get("content")
         if not isinstance(content, str) or len(content) > AGENT_FILE_MAX:
             continue
-        sha = hashlib.sha256(content.encode("utf-8", errors="replace")).hexdigest()
         path = str(f.get("path") or "")[:300] or None
+        component = f"{AGENT_FILE_IDS[fid]}:{host}"
         try:
-            if fid == "containerd":
-                flat = C.parse_containerd_toml(content)
-                data = carry_registry(db, cluster.id, f"containerd_config:{host}", {
-                    "source": "agent", "host": host, "node": node, "source_label": f"노드 에이전트 · {path or 'config.toml'}",
-                    "config_file": path, "flat": flat, "sha256": sha})
-                if store_and_watch(db, cluster, f"containerd_config:{host}", "runtime", str(flat.get("version") or "") or None,
-                                   data, now, "agent"):
-                    out["stored"].append(fid)
-            elif fid == "kubelet":
-                data = {"source": "agent", "host": host, "node": node, "config_file": path, "config_content": content,
-                        "sha256": sha, "collected_at": now.isoformat()}
-                if store_and_watch(db, cluster, f"kubelet_config:{host}", "kubelet", None, data, now, "agent"):
-                    out["stored"].append(fid)
+            category, version, data = _agent_snapshot(db, cluster.id, fid, node, host, path, content, now)
+            before = config_change.previous(db, cluster.id, component, path)
+            if store_and_watch(db, cluster, component, category, version, data, now, "agent"):
+                out["stored"].append(fid)
+                if before:
+                    config_change.record(db, cluster.id, fid, node, host, before, data, now)
+            db.commit()
+            seen[fid] = None
         except Exception as exc:  # noqa: BLE001 — 해석 실패는 그 파일만
             db.rollback()
-            out["errors"].append(f"{fid}: 해석 실패 {str(exc)[:160]}")
+            seen[fid] = f"해석 실패 {str(exc)[:160]}"
+    out["errors"] = [f"{fid}: {e}" for fid, e in seen.items() if e]
+    _save_file_errors(db, cluster.id, node, seen)
     db.commit()
     return out
 
