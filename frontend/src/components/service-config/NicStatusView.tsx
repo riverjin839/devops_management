@@ -273,7 +273,7 @@ export function NicStatusView({ clusterId, isAdmin, embedded = false }: { cluste
                       const down = r.operstate === 'down' && r.level !== 'ok' && r.level !== 'info';
                       return (
                         <Fragment key={k}>
-                          <tr className="hover:bg-secondary/50">
+                          <tr className="hover:bg-row-hover">
                             <td className={`${TD} text-xs whitespace-nowrap`}>{r.node}</td>
                             <td className={TD}>
                               <button type="button" onClick={() => toggle(k)} aria-expanded={expanded}

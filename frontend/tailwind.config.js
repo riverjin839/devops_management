@@ -14,6 +14,7 @@ export default {
         background: "hsl(var(--background))",
         topbar: "hsl(var(--topbar))",
         "sheet-head": "hsl(var(--sheet-head))",
+        "row-hover": "hsl(var(--sheet-row-hover))",
         foreground: "hsl(var(--foreground))",
         primary: {
           DEFAULT: "hsl(var(--primary))",
@@ -155,7 +156,7 @@ export default {
         // 예외: DevOps 홈 서비스 바로가기 카드 — 다른 카드보다 둥글다(사용자 결정, D-310). 모서리 설정은 따른다. 다른 곳에 쓰지 않는다.
         launcher: "calc((var(--radius) + 8px) * var(--corner))",
       },
-      // 박스 입체감(D-311) — card = 2단계(카드·시트), control = 1단계(버튼·입력). 값은 index.css 토큰.
+      // 박스 입체감(D-312) — card = 2단계(카드·시트), control = 1단계(버튼·입력). 값은 index.css 토큰.
       boxShadow: {
         card: "var(--card-shadow)",
         control: "var(--control-shadow)",

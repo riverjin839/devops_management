@@ -66,7 +66,7 @@ export function LowEfficiencyRankingChart({ clusterId, range, metric, onPick }: 
                 return (
                   <li key={it.namespace}>
                     <button type="button" onClick={() => onPick?.(it.namespace)} title="추이 차트에서 보기"
-                      className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-muted/10 text-left">
+                      className="w-full flex items-center gap-2 px-2 py-1.5 hover:bg-row-hover text-left">
                       <span className={`w-2 h-2 rounded-full shrink-0 ${DOT[i % DOT.length]}`} aria-hidden="true" />
                       <span className="truncate flex-1" title={it.namespace}>{it.namespace}</span>
                       <span className="tabular-nums font-medium">{it.avgEfficiency == null ? '—' : `${Math.round(it.avgEfficiency * 100)}%`}</span>

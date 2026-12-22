@@ -604,7 +604,7 @@ export function TodoTodayPage() {
                     const done = t.kanbanStatus === 'done';
                     const cl = clusterLabel(t);
                     return (
-                      <tr key={t.id} onClick={() => onOpen(t)} className="cursor-pointer hover:bg-secondary/40 transition-colors">
+                      <tr key={t.id} onClick={() => onOpen(t)} className="cursor-pointer hover:bg-row-hover transition-colors">
                         <td className="px-3 py-2 font-mono text-sm text-muted-foreground whitespace-nowrap">{timeLabel(t)}</td>
                         <td className="px-3 py-2">
                           {/* D-165: 행 클릭은 마우스 편의 — 키보드는 제목 버튼으로 연다. */}

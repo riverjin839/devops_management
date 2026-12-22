@@ -106,7 +106,7 @@ export function NodeSpecEditModal({ mode, spec, defaultClusterId, clusters, onCl
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={() => !saving && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-edit-modal-title" className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-muted/30">
+        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <h2 id="node-spec-edit-modal-title" className="text-sm font-semibold">
             {mode === 'create' ? '서버 스펙 추가' : `서버스펙 수정 — ${spec?.hostname}`}
           </h2>

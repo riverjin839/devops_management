@@ -71,7 +71,7 @@ export function AuditTab({ clusterId }: { clusterId: string }) {
             {passed.length > 0 && (
               <div className="border-t border-border">
                 <button type="button" aria-expanded={showPassed} onClick={() => setShowPassed((v) => !v)}
-                  className="w-full px-3 py-2 text-left text-sm text-muted-foreground hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  className="w-full px-3 py-2 text-left text-sm text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                   {showPassed ? `정상 ${passed.length}개 접기` : `정상 ${passed.length}개`}
                 </button>
                 {showPassed && (

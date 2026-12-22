@@ -151,7 +151,7 @@ export function WorkloadTable({ rows, renderDetail, showNamespace = false }: {
             return (
               <Fragment key={k}>
                 {/* 행 클릭(마우스 편의) = 펼치기 · 키보드는 첫 칸 버튼 — 표 행을 role="button" 으로 바꾸면 표 구조가 사라진다. */}
-                <tr className="border-t border-border hover:bg-muted/10 cursor-pointer" onClick={() => toggle(k)}>
+                <tr className="border-t border-border hover:bg-row-hover cursor-pointer" onClick={() => toggle(k)}>
                   <td className="px-2 py-1.5 text-muted-foreground">
                     <button type="button" onClick={(e) => { e.stopPropagation(); toggle(k); }}
                       aria-expanded={open} aria-label={`${w.name} 파드 ${open ? '접기' : '펼치기'}`} title={open ? '파드 접기' : '파드 펼치기'}

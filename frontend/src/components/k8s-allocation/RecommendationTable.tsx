@@ -8,6 +8,7 @@ import type { EffRecommendation } from '@/types';
 import { fmtN } from './format';
 import { SearchInput, StatTooltip } from './primitives';
 import { buttonVariants } from '@/components/ui/button';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 
 const VIRTUALIZE_AT = 60;
@@ -20,7 +21,7 @@ function Row({ r, selected, onToggle, onDismiss, canOperate, hint }: {
   const blocked = r.recommendOnly;
   const target = `${r.namespace}/${r.name} ${r.container} ${r.resource === 'cpu' ? 'CPU' : 'MEM'}`;
   return (
-    <div className={`${GRID} py-1.5 text-sm border-b border-border/60 ${selected ? 'bg-primary/5' : 'hover:bg-muted/10'}`}>
+    <div className={`${GRID} py-1.5 text-sm border-b border-border/60 ${selected ? 'bg-primary/5' : 'hover:bg-row-hover'}`}>
       <input type="checkbox" checked={selected} disabled={blocked} onChange={() => onToggle(r.id)}
         aria-label={`${target} 선택`} title={blocked ? '오퍼레이터가 관리하는 워크로드라 선택할 수 없습니다' : undefined}
         className="accent-primary" />
@@ -82,7 +83,7 @@ export function RecommendationTable({
   const applicableIds = useMemo(() => filtered.filter((r) => !r.recommendOnly).map((r) => r.id), [filtered]);
   const allSelected = applicableIds.length > 0 && applicableIds.every((id) => selected.has(id));
   const header = (
-    <div className={`${GRID} py-2 text-xs text-muted-foreground bg-muted/20 border-b border-border`}>
+    <div className={`${GRID} py-1.5 ${SHEET_HEAD}`}>
       <input type="checkbox" checked={allSelected} onChange={() => onSelectAll(allSelected ? [] : applicableIds)}
         aria-label="적용 가능한 추천 전체 선택" className="accent-primary" />
       <div>NS / 워크로드</div><div>컨테이너</div><div>자원</div>

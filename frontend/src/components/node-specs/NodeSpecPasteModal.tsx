@@ -210,7 +210,7 @@ export function NodeSpecPasteModal({ open, onClose, onApplied, displayColumns, i
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={() => !applying && onClose()} />
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="node-spec-paste-modal-title" className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-5xl mx-4 max-h-[90vh] overflow-hidden flex flex-col">
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-muted/30">
+        <div className="flex items-center gap-3 px-5 py-3 border-b border-border bg-surface-container-high">
           <ClipboardPaste className="w-5 h-5 text-primary" />
           <h2 id="node-spec-paste-modal-title" className="text-sm font-semibold">엑셀 블록 붙여넣기 — 노드 서버스펙</h2>
           <button onClick={onClose} disabled={applying} title="닫기" aria-label="닫기"

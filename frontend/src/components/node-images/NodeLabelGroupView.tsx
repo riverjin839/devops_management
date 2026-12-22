@@ -128,7 +128,7 @@ export function NodeLabelGroupView({ nodes, searchQuery }: Props) {
         {groups.map((g) => (
           <div key={g.value} className="bg-card border border-border rounded-xl overflow-hidden flex flex-col">
             {/* 카드 헤더 */}
-            <div className="px-4 py-3 bg-muted/20 border-b border-border">
+            <div className="px-4 py-3 bg-surface-container-high border-b border-border">
               <div className="flex items-baseline justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="text-xs font-mono text-muted-foreground truncate">

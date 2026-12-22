@@ -103,6 +103,10 @@ jobs:
       - name: Sheet constants check
         run: python3 ../scripts/ui/check_sheets.py
 
+      # D-311 — 머리글·머리 줄·행 hover 색은 기본 화면 패턴의 공용 토큰으로만.
+      - name: Page pattern check
+        run: python3 ../scripts/ui/check_page_pattern.py
+
       - name: Build
         run: npm run build
 

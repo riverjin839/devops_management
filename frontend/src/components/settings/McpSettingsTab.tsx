@@ -82,7 +82,7 @@ export function McpSettingsTab() {
           <thead><tr><th className={SHEET_TH}>도구</th><th className={SHEET_TH}>내용</th><th className={cn(SHEET_TH, 'w-16')}>허용</th></tr></thead>
           <tbody>
             {s.toolList.map((t) => (
-              <tr key={t.name} className="hover:bg-secondary/40">
+              <tr key={t.name} className="hover:bg-row-hover">
                 <td className={cn(SHEET_TD, 'font-mono text-xs')}>{t.name}</td>
                 <td className={SHEET_TD}>{t.description}</td>
                 <td className={SHEET_TD}>
@@ -132,7 +132,7 @@ function TokensCard({ maxDays }: { maxDays: number }) {
                 {q.data.map((t) => {
                   const left = t.expiresAt ? new Date(t.expiresAt).getTime() - Date.now() : Infinity;
                   return (
-                    <tr key={t.id} className="hover:bg-secondary/40">
+                    <tr key={t.id} className="hover:bg-row-hover">
                       <td className={SHEET_TD}>{t.name}</td>
                       <td className={SHEET_TD}>{t.owner}</td>
                       <td className={cn(SHEET_TD, 'font-mono text-xs')}>{t.prefix}…</td>

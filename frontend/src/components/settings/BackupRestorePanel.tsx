@@ -278,7 +278,7 @@ function BackupRestorePanelBody() {
           {/* diff preview */}
           {preview && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="px-3 py-2 bg-muted/30 border-b border-border flex items-center gap-2 text-sm">
+              <div className="px-3 py-2 bg-surface-container-high border-b border-border flex items-center gap-2 text-sm">
                 <span className="font-semibold">
                   {preview.diff.version ? `백업 버전 ${preview.diff.version}` : '버전 미상'}
                 </span>

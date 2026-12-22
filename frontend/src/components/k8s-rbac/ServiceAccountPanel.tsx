@@ -394,7 +394,7 @@ export function ServiceAccountPanel({
                   const open = expanded.has(rowKey);
                   return (
                     <Fragment key={rowKey}>
-                    <tr className="border-t border-border hover:bg-secondary/60">
+                    <tr className="border-t border-border hover:bg-row-hover">
                       <td className="px-3 py-2">
                         <Tag>{sa.namespace}</Tag>
                       </td>

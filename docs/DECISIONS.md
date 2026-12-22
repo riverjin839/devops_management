@@ -40,7 +40,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-274 사용 현황 삭제 (2026-12-19) | D-270 (화면 방문 기록) | `backend/app/main.py` `_run_migrations` 의 `screen_visits` DROP |
 | D-271 온톨로지·기술 동향 삭제 (2026-12-19) | D-192 · D-193 · D-208 · D-212 (온톨로지 화면 보강) | `backend/app/main.py` `_run_migrations` 의 retired 테이블 DROP · CHANGELOG [Unreleased] |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
-| D-311 박스 입체감 (2026-12-22, 사용자 결정) | D-262 의 테마 모양 중 모서리 3px·그림자 없음 · D-309 의 「다크는 그림자 없음」 | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.17 |
+| D-312 박스 입체감 (2026-12-22, 사용자 결정) | D-262 의 테마 모양 중 모서리 3px·그림자 없음 · D-309 의 「다크는 그림자 없음」 | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.17 |
 | D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
@@ -314,7 +314,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-259 | 첫 화면 DevOps 홈의 예외 | 유효 | 2026-12-17 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-260 | 본문 글꼴 Pretendard 번들 | 유효 | 2026-12-17 | `docs/design/audits/R4-16.md` (R-4 16차) · `DESIGN_SYSTEM.md` §3 |
 | D-261 | 실행 로그 패널·「로그 보기」 제거, 오류는 토스트 | 유효 | 2026-12-14 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 |
-| D-262 | 기본 바탕 테마 Manager 클래식 | 유효 (일부 →D-311: 모서리 3px·그림자 없음) | 2026-12-11 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
+| D-262 | 기본 바탕 테마 Manager 클래식 | 유효 (일부 →D-312: 모서리 3px·그림자 없음) | 2026-12-11 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
 | D-263 | 화면·디자인 작업 진입점은 `pep-ui-design` 하나, 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`) 아카이브 | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 화면 작업 진입 순서 · `.claude/skills/README.md` |
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
 | D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 대체됨→D-277 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |
@@ -361,6 +361,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-306 | NIC 묶음 튜닝은 서버 작업이 아니라 창이 개별 튜닝 API 를 차례로 부른다 — SSH 개인키를 서버에 남기지 않고 개별 창의 안전장치를 그대로 쓰기 위해서다. NIC 마다 원복 타이머를 걸고, 첫 노드 확인 뒤 나머지, 같은 노드는 하나씩, 실패하면 멈춤, 이중화 없는 NIC 은 건너뜀 | 유효 | 2026-12-22 | `frontend/src/lib/nicTune.ts` · `frontend/src/pages/NicTuneGroupPage.tsx` · `docs/screens/manager.md` |
 | D-307 | TCPDUMP 여러 지점 캡처는 팝업 마법사(호출 → 탐색 → 대상 → 추가)로 정하고 대상마다 창으로 본다 — 추천은 추측이 아니라 테스트 호출을 보내며 K8S 노드에서 실제로 캡처한 결과로 하고, 테스트를 보내는 노드는 판정 기준이라 뺄 수 없다. 창·종료·묶음 명령은 WebSocket 세션 하나로 다루고 화면을 떠나면 서버가 캡처를 멈춘다 | 유효 | 2026-12-22 | `backend/app/services/tcpdump_probe.py` · `backend/app/services/tcpdump_session.py` · `docs/screens/manager-clusters-tcpdump.md` |
 | D-308 | containerd·kubelet 설정 변경은 노드 상태를 바꾸지 않고 기록과 알림만 남긴다 — 변경은 고장이 아니고 「복구」도 없다. 에이전트가 읽은 파일끼리만 비교하고(SSH `config dump` 와 섞지 않는다), PEP 가 적용한 변경은 알리지 않는다 | 유효 | 2026-12-22 | `backend/app/services/node_health/config_change.py` · `docs/screens/manager-clusters-node-metrics.md` |
-| D-309 | 라이트 테마는 연회색 바탕 위 흰 행·카드 — 상단바·카드 헤더·시트 머리글은 바탕보다 조금 진한 회색, 카드 그림자 1~2px, 시트 항목명은 `text-sm` 굵기 700·가운데 정렬, 라이트 행 hover 는 연한 바이올렛. 다크는 색·그림자를 그대로 두고 항목명 크기·정렬만 따른다 | 유효 (일부 →D-311: 다크 그림자 없음) | 2026-12-22 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.1·§12.12.4 · `frontend/src/index.css` |
+| D-309 | 라이트 테마는 연회색 바탕 위 흰 행·카드 — 상단바·카드 헤더·시트 머리글은 바탕보다 조금 진한 회색, 카드 그림자 1~2px, 시트 항목명은 `text-sm` 굵기 700·가운데 정렬, 라이트 행 hover 는 연한 바이올렛. 다크는 색·그림자를 그대로 두고 항목명 크기·정렬만 따른다 | 유효 (일부 →D-312: 다크 그림자 없음) | 2026-12-22 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.1·§12.12.4 · `frontend/src/index.css` |
 | D-310 | DevOps 홈은 다른 화면보다 크게 그리고(폭 736px, 제목 36px), 서비스 바로가기 카드만 모서리를 더 둥글게(`rounded-launcher`) 한다 — D-259 홈 예외에 더함. 모서리 설정 「각진」은 그대로 따른다 | 유효 | 2026-12-22 | `docs/screens/home.md` · `DESIGN_SYSTEM.md` §12 모서리 · `frontend/tailwind.config.js` |
-| D-311 | 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고(버튼·입력 6px, 카드·시트 8px) 그림자 1~2단계로 살짝 떠 보이게 한다 — 새 화면의 기본 컨셉. 화면마다 적지 않고 `index.css` 가 공용 규칙으로 입히며, `manager` 테마의 모서리 3px·그림자 없음을 없앤다 | 유효 | 2026-12-22 | `DESIGN_SYSTEM.md` §12.17 · `frontend/src/index.css` 「박스 입체감」 · `frontend/tailwind.config.js` |
+| D-311 | D-309 의 모양(회색 바탕·흰 카드와 얕은 그림자·진한 머리 줄·굵은 가운데 항목명·바이올렛 행 hover)을 모든 화면과 새 화면의 기본 패턴으로 정한다 — 색은 공용 부품·`index.css` 자동 규칙·`SHEET_HEAD`·`bg-row-hover` 에서만 나오고, CI 검사가 벗어난 화면을 막는다 | 유효 | 2026-12-22 | `DESIGN_SYSTEM.md` §12.0 · `docs/design/audits/R4-17.md` §11 · `scripts/ui/check_page_pattern.py` |
+| D-312 | 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고(버튼·입력 6px, 카드·시트 8px) 그림자 1~2단계로 살짝 떠 보이게 한다 — 새 화면의 기본 컨셉. 화면마다 적지 않고 `index.css` 가 공용 규칙으로 입히며, `manager` 테마의 모서리 3px·그림자 없음을 없앤다 | 유효 | 2026-12-22 | `DESIGN_SYSTEM.md` §12.17 · `frontend/src/index.css` 「박스 입체감」 · `frontend/tailwind.config.js` |

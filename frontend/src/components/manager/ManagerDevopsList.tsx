@@ -125,7 +125,7 @@ export function ManagerDevopsList({ data, clusters, isAdmin }: {
               <tr>
                 <td colSpan={3} className="p-0">
                   <button type="button" aria-expanded={openOk} onClick={() => setOpenOk(!openOk)}
-                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 transition-transform', openOk && 'rotate-90')} aria-hidden="true" />
                     <span className="shrink-0">정상 {ok.length}개</span>
                     {!openOk && <span className="truncate">{ok.map((s) => s.name).join(' · ')}</span>}

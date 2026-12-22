@@ -189,7 +189,7 @@ const NodeRowCells = memo(function NodeRowCells({ n, onRefresh, refreshing, onOp
 // ── react-virtuoso 래퍼(모듈 레벨 — 렌더마다 새 컴포넌트를 만들면 Virtuoso 가 리마운트) ───
 const TABLE_COMPONENTS: TableComponents<AllocNodeRow> = {
   Table: ({ style, context: _context, ...props }) => <table {...props} style={style} className="w-full text-xs" />,
-  TableRow: ({ item: _item, context: _context, ...props }) => <tr {...props} className="hover:bg-muted/10" />,
+  TableRow: ({ item: _item, context: _context, ...props }) => <tr {...props} className="hover:bg-row-hover" />,
 };
 interface GridCtx { cols: number }
 const GridList = forwardRef<HTMLDivElement, GridListProps & { context: GridCtx }>(
@@ -266,7 +266,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
 
   const virtual = rows.length > VIRTUALIZE_AT;
   const headerRow = (
-    <tr className="bg-muted/20 text-left text-xs text-muted-foreground">
+    <tr>
       <SortableTh label="노드" k="name" sort={sort} onSort={onSort} />
       <SortableTh label="CPU (req)" k="cpuReqM" sort={sort} onSort={onSort} title="CPU 요청량 기준 정렬" />
       <SortableTh label="MEM (req)" k="memReqB" sort={sort} onSort={onSort} title="MEM 요청량 기준 정렬" />
@@ -335,7 +335,7 @@ export function NodesView({ clusterId, clusterName, onOpenDetail, problemsOnly, 
           <thead>{headerRow}</thead>
           <tbody>
             {rows.map((n) => (
-              <tr key={n.name} className="hover:bg-muted/10">
+              <tr key={n.name} className="hover:bg-row-hover">
                 <NodeRowCells n={n} onRefresh={onRefreshNode} refreshing={refreshingName === n.name} onOpenDetail={openNodeDetail} />
               </tr>
             ))}

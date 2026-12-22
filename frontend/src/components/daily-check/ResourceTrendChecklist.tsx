@@ -11,6 +11,7 @@ import { useModalA11y } from '@/components/common/useModalA11y';
 import { EmptyState, LoadingState } from '@/components/common';
 import { useRunLog, runLogged, pollIntoRunLog, type RunLogEntry } from '@/hooks/useRunLog';
 import { fieldClass } from '@/components/ui/input';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { buttonVariants } from '@/components/ui/button';
 
 function errMsg(e: unknown): string {
@@ -147,7 +148,7 @@ export function ResourceTrendChecklist({ clusterId }: { clusterId: string }) {
         <div className={`px-4 py-2 text-sm ${msg.ok ? 'text-status-healthy bg-status-healthy-soft' : 'text-status-critical bg-status-critical-soft'}`}>{msg.text}</div>
       )}
 
-      <div className={`grid ${COLS} gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30`}>
+      <div className={`grid ${COLS} gap-2 px-4 py-1.5 ${SHEET_HEAD}`}>
         <span>항목</span><span className="text-right">오늘</span><span className="text-right">어제</span>
         <span className="text-right">7일전</span><span className="text-right">2주전</span><span className="text-right">4주전</span>
         <span>추세(어제 대비)</span><span className="text-center">체크</span>

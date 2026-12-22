@@ -692,7 +692,7 @@ export function NodeSpecPage() {
                     </td></tr>
                   )}
                   {!listQ.isError && rows.map((r) => (
-                    <tr key={r.id} className="border-b border-border hover:bg-muted/10">
+                    <tr key={r.id} className="border-b border-border hover:bg-row-hover">
                       <GridCell row={r.id} col="hostname" selection={selection}
                         className="px-2 py-2 font-mono text-sm text-foreground align-top">
                         <p className="font-semibold">{r.hostname}</p>

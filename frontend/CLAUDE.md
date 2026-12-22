@@ -22,8 +22,10 @@
 아래는 **위반 시 리뷰 반려되는 불변 규칙**이다. props·예시 코드·세부 레이아웃이 필요하면
 `DESIGN_SYSTEM.md` §12 를 읽는다.
 
+- **기본 화면 패턴(D-311, `DESIGN_SYSTEM.md` §12.0)**: 회색 바탕 위 흰 카드(얕은 그림자) · 머리 줄 `bg-surface-container-high` · 표 머리글 `SHEET_TH`/`SHEET_HEAD` ·
+  행 hover `hover:bg-row-hover`(시트 표는 자동). 새 화면도 같다 — `scripts/ui/check_page_pattern.py` 가 CI 에서 막는다.
 - **색·장식은 자유(D-277, 2026-12-20).** raw hex·고정 팔레트·그라디언트·hover-lift 금지를 걷었다. 테마 토큰(`text-foreground`·`bg-card`·`--chart-*`)은 다크/라이트에서 함께 바뀌는 기본값이라 그대로 쓰면 편하다.
-- **박스 입체감(D-311, 기본 컨셉)**: 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고 그림자 1~2단계 — `index.css` 가 자동으로 입히니 화면에서 `shadow-*` 를 새로 적지 않고, 시트는 `overflow-x-auto` 로 감싼다. 상세 `DESIGN_SYSTEM.md` §12.17.
+- **박스 입체감(D-312, 기본 컨셉)**: 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고 그림자 1~2단계 — `index.css` 가 자동으로 입히니 화면에서 `shadow-*` 를 새로 적지 않고, 시트는 `overflow-x-auto` 로 감싼다. 상세 `DESIGN_SYSTEM.md` §12.17.
 - **카드는 `MacCard`.** 페이지에서 `bg-card border` div 를 직접 조합하지 않는다
   (DESIGN.md D-004). 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
 - **D-266(2026-12-19, 1차 전환됨)**: `InfoHint` 는 아이콘 없이 라벨·머리글 자체 hover(라벨 안·바로 뒤에 둔다) · 상태 원·상태 열 없이 이상만 색 글자(`LEVEL_TEXT`·`LevelSr`, `LevelIcon` 은 없앰) · 라벨·머리글 `font-semibold text-foreground` · 둥근 모서리 기본(아래 모서리).

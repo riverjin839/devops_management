@@ -81,6 +81,7 @@ cd backend  && pytest -v                                           # 실행 중�
 python3 scripts/docs/check_docs_sync.py                            # 문서 동기화 검사
 python3 scripts/ui/check_dialogs.py                                # 모달 어댑터 검사(R-2)
 python3 scripts/ui/check_sheets.py                                 # 표 공용 시트 상수 검사(D-267)
+python3 scripts/ui/check_page_pattern.py                           # 기본 화면 패턴 검사(D-311)
 ```
 
 - 로컬 DB 를 따로 쓰려면 `DATABASE_URL=postgresql://postgres:postgres@localhost:5432/k8s_monitor_test pytest -v`.

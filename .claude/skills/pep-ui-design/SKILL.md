@@ -9,6 +9,12 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 `DESIGN_SYSTEM.md` §12(특히 §12.12 조합 규칙 · §12.12.1 설명은 hover · §12.12.3 영역 패턴 · §12.12.4 시트 우선)이고,
 이 문서는 "그리기 전에 무엇을 확인하고 어떤 모양을 고르나"를 다룬다.
 
+## 기본 모양 (D-311 — 모든 화면 공통, `DESIGN_SYSTEM.md` §12.0)
+
+회색 바탕(`bg-background`) → 흰 카드(`MacCard`, 그림자 내장) → 진한 회색 머리 줄(`MacCard` 헤더·`bg-surface-container-high`) →
+굵은 가운데 항목명(`SHEET_TH`, 격자 목록은 `SHEET_HEAD`) → 흰 행 + 연한 바이올렛 hover(시트 자동, 격자·누르는 줄은 `hover:bg-row-hover`).
+색을 화면에서 따로 정하지 않는다. 확인: `python3 scripts/ui/check_page_pattern.py`.
+
 ## 원칙 3가지
 
 ### 1. 카드 말고 시트 (엑셀처럼)
@@ -66,7 +72,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - 가장자리에 붙은 대상(레일·상단바 끝)은 가장자리까지 눌리게 한다.
 - 같은 묶음 버튼은 붙이고, 삭제·초기화는 자주 누르는 버튼과 뗀다.
 
-### 6. 상자는 약간 둥글고 살짝 뜬다 (D-311)
+### 6. 상자는 약간 둥글고 살짝 뜬다 (D-312)
 글 상자·시트·버튼·입력은 모두 모서리가 약간 둥글고(버튼·입력 6px, 카드·시트 8px) 그림자 1~2단계다. 새 화면의 기본 모양이며 규칙 원천은 `DESIGN_SYSTEM.md` §12.17.
 
 - 공용 부품(`MacCard`·`Button`·`fieldClass`)과 모서리 클래스만 쓰면 `index.css` 가 그림자를 입힌다 — `shadow-*` 를 새로 적지 않는다.
@@ -81,7 +87,7 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 3. **글자 깎기** — 화면 글자를 전부 적고, 문장(~합니다/~됩니다)·용어 설명·보조 정보를 hover 로 옮긴다. 라벨은 1~2단어.
 4. **비교 스크린샷** — Playwright 로 새 화면과 같은 영역 기존 화면을 나란히 찍어(`deviceScaleFactor: 2`) 행 높이·머리글·버튼·아이콘이 같은지 본다.
    다르게 간 곳이 있으면 사용자에게 먼저 말한다. 스크린샷은 정지 화면만 보여 주므로, 버튼 누르기·툴팁 훑기·토스트·진행 막대는 직접 조작해 원칙 4 를 확인한다.
-5. **게이트** — `npm run lint`(SLOP_RE 포함) · `npx tsc --noEmit` · `npm run build` · `python3 scripts/ui/check_dialogs.py` · `python3 scripts/docs/check_docs_sync.py`.
+5. **게이트** — `npm run lint`(SLOP_RE 포함) · `npx tsc --noEmit` · `npm run build` · `python3 scripts/ui/check_dialogs.py` · `python3 scripts/ui/check_page_pattern.py` · `python3 scripts/docs/check_docs_sync.py`.
 
 ## 자가 점검 (하나라도 예면 고친다)
 
@@ -94,4 +100,4 @@ description: PEP 화면(새 페이지·탭·목업·화면 재구성)을 그리�
 - [ ] 반복 조작(탭·행·정렬)에 애니메이션이 붙어 있다 / width·height 를 애니메이션한다
 - [ ] hover·클릭 뒤 무언가 손보다 늦게 따라온다(툴팁 지연 반복, 느린 전환, 드래그 지연)
 - [ ] 24px 보다 작게 눌리는 대상이 있다 / 행의 식별자 글자만 눌린다 / 실행 버튼이 대상과 멀다 / 삭제가 저장 바로 옆이다(D-276)
-- [ ] 각지거나 납작한 상자가 있다 / 화면에서 `shadow-*` 를 직접 적었다(D-311)
+- [ ] 각지거나 납작한 상자가 있다 / 화면에서 `shadow-*` 를 직접 적었다(D-312)

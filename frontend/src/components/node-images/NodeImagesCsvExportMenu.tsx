@@ -64,7 +64,7 @@ export function NodeImagesCsvExportMenu({ clusterId, disabled }: { clusterId: st
               key={value}
               onClick={() => run(value)}
               title={hint}
-              className="w-full flex flex-col items-start gap-0.5 px-3 py-1.5 text-left hover:bg-muted/40"
+              className="w-full flex flex-col items-start gap-0.5 px-3 py-1.5 text-left hover:bg-secondary"
             >
               <span className="text-sm text-foreground">{label}</span>
               <span className="text-xs text-muted-foreground">{hint}</span>

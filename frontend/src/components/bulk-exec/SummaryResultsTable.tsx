@@ -63,7 +63,7 @@ export function SummaryResultsTable({
 
             return (
               <tr key={rowKey}
-                className={`border-b border-border hover:bg-muted/20 align-top ${
+                className={`border-b border-border hover:bg-row-hover align-top ${
                   r.status !== 'ok' ? 'bg-status-critical/[0.02]' : ''
                 }`}>
                 <td className="px-3 py-2 align-top whitespace-nowrap">

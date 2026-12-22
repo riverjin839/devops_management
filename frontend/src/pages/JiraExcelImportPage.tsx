@@ -641,7 +641,7 @@ function PlanRow({
       ? 'text-status-warning'
       : 'text-foreground';
   return (
-    <tr className="hover:bg-muted/30 transition-colors align-top">
+    <tr className="hover:bg-row-hover transition-colors align-top">
       <td className="px-3 py-2.5">
         <input
           type="checkbox"
@@ -684,7 +684,7 @@ function PlanRow({
 
 function JiraExcelTableRow({ row }: { row: JiraExcelRow }) {
   return (
-    <tr className="hover:bg-muted/30 transition-colors align-top">
+    <tr className="hover:bg-row-hover transition-colors align-top">
       <td className="px-3 py-2.5 font-mono text-xs">
         {row.jiraUrl ? (
           <a

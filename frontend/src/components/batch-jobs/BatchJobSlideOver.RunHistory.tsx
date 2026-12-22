@@ -48,7 +48,7 @@ export function RunHistory({ runs, isLoading, stepPlan }: RunHistoryProps) {
             <button
               type="button"
               onClick={() => setOpenId(open ? null : run.id)}
-              className="w-full px-2.5 py-1.5 flex items-center gap-2 hover:bg-secondary/50 transition-colors text-left"
+              className="w-full px-2.5 py-1.5 flex items-center gap-2 hover:bg-row-hover transition-colors text-left"
             >
               <StatusPill status={run.status} />
               <span

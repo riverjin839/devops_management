@@ -459,7 +459,7 @@ export function ClusterLinksPage() {
     // ── Header row ──
     // Common header
     cells.push(
-      <div key="h-common" className={`relative flex items-center gap-1.5 border-b border-r ${borderCls} px-3 py-2 bg-secondary sticky top-0 z-10`}>
+      <div key="h-common" className={`relative flex items-center gap-1.5 border-b border-r ${borderCls} px-3 py-2 bg-surface-container-high sticky top-0 z-10`}>
         <Globe className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
         <span className="font-semibold text-xs text-foreground truncate">공통 링크</span>
         <span className="ml-auto text-xs text-muted-foreground tabular-nums flex-shrink-0">({filteredCommonLinks.length})</span>

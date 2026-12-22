@@ -72,7 +72,7 @@ export function ReleaseNotesPanel({ open }: Props) {
             <Fragment key={entry.version}>
               <tr
                 onClick={() => toggle(entry.version)}
-                className="border-b border-border cursor-pointer hover:bg-secondary/50 align-top"
+                className="border-b border-border cursor-pointer hover:bg-row-hover align-top"
               >
                 <td className="py-2 px-3 font-mono font-semibold whitespace-nowrap">
                   <span className="inline-flex items-center gap-1">
