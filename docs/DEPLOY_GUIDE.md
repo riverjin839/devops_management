@@ -229,6 +229,20 @@ CTR_CLI=podman REGISTRY=registry.company.internal:5000 REGISTRY_USER=admin REGIS
   bash scripts/deploy/deploy-airgap.sh all
 ```
 
+- **버전 고정**: `IMAGE_TAG=<릴리스 버전>` 을 붙인다. 빼면 `latest` 라 이미 떠 있는 파드가 새 이미지로 바뀌지 않는다.
+- **공개 이미지**(postgres·redis·모니터링·kubewatch 등 9개): `push`·`all` 이 레지스트리에 없는 것만 원본에서 받아 올린다. 이미 있으면 건드리지 않고,
+  받지 못한 이미지는 이름을 알려 준다. 목록은 스크립트의 `BASE_IMAGES`.
+- **저장소 파일은 고치지 않는다**: 레지스트리 주소와 태그는 적용할 때만 바꾸므로 배포 뒤에도 바로 다른 버전을 checkout 할 수 있다.
+
+직접 빌드할 때 외부 사이트가 막혀 있으면 사내 미러를 환경변수로 준다:
+
+| 환경변수 | 대신하는 곳 |
+|---|---|
+| `ALPINE_MIRROR_URL` · `PIP_INDEX_URL`(+`PIP_TRUSTED_HOST`) · `NPM_REGISTRY` | Alpine 패키지 · PyPI · npm |
+| `KUBECTL_MIRROR_URL` | `https://dl.k8s.io/release` — 뒤에 `/v1.30.0/bin/linux/amd64/kubectl` 이 붙는다 |
+| `HUBBLE_MIRROR_URL` | `https://github.com/cilium/hubble/releases/download` — 뒤에 `/v1.16.3/hubble-linux-amd64.tar.gz` 가 붙는다 |
+| `HELM_MIRROR_URL` | `https://get.helm.sh` — 못 받으면 빌드는 되고 Helm 롤백만 안 된다 |
+
 #### 앱 Secret (SECRET_KEY·DB 비밀번호)
 
 airgap overlay 는 앱 Secret(`k8s-monitor-secret`)을 렌더링하지 않는다 — 값을 저장소에 두지 않고, `deploy`·`all` 이
@@ -273,9 +287,10 @@ helm upgrade k8s-monitor ./deploy/helm/k8s-daily-monitor \
 인터넷 되는 PC에서:
 ```bash
 bash scripts/deploy/deploy-airgap.sh save
-# → images/ 디렉토리에 tar.gz 약 9개 생성
+# → images/ 디렉토리에 tar.gz 약 12개 생성 (받지 못한 이미지는 건너뛰고 이름을 알려 준다)
 #   (앱: backend, frontend, node-agent + DB: postgres, redis
-#    + 모니터링 스택: prometheus, grafana, node-exporter, kube-state-metrics)
+#    + 모니터링 스택: prometheus, grafana, grafana-image-renderer, node-exporter, blackbox-exporter, kube-state-metrics
+#    + K8S 이벤트: kubewatch / Ollama 를 쓰면 수 GB 1개 추가)
 # USB 등으로 폐쇄망 전송
 ```
 

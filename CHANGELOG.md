@@ -11,6 +11,12 @@
 
 2.24.1 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Fixed
+- **폐쇄망 배포에서 뜨지 않던 파드** — `kubewatch`·`grafana-image-renderer`·`blackbox-exporter` 가 공개 레지스트리를 가리켜 `ImagePullBackOff` 가 났다. 사내 레지스트리로 바꾸고,
+  `deploy-airgap.sh push` 가 DB·모니터링까지 필요한 공개 이미지 9개 중 없는 것을 올린다. 공개가 중단된 `bitnami/kubewatch` 는 후속 공식 이미지 `robustadev/kubewatch` 로 바꿨다(폐쇄망 overlay 만).
+- **폐쇄망 이미지 빌드에 kubectl·hubble·helm 사내 미러를 줄 수 있다** — `KUBECTL_MIRROR_URL`·`HUBBLE_MIRROR_URL`·`HELM_MIRROR_URL`.
+- `deploy-airgap.sh` 가 `kustomize` 없이도 `IMAGE_TAG` 대로 배포한다. 전에는 경고만 남기고 `latest` 로 배포했다. 저장소 파일도 고치지 않아 다음 버전 checkout 과 충돌하지 않는다.
+
 ## [2.24.1] - 2026-12-22
 
 ### Added
