@@ -67,19 +67,19 @@ export function makeCtx(spec: ChartSpec, clusters: ChartMakerClusterRef[]): Ctx 
   return { metrics: metricsFor(id), cluster: clusterFor(id), docs: { pep: pepDocs } };
 }
 
-/** 노드에는 네임스페이스가 없다 — 섞어 쓴 차트는 PromQL 에만 네임스페이스를 넣고, 노드 메트릭 식은 그대로 보낸다 */
+/** 노드에는 네임스페이스가 없다 — PromQL 에만 네임스페이스를 넣고, 노드 메트릭 식은 그대로 보낸다 */
 function scoped<T>(value: T, namespaces: string[]): T {
   const walk = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(walk);
     if (!v || typeof v !== 'object') return v;
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'expr' && typeof x === 'string' && !isNodeExpr(x) ? scopeQuery(x, namespaces) : walk(x)]));
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /expr$/i.test(k) && typeof x === 'string' && !isNodeExpr(x) ? scopeQuery(x, namespaces) : walk(x)]));
   };
   return walk(value) as T;
 }
 
 export function chartData(spec: ChartSpec, clusters: ChartMakerClusterRef[]) {
-  const mixed = spec.namespaces.length > 0 && spec.chart !== 'cartogram' && usesNodeMetrics(spec);
-  return resolveChart(mixed ? { ...scoped(spec, spec.namespaces), namespaces: [] } : spec, makeCtx(spec, clusters));
+  const split = spec.namespaces.length > 0 && usesNodeMetrics(spec);
+  return resolveChart(split ? { ...scoped(spec, spec.namespaces), namespaces: [] } : spec, makeCtx(spec, clusters));
 }
 
 export function probe(spec: ChartSpec, clusters: ChartMakerClusterRef[], expr: string): Promise<LabelProbe> {

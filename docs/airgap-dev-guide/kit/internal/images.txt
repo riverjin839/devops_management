@@ -1,0 +1,16 @@
+# 반입할 이미지 — <외부 이름> <사내 레지스트리 안의 이름>.  @UP@ 는 외부 릴리스 버전으로 바뀐다.
+# 외부 업데이트로 배포 정의에 새 이미지가 생기면 check-boundary.sh 가 여기 없다고 알려 준다.
+ghcr.io/riverjin839/devops_management/backend:@UP@ upstream/backend:@UP@
+ghcr.io/riverjin839/devops_management/frontend:@UP@ upstream/frontend:@UP@
+ghcr.io/riverjin839/devops_management/postgres-pgvector:pg15 pep/postgres-pgvector:pg15
+ghcr.io/riverjin839/devops_management/node-agent:@UP@ upstream/node-agent:@UP@
+redis:7-alpine library/redis:7-alpine
+prom/prometheus:v2.51.0 prom/prometheus:v2.51.0
+prom/node-exporter:v1.7.0 prom/node-exporter:v1.7.0
+prom/blackbox-exporter:v0.25.0 prom/blackbox-exporter:v0.25.0
+grafana/grafana:10.4.0 grafana/grafana:10.4.0
+grafana/grafana-image-renderer:latest grafana/grafana-image-renderer:latest
+registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics/kube-state-metrics:v2.12.0
+# 공개 pull 이 안 된 이미지 — 구했으면 주석을 풀고 kustomization.yaml 의 replicas 0 패치에서 뺀다.
+# bitnami/kubewatch:latest bitnami/kubewatch:latest
+# ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder:7b pep/ollama-qwen2.5-coder:7b

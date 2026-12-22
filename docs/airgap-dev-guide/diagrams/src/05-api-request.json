@@ -1,0 +1,20 @@
+{"schema_version":1,"diagram_type":"sequence",
+"meta":{"title":"사내 API 요청 처리","locale":"ko","output":"05-api-request.html","quality_profile":"showcase"},
+"participants":[
+{"id":"ui","type":"frontend","label":"사내 화면","sublabel":"internal/*.tsx"},
+{"id":"ax","type":"frontend","label":"services/api","sublabel":"axios 공용"},
+{"id":"auth","type":"security","label":"get_current_user","sublabel":"JWT · 계정 상태"},
+{"id":"role","type":"security","label":"require_operator","sublabel":"쓰기만"},
+{"id":"r","type":"backend","label":"사내 라우터","sublabel":"internal/routers"},
+{"id":"db","type":"database","label":"PostgreSQL","sublabel":"int_ 테이블"}],
+"messages":[
+{"id":"m1","from":"ui","to":"ax","y":160,"label":"post(본문)"},
+{"id":"m2","from":"ax","to":"auth","y":195,"label":"토큰 · snake_case","variant":"emphasis"},
+{"id":"m3","from":"auth","to":"ax","y":230,"label":"무효면 401","variant":"return"},
+{"id":"m4","from":"auth","to":"role","y":265,"label":"사용자","variant":"security"},
+{"id":"m5","from":"role","to":"ax","y":300,"label":"viewer 면 403","variant":"return"},
+{"id":"m6","from":"role","to":"r","y":335,"label":"통과","variant":"emphasis"},
+{"id":"m7","from":"r","to":"db","y":370,"label":"INSERT","variant":"emphasis"},
+{"id":"m8","from":"db","to":"r","y":405,"label":"저장된 행","variant":"return"},
+{"id":"m9","from":"r","to":"ax","y":440,"label":"201 JSON","variant":"return"},
+{"id":"m10","from":"ax","to":"ui","y":475,"label":"camelCase","variant":"return"}]}

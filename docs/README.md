@@ -7,6 +7,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [MAC_LOCAL_TEST_GUIDE.md](MAC_LOCAL_TEST_GUIDE.md) — Apple Silicon Mac 로컬 테스트(kind+Vagrant 클러스터 2대 + PEP 기동)
 - [WIN_LOCAL_TEST_GUIDE.md](WIN_LOCAL_TEST_GUIDE.md) — Windows 로컬 테스트(VirtualBox + AlmaLinux kubeadm VM **2 클러스터** = 폐쇄망 동일 SSH/서버정보 + 멀티클러스터)
 - [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md) — 로컬(Docker Compose)·3단계 배포(kind / 폐쇄망 / 프로덕션) + 배포·실험 환경 지도(`labs/` · `scripts/deploy|lab`)
+- [airgap-dev-guide/index.html](airgap-dev-guide/index.html) — **폐쇄망 개발 가이드**(HTML): 사내 코드를 코어와 분리하는 구조, 반입·유출 차단, API 개발, K8S 재배포, 외부 릴리스 병합 절차. 전체 API 목록 [`api-reference.html`](airgap-dev-guide/api-reference.html)(생성기 `build_api_reference.py`), 복사해 쓰는 파일 `kit/`
 - [ENVIRONMENT.md](ENVIRONMENT.md) — **환경변수 전수 레퍼런스**(`config.py` Settings 기준, 기본값·설명)
 - [BACKEND_REFERENCE.md](BACKEND_REFERENCE.md) — 백엔드 레퍼런스: Celery Beat 표(전수, CI 검사 대상)·헬스 체크 로직·PromQL 카드·도메인별 모델 지도 (루트·`backend/CLAUDE.md` 에서 이동)
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) — 이 환경 고유의 함정(Compose kubeconfig, PromQL offline) (루트 CLAUDE.md 에서 이동)
@@ -39,6 +40,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [branch-tag-strategy.md](branch-tag-strategy.md) — 브랜치·태그·릴리스(SemVer, trunk)
 - [reports/ai-dev-report.html](reports/ai-dev-report.html) — **AI 개발 리포트**(HTML, 매월 자동 갱신 — `scripts/report/`, `.github/workflows/ai-dev-report.yml`). 2026-10 PPT 판은 git 에 두지 않는다 — `node docs/reports/build_ai_dev_report.js` 로 생성(pptxgenjs)
 - [reports/ai-dev-report-script.md](reports/ai-dev-report-script.md) — AI 개발 리포트 **팀 발표 구두 스크립트**(발표 모드 43장 순서, 슬라이드별 멘트·시간 배분·예상 Q&A)
+- [reports/node-metrics-report.pptx](reports/node-metrics-report.pptx) — **노드 메트릭 보고서**(PPT 16장, v2.11.0 기준): 수집 항목·동작 방식·CM 비교·상태 판정과 알림, 메트릭 사용법(보기·추가·기준·알림·차트). 화면은 시험용 데이터
 
 ## 아키텍처 / 로드맵
 - [REFERENCE_PROJECTS.md](REFERENCE_PROJECTS.md) — 문서·에디터·협업 기능 벤치마킹 기준 오픈소스(AppFlowy·AFFiNE) (루트 CLAUDE.md 에서 이동)
