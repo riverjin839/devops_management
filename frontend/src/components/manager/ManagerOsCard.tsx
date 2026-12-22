@@ -15,14 +15,14 @@ import { MacCard } from '@/components/ui/MacCard';
 import { fieldClass } from '@/components/ui/input';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useManagerOs, useSaveManagerOs } from '@/hooks/useManager';
-import { cn, formatApiError } from '@/lib/utils';
+import { cn, formatApiError, parseUTC } from '@/lib/utils';
 import type { ManagerOsDetail, ManagerOsSettings } from '@/types';
 import { ConfigBadge, LevelSr } from './badges';
 import { BTN, BTN_PRIMARY, SERVICE_NAME, serviceHref, shortKernel, shortOs, shortRuntime, LEVEL_TEXT } from './shared';
 import { SHEET_TH as TH, SHEET_TD as TD } from '@/components/ui/sheet';
 
 const INPUT = cn(fieldClass, 'h-8 w-full px-2.5 text-sm');
-const fmtTs = (iso: string | null) => (iso ? new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+const fmtTs = (iso: string | null) => (iso ? parseUTC(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
 
 function ago(iso: string | null): string {
   if (!iso) return '—';
