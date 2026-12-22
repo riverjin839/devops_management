@@ -11,6 +11,13 @@
 
 2.18.0 이후 main 에 병합된 변경 (다음 릴리스 후보).
 
+### Added
+- 노드 에이전트 설치 가이드(`docs/NODE_AGENT_GUIDE.md`) — 토큰 만들기, 설치 방식별 이름, 매니페스트에서 고칠 값, 로그별 원인과 조치.
+
+### Fixed
+- 노드 에이전트 토큰(`NODE_PARAM_INGEST_TOKEN`)이 배포 매니페스트에 빠져 있어 에이전트 보고가 503 으로 거부되던 문제를 고쳤다. Kustomize backend 는 앱 Secret 에서 읽고, Helm 은
+  `secrets.nodeParamIngestToken` 으로 넣으며, 폐쇄망 설치 스크립트는 없을 때 자동으로 만든다. 이미 설치한 환경에 넣는 방법은 `docs/NODE_AGENT_GUIDE.md`.
+
 ## [2.18.0] - 2026-12-22
 
 ### Added

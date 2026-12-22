@@ -1,8 +1,7 @@
 # 노드 OS 파라미터 에이전트 (node-param-agent)
 
 대상 클러스터의 **노드마다 1개** 떠서 감시 대상 커널 파라미터(sysctl)의 값을 PEP 로 보고하는 DaemonSet 입니다.
-PEP 는 값이 바뀌거나, 기준값을 벗어나거나, 현재 값이 영구 설정(`/etc/sysctl.d` 등)과 다르면 OS 파라미터 감시 화면에 표시합니다.
-화면: K8s 허브 ▸ 점검 ▸ **OS 파라미터 감시** (`/k8s/<클러스터>/os-param-watch`).
+설치 순서와 문제 해결은 [`docs/NODE_AGENT_GUIDE.md`](../../../docs/NODE_AGENT_GUIDE.md) 에 있습니다.
 
 - 이미지는 전용 에이전트 이미지 `ghcr.io/riverjin839/devops_management/node-agent`(정적 Rust 바이너리, distroless,
   amd64/arm64, 소스 `agent-rs/`)입니다. backend 이미지를 쓰던 기존 설치는 PEP 화면이 Python 에이전트
@@ -10,14 +9,15 @@ PEP 는 값이 바뀌거나, 기준값을 벗어나거나, 현재 값이 영구 
   폐쇄망이면 사내 레지스트리 경로로 바꿉니다.
 - **무엇을 읽을지는 PEP 화면의 감시 규칙이 정합니다.** 에이전트는 보고 응답으로 감시 목록과 보고 주기를 받으므로
   규칙을 바꿀 때 에이전트를 다시 배포할 필요가 없습니다.
-- PEP 화면 ▸ 에이전트 설치 탭이 이 디렉터리와 같은 매니페스트를 클러스터 UUID·주소를 채워 보여줍니다.
+- PEP K8S 허브 ▸ 노드 ▸ 메트릭 ▸ 설정이 이 디렉터리와 같은 매니페스트를 클러스터 UUID·주소를 채워 보여줍니다.
   바로 붙여 넣어 쓰려면 그쪽이 편하고, GitOps 로 관리하려면 이 디렉터리를 씁니다.
 
 ## 설치
 
 ```bash
-# 0) PEP backend 에 NODE_PARAM_INGEST_TOKEN 설정 (미설정 시 보고가 503 으로 거부된다)
-python -c "import secrets; print(secrets.token_urlsafe(32))"
+# 0) PEP backend 앱 Secret 의 NODE_PARAM_INGEST_TOKEN 확인 (미설정 시 보고가 503 으로 거부된다)
+#    비어 있으면 만들어 넣는다 — 설치 방식별 이름과 명령은 docs/NODE_AGENT_GUIDE.md
+kubectl -n k8s-monitor get secret k8s-monitor-secret -o jsonpath='{.data.NODE_PARAM_INGEST_TOKEN}' | base64 -d
 
 # 1) 시크릿 채우기
 cp secret.yaml.tmpl secret.yaml

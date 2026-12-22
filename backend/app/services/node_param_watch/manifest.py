@@ -71,9 +71,10 @@ def render_manifest(*, cluster_id: str, cluster_name: str, api_base_url: str, im
         resources = "cpu: 5m\n              memory: 8Mi", "cpu: 100m\n              memory: 64Mi"
     req, lim = resources
     return f"""# PEP 노드 OS 파라미터 에이전트 — 클러스터: {cluster_name}
-# 1) 아래 Secret 의 NODE_PARAM_INGEST_TOKEN 을 PEP backend 의 NODE_PARAM_INGEST_TOKEN 값으로 바꾼다.
+# 1) 아래 Secret 의 NODE_PARAM_INGEST_TOKEN 을 PEP backend 앱 Secret 의 NODE_PARAM_INGEST_TOKEN 값으로 바꾼다.
+#    앱 Secret 에 그 키가 없으면 먼저 만들어 넣는다 — docs/NODE_AGENT_GUIDE.md.
 # 2) kubectl apply -f <이 파일>
-# 3) PEP ▸ K8s 허브 ▸ 점검 ▸ OS 파라미터 감시 에서 노드가 '보고 중' 으로 바뀌는지 확인한다.
+# 3) PEP ▸ K8S 허브 ▸ 노드 ▸ 메트릭 ▸ 현황 에 노드가 보이는지 확인한다.
 {image_note}apiVersion: v1
 kind: Namespace
 metadata:
