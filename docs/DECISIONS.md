@@ -40,7 +40,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-274 사용 현황 삭제 (2026-12-19) | D-270 (화면 방문 기록) | `backend/app/main.py` `_run_migrations` 의 `screen_visits` DROP |
 | D-271 온톨로지·기술 동향 삭제 (2026-12-19) | D-192 · D-193 · D-208 · D-212 (온톨로지 화면 보강) | `backend/app/main.py` `_run_migrations` 의 retired 테이블 DROP · CHANGELOG [Unreleased] |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
-| D-310 박스 입체감 (2026-12-22, 사용자 결정) | D-262 의 테마 모양 중 모서리 3px·그림자 없음 | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.17 |
+| D-311 박스 입체감 (2026-12-22, 사용자 결정) | D-262 의 테마 모양 중 모서리 3px·그림자 없음 · D-309 의 「다크는 그림자 없음」 | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.17 |
 | D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
@@ -306,7 +306,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-251 | 지표 카드 큰 숫자 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-252 | 애드온 추가 템플릿 이모지 + 영어 설명 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-253 | 장식용 AI 반짝이 `Sparkles` 7곳 + `Bot` `text-primary` | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
-| D-254 | `font-bold` 66줄 / 41파일, 모달 제목 `text-2xl font-bold tracking-tight` | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
+| D-254 | `font-bold` 66줄 / 41파일, 모달 제목 `text-2xl font-bold tracking-tight` | 유효 (일부 →D-309: 시트 항목명만 굵기 700) | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-255 | hover 때만 보이는 행 버튼 11곳 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-256 | 둥글고 회색으로 채운 입력 상자 | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-257 | 버튼 라운딩 `rounded-xl` | 유효 | 2026-12-04 | `docs/design/audits/R4-16.md` (R-4 16차) |
@@ -314,7 +314,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-259 | 첫 화면 DevOps 홈의 예외 | 유효 | 2026-12-17 | `docs/design/audits/R4-16.md` (R-4 16차) |
 | D-260 | 본문 글꼴 Pretendard 번들 | 유효 | 2026-12-17 | `docs/design/audits/R4-16.md` (R-4 16차) · `DESIGN_SYSTEM.md` §3 |
 | D-261 | 실행 로그 패널·「로그 보기」 제거, 오류는 토스트 | 유효 | 2026-12-14 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 상단 · `DESIGN_SYSTEM.md` §12.9.1 |
-| D-262 | 기본 바탕 테마 Manager 클래식 | 유효 (일부 →D-310: 모서리 3px·그림자 없음) | 2026-12-11 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
+| D-262 | 기본 바탕 테마 Manager 클래식 | 유효 (일부 →D-311: 모서리 3px·그림자 없음) | 2026-12-11 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `frontend/CLAUDE.md` §UI Design System · `DESIGN_SYSTEM.md` §12.1 |
 | D-263 | 화면·디자인 작업 진입점은 `pep-ui-design` 하나, 범용 디자인 스킬(`impeccable`·`ui-ux-pro-max`) 아카이브 | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `CLAUDE.md` 화면 작업 진입 순서 · `.claude/skills/README.md` |
 | D-264 | 비표준 사내 통합로그인은 「사내 토큰 SSO」 화면 설정으로 붙인다(소스 포크·재빌드 없음) | 유효 | 2026-12-18 | `docs/design/audits/R4-16.md` (§2 결정 등록) · `docs/SCREENS.md` 로그인·SSO 로그인 콜백 절 · `backend/app/services/token_sso_service.py` 머리 주석 |
 | D-265 | white·black 고정색 금지 lint(`BW_RE`, 예외는 스크림·유색 배경 위 `text-white`) | 대체됨→D-277 | 2026-12-18 | `docs/design/audits/R4-16.md` · `DESIGN.md` §1.2·§1.3 · `frontend/.eslintrc.cjs` |
@@ -347,7 +347,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-292 | 작업·장애 기록의 원본은 업무 관리(work_items)다 — 문서 허브는 작업(task)·이슈(issue)를 서비스별로 보여 주고 한 건을 문서 한 장(본문·조치·댓글 경과)으로 정리한다. `work_guides.work_item_id` 로 같은 업무는 한 번만 문서가 된다 | 유효 | 2026-12-20 | `backend/app/routers/doc_hub.py` `work_to_guide` |
 | D-293 | AI 정리는 제안으로만 — LLM 이 고른 문서(최대 12건, 볼 수 있는 것만)로 요약·SOP·FAQ·장애 회고 초안을 `doc_proposals` 에 남기고, 사람이 고쳐 승인해야 문서가 된다. LLM 장애는 실패 행으로 남는다(fail-safe) | 유효 | 2026-12-20 | `backend/app/services/doc_hub.py` `generate_proposal` |
 | D-294 | 폐쇄망 문서 이동·알림 — 위계를 폴더로 담은 zip 내보내기·가져오기(.html·.md·.txt, `manifest.json` 으로 축 복원, 외부 패키지 없이), 사내 메신저(CUBE 등)는 기존 알림 채널(Webhook)을 골라 승인·장애 문서·「공유」를 보낸다. 설정은 AppSetting `doc_hub` | 유효 | 2026-12-20 | `backend/app/services/doc_hub.py` `export_zip`·`import_zip`·`notify` · `frontend/src/pages/DocHubSettingsPage.tsx` |
-| D-295 | 시트 행 사이 3px 공백 — 행마다 옅은 바탕(`secondary/60`), 행 구분선 없음, 공용 시트 칸을 쓰는 표 전부에 `index.css` 가 한 번에 입힌다 | 유효 | 2026-12-21 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.12.4 · `frontend/src/components/ui/sheet.ts` |
+| D-295 | 시트 행 사이 3px 공백 — 행마다 옅은 바탕(`secondary/60`), 행 구분선 없음, 공용 시트 칸을 쓰는 표 전부에 `index.css` 가 한 번에 입힌다 | 유효 (일부 →D-309: 라이트 행 바탕은 흰색) | 2026-12-21 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.12.4 · `frontend/src/components/ui/sheet.ts` |
 | D-296 | 기호 버튼은 그림자 1단계 3D — 밝은 윗면·그늘진 아랫면 + 얕은 그림자, hover 는 색만, 누르면 1px 눌림(`BTN_ICON`). K8S 화면의 수집·CSV·다시 읽기부터 | 유효 | 2026-12-22 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.4 · `frontend/src/index.css` `.btn-raised` |
 | D-297 | 노드 메트릭은 정의를 PEP DB 에 두고(읽기 명령 + 꺼낼 값 + 계산식 + 기준) 화면에서 관리자가 만들고 고친다. 에이전트는 셸 없이 허용한 읽기(cat·grep·sysctl·stat -f·getent·nproc·내장 시각/TCP/자신)만 하고 원문을 보내며, 계산·판정은 서버가 한다 — 임의 명령 실행은 받지 않는다 | 유효 | 2026-12-22 | `backend/app/services/node_metrics/` · `agent-rs/src/metrics.rs` · `docs/screens/manager-clusters-node-metrics.md` |
 | D-298 | NIC 튜닝 창은 원시 터미널이 아니라 명령 입력줄로만 실행한다 — 서버가 조회로 확인된 명령만 바로 실행하고 나머지는 확인 팝업을 거친다. 이중화 없는 NIC 은 자동 원복 타이머 + 이름 입력이 있어야 실행된다. 단계는 출력 해석이 아니라 다시 읽은 상태로 정한다 | 유효 | 2026-12-22 | `backend/app/services/nic_tune.py` · `frontend/src/pages/NicTunePopupPage.tsx` · `docs/screens/manager.md` |
@@ -361,5 +361,6 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-306 | NIC 묶음 튜닝은 서버 작업이 아니라 창이 개별 튜닝 API 를 차례로 부른다 — SSH 개인키를 서버에 남기지 않고 개별 창의 안전장치를 그대로 쓰기 위해서다. NIC 마다 원복 타이머를 걸고, 첫 노드 확인 뒤 나머지, 같은 노드는 하나씩, 실패하면 멈춤, 이중화 없는 NIC 은 건너뜀 | 유효 | 2026-12-22 | `frontend/src/lib/nicTune.ts` · `frontend/src/pages/NicTuneGroupPage.tsx` · `docs/screens/manager.md` |
 | D-307 | TCPDUMP 여러 지점 캡처는 팝업 마법사(호출 → 탐색 → 대상 → 추가)로 정하고 대상마다 창으로 본다 — 추천은 추측이 아니라 테스트 호출을 보내며 K8S 노드에서 실제로 캡처한 결과로 하고, 테스트를 보내는 노드는 판정 기준이라 뺄 수 없다. 창·종료·묶음 명령은 WebSocket 세션 하나로 다루고 화면을 떠나면 서버가 캡처를 멈춘다 | 유효 | 2026-12-22 | `backend/app/services/tcpdump_probe.py` · `backend/app/services/tcpdump_session.py` · `docs/screens/manager-clusters-tcpdump.md` |
 | D-308 | containerd·kubelet 설정 변경은 노드 상태를 바꾸지 않고 기록과 알림만 남긴다 — 변경은 고장이 아니고 「복구」도 없다. 에이전트가 읽은 파일끼리만 비교하고(SSH `config dump` 와 섞지 않는다), PEP 가 적용한 변경은 알리지 않는다 | 유효 | 2026-12-22 | `backend/app/services/node_health/config_change.py` · `docs/screens/manager-clusters-node-metrics.md` |
-| D-309 | DevOps 홈은 다른 화면보다 크게 그리고(폭 736px, 제목 36px), 서비스 바로가기 카드만 모서리를 더 둥글게(`rounded-launcher`) 한다 — D-259 홈 예외에 더함. 모서리 설정 「각진」은 그대로 따른다 | 유효 | 2026-12-22 | `docs/screens/home.md` · `DESIGN_SYSTEM.md` §12 모서리 · `frontend/tailwind.config.js` |
-| D-310 | 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고(버튼·입력 6px, 카드·시트 8px) 그림자 1~2단계로 살짝 떠 보이게 한다 — 새 화면의 기본 컨셉. 화면마다 적지 않고 `index.css` 가 공용 규칙으로 입히며, `manager` 테마의 모서리 3px·그림자 없음을 없앤다 | 유효 | 2026-12-22 | `DESIGN_SYSTEM.md` §12.17 · `frontend/src/index.css` 「박스 입체감」 · `frontend/tailwind.config.js` |
+| D-309 | 라이트 테마는 연회색 바탕 위 흰 행·카드 — 상단바·카드 헤더·시트 머리글은 바탕보다 조금 진한 회색, 카드 그림자 1~2px, 시트 항목명은 `text-sm` 굵기 700·가운데 정렬, 라이트 행 hover 는 연한 바이올렛. 다크는 색·그림자를 그대로 두고 항목명 크기·정렬만 따른다 | 유효 (일부 →D-311: 다크 그림자 없음) | 2026-12-22 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.1·§12.12.4 · `frontend/src/index.css` |
+| D-310 | DevOps 홈은 다른 화면보다 크게 그리고(폭 736px, 제목 36px), 서비스 바로가기 카드만 모서리를 더 둥글게(`rounded-launcher`) 한다 — D-259 홈 예외에 더함. 모서리 설정 「각진」은 그대로 따른다 | 유효 | 2026-12-22 | `docs/screens/home.md` · `DESIGN_SYSTEM.md` §12 모서리 · `frontend/tailwind.config.js` |
+| D-311 | 모든 상자(글 상자·시트·버튼·입력)는 약간 둥글고(버튼·입력 6px, 카드·시트 8px) 그림자 1~2단계로 살짝 떠 보이게 한다 — 새 화면의 기본 컨셉. 화면마다 적지 않고 `index.css` 가 공용 규칙으로 입히며, `manager` 테마의 모서리 3px·그림자 없음을 없앤다 | 유효 | 2026-12-22 | `DESIGN_SYSTEM.md` §12.17 · `frontend/src/index.css` 「박스 입체감」 · `frontend/tailwind.config.js` |

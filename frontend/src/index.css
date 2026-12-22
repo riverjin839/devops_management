@@ -49,15 +49,21 @@
     --input: 214 20% 58%;
     --ring: 222 47% 11%;              /* slate-900 focus ring */
     --radius: 0.5rem;                 /* 8px — flatter than macOS 14px */
-    /* 입체감 2단계(D-310): 1단계 = 버튼·입력, 2단계 = 카드·시트·글 상자. 규칙은 아래 「박스 입체감」.
+    /* 입체감 2단계(D-311): 1단계 = 버튼·입력, 2단계 = 카드·시트·글 상자. 규칙은 아래 「박스 입체감」.
        없앨 때는 none 이 아니라 투명 그림자(0 0 #0000)로 둔다 — Tailwind shadow 목록 안에 none 이 들어가면 box-shadow 전체(ring 포함)가 무효가 된다. */
-    --control-shadow: 0 1px 2px rgb(15 23 42 / 0.1);
-    --card-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 2px 6px -1px rgb(15 23 42 / 0.12);
+    --control-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 1px 4px rgb(0 0 0 / 0.06);
     --card-shadow-hover: 0 0 #0000;
     /* 전역 상단바(AppTopBar) 높이 — 테마 무관 레이아웃 상수라 :root 에서 1회만 정의하고
        테마 블록에서 재정의하지 않는다. 소비는 아래 .app-min-h-screen/.app-h-screen
        유틸리티를 통한다. */
     --topbar-h: 3rem;
+    /* 상단바·시트 면 — 기본은 바탕·secondary 에서 나온다. 라이트(html.manager)만 따로 정한다(D-309). */
+    --topbar: var(--background);
+    --sheet-head: var(--secondary) / 0.6;
+    --sheet-row: var(--secondary) / 0.6;
+    --sheet-row-hover: var(--secondary);
+    --sheet-gap: 0 0% 0% / 0;
     /* 메인 레일(떠 있는 바) 그림자 — 접촉 그림자 + 아래로 퍼지는 그림자 + 윗면 하이라이트로 입체감을 준다.
        어두운 테마는 바탕이 어두워 .nav-rail 규칙(아래)에서 더 짙은 그림자 + 윗면 하이라이트로 바꾼다. */
     --rail-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 10px -2px rgb(0 0 0 / 0.08), 0 14px 32px -10px rgb(0 0 0 / 0.22);
@@ -110,7 +116,7 @@
     --chart-8-text: 215 15% 39%;
 
     /* ── Surface Container 5단계 (DESIGN_SYSTEM §2.1 확장, M3 개념 차용) ──
-       톤 차이로 깊이감을 준다(그림자는 상자 한 겹만 — D-310).
+       톤 차이로 깊이감을 준다(그림자는 상자 한 겹만 — D-311).
        lowest(가장 밝음/바탕에 가까움) → highest(가장 진함/가장 도드라짐). */
     --surface-container-lowest:  210 40% 100%;
     --surface-container-low:     210 35% 98%;
@@ -223,14 +229,14 @@
     --motion-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
-  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 흰 바탕 · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
+  /* ── Manager 클래식 — 클러스터 매니저 계열 운영 콘솔의 클래식 룩: 연회색 바탕 위 흰 행·카드(D-309) · 회색 #ddd 선 · #f5f5f5 서브 헤더 ·
      링크 블루 #1270b8 · 정상 초록 #3a9a37 · 주의 주황 #ef8a07 · 위험 #d9534f · 차트 하늘색 #5bc2e7 / 연두 #8cc63e.
-     - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-310 — 예전의 3px·그림자 없음을 대체).
+     - 모서리 8px(--radius)·그림자 1~2단계는 :root 와 같다(D-311 — 예전의 3px·그림자 없음을 대체).
      - 글꼴 Helvetica Neue/Arial · 자간 0 · 제목 보통 굵기는 아래 html.manager 규칙(레이어 밖).
      - **예외(DESIGN_SYSTEM §12.1)**: 이 테마만 정상 상태를 초록으로 보인다(`.status-ok`) — 다른 테마는 정상 = 중립.
      - 기본 라이트 테마(D-262). 다른 테마는 다크 하나다. */
   html.manager {
-    --background: 0 0% 100%;
+    --background: 0 0% 97%;
     --foreground: 0 0% 20%;
     --card: 0 0% 100%;
     --card-foreground: 0 0% 20%;
@@ -239,9 +245,9 @@
     --primary: 206 82% 40%;
     --primary-foreground: 0 0% 100%;
     --primary-text: 206 82% 38%;
-    --secondary: 0 0% 96%;
+    --secondary: 0 0% 93%;
     --secondary-foreground: 0 0% 20%;
-    --muted: 0 0% 96%;
+    --muted: 0 0% 93%;
     --muted-foreground: 0 0% 40%;
     --accent: 206 60% 94%;
     --accent-foreground: 0 0% 20%;
@@ -251,6 +257,13 @@
     --input: 0 0% 58%;
     --ring: 206 82% 40%;
     --radius: 0.5rem;
+
+    /* 회색 바탕 위 흰 행(D-309) */
+    --topbar: 0 0% 94%;
+    --sheet-head: 0 0% 93%;
+    --sheet-row: 0 0% 100%;
+    --sheet-row-hover: 262 75% 96%;
+    --sheet-gap: 0 0% 96%;
 
     --sidebar: 0 0% 17%;
     --sidebar-foreground: 0 0% 92%;
@@ -301,7 +314,7 @@
     --surface-container-lowest: 0 0% 100%;
     --surface-container-low: 0 0% 98%;
     --surface-container: 0 0% 96%;
-    --surface-container-high: 0 0% 94%;
+    --surface-container-high: 0 0% 94.5%;
     --surface-container-highest: 0 0% 92%;
   }
 
@@ -313,6 +326,12 @@
 /* Manager 클래식 — 글꼴·자간·제목 굵기와 이 테마만의 표시(색 토큰은 @layer base 의 html.manager).
    - 글꼴 Helvetica Neue/Arial(웹폰트 없음 — 없으면 시스템 한글 글꼴), 자간 0, 페이지·카드 제목 보통 굵기.
    - 정상 = 초록(.status-ok 를 단 아이콘·배지만), 허브 탭은 링크 블루 글자 + 3px 밑줄, 행 동작 버튼은 테두리 상자. */
+/* 흰 면(카드·팝업·레일·입력·코드·`.paper`) 안에서는 바탕 토큰을 흰색 기준으로 되돌린다 — 안 그러면 카드 안 입력·칩이 페이지 회색을 따라간다. */
+html.manager :is(.bg-card, .bg-popover, .shadow-rail, .paper, input, select, textarea, pre) {
+  --background: 0 0% 100%;
+  --secondary: 0 0% 96%;
+  --muted: 0 0% 96%;
+}
 html.manager body {
   font-family: "Pretendard Variable", Pretendard, "Helvetica Neue", Helvetica, Arial, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
   letter-spacing: 0;
@@ -367,7 +386,7 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
   strong, b { font-weight: 600; }
 }
 
-/* ── 박스 입체감 (D-310, DESIGN_SYSTEM §12.17) ──
+/* ── 박스 입체감 (D-311, DESIGN_SYSTEM §12.17) ──
    테두리가 있는 상자는 화면이 따로 적지 않아도 얕은 그림자를 받는다. :where 로 특이도 0 이라 화면의 shadow-* 가 이기고,
    --tw-shadow 도 함께 채워 포커스 ring 과 함께 그려진다. 빼려면 `shadow-none`. 점선(빈 자리)·칩(`rounded`)은 상자가 아니다.
    카드에 여백 없이 붙은 시트(`p-0`)는 카드가 곧 상자라 겹쳐 입히지 않는다.
@@ -411,9 +430,12 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
    공용 시트 칸(`components/ui/sheet.ts` 의 `sheet-cell`)이 든 표는 행 사이 3px 공백 + 옅은 행 바탕, 행 구분선 없음.
    표마다 클래스를 고치지 않도록 칸 표식(머리글·본문 어느 쪽이든)으로 표를 찾는다(`.border-collapse` 보다 특이도가 높다).
    행 바탕은 :where 로 특이도 0 — 선택 행 등 화면이 tr 에 준 배경이 이긴다. hover 는 화면의 옅은 hover 클래스보다 진하게 이긴다. */
-table:has(> * > tr > .sheet-cell) { border-collapse: separate; border-spacing: 0 3px; }
-:where(table:has(> * > tr > .sheet-cell) > tbody > tr) { background-color: hsl(var(--secondary) / 0.6); }
-table:has(> * > tr > .sheet-cell) > tbody > tr:hover { background-color: hsl(var(--secondary)); }
+table:has(> * > tr > .sheet-cell) { border-collapse: separate; border-spacing: 0 3px; background-color: hsl(var(--sheet-gap)); }
+:where(table:has(> * > tr > .sheet-cell) > tbody > tr) { background-color: hsl(var(--sheet-row)); }
+table:has(> * > tr > .sheet-cell) > tbody > tr:hover { background-color: hsl(var(--sheet-row-hover)); }
+/* 항목명은 가운데 — 열마다 준 text-right 보다 이긴다. 격자 머리글은 칸이 span 이다. */
+.sheet-head, .sheet-head > span { text-align: center; }
+html.manager table:has(> * > tr > .sheet-cell) > thead { background-color: hsl(var(--sheet-gap)); }
 
 /* ── Focus ring — 키보드 접근성 (마우스 클릭 시는 안 보이게) ────────────── */
 *:focus { outline: none; }

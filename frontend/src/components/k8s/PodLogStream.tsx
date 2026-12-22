@@ -929,7 +929,7 @@ export function PodLogStream({
         role="log"
         aria-live="off"
         aria-label="파드 로그 출력"
-        className={`${heightClass} rounded-xl border border-border bg-background text-foreground text-xs leading-relaxed font-mono overflow-hidden`}
+        className={`${heightClass} rounded-xl border border-border bg-background paper text-foreground text-xs leading-relaxed font-mono overflow-hidden`}
       >
         {view.count === 0 ? (
           <div className="p-3 text-muted-foreground">

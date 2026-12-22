@@ -243,7 +243,7 @@ export function DateTimePicker({
         onClick={() => setOpen((v) => !v)}
         className={`w-full flex items-center gap-2 ${
           size === 'sm' ? 'px-2 py-1' : 'px-2.5 py-1.5'
-        } bg-background border rounded-xl text-sm text-left transition-colors ${
+        } bg-background paper border rounded-xl text-sm text-left transition-colors ${
           open ? 'border-primary ring-1 ring-primary' : 'border-border hover:border-border'
         } focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed`}
       >

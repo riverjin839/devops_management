@@ -54,9 +54,9 @@ function NoticeTicker() {
 const IN_CLUSTER_HOST = /^https?:\/\/[^/:]+\.svc(\.cluster\.local)?(?=[:/]|$)/i;
 
 const CARD_CLASS = cn(
-  'flex h-full min-h-[138px] flex-col items-start gap-[3px] rounded-launcher border border-card/80 bg-card/50 p-3.5 pb-5 text-left backdrop-blur-lg backdrop-saturate-150 sm:min-h-[184px] sm:gap-1 sm:p-5 sm:pb-6',
+  'flex h-full min-h-[138px] flex-col items-start gap-[3px] rounded-launcher border border-card/80 bg-card/90 dark:bg-card/50 p-3.5 pb-5 text-left backdrop-blur-lg backdrop-saturate-150 sm:min-h-[184px] sm:gap-1 sm:p-5 sm:pb-6',
   'shadow-[inset_0_1px_0_hsl(var(--card)/0.9),inset_0_-4px_0_hsl(var(--foreground)/0.03),0_7px_14px_-7px_hsl(var(--foreground)/0.14)]',
-  'mi-neon hover:bg-card/75 focus-visible:outline-none',
+  'mi-neon hover:bg-card dark:hover:bg-card/75 focus-visible:outline-none',
 );
 
 /** `webService` 가 있으면 등록된 인스턴스 중 웹 주소(http/https)가 있는 첫 인스턴스를 새 탭으로 연다 — 없으면 PEP 화면(`to`).
@@ -95,7 +95,7 @@ function ServiceCard({ svc }: { svc: DevopsService }) {
 }
 
 // 목업 「main 기준 + 히어로」(2026-12-20) — 히어로 = 제목 · 키워드 한 줄 · 화면 검색 칸(Ctrl/⌘+K 팔레트를 연다).
-// 목업 「DevOps 홈 (main 현재 · 편집용)」 값: 카드 묶음과 공지 줄 736px(D-309 — sm 미만은 옛 크기) · 카드 흰 50% ·
+// 목업 「DevOps 홈 (main 현재 · 편집용)」 값: 카드 묶음과 공지 줄 736px(D-310 — sm 미만은 옛 크기) · 카드 흰 50% ·
 // 그림자 절반 · 대표 아이콘 60px(사이드바처럼 선 아이콘) + 오른쪽 아래에 걸친 기능 배지 32px · 뒤 색 번짐(방사형 3개, `lib/landing.ts`).
 export function DevopsHomePage() {
   const openPalette = useCommandPaletteStore((s) => s.setOpen);
