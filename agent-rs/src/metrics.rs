@@ -2,6 +2,7 @@
 //!
 //! 셸이나 외부 프로그램을 실행하지 않는다. 파일은 `/proc`·`/sys` 안의 허용된 경로만 읽는다([`check_path`]).
 use crate::sysctl;
+use crate::tcp;
 use crate::util::io_reason;
 use serde_json::{json, Map, Value};
 use std::fs;
@@ -44,7 +45,7 @@ pub struct Source {
     pub rev: String,
     pub kind: String,
     pub targets: Vec<String>,
-    /// 이 문자열로 시작하는 줄만 보낸다. 비면 전부.
+    /// 이 문자열로 시작하는 줄만 보낸다. ` *` 로 시작하면 줄 앞 공백을 건너뛰고 견준다. 비면 전부.
     pub lines: Vec<String>,
 }
 
@@ -153,6 +154,7 @@ fn read(s: &Source, env: &Env) -> Vec<Item> {
             .collect(),
         "nproc" => vec![(String::new(), Ok(format!("{}\n", cpu_count())))],
         "clock" => vec![(String::new(), Ok(clock(env.stats)))],
+        "tcp" => vec![(String::new(), tcp::summary())],
         "self" => vec![(String::new(), agent_self(env.stats))],
         other => vec![(
             String::new(),
@@ -201,23 +203,34 @@ fn read_files(s: &Source, root: &Path) -> Vec<Item> {
         }
         let pattern = root.join(t.trim_start_matches('/'));
         let mut found: Vec<PathBuf> = glob::glob(&pattern.to_string_lossy())
-            .map(|g| g.flatten().take(TARGET_MAX).collect())
+            .map(|g| g.flatten().take(TARGET_MAX + 1).collect())
             .unwrap_or_default();
         found.sort();
-        if found.is_empty() {
-            out.push((t.clone(), Err("맞는 파일이 없습니다".into())));
-        }
         for p in found {
             let shown = strip_root(&p, root);
             out.push((shown.clone(), read_file(&shown, root, &s.lines)));
         }
     }
-    out.truncate(TARGET_MAX);
+    if out.is_empty() {
+        out.push((String::new(), Err("맞는 파일이 없습니다".into())));
+    }
+    if out.len() > TARGET_MAX {
+        out.truncate(TARGET_MAX - 1);
+        let over = format!("파일은 {}개까지만 읽습니다", TARGET_MAX - 1);
+        out.push((String::new(), Err(over)));
+    }
     out
 }
 
 fn strip_root(p: &Path, root: &Path) -> String {
     format!("/{}", p.strip_prefix(root).unwrap_or(p).display())
+}
+
+fn line_matches(line: &str, prefix: &str) -> bool {
+    match prefix.strip_prefix(" *") {
+        Some(p) => line.trim_start_matches(' ').starts_with(p),
+        None => line.starts_with(prefix),
+    }
 }
 
 fn read_file(path: &str, root: &Path, lines: &[String]) -> Result<String, String> {
@@ -243,7 +256,7 @@ fn read_file(path: &str, root: &Path, lines: &[String]) -> Result<String, String
     let text = String::from_utf8_lossy(&buf);
     let mut out = String::new();
     for line in text.lines() {
-        if !lines.is_empty() && !lines.iter().any(|p| line.starts_with(p.as_str())) {
+        if !lines.is_empty() && !lines.iter().any(|p| line_matches(line, p)) {
             continue;
         }
         if out.len() + line.len() + 1 > RAW_MAX {
@@ -316,10 +329,34 @@ fn statfs(mount: &str, host_root: &Path) -> Result<String, String> {
     } else {
         st.f_bsize
     };
-    Ok(format!(
+    let mut out = format!(
         "block_size {unit}\nblocks {}\nblocks_free {}\nblocks_available {}\ninodes {}\ninodes_free {}\n",
         st.f_blocks, st.f_bfree, st.f_bavail, st.f_files, st.f_ffree
-    ))
+    );
+    let mounts = fs::read_to_string("/proc/self/mountinfo").unwrap_or_default();
+    if let Some(ro) = read_only(&mounts, &p) {
+        out.push_str(&format!("read_only {}\n", u8::from(ro)));
+    }
+    Ok(out)
+}
+
+/// 파일시스템 자체가 읽기 전용인지. 에이전트의 연결은 늘 읽기 전용이라 마운트 옵션이 아닌 슈퍼블록 옵션(` - ` 뒤 셋째 칸)을 본다.
+fn read_only(mountinfo: &str, path: &Path) -> Option<bool> {
+    let mut best: Option<(usize, bool)> = None;
+    for l in mountinfo.lines() {
+        let Some((mount, fs)) = l.split_once(" - ") else {
+            continue;
+        };
+        let (Some(at), Some(options)) = (mount.split(' ').nth(4), fs.split(' ').nth(2)) else {
+            continue;
+        };
+        if path.starts_with(at) && best.is_none_or(|(len, _)| at.len() >= len) {
+            // 최근 커널의 ext4 는 오류 뒤 ro 대신 emergency_ro 로 표시한다
+            let ro = options.split(',').any(|o| o == "ro" || o == "emergency_ro");
+            best = Some((at.len(), ro));
+        }
+    }
+    best.map(|(_, ro)| ro)
 }
 
 // ── 이름 해석 · 시각 · 자신 ─────────────────────────────────────────────────
@@ -500,6 +537,31 @@ mod tests {
         let r = run(src("file", &["/sys/class/net/*/speed"], &[]), &root, &root);
         assert_eq!(r["items"][1]["target"], "/sys/class/net/eth1/speed");
         assert_eq!(r["items"][1]["raw"], "200\n");
+        fs::create_dir_all(root.join("proc/net")).unwrap();
+        fs::write(
+            root.join("proc/net/dev"),
+            "Inter-| Receive\n  eth0: 1 2\n    lo: 3 4\nens192: 5 6\n",
+        )
+        .unwrap();
+        let r = run(
+            src("file", &["/proc/net/dev"], &[" *eth", " *en"]),
+            &root,
+            &root,
+        );
+        assert_eq!(r["items"][0]["raw"], "  eth0: 1 2\nens192: 5 6\n");
+        // 여러 경로 가운데 맞는 것만 — 하나도 없을 때만 오류다
+        let r = run(
+            src(
+                "file",
+                &["/sys/class/net/bond*/speed", "/sys/class/net/eth*/speed"],
+                &[],
+            ),
+            &root,
+            &root,
+        );
+        assert_eq!(r["items"].as_array().unwrap().len(), 2);
+        let r = run(src("file", &["/proc/net/bonding/*"], &[]), &root, &root);
+        assert_eq!(r["items"][0]["error"], "맞는 파일이 없습니다");
         let r = run(src("file", &["/proc/leak"], &[]), &root, &root);
         assert!(r["items"][0].get("raw").is_none());
         let r = run(
@@ -509,6 +571,20 @@ mod tests {
         );
         assert_eq!(r["items"][0]["raw"], "vm.dirty_ratio = 20\n");
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn read_only_uses_superblock_options() {
+        let info = "1 0 8:1 / / rw,relatime - overlay overlay rw\n\
+                    2 1 8:2 / /host/data ro,relatime shared:1 - ext4 /dev/sdb rw\n\
+                    3 1 8:3 / /host/data/bad ro - ext4 /dev/sdc ro,errors=remount-ro\n\
+                    4 1 8:4 / /host/new ro - ext4 /dev/sdd rw,emergency_ro\n";
+        let ro = |p: &str| read_only(info, Path::new(p));
+        assert_eq!(ro("/host/data"), Some(false));
+        assert_eq!(ro("/host/data/bad/x"), Some(true));
+        assert_eq!(ro("/host/database"), Some(false));
+        assert_eq!(ro("/host/new"), Some(true));
+        assert_eq!(read_only("", Path::new("/")), None);
     }
 
     #[test]

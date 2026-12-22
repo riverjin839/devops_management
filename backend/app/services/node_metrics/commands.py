@@ -19,12 +19,13 @@ COMMAND_MAX = 2000
 
 HELP = [
     {"command": "cat /proc/meminfo", "label": "파일 읽기 — /proc·/sys 안. 경로에 * 를 쓰면 파일마다 값이 하나씩 나옵니다."},
-    {"command": "grep -e '^cpu ' -e '^ctxt' /proc/stat", "label": "파일에서 이 문자열로 시작하는 줄만 읽기"},
+    {"command": "grep -e '^cpu ' -e '^ctxt' /proc/stat", "label": "파일에서 이 문자열로 시작하는 줄만 읽기. '^ *eth' 처럼 적으면 줄 앞 공백을 건너뜁니다."},
     {"command": "sysctl vm.dirty_ratio fs.file-nr", "label": "커널 값 읽기"},
-    {"command": "stat -f / /var/lib/kubelet", "label": "파일시스템 용량·inode — 경로마다 값이 하나씩 나옵니다."},
+    {"command": "stat -f / /var/lib/kubelet", "label": "파일시스템 용량·inode·읽기 전용 여부 — 경로마다 값이 하나씩 나옵니다."},
     {"command": "getent hosts {node}", "label": "이름 해석 시간. {node} 는 노드 이름으로 바뀝니다."},
     {"command": "nproc", "label": "논리 코어 수"},
     {"command": "pep-agent clock", "label": "PEP 서버와의 시각 차이·커널 시각 동기화 상태 (에이전트 내장)"},
+    {"command": "pep-agent tcp", "label": "TCP 연결 상태별 개수 — ss 와 같은 커널 조회, 노드 네트워크만 (에이전트 내장)"},
     {"command": "pep-agent self", "label": "에이전트 자신의 CPU·메모리·보고 기록 (에이전트 내장)"},
 ]
 
@@ -119,7 +120,7 @@ def parse(command: str) -> Read:
         return Read("dns", hosts)
     if name == "nproc" and not args:
         return Read("nproc")
-    if name == "pep-agent" and args in (["clock"], ["self"]):
+    if name == "pep-agent" and args in (["clock"], ["tcp"], ["self"]):
         return Read(args[0])
     raise CommandError(f"쓸 수 없는 명령입니다: {name} — cat · grep · sysctl · stat -f · getent hosts · nproc · pep-agent 만 됩니다")
 
@@ -136,8 +137,8 @@ def _parse_grep(args: list[str]) -> Read:
     if not patterns and rest:
         patterns.append(rest.pop(0))
     for p in patterns:
-        if len(p) < 2 or p[0] != "^" or re.search(r"[*+?\\|$\[\]{}^]", p[1:]):
-            raise CommandError(f"grep 조건은 '^문자열' 모양이어야 합니다: {p or '(없음)'}")
+        if not re.fullmatch(r"\^( \*)?[^*+?\\|$\[\]{}^]+", p):
+            raise CommandError(f"grep 조건은 '^문자열' 또는 '^ *문자열' 모양이어야 합니다: {p or '(없음)'}")
     paths = _targets(rest, "파일 경로")
     for path in paths:
         _check_file(path)
@@ -160,11 +161,17 @@ def instance_name(read: Read, target: str) -> str:
     return ""
 
 
-def extract_command(command: str, read: Read, line: str, word: int, sep: str) -> str | None:
-    """노드 셸에서 같은 값을 확인하는 명령. 에이전트 내장 읽기는 같은 출력을 내는 명령이 없어 None."""
+def extract_command(command: str, read: Read, line: str, word: int, sep: str, per_line: int | None = None) -> str | None:
+    """노드 셸에서 같은 값을 확인하는 명령. 같은 출력을 내는 명령이 없는 읽기는 None."""
+    if read.kind == "tcp" and line.strip():
+        return f"ss -Htan state {line.strip()} | wc -l"
     if read.kind not in ("file", "sysctl", "nproc"):
         return None
     esc = line.replace("\\", "\\\\").replace('"', '\\"').replace("'", "'\\''")
     cond = f'index($0,"{esc}")==1' if line else "NR==1"
     sep_opt = f" -F'[ \\t{re.escape(sep)}]+'" if sep else ""
+    if per_line:
+        return f"{command} | awk{sep_opt} '{{print ${per_line}, ${word}}}'"
+    if word == 0:
+        return f"{command} | awk '{cond if line else ''}{{n++}} END{{print n+0}}'"
     return f"{command} | awk{sep_opt} '{cond}{{print ${word}; exit}}'"

@@ -1,7 +1,7 @@
 // 노드 메트릭 ▸ 현황 — 좌: 노드 × 표에 보이는 메트릭 / 우: 고른 노드의 메트릭 전부. 메트릭을 누르면 추이와 과정이 펼쳐진다.
 import { Fragment, useMemo } from 'react';
 import { Pencil } from 'lucide-react';
-import type { NodeMetricDefinitions, NodeMetricNode } from '@/types';
+import type { NodeMetricDefinitions, NodeMetricNode, NodeMetricValue } from '@/types';
 import { useNodeMetricDetail, useNodeMetricOverview, useNodeMetricProcess } from '@/hooks/useNodeMetrics';
 import { cn, formatApiError, formatRelativeTime } from '@/lib/utils';
 import { InfoHint, LoadingState } from '@/components/common';
@@ -77,6 +77,12 @@ function NodeRow({ n, columns, selected, onSelect }: { n: NodeMetricNode; column
   );
 }
 
+const RANK = { critical: 0, warning: 1, ok: 2 };
+const TOP = 3;
+/** 디스크·NIC 가 많은 노드 — 접힌 행에는 나쁜 순, 값이 큰 순으로 몇 개만 보인다. */
+const topValues = (values: NodeMetricValue[]) => (values.length <= TOP + 1 ? values
+  : [...values].sort((a, b) => (a.level ? RANK[a.level] : 3) - (b.level ? RANK[b.level] : 3) || (b.value ?? 0) - (a.value ?? 0)).slice(0, TOP));
+
 function NodePanel({ clusterId, node, defs, metric, onMetric, onEdit }: {
   clusterId: string; node: string; defs: NodeMetricDefinitions; metric: string; onMetric: (m: string | null) => void; onEdit: (key: string) => void;
 }) {
@@ -95,6 +101,7 @@ function NodePanel({ clusterId, node, defs, metric, onMetric, onEdit }: {
               {a.items.map((i) => {
                 const open = metric === i.key;
                 const def = defs.metrics.find((m) => m.key === i.key);
+                const shown = open ? i.values : topValues(i.values);
                 return (
                   <Fragment key={i.key}>
                     <tr className={cn(ROW, 'cursor-pointer', open && 'bg-primary/5')} onClick={() => onMetric(open ? null : i.key)}>
@@ -103,12 +110,13 @@ function NodePanel({ clusterId, node, defs, metric, onMetric, onEdit }: {
                           className="max-w-full truncate rounded text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{i.name}</button>
                       </td>
                       <td className={cn(SHEET_TD, 'text-right tabular-nums')}>
-                        {i.values.length === 0 ? <span className="text-muted-foreground">—</span> : i.values.map((v) => (
+                        {i.values.length === 0 ? <span className="text-muted-foreground">—</span> : shown.map((v) => (
                           <div key={v.instance} className="truncate" title={valueTitle(v)}>
                             {v.instance && <span className="mr-2 text-xs text-muted-foreground">{v.instance}</span>}
                             <span className={levelText(v.level)}>{fmtMetric(v.value, i.unit)}{v.level && <LevelSr level={v.level} />}</span>
                           </div>
                         ))}
+                        {shown.length < i.values.length && <div className="text-xs text-muted-foreground">+{i.values.length - shown.length}</div>}
                       </td>
                     </tr>
                     {open && def && (

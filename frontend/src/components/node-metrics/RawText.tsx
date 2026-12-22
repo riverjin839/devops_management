@@ -18,9 +18,15 @@ function locate(lines: string[], lineNo: number, word: number): NodeMetricField 
   return { name: (label ?? 'value').slice(0, 32), line: line.replace(/\s+$/, ' '), word, sep: '' };
 }
 
-export function RawText({ items, fields, onPick }: {
+const matched = (lines: string[], f: NodeMetricField) => (f.word === 0
+  ? lines.flatMap((l, n) => (l.startsWith(f.line) ? [n] : []))
+  : [lines.findIndex((l) => l.startsWith(f.line))]);
+
+export function RawText({ items, fields, perLine, onPick }: {
   items: NodeMetricRawItem[];
   fields: NodeMetricField[];
+  /** 줄마다 값을 내는 메트릭 — 모든 줄을 읽고, 누른 숫자는 줄 머리 없이 번째만 넣는다. */
+  perLine?: boolean;
   onPick?: (f: NodeMetricField) => void;
 }) {
   const [target, setTarget] = useState('');
@@ -28,7 +34,7 @@ export function RawText({ items, fields, onPick }: {
   const item = items.find((i) => i.target === target) ?? items[0];
   if (!item) return null;
   const lines = (item.raw ?? '').replace(/\n$/, '').split('\n');
-  const used = new Set(fields.map((f) => lines.findIndex((l) => l.startsWith(f.line))));
+  const used = new Set(perLine ? lines.keys() : fields.flatMap((f) => matched(lines, f)));
   const partial = !all && used.size > 0 && !used.has(-1) && lines.length > used.size;
   return (
     <div className="space-y-1">
@@ -51,7 +57,7 @@ export function RawText({ items, fields, onPick }: {
                   const at = word;
                   return /^-?\d+(\.\d+)?$/.test(t)
                     ? <button key={i} type="button" className="rounded underline decoration-dotted underline-offset-2 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        title={`${at}번째 값 꺼내기`} onClick={() => onPick(locate(lines, n, at))}>{t}</button>
+                        title={`${at}번째 값 꺼내기`} onClick={() => onPick(perLine ? { name: 'value', line: '', word: at, sep: '' } : locate(lines, n, at))}>{t}</button>
                     : t;
                 }) : l || ' '}
               </div>

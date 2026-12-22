@@ -13,6 +13,7 @@ mod metrics;
 mod nic;
 mod report;
 mod sysctl;
+mod tcp;
 mod util;
 mod watch;
 

@@ -1,6 +1,6 @@
 // 메트릭 1개의 과정 — 명령 → 원문 → 꺼낸 값 → 계산 → 판정. 서버가 실제 계산에 쓴 값을 그대로 보인다.
 import type { ReactNode } from 'react';
-import type { NodeMetricInput, NodeMetricProcess } from '@/types';
+import type { NodeMetricInput, NodeMetricProcess, NodeMetricRawItem } from '@/types';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import { LevelSr } from '@/components/manager/badges';
@@ -24,7 +24,7 @@ export function ResultList({ data, unit, inline }: { data: NodeMetricProcess; un
   return (
     <ul className={inline ? 'flex min-w-0 flex-wrap gap-x-4 gap-y-0.5' : 'space-y-0.5'}>
       {data.results.map((r) => (
-        <li key={r.target}>
+        <li key={`${r.target}:${r.instance}`}>
           {data.results.length > 1 && <span className="mr-2 text-muted-foreground">{r.instance}</span>}
           {r.value == null ? <span className="text-status-warning">{r.error}</span>
             : <span className={cn('font-semibold tabular-nums', levelText(r.level))}>{fmtMetric(r.value, unit)}<LevelSr level={r.level ?? 'ok'} /></span>}
@@ -51,7 +51,7 @@ export function CalcSteps({ data, metric }: { data: NodeMetricProcess; metric: P
             </tr></thead>
             <tbody>
               {data.results.flatMap((r) => r.fields.map((f) => (
-                <tr key={`${r.target}:${f.name}`}>
+                <tr key={`${r.target}:${r.instance}:${f.name}`}>
                   {many && <td className={cn(SHEET_TD, 'text-muted-foreground')}>{r.instance}</td>}
                   <td className={cn(SHEET_TD, 'font-mono text-xs')}>{f.name}</td>
                   <td className={cn(SHEET_TD, 'text-right tabular-nums')}>{plain(f.value)}</td>
@@ -79,13 +79,20 @@ export function CalcSteps({ data, metric }: { data: NodeMetricProcess; metric: P
   );
 }
 
+/** 줄마다 나뉜 결과를 원문 하나로 되돌린다. */
+function rawItems({ results }: NodeMetricProcess, perLine: number | null): NodeMetricRawItem[] {
+  if (!perLine) return results;
+  const read = results.filter((r) => r.raw != null);
+  return read.length ? [{ ...read[0], raw: read.map((r) => r.raw).join('\n') }] : results;
+}
+
 export function ProcessSteps({ data, metric }: { data: NodeMetricProcess; metric: NodeMetricInput }) {
   return (
     <div className="space-y-2.5">
       <Step label="명령"><code className="break-all font-mono text-xs">{data.command}</code></Step>
       {data.waiting ? <Step label="원문"><span className="text-muted-foreground">{data.waiting}</span></Step> : (
         <>
-          <Step label="원문" hint={`노드가 보낸 그대로 · ${formatRelativeTime(data.receivedAt)}`}><RawText items={data.results} fields={metric.fields} /></Step>
+          <Step label="원문" hint={`노드가 보낸 그대로 · ${formatRelativeTime(data.receivedAt)}`}><RawText items={rawItems(data, metric.perLine)} fields={metric.fields} perLine={!!metric.perLine} /></Step>
           <CalcSteps data={data} metric={metric} />
         </>
       )}

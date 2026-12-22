@@ -40,7 +40,7 @@ def _run(fn: Callable[[], T]) -> T:
 class MetricField(BaseModel):
     name: str = Field(..., max_length=32)
     line: str = Field(default="", max_length=200)
-    word: int = Field(default=1, ge=1, le=500)
+    word: int = Field(default=1, ge=0, le=500)
     sep: str = Field(default="", max_length=8)
 
 
@@ -48,6 +48,7 @@ class MetricInput(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     area: str
     source_key: str = Field(..., max_length=64)
+    per_line: Optional[int] = Field(default=None, ge=1, le=500)
     fields: list[MetricField] = Field(..., min_length=1, max_length=20)
     formula: str = Field(..., max_length=F.FORMULA_MAX)
     unit: str = Field(default="", max_length=16)

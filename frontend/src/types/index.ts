@@ -6985,11 +6985,14 @@ export interface NodeMetricDetail {
   receivedAt: string;
   items: (NodeMetricColumn & { area: string; values: NodeMetricValue[] })[];
 }
+/** `line` 으로 시작하는 첫 줄의 `word` 번째 값. `word` 0 은 그렇게 시작하는 줄의 수. */
 export interface NodeMetricField { name: string; line: string; word: number; sep: string }
 export interface NodeMetricInput {
   name: string;
   area: string;
   sourceKey: string;
+  /** 있으면 원문의 줄마다 값이 하나씩 나오고, 줄의 이 번째 단어가 대상 이름이다. */
+  perLine: number | null;
   fields: NodeMetricField[];
   formula: string;
   unit: string;

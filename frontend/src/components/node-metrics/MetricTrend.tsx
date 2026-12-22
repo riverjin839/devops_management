@@ -9,6 +9,7 @@ import { SegTabs } from '@/components/common';
 import { fmtMetric } from './metricFormat';
 
 const RANGES = [['60', '1시간'], ['360', '6시간'], ['1440', '24시간'], ['4320', '3일']] as const;
+const LINES = 8;
 type Range = (typeof RANGES)[number][0];
 const hhmm = (ms: number) => new Date(ms).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
 
@@ -18,7 +19,8 @@ export function MetricTrend({ clusterId, node, at, metric, historyHours }: {
   const [range, setRange] = useState<Range>('60');
   const q = useNodeMetricHistory(clusterId, node, metric.key, Number(range), at);
   const points = q.data ?? [];
-  const names = [...new Set(points.flatMap((p) => p.values.map((v) => v.instance)))].slice(0, 8);
+  const latest = new Map(points.flatMap((p) => p.values.map((v) => [v.instance, v.value] as const)));
+  const names = [...latest.keys()].sort((a, b) => (latest.get(b) ?? 0) - (latest.get(a) ?? 0)).slice(0, LINES);
   const data = points.map((p) => ({ t: Date.parse(p.at), ...Object.fromEntries(p.values.map((v) => [`v${names.indexOf(v.instance)}`, v.value])) }));
   const label = (k: string) => names[Number(k.slice(1))] || metric.name;
   // 보관 시간보다 긴 구간은 보이지 않는다 — 고르면 늘 앞이 빈다
@@ -41,6 +43,7 @@ export function MetricTrend({ clusterId, node, at, metric, historyHours }: {
             </LineChart>
           </ResponsiveContainer>
         )}
+      {latest.size > LINES && <p className="text-xs text-muted-foreground">{latest.size}개 중 지금 값이 큰 {LINES}개</p>}
     </div>
   );
 }

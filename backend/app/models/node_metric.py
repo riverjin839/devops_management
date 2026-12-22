@@ -35,7 +35,9 @@ class NodeMetricDef(Base):
     name = Column(String(100), nullable=False)
     area = Column(String(16), nullable=False)
     source_key = Column(String(64), ForeignKey("node_metric_sources.key"), nullable=False)
-    # [{name, line, word, sep}] — line 으로 시작하는 첫 줄(빈 값 = 첫 줄)의 word 번째 값
+    # 있으면 원문의 줄마다 값이 하나씩 나오고, 줄의 이 번째 단어(NIC 이름 등)가 대상 이름이다
+    per_line = Column(Integer, nullable=True)
+    # [{name, line, word, sep}] — line 으로 시작하는 첫 줄(빈 값 = 첫 줄)의 word 번째 값. word 0 은 그런 줄의 수
     fields = Column(JSONB, nullable=False, default=list)
     formula = Column(String(500), nullable=False)
     unit = Column(String(16), nullable=False, default="")

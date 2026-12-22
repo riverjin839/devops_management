@@ -9,6 +9,7 @@ from app.services.node_metrics import commands as C
 from app.services.node_metrics import formula as F
 
 LEVELS = ("critical", "warning", "ok")
+LINES_MAX = 64
 
 
 class ExtractError(ValueError):
@@ -16,8 +17,10 @@ class ExtractError(ValueError):
 
 
 def extract(raw: str, field: Mapping[str, Any]) -> float:
-    """``line`` 으로 시작하는 첫 줄(비면 첫 줄)의 ``word`` 번째 값."""
+    """``line`` 으로 시작하는 첫 줄(비면 첫 줄)의 ``word`` 번째 값. 0번째는 그렇게 시작하는 줄의 수."""
     prefix, word = field.get("line") or "", int(field["word"])
+    if word == 0:
+        return float(sum(ln.startswith(prefix) for ln in raw.splitlines()))
     line = next((ln for ln in raw.splitlines() if ln.startswith(prefix)), None)
     if line is None:
         raise ExtractError(f"「{prefix.strip()}」 로 시작하는 줄이 없습니다")
@@ -40,6 +43,25 @@ def items_of(raw: Optional[Mapping[str, Any]], key: str, rev: str) -> dict[str, 
     return {i.get("target") or "": i for i in entry.get("items") or []} if entry.get("rev") == rev else {}
 
 
+def _split(items: Mapping[str, Mapping[str, Any]], read: C.Read, per_line: Optional[int]) -> dict[tuple[str, str], Mapping[str, Any]]:
+    """값 하나가 나오는 단위 ``(대상, 이름) → 원문``. ``per_line`` 이 있으면 줄마다 하나이고, 그 줄의 그 번째 단어가 이름이다."""
+    out: dict[tuple[str, str], Mapping[str, Any]] = {}
+    for target, item in items.items():
+        base = C.instance_name(read, target)
+        if not per_line or item.get("raw") is None:
+            out[target, base] = item
+            continue
+        for line in item["raw"].splitlines():
+            words = line.split()
+            if len(words) < per_line:
+                continue
+            if len(out) >= LINES_MAX:
+                out[target, ""] = {"error": f"{LINES_MAX}줄까지만 계산합니다 — grep 으로 줄을 줄이세요"}
+                return out
+            out[target, f"{base} {words[per_line - 1].strip(':')}".strip()] = {"raw": line}
+    return out
+
+
 def level(value: float, metric: Mapping[str, Any]) -> str:
     over = (lambda limit: value <= limit) if metric.get("direction") == "lte" else (lambda limit: value >= limit)
     if metric.get("crit") is not None and over(metric["crit"]):
@@ -51,18 +73,17 @@ def level(value: float, metric: Mapping[str, Any]) -> str:
 
 def compute(metric: Mapping[str, Any], read: C.Read, raw: Mapping[str, Any], prev_raw: Optional[Mapping[str, Any]],
             seconds: Optional[float]) -> list[dict[str, Any]]:
-    """대상마다 ``{instance, target, raw, fields, value | error}``. 원문이 없으면 빈 목록."""
+    """대상(또는 줄)마다 ``{instance, target, raw, fields, value | error}``. 원문이 없으면 빈 목록."""
     node = F.parse(metric["formula"])
-    cur_items = items_of(raw, metric["source_key"], read.rev)
-    prev_items = items_of(prev_raw, metric["source_key"], read.rev)
+    cur_items, prev_items = (_split(items_of(r, metric["source_key"], read.rev), read, metric["per_line"]) for r in (raw, prev_raw))
     out: list[dict[str, Any]] = []
-    for target, item in cur_items.items():
-        row: dict[str, Any] = {"instance": C.instance_name(read, target), "target": target,
+    for (target, instance), item in cur_items.items():
+        row: dict[str, Any] = {"instance": instance, "target": target,
                                "raw": item.get("raw"), "fields": [], "value": None, "error": item.get("error")}
         out.append(row)
         if row["raw"] is None:
             continue
-        prev_text = (prev_items.get(target) or {}).get("raw")
+        prev_text = (prev_items.get((target, instance)) or {}).get("raw")
         cur: dict[str, float] = {}
         prev: dict[str, float] = {}
         try:

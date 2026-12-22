@@ -25,7 +25,7 @@ _FIELD_RE = re.compile(r"^[a-z][a-z0-9_]{0,31}$")
 RAW_MAX = 32 * 1024
 # 초당 값은 이만큼 떨어진 두 보고로 계산한다 — 설정 파일 변경으로 앞당긴 보고끼리 비교하면 값이 튄다.
 MIN_RATE_SECONDS = 10.0
-METRIC_COLUMNS = ("name", "area", "source_key", "fields", "formula", "unit", "direction", "warn", "crit", "in_table", "enabled",
+METRIC_COLUMNS = ("name", "area", "source_key", "per_line", "fields", "formula", "unit", "direction", "warn", "crit", "in_table", "enabled",
                   "description")
 SOURCE_COLUMNS = ("name", "command", "description")
 
@@ -84,6 +84,8 @@ def check_metric(db: Session, m: Mapping[str, Any]) -> C.Read:
     for f in m["fields"]:
         if not _FIELD_RE.match(f["name"]) or f["name"] in F.FUNCTIONS:
             raise ValueError(f"값 이름은 영문 소문자·숫자·밑줄이고 함수 이름과 달라야 합니다: {f['name'] or '(빈 이름)'}")
+        if m["per_line"] and (f["line"] or f["word"] == 0):
+            raise ValueError("줄마다 값을 낼 때는 줄 머리를 비우고 1번째부터 꺼내세요")
         names.append(f["name"])
     if len(names) != len(set(names)):
         raise ValueError("값 이름이 겹칩니다")
@@ -368,7 +370,7 @@ def process(db: Session, cluster_id: UUID, node: str, metric: Mapping[str, Any])
     rows = _with_level(E.compute(metric, read, st.raw, st.prev_raw, seconds), metric)
     checks = []
     for f in metric["fields"]:
-        cmd = C.extract_command(source.command, read, f.get("line") or "", f["word"], f.get("sep") or "")
+        cmd = C.extract_command(source.command, read, f.get("line") or "", f["word"], f.get("sep") or "", metric["per_line"])
         if cmd:
             checks.append({"name": f["name"], "command": cmd})
     return {

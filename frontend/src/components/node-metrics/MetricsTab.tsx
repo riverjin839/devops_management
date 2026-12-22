@@ -89,10 +89,11 @@ export function MetricsTab({ clusterId, defs, node, nodes, isAdmin, metric, sour
 }
 
 function toInput(m: NodeMetricDef): NodeMetricInput {
-  const { name, area, sourceKey, fields, formula, unit, direction, warn, crit, inTable, enabled, description } = m;
-  return { name, area, sourceKey, fields, formula, unit, direction, warn, crit, inTable, enabled, description: description ?? '' };
+  const { name, area, sourceKey, perLine, fields, formula, unit, direction, warn, crit, inTable, enabled, description } = m;
+  return { name, area, sourceKey, perLine, fields, formula, unit, direction, warn, crit, inTable, enabled, description: description ?? '' };
 }
 
+const isComplete = (m: NodeMetricInput) => !!m.sourceKey && m.fields.length > 0 && m.fields.every((f) => f.name) && !!m.formula.trim();
 const num = (v: string) => (v.trim() === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
 function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, nodes, onNode, onSource, onSaved, onDeleted, onCopy }: {
@@ -105,7 +106,7 @@ function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, node
   const from = item ?? base;
   const [key, setKey] = useState(base ? `${base.key}_2` : '');
   const [d, setD] = useState<NodeMetricInput>(from ? { ...toInput(from), ...(base && { name: `${base.name} 2` }) } : {
-    name: '', area: 'custom', sourceKey: source || defs.sources[0]?.key || '', fields: [], formula: '', unit: '', direction: 'gte', warn: null, crit: null,
+    name: '', area: 'custom', sourceKey: source || defs.sources[0]?.key || '', perLine: null, fields: [], formula: '', unit: '', direction: 'gte', warn: null, crit: null,
     inTable: false, enabled: true, description: '',
   });
   const set = (patch: Partial<NodeMetricInput>) => setD((p) => ({ ...p, ...patch }));
@@ -115,11 +116,12 @@ function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, node
     for (let i = 2; p.fields.some((x) => x.name === name); i += 1) name = `${f.name}_${i}`;
     return { ...p, fields: [...p.fields, { ...f, name }], formula: p.formula || name };
   });
-  const complete = !!d.sourceKey && d.fields.length > 0 && d.fields.every((f) => f.name) && !!d.formula.trim();
+  const setPerLine = (perLine: number | null) => set({ perLine, fields: perLine ? d.fields.map((f) => ({ ...f, line: '', word: Math.max(1, f.word) })) : d.fields });
+  const complete = isComplete(d);
   const draft = useDebouncedValue(d, 400);
   const rawQ = useNodeMetricRaw(clusterId, node, d.sourceKey);
   // 관리자는 고치는 중인 정의로, 나머지는 저장된 정의로 과정을 본다
-  const procQ = useNodeMetricProcess(clusterId, complete ? node : '', item?.key ?? '', rawQ.data?.receivedAt ?? '', isAdmin ? { ...draft, name: draft.name || '-' } : undefined);
+  const procQ = useNodeMetricProcess(clusterId, complete && isComplete(draft) ? node : '', item?.key ?? '', rawQ.data?.receivedAt ?? '', isAdmin ? { ...draft, name: draft.name || '-' } : undefined);
   const result = complete && !procQ.isError && procQ.data && !procQ.data.waiting ? procQ.data : null;
   const sourceDef = defs.sources.find((s) => s.key === d.sourceKey);
   const valid = complete && !!d.name.trim() && (!!item || KEY_RE.test(key)) && !procQ.isError;
@@ -173,20 +175,30 @@ function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, node
           {!node ? <p className="text-sm text-muted-foreground">메트릭을 보고한 노드가 없습니다</p>
             : rawQ.isError ? <p className="text-sm text-status-warning">{formatApiError(rawQ.error)}</p>
               : rawQ.data?.waiting ? <p className="text-sm text-muted-foreground">{rawQ.data.waiting}</p>
-                : rawQ.data && <RawText key={d.sourceKey} items={rawQ.data.items} fields={d.fields} onPick={isAdmin ? pick : undefined} />}
+                : rawQ.data && <RawText key={d.sourceKey} items={rawQ.data.items} fields={d.fields} perLine={!!d.perLine} onPick={isAdmin ? pick : undefined} />}
         </section>
 
         <fieldset disabled={!isAdmin} className="space-y-3">
           <div className="space-y-1">
-            <span className={LABEL}>꺼낼 값 <InfoHint text="줄 머리로 시작하는 첫 줄에서 몇 번째 값인지(1부터) 꺼냅니다. 줄 머리를 비우면 첫 줄. 구분자는 공백 말고도 나눌 글자(예: /)." /></span>
+            <span className="flex h-8 items-center justify-between">
+              <span className={LABEL}>꺼낼 값 <InfoHint text={d.perLine ? '줄마다 몇 번째 값인지(1부터) 꺼냅니다. 구분자는 공백 말고도 나눌 글자(예: /).'
+                : '줄 머리로 시작하는 첫 줄에서 몇 번째 값인지(1부터) 꺼냅니다. 줄 머리를 비우면 첫 줄. 0번째는 그렇게 시작하는 줄의 수. 구분자는 공백 말고도 나눌 글자(예: /).'} /></span>
+              <span className="flex items-center gap-2">
+                {d.perLine && (
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground">이름<InfoHint text="줄에서 몇 번째 단어를 대상 이름으로 쓸지. /proc/net/dev 는 1번째가 NIC 이름입니다." />
+                    <input className={cn(INPUT, 'h-7 w-14')} type="number" min={1} aria-label="이름이 있는 번째" value={d.perLine} onChange={(e) => setPerLine(Math.max(1, Number(e.target.value) || 1))} /></label>
+                )}
+                <SwitchToggle checked={!!d.perLine} onChange={(v) => setPerLine(v ? 1 : null)} label="줄마다" disabled={!isAdmin} hint={ADMIN_HINT} title="원문의 줄마다 값을 하나씩 냅니다 (NIC 마다 한 줄 등)" />
+              </span>
+            </span>
             <table className="w-full border-collapse text-sm">
-              <thead><tr><th className={SHEET_TH}>이름</th><th className={SHEET_TH}>줄 머리</th><th className={cn(SHEET_TH, 'w-16')}>번째</th><th className={cn(SHEET_TH, 'w-16')}>구분자</th><th className={cn(SHEET_TH, 'w-9')}><span className="sr-only">빼기</span></th></tr></thead>
+              <thead><tr><th className={SHEET_TH}>이름</th>{!d.perLine && <th className={SHEET_TH}>줄 머리</th>}<th className={cn(SHEET_TH, 'w-16')}>번째</th><th className={cn(SHEET_TH, 'w-16')}>구분자</th><th className={cn(SHEET_TH, 'w-9')}><span className="sr-only">빼기</span></th></tr></thead>
               <tbody>
                 {d.fields.map((f, i) => (
                   <tr key={i}>
                     <td className="py-0.5 pr-1"><input className={cn(INPUT, 'font-mono text-xs')} aria-label="값 이름" value={f.name} maxLength={32} onChange={(e) => setField(i, { name: e.target.value })} /></td>
-                    <td className="py-0.5 pr-1"><input className={cn(INPUT, 'font-mono text-xs')} aria-label="줄 머리" value={f.line} placeholder="첫 줄" onChange={(e) => setField(i, { line: e.target.value })} /></td>
-                    <td className="py-0.5 pr-1"><input className={INPUT} type="number" min={1} aria-label="몇 번째" value={f.word} onChange={(e) => setField(i, { word: Math.max(1, Number(e.target.value) || 1) })} /></td>
+                    {!d.perLine && <td className="py-0.5 pr-1"><input className={cn(INPUT, 'font-mono text-xs')} aria-label="줄 머리" value={f.line} placeholder="첫 줄" onChange={(e) => setField(i, { line: e.target.value })} /></td>}
+                    <td className="py-0.5 pr-1"><input className={INPUT} type="number" min={d.perLine ? 1 : 0} aria-label="몇 번째" value={f.word} onChange={(e) => setField(i, { word: Math.max(d.perLine ? 1 : 0, Number(e.target.value) || 0) })} /></td>
                     <td className="py-0.5 pr-1"><input className={cn(INPUT, 'font-mono text-xs')} aria-label="구분자" value={f.sep} maxLength={8} onChange={(e) => setField(i, { sep: e.target.value })} /></td>
                     <td className="py-0.5"><button type="button" className="grid h-8 w-8 place-items-center rounded-xl text-muted-foreground hover:bg-secondary disabled:opacity-50" aria-label={`${f.name} 빼기`} onClick={() => set({ fields: d.fields.filter((_, n) => n !== i) })}><X className="h-4 w-4" aria-hidden /></button></td>
                   </tr>
