@@ -1,4 +1,4 @@
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import type { ManagerCluster, ManagerDevopsKind, ManagerLevel, OperationLevelItem } from '@/types';
 export { SHEET_TH, SHEET_TD, SHEET_TD_TOP } from '@/components/ui/sheet';
 
@@ -16,17 +16,20 @@ export function sortClusters(list: ManagerCluster[]): ManagerCluster[] {
   return [...list].sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level] || a.name.localeCompare(b.name));
 }
 
-/** 운영 레벨(설정 순서, 미지정은 맨 뒤)별 묶음, 묶음 안은 문제 먼저 — 클러스터 목록과 상태 그리드 열이 같은 순서를 쓴다. */
-export function groupClusters(clusters: ManagerCluster[], levels: OperationLevelItem[] | undefined): [string, ManagerCluster[]][] {
+/** 운영 레벨(설정 순서, 미지정은 맨 뒤)별 묶음 — 묶음 안은 받은 순서 그대로. */
+export function groupByLevel<T extends { operationLevel: string | null }>(clusters: T[], levels: OperationLevelItem[] | undefined): [string, T[]][] {
   const order = (levels ?? []).map((l) => l.value);
-  const map = new Map<string, ManagerCluster[]>();
-  for (const c of sortClusters(clusters)) {
+  const map = new Map<string, T[]>();
+  for (const c of clusters) {
     const k = c.operationLevel ?? '';
     map.set(k, [...(map.get(k) ?? []), c]);
   }
   const rank = (k: string) => (k === '' ? 999 : order.indexOf(k) === -1 ? 500 : order.indexOf(k));
   return [...map.entries()].sort((a, b) => rank(a[0]) - rank(b[0]));
 }
+
+/** 운영 레벨별 묶음, 묶음 안은 문제 먼저 — 클러스터 목록과 상태 그리드 열이 같은 순서를 쓴다. */
+export const groupClusters = (clusters: ManagerCluster[], levels: OperationLevelItem[] | undefined) => groupByLevel(sortClusters(clusters), levels);
 
 /** 서비스 이름 표시 — 키 그대로(kube-apiserver…), LINUX 는 「OS 커널 파라미터」. */
 export const SERVICE_NAME: Record<string, string> = { linux: 'OS 커널 파라미터', nic: 'NIC' };
@@ -35,10 +38,10 @@ export const SERVICE_SHORT: Record<string, string> = {
   kubelet: 'kubelet', containerd: 'ctrd', cilium: 'cilium',
 };
 
-export const serviceHref = (clusterId: string, key: string) => `${CLUSTER_BASE}/${clusterId}/services?service=${encodeURIComponent(key)}`;
+export const serviceHref = (clusterId: string, key: string) => clusterHref(clusterId, 'services', `?service=${encodeURIComponent(key)}`);
 export const appHref = (appId: string) => `/manager/apps/${appId}`;
 /** 노드 OS — 클러스터 화면 상태 탭의 노드 OS 카드(옛 `/manager/os/:id` 화면, 2026-12-09 흡수). */
-export const osHref = (clusterId: string) => `${CLUSTER_BASE}/${clusterId}/status#os`;
+export const osHref = (clusterId: string) => `${clusterHref(clusterId, 'status')}#os`;
 
 export interface IssueRow { level: ManagerLevel; cluster: string; target: string; text: string; to: string }
 
@@ -60,10 +63,10 @@ export function collectIssues(clusters: ManagerCluster[]): IssueRow[] {
     }
     const insp = c.os.inspector;
     if (insp && insp.level !== 'ok') {
-      out.push({ level: insp.level, cluster: c.name, target: '노드 검사', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: `${CLUSTER_BASE}/${c.id}/inspector?scope=node` });
+      out.push({ level: insp.level, cluster: c.name, target: '노드 검사', text: `#${insp.seq} 실패 ${insp.fail} · 경고 ${insp.warn}`, to: clusterHref(c.id, 'inspector', '?scope=node') });
     }
     for (const p of c.checks.problems) {
-      out.push({ level: p.status === 'critical' ? 'critical' : 'warning', cluster: c.name, target: '점검', text: p.message ? `${p.name} — ${p.message}` : p.name, to: `${CLUSTER_BASE}/${c.id}/checks` });
+      out.push({ level: p.status === 'critical' ? 'critical' : 'warning', cluster: c.name, target: '점검', text: p.message ? `${p.name} — ${p.message}` : p.name, to: clusterHref(c.id, 'inspector') });
     }
   }
   return out.sort((a, b) => LEVEL_RANK[a.level] - LEVEL_RANK[b.level]);

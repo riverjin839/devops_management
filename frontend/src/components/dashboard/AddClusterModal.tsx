@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useCreateCluster } from '@/hooks/useCluster';
 import { useModalA11y } from '@/components/common/useModalA11y';
+import { RegionSelect } from '@/components/common/RegionSelect';
 import { StepSlide } from '@/components/common/StepSlide';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
@@ -384,16 +385,9 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
 
                 <div>
                   <label htmlFor={regionId} className="block text-sm font-semibold text-muted-foreground mb-1.5">
-                    Region
+                    지역
                   </label>
-                  <input
-                    id={regionId}
-                    type="text"
-                    value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                    placeholder="e.g. ap-northeast-2, 서울"
-                    className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm placeholder:text-faint')}
-                  />
+                  <RegionSelect id={regionId} value={region} onChange={setRegion} className={cn(fieldClass, 'w-full px-3 py-2.5 text-sm')} />
                 </div>
 
                 <div className="flex items-end">
