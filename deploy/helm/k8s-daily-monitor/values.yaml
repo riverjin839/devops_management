@@ -26,6 +26,8 @@ secrets:
   databaseUser: "postgres"
   databasePassword: "changeme-in-production"
   secretKey: "your-super-secret-key-change-this-in-production"
+  # -- 노드 에이전트(DaemonSet) 보고 수신 토큰. 비우면 보고를 503 으로 거부한다. 에이전트 Secret 에 같은 값을 넣는다.
+  nodeParamIngestToken: ""
 
 # ============================================
 # Backend (FastAPI)
