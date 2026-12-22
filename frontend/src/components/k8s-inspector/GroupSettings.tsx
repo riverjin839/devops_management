@@ -43,7 +43,7 @@ export function GroupSettings({ groupKey, items, opts }: { groupKey: string; ite
         {axis(EXECUTORS, EX_LABEL, (it) => it.executor)}
       </div>
       <fieldset className={cn('space-y-1.5', !sshOn && 'opacity-50')} disabled={!sshOn}>
-        <legend className={SUBTITLE}>SSH 접속 <InfoHint text={`Bash·Ansible 항목용 — 모든 그룹에 함께 씁니다. ${SSH_KEEP_NOTE} 비우면 해당 항목은 「수집 실패」.`} /></legend>
+        <legend className={SUBTITLE}>SSH 접속 <InfoHint text={`Bash·Ansible 항목용 — 모든 그룹에 함께 씁니다. ${SSH_KEEP_NOTE}. 비우면 해당 항목은 「수집 실패」.`} /></legend>
         <div className="grid grid-cols-[1fr_72px] gap-1.5">
           <input className={INPUT} value={login.username} onChange={(e) => login.setUsername(e.target.value)} aria-label="SSH 계정" autoComplete="username" />
           <input className={INPUT} type="number" min={1} max={65535} value={ssh.port} onChange={(e) => setSsh({ ...ssh, port: Number(e.target.value) || 22 })} aria-label="SSH 포트" />

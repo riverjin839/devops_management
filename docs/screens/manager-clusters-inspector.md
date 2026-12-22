@@ -2,9 +2,9 @@
 
 > 화면 명세 — 그룹 「서버·인프라 / 네트워크 / 스토리지」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **[2026-12-22] K8S 점검의 첫 화면(D-308)** — `/inspect` 를 열면 실패가 가장 많은 클러스터의 이 화면이 바로 나온다([`inspect.md`](inspect.md)).
+> **[2026-12-22] K8S 점검의 첫 화면(D-309)** — `/inspect` 를 열면 실패가 가장 많은 클러스터의 이 화면이 바로 나온다([`inspect.md`](inspect.md)).
 
-> **[2026-12-22] 실행·항목·그룹 재구성(D-309)** — 실행 탭은 내가 만든 그룹만 고르고, 항목 상세는 「수정」을 눌러야 열린다. 그룹 탭이 항목 관리·최근 결과·이력·실행 설정·DAY 전환을 맡는다. 화면 표기 「실행기」는 「EXECUTOR」로 바꿨다.
+> **[2026-12-22] 실행·항목·그룹 재구성(D-310)** — 실행 탭은 내가 만든 그룹만 고르고, 항목 상세는 「수정」을 눌러야 열린다. 그룹 탭이 항목 관리·최근 결과·이력·실행 설정·DAY 전환을 맡는다. 화면 표기 「실행기」는 「EXECUTOR」로 바꿨다.
 
 - **보기 전환**(2026-12-15 재설계): 머리 오른쪽 SegTabs 「실행 | 항목 | 그룹 | EXECUTOR | 노드 | 모범 사례 | 업그레이드 영향」(`?scope=run|items|groups|exec|node|audit|upgrade`, 기본 run). 보기를 바꾸면 다른 보기 쿼리를 지운다(`BLANK_PARAMS`). **노드** = 옛 노드 인스펙터 검사(`NodeInspectorView`, 아래 「노드 인스펙터」 절 그대로 — 노드 보기에서만 머리에 「노드 추가 전」·「검사 관리」). 옛 허브 뷰 `node-inspector` 는 `inspector?scope=node` 로 redirect. 허브 탭 배지는 최근 인스펙터 실행 요약(실패 / 경고+수집 실패).
 - **파일**: `frontend/src/pages/K8sInspectorPage.tsx`(셸) · `components/k8s-inspector/{RunTab,ItemsTab,ItemEditor,GroupsTab,GroupDetail,GroupSettings,GroupDialog,RunHistory,ExecutorsTab,InspectorCells,NodeInspectorView,AuditTab,AuditRulesDialog,UpgradeTab}.tsx`·`inspectorMeta.ts`·`runOptions.ts`(그룹별 영역·EXECUTOR 거르기 + SSH — 탭을 옮겨도 남고 클러스터를 바꾸면 비움, 저장 안 함)·`nodePanel.ts` · `hooks/useInspector.ts` · api.ts `inspectorApi.*`(허브 뷰 `inspector`, 접근 권한은 `/node-inspector`).

@@ -203,7 +203,7 @@ function AppShell() {
               <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
               <Route path={CLUSTER_BASE} element={<Navigate to="/manager" replace />} />
               <Route path={`${CLUSTER_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
-              {/* K8S 점검 — 바로 K8S 인스펙터를 연다(D-308). 클러스터 화면은 운영과 같은 컴포넌트이고 뷰가 다르다(D-305). */}
+              {/* K8S 점검 — 바로 K8S 인스펙터를 연다(D-309). 클러스터 화면은 운영과 같은 컴포넌트이고 뷰가 다르다(D-305). */}
               <Route path="/inspect" element={<InspectPage />} />
               <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
@@ -298,7 +298,7 @@ function AppShell() {
               {/* 항목 상세(R-4 6차 라운드 4단계) — 정의·테스트·적용·실행방식·로그·히스토리.
                   K8S 운영 클러스터 표의 「점검」 칸이 여기로 온다. 항목 없이 열면 첫 항목. */}
               <Route path="/checks/:itemId?" element={<CheckItemDetailPage />} />
-              {/* 점검 히트맵은 지웠다(D-308) — 옛 주소는 K8S 점검으로. */}
+              {/* 점검 히트맵은 지웠다(D-309) — 옛 주소는 K8S 점검으로. */}
               <Route path="/check-heatmap" element={<Navigate to="/inspect" replace />} />
               {/* 운영 점검 통합 콘솔(레거시) — 같은 패널을 종합 상태까지 보여 주는 허브 개요 뷰로 redirect(D-240 3단계).
                   페이지 컴포넌트는 아일랜드 패널 호환으로 남는다. */}

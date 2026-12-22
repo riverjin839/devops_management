@@ -27,6 +27,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use util::{jitter, log};
 
+/// 바뀐 파일을 읽기 전에 쓰기가 끝나기를 기다리는 시간(초) — 비워 놓고 다시 쓰는 중간을 읽지 않는다.
+const SETTLE_SECS: f64 = 1.0;
 /// 변경 감지로 앞당긴 보고 사이의 최소 간격(초).
 const MIN_CHANGE_GAP_SECS: f64 = 5.0;
 
@@ -346,7 +348,7 @@ fn run(once: bool) -> i32 {
                 "설정 파일 변경 감지 — 주기를 기다리지 않고 바로 보고합니다",
             );
             // 연속 변경(편집기 저장 직후 재저장 등)이 보고를 폭주시키지 않게 최소 간격을 둔다.
-            sleep(MIN_CHANGE_GAP_SECS - last_report.elapsed().as_secs_f64());
+            sleep((MIN_CHANGE_GAP_SECS - last_report.elapsed().as_secs_f64()).max(SETTLE_SECS));
         }
     }
     log("INFO", "종료 신호 수신 — 종료합니다");

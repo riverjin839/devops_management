@@ -6,7 +6,7 @@
 > 지역을 누르면 `?zone=<지역>` 의 클러스터 시트와 추이가 나온다(「전체」 = `?zone=all`). 지역이 하나뿐이면 지역 표를 건너뛴다. 구성·NIC 탭과 추이 차트도 고른 지역만 본다.
 > 지역은 클러스터의 `region`, 값이 없으면 「미지정」, 순서는 설정 ▸ 운영레벨·지역. 판단은 `hooks/useZones.ts`·`lib/zones.ts` 한 곳.
 > 점검 전용 화면은 [`inspect.md`](inspect.md) 로 나뉘었다. 이 화면의 이름은 「K8S 운영」 — 아래 「K8S MANAGER」는 이력이다.
-> 클러스터 시트의 「점검」 머리글은 자동 점검 항목([`checks.md`](checks.md))으로, 문제 칸은 그 항목(인스펙터 문제면 K8S 인스펙터)으로 간다(D-308). 칸 판정은 `components/manager/checkCell.ts`.
+> 클러스터 시트의 「점검」 머리글은 자동 점검 항목([`checks.md`](checks.md))으로, 문제 칸은 그 항목(인스펙터 문제면 K8S 인스펙터)으로 간다(D-309). 칸 판정은 `components/manager/checkCell.ts`.
 
 > **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
 > 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` `NIC_GLOW_BG` — 바이올렛 없는 파랑·청록 + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만, 메뉴는 반투명·트리거 폭) · 「전체 | DIFF N」 탭 ·

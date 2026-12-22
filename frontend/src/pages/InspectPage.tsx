@@ -1,4 +1,4 @@
-// K8S 점검(`/inspect`) — 실패가 가장 많은 클러스터의 K8S 인스펙터를 바로 연다(D-308). `?zone=<지역>|all` 이면 인스펙터를 열 클러스터 목록.
+// K8S 점검(`/inspect`) — 실패가 가장 많은 클러스터의 K8S 인스펙터를 바로 연다(D-309). `?zone=<지역>|all` 이면 인스펙터를 열 클러스터 목록.
 // 목록의 수는 지금 단계(DAY) 그룹의 인스펙터 저장 결과다(`GET /lifecycle/overview` — 새로 점검하지 않는다).
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
