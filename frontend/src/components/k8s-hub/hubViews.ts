@@ -26,11 +26,13 @@ import { AnsibleConsolePage } from '@/pages/AnsibleConsolePage';
 
 /**
  * 허브 상단 탭. 순서가 곧 탭 순서다. 뷰가 하나뿐인 탭(상세 관리·자원)은 누르면 바로 그 화면,
- * 둘 이상인 탭(노드·점검·구성·콘솔)은 마우스를 올리면 하위 메뉴가 열린다(`HubTabs`).
- * `logs`·`diagnose` 는 탭에서 뺀 숨은 뷰의 묶음이다 — `HUB_CATEGORIES` 에 없어 탭·`[ ]` 이동에 나오지 않고,
- * 다른 화면의 링크(파드 로그 열기·Cilium 데이터패스 등)로만 열린다(2026-12-04).
+ * 둘 이상인 탭(노드·구성·콘솔)은 마우스를 올리면 하위 메뉴가 열린다(`HubTabs`).
+ * `logs`·`review` 는 탭에서 뺀 숨은 뷰의 묶음이다 — `HUB_CATEGORIES` 에 없어 탭·`[ ]` 이동에 나오지 않고,
+ * 다른 화면의 링크(파드 로그 열기 등)로만 열린다(2026-12-04).
  */
-export type HubCategory = 'status' | 'nodes' | 'manage' | 'changes' | 'allocation' | 'checks' | 'config' | 'console' | 'logs' | 'diagnose';
+export type HubCategory =
+  | 'status' | 'nodes' | 'manage' | 'changes' | 'allocation' | 'config' | 'console' | 'logs'
+  | 'inspector' | 'ai' | 'incident' | 'dump' | 'review';
 
 export const HUB_CATEGORIES: ReadonlyArray<{ id: HubCategory; label: string }> = [
   { id: 'status', label: '상태' },
@@ -38,9 +40,13 @@ export const HUB_CATEGORIES: ReadonlyArray<{ id: HubCategory; label: string }> =
   { id: 'manage', label: '상세 관리' },
   { id: 'changes', label: '변경' },
   { id: 'allocation', label: '자원' },
-  { id: 'checks', label: '점검' },
   { id: 'config', label: '구성' },
   { id: 'console', label: '콘솔' },
+  // 점검 화면(`/inspect/clusters/...`)의 탭 — 어느 쪽인지는 `lib/clusterHref.ts` `viewMode` 가 정한다.
+  { id: 'inspector', label: '인스펙터' },
+  { id: 'ai', label: 'AI 진단' },
+  { id: 'incident', label: '장애 분석' },
+  { id: 'dump', label: 'TCPDUMP' },
 ];
 
 /** 탭에 나오는 카테고리인지 — 아니면 숨은 뷰(링크로만 연다). */
@@ -49,7 +55,7 @@ export function isTabCategory(c: HubCategory): boolean {
 }
 
 export interface HubView {
-  /** URL 세그먼트 `/manager/clusters/:clusterId/<id>`. */
+  /** URL 세그먼트 `/manager/clusters/:clusterId/<id>`(점검 뷰는 `/inspect/clusters/...`). */
   id: string;
   category: HubCategory;
   label: string;
@@ -94,14 +100,14 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'changes', category: 'changes', label: '변경', icon: History, navKey: '/k8s-manage', component: K8sChangesPage },
   { id: 'allocation', category: 'allocation', label: 'K8S 자원 관리', icon: Gauge, navKey: '/k8s-allocation', component: K8sAllocationPage },
   { id: 'logs', category: 'logs', label: '파드 로그', icon: ScrollText, navKey: '/k8s-logs', component: K8sLogsPage },
-  { id: 'incident', category: 'logs', label: 'AI 장애 분석', icon: Zap, navKey: '/incident-analysis', component: IncidentAnalysisPage },
+  { id: 'incident', category: 'incident', label: 'AI 장애 분석', icon: Zap, navKey: '/incident-analysis', component: IncidentAnalysisPage },
   // K8S 인스펙터 — Day 0~3 생명주기 점검(2026-12-09) + 노드 검사(옛 노드 인스펙터 탭을 `?scope=node` 로 합침, 2026-12-12).
   // 접근 권한 키는 옛 노드 인스펙터의 `/node-inspector` 그대로.
-  { id: 'inspector', category: 'checks', label: 'K8S 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: K8sInspectorPage },
+  { id: 'inspector', category: 'inspector', label: 'K8S 인스펙터', icon: ScanSearch, navKey: '/node-inspector', component: K8sInspectorPage },
   // AI 진단 — 점검 결과를 LLM 이 이슈로 묶고 조치 가이드를 추천(K8S LLM OPS, 2026-12-07). 하루 점검 AI 리뷰(`review`)를 탭에서 대신한다.
-  { id: 'ai-diagnose', category: 'checks', label: 'AI 진단', icon: Sparkles, navKey: '/daily-check/review', component: AiDiagnosePage },
+  { id: 'ai-diagnose', category: 'ai', label: 'AI 진단', icon: Sparkles, navKey: '/daily-check/review', component: AiDiagnosePage },
   // 옛 하루 점검 AI 리뷰 — 탭에서 빼고 링크로만(옛 `/daily-check/review` 리다이렉트가 여기로 온다).
-  { id: 'review', category: 'diagnose', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
+  { id: 'review', category: 'review', label: '점검 결과 리뷰', icon: ClipboardCheck, navKey: '/daily-check/review', component: DailyCheckReviewPage },
   { id: 'services', category: 'config', label: '서비스 구성', icon: Layers, navKey: '/k8s-services', component: ServiceConfigPage },
   { id: 'rbac', category: 'config', label: '접근 권한', icon: KeyRound, navKey: '/k8s-rbac', component: K8sRbacPage },
   { id: 'node-labels', category: 'config', label: '노드 라벨', icon: Tags, navKey: '/node-labels', component: NodeLabelsPage },
@@ -110,13 +116,10 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'k9s', category: 'console', label: 'k9s', icon: Dog, navKey: '/k9s', component: K9sPage },
   { id: 'node-ssh', category: 'console', label: 'SSH', icon: TerminalSquare, navKey: '/node-ssh', component: NodeSshPage, keepAcrossClusters: true },
   // TCPDUMP — 출발지·경유지·백엔드 파드 동시 캡처 + 테스트 호출로 유실 구간 판정. 노드 한 곳 캡처도 같은 화면.
-  { id: 'tcpdump', category: 'console', label: 'TCPDUMP', icon: Radar, navKey: '/tcpdump', component: TcpdumpPage },
+  { id: 'tcpdump', category: 'dump', label: 'TCPDUMP', icon: Radar, navKey: '/tcpdump', component: TcpdumpPage },
   // Ansible — 이 클러스터 플레이북을 limit·태그·점검 모드로 실행(2026-12-15). 등록·편집은 /playbooks 그대로, 접근 권한도 그 키.
   { id: 'ansible', category: 'console', label: 'Ansible', icon: BookOpen, navKey: '/playbooks', component: AnsibleConsolePage },
 ];
-
-/** 기본 뷰 — 클러스터를 열면(뷰 없는 주소) 상태 탭부터(2026-12-09, 그 전은 노드). */
-export const DEFAULT_HUB_VIEW = 'status';
 
 /** 뷰의 접근 제어 판정 — 대표 경로 또는 추가 경로 중 하나라도 허용이면 보인다. */
 export function hubViewAllowed(v: HubView, featureAllowed: (path: string) => boolean): boolean {

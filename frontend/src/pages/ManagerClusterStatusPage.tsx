@@ -3,7 +3,7 @@
 // 이 클러스터 것만 한 화면에 모은다. 맨 위 = 지금 문제. 새 API 없이 첫 화면 집계(`useManagerOverview`)를 이 클러스터로 거르고,
 // 차트는 같은 차트 정의를 이 클러스터 선만 읽는다. 옛 노드 OS 화면(`/manager/os/:id`)은 `ManagerOsCard`(#os)로 들어왔다.
 // 조회만 한다 — 실행 버튼이 없어 로그 패널이 없다(앱 서비스 등록은 기존 대화상자).
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ChevronRight, ListChecks, Package, Plus, ShipWheel } from 'lucide-react';
@@ -98,7 +98,7 @@ function ChecksCard({ c }: { c: ManagerCluster }) {
           <span className={COUNT}>{p.lastRunAt ? new Date(p.lastRunAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</span>
         </div>
       ))}
-      <Link to={`${CLUSTER_BASE}/${c.id}/checks`} className={MORE}><ListChecks className="h-3.5 w-3.5" aria-hidden="true" />점검 항목<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
+      <Link to={clusterHref(c.id, 'inspector')} className={MORE}><ListChecks className="h-3.5 w-3.5" aria-hidden="true" />점검 항목<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>
     </MacCard>
   );
 }

@@ -40,6 +40,7 @@ from app.schemas.ui_settings import (
     ClusterLinksResponse,
     ClusterLinksUpdate,
     ClusterLinksPayload,
+    ClusterRegions,
     OperationLevelsResponse,
     OperationLevelsUpdate,
     OperationLevelItem,
@@ -51,6 +52,7 @@ router = APIRouter(prefix="/ui-settings", tags=["ui-settings"])
 
 UI_SETTINGS_KEY = "ui_settings"
 CLUSTER_LINKS_KEY = "cluster_links"
+CLUSTER_REGIONS_KEY = "cluster_regions"
 DEFAULT_FEATURE_ACCESS: dict = {}
 WORK_ITEM_BOARD_SETTINGS_KEY = "work_item_board_settings"
 BOARD_VIEW_KEYS = ("epic", "table", "calendar", "kanban")
@@ -834,6 +836,32 @@ def update_work_item_board_settings(
     db.commit()
     db.refresh(setting)
     return {"data": settings}
+
+
+# ── 지역(ZONE) 목록 ────────────────────────────────────────────────────
+
+def _clean_regions(raw) -> list[str]:
+    names = (str(r).strip() for r in raw if r)
+    return list(dict.fromkeys(n for n in names if n))
+
+
+@router.get("/cluster-regions", response_model=ClusterRegions)
+def get_cluster_regions(db: Session = Depends(get_db), scope: ClusterScope = Depends(get_cluster_scope)):
+    """저장된 지역 목록 — 저장한 적이 없으면 등록된 클러스터의 지역 값(볼 수 있는 것만, 이름순)."""
+    setting = db.query(AppSetting).filter(AppSetting.key == CLUSTER_REGIONS_KEY).first()
+    if setting is not None:
+        return ClusterRegions(regions=_clean_regions((setting.value or {}).get("regions") or []))
+    return ClusterRegions(regions=sorted(_clean_regions(
+        r for (r,) in scope.apply(db.query(Cluster.region), Cluster.id).distinct())))
+
+
+@router.put("/cluster-regions", response_model=ClusterRegions)
+def update_cluster_regions(payload: ClusterRegions, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    regions = _clean_regions(payload.regions)
+    setting = _get_or_create(db, CLUSTER_REGIONS_KEY, {"regions": []})
+    setting.value = {"regions": regions}
+    db.commit()
+    return ClusterRegions(regions=regions)
 
 
 # ── 운영레벨 (사용자 정의) ──────────────────────────────────────────────

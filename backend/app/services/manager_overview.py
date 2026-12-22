@@ -149,6 +149,7 @@ def cluster_overview(db: Session, cluster: Cluster, apps: Optional[list[dict[str
     return {
         "id": str(cluster.id), "name": cluster.name,
         "operation_level": (cluster.operation_level or "").strip() or None,
+        "region": (cluster.region or "").strip() or None,
         "k8s_version": cluster.k8s_version, "cilium_version": cluster.cilium_version,
         "node_count": cluster.node_count, "has_kubeconfig": has_kubeconfig,
         "prometheus_enabled": bool(getattr(cluster, "prometheus_enabled", False)),
@@ -185,7 +186,8 @@ def overview(db: Session, visible) -> dict[str, Any]:
         except Exception as exc:  # noqa: BLE001
             db.rollback()
             _log.warning("manager overview 실패 cluster=%s: %s", c.id, exc)
-            row = {"id": key, "name": c.name, "operation_level": c.operation_level, "k8s_version": c.k8s_version,
+            row = {"id": key, "name": c.name, "operation_level": c.operation_level,
+                   "region": (c.region or "").strip() or None, "k8s_version": c.k8s_version,
                    "cilium_version": c.cilium_version, "node_count": c.node_count, "has_kubeconfig": False,
                    "prometheus_enabled": False, "level": "unknown", "problems": [f"집계 실패: {str(exc)[:160]}"],
                    "k8s": {"level": "unknown", "services": []},

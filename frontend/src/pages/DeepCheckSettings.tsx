@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
-import { PageHeader } from '@/components/common/PageHeader';
 import { Plus, Search } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { ClusterSidebar } from '@/components/common/ClusterSidebar';
-import { useToast, PageShell } from '@/components/common';
+import { useToast } from '@/components/common';
 import { formatApiError, cn } from '@/lib/utils';
 import { runLogged, useRunLog } from '@/hooks/useRunLog';
 import {
@@ -32,6 +31,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   app: '앱',
 };
 
+/** 점검 항목 관리 — K8S 점검 ▸ 점검 항목 탭(`/inspect?tab=items`, 관리자 전용). 활성 정의는 cron 에 따라 자동 실행된다. */
 export function DeepCheckSettingsPage() {
   const { data: clusters = [] } = useClusters();
   const { data: checkTypes = [] } = useCheckTypes();
@@ -107,122 +107,109 @@ export function DeepCheckSettingsPage() {
   };
 
   return (
-    <div className="app-min-h-screen bg-background">
-      <PageShell density="console" className="flex gap-3">
-        <div className="sticky top-4 self-start">
-          <ClusterSidebar
-            clusters={clusters}
-            selectedId={selectedClusterId}
-            onSelect={setSelectedClusterId}
-            allowAll
-            allLabel="글로벌 + 전체"
-            iconOnly
-          />
-        </div>
-        <div className="flex-1 min-w-0 space-y-4">
-          <div className="flex items-center gap-3">
-            <PageHeader
-              back={{ to: '/', label: '홈' }}
-              title="점검 항목 관리 (Deep Check 정의)"
-              description={<>여기서 만든 정의가 <span className="font-medium">운영 점검</span> 콘솔의 카탈로그로 노출되고, 활성 정의는 스케줄(cron)에 따라 자동 실행됩니다.</>}
-              className="flex-1 min-w-0"
+    <div className="flex gap-3">
+      <div className="sticky top-4 self-start">
+        <ClusterSidebar
+          clusters={clusters}
+          selectedId={selectedClusterId}
+          onSelect={setSelectedClusterId}
+          allowAll
+          allLabel="글로벌 + 전체"
+          iconOnly
+        />
+      </div>
+      <div className="flex-1 min-w-0 space-y-4">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative max-w-xs">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="이름/타입/설명 검색"
+              className={cn(fieldClass, 'w-56 h-8 pl-7 pr-2 text-sm')}
             />
-            <button
-              type="button"
-              onClick={() => {
-                setEditing(null);
-                setAdding((v) => !v);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium hover:opacity-90"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {adding ? '닫기' : '정의 추가'}
-            </button>
           </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="relative max-w-xs">
-              <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="이름/타입/설명 검색"
-                className={cn(fieldClass, 'w-56 h-8 pl-7 pr-2 text-sm')}
-              />
-            </div>
-            <div className="flex items-center gap-1">
-              {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setCategory(key)}
-                  className={`rounded-lg px-2.5 py-1 text-xs ${
-                    category === key
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-muted'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          <div className="flex items-center gap-1">
+            {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setCategory(key)}
+                className={`rounded-lg px-2.5 py-1 text-xs ${
+                  category === key
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-
-          {adding && (
-            <MacCard title="새 정의">
-              <DeepCheckDefinitionForm
-                clusterId={selectedClusterId ?? undefined}
-                onSubmit={async (body) => {
-                  await create.mutateAsync(body);
-                  setAdding(false);
-                }}
-                onCancel={() => setAdding(false)}
-              />
-            </MacCard>
-          )}
-
-          {editing && (
-            <MacCard title={`편집 — ${editing.name}`}>
-              <DeepCheckDefinitionForm
-                initial={editing}
-                clusterId={editing.clusterId ?? selectedClusterId ?? undefined}
-                onSubmit={async (body) => {
-                  await update.mutateAsync({ id: editing.id, body });
-                  setEditing(null);
-                }}
-                onCancel={() => setEditing(null)}
-              />
-            </MacCard>
-          )}
-
-
-
-          {historyOf && (
-            <DeepCheckRunHistory
-              definition={historyOf}
-              clusters={clusters}
-              runClusterId={selectedClusterId}
-              onRun={runDefinition}
-              running={runLog.running}
-              onClose={() => setHistoryOf(null)}
-            />
-          )}
-
-          <DeepCheckDefinitionList
-            definitions={sorted}
-            onEdit={(d) => {
-              setAdding(false);
-              setEditing(d);
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setAdding((v) => !v);
             }}
-            onShowHistory={(d) => setHistoryOf(d)}
+            className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-sm font-medium hover:opacity-90"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {adding ? '닫기' : '정의 추가'}
+          </button>
+        </div>
+
+        {adding && (
+          <MacCard title="새 정의">
+            <DeepCheckDefinitionForm
+              clusterId={selectedClusterId ?? undefined}
+              onSubmit={async (body) => {
+                await create.mutateAsync(body);
+                setAdding(false);
+              }}
+              onCancel={() => setAdding(false)}
+            />
+          </MacCard>
+        )}
+
+        {editing && (
+          <MacCard title={`편집 — ${editing.name}`}>
+            <DeepCheckDefinitionForm
+              initial={editing}
+              clusterId={editing.clusterId ?? selectedClusterId ?? undefined}
+              onSubmit={async (body) => {
+                await update.mutateAsync({ id: editing.id, body });
+                setEditing(null);
+              }}
+              onCancel={() => setEditing(null)}
+            />
+          </MacCard>
+        )}
+
+        {historyOf && (
+          <DeepCheckRunHistory
+            definition={historyOf}
+            clusters={clusters}
             runClusterId={selectedClusterId}
             onRun={runDefinition}
-            onDuplicateToCluster={selectedClusterId ? duplicateToCluster : undefined}
+            running={runLog.running}
+            onClose={() => setHistoryOf(null)}
           />
+        )}
 
-          <NotificationSettingsPanel />
-        </div>
-      </PageShell>
+        <DeepCheckDefinitionList
+          definitions={sorted}
+          onEdit={(d) => {
+            setAdding(false);
+            setEditing(d);
+          }}
+          onShowHistory={(d) => setHistoryOf(d)}
+          runClusterId={selectedClusterId}
+          onRun={runDefinition}
+          onDuplicateToCluster={selectedClusterId ? duplicateToCluster : undefined}
+        />
+
+        <NotificationSettingsPanel />
+      </div>
     </div>
   );
 }

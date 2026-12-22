@@ -3,7 +3,7 @@
 // 클러스터 노드 OS 를 하나의 서비스로 본다: 기준(설정, 없으면 노드 다수결) · 기준 벗어난 노드 · 전체 노드(접힘)
 // · OS 커널 파라미터·NIC 서비스 구성 상태 · 최근 OS 파라미터 변경. 조회만 한다 — 실행(인스펙터·파라미터 적용)은
 // 실시간 로그가 있는 기존 화면으로 보낸다.
-import { CLUSTER_BASE } from '@/lib/clusterHref';
+import { clusterHref } from '@/lib/clusterHref';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, ScanLine, Settings2, Wrench } from 'lucide-react';
@@ -140,7 +140,7 @@ export function ManagerOsCard({ clusterId }: { clusterId: string }) {
 
   const actions = (
     <span className="flex items-center gap-0.5">
-      <Link to={`${CLUSTER_BASE}/${clusterId}/inspector?scope=node`} className={LINK_BTN} title="K8S 인스펙터 ▸ 노드 검사"><ScanLine className="h-3.5 w-3.5" aria-hidden="true" />인스펙터</Link>
+      <Link to={clusterHref(clusterId, 'inspector', '?scope=node')} className={LINK_BTN} title="K8S 인스펙터 ▸ 노드 검사"><ScanLine className="h-3.5 w-3.5" aria-hidden="true" />인스펙터</Link>
       <Link to={serviceHref(clusterId, 'linux')} className={LINK_BTN} title="OS 파라미터 — 서비스 구성 LINUX(OS)"><Wrench className="h-3.5 w-3.5" aria-hidden="true" />OS 파라미터</Link>
       <button type="button" className={LINK_BTN} disabled={!d || !canOperate} title={withHint('기준 OS·커널·런타임 · 담당자')}
         aria-label={ariaWithHint('노드 OS 기준 편집')} onClick={() => setEditing(true)}>

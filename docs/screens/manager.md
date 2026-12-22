@@ -1,6 +1,11 @@
-# K8S MANAGER — 클러스터 현황 (`/manager`)
+# K8S 운영 — 지역·클러스터 현황 (`/manager`)
 
 > 화면 명세 — 그룹 「클러스터 — 모니터링 / 리소스 관리」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+
+> **[2026-12-22] 지역(ZONE) 단계 — K8S 운영(D-303)** — 처음 열면 **지역 표**(`components/manager/ZoneSheet.tsx` — 지역 · 클러스터 · 위험 · 경고 · 문제 클러스터 · 노드, 맨 아래 「전체」)이고,
+> 지역을 누르면 `?zone=<지역>` 의 클러스터 시트와 추이가 나온다(「전체」 = `?zone=all`). 지역이 하나뿐이면 지역 표를 건너뛴다. 구성·NIC 탭과 추이 차트도 고른 지역만 본다.
+> 지역은 클러스터의 `region`, 값이 없으면 「미지정」, 순서는 설정 ▸ 운영레벨·지역. 판단은 `hooks/useZones.ts`·`lib/zones.ts` 한 곳.
+> 점검 전용 화면은 [`inspect.md`](inspect.md) 로 나뉘었다. 이 화면의 이름은 「K8S 운영」 — 아래 「K8S MANAGER」는 이력이다.
 
 > **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
 > 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` `NIC_GLOW_BG` — 바이올렛 없는 파랑·청록 + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만, 메뉴는 반투명·트리거 폭) · 「전체 | DIFF N」 탭 ·

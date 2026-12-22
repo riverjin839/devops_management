@@ -1,6 +1,8 @@
-# Deep Check 정의 관리 (`/daily-check/settings`) — admin 전용
+# 점검 항목 관리 (`/inspect?tab=items`, 옛 `/daily-check/settings`) — admin 전용
 
 > 화면 명세 — 그룹 「클러스터 — 운영 점검 / 로그·분석 / 파드 병목」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
+
+> **[2026-12-22] K8S 점검의 탭(D-303)** — 「점검 항목」 `/inspect?tab=items`(관리자에게만 보임). 옛 `/daily-check/settings` 는 이 탭으로 넘어간다. 「정의 추가」는 필터 줄 오른쪽 끝.
 
 - **파일**: `frontend/src/pages/DeepCheckSettings.tsx` (+ `components/daily-check/{DeepCheckDefinitionForm,DeepCheckDefinitionList,DeepCheckRunHistory,NotificationSettingsPanel}`)
 - **목적 / UX**: 인증서 만료, OS 파라미터, 스토리지/네트워크 등 deep-check 항목의 "정의"(check_type, 임계값, cron, params)를 admin 이 CRUD 하는 화면. 클러스터별 전용 정의와 전체 클러스터 공용(글로벌, `cluster_id=NULL`) 정의를 함께 관리하고, **커스텀 체커 3종(`custom_http`/`custom_kubectl`/`custom_promql`)으로 코드 없이 새 점검을 직접 만들 수 있다**. 정의별 실행 이력(개별 로그)도 이 화면에서 확인한다. 라우트는 `RequireAdmin` 가드로 보호.
