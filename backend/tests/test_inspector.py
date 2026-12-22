@@ -289,6 +289,23 @@ def test_items_crud_import_and_python_guard(db, client_for):
         db.commit()
 
 
+def test_day3_hint_updated_only_when_untouched(db):
+    from app.models.inspector import InspectorGroup
+
+    g = db.query(InspectorGroup).filter(InspectorGroup.key == "day3").one()
+    new = next(x["hint"] for x in CAT.DEFAULT_GROUPS if x["key"] == "day3")
+    try:
+        for before, after in ((CAT._OLD_HINTS["day3"], new), ("우리 팀 문구", "우리 팀 문구")):
+            g.hint = before
+            db.commit()
+            CAT.seed_defaults(db)
+            db.refresh(g)
+            assert g.hint == after
+    finally:
+        g.hint = new
+        db.commit()
+
+
 def test_groups_and_executors(db, client_for):
     from app.models.inspector import InspectorGroup, InspectorItem
 
