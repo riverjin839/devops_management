@@ -10,6 +10,7 @@ import { PREFLIGHT_CHECK_LABEL } from './runLogLines';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 interface RunFormProps {
   job: BatchJob;
@@ -27,8 +28,8 @@ export function RunForm({ job }: RunFormProps) {
   const [hostSelectedName, setHostSelectedName] = useState('');
   const [hostCustom, setHostCustom] = useState(job.defaultHost ?? '');
   const [port, setPort] = useState(job.defaultPort);
-  const [username, setUsername] = useState(job.defaultUsername);
-  const [password, setPassword] = useState('');
+  const hasSavedCreds = job.hasSavedPassword || job.hasSavedPrivateKey;
+  const { username, setUsername, password, setPassword } = useSshLogin({ username: job.defaultUsername, enabled: !hasSavedCreds });
   const [privateKey, setPrivateKey] = useState('');
   const [paramOverrideJson, setParamOverrideJson] = useState('');
   const [timeoutSec, setTimeoutSec] = useState(120);
@@ -37,7 +38,6 @@ export function RunForm({ job }: RunFormProps) {
   const [testResult, setTestResult] = useState<BatchJobTestConnectionResponse | null>(null);
   const runLog = useRunLog();
 
-  const hasSavedCreds = job.hasSavedPassword || job.hasSavedPrivateKey;
   const credsProvided = Boolean(password || privateKey);
   // non-SSH(클러스터 스코프) 잡 — host/자격증명 입력 없이 kubeconfig 로 실행.
   const isSsh = job.requiresSsh !== false;

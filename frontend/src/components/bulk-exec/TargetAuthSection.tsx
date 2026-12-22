@@ -4,6 +4,7 @@ import type React from 'react';
 import { ChevronDown, ChevronRight, Key } from 'lucide-react';
 import { ErrorState, SelectClusterEmptyState } from '@/components/common';
 import { cn } from '@/lib/utils';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 import { ClusterNodeGroup } from './ClusterNodeGroup';
 import { INPUT, LABEL } from './bulkExecStyles';
 import { makeKey } from './nodeKey';
@@ -124,7 +125,7 @@ export function TargetAuthSection({
                 autoComplete="off"
                 className={INPUT}
               />
-              <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
+              <p className="mt-1 text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
             </div>
           ) : (
             <div>

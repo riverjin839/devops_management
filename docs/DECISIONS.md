@@ -40,7 +40,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-274 사용 현황 삭제 (2026-12-19) | D-270 (화면 방문 기록) | `backend/app/main.py` `_run_migrations` 의 `screen_visits` DROP |
 | D-271 온톨로지·기술 동향 삭제 (2026-12-19) | D-192 · D-193 · D-208 · D-212 (온톨로지 화면 보강) | `backend/app/main.py` `_run_migrations` 의 retired 테이블 DROP · CHANGELOG [Unreleased] |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
-| D-303 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
+| D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
 
 - **D-261 의 예외(유효)**: 저장된 실행 이력 보기 — 점검 매트릭스 수행 로그(`CheckMatrixRunLog`), 적용 이력, K8S 효율화 실행 기록
@@ -291,7 +291,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-237 | 버전 그래프 용어 잔여 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-238 | D-190 잔여: `/alerts` `AlertNotifyRulesPanel` 의 표 밖 `text-[11px]` 3건(필드… | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-239 | `/cluster-overview` "클러스터 현황" 삭제 | 유효 | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
-| D-240 | K8s 클러스터 허브 `/k8s/:clusterId/:view` | 유효 (일부 →D-243: 「임베드 안 함」 번복, →D-303: 운영·점검으로 나눔) | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
+| D-240 | K8s 클러스터 허브 `/k8s/:clusterId/:view` | 유효 (일부 →D-243: 「임베드 안 함」 번복, →D-305: 운영·점검으로 나눔) | 2026-10-22 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-241 | 메인 레일 활성 표시 선택(네비게이션 스타일) | 유효 | 2026-11-19 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-242 | K8s 허브 개요 「전체 점검」 + 점검 항목을 점검 탭으로 | 유효 (일부 →D-261: 진행 카드의 「로그 보기」 실시간 로그) | 2026-11-23 | `docs/design/audits/R4-15.md` (R-4 15차) |
 | D-243 | K8s 허브 클러스터 레일 제거 + k9s·노드 SSH·노드 라벨 흡수 | 유효 | 2026-11-23 | `docs/design/audits/R4-15.md` (R-4 15차) |
@@ -354,5 +354,6 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-300 | 표 머리글 칸은 `SHEET_TH` 하나 — 열마다 다른 폭·정렬·가로 여백만 `cn(SHEET_TH, …)` 로 덧붙이고 `thead`·`tr` 에 바탕·글자색을 주지 않는다. `check_sheets.py` 가 인라인 `<th className>` 도 막는다(`{…}` 식 포함, 예외: 간트 타임라인·할당 칸막이 격자·본문 행 머리글·영역 묶음 행) | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `scripts/ui/check_sheets.py` |
 | D-301 | 분절 토글은 `SegTabs` 하나 — 폼 칸 선택(인증 방식 등)도 `labelledBy`·`fill`·`disabled` 로 같은 컴포넌트를 쓰고, 수제 선택 칸(`bg-background … shadow-sm`)은 ESLint `SEG_RE` 로 막는다 | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `frontend/.eslintrc.cjs` |
 | D-302 | 노드 메트릭 차트는 새 화면을 만들지 않고 차트메이커에서 만든다 — 노드 메트릭을 차트메이커의 데이터 원천으로 넣고, 조회식은 PromQL 과 닮은 좁은 문법(`node_metric{…}` + 평균·최대·최소·합계)만 받는다 | 유효 | 2026-12-22 | `backend/app/services/node_metrics/query.py` · `docs/screens/chart-maker-edit.md` |
-| D-303 | K8S 를 첫 화면부터 **운영**(`/manager`)과 **점검**(`/inspect`)으로 나누고, 둘 다 지역(ZONE) → 클러스터 순서로 들어간다 — 클러스터 화면도 주소와 탭이 갈리고 옛 점검 주소는 새 주소로 넘어간다. 지역은 클러스터의 `region`(목록은 설정에서 관리), 지역이 하나뿐이면 지역 단계를 건너뛴다. 접힌 레일은 hover 에 이름 상자, 클릭에 하위 목록 | 유효 | 2026-12-22 | `docs/screens/inspect.md` · `docs/screens/shell.md` · `frontend/src/lib/clusterHref.ts` · `frontend/src/lib/zones.ts` |
-| D-304 | 문서 작성·수정 화면은 편집기가 본문이다 — 위 막대(뒤로·저장 상태·취소·저장)·툴바·속성 패널을 화면 위에 붙이고 속성은 오른쪽 패널(자주 쓰는 것만, 나머지 「더보기」)에 둔다. 저장 전 입력은 브라우저에 임시 저장하고, 저장하지 않고 나가면 확인한다(BrowserRouter 라 앱 내 링크 차단은 위 막대 링크만 — 나머지는 임시 저장본으로 되살린다). 위 막대에는 위치 경로(문서 관리 › 상위 문서들)를 둔다. 두 단이라 본문 컨테이너는 `hub` 에 최대 폭 제한을 풀어 쓰고 본문 줄은 `max-w-5xl`, 속성 패널은 w-60 | 유효 | 2026-12-22 | `frontend/src/components/work-guides/GuideForm.tsx` · `frontend/src/components/editor/layout.ts` · `docs/screens/documents-edit.md` |
+| D-303 | 문서 작성·수정 화면은 편집기가 본문이다 — 위 막대(뒤로·저장 상태·취소·저장)·툴바·속성 패널을 화면 위에 붙이고 속성은 오른쪽 패널(자주 쓰는 것만, 나머지 「더보기」)에 둔다. 저장 전 입력은 브라우저에 임시 저장하고, 저장하지 않고 나가면 확인한다(BrowserRouter 라 앱 내 링크 차단은 위 막대 링크만 — 나머지는 임시 저장본으로 되살린다). 위 막대에는 위치 경로(문서 관리 › 상위 문서들)를 둔다. 두 단이라 본문 컨테이너는 `hub` 에 최대 폭 제한을 풀어 쓰고 본문 줄은 `max-w-5xl`, 속성 패널은 w-60 | 유효 | 2026-12-22 | `frontend/src/components/work-guides/GuideForm.tsx` · `frontend/src/components/editor/layout.ts` · `docs/screens/documents-edit.md` |
+| D-304 | SSH 비밀번호는 로그인 세션 동안만 보관해 자동 입력한다 — 로그인 비밀번호가 아니라 세션에서 **처음 접속에 성공한 SSH 계정** 하나를, Redis 에 AES-256-GCM 암호문으로 둔다. 키는 브라우저 HttpOnly 쿠키 + `SECRET_KEY` 라 서버 쪽 유출만으로는 풀리지 않는다. 평문은 브라우저로 돌려주지 않고, 등록된 서버(또는 이 세션에서 성공한 서버)에만 쓰며, 거부된 서버에는 다시 시도하지 않는다. 로그아웃·비밀번호 변경 때 지운다. 개인키는 보관하지 않는다. DB·params·브라우저 저장소 저장 금지(D-176)는 그대로 | 유효 | 2026-12-22 | `backend/app/services/ssh_session.py` · `frontend/src/hooks/useSshLogin.ts` |
+| D-305 | K8S 를 첫 화면부터 **운영**(`/manager`)과 **점검**(`/inspect`)으로 나누고, 둘 다 지역(ZONE) → 클러스터 순서로 들어간다 — 클러스터 화면도 주소와 탭이 갈리고 옛 점검 주소는 새 주소로 넘어간다. 지역은 클러스터의 `region`(목록은 설정에서 관리), 지역이 하나뿐이면 지역 단계를 건너뛴다. 접힌 레일은 hover 에 이름 상자, 클릭에 하위 목록 (v2.13.0 변경 기록에는 옛 번호 D-303 으로 남아 있다) | 유효 | 2026-12-22 | `docs/screens/inspect.md` · `docs/screens/shell.md` · `frontend/src/lib/clusterHref.ts` · `frontend/src/lib/zones.ts` |

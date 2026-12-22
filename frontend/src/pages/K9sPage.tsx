@@ -27,6 +27,7 @@ import { etcdctlApi, type EtcdMasterCandidate } from '@/services/api';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 const POPUP_BLOCKED_MSG = '팝업이 차단되었습니다. 브라우저에서 이 사이트의 팝업을 허용한 뒤 다시 시도하세요.';
 /** 클러스터별로 기억하는 접속 입력값 — 비밀번호·개인키는 절대 넣지 않는다(비저장 원칙). */
@@ -50,7 +51,7 @@ const HANDOFF_FAILED_MSG = '새 창에 접속 정보를 전달하지 못했습�
 /**
  * k9s 콘솔 — 클러스터 컨트롤 플레인 서버에 내장된 `k9s` 를 SSH 로 실행해 웹 터미널로
  * 스트리밍한다. 좌측 ClusterSidebar(iconOnly) 로 클러스터를 고르고, 대상/인증을 입력한 뒤
- * "연결"하면 K9sTerminal(xterm) 이 열린다. SSH 인증정보는 이 세션에만 쓰이고 저장되지 않는다.
+ * "연결"하면 K9sTerminal(xterm) 이 열린다. SSH 계정은 `useSshLogin` 이 자동 입력한다.
  *
  * 보호 레벨(운영레벨 `guarded`, Settings ▸ 운영레벨) 클러스터는 읽기 전용(`--readonly`)이
  * 기본으로 켜지고(끌 때 확인), 연결 전에 대상·계정·읽기 전용 여부를 한 번 더 확인한다.
@@ -87,9 +88,8 @@ export function K9sPage() {
   const [selectedMasterName, setSelectedMasterName] = useState('');
   const [customHost, setCustomHost] = useState('');
   const [portText, setPortText] = useState('22');
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword, resetPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [namespace, setNamespace] = useState('');
   const [readonly, setReadonly] = useState(false);
@@ -130,12 +130,12 @@ export function K9sPage() {
     const r = loadRemembered(clusterId);
     setSelectedMasterName(r.selectedMasterName ?? '');
     setCustomHost(r.customHost ?? '');
-    setUsername(r.username ?? 'root');
+    setUsername(r.username ?? null);
     setPortText(r.port ?? '22');
     setAuthMode(r.authMode ?? 'password');
     setNamespace(r.namespace ?? '');
     setAdvancedOpen((r.port ?? '22') !== '22' || !!r.namespace);
-  }, [clusterId]);
+  }, [clusterId, setUsername]);
 
   // 첫 후보 자동선택
   useEffect(() => {
@@ -169,7 +169,7 @@ export function K9sPage() {
     setConnectError('');
     setSession(null);
     setTermStatus(null);
-    setPassword('');
+    resetPassword();
     setPrivateKey('');
     setRetryParams(null);
     setPopoutMsg('');
@@ -422,7 +422,7 @@ export function K9sPage() {
                   setSession(null); setTermStatus(null);
                   runHandleRef.current?.end();
                   // 세션이 끝나면 비밀은 더 필요 없다 — 메모리에서도 비운다.
-                  setPassword(''); setPrivateKey('');
+                  resetPassword(); setPrivateKey('');
                 }}
                 onPopOut={popOutSession}
                 onStatusChange={setTermStatus}

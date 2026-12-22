@@ -16,6 +16,8 @@ import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH, LEVEL_TEXT } from '@/components/m
 import type {
   InspectorArea, InspectorExecutor, InspectorItem, InspectorNodeHit, InspectorResult, InspectorRun, InspectorStatus, InspectorStep,
 } from '@/types';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 import {
   AREAS, AREA_LABEL, EXECUTORS, EX_LABEL, INPUT, LABEL, LAYOUT, ROW, STATUS_LABEL, STATUS_LEVEL, STATUS_RANK, TABLE, fmtTime, targetLabel,
 } from './inspectorMeta';
@@ -152,7 +154,8 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
   const setGroups = (g: string[]) => setParams({ groups: g.join(',') || null });
   const [areaOff, setAreaOff] = useState<Set<InspectorArea>>(new Set());
   const [exOff, setExOff] = useState<Set<InspectorExecutor>>(new Set());
-  const [ssh, setSsh] = useState({ username: 'root', port: 22, secret: '', keyMode: false, useSudo: true });
+  const [ssh, setSsh] = useState({ port: 22, privateKey: '', keyMode: false, useSudo: true });
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [q, setQ] = useState('');
   const [showOk, setShowOk] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -196,8 +199,8 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
     setShowOk(false);
     const ac = new AbortController();
     abortRef.current = ac;
-    const sshBody = needsSsh && ssh.secret
-      ? { username: ssh.username, port: ssh.port, useSudo: ssh.useSudo, ...(ssh.keyMode ? { privateKey: ssh.secret } : { password: ssh.secret }) }
+    const sshBody = needsSsh && (ssh.keyMode ? ssh.privateKey : password)
+      ? { username, port: ssh.port, useSudo: ssh.useSudo, ...(ssh.keyMode ? { privateKey: ssh.privateKey } : { password }) }
       : null;
     const title = `${clusterName} 인스펙터 실행`;
     const res = await streamLogged<{ run: InspectorRun }>(runLog, {
@@ -366,16 +369,16 @@ export function RunTab({ clusterId, clusterName }: { clusterId: string; clusterN
           </div>
           {needsSsh && (
             <fieldset className="space-y-1.5" disabled={running}>
-              <legend className={LABEL}>SSH 접속 <InfoHint text="Bash·Ansible 실행기용. 이 요청에만 싣고 저장하지 않습니다. 비우면 해당 항목은 「수집 실패」." /></legend>
+              <legend className={LABEL}>SSH 접속 <InfoHint text={`Bash·Ansible 실행기용. ${SSH_KEEP_NOTE} 비우면 해당 항목은 「수집 실패」.`} /></legend>
               <div className="grid grid-cols-[1fr_72px] gap-1.5">
-                <input className={INPUT} value={ssh.username} onChange={(e) => setSsh({ ...ssh, username: e.target.value })} aria-label="SSH 계정" autoComplete="username" />
+                <input className={INPUT} value={username} onChange={(e) => setUsername(e.target.value)} aria-label="SSH 계정" autoComplete="username" />
                 <input className={INPUT} type="number" min={1} max={65535} value={ssh.port} onChange={(e) => setSsh({ ...ssh, port: Number(e.target.value) || 22 })} aria-label="SSH 포트" />
               </div>
-              <SegTabs label="인증" value={ssh.keyMode ? 'key' : 'pw'} onChange={(v) => setSsh({ ...ssh, keyMode: v === 'key', secret: '' })}
+              <SegTabs label="인증" value={ssh.keyMode ? 'key' : 'pw'} onChange={(v) => setSsh({ ...ssh, keyMode: v === 'key' })}
                 options={[['pw', '비밀번호'], ['key', '개인 키']] as const} />
               {ssh.keyMode
-                ? <textarea className="w-full rounded-xl border border-border bg-background p-2 font-mono text-xs" rows={3} value={ssh.secret} onChange={(e) => setSsh({ ...ssh, secret: e.target.value })} aria-label="개인 키" spellCheck={false} />
-                : <input className={INPUT} type="password" value={ssh.secret} onChange={(e) => setSsh({ ...ssh, secret: e.target.value })} aria-label="SSH 비밀번호" autoComplete="current-password" />}
+                ? <textarea className="w-full rounded-xl border border-border bg-background p-2 font-mono text-xs" rows={3} value={ssh.privateKey} onChange={(e) => setSsh({ ...ssh, privateKey: e.target.value })} aria-label="개인 키" spellCheck={false} />
+                : <input className={INPUT} type="password" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="SSH 비밀번호" autoComplete="current-password" />}
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ssh.useSudo} onChange={(e) => setSsh({ ...ssh, useSudo: e.target.checked })} className="accent-primary" />sudo</label>
             </fieldset>
           )}

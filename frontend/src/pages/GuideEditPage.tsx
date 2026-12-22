@@ -71,7 +71,7 @@ export function GuideEditPage() {
 
   return (
     // 문서 작성은 편집기 + 속성 패널 두 단이라 문서 폭(doc) 대신 허브 폭을 쓰고, 위 막대가 맨 위에 붙도록 위 여백을 뺀다.
-    // 왼쪽 사이드바와 본문 사이는 허브보다 조금 넓게 두고, 넓은 화면에서도 폭을 막지 않는다(D-304).
+    // 왼쪽 사이드바와 본문 사이는 허브보다 조금 넓게 두고, 넓은 화면에서도 폭을 막지 않는다(D-303).
     <PageShell density="hub" className="max-w-none px-8 pt-0">
       <GuideForm
         key={guide?.id ?? 'new'}

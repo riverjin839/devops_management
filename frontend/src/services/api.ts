@@ -202,6 +202,9 @@ export const authApi = {
   me: () => api.get<AuthUser>('/auth/me'),
   /** 슬라이딩 재발급 — 만료 전 토큰을 새 토큰으로(로그인 시각 유지, SESSION_MAX_HOURS 넘으면 401). */
   refresh: () => api.post<LoginResponse>('/auth/refresh'),
+  /** 이 세션에 보관된 SSH 계정 이름 — 비밀번호는 오지 않는다. 보관용 키 쿠키도 여기서 받는다. */
+  openSshSession: () => api.post<{ username: string | null }>('/auth/ssh-session'),
+  forgetSshSession: () => api.delete('/auth/ssh-session'),
   changeMyPassword: (currentPassword: string, newPassword: string) =>
     api.post<AuthUser>('/auth/me/password', { currentPassword, newPassword }),
   listUsers: () => api.get<AuthUser[]>('/auth/users'),

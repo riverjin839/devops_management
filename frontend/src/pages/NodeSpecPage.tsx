@@ -39,6 +39,7 @@ import { NodeSpecPasteModal } from '@/components/node-specs/NodeSpecPasteModal';
 import { EXPORT_COLUMNS, NODE_SPEC_COLUMNS, serializeCellValue } from '@/components/node-specs/columns';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 // 토큰 기반 — 테마 7종에서 깨지지 않도록 emerald/sky/amber/slate 고정 팔레트 대신
 // --status-* 토큰을 쓴다. dot 색을 배지 클래스 문자열에서 split(' ')[0] 으로 뽑아내던
@@ -232,8 +233,7 @@ export function NodeSpecPage() {
   const [pasteOpen, setPasteOpen] = useState(false);
   const [hostFactsOpen, setHostFactsOpen] = useState(false);
   const [collectingFacts, setCollectingFacts] = useState(false);
-  const [sshUser, setSshUser] = useState('root');
-  const [sshPassword, setSshPassword] = useState('');
+  const { username: sshUser, setUsername: setSshUser, password: sshPassword, setPassword: setSshPassword } = useSshLogin();
   const [sshPrivateKey, setSshPrivateKey] = useState('');
   const [hostList, setHostList] = useState('');
   const [useSudo, setUseSudo] = useState(false);

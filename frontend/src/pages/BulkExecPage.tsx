@@ -41,6 +41,7 @@ import { formatApiError, cn } from '@/lib/utils';
 import { judgeCommand, type CommandVerdict } from '@/lib/dangerCommand';
 import type { ScriptLanguage } from '@/types';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 /** 권한 부족(403)만 토스트로 알린다 — 그 밖의 실패는 실행 로그의 error 줄과 실행 바의 알림 한 곳으로 모은다(§12.6.1). */
 function toastForbidden(toast: ReturnType<typeof useToast>, title: string, error: unknown) {
@@ -143,10 +144,9 @@ export function BulkExecPage() {
 
   // 실행 구성
   const [action, setAction] = useState<Action>('ssh');
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [command, setCommand] = useState('');
   const [language, setLanguage] = useState<ScriptLanguage>('bash');
