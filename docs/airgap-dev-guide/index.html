@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEP 폐쇄망 개발 가이드</title>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body class="guide">
+<nav aria-label="목차"><a href="#rules">1. 원칙</a><a href="#arch">2. 아키텍처</a><a href="#boundary">3. 코어와 사내 코드의 경계</a><a href="#setup">4. 처음 한 번 — 반입과 저장소 만들기</a><a href="#setup-export" class=sub>4.1 외부망 PC 에서 묶기</a><a href="#setup-repo" class=sub>4.2 사내 저장소 만들기</a><a href="#setup-guard" class=sub>4.3 유출 차단을 켜고 올리기</a><a href="#setup-image" class=sub>4.4 이미지 올리기</a><a href="#dev">5. 개발 환경</a><a href="#api">6. API 개발</a><a href="#api-model" class=sub>6.1 모델</a><a href="#api-router" class=sub>6.2 라우터</a><a href="#api-auth" class=sub>6.3 권한</a><a href="#api-rule" class=sub>6.4 코드 규칙</a><a href="#api-front" class=sub>6.5 화면</a><a href="#api-celery" class=sub>6.6 예약 작업</a><a href="#api-test" class=sub>6.7 확인하고 MR 올리기</a><a href="#api-list">7. API 목록</a><a href="#deploy">8. K8S 배포</a><a href="#deploy-first" class=sub>8.1 처음 설치</a><a href="#deploy-re" class=sub>8.2 소스를 고친 뒤 재배포</a><a href="#deploy-check" class=sub>8.3 확인</a><a href="#deploy-rollback" class=sub>8.4 백업과 롤백</a><a href="#deploy-trouble" class=sub>8.5 안 될 때</a><a href="#sync">9. 외부 업데이트 반영</a><a href="#sync-do" class=sub>9.1 순서</a><a href="#sync-fix" class=sub>9.2 걸렸을 때</a><a href="#sync-core" class=sub>9.3 코어를 급히 고쳐야 할 때</a><a href="#sync-proof" class=sub>9.4 실제로 겹치지 않는지 재 본 결과</a><a href="#leak">10. 유출 방지</a><a href="#verified">11. 이 가이드의 검증 범위</a></nav>
+<main>
+<h1>PEP 폐쇄망 개발 가이드</h1>
+<p class="meta">기준 버전 v2.11.0 · 대상: 폐쇄망 안에서 PEP 를 추가 개발하고 K8S 에 배포하는 개발자 · <a href="api-reference.html">API 목록</a></p>
+
+<h2 id="rules">1. 원칙</h2>
+<ol>
+<li><b>안에서 만든 것은 밖으로 나가지 않는다.</b> 코드뿐 아니라 패치, 로그, 화면 캡처, DB 백업도 같다.</li>
+<li><b>밖의 코드는 릴리스 단위로만 들어온다.</b> 태그 하나를 파일로 묶어 반입하고, 안에서 병합한다.</li>
+<li><b>사내 코드는 정해진 네 경로에만 둔다.</b> 외부 저장소가 쓰지 않는 경로라서 외부가 업데이트돼도 겹치지 않는다.</li>
+</ol>
+<p>셋째 원칙이 이 문서의 핵심이다. 외부 파일(이하 <b>코어</b>)을 직접 고치면 업데이트 때마다 충돌이 난다. 그래서 코어 수정은 <code>frontend/src/App.tsx</code> 두 줄로 끝내고, 나머지는 전부 바깥에서 덧붙인다.</p>
+<p>필요한 파일은 이 문서 옆 <code>kit/</code> 폴더에 모두 있다. 아래 본문에 실린 코드는 그 사본이며, 다르면 <code>kit/</code> 가 맞다.</p>
+
+<h2 id="arch">2. 아키텍처</h2>
+<figure class="dia"><a href="diagrams/01-runtime.svg"><img src="diagrams/01-runtime.svg" alt="실행 구조 — 누르면 크게 열린다"></a><figcaption>실행 구조 — 누르면 크게 열린다</figcaption></figure>
+<div class="scroll"><table><tr><th>구성</th><th>하는 일</th><th>소스</th></tr><tr><td>frontend</td><td>nginx 가 React 화면을 내려주고 <code>/api</code> 를 backend 로 넘긴다. K8S 에서는 이미지 안의 nginx.conf 가 아니라 ConfigMap 이 쓰인다</td><td><code>frontend/src</code><br><code>deploy/k8s/base/frontend</code></td></tr><tr><td>backend</td><td>FastAPI. 기동할 때 테이블을 만들고 빠진 컬럼을 채운 뒤 요청을 받는다</td><td><code>backend/app</code></td></tr><tr><td>celery-worker</td><td>점검·배치 실행. 대상 클러스터에 kubectl·SSH 로 접속한다</td><td><code>backend/app/tasks</code></td></tr><tr><td>celery-worker-llm</td><td>오래 걸리는 LLM 작업 전용 큐</td><td>같은 이미지</td></tr><tr><td>celery-beat</td><td>예약 작업을 Redis 큐에 넣는다. 반드시 1개만 띄운다</td><td><code>backend/app/celery_app.py</code></td></tr><tr><td>PostgreSQL</td><td>모든 데이터. <b>pgvector 확장이 있어야 한다</b></td><td><code>backend/app/models</code></td></tr><tr><td>Redis</td><td>Celery 브로커·결과·캐시</td><td>—</td></tr></table></div>
+<p>백엔드 코드는 <b>라우터</b>(<code>app/routers</code>, 요청·권한) → <b>서비스</b>(<code>app/services</code>, 업무 로직·외부 연동) → <b>모델</b>(<code>app/models</code>, 테이블) 순으로 부른다. 기능에서 파일을 찾을 때는 저장소 루트의 <code>CODE_MAP.md</code>, 화면에서 찾을 때는 <code>docs/SCREENS.md</code> 를 본다.</p>
+
+<h2 id="boundary">3. 코어와 사내 코드의 경계</h2>
+<figure class="dia"><a href="diagrams/02-boundary.svg"><img src="diagrams/02-boundary.svg" alt="사내 코드가 코어에 닿는 지점"></a><figcaption>사내 코드가 코어에 닿는 지점</figcaption></figure>
+<div class="scroll"><table><tr><th>경로</th><th>내용</th><th>코어와 만나는 방법</th></tr><tr><td><code>backend/internal/</code></td><td>사내 API·모델·예약 작업·테스트</td><td><code>internal.asgi:app</code> 이 코어 앱을 불러와 라우터만 더한다. 코어 기능은 <code>core.py</code> 한 파일로만 가져온다</td></tr><tr><td><code>frontend/src/internal/</code></td><td>사내 화면·메뉴</td><td><code>App.tsx</code> 두 줄(import, 라우트 묶음). 메뉴는 실행 중에 더한다</td></tr><tr><td><code>deploy/internal/</code></td><td>사내 배포 정의</td><td><code>deploy/k8s/base</code> 위에 사내 값만 얹는다</td></tr><tr><td><code>internal/</code></td><td>스크립트, Dockerfile, CI, 외부 버전 기록</td><td>—</td></tr></table></div>
+<h3>지킬 규칙</h3>
+<ul>
+<li>사내 테이블 이름은 <code>int_</code> 로 시작한다. 코어 테이블에 외래 키를 걸거나 컬럼을 더하지 않는다. 코어 행은 id 값으로만 가리킨다.</li>
+<li>사내 API 는 <code>/api/v1/internal/…</code>, 사내 화면은 <code>/internal/…</code> 아래에 둔다.</li>
+<li><code>backend/internal</code> 안에서 <code>app.…</code> 을 직접 import 하지 않는다. 필요한 이름은 <code>core.py</code> 에 더한다. 코어가 바뀌면 이 파일만 고치면 된다.</li>
+<li>코어를 꼭 고쳐야 하면 파일 경로를 <code>internal/core-patches.txt</code> 에 적는다. 적지 않으면 검사에서 막힌다.</li>
+</ul>
+<p>규칙은 <code>internal/scripts/check-boundary.sh</code> 가 검사한다. 모든 MR 과 외부 버전 병합 뒤에 돌린다.</p>
+<details class="code"><summary>kit/internal/scripts/check-boundary.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
+# 코어/사내 경계 검사 — 병합 뒤와 모든 MR 에서 돌린다. 하나라도 어긋나면 종료 코드 1.
+set -euo pipefail
+cd &quot;$(git rev-parse --show-toplevel)&quot;
+
+REGISTRY=&quot;${REGISTRY:-registry.corp.example}&quot;
+BASE=&quot;upstream/v$(cat internal/UPSTREAM_VERSION)&quot;
+OWN=&#x27;^(internal|backend/internal|frontend/src/internal|deploy/internal)/&#x27;
+fail=0
+err() { echo &quot;실패: $*&quot; &gt;&amp;2; fail=1; }
+
+git merge-base --is-ancestor &quot;$BASE&quot; HEAD || err &quot;$BASE 가 현재 브랜치에 병합돼 있지 않다&quot;
+
+# 1) 외부가 사내 전용 경로를 쓰기 시작했는가
+taken=&quot;$(git ls-tree -r --name-only &quot;$BASE&quot; | grep -E &quot;$OWN&quot; || true)&quot;
+[ -z &quot;$taken&quot; ] || err &quot;외부 버전에 사내 전용 경로가 생겼다:&quot;$&#x27;\n&#x27;&quot;$taken&quot;
+
+# 2) 목록에 없는 코어 파일을 고쳤는가
+changed=&quot;$(git diff --name-only &quot;$BASE&quot; HEAD | grep -vE &quot;$OWN&quot; || true)&quot;
+extra=&quot;$(comm -23 &lt;(sort &lt;&lt;&lt;&quot;$changed&quot;) &lt;(grep -v &#x27;^#&#x27; internal/core-patches.txt | sort) | sed &#x27;/^$/d&#x27;)&quot;
+[ -z &quot;$extra&quot; ] || err &quot;core-patches.txt 에 없는 코어 변경:&quot;$&#x27;\n&#x27;&quot;$extra&quot;
+
+# 3) 프론트 접점 두 줄이 살아 있는가
+grep -q &quot;@/internal/routes&quot; frontend/src/App.tsx &amp;&amp; grep -q &quot;{internalRoutes}&quot; frontend/src/App.tsx \
+  || err &quot;frontend/src/App.tsx 의 사내 라우트 접점이 사라졌다&quot;
+
+# 4) 사내 백엔드가 core.py 를 거치지 않고 app.* 를 직접 쓰는가
+direct=&quot;$(grep -rnE &#x27;^\s*(from|import) app(\.|\s)&#x27; backend/internal --include=&#x27;*.py&#x27; | grep -vE &#x27;/(core|asgi)\.py:&#x27; || true)&quot;
+[ -z &quot;$direct&quot; ] || err &quot;app.* 직접 import (core.py 를 거칠 것):&quot;$&#x27;\n&#x27;&quot;$direct&quot;
+
+# 5) 배포 정의가 렌더링되고, 모든 이미지가 사내 레지스트리를 가리키는가
+rendered=&quot;$(kubectl kustomize deploy/internal)&quot; || { err &quot;kustomize 렌더링 실패&quot;; rendered=&quot;&quot;; }
+outside=&quot;$(grep -E &#x27;^\s*-?\s*image:&#x27; &lt;&lt;&lt;&quot;$rendered&quot; | grep -v &quot;$REGISTRY/&quot; || true)&quot;
+[ -z &quot;$outside&quot; ] || err &quot;사내 레지스트리가 아닌 이미지:&quot;$&#x27;\n&#x27;&quot;$outside&quot;
+
+# 6) 배포에 쓰는 이미지가 반입 목록에 있는가 — 외부 업데이트로 새 이미지·새 태그가 생기면 여기서 걸린다
+missing=&quot;$(grep -oE &quot;$REGISTRY/[^\&quot; ]+&quot; &lt;&lt;&lt;&quot;$rendered&quot; | sed &quot;s#^$REGISTRY/##&quot; | grep -vE &#x27;^pep/(backend|frontend):&#x27; | sort -u \
+  | while read -r i; do grep -qE &quot; $i\$&quot; internal/images.txt || echo &quot;$i&quot;; done)&quot;
+[ -z &quot;$missing&quot; ] || err &quot;internal/images.txt 에 없는 이미지:&quot;$&#x27;\n&#x27;&quot;$missing&quot;
+
+# 7) CI 가 같은 외부 버전의 이미지를 쓰는가
+grep -q &quot;UPSTREAM: \&quot;$(cat internal/UPSTREAM_VERSION)\&quot;&quot; internal/ci/.gitlab-ci.yml || err &quot;.gitlab-ci.yml 의 UPSTREAM 이 UPSTREAM_VERSION 과 다르다&quot;
+
+[ &quot;$fail&quot; = 0 ] &amp;&amp; echo &quot;경계 검사 통과 ($BASE)&quot;
+exit &quot;$fail&quot;</pre></details>
+
+<h2 id="setup">4. 처음 한 번 — 반입과 저장소 만들기</h2>
+<p>아래 예시 주소 세 개를 실제 사내 주소로 바꿔 읽는다. Git <code>gitlab.corp.example</code>, 이미지 레지스트리 <code>registry.corp.example</code>, 패키지 저장소 <code>nexus.corp.example</code>.</p>
+
+<h3 id="setup-export">4.1 외부망 PC 에서 묶기</h3>
+<p>필요한 것: git, docker, 디스크 여유 20GB. 방화벽을 연다면 github.com, ghcr.io, pkg-containers.githubusercontent.com, Docker Hub, registry.k8s.io, registry.npmjs.org, pypi.org 이 필요하다. 이 PC 에는 사내 코드를 두지 않는다.</p>
+<figure class="code"><figcaption>외부망 PC<button type="button">복사</button></figcaption><pre>git clone https://github.com/riverjin839/devops_management.git &amp;&amp; cd devops_management
+VER=2.11.1        # 이 가이드가 들어 있는 릴리스 이상
+docs/airgap-dev-guide/kit/internal/scripts/export-release.sh $VER</pre></figure>
+<p><code>release-$VER/</code> 에 소스 번들, 이미지 묶음, 체크섬이 생긴다. 이 폴더를 반입 절차에 따라 안으로 옮긴다.</p>
+<details class="code"><summary>kit/internal/scripts/export-release.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
+# [외부망 PC] 외부 릴리스 한 벌(소스 번들 + 이미지)을 반입용 폴더로 묶는다. 사내 코드는 다루지 않는다.
+#   외부 저장소 clone 안에서:  docs/airgap-dev-guide/kit/internal/scripts/export-release.sh &lt;버전&gt; [사내가 이미 가진 버전]
+set -euo pipefail
+KIT=&quot;$(cd &quot;$(dirname &quot;$0&quot;)/../..&quot; &amp;&amp; pwd)&quot;
+cd &quot;$(git rev-parse --show-toplevel)&quot;
+
+VER=&quot;${1:?외부 릴리스 버전을 넣는다 (예: 2.12.0)}&quot;
+PREV=&quot;${2:-}&quot;
+OUT=&quot;release-$VER&quot;
+CTR=&quot;${CTR_CLI:-docker}&quot;
+PLATFORM=&quot;${PLATFORM:-linux/amd64}&quot;
+ctx=&quot;$(mktemp -d)&quot;; trap &#x27;rm -rf &quot;$ctx&quot;&#x27; EXIT
+mkdir &quot;$OUT&quot;
+
+git fetch origin --tags
+git bundle create &quot;$OUT/source.bundle&quot; &quot;${PREV:+v$PREV..}v$VER&quot;
+
+mapfile -t images &lt; &lt;(grep -vE &#x27;^(#|$)&#x27; &quot;$KIT/internal/images.txt&quot; | sed &quot;s/@UP@/$VER/g&quot; | cut -d&#x27; &#x27; -f1)
+for i in &quot;${images[@]}&quot;; do &quot;$CTR&quot; pull --platform &quot;$PLATFORM&quot; &quot;$i&quot;; done
+
+# 사내 빌드·테스트가 인터넷 없이 되도록 npm 패키지와 pytest 를 담은 이미지를 여기서 만든다.
+git archive &quot;v$VER&quot; frontend/package.json frontend/package-lock.json | tar -x -C &quot;$ctx&quot;
+&quot;$CTR&quot; build --platform &quot;$PLATFORM&quot; -t &quot;pep-build/frontend-deps:$VER&quot; -f &quot;$KIT/internal/docker/frontend-deps.Dockerfile&quot; &quot;$ctx/frontend&quot;
+&quot;$CTR&quot; build --platform &quot;$PLATFORM&quot; -t &quot;pep-build/backend-test:$VER&quot; -f &quot;$KIT/internal/docker/backend-test.Dockerfile&quot; \
+  --build-arg BASE_IMAGE=&quot;$(grep -oE &#x27;^[^ #]+/backend:&#x27; &quot;$KIT/internal/images.txt&quot;)$VER&quot; &quot;$ctx&quot;
+
+&quot;$CTR&quot; save &quot;${images[@]}&quot; &quot;pep-build/frontend-deps:$VER&quot; &quot;pep-build/backend-test:$VER&quot; | gzip &gt; &quot;$OUT/images.tar.gz&quot;
+(cd &quot;$OUT&quot; &amp;&amp; sha256sum source.bundle images.tar.gz &gt; SHA256SUMS)
+ls -lh &quot;$OUT&quot;</pre></details>
+<details class="code"><summary>kit/internal/images.txt<button type="button">복사</button></summary><pre># 반입할 이미지 — &lt;외부 이름&gt; &lt;사내 레지스트리 안의 이름&gt;.  @UP@ 는 외부 릴리스 버전으로 바뀐다.
+# 외부 업데이트로 배포 정의에 새 이미지가 생기면 check-boundary.sh 가 여기 없다고 알려 준다.
+ghcr.io/riverjin839/devops_management/backend:@UP@ upstream/backend:@UP@
+ghcr.io/riverjin839/devops_management/frontend:@UP@ upstream/frontend:@UP@
+ghcr.io/riverjin839/devops_management/postgres-pgvector:pg15 pep/postgres-pgvector:pg15
+ghcr.io/riverjin839/devops_management/node-agent:@UP@ upstream/node-agent:@UP@
+redis:7-alpine library/redis:7-alpine
+prom/prometheus:v2.51.0 prom/prometheus:v2.51.0
+prom/node-exporter:v1.7.0 prom/node-exporter:v1.7.0
+prom/blackbox-exporter:v0.25.0 prom/blackbox-exporter:v0.25.0
+grafana/grafana:10.4.0 grafana/grafana:10.4.0
+grafana/grafana-image-renderer:latest grafana/grafana-image-renderer:latest
+registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics/kube-state-metrics:v2.12.0
+# 공개 pull 이 안 된 이미지 — 구했으면 주석을 풀고 kustomization.yaml 의 replicas 0 패치에서 뺀다.
+# bitnami/kubewatch:latest bitnami/kubewatch:latest
+# ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder:7b pep/ollama-qwen2.5-coder:7b</pre></details>
+
+<h3 id="setup-repo">4.2 사내 저장소 만들기</h3>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=2.11.1; MEDIA=/media/release-$VER
+(cd $MEDIA &amp;&amp; sha256sum -c SHA256SUMS)
+
+git init -b main pep &amp;&amp; cd pep
+git fetch --no-tags $MEDIA/source.bundle &quot;refs/tags/v$VER:refs/tags/upstream/v$VER&quot;
+git reset --hard upstream/v$VER
+
+# 사내 경로 추가
+cp -r docs/airgap-dev-guide/kit/. .
+echo $VER &gt; internal/UPSTREAM_VERSION
+sed -i &quot;s/UPSTREAM: \&quot;.*\&quot;/UPSTREAM: \&quot;$VER\&quot;/&quot; internal/ci/.gitlab-ci.yml
+
+# 코어 접점 두 줄
+sed -i &quot;1i import { internalRoutes } from &#x27;@/internal/routes&#x27;; // 사내 확장&quot; frontend/src/App.tsx
+sed -i &#x27;s|^\( *\)&lt;Route path=&quot;\*&quot; element={&lt;Navigate to=&quot;/&quot; replace /&gt;} /&gt;|\1{internalRoutes}\n&amp;|&#x27; frontend/src/App.tsx
+git diff frontend/src/App.tsx      # 정확히 두 줄이 늘어야 한다
+
+# 예시 주소를 실제 주소로
+grep -rl &#x27;corp\.example&#x27; internal backend/internal deploy/internal | xargs sed -i \
+  -e &#x27;s/registry\.corp\.example/&lt;사내 레지스트리&gt;/g&#x27; \
+  -e &#x27;s/gitlab\.corp\.example/&lt;사내 Git&gt;/g&#x27; \
+  -e &#x27;s/nexus\.corp\.example/&lt;사내 Nexus&gt;/g&#x27;</pre></figure>
+<p>외부 태그는 <code>upstream/v…</code> 이름으로 받는다. 사내 태그와 섞이지 않고, 어느 외부 버전 위에 있는지 항상 비교할 수 있다.</p>
+
+<h3 id="setup-guard">4.3 유출 차단을 켜고 올리기</h3>
+<figure class="code"><figcaption>사내 개발 PC (개발자마다 한 번)<button type="button">복사</button></figcaption><pre>git config --global url.&quot;file:///push-disabled/&quot;.pushInsteadOf &quot;https://github.com/&quot;
+git config --global --add url.&quot;file:///push-disabled/&quot;.pushInsteadOf &quot;git@github.com:&quot;
+git config core.hooksPath internal/hooks      # 사내 Git 이 아니면 push 거부
+git config rerere.enabled true                # 한 번 푼 충돌을 기억</pre></figure>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>git add -A &amp;&amp; git commit -m &quot;chore: 사내 확장 경로 추가&quot;
+internal/scripts/check-boundary.sh
+git remote add origin https://gitlab.corp.example/platform/pep.git
+git push -u origin main &amp;&amp; git push origin upstream/v$VER</pre></figure>
+<p>이 설정은 실수를 막는 장치다. 실제 차단은 네트워크 방화벽이 맡는다. 사내 Git 에서는 <code>main</code> 을 보호 브랜치로 두고, 미러링(push mirror) 기능을 끈다. 사내 Git 이 GitHub Enterprise 면 Actions 를 끈다. 외부용 자동 릴리스·배포 워크플로가 그대로 들어 있다.</p>
+
+<h3 id="setup-image">4.4 이미지 올리기</h3>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>docker login registry.corp.example
+internal/scripts/import-release.sh $VER $MEDIA</pre></figure>
+<p>GitLab 이면 Settings ▸ CI/CD ▸ General pipelines ▸ CI/CD configuration file 을 <code>internal/ci/.gitlab-ci.yml</code> 로 바꾼다. MR 마다 경계 검사와 테스트가 돈다.</p>
+<details class="code"><summary>kit/internal/scripts/import-release.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
+# [사내망] 반입한 폴더를 검증하고 소스는 upstream/v&lt;버전&gt; 태그로, 이미지는 사내 레지스트리로 올린다. 현재 브랜치는 건드리지 않는다.
+#   사용: internal/scripts/import-release.sh &lt;버전&gt; &lt;반입 폴더&gt;
+set -euo pipefail
+VER=&quot;${1:?버전}&quot;; DIR=&quot;$(cd &quot;${2:?반입 폴더}&quot; &amp;&amp; pwd)&quot;
+cd &quot;$(git rev-parse --show-toplevel)&quot;
+REGISTRY=&quot;${REGISTRY:-registry.corp.example}&quot;
+CTR=&quot;${CTR_CLI:-docker}&quot;
+
+(cd &quot;$DIR&quot; &amp;&amp; sha256sum -c SHA256SUMS)
+git bundle verify &quot;$DIR/source.bundle&quot;
+git fetch --no-tags &quot;$DIR/source.bundle&quot; &quot;refs/tags/v$VER:refs/tags/upstream/v$VER&quot;
+
+&quot;$CTR&quot; load -i &quot;$DIR/images.tar.gz&quot;
+{
+  grep -vE &#x27;^(#|$)&#x27; internal/images.txt | sed &quot;s/@UP@/$VER/g&quot;
+  echo &quot;pep-build/frontend-deps:$VER upstream/frontend-deps:$VER&quot;
+  echo &quot;pep-build/backend-test:$VER upstream/backend-test:$VER&quot;
+} | while read -r src dst; do
+  &quot;$CTR&quot; tag &quot;$src&quot; &quot;$REGISTRY/$dst&quot;
+  &quot;$CTR&quot; push &quot;$REGISTRY/$dst&quot; &lt;/dev/null
+done
+echo &quot;반입 완료: upstream/v$VER&quot;</pre></details>
+<details class="code"><summary>kit/internal/ci/.gitlab-ci.yml<button type="button">복사</button></summary><pre># GitLab ▸ Settings ▸ CI/CD ▸ General ▸ CI/CD configuration file = internal/ci/.gitlab-ci.yml
+stages: [boundary, test]
+
+default:
+  tags: [pep]  # docker·kubectl 이 있는 사내 러너
+
+variables:
+  REGISTRY: registry.corp.example
+  UPSTREAM: &quot;2.11.0&quot;  # internal/UPSTREAM_VERSION 과 같아야 한다(boundary 가 검사)
+  GIT_DEPTH: &quot;0&quot;  # 경계 검사가 upstream 태그까지의 이력을 본다
+
+boundary:
+  stage: boundary
+  script:
+    - internal/scripts/check-boundary.sh
+
+backend:
+  stage: test
+  image: $REGISTRY/upstream/backend-test:$UPSTREAM
+  services:
+    - {name: &quot;$REGISTRY/pep/postgres-pgvector:pg15&quot;, alias: postgres}
+    - {name: &quot;$REGISTRY/library/redis:7-alpine&quot;, alias: redis}
+  variables:
+    POSTGRES_PASSWORD: postgres
+    POSTGRES_DB: k8s_monitor_test
+    DATABASE_URL: postgresql://postgres:postgres@postgres:5432/k8s_monitor_test
+    REDIS_URL: redis://redis:6379/0
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/0
+  script:
+    - cd backend
+    - pytest internal/tests -q
+    - pytest -q
+
+frontend:
+  stage: test
+  image: $REGISTRY/upstream/frontend-deps:$UPSTREAM
+  script:
+    - cd frontend
+    - ln -s /app/node_modules node_modules
+    - npm run lint
+    - npx tsc --noEmit
+    - npm run build</pre></details>
+
+<h2 id="dev">5. 개발 환경</h2>
+<p>반입한 이미지로 띄우고 소스는 마운트한다. pip·npm 설치가 없어 인터넷이 필요 없고, 저장하면 바로 반영된다.</p>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>export REGISTRY=registry.corp.example UPSTREAM=$(cat internal/UPSTREAM_VERSION)
+docker compose -f internal/dev/compose.yml up</pre></figure>
+<div class="scroll"><table><tr><th>주소</th><th>내용</th></tr><tr><td><code>http://localhost:5173</code></td><td>화면. 첫 로그인은 admin / admin 이고 바로 비밀번호를 바꾸게 한다</td></tr><tr><td><code>http://localhost:8000/docs</code></td><td>Swagger. 사내 API 는 internal 그룹에 보인다</td></tr></table></div>
+<p>celery worker 는 소스를 다시 읽지 않는다. 예약 작업을 고쳤으면 <code>docker compose -f internal/dev/compose.yml restart worker</code>.</p>
+<h3>브랜치</h3>
+<p><code>main</code> 에서 <code>feat/…</code>·<code>fix/…</code> 를 따고 MR 로 합친다. 외부 버전 병합은 <code>sync/v…</code> 브랜치에서만 하고, 기능 개발과 한 MR 에 섞지 않는다.</p>
+<h3>패키지를 더해야 할 때</h3>
+<ul>
+<li><b>파이썬</b>: <code>backend/internal/requirements.txt</code> 를 만들고 <code>internal/docker/backend.Dockerfile</code> 의 주석 줄을 푼다. 사내 PyPI 에서 받는다. 코어의 <code>requirements.txt</code> 는 고치지 않는다.</li>
+<li><b>npm</b>: 이미 들어 있는 것을 먼저 쓴다. 꼭 더해야 하면 <code>package.json</code>·<code>package-lock.json</code> 은 코어 파일이라 업데이트 때마다 충돌할 수 있다. 두 파일을 <code>core-patches.txt</code> 에 적고 <code>frontend-deps</code> 이미지를 사내 npm 저장소로 다시 빌드한다.</li>
+</ul>
+
+<h2 id="api">6. API 개발</h2>
+<figure class="dia"><a href="diagrams/05-api-request.svg"><img src="diagrams/05-api-request.svg" alt="사내 API 요청이 처리되는 순서"></a><figcaption>사내 API 요청이 처리되는 순서</figcaption></figure>
+<p>예제 「자산 메모」가 <code>kit/</code> 에 끝까지 들어 있다. 새 기능은 이 파일들을 복사해 이름을 바꾸는 것으로 시작한다.</p>
+<div class="scroll"><table><tr><th>순서</th><th>파일</th><th>할 일</th></tr><tr><td>1</td><td><code>backend/internal/models.py</code></td><td><code>int_</code> 테이블 추가</td></tr><tr><td>2</td><td><code>backend/internal/routers/&lt;기능&gt;.py</code></td><td>요청·응답 형식과 엔드포인트</td></tr><tr><td>3</td><td><code>backend/internal/asgi.py</code></td><td>import 한 줄, <code>for module in (…)</code> 에 추가</td></tr><tr><td>4</td><td><code>backend/internal/tests/</code></td><td>401(로그인 없음)·403(권한 부족)·정상 흐름</td></tr><tr><td>5</td><td><code>frontend/src/internal/&lt;기능&gt;Api.ts</code></td><td>TanStack Query 훅</td></tr><tr><td>6</td><td><code>frontend/src/internal/&lt;기능&gt;Page.tsx</code></td><td>화면</td></tr><tr><td>7</td><td><code>routes.tsx</code> · <code>register.ts</code></td><td>주소와 메뉴 이름</td></tr></table></div>
+
+<h3 id="api-model">6.1 모델</h3>
+<details class="code" open><summary>kit/backend/internal/models.py<button type="button">복사</button></summary><pre>import uuid
+from datetime import datetime
+
+from sqlalchemy import Column, DateTime, String, Text
+from sqlalchemy.dialects.postgresql import UUID
+
+from internal.core import Base
+
+
+class AssetNote(Base):
+    __tablename__ = &quot;int_asset_notes&quot;  # 사내 테이블은 int_ 로 시작한다
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # 코어 행은 FK 대신 값으로만 가리킨다 — 외부 업데이트가 코어 테이블을 바꾸거나 지워도 막지 않게.
+    cluster_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+    title = Column(String(200), nullable=False)
+    body = Column(Text, nullable=False, default=&quot;&quot;)
+    author = Column(String(128), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)</pre></details>
+<ul>
+<li>새 테이블은 다음 기동 때 자동으로 만들어진다. 마이그레이션 도구(Alembic)는 쓰지 않는다.</li>
+<li>이미 있는 테이블에 컬럼을 더하면 기동 때 <b>NULL 허용 컬럼으로</b> 채워진다. 그래서 새 컬럼은 <code>nullable=True</code> 로 선언하고 읽는 쪽에서 빈 값을 처리한다.</li>
+<li>형식 변경, 이름 변경, 삭제는 자동으로 되지 않는다. 새 컬럼을 더하고, 값을 옮기고, 다음 배포에서 옛 컬럼을 안 쓰는 순서로 나눈다. 이렇게 해야 롤백해도 앱이 뜬다.</li>
+<li>설정 화면의 백업에는 사내 테이블도 들어간다. 비밀번호 같은 값은 테이블에 그대로 두지 않는다.</li>
+</ul>
+
+<h3 id="api-router">6.2 라우터</h3>
+<details class="code" open><summary>kit/backend/internal/routers/asset_notes.py<button type="button">복사</button></summary><pre>import uuid
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from internal.core import User, get_db, require_operator
+from internal.models import AssetNote
+
+router = APIRouter(prefix=&quot;/asset-notes&quot;, tags=[&quot;internal&quot;])
+
+
+class AssetNoteIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    body: str = &quot;&quot;
+    cluster_id: uuid.UUID | None = None
+
+
+class AssetNoteOut(AssetNoteIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    author: str
+    created_at: datetime
+
+
+@router.get(&quot;&quot;, response_model=list[AssetNoteOut])
+def list_notes(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+):
+    return db.query(AssetNote).order_by(AssetNote.created_at.desc()).offset(offset).limit(limit).all()
+
+
+@router.post(&quot;&quot;, response_model=AssetNoteOut, status_code=status.HTTP_201_CREATED)
+def create_note(payload: AssetNoteIn, db: Session = Depends(get_db), user: User = Depends(require_operator)):
+    note = AssetNote(**payload.model_dump(), author=user.username)
+    db.add(note)
+    db.commit()
+    db.refresh(note)
+    return note
+
+
+@router.delete(&quot;/{note_id}&quot;, status_code=status.HTTP_204_NO_CONTENT)
+def delete_note(note_id: uuid.UUID, db: Session = Depends(get_db), _: User = Depends(require_operator)):
+    note = db.get(AssetNote, note_id)
+    if note is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, &quot;자산 메모를 찾을 수 없습니다.&quot;)
+    db.delete(note)
+    db.commit()</pre></details>
+<details class="code" open><summary>kit/backend/internal/asgi.py<button type="button">복사</button></summary><pre>&quot;&quot;&quot;사내 기동 진입점 — uvicorn internal.asgi:app
+
+코어 앱을 그대로 불러온 뒤 사내 라우터만 덧붙인다. app/main.py 는 고치지 않는다.
+모델은 lifespan(create_all) 전에 import 돼 있어야 테이블이 만들어진다 — 라우터가 모델을 import 하므로 충족된다.
+&quot;&quot;&quot;
+from app.main import app
+
+from internal.core import AUTH
+from internal.routers import asset_notes
+
+PREFIX = &quot;/api/v1/internal&quot;
+
+for module in (asset_notes,):
+    app.include_router(module.router, prefix=PREFIX, dependencies=AUTH)</pre></details>
+<details class="code"><summary>kit/backend/internal/core.py<button type="button">복사</button></summary><pre>&quot;&quot;&quot;코어(app.*) 접점 — 사내 코드는 app.* 를 직접 import 하지 않고 여기서만 가져온다.
+
+외부 업데이트로 코어 이름·위치가 바뀌면 이 파일 하나만 고친다.
+&quot;&quot;&quot;
+from fastapi import Depends
+
+from app.auth.deps import get_current_user, require_admin, require_operator
+from app.celery_app import celery_app
+from app.config import settings
+from app.database import Base, SessionLocal, get_db
+from app.models.user import User
+
+AUTH = [Depends(get_current_user)]
+
+__all__ = [
+    &quot;AUTH&quot;, &quot;Base&quot;, &quot;SessionLocal&quot;, &quot;User&quot;, &quot;celery_app&quot;, &quot;get_current_user&quot;,
+    &quot;get_db&quot;, &quot;require_admin&quot;, &quot;require_operator&quot;, &quot;settings&quot;,
+]</pre></details>
+
+<h3 id="api-auth">6.3 권한</h3>
+<div class="scroll"><table><tr><th>대상</th><th>방법</th></tr><tr><td>조회</td><td>아무것도 안 해도 로그인이 필요하다. <code>asgi.py</code> 가 모든 사내 라우터에 걸어 둔다</td></tr><tr><td>추가·수정·삭제·실행</td><td><code>_: User = Depends(require_operator)</code></td></tr><tr><td>설정·계정</td><td><code>_: User = Depends(require_admin)</code></td></tr><tr><td>특정 클러스터의 데이터</td><td>코어의 클러스터 접근 제한은 자동으로 적용되지 않는다. 필요하면 <code>app.auth.deps.enforce_cluster_access</code> 를 <code>core.py</code> 로 가져와 경로에 <code>{cluster_id}</code> 가 있는 라우터에 건다</td></tr></table></div>
+<p class="warn">설정 화면의 「화면별 접근 제어」는 사내 화면을 <b>메뉴에서 감출 뿐</b> 사내 API 를 막지 않는다. 막아야 하는 것은 반드시 위 표의 의존성으로 서버에서 막는다.</p>
+
+<h3 id="api-rule">6.4 코드 규칙</h3>
+<ul>
+<li>DB 만 쓰는 엔드포인트는 <code>def</code>, 외부 호출이 있으면 <code>async def</code> + <code>httpx.AsyncClient</code>. <code>async def</code> 안에서 동기 DB 호출이나 <code>subprocess</code> 를 쓰면 서버 전체가 멈춘다.</li>
+<li>외부 시스템 호출은 시간 제한을 두고, 실패하면 500 대신 상태와 사유를 돌려준다.</li>
+<li>목록은 <code>limit</code>·<code>offset</code> 을 받고 상한을 둔다.</li>
+<li>오류는 <code>HTTPException(404, "자산 메모를 찾을 수 없습니다.")</code> 처럼 화면에 그대로 보여도 되는 문장으로 쓴다.</li>
+<li>주소·네임스페이스처럼 환경마다 다른 값은 코드에 쓰지 않는다. 화면에서 바꿀 수 있게 테이블에 두거나 환경변수로 받는다.</li>
+<li>30초 넘게 걸리는 일은 Celery 작업으로 넘기고 바로 응답한다.</li>
+</ul>
+
+<h3 id="api-front">6.5 화면</h3>
+<details class="code" open><summary>kit/frontend/src/internal/assetNotesApi.ts<button type="button">복사</button></summary><pre>import { useMutation, useQuery, useQueryClient } from &#x27;@tanstack/react-query&#x27;;
+import api from &#x27;@/services/api&#x27;;
+
+export interface AssetNote { id: string; title: string; body: string; author: string; createdAt: string }
+
+const KEY = [&#x27;internal&#x27;, &#x27;asset-notes&#x27;];
+const URL = &#x27;/internal/asset-notes&#x27;;
+
+export const useAssetNotes = () =&gt;
+  useQuery({ queryKey: KEY, queryFn: async () =&gt; (await api.get&lt;AssetNote[]&gt;(URL)).data });
+
+export function useCreateAssetNote() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (title: string) =&gt; (await api.post&lt;AssetNote&gt;(URL, { title })).data,
+    onSuccess: () =&gt; qc.invalidateQueries({ queryKey: KEY }),
+  });
+}</pre></details>
+<details class="code"><summary>kit/frontend/src/internal/AssetNotesPage.tsx<button type="button">복사</button></summary><pre>import { useState } from &#x27;react&#x27;;
+import { useToast } from &#x27;@/components/common&#x27;;
+import { EmptyState } from &#x27;@/components/common/EmptyState&#x27;;
+import { PageHeader } from &#x27;@/components/common/PageHeader&#x27;;
+import { PageShell } from &#x27;@/components/common/PageShell&#x27;;
+import { Button } from &#x27;@/components/ui/button&#x27;;
+import { fieldClass } from &#x27;@/components/ui/input&#x27;;
+import { MacCard } from &#x27;@/components/ui/MacCard&#x27;;
+import { SHEET_TD, SHEET_TH } from &#x27;@/components/ui/sheet&#x27;;
+import { useCanOperate } from &#x27;@/hooks/useCanOperate&#x27;;
+import { cn, formatApiError } from &#x27;@/lib/utils&#x27;;
+import { useAssetNotes, useCreateAssetNote } from &#x27;./assetNotesApi&#x27;;
+
+export function AssetNotesPage() {
+  const toast = useToast();
+  const { canOperate, withHint } = useCanOperate();
+  const { data: rows = [], error } = useAssetNotes();
+  const create = useCreateAssetNote();
+  const [title, setTitle] = useState(&#x27;&#x27;);
+
+  const submit = async () =&gt; {
+    try {
+      await create.mutateAsync(title.trim());
+      setTitle(&#x27;&#x27;);
+    } catch (e) {
+      toast.error(&#x27;등록 실패&#x27;, formatApiError(e));
+    }
+  };
+
+  return (
+    &lt;PageShell density=&quot;hub&quot;&gt;
+      &lt;PageHeader title=&quot;자산 메모&quot; /&gt;
+      &lt;MacCard title=&quot;메모&quot; bodyPadding=&quot;p-0&quot; actions={(
+        &lt;div className=&quot;flex items-center gap-2&quot;&gt;
+          &lt;input className={cn(fieldClass, &#x27;h-8 w-64 px-2.5&#x27;)} aria-label=&quot;제목&quot; placeholder=&quot;제목&quot; maxLength={200}
+            value={title} onChange={(e) =&gt; setTitle(e.target.value)} /&gt;
+          &lt;Button size=&quot;sm&quot; disabled={!canOperate || !title.trim() || create.isPending} title={withHint(&#x27;등록&#x27;)}
+            onClick={() =&gt; void submit()}&gt;등록&lt;/Button&gt;
+        &lt;/div&gt;
+      )}&gt;
+        {error || rows.length === 0 ? (
+          &lt;EmptyState title={error ? `조회 실패: ${formatApiError(error)}` : &#x27;메모 없음&#x27;} /&gt;
+        ) : (
+          &lt;table className=&quot;w-full&quot;&gt;
+            &lt;thead&gt;&lt;tr&gt;{[&#x27;제목&#x27;, &#x27;작성자&#x27;, &#x27;등록일&#x27;].map((h) =&gt; &lt;th key={h} className={SHEET_TH}&gt;{h}&lt;/th&gt;)}&lt;/tr&gt;&lt;/thead&gt;
+            &lt;tbody&gt;
+              {rows.map((n) =&gt; (
+                &lt;tr key={n.id}&gt;
+                  &lt;td className={SHEET_TD}&gt;{n.title}&lt;/td&gt;
+                  &lt;td className={SHEET_TD}&gt;{n.author}&lt;/td&gt;
+                  &lt;td className={cn(SHEET_TD, &#x27;tabular-nums&#x27;)}&gt;{n.createdAt.slice(0, 10)}&lt;/td&gt;
+                &lt;/tr&gt;
+              ))}
+            &lt;/tbody&gt;
+          &lt;/table&gt;
+        )}
+      &lt;/MacCard&gt;
+    &lt;/PageShell&gt;
+  );
+}</pre></details>
+<details class="code"><summary>kit/frontend/src/internal/routes.tsx<button type="button">복사</button></summary><pre>import &#x27;./register&#x27;;
+import { Route } from &#x27;react-router-dom&#x27;;
+import { AssetNotesPage } from &#x27;./AssetNotesPage&#x27;;
+
+// &lt;Routes&gt; 의 자식은 &lt;Route&gt; 나 Fragment 여야 해서 컴포넌트가 아니라 엘리먼트로 내보낸다.
+export const internalRoutes = (
+  &lt;&gt;
+    &lt;Route path=&quot;/internal/asset-notes&quot; element={&lt;AssetNotesPage /&gt;} /&gt;
+  &lt;/&gt;
+);</pre></details>
+<details class="code"><summary>kit/frontend/src/internal/register.ts<button type="button">복사</button></summary><pre>// 사내 화면을 메뉴에 등록한다. navConfig.ts 는 고치지 않고 불러온 객체에 항목만 더한다.
+// App.tsx 가 다른 화면보다 먼저 import 해야 한다(메뉴 목록을 읽는 모듈보다 앞서 실행).
+import { ClipboardList } from &#x27;lucide-react&#x27;;
+import i18n from &#x27;@/i18n&#x27;;
+import type { NavPageKey } from &#x27;@/i18n/resources/ko&#x27;;
+import { GROUPS, NAV_MAP } from &#x27;@/components/layout/navConfig&#x27;;
+
+function addPage(path: string, key: string, label: string, icon: typeof ClipboardList, groupId: string) {
+  i18n.addResource(&#x27;ko&#x27;, &#x27;translation&#x27;, `nav.page.${key}`, label);
+  NAV_MAP[path] = { labelKey: key as NavPageKey, defaultLabel: label, icon };
+  const group = GROUPS.find((g) =&gt; g.id === groupId);
+  if (!group) throw new Error(`사내 메뉴 등록 실패: &#x27;${groupId}&#x27; 그룹이 없다(navConfig GROUPS 확인)`);
+  if (!group.paths.includes(path)) group.paths.push(path);
+}
+
+addPage(&#x27;/internal/asset-notes&#x27;, &#x27;internalAssetNotes&#x27;, &#x27;자산 메모&#x27;, ClipboardList, &#x27;configure&#x27;);</pre></details>
+<ul>
+<li>항상 <code>@/services/api</code> 로 부른다. 로그인 토큰이 자동으로 붙고, 필드 이름이 서버의 <code>created_at</code> ↔ 화면의 <code>createdAt</code> 으로 바뀐다.</li>
+<li>기본 시간 제한은 30초다. 더 걸리는 요청은 호출할 때 <code>{ timeout: … }</code> 을 준다.</li>
+<li>오류는 <code>toast.error(제목, formatApiError(e))</code>. 실행 권한이 없는 사람에게는 버튼을 숨기지 않고 <code>useCanOperate()</code> 로 비활성화하고 이유를 보인다.</li>
+<li>화면 틀은 <code>PageShell</code> → <code>PageHeader</code> → <code>MacCard</code>, 표는 <code>SHEET_TH</code>·<code>SHEET_TD</code>. 나머지 규칙은 <code>frontend/CLAUDE.md</code> 에 있다.</li>
+<li>등록한 화면은 <kbd>Ctrl</kbd>+<kbd>K</kbd> 검색과 설정의 접근 제어 목록에 나온다.</li>
+</ul>
+
+<h3 id="api-celery">6.6 예약 작업</h3>
+<details class="code" open><summary>kit/backend/internal/tasks.py<button type="button">복사</button></summary><pre>from internal.core import SessionLocal, celery_app
+from internal.models import AssetNote
+
+
+@celery_app.task(name=&quot;internal.tasks.count_asset_notes&quot;)
+def count_asset_notes() -&gt; int:
+    with SessionLocal() as db:
+        return db.query(AssetNote).count()</pre></details>
+<details class="code" open><summary>kit/backend/internal/celery_app.py<button type="button">복사</button></summary><pre>&quot;&quot;&quot;사내 Celery 진입점 — celery -A internal.celery_app worker|beat&quot;&quot;&quot;
+from celery.schedules import crontab
+
+from internal import tasks  # noqa: F401 — 태스크 등록
+from internal.core import celery_app
+
+celery_app.conf.beat_schedule[&quot;internal-asset-note-count&quot;] = {
+    &quot;task&quot;: &quot;internal.tasks.count_asset_notes&quot;,
+    &quot;schedule&quot;: crontab(hour=6, minute=17),
+}</pre></details>
+<p>시각은 한국 시간이다. 사내 작업은 정각을 피해 코어 작업과 겹치지 않게 둔다.</p>
+
+<h3 id="api-test">6.7 확인하고 MR 올리기</h3>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>C=&quot;docker compose -f internal/dev/compose.yml&quot;
+$C exec postgres createdb -U postgres k8s_monitor_test      # 처음 한 번
+$C run --rm test
+$C exec frontend sh -c &quot;npx eslint src/internal --max-warnings 0 &amp;&amp; npx tsc --noEmit&quot;
+internal/scripts/check-boundary.sh</pre></figure>
+<p>손으로 불러 보려면:</p>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>TOKEN=$(curl -s localhost:8000/api/v1/auth/login -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;username&quot;:&quot;admin&quot;,&quot;password&quot;:&quot;&lt;비밀번호&gt;&quot;}&#x27; | python3 -c &#x27;import json,sys; print(json.load(sys.stdin)[&quot;access_token&quot;])&#x27;)
+curl -s localhost:8000/api/v1/internal/asset-notes -H &quot;Authorization: Bearer $TOKEN&quot;
+curl -s localhost:8000/api/v1/internal/asset-notes -H &quot;Authorization: Bearer $TOKEN&quot; \
+  -H &#x27;Content-Type: application/json&#x27; -d &#x27;{&quot;title&quot;:&quot;첫 메모&quot;}&#x27;</pre></figure>
+<details class="code"><summary>kit/backend/internal/tests/test_contract.py<button type="button">복사</button></summary><pre>&quot;&quot;&quot;외부 업데이트가 사내 확장 지점을 깨뜨렸는지 확인한다 — 병합 직후 가장 먼저 돌린다.&quot;&quot;&quot;
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from internal.asgi import PREFIX, app
+from internal.celery_app import celery_app
+from internal.core import Base, User, get_current_user
+
+# 사내 코드·사내 화면이 부르는 코어 API. 부를 때마다 여기 더한다 — 외부가 없애거나 바꾸면 병합 시점에 드러난다.
+CORE_APIS_IN_USE = [(&quot;GET&quot;, &quot;/api/v1/clusters&quot;)]
+
+
+@pytest.fixture(scope=&quot;module&quot;)
+def client():
+    with TestClient(app) as c:  # with 로 열어야 lifespan(create_all) 이 돈다
+        yield c
+
+
+@pytest.fixture
+def operator():
+    app.dependency_overrides[get_current_user] = lambda: User(username=&quot;contract&quot;, role=&quot;operator&quot;)
+    yield
+    app.dependency_overrides.pop(get_current_user)
+
+
+def test_no_route_collision():
+    seen: dict[tuple[str, str], str] = {}
+    for r in app.routes:
+        for m in getattr(r, &quot;methods&quot;, None) or ():
+            if (m, r.path) in seen and PREFIX in r.path:
+                pytest.fail(f&quot;경로 충돌: {m} {r.path}&quot;)
+            seen[(m, r.path)] = r.name
+
+
+def test_core_apis_in_use_still_exist():
+    routes = {(m, r.path.rstrip(&quot;/&quot;)) for r in app.routes for m in getattr(r, &quot;methods&quot;, None) or ()}
+    assert [a for a in CORE_APIS_IN_USE if a not in routes] == []
+
+
+def test_internal_tables_are_prefixed():
+    names = {m.class_.__tablename__ for m in Base.registry.mappers if m.class_.__module__.startswith(&quot;internal&quot;)}
+    assert names and all(n.startswith(&quot;int_&quot;) for n in names)
+
+
+def test_requires_login(client):
+    assert client.get(f&quot;{PREFIX}/asset-notes&quot;).status_code == 401
+
+
+def test_crud(client, operator):
+    title = f&quot;contract-{uuid.uuid4()}&quot;
+    created = client.post(f&quot;{PREFIX}/asset-notes&quot;, json={&quot;title&quot;: title})
+    assert created.status_code == 201, created.text
+    note_id = created.json()[&quot;id&quot;]
+    assert title in [n[&quot;title&quot;] for n in client.get(f&quot;{PREFIX}/asset-notes&quot;).json()]
+    assert client.delete(f&quot;{PREFIX}/asset-notes/{note_id}&quot;).status_code == 204
+
+
+def test_celery_registered():
+    assert &quot;internal.tasks.count_asset_notes&quot; in celery_app.tasks
+    assert &quot;check-matrix-dispatch&quot; in celery_app.conf.beat_schedule  # 코어 스케줄이 그대로 남아 있다</pre></details>
+<p><code>test_contract.py</code> 는 외부 업데이트가 사내 코드의 발판을 바꿨는지 알려 주는 시험이다. 사내 코드가 코어 API 를 부르게 되면 <code>CORE_APIS_IN_USE</code> 에 한 줄 더한다.</p>
+
+<h2 id="api-list">7. API 목록</h2>
+<p><a href="api-reference.html"><b>api-reference.html</b></a> — 코어 v2.11.0 의 API 1,061개(WebSocket 4개 포함). 경로·설명·파일로 검색하고, 행을 누르면 파라미터·본문·응답·소스 위치가 나온다. 앱에 등록된 라우트에서 바로 뽑은 것이라 코드와 어긋나지 않는다.</p>
+<p>사내 API 까지 넣은 목록은 안에서 다시 만든다. 외부 버전을 올린 뒤에도 같은 명령을 돌린다.</p>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>docker run --rm -v $PWD:/src -w /src/backend $REGISTRY/upstream/backend:$UPSTREAM \
+  python ../docs/airgap-dev-guide/build_api_reference.py \
+  --app internal.asgi:app --out ../internal/docs/api-reference.html</pre></figure>
+<p>이 결과물은 사내 문서다. 밖으로 내보내지 않는다.</p>
+<h3>자주 쓰는 코어 API</h3>
+<div class="scroll"><table><tr><th>API</th><th>설명</th><th>권한</th></tr><tr><td>POST <code>/api/v1/auth/login</code></td><td>로그인, 토큰 발급</td><td>코드 확인</td></tr><tr><td>GET <code>/api/v1/auth/me</code></td><td>내 정보와 역할</td><td>로그인</td></tr><tr><td>GET <code>/api/v1/clusters</code></td><td>클러스터 목록</td><td>로그인</td></tr><tr><td>GET <code>/api/v1/infra-nodes</code></td><td>서버 목록</td><td>로그인</td></tr><tr><td>GET <code>/api/v1/check-matrix/grid</code></td><td>점검 매트릭스 현재 값</td><td>로그인</td></tr><tr><td>POST <code>/api/v1/promql/query/test</code></td><td>PromQL 실행</td><td>operator</td></tr><tr><td>GET <code>/api/v1/work-items</code></td><td>업무 목록</td><td>로그인</td></tr><tr><td>GET <code>/api/v1/audit-logs</code></td><td>감사 로그</td><td>admin</td></tr></table></div>
+
+<h2 id="deploy">8. K8S 배포</h2>
+<figure class="dia"><a href="diagrams/04-redeploy.svg"><img src="diagrams/04-redeploy.svg" alt="사내 소스 재배포"></a><figcaption>사내 소스 재배포</figcaption></figure>
+<h3 id="deploy-first">8.1 처음 설치</h3>
+<p>먼저 확인: 기본 StorageClass 가 있는지(<code>kubectl get sc</code> — DB 볼륨 10Gi), 노드가 사내 레지스트리에서 이미지를 받을 수 있는지, 노드 포트 30080·30800 이 비어 있는지.</p>
+<p>앱 비밀 값은 저장소에 두지 않고 클러스터에 직접 만든다.</p>
+<figure class="code"><figcaption>사내 · kubectl 되는 곳<button type="button">복사</button></figcaption><pre>umask 077
+PW=$(openssl rand -hex 16)
+cat &gt; app-secret.env &lt;&lt;EOF
+DATABASE_USER=postgres
+DATABASE_PASSWORD=$PW
+SECRET_KEY=$(openssl rand -hex 32)
+DATABASE_URL=postgresql://postgres:$PW@postgres:5432/k8s_monitor
+REDIS_URL=redis://redis:6379/0
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+EOF
+kubectl create namespace k8s-monitor
+kubectl create secret generic k8s-monitor-secret -n k8s-monitor --from-env-file=app-secret.env
+# app-secret.env 는 사내 비밀 보관소에 넣고 지운다
+shred -u app-secret.env</pre></figure>
+<p class="warn"><code>SECRET_KEY</code> 를 나중에 바꾸면 모든 로그인이 풀리고, 화면에 저장한 외부 시스템 비밀번호를 다시 넣어야 한다. DB 비밀번호는 볼륨이 처음 만들어질 때 정해지므로 Secret 만 바꾸면 접속이 끊긴다.</p>
+<p>이미 <code>deploy-airgap.sh</code> 로 설치한 환경이면 같은 네임스페이스·같은 이름이라 Secret 을 그대로 쓴다. DB 를 백업하고(8.4) 바로 8.2 로 간다.</p>
+<p>레지스트리에 로그인이 필요하면 pull 비밀도 만든다. 배포 정의가 이 이름을 쓰도록 되어 있다.</p>
+<figure class="code"><figcaption>사내 · kubectl 되는 곳<button type="button">복사</button></figcaption><pre>kubectl create secret docker-registry corp-registry -n k8s-monitor \
+  --docker-server=registry.corp.example --docker-username=&lt;계정&gt; --docker-password=&lt;토큰&gt;</pre></figure>
+<p>여기까지 했으면 8.2 의 <code>redeploy.sh 1</code> 이 첫 배포다.</p>
+
+<h3 id="deploy-re">8.2 소스를 고친 뒤 재배포</h3>
+<figure class="code"><figcaption>사내 · kubectl 되는 곳<button type="button">복사</button></figcaption><pre>git switch main &amp;&amp; git pull
+internal/scripts/redeploy.sh 7            # 사내 리비전 번호. 매번 1씩 올린다
+git tag deploy/$(cat internal/UPSTREAM_VERSION)-int.7 &amp;&amp; git push origin --tags</pre></figure>
+<p>스크립트가 하는 일:</p>
+<ol>
+<li>커밋 안 된 변경이 있거나 경계 검사에 걸리면 멈춘다. 이미 쓴 번호면 멈춘다.</li>
+<li>외부 릴리스 이미지 위에 사내 소스만 덮어 빌드한다. 인터넷이 필요 없다.</li>
+<li><code>&lt;외부 버전&gt;-int.&lt;리비전&gt;</code> 태그로 올린다. <code>latest</code> 는 쓰지 않는다. 태그만 보고 어떤 소스인지 알 수 있어야 하기 때문이다.</li>
+<li><code>deploy/internal</code> 을 적용하고 backend·celery 3종·frontend 가 다 뜰 때까지 기다린다.</li>
+</ol>
+<p>backend 와 celery 는 같은 이미지다. backend 만 바꾸면 예약 작업이 옛 코드로 돈다. 스크립트는 항상 함께 바꾼다.</p>
+<details class="code"><summary>kit/internal/scripts/redeploy.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
+# 빌드 → 푸시 → 배포 → 확인.  사용: internal/scripts/redeploy.sh &lt;사내 리비전&gt;   예) redeploy.sh 7  → 태그 2.11.0-int.7
+#   SKIP_BUILD=1  이미 레지스트리에 있는 태그를 다시 배포(롤백)
+set -euo pipefail
+cd &quot;$(git rev-parse --show-toplevel)&quot;
+
+REV=&quot;${1:?사내 리비전 번호를 넣는다 (예: 7)}&quot;
+REGISTRY=&quot;${REGISTRY:-registry.corp.example}&quot;
+CTR=&quot;${CTR_CLI:-docker}&quot;
+NS=k8s-monitor
+UP=&quot;$(cat internal/UPSTREAM_VERSION)&quot;
+TAG=&quot;${UP}-int.${REV}&quot;
+
+if [ -z &quot;${SKIP_BUILD:-}&quot; ]; then
+  [ -z &quot;$(git status --porcelain)&quot; ] || { echo &quot;커밋하지 않은 변경이 있다 — 이미지와 소스가 어긋난다&quot; &gt;&amp;2; exit 1; }
+  internal/scripts/check-boundary.sh
+  if &quot;$CTR&quot; manifest inspect &quot;$REGISTRY/pep/backend:$TAG&quot; &gt;/dev/null 2&gt;&amp;1; then
+    echo &quot;$TAG 는 이미 있다 — 리비전을 올린다&quot; &gt;&amp;2; exit 1
+  fi
+  &quot;$CTR&quot; build -t &quot;$REGISTRY/pep/backend:$TAG&quot; -f internal/docker/backend.Dockerfile \
+    --build-arg BASE_IMAGE=&quot;$REGISTRY/upstream/backend:$UP&quot; backend
+  &quot;$CTR&quot; build -t &quot;$REGISTRY/pep/frontend:$TAG&quot; -f internal/docker/frontend.Dockerfile \
+    --build-arg DEPS_IMAGE=&quot;$REGISTRY/upstream/frontend-deps:$UP&quot; \
+    --build-arg BASE_IMAGE=&quot;$REGISTRY/upstream/frontend:$UP&quot; frontend
+  &quot;$CTR&quot; push &quot;$REGISTRY/pep/backend:$TAG&quot;
+  &quot;$CTR&quot; push &quot;$REGISTRY/pep/frontend:$TAG&quot;
+fi
+
+kubectl kustomize deploy/internal | sed &quot;s/:INTERNAL_TAG\$/:$TAG/&quot; | kubectl apply -f -
+for d in backend celery-worker celery-worker-llm celery-beat frontend; do
+  kubectl rollout status &quot;deployment/$d&quot; -n &quot;$NS&quot; --timeout=600s
+done
+kubectl get deploy -n &quot;$NS&quot; -o custom-columns=&#x27;NAME:.metadata.name,READY:.status.readyReplicas,IMAGE:.spec.template.spec.containers[0].image&#x27;</pre></details>
+<details class="code"><summary>kit/internal/docker/backend.Dockerfile<button type="button">복사</button></summary><pre># 외부 릴리스 이미지 위에 소스만 덮는다 — apk·pip·kubectl·helm 다운로드가 없어 폐쇄망에서 그대로 빌드된다.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+COPY . /app/
+# 사내에서만 쓰는 파이썬 패키지가 생기면 backend/internal/requirements.txt 를 만들고 사내 PyPI 로 설치한다:
+# RUN pip install --no-cache-dir --index-url http://nexus.corp.example/repository/pypi/simple -r internal/requirements.txt
+CMD [&quot;uvicorn&quot;, &quot;internal.asgi:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;]</pre></details>
+<details class="code"><summary>kit/internal/docker/frontend.Dockerfile<button type="button">복사</button></summary><pre>ARG DEPS_IMAGE
+ARG BASE_IMAGE
+FROM ${DEPS_IMAGE} AS builder
+COPY . .
+RUN npm run build
+
+FROM ${BASE_IMAGE}
+RUN rm -rf /usr/share/nginx/html/*
+COPY --from=builder /app/dist /usr/share/nginx/html</pre></details>
+<details class="code"><summary>kit/deploy/internal/kustomization.yaml<button type="button">복사</button></summary><pre># 사내 배포 정의 — 외부 저장소의 overlay(deploy/k8s/overlays/*)를 고치지 않고 base 위에 사내 값만 얹는다.
+# INTERNAL_TAG 는 redeploy.sh 가 적용 직전에 실제 태그로 바꾼다.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: k8s-monitor
+
+resources:
+  - ../k8s/base
+  - egress-policy.yaml
+
+images:
+  - {name: k8s-daily-monitor/backend,  newName: registry.corp.example/pep/backend,  newTag: INTERNAL_TAG}
+  - {name: k8s-daily-monitor/frontend, newName: registry.corp.example/pep/frontend, newTag: INTERNAL_TAG}
+  - {name: redis,                      newName: registry.corp.example/library/redis}
+  - {name: prom/prometheus,            newName: registry.corp.example/prom/prometheus}
+  - {name: prom/node-exporter,         newName: registry.corp.example/prom/node-exporter}
+  - {name: prom/blackbox-exporter,     newName: registry.corp.example/prom/blackbox-exporter}
+  - {name: grafana/grafana,            newName: registry.corp.example/grafana/grafana}
+  - {name: grafana/grafana-image-renderer, newName: registry.corp.example/grafana/grafana-image-renderer}
+  - {name: registry.k8s.io/kube-state-metrics/kube-state-metrics, newName: registry.corp.example/kube-state-metrics/kube-state-metrics}
+  - {name: bitnami/kubewatch,          newName: registry.corp.example/bitnami/kubewatch}
+  - {name: ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder, newName: registry.corp.example/pep/ollama-qwen2.5-coder}
+  # base 의 postgres:15-alpine 에는 pgvector 가 없어 새 DB 에서 테이블 생성이 통째로 실패한다.
+  - {name: postgres, newName: registry.corp.example/pep/postgres-pgvector, newTag: pg15}
+
+configMapGenerator:
+  - name: k8s-monitor-config
+    behavior: merge
+    literals:
+      - APP_NAME=PEP (사내)
+      - PROMETHEUS_URL=http://prometheus:9090
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+patches:
+  # 레지스트리 로그인용 Secret. 만들지 않았어도 배포는 된다(로그인 없이 받는다).
+  - target: {kind: &quot;Deployment|StatefulSet|DaemonSet&quot;}
+    patch: |-
+      - {op: add, path: /spec/template/spec/imagePullSecrets, value: [{name: corp-registry}]}
+  # 앱 Secret 은 클러스터에서 직접 만든다 — 저장소에 값이 남지 않고 apply 가 덮어쓰지 않는다.
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Secret
+      metadata: {name: k8s-monitor-secret}
+  - target: {kind: Ingress}
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata: {name: k8s-monitor-ingress}
+  - target: {kind: Service, name: frontend}
+    patch: |-
+      - {op: replace, path: /spec/type, value: NodePort}
+      - {op: add, path: /spec/ports/0/nodePort, value: 30080}
+  - target: {kind: Service, name: backend}
+    patch: |-
+      - {op: replace, path: /spec/type, value: NodePort}
+      - {op: add, path: /spec/ports/0/nodePort, value: 30800}
+  # Celery 를 사내 진입점으로 — test 가 먼저라, 외부에서 명령 순서가 바뀌면 조용히 어긋나지 않고 렌더링이 실패한다.
+  - target: {kind: Deployment, name: &quot;celery-(worker|worker-llm|beat)&quot;}
+    patch: |-
+      - {op: test, path: /spec/template/spec/containers/0/command/2, value: app.celery_app}
+      - {op: replace, path: /spec/template/spec/containers/0/command/2, value: internal.celery_app}
+  # 이미지를 구하지 못한 선택 구성은 0 으로 둔다(internal/images.txt 끝 참고).
+  - target: {kind: Deployment, name: &quot;kubewatch|ollama&quot;}
+    patch: |-
+      - {op: add, path: /spec/replicas, value: 0}
+  # metrics-server 가 없는 클러스터 기준. 있으면 이 패치를 지워 자동 확장을 켠다.
+  - target: {kind: HorizontalPodAutoscaler}
+    patch: |-
+      $patch: delete
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata: {name: any}</pre></details>
+
+<h3 id="deploy-check">8.3 확인</h3>
+<figure class="code"><figcaption>사내 · kubectl 되는 곳<button type="button">복사</button></figcaption><pre>NODE=&lt;노드 IP&gt;
+curl -s http://$NODE:30800/health/ready
+curl -s -o /dev/null -w &#x27;%{http_code}\n&#x27; http://$NODE:30800/api/v1/internal/asset-notes     # 401 이면 사내 API 가 올라온 것
+kubectl logs -n k8s-monitor deploy/backend --tail=50 | grep -iE &#x27;error|failed&#x27; || echo 오류 없음</pre></figure>
+<p>화면은 <code>http://&lt;노드 IP&gt;:30080</code>. 처음이면 admin / admin 으로 들어가 <b>바로 비밀번호를 바꾼다.</b></p>
+
+<h3 id="deploy-rollback">8.4 백업과 롤백</h3>
+<figure class="code"><figcaption>사내 · kubectl 되는 곳 — 백업<button type="button">복사</button></figcaption><pre>kubectl exec -n k8s-monitor statefulset/postgres -- pg_dump -U postgres -Fc k8s_monitor &gt; pep-$(date +%Y%m%d-%H%M).dump</pre></figure>
+<figure class="code"><figcaption>사내 · kubectl 되는 곳 — 이전 배포로<button type="button">복사</button></figcaption><pre>git switch --detach deploy/2.11.1-int.6
+SKIP_BUILD=1 internal/scripts/redeploy.sh 6</pre></figure>
+<p>사내 코드만 바꾼 배포라면 이것으로 끝난다. <b>외부 버전을 올린 배포를 되돌릴 때는 DB 도 함께 되돌려야 한다.</b> 새 버전이 기동하면서 안 쓰는 테이블을 지우는 경우가 있기 때문이다.</p>
+<figure class="code"><figcaption>사내 · kubectl 되는 곳 — DB 까지 되돌리기 (백업 이후 입력된 데이터는 사라진다)<button type="button">복사</button></figcaption><pre>kubectl scale -n k8s-monitor deploy/backend deploy/celery-worker deploy/celery-worker-llm deploy/celery-beat --replicas=0
+kubectl exec -n k8s-monitor statefulset/postgres -- dropdb -U postgres k8s_monitor
+kubectl exec -n k8s-monitor statefulset/postgres -- createdb -U postgres k8s_monitor
+kubectl exec -i -n k8s-monitor statefulset/postgres -- pg_restore -U postgres -d k8s_monitor &lt; pep-&lt;시각&gt;.dump
+git switch --detach deploy/&lt;이전 태그&gt; &amp;&amp; SKIP_BUILD=1 internal/scripts/redeploy.sh &lt;이전 리비전&gt;</pre></figure>
+
+<h3 id="deploy-trouble">8.5 안 될 때</h3>
+<div class="scroll"><table><tr><th>증상</th><th>원인</th><th>조치</th></tr><tr><td><code>ImagePullBackOff</code></td><td>레지스트리에 이미지가 없거나 로그인 필요</td><td><code>kubectl describe pod</code> 의 이미지 이름을 레지스트리에서 찾는다. 없으면 4.4, 권한이면 8.1 의 pull 비밀</td></tr><tr><td><code>CreateContainerConfigError</code></td><td><code>k8s-monitor-secret</code> 이 없거나 키가 빠짐</td><td>8.1 의 키 7개 확인</td></tr><tr><td>backend 가 SECRET_KEY 오류로 재시작</td><td>32자 미만이거나 기본값</td><td>8.1 처럼 새로 만든다</td></tr><tr><td>테이블이 거의 없고 화면마다 500</td><td>DB 에 pgvector 가 없음. 외부 기본 배포의 <code>postgres:15-alpine</code> 이 그렇다</td><td><code>pep/postgres-pgvector:pg15</code> 를 쓰는지 확인하고 backend 를 다시 띄운다</td></tr><tr><td>postgres 가 <code>Pending</code></td><td>기본 StorageClass 없음</td><td>관리자에게 기본 StorageClass 지정을 요청</td></tr><tr><td>고친 화면이 안 보임</td><td>브라우저 캐시 또는 frontend 태그 미변경</td><td><code>kubectl get deploy frontend -n k8s-monitor -o wide</code> 로 태그를 본 뒤 강력 새로고침</td></tr><tr><td>예약 작업이 옛 코드로 돎</td><td>celery 미배포</td><td><code>redeploy.sh</code> 로 다시 배포</td></tr><tr><td>챗봇·AI 분석이 offline</td><td><code>ollama</code> 를 0 으로 꺼 둠</td><td>사내 LLM 주소를 설정 화면에 넣거나 <code>docs/AIRGAP_LLM_NEXUS.md</code> 로 모델 반입</td></tr><tr><td>K8S 이벤트가 안 들어옴</td><td><code>kubewatch</code> 를 0 으로 꺼 둠</td><td>이미지를 구해 올리고 <code>kustomization.yaml</code> 의 replicas 패치에서 뺀다</td></tr></table></div>
+<p>외부 저장소의 <code>scripts/deploy/deploy-airgap.sh</code> 와 <code>overlays/airgap</code> 은 쓰지 않는다. 배포할 때 저장소 파일을 고쳐 업데이트 충돌을 만들고, 이미지 빌드에 인터넷이 필요하며, 일부 이미지가 공개 레지스트리를 가리킨다.</p>
+
+<h2 id="sync">9. 외부 업데이트 반영</h2>
+<figure class="dia"><a href="diagrams/03-sync.svg"><img src="diagrams/03-sync.svg" alt="외부 릴리스가 들어와 운영까지 가는 길"></a><figcaption>외부 릴리스가 들어와 운영까지 가는 길</figcaption></figure>
+<p>외부는 릴리스가 잦다. 전부 따라가지 말고 <b>월 1회</b> 정도로 정하고, 보안 수정만 앞당긴다. 중간 버전은 건너뛰어도 된다.</p>
+<h3 id="sync-do">9.1 순서</h3>
+<figure class="code"><figcaption>외부망 PC<button type="button">복사</button></figcaption><pre>cd devops_management &amp;&amp; git switch main &amp;&amp; git pull
+docs/airgap-dev-guide/kit/internal/scripts/export-release.sh 2.12.0 2.11.1     # 새 버전, 사내가 가진 버전</pre></figure>
+<p>반입하기 전에 <code>CHANGELOG.md</code> 에서 두 버전 사이의 삭제·변경 항목을 읽는다.</p>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=2.12.0
+internal/scripts/import-release.sh $VER /media/release-$VER
+
+git switch main &amp;&amp; git pull &amp;&amp; git switch -c sync/v$VER
+git merge --no-ff upstream/v$VER
+echo $VER &gt; internal/UPSTREAM_VERSION
+sed -i &quot;s/UPSTREAM: \&quot;.*\&quot;/UPSTREAM: \&quot;$VER\&quot;/&quot; internal/ci/.gitlab-ci.yml
+git commit -am &quot;chore: 외부 v$VER 기준으로 갱신&quot;
+
+internal/scripts/check-boundary.sh
+git push -u origin sync/v$VER upstream/v$VER      # MR 을 열면 계약 시험·전체 시험이 돈다</pre></figure>
+<ol>
+<li>검증 환경에 <b>운영 DB 백업을 복원하고</b> 새 버전을 배포한다. 빈 DB 로는 데이터 이전 문제가 보이지 않는다.</li>
+<li>로그인, 사내 화면, 주요 점검, 예약 작업 한 번을 확인한다.</li>
+<li>MR 을 병합하고, 운영 DB 를 백업한 뒤 <code>redeploy.sh 1</code>. 외부 버전이 바뀌었으니 리비전은 1 부터 다시 센다.</li>
+</ol>
+<p>문제가 생기면 <code>sync/…</code> 브랜치를 버리면 된다. 그동안 <code>main</code> 은 그대로다. <code>rebase</code> 는 쓰지 않는다. 사내 이력이 다시 쓰여 다른 개발자의 브랜치가 깨진다.</p>
+<h3 id="sync-fix">9.2 걸렸을 때</h3>
+<div class="scroll"><table><tr><th>걸린 곳</th><th>뜻</th><th>고치는 곳</th></tr><tr><td><code>App.tsx</code> 병합 충돌</td><td>외부가 접점 근처를 바꿈</td><td><code>git checkout --theirs frontend/src/App.tsx</code> 후 4.2 의 접점 두 줄 명령을 다시 실행</td></tr><tr><td>검사: 사내 전용 경로가 생겼다</td><td>외부가 같은 폴더 이름을 씀</td><td>사내 폴더 이름을 바꾼다. 외부 관리자에게 경로 예약을 요청한다</td></tr><tr><td>검사: images.txt 에 없는 이미지</td><td>배포에 새 이미지·새 태그가 들어옴</td><td><code>images.txt</code> 에 더하고 그 이미지를 반입. 주소가 사내로 안 바뀌면 <code>kustomization.yaml</code> 의 images 에도 추가</td></tr><tr><td>kustomize 렌더링 실패</td><td>외부 배포 정의의 구조가 바뀜</td><td>오류가 가리키는 <code>deploy/internal</code> 패치</td></tr><tr><td><code>ImportError … core.py</code></td><td>코어 함수의 이름·위치가 바뀜</td><td><code>backend/internal/core.py</code> 만</td></tr><tr><td>시험: <code>test_core_apis_in_use…</code></td><td>사내가 쓰던 코어 API 가 없어짐</td><td>API 목록을 다시 만들어 대체 API 를 찾는다</td></tr><tr><td>화면이 하얗고 「사내 메뉴 등록 실패」</td><td>메뉴 그룹 이름이 바뀜</td><td><code>register.ts</code> 의 그룹 id</td></tr><tr><td><code>tsc</code> 오류가 <code>src/internal</code> 에서 남</td><td>공용 컴포넌트의 속성이 바뀜</td><td>해당 사내 화면</td></tr></table></div>
+<p>외부의 <code>kit/</code> 가 바뀌어도 이미 복사한 사내 파일은 그대로다. <code>git diff upstream/v&lt;이전&gt; upstream/v$VER -- docs/airgap-dev-guide/kit</code> 로 보고 필요한 것만 옮긴다.</p>
+<h3 id="sync-core">9.3 코어를 급히 고쳐야 할 때</h3>
+<ol>
+<li>먼저 사내 경로에서 해결할 수 없는지 본다. 설정, 사내 API, 배포 패치로 되는 경우가 많다.</li>
+<li>안 되면 가장 작게 고치고 <code>core-patches.txt</code> 에 경로를 적는다.</li>
+<li>외부에도 필요한 수정이면 <b>증상만</b> 외부에서 다시 재현해 외부에서 새로 고친다. 사내 패치를 옮기지 않는다.</li>
+<li>외부 릴리스에 수정이 들어오면 사내 수정을 되돌리고 목록에서 지운다.</li>
+</ol>
+<h3 id="sync-proof">9.4 실제로 겹치지 않는지 재 본 결과</h3>
+<p>사내 파일과 접점 두 줄을 옛 릴리스에 넣고, 그 뒤 릴리스를 v2.11.0 까지 하나씩 차례로 병합했다.</p>
+<div class="scroll"><table><tr><th>시작 버전</th><th>병합한 릴리스</th><th>충돌</th></tr><tr><td>v1.100.0</td><td>147</td><td>0</td></tr><tr><td>v1.130.0</td><td>99</td><td>0</td></tr><tr><td>v1.150.0</td><td>65</td><td>0</td></tr><tr><td>v1.170.0</td><td>27</td><td>0</td></tr><tr><td>v2.0.1</td><td>16</td><td>0</td></tr></table></div>
+<p>v1.100.0, v1.150.0, v2.0.1 에서 v2.11.0 으로 한 번에 건너뛴 병합도 충돌이 없었다. 병합 뒤 코어와 다른 파일은 <code>App.tsx</code> 하나였다. 다만 이는 텍스트 충돌이 없다는 뜻이다. 동작이 바뀌었는지는 계약 시험과 검증 환경에서 확인한다.</p>
+
+<h2 id="leak">10. 유출 방지</h2>
+<div class="scroll"><table><tr><th>경로</th><th>막는 방법</th></tr><tr><td>git push</td><td>개발자 설정과 <code>pre-push</code> 훅(4.3), 사내 Git 의 미러링 끄기, 방화벽</td></tr><tr><td>외부 PC 로 되가져가기</td><td>반입 매체는 한 방향으로만. 쓴 매체는 절차대로 폐기</td></tr><tr><td>이슈·PR 로 문의</td><td>사내 코드, 로그, 주소, 캡처를 붙이지 않는다. 외부에서 재현해 다시 쓴다</td></tr><tr><td>외부 AI·번역·붙여넣기 사이트</td><td>사내 코드와 로그를 넣지 않는다. LLM 은 사내 모델만</td></tr><tr><td>실행 중인 PEP</td><td><code>deploy/internal/egress-policy.yaml</code> 이 사설 대역 밖 통신을 막는다. 네트워크 플러그인이 NetworkPolicy 를 지원해야 한다</td></tr><tr><td>LLM 분석</td><td>설정에서 분석기를 <code>local_llm</code> 이나 <code>rule_based</code> 로 둔다. <code>claude</code> 는 외부 API 로 로그를 보낸다</td></tr><tr><td>화면의 외부 연동</td><td>Jira·Confluence·ServiceNow·Slack 웹훅·MCP 주소는 사내 서버만 등록</td></tr><tr><td>백업 파일</td><td>설정 화면의 JSON 백업, <code>pg_dump</code> 파일에는 사내 데이터가 들어 있다. 사내 저장소에만</td></tr><tr><td>이미지</td><td><code>…-int.N</code> 이미지에는 사내 소스가 들어 있다. 외부 레지스트리로 복사하지 않는다</td></tr></table></div>
+<details class="code"><summary>kit/internal/hooks/pre-push<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
+# 사내 Git 호스트가 아니면 푸시를 거부한다.  설치: git config core.hooksPath internal/hooks
+ALLOWED=&quot;${PEP_INTERNAL_GIT_HOST:-gitlab.corp.example}&quot;
+host=&quot;$(sed -E &#x27;s#^[a-z+]+://##; s#^[^@/]*@##; s#[:/].*$##&#x27; &lt;&lt;&lt;&quot;$2&quot;)&quot;
+[ &quot;$host&quot; = &quot;$ALLOWED&quot; ] || { echo &quot;거부: &#x27;$2&#x27; 는 사내 Git($ALLOWED)이 아니다&quot; &gt;&amp;2; exit 1; }</pre></details>
+<details class="code"><summary>kit/deploy/internal/egress-policy.yaml<button type="button">복사</button></summary><pre># 파드가 사설 대역 밖으로 나가지 못하게 막는다(방화벽과 별개의 두 번째 방어선).
+# CNI 가 NetworkPolicy 를 지원해야 동작한다. 사내에서 쓰는 공인 IP 대역이 있으면 ipBlock 을 더한다.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: private-egress-only
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector: {}
+        - namespaceSelector: {}
+        - ipBlock: {cidr: 10.0.0.0/8}
+        - ipBlock: {cidr: 172.16.0.0/12}
+        - ipBlock: {cidr: 192.168.0.0/16}
+        - ipBlock: {cidr: 169.254.0.0/16}  # NodeLocal DNSCache</pre></details>
+
+<h2 id="verified">11. 이 가이드의 검증 범위</h2>
+<div class="scroll"><table><tr><th>확인함</th><th>확인하지 못함</th></tr><tr><td><ul><li>반출 → 반입 → 저장소 만들기 → 다음 릴리스 병합 스크립트 전체(공개 이미지는 대역 사용)</li><li>릴리스 병합 354회 충돌 0</li><li>사내 API·화면·예약 작업 동작, 계약 시험, ESLint·tsc</li><li>네트워크를 끊은 상태의 backend·frontend 이미지 빌드</li><li>실제 kube-apiserver 에 배포 정의 적용, 태그 롤백</li><li>경계 검사가 위반을 잡는지, push 훅이 외부 주소를 막는지</li></ul></td><td><ul><li>실제 노드에서 파드가 뜨는 것까지의 배포</li><li>NetworkPolicy 의 실제 차단</li><li>GitLab 파이프라인 실행</li><li>개발용 compose 기동(설정 문법만 확인)</li><li>DB 복원까지 포함한 롤백</li></ul><p>처음에는 검증 환경에서 이 항목부터 확인한다.</p></td></tr></table></div>
+</main>
+<script>
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('.code button');
+  if (!b) return;
+  ev.preventDefault();
+  const text = b.closest('.code').querySelector('pre').textContent;
+  try { await navigator.clipboard.writeText(text); } catch {
+    const t = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+  b.textContent = '복사됨';
+  setTimeout(() => { b.textContent = '복사'; }, 1200);
+});
+const links = new Map([...document.querySelectorAll('nav a')].map((a) => [a.hash.slice(1), a]));
+const io = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  links.forEach((a) => a.classList.remove('on'));
+  links.get(e.target.id)?.classList.add('on');
+}), { rootMargin: '0px 0px -75% 0px' });
+document.querySelectorAll('h2[id],h3[id]').forEach((h) => io.observe(h));
+</script>
+</body>
+</html>
