@@ -16,7 +16,7 @@ import { ManagerClusterSelect } from '@/components/manager/ManagerClusterSelect'
  * - 즐겨찾기 목록 → ⌘K 화면 검색 맨 위 「즐겨찾기」 섹션(`CommandPalette.tsx`). 별표 추가/해제는 사이드바 flyout 그대로.
  * - `home_prefs.installedApps` 의 업무 도메인 항목은 데이터만 남고 그려지지 않는다.
  *
- * 왼쪽 — K8S MANAGER 화면(`/manager`·`/manager/...`)에서만 「K8S | <클러스터> ▾」 셀렉트(`ManagerClusterSelect`, 2026-12-17).
+ * 왼쪽 — K8S 운영·점검 화면(`/manager`·`/inspect` 아래)에서만 「K8S 운영 | <지역> / <클러스터> ▾」 셀렉트(`ManagerClusterSelect`, 2026-12-17).
  * 다른 화면에서는 비워 둔다. 홈(`/`)에서는 밑줄을 뺀다(2026-12-20).
  */
 /** Sidebar 가 도움말·사용자 버튼을 portal 로 넣는 자리. */
@@ -26,7 +26,7 @@ export function AppTopBar() {
   const location = useLocation();
   const { t } = useTranslation();
   const onAssistant = location.pathname.startsWith('/assistant');
-  const onManager = location.pathname === '/manager' || location.pathname.startsWith('/manager/');
+  const onK8s = /^\/(manager|inspect)(\/|$)/.test(location.pathname);
   const onHome = location.pathname === '/';
 
   return (
@@ -35,7 +35,7 @@ export function AppTopBar() {
       // 홈은 히어로가 상단바 바로 아래에서 시작해 밑줄 없이 이어 보이게 한다(목업 「main 기준 + 히어로」).
       onHome ? 'border-transparent' : 'border-border',
     )}>
-      {onManager && <ManagerClusterSelect />}
+      {onK8s && <ManagerClusterSelect />}
       <div className="ml-auto flex items-center gap-1.5 flex-shrink-0">
         {/* DEVOPS AI ASSISTANT — 메인 UI 첫 진입점(Ctrl/⌘+J). 화면 검색은 Ctrl/⌘+K 단축키로 남는다. */}
         <Tooltip>

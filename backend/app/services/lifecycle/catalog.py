@@ -27,7 +27,7 @@ def _n(key: str, stage: str, mode: str, title: str, hint: str, probe: str, *, re
             "params": params or {}}
 
 
-_NI = "/manager/clusters/{cid}/inspector?scope=node"
+_NI = "/inspect/clusters/{cid}/inspector?scope=node"
 
 DEFAULT_CHECKS: list[dict[str, Any]] = [
     # ── Day 0 설계 ──
@@ -60,14 +60,14 @@ DEFAULT_CHECKS: list[dict[str, Any]] = [
        "manager.apps", required=False, link="/manager"),
     _c("opscheck", "day1", "오픈 전 운영 점검",
        "운영 점검 최근 결과에 위험이 없으면 통과, 경고는 확인 필요, 결과 없으면 대기.",
-       "ops_check.summary", link="/manager/clusters/{cid}/checks"),
+       "ops_check.summary", link="/inspect/clusters/{cid}/inspector"),
     # ── Day 2 운영 ──
     _c("schedule", "day2", "정기 점검 스케줄",
        "코어 점검 cron 또는 점검 매트릭스 스케줄이 설정돼 있으면 통과.",
-       "check_matrix.cron", link="/daily-check/settings"),
+       "check_matrix.cron", link="/inspect?tab=items"),
     _c("cert", "day2", "인증서 만료 여유",
        "인증서 만료 체커 마지막 결과 — 경고 기준일 미만이면 경고, 실패 기준일 미만이면 실패.",
-       "checker.cert_expiry", link="/manager/clusters/{cid}/checks", params={"warn_days": 30, "fail_days": 7}),
+       "checker.cert_expiry", link="/inspect/clusters/{cid}/inspector", params={"warn_days": 30, "fail_days": 7}),
     _c("drift", "day2", "구성 드리프트 0",
        "서비스 구성 기준 버전과 다른 노드가 없으면 통과.",
        "service_config.drift", required=False, link="/manager?tab=config"),

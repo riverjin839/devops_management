@@ -121,6 +121,18 @@ def test_state_move_and_overview(db, cluster, client_for):
     assert any(c["key"] == "pep.node_spec" for c in ov["checks"])
 
 
+def test_overview_region_and_open_findings(db, cluster, client_for):
+    from app.models.llm_ops import LlmOpsFinding
+
+    cluster.region = " 판교 "
+    db.add_all([LlmOpsFinding(cluster_id=cluster.id, fingerprint=f"fp-{st}", title=st, state=st)
+                for st in ("open", "acked", "resolved", "dismissed")])
+    db.commit()
+    row = next(c for c in client_for("viewer").get("/api/v1/lifecycle/overview").json()["clusters"]
+               if c["id"] == str(cluster.id))
+    assert row["region"] == "판교" and row["open_findings"] == 2
+
+
 def test_old_lifecycle_endpoints_removed(cluster, client_for):
     admin = client_for("admin")
     assert admin.get("/api/v1/lifecycle/checks").status_code == 404

@@ -1,8 +1,8 @@
-// DevOps 홈(`/`)과 메인 레일이 함께 쓰는 서비스 5종 — 이름·한 줄 설명·진입 경로·아이콘·구분색(--chart-N).
-// 진입 화면은 이미 있는 화면이다: K8S = `/manager`, CI/CD·Nexus·Keycloak = 공통 서비스(`?service=`),
+// DevOps 홈(`/`)과 메인 레일이 함께 쓰는 서비스 6종 — 이름·한 줄 설명·진입 경로·아이콘·구분색(--chart-N).
+// 진입 화면은 이미 있는 화면이다: K8S 운영 = `/manager`, K8S 점검 = `/inspect`, CI/CD·Nexus·Keycloak = 공통 서비스(`?service=`),
 // 문서 = 문서함. 홈의 NEXUS 카드는 등록된 Nexus 웹 화면을 새 탭으로 연다(`webService`). 관측(OBSERVABILITY)은 관측 지표 화면을 지우며 뺐다(2026-12-19).
 import {
-  Check, Download, FileText, GitBranch, KeyRound, Package, Play, Search, ShipWheel, User, type LucideIcon,
+  Check, ClipboardCheck, Download, FileText, GitBranch, KeyRound, Package, Play, Search, ShipWheel, User, type LucideIcon,
 } from 'lucide-react';
 
 export interface DevopsService {
@@ -26,8 +26,10 @@ const commonService = (service: string) => (p: string, s: string) =>
   p === '/common-services' && new URLSearchParams(s).get('service') === service;
 
 export const DEVOPS_SERVICES: DevopsService[] = [
-  { key: 'k8s', title: 'K8S', desc: '클러스터 상태·점검·운영', to: '/manager', Icon: ShipWheel,
-    tone: 'bg-chart-1/55', Badge: Check, badgeLabel: '점검', match: (p) => p === '/manager' || p.startsWith('/manager/') },
+  { key: 'k8s', title: 'K8S 운영', desc: '클러스터 상태·자원·콘솔', to: '/manager', Icon: ShipWheel,
+    tone: 'bg-chart-1/55', Badge: Play, badgeLabel: '운영', match: (p) => p === '/manager' || p.startsWith('/manager/') },
+  { key: 'inspect', title: 'K8S 점검', desc: '인스펙터·AI 진단·장애 분석', to: '/inspect', Icon: ClipboardCheck,
+    tone: 'bg-chart-5/55', Badge: Check, badgeLabel: '점검', match: (p) => p === '/inspect' || p.startsWith('/inspect/') || p.startsWith('/checks/') },
   { key: 'cicd', title: 'CICD', desc: 'Jenkins·ArgoCD 빌드와 배포', to: '/common-services?service=jenkins', Icon: GitBranch,
     tone: 'bg-chart-2/55', Badge: Play, badgeLabel: '배포 실행', match: (p, s) => commonService('jenkins')(p, s) || commonService('argocd')(p, s) },
   { key: 'nexus', title: 'NEXUS', desc: '이미지·패키지 저장소', to: '/common-services?service=nexus', Icon: Package,

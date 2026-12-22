@@ -524,6 +524,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 - **기호 버튼(D-296)**: 글자 없는 버튼은 Manager `BTN_ICON`(`components/manager/shared.ts`, 32px) — 그림자 1단계 3D(`index.css` `.btn-raised`: 밝은 윗면·그늘진 아랫면
   + 얕은 그림자). hover 는 떠오르지 않고 색만, 누르면 1px 내려가며 안쪽 그림자, 비활성은 그림자 없음. `title`·`aria-label` 필수.
 - **Section titles inside MacCard**: 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
+- **화면 맨 위 탭 행**은 `components/common/PageTabs`(K8S 운영·점검 첫 화면).
 - **탭·토글·스위치**: 내용을 바꾸는 탭과 기준값 토글은 `components/common/SegTabs`(`mode="tabs"` / `"toggle"`),
   켜기/끄기는 `components/common/SwitchToggle`(`role="switch"`, 비활성 사유 `hint`)을 쓴다. 화면마다 밑줄 탭·스위치를 손으로 만들지 않는다.
   폼 칸의 선택(인증 방식·실행 방식·언어)도 `SegTabs` — 보이는 라벨이 있으면 `labelledBy`, 줄 폭을 채우면 `fill`, 잠금은 `disabled`.
@@ -625,7 +626,7 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 
 **K8s 클러스터 허브 임베드 — `lib/k8sHub.ts` (D-240):** per-cluster K8s 화면은 `/k8s/:clusterId/:view` 허브의 서브뷰로도 마운트된다.
 허브가 `K8sHubContext` 를 제공하면 ① `useClusterRouteParam()` 은 URL 을 건드리지 않고 허브의 `clusterId`/`selectCluster` 를 돌려주고
-② `ClusterSidebar` 는 null(허브는 레일을 그리지 않는다 — D-243 부터 클러스터 선택은 사이드바 "K8s 클러스터" flyout·헤더 「클러스터 전환」) ③ `PageShell` 은 `div` + 밀도 패딩 없음(허브의 `<main>` 안) ④ `PageHeader` 는 h2 + `back` 숨김
+② `ClusterSidebar` 는 null(허브는 레일을 그리지 않는다 — D-243 부터 클러스터 선택은 상단바 셀렉트와 레일 하위 목록, D-303) ③ `PageShell` 은 `div` + 밀도 패딩 없음(허브의 `<main>` 안) ④ `PageHeader` 는 h2 + `back` 숨김
 이다(옛 `LogViewTabs` 는 허브 2행 탭이 대체해 삭제). 그래서 새 per-cluster 화면도 이 세 공용 요소와 `useClusterRouteParam` 만 쓰면 허브에 들어갈 수 있다 —
 클러스터를 `useState`/`?cluster=` 로 따로 들고 있으면 허브에서 허브의 선택을 따르지 못하므로(`K8sEventsPage` 는 `useK8sHub()` 로 보강), 신규 화면은 훅을 쓴다.
 허브 뷰는 path 세그먼트이고 뷰 내부 탭은 `useUrlParams` 쿼리라 키가 겹치지 않는다. 허브 탭바는 공용 `components/common/SegTabs` `mode="tabs"`.
@@ -990,8 +991,7 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
   카탈로그에서 빼는 것으로 대신하지 말고 접근 제어/역할로 막는다. 사용자에게도 같은 안내가
   `AddAppDialog` 하단 문구와 접근 제어 탭 설명으로 노출된다.
 - **예외 — 홈은 opt-in 대상이 아니다**: 로고(홈 버튼)는 사용자가 레일을 전부 비워도 `/`(DevOps Manager —
-  2026-12-09 부터 로그인 첫 화면) 로 돌아올 방법이 하나는 있어야 하므로 항상 클릭 가능하다. 로고에 마우스를 올리면
-  클러스터 목록 flyout(`K8sClusterFlyoutBody`)이 열린다 — 레일 앱 「K8s 클러스터」·「DevOps Manager」는 지웠다. "뒤로가기"는 반대로 카탈로그 항목이라 기본
+  2026-12-09 부터 로그인 첫 화면) 로 돌아올 방법이 하나는 있어야 하므로 항상 클릭 가능하다(클러스터 목록 flyout 은 2026-12-22 삭제 — 상단바 셀렉트와 레일 하위 목록이 대신한다, D-303). 레일 앱 「K8s 클러스터」·「DevOps Manager」는 지웠다. "뒤로가기"는 반대로 카탈로그 항목이라 기본
   미설치이고, 홈(`/`)에서는 설치돼 있어도 숨는다(의미 없는 버튼이므로).
 - **즐겨찾기도 opt-in**: 후속 요청으로 상단바의 즐겨찾기(구 ★ 버튼, 상시노출)도 leaf 페이지와 동일한
   "개인" 섹션 카탈로그 항목이 됐다 — 설치해야만 보인다. leaf 페이지가 아니라 자체 flyout(즐겨찾기 목록)을

@@ -540,7 +540,10 @@ deploy() {
     ensure_app_secret
 
     # 배포
-    kubectl apply -k "${PROJECT_ROOT}/deploy/k8s/overlays/airgap"
+    # overlay 의 postgres·redis·모니터링 이미지는 예시 레지스트리 주소로 적혀 있다 — 적용할 때만 실제 주소로 바꾼다.
+    kubectl kustomize "${PROJECT_ROOT}/deploy/k8s/overlays/airgap" \
+        | sed "s#registry\.company\.internal:5000/#${REGISTRY}/#g" \
+        | kubectl apply -f -
 
     # 바뀐 SECRET_KEY 는 파드가 다시 떠야 읽힌다(스펙이 같으면 apply 만으로는 재시작되지 않는다)
     if [ -n "${_secret_key_rotated}" ]; then

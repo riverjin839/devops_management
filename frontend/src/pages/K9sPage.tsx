@@ -182,7 +182,7 @@ export function K9sPage() {
     else resetForCluster(id);
   };
 
-  // 허브의 클러스터 목록(사이드바 flyout·「클러스터 전환」)으로 바꿀 때도 같은 확인을 거친다(D-244).
+  // 레일·상단바 셀렉트로 바꿀 때도 같은 확인을 거친다(D-244).
   const hub = useK8sHub();
   const navigate = useNavigate();
   useClusterSwitchGuard(({ clusterId: id, path }) => {

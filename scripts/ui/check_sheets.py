@@ -37,7 +37,7 @@ ALLOWED_TH: dict[str, str] = {
     "components/k8s-allocation/primitives.tsx": "할당 화면 촘촘한 칸막이 격자(border·px-1.5·py-0.5) 머리글",
     "components/k8s-allocation/NamespacesView.tsx": "같은 칸막이 격자의 펼치기 칸",
     "components/notifications/NotificationPrefsPanel.tsx": "본문 안 묶음 제목 행·행 머리글(scope=row) — 열 머리글이 아니다",
-    "components/manager/ManagerClusterSheet.tsx": "영역 묶음 제목 행 — 영역마다 색(`sec.header`)을 입힌다",
+    "components/manager/LevelHeadRow.tsx": "영역 묶음 제목 행 — 영역마다 색(`sec.header`)을 입힌다",
 }
 
 
