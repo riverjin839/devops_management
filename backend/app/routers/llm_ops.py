@@ -184,7 +184,7 @@ def patch_finding(finding_id: UUID, body: FindingPatch, request: Request, db: Se
 class AnalyzeIn(BaseModel):
     window_hours: Optional[int] = Field(default=None, ge=1, le=168)
     min_severity: Optional[Literal["critical", "warning", "info"]] = None
-    sources: Optional[list[Literal["matrix", "deep", "node"]]] = None
+    sources: Optional[list[Literal["matrix", "deep", "node", "inspector"]]] = None
     use_wiki: Optional[bool] = None
 
 

@@ -1526,6 +1526,8 @@ def _run_migrations():
         _safe_create_index("ix_node_param_agents_last_seen", "node_param_agents", "(last_seen_at)")
         _safe_add_column("node_param_agents", "critical_count", "INTEGER NOT NULL DEFAULT 0")
         _safe_add_column("node_param_agents", "file_errors", "JSONB")
+    if "node_health_clusters" in inspector.get_table_names():
+        _safe_add_column("node_health_clusters", "deaf_until", "TIMESTAMP")
     if "node_health_events" in inspector.get_table_names():
         _safe_add_column("node_health_events", "pending", "BOOLEAN NOT NULL DEFAULT FALSE")
         _safe_create_index("ix_node_health_events_pending", "node_health_events", "(cluster_id) WHERE pending")
@@ -1726,6 +1728,9 @@ def _run_migrations():
         # 외부 발송 점유·보류 — 다음 시도 시각(중복 발송 방지 + 보류 건이 배치를 막지 않게).
         _safe_add_column("user_notifications", "external_next_at", "TIMESTAMP")
         _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
+        _safe_add_column("user_notifications", "external_attempts", "INTEGER NOT NULL DEFAULT 0")
+        _safe_add_column("user_notifications", "urgent", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_add_column("user_notification_prefs", "urgent_now", "BOOLEAN NOT NULL DEFAULT TRUE")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
         # (받는 사람, 중복 방지 키) 유일 — 겹친 실행이 남긴 중복은 가장 먼저 만든 행만 남기고 지운 뒤 건다.

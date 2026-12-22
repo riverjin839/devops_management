@@ -53,11 +53,48 @@ def test_judge_statuses_and_names():
     same = EV.judge([{"name": "x", "raw": "5.14"}, {"name": "y", "raw": "5.14"}, {"name": "z", "raw": "6.1"}],
                     parse_kind="first_line", parse_arg=None, op="same", expected=None, severity="warn")
     assert same["status"] == "warn" and [n["name"] for n in same["nodes"]] == ["z"]
-    named = EV.judge([{"name": "c", "raw": {"items": [{"p": "Running"}, {"p": "Failed"}]}, "names": ["a", "b"]}],
+    named = EV.judge([{"name": "c", "raw": {"items": [{"n": "a", "p": "Running"}, {"n": "b", "p": "Failed"}]}, "name_path": "items[*].n"}],
                      parse_kind="json_path", parse_arg="items[*].p", op="in", expected="Running,Succeeded",
                      severity="fail")
     assert named["status"] == "fail" and named["nodes"][0]["name"] == "b"
     assert EV.condition_text("first_number", None, "le", "85") == "첫 숫자 ≤ 85"
+
+
+def _nodes(*ready):
+    """(이름, Ready 값 또는 None=조건 없음)"""
+    return {"items": [{"metadata": {"name": n}, "status": {"conditions": [{"type": "Ready", "status": r}] if r else []}} for n, r in ready]}
+
+
+READY = "items[*].status.conditions[?(@.type=='Ready')].status"
+NAMES = "items[*].metadata.name"
+
+
+def _ready(raw, **kw):
+    return EV.judge([{"name": "c", "raw": raw, "name_path": NAMES}],
+                    **{"parse_kind": "json_path", "parse_arg": READY, "op": "eq", "expected": "True", "severity": "fail", **kw})
+
+
+def test_missing_value_belongs_to_its_own_item():
+    r = _ready(_nodes(("a", None), ("b", "True"), ("c", "False")))
+    assert r["status"] == "fail" and [(n["name"], n["value"]) for n in r["nodes"]] == [("a", "(빈 값)"), ("c", "False")]
+    assert _ready(_nodes(("a", None)))["status"] == "error"        # 아무도 값이 없으면 경로가 틀린 것이다
+    assert _ready({"items": []})["status"] == "error"
+
+
+def test_names_follow_a_filtered_value_path():
+    raw = {"items": [{"k": "x", "metadata": {"name": "a"}, "v": 1}, {"k": "y", "metadata": {"name": "b"}, "v": 9}]}
+    r = _ready(raw, parse_arg="items[?(@.k=='y')].v", op="le", expected="5")
+    assert [n["name"] for n in r["nodes"]] == ["b"]
+
+
+def test_one_unreadable_value_does_not_hide_other_failures():
+    obs = [{"name": "a", "raw": "N/A"}, {"name": "b", "raw": "97%"}, {"name": "c", "raw": "10%"}]
+    kw = {"parse_kind": "first_line", "parse_arg": None, "op": "le", "expected": "85", "severity": "fail"}
+    r = EV.judge(obs, **kw)
+    assert r["status"] == "fail" and {(n["name"], n["status"]) for n in r["nodes"]} == {("a", "error"), ("b", "fail")}
+    assert EV.judge([obs[0], obs[2]], **kw)["status"] == "warn"
+    assert EV.judge(obs[:1], **kw)["status"] == "error"
+    assert EV.judge(obs, **{**kw, "expected": "없음"})["status"] == "error"
 
 
 # ── 실행기 검사 ──────────────────────────────────────────────────────────────
@@ -100,6 +137,40 @@ def test_default_items_are_valid():
             assert i["parse"] in EV.PARSES and i["op"] in EV.OPS, i["key"]
     for stage in CAT.STAGE_GROUPS:
         assert any(stage in i["groups"] for i in items), stage
+
+
+def _default(key):
+    return next(i for i in CAT.DEFAULT_ITEMS if i["key"] == key)
+
+
+def _judge_default(key, observation):
+    it = _default(key)
+    return EV.judge([observation], parse_kind=it["parse"], parse_arg=it["parse_arg"], op=it["op"], expected=it["expected"],
+                    severity=it["severity"])
+
+
+def test_crashloop_pod_fails_kube_system_item():
+    def pod(name, ready):
+        return {"metadata": {"name": name}, "status": {"phase": "Running", "conditions": [
+            {"type": "PodScheduled", "status": "True"}, {"type": "Ready", "status": ready}]}}
+
+    spec = _default("core.kube_system")["spec"]
+    r = _judge_default("core.kube_system", {"name": "c", "raw": {"items": [pod("dns", "True"), pod("proxy", "False")]},
+                                            "name_path": spec["name_path"]})
+    assert r["status"] == "fail" and [n["name"] for n in r["nodes"]] == ["proxy"]
+
+
+@pytest.mark.parametrize("dmesg,expected", [
+    ("echo 'sda: I/O error'; echo 'ok 5'", "warn"),
+    ("echo 'ok 5'", "pass"),
+    ("echo 'dmesg: read kernel buffer failed 1' >&2; return 1", "error"),
+])
+def test_unreadable_kernel_log_is_not_a_pass(dmesg, expected):
+    import subprocess
+
+    cmd = _default("hw.disk_io_error")["spec"]["command"]
+    out = subprocess.run(["bash", "-c", f"dmesg() {{ {dmesg}; }}; {cmd}"], capture_output=True, text=True, timeout=10)
+    assert _judge_default("hw.disk_io_error", {"name": "n", "raw": out.stdout + out.stderr, "rc": out.returncode})["status"] == expected
 
 
 def test_k8s_get_reads_body_from_real_client(monkeypatch):
@@ -287,6 +358,44 @@ def test_items_crud_import_and_python_guard(db, client_for):
     finally:
         db.query(InspectorItem).filter(InspectorItem.origin == "custom").delete(synchronize_session=False)
         db.commit()
+
+
+def test_wrong_old_defaults_are_replaced_once(db):
+    from app.models.app_setting import AppSetting
+    from app.models.inspector import InspectorItem
+
+    CAT.seed_defaults(db)
+    keys = list(CAT._REPLACED)
+    rows = {k: db.query(InspectorItem).filter(InspectorItem.key == k).one() for k in keys}
+
+    def forget():
+        row = db.query(AppSetting).filter(AppSetting.key == CAT.SEEDED_KEY).one()
+        row.value = [v for v in row.value if not v.startswith("replaced:")]
+
+    def back_to_old():
+        for k, old in CAT._REPLACED.items():
+            for f, v in old.items():
+                setattr(rows[k], f, v)
+        db.commit()
+
+    try:
+        forget()
+        back_to_old()
+        CAT.seed_defaults(db)
+        for k in keys:
+            assert (rows[k].spec, rows[k].parse_arg, rows[k].hint) == tuple(_default(k)[f] for f in ("spec", "parse_arg", "hint"))
+        back_to_old()                                       # 일부러 되돌린 값은 다시 바꾸지 않는다
+        CAT.seed_defaults(db)
+        assert rows["core.kube_system"].op == "in"
+        forget()
+        rows["core.kube_system"].expected = "Running"       # 운영자가 고친 항목
+        db.commit()
+        CAT.seed_defaults(db)
+        assert (rows["core.kube_system"].op, rows["core.kube_system"].expected) == ("in", "Running")
+    finally:
+        forget()
+        back_to_old()
+        CAT.seed_defaults(db)
 
 
 def test_groups_and_executors(db, client_for):

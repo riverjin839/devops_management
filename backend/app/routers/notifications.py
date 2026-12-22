@@ -291,6 +291,7 @@ class PrefsIn(BaseModel):
     digest_hour: str = Field("09:00", pattern=_HM_PATTERN)
     quiet_start: Optional[str] = Field(None, pattern=_HM_PATTERN)
     quiet_end: Optional[str] = Field(None, pattern=_HM_PATTERN)
+    urgent_now: bool = True
 
 
 def _catalog_list() -> list[dict[str, Any]]:
@@ -339,6 +340,7 @@ def put_my_prefs(body: PrefsIn, db: Session = Depends(get_db), user: User = Depe
     row.digest_hour = body.digest_hour
     row.quiet_start = body.quiet_start
     row.quiet_end = body.quiet_end
+    row.urgent_now = body.urgent_now
     db.commit()
     db.refresh(row)
     return _prefs_response(db, user, row)

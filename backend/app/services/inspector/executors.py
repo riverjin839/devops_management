@@ -444,16 +444,7 @@ def run_k8s_api(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
             continue
         if path not in cache:
             cache[path] = _k8s_get(api, name, path, cfg["timeout"])
-        ob = dict(cache[path])
-        name_path = (it.spec or {}).get("name_path")
-        if name_path and isinstance(ob.get("raw"), (dict, list)):
-            from app.services.inspector.evaluate import EvalError, json_path
-
-            try:
-                ob["names"] = [str(v) for v in json_path(ob["raw"], name_path)[0]]
-            except EvalError:
-                pass
-        out[it.key] = [ob]
+        out[it.key] = [{**cache[path], "name_path": (it.spec or {}).get("name_path")}]
     return out
 
 
