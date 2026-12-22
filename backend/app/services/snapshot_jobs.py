@@ -97,6 +97,18 @@ def _view_of(*, status: str, processed: int, total: Optional[int], phase: str,
 # ── Redis 공유 스토어 ────────────────────────────────────────────────────────────
 _OWNER = f"{socket.gethostname()}:{os.getpid()}"
 
+# 락 비교와 쓰기를 한 번에 — 나눠 하면 그 사이에 다른 replica(또는 멈췄던 주인의 heartbeat)가 끼어든다.
+_TAKE_OVER_LUA = """
+local cur = redis.call('GET', KEYS[1])
+if cur and cur ~= ARGV[1] then return 0 end
+redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+return 1
+"""
+_RELEASE_LUA = """
+if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+return 0
+"""
+
 
 class _RedisStore:
     """스냅샷 meta/result/partial/lock 을 Redis 에 JSON 으로 보관.
@@ -197,16 +209,23 @@ class _RedisStore:
         except Exception:  # noqa: BLE001
             return False
 
+    def take_over_lock(self, key: str, old: str, token: str, ttl: float) -> bool:
+        """멈춘 주인(old)의 락을 내 것으로 바꾼다. 락이 비어 있어도 잡고, 제3자가 이미 인계했으면 False."""
+        c = self._c()
+        if c is None:
+            return False
+        try:
+            return bool(c.eval(_TAKE_OVER_LUA, 1, self._k(key, "lock"), old, token, max(1, int(ttl))))
+        except Exception:  # noqa: BLE001
+            return False
+
     def release_lock(self, key: str, token: str) -> None:
         """소유 토큰이 일치할 때만 삭제(다른 replica 가 stuck 교체로 새로 잡은 락 보호)."""
         c = self._c()
         if c is None:
             return
         try:
-            raw = c.get(self._k(key, "lock"))
-            cur = raw.decode() if isinstance(raw, (bytes, bytearray)) else raw
-            if cur == token:
-                c.delete(self._k(key, "lock"))
+            c.eval(_RELEASE_LUA, 1, self._k(key, "lock"), token)
         except Exception:  # noqa: BLE001
             pass
 
@@ -221,22 +240,23 @@ class _RedisStore:
         except Exception:  # noqa: BLE001
             return None
 
+    def owned_by_other(self, key: str, token: str) -> bool:
+        """다른 주인이 인계했는지. 락이 비었으면 meta 의 owner 로 본다 — 새 주인이 이미 끝내고 락을 푼 경우.
+        Redis 오류로 못 읽으면 False(판단 보류)."""
+        cur = self.lock_owner(key)
+        if cur is None:
+            cur = (self.get_json(key, "meta") or {}).get("owner")
+        return cur is not None and cur != token
+
     def renew_lock(self, key: str, token: str, ttl: float) -> Optional[bool]:
-        """내 락이면 TTL 연장 → True. 다른 토큰이 잡고 있으면 False(인계당함).
-        락이 사라졌으면(만료) 다시 잡아 본다(NX) — 못 잡으면 False. Redis 오류는 None(판단 보류)."""
+        """내 락이면(또는 만료로 비었으면) TTL 연장 → True. 인계당했으면 False. Redis 오류는 None(판단 보류)."""
+        if self.owned_by_other(key, token):
+            return False
         c = self._c()
         if c is None:
             return None
         try:
-            k = self._k(key, "lock")
-            raw = c.get(k)
-            cur = raw.decode() if isinstance(raw, (bytes, bytearray)) else raw
-            if cur == token:
-                c.set(k, token, ex=max(1, int(ttl)))
-                return True
-            if cur is None:
-                return bool(c.set(k, token, nx=True, ex=max(1, int(ttl))))
-            return False
+            return bool(c.eval(_TAKE_OVER_LUA, 1, self._k(key, "lock"), token, token, max(1, int(ttl))))
         except Exception:  # noqa: BLE001
             return None
 
@@ -309,13 +329,8 @@ class _PublishingProgress(Progress):
         self.write_meta(heartbeat=True)
 
     def _still_owner(self) -> bool:
-        """락이 아직 내 것인지 — 다른 토큰이면 인계당한 것으로 표시하고 False. 락이 없으면(만료,
-        heartbeat 가 곧 다시 잡음)·Redis 오류면 True(판단 보류). 쓰기마다 GET 1회(수 초 간격)."""
-        token = self._token
-        if not token:
-            return True
-        cur = self._store.lock_owner(self._key)
-        if cur is None or cur == token:
+        """아직 내 계산인지 — 인계당했으면 표시하고 False. 쓰기마다 GET 1회(수 초 간격, 락이 비었으면 2회)."""
+        if not self._token or not self._store.owned_by_other(self._key, self._token):
             return True
         object.__setattr__(self, "superseded", True)
         return False
@@ -530,6 +545,7 @@ class SnapshotManager:
         now = time.time()
         store = self._store
         meta = store.get_json(key, "meta")
+        stuck_owner: Optional[str] = None
         if meta:
             st = meta.get("status")
             started = float(meta.get("started_at") or 0)
@@ -547,8 +563,7 @@ class SnapshotManager:
                     logger.warning("snapshot job heartbeat lost %.0fs (owner 종료 추정) — taking over "
                                    "(key=%s, owner=%s, processed=%s)", now - beat, key,
                                    meta.get("owner"), meta.get("processed"))
-                # 그 주인의 락만 지운다 — 동시에 인계를 시도한 다른 replica 가 막 잡은 새 락은 보존.
-                store.release_lock(key, str(meta.get("owner") or ""))
+                stuck_owner = str(meta.get("owner") or "")
             elif st == "ready" and not force and finished is not None:
                 result = store.get_json(key, "result")
                 if result is not None and (now - float(finished)) < self._effective_ttl_for(result):
@@ -560,7 +575,9 @@ class SnapshotManager:
             resume_since = meta.get("resume_since") or meta.get("started_at")
         # 새 계산 — 리더 선출(락). 실패하면 다른 replica 가 이미 돌리는 중.
         token = f"{_OWNER}:{uuid.uuid4().hex[:8]}"
-        if not store.acquire_lock(key, token, self._heartbeat_timeout):
+        acquired = (store.acquire_lock(key, token, self._heartbeat_timeout) if stuck_owner is None
+                    else store.take_over_lock(key, stuck_owner, token, self._heartbeat_timeout))
+        if not acquired:
             m2 = store.get_json(key, "meta") or meta
             return self._shared_view(key, m2)
         had_prev = (store.get_json(key, "last") is not None)
@@ -621,10 +638,8 @@ class SnapshotManager:
                 result = builder(prog)
             finally:
                 self._stop_heartbeat(prog, stop, beat)
-            owner_now = store.lock_owner(key)
-            if prog.superseded or (owner_now is not None and owner_now != token):
-                # heartbeat 를 멈춘 직후 인계됐을 수도 있다 — 최종 결과 쓰기 직전에 한 번 더 확인.
-                object.__setattr__(prog, "superseded", True)
+            # heartbeat 를 멈춘 직후 인계됐을 수도 있다 — 최종 결과 쓰기 직전에 한 번 더 확인.
+            if prog.superseded or not prog._still_owner():
                 raise SnapshotSuperseded(key)
             processed = prog.processed
             ttl = int(self._effective_ttl_for(result))

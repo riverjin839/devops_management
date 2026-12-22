@@ -7,7 +7,9 @@
 - computing 이 stuck_timeout 을 넘기면 새 계산으로 교체된다(BE-3, refresh 무력화 방지).
 - 정상 케이스(짧은 시간 내 완료, force 없는 재사용)는 기존 동작을 유지한다.
 """
+import os
 import threading
+import uuid
 
 import pytest
 import time
@@ -134,7 +136,7 @@ def test_computing_within_stuck_timeout_is_not_replaced():
 
 
 # ── Redis 공유 스토어 (멀티 replica) ────────────────────────────────────────────
-from app.services.snapshot_jobs import _RedisStore  # noqa: E402
+from app.services.snapshot_jobs import _RELEASE_LUA, _TAKE_OVER_LUA, _RedisStore  # noqa: E402
 
 
 class FakeRedis:
@@ -143,6 +145,7 @@ class FakeRedis:
     def __init__(self):
         self.kv: dict[str, tuple[bytes, float | None]] = {}
         self.fail = False
+        self._atomic = threading.Lock()
 
     def _alive(self, k):
         v = self.kv.get(k)
@@ -176,6 +179,20 @@ class FakeRedis:
             raise ConnectionError("down")
         for k in ks:
             self.kv.pop(k, None)
+
+    def eval(self, script, _numkeys, k, *args):
+        """락 스크립트 2종의 파이썬판 — 진짜 스크립트는 test_lock_scripts_on_real_redis 가 확인한다."""
+        with self._atomic:
+            cur = self.get(k)
+            if script == _RELEASE_LUA:
+                if cur == args[0].encode():
+                    self.delete(k)
+                return 0
+            assert script == _TAKE_OVER_LUA
+            if cur is not None and cur != args[0].encode():
+                return 0
+            self.set(k, args[1], ex=args[2])
+            return 1
 
 
 def _shared_pair(fake: FakeRedis, **kw):
@@ -254,6 +271,66 @@ def test_shared_store_stuck_lock_is_replaced():
     v = b.get("k", lambda p: {"partial": False, "v": "second"}, initial_wait=1.0)
     assert v["status"] == "ready" and v["data"]["v"] == "second"
     release.set()
+
+
+def test_takeover_leaves_no_gap_for_stuck_owner_heartbeat():
+    """인계 도중 멈춘 주인의 heartbeat 가 끼어들어도 락을 되찾지 못한다 — 되찾으면 인계가 실패해
+    'computing' 이 돌아간다."""
+    fake = FakeRedis()
+    _seed_orphan(fake, "k", beat_age=5.0, owner="stuck")
+    stuck = _RedisStore(client=fake)
+    store = _RedisStore(client=fake)
+    for name in ("release_lock", "acquire_lock", "take_over_lock"):
+        def wrapped(*a, _call=getattr(store, name)):
+            out = _call(*a)
+            stuck.renew_lock("k", "stuck", 60)
+            return out
+        setattr(store, name, wrapped)
+    mgr = SnapshotManager(ttl=60.0, store=store, heartbeat_timeout=1.0)
+    v = mgr.get("k", _instant_builder({"partial": False, "v": "second"}), initial_wait=1.0)
+    assert v["status"] == "ready" and v["data"]["v"] == "second"
+
+
+def test_stuck_owner_cannot_overwrite_after_new_owner_finished():
+    """새 주인이 끝내고 락을 푼 뒤 멈췄던 계산이 깨어나도 옛 결과·진행 상태로 덮지 않는다."""
+    fake = FakeRedis()
+    a, b = _shared_pair(fake, stuck_timeout=0.2)
+    release = threading.Event()
+    finished = threading.Event()
+
+    def hung(progress):
+        release.wait(timeout=5)
+        finished.set()
+        return {"partial": False, "v": "zombie"}
+
+    a.get("k", hung, initial_wait=0.01)
+    time.sleep(0.25)
+    b.get("k", _instant_builder({"partial": False, "v": "second"}), initial_wait=1.0)
+    time.sleep(0.15)                  # 멈춘 쪽 heartbeat(0.05s)가 여러 번 뛸 시간
+    assert _json.loads(fake.get("snap:k:meta"))["status"] == "ready"
+    assert fake.get("snap:k:lock") is None
+    release.set()
+    assert finished.wait(2)
+    time.sleep(0.1)
+    assert _json.loads(fake.get("snap:k:result"))["v"] == "second"
+
+
+def test_lock_scripts_on_real_redis():
+    store = _RedisStore(url=os.getenv("REDIS_URL", "redis://localhost:6379/0"), prefix=f"snap-test-{uuid.uuid4().hex}")
+    if not store.available():
+        pytest.skip("Redis 없음")
+    try:
+        assert store.take_over_lock("k", "", "a", 30) is True
+        assert store.take_over_lock("k", "other", "b", 30) is False
+        assert store.renew_lock("k", "a", 30) is True
+        assert store.take_over_lock("k", "a", "b", 30) is True
+        assert store.renew_lock("k", "a", 30) is False
+        store.release_lock("k", "a")
+        assert store.lock_owner("k") == "b"
+        store.release_lock("k", "b")
+        assert store.lock_owner("k") is None
+    finally:
+        store.delete("k", "lock")
 
 
 def test_shared_store_falls_back_to_memory_when_redis_down():
