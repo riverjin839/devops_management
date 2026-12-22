@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 // ── 리소스 테이블 패널 ────────────────────────────────────────────────────────
 export interface ResourceTablePanelProps {
@@ -156,7 +157,7 @@ export function ResourceTablePanel(p: ResourceTablePanelProps) {
 
       <div className="overflow-x-auto">
       <div className="min-w-[760px]">
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={{ gridTemplateColumns: gridTemplate }}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={{ gridTemplateColumns: gridTemplate }}>
         <span>이름</span>
         {isNamespaced && <span>네임스페이스</span>}
         {useSummary ? <span>요약</span> : columns.map((c) => <span key={c.key} className="truncate">{c.label}</span>)}

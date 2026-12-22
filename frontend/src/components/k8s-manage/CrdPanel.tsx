@@ -7,6 +7,8 @@ import { k8sResourcesApi } from '@/services/api';
 import type { K8sResourceRow, K8sCrdInfo } from '@/types';
 import { age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
+import { cn } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 // ── CRD 패널 ──────────────────────────────────────────────────────────────────
 interface CrdPanelProps {
@@ -50,7 +52,7 @@ export function CrdPanel({ clusterId, selectedCrd, setSelectedCrd, onOpenObject 
           </button>
         }
       >
-        <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={grid}>
+        <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={grid}>
           <span>이름</span>
           {namespaced && <span>네임스페이스</span>}
           {dynCols.length > 0 ? dynCols.map((c) => <span key={c.key} className="truncate">{c.label}</span>) : <span>Summary</span>}
@@ -83,7 +85,7 @@ export function CrdPanel({ clusterId, selectedCrd, setSelectedCrd, onOpenObject 
 
   return (
     <MacCard title="CRD 목록" bodyPadding="p-0">
-      <div className="grid grid-cols-[1fr_1fr_90px] gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30">
+      <div className={cn('grid grid-cols-[1fr_1fr_90px] gap-2 px-4 py-1.5', SHEET_HEAD)}>
         <span>Kind</span><span>Group</span><span>Scope</span>
       </div>
       {crds.isLoading ? (

@@ -8,6 +8,9 @@
  * 행 사이 3px 공백·행 바탕·hover 는 `index.css` 「시트 행 간격」이 `sheet-cell` 표식으로 표를 찾아 입힌다(D-295) —
  * 표마다 `border-separate` 를 적지 않는다. 칸에 행 구분선(`border-b`)을 두지 않는다.
  */
-export const SHEET_TH = 'sheet-cell whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground';
+/** 머리글 면·글자 — `<table>` 대신 격자(div)로 그린 표의 머리글 줄도 이걸 쓴다. */
+// eslint-disable-next-line no-restricted-syntax -- 항목명만 굵기 700(D-309 사용자 결정), 그 외 화면 글자는 semibold 까지
+export const SHEET_HEAD = 'sheet-head border-b border-border bg-sheet-head text-sm font-bold text-foreground';
+export const SHEET_TH = `sheet-cell whitespace-nowrap px-3 py-1.5 ${SHEET_HEAD}`;
 export const SHEET_TD = 'sheet-cell px-3 py-1.5 align-middle text-sm';
 export const SHEET_TD_TOP = 'sheet-cell px-3 py-1.5 align-top text-sm';

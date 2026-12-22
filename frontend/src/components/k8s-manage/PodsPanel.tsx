@@ -18,6 +18,7 @@ import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { CELL_BG, STATUS_TEXT, CELL_LABEL, age, errMsg } from './k8sManageHelpers';
 import { RowsSkeleton } from './RowsSkeleton';
 import { IconBtn } from './IconBtn';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 // ── Pods 패널 (Lens 식 컬럼 + 색표현) ─────────────────────────────────────────
 export interface PodsPanelProps {
@@ -124,7 +125,7 @@ export function PodsPanel(p: PodsPanelProps) {
     >
       <div className="overflow-x-auto">
       <div className="min-w-[900px]">
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={gridStyle}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={gridStyle}>
         <span>이름</span>
         {visibleCols.map((c) => <span key={c.key} className={c.key === 'age' ? 'text-right' : ''}>{c.label}</span>)}
         <span>상태</span><span className="text-right pr-2">동작</span>

@@ -23,6 +23,8 @@ import { NS_BINDING_QUERY } from './nsBindingQueries';
 import type {
   HelmRelease, K8sCrdInfo, K8sResourceCapability, K8sResourceRow, K8sPodRichRow, KindAvailabilityInfo,
 } from '@/types';
+import { cn } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 type CatId = 'workload' | 'config' | 'network' | 'storage' | 'access' | 'custom' | 'helm' | 'events';
 interface CatDef { id: CatId; label: string; icon: React.ComponentType<{ className?: string }>; chartVar: string; kinds: string[] }
@@ -331,7 +333,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
       ) : (() => {
         const inventoryCard = (
           <MacCard title="리소스 인벤토리" description="행 클릭 시 해당 종류의 상세 목록으로 이동 · 0개인 종류도 셋업 확인용으로 표시" bodyPadding="p-0">
-            <div className="grid gap-2 px-4 py-1 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30"
+            <div className={cn('grid gap-2 px-4 py-1', SHEET_HEAD)}
               style={{ gridTemplateColumns: GRID }}>
               <span>종류</span><span>구분</span><span className="text-right">개수</span>
               <span className="text-right">정상</span><span className="text-right">경고</span><span className="text-right">위험</span><span>비고</span>

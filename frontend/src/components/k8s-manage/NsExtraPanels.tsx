@@ -10,6 +10,8 @@ import { EmptyState, Skeleton } from '@/components/common';
 import { k8sResourcesApi } from '@/services/api';
 import { NS_BINDING_QUERY, type NsBindingScope } from './nsBindingQueries';
 import type { K8sBindingRow, K8sCrdInfo, K8sResourceRow, K8sRoleRule } from '@/types';
+import { cn } from '@/lib/utils';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 
 function ageText(sec?: number | null): string {
   if (sec == null) return '-';
@@ -62,7 +64,7 @@ export function NsCrdObjectsPanel({ clusterId, ns, crd, onOpenObject }: {
         </button>
       }
     >
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={grid}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={grid}>
         <span>이름</span>
         {dynCols.length > 0 ? dynCols.map((c) => <span key={c.key} className="truncate">{c.label}</span>) : <span>Summary</span>}
         <span className="text-right">Age</span>
@@ -131,7 +133,7 @@ function RoleRulesView({ row, scope }: { row: K8sBindingRow; scope: NsBindingSco
         <>
           <p className="text-xs text-muted-foreground">{scopeNote}</p>
           <div className="rounded-xl border border-border overflow-hidden">
-            <div className="grid gap-2 px-3 py-1 text-xs font-semibold text-muted-foreground bg-secondary/40 border-b border-border" style={RULE_GRID}>
+            <div className={cn('grid gap-2 px-3 py-1', SHEET_HEAD)} style={RULE_GRID}>
               <span>동작(verbs)</span><span>API 그룹</span><span>리소스 / URL</span><span>리소스 이름</span>
             </div>
             {row.rules.map((rule: K8sRoleRule, i) => (
@@ -190,7 +192,7 @@ export function NsBindingsPanel({ clusterId, ns, scope, onOpenDetail }: {
         </button>
       ) : undefined}
     >
-      <div className="grid gap-2 px-4 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border bg-secondary/30" style={grid}>
+      <div className={cn('grid gap-2 px-4 py-1.5', SHEET_HEAD)} style={grid}>
         <span aria-hidden />
         {withNs && <span>네임스페이스</span>}
         <span>이름</span><span>Role</span><span>이 NS 의 Subjects</span><span className="text-right">Age</span>
