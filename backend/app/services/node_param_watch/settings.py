@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -64,6 +65,12 @@ def set_settings(db: Session, patch: dict[str, Any]) -> dict[str, Any]:
     row = db.query(AppSetting).filter(AppSetting.key == SETTINGS_KEY).first()
     prev = row.value if row and isinstance(row.value, dict) else {}
     merged = _normalize({**prev, **{k: v for k, v in patch.items() if v is not None}})
+    before = _normalize(prev)["interval_sec"]
+    if merged["interval_sec"] < before:
+        # 에이전트는 다음 보고 때 새 주기를 받는다 — 그때까지를 무응답으로 세지 않는다
+        from app.models.node_health import NodeHealthCluster
+
+        db.query(NodeHealthCluster).update({"watch_from": datetime.utcnow() + timedelta(seconds=before)}, synchronize_session=False)
     if row:
         row.value = merged
     else:

@@ -7,7 +7,7 @@
 - **알림 종(상단 바)**: shadcn/Base UI `Popover`(포커스 가둠·Escape·포커스 복귀). 탭 **업무 / 운영**(`SegTabs mode="tabs"`, 탭에 건수).
   - 업무 탭: 일정 알람 **지연 · 오늘 마감 · 내일 마감**(`GET /work-items/my-alarms` — 기준일 = 마감일, 없으면 시작일(서비스 시간대). 완료·회의·교육 제외, 백로그는 마감일 있을 때만, 내일 마감은 마감일 명시 건만) + 업무 알림(배정·멘션·댓글·상태 변경·마감 알림·VOC 답변).
   - 일정 알람 라인 오른쪽 눈 아이콘 = **오늘 그만 보기**(`POST /work-items/my-alarms/{id}/dismiss`, 내일도 미완료면 다시 보임) · 하단 「숨긴 n건 다시 보기」(`DELETE /work-items/my-alarms/dismissals`). 알림 라인 체크 = 읽음 처리. 버튼은 상시 노출(키보드 접근) + `aria-label`.
-  - 운영 탭: critical K8S 이벤트·가입 신청·계정 잠금·운영 점검 리포트 알림.
+  - 운영 탭: critical K8S 이벤트·가입 신청·계정 잠금·운영 점검 리포트·노드 알림(노드 메트릭 ▸ 알림에서 켠 경우).
   - 배지 = 지연 + 오늘 마감 + 안 읽은 알림(내일 마감은 예고라 제외). 하단 「알림 전체 보기」 → `/notifications`, 「모두 읽음」은 현재 탭 종류만.
   - 실시간: `GET /notifications/my/stream`(SSE, 서버 5초 폴링·10분마다 재연결, `Content-Encoding: identity` 로 gzip 제외) — 새 알림이면 토스트(「열기」) + 배지 갱신. 끊기면 지수 백오프 재연결, 그동안은 2분 폴링.
 - **화면 `/notifications`** (`PageShell doc`, 탭 URL `?tab=inbox|settings&category=`):

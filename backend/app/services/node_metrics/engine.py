@@ -10,6 +10,7 @@ from app.services.node_metrics import formula as F
 
 LEVELS = ("critical", "warning", "ok")
 LINES_MAX = 64
+_SEVERITY = {"ok": 0, "warning": 1, "critical": 2}
 
 
 class ExtractError(ValueError):
@@ -69,6 +70,19 @@ def level(value: float, metric: Mapping[str, Any]) -> str:
     if metric.get("warn") is not None and over(metric["warn"]):
         return "warning"
     return "ok"
+
+
+def confirm(before: Optional[str], levels: list[Optional[str]], repeat: int) -> Optional[str]:
+    """최근 판정들로 정한 등급(정상이면 None). ``repeat`` 번 모두 넘어야 올리고, 모두 내려가야 내린다 — 기준 근처에서 오르내려도 흔들리지 않는다.
+
+    ``levels`` 는 이 대상의 최근 판정(값이 없던 보고는 None).
+    """
+    known = [_SEVERITY[lv] for lv in levels if lv is not None]
+    if not known:
+        return None
+    low = min(known) if len(known) >= repeat else 0
+    rank = min(max(_SEVERITY.get(before, 0), low), max(known))
+    return next((lv for lv, r in _SEVERITY.items() if r == rank and r), None)
 
 
 def compute(metric: Mapping[str, Any], read: C.Read, raw: Mapping[str, Any], prev_raw: Optional[Mapping[str, Any]],

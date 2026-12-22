@@ -398,10 +398,12 @@ def delete_agent(
     node = agent.node
     svc.remove_agent(db, cluster, agent)
     from app.services.nic_watch.service import remove_node as remove_nic_state
+    from app.services.node_health.view import remove_node as remove_health
     from app.services.node_metrics.service import remove_node as remove_metrics
 
     remove_nic_state(db, cluster_id, node)
     remove_metrics(db, cluster_id, node)
+    remove_health(db, cluster_id, node)
     audit_logger.record(db, action="node_params.agent.delete", actor=user, target_type="cluster",
                         target_id=str(cluster_id), details={"node": node}, request=request)
 

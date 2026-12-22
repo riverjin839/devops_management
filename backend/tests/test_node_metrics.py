@@ -31,6 +31,8 @@ RAW = {
     "dns": "millis 4.200\naddresses 1\n",
     "agent_self": "cpu_user_seconds 1.00\ncpu_system_seconds 2.00\nmemory_bytes 4096\nvirtual_memory_bytes 8192\nfd_open 9\nfd_max 1024\n"
                   "sent_bytes 1000\nsent_ok 10\nsent_failed 0\nlast_send_ms 20.000\nlast_latency_ms 3.000\n",
+    "health": "observed_seconds 1000\ngood_seconds 900\nconcerning_seconds 50\nbad_seconds 30\nunknown_seconds 20\ndisabled_seconds 0\n"
+              "events_critical 1\nevents_warning 2\nevents_info 3\nalerts 2\n",
 }
 LATER = {
     "cpu_stat": "cpu  1600 0 500 8200 700 0 0 0 0 0\n", "vmstat": "pswpout 700\noom_kill 3\n",
@@ -39,6 +41,8 @@ LATER = {
 }
 DISK = {"/sys/block/sda/stat": " 100 5 800 1000 200 0 1600 4000 0 3000 5000\n", "/sys/block/nvme0n1/stat": " 1 0 8 1 1 0 8 1 0 1 1\n"}
 DISK_LATER = {**DISK, "/sys/block/sda/stat": " 400 5 3200 1600 500 0 4000 7000 0 33000 65000\n"}
+# 에이전트가 아니라 PEP 서버가 판정 기록에서 읽는 메트릭
+SERVER_METRICS = sum(m["source_key"] == "health" for m in K.METRICS)
 BOND = "MII Status: up\n\nSlave Interface: eth0\nMII Status: up\n\nSlave Interface: eth1\nMII Status: down\n"
 
 
@@ -139,6 +143,7 @@ def test_catalog_is_valid_and_computes_every_metric():
     assert got["average_request_size"] == 4096 and got["read_bytes_rate"] == 20480 and got["write_ios_rate"] == 5
     assert by_name["bytes_receive_rate"] == {"eth0": 1000, "bond0": 0} and by_name["errs_receive_rate"] == {"eth0": 0, "bond0": 2}
     assert by_name["speed"] == {"eth0": 25000} and by_name["bond_links_down"] == {"bond0": 1}
+    assert got["health_good_rate"] == 90 and got["health_unknown_rate"] == 2 and got["events_important_rate"] == 2 and got["alerts_rate"] == 2
     assert got["tcp_connection_count_time_wait"] == 30 and got["tcp_retransmit_percent"] == pytest.approx(3)
 
 
@@ -237,8 +242,9 @@ def test_ingest_rates_reboot_and_revision(db, cluster):
 def test_broken_report_does_not_raise(db, cluster):
     from app.services.node_metrics import service as svc
 
-    assert svc.ingest(db, cluster.id, "w9", {"boot_sec": None, "sources": {"x": 1, "meminfo": {"items": [3, {"raw": 5}]}}}) == 0
-    assert svc.ingest(db, cluster.id, "w9", {"sources": "nope"}) == 0
+    assert svc.ingest(db, cluster.id, "w9", {"boot_sec": None, "sources": {"x": 1, "meminfo": {"items": [3, {"raw": 5}]}}}) == SERVER_METRICS
+    assert svc.ingest(db, cluster.id, "w9", {"sources": "nope"}) == SERVER_METRICS
+    assert "아직 없습니다" in values(db, cluster, "w9")["health_good_rate"][0]["error"]
 
 
 def test_new_metric_reaches_agent_and_can_be_tested(db, cluster):
@@ -246,7 +252,7 @@ def test_new_metric_reaches_agent_and_can_be_tested(db, cluster):
 
     svc.save_source(db, "tcp", {"name": "TCP", "command": "grep -e '^TCP: ' /proc/net/sockstat", "description": ""}, "admin", create=True)
     m = {"name": "TCP 사용", "area": "custom", "source_key": "tcp", "per_line": None, "fields": [{"name": "inuse", "line": "TCP: ", "word": 3, "sep": ""}],
-         "formula": "inuse", "unit": "개", "direction": "gte", "warn": 5.0, "crit": None, "in_table": True, "enabled": True, "description": ""}
+         "formula": "inuse", "unit": "개", "direction": "gte", "warn": 5.0, "crit": None, "alert": True, "in_table": True, "enabled": True, "description": ""}
     # 메트릭을 만들기 전에도 읽는다 — 원문을 보고 값을 고른다
     assert "tcp" in {s["key"] for s in svc.agent_sources(db)}
     svc.save_metric(db, "tcp_inuse", m, "admin", create=True)
@@ -321,7 +327,7 @@ def test_mounts_reach_manifest_and_only_admin_writes(db, cluster, monkeypatch):
                                         json={"cluster": str(cluster.id), "node": "w1", "agent_version": "2.2.0", **kw})
         out = send().json()
         assert out["server_received"] <= out["server_sent"]
-        assert {s["key"] for s in out["metric_sources"]} == {s["key"] for s in K.SOURCES}
+        assert {s["key"] for s in out["metric_sources"]} == {s["key"] for s in K.SOURCES} - {"health"}
         assert send(metrics=report(100.0)).json()["metrics"] > 40
         rows = client.get(f"{base}/clusters/{cluster.id}/nodes").json()["nodes"]
         assert rows[0]["node"] == "w1" and {c["key"]: c["value"] for c in rows[0]["cells"]}["memory_used_percent"] == pytest.approx(60)

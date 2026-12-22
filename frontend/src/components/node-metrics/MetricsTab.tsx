@@ -89,8 +89,8 @@ export function MetricsTab({ clusterId, defs, node, nodes, isAdmin, metric, sour
 }
 
 function toInput(m: NodeMetricDef): NodeMetricInput {
-  const { name, area, sourceKey, perLine, fields, formula, unit, direction, warn, crit, inTable, enabled, description } = m;
-  return { name, area, sourceKey, perLine, fields, formula, unit, direction, warn, crit, inTable, enabled, description: description ?? '' };
+  const { name, area, sourceKey, perLine, fields, formula, unit, direction, warn, crit, alert, inTable, enabled, description } = m;
+  return { name, area, sourceKey, perLine, fields, formula, unit, direction, warn, crit, alert, inTable, enabled, description: description ?? '' };
 }
 
 const isComplete = (m: NodeMetricInput) => !!m.sourceKey && m.fields.length > 0 && m.fields.every((f) => f.name) && !!m.formula.trim();
@@ -107,7 +107,7 @@ function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, node
   const [key, setKey] = useState(base ? `${base.key}_2` : '');
   const [d, setD] = useState<NodeMetricInput>(from ? { ...toInput(from), ...(base && { name: `${base.name} 2` }) } : {
     name: '', area: 'custom', sourceKey: source || defs.sources[0]?.key || '', perLine: null, fields: [], formula: '', unit: '', direction: 'gte', warn: null, crit: null,
-    inTable: false, enabled: true, description: '',
+    alert: true, inTable: false, enabled: true, description: '',
   });
   const set = (patch: Partial<NodeMetricInput>) => setD((p) => ({ ...p, ...patch }));
   const setField = (i: number, patch: Partial<NodeMetricField>) => set({ fields: d.fields.map((f, n) => (n === i ? { ...f, ...patch } : f)) });
@@ -124,6 +124,7 @@ function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, node
   const procQ = useNodeMetricProcess(clusterId, complete && isComplete(draft) ? node : '', item?.key ?? '', rawQ.data?.receivedAt ?? '', isAdmin ? { ...draft, name: draft.name || '-' } : undefined);
   const result = complete && !procQ.isError && procQ.data && !procQ.data.waiting ? procQ.data : null;
   const sourceDef = defs.sources.find((s) => s.key === d.sourceKey);
+  const fromServer = !!sourceDef?.command.startsWith('pep health');
   const valid = complete && !!d.name.trim() && (!!item || KEY_RE.test(key)) && !procQ.isError;
 
   const save = () => {
@@ -223,6 +224,8 @@ function MetricEditor({ clusterId, defs, item, base, source, isAdmin, node, node
           </div>
           <div className="flex gap-5">
             <SwitchToggle checked={d.enabled} onChange={(v) => set({ enabled: v })} label="수집" disabled={!isAdmin} hint={ADMIN_HINT} title="끄면 읽지 않고 화면에서도 뺍니다" />
+            <SwitchToggle checked={d.alert && !fromServer} onChange={(v) => set({ alert: v })} label="알림" disabled={!isAdmin || fromServer}
+              hint={fromServer ? '판정 기록에서 읽은 값이라 노드 상태를 다시 정하지 않습니다' : ADMIN_HINT} title="기준을 연속으로 넘으면 노드 상태에 넣고 알립니다" />
             <SwitchToggle checked={d.inTable} onChange={(v) => set({ inTable: v })} label="노드 표" disabled={!isAdmin} hint={ADMIN_HINT} title="노드 목록 표에 열로 보입니다" />
           </div>
           <label className="block space-y-1"><span className={LABEL}>설명</span>

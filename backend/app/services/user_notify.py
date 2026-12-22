@@ -37,6 +37,7 @@ EVENT_CATALOG: dict[str, dict[str, Any]] = {
     "work_item_overdue": {"label": "지연 전환", "category": "work", "help": "어제가 마감이었는데 완료되지 않은 담당 업무(지연된 첫날 1회)", "defaults": _OFF_EXT},
     "voc_reply": {"label": "VOC 답변", "category": "work", "help": "내가 쓴 VOC 에 답변이 달렸을 때", "defaults": _OFF_EXT},
     "k8s_event": {"label": "K8S 이벤트", "category": "ops", "help": "critical K8S 이벤트", "defaults": _OFF_EXT},
+    "node_alert": {"label": "노드 알림", "category": "ops", "help": "노드 무응답·NotReady·메트릭 기준 초과와 복구(노드 메트릭 ▸ 알림에서 켠 경우)", "defaults": _OFF_EXT},
     "signup_request": {"label": "가입 신청", "category": "ops", "help": "로그인 화면에서 새 가입 신청이 들어왔을 때(관리자)", "defaults": _OFF_EXT},
     "account_locked": {"label": "계정 잠금", "category": "ops", "help": "비밀번호를 여러 번 틀려 계정이 잠겼을 때(관리자)", "defaults": _OFF_EXT},
     "signup_approved": {"label": "가입 승인", "category": "ops", "help": "내 가입 신청이 승인됐을 때", "defaults": _OFF_EXT},

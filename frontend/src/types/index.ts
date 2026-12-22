@@ -7056,6 +7056,8 @@ export interface NodeMetricInput {
   direction: 'gte' | 'lte';
   warn: number | null;
   crit: number | null;
+  /** 기준을 연속으로 넘으면 노드 상태에 넣고 알린다. */
+  alert: boolean;
   inTable: boolean;
   enabled: boolean;
   description: string;
@@ -7083,6 +7085,34 @@ export interface NodeMetricProcess {
   waiting: string | null;
   checks: { name: string; command: string }[];
   results: (NodeMetricRawItem & NodeMetricValue & { fields: { name: string; value: number | null; previous: number | null }[] })[];
+}
+// 노드 상태 판정과 알림
+export type NodeHealthState = 'good' | 'concerning' | 'bad' | 'unknown' | 'disabled';
+type NodeHealthLevel = Exclude<NodeMetricLevel, 'ok'>;
+interface NodeHealthSubject { rule: string; metric: string | null; instance: string; name: string; detail: string }
+export interface NodeHealthNode {
+  node: string;
+  state: NodeHealthState;
+  since: string;
+  problems: (NodeHealthSubject & { level: NodeHealthLevel; since: string })[];
+  goodPercent: number | null;
+  alerts: number;
+  spans: { state: NodeHealthState; start: string; end: string }[];
+}
+export interface NodeHealthOverview { start: string; end: string; checkedAt: string | null; k8sError: string | null; nodes: NodeHealthNode[] }
+export interface NodeHealthEvent extends NodeHealthSubject {
+  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed'; level: NodeHealthLevel | 'info';
+  /** 알림을 보낸 시각. 기록만 했으면 null. */
+  alertedAt: string | null;
+}
+export interface NodeHealthEvents { more: boolean; items: NodeHealthEvent[] }
+export interface NodeAlertRule { key: string; name: string; unit: string; help: string; enabled: boolean; warn: number | null; crit: number | null }
+export interface NodeAlertSettings {
+  alertsEnabled: boolean;
+  roles: ('admin' | 'operator' | 'viewer')[];
+  repeat: number;
+  groupMin: number;
+  rules: NodeAlertRule[];
 }
 export interface NodeMetricHistory { points: { at: string; values: { instance: string; value: number }[] }[] }
 

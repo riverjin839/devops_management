@@ -1,6 +1,6 @@
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import type { ManagerCluster, ManagerDevopsKind, ManagerLevel, OperationLevelItem } from '@/types';
-export { SHEET_TH, SHEET_TD } from '@/components/ui/sheet';
+export { SHEET_TH, SHEET_TD, SHEET_TD_TOP } from '@/components/ui/sheet';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
 export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning: '경고', critical: '위험', unknown: '알 수 없음' };

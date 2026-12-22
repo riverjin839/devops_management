@@ -167,6 +167,18 @@ celery_app.conf.beat_schedule = {
         "schedule": crontab(minute="*"),
         "options": {"expires": 55},
     },
+    # 노드 상태 판정 — 무응답·K8S NotReady·커널 기준·메트릭 기준을 대 보고 바뀐 것만 기록·알림(노드 메트릭 ▸ 상태). DB 만 읽는다.
+    "node-health-judge": {
+        "task": "app.celery_app.run_node_health_judge",
+        "schedule": 30.0,
+        "options": {"expires": 25},
+    },
+    # 노드 상태 판정에 쓸 K8S 노드 목록 — 에이전트가 보고하는 클러스터마다 매분 읽는다.
+    "node-health-observe-dispatcher": {
+        "task": "app.celery_app.dispatch_node_health_observe",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
     # 공통 서비스(LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS) 설정 변경 감지 — 감시 주기(AppSetting common_services.watch,
     # 기본 30분)가 지난 인스턴스를 인스턴스별 태스크로 팬아웃 → 저장된 접속 정보로 수집·변경 이력.
     "common-services-watch-dispatcher": {
@@ -1155,6 +1167,50 @@ def collect_service_config_watch_one(self, cluster_id: str):
         db.rollback()
         logging.getLogger(__name__).exception("collect_service_config_watch_one failed %s: %s", cluster_id, e)
         return {"error": str(e)[:200]}
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.run_node_health_judge", time_limit=120, ignore_result=True)
+def run_node_health_judge(self):
+    """노드 상태 판정 — 클러스터마다 잠금을 잡아, 앞선 실행이 길어져도 같은 문제를 두 번 알리지 않는다."""
+    from app.database import SessionLocal
+    from app.services.node_health import judge
+
+    db = SessionLocal()
+    try:
+        return judge.judge_all(db)
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, name="app.celery_app.dispatch_node_health_observe", ignore_result=True)
+def dispatch_node_health_observe(self):
+    """K8S 노드 목록 읽기를 클러스터별 태스크로 나눈다 — 닿지 않는 클러스터가 나머지를 막지 않게."""
+    from app.database import SessionLocal
+    from app.services.node_health import judge
+
+    db = SessionLocal()
+    try:
+        ids = [str(c.id) for c in judge.watched_clusters(db)]
+    finally:
+        db.close()
+    for cid in ids:
+        observe_node_health_one.apply_async(args=[cid], countdown=_dispatch_jitter(), expires=55)
+    return {"dispatched": len(ids)}
+
+
+@celery_app.task(bind=True, name="app.celery_app.observe_node_health_one", time_limit=60, ignore_result=True)
+def observe_node_health_one(self, cluster_id: str):
+    """단일 클러스터의 K8S 노드 목록(Ready·생성 시각)을 읽어 둔다."""
+    from app.database import SessionLocal
+    from app.models import Cluster
+    from app.services.node_health.observe import observe
+
+    db = SessionLocal()
+    try:
+        cluster = db.get(Cluster, cluster_id)
+        return {"error": observe(db, cluster)} if cluster else {"error": "cluster not found"}
     finally:
         db.close()
 
