@@ -50,7 +50,7 @@ kubectl -n k8s-monitor rollout status deployment/backend
 kubectl -n k8s-monitor exec deploy/backend -c backend -- sh -c '[ -n "$NODE_PARAM_INGEST_TOKEN" ] && echo 있음 || echo 없음'
 ```
 
-**없음**이면 Deployment 가 이 키를 읽지 않는 예전 매니페스트다(2.18.0 까지의 Kustomize). 새 매니페스트로 배포하거나 직접 연결한다.
+**없음**이면 Deployment 가 이 키를 읽지 않는 예전 매니페스트다(2.19.0 까지의 Kustomize). 새 매니페스트로 배포하거나 직접 연결한다.
 
 ```bash
 kubectl -n k8s-monitor set env deployment/backend --from=secret/k8s-monitor-secret --keys=NODE_PARAM_INGEST_TOKEN
