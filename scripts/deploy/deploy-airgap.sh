@@ -30,15 +30,33 @@ SKIP_OLLAMA="${SKIP_OLLAMA:-}"
 NODE_AGENT_SOURCE_IMAGE="${NODE_AGENT_SOURCE_IMAGE:-}"
 SKIP_NODE_AGENT="${SKIP_NODE_AGENT:-}"
 
+# 앱 이미지 외에 배포에 필요한 공개 이미지 — "원본 사내레지스트리에서의경로". deploy/k8s/overlays/airgap 의 images 와 짝이다
+# (backend/tests/test_airgap_images.py 가 어긋남을 검사). podman 은 짧은 이름을 거부할 수 있어 원본은 전체 이름으로 적는다.
+BASE_IMAGES=(
+    "docker.io/library/postgres:15-alpine library/postgres:15-alpine"
+    "docker.io/library/redis:7-alpine library/redis:7-alpine"
+    "docker.io/prom/prometheus:v2.51.0 prom/prometheus:v2.51.0"
+    "docker.io/prom/node-exporter:v1.7.0 prom/node-exporter:v1.7.0"
+    "docker.io/prom/blackbox-exporter:v0.25.0 prom/blackbox-exporter:v0.25.0"
+    "docker.io/grafana/grafana:10.4.0 grafana/grafana:10.4.0"
+    "docker.io/grafana/grafana-image-renderer:latest grafana/grafana-image-renderer:latest"
+    "registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics/kube-state-metrics:v2.12.0"
+    "docker.io/robustadev/kubewatch:v2.17.0 robustadev/kubewatch:v2.17.0"
+)
+
 # 폐쇄망 Nexus 프록시 설정 (선택, backend+frontend 모두 Alpine 기반)
 # ALPINE_MIRROR_URL - Alpine apk 미러 (예: http://nexus:8081/repository/alpine-proxy)
 # PIP_INDEX_URL     - PyPI 프록시 (예: http://nexus:8081/repository/pypi-proxy/simple)
 # PIP_TRUSTED_HOST  - pip trusted-host (예: nexus)
 # NPM_REGISTRY      - npm 프록시 (예: http://nexus:8081/repository/npm-proxy/)
+# KUBECTL_MIRROR_URL · HUBBLE_MIRROR_URL · HELM_MIRROR_URL - backend 이미지에 넣는 CLI 의 미러 (경로 형식은 backend/Dockerfile)
 ALPINE_MIRROR_URL="${ALPINE_MIRROR_URL:-}"
 PIP_INDEX_URL="${PIP_INDEX_URL:-}"
 PIP_TRUSTED_HOST="${PIP_TRUSTED_HOST:-}"
 NPM_REGISTRY="${NPM_REGISTRY:-}"
+KUBECTL_MIRROR_URL="${KUBECTL_MIRROR_URL:-}"
+HUBBLE_MIRROR_URL="${HUBBLE_MIRROR_URL:-}"
+HELM_MIRROR_URL="${HELM_MIRROR_URL:-}"
 
 # 색상 출력
 RED='\033[0;31m'
@@ -191,6 +209,15 @@ print_config() {
     if [ -n "${NPM_REGISTRY}" ]; then
         echo -e "  NPM Registry  : ${YELLOW}${NPM_REGISTRY}${NC}"
     fi
+    if [ -n "${KUBECTL_MIRROR_URL}" ]; then
+        echo -e "  kubectl 미러  : ${YELLOW}${KUBECTL_MIRROR_URL}${NC}"
+    fi
+    if [ -n "${HUBBLE_MIRROR_URL}" ]; then
+        echo -e "  hubble 미러   : ${YELLOW}${HUBBLE_MIRROR_URL}${NC}"
+    fi
+    if [ -n "${HELM_MIRROR_URL}" ]; then
+        echo -e "  helm 미러     : ${YELLOW}${HELM_MIRROR_URL}${NC}"
+    fi
     if [ -n "${SKIP_OLLAMA}" ]; then
         echo -e "  Ollama 이미지 : ${YELLOW}건너뜀 (SKIP_OLLAMA=1)${NC}"
     else
@@ -258,20 +285,16 @@ pull_ollama_image() {
 # 1. 컨테이너 이미지 빌드
 # ============================================
 build_images() {
-    echo -e "${GREEN}[1/4] 컨테이너 이미지 빌드 중...${NC}"
+    echo -e "${GREEN}[1/3] 컨테이너 이미지 빌드 중...${NC}"
     echo ""
 
     # 폐쇄망 프록시 build-arg 구성 (backend + frontend 모두 Alpine)
-    local backend_args=()
-    if [ -n "${ALPINE_MIRROR_URL}" ]; then
-        backend_args+=(--build-arg "ALPINE_MIRROR_URL=${ALPINE_MIRROR_URL}")
-    fi
-    if [ -n "${PIP_INDEX_URL}" ]; then
-        backend_args+=(--build-arg "PIP_INDEX_URL=${PIP_INDEX_URL}")
-    fi
-    if [ -n "${PIP_TRUSTED_HOST}" ]; then
-        backend_args+=(--build-arg "PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}")
-    fi
+    local backend_args=() name
+    for name in ALPINE_MIRROR_URL PIP_INDEX_URL PIP_TRUSTED_HOST KUBECTL_MIRROR_URL HUBBLE_MIRROR_URL HELM_MIRROR_URL; do
+        if [ -n "${!name}" ]; then
+            backend_args+=(--build-arg "${name}=${!name}")
+        fi
+    done
 
     local frontend_args=()
     if [ -n "${NPM_REGISTRY}" ]; then
@@ -309,10 +332,36 @@ build_images() {
 }
 
 # ============================================
+# 공개 이미지(DB·캐시·모니터링 등) — 로컬에 없으면 원본에서 받는다
+# ============================================
+ensure_base_image() {
+    ${CTR_CLI} image inspect "$1" &>/dev/null || ${CTR_CLI} pull "$1" &>/dev/null
+}
+
+# 레지스트리에 이미 있으면 건드리지 않는다(다른 팀과 같이 쓰는 경로일 수 있다).
+# 못 올린 이미지가 있어도 전체 push 는 계속하고, 무엇이 빠졌는지 남긴다.
+push_base_images() {
+    local entry src target
+    for entry in "${BASE_IMAGES[@]}"; do
+        src="${entry%% *}"
+        target="${REGISTRY}/${entry#* }"
+        if ${CTR_CLI} pull "${target}" &>/dev/null; then
+            echo -e "  ${GREEN}✓ ${target} 이미 있음${NC}"
+        elif ! ensure_base_image "${src}"; then
+            echo -e "  ${YELLOW}⚠ ${target} 없음 — 원본 ${src} 도 받을 수 없습니다. 이 이미지를 쓰는 파드는 뜨지 않습니다.${NC}"
+        elif ${CTR_CLI} tag "${src}" "${target}" && ${CTR_CLI} push "${target}"; then
+            echo -e "  ${GREEN}✓ ${target} 푸시 완료${NC}"
+        else
+            echo -e "  ${YELLOW}⚠ ${target} 푸시 실패 — 레지스트리의 쓰기 권한을 확인하세요.${NC}"
+        fi
+    done
+}
+
+# ============================================
 # 2. 이미지 푸시
 # ============================================
 push_images() {
-    echo -e "${GREEN}[2/4] 이미지 푸시 중...${NC}"
+    echo -e "${GREEN}[2/3] 이미지 푸시 중...${NC}"
 
     ${CTR_CLI} push "${REGISTRY}/k8s-monitor/backend:${IMAGE_TAG}"
     ${CTR_CLI} push "${REGISTRY}/k8s-monitor/frontend:${IMAGE_TAG}"
@@ -323,10 +372,7 @@ push_images() {
         echo -e "  ${GREEN}✓ 노드 에이전트 이미지 푸시 완료${NC}"
     fi
 
-    # Monitoring stack images
-    for img in prom/prometheus:v2.51.0 grafana/grafana:10.4.0 kube-state-metrics/kube-state-metrics:v2.12.0 prom/node-exporter:v1.7.0; do
-        ${CTR_CLI} push "${REGISTRY}/${img}" 2>/dev/null || true
-    done
+    push_base_images
 
     # Ollama(자체 LLM) — build 단계에서 미러링된 태그가 있을 때만 푸시.
     # 없으면(SKIP_OLLAMA 또는 pull 실패) 조용히 건너뛴다: 사내 LLM 프로필만 쓰는
@@ -347,7 +393,7 @@ push_images() {
 # 3. 이미지 저장 (오프라인 전송용)
 # ============================================
 save_images() {
-    echo -e "${GREEN}[2/4] 이미지를 tar 파일로 저장 중...${NC}"
+    echo -e "${GREEN}[2/3] 이미지를 tar 파일로 저장 중...${NC}"
 
     local img_dir="${PROJECT_ROOT}/images"
     mkdir -p "${img_dir}"
@@ -364,20 +410,16 @@ save_images() {
         fi
     fi
 
-    # 기반 이미지도 저장
-    ${CTR_CLI} pull postgres:15-alpine 2>/dev/null || true
-    ${CTR_CLI} pull redis:7-alpine 2>/dev/null || true
-    ${CTR_CLI} save postgres:15-alpine | gzip > "${img_dir}/postgres.tar.gz"
-    ${CTR_CLI} save redis:7-alpine | gzip > "${img_dir}/redis.tar.gz"
-
-    # Monitoring stack images
-    for img in prom/prometheus:v2.51.0 grafana/grafana:10.4.0 prom/node-exporter:v1.7.0; do
-        ${CTR_CLI} pull "${img}" 2>/dev/null || true
-        local name="${img//\//-}"
-        ${CTR_CLI} save "${img}" | gzip > "${img_dir}/${name}.tar.gz"
+    local entry src file
+    for entry in "${BASE_IMAGES[@]}"; do
+        src="${entry%% *}"
+        file="${src##*/}"
+        if ensure_base_image "${src}"; then
+            ${CTR_CLI} save "${src}" | gzip > "${img_dir}/${file//:/-}.tar.gz"
+        else
+            echo -e "  ${YELLOW}⚠ ${src} 를 받을 수 없어 저장을 건너뜁니다.${NC}"
+        fi
     done
-    ${CTR_CLI} pull registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 2>/dev/null || true
-    ${CTR_CLI} save registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 | gzip > "${img_dir}/kube-state-metrics.tar.gz"
 
     # Ollama(자체 LLM) — build_images() 가 이미 pull_ollama_image() 로 미러링했다.
     # 수 GB 크기라 오프라인 전송 매체 용량을 확인할 것.
@@ -419,33 +461,7 @@ load_images() {
 }
 
 # ============================================
-# 5. Kustomize 이미지 경로 업데이트
-# ============================================
-update_kustomization() {
-    echo -e "${GREEN}[3/4] Kustomization 이미지 경로 업데이트 중...${NC}"
-
-    cd "${PROJECT_ROOT}/deploy/k8s/overlays/airgap"
-
-    if command -v kustomize &>/dev/null; then
-        kustomize edit set image \
-            "k8s-daily-monitor/backend=${REGISTRY}/k8s-monitor/backend:${IMAGE_TAG}" \
-            "k8s-daily-monitor/frontend=${REGISTRY}/k8s-monitor/frontend:${IMAGE_TAG}"
-        if [ -z "${SKIP_OLLAMA}" ]; then
-            kustomize edit set image \
-                "${OLLAMA_IMAGE}=${REGISTRY}/ollama-qwen2.5-coder:${OLLAMA_TAG}"
-        fi
-    else
-        echo -e "${YELLOW}kustomize CLI 없음 - kustomization.yaml 직접 확인 필요${NC}"
-        echo -e "${YELLOW}  (images: 블록의 backend/frontend/ollama newName 을 REGISTRY=${REGISTRY} 에 맞게 수동 확인)${NC}"
-    fi
-
-    cd "${PROJECT_ROOT}"
-    echo -e "${GREEN}✓ Kustomization 업데이트 완료${NC}"
-    echo ""
-}
-
-# ============================================
-# 6. 앱 Secret — 저장소에 값을 두지 않고 설치 시 만든다
+# 5. 앱 Secret — 저장소에 값을 두지 않고 설치 시 만든다
 # ============================================
 APP_SECRET_NAME="k8s-monitor-secret"
 INGEST_TOKEN_KEY="NODE_PARAM_INGEST_TOKEN"
@@ -545,10 +561,10 @@ ensure_ingest_token() {
 }
 
 # ============================================
-# 7. K8s 배포
+# 6. K8s 배포
 # ============================================
 deploy() {
-    echo -e "${GREEN}[4/4] Kubernetes에 배포 중...${NC}"
+    echo -e "${GREEN}[3/3] Kubernetes에 배포 중...${NC}"
 
     # 네임스페이스 생성
     kubectl create namespace "${NAMESPACE}" --dry-run=client -o yaml | kubectl apply -f -
@@ -557,9 +573,12 @@ deploy() {
     ensure_ingest_token
 
     # 배포
-    # overlay 의 postgres·redis·모니터링 이미지는 예시 레지스트리 주소로 적혀 있다 — 적용할 때만 실제 주소로 바꾼다.
+    # overlay 에는 예시 레지스트리 주소와 latest 가 적혀 있다 — 파일은 고치지 않고(다음 checkout 과 충돌) 적용할 때만 실제 값으로 바꾼다.
     kubectl kustomize "${PROJECT_ROOT}/deploy/k8s/overlays/airgap" \
-        | sed "s#registry\.company\.internal:5000/#${REGISTRY}/#g" \
+        | sed -E \
+            -e "s#registry\.company\.internal:5000/#${REGISTRY}/#g" \
+            -e "s#(image: ).*/(k8s-monitor/(backend|frontend)):.*#\1${REGISTRY}/\2:${IMAGE_TAG}#" \
+            -e "s#(image: ).*/(ollama-qwen2\.5-coder):.*#\1${REGISTRY}/\2:${OLLAMA_TAG}#" \
         | kubectl apply -f -
 
     # 바뀐 Secret 값은 파드가 다시 떠야 읽힌다(스펙이 같으면 apply 만으로는 재시작되지 않는다)
@@ -584,7 +603,7 @@ deploy() {
 }
 
 # ============================================
-# 8. 상태 확인
+# 7. 상태 확인
 # ============================================
 status() {
     echo -e "${GREEN}배포 상태 확인 중...${NC}"
@@ -596,7 +615,7 @@ status() {
 }
 
 # ============================================
-# 9. K8s API 서버 헬스 체크
+# 8. K8s API 서버 헬스 체크
 # ============================================
 check_api_server() {
     echo -e "${GREEN}K8s API 서버 상태 확인 중...${NC}"
@@ -642,7 +661,6 @@ case "${1:-}" in
         ;;
     deploy)
         input_registry_info
-        update_kustomization
         deploy
         ;;
     all)
@@ -652,7 +670,6 @@ case "${1:-}" in
         print_config
         build_images
         push_images
-        update_kustomization
         deploy
         ;;
     status)
@@ -695,6 +712,9 @@ case "${1:-}" in
         echo "  PIP_INDEX_URL     - PyPI 프록시 URL"
         echo "  PIP_TRUSTED_HOST  - pip trusted-host 도메인"
         echo "  NPM_REGISTRY      - npm 레지스트리 프록시 URL"
+        echo "  KUBECTL_MIRROR_URL - kubectl 미러 (기본 https://dl.k8s.io/release)"
+        echo "  HUBBLE_MIRROR_URL  - hubble CLI 미러 (기본 GitHub cilium/hubble 릴리스)"
+        echo "  HELM_MIRROR_URL    - helm 미러 (기본 https://get.helm.sh, 못 받으면 Helm 롤백만 안 됨)"
         echo ""
         echo "예시:"
         echo "  $0 build                             # 대화형으로 CLI/레지스트리 입력"
