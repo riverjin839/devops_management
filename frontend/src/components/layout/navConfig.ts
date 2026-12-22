@@ -2,9 +2,9 @@ import type { ComponentType } from 'react';
 import {
   Archive, ArrowRightLeft, BarChart3, BookOpen, BookOpenCheck, Bot, Boxes, Calculator,
   CalendarCheck2, ClipboardCheck, ClipboardList, Cog, Container, Database, Dog, Droplets,
-  Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, Grid3x3, GitFork, HardDrive,
-  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListChecks, ListTodo, ListTree, Megaphone, Network,
-  Rocket, ScanSearch, ScrollText, Server, Settings, ShieldCheck,
+  Eye, FileCode2, FileSpreadsheet, FileText, Files, Gauge, GitFork, HardDrive,
+  KeyRound, Layers, LayoutDashboard, LayoutGrid, Library, Link2, ListTodo, ListTree, Megaphone, Network,
+  Rocket, ScanSearch, ScrollText, Server, Settings,
   ShipWheel, Siren, Table2, Tags, Terminal, TerminalSquare, Users, UsersRound, Warehouse,
   Radio,
   CandlestickChart,
@@ -41,8 +41,6 @@ export const NAV_MAP: Record<string, NavMapEntry> = {
   '/clusters':           { labelKey: 'clusters', defaultLabel: '클러스터 상세',    icon: LayoutGrid },
   '/k8s-logs':           { labelKey: 'k8sLogs', defaultLabel: '파드 로그',       icon: ScrollText },
   '/daily-check/review': { labelKey: 'dailyCheckReview', defaultLabel: '점검 결과 리뷰',  icon: ClipboardCheck },
-  '/daily-check/settings':{ labelKey: 'dailyCheckSettings', defaultLabel: '점검 항목 관리',  icon: ListChecks },
-  '/check-heatmap':      { labelKey: 'checkHeatmap', defaultLabel: '점검 히트맵',     icon: Grid3x3 },
   '/lake-services':      { labelKey: 'lakeServices', defaultLabel: 'LAKE 서비스',     icon: Droplets },
   '/common-services':    { labelKey: 'commonServices', defaultLabel: '공통 서비스',     icon: Network },
   '/playbooks':          { labelKey: 'playbooks', defaultLabel: '플레이북',        icon: BookOpen },
@@ -113,7 +111,7 @@ export function isHubAbsorbed(path: string): boolean {
 
 // 사이드바 레일에 표시되는 그룹들
 export type GroupId =
-  | 'k8s' | 'observe' | 'inspect' | 'operate' | 'configure'
+  | 'k8s' | 'observe' | 'operate' | 'configure'
   | 'automate' | 'collab' | 'documents' | 'system';
 /**
  * `domain` — 예전엔 홈 모드(work/platform)가 이 값으로 사이드바 그룹 자체를 게이팅했다
@@ -141,7 +139,7 @@ export interface NavGroup {
  * P1 메뉴 재편(2026-09) — 23개가 몰려 있던 '클러스터' 그룹을 하는 일 기준으로 나눴다.
  * D-133 재편(2026-10) — 앞 4그룹은 작업 유형("클러스터 · 관측"…), 뒤 3그룹은 도메인(인프라/네트워크/DevOps)
  * 으로 같은 깊이에서 분류 축이 섞여 있었다. 플랫폼 그룹을 **하는 일 한 축**으로 통일했다:
- * 관측(읽기) / 점검·진단(확인·추적) / 운영 조작(명령 전송, danger) / 구성·자산(등록·자원·권한·스펙) /
+ * 관측(읽기) / 운영 조작(명령 전송, danger) / 구성·자산(등록·자원·권한·스펙) /
  * 토폴로지(구조 지도) / 자동화·도구. 업무·지식 그룹은 리프("업무 관리"·"문서 관리")와 이름이 겹치지 않게 바꿨다.
  * 설치 단위는 leaf path 라 그룹 id 를 바꿔도 사용자가 설치해 둔 레일 아이콘·라벨·페이지 스타일은 그대로다.
  */
@@ -153,8 +151,6 @@ export const GROUPS: NavGroup[] = [
     paths: [] },
   { id: 'observe',   label: '관측', labelKey: 'observe', descriptionKey: 'observe', icon: Eye,    description: '상태를 본다 — 읽기 전용', domain: 'platform',
     paths: ['/isilon-nfs', '/lake-services'] },
-  { id: 'inspect',   label: '점검·진단', labelKey: 'inspect', descriptionKey: 'inspect', icon: ShieldCheck, description: '상태를 확인·기록하고 원인을 추적한다', domain: 'platform',
-    paths: ['/check-heatmap', '/daily-check/settings'] },
   { id: 'operate',   label: '운영 조작', labelKey: 'operate', descriptionKey: 'operate', icon: Terminal,    description: '클러스터·노드·스토리지에 명령을 보낸다 — 실행 전 대상을 확인할 것', domain: 'platform', tone: 'danger',
     paths: ['/ns-migration', '/bulk-exec', '/mc'] },
   { id: 'configure', label: '구성·자산', labelKey: 'configure', descriptionKey: 'configure', icon: Layers,      description: '클러스터 등록·자원·권한·노드 자산을 관리한다', domain: 'platform',

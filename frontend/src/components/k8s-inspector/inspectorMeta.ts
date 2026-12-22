@@ -22,8 +22,11 @@ export const ROW = 'hover:bg-secondary/40';
 export const INPUT = cn(fieldClass, 'h-8 w-full px-2.5');
 export const MONO = 'w-full rounded-xl border border-border bg-background p-2 font-mono text-xs leading-5 focus:outline-none focus:ring-1 focus:ring-primary';
 export const LABEL = 'flex items-center gap-1 text-xs text-muted-foreground';
+/** 상세·설정 패널의 소제목. */
+export const SUBTITLE = 'flex items-center gap-1 text-sm font-semibold text-foreground';
 export const CHIP = 'inline-flex items-center rounded border border-border px-1.5 text-xs text-muted-foreground';
-export const LAYOUT = 'grid grid-cols-1 gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[640px]';
+/* 좌우 카드 머리는 버튼이 없어도 같은 높이 — 줄이 어긋나지 않게 최소 높이를 맞춘다. */
+export const LAYOUT = 'grid grid-cols-1 gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[640px] [&>*>div:first-child]:min-h-[53px]';
 
 export const fmtTime = (iso: string | null | undefined) => (iso ? iso.slice(5, 16).replace('T', ' ') : '');
 export const targetLabel = (it: Pick<InspectorItem, 'target' | 'nodeGlob'>) =>

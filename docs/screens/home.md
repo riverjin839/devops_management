@@ -2,8 +2,10 @@
 
 > 화면 명세 — 그룹 「홈 / 인증 / 시스템」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
+> **[2026-12-22] 전체 확대·카드 모서리(D-310)** — `sm`(640px) 이상에서 묶음 폭 736px · 제목 36px · 찾기 칸 56px · 카드 최소 높이 184px(대표 아이콘 60px, 배지 32px) · 공지 줄 48px. 카드 모서리는 `rounded-launcher`(16px). 640px 미만은 옛 크기다.
+>
 > **[2026-12-22] 회색 바탕(D-309)** — 라이트에서 바탕은 연회색, 상단바는 조금 진한 회색, 서비스 카드는 거의 불투명한 흰 면(`bg-card/90`, 다크는 `/50` 그대로).
-
+>
 > **[2026-12-22] 카드 6장 — K8S 를 운영·점검으로(D-305)** — `K8S 운영`(→ `/manager`) · `K8S 점검`(→ `/inspect`) · CICD · NEXUS · KEYCLOAK · DOCUMENT(3열 2줄). 아래 설명의 「카드 5장」·「K8S MANAGER」는 이력이다. 정의는 레일과 함께 쓰는 `components/layout/devopsServices.ts`.
 
 > **[2026-12-21] NEXUS 카드 새 탭** — 공통 서비스에 등록된 Nexus 웹 주소가 있으면 카드가 그 주소를 새 탭으로 연다.
@@ -12,9 +14,9 @@
 >
 > **[2026-12-17] 서비스 런처 + 롤링 공지** — 로그인 첫 화면(레일 로고 = 이 화면). 목업 캔버스(「DEVOPS MANAGER 랜딩」)를 옮겼다.
 
-- **UX**: (2026-12-20 개정 — 목업 「main 기준 + 히어로」) 화면 높이 가운데에 **히어로**(제목 「DEVOPS MANAGER」 `h1` — 흐르는 그라디언트 글자 `index.css` `.home-flow-text`, 강조색→보라→장미 8초, 움직임 줄이기면 멈춤 · 키워드 한 줄 · 「찾기」 칸 44px — 누르면 Ctrl/⌘+K 화면 검색 `CommandPalette` 가 열린다) → 서비스 카드 5장(3열, K8S MANAGER → `/manager` · CICD · NEXUS · KEYCLOAK
+- **UX**: (2026-12-20 개정 — 목업 「main 기준 + 히어로」) 화면 높이 가운데에 **히어로**(제목 「DEVOPS MANAGER」 `h1` — 흐르는 그라디언트 글자 `index.css` `.home-flow-text`, 강조색→보라→장미 8초, 움직임 줄이기면 멈춤 · 키워드 한 줄 · 「찾기」 칸 — 누르면 Ctrl/⌘+K 화면 검색 `CommandPalette` 가 열린다) → 서비스 카드 5장(3열, K8S MANAGER → `/manager` · CICD · NEXUS · KEYCLOAK
   → 공통 서비스 `/common-services?service=` · DOCUMENT → `/documents`. 단 NEXUS 는 공통 서비스에 등록된 Nexus 인스턴스의 웹 주소(첫 http/https `endpointUrl`, `*.svc` 제외)가 있으면 그 주소를 **새 탭**으로 열고 이름 옆에 새 탭 아이콘, hover 에 인스턴스 이름·주소 — 정의 `devopsServices.ts` `webService`, 조회 `GET /api/v1/common-services/instances?service_type=nexus`) → 그 아래 한 줄 **롤링 공지**(카드 격자 폭, 약 4초마다 다음 공지가 아래에서
-  올라온다, hover·focus·`prefers-reduced-motion` 이면 멈춤, 「전체」 → `/notices`). 카드 = 반투명 유리(`bg-card/50` + blur, 그림자 약하게) · 왼쪽 위 선 아이콘(46px, 문구와 왼쪽 맞춤) +
+  올라온다, hover·focus·`prefers-reduced-motion` 이면 멈춤, 「전체」 → `/notices`). 카드 = 반투명 유리(`bg-card/50` + blur, 그림자 약하게) · 왼쪽 위 선 아이콘(문구와 왼쪽 맞춤) +
   오른쪽 아래에 걸친 기능 미니 배지(`--chart-*` 55%, 기호 `devopsServices.ts` `Badge`) · 이름 · 한 줄 설명. 뒤에 흐린 색 번짐.
 - **상단바**: 홈에서만 밑줄(`border-b`)을 투명하게 — `components/layout/AppTopBar.tsx` `onHome`.
 - **레일 홈 버튼(2026-12-20)**: 클레이 모양 — `index.css` `.home-clay`(--primary 에서 섞은 방사형 그라디언트 + 안쪽 명암, 누를 때만 `scale`, hover 들어 올림 없음). `components/layout/Sidebar.tsx` 로고 버튼.

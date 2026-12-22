@@ -1,7 +1,7 @@
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Loader2, Play, Save } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { StatusBadge, useToast, DoubleScrollX, LogViewer, ConfirmDialog, PageShell } from '@/components/common';
@@ -18,7 +18,7 @@ import type {
 import {
   useCheckMatrixItemDetail, usePutSchedule, usePutClusterCron, useRunCheckMatrixCell,
   useRunCheckMatrixItem, useCheckMatrixRunbook, useCheckMatrixRuns, useCheckMatrixRun,
-  usePreviewCheckMatrixItem, useCheckMatrixGrid,
+  usePreviewCheckMatrixItem, useCheckMatrixGrid, usePostManualEntry,
 } from '@/hooks/useCheckMatrix';
 import {
   useDeepCheckDefinitionsByType, useCreateDefinition, useUpdateDefinition, useDeleteDefinition,
@@ -49,13 +49,15 @@ const TABS: { value: Tab; label: string }[] = [
 ];
 
 /**
- * 클러스터 선택 기본값 — 클러스터 목록이 늦게 와도(첫 렌더엔 빈 배열) 화면의 select 와 실제 상태가
- * 어긋나지 않게, 고르지 않았거나 고른 클러스터가 사라졌으면 첫 클러스터를 쓴다.
+ * 고른 클러스터 — 주소의 `?cluster=` 에 두어 K8S 운영 표에서 누른 클러스터로 열리고 탭을 옮겨도 이어진다.
+ * 클러스터 목록이 늦게 와도(첫 렌더엔 빈 배열) 화면의 select 와 실제 상태가 어긋나지 않게,
+ * 고르지 않았거나 고른 클러스터가 사라졌으면 첫 클러스터를 쓴다.
  */
 function useClusterPick(clusters: Cluster[]): [string, (id: string) => void] {
-  const [picked, setPicked] = useState('');
+  const [params, setParams] = useSearchParams();
+  const picked = params.get('cluster');
   const effective = picked && clusters.some((c) => c.id === picked) ? picked : (clusters[0]?.id ?? '');
-  return [effective, setPicked];
+  return [effective, (id) => setParams({ cluster: id }, { replace: true })];
 }
 
 function ClusterSelect({ clusters, value, onChange, label = '클러스터' }: {
@@ -82,11 +84,15 @@ function ClusterSelect({ clusters, value, onChange, label = '클러스터' }: {
 export function CheckItemDetailPage() {
   const { itemId } = useParams<{ itemId: string }>();
   const { data: detail, isLoading } = useCheckMatrixItemDetail(itemId);
+  const grid = useCheckMatrixGrid();
+  const navigate = useNavigate();
+  const { search } = useLocation();
   const { data: clusters = [] } = useClusters();
   const [tab, setTab] = useState<Tab>('definition');
   const tabsId = useId();
 
-  if (isLoading) {
+  if (!itemId && grid.data?.items.length) return <Navigate to={`/checks/${grid.data.items[0].id}`} replace />;
+  if (isLoading || (!itemId && grid.isLoading)) {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="console" sidebar={false} className="text-sm text-muted-foreground">불러오는 중…</PageShell>
@@ -97,7 +103,7 @@ export function CheckItemDetailPage() {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="console" sidebar={false} className="space-y-3">
-          <PageHeader back={{ to: '/inspect', label: 'K8S 점검' }} title="점검 항목" description="항목을 찾을 수 없습니다." />
+          <PageHeader back={{ to: '/manager', label: 'K8S 운영' }} title="점검 항목" description="항목을 찾을 수 없습니다." />
         </PageShell>
       </div>
     );
@@ -120,7 +126,13 @@ export function CheckItemDetailPage() {
       <PageShell density="console" sidebar={false} className="space-y-4">
         <div className="flex items-start gap-3">
           <PageHeader
-            back={{ to: '/inspect', label: 'K8S 점검' }}
+            back={{ to: '/manager', label: 'K8S 운영' }}
+            actions={(
+              <select aria-label="점검 항목" value={item.id} onChange={(e) => navigate(`/checks/${e.target.value}${search}`)}
+                className={cn(fieldClass, 'h-8 px-2 text-sm')}>
+                {(grid.data?.items ?? [item]).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+              </select>
+            )}
             title={item.name}
             titleExtra={
               <>
@@ -193,6 +205,62 @@ export function CheckItemDetailPage() {
   );
 }
 
+const MANUAL_STATUS = [
+  { value: 'healthy', label: '정상' }, { value: 'warning', label: '경고' }, { value: 'critical', label: '위험' },
+  { value: 'pending', label: '대기(판정 보류)' },
+];
+
+/** 수동 항목은 자동 실행이 없어 여기서 적은 값이 곧 점검 결과다. */
+function ManualEntry({ item, clusters }: { item: CheckMatrixItem; clusters: Cluster[] }) {
+  const toast = useToast();
+  const [clusterId, setClusterId] = useClusterPick(clusters);
+  const { canOperate, withHint } = useCanOperate(clusterId || null);
+  const post = usePostManualEntry();
+  const [status, setStatus] = useState('healthy');
+  const [value, setValue] = useState('');
+  const [message, setMessage] = useState('');
+  const num = value.trim() === '' ? null : Number(value);
+  const invalid = num !== null && !Number.isFinite(num);
+
+  const save = async () => {
+    try {
+      await post.mutateAsync({ itemId: item.id, clusterId, status, value: num, message: message.trim() || null });
+      toast.success('값 기록됨');
+      setValue('');
+      setMessage('');
+    } catch (e) {
+      toast.error('값을 기록하지 못했습니다', formatApiError(e));
+    }
+  };
+
+  return (
+    <MacCard title="값 입력" actions={<ClusterSelect clusters={clusters} value={clusterId} onChange={setClusterId} />}>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="space-y-1 text-xs font-semibold text-foreground">
+          <span className="block">상태</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className={cn(fieldClass, 'h-8 px-2 text-sm font-normal')}>
+            {MANUAL_STATUS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 text-xs font-semibold text-foreground">
+          <span className="block">값{item.unit ? ` (${item.unit})` : ''}</span>
+          <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={invalid || undefined}
+            className={cn(fieldClass, 'h-8 w-28 px-2 text-sm font-normal')} />
+        </label>
+        <label className="min-w-48 flex-1 space-y-1 text-xs font-semibold text-foreground">
+          <span className="block">메모</span>
+          <input value={message} onChange={(e) => setMessage(e.target.value)} className={cn(fieldClass, 'h-8 w-full px-2 text-sm font-normal')} />
+        </label>
+        <button type="button" onClick={() => { void save(); }} disabled={!canOperate || !clusterId || invalid || post.isPending}
+          title={withHint('이 클러스터의 값으로 기록')} className={buttonVariants({ size: 'sm' })}>
+          <Save className="h-3.5 w-3.5" aria-hidden="true" /> 기록
+        </button>
+      </div>
+      {invalid && <p className="mt-2 text-xs text-status-critical">값은 숫자로 적으세요.</p>}
+    </MacCard>
+  );
+}
+
 // ── 정의 ─────────────────────────────────────────────────────────────────────
 function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cluster[] }) {
   const toast = useToast();
@@ -209,6 +277,7 @@ function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cl
   const [editingKey, setEditingKey] = useState<string | null>(null); // 'global' | clusterId
   const [revertTarget, setRevertTarget] = useState<{ def: DeepCheckDefinition; clusterName: string } | null>(null);
 
+  if (item.sourceType === 'manual') return <ManualEntry item={item} clusters={clusters} />;
   if (item.sourceType !== 'deep_check') {
     return (
       <p className="text-sm text-muted-foreground">
@@ -218,7 +287,6 @@ function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cl
           <>등록된 {item.sourceType === 'batch_job' ? '배치잡' : '플레이북'} <span className="font-mono">{item.sourceRef}</span> 을(를) 이름으로 연결한 항목입니다.
             값/자격증명 편집은 <Link to={item.sourceType === 'batch_job' ? '/batch-jobs' : '/playbooks'} className="text-primary underline">해당 화면</Link>에서 합니다.</>
         )}
-        {item.sourceType === 'manual' && '수동 입력 항목 — 자동 실행이 없습니다. "실행 주기" 탭 대신 매트릭스 셀에서 값을 직접 기록합니다.'}
       </p>
     );
   }
@@ -275,7 +343,7 @@ function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cl
     <div className="space-y-4">
       <MacCard title="기본값 (모든 클러스터)">
         {!globalDef ? (
-          <p className="text-sm text-muted-foreground italic">글로벌 정의가 없습니다 — 매트릭스 등록 마법사에서 다시 등록해 주세요.</p>
+          <p className="text-sm text-muted-foreground italic">글로벌 정의가 없습니다.</p>
         ) : editingKey === 'global' ? (
           <DeepCheckDefinitionForm
             initial={globalDef}

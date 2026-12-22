@@ -17,11 +17,7 @@ interface Props {
 
 const DAY_OPTIONS = [7, 30, 90];
 
-/**
- * 추이 차트 + 변경 이력 — `CheckMatrixCellDetailModal`(셀 상세)과 항목 상세(`/checks/:itemId`,
- * R-4 6차 라운드 4단계)가 공유한다. 수동 입력·cron 편집은 각 화면의 컨텍스트가 달라(모달=이미
- * 선택된 클러스터, 항목 상세=클러스터 선택형) 이 컴포넌트에 넣지 않고 호출부에 남겨둔다.
- */
+/** 추이 차트 + 변경 이력 — 항목 상세(`/checks/:itemId`)의 「추이·이력」 탭. */
 export function CheckMatrixHistoryPanel({ itemId, clusterId, unit, seriesName }: Props) {
   const [days, setDays] = useState(30);
   const { data: history, isLoading } = useCheckMatrixCellHistory(itemId, clusterId, days);

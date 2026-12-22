@@ -6,7 +6,6 @@ export const deepCheckDefinitionKeys = {
   list: (clusterId?: string, withStatus?: boolean, checkType?: string) =>
     ['deepCheckDefinitions', clusterId ?? 'all', withStatus ? 'status' : 'plain', checkType ?? 'any'] as const,
   checkTypes: ['deepCheckTypes'] as const,
-  results: (definitionId: string) => ['deepCheckDefinitionResults', definitionId] as const,
 };
 
 export function useCheckTypes() {
@@ -53,21 +52,6 @@ export function useDeepCheckDefinitionsByType(checkType: string | undefined) {
   });
 }
 
-/** 정의별 실행 이력 (개별 로그) — details._steps 에 단계별 실행 로그 포함. */
-export function useDefinitionResults(
-  definitionId: string | null,
-  params?: { limit?: number; offset?: number; status?: string },
-) {
-  return useQuery({
-    queryKey: [...deepCheckDefinitionKeys.results(definitionId ?? 'none'), params ?? {}],
-    queryFn: async () => {
-      const { data } = await deepCheckDefinitionsApi.results(definitionId!, params);
-      return data;
-    },
-    enabled: !!definitionId,
-  });
-}
-
 export function useCreateDefinition() {
   const qc = useQueryClient();
   return useMutation({
@@ -107,37 +91,10 @@ export function useDeleteDefinition() {
   });
 }
 
-export function useDuplicateDefinition() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => deepCheckDefinitionsApi.duplicate(id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['deepCheckDefinitions'] });
-      // 점검 매트릭스(항목 상세·설정 폼·런북)도 같은 정의를 보여 준다.
-      qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('checkMatrix') });
-    },
-  });
-}
-
 export function useTestDefinition() {
   return useMutation({
     mutationFn: ({ id, clusterId }: { id: string; clusterId?: string }) =>
       deepCheckDefinitionsApi.test(id, clusterId),
-  });
-}
-
-/** 즉시 1회 실행 + DeepCheckResult 영속화 — 이력에 남는 수동 실행. */
-export function useRunDefinition() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, clusterId }: { id: string; clusterId?: string }) =>
-      deepCheckDefinitionsApi.run(id, clusterId),
-    onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: ['deepCheckDefinitions'] });
-      // 점검 매트릭스(항목 상세·설정 폼·런북)도 같은 정의를 보여 준다.
-      qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('checkMatrix') });
-      qc.invalidateQueries({ queryKey: deepCheckDefinitionKeys.results(vars.id) });
-    },
   });
 }
 
