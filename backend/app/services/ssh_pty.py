@@ -39,6 +39,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 from app.auth.security import decode_access_token, is_token_revoked
 from app.models.user import User
+from app.services import ssh_session
 from app.services.command_mask import mask_command
 from app.services.ssh_runner import SSHTarget, connect_client
 
@@ -162,7 +163,7 @@ async def receive_init(websocket: WebSocket, timeout: int = 60) -> PtyInit:
     host = str(frame.get("host") or "").strip()
     if not host:
         raise PtyInitError("host 미지정")
-    password = frame.get("password") or None
+    password = ssh_session.mark(frame.get("password") or None)
     private_key = frame.get("privateKey") or frame.get("private_key") or None
     if not password and not private_key:
         raise PtyInitError("password 또는 private_key 필요")

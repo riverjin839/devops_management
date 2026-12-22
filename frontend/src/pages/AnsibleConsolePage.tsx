@@ -21,6 +21,7 @@ import { fieldClass } from '@/components/ui/input';
 import { cn, formatApiError } from '@/lib/utils';
 import type { AnsibleAdhocRun, AnsibleAdhocRunOptions, AnsiblePreset, ManagerLevel, PlaybookRunOptions } from '@/types';
 import { LEVEL_TEXT } from '@/components/manager/shared';
+import { useSshLogin } from '@/hooks/useSshLogin';
 
 const INPUT = cn(fieldClass, 'w-full h-8 px-3 text-sm');
 const LABEL = 'block text-sm text-muted-foreground mb-1';
@@ -68,12 +69,11 @@ export function AnsibleConsolePage() {
   const [pickedId, setPickedId] = useState('');
   const pb = playbooks.find((p) => p.id === pickedId) ?? playbooks[0];
 
-  // 접속 — 이 실행에만 쓰고 저장하지 않는다. 비우면 인벤토리의 ansible_user 등을 쓴다.
+  // 접속 — 비우면 인벤토리의 ansible_user 등을 쓴다.
   const [authOpen, setAuthOpen] = useState(false);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [port, setPort] = useState(22);
   const [authMode, setAuthMode] = useState<'password' | 'key'>('key');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [become, setBecome] = useState(true);
   const [becomePass, setBecomePass] = useState('');

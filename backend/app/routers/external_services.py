@@ -28,6 +28,7 @@ from app.services import external_services as _es
 from app.services import public_pages as _pp
 from app.services.cluster_access import require_cluster_access
 from app.services.sse import Emit, log_evt, step_evt, stream_async_job
+from app.services.ssh_session import SshPassword
 
 public_router = APIRouter(prefix="/public/external-services", tags=["external-services-public"])
 router = APIRouter(prefix="/external-services", tags=["external-services"])
@@ -74,7 +75,7 @@ class SshCreds(BaseModel):
     host: str = Field(..., min_length=1, max_length=255)
     port: int = Field(22, ge=1, le=65535)
     username: str = Field("root", min_length=1, max_length=64)
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
 
 

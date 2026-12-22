@@ -33,6 +33,8 @@ import { judgeCommand } from '@/lib/dangerCommand';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CIRCLE_ICON.healthy },
@@ -152,9 +154,8 @@ export function EtcdCtlPage() {
 
   // SSH 인증
   const [port, setPort] = useState(22);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword, resetPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [targetOpen, setTargetOpen] = useState(true);
 
@@ -275,7 +276,7 @@ export function EtcdCtlPage() {
           onSelect={(id) => {
             // D-174 ③ — 클러스터를 바꾸면 이전 클러스터의 host 직접 입력·자격증명을 지운다(mc·k9s·노드 SSH 와 동일).
             setClusterId(id ?? ''); setResults({ run: null, logs: null }); setSelectedMasterName('');
-            setCustomHost(''); setPassword(''); setPrivateKey('');
+            setCustomHost(''); resetPassword(); setPrivateKey('');
           }}
           iconOnly
         />
@@ -403,7 +404,7 @@ export function EtcdCtlPage() {
                           autoComplete="off"
                           className={INPUT}
                         />
-                        <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
                       </div>
                     ) : (
                       <div>

@@ -14,6 +14,8 @@ import {
 import { ScriptKindBadge } from './ScriptListPanel';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 type Tab = 'edit' | 'versions' | 'test-run' | 'usage';
 const TABS: { value: Tab; label: string }[] = [
@@ -68,8 +70,9 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
   }, [scriptId, script?.currentVersionId, script?.currentVersion]);
 
   const [target, setTarget] = useState({
-    host: '', port: 22, username: 'root', authMethod: 'password' as 'password' | 'privateKey', secret: '',
+    host: '', port: 22, authMethod: 'password' as 'password' | 'privateKey', privateKey: '',
   });
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [inventoryContent, setInventoryContent] = useState('');
   const [runResult, setRunResult] = useState<ScriptTestRunResponse | null>(null);
   // 테스트 실행 로그(D-089/D-135) — 요청·대기·단계별 결과·실패 사유. 펼침 여부는 사용자가 정한다.
@@ -198,9 +201,9 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
           kind: 'ssh',
           host: target.host || undefined,
           port: target.port,
-          username: target.username,
-          password: target.authMethod === 'password' ? target.secret : undefined,
-          privateKey: target.authMethod === 'privateKey' ? target.secret : undefined,
+          username,
+          password: target.authMethod === 'password' ? password : undefined,
+          privateKey: target.authMethod === 'privateKey' ? target.privateKey : undefined,
         },
       })
     });
@@ -421,7 +424,7 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
               <label className="text-xs space-y-1">
                 <span className="text-muted-foreground">사용자</span>
                 <input
-                  value={target.username} onChange={(e) => setTarget((t) => ({ ...t, username: e.target.value }))}
+                  value={username} onChange={(e) => setUsername(e.target.value)}
                   className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
                 />
               </label>
@@ -440,19 +443,19 @@ export function ScriptDetailPanel({ scriptId, onDeleted, onDirtyChange }: Props)
                 <span className="text-muted-foreground">{target.authMethod === 'password' ? '비밀번호' : '개인키 (PEM)'}</span>
                 {target.authMethod === 'password' ? (
                   <input
-                    type="password" value={target.secret} onChange={(e) => setTarget((t) => ({ ...t, secret: e.target.value }))}
+                    type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                     className={cn(fieldClass, 'w-full h-8 px-2.5 text-xs')}
                   />
                 ) : (
                   <textarea
-                    value={target.secret} onChange={(e) => setTarget((t) => ({ ...t, secret: e.target.value }))}
+                    value={target.privateKey} onChange={(e) => setTarget((t) => ({ ...t, privateKey: e.target.value }))}
                     rows={3} spellCheck={false}
                     className={cn(fieldClass, 'w-full px-2.5 py-1.5 text-xs font-mono resize-y')}
                   />
                 )}
               </label>
             </div>
-            <p className="text-xs text-muted-foreground">자격증명은 저장되지 않습니다 — 이번 테스트 실행 요청에만 사용됩니다.</p>
+            <p className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
             <button
               onClick={handleTestRun}
               disabled={!canEdit || isPython || testRun.isPending}

@@ -59,6 +59,7 @@ from app.services.ssh_pty import (
     reject_init,
 )
 from app.services.ssh_runner import SSHTarget, test_connection
+from app.services.ssh_session import SshPassword
 
 logger = logging.getLogger(__name__)
 
@@ -79,7 +80,7 @@ class NodeSshTestRequest(BaseModel):
     host: str = Field(..., min_length=1, max_length=255)
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
-    password: Optional[str] = None
+    password: Optional[SshPassword] = None
     private_key: Optional[str] = None
     connect_timeout: int = Field(default=8, ge=1, le=60)
 
