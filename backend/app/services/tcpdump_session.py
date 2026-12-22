@@ -74,6 +74,8 @@ class CaptureSession:
         ready = TM.open_captures(self.caps, self.target_for, self.opts, self.planned["filter"], self.connect_timeout)
         for c in self.caps:
             self._state(c, "running" if c in ready else "failed")
+            if c in ready and c.ended.is_set():  # 접속하는 동안 종료를 눌렀거나 바로 끝났다
+                self._state(c, "stopped")
         self._step("capture", f"캡처 시작 {len(ready)}/{total}", "done" if len(ready) == total else "failed")
         if not ready:
             raise TM.TcpdumpMultiError("어느 지점에서도 캡처가 시작되지 않았습니다 — "

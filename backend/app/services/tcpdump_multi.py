@@ -381,6 +381,7 @@ class Capture:
     ready: threading.Event = field(default_factory=threading.Event)
     ended: threading.Event = field(default_factory=threading.Event)
     error: str | None = None
+    cancelled: bool = False
 
     def open(self, tgt: SSHTarget, opts: Options, bpf: str, connect_timeout: int) -> None:
         """접속·실행 실패는 던지지 않고 ``error`` 에 남긴다(지점별 격리)."""
@@ -390,6 +391,9 @@ class Capture:
             if self.point.role == "pod":
                 iface = resolve_pod_iface(self.client, tgt.host, self.point.pod_ip)
             self.command = build_capture_command(iface, opts, bpf)
+            if self.cancelled:
+                self._end()
+                return
             command_trace.record("ssh", f"{tgt.username}@{tgt.host}:{tgt.port}", self.command)
             self.channel = self.client.get_transport().open_session()
             self.channel.exec_command(self.command)
@@ -417,6 +421,8 @@ class Capture:
                     m = re.search(r"PEP_PID=(\d+)", self.err)
                     if m:
                         self.pid = int(m.group(1))
+                        if self.cancelled:  # PID 를 알기 전에 종료를 눌렀다
+                            self._interrupt()
                 if "listening on" in self.err:
                     self.ready.set()
             if pending and time.monotonic() - flushed >= FLUSH_SEC:
@@ -430,9 +436,12 @@ class Capture:
             pending.append(buf.decode("utf-8", "replace"))
         if pending:
             self._flush(pending)
-        if "listening on" not in self.err:
+        if "listening on" not in self.err and not self.cancelled:
             self.error = (re.sub(r"PEP_PID=\d+", "", self.err).strip()[:200]
                           or "tcpdump 가 수신 대기 상태가 되지 않았습니다")
+        self._end()
+
+    def _end(self) -> None:
         self.ready.set()
         self.ended.set()
         if self.on_end:
@@ -450,14 +459,19 @@ class Capture:
         return self.error is None
 
     def stop(self) -> None:
-        """tcpdump 를 멈춘다. SSH 접속은 남긴다(``close`` 가 끊는다)."""
+        """tcpdump 를 멈춘다. SSH 접속은 남긴다(``close`` 가 끊는다). 접속 중이면 시작되는 대로 멈춘다."""
+        self.cancelled = True
         if self.pid is None or self.ended.is_set():
             return
+        if self._interrupt():
+            self.ended.wait(3)
+
+    def _interrupt(self) -> bool:
         try:
             _exec_short(self.client, self.point.host, f"sudo -n kill -INT {self.pid}", timeout=5)
         except Exception:  # noqa: BLE001 — 중지 실패는 원격 timeout 이 끝낸다
-            return
-        self.ended.wait(3)
+            return False
+        return True
 
     def close(self) -> None:
         self.stop()

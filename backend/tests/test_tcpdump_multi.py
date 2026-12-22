@@ -1,4 +1,7 @@
 """TCPDUMP 다지점 캡처 — 명령 만들기·출력 해석·호출 × 지점 대조·판정 (노드 접속 없음)."""
+import time
+from types import SimpleNamespace
+
 import pytest
 
 from app.services import tcpdump_multi as TM
@@ -138,6 +141,46 @@ def test_verdict_ignores_node_off_the_path():
     captured = {"client": syn, "node-c": []}
     assert TM.analyze([ok, lost], [SRC, node_c], captured)[1]["verdict"]["text"].startswith("client 이후 유실")
     assert TM.analyze([lost], [SRC, node_c], captured)[0]["verdict"]["text"] == "client → node-c 구간 유실"
+
+
+class _Channel:
+    """PID 를 찍고, kill 을 받을 때까지 도는 tcpdump."""
+    closed = False
+
+    def __init__(self):
+        self.err, self.killed = [b"PEP_PID=77\n"], False
+
+    def exec_command(self, _cmd): ...
+    def recv_ready(self): return False
+    def recv_stderr_ready(self): return bool(self.err)
+    def recv_stderr(self, _n): return self.err.pop()
+    def exit_status_ready(self): return self.killed
+
+
+@pytest.mark.parametrize("when", ["before_connect", "before_pid"])
+def test_stop_while_connecting_is_remembered(monkeypatch, when):
+    ch, kills, ended = _Channel(), [], []
+    cap = TM.Capture(point=HOP, on_end=ended.append)
+
+    def _open_session():
+        if when == "before_pid":
+            cap.stop()
+        return ch
+
+    def _kill(_client, _host, cmd, timeout=10):
+        kills.append(cmd)
+        ch.killed = True
+
+    client = SimpleNamespace(get_transport=lambda: SimpleNamespace(open_session=_open_session))
+    monkeypatch.setattr(TM, "connect_client", lambda *a: client)
+    monkeypatch.setattr(TM, "_exec_short", _kill)
+    if when == "before_connect":
+        cap.stop()
+    cap.open(SimpleNamespace(username="root", host="h", port=22), TM.Options(), "tcp", 5)
+    assert cap.ended.wait(3) and cap.error is None
+    assert kills == ([] if when == "before_connect" else ["sudo -n kill -INT 77"])
+    time.sleep(0.05)
+    assert ended == [cap]
 
 
 def test_snat_point_matched_by_time_window():
