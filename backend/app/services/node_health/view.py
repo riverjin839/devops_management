@@ -92,8 +92,13 @@ def events(db: Session, cluster_id: Any, node: Optional[str], before: Optional[i
 
 
 def remove_node(db: Session, cluster_id: Any, node: str) -> None:
-    """에이전트를 목록에서 지울 때 — 지금 상태만 지우고 기록은 보관 기간까지 남긴다."""
+    """에이전트를 목록에서 지울 때 — 열린 문제를 「노드 제거」로 닫고 지금 상태를 지운다. 기록은 보관 기간까지 남는다."""
+    now = datetime.utcnow()
+    for s in db.query(NodeHealthState).filter(NodeHealthState.cluster_id == cluster_id, NodeHealthState.node == node):
+        for p in s.problems:
+            db.add(NodeHealthEvent(cluster_id=cluster_id, node=node, at=now, kind="removed", level="info", pending=bool(p["alerted"]),
+                                   **{k: p[k] for k in ("rule", "metric", "instance", "name", "detail")}))
     db.query(NodeHealthState).filter(NodeHealthState.cluster_id == cluster_id, NodeHealthState.node == node).delete(synchronize_session=False)
     db.query(NodeHealthSpan).filter(NodeHealthSpan.cluster_id == cluster_id, NodeHealthSpan.node == node, NodeHealthSpan.ended_at.is_(None)).update(
-        {"ended_at": datetime.utcnow()}, synchronize_session=False)
+        {"ended_at": now}, synchronize_session=False)
     db.commit()

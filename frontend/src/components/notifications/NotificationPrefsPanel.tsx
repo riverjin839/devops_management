@@ -30,7 +30,7 @@ export function NotificationPrefsPanel() {
     if (!data) return;
     setDraft({
       events: data.events, digestMode: data.digestMode, digestHour: data.digestHour,
-      quietStart: data.quietStart ?? null, quietEnd: data.quietEnd ?? null,
+      quietStart: data.quietStart ?? null, quietEnd: data.quietEnd ?? null, urgentNow: data.urgentNow,
     });
     setQuietOn(Boolean(data.quietStart && data.quietEnd));
   }, [data]);
@@ -38,7 +38,7 @@ export function NotificationPrefsPanel() {
   const dirty = useMemo(() => {
     if (!data || !draft) return false;
     const base = { events: data.events, digestMode: data.digestMode, digestHour: data.digestHour,
-      quietStart: data.quietStart ?? null, quietEnd: data.quietEnd ?? null };
+      quietStart: data.quietStart ?? null, quietEnd: data.quietEnd ?? null, urgentNow: data.urgentNow };
     return JSON.stringify(base) !== JSON.stringify(draft);
   }, [data, draft]);
 
@@ -173,6 +173,12 @@ export function NotificationPrefsPanel() {
               />
             </span>
           )}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm text-foreground w-40">위험 알림</span>
+          <SwitchToggle checked={draft.urgentNow} onChange={(v) => setDraft((d) => d && ({ ...d, urgentNow: v }))}
+            label="바로 받기"
+            title="노드 [위험] 알림은 방해 금지 시간이나 하루 요약을 기다리지 않고 메일·메신저로 바로 보냅니다." />
         </div>
         <p className="text-xs text-muted-foreground">
           메일은 내 계정 메일 주소({data.myEmail || '없음'})로 갑니다. 메신저는 관리자가 지정한 사내 메신저 게이트웨이로

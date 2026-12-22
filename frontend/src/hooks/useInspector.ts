@@ -32,6 +32,7 @@ export function useInspectorCluster(clusterId: string) {
     queryFn: async () => (await inspectorApi.cluster(clusterId)).data,
     enabled: !!clusterId,
     placeholderData: keepPreviousData,
+    refetchInterval: (q) => (q.state.data?.lastRun?.status === 'running' ? 3000 : false),
   });
 }
 

@@ -33,6 +33,8 @@ from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.services import command_trace, ssh_session
+from app.services.playbook_executor import _run_streaming
+from app.services.run_control import RunWatch
 
 Log = Callable[[str, str], None]
 Obs = dict[str, Any]
@@ -42,13 +44,18 @@ class RunCtx:
     """실행 1회 문맥 — DB·클러스터·로그·실행기 설정·SSH 접속 정보(요청에만) + K8S 노드 목록 캐시."""
 
     def __init__(self, db: Session, cluster: Cluster, cfg: dict[str, dict[str, Any]], log: Log,
-                 creds: Any = None) -> None:
+                 creds: Any = None, watch: Optional[RunWatch] = None) -> None:
         self.db = db
         self.cluster = cluster
         self.cfg = cfg
         self.log = log
         self.creds = creds
+        self.watch = watch
         self._nodes: Optional[tuple[dict[str, dict], Optional[str]]] = None
+
+    def check_cancel(self) -> None:
+        if self.watch:
+            self.watch.check()
 
     def nodes(self) -> tuple[dict[str, dict], Optional[str]]:
         """{노드: K8S 사실} — 첫 호출 때만 조회한다."""
@@ -108,12 +115,13 @@ def run_bash(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
                                     token=token, section_timeout=cfg["section_timeout"])
         host = node if cfg["address"] == "name" else (nodes[node].get("internal_ip") or node)
         return node, collect_node(node, host, ctx.creds, text, connect_timeout=cfg["connect_timeout"],
-                                  exec_timeout=cfg["exec_timeout"], want_clock=False), its
+                                  exec_timeout=cfg["exec_timeout"], want_clock=False, watch=ctx.watch), its
 
     with command_trace.ContextThreadPoolExecutor(max_workers=max(1, min(cfg["parallel"], len(per_node)))) as pool:
         futs = [pool.submit(one, n) for n in per_node]
         for fut in as_completed(futs):
             node, res, its = fut.result()
+            ctx.check_cancel()  # 중지로 끊긴 접속을 SSH 실패로 남기지 않는다
             if not res.get("ok"):
                 ctx.log("warn", f"{node}: {res.get('error')}")
                 for it in its:
@@ -227,6 +235,7 @@ def run_ansible(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
         return _no_nodes(items, err or "대상 노드 없음")
     out: dict[str, list[Obs]] = {}
     for it in items:
+        ctx.check_cancel()
         tasks, errs = validate_ansible(it.spec.get("tasks"))
         if errs:
             out[it.key] = [{"name": "-", "error": "; ".join(errs)[:300]}]
@@ -278,11 +287,12 @@ def _ansible_once(ctx: RunCtx, cfg: dict[str, Any], binary: str, it: Any, tasks:
         env = {**os.environ, "ANSIBLE_STDOUT_CALLBACK": "default", "ANSIBLE_HOST_KEY_CHECKING": "False",
                "ANSIBLE_NOCOLOR": "1", "ANSIBLE_RETRY_FILES_ENABLED": "False", "ANSIBLE_LOCAL_TEMP": tmp}
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=cfg["timeout"], env=env, cwd=tmp)
-        except subprocess.TimeoutExpired:
-            return [{"name": h, "error": f"ansible 시간 초과({cfg['timeout']}초)"} for h in hosts]
+            proc, outcome = _run_streaming(cmd, env, cfg["timeout"], None, lambda: bool(ctx.watch and ctx.watch.cancelled), cwd=tmp)
         except OSError as e:
             return [{"name": h, "error": f"ansible 실행 실패: {str(e)[:160]}"} for h in hosts]
+        ctx.check_cancel()
+        if outcome == "timeout":
+            return [{"name": h, "error": f"ansible 시간 초과({cfg['timeout']}초)"} for h in hosts]
     marker = re.compile(r"@@" + re.escape(token) + r" (\S+) ([A-Za-z0-9+/=]+)@@")
     got: dict[str, Obs] = {}
     for m in marker.finditer(proc.stdout or ""):
@@ -359,6 +369,7 @@ def run_python(ctx: RunCtx, items: list[Any]) -> dict[str, Any]:
     out: dict[str, Any] = {}
     pctx: Optional[P.Ctx] = None
     for it in items:
+        ctx.check_cancel()
         spec = it.spec or {}
         if spec.get("builtin"):
             if pctx is None:
@@ -388,16 +399,21 @@ def _python_once(ctx: RunCtx, cfg: dict[str, Any], it: Any, payload: dict[str, A
         return {"name": name, "error": f"{cfg['interpreter']} 실행 파일 없음"}
     command_trace.record("python", f"PEP 워커 · {it.key}", f"{cfg['interpreter']} -I -c <runner>  # check(ctx) 실행")
     try:
-        proc = subprocess.run([interp, "-I", "-c", _PY_RUNNER], input=json.dumps(payload, default=str),
-                              capture_output=True, text=True, timeout=cfg["timeout"],
-                              env={"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8"})
-    except subprocess.TimeoutExpired:
-        return {"name": name, "error": f"시간 초과({cfg['timeout']}초)"}
+        with subprocess.Popen([interp, "-I", "-c", _PY_RUNNER], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              text=True, env={"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8"}) as proc:
+            if ctx.watch:
+                ctx.watch.attach(proc)
+            try:
+                stdout, stderr = proc.communicate(json.dumps(payload, default=str), timeout=cfg["timeout"])
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                return {"name": name, "error": f"시간 초과({cfg['timeout']}초)"}
     except OSError as e:
         return {"name": name, "error": f"실행 실패: {str(e)[:160]}"}
-    head, sep, tail = (proc.stdout or "").rpartition("@@PEP_RESULT@@")
+    ctx.check_cancel()
+    head, sep, tail = stdout.rpartition("@@PEP_RESULT@@")
     if proc.returncode != 0 or not sep:
-        last = (proc.stderr or proc.stdout or "").strip().splitlines()[-1:] or [f"rc {proc.returncode}"]
+        last = (stderr or stdout).strip().splitlines()[-1:] or [f"rc {proc.returncode}"]
         return {"name": name, "error": last[0][:300]}
     try:
         value = json.loads(tail)
@@ -437,6 +453,7 @@ def run_k8s_api(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
     cache: dict[str, Obs] = {}
     out: dict[str, list[Obs]] = {}
     for it in items:
+        ctx.check_cancel()
         path = str((it.spec or {}).get("path") or "").strip()
         errs = validate_k8s_path(path)
         if errs:
@@ -444,16 +461,7 @@ def run_k8s_api(ctx: RunCtx, items: list[Any]) -> dict[str, list[Obs]]:
             continue
         if path not in cache:
             cache[path] = _k8s_get(api, name, path, cfg["timeout"])
-        ob = dict(cache[path])
-        name_path = (it.spec or {}).get("name_path")
-        if name_path and isinstance(ob.get("raw"), (dict, list)):
-            from app.services.inspector.evaluate import EvalError, json_path
-
-            try:
-                ob["names"] = [str(v) for v in json_path(ob["raw"], name_path)[0]]
-            except EvalError:
-                pass
-        out[it.key] = [ob]
+        out[it.key] = [{**cache[path], "name_path": (it.spec or {}).get("name_path")}]
     return out
 
 

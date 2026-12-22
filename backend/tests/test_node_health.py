@@ -72,7 +72,7 @@ def db():
     yield s
     s.rollback()
     from app.models.app_setting import AppSetting
-    s.query(AppSetting).filter(AppSetting.key.in_([S.SETTINGS_KEY, "node_param_watch.settings"])).delete()
+    s.query(AppSetting).filter(AppSetting.key.in_([S.SETTINGS_KEY, "node_param_watch.settings", J.DEAF_KEY])).delete()
     s.commit()
     s.close()
 
@@ -184,7 +184,7 @@ def test_many_nodes_become_one_alert(db, cluster, people):
     alerts_on(db)
     names = [f"w{i:02d}" for i in range(12)]
     agents(db, cluster, *names)
-    run(db, cluster, 0, 180)
+    run(db, cluster, 0, 180, report=["up"])              # 한 대라도 보고하면 PEP 수신은 살아 있다
     from app.models.user_notification import UserNotification
     rows = db.query(UserNotification).filter(UserNotification.recipient_user_id == str(people["admin"].id)).all()
     assert [r.title for r in rows] == [f"[경고] {cluster.name} 노드 12대 에이전트 무응답"]
@@ -221,6 +221,65 @@ def test_pep_outage_is_unknown_not_silence(db, cluster):
     assert log(db, cluster) == []
     spans = [(s["state"]) for s in V.overview(db, cluster.id, 3)["nodes"][0]["spans"]]
     assert spans == ["good", "unknown", "good"] or spans == ["unknown", "good"]   # 0초짜리 첫 구간은 남아도 된다
+
+
+def reception(db, start, end):
+    for sec in range(start, end + 1, 30):
+        J.watch_reception(db, at(sec))
+
+
+def test_reception_outage_is_not_blamed_on_nodes(db, cluster, people):
+    alerts_on(db)
+    names = ["w1", "w2", "w3"]
+    k8s(db, cluster, at(0), dead=True, **{n: True for n in names})
+    agents(db, cluster, "dead", "gone", seen=at(-3600))
+    run(db, cluster, 0, 300, report=names)                # dead 는 전부터 죽어 있다
+    assert state(db, cluster, "dead") == "bad" and state(db, cluster, "gone") is None
+    before = inbox(db, people["admin"])
+
+    agents(db, cluster, "w2", "w3", seen=at(300 - 50))    # 보고 시점은 노드마다 어긋난다
+    for sec in range(330, 1201, 30):
+        J.judge(db, cluster, at(sec))
+        J.watch_reception(db, at(sec))
+    assert [state(db, cluster, n) for n in names] == ["unknown"] * 3
+    assert state(db, cluster, "dead") == "bad" and state(db, cluster, "gone") is None
+    title = "모든 노드 에이전트 보고 끊김"
+    assert inbox(db, people["admin"])[len(before):] == [f"[위험] {title}"]
+
+    for sec in range(1230, 1411, 30):                     # w3 는 돌아오지 않는다
+        agents(db, cluster, "w1", *(["w2"] if sec >= 1260 else []), seen=at(sec))
+        J.judge(db, cluster, at(sec))
+        J.watch_reception(db, at(sec))
+    assert [state(db, cluster, n) for n in names] == ["good", "good", "concerning"] and state(db, cluster, "dead") == "bad"
+    assert inbox(db, people["admin"])[len(before):] == [f"[위험] {title}", f"[복구] {title}", f"[경고] {cluster.name} w3 에이전트 무응답"]
+    assert [e[1] for e in log(db, cluster, "dead")] == ["opened", "raised"]
+
+
+def test_lone_agent_silence_is_still_its_own_alert(db, cluster, people):
+    alerts_on(db)
+    agents(db, cluster, "w1")
+    run(db, cluster, 0, 300)
+    reception(db, 0, 300)
+    assert state(db, cluster, "w1") == "bad"
+    assert inbox(db, people["admin"])[-1] == f"[위험] {cluster.name} w1 에이전트 무응답"
+
+
+def test_reception_alert_waits_for_maintenance_and_retries(db, cluster, people, monkeypatch):
+    from app.models.maintenance_window import MaintenanceWindow
+    import app.services.user_notify as N
+    alerts_on(db)
+    db.add(MaintenanceWindow(cluster_id=cluster.id, scope="cluster", reason="정전", starts_at=at(0), ends_at=at(600)))
+    agents(db, cluster, "w1", "w2")
+    J.judge(db, cluster, at(0))
+    reception(db, 300, 570)
+    assert inbox(db, people["admin"]) == []
+    with monkeypatch.context() as m:
+        m.setattr(N, "notify_broadcast", lambda *a, **k: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            J.watch_reception(db, at(630))
+        db.rollback()
+    reception(db, 660, 720)
+    assert inbox(db, people["admin"]) == ["[위험] 모든 노드 에이전트 보고 끊김"]
 
 
 def test_k8s_rules_hold_when_list_is_stale(db, cluster):
@@ -442,6 +501,32 @@ def test_config_alert_is_retried(db, cluster, people, monkeypatch):
     assert log(db, cluster) == [("w1", "changed", "warning", "config", True)] and len(inbox(db, people["admin"])) == 1
 
 
+def test_recovery_alert_is_retried(db, cluster, people, monkeypatch):
+    import app.services.user_notify as N
+    from app.models.user_notification import UserNotification
+    alerts_on(db)
+    agents(db, cluster, "w1", violation_count=1)
+    J.judge(db, cluster, at(0))
+    agents(db, cluster, "w1", violation_count=0)
+    with monkeypatch.context() as m:
+        m.setattr(N, "notify_broadcast", lambda *a, **k: 1 / 0)
+        J.judge(db, cluster, at(30))
+    run(db, cluster, 60, 120, report=["w1"])
+    head = f"{cluster.name} w1 커널 기준 위반"
+    assert inbox(db, people["admin"]) == [f"[경고] {head}", f"[복구] {head}"]
+    body = db.query(UserNotification.body).filter(UserNotification.title == f"[복구] {head}").first()[0]
+    assert body == f"{J._clock(at(0))}부터"
+
+
+def test_only_critical_alerts_are_urgent(db, cluster, people):
+    from app.models.user_notification import UserNotification
+    alerts_on(db)
+    agents(db, cluster, "w1")
+    run(db, cluster, 0, 300)
+    rows = db.query(UserNotification).filter(UserNotification.recipient_user_id == str(people["admin"].id))
+    assert {(n.title[:4], n.urgent) for n in rows} == {("[경고]", False), ("[위험]", True)}
+
+
 def test_config_change_by_pep_is_not_alerted(db, cluster, people):
     from app.models.service_config import ServiceConfigApplyRun
     alerts_on(db)
@@ -517,3 +602,37 @@ def test_config_detail_is_short():
     assert n == 9 and text.endswith(" 외 4건") and text.startswith("k0 1 → (없음)")
     assert describe({}, {"url": "http://u:p@proxy:3128"})[1] == "url (없음) → http://***@proxy:3128"
     assert len(describe({}, {"long": "x" * 200})[1]) < 80
+
+
+@pytest.mark.parametrize("by_hand", [False, True])
+def test_removed_node_closes_its_problems(db, cluster, people, by_hand):
+    alerts_on(db)
+    k8s(db, cluster, at(0), w1=True, w2=True)
+    agents(db, cluster, "w1", "w2")
+    run(db, cluster, 0, 420, report=["w2"])
+    assert state(db, cluster, "w1") == "bad"
+    if by_hand:                                          # 에이전트 목록에서 지움
+        from app.models.node_param_watch import NodeParamAgent
+        db.query(NodeParamAgent).filter_by(cluster_id=cluster.id, node="w1").delete()
+        V.remove_node(db, cluster.id, "w1")
+    k8s(db, cluster, at(450), w2=True)
+    run(db, cluster, 450, 510, report=["w2"])
+    assert state(db, cluster, "w1") is None
+    assert log(db, cluster, "w1")[-1] == ("w1", "removed", "info", "heartbeat", False)
+    assert len(log(db, cluster, "w1")) == 3
+    assert inbox(db, people["admin"])[-1] == f"[제거] {cluster.name} w1 에이전트 무응답"
+    assert len(inbox(db, people["admin"])) == 3          # 경고·위험·제거 — 복구로 알리지 않는다
+
+
+def test_removing_node_under_maintenance_is_quiet(db, cluster, people):
+    from app.models.maintenance_window import MaintenanceWindow
+
+    alerts_on(db)
+    k8s(db, cluster, at(0), w1=True, w2=True)
+    agents(db, cluster, "w1", "w2")
+    run(db, cluster, 0, 420, report=["w2"])
+    before = inbox(db, people["admin"])
+    db.add(MaintenanceWindow(cluster_id=cluster.id, scope="node", target="w1", reason="철거", starts_at=at(430), ends_at=at(9000)))
+    k8s(db, cluster, at(450), w2=True)
+    run(db, cluster, 450, 510, report=["w2"])
+    assert log(db, cluster, "w1")[-1][1] == "removed" and inbox(db, people["admin"]) == before
