@@ -1,5 +1,5 @@
 // K8S 인스펙터 ▸ 실행기 — 실행기 4종 시트(실행 위치·연결·항목 수·켜짐) + 고른 실행기 설정(관리자 저장).
-// 값은 AppSetting `inspector.executors`. 자격증명은 저장하지 않는다(SSH 접속 정보는 실행 요청에만).
+// 값은 AppSetting `inspector.executors`. 자격증명은 이 설정에 저장하지 않는다.
 import { useState } from 'react';
 import { Save } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
@@ -13,7 +13,7 @@ import type { InspectorExecutor, InspectorExecutorInfo } from '@/types';
 import { EX_LABEL, INPUT, LAYOUT, ROW, TABLE } from './inspectorMeta';
 
 const WHERE: Record<InspectorExecutor, [string, string]> = {
-  bash: ['노드(SSH)', '실행 때 입력 · 저장 안 함'],
+  bash: ['노드(SSH)', '실행 때 입력 · 로그아웃까지 보관'],
   ansible: ['PEP 워커 → 노드', '인벤토리 자동(노드 InternalIP) · SSH 접속 정보'],
   python: ['PEP 워커', '격리 하위 프로세스 · import 허용 목록'],
   k8s_api: ['PEP → api-server', '클러스터 kubeconfig · GET 만'],

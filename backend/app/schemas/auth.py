@@ -115,3 +115,9 @@ class LockoutSettingsOut(BaseModel):
     bounds: dict[str, list[int]]
     # 인증번호 메일을 보낼 채널이 있는지(개인 알림 메일 채널·켜진 메일 채널·환경변수 SMTP 중 하나)
     mail_ready: bool
+
+
+class SshSessionOut(BaseModel):
+    """세션에 보관된 SSH 계정 — 비밀번호는 싣지 않는다."""
+
+    username: str | None = None

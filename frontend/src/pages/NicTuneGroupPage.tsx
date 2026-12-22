@@ -13,7 +13,8 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useToast } from '@/components/common/Toast';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { EMPTY_CRED, NicSshFields, credBody } from '@/components/manager/NicSshFields';
+import { NicSshFields } from '@/components/manager/NicSshFields';
+import { useNicSsh } from '@/hooks/useNicSsh';
 import { BTN, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 
 type RunStatus = 'running' | 'done' | 'skipped' | 'failed';
@@ -30,7 +31,7 @@ export function NicTuneGroupPage() {
   const targets = useMemo(() => group?.targets ?? [], [group]);
   const toast = useToast();
 
-  const [cred, setCred] = useState(EMPTY_CRED);
+  const ssh = useNicSsh();
   const [goal, setGoal] = useState<GroupGoal>({
     ringRx: group?.ringRxMax ?? 0, ringTx: group?.ringTxMax ?? 0, channels: group?.channelsMax ?? 0, rollbackSec: 300, persist: true,
   });
@@ -80,7 +81,7 @@ export function NicTuneGroupPage() {
       for (const t of list) {
         if (stop.current) return;
         try {
-          const out = await tuneNic(clusterId, { node: t.node, iface: t.iface, ...credBody(cred) }, goal,
+          const out = await tuneNic(clusterId, { node: t.node, iface: t.iface, ...ssh.body }, goal,
             (label) => put(t, { status: 'running', note: label }));
           put(t, { status: out.status, note: out.note, ringRx: out.state.ringRx, ringTx: out.state.ringTx, channels: out.state.channels });
           if (out.status === 'done') done += 1;
@@ -142,7 +143,7 @@ export function NicTuneGroupPage() {
       </header>
       <div className="flex min-h-0 flex-1">
         <form onSubmit={submit} className="flex w-[22rem] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-card p-4">
-          <NicSshFields cred={cred} setCred={setCred} disabled={running} />
+          <NicSshFields ssh={ssh} disabled={running} />
           <div className="overflow-hidden rounded-xl border border-border">
             <table className="w-full border-collapse text-sm">
               <thead><tr>

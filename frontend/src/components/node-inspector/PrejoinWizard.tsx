@@ -1,6 +1,6 @@
 // 노드 추가 전 마법사(D9) — 노드 지정 → 접속 정보 → 검사 → 노드 그룹. 같은 단계 레일·로그 중심 배치(§12.6.1).
 // 게이트(D10): 실패가 있으면 계속할 수 없고, 경고·수집 실패만 있으면 「N건 확인」(확인자 기록) 뒤 계속한다.
-// 노드를 바꾸지 않는 조회형 — 접속 정보는 검사 요청에만 싣고 저장하지 않는다(클러스터를 바꾸면 화면이 지운다).
+// 노드를 바꾸지 않는 조회형 — SSH 계정은 `useSshAccess` 가 자동 입력한다.
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Play, Search, Square } from 'lucide-react';
@@ -16,8 +16,8 @@ import { formatApiError, cn } from '@/lib/utils';
 import type { NodeInspectCheck, NodeInspectGate, NodeInspectRun, PrejoinHostRow } from '@/types';
 import { SshAccessFields } from './SshAccessFields';
 import { ValidationsTable } from './ValidationsTable';
-import { EMPTY_SSH_ACCESS, sshReady, sshRequest } from './sshAccess';
-import type { SshAccess } from './sshAccess';
+import { sshReady, sshRequest } from './sshAccess';
+import { useSshAccess } from './useSshAccess';
 import { fieldClass } from '@/components/ui/input';
 
 type Step = 'hosts' | 'access' | 'checks' | 'group';
@@ -54,7 +54,7 @@ export function PrejoinWizard({ clusterId, clusterName, checks, canOperate, with
   const [rows, setRows] = useState<PrejoinHostRow[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   // 2단계 — 노드 추가 전 검사는 SSH 로만 읽으므로 처음부터 켜 둔다
-  const [ssh, setSsh] = useState<SshAccess>({ ...EMPTY_SSH_ACCESS, enabled: true });
+  const { ssh, setSsh } = useSshAccess(true);
   // 3단계
   const [run, setRun] = useState<NodeInspectRun | null>(null);
   const [problemsOnly, setProblemsOnly] = useState(false);

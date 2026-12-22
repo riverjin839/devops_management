@@ -1,4 +1,4 @@
-// 적용 — 버전·변경 요약 / 대상(범위 전체·노드 선택) / 방식(서비스별) / 영향 / 실행될 명령 / SSH(노드 서비스, 저장하지 않음) → 적용 시작.
+// 적용 — 버전·변경 요약 / 대상(범위 전체·노드 선택) / 방식(서비스별) / 영향 / 실행될 명령 / SSH(노드 서비스) → 적용 시작.
 // 적용은 노드 설정을 실제로 바꾸는 실행이다: 시작 버튼은 위험 색이고, 실행 로그를 실시간으로 남긴다(로그 보기 선택).
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -12,6 +12,8 @@ import { versionName } from './versionName';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { SHEET_TH as TH, SHEET_TD_TOP as TD } from '@/components/ui/sheet';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 const INPUT = cn(fieldClass, 'h-8 px-2.5 text-sm');
 
 const IMPACT: Record<string, string> = {
@@ -99,10 +101,10 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
   const [memberWait, setMemberWait] = useState(10);
   const [rejoin, setRejoin] = useState(60);
   const [rollbackTimer, setRollbackTimer] = useState(120);
-  const [user, setUser] = useState('root');
+  const { username: user, setUsername: setUser, password, setPassword, resetPassword, account } = useSshLogin();
   const [port, setPort] = useState(22);
-  const [auth, setAuth] = useState<'password' | 'key'>('key');
-  const [password, setPassword] = useState('');
+  const [authChoice, setAuth] = useState<'password' | 'key' | null>(null);
+  const auth = authChoice ?? (account ? 'password' : 'key');
   const [key, setKey] = useState('');
   const [sudo, setSudo] = useState(false);
 
@@ -110,10 +112,10 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
     if (!open) return;
     setMode(initialNodes?.length ? 'nodes' : 'scope');
     setPicked(new Set(initialNodes ?? []));
-    setPassword('');
+    resetPassword();
     setKey('');
     setRestart(true);
-  }, [open, initialNodes]);
+  }, [open, initialNodes, resetPassword]);
   useEffect(() => {  // 대기 시간 기본값은 적용 설정을 따른다(실행마다 바꿀 수 있다)
     const st = settingsQ.data;
     if (!open || !st) return;
@@ -345,7 +347,7 @@ export function ApplyDialog({ open, clusterId, service, serviceLabel, groupId, v
                   ) : (
                     <textarea value={key} onChange={(e) => setKey(e.target.value)} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" aria-label="SSH 개인 키" rows={3} className={cn(INPUT, 'h-auto py-1.5', 'w-full font-mono text-xs')} />
                   )}
-                  <p className="text-xs text-muted-foreground">자격증명은 이번 적용에만 쓰고 저장하지 않습니다(실행 이력·감사 로그에도 남지 않습니다).</p>
+                  <p className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
                 </Row>
               )}
               {!plan.supported && <p className="py-3 text-sm text-status-warning">{serviceLabel} 은(는) 적용을 지원하지 않습니다.</p>}

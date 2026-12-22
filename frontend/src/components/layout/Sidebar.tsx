@@ -19,6 +19,7 @@ import { SidePane, ConfirmDialog, MorphChevron } from '@/components/common';
 import { SelfAssigneePanel } from './SelfAssigneePanel';
 import { UserFeedbackPanel, USER_FEEDBACK_TAB_TITLE, type UserFeedbackTab } from './UserFeedbackPanel';
 import { FlyoutShell, FlyoutAction } from './NavFlyout';
+import { ForgetSshAction } from './ForgetSshAction';
 import { TOPBAR_ACCOUNT_SLOT_ID } from './AppTopBar';
 import { cn } from '@/lib/utils';
 import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
@@ -468,6 +469,7 @@ export function Sidebar() {
                   onSelect={() => { setUserFlyoutAnchor(null); navigate('/settings'); }}
                 />
               )}
+              <ForgetSshAction onDone={() => setUserFlyoutAnchor(null)} />
               <FlyoutAction
                 label={t('shell.user.logout')}
                 Icon={LogOut}

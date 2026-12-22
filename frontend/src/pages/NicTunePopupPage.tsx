@@ -14,7 +14,8 @@ import { StepRail, type StepRailItem } from '@/components/common/StepRail';
 import { useToast } from '@/components/common/Toast';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { EMPTY_CRED, NicSshFields, credBody } from '@/components/manager/NicSshFields';
+import { NicSshFields } from '@/components/manager/NicSshFields';
+import { useNicSsh } from '@/hooks/useNicSsh';
 import { BTN, BTN_ICON, BTN_PRIMARY, SHEET_TD, SHEET_TH } from '@/components/manager/shared';
 import type { NicTuneConfirmation, NicTuneState } from '@/types';
 
@@ -37,7 +38,7 @@ export function NicTunePopupPage() {
   const iface = sp.get('iface') ?? '';
   const toast = useToast();
 
-  const [cred, setCred] = useState(EMPTY_CRED);
+  const ssh = useNicSsh();
   const [base, setBase] = useState<NicTuneState | null>(null);
   const [state, setState] = useState<NicTuneState | null>(null);
   const [goal, setGoal] = useState<Goal>({ ringRx: 0, ringTx: 0, channels: 0, rollbackSec: 300 });
@@ -53,7 +54,7 @@ export function NicTunePopupPage() {
   const outRef = useRef<HTMLPreElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const target = { node, iface, ...credBody(cred) };
+  const target = { node, iface, ...ssh.body };
 
   useEffect(() => { document.title = `튜닝 · ${node} ${iface}`; }, [node, iface]);
   useEffect(() => { outRef.current?.scrollTo({ top: outRef.current.scrollHeight }); }, [output]);
@@ -153,7 +154,7 @@ export function NicTunePopupPage() {
     id: label, label,
     status: i < step ? 'done' : i === step ? 'running' : 'pending',
     sub: i > step || !base ? undefined
-      : [`${cred.username}@${base.host}`, `Ring ${ringPair(base)} · 채널 ${base.channels ?? '—'}`, armed ? '타이머 켜짐' : undefined,
+      : [`${ssh.username}@${base.host}`, `Ring ${ringPair(base)} · 채널 ${base.channels ?? '—'}`, armed ? '타이머 켜짐' : undefined,
         touched ? `Ring ${ringPair(state)} · 채널 ${state?.channels ?? '—'}` : undefined,
         i < step ? (state?.bond ? `${state.bond} 정상` : '값 확인') : undefined,
         i < step ? (volatile ? '재부팅하면 원래 값' : 'NetworkManager') : undefined][i],
@@ -191,7 +192,7 @@ export function NicTunePopupPage() {
       }
       const res = r.result;
       const text = [res?.stdout, res?.stderr].filter(Boolean).join('\n').trimEnd();
-      setOutput((o) => `${o}[${cred.username}@${node}]$ ${cmd}\n${text ? `${text}\n` : ''}`);
+      setOutput((o) => `${o}[${ssh.username}@${node}]$ ${cmd}\n${text ? `${text}\n` : ''}`);
       setPending(null);
       setCommand('');
       const ok = res?.status === 'ok';
@@ -279,7 +280,7 @@ export function NicTunePopupPage() {
           {!state ? (
             <form onSubmit={(e) => void connect(e)} className="flex max-w-md flex-col gap-3 rounded-xl border border-border bg-card p-5">
               <h2 className="text-sm font-semibold">SSH 접속</h2>
-              <NicSshFields cred={cred} setCred={setCred} />
+              <NicSshFields ssh={ssh} />
               <button type="submit" className={cn(BTN_PRIMARY, 'self-end')} disabled={busy}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}접속
               </button>

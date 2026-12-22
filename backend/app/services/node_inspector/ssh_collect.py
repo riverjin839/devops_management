@@ -16,7 +16,7 @@ from concurrent.futures import as_completed
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
-from app.services import command_trace
+from app.services import command_trace, ssh_session
 from app.services.command_trace import ContextThreadPoolExecutor
 from app.services.node_inspector import script as S
 from app.services.node_inspector import ssh_parse as P
@@ -116,7 +116,7 @@ def collect_node(node: str, host: str, creds: SshCreds, script_text: str, *, con
                 if creds.password:
                     cmd = sudo_password_command(script_text)
                     command_trace.record("ssh", where, "sudo -S -p '' bash -c '<묶음 스크립트>'  # sudo 비밀번호는 표준 입력(기록 안 함)")
-                    rc, out, err = _exec(client, cmd, creds.password + "\n", exec_timeout)
+                    rc, out, err = _exec(client, cmd, ssh_session.reveal(creds.password, creds.username, host) + "\n", exec_timeout)
                 else:
                     res["error"] = "sudo 에 비밀번호가 필요합니다 — 비밀번호로 접속하거나 sudo 를 끄세요"
                     return res

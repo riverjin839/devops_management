@@ -1,6 +1,6 @@
 // 외부 서비스 "지금 수집" — 로그인한 operator 이상에게만 보인다(공개 화면 안의 운영자 도구).
 // 수집은 SSE 로 단계·로그가 실시간으로 흐르고(RunLogPanel), "로그 보기" 는 사용자가 정한다.
-// SSH 역조회 자격증명은 이 요청에만 쓰고 저장하지 않는다(서버도 저장하지 않는다).
+// SSH 역조회 계정은 `useSshLogin` 이 자동 입력한다.
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link2, RefreshCw, Settings2, Users } from 'lucide-react';
@@ -16,6 +16,8 @@ import { ShareLinksDialog } from '@/components/public-pages/ShareLinksDialog';
 import { ExternalServicesSettingsDialog } from './ExternalServicesSettingsDialog';
 import { fieldClass } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 type Resolver = 'ssh' | 'backend' | 'none';
 
@@ -45,12 +47,12 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
   const [tlsCheck, setTlsCheck] = useState(true);
   const [host, setHost] = useState({ selectedName: '', customHost: '', effectiveHost: '' });
   const [port, setPort] = useState(22);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword, resetPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [secret, setSecret] = useState('');
+  const [privateKey, setPrivateKey] = useState('');
   const abortRef = useRef<AbortController | null>(null);
 
-  const sshReady = resolver !== 'ssh' || (!!host.effectiveHost && !!username && !!secret);
+  const sshReady = resolver !== 'ssh' || (!!host.effectiveHost && !!username && !!(authMode === 'password' ? password : privateKey));
 
   const start = async () => {
     setOpen(false);
@@ -71,8 +73,8 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
           tls_check: tlsCheck,
           ssh: resolver === 'ssh' ? {
             host: host.effectiveHost, port, username,
-            password: authMode === 'password' ? secret : null,
-            private_key: authMode === 'key' ? secret : null,
+            password: authMode === 'password' ? password : null,
+            private_key: authMode === 'key' ? privateKey : null,
           } : null,
         },
         (evt) => {
@@ -89,7 +91,8 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
       if (!ac.signal.aborted) error = e instanceof Error ? e.message : String(e);
       else run.log('warn', '사용자 중지 — 서버 쪽 수집은 끝까지 진행될 수 있음');
     } finally {
-      setSecret('');
+      resetPassword();
+      setPrivateKey('');
       abortRef.current = null;
     }
     if (error) {
@@ -196,19 +199,19 @@ export function CollectPanel({ clusterId, clusterName }: { clusterId: string; cl
                   {(['password', 'key'] as const).map((m) => (
                     <label key={m} className="inline-flex items-center gap-1">
                       <input type="radio" name="auth" className="accent-primary" checked={authMode === m}
-                        onChange={() => { setAuthMode(m); setSecret(''); }} />
+                        onChange={() => setAuthMode(m)} />
                       {m === 'password' ? '비밀번호' : '개인키'}
                     </label>
                   ))}
                 </div>
                 {authMode === 'password' ? (
-                  <input type="password" className={INPUT} placeholder="비밀번호" value={secret}
-                    onChange={(e) => setSecret(e.target.value)} autoComplete="current-password" aria-label="SSH 비밀번호" />
+                  <input type="password" className={INPUT} placeholder="비밀번호" value={password}
+                    onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" aria-label="SSH 비밀번호" />
                 ) : (
                   <textarea className={cn(INPUT, 'h-auto py-1.5', 'font-mono h-24')} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
-                    value={secret} onChange={(e) => setSecret(e.target.value)} aria-label="SSH 개인키" />
+                    value={privateKey} onChange={(e) => setPrivateKey(e.target.value)} aria-label="SSH 개인키" />
                 )}
-                <p className="text-xs text-muted-foreground">자격증명은 이번 수집에만 쓰고 저장하지 않는다.</p>
+                <p className="text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
               </div>
             )}
           </div>

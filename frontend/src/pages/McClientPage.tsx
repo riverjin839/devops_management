@@ -32,6 +32,8 @@ import { judgeCommand } from '@/lib/dangerCommand';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 import { buttonVariants } from '@/components/ui/button';
+import { useSshLogin } from '@/hooks/useSshLogin';
+import { SSH_KEEP_NOTE } from '@/lib/sshSession';
 
 const STATUS_META: Record<EtcdCtlRunResponse['status'], { label: string; cls: string; icon: React.ComponentType<{ className?: string }> }> = {
   ok:            { label: '정상',     cls: 'bg-status-healthy/10 text-status-healthy border-status-healthy/30',  icon: CIRCLE_ICON.healthy },
@@ -143,9 +145,8 @@ export function McClientPage() {
   })();
 
   const [port, setPort] = useState(22);
-  const [username, setUsername] = useState('root');
+  const { username, setUsername, password, setPassword } = useSshLogin();
   const [authMode, setAuthMode] = useState<'password' | 'key'>('password');
-  const [password, setPassword] = useState('');
   const [privateKey, setPrivateKey] = useState('');
   const [targetOpen, setTargetOpen] = useState(true);
   const [args, setArgs] = useState('admin info {alias}');
@@ -292,7 +293,7 @@ export function McClientPage() {
                           <label htmlFor={f('pw')} className={LABEL}>SSH 비밀번호</label>
                           <input id={f('pw')} type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                             autoComplete="off" className={INPUT} />
-                          <p className="mt-1 text-xs text-muted-foreground">이 실행에만 쓰이며 저장되지 않습니다.</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{SSH_KEEP_NOTE}</p>
                         </div>
                       ) : (
                         <div>
