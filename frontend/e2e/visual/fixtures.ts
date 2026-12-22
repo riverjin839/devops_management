@@ -68,7 +68,7 @@ const mgrCluster = (c: Cluster, level: ManagerCluster['level'], problems: string
   },
   checks: {
     level, status: level === 'ok' ? 'healthy' : level, critical: level === 'critical' ? 1 : 0, warning: level === 'warning' ? 2 : 0, total: 18,
-    problems: problems.map((p) => ({ name: p, status: level, lastRunAt: T })),
+    problems: problems.map((p) => ({ key: p, name: p, message: '', status: level === 'critical' ? 'critical' as const : 'warning' as const, checkedAt: T })),
   },
   configIssues: 0,
 });

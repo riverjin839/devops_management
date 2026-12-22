@@ -1,7 +1,7 @@
 // K8S 인스펙터 ▸ 정기 실행 — 위: 그룹별 주기·다음 실행·최근 JOB 성공 여부 시트 / 아래: 고른 정기 실행의 JOB 이력과 설정(`ScheduleForm`).
 // JOB 결과(성공·일부 수집 실패·실패)는 「점검이 제대로 돌았는가」이고, 통과·경고·실패는 점검이 찾은 문제다.
 import { useState } from 'react';
-import { Play, Plus, Square } from 'lucide-react';
+import { Play, Plus } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useInspectorItems, useInspectorRuns, useInspectorSchedules, useRunInspectorSchedule, useSaveInspectorSchedule } from '@/hooks/useInspector';
 import { useRunCancel } from '@/hooks/useRunCancel';
@@ -77,6 +77,11 @@ function ScheduleRow({ s, on, showCluster, onSelect }: { s: InspectorSchedule; o
       <td className={cn(SHEET_TD, 'tabular-nums', !s.enabled && 'text-muted-foreground')}>{s.enabled ? fmtTime(s.nextRunAt) : '—'}</td>
       <td className={cn(SHEET_TD, 'truncate')} title={skipped ?? last?.error ?? undefined}>
         {last && <><span className="tabular-nums">{fmtTime(last.startedAt)}</span> <span className={JOB_TEXT[last.jobStatus]}>{JOB_LABEL[last.jobStatus]}</span></>}
+        {active && (
+          <button type="button" onClick={(e) => { e.stopPropagation(); void stop(); }} disabled={!canOperate || stopping} title={hint}
+            className="ml-1 min-h-6 px-1.5 text-primary hover:underline disabled:text-muted-foreground disabled:no-underline"
+            aria-label={`${s.groupName} 실행 중지`}>{stopping ? '중지 중' : '중지'}</button>
+        )}
         {!last && !skipped && <span className="text-muted-foreground">실행 전</span>}
         {skipped && <span className={cn('text-status-critical', last && 'ml-1.5')}>{skipped === 'cron 오류' ? skipped : '건너뜀'}</span>}
       </td>
@@ -93,9 +98,8 @@ function ScheduleRow({ s, on, showCluster, onSelect }: { s: InspectorSchedule; o
       <td className={SHEET_TD} onClick={(e) => e.stopPropagation()}>
         <span className="flex items-center justify-end gap-2">
           <SwitchToggle checked={s.enabled} onChange={setEnabled} label={s.enabled ? '켜짐' : '꺼짐'} title={`${s.groupName} 정기 실행 ${s.enabled ? '끄기' : '켜기'}`} disabled={!canOperate || saveM.isPending} hint={hint} />
-          <button type="button" className={BTN_ICON} onClick={active ? () => void stop() : runNow} disabled={!canOperate || runM.isPending || stopping}
-            title={withHint(active ? '중지' : '지금 실행')} aria-label={`${s.groupName} ${active ? '중지' : '지금 실행'}`}>
-            {active ? <Square className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}</button>
+          <button type="button" className={BTN_ICON} onClick={runNow} disabled={!canOperate || runM.isPending || active}
+            title={active ? '실행 중' : withHint('지금 실행')} aria-label={`${s.groupName} 지금 실행`}><Play className="h-4 w-4" aria-hidden /></button>
         </span>
       </td>
     </tr>
