@@ -1,5 +1,5 @@
 /**
- * 클러스터 화면 주소를 만드는 곳. 운영은 `/manager/clusters/:id/:view`, 점검은 `/inspect/clusters/:id/:view`(D-303).
+ * 클러스터 화면 주소를 만드는 곳. 운영은 `/manager/clusters/:id/:view`, 점검은 `/inspect/clusters/:id/:view`(D-305).
  * 어느 쪽인지는 뷰가 정한다 — 화면을 그리는 `ManagerClusterPage` 가 어긋난 주소를 맞는 쪽으로 넘긴다.
  */
 export const CLUSTER_BASE = '/manager/clusters';

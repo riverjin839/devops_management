@@ -12,7 +12,7 @@ import { zoneHref, zoneOf } from '@/lib/zones';
 import { useGuardedNavigate } from '@/hooks/useGuardedNavigate';
 
 /**
- * 클러스터 화면 — 운영 `/manager/clusters/:clusterId/:view?` · 점검 `/inspect/clusters/:clusterId/:view?` (옛 K8s 클러스터 허브 `/k8s/...`, D-240·D-303).
+ * 클러스터 화면 — 운영 `/manager/clusters/:clusterId/:view?` · 점검 `/inspect/clusters/:clusterId/:view?` (옛 K8s 클러스터 허브 `/k8s/...`, D-240·D-305).
  *
  * 두 주소가 같은 화면을 쓰고 탭만 다르다. 어느 쪽 뷰인지는 `viewMode` 가 정하며, 어긋난 주소(`/manager/clusters/:id/inspector` 등
  * 이미 나간 링크)는 맞는 쪽으로 넘긴다. 머리의 「운영 | 점검」으로 같은 클러스터의 반대쪽 화면으로 간다.

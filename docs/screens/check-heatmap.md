@@ -2,7 +2,7 @@
 
 > 화면 명세 — 그룹 「클러스터 — 운영 점검 / 로그·분석 / 파드 병목」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
-> **[2026-12-22] K8S 점검의 탭(D-303)** — `/inspect?tab=heatmap`. 옛 `/check-heatmap` 은 이 탭으로 넘어가고, 접근 제어 키는 `/check-heatmap` 그대로. 제목 줄 대신 마지막 점검 시각과 「설정」 한 줄.
+> **[2026-12-22] K8S 점검의 탭(D-305)** — `/inspect?tab=heatmap`. 옛 `/check-heatmap` 은 이 탭으로 넘어가고, 접근 제어 키는 `/check-heatmap` 그대로. 제목 줄 대신 마지막 점검 시각과 「설정」 한 줄.
 
 - **파일**: `frontend/src/pages/CheckHeatmapPage.tsx` (+ `components/check-heatmap/{CheckHeatmapGrid,CheckHeatmapSettingsPane,heatmapModel}`, `stores/checkHeatmapStore.ts`)
 - **목적 / UX**: 점검 매트릭스와 같은 결과를 **클러스터(X) × 점검 항목(Y)** 정사각형 셀 히트맵으로 한눈에 본다. 데스크톱 전용(마우스·Ctrl+휠 조작).
