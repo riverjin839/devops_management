@@ -473,38 +473,29 @@ Semantic status(`--status-healthy/warning/critical/...`), Surface Container 5단
 
 `tailwind.config.js` 매핑 — **전 단계 테마 인지(theme-aware)** (P3, 2026-09):
 
-| 클래스 | 값 | `--radius` 8px(라이트·다크·고대비) | 12px(컴포트) |
+| 클래스 | 값(× `--corner`) | 크기 | 쓰는 곳 |
 |---|---|---|---|
-| `rounded` / `rounded-sm` | radius−4px | 4 | 8 |
-| `rounded-md` | radius−2px | 6 | 10 |
-| `rounded-lg` | radius | 8 | 12 |
-| `rounded-xl` | radius+4px | 12 | 16 |
-| `rounded-2xl` | radius+8px | 16 | 20 |
+| `rounded` | `--radius` − 4px | 4px | 글자 칩·작은 표시 |
+| `rounded-xl` | `--radius` − 2px | 6px | 버튼·입력 |
+| `rounded-lg` | `--radius` | 8px | 카드(`MacCard` 내장)·대화상자·팝오버·시트 |
+| `rounded-full` | 배율 밖 | 원 | 점·아바타·스위치·숫자 배지(`h-*` 고정 원형) |
 
-> **→ D-266 로 대체(2026-12-19, 적용됨)**: 기본값이 둥근 모서리(`--corner` 1, `<html data-corners="square">` 이면 0)다. Tailwind `xl`(버튼·입력) = `--radius`−2px(6px), `lg`·`2xl` = `--radius`(8px), MacCard·대화상자는 `rounded-lg`. 아래 표의 xl 12·2xl 16 은 옛 값이다. 각진 모양은 설정 「모서리」 선택으로 남는다. `manager` 테마의 3px 예외는 없앴다 — 두 테마 모두 8px(D-312).
-
-**모서리 모양 = 기본 각진(D-258, 2026-12-04).** 위 표는 둥근 모서리 설정의 값이다. 모든 단계가 `--corner` 배율을 곱하므로
-기본(`--corner: 0`)에서는 전부 0px(직각)이고, 설정 > 화면 「모서리」에서 둥근 모서리를 고르면(`<html data-corners="rounded">`,
-`stores/cornerStore.ts`, `k8s:corners` 기기 간 동기화) 표의 값으로 돌아간다. 그래서 **코드는 지금처럼 토큰 클래스(`rounded-xl`·`rounded-lg`)를
-그대로 쓰고**, 모양은 설정이 정한다 — `rounded-none`·`rounded-[Npx]` 로 직접 각지게/둥글게 만들지 않는다(설정 미리보기 예외).
-`rounded-full` 은 배율 밖이라 점·아바타·스위치·숫자 배지(`h-*` 고정 원형)에만 쓴다 — 글자가 든 칩·필터 버튼은 `rounded`(각진 기본).
+**기본은 둥근 모서리다(D-266).** 두 테마 모두 `--radius` 8px(D-312)이고, 설정 > 화면 「모서리」에서 각진 모서리(D-258)를 고르면
+(`<html data-corners="square">`, `stores/cornerStore.ts`, `k8s:corners` 기기 간 동기화) `--corner` 가 0 이 돼 전부 직각이 된다. 그래서 **코드는 토큰 클래스만
+쓰고** 모양은 설정이 정한다 — `rounded-none`·`rounded-[Npx]` 로 직접 정하지 않는다(설정 미리보기 예외).
 SVG 다이어그램 캔버스의 `rx`·차트 툴팁은 그림 요소라 대상이 아니다.
 `rounded-composer`(= `--radius`+8px, 배율 밖)는 DEVOPS AI ASSISTANT 입력창(채팅 상자)·새 대화 힌트(기능) 버튼 전용 예외다 — 사용자 결정으로 모서리 설정과 무관하게 늘 둥글고, 입력 중에는 입력창 테두리가, 마우스를 올리면 힌트 버튼 테두리·글자가 강조색(`primary`)으로 바뀐다(입력창은 2px). 다른 곳에 쓰지 않는다. `rounded-home`(= `--radius`, 배율 밖)은 메인 레일 홈(로고) 버튼 전용 예외다 — 사용자 결정으로 각진 기본에서도 둥근 모서리다. `rounded-launcher`(= `--radius`+8px, 배율 안)는 DevOps 홈 서비스 바로가기 카드 전용 예외다(D-310).
 
-예전엔 `rounded`·`rounded-xl`·`rounded-2xl` 이 4/12/16px 고정이라 `--radius` 가 큰 테마에서 타일이 버튼보다
-둥글어지는 등 관계가 뒤집혔다. 8px 테마에서는 예전 고정값과 같아 화면 변화가 없다.
-
 - **이름은 값마다 하나(D-281)**: 칩·작은 표시 `rounded`(4px) · 버튼·입력 `rounded-xl`(6px) · 카드·대화상자·팝오버 `rounded-lg`(8px) · 점·아바타·스위치 `rounded-full`. `rounded-sm`·`rounded-md`·`rounded-2xl` 은 각각 같은 값의 별칭이라 쓰지 않는다 — ESLint `RADIUS_RE`.
-- **카드**: `MacCard`(flat 기본, `rounded-lg` 토큰) 사용 — 페이지에서 카드 div 를 직접 만들지 않는다.
+- **카드**: `MacCard`(`rounded-lg` 내장) 사용 — 페이지에서 카드 div 를 직접 만들지 않는다.
 - **버튼/입력**: `rounded-xl` (`ui/button.tsx` 기준) — 둥근 기본에서 6px, 각진 설정에서 0px. 동작 버튼은 `Button` 또는 `buttonVariants({ variant, size })`(배치 클래스는 `cn(buttonVariants(..), 'w-full')`) — 주·위험·아웃라인 버튼을 클래스로 다시 조립하지 않는다(D-282). 모달 스크림은 `bg-black/50` 하나(D-283). 글자 칩은 `rounded`(알약형 `rounded-full` 금지, D-258).
 - **높이**(D-257): 한 줄 컨트롤은 32px(`h-8`) 하나 — `ui/button` 기본·sm·icon, `ui/input` `Input`·`Select`, 화면의 버튼 상수·직접 쓴 동작 버튼. 예외(크기를 따로 가짐): 탭(`border-b-2`), 하단 실행 바(`w-full`, §12.6.1), 구간 선택 토글, 목록 메뉴 항목. 표 안 촘촘한 칸만 28px(`h-7`). 한 줄 입력에 `py-*` 로 높이를 만들지 않는다(글자 크기·밀도에 따라 34~40px 로 흩어진다). 여러 줄 입력은 높이를 정하지 않는다.
 - **입력 상자**(D-256): `components/ui/input` 의 `Input`·`Textarea`·`Select`, 직접 만든 요소는 `cn(fieldClass, 'w-full px-3 py-2')` — 테두리 `border-input`(배경 대비 3:1 이상, WCAG 1.4.11), 바탕 `bg-card`(회색 채움 `bg-secondary`/`bg-background` 금지), 포커스는 `border-primary`+`ring-1` 한 가지(반투명 `ring-2 ring-primary/40` 후광 금지). 새 테마는 `--input` 을 `--card`·`--background` 대비 3:1 이상으로 정한다. index.css 끝의 전역 규칙이 `border-border` 를 단 옛 입력의 테두리도 `--input` 으로 바꾼다.
-- 직접 `rounded-2xl` 카드는 레거시(다이얼로그 제외) — 신규 코드에서 사용하지 않는다.
 
 ### 12.3 MacCard (`frontend/src/components/ui/MacCard.tsx`)
 
-주요 섹션은 `MacCard` 로 감싼다(단일 요소·카드 안 카드는 §12.12-4 로 금지). shadcn `Card` 프리미티브의 어댑터로, 평평한 표면 + 1px 보더,
-좌측 정렬 소형 회색 라벨 헤더(`bg-surface-container-high`, 대소문자 그대로 — 2026-10 Phase 3 에서 uppercase 제거: 슬롯에 클러스터·담당자 이름 같은 데이터가 들어온다), 라운딩 `rounded-lg` 토큰이다.
+주요 섹션은 `MacCard` 로 감싼다(단일 요소·카드 안 카드는 §12.12-4 로 금지). shadcn `Card` 프리미티브의 어댑터로, 흰 면 + 1px 보더 + 그림자 2단계(§12.17),
+좌측 정렬 제목(`text-base font-semibold text-foreground`) 헤더(`bg-surface-container-high`, 대소문자 그대로 — 2026-10 Phase 3 에서 uppercase 제거: 슬롯에 클러스터·담당자 이름 같은 데이터가 들어온다), 라운딩 `rounded-lg` 토큰이다.
 (P3 에서 신호등 3점 장식의 `variant="mac"` 과 `--mac-red/yellow/green` 토큰을 삭제했다 — 사용처 0건,
 누를 수 없는 장식이 상태색과 같은 hue 라 "장애"로 읽혔다.)
 
@@ -704,15 +695,11 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 만든다. 4·5 항목은 그대로 지킨다 — `useTerminalEnvSync` 호출(터미널 색/글꼴이 `useXtermTheme` 로 xterm 에도
 적용된다), 연결 테스트 결과는 `STATUS_META` 배지. 새 SSH 터미널 화면을 xterm 부터 직접 붙이는 코드는 금지.
 
-### 12.6.1 로그 중심 실행 화면 — "명령을 수행하고 결과를 본다" 일반 패턴 (2026-11-05, `/etcdctl` 기준)
+### 12.6.1 실행 → 결과 화면 — "명령을 수행하고 결과를 본다" 일반 패턴 (2026-11-05, `/etcdctl` 기준)
 
-> **2026-12-14 변경(D-261, CLAUDE.md riverjin839 요청)** — 실행 로그 영역(우 상단 `RunLogPanel fill`)을 두지 않는다. 신규 화면은
-> **좌 제어 / 우 결과** 두 영역이고, 결과가 우측 전체를 쓴다. 오류는 아래 동작 규칙 4 대신 **오류 토스트로만** 알린다(구체적 사유 + 요청 ID).
-> 아래 레이아웃 표의 "우 상단 실행 로그" 행과 로그 관련 재사용 부품·체크리스트 항목은 제거 전 설명으로만 남는다(2026-12-14 일괄 제거).
-
-사용자가 **실행하고 그 과정을 지켜보는 것**이 목적인 화면(명령·점검·배치·마이그레이션·적용/롤백 등
+사용자가 **실행하고 결과를 보는 것**이 목적인 화면(명령·점검·배치·마이그레이션·적용/롤백 등
 버튼 한 번에 서버 작업이 도는 화면)의 표준 구성이다. §12.6 의 "좌 컨트롤 / 우 결과" 를 이어받되,
-**화면의 중심을 입력 폼이 아니라 실행 로그에 둔다.** 신규 화면은 이 패턴으로 시작하고, 기존 화면을
+**화면의 중심을 입력 폼이 아니라 결과에 둔다.** 실행 로그 영역은 두지 않는다(D-261). 신규 화면은 이 패턴으로 시작하고, 기존 화면을
 재구성할 때도 이 패턴을 기준으로 삼는다. 레퍼런스 구현: `pages/EtcdCtlPage.tsx`.
 
 **레이아웃** — `grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)]`, 높이는 뷰포트에 고정
@@ -721,7 +708,6 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 | 영역 | 내용 | 규칙 |
 |---|---|---|
 | 좌 (320px, 제어) | 접히는 `대상·인증` 섹션 + 명령/옵션 입력 + **하단 고정 실행 바** | 입력은 이 한 열에 모은다. 자주 안 바꾸는 값(대상·인증·env·경로·시간 제한)은 접고 **요약 한 줄**(`root@10.0.0.1:22 · 비밀번호`)만 보인다. 실행 버튼은 스크롤과 무관하게 항상 보인다. |
-| ~~우 상단 (flex 3) — 실행 로그 `<RunLogPanel fill />`~~ | **폐지(2026-12-14, D-261)** | 두지 않는다. 오류는 `useToast` 오류 토스트. |
 | 우 (전체, **중심**) | 결과 — 상태 배지 + exit/소요 + 실행된 명령 + `ExecOutputTabs` | 실행 전 플레이스홀더(`EmptyState compact`). 바깥에 `max-h` 를 또 걸지 않는다(스크롤 중첩 금지). |
 
 **동작 규칙**
@@ -730,23 +716,22 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 2. **위험 신호는 입력하는 동안 보인다.** 인자/명령 입력 아래에 `조회 명령` / `변경 명령` 배지(`aria-live="polite"`),
    프리셋은 변경 명령에 `status-critical` 점 + `sr-only` 텍스트. 모달에서야 처음 알게 하지 않는다.
 3. **결과는 탭(모드)별로 보관**한다. 탭을 오가도 다른 탭의 결과를 지우지 않는다(클러스터 전환 시에만 전체 초기화).
-4. ~~오류 표시는 실행 로그 error 줄 + 실행 바 위 `role="alert"`~~ → **오류는 `useToast` 오류 토스트로만**(제목 + 구체적 사유 + 요청 ID, 2026-12-14 D-261). 부분 실패는 결과 행에 상태·사유.
+4. **오류는 `useToast` 오류 토스트로만**(제목 + 구체적 사유 + 요청 ID, D-261). 부분 실패는 결과 행에 상태·사유.
 5. 실행 중에는 실행 버튼이 **중지**로 바뀐다(`useAbortableMutation.abort`). 단축키: 입력 영역 `Ctrl/⌘+Enter` = 실행.
 6. 자격증명 필드에는 **보이는 라벨**을 단다(placeholder/aria-label 만 금지). 도움말은 `text-xs text-muted-foreground`
    (`opacity-60` 으로 더 흐리게 만들지 않는다 — 대비 4.5:1 미달).
 7. 모드 탭은 `role="tablist"` + `aria-controls` + `tabpanel` + 좌우 방향키 이동 + roving `tabIndex`.
 
 **재사용 부품** — 새로 만들지 않는다
-- `RunLogPanel` `fill` / `idleHint` (대기 상태 상시 표시·부모 높이 채움), `LogViewer` `follow` (새 줄 따라가기), 둘 다 기존 사용처 기본값은 그대로다.
-- `useRunLog` + `runLogged` + `consoleRunLines`(수명주기 로그), `useLogPref(key)`(로그 보기 기억), `useAbortableMutation`, `useCanOperate`(권한 비활성+사유), `ExecOutputTabs`.
+- `useRunLog` + `runLogged`(실행 중 상태·오류 토스트), `useAbortableMutation`, `useCanOperate`(권한 비활성+사유), `ExecOutputTabs`.
 
 **재구성 체크리스트** (기존 화면에 적용할 때)
 - [ ] 입력이 좌 한 열(≤320px)에 들어가는가 — 안 들어가면 접이식으로
-- [ ] 실행 로그가 우측 최상단 최대 영역이고 실행 전에도 보이는가
+- [ ] 결과가 우측 전체를 쓰고 실행 로그 영역이 없는가
 - [ ] 읽기 전용 실행에 확인 모달이 없는가 / 변경 실행만 danger 확인인가
 - [ ] 입력 중 위험 배지가 보이는가
 - [ ] 결과가 모드별로 보존되는가, 스크롤이 카드 내부 한 겹뿐인가
-- [ ] 오류가 로그 + alert 한 곳인가
+- [ ] 오류가 구체적 사유를 담은 토스트로 뜨는가
 
 적용 현황: §12.6 적용 화면 5개(`/etcdctl` `/bulk-exec` `/mc` `/tcpdump` `/isilon-nfs`) 전부 적용 완료.
 화면 특성에 따른 차이 — `/isilon-nfs` 는 등록된 읽기 전용 명령만 실행하므로 위험 배지·확인 모달이 없고 좌측에 서버 레일이 따로 있다,
@@ -756,7 +741,7 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 ### 12.6.2 실행 단계 레일 — `StepRail` (2026-12-03, `/k8s/:id/node-inspector` 기준)
 
 실행이 여러 단계를 거치는 화면(검사·마법사·적용)의 **단계 표시는 `components/common/StepRail.tsx` 하나만 쓴다**(CM Add Hosts 의 세로 레일).
-`RunLogPanel` 의 단계 칩은 로그 헤더의 요약이고, 레일은 결과 옆에 서는 "지금 어디까지 왔나" 표시다.
+레일은 결과 옆에 서는 "지금 어디까지 왔나" 표시다.
 
 - props: `steps: {id, label, status: pending|running|done|failed, sub?}[]`, `onSelect?`(끝났거나 진행 중인 단계만 버튼), `selected?`, `label?`.
 - 끝난 단계 = 강조색(`bg-primary`) 체크 원 + 강조색 연결선, 현재 = 번호 + 회전 링(`motion-reduce:animate-none`), 이후 = 중립색 테두리 번호,
@@ -764,7 +749,7 @@ tcpdump `/manager/clusters/:id/tcpdump` · NFS 모니터링(Isilon) `/isilon-nfs
 - `aria-current="step"` 은 진행 중 단계, 상태는 `sr-only` 텍스트로도 읽힌다.
 - **단계 상태는 서버의 단계 이벤트(SSE `step` — `{name, label, status, detail}`)만 보고 정한다.** 로그 문자열을 파싱하지 않는다.
   `streamLogged` 의 `onEvent` 로 이벤트를 받아 화면 상태를 갱신하고, 끝난 실행은 저장된 `steps` 로 그린다.
-- 배치: 로그 중심 화면(§12.6.1)에서는 우 하단 결과 카드 왼쪽에 좁은 `MacCard`(≈240px)로 둔다 — 실행 로그는 위 전체 폭.
+- 배치: 실행 → 결과 화면(§12.6.1)에서는 결과 카드 왼쪽에 좁은 `MacCard`(≈240px)로 둔다.
 - `orientation="horizontal"`(2026-12-19, `/manager/clusters/:id/tcpdump`) — 결과 위 한 줄 칩 + 화살표. 현재 = 강조색 채움 + 회전 아이콘, 끝남 = 옅은 강조색 + 체크, 이후 = 회색 테두리, 실패 = `status-critical` 글자·테두리. 단계가 5개 안팎이고 결과 시트가 넓을 때 쓴다(값 줄 `sub` 는 hover).
 
 ### 12.7 전역 상단바 (`components/layout/AppTopBar.tsx`) — 높이 규약
@@ -1052,14 +1037,14 @@ PEP 는 운영자용 내부 콘솔이라 모바일 전용 레이아웃을 만들
 §12.1~12.11 은 **원자**(테마·라운딩·카드·사이드바·콘솔·권한) 규칙이다. 2026-10 감사(`docs/03-analysis/ai-look-audit-2026-10.md`,
 D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿" 처럼 보이는 원인이 **조합**(헤더 템플릿·KPI 복붙·정상 과잉
 채색·무지개 팔레트·카드 남용·밀도·빈 상태·이모지·용어)에 있음이 확인됐다. 아래는 **위반 시 리뷰 반려** 규칙이다.
-§1~§5 는 2026-10 에 이 절과 맞게 정정했다(D-134). 이후에도 충돌이 보이면 **이 절이 우선**한다.
+§1~§5 는 2026-10 에 이 절과 맞게 정정했다(D-134). §1~§5 와 충돌하면 **이 절이 우선**하고, 이 절과 결정 대장(`docs/DECISIONS.md`)이 다르면 유효한 결정이 우선한다.
 
 | # | 규칙 | 금지 | 대신 |
 |---|---|---|---|
 | 1 | **페이지 헤더는 공용 `PageHeader` 하나**(`components/common/PageHeader.tsx`, D-117 — props `title`·`description`·`icon`·`back`·`titleExtra`·`actions`). 모든 페이지에 `<h1>` 정확히 1개, `text-xl font-semibold`. 전체화면 캔버스·탭 루트(Home·WorkGuide 랜딩)는 `<h1 className="sr-only">`. **예외 4**: Login·ChangePassword(인증 중앙 카드), K9sPopup·NodeSshPopup(팝업 창) | 아이콘 타일(`rounded-* bg-primary/10` 박스) — **모달·대화상자 머리 포함**(D-249), `text-2xl` 이상 h1, uppercase h1, 페이지 헤더를 MacCard 로 감싸기, 첫 MacCard 제목으로 h1 대체 | h1 앞 아이콘은 선택이되 `w-5 h-5 text-muted-foreground`. 부제(`description`)는 데이터 1줄(`12 노드 · 3분 전 수집`)만 선택 — 설명 문장은 `titleExtra` 의 `InfoHint`(§12.12.1). 뒤로가기는 텍스트 링크 1종. **모달 머리**는 제목(+데이터 부제 1줄)과 닫기 버튼만 — 설명 문장은 제목 옆 `InfoHint`(D-249) |
 | 2 | **KPI 타일 행 금지** (유일한 예외였던 Health Hero 는 D-239 로 제거) | 페이지 상단 "큰 숫자 + 작은 라벨" 3~7개 행, 설정·목록·콘솔 화면의 KPI, 타일 로컬 구현 | 공용 `StatTile`/`StatTileRow`(`components/common/StatTile.tsx`, D-118, ≤4개, `tabular-nums`, 색은 `tone` 지정 + 값≠0 일 때만) 또는 한 줄 표(`WeeklyReportPage`·`k8s-allocation/SummarySection` 방식) — **5개 이상이면 표**. 0 은 중립색, 아이콘은 의미와 일치 |
 | 3 | **상태색은 비정상에만** | 정상(healthy/done/synced/ok)에 `status-healthy` 보더·배경·점·pill, 한 상태에 시각 신호 2개 이상(보더+배경+점+pill), 상태 토큰을 카테고리·nav 아이콘·업무 진행 상태·버튼 톤에 전용, `brand-ai` 를 AI 배지 외에 사용 | 정상 = `text-muted-foreground` + 체크 아이콘, 색 없음. 상태당 신호 1개. 목록은 비정상 우선 정렬 |
-| 4 | **카드는 섹션 1단, `rounded-md` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, `bg-card` + `rounded-xl/2xl/lg`, **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250) (hover-lift·큰 그림자·blur·그라디언트·`transition-all` 금지는 D-277 로 걷었다) | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-md` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외) |
+| 4 | **카드는 섹션 1단, `rounded-lg` 만** | 단일 요소(문단·EmptyState·탭 줄·헤더) 래핑, 카드 안 카드, 카드에 `rounded-xl`(버튼·입력용), **측면 강조선**(카드·행의 `border-l-4`·`border-l-[Npx]`·유색 `border-l-<토큰>` — D-250) (hover-lift·큰 그림자·blur·그라디언트·`transition-all` 금지는 D-277 로 걷었다) | 구분선·여백·정렬로 먼저 해결. 카드가 필요하면 `MacCard`(헤더는 §12.3 슬롯 `icon`·`description`·`titleExtra`·`actions`). 섹션을 `bg-card border rounded-lg` div 로 직접 조합하지 않는다(목록 아이템 타일은 예외) |
 | 5 | **페이지 루트는 밀도 클래스 3종 중 하나** | 그 외 `max-w-*`, 콘솔 페이지의 `mx-auto`, 루트 패딩 임의값 | 공용 **`PageShell density="console"｜"hub"｜"doc"`**(`components/common/PageShell.tsx`, D-123)로 본문 컨테이너를 감싼다. **콘솔**(exec·표·매트릭스, ClusterSidebar 가 있는 per-cluster 화면 전부): `py-3 pr-3`, 폭 제한 없음(사이드바 없으면 `sidebar={false}` → `pl-3`), 표 `text-xs`, 빈 상태 `py-10` · **허브/목록**: `px-6 py-5`, `max-w-[1600px]` 좌정렬 · **문서**(단일 칼럼 폼·읽기): `max-w-4xl mx-auto px-8 py-8`, 빈 상태 `py-16`. **예외**(셸 미사용): 전체 높이 캔버스(Home·Ontology·VersionGraph·WorkflowBoard·Island), Login·ChangePassword·K9sPopup·NodeSshPopup. `max-w-[NNNNpx]` 는 `.eslintrc.cjs` `WIDTH_RE` 가 PageShell 밖에서 막는다 |
 | 6 | **빈·로딩·에러 상태는 공용만** | 인라인 빈 상태 div/p, 로컬 `EmptyState` 재정의, 이모지·영어 문구, "~가 없습니다" 만 있는 문구, 로딩 문구 변형("로딩", "불러오는 중...") , 에러에 `text-destructive` | `common/EmptyState` 단일 — "클러스터를 선택하세요" 는 프리셋 `SelectClusterEmptyState`, 로딩은 `LoadingState`(둘 다 `components/common/EmptyState.tsx`). 권한 게이트 버튼은 `children` 으로. 문구 = 왜 비었나 + 다음 행동(`ClusterManagePage:866` 참고). 로딩 "불러오는 중…"(`…` 1글자) 또는 `Skeleton`. 에러 `text-status-critical`(`text-destructive` 는 파괴 액션 버튼 전용) |
 | 7 | ~~카테고리·종류 구분 색은 `--chart-1..8` 토큰만~~ — **폐지(D-277, 2026-12-20)**: 색은 자유. `--chart-*`·status 토큰은 다크/라이트에서 함께 바뀌는 기본값으로 남는다 | — | — |
@@ -1069,7 +1054,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 | 11 | **용어는 한국어 우선 표준어** | K8s·k8s(화면 글자 — 2026-12-14 「K8S」로 통일) · Pod(본문) · 체크 · Settings · 할 일 · 신규 등록/업무 등록(동일 동작에 다른 라벨) · `...` · `-`(빈 값) · 토스트 어미 혼용 · 도메인 명사 없는 제목("안내"·"개요"·"정보"·"필터") · 영어 섹션 제목 | K8S · 파드 · 네임스페이스(표 헤더만 NS) · 점검 · 실행 · 저장 · 설정 · 할일 · 추가(생성)/등록(외부 반입) · 새로고침(화면)/재수집(데이터)/동기화(외부) · 삭제. 생략 `…`, 빈 값 `—`, 진행 "~ 중…", 토스트 "~됨"(예: "저장됨"·"항목 추가됨"·"Jira 가져옴", 목적격 조사 생략) |
 | 12 | **실행 버튼 = 결과 + 오류 토스트, 실행 로그 화면 없음**(CLAUDE.md riverjin839 요청, 2026-12-14 변경) | 신규 실행 버튼에 `RunLogPanel`·「로그 보기」 추가, 사유 없는 「실패했습니다」 토스트, 오류를 화면 안 로그 줄로만 표시 | 결과는 화면(표·`ExecOutputTabs`)에, 실패는 `useToast` 오류 토스트(구체적 사유 + 요청 ID). 부분 실패는 결과 행 상태·사유(§12.9.1) |
 | 13 | **화면 안 설명 문장 금지 — 매뉴얼로 분리** | 화면에서 "무엇을 하는 곳/어떻게 쓰는지"를 풀어 쓴 부제·접이식 안내·카드 설명 | `PageHeader` `manual="<key>"` 로 「사용법」 링크(새 탭) + 내용은 `frontend/src/manual/manuals.ts`. 화면에는 라벨·오류·위험 경고(결정에 필요한 한 줄)만 남긴다 |
-| 14 | **설명은 hover — 전 화면 기본 컨셉**(§12.12.1, 2026-12-03) | 상시 노출된 설명 문장: 페이지·카드 부제 설명, 라벨 괄호 설명(`대상 노드 (glob, 쉼표로…)`), 입력 아래 help 문장, 표·목록 하단 안내, 옵션 버튼 안 보조 설명 줄, 잠김·권한 사유 문단, 목록 행의 설명 문장 제목 | 화면 = 값·상태·결과·오류만. 설명은 `common/InfoHint`(ⓘ) 또는 대상 요소 자체의 `Tooltip` — 마우스오버·키보드 포커스로 열리고 `aria-label` 에 같은 문장. 사용법 전체는 #13 매뉴얼 |
+| 14 | **설명은 hover — 전 화면 기본 컨셉**(§12.12.1, 2026-12-03) | 상시 노출된 설명 문장: 페이지·카드 부제 설명, 라벨 괄호 설명(`대상 노드 (glob, 쉼표로…)`), 입력 아래 help 문장, 표·목록 하단 안내, 옵션 버튼 안 보조 설명 줄, 잠김·권한 사유 문단, 목록 행의 설명 문장 제목 | 화면 = 값·상태·결과·오류만. 설명은 라벨·머리글·제목 자체의 hover — `common/InfoHint`(아이콘 없음, D-266) 또는 값의 `Tooltip`. 마우스오버·키보드 포커스로 열린다. 사용법 전체는 #13 매뉴얼 |
 | 15 | **동작은 숨기지 않는다**(D-255, 2026-12-04) | 편집·삭제·외부 링크 같은 동작 버튼을 `opacity-0 group-hover:opacity-100` 만으로 숨기기(키보드로는 영영 안 보인다), 장식용 AI 반짝이(`Sparkles`)·`Bot` 에 `text-primary` | 상시 흐리게(`opacity-40`) + `group-hover`·`group-focus-within`·`focus-visible` 에서 100. §12.12.1 의 hover 는 **설명**에만 쓴다. AI 기능 표시는 동작 명사(「원인 분석」·「재분석」)와 무채색 아이콘(`Search`·`ScrollText`·`Cpu`) |
 
 **판정 기준과 예외 (Phase 2, 2026-10-14)** — 3·4·8·9번을 코드에 적용할 때의 경계선이다.
@@ -1078,17 +1063,17 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
   녹색(`status-healthy`)이 남는 곳은 세 가지뿐이다. ① **방금 한 행동의 결과**(성공 토스트 아이콘, 실행 직후 성공 배너, 연결 테스트 성공 메시지)
   ② **diff·변경량의 "추가(+)"** ③ **범례가 있는 차트 시리즈**(정상 비율 막대·불릿 차트 구간). 공용 `StatusBadge`·`StatusDot`·`ClusterSidebar` 가 이 기준을 이미 따른다.
   업무 칸반 단계(backlog·todo·진행중·검토)는 상태가 아니라 종류라 `chart-*`, 완료는 무채색(`work-items/WorkItemTableRow.tsx`). 목록은 비정상 우선 정렬.
-- **4 라운딩**: `bg-card` 와 같이 쓰는 라운딩은 `rounded-md` 하나(입력·버튼의 `rounded-xl` 은 그대로). 그림자·blur·hover-lift·그라디언트·`transition-all` 제한은 D-277(2026-12-20)로 걷었다.
-- **8 아이브로우**: `uppercase tracking-wide*` 는 쓰지 않는다(MacCard·Card 헤더 내장도 Phase 3 에서 제거 — 제목 슬롯에 데이터가 들어온다). 표 헤더(`th`)는 `text-xs font-medium text-muted-foreground`(대소문자 그대로).
+- **4 라운딩**: 카드는 `rounded-lg` 하나(입력·버튼은 `rounded-xl`, §12.2). 상자 그림자는 `index.css` 가 입힌다(§12.17). 그림자·blur·hover-lift·그라디언트·`transition-all` 제한은 D-277(2026-12-20)로 걷었다.
+- **8 아이브로우**: `uppercase tracking-wide*` 는 쓰지 않는다(MacCard·Card 헤더 내장도 Phase 3 에서 제거 — 제목 슬롯에 데이터가 들어온다). 표 머리글은 `SHEET_TH`(`text-sm` 굵게·가운데, D-309·D-311), 대소문자는 그대로.
 - **9 이모지 예외**: 사용자가 고르고 DB 에 저장하는 값은 데이터다 — `lib/clusterIcons.ts` 피커, `hooks/useOperationLevels.ts` 운영레벨 아이콘, 문서 템플릿·사용자 콘텐츠.
   UI 크롬·상태·카테고리 표시에 쓰인 이모지와 ⚠/✓/✗ 문자 접두는 lucide 아이콘 + 상태 토큰.
 - **동적 폭 막대**: 값에 따라 폭이 바뀌는 막대는 인라인 `style` 대신 SVG `<rect width>`(viewBox 고정 + `preserveAspectRatio="none"`, `fill-*` 토큰)로 그린다 — 레퍼런스 `components/service-config/NumericBars.tsx`.
-- **10·14 설명 문장은 툴팁**: "이 항목은 무엇이다·이렇게 동작한다" 같은 상시 설명 문장은 본문에 깔지 않고 `common/InfoHint`(ⓘ 아이콘 — 마우스오버·키보드 포커스 툴팁, `aria-label` 에 문장)로 둔다. 상세 배치 규칙은 §12.12.1.
+- **10·14 설명 문장은 툴팁**: "이 항목은 무엇이다·이렇게 동작한다" 같은 상시 설명 문장은 본문에 깔지 않고 `common/InfoHint`(아이콘 없이 라벨 자체의 hover·키보드 포커스 툴팁, D-266)로 둔다. 상세 배치 규칙은 §12.12.1.
   본문에는 데이터(값·건수·상태·시각)와 결과·오류 문구만. 탭 설명은 `SegTabs` 옵션 3번째 요소(툴팁). 확인 대화상자 설명은 결정에 필요한 문장이라 본문 유지.
   레퍼런스: 서비스 구성(`pages/ServiceConfigPage.tsx`).
 
 **자가 점검(PR 전)** — 변경한 화면에서 ① h1 이 하나이고 PageHeader 인가 ② KPI 행이 있는가 ③ 정상에 색이 있는가
-④ (D-277 로 폐지) ⑤ `bg-card` 가 `rounded-md` 인가 ⑥ 카드가 한 요소만 감싸는가 ⑦ 루트가 3종 중 하나인가
+④ (D-277 로 폐지) ⑤ 카드가 `rounded-lg` 인가 ⑥ 카드가 한 요소만 감싸는가 ⑦ 루트가 3종 중 하나인가
 ⑧ 빈 상태가 `EmptyState` 인가 ⑨ 본문에 uppercase 가 있는가 ⑩ 이모지·⚠✓✗ 가 있는가 ⑪ K8s·Pod·체크·Settings 가 보이는가
 ⑫ 실행 버튼에 로그 패널이 뜨는가 ⑬ 마우스를 올리지 않아도 읽히는 설명 문장이 남아 있는가(§12.12.1) ⑭ 모달 머리에 아이콘 타일·카드나 행에 측면 강조선·`font-bold` 가 있는가 ⑮ hover 로만 나타나는 버튼이 키보드 포커스에도 보이는가. 정량 재집계 명령은 보고서 §정량 지표와 `.claude/skills/ux-ui-designer/SKILL.md` 절차 A-1. ①·④·⑩·⑭·⑮ 의 대부분은 `.eslintrc.cjs` 가 막는다(`SLOP_RE` — 2026-12 재감사 `docs/03-analysis/ai-look-audit-2026-12.html`).
 
@@ -1100,7 +1085,7 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 **단순하게 — 핵심 단어와 버튼만(2026-12-09, 사용자 결정).** 휴대폰 앱처럼 화면만 보고 이해되게 한다.
 - 라벨·제목·탭·버튼은 **명사 1~2단어 또는 동사 1개**(「노드」「실행」「단계 전환」). 문장형 라벨·버튼 금지.
-- **용어 설명**(K8S·운영 용어, 약어, 판정 기준, 단계 의미)은 전부 hover — 용어 옆 ⓘ 또는 용어 자체 `Tooltip`. 화면에 풀어 쓰지 않는다.
+- **용어 설명**(K8S·운영 용어, 약어, 판정 기준, 단계 의미)은 전부 hover — 용어 자체의 `InfoHint`·`Tooltip`. 화면에 풀어 쓰지 않는다.
 - 한 영역에 보이는 요소는 "지금 상태 + 다음 행동"까지만. 보조 정보(담당·시작일·출처)는 행 hover 나 상세로 내린다.
 - 같은 뜻의 표시를 두 번 하지 않는다(아이콘 + 같은 뜻의 글자, 배지 + 같은 숫자의 문장).
 레퍼런스: 서비스 구성(`pages/ServiceConfigPage.tsx`), 노드 인스펙터 설계 목업(실행·결과 / 검사 관리).
@@ -1109,33 +1094,30 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 화면에 있던 것 | 처리 | 구현 |
 |---|---|---|
-| 페이지 설명 부제 | h1 옆 ⓘ | `PageHeader` `titleExtra={<InfoHint text="…" />}` (`description` 은 데이터 1줄 전용) |
-| 카드 설명 | 카드 제목 옆 ⓘ | `MacCard` `titleExtra` 에 `InfoHint` (`description` 은 데이터 전용) |
-| 라벨 괄호 설명 `대상 노드 (glob, 쉼표로 여러 개)` | 라벨은 명사만, 괄호 내용은 ⓘ | `<label>대상 노드</label><InfoHint label="대상 노드" text="…" />` |
-| 입력 아래 help 문장, 형식 예시 | 라벨 옆 ⓘ | 위와 같음. `placeholder` 에 설명을 넣지 않는다(입력하면 사라짐) |
-| 옵션·모드·탭 버튼 안 보조 설명 줄 | 버튼 자체 툴팁 | `SegTabs` 옵션 3번째 요소, 그 외 버튼은 `Tooltip` 으로 감싼다 — 버튼 안에 ⓘ 를 넣지 않는다(중첩 인터랙티브 금지) |
+| 페이지 설명 부제 | h1 hover | `PageHeader` `titleExtra={<InfoHint text="…" />}` (`description` 은 데이터 1줄 전용) |
+| 카드 설명 | 카드 제목 hover | `MacCard` `titleExtra` 에 `InfoHint` (`description` 은 데이터 전용) |
+| 라벨 괄호 설명 `대상 노드 (glob, 쉼표로 여러 개)` | 라벨은 명사만, 괄호 내용은 라벨 hover | `<label>대상 노드 <InfoHint text="…" /></label>` |
+| 입력 아래 help 문장, 형식 예시 | 라벨 hover | 위와 같음. `placeholder` 에 설명을 넣지 않는다(입력하면 사라짐) |
+| 옵션·모드·탭 버튼 안 보조 설명 줄 | 버튼 자체 툴팁 | `SegTabs` 옵션 3번째 요소, 그 외 버튼은 `Tooltip` 으로 감싼다 — 버튼 안에 `InfoHint` 를 넣지 않는다 |
 | 목록·표 행의 설명 문장 제목 | 식별자·값만 보이고 문장은 그 값에 hover | 값을 `Tooltip` 트리거로(키보드 포커스 가능), `aria-label="<값> — <문장>"`. 예: 검사 ID `time.offset` → "노드 시계 편차가 허용 범위 안에 있다" |
-| 표 머리글 읽는 법(셀 의미·색 기준) | 해당 `th` 안 ⓘ | `InfoHint` |
-| 목록·표 하단 안내 문단 | 링크·건수만 남기고 설명은 ⓘ | "그 외 16개 — 모두 보기. sysctl 은…" → `기본 검사 16개 더 보기` + ⓘ |
+| 표 머리글 읽는 법(셀 의미·색 기준) | 머리글 hover | `th` 안 `InfoHint` |
+| 목록·표 하단 안내 문단 | 링크·건수만 남기고 설명은 그 글자 hover | "그 외 16개 — 모두 보기. sysctl 은…" → `기본 검사 16개 더 보기`(hover 에 설명) |
 | 잠김·고정·권한 사유 문단 | 짧은 태그 + 태그 hover 에 사유 | 태그 1~4글자(「고정」「관리자 전용」), 버튼 비활성 사유는 §12.9 `withHint` |
-| 실행 버튼 아래 안내 | 버튼 옆 ⓘ | 실행 바 안 `InfoHint` |
+| 실행 버튼 아래 안내 | 버튼 hover | 버튼을 `Tooltip` 으로 감싼다 |
 | 단계·상태 설명 문장("판정은 수집이 끝난 뒤 표시됩니다") | 상태 명사로 축약 | "판정 대기" · "아직 실행 안 함" · "10/12 노드 완료" |
 
 **hover 로 숨기지 않는 것** — 놓치면 잘못 결정하는 글자는 항상 보인다.
 
 - 데이터·상태·진행률·실행 결과, 빈 상태(`EmptyState` 의 "왜 비었나 + 다음 행동", §12.12 #6)
 - **오류·검증 실패**(저장을 막는 이유 포함 — 단 한 줄로 축약: "쓰기 명령 포함 — `systemctl restart` · 저장 불가"), 위험 경고, `danger` 확인 대화상자 본문
-- 실행 로그(`RunLogPanel`) 내용 — 로그는 설명이 아니라 기록이다
 
-> **→ D-266 로 대체(2026-12-19, 적용됨)**: ⓘ 아이콘을 쓰지 않는다. `InfoHint` 는 그대로 쓰되 아이콘 없이 놓인 자리의 라벨·머리글·제목(감싼 요소가 글자를 가지면 그 요소, 아니면 바로 앞 형제)에 툴팁을 붙인다 — 그래서 **라벨 바로 뒤나 라벨 안에** 둔다. 위 표의 「ⓘ」 자리는 **그 라벨·머리글·제목 자체의 hover**(`title`/`Tooltip`, 키보드 포커스로도 열림)다. 설명은 hover 라는 원칙은 그대로다.
+**`InfoHint` 규격(D-266)** — `common/InfoHint` 를 쓴다(로컬 재구현 금지).
 
-**ⓘ 규격** — `common/InfoHint` 를 쓴다(로컬 재구현 금지).
-
-- 아이콘 lucide `Info` `w-3.5 h-3.5`, `text-muted-foreground` → hover·focus 시 `text-foreground`. 라벨 바로 뒤(간격 4px), 같은 줄 세로 중앙.
-- 열리는 조건: 마우스오버 **또는** 키보드 포커스(Tab). 클릭 동작 없음. 터치는 탭하면 포커스로 열린다.
-- 툴팁 `max-w-[320px]`, 줄바꿈 허용, 문장 1~2개. 그 이상이면 매뉴얼(§12.12 #13)로 보낸다.
-- 스크린리더: `label` prop 으로 "앞머리: 문장"을 `aria-label` 에 — 숨긴 설명도 낭독된다.
-- 한 줄에 ⓘ 는 하나. 행마다 ⓘ 가 반복되면 표 머리글 ⓘ 하나로 모은다.
+- 아이콘을 그리지 않는다. 놓인 자리의 라벨·머리글·제목(감싼 요소가 글자를 가지면 그 요소, 아니면 바로 앞 형제)에 툴팁을 붙인다 — 그래서 **라벨 안이나 바로 뒤에** 둔다.
+- 열리는 조건: 마우스오버 **또는** 키보드 포커스(Tab). 클릭 동작 없음.
+- 문장 1~2개. 그 이상이면 매뉴얼(§12.12 #13)로 보낸다.
+- 스크린리더는 대상의 `aria-describedby` 로 읽는다.
+- 행마다 같은 설명이 반복되면 표 머리글 하나로 모은다.
 
 **자가 점검** — 화면을 마우스 없이 훑었을 때 "~합니다/~됩니다"로 끝나는 문장이 보이면(오류·경고·확인 대화상자·빈 상태 제외) 위반이다.
 
@@ -1162,13 +1144,13 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 
 | 영역 | 따라야 할 패턴 | 원천 |
 |---|---|---|
-| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 상태 아이콘(`LevelIcon` — 모든 레벨이 같은 채운 원, 색으로만 구분(정상 중립·알 수 없음 옅은 회색·경고·위험 상태색), 레벨 이름은 툴팁) → 이름(링크 색) → 값 → 숫자 배지(`AlarmBadge` 형) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerLines.tsx}` |
+| DevOps Manager(`/`, `/manager/*`) | 목록은 **문제 먼저** 정렬 · 정상은 「정상 N개」로 접기(`OkFold`) · 행 = 이름(링크 색) → 값 → 숫자 배지(`CountBadge`), 상태 열·상태 원 없이 이상만 색 글자(`LEVEL_TEXT`·`LevelSr`, D-266) · 버튼 `BTN`/`BTN_PRIMARY` · 빈 칸 `EmptyState compact` | `components/manager/{shared.ts,badges.tsx,ManagerLines.tsx}` |
 | 공통(모든 영역) | 여러 대상 = 시트(§12.12.4), 대상 × 항목 비교 = 매트릭스 시트 | `components/manager/ManagerClusterSheet.tsx`(클러스터 × 영역 시트), `components/manager/lifecycle/LifecycleTab.tsx`(시트), `pages/ManagerDevopsPage.tsx` |
-| 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 로그 중심 패턴, 탭 허브 규칙 §12.12.2 | `components/k8s-inspector/NodeInspectorView.tsx`, `pages/EtcdCtlPage.tsx` |
+| 클러스터 화면(`/manager/clusters/:id/:view`) | 실행형은 §12.6.1 실행 → 결과 패턴, 탭 허브 규칙 §12.12.2 | `components/k8s-inspector/NodeInspectorView.tsx`, `pages/EtcdCtlPage.tsx` |
 
 새 영역 패턴이 굳어지면 이 표에 한 줄 추가한다.
 
-> **→ D-266 로 대체(2026-12-19, 1차 적용 — `LevelIcon` 제거, `LEVEL_TEXT`·`LevelSr`(`components/manager`) 사용, 글자 없는 `CIRCLE_ICON`·`StatusDot`·`StatusIcon` 은 2차)**: 표·목록·판정 줄에 상태 원·상태 열을 두지 않는다 — 이상만 색 글자(`--status-critical-text`·`--status-warning-text`), 정상은 기본·muted 글자. 글자 없는 아이콘 전용 레일(클러스터 레일 등)의 상태 원만 남는다. 제어 라벨·표 머리글·항목 이름은 `text-xs font-semibold text-foreground`(§12.12 #8 의 머리글 `font-medium text-muted-foreground` 대체).
+> **→ D-266 로 대체(2026-12-19, 1차 적용 — `LevelIcon` 제거, `LEVEL_TEXT`·`LevelSr`(`components/manager`) 사용, 글자 없는 `CIRCLE_ICON`·`StatusDot`·`StatusIcon` 은 2차)**: 표·목록·판정 줄에 상태 원·상태 열을 두지 않는다 — 이상만 색 글자(`--status-critical-text`·`--status-warning-text`), 정상은 기본·muted 글자. 글자 없는 아이콘 전용 레일(클러스터 레일 등)의 상태 원만 남는다. 제어 라벨·항목 이름은 `text-xs font-semibold text-foreground`, 표 머리글은 `SHEET_TH`(§12.12.4).
 
 **상태 아이콘은 원 하나, 색으로만 구분한다(2026-12-15, 사용자 결정).** 모든 영역의 상태 표시는 같은 채운 원
 (`common/StatusBadge` 의 `StatusCircle` — `StatusIcon`·`StatusBadge`·`ClusterCheckIcon`·Manager `LevelIcon` 이 모두 이것을 쓴다)이고,

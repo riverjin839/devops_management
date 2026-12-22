@@ -23,13 +23,13 @@ tools: Read, Glob, Grep, Edit, Write, Bash
 **판정 원천은 `DESIGN_SYSTEM.md` §12(구현 표준)이고, 특히 §12.12 조합 규칙(AI 템플릿 티 방지)과 §12.12.1(설명은 hover)이 우선한다.**
 아래는 그 요약이다 — 값이 어긋나 보이면 이 파일이 아니라 §12 를 믿는다.
 
-- 모서리는 **기본 각진**(D-258, `--corner` 배율 0 — 설정에서 둥근 모서리 선택 가능). 코드는 토큰 클래스만: 카드 `rounded-md`, 버튼·입력 `rounded-xl`,
-  글자 칩 `rounded`. 알약형 `rounded-full` 칩·`rounded-none`/`rounded-[Npx]` 직접 지정은 위반. 그림자는 `shadow-card` 만.
+- 모서리는 **기본 둥근**(D-266, 설정에서 각진 모서리 선택 가능). 코드는 토큰 클래스만: 카드 `rounded-lg`, 버튼·입력 `rounded-xl`,
+  글자 칩 `rounded`. 알약형 `rounded-full` 칩·`rounded-none`/`rounded-[Npx]` 직접 지정은 위반. 상자 그림자는 `index.css` 가 입힌다(D-312, §12.17) — 화면에서 `shadow-*` 를 새로 적으면 위반.
   카드 안 카드·단일 요소 래핑 금지(장식 효과 제한은 D-277 로 걷었다).
 - 색은 자유(D-277) — 토큰(`--chart-*`·`status-*`)은 테마를 따라가는 기본값.
 - **정상은 무채색**, 상태색은 비정상에만, 상태당 시각 신호 1개 — 측면 강조선(`border-l-4`) + 점 + 배지 같은 중복 금지.
 - 페이지 `<h1>` 은 공용 `PageHeader` 하나(`text-xl font-semibold`). 페이지·**모달** 머리에 아이콘 타일(`w-10 h-10 rounded-* bg-*/10`) 금지,
-  설명 문장은 제목 옆 `InfoHint`(ⓘ).
+  설명 문장은 제목 자체의 hover(`InfoHint`, 아이콘 없음 — D-266).
 - KPI 타일 행 금지(≤4 개는 `StatTile`, 5 개 이상은 표). 페이지 안 `text-3xl` 이상·`font-bold` 금지 — 위계는 h1 `text-xl` · 본문 `text-sm` · 보조 `text-xs`, 굵기 `font-semibold`.
 - 이모지·⚠✓✗ 문자 아이콘·장식용 `Sparkles` 금지(사용자가 골라 저장한 값만 예외), 아이콘 `text-primary` 틴트는 클릭 가능한 액션에만.
 - 빈·로딩·에러는 `common/EmptyState`·`LoadingState`. 용어는 한국어 표준어(§12.12-11).

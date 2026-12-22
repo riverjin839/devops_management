@@ -31,10 +31,9 @@ description: UX/UI 디자인 운영 절차 — DESIGN.md(현행 지표·열린 �
    # (raw hex·고정 팔레트 집계는 D-277 로 규칙을 걷어 뺐다)
    # 인라인 스타일
    grep -rn 'style={{' --include='*.tsx' pages components | wc -l
-   # 카드 라운딩 위반 — bg-card 와 함께 쓴 rounded-lg/2xl (규격은 rounded-md, §12.12-4).
-   # (2026-12 이전엔 rounded-(md|sm) 을 셌다 — 규격을 지킬수록 지표가 나빠지는 반대 판정이었다, D-248)
+   # 카드 라운딩 위반 — bg-card 와 함께 쓴 rounded-md/sm/2xl (규격은 rounded-lg, §12.2·D-281. ESLint RADIUS_RE 도 막는다).
    # rounded-xl 은 입력·버튼 규격이라 세지 않는다 — 결과 행은 눈으로 카드/패널인지 확인
-   grep -rEn 'bg-card[^"]*rounded-(lg|2xl)\b|rounded-(lg|2xl)\b[^"]*bg-card' --include='*.tsx' pages components | wc -l
+   grep -rEn 'bg-card[^"]*rounded-(md|sm|2xl)\b|rounded-(md|sm|2xl)\b[^"]*bg-card' --include='*.tsx' pages components | wc -l
    # ── AI 템플릿 티(§12.12) — 아래 6종은 .eslintrc.cjs SLOP_RE 등이 막지만, 감사 때 0 인지 다시 센다 ──
    # 아이콘 타일(페이지·모달 머리)
    grep -rEn 'w-1[01] h-1[01][^"]*rounded-(lg|xl|2xl)[^"]*bg-[a-z-]+/1[05]' --include='*.tsx' pages components | wc -l

@@ -276,6 +276,7 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 4. Pydantic 스키마가 필요하면 `backend/app/schemas/`에 추가
 
 ### 새 프론트 페이지 추가
+0. 그리기 전에 스킬 `pep-ui-design`(모양·문구·자가 점검) → `DESIGN_SYSTEM.md` §12.0·§12.12·§12.17. 뼈대·등록 절차 상세는 스킬 `frontend-page`
 1. `frontend/src/pages/FooPage.tsx` 생성
 2. `frontend/src/App.tsx`에 `<Route path="/foo" element={<FooPage />} />` 추가
 3. Sidebar 메뉴 필요 시 `frontend/src/components/layout/navConfig.ts`의 NAV_MAP 업데이트

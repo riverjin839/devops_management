@@ -8,6 +8,8 @@ description: 새 React 페이지(특히 클러스터 선택형 운영 페이지)
 스택: React 18 + TS + Vite + Tailwind + shadcn/Radix + Zustand(클라 상태) + TanStack Query(서버 상태).
 **ESLint max-warnings 0** — 경고 0 이어야 CI 통과.
 
+**화면을 그리기 전에 `pep-ui-design` 스킬을 먼저 읽는다** — 모양·문구·표 규칙과 자가 점검표는 거기 있고, 이 스킬은 파일·라우팅·데이터 연결을 다룬다.
+
 ## 레이아웃 표준 (클러스터 선택형)
 ```
 <div className="app-min-h-screen bg-background">
@@ -21,6 +23,7 @@ description: 새 React 페이지(특히 클러스터 선택형 운영 페이지)
 - 본문 컨테이너는 `PageShell`(`console`｜`hub`｜`doc`, DESIGN_SYSTEM.md §12.12-5) — 루트에 `max-w-[NNNNpx]`·`mx-auto`·임의 패딩을 직접 주지 않는다.
 - `ClusterSidebar` 는 **항상 `iconOnly`**(폭 56px 아이콘 레일). 다중 선택은 `multiSelect`+`selectedIds`+`onMultiSelectChange`.
 - 기본 모양은 `DESIGN_SYSTEM.md` §12.0(D-311): 회색 바탕 · 흰 `MacCard` · 표는 `SHEET_TH`/`SHEET_TD`(`components/ui/sheet.ts`) · 격자 목록 머리글 `SHEET_HEAD` · 행 hover `hover:bg-row-hover`.
+- 모서리·그림자는 자동이다(`DESIGN_SYSTEM.md` §12.17, D-312) — `shadow-*` 를 적지 않고, 카드 밖이나 여백 있는 카드 안의 표는 `overflow-x-auto` 로 감싼다.
 - 섹션은 `MacCard`. 카드 제목을 본문에서 `<h2>` 로 중복 금지.
 - 상태 표시는 `StatusBadge`/`StatusDot`(+ `statusToVariant`). 필터칩은 LakeServicesPage 의 FilterChip 패턴.
 - 직접 카드 div 금지. 모서리는 카드 `rounded-lg`(MacCard 내장)·버튼 `rounded-xl`, 인라인 스타일 금지.
@@ -42,5 +45,6 @@ description: 새 React 페이지(특히 클러스터 선택형 운영 페이지)
 ## 검증 (커밋 전 필수)
 ```
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
-python3 ../scripts/ui/check_page_pattern.py && python3 ../scripts/ui/check_sheets.py
+python3 ../scripts/ui/check_page_pattern.py && python3 ../scripts/ui/check_sheets.py && python3 ../scripts/ui/check_dialogs.py
+python3 ../scripts/docs/check_docs_sync.py
 ```
