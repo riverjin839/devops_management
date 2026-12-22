@@ -1,9 +1,9 @@
 """분석 입력 수집 — 흩어진 점검 결과를 정규화된 signal 목록으로 (DB 읽기만, 노드 명령 없음).
 
 signal = {source, group, severity, title, message, ref, at, evidence, checks[]}
-- ``group``: 같은 원인 후보를 묶는 결정적 키(``deep:etcd_defrag`` · ``node:os.thp`` …).
+- ``group``: 같은 원인 후보를 묶는 결정적 키(``inspector:check.etcd_defrag`` · ``node:os.thp`` …).
   이슈 fingerprint 는 이 group 에서 나온다 — LLM 이 같은 문제를 다른 말로 써도 이슈가 중복되지 않는다.
-- ``checks``: 그 signal 을 확인하는 읽기 전용 명령(런북·노드 인스펙터 정의) — LLM 없이 만드는 규칙 가이드의 원천.
+- ``checks``: 그 signal 을 확인하는 읽기 전용 명령(인스펙터 항목·노드 인스펙터 정의) — LLM 없이 만드는 규칙 가이드의 원천.
 - 증거 문자열은 ``mask_secrets`` 로 가리고 길이를 자른다.
 """
 from __future__ import annotations
@@ -18,8 +18,8 @@ from typing import Any, Optional
 from sqlalchemy.orm import Session
 
 SEV_RANK = {"info": 1, "warning": 2, "critical": 3}
-SOURCES = ("matrix", "deep", "node", "inspector")
-SOURCE_LABELS = {"matrix": "점검 매트릭스", "deep": "심층 점검", "node": "노드 인스펙터", "inspector": "K8S 인스펙터"}
+SOURCES = ("inspector", "node")
+SOURCE_LABELS = {"inspector": "K8S 인스펙터", "node": "노드 인스펙터"}
 MAX_EVIDENCE = 600
 
 
@@ -67,60 +67,6 @@ def _evidence(obj: Any) -> str:
 
 def _iso(v: Optional[datetime]) -> Optional[str]:
     return v.isoformat() + "Z" if v else None
-
-
-def _matrix(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
-    from app.models.check_matrix import CheckMatrixItem, CheckMatrixResult
-    from app.services import check_matrix_runbook as RB
-
-    rows = (db.query(CheckMatrixResult, CheckMatrixItem)
-            .join(CheckMatrixItem, CheckMatrixItem.id == CheckMatrixResult.item_id)
-            .filter(CheckMatrixResult.cluster_id == cluster_id, CheckMatrixResult.checked_at >= since).all())
-    snap.counts["matrix"] = len(rows)
-    for res, item in rows:
-        sev = _sev(res.status)
-        if not sev:
-            continue
-        stype = getattr(item.source_type, "value", str(item.source_type))
-        checks: list[dict[str, Any]] = []
-        if stype == "deep_check" and item.source_ref:
-            try:
-                checks = [c for c in RB._deep_check_commands(item.source_ref, {}) if c.get("readonly")][:3]
-            except Exception:  # noqa: BLE001
-                checks = []
-        group = f"deep:{item.source_ref}" if stype == "deep_check" and item.source_ref else f"matrix:{item.name}"
-        snap.signals.append({
-            "source": "matrix", "group": group, "severity": sev, "title": item.name,
-            "message": (res.message or "")[:400], "ref": str(item.id), "at": _iso(res.checked_at),
-            "evidence": _evidence(res.details), "value": res.value, "checks": checks,
-        })
-
-
-def _deep(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
-    from app.models.check_definitions import DeepCheckResult
-    from app.services import check_matrix_runbook as RB
-
-    rows = (db.query(DeepCheckResult).filter(DeepCheckResult.cluster_id == cluster_id,
-                                              DeepCheckResult.checked_at >= since)
-            .order_by(DeepCheckResult.checked_at.desc()).limit(500).all())
-    snap.counts["deep"] = len(rows)
-    seen: set[str] = set()
-    for r in rows:   # check_type 별 최신 1건
-        if r.check_type in seen:
-            continue
-        seen.add(r.check_type)
-        sev = _sev(r.status)
-        if not sev:
-            continue
-        try:
-            checks = [c for c in RB._deep_check_commands(r.check_type, {}) if c.get("readonly")][:3]
-        except Exception:  # noqa: BLE001
-            checks = []
-        snap.signals.append({
-            "source": "deep", "group": f"deep:{r.check_type}", "severity": sev, "title": r.check_type,
-            "message": (r.message or "")[:400], "ref": str(r.id), "at": _iso(r.checked_at),
-            "evidence": _evidence(r.details), "checks": checks,
-        })
 
 
 def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
@@ -180,7 +126,7 @@ def collect(db: Session, cluster, *, window_hours: int = 24, min_severity: str =
     since = datetime.utcnow() - timedelta(hours=window_hours)
     snap = Snapshot(cluster_id=cluster.id, cluster_name=cluster.name, window_hours=window_hours)
     wanted = [s for s in (sources or SOURCES) if s in SOURCES]
-    fns = {"matrix": _matrix, "deep": _deep, "node": _nodes, "inspector": _inspector}
+    fns = {"inspector": _inspector, "node": _nodes}
     for name in wanted:
         try:
             fns[name](db, cluster.id, since, snap)
@@ -194,19 +140,7 @@ def collect(db: Session, cluster, *, window_hours: int = 24, min_severity: str =
             n = sum(1 for s in snap.signals if s["source"] == name)
             log("info", f"{SOURCE_LABELS[name]}: {snap.counts.get(name, 0)}건 읽음 · 이상 {n}건")
     floor = SEV_RANK.get(min_severity, 2)
-    sigs = [s for s in snap.signals if SEV_RANK.get(s["severity"], 0) >= floor]
-    # 심층 점검과 매트릭스가 같은 check_type 을 가리키면 하나만 남긴다(더 심각한 것).
-    best: dict[tuple[str, str], dict[str, Any]] = {}
-    out: list[dict[str, Any]] = []
-    for s in sigs:
-        if s["group"].startswith("deep:"):
-            key = ("deep", s["group"])
-            cur = best.get(key)
-            if cur is None or SEV_RANK[s["severity"]] > SEV_RANK[cur["severity"]]:
-                best[key] = s
-            continue
-        out.append(s)
-    out.extend(best.values())
+    out = [s for s in snap.signals if SEV_RANK.get(s["severity"], 0) >= floor]
     out.sort(key=lambda s: (-SEV_RANK.get(s["severity"], 0), s["group"]))
     snap.dropped = max(0, len(out) - max_signals)
     snap.signals = out[:max_signals]

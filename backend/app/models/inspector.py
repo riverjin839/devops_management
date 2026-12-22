@@ -7,8 +7,10 @@
   모두 통과해야 다음 단계로 전환). 단계·담당자는 ``LifecycleClusterState`` 를 그대로 쓴다.
 - ``InspectorResult`` : (클러스터, 항목) 당 최신 판정 1행 — 실행이 덮어쓴다. 그룹 통과 n/m·전환 관문의 근거.
 - ``InspectorRun``    : 실행 1회 = 1행(로그성, 365일). 항목별 결과·단계·실행 로그(cmd 줄은 관리자만).
+- ``InspectorSchedule``: (클러스터, 그룹) 당 정기 실행 1개 — cron·켜짐·마지막 JOB·무인 실행용 SSH 접속 정보.
 
-자격증명은 어디에도 저장하지 않는다(SSH 접속 정보는 실행 요청에만). 실행·판정은 ``services/inspector/``.
+화면에서 누른 실행의 SSH 접속 정보는 저장하지 않는다. 정기 실행만 배치잡과 같은 방식으로 암호화해 둔다
+(``services/secret_box``, 화면·감사·로그에는 저장 여부만). 실행·판정은 ``services/inspector/``.
 """
 from __future__ import annotations
 
@@ -43,6 +45,7 @@ class InspectorItem(Base):
     groups = Column(JSONB, nullable=False, default=list)               # 그룹 key 목록
     hint = Column(String(500), nullable=False, default="")             # 무엇을 확인하나(hover)
     remediation = Column(Text, nullable=True)                          # 조치 명령 — 표시·복사만, 실행 안 함
+    cluster_ids = Column(JSONB, nullable=False, default=list)          # 이 클러스터에서만 실행. 비우면 전체
     enabled = Column(Boolean, nullable=False, default=True)
     origin = Column(String(16), nullable=False, default="custom")      # builtin | custom
     sort_order = Column(Integer, nullable=False, default=0)
@@ -89,7 +92,8 @@ class InspectorRun(Base):
     item_keys = Column(JSONB, nullable=False, default=list)
     # 선택 조건(영역·실행기·대상 glob·SSH 사용 여부) — 자격증명 없음
     options = Column(JSONB, nullable=False, default=dict)
-    status = Column(String(16), nullable=False, default="running")      # running | done | failed | cancelled
+    trigger = Column(String(16), nullable=False, default="manual")      # manual(실행 탭) | schedule(cron) | job(정기 실행의 지금 실행)
+    status = Column(String(16), nullable=False, default="running")      # queued | running | done | failed | cancelled
     summary = Column(JSONB, nullable=False, default=dict)               # {pass, warn, fail, error, na}
     results = Column(JSONB, nullable=False, default=list)               # [{key, status, value, nodes, ms}]
     steps = Column(JSONB, nullable=False, default=list)                 # [{name, label, status, sub}]
@@ -100,3 +104,27 @@ class InspectorRun(Base):
     heartbeat_at = Column(DateTime, nullable=True)                     # 실행하는 프로세스가 살아 있다는 표시(run_control)
     started_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     finished_at = Column(DateTime, nullable=True)
+
+
+class InspectorSchedule(Base):
+    __tablename__ = "inspector_schedules"
+    __table_args__ = (UniqueConstraint("cluster_id", "group_key", name="uq_inspector_schedule_cluster_group"),)
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    cluster_id = Column(UUID(as_uuid=True), ForeignKey("clusters.id", ondelete="CASCADE"), nullable=False, index=True)
+    group_key = Column(String(64), nullable=False)
+    cron = Column(String(120), nullable=False)
+    enabled = Column(Boolean, nullable=False, default=True)
+    # 이 그룹의 결과를 클러스터 상태·「점검」 칸에 반영
+    affects_status = Column(Boolean, nullable=False, default=True)
+    ssh_username = Column(String(64), nullable=True)
+    ssh_port = Column(Integer, nullable=False, default=22)
+    use_sudo = Column(Boolean, nullable=False, default=True)
+    encrypted_password = Column(Text, nullable=True)
+    encrypted_private_key = Column(Text, nullable=True)
+    last_run_at = Column(DateTime, nullable=True)                       # cron 기준점(UTC) — 큐에 넣을 때 앞으로 민다
+    last_note = Column(String(300), nullable=True)                      # 디스패처의 마지막 판단
+    last_checked_at = Column(DateTime, nullable=True)
+    updated_by = Column(String(128), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)

@@ -374,7 +374,10 @@ def run_python(ctx: RunCtx, items: list[Any]) -> dict[str, Any]:
         if spec.get("builtin"):
             if pctx is None:
                 pctx = P.Ctx(ctx.db, ctx.cluster, ctx.log)
-            check = SimpleNamespace(probe=spec["builtin"], params=spec.get("params") or {}, node_mode=None)
+            # 이 클러스터만 다른 기준 값은 공통 값 위에 덮는다.
+            own = next((c.get("params") or {} for c in spec.get("cluster_params") or []
+                        if str(c.get("cluster_id")) == str(ctx.cluster.id)), {})
+            check = SimpleNamespace(probe=spec["builtin"], params={**(spec.get("params") or {}), **own}, node_mode=None)
             r = P.run_probe(pctx, check)
             status = {"pending": "error"}.get(r["status"], r["status"])
             nodes = [{"name": n.get("name", "-"), "value": str(n.get("value") or "")[:200],

@@ -104,6 +104,12 @@ celery_app.conf.beat_schedule = {
         "task": "app.celery_app.run_batch_job_dispatcher",
         "schedule": crontab(minute="*"),
     },
+    # K8S 인스펙터 정기 실행 — (클러스터, 그룹)별 cron 을 매분 평가해 때가 된 그룹을 run_inspector_job 으로 큐잉.
+    "inspector-schedule-dispatcher": {
+        "task": "app.celery_app.dispatch_inspector_schedules",
+        "schedule": crontab(minute="*"),
+        "options": {"expires": 55},
+    },
     # 클러스터 아이템(현황 카드) 자동 수집 디스패처 — 매시 정각, 스케줄 시(KST) 일치 아이템 수집.
     # 기본 'K8s 노드 수' 아이템은 schedule_hour=1 (새벽 1시) 로 매일 1회 수집된다.
     "cluster-item-dispatcher": {
@@ -760,6 +766,30 @@ def run_batch_job_dispatcher(self):
         }
     finally:
         db.close()
+
+
+@celery_app.task(name="app.celery_app.dispatch_inspector_schedules", ignore_result=True)
+def dispatch_inspector_schedules():
+    """때가 된 인스펙터 정기 실행을 큐에 넣는다."""
+    from app.database import SessionLocal
+    from app.services.inspector import schedule
+
+    with SessionLocal() as db:
+        return {"queued": schedule.dispatch(db)}
+
+
+@celery_app.task(bind=True, name="app.celery_app.run_inspector_job", time_limit=1830, soft_time_limit=1800,
+                 max_retries=None, ignore_result=True)
+def run_inspector_job(self, run_id: str, schedule_id: str):
+    """인스펙터 정기 실행 1회. 같은 클러스터의 앞 실행이 있으면 끝날 때까지 다시 시도한다."""
+    from app.database import SessionLocal
+    from app.services.inspector import schedule
+
+    with SessionLocal() as db:
+        try:
+            schedule.execute(db, run_id, schedule_id)
+        except schedule.ClusterBusy:
+            raise self.retry(countdown=15) from None
 
 
 @celery_app.task(bind=True, name="app.celery_app.run_review_and_notify", ignore_result=True)

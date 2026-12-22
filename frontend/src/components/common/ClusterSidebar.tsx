@@ -7,7 +7,7 @@ import { useSidebarStore } from '@/stores/sidebarStore';
 import { useK8sHub } from '@/lib/k8sHub';
 import { useClusterIconSrc } from '@/hooks/useClusterIconSrc';
 import { isGuardedLevel, levelLabel, useOperationLevels } from '@/hooks/useOperationLevels';
-import { useClusterCheckSummaries } from '@/hooks/useOpsCheck';
+import { useClusterCheckSummaries } from '@/hooks/useInspector';
 import { ResizeHandle } from './ResizeHandle';
 import { Skeleton } from './Skeleton';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';

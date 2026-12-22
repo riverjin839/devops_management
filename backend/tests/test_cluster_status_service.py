@@ -1,39 +1,27 @@
-"""cluster_status_service.recompute() — 클러스터 종합 상태 단일 롤업 테스트.
+"""클러스터 상태·점검 요약 — 상태 반영을 켠 정기 실행 그룹의 최신 인스펙터 결과가 원천."""
+from __future__ import annotations
 
-커버하는 계약:
-  SC-1  DailyCheckLog 가 없으면 core_bundle 신호 없이 애드온/심층 점검만으로 집계한다.
-  SC-2  최신 DailyCheckLog 가 pending(미연결)이면 다른 신호와 무관하게 전체가 pending.
-  SC-3  애드온은 opt-in 없이 항상 반영되고, 개별 pending 은 warning 으로 승격된다.
-  SC-4  심층 점검은 affects_cluster_status=True 인 정의만 반영되고, 그 결과가 pending
-        이면 "미판정"으로 집계에서 제외된다(warning 승격 없음 — 애드온과 다른 규칙).
-  SC-5  같은 check_type 에 클러스터 전용 정의와 글로벌 정의가 모두 있으면 클러스터
-        전용이 우선한다.
-  SC-6  우선순위는 critical > warning > healthy 이고, Cluster.status 에 실제로 기록된다.
-"""
 import uuid
+from datetime import datetime
 
 import pytest
 
-from app.models import (
-    Addon,
-    CheckScheduleType,
-    Cluster,
-    DailyCheckLog,
-    DeepCheckDefinition,
-    DeepCheckResult,
-    StatusEnum,
-)
+from app.models import Cluster, StatusEnum
+from app.models.inspector import InspectorItem, InspectorResult, InspectorSchedule
 from app.services import cluster_status_service as svc
+from app.services.inspector import catalog as CAT
+from app.services.inspector import health
 
 
 @pytest.fixture
 def db():
-    from app.database import SessionLocal, engine, Base
+    from app.database import Base, SessionLocal, engine
     from app.main import _ensure_pgvector_extension
 
     _ensure_pgvector_extension()
     Base.metadata.create_all(bind=engine)
     s = SessionLocal()
+    CAT.seed_defaults(s)
     try:
         yield s
     finally:
@@ -42,157 +30,80 @@ def db():
 
 
 @pytest.fixture
-def cluster(db):
-    suffix = uuid.uuid4().hex[:8]
-    row = Cluster(name=f"status-svc-test-{suffix}", api_endpoint="https://127.0.0.1:65535")
-    db.add(row)
-    db.commit()
-    yield row
-    db.query(DeepCheckResult).filter(DeepCheckResult.cluster_id == row.id).delete(synchronize_session=False)
-    db.query(DeepCheckDefinition).filter(DeepCheckDefinition.cluster_id == row.id).delete(synchronize_session=False)
-    db.query(Addon).filter(Addon.cluster_id == row.id).delete(synchronize_session=False)
-    db.query(DailyCheckLog).filter(DailyCheckLog.cluster_id == row.id).delete(synchronize_session=False)
-    db.query(Cluster).filter(Cluster.id == row.id).delete(synchronize_session=False)
-    db.commit()
-
-
-@pytest.fixture
-def check_type(db):
-    """테스트마다 유일한 check_type 문자열 — 실제 REGISTRY 의 `cert_expiry` 등을 재사용하면
-    글로벌(cluster_id=NULL) 정의가 테스트 간에 남아 서로 오염시킨다(실제로 발생한 회귀:
-    `cluster` 픽스처의 정리 쿼리는 `cluster_id == 이 테스트의 클러스터` 만 지우므로 글로벌
-    정의는 지워지지 않고 다음 테스트가 그걸 또 집어 먹었다). 유일한 문자열을 쓰고 여기서
-    글로벌 포함 전부 정리한다."""
-    ct = f"status-svc-test-{uuid.uuid4().hex[:8]}"
-    yield ct
-    db.query(DeepCheckResult).filter(DeepCheckResult.check_type == ct).delete(synchronize_session=False)
-    db.query(DeepCheckDefinition).filter(DeepCheckDefinition.check_type == ct).delete(synchronize_session=False)
+def world(db):
+    """클러스터 1개와 자기 그룹(상태 반영)에 든 항목 — K8S API 2개·Python 1개."""
+    tag = uuid.uuid4().hex[:8]
+    c = Cluster(name=f"status-{tag}", api_endpoint="https://127.0.0.1:65535", status=StatusEnum.healthy)
+    db.add(c)
+    db.flush()
+    group = f"g-{tag}"
+    for name, executor in (("api1", "k8s_api"), ("api2", "k8s_api"), ("py", "python")):
+        db.add(InspectorItem(key=f"{tag}.{name}", title=name, area="k8s", executor=executor, target="cluster",
+                             parse="text", op="not_empty", spec={"builtin": f"t.{name}"}, severity="fail", groups=[group],
+                             enabled=True, cluster_ids=[], origin="user"))
+    db.add(InspectorSchedule(cluster_id=c.id, group_key=group, cron="0 9 * * *"))
     db.commit()
 
+    def put(**statuses):
+        db.query(InspectorResult).filter(InspectorResult.cluster_id == c.id).delete()
+        for name, st in statuses.items():
+            db.add(InspectorResult(cluster_id=c.id, item_key=f"{tag}.{name}", status=st, value=f"{name} {st}",
+                                   nodes=[], checked_at=datetime.utcnow()))
+        db.commit()
+        return svc.recompute(db, c.id)
 
-def _add_daily_log(db, cluster_id, overall_status: StatusEnum):
-    from datetime import datetime
-    log = DailyCheckLog(
-        cluster_id=cluster_id,
-        schedule_type=CheckScheduleType.manual,
-        check_date=datetime.utcnow(),
-        overall_status=overall_status,
-        api_server_status=overall_status,
-    )
-    db.add(log)
+    yield c, group, tag, put
+    db.rollback()
+    db.query(InspectorResult).filter(InspectorResult.cluster_id == c.id).delete()
+    db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == c.id).delete()
+    db.query(InspectorItem).filter(InspectorItem.key.like(f"{tag}.%")).delete(synchronize_session=False)
+    db.query(Cluster).filter(Cluster.id == c.id).delete()
     db.commit()
-    return log
 
 
-def _add_addon(db, cluster_id, *, status: StatusEnum, suffix: str):
-    addon = Addon(cluster_id=cluster_id, name=f"addon-{suffix}", type=f"type-{suffix}", status=status)
-    db.add(addon)
+@pytest.mark.parametrize("statuses,expected", [
+    ({"api1": "pass", "api2": "na", "py": "pass"}, "healthy"),
+    ({"api1": "pass", "py": "warn"}, "warning"),
+    ({"api1": "warn", "py": "fail"}, "critical"),
+    ({"api1": "error", "api2": "pass", "py": "pass"}, "healthy"),   # 일부 수집 실패는 상태를 내리지 않는다
+    ({"api1": "error", "api2": "error", "py": "fail"}, "pending"),  # API 에 못 붙으면 다른 결과와 무관하게 미연결
+])
+def test_worst_result_wins(db, world, statuses, expected):
+    c, _, _, put = world
+    assert put(**statuses)["status"] == expected
+    db.refresh(c)
+    assert c.status.value == expected
+
+
+def test_no_results_keep_current_status(db, world):
+    c, _, _, put = world
+    c.status = StatusEnum.warning
     db.commit()
-    return addon
+    out = put()
+    assert out["status"] == "warning" and out["contributors"] == []
 
 
-def _add_definition(db, *, check_type, cluster_id=None, affects=True):
-    d = DeepCheckDefinition(
-        cluster_id=cluster_id, check_type=check_type, name=f"def-{check_type}-{cluster_id}",
-        affects_cluster_status=affects,
-    )
-    db.add(d)
+def test_only_status_groups_count(db, world):
+    c, group, _, put = world
+    put(py="fail")
+    db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == c.id).update({"affects_status": False})
     db.commit()
-    return d
+    # 반영할 정기 실행이 없으면 「정기 점검」 그룹을 본다 — 이 항목은 거기 없다.
+    assert all(it.groups != [group] for it, _ in health.monitored(db, c.id))
 
 
-def _add_result(db, cluster_id, check_type, status: StatusEnum):
-    from datetime import datetime
-    r = DeepCheckResult(
-        cluster_id=cluster_id, check_type=check_type, status=status, checked_at=datetime.utcnow(),
-    )
-    db.add(r)
+def test_item_limited_to_other_cluster_is_ignored(db, world):
+    c, _, tag, put = world
+    db.query(InspectorItem).filter(InspectorItem.key == f"{tag}.py").update({"cluster_ids": [str(uuid.uuid4())]})
     db.commit()
-    return r
+    assert put(api1="pass", py="fail")["status"] == "healthy"
 
 
-class TestNoDailyLog:
-    def test_no_signals_defaults_healthy(self, db, cluster):
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "healthy"
-        assert out["contributors"] == []
-        db.refresh(cluster)
-        assert cluster.status == StatusEnum.healthy
-
-    def test_addon_only_critical_rolls_up_without_core_bundle(self, db, cluster):
-        _add_addon(db, cluster.id, status=StatusEnum.critical, suffix="a")
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "critical"
-        assert any(c["source_type"] == "addon" and c["status"] == "critical" for c in out["contributors"])
-
-
-class TestCoreBundlePendingFloor:
-    def test_pending_short_circuits_even_with_critical_addon(self, db, cluster):
-        _add_daily_log(db, cluster.id, StatusEnum.pending)
-        _add_addon(db, cluster.id, status=StatusEnum.critical, suffix="a")
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "pending"
-        assert len(out["contributors"]) == 1
-        assert out["contributors"][0]["source_type"] == "core_bundle"
-        db.refresh(cluster)
-        assert cluster.status == StatusEnum.pending
-
-    def test_healthy_core_bundle_lets_addon_drive_status(self, db, cluster):
-        _add_daily_log(db, cluster.id, StatusEnum.healthy)
-        _add_addon(db, cluster.id, status=StatusEnum.warning, suffix="a")
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "warning"
-
-
-class TestAddonPendingPromotion:
-    def test_individual_addon_pending_promotes_to_warning_not_critical(self, db, cluster):
-        _add_daily_log(db, cluster.id, StatusEnum.healthy)
-        _add_addon(db, cluster.id, status=StatusEnum.pending, suffix="a")
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "warning"
-
-
-class TestDeepCheckOptIn:
-    def test_affects_true_critical_rolls_up(self, db, cluster, check_type):
-        _add_daily_log(db, cluster.id, StatusEnum.healthy)
-        _add_definition(db, check_type=check_type, affects=True)
-        _add_result(db, cluster.id, check_type, StatusEnum.critical)
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "critical"
-        assert any(c["source_type"] == "deep_check" for c in out["contributors"])
-
-    def test_affects_false_critical_is_excluded(self, db, cluster, check_type):
-        _add_daily_log(db, cluster.id, StatusEnum.healthy)
-        _add_definition(db, check_type=check_type, affects=False)
-        _add_result(db, cluster.id, check_type, StatusEnum.critical)
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "healthy"
-        assert not any(c["source_type"] == "deep_check" for c in out["contributors"])
-
-    def test_pending_result_excluded_not_promoted(self, db, cluster, check_type):
-        """애드온과 달리 심층 점검의 개별 pending 은 warning 으로 승격되지 않고 그냥 빠진다."""
-        _add_daily_log(db, cluster.id, StatusEnum.healthy)
-        _add_definition(db, check_type=check_type, affects=True)
-        _add_result(db, cluster.id, check_type, StatusEnum.pending)
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "healthy"
-        assert not any(c["source_type"] == "deep_check" for c in out["contributors"])
-
-    def test_cluster_specific_definition_overrides_global(self, db, cluster, check_type):
-        _add_daily_log(db, cluster.id, StatusEnum.healthy)
-        _add_definition(db, check_type=check_type, cluster_id=None, affects=True)
-        _add_definition(db, check_type=check_type, cluster_id=cluster.id, affects=True)
-        _add_result(db, cluster.id, check_type, StatusEnum.warning)
-        out = svc.recompute(db, cluster.id)
-        deep_contributors = [c for c in out["contributors"] if c["source_type"] == "deep_check"]
-        assert len(deep_contributors) == 1  # 글로벌 정의가 중복으로 잡히지 않음
-        assert out["status"] == "warning"
-
-
-class TestPriority:
-    def test_critical_beats_warning(self, db, cluster):
-        _add_daily_log(db, cluster.id, StatusEnum.healthy)
-        _add_addon(db, cluster.id, status=StatusEnum.warning, suffix="w")
-        _add_addon(db, cluster.id, status=StatusEnum.critical, suffix="c")
-        out = svc.recompute(db, cluster.id)
-        assert out["status"] == "critical"
+def test_check_summary_lists_problems_first(db, world):
+    c, _, tag, put = world
+    put(api1="warn", api2="error", py="fail")
+    out = health.check_summary(db, c.id)
+    assert out["status"] == "critical" and out["total"] == 3
+    assert out["counts"] == {"healthy": 0, "warning": 1, "critical": 1, "none": 1}
+    assert [p["name"] for p in out["problems"]] == ["py", "api1"]
+    assert health.check_summary(db, c.id, skip_builtin="t.py")["status"] == "warning"

@@ -1,7 +1,6 @@
 """노드 인스펙터 점검 — ``node_inspector``.
 
-노드 인스펙터(K8S 허브 ▸ 점검 ▸ 노드 인스펙터)와 **같은 엔진**을 점검 매트릭스 cron·점검 항목 실행에서
-돌린다. SSH 접속 정보는 저장하지 않으므로 여기선 **K8S API·노드 에이전트 사실만** 읽고 SSH 검사는
+K8S 인스펙터 「노드」 탭과 **같은 엔진**을 인스펙터 항목 ``check.node_inspector`` 로 돌린다. SSH 접속 정보는 저장하지 않으므로 여기선 **K8S API·노드 에이전트 사실만** 읽고 SSH 검사는
 「해당 없음」이 된다(노드를 바꾸지 않는 조회형).
 
 실행 1회는 노드 인스펙터 실행 기록(``NodeInspectRun``, source ``matrix``)으로도 남아 인스펙터 탭 이력·직전 대비에
@@ -77,7 +76,7 @@ class NodeInspectorChecker(DeepCheckerBase):
             cluster = db.get(Cluster, ctx.cluster.id)
             if cluster is None:
                 return DeepCheckOutcome(status=StatusEnum.pending, message="클러스터를 찾을 수 없습니다.")
-            run = SVC.create_run(db, cluster, mode=mode, options=options, requested_by="점검 매트릭스",
+            run = SVC.create_run(db, cluster, mode=mode, options=options, requested_by="인스펙터",
                                  source="matrix")
             run_id = run.id
             with self._step("inspect", "노드 인스펙터 실행 (K8S API·에이전트 사실)") as st:
@@ -89,7 +88,8 @@ class NodeInspectorChecker(DeepCheckerBase):
             if run.status != "done":
                 return DeepCheckOutcome(status=StatusEnum.critical,
                                         message=f"노드 인스펙터 실행 실패 (#{run.seq}): {run.error or '사유 없음'}",
-                                        details={"run_id": str(run.id), "seq": run.seq, "problem_count": None})
+                                        details={"run_id": str(run.id), "seq": run.seq, "problem_count": None,
+                                                 "error": run.error or run.status})
             s = dict(run.summary or {})
             problems = [
                 {"check_id": f.get("check_id"), "status": f.get("status"), "message": f.get("message"),

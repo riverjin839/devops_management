@@ -7,6 +7,8 @@ from fastapi import HTTPException
 
 from app.models import Addon, Cluster
 from app.routers import clusters as clusters_router
+from app.services.inspector import schedule as inspector_schedule
+from app.models.inspector import InspectorSchedule
 from app.schemas import ClusterCreate
 
 
@@ -150,19 +152,15 @@ def test_create_cluster_registers_default_addons_and_saves_kubeconfig(monkeypatc
     monkeypatch.setattr(clusters_router, "_verify_cluster_connectivity", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(clusters_router, "_save_kubeconfig_content", lambda _cid, _content: "/tmp/saved.yaml")
 
-    health_checker_calls = []
-
-    class FakeHealthChecker:
-        def __init__(self, _db):
-            pass
-
-        def run_check(self, cluster_id):
-            health_checker_calls.append(cluster_id)
-
-    monkeypatch.setattr(clusters_router, "HealthChecker", FakeHealthChecker)
+    queued = []
+    monkeypatch.setattr(inspector_schedule, "seed", lambda _db: 0)
+    monkeypatch.setattr(inspector_schedule, "enqueue", lambda _db, _sch, **kw: queued.append(kw["trigger"]))
 
     db = MagicMock()
     db.query.return_value.filter.return_value.first.return_value = None
+    schedules = MagicMock()
+    default_query = db.query.return_value
+    db.query.side_effect = lambda m: schedules if m is InspectorSchedule else default_query
 
     def _flush_assign_id():
         for call in db.add.call_args_list:
@@ -188,7 +186,7 @@ def test_create_cluster_registers_default_addons_and_saves_kubeconfig(monkeypatc
     added_objects = [call.args[0] for call in db.add.call_args_list]
     addon_objects = [obj for obj in added_objects if isinstance(obj, Addon)]
     assert len(addon_objects) == len(clusters_router.DEFAULT_ADDONS)
-    assert len(health_checker_calls) == 1
+    assert queued == ["job"]
 
 
 def test_create_cluster_rejects_duplicate_name():
@@ -426,8 +424,8 @@ def test_create_cluster_accepts_valid_kubeconfig_path(monkeypatch, tmp_path):
     monkeypatch.setattr(clusters_router, "_verify_cluster_connectivity", lambda *_a, **_k: None)
     monkeypatch.setattr(clusters_router, "_collect_node_basics", lambda *_a, **_k: None)
     monkeypatch.setattr(clusters_router.audit_logger, "record", lambda *_a, **_k: None)
-    hc = MagicMock()
-    monkeypatch.setattr(clusters_router, "HealthChecker", lambda _db: hc)
+    monkeypatch.setattr(inspector_schedule, "seed", lambda _db: 0)
+    monkeypatch.setattr(inspector_schedule, "enqueue", lambda *_a, **_k: None)
     db = MagicMock()
     db.query.return_value.filter.return_value.first.return_value = None
     db.flush.side_effect = lambda: [

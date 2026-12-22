@@ -41,6 +41,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-271 온톨로지·기술 동향 삭제 (2026-12-19) | D-192 · D-193 · D-208 · D-212 (온톨로지 화면 보강) | `backend/app/main.py` `_run_migrations` 의 retired 테이블 DROP · CHANGELOG [Unreleased] |
 | D-262 기본 테마 `manager` (2026-12-11) | D-001 · D-134 의 「기본 테마」 서술 | `frontend/src/stores/themeStore.ts` `DEFAULT_THEME` · CHANGELOG 1.136.0 |
 | D-313 K8S 점검 = 인스펙터 (2026-12-22) | D-305 의 「점검도 지역 → 클러스터 순서로 들어간다」(점검 쪽만) | `docs/screens/inspect.md` |
+| D-319 인스펙터 정기 실행 (2026-12-22) | D-313 의 「자동 점검 엔진(check-matrix)은 남긴다」 | `docs/screens/manager-clusters-inspector.md` |
 | D-312 박스 입체감 (2026-12-22, 사용자 결정) | D-262 의 테마 모양 중 모서리 3px·그림자 없음 · D-309 의 「다크는 그림자 없음」 | `frontend/src/index.css` `html.manager` · `DESIGN_SYSTEM.md` §12.17 |
 | D-305 K8S 운영·점검 분리 (2026-12-22) | D-240 의 「클러스터 화면 하나에 모든 탭」 · D-259 의 홈 카드 5장 | `docs/screens/inspect.md` |
 | D-243 허브 레일 제거·k9s/노드 SSH 흡수 (2026-11-23) | D-240 의 「임베드 안 함」 | `DESIGN.md` D-243 행 |
@@ -372,3 +373,4 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-316 | 노드 [위험] 알림은 방해 금지 시간·하루 요약을 기다리지 않고 바로 보낸다 — 기본 켬, 사용자마다 끌 수 있다. K8S 이벤트 알림은 묶음·중복 제거가 없어 대상이 아니다 | 유효 | 2026-12-22 | `backend/app/services/user_notify_delivery.py` · `docs/screens/notifications.md` |
 | D-317 | K8S 인스펙터는 클러스터마다 한 번에 하나만 돈다 — 결과가 항목마다 한 행이라 함께 돌면 서로 덮어쓴다. 「중지」는 서버 실행을 멈추고, 일부 노드만 본 결과로는 판정하지 않는다(끝난 EXECUTOR 결과만 저장, 나머지는 직전 결과 유지) | 유효 | 2026-12-22 | `backend/app/services/run_control.py` · `docs/screens/manager-clusters-inspector.md` |
 | D-318 | K8S 인스펙터의 DAY3 는 **데일리 점검·클러스터 변경 작업처럼 주기적으로 하는 운영 작업** 그룹이다(전에는 「고도화 — 튜닝·자동화」). Cilium 운영 점검은 DAY3 와 「Cilium」 그룹에 함께 넣는다 | 유효 | 2026-12-22 | `docs/screens/manager-clusters-inspector.md` · `backend/app/services/inspector/catalog.py` |
+| D-319 | 정기 점검은 **K8S 인스펙터 정기 실행**이 맡는다 — (클러스터, 그룹)마다 cron 1개, 배치잡처럼 JOB 성공 여부와 이력을 남긴다. JOB 결과(성공·일부 수집 실패·실패)는 「점검이 제대로 돌았는가」이고 점검이 찾은 문제와 따로 보인다. 클러스터 상태·「점검」 칸·알림·AI 진단은 「상태 반영」을 켠 그룹의 최신 결과만 읽는다(수집 실패는 클러스터 문제로 세지 않는다). 옛 자동 점검 엔진(check-matrix)은 화면 확인 뒤 기록까지 지운다 — D-313 의 「엔진은 남긴다」를 대신한다 | 유효 | 2026-12-22 | `backend/app/services/inspector/{schedule,health,checks,migrate_checks}.py` · `docs/screens/manager-clusters-inspector.md` |

@@ -159,10 +159,10 @@ function GroupItems({ group, items, detail, canOperate, withHint, onAdd, onItem 
 }
 
 function GroupHistory({ clusterId, group, groups, items }: { clusterId: string; group: InspectorGroup; groups: InspectorGroup[]; items: InspectorItem[] }) {
-  const q = useInspectorRuns(clusterId, true, 200);
+  const q = useInspectorRuns(clusterId, { limit: 200, groupKey: group.key });
   if (q.isLoading) return <LoadingState compact />;
   if (q.isError) return <ErrorState compact error={q.error} onRetry={() => void q.refetch()} />;
-  const runs = (q.data ?? []).filter((h) => h.groupKeys.includes(group.key));
+  const runs = q.data ?? [];
   if (!runs.length) return <EmptyState compact title="실행 기록 없음" />;
   return <RunHistory clusterId={clusterId} runs={runs} items={items} names={Object.fromEntries(groups.map((g) => [g.key, g.name]))} />;
 }

@@ -1543,6 +1543,7 @@ def _run_migrations():
         _safe_add_column("node_inspect_runs", "heartbeat_at", "TIMESTAMP")
     if "inspector_runs" in inspector.get_table_names():
         _safe_create_index("ix_inspector_runs_cluster_started", "inspector_runs", "(cluster_id, started_at)")
+        _safe_add_column("inspector_runs", "trigger", "VARCHAR(16) NOT NULL DEFAULT 'manual'")
         _safe_add_column("inspector_runs", "cancel_requested", "BOOLEAN NOT NULL DEFAULT FALSE")
         _safe_add_column("inspector_runs", "heartbeat_at", "TIMESTAMP")
     # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
@@ -1567,6 +1568,17 @@ def _run_migrations():
         _safe_add_column("agent_messages", "feedback_note", "TEXT")
         _safe_add_column("agent_messages", "feedback_at", "TIMESTAMP")
     if "inspector_items" in inspector.get_table_names():
+        _safe_add_column("inspector_items", "cluster_ids", "JSONB NOT NULL DEFAULT '[]'::jsonb")
+        # 자동 점검 통합(2026-12) — 판정기 이름이 바뀐 기본 항목. 인증서는 스냅샷까지 읽는 등록 점검으로 바뀌었다.
+        _safe_exec(
+            "UPDATE inspector_items SET spec = jsonb_set(spec, '{builtin}', to_jsonb(CASE spec->>'builtin' "
+            "WHEN 'ops_check.summary' THEN 'inspector.summary' ELSE 'inspector.schedule' END::text)) "
+            "WHERE spec->>'builtin' IN ('ops_check.summary', 'check_matrix.cron')",
+            label="inspector_items rename builtin",
+        )
+        _safe_exec("DELETE FROM inspector_items WHERE spec->>'builtin' = 'checker.cert_expiry'",
+                   label="inspector_items drop old cert item")
+        _safe_exec("DELETE FROM inspector_results WHERE item_key = 'pep.cert'", label="inspector_results drop old cert item")
         # 알람 제거(2026-12) — 알람에 기대던 라이프사이클 판정기 항목(알람 설계·라우팅·미확인 위험 알람).
         _safe_exec(
             "DELETE FROM inspector_items WHERE key IN ('pep.alarm', 'pep.routing', 'pep.critical')",
@@ -2248,6 +2260,19 @@ def _seed_inspector_items():
         db.close()
 
 
+def _seed_inspector_schedules():
+    """옛 자동 점검 설정을 옮긴 뒤(한 번), 정기 실행이 없던 클러스터에 기본 주기를 넣는다."""
+    from app.services.inspector.migrate_checks import migrate
+    from app.services.inspector.schedule import seed
+
+    db = SessionLocal()
+    try:
+        migrate(db)
+        seed(db)
+    finally:
+        db.close()
+
+
 def _seed_assistant_skills():
     """DEVOPS AI ASSISTANT 기능 센터 기본 기능 — 없는 slug 만(운영자가 고치거나 지운 기능은 건드리지 않는다)."""
     from app.services.assistant.skills import seed_default_skills
@@ -2856,6 +2881,7 @@ async def lifespan(app: FastAPI):
             ("seed_node_metrics", _seed_node_metrics),
             ("seed_node_inspector_checks", _seed_node_inspector_checks),
             ("seed_inspector_items", _seed_inspector_items),
+            ("seed_inspector_schedules", _seed_inspector_schedules),
             ("seed_service_config_catalog", _seed_service_config_catalog),
             ("seed_lake_service_types", _seed_default_lake_service_types),
             ("seed_service_categories", _seed_default_service_categories),

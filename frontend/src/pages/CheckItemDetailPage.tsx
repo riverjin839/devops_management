@@ -29,7 +29,7 @@ import { TargetDuplicateBadge } from '@/components/platform-status/TargetDuplica
 import { CheckMatrixRunbookPanel } from '@/components/platform-status/CheckMatrixRunbookPanel';
 import { CheckMatrixRunList, CheckMatrixRunDetailView } from '@/components/platform-status/CheckMatrixRunLog';
 import { CheckMatrixHistoryPanel } from '@/components/platform-status/CheckMatrixHistoryPanel';
-import { CronInput } from '@/components/platform-status/CronInput';
+import { CronInput } from '@/components/common/CronInput';
 import { useRunFeedback } from '@/components/platform-status/useRunFeedback';
 import { fieldClass } from '@/components/ui/input';
 import { buttonVariants } from '@/components/ui/button';

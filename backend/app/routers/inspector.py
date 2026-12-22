@@ -3,11 +3,13 @@
 - 항목·그룹 편집은 operator 이상. Python 사용자 코드(``spec.source``)를 넣거나 고치는 것은 admin 만.
 - 실행기 설정은 admin. 실행·시험 실행은 operator(조회 전용 명령만 나간다 — 저장·실행 전에 같은 검사).
 - 경로의 ``cluster_id`` 는 마운트 의존성(``enforce_cluster_access``)이 read/operate 를 판정한다.
-- SSH 접속 정보는 실행 요청에만 — 실행 기록·감사·로그에 남기지 않는다.
+- SSH 접속 정보는 실행 요청에만 — 실행 기록·감사·로그에 남기지 않는다. 정기 실행용만 암호화해 저장하고 응답에는
+  저장 여부만 준다.
 """
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from typing import Any, Optional
 from uuid import UUID
 
@@ -15,18 +17,24 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_current_user, require_admin, require_operator
+from app.auth.deps import get_cluster_scope, get_current_user, require_admin, require_operator
 from app.database import get_db
 from app.models.cluster import Cluster
-from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun
+from app.models.inspector import InspectorGroup, InspectorItem, InspectorResult, InspectorRun, InspectorSchedule
 from app.models.user import User
 from app.routers.node_inspector import SshAuth, _creds
 from app.services import audit_logger, command_trace, run_control
+from app.services.cluster_access import ClusterScope
+from app.services.cluster_status_service import recompute
 from app.services.inspector import catalog as CAT
+from app.services.inspector import checks as CHK
 from app.services.inspector import evaluate as EV
 from app.services.inspector import executors as EX
+from app.services.inspector import health
+from app.services.inspector import schedule as SCH
 from app.services.inspector import service as svc
 from app.services.inspector import settings as ST
+from app.services.secret_box import encrypt
 from app.services.sse import Emit, stream_async_job
 
 router = APIRouter(prefix="/inspector", tags=["K8S Inspector"])
@@ -63,7 +71,7 @@ def meta(_: User = Depends(get_current_user)) -> dict[str, Any]:
 
     return {"areas": opts(CAT.AREAS), "executors": opts(CAT.EXECUTOR_LABEL), "parses": opts(EV.PARSES),
             "ops": opts(EV.OPS), "arg_parses": sorted(EV.ARG_PARSES), "no_expected_ops": sorted(EV.NO_EXPECTED_OPS),
-            "builtins": sorted(PROBES), "py_imports": sorted(EX.PY_IMPORTS),
+            "builtins": sorted(PROBES), "builtin_fields": CHK.field_specs(), "py_imports": sorted(EX.PY_IMPORTS),
             "ansible_modules": sorted(EX.ANSIBLE_MODULES)}
 
 
@@ -90,11 +98,12 @@ class ItemBody(BaseModel):
     groups: list[str] = Field(default_factory=list, max_length=20)
     hint: str = Field(default="", max_length=500)
     remediation: Optional[str] = Field(default=None, max_length=4000)
+    cluster_ids: list[UUID] = Field(default_factory=list, max_length=500)
     enabled: bool = True
 
 
 def _clean_spec(executor: str, spec: dict[str, Any]) -> dict[str, Any]:
-    keep = {"bash": ("command",), "ansible": ("tasks",), "python": ("builtin", "params", "source"),
+    keep = {"bash": ("command",), "ansible": ("tasks",), "python": ("builtin", "params", "cluster_params", "source"),
             "k8s_api": ("path", "name_path")}[executor]
     out = {k: spec[k] for k in keep if spec.get(k) not in (None, "")}
     for k in ("command", "tasks", "source"):
@@ -173,6 +182,7 @@ def _apply(it: InspectorItem, body: ItemBody, user: User) -> None:
     data = body.model_dump(exclude={"key"})
     data["spec"] = _clean_spec(body.executor, body.spec)
     data["groups"] = list(dict.fromkeys(body.groups))
+    data["cluster_ids"] = [str(c) for c in body.cluster_ids]
     data["node_glob"] = (body.node_glob or "").strip() or None
     for k, v in data.items():
         setattr(it, k, v)
@@ -337,6 +347,7 @@ def delete_group(key: str, request: Request, db: Session = Depends(get_db),
     if g.stage:
         raise HTTPException(status_code=409, detail="DAY 단계 그룹은 지울 수 없습니다 — 단계 전환 관문입니다.")
     _set_members(db, key, [])
+    db.query(InspectorSchedule).filter(InspectorSchedule.group_key == key).delete()
     db.delete(g)
     db.commit()
     audit_logger.record(db, action="inspector.group.delete", actor=user, target_type="inspector_group",
@@ -394,7 +405,7 @@ async def start_run(cluster_id: UUID, body: RunRequest, request: Request, db: Se
     """그룹(또는 고른 항목) 실행 — SSE(log·step·item·result). 조회 전용 명령만 나가므로 확인 없이 실행."""
     cluster = _cluster(db, cluster_id)
     try:
-        pool = svc.resolve(db, body.group_keys, body.item_keys)
+        pool = svc.resolve(db, cluster, body.group_keys, body.item_keys)
     except svc.InspectorError as e:
         raise _http(e) from None
     creds = _creds(body.ssh)
@@ -439,13 +450,19 @@ async def test_item(cluster_id: UUID, body: TestRequest, db: Session = Depends(g
 
 
 @router.get("/clusters/{cluster_id}/runs")
-def list_runs(cluster_id: UUID, limit: int = Query(default=30, ge=1, le=200), db: Session = Depends(get_db),
-              _: User = Depends(get_current_user)) -> dict[str, Any]:
+def list_runs(cluster_id: UUID, limit: int = Query(default=30, ge=1, le=200),
+              group_key: Optional[str] = Query(default=None, max_length=64),
+              jobs: bool = Query(default=False, description="정기 실행의 JOB 만(실행 탭에서 누른 것은 뺌)"),
+              db: Session = Depends(get_db), _: User = Depends(get_current_user)) -> dict[str, Any]:
     _cluster(db, cluster_id)
     run_control.close_stale(db, InspectorRun, cluster_id)
     db.commit()
-    rows = (db.query(InspectorRun).filter(InspectorRun.cluster_id == cluster_id)
-            .order_by(InspectorRun.started_at.desc()).limit(limit).all())
+    q = db.query(InspectorRun).options(*SCH.LIGHT).filter(InspectorRun.cluster_id == cluster_id)
+    if group_key:
+        q = q.filter(InspectorRun.group_keys.contains([group_key]))
+    if jobs:
+        q = q.filter(InspectorRun.trigger.in_(SCH.JOB_TRIGGERS))
+    rows = q.order_by(InspectorRun.started_at.desc()).limit(limit).all()
     return {"items": [svc.run_out(r, is_admin=False, detail=False) for r in rows]}
 
 
@@ -460,10 +477,104 @@ def cancel_run(cluster_id: UUID, run_id: UUID, request: Request, db: Session = D
                user: User = Depends(require_operator)) -> dict[str, Any]:
     """중지 요청 — 실행하는 쪽이 1초 안에 읽고 접속·프로세스를 끊는다. 이미 끝난 실행이면 그 상태를 돌려준다."""
     run = _run(db, cluster_id, run_id)
-    run_control.request_cancel(db, InspectorRun, run)
+    SCH.cancel(db, run)
     audit_logger.record(db, action="inspector.cancel", actor=user, target_type="cluster", target_id=str(cluster_id),
                         details={"run_id": str(run_id), "seq": run.seq}, request=request)
     return {"status": run.status}
+
+
+# ── 정기 실행 ─────────────────────────────────────────────────────────────────
+
+@router.get("/summary")
+def summary(db: Session = Depends(get_db), scope: ClusterScope = Depends(get_cluster_scope)) -> list[dict[str, Any]]:
+    """볼 수 있는 클러스터별 점검 상태 — 클러스터 아이콘·「점검」 칸의 원천."""
+    return [health.check_summary(db, cid) for (cid,) in db.query(Cluster.id) if scope.visible(cid)]
+
+
+@router.get("/schedules")
+def list_schedules(db: Session = Depends(get_db), scope: ClusterScope = Depends(get_cluster_scope)) -> dict[str, Any]:
+    """볼 수 있는 모든 클러스터의 정기 실행 — 설정·다음 실행·최근 JOB."""
+    clusters = [c for c in db.query(Cluster).order_by(Cluster.seq.asc(), Cluster.name.asc()) if scope.visible(c.id)]
+    return {"timezone": SCH.timezone_name(), "items": SCH.list_out(db, clusters)}
+
+
+class ScheduleBody(BaseModel):
+    cron: str = Field(min_length=1, max_length=120)
+    enabled: bool = True
+    affects_status: bool = True
+    # 비우면 저장된 접속 정보를 그대로 둔다.
+    ssh: Optional[SshAuth] = None
+    clear_ssh: bool = False
+
+
+def _schedule(db: Session, cluster_id: UUID, group_key: str) -> InspectorSchedule:
+    sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id,
+                                             InspectorSchedule.group_key == group_key).first()
+    if sch is None:
+        raise HTTPException(status_code=404, detail="정기 실행을 찾을 수 없습니다.")
+    return sch
+
+
+@router.put("/clusters/{cluster_id}/schedules/{group_key}")
+def put_schedule(cluster_id: UUID, group_key: str, body: ScheduleBody, request: Request, db: Session = Depends(get_db),
+                 user: User = Depends(require_operator)) -> dict[str, Any]:
+    cluster = _cluster(db, cluster_id)
+    if db.get(InspectorGroup, group_key) is None:
+        raise HTTPException(status_code=404, detail="그룹을 찾을 수 없습니다.")
+    cron = " ".join(body.cron.split())
+    try:
+        SCH.validate_cron(cron)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from None
+    creds = _creds(body.ssh)
+    sch = db.query(InspectorSchedule).filter(InspectorSchedule.cluster_id == cluster_id,
+                                             InspectorSchedule.group_key == group_key).first()
+    if sch is None:
+        sch = InspectorSchedule(cluster_id=cluster_id, group_key=group_key, enabled=False)
+        db.add(sch)
+    # 새 주기·다시 켠 스케줄은 지난 시각을 따라잡아 바로 돌지 않게 지금을 기준점으로 삼는다.
+    if sch.cron != cron or (body.enabled and not sch.enabled):
+        sch.last_run_at = datetime.utcnow()
+        sch.last_note = None
+    sch.cron, sch.enabled, sch.affects_status, sch.updated_by = cron, body.enabled, body.affects_status, user.username
+    if creds or body.clear_ssh:
+        sch.encrypted_password = encrypt(creds.password) if creds else None
+        sch.encrypted_private_key = encrypt(creds.private_key) if creds else None
+        sch.ssh_username = creds.username if creds else None
+        sch.ssh_port = creds.port if creds else 22
+        sch.use_sudo = creds.use_sudo if creds else True
+    db.commit()
+    recompute(db, cluster_id)
+    audit_logger.record(db, action="inspector.schedule.update", actor=user, target_type="cluster",
+                        target_id=str(cluster_id), request=request,
+                        details={"group": group_key, "cron": cron, "enabled": body.enabled,
+                                 "ssh": "changed" if creds else "cleared" if body.clear_ssh else "kept"})
+    return {"schedule": SCH.schedule_out(db, sch, cluster, db.get(InspectorGroup, group_key), CAT.load_items(db))}
+
+
+@router.delete("/clusters/{cluster_id}/schedules/{group_key}")
+def delete_schedule(cluster_id: UUID, group_key: str, request: Request, db: Session = Depends(get_db),
+                    user: User = Depends(require_operator)) -> dict[str, Any]:
+    """정기 실행만 지운다 — 실행 이력은 남는다."""
+    db.delete(_schedule(db, cluster_id, group_key))
+    db.commit()
+    recompute(db, cluster_id)
+    audit_logger.record(db, action="inspector.schedule.delete", actor=user, target_type="cluster",
+                        target_id=str(cluster_id), details={"group": group_key}, request=request)
+    return {"ok": True}
+
+
+@router.post("/clusters/{cluster_id}/schedules/{group_key}/run")
+def run_schedule(cluster_id: UUID, group_key: str, request: Request, db: Session = Depends(get_db),
+                 user: User = Depends(require_operator)) -> dict[str, Any]:
+    """저장된 설정으로 지금 한 번 — 정기 실행과 같은 작업자·접속 정보를 쓴다."""
+    try:
+        run = SCH.enqueue(db, _schedule(db, cluster_id, group_key), trigger="job", requested_by=user.username)
+    except svc.InspectorError as e:
+        raise _http(e) from None
+    audit_logger.record(db, action="inspector.schedule.run", actor=user, target_type="cluster",
+                        target_id=str(cluster_id), details={"group": group_key, "seq": run.seq}, request=request)
+    return {"run": svc.run_out(run, is_admin=False, detail=False)}
 
 
 class AdvanceRequest(BaseModel):

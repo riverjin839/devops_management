@@ -854,7 +854,7 @@ def test_check_test_run_streams_result_without_saving(db, cluster, client_for, f
     assert v["command_reasons"]
 
 
-# ── PR 5: 점검 매트릭스 체커·점검 항목 카탈로그 연동 ──────────────────────────────
+# ── 인스펙터 항목 check.node_inspector 연동 ──────────────────────────────
 
 def test_checker_verdict_mapping():
     from app.models import StatusEnum
@@ -895,7 +895,7 @@ def test_checker_runs_engine_without_ssh_and_records_matrix_run(db, cluster, fak
     assert any(p["check_id"] == "ver.runtime" for p in d["problems"])
     db.expire_all()
     run = db.get(NodeInspectRun, uuid.UUID(d["run_id"]))
-    assert run.source == "matrix" and run.status == "done" and run.requested_by == "점검 매트릭스"
+    assert run.source == "matrix" and run.status == "done" and run.requested_by == "인스펙터"
     # SSH 검사는 접속 정보가 없으므로 해당 없음
     ssh_rows = [f for f in run.findings if "ssh" in (next((c for c in run.checks_snapshot if c["check_id"] == f["check_id"]),
                                                            {}).get("sources") or [])]

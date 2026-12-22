@@ -239,6 +239,33 @@ def notify_for_check_log(db: Session, daily_check_log_id: UUID | str) -> list[No
     return sent_logs
 
 
+def notify_for_inspector_run(db: Session, run: Any) -> list[NotificationLog]:
+    """인스펙터 정기 실행 결과 — 실패·경고·JOB 실패를 심각도가 맞는 채널로 보낸다."""
+    from app.models.inspector import InspectorItem
+    from app.services.inspector.service import job_status
+
+    job = job_status(run)
+    counts = run.summary or {}
+    level = "critical" if job == "failed" or counts.get("fail") else "warning" if job == "partial" or counts.get("warn") else "healthy"
+    if level == "healthy":
+        return []
+    cluster = db.get(Cluster, run.cluster_id)
+    titles = dict(db.query(InspectorItem.key, InspectorItem.title).all())
+    lines = [f"클러스터: {cluster.name}", f"그룹: {', '.join(run.group_keys)} · 실행 #{run.seq}",
+             f"실패 {counts.get('fail', 0)} · 경고 {counts.get('warn', 0)} · 수집 실패 {counts.get('error', 0)}"
+             f" · 통과 {counts.get('pass', 0) + counts.get('na', 0)}"]
+    if run.error:
+        lines.append(f"JOB 실패: {run.error}")
+    label = {"fail": "실패", "warn": "경고", "error": "수집 실패"}
+    for st in label:
+        lines += [f"- [{label[st]}] {titles.get(r['key'], r['key'])}: {r['value'][:200]}"
+                  for r in run.results or [] if r["status"] == st]
+    subject = f"[{level.upper()}] {cluster.name} 정기 점검"
+    channels = db.query(NotificationChannel).filter(NotificationChannel.enabled.is_(True)).all()
+    return [send_via_channel(db, ch, subject, "\n".join(lines)) for ch in channels
+            if ch.cluster_id in (None, run.cluster_id) and _rank(ch.min_severity) <= _rank(level)]
+
+
 def _format_msgs(msgs: Any) -> str:
     if msgs is None:
         return ""

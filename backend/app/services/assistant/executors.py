@@ -429,22 +429,17 @@ def _since(args: dict, default_hours: int = 24) -> datetime:
 
 
 def check_results(ctx: Ctx, args: dict) -> ToolOutcome:
-    from app.models.check_matrix import CheckMatrixItem, CheckMatrixResult
+    from app.models.inspector import InspectorItem, InspectorResult
 
     c = ctx.cluster(args.get("cluster"))
-    rows = (ctx.db.query(CheckMatrixResult, CheckMatrixItem.name)
-            .join(CheckMatrixItem, CheckMatrixItem.id == CheckMatrixResult.item_id)
-            .filter(CheckMatrixResult.cluster_id == c.id).all())
+    rows = (ctx.db.query(InspectorResult, InspectorItem.title)
+            .join(InspectorItem, InspectorItem.key == InspectorResult.item_key)
+            .filter(InspectorResult.cluster_id == c.id).all())
     item = (args.get("item") or "").strip().lower()
     if item:
-        rows = [r for r in rows if item in (r[1] or "").lower()]
-
-    def _st(r: Any) -> str:
-        return getattr(r.status, "value", str(r.status))
-
-    bad = [r for r in rows if _st(r[0]) not in ("healthy", "pending")]
-    lines = [f"{_st(r)}  {n}  value={r.value}  {r.checked_at.strftime('%m-%d %H:%M') if r.checked_at else '-'}  {(r.message or '')[:200]}"
-             for r, n in bad[:MAX_ROWS]]
+        rows = [r for r in rows if item in r[1].lower()]
+    bad = [(r, t) for r, t in rows if r.status not in ("pass", "na")]
+    lines = [f"{r.status}  {t}  {r.checked_at:%m-%d %H:%M}  {(r.value or '')[:200]}" for r, t in bad[:MAX_ROWS]]
     lines.append(f"정상 {len(rows) - len(bad)}개 (생략)")
     return ToolOutcome("ok", f"이상 {len(bad)} / 전체 {len(rows)}", _clip("\n".join(lines)), f"{c.name} 점검 결과", "")
 

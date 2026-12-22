@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
 import { ChartPanel, ManagerAppDialog } from '@/components/manager';
 import { LevelSr } from '@/components/manager/badges';
-import { cn } from '@/lib/utils';
+import { cn, parseUTC } from '@/lib/utils';
 import { AppLine, OkFold, ServiceLine } from '@/components/manager/ManagerLines';
 import { ManagerOsCard } from '@/components/manager/ManagerOsCard';
 import { collectIssues, LEVEL_TEXT } from '@/components/manager/shared';
@@ -95,7 +95,7 @@ function ChecksCard({ c }: { c: ManagerCluster }) {
       ) : probs.map((p) => (
         <div key={p.name} className={ROW}>
           <span className={cn('truncate', p.status === 'critical' ? 'text-status-critical' : 'text-status-warning')} title={p.message ?? p.name}>{p.name}</span>
-          <span className={COUNT}>{p.lastRunAt ? new Date(p.lastRunAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</span>
+          <span className={COUNT}>{p.checkedAt ? parseUTC(p.checkedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}</span>
         </div>
       ))}
       <Link to={clusterHref(c.id, 'inspector')} className={MORE}><ListChecks className="h-3.5 w-3.5" aria-hidden="true" />점검 항목<ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /></Link>

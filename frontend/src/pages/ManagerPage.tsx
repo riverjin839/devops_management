@@ -12,12 +12,10 @@ import { PageShell } from '@/components/common/PageShell';
 import { PageTabs } from '@/components/common/PageTabs';
 import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
-import { useCheckMatrixGrid } from '@/hooks/useCheckMatrix';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
 import { useZones } from '@/hooks/useZones';
 import type { ManagerCluster } from '@/types';
 import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerNicTab, ZoneSheet, type ZoneStat } from '@/components/manager';
-import { checkCell, worse } from '@/components/manager/checkCell';
 import { BTN_ICON } from '@/components/manager/shared';
 
 type Tab = 'status' | 'config' | 'nic' | 'ai' | 'devops';
@@ -31,16 +29,12 @@ export function ManagerPage() {
   const q = useManagerOverview();
   const clusters = q.data?.clusters ?? NO_CLUSTERS;
   const { groups, step, scoped } = useZones(clusters);
-  const { data: grid } = useCheckMatrixGrid();
-  const zoneStat = (list: ManagerCluster[]): ZoneStat => {
-    const level = (c: ManagerCluster) => worse(c.level, checkCell(c, grid).level);
-    return {
-      bad: list.filter((c) => level(c) === 'critical').length,
-      warn: list.filter((c) => level(c) === 'warning').length,
-      problems: list.filter((c) => level(c) !== 'ok').map((c) => c.name),
-      nodes: list.reduce((n, c) => n + (c.nodeCount ?? 0), 0),
-    };
-  };
+  const zoneStat = (list: ManagerCluster[]): ZoneStat => ({
+    bad: list.filter((c) => c.level === 'critical').length,
+    warn: list.filter((c) => c.level === 'warning').length,
+    problems: list.filter((c) => c.level !== 'ok').map((c) => c.name),
+    nodes: list.reduce((n, c) => n + (c.nodeCount ?? 0), 0),
+  });
   const [params, setParams] = useSearchParams();
   const urlTab = params.get('tab') as Tab | null;
   const [tab, setTabState] = useState<Tab>(urlTab && TAB_IDS.includes(urlTab) ? urlTab : 'status');

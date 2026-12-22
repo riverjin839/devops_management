@@ -32,45 +32,27 @@ def test_context_collector_without_db_or_cluster_is_noop():
     assert state.context == {"cluster_name": "preset"}
 
 
-def test_context_collector_fills_from_latest_daily_check_log(monkeypatch):
-    cluster = NS(id="c1", name="prod-a", status=NS(value="healthy"))
-    log = NS(
-        ready_nodes=3,
-        total_nodes=3,
-        error_messages=["oom on node-2"],
-        overall_status=NS(value="warning"),
-        api_server_status=NS(value="healthy"),
-        checked_at="2026-07-06T09:00:00",
-    )
+def _collect(monkeypatch, summary, status):
+    from app.services.inspector import health
 
-    db = MagicMock()
-    query = db.query.return_value
-    query.filter.return_value = query
-    query.order_by.return_value = query
-    query.first.return_value = log
-
+    monkeypatch.setattr(health, "check_summary", lambda _db, _cid: summary)
     state = AgentState(query="q")
-    ContextCollectorNode(db=db, cluster=cluster).run(state)
-
-    assert state.context["cluster_name"] == "prod-a"
-    assert state.context["cluster_status"] == "healthy"
-    assert state.context["node_status"] == "3/3 Ready"
-    assert state.context["error_messages"] == ["oom on node-2"]
-    assert "overall=warning" in state.context["extra"]
+    ContextCollectorNode(db=MagicMock(), cluster=NS(id="c1", name="prod-a", status=status)).run(state)
+    return state.context
 
 
-def test_context_collector_handles_no_daily_check_log(monkeypatch):
-    cluster = NS(id="c1", name="prod-a", status="healthy")
-    db = MagicMock()
-    query = db.query.return_value
-    query.filter.return_value = query
-    query.order_by.return_value = query
-    query.first.return_value = None
+def test_context_collector_fills_from_inspector_summary(monkeypatch):
+    ctx = _collect(monkeypatch, {
+        "status": "critical", "counts": {"healthy": 3, "warning": 0, "critical": 1, "none": 0},
+        "problems": [{"name": "OOM·Evicted", "message": "OOMKilled 5건"}]}, NS(value="healthy"))
+    assert ctx["cluster_name"] == "prod-a" and ctx["cluster_status"] == "healthy"
+    assert ctx["error_messages"] == ["OOM·Evicted: OOMKilled 5건"]
+    assert "실패 1" in ctx["extra"]
 
-    state = AgentState(query="q")
-    ContextCollectorNode(db=db, cluster=cluster).run(state)
 
-    assert "최근 일일점검 기록 없음" in state.context["extra"]
+def test_context_collector_handles_no_results(monkeypatch):
+    ctx = _collect(monkeypatch, {"status": "none", "counts": {}, "problems": []}, "healthy")
+    assert "정기 점검 기록 없음" in ctx["extra"]
 
 
 def test_context_collector_failure_is_caught_by_safe_run():

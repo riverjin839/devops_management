@@ -68,7 +68,7 @@ const mgrCluster = (c: Cluster, level: ManagerCluster['level'], problems: string
   },
   checks: {
     level, status: level === 'ok' ? 'healthy' : level, critical: level === 'critical' ? 1 : 0, warning: level === 'warning' ? 2 : 0, total: 18,
-    problems: problems.map((p) => ({ name: p, status: level, lastRunAt: T })),
+    problems: problems.map((p) => ({ key: p, name: p, message: '', status: level === 'critical' ? 'critical' as const : 'warning' as const, checkedAt: T })),
   },
   configIssues: 0,
 });
@@ -83,7 +83,7 @@ const managerOverview: ManagerOverview = {
 const managerDevops = { kinds: [], items: [], settings: {} } as unknown as ManagerDevopsList;
 const managerCharts: ManagerCharts = { range: '1h', step: '60s', charts: [], offline: [] };
 
-const opsSummary: ClusterCheckSummary[] = [
+const checkSummary: ClusterCheckSummary[] = [
   { clusterId: PROD, status: 'warning', counts: { healthy: 16, warning: 2, critical: 0, none: 0 }, total: 18, problems: [] },
   { clusterId: STG, status: 'healthy', counts: { healthy: 18, warning: 0, critical: 0, none: 0 }, total: 18, problems: [] },
   { clusterId: DEV, status: 'critical', counts: { healthy: 15, warning: 2, critical: 1, none: 0 }, total: 18, problems: [] },
@@ -307,7 +307,7 @@ export const FIXTURES: Record<string, unknown> = {
   'GET /api/v1/lifecycle/overview': inspectOverview,
   'GET /api/v1/manager/devops': managerDevops,
   'GET /api/v1/manager/charts': managerCharts,
-  'GET /api/v1/ops-checks/summary': opsSummary,
+  'GET /api/v1/inspector/summary': checkSummary,
   [`GET /api/v1/k8s/${PROD}/allocation/nodes`]: allocNodes,
   [`GET /api/v1/k8s/${PROD}/allocation/namespaces`]: allocNamespaces,
   [`GET /api/v1/k8s/${PROD}/allocation/pods-summary`]: podsSummary,

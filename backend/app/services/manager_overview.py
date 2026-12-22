@@ -105,21 +105,12 @@ def _inspector(db: Session, cluster: Cluster) -> Optional[dict[str, Any]]:
 
 
 def _checks(db: Session, cluster: Cluster) -> dict[str, Any]:
-    from app.services.ops_check_service import OpsCheckService
+    from app.services.inspector.health import check_summary
 
-    try:
-        s = OpsCheckService(db).summarize(cluster.id)
-    except Exception as exc:  # noqa: BLE001
-        db.rollback()
-        return {"level": "ok", "status": "none", "critical": 0, "warning": 0, "total": 0, "problems": [],
-                "error": str(exc)[:160]}
-    counts = s.get("counts") or {}
+    s = check_summary(db, cluster.id)
     return {
-        "level": _check_level(s.get("status") or "none"), "status": s.get("status") or "none",
-        "critical": int(counts.get("critical") or 0), "warning": int(counts.get("warning") or 0),
-        "total": int(s.get("total") or 0),
-        "problems": [{"name": p.get("name"), "status": p.get("status"), "message": p.get("message"),
-                      "last_run_at": p.get("last_run_at")} for p in (s.get("problems") or [])[:10]],
+        "level": _check_level(s["status"]), "status": s["status"], "critical": s["counts"]["critical"],
+        "warning": s["counts"]["warning"], "total": s["total"], "problems": s["problems"][:10],
     }
 
 

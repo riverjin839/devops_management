@@ -6911,20 +6911,20 @@ export interface SignupRequestList {
 
 // ── 클러스터 점검 상태 요약 (/ops-checks/summary) — K8s 허브 점검 탭 결과가 원천 ──
 /** 점검 소스 — deep_check / addon / batch_job / playbook */
-export type OpsCheckSource = 'deep_check' | 'addon' | 'batch_job' | 'playbook';
 export type ClusterCheckLevel = 'healthy' | 'warning' | 'critical' | 'none';
 
 export interface ClusterCheckProblem {
-  source: OpsCheckSource;
-  itemRefId: string;
+  /** 점검 항목 key. */
+  key: string;
   name: string;
   status: 'warning' | 'critical';
-  lastRunAt: string | null;
+  message: string;
+  checkedAt: string | null;
 }
 
 export interface ClusterCheckSummary {
   clusterId: string;
-  /** 점검 탭 항목 마지막 결과 중 가장 나쁜 값. 결과가 없으면 `none`. */
+  /** 정기 실행 그룹 최근 결과 중 가장 나쁜 값. 결과가 없으면 `none`. */
   status: ClusterCheckLevel;
   counts: Record<ClusterCheckLevel, number>;
   total: number;
@@ -7394,7 +7394,7 @@ export interface ManagerCluster {
     critical: number;
     warning: number;
     total: number;
-    problems: { name: string; status: string; message?: string | null; lastRunAt?: string | null }[];
+    problems: ClusterCheckProblem[];
   };
   /** items = 위험 먼저·최근 순 상위 20건(전체 수는 critical + warning) */
   configIssues: number;
@@ -7698,7 +7698,7 @@ export interface ManagerGrafanaInspect {
 // ── K8S LLM OPS / LLM 위키 ──────────────────────────────────────────────────
 export type LlmOpsSeverity = 'critical' | 'warning' | 'info';
 export type LlmOpsFindingState = 'open' | 'acked' | 'resolved' | 'dismissed';
-export type LlmOpsSourceKey = 'matrix' | 'deep' | 'node' | 'inspector';
+export type LlmOpsSourceKey = 'inspector' | 'node';
 
 export interface LlmOpsGuideStep {
   /** 서버가 명령 문자열로 다시 정한 값 — check(읽기 전용) | change(변경, 실행 버튼 없음·콘솔 이동만). */
@@ -7781,7 +7781,7 @@ export interface LlmOpsReport {
     status: string;
     clusters: number;
     issues: LlmOpsIssueCounts;
-    matrix: Record<string, number>;
+    checks: Record<string, number>;
     perCluster: { clusterId: string; clusterName: string; status: string; issues: LlmOpsIssueCounts }[];
   };
   narrative?: { summary?: string; recommendations?: string[] };
@@ -8071,15 +8071,21 @@ export interface InspectorMeta {
   argParses: string[];
   noExpectedOps: string[];
   builtins: string[];
+  /** 내장 판정기 기준 값 입력 칸 — 없는 판정기는 JSON 으로 고친다. */
+  builtinFields: InspectorBuiltinFields[];
   pyImports: string[];
   ansibleModules: string[];
 }
+export interface InspectorField { name: string; type: 'int' | 'float' | 'string' | 'boolean' | 'list'; label: string; default: unknown; help: string | null }
+export interface InspectorBuiltinFields { key: string; label: string; fields: InspectorField[] }
 /** 실행기별 명령 — bash `command` · ansible `tasks`(YAML) · python `builtin`+`params` | `source` · k8s_api `path`+`namePath`. */
 export interface InspectorSpec {
   command?: string;
   tasks?: string;
   builtin?: string;
   params?: Record<string, unknown>;
+  /** 이 클러스터만 다른 기준 값 — 공통 값 위에 덮는다. */
+  clusterParams?: { clusterId: string; params: Record<string, unknown> }[];
   source?: string;
   path?: string;
   namePath?: string;
@@ -8101,6 +8107,8 @@ export interface InspectorItemInput {
   hint: string;
   remediation: string | null;
   enabled: boolean;
+  /** 비우면 모든 클러스터. */
+  clusterIds: string[];
 }
 export interface InspectorItem extends InspectorItemInput {
   key: string;
@@ -8139,11 +8147,18 @@ export interface InspectorGroupStats extends InspectorGroup {
   warns: { key: string; title: string; status: string }[];
 }
 export interface InspectorStep { name: InspectorExecutor; label: string; status: 'pending' | 'running' | 'done' | 'failed'; done: number; total: number }
+/** JOB 이 제대로 돌았는가(점검 판정과 별개) — partial 은 결과를 못 모은 항목이 있음. */
+export type InspectorJobStatus = 'queued' | 'running' | 'done' | 'partial' | 'failed' | 'cancelled';
 export interface InspectorRun {
   id: string;
   seq: number;
   groupKeys: string[];
-  status: 'running' | 'done' | 'failed' | 'cancelled';
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
+  jobStatus: InspectorJobStatus;
+  /** manual 실행 탭 · schedule 주기 · job 정기 실행의 「지금 실행」. */
+  trigger: 'manual' | 'schedule' | 'job';
+  /** SSH 접속 정보가 없어 뺀 항목 수. */
+  skippedSsh: number;
   summary: Partial<Record<InspectorStatus, number>>;
   requestedBy: string | null;
   startedAt: string | null;
@@ -8170,6 +8185,19 @@ export interface InspectorExecutorInfo {
   items: number;
 }
 export interface InspectorSshAuth { username: string; port: number; password?: string; privateKey?: string; useSudo: boolean }
+export interface InspectorSchedule {
+  id: string; clusterId: string; clusterName: string; groupKey: string; groupName: string;
+  cron: string; enabled: boolean; affectsStatus: boolean;
+  itemCount: number; sshItemCount: number;
+  ssh: { saved: 'password' | 'key' | null; username: string | null; port: number; useSudo: boolean };
+  nextRunAt: string | null;
+  /** 직전 판단 — 「대기」·「실행」·「건너뜀 — 사유」·「cron 오류」. */
+  lastNote: string | null;
+  updatedBy: string | null;
+  /** 최근 JOB — 최신부터. */
+  recent: InspectorRun[];
+}
+export interface InspectorScheduleInput { cron: string; enabled: boolean; affectsStatus: boolean; ssh?: InspectorSshAuth | null; clearSsh?: boolean }
 export interface InspectorTestResult {
   status: InspectorStatus;
   value: string;
