@@ -63,7 +63,7 @@ export function SkillFeedbackList({ skill, days, onClose }: { skill: AssistantSk
                 const isOpen = open === r.messageId;
                 return (
                   <Fragment key={r.messageId}>
-                    <tr className="hover:bg-secondary/40">
+                    <tr className="hover:bg-row-hover">
                       <td className={SHEET_TD}>
                         <button type="button" onClick={() => setOpen(isOpen ? null : r.messageId)} aria-expanded={isOpen}
                           title={isOpen ? '접기' : '답 보기'} aria-label={isOpen ? '접기' : '답 보기'}

@@ -9,10 +9,11 @@ import type { RegistryFileRow, RegistryHostEntry, RegistryHostForm, RegistryHost
 import { emptyForm, emptyHost, lineDiff, renderHostsToml } from './registryToml';
 import { entryText, type RegistryDraft } from './useRegistryDraft';
 import { fieldClass } from '@/components/ui/input';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
 
 const INPUT = cn(fieldClass, 'w-full h-7 px-2.5 text-sm font-mono disabled:bg-secondary disabled:cursor-not-allowed');
-const TH = 'text-left px-2 py-1.5 text-xs font-semibold text-foreground border-b border-border whitespace-nowrap';
+const TH = `px-2 py-1.5 whitespace-nowrap ${SHEET_HEAD}`;
 const TD = 'px-2 py-1.5 border-b border-border align-top text-xs';
 const CAPS = ['pull', 'resolve', 'push'] as const;
 const KIND_LABEL: Record<RegistryFileRow['kind'], string> = {

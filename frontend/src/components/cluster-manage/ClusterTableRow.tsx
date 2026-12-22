@@ -142,7 +142,7 @@ export function ClusterTableRow({ cluster, onEdit, onDelete, deletingId, overlap
     <tr
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}
-      className="border-b border-border transition-colors group/row hover:bg-secondary/40"
+      className="border-b border-border transition-colors group/row hover:bg-row-hover"
     >
       {colVisible('status') && (
       <td className="px-3 py-1.5 overflow-hidden">

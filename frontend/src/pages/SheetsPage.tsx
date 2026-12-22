@@ -138,7 +138,7 @@ export function SheetsPage() {
               </thead>
               <tbody>
                 {rows.map((d) => (
-                  <tr key={d.id} className="border-b border-border last:border-b-0 hover:bg-secondary/50">
+                  <tr key={d.id} className="border-b border-border last:border-b-0 hover:bg-row-hover">
                     <td className="px-4 py-2">
                       <Link to={`/sheets/${d.id}`} className="text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{d.title}</Link>
                     </td>

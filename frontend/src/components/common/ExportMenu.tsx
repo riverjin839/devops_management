@@ -65,7 +65,7 @@ export function ExportMenu({ targetRef, filenameBase, disabled }: ExportMenuProp
             <button
               key={fmt}
               onClick={() => run(fmt)}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-muted/40 text-left"
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-secondary text-left"
             >
               <Icon className="w-3.5 h-3.5 text-muted-foreground" /> {label}
             </button>

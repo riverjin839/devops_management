@@ -393,7 +393,7 @@ export function BindingPanel({
               {rows.map((b) => (
                 <tr
                   key={`${b.kind}:${b.namespace ?? '—'}:${b.name}`}
-                  className="border-t border-border hover:bg-secondary/60"
+                  className="border-t border-border hover:bg-row-hover"
                 >
                   <td className="px-3 py-2">
                     <Tag>{b.kind}</Tag>

@@ -14,6 +14,7 @@ import { nextSort, paginate, useTableSort } from './tableSort';
 import type { SortState } from './tableSort';
 import { WorkloadsDrill } from './drilldown';
 import type { AllocDetailTarget } from './AllocDetailDialog';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { allocPhaseText } from './effUtils';
 
 const NS_ACCESSORS: Record<string, (r: AllocNamespaceRow) => number | string | null> = {
@@ -91,9 +92,9 @@ export function NamespacesView({ clusterId, clusterName, onOpenDetail }: {
       <>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead className="bg-muted/20 text-left text-xs text-foreground font-semibold">
+            <thead>
               <tr>
-                <th className="px-1.5 py-0.5 border border-border font-medium w-7"><span className="sr-only">펼치기</span></th>
+                <th className={`w-7 border px-1.5 py-0.5 ${SHEET_HEAD}`}><span className="sr-only">펼치기</span></th>
                 <SortableTh label="네임스페이스" k="namespace" sort={sort} onSort={onSort} />
                 <SortableTh label="파드" k="podCount" sort={sort} onSort={onSort} align="right" />
                 <SortableTh label="워크로드" k="workloadCount" sort={sort} onSort={onSort} align="right" />
@@ -170,7 +171,7 @@ const NsRow = memo(function NsRow({ ns, clusterId, open, onToggle, onRefresh, re
     <Fragment>
       {/* 행 클릭(마우스 편의) = 펼치기. 키보드·스크린리더는 첫 칸의 펼치기 버튼을 쓴다 — 행 자체를 버튼으로 만들면
           안에 든 상세·다시 집계 버튼과 대화형 요소가 중첩된다. */}
-      <tr className="border-t border-border hover:bg-muted/10 cursor-pointer" onClick={() => onToggle(ns.namespace)}>
+      <tr className="border-t border-border hover:bg-row-hover cursor-pointer" onClick={() => onToggle(ns.namespace)}>
         <td className="px-1.5 py-0.5 border border-border text-muted-foreground">
           <button type="button" onClick={(e) => { e.stopPropagation(); onToggle(ns.namespace); }}
             aria-expanded={open} aria-label={`${ns.namespace} 워크로드 ${open ? '접기' : '펼치기'}`}

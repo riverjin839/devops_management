@@ -219,7 +219,7 @@ export function ImageDistributeDialog({
       <div className="absolute inset-0 bg-black/50" onClick={() => !runMut.isPending && onClose()} />
       <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-3xl mx-4 max-h-[92vh] overflow-hidden flex flex-col">
         {/* 헤더 */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-muted/30">
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-border bg-surface-container-high">
           <div className="flex-1 min-w-0">
             <h2 id={f('title')} className="text-sm font-semibold flex items-center gap-1.5">
               <Send className="w-4 h-4 text-muted-foreground flex-shrink-0" aria-hidden />
@@ -425,7 +425,7 @@ export function ImageDistributeDialog({
           {/* 결과 */}
           {result && (
             <div className="border border-border rounded-xl overflow-hidden">
-              <div className="flex items-center gap-2 px-3 py-2 bg-muted/30 border-b border-border flex-wrap">
+              <div className="flex items-center gap-2 px-3 py-2 bg-surface-container-high border-b border-border flex-wrap">
                 <span className="text-sm font-semibold">배포 결과</span>
                 <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground border border-border">성공 {result.okCount}</span>
                 {/* 0 은 중립(§12.12-2) — 실패가 있을 때만 상태색. */}
@@ -521,7 +521,7 @@ function ResultRow({ r }: { r: BulkExecResultItem }) {
   const Icon = meta.icon;
   return (
     <>
-      <tr className="border-t border-border align-top hover:bg-muted/10">
+      <tr className="border-t border-border align-top hover:bg-row-hover">
         <td className="px-2 py-1.5">
           <button type="button" onClick={() => setOpen((v) => !v)} className="p-0.5 rounded-xl text-muted-foreground hover:text-foreground"
             aria-expanded={open} aria-label={`${r.name || r.host} 출력 ${open ? '접기' : '펼치기'}`}>

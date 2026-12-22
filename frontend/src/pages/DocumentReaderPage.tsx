@@ -69,7 +69,7 @@ function RelatedPanel({ kind, id }: { kind: string; id: string }) {
     <table className="w-full text-sm">
       <tbody>
         {data.map((r) => (
-          <tr key={`${r.kind}-${r.id}`} className="hover:bg-secondary/50">
+          <tr key={`${r.kind}-${r.id}`} className="hover:bg-row-hover">
             <td className={SHEET_TD}>
               {r.openUrl.startsWith('/')
                 ? <Link to={r.openUrl} className="text-primary hover:underline">{r.title}</Link>

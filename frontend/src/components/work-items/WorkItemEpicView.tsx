@@ -173,7 +173,7 @@ function TreeRow({ node, depth, collapsedIds, onToggle, onItemClick, jiraBusyId,
 
   return (
     <>
-      <tr className="border-b border-border last:border-b-0 hover:bg-muted/20 transition-colors">
+      <tr className="border-b border-border last:border-b-0 hover:bg-row-hover transition-colors">
         <td className="px-4 py-1.5 max-w-sm">
           <div className="flex items-center gap-1.5 min-w-0" style={{ paddingLeft: depth * 20 }}>
             {hasChildren ? (

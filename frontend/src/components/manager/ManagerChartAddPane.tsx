@@ -76,7 +76,7 @@ function GrafanaConnection() {
   return (
     <div className="rounded-xl border border-border">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <span className="font-semibold">Grafana 연결</span>
         <span className="text-xs text-muted-foreground">
           {data ? `허용 호스트 ${data.hosts.length}개 · 토큰 ${data.hasToken ? '있음' : '없음'}` : '…'}

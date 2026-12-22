@@ -66,12 +66,12 @@ function NewProposalDialog({ open, onClose, onCreated }: { open: boolean; onClos
             className={cn(fieldClass, 'h-8 flex-1 px-3 text-sm')} />
           <span className="text-xs tabular-nums text-muted-foreground">{picked.length}/{MAX_SOURCES}</span>
         </div>
-        <div className="min-h-[200px] flex-1 overflow-y-auto rounded-lg border border-border">
+        <div className="min-h-[200px] flex-1 overflow-y-auto rounded-lg border border-border bg-card">
           {tree.isLoading ? <LoadingState /> : nodes.length === 0 ? <EmptyState title="문서 없음" /> : (
             <table className="w-full text-sm">
               <tbody>
                 {nodes.map((n) => (
-                  <tr key={n.id} className={cn('cursor-pointer hover:bg-secondary/50', picked.includes(n.id) && ROW_ACTIVE)} onClick={() => toggle(n.id)}>
+                  <tr key={n.id} className={cn('cursor-pointer hover:bg-row-hover', picked.includes(n.id) && ROW_ACTIVE)} onClick={() => toggle(n.id)}>
                     <td className={cn(SHEET_TD, 'w-8')}>
                       <input type="checkbox" checked={picked.includes(n.id)} onChange={() => toggle(n.id)} onClick={(e) => e.stopPropagation()}
                         aria-label={`${n.title} 선택`} disabled={!picked.includes(n.id) && picked.length >= MAX_SOURCES} />
@@ -216,7 +216,7 @@ export function DocProposalsPage() {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} onClick={() => setSelectedId(r.id)} className={cn('cursor-pointer hover:bg-secondary/50', selectedId === r.id && ROW_ACTIVE)}>
+                  <tr key={r.id} onClick={() => setSelectedId(r.id)} className={cn('cursor-pointer hover:bg-row-hover', selectedId === r.id && ROW_ACTIVE)}>
                     <td className={cn(SHEET_TD, 'whitespace-nowrap tabular-nums text-muted-foreground')}>{r.createdAt.slice(5, 16).replace('T', ' ')}</td>
                     <td className={cn(SHEET_TD, 'whitespace-nowrap')}>{KIND_LABEL[r.kind]}</td>
                     <td className={SHEET_TD} title={r.createdBy ? `요청: ${r.createdBy}` : undefined}>

@@ -340,7 +340,7 @@ export function NamespaceDashboardPanel(p: NamespaceDashboardPanelProps) {
             </div>
             {inventory.map(({ cat, key, label, count, more, health, isLoading, isError, note }) => (
               <button key={key} type="button" onClick={() => gotoKind(cat.id, key)}
-                className={`w-full grid gap-2 px-4 py-1 text-sm border-b border-border/40 items-center text-left hover:bg-secondary/30 ${activeKind === key ? 'bg-secondary/40' : ''}`}
+                className={`w-full grid gap-2 px-4 py-1 text-sm border-b border-border/40 items-center text-left hover:bg-row-hover ${activeKind === key ? 'bg-secondary/40' : ''}`}
                 style={{ gridTemplateColumns: GRID }}>
                 <span className={`font-medium truncate ${!isLoading && !isError && count === 0 ? 'text-muted-foreground' : ''}`}>{label}</span>
                 <span className="flex items-center gap-1.5 text-muted-foreground truncate">

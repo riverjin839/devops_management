@@ -405,6 +405,18 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 .bg-status-unknown-soft  { background-color: hsl(var(--status-unknown-bg)); }
 .bg-status-info-soft     { background-color: hsl(var(--status-info-bg)); }
 
+/* ── 카드 그림자 (D-311, DESIGN_SYSTEM §12.0) — 직접 그린 카드도 MacCard 와 같은 그림자를 받는다.
+   :where 로 특이도 0 이라 화면의 shadow-* 가 이긴다. --tw-shadow 도 채워 ring 과 함께 그려진다. */
+:where(div, section, aside, nav, ul, form, article):where(.border.bg-card:is(.rounded-lg, .rounded-xl):not(.border-dashed)) {
+  --tw-shadow: var(--card-shadow);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+/* 라이트에서 바탕을 정하지 않은 테두리 상자는 흰 면 — 회색 바탕이 비쳐 카드와 갈리지 않게 한다. 화면의 bg-* 가 이긴다. */
+:where(html.manager) :where(div, section, ul, li, dl, form):where(.border.border-border:is(.rounded-lg, .rounded-xl):not(.border-dashed)) {
+  background-color: hsl(var(--card));
+}
+
 /* ── 시트 행 간격 (D-295, DESIGN_SYSTEM §12.12.4) ────────────────────────────
    공용 시트 칸(`components/ui/sheet.ts` 의 `sheet-cell`)이 든 표는 행 사이 3px 공백 + 옅은 행 바탕, 행 구분선 없음.
    표마다 클래스를 고치지 않도록 칸 표식(머리글·본문 어느 쪽이든)으로 표를 찾는다(`.border-collapse` 보다 특이도가 높다).
@@ -412,8 +424,8 @@ html.manager .hairline-level[data-level="ok"] { --hairline-hi: hsl(var(--status-
 table:has(> * > tr > .sheet-cell) { border-collapse: separate; border-spacing: 0 3px; background-color: hsl(var(--sheet-gap)); }
 :where(table:has(> * > tr > .sheet-cell) > tbody > tr) { background-color: hsl(var(--sheet-row)); }
 table:has(> * > tr > .sheet-cell) > tbody > tr:hover { background-color: hsl(var(--sheet-row-hover)); }
-/* 항목명은 가운데 — 열마다 준 text-right 보다 이긴다. 격자 머리글은 칸이 span 이다. */
-.sheet-head, .sheet-head > span { text-align: center; }
+/* 항목명은 가운데 — 열마다 준 text-right 보다 이긴다. 격자 머리글은 칸이 span·div 다. */
+.sheet-head, .sheet-head > :is(span, div) { text-align: center; }
 html.manager table:has(> * > tr > .sheet-cell) > thead { background-color: hsl(var(--sheet-gap)); }
 
 /* ── Focus ring — 키보드 접근성 (마우스 클릭 시는 안 보이게) ────────────── */

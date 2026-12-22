@@ -205,7 +205,7 @@ export function AnsibleConsolePage() {
             <div className="flex-1 min-h-0 overflow-y-auto">
               <section className="border-b border-border">
                 <button type="button" onClick={() => setAuthOpen((v) => !v)} aria-expanded={authOpen} aria-controls={f('auth')}
-                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  className="w-full flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-left hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {authOpen ? <ChevronDown className="w-3.5 h-3.5" aria-hidden /> : <ChevronRight className="w-3.5 h-3.5" aria-hidden />}
                   접속
                   <span className="ml-auto text-xs font-mono font-normal text-muted-foreground truncate">
@@ -266,7 +266,7 @@ export function AnsibleConsolePage() {
                       <div role="radiogroup" aria-labelledby={f('pbl')} className="rounded-xl border border-border">
                         {playbooks.map((p) => (
                           <label key={p.id} title={p.description ?? undefined}
-                            className={cn('flex cursor-pointer items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-b-0 hover:bg-secondary/40',
+                            className={cn('flex cursor-pointer items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-b-0 hover:bg-row-hover',
                               p.id === pb?.id && 'bg-secondary/60')}>
                             <input type="radio" name={f('pb')} checked={p.id === pb?.id}
                               onChange={() => { setPickedId(p.id); setPickedRunId(null); }} className="accent-primary" />

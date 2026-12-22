@@ -833,7 +833,7 @@ export function ClusterManagePage() {
             <div aria-busy="true">
               {/* 스켈레톤 형태를 실제 표(표시 컬럼 수)와 일치시킨다 — 하드코딩 8개는 컬럼이
                   바뀔 때마다 로드 전환 시 시프트를 만들었다. */}
-              <div className="px-3 py-2.5 bg-secondary border-b border-border flex gap-6 overflow-hidden">
+              <div className="px-3 py-2.5 bg-surface-container-high border-b border-border flex gap-6 overflow-hidden">
                 {visibleColumns.map((c) => <Skeleton key={c.key} width={Math.min(Math.round(c.w * 0.55), 120)} height={12} />)}
               </div>
               <table className="w-full text-sm">

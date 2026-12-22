@@ -22,7 +22,7 @@ import { useAuthStore } from '@/stores/authStore';
 import type { ManagerCluster } from '@/types';
 
 const COUNT = 'text-xs tabular-nums text-muted-foreground';
-const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-b-0 hover:bg-secondary/60';
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-1.5 text-sm last:border-b-0 hover:bg-row-hover';
 const MORE = 'flex items-center gap-1 px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** 지금 문제 — 클러스터 문제 판정(`collectIssues`)을 이 클러스터만. */

@@ -708,7 +708,7 @@ export function WorkItemTableRow({
   };
 
   return (
-    <tr ref={setNodeRef} style={style} className="border-b border-border last:border-b-0 hover:bg-muted/20 transition-colors">
+    <tr ref={setNodeRef} style={style} className="border-b border-border last:border-b-0 hover:bg-row-hover transition-colors">
       <td className="px-2 py-1.5 w-7">
         {!isDragDisabled && (
           <button {...attributes} {...listeners} className="cursor-grab active:cursor-grabbing text-faint hover:text-muted-foreground p-0.5 rounded">

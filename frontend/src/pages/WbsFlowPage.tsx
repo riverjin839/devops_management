@@ -369,15 +369,15 @@ function PersonalGanttView({
       <table className="border-collapse min-w-full text-sm">
         <thead className="sticky top-0 z-20 bg-card">
           <tr>
-            <th className="sticky left-0 z-30 bg-card border-b border-r border-border px-3 py-2 text-left min-w-[240px]">
-              <span className="text-sm font-semibold text-muted-foreground">작업 / 이슈</span>
+            <th className="sticky left-0 z-30 bg-surface-container-high border-b border-r border-border px-3 py-2 text-center min-w-[240px]">
+              <span className="text-sm font-semibold text-foreground">작업 / 이슈</span>
             </th>
             {dates.map(d => {
               const ds = fmtDate(d);
               const isTd = ds === todayStr;
               const isWE = isWeekend(d);
               return (
-                <th key={ds} className={`border-b border-r border-border px-1 py-2 text-center font-medium ${isTd ? 'bg-primary/10 text-primary' : isWE ? 'text-muted-foreground bg-secondary/30' : 'text-muted-foreground'}`}
+                <th key={ds} className={`border-b border-r border-border px-1 py-2 text-center font-medium ${isTd ? 'bg-primary/10 text-primary' : isWE ? 'bg-surface-container-high text-muted-foreground' : 'bg-surface-container-high text-foreground'}`}
                   style={{ minWidth: COL_W, width: COL_W }}>
                   <div className="text-xs font-semibold">{dayLabel(d)}</div>
                   {isTd && <div className="text-xs text-primary font-semibold">오늘</div>}
@@ -921,8 +921,8 @@ export function WbsFlowPage() {
             <thead className="sticky top-0 z-20 bg-card">
               <tr>
                 {/* Assignee header */}
-                <th className="sticky left-0 z-30 bg-card border-b border-r border-border px-3 py-2 text-left w-40 min-w-[160px]">
-                  <span className="text-sm font-semibold text-muted-foreground">담당자 / 역할</span>
+                <th className="sticky left-0 z-30 bg-surface-container-high border-b border-r border-border px-3 py-2 text-center w-40 min-w-[160px]">
+                  <span className="text-sm font-semibold text-foreground">담당자 / 역할</span>
                 </th>
                 {dates.map(d => {
                   const ds = fmtDate(d);
@@ -931,7 +931,7 @@ export function WbsFlowPage() {
                   return (
                     <th key={ds}
                       className={`border-b border-r border-border px-1 py-2 text-center font-medium transition-colors
-                        ${isTodayCol ? 'bg-primary/10 text-primary' : isWE ? 'text-muted-foreground bg-secondary/30' : 'text-muted-foreground'}`}
+                        ${isTodayCol ? 'bg-primary/10 text-primary' : isWE ? 'bg-surface-container-high text-muted-foreground' : 'bg-surface-container-high text-foreground'}`}
                       style={{ minWidth: COL_W, width: COL_W }}>
                       <div className="leading-tight">
                         <div className={`text-xs font-semibold ${isTodayCol ? 'text-primary' : ''}`}>

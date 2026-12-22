@@ -43,7 +43,7 @@ export function WorkflowSidebar({
     <aside className="w-64 flex-shrink-0 border-r border-border flex flex-col bg-card">
 
       {showCreateWf && canOperate && (
-        <div className="px-3 py-3 border-b border-border bg-secondary/30 space-y-2">
+        <div className="px-3 py-3 border-b border-border bg-surface-container-high space-y-2">
           <input
             type="text"
             value={newWfTitle}
