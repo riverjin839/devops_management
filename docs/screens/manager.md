@@ -4,8 +4,8 @@
 
 > **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
 > 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` `NIC_GLOW_BG` — 바이올렛 없는 파랑·청록 + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만, 메뉴는 반투명·트리거 폭) · 「전체 | DIFF N」 탭 ·
-> 검색(전체 탭만) · 수집(이 화면에서 SSH 수집 모달 `NicCollectModal` — operator 이상, 끝나면 시트를 다시 읽음, hover 에 마지막 보고 시각) · CSV. 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
-> 자동 갱신은 없다(2026-12-21 「실시간」 버튼 제거) — 수집이 끝나거나 탭 행의 「다시 읽기」를 누르면 다시 읽는다. 인터페이스를 하나도 못 읽은 노드는 실패로 표시하고 이전 값을 남긴다.
+> 검색(전체 탭만) · 마지막 보고 시각(「3분 전」) · 수집(이 화면에서 SSH 수집 모달 `NicCollectModal` — operator 이상, 끝나면 시트를 다시 읽음) · CSV. 두 버튼은 기호만 있는 `BTN_ICON`(D-296). 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
+> 1분마다 조용히 갱신한다(2026-12-22) — 갱신 버튼·「실시간」 토글은 없고, 탭 행의 「다시 읽기」도 이 탭에서는 보이지 않는다. 인터페이스를 하나도 못 읽은 노드는 실패로 표시하고 이전 값을 남긴다.
 > 열 = Node · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
 > 머리글을 누르면 그 열의 셀렉트 — 오름차순·내림차순 정렬과 값으로 거르기(정렬·필터가 걸린 열은 머리글 색으로만 표시). 기본은 문제 노드 먼저·노드 묶음(노드 안은 bond0 부터 → Iface),
 > 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
@@ -64,7 +64,7 @@
 - **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterSheet,ManagerDevopsList,ManagerLines,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 - **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
 - **UI 구성**:
-  - 헤더 actions: 다시 읽기. 탭: **상태 / 구성(개수) / NIC**(「모든 문제」 탭은 2026-12-19 뺐다 — 옛 `?tab=issues` 는 상태 탭으로 열린다).
+  - 헤더 actions: 다시 읽기(NIC 탭 제외). 탭: **상태 / 구성(개수) / NIC**(「모든 문제」 탭은 2026-12-19 뺐다 — 옛 `?tab=issues` 는 상태 탭으로 열린다).
   - 상태 탭 — 클러스터 시트(`ManagerClusterSheet`, 위 2026-12-17 참고). 아래는 옛 목록(`ManagerClusterList`, 지움) 설명: **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.
   - 상태 탭 아래 — 추이 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
   - 관리자 — 차트 편집 대화상자(제목·단위·최대값·PromQL, `$cluster`·`$w` 치환, 기본값 되돌리기).

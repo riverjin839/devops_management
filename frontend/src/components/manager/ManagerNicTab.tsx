@@ -1,13 +1,13 @@
 // K8S MANAGER ▸ NIC 탭(`/manager?tab=nic&cluster=<id>`) — 클러스터 하나의 물리 NIC 인벤토리 시트.
 // 2026-12-18 목업 「K8S MANAGER · NIC 점검」: 랜딩 패턴(뒤 빛 번짐 + 유리판) 위 시트 1장, 클러스터는 이름만 고르는 셀렉트,
 // 열 = Node·Bond·Iface·제조사·Ring RX/TX(현재·최대)·채널·LACP(Rate·해시·miimon·Agg)·변경·Link. 문제 노드 먼저(노드 안은 bond0 부터),
-// 정상 노드는 접는다. 머리글을 누르면 그 열의 셀렉트 — 정렬과 값으로 거르기. 늘 마지막 보고를 보이고(자동 갱신 없음),
+// 정상 노드는 접는다. 머리글을 누르면 그 열의 셀렉트 — 정렬과 값으로 거르기. 늘 마지막 보고를 보이고(1분마다 조용히 갱신),
 // 「변경」은 가장 최근 일 스냅샷(매일 00:30 KST) 대비.
 // 시트 안 「전체 | DIFF」 탭 — DIFF 는 Ring·채널·LACP 설정이 같은 NIC 를 한 줄로 묶어 설정이 몇 갈래인지 보인다.
 // 줄을 누르면 전체 탭이 그 묶음만 보인다.
 import { useMemo, useState } from 'react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronDown, Download, Radar, Search, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { cn, formatRelativeTime } from '@/lib/utils';
 import { buildCsv, downloadCsv } from '@/lib/csv';
@@ -17,7 +17,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { NicCollectModal } from '@/components/versions';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useNicInventory } from '@/hooks/useNicWatch';
-import { BTN, SHEET_TD, SHEET_TH, sortClusters } from './shared';
+import { BTN_ICON, SHEET_TD, SHEET_TH, sortClusters } from './shared';
 import type { ManagerCluster, NicInventoryRow, NicLevel } from '@/types';
 import { fieldClass } from '@/components/ui/input';
 
@@ -417,11 +417,18 @@ export function ManagerNicTab({ clusters }: { clusters: ManagerCluster[] }) {
               <Search className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="노드·Iface·제조사" className={cn(INPUT, 'w-44 pl-7')} />
             </label>
-            <button type="button" className={BTN} disabled={!canOperate} onClick={() => setCollectOpen(true)} aria-label={ariaWithHint('수집')}
-              title={withHint(`SSH 로 지금 수집 — 마지막 보고 ${data?.reportedAt ? formatRelativeTime(data.reportedAt) : '없음'}`)}>수집</button>
-            <button type="button" className={BTN} onClick={exportCsv} disabled={!rows.length} title="보이는 행(검색·필터 적용) CSV" aria-label="CSV 내려받기">
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />CSV
-            </button>
+            {data?.reportedAt && (
+              <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground" title="마지막 보고">{formatRelativeTime(data.reportedAt)}</span>
+            )}
+            <div className="flex items-center gap-1.5">
+              <button type="button" className={BTN_ICON} disabled={!canOperate} onClick={() => setCollectOpen(true)}
+                title={withHint('수집 — SSH')} aria-label={ariaWithHint('수집')}>
+                <Radar className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button type="button" className={BTN_ICON} onClick={exportCsv} disabled={!rows.length} title="CSV 내려받기 — 보이는 행" aria-label="CSV 내려받기">
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}>
         {inv.isError ? (

@@ -8,6 +8,8 @@ export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning
 export const LEVEL_TEXT: Record<ManagerLevel, string> = { ok: '', unknown: 'text-muted-foreground', warning: 'text-status-warning', critical: 'text-status-critical' };
 
 export const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mi-press disabled:opacity-50';
+/** 기호 버튼 — 그림자 1단계 3D(D-296, `index.css` `.btn-raised`). 이름은 `title`·`aria-label` 로 준다. */
+export const BTN_ICON = 'btn-raised inline-flex h-8 w-8 items-center justify-center rounded-xl';
 export const BTN_PRIMARY = 'inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mi-press disabled:opacity-50';
 
 export function sortClusters(list: ManagerCluster[]): ManagerCluster[] {

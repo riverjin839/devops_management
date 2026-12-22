@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { useAuthStore } from '@/stores/authStore';
 import { useManagerDevops, useManagerOverview } from '@/hooks/useManager';
 import { CountBadge, ManagerAiTab, ManagerCharts, ManagerClusterSheet, ManagerConfig, ManagerDevopsList, ManagerNicTab } from '@/components/manager';
-import { BTN } from '@/components/manager/shared';
+import { BTN_ICON } from '@/components/manager/shared';
 
 type Tab = 'status' | 'config' | 'nic' | 'ai' | 'devops';
 const TAB_IDS: readonly Tab[] = ['status', 'config', 'nic', 'ai', 'devops'];
@@ -46,7 +46,7 @@ export function ManagerPage() {
 
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
-      {/* 클러스터 셀렉트는 전역 상단바(ManagerClusterSelect)에 있다(2026-12-17) — 여기 제목은 화면 읽기용. 다시 읽기는 탭 행 오른쪽. */}
+      {/* 클러스터 셀렉트는 전역 상단바(ManagerClusterSelect)에 있다(2026-12-17) — 여기 제목은 화면 읽기용. 다시 읽기는 탭 행 오른쪽 — NIC 탭은 스스로 갱신해 두지 않는다. */}
       <h1 className="sr-only">K8S</h1>
 
       <div className="flex items-end gap-2 border-b border-border">
@@ -61,13 +61,12 @@ export function ManagerPage() {
             </button>
           ))}
         </div>
-        <button type="button" className={cn(BTN, 'mb-1 shrink-0')} title="다시 읽기" aria-label="다시 읽기" disabled={q.isFetching}
-          onClick={() => {
-            void qc.invalidateQueries({ queryKey: ['manager'] });
-            if (tab === 'nic') void qc.invalidateQueries({ queryKey: ['nic-watch', 'inventory'] });
-          }}>
-          <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden="true" />
-        </button>
+        {tab !== 'nic' && (
+          <button type="button" className={cn(BTN_ICON, 'mb-1 shrink-0')} title="다시 읽기" aria-label="다시 읽기" disabled={q.isFetching}
+            onClick={() => void qc.invalidateQueries({ queryKey: ['manager'] })}>
+            <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {q.isError ? (
