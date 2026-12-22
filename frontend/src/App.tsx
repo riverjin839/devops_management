@@ -204,7 +204,7 @@ function AppShell() {
               <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
               <Route path={CLUSTER_BASE} element={<Navigate to="/manager" replace />} />
               <Route path={`${CLUSTER_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
-              {/* K8S 점검 — 점검 현황·히트맵·점검 항목. 클러스터 화면은 운영과 같은 컴포넌트이고 뷰가 다르다(D-303). */}
+              {/* K8S 점검 — 점검 현황·히트맵·점검 항목. 클러스터 화면은 운영과 같은 컴포넌트이고 뷰가 다르다(D-305). */}
               <Route path="/inspect" element={<InspectPage />} />
               <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
