@@ -104,6 +104,10 @@ if cur and cur ~= ARGV[1] then return 0 end
 redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
 return 1
 """
+_RENEW_LUA = """
+if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('EXPIRE', KEYS[1], ARGV[2]) end
+return 0
+"""
 _RELEASE_LUA = """
 if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
 return 0
@@ -249,16 +253,16 @@ class _RedisStore:
         return cur is not None and cur != token
 
     def renew_lock(self, key: str, token: str, ttl: float) -> Optional[bool]:
-        """내 락이면(또는 만료로 비었으면) TTL 연장 → True. 인계당했으면 False. Redis 오류는 None(판단 보류)."""
-        if self.owned_by_other(key, token):
-            return False
+        """내 락이면 TTL 연장 → True. 인계당했으면 False. Redis 오류는 None(판단 보류).
+        빈 락은 다시 잡지 않는다 — 새 주인이 막 끝내고 푼 락일 수 있다. meta 가 내 것이면 락 없이도 계산은 이어진다."""
         c = self._c()
         if c is None:
             return None
         try:
-            return bool(c.eval(_TAKE_OVER_LUA, 1, self._k(key, "lock"), token, token, max(1, int(ttl))))
+            renewed = c.eval(_RENEW_LUA, 1, self._k(key, "lock"), token, max(1, int(ttl)))
         except Exception:  # noqa: BLE001
             return None
+        return bool(renewed) or not self.owned_by_other(key, token)
 
     def force_lock(self, key: str, token: str, ttl: float) -> bool:
         """stuck 교체용 — 기존 락을 덮어쓴다."""

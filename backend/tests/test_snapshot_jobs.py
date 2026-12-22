@@ -136,7 +136,7 @@ def test_computing_within_stuck_timeout_is_not_replaced():
 
 
 # ── Redis 공유 스토어 (멀티 replica) ────────────────────────────────────────────
-from app.services.snapshot_jobs import _RELEASE_LUA, _TAKE_OVER_LUA, _RedisStore  # noqa: E402
+from app.services.snapshot_jobs import _RELEASE_LUA, _RENEW_LUA, _TAKE_OVER_LUA, _RedisStore  # noqa: E402
 
 
 class FakeRedis:
@@ -181,13 +181,18 @@ class FakeRedis:
             self.kv.pop(k, None)
 
     def eval(self, script, _numkeys, k, *args):
-        """락 스크립트 2종의 파이썬판 — 진짜 스크립트는 test_lock_scripts_on_real_redis 가 확인한다."""
+        """락 스크립트의 파이썬판 — 진짜 스크립트는 test_lock_scripts_on_real_redis 가 확인한다."""
         with self._atomic:
             cur = self.get(k)
             if script == _RELEASE_LUA:
                 if cur == args[0].encode():
                     self.delete(k)
                 return 0
+            if script == _RENEW_LUA:
+                if cur != args[0].encode():
+                    return 0
+                self.set(k, args[0], ex=args[1])
+                return 1
             assert script == _TAKE_OVER_LUA
             if cur is not None and cur != args[0].encode():
                 return 0
@@ -313,6 +318,31 @@ def test_stuck_owner_cannot_overwrite_after_new_owner_finished():
     assert finished.wait(2)
     time.sleep(0.1)
     assert _json.loads(fake.get("snap:k:result"))["v"] == "second"
+
+
+def test_renew_does_not_reclaim_lock_released_by_new_owner():
+    """갱신 직전에 인계·완료·해제가 모두 끝나도 옛 주인이 빈 락을 되잡지 않는다."""
+    fake = FakeRedis()
+    _seed_orphan(fake, "k", beat_age=0.0, owner="old")
+    store = _RedisStore(client=fake)
+    real_eval = fake.eval
+
+    def takeover_completes_first(script, *args):
+        fake.eval = real_eval
+        fake.delete("snap:k:lock")
+        fake.set("snap:k:meta", _json.dumps({"status": "ready", "owner": "new"}))
+        return real_eval(script, *args)
+
+    fake.eval = takeover_completes_first
+    assert store.renew_lock("k", "old", 60) is False
+    assert fake.get("snap:k:lock") is None
+
+
+def test_expired_lock_does_not_stop_current_owner():
+    fake = FakeRedis()
+    _seed_orphan(fake, "k", beat_age=0.0, owner="me")
+    fake.delete("snap:k:lock")
+    assert _RedisStore(client=fake).renew_lock("k", "me", 60) is True
 
 
 def test_lock_scripts_on_real_redis():
