@@ -117,14 +117,47 @@ def test_verdict_pod_no_reply_and_return_path():
     assert v["text"].startswith("응답 돌아오는 길 유실")
 
 
+def test_verdict_ignores_other_backend_node():
+    """백엔드 노드 두 대는 직렬이 아니다 — 이 호출이 가지 않은 노드를 유실 구간으로 짚지 않는다."""
+    node_a = TM.Point(role="hop", name="node-a", host="10.0.2.11", backend=True)
+    node_b = TM.Point(role="hop", name="node-b", host="10.0.2.12", backend=True)
+    call = {"ts": 1700000002.3, "sport": 40002, "rc": 1, "message": "timed out", "outcome": "no_response"}
+    syn = TM.parse_packets("1700000002.31 IP 10.0.1.5.40002 > 10.244.1.7.8443: Flags [S], seq 1, length 0\n")
+    captured = {"client": syn, "lb": syn, "node-a": syn, "node-b": [], "api-a": []}
+    pts = [SRC, HOP, node_a, node_b]
+    assert TM.analyze([call], pts, captured)[0]["verdict"]["text"].startswith("node-a 응답 없음")
+    assert TM.analyze([call], [*pts, POD_A], captured)[0]["verdict"]["text"] == "node-a → api-a 구간 유실"
+
+
+def test_verdict_ignores_node_off_the_path():
+    """성공한 호출도 지나지 않은 노드는 경로 밖 — 그쪽 구간 유실이라고 하지 않는다."""
+    node_c = TM.Point(role="hop", name="node-c", host="10.0.2.13")
+    ok = {"ts": 1700000001.0, "sport": 40001, "rc": 0, "message": "ok", "outcome": "ok"}
+    lost = {"ts": 1700000002.3, "sport": 40002, "rc": 1, "message": "timed out", "outcome": "no_response"}
+    syn = TM.parse_packets("1700000002.31 IP 10.0.1.5.40002 > 10.0.0.10.443: Flags [S], seq 1, length 0\n")
+    captured = {"client": syn, "node-c": []}
+    assert TM.analyze([ok, lost], [SRC, node_c], captured)[1]["verdict"]["text"].startswith("client 이후 유실")
+    assert TM.analyze([lost], [SRC, node_c], captured)[0]["verdict"]["text"] == "client → node-c 구간 유실"
+
+
 def test_snat_point_matched_by_time_window():
     call = {"ts": 1700000002.3, "sport": 40002, "rc": 0, "message": "ok", "outcome": "ok"}
     snat = TM.parse_packets(
         "1700000002.40 IP 10.0.2.11.51000 > 10.244.1.7.8443: Flags [S], seq 1, length 0\n"
         "1700000002.41 IP 10.244.1.7.8443 > 10.0.2.11.51000: Flags [S.], seq 2, ack 2, length 0\n"
         "1700000009.00 IP 10.0.2.11.52000 > 10.244.1.7.8443: Flags [S], seq 1, length 0\n")
-    pk, by_time = TM.match_packets(call, POD_A, snat)
+    pk, by_time = TM.match_packets(call, POD_A, snat, [call])
     assert by_time and len(pk) == 2
+
+
+def test_neighbour_call_is_not_borrowed_by_time_window():
+    """출발 포트가 보존되는 지점에 이 호출이 없으면 빈 칸 — 시각이 겹치는 옆 호출의 패킷을 묶지 않는다."""
+    calls = [{"ts": 1700000002.3, "sport": 40002}, {"ts": 1700000004.0, "sport": 40003}]
+    pk = TM.parse_packets("1700000004.10 IP 10.0.1.5.40003 > 10.244.1.7.8443: Flags [S], seq 1, length 0\n")
+    assert TM.match_packets(calls[0], POD_A, pk, calls) == ([], False)
+    assert len(TM.match_packets(calls[1], POD_A, pk, calls)[0]) == 1
+    snat = TM.parse_packets("1700000004.10 IP 10.0.2.11.51000 > 10.244.1.7.8443: Flags [S], seq 1, length 0\n")
+    assert TM.match_packets(calls[0], POD_A, snat, calls) == ([], False)
 
 
 # ── API (노드 접속 없는 경로만 — 미리보기·프리셋) ─────────────────────────────
@@ -177,11 +210,6 @@ def test_api_plan_previews_commands_and_rejects_bad_input(api):
     assert r.status_code == 422 and "nc 대상" in r.json()["detail"]
 
     assert api("viewer").post("/api/v1/tcpdump/multi/plan", json=SPEC).status_code == 403
-
-
-def test_api_stream_requires_credentials(api):
-    r = api("operator").post("/api/v1/tcpdump/multi/stream", json=SPEC)
-    assert r.status_code == 422
 
 
 def test_api_presets_roundtrip_without_credentials(api):

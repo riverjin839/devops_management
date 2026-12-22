@@ -1,10 +1,10 @@
 """TCPDUMP — 여러 지점(출발지·경유지·백엔드 파드) 동시 캡처 + 테스트 호출 + 구간 판정.
 
-흐름: 지점마다 SSH 채널로 tcpdump 를 띄움 → 전부 ``listening on`` 확인 → 보내는 곳에서 테스트 호출
-(출발 포트를 호출마다 고정) → 마지막 호출 2초 뒤 캡처 중지(``kill -INT``) → 호출 × 지점 대조.
+여기는 명령 만들기·출력 해석·판정과 지점 하나의 캡처(``Capture``)만 둔다. 실행 흐름은 대상 노드 추천이
+``tcpdump_probe``, 창을 띄운 실제 캡처가 ``tcpdump_session`` 이다.
 
-- 패킷은 출발 포트(sport)로 호출에 묶는다. 경유지 SNAT 로 포트가 바뀐 지점은 호출 시각 창(+5.5초) 안의
-  SYN 중 그 지점 포트로 가는 것을 묶는다(``by_time``).
+- 패킷은 출발 포트(sport)로 호출에 묶는다. 경유지 SNAT 로 포트가 바뀐 지점(이 실행의 출발 포트가 하나도 안 보이는
+  지점)만 호출 시각 창(다음 호출 전, 최대 +5.5초) 안의 SYN 중 그 지점 포트로 가는 것을 묶는다(``by_time``).
 - 파드 지점은 파드가 뜬 노드에서 ``ip route get <파드 IP>`` 의 ``dev``(veth)로 캡처한다.
 - 자격증명은 요청에만 있다 — 이 모듈은 저장하지 않는다. 노드에 나가는 명령은 전부 ``command_trace.record``.
 """
@@ -14,11 +14,12 @@ import re
 import shlex
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 from app.services import command_trace
-from app.services.ssh_runner import SSHTarget, _exec_ssh, connect_client
+from app.services.ssh_runner import SSHTarget, connect_client
 
 _IFACE_RE = re.compile(r"^[A-Za-z0-9_.:@-]{1,40}$")
 # 호스트명·IPv4 — IPv6 는 아직 지원하지 않는다(설계 §3.6).
@@ -49,6 +50,7 @@ class Point:
     port: int | None = None  # 이 지점에서 받는 포트(VIP 포트 · 파드 포트)
     iface: str = "any"
     pod_ip: str = ""     # role=pod 일 때 veth 결정용
+    backend: bool = False  # 백엔드 파드가 뜬 노드 — 호출마다 그중 하나만 지나간다
 
 
 @dataclass
@@ -257,14 +259,18 @@ def cell_text(pkts: list[dict[str, Any]]) -> str:
     return " · ".join(f"{k} ×{counts[k]}" if counts[k] > 1 else k for k in order if k in counts)
 
 
-def match_packets(call: dict[str, Any], pt: Point, pkts: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
+def match_packets(call: dict[str, Any], pt: Point, pkts: list[dict[str, Any]],
+                  calls: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
     sp = call["sport"]
     hit = [p for p in pkts if sp in (p["sport"], p["dport"])]
     if hit or not pt.port:
         return hit, False
+    sports = {c["sport"] for c in calls}
+    if any(p["sport"] in sports or p["dport"] in sports for p in pkts):
+        return [], False  # 출발 포트가 보존되는 지점 — 이 호출은 여기 오지 않았다(옆 호출 패킷을 끌어오지 않는다)
     t0 = call["ts"]
-    # SNAT 로 출발 포트가 바뀐 지점 — 호출 시각 창 안의, 이 지점 포트로 가는 SYN 과 그 응답.
-    syns = [p for p in pkts if t0 - 0.5 <= p["ts"] <= t0 + CALL_WINDOW_SEC
+    end = min([t0 + CALL_WINDOW_SEC, *(c["ts"] for c in calls if c["ts"] > t0)])
+    syns = [p for p in pkts if t0 - 0.5 <= p["ts"] <= end
             and p["dport"] == pt.port and "S" in p["flags"] and "." not in p["flags"]]
     if not syns:
         return [], False
@@ -276,6 +282,18 @@ def match_packets(call: dict[str, Any], pt: Point, pkts: list[dict[str, Any]]) -
 
 def _kinds(pkts: list[dict[str, Any]]) -> set[str]:
     return {_flag_kind(p["flags"]) for p in pkts}
+
+
+def _drop_parallel_backends(path: list[Point], pods: list[Point], target_pod: Point | None,
+                            seen: dict[str, list[dict[str, Any]]]) -> list[Point]:
+    """백엔드 노드는 직렬 경유지가 아니라 호출마다 하나만 지난다 — 이 호출이 향한 하나만 경로에 남긴다."""
+    pod_hosts = {p.host for p in pods}
+    backs = [p for p in path if p.role == "hop" and (p.backend or p.host in pod_hosts)]
+    if len(backs) < 2:
+        return path
+    keep = (next((p for p in backs if target_pod and p.host == target_pod.host), None)
+            or next((p for p in backs if seen.get(p.name)), backs[0]))
+    return [p for p in path if p not in backs or p is keep]
 
 
 def verdict(call: dict[str, Any], points: list[Point], seen: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
@@ -301,6 +319,7 @@ def verdict(call: dict[str, Any], points: list[Point], seen: dict[str, list[dict
         target_pod = next((p for p in pods if seen.get(p.name)), pods[0] if pods else None)
     if target_pod is not None:
         path.append(target_pod)
+    path = _drop_parallel_backends(path, pods, target_pod, seen)
 
     if outcome == "rst":
         rst_at = [p.name for p in path if "RST" in _kinds(seen.get(p.name, []))]
@@ -313,6 +332,8 @@ def verdict(call: dict[str, Any], points: list[Point], seen: dict[str, list[dict
         return {"level": "error", "text": "출발지에서 SYN 이 보이지 않음 — 보내는 곳 설정 확인"}
     last = syn_seen[-1]
     idx = path.index(last)
+    if path == [last] and last.role == "src":
+        return {"level": "error", "text": f"{last.name} 이후 유실 — 지나는 노드를 대상에 추가하세요"}
     if idx < len(path) - 1:
         return {"level": "error", "text": f"{last.name} → {path[idx + 1].name} 구간 유실"}
     if "SYN·ACK" not in _kinds(seen.get(last.name, [])):
@@ -324,40 +345,70 @@ def verdict(call: dict[str, Any], points: list[Point], seen: dict[str, list[dict
 
 def analyze(calls: list[dict[str, Any]], points: list[Point],
             captured: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    matched = [{pt.name: match_packets(c, pt, captured.get(pt.name, []), calls) for pt in points} for c in calls]
+    # 성공한 호출이 있는데 어느 호출도 지나지 않은 노드는 경로 밖이다(백엔드 노드·파드는 고장 난 쪽일 수 있어 남긴다).
+    pod_hosts = {p.host for p in points if p.role == "pod"}
+    on_path = [p for p in points if p.role != "hop" or p.backend or p.host in pod_hosts
+               or any(m[p.name][0] for m in matched) or all(c["outcome"] != "ok" for c in calls)]
     rows: list[dict[str, Any]] = []
-    for c in calls:
-        seen: dict[str, list[dict[str, Any]]] = {}
+    for c, m in zip(calls, matched):
         cells: list[dict[str, Any]] = []
         for pt in points:
-            pk, by_time = match_packets(c, pt, captured.get(pt.name, []))
-            seen[pt.name] = pk
+            pk, by_time = m[pt.name]
             cells.append({"point": pt.name, "text": cell_text(pk), "by_time": by_time,
                           "lines": [p["line"] for p in pk[:40]]})
-        rows.append({**c, "cells": cells, "verdict": verdict(c, points, seen)})
+        rows.append({**c, "cells": cells, "verdict": verdict(c, on_path, {k: v[0] for k, v in m.items()})})
     return rows
 
 
-# ── 실행 ─────────────────────────────────────────────────────────────────────
+# ── 지점 하나의 캡처 ──────────────────────────────────────────────────────────
+
+FLUSH_SEC = 0.2
+
 
 @dataclass
-class _Capture:
+class Capture:
+    """지점 하나의 원격 tcpdump. ``open`` 뒤 읽기 스레드가 줄을 쌓고 ``on_lines``·``on_end`` 로 알린다."""
     point: Point
+    on_lines: Callable[["Capture", list[str]], None] | None = None
+    on_end: Callable[["Capture"], None] | None = None
     command: str = ""
     client: Any = None
     channel: Any = None
-    out: list[str] = field(default_factory=list)
+    lines: list[str] = field(default_factory=list)
     err: str = ""
     pid: int | None = None
     ready: threading.Event = field(default_factory=threading.Event)
+    ended: threading.Event = field(default_factory=threading.Event)
     error: str | None = None
 
-    def read_loop(self) -> None:
+    def open(self, tgt: SSHTarget, opts: Options, bpf: str, connect_timeout: int) -> None:
+        """접속·실행 실패는 던지지 않고 ``error`` 에 남긴다(지점별 격리)."""
+        try:
+            self.client = connect_client(tgt, connect_timeout)
+            iface = self.point.iface
+            if self.point.role == "pod":
+                iface = resolve_pod_iface(self.client, tgt.host, self.point.pod_ip)
+            self.command = build_capture_command(iface, opts, bpf)
+            command_trace.record("ssh", f"{tgt.username}@{tgt.host}:{tgt.port}", self.command)
+            self.channel = self.client.get_transport().open_session()
+            self.channel.exec_command(self.command)
+            threading.Thread(target=self._read_loop, name=f"tcpdump-{self.point.name}", daemon=True).start()
+        except Exception as e:  # noqa: BLE001 — 지점별 격리
+            self.error = str(e)[:200] or type(e).__name__
+            self.ready.set()
+            self.ended.set()
+
+    def _read_loop(self) -> None:
         buf = b""
+        pending: list[str] = []
+        flushed = time.monotonic()
         ch = self.channel
         while True:
             got = False
             if ch.recv_ready():
-                buf += ch.recv(65536)
+                *full, buf = (buf + ch.recv(65536)).split(b"\n")
+                pending += [b.decode("utf-8", "replace") for b in full if b]
                 got = True
             if ch.recv_stderr_ready():
                 self.err += ch.recv_stderr(65536).decode("utf-8", "replace")
@@ -368,12 +419,65 @@ class _Capture:
                         self.pid = int(m.group(1))
                 if "listening on" in self.err:
                     self.ready.set()
+            if pending and time.monotonic() - flushed >= FLUSH_SEC:
+                self._flush(pending)
+                pending, flushed = [], time.monotonic()
             if not got:
-                if ch.exit_status_ready() and not ch.recv_ready() and not ch.recv_stderr_ready():
+                if ch.closed or (ch.exit_status_ready() and not ch.recv_ready() and not ch.recv_stderr_ready()):
                     break
                 time.sleep(0.05)
-        self.out.append(buf.decode("utf-8", "replace"))
+        if buf:
+            pending.append(buf.decode("utf-8", "replace"))
+        if pending:
+            self._flush(pending)
+        if "listening on" not in self.err:
+            self.error = (re.sub(r"PEP_PID=\d+", "", self.err).strip()[:200]
+                          or "tcpdump 가 수신 대기 상태가 되지 않았습니다")
         self.ready.set()
+        self.ended.set()
+        if self.on_end:
+            self.on_end(self)
+
+    def _flush(self, lines: list[str]) -> None:
+        self.lines.extend(lines)
+        if self.on_lines:
+            self.on_lines(self, lines)
+
+    def wait_listening(self, timeout: float) -> bool:
+        self.ready.wait(max(0.0, timeout))
+        if self.error is None and not self.ready.is_set():
+            self.error = "tcpdump 가 수신 대기 상태가 되지 않았습니다"
+        return self.error is None
+
+    def stop(self) -> None:
+        """tcpdump 를 멈춘다. SSH 접속은 남긴다(``close`` 가 끊는다)."""
+        if self.pid is None or self.ended.is_set():
+            return
+        try:
+            _exec_short(self.client, self.point.host, f"sudo -n kill -INT {self.pid}", timeout=5)
+        except Exception:  # noqa: BLE001 — 중지 실패는 원격 timeout 이 끝낸다
+            return
+        self.ended.wait(3)
+
+    def close(self) -> None:
+        self.stop()
+        if self.client is not None:
+            self.client.close()
+
+
+def open_captures(caps: list[Capture], target_for: Callable[[str], SSHTarget], opts: Options, bpf: str,
+                  connect_timeout: int) -> list[Capture]:
+    """동시에 띄우고 전부 수신 대기가 될 때까지 기다린다 → 수신 대기가 된 캡처."""
+    with ThreadPoolExecutor(max_workers=min(32, len(caps))) as pool:
+        list(pool.map(lambda c: c.open(target_for(c.point.host), opts, bpf, connect_timeout), caps))
+    deadline = time.monotonic() + READY_TIMEOUT_SEC
+    return [c for c in caps if c.wait_listening(deadline - time.monotonic())]
+
+
+def close_captures(caps: list[Capture]) -> None:
+    if caps:
+        with ThreadPoolExecutor(max_workers=min(32, len(caps))) as pool:
+            list(pool.map(lambda c: c.close(), caps))
 
 
 def _exec_short(client: Any, host: str, cmd: str, timeout: int = 10) -> tuple[int, str, str]:
@@ -418,106 +522,3 @@ def plan(points: list[Point], test: TestSpec, opts: Options) -> dict[str, Any]:
     cmds.append({"point": sender.name, "host": sender.host, "kind": "test",
                  "command": build_test_command(test), "note": ""})
     return {"filter": bpf, "commands": cmds}
-
-
-Step = Callable[[str, str, str], None]
-
-
-def run(points: list[Point], test: TestSpec, opts: Options,
-        target_for: Callable[[str], SSHTarget], step: Step, connect_timeout: int = 8) -> dict[str, Any]:
-    """동시 캡처 → 테스트 호출 → 중지 → 판정. ``step(name, label, status)`` 로 단계 진행을 알린다.
-
-    지점 하나가 실패해도 나머지는 계속한다 — 그 지점은 ``error`` 로 결과에 남는다.
-    """
-    planned = plan(points, test, opts)
-    bpf = planned["filter"]
-    caps = [_Capture(point=p) for p in points]
-    total = len(caps)
-
-    step("capture_start", f"캡처 시작 0/{total}", "running")
-
-    def start(c: _Capture) -> None:
-        try:
-            tgt = target_for(c.point.host)
-            c.client = connect_client(tgt, connect_timeout)
-            iface = c.point.iface
-            if c.point.role == "pod":
-                iface = resolve_pod_iface(c.client, tgt.host, c.point.pod_ip)
-            c.command = build_capture_command(iface, opts, bpf)
-            command_trace.record("ssh", f"{tgt.username}@{tgt.host}:{tgt.port}", c.command)
-            c.channel = c.client.get_transport().open_session()
-            c.channel.exec_command(c.command)
-            threading.Thread(target=c.read_loop, name=f"tcpdump-{c.point.name}", daemon=True).start()
-        except Exception as e:  # noqa: BLE001 — 지점별 격리
-            c.error = str(e)[:200] or type(e).__name__
-            c.ready.set()
-
-    threads = [threading.Thread(target=start, args=(c,), daemon=True) for c in caps]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join(timeout=connect_timeout + 15)
-    started = [c for c in caps if c.error is None and c.channel is not None]
-    step("capture_start", f"캡처 시작 {len(started)}/{total}", "done" if started else "failed")
-
-    try:
-        step("ready", f"수신 대기 0/{total}", "running")
-        deadline = time.monotonic() + READY_TIMEOUT_SEC
-        for c in started:
-            c.ready.wait(max(0.0, deadline - time.monotonic()))
-        for c in started:
-            if "listening on" not in c.err:
-                c.error = (c.err.replace(f"PEP_PID={c.pid}", "").strip()[:200]
-                           or "tcpdump 가 수신 대기 상태가 되지 않았습니다")
-        ready = [c for c in caps if c.error is None]
-        step("ready", f"수신 대기 {len(ready)}/{total}", "done" if len(ready) == total else "failed")
-        if not ready:
-            raise TcpdumpMultiError("어느 지점에서도 캡처가 시작되지 않았습니다 — " +
-                                    "; ".join(f"{c.point.name}: {c.error}" for c in caps))
-
-        sender = next(p for p in points if p.name == test.sender)
-        step("calls", f"테스트 호출 {test.count}회", "running")
-        exec_timeout = min_duration(test) + 10
-        res = _exec_ssh(target_for(sender.host), build_test_command(test), connect_timeout, exec_timeout,
-                        max_stdout_chars=20000)
-        calls = parse_test_output(test.method, res.stdout)
-        if not calls:
-            step("calls", "테스트 호출 실패", "failed")
-            raise TcpdumpMultiError(f"테스트 호출 출력이 없습니다 — {res.error or res.stderr.strip()[:200] or res.status}")
-        step("calls", f"테스트 호출 {len(calls)}/{test.count}", "done")
-
-        step("capture_stop", "캡처 중지", "running")
-        time.sleep(STOP_GRACE_SEC)
-    finally:
-        for c in caps:
-            if c.client is None:
-                continue
-            try:
-                if c.pid and c.channel is not None and not c.channel.exit_status_ready():
-                    _exec_short(c.client, c.point.host, f"sudo -n kill -INT {c.pid}", timeout=5)
-                if c.channel is not None:
-                    t_end = time.monotonic() + 3
-                    while not c.channel.exit_status_ready() and time.monotonic() < t_end:
-                        time.sleep(0.1)
-                    time.sleep(0.2)  # read_loop 이 남은 출력을 마저 읽게
-            except Exception:  # noqa: BLE001 — 중지 실패는 timeout 이 끝낸다
-                pass
-            finally:
-                try:
-                    c.client.close()
-                except Exception:  # noqa: BLE001
-                    pass
-    step("capture_stop", "캡처 중지", "done")
-
-    step("analyze", "판정", "running")
-    captured = {c.point.name: parse_packets("".join(c.out)) for c in caps}
-    rows = analyze(calls, points, captured)
-    step("analyze", "판정", "done")
-    return {
-        "filter": bpf,
-        "points": [{"name": c.point.name, "role": c.point.role, "host": c.point.host,
-                    "command": c.command or next(x["command"] for x in planned["commands"] if x["point"] == c.point.name),
-                    "packets": len(captured.get(c.point.name, [])), "error": c.error} for c in caps],
-        "test_command": build_test_command(test),
-        "calls": rows,
-    }

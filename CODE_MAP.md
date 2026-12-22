@@ -163,7 +163,7 @@ AI 어시스턴트 + 사람 개발자용 — 기능 → 파일 경로와 자주 
 ### 네트워크 / 스토리지
 | 기능 | 위치 |
 |---|---|
-| TCPDUMP (여러 지점 동시 캡처·테스트 호출·유실 구간 판정 + 노드 한 곳 캡처) | `backend/app/routers/tcpdump.py`(`""`·`/interfaces`·`/multi/*`·`/pods`·`/presets`) + `services/tcpdump_runner.py`·`services/tcpdump_multi.py` → `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/`) |
+| TCPDUMP (여러 지점 동시 캡처·테스트 호출·유실 구간 판정 + 노드 한 곳 캡처) | `backend/app/routers/tcpdump.py`(`""`·`/interfaces`·`/probe/stream`·`/multi/plan`·`/pods`·`/presets`)·`tcpdump_session.py`(WS `/session`) + `services/tcpdump_runner.py`·`tcpdump_multi.py`(캡처·판정)·`tcpdump_probe.py`(대상 추천)·`tcpdump_session.py`(창 세션) → `frontend/src/pages/TcpdumpPage.tsx` (+ `components/tcpdump/`·`hooks/useTcpdumpSession.ts`) |
 | 인프라 노드 API (화면 없음 — 2026-12-19 화면 삭제, `infra_nodes` 는 DC 인벤토리·노드 스펙이 읽는다) | `backend/app/routers/infra_nodes.py`(동기화·검증 SSE `…/stream` — `_run_sync`·`_run_verify`·`_stream_job`) |
 | 노드 서버스펙 자산 대장 | `backend/app/routers/node_server_specs.py` → `frontend/src/pages/NodeSpecPage.tsx` |
 | **DC 인벤토리 토폴로지** (구간·클러스터 연결·패브릭 계층 캔버스) | `services/dc_inventory/topology.py`(`build` — 인벤토리에서 매번 파생한 그래프 + 온톨로지 관계, `save_positions`) · `routers/dc_inventory.py` `GET /dc/topology`·`PUT\|DELETE /dc/topology/positions` · 리소스 `zone-clusters`·`links`(`crud._prep_link` 계층 방향 검증) · 모델 `DcZoneCluster`·`DcLink`·`DcCanvasPosition` | `components/dc-inventory/DcTopologyBoard.tsx`(편집기 — 팔레트 끌어다 놓기 생성·손잡이/연결 모드·화면 이동/확대·키보드) · `topology/`(`Palette`·`Canvas`·`useCanvasView`·`actions`) · `DcTopologyInspector.tsx`(속성 패널 — 즉시 저장·구간 클러스터·관계) · `DcEntityDialog.tsx`(DC·구간·랙·장비 폼) · `topologyLayout.ts`(계층 띠·구간 상자·접힌 랙·leaf 칩 배치, 이름 제안·빈 U, 역할 색) · `useDcTopology` |

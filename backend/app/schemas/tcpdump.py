@@ -71,6 +71,7 @@ class TcpdumpPointIn(BaseModel):
     pod_ip: str = Field(default="", max_length=64)
     pod_namespace: str = Field(default="", max_length=253)
     pod_name: str = Field(default="", max_length=253)
+    backend: bool = Field(default=False, description="백엔드 파드가 뜬 노드 — 호출마다 그중 하나만 지난다")
 
 
 class TcpdumpTestIn(BaseModel):
@@ -97,14 +98,26 @@ class TcpdumpMultiSpec(BaseModel):
     options: TcpdumpOptionsIn = Field(default_factory=TcpdumpOptionsIn)
 
 
-class TcpdumpMultiRequest(TcpdumpMultiSpec):
-    cluster_id: UUID | None = None
-    # 자격증명 — 요청에만, 모든 지점 노드에 같은 계정으로 붙는다. 저장하지 않는다.
+class TcpdumpSshAuth(BaseModel):
+    """자격증명 — 요청에만, 모든 노드에 같은 계정으로 붙는다. 저장하지 않는다."""
     port: int = Field(default=22, ge=1, le=65535)
     username: str = Field(default="root", min_length=1, max_length=64)
     password: str | None = None
     private_key: str | None = None
     connect_timeout: int = Field(default=8, ge=1, le=60)
+
+
+class TcpdumpMultiRequest(TcpdumpMultiSpec, TcpdumpSshAuth):
+    cluster_id: UUID | None = None
+
+
+class TcpdumpProbeRequest(TcpdumpSshAuth):
+    """대상 노드 추천 — 테스트 실행 노드(``sender_host``)에서 호출을 보내며 K8S 노드를 훑는다."""
+    cluster_id: UUID
+    test: TcpdumpTestIn
+    sender_host: str = Field(..., min_length=1, max_length=253)
+    options: TcpdumpOptionsIn = Field(default_factory=TcpdumpOptionsIn)
+    max_nodes: int = Field(default=50, ge=1, le=200, description="동시에 훑을 K8S 노드 상한")
 
 
 class TcpdumpPlanCommand(BaseModel):
