@@ -130,10 +130,8 @@ function RequireAdmin({ children }: { children: React.ReactNode }) {
  * 지켜보다가 현재 경로에 해당하는 NAV_MAP 항목이 막혀 있으면 홈으로 돌려보낸다.
  *
  * NAV_MAP 키 중 현재 경로와 정확히 같거나 그 하위 경로(`/base/...`)인 것 중 **가장 긴 것**을
- * 매치로 쓴다 — `/daily-check/review` 와 `/daily-check/settings` 처럼 접두어를 공유하는
- * 경로끼리 서로 잘못 매치되지 않도록. RequireAdmin 이 이미 막는 admin 전용 라우트
- * (`/settings`, `/daily-check/settings`)는 feature_access 규칙이 없으면 그대로 통과되므로
- * 서로 간섭하지 않는다.
+ * 매치로 쓴다 — 접두어를 공유하는 경로끼리 서로 잘못 매치되지 않도록. RequireAdmin 이 이미
+ * 막는 `/settings` 는 feature_access 규칙이 없으면 그대로 통과되므로 서로 간섭하지 않는다.
  */
 function RouteAccessGate() {
   const location = useLocation();
@@ -205,7 +203,7 @@ function AppShell() {
               <Route path="/manager/devops/:kind/:id" element={<ManagerDevopsPage />} />
               <Route path={CLUSTER_BASE} element={<Navigate to="/manager" replace />} />
               <Route path={`${CLUSTER_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
-              {/* K8S 점검 — 점검 현황·히트맵·점검 항목. 클러스터 화면은 운영과 같은 컴포넌트이고 뷰가 다르다(D-305). */}
+              {/* K8S 점검 — 바로 K8S 인스펙터를 연다(D-308). 클러스터 화면은 운영과 같은 컴포넌트이고 뷰가 다르다(D-305). */}
               <Route path="/inspect" element={<InspectPage />} />
               <Route path={INSPECT_BASE} element={<Navigate to="/inspect" replace />} />
               <Route path={`${INSPECT_BASE}/:clusterId/:view?`} element={<ManagerClusterPage />} />
@@ -293,15 +291,15 @@ function AppShell() {
               <Route path="/observability" element={<RedirectToHub view="status" />} />
               <Route path="/daily-check/review/:clusterId" element={<RedirectToHub view="review" />} />
               <Route path="/daily-check/review" element={<RedirectToHub view="review" />} />
-              <Route path="/daily-check/settings" element={<Navigate to="/inspect?tab=items" replace />} />
+              <Route path="/daily-check/settings" element={<Navigate to="/checks" replace />} />
               {/* 옛 클러스터 상세 — 허브 개요 탭은 2026-12-02 에 지웠다. 옛 링크는 허브 기본 뷰(리소스 ▸ 노드)로. */}
               <Route path="/clusters/:clusterId" element={<RedirectToHub view="nodes" />} />
               <Route path="/clusters" element={<RedirectToHub view="nodes" />} />
               {/* 항목 상세(R-4 6차 라운드 4단계) — 정의·테스트·적용·실행방식·로그·히스토리.
-                  매트릭스 항목명 클릭이 여기로. 전 항목 검색/일괄 관리는 `/inspect?tab=items`. */}
-              <Route path="/checks/:itemId" element={<CheckItemDetailPage />} />
-              {/* 점검 히트맵 — 점검 매트릭스 결과를 클러스터 × 항목 정사각형 셀로(데스크톱 전용). */}
-              <Route path="/check-heatmap" element={<Navigate to="/inspect?tab=heatmap" replace />} />
+                  K8S 운영 클러스터 표의 「점검」 칸이 여기로 온다. 항목 없이 열면 첫 항목. */}
+              <Route path="/checks/:itemId?" element={<CheckItemDetailPage />} />
+              {/* 점검 히트맵은 지웠다(D-308) — 옛 주소는 K8S 점검으로. */}
+              <Route path="/check-heatmap" element={<Navigate to="/inspect" replace />} />
               {/* 운영 점검 통합 콘솔(레거시) — 같은 패널을 종합 상태까지 보여 주는 허브 개요 뷰로 redirect(D-240 3단계).
                   페이지 컴포넌트는 아일랜드 패널 호환으로 남는다. */}
               <Route path="/ops-checks/:clusterId" element={<RedirectToHub view="inspector" />} />

@@ -17,7 +17,6 @@ export const checkMatrixKeys = {
   itemSourceConfig: (itemId: string) => ['checkMatrixItemSourceConfig', itemId] as const,
   runs: (filter: CheckMatrixRunFilter) => ['checkMatrixRuns', filter] as const,
   run: (runId: string) => ['checkMatrixRun', runId] as const,
-  activeRuns: ['checkMatrixActiveRuns'] as const,
 };
 
 /** 점검 매트릭스 관련 캐시 전부(그리드·항목·항목 상세·설정 폼·런북·이력·수행 로그) — 항목/정의/설정을
@@ -29,9 +28,8 @@ function invalidateAllCheckMatrix(qc: ReturnType<typeof useQueryClient>) {
   });
 }
 
-/** 실행을 큐잉한 직후 — 실행 중 표시(activeRuns)와 수행 로그를 바로 당겨 온다. */
+/** 실행을 큐잉한 직후 — 수행 로그를 바로 당겨 온다. */
 function invalidateRunState(qc: ReturnType<typeof useQueryClient>) {
-  qc.invalidateQueries({ queryKey: checkMatrixKeys.activeRuns });
   qc.invalidateQueries({ queryKey: ['checkMatrixRuns'] });
 }
 
@@ -87,22 +85,6 @@ export function useCheckMatrixCellHistory(itemId: string | undefined, clusterId:
       return data;
     },
     enabled: !!itemId && !!clusterId,
-  });
-}
-
-export function usePostManualEntry() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      itemId, clusterId, status, value, message,
-    }: { itemId: string; clusterId: string; status: string; value?: number | null; message?: string | null }) =>
-      checkMatrixApi.postManualEntry(itemId, clusterId, { status, value, message }),
-    onSuccess: (_, { itemId, clusterId }) => {
-      qc.invalidateQueries({ queryKey: checkMatrixKeys.grid });
-      qc.invalidateQueries({ queryKey: ['checkMatrixHistory', itemId, clusterId] });
-      qc.invalidateQueries({ queryKey: checkMatrixKeys.itemDetail(itemId) });
-      qc.invalidateQueries({ queryKey: ['checkMatrixRuns'] });
-    },
   });
 }
 
@@ -236,21 +218,3 @@ export function useCheckMatrixRun(runId: string | undefined) {
   });
 }
 
-/** 매트릭스 전역에서 지금 대기열/실행 중인 수행만 — 클러스터 cron 배지의 '실행중' 판정에 쓴다.
- *  `limit=1` 조회로 그리드/셀마다 별도 쿼리를 두지 않고 한 번의 가벼운 폴링으로 공유한다. */
-export function useCheckMatrixActiveRuns(enabled = true) {
-  return useQuery({
-    queryKey: checkMatrixKeys.activeRuns,
-    queryFn: async () => {
-      const { data } = await checkMatrixApi.listRuns({ runState: 'queued,running', limit: 200 });
-      return data;
-    },
-    enabled,
-    // 실행 중인 것이 있으면 3초, 없으면 20초 — 아무것도 안 돌 때 4초마다 두드리지 않는다.
-    // 실행을 트리거한 쪽은 invalidateRunState 로 즉시 당겨 오므로 시작 표시가 늦지 않는다.
-    refetchInterval: (query) => {
-      if (!enabled) return false;
-      return (query.state.data?.total ?? 0) > 0 ? 3000 : 20000;
-    },
-  });
-}

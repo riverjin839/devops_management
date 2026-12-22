@@ -1,7 +1,7 @@
 import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Loader2, Play, Save } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { StatusBadge, useToast, DoubleScrollX, LogViewer, ConfirmDialog, PageShell } from '@/components/common';
@@ -82,11 +82,14 @@ function ClusterSelect({ clusters, value, onChange, label = '클러스터' }: {
 export function CheckItemDetailPage() {
   const { itemId } = useParams<{ itemId: string }>();
   const { data: detail, isLoading } = useCheckMatrixItemDetail(itemId);
+  const grid = useCheckMatrixGrid();
+  const navigate = useNavigate();
   const { data: clusters = [] } = useClusters();
   const [tab, setTab] = useState<Tab>('definition');
   const tabsId = useId();
 
-  if (isLoading) {
+  if (!itemId && grid.data?.items.length) return <Navigate to={`/checks/${grid.data.items[0].id}`} replace />;
+  if (isLoading || (!itemId && grid.isLoading)) {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="console" sidebar={false} className="text-sm text-muted-foreground">불러오는 중…</PageShell>
@@ -97,7 +100,7 @@ export function CheckItemDetailPage() {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="console" sidebar={false} className="space-y-3">
-          <PageHeader back={{ to: '/inspect', label: 'K8S 점검' }} title="점검 항목" description="항목을 찾을 수 없습니다." />
+          <PageHeader back={{ to: '/manager', label: 'K8S 운영' }} title="점검 항목" description="항목을 찾을 수 없습니다." />
         </PageShell>
       </div>
     );
@@ -120,7 +123,13 @@ export function CheckItemDetailPage() {
       <PageShell density="console" sidebar={false} className="space-y-4">
         <div className="flex items-start gap-3">
           <PageHeader
-            back={{ to: '/inspect', label: 'K8S 점검' }}
+            back={{ to: '/manager', label: 'K8S 운영' }}
+            actions={(
+              <select aria-label="점검 항목" value={item.id} onChange={(e) => navigate(`/checks/${e.target.value}`)}
+                className={cn(fieldClass, 'h-8 px-2 text-sm')}>
+                {(grid.data?.items ?? [item]).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+              </select>
+            )}
             title={item.name}
             titleExtra={
               <>
@@ -218,7 +227,7 @@ function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cl
           <>등록된 {item.sourceType === 'batch_job' ? '배치잡' : '플레이북'} <span className="font-mono">{item.sourceRef}</span> 을(를) 이름으로 연결한 항목입니다.
             값/자격증명 편집은 <Link to={item.sourceType === 'batch_job' ? '/batch-jobs' : '/playbooks'} className="text-primary underline">해당 화면</Link>에서 합니다.</>
         )}
-        {item.sourceType === 'manual' && '수동 입력 항목 — 자동 실행이 없습니다. "실행 주기" 탭 대신 매트릭스 셀에서 값을 직접 기록합니다.'}
+        {item.sourceType === 'manual' && '수동 입력 항목 — 자동 실행이 없습니다.'}
       </p>
     );
   }
@@ -275,7 +284,7 @@ function DefinitionTab({ item, clusters }: { item: CheckMatrixItem; clusters: Cl
     <div className="space-y-4">
       <MacCard title="기본값 (모든 클러스터)">
         {!globalDef ? (
-          <p className="text-sm text-muted-foreground italic">글로벌 정의가 없습니다 — 매트릭스 등록 마법사에서 다시 등록해 주세요.</p>
+          <p className="text-sm text-muted-foreground italic">글로벌 정의가 없습니다.</p>
         ) : editingKey === 'global' ? (
           <DeepCheckDefinitionForm
             initial={globalDef}

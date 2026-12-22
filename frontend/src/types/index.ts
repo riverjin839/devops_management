@@ -3165,11 +3165,6 @@ export type DeepCheckDefinitionInput = Omit<
   | 'lastStatus' | 'lastCheckedAt' | 'lastMessage' | 'lastDurationMs'
 >;
 
-export interface DeepCheckDefinitionResults {
-  total: number;
-  results: DeepCheckResult[];
-}
-
 export interface DeepCheckPreviewInput {
   checkType: DeepCheckType;
   clusterId?: string | null;
@@ -8029,7 +8024,7 @@ export interface SheetVersionItem { version: number; title: string; author: stri
 
 // ── 클러스터 라이프사이클(Day 0~3) · K8S 인스펙터 (`/api/v1/lifecycle`) ─────────────────────────
 export type LifecycleStage = 'day0' | 'day1' | 'day2' | 'day3';
-/** `GET /lifecycle/overview` 한 행 — K8S 점검 첫 화면. 단계별 수는 인스펙터 DAY 그룹의 저장된 결과. */
+/** `GET /lifecycle/overview` 한 행 — K8S 점검 클러스터 목록. 단계별 수는 인스펙터 DAY 그룹의 저장된 결과. */
 export interface InspectClusterRow {
   id: string;
   name: string;

@@ -2,6 +2,8 @@
 
 > 화면 명세 — 그룹 「서버·인프라 / 네트워크 / 스토리지」. 전체 목록은 [`docs/SCREENS.md`](../SCREENS.md), 앱 셸(레일·상단바·flyout) 공통 설명은 [`shell.md`](shell.md).
 
+> **[2026-12-22] K8S 점검의 첫 화면(D-308)** — `/inspect` 를 열면 실패가 가장 많은 클러스터의 이 화면이 바로 나온다([`inspect.md`](inspect.md)).
+
 - **보기 전환**(2026-12-15 재설계): 머리 오른쪽 SegTabs 「실행 | 항목 | 그룹 | 실행기 | 노드 | 모범 사례 | 업그레이드 영향」(`?scope=run|items|groups|exec|node|audit|upgrade`, 기본 run). 보기를 바꾸면 다른 보기 쿼리를 지운다(`BLANK_PARAMS`). **노드** = 옛 노드 인스펙터 검사(`NodeInspectorView`, 아래 「노드 인스펙터」 절 그대로 — 노드 보기에서만 머리에 「노드 추가 전」·「검사 관리」). 옛 허브 뷰 `node-inspector` 는 `inspector?scope=node` 로 redirect. 허브 탭 배지는 최근 인스펙터 실행 요약(실패 / 경고+수집 실패).
 - **파일**: `frontend/src/pages/K8sInspectorPage.tsx`(셸) · `components/k8s-inspector/{RunTab,ItemsTab,ItemEditor,GroupsTab,GroupDialog,ExecutorsTab,InspectorCells,NodeInspectorView,AuditTab,AuditRulesDialog,UpgradeTab}.tsx`·`inspectorMeta.ts`·`nodePanel.ts` · `hooks/useInspector.ts` · api.ts `inspectorApi.*`(허브 뷰 `inspector`, 접근 권한은 `/node-inspector`).
 - **목적 / UX**: 클러스터의 **LINUX OS · K8S · OS HW · 코어 서비스 · 운영 체계**를 4가지 실행기로 점검하는 검사기. 실행기 = **Bash**(노드 SSH 묶음 스크립트) · **Ansible**(PEP 워커 → 노드, 조회 모듈만) · **Python**(PEP 워커 격리 하위 프로세스, 내장 판정기 또는 `check(ctx)` 코드) · **K8S API**(api-server GET 만). 점검 항목 = 명령 + 통과 조건(출력 해석 → 연산자 → 기준값, 노드 간 같음 포함). 항목은 여러 **그룹**에 속하고 그룹 단위로 실행한다 — 기본 그룹 DAY0~3(단계 게이트) · 노드 추가 전 · 정기 점검 + 사용자 그룹. 실행은 전부 조회만 한다.

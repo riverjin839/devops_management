@@ -20,8 +20,6 @@ export const en: TranslationResource = {
       clusters: 'Cluster Details',
       k8sLogs: 'Pod Logs',
       dailyCheckReview: 'Check Results Review',
-      dailyCheckSettings: 'Check Items',
-      checkHeatmap: 'Check Heatmap',
       lakeServices: 'LAKE Services',
       commonServices: 'Common Services',
       docs: 'Knowledge Hub',
@@ -65,7 +63,6 @@ export const en: TranslationResource = {
     group: {
       k8s: 'Cluster screen',
       observe: 'Observe',
-      inspect: 'Check & Diagnose',
       operate: 'Operate',
       configure: 'Config & Assets',
       automate: 'Automation & Tools',
@@ -76,7 +73,6 @@ export const en: TranslationResource = {
     groupDesc: {
       k8s: 'Pick a cluster in DevOps Manager and work its nodes, resources, capacity, checks, config and consoles in one screen',
       observe: 'See the current state — read-only',
-      inspect: 'Check and record state, and trace root causes',
       operate: 'Send commands to clusters, nodes, and storage — confirm the target before running',
       configure: 'Manage cluster registration, resources, permissions, and node assets',
       automate: 'Playbooks, scripts, commands, and calculators',

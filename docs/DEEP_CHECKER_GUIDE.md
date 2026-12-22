@@ -83,7 +83,7 @@ status / 노드 Ready / kube-system 파드)만 본다. 이것만으로는 "노�
 | 운영 점검 콘솔 | `backend/app/services/ops_check_service.py` + `routers/ops_check.py` | deep_check/addon 을 공통 "점검 항목" 으로 normalize, 카탈로그/배치 실행. |
 | Super Pod | `backend/app/superpod/runner.py` | `python -m app.superpod.runner` — in_cluster / centralized 두 모드. |
 | Helm CronJob | `deploy/helm/k8s-daily-monitor/templates/deepcheck-cronjob.yaml` | Super Pod 를 K8s CronJob 으로 스케줄. |
-| 프론트 — 정의 관리 | `frontend/src/pages/DeepCheckSettings.tsx` (`/daily-check/settings`, 메뉴 "점검 항목 관리") | 정의 CRUD + 동적 폼 + "Test now". |
+| 프론트 — 정의 관리 | `frontend/src/pages/CheckItemDetailPage.tsx` (`/checks/:itemId`, K8S 운영 표 「점검」) | 정의 편집·클러스터별 전용 값 + 동적 폼 + 테스트 + 실행 주기. |
 | 프론트 — 운영 콘솔 | `frontend/src/pages/OpsCheckConsolePage.tsx` (`/ops-checks`, 메뉴 "운영 점검") | 카탈로그에서 항목 골라 배치 실행 + 진행률 폴링. |
 | 프론트 — API/hooks | `services/api.ts`(`deepCheck*`, `opsCheck*`), `hooks/useDeepCheck.ts`, `hooks/useDeepCheckDefinitions.ts` | |
 
@@ -207,7 +207,7 @@ Base: `/api/v1`
 > 카탈로그에는 비활성도 노출(수동 실행 가능)되지만, cron 은 `enabled=True` 만 실행한다.
 >
 > `custom_*` 3종은 추가로 **`seed_default=False`(템플릿형)** — 부팅 시 글로벌 정의 자동
-> 시드와 체크매트릭스 항목 시드에서 제외되고, admin 이 `/daily-check/settings` 에서 같은
+> 시드와 체크매트릭스 항목 시드에서 제외되고, admin 이 `POST /deep-check/definitions` 로(화면은 2026-12-22 삭제, D-308) 같은
 > check_type 으로 **인스턴스(정의)를 여러 개 직접 생성**한다. 자동 실행은 정의별
 > `schedule_cron`(check-matrix 디스패처가 매분 due 평가, 최소 5분 간격)으로 건다.
 >

@@ -1,27 +1,22 @@
-// K8S 점검(`/inspect`) — 탭: 점검 현황(지역 목록 → 고른 지역 `?zone=` 의 클러스터 시트) / 히트맵 / 점검 항목(관리자).
-// 현황의 수는 지금 단계(DAY) 그룹의 인스펙터 저장 결과다(`GET /lifecycle/overview` — 새로 점검하지 않는다).
+// K8S 점검(`/inspect`) — 실패가 가장 많은 클러스터의 K8S 인스펙터를 바로 연다(D-308). `?zone=<지역>|all` 이면 인스펙터를 열 클러스터 목록.
+// 목록의 수는 지금 단계(DAY) 그룹의 인스펙터 저장 결과다(`GET /lifecycle/overview` — 새로 점검하지 않는다).
+import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { cn, formatApiError, formatDateTime, formatRelativeTime } from '@/lib/utils';
 import { clusterHref } from '@/lib/clusterHref';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageShell } from '@/components/common/PageShell';
-import { PageTabs } from '@/components/common/PageTabs';
 import { MacCard } from '@/components/ui/MacCard';
 import { SHEET_TD, SHEET_TH } from '@/components/ui/sheet';
-import { LevelHeadRow, ZoneSheet, type ZoneStat } from '@/components/manager';
+import { LevelHeadRow } from '@/components/manager';
 import { BTN_ICON, groupByLevel } from '@/components/manager/shared';
 import { useInspectOverview } from '@/hooks/useInspectOverview';
-import { useNavCatalog } from '@/hooks/useNavCatalog';
 import { useOperationLevels } from '@/hooks/useOperationLevels';
 import { useZones } from '@/hooks/useZones';
-import { useAuthStore } from '@/stores/authStore';
 import type { InspectClusterRow } from '@/types';
-import { CheckHeatmapPage } from './CheckHeatmapPage';
-import { DeepCheckSettingsPage } from './DeepCheckSettings';
 
-type Tab = 'status' | 'heatmap' | 'items';
 const NONE: InspectClusterRow[] = [];
 const COLS = 7;
 const NUM = cn(SHEET_TD, 'text-right tabular-nums');
@@ -31,20 +26,10 @@ const current = (c: InspectClusterRow) => c.stages[c.stage];
 const bySeverity = (a: InspectClusterRow, b: InspectClusterRow) =>
   current(b).counts.fail - current(a).counts.fail || current(b).counts.warn - current(a).counts.warn || a.name.localeCompare(b.name);
 
-function zoneStat(list: InspectClusterRow[]): ZoneStat {
-  const last = list.reduce<string | null>((max, c) => (c.lastRunAt && (!max || c.lastRunAt > max) ? c.lastRunAt : max), null);
-  return {
-    bad: list.reduce((n, c) => n + current(c).counts.fail, 0),
-    warn: list.reduce((n, c) => n + current(c).counts.warn, 0),
-    problems: [...list].sort(bySeverity).filter((c) => current(c).counts.fail + current(c).counts.warn > 0).map((c) => c.name),
-    last: last ? formatRelativeTime(last) : '—',
-  };
-}
-
-function InspectClusterSheet({ clusters }: { clusters: InspectClusterRow[] }) {
+function InspectClusterSheet({ title, clusters, actions }: { title: string; clusters: InspectClusterRow[]; actions: ReactNode }) {
   const { data: levels } = useOperationLevels();
   return (
-    <MacCard title="클러스터" titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{clusters.length}</span>} bodyPadding="p-0">
+    <MacCard title={title} titleExtra={<span className="text-xs tabular-nums text-muted-foreground">{clusters.length}</span>} actions={actions} bodyPadding="p-0">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] table-fixed text-sm">
           <colgroup><col className="w-[26%]" /><col /><col /><col /><col /><col /><col className="w-32" /></colgroup>
@@ -93,40 +78,27 @@ function InspectClusterSheet({ clusters }: { clusters: InspectClusterRow[] }) {
 export function InspectPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
-  const { featureAllowed } = useNavCatalog();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const q = useInspectOverview();
   const clusters = q.data ?? NONE;
-  const { groups, step, scoped } = useZones(clusters);
+  const { zone, scoped } = useZones(clusters);
 
-  const tabs: { id: Tab; label: string }[] = [{ id: 'status', label: '점검 현황' }];
-  if (featureAllowed('/check-heatmap')) tabs.push({ id: 'heatmap', label: '히트맵' });
-  if (isAdmin) tabs.push({ id: 'items', label: '점검 항목' });
-  const tab = tabs.find((t) => t.id === params.get('tab'))?.id ?? 'status';
-  const setTab = (t: Tab) => {
-    const next = new URLSearchParams(params);
-    if (t === 'status') next.delete('tab'); else next.set('tab', t);
-    setParams(next, { replace: true });
-  };
+  if (!params.has('zone') && clusters.length > 0) return <Navigate to={clusterHref([...clusters].sort(bySeverity)[0].id, 'inspector')} replace />;
 
   return (
     <PageShell density="hub" className="flex flex-col gap-4">
       <h1 className="sr-only">K8S 점검</h1>
-      <PageTabs<Tab> label="K8S 점검 보기" tabs={tabs} value={tab} onChange={setTab}
-        actions={tab === 'status' && (
-          <button type="button" className={cn(BTN_ICON, 'mb-1 shrink-0')} title="다시 읽기" aria-label="다시 읽기" disabled={q.isFetching}
-            onClick={() => void qc.invalidateQueries({ queryKey: ['lifecycle', 'overview'] })}>
-            <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden="true" />
-          </button>
-        )} />
-      {tab === 'heatmap' ? <CheckHeatmapPage />
-        : tab === 'items' ? <DeepCheckSettingsPage />
-          : q.isError && !q.data ? <EmptyState title="점검 현황을 읽지 못했습니다" description={formatApiError(q.error)} action={{ label: '다시 시도', onClick: () => void q.refetch() }} />
-            : q.isLoading ? <div className="h-64 animate-pulse rounded-xl bg-secondary" />
-              : clusters.length === 0 ? <EmptyState title="등록된 클러스터 없음" action={{ label: '클러스터 등록', onClick: () => navigate('/cluster-manage') }} />
-                : step ? <ZoneSheet mode="check" groups={groups} stat={zoneStat} />
-                  : <InspectClusterSheet clusters={scoped} />}
+      {q.isError && !q.data ? <EmptyState title="클러스터를 읽지 못했습니다" description={formatApiError(q.error)} action={{ label: '다시 시도', onClick: () => void q.refetch() }} />
+        : q.isLoading ? <div className="h-64 animate-pulse rounded-xl bg-secondary" />
+          : clusters.length === 0 ? <EmptyState title="등록된 클러스터 없음" action={{ label: '클러스터 등록', onClick: () => navigate('/cluster-manage') }} />
+            : (
+              <InspectClusterSheet title={zone ?? '전체 클러스터'} clusters={scoped} actions={(
+                <button type="button" className={BTN_ICON} title="다시 읽기" aria-label="다시 읽기" disabled={q.isFetching}
+                  onClick={() => void qc.invalidateQueries({ queryKey: ['lifecycle', 'overview'] })}>
+                  <RefreshCw className={cn('h-4 w-4', q.isFetching && 'animate-spin')} aria-hidden="true" />
+                </button>
+              )} />
+            )}
     </PageShell>
   );
 }

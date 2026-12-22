@@ -2118,7 +2118,6 @@ export const batchJobsApi = {
 import type {
   DeepCheckDefinition,
   DeepCheckDefinitionInput,
-  DeepCheckDefinitionResults,
   DeepCheckPreviewInput,
   DeepCheckResult,
   DeepCheckReview,
@@ -2184,24 +2183,14 @@ export const deepCheckDefinitionsApi = {
   update: (id: string, data: DeepCheckDefinitionInput) =>
     api.put<DeepCheckDefinition>(`/deep-check/definitions/${id}`, data),
   remove: (id: string) => api.delete(`/deep-check/definitions/${id}`),
-  duplicate: (id: string) =>
-    api.post<DeepCheckDefinition>(`/deep-check/definitions/${id}/duplicate`),
   test: (id: string, clusterId?: string) =>
     api.post<DeepCheckTestResult>(
       `/deep-check/definitions/${id}/test`,
       undefined,
       { params: clusterId ? { cluster_id: clusterId } : undefined, timeout: SYNC_RUN_TIMEOUT },
     ),
-  run: (id: string, clusterId?: string) =>
-    api.post<DeepCheckTestResult>(
-      `/deep-check/definitions/${id}/run`,
-      undefined,
-      { params: clusterId ? { cluster_id: clusterId } : undefined, timeout: SYNC_RUN_TIMEOUT },
-    ),
   preview: (data: DeepCheckPreviewInput) =>
     api.post<DeepCheckTestResult>('/deep-check/definitions/preview', data, { timeout: SYNC_RUN_TIMEOUT }),
-  results: (id: string, params?: { limit?: number; offset?: number; status?: string }) =>
-    api.get<DeepCheckDefinitionResults>(`/deep-check/definitions/${id}/results`, { params }),
 };
 
 export const checkMatrixApi = {
@@ -2214,11 +2203,6 @@ export const checkMatrixApi = {
     api.get<CheckMatrixItemDetail>(`/check-matrix/items/${itemId}/detail`),
   getCellHistory: (itemId: string, clusterId: string, days = 30) =>
     api.get<CheckMatrixHistory>(`/check-matrix/cell/${itemId}/${clusterId}/history`, { params: { days } }),
-  postManualEntry: (
-    itemId: string,
-    clusterId: string,
-    data: { status: string; value?: number | null; message?: string | null },
-  ) => api.post(`/check-matrix/cell/${itemId}/${clusterId}/manual-entry`, data),
   putSchedule: (itemId: string, clusterId: string, data: { cronExpr: string | null; enabled: boolean }) =>
     api.put(`/check-matrix/schedule/${itemId}/${clusterId}`, data),
   putClusterCron: (clusterId: string, checkCronExpr: string | null, checkCronEnabled = true) =>
