@@ -7,7 +7,7 @@ PEP 문서 모음. 루트의 [README](../README.md) · [CHANGELOG](../CHANGELOG.
 - [MAC_LOCAL_TEST_GUIDE.md](MAC_LOCAL_TEST_GUIDE.md) — Apple Silicon Mac 로컬 테스트(kind+Vagrant 클러스터 2대 + PEP 기동)
 - [WIN_LOCAL_TEST_GUIDE.md](WIN_LOCAL_TEST_GUIDE.md) — Windows 로컬 테스트(VirtualBox + AlmaLinux kubeadm VM **2 클러스터** = 폐쇄망 동일 SSH/서버정보 + 멀티클러스터)
 - [DEPLOY_GUIDE.md](DEPLOY_GUIDE.md) — 로컬(Docker Compose)·3단계 배포(kind / 폐쇄망 / 프로덕션) + 배포·실험 환경 지도(`labs/` · `scripts/deploy|lab`)
-- [airgap-dev-guide/index.html](airgap-dev-guide/index.html) — **폐쇄망 개발 가이드**(HTML): 사내 코드를 코어와 분리하는 구조, 반입·유출 차단, API 개발, K8S 재배포, 외부 릴리스 병합 절차. 전체 API 목록 [`api-reference.html`](airgap-dev-guide/api-reference.html)(생성기 `build_api_reference.py`), 복사해 쓰는 파일 `kit/`
+- [airgap-dev-guide/index.html](airgap-dev-guide/index.html) — **폐쇄망 개발 가이드**(HTML): 사내 코드를 코어와 분리하는 구조, 반입·유출 차단, API 개발, K8S 재배포, 소스를 파일로 복사해 반입하고 외부 릴리스를 병합하는 절차. 전체 API 목록 [`api-reference.html`](airgap-dev-guide/api-reference.html)(생성기 `build_api_reference.py`), 복사해 쓰는 파일 `kit/`
 - [NODE_AGENT_GUIDE.md](NODE_AGENT_GUIDE.md) — **노드 에이전트 설치 가이드**: 수신 토큰(`NODE_PARAM_INGEST_TOKEN`) 만들기·확인, 설치 방식별 이름, 매니페스트에서 고칠 값, 401·503·404 조치
 - [ENVIRONMENT.md](ENVIRONMENT.md) — **환경변수 전수 레퍼런스**(`config.py` Settings 기준, 기본값·설명)
 - [BACKEND_REFERENCE.md](BACKEND_REFERENCE.md) — 백엔드 레퍼런스: Celery Beat 표(전수, CI 검사 대상)·헬스 체크 로직·PromQL 카드·도메인별 모델 지도 (루트·`backend/CLAUDE.md` 에서 이동)
