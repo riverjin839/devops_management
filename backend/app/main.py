@@ -2893,7 +2893,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.11.1",
+    version="2.14.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -2974,7 +2974,7 @@ app.add_middleware(GZipMiddleware, minimum_size=500)
 # 워커 메모리 진단 — 가장 바깥에 둬 스트리밍 응답의 본문 전송이 끝난 시점까지 잰다(services/memory_watch.py).
 app.add_middleware(MemoryWatchMiddleware, delta_mb=settings.mem_watch_delta_mb, rss_mb=settings.mem_watch_rss_mb)
 
-# Public routers (no auth) — login + liveness/readiness probes.
+# Public routers (no auth) — login. 프로브(/health·/health/live·/health/ready)는 아래에서 앱에 직접 건다.
 app.include_router(auth_router, prefix="/api/v1")
 # 사내 IdP SSO(OIDC) — 로그인 진입점이라 public. 설정 조회·수정·연결 확인은 엔드포인트가 require_admin.
 app.include_router(auth_oidc_router, prefix="/api/v1")
@@ -2984,7 +2984,6 @@ app.include_router(auth_token_sso_router, prefix="/api/v1")
 app.include_router(auth_ldap_router, prefix="/api/v1")
 # 로그인 화면 가입 신청 — 신청 접수·공개 설정만 public, 설정·목록·승인·거절은 엔드포인트가 require_admin.
 app.include_router(auth_signup_router, prefix="/api/v1")
-app.include_router(health_router, prefix="/api/v1")
 # Super pod ingest 는 bearer 토큰만 자체 검증 — JWT 의존성 없음.
 app.include_router(check_ingest_router, prefix="/api/v1")
 
@@ -2996,6 +2995,7 @@ _auth = [Depends(get_current_user), Depends(enforce_feature_access)]
 # 요구한다 (services/cluster_access.py). 바인딩 없는 클러스터는 기존처럼 열려 있다.
 _cluster_scoped = _auth + [Depends(enforce_cluster_access)]
 app.include_router(clusters_router, prefix="/api/v1", dependencies=_cluster_scoped)
+app.include_router(health_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(history_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(core_bundle_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(check_matrix_router, prefix="/api/v1", dependencies=_cluster_scoped)
@@ -3141,7 +3141,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.11.1",
+        "version": "2.14.0",
         "status": "running"
     }
 

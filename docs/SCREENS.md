@@ -53,11 +53,11 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 
 | 화면 | 라우트 | 파일 |
 |---|---|---|
-| K8S MANAGER — 클러스터 현황 | `/manager` | [`manager.md`](screens/manager.md) |
+| K8S 운영 — 지역·클러스터 현황 | `/manager` | [`manager.md`](screens/manager.md) |
 | DevOps 관리 서비스 상세 | `/manager/devops/:kind/:id` | [`manager-devops-detail.md`](screens/manager-devops-detail.md) |
 | 앱 서비스 상세 | `/manager/apps/:appId` | [`manager-apps-detail.md`](screens/manager-apps-detail.md) |
 | 노드 OS 서비스 | `/manager/os/:clusterId` | [`manager-os-legacy.md`](screens/manager-os-legacy.md) |
-| Manager 클러스터 화면 | `/manager/clusters/:clusterId/:view?` · `/k8s` | [`manager-clusters.md`](screens/manager-clusters.md) |
+| K8S 클러스터 화면(운영·점검) | `/manager/clusters/:clusterId/:view?` · `/inspect/clusters/:clusterId/:view?` · `/k8s` | [`manager-clusters.md`](screens/manager-clusters.md) |
 | K8s 상세 관리 | `/k8s-manage` · `/k8s-manage/:clusterId` | [`k8s-manage.md`](screens/k8s-manage.md) |
 | K8s 자원 관리 | `/k8s-allocation` · `/k8s-allocation/:clusterId` | [`k8s-allocation.md`](screens/k8s-allocation.md) |
 | 일일 자원 리포트 | `/daily-report` | [`daily-report.md`](screens/daily-report.md) |
@@ -79,8 +79,9 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | 항목 상세 | `/checks/:itemId` | [`checks.md`](screens/checks.md) |
 | K8s 로그 — AI 장애 분석 | `/incident-analysis` · `/incident-analysis/:clusterId` | [`incident-analysis.md`](screens/incident-analysis.md) |
 | 일일 점검 리뷰 | `/daily-check/review` · `/daily-check/review/:clusterId` | [`daily-check-review.md`](screens/daily-check-review.md) |
-| 점검 히트맵 | `/check-heatmap` | [`check-heatmap.md`](screens/check-heatmap.md) |
-| Deep Check 정의 관리 | `/daily-check/settings` | [`daily-check-settings.md`](screens/daily-check-settings.md) |
+| K8S 점검 | `/inspect` | [`inspect.md`](screens/inspect.md) |
+| 점검 히트맵 | `/inspect?tab=heatmap` · `/check-heatmap` | [`check-heatmap.md`](screens/check-heatmap.md) |
+| 점검 항목 관리 | `/inspect?tab=items` · `/daily-check/settings` | [`daily-check-settings.md`](screens/daily-check-settings.md) |
 
 ## 클러스터 — 관리 / 버전 / 실행 콘솔 / LAKE / APM
 
@@ -108,10 +109,10 @@ PEP(Platform Engineering Portal)의 모든 화면(라우트)을 **화면 1개 = 
 | DC 인벤토리 | `/dc-inventory` | [`dc-inventory.md`](screens/dc-inventory.md) |
 | 노드 서버스펙 관리 대장 | `/node-specs` | [`node-specs.md`](screens/node-specs.md) |
 | 서비스 구성 | `/k8s-services` | [`k8s-services.md`](screens/k8s-services.md) |
-| K8S 인스펙터 | `/manager/clusters/:id/inspector` | [`manager-clusters-inspector.md`](screens/manager-clusters-inspector.md) |
+| K8S 인스펙터 | `/inspect/clusters/:id/inspector` | [`manager-clusters-inspector.md`](screens/manager-clusters-inspector.md) |
 | 노드 인스펙터 | `/node-inspector` | [`node-inspector.md`](screens/node-inspector.md) |
 | OS 파라미터 감시 | `/os-param-watch` | [`os-param-watch.md`](screens/os-param-watch.md) |
-| TCPDUMP | `/tcpdump` → `/manager/clusters/:clusterId/tcpdump` | [`manager-clusters-tcpdump.md`](screens/manager-clusters-tcpdump.md) |
+| TCPDUMP | `/tcpdump` → `/inspect/clusters/:clusterId/tcpdump` | [`manager-clusters-tcpdump.md`](screens/manager-clusters-tcpdump.md) |
 | CIDR Calculator | `/cidr` | [`cidr.md`](screens/cidr.md) |
 | 클러스터 주요 링크 | `/links` | [`links.md`](screens/links.md) |
 | mc 클라이언트 콘솔 | `/mc` | [`mc.md`](screens/mc.md) |

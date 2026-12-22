@@ -211,7 +211,7 @@ bash scripts/deploy/deploy-airgap.sh all
 ========================================
  Private 레지스트리 설정
 ========================================
-레지스트리 주소 (예: harbor.local:5000): 10.61.162.101:5000
+레지스트리 주소 (예: harbor.local:5000): registry.company.internal:5000
 
 ========================================
  레지스트리 로그인
@@ -225,7 +225,7 @@ bash scripts/deploy/deploy-airgap.sh all
 환경변수로 한 줄에 실행도 가능:
 
 ```bash
-CTR_CLI=podman REGISTRY=10.61.162.101:5000 REGISTRY_USER=admin REGISTRY_PASS=xxxx \
+CTR_CLI=podman REGISTRY=registry.company.internal:5000 REGISTRY_USER=admin REGISTRY_PASS=xxxx \
   bash scripts/deploy/deploy-airgap.sh all
 ```
 
@@ -243,6 +243,7 @@ airgap overlay 는 앱 Secret(`k8s-monitor-secret`)을 렌더링하지 않는다
 - **SECRET_KEY 를 바꾸면** 로그인이 풀리고, 화면에 저장한 자격증명(Jira·Isilon·LLM 키 등 — SECRET_KEY 로 암호화)은 다시 입력해야 한다.
 - 값은 클러스터에만 있다. 재설치·이관에 대비해 `kubectl get secret k8s-monitor-secret -n k8s-monitor -o yaml` 로 백업해 둔다.
 - `kubectl apply -k deploy/k8s/overlays/airgap` 를 직접 쓸 때는 위 Secret 을 먼저 만들어야 한다(없으면 파드가 `CreateContainerConfigError`).
+  이때 `kustomization.yaml` 의 예시 레지스트리 주소(`registry.company.internal:5000`)도 실제 주소로 바꾼다. `deploy-airgap.sh` 는 적용할 때 `REGISTRY` 값으로 바꿔 준다.
 
 ### 방법 B: Helm으로 배포
 
@@ -333,7 +334,7 @@ bash scripts/deploy/deploy-airgap.sh check    # K8s API 서버 헬스 체크
 
 | 항목 | 기본값 | 설명 |
 |------|--------|------|
-| `global.imageRegistry` | `10.61.162.101:5000` | Private Registry 주소 — **반드시 자기 환경 값으로 변경** (`--set` 도 가능) |
+| `global.imageRegistry` | `registry.company.internal:5000` | Private Registry 주소 — **반드시 자기 환경 값으로 변경** (`--set` 도 가능) |
 | `secrets.existingSecret` | `k8s-monitor-app-secret` | 앱 Secret 이름 — 차트가 만들지 않고 미리 만든 Secret 을 참조한다(§Helm 앱 Secret). `DEBUG=false` 라 SECRET_KEY 가 기본값·32자 미만이면 기동하지 않는다 |
 | `nodePort.frontend` | `30080` | Frontend NodePort |
 | `nodePort.backend` | `30800` | Backend NodePort |
@@ -440,7 +441,7 @@ Checkout → Backend Test → Frontend Lint → Build Images (병렬) → Push �
 
 ```groovy
 environment {
-    REGISTRY       = '10.61.162.101:5000'     // Private Registry 주소
+    REGISTRY       = 'registry.company.internal:5000'     // Private Registry 주소
     ARGOCD_SERVER  = 'argocd.company.internal' // ArgoCD 서버
     ARGOCD_APP     = 'k8s-daily-monitor'       // ArgoCD App 이름
 }
@@ -470,7 +471,7 @@ spec:
     helm:
       parameters:
         - name: global.imageRegistry
-          value: "10.61.162.101:5000"   # Registry 주소
+          value: "registry.company.internal:5000"   # Registry 주소
   destination:
     server: https://kubernetes.default.svc  # 타겟 K8s API
     namespace: k8s-monitor
@@ -750,12 +751,12 @@ docker exec kind-k8s-monitor-dev-control-plane crictl images
 
 ```bash
 # 레지스트리 접속 확인
-curl -k https://10.61.162.101:5000/v2/_catalog
+curl -k https://registry.company.internal:5000/v2/_catalog
 
 # insecure registry 설정 (podman)
 # /etc/containers/registries.conf 에 추가:
 # [[registry]]
-# location = "10.61.162.101:5000"
+# location = "registry.company.internal:5000"
 # insecure = true
 ```
 

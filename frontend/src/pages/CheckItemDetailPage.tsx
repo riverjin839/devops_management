@@ -97,7 +97,7 @@ export function CheckItemDetailPage() {
     return (
       <div className="app-min-h-screen bg-background">
         <PageShell density="console" sidebar={false} className="space-y-3">
-          <PageHeader back={{ to: '/', label: '홈' }} title="점검 항목" description="항목을 찾을 수 없습니다." />
+          <PageHeader back={{ to: '/inspect', label: 'K8S 점검' }} title="점검 항목" description="항목을 찾을 수 없습니다." />
         </PageShell>
       </div>
     );
@@ -120,7 +120,7 @@ export function CheckItemDetailPage() {
       <PageShell density="console" sidebar={false} className="space-y-4">
         <div className="flex items-start gap-3">
           <PageHeader
-            back={{ to: '/', label: '홈' }}
+            back={{ to: '/inspect', label: 'K8S 점검' }}
             title={item.name}
             titleExtra={
               <>

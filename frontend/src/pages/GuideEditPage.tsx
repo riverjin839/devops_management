@@ -6,7 +6,7 @@ import { workGuidesApi } from '@/services/api';
 import { useToast, EmptyState, LoadingState, ErrorState, PageShell, ConfirmDialog } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { GuideForm } from '@/components/work-guides';
-import { BTN } from '@/components/manager/shared';
+import { Button } from '@/components/ui/button';
 import { formatApiError } from '@/lib/utils';
 
 /**
@@ -70,24 +70,20 @@ export function GuideEditPage() {
   };
 
   return (
-    <PageShell density="doc">
-      <PageHeader
-        title={guide ? '문서 수정' : '새 문서'}
-        back={back}
-        className="mb-6"
-        actions={guide && (
-          <button type="button" onClick={() => setConfirmOpen(true)} className={BTN}>
-            <Trash2 className="h-4 w-4" /> 삭제
-          </button>
-        )}
-      />
+    // 문서 작성은 편집기 + 속성 패널 두 단이라 문서 폭(doc) 대신 허브 폭을 쓰고, 위 막대가 맨 위에 붙도록 위 여백을 뺀다(D-303).
+    <PageShell density="hub" className="pt-0">
       <GuideForm
         key={guide?.id ?? 'new'}
         initial={guide}
         allGuides={allGuides}
         defaultParentId={guide ? null : searchParams.get('parentId')}
-        onCancel={() => navigate(back.to)}
+        backTo={back}
         onSaved={(savedId) => navigate(savedId ? readerUrl(savedId) : back.to)}
+        dangerAction={guide && (
+          <Button type="button" variant="ghost" onClick={() => setConfirmOpen(true)}>
+            <Trash2 /> 삭제
+          </Button>
+        )}
       />
       <ConfirmDialog
         open={confirmOpen}

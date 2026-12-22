@@ -1,248 +1,429 @@
-import { useId, useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Lock, PanelRight, Users, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { workGuidesApi } from '@/services/api';
 import type { DocType, DocVisibility, WorkGuide, WorkGuideCreate, WorkGuideUpdate } from '@/types';
 import { DOC_SERVICES, DOC_TYPE_LABEL, DOC_TYPES } from '@/components/documents/docAxes';
 import { useAuthStore } from '@/stores/authStore';
-import { ConfluenceUrlInput, TenantScopeSelect } from '@/components/common';
-import { RichTextEditor } from '@/components/editor';
+import {
+  ConfirmDialog, ConfluenceUrlInput, MorphChevron, SegTabs, SwitchToggle, TenantScopeSelect, useToast,
+} from '@/components/common';
+import { PageHeader } from '@/components/common/PageHeader';
+import { DOC_BAR_H, DOC_BAR_TOP, DOC_PANEL_STICKY, RichTextEditor } from '@/components/editor';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
-import { buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 
 /** 리치 에디터는 비워도 `<p></p>` 를 남긴다 — 빈 문단뿐이면 빈 본문으로 본다. */
 const EMPTY_RICH_RE = /^\s*(<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>\s*)*$/i;
+const DRAFT_PREFIX = 'pep:doc-draft:';
+const PANEL_KEY = 'pep:doc-props-open';
+
+/** 폼 값 한 벌 — 변경 여부 비교와 임시 저장(localStorage)에 같은 모양을 쓴다. */
+interface DocFields {
+  title: string;
+  content: string;
+  docType: DocType | '';
+  serviceKey: string;
+  visibility: DocVisibility;
+  showAuthor: boolean;
+  priority: string;
+  tags: string;
+  status: string;
+  author: string;
+  confluenceUrl: string;
+  tenantId: string | null;
+  parentId: string;
+}
+
+interface Draft { savedAt: string; fields: DocFields }
+
+const sameFields = (a: DocFields, b: DocFields) => JSON.stringify(a) === JSON.stringify(b);
+const hhmm = (iso: string) => new Date(iso).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+function readDraft(key: string): Draft | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as Draft) : null;
+  } catch {
+    return null;
+  }
+}
 
 interface GuideFormProps {
   initial?: WorkGuide | null;
   allGuides: WorkGuide[];
   defaultParentId?: string | null;
-  onCancel: () => void;
+  /** 취소·뒤로 가기의 목적지. */
+  backTo: { to: string; label: string };
   onSaved: (savedId?: string) => void;
+  /** 위 막대에서 저장 버튼과 떨어뜨려 둘 파괴 동작(수정 화면의 「삭제」). */
+  dangerAction?: ReactNode;
 }
 
-export function GuideForm({ initial, allGuides, defaultParentId, onCancel, onSaved }: GuideFormProps) {
+/**
+ * 문서 작성·수정 화면 본체(D-303) — 위 막대(뒤로·저장 상태·취소·저장)와 툴바·속성 패널이 화면 위에 붙고,
+ * 가운데는 큰 제목과 본문만 둔다. 저장 전 변경은 이 브라우저에 임시 저장하고(다시 열면 복원), 저장하지 않고
+ * 나가려 하면 확인을 받는다. Ctrl/⌘+S 로 저장.
+ */
+export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved, dangerAction }: GuideFormProps) {
   const qc = useQueryClient();
+  const toast = useToast();
+  const navigate = useNavigate();
   const isEdit = Boolean(initial);
-
-  const [title, setTitle]       = useState(initial?.title ?? '');
-  const [content, setContent]   = useState(initial?.content ?? '');
-  const [docType, setDocType] = useState<DocType | ''>(initial?.docType ?? '');
-  const [serviceKey, setServiceKey] = useState(initial?.serviceKey ?? '');
-  const [visibility, setVisibility] = useState<DocVisibility>(initial?.visibility ?? 'shared');
-  const [showAuthor, setShowAuthor] = useState(initial?.showAuthor ?? true);
-  const [priority, setPriority] = useState(initial?.priority ?? 'medium');
-  const [tags, setTags]         = useState(initial?.tags ?? '');
-  const [status, setStatus]     = useState(initial?.status ?? 'draft');
-  const [author, setAuthor]     = useState(initial?.author ?? '');
-  const [confluenceUrl, setConfluenceUrl] = useState(initial?.confluenceUrl ?? '');
-  const [tenantId, setTenantId] = useState<string | null>(initial?.tenantId ?? null);
-  const [parentId, setParentId] = useState<string>(
-    initial?.parentId ?? defaultParentId ?? '',
-  );
-  const [saving, setSaving] = useState(false);
-  const [error, setError]   = useState('');
-
   const me = useAuthStore((st) => st.user);
+
+  const base = useMemo<DocFields>(() => ({
+    title: initial?.title ?? '',
+    content: initial?.content ?? '',
+    docType: initial?.docType ?? '',
+    serviceKey: initial?.serviceKey ?? '',
+    visibility: initial?.visibility ?? 'shared',
+    showAuthor: initial?.showAuthor ?? true,
+    priority: initial?.priority ?? 'medium',
+    tags: initial?.tags ?? '',
+    status: initial?.status ?? 'draft',
+    author: initial ? (initial.author ?? '') : (me?.displayName || me?.username || ''),
+    confluenceUrl: initial?.confluenceUrl ?? '',
+    tenantId: initial?.tenantId ?? null,
+    parentId: initial?.parentId ?? defaultParentId ?? '',
+  }), [initial, defaultParentId, me]);
+
+  const [v, setV] = useState<DocFields>(base);
+  const set = <K extends keyof DocFields>(k: K, val: DocFields[K]) => setV((p) => ({ ...p, [k]: val }));
+
+  const draftKey = DRAFT_PREFIX + (initial?.id ?? 'new');
+  const [pendingDraft, setPendingDraft] = useState<Draft | null>(() => {
+    const d = readDraft(draftKey);
+    return d && !sameFields(d.fields, base) ? d : null;
+  });
+  const [draftAt, setDraftAt] = useState<string | null>(null);
+  const dirty = !sameFields(v, base);
+
+  // 임시 저장 — 입력이 1초 멈추면 이 브라우저에 남긴다. 복원 여부를 묻는 동안에는 덮어쓰지 않는다.
+  useEffect(() => {
+    if (pendingDraft || !dirty) return;
+    const t = window.setTimeout(() => {
+      const savedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(draftKey, JSON.stringify({ savedAt, fields: v } satisfies Draft));
+        setDraftAt(savedAt);
+      } catch {
+        // 저장 공간이 꽉 차면 임시 저장만 건너뛴다 — 저장 버튼은 그대로 동작한다.
+      }
+    }, 1000);
+    return () => window.clearTimeout(t);
+  }, [v, dirty, draftKey, pendingDraft]);
+
+  const clearDraft = useCallback(() => {
+    localStorage.removeItem(draftKey);
+    setDraftAt(null);
+  }, [draftKey]);
+
+  const restoreDraft = () => {
+    if (!pendingDraft) return;
+    setV(pendingDraft.fields);
+    setPendingDraft(null);
+  };
+  const discardDraft = () => {
+    setPendingDraft(null);
+    clearDraft();
+  };
+
+  // 저장하지 않은 변경이 있으면 새로 고침·탭 닫기를 확인한다.
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [dirty]);
+
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const requestLeave = (to: string) => {
+    if (dirty) setLeaveTo(to);
+    else navigate(to);
+  };
+  // 위 막대의 링크(뒤로)도 같은 확인을 거친다 — BrowserRouter 라 라우터 차단(useBlocker)을 쓸 수 없다.
+  const onBarClickCapture = (e: React.MouseEvent) => {
+    const a = (e.target as Element).closest('a');
+    if (!a || !dirty) return;
+    e.preventDefault();
+    setLeaveTo(a.getAttribute('href') ?? backTo.to);
+  };
+
   // 공개 범위·작성자 표시는 소유자·admin 만(서버 403, D-288). 소유자 없는 옛 문서는 처음 정하는 사람이 소유자가 된다.
   const ownerOnlyLocked = isEdit && Boolean(initial?.createdBy) && me?.role !== 'admin' && initial?.createdBy !== me?.username;
   const ownerHint = ownerOnlyLocked ? `소유자(${initial?.createdBy})나 관리자만 바꿀 수 있습니다` : undefined;
 
-  const fid = useId();
-  const f = (k: string) => `${fid}-${k}`;
+  // 상위 문서 — 자기 자신과 하위는 고를 수 없다. 위계가 보이도록 경로(「운영 › K8S」)로 적고 경로순으로 놓는다.
+  const parentOptions = useMemo(() => {
+    const byId = new Map(allGuides.map((g) => [g.id, g]));
+    const excluded = new Set<string>();
+    if (initial) {
+      const walk = (id: string) => {
+        excluded.add(id);
+        allGuides.filter((g) => g.parentId === id).forEach((k) => walk(k.id));
+      };
+      walk(initial.id);
+    }
+    const pathOf = (g: WorkGuide) => {
+      const names = [g.title];
+      const seen = new Set([g.id]);
+      let p = g.parentId ? byId.get(g.parentId) : undefined;
+      while (p && !seen.has(p.id)) { names.unshift(p.title); seen.add(p.id); p = p.parentId ? byId.get(p.parentId) : undefined; }
+      return names.join(' › ');
+    };
+    return allGuides.filter((g) => !excluded.has(g.id))
+      .map((g) => ({ id: g.id, path: pathOf(g) }))
+      .sort((a, b) => a.path.localeCompare(b.path, 'ko'));
+  }, [allGuides, initial]);
 
-  const getDescendantIds = (id: string): string[] => {
-    const kids = allGuides.filter((g) => g.parentId === id);
-    return [id, ...kids.flatMap((k) => getDescendantIds(k.id))];
-  };
-  const excludeIds = isEdit && initial ? new Set(getDescendantIds(initial.id)) : new Set<string>();
-  const parentOptions = allGuides.filter((g) => !excludeIds.has(g.id));
+  const [saving, setSaving] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) { setError('제목은 필수입니다.'); return; }
-    setSaving(true); setError('');
+  const save = async () => {
+    if (saving) return;
+    if (!v.title.trim()) {
+      toast.error('제목 없음', '제목을 입력해야 저장됩니다.');
+      titleRef.current?.focus();
+      return;
+    }
+    setSaving(true);
     try {
-      const body = EMPTY_RICH_RE.test(content) ? '' : content.trim();
+      const body = EMPTY_RICH_RE.test(v.content) ? '' : v.content.trim();
+      let savedId: string | undefined;
       if (isEdit && initial) {
         // 수정 모드에서 비운 필드는 null — undefined 면 JSON 에서 빠져 옛 값이 남는다(D-162).
         const patch: WorkGuideUpdate = {
-          title: title.trim(),
+          title: v.title.trim(),
           content: body || null,
-          docType: docType || null,
-          serviceKey: serviceKey || null,
-          ...(ownerOnlyLocked ? {} : { visibility, showAuthor }),
-          priority,
-          tags: tags.trim() || null,
-          status,
-          author: author.trim() || null,
-          parentId: parentId || null,
-          confluenceUrl: confluenceUrl.trim() || null,
-          tenantId,
+          docType: v.docType || null,
+          serviceKey: v.serviceKey || null,
+          ...(ownerOnlyLocked ? {} : { visibility: v.visibility, showAuthor: v.showAuthor }),
+          priority: v.priority,
+          tags: v.tags.trim() || null,
+          status: v.status,
+          author: v.author.trim() || null,
+          parentId: v.parentId || null,
+          confluenceUrl: v.confluenceUrl.trim() || null,
+          tenantId: v.tenantId,
         };
         await workGuidesApi.update(initial.id, patch);
-        await qc.invalidateQueries({ queryKey: ['work-guides'] });
-        onSaved(initial.id);
+        savedId = initial.id;
       } else {
         const payload: WorkGuideCreate = {
-          title: title.trim(),
+          title: v.title.trim(),
           content: body || undefined,
-          docType: docType || null,
-          serviceKey: serviceKey || null,
-          visibility,
-          showAuthor,
-          priority,
-          tags: tags.trim() || undefined,
-          status,
-          author: author.trim() || undefined,
-          parentId: parentId || null,
-          confluenceUrl: confluenceUrl.trim() || undefined,
-          tenantId,
+          docType: v.docType || null,
+          serviceKey: v.serviceKey || null,
+          visibility: v.visibility,
+          showAuthor: v.showAuthor,
+          priority: v.priority,
+          tags: v.tags.trim() || undefined,
+          status: v.status,
+          author: v.author.trim() || undefined,
+          parentId: v.parentId || null,
+          confluenceUrl: v.confluenceUrl.trim() || undefined,
+          tenantId: v.tenantId,
         };
-        const res = await workGuidesApi.create(payload);
-        await qc.invalidateQueries({ queryKey: ['work-guides'] });
-        onSaved(res.data?.id);
+        savedId = (await workGuidesApi.create(payload)).data?.id;
       }
+      clearDraft();
+      await qc.invalidateQueries({ queryKey: ['work-guides'] });
+      onSaved(savedId);
     } catch (err) {
-      // 403·테넌트 422 등 서버 사유를 그대로 보여 준다(D-159).
-      setError(`저장에 실패했습니다 — ${formatApiError(err)}`);
+      // 403·테넌트 422 등 서버 사유를 그대로 보인다(D-159). 입력은 임시 저장본에 남아 있다.
+      toast.error('저장 실패', formatApiError(err));
     } finally {
       setSaving(false);
     }
   };
 
-  const inputCls = cn(fieldClass, 'w-full h-8 px-3 text-sm');
-  const labelCls = 'block text-sm font-medium mb-1';
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        void saveRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const [panelOpen, setPanelOpen] = useState(() => localStorage.getItem(PANEL_KEY) !== '0');
+  const togglePanel = (open: boolean) => {
+    setPanelOpen(open);
+    localStorage.setItem(PANEL_KEY, open ? '1' : '0');
+  };
+  const [moreOpen, setMoreOpen] = useState(() => Boolean(initial?.tags || initial?.confluenceUrl || initial?.tenantId));
+
+  const fid = useId();
+  const f = (k: string) => `${fid}-${k}`;
+  const selCls = cn(fieldClass, 'h-8 w-full px-2.5 text-sm');
+  const lblCls = 'mb-1 block text-xs font-semibold text-foreground';
+
+  const parentPath = parentOptions.find((o) => o.id === v.parentId)?.path;
 
   return (
-    <>
-      {error && (
-        <div role="alert" className="mb-4 px-3 py-2 bg-status-critical/10 border border-status-critical/30 rounded-lg text-sm text-status-critical flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />{error}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor={f('title')} className={labelCls}>제목 *</label>
-          <input
-            id={f('title')}
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="페이지 제목"
-            className={inputCls}
-            autoFocus
-          />
-        </div>
-
-        <div>
-          <label htmlFor={f('parent')} className={labelCls}>상위 페이지</label>
-          <select id={f('parent')} value={parentId} onChange={(e) => setParentId(e.target.value)} className={inputCls}>
-            <option value="">— 최상위 페이지 —</option>
-            {parentOptions.map((g) => (
-              <option key={g.id} value={g.id}>{g.title}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="grid grid-cols-3 gap-4">
-          <div>
-            <label htmlFor={f('docType')} className={labelCls}>유형</label>
-            <select id={f('docType')} value={docType} onChange={(e) => setDocType(e.target.value as DocType | '')} className={inputCls}>
-              <option value="">— 선택 —</option>
-              {DOC_TYPES.map((t) => <option key={t} value={t}>{DOC_TYPE_LABEL[t]}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor={f('service')} className={labelCls}>서비스</label>
-            <select id={f('service')} value={serviceKey} onChange={(e) => setServiceKey(e.target.value)} className={inputCls}>
-              <option value="">— 선택 —</option>
-              {DOC_SERVICES.map((sv) => <option key={sv.key} value={sv.key}>{sv.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor={f('status')} className={labelCls}>상태</label>
-            <select id={f('status')} value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls}>
-              <option value="draft">초안</option>
-              <option value="active">활성</option>
-              <option value="archived">보관</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-3 gap-4">
-          <div title={ownerHint}>
-            <label htmlFor={f('visibility')} className={labelCls}>공개 범위</label>
-            <select id={f('visibility')} value={visibility} disabled={ownerOnlyLocked}
-              onChange={(e) => setVisibility(e.target.value as DocVisibility)} className={inputCls}>
-              <option value="shared">파트 공유</option>
-              <option value="private">나만 보기</option>
-            </select>
-          </div>
-          <div title={ownerHint}>
-            <label htmlFor={f('showAuthor')} className={labelCls}>작성자 표시</label>
-            <select id={f('showAuthor')} value={showAuthor ? 'show' : 'hide'} disabled={ownerOnlyLocked}
-              onChange={(e) => setShowAuthor(e.target.value === 'show')} className={inputCls}>
-              <option value="show">표시</option>
-              <option value="hide">숨김</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor={f('priority')} className={labelCls}>우선순위</label>
-            <select id={f('priority')} value={priority} onChange={(e) => setPriority(e.target.value)} className={inputCls}>
-              <option value="high">높음</option>
-              <option value="medium">보통</option>
-              <option value="low">낮음</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label htmlFor={f('author')} className={labelCls}>작성자</label>
-            <input id={f('author')} type="text" value={author} onChange={(e) => setAuthor(e.target.value)}
-              placeholder="이름 또는 팀명" className={inputCls} />
-          </div>
-          <div>
-            <label htmlFor={f('tags')} className={labelCls}>태그 (쉼표 구분)</label>
-            <input id={f('tags')} type="text" value={tags} onChange={(e) => setTags(e.target.value)}
-              placeholder="예: k8s, nginx, 긴급" className={inputCls} />
-          </div>
-        </div>
-
-        <TenantScopeSelect value={tenantId} onChange={setTenantId} labelClassName={labelCls} selectClassName={inputCls} />
-
-        <ConfluenceUrlInput
-          id={f('confluence')}
-          value={confluenceUrl}
-          onChange={setConfluenceUrl}
+    <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <div
+        onClickCapture={onBarClickCapture}
+        className={cn(DOC_BAR_TOP, DOC_BAR_H, 'z-20 -mx-6 flex items-center border-b border-border bg-background px-6')}
+      >
+        <PageHeader
+          className="w-full flex-nowrap items-center"
+          back={backTo}
+          title={isEdit ? '문서 수정' : '새 문서'}
+          titleExtra={parentPath && (
+            <span className="truncate text-sm text-muted-foreground" title="상위 문서">{parentPath} ›</span>
+          )}
+          actions={(
+            <>
+              {pendingDraft ? (
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span title="저장하지 않은 입력이 이 브라우저에 남아 있다">임시 저장본 {hhmm(pendingDraft.savedAt)}</span>
+                  <Button type="button" size="sm" variant="outline" onClick={restoreDraft}>복원</Button>
+                  <Button type="button" size="sm" variant="ghost" onClick={discardDraft}>버리기</Button>
+                </span>
+              ) : draftAt && (
+                <span className="text-xs tabular-nums text-muted-foreground" title="이 브라우저에만 저장됨 — 「저장」해야 파트에 보인다">
+                  임시 저장 {hhmm(draftAt)}
+                </span>
+              )}
+              {dangerAction && <span className="mr-3 border-r border-border pr-3">{dangerAction}</span>}
+              <Button type="button" variant="outline" onClick={() => requestLeave(backTo.to)}>취소</Button>
+              <Button type="submit" disabled={saving} title="Ctrl+S">{saving ? '저장 중…' : '저장'}</Button>
+              {!panelOpen && (
+                <Button type="button" size="icon" variant="ghost" onClick={() => togglePanel(true)} title="속성 열기" aria-label="속성 열기">
+                  <PanelRight />
+                </Button>
+              )}
+            </>
+          )}
         />
+      </div>
 
-        <div>
-          <label htmlFor={f('content')} className="text-sm font-medium block mb-2">내용</label>
-          <div id={f('content')}>
+      <div className="flex flex-col gap-8 lg:flex-row">
+        <div className="min-w-0 flex-1">
+          <div className="mx-auto max-w-3xl pb-24 pt-8">
+            <input
+              ref={titleRef}
+              id={f('title')}
+              aria-label="제목"
+              value={v.title}
+              onChange={(e) => set('title', e.target.value)}
+              placeholder="제목"
+              autoFocus={!isEdit}
+              className="mb-3 w-full bg-transparent px-3 text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground/60"
+            />
             <RichTextEditor
-              value={content}
-              onChange={setContent}
-              placeholder="페이지 내용을 작성하세요. 서식 도구모음을 사용하여 Confluence처럼 편집할 수 있습니다."
-              minHeight="320px"
+              layout="page"
+              value={v.content}
+              onChange={(html) => set('content', html)}
+              placeholder="입력하거나 / 로 삽입"
+              minHeight="60vh"
             />
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-2 border-t border-border">
-          <button type="button" onClick={onCancel}
-            className="inline-flex items-center h-8 px-4 text-sm font-medium bg-secondary hover:bg-secondary/80 border border-border rounded-lg transition-colors">
-            취소
-          </button>
-          <button type="submit" disabled={saving}
-            className={buttonVariants()}>
-            {saving ? '저장 중…' : isEdit ? '저장' : '등록'}
-          </button>
-        </div>
-      </form>
-    </>
+        {panelOpen && (
+          <aside
+            aria-label="속성"
+            className={cn(
+              'shrink-0 space-y-3 border-border pb-6 pt-4 lg:w-72 lg:self-start lg:overflow-y-auto lg:border-l lg:pl-5',
+              DOC_PANEL_STICKY,
+            )}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-semibold">속성</span>
+              <Button type="button" size="icon" variant="ghost" onClick={() => togglePanel(false)} title="속성 닫기" aria-label="속성 닫기">
+                <X />
+              </Button>
+            </div>
+
+            <div>
+              <label htmlFor={f('parent')} className={lblCls}>상위</label>
+              <select id={f('parent')} value={v.parentId} onChange={(e) => set('parentId', e.target.value)} className={selCls}>
+                <option value="">최상위</option>
+                {parentOptions.map((o) => <option key={o.id} value={o.id}>{o.path}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor={f('docType')} className={lblCls}>유형</label>
+              <select id={f('docType')} value={v.docType} onChange={(e) => set('docType', e.target.value as DocType | '')} className={selCls}>
+                <option value="">선택</option>
+                {DOC_TYPES.map((t) => <option key={t} value={t}>{DOC_TYPE_LABEL[t]}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor={f('service')} className={lblCls}>서비스</label>
+              <select id={f('service')} value={v.serviceKey} onChange={(e) => set('serviceKey', e.target.value)} className={selCls}>
+                <option value="">선택</option>
+                {DOC_SERVICES.map((sv) => <option key={sv.key} value={sv.key}>{sv.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <span id={f('status')} className={lblCls}>상태</span>
+              <SegTabs fill labelledBy={f('status')} value={v.status} onChange={(x) => set('status', x)}
+                options={[['draft', '초안'], ['active', '활성'], ['archived', '보관']] as const} />
+            </div>
+            <div title={ownerHint}>
+              <span id={f('vis')} className={lblCls} title="파트: 파트원 모두 · 나만: 나와 관리자">공개</span>
+              <SegTabs fill labelledBy={f('vis')} value={v.visibility} disabled={ownerOnlyLocked}
+                onChange={(x) => set('visibility', x)}
+                options={[
+                  ['shared', <span key="s" className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />파트</span>],
+                  ['private', <span key="p" className="inline-flex items-center gap-1"><Lock className="h-3.5 w-3.5" />나만</span>],
+                ] as const} />
+            </div>
+            <div>
+              <label htmlFor={f('author')} className={lblCls}>작성자</label>
+              <div className="flex items-center gap-3">
+                <input id={f('author')} value={v.author} onChange={(e) => set('author', e.target.value)}
+                  placeholder="이름 또는 팀" className={cn(selCls, 'min-w-0 flex-1')} />
+                <SwitchToggle label="표시" checked={v.showAuthor} onChange={(x) => set('showAuthor', x)}
+                  disabled={ownerOnlyLocked} hint={ownerHint} title="끄면 다른 사람에게 작성자를 숨긴다" />
+              </div>
+            </div>
+
+            <button type="button" onClick={() => setMoreOpen((o) => !o)} aria-expanded={moreOpen}
+              className="flex h-8 w-full items-center gap-1 rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary">
+              <MorphChevron kind="chevron" on={moreOpen} className="h-3.5 w-3.5" /> 더보기
+            </button>
+            {moreOpen && (
+              <div className="space-y-3 border-t border-border pt-3">
+                <div>
+                  <span id={f('priority')} className={lblCls}>우선순위</span>
+                  <SegTabs fill labelledBy={f('priority')} value={v.priority} onChange={(x) => set('priority', x)}
+                    options={[['high', '높음'], ['medium', '보통'], ['low', '낮음']] as const} />
+                </div>
+                <div>
+                  <label htmlFor={f('tags')} className={lblCls}>태그</label>
+                  <input id={f('tags')} value={v.tags} onChange={(e) => set('tags', e.target.value)}
+                    placeholder="k8s, nginx" title="쉼표로 구분" className={selCls} />
+                </div>
+                <ConfluenceUrlInput id={f('confluence')} label="Confluence" showHint={false}
+                  value={v.confluenceUrl} onChange={(x) => set('confluenceUrl', x)} />
+                <TenantScopeSelect value={v.tenantId} onChange={(x) => set('tenantId', x)}
+                  labelClassName={lblCls} selectClassName={selCls} />
+              </div>
+            )}
+          </aside>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={leaveTo !== null}
+        danger
+        title="저장하지 않고 나가기"
+        confirmLabel="나가기"
+        description="저장하지 않은 변경을 버립니다."
+        onConfirm={() => { const to = leaveTo ?? backTo.to; clearDraft(); setLeaveTo(null); navigate(to); }}
+        onCancel={() => setLeaveTo(null)}
+      />
+    </form>
   );
 }

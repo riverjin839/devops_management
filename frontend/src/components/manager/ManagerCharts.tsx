@@ -284,7 +284,7 @@ export function ChartPanel({ data, isLoading, isError, range, onRange, isAdmin, 
 const OPEN_KEY = 'mgr:charts:open';
 const readOpen = () => { try { return localStorage.getItem(OPEN_KEY) !== '0'; } catch { return true; } };
 
-/** 홈 「추이」 — 고른 범위 안에서 실시간으로 다시 그린다. */
+/** 홈 「추이」 — 고른 범위 안에서 실시간으로 다시 그린다. `clusters` 에 없는 클러스터의 선은 뺀다(지역별 보기). */
 export function ManagerCharts({ isAdmin, clusters }: { isAdmin: boolean; clusters: ManagerCluster[] }) {
   const levels = useMemo(() => Object.fromEntries(clusters.map((c) => [c.id, c.level])), [clusters]);
   const [range, setRange] = useState<string>('1h');
@@ -292,6 +292,16 @@ export function ManagerCharts({ isAdmin, clusters }: { isAdmin: boolean; cluster
   const [open, setOpen] = useState(readOpen);
   const [adding, setAdding] = useState(false);
   const q = useManagerCharts(range, open, undefined, { live: true, paused });
+  const data = useMemo(() => {
+    if (!q.data) return undefined;
+    // clusterId 가 빈 오류는 클러스터와 무관한 차트 오류(Grafana 등)라 남긴다.
+    const mine = (x: { clusterId: string }) => !x.clusterId || x.clusterId in levels;
+    return {
+      ...q.data,
+      charts: q.data.charts.map((c) => ({ ...c, series: c.series.filter(mine), errors: c.errors.filter(mine) })),
+      offline: q.data.offline.filter(mine),
+    };
+  }, [q.data, levels]);
   const setCollapsed = (c: boolean) => {
     setOpen(!c);
     try { localStorage.setItem(OPEN_KEY, c ? '0' : '1'); } catch { /* 저장 못 해도 화면은 그대로 */ }
@@ -301,7 +311,7 @@ export function ManagerCharts({ isAdmin, clusters }: { isAdmin: boolean; cluster
   };
   return (
     <>
-      <ChartPanel data={q.data} isLoading={q.isLoading} isError={q.isError} range={range} onRange={setRange} isAdmin={isAdmin}
+      <ChartPanel data={data} isLoading={q.isLoading} isError={q.isError} range={range} onRange={setRange} isAdmin={isAdmin}
         scope="cluster" title="추이" collapsed={!open} onCollapse={setCollapsed} live={live} onAdd={() => setAdding(true)} levels={levels} />
       {adding && <ManagerChartAddPane open={adding} onClose={() => setAdding(false)} />}
     </>
