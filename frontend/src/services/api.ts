@@ -1619,12 +1619,18 @@ async function cmRaw<T>(method: 'get' | 'post' | 'put' | 'delete', url: string, 
   }
 }
 
+interface PromVectorResult { resultType: string; result: { metric: Record<string, string>; value: [number, string] }[] }
+interface PromMatrixResult { resultType: string; result: { metric: Record<string, string>; values: [number, string][] }[] }
 export const chartMakerApi = {
   meta: () => cmRaw<Record<string, unknown>>('get', '/chart-maker/meta').then((d) => camelizeKeys<import('@/types').ChartMakerMeta>(d)),
   promQuery: (clusterId: string, expr: string, time?: number) =>
-    cmRaw<{ resultType: string; result: { metric: Record<string, string>; value: [number, string] }[] }>('post', `/chart-maker/clusters/${clusterId}/prom/query`, { expr, ...(time ? { time } : {}) }),
+    cmRaw<PromVectorResult>('post', `/chart-maker/clusters/${clusterId}/prom/query`, { expr, ...(time ? { time } : {}) }),
   promQueryRange: (clusterId: string, expr: string, start: number, end: number, step: number) =>
-    cmRaw<{ resultType: string; result: { metric: Record<string, string>; values: [number, string][] }[] }>('post', `/chart-maker/clusters/${clusterId}/prom/query_range`, { expr, start, end, step }),
+    cmRaw<PromMatrixResult>('post', `/chart-maker/clusters/${clusterId}/prom/query_range`, { expr, start, end, step }),
+  nodeMetricQuery: (clusterId: string, expr: string, time?: number) =>
+    cmRaw<PromVectorResult>('post', `/chart-maker/clusters/${clusterId}/node-metrics/query`, { expr, ...(time ? { time } : {}) }),
+  nodeMetricQueryRange: (clusterId: string, expr: string, start: number, end: number, step: number) =>
+    cmRaw<PromMatrixResult>('post', `/chart-maker/clusters/${clusterId}/node-metrics/query_range`, { expr, start, end, step }),
   k8sList: <T>(clusterId: string, kind: string, namespaces: string[] | 'all', labelSelector?: string) =>
     cmRaw<{ items: T[]; truncated: boolean }>('get', `/chart-maker/clusters/${clusterId}/k8s/${kind}`, undefined, {
       ...(namespaces !== 'all' && namespaces.length ? { namespaces: namespaces.join(',') } : {}),
