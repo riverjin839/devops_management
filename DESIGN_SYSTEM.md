@@ -521,11 +521,13 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
   depth(멀티레이어 섀도+hover lift) — Tailwind `shadow-card` / `hover:shadow-card-hover`(토큰
   `--card-shadow(-hover)`)만 쓴다. `Card` 기본 컴포넌트가 이미 달고 있으니 개별 shadow 클래스를 만들지 않는다.
   CSS 에서 `[class*="…"]` 처럼 클래스 이름 부분 문자열로 요소를 고르는 선택자는 쓰지 않는다(P3 에서 제거).
+- **기호 버튼(D-296)**: 글자 없는 버튼은 Manager `BTN_ICON`(`components/manager/shared.ts`, 32px) — 그림자 1단계 3D(`index.css` `.btn-raised`: 밝은 윗면·그늘진 아랫면
+  + 얕은 그림자). hover 는 떠오르지 않고 색만, 누르면 1px 내려가며 안쪽 그림자, 비활성은 그림자 없음. `title`·`aria-label` 필수.
 - **Section titles inside MacCard**: 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
 - **탭·토글·스위치**: 내용을 바꾸는 탭과 기준값 토글은 `components/common/SegTabs`(`mode="tabs"` / `"toggle"`),
   켜기/끄기는 `components/common/SwitchToggle`(`role="switch"`, 비활성 사유 `hint`)을 쓴다. 화면마다 밑줄 탭·스위치를 손으로 만들지 않는다.
   폼 칸의 선택(인증 방식·실행 방식·언어)도 `SegTabs` — 보이는 라벨이 있으면 `labelledBy`, 줄 폭을 채우면 `fill`, 잠금은 `disabled`.
-  SSH 인증 방식 선택지는 `common/sshAuthOptions` `SSH_AUTH_OPTIONS`. 선택 칸을 `bg-background shadow-sm` 로 직접 그리면 ESLint `SEG_RE` 가 막는다(D-287).
+  SSH 인증 방식 선택지는 `common/sshAuthOptions` `SSH_AUTH_OPTIONS`. 선택 칸을 `bg-background shadow-sm` 로 직접 그리면 ESLint `SEG_RE` 가 막는다(D-301).
 - **타이포 (P2)**: 본문 기본 굵기 400(`body`), 라벨 500, 제목 600. 글자 크기는 `text-xs`/`text-sm` 두 단계가 **화면 밀도 설정**(`compact` 12/14 · **기본 13/14.5** · `comfortable` 14/16px, `<html data-density>` → `--fs-xs`/`--fs-sm`, `stores/densityStore.ts`)을 따른다 — 8~11px 임의 크기 금지(lint). 흐린 보조 글자(자리표시자·빈 값 대시·핸들)는 `text-muted-foreground/NN` 대신 **`text-faint`**(muted 80%, 모든 테마 3:1 이상) — 투명도 변형은 lint 로 막는다. 식별자(노드·Pod·네임스페이스 이름)는 끝이 다르므로 `truncate` 대신 `common/MiddleTruncate`(가운데 말줄임, 끝 12자 유지)를 쓴다; 그 밖의 잘린 글자는 `useTruncateTitle` 이 hover 시 전체 값을 `title` 로 채운다.
   보조 글자는 `text-muted-foreground` 를 투명도 없이 쓴다(`/50~90` 은 라이트에서 2~3:1). 장식용
   아이콘·구분선만 `/20~40` 허용, 입력 안내는 `placeholder:` 변형. 둘 다 ESLint(`TYPO_RE`)가 error 로 막는다.
@@ -903,8 +905,7 @@ runLog.begin('K8s 동기화', '요청 전송'); … runLog.log('info', '생성 3
 - **새 실행 버튼 체크리스트**: ① `useRunLog` + `useLogPref('<화면키>')` + `RunLogPanel` ② 동기=`runLogged`·SSE=`streamLogged`·큐잉=
   `pollIntoRunLog` ③ 대상(호스트·클러스터·항목)별 한 줄 + 합계 줄 ④ 실패 사유가 error 줄로 남는가(훅에 `onError` 가 없어도)
   ⑤ 자격증명·비밀값을 로그에 싣지 않는가 ⑥ 기존 결과 뷰(표·출력·타임라인)는 그대로인가.
-- 패널은 실행 전에는 렌더되지 않고(null), 로그를 접어 두면 마지막 한 줄만 보인다. 레퍼런스:
-  `/pod-bottleneck`(SSE).
+- 패널은 실행 전에는 렌더되지 않고(null), 로그를 접어 두면 마지막 한 줄만 보인다.
 
 ### 12.10 지원 뷰포트 (D-076)
 
@@ -1167,16 +1168,19 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 **공용 시트 상수(D-267)** — 표 머리글·칸 클래스는 `components/ui/sheet.ts` 하나가 원천이다. 파일마다 `const TH/TD` 를 새로 적지 않는다
 (`scripts/ui/check_sheets.py` 가 CI 에서 막는다. 예외는 스크립트 `ALLOWED` 에 사유와 함께).
 머리글 칸은 `className={SHEET_TH}`, 열마다 다른 것(폭·정렬·`relative`·가로 여백)만 `cn(SHEET_TH, 'w-24 text-right')` 로 덧붙인다 —
-`<th className="…">` 를 직접 조립하거나 `thead`·`tr` 에 바탕색·글자색을 주지 않는다(D-286, 같은 스크립트가 인라인 `<th>` 도 검사).
+`<th className="…">` 를 직접 조립하거나 `thead`·`tr` 에 바탕색·글자색을 주지 않는다(D-300, 같은 스크립트가 인라인 `<th>` 도 검사).
 가로 여백은 아래 칸과 글자 시작이 맞도록 칸 쪽 값(`px-2`·`px-4`)을 그대로 덧붙인다. `sticky` 머리글은 `thead` 에 `sticky top-0 bg-card`(반투명 머리글 아래 행이 비치지 않게).
 
 | 상수 | 클래스 | 쓰임 |
 |---|---|---|
-| `SHEET_TH` | `whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground` | 모든 머리글(D-266 굵은 라벨) |
-| `SHEET_TD` | `border-b border-border px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
-| `SHEET_TD_TOP` | `border-b border-border px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
+| `SHEET_TH` | `sheet-cell whitespace-nowrap border-b border-border bg-secondary/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground` | 모든 머리글(D-266 굵은 라벨) |
+| `SHEET_TD` | `sheet-cell px-3 py-1.5 align-middle text-sm` | 엑셀형 — 한 줄 고정 칸 |
+| `SHEET_TD_TOP` | `sheet-cell px-3 py-1.5 align-top text-sm` | 게시판형 — 여러 줄(제목+요약·태그) 칸 |
 
-공통: `PageShell` > `PageHeader` > 영역 `MacCard` 1장(검색·필터·「새 글」 버튼은 `actions` 슬롯) > `table.w-full.border-collapse`, 행 `hover:bg-secondary/40`.
+공통: `PageShell` > `PageHeader` > 영역 `MacCard` 1장(검색·필터·「새 글」 버튼은 `actions` 슬롯) > `table.w-full`.
+
+**행 간격(D-295, 2026-12-21)** — 시트 칸(`sheet-cell`)이 든 표는 행 사이 3px 공백(`border-spacing: 0 3px`) · 행 바탕 `secondary/60` · hover `secondary` · 행 구분선 없음.
+`index.css` 「시트 행 간격」이 칸 표식으로 표를 찾아 한 번에 입히므로 표마다 `border-separate`·행 hover 클래스를 적지 않는다. 선택 행처럼 화면이 `tr` 에 준 배경은 그대로 이긴다.
 
 - **엑셀형**(대상 목록 — 클러스터·노드·서비스): 첫 열 식별자(`text-primary` 링크) → 값 열. 상태 열·상태 원은 두지 않고 이상 값만 `LEVEL_TEXT` 색 글자(D-266).
   머리글 `sticky top-0`, 열 설명은 머리글 자체 hover(`InfoHint`, 아이콘 없음 — D-266). 숫자 열 `tabular-nums text-right`, 진행은 `n/m` 열. 문제 먼저 정렬(`LEVEL_RANK`), 정상은 「정상 N개」(`OkFold`)로 접는다.

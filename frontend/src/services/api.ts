@@ -1406,6 +1406,7 @@ export const workGuidesApi = {
           )
         : undefined,
     }),
+  tree: () => api.get<{ data: import('@/types').WorkGuideTreeNode[] }>('/work-guides/tree'),
   create: (data: WorkGuideCreate) => api.post<WorkGuide>('/work-guides', data),
   update: (id: string, data: WorkGuideUpdate) => api.put<WorkGuide>(`/work-guides/${id}`, data),
   delete: (id: string) => api.delete(`/work-guides/${id}`),
@@ -1506,6 +1507,47 @@ export const noticesApi = {
 };
 
 // Mind Map API
+export const docHubApi = {
+  settings: () => api.get<import('@/types').DocHubSettings>('/doc-hub/settings'),
+  saveSettings: (data: import('@/types').DocHubSettings) => api.put<import('@/types').DocHubSettings>('/doc-hub/settings', data),
+  templates: () => api.get<import('@/types').DocTemplateRow[]>('/doc-hub/templates'),
+  createTemplate: (data: import('@/types').DocTemplateInput) => api.post<import('@/types').DocTemplateRow>('/doc-hub/templates', data),
+  updateTemplate: (id: string, data: import('@/types').DocTemplateInput) =>
+    api.put<import('@/types').DocTemplateRow>(`/doc-hub/templates/${id}`, data),
+  deleteTemplate: (id: string) => api.delete(`/doc-hub/templates/${id}`),
+  useTemplate: (id: string) => api.post(`/doc-hub/templates/${id}/use`),
+  versions: (guideId: string) => api.get<import('@/types').GuideVersionRow[]>(`/doc-hub/guides/${guideId}/versions`),
+  version: (guideId: string, versionId: string) =>
+    api.get<import('@/types').GuideVersion>(`/doc-hub/guides/${guideId}/versions/${versionId}`),
+  restoreVersion: (guideId: string, versionId: string) =>
+    api.post(`/doc-hub/guides/${guideId}/versions/${versionId}/restore`),
+  comments: (guideId: string) => api.get<import('@/types').GuideComment[]>(`/doc-hub/guides/${guideId}/comments`),
+  addComment: (guideId: string, body: string) =>
+    api.post<import('@/types').GuideComment>(`/doc-hub/guides/${guideId}/comments`, { body }),
+  deleteComment: (commentId: string) => api.delete(`/doc-hub/comments/${commentId}`),
+  work: (params: { type: import('@/types').WorkRecordType; service?: string; days?: number }) =>
+    api.get<import('@/types').WorkRecordRow[]>('/doc-hub/work', { params }),
+  workToGuide: (itemId: string, parentId?: string | null) =>
+    api.post<{ id: string; created: boolean; notify: string | null }>(`/doc-hub/work/${itemId}/to-guide`, { parentId: parentId ?? null }),
+  proposals: (status?: import('@/types').ProposalStatus) =>
+    api.get<import('@/types').DocProposal[]>('/doc-hub/proposals', { params: status ? { status } : {} }),
+  createProposal: (data: { kind: import('@/types').ProposalKind; title: string; sourceIds: string[] }) =>
+    // LLM 이 여러 문서를 읽고 쓰는 동안 기다린다 — 기본 30초로는 모자라다.
+    api.post<import('@/types').DocProposal>('/doc-hub/proposals', data, { timeout: 5 * 60_000 }),
+  approveProposal: (id: string, data: import('@/types').DocProposalApprove) =>
+    api.post<import('@/types').DocProposal>(`/doc-hub/proposals/${id}/approve`, data),
+  rejectProposal: (id: string) => api.post<import('@/types').DocProposal>(`/doc-hub/proposals/${id}/reject`),
+  exportZip: (rootId?: string) =>
+    api.get<Blob>('/doc-hub/export', { params: rootId ? { root_id: rootId } : {}, responseType: 'blob', timeout: 5 * 60_000 }),
+  importZip: (file: File, parentId?: string | null) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    if (parentId) fd.append('parent_id', parentId);
+    return api.post<{ created: number }>('/doc-hub/import', fd, { timeout: 5 * 60_000 });
+  },
+  share: (guideId: string) => api.post<{ sent: boolean; reason: string | null }>(`/doc-hub/guides/${guideId}/share`),
+};
+
 export const docIndexApi = {
   list: (params: { q?: string; kind?: string; state?: 'problem' | 'ok'; offset?: number; limit?: number }) =>
     api.get<import('@/types').DocIndexResponse>('/docs/index', { params }),
@@ -1853,35 +1895,12 @@ export const serviceCategoriesApi = {
   remove: (id: string) => api.delete(`/service-categories/${id}`),
 };
 
-// Pod-to-pod bottleneck analyzer — pod-bottleneck-analyzer PDCA
-import type {
-  BottleneckRun as _BottleneckRun,
-  BottleneckRunListResponse as _BottleneckRunListResponse,
-  BottleneckProbeCatalogEntry as _BottleneckProbeCatalogEntry,
-} from '@/types';
-
-/** 병목 진단 실행(SSE) — fetch+reader 로 소비(`lib/sse.ts` postSse). 본문은 snake_case. */
-export const podBottleneckStreamUrl = '/api/v1/pod-bottleneck/run/stream';
 /** versions SSH 수집의 SSE 버전(D-135) — 호스트가 끝날 때마다 log·step, 마지막에 동기 응답과 같은 result. */
 export type VersionsCollectKind = 'etcd-systemd' | 'kernel-params' | 'kubelet-config' | 'kubeadm-certs' | 'node-nics' | 'containerd-config' | 'nic';
 export const versionsCollectStreamUrl = (clusterId: string, kind: VersionsCollectKind) =>
   `/api/v1/clusters/${clusterId}/collect-${kind}/stream`;
 
 /** 인프라 K8s 동기화·노드 검증(SSE, D-089) — fetch+reader 로 소비. result 이벤트의 `result` 는 snake_case. */
-
-export const podBottleneckApi = {
-  listProbes: () => api.get<_BottleneckProbeCatalogEntry[]>('/pod-bottleneck/probes'),
-  listRuns: (params?: {
-    clusterId?: string;
-    namespace?: string;
-    sourcePod?: string;
-    destPod?: string;
-    offset?: number;
-    limit?: number;
-  }) => api.get<_BottleneckRunListResponse>('/pod-bottleneck/runs', { params }),
-  getRun: (id: string) => api.get<_BottleneckRun>(`/pod-bottleneck/runs/${id}`),
-  deleteRun: (id: string) => api.delete(`/pod-bottleneck/runs/${id}`),
-};
 
 // Batch Jobs API
 export interface BatchJobTypeDescriptor {
@@ -2474,6 +2493,14 @@ export const nicWatchApi = {
     api.get<import('@/types').NicInventory>(`/nic-watch/clusters/${clusterId}/inventory`),
 };
 
+/** NIC 튜닝 창 — 노드 1대에 명령 한 줄씩. 링크가 다시 붙기를 기다리므로 시간 제한이 길다. */
+export const nicTuneApi = {
+  state: (clusterId: string, body: import('@/types').NicTuneTarget) =>
+    api.post<import('@/types').NicTuneState>(`/nic-tune/clusters/${clusterId}/state`, body, { timeout: 3 * 60_000 }),
+  run: (clusterId: string, body: import('@/types').NicTuneTarget & { command: string; confirm?: boolean; confirmIface?: string }) =>
+    api.post<import('@/types').NicTuneRunResult>(`/nic-tune/clusters/${clusterId}/run`, body, { timeout: 6 * 60_000 }),
+};
+
 /** 공통 서비스(/common-services) — 인스턴스 등록·K8S 에서 가져오기·수집(SSE)·설정·변경·실행 이력·감시 설정. */
 export const commonServicesApi = {
   catalog: () => api.get<{ services: import('@/types').CommonServiceDef[]; hostKinds: string[] }>('/common-services/catalog'),
@@ -2644,6 +2671,35 @@ export const nodeHubApi = {
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance`, body),
   endMaintenance: (clusterId: string, windowId: string) =>
     api.post<import('@/types').MaintenanceWindow>(`/clusters/${clusterId}/maintenance/${windowId}/end`),
+};
+
+// ── 노드 메트릭 — K8S 허브 ▸ 노드 ▸ 메트릭 ─────────────────────────────────────────────────
+const nodeMetricPath = (clusterId: string, node: string) => `/node-metrics/clusters/${clusterId}/nodes/${encodeURIComponent(node)}`;
+export const nodeMetricsApi = {
+  definitions: () => api.get<import('@/types').NodeMetricDefinitions>('/node-metrics/definitions'),
+  overview: (clusterId: string) => api.get<import('@/types').NodeMetricOverview>(`/node-metrics/clusters/${clusterId}/nodes`),
+  node: (clusterId: string, node: string) => api.get<import('@/types').NodeMetricDetail>(nodeMetricPath(clusterId, node)),
+  history: (clusterId: string, node: string, metric: string, minutes: number) =>
+    api.get<import('@/types').NodeMetricHistory>(`${nodeMetricPath(clusterId, node)}/history`, { params: { metric, minutes } }),
+  raw: (clusterId: string, node: string, source: string) =>
+    api.get<import('@/types').NodeMetricRaw>(`${nodeMetricPath(clusterId, node)}/raw`, { params: { source } }),
+  process: (clusterId: string, node: string, metric: string) =>
+    api.get<import('@/types').NodeMetricProcess>(`${nodeMetricPath(clusterId, node)}/process`, { params: { metric } }),
+  tryProcess: (clusterId: string, node: string, body: import('@/types').NodeMetricInput) =>
+    api.post<import('@/types').NodeMetricProcess>(`${nodeMetricPath(clusterId, node)}/process`, body),
+  save: (kind: 'metrics' | 'sources', key: string, body: import('@/types').NodeMetricInput | import('@/types').NodeMetricSourceInput, create: boolean) =>
+    api[create ? 'post' : 'put'](`/node-metrics/${kind}/${encodeURIComponent(key)}`, body),
+  reset: (kind: 'metrics' | 'sources', key: string) => api.post(`/node-metrics/${kind}/${encodeURIComponent(key)}/reset`),
+  remove: (kind: 'metrics' | 'sources', key: string) => api.delete(`/node-metrics/${kind}/${encodeURIComponent(key)}`),
+  saveSettings: (body: Partial<import('@/types').NodeMetricSettings>) =>
+    api.put<import('@/types').NodeMetricSettings>('/node-metrics/settings', body),
+  health: (clusterId: string, hours: number) =>
+    api.get<import('@/types').NodeHealthOverview>(`/node-metrics/clusters/${clusterId}/health`, { params: { hours } }),
+  healthEvents: (clusterId: string, node: string, before?: number) =>
+    api.get<import('@/types').NodeHealthEvents>(`/node-metrics/clusters/${clusterId}/health/events`, { params: { node: node || undefined, before } }),
+  alerts: () => api.get<import('@/types').NodeAlertSettings>('/node-metrics/alerts'),
+  saveAlerts: (body: import('@/types').NodeAlertSettings) => api.put<import('@/types').NodeAlertSettings>('/node-metrics/alerts', body),
+  manifest: (clusterId: string) => api.get<{ yaml: string }>(`/node-params/clusters/${clusterId}/manifest`),
 };
 
 // ── 노드 인스펙터 — K8S 허브 ▸ 점검 ▸ 노드 인스펙터. 실행은 SSE(`streamLogged`) ──────────────

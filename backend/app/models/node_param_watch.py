@@ -53,6 +53,7 @@ class NodeParamAgent(Base):
     last_seen_at = Column(DateTime, nullable=True)
     param_count = Column(Integer, nullable=False, default=0)
     violation_count = Column(Integer, nullable=False, default=0)
+    critical_count = Column(Integer, nullable=False, default=0)   # 위반 중 심각도 critical
     mismatch_count = Column(Integer, nullable=False, default=0)
     last_change_at = Column(DateTime, nullable=True)      # 마지막으로 값 변경을 감지한 시각
     last_error = Column(Text, nullable=True)              # 에이전트가 보고한 읽기 오류 요약

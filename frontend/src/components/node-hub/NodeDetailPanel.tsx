@@ -85,6 +85,7 @@ export function NodeDetailPanel({ clusterId, node, canOperate, operateHint, onSt
             onClick={() => onStartMaintenance(node.name)}>
             유지보수 시작…
           </Button>
+          <Link to={`${CLUSTER_BASE}/${clusterId}/node-metrics?node=${encodeURIComponent(node.name)}`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">메트릭</Link>
           <Link to={`${CLUSTER_BASE}/${clusterId}/node-ssh`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">SSH</Link>
           <Link to={`${CLUSTER_BASE}/${clusterId}/node-labels`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary">라벨</Link>
           <Link to={`${CLUSTER_BASE}/${clusterId}/manage`} className="inline-flex h-8 items-center rounded-xl border border-border bg-card px-3 text-xs text-foreground hover:bg-secondary" title="cordon · drain 은 K8S 상세 관리 ▸ 노드에서">cordon · drain</Link>

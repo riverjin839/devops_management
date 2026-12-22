@@ -1647,7 +1647,35 @@ export interface WorkGuide {
   /** synced(동일) / modified(PEP 수정 후 미게시) / error(동기화 실패) — 미연결이면 null */
   confluenceSyncStatus?: 'synced' | 'modified' | 'error' | null;
   confluenceSyncError?: string | null;
+  /** 문서 허브 축(D-287) — 유형·서비스 카탈로그 key */
+  docType?: DocType | null;
+  serviceKey?: string | null;
+  /** 공개 범위(D-288) — private 은 소유자·admin 만 본다 */
+  visibility: DocVisibility;
+  /** false 면 소유자·admin 이 아닌 사람에게 작성자를 가린다 */
+  showAuthor: boolean;
+  createdBy?: string | null;
+  /** 작업·장애 기록에서 정리한 문서면 그 업무 id(D-292) */
+  workItemId?: string | null;
+  /** 작성자를 가려서 author·createdBy 가 비어 왔다 */
+  authorHidden?: boolean;
   createdAt: string;
+  updatedAt: string;
+}
+
+export type DocType = 'sop' | 'history' | 'incident' | 'ops' | 'design' | 'meeting' | 'etc';
+export type DocVisibility = 'shared' | 'private';
+
+/** 문서 트리·매트릭스용 가벼운 행(`GET /work-guides/tree`) */
+export interface WorkGuideTreeNode {
+  id: string;
+  parentId: string | null;
+  title: string;
+  docType: DocType | null;
+  serviceKey: string | null;
+  status: string;
+  visibility: DocVisibility;
+  sortOrder: number;
   updatedAt: string;
 }
 
@@ -1664,6 +1692,10 @@ export interface WorkGuideCreate {
   parentId?: string | null;
   sortOrder?: number;
   confluenceUrl?: string;
+  docType?: DocType | null;
+  serviceKey?: string | null;
+  visibility?: DocVisibility;
+  showAuthor?: boolean;
 }
 
 /** 수정에서 null = 비우기(D-162) — undefined 는 JSON 에서 빠져 기존 값이 유지된다. */
@@ -3539,56 +3571,6 @@ export interface LakeServiceCheckListResponse {
   offset: number;
   limit: number;
   hasMore: boolean;
-}
-
-// ─── Pod-to-Pod Bottleneck Analyzer (pod-bottleneck-analyzer PDCA) ──
-export type BottleneckProbeKey = 'tcp_state' | 'tcp_perf' | 'dns_latency' | 'endpoints';
-export type BottleneckStatus = 'healthy' | 'warning' | 'critical' | 'pending';
-
-export interface ProbeManualFallback {
-  command: string;
-  reason: string;
-}
-
-export interface ProbeResultOut {
-  status: BottleneckStatus;
-  message: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  details: Record<string, any>;
-  manualFallback?: ProbeManualFallback | null;
-  recommendation?: string | null;
-}
-
-export interface BottleneckRun {
-  id: string;
-  clusterId: string;
-  namespace: string;
-  sourcePod: string;
-  destPod: string;
-  destService?: string | null;
-  overallStatus: BottleneckStatus;
-  // 4 Probe 결과 통합 dict. probes[probeKey] = ProbeResultOut
-  probes: Partial<Record<BottleneckProbeKey, ProbeResultOut>>;
-  triggeredByUser?: string | null;
-  durationMs?: number | null;
-  createdAt: string;
-}
-
-export interface BottleneckRunListResponse {
-  data: BottleneckRun[];
-  total: number;
-  offset: number;
-  limit: number;
-  hasMore: boolean;
-}
-
-export interface BottleneckProbeCatalogEntry {
-  probeKey: string;
-  label: string;
-  axis: string;
-  needsExec: boolean;
-  fallbackCmd?: string | null;
-  description?: string | null;
 }
 
 // ── K8s 읽기전용 리소스 탐색기 (OpenLens P1) ────────────────────────────────
@@ -6481,10 +6463,19 @@ export interface NicInterfaceDetail extends Omit<NicInterfaceRow, 'bond' | 'find
 /** K8S MANAGER ▸ NIC 탭 — 물리 NIC 인벤토리 행(본딩/LACP·제조사·ring·채널·전일 대비 변경). */
 export interface NicInventoryRow {
   node: string;
+  /** SSH 접속 주소(노드 IP). */
+  hostIp: string | null;
   iface: string;
   operstate: string | null;
   speed: number | null;
   bond: string | null;
+  /** LACP 를 읽지 못한 상위 인터페이스(브리지, 수집 제외된 본딩, 조회 실패한 team·OVS). */
+  upper: string | null;
+  /** team·OVS 데몬이 답하지 않은 이유. */
+  upperError: string | null;
+  /** 커널 bonding 이 아니면 team | ovs — SSH 수집 때(lagAt, UTC)의 값이다. */
+  lagDriver: 'team' | 'ovs' | null;
+  lagAt: string | null;
   mode: string | null;
   lacpRate: string | null;
   hashPolicy: string | null;
@@ -6508,6 +6499,52 @@ export interface NicInventoryRow {
   level: NicLevel;
   flags: { level: NicLevel; code: string; title: string }[];
   changes: { field: string; label: string; from: string | number | null; to: string | number | null }[];
+}
+/** NIC 튜닝 창 — 접속 정보는 요청에만 쓰고 저장하지 않는다. */
+export interface NicTuneTarget {
+  node: string;
+  iface: string;
+  port: number;
+  username: string;
+  password?: string;
+  privateKey?: string;
+  useSudo: boolean;
+}
+export interface NicTuneState {
+  node: string;
+  host: string;
+  iface: string;
+  bond: string | null;
+  redundant: boolean;
+  redundantWhy: string;
+  ringRx: number | null;
+  ringRxMax: number | null;
+  ringTx: number | null;
+  ringTxMax: number | null;
+  channels: number | null;
+  channelsMax: number | null;
+  ethtool: string;
+  /** 이 인터페이스 전용 원복 타이머 유닛. */
+  rollbackUnit: string;
+  rollbackActive: boolean;
+  nmConnection: string | null;
+  /** NetworkManager 가 지원하는 속성만. */
+  nmProps: { name: string; value: string }[];
+}
+export interface NicTuneConfirmation {
+  level: 'change' | 'link' | 'danger' | 'stop';
+  target: string;
+  redundant: boolean;
+  redundantWhy: string;
+  rollbackActive: boolean;
+  needTyped: boolean;
+  blocked: string | null;
+}
+export interface NicTuneRunResult {
+  confirmation: NicTuneConfirmation | null;
+  result: { status: string; exitCode: number | null; stdout: string; stderr: string; error: string | null } | null;
+  state: NicTuneState | null;
+  stateError: string | null;
 }
 export interface NicInventory {
   clusterId: string;
@@ -6536,6 +6573,8 @@ export interface NicWatchSettings {
   includeKinds: string[];
   includeNames: string[];
   excludeNames: string[];
+  teamdctlPath: string;
+  ovsAppctlPath: string;
   expectedBondMode: string;
   expectedHashPolicy: string;
   expectedLacpRate: string;
@@ -6952,6 +6991,7 @@ export interface NodeHubRow {
   location: NodeHubLocation | null;
   maintenance: MaintenanceWindow[];
   inMaintenance: boolean;
+  metrics: NodeMetricCell[];
 }
 
 export interface NodeHubOverview {
@@ -6972,11 +7012,109 @@ export interface NodeHubOverview {
     located: number;
   };
   items: NodeHubRow[];
+  metricColumns: NodeMetricColumn[];
   maintenance: MaintenanceWindow[];
   cache?: string | null;
   cacheAgeSeconds?: number | null;
   metricsAvailable?: boolean;
 }
+
+// ── 노드 메트릭 (K8S 허브 ▸ 노드 ▸ 메트릭) ──────────────────────────────────────
+export type NodeMetricLevel = 'ok' | 'warning' | 'critical';
+export interface NodeMetricColumn { key: string; name: string; unit: string; description: string }
+/** 대상(마운트 경로·NIC …) 하나의 값. 대상이 하나뿐이면 `instance` 는 빈 문자열. */
+export interface NodeMetricValue { instance: string; value: number | null; error: string | null; level: NodeMetricLevel | null }
+export interface NodeMetricCell extends NodeMetricValue { key: string }
+export interface NodeMetricIssue extends NodeMetricValue { key: string; name: string; unit: string }
+export interface NodeMetricNode {
+  node: string;
+  agentVersion: string | null;
+  lastSeenAt: string | null;
+  /** 마지막 메트릭 보고(UTC). 한 번도 없으면 null — 에이전트 2.2.0 미만. */
+  receivedAt: string | null;
+  stale: boolean;
+  cells: NodeMetricCell[];
+  issues: NodeMetricIssue[];
+}
+export interface NodeMetricOverview { enabled: boolean; columns: NodeMetricColumn[]; nodes: NodeMetricNode[] }
+export interface NodeMetricDetail {
+  node: string;
+  receivedAt: string;
+  items: (NodeMetricColumn & { area: string; values: NodeMetricValue[] })[];
+}
+/** `line` 으로 시작하는 첫 줄의 `word` 번째 값. `word` 0 은 그렇게 시작하는 줄의 수. */
+export interface NodeMetricField { name: string; line: string; word: number; sep: string }
+export interface NodeMetricInput {
+  name: string;
+  area: string;
+  sourceKey: string;
+  /** 있으면 원문의 줄마다 값이 하나씩 나오고, 줄의 이 번째 단어가 대상 이름이다. */
+  perLine: number | null;
+  fields: NodeMetricField[];
+  formula: string;
+  unit: string;
+  direction: 'gte' | 'lte';
+  warn: number | null;
+  crit: number | null;
+  /** 기준을 연속으로 넘으면 노드 상태에 넣고 알린다. */
+  alert: boolean;
+  inTable: boolean;
+  enabled: boolean;
+  description: string;
+}
+interface NodeMetricOwned { key: string; builtin: boolean; /** 기본값에서 고쳤다. */ changed: boolean; updatedBy: string | null; updatedAt: string | null }
+export interface NodeMetricDef extends NodeMetricInput, NodeMetricOwned {}
+export interface NodeMetricSourceInput { name: string; command: string; description: string }
+export interface NodeMetricSource extends NodeMetricSourceInput, NodeMetricOwned { /** 이 읽기를 쓰는 메트릭 수. */ used: number }
+export interface NodeMetricSettings { enabled: boolean; historyHours: number; intervalSec: number }
+export interface NodeMetricDefinitions {
+  areas: { key: string; label: string }[];
+  metrics: NodeMetricDef[];
+  sources: NodeMetricSource[];
+  commands: { command: string; label: string }[];
+  functions: { name: string; label: string }[];
+  settings: NodeMetricSettings;
+}
+export interface NodeMetricRawItem { instance: string; target: string; raw: string | null; error: string | null }
+export interface NodeMetricRaw { command: string; receivedAt: string; waiting: string | null; items: NodeMetricRawItem[] }
+export interface NodeMetricProcess {
+  command: string;
+  receivedAt: string;
+  /** 직전 보고와의 간격(초) — rate·delta 를 쓰지 않는 식이면 null. */
+  seconds: number | null;
+  waiting: string | null;
+  checks: { name: string; command: string }[];
+  results: (NodeMetricRawItem & NodeMetricValue & { fields: { name: string; value: number | null; previous: number | null }[] })[];
+}
+// 노드 상태 판정과 알림
+export type NodeHealthState = 'good' | 'concerning' | 'bad' | 'unknown' | 'disabled';
+type NodeHealthLevel = Exclude<NodeMetricLevel, 'ok'>;
+interface NodeHealthSubject { rule: string; metric: string | null; instance: string; name: string; detail: string }
+export interface NodeHealthNode {
+  node: string;
+  state: NodeHealthState;
+  since: string;
+  problems: (NodeHealthSubject & { level: NodeHealthLevel; since: string })[];
+  goodPercent: number | null;
+  alerts: number;
+  spans: { state: NodeHealthState; start: string; end: string }[];
+}
+export interface NodeHealthOverview { start: string; end: string; checkedAt: string | null; k8sError: string | null; nodes: NodeHealthNode[] }
+export interface NodeHealthEvent extends NodeHealthSubject {
+  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed'; level: NodeHealthLevel | 'info';
+  /** 알림을 보낸 시각. 기록만 했으면 null. */
+  alertedAt: string | null;
+}
+export interface NodeHealthEvents { more: boolean; items: NodeHealthEvent[] }
+export interface NodeAlertRule { key: string; name: string; unit: string; help: string; enabled: boolean; warn: number | null; crit: number | null }
+export interface NodeAlertSettings {
+  alertsEnabled: boolean;
+  roles: ('admin' | 'operator' | 'viewer')[];
+  repeat: number;
+  groupMin: number;
+  rules: NodeAlertRule[];
+}
+export interface NodeMetricHistory { points: { at: string; values: { instance: string; value: number }[] }[] }
 
 // ── 노드 인스펙터 (K8S 허브 ▸ 점검 ▸ 노드 인스펙터) ──────────────────────────────
 export type InspectStatus = 'pass' | 'warn' | 'fail' | 'error' | 'skip';
@@ -7993,6 +8131,88 @@ export interface ChartMakerVersion extends ChartMakerVersionItem { spec: unknown
 export type DocKind =
   | 'guide' | 'sheet'
   | 'wiki_page' | 'wiki_doc' | 'ops_report';
+/** 문서 허브 설정(`/doc-hub/settings`) — draw.io 편집기 주소·메신저 알림 채널 */
+export interface DocHubSettings {
+  drawioUrl: string;
+  notifyChannelId: string | null;
+  notifyOnApprove: boolean;
+  notifyOnIncident: boolean;
+}
+
+export interface DocTemplateInput {
+  name: string;
+  description?: string | null;
+  docType?: DocType | null;
+  html: string;
+}
+
+export interface DocTemplateRow extends DocTemplateInput {
+  id: string;
+  useCount: number;
+  createdBy: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+export interface GuideVersionRow {
+  id: string;
+  version: number;
+  title: string;
+  editedBy: string | null;
+  createdAt: string;
+}
+
+export interface GuideVersion extends GuideVersionRow {
+  content: string | null;
+}
+
+export interface GuideComment {
+  id: string;
+  author: string | null;
+  body: string;
+  createdAt: string;
+}
+
+export type WorkRecordType = 'task' | 'issue';
+
+export interface WorkRecordRow {
+  id: string;
+  type: WorkRecordType;
+  title: string;
+  service: string | null;
+  assignee: string;
+  status: string;
+  startedAt: string;
+  closedAt: string | null;
+  commentCount: number;
+  guideId: string | null;
+}
+
+export type ProposalKind = 'summary' | 'sop' | 'faq' | 'incident';
+export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'failed';
+
+export interface DocProposal {
+  id: string;
+  kind: ProposalKind;
+  title: string;
+  content: string | null;
+  sourceIds: string[];
+  status: ProposalStatus;
+  error: string | null;
+  createdBy: string | null;
+  reviewedBy: string | null;
+  guideId: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export interface DocProposalApprove {
+  title?: string;
+  content?: string;
+  parentId?: string | null;
+  serviceKey?: string | null;
+}
+
 export interface DocIndexRow {
   kind: DocKind;
   id: string;
@@ -8008,6 +8228,11 @@ export interface DocIndexRow {
   openUrl: string;
   /** 원래 화면(편집·전용 기능) */
   originUrl: string;
+  /** 문서 허브 축(D-287) — 문서(guide)만 값이 있다 */
+  docType: DocType | null;
+  serviceKey: string | null;
+  parentId: string | null;
+  visibility: DocVisibility | null;
 }
 export interface DocDetail extends DocIndexRow {
   /** html = 에디터 본문(정화해 그린다), markdown */

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import secrets
+import time
 from typing import Any, Optional
 from uuid import UUID
 
@@ -71,6 +72,8 @@ class AgentReport(BaseModel):
     files: dict[str, dict[str, Any]] = Field(default_factory=dict)
     # NIC 상태 — {interfaces: [...], errors: [...]}. 에이전트 1.2.0+ 가 응답의 nic 설정이 켜져 있을 때 보낸다.
     nic: Optional[dict[str, Any]] = None
+    # 노드 메트릭 원문 — {boot_sec, sources}. 에이전트 2.2.0+ 가 응답의 metric_sources 를 읽어 보낸다.
+    metrics: Optional[dict[str, Any]] = None
 
 
 @ingest_router.post("/agent/report")
@@ -80,11 +83,12 @@ def agent_report(
     _: None = Depends(_verify_token),
 ) -> dict[str, Any]:
     """에이전트 보고 1건 — 응답으로 다음 보고 주기와 감시 파라미터 목록을 돌려준다."""
+    received = time.time()
     cluster = svc.resolve_cluster(db, body.cluster)
     if cluster is None:
         raise HTTPException(status_code=404, detail=f"클러스터 '{body.cluster}' 를 찾을 수 없습니다.")
     try:
-        out = svc.handle_report(db, cluster, body.model_dump(exclude={"files", "nic"}))
+        out = svc.handle_report(db, cluster, body.model_dump(exclude={"files", "nic", "metrics"}))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
@@ -115,16 +119,28 @@ def agent_report(
             db.rollback()
             logger.warning("nic 보고 처리 실패 (%s/%s): %s", body.cluster, body.node, exc)
     out["nic"] = nic_agent_config(nic_effective(db, cluster.id))  # 클러스터별 수집 대상(재정의 반영)
+    from app.services.node_metrics import service as metric_svc
+
+    try:
+        if body.metrics is not None:
+            out["metrics"] = metric_svc.ingest(db, cluster.id, body.node, body.metrics)
+        out["metric_sources"] = metric_svc.agent_sources(db)
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        logger.warning("노드 메트릭 보고 처리 실패 (%s/%s): %s", body.cluster, body.node, exc)
+    # 에이전트가 서버와의 시각 차이·왕복 시간을 잰다
+    out["server_received"], out["server_sent"] = received, time.time()
     return out
 
 
-def _service_config_dirs(db: Session) -> list[str]:
-    """서비스 구성 변경 감지용으로 에이전트가 읽는 설정 파일 디렉터리(적용 설정의 containerd·kubelet 경로)."""
+def _agent_host_dirs(db: Session) -> list[str]:
+    """에이전트에 읽기 전용으로 연결할 호스트 경로 — 서비스 구성 설정 파일 디렉터리 + 용량을 재는 파일시스템."""
     import posixpath
 
+    from app.services.node_metrics.service import filesystem_mounts
     from app.services.service_config import watch as W
 
-    return [posixpath.dirname(t["path"]) for t in W.agent_file_targets(db)]
+    return [posixpath.dirname(t["path"]) for t in W.agent_file_targets(db)] + filesystem_mounts(db)
 
 
 # ── 설정 ─────────────────────────────────────────────────────────────────────
@@ -382,8 +398,12 @@ def delete_agent(
     node = agent.node
     svc.remove_agent(db, cluster, agent)
     from app.services.nic_watch.service import remove_node as remove_nic_state
+    from app.services.node_health.view import remove_node as remove_health
+    from app.services.node_metrics.service import remove_node as remove_metrics
 
     remove_nic_state(db, cluster_id, node)
+    remove_metrics(db, cluster_id, node)
+    remove_health(db, cluster_id, node)
     audit_logger.record(db, action="node_params.agent.delete", actor=user, target_type="cluster",
                         target_id=str(cluster_id), details={"node": node}, request=request)
 
@@ -402,7 +422,7 @@ def agent_manifest(
     yaml_text = render_manifest(
         cluster_id=str(cluster.id), cluster_name=cluster.name, api_base_url=base,
         image=cfg["agent_image"], namespace=cfg["agent_namespace"], tls_verify=cfg["tls_verify"],
-        config_dirs=_service_config_dirs(db),
+        config_dirs=_agent_host_dirs(db),
     )
     return {
         "yaml": yaml_text,

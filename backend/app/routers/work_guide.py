@@ -13,11 +13,32 @@ from app.schemas.work_guide import (
     WorkGuideUpdate,
     WorkGuideResponse,
     WorkGuideListResponse,
+    WorkGuideTreeResponse,
 )
 from app.schemas.confluence_docs import GuideSearchResult
 from app.services import knowledge_search
+from app.services.doc_hub import snapshot_version
+from app.services.guide_access import can_see, filter_visible, is_owner, shown_author
 
 router = APIRouter(prefix="/work-guides", tags=["work-guides"])
+
+# 공개 범위·작성자 표시는 소유자(created_by)·admin 만 바꾼다(D-288).
+_OWNER_FIELDS = ("visibility", "show_author")
+
+
+def _out(scope: TenantScope, guide: WorkGuide) -> WorkGuideResponse:
+    res = WorkGuideResponse.model_validate(guide)
+    author = shown_author(scope, guide)
+    if author is None:
+        res.author, res.created_by, res.author_hidden = None, None, True
+    return res
+
+
+def _get_visible(db: Session, scope: TenantScope, guide_id: UUID) -> WorkGuide:
+    guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
+    if not guide or not can_see(scope, guide):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="문서를 찾을 수 없습니다.")
+    return guide
 
 
 def _queue_embedding_recompute(work_guide_id) -> None:
@@ -40,14 +61,24 @@ def list_guides(
     db: Session = Depends(get_db),
     scope: TenantScope = Depends(get_tenant_scope),
 ):
-    q = scope.apply(db.query(WorkGuide), WorkGuide.tenant_id)
+    q = filter_visible(scope, db.query(WorkGuide))
     if category:
         q = q.filter(WorkGuide.category == category)
     if guide_status:
         q = q.filter(WorkGuide.status == guide_status)
     if priority:
         q = q.filter(WorkGuide.priority == priority)
-    return WorkGuideListResponse(data=q.order_by(WorkGuide.created_at.desc()).all())
+    return WorkGuideListResponse(data=[_out(scope, g) for g in q.order_by(WorkGuide.created_at.desc()).all()])
+
+
+@router.get("/tree", response_model=WorkGuideTreeResponse)
+def guide_tree(db: Session = Depends(get_db), scope: TenantScope = Depends(get_tenant_scope)):
+    """문서 트리·서비스 × 유형 매트릭스 — 본문 없이 보이는 문서 전부(D-287)."""
+    rows = filter_visible(scope, db.query(
+        WorkGuide.id, WorkGuide.parent_id, WorkGuide.title, WorkGuide.doc_type, WorkGuide.service_key,
+        WorkGuide.status, WorkGuide.visibility, WorkGuide.sort_order, WorkGuide.updated_at,
+    )).order_by(WorkGuide.sort_order, WorkGuide.title).all()
+    return WorkGuideTreeResponse(data=[r._asdict() for r in rows])
 
 
 # 주의: `/{guide_id}` 보다 위에 선언해야 "search" 가 UUID 로 파싱되지 않는다.
@@ -67,9 +98,7 @@ async def search_guides_endpoint(
     if not scope.is_admin and result.get("items"):
         ids = [it["id"] for it in result["items"]]
         visible = {
-            gid for (gid,) in scope.apply(
-                db.query(WorkGuide.id).filter(WorkGuide.id.in_(ids)), WorkGuide.tenant_id,
-            ).all()
+            gid for (gid,) in filter_visible(scope, db.query(WorkGuide.id).filter(WorkGuide.id.in_(ids))).all()
         }
         result["items"] = [it for it in result["items"] if it["id"] in visible][:limit]
     return GuideSearchResult(**result)
@@ -78,33 +107,39 @@ async def search_guides_endpoint(
 @router.get("/{guide_id}", response_model=WorkGuideResponse)
 def get_guide(guide_id: UUID, db: Session = Depends(get_db),
               scope: TenantScope = Depends(get_tenant_scope)):
-    guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
-    if not guide or not scope.visible(guide.tenant_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guide not found")
-    return guide
+    return _out(scope, _get_visible(db, scope, guide_id))
 
 
 @router.post("", response_model=WorkGuideResponse, status_code=status.HTTP_201_CREATED)
 def create_guide(payload: WorkGuideCreate, db: Session = Depends(get_db),
                  scope: TenantScope = Depends(get_tenant_scope)):
     scope.ensure_assignable(payload.tenant_id)
-    guide = WorkGuide(**payload.model_dump())
+    if payload.parent_id:
+        _get_visible(db, scope, payload.parent_id)
+    guide = WorkGuide(**payload.model_dump(), created_by=scope.username)
     db.add(guide)
     db.commit()
     db.refresh(guide)
     _queue_embedding_recompute(guide.id)  # 비동기 — 쓰기 응답 속도에 영향 없음
-    return guide
+    return _out(scope, guide)
 
 
 @router.put("/{guide_id}", response_model=WorkGuideResponse)
 def update_guide(guide_id: UUID, payload: WorkGuideUpdate, db: Session = Depends(get_db),
                  scope: TenantScope = Depends(get_tenant_scope)):
-    guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
-    if not guide or not scope.visible(guide.tenant_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guide not found")
+    guide = _get_visible(db, scope, guide_id)
     if "tenant_id" in payload.model_fields_set:
         scope.ensure_assignable(payload.tenant_id)
     update_data = payload.model_dump(exclude_unset=True)
+    changing_owner_fields = [k for k in _OWNER_FIELDS if k in update_data and update_data[k] != getattr(guide, k)]
+    if changing_owner_fields:
+        if guide.created_by is None and scope.username:
+            guide.created_by = scope.username  # 소유자 없는 옛 문서 — 처음 공개 범위를 정하는 사람이 소유자가 된다
+        elif not is_owner(scope, guide):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"공개 범위·작성자 표시는 소유자({guide.created_by})나 관리자만 바꿀 수 있습니다.",
+            )
     new_parent = update_data.get("parent_id")
     if new_parent is not None:
         # 자기 자신·자기 자손을 상위로 두면 순환이 생겨 트리에서 사라지고 삭제(D-158)도 영영 막힌다.
@@ -117,6 +152,8 @@ def update_guide(guide_id: UUID, payload: WorkGuideUpdate, db: Session = Depends
                 )
             seen.add(cur)
             cur = db.query(WorkGuide.parent_id).filter(WorkGuide.id == cur).scalar()
+    if any(k in update_data and update_data[k] != getattr(guide, k) for k in ("title", "content")):
+        snapshot_version(db, guide, scope.username)
     for k, v in update_data.items():
         setattr(guide, k, v)
     # Confluence 연결 문서의 제목/본문이 바뀌면 "재게시 필요" 상태로 전이
@@ -126,15 +163,13 @@ def update_guide(guide_id: UUID, payload: WorkGuideUpdate, db: Session = Depends
     db.refresh(guide)
     if "title" in update_data or "content" in update_data:
         _queue_embedding_recompute(guide.id)
-    return guide
+    return _out(scope, guide)
 
 
 @router.delete("/{guide_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_guide(guide_id: UUID, db: Session = Depends(get_db),
                  scope: TenantScope = Depends(get_tenant_scope)):
-    guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
-    if not guide or not scope.visible(guide.tenant_id):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guide not found")
+    guide = _get_visible(db, scope, guide_id)
     # D-158 — parent_id 는 FK 가 없어 부모만 지우면 하위 페이지(와 그 자손)가 트리에서 사라진다.
     # 하위가 있으면 지우지 않고 409 로 사유를 돌려준다. 다른 테넌트의 하위도 고아가 되므로 범위와
     # 상관없이 센다(개수만 알리고 제목은 노출하지 않는다).

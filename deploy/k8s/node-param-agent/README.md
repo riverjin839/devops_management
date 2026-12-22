@@ -58,6 +58,18 @@ kubectl -n k8s-monitor-agent debug -it ds/node-param-agent --image=<node-agent �
 | 호스트 경로 | `/etc/sysctl.conf`, `/etc/sysctl.d`, `/run/sysctl.d`, `/usr/lib/sysctl.d` · `/etc/containerd`, `/var/lib/kubelet` 읽기 전용 | 영구 설정 값 계산 · 서비스 구성 변경 감지(설정 파일). `/etc` 전체는 마운트하지 않는다 |
 | 서비스어카운트 토큰 | 마운트 안 함 | 쿠버네티스 API 를 쓰지 않는다 |
 
+## 노드 메트릭 (에이전트 2.2.0+)
+
+K8S 허브 ▸ 노드 ▸ **메트릭**에 CPU·메모리·파일시스템·디스크 입출력·네트워크·TCP·시스템 값을 보냅니다. 무엇을 읽을지는 보고 응답(`metric_sources`)으로 받으므로
+화면에서 명령·계산식을 바꾸거나 메트릭을 더해도 에이전트를 다시 배포하지 않습니다.
+
+- 셸을 실행하지 않습니다. `/proc`·`/sys` 파일, sysctl, 파일시스템 용량(statfs), 이름 해석, 코어 수, 에이전트 자신만 읽고
+  다른 프로세스의 환경 변수·메모리·명령줄 같은 경로는 PEP 와 에이전트 양쪽에서 거부합니다.
+- `/` 와 `/var/lib/kubelet` 은 기본 마운트로 잽니다. `stat -f` 에 다른 경로를 더하면 메트릭 ▸ 설정에서 매니페스트를 다시 받아 적용해야 합니다
+  (그 경로가 읽기 전용으로 연결됩니다). 노드에 없는 경로를 적으면 빈 디렉터리가 생기고 상위 파일시스템 용량이 보입니다.
+- TCP 연결 수는 netlink `sock_diag` 로 셉니다. 추가 권한이 필요 없고, 커널에 `tcp_diag` 가 없으면 `/proc/net/tcp` 를 읽습니다.
+- backend 이미지를 쓰는 Python 에이전트는 메트릭을 보내지 않습니다.
+
 ## 서비스 구성 설정 파일 보고 (에이전트 1.1.0+)
 
 PEP 서비스 구성의 변경 감지용으로 containerd `config.toml` 과 kubelet `config.yaml` 도 읽어 보고합니다.

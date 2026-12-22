@@ -24,6 +24,10 @@ import { IsilonNfsPage } from '@/pages/IsilonNfsPage';
 import { WorkflowBoardPage } from '@/pages/WorkflowBoardPage';
 import { GuideEditPage } from '@/pages/GuideEditPage';
 import { DocumentsPage } from '@/pages/DocumentsPage';
+import { DocTemplatesPage } from '@/pages/DocTemplatesPage';
+import { DocWorkPage } from '@/pages/DocWorkPage';
+import { DocProposalsPage } from '@/pages/DocProposalsPage';
+import { DocHubSettingsPage } from '@/pages/DocHubSettingsPage';
 import { DocumentReaderPage } from '@/pages/DocumentReaderPage';
 import { ScriptsPage } from '@/pages/ScriptsPage';
 import { LlmWikiPage } from '@/pages/LlmWikiPage';
@@ -40,10 +44,10 @@ import { CheckItemDetailPage } from '@/pages/CheckItemDetailPage';
 import { CheckHeatmapPage } from '@/pages/CheckHeatmapPage';
 import { K9sPopupPage } from '@/pages/K9sPopupPage';
 import { NodeSshPopupPage } from '@/pages/NodeSshPopupPage';
+import { NicTunePopupPage } from '@/pages/NicTunePopupPage';
 import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
-import { PodBottleneckDetailPage } from '@/pages/PodBottleneckDetailPage';
 import { ManagerClusterPage } from '@/pages/ManagerClusterPage';
 import { ManagerPage } from '@/pages/ManagerPage';
 import { DevopsHomePage } from '@/pages/DevopsHomePage';
@@ -190,8 +194,8 @@ function AppShell() {
               {/* K8S 클러스터 허브(D-240) — 클러스터 레일 하나 + 탭으로 per-cluster K8S 화면을 모은다.
                   아래 옛 경로들(/clusters·/k8s-manage·/k8s-allocation·/cluster-trends·/observability·/k8s-events·
                   /k8s-logs·/incident-analysis·/daily-check/review, 2단계: /k8s-rbac·/node-images·/etcdctl)은
-                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /pod-bottleneck·/ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
-                  D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. /pod-bottleneck/:id(실행 상세)·터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
+                  해당 뷰로 redirect(클러스터·쿼리 보존). 3단계: /ops-checks. /tcpdump 는 허브 진단 ▸ TCPDUMP 뷰.
+                  D-243: /node-labels·/k9s·/node-ssh 도 허브 뷰로. 터미널 새 창(/k9s/popup·/node-ssh/popup)만 단독.
                   /versions·/versions/:id/graph 는 화면을 지우고 서비스 구성 뷰로 redirect(서비스 구성이 대체). */}
               {/* K8S MANAGER — 여러 클러스터 집계. 첫 화면은 `/manager`, 하위 화면은 `/manager/...`.
                   클러스터 화면(옛 K8S 클러스터 허브)은 `/manager/clusters/:clusterId/:view`, 옛 `/k8s/...` 는 넘긴다. */}
@@ -211,9 +215,6 @@ function AppShell() {
               {/* 공통 서비스 — 여러 클러스터가 함께 쓰는 LDAP AD·KEYCLOAK·JENKINS·ARGOCD·NEXUS 설정·변경 감지 */}
               <Route path="/common-services" element={<CommonServicesPage />} />
 
-              {/* Pod-to-pod bottleneck analyzer (pod-bottleneck-analyzer PDCA) */}
-              <Route path="/pod-bottleneck" element={<RedirectToHub view="bottleneck" />} />
-              <Route path="/pod-bottleneck/:id" element={<PodBottleneckDetailPage />} />
 
               <Route path="/tasks-mgmt" element={<WorkItemBoardPage />} />
               <Route path="/tasks-mgmt/new" element={<WorkItemFormPage />} />
@@ -261,6 +262,10 @@ function AppShell() {
               <Route path="/settings" element={<RequireAdmin><SettingsPage /></RequireAdmin>} />
               <Route path="/workflow" element={<WorkflowBoardPage />} />
               <Route path="/documents" element={<DocumentsPage />} />
+              <Route path="/documents/templates" element={<DocTemplatesPage />} />
+              <Route path="/documents/work" element={<DocWorkPage />} />
+              <Route path="/documents/proposals" element={<DocProposalsPage />} />
+              <Route path="/documents/settings" element={<DocHubSettingsPage />} />
               <Route path="/documents/guide/new" element={<GuideEditPage />} />
               <Route path="/documents/guide/:id/edit" element={<GuideEditPage />} />
               <Route path="/documents/:kind/:id" element={<DocumentReaderPage />} />
@@ -338,13 +343,14 @@ function AppShell() {
   );
 }
 
-/** 인증 후 최상위 — 터미널 팝업 라우트(`/k9s/popup`, `/node-ssh/popup`)는 사이드바/네비
+/** 인증 후 최상위 — 터미널 팝업 라우트(`/k9s/popup`, `/node-ssh/popup`, `/nic-tune/popup`)는 사이드바/네비
  *  없는 전체창(별도 브라우저 창)으로 분기하고, 그 외에는 메인 셸(AppShell)을 그대로
  *  렌더한다. AppShell 을 Route 로 감싸지 않아 기존 라우팅 컨텍스트에 영향이 없다. */
 function AuthedRoot() {
   const location = useLocation();
   if (location.pathname === '/k9s/popup') return <K9sPopupPage />;
   if (location.pathname === '/node-ssh/popup') return <NodeSshPopupPage />;
+  if (location.pathname === '/nic-tune/popup') return <NicTunePopupPage />;
   return (
     <>
       <AppShell />

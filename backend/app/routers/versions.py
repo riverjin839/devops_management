@@ -834,7 +834,7 @@ async def collect_nic(
 
     cluster = _require_collect_target(db, cluster_id, payload)
     cfg = nic_effective(db, cluster_id)  # 공통 기준 + 이 클러스터 재정의(제외 이름·수집 종류)
-    script = NS.build_script(cfg["exclude_names"])
+    script = NS.build_script(cfg["exclude_names"], teamdctl=cfg["teamdctl_path"], ovs_appctl=cfg["ovs_appctl_path"])
     sudo = "sudo -n " if payload.use_sudo else ""
     cmd = f"{sudo}sh -c {shlex_quote(script)}"
     now = datetime.utcnow()
@@ -853,6 +853,11 @@ async def collect_nic(
         parsed = NS.parse_output(res.stdout or "", cfg)
         entry["interface_count"] = len(parsed["interfaces"])
         entry["warnings"] = parsed["errors"]
+        if not parsed["interfaces"]:
+            # 빈 결과를 저장하면 이 노드의 마지막 보고가 지워진다
+            entry["status"] = "error"
+            entry["error"] = "읽은 인터페이스 없음 — 이전 값 유지(NIC 설정의 수집 종류·제외 이름과 노드 출력 확인)"
+            return entry
         entry["_parsed"] = parsed
         return entry
 

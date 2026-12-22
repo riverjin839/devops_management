@@ -1,6 +1,6 @@
 import { CLUSTER_BASE } from '@/lib/clusterHref';
 import type { ManagerCluster, ManagerDevopsKind, ManagerLevel, OperationLevelItem } from '@/types';
-export { SHEET_TH, SHEET_TD } from '@/components/ui/sheet';
+export { SHEET_TH, SHEET_TD, SHEET_TD_TOP } from '@/components/ui/sheet';
 
 export const LEVEL_RANK: Record<ManagerLevel, number> = { critical: 0, unknown: 1, warning: 2, ok: 3 };
 export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning: '경고', critical: '위험', unknown: '알 수 없음' };
@@ -8,6 +8,8 @@ export const LEVEL_LABEL: Record<ManagerLevel, string> = { ok: '정상', warning
 export const LEVEL_TEXT: Record<ManagerLevel, string> = { ok: '', unknown: 'text-muted-foreground', warning: 'text-status-warning', critical: 'text-status-critical' };
 
 export const BTN = 'inline-flex h-8 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-sm text-foreground hover:bg-secondary active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mi-press disabled:opacity-50';
+/** 기호 버튼 — 그림자 1단계 3D(D-296, `index.css` `.btn-raised`). 이름은 `title`·`aria-label` 로 준다. */
+export const BTN_ICON = 'btn-raised inline-flex h-8 w-8 items-center justify-center rounded-xl';
 export const BTN_PRIMARY = 'inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm text-primary-foreground hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring mi-press disabled:opacity-50';
 
 export function sortClusters(list: ManagerCluster[]): ManagerCluster[] {

@@ -21,11 +21,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.auth.deps import get_current_user, require_admin, require_operator
+from app.auth.deps import get_current_user, get_tenant_scope, require_admin, require_operator
 from app.database import get_db
 from app.models.app_setting import AppSetting
 from app.models.user import User
 from app.models.work_guide import WorkGuide
+from app.services.guide_access import can_see
+from app.services.tenant_scope import TenantScope
 from app.routers.jira import _confluence_service_verified, _get_config
 from app.routers.work_guide import _queue_embedding_recompute
 from app.schemas.confluence_docs import (
@@ -253,6 +255,7 @@ async def import_docs(
     payload: ConfluenceDocImportRequest,
     db: Session = Depends(get_db),
     actor: User = Depends(require_operator),
+    scope: TenantScope = Depends(get_tenant_scope),
 ):
     """Confluence 페이지들을 WorkGuide 로 가져온다 — `/jira/import` 와 동일한 2단계.
 
@@ -308,6 +311,13 @@ async def import_docs(
             existing = (
                 db.query(WorkGuide).filter(WorkGuide.confluence_page_id == pid).first()
             )
+            if existing is not None and not can_see(scope, existing):
+                # 볼 수 없는 문서(나만 보기·다른 테넌트)를 가져오기로 덮어쓰지 않는다.
+                errors.append(f"{pid}: 볼 수 없는 문서와 연결된 페이지입니다")
+                previews.append(ConfluenceDocImportPreview(
+                    page_id=pid, title=title, action="error",
+                    detail="볼 수 없는 문서와 연결된 페이지입니다"))
+                continue
             overwrites_local = False
             if existing is None:
                 action = "create"
@@ -346,6 +356,7 @@ async def import_docs(
                     category=category,
                     status=payload.guide_status or "active",
                     author=actor.username,
+                    created_by=actor.username,
                     parent_id=payload.parent_guide_id,
                     source="confluence",
                     confluence_page_id=pid,
@@ -413,6 +424,7 @@ async def export_doc(
     payload: ConfluenceDocExportRequest | None = None,
     db: Session = Depends(get_db),
     actor: User = Depends(require_operator),
+    scope: TenantScope = Depends(get_tenant_scope),
 ):
     """WorkGuide 를 Confluence 로 게시한다.
 
@@ -421,7 +433,7 @@ async def export_doc(
     본문의 base64 이미지는 페이지 첨부로 업로드해 `<ri:attachment>` 로 치환한다."""
     payload = payload or ConfluenceDocExportRequest()
     guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
-    if not guide:
+    if not guide or not can_see(scope, guide):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guide not found")
 
     cfg = _get_config(db)
@@ -528,6 +540,7 @@ async def pull_doc(
     payload: ConfluenceDocPullRequest | None = None,
     db: Session = Depends(get_db),
     actor: User = Depends(require_operator),
+    scope: TenantScope = Depends(get_tenant_scope),
 ):
     """연결된 Confluence 페이지 내용으로 문서를 다시 가져온다 (로컬 본문 덮어쓰기).
 
@@ -535,7 +548,7 @@ async def pull_doc(
     status="conflict" 를 돌려준다 — 게시 전 수정본이 한 번의 클릭으로 사라지지 않게."""
     payload = payload or ConfluenceDocPullRequest()
     guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
-    if not guide:
+    if not guide or not can_see(scope, guide):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guide not found")
     if not guide.confluence_page_id:
         return ConfluenceDocPullResult(
@@ -590,12 +603,13 @@ async def remote_doc_info(
     guide_id: UUID,
     db: Session = Depends(get_db),
     actor: User = Depends(require_operator),
+    scope: TenantScope = Depends(get_tenant_scope),
 ):
     """연결된 페이지의 지금 원격 버전·수정자 — 게시·다시 가져오기 확인 화면이 연다.
 
     본문은 돌려주지 않는다. 실패해도 500 대신 status 로 돌려준다(fail-safe)."""
     guide = db.query(WorkGuide).filter(WorkGuide.id == guide_id).first()
-    if not guide:
+    if not guide or not can_see(scope, guide):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Guide not found")
     local_modified = guide.confluence_sync_status == "modified"
     if not guide.confluence_page_id:

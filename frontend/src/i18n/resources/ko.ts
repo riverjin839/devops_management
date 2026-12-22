@@ -28,7 +28,6 @@ export const ko = {
       checkHeatmap: '점검 히트맵',
       lakeServices: 'LAKE 서비스',
       commonServices: '공통 서비스',
-      podBottleneck: '파드 병목 진단',
       docs: '지식 허브 홈',
       playbooks: '플레이북',
       tasksMgmt: '업무 관리',

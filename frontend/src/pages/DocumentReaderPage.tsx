@@ -1,23 +1,27 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { AlertTriangle, DownloadCloud, ExternalLink, FilePlus2, Loader2, Pencil, Send, UploadCloud } from 'lucide-react';
+import { AlertTriangle, DownloadCloud, ExternalLink, FilePlus2, Loader2, MessageSquareShare, Pencil, Send, UploadCloud } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
-import { EmptyState, ErrorState, InfoHint, LoadingState, PageShell, SegTabs } from '@/components/common';
+import { EmptyState, ErrorState, InfoHint, LoadingState, PageShell, SegTabs, useToast } from '@/components/common';
 import { PageHeader } from '@/components/common/PageHeader';
 import { RichContent } from '@/components/editor';
 import { Markdown } from '@/components/llm-ops';
-import { ConfluenceExportDialog, ConfluencePullConfirm, KIND_LABEL } from '@/components/documents';
+import {
+  ConfluenceExportDialog, ConfluencePullConfirm, DOC_TYPE_LABEL, KIND_LABEL, serviceLabel,
+} from '@/components/documents';
+import { GuideCommentsPanel, GuideHistoryPanel } from '@/components/documents/GuidePanels';
 import { BTN, BTN_PRIMARY, SHEET_TD } from '@/components/manager/shared';
 import { useDocDetail, useDocRelated } from '@/hooks/useDocIndex';
 import { useWorkGuides } from '@/hooks/useWorkGuide';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useGuardedPull } from '@/hooks/useGuardedPull';
 import { useRunLog } from '@/hooks/useRunLog';
-import { cn, stripHtml } from '@/lib/utils';
+import { cn, formatApiError, stripHtml } from '@/lib/utils';
+import { docHubApi } from '@/services/api';
 import { fieldClass } from '@/components/ui/input';
 import type { DocDetail, DocKind, WorkGuide } from '@/types';
 
-type PanelTab = 'ask' | 'related' | 'info';
+type PanelTab = 'ask' | 'related' | 'info' | 'history' | 'comments';
 
 /** 편집 화면이 따로 있는 종류 — 나머지(위키·아키텍처·리포트)는 원래 화면에서만 바꾼다. */
 const EDIT_URL: Partial<Record<DocKind, (id: string) => string>> = {
@@ -82,9 +86,15 @@ function RelatedPanel({ kind, id }: { kind: string; id: string }) {
   );
 }
 
-function InfoPanel({ doc }: { doc: DocDetail }) {
+function InfoPanel({ doc, guide }: { doc: DocDetail; guide?: WorkGuide }) {
   const rows: Array<[string, string | null]> = [
-    ['종류', KIND_LABEL[doc.kind]], ['분류', doc.category], ['상태', doc.status], ['작성자', doc.author],
+    ['종류', KIND_LABEL[doc.kind]],
+    ...(guide ? [
+      ['유형', guide.docType ? DOC_TYPE_LABEL[guide.docType] : null],
+      ['서비스', serviceLabel(guide.serviceKey) || null],
+      ['공개 범위', guide.visibility === 'private' ? '나만 보기' : '파트 공유'],
+    ] as Array<[string, string | null]> : [['분류', doc.category]] as Array<[string, string | null]>),
+    ['상태', doc.status], ['작성자', doc.author ?? (guide?.authorHidden ? '비공개' : null)],
     ['출처', doc.source], ['수정일', (doc.updatedAt || '').slice(0, 16).replace('T', ' ')],
     ...doc.info.map((i): [string, string] => [i.label, i.value]),
   ];
@@ -114,6 +124,20 @@ export function DocumentReaderPage() {
   const [exportTarget, setExportTarget] = useState<WorkGuide | null>(null);
   const { data: guides } = useWorkGuides();
   const guide = kind === 'guide' ? guides?.data.find((g) => g.id === id) : undefined;
+  const toast = useToast();
+  const [sharing, setSharing] = useState(false);
+  const share = async () => {
+    setSharing(true);
+    try {
+      const { data } = await docHubApi.share(id);
+      if (data.sent) toast.success('메신저로 보냈습니다', doc?.title);
+      else toast.error('메신저로 보내지 못했습니다', data.reason ?? '알림 채널 응답 없음');
+    } catch (e) {
+      toast.error('메신저로 보내지 못했습니다', formatApiError(e));
+    } finally {
+      setSharing(false);
+    }
+  };
 
   const back = { to: '/documents', label: '문서 관리' };
   if (isLoading) return <PageShell density="hub"><LoadingState /></PageShell>;
@@ -150,6 +174,12 @@ export function DocumentReaderPage() {
               </>
             )}
             {guide && (
+              <button type="button" onClick={() => { void share(); }} disabled={!canOperate || sharing}
+                title={withHint('사내 메신저 채널로 문서 링크 보내기')} aria-label={ariaWithHint('메신저 공유')} className={BTN}>
+                {sharing ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageSquareShare className="h-4 w-4" />} 공유
+              </button>
+            )}
+            {guide && (
               <button type="button" onClick={() => navigate(`/documents/guide/new?parentId=${guide.id}`)} disabled={!canOperate}
                 title={withHint('이 문서 아래에 새 문서')} aria-label={ariaWithHint('하위 문서 추가')} className={BTN}>
                 <FilePlus2 className="h-4 w-4" /> 하위 문서
@@ -184,12 +214,16 @@ export function DocumentReaderPage() {
         <MacCard bodyPadding="p-0" className="lg:sticky lg:top-4"
           actions={(
             <SegTabs mode="tabs" label="문서 패널" value={tab} onChange={setTab} idPrefix="doc-panel"
-              options={[['ask', '묻기'], ['related', '관련'], ['info', '정보']] as const} />
+              options={doc.kind === 'guide'
+                ? [['ask', '묻기'], ['related', '관련'], ['history', '이력'], ['comments', '댓글'], ['info', '정보']] as const
+                : [['ask', '묻기'], ['related', '관련'], ['info', '정보']] as const} />
           )}>
           <div role="tabpanel" id={`doc-panel-panel-${tab}`} aria-labelledby={`doc-panel-tab-${tab}`}>
             {tab === 'ask' && <AskPanel doc={doc} />}
             {tab === 'related' && <RelatedPanel kind={doc.kind} id={doc.id} />}
-            {tab === 'info' && <InfoPanel doc={doc} />}
+            {tab === 'history' && <GuideHistoryPanel guideId={doc.id} />}
+            {tab === 'comments' && <GuideCommentsPanel guideId={doc.id} />}
+            {tab === 'info' && <InfoPanel doc={doc} guide={guide} />}
           </div>
         </MacCard>
       </div>

@@ -12,7 +12,7 @@ import { useRunLog } from '@/hooks/useRunLog';
 import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
+import { streamCollect, toastCollected } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -107,14 +107,7 @@ export function KernelParamsCollectModal({ open, clusterId, onClose }: Props) {
       }),
     onSuccess: (d) => {
       setResult(d);
-      if (d.changed > 0) {
-        toast.success(
-          '커널 파라미터 수집됨',
-          `${d.changed}개 노드 변경 감지 · 히스토리에 누적`,
-        );
-      } else {
-        toast.info('커널 파라미터 수집됨', '변경 없음 (히스토리 동일)');
-      }
+      toastCollected(toast, '커널 파라미터', d, d.changed ? `${d.changed}개 노드 변경 감지` : '변경 없음');
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));

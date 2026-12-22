@@ -8,11 +8,11 @@ import type { NodeSummary } from '@/services/api';
 import type { ContainerdConfigCollectRequest, ContainerdConfigCollectResponse } from '@/types';
 import { useQuery } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { summarizeLines, useRunLog } from '@/hooks/useRunLog';
+import { useRunLog } from '@/hooks/useRunLog';
 import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
+import { streamCollect, toastCollected } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -105,9 +105,7 @@ export function ContainerdConfigCollectModal({ open, clusterId, onClose, onColle
     onSuccess: (d) => {
       setResult(d);
       onCollected?.();
-      const ok = d.hosts.filter((h) => h.status === 'ok').length;
-      if (ok === 0) toast.warning('containerd 설정을 읽지 못함', summarizeLines(d.hosts.map((h) => `${h.host} — ${h.error ?? h.status}`)));
-      else toast.success('containerd 설정 수집됨', `성공 ${ok}/${d.hosts.length} · 변경 ${d.changed}`);
+      toastCollected(toast, 'containerd 설정', d, `${d.hosts.length}대 · 변경 ${d.changed}`);
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));

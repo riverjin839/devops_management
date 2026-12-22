@@ -137,7 +137,7 @@ async def sheet_collab(websocket: WebSocket, doc_id: UUID, token: str | None = N
             await deny_ws(websocket, deny or CLOSE_UNAUTHORIZED)
             return
         d = db.query(SheetDoc.tenant_id).filter(SheetDoc.id == doc_id).first()
-        scope = TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user))
+        scope = TenantScope(is_admin=user.role == "admin", tenant_ids=user_tenant_ids(db, user), username=user.username)
         if d is None or not scope.visible(d[0]):
             await deny_ws(websocket, CLOSE_NOT_FOUND)
             return

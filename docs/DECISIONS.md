@@ -34,6 +34,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-261 (일부) | D-164 · D-175 · D-200 · D-231 · D-242 · D-245 의 로그 표시 부분 | 같은 근거. 콘솔 배치·SSE·중지·권한 게이팅 부분은 유효 |
 | D-260 Pretendard 번들 (2026-12-17) | D-131 시스템 폰트 스택(대체 글꼴로 남음) | `frontend/src/main.tsx` · `index.css` body · `DESIGN_SYSTEM.md` §3 |
 | D-269 테마 2종 (2026-12-19) | D-072 테마 갤러리 · P2 강조색 6종 · 그림 테마 | `frontend/src/stores/themeStore.ts` `THEMES` · `DESIGN_SYSTEM.md` §12.1 |
+| D-286 파드 병목 진단 삭제 (2026-12-21) | D-093 (병목 진단 권한 UX) | `backend/app/main.py` `_run_migrations` 의 `bottleneck_runs` DROP |
 | D-280 주요 명령어 삭제 (2026-12-20) | D-148 (명령어 모음 필터·검색) | `backend/app/main.py` `_run_migrations` 의 `command_entries` DROP |
 | D-275 마인드맵 삭제 (2026-12-19) | D-197 · D-202 · D-207 · D-213 (마인드맵·캔버스 화면 보강) | `backend/app/main.py` `_run_migrations` 의 `mindmaps`·`mindmap_nodes` DROP |
 | D-274 사용 현황 삭제 (2026-12-19) | D-270 (화면 방문 기록) | `backend/app/main.py` `_run_migrations` 의 `screen_visits` DROP |
@@ -142,7 +143,7 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-090 | 서비스 토폴로지가 viewer·타 테넌트의 링크/외부 노드 변경을 막지 못한다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-091 | 서비스 토폴로지: 삭제 확인이 없고, 드래그가 클릭으로 처리된다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-092 | 그래프/카드 조작이 키보드·스크린리더로 불가능하다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
-| D-093 | Pod 병목 진단 실행·삭제에 권한 UX 가 없고 삭제 실패가 무반응이다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
+| D-093 | Pod 병목 진단 실행·삭제에 권한 UX 가 없고 삭제 실패가 무반응이다 | 대체됨→D-286 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-094 | 화면 상태가 클러스터/조건 변경·재조회에 맞게 리셋·갱신되지 않는다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-095 | 입력·토글의 접근성 이름/상태가 빠져 있다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
 | D-096 | 상태를 색으로만 전달하고 모션 설정을 무시한다 | 유효 | 2026-09-29 | `docs/design/audits/R4-08.md` (R-4 8차) |
@@ -334,6 +335,20 @@ PEP 의 UX/UI·제품 결정(D-번호)이 **지금 유효한지**를 한 곳에�
 | D-282 | 동작 버튼은 `ui/button`(`Button`·`buttonVariants`) 모양으로 — 수제 주·위험·아웃라인 버튼 1차 전환(137곳), ghost·아이콘·조건부 버튼은 2차 | 결정 · 전환 전 | 2026-12-20 | `docs/design/audits/R4-17.md` |
 | D-283 | 모달 스크림은 `bg-black/50` 하나(공용 `ui/dialog` 값) | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
 | D-284 | 입력 상자는 `fieldClass`, Recharts 축·툴팁·범례는 `lib/chartTokens` 공용 상수, 글자 크기 임의 px(`text-[12px]` 등) 대신 `text-xs`/`text-sm` | 유효 | 2026-12-20 | `docs/design/audits/R4-17.md` |
-| D-285 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 일부 전환(D-286·D-287) | 2026-12-20 | `docs/design/audits/R4-17.md` |
-| D-286 | 표 머리글 칸은 `SHEET_TH` 하나 — 열마다 다른 폭·정렬·가로 여백만 `cn(SHEET_TH, …)` 로 덧붙이고 `thead`·`tr` 에 바탕·글자색을 주지 않는다. `check_sheets.py` 가 인라인 `<th className>` 도 막는다(`{…}` 식 포함, 예외: 간트 타임라인·할당 칸막이 격자·본문 행 머리글·영역 묶음 행) | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `scripts/ui/check_sheets.py` |
-| D-287 | 분절 토글은 `SegTabs` 하나 — 폼 칸 선택(인증 방식 등)도 `labelledBy`·`fill`·`disabled` 로 같은 컴포넌트를 쓰고, 수제 선택 칸(`bg-background … shadow-sm`)은 ESLint `SEG_RE` 로 막는다 | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `frontend/.eslintrc.cjs` |
+| D-285 | R-4 17차 잔여 — 표 머리글 `SHEET_TH` 통일·수제 세그먼트 토글 → `SegTabs`·표면 토큰 축소·불투명도 단계·빈/로딩 상태·제목 프리셋·375px(D-076 재결정) | 결정 · 일부 전환(D-300·D-301) | 2026-12-20 | `docs/design/audits/R4-17.md` |
+| D-286 | 파드 병목 진단(`/pod-bottleneck`, 클러스터 허브 진단 ▸ 파드 병목)을 지운다 — 화면·실행 상세·API·프로브, `bottleneck_runs` 테이블 DROP | 유효 | 2026-12-21 | `backend/app/main.py` `_run_migrations` · CHANGELOG |
+| D-287 | 문서(WorkGuide)에 유형(`doc_type` — SOP·작업 이력·장애 대응·운영 작업·설계·회의·기타)과 서비스(`service_key` — 서비스 카탈로그)를 두고, 문서 관리 첫 화면을 문서 트리(끌어 놓아 상위 변경) + 서비스 × 유형 매트릭스(칸 = 표 필터)로 그린다 | 유효 | 2026-12-20 | `backend/app/services/guide_access.py` · `frontend/src/components/documents/DocTree.tsx`·`DocMatrix.tsx` |
+| D-288 | 문서 공개 범위 — `visibility`(파트 공유·나만 보기)와 `show_author`(작성자 표시). 나만 보기는 소유자(`created_by`)·admin 만 목록·트리·색인·RAG·Confluence 에서 보고, 둘 다 소유자·admin 만 바꾼다 | 유효 | 2026-12-20 | `backend/app/services/guide_access.py` `filter_visible`·`shown_author` |
+| D-289 | 편집기 삽입 블록 — draw.io(XML + SVG 그림, 편집은 자체 호스팅 draw.io embed), Mermaid(UML), HTML 임베드(sandbox iframe, `allow-same-origin` 없음), 이미지·블록 크기는 수치 입력과 끌기 둘 다. 열람 화면은 블록 원본을 정화 전에 빼 두고 strict 렌더·srcdoc 으로만 그린다. Confluence 게시는 그림 첨부·코드 매크로로 바꾼다 | 유효 | 2026-12-20 | `frontend/src/components/editor/embedBlocks.tsx`·`RichContent.tsx` · `services/confluence_storage.py` `_embeds_to_plain` |
+| D-290 | 파트 템플릿을 DB(`doc_templates`)에 두고 operator 이상이 고친다 — 코드의 기본 템플릿은 읽기 전용, 「복사」로 가져와 고친다. 편집기 메뉴는 파트 템플릿을 먼저, 넣을 때마다 사용 횟수 +1 | 유효 | 2026-12-20 | `backend/app/routers/doc_hub.py` · `frontend/src/pages/DocTemplatesPage.tsx` |
+| D-291 | 문서 제목·본문이 바뀌는 저장마다 직전 상태를 `work_guide_versions` 에 남기고(문서당 50개), 되돌리기도 지금 상태를 먼저 남긴다. 문서 댓글(`work_guide_comments`)은 쓴 사람·admin 만 지운다 | 유효 | 2026-12-20 | `backend/app/services/doc_hub.py` `snapshot_version` |
+| D-292 | 작업·장애 기록의 원본은 업무 관리(work_items)다 — 문서 허브는 작업(task)·이슈(issue)를 서비스별로 보여 주고 한 건을 문서 한 장(본문·조치·댓글 경과)으로 정리한다. `work_guides.work_item_id` 로 같은 업무는 한 번만 문서가 된다 | 유효 | 2026-12-20 | `backend/app/routers/doc_hub.py` `work_to_guide` |
+| D-293 | AI 정리는 제안으로만 — LLM 이 고른 문서(최대 12건, 볼 수 있는 것만)로 요약·SOP·FAQ·장애 회고 초안을 `doc_proposals` 에 남기고, 사람이 고쳐 승인해야 문서가 된다. LLM 장애는 실패 행으로 남는다(fail-safe) | 유효 | 2026-12-20 | `backend/app/services/doc_hub.py` `generate_proposal` |
+| D-294 | 폐쇄망 문서 이동·알림 — 위계를 폴더로 담은 zip 내보내기·가져오기(.html·.md·.txt, `manifest.json` 으로 축 복원, 외부 패키지 없이), 사내 메신저(CUBE 등)는 기존 알림 채널(Webhook)을 골라 승인·장애 문서·「공유」를 보낸다. 설정은 AppSetting `doc_hub` | 유효 | 2026-12-20 | `backend/app/services/doc_hub.py` `export_zip`·`import_zip`·`notify` · `frontend/src/pages/DocHubSettingsPage.tsx` |
+| D-295 | 시트 행 사이 3px 공백 — 행마다 옅은 바탕(`secondary/60`), 행 구분선 없음, 공용 시트 칸을 쓰는 표 전부에 `index.css` 가 한 번에 입힌다 | 유효 | 2026-12-21 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.12.4 · `frontend/src/components/ui/sheet.ts` |
+| D-296 | 기호 버튼은 그림자 1단계 3D — 밝은 윗면·그늘진 아랫면 + 얕은 그림자, hover 는 색만, 누르면 1px 눌림(`BTN_ICON`). K8S 화면의 수집·CSV·다시 읽기부터 | 유효 | 2026-12-22 | `docs/design/audits/R4-16.md` · `DESIGN_SYSTEM.md` §12.4 · `frontend/src/index.css` `.btn-raised` |
+| D-297 | 노드 메트릭은 정의를 PEP DB 에 두고(읽기 명령 + 꺼낼 값 + 계산식 + 기준) 화면에서 관리자가 만들고 고친다. 에이전트는 셸 없이 허용한 읽기(cat·grep·sysctl·stat -f·getent·nproc·내장 시각/TCP/자신)만 하고 원문을 보내며, 계산·판정은 서버가 한다 — 임의 명령 실행은 받지 않는다 | 유효 | 2026-12-22 | `backend/app/services/node_metrics/` · `agent-rs/src/metrics.rs` · `docs/screens/manager-clusters-node-metrics.md` |
+| D-298 | NIC 튜닝 창은 원시 터미널이 아니라 명령 입력줄로만 실행한다 — 서버가 조회로 확인된 명령만 바로 실행하고 나머지는 확인 팝업을 거친다. 이중화 없는 NIC 은 자동 원복 타이머 + 이름 입력이 있어야 실행된다. 단계는 출력 해석이 아니라 다시 읽은 상태로 정한다 | 유효 | 2026-12-22 | `backend/app/services/nic_tune.py` · `frontend/src/pages/NicTunePopupPage.tsx` · `docs/screens/manager.md` |
+| D-299 | 노드 상태 판정과 알림은 노드 메트릭 화면 안에 둔다 — 2026-12-16 에 걷어낸 알람 인박스·알람 규칙 화면은 되살리지 않고, 보내기는 개인 알림(알림 종·메일·메신저)을 쓴다. 규칙·기준은 화면에서 고치고, 보내기는 꺼진 채로 시작한다(기록 먼저) | 유효 | 2026-12-22 | `backend/app/services/node_health/` · `docs/screens/manager-clusters-node-metrics.md` |
+| D-300 | 표 머리글 칸은 `SHEET_TH` 하나 — 열마다 다른 폭·정렬·가로 여백만 `cn(SHEET_TH, …)` 로 덧붙이고 `thead`·`tr` 에 바탕·글자색을 주지 않는다. `check_sheets.py` 가 인라인 `<th className>` 도 막는다(`{…}` 식 포함, 예외: 간트 타임라인·할당 칸막이 격자·본문 행 머리글·영역 묶음 행) | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `scripts/ui/check_sheets.py` |
+| D-301 | 분절 토글은 `SegTabs` 하나 — 폼 칸 선택(인증 방식 등)도 `labelledBy`·`fill`·`disabled` 로 같은 컴포넌트를 쓰고, 수제 선택 칸(`bg-background … shadow-sm`)은 ESLint `SEG_RE` 로 막는다 | 유효 | 2026-12-21 | `docs/design/audits/R4-17.md` §10 · `frontend/.eslintrc.cjs` |

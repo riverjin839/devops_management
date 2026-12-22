@@ -12,7 +12,7 @@ import { useRunLog } from '@/hooks/useRunLog';
 import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
+import { streamCollect, toastCollected } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -103,17 +103,8 @@ export function KubeletConfigCollectModal({ open, clusterId, onClose }: Props) {
       }),
     onSuccess: (d) => {
       setResult(d);
-      const found = d.hosts.filter((h) => h.configFile).length;
-      if (d.changed > 0) {
-        toast.success(
-          'kubelet config 수집됨',
-          `${d.changed}개 노드 변경 감지 · 경로 식별 ${found}/${d.hosts.length}`,
-        );
-      } else if (found > 0) {
-        toast.info('kubelet config 수집됨', `변경 없음 · 경로 식별 ${found}/${d.hosts.length}`);
-      } else {
-        toast.warning('config 파일을 찾지 못함', 'ps/-eo args 에서 --config 가 없고 fallback 경로도 모두 실패');
-      }
+      const hosts = d.hosts.map((h) => (h.configFile || h.error ? h : { ...h, error: 'config 파일 경로를 찾지 못함' }));
+      toastCollected(toast, 'kubelet 설정', { ...d, hosts }, `변경 ${d.changed}`);
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));

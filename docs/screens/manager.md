@@ -4,13 +4,21 @@
 
 > **[2026-12-18] NIC 탭(`?tab=nic&cluster=<id>`)** — 클러스터 하나의 물리 NIC 인벤토리 시트(`components/manager/ManagerNicTab.tsx`).
 > 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` `NIC_GLOW_BG` — 바이올렛 없는 파랑·청록 + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만, 메뉴는 반투명·트리거 폭) · 「전체 | DIFF N」 탭 ·
-> 검색(전체 탭만) · 실시간(1분 다시 읽기, 켜짐 = 초록 / 끄면 「멈춤」) · 수집(서비스 구성 ▸ NIC 의 SSH 수집으로) · CSV. 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
-> 열 = Node · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
+> 검색(전체 탭만) · 마지막 보고 시각(「3분 전」) · 수집(이 화면에서 SSH 수집 모달 `NicCollectModal` — operator 이상, 끝나면 시트를 다시 읽음) · CSV. 두 버튼은 기호만 있는 `BTN_ICON`(D-296). 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
+> 1분마다 조용히 갱신한다(2026-12-22) — 갱신 버튼·「실시간」 토글은 없고, 탭 행의 「다시 읽기」도 이 탭에서는 보이지 않는다. 인터페이스를 하나도 못 읽은 노드는 실패로 표시하고 이전 값을 남긴다.
+> 열 = Node · IP(노드의 SSH 접속 주소) · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · 튜닝(아이콘 — 최대보다 작으면 강조색) · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
 > 머리글을 누르면 그 열의 셀렉트 — 오름차순·내림차순 정렬과 값으로 거르기(정렬·필터가 걸린 열은 머리글 색으로만 표시). 기본은 문제 노드 먼저·노드 묶음(노드 안은 bond0 부터 → Iface),
 > 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
 > **DIFF 탭** — Bond·제조사·Ring(현재·최대)·채널·LACP(Rate·해시·miimon) 값이 모두 같은 NIC 를 한 줄로 묶은 시트(N = 묶음 수, NIC 많은 묶음 먼저).
-> 열은 전체 탭과 같고, Node 칸은 이어지는 번호를 한 줄로(`prod-w01~03`) 접어 보이며 ⌄ 로 노드 이름을 전부 펼친다. Iface·Agg 는 묶음 안의 값들, 변경·Link 는 바뀐/down NIC 수.
-> 줄을 누르면 전체 탭으로 돌아가 그 묶음만 보이고(정상 노드도 펼침), 시트 위 띠에 묶음 설정값과 × 해제가 나온다. 묶음은 화면에서 계산한다(API 변경 없음).
+> 열은 전체 탭과 같고(IP 자리는 노드 수), Node·Iface 칸은 묶음이 아무리 커도 한 줄로 줄인다(`prod-w01~03 외 4` — 전부는 hover). 변경·Link 는 바뀐/down NIC 수.
+> 줄을 누르면 탭은 그대로 두고 그 자리에서 소속 NIC(노드·IP·튜닝 아이콘 포함)를 펼친다 — 20개씩, 「나머지 N ▸」 로 더 보기. 묶음은 화면에서 계산한다(API 변경 없음).
+> **LACP 칸** — 커널 `bonding`(`/sys/class/net/<bond>/bonding/*` + `/proc/net/bonding/<bond>`)과 team·OVS 본딩을 읽는다. team·OVS 는 데몬에게 물어야 해(`teamdctl … state dump`·`ovs-appctl bond/show`·`lacp/show`, 보통 root·sudo)
+> **SSH 수집만** 채우고(`services/nic_watch/lag.py`), 에이전트 보고가 와도 상위가 그대로면 그 값을 유지한다 — 읽은 때는 Bond 칸 hover. 해시는 team `tx_hash`·OVS `bond_mode` 그대로라 기준과 비교하지 않고, miimon 과 OVS 의 Agg 는 없어 `—`.
+> 읽지 못한 상위(브리지, 수집 제외된 본딩, 조회 실패)는 Bond 칸에 이름을 흐리게, LACP 칸에 `—` 를 보이고 이유는 hover. 상위가 없는 NIC 은 빈칸. 명령 경로는 NIC 설정(`NicSettingsDialog`).
+> **튜닝 창**(`/nic-tune/popup`, `pages/NicTunePopupPage.tsx`, D-298) — Iface 의 튜닝 아이콘(operator 이상)이 여는 별도 창. SSH 접속(자격증명은 창 메모리에만) →
+> 단계 레일(접속 → 현재 값 → 원복 준비 → 튜닝 → 확인 → 저장) · 명령 결과 · 입력줄 · 현재/목표/최대 표 · 단계별 명령 힌트(누르면 입력줄에 채움).
+> 명령은 입력줄로만 보내고 서버(`services/nic_tune.py` `classify`)가 조회로 확인된 것만 바로 실행한다 — 나머지는 확인 팝업(대상·이중화·원복 상태). 이중화가 없는 NIC 은 자동 원복 타이머가
+> 걸려 있어야 하고 이름을 입력해야 실행된다. 단계는 서버가 다시 읽은 값으로 정한다. API `POST /nic-tune/clusters/{id}/state`·`/run`(감사 `nic.tune.run`, `PEP_NODE_SSH_ENABLED` 를 따름).
 > 판정은 행 단위(`services/nic_watch/inventory.py`): ring·채널이 최대보다 작음, 본딩 모드·LACP rate·해시가 NIC 감시 실효 기준과 다름, miimon 0,
 > Aggregator 불일치·상대 MAC 0(위험), 제조사가 클러스터 다수와 다름. API `GET /nic-watch/clusters/{id}/inventory?day=`(`useNicInventory`).
 
@@ -63,7 +71,7 @@
 - **파일**: `frontend/src/pages/ManagerPage.tsx` + `frontend/src/components/manager/{ManagerClusterSheet,ManagerDevopsList,ManagerLines,ManagerCharts,ManagerChartAddPane,ManagerChartSettingsDialog,ManagerIssues,badges}.tsx`·`shared.ts`, 훅 `hooks/useManager.ts`, API `managerApi`(`services/api.ts`). Backend `routers/manager.py` + `services/manager_overview.py` + `services/manager_grafana.py`.
 - **목적 / UX**: (2026-12-04) 여러 클러스터를 한 화면에서 보는 홈 — Cloudera Manager 홈처럼 「클러스터 ▸ 서비스」 상태를 한눈에. 홈(`/`)과 별개 화면이고 사이드바 「K8s 클러스터」 그룹에 있다. 클러스터 10개 이상을 가정해 **클러스터 한 줄 요약 + 문제 먼저**로 그린다.
 - **UI 구성**:
-  - 헤더 actions: 다시 읽기. 탭: **상태 / 구성(개수) / NIC**(「모든 문제」 탭은 2026-12-19 뺐다 — 옛 `?tab=issues` 는 상태 탭으로 열린다).
+  - 헤더 actions: 다시 읽기(NIC 탭 제외). 탭: **상태 / 구성(개수) / NIC**(「모든 문제」 탭은 2026-12-19 뺐다 — 옛 `?tab=issues` 는 상태 탭으로 열린다).
   - 상태 탭 — 클러스터 시트(`ManagerClusterSheet`, 위 2026-12-17 참고). 아래는 옛 목록(`ManagerClusterList`, 지움) 설명: **운영 레벨**(클러스터 `operation_level`, Settings 의 운영 레벨 목록 순서)별 묶음, 문제 있는 클러스터가 위. 한 줄 = 펼치기 ▸ · 상태 아이콘 · 이름(→ 허브 노드) · K8S 버전 · 노드 수 · 구성 문제 배지. 문제 있는 클러스터는 처음부터 펼쳐지고 **K8S** 그룹(문제 서비스만, 정상은 「정상 N개」 한 줄 — 누르면 전부) · **점검** 문제 · **노드 OS**(LINUX·NIC 서비스 구성 + 최근 노드 인스펙터 판정 → 노드 인스펙터) 줄. kubeconfig 미등록 클러스터는 「미등록」 + 「등록」(→ `/cluster-manage`) 한 줄만.
   - 상태 탭 아래 — 추이 차트(`ManagerCharts` — 시간 범위 30분~7일, 클러스터가 4개를 넘으면 마지막 값 상위 3개만 `--chart-1~3` 색, 나머지는 옅은 회색 선 + 범례 「나머지 N개」 hover). Prometheus 연동 꺼진 클러스터는 ⓘ 로 알리고, 전부 꺼졌으면 빈 상태 하나.
   - 관리자 — 차트 편집 대화상자(제목·단위·최대값·PromQL, `$cluster`·`$w` 치환, 기본값 되돌리기).

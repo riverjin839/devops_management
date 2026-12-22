@@ -200,8 +200,9 @@ def _search_work_guides(db: Session, vector: list[float], k: int, tscope: Any) -
         from app.models.work_guide import WorkGuide
         dist = WorkGuide.embedding.cosine_distance(vector)
         q = db.query(WorkGuide, dist.label("dist")).filter(WorkGuide.embedding.isnot(None))
+        from app.services.guide_access import filter_visible
         rows = (
-            tscope.apply(q, WorkGuide.tenant_id)
+            filter_visible(tscope, q)
             .order_by(dist)
             .limit(k)
             .all()
@@ -311,7 +312,8 @@ def _kw_sim(hits: int, terms: list[str]) -> float:
 def _kw_work_guides(db: Session, terms: list[str], k: int, tscope: Any) -> list[dict]:
     try:
         from app.models.work_guide import WorkGuide
-        q = tscope.apply(db.query(WorkGuide), WorkGuide.tenant_id)
+        from app.services.guide_access import filter_visible
+        q = filter_visible(tscope, db.query(WorkGuide))
         rows = _kw_rows(db, q, [WorkGuide.title, WorkGuide.content], terms, k)
         return [{"title": g.title, "source_type": "work_guide", "ref_id": str(g.id), "route": f"/documents/guide/{g.id}",
                  "snippet": _snippet(_plain(g.content)), "similarity": _kw_sim(h, terms)} for g, h in rows]

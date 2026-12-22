@@ -6,13 +6,13 @@ import { X, Cable, Play, Loader2 } from 'lucide-react';
 import { bulkExecApi } from '@/services/api';
 import type { NodeSummary } from '@/services/api';
 import type { NicCollectRequest, NicCollectResponse } from '@/types';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
-import { summarizeLines, useRunLog } from '@/hooks/useRunLog';
+import { useRunLog } from '@/hooks/useRunLog';
 import { useToast, DoubleScrollX } from '@/components/common';
 import { useModalA11y } from '@/components/common/useModalA11y';
 import { RawOutputDetails, CollectErrorList } from './RawOutputDetails';
-import { streamCollect } from './collectRunLog';
+import { streamCollect, toastCollected } from './collectRunLog';
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
@@ -24,12 +24,13 @@ interface Props {
   onClose: () => void;
 }
 
-/** 서비스 구성 ▸ NIC 현재 값 수집 — 노드마다 SSH 로 **조회 명령만**(sysfs·/proc/net/bonding·ethtool -g/-l/-k/-i/-S) 실행.
+/** NIC 현재 값 수집(서비스 구성 ▸ NIC · K8S MANAGER ▸ NIC 탭) — 노드마다 SSH 로 **조회 명령만**(sysfs·/proc/net/bonding·ethtool -g/-l/-k/-i/-S) 실행.
  *  결과는 노드 파라미터 에이전트 보고와 같은 NIC 상태 + 서비스 구성 `nic:{node}` 스냅샷(설정 값이 같으면 저장 안 함).
  *  에이전트가 없는 클러스터도 NIC 화면·설정 비교를 쓸 수 있게 한다. 노드 수백 대는 동시 실행 수로 조절.
  */
 export function NicCollectModal({ open, clusterId, onClose }: Props) {
   const toast = useToast();
+  const qc = useQueryClient();
 
   // 자격증명 (세션 한정)
   const [username, setUsername] = useState('root');
@@ -92,9 +93,8 @@ export function NicCollectModal({ open, clusterId, onClose }: Props) {
       }),
     onSuccess: (d) => {
       setResult(d);
-      const failed = d.hosts.length - d.changed;
-      if (failed > 0) toast.warning(`NIC 수집 — 저장 ${d.changed}대 · 실패 ${failed}대`, summarizeLines(d.hosts.filter((h) => h.status !== 'ok').map((h) => `${h.host} — ${h.error ?? h.status}`)));
-      else toast.success('NIC 수집 끝', `${d.changed}대 저장`);
+      void qc.invalidateQueries({ queryKey: ['nic-watch'] });
+      toastCollected(toast, 'NIC', d, `${d.changed}대 저장`);
     },
     onError: (e: unknown) => {
       toast.error('수집 실패', formatApiError(e));

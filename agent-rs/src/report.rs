@@ -94,12 +94,13 @@ pub fn post_report(
     agent: &ureq::Agent,
     url: &str,
     token: &str,
-    payload: &Value,
+    body: &str,
 ) -> Result<Value, ReportError> {
     let resp = agent
         .post(url)
         .set("Authorization", &format!("Bearer {token}"))
-        .send_json(payload);
+        .set("Content-Type", "application/json")
+        .send_string(body);
     match resp {
         Ok(r) => {
             let body = r

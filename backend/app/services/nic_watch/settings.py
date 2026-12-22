@@ -26,6 +26,9 @@ DEFAULTS: dict[str, Any] = {
     "include_kinds": ["physical", "bond", "vlan", "tunnel"],
     "include_names": ["cilium_host", "cilium_vxlan", "cilium_geneve"],
     "exclude_names": ["lo", "lxc*", "veth*", "docker*", "cni*", "flannel*", "kube-ipvs*", "nodelocaldns", "tunl*"],
+    # SSH 수집이 team·OVS 본딩을 물을 때 쓰는 명령(PATH 에 없으면 절대 경로)
+    "teamdctl_path": "teamdctl",
+    "ovs_appctl_path": "ovs-appctl",
     # ── 서비스 구성 nic 서비스(설정 값 비교·버전) 대상 인터페이스 ──
     # bond_members: 본딩과 그 하위(본딩이 없으면 링크가 올라온 물리 인터페이스) | glob: target_glob 에 맞는 이름
     "target_mode": "bond_members",
@@ -51,6 +54,7 @@ DEFAULTS: dict[str, Any] = {
 _INT_LIMITS = {"min_speed_mbps": (0, 800000), "rate_window_minutes": (5, 60), "drop_warn_per_min": (0, 10_000_000),
                "crc_warn_count": (0, 1_000_000), "flap_warn_count": (0, 1000), "stale_minutes": (1, 1440)}
 _GLOB_RE = re.compile(r"^[A-Za-z0-9_.:@*?\[\]-]{1,64}$")
+_CMD_RE = re.compile(r"^(?:[A-Za-z0-9_.][A-Za-z0-9_.-]*|/[A-Za-z0-9_./-]+)$")
 _FEATURE_RE = re.compile(r"^[a-z0-9_-]{1,64}$")
 
 
@@ -79,6 +83,9 @@ def normalize(stored: Any) -> dict[str, Any]:
                          ("expected_lacp_rate", LACP_RATES)):
         v = str(merged.get(key) or "").strip()
         out[key] = v if v in allowed else DEFAULTS[key]
+    for key in ("teamdctl_path", "ovs_appctl_path"):
+        v = str(merged.get(key) or "").strip()
+        out[key] = v if _CMD_RE.match(v) else DEFAULTS[key]
     for key, (lo, hi) in _INT_LIMITS.items():
         try:
             v = int(merged.get(key))
