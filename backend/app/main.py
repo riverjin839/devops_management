@@ -101,6 +101,7 @@ from app.routers import (
     k8s_efficiency_router,
     node_metrics_router,
     node_param_watch_router,
+    nic_tune_router,
     nic_watch_router,
     node_hub_router,
     manager_router,
@@ -3068,6 +3069,8 @@ app.include_router(node_param_watch_router, prefix="/api/v1", dependencies=_clus
 app.include_router(node_metrics_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # NIC 상태(본딩/LACP·링크·MTU·ring buffer·드롭·offload) — 에이전트 보고의 nic 필드를 저장, 서비스 구성 ▸ NIC 화면(읽기 전용).
 app.include_router(nic_watch_router, prefix="/api/v1", dependencies=_cluster_scoped)
+# NIC 튜닝 창 — 노드 1대에 명령 1줄씩(operator, 위험 명령은 확인 뒤 실행).
+app.include_router(nic_tune_router, prefix="/api/v1", dependencies=_cluster_scoped)
 app.include_router(node_hub_router, prefix="/api/v1", dependencies=_cluster_scoped)
 # DevOps Manager 홈(/manager) — 클러스터별 K8S 서비스·노드 OS·점검 집계 + 차트. 경로에 cluster_id 가 없어 가시 범위는 get_cluster_scope 로 거른다.
 app.include_router(manager_router, prefix="/api/v1", dependencies=_auth)

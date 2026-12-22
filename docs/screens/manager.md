@@ -6,12 +6,18 @@
 > 랜딩 패턴(뒤 빛 번짐 `lib/landing.ts` `NIC_GLOW_BG` — 바이올렛 없는 파랑·청록 + 유리판 `MacCard`) 위 시트 1장. 머리 행: 클러스터 셀렉트(이름만, 메뉴는 반투명·트리거 폭) · 「전체 | DIFF N」 탭 ·
 > 검색(전체 탭만) · 마지막 보고 시각(「3분 전」) · 수집(이 화면에서 SSH 수집 모달 `NicCollectModal` — operator 이상, 끝나면 시트를 다시 읽음) · CSV. 두 버튼은 기호만 있는 `BTN_ICON`(D-296). 기준일 선택은 없다 — 늘 마지막 보고를 보여 준다.
 > 1분마다 조용히 갱신한다(2026-12-22) — 갱신 버튼·「실시간」 토글은 없고, 탭 행의 「다시 읽기」도 이 탭에서는 보이지 않는다. 인터페이스를 하나도 못 읽은 노드는 실패로 표시하고 이전 값을 남긴다.
-> 열 = Node · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
+> 열 = Node · IP(노드의 SSH 접속 주소) · Bond(모드는 hover) · Iface · 제조사(PCI vendor, ID·드라이버·FW 는 hover) · Ring RX/TX(현재·최대) · 채널 · 튜닝(아이콘 — 최대보다 작으면 강조색) · LACP(Rate·해시·miimon·Agg) · 변경(가장 최근 일 스냅샷 00:30 대비) · Link(up / down).
 > 머리글을 누르면 그 열의 셀렉트 — 오름차순·내림차순 정렬과 값으로 거르기(정렬·필터가 걸린 열은 머리글 색으로만 표시). 기본은 문제 노드 먼저·노드 묶음(노드 안은 bond0 부터 → Iface),
 > 정상 노드는 「정상 노드 N개 · NIC N ▸」로 접는다.
 > **DIFF 탭** — Bond·제조사·Ring(현재·최대)·채널·LACP(Rate·해시·miimon) 값이 모두 같은 NIC 를 한 줄로 묶은 시트(N = 묶음 수, NIC 많은 묶음 먼저).
-> 열은 전체 탭과 같고, Node 칸은 이어지는 번호를 한 줄로(`prod-w01~03`) 접어 보이며 ⌄ 로 노드 이름을 전부 펼친다. Iface·Agg 는 묶음 안의 값들, 변경·Link 는 바뀐/down NIC 수.
-> 줄을 누르면 전체 탭으로 돌아가 그 묶음만 보이고(정상 노드도 펼침), 시트 위 띠에 묶음 설정값과 × 해제가 나온다. 묶음은 화면에서 계산한다(API 변경 없음).
+> 열은 전체 탭과 같고(IP 자리는 노드 수), Node·Iface 칸은 묶음이 아무리 커도 한 줄로 줄인다(`prod-w01~03 외 4` — 전부는 hover). 변경·Link 는 바뀐/down NIC 수.
+> 줄을 누르면 탭은 그대로 두고 그 자리에서 소속 NIC(노드·IP·튜닝 아이콘 포함)를 펼친다 — 20개씩, 「나머지 N ▸」 로 더 보기. 묶음은 화면에서 계산한다(API 변경 없음).
+> **LACP 칸** — 리눅스 `bonding` 드라이버만 읽는다(`/sys/class/net/<bond>/bonding/*` + `/proc/net/bonding/<bond>`). NIC 의 상위가 `bonding` 이 아니거나(team·OVS·브리지)
+> 본딩이 수집에서 제외되면 Bond 칸에 상위 이름을 흐리게, LACP 칸에 `—` 를 보이고 이유는 hover. 상위가 없는 NIC 은 빈칸. 일반 사용자 SSH 수집은 활성 Aggregator 를 sysfs `ad_*` 로 채운다.
+> **튜닝 창**(`/nic-tune/popup`, `pages/NicTunePopupPage.tsx`, D-298) — Iface 의 튜닝 아이콘(operator 이상)이 여는 별도 창. SSH 접속(자격증명은 창 메모리에만) →
+> 단계 레일(접속 → 현재 값 → 원복 준비 → 튜닝 → 확인 → 저장) · 명령 결과 · 입력줄 · 현재/목표/최대 표 · 단계별 명령 힌트(누르면 입력줄에 채움).
+> 명령은 입력줄로만 보내고 서버(`services/nic_tune.py` `classify`)가 조회로 확인된 것만 바로 실행한다 — 나머지는 확인 팝업(대상·이중화·원복 상태). 이중화가 없는 NIC 은 자동 원복 타이머가
+> 걸려 있어야 하고 이름을 입력해야 실행된다. 단계는 서버가 다시 읽은 값으로 정한다. API `POST /nic-tune/clusters/{id}/state`·`/run`(감사 `nic.tune.run`, `PEP_NODE_SSH_ENABLED` 를 따름).
 > 판정은 행 단위(`services/nic_watch/inventory.py`): ring·채널이 최대보다 작음, 본딩 모드·LACP rate·해시가 NIC 감시 실효 기준과 다름, miimon 0,
 > Aggregator 불일치·상대 MAC 0(위험), 제조사가 클러스터 다수와 다름. API `GET /nic-watch/clusters/{id}/inventory?day=`(`useNicInventory`).
 

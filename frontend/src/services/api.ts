@@ -2493,6 +2493,14 @@ export const nicWatchApi = {
     api.get<import('@/types').NicInventory>(`/nic-watch/clusters/${clusterId}/inventory`),
 };
 
+/** NIC 튜닝 창 — 노드 1대에 명령 한 줄씩. 링크가 다시 붙기를 기다리므로 시간 제한이 길다. */
+export const nicTuneApi = {
+  state: (clusterId: string, body: import('@/types').NicTuneTarget) =>
+    api.post<import('@/types').NicTuneState>(`/nic-tune/clusters/${clusterId}/state`, body, { timeout: 3 * 60_000 }),
+  run: (clusterId: string, body: import('@/types').NicTuneTarget & { command: string; confirm?: boolean; confirmIface?: string }) =>
+    api.post<import('@/types').NicTuneRunResult>(`/nic-tune/clusters/${clusterId}/run`, body, { timeout: 6 * 60_000 }),
+};
+
 /** 공통 서비스(/common-services) — 인스턴스 등록·K8S 에서 가져오기·수집(SSE)·설정·변경·실행 이력·감시 설정. */
 export const commonServicesApi = {
   catalog: () => api.get<{ services: import('@/types').CommonServiceDef[]; hostKinds: string[] }>('/common-services/catalog'),

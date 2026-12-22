@@ -44,6 +44,7 @@ import { CheckItemDetailPage } from '@/pages/CheckItemDetailPage';
 import { CheckHeatmapPage } from '@/pages/CheckHeatmapPage';
 import { K9sPopupPage } from '@/pages/K9sPopupPage';
 import { NodeSshPopupPage } from '@/pages/NodeSshPopupPage';
+import { NicTunePopupPage } from '@/pages/NicTunePopupPage';
 import { LakeServicesPage } from '@/pages/LakeServicesPage';
 import { CommonServicesPage } from '@/pages/CommonServicesPage';
 import { LakeServiceDetailPage } from '@/pages/LakeServiceDetailPage';
@@ -342,13 +343,14 @@ function AppShell() {
   );
 }
 
-/** 인증 후 최상위 — 터미널 팝업 라우트(`/k9s/popup`, `/node-ssh/popup`)는 사이드바/네비
+/** 인증 후 최상위 — 터미널 팝업 라우트(`/k9s/popup`, `/node-ssh/popup`, `/nic-tune/popup`)는 사이드바/네비
  *  없는 전체창(별도 브라우저 창)으로 분기하고, 그 외에는 메인 셸(AppShell)을 그대로
  *  렌더한다. AppShell 을 Route 로 감싸지 않아 기존 라우팅 컨텍스트에 영향이 없다. */
 function AuthedRoot() {
   const location = useLocation();
   if (location.pathname === '/k9s/popup') return <K9sPopupPage />;
   if (location.pathname === '/node-ssh/popup') return <NodeSshPopupPage />;
+  if (location.pathname === '/nic-tune/popup') return <NicTunePopupPage />;
   return (
     <>
       <AppShell />

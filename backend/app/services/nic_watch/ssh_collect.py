@@ -33,6 +33,9 @@ ETHTOOL_K_TO_KERNEL = {
 }
 _SAFE_GLOB = re.compile(r"^[A-Za-z0-9_.:@*?\[\]-]{1,64}$")
 _SAFE_PATH = re.compile(r"^[A-Za-z0-9_./-]{1,200}$")
+# /proc/net/bonding 의 활성 Aggregator 구역은 CAP_NET_ADMIN 에게만 보인다 — 일반 사용자 SSH 는 sysfs 값으로 채운다
+AD_SYSFS = {"ad_aggregator": "aggregator_id", "ad_num_ports": "ports", "ad_actor_key": "actor_key",
+            "ad_partner_key": "partner_key", "ad_partner_mac": "partner_mac"}
 _STAT_GREP = "miss|no_?buf|out_of_buffer|discard|fifo|drop|crc|over|err|alloc_fail"
 
 
@@ -57,7 +60,7 @@ for d in /sys/class/net/*; do
   grep -h '^DEVTYPE=' "$d/uevent" 2>/dev/null
   for s in {stats}; do v=$(cat "$d/statistics/$s" 2>/dev/null) && echo "stat.$s=$v"; done
   if [ -d "$d/bonding" ]; then
-    for b in mode xmit_hash_policy lacp_rate miimon arp_interval updelay downdelay slaves; do printf 'bond.%s=%s\\n' "$b" "$(cat "$d/bonding/$b" 2>/dev/null)"; done
+    for b in mode xmit_hash_policy lacp_rate miimon arp_interval updelay downdelay slaves {" ".join(AD_SYSFS)}; do printf 'bond.%s=%s\\n' "$b" "$(cat "$d/bonding/$b" 2>/dev/null)"; done
     echo "@@PROC"; cat "/proc/net/bonding/$n" 2>/dev/null; echo "@@END"
   fi
   if [ -n "$E" ] && [ -e "$d/device" ]; then
@@ -240,6 +243,13 @@ def parse_output(text: str, cfg: dict[str, Any]) -> dict[str, Any]:
             }
             if sub.get("proc"):
                 b.update(parse_proc_bonding("\n".join(sub["proc"])))
+            if b["mode"] == "802.3ad":
+                active = b.setdefault("active", {})
+                for attr, key in AD_SYSFS.items():
+                    raw_v = bond.get(attr) or ""
+                    v = (raw_v.lower() or None) if key == "partner_mac" else _int(raw_v)
+                    if active.get(key) is None and v is not None:
+                        active[key] = v
             it["bond"] = b
         if kind == "physical" and "g" in sub:
             it["ring"] = parse_ring("\n".join(sub["g"]))
