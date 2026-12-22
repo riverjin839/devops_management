@@ -778,14 +778,18 @@ def dispatch_inspector_schedules():
         return {"queued": schedule.dispatch(db)}
 
 
-@celery_app.task(name="app.celery_app.run_inspector_job", time_limit=1830, soft_time_limit=1800, ignore_result=True)
-def run_inspector_job(run_id: str, schedule_id: str):
-    """인스펙터 정기 실행 1회."""
+@celery_app.task(bind=True, name="app.celery_app.run_inspector_job", time_limit=1830, soft_time_limit=1800,
+                 max_retries=None, ignore_result=True)
+def run_inspector_job(self, run_id: str, schedule_id: str):
+    """인스펙터 정기 실행 1회. 같은 클러스터의 앞 실행이 있으면 끝날 때까지 다시 시도한다."""
     from app.database import SessionLocal
     from app.services.inspector import schedule
 
     with SessionLocal() as db:
-        schedule.execute(db, run_id, schedule_id)
+        try:
+            schedule.execute(db, run_id, schedule_id)
+        except schedule.ClusterBusy:
+            raise self.retry(countdown=15) from None
 
 
 @celery_app.task(bind=True, name="app.celery_app.run_review_and_notify", ignore_result=True)

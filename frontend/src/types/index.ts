@@ -1387,12 +1387,14 @@ export interface NotificationPrefs {
   digestHour: string;
   quietStart?: string | null;
   quietEnd?: string | null;
+  /** 위험 알림은 방해 금지·하루 요약을 기다리지 않는다. */
+  urgentNow: boolean;
   catalog: NotificationCatalogEntry[];
   available: { email: boolean; webhook: boolean };
   myEmail?: string | null;
 }
 
-export type NotificationPrefsInput = Pick<NotificationPrefs, 'events' | 'digestMode' | 'digestHour' | 'quietStart' | 'quietEnd'>;
+export type NotificationPrefsInput = Pick<NotificationPrefs, 'events' | 'digestMode' | 'digestHour' | 'quietStart' | 'quietEnd' | 'urgentNow'>;
 
 export interface NotificationDeliverySettings {
   enabled: boolean;
@@ -7147,7 +7149,7 @@ export interface NodeHealthOverview {
   nodes: NodeHealthNode[];
 }
 export interface NodeHealthEvent extends NodeHealthSubject {
-  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed' | 'changed'; level: NodeHealthLevel | 'info';
+  id: number; node: string; at: string; kind: 'opened' | 'raised' | 'eased' | 'closed' | 'removed' | 'changed'; level: NodeHealthLevel | 'info';
   /** 알림을 보낸 시각. 기록만 했으면 null. */
   alertedAt: string | null;
 }
@@ -8146,12 +8148,12 @@ export interface InspectorGroupStats extends InspectorGroup {
 }
 export interface InspectorStep { name: InspectorExecutor; label: string; status: 'pending' | 'running' | 'done' | 'failed'; done: number; total: number }
 /** JOB 이 제대로 돌았는가(점검 판정과 별개) — partial 은 결과를 못 모은 항목이 있음. */
-export type InspectorJobStatus = 'queued' | 'running' | 'done' | 'partial' | 'failed';
+export type InspectorJobStatus = 'queued' | 'running' | 'done' | 'partial' | 'failed' | 'cancelled';
 export interface InspectorRun {
   id: string;
   seq: number;
   groupKeys: string[];
-  status: 'queued' | 'running' | 'done' | 'failed';
+  status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled';
   jobStatus: InspectorJobStatus;
   /** manual 실행 탭 · schedule 주기 · job 정기 실행의 「지금 실행」. */
   trigger: 'manual' | 'schedule' | 'job';

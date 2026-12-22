@@ -2741,7 +2741,8 @@ export const inspectorApi = {
   runSchedule: (clusterId: string, groupKey: string) =>
     api.post<{ run: import('@/types').InspectorRun }>(`/inspector/clusters/${clusterId}/schedules/${encodeURIComponent(groupKey)}/run`),
   run: (clusterId: string, runId: string) => api.get<{ run: import('@/types').InspectorRun }>(`/inspector/clusters/${clusterId}/runs/${runId}`),
-  /** 실행 SSE — `streamLogged` 로 호출(log·step·item·result). */
+  cancelRun: (clusterId: string, runId: string) => api.post<{ status: string }>(`/inspector/clusters/${clusterId}/runs/${runId}/cancel`),
+  /** 실행 SSE — `streamLogged` 로 호출(run·log·step·item·result). */
   runStreamUrl: (clusterId: string) => `/api/v1/inspector/clusters/${clusterId}/runs`,
   test: (clusterId: string, body: { item: import('@/types').InspectorItemInput; ssh?: import('@/types').InspectorSshAuth | null }) =>
     api.post<{ result: import('@/types').InspectorTestResult }>(`/inspector/clusters/${clusterId}/test`, body),
@@ -2758,6 +2759,7 @@ export const nodeInspectorApi = {
     api.get<{ run: import('@/types').NodeInspectRun | null }>(`/node-inspector/clusters/${clusterId}/runs/latest`),
   run: (clusterId: string, runId: string) =>
     api.get<{ run: import('@/types').NodeInspectRun }>(`/node-inspector/clusters/${clusterId}/runs/${runId}`),
+  cancelRun: (clusterId: string, runId: string) => api.post<{ status: string }>(`/node-inspector/clusters/${clusterId}/runs/${runId}/cancel`),
   /** SSE 엔드포인트 경로 — `streamLogged` 로 호출(본문 camelCase → snake_case 자동 변환). */
   runStreamUrl: (clusterId: string) => `/api/v1/node-inspector/clusters/${clusterId}/runs/stream`,
   reevaluate: (clusterId: string, runId: string) =>

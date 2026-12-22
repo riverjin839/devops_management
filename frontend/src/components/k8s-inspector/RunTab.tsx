@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Play, Search, Square, X } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { streamLogged, useRunLog } from '@/hooks/useRunLog';
+import { useRunCancel } from '@/hooks/useRunCancel';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { useInspectorCluster, useInspectorItems, useInspectorRuns, useInvalidateInspector } from '@/hooks/useInspector';
 import { inspectorApi } from '@/services/api';
@@ -25,7 +26,7 @@ import { needsSsh, type RunOptions } from './runOptions';
 
 const ORDER: InspectorExecutor[] = ['k8s_api', 'python', 'bash', 'ansible'];
 type RowPhase = 'wait' | 'run' | 'done';
-interface Live { clusterId: string; seq: number | null; finished: boolean; order: string[]; phase: Record<string, RowPhase>; steps: InspectorStep[]; results: Record<string, InspectorResult> }
+interface Live { clusterId: string; runId: string | null; seq: number | null; stopped: boolean; finished: boolean; order: string[]; phase: Record<string, RowPhase>; steps: InspectorStep[]; results: Record<string, InspectorResult> }
 
 function StepDot({ st, n }: { st: InspectorStep['status']; n: number }) {
   if (st === 'done') return <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" aria-hidden /></span>;
@@ -54,7 +55,7 @@ function Progress({ live }: { live: Live }) {
     return st ? { ...a, [st]: (a[st] ?? 0) + 1 } : a;
   }, {} as Partial<Record<string, number>>);
   const steps: (Omit<InspectorStep, 'name'> & { name: string })[] = [...live.steps, {
-    name: 'result', label: '결과', status: live.finished ? 'done' : 'pending', done: 0, total: 0,
+    name: 'result', label: '결과', status: live.finished && !live.stopped ? 'done' : 'pending', done: 0, total: 0,
   }];
   return (
     <div className="space-y-2 border-b border-border px-4 py-3" aria-live="polite">
@@ -122,9 +123,14 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   const runsQ = useInspectorRuns(clusterId, { enabled: view === 'history' });
   const abortRef = useRef<AbortController | null>(null);
   useEffect(() => () => abortRef.current?.abort(), []);
-  useEffect(() => { setLive(null); setOpen(null); }, [clusterId]);
+  useEffect(() => { abortRef.current?.abort(); setLive(null); setOpen(null); }, [clusterId]);
 
-  const running = !!live && !live.finished;
+  const following = !!live && !live.finished;
+  // 다른 창·다른 사람이 시작한 실행도 서버에서 돌고 있으면 여기서 멈출 수 있다
+  const lastRun = detail?.lastRun;
+  const running = following || lastRun?.status === 'running';
+  const { stop, stopping } = useRunCancel(following ? live.runId : lastRun?.status === 'running' ? lastRun.id : null,
+    (id) => inspectorApi.cancelRun(clusterId, id));
   const saved = useMemo(() => Object.fromEntries((detail?.results ?? []).map((r) => [r.key, r])), [detail]);
   const liveRes = live && live.clusterId === clusterId ? live.results : {};
   const resultOf = (k: string): InspectorResult => liveRes[k] ?? saved[k] ?? { key: k, status: 'pending', value: '', nodes: [], checkedAt: null };
@@ -132,12 +138,11 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
   const sshNeeded = needsSsh(pool);
 
   const execute = async () => {
-    if (running) { abortRef.current?.abort(); return; }
     if (!pool.length) return;
     const order = [...pool].sort((a, b) => ORDER.indexOf(a.executor) - ORDER.indexOf(b.executor)).map((it) => it.key);
     const plan = ORDER.filter((ex) => pool.some((it) => it.executor === ex));
     setLive({
-      clusterId, seq: null, finished: false, order, results: {},
+      clusterId, runId: null, seq: null, stopped: false, finished: false, order, results: {},
       phase: Object.fromEntries(order.map((k) => [k, 'wait' as RowPhase])),
       steps: plan.map((ex) => ({ name: ex, label: EX_LABEL[ex], status: 'pending', done: 0, total: pool.filter((it) => it.executor === ex).length })),
     });
@@ -149,7 +154,9 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
       title, url: inspectorApi.runStreamUrl(clusterId), signal: ac.signal,
       body: { groupKeys: selGroups, itemKeys: pool.map((it) => it.key), ssh: sshNeeded ? opts.auth : null },
       onEvent: (evt) => {
-        if (evt.type === 'step') {
+        if (evt.type === 'run') {
+          setLive((l) => (l ? { ...l, runId: String(evt.id), seq: Number(evt.seq) } : l));
+        } else if (evt.type === 'step') {
           const s = evt as unknown as InspectorStep;
           setLive((l) => (l ? { ...l, steps: l.steps.map((x) => (x.name === s.name ? { ...x, status: s.status, done: s.done, total: s.total } : x)) } : l));
         } else if (evt.type === 'item') {
@@ -173,8 +180,8 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
       toast.error(`${title} 실패`, `실행 #${res.data.run.seq} — ${res.data.run.error || '서버가 사유를 남기지 않았습니다'}`);
     }
     setLive((l) => (l ? {
-      ...l, finished: true, seq: res.ok ? res.data.run.seq : l.seq,
-      phase: Object.fromEntries(Object.entries(l.phase).map(([k, p]) => [k, p === 'done' ? p : 'done' as RowPhase])),
+      ...l, finished: true, stopped: res.ok && res.data.run.status === 'cancelled',
+      phase: Object.fromEntries(Object.entries(l.phase).filter(([, p]) => p === 'done')),
     } : l));
     await invalidate();
   };
@@ -275,10 +282,10 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
               <button type="button" className="h-6 text-primary hover:underline" onClick={() => onGroups(selGroups[0])}>그룹 탭에서 입력</button>
             </p>
           )}
-          <button type="button" className={cn(BTN_PRIMARY, 'h-9 w-full justify-center')} onClick={() => void execute()}
-            disabled={!running && (!pool.length || !canOperate)}
-            title={!canOperate ? withHint('실행') : !pool.length ? '실행할 항목이 없습니다' : running ? '실행 중지' : '조회 전용 명령만 보냅니다'}>
-            {running ? <><Square className="h-4 w-4" aria-hidden />중지</> : <><Play className="h-4 w-4" aria-hidden />실행 · {pool.length}개</>}
+          <button type="button" className={cn(BTN_PRIMARY, 'h-9 w-full justify-center')} onClick={() => void (running ? stop() : execute())}
+            disabled={!canOperate || (running ? stopping || (following && !live.runId) : !pool.length)}
+            title={!canOperate ? withHint('실행') : running ? '서버 실행 중지 — 끝난 EXECUTOR 결과만 남습니다' : !pool.length ? '실행할 항목이 없습니다' : '조회 전용 명령만 보냅니다'}>
+            {running ? <><Square className="h-4 w-4" aria-hidden />{stopping ? '중지 중' : '중지'}</> : <><Play className="h-4 w-4" aria-hidden />실행 · {pool.length}개</>}
           </button>
         </div>
       </MacCard>
@@ -286,7 +293,7 @@ export function RunTab({ clusterId, clusterName, opts, onGroups }: {
       <MacCard
         title={viewGroups.map((g) => groupNames[g] ?? g).join(' + ') || '결과'}
         titleExtra={<span className="text-xs tabular-nums text-muted-foreground">
-          {running ? '진행 중' : live?.seq ? `#${live.seq} 완료` : detail.lastRun ? `#${detail.lastRun.seq} · ${fmtTime(detail.lastRun.startedAt)}` : '실행 기록 없음'}
+          {running ? '진행 중' : live?.seq ? `#${live.seq} ${live.stopped ? '중지' : '완료'}` : detail.lastRun ? `#${detail.lastRun.seq} · ${fmtTime(detail.lastRun.startedAt)}` : '실행 기록 없음'}
         </span>}
         rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto"
         actions={<SegTabs mode="tabs" label="결과 보기" value={view} onChange={(v) => setParams({ view: v === 'results' ? null : v })}

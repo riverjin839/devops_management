@@ -5,6 +5,7 @@
 
 SSE 이벤트(``services/sse.py`` 규약)
 - ``log``  : {level: info|warn|error|cmd, ts, message} — cmd = 실제로 나간 명령(관리자에게만)
+- ``run``  : {id, seq} — 첫 이벤트. 화면이 이 id 로 중지를 요청한다
 - ``step`` : {name: target|facts|ssh|judge|result, label, status: running|done|failed, detail}
   → 화면의 실행 단계 레일은 로그 문장을 읽지 않고 이 이벤트만 본다.
 """
@@ -14,12 +15,11 @@ import asyncio
 from datetime import datetime, timezone
 from typing import Any, Callable, Optional
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.node_inspector import NodeInspectRun
-from app.services import command_trace
+from app.services import command_trace, run_control
 from app.services import maintenance as MAINT
 from app.services.node_inspector import checks as C
 from app.services.node_inspector import collect as COL
@@ -74,15 +74,10 @@ class _Recorder:
         db.commit()
 
 
-def _next_seq(db: Session, cluster_id) -> int:
-    cur = db.query(func.max(NodeInspectRun.seq)).filter(NodeInspectRun.cluster_id == cluster_id).scalar()
-    return int(cur or 0) + 1
-
-
 def create_run(db: Session, cluster: Cluster, *, mode: str, options: dict[str, Any], requested_by: Optional[str],
                source: str = "manual") -> NodeInspectRun:
     run = NodeInspectRun(
-        cluster_id=cluster.id, seq=_next_seq(db, cluster.id), mode=mode, status="running", source=source,
+        cluster_id=cluster.id, seq=run_control.next_seq(db, NodeInspectRun, cluster.id), mode=mode, status="running", source=source,
         requested_by=requested_by, options=options, steps=[{"name": n, "label": lbl, "status": "pending", "detail": ""}
                                                          for n, lbl in STEPS],
         log_lines=[],
@@ -145,7 +140,8 @@ def judge(db: Session, run: NodeInspectRun, cluster: Cluster, rec: Optional[_Rec
 
 
 def _ssh_step(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder, cfg: dict[str, Any],
-              facts: dict[str, dict], targets: list[str], creds: Optional[SSH.SshCreds]) -> None:
+              facts: dict[str, dict], targets: list[str], creds: Optional[SSH.SshCreds],
+              watch: run_control.RunWatch) -> None:
     """SSH 묶음 수집 — 접속 정보가 없으면 '사용 안 함'(SSH 검사는 해당 없음). 자격증명은 어디에도 쓰지 않는다."""
     opts = dict(run.options or {})
     if creds is None:
@@ -192,7 +188,7 @@ def _ssh_step(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder
         bad = f" · 읽지 못한 검사 {len(errs)} ({', '.join(sorted(errs)[:4])})" if errs else ""
         rec.log("warn" if errs else "info", f"{prefix} — 검사 {len(res.get('ssh') or {})}개 읽음{bad}")
 
-    results = SSH.collect(nodes, defs, creds, cfg, peers=peers, log=rec.log, on_node=on_node)
+    results = SSH.collect(nodes, defs, creds, cfg, peers=peers, log=rec.log, on_node=on_node, watch=watch)
     ok_n = 0
     for n, res in results.items():
         if res.get("error"):
@@ -222,12 +218,13 @@ def _judge_and_finish(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _
     rec.log("info", f"완료 — {detail} · 통과 {s.get('pass', 0)} · 해당 없음 {s.get('skip', 0)}{prev}")
     rec.step("result", "done", detail)
     run.status = "done"
+    run.error = None
     run.finished_at = datetime.utcnow()
     rec.flush(db)
 
 
 async def _prejoin_steps(db: Session, run: NodeInspectRun, cluster: Cluster, rec: _Recorder, cfg: dict[str, Any],
-                         ssh: Optional[SSH.SshCreds]) -> None:
+                         ssh: Optional[SSH.SshCreds], watch: run_control.RunWatch) -> None:
     """노드 추가 전 — 아직 클러스터 노드가 아닌 호스트를 SSH 로만 읽는다. 기존 노드는 이름 해석 상대로만 쓴다."""
     opts = dict(run.options or {})
     hosts = [h for h in ((opts.get("_prejoin") or {}).get("hosts") or []) if h.get("name")]
@@ -255,7 +252,7 @@ async def _prejoin_steps(db: Session, run: NodeInspectRun, cluster: Cluster, rec
     rec.step("facts", "done", "K8S·에이전트 사실 없음 (SSH 로만 읽음)")
     rec.log("info", "아직 클러스터 노드가 아니어서 K8S API·에이전트 검사는 해당 없음")
     rec.flush(db)
-    await asyncio.to_thread(_ssh_step, db, run, cluster, rec, cfg, facts, targets, ssh)
+    await asyncio.to_thread(_ssh_step, db, run, cluster, rec, cfg, facts, targets, ssh, watch)
     run.facts = {n: facts[n] for n in targets}
     run.inspected_count = sum(1 for n in targets if facts[n].get("ssh") is not None)
     rec.flush(db)
@@ -269,14 +266,16 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
     rec = _Recorder(run, emit)
     cfg = get_settings(db)
     opts = dict(run.options or {})
+    emit({"type": "run", "id": str(run.id), "seq": run.seq})
     try:
-        with command_trace.bind(lambda line: rec.log(command_trace.CMD_LEVEL, line)):
+        with (run_control.RunWatch(NodeInspectRun, run_id) as watch,
+              command_trace.bind(lambda line: rec.log(command_trace.CMD_LEVEL, line))):
             # 1) 대상 확인 — K8S 노드 목록 + 에이전트 보고 노드, 대상 glob, 유지보수 제외
             rec.log("info", f"실행 #{run.seq} 시작 — {cluster.name} · {_mode_label(run.mode)} · 요청 {run.requested_by or 'system'}")
             rec.step("target", "running")
             rec.flush(db)
             if run.mode == "prejoin":
-                await _prejoin_steps(db, run, cluster, rec, cfg, ssh)
+                await _prejoin_steps(db, run, cluster, rec, cfg, ssh, watch)
                 return run
             api, api_err = await asyncio.to_thread(COL.fetch_api_nodes, cluster, cfg["compare_by"])
             if api_err:
@@ -321,7 +320,8 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
             rec.flush(db)
 
             # 3) SSH 수집 — 접속 정보가 있을 때만(노드당 접속 1번, 묶음 스크립트 1번)
-            await asyncio.to_thread(_ssh_step, db, run, cluster, rec, cfg, facts, targets, ssh)
+            watch.check()
+            await asyncio.to_thread(_ssh_step, db, run, cluster, rec, cfg, facts, targets, ssh, watch)
             run.facts = {n: facts[n] for n in targets}
             run.inspected_count = sum(1 for n in targets
                                       if facts[n].get("api") or facts[n].get("agent") or facts[n].get("ssh") is not None)
@@ -332,12 +332,13 @@ async def run_inspection(db: Session, run_id, emit: Emit, ssh: Optional[SSH.SshC
         db.rollback()
         run = db.get(NodeInspectRun, run_id)
         rec.run = run
-        rec.log("error", f"실행 실패: {str(e)[:300]}")
+        stopped = isinstance(e, run_control.RunCancelled)
+        rec.log(*(("info", "중지") if stopped else ("error", f"실행 실패: {str(e)[:300]}")))
         for st in rec.steps:
-            if st.get("status") in ("pending", "running"):
-                st["status"] = "failed" if st.get("status") == "running" else "pending"
-        run.status = "failed"
-        run.error = str(e)[:1000]
+            if st.get("status") == "running":
+                st["status"] = "pending" if stopped else "failed"
+        run.status = "cancelled" if stopped else "failed"
+        run.error = None if stopped else str(e)[:1000]
         run.finished_at = datetime.utcnow()
         rec.flush(db)
     return run

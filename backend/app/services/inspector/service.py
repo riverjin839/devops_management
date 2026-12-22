@@ -4,6 +4,7 @@
 ``InspectorResult`` 를 덮어쓴다. 실시간 SSE 이벤트:
 - ``log``  : {level: info|warn|error|cmd, ts, message} — cmd 줄은 관리자에게만(라우터가 거른다)
 - ``step`` : {name: prepare|k8s_api|python|bash|ansible|result, label, status, done, total}
+- ``run``  : {id, seq} — 첫 이벤트. 화면이 이 id 로 중지를 요청한다
 - ``item`` : {key, status: running|pass|warn|fail|error|na, value, nodes, ms}
 
 단계(DAY)·담당자는 ``LifecycleClusterState`` 를 그대로 쓴다. 전환 관문 = 현재 단계 그룹의 실패 심각도 항목이 모두
@@ -17,12 +18,11 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any, Callable, Optional
 
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.cluster import Cluster
 from app.models.inspector import InspectorItem, InspectorResult, InspectorRun
-from app.services import command_trace
+from app.services import command_trace, run_control
 from app.services.cluster_status_service import recompute
 from app.services.inspector import catalog as CAT
 from app.services.inspector import evaluate as EV
@@ -159,15 +159,15 @@ def needs_ssh(pool: list[InspectorItem]) -> bool:
     return any(it.executor in ("bash", "ansible") for it in pool)
 
 
-def _next_seq(db: Session, cluster_id: Any) -> int:
-    cur = db.query(func.max(InspectorRun.seq)).filter(InspectorRun.cluster_id == cluster_id).scalar()
-    return int(cur or 0) + 1
-
-
 def create_run(db: Session, cluster: Cluster, group_keys: list[str], pool: list[InspectorItem],
                requested_by: Optional[str], options: dict[str, Any], *, trigger: str = "manual",
                status: str = "running") -> InspectorRun:
-    run = InspectorRun(cluster_id=cluster.id, seq=_next_seq(db, cluster.id), group_keys=list(group_keys),
+    """클러스터마다 한 번에 하나 — 결과가 항목마다 한 행이라 함께 돌면 서로 덮어쓴다. ``queued`` 는 앞 실행이 끝나면 시작한다."""
+    seq = run_control.next_seq(db, InspectorRun, cluster.id)
+    run_control.close_stale(db, InspectorRun, cluster.id)
+    if status == "running" and (busy := run_control.running(db, InspectorRun, cluster.id)):
+        raise InspectorError(409, f"이 클러스터에서 인스펙터 #{busy.seq} 이 실행 중입니다.")
+    run = InspectorRun(cluster_id=cluster.id, seq=seq, group_keys=list(group_keys),
                        item_keys=[it.key for it in pool], options=options, trigger=trigger, status=status, summary={},
                        results=[], steps=[], log_lines=[], requested_by=requested_by)
     db.add(run)
@@ -197,7 +197,7 @@ def _upsert(db: Session, cluster_id: Any, key: str, res: dict[str, Any], run_id:
 
 
 def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[InspectorItem], creds: Any,
-             emit: Emit) -> None:
+             emit: Emit, watch: run_control.RunWatch) -> None:
     lines: list[list[str]] = []
     steps: list[dict[str, Any]] = []
 
@@ -222,10 +222,11 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Inspec
     for ex in plan:
         step(ex, CAT.EXECUTOR_LABEL[ex], "pending", 0, len(by_ex[ex]))
     results: list[dict[str, Any]] = []
+    status = "done"
     with command_trace.bind(lambda line: log(command_trace.CMD_LEVEL, line)):
         log("info", f"실행 #{run.seq} 시작 — {cluster.name} · 그룹 {', '.join(run.group_keys) or '선택 항목'}"
                     f" · 항목 {len(pool)}개 · 요청 {run.requested_by or 'system'}")
-        ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds)
+        ctx = EX.RunCtx(db, cluster, get_settings(db), log, creds, watch)
         for ex in plan:
             group = by_ex[ex]
             step(ex, CAT.EXECUTOR_LABEL[ex], "running", 0, len(group))
@@ -233,7 +234,13 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Inspec
                 emit({"type": "item", "key": it.key, "status": "running"})
             t0 = time.monotonic()
             try:
+                watch.check()
                 got = EX.RUNNERS[ex](ctx, group)
+            except run_control.RunCancelled:
+                # 일부 노드만 본 결과로 판정하지 않는다 — 이 실행기의 항목은 직전 결과를 그대로 둔다
+                step(ex, CAT.EXECUTOR_LABEL[ex], "pending", 0, len(group))
+                status = "cancelled"
+                break
             except Exception as e:  # noqa: BLE001 — 실행기 하나가 죽어도 나머지 실행기는 돈다
                 db.rollback()
                 log("error", f"{CAT.EXECUTOR_LABEL[ex]} 실행기 오류: {str(e)[:300]}")
@@ -259,12 +266,13 @@ def _execute(db: Session, run: InspectorRun, cluster: Cluster, pool: list[Inspec
     summary = {s: 0 for s in CAT.STATUSES}
     for r in results:
         summary[r["status"]] = summary.get(r["status"], 0) + 1
-    log("info", "완료 — " + " · ".join(f"{k} {v}" for k, v in summary.items() if v))
+    log("info", ("중지 — " if status == "cancelled" else "완료 — ") + " · ".join(f"{k} {v}" for k, v in summary.items() if v))
     run.summary = summary
     run.results = results
     run.steps = list(steps)
     run.log_lines = list(lines)
-    run.status = "done"
+    run.status = status
+    run.error = None
     run.finished_at = datetime.utcnow()
     db.commit()
     recompute(db, cluster.id)
@@ -276,8 +284,10 @@ def run_sync(db: Session, run_id: Any, creds: Any, emit: Emit) -> InspectorRun:
     cluster = db.get(Cluster, run.cluster_id)
     by_key = {it.key: it for it in CAT.load_items(db)}
     pool = [by_key[k] for k in run.item_keys or [] if k in by_key]
+    emit({"type": "run", "id": str(run.id), "seq": run.seq})
     try:
-        _execute(db, run, cluster, pool, creds, emit)
+        with run_control.RunWatch(InspectorRun, run_id) as watch:
+            _execute(db, run, cluster, pool, creds, emit, watch)
     except Exception as e:  # noqa: BLE001
         db.rollback()
         run = db.get(InspectorRun, run_id)

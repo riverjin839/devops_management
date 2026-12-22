@@ -22,7 +22,7 @@ import {
   Quote, Minus, Link as LinkIcon, Image as ImageIcon,
   Table as TableIcon, AlignLeft, AlignCenter, AlignRight,
   Highlighter, Undo, Redo, Type, LayoutTemplate, FileUp, Palette, Eraser,
-  Info, ChevronRightSquare, Shapes, Workflow, Code2,
+  Info, ChevronRightSquare, Shapes, Workflow, Code2, ChevronDown, Plus,
 } from 'lucide-react';
 import { marked } from 'marked';
 import { compressImageFile } from '@/lib/imageCompress';
@@ -120,13 +120,119 @@ function Divider() {
   return <div className="w-px h-5 bg-border mx-0.5 flex-shrink-0" />;
 }
 
-function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky }: {
+/** 마크다운(.md) 파일을 읽어 HTML 로 바꿔 커서 위치에 넣는다. */
+function pickMarkdown(editor: Editor) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.md,.markdown,.txt,text/markdown,text/plain';
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const html = await marked.parse(text, { async: true });
+      editor.chain().focus().insertContent(normalizeTemplateHtml(html)).run();
+    } catch { /* 변환 실패 시 무시 */ }
+  };
+  input.click();
+}
+
+function promptImage(editor: Editor) {
+  const url = window.prompt('이미지 URL을 입력하세요:');
+  if (url) editor.chain().focus().setImage({ src: url }).run();
+}
+
+interface MenuItem { label: string; icon: typeof Bold; active?: boolean; run: () => void }
+
+/** 툴바 펼침 메뉴 — mousedown 기본 동작만 막아 편집기 선택을 지키고, 실행은 click 이라 키보드로도 된다. */
+function ToolbarMenu({ trigger, title, items, wide }: { trigger: React.ReactNode; title: string; items: MenuItem[]; wide?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}>
+      <button
+        type="button"
+        title={title}
+        aria-label={title}
+        aria-expanded={open}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setOpen((v) => !v)}
+        className={cn(
+          'flex h-7 items-center gap-1 rounded px-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary',
+          open ? 'bg-primary/20 text-primary' : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+        )}
+      >
+        {trigger}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />
+          <div role="menu" className={cn('absolute left-0 top-full z-50 mt-1 rounded-xl border border-border bg-card py-1 text-sm shadow-lg', wide ? 'w-48' : 'w-36')}>
+            {items.map((it) => (
+              <button
+                key={it.label}
+                type="button"
+                role="menuitem"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { it.run(); setOpen(false); }}
+                className={cn('flex w-full items-center gap-2 px-3 py-1.5 text-left transition-colors hover:bg-secondary', it.active && 'text-primary')}
+              >
+                <it.icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                {it.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+const ALIGNS = [
+  { value: 'left', label: '왼쪽', icon: AlignLeft },
+  { value: 'center', label: '가운데', icon: AlignCenter },
+  { value: 'right', label: '오른쪽', icon: AlignRight },
+] as const;
+
+function AlignMenu({ editor }: { editor: Editor }) {
+  const cur = ALIGNS.find((a) => editor.isActive({ textAlign: a.value })) ?? ALIGNS[0];
+  return (
+    <ToolbarMenu
+      title="정렬"
+      trigger={<><cur.icon className="h-3.5 w-3.5" /><ChevronDown className="h-3 w-3" /></>}
+      items={ALIGNS.map((a) => ({
+        label: a.label, icon: a.icon, active: a.value === cur.value,
+        run: () => editor.chain().focus().setTextAlign(a.value).run(),
+      }))}
+    />
+  );
+}
+
+/** 「+ 삽입」 — 자주 쓰지 않는 블록을 한 메뉴로 모은다(슬래시 메뉴와 같은 블록). */
+function InsertMenu({ editor }: { editor: Editor }) {
+  const items: MenuItem[] = [
+    { label: '이미지', icon: ImageIcon, run: () => promptImage(editor) },
+    { label: '표', icon: TableIcon, run: () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+    { label: '코드 블록', icon: FileCode, run: () => editor.chain().focus().toggleCodeBlock().run() },
+    { label: '인용문', icon: Quote, run: () => editor.chain().focus().toggleBlockquote().run() },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    { label: '콜아웃', icon: Info, run: () => (editor.chain().focus() as any).toggleCallout('info').run() },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    { label: '토글', icon: ChevronRightSquare, run: () => (editor.chain().focus() as any).insertToggle('토글').run() },
+    { label: '구분선', icon: Minus, run: () => editor.chain().focus().setHorizontalRule().run() },
+    ...INSERT_BLOCKS.map((b) => ({ label: b.title, icon: b.icon, run: () => insertBlock(editor, b.type) })),
+    { label: '마크다운 가져오기', icon: FileUp, run: () => pickMarkdown(editor) },
+  ];
+  return <ToolbarMenu title="삽입" wide trigger={<><Plus className="h-3.5 w-3.5" />삽입</>} items={items} />;
+}
+
+function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, page }: {
   editor: Editor;
   surfaceBg?: string | null;
   bgColor?: string | null;
   onPickBg?: (color: string | null) => void;
   extraTemplates?: DocTemplate[];
-  sticky?: boolean;
+  /** 문서 작성 화면 — 한 줄로 줄인다: 정렬은 메뉴 하나, 드문 삽입은 「+ 삽입」, 바탕색은 뺀다. */
+  page?: boolean;
 }) {
   const [tplOpen, setTplOpen] = useState(false);
   // 파트 템플릿(D-290) — 메뉴를 열 때만 받아 온다.
@@ -152,7 +258,7 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
     <div
       className={cn(
         'flex flex-wrap items-center gap-0.5 px-2 py-1.5 border-b border-border',
-        sticky ? cn(DOC_BAR_STICKY, 'z-10', !surfaceBg && 'bg-background') : !surfaceBg && 'bg-muted/30',
+        page ? cn(DOC_BAR_STICKY, 'z-10', !surfaceBg && 'bg-background') : !surfaceBg && 'bg-muted/30',
       )}
       style={surfaceBg ? { backgroundColor: surfaceBg } : undefined}
     >
@@ -242,7 +348,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
       </ToolbarButton>
       <Divider />
 
-      {/* Alignment */}
+      {page ? <><AlignMenu editor={editor} /><Divider /></> : (
+        <>
       <ToolbarButton
         onClick={() => editor.chain().focus().setTextAlign('left').run()}
         active={editor.isActive({ textAlign: 'left' })}
@@ -266,6 +373,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
       </ToolbarButton>
       <Divider />
 
+        </>
+      )}
       {/* Lists */}
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -298,6 +407,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
       >
         <Code className="w-3.5 h-3.5" />
       </ToolbarButton>
+      {page ? <Divider /> : (
+        <>
       <ToolbarButton
         onClick={() => editor.chain().focus().toggleCodeBlock().run()}
         active={editor.isActive('codeBlock')}
@@ -314,15 +425,16 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
       </ToolbarButton>
       <Divider />
 
+        </>
+      )}
       {/* Extras */}
       <ToolbarButton onClick={setLink} active={editor.isActive('link')} title="링크 삽입">
         <LinkIcon className="w-3.5 h-3.5" />
       </ToolbarButton>
+      {!page && (
+        <>
       <ToolbarButton
-        onClick={() => {
-          const url = window.prompt('이미지 URL을 입력하세요:');
-          if (url) editor.chain().focus().setImage({ src: url }).run();
-        }}
+        onClick={() => promptImage(editor)}
         title="이미지 삽입"
       >
         <ImageIcon className="w-3.5 h-3.5" />
@@ -330,6 +442,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
       <ToolbarButton onClick={insertTable} title="표 삽입">
         <TableIcon className="w-3.5 h-3.5" />
       </ToolbarButton>
+        </>
+      )}
       {/* 표 안에 커서가 있을 때만 — 엑셀처럼 행/열 관리 */}
       {inTable && (
         <div className="relative">
@@ -364,6 +478,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
           )}
         </div>
       )}
+      {page ? <InsertMenu editor={editor} /> : (
+        <>
       <ToolbarButton
         onClick={() => editor.chain().focus().setHorizontalRule().run()}
         title="구분선"
@@ -379,28 +495,15 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
       ))}
 
       <Divider />
-      {/* 마크다운(.md) 가져오기 — 파일을 읽어 HTML 로 변환 후 커서 위치에 삽입 */}
       <ToolbarButton
-        onClick={() => {
-          const input = document.createElement('input');
-          input.type = 'file';
-          input.accept = '.md,.markdown,.txt,text/markdown,text/plain';
-          input.onchange = async () => {
-            const file = input.files?.[0];
-            if (!file) return;
-            try {
-              const text = await file.text();
-              const html = await marked.parse(text, { async: true });
-              editor.chain().focus().insertContent(normalizeTemplateHtml(html)).run();
-            } catch { /* 변환 실패 시 무시 */ }
-          };
-          input.click();
-        }}
+        onClick={() => pickMarkdown(editor)}
         title="마크다운(.md) 가져오기"
       >
         <FileUp className="w-3.5 h-3.5" />
       </ToolbarButton>
 
+        </>
+      )}
       {/* 문서 템플릿 삽입 (커서 위치에 삽입) */}
       <div className="relative">
         <ToolbarButton onClick={() => setTplOpen((v) => !v)} active={tplOpen} title="템플릿 삽입">
@@ -451,6 +554,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
         )}
       </div>
 
+      {!page && (
+        <>
       <Divider />
       {/* 배경색 선택 — 프리셋 + 커스텀(컬러 피커), localStorage 저장 */}
       <div className="flex items-center gap-0.5">
@@ -482,6 +587,8 @@ function Toolbar({ editor, surfaceBg, bgColor, onPickBg, extraTemplates, sticky 
           <Eraser className="w-3.5 h-3.5" />
         </ToolbarButton>
       </div>
+        </>
+      )}
     </div>
   );
 }
@@ -768,7 +875,8 @@ export function RichTextEditor({
   if (!editor) return null;
 
   // 에디터 표면 배경 — 사용자가 고른 bgColor 가 있으면 사용, 없으면 테마 배경.
-  const surfaceBg = bgColor;
+  // page 는 색을 고르고 지우는 버튼이 없어, 다른 편집기에서 저장한 색을 따르지 않는다.
+  const surfaceBg = layout === 'page' ? null : bgColor;
   const surfaceText = surfaceBg ? (isDarkColor(surfaceBg) ? '#f4f4f5' : '#18181b') : undefined;
 
   return (
@@ -782,7 +890,7 @@ export function RichTextEditor({
       style={surfaceBg ? { backgroundColor: surfaceBg } : undefined}
     >
       <Toolbar editor={editor} surfaceBg={surfaceBg} bgColor={bgColor} onPickBg={applyBg} extraTemplates={extraTemplates}
-        sticky={layout === 'page'} />
+        page={layout === 'page'} />
       <div
         onPaste={handlePaste}
         style={surfaceBg ? { backgroundColor: surfaceBg, color: surfaceText } : undefined}

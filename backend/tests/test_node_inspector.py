@@ -633,7 +633,7 @@ def fake_ssh(monkeypatch, fake_sources):
     }
     seen = {"scripts": [], "creds": []}
 
-    def fake_node(node, host, creds, script_text, *, connect_timeout, exec_timeout, want_clock):
+    def fake_node(node, host, creds, script_text, *, connect_timeout, exec_timeout, want_clock, watch=None):
         from app.services import command_trace
 
         seen["scripts"].append(script_text)
@@ -1078,3 +1078,45 @@ def test_preupgrade_gate_uses_latest_run_and_age(db, cluster, client_for, fake_s
     op.post(f"{base}/runs/stream", json={"mode": "preupgrade"})
     g = op.get(f"{base}/gate", params={"mode": "preupgrade"}).json()
     assert g["state"] in ("blocked", "needs_ack") and g["seq"]
+
+
+def test_cancel_node_inspection_and_close_dead_run(db, cluster, client_for, fake_ssh, monkeypatch):
+    import threading
+    from datetime import datetime, timedelta
+
+    from app.models.node_inspector import NodeInspectRun
+    from app.services.node_inspector import ssh_collect as SSHC
+
+    db.add(NodeInspectRun(cluster_id=cluster.id, seq=1, status="running", started_at=datetime.utcnow() - timedelta(minutes=5)))
+    db.commit()
+    started, closed = threading.Event(), threading.Event()
+
+    class Conn:
+        close = staticmethod(closed.set)
+
+    def hang(node, host, creds, script_text, watch=None, **kw):
+        watch.attach(Conn)
+        started.set()
+        assert closed.wait(20), "중지해도 접속이 끊기지 않음"
+        return {"node": node, "ok": False, "error": "연결 끊김"}
+
+    monkeypatch.setattr(SSHC, "collect_node", hang)
+    op = client_for("operator")
+    base = f"/api/v1/node-inspector/clusters/{cluster.id}"
+    codes = []
+
+    def stop():
+        started.wait(20)
+        run_id = db.query(NodeInspectRun.id).filter_by(cluster_id=cluster.id, status="running").scalar()
+        codes.append(op.post(f"{base}/runs/{run_id}/cancel").status_code)
+
+    t = threading.Thread(target=stop)
+    t.start()
+    evts = _sse(op.post(f"{base}/runs/stream", json={"ssh": {"username": "ops", "password": "pw"}}))
+    t.join()
+    run = evts[-1]["result"]["run"]
+    assert codes == [200] and run["status"] == "cancelled" and run["error"] is None and run["seq"] == 2
+    assert not any(s["status"] in ("running", "failed") for s in run["steps"])
+    db.expire_all()
+    dead = db.query(NodeInspectRun).filter_by(cluster_id=cluster.id, seq=1).one()
+    assert dead.status == "failed" and dead.error and dead.finished_at

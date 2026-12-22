@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    Column, Date, DateTime, Boolean, ForeignKey, Index, String, Text, UniqueConstraint, func, text,
+    Column, Date, DateTime, Boolean, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
@@ -37,7 +37,11 @@ class UserNotification(Base):
     # 다음 발송 시도 시각(UTC) — 방해 금지·하루 요약 보류는 이 시각까지 조회에서 빠지고(다른 사람 발송을
     # 막지 않게), sending 은 이 시각이 지나면 점유가 풀린 것으로 본다(워커가 죽었을 때 복구). NULL=바로.
     external_next_at = Column(DateTime, nullable=True, index=True)
-    external_channels = Column(JSONB, nullable=True)   # ["email", "webhook"] — 생성 시점 설정 스냅샷
+    # ["email", "webhook"] — 생성 시점 설정 스냅샷. 일부만 실패하면 다시 보낼 채널만 남긴다.
+    external_channels = Column(JSONB, nullable=True)
+    external_attempts = Column(Integer, nullable=False, default=0, server_default=text("0"))
+    # 위험 알림 — 방해 금지·하루 요약을 기다리지 않는다(받는 사람이 `urgent_now` 를 끄지 않았으면)
+    urgent = Column(Boolean, nullable=False, default=False, server_default=text("false"))
     external_error = Column(Text, nullable=True)
     external_sent_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, server_default=func.now())
@@ -64,6 +68,7 @@ class UserNotificationPref(Base):
     digest_hour = Column(String(5), nullable=False, default="09:00")       # HH:MM (서비스 시간대)
     quiet_start = Column(String(5), nullable=True)                         # HH:MM — 외부 채널만 보류
     quiet_end = Column(String(5), nullable=True)
+    urgent_now = Column(Boolean, nullable=False, default=True, server_default=text("true"))
     last_digest_at = Column(DateTime, nullable=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

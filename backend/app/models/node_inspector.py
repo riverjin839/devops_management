@@ -13,7 +13,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
 from app.database import Base
@@ -77,5 +77,7 @@ class NodeInspectRun(Base):
     log_lines = Column(JSONB, nullable=False, default=list)            # [[ts, level, message]] — cmd 줄은 관리자만
     ack = Column(JSONB, nullable=True)                                 # {by, at, count, note} — 경고 확인
     error = Column(Text, nullable=True)
+    cancel_requested = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    heartbeat_at = Column(DateTime, nullable=True)                     # 실행하는 프로세스가 살아 있다는 표시(run_control)
     started_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     finished_at = Column(DateTime, nullable=True)

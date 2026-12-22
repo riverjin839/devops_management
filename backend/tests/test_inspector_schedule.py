@@ -187,9 +187,33 @@ def test_reap_closes_dead_jobs(db, cluster, group, queue):
     run = SCH.enqueue(db, sch, trigger="job", requested_by="t")
     run.started_at = datetime.utcnow() - timedelta(hours=2)
     db.commit()
-    assert SCH.reap_stale(db) >= 1
+    SCH.reap_stale(db)
     db.refresh(run)
-    assert run.status == "failed" and run.error == "작업자가 집지 않음"
+    assert run.status == "failed" and "시작하지 못함" in run.error
+
+
+def test_job_waits_for_running_inspector_and_can_be_cancelled(db, cluster, group, queue, monkeypatch):
+    """클러스터마다 한 번에 하나 — 앞 실행이 있으면 건너뛰지 않고 차례를 기다린다."""
+    monkeypatch.setattr(svc, "run_sync", lambda s, rid, creds, emit: s.get(InspectorRun, rid))
+    sch = _schedule(db, cluster, group)
+    front = svc.create_run(db, cluster, [], [], "t", {})
+    job = SCH.enqueue(db, sch, trigger="job", requested_by="t")
+    with pytest.raises(SCH.ClusterBusy):
+        SCH.execute(db, job.id, sch.id)
+    db.refresh(job)
+    assert job.status == "queued"
+    front.status = "done"
+    db.commit()
+    SCH.execute(db, job.id, sch.id)
+    db.refresh(job)
+    assert job.status == "running"
+    SCH.cancel(db, job)
+    assert job.status == "running" and job.cancel_requested      # 실행하는 쪽이 읽고 멈춘다
+    job.status = "done"
+    db.commit()
+    waiting = SCH.enqueue(db, sch, trigger="job", requested_by="t")
+    SCH.cancel(db, waiting)
+    assert waiting.status == "cancelled" and SCH.execute(db, waiting.id, sch.id) is None
 
 
 @pytest.mark.parametrize("status,summary,expected", [

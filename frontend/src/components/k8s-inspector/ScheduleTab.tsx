@@ -1,11 +1,13 @@
 // K8S 인스펙터 ▸ 정기 실행 — 위: 그룹별 주기·다음 실행·최근 JOB 성공 여부 시트 / 아래: 고른 정기 실행의 JOB 이력과 설정(`ScheduleForm`).
 // JOB 결과(성공·일부 수집 실패·실패)는 「점검이 제대로 돌았는가」이고, 통과·경고·실패는 점검이 찾은 문제다.
 import { useState } from 'react';
-import { Play, Plus } from 'lucide-react';
+import { Play, Plus, Square } from 'lucide-react';
 import { useCanOperate } from '@/hooks/useCanOperate';
 import { useInspectorItems, useInspectorRuns, useInspectorSchedules, useRunInspectorSchedule, useSaveInspectorSchedule } from '@/hooks/useInspector';
+import { useRunCancel } from '@/hooks/useRunCancel';
 import { useUrlParams } from '@/hooks/useUrlParams';
 import { describeCron, timezoneLabel } from '@/lib/cron';
+import { inspectorApi } from '@/services/api';
 import { cn, formatApiError } from '@/lib/utils';
 import { InfoHint, LoadingState, SegTabs, useToast } from '@/components/common';
 import { SwitchToggle } from '@/components/common/SwitchToggle';
@@ -21,14 +23,14 @@ const HINT = '그룹을 정해진 주기로 PEP 작업자가 실행합니다. �
   + 'Bash·Ansible 항목은 설정에 SSH 접속 정보를 저장해야 함께 돕니다.';
 const BLOCK: Record<InspectorJobStatus, string> = {
   done: 'bg-muted-foreground/35', partial: 'bg-status-warning', failed: 'bg-status-critical',
-  running: 'bg-primary motion-safe:animate-pulse', queued: 'border border-primary',
+  running: 'bg-primary motion-safe:animate-pulse', queued: 'border border-primary', cancelled: 'border border-muted-foreground/35',
 };
 const idOf = (s: InspectorSchedule) => `${s.clusterId}/${s.groupKey}`;
 const isActive = (r: InspectorRun | undefined) => r?.jobStatus === 'running' || r?.jobStatus === 'queued';
 
 /** 최근 JOB — 왼쪽이 오래된 것. */
 function JobStrip({ runs }: { runs: InspectorRun[] }) {
-  const ended = runs.filter((r) => !isActive(r));
+  const ended = runs.filter((r) => !isActive(r) && r.jobStatus !== 'cancelled');
   const ok = ended.filter((r) => r.jobStatus === 'done').length;
   return (
     <span className="flex items-center gap-2">
@@ -49,6 +51,8 @@ function ScheduleRow({ s, on, showCluster, onSelect }: { s: InspectorSchedule; o
   const runM = useRunInspectorSchedule();
   const toast = useToast();
   const last = s.recent[0];
+  const active = isActive(last);
+  const { stop, stopping } = useRunCancel(active ? last.id : null, (id) => inspectorApi.cancelRun(s.clusterId, id));
   const n = last?.summary ?? {};
   const skipped = s.lastNote?.startsWith('건너뜀') || s.lastNote === 'cron 오류' ? s.lastNote : null;
   const setEnabled = (enabled: boolean) => saveM.mutate(
@@ -77,7 +81,7 @@ function ScheduleRow({ s, on, showCluster, onSelect }: { s: InspectorSchedule; o
         {skipped && <span className={cn('text-status-critical', last && 'ml-1.5')}>{skipped === 'cron 오류' ? skipped : '건너뜀'}</span>}
       </td>
       {!showCluster && <td className={cn(SHEET_TD, 'text-right tabular-nums text-muted-foreground')}>{durationText(last)}</td>}
-      <td className={cn(SHEET_TD, 'tabular-nums')}>{last && !isActive(last) && last.jobStatus !== 'failed' ? (
+      <td className={cn(SHEET_TD, 'tabular-nums')}>{last && !active && last.jobStatus !== 'failed' && Object.keys(n).length > 0 ? (
         <>
           {!!n.fail && <span className="font-semibold text-status-critical">실패 {n.fail} · </span>}
           {!!n.warn && <span className="text-status-warning">경고 {n.warn} · </span>}
@@ -89,8 +93,9 @@ function ScheduleRow({ s, on, showCluster, onSelect }: { s: InspectorSchedule; o
       <td className={SHEET_TD} onClick={(e) => e.stopPropagation()}>
         <span className="flex items-center justify-end gap-2">
           <SwitchToggle checked={s.enabled} onChange={setEnabled} label={s.enabled ? '켜짐' : '꺼짐'} title={`${s.groupName} 정기 실행 ${s.enabled ? '끄기' : '켜기'}`} disabled={!canOperate || saveM.isPending} hint={hint} />
-          <button type="button" className={BTN_ICON} onClick={runNow} disabled={!canOperate || runM.isPending || isActive(last)}
-            title={isActive(last) ? '실행 중' : withHint('지금 실행')} aria-label={`${s.groupName} 지금 실행`}><Play className="h-4 w-4" aria-hidden /></button>
+          <button type="button" className={BTN_ICON} onClick={active ? () => void stop() : runNow} disabled={!canOperate || runM.isPending || stopping}
+            title={withHint(active ? '중지' : '지금 실행')} aria-label={`${s.groupName} ${active ? '중지' : '지금 실행'}`}>
+            {active ? <Square className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}</button>
         </span>
       </td>
     </tr>

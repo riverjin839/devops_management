@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shlex
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Optional
@@ -68,30 +69,12 @@ def _iso(v: Optional[datetime]) -> Optional[str]:
     return v.isoformat() + "Z" if v else None
 
 
-def _inspector(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
-    from app.services.inspector.catalog import command_text, is_builtin
-    from app.services.inspector.health import LEVEL, monitored
-
-    rows = [(it, r) for it, r in monitored(db, cluster_id) if r and r.checked_at and r.checked_at >= since]
-    snap.counts["inspector"] = len(rows)
-    for it, r in rows:
-        level = LEVEL.get(r.status)
-        if level not in ("warning", "critical"):
-            continue
-        cmd = "" if is_builtin(it) else command_text(it.executor, it.spec or {})
-        snap.signals.append({
-            "source": "inspector", "group": f"inspector:{it.key}", "severity": level, "title": it.title,
-            "message": (r.value or "")[:400], "ref": it.key, "at": _iso(r.checked_at), "evidence": _evidence(r.nodes),
-            "checks": [{"kind": it.executor, "command": cmd, "description": it.title, "readonly": True}] if cmd else [],
-        })
-
-
 def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
     from app.models.node_inspector import NodeInspectRun
 
     run = (db.query(NodeInspectRun).filter(NodeInspectRun.cluster_id == cluster_id,
                                            NodeInspectRun.started_at >= since,
-                                           NodeInspectRun.status.in_(("succeeded", "partial")))
+                                           NodeInspectRun.status == "done")
            .order_by(NodeInspectRun.started_at.desc()).first())
     snap.counts["node"] = len(run.findings or []) if run else 0
     if run is None:
@@ -110,6 +93,31 @@ def _nodes(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
             "message": (f.get("message") or "")[:400], "ref": str(run.id), "at": _iso(run.started_at),
             "evidence": _evidence({"nodes": nodes[:20], "node_count": len(nodes)}),
             "checks": checks, "hint": rem.get("inline"),
+        })
+
+
+def _inspector(db: Session, cluster_id, since: datetime, snap: Snapshot) -> None:
+    from app.models.inspector import InspectorItem, InspectorResult
+
+    rows = (db.query(InspectorResult, InspectorItem).join(InspectorItem, InspectorItem.key == InspectorResult.item_key)
+            .filter(InspectorResult.cluster_id == cluster_id, InspectorResult.checked_at >= since,
+                    InspectorItem.enabled.is_(True)).all())
+    snap.counts["inspector"] = len(rows)
+    for res, item in rows:
+        # error 는 어긋난 것이 아니라 값을 못 읽은 것이다(SSH 미입력 등)
+        sev = "warning" if res.status == "error" else _sev(res.status)
+        if not sev:
+            continue
+        spec = item.spec or {}
+        command = {"bash": spec.get("command"), "k8s_api": f"kubectl get --raw {shlex.quote(str(spec.get('path') or ''))}"}.get(item.executor)
+        checks = [{"kind": "ssh" if item.executor == "bash" else "kubectl", "command": command, "description": item.hint,
+                   "readonly": True}] if command else []
+        nodes = res.nodes or []
+        snap.signals.append({
+            "source": "inspector", "group": f"inspector:{item.key}", "severity": sev, "title": item.title,
+            "message": (res.value or "")[:400], "ref": str(res.id), "at": _iso(res.checked_at),
+            "evidence": _evidence({"nodes": nodes[:20], "node_count": len(nodes)}), "checks": checks,
+            "hint": item.remediation,
         })
 
 

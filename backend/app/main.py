@@ -1526,6 +1526,8 @@ def _run_migrations():
         _safe_create_index("ix_node_param_agents_last_seen", "node_param_agents", "(last_seen_at)")
         _safe_add_column("node_param_agents", "critical_count", "INTEGER NOT NULL DEFAULT 0")
         _safe_add_column("node_param_agents", "file_errors", "JSONB")
+    if "node_health_clusters" in inspector.get_table_names():
+        _safe_add_column("node_health_clusters", "deaf_until", "TIMESTAMP")
     if "node_health_events" in inspector.get_table_names():
         _safe_add_column("node_health_events", "pending", "BOOLEAN NOT NULL DEFAULT FALSE")
         _safe_create_index("ix_node_health_events_pending", "node_health_events", "(cluster_id) WHERE pending")
@@ -1537,9 +1539,13 @@ def _run_migrations():
     # node_inspect_runs: 노드 인스펙터 실행 — 클러스터별 최근 실행·직전 실행(모드별) 조회.
     if "node_inspect_runs" in inspector.get_table_names():
         _safe_create_index("ix_node_inspect_runs_cluster_mode", "node_inspect_runs", "(cluster_id, mode, started_at)")
+        _safe_add_column("node_inspect_runs", "cancel_requested", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_add_column("node_inspect_runs", "heartbeat_at", "TIMESTAMP")
     if "inspector_runs" in inspector.get_table_names():
         _safe_create_index("ix_inspector_runs_cluster_started", "inspector_runs", "(cluster_id, started_at)")
         _safe_add_column("inspector_runs", "trigger", "VARCHAR(16) NOT NULL DEFAULT 'manual'")
+        _safe_add_column("inspector_runs", "cancel_requested", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_add_column("inspector_runs", "heartbeat_at", "TIMESTAMP")
     # K8S LLM OPS — 테이블은 create_all. 실행 이력·이슈 조회 인덱스와 위키 청크·페이지 벡터 인덱스.
     if "llm_ops_runs" in inspector.get_table_names():
         _safe_create_index("ix_llm_ops_runs_kind_cluster", "llm_ops_runs", "(kind, cluster_id, started_at DESC)")
@@ -1738,6 +1744,9 @@ def _run_migrations():
         # 외부 발송 점유·보류 — 다음 시도 시각(중복 발송 방지 + 보류 건이 배치를 막지 않게).
         _safe_add_column("user_notifications", "external_next_at", "TIMESTAMP")
         _safe_create_index("ix_user_notifications_external_next_at", "user_notifications", "(external_next_at)")
+        _safe_add_column("user_notifications", "external_attempts", "INTEGER NOT NULL DEFAULT 0")
+        _safe_add_column("user_notifications", "urgent", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_add_column("user_notification_prefs", "urgent_now", "BOOLEAN NOT NULL DEFAULT TRUE")
         _safe_create_index("ix_user_notifications_recipient_user_id", "user_notifications", "(recipient_user_id)")
         _safe_create_index("ix_user_notifications_dedupe_key", "user_notifications", "(dedupe_key)")
         # (받는 사람, 중복 방지 키) 유일 — 겹친 실행이 남긴 중복은 가장 먼저 만든 행만 남기고 지운 뒤 건다.
@@ -2925,7 +2934,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.23.1",
+    version="2.24.2",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3177,7 +3186,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.23.1",
+        "version": "2.24.2",
         "status": "running"
     }
 

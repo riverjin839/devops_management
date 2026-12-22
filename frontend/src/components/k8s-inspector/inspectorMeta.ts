@@ -28,9 +28,9 @@ export const CHIP = 'inline-flex items-center rounded border border-border px-1.
 /* 좌우 카드 머리는 버튼이 없어도 같은 높이 — 줄이 어긋나지 않게 최소 높이를 맞춘다. */
 export const LAYOUT = 'grid grid-cols-1 gap-3 lg:h-[calc(100vh-var(--topbar-h)-10rem)] lg:min-h-[640px] [&>*>div:first-child]:min-h-[53px]';
 
-export const JOB_LABEL: Record<InspectorJobStatus, string> = { done: '성공', partial: '일부 수집 실패', failed: '실패', running: '실행 중', queued: '대기' };
+export const JOB_LABEL: Record<InspectorJobStatus, string> = { done: '성공', partial: '일부 수집 실패', failed: '실패', running: '실행 중', queued: '대기', cancelled: '중지' };
 export const JOB_TEXT: Record<InspectorJobStatus, string> = {
-  done: 'text-foreground', partial: 'text-status-warning', failed: 'text-status-critical', running: 'text-primary', queued: 'text-muted-foreground',
+  done: 'text-foreground', partial: 'text-status-warning', failed: 'text-status-critical', running: 'text-primary', queued: 'text-muted-foreground', cancelled: 'text-muted-foreground',
 };
 export const TRIGGER_LABEL: Record<InspectorRun['trigger'], string> = { manual: '실행 탭', schedule: '주기', job: '지금 실행' };
 

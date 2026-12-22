@@ -20,6 +20,7 @@ from app.services import command_trace, ssh_session
 from app.services.command_trace import ContextThreadPoolExecutor
 from app.services.node_inspector import script as S
 from app.services.node_inspector import ssh_parse as P
+from app.services.run_control import RunWatch
 
 _log = logging.getLogger(__name__)
 
@@ -86,11 +87,14 @@ def _exec(client, command: str, stdin_text: str, timeout: int) -> tuple[int, str
 
 
 def collect_node(node: str, host: str, creds: SshCreds, script_text: str, *, connect_timeout: int,
-                 exec_timeout: int, want_clock: bool) -> dict[str, Any]:
+                 exec_timeout: int, want_clock: bool, watch: Optional[RunWatch] = None) -> dict[str, Any]:
     """노드 1대 — {node, ok, error, clock, output, stderr, rc, sudo}. 스레드에서 부른다."""
     import paramiko
 
     from app.services.ssh_runner import connect_client
+
+    if watch:
+        watch.check()
 
     where = f"{creds.username}@{host}:{creds.port}"
     res: dict[str, Any] = {"node": node, "host": host, "ok": False, "error": None, "clock": None,
@@ -98,6 +102,8 @@ def collect_node(node: str, host: str, creds: SshCreds, script_text: str, *, con
     client = None
     try:
         client = connect_client(creds.target(host, node), connect_timeout)
+        if watch:
+            watch.attach(client)
         if want_clock:
             command_trace.record("ssh", where, "date +%s%N")
             t0 = time.time()
@@ -171,7 +177,7 @@ def node_facts(res: dict[str, Any], sections: list[dict[str, Any]], defs_by_id: 
 def collect(nodes: dict[str, str], defs: list[dict[str, Any]], creds: SshCreds, cfg: dict[str, Any], *,
             peers: "list[str] | dict[str, list[str]]", log: Callable[[str, str], None],
             on_node: Optional[Callable[[str, dict[str, Any]], None]] = None,
-            keep_raw: bool = False) -> dict[str, dict[str, Any]]:
+            keep_raw: bool = False, watch: Optional[RunWatch] = None) -> dict[str, dict[str, Any]]:
     """``nodes`` = {노드: 접속 주소}. 반환 {노드: {"ssh": {...}, "ssh_errors": {...}} | {"error": 사유}}.
     ``keep_raw`` 면 구간별 원래 출력(앞 4000자)도 ``raw`` 에 싣는다 — 검사 관리의 시험 실행용(저장하지 않음).
     ``peers`` 가 노드별 목록(쌍 검사 표본 ``cross.pair_sample``)이면 ``{peers}`` 만 다른 스크립트를 노드마다 만든다."""
@@ -205,13 +211,15 @@ def collect(nodes: dict[str, str], defs: list[dict[str, Any]], creds: SshCreds, 
         futs = {pool.submit(collect_node, n, host, creds, (scripts.get(n) or script_text) if sections else "",
                             connect_timeout=int(cfg.get("ssh_connect_timeout") or 8),
                             exec_timeout=int(cfg.get("ssh_exec_timeout") or 90),
-                            want_clock=bool(clock_defs)): n for n, host in nodes.items()}
+                            want_clock=bool(clock_defs), watch=watch): n for n, host in nodes.items()}
         for fut in as_completed(futs):
             n = futs[fut]
             try:
                 res = fut.result()
             except Exception as e:  # noqa: BLE001
                 res = {"node": n, "ok": False, "error": f"SSH 수집 오류: {str(e)[:160]}"}
+            if watch:
+                watch.check()  # 중지로 끊긴 접속을 SSH 실패로 남기지 않는다
             if not res.get("ok"):
                 out[n] = {"error": res.get("error") or "SSH 수집 실패"}
             else:

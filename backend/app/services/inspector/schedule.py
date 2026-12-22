@@ -2,7 +2,8 @@
 
 매분 ``dispatch`` 가 때가 된 스케줄마다 실행 기록(``InspectorRun``, ``queued``)을 만들고 Celery 작업에 넘긴다. 워커가
 집지 못한 실행도 이력에 남아야 하므로 큐에 넣기 전에 기록부터 만든다. SSH 접속 정보가 없으면 Bash·Ansible 항목만
-빼고 나머지를 돌리고, 뺀 수를 기록한다. cron 시간대는 ``settings.batch_jobs_timezone``.
+빼고 나머지를 돌리고, 뺀 수를 기록한다. 인스펙터는 클러스터마다 한 번에 하나만 돌아(D-317) 앞 실행이 있으면 JOB 은
+대기로 남아 차례를 기다린다. cron 시간대는 ``settings.batch_jobs_timezone``.
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Session, defer
 from app.config import settings
 from app.models.cluster import Cluster
 from app.models.inspector import InspectorGroup, InspectorRun, InspectorSchedule
+from app.services import run_control
 from app.services.inspector import catalog as CAT
 from app.services.inspector import service as svc
 from app.services.node_inspector.ssh_collect import SshCreds
@@ -28,7 +30,7 @@ DEFAULT_CRON = "15 9,13,18 * * *"
 MIN_INTERVAL_MINUTES = 5
 ACTIVE = ("queued", "running")
 JOB_TRIGGERS = ("schedule", "job")
-STALE_AFTER = timedelta(hours=1)      # Celery 작업 제한(30분)보다 길게 — 넘으면 워커가 죽은 것이다
+MAX_WAIT = timedelta(hours=1)         # 대기가 이보다 길면 작업자가 없거나 앞 실행이 끝나지 않는 것이다
 RECENT = 14
 SEEDED_KEY = "inspector.schedule_seeded"
 
@@ -91,8 +93,20 @@ def enqueue(db: Session, sch: InspectorSchedule, *, trigger: str, requested_by: 
     return run
 
 
+class ClusterBusy(Exception):
+    """같은 클러스터의 앞 실행이 아직 돌고 있다 — 잠시 뒤 다시."""
+
+
 def execute(db: Session, run_id: Any, schedule_id: Any) -> Optional[InspectorRun]:
     """워커 본문. 이미 시작했거나 끝난 실행은 다시 돌리지 않는다."""
+    run = db.get(InspectorRun, run_id)
+    if run is None or run.status != "queued":
+        return None
+    run_control.lock(db, InspectorRun, run.cluster_id)
+    run_control.close_stale(db, InspectorRun, run.cluster_id)
+    if run_control.running(db, InspectorRun, run.cluster_id):
+        db.commit()
+        raise ClusterBusy
     claimed = db.query(InspectorRun).filter(InspectorRun.id == run_id, InspectorRun.status == "queued").update(
         {"status": "running", "started_at": datetime.utcnow()}, synchronize_session=False)
     db.commit()
@@ -102,12 +116,11 @@ def execute(db: Session, run_id: Any, schedule_id: Any) -> Optional[InspectorRun
     try:
         creds = creds_of(sch) if sch else None
     except ValueError:
-        run = db.get(InspectorRun, run_id)
         _fail(run, "저장된 SSH 접속 정보를 풀 수 없음 — 다시 저장하세요.")
         db.commit()
     else:
         run = svc.run_sync(db, run_id, creds, lambda _ev: None)
-    if run.trigger == "schedule":
+    if run.trigger == "schedule" and run.status != "cancelled":
         from app.services.notifier import notify_for_inspector_run
         try:
             notify_for_inspector_run(db, run)
@@ -133,14 +146,21 @@ def _active_run(db: Session, sch: InspectorSchedule) -> Optional[InspectorRun]:
     return _jobs(db, sch).filter(InspectorRun.status.in_(ACTIVE)).first()
 
 
-def reap_stale(db: Session) -> int:
-    """워커·백엔드가 죽어 끝나지 못한 실행을 실패로 닫는다."""
-    rows = db.query(InspectorRun).filter(InspectorRun.status.in_(ACTIVE),
-                                         InspectorRun.started_at < datetime.utcnow() - STALE_AFTER).all()
-    for r in rows:
-        _fail(r, "작업자가 집지 않음" if r.status == "queued" else "실행 중 작업자가 멈춤")
+def cancel(db: Session, run: InspectorRun) -> None:
+    """대기 중이면 바로 접고, 돌고 있으면 실행하는 쪽에 중지를 요청한다."""
+    db.query(InspectorRun).filter(InspectorRun.id == run.id, InspectorRun.status == "queued").update(
+        {"status": "cancelled", "finished_at": datetime.utcnow()}, synchronize_session=False)
+    run_control.request_cancel(db, InspectorRun, run)
+
+
+def reap_stale(db: Session) -> None:
+    """작업자가 죽어 끝나지 못한 실행과 너무 오래 기다린 JOB 을 실패로 닫는다."""
+    for (cid,) in db.query(InspectorRun.cluster_id).filter(InspectorRun.status == "running").distinct().all():
+        run_control.close_stale(db, InspectorRun, cid)
+    for r in db.query(InspectorRun).filter(InspectorRun.status == "queued",
+                                           InspectorRun.started_at < datetime.utcnow() - MAX_WAIT):
+        _fail(r, "1시간 안에 시작하지 못함 — 작업자가 없거나 앞 실행이 끝나지 않음")
     db.commit()
-    return len(rows)
 
 
 def dispatch(db: Session) -> list[str]:

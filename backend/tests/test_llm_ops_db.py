@@ -64,6 +64,31 @@ def _signals():
     ]
 
 
+def test_collect_reads_both_inspectors(db, cluster):
+    from datetime import datetime
+
+    from app.models.inspector import InspectorResult
+    from app.models.node_inspector import NodeInspectRun
+    from app.services.inspector.catalog import ensure_seeded
+
+    ensure_seeded(db)
+    db.add(NodeInspectRun(cluster_id=cluster.id, status="done", started_at=datetime.utcnow(), findings=[
+        {"check_id": "os.thp", "status": "warn", "title": "THP", "message": "always", "nodes": [{"name": "w1"}]},
+        {"check_id": "os.swap", "status": "pass", "title": "swap"}]))
+    for key, status in (("core.kube_system", "fail"), ("os.swap_off", "error"), ("k8s.readyz", "pass")):
+        db.add(InspectorResult(cluster_id=cluster.id, item_key=key, status=status, value=f"{key} 결과",
+                               nodes=[{"name": "x", "value": "False", "status": status}]))
+    db.commit()
+    snap = C.collect(db, cluster, sources=["node", "inspector"])
+    got = {s["group"]: s for s in snap.signals}
+    assert {g: s["severity"] for g, s in got.items()} == {
+        "node:os.thp": "warning", "inspector:core.kube_system": "critical", "inspector:os.swap_off": "warning"}
+    assert snap.counts == {"node": 2, "inspector": 3}
+    step = A.rule_findings([got["inspector:core.kube_system"]], cluster.id)[0]["steps"][0]
+    assert step["kind"] == "check" and step["command"].startswith("kubectl get --raw ")
+    assert "K8S 인스펙터" in C.prompt_block(snap.signals)
+
+
 def _patch_collect(monkeypatch, sigs):
     def fake(db, cluster, **kw):
         snap = C.Snapshot(cluster_id=cluster.id, cluster_name=cluster.name, window_hours=24)

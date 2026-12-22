@@ -16,6 +16,7 @@
 | `work-item-due-reminder` | 08:40 | 업무 마감 알림 — 담당자에게 내일 마감·오늘 마감·지연 전환(어제가 기준일) 개인 알림, `dedupe_key` 로 하루 1회 (`services/work_alarms.run_due_reminders`) |
 | `user-notify-delivery` | 매분 | 개인 알림 외부 발송 — `external_status=pending` 알림을 사용자 설정(즉시/하루 요약·방해 금지)대로 관리자가 지정한 메일·메신저(webhook) 채널로 (`services/user_notify_delivery.deliver_pending`, AppSetting `user_notify.delivery`) |
 | `resource-count-snapshot-dispatcher` | 매분 | 리소스 카운트 스냅샷 디스패치 |
+| `inspector-schedule-dispatcher` | 매분 | K8S 인스펙터 정기 실행 — `inspector_schedules` 의 cron(시간대 `BATCH_JOBS_TIMEZONE`) 평가 → 실행 기록을 `queued` 로 만들고 `run_inspector_job` 에 넘긴다. 같은 클러스터의 앞 실행이 있으면 15초마다 다시 시도, 1시간 안에 시작 못 하면 실패로 닫는다 (`services/inspector/schedule.py`) |
 | `batch-job-dispatcher` | 매분 | 등록된 배치잡 cron 평가·실행 |
 | `cluster-item-dispatcher` | 매시 :00 | 클러스터 아이템 점검 |
 | `weekly-report-dispatcher` | 매분 | 주간보고 자동 생성·Confluence 게시 (AppSetting cron 평가, 기본 금 17:00) |
