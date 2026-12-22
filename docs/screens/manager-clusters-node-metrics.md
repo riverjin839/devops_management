@@ -7,7 +7,7 @@
 >
 > **[2026-12-22] 상태 판정 기록과 알림(D-299).** 「상태」·「알림」 탭과 상태 비율·이벤트·알림 수 메트릭 9개(CM 호스트 메트릭과 같은 이름)를 더했다 — CM 과 같은 것은 모두 91개.
 >
-> **[2026-12-22] containerd·kubelet 설정 변경 알림(D-306).** 「알림」의 규칙 「설정 변경」과 「상태」 기록의 「변경」을 더했다.
+> **[2026-12-22] containerd·kubelet 설정 변경 알림(D-308).** 「알림」의 규칙 「설정 변경」과 「상태」 기록의 「변경」을 더했다.
 
 - **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,HealthTab,MetricsTab,SourcesTab,AlertsTab,SettingsTab,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)
 - **목적 / UX**: 노드 값을 보고, 그 값이 **어떤 명령의 어느 숫자에서 어떤 식으로** 나왔는지 따라가고, 관리자는 그 자리에서 고치거나 새로 만든다. 정의는 모든 클러스터가 함께 쓴다.
