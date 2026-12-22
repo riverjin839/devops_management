@@ -1,7 +1,7 @@
 // 노드 메트릭 — 정의(읽기 명령·메트릭·설정)와 노드별 값·원문·계산 과정(TanStack Query).
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { nodeMetricsApi } from '@/services/api';
-import type { NodeAlertSettings, NodeMetricInput, NodeMetricSettings, NodeMetricSourceInput } from '@/types';
+import type { NodeAgentDefaults, NodeAlertSettings, NodeMetricInput, NodeMetricSettings, NodeMetricSourceInput } from '@/types';
 
 const ROOT = ['node-metrics'] as const;
 const LIVE_MS = 15_000; // 에이전트 보고 주기(최소 15초)에 맞춘다
@@ -80,6 +80,10 @@ export function useNodeAlertSettings() {
   return useQuery({ queryKey: [...ROOT, 'alerts'], queryFn: async () => (await nodeMetricsApi.alerts()).data });
 }
 
+export function useNodeAgentDefaults() {
+  return useQuery({ queryKey: [...ROOT, 'agent-defaults'], queryFn: async () => (await nodeMetricsApi.agentDefaults()).data });
+}
+
 export function useNodeAgentManifest(clusterId: string) {
   return useQuery({ queryKey: [...ROOT, 'manifest', clusterId], queryFn: async () => (await nodeMetricsApi.manifest(clusterId)).data.yaml });
 }
@@ -98,3 +102,4 @@ export const useResetNodeMetric = () => useWrite((v: Pick<SaveVars, 'kind' | 'ke
 export const useDeleteNodeMetric = () => useWrite((v: Pick<SaveVars, 'kind' | 'key'>) => nodeMetricsApi.remove(v.kind, v.key));
 export const useSaveNodeAlertSettings = () => useWrite((body: NodeAlertSettings) => nodeMetricsApi.saveAlerts(body));
 export const useSaveNodeMetricSettings = () => useWrite((body: Partial<NodeMetricSettings>) => nodeMetricsApi.saveSettings(body));
+export const useSaveNodeAgentDefaults = () => useWrite((body: NodeAgentDefaults) => nodeMetricsApi.saveAgentDefaults(body));
