@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ViewModeBar, DoubleScrollX, ConfirmDialog, useToast, EmptyState, PageHeader, Skeleton } from '@/components/common';
@@ -132,9 +133,7 @@ function DraggableSortHeader({
       ref={setNodeRef}
       data-col={colKey}
       style={style}
-      className={`relative py-1.5 text-left font-medium text-muted-foreground whitespace-nowrap select-none bg-muted/30 group last:overflow-hidden ${
-        meta.tightRight ? 'pl-4 pr-1' : 'px-4'
-      }`}
+      className={cn(SHEET_TH, 'relative select-none group last:overflow-hidden', meta.tightRight ? 'pl-4 pr-1' : 'px-4')}
     >
       <span className={`inline-flex items-center gap-1 ${meta.headerAlign === 'center' ? 'w-full justify-center' : ''}`}>
         <button
@@ -985,8 +984,8 @@ export function WorkItemBoardPage() {
                         }}
                       >
                         <SortableContext items={visibleCols} strategy={horizontalListSortingStrategy}>
-                          <tr className="border-b border-border bg-muted/30">
-                            <th><span className="sr-only">정렬</span></th>
+                          <tr>
+                            <th className={cn(SHEET_TH, 'px-0')}><span className="sr-only">정렬</span></th>
                             {visibleCols.map((k) => (
                               <DraggableSortHeader
                                 key={k}

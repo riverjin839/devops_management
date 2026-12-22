@@ -1,4 +1,5 @@
 // 버전 — 저장할 때마다 남는 스펙(차트당 최근 100개). 불러오면 편집 중 내용이 그 버전으로 바뀌고, 저장하면 새 버전이 된다.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import type { ChartMakerVersion, ChartMakerVersionItem } from '@/types';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -44,11 +45,11 @@ export function ChartVersionsDialog({ open, chartId, currentVersion, versions, o
           <div className="max-h-[50vh] overflow-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">버전</th>
-                  <th className="px-3 py-2 font-medium">메모</th>
-                  <th className="px-3 py-2 font-medium">저장</th>
-                  <th className="px-3 py-2" aria-label="행 동작" />
+                <tr>
+                  <th className={SHEET_TH}>버전</th>
+                  <th className={SHEET_TH}>메모</th>
+                  <th className={SHEET_TH}>저장</th>
+                  <th className={SHEET_TH} aria-label="행 동작" />
                 </tr>
               </thead>
               <tbody>

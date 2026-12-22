@@ -1,4 +1,5 @@
 // 운영 점검 리포트 본문 — 요약(LLM)·권장 조치(LLM)·집계 표(코드 집계)·MD 내보내기.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Download } from 'lucide-react';
 import { downloadBlob } from '@/lib/download';
 import { cn, formatApiError } from '@/lib/utils';
@@ -61,11 +62,11 @@ export function ReportView({ report }: { report: LlmOpsReport }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-1 pr-2 font-normal">클러스터</th><th className="py-1 pr-2 font-normal">상태</th>
-                  <th className="py-1 pr-2 text-right font-normal">심각</th><th className="py-1 pr-2 text-right font-normal">경고</th>
-                  <th className="py-1 pr-2 text-right font-normal">신규</th><th className="py-1 pr-2 text-right font-normal">해결</th>
-                  <th className="py-1 text-right font-normal">이월</th>
+                <tr>
+                  <th className={cn(SHEET_TH, 'pl-0 pr-2')}>클러스터</th><th className={cn(SHEET_TH, 'pl-0 pr-2')}>상태</th>
+                  <th className={cn(SHEET_TH, 'pl-0 pr-2 text-right')}>심각</th><th className={cn(SHEET_TH, 'pl-0 pr-2 text-right')}>경고</th>
+                  <th className={cn(SHEET_TH, 'pl-0 pr-2 text-right')}>신규</th><th className={cn(SHEET_TH, 'pl-0 pr-2 text-right')}>해결</th>
+                  <th className={cn(SHEET_TH, 'px-0 text-right')}>이월</th>
                 </tr>
               </thead>
               <tbody>

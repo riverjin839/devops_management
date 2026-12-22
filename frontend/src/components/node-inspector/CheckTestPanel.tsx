@@ -1,5 +1,6 @@
 // 검사 시험 실행 — 검사 1개를 노드 1대(노드 간 검사는 비교할 노드 전부)에 돌려 본다. 저장하지 않는다.
 // 저장 전 편집 내용(draft)으로 시험할 수 있다. 결과는 아래 표, 오류는 토스트.
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useRef, useState } from 'react';
 import { FlaskConical, Square } from 'lucide-react';
 import { InfoHint } from '@/components/common';
@@ -97,9 +98,9 @@ export function CheckTestPanel({ clusterId, checkId, draft, isSsh, isCross, node
           {result.finding.rule && <p className="text-xs text-muted-foreground">기준: {result.finding.rule}</p>}
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-muted-foreground">
-                <th scope="col" className="py-1 pr-2 font-normal">노드</th>
-                <th scope="col" className="py-1 font-normal">읽은 값</th>
+              <tr>
+                <th scope="col" className={cn(SHEET_TH, 'pl-0 pr-2')}>노드</th>
+                <th scope="col" className={cn(SHEET_TH, 'px-0')}>읽은 값</th>
               </tr>
             </thead>
             <tbody>

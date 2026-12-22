@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Users, User, Search, X, ClipboardList, ListTodo, Mail, Hash, ChevronDown, ChevronUp, Copy } from 'lucide-react';
@@ -479,37 +480,11 @@ export function MemberBoardPage() {
               className={cn(fieldClass, 'w-full h-8 pl-8 pr-3 text-sm')}
             />
           </div>
-          <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-            {(['all', 'active', 'withOpen'] as MemberFilter[]).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
-                  filter === f
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {f === 'all' ? '전체 멤버' : f === 'active' ? '업무 있음' : '미완료 있음'}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={filter} onChange={setFilter} label="멤버 필터" size="md"
+            options={[['all', '전체 멤버'], ['active', '업무 있음'], ['withOpen', '미완료 있음']] as const} />
           {/* 기간 필터 — 그 주에 진행/완료된 업무만 */}
-          <div className="flex items-center bg-secondary/60 rounded-lg p-[3px] gap-px">
-            {(['all', 'thisWeek', 'lastWeek'] as Period[]).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-xl transition-colors ${
-                  period === p
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {PERIOD_LABEL[p]}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={period} onChange={setPeriod} label="기간" size="md"
+            options={(['all', 'thisWeek', 'lastWeek'] as const).map((p) => [p, PERIOD_LABEL[p]] as const)} />
           {range && (
             <span className="text-xs font-mono text-muted-foreground">{fmtRange(range)}</span>
           )}

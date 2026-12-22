@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, Save, Loader2, Layers, ChevronDown, Palette, X } from 'lucide-react';
 import type { OperationLevelItem } from '@/types';
@@ -233,17 +234,17 @@ export function OperationLevelsManager() {
 
       <div className="border border-border rounded-xl overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="bg-muted/30 text-left">
-            <tr className="text-xs font-medium text-muted-foreground">
-              <th className="px-2 py-1.5 w-8"><span className="sr-only">순서</span></th>
-              <th className="px-2 py-1.5">표시 라벨</th>
-              <th className="px-2 py-1.5 w-24">약칭</th>
-              <th className="px-2 py-1.5">value (식별자)</th>
-              <th className="px-2 py-1.5">색상</th>
-              <th className="px-2 py-1.5 w-24">이모지</th>
-              <th className="px-2 py-1.5 w-20">보호</th>
-              <th className="px-2 py-1.5">미리보기</th>
-              <th className="px-2 py-1.5 w-10"><span className="sr-only">작업</span></th>
+          <thead>
+            <tr>
+              <th className={cn(SHEET_TH, 'px-2 w-8')}><span className="sr-only">순서</span></th>
+              <th className={cn(SHEET_TH, 'px-2')}>표시 라벨</th>
+              <th className={cn(SHEET_TH, 'px-2 w-24')}>약칭</th>
+              <th className={cn(SHEET_TH, 'px-2')}>value (식별자)</th>
+              <th className={cn(SHEET_TH, 'px-2')}>색상</th>
+              <th className={cn(SHEET_TH, 'px-2 w-24')}>이모지</th>
+              <th className={cn(SHEET_TH, 'px-2 w-20')}>보호</th>
+              <th className={cn(SHEET_TH, 'px-2')}>미리보기</th>
+              <th className={cn(SHEET_TH, 'px-2 w-10')}><span className="sr-only">작업</span></th>
             </tr>
           </thead>
           <tbody>

@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useMemo, useState } from 'react';
 import { EmptyState } from '@/components/common';
 import { MacCard } from '@/components/ui/MacCard';
@@ -47,16 +49,16 @@ export function NodeImagesTable({ nodes, searchQuery, onDistribute }: Props) {
   return (
     <MacCard bodyPadding="p-0" className="overflow-hidden">
       <table className="w-full text-sm">
-        <thead className="bg-muted/20">
+        <thead>
           <tr>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-8">
+            <th className={cn(SHEET_TH, 'px-4 w-8')}>
               <span className="sr-only">펼치기</span>
             </th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-64">노드</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-32">역할</th>
-            <th className="text-left px-4 py-3 font-semibold text-foreground w-24">상태</th>
-            <th className="text-right px-4 py-3 font-semibold text-foreground w-24">이미지 수</th>
-            <th className="text-right px-4 py-3 font-semibold text-foreground w-32">총 용량</th>
+            <th className={cn(SHEET_TH, 'px-4 w-64')}>노드</th>
+            <th className={cn(SHEET_TH, 'px-4 w-32')}>역할</th>
+            <th className={cn(SHEET_TH, 'px-4 w-24')}>상태</th>
+            <th className={cn(SHEET_TH, 'text-right px-4 w-24')}>이미지 수</th>
+            <th className={cn(SHEET_TH, 'text-right px-4 w-32')}>총 용량</th>
           </tr>
         </thead>
         <tbody>
@@ -149,10 +151,10 @@ function ImageList({ images, onDistribute }: { images: NodeImagesInfo['images'];
     <div className="px-12 py-3">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-muted-foreground">
-            <th className="text-left py-1.5 font-medium">이미지</th>
-            <th className="text-right py-1.5 font-medium w-32">크기</th>
-            {onDistribute && <th className="text-right py-1.5 font-medium w-24">배포</th>}
+          <tr>
+            <th className={cn(SHEET_TH, 'px-0')}>이미지</th>
+            <th className={cn(SHEET_TH, 'px-0 text-right w-32')}>크기</th>
+            {onDistribute && <th className={cn(SHEET_TH, 'px-0 text-right w-24')}>배포</th>}
           </tr>
         </thead>
         <tbody>

@@ -1,6 +1,8 @@
 // 검사 결과 표 — CM Inspect Hosts 처럼 「상태 | 결과」 2열(D3~D6). 통과 행도 결과 문장으로 남고, 검사 ID 는 문장 hover.
 // 경고·실패 행: 배경 강조 + 해당 노드 + 인라인 조치 명령 1줄 + 「자세히 보기」(기준·노드별 근거·전체 조치·명령 복사).
 // 결과 문장은 서버가 만든다(보고서와 같은 문장) — 여기서 문구를 조립하지 않는다.
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, Copy } from 'lucide-react';
 import { EmptyState } from '@/components/common';
@@ -45,8 +47,8 @@ function Detail({ f }: { f: InspectFinding }) {
       )}
       {f.evidence.length > 0 && (
         <table className="w-full max-w-2xl text-left">
-          <thead className="text-foreground font-semibold">
-            <tr><th className="py-0.5 pr-3 font-normal">노드</th><th className="py-0.5 pr-3 font-normal">값</th><th className="py-0.5 font-normal">판정</th></tr>
+          <thead>
+            <tr><th className={cn(SHEET_TH, 'pl-0 pr-3')}>노드</th><th className={cn(SHEET_TH, 'pl-0 pr-3')}>값</th><th className={cn(SHEET_TH, 'px-0')}>판정</th></tr>
           </thead>
           <tbody>
             {f.evidence.map((e, i) => (
@@ -119,8 +121,8 @@ export function ValidationsTable({ findings, problemsOnly }: { findings: Inspect
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         <table className="w-full text-left">
-          <thead className="sticky top-0 bg-card text-xs text-foreground font-semibold">
-            <tr><th className="w-14 whitespace-nowrap py-1.5 pl-3 pr-2 font-medium">상태</th><th className="py-1.5 pr-3 font-medium">결과</th></tr>
+          <thead className="sticky top-0 bg-card">
+            <tr><th className={cn(SHEET_TH, 'w-14 pl-3 pr-2')}>상태</th><th className={cn(SHEET_TH, 'pl-0 pr-3')}>결과</th></tr>
           </thead>
           <tbody>
             {rows.map((f) => <Row key={f.checkId} f={f} />)}

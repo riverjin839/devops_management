@@ -1,7 +1,8 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
 import type { WorkItem } from '@/types';
-import { stripHtml, formatApiError } from '@/lib/utils';
+import { stripHtml, formatApiError, cn } from '@/lib/utils';
 import { useUpdateWorkItem } from '@/hooks/useWorkItems';
 import { useToast } from '@/components/common';
 import { JiraIssueChip } from './JiraIssueChip';
@@ -316,15 +317,15 @@ export function WorkItemEpicView({ items, onItemClick, ...menuProps }: WorkItemE
     <div className="overflow-x-auto">
       <table className="w-full text-sm" style={{ minWidth: '940px' }}>
         <thead>
-          <tr className="border-b border-border bg-muted/30">
-            <th className="px-4 py-1.5 text-left font-semibold text-foreground whitespace-nowrap">작업</th>
-            <th className="px-4 py-1.5 text-left font-semibold text-foreground whitespace-nowrap">DL</th>
-            <th className="px-4 py-1.5 text-left font-semibold text-foreground whitespace-nowrap">WIKI</th>
-            <th className="px-4 py-1.5 text-left font-semibold text-foreground whitespace-nowrap">상태</th>
-            <th className="px-4 py-1.5 text-left font-semibold text-foreground whitespace-nowrap">담당자</th>
-            <th className="px-4 py-1.5 text-left font-semibold text-foreground whitespace-nowrap">우선순위</th>
-            <th className="px-4 py-1.5 text-left font-semibold text-foreground whitespace-nowrap">마감일</th>
-            <th className="px-4 py-1.5 text-center font-semibold text-foreground whitespace-nowrap">변경</th>
+          <tr>
+            <th className={cn(SHEET_TH, 'px-4')}>작업</th>
+            <th className={cn(SHEET_TH, 'px-4')}>DL</th>
+            <th className={cn(SHEET_TH, 'px-4')}>WIKI</th>
+            <th className={cn(SHEET_TH, 'px-4')}>상태</th>
+            <th className={cn(SHEET_TH, 'px-4')}>담당자</th>
+            <th className={cn(SHEET_TH, 'px-4')}>우선순위</th>
+            <th className={cn(SHEET_TH, 'px-4')}>마감일</th>
+            <th className={cn(SHEET_TH, 'px-4 text-center')}>변경</th>
           </tr>
         </thead>
         <tbody>

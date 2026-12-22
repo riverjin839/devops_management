@@ -4,6 +4,7 @@
  * 로그인 성공/실패, 사용자 CRUD, 역할 변경, 클러스터/플레이북 등 위험 작업 기록 표시.
  * 멀티테넌시 5단계 — 각 행의 귀속 테넌트를 보여주고 테넌트로 거를 수 있다(테넌트가 있을 때만).
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw, Search } from 'lucide-react';
@@ -262,16 +263,16 @@ export function AuditLogManager() {
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="border-b border-border text-left">
+          <thead>
             <tr>
-              <th className="py-2 pr-3 font-medium whitespace-nowrap">시각</th>
-              <th className="py-2 pr-3 font-medium">사용자</th>
-              <th className="py-2 pr-3 font-medium">액션</th>
-              <th className="py-2 pr-3 font-medium">대상</th>
-              <th className="py-2 pr-3 font-medium">테넌트</th>
-              <th className="py-2 pr-3 font-medium">상태</th>
-              <th className="py-2 pr-3 font-medium">IP</th>
-              <th className="py-2 pr-3 font-medium">상세</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>시각</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>사용자</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>액션</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>대상</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>테넌트</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>상태</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>IP</th>
+              <th className={cn(SHEET_TH, 'pl-0 pr-3')}>상세</th>
             </tr>
           </thead>
           <tbody>

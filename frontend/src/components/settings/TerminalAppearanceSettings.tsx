@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Save, Plus, Trash2, RotateCcw, Megaphone, Monitor } from 'lucide-react';
 import {
@@ -21,7 +22,6 @@ import {
 import type {
   TerminalAppearance,
   TerminalEnv,
-  TerminalMode,
   TerminalPalette,
   TerminalProfile,
   TerminalTemplate,
@@ -189,19 +189,8 @@ export function TerminalAppearanceSettings() {
         {/* 적용 기준 */}
         <div>
           <p className="text-xs text-muted-foreground mb-1">적용 기준</p>
-          <div className="inline-flex items-center bg-secondary/60 rounded-xl p-[2px] gap-px text-sm">
-            {(['auto', 'dev', 'ops'] as TerminalMode[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => setDraft((d) => ({ ...d, mode: m }))}
-                className={`px-3 py-1 rounded font-medium transition-colors ${
-                  draft.mode === m ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {m === 'auto' ? '자동 (클러스터 운영등급)' : m === 'dev' ? '항상 개발' : '항상 운영'}
-              </button>
-            ))}
-          </div>
+          <SegTabs value={draft.mode} onChange={(m) => setDraft((d) => ({ ...d, mode: m }))} label="적용 기준" size="md"
+            options={[['auto', '자동 (클러스터 운영등급)'], ['dev', '항상 개발'], ['ops', '항상 운영']] as const} />
         </div>
 
         {/* 프로파일 2종 */}

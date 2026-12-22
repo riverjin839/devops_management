@@ -9,9 +9,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
  * - 옵션의 3번째 요소(선택)는 그 탭의 설명 — 마우스오버·포커스 툴팁으로 보여 준다.
  * - 선택 배경은 버튼마다 그리지 않고 표시자 하나가 선택된 탭으로 미끄러진다(D-268).
  */
-export function SegTabs<T extends string>({ value, onChange, options, label, mode = 'toggle', size = 'sm', className = '', idPrefix }: {
+export function SegTabs<T extends string>({ value, onChange, options, label, labelledBy, mode = 'toggle', size = 'sm', fill = false, disabled = false, className = '', idPrefix }: {
   value: T; onChange: (v: T) => void; options: readonly (readonly [T, ReactNode] | readonly [T, ReactNode, string])[];
-  label: string; mode?: 'tabs' | 'toggle'; size?: 'sm' | 'md'; className?: string;
+  /** 접근성 이름 — 화면에 보이는 라벨 요소가 있으면 대신 `labelledBy` 에 그 id 를 준다. */
+  label?: string; labelledBy?: string; mode?: 'tabs' | 'toggle'; size?: 'sm' | 'md';
+  /** 폼 칸처럼 줄 폭을 채운다 — 선택지가 같은 폭으로 나뉜다. */
+  fill?: boolean; disabled?: boolean; className?: string;
   /** 주면 탭에 `{idPrefix}-tab-{값}` id 와 `aria-controls={idPrefix}-panel-{값}` 를 단다 — 패널이 `aria-labelledby` 로 되짚게. */
   idPrefix?: string;
 }) {
@@ -48,8 +51,8 @@ export function SegTabs<T extends string>({ value, onChange, options, label, mod
   };
   const pad = size === 'md' ? 'px-3 py-1 text-sm' : 'px-2 py-0.5 text-xs';
   return (
-    <div ref={groupRef} role={isTabs ? 'tablist' : 'group'} aria-label={label}
-      className={`relative inline-flex rounded-xl border border-border bg-muted/20 p-0.5 ${className}`}>
+    <div ref={groupRef} role={isTabs ? 'tablist' : 'group'} aria-label={labelledBy ? undefined : label} aria-labelledby={labelledBy}
+      className={`relative ${fill ? 'flex w-full' : 'inline-flex'} rounded-xl border border-border bg-muted/20 p-0.5 ${className}`}>
       {ind && (
         <span aria-hidden data-moving={ind.moving || undefined}
           className="mi-seg-ind absolute top-0.5 bottom-0.5 rounded-lg bg-primary"
@@ -68,9 +71,10 @@ export function SegTabs<T extends string>({ value, onChange, options, label, mod
           'aria-selected': isTabs ? on : undefined,
           'aria-pressed': isTabs ? undefined : on,
           tabIndex: isTabs && !on ? -1 : undefined,
+          disabled,
           onClick: () => onChange(k),
           onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => onKey(e, i),
-          className: `mi-press relative inline-flex items-center gap-1 rounded-lg ${pad} ${on ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`,
+          className: `mi-press relative inline-flex items-center gap-1 rounded-lg disabled:cursor-not-allowed disabled:opacity-50 ${fill ? 'flex-1 justify-center' : ''} ${pad} ${on ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`,
         };
         if (!hint) return <button key={k} {...props}>{l}</button>;
         return (

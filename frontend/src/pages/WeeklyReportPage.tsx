@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Loader2, FileText, Send, Save, RefreshCw, ExternalLink, ArrowUp, ArrowDown, Search, X,
@@ -29,7 +30,7 @@ import { fieldClass } from '@/components/ui/input';
 const inputCls =
   cn(fieldClass, 'w-full h-8 px-3 text-sm disabled:opacity-50');
 
-const th = 'text-left px-2 py-1.5 font-semibold text-foreground whitespace-nowrap select-none';
+const th = cn(SHEET_TH, 'px-2 select-none');
 const td = 'px-2 py-1.5 align-top';
 
 type TabId = 'summary' | 'detail' | 'owner' | 'publish';
@@ -423,7 +424,7 @@ export function WeeklyReportPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border">
+                <tr>
                   <th className={th}>전체 task 수</th><th className={th}>진행중</th>
                   <th className={th}>완료</th><th className={th}>지연</th><th className={th}>비고</th>
                 </tr>

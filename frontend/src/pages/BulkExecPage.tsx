@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useAbortableMutation } from '@/hooks/useAbortableMutation';
@@ -495,22 +496,8 @@ export function BulkExecPage() {
                       <label htmlFor={f('cmd')} className="text-sm text-muted-foreground flex items-center gap-1">
                         <Terminal className="w-3 h-3" aria-hidden /> 명령 / 스크립트
                       </label>
-                      <div className="flex items-center bg-secondary/60 rounded-xl p-[3px] gap-px" role="group" aria-label="스크립트 언어">
-                        {(['bash', 'python'] as const).map((l) => (
-                          <button
-                            key={l}
-                            type="button"
-                            onClick={() => setLanguage(l)}
-                            aria-pressed={language === l}
-                            className={`px-2 py-0.5 text-xs font-medium rounded-xl transition-colors ${
-                              language === l ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                            }`}
-                            title={l === 'python' ? '원격 python3 인터프리터로 실행됩니다' : '원격 기본 셸로 그대로 실행됩니다'}
-                          >
-                            {l}
-                          </button>
-                        ))}
-                      </div>
+                      <SegTabs value={language} onChange={setLanguage} label="스크립트 언어"
+                        options={[['bash', 'bash', '원격 기본 셸로 그대로 실행됩니다'], ['python', 'python', '원격 python3 인터프리터로 실행됩니다']] as const} />
                     </div>
                     <textarea
                       id={f('cmd')}

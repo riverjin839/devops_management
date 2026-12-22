@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useState } from 'react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { Link, useParams } from 'react-router-dom';
@@ -523,13 +524,13 @@ function ApplyTab({ item, cells }: { item: CheckMatrixItem; cells: CheckMatrixIt
       <DoubleScrollX className="border-t border-border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs text-muted-foreground border-b border-border">
-              <th className="px-4 py-2 font-medium">클러스터</th>
-              <th className="px-3 py-2 font-medium">최근 상태</th>
-              <th className="px-3 py-2 font-medium">실행 주기 (cron)</th>
-              <th className="px-3 py-2 font-medium">활성화</th>
-              <th className="px-3 py-2 font-medium">마지막 확인</th>
-              <th className="px-4 py-2 font-medium">작업</th>
+            <tr>
+              <th className={cn(SHEET_TH, 'px-4')}>클러스터</th>
+              <th className={SHEET_TH}>최근 상태</th>
+              <th className={SHEET_TH}>실행 주기 (cron)</th>
+              <th className={SHEET_TH}>활성화</th>
+              <th className={SHEET_TH}>마지막 확인</th>
+              <th className={cn(SHEET_TH, 'px-4')}>작업</th>
             </tr>
           </thead>
           <tbody>

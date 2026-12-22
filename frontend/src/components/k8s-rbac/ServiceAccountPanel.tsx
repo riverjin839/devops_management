@@ -1,4 +1,5 @@
 /** ServiceAccount 목록 — 연결된 권한을 함께 보여주고, kubeconfig 재발급·권한 회수·삭제를 한다. */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { Fragment, useMemo, useState } from 'react';
 import { AlertTriangle, ChevronRight, KeyRound, Search, ShieldCheck, ShieldOff, Trash2, UserPlus } from 'lucide-react';
 import {
@@ -375,11 +376,11 @@ export function ServiceAccountPanel({
           <div className="overflow-x-auto border border-border rounded-xl">
             <table className="w-full min-w-[880px] text-sm">
               <thead>
-                <tr className="bg-secondary">
+                <tr>
                   {['네임스페이스', '이름', '연결된 권한', '생성', ''].map((h, i) => (
                     <th
                       key={h || i}
-                      className="text-left px-3 py-2 text-xs font-semibold text-muted-foreground whitespace-nowrap"
+                      className={SHEET_TH}
                     >
                       {h || <span className="sr-only">작업</span>}
                     </th>

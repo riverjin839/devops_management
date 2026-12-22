@@ -1,6 +1,8 @@
 // 클러스터 요약 카드 — 노드/NS/파드 수 + 할당·사용 효율 + 가용/낭비.
 // 카드 프레임(MacCard)은 항상 렌더하고 내부만 로딩/실패/집계중/데이터로 교체한다 —
 // 통째로 다른 컴포넌트로 바꾸면 폴링마다 높이가 달라져 화면이 흔들린다.
+import { cn } from '@/lib/utils';
+import { SHEET_TH } from '@/components/ui/sheet';
 import { AlertTriangle, Cpu, Layers, PackageOpen, RefreshCw, Server, TrendingDown, type LucideIcon } from 'lucide-react';
 import { MacCard } from '@/components/ui/MacCard';
 import { EmptyState, ErrorState, Skeleton, SnapshotProgressCard } from '@/components/common';
@@ -143,9 +145,9 @@ export function SummarySection({ clusterId }: { clusterId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground">
+              <tr>
                 {cols.map((c) => (
-                  <th key={c.key} scope="col" className="px-2 py-1.5 font-normal whitespace-nowrap">
+                  <th key={c.key} scope="col" className={cn(SHEET_TH, 'px-2')}>
                     <span className="inline-flex items-center gap-1">
                       {c.icon && <c.icon className="w-3.5 h-3.5" aria-hidden="true" />}
                       {c.label}

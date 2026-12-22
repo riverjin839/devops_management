@@ -526,6 +526,8 @@ MacCard `title` 아래 또 그린 툴바 행(이중 헤더), 같은 모양의 �
 - **Section titles inside MacCard**: 카드 제목을 본문 `<h2>` 로 중복하지 않는다.
 - **탭·토글·스위치**: 내용을 바꾸는 탭과 기준값 토글은 `components/common/SegTabs`(`mode="tabs"` / `"toggle"`),
   켜기/끄기는 `components/common/SwitchToggle`(`role="switch"`, 비활성 사유 `hint`)을 쓴다. 화면마다 밑줄 탭·스위치를 손으로 만들지 않는다.
+  폼 칸의 선택(인증 방식·실행 방식·언어)도 `SegTabs` — 보이는 라벨이 있으면 `labelledBy`, 줄 폭을 채우면 `fill`, 잠금은 `disabled`.
+  SSH 인증 방식 선택지는 `common/sshAuthOptions` `SSH_AUTH_OPTIONS`. 선택 칸을 `bg-background shadow-sm` 로 직접 그리면 ESLint `SEG_RE` 가 막는다(D-301).
 - **타이포 (P2)**: 본문 기본 굵기 400(`body`), 라벨 500, 제목 600. 글자 크기는 `text-xs`/`text-sm` 두 단계가 **화면 밀도 설정**(`compact` 12/14 · **기본 13/14.5** · `comfortable` 14/16px, `<html data-density>` → `--fs-xs`/`--fs-sm`, `stores/densityStore.ts`)을 따른다 — 8~11px 임의 크기 금지(lint). 흐린 보조 글자(자리표시자·빈 값 대시·핸들)는 `text-muted-foreground/NN` 대신 **`text-faint`**(muted 80%, 모든 테마 3:1 이상) — 투명도 변형은 lint 로 막는다. 식별자(노드·Pod·네임스페이스 이름)는 끝이 다르므로 `truncate` 대신 `common/MiddleTruncate`(가운데 말줄임, 끝 12자 유지)를 쓴다; 그 밖의 잘린 글자는 `useTruncateTitle` 이 hover 시 전체 값을 `title` 로 채운다.
   보조 글자는 `text-muted-foreground` 를 투명도 없이 쓴다(`/50~90` 은 라이트에서 2~3:1). 장식용
   아이콘·구분선만 `/20~40` 허용, 입력 안내는 `placeholder:` 변형. 둘 다 ESLint(`TYPO_RE`)가 error 로 막는다.
@@ -1165,6 +1167,9 @@ D-117~D-134)에서 원자는 지켜지는데 화면이 "AI 가 만든 템플릿"
 `MacCard` 는 화면 영역을 나누는 틀(한 영역 1장, 안은 시트)과 상세 화면의 키=값 블록에만 쓴다. 진행률은 막대 대신 `n/m` 열, 비교는 매트릭스 시트(정상 칸 비움).
 **공용 시트 상수(D-267)** — 표 머리글·칸 클래스는 `components/ui/sheet.ts` 하나가 원천이다. 파일마다 `const TH/TD` 를 새로 적지 않는다
 (`scripts/ui/check_sheets.py` 가 CI 에서 막는다. 예외는 스크립트 `ALLOWED` 에 사유와 함께).
+머리글 칸은 `className={SHEET_TH}`, 열마다 다른 것(폭·정렬·`relative`·가로 여백)만 `cn(SHEET_TH, 'w-24 text-right')` 로 덧붙인다 —
+`<th className="…">` 를 직접 조립하거나 `thead`·`tr` 에 바탕색·글자색을 주지 않는다(D-300, 같은 스크립트가 인라인 `<th>` 도 검사).
+가로 여백은 아래 칸과 글자 시작이 맞도록 칸 쪽 값(`px-2`·`px-4`)을 그대로 덧붙인다. `sticky` 머리글은 `thead` 에 `sticky top-0 bg-card`(반투명 머리글 아래 행이 비치지 않게).
 
 | 상수 | 클래스 | 쓰임 |
 |---|---|---|

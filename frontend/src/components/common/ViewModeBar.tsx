@@ -1,3 +1,4 @@
+import { SegTabs } from '@/components/common/SegTabs';
 import React, { useState, useRef, useEffect } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useTableViewStore, TS, TableStyleConfig } from '@/stores/tableViewStore';
@@ -28,31 +29,17 @@ function StyleRow({ label, children }: { label: string; children: React.ReactNod
 }
 
 function PillGroup({
+  label,
   options,
   value,
   onChange,
 }: {
+  label: string;
   options: { value: string; label: string }[];
   value: string;
   onChange: (v: string) => void;
 }) {
-  return (
-    <div className="flex items-center rounded-xl bg-secondary/70 p-0.5 gap-px">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          onClick={() => onChange(o.value)}
-          className={`px-2 py-[3px] text-xs font-medium rounded transition-colors duration-100 leading-none ${
-            value === o.value
-              ? 'bg-background text-foreground shadow-sm'
-              : 'text-muted-foreground hover:text-muted-foreground'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
+  return <SegTabs value={value} onChange={onChange} label={label} options={options.map((o) => [o.value, o.label] as const)} />;
 }
 
 function MiniToggle({
@@ -103,6 +90,7 @@ function StylePanel({ style, patchStyle }: {
     <div className="px-3 py-3 space-y-2.5">
       <StyleRow label="크기">
         <PillGroup
+          label="크기"
           options={[{ value: 'xs', label: 'XS' }, { value: 'sm', label: 'SM' }, { value: 'base', label: 'MD' }]}
           value={style.fontSize}
           onChange={(v) => patchStyle({ fontSize: v as TableStyleConfig['fontSize'] })}
@@ -111,6 +99,7 @@ function StylePanel({ style, patchStyle }: {
 
       <StyleRow label="밀도">
         <PillGroup
+          label="밀도"
           options={[
             { value: 'compact',     label: '좁게' },
             { value: 'normal',      label: '보통' },
@@ -123,6 +112,7 @@ function StylePanel({ style, patchStyle }: {
 
       <StyleRow label="선">
         <PillGroup
+          label="선"
           options={[
             { value: 'none',   label: '없음' },
             { value: 'light',  label: '얇게' },
@@ -189,23 +179,8 @@ export function ViewModeBar({
   return (
     <div className={`flex items-center gap-1 ${className}`}>
       {/* ── Segmented view toggle ── */}
-      <div className="flex items-center bg-secondary rounded-lg p-[3px] gap-px">
-        {modes.map((mode) => (
-          <button
-            key={mode.id}
-            onClick={() => onChange(mode.id)}
-            title={mode.label}
-            className={`flex items-center gap-1.5 px-2.5 py-[5px] text-sm font-medium rounded-xl transition-colors duration-150 whitespace-nowrap ${
-              active === mode.id
-                ? 'bg-background text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {mode.icon}
-            <span>{mode.label}</span>
-          </button>
-        ))}
-      </div>
+      <SegTabs value={active} onChange={onChange} label="보기 방식" size="md"
+        options={modes.map((mode) => [mode.id, <>{mode.icon}<span>{mode.label}</span></>] as const)} />
 
       {/* ── Style panel trigger ── */}
       {showStylePanel && (

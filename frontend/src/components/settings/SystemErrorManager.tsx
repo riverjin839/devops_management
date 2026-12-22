@@ -5,6 +5,7 @@
  * 한 행을 펼치면 스택(LogViewer)과, 같은 요청이 남긴 감사 기록을 함께 보여준다.
  * 파드 로그는 재시작하면 사라지므로, 어디서 왜 실패했는지는 여기가 원천이다(보존 30일).
  */
+import { SHEET_TH } from '@/components/ui/sheet';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, RefreshCw, Search } from 'lucide-react';
@@ -111,15 +112,15 @@ export function SystemErrorManager() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-foreground text-left font-semibold">
-              <tr className="border-b border-border">
-                <th className="py-1.5 pr-2 w-6" aria-label="펼치기" />
-                <th className="py-1.5 pr-2">시각</th>
-                <th className="py-1.5 pr-2">상태</th>
-                <th className="py-1.5 pr-2">요청</th>
-                <th className="py-1.5 pr-2">오류</th>
-                <th className="py-1.5 pr-2">사용자</th>
-                <th className="py-1.5 pr-2">파드·버전</th>
+            <thead>
+              <tr>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2 w-6')} aria-label="펼치기" />
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>시각</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>상태</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>요청</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>오류</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>사용자</th>
+                <th className={cn(SHEET_TH, 'pl-0 pr-2')}>파드·버전</th>
               </tr>
             </thead>
             <tbody>

@@ -1,3 +1,4 @@
+import { SHEET_TH } from '@/components/ui/sheet';
 import { type ReactNode, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -349,17 +350,17 @@ export function DocumentsPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                <th className="px-4 py-2.5 font-medium">제목</th>
-                <th className="px-3 py-2.5 font-medium">종류</th>
-                <th className="px-3 py-2.5 font-medium">위치</th>
-                <th className="px-3 py-2.5 font-medium" title="문서는 유형, 그 밖의 종류는 분류">유형</th>
-                <th className="px-3 py-2.5 font-medium">서비스</th>
-                <th className="px-3 py-2.5 font-medium">상태</th>
-                <th className="px-3 py-2.5 font-medium">작성자</th>
-                <th className="px-3 py-2.5 font-medium">출처</th>
-                <th className="px-3 py-2.5 font-medium">수정일</th>
-                <th className="px-3 py-2.5" aria-label="행 동작" />
+              <tr>
+                <th className={cn(SHEET_TH, 'px-4')}>제목</th>
+                <th className={SHEET_TH}>종류</th>
+                <th className={SHEET_TH}>위치</th>
+                <th className={SHEET_TH} title="문서는 유형, 그 밖의 종류는 분류">유형</th>
+                <th className={SHEET_TH}>서비스</th>
+                <th className={SHEET_TH}>상태</th>
+                <th className={SHEET_TH}>작성자</th>
+                <th className={SHEET_TH}>출처</th>
+                <th className={SHEET_TH}>수정일</th>
+                <th className={SHEET_TH} aria-label="행 동작" />
               </tr>
             </thead>
             <tbody>
