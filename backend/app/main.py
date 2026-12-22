@@ -1525,6 +1525,10 @@ def _run_migrations():
     if "node_param_agents" in inspector.get_table_names():
         _safe_create_index("ix_node_param_agents_last_seen", "node_param_agents", "(last_seen_at)")
         _safe_add_column("node_param_agents", "critical_count", "INTEGER NOT NULL DEFAULT 0")
+        _safe_add_column("node_param_agents", "file_errors", "JSONB")
+    if "node_health_events" in inspector.get_table_names():
+        _safe_add_column("node_health_events", "pending", "BOOLEAN NOT NULL DEFAULT FALSE")
+        _safe_create_index("ix_node_health_events_pending", "node_health_events", "(cluster_id) WHERE pending")
     # 노드 메트릭 3차 — 메트릭별 알림 여부와 연속으로 기준을 넘은 목록(노드 상태 판정 입력).
     if "node_metric_defs" in inspector.get_table_names():
         _safe_add_column("node_metric_defs", "alert", "BOOLEAN NOT NULL DEFAULT TRUE")
@@ -2895,7 +2899,7 @@ install_logging()  # 앱 로그 줄마다 [req=요청ID] — services/request_co
 app = FastAPI(
     title=settings.app_name,
     description="DevOps K8s Daily Monitoring Dashboard API",
-    version="2.16.1",
+    version="2.17.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -3147,7 +3151,7 @@ app.include_router(cluster_access_grants_router, prefix="/api/v1", dependencies=
 def root():
     return {
         "name": settings.app_name,
-        "version": "2.16.1",
+        "version": "2.17.0",
         "status": "running"
     }
 

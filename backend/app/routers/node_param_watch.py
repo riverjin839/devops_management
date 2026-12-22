@@ -122,9 +122,10 @@ def agent_report(
     from app.services.node_metrics import service as metric_svc
 
     try:
+        defs = metric_svc.definitions(db)
         if body.metrics is not None:
-            out["metrics"] = metric_svc.ingest(db, cluster.id, body.node, body.metrics)
-        out["metric_sources"] = metric_svc.agent_sources(db)
+            out["metrics"] = metric_svc.ingest(db, defs, cluster.id, body.node, body.metrics)
+        out["metric_sources"] = metric_svc.agent_sources(defs)
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         logger.warning("노드 메트릭 보고 처리 실패 (%s/%s): %s", body.cluster, body.node, exc)

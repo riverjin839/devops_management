@@ -6,12 +6,14 @@
 > K8S 노드에서 자주 보는 값 9개를 노드 에이전트로 모은다. 
 >
 > **[2026-12-22] 상태 판정 기록과 알림(D-299).** 「상태」·「알림」 탭과 상태 비율·이벤트·알림 수 메트릭 9개(CM 호스트 메트릭과 같은 이름)를 더했다 — CM 과 같은 것은 모두 91개.
+>
+> **[2026-12-22] containerd·kubelet 설정 변경 알림(D-308).** 「알림」의 규칙 「설정 변경」과 「상태」 기록의 「변경」을 더했다.
 
 - **파일**: `frontend/src/pages/NodeMetricsPage.tsx` (+ `components/node-metrics/{StatusTab,HealthTab,MetricsTab,SourcesTab,AlertsTab,SettingsTab,EditorBar,ProcessSteps,RawText,MetricTrend}.tsx`, `metricFormat.ts`, `hooks/useNodeMetrics.ts`)
 - **목적 / UX**: 노드 값을 보고, 그 값이 **어떤 명령의 어느 숫자에서 어떤 식으로** 나왔는지 따라가고, 관리자는 그 자리에서 고치거나 새로 만든다. 정의는 모든 클러스터가 함께 쓴다.
 - **UI 구성** (`SegTabs` 6개, `?scope=`):
   - **현황**: 좌 노드 시트(표에 보이는 메트릭 · 문제 · 보고 — 기준을 넘은 노드 먼저, 메트릭 없는 노드 뒤) / 우 고른 노드의 메트릭 전부(영역별). 디스크·NIC 처럼 대상이 5개 이상이면 접힌 행에는 나쁜 순으로 3개만 보인다. 메트릭을 누르면 대상 전부와 추이(Recharts, 기준선, 값이 큰 8개, 「차트」 = 같은 메트릭의 노드별 차트를 차트메이커에서 열기)와 과정(명령 → 원문 → 꺼낸 값(지금·직전) → 계산 → 결과 → 노드 셸 확인 명령)이 펼쳐진다.
-  - **상태**: 좌 노드 시트(문제 · 시작 · 기록(시간대 막대) · 정상 비율 · 보낸 알림 수, 24시간|7일|30일 — 위험·경고 먼저) / 우 문제 기록(발생·악화·완화·복구, 종 표시 = 알림을 보냄). 노드를 고르면 그 노드의 지금 문제와 기록만 보이고, 메트릭 문제를 누르면 현황의 과정으로 간다. 판정이 3분 넘게 멈추면 위에 사유가 보인다.
+  - **상태**: 좌 노드 시트(문제 · 시작 · 기록(시간대 막대) · 정상 비율 · 보낸 알림 수, 24시간|7일|30일 — 위험·경고 먼저) / 우 기록(발생·악화·완화·복구와 설정 변경, 종 표시 = 알림을 보냄). 노드를 고르면 그 노드의 지금 문제와 기록만 보이고, 메트릭 문제를 누르면 현황의 과정으로 간다. 판정이 3분 넘게 멈추거나 설정 파일을 읽지 못한 노드가 있으면 위에 사유가 보인다.
   - **메트릭**: 좌 정의 시트(명령 · 계산 · 단위 · 기준, 검색·영역) / 우 편집기. 원문의 숫자를 누르면 꺼낼 값에 들어가고, 「줄마다」를 켜면 원문의 줄마다 값이 하나씩 나온다(NIC마다 한 줄). 고치는 동안 고른 노드의 마지막 원문으로 계산한 결과가 버튼 위에 보인다. 추가 · 복제 · 기본값 · 삭제(추가한 것만) · 수집 끄기 · 노드 표 열 · 알림(기준을 넘으면 노드 상태에 넣을지).
   - **명령**: 에이전트가 읽는 명령 시트 / 편집기(쓸 수 있는 명령 예시, 마지막 원문, 쓰는 메트릭). 새 명령은 메트릭을 만들기 전에도 다음 보고부터 읽는다.
   - **알림**: 보내기(처음에는 꺼짐 — 기록만) · 받는 역할 · 연속(회) · 묶기(대) · 규칙 시트(켜기·경고·위험). 「내 채널」은 알림 화면의 메일·메신저 선택으로 간다.
@@ -20,7 +22,7 @@
 - **URL 상태**: `?scope=`(status|health|metrics|sources|alerts|settings) · `hours`(24|168|720) · `node` · `metric` · `source`(`__new__` = 새로 만들기).
 - **Backend**: `routers/node_metrics.py` → `services/node_metrics/`. `GET /node-metrics/definitions` · `POST|PUT|DELETE /node-metrics/{metrics|sources}/{key}` · `POST …/{key}/reset` · `PUT /node-metrics/settings`(감사 `node_metrics.*`) ·
   `GET /node-metrics/clusters/{id}/nodes[/{node}[/history|/raw|/process]]` · `POST …/{node}/process`(저장 전 정의 시험).
-  상태: `services/node_health/`(`settings` 규칙 · `observe` K8S 노드 목록 · `judge` 판정·알림 · `view` 조회) — `GET /node-metrics/clusters/{id}/health?hours=` · `GET …/health/events?node=&before=&limit=` · `GET|PUT /node-metrics/alerts`(감사 `node_metrics.alerts.update`).
+  상태: `services/node_health/`(`settings` 규칙 · `observe` K8S 노드 목록 · `config_change` 설정 변경 기록 · `judge` 판정·알림 · `view` 조회) — `GET /node-metrics/clusters/{id}/health?hours=` · `GET …/health/events?node=&before=&limit=` · `GET|PUT /node-metrics/alerts`(감사 `node_metrics.alerts.update`).
   beat `node-health-judge`(30초)·`node-health-observe-dispatcher`(매분). 모델 `node_health_clusters`·`node_health_states`·`node_health_spans`·`node_health_events`. 설정 AppSetting `node_health.settings`.
   수신은 `POST /node-params/agent/report` 의 `metrics`, 응답 `metric_sources` 가 읽을 목록이다. 모델 `node_metric_sources`·`node_metric_defs`(설정)·`node_metric_states`(최근 원문)·`node_metric_samples`(이력). 설정 AppSetting `node_metrics.settings`.
 - **핵심 기능**:
@@ -30,6 +32,9 @@
   - 계산식은 꺼낸 값과 사칙연산, `rate`·`delta`(직전 보고와 비교)·`abs`·`min`·`max`·`round`. 재부팅·명령 변경 뒤 첫 보고는 비교하지 않는다.
   - 메트릭 기준은 보고가 연속 N회 넘어야 문제로, N회 내려가야 복구로 본다. 새 자료가 없는 규칙(K8S 를 못 읽음, 에이전트 무응답 중의 메트릭)은 앞 판정을 지킨다.
   - 알림은 등급마다 한 번, 악화하면 다시, 풀리면 복구를 보낸다. 유지보수 중에는 기록만 하고, 끝난 뒤에도 문제가 남아 있으면 그때 보낸다. PEP 가 5분 넘게 멈췄던 구간은 「미확인」으로 두고 무응답으로 세지 않는다.
+  - 설정 변경은 에이전트가 읽은 파일(기본 `/etc/containerd/config.toml`·`/var/lib/kubelet/config.yaml`, 경로는 서비스 구성의 적용 설정)을 직전 내용과 비교해 바뀐 항목을 모두 센다.
+    파일이 저장되면 보고 주기를 기다리지 않고 바로 보낸다. 노드 상태는 바꾸지 않고 기록과 알림만 남긴다. PEP 가 적용한 변경은 「PEP 적용」으로 기록만 하고, 알림이 꺼져 있거나 유지보수 중이던 때의 변경은 나중에 보내지 않는다.
+    비밀번호·토큰은 값 없이 「바뀜」으로만 적는다. containerd `imports` 로 불러오는 파일, `certs.d`, kubelet 실행 인자와 drop-in 은 보지 않는다.
   - 감지까지는 보고 주기 × 횟수 + 최대 30초 — 무응답 경고 기본값(3회)은 주기 15초면 약 1분, 60초면 약 3분 30초.
   - `pep health <N>h` 는 에이전트가 아니라 PEP 서버가 판정 기록에서 읽는 명령이다. 이 메트릭은 노드 상태를 다시 정하지 않는다. 에이전트 2.2.0 미만인 노드는 값이 없다(상태 탭은 보인다).
 - **요청사항 (수정 요청)**:

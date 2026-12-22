@@ -30,7 +30,7 @@ export function HealthTab({ clusterId, node, hours, onNode, onHours, onMetric, o
   const alertsOff = useNodeAlertSettings().data?.alertsEnabled === false;
   if (q.isLoading) return <LoadingState />;
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
-  const { nodes, k8sError, checkedAt } = q.data;
+  const { nodes, k8sError, checkedAt, unreadConfigs } = q.data;
   if (!nodes.length) return <EmptyState title="판정한 노드 없음" description="노드 에이전트가 보고하면 30초 안에 판정을 시작합니다." />;
   const current = nodes.find((n) => n.node === node);
   const count = (s: NodeHealthState) => nodes.filter((n) => n.state === s).length;
@@ -52,6 +52,11 @@ export function HealthTab({ clusterId, node, hours, onNode, onHours, onMetric, o
       )} rootClassName="flex min-h-0 min-w-0 flex-col" bodyPadding="p-0" className="min-h-0 flex-1 overflow-auto">
         {stalled && <p role="alert" className="px-3 py-1.5 text-sm text-status-warning">판정이 멈췄습니다 — Celery beat·worker 를 확인하세요{checkedAt && ` (마지막 ${stamp(checkedAt)})`}</p>}
         {k8sError && <p role="alert" className="px-3 py-1.5 text-sm text-status-warning">{k8sError}</p>}
+        {unreadConfigs.length > 0 && (
+          <p role="alert" className="px-3 py-1.5 text-sm text-status-warning" title={unreadConfigs.map((u) => `${u.node} ${u.detail}`).join('\n')}>
+            설정 변경을 볼 수 없는 노드 {unreadConfigs.length}대 — {unreadConfigs[0].node} {unreadConfigs[0].detail}
+          </p>
+        )}
         <table className={TABLE}>
           <thead><tr>
             <th className={SHEET_TH}>노드</th><th className={SHEET_TH}>문제</th><th className={SHEET_TH}>시작</th>
@@ -104,7 +109,7 @@ function Timeline({ n, range }: { n: NodeHealthNode; range: NodeHealthOverview }
   );
 }
 
-const KIND_LABEL: Record<NodeHealthEvent['kind'], string> = { opened: '발생', raised: '악화', eased: '완화', closed: '복구' };
+const KIND_LABEL: Record<NodeHealthEvent['kind'], string> = { opened: '발생', raised: '악화', eased: '완화', closed: '복구', changed: '변경' };
 
 function EventPanel({ clusterId, node, onAll, onMetric }: {
   clusterId: string; node: NodeHealthNode | undefined; onAll: () => void; onMetric: (node: string, metric: string) => void;

@@ -1,4 +1,5 @@
 """노드 상태 판정 — 규칙·연속 판정, 구간·기록, 알림(묶음·중복·유지보수·복구), K8S 목록, API(실제 DB)."""
+import hashlib
 import os
 import uuid
 from datetime import datetime, timedelta
@@ -289,7 +290,7 @@ def test_metric_issue_reaches_state_and_health_metrics_do_not(db, cluster):
         svc.save_metric(db, "load_1", {**svc.metric_dict(db.get(NodeMetricDef, "load_1")), "warn": 5, "crit": 10}, "t", create=False)
 
         def report(n, load):
-            svc.ingest(db, cluster.id, "w1", {"boot_sec": 100 + n * 60, "sources": {
+            svc.ingest(db, svc.definitions(db), cluster.id, "w1", {"boot_sec": 100 + n * 60, "sources": {
                 "loadavg": {"rev": rev, "items": [{"target": "", "raw": f"{load} 1 1 1/2 3\n"}]}}})
             return [(i["key"], i["level"]) for i in db.query(NodeMetricState).filter_by(cluster_id=cluster.id).one().issues]
 
@@ -303,7 +304,7 @@ def test_metric_issue_reaches_state_and_health_metrics_do_not(db, cluster):
         p = V.overview(db, cluster.id, 1)["nodes"][0]["problems"][0]
         assert (p["rule"], p["metric"], p["detail"]) == ("metric", "load_1", "7")
         # 판정 기록이 생긴 뒤 보고에는 PEP 가 읽은 원문이 들어간다 — 에이전트에는 시키지 않는다
-        assert "health" not in {s["key"] for s in svc.agent_sources(db)}
+        assert "health" not in {s["key"] for s in svc.agent_sources(svc.definitions(db))}
         db.execute(__import__("sqlalchemy").text("UPDATE node_health_spans SET started_at = started_at - interval '1 hour'"))
         report(9, 7)
         values = {i["key"]: i["values"] for i in svc.node_detail(db, cluster.id, "w1")["items"]}
@@ -358,3 +359,161 @@ def test_api(db, cluster):
         assert c.get(f"/api/v1/node-metrics/clusters/{cluster.id}/health/events").json() == {"more": False, "items": []}
     finally:
         app.dependency_overrides.pop(get_current_user, None)
+
+
+# ── containerd·kubelet 설정 변경 ─────────────────────────────────────────────
+
+CTD = '''version = 2
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]
+SystemdCgroup = %s
+[plugins."io.containerd.grpc.v1.cri".registry.configs."r.example.com".auth]
+password = "%s"
+'''
+KUBELET = "kind: KubeletConfiguration\nmaxPods: %s\nevictionHard:\n  memory.available: 100Mi\n"
+
+
+def files(db, cluster, node, path=None, **content):
+    from app.services.service_config import watch as W
+    return W.ingest_agent_files(db, cluster, node, None, {k: {"path": path or f"/etc/{k}", "content": v} for k, v in content.items()})
+
+
+def details(db, cluster):
+    return [e["detail"] for e in reversed(V.events(db, cluster.id, None, None, 100)["items"])]
+
+
+def test_config_change_is_recorded_and_alerted_once(db, cluster, people):
+    from app.models.user_notification import UserNotification
+    alerts_on(db)
+    agents(db, cluster, "w1")
+    files(db, cluster, "w1", containerd=CTD % ("true", "old"), kubelet=KUBELET % 110)   # 처음 받은 내용은 변경이 아니다
+    run(db, cluster, 0, 0, report=["w1"])
+    assert log(db, cluster) == []
+    files(db, cluster, "w1", containerd=CTD % ("false", "n3w"), kubelet=KUBELET % 250)
+    run(db, cluster, 30, 90, report=["w1"])
+    assert state(db, cluster, "w1") == "good"                                            # 상태는 그대로
+    assert log(db, cluster) == [("w1", "changed", "warning", "config", True)] * 2
+    assert sorted(details(db, cluster)) == ["maxPods 110 → 250", "options.SystemdCgroup true → false · auth.password 바뀜"]
+    rows = db.query(UserNotification).filter(UserNotification.recipient_user_id == str(people["admin"].id)).all()
+    assert sorted(r.title for r in rows) == [f"[경고] {cluster.name} w1 {s} 설정 변경" for s in ("containerd", "kubelet")]
+    assert not any("n3w" in r.body or "old" in r.body for r in rows)
+    files(db, cluster, "w1", kubelet=KUBELET % 250)                                      # 에이전트가 다시 떠서 같은 내용을 보냄
+    run(db, cluster, 120, 120, report=["w1"])
+    assert len(log(db, cluster)) == 2
+
+
+def test_same_config_change_on_many_nodes_is_one_alert(db, cluster, people):
+    alerts_on(db)
+    names = ["w1", "w2", "w3"]
+    agents(db, cluster, *names)
+    for pods in (110, 250):
+        for n in names:
+            files(db, cluster, n, kubelet=KUBELET % pods)
+    run(db, cluster, 0, 30, report=names)
+    assert inbox(db, people["admin"]) == [f"[경고] {cluster.name} 노드 3대 kubelet 설정 변경"]
+
+
+def test_config_change_is_only_recorded_while_muted(db, cluster, people):
+    from app.models.maintenance_window import MaintenanceWindow
+    agents(db, cluster, "w1", "w2")
+    files(db, cluster, "w1", kubelet=KUBELET % 110)
+    files(db, cluster, "w2", kubelet=KUBELET % 110)
+    files(db, cluster, "w1", kubelet=KUBELET % 120)
+    run(db, cluster, 0, 0, report=["w1", "w2"])          # 보내기 꺼짐
+    alerts_on(db)
+    db.add(MaintenanceWindow(cluster_id=cluster.id, scope="node", target="w2", reason="교체", starts_at=at(0), ends_at=at(60)))
+    db.commit()
+    files(db, cluster, "w2", kubelet=KUBELET % 120)
+    run(db, cluster, 30, 120, report=["w1", "w2"])       # 켜거나 유지보수가 끝난 뒤에 지난 변경을 보내지 않는다
+    assert log(db, cluster) == [("w1", "changed", "warning", "config", False), ("w2", "changed", "warning", "config", False)]
+    assert inbox(db, people["admin"]) == []
+
+
+def test_config_alert_is_retried(db, cluster, people, monkeypatch):
+    import app.services.user_notify as N
+    alerts_on(db)
+    agents(db, cluster, "w1")
+    for pods in (110, 120):
+        files(db, cluster, "w1", kubelet=KUBELET % pods)
+    with monkeypatch.context() as m:
+        m.setattr(N, "notify_broadcast", lambda *a, **k: 1 / 0)
+        run(db, cluster, 0, 0, report=["w1"])
+    assert log(db, cluster) == [("w1", "changed", "warning", "config", False)]
+    run(db, cluster, 30, 60, report=["w1"])
+    assert log(db, cluster) == [("w1", "changed", "warning", "config", True)] and len(inbox(db, people["admin"])) == 1
+
+
+def test_config_change_by_pep_is_not_alerted(db, cluster, people):
+    from app.models.service_config import ServiceConfigApplyRun
+    alerts_on(db)
+    agents(db, cluster, "w1", "w2")
+    for n in ("w1", "w2"):
+        files(db, cluster, n, kubelet=KUBELET % 110)
+    change = [{"key": "maxPods", "new": "250"}]
+    now = datetime.utcnow()
+    db.add_all([
+        ServiceConfigApplyRun(cluster_id=cluster.id, service="kubelet", version_no=2, status="succeeded", targets=[{"node": "w1", "host": "w1"}],
+                              changes=change, started_at=now - timedelta(minutes=2), finished_at=now - timedelta(minutes=1)),
+        ServiceConfigApplyRun(cluster_id=cluster.id, service="kubelet", version_no=1, status="succeeded", targets=[{"node": "w2", "host": "w2"}],
+                              changes=change, started_at=now - timedelta(hours=2), finished_at=now - timedelta(hours=1)),
+    ])
+    db.commit()
+    for n in ("w1", "w2"):
+        files(db, cluster, n, kubelet=KUBELET % 250)
+    run(db, cluster, 0, 30, report=["w1", "w2"])
+    assert log(db, cluster) == [("w1", "changed", "info", "config", False), ("w2", "changed", "warning", "config", True)]
+    assert details(db, cluster) == ["PEP 적용 · maxPods 110 → 250", "maxPods 110 → 250"]
+
+
+def test_config_change_ignores_other_sources_paths_and_broken_files(db, cluster):
+    from app.services.service_config import watch as W
+    agents(db, cluster, "w1")
+    files(db, cluster, "w1", containerd=CTD % ("true", "p"), kubelet=KUBELET % 110)
+    # SSH 수집은 기본값까지 펼친 dump — 견주지 않는다
+    W.store_and_watch(db, cluster, "containerd_config:w1", "runtime", "2", {"source": "ssh", "flat": {"version": "2", "oom_score": "0"}},
+                      datetime.utcnow(), "ssh")
+    db.commit()
+    files(db, cluster, "w1", containerd=CTD % ("true", "p"))
+    files(db, cluster, "w1", path="/etc/other", kubelet=KUBELET % 120)
+    assert log(db, cluster) == []
+
+    out = files(db, cluster, "w1", path="/etc/other", containerd="", kubelet="maxPods: [")
+    assert len(out["errors"]) == 2 and log(db, cluster) == []
+    unread = V.overview(db, cluster.id, 1)["unread_configs"]
+    assert [u["node"] for u in unread] == ["w1"] and "containerd: 해석 실패" in unread[0]["detail"]
+    W.ingest_agent_files(db, cluster, "w1", None, {"containerd": {"sha256": "x"}, "kubelet": {"error": "PermissionDenied"}})
+    assert "containerd: 해석 실패" in V.overview(db, cluster.id, 1)["unread_configs"][0]["detail"]   # 내용이 다시 올 때까지 남는다
+    files(db, cluster, "w1", path="/etc/other", containerd=CTD % ("true", "p"), kubelet=KUBELET % 120)
+    assert V.overview(db, cluster.id, 1)["unread_configs"] == [] and log(db, cluster) == []
+
+
+def test_unread_config_clears_when_file_returns_unchanged(db, cluster):
+    from app.services.service_config import watch as W
+    agents(db, cluster, "w1")
+    text = KUBELET % 110
+    files(db, cluster, "w1", kubelet=text)
+    for report, unread in (({"error": "PermissionDenied"}, 1), ({"sha256": "other"}, 1),
+                           ({"sha256": hashlib.sha256(text.encode()).hexdigest()}, 0)):   # 이미 보낸 내용이면 에이전트는 해시만 보낸다
+        W.ingest_agent_files(db, cluster, "w1", None, {"kubelet": {"path": "/etc/kubelet", **report}})
+        assert len(V.overview(db, cluster.id, 1)["unread_configs"]) == unread
+
+
+def test_config_rule_threshold_and_off(db, cluster):
+    agents(db, cluster, "w1")
+    files(db, cluster, "w1", kubelet=KUBELET % 110)
+    cfg = S.get_settings(db)
+    S.set_settings(db, {**cfg, "rules": {**cfg["rules"], "config": {"enabled": True, "warn": 2, "crit": 3}}})
+    files(db, cluster, "w1", kubelet=KUBELET % 120)
+    assert log(db, cluster) == []
+    files(db, cluster, "w1", kubelet="kind: KubeletConfiguration\nmaxPods: 5\ncgroupDriver: systemd\n")
+    assert log(db, cluster) == [("w1", "changed", "critical", "config", False)]
+    S.set_settings(db, {**cfg, "rules": {**cfg["rules"], "config": {"enabled": False, "warn": 1, "crit": None}}})
+    files(db, cluster, "w1", kubelet=KUBELET % 110)
+    assert len(log(db, cluster)) == 1
+
+
+def test_config_detail_is_short():
+    from app.services.node_health.config_change import describe
+    n, text = describe({f"k{i}": "1" for i in range(7)}, {"url": "http://u:p@proxy:3128", "long": "x" * 200})
+    assert n == 9 and text.endswith(" 외 4건") and text.startswith("k0 1 → (없음)")
+    assert describe({}, {"url": "http://u:p@proxy:3128"})[1] == "url (없음) → http://***@proxy:3128"
+    assert len(describe({}, {"long": "x" * 200})[1]) < 80

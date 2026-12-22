@@ -95,7 +95,7 @@ function ServiceCard({ svc }: { svc: DevopsService }) {
 }
 
 // 목업 「main 기준 + 히어로」(2026-12-20) — 히어로 = 제목 · 키워드 한 줄 · 화면 검색 칸(Ctrl/⌘+K 팔레트를 연다).
-// 목업 「DevOps 홈 (main 현재 · 편집용)」 값: 카드 묶음과 공지 줄 736px(D-308 — sm 미만은 옛 크기) · 카드 흰 50% ·
+// 목업 「DevOps 홈 (main 현재 · 편집용)」 값: 카드 묶음과 공지 줄 736px(D-309 — sm 미만은 옛 크기) · 카드 흰 50% ·
 // 그림자 절반 · 대표 아이콘 60px(사이드바처럼 선 아이콘) + 오른쪽 아래에 걸친 기능 배지 32px · 뒤 색 번짐(방사형 3개, `lib/landing.ts`).
 export function DevopsHomePage() {
   const openPalette = useCommandPaletteStore((s) => s.setOpen);
