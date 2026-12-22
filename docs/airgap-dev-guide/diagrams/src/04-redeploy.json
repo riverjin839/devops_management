@@ -1,0 +1,23 @@
+{"schema_version":2,"diagram_type":"workflow",
+"meta":{"title":"사내 소스 재배포","locale":"ko","output":"04-redeploy.html","quality_profile":"showcase"},
+"layout":{"mode":"auto"},
+"lanes":[{"id":"dev","label":"개발자"},{"id":"ci","label":"redeploy.sh"},{"id":"k","label":"K8S"}],
+"mainPath":["commit","check","build","push","apply","roll","ok"],
+"nodes":[
+{"id":"commit","lane":"dev","type":"frontend","label":"MR 병합","sublabel":"사내 main"},
+{"id":"check","lane":"ci","type":"security","label":"경계 검사","sublabel":"미커밋 · 중복 태그 차단"},
+{"id":"build","lane":"ci","type":"backend","label":"이미지 빌드","sublabel":"외부 이미지 위에 소스만"},
+{"id":"push","lane":"ci","type":"database","label":"사내 레지스트리","sublabel":"X.Y.Z-int.N"},
+{"id":"apply","lane":"k","type":"cloud","label":"kubectl apply","sublabel":"태그 치환 후 적용"},
+{"id":"roll","lane":"k","type":"cloud","label":"순차 교체 확인","sublabel":"rollout status"},
+{"id":"ok","lane":"k","type":"cloud","label":"배포 완료","sublabel":"이미지 태그 확인"},
+{"id":"back","lane":"dev","type":"security","label":"이전 태그 재배포","sublabel":"SKIP_BUILD=1"}],
+"edges":[
+{"id":"e1","from":"commit","to":"check","label":"리비전 N"},
+{"id":"e2","from":"check","to":"build","label":"통과"},
+{"id":"e3","from":"build","to":"push","label":"push"},
+{"id":"e4","from":"push","to":"apply","label":"배포","variant":"emphasis"},
+{"id":"e5","from":"apply","to":"roll","label":"대기"},
+{"id":"e6","from":"roll","to":"ok","label":"정상"},
+{"id":"e7","from":"roll","to":"back","label":"실패","variant":"security"},
+{"id":"e8","from":"back","to":"apply","label":"롤백","variant":"dashed"}]}

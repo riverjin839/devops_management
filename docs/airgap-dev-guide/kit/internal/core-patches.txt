@@ -1,0 +1,2 @@
+# 사내에서 고친 코어 파일 — 한 줄에 하나. 여기 없는 코어 파일이 바뀌면 check-boundary.sh 가 실패한다.
+frontend/src/App.tsx
