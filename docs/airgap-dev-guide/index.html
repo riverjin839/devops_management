@@ -7,15 +7,15 @@
 <link rel="stylesheet" href="guide.css">
 </head>
 <body class="guide">
-<nav aria-label="목차"><a href="#rules">1. 원칙</a><a href="#arch">2. 아키텍처</a><a href="#boundary">3. 코어와 사내 코드의 경계</a><a href="#setup">4. 처음 한 번 — 반입과 저장소 만들기</a><a href="#setup-export" class=sub>4.1 외부망 PC 에서 묶기</a><a href="#setup-repo" class=sub>4.2 사내 저장소 만들기</a><a href="#setup-guard" class=sub>4.3 유출 차단을 켜고 올리기</a><a href="#setup-image" class=sub>4.4 이미지 올리기</a><a href="#dev">5. 개발 환경</a><a href="#api">6. API 개발</a><a href="#api-model" class=sub>6.1 모델</a><a href="#api-router" class=sub>6.2 라우터</a><a href="#api-auth" class=sub>6.3 권한</a><a href="#api-rule" class=sub>6.4 코드 규칙</a><a href="#api-front" class=sub>6.5 화면</a><a href="#api-celery" class=sub>6.6 예약 작업</a><a href="#api-test" class=sub>6.7 확인하고 MR 올리기</a><a href="#api-list">7. API 목록</a><a href="#deploy">8. K8S 배포</a><a href="#deploy-first" class=sub>8.1 처음 설치</a><a href="#deploy-re" class=sub>8.2 소스를 고친 뒤 재배포</a><a href="#deploy-check" class=sub>8.3 확인</a><a href="#deploy-rollback" class=sub>8.4 백업과 롤백</a><a href="#deploy-trouble" class=sub>8.5 안 될 때</a><a href="#sync">9. 외부 업데이트 반영</a><a href="#sync-do" class=sub>9.1 순서</a><a href="#sync-fix" class=sub>9.2 걸렸을 때</a><a href="#sync-core" class=sub>9.3 코어를 급히 고쳐야 할 때</a><a href="#sync-proof" class=sub>9.4 실제로 겹치지 않는지 재 본 결과</a><a href="#leak">10. 유출 방지</a><a href="#verified">11. 이 가이드의 검증 범위</a></nav>
+<nav aria-label="목차"><a href="#rules">1. 원칙</a><a href="#arch">2. 아키텍처</a><a href="#boundary">3. 코어와 사내 코드의 경계</a><a href="#setup">4. 처음 한 번 — 반입과 저장소 만들기</a><a href="#setup-export" class=sub>4.1 외부에서 복사해 올 것</a><a href="#setup-repo" class=sub>4.2 사내 저장소 만들기</a><a href="#setup-guard" class=sub>4.3 유출 차단을 켜고 올리기</a><a href="#setup-image" class=sub>4.4 이미지 올리기</a><a href="#setup-adopt" class=sub>4.5 이미 소스를 복사해 개발하고 있었다면</a><a href="#dev">5. 개발 환경</a><a href="#api">6. API 개발</a><a href="#api-model" class=sub>6.1 모델</a><a href="#api-router" class=sub>6.2 라우터</a><a href="#api-auth" class=sub>6.3 권한</a><a href="#api-rule" class=sub>6.4 코드 규칙</a><a href="#api-front" class=sub>6.5 화면</a><a href="#api-celery" class=sub>6.6 예약 작업</a><a href="#api-test" class=sub>6.7 확인하고 MR 올리기</a><a href="#api-list">7. API 목록</a><a href="#deploy">8. K8S 배포</a><a href="#deploy-first" class=sub>8.1 처음 설치</a><a href="#deploy-re" class=sub>8.2 소스를 고친 뒤 재배포</a><a href="#deploy-check" class=sub>8.3 확인</a><a href="#deploy-rollback" class=sub>8.4 백업과 롤백</a><a href="#deploy-trouble" class=sub>8.5 안 될 때</a><a href="#sync">9. 외부 업데이트 반영</a><a href="#sync-do" class=sub>9.1 순서</a><a href="#sync-fix" class=sub>9.2 걸렸을 때</a><a href="#sync-core" class=sub>9.3 코어를 급히 고쳐야 할 때</a><a href="#sync-proof" class=sub>9.4 실제로 겹치지 않는지 재 본 결과</a><a href="#leak">10. 유출 방지</a><a href="#verified">11. 이 가이드의 검증 범위</a></nav>
 <main>
 <h1>PEP 폐쇄망 개발 가이드</h1>
-<p class="meta">기준 버전 v2.11.0 · 대상: 폐쇄망 안에서 PEP 를 추가 개발하고 K8S 에 배포하는 개발자 · <a href="api-reference.html">API 목록</a></p>
+<p class="meta">기준 버전 v2.19.1 · 대상: 폐쇄망 안에서 PEP 를 추가 개발하고 K8S 에 배포하는 개발자 · <a href="api-reference.html">API 목록</a></p>
 
 <h2 id="rules">1. 원칙</h2>
 <ol>
 <li><b>안에서 만든 것은 밖으로 나가지 않는다.</b> 코드뿐 아니라 패치, 로그, 화면 캡처, DB 백업도 같다.</li>
-<li><b>밖의 코드는 릴리스 단위로만 들어온다.</b> 태그 하나를 파일로 묶어 반입하고, 안에서 병합한다.</li>
+<li><b>밖의 코드는 릴리스 단위로만 들어온다.</b> 릴리스 소스를 <b>파일로 복사</b>해 오고, 사내 저장소에 덮어쓰지 않고 병합한다.</li>
 <li><b>사내 코드는 정해진 네 경로에만 둔다.</b> 외부 저장소가 쓰지 않는 경로라서 외부가 업데이트돼도 겹치지 않는다.</li>
 </ol>
 <p>셋째 원칙이 이 문서의 핵심이다. 외부 파일(이하 <b>코어</b>)을 직접 고치면 업데이트 때마다 충돌이 난다. 그래서 코어 수정은 <code>frontend/src/App.tsx</code> 두 줄로 끝내고, 나머지는 전부 바깥에서 덧붙인다.</p>
@@ -86,41 +86,39 @@ exit &quot;$fail&quot;</pre></details>
 <h2 id="setup">4. 처음 한 번 — 반입과 저장소 만들기</h2>
 <p>아래 예시 주소 세 개를 실제 사내 주소로 바꿔 읽는다. Git <code>gitlab.corp.example</code>, 이미지 레지스트리 <code>registry.corp.example</code>, 패키지 저장소 <code>nexus.corp.example</code>.</p>
 
-<h3 id="setup-export">4.1 외부망 PC 에서 묶기</h3>
-<p>필요한 것: git, docker, 디스크 여유 20GB. 방화벽을 연다면 github.com, ghcr.io, pkg-containers.githubusercontent.com, Docker Hub, registry.k8s.io, registry.npmjs.org, pypi.org 이 필요하다. 이 PC 에는 사내 코드를 두지 않는다.</p>
-<figure class="code"><figcaption>외부망 PC<button type="button">복사</button></figcaption><pre>git clone https://github.com/riverjin839/devops_management.git &amp;&amp; cd devops_management
-VER=2.11.1        # 이 가이드가 들어 있는 릴리스 이상
-docs/airgap-dev-guide/kit/internal/scripts/export-release.sh $VER</pre></figure>
-<p><code>release-$VER/</code> 에 소스 번들, 이미지 묶음, 체크섬이 생긴다. 이 폴더를 반입 절차에 따라 안으로 옮긴다.</p>
-<details class="code"><summary>kit/internal/scripts/export-release.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
-# [외부망 PC] 외부 릴리스 한 벌(소스 번들 + 이미지)을 반입용 폴더로 묶는다. 사내 코드는 다루지 않는다.
-#   외부 저장소 clone 안에서:  docs/airgap-dev-guide/kit/internal/scripts/export-release.sh &lt;버전&gt; [사내가 이미 가진 버전]
+<h3 id="setup-export">4.1 외부에서 복사해 올 것</h3>
+<p>두 폴더를 반입한다. 외부망 PC 에는 사내 코드를 두지 않는다.</p>
+<div class="scroll"><table><tr><th>폴더</th><th>만드는 법</th></tr><tr><td><code>devops_management-버전/</code><br>소스</td><td>GitHub Releases 에서 버전을 고르고 <b>Source code (zip)</b> 을 받아 푼다. git 은 없어도 된다</td></tr><tr><td><code>pep-images-버전/</code><br>이미지</td><td>docker 가 있는 PC 에서 아래 명령. 디스크 여유 20GB</td></tr></table></div>
+<figure class="code"><figcaption>외부망 PC — 푼 소스 폴더 안에서<button type="button">복사</button></figcaption><pre>bash docs/airgap-dev-guide/kit/internal/scripts/export-images.sh</pre></figure>
+<ul>
+<li><b>릴리스 소스만</b> 가져온다. <code>main</code> 은 버전 번호가 같아도 내용이 다를 수 있다. 이 방식의 스크립트 <code>import-source.sh</code> 가 들어 있는 릴리스부터 쓴다.</li>
+<li>점(.)으로 시작하는 파일까지 <b>폴더째</b> 복사한다. 복사 중에 실행 권한이나 줄바꿈이 바뀌는 것은 등록할 때 바로잡는다.</li>
+<li>방화벽을 연다면 github.com, codeload.github.com, ghcr.io, pkg-containers.githubusercontent.com, Docker Hub, registry.k8s.io, registry.npmjs.org, pypi.org 이 필요하다.</li>
+</ul>
+<details class="code"><summary>kit/internal/scripts/export-images.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
+# [외부망 PC] 이 소스와 같은 버전의 이미지를 반입용 폴더로 묶는다. 소스 폴더 옆에 pep-images-&lt;버전&gt;/ 이 생긴다.
+#   외부 소스 폴더 안에서:  bash docs/airgap-dev-guide/kit/internal/scripts/export-images.sh
 set -euo pipefail
 KIT=&quot;$(cd &quot;$(dirname &quot;$0&quot;)/../..&quot; &amp;&amp; pwd)&quot;
-cd &quot;$(git rev-parse --show-toplevel)&quot;
-
-VER=&quot;${1:?외부 릴리스 버전을 넣는다 (예: 2.12.0)}&quot;
-PREV=&quot;${2:-}&quot;
-OUT=&quot;release-$VER&quot;
+SRC=&quot;$(cd &quot;$KIT/../../..&quot; &amp;&amp; pwd)&quot;
+VER=&quot;$(sed -nE &#x27;s/^  &quot;version&quot;: &quot;([0-9.]+)&quot;.*/\1/p&#x27; &quot;$SRC/frontend/package.json&quot;)&quot;
+OUT=&quot;$SRC/../pep-images-${VER:?frontend/package.json 에서 버전을 읽지 못했다}&quot;
 CTR=&quot;${CTR_CLI:-docker}&quot;
 PLATFORM=&quot;${PLATFORM:-linux/amd64}&quot;
 ctx=&quot;$(mktemp -d)&quot;; trap &#x27;rm -rf &quot;$ctx&quot;&#x27; EXIT
 mkdir &quot;$OUT&quot;
 
-git fetch origin --tags
-git bundle create &quot;$OUT/source.bundle&quot; &quot;${PREV:+v$PREV..}v$VER&quot;
-
 mapfile -t images &lt; &lt;(grep -vE &#x27;^(#|$)&#x27; &quot;$KIT/internal/images.txt&quot; | sed &quot;s/@UP@/$VER/g&quot; | cut -d&#x27; &#x27; -f1)
 for i in &quot;${images[@]}&quot;; do &quot;$CTR&quot; pull --platform &quot;$PLATFORM&quot; &quot;$i&quot;; done
 
 # 사내 빌드·테스트가 인터넷 없이 되도록 npm 패키지와 pytest 를 담은 이미지를 여기서 만든다.
-git archive &quot;v$VER&quot; frontend/package.json frontend/package-lock.json | tar -x -C &quot;$ctx&quot;
-&quot;$CTR&quot; build --platform &quot;$PLATFORM&quot; -t &quot;pep-build/frontend-deps:$VER&quot; -f &quot;$KIT/internal/docker/frontend-deps.Dockerfile&quot; &quot;$ctx/frontend&quot;
+cp &quot;$SRC&quot;/frontend/package.json &quot;$SRC&quot;/frontend/package-lock.json &quot;$ctx&quot;
+&quot;$CTR&quot; build --platform &quot;$PLATFORM&quot; -t &quot;pep-build/frontend-deps:$VER&quot; -f &quot;$KIT/internal/docker/frontend-deps.Dockerfile&quot; &quot;$ctx&quot;
 &quot;$CTR&quot; build --platform &quot;$PLATFORM&quot; -t &quot;pep-build/backend-test:$VER&quot; -f &quot;$KIT/internal/docker/backend-test.Dockerfile&quot; \
   --build-arg BASE_IMAGE=&quot;$(grep -oE &#x27;^[^ #]+/backend:&#x27; &quot;$KIT/internal/images.txt&quot;)$VER&quot; &quot;$ctx&quot;
 
 &quot;$CTR&quot; save &quot;${images[@]}&quot; &quot;pep-build/frontend-deps:$VER&quot; &quot;pep-build/backend-test:$VER&quot; | gzip &gt; &quot;$OUT/images.tar.gz&quot;
-(cd &quot;$OUT&quot; &amp;&amp; sha256sum source.bundle images.tar.gz &gt; SHA256SUMS)
+(cd &quot;$OUT&quot; &amp;&amp; sha256sum images.tar.gz &gt; SHA256SUMS)
 ls -lh &quot;$OUT&quot;</pre></details>
 <details class="code"><summary>kit/internal/images.txt<button type="button">복사</button></summary><pre># 반입할 이미지 — &lt;외부 이름&gt; &lt;사내 레지스트리 안의 이름&gt;.  @UP@ 는 외부 릴리스 버전으로 바뀐다.
 # 외부 업데이트로 배포 정의에 새 이미지가 생기면 check-boundary.sh 가 여기 없다고 알려 준다.
@@ -140,11 +138,11 @@ registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.12.0 kube-state-metrics
 # ghcr.io/riverjin839/devops_management/ollama-qwen2.5-coder:7b pep/ollama-qwen2.5-coder:7b</pre></details>
 
 <h3 id="setup-repo">4.2 사내 저장소 만들기</h3>
-<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=2.11.1; MEDIA=/media/release-$VER
-(cd $MEDIA &amp;&amp; sha256sum -c SHA256SUMS)
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=X.Y.Z                                   # 복사해 온 버전
+SRC=/data/import/devops_management-$VER     # 복사해 온 소스 폴더
 
 git init -b main pep &amp;&amp; cd pep
-git fetch --no-tags $MEDIA/source.bundle &quot;refs/tags/v$VER:refs/tags/upstream/v$VER&quot;
+bash $SRC/docs/airgap-dev-guide/kit/internal/scripts/import-source.sh $SRC
 git reset --hard upstream/v$VER
 
 # 사내 경로 추가
@@ -162,7 +160,44 @@ grep -rl &#x27;corp\.example&#x27; internal backend/internal deploy/internal | x
   -e &#x27;s/registry\.corp\.example/&lt;사내 레지스트리&gt;/g&#x27; \
   -e &#x27;s/gitlab\.corp\.example/&lt;사내 Git&gt;/g&#x27; \
   -e &#x27;s/nexus\.corp\.example/&lt;사내 Nexus&gt;/g&#x27;</pre></figure>
-<p>외부 태그는 <code>upstream/v…</code> 이름으로 받는다. 사내 태그와 섞이지 않고, 어느 외부 버전 위에 있는지 항상 비교할 수 있다.</p>
+<p><code>import-source.sh</code> 는 복사한 폴더를 <code>upstream/v…</code> 태그로 기록한다. 다음 버전의 태그가 이 태그에 이어지므로, 외부의 git 이력 없이도 <b>외부가 바꾼 부분만</b> 골라 병합할 수 있다. 어느 외부 버전 위에 있는지도 항상 비교된다.</p>
+<details class="code"><summary>kit/internal/scripts/import-source.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
+# [사내망] 복사해 온 외부 소스 폴더를 upstream/v&lt;버전&gt; 태그로 등록한다. 현재 브랜치와 작업 파일은 건드리지 않는다.
+#   사내 저장소 안에서:  bash internal/scripts/import-source.sh &lt;복사해 온 소스 폴더&gt;
+# 태그가 앞 버전에 이어지므로 외부 .git 없이도 병합할 때 외부가 바꾼 부분만 들어온다.
+set -euo pipefail
+SRC=&quot;$(cd &quot;${1:?복사해 온 소스 폴더를 넣는다}&quot; &amp;&amp; pwd)&quot;
+cd &quot;$(git rev-parse --show-toplevel)&quot;
+[ &quot;$SRC&quot; != &quot;$PWD&quot; ] || { echo &quot;사내 저장소에 덮어쓰지 말고 다른 폴더에 복사한 뒤 그 폴더를 넣는다&quot; &gt;&amp;2; exit 1; }
+
+for d in backend/app frontend/src deploy/k8s/base docs scripts frontend/package.json CHANGELOG.md .gitattributes; do
+  [ -e &quot;$SRC/$d&quot; ] || { echo &quot;복사가 덜 됐다: $d 가 없다&quot; &gt;&amp;2; exit 1; }
+done
+VER=&quot;$(sed -nE &#x27;s/^  &quot;version&quot;: &quot;([0-9.]+)&quot;.*/\1/p&#x27; &quot;$SRC/frontend/package.json&quot;)&quot;
+TAG=&quot;upstream/v${VER:?frontend/package.json 에서 버전을 읽지 못했다}&quot;
+PREV=&quot;$(git for-each-ref --count=1 --sort=-v:refname --format=&#x27;%(refname:strip=2)&#x27; &#x27;refs/tags/upstream/v*&#x27;)&quot;
+if [ -n &quot;$PREV&quot; ] &amp;&amp; [ &quot;$(printf &#x27;%s\n&#x27; &quot;$PREV&quot; &quot;$TAG&quot; | sort -V | tail -1)&quot; = &quot;$PREV&quot; ]; then
+  echo &quot;$TAG 는 이미 등록된 $PREV 보다 새 버전이 아니다&quot; &gt;&amp;2; exit 1
+fi
+
+GIT_DIR=&quot;$(git rev-parse --absolute-git-dir)&quot;
+tmp=&quot;$(mktemp -d)&quot;; trap &#x27;rm -rf &quot;$tmp&quot;&#x27; EXIT
+export GIT_DIR GIT_WORK_TREE=&quot;$SRC&quot; GIT_INDEX_FILE=&quot;$tmp/index&quot;
+cd &quot;$SRC&quot;
+git -c core.fileMode=false -c core.safecrlf=false add -A -f -- . \
+  &#x27;:(exclude,glob)**/node_modules/**&#x27; &#x27;:(exclude,glob)**/__pycache__/**&#x27; &#x27;:(exclude,glob)**/.venv/**&#x27; \
+  &#x27;:(exclude,glob)**/dist/**&#x27; &#x27;:(exclude,glob)**/.env&#x27;
+# 압축 파일이나 Windows 를 거치면 실행 권한이 사라진다 — 복사 경로와 무관하게 늘 같은 결과가 되도록 #! 줄로 정한다.
+git ls-files -z | while IFS= read -r -d &#x27;&#x27; f; do
+  head=&quot;&quot;; IFS= read -r -n2 head &lt;&quot;$f&quot; 2&gt;/dev/null || true
+  [ &quot;$head&quot; != &#x27;#!&#x27; ] || printf &#x27;%s\0&#x27; &quot;$f&quot;
+done | git update-index -z --chmod=+x --stdin
+
+commit=&quot;$(git commit-tree &quot;$(git write-tree)&quot; ${PREV:+-p &quot;$PREV&quot;} -m &quot;외부 v$VER 소스&quot;)&quot;
+git tag &quot;$TAG&quot; &quot;$commit&quot;
+echo &quot;등록 완료: $TAG (파일 $(git ls-files | wc -l)개)&quot;
+[ -z &quot;$PREV&quot; ] || { echo &quot;$PREV 와 비교:&quot;; git diff --shortstat &quot;$PREV&quot; &quot;$TAG&quot;
+  echo &quot;외부에서 없어진 파일 $(git diff --name-only --no-renames --diff-filter=D &quot;$PREV&quot; &quot;$TAG&quot; | wc -l)개 — 예상보다 많으면 복사가 덜 된 것이다&quot;; }</pre></details>
 
 <h3 id="setup-guard">4.3 유출 차단을 켜고 올리기</h3>
 <figure class="code"><figcaption>사내 개발 PC (개발자마다 한 번)<button type="button">복사</button></figcaption><pre>git config --global url.&quot;file:///push-disabled/&quot;.pushInsteadOf &quot;https://github.com/&quot;
@@ -177,11 +212,11 @@ git push -u origin main &amp;&amp; git push origin upstream/v$VER</pre></figure>
 
 <h3 id="setup-image">4.4 이미지 올리기</h3>
 <figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>docker login registry.corp.example
-internal/scripts/import-release.sh $VER $MEDIA</pre></figure>
+internal/scripts/import-images.sh $VER /data/import/pep-images-$VER</pre></figure>
 <p>GitLab 이면 Settings ▸ CI/CD ▸ General pipelines ▸ CI/CD configuration file 을 <code>internal/ci/.gitlab-ci.yml</code> 로 바꾼다. MR 마다 경계 검사와 테스트가 돈다.</p>
-<details class="code"><summary>kit/internal/scripts/import-release.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
-# [사내망] 반입한 폴더를 검증하고 소스는 upstream/v&lt;버전&gt; 태그로, 이미지는 사내 레지스트리로 올린다. 현재 브랜치는 건드리지 않는다.
-#   사용: internal/scripts/import-release.sh &lt;버전&gt; &lt;반입 폴더&gt;
+<details class="code"><summary>kit/internal/scripts/import-images.sh<button type="button">복사</button></summary><pre>#!/usr/bin/env bash
+# [사내망] 반입한 이미지 폴더를 검증하고 사내 레지스트리로 올린다.
+#   사용: internal/scripts/import-images.sh &lt;버전&gt; &lt;pep-images-버전 폴더&gt;
 set -euo pipefail
 VER=&quot;${1:?버전}&quot;; DIR=&quot;$(cd &quot;${2:?반입 폴더}&quot; &amp;&amp; pwd)&quot;
 cd &quot;$(git rev-parse --show-toplevel)&quot;
@@ -189,8 +224,6 @@ REGISTRY=&quot;${REGISTRY:-registry.corp.example}&quot;
 CTR=&quot;${CTR_CLI:-docker}&quot;
 
 (cd &quot;$DIR&quot; &amp;&amp; sha256sum -c SHA256SUMS)
-git bundle verify &quot;$DIR/source.bundle&quot;
-git fetch --no-tags &quot;$DIR/source.bundle&quot; &quot;refs/tags/v$VER:refs/tags/upstream/v$VER&quot;
 
 &quot;$CTR&quot; load -i &quot;$DIR/images.tar.gz&quot;
 {
@@ -201,7 +234,7 @@ git fetch --no-tags &quot;$DIR/source.bundle&quot; &quot;refs/tags/v$VER:refs/ta
   &quot;$CTR&quot; tag &quot;$src&quot; &quot;$REGISTRY/$dst&quot;
   &quot;$CTR&quot; push &quot;$REGISTRY/$dst&quot; &lt;/dev/null
 done
-echo &quot;반입 완료: upstream/v$VER&quot;</pre></details>
+echo &quot;이미지 올리기 완료: $VER&quot;</pre></details>
 <details class="code"><summary>kit/internal/ci/.gitlab-ci.yml<button type="button">복사</button></summary><pre># GitLab ▸ Settings ▸ CI/CD ▸ General ▸ CI/CD configuration file = internal/ci/.gitlab-ci.yml
 stages: [boundary, test]
 
@@ -245,6 +278,27 @@ frontend:
     - npm run lint
     - npx tsc --noEmit
     - npm run build</pre></details>
+
+<h3 id="setup-adopt">4.5 이미 소스를 복사해 개발하고 있었다면</h3>
+<p>저장소를 새로 만들지 않아도 된다. <b>처음 복사했던 버전</b>의 소스를 한 번 더 구해 기준으로 기록하면, 그 뒤로는 9장대로 병합할 수 있다. 버전은 <code>frontend/package.json</code> 에 있다.</p>
+<figure class="code"><figcaption>사내 개발 PC — 쓰던 저장소 안에서<button type="button">복사</button></figcaption><pre>OLD=2.11.1; NEW=X.Y.Z       # 처음 복사했던 버전, 스크립트가 들어 있는 새 버전
+SRC=/data/import/devops_management
+REG=$SRC-$NEW/docs/airgap-dev-guide/kit/internal/scripts/import-source.sh
+git switch -c adopt/upstream
+bash $REG $SRC-$OLD
+git merge -s ours --no-edit --allow-unrelated-histories upstream/v$OLD     # 파일은 그대로, 기준만 기록
+
+# 복사하면서 사라진 실행 권한과 .gitignore 에 걸려 빠진 파일을 되살린다
+git checkout upstream/v$OLD -- .claude
+EXE=$(git ls-tree -r upstream/v$OLD | sed -n &#x27;s/^100755 .*\t//p&#x27;)
+echo &quot;$EXE&quot; | xargs -d &#x27;\n&#x27; chmod +x
+echo &quot;$EXE&quot; | git update-index --chmod=+x --stdin
+git commit -m &quot;chore: 외부 v$OLD 기준으로 맞춤&quot;
+
+git diff --stat upstream/v$OLD HEAD      # 여기 나오는 것이 사내에서 바꾼 전부다</pre></figure>
+<p>마지막 목록에 코어 파일이 있으면 3장의 네 경로로 옮긴다. 옮길 수 없는 것만 <code>core-patches.txt</code> 에 적는다. 정리해서 커밋했으면 새 버전을 병합하고, <code>VER=$NEW</code> 로 두고 4.2 의 「사내 경로 추가」부터 이어서 한다.</p>
+<figure class="code"><figcaption>사내 개발 PC — 이어서<button type="button">복사</button></figcaption><pre>bash $REG $SRC-$NEW
+git merge --no-ff upstream/v$NEW</pre></figure>
 
 <h2 id="dev">5. 개발 환경</h2>
 <p>반입한 이미지로 띄우고 소스는 마운트한다. pip·npm 설치가 없어 인터넷이 필요 없고, 저장하면 바로 반영된다.</p>
@@ -603,7 +657,7 @@ def test_celery_registered():
 <p><code>test_contract.py</code> 는 외부 업데이트가 사내 코드의 발판을 바꿨는지 알려 주는 시험이다. 사내 코드가 코어 API 를 부르게 되면 <code>CORE_APIS_IN_USE</code> 에 한 줄 더한다.</p>
 
 <h2 id="api-list">7. API 목록</h2>
-<p><a href="api-reference.html"><b>api-reference.html</b></a> — 코어 v2.12.0 의 API 1,061개(WebSocket 4개 포함). 경로·설명·파일로 검색하고, 행을 누르면 파라미터·본문·응답·소스 위치가 나온다. 앱에 등록된 라우트에서 바로 뽑은 것이라 코드와 어긋나지 않는다.</p>
+<p><a href="api-reference.html"><b>api-reference.html</b></a> — 코어 v2.19.1 의 API 1067개(WebSocket 4개 포함). 경로·설명·파일로 검색하고, 행을 누르면 파라미터·본문·응답·소스 위치가 나온다. 앱에 등록된 라우트에서 바로 뽑은 것이라 코드와 어긋나지 않는다.</p>
 <p>사내 API 까지 넣은 목록은 안에서 다시 만든다. 외부 버전을 올린 뒤에도 같은 명령을 돌린다.</p>
 <figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>docker run --rm -v $PWD:/src -w /src/backend $REGISTRY/upstream/backend:$UPSTREAM \
   python ../docs/airgap-dev-guide/build_api_reference.py \
@@ -803,13 +857,14 @@ git switch --detach deploy/&lt;이전 태그&gt; &amp;&amp; SKIP_BUILD=1 interna
 <figure class="dia"><a href="diagrams/03-sync.svg"><img src="diagrams/03-sync.svg" alt="외부 릴리스가 들어와 운영까지 가는 길"></a><figcaption>외부 릴리스가 들어와 운영까지 가는 길</figcaption></figure>
 <p>외부는 릴리스가 잦다. 전부 따라가지 말고 <b>월 1회</b> 정도로 정하고, 보안 수정만 앞당긴다. 중간 버전은 건너뛰어도 된다.</p>
 <h3 id="sync-do">9.1 순서</h3>
-<figure class="code"><figcaption>외부망 PC<button type="button">복사</button></figcaption><pre>cd devops_management &amp;&amp; git switch main &amp;&amp; git pull
-docs/airgap-dev-guide/kit/internal/scripts/export-release.sh 2.12.0 2.11.1     # 새 버전, 사내가 가진 버전</pre></figure>
-<p>반입하기 전에 <code>CHANGELOG.md</code> 에서 두 버전 사이의 삭제·변경 항목을 읽는다.</p>
-<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=2.12.0
-internal/scripts/import-release.sh $VER /media/release-$VER
+<p class="warn"><b>새 소스를 사내 저장소 폴더에 덮어쓰지 않는다.</b> 덮어쓰면 코어 접점 두 줄과 사내에서 고친 코어가 말없이 사라지고, 외부에서 지운 파일은 그대로 남는다. 항상 다른 폴더에 복사해 두고 아래 순서로 병합한다.</p>
+<p>외부에서 새 릴리스의 소스와 이미지를 4.1 과 같은 방법으로 복사해 온다.</p>
+<p>병합하기 전에 새 소스의 <code>CHANGELOG.md</code> 에서 두 버전 사이의 삭제·변경 항목을 읽는다.</p>
+<figure class="code"><figcaption>사내 개발 PC<button type="button">복사</button></figcaption><pre>VER=X.Y.Z      # 새로 복사해 온 버전
+git switch main &amp;&amp; git pull &amp;&amp; git fetch --tags &amp;&amp; git switch -c sync/v$VER
+internal/scripts/import-source.sh /data/import/devops_management-$VER      # 파일 수와 바뀐 양을 보여 준다
+internal/scripts/import-images.sh $VER /data/import/pep-images-$VER
 
-git switch main &amp;&amp; git pull &amp;&amp; git switch -c sync/v$VER
 git merge --no-ff upstream/v$VER
 echo $VER &gt; internal/UPSTREAM_VERSION
 sed -i &quot;s/UPSTREAM: \&quot;.*\&quot;/UPSTREAM: \&quot;$VER\&quot;/&quot; internal/ci/.gitlab-ci.yml
@@ -824,7 +879,7 @@ git push -u origin sync/v$VER upstream/v$VER      # MR 을 열면 계약 시험�
 </ol>
 <p>문제가 생기면 <code>sync/…</code> 브랜치를 버리면 된다. 그동안 <code>main</code> 은 그대로다. <code>rebase</code> 는 쓰지 않는다. 사내 이력이 다시 쓰여 다른 개발자의 브랜치가 깨진다.</p>
 <h3 id="sync-fix">9.2 걸렸을 때</h3>
-<div class="scroll"><table><tr><th>걸린 곳</th><th>뜻</th><th>고치는 곳</th></tr><tr><td><code>App.tsx</code> 병합 충돌</td><td>외부가 접점 근처를 바꿈</td><td><code>git checkout --theirs frontend/src/App.tsx</code> 후 4.2 의 접점 두 줄 명령을 다시 실행</td></tr><tr><td>검사: 사내 전용 경로가 생겼다</td><td>외부가 같은 폴더 이름을 씀</td><td>사내 폴더 이름을 바꾼다. 외부 관리자에게 경로 예약을 요청한다</td></tr><tr><td>검사: images.txt 에 없는 이미지</td><td>배포에 새 이미지·새 태그가 들어옴</td><td><code>images.txt</code> 에 더하고 그 이미지를 반입. 주소가 사내로 안 바뀌면 <code>kustomization.yaml</code> 의 images 에도 추가</td></tr><tr><td>kustomize 렌더링 실패</td><td>외부 배포 정의의 구조가 바뀜</td><td>오류가 가리키는 <code>deploy/internal</code> 패치</td></tr><tr><td><code>ImportError … core.py</code></td><td>코어 함수의 이름·위치가 바뀜</td><td><code>backend/internal/core.py</code> 만</td></tr><tr><td>시험: <code>test_core_apis_in_use…</code></td><td>사내가 쓰던 코어 API 가 없어짐</td><td>API 목록을 다시 만들어 대체 API 를 찾는다</td></tr><tr><td>화면이 하얗고 「사내 메뉴 등록 실패」</td><td>메뉴 그룹 이름이 바뀜</td><td><code>register.ts</code> 의 그룹 id</td></tr><tr><td><code>tsc</code> 오류가 <code>src/internal</code> 에서 남</td><td>공용 컴포넌트의 속성이 바뀜</td><td>해당 사내 화면</td></tr></table></div>
+<div class="scroll"><table><tr><th>걸린 곳</th><th>뜻</th><th>고치는 곳</th></tr><tr><td>등록할 때 「외부에서 없어진 파일」이 많다</td><td>복사가 덜 됐다</td><td><code>git tag -d upstream/v$VER</code> 로 지우고, 폴더째 다시 복사해 등록한다. 병합 전이라 사내 코드에는 영향이 없다</td></tr><tr><td><code>App.tsx</code> 병합 충돌</td><td>외부가 접점 근처를 바꿈</td><td><code>git checkout --theirs frontend/src/App.tsx</code> 후 4.2 의 접점 두 줄 명령을 다시 실행</td></tr><tr><td>검사: 사내 전용 경로가 생겼다</td><td>외부가 같은 폴더 이름을 씀</td><td>사내 폴더 이름을 바꾼다. 외부 관리자에게 경로 예약을 요청한다</td></tr><tr><td>검사: images.txt 에 없는 이미지</td><td>배포에 새 이미지·새 태그가 들어옴</td><td><code>images.txt</code> 에 더하고 그 이미지를 반입. 주소가 사내로 안 바뀌면 <code>kustomization.yaml</code> 의 images 에도 추가</td></tr><tr><td>kustomize 렌더링 실패</td><td>외부 배포 정의의 구조가 바뀜</td><td>오류가 가리키는 <code>deploy/internal</code> 패치</td></tr><tr><td><code>ImportError … core.py</code></td><td>코어 함수의 이름·위치가 바뀜</td><td><code>backend/internal/core.py</code> 만</td></tr><tr><td>시험: <code>test_core_apis_in_use…</code></td><td>사내가 쓰던 코어 API 가 없어짐</td><td>API 목록을 다시 만들어 대체 API 를 찾는다</td></tr><tr><td>화면이 하얗고 「사내 메뉴 등록 실패」</td><td>메뉴 그룹 이름이 바뀜</td><td><code>register.ts</code> 의 그룹 id</td></tr><tr><td><code>tsc</code> 오류가 <code>src/internal</code> 에서 남</td><td>공용 컴포넌트의 속성이 바뀜</td><td>해당 사내 화면</td></tr></table></div>
 <p>외부의 <code>kit/</code> 가 바뀌어도 이미 복사한 사내 파일은 그대로다. <code>git diff upstream/v&lt;이전&gt; upstream/v$VER -- docs/airgap-dev-guide/kit</code> 로 보고 필요한 것만 옮긴다.</p>
 <h3 id="sync-core">9.3 코어를 급히 고쳐야 할 때</h3>
 <ol>
@@ -836,6 +891,7 @@ git push -u origin sync/v$VER upstream/v$VER      # MR 을 열면 계약 시험�
 <h3 id="sync-proof">9.4 실제로 겹치지 않는지 재 본 결과</h3>
 <p>사내 파일과 접점 두 줄을 옛 릴리스에 넣고, 그 뒤 릴리스를 v2.11.0 까지 하나씩 차례로 병합했다.</p>
 <div class="scroll"><table><tr><th>시작 버전</th><th>병합한 릴리스</th><th>충돌</th></tr><tr><td>v1.100.0</td><td>147</td><td>0</td></tr><tr><td>v1.130.0</td><td>99</td><td>0</td></tr><tr><td>v1.150.0</td><td>65</td><td>0</td></tr><tr><td>v1.170.0</td><td>27</td><td>0</td></tr><tr><td>v2.0.1</td><td>16</td><td>0</td></tr></table></div>
+<p>이 측정은 외부 git 이력으로 했다. 복사 방식은 v2.11.1 → v2.12.0 → v2.13.2 → v2.14.0 → v2.19.1 을 차례로 등록·병합해 충돌이 없는 것을 확인했다. 실행 권한이 지워지고 줄바꿈이 CRLF 로 바뀐 복사본으로 시험했다.</p>
 <p>v1.100.0, v1.150.0, v2.0.1 에서 v2.11.0 으로 한 번에 건너뛴 병합도 충돌이 없었다. 병합 뒤 코어와 다른 파일은 <code>App.tsx</code> 하나였다. 다만 이는 텍스트 충돌이 없다는 뜻이다. 동작이 바뀌었는지는 계약 시험과 검증 환경에서 확인한다.</p>
 
 <h2 id="leak">10. 유출 방지</h2>
@@ -864,7 +920,7 @@ spec:
         - ipBlock: {cidr: 169.254.0.0/16}  # NodeLocal DNSCache</pre></details>
 
 <h2 id="verified">11. 이 가이드의 검증 범위</h2>
-<div class="scroll"><table><tr><th>확인함</th><th>확인하지 못함</th></tr><tr><td><ul><li>반출 → 반입 → 저장소 만들기 → 다음 릴리스 병합 스크립트 전체(공개 이미지는 대역 사용)</li><li>릴리스 병합 354회 충돌 0</li><li>사내 API·화면·예약 작업 동작, 계약 시험, ESLint·tsc</li><li>네트워크를 끊은 상태의 backend·frontend 이미지 빌드</li><li>실제 kube-apiserver 에 배포 정의 적용, 태그 롤백</li><li>경계 검사가 위반을 잡는지, push 훅이 외부 주소를 막는지</li></ul></td><td><ul><li>실제 노드에서 파드가 뜨는 것까지의 배포</li><li>NetworkPolicy 의 실제 차단</li><li>GitLab 파이프라인 실행</li><li>개발용 compose 기동(설정 문법만 확인)</li><li>DB 복원까지 포함한 롤백</li></ul><p>처음에는 검증 환경에서 이 항목부터 확인한다.</p></td></tr></table></div>
+<div class="scroll"><table><tr><th>확인함</th><th>확인하지 못함</th></tr><tr><td><ul><li>소스 복사 → 등록 → 저장소 만들기 → 다음 릴리스 병합, 이미 복사해 쓰던 저장소의 전환</li><li>이미지 묶기·올리기 스크립트의 명령 순서(docker 는 대역 사용)</li><li>릴리스 병합 354회 충돌 0</li><li>사내 API·화면·예약 작업 동작, 계약 시험, ESLint·tsc</li><li>네트워크를 끊은 상태의 backend·frontend 이미지 빌드</li><li>실제 kube-apiserver 에 배포 정의 적용, 태그 롤백</li><li>경계 검사가 위반을 잡는지, push 훅이 외부 주소를 막는지</li></ul></td><td><ul><li>실제 노드에서 파드가 뜨는 것까지의 배포</li><li>NetworkPolicy 의 실제 차단</li><li>GitLab 파이프라인 실행</li><li>개발용 compose 기동(설정 문법만 확인)</li><li>DB 복원까지 포함한 롤백</li></ul><p>처음에는 검증 환경에서 이 항목부터 확인한다.</p></td></tr></table></div>
 </main>
 <script>
 document.addEventListener('click', async (ev) => {
