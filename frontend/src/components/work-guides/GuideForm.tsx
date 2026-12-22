@@ -14,6 +14,8 @@ import { DOC_BAR_H, DOC_BAR_TOP, DOC_PANEL_STICKY, RichTextEditor } from '@/comp
 import { formatApiError, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { ParentPicker } from './ParentPicker';
+import { TemplateStart } from './TemplateStart';
 
 /** 리치 에디터는 비워도 `<p></p>` 를 남긴다 — 빈 문단뿐이면 빈 본문으로 본다. */
 const EMPTY_RICH_RE = /^\s*(<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>\s*)*$/i;
@@ -156,27 +158,17 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
   const ownerOnlyLocked = isEdit && Boolean(initial?.createdBy) && me?.role !== 'admin' && initial?.createdBy !== me?.username;
   const ownerHint = ownerOnlyLocked ? `소유자(${initial?.createdBy})나 관리자만 바꿀 수 있습니다` : undefined;
 
-  // 상위 문서 — 자기 자신과 하위는 고를 수 없다. 위계가 보이도록 경로(「운영 › K8S」)로 적고 경로순으로 놓는다.
-  const parentOptions = useMemo(() => {
-    const byId = new Map(allGuides.map((g) => [g.id, g]));
-    const excluded = new Set<string>();
+  // 상위 문서로 고를 수 없는 것 — 수정 중인 문서와 그 하위(순환 방지).
+  const parentExclude = useMemo(() => {
+    const out = new Set<string>();
     if (initial) {
       const walk = (id: string) => {
-        excluded.add(id);
+        out.add(id);
         allGuides.filter((g) => g.parentId === id).forEach((k) => walk(k.id));
       };
       walk(initial.id);
     }
-    const pathOf = (g: WorkGuide) => {
-      const names = [g.title];
-      const seen = new Set([g.id]);
-      let p = g.parentId ? byId.get(g.parentId) : undefined;
-      while (p && !seen.has(p.id)) { names.unshift(p.title); seen.add(p.id); p = p.parentId ? byId.get(p.parentId) : undefined; }
-      return names.join(' › ');
-    };
-    return allGuides.filter((g) => !excluded.has(g.id))
-      .map((g) => ({ id: g.id, path: pathOf(g) }))
-      .sort((a, b) => a.path.localeCompare(b.path, 'ko'));
+    return out;
   }, [allGuides, initial]);
 
   const [saving, setSaving] = useState(false);
@@ -327,6 +319,9 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
               autoFocus={!isEdit}
               className="mb-3 w-full bg-transparent px-3 text-2xl font-semibold text-foreground outline-none placeholder:text-muted-foreground/60"
             />
+            {!isEdit && EMPTY_RICH_RE.test(v.content) && (
+              <TemplateStart onPick={(html, docType) => setV((p) => ({ ...p, content: html, docType: p.docType || docType || '' }))} />
+            )}
             <RichTextEditor
               layout="page"
               value={v.content}
@@ -354,10 +349,7 @@ export function GuideForm({ initial, allGuides, defaultParentId, backTo, onSaved
 
             <div>
               <label htmlFor={f('parent')} className={lblCls}>상위</label>
-              <select id={f('parent')} value={v.parentId} onChange={(e) => set('parentId', e.target.value)} className={selCls}>
-                <option value="">최상위</option>
-                {parentOptions.map((o) => <option key={o.id} value={o.id}>{o.path}</option>)}
-              </select>
+              <ParentPicker id={f('parent')} guides={allGuides} exclude={parentExclude} value={v.parentId} onChange={(id) => set('parentId', id)} />
             </div>
             <div>
               <label htmlFor={f('docType')} className={lblCls}>유형</label>
