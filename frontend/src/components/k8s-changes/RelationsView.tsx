@@ -30,7 +30,7 @@ export function RelationsView({ groups, loading, error, onRetry, canOpen, onOpen
           {groups.map((g) => (
             <Fragment key={g.key}>
               {g.items.map((it, i) => (
-                <tr key={`${it.kind}/${it.name}/${i}`} className="hover:bg-secondary/40">
+                <tr key={`${it.kind}/${it.name}/${i}`} className="hover:bg-row-hover">
                   <td className={`${SHEET_TD} whitespace-nowrap text-muted-foreground`}>{i === 0 ? g.label : ''}</td>
                   <td className={SHEET_TD}>
                     <span className="mr-1.5 text-xs text-muted-foreground">{kindLabel(it.kind)}</span>

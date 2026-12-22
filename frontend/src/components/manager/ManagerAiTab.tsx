@@ -75,7 +75,7 @@ export function ManagerAiTab() {
             {clusters.map((c) => (
               <li key={c.clusterId} className="border-b border-border last:border-b-0">
                 <Link to={clusterHref(c.clusterId, 'ai-diagnose')}
-                  className="grid grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-2 px-3 py-2 text-sm hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  className="grid grid-cols-[minmax(0,1fr)_auto_16px] items-center gap-2 px-3 py-2 text-sm hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-foreground">{c.clusterName}</span>
                     <span className="block truncate text-xs text-muted-foreground" title={c.topTitles.join('\n')}>

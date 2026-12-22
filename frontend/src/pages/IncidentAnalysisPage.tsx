@@ -28,6 +28,7 @@ import type {
 import { formatApiError, parseUTC, cn } from '@/lib/utils';
 import { fieldClass } from '@/components/ui/input';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { buttonVariants } from '@/components/ui/button';
 
 // 심각도 신호는 아이콘 + 라벨 글자색 하나만 — 카드 면·보더·배지는 중립 (§12.12-3, D-119).
@@ -264,9 +265,9 @@ function ResultPanel({ result, target }: { result: IncidentAnalysisResult; targe
   );
 }
 
-function EventRow({ event, index }: { event: KubeEvent; index: number }) {
+function EventRow({ event }: { event: KubeEvent }) {
   return (
-    <div className={`grid grid-cols-[80px_140px_50px_1fr] gap-2 py-1.5 px-3 text-sm ${index % 2 === 1 ? 'bg-background/50' : ''}`}>
+    <div className="grid grid-cols-[80px_140px_50px_1fr] gap-2 py-1.5 px-3 text-sm border-b border-border last:border-b-0 hover:bg-row-hover">
       <span className={`font-medium truncate ${event.type === 'Warning' ? 'text-status-warning' : 'text-muted-foreground'}`}>{event.type ?? 'Normal'}</span>
       <span className="font-mono text-muted-foreground truncate" title={event.reason}>{event.reason}</span>
       <span className="text-muted-foreground text-center">x{event.count}</span>
@@ -805,11 +806,11 @@ export function IncidentAnalysisPage() {
               className="space-y-4"
             >
               {events.length > 0 ? (
-                <div className="rounded-xl bg-secondary/40 overflow-hidden">
-                  <div className="grid grid-cols-[80px_140px_50px_1fr] gap-2 px-3 py-1.5 border-b border-border text-xs font-semibold text-muted-foreground">
+                <div className="rounded-xl border border-border overflow-hidden">
+                  <div className={`grid grid-cols-[80px_140px_50px_1fr] gap-2 px-3 py-1.5 ${SHEET_HEAD}`}>
                     <span>Type</span><span>Reason</span><span className="text-center">Count</span><span>Message</span>
                   </div>
-                  {events.slice(0, 20).map((ev, i) => <EventRow key={i} event={ev} index={i} />)}
+                  {events.slice(0, 20).map((ev, i) => <EventRow key={i} event={ev} />)}
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground italic">

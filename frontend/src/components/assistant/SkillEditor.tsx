@@ -268,7 +268,7 @@ export function SkillEditor() {
                   {tools.map((t) => {
                     const on = form.tools.includes(t.name);
                     return (
-                      <tr key={t.name} className="hover:bg-secondary/40">
+                      <tr key={t.name} className="hover:bg-row-hover">
                         <td className={SHEET_TD}>
                           <input type="checkbox" checked={on} aria-label={t.name}
                             onChange={() => set('tools', on ? form.tools.filter((x) => x !== t.name) : [...form.tools, t.name])} />
@@ -366,7 +366,7 @@ export function SkillEditor() {
                   </thead>
                   <tbody>
                     {versions.map((v) => (
-                      <tr key={v.version} className="hover:bg-secondary/40">
+                      <tr key={v.version} className="hover:bg-row-hover">
                         <td className={cn(SHEET_TD, 'tabular-nums')}>v{v.version}</td>
                         <td className={cn(SHEET_TD, 'text-muted-foreground')}>{v.savedAt ? new Date(v.savedAt).toLocaleString('ko-KR') : ''}</td>
                         <td className={cn(SHEET_TD, 'text-muted-foreground')}>{v.savedBy}</td>

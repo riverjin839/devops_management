@@ -258,7 +258,7 @@ function NicRow({ r, showNode, groupEnd, tune, inGroup = false }: {
   const td = cn(SHEET_TD, 'py-1', inGroup && 'px-2', !groupEnd && 'border-b-border/40');
   const tone = (...codes: string[]) => LEVEL_TEXT[flagLevel(r, ...codes) ?? 'ok'];
   return (
-    <tr title={r.flags.map((f) => f.title).join(' · ') || undefined} className="hover:bg-secondary/40">
+    <tr title={r.flags.map((f) => f.title).join(' · ') || undefined} className="hover:bg-row-hover">
       <td className={cn(td, 'whitespace-nowrap', inGroup ? 'pl-9' : 'font-medium')} title={inGroup ? r.node : undefined}>
         {showNode && (inGroup ? tail(r.node) : r.node)}
       </td>

@@ -195,7 +195,7 @@ export function AnsibleRunResult({
                   <tr>
                     <td colSpan={6} className="border-b border-border px-1.5">
                       <button type="button" onClick={() => setShowOk(true)} aria-expanded={false}
-                        className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-xs text-muted-foreground hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        className="flex w-full items-center gap-2 py-1.5 pl-1.5 text-left text-xs text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         정상 {okRows.length}개
                       </button>
                     </td>

@@ -25,7 +25,7 @@ export function CommandTraceList({ commands }: { commands: BatchJobCommandTrace[
               <button
                 type="button"
                 onClick={() => hasOutput && setOpenIdx(open ? null : i)}
-                className={`w-full px-2 py-1.5 flex items-center gap-2 text-left ${hasOutput ? 'hover:bg-secondary/50 cursor-pointer' : 'cursor-default'}`}
+                className={`w-full px-2 py-1.5 flex items-center gap-2 text-left ${hasOutput ? 'hover:bg-row-hover cursor-pointer' : 'cursor-default'}`}
               >
                 <span className="text-xs px-1.5 py-0.5 rounded bg-secondary text-muted-foreground flex-shrink-0">
                   {c.kind}

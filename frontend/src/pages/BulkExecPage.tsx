@@ -693,7 +693,7 @@ export function BulkExecPage() {
 
             <div className="flex flex-col min-h-[200px] lg:min-h-0 flex-[2]">
               {!runResponse ? (
-                <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border">
+                <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border bg-card">
                   <EmptyState
                     compact
                     icon={action === 'ssh' ? Terminal : Upload}

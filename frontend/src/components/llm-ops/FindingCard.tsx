@@ -46,7 +46,7 @@ export function FindingCard({ finding: f, defaultOpen = false, canOperate, withH
   return (
     <div className="border-b border-border last:border-b-0">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        className="flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        className="flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-row-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {open ? <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           : <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
         <SeverityBadge severity={f.severity} />

@@ -83,7 +83,7 @@ function PacketTable({ rows }: { rows: TcpdumpPacketRow[] }) {
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={i} className="border-b border-border hover:bg-muted/20">
+            <tr key={i} className="border-b border-border hover:bg-row-hover">
               <td className="px-2 py-1 font-mono text-xs text-muted-foreground whitespace-nowrap">
                 {r.timestamp.split(' ')[1] ?? r.timestamp}
               </td>

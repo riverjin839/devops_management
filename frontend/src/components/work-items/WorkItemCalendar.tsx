@@ -399,7 +399,7 @@ function CalendarRegisterPanel({ date, onClose, onSaved }: CalendarRegisterPanel
         aria-label={`${dateLabel} 업무 추가`}
         className="fixed right-0 top-0 bottom-0 z-50 w-full max-w-[520px] bg-card border-l border-border shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-border bg-muted/30 flex-shrink-0">
+        <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-border bg-surface-container-high flex-shrink-0">
           <div>
             <p className="text-sm font-semibold">업무 추가</p>
             <p className="text-xs text-muted-foreground">{dateLabel}</p>

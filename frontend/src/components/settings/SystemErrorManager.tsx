@@ -168,7 +168,7 @@ function ErrorRow({ row, open, onToggle }: { row: SystemErrorLog; open: boolean;
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <>
-      <tr className="border-b border-border align-top hover:bg-secondary/40 cursor-pointer" onClick={onToggle}>
+      <tr className="border-b border-border align-top hover:bg-row-hover cursor-pointer" onClick={onToggle}>
         <td className="py-1.5 pr-2">
           <button type="button" aria-expanded={open} aria-label={open ? '접기' : '펼치기'} title={open ? '접기' : '펼치기'}
             onClick={(e) => { e.stopPropagation(); onToggle(); }}>

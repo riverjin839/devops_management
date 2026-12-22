@@ -294,7 +294,7 @@ export function RolePanel({
                         if (el) rowRefs.current.set(roleKey(r), el);
                         else rowRefs.current.delete(roleKey(r));
                       }}
-                      className={`border-t border-border cursor-pointer hover:bg-secondary/60 ${
+                      className={`border-t border-border cursor-pointer hover:bg-row-hover ${
                         roleKey(r) === selectedKey ? 'bg-primary/5' : ''
                       }`}
                       onClick={() => requestSelect(r)}

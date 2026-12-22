@@ -71,7 +71,7 @@ function NodeView({
             const labelEntries = Object.entries(node.labels ?? {});
             const access = canEdit?.(node) ?? { ok: true };
             return (
-              <tr key={`${node.clusterId}/${node.name}`} className="border-t border-border align-top hover:bg-muted/10 transition-colors">
+              <tr key={`${node.clusterId}/${node.name}`} className="border-t border-border align-top hover:bg-row-hover transition-colors">
                 {showCluster && (
                   <td className="px-4 py-3 text-sm text-muted-foreground font-medium truncate">{node.clusterName}</td>
                 )}
@@ -180,7 +180,7 @@ function LabelView({
             const isSystem =
               entry.key.includes('kubernetes.io') || entry.key.includes('k8s.io');
             return (
-              <tr key={entry.tag} className="border-t border-border align-middle hover:bg-muted/10 transition-colors">
+              <tr key={entry.tag} className="border-t border-border align-middle hover:bg-row-hover transition-colors">
                 <td className="px-4 py-3 text-sm text-muted-foreground">{idx + 1}</td>
                 <td className="px-4 py-3">
                   <span

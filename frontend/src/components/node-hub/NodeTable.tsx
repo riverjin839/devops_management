@@ -63,7 +63,7 @@ export function NodeTable({ rows, metricColumns, selected, onSelect, rowActions 
             const agent = agentLabel(n);
             const isSel = n.name === selected;
             return (
-              <tr key={n.name} className={`border-b border-border last:border-0 ${isSel ? 'bg-primary/5' : 'hover:bg-secondary/40'}`}>
+              <tr key={n.name} className={`border-b border-border last:border-0 ${isSel ? 'bg-primary/5' : 'hover:bg-row-hover'}`}>
                 <td className="px-3 py-2">
                   <button type="button" onClick={() => onSelect(n.name)} aria-pressed={isSel}
                     className="rounded-xl text-left font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">

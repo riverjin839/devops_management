@@ -57,7 +57,7 @@ function ProjectList() {
             </thead>
             <tbody>
               {projects.map((p) => (
-                <tr key={p.id} className="hover:bg-secondary/40">
+                <tr key={p.id} className="hover:bg-row-hover">
                   <td className={SHEET_TD}>
                     <Link to={`${ASSISTANT_BASE}/projects/${p.id}`} className="text-primary hover:underline" title={p.instructions.slice(0, 200)}>{p.name}</Link>
                   </td>
@@ -159,7 +159,7 @@ function ProjectDetail({ id }: { id: string }) {
             </thead>
             <tbody>
               {p.sources.map((s, i) => (
-                <tr key={i} className="hover:bg-secondary/40">
+                <tr key={i} className="hover:bg-row-hover">
                   <td className={SHEET_TD}>{s.title}</td>
                   <td className={cn(SHEET_TD, 'text-muted-foreground')}>{REF_KIND_LABEL[s.kind] ?? s.kind}</td>
                   <td className={cn(SHEET_TD, 'truncate text-muted-foreground')}>{s.ref}</td>
@@ -183,7 +183,7 @@ function ProjectDetail({ id }: { id: string }) {
             </thead>
             <tbody>
               {convs.map((c) => (
-                <tr key={c.id} className="hover:bg-secondary/40">
+                <tr key={c.id} className="hover:bg-row-hover">
                   <td className={SHEET_TD}>
                     <Link to={`${ASSISTANT_BASE}/c/${c.id}`} className="text-primary hover:underline">{c.title || '제목 없음'}</Link>
                   </td>

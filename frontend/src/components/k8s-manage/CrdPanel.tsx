@@ -67,7 +67,7 @@ export function CrdPanel({ clusterId, selectedCrd, setSelectedCrd, onOpenObject 
         ) : (
           objects.data!.items.map((r) => (
             <button key={`${r.namespace}/${r.name}`} onClick={() => onOpenObject(selectedCrd, r)}
-              className="w-full grid gap-2 px-4 py-1.5 text-sm text-left border-b border-border/40 hover:bg-secondary/30 items-center" style={grid}>
+              className="w-full grid gap-2 px-4 py-1.5 text-sm text-left border-b border-border/40 hover:bg-row-hover items-center" style={grid}>
               <MiddleTruncate text={r.name} className="font-medium" />
               {namespaced && <span className="truncate text-muted-foreground">{r.namespace ?? '—'}</span>}
               {dynCols.length > 0
@@ -97,7 +97,7 @@ export function CrdPanel({ clusterId, selectedCrd, setSelectedCrd, onOpenObject 
       ) : (
         crds.data!.items.map((c) => (
           <button key={c.name} onClick={() => setSelectedCrd(c)}
-            className="w-full grid grid-cols-[1fr_1fr_90px] gap-2 px-4 py-1.5 text-sm text-left border-b border-border/40 hover:bg-secondary/30">
+            className="w-full grid grid-cols-[1fr_1fr_90px] gap-2 px-4 py-1.5 text-sm text-left border-b border-border/40 hover:bg-row-hover">
             <span className="truncate font-medium">{c.kind}</span>
             <span className="truncate text-muted-foreground">{c.group}</span>
             <span className="text-muted-foreground">{c.scope}</span>

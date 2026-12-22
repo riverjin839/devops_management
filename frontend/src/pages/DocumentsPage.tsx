@@ -371,7 +371,7 @@ export function DocumentsPage() {
                   <tr
                     key={`${row.kind}-${row.id}`}
                     onClick={() => (external ? window.open(row.openUrl, '_blank', 'noopener') : navigate(row.openUrl))}
-                    className="border-b border-border last:border-b-0 hover:bg-secondary/50 cursor-pointer"
+                    className="border-b border-border last:border-b-0 hover:bg-row-hover cursor-pointer"
                   >
                     <td className="px-4 py-2.5">
                       {/* 제목은 링크 — 키보드(Tab·Enter)·스크린리더로도 연다. 행 클릭은 마우스 편의. */}
@@ -451,7 +451,7 @@ export function DocumentsPage() {
                 <tr>
                   <td colSpan={10} className="p-0">
                     <button type="button" onClick={() => setShowOk(true)}
-                      className="flex w-full items-center gap-1.5 px-4 py-2 text-left text-xs text-muted-foreground hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary">
+                      className="flex w-full items-center gap-1.5 px-4 py-2 text-left text-xs text-muted-foreground hover:bg-row-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary">
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden /> 정상 {okRows.length}개
                     </button>
                   </td>

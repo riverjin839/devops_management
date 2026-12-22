@@ -88,7 +88,7 @@ export function DocWorkPage() {
               </thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="hover:bg-secondary/50">
+                  <tr key={r.id} className="hover:bg-row-hover">
                     <td className={cn(SHEET_TD_TOP, 'whitespace-nowrap tabular-nums text-muted-foreground')}>{day(r.startedAt)}</td>
                     <td className={SHEET_TD_TOP}>
                       <Link to={`/tasks-mgmt/${r.id}`} className="font-medium text-primary hover:underline">{r.title || '(제목 없음)'}</Link>

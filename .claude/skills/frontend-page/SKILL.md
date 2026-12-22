@@ -20,9 +20,10 @@ description: 새 React 페이지(특히 클러스터 선택형 운영 페이지)
 ```
 - 본문 컨테이너는 `PageShell`(`console`｜`hub`｜`doc`, DESIGN_SYSTEM.md §12.12-5) — 루트에 `max-w-[NNNNpx]`·`mx-auto`·임의 패딩을 직접 주지 않는다.
 - `ClusterSidebar` 는 **항상 `iconOnly`**(폭 56px 아이콘 레일). 다중 선택은 `multiSelect`+`selectedIds`+`onMultiSelectChange`.
-- 섹션은 `MacCard`(variant 기본 'flat'). 카드 제목을 본문에서 `<h2>` 로 중복 금지.
+- 기본 모양은 `DESIGN_SYSTEM.md` §12.0(D-311): 회색 바탕 · 흰 `MacCard` · 표는 `SHEET_TH`/`SHEET_TD`(`components/ui/sheet.ts`) · 격자 목록 머리글 `SHEET_HEAD` · 행 hover `hover:bg-row-hover`.
+- 섹션은 `MacCard`. 카드 제목을 본문에서 `<h2>` 로 중복 금지.
 - 상태 표시는 `StatusBadge`/`StatusDot`(+ `statusToVariant`). 필터칩은 LakeServicesPage 의 FilterChip 패턴.
-- 카드는 MacCard(flat 기본, `rounded-md` radius 토큰) — 직접 카드 div/`rounded-2xl` 금지. 버튼 `rounded-xl`, 인라인 스타일 금지, 고정 팔레트(`text-white`/`bg-gray-*`) 대신 테마 토큰.
+- 직접 카드 div 금지. 모서리는 카드 `rounded-lg`(MacCard 내장)·버튼 `rounded-xl`, 인라인 스타일 금지.
 - 참고 스켈레톤: `pages/DailyCheckReview.tsx`, `pages/OpsCheckConsolePage.tsx`.
 
 ## 데이터 (api + hooks)
@@ -41,4 +42,5 @@ description: 새 React 페이지(특히 클러스터 선택형 운영 페이지)
 ## 검증 (커밋 전 필수)
 ```
 cd frontend && npm run lint && npx tsc --noEmit && npm run build
+python3 ../scripts/ui/check_page_pattern.py && python3 ../scripts/ui/check_sheets.py
 ```

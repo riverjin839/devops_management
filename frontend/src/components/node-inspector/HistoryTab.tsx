@@ -34,7 +34,7 @@ export function HistoryTab({ runs, selectedId, onOpen }: {
             const s = r.summary ?? {};
             const on = r.id === selectedId;
             return (
-              <tr key={r.id} className={`border-t border-border ${on ? 'bg-secondary' : 'hover:bg-secondary/50'}`}>
+              <tr key={r.id} className={`border-t border-border ${on ? 'bg-secondary' : 'hover:bg-row-hover'}`}>
                 <td className="py-1.5 pl-3 pr-3">
                   <button type="button" onClick={() => onOpen(r.id)} aria-pressed={on}
                     className="font-mono text-primary hover:underline">#{r.seq}</button>

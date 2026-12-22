@@ -195,7 +195,7 @@ export function SkillsView() {
               </thead>
               <tbody>
                 {tools.map((t) => (
-                  <tr key={t.name} className="hover:bg-secondary/40">
+                  <tr key={t.name} className="hover:bg-row-hover">
                     <td className={cn(SHEET_TD, 'font-mono text-xs')} title={t.description}>{t.name}</td>
                     <td className={cn(SHEET_TD, 'text-muted-foreground')}>{t.group}</td>
                     <td className={cn(SHEET_TD, 'text-muted-foreground')}>읽기</td>

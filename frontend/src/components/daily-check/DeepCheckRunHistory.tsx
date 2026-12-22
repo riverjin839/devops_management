@@ -137,7 +137,7 @@ export function DeepCheckRunHistory({ definition, clusters, runClusterId, onRun,
               <button
                 type="button"
                 onClick={() => setExpandedId(expanded ? null : r.id)}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/40"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-row-hover"
               >
                 {expanded ? (
                   <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />

@@ -66,7 +66,7 @@ export function DocMatrix({ nodes, service, docType, onPick }: DocMatrixProps) {
         </thead>
         <tbody>
           {services.map(([s, total]) => (
-            <tr key={s} className="hover:bg-secondary/40">
+            <tr key={s} className="hover:bg-row-hover">
               <td className={TD}>
                 <button
                   type="button"

@@ -210,7 +210,7 @@ export function AddClusterModal({ isOpen, onClose }: AddClusterModalProps) {
            className="relative bg-card border border-border rounded-xl shadow-card w-full max-w-3xl mx-4 overflow-hidden max-h-[90vh]">
 
         {/* ── Top bar ── */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-secondary/30">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface-container-high">
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-lg border ${selectedProvider.color}`}>
               {selectedProvider.icon}

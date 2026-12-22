@@ -455,7 +455,7 @@ function K8sNfsTable({ runResult }: { runResult: IsilonRunResponse }) {
 function RunResultPanel({ runResult, running }: { runResult: IsilonRunResponse | null; running: boolean }) {
   if (!runResult && !running) {
     return (
-      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border">
+      <div className="min-w-0 flex-1 flex items-center justify-center min-h-[120px] rounded-xl border border-border bg-card">
         <EmptyState
           compact
           icon={Terminal}

@@ -435,6 +435,22 @@ ui-ux-pro-max Pre-Delivery Checklist에서 추출.
 > 이 장이 **컴포넌트/레이아웃 구현 규칙의 원천**이다. `frontend/CLAUDE.md` 에는 위반 시 리뷰 반려되는
 > 불변 규칙만 요약돼 있고, props·예시 코드·레이아웃 세부는 여기를 본다.
 
+### 12.0 기본 화면 패턴 — 회색 바탕 위 흰 면 (D-311, 전 화면 공통)
+
+모든 화면과 새 화면의 기본 모양이다. 색은 화면에서 정하지 않고 아래 공용 부품·클래스에서만 나온다(라이트 값은 D-309, 다크는 같은 클래스가 다크 값을 쓴다).
+
+| 자리 | 모양(라이트) | 쓰는 것 |
+|---|---|---|
+| 바탕 | 연회색 | `bg-background` + `PageShell` |
+| 카드 | 흰 면 + 1~2px 그림자 | `MacCard`. 직접 그린 `border bg-card rounded-*` 상자는 `index.css` 「카드 그림자」가 자동으로 입힌다 |
+| 바탕 없는 테두리 상자 | 흰 면 | 자동(`index.css`) — `bg-*` 를 주면 그 값이 이긴다 |
+| 카드·대화상자·패널의 머리 줄 | 바탕보다 진한 회색 | `MacCard` 헤더, 직접 그리면 `bg-surface-container-high` |
+| 표 머리글(항목명) | 진한 회색, `text-sm` 굵게, 가운데 | `SHEET_TH`. 격자(div) 목록·촘촘한 표는 여백 + `SHEET_HEAD` |
+| 행 hover | 연한 바이올렛 | 시트 표는 자동. 격자 목록·누르는 줄은 `hover:bg-row-hover` |
+
+- 메뉴·드롭다운 항목과 버튼은 행이 아니다 — `hover:bg-secondary` 를 쓴다.
+- `scripts/ui/check_page_pattern.py`(CI)가 머리글·머리 줄·행 hover 에 다른 색을 쓰면 막는다. 예외는 `ALLOWED_HEAD` 에 사유와 함께 등록한다(간트 타임라인).
+
 ### 12.1 테마 시스템 (`stores/themeStore.ts` — `k8s:theme`, 기본·fallback `'manager'`)
 
 바탕 테마는 둘이다(D-269, 2026-12-19 — 18종 + 강조색 6종에서 축소).

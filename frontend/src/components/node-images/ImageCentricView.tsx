@@ -134,7 +134,7 @@ export function ImageCentricView({ nodes, searchQuery, onDistribute }: Props) {
             {rows.map((r) => {
               const coverage = totalNodes > 0 ? (r.nodes.length / totalNodes) * 100 : 0;
               return (
-                <tr key={r.primary} data-flip-key={r.primary} className="border-t border-border hover:bg-muted/10 align-top">
+                <tr key={r.primary} data-flip-key={r.primary} className="border-t border-border hover:bg-row-hover align-top">
                   <td className="px-4 py-3 font-mono break-all">
                     <div className="flex items-start gap-2">
                       <Layers className="w-3.5 h-3.5 mt-0.5 text-muted-foreground flex-shrink-0" />

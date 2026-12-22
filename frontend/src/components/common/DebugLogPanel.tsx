@@ -68,7 +68,7 @@ export function DebugLogPanel({ pageKey, extra }: Props) {
       {!collapsed && (
         <>
           {extra && Object.keys(extra).length > 0 && (
-            <div className="px-3 py-2 border-b border-border/50 bg-muted/10">
+            <div className="px-3 py-2 border-b border-border/50 bg-surface-container-high">
               <p className="text-xs text-muted-foreground mb-1">컨텍스트</p>
               <pre className="text-xs font-mono text-foreground/80 whitespace-pre-wrap break-all">
                 {JSON.stringify(extra, null, 2)}

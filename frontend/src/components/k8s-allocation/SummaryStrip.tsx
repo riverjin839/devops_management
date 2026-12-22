@@ -13,6 +13,7 @@ import { useAllocNamespaces, usePodsSummary } from '@/hooks/useK8sAllocation';
 import { fmtCores, fmtGi, fmtN, ratio } from './format';
 import { fmtMetric, useMetricMode } from './metricMode';
 import type { ProblemPodKind } from './ProblemPodsDialog';
+import { SHEET_HEAD } from '@/components/ui/sheet';
 import { CIRCLE_ICON } from '@/components/common/StatusBadge';
 
 /** 눌러서 원인 목록을 여는 문제 버튼 — 아이콘 + 글자 + 숫자(색 단독 금지). */
@@ -31,7 +32,7 @@ function TodoButton({ label, value, tone, title, onClick }: {
   );
 }
 
-const TH = 'border border-border bg-secondary px-2 py-px font-semibold text-right';
+const TH = `border px-2 py-px ${SHEET_HEAD}`;
 const TD = 'border border-border px-2 py-px text-right tabular-nums';
 
 export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes, onShowProblemPods }: {
@@ -102,7 +103,7 @@ export function SummaryStrip({ clusterId, expanded, onToggle, onShowProblemNodes
               <table className="text-xs border-collapse w-fit">
                 <thead>
                   <tr>
-                    <th className={`${TH} text-left`}><span className="sr-only">구분</span></th>
+                    <th className={TH}><span className="sr-only">구분</span></th>
                     <th className={TH}>CPU</th>
                     <th className={TH}>MEM</th>
                   </tr>

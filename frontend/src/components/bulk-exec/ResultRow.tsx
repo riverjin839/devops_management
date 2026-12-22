@@ -15,7 +15,7 @@ export function ResultRow({ result, globalFilter }: { result: BulkExecResultItem
 
   return (
     <>
-      <tr className="border-b border-border hover:bg-muted/20 transition-colors">
+      <tr className="border-b border-border hover:bg-row-hover transition-colors">
         <td className="px-3 py-2 w-7">
           <button
             type="button"
