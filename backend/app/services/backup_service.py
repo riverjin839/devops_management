@@ -85,6 +85,9 @@ LOG_TABLES: frozenset[str] = frozenset({
     # 노드 OS 파라미터 에이전트 상태(마지막 보고 시각 등) — 다음 보고로 다시 생기는 파생 데이터.
     # 감시 규칙(node_param_watch_rules)은 설정이라 제외하지 않는다.
     "node_param_agents",
+    # 노드 메트릭 최근 원문·짧은 이력 — 다음 보고로 다시 생긴다. 정의(node_metric_defs·node_metric_sources)는 설정이라 포함.
+    "node_metric_states",
+    "node_metric_samples",
     # NIC 일 스냅샷 — 기준일 보기·전일 대비 변경용(로그성, 90일).
     "node_nic_daily_snapshots",
     # 노드 인스펙터 실행 이력 — 수집 사실·판정·로그(로그성, 365일). 검사 정의(node_inspect_checks)는 설정이라 포함.

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import {
-  Boxes, Gauge, ScrollText, Zap, ClipboardCheck,
+  Activity, Boxes, Gauge, ScrollText, Zap, ClipboardCheck,
   KeyRound, Tags, Dog, BookOpen, Package, Database, TerminalSquare, Radar, Layers, Server, ScanSearch, Sparkles, HeartPulse, History,
 } from 'lucide-react';
 import { ManagerClusterStatusPage } from '@/pages/ManagerClusterStatusPage';
@@ -21,11 +21,12 @@ import { TcpdumpPage } from '@/pages/TcpdumpPage';
 import { K9sPage } from '@/pages/K9sPage';
 import { NodeSshPage } from '@/pages/NodeSshPage';
 import { NodesPage } from '@/pages/NodesPage';
+import { NodeMetricsPage } from '@/pages/NodeMetricsPage';
 import { AnsibleConsolePage } from '@/pages/AnsibleConsolePage';
 
 /**
- * 허브 상단 탭. 순서가 곧 탭 순서다. 뷰가 하나뿐인 탭(노드·상세 관리·자원)은 누르면 바로 그 화면,
- * 둘 이상인 탭(점검·구성·콘솔)은 마우스를 올리면 하위 메뉴가 열린다(`HubTabs`).
+ * 허브 상단 탭. 순서가 곧 탭 순서다. 뷰가 하나뿐인 탭(상세 관리·자원)은 누르면 바로 그 화면,
+ * 둘 이상인 탭(노드·점검·구성·콘솔)은 마우스를 올리면 하위 메뉴가 열린다(`HubTabs`).
  * `logs`·`diagnose` 는 탭에서 뺀 숨은 뷰의 묶음이다 — `HUB_CATEGORIES` 에 없어 탭·`[ ]` 이동에 나오지 않고,
  * 다른 화면의 링크(파드 로그 열기·Cilium 데이터패스 등)로만 열린다(2026-12-04).
  */
@@ -86,6 +87,8 @@ export const HUB_VIEWS: readonly HubView[] = [
   { id: 'status', category: 'status', label: '상태', icon: HeartPulse, navKey: '/', component: ManagerClusterStatusPage },
   // 노드 — K8S 상태·알람·에이전트·DC 위치·유지보수를 노드 단위로 모은 화면(2026-12-02, KM 패턴 유지보수 모드).
   { id: 'nodes', category: 'nodes', label: '노드', icon: Server, navKey: '/nodes', component: NodesPage },
+  // 노드 메트릭 — 노드 에이전트가 보고한 값과 그 명령·계산 정의(2026-12-22). 접근 권한 키는 노드와 같다.
+  { id: 'node-metrics', category: 'nodes', label: '메트릭', icon: Activity, navKey: '/nodes', component: NodeMetricsPage },
   { id: 'manage', category: 'manage', label: 'K8S 상세 관리', icon: Boxes, navKey: '/k8s-manage', component: K8sManagePage },
   // 리소스 변경 이력(diff)·경고 이벤트 시간축 — 상세 관리와 같은 접근 권한.
   { id: 'changes', category: 'changes', label: '변경', icon: History, navKey: '/k8s-manage', component: K8sChangesPage },

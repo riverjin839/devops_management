@@ -461,7 +461,8 @@ def _k8s_get(api: Any, name: str, path: str, timeout: int) -> Obs:
         from urllib.parse import unquote
 
         resp = api.call_api(resource, "GET", query_params=[(k, unquote(v)) for k, v in params],
-                            auth_settings=["BearerToken"], _preload_content=False, _request_timeout=timeout)
+                            auth_settings=["BearerToken"], _preload_content=False, _return_http_data_only=True,
+                            _request_timeout=timeout)
         body = resp.data.decode("utf-8", "replace") if isinstance(resp.data, bytes) else str(resp.data)
     except Exception as e:  # noqa: BLE001
         status = getattr(e, "status", None)

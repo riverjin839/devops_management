@@ -102,6 +102,25 @@ def test_default_items_are_valid():
         assert any(stage in i["groups"] for i in items), stage
 
 
+def test_k8s_get_reads_body_from_real_client(monkeypatch):
+    """실제 kubernetes client 의 call_api 를 거친다 — 반환이 (data, status, headers) 튜플이면 모든 항목이 수집 실패가 된다."""
+    from kubernetes import client as k8s
+
+    api = k8s.ApiClient(k8s.Configuration(host="http://k8s.invalid"))
+    bodies = {"/readyz": b"ok", "/api/v1/nodes": b'{"items": [{"metadata": {"name": "cp-01"}}]}'}
+    sent = []
+
+    def fake_request(method, url, query_params=None, **kw):
+        sent.append((method, query_params))
+        return NS(data=bodies[url.removeprefix("http://k8s.invalid")], status=200, getheaders=dict)
+
+    monkeypatch.setattr(api, "request", fake_request)
+    assert EX._k8s_get(api, "c1", "/readyz", 5) == {"name": "c1", "raw": "ok", "rc": 0}
+    got = EX._k8s_get(api, "c1", "/api/v1/nodes?limit=1", 5)
+    assert got["raw"]["items"][0]["metadata"]["name"] == "cp-01"
+    assert sent[1] == ("GET", [("limit", "1")])
+
+
 # ── 실제 DB ──────────────────────────────────────────────────────────────────
 
 @pytest.fixture
